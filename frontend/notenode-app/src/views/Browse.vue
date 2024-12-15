@@ -129,7 +129,7 @@
       // Initialize Vditor and assign it to vditorInstance
       vditorInstance.value = new Vditor('vditor', {
         value: '# Loading', // Initial value
-        height: 300,
+        height: 'auto',
         lang: 'en_US',
         toolbar: ['emoji', 'headings', 'bold', 'italic', 'list'],
         after() {
