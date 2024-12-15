@@ -41,5 +41,5 @@ export default defineComponent({
     background-color: #333;
     color: #fff;
     font-size: 0.9rem;
-  }
+  }  
   </style>

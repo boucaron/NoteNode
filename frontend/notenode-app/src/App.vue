@@ -4,17 +4,19 @@
 
 
 <template>
-  <div id="app">
-    <!-- Optionally add a global layout here like a Navbar, Footer, or Sidebar -->
+  <div id="app" class="grid">
+      <!-- Optionally add a global layout here like a Navbar, Footer, or Sidebar -->
 
-    <!-- PrimeVue's Navbar can be added here if needed -->
-    <!-- <Navbar /> -->
+      <!-- PrimeVue's Navbar can be added here if needed -->
+      <!-- <Navbar /> -->
 
-    <!-- The router view is where the matched route component will be injected -->
-    <router-view></router-view>
+      <!-- The router view is where the matched route component will be injected -->
+      <div class="col-12">
+      <router-view></router-view>
 
-    <!-- Optionally add a Footer here -->
-    <Footer />
+      <!-- Optionally add a Footer here -->
+      <Footer />
+    </div>
   </div>
 </template>
 
