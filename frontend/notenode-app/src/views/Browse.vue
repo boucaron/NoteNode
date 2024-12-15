@@ -32,7 +32,18 @@
                     <Card style="width: 100%" class="p-mb-4">                        
                     <template #title>Title</template>
                     <template #content>
-                        <p>Content.</p>
+                        <div id="vditor"></div>
+                        <div>
+                            <Button
+                        label="Get Content"
+                        icon="pi"
+                        class="p-button-sm p-button-outlined"                  
+                        @click="getVDitorContent"
+                    />
+                            <p>
+                                Output: {{vditorContent}}
+                            </p>
+                        </div>
                     </template>
                     </Card>
                 </div>
@@ -42,7 +53,7 @@
   </template>
   
   <script lang="ts">
-  import { defineComponent, ref } from 'vue';
+  import { defineComponent, ref, onMounted } from 'vue';
   
   import Panel from 'primevue/panel';
   import Card from 'primevue/card'; // PrimeVue Card component
@@ -50,8 +61,14 @@
   import Footer from '../components/Footer.vue'; // Optional footer component
   import InputText from 'primevue/inputtext';
   import Tree from 'primevue/tree';
+
+
+  import Vditor from "vditor";
+  import "vditor/dist/index.css";
+
   
   export default defineComponent({
+    
     name: 'Browse',
     components: {
       Card,
@@ -62,7 +79,23 @@
       Tree
     },
 
+    /* 
+    mounted() {
+        vditorInstance.value = new Vditor("vditor", {
+            value: "# Loading",
+            height: 300,
+            after() {
+                // Update vditorContent after editor initialization
+                vditorContent.value = vditorInstance.value?.getValue() ?? '';
+            },
+            });
+  }, */
+
     setup() {
+        const vditorContent = ref('');
+        const vditorInstance = ref<Vditor | null>(null); // Ref to store Vditor instance
+
+
         const searchQuery = ref('');
         const treeData = ref([
       {
@@ -86,10 +119,40 @@
       // Add your search functionality here
     };
 
+    const getVDitorContent = () => {
+        console.log('getVDitorContent called + ' + vditorInstance.value?.getValue());
+        vditorContent.value = vditorInstance.value?.getValue() ?? 'No value';
+    }
+
+
+    onMounted(() => {
+      // Initialize Vditor and assign it to vditorInstance
+      vditorInstance.value = new Vditor('vditor', {
+        value: '# Loading', // Initial value
+        height: 300,
+        lang: 'en_US',
+        toolbar: ['emoji', 'headings', 'bold', 'italic', 'list'],
+        after() {
+          // Update vditorContent after editor initialization
+          vditorContent.value = vditorInstance.value?.getValue() ?? '';
+        },
+      });
+
+      // Listen to content changes in Vditor and update vditorContent
+      // Forget this
+      /* vditorInstance.value?.event.after('input', () => {
+        vditorContent.value = vditorInstance.value?.getValue() ?? '';
+      }); */
+    });
+
+
     return {
       searchQuery,
       treeData,
       performSearch,
+      vditorInstance, // Expose the Vditor instance
+      getVDitorContent,
+      vditorContent // Expose the content  of the Vditor
     };
     },
   });
