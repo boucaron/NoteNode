@@ -2,24 +2,41 @@
       <div class="grid">
         <Panel class="col-12 p-mb-4">
             <template #header>
-                <div class="p-pt-4"> 
-                    <img alt="NoteNode Logo" src="../assets/images/ebfd04a6-a6a1-4ffd-a84b-a7a76ec881f9.jpg"  class="header-image" />
-                </div>            
+                <div class="p-2"> 
+                    <img alt="NoteNode Logo" src="../assets/images/ebfd04a6-a6a1-4ffd-a84b-a7a76ec881f9.jpg"  class="header-image" />                    
+                </div>    
+                <div class="grid">
+                    <div class="col-3 p-1"> <Button  label="New" icon="pi" class="p-button-sm p-button-outlined"  @click="handleNew" v-tooltip="'Create a new item (Alt+N/Cmd+N)'"/> </div>                    
+                    <div class="col-3 p-1"> <Button  label="Copy" icon="pi" class="p-button-sm p-button-outlined"  @click="handleCopy" v-tooltip="'Copy an item(Alt+C/Cmd+C)'" /> </div>
+                    <div class="col-3 p-1"> <Button  label="Paste" icon="pi" class="p-button-sm p-button-outlined"  @click="handlePaste" v-tooltip="'Paste an item(Alt+V/Cmd+V)'" /> </div>
+                    <div class="col-3 p-1"> <Button  label="Save" icon="pi" class="p-button-sm p-button-outlined"  @click="handleSave" v-tooltip="'Save item(Alt+W/Cmd+W)'" /> </div>
+
+                    <div class="col-4 p-1"> <Button  label="Delete" icon="pi" class="p-button-sm p-button-outlined"  @click="handleDelete" v-tooltip="'Delete an item(Alt+D/Cmd+D)'" /> </div>
+                    <div class="col-4 p-1"> <Button  label="Cut" icon="pi" class="p-button-sm p-button-outlined"  @click="handleCut" v-tooltip="'Cut an item(Alt+X/Cmd+X)'"/> </div>
+                    <div class="col-4 p-1"> <Button  label="Rename" icon="pi" class="p-button-sm p-button-outlined"  @click="handleRename" v-tooltip="'Rename an item(Alt+R/Cmd+R)'" /> </div>
+                </div>        
+
             </template>
             
             <div class="grid">
                 <!-- Search Bar at the Top -->
-                <div class="col-12">
-                    <InputText                    
-                        placeholder="Search..."
-                        class="p-inputtext-sm p-mr-2"
-                    />
+                <div class="col-4">
+                    <div class="p-fluid">
+                        <InputText                    
+                            placeholder="Search..."
+                            class="p-inputtext-sm full-width-input"
+                        />
+                    </div>
+                </div>
+                <div class="col-2">
                     <Button
                         label="Search"
                         icon="pi pi-search"
-                        class="p-button-sm p-button-outlined"                  
+                        class="p-button-sm p-button-outlined"       
+                        v-tooltip="'Search an item(Alt+F/Cmd+F)'"           
                     />
-                </div>            
+                </div>    
+                <div class="col-6"></div>        
 
                     
                 <!-- Left Sidebar with Tree -->
@@ -73,7 +90,7 @@
   </template>
   
   <script lang="ts">
-  import { defineComponent, ref, onMounted } from 'vue';
+  import { defineComponent, ref, onMounted, onUnmounted } from 'vue';
   
   import Panel from 'primevue/panel';
   import Card from 'primevue/card'; // PrimeVue Card component
@@ -86,8 +103,7 @@
   import AccordionPanel from 'primevue/accordionpanel';
   import AccordionHeader from 'primevue/accordionheader';
   import AccordionContent from 'primevue/accordioncontent';
-
-
+  
 
   import Vditor from "vditor";
   import "vditor/dist/index.css";
@@ -106,16 +122,20 @@
       Accordion,
       AccordionPanel,
       AccordionHeader,
-      AccordionContent
+      AccordionContent    
     },
 
    
     setup() {
+
+        
+
         const vditorContent = ref('');
         const vditorInstance = ref<Vditor | null>(null); // Ref to store Vditor instance
 
 
         const searchQuery = ref('');
+        // Test Data
         const treeData = ref([
       {
         label: 'Root 1',
@@ -133,7 +153,7 @@
       },
     ]);
 
-    const performSearch = () => {
+    const handleSearch = () => {
       console.log('Searching for:', searchQuery.value);
       // Add your search functionality here
     };
@@ -148,7 +168,69 @@
         vditorInstance.value?.setValue('# Whatever works');
     }
 
+    const handleNew = () => console.log('New action triggered!');
+    const handleCopy = () => console.log('Copy action triggered!');
+    const handlePaste = () => console.log('Paste action triggered!');
+    const handleDelete = () => console.log('Delete action triggered!');
+    const handleCut = () => console.log('Cut action triggered!');
+    const handleRename = () => console.log('Rename action triggered!');
+    const handleSave = () => console.log('Save action triggered!');
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.altKey || event.metaKey) {
+        switch (event.key.toLowerCase()) {
+          case 'n': // Alt+N
+            handleNew();
+            event.preventDefault();
+            break;
+          case 'c': // Alt+C
+            handleCopy();
+            event.preventDefault();
+            break;
+          case 'v': // Alt+V
+            handlePaste();
+            event.preventDefault();
+            break;
+          case 'd': // Alt+D
+            handleDelete();
+            event.preventDefault();
+            break;
+          case 'x': // Alt+X
+            handleCut();
+            event.preventDefault();
+            break;
+          case 'r': // Alt+R
+            handleRename();
+            event.preventDefault();
+            break;
+          case 'w': // Alt+W
+            handleSave();
+            event.preventDefault();
+            break;
+          case 'f': // Alt+F
+            handleSearch();
+            event.preventDefault();
+            break;
+        }
+      } else {
+        if (event.key === 'F2') { // F2 for Renaming
+            handleRename();
+            event.preventDefault();
+        } else if ( event.key === 'F3') { // F3 for Search/Find
+            handleSearch();
+            event.preventDefault();
+        }
+      }
+    };
+
+    onUnmounted(() => {
+      window.removeEventListener('keydown', handleKeyDown);
+    });
+
     onMounted(() => {
+
+      window.addEventListener('keydown', handleKeyDown);
+
       // Initialize Vditor and assign it to vditorInstance
       vditorInstance.value = new Vditor('vditor', {
         value: '# Loading', // Initial value
@@ -218,12 +300,19 @@
 
     return {
       searchQuery,
-      treeData,
-      performSearch,
+      treeData,      
       vditorInstance, // Expose the Vditor instance
       getVDitorContent,
       setVDitorContent,
-      vditorContent // Expose the content  of the Vditor
+      vditorContent, // Expose the content  of the Vditor
+      handleNew,
+      handleCopy,
+      handlePaste,
+      handleDelete,
+      handleCut,
+      handleRename,
+      handleSave,
+      handleSearch,
     };
     },
   });
@@ -246,6 +335,12 @@
   width: 5vw; /* Minimum width 10% of the viewport */
   max-width: 10vw; /* Maximum width 15% of the viewport */
   object-fit: contain; /* To maintain aspect ratio of the image */
+}
+
+/* Ensure input takes full width inside its container */
+.full-width-input {
+  width: 100%; /* Force the width to 100% */
+  box-sizing: border-box; /* Ensure padding/border are included in width */
 }
 
 

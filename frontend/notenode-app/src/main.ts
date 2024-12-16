@@ -18,8 +18,15 @@ import router from './router'; // Path to your router setup
 import 'vditor/dist/index.css'; // Vditor Styles
 
 
+import Tooltip from 'primevue/tooltip';
+
+
+
 
 const app = createApp(App);
+
+app.directive('tooltip', Tooltip);
+
 
 app.use(router);
 

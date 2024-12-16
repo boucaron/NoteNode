@@ -2,11 +2,11 @@
     <div class="footer p-d-flex p-jc-center p-ai-center p-p-3 p-mt-5">
       <span>&copy; 2024 NoteNode All Rights Reserved.</span>
     </div>
-    <div class="p-d-flex p-jc-center">
+    <div class="p-d-flex p-jc-center ">
       <Button
         label="GitHub"
         icon="pi pi-github"
-        class="p-mt-3 p-button-outlined"
+        class="p-mt-2 p-button-outlined"
         @click="goToGitHub"
       />
     </div>
