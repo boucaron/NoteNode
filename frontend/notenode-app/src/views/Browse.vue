@@ -33,7 +33,8 @@
                         label="Search"
                         icon="pi pi-search"
                         class="p-button-sm p-button-outlined"       
-                        v-tooltip="'Search an item(Alt+F/Cmd+F)'"           
+                        v-tooltip="'Search an item(Alt+F/Cmd+F)'"         
+                        @click="handleSearch"  
                     />
                 </div>    
                 <div class="col-6"></div>        
