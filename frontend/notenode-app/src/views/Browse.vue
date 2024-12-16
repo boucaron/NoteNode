@@ -24,28 +24,48 @@
                     
                 <!-- Left Sidebar with Tree -->
                 <div class="col-3" >
-                    <Tree :value="treeData" />
+                    <Accordion value="0">
+                        <AccordionPanel value="0">
+                            <AccordionHeader>Tree</AccordionHeader>
+                            <AccordionContent>                            
+                                        <Tree :value="treeData" />                                
+                            </AccordionContent>
+                        </AccordionPanel>
+                    </Accordion>
                 </div>
+                
 
                 <!-- Middle Content Area -->
                 <div class="col-9">
-                    <Card style="width: 100%" class="p-mb-4">                        
-                    <template #title>Title</template>
-                    <template #content>
-                        <div id="vditor"></div>
-                        <div>
-                            <Button
-                        label="Get Content"
-                        icon="pi"
-                        class="p-button-sm p-button-outlined"                  
-                        @click="getVDitorContent"
-                    />
-                            <p>
-                                Output: {{vditorContent}}
-                            </p>
-                        </div>
-                    </template>
-                    </Card>
+                    <Accordion value="0">
+                        <AccordionPanel value="0">
+                            <AccordionHeader></AccordionHeader>
+                            <AccordionContent>
+                                <Card style="width: 100%" class="p-mb-4">                        
+                                <template #title>Title</template>
+                                <template #content>
+                                    <div id="vditor"></div>
+                                    <div>
+                                        <Button
+                                    label="Get Content"
+                                    icon="pi"
+                                    class="p-button-sm p-button-outlined"                  
+                                    @click="getVDitorContent"
+                                />  <Button
+                                    label="Set Content"
+                                    icon="pi"
+                                    class="p-button-sm p-button-outlined"                  
+                                    @click="setVDitorContent"
+                                />
+                                        <p>
+                                            Output: {{vditorContent}}
+                                        </p>
+                                    </div>
+                                </template>
+                                </Card>
+                            </AccordionContent>
+                        </AccordionPanel>
+                    </Accordion>
                 </div>
             </div>      
             </Panel>
@@ -61,6 +81,12 @@
   import Footer from '../components/Footer.vue'; // Optional footer component
   import InputText from 'primevue/inputtext';
   import Tree from 'primevue/tree';
+  
+  import Accordion from 'primevue/accordion';
+  import AccordionPanel from 'primevue/accordionpanel';
+  import AccordionHeader from 'primevue/accordionheader';
+  import AccordionContent from 'primevue/accordioncontent';
+
 
 
   import Vditor from "vditor";
@@ -76,21 +102,14 @@
       Footer,
       InputText,
       Panel,
-      Tree
+      Tree,
+      Accordion,
+      AccordionPanel,
+      AccordionHeader,
+      AccordionContent
     },
 
-    /* 
-    mounted() {
-        vditorInstance.value = new Vditor("vditor", {
-            value: "# Loading",
-            height: 300,
-            after() {
-                // Update vditorContent after editor initialization
-                vditorContent.value = vditorInstance.value?.getValue() ?? '';
-            },
-            });
-  }, */
-
+   
     setup() {
         const vditorContent = ref('');
         const vditorInstance = ref<Vditor | null>(null); // Ref to store Vditor instance
@@ -124,6 +143,10 @@
         vditorContent.value = vditorInstance.value?.getValue() ?? 'No value';
     }
 
+    const setVDitorContent = () => {
+        console.log('setVDitorContent called + ');
+        vditorInstance.value?.setValue('# Whatever works');
+    }
 
     onMounted(() => {
       // Initialize Vditor and assign it to vditorInstance
@@ -131,6 +154,7 @@
         value: '# Loading', // Initial value
         height: 'auto',
         lang: 'en_US',
+        theme: 'classic',
         toolbar: ['emoji', 'headings', 'bold', 'italic', 'list'],
         after() {
           // Update vditorContent after editor initialization
@@ -152,6 +176,7 @@
       performSearch,
       vditorInstance, // Expose the Vditor instance
       getVDitorContent,
+      setVDitorContent,
       vditorContent // Expose the content  of the Vditor
     };
     },
