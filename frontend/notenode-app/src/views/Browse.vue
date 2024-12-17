@@ -2,10 +2,12 @@
       <div class="grid">
         <Panel class="col-12 p-mb-4">
             <template #header>
+                <!-- 
                 <div class="p-2"> 
                     <img alt="NoteNode Logo" src="../assets/images/ebfd04a6-a6a1-4ffd-a84b-a7a76ec881f9.jpg"  class="header-image" />                    
-                </div>    
+                </div> -->    
                 <div class="grid">
+                    <!--
                     <div class="col-3 p-1"> <Button  label="New" icon="pi" class="p-button-sm p-button-outlined"  @click="handleNew" v-tooltip="'Create a new item (Alt+N/Cmd+N)'"/> </div>                    
                     <div class="col-3 p-1"> <Button  label="Copy" icon="pi" class="p-button-sm p-button-outlined"  @click="handleCopy" v-tooltip="'Copy an item(Alt+C/Cmd+C)'" /> </div>
                     <div class="col-3 p-1"> <Button  label="Paste" icon="pi" class="p-button-sm p-button-outlined"  @click="handlePaste" v-tooltip="'Paste an item(Alt+V/Cmd+V)'" /> </div>
@@ -14,8 +16,13 @@
                     <div class="col-4 p-1"> <Button  label="Delete" icon="pi" class="p-button-sm p-button-outlined"  @click="handleDelete" v-tooltip="'Delete an item(Alt+D/Cmd+D)'" /> </div>
                     <div class="col-4 p-1"> <Button  label="Cut" icon="pi" class="p-button-sm p-button-outlined"  @click="handleCut" v-tooltip="'Cut an item(Alt+X/Cmd+X)'"/> </div>
                     <div class="col-4 p-1"> <Button  label="Rename" icon="pi" class="p-button-sm p-button-outlined"  @click="handleRename" v-tooltip="'Rename an item(Alt+R/Cmd+R)'" /> </div>
+-->
+                    <div class="col-12">  
+                        <Menubar :model="modelItems">
+                            
+                        </Menubar> 
+                    </div>
                 </div>        
-
             </template>
             
             <div class="grid">
@@ -23,7 +30,7 @@
                 <div class="col-4">
                     <div class="p-fluid">
                         <InputText                    
-                            placeholder="Search..."
+                            placeholder="Search for a note..."
                             class="p-inputtext-sm full-width-input"
                         />
                     </div>
@@ -63,22 +70,28 @@
                                 <template #title>Title</template>
                                 <template #content>
                                     <div id="vditor"></div>
-                                    <div>
-                                        <Button
-                                    label="Get Content"
-                                    icon="pi"
-                                    class="p-button-sm p-button-outlined"                  
-                                    @click="getVDitorContent"
-                                />  <Button
-                                    label="Set Content"
-                                    icon="pi"
-                                    class="p-button-sm p-button-outlined"                  
-                                    @click="setVDitorContent"
-                                />
+                                     
+                                        <div class="p-2">
+                                            <!--
+                                                <Button
+                                            label="Get Content"
+                                            icon="pi"
+                                            class="p-button-sm p-button-outlined"                  
+                                            @click="getVDitorContent"
+                                        />  <Button
+                                            label="Set Content"
+                                            icon="pi"
+                                            class="p-button-sm p-button-outlined"                  
+                                            @click="setVDitorContent"
+                                        />
+                                        -->                                        
+                                        <Button  label="Save" icon="pi" class="p-button-sm p-button-outlined p-ml-4"  @click="handleSave" v-tooltip="'Save item(Alt+W/Cmd+W)'" /> 
+                                        </div>
+                                        <!-- 
                                         <p>
                                             Output: {{vditorContent}}
-                                        </p>
-                                    </div>
+                                        </p>                                    
+                                        -->
                                 </template>
                                 </Card>
                             </AccordionContent>
@@ -104,6 +117,9 @@
   import AccordionPanel from 'primevue/accordionpanel';
   import AccordionHeader from 'primevue/accordionheader';
   import AccordionContent from 'primevue/accordioncontent';
+  import Menubar from 'primevue/menubar';
+  import Menu from 'primevue/menu';
+ 
   
 
   import Vditor from "vditor";
@@ -123,7 +139,9 @@
       Accordion,
       AccordionPanel,
       AccordionHeader,
-      AccordionContent    
+      AccordionContent,
+      Menubar,
+      Menu  
     },
 
    
@@ -150,6 +168,80 @@
         children: [
           { label: 'Child 2.1' },
           { label: 'Child 2.2' },
+        ],
+      },
+    ]);
+
+        const modelItems = ref([
+      {
+        label: "Note",
+        icon: "pi pi-file",
+        items: [
+          {
+            label: "New",
+            icon: "pi pi-plus",
+            command: () => handleNew(),
+            tooltip: "Create a new item (Alt+N/Cmd+N)",
+          },
+          {
+            label: "Rename",
+            icon: "pi pi-pencil",
+            command:() => handleRename(),
+            tooltip: "Rename an item (Alt+R/Cmd+R, F2)",
+          },
+          {
+            label: "Save",
+            icon: "pi pi-save",
+            command:() =>  handleSave(),
+            tooltip: "Save item (Alt+W/Cmd+W)",
+          },
+          { separator: true },
+          {
+            label: "Delete",
+            icon: "pi pi-trash",
+            command:() => handleDelete(),
+            tooltip: "Delete an item (Alt+D/Cmd+D)",
+          },
+        ],
+      },
+      {
+        label: "Edit",
+        icon: "pi pi-pencil",
+        items: [
+          {
+            label: "Cut",
+            icon: "pi pi-cut",
+            command:() => handleCut(),
+            tooltip: "Cut an item (Alt+X/Cmd+X)",
+          },
+          {
+            label: "Copy",
+            icon: "pi pi-copy",
+            command:() => handleCopy(),
+            tooltip: "Copy an item (Alt+C/Cmd+C)",
+          },
+          {
+            label: "Paste",
+            icon: "pi pi-clipboard",
+            command:() =>  handlePaste(),
+            tooltip: "Paste an item (Alt+V/Cmd+V)",
+          },
+        ],
+      },
+      {
+        label: "Help",
+        icon: "pi pi-question",
+        items: [
+          {
+            label: "Documentation",
+            icon: "pi pi-book",
+            tooltip: "Open Documentation",
+          },
+          {
+            label: "About",
+            icon: "pi pi-info-circle",
+            tooltip: "About the application",
+          },
         ],
       },
     ]);
@@ -231,6 +323,7 @@
     onMounted(() => {
 
       window.addEventListener('keydown', handleKeyDown);
+      
 
       // Initialize Vditor and assign it to vditorInstance
       vditorInstance.value = new Vditor('vditor', {
@@ -314,6 +407,7 @@
       handleRename,
       handleSave,
       handleSearch,
+      modelItems
     };
     },
   });
