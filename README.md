@@ -28,7 +28,7 @@ Simply type `:`, the editor will switch to the Emoticons mode, then you can type
 
 # Math (KaTeX)
 
-All the specific 'plugins' are using the 3 backquotes followed by the name of the plugin, then you go on the next line, type what is required for the plugin and finally you close with 3 backquotes.
+All specific 'plugins' are utilized by starting with three backticks followed by the plugin's name. On the next line, you enter the required content for the plugin, and then you conclude by closing with three backticks.
 
 
 ```math
