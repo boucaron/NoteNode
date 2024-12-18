@@ -52,7 +52,7 @@
                 <div class="col-3" >
                     <Accordion value="0">
                         <AccordionPanel value="0">
-                            <AccordionHeader>Tree</AccordionHeader>
+                            <AccordionHeader>Tree Note</AccordionHeader>
                             <AccordionContent>                            
                                         <Tree :value="treeData" />                                
                             </AccordionContent>
@@ -210,22 +210,22 @@
         icon: "pi pi-pencil",
         items: [
           {
-            label: "Cut",
-            icon: "pi pi-cut",
+            label: "Cut Note",
+            icon: "pi pi-times",
             command:() => handleCut(),
-            tooltip: "Cut an item (Alt+X/Cmd+X)",
+            tooltip: "Cut a note (Alt+X/Cmd+X)",
           },
           {
-            label: "Copy",
+            label: "Copy Note",
             icon: "pi pi-copy",
             command:() => handleCopy(),
-            tooltip: "Copy an item (Alt+C/Cmd+C)",
+            tooltip: "Copy a note (Alt+C/Cmd+C)",
           },
           {
-            label: "Paste",
+            label: "Paste Note",
             icon: "pi pi-clipboard",
             command:() =>  handlePaste(),
-            tooltip: "Paste an item (Alt+V/Cmd+V)",
+            tooltip: "Paste a note (Alt+V/Cmd+V)",
           },
         ],
       },
