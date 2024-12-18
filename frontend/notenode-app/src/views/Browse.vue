@@ -101,7 +101,34 @@
                 </div>
             </div>      
             </Panel>
-        </div>                                     
+        </div>     
+        
+        
+
+
+    <Dialog
+      v-model:visible="aboutDialogVisible"
+      header="About NoteNode"
+      :style="{ width: '400px' }"
+      modal
+      showCloseIcon
+      :closable="true"
+      :draggable="false"
+      :resizable="false"
+    >
+      <p>  <img alt="NoteNode Logo" src="../assets/images/ebfd04a6-a6a1-4ffd-a84b-a7a76ec881f9.jpg" class="about-logo" /> </p>
+
+      <p><strong>NoteNode</strong> is an advanced note-taking application built with Vue.js and PrimeVue.</p>
+      <p>Version: 0.0.0</p>
+      <p>Created by: Julien BOUCARON</p>
+      <p><strong>Features:</strong></p>
+      <ul>
+        <li>Notes Organization</li>
+        <li>Search Functionality</li>
+        <li>Easy Integration with Plugins</li>
+      </ul>
+    </Dialog>
+
   </template>
   
   <script lang="ts">
@@ -121,6 +148,7 @@
   import Menubar from 'primevue/menubar';
   import Menu from 'primevue/menu';
  
+  import Dialog from 'primevue/dialog';
   
 
   import Vditor from "vditor";
@@ -142,7 +170,8 @@
       AccordionHeader,
       AccordionContent,
       Menubar,
-      Menu  
+      Menu,
+      Dialog  
     },
 
    
@@ -241,11 +270,18 @@
           {
             label: "About",
             icon: "pi pi-info-circle",
+            command:() =>  showAboutDialog(),
             tooltip: "About the application",
           },
         ],
       },
     ]);
+
+    const aboutDialogVisible = ref(false);
+    const showAboutDialog = () => {
+      aboutDialogVisible.value = true;
+    };
+
 
     const handleSearch = () => {
       console.log('Searching for:', searchQuery.value);
@@ -408,7 +444,8 @@
       handleRename,
       handleSave,
       handleSearch,
-      modelItems
+      modelItems,
+      aboutDialogVisible    
     };
     },
   });
@@ -439,5 +476,12 @@
   box-sizing: border-box; /* Ensure padding/border are included in width */
 }
 
+
+.about-logo {
+  width: 360px;      /* Set the desired width */
+  height: auto;      /* Maintain aspect ratio */
+  display: block;    /* Prevent any inline display issues */
+  margin-bottom: 16px; /* Optional: Add some margin below the image */
+}
 
   </style>
