@@ -47,7 +47,7 @@ CREATE OR REPLACE FUNCTION insert_note_history_on_insert()
 RETURNS TRIGGER AS $$
 BEGIN
     -- Insert the note's current state into the history table
-    INSERT INTO note_history (note_id, content, operation, version_id)
+    INSERT INTO note_history (note_id, content, parent_notenode_id, operation, version_id)
     VALUES (NEW.id, NEW.content, NEW.parent_notenode_id, 'INSERT', NULL);  -- First version has NULL for version_id
 
     RETURN NEW;
@@ -70,7 +70,7 @@ BEGIN
   
 
     
-    INSERT INTO note_history (note_id, content, operation, version_id)
+    INSERT INTO note_history (note_id, content, parent_notenode_id, operation, version_id)
     VALUES (NEW.id, NEW.content, NEW.parent_notenode_id, 'UPDATE', NULL)  
     RETURNING id INTO new_history_id;  -- Capture the primary key of the inserted row into `new_history_id`
 
@@ -101,7 +101,7 @@ DECLARE
       new_history_id UUID;
 BEGIN
 
-    INSERT INTO note_history (note_id, content, operation, version_id)
+    INSERT INTO note_history (note_id, content, parent_notenode_id, operation, version_id)
     VALUES (OLD.id, OLD.content, OLD.parent_notenode_id, 'DELETE', NULL)
     RETURNING id INTO new_history_id;  -- Capture the primary key of the inserted row into `new_history_id`
 
