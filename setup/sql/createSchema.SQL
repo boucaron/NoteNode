@@ -38,7 +38,6 @@ CREATE TABLE note_history (
     active BOOLEAN DEFAULT TRUE,                   -- Soft delete flag
     operation VARCHAR(10) NOT NULL,                 -- Operation type: 'INSERT', 'UPDATE', 'DELETE'
     version_id UUID,                               -- Foreign key to the next version (can be NULL for the last version)
-    CONSTRAINT fk_note FOREIGN KEY (note_id) REFERENCES note (id),  -- Foreign key to the note table
     CONSTRAINT fk_version FOREIGN KEY (version_id) REFERENCES note_history (id)  -- Foreign key to next version
 );
 
@@ -99,18 +98,23 @@ EXECUTE FUNCTION insert_note_history_on_update();
 -- Trigger to insert into note_history when a note is soft-deleted
 CREATE OR REPLACE FUNCTION insert_note_history_on_delete()
 RETURNS TRIGGER AS $$
+
+DECLARE
+      new_history_id UUID;
 BEGIN
 
-    -- Insert the note's current state into the history table with "DELETE" operation
     INSERT INTO note_history (note_id, content, operation, version_id)
-    VALUES (OLD.id, OLD.content, 'DELETE', NULL);
+    VALUES (OLD.id, OLD.content, 'DELETE', NULL)
+    RETURNING id INTO new_history_id;  -- Capture the primary key of the inserted row into `new_history_id`
 
-    -- Soft delete the note (set the active flag to FALSE)
-    UPDATE note
-    SET active = FALSE
-    WHERE id = OLD.id;
+     -- Update last record to create the chain
+    UPDATE note_history
+    SET version_id = new_history_id 
+    WHERE note_id = OLD.id
+    AND id <> new_history_id 
+    AND version_id IS NULL; 
 
-    RETURN OLD;
+    RETURN NEW;
 END;
 $$ LANGUAGE plpgsql;
 
