@@ -59,12 +59,6 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
--- Step 3: Create a trigger that automatically populates the version number for a new record in note_version
-CREATE TRIGGER set_note_version
-BEFORE INSERT ON note_version
-FOR EACH ROW
-EXECUTE FUNCTION set_note_version_function();
-
 -- Function to set the version before inserting the note version
 CREATE OR REPLACE FUNCTION set_note_version_function()
 RETURNS TRIGGER AS $$
@@ -75,68 +69,101 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
+-- Step 3: Create a trigger that automatically populates the version number for a new record in note_version
+CREATE TRIGGER set_note_version
+BEFORE INSERT ON note_version
+FOR EACH ROW
+EXECUTE FUNCTION set_note_version_function();
 
--- Table: note_history
+
+
+
+-- Updated note_history table to store the versioned history of the notes
 CREATE TABLE note_history (
-    id UUID NOT NULL,                          -- Original note's ID
-    content TEXT NOT NULL,                     -- Content (copied from the original note)
-    parent_notenode_id UUID,                   -- FK to notenode (copied from the original note)
-    create_date TIMESTAMP NOT NULL,            -- Creation date of the original note
-    active BOOLEAN NOT NULL,                   -- Active flag of the original note
-    version INT NOT NULL,                      -- Version number
-    PRIMARY KEY (id, version),                 -- Composite primary key on ID and version
-    FOREIGN KEY (id) REFERENCES note(id), -- FK to note
-    FOREIGN KEY (parent_notenode_id) REFERENCES notenode(id),
-    FOREIGN KEY (version) REFERENCES note_version(id) -- FK to version
+    id UUID DEFAULT gen_random_uuid() PRIMARY KEY,  -- Unique ID for the history record
+    note_id UUID NOT NULL,                         -- Foreign key to the note table
+    version INT NOT NULL,                          -- The version number for the note
+    content TEXT NOT NULL,                         -- The content of the note at the time of the change
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, -- Timestamp when this history record was created
+    active BOOLEAN DEFAULT TRUE,                   -- Soft delete flag
+    operation VARCHAR(10) NOT NULL,                 -- Operation type: 'INSERT', 'UPDATE', 'DELETE'
+    CONSTRAINT fk_note FOREIGN KEY (note_id) REFERENCES note (id) -- Foreign key to note table
 );
 
+-- Create a sequence for version numbering, linked to note_id
+CREATE OR REPLACE FUNCTION get_next_note_version(note_uuid UUID)
+RETURNS INT AS $$
+DECLARE
+    next_version INT;
+BEGIN
+    -- Get the next version for a specific note_id
+    SELECT COALESCE(MAX(version), 0) + 1
+    INTO next_version
+    FROM note_history
+    WHERE note_id = note_uuid;
+    
+    RETURN next_version;
+END;
+$$ LANGUAGE plpgsql;
 
-
--- Trigger function to handle note updates and deletes
-CREATE OR REPLACE FUNCTION log_note_history()
+-- Trigger to insert into note_history when a new note is created
+CREATE OR REPLACE FUNCTION insert_note_history_on_insert()
 RETURNS TRIGGER AS $$
 BEGIN
-    -- When updating or "soft deleting", create a history record
-    IF TG_OP = 'UPDATE' OR TG_OP = 'DELETE' THEN
-        INSERT INTO note_history (
-            id,
-            content,
-            parent_notenode_id,
-            create_date,
-            active,
-            version
-        )
-        VALUES (
-            OLD.id,
-            OLD.content,
-            OLD.parent_notenode_id,
-            OLD.create_date,
-            OLD.active,
-            COALESCE(
-                (SELECT MAX(version) + 1 FROM note_history WHERE id = OLD.id),
-                1
-            )
-        );
-    END IF;
-
-    -- For soft delete, set active = FALSE instead of deleting
-    IF TG_OP = 'DELETE' THEN
-        UPDATE note
-        SET active = FALSE
-        WHERE id = OLD.id;
-        RETURN NULL; -- Prevent actual deletion
-    END IF;
-
+    -- Insert the note's current state into the history table
+    INSERT INTO note_history (note_id, version, content, operation)
+    VALUES (NEW.id, get_next_note_version(NEW.id), NEW.content, 'INSERT');
+    
     RETURN NEW;
 END;
 $$ LANGUAGE plpgsql;
 
--- Attach the trigger to the `note` table
-CREATE TRIGGER note_soft_delete_and_update
-AFTER UPDATE OR DELETE ON note
+-- Create the trigger for INSERT operations
+CREATE TRIGGER after_note_insert
+AFTER INSERT ON note
 FOR EACH ROW
-EXECUTE FUNCTION log_note_history();
+EXECUTE FUNCTION insert_note_history_on_insert();
 
+-- Trigger to insert into note_history when a note is updated
+CREATE OR REPLACE FUNCTION insert_note_history_on_update()
+RETURNS TRIGGER AS $$
+BEGIN
+    -- Insert the note's current state into the history table with updated content and version
+    INSERT INTO note_history (note_id, version, content, operation)
+    VALUES (NEW.id, get_next_note_version(NEW.id), NEW.content, 'UPDATE');
+    
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+-- Create the trigger for UPDATE operations
+CREATE TRIGGER after_note_update
+AFTER UPDATE ON note
+FOR EACH ROW
+EXECUTE FUNCTION insert_note_history_on_update();
+
+-- Trigger to insert into note_history when a note is soft-deleted
+CREATE OR REPLACE FUNCTION insert_note_history_on_delete()
+RETURNS TRIGGER AS $$
+BEGIN
+    -- Insert the note's current state into the history table with "DELETE" operation
+    INSERT INTO note_history (note_id, version, content, operation)
+    VALUES (OLD.id, get_next_note_version(OLD.id), OLD.content, 'DELETE');
+    
+    -- Soft delete the note (set the active flag to FALSE)
+    UPDATE note
+    SET active = FALSE
+    WHERE id = OLD.id;
+    
+    RETURN OLD;
+END;
+$$ LANGUAGE plpgsql;
+
+-- Create the trigger for DELETE operations (soft delete)
+CREATE TRIGGER after_note_delete
+AFTER DELETE ON note
+FOR EACH ROW
+EXECUTE FUNCTION insert_note_history_on_delete();
 
 
 CREATE INDEX idx_note_history_id ON note_history(id);
@@ -148,7 +175,7 @@ CREATE INDEX idx_note_history_version ON note_history(version);
 CREATE INDEX idx_note_history_active ON note_history(active);
 
 -- 5. Index on create_date for time-based queries
-CREATE INDEX idx_note_history_create_date ON note_history(create_date);
+CREATE INDEX idx_note_history_created_at ON note_history(created_at);
 
 -- 6. Composite index for id and active (frequent filtering)
 CREATE INDEX idx_note_history_id_active ON note_history(id, active);
