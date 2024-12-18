@@ -31,7 +31,8 @@ CREATE TABLE note_history (
     id UUID DEFAULT gen_random_uuid() PRIMARY KEY,  -- Unique ID for the history record
     note_id UUID NOT NULL,                         -- Foreign key to the note table
     content TEXT NOT NULL,                         -- The content of the note at the time of the change
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, -- Timestamp when this history record was created
+    parent_notenode_id UUID,                       -- The parent_notenode_id
+    create_date TIMESTAMP DEFAULT CURRENT_TIMESTAMP, -- Timestamp when this history record was created
     active BOOLEAN DEFAULT TRUE,                   -- Soft delete flag
     operation VARCHAR(10) NOT NULL,                 -- Operation type: 'INSERT', 'UPDATE', 'DELETE'
     version_id UUID,                               -- Foreign key to the next version (can be NULL for the last version)
@@ -47,7 +48,7 @@ RETURNS TRIGGER AS $$
 BEGIN
     -- Insert the note's current state into the history table
     INSERT INTO note_history (note_id, content, operation, version_id)
-    VALUES (NEW.id, NEW.content, 'INSERT', NULL);  -- First version has NULL for version_id
+    VALUES (NEW.id, NEW.content, NEW.parent_notenode_id, 'INSERT', NULL);  -- First version has NULL for version_id
 
     RETURN NEW;
 END;
@@ -70,7 +71,7 @@ BEGIN
 
     
     INSERT INTO note_history (note_id, content, operation, version_id)
-    VALUES (NEW.id, NEW.content, 'UPDATE', NULL)  
+    VALUES (NEW.id, NEW.content, NEW.parent_notenode_id, 'UPDATE', NULL)  
     RETURNING id INTO new_history_id;  -- Capture the primary key of the inserted row into `new_history_id`
 
     
@@ -101,7 +102,7 @@ DECLARE
 BEGIN
 
     INSERT INTO note_history (note_id, content, operation, version_id)
-    VALUES (OLD.id, OLD.content, 'DELETE', NULL)
+    VALUES (OLD.id, OLD.content, OLD.parent_notenode_id, 'DELETE', NULL)
     RETURNING id INTO new_history_id;  -- Capture the primary key of the inserted row into `new_history_id`
 
      -- Update last record to create the chain
