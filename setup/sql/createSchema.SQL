@@ -1,7 +1,6 @@
 
 -- CREATE DATABASE notenode;
 
--- Enable UUID generation extension
 CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 
 -- Table: notenode
@@ -22,9 +21,7 @@ CREATE TABLE note (
     active BOOLEAN DEFAULT TRUE                     -- Active flag
 );
 
--- Indexes for better performance
-CREATE INDEX idx_notenode_parent_id ON notenode(parent_id);
-CREATE INDEX idx_note_parent_notenode_id ON note(parent_notenode_id);
+
 
 
 -- HISTORY 
@@ -124,18 +121,6 @@ AFTER DELETE ON note
 FOR EACH ROW
 EXECUTE FUNCTION insert_note_history_on_delete();
 
-
-
-CREATE INDEX idx_note_history_id ON note_history(id);
-
--- 4. Index on active for filtering active records
-CREATE INDEX idx_note_history_active ON note_history(active);
-
--- 5. Index on create_date for time-based queries
-CREATE INDEX idx_note_history_created_at ON note_history(created_at);
-
--- 6. Composite index for id and active (frequent filtering)
-CREATE INDEX idx_note_history_id_active ON note_history(id, active);
 
 
 
