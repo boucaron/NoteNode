@@ -15,7 +15,13 @@ public class NoteNodeService {
     @Autowired
     private NoteNodeRepository noteNodeRepository;
 
+    
+    public NoteNode insertNoteNode(NoteNode noteNode) {
+        return noteNodeRepository.save(noteNode);
+    }
+
     public List<NoteNode> getAllActiveNodesSortedByCreateDate() {
         return noteNodeRepository.findAllActiveNodesSortedByCreateDate();
     }
+    
 }

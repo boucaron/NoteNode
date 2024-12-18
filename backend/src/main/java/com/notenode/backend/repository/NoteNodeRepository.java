@@ -25,6 +25,11 @@ public interface NoteNodeRepository extends JpaRepository<NoteNode, UUID> {
     "    WHERE n.active = TRUE " +
     ") " +
     "SELECT * FROM tree " +
-    "ORDER BY create_date", nativeQuery = true)
+    "ORDER BY create_date DESC", nativeQuery = true)
     List<NoteNode> findAllActiveNodesSortedByCreateDate();
+
+    // Insert Method (uses JpaRepository's save method)
+    @Override
+    NoteNode save(NoteNode noteNode); // This is used to insert a new NoteNode or update an existing one.
+
 }
