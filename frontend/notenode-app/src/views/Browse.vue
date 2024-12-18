@@ -5,8 +5,12 @@
                 <!-- 
                 <div class="p-2"> 
                     <img alt="NoteNode Logo" src="../assets/images/ebfd04a6-a6a1-4ffd-a84b-a7a76ec881f9.jpg"  class="header-image" />                    
-                </div> -->    
-                <div class="grid">
+                </div> -->                   
+            </template>
+            
+            <div class="grid">
+             
+                
                     <!--
                     <div class="col-3 p-1"> <Button  label="New" icon="pi" class="p-button-sm p-button-outlined"  @click="handleNew" v-tooltip="'Create a new item (Alt+N/Cmd+N)'"/> </div>                    
                     <div class="col-3 p-1"> <Button  label="Copy" icon="pi" class="p-button-sm p-button-outlined"  @click="handleCopy" v-tooltip="'Copy an item(Alt+C/Cmd+C)'" /> </div>
@@ -18,33 +22,30 @@
                     <div class="col-4 p-1"> <Button  label="Rename" icon="pi" class="p-button-sm p-button-outlined"  @click="handleRename" v-tooltip="'Rename an item(Alt+R/Cmd+R)'" /> </div>
 -->
                     <div class="col-12">  
-                        <Menubar :model="modelItems">
-                            
+                        <Menubar :model="modelItems">                            
                         </Menubar> 
                     </div>
-                </div>        
-            </template>
-            
-            <div class="grid">
-                <!-- Search Bar at the Top -->
-                <div class="col-4">
-                    <div class="p-fluid">
-                        <InputText                    
-                            placeholder="Search for a note..."
-                            class="p-inputtext-sm full-width-input"
-                        />
+                    <!-- Search Bar at the Top -->
+                    <div class="col-8">
+                        <div class="p-fluid">
+                            <InputText                    
+                                placeholder="Search for a note..."
+                                class="p-inputtext-sm full-width-input"
+                            />
+                        </div>
                     </div>
-                </div>
-                <div class="col-2">
-                    <Button
-                        label="Search"
-                        icon="pi pi-search"
-                        class="p-button-sm p-button-outlined"       
-                        v-tooltip="'Search an item(Alt+F/Cmd+F)'"         
-                        @click="handleSearch"  
-                    />
-                </div>    
-                <div class="col-6"></div>        
+                    <div class="col-4">
+                        <Button
+                            label="Search"
+                            icon="pi pi-search"
+                            class="p-button-sm p-button-outlined"       
+                            v-tooltip="'Search an item(Alt+F/Cmd+F)'"         
+                            @click="handleSearch"  
+                        />
+                    </div>    
+                    
+                    
+                
 
                     
                 <!-- Left Sidebar with Tree -->
