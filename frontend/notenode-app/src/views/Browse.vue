@@ -352,7 +352,9 @@
     const handleDelete = () => console.log('Delete action triggered!');
     const handleCut = () => console.log('Cut action triggered!');
     const handleRename = () => console.log('Rename action triggered!');
-    const handleSave = () => console.log('Save action triggered!');
+    
+   
+
     const handleRefresh = () => { 
       console.log('RefreshNodeNotes'); 
       loadNodeNodes();
@@ -602,6 +604,61 @@
       vditorContent.value = vditorInstance.value?.getValue()?vditorInstance.value?.getValue():'';      
       currentNote.value = rowData;
     };
+
+    const handleSave = () => { 
+      console.log('Save action triggered!'); 
+      if ( vditorInstance.value !== undefined && vditorInstance.value !== null &&
+           currentNote.value !== null && currentNote !== undefined ) {
+            
+            vditorContent.value = vditorInstance.value?.getValue();
+
+            const note : Note = {
+              id: currentNote.value.id,
+              title: currentNote.value.title,
+              content: vditorContent.value,
+              createDate: currentNote.value.createDate,
+              parentNotenodeId: currentNote.value.parentNotenodeId,
+              active: currentNote.value.active
+            };
+
+          const url = '/api/notes';
+          axios.post(url, note) 
+          .then(function (response) {
+            // handle success
+            console.log(response);
+            console.log('Success');
+            if ( response !== null && response !== undefined ) {
+              // Refresh in the list
+              let found = false;
+              for(let i = 0 ; i < notesData.value.length ; i++ ) {
+                const t: Note = notesData.value[i];
+                if ( t.id === currentNote.value.id ) {
+                  t.active = currentNote.value.active;
+                  t.content = currentNote.value.content;
+                  t.createDate = currentNote.value.createDate;
+                  t.title = currentNote.value.title;
+                  t.parentNotenodeId = currentNote.value.parentNotenodeId;
+                  found = true;
+                }
+              }
+              if ( !found ) {
+                console.error('After save - cannot find the row in the list to update...');
+              }
+            }                
+          })
+          .catch(function (error) {
+            // handle error
+            console.error('Error ' + error);
+            networkErrorDialogMessage.value = 'URL was = ' + url  + ' error = ' + error;
+            showNetworkErrorDialog();
+          })
+          .finally(function () {
+            // always executed
+          });
+
+
+      }
+    }
     
 
 
