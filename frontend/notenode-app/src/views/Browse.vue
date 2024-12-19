@@ -81,7 +81,7 @@
                             <AccordionHeader></AccordionHeader>
                             <AccordionContent>
                                 <Card style="width: 100%" class="p-mb-4">                        
-                                <template #title>Title</template>
+                                <template #title> {{ currentNote?.title }}</template>
                                 <template #content>
                                     <div id="vditor"></div>
                                      
@@ -232,23 +232,8 @@
 
 
         const searchQuery = ref('');
-        // Test Data
-        const treeData = ref([
-      {
-        label: 'Root 1',
-        children: [
-          { label: 'Child 1.1' },
-          { label: 'Child 1.2' },
-        ],
-      },
-      {
-        label: 'Root 2',
-        children: [
-          { label: 'Child 2.1' },
-          { label: 'Child 2.2' },
-        ],
-      },
-    ]);
+        const treeData = ref([]);
+        const currentNote = ref();
 
         const modelItems = ref([
       {
@@ -546,7 +531,7 @@
           // handle error
           console.error('Error ' + error);
           networkErrorDialogMessage.value = 'URL was = ' + url  + ' error = ' + error;
-          networkErrorDialogVisible.value = true;
+          showNetworkErrorDialog();
       })
       .finally(function () {
         // always executed
@@ -581,7 +566,7 @@
             // handle error
             console.error('Error ' + error);
             networkErrorDialogMessage.value = 'URL was = ' + url  + ' error = ' + error;
-            networkErrorDialogVisible.value = true;
+            showNetworkErrorDialog();
           })
           .finally(function () {
             // always executed
@@ -614,7 +599,8 @@
 
     const loadRowContent = (rowData: any) => {
       vditorInstance.value?.setValue(rowData.content);
-      vditorContent.value = vditorInstance.value?.getValue()?vditorInstance.value?.getValue():'';
+      vditorContent.value = vditorInstance.value?.getValue()?vditorInstance.value?.getValue():'';      
+      currentNote.value = rowData;
     };
     
 
@@ -642,7 +628,8 @@
       networkErrorDialogVisible,
       networkErrorDialogMessage,
       onNodeSelect,
-      notesData,
+      notesData,      
+      currentNote,
       onRowClick
     };
     },
