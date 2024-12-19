@@ -15,6 +15,7 @@ CREATE TABLE notenode (
 -- Table: note
 CREATE TABLE note (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(), -- Primary Key
+    title VARCHAR(255) NOT NULL,                    -- Title of the note
     content TEXT NOT NULL,                          -- Content (more than 4KB allowed)
     parent_notenode_id UUID REFERENCES notenode(id) ON DELETE CASCADE, -- FK to notenode
     create_date TIMESTAMP DEFAULT CURRENT_TIMESTAMP, -- Creation date
@@ -30,6 +31,7 @@ CREATE TABLE note (
 CREATE TABLE note_history (
     id UUID DEFAULT gen_random_uuid() PRIMARY KEY,  -- Unique ID for the history record
     note_id UUID NOT NULL,                         -- Foreign key to the note table
+    title VARCHAR(255) NOT NULL,                   -- The title of the note at the time of the change
     content TEXT NOT NULL,                         -- The content of the note at the time of the change
     parent_notenode_id UUID,                       -- The parent_notenode_id
     create_date TIMESTAMP DEFAULT CURRENT_TIMESTAMP, -- Timestamp when this history record was created
@@ -47,8 +49,8 @@ CREATE OR REPLACE FUNCTION insert_note_history_on_insert()
 RETURNS TRIGGER AS $$
 BEGIN
     -- Insert the note's current state into the history table
-    INSERT INTO note_history (note_id, content, parent_notenode_id, operation, version_id)
-    VALUES (NEW.id, NEW.content, NEW.parent_notenode_id, 'INSERT', NULL);  -- First version has NULL for version_id
+    INSERT INTO note_history (note_id, title, content, parent_notenode_id, operation, version_id)
+    VALUES (NEW.id, NEW.title, NEW.content, NEW.parent_notenode_id, 'INSERT', NULL);  -- First version has NULL for version_id
 
     RETURN NEW;
 END;
@@ -70,8 +72,8 @@ BEGIN
   
 
     
-    INSERT INTO note_history (note_id, content, parent_notenode_id, operation, version_id)
-    VALUES (NEW.id, NEW.content, NEW.parent_notenode_id, 'UPDATE', NULL)  
+    INSERT INTO note_history (note_id, title, content, parent_notenode_id, operation, version_id)
+    VALUES (NEW.id, NEW.title, NEW.content, NEW.parent_notenode_id, 'UPDATE', NULL)  
     RETURNING id INTO new_history_id;  -- Capture the primary key of the inserted row into `new_history_id`
 
     
@@ -101,8 +103,8 @@ DECLARE
       new_history_id UUID;
 BEGIN
 
-    INSERT INTO note_history (note_id, content, parent_notenode_id, operation, version_id)
-    VALUES (OLD.id, OLD.content, OLD.parent_notenode_id, 'DELETE', NULL)
+    INSERT INTO note_history (note_id, title, content, parent_notenode_id, operation, version_id)
+    VALUES (OLD.id, OLD.title, OLD.content, OLD.parent_notenode_id, 'DELETE', NULL)
     RETURNING id INTO new_history_id;  -- Capture the primary key of the inserted row into `new_history_id`
 
      -- Update last record to create the chain
