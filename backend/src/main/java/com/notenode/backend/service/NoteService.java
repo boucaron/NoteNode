@@ -1,6 +1,7 @@
 package main.java.com.notenode.backend.service;
 
 import java.util.List;
+import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -18,4 +19,9 @@ public class NoteService {
         // You can use either of the methods defined in the repository
         return noteRepository.findAllSortedByParentNotenodeId(); // Or use findAllByOrderByParentNotenodeIdAsc()
     }
+
+    public List<Note> getAllNotesFromParent(UUID parentNoteNode) {
+        return noteRepository.findAllByParentNoteNodeId(parentNoteNode);
+    }   
+    
 }

@@ -2,6 +2,7 @@ package main.java.com.notenode.backend.model;
 
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
+import java.util.Objects;
 import java.util.UUID;
 
 @Entity
@@ -70,12 +71,17 @@ public class NoteNode {
         if (this == o) return true;
         if (o == null || getClass() != o.getClass()) return false;
         NoteNode noteNode = (NoteNode) o;
-        return id != null && id.equals(noteNode.id);
+        return id.equals(noteNode.id) &&
+            name.equals(noteNode.name) &&
+            Objects.equals(parentId, noteNode.parentId) &&
+            createDate.equals(noteNode.createDate) &&
+            active.equals(noteNode.active);
     }
 
     @Override
     public int hashCode() {
-        return id != null ? id.hashCode() : 0;
+        return Objects.hash(id, name, parentId, createDate, active);
     }
+
 }
 

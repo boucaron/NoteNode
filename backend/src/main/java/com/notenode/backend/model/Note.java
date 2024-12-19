@@ -5,6 +5,7 @@ import jakarta.persistence.*;
 
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
+import java.util.Objects;
 import java.util.UUID;
 
 @Entity
@@ -14,6 +15,9 @@ public class Note {
     @Id
     @GeneratedValue
     private UUID id; // Primary Key
+
+    @Column(nullable = false)
+    private String title; // Title of the note
 
     @Column(nullable = false)
     private String content; // Content of the note
@@ -34,6 +38,14 @@ public class Note {
 
     public void setId(UUID id) {
         this.id = id;
+    }
+
+    public String getTitle() {
+        return this.title;
+    }
+
+    public void setTitle(String t) {
+        this.title = t;
     }
 
     public String getContent() {
@@ -68,19 +80,23 @@ public class Note {
         this.active = active;
     }
 
-
     @Override
     public boolean equals(Object o) {
-        if (this == o) return true; // Check reference equality
-        if (o == null || getClass() != o.getClass()) return false; // Check class compatibility
-
+        if (this == o) return true;
+        if (o == null || getClass() != o.getClass()) return false;
         Note note = (Note) o;
-        return id != null && id.equals(note.id); // Compare based on id
+        return id.equals(note.id) &&
+                title.equals(note.title) &&
+                content.equals(note.content) &&
+                parentNotenodeId.equals(note.parentNotenodeId) &&
+                createDate.equals(note.createDate) &&
+                active.equals(note.active);
     }
 
     @Override
     public int hashCode() {
-        return id != null ? id.hashCode() : 0; // Use id's hash code or 0 if id is null
+        return Objects.hash(id, title, content, parentNotenodeId, createDate, active);
     }
+        
 
 }

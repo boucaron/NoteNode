@@ -2,10 +2,10 @@ package main.java.com.notenode.backend.controller;
 
 
 import java.util.List;
+import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import main.java.com.notenode.backend.model.Note;
 import main.java.com.notenode.backend.service.NoteService;
@@ -26,5 +26,21 @@ public class NoteController {
     public List<Note> getSortedNotes() {
         LOGGER.info("getSortedNotes called");
         return noteService.getAllNotesSortedByParent();
+    }
+
+      /**
+     * Fetch all notes associated with a given parent node.
+     *
+     * @param parentNoteNodeId the parent node ID as a string
+     * @return list of notes associated with the parent node
+     */
+    @GetMapping("/notes/parent/{parentNoteNodeId}")
+    public List<Note> getAllNotesFromParent(@PathVariable String parentNoteNodeId) {
+        try {
+            UUID parentNoteNodeUUID = UUID.fromString(parentNoteNodeId); // Convert String to UUID
+            return noteService.getAllNotesFromParent(parentNoteNodeUUID);
+        } catch (IllegalArgumentException e) {
+            throw new IllegalArgumentException("Invalid UUID format: " + parentNoteNodeId);
+        }
     }
 }
