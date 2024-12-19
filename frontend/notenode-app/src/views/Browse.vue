@@ -59,7 +59,14 @@
                                         @node-select="onNodeSelect"/>                                
                             </AccordionContent>
                         </AccordionPanel>
+                        <AccordionPanel value="0">
+                            <AccordionHeader>Notes</AccordionHeader>
+                            <AccordionContent>                            
+                                        <p> TODO NOTES</p>
+                            </AccordionContent>
+                        </AccordionPanel>
                     </Accordion>
+
                 </div>
                 
 
