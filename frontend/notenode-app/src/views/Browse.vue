@@ -62,7 +62,7 @@
                         <AccordionPanel value="0">
                             <AccordionHeader>Notes</AccordionHeader>
                             <AccordionContent>                            
-                                        <DataTable :value="notesData">
+                                        <DataTable :value="notesData" @row-click="onRowClick">
                                           <Column field="title" header="Title"></Column>
                                           <Column field="createDate" header="Creation Date"></Column>    
                                         </DataTable>
@@ -584,6 +584,19 @@ import { Note } from '../models/Note';
       }
     };
 
+    const onRowClick = (event: any) => {
+      const clickedRow = event.data; // The clicked row's data
+      console.log('Row clicked:', clickedRow);
+
+      // Perform any additional logic
+      const noteTitle = clickedRow.title;
+      console.log('Note Title:', noteTitle);
+
+      vditorContent.value = clickedRow.content;
+      vditorInstance.value?.setValue(clickedRow.content);
+    };
+
+
 
     return {
       searchQuery,
@@ -607,7 +620,8 @@ import { Note } from '../models/Note';
       networkErrorDialogVisible,
       networkErrorDialogMessage,
       onNodeSelect,
-      notesData
+      notesData,
+      onRowClick
     };
     },
   });
