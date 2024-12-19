@@ -480,22 +480,36 @@ import { NoteNode } from '../models/NoteNode';
           if ( response !== null && response !== undefined ) {
             // Update tree data
             const data: NoteNode[] = response.data;
+            
             if ( data !== null && data !== undefined ) {
-              
               treeData.value = [];
-              // Create hashtable for ids
-              for(let i = 0 ; i < data.length ; i++ ) {
-                console.log('data [' + i + '] = ' + JSON.stringify(data[i]));
+              const hashtable: { [id: string]: any } = {}; // Hashtable for parent-child mapping
 
-                // Put directly the top parents
-                if ( data[i].parentId === null || data[i].parentId === undefined) {
-                  treeData.value.push( {
-                    label: data[i].name,
-                    children: []
-                  });
-                } 
-              }
+              // Populate hashtable with initial nodes
+              data.forEach((node) => {
+                hashtable[node.id] = {
+                  label: node.name,
+                  children: [],
+                };
+              });
+                
 
+              // Build the tree structure using parent-child relationships
+              data.forEach((node) => {
+                if (node.parentId === null || node.parentId === undefined) {
+                  // Root nodes (no parent)
+                  treeData.value.push(hashtable[node.id]);
+                } else {
+                  // Child nodes (has a parent)
+                  if (hashtable[node.parentId]) {
+                    hashtable[node.parentId].children.push(hashtable[node.id]);
+                  } else {
+                    console.warn(
+                      `Parent node with ID ${node.parentId} not found for node ${node.id}`
+                    );
+                  }
+                }
+              });                                          
             }
           }
       })
