@@ -54,7 +54,9 @@
                         <AccordionPanel value="0">
                             <AccordionHeader>Tree Note</AccordionHeader>
                             <AccordionContent>                            
-                                        <Tree :value="treeData" />                                
+                                        <Tree :value="treeData" 
+                                        selection-mode="single"
+                                        @node-select="onNodeSelect"/>                                
                             </AccordionContent>
                         </AccordionPanel>
                     </Accordion>
@@ -490,6 +492,7 @@ import { NoteNode } from '../models/NoteNode';
                 hashtable[node.id] = {
                   label: node.name,
                   children: [],
+                  data: node
                 };
               });
                 
@@ -526,6 +529,18 @@ import { NoteNode } from '../models/NoteNode';
     }
 
 
+    const onNodeSelect = (event: any) => {
+      console.log('event ' + JSON.stringify(event));
+      if ( event !== undefined && event !== null ) {
+        if (event.data) {      
+          const nodeId = event.data.id;
+          console.log('Fetching details for node ID:', nodeId);
+          // Perform an API call or other actions as needed
+        }
+      }
+    };
+
+
     return {
       searchQuery,
       treeData,      
@@ -546,7 +561,8 @@ import { NoteNode } from '../models/NoteNode';
       aboutDialogVisible,
       loadNodeNodes,
       networkErrorDialogVisible,
-      networkErrorDialogMessage    
+      networkErrorDialogMessage,
+      onNodeSelect   
     };
     },
   });
