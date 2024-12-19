@@ -61,7 +61,8 @@
                         </AccordionPanel>
                         <AccordionPanel value="0">
                             <AccordionHeader>Notes</AccordionHeader>
-                            <AccordionContent>                            
+                            <AccordionContent>         
+                              <ConfirmDialog></ConfirmDialog>                   
                                         <DataTable :value="notesData" @row-click="onRowClick">
                                           <Column field="title" header="Title"></Column>
                                           <Column field="createDate" header="Creation Date"></Column>    
@@ -181,7 +182,8 @@
   import Dialog from 'primevue/dialog';
   import DataTable from 'primevue/datatable';
   import Column from 'primevue/column';
-  
+  import ConfirmDialog from 'primevue/confirmdialog';
+
 
   import Vditor from "vditor";
   import "vditor/dist/index.css";
@@ -189,7 +191,12 @@
   import axios, { AxiosResponse, AxiosRequestConfig, RawAxiosRequestHeaders } from 'axios';
 
   import { NoteNode } from '../models/NoteNode';
-import { Note } from '../models/Note';
+  import { Note } from '../models/Note';
+
+  import { useConfirm } from "primevue/useconfirm";
+
+
+
 
 
   
@@ -211,14 +218,15 @@ import { Note } from '../models/Note';
       Menu,
       Dialog,
       DataTable,
-      Column
+      Column,
+      ConfirmDialog
     },
 
    
     setup() {
-
-        
        
+        const confirm = useConfirm();
+
         const vditorContent = ref('');
         const vditorInstance = ref<Vditor | null>(null); // Ref to store Vditor instance
 
@@ -585,16 +593,30 @@ import { Note } from '../models/Note';
     };
 
     const onRowClick = (event: any) => {
-      const clickedRow = event.data; // The clicked row's data
-      console.log('Row clicked:', clickedRow);
-
-      // Perform any additional logic
-      const noteTitle = clickedRow.title;
-      console.log('Note Title:', noteTitle);
-
-      vditorContent.value = clickedRow.content;
-      vditorInstance.value?.setValue(clickedRow.content);
+      const clickedRow = event.data; 
+      // Check for unsaved changes
+      if (vditorContent.value !== vditorInstance.value?.getValue()) {
+        confirm.require({
+          message: 'You have unsaved changes. Do you want to discard them?',
+          header: 'Unsaved Changes',
+          icon: 'pi pi-exclamation-triangle',
+          accept: () => {            
+            loadRowContent(clickedRow);
+          },
+          reject: () => {
+            console.log('User rejected action due to unsaved changes.');
+          },
+        });
+      } else {        
+        loadRowContent(clickedRow);
+      }
     };
+
+    const loadRowContent = (rowData: any) => {
+      vditorInstance.value?.setValue(rowData.content);
+      vditorContent.value = vditorInstance.value?.getValue()?vditorInstance.value?.getValue():'';
+    };
+    
 
 
 
