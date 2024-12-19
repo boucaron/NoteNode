@@ -173,6 +173,7 @@
   import "vditor/dist/index.css";
 
   import axios, { AxiosResponse, AxiosRequestConfig, RawAxiosRequestHeaders } from 'axios';
+import { NoteNode } from '../models/NoteNode';
 
 
   
@@ -470,14 +471,33 @@
     const loadNodeNodes = () => {
       console.log('loadNodeNodes called');
 
-      
-      // axios.get('http://localhost:8080/NotExisintg48968798') // Cross Origin Exception Expected - OK
-      const url = '/api/NotExisintg48968798';
+      const url = '/api/notenodes/active';
       axios.get(url) 
         .then(function (response) {
           // handle success
           console.log(response);
           console.log('Success');
+          if ( response !== null && response !== undefined ) {
+            // Update tree data
+            const data: NoteNode[] = response.data;
+            if ( data !== null && data !== undefined ) {
+              
+              treeData.value = [];
+              // Create hashtable for ids
+              for(let i = 0 ; i < data.length ; i++ ) {
+                console.log('data [' + i + '] = ' + JSON.stringify(data[i]));
+
+                // Put directly the top parents
+                if ( data[i].parentId === null || data[i].parentId === undefined) {
+                  treeData.value.push( {
+                    label: data[i].name,
+                    children: []
+                  });
+                } 
+              }
+
+            }
+          }
       })
       .catch(function (error) {
           // handle error
