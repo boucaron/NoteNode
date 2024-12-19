@@ -19,7 +19,7 @@ import 'vditor/dist/index.css'; // Vditor Styles
 
 
 import Tooltip from 'primevue/tooltip';
-
+import ConfirmationService from 'primevue/confirmationservice';
 
 
 
@@ -29,6 +29,7 @@ app.directive('tooltip', Tooltip);
 
 
 app.use(router);
+app.use(ConfirmationService);
 
 // Use PrimeVue for UI components
 app.use(PrimeVue, {
