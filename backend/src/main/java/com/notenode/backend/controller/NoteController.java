@@ -43,4 +43,16 @@ public class NoteController {
             throw new IllegalArgumentException("Invalid UUID format: " + parentNoteNodeId);
         }
     }
+
+        /**
+     * Save a new note in the system.
+     *
+     * @param note the note to be saved
+     * @return the saved note
+     */
+    @PostMapping("/notes")
+    public Note createNote(@RequestBody Note note) {
+        LOGGER.info("Creating a new note with title: {}", note.getTitle());
+        return noteService.saveNote(note);
+    }
 }

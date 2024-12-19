@@ -5,6 +5,7 @@ import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import main.java.com.notenode.backend.model.Note;
 import main.java.com.notenode.backend.repository.NoteRepository;
@@ -23,5 +24,11 @@ public class NoteService {
     public List<Note> getAllNotesFromParent(UUID parentNoteNode) {
         return noteRepository.findAllByParentNoteNodeId(parentNoteNode);
     }   
+
+    
+    @Transactional
+    public Note saveNote(Note toSave) {
+        return noteRepository.save(toSave);
+    }
     
 }
