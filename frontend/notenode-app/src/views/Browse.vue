@@ -62,7 +62,10 @@
                         <AccordionPanel value="0">
                             <AccordionHeader>Notes</AccordionHeader>
                             <AccordionContent>                            
-                                        <p> TODO NOTES</p>
+                                        <DataTable :value="notesData">
+                                          <Column field="title" header="Title"></Column>
+                                          <Column field="createDate" header="Creation Date"></Column>    
+                                        </DataTable>
                             </AccordionContent>
                         </AccordionPanel>
                     </Accordion>
@@ -175,14 +178,18 @@
   import AccordionContent from 'primevue/accordioncontent';
   import Menubar from 'primevue/menubar';
   import Menu from 'primevue/menu';
-   import Dialog from 'primevue/dialog';
+  import Dialog from 'primevue/dialog';
+  import DataTable from 'primevue/datatable';
+  import Column from 'primevue/column';
   
 
   import Vditor from "vditor";
   import "vditor/dist/index.css";
 
   import axios, { AxiosResponse, AxiosRequestConfig, RawAxiosRequestHeaders } from 'axios';
-import { NoteNode } from '../models/NoteNode';
+
+  import { NoteNode } from '../models/NoteNode';
+import { Note } from '../models/Note';
 
 
   
@@ -202,7 +209,9 @@ import { NoteNode } from '../models/NoteNode';
       AccordionContent,
       Menubar,
       Menu,
-      Dialog  
+      Dialog,
+      DataTable,
+      Column
     },
 
    
@@ -325,6 +334,8 @@ import { NoteNode } from '../models/NoteNode';
     const showNetworkErrorDialog = () => {
       networkErrorDialogVisible.value = true;
     };
+
+    const notesData = ref([]);
 
 
     const handleSearch = () => {
@@ -541,8 +552,31 @@ import { NoteNode } from '../models/NoteNode';
       if ( event !== undefined && event !== null ) {
         if (event.data) {      
           const nodeId = event.data.id;
-          console.log('Fetching details for node ID:', nodeId);
-          // Perform an API call or other actions as needed
+          console.log('Fetching details for notenode ID:', nodeId);
+        
+          notesData.value = [];
+
+          const url = '/api/notes/active/' + event.data.id;
+          axios.get(url) 
+          .then(function (response) {
+            // handle success
+            console.log(response);
+            console.log('Success');
+            if ( response !== null && response !== undefined ) {
+              // Update notes data   
+          }                
+          })
+          .catch(function (error) {
+            // handle error
+            console.error('Error ' + error);
+            networkErrorDialogMessage.value = 'URL was = ' + url  + ' error = ' + error;
+            networkErrorDialogVisible.value = true;
+          })
+          .finally(function () {
+            // always executed
+          });
+
+
         }
       }
     };
@@ -569,7 +603,8 @@ import { NoteNode } from '../models/NoteNode';
       loadNodeNodes,
       networkErrorDialogVisible,
       networkErrorDialogMessage,
-      onNodeSelect   
+      onNodeSelect,
+      notesData
     };
     },
   });
