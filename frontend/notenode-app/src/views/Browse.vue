@@ -105,7 +105,7 @@
         
         
 
-
+    <!-- About Dialog -->
     <Dialog
       v-model:visible="aboutDialogVisible"
       header="About NoteNode"
@@ -129,6 +129,25 @@
       </ul>
     </Dialog>
 
+  <!-- Network Error Dialog -->
+   <Dialog
+   v-model:visible="networkErrorDialogVisible"
+      header="Network Error"
+      :style="{ width: '600px' }"
+      modal
+      showCloseIcon
+      :closable="true"
+      :draggable="false"
+      :resizable="true"
+    >
+      <p>A network error occured </p>
+
+      <p> Error Message : <br> 
+        {{ networkErrorDialogMessage }}
+        </p>
+    </Dialog>
+
+
   </template>
   
   <script lang="ts">
@@ -147,12 +166,14 @@
   import AccordionContent from 'primevue/accordioncontent';
   import Menubar from 'primevue/menubar';
   import Menu from 'primevue/menu';
- 
-  import Dialog from 'primevue/dialog';
+   import Dialog from 'primevue/dialog';
   
 
   import Vditor from "vditor";
   import "vditor/dist/index.css";
+
+  import axios, { AxiosResponse, AxiosRequestConfig, RawAxiosRequestHeaders } from 'axios';
+
 
   
   export default defineComponent({
@@ -178,7 +199,7 @@
     setup() {
 
         
-
+       
         const vditorContent = ref('');
         const vditorInstance = ref<Vditor | null>(null); // Ref to store Vditor instance
 
@@ -232,6 +253,13 @@
             command:() => handleDelete(),
             tooltip: "Delete an item (Alt+D/Cmd+D)",
           },
+          { separator: true },
+          {
+            label: "Refresh",
+            icon: "pi",
+            command:() => handleRefresh(),
+            tooltip: "Refresh the Tree Node",
+          },
         ],
       },
       {
@@ -282,6 +310,12 @@
       aboutDialogVisible.value = true;
     };
 
+    const networkErrorDialogVisible = ref(false);
+    const networkErrorDialogMessage = ref('');
+    const showNetworkErrorDialog = () => {
+      networkErrorDialogVisible.value = true;
+    };
+
 
     const handleSearch = () => {
       console.log('Searching for:', searchQuery.value);
@@ -305,6 +339,10 @@
     const handleCut = () => console.log('Cut action triggered!');
     const handleRename = () => console.log('Rename action triggered!');
     const handleSave = () => console.log('Save action triggered!');
+    const handleRefresh = () => { 
+      console.log('RefreshNodeNotes'); 
+      loadNodeNodes();
+    }
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.altKey || event.metaKey) {
@@ -429,6 +467,31 @@
     });
 
 
+    const loadNodeNodes = () => {
+      console.log('loadNodeNodes called');
+
+      
+      // axios.get('http://localhost:8080/NotExisintg48968798') // Cross Origin Exception Expected - OK
+      const url = '/api/NotExisintg48968798';
+      axios.get(url) 
+        .then(function (response) {
+          // handle success
+          console.log(response);
+          console.log('Success');
+      })
+      .catch(function (error) {
+          // handle error
+          console.error('Error ' + error);
+          networkErrorDialogMessage.value = 'URL was = ' + url  + ' error = ' + error;
+          networkErrorDialogVisible.value = true;
+      })
+      .finally(function () {
+        // always executed
+      });
+
+    }
+
+
     return {
       searchQuery,
       treeData,      
@@ -444,8 +507,12 @@
       handleRename,
       handleSave,
       handleSearch,
+      handleRefresh,
       modelItems,
-      aboutDialogVisible    
+      aboutDialogVisible,
+      loadNodeNodes,
+      networkErrorDialogVisible,
+      networkErrorDialogMessage    
     };
     },
   });
