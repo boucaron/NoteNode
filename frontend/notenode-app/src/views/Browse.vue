@@ -556,7 +556,7 @@ import { Note } from '../models/Note';
         
           notesData.value = [];
 
-          const url = '/api/notes/active/' + event.data.id;
+          const url = '/api/notes/parent/' + event.data.id;
           axios.get(url) 
           .then(function (response) {
             // handle success
@@ -564,6 +564,9 @@ import { Note } from '../models/Note';
             console.log('Success');
             if ( response !== null && response !== undefined ) {
               // Update notes data   
+              if ( response.data !== undefined && response.data !== null ) {
+                notesData.value = response.data;
+              }
           }                
           })
           .catch(function (error) {
