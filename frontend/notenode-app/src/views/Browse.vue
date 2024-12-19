@@ -628,20 +628,10 @@
             console.log(response);
             console.log('Success');
             if ( response !== null && response !== undefined ) {
-              // Refresh in the list
-              let found = false;
-              for(let i = 0 ; i < notesData.value.length ; i++ ) {
-                const t: Note = notesData.value[i];
-                if ( t.id === currentNote.value.id ) {
-                  t.active = currentNote.value.active;
-                  t.content = currentNote.value.content;
-                  t.createDate = currentNote.value.createDate;
-                  t.title = currentNote.value.title;
-                  t.parentNotenodeId = currentNote.value.parentNotenodeId;
-                  found = true;
-                }
-              }
-              if ( !found ) {
+              const noteToUpdate = notesData.value.find((t: Note) => t.id === currentNote.value.id);
+              if (noteToUpdate) {
+                Object.assign(noteToUpdate, note);
+              } else {
                 console.error('After save - cannot find the row in the list to update...');
               }
             }                
