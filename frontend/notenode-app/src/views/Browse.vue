@@ -164,13 +164,13 @@
     <Dialog v-model:visible="renameDialogVisible" header="Rename Note" :modal="true" :closable="false" width="400px">
     <div class="p-fluid">
       <div class="p-field">
-        <label for="rename-input">New Title</label>
+        <label class="m-1" for="rename-input">New Title</label>
         <InputText id="rename-input" v-model="renameInput" placeholder="Enter the new title" />
       </div>
     </div>
-    <div class="p-d-flex p-jc-end p-mt-3">
-      <Button label="Cancel" class="p-button-secondary" @click="cancelRename" />
-      <Button label="Confirm" class="p-button-primary" @click="confirmRename" />
+    <div class="p-d-flex p-jc-end p-1">
+      <Button label="Cancel" class="p-button-secondary m-1" @click="cancelRename" />
+      <Button label="Confirm" class="p-button-primary m-1" @click="confirmRename" />
     </div>
   </Dialog>
 
