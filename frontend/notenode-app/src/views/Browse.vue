@@ -160,6 +160,20 @@
         </p>
     </Dialog>
 
+    <!-- Rename Title Dialog -->
+    <Dialog v-model:visible="renameDialogVisible" header="Rename Note" :modal="true" :closable="false" width="400px">
+    <div class="p-fluid">
+      <div class="p-field">
+        <label for="rename-input">New Title</label>
+        <InputText id="rename-input" v-model="renameInput" placeholder="Enter the new title" />
+      </div>
+    </div>
+    <div class="p-d-flex p-jc-end p-mt-3">
+      <Button label="Cancel" class="p-button-secondary" @click="cancelRename" />
+      <Button label="Confirm" class="p-button-primary" @click="confirmRename" />
+    </div>
+  </Dialog>
+
 
   </template>
   
@@ -328,6 +342,10 @@
       networkErrorDialogVisible.value = true;
     };
 
+    const renameDialogVisible = ref(false);
+    const renameInput = ref('');
+
+
     const notesData = ref([]);
 
 
@@ -351,7 +369,7 @@
     const handlePaste = () => console.log('Paste action triggered!');
     const handleDelete = () => console.log('Delete action triggered!');
     const handleCut = () => console.log('Cut action triggered!');
-    const handleRename = () => console.log('Rename action triggered!');
+    
     
    
 
@@ -649,7 +667,79 @@
 
       }
     }
+
+
+    const handleRename = () => {
+      console.log('Rename action triggered!');
+      if (vditorInstance.value !== undefined && vditorInstance.value !== null &&
+          currentNote.value !== null && currentNote.value !== undefined) {
+        // Set the rename input to the current title and show the rename dialog
+        renameInput.value = currentNote.value.title;
+        renameDialogVisible.value = true;
+      }
+    };
+
+    const confirmRename = () => { 
+      console.log('Rename confirmed:', renameInput.value);
+
+      if (!renameInput.value.trim()) {
+        alert('The title cannot be empty!');
+        return;
+      }
+
+      if ( vditorInstance.value !== undefined && vditorInstance.value !== null &&
+           currentNote.value !== null && currentNote !== undefined ) {
+
+          const url = '/api/notes/' + currentNote.value.id + '/rename'; // /notes/{noteId}/rename
+          axios.patch(url, {
+            newTitle: renameInput.value
+          }) 
+          .then(function (response) {
+            // handle success
+            console.log(response);
+            console.log('Success');
+            renameDialogVisible.value = false;
+            if ( response !== null && response !== undefined ) {
+              const note : Note = {
+                id: currentNote.value.id,
+                title: renameInput.value,
+                content: vditorContent.value, // we can rename before saving
+                createDate: currentNote.value.createDate,
+                parentNotenodeId: currentNote.value.parentNotenodeId,
+                active: currentNote.value.active
+              };
+
+              const noteToUpdate = notesData.value.find((t: Note) => t.id === currentNote.value.id);
+              if (noteToUpdate) {
+                Object.assign(noteToUpdate, note);
+              } else {               
+                console.error('After save - cannot find the row in the list to update...');
+              }
+            }                
+          })
+          .catch(function (error) {
+            renameDialogVisible.value = false;
+            // handle error
+            console.error('Error ' + error);            
+            networkErrorDialogMessage.value = 'URL was = ' + url  + ' error = ' + error;
+            showNetworkErrorDialog();
+          })
+          .finally(function () {
+            // always executed
+          });
+
+
+
+      }
+    }
     
+
+
+    const cancelRename = () => {
+      console.log('Rename canceled');
+      renameDialogVisible.value = false;
+    };
+
 
 
 
@@ -677,7 +767,11 @@
       onNodeSelect,
       notesData,      
       currentNote,
-      onRowClick
+      onRowClick,
+      renameDialogVisible,
+      cancelRename,
+      confirmRename,
+      renameInput
     };
     },
   });
