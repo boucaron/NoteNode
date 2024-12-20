@@ -174,6 +174,20 @@
     </div>
   </Dialog>
 
+  <!-- New Note Dialog -->
+  <Dialog v-model:visible="newNoteDialogVisible" header="New Note" :modal="true" :closable="false" width="400px">
+    <div class="p-fluid">
+      <div class="p-field">
+        <label class="m-1" for="newnote-input">Title</label>
+        <InputText id="newnote-input" v-model="newNoteInput" placeholder="Enter the title of the note" />
+      </div>
+    </div>
+    <div class="p-d-flex p-jc-end p-1">
+      <Button label="Cancel" class="p-button-secondary m-1" @click="cancelNewNote" />
+      <Button label="Confirm" class="p-button-primary m-1" @click="confirmNewNote" />
+    </div>
+  </Dialog>
+
 
   </template>
   
@@ -257,7 +271,7 @@
           {
             label: "New",
             icon: "pi pi-plus",
-            command: () => handleNew(),
+            command: () => handleNewNote(),
             tooltip: "Create a new item (Alt+N/Cmd+N)",
           },
           {
@@ -345,7 +359,11 @@
     const renameDialogVisible = ref(false);
     const renameInput = ref('');
 
+    const newNoteDialogVisible = ref(false);
+    const newNoteInput = ref('');
 
+
+    const nodeSelected = ref();
     const notesData = ref([]);
 
 
@@ -364,7 +382,7 @@
         vditorInstance.value?.setValue('# Whatever works');
     }
 
-    const handleNew = () => console.log('New action triggered!');
+    
     const handleCopy = () => console.log('Copy action triggered!');
     const handlePaste = () => console.log('Paste action triggered!');
     const handleDelete = () => console.log('Delete action triggered!');
@@ -382,7 +400,7 @@
       if (event.altKey || event.metaKey) {
         switch (event.key.toLowerCase()) {
           case 'n': // Alt+N
-            handleNew();
+            handleNewNote();
             event.preventDefault();
             break;
           case 'c': // Alt+C
@@ -565,6 +583,7 @@
       if ( event !== undefined && event !== null ) {
         if (event.data) {      
           const nodeId = event.data.id;
+          nodeSelected.value = event.data;
           console.log('Fetching details for notenode ID:', nodeId);
         
           notesData.value = [];
@@ -690,6 +709,7 @@
 
       if (!renameInput.value.trim()) {
         alert('The title cannot be empty!');
+        renameDialogVisible.value = false;
         return;
       }
 
@@ -747,6 +767,59 @@
     };
 
 
+    const handleNewNote = () => {
+      console.log('NewNote action triggered!');   
+        newNoteDialogVisible.value = true;      
+    };
+
+    const confirmNewNote = () => { 
+      console.log('NewNote confirmed:', renameInput.value);
+
+      if (!newNoteInput.value.trim()) {
+        alert('The title cannot be empty!');
+        newNoteDialogVisible.value = false;
+        return;
+      }
+
+      const note : Note = {
+              id: null,
+              title: newNoteInput.value,
+              content: '',
+              createDate: new Date().toISOString(),
+              parentNotenodeId: nodeSelected.value.id, //selected parent
+              active: true
+            };
+
+      const url = '/api/notes';
+      axios.post(url, note) 
+      .then(function (response) {
+        // handle success
+        console.log(response);
+        console.log('Success');
+        if ( response !== null && response !== undefined ) {
+         // TODO: Update the list of notes after the creation
+        }  
+        newNoteDialogVisible.value = false;              
+      })
+      .catch(function (error) {
+        newNoteDialogVisible.value = false;
+        // handle error
+        console.error('Error ' + error);
+        networkErrorDialogMessage.value = 'URL was = ' + url  + ' error = ' + error;
+        showNetworkErrorDialog();
+      })
+      .finally(function () {
+        // always executed
+      });
+
+    };
+
+
+    const cancelNewNote= () => {
+      console.log('NewNote canceled');
+      newNoteDialogVisible.value = false;
+    };
+
 
 
     return {
@@ -755,8 +828,7 @@
       vditorInstance, // Expose the Vditor instance
       getVDitorContent,
       setVDitorContent,
-      vditorContent, // Expose the content  of the Vditor
-      handleNew,
+      vditorContent, // Expose the content  of the Vditor      
       handleCopy,
       handlePaste,
       handleDelete,
@@ -771,13 +843,18 @@
       networkErrorDialogVisible,
       networkErrorDialogMessage,
       onNodeSelect,
-      notesData,      
+      nodeSelected,
+      notesData,            
       currentNote,
       onRowClick,
       renameDialogVisible,
       cancelRename,
       confirmRename,
-      renameInput
+      renameInput,
+      newNoteDialogVisible,
+      cancelNewNote,
+      confirmNewNote,
+      newNoteInput
     };
     },
   });
