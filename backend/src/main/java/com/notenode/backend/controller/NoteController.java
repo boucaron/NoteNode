@@ -6,8 +6,11 @@ import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.http.ResponseEntity;
+import org.springframework.http.HttpStatus;
 
 import main.java.com.notenode.backend.model.Note;
+import main.java.com.notenode.backend.model.RenameObject;
 import main.java.com.notenode.backend.service.NoteService;
 
 import org.slf4j.Logger;
@@ -44,7 +47,7 @@ public class NoteController {
         }
     }
 
-        /**
+     /**
      * Save a new note in the system.
      *
      * @param note the note to be saved
@@ -54,5 +57,24 @@ public class NoteController {
     public Note createNote(@RequestBody Note note) {
         LOGGER.info("Creating a new note with title: {}", note.getTitle());
         return noteService.saveNote(note);
+    }
+
+    @PatchMapping("/notes/{noteId}/rename")
+    public ResponseEntity<?> renameNoteTitle(@PathVariable String noteId, @RequestBody RenameObject body) {
+        LOGGER.debug("Renaming note with ID: {} to new title: {}", noteId, body.getNewTitle());
+        try {
+            UUID noteUUID = UUID.fromString(noteId);
+            Note updatedNote = noteService.renameNoteTitle(noteUUID, body.getNewTitle());
+
+            if (updatedNote == null) {
+                return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                        .body("Note with ID " + noteId + " not found or could not be updated.");
+            }
+            return ResponseEntity.ok(updatedNote);
+
+        } catch (IllegalArgumentException e) {
+            LOGGER.error("Invalid UUID format: {}", noteId);
+            return ResponseEntity.badRequest().body("Invalid UUID format: " + noteId);
+        }
     }
 }

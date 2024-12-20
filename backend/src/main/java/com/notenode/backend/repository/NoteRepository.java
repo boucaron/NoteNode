@@ -8,6 +8,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+import org.springframework.data.jpa.repository.Modifying;
 
 import main.java.com.notenode.backend.model.Note;
 
@@ -19,5 +20,10 @@ public interface NoteRepository extends JpaRepository<Note, UUID> {
 
     @Query("SELECT n FROM Note n WHERE n.parentNotenodeId = :parentNoteNode and n.active = true ORDER BY n.createDate DESC")
     List<Note> findAllByParentNoteNodeId(@Param("parentNoteNode") UUID parentNoteNode);
+
+
+    @Modifying   
+    @Query("UPDATE Note n SET n.title = :newTitle WHERE n.id = :noteId")
+    int renameNoteTitle(UUID noteId, String newTitle);
 
 }
