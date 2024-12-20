@@ -627,6 +627,12 @@
       console.log('Save action triggered!'); 
       if ( vditorInstance.value !== undefined && vditorInstance.value !== null &&
            currentNote.value !== null && currentNote !== undefined ) {
+
+            // Prevent to save the same content
+            if (  vditorContent.value === vditorInstance.value?.getValue() ) {
+              console.warn('handleSave() - still the same content - skipping');
+              return;
+            }
             
             vditorContent.value = vditorInstance.value?.getValue();
 
