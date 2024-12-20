@@ -364,7 +364,8 @@
 
 
     const nodeSelected = ref();
-    const notesData = ref([]);
+    const notesData = ref<Note[]>([]);
+
 
 
     const handleSearch = () => {
@@ -797,7 +798,24 @@
         console.log(response);
         console.log('Success');
         if ( response !== null && response !== undefined ) {
-         // TODO: Update the list of notes after the creation
+         // Map the response data into the correct Note structure
+        const createdNote: Note = {
+          id: response.data.id,
+          title: response.data.title,
+          content: response.data.content,
+          createDate: response.data.createDate,
+          parentNotenodeId: response.data.parentNotenodeId,
+          active: response.data.active
+        };
+
+        // Add the created note to the notesData array
+        notesData.value = [...notesData.value, createdNote]; // Update the array reference
+
+        // Select the last note created
+        vditorInstance.value?.setValue(createdNote.content);
+        vditorContent.value = vditorInstance.value?.getValue()?vditorInstance.value?.getValue():'';      
+        currentNote.value = createdNote;
+  
         }  
         newNoteDialogVisible.value = false;              
       })
