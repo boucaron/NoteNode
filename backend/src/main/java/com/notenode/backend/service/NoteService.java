@@ -73,5 +73,30 @@ public class NoteService {
     }
 
 
+     /**
+     * Deletes a note by its ID.
+     *
+     * @param noteId the ID of the note to delete
+     * @return true if the note was deleted, false if the note was not found
+     */
+    @Transactional
+    public boolean deleteNoteById(UUID noteId) {
+        try {
+            Optional<Note> existingNote = noteRepository.findById(noteId);
+            if (existingNote.isEmpty()) {
+                LOGGER.warn("Note with ID {} not found. Deletion aborted.", noteId);
+                return false;
+            }
+
+            noteRepository.deleteById(noteId);
+            LOGGER.debug("Successfully deleted note with ID {}", noteId);
+            return true;
+        } catch (Exception e) {
+            LOGGER.error("An error occurred while deleting note with ID {}: {}", noteId, e.getMessage());
+            return false;
+        }
+    }
+
+
     
 }

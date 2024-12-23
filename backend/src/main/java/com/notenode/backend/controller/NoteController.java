@@ -77,4 +77,24 @@ public class NoteController {
             return ResponseEntity.badRequest().body("Invalid UUID format: " + noteId);
         }
     }
+
+
+    @DeleteMapping("/notes/{noteId}")
+    public ResponseEntity<?> deleteNoteById(@PathVariable String noteId) {
+        LOGGER.info("Request received to delete note with ID: {}", noteId);
+        try {
+            UUID noteUUID = UUID.fromString(noteId);
+            boolean isDeleted = noteService.deleteNoteById(noteUUID);
+
+            if (isDeleted) {
+                return ResponseEntity.ok("Note with ID " + noteId + " deleted successfully.");
+            } else {
+                return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                        .body("Note with ID " + noteId + " not found.");
+            }
+        } catch (IllegalArgumentException e) {
+            LOGGER.error("Invalid UUID format: {}", noteId);
+            return ResponseEntity.badRequest().body("Invalid UUID format: " + noteId);
+        }
+    }
 }
