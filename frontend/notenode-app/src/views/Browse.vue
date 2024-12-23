@@ -188,6 +188,20 @@
     </div>
   </Dialog>
 
+  <!-- Delete Note Dialog -->
+  <Dialog v-model:visible="deleteNoteDialogVisible" header="Delete Note" :modal="true" :closable="false" width="400px">
+    <div class="p-fluid">     
+        <div class="p-field p-d-flex p-ai-center">
+        <i class="pi pi-exclamation-triangle" style="font-size: 2rem; color: var(--yellow-500); margin-right: 1rem;"></i>
+        <p>Are you sure you want to delete this note? You can undo this action later if needed.</p>    
+      </div>
+    </div>
+    <div class="p-d-flex p-jc-end p-1">
+      <Button label="Cancel" class="p-button-secondary m-1" @click="cancelDeleteNote" />
+      <Button label="Confirm" class="p-button-primary m-1" @click="confirmDeleteNote" />
+    </div>
+  </Dialog>
+
 
   </template>
   
@@ -362,6 +376,7 @@
     const newNoteDialogVisible = ref(false);
     const newNoteInput = ref('');
 
+    const deleteNoteDialogVisible = ref(false);
 
     const nodeSelected = ref();
     const notesData = ref<Note[]>([]);
@@ -386,7 +401,6 @@
     
     const handleCopy = () => console.log('Copy action triggered!');
     const handlePaste = () => console.log('Paste action triggered!');
-    const handleDelete = () => console.log('Delete action triggered!');
     const handleCut = () => console.log('Cut action triggered!');
     
     
@@ -839,6 +853,61 @@
     };
 
 
+    const handleDelete = () => { 
+      console.log('Delete action triggered!');    
+      if (vditorInstance.value !== undefined && vditorInstance.value !== null &&
+          currentNote.value !== null && currentNote.value !== undefined) {        
+          deleteNoteDialogVisible.value = true;
+      }
+    }; 
+    
+    const confirmDeleteNote = () => {
+      console.log('ConfirmDeleteNode triggered !');
+      if ( currentNote.value !== null && currentNote.value !== undefined ) {
+
+        const noteId = currentNote.value.id;
+        const url = `/api/notes/${noteId}`;
+
+      axios.delete(url)
+      .then(function (response) {
+        // handle success
+        console.log(response);
+        console.log('Note deleted successfully!');
+        
+        // Remove the note from the local notesData array
+        const noteIndex = notesData.value.findIndex(note => note.id === noteId);
+        if (noteIndex !== -1) {
+          notesData.value.splice(noteIndex, 1);          
+        } else {
+          console.warn('Note was not found in the local list.');
+        }
+        vditorInstance.value?.setValue('');
+        vditorContent.value = vditorInstance.value?.getValue()?vditorInstance.value?.getValue():'';    
+        currentNote.value = null;
+       
+      })
+      .catch(function (error) {
+        // handle error
+        console.error('Error deleting note:', error);
+        networkErrorDialogMessage.value = `Error deleting note. URL: ${url}. Error: ${error.message}`;
+        networkErrorDialogVisible.value = true;
+        newNoteDialogVisible.value = false;
+      })
+      .finally(function () {        
+        deleteNoteDialogVisible.value = false;
+      });
+
+      
+      }
+      deleteNoteDialogVisible.value = false;
+    };
+
+    const cancelDeleteNote= () => {
+      console.log('DeleteNote canceled');
+      deleteNoteDialogVisible.value = false;
+    };
+
+
 
     return {
       searchQuery,
@@ -872,7 +941,10 @@
       newNoteDialogVisible,
       cancelNewNote,
       confirmNewNote,
-      newNoteInput
+      newNoteInput,
+      deleteNoteDialogVisible,
+      cancelDeleteNote,
+      confirmDeleteNote
     };
     },
   });
