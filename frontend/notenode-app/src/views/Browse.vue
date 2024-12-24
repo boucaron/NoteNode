@@ -555,7 +555,8 @@
                 hashtable[node.id] = {
                   label: node.name,
                   children: [],
-                  data: node
+                  data: node,
+                  key: node.id
                 };
               });
                 
@@ -597,7 +598,8 @@
       if ( event !== undefined && event !== null ) {
 
        
-        if (event.data) {      
+        if (event.data) {                  
+
           const nodeId = event.data.id;
           nodeSelected.value = event.data;
           console.log('Fetching details for notenode ID:', nodeId);
@@ -629,6 +631,8 @@
 
 
         }
+      } else {
+        selectedKeys.value = {}; // Reset selectionKeys to an empty object
       }
     };
 
