@@ -9,18 +9,7 @@
             </template>
             
             <div class="grid">
-             
-                
-                    <!--
-                    <div class="col-3 p-1"> <Button  label="New" icon="pi" class="p-button-sm p-button-outlined"  @click="handleNew" v-tooltip="'Create a new item (Alt+N/Cmd+N)'"/> </div>                    
-                    <div class="col-3 p-1"> <Button  label="Copy" icon="pi" class="p-button-sm p-button-outlined"  @click="handleCopy" v-tooltip="'Copy an item(Alt+C/Cmd+C)'" /> </div>
-                    <div class="col-3 p-1"> <Button  label="Paste" icon="pi" class="p-button-sm p-button-outlined"  @click="handlePaste" v-tooltip="'Paste an item(Alt+V/Cmd+V)'" /> </div>
-                    <div class="col-3 p-1"> <Button  label="Save" icon="pi" class="p-button-sm p-button-outlined"  @click="handleSave" v-tooltip="'Save item(Alt+W/Cmd+W)'" /> </div>
-
-                    <div class="col-4 p-1"> <Button  label="Delete" icon="pi" class="p-button-sm p-button-outlined"  @click="handleDelete" v-tooltip="'Delete an item(Alt+D/Cmd+D)'" /> </div>
-                    <div class="col-4 p-1"> <Button  label="Cut" icon="pi" class="p-button-sm p-button-outlined"  @click="handleCut" v-tooltip="'Cut an item(Alt+X/Cmd+X)'"/> </div>
-                    <div class="col-4 p-1"> <Button  label="Rename" icon="pi" class="p-button-sm p-button-outlined"  @click="handleRename" v-tooltip="'Rename an item(Alt+R/Cmd+R)'" /> </div>
--->
+                                               
                     <div class="col-12">  
                         <Menubar :model="modelItems">                            
                         </Menubar> 
@@ -55,8 +44,10 @@
                             <AccordionHeader>Tree Note</AccordionHeader>
                             <AccordionContent>                            
                                         <Tree :value="treeData" 
-                                        selection-mode="single"
-                                        @node-select="onNodeSelect"/>                                
+                                        v-model:selectionKeys="selectedKeys"
+                                        selection-mode="single"                                                                                
+                                        @node-select="onNodeSelect"
+                                        @node-unselect="onNodeUnselect"/>                                
                             </AccordionContent>
                         </AccordionPanel>
                         <AccordionPanel value="0">
@@ -78,7 +69,9 @@
                 <div class="col-9">
                     <Accordion value="0">
                         <AccordionPanel value="0">
-                            <AccordionHeader></AccordionHeader>
+                            <AccordionHeader>
+                              <Breadcrumb :model="breadcrumbItems" />
+                            </AccordionHeader>
                             <AccordionContent>
                                 <Card style="width: 100%" class="p-mb-4">                        
                                 <template #title> {{ currentNote?.title }}</template>
@@ -206,7 +199,7 @@
   </template>
   
   <script lang="ts">
-  import { defineComponent, ref, onMounted, onUnmounted } from 'vue';
+  import { defineComponent, ref, onMounted, onUnmounted, computed } from 'vue';
   
   import Panel from 'primevue/panel';
   import Card from 'primevue/card'; // PrimeVue Card component
@@ -214,6 +207,7 @@
   import Footer from '../components/Footer.vue'; // Optional footer component
   import InputText from 'primevue/inputtext';
   import Tree from 'primevue/tree';
+  import {TreeNode} from 'primevue/treenode';
   
   import Accordion from 'primevue/accordion';
   import AccordionPanel from 'primevue/accordionpanel';
@@ -225,6 +219,9 @@
   import DataTable from 'primevue/datatable';
   import Column from 'primevue/column';
   import ConfirmDialog from 'primevue/confirmdialog';
+  import Breadcrumb from 'primevue/breadcrumb';
+  import { useConfirm } from "primevue/useconfirm";
+
 
 
   import Vditor from "vditor";
@@ -235,7 +232,6 @@
   import { NoteNode } from '../models/NoteNode';
   import { Note } from '../models/Note';
 
-  import { useConfirm } from "primevue/useconfirm";
 
 
 
@@ -261,7 +257,8 @@
       Dialog,
       DataTable,
       Column,
-      ConfirmDialog
+      ConfirmDialog,
+      Breadcrumb
     },
 
    
@@ -274,8 +271,10 @@
 
 
         const searchQuery = ref('');
-        const treeData = ref([]);
+        const treeData = ref<TreeNode[]>([]);
         const currentNote = ref();
+        const selectedKeys = ref({}); // Object to store selected node keys
+
 
         const modelItems = ref([
       {
@@ -596,6 +595,8 @@
     const onNodeSelect = (event: any) => {
       console.log('event ' + JSON.stringify(event));
       if ( event !== undefined && event !== null ) {
+
+       
         if (event.data) {      
           const nodeId = event.data.id;
           nodeSelected.value = event.data;
@@ -630,6 +631,11 @@
         }
       }
     };
+
+    const onNodeUnselect = (event: any) => {
+      console.log('event ' + JSON.stringify(event));
+    }
+
 
     const onRowClick = (event: any) => {
       const clickedRow = event.data; 
@@ -908,10 +914,74 @@
     };
 
 
+    // Build a hashtable with id as pk from the Tree
+    function generateNodeHashtable(treeNodes: TreeNode[]): Record<string, TreeNode> {
+      const hashtable: Record<string, TreeNode> = {};
+
+      function traverse(nodes: TreeNode[]) {
+        nodes.forEach(node => {
+          if (node.data && node.data.id) {
+            hashtable[node.data.id] = node; // Store the node in the hashtable using its ID
+        } 
+          if (node.children && node.children.length > 0) {
+            traverse(node.children); // Recursively process child nodes
+          }
+        });
+      }
+
+      traverse(treeNodes);
+      return hashtable;
+    }
+
+    // Function to get the breadcrumb model for PrimeVue Breadcrumb component
+    const computeBreadcrumb = (nodeSelected, notesData) => {
+      if (!nodeSelected || !currentNote.value) {
+        return [];
+      }
+
+      let breadcrumb = [];
+      let currentNode = nodeSelected;      
+
+      
+      console.log('currentNode start = ' + JSON.stringify(currentNode));
+
+      const mTreeData:TreeNode[] = treeData.value;
+      // console.log('treeData = ' + JSON.stringify(mTreeData));
+
+      const hashtable = generateNodeHashtable(mTreeData);
+
+      // Loop through the tree nodes to create the breadcrumb path
+      while (currentNode) {
+        breadcrumb.unshift({ label: currentNode.name, url: '#' }); // Add parent nodes first        
+        const newTreeNode = hashtable[currentNode.parentId];
+        
+        // console.log('newTreeNode update = ' + JSON.stringify(newTreeNode));
+ 
+        if ( newTreeNode !== undefined && newTreeNode !== null ) {
+          currentNode = newTreeNode.data;
+        }
+        else {
+          currentNode = undefined;
+        }
+      }
+
+      // Add the note title at the end
+      breadcrumb.push({ label: currentNote.value.title, url: '#' });
+
+      return breadcrumb;
+    };
+
+    // Computed property for the breadcrumb model (PrimeVue expects an array of objects with 'label' and 'url')
+    const breadcrumbItems = computed(() => {
+      return computeBreadcrumb(nodeSelected.value, notesData.value);
+    });
+
+
 
     return {
       searchQuery,
       treeData,      
+      selectedKeys,
       vditorInstance, // Expose the Vditor instance
       getVDitorContent,
       setVDitorContent,
@@ -930,6 +1000,7 @@
       networkErrorDialogVisible,
       networkErrorDialogMessage,
       onNodeSelect,
+      onNodeUnselect,
       nodeSelected,
       notesData,            
       currentNote,
@@ -944,7 +1015,8 @@
       newNoteInput,
       deleteNoteDialogVisible,
       cancelDeleteNote,
-      confirmDeleteNote
+      confirmDeleteNote,
+      breadcrumbItems
     };
     },
   });
