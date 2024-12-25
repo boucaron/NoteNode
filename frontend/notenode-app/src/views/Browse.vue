@@ -944,10 +944,16 @@
       }
 
       let breadcrumb = [];
-      let currentNode = nodeSelected;      
+      let currentNode = nodeSelected; 
+      
+      // console.log('currentNode start = ' + JSON.stringify(currentNode));
+      // console.log('currentNote = ' + JSON.stringify(currentNote.value));
+      if ( currentNode.id !== currentNote.value.parentNotenodeId ) {
+        return undefined;
+      }
 
       
-      console.log('currentNode start = ' + JSON.stringify(currentNode));
+      
 
       const mTreeData:TreeNode[] = treeData.value;
       // console.log('treeData = ' + JSON.stringify(mTreeData));
@@ -977,7 +983,12 @@
 
     // Computed property for the breadcrumb model (PrimeVue expects an array of objects with 'label' and 'url')
     const breadcrumbItems = computed(() => {
-      return computeBreadcrumb(nodeSelected.value, notesData.value);
+      const copy = breadcrumbItems.value;
+      const newValue =  computeBreadcrumb(nodeSelected.value, notesData.value);
+      if ( newValue !== undefined ) {
+        return newValue;
+      }
+      return copy;
     });
 
 
