@@ -35,4 +35,9 @@ export default defineComponent({
 
 <style>
 /* Add global styles if necessary */
+/* Root-level CSS variable */
+:root {
+  --app-font-size: 1rem; /* Default font size */
+  font-size: var(--app-font-size);
+}
 </style>

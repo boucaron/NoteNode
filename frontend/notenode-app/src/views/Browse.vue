@@ -309,7 +309,7 @@
           { separator: true },
           {
             label: "Refresh",
-            icon: "pi",
+            icon: "pi pi-refresh",
             command:() => handleRefresh(),
             tooltip: "Refresh the Tree Node",
           },
@@ -338,6 +338,30 @@
             tooltip: "Paste a note (Alt+V/Cmd+V)",
           },
         ],
+      },
+      {
+        label: "View",
+        icon: "pi pi-eye",
+        items: [
+          { 
+            label: "Font Increase",
+            icon: "pi pi-plus",
+            command:() => handleFontIncrease(),
+            tooltip: "Increase the font size",
+          },
+          {
+            label: "Font Decrease",
+            icon: "pi pi-minus",
+            command:() => handleFontDecrease(),
+            tooltip: "Decrease the font size",
+          },
+          {
+            label: "Font Defaults",
+            icon: "pi pi-sliders-h",
+            command:() => handleFontDefaults(),
+            tooltip: "Reset the font size",
+          },
+        ],              
       },
       {
         label: "Help",
@@ -402,7 +426,23 @@
     const handlePaste = () => console.log('Paste action triggered!');
     const handleCut = () => console.log('Cut action triggered!');
     
-    
+
+    const fontSize = ref(1); // Default font size in rem
+    const handleFontIncrease = () => {      
+      fontSize.value = parseFloat((fontSize.value + 0.1).toFixed(2));
+      document.documentElement.style.setProperty("--app-font-size", `${fontSize.value}rem`);
+    }
+    const handleFontDecrease = () => {
+      if (fontSize.value > 0.1) {
+        fontSize.value = parseFloat((fontSize.value - 0.1).toFixed(2));
+        document.documentElement.style.setProperty("--app-font-size", `${fontSize.value}rem`);
+      }
+    };
+    const handleFontDefaults = () => {    
+        fontSize.value = parseFloat('1.0');
+        document.documentElement.style.setProperty("--app-font-size", `${fontSize.value}rem`);      
+    };
+  
    
 
     const handleRefresh = () => { 
