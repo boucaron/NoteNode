@@ -229,7 +229,7 @@
     <div class="p-fluid">
       <div class="p-field">
         <label class="m-1" for="rename-input">New Name</label>
-        <InputText id="rename-input" v-model="renameInput" placeholder="Enter the new name" />
+        <InputText id="rename-input" v-model="renameNodeInput" placeholder="Enter the new name" />
       </div>
     </div>
     <div class="p-d-flex p-jc-end p-1">
@@ -1127,16 +1127,92 @@
 
     const handleRenameNode= () => {
       console.log('RenameNode');
-      renameNodeDialogVisible.value = true;
+      if ( nodeSelected.value !== null && nodeSelected.value !== undefined  ) {
+        renameNodeInput.value = nodeSelected.value.name;
+        renameNodeDialogVisible.value = true;
+      }
     }
     
+
+
+       
+
     const cancelNodeRename= () => {
       console.log('RenameNode canceled');
       renameNodeDialogVisible.value = false;
     };
 
+
+     // Function to update a field in the treeData by key
+        // Used for rename
+        const updateTreeNodeField = (key, newValue) => {
+          const traverseAndUpdate = (nodes) => {
+            for (const node of nodes) {
+              if (node.key === key) {
+                console.log('Value found = ' + key + ' update done');
+                // Update the field
+                node.label = newValue;
+                node.data.name = newValue;
+                return true; // Stop traversal once the node is found
+              }
+              if (node.children && node.children.length > 0) {
+                if (traverseAndUpdate(node.children)) {
+                  return true;
+                }
+              }
+            }
+            return false; // Node not found
+          };
+
+          // Start traversing from the root
+          if (!traverseAndUpdate(treeData.value)) {
+            console.warn(`Node with key '${key}' not found.`);
+          }
+        };
+
+
     const confirmNodeRename= () => {
-      // TODO
+      
+      console.log('Rename confirmed:', renameNodeInput.value);
+
+        if (!renameNodeInput.value.trim()) {
+          alert('The title cannot be empty!');
+          renameNodeDialogVisible.value = false;
+          return;
+        }
+
+        if ( nodeSelected.value !== null && nodeSelected.value !== undefined ) {
+
+            const url = '/api/notenodes/' + nodeSelected.value.id + '/rename'; 
+            axios.patch(url, {
+              newTitle: renameNodeInput.value
+            }) 
+            .then(function (response) {
+              // handle success
+              console.log(response);
+              console.log('Success');
+              renameNoteDialogVisible.value = false;
+              if ( response !== null && response !== undefined ) {
+                //Update tree UI
+                updateTreeNodeField(nodeSelected.value.id, renameNodeInput.value);
+              }                
+            })
+            .catch(function (error) {
+              renameNodeDialogVisible.value = false;
+              // handle error
+              console.error('Error ' + error);            
+              networkErrorDialogMessage.value = 'URL was = ' + url  + ' error = ' + error;
+              showNetworkErrorDialog();
+            })
+            .finally(function () {
+              // always executed
+            });
+
+
+
+        }
+
+
       renameNodeDialogVisible.value = false;
     }
 
