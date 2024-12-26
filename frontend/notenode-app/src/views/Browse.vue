@@ -1150,7 +1150,7 @@
             for (const node of nodes) {
               if (node.key === key) {
                 console.log('Value found = ' + key + ' update done');
-                // Update the field
+                // Update the fields
                 node.label = newValue;
                 node.data.name = newValue;
                 return true; // Stop traversal once the node is found
