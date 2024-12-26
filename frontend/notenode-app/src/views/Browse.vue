@@ -124,15 +124,9 @@
     >
       <p>  <img alt="NoteNode Logo" src="../assets/images/ebfd04a6-a6a1-4ffd-a84b-a7a76ec881f9.jpg" class="about-logo" /> </p>
 
-      <p><strong>NoteNode</strong> is an advanced note-taking application built with Vue.js and PrimeVue.</p>
+      <p><strong>NoteNode</strong> is an advanced note-taking application.</p>
       <p>Version: 0.0.0</p>
-      <p>Created by: Julien BOUCARON</p>
-      <p><strong>Features:</strong></p>
-      <ul>
-        <li>Notes Organization</li>
-        <li>Search Functionality</li>
-        <li>Easy Integration with Plugins</li>
-      </ul>
+      <p>Created by: Julien BOUCARON</p>      
     </Dialog>
 
   <!-- Network Error Dialog -->
