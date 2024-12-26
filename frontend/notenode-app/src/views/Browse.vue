@@ -54,7 +54,7 @@
                             <AccordionHeader>Notes</AccordionHeader>
                             <AccordionContent>         
                               <ConfirmDialog></ConfirmDialog>                   
-                                        <DataTable :value="notesData" @row-click="onRowClick">
+                                        <DataTable :value="notesData" @row-click="onRowClick"  selectionMode="single"  v-model:selection="selectedNote">
                                           <Column field="title" header="Title"></Column>
                                           <Column field="createDate" header="Creation Date"></Column>    
                                         </DataTable>
@@ -274,6 +274,7 @@
         const treeData = ref<TreeNode[]>([]);
         const currentNote = ref();
         const selectedKeys = ref({}); // Object to store selected node keys
+        const selectedNote = ref(null); // Object to store selected note key
 
 
         const modelItems = ref([
@@ -1059,6 +1060,7 @@
       nodeSelected,
       notesData,            
       currentNote,
+      selectedNote,
       onRowClick,
       renameDialogVisible,
       cancelRename,
