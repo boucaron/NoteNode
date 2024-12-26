@@ -41,7 +41,7 @@
                 <div class="col-3" >
                     <Accordion value="0">
                         <AccordionPanel value="0">
-                            <AccordionHeader>Tree Note</AccordionHeader>
+                            <AccordionHeader>Tree Node</AccordionHeader>
                             <AccordionContent>                            
                                         <Tree :value="treeData" 
                                         v-model:selectionKeys="selectedKeys"
@@ -154,7 +154,7 @@
     </Dialog>
 
     <!-- Rename Title Dialog -->
-    <Dialog v-model:visible="renameDialogVisible" header="Rename Note" :modal="true" :closable="false" width="400px">
+    <Dialog v-model:visible="renameNoteDialogVisible" header="Rename Note" :modal="true" :closable="false" width="400px">
     <div class="p-fluid">
       <div class="p-field">
         <label class="m-1" for="rename-input">New Title</label>
@@ -162,8 +162,8 @@
       </div>
     </div>
     <div class="p-d-flex p-jc-end p-1">
-      <Button label="Cancel" class="p-button-secondary m-1" @click="cancelRename" />
-      <Button label="Confirm" class="p-button-primary m-1" @click="confirmRename" />
+      <Button label="Cancel" class="p-button-secondary m-1" @click="cancelNoteRename" />
+      <Button label="Confirm" class="p-button-primary m-1" @click="confirmNoteRename" />
     </div>
   </Dialog>
 
@@ -192,6 +192,49 @@
     <div class="p-d-flex p-jc-end p-1">
       <Button label="Cancel" class="p-button-secondary m-1" @click="cancelDeleteNote" />
       <Button label="Confirm" class="p-button-primary m-1" @click="confirmDeleteNote" />
+    </div>
+  </Dialog>
+
+   <!-- New Node Dialog -->
+   <Dialog v-model:visible="newNodeDialogVisible" header="New Node" :modal="true" :closable="false" width="400px">
+    <div class="p-fluid">
+      <div class="p-field">
+        <label class="m-1" for="newnode-input">Title</label>
+        <InputText id="newnode-input" v-model="newNodeInput" placeholder="Enter the title of the node" />
+      </div>
+    </div>
+    <div class="p-d-flex p-jc-end p-1">
+      <Button label="Cancel" class="p-button-secondary m-1" @click="cancelNewNode" />
+      <Button label="Confirm" class="p-button-primary m-1" @click="confirmNewNode" />
+    </div>
+  </Dialog>
+
+
+   <!-- Delete Node Dialog -->
+   <Dialog v-model:visible="deleteNodeDialogVisible" header="Delete Node" :modal="true" :closable="false" width="400px">
+    <div class="p-fluid">     
+        <div class="p-field p-d-flex p-ai-center">
+        <i class="pi pi-exclamation-triangle" style="font-size: 2rem; color: var(--yellow-500); margin-right: 1rem;"></i>
+        <p>Are you sure you want to delete this node? You can undo this action later if needed.</p>    
+      </div>
+    </div>
+    <div class="p-d-flex p-jc-end p-1">
+      <Button label="Cancel" class="p-button-secondary m-1" @click="cancelDeleteNode" />
+      <Button label="Confirm" class="p-button-primary m-1" @click="confirmDeleteNode" />
+    </div>
+  </Dialog>
+
+   <!-- Rename Node Dialog -->
+   <Dialog v-model:visible="renameNodeDialogVisible" header="Rename Node" :modal="true" :closable="false" width="400px">
+    <div class="p-fluid">
+      <div class="p-field">
+        <label class="m-1" for="rename-input">New Name</label>
+        <InputText id="rename-input" v-model="renameInput" placeholder="Enter the new name" />
+      </div>
+    </div>
+    <div class="p-d-flex p-jc-end p-1">
+      <Button label="Cancel" class="p-button-secondary m-1" @click="cancelNodeRename" />
+      <Button label="Confirm" class="p-button-primary m-1" @click="confirmNodeRename" />
     </div>
   </Dialog>
 
@@ -278,6 +321,37 @@
 
 
         const modelItems = ref([
+          {
+            label: "Node",
+            icon: 'pi pi-folder',
+            items: [
+              {
+                label: "New",
+                icon: "pi pi-plus",
+                command: () => handleNewNode(),
+                tooltip: "Create a new node",
+              },
+              {
+                label: "Rename",
+                icon: "pi pi-pencil",
+                command: () => handleRenameNode(),
+              },
+              { separator: true },
+              {
+                label: "Delete",
+                icon: "pi pi-trash",
+                command:() => handleDeleteNode(),
+              },
+              { separator: true },
+              {
+                label: "Refresh",
+                icon: "pi pi-refresh",
+                command:() => handleRefresh(),
+                tooltip: "Refresh the Tree Node",
+              },
+            ]
+          }
+       ,   
       {
         label: "Note",
         icon: "pi pi-file",
@@ -286,34 +360,29 @@
             label: "New",
             icon: "pi pi-plus",
             command: () => handleNewNote(),
-            tooltip: "Create a new item (Alt+N/Cmd+N)",
+            tooltip: "Create a new note (Alt+N/Cmd+N)",
           },
           {
             label: "Rename",
             icon: "pi pi-pencil",
-            command:() => handleRename(),
-            tooltip: "Rename an item (Alt+R/Cmd+R, F2)",
+            command:() => handleRenameNote(),
+            tooltip: "Rename a note (Alt+R/Cmd+R, F2)",
           },
           {
             label: "Save",
             icon: "pi pi-save",
-            command:() =>  handleSave(),
-            tooltip: "Save item (Alt+W/Cmd+W)",
+            command:() =>  handleSaveNote(),
+            tooltip: "Save a note (Alt+W/Cmd+W)",
           },
           { separator: true },
           {
             label: "Delete",
             icon: "pi pi-trash",
-            command:() => handleDelete(),
-            tooltip: "Delete an item (Alt+D/Cmd+D)",
+            command:() => handleDeleteNote(),
+            tooltip: "Delete a note (Alt+D/Cmd+D)",
           },
           { separator: true },
-          {
-            label: "Refresh",
-            icon: "pi pi-refresh",
-            command:() => handleRefresh(),
-            tooltip: "Refresh the Tree Node",
-          },
+          
         ],
       },
       {
@@ -394,13 +463,21 @@
       networkErrorDialogVisible.value = true;
     };
 
-    const renameDialogVisible = ref(false);
-    const renameInput = ref('');
+    const renameNoteDialogVisible = ref(false);
+    const renameNoteInput = ref('');
 
     const newNoteDialogVisible = ref(false);
     const newNoteInput = ref('');
 
     const deleteNoteDialogVisible = ref(false);
+
+    const newNodeDialogVisible = ref(false);
+    const newNodeInput = ref('');
+
+    const deleteNodeDialogVisible = ref(false);
+
+    const renameNodeDialogVisible = ref(false);
+    const renameNodeInput = ref('');
 
     const nodeSelected = ref();
     const notesData = ref<Note[]>([]);
@@ -467,7 +544,7 @@
             event.preventDefault();
             break;
           case 'd': // Alt+D
-            handleDelete();
+            handleDeleteNote();
             event.preventDefault();
             break;
           case 'x': // Alt+X
@@ -475,11 +552,11 @@
             event.preventDefault();
             break;
           case 'r': // Alt+R
-            handleRename();
+            handleRenameNote();
             event.preventDefault();
             break;
           case 'w': // Alt+W
-            handleSave();
+            handleSaveNote();
             event.preventDefault();
             break;
           case 'f': // Alt+F
@@ -489,7 +566,7 @@
         }
       } else {
         if (event.key === 'F2') { // F2 for Renaming
-            handleRename();
+            handleRenameNote();
             event.preventDefault();
         } else if ( event.key === 'F3') { // F3 for Search/Find
             handleSearch();
@@ -708,7 +785,7 @@
       currentNote.value = rowData;
     };
 
-    const handleSave = () => { 
+    const handleSaveNote = () => { 
       console.log('Save action triggered!'); 
       if ( vditorInstance.value !== undefined && vditorInstance.value !== null &&
            currentNote.value !== null && currentNote !== undefined ) {
@@ -760,22 +837,22 @@
     }
 
 
-    const handleRename = () => {
+    const handleRenameNote = () => {
       console.log('Rename action triggered!');
       if (vditorInstance.value !== undefined && vditorInstance.value !== null &&
           currentNote.value !== null && currentNote.value !== undefined) {
         // Set the rename input to the current title and show the rename dialog
-        renameInput.value = currentNote.value.title;
-        renameDialogVisible.value = true;
+        renameNoteInput.value = currentNote.value.title;
+        renameNoteDialogVisible.value = true;
       }
     };
 
-    const confirmRename = () => { 
-      console.log('Rename confirmed:', renameInput.value);
+    const confirmNoteRename = () => { 
+      console.log('Rename confirmed:', renameNoteInput.value);
 
-      if (!renameInput.value.trim()) {
+      if (!renameNoteInput.value.trim()) {
         alert('The title cannot be empty!');
-        renameDialogVisible.value = false;
+        renameNoteDialogVisible.value = false;
         return;
       }
 
@@ -784,17 +861,17 @@
 
           const url = '/api/notes/' + currentNote.value.id + '/rename'; // /notes/{noteId}/rename
           axios.patch(url, {
-            newTitle: renameInput.value
+            newTitle: renameNoteInput.value
           }) 
           .then(function (response) {
             // handle success
             console.log(response);
             console.log('Success');
-            renameDialogVisible.value = false;
+            renameNoteDialogVisible.value = false;
             if ( response !== null && response !== undefined ) {
               const note : Note = {
                 id: currentNote.value.id,
-                title: renameInput.value,
+                title: renameNoteInput.value,
                 content: vditorContent.value, // we can rename before saving
                 createDate: currentNote.value.createDate,
                 parentNotenodeId: currentNote.value.parentNotenodeId,
@@ -810,7 +887,7 @@
             }                
           })
           .catch(function (error) {
-            renameDialogVisible.value = false;
+            renameNoteDialogVisible.value = false;
             // handle error
             console.error('Error ' + error);            
             networkErrorDialogMessage.value = 'URL was = ' + url  + ' error = ' + error;
@@ -827,9 +904,9 @@
     
 
 
-    const cancelRename = () => {
+    const cancelNoteRename = () => {
       console.log('Rename canceled');
-      renameDialogVisible.value = false;
+      renameNoteDialogVisible.value = false;
     };
 
 
@@ -839,7 +916,7 @@
     };
 
     const confirmNewNote = () => { 
-      console.log('NewNote confirmed:', renameInput.value);
+      console.log('NewNote confirmed:', renameNoteInput.value);
 
       if (!newNoteInput.value.trim()) {
         alert('The title cannot be empty!');
@@ -904,7 +981,7 @@
     };
 
 
-    const handleDelete = () => { 
+    const handleDeleteNote = () => { 
       console.log('Delete action triggered!');    
       if (vditorInstance.value !== undefined && vditorInstance.value !== null &&
           currentNote.value !== null && currentNote.value !== undefined) {        
@@ -1032,6 +1109,50 @@
       return copy;
     });
 
+    const handleNewNode= () => {
+      console.log('NewNode ');
+      newNodeDialogVisible.value = true;
+    };
+
+    const cancelNewNode= () => {
+      console.log('NewNode canceled');
+      newNodeDialogVisible.value = false;
+    };
+    const confirmNewNode= () => {
+      // TODO
+      newNodeDialogVisible.value = false;
+    }
+
+
+
+    const handleRenameNode= () => {
+      console.log('RenameNode');
+      renameNodeDialogVisible.value = true;
+    }
+    
+    const cancelNodeRename= () => {
+      console.log('RenameNode canceled');
+      renameNodeDialogVisible.value = false;
+    };
+
+    const confirmNodeRename= () => {
+      // TODO
+      renameNodeDialogVisible.value = false;
+    }
+
+    const handleDeleteNode= () => {
+      deleteNodeDialogVisible.value = true;
+    }
+
+    const cancelDeleteNode= () => {
+      console.log('DeleteNode canceled');
+      deleteNodeDialogVisible.value = false;
+    };
+
+    const confirmDeleteNode= () => {
+      // TODO
+      deleteNodeDialogVisible.value = false;
+    }
 
 
     return {
@@ -1044,10 +1165,10 @@
       vditorContent, // Expose the content  of the Vditor      
       handleCopy,
       handlePaste,
-      handleDelete,
+      handleDeleteNote,
       handleCut,
-      handleRename,
-      handleSave,
+      handleRenameNote,
+      handleSaveNote,
       handleSearch,
       handleRefresh,
       modelItems,
@@ -1062,10 +1183,10 @@
       currentNote,
       selectedNote,
       onRowClick,
-      renameDialogVisible,
-      cancelRename,
-      confirmRename,
-      renameInput,
+      renameNoteDialogVisible,
+      cancelNoteRename,
+      confirmNoteRename,
+      renameInput: renameNoteInput,
       newNoteDialogVisible,
       cancelNewNote,
       confirmNewNote,
@@ -1073,7 +1194,21 @@
       deleteNoteDialogVisible,
       cancelDeleteNote,
       confirmDeleteNote,
-      breadcrumbItems
+      breadcrumbItems,
+      handleNewNode,
+      handleRenameNode,
+      handleDeleteNode,
+      newNodeDialogVisible,
+      deleteNodeDialogVisible,
+      renameNodeDialogVisible,
+      newNodeInput,
+      renameNodeInput,
+      cancelNewNode,
+      confirmNewNode,
+      cancelDeleteNode,
+      confirmDeleteNode,
+      cancelNodeRename,
+      confirmNodeRename
     };
     },
   });
