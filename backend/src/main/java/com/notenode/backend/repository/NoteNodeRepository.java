@@ -7,6 +7,7 @@ import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.jpa.repository.Modifying;
 
 import main.java.com.notenode.backend.model.NoteNode;
 
@@ -32,4 +33,8 @@ public interface NoteNodeRepository extends JpaRepository<NoteNode, UUID> {
     @Override
     NoteNode save(NoteNode noteNode); // This is used to insert a new NoteNode or update an existing one.
 
+
+    @Modifying   
+    @Query("UPDATE NoteNode n SET n.name = :newTitle WHERE n.id = :nodeId")
+    int renameNodeTitle(UUID nodeId, String newTitle);
 }

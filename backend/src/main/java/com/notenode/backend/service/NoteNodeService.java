@@ -3,14 +3,26 @@ package main.java.com.notenode.backend.service;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
 
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import main.java.com.notenode.backend.model.Note;
 import main.java.com.notenode.backend.model.NoteNode;
 import main.java.com.notenode.backend.repository.NoteNodeRepository;
 
 @Service
 public class NoteNodeService {
+
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(NoteNodeService.class);
+
 
     @Autowired
     private NoteNodeRepository noteNodeRepository;
@@ -22,6 +34,39 @@ public class NoteNodeService {
 
     public List<NoteNode> getAllActiveNodesSortedByCreateDate() {
         return noteNodeRepository.findAllActiveNodesSortedByCreateDate();
+    }
+
+
+    /**
+     * Renames the title of a note.
+     *
+     * @param nodeId   the ID of the node to rename
+     * @param newTitle the new title for the node
+     * @return the updated NoteNode object if successful, or null if the note was not found or an error occurred
+     */
+    @Transactional
+    public NoteNode renameNodeTitle(UUID nodeId, String newTitle) {
+        try {
+            // Fetch the existing note
+            Optional<NoteNode> existingNode = noteNodeRepository.findById(nodeId);
+            if (existingNode.isEmpty()) {
+                LOGGER.warn("Node with ID {} not found. Cannot rename title.", nodeId);
+                return null;
+            }
+
+            // Update the note title
+            int updatedRows = noteNodeRepository.renameNodeTitle(nodeId, newTitle);
+            if (updatedRows > 0) {
+                LOGGER.debug("Successfully renamed note title for ID {}: {}", nodeId, newTitle);
+                return noteNodeRepository.findById(nodeId).orElse(null); // Return the updated Node
+            } else {
+                LOGGER.warn("Failed to update node title for ID {}. No rows affected.", nodeId);
+                return null;
+            }
+        } catch (Exception e) {
+            LOGGER.error("An error occurred while renaming the node title for ID {}: {}", nodeId, e.getMessage());
+            return null;
+        }
     }
     
 }
