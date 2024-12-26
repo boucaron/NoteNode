@@ -274,6 +274,7 @@
 
   import { NoteNode } from '../models/NoteNode';
   import { Note } from '../models/Note';
+import { RefSymbol } from '@vue/reactivity';
 
 
 
@@ -756,6 +757,7 @@
 
     const onNodeUnselect = (event: any) => {
       console.log('event ' + JSON.stringify(event));
+      nodeSelected.value = null;
     }
 
 
@@ -1118,10 +1120,53 @@
       console.log('NewNode canceled');
       newNodeDialogVisible.value = false;
     };
+
     const confirmNewNode= () => {
-      // TODO
+      
+      if (!newNodeInput.value.trim()) {
+          alert('The name cannot be empty!');
+          newNodeDialogVisible.value = false;
+          return;
+      }
+
+      let parent = null;
+      // If a node is selected we create a son, otherwise we put on the top level
+      if ( nodeSelected.value !== null && nodeSelected.value !== undefined ) {
+        parent = nodeSelected.value.id;
+      }
+
+      const url = '/api/notenodes';
+      const node: NoteNode  = {
+        id:  null,
+        name: newNodeInput.value, // Name of the node
+        parentId: parent, // Foreign key reference to parent node (optional, string)
+        createDate: new Date().toISOString(), // Creation date (ISO format string)
+        active: true // Active flag
+      };
+      axios.post(url, node)
+      .then(function (response) {
+          // handle success
+          console.log(response);
+        console.log('Success');
+        if ( response !== null && response !== undefined ) {
+          // TODO: Update UI
+        }
+      })
+      .catch(function (error) {
+        newNodeDialogVisible.value = false;
+        // handle error
+        console.error('Error ' + error);
+        networkErrorDialogMessage.value = 'URL was = ' + url  + ' error = ' + error;
+        showNetworkErrorDialog();
+      })
+      .finally(function () {
+        // always executed
+      });
+
+
+
       newNodeDialogVisible.value = false;
-    }
+    };
 
 
 
@@ -1131,7 +1176,7 @@
         renameNodeInput.value = nodeSelected.value.name;
         renameNodeDialogVisible.value = true;
       }
-    }
+    };
     
 
 
@@ -1214,11 +1259,11 @@
 
 
       renameNodeDialogVisible.value = false;
-    }
+    };
 
     const handleDeleteNode= () => {
       deleteNodeDialogVisible.value = true;
-    }
+    };
 
     const cancelDeleteNode= () => {
       console.log('DeleteNode canceled');
@@ -1228,7 +1273,7 @@
     const confirmDeleteNode= () => {
       // TODO
       deleteNodeDialogVisible.value = false;
-    }
+    };
 
 
     return {
