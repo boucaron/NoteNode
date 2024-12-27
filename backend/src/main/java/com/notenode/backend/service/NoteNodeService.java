@@ -68,5 +68,30 @@ public class NoteNodeService {
             return null;
         }
     }
+
+
+     /**
+     * Deletes a node by its ID.
+     *
+     * @param nodeId the ID of the node to delete
+     * @return true if the node was deleted, false if the node was not found
+     */
+    @Transactional
+    public boolean deleteNodeById(UUID nodeId) {
+        try {
+            Optional<NoteNode> existingNode = noteNodeRepository.findById(nodeId);
+            if (existingNode.isEmpty()) {
+                LOGGER.warn("Node with ID {} not found. Deletion aborted.", nodeId);
+                return false;
+            }
+
+            noteNodeRepository.deleteById(nodeId);
+            LOGGER.debug("Successfully deleted node with ID {}", nodeId);
+            return true;
+        } catch (Exception e) {
+            LOGGER.error("An error occurred while deleting node with ID {}: {}", nodeId, e.getMessage());
+            return false;
+        }
+    }
     
 }

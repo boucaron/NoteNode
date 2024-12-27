@@ -56,5 +56,24 @@ public class NoteNodeController {
         }
     }
 
+
+    @DeleteMapping("/{nodeId}")
+    public ResponseEntity<?> deleteNodeById(@PathVariable String nodeId) {
+        LOGGER.info("Request received to delete node with ID: {}", nodeId);
+        try {
+            UUID nodeUUID = UUID.fromString(nodeId);
+            boolean isDeleted = noteNodeService.deleteNodeById(nodeUUID);
+
+            if (isDeleted) {
+                return ResponseEntity.ok("Node with ID " + nodeId + " deleted successfully.");
+            } else {
+                return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                        .body("Node with ID " + nodeId + " not found.");
+            }
+        } catch (IllegalArgumentException e) {
+            LOGGER.error("Invalid UUID format: {}", nodeId);
+            return ResponseEntity.badRequest().body("Invalid UUID format: " + nodeId);
+        }
+    }
    
 }
