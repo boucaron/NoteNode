@@ -92,7 +92,7 @@
                                             @click="setVDitorContent"
                                         />
                                         -->                                        
-                                        <Button  label="Save" icon="pi" class="p-button-sm p-button-outlined p-ml-4"  @click="handleSave" v-tooltip="'Save item(Alt+W/Cmd+W)'" /> 
+                                        <Button  label="Save" icon="pi" class="p-button-sm p-button-outlined p-ml-4"  @click="handleSaveNote" v-tooltip="'Save item(Alt+W/Cmd+W)'" /> 
                                         </div>
                                         <!-- 
                                         <p>
@@ -1115,6 +1115,35 @@ import { RefSymbol } from '@vue/reactivity';
       newNodeDialogVisible.value = false;
     };
 
+
+
+     // Function to add a child in the treeData by key
+        // Used for newNode
+        const updateNewNodeAppendChild = (key, newChild) => {
+          const traverseAndUpdate = (nodes) => {
+            for (const node of nodes) {
+              if (node.key === key) {
+                console.log('Value found = ' + key + ' update done');
+                // Add the newChild
+                node.children.unshift(newChild);
+                return true; // Stop traversal once the node is found
+              }
+              if (node.children && node.children.length > 0) {
+                if (traverseAndUpdate(node.children)) {
+                  return true;
+                }
+              }
+            }
+            return false; // Node not found
+          };
+
+          // Start traversing from the root
+          if (!traverseAndUpdate(treeData.value)) {
+            console.warn(`Node with key '${key}' not found.`);
+          }
+        };
+
+
     const confirmNewNode= () => {
       
       if (!newNodeInput.value.trim()) {
@@ -1142,8 +1171,20 @@ import { RefSymbol } from '@vue/reactivity';
           // handle success
           console.log(response);
         console.log('Success');
-        if ( response !== null && response !== undefined ) {
-          // TODO: Update UI
+        if ( response !== null && response !== undefined ) {                    
+          // Update UI
+          node.id = response.data.id;
+          const newNode: TreeNode = {
+              key: response.data.id,
+              label: node.name,
+              data: node
+            };
+
+          if ( parent === null ) { // Top node                        
+            treeData.value.unshift(newNode);
+          } else { // Find the note to update
+            updateNewNodeAppendChild(parent, newNode);
+          }
         }
       })
       .catch(function (error) {
