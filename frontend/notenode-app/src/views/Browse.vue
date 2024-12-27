@@ -2,10 +2,7 @@
       <div class="grid">
         <Panel class="col-12 p-mb-4">
             <template #header>
-                <!-- 
-                <div class="p-2"> 
-                    <img alt="NoteNode Logo" src="../assets/images/ebfd04a6-a6a1-4ffd-a84b-a7a76ec881f9.jpg"  class="header-image" />                    
-                </div> -->                   
+                                
             </template>
             
             <div class="grid">
@@ -78,27 +75,10 @@
                                 <template #content>
                                     <div id="vditor"></div>
                                      
-                                        <div class="p-2">
-                                            <!--
-                                                <Button
-                                            label="Get Content"
-                                            icon="pi"
-                                            class="p-button-sm p-button-outlined"                  
-                                            @click="getVDitorContent"
-                                        />  <Button
-                                            label="Set Content"
-                                            icon="pi"
-                                            class="p-button-sm p-button-outlined"                  
-                                            @click="setVDitorContent"
-                                        />
-                                        -->                                        
+                                        <div class="p-2">                                                                      
                                         <Button  label="Save" icon="pi" class="p-button-sm p-button-outlined p-ml-4"  @click="handleSaveNote" v-tooltip="'Save item(Alt+W/Cmd+W)'" /> 
                                         </div>
-                                        <!-- 
-                                        <p>
-                                            Output: {{vditorContent}}
-                                        </p>                                    
-                                        -->
+                                        
                                 </template>
                                 </Card>
                             </AccordionContent>
@@ -268,7 +248,7 @@
 
   import { NoteNode } from '../models/NoteNode';
   import { Note } from '../models/Note';
-import { RefSymbol } from '@vue/reactivity';
+  import { RefSymbol } from '@vue/reactivity';
 
 
 
@@ -481,7 +461,7 @@ import { RefSymbol } from '@vue/reactivity';
 
     const handleSearch = () => {
       console.log('Searching for:', searchQuery.value);
-      // Add your search functionality here
+      //TODO: Add your search functionality here
     };
 
     const getVDitorContent = () => {
@@ -638,11 +618,7 @@ import { RefSymbol } from '@vue/reactivity';
         },
       });
 
-      // Listen to content changes in Vditor and update vditorContent
-      // Forget this
-      /* vditorInstance.value?.event.after('input', () => {
-        vditorContent.value = vditorInstance.value?.getValue() ?? '';
-      }); */
+      
     });
 
 
