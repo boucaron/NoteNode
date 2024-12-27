@@ -1140,7 +1140,7 @@
         name: newNodeInput.value, // Name of the node
         parentId: parent, // Foreign key reference to parent node (optional, string)
         createDate: new Date().toISOString(), // Creation date (ISO format string)
-        active: true // Active flag
+        active: true, // Active flag        
       };
       axios.post(url, node)
       .then(function (response) {
@@ -1153,7 +1153,8 @@
           const newNode: TreeNode = {
               key: response.data.id,
               label: node.name,
-              data: node
+              data: node,
+              children: []
             };
 
           if ( parent === null ) { // Top node                        
@@ -1295,14 +1296,34 @@
           console.log(response);
           console.log('Node deleted successfully!');
           
+          console.log('top to remove = ' + JSON.stringify( nodeSelected.value));
+
           // Update UI remove node
-          if ( nodeSelected.value.parent === null ||nodeSelected.value.parent === undefined ) {
+          if ( nodeSelected.value.parentId === null ||nodeSelected.value.parentId === undefined ) {
             // Remove top 
-            
+            treeData.value = treeData.value.filter(node => node.key !== nodeSelected.value.id);
           } else {
+
+            // Function to recursively remove a node by key
+            const removeNode = (nodes: TreeNode[], nodeKey: string): TreeNode[] => {
+              return nodes.filter(node => {
+                if (node.key === nodeKey) {
+                  return false; // Remove the matching node
+                }
+                if (node.children) {
+                  node.children = removeNode(node.children, nodeKey); // Check in children
+                }
+                return true;
+              });
+            };
+
             // Go in the tree and remove the child
+            treeData.value = removeNode(treeData.value, nodeSelected.value.id);
           }
         
+          // Clear the selected node
+          nodeSelected.value = null;
+
         })
         .catch(function (error) {
           // handle error
