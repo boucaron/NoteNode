@@ -962,7 +962,7 @@
     }; 
     
     const confirmDeleteNote = () => {
-      console.log('ConfirmDeleteNode triggered !');
+      console.log('ConfirmDeleteNote triggered !');
       if ( currentNote.value !== null && currentNote.value !== undefined ) {
 
         const noteId = currentNote.value.id;
@@ -1282,8 +1282,42 @@
     };
 
     const confirmDeleteNode= () => {
-      // TODO
-      deleteNodeDialogVisible.value = false;
+      console.log('ConfirmDeleteNode triggered !');
+      console.log(JSON.stringify(nodeSelected.value));
+      if ( nodeSelected.value !== null && nodeSelected.value !== undefined ) {
+
+        const nodeId = nodeSelected.value.id;
+        const url = `/api/notenodes/${nodeId}`;
+
+        axios.delete(url)
+        .then(function (response) {
+          // handle success
+          console.log(response);
+          console.log('Node deleted successfully!');
+          
+          // Update UI remove node
+          if ( nodeSelected.value.parent === null ||nodeSelected.value.parent === undefined ) {
+            // Remove top 
+            
+          } else {
+            // Go in the tree and remove the child
+          }
+        
+        })
+        .catch(function (error) {
+          // handle error
+          console.error('Error deleting node:', error);
+          networkErrorDialogMessage.value = `Error deleting node. URL: ${url}. Error: ${error.message}`;
+          networkErrorDialogVisible.value = true;
+          newNodeDialogVisible.value = false;
+        })
+        .finally(function () {        
+          deleteNodeDialogVisible.value = false;
+        });
+
+      
+      }
+      deleteNodeDialogVisible.value = false;      
     };
 
 
