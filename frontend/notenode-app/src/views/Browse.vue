@@ -615,6 +615,17 @@
         after() {
           // Update vditorContent after editor initialization
           vditorContent.value = vditorInstance.value?.getValue() ?? '';
+
+          // Have a sticky toolbar
+          const toolbarElement = document.querySelector('.vditor-toolbar'); // Adjust the selector if needed
+          if (toolbarElement) {
+            toolbarElement.style.position = 'sticky';
+            toolbarElement.style.top = '0'; // Adjust based on layout
+            toolbarElement.style.zIndex = '100';
+            toolbarElement.style.backgroundColor = '#fff'; // Match the toolbar background
+          }
+
+
         },
       });
 
@@ -1433,5 +1444,8 @@
   display: block;    /* Prevent any inline display issues */
   margin-bottom: 16px; /* Optional: Add some margin below the image */
 }
+
+
+
 
   </style>
