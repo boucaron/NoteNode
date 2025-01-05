@@ -13,3 +13,20 @@ spring:
   sql:
     init:
       mode: always # Run schema.sql and data.sql if they exist
+  # Keycloak settings, the server runs on 8081 check your http-port in the Keycloak configuration file
+  security:
+    oauth2:
+      client:
+        registration:
+          keycloak:
+            client-id: notenode_backend
+            client-secret: REDACTED-KEYCLOAK-CLIENT-SECRET-B
+            scope: openid, profile, email
+            authorization-grant-type: authorization_code
+            redirect-uri: "{baseUrl}/login/oauth2/code/keycloak"
+        provider:
+          keycloak:
+            issuer-uri: http://localhost:8081/realms/notenode
+      resourceserver:
+        jwt:
+          issuer-uri: http://localhost:8081/realms/notenode
