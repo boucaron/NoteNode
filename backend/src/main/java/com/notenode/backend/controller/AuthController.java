@@ -2,11 +2,14 @@ package com.notenode.backend.controller;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.security.oauth2.client.authentication.OAuth2AuthenticationToken;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 
+import java.util.HashMap;
 import java.util.Map;
 
 // TODO: remove not needed
@@ -32,11 +35,36 @@ public class AuthController {
                     "claims", jwtToken.getTokenAttributes()
             ));
         }
+         else if (authentication instanceof OAuth2AuthenticationToken oauth2Token) {
+            // Handle OAuth2 Authentication
+            Map<String, Object> oauth2Details = new HashMap<>();
+            oauth2Details.put("status", "authenticated");
+            oauth2Details.put("username", oauth2Token.getName());
+            oauth2Details.put("authorities", oauth2Token.getAuthorities());
+            oauth2Details.put("authorizedClientRegistrationId", oauth2Token.getAuthorizedClientRegistrationId());
 
-        // Fallback: return minimal info
-        return ResponseEntity.ok(Map.of(
-                "status", "authenticated",
-                "username", authentication.getName()
-        ));
+            // Retrieve OAuth2-specific attributes
+            oauth2Details.put("attributes", oauth2Token.getPrincipal().getAttributes());
+            
+            return ResponseEntity.ok(oauth2Details);
+        } 
+        else if (authentication instanceof UsernamePasswordAuthenticationToken usernamePasswordToken) {
+            // Handle cases where basic auth or other types of authentication are used
+            return ResponseEntity.ok(Map.of(
+                    "status", "authenticated",
+                    "username", usernamePasswordToken.getName(),
+                    "authorities", usernamePasswordToken.getAuthorities().toString(),
+                    "details", usernamePasswordToken.getDetails().toString()
+            ));
+        } 
+        else {
+            // Handle other Authentication types
+            return ResponseEntity.ok(Map.of(
+                    "status", "authenticated",
+                    "type", authentication.getClass().getSimpleName(),
+                    "username", authentication.getName(),
+                    "authorities", authentication.getAuthorities().toString()
+            ));
+        }
     }
 }
