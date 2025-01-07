@@ -1,4 +1,4 @@
-package main.java.com.notenode.backend.service;
+package com.notenode.backend.service;
 
 import java.util.List;
 import java.util.Optional;
@@ -12,9 +12,9 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 
-import main.java.com.notenode.backend.controller.NoteController;
-import main.java.com.notenode.backend.model.Note;
-import main.java.com.notenode.backend.repository.NoteRepository;
+import com.notenode.backend.controller.NoteController;
+import com.notenode.backend.model.Note;
+import com.notenode.backend.repository.NoteRepository;
 
 @Service
 public class NoteService {

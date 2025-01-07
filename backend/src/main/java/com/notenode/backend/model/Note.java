@@ -1,9 +1,8 @@
-package main.java.com.notenode.backend.model;
+package com.notenode.backend.model;
 
 import jakarta.persistence.*;
 
 
-import jakarta.persistence.*;
 import java.time.LocalDateTime;
 import java.util.Objects;
 import java.util.UUID;

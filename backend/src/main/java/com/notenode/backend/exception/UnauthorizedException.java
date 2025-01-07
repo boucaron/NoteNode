@@ -1,4 +1,4 @@
-package main.java.com.notenode.backend.exception;
+package com.notenode.backend.exception;
 
 public class UnauthorizedException extends RuntimeException {
 

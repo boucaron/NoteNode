@@ -1,4 +1,4 @@
-package main.java.com.notenode.backend.model;
+package com.notenode.backend.model;
 
 public class RenameObject {
 

@@ -1,4 +1,4 @@
-package main.java.com.notenode.backend;
+package com.notenode.backend;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;

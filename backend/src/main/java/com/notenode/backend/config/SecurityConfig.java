@@ -1,25 +1,58 @@
+package com.notenode.backend.config;
+
 import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.config.Customizer;
 
-import main.java.com.notenode.backend.config.KeycloakGrantedAuthoritiesConverter;
+import org.springframework.security.oauth2.client.oidc.web.logout.OidcClientInitiatedLogoutSuccessHandler;
+import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
 
+
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+@Configuration
 @EnableWebSecurity
 public class SecurityConfig {
 
+     private static final Logger LOGGER = LoggerFactory.getLogger(SecurityConfig.class);
+
+
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+    public SecurityFilterChain configure(HttpSecurity http, ClientRegistrationRepository clientRegistrationRepository) throws Exception {
+
+        LOGGER.info("Initializing Security Filter Chain...");
+
+         // Logout Success Handler
+         OidcClientInitiatedLogoutSuccessHandler logoutSuccessHandler =
+         new OidcClientInitiatedLogoutSuccessHandler(clientRegistrationRepository);
+         logoutSuccessHandler.setPostLogoutRedirectUri("http://localhost:8080/");
+
+        // Security Filter Chain
         http
-            .authorizeHttpRequests(auth -> auth                
-                .requestMatchers("/**").hasRole("user")
-                .anyRequest().authenticated()
-            )
-            .oauth2Login()
-            .and()
-            .oauth2ResourceServer()
-                .jwt();
+        // CSRF
+        .csrf(csrf -> csrf.disable()) // Disable CSRF for stateless REST APIs
+        // Session Management
+        .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.ALWAYS))
+        // Authorization Rules
+        .authorizeHttpRequests(auth -> auth
+            .requestMatchers("/unauthenticated", "/oauth2/**", "/login/**").permitAll()
+            .anyRequest().authenticated()
+        )
+        // OAuth2 Login
+        .oauth2Login(Customizer.withDefaults())
+        // OAuth2 Resource Server
+        .oauth2ResourceServer(oauth2 -> oauth2.jwt(Customizer.withDefaults()))
+        // Logout Configuration
+        .logout(logout -> logout
+            .logoutSuccessHandler(logoutSuccessHandler)
+        );
 
         return http.build();
     }

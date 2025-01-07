@@ -1,4 +1,4 @@
-package main.java.com.notenode.backend.repository;
+package com.notenode.backend.repository;
 
 
 import java.util.List;
@@ -9,7 +9,7 @@ import org.springframework.stereotype.Repository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.jpa.repository.Modifying;
 
-import main.java.com.notenode.backend.model.NoteNode;
+import com.notenode.backend.model.NoteNode;
 
 @Repository
 public interface NoteNodeRepository extends JpaRepository<NoteNode, UUID> {

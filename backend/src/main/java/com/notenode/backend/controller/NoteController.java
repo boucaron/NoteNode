@@ -1,4 +1,4 @@
-package main.java.com.notenode.backend.controller;
+package com.notenode.backend.controller;
 
 
 import java.util.List;
@@ -9,9 +9,9 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.HttpStatus;
 
-import main.java.com.notenode.backend.model.Note;
-import main.java.com.notenode.backend.model.RenameObject;
-import main.java.com.notenode.backend.service.NoteService;
+import com.notenode.backend.model.Note;
+import com.notenode.backend.model.RenameObject;
+import com.notenode.backend.service.NoteService;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
