@@ -6,8 +6,15 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.security.oauth2.client.OAuth2AuthorizedClient;
+import org.springframework.security.oauth2.client.annotation.RegisteredOAuth2AuthorizedClient;
 import org.springframework.security.oauth2.client.authentication.OAuth2AuthenticationToken;
+import org.springframework.security.oauth2.client.annotation.RegisteredOAuth2AuthorizedClient;
+import org.springframework.security.oauth2.core.oidc.OidcIdToken;
+import org.springframework.security.oauth2.core.oidc.user.OidcUser;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
+import org.springframework.security.oauth2.jwt.Jwt;
+
 
 import java.util.HashMap;
 import java.util.Map;
@@ -15,11 +22,15 @@ import java.util.Map;
 // TODO: remove not needed
 import com.notenode.backend.exception.UnauthorizedException;
 
+import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.Cookie;
+
 @RestController
 public class AuthController {
 
     @GetMapping("/check-auth")
-    public  ResponseEntity<Map<String, Object>>  checkAuth(Authentication authentication) {
+    public  ResponseEntity<Map<String, Object>>  checkAuth(HttpServletResponse response, Authentication authentication,
+                                                            @RegisteredOAuth2AuthorizedClient("keycloak") OAuth2AuthorizedClient authorizedClient) {
         if (authentication == null || !authentication.isAuthenticated()) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                     .body(Map.of("error", "User is not authenticated"));
@@ -45,6 +56,52 @@ public class AuthController {
 
             // Retrieve OAuth2-specific attributes
             oauth2Details.put("attributes", oauth2Token.getPrincipal().getAttributes());
+
+
+            // Extract the JWT tokens after successful OAuth2 login
+            OidcUser user = (OidcUser) authentication.getPrincipal();
+
+            // Extract the ID token from the OidcUser
+            OidcIdToken idToken = user.getIdToken();
+            
+            /*
+              if (idToken != null) {
+                // You can now access the JWT token and its claims
+                String tokenValue = idToken.getTokenValue();  // The raw JWT token string
+                Map<String, Object> claims = idToken.getClaims();  // JWT claims
+
+                // Return the extracted token and claims
+                return Map.of(
+                    "status", "authenticated",
+                    "username", oidcUser.getName(),
+                    "token", tokenValue,
+                    "claims", claims
+                );
+            }
+             */
+
+            // Extract the Access Token (JWT) from OAuth2AuthorizedClient
+            String accessTokenValue = authorizedClient.getAccessToken().getTokenValue();
+
+
+            // Set tokens in HTTP-only cookies
+            Cookie idTokenCookie = new Cookie("notenode_id_token", idToken.getTokenValue());
+           // idTokenCookie.setHttpOnly(true);
+            idTokenCookie.setHttpOnly(false);
+            idTokenCookie.setSecure(false); // Ensure you're using HTTPS in production (false for debug)
+            idTokenCookie.setPath("/");
+            idTokenCookie.setMaxAge(3600 * 8);  // 8 hours expiration
+
+            Cookie accessTokenCookie = new Cookie("notenode_access_token", accessTokenValue);
+            // accessTokenCookie.setHttpOnly(true);
+            accessTokenCookie.setHttpOnly(false);
+            accessTokenCookie.setSecure(false); // Ensure you're using HTTPS in production (false for debug)
+            accessTokenCookie.setPath("/");
+            accessTokenCookie.setMaxAge(3600 * 8);  // 8 hours expiration
+            
+            response.addCookie(idTokenCookie);
+            response.addCookie(accessTokenCookie);
+
             
             return ResponseEntity.ok(oauth2Details);
         } 
