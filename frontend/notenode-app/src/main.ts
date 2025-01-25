@@ -13,6 +13,7 @@ import 'primeflex/primeflex.css'; // PrimeFlex Styles
 
 import router from './router'; // Path to your router setup
 
+import { createPinia } from 'pinia';
 
 // Import global Vditor styles
 import 'vditor/dist/index.css'; // Vditor Styles
@@ -22,12 +23,11 @@ import Tooltip from 'primevue/tooltip';
 import ConfirmationService from 'primevue/confirmationservice';
 
 
-
 const app = createApp(App);
 
 app.directive('tooltip', Tooltip);
 
-
+app.use(createPinia());
 app.use(router);
 app.use(ConfirmationService);
 
@@ -42,7 +42,6 @@ app.use(PrimeVue, {
 			   }
 			 }
 });
-
 
 app.mount('#app');
 
