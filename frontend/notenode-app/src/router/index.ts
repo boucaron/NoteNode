@@ -9,6 +9,8 @@ import Browse from '../views/Browse.vue';
 
 import {jwtDecode} from "jwt-decode";
 
+import { useUserStore } from '../stores/userStore';
+
 const routes = [
   { path: '/', name: 'default', component: Home },
   { path: '/home', name: 'home', component: Home },
@@ -81,6 +83,22 @@ router.beforeEach(async (to, from, next) => {
         );
 
         if (response.status === 200) {
+
+    //       console.log('Debug check-auth  = ' + JSON.stringify(response.data));            
+          console.log('Debug check-auth  = ' + response.data.claims.preferred_username + ' ' + response.data.claims.email + ' ' + response.data.claims.given_name  + ' '  +  response.data.claims.family_name);
+
+          
+
+          const userStore = useUserStore();          
+
+          // Set user metadata
+          userStore.setUserMetadata({
+              login: response.data.claims.preferred_username,
+              email: response.data.claims.email,
+              firstname: response.data.claims.given_name,
+              lastname: response.data.claims.family_name,
+          });
+
           next(); // User is authenticated, proceed
         } else {
           console.warn("Unexpected response, redirecting to login...");

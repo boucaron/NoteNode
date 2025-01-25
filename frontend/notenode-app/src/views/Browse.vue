@@ -104,6 +104,8 @@
     >
       <p>  <img alt="NoteNode Logo" src="../assets/images/ebfd04a6-a6a1-4ffd-a84b-a7a76ec881f9.jpg" class="about-logo" /> </p>
 
+      <p> User: {{ user }}</p>
+
       <p><strong>NoteNode</strong> is an advanced note-taking application.</p>
       <p>Version: 0.0.0</p>
       <p>Created by: Julien BOUCARON</p>      
@@ -250,6 +252,8 @@
   import { Note } from '../models/Note';
   import { RefSymbol } from '@vue/reactivity';
 
+  import { useUserStore } from '../stores/userStore';
+
 
 
 
@@ -293,6 +297,8 @@
         const currentNote = ref();
         const selectedKeys = ref({}); // Object to store selected node keys
         const selectedNote = ref(null); // Object to store selected note key
+
+        const user = ref('');
 
 
         const modelItems = ref([
@@ -429,6 +435,16 @@
 
     const aboutDialogVisible = ref(false);
     const showAboutDialog = () => {
+
+      console.log('showAboutDialog ');
+
+     
+
+      const userStore = useUserStore();
+
+      user.value = userStore.firstname + ' ' + userStore.lastname + ' (' + userStore.login + ')';
+
+    
       aboutDialogVisible.value = true;
     };
 
@@ -1406,7 +1422,8 @@
       cancelDeleteNode,
       confirmDeleteNode,
       cancelNodeRename,
-      confirmNodeRename
+      confirmNodeRename,
+      user
     };
     },
   });
