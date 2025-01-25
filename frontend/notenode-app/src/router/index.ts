@@ -84,14 +84,17 @@ router.beforeEach(async (to, from, next) => {
           next(); // User is authenticated, proceed
         } else {
           console.warn("Unexpected response, redirecting to login...");
+          alert("Unexpected response, redirecting to login...")
           redirectToLogin(urlRedirect);
         }
       } catch (error) {
         console.error("Authentication check failed, redirecting to login...");
+        alert("Authentication check failed, redirecting to login...")
         redirectToLogin(urlRedirect);
       }
     } else {
       console.warn("Required cookies are missing, redirecting to login...");
+      alert("Required cookies are missing, redirecting to login...")
       redirectToLogin(urlRedirect);
     }
   } else {
@@ -111,7 +114,7 @@ const redirectToLogin = (redirectUrl?: string) => {
     console.log('Redirecting to the URL = ');
      setTimeout(() => {
         window.location.href = "http://localhost:8080/check-auth?redirect=" + encodeURIComponent(redirectUrl);
-      }, 10000); // 10 seconds
+      }, 3000); // 3 seconds
     
   }
 };
