@@ -1,11 +1,17 @@
 package com.notenode.backend.controller;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.Authentication;
+
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+
+
+
+import org.springframework.security.core.Authentication;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.oauth2.client.OAuth2AuthorizedClient;
 import org.springframework.security.oauth2.client.annotation.RegisteredOAuth2AuthorizedClient;
 import org.springframework.security.oauth2.client.authentication.OAuth2AuthenticationToken;
@@ -14,6 +20,7 @@ import org.springframework.security.oauth2.core.oidc.OidcIdToken;
 import org.springframework.security.oauth2.core.oidc.user.OidcUser;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.security.oauth2.jwt.Jwt;
+
 
 
 import java.util.HashMap;
@@ -30,7 +37,8 @@ public class AuthController {
 
     @GetMapping("/check-auth")
     public  ResponseEntity<Map<String, Object>>  checkAuth(HttpServletResponse response, Authentication authentication,
-                                                            @RegisteredOAuth2AuthorizedClient("keycloak") OAuth2AuthorizedClient authorizedClient) {
+                                                            @RegisteredOAuth2AuthorizedClient("keycloak") OAuth2AuthorizedClient authorizedClient,
+                                                            @RequestParam(value = "redirect", required = false) String redirect) {
         if (authentication == null || !authentication.isAuthenticated()) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                     .body(Map.of("error", "User is not authenticated"));
@@ -101,6 +109,13 @@ public class AuthController {
             
             response.addCookie(idTokenCookie);
             response.addCookie(accessTokenCookie);
+
+            // If a "redirect" parameter is provided, redirect to the specified URL
+            if (redirect != null && !redirect.isEmpty()) {
+                return ResponseEntity.status(HttpStatus.FOUND)  // HTTP 302 Redirect
+                .header(HttpHeaders.LOCATION, redirect)
+                .build();
+            }
 
             
             return ResponseEntity.ok(oauth2Details);

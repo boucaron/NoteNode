@@ -50,6 +50,11 @@ const removeCookie = (name:string ) => {
 
 // Global navigation guard
 router.beforeEach(async (to, from, next) => {
+
+    console.log('Router debug to = ' + JSON.stringify(to) + ' from = ' + JSON.stringify(from));
+    const baseUrl = 'http://localhost:5173';
+    const urlRedirect = baseUrl + to.fullPath;
+
   // Check if the route requires authentication
   if (to.meta.requiresAuth) {
     if (hasRequiredCookies()) {
@@ -66,7 +71,7 @@ router.beforeEach(async (to, from, next) => {
           console.warn("JWT token has expired, redirecting to login...");        
           removeCookie("notenode_access_token");
           removeCookie("notenode_id_token");
-          redirectToLogin();
+          redirectToLogin(urlRedirect);
         }
 
         // Send request to backend to validate the JWT token
@@ -79,15 +84,15 @@ router.beforeEach(async (to, from, next) => {
           next(); // User is authenticated, proceed
         } else {
           console.warn("Unexpected response, redirecting to login...");
-          redirectToLogin();
+          redirectToLogin(urlRedirect);
         }
       } catch (error) {
         console.error("Authentication check failed, redirecting to login...");
-        redirectToLogin();
+        redirectToLogin(urlRedirect);
       }
     } else {
       console.warn("Required cookies are missing, redirecting to login...");
-      redirectToLogin();
+      redirectToLogin(urlRedirect);
     }
   } else {
     // Route does not require authentication
@@ -96,8 +101,19 @@ router.beforeEach(async (to, from, next) => {
 });
 
 // Redirect to OAuth2 login
-const redirectToLogin = () => {
-   // window.location.href = "http://localhost:8080/check-auth";
+const redirectToLogin = (redirectUrl?: string) => {
+  console.log('Redirect to Login');
+  
+  if ( redirectUrl === null || redirectUrl === undefined ) {
+    console.error('redirectToLogin not expected no url given');
+     // window.location.href = "http://localhost:8080/check-auth";
+  } else {
+    console.log('Redirecting to the URL = ');
+     setTimeout(() => {
+        window.location.href = "http://localhost:8080/check-auth?redirect=" + encodeURIComponent(redirectUrl);
+      }, 10000); // 10 seconds
+    
+  }
 };
 
 
