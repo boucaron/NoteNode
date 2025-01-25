@@ -6,6 +6,7 @@ import axios from 'axios';
 import Home from '../views/Home.vue';
 import Browse from '../views/Browse.vue';
 // import EditorPage from '@/views/EditorPage.vue'; // Path to EditorPage.vue
+import NotFoundPage from '../views/NotFoundPage.vue';
 
 import {jwtDecode} from "jwt-decode";
 
@@ -15,6 +16,7 @@ const routes = [
   { path: '/', name: 'default', component: Home },
   { path: '/home', name: 'home', component: Home },
   { path: '/browse', name: 'browse', component: Browse , meta: { requiresAuth: true }},
+  { path: '/:catchAll(.*)', name: 'NotFound', component: NotFoundPage },
  // { path: '/editor', name: 'editor', component: EditorPage },
 ];
 
