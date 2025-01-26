@@ -53,7 +53,17 @@
                               <ConfirmDialog></ConfirmDialog>                   
                                         <DataTable :value="notesData" @row-click="onRowClick"  selectionMode="single"  v-model:selection="selectedNote">
                                           <Column field="title" header="Title"></Column>
-                                          <Column field="createDate" header="Creation Date"></Column>    
+                                          
+                                          <Column field="createDate" header="Creation Date"    >
+                                          <template #body="slotProps">
+                                            <div v-tooltip="{ value: slotProps.data.createDate }">
+                                              {{ formatShortDate(slotProps.data.createDate) }}
+                                            </div>
+                                          </template>
+                                        </Column>    
+                                          <!-- 
+                                          <Column field="createDateShort" header="Creation Date" v-tooltip="{ value: selectedNote?selectedNote.createDate:''}"   ></Column>    
+                                          -->
                                         </DataTable>
                             </AccordionContent>
                         </AccordionPanel>
@@ -240,6 +250,7 @@
   import ConfirmDialog from 'primevue/confirmdialog';
   import Breadcrumb from 'primevue/breadcrumb';
   import { useConfirm } from "primevue/useconfirm";
+  import Tooltip from 'primevue/tooltip'; 
 
 
 
@@ -283,7 +294,10 @@
       Breadcrumb
     },
 
-   
+    directives: {
+    'tooltip': Tooltip,
+    },
+
     setup() {
        
         const confirm = useConfirm();
@@ -730,7 +744,7 @@
             console.log('Success');
             if ( response !== null && response !== undefined ) {
               // Update notes data   
-              if ( response.data !== undefined && response.data !== null ) {
+              if ( response.data !== undefined && response.data !== null ) {                
                 notesData.value = response.data;
               }
           }                
@@ -1369,6 +1383,14 @@
     };
 
 
+    const formatShortDate = (createDate: Date) => {      
+      const d = new Date(createDate);
+      const dShort = d.toISOString().split('T')[0];
+      return dShort;  
+    };
+
+    
+
     return {
       searchQuery,
       treeData,      
@@ -1423,7 +1445,8 @@
       confirmDeleteNode,
       cancelNodeRename,
       confirmNodeRename,
-      user
+      user,
+      formatShortDate
     };
     },
   });
