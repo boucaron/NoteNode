@@ -58,10 +58,7 @@ export const useSessionStore = defineStore("session", () => {
     resetSession(); // Restart with new timeout
   }
 
-  function redirectToLogin() {
-    router.push({ name: "login", query: { redirect: lastVisitedUrl.value } });
-  }
-
+  
   async function refreshToken() {
     try {
       const response = await fetch("/api/auth/refresh", { method: "POST" });
@@ -77,6 +74,25 @@ export const useSessionStore = defineStore("session", () => {
     }
   }
 
+
+
+  
+// Redirect to OAuth2 login
+const redirectToLogin = (redirectUrl?: string) => {
+    console.log('Redirect to Login');
+    
+    if ( redirectUrl === null || redirectUrl === undefined ) {
+      console.error('redirectToLogin not expected no url given');
+       // window.location.href = "http://localhost:8080/check-auth";
+    } else {
+      console.log('Redirecting to the URL = ' + redirectUrl);
+       setTimeout(() => {
+          window.location.href = "http://localhost:8080/check-auth?redirect=" + encodeURIComponent(redirectUrl);
+        }, 3000); // 3 seconds
+      
+    }
+  };
+
   return {
     isSessionExpired,
     isSessionExpiringSoon,
@@ -86,6 +102,6 @@ export const useSessionStore = defineStore("session", () => {
     resetSession,
     setSessionTimeout,
     redirectToLogin,
-    refreshToken,
+    refreshToken,    
   };
 });

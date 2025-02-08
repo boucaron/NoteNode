@@ -27,7 +27,14 @@ function onExtendSession() {
 
 function onReLogin() {
   visible.value = false;
-  sessionStore.redirectToLogin();
+  
+    // Get the current route and pass it to the redirect function
+    // const currentUrl = router.currentRoute.value.fullPath;
+    // Get the full URL of the current page from the window object
+    const currentUrl = window.location.href;  // Get the full URL including domain, path, and query params
+
+    sessionStore.redirectToLogin(currentUrl); // Pass current URL for redirection
+
 }
 
 // Cleanup on unmount

@@ -10,6 +10,7 @@ import NotFoundPage from '../views/NotFoundPage.vue';
 import {jwtDecode} from "jwt-decode";
 
 import { useUserStore } from '../stores/userStore';
+import { useSessionStore } from "../stores/session"; // ✅ Import session store
 
 const routes = [
   { path: '/', name: 'default', component: Home },
@@ -58,6 +59,9 @@ router.beforeEach(async (to, from, next) => {
     const baseUrl = 'http://localhost:5173';
     const urlRedirect = baseUrl + to.fullPath;
 
+    const sessionStore = useSessionStore(); // ✅ Get session store instance
+
+
   // Check if the route requires authentication
   if (to.meta.requiresAuth) {
     if (hasRequiredCookies()) {
@@ -74,7 +78,7 @@ router.beforeEach(async (to, from, next) => {
           console.warn("JWT token has expired, redirecting to login...");        
           removeCookie("notenode_access_token");
           removeCookie("notenode_id_token");
-          redirectToLogin(urlRedirect);
+          sessionStore.redirectToLogin(urlRedirect);
         }
 
         // Send request to backend to validate the JWT token
@@ -103,17 +107,17 @@ router.beforeEach(async (to, from, next) => {
           next(); // User is authenticated, proceed
         } else {
           console.warn("Unexpected response, redirecting to login...");
-          redirectToLogin(urlRedirect);
+          sessionStore.redirectToLogin(urlRedirect);
           alert("Unexpected response, redirecting to login...")          
         }
       } catch (error) {
         console.error("Authentication check failed, redirecting to login...");
-        redirectToLogin(urlRedirect);
+        sessionStore.redirectToLogin(urlRedirect);
         alert("Authentication check failed, redirecting to login...")        
       }
     } else {
       console.warn("Required cookies are missing, redirecting to login...");
-      redirectToLogin(urlRedirect);
+      sessionStore.redirectToLogin(urlRedirect);
       alert("Required cookies are missing, redirecting to login...")      
     }
   } else {
@@ -122,21 +126,6 @@ router.beforeEach(async (to, from, next) => {
   }
 });
 
-// Redirect to OAuth2 login
-const redirectToLogin = (redirectUrl?: string) => {
-  console.log('Redirect to Login');
-  
-  if ( redirectUrl === null || redirectUrl === undefined ) {
-    console.error('redirectToLogin not expected no url given');
-     // window.location.href = "http://localhost:8080/check-auth";
-  } else {
-    console.log('Redirecting to the URL = ');
-     setTimeout(() => {
-        window.location.href = "http://localhost:8080/check-auth?redirect=" + encodeURIComponent(redirectUrl);
-      }, 3000); // 3 seconds
-    
-  }
-};
 
 
 export default router;
