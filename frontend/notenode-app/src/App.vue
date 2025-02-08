@@ -1,8 +1,3 @@
- <script setup lang="ts">
-// import HelloWorld from './components/HelloWorld.vue'
-</script>
-
-
 <template>
   <div id="app" class="grid">
       <!-- Optionally add a global layout here like a Navbar, Footer, or Sidebar -->
@@ -12,6 +7,7 @@
 
       <!-- The router view is where the matched route component will be injected -->
       <div class="col-12">
+      <SessionTimeoutDialog />
       <router-view></router-view>
 
       <!-- Optionally add a Footer here -->
@@ -21,15 +17,27 @@
 </template>
 
 <script lang="ts">
-import { defineComponent } from 'vue';
-// import Navbar from '@/components/layout/Navbar.vue';  // Assuming you have a Navbar component
-import Footer from './components/Footer.vue';  // Assuming you have a Footer component
+import { defineComponent, onMounted } from "vue";
+import Footer from "./components/Footer.vue"; // Assuming you have a Footer component
+import SessionTimeoutDialog from "./components/SessionTimeoutDialog.vue";
+import { useSessionStore } from "./stores/session";
 
 export default defineComponent({
-  name: 'App',
+  name: "App",
   components: {
-    Footer
-  }
+    Footer,
+    SessionTimeoutDialog, // Ensure this component is registered if used
+  },
+  setup() {
+    const sessionStore = useSessionStore();
+
+    // Start session timeout (e.g., 30 min) when component is mounted
+    onMounted(() => {
+      sessionStore.startSessionTimer(5 * 60 * 1000);
+    });
+
+    return { sessionStore };
+  },
 });
 </script>
 

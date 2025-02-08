@@ -5,7 +5,6 @@ import axios from 'axios';
 
 import Home from '../views/Home.vue';
 import Browse from '../views/Browse.vue';
-// import EditorPage from '@/views/EditorPage.vue'; // Path to EditorPage.vue
 import NotFoundPage from '../views/NotFoundPage.vue';
 
 import {jwtDecode} from "jwt-decode";
@@ -104,18 +103,18 @@ router.beforeEach(async (to, from, next) => {
           next(); // User is authenticated, proceed
         } else {
           console.warn("Unexpected response, redirecting to login...");
-          alert("Unexpected response, redirecting to login...")
           redirectToLogin(urlRedirect);
+          alert("Unexpected response, redirecting to login...")          
         }
       } catch (error) {
         console.error("Authentication check failed, redirecting to login...");
-        alert("Authentication check failed, redirecting to login...")
         redirectToLogin(urlRedirect);
+        alert("Authentication check failed, redirecting to login...")        
       }
     } else {
       console.warn("Required cookies are missing, redirecting to login...");
-      alert("Required cookies are missing, redirecting to login...")
       redirectToLogin(urlRedirect);
+      alert("Required cookies are missing, redirecting to login...")      
     }
   } else {
     // Route does not require authentication
