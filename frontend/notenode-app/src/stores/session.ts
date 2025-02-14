@@ -3,7 +3,7 @@ import { ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
 export const useSessionStore = defineStore("session", () => {
-  const sessionTimeoutDuration = ref(5 * 60 * 1000); // Default: 30 min
+  const sessionTimeoutDuration = ref(30 * 60 * 1000); // Default: 30 min
   const sessionTimeout = ref<number | null>(null);
   const isSessionExpired = ref(false);
   const isSessionExpiringSoon = ref(false);
@@ -59,13 +59,12 @@ export const useSessionStore = defineStore("session", () => {
   }
 
   
-  async function refreshToken() {
+  async function refreshToken(redirectUrl: string) {
     try {
-      const response = await fetch("/api/auth/refresh", { method: "POST" });
-      if (!response.ok) throw new Error("Failed to refresh token");
-
-      const newToken = await response.text();
-      console.log("Token refreshed successfully");
+      console.log('Redirecting to the URL = ' + redirectUrl);
+       setTimeout(() => {
+          window.location.href = "http://localhost:8080/check-auth?redirect=" + encodeURIComponent(redirectUrl);
+        }, 3000); // 3 seconds
 
       resetSession();
     } catch (error) {

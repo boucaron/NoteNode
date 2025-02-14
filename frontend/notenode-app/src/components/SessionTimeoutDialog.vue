@@ -22,6 +22,10 @@ watch(isSessionExpired, (expired) => {
 
 function onExtendSession() {
   visible.value = false;
+
+  const currentUrl = window.location.href;  // Get the full URL including domain, path, and query params
+  sessionStore.refreshToken(currentUrl); 
+
   sessionStore.resetSession();
 }
 

@@ -33,7 +33,7 @@ export default defineComponent({
 
     // Start session timeout (e.g., 30 min) when component is mounted
     onMounted(() => {
-      sessionStore.startSessionTimer(5 * 60 * 1000);
+      sessionStore.startSessionTimer(30 * 60 * 1000);
     });
 
     return { sessionStore };
