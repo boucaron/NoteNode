@@ -12,6 +12,8 @@ import {jwtDecode} from "jwt-decode";
 import { useUserStore } from '../stores/userStore';
 import { useSessionStore } from "../stores/session"; // ✅ Import session store
 
+import { hasRequiredCookies, getCookie, removeCookie } from '../services/cookieTools';
+
 const routes = [
   { path: '/', name: 'default', component: Home },
   { path: '/home', name: 'home', component: Home },
@@ -26,31 +28,7 @@ const router = createRouter({
 });
 
 
-// Utility function to check if cookies are present
-const hasRequiredCookies = () => {
-  console.log('cookie = ' + JSON.stringify(document.cookie));
-  return document.cookie.includes("notenode_access_token") && document.cookie.includes("notenode_id_token");
-};
 
-function getCookie(cname) {
-  let name = cname + "=";
-  let decodedCookie = decodeURIComponent(document.cookie);
-  let ca = decodedCookie.split(";");
-  for (let i = 0; i < ca.length; i++) {
-    let c = ca[i];
-    while (c.charAt(0) == " ") {
-      c = c.substring(1);
-    }
-    if (c.indexOf(name) == 0) {
-      return c.substring(name.length, c.length);
-    }
-  }
-  return "";
-}
-
-const removeCookie = (name:string ) => {
-  document.cookie = `${name}=; Max-Age=0; path=/`;
-};
 
 // Global navigation guard
 router.beforeEach(async (to, from, next) => {
