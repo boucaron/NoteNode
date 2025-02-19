@@ -231,7 +231,9 @@
 
   <!-- History Dialog -->
   <Dialog v-model:visible="historyDialogVisible"  header="History" modal :style="{ width: '50vw' }">
-    <div class="flex flex-col gap-4">
+    <div class="grid">
+                                               
+      <div class="col-3">  
       <!-- DataTable -->
       <DataTable 
         v-model:selection="selectedHistoryEntry"
@@ -240,11 +242,12 @@
         dataKey="id"
         @rowSelect="onRowHistorySelect"
       >
-        <Column field="date" header="Modification Date"></Column>        
+        <Column field="createDate" header="Creation Date"></Column>        
       </DataTable>
+      </div>
 
       <!-- Selected Entry Viewer -->
-      <div class="p-4 border rounded-lg bg-gray-50">
+      <div class="col-9">
         <Card style="width: 100%" class="p-mb-4">                        
         <template #title> {{ currentNote?.title }}</template>
         <template #content>
@@ -300,6 +303,7 @@
   
 
   import { useUserStore } from '../stores/userStore';
+import { NoteHistory } from '../models/NodeHistory';
 
 
 
@@ -541,6 +545,15 @@
         console.log('setVDitorContent called + ');
         vditorInstance.value?.setValue('# Whatever works');
     }
+    const getVDitorHistoryContent = () => {
+        console.log('getVDitorHistoryContent called + ' + vditorHistoryInstance.value?.getValue());
+        vditorHistoryContent.value = vditorHistoryInstance.value?.getValue() ?? 'No value';
+    }
+
+    const setVDitorHistoryContent = () => {
+        console.log('setVDitorHistoryContent called + ');
+        vditorHistoryInstance.value?.setValue('# Whatever works');
+    }
 
     
     const handleCopy = () => console.log('Copy action triggered!');
@@ -705,6 +718,9 @@
         },
       });
 
+
+
+     
       
     });
 
@@ -1438,11 +1454,45 @@
 
     const historyDialogVisible = ref(false);
     const selectedHistoryEntry = ref(null); // Object to store selected note history key
-    const historyEntries = ref<Note[]>([]);
+    const historyEntries = ref<NoteHistory[]>([]);
 
     const showHistory = () => {
 
-      vditorHistoryInstance.value = new Vditor('vditorHistory', {
+      
+
+
+      // Show dialog box
+      historyDialogVisible.value = true;
+
+      console.log('selectedNote = ' + JSON.stringify(selectedNote.value));
+
+      const url = '/api/notesHistory/' + selectedNote.value?.id;
+          axios.get(url) 
+          .then(function (response) {
+            // handle success
+            console.log(response);
+            console.log('Success');
+            if ( response !== null && response !== undefined ) {
+              // Update note history data   
+              if ( response.data !== undefined && response.data !== null ) {                
+               historyEntries.value = response.data;
+              }
+          }                
+          })
+          .catch(function (error) {
+            // handle error
+            console.error('Error ' + error);
+            networkErrorDialogMessage.value = 'URL was = ' + url  + ' error = ' + error;
+            showNetworkErrorDialog();
+          })
+          .finally(function () {
+            // always executed
+          });
+
+      setTimeout(function() {
+        // Re-initialize VDitor after the dialog is shown          
+
+          vditorHistoryInstance.value = new Vditor('vditorHistory', {
         value: '# Loading', // Initial value
         height: 'auto',
         lang: 'en_US',
@@ -1498,6 +1548,9 @@
           // Update after editor initialization
           vditorHistoryContent.value = vditorHistoryInstance.value?.getValue() ?? '';
 
+
+          console.log('After init for VDitor history');
+
           // Have a sticky toolbar ?
           /* 
           const toolbarElement = document.querySelector('.vditor-toolbar');
@@ -1512,16 +1565,21 @@
         },
       });
 
-
-      // Show dialog box
-      historyDialogVisible.value = true;
+    }, 100);
     }
+
     const closeDialogHistory = () => {
       historyDialogVisible.value = false;
     }
     const onRowHistorySelect = (event: any)  => {
       const clickedRow = event.data; 
-      // TODO
+
+
+      console.log('onRowHistorySelect = ' + JSON.stringify(clickedRow));
+
+      // Update content
+      vditorHistoryInstance.value?.setValue(clickedRow.content);
+
     }
 
     
@@ -1587,7 +1645,11 @@
       closeDialogHistory,
       onRowHistorySelect,
       selectedHistoryEntry,
-      historyEntries
+      historyEntries,
+      vditorHistoryInstance,
+      getVDitorHistoryContent,
+      setVDitorHistoryContent,
+      vditorHistoryContent,     
     };
     },
   });
