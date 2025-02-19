@@ -261,7 +261,7 @@
 
   import { NoteNode } from '../models/NoteNode';
   import { Note } from '../models/Note';
-  import { RefSymbol } from '@vue/reactivity';
+  
 
   import { useUserStore } from '../stores/userStore';
 
@@ -585,6 +585,9 @@
     });
 
     onMounted(() => {
+
+      handleRefresh();
+
 
       window.addEventListener('keydown', handleKeyDown);
       
