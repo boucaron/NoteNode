@@ -65,6 +65,11 @@
                                           <Column field="createDateShort" header="Creation Date" v-tooltip="{ value: selectedNote?selectedNote.createDate:''}"   ></Column>    
                                           -->
                                         </DataTable>
+
+                                        <div class="p-2">                                                                      
+                                        <Button  label="History" icon="pi" class="p-button-sm p-button-outlined p-ml-4"  @click="handleHistory" v-tooltip="'History of the Note'" /> 
+                                        </div>
+
                             </AccordionContent>
                         </AccordionPanel>
                     </Accordion>
@@ -224,6 +229,37 @@
     </div>
   </Dialog>
 
+  <!-- History Dialog -->
+  <Dialog v-model:visible="historyDialogVisible"  header="History" modal :style="{ width: '50vw' }">
+    <div class="flex flex-col gap-4">
+      <!-- DataTable -->
+      <DataTable 
+        v-model:selection="selectedHistoryEntry"
+        :value="historyEntries" 
+        selectionMode="single"
+        dataKey="id"
+        @rowSelect="onRowHistorySelect"
+      >
+        <Column field="date" header="Modification Date"></Column>        
+      </DataTable>
+
+      <!-- Selected Entry Viewer -->
+      <div class="p-4 border rounded-lg bg-gray-50">
+        <Card style="width: 100%" class="p-mb-4">                        
+        <template #title> {{ currentNote?.title }}</template>
+        <template #content>
+          <div id="vditorHistory"></div>                                                                                                                    
+        </template>
+        </Card>
+      </div>
+    </div>
+
+    <!-- Footer with Close Button -->
+    <template #footer>
+      <Button label="Close" icon="pi pi-times" @click="closeDialogHistory" />
+    </template>
+  </Dialog>
+
 
   </template>
   
@@ -303,7 +339,9 @@
         const confirm = useConfirm();
 
         const vditorContent = ref('');
+        const vditorHistoryContent = ref('');
         const vditorInstance = ref<Vditor | null>(null); // Ref to store Vditor instance
+        const vditorHistoryInstance = ref<Vditor | null>(null); // Ref to store Vditor history instance
 
 
         const searchQuery = ref('');
@@ -447,7 +485,7 @@
       },
     ]);
 
-    const aboutDialogVisible = ref(false);
+    const aboutDialogVisible = ref(false);    
     const showAboutDialog = () => {
 
       console.log('showAboutDialog ');
@@ -531,6 +569,11 @@
     const handleRefresh = () => { 
       console.log('RefreshNodeNotes'); 
       loadNodeNodes();
+    }
+    
+    const handleHistory = () => {
+      console.log('History');
+      showHistory();
     }
 
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -1392,6 +1435,95 @@
       return dShort;  
     };
 
+
+    const historyDialogVisible = ref(false);
+    const selectedHistoryEntry = ref(null); // Object to store selected note history key
+    const historyEntries = ref<Note[]>([]);
+
+    const showHistory = () => {
+
+      vditorHistoryInstance.value = new Vditor('vditorHistory', {
+        value: '# Loading', // Initial value
+        height: 'auto',
+        lang: 'en_US',
+        theme: 'classic',
+        // toolbar: ['emoji', 'headings', 'bold', 'italic', 'list'],
+        toolbar: [
+            "emoji",
+            "headings",
+            "bold",
+            "italic",
+            "strike",
+            "link",
+            "|",
+            "list",
+            "ordered-list",
+            "check",
+            "outdent",
+            "indent",
+            "|",
+            "quote",
+            "line",
+            "code",
+            "inline-code",
+            "insert-before",
+            "insert-after",
+            "|",
+            "upload",
+            "record",
+            "table",
+            "|",
+            "undo",
+            "redo",
+            "|",
+            "fullscreen",
+            "edit-mode",
+            {
+                name: "more",
+                toolbar: [
+                    "both",
+                    "code-theme",
+                    "content-theme",
+                    "export",
+                    "outline",
+                    "preview",
+                    "devtools",
+                    "info",
+                    "help",
+                ],
+            },
+        ],
+        
+        after() {
+          // Update after editor initialization
+          vditorHistoryContent.value = vditorHistoryInstance.value?.getValue() ?? '';
+
+          // Have a sticky toolbar ?
+          /* 
+          const toolbarElement = document.querySelector('.vditor-toolbar');
+          if (toolbarElement) {
+            toolbarElement.style.position = 'sticky';
+            toolbarElement.style.top = '0';
+            toolbarElement.style.zIndex = '100';
+            toolbarElement.style.backgroundColor = '#fff';
+          } */
+
+
+        },
+      });
+
+
+      // Show dialog box
+      historyDialogVisible.value = true;
+    }
+    const closeDialogHistory = () => {
+      historyDialogVisible.value = false;
+    }
+    const onRowHistorySelect = (event: any)  => {
+      const clickedRow = event.data; 
+      // TODO
+    }
+
     
 
     return {
@@ -1449,7 +1581,13 @@
       cancelNodeRename,
       confirmNodeRename,
       user,
-      formatShortDate
+      formatShortDate,
+      handleHistory,
+      historyDialogVisible,
+      closeDialogHistory,
+      onRowHistorySelect,
+      selectedHistoryEntry,
+      historyEntries
     };
     },
   });
