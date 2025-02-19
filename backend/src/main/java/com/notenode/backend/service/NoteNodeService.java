@@ -13,7 +13,7 @@ import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import com.notenode.backend.model.Note;
+
 import com.notenode.backend.model.NoteNode;
 import com.notenode.backend.repository.NoteNodeRepository;
 
