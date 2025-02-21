@@ -1627,6 +1627,7 @@
       const filteredNote = notesData.value.filter( (note) => 
         note.title.toLowerCase().includes(query)
       );
+     // console.log('filteredNote = ' + JSON.stringify(filteredNote) );
       
       // Filter search all current notes content ?
       // TODO: Add callback to the app server      
@@ -1637,6 +1638,7 @@
         ...filteredNote.map((item) => ({ label: item.title, type: 'note', item: item })),
       ];
      
+      // console.log('suggestions = ' + JSON.stringify(suggestions));
 
       return suggestions;
     };
@@ -1678,7 +1680,11 @@
             }
           } 
           else if ( type === 'note' ) {
-
+            if ( item !== null && item !== undefined )  {
+             // console.log('item = ' + JSON.stringify(item));
+              onRowClick({data: item});
+              selectedNote.value = item;
+            }
           } else {
             console.warn('onAutocompleteSelect unknown type = ' + type);
           }
