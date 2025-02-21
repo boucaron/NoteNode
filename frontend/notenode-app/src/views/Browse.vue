@@ -14,20 +14,31 @@
                     <!-- Search Bar at the Top -->
                     <div class="col-8">
                         <div class="p-fluid">
-                            <InputText                    
-                                placeholder="Search for a note..."
-                                class="p-inputtext-sm full-width-input"
-                            />
+                          <AutoComplete
+                            class="full-width-input"
+                            v-model="searchQuery"
+                            :suggestions="filteredSuggestions"
+                            @complete="onAutocompleteSearch"
+                            @option-select="onAutocompleteSelect"
+                            optionLabel ="label"
+                            placeholder="Search notes..."
+                            :dropdown="true"
+                            dropdownIcon="pi pi-search"
+                          >
+
+                          <template #option="{ option }">
+                          <div class="custom-item">
+                            <i :class="getIcon(option.type)" style="font-size: 1rem; margin-right: 0.5rem"> </i>
+                            <span> {{ option.label }}</span>
+                          </div>
+                        </template>
+                             
+
+                          </AutoComplete>
                         </div>
                     </div>
                     <div class="col-4">
-                        <Button
-                            label="Search"
-                            icon="pi pi-search"
-                            class="p-button-sm p-button-outlined"       
-                            v-tooltip="'Search an item(Alt+F/Cmd+F)'"         
-                            @click="handleSearch"  
-                        />
+                        
                     </div>    
                     
                     
@@ -274,7 +285,7 @@
   import Button from 'primevue/button'; // PrimeVue Button component
   import Footer from '../components/Footer.vue'; // Optional footer component
   import InputText from 'primevue/inputtext';
-  import Tree from 'primevue/tree';
+  import Tree, { TreeSelectionKeys } from 'primevue/tree';
   import {TreeNode} from 'primevue/treenode';
   
   import Accordion from 'primevue/accordion';
@@ -303,9 +314,17 @@
   
 
   import { useUserStore } from '../stores/userStore';
-import { NoteHistory } from '../models/NodeHistory';
+  import { NoteHistory } from '../models/NodeHistory';
+  import { AutoComplete, AutoCompleteOptionSelectEvent } from 'primevue';
 
 
+
+  interface SuggestionItem {
+    label: string;
+    type: string;
+    [key: string]: any; // To accommodate any additional properties you might need
+    item: any; // Item in the tree, or the note or whatever is needed see type also
+  }
 
 
 
@@ -331,7 +350,8 @@ import { NoteHistory } from '../models/NodeHistory';
       DataTable,
       Column,
       ConfirmDialog,
-      Breadcrumb
+      Breadcrumb,
+      AutoComplete
     },
 
     directives: {
@@ -531,10 +551,7 @@ import { NoteHistory } from '../models/NodeHistory';
 
 
 
-    const handleSearch = () => {
-      console.log('Searching for:', searchQuery.value);
-      //TODO: Add your search functionality here
-    };
+    
 
     const getVDitorContent = () => {
         console.log('getVDitorContent called + ' + vditorInstance.value?.getValue());
@@ -619,20 +636,13 @@ import { NoteHistory } from '../models/NodeHistory';
           case 'w': // Alt+W
             handleSaveNote();
             event.preventDefault();
-            break;
-          case 'f': // Alt+F
-            handleSearch();
-            event.preventDefault();
-            break;
+            break;          
         }
       } else {
         if (event.key === 'F2') { // F2 for Renaming
             handleRenameNote();
             event.preventDefault();
-        } else if ( event.key === 'F3') { // F3 for Search/Find
-            handleSearch();
-            event.preventDefault();
-        }
+        } 
       }
     };
 
@@ -1582,6 +1592,99 @@ import { NoteHistory } from '../models/NodeHistory';
 
     }
 
+
+
+    // Search function that will filter both tree and content data
+    const searchItems = () => {
+      const query = searchQuery.value.toLowerCase();
+
+    
+    // Function to find matching nodes (including children)
+    const findMatchingNodes = (nodes) => {
+      return nodes
+        .flatMap((node) => {
+          const matches = node.label.toLowerCase().includes(searchQuery.value.toLowerCase());
+
+          // If the node itself matches, return it
+          if (matches) {
+           // console.log('Matching node = ' + JSON.stringify(node));
+            return [node];
+          }
+
+          // If the node has children, check them recursively
+          if (node.children) {
+            return findMatchingNodes(node.children);
+          }
+
+          // Return an empty array if there are no matches
+          return [];
+        });
+    };
+    // Filter tree data based on the query
+    const filteredTree = findMatchingNodes(treeData.value);
+
+      // Filter search all current notes title
+      const filteredNote = notesData.value.filter( (note) => 
+        note.title.toLowerCase().includes(query)
+      );
+      
+      // Filter search all current notes content ?
+      // TODO: Add callback to the app server      
+
+      // Merge tree and content suggestions
+      let suggestions : SuggestionItem[] = [
+        ...filteredTree.map((item) => ({ label: item.label, type: 'tree', item: item })),
+        ...filteredNote.map((item) => ({ label: item.title, type: 'note', item: item })),
+      ];
+     
+
+      return suggestions;
+    };
+
+    // Filtered suggestions for autocomplete
+    const filteredSuggestions = ref([]);
+    const onAutocompleteSearch = () => {
+      filteredSuggestions.value = searchItems();
+    };
+
+    // Icon for Autocomplete search
+    const getIcon = (type) => {
+      const iconMap = {
+        tree: "pi pi-folder",        
+        note: "pi pi-file",       
+        // Add more mappings as needed
+      };
+      
+      return iconMap[type] || "pi pi-question"; // Default icon if type is unknown
+    };
+
+    // Programmatically select a node with custom metadata
+    const selectNodeByKey = (nodeKey) => {
+      selectedKeys.value = { [nodeKey]: true }; // Set the node as selected
+    };
+
+    const onAutocompleteSelect = (event: AutoCompleteOptionSelectEvent) => {
+      // console.log('onAutocompleteSelect = ' + JSON.stringify(event));
+      if (event !== null && event !== undefined ) {
+          const type = event.value.type;
+          const item = event.value.item;
+
+          if ( type === 'tree') {
+            if ( item !== null && item !== undefined ) {
+              onNodeSelect({data: item.data});   
+              // console.log('item = ' + JSON.stringify(item));
+              // console.log('selectedNodeByKEy = ' + JSON.stringify(selectedKeys.value));
+              selectNodeByKey(item.key);                        
+            }
+          } 
+          else if ( type === 'note' ) {
+
+          } else {
+            console.warn('onAutocompleteSelect unknown type = ' + type);
+          }
+
+      }
+    }
     
 
     return {
@@ -1597,8 +1700,7 @@ import { NoteHistory } from '../models/NodeHistory';
       handleDeleteNote,
       handleCut,
       handleRenameNote,
-      handleSaveNote,
-      handleSearch,
+      handleSaveNote,      
       handleRefresh,
       modelItems,
       aboutDialogVisible,
@@ -1649,7 +1751,11 @@ import { NoteHistory } from '../models/NodeHistory';
       vditorHistoryInstance,
       getVDitorHistoryContent,
       setVDitorHistoryContent,
-      vditorHistoryContent,     
+      vditorHistoryContent,  
+      filteredSuggestions,
+      onAutocompleteSearch,
+      getIcon,
+      onAutocompleteSelect
     };
     },
   });
