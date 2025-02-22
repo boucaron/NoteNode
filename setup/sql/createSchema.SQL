@@ -5,7 +5,7 @@
 -- Dumped from database version 16.6
 -- Dumped by pg_dump version 16.6
 
--- Started on 2025-02-20 19:37:43
+-- Started on 2025-02-22 17:48:24
 
 SET statement_timeout = 0;
 SET lock_timeout = 0;
@@ -19,6 +19,23 @@ SET client_min_messages = warning;
 SET row_security = off;
 
 --
+-- TOC entry 3 (class 3079 OID 19387)
+-- Name: unaccent; Type: EXTENSION; Schema: -; Owner: -
+--
+
+CREATE EXTENSION IF NOT EXISTS unaccent WITH SCHEMA public;
+
+
+--
+-- TOC entry 4919 (class 0 OID 0)
+-- Dependencies: 3
+-- Name: EXTENSION unaccent; Type: COMMENT; Schema: -; Owner: 
+--
+
+COMMENT ON EXTENSION unaccent IS 'text search dictionary that removes accents';
+
+
+--
 -- TOC entry 2 (class 3079 OID 17617)
 -- Name: uuid-ossp; Type: EXTENSION; Schema: -; Owner: -
 --
@@ -27,7 +44,7 @@ CREATE EXTENSION IF NOT EXISTS "uuid-ossp" WITH SCHEMA public;
 
 
 --
--- TOC entry 4908 (class 0 OID 0)
+-- TOC entry 4920 (class 0 OID 0)
 -- Dependencies: 2
 -- Name: EXTENSION "uuid-ossp"; Type: COMMENT; Schema: -; Owner: 
 --
@@ -36,7 +53,7 @@ COMMENT ON EXTENSION "uuid-ossp" IS 'generate universally unique identifiers (UU
 
 
 --
--- TOC entry 232 (class 1255 OID 17675)
+-- TOC entry 233 (class 1255 OID 17675)
 -- Name: insert_note_history_on_delete(); Type: FUNCTION; Schema: public; Owner: postgres
 --
 
@@ -67,7 +84,7 @@ $$;
 ALTER FUNCTION public.insert_note_history_on_delete() OWNER TO postgres;
 
 --
--- TOC entry 230 (class 1255 OID 17671)
+-- TOC entry 231 (class 1255 OID 17671)
 -- Name: insert_note_history_on_insert(); Type: FUNCTION; Schema: public; Owner: postgres
 --
 
@@ -87,7 +104,7 @@ $$;
 ALTER FUNCTION public.insert_note_history_on_insert() OWNER TO postgres;
 
 --
--- TOC entry 231 (class 1255 OID 17673)
+-- TOC entry 232 (class 1255 OID 17673)
 -- Name: insert_note_history_on_update(); Type: FUNCTION; Schema: public; Owner: postgres
 --
 
@@ -121,7 +138,7 @@ $$;
 ALTER FUNCTION public.insert_note_history_on_update() OWNER TO postgres;
 
 --
--- TOC entry 235 (class 1255 OID 17699)
+-- TOC entry 236 (class 1255 OID 17699)
 -- Name: insert_notenode_history_on_delete(); Type: FUNCTION; Schema: public; Owner: postgres
 --
 
@@ -152,7 +169,7 @@ $$;
 ALTER FUNCTION public.insert_notenode_history_on_delete() OWNER TO postgres;
 
 --
--- TOC entry 233 (class 1255 OID 17695)
+-- TOC entry 234 (class 1255 OID 17695)
 -- Name: insert_notenode_history_on_insert(); Type: FUNCTION; Schema: public; Owner: postgres
 --
 
@@ -172,7 +189,7 @@ $$;
 ALTER FUNCTION public.insert_notenode_history_on_insert() OWNER TO postgres;
 
 --
--- TOC entry 234 (class 1255 OID 17697)
+-- TOC entry 235 (class 1255 OID 17697)
 -- Name: insert_notenode_history_on_update(); Type: FUNCTION; Schema: public; Owner: postgres
 --
 
@@ -205,12 +222,29 @@ $$;
 
 ALTER FUNCTION public.insert_notenode_history_on_update() OWNER TO postgres;
 
+--
+-- TOC entry 241 (class 1255 OID 19384)
+-- Name: update_search_vector(); Type: FUNCTION; Schema: public; Owner: postgres
+--
+
+CREATE FUNCTION public.update_search_vector() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+    NEW.search_vector := to_tsvector(NEW.lang, NEW.title || ' ' || NEW.content);
+    RETURN NEW;
+END;
+$$;
+
+
+ALTER FUNCTION public.update_search_vector() OWNER TO postgres;
+
 SET default_tablespace = '';
 
 SET default_table_access_method = heap;
 
 --
--- TOC entry 217 (class 1259 OID 17641)
+-- TOC entry 218 (class 1259 OID 17641)
 -- Name: note; Type: TABLE; Schema: public; Owner: postgres
 --
 
@@ -220,14 +254,16 @@ CREATE TABLE public.note (
     content text NOT NULL,
     parent_notenode_id uuid,
     create_date timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
-    active boolean DEFAULT true
+    active boolean DEFAULT true,
+    search_vector tsvector,
+    lang regconfig DEFAULT 'english'::regconfig
 );
 
 
 ALTER TABLE public.note OWNER TO postgres;
 
 --
--- TOC entry 218 (class 1259 OID 17656)
+-- TOC entry 219 (class 1259 OID 17656)
 -- Name: note_history; Type: TABLE; Schema: public; Owner: postgres
 --
 
@@ -247,7 +283,7 @@ CREATE TABLE public.note_history (
 ALTER TABLE public.note_history OWNER TO postgres;
 
 --
--- TOC entry 216 (class 1259 OID 17628)
+-- TOC entry 217 (class 1259 OID 17628)
 -- Name: notenode; Type: TABLE; Schema: public; Owner: postgres
 --
 
@@ -263,7 +299,7 @@ CREATE TABLE public.notenode (
 ALTER TABLE public.notenode OWNER TO postgres;
 
 --
--- TOC entry 219 (class 1259 OID 17677)
+-- TOC entry 220 (class 1259 OID 17677)
 -- Name: notenode_history; Type: TABLE; Schema: public; Owner: postgres
 --
 
@@ -282,7 +318,7 @@ CREATE TABLE public.notenode_history (
 ALTER TABLE public.notenode_history OWNER TO postgres;
 
 --
--- TOC entry 4741 (class 2606 OID 17665)
+-- TOC entry 4751 (class 2606 OID 17665)
 -- Name: note_history note_history_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
@@ -291,7 +327,7 @@ ALTER TABLE ONLY public.note_history
 
 
 --
--- TOC entry 4735 (class 2606 OID 17650)
+-- TOC entry 4744 (class 2606 OID 17650)
 -- Name: note note_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
@@ -300,7 +336,7 @@ ALTER TABLE ONLY public.note
 
 
 --
--- TOC entry 4747 (class 2606 OID 17684)
+-- TOC entry 4757 (class 2606 OID 17684)
 -- Name: notenode_history notenode_history_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
@@ -309,7 +345,7 @@ ALTER TABLE ONLY public.notenode_history
 
 
 --
--- TOC entry 4732 (class 2606 OID 17635)
+-- TOC entry 4741 (class 2606 OID 17635)
 -- Name: notenode notenode_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
@@ -318,7 +354,7 @@ ALTER TABLE ONLY public.notenode
 
 
 --
--- TOC entry 4736 (class 1259 OID 17704)
+-- TOC entry 4746 (class 1259 OID 17704)
 -- Name: idx_note_history_active; Type: INDEX; Schema: public; Owner: postgres
 --
 
@@ -326,7 +362,7 @@ CREATE INDEX idx_note_history_active ON public.note_history USING btree (active)
 
 
 --
--- TOC entry 4737 (class 1259 OID 17705)
+-- TOC entry 4747 (class 1259 OID 17705)
 -- Name: idx_note_history_created_at; Type: INDEX; Schema: public; Owner: postgres
 --
 
@@ -334,7 +370,7 @@ CREATE INDEX idx_note_history_created_at ON public.note_history USING btree (cre
 
 
 --
--- TOC entry 4738 (class 1259 OID 17703)
+-- TOC entry 4748 (class 1259 OID 17703)
 -- Name: idx_note_history_id; Type: INDEX; Schema: public; Owner: postgres
 --
 
@@ -342,7 +378,7 @@ CREATE INDEX idx_note_history_id ON public.note_history USING btree (id);
 
 
 --
--- TOC entry 4739 (class 1259 OID 17706)
+-- TOC entry 4749 (class 1259 OID 17706)
 -- Name: idx_note_history_id_active; Type: INDEX; Schema: public; Owner: postgres
 --
 
@@ -350,7 +386,7 @@ CREATE INDEX idx_note_history_id_active ON public.note_history USING btree (id, 
 
 
 --
--- TOC entry 4733 (class 1259 OID 17702)
+-- TOC entry 4742 (class 1259 OID 17702)
 -- Name: idx_note_parent_notenode_id; Type: INDEX; Schema: public; Owner: postgres
 --
 
@@ -358,7 +394,7 @@ CREATE INDEX idx_note_parent_notenode_id ON public.note USING btree (parent_note
 
 
 --
--- TOC entry 4742 (class 1259 OID 17708)
+-- TOC entry 4752 (class 1259 OID 17708)
 -- Name: idx_notenode_history_active; Type: INDEX; Schema: public; Owner: postgres
 --
 
@@ -366,7 +402,7 @@ CREATE INDEX idx_notenode_history_active ON public.notenode_history USING btree 
 
 
 --
--- TOC entry 4743 (class 1259 OID 17709)
+-- TOC entry 4753 (class 1259 OID 17709)
 -- Name: idx_notenode_history_created_at; Type: INDEX; Schema: public; Owner: postgres
 --
 
@@ -374,7 +410,7 @@ CREATE INDEX idx_notenode_history_created_at ON public.notenode_history USING bt
 
 
 --
--- TOC entry 4744 (class 1259 OID 17707)
+-- TOC entry 4754 (class 1259 OID 17707)
 -- Name: idx_notenode_history_id; Type: INDEX; Schema: public; Owner: postgres
 --
 
@@ -382,7 +418,7 @@ CREATE INDEX idx_notenode_history_id ON public.notenode_history USING btree (id)
 
 
 --
--- TOC entry 4745 (class 1259 OID 17710)
+-- TOC entry 4755 (class 1259 OID 17710)
 -- Name: idx_notenode_history_id_active; Type: INDEX; Schema: public; Owner: postgres
 --
 
@@ -390,7 +426,7 @@ CREATE INDEX idx_notenode_history_id_active ON public.notenode_history USING btr
 
 
 --
--- TOC entry 4730 (class 1259 OID 17701)
+-- TOC entry 4739 (class 1259 OID 17701)
 -- Name: idx_notenode_parent_id; Type: INDEX; Schema: public; Owner: postgres
 --
 
@@ -398,7 +434,15 @@ CREATE INDEX idx_notenode_parent_id ON public.notenode USING btree (parent_id);
 
 
 --
--- TOC entry 4756 (class 2620 OID 17676)
+-- TOC entry 4745 (class 1259 OID 19386)
+-- Name: search_idx; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX search_idx ON public.note USING gin (search_vector);
+
+
+--
+-- TOC entry 4766 (class 2620 OID 17676)
 -- Name: note after_note_delete; Type: TRIGGER; Schema: public; Owner: postgres
 --
 
@@ -406,7 +450,7 @@ CREATE TRIGGER after_note_delete AFTER DELETE ON public.note FOR EACH ROW EXECUT
 
 
 --
--- TOC entry 4757 (class 2620 OID 17672)
+-- TOC entry 4767 (class 2620 OID 17672)
 -- Name: note after_note_insert; Type: TRIGGER; Schema: public; Owner: postgres
 --
 
@@ -414,7 +458,7 @@ CREATE TRIGGER after_note_insert AFTER INSERT ON public.note FOR EACH ROW EXECUT
 
 
 --
--- TOC entry 4758 (class 2620 OID 17674)
+-- TOC entry 4768 (class 2620 OID 17674)
 -- Name: note after_note_update; Type: TRIGGER; Schema: public; Owner: postgres
 --
 
@@ -422,7 +466,7 @@ CREATE TRIGGER after_note_update AFTER UPDATE ON public.note FOR EACH ROW EXECUT
 
 
 --
--- TOC entry 4753 (class 2620 OID 17700)
+-- TOC entry 4763 (class 2620 OID 17700)
 -- Name: notenode after_notenode_delete; Type: TRIGGER; Schema: public; Owner: postgres
 --
 
@@ -430,7 +474,7 @@ CREATE TRIGGER after_notenode_delete AFTER DELETE ON public.notenode FOR EACH RO
 
 
 --
--- TOC entry 4754 (class 2620 OID 17696)
+-- TOC entry 4764 (class 2620 OID 17696)
 -- Name: notenode after_notenode_insert; Type: TRIGGER; Schema: public; Owner: postgres
 --
 
@@ -438,7 +482,7 @@ CREATE TRIGGER after_notenode_insert AFTER INSERT ON public.notenode FOR EACH RO
 
 
 --
--- TOC entry 4755 (class 2620 OID 17698)
+-- TOC entry 4765 (class 2620 OID 17698)
 -- Name: notenode after_notenode_update; Type: TRIGGER; Schema: public; Owner: postgres
 --
 
@@ -446,7 +490,15 @@ CREATE TRIGGER after_notenode_update AFTER UPDATE ON public.notenode FOR EACH RO
 
 
 --
--- TOC entry 4750 (class 2606 OID 17666)
+-- TOC entry 4769 (class 2620 OID 19385)
+-- Name: note notes_search_update; Type: TRIGGER; Schema: public; Owner: postgres
+--
+
+CREATE TRIGGER notes_search_update BEFORE INSERT OR UPDATE ON public.note FOR EACH ROW EXECUTE FUNCTION public.update_search_vector();
+
+
+--
+-- TOC entry 4760 (class 2606 OID 17666)
 -- Name: note_history fk_version; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
@@ -455,7 +507,7 @@ ALTER TABLE ONLY public.note_history
 
 
 --
--- TOC entry 4751 (class 2606 OID 17690)
+-- TOC entry 4761 (class 2606 OID 17690)
 -- Name: notenode_history fk_version; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
@@ -464,7 +516,7 @@ ALTER TABLE ONLY public.notenode_history
 
 
 --
--- TOC entry 4749 (class 2606 OID 17651)
+-- TOC entry 4759 (class 2606 OID 17651)
 -- Name: note note_parent_notenode_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
@@ -473,7 +525,7 @@ ALTER TABLE ONLY public.note
 
 
 --
--- TOC entry 4752 (class 2606 OID 17685)
+-- TOC entry 4762 (class 2606 OID 17685)
 -- Name: notenode_history notenode_history_parent_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
@@ -482,7 +534,7 @@ ALTER TABLE ONLY public.notenode_history
 
 
 --
--- TOC entry 4748 (class 2606 OID 17636)
+-- TOC entry 4758 (class 2606 OID 17636)
 -- Name: notenode notenode_parent_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
@@ -491,8 +543,8 @@ ALTER TABLE ONLY public.notenode
 
 
 --
--- TOC entry 4907 (class 0 OID 0)
--- Dependencies: 6
+-- TOC entry 4918 (class 0 OID 0)
+-- Dependencies: 7
 -- Name: SCHEMA public; Type: ACL; Schema: -; Owner: pg_database_owner
 --
 
@@ -500,8 +552,8 @@ GRANT USAGE ON SCHEMA public TO notenode;
 
 
 --
--- TOC entry 4909 (class 0 OID 0)
--- Dependencies: 217
+-- TOC entry 4921 (class 0 OID 0)
+-- Dependencies: 218
 -- Name: TABLE note; Type: ACL; Schema: public; Owner: postgres
 --
 
@@ -509,8 +561,8 @@ GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.note TO notenode;
 
 
 --
--- TOC entry 4910 (class 0 OID 0)
--- Dependencies: 218
+-- TOC entry 4922 (class 0 OID 0)
+-- Dependencies: 219
 -- Name: TABLE note_history; Type: ACL; Schema: public; Owner: postgres
 --
 
@@ -518,8 +570,8 @@ GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.note_history TO notenode;
 
 
 --
--- TOC entry 4911 (class 0 OID 0)
--- Dependencies: 216
+-- TOC entry 4923 (class 0 OID 0)
+-- Dependencies: 217
 -- Name: TABLE notenode; Type: ACL; Schema: public; Owner: postgres
 --
 
@@ -527,8 +579,8 @@ GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.notenode TO notenode;
 
 
 --
--- TOC entry 4912 (class 0 OID 0)
--- Dependencies: 219
+-- TOC entry 4924 (class 0 OID 0)
+-- Dependencies: 220
 -- Name: TABLE notenode_history; Type: ACL; Schema: public; Owner: postgres
 --
 
@@ -536,7 +588,7 @@ GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.notenode_history TO notenode;
 
 
 --
--- TOC entry 2067 (class 826 OID 17616)
+-- TOC entry 2075 (class 826 OID 17616)
 -- Name: DEFAULT PRIVILEGES FOR SEQUENCES; Type: DEFAULT ACL; Schema: public; Owner: postgres
 --
 
@@ -544,14 +596,14 @@ ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public GRANT SELECT,USAGE O
 
 
 --
--- TOC entry 2066 (class 826 OID 17615)
+-- TOC entry 2074 (class 826 OID 17615)
 -- Name: DEFAULT PRIVILEGES FOR TABLES; Type: DEFAULT ACL; Schema: public; Owner: postgres
 --
 
 ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public GRANT SELECT,INSERT,DELETE,UPDATE ON TABLES TO notenode;
 
 
--- Completed on 2025-02-20 19:37:43
+-- Completed on 2025-02-22 17:48:24
 
 --
 -- PostgreSQL database dump complete
