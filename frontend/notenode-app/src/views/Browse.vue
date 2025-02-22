@@ -28,7 +28,8 @@
 
                           <template #option="{ option }">
                           <div class="custom-item">
-                            <i :class="getIcon(option.type)" style="font-size: 1rem; margin-right: 0.5rem"> </i>
+                            <i :class="getIcon(option)" style="font-size: 1rem; margin-right: 0.5rem" v-if="option.loaded === false"> </i>
+                            <i :class="getIcon(option)" style="font-size: 1rem; margin-right: 0.5rem; color: green;"  v-if="option.loaded === true"> </i>
                             <span> {{ option.label }}</span>
                           </div>
                         </template>
@@ -1624,8 +1625,8 @@
 
       // Merge tree and content suggestions
       let suggestions : SuggestionItem[] = [
-        ...filteredTree.map((item) => ({ label: item.label, type: 'tree', item: item })),
-        ...filteredNote.map((item) => ({ label: item.title, type: 'note', item: item })),
+        ...filteredTree.map((item) => ({ label: item.label, type: 'tree', item: item, loaded: true })),
+        ...filteredNote.map((item) => ({ label: item.title, type: 'note', item: item, loaded: true })),
       ];
      
       // console.log('suggestions = ' + JSON.stringify(suggestions));
@@ -1640,14 +1641,14 @@
     };
 
     // Icon for Autocomplete search
-    const getIcon = (type) => {
+    const getIcon = (option: SuggestionItem) => {
       const iconMap = {
         tree: "pi pi-folder",        
         note: "pi pi-file",       
         // Add more mappings as needed
       };
       
-      return iconMap[type] || "pi pi-question"; // Default icon if type is unknown
+      return iconMap[option.type] || "pi pi-question"; // Default icon if type is unknown
     };
 
     // Programmatically select a node with custom metadata
