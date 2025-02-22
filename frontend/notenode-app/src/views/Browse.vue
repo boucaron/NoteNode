@@ -78,7 +78,8 @@
                                         </DataTable>
 
                                         <div class="p-2">                                                                      
-                                        <Button  label="History" icon="pi" class="p-button-sm p-button-outlined p-ml-4"  @click="handleHistory" v-tooltip="'History of the Note'" /> 
+                                        <Button  label="History" icon="pi" class="p-button-sm p-button-outlined p-ml-4"  @click="handleHistory" v-tooltip="'History of the Note'"> 
+                                          </Button>
                                         </div>
 
                             </AccordionContent>
@@ -311,22 +312,11 @@
 
   import { NoteNode } from '../models/NoteNode';
   import { Note } from '../models/Note';
-  
+  import { SuggestionItem } from '../models/SuggestionItem';  
 
   import { useUserStore } from '../stores/userStore';
   import { NoteHistory } from '../models/NodeHistory';
   import { AutoComplete, AutoCompleteOptionSelectEvent } from 'primevue';
-
-
-
-  interface SuggestionItem {
-    label: string;
-    type: string;
-    [key: string]: any; // To accommodate any additional properties you might need
-    item: any; // Item in the tree, or the note or whatever is needed see type also
-  }
-
-
 
 
   
