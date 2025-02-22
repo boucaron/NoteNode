@@ -34,6 +34,10 @@ public class NoteService {
         return noteRepository.findAllByParentNoteNodeId(parentNoteNode);
     }   
 
+    public List<Note> searchNotes(String query) {
+        return noteRepository.searchNote(query);
+    }
+
     
     @Transactional
     public Note saveNote(Note toSave) {

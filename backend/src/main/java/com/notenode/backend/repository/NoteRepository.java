@@ -26,4 +26,8 @@ public interface NoteRepository extends JpaRepository<Note, UUID> {
     @Query("UPDATE Note n SET n.title = :newTitle WHERE n.id = :noteId")
     int renameNoteTitle(UUID noteId, String newTitle);
 
+    // FULL TEXT SEARCH
+    @Query(value = "SELECT * FROM note WHERE search_vector @@ to_tsquery(lang, :query)", nativeQuery = true)
+    List<Note> searchNote(@Param("query") String query);
+
 }

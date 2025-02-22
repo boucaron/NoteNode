@@ -30,6 +30,14 @@ public class Note {
     @Column(nullable = false)
     private Boolean active = true; // Active flag
 
+    // NOT MAPPED 
+    // @Column(columnDefinition = "regconfig")
+    // private String lang;
+
+    // NOT MAPPED
+    // @Column(columnDefinition = "TSVECTOR", insertable = false, updatable = false)
+    // private String searchVector;
+
     // Getters and Setters
     public UUID getId() {
         return id;

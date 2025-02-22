@@ -47,6 +47,11 @@ public class NoteController {
         }
     }
 
+    @GetMapping("/notes/search")
+    public List<Note> searchNotes(@RequestParam String query) {
+        return noteService.searchNotes(query);
+    }
+
      /**
      * Save a new note in the system.
      *
