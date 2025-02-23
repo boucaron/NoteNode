@@ -1583,10 +1583,23 @@
 
     }
 
+    const filteredNotesSearch = ref<Note[]>([]); 
+    const fetchSearchResults = async (query: string) => {
+      try {
+        const searchUrl = '/api/notes/search';
+        const response = await axios.get(searchUrl, { params: { query: query } });
+
+        if (response.data) {
+          filteredNotesSearch.value = response.data;
+        }
+      } catch (error) {
+       console.error('Error fetching search results:', error);
+      }
+    };
 
 
     // Search function that will filter both tree and content data
-    const searchItems = () => {
+    const searchItems = async () => {
       const query = searchQuery.value.toLowerCase();
 
     
@@ -1620,13 +1633,15 @@
       );
      // console.log('filteredNote = ' + JSON.stringify(filteredNote) );
       
-      // Filter search all current notes content ?
-      // TODO: Add callback to the app server      
+      // Filter search all current notes content      
+      await fetchSearchResults(query);
+
 
       // Merge tree and content suggestions
       let suggestions : SuggestionItem[] = [
         ...filteredTree.map((item) => ({ label: item.label, type: 'tree', item: item, loaded: true })),
         ...filteredNote.map((item) => ({ label: item.title, type: 'note', item: item, loaded: true })),
+        ...filteredNotesSearch.value.map((item) => ({ label: item.title, type: 'note', item: item, loaded: false }))
       ];
      
       // console.log('suggestions = ' + JSON.stringify(suggestions));
@@ -1636,8 +1651,8 @@
 
     // Filtered suggestions for autocomplete
     const filteredSuggestions = ref([]);
-    const onAutocompleteSearch = () => {
-      filteredSuggestions.value = searchItems();
+    const onAutocompleteSearch = async () => {
+      filteredSuggestions.value = await searchItems();
     };
 
     // Icon for Autocomplete search
@@ -1650,6 +1665,25 @@
       
       return iconMap[option.type] || "pi pi-question"; // Default icon if type is unknown
     };
+
+
+  function findNodeById(nodes: TreeNode[], targetId: string ): TreeNode | null {
+    for (const node of nodes) {
+      // Check if the current node matches the target id
+      if (node.data.id === targetId) {
+        return node;
+      }
+      // If children exist, search recursively
+      if (node.children && node.children.length > 0) {
+        const found = findNodeById(node.children, targetId);
+        if (found) {
+          return found;
+        }
+      }
+    }
+    // Return null if not found in any node or its children
+    return null;
+  }
 
     // Programmatically select a node with custom metadata
     const selectNodeByKey = (nodeKey) => {
@@ -1673,8 +1707,25 @@
           else if ( type === 'note' ) {
             if ( item !== null && item !== undefined )  {
              // console.log('item = ' + JSON.stringify(item));
-              onRowClick({data: item});
-              selectedNote.value = item;
+             if ( event.value.loaded ) {
+                onRowClick({data: item});
+                selectedNote.value = item;
+             } 
+             else {
+              console.log('Load the node, then load the note ' + JSON.stringify(item));
+              console.log('Whole tree = ' + JSON.stringify(treeData.value));
+                // Update tree
+                const node = findNodeById(treeData.value, item.parentNotenodeId);
+                if ( node === null ) {
+                  console.error('Node not found cannot be null for ' + JSON.stringify(item));
+                } else {
+                  selectNodeByKey(item.parentNotenodeId);
+                  onNodeSelect({data: node.data});                 
+                }
+                // Update note
+                onRowClick({data: item});
+                selectedNote.value = item;
+             }
             }
           } else {
             console.warn('onAutocompleteSelect unknown type = ' + type);
