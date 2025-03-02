@@ -1492,6 +1492,10 @@
         lang: 'en_US',
         theme: 'classic',
         // toolbar: ['emoji', 'headings', 'bold', 'italic', 'list'],
+        toolbarConfig: {
+          hide: false,
+          pin: true,
+        },
         toolbar: [
             "emoji",
             "headings",
@@ -1543,17 +1547,7 @@
           vditorHistoryContent.value = vditorHistoryInstance.value?.getValue() ?? '';
 
 
-          console.log('After init for VDitor history');
-
-          // Have a sticky toolbar ?
-          /* 
-          const toolbarElement = document.querySelector('.vditor-toolbar');
-          if (toolbarElement) {
-            toolbarElement.style.position = 'sticky';
-            toolbarElement.style.top = '0';
-            toolbarElement.style.zIndex = '100';
-            toolbarElement.style.backgroundColor = '#fff';
-          } */
+          console.log('After init for VDitor history');         
 
 
         },
