@@ -34,3 +34,9 @@ spring:
     level:
       org.springframework.security: DEBUG
       main.java.com.notenode.backend: INFO
+# Minio
+minio:
+  url: "http://localhost:9000"
+  access-key: "REDACTED-MINIO-ACCESS-KEY"
+  secret-key: "REDACTED-MINIO-SECRET-KEY"
+  bucket: "notenodebucket"
