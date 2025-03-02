@@ -49,6 +49,7 @@ public class MinioConfig {
         try {
             boolean exists = minioClient.bucketExists(BucketExistsArgs.builder().bucket(bucketName).build());
             if (!exists) {
+                LOGGER.info("MinioConfig setup create missing bucket");
                 minioClient.makeBucket(MakeBucketArgs.builder().bucket(bucketName).build());
             } 
             LOGGER.info("MinioConfig setup ok - bucketName = " + bucketName);
