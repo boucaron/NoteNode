@@ -656,6 +656,10 @@
         lang: 'en_US',
         theme: 'classic',
         // toolbar: ['emoji', 'headings', 'bold', 'italic', 'list'],
+        toolbarConfig: {
+          hide: false,
+          pin: true,
+        },
         toolbar: [
             "emoji",
             "headings",
@@ -707,13 +711,14 @@
           vditorContent.value = vditorInstance.value?.getValue() ?? '';
 
           // Have a sticky toolbar
+          /* 
           const toolbarElement = document.querySelector('.vditor-toolbar'); // Adjust the selector if needed
           if (toolbarElement) {
             toolbarElement.style.position = 'sticky';
             toolbarElement.style.top = '0'; // Adjust based on layout
             toolbarElement.style.zIndex = '100';
             toolbarElement.style.backgroundColor = '#fff'; // Match the toolbar background
-          }
+          } */
 
 
         },
