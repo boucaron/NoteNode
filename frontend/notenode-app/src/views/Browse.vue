@@ -604,10 +604,8 @@
       // Update PrimeVue theme
          document.documentElement.classList.remove('my-app-dark'); // Remove dark mode class from document root
       // Update Vditor theme
-      /* const vditor = document.querySelector('.vditor');
-      if (vditor) {
-        vditor.vditor.setTheme('light');
-      } */
+      vditorInstance.value?.setTheme('classic');
+        
     }
     const nightMode = () => {
       console.log('nightMode');      
@@ -615,11 +613,8 @@
       // Update PrimeVue theme
       document.documentElement.classList.add('my-app-dark'); // Add dark mode class to document root
 
-      // Update Vditor theme
-      /* const vditor = document.querySelector('.vditor');
-      if (vditor) {
-        vditor.vditor.setTheme('dark');
-      } */
+      // Update Vditor theme      
+      vditorInstance.value?.setTheme('dark');
     }
 
    
@@ -1881,13 +1876,21 @@
 }
 
 
-./* Optional: Fine-tune dark mode if Aura's default isn't perfect */
+/* Optional: Fine-tune dark mode if Aura's default isn't perfect */
 .my-app-dark {
   /* These can be removed if Aura handles dark mode fully */
   --surface-ground: #1e1e1e;
   --text-color: #ffffff;
+   color: #cccccc; /* Your perfect text color for dark mode */
   /* Add transition for smooth switch */
   transition: background-color 0.3s, color 0.3s;
+}
+
+
+/* Dark mode customization for Vditor with your new trick */
+.vditor--dark {
+  /* --panel-background-color: #d1d1d1; */ /* Light gray background for better contrast */
+  --panel-background-color: #2F363D; /* Very dark gray background - same color as editing */
 }
 
   </style>
