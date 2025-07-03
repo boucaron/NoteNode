@@ -479,6 +479,18 @@
             command:() => handleFontDefaults(),
             tooltip: "Reset the font size",
           },
+          {
+            label: "Day Mode",
+            icon: "",
+            command:() => dayMode(),
+            tooltip: "Day Mode Display",
+          },
+          {
+            label: "Night Mode",
+            icon: "",
+            command:() => nightMode(),
+            tooltip: "Night Mode Diplay",
+          }
         ],              
       },
       {
@@ -541,7 +553,7 @@
     const notesData = ref<Note[]>([]);
 
 
-
+    const isDark = ref(false);
     
 
     const getVDitorContent = () => {
@@ -585,6 +597,31 @@
         document.documentElement.style.setProperty("--app-font-size", `${fontSize.value}rem`);      
     };
   
+
+    const dayMode = () => {
+     console.log('dayMode');
+      isDark.value = false; // Set to light mode
+      // Update PrimeVue theme
+         document.documentElement.classList.remove('my-app-dark'); // Remove dark mode class from document root
+      // Update Vditor theme
+      /* const vditor = document.querySelector('.vditor');
+      if (vditor) {
+        vditor.vditor.setTheme('light');
+      } */
+    }
+    const nightMode = () => {
+      console.log('nightMode');      
+      isDark.value = true; // Set to dark mode
+      // Update PrimeVue theme
+      document.documentElement.classList.add('my-app-dark'); // Add dark mode class to document root
+
+      // Update Vditor theme
+      /* const vditor = document.querySelector('.vditor');
+      if (vditor) {
+        vditor.vditor.setTheme('dark');
+      } */
+    }
+
    
 
     const handleRefresh = () => { 
@@ -1459,7 +1496,7 @@
 
       // Show dialog box
       historyDialogVisible.value = true;
-      setVDitorHistoryContent();
+    
 
       console.log('selectedNote = ' + JSON.stringify(selectedNote.value));
 
@@ -1473,6 +1510,17 @@
               // Update note history data   
               if ( response.data !== undefined && response.data !== null ) {                
                historyEntries.value = response.data;
+
+               // Select the first entry and update the vditor history instance
+               const lastEntry = historyEntries.value.length > 0 ? historyEntries.value[0] : undefined;
+               if ( lastEntry !== undefined) {
+                setTimeout(() => { 
+                  if (lastEntry) {
+                    console.log('Set content of the history on the last instance');
+                    vditorHistoryInstance.value?.setValue(lastEntry.content);                    
+                  }
+                }, 300);
+               }
               }
           }                
           })
@@ -1833,6 +1881,13 @@
 }
 
 
-
+./* Optional: Fine-tune dark mode if Aura's default isn't perfect */
+.my-app-dark {
+  /* These can be removed if Aura handles dark mode fully */
+  --surface-ground: #1e1e1e;
+  --text-color: #ffffff;
+  /* Add transition for smooth switch */
+  transition: background-color 0.3s, color 0.3s;
+}
 
   </style>
