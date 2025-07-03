@@ -560,7 +560,7 @@
 
     const setVDitorHistoryContent = () => {
         console.log('setVDitorHistoryContent called + ');
-        vditorHistoryInstance.value?.setValue('# Whatever works');
+        vditorHistoryInstance.value?.setValue('# Empty');
     }
 
     
@@ -1452,11 +1452,14 @@
 
     const showHistory = () => {
 
-      
+      if ( selectedNote.value === undefined || selectedNote.value === null ) {
+        return;
+      }
 
 
       // Show dialog box
       historyDialogVisible.value = true;
+      setVDitorHistoryContent();
 
       console.log('selectedNote = ' + JSON.stringify(selectedNote.value));
 
