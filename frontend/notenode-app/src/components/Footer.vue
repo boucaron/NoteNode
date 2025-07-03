@@ -1,6 +1,6 @@
 <template>
     <div class="footer p-d-flex p-jc-center p-ai-center p-p-3 p-mt-5">
-      <span>&copy; 2024 NoteNode All Rights Reserved.</span>
+      <span>&copy; 2025 NoteNode All Rights Reserved.</span>
     </div>
     <div class="p-d-flex p-jc-center ">
       <Button
