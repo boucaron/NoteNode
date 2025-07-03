@@ -243,7 +243,7 @@
   </Dialog>
 
   <!-- History Dialog -->
-  <Dialog v-model:visible="historyDialogVisible"  header="History" modal :style="{ width: '50vw' }">
+  <Dialog v-model:visible="historyDialogVisible"  header="History"  :style="{ width: '50vw' }">
     <div class="grid">
                                                
       <div class="col-3">  
