@@ -1,5 +1,6 @@
 package com.notenode.backend.controller;
 
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -38,5 +39,12 @@ public class MinioController {
         } catch (Exception e) {
             return null;
         }
+    }
+
+    @GetMapping("/exists/{fileName}")
+    public ResponseEntity<Boolean> checkFileExists(@PathVariable String fileName,
+                                                   @RequestParam(value = "strict", defaultValue = "false") boolean strictMode) {
+        boolean exists = minioService.fileExists(minioConfig.getBucketName(), fileName, strictMode);
+        return ResponseEntity.ok(exists);
     }
 }
