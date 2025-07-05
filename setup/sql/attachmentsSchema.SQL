@@ -1,6 +1,6 @@
 -- Create the table to store file metadata
 CREATE TABLE public.notenode_attachments (
-    sha256_signature CHAR(64) PRIMARY KEY,  -- SHA256 hash, also used as MinIO object name
+    sha256_signature VARCHAR(64) PRIMARY KEY,  -- SHA256 hash, also used as MinIO object name
     filename TEXT NOT NULL,                 -- Original uploaded filename
     size_bytes BIGINT NOT NULL,             -- File size in bytes
     mime_type TEXT NOT NULL,                -- MIME type (e.g., image/png)
