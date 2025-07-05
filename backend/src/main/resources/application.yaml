@@ -6,7 +6,7 @@ spring:
     driver-class-name: org.postgresql.Driver
   jpa:
     hibernate:
-      ddl-auto: update # Use 'update' for development; switch to 'validate' or 'none' for production
+      ddl-auto: validate # Use 'update' for development; switch to 'validate' or 'none' for production
     properties:
       hibernate:
         dialect: org.hibernate.dialect.PostgreSQLDialect
