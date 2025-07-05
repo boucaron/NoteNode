@@ -14,6 +14,10 @@ public class MinioService {
         this.minioClient = minioClient;
     }
 
+    public MinioClient getMinioClient() {
+        return minioClient;
+    }
+
     public void uploadFile(String bucket, String fileName, InputStream inputStream, String contentType) throws Exception {
         minioClient.putObject(
             PutObjectArgs.builder()
