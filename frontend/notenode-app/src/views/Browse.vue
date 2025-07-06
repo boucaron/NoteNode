@@ -281,9 +281,18 @@
 <!-- Attachment Note Dialog -->
    <Dialog v-model:visible="attachmentDialogVisible" header="Attachments and Uploads" :modal="true" :closable="false" :style="{ width: '80vw' }">
     <div class="p-fluid">
-      <div class="p-field">
-        FIX ME
-      </div>
+     <DataTable :value="attachments" :paginator="true" :rows="10" responsiveLayout="scroll">
+        <Column field="sha256Signature" header="SHA256" :style="{ maxWidth: '300px', overflowWrap: 'anywhere' }" />
+        <Column field="filename" header="Filename" />
+        <Column field="sizeBytes" header="Size (Bytes)"/>                  
+        <Column field="mimeType" header="MIME Type" />
+        <Column field="createdAt" header="Created At"/>          
+        <Column field="isDeleted" header="Deleted">
+          <template #body="{ data }">
+            <Tag :value="data.isDeleted ? 'Yes' : 'No'" :severity="data.isDeleted ? 'danger' : 'success'" />
+          </template>
+        </Column>
+    </DataTable>
     </div>
     <div class="p-d-flex p-jc-end p-1">      
       <Button label="Close" class="p-button-primary m-1" @click="closeDialogAttachment" />
@@ -317,6 +326,7 @@
   import Breadcrumb from 'primevue/breadcrumb';
   import { useConfirm } from "primevue/useconfirm";
   import Tooltip from 'primevue/tooltip'; 
+  
 
 
 
@@ -330,9 +340,10 @@
   import { SuggestionItem } from '../models/SuggestionItem';  
 
   import { useUserStore } from '../stores/userStore';
-  import { NoteHistory } from '../models/NodeHistory';
+  import { NoteHistory } from '../models/NodeHistory';  
   import { AutoComplete, AutoCompleteOptionSelectEvent } from 'primevue';
   import { useToast } from 'primevue/usetoast';
+  import { NoteAttachment } from '../models/NoteAttachment';
 
 
   
@@ -569,6 +580,8 @@
 
 
     const isDark = ref(false);
+
+    const attachments = ref<NoteAttachment[]>([]);
 
     const toast = useToast();
     
@@ -1846,7 +1859,32 @@
   const attachmentDialogVisible = ref(false);
   const showAttachmentDialog = () => {
       console.log('showAttachmentDialog ');  
-      attachmentDialogVisible.value = true;
+
+      const url = '/api/attachments/list';
+      axios.get(url)
+        .then( function (response) {
+          console.log(response);
+          console.log('Success');
+          if ( response !== null && response !== undefined ) {
+            
+            const data: NoteAttachment[] = response.data;
+            attachments.value = data;
+
+             attachmentDialogVisible.value = true;
+          }
+        })
+        .catch( function(error) {
+          // handle error
+          console.error('Error ' + error);
+          networkErrorDialogMessage.value = 'URL was = ' + url  + ' error = ' + error;
+          showNetworkErrorDialog();
+        })
+        .finally(function () {
+        // always executed
+      });
+      
+
+     
   };
   const closeDialogAttachment = () => {
       attachmentDialogVisible.value = false;
@@ -1923,7 +1961,8 @@
       getIcon,
       onAutocompleteSelect,
       attachmentDialogVisible,
-      closeDialogAttachment
+      closeDialogAttachment,
+      attachments
     };
     },
   });
