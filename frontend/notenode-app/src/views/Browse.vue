@@ -334,6 +334,7 @@
 
   import Vditor from "vditor";
   import "vditor/dist/index.css";
+  
 
   import axios, { AxiosResponse, AxiosRequestConfig, RawAxiosRequestHeaders } from 'axios';
 
@@ -809,7 +810,7 @@ import { RefSymbol } from '@vue/reactivity';
 
               if (isImage) {
                 console.log('isImage true');
-                vditorInstance.value?.insertValue(`![](/api/attachments/download/${response.sha256Signature})`);
+                vditorInstance.value?.insertValue(`![${response.filename}](/api/attachments/download/${response.sha256Signature})`);
               } else {
                 console.log('isImage false');
                 vditorInstance.value?.insertValue(`[${response.filename}](/api/attachments/download/${response.sha256Signature})`);
@@ -1903,14 +1904,18 @@ import { RefSymbol } from '@vue/reactivity';
         console.log(' attachment = ' + JSON.stringify(selectedAttachment.value));
         const response : NoteAttachment = selectedAttachment.value;
         const isImage = response.mimeType && response.mimeType.startsWith("image/");
+        
+        
 
          if (isImage) {
            console.log('isImage true');
-           vditorInstance.value?.insertValue(`![](/api/attachments/download/${response.sha256Signature})`);
+           vditorInstance.value?.insertValue(`![${response.filename}](/api/attachments/download/${response.sha256Signature})`,false);         
          } else {
             console.log('isImage false');
-            vditorInstance.value?.insertValue(`[${response.filename}](/api/attachments/download/${response.sha256Signature})`);
-         }       
+            vditorInstance.value?.insertValue(`[${response.filename}](/api/attachments/download/${response.sha256Signature})`, false);            
+         }                
+        
+         
       }
   }
     
