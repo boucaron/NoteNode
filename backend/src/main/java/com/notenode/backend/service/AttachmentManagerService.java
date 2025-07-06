@@ -8,6 +8,7 @@ import org.springframework.stereotype.Service;
 
 import java.io.InputStream;
 import java.time.OffsetDateTime;
+import java.util.Optional;
 
 @Service
 public class AttachmentManagerService {
@@ -32,6 +33,14 @@ public class AttachmentManagerService {
 
         logger.info("Uploading and registering file: {}", sha256Signature);
 
+       // Check if the sha256Signature already exists
+        Optional<NoteAttachment> exists = attachmentService.findById(sha256Signature);
+        if ( exists.isPresent() ) {
+            logger.info("User tries to upload the same file returns the existing one for SHA256 + {}", sha256Signature);
+            return exists.get();
+        }
+
+        // File does not exist, let's add it
         minioService.uploadFile(bucket, sha256Signature, fileStream, mimeType);
 
         NoteAttachment attachment = new NoteAttachment();
