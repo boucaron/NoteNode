@@ -1,5 +1,6 @@
 package com.notenode.backend.service;
 
+import com.notenode.backend.dto.NoteAttachmentDTO;
 import com.notenode.backend.model.NoteAttachment;
 import io.minio.RemoveObjectArgs;
 import org.slf4j.Logger;
@@ -24,7 +25,7 @@ public class AttachmentManagerService {
         this.attachmentService = attachmentService;
     }
 
-    public NoteAttachment uploadAndRegisterAttachment(String bucket,
+    public NoteAttachmentDTO uploadAndRegisterAttachment(String bucket,
                                                       String sha256Signature,
                                                       InputStream fileStream,
                                                       String originalFilename,
@@ -37,7 +38,9 @@ public class AttachmentManagerService {
         Optional<NoteAttachment> exists = attachmentService.findById(sha256Signature);
         if ( exists.isPresent() ) {
             logger.info("User tries to upload the same file returns the existing one for SHA256 + {}", sha256Signature);
-            return exists.get();
+            NoteAttachmentDTO ret = NoteAttachmentDTO.fromNoteAttachment(exists.get());
+            ret.setIsDuplicated(true);
+            return ret;
         }
 
         // File does not exist, let's add it
@@ -54,7 +57,9 @@ public class AttachmentManagerService {
         try {
             NoteAttachment saved = attachmentService.save(attachment);
             logger.info("Attachment metadata saved: {}", sha256Signature);
-            return saved;
+            NoteAttachmentDTO ret = NoteAttachmentDTO.fromNoteAttachment(saved);
+            ret.setIsDuplicated(false);
+            return ret;
         } catch (Exception dbException) {
             logger.error("Database save failed for file: {}, attempting to rollback MinIO upload", sha256Signature, dbException);
             try {

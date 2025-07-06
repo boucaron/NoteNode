@@ -1,5 +1,6 @@
 package com.notenode.backend.controller;
 
+import com.notenode.backend.dto.NoteAttachmentDTO;
 import com.notenode.backend.model.NoteAttachment;
 import com.notenode.backend.service.AttachmentManagerService;
 import com.notenode.backend.service.NoteAttachmentService;
@@ -58,7 +59,7 @@ public class NoteAttachmentController {
             String sha256Signature = sha256(file.getInputStream());
 
             // Use AttachmentManagerService to handle upload + DB register
-            NoteAttachment saved = attachmentManagerService.uploadAndRegisterAttachment(
+            NoteAttachmentDTO saved = attachmentManagerService.uploadAndRegisterAttachment(
                     minioBucket,
                     sha256Signature,
                     inputStream,

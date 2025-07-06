@@ -755,7 +755,9 @@
 
               const isImage = response.mimeType && response.mimeType.startsWith("image/");
 
-
+              if ( response?.isDuplicated) {
+                console.log('The uploaded file already existing, skipping and retrieveing the existing file');
+              }
               
               
 
