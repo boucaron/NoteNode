@@ -9,6 +9,7 @@
       <div class="col-12">
       <SessionTimeoutDialog />
       <router-view></router-view>
+      <Toast/>
 
       <!-- Optionally add a Footer here -->
       <Footer />

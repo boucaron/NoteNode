@@ -21,7 +21,8 @@ import 'vditor/dist/index.css'; // Vditor Styles
 
 import Tooltip from 'primevue/tooltip';
 import ConfirmationService from 'primevue/confirmationservice';
-
+import ToastService from 'primevue/toastservice';
+import Toast from 'primevue/toast';
 
 const app = createApp(App);
 const pinia = createPinia();
@@ -31,6 +32,8 @@ app.directive('tooltip', Tooltip);
 app.use(pinia);
 app.use(router);
 app.use(ConfirmationService);
+app.use(ToastService);
+app.component('Toast', Toast);
 
 // Use PrimeVue for UI components
 app.use(PrimeVue, {

@@ -318,6 +318,7 @@
   import { useUserStore } from '../stores/userStore';
   import { NoteHistory } from '../models/NodeHistory';
   import { AutoComplete, AutoCompleteOptionSelectEvent } from 'primevue';
+  import { useToast } from 'primevue/usetoast';
 
 
   
@@ -554,6 +555,8 @@
 
 
     const isDark = ref(false);
+
+    const toast = useToast();
     
 
     const getVDitorContent = () => {
@@ -757,6 +760,9 @@
 
               if ( response?.isDuplicated) {
                 console.log('The uploaded file already existing, skipping and retrieveing the existing file');
+                toast.add({ severity: 'success', summary: 'Duplicate', detail: 'File already exists, we used the existing entry', life: 3000 });
+              } else {
+                toast.add({ severity: 'success', summary: 'Upload', detail: 'Upload saved successfully!', life: 3000 });
               }
               
               
@@ -955,6 +961,9 @@
             // handle success
             console.log(response);
             console.log('Success');
+
+            toast.add({ severity: 'success', summary: 'Saved', detail: 'Note saved successfully!', life: 3000 });
+
             if ( response !== null && response !== undefined ) {
               const noteToUpdate = notesData.value.find((t: Note) => t.id === currentNote.value.id);
               if (noteToUpdate) {
@@ -968,6 +977,9 @@
             // handle error
             console.error('Error ' + error);
             networkErrorDialogMessage.value = 'URL was = ' + url  + ' error = ' + error;
+             
+            toast.add({severity: 'error', summary: 'Save Failed', detail: error?.message || 'An error occurred while saving.', life: 5000});
+
             showNetworkErrorDialog();
           })
           .finally(function () {
