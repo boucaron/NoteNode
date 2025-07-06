@@ -4,6 +4,7 @@ import com.notenode.backend.model.NoteAttachment;
 import com.notenode.backend.service.AttachmentManagerService;
 import com.notenode.backend.service.NoteAttachmentService;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.InputStreamResource;
 import org.springframework.http.HttpHeaders;
@@ -20,21 +21,17 @@ import java.util.HexFormat;
 import java.util.List;
 
 @RestController
-@RequestMapping("/api/attachments")
+@RequestMapping("/attachments")
 public class NoteAttachmentController {
 
-    private final AttachmentManagerService attachmentManagerService;
-    private final NoteAttachmentService noteAttachmentService;
+    @Autowired
+    private AttachmentManagerService attachmentManagerService;
+    @Autowired
+    private NoteAttachmentService noteAttachmentService;
 
-    @Value("${minio.bucket.name}")
+    @Value("${minio.bucket}")
     private String minioBucket;
-
-    public NoteAttachmentController(AttachmentManagerService attachmentManagerService,
-                                    NoteAttachmentService noteAttachmentService) {
-        this.attachmentManagerService = attachmentManagerService;
-        this.noteAttachmentService = noteAttachmentService;
-    }
-
+    
     /**
      * Compute SHA-256 hash of the InputStream.
      * Note: This method reads the entire stream and closes it.

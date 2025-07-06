@@ -737,6 +737,45 @@
                 ],
             },
         ],
+
+
+        upload: {
+          url: '/api/attachments/upload',
+          fieldName: 'file',
+          multiple: false,
+          accept: 'image/*,application/pdf', // Optional: restrict to file types
+          success: (vditor, responseText) => {
+            try {
+              console.log('response text = ' + responseText);
+              const response = typeof responseText === "string"
+                ? JSON.parse(responseText)
+                : responseText; // fallback if already an object
+
+              console.log("Parsed upload response:", response);
+
+              const isImage = response.mimeType && response.mimeType.startsWith("image/");
+
+
+              
+              
+
+              if (isImage) {
+                console.log('isImage true');
+                vditorInstance.value?.insertValue(`![](/api/attachments/download/${response.sha256Signature})`);
+              } else {
+                console.log('isImage false');
+                vditorInstance.value?.insertValue(`[${response.filename}](/api/attachments/download/${response.sha256Signature})`);
+              }
+            } catch (err) {
+              console.error("Invalid response from upload API:", responseText);
+            }
+          },
+          error: (msg) => {
+            console.error("Upload failed:", msg);
+          },
+        },
+
+
         
         after() {
           // Update vditorContent after editor initialization
