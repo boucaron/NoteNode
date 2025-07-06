@@ -281,7 +281,8 @@
 <!-- Attachment Note Dialog -->
    <Dialog v-model:visible="attachmentDialogVisible" header="Attachments and Uploads" :modal="true" :closable="false" :style="{ width: '80vw' }">
     <div class="p-fluid">
-     <DataTable :value="attachments" :paginator="true" :rows="10" responsiveLayout="scroll">
+     <DataTable :value="attachments" :paginator="true" :rows="10" responsiveLayout="scroll"
+               @row-click="onRowAttachmentClick"  selectionMode="single"  v-model:selection="selectedAttachment">
         <Column field="sha256Signature" header="SHA256" :style="{ maxWidth: '300px', overflowWrap: 'anywhere' }" />
         <Column field="filename" header="Filename" />
         <Column field="sizeBytes" header="Size (Bytes)"/>                  
@@ -296,6 +297,7 @@
     </div>
     <div class="p-d-flex p-jc-end p-1">      
       <Button label="Close" class="p-button-primary m-1" @click="closeDialogAttachment" />
+      <Button label="Insert" class="p-button-primary m-1" @click="insertDialogAttachment" />
     </div>
   </Dialog>
 
@@ -344,6 +346,7 @@
   import { AutoComplete, AutoCompleteOptionSelectEvent } from 'primevue';
   import { useToast } from 'primevue/usetoast';
   import { NoteAttachment } from '../models/NoteAttachment';
+import { RefSymbol } from '@vue/reactivity';
 
 
   
@@ -582,6 +585,7 @@
     const isDark = ref(false);
 
     const attachments = ref<NoteAttachment[]>([]);
+    const selectedAttachment = ref(null);
 
     const toast = useToast();
     
@@ -1889,6 +1893,26 @@
   const closeDialogAttachment = () => {
       attachmentDialogVisible.value = false;
   }
+  const onRowAttachmentClick = (event: any) => {
+      const clickedRow = event.data; 
+      console.log('onRowAttachmentClick = ' + JSON.stringify(clickedRow));
+  }
+  const insertDialogAttachment = () => {
+      console.log('insertDialogAttachment');
+      if ( selectedAttachment.value !== null && selectedAttachment.value !== undefined ) {
+        console.log(' attachment = ' + JSON.stringify(selectedAttachment.value));
+        const response : NoteAttachment = selectedAttachment.value;
+        const isImage = response.mimeType && response.mimeType.startsWith("image/");
+
+         if (isImage) {
+           console.log('isImage true');
+           vditorInstance.value?.insertValue(`![](/api/attachments/download/${response.sha256Signature})`);
+         } else {
+            console.log('isImage false');
+            vditorInstance.value?.insertValue(`[${response.filename}](/api/attachments/download/${response.sha256Signature})`);
+         }       
+      }
+  }
     
 
     return {
@@ -1962,7 +1986,10 @@
       onAutocompleteSelect,
       attachmentDialogVisible,
       closeDialogAttachment,
-      attachments
+      attachments,
+      selectedAttachment,
+      onRowAttachmentClick,
+      insertDialogAttachment
     };
     },
   });
