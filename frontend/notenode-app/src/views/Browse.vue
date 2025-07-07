@@ -787,7 +787,8 @@ import { RefSymbol } from '@vue/reactivity';
           url: '/api/attachments/upload',
           fieldName: 'file',
           multiple: false,
-          accept: 'image/*,application/pdf', // Optional: restrict to file types
+          max: 1000 * 1024 * 1024, // 1 GB limit for testing
+          accept: 'image/*,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,audio/*,video/*', // Optional: restrict to file types
           success: (vditor, responseText) => {
             try {
               console.log('response text = ' + responseText);
