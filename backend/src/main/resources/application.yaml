@@ -1,4 +1,10 @@
 spring:
+  servlet: # To enable large upload
+    multipart:
+      max-file-size: 1024MB
+      max-request-size: 1024MB
+      file-size-threshold: 10MB
+      # location: /opt/myapp/tmp-uploads # Can be customized
   datasource:
     url: jdbc:postgresql://localhost:5432/notenode
     username: notenode
