@@ -1,121 +1,150 @@
-<template>     
-      <div class="grid">
-        <Panel class="col-12 p-mb-4">
-            <template #header>
-                                
-            </template>
-            
-            <div class="grid">
-                                               
-                    <div class="col-12">  
-                        <Menubar :model="modelItems">                            
-                        </Menubar> 
-                    </div>
-                    <!-- Search Bar at the Top -->
-                    <div class="col-8">
-                        <div class="p-fluid">
-                          <AutoComplete
-                            class="full-width-input"
-                            v-model="searchQuery"
-                            :suggestions="filteredSuggestions"
-                            @complete="onAutocompleteSearch"
-                            @option-select="onAutocompleteSelect"
-                            optionLabel ="label"
-                            placeholder="Search notes..."
-                            :dropdown="true"
-                            dropdownIcon="pi pi-search"
-                          >
+<template>      
+  <div class="grid m-0 p-0">
+    <Panel class="col-12">
+      <!-- Panel Header (optional) -->
+      <template #header>
+        <!-- Add optional header content here -->
+      </template>
 
-                          <template #option="{ option }">
-                          <div class="custom-item">
-                            <i :class="getIcon(option)" style="font-size: 1rem; margin-right: 0.5rem" v-if="option.loaded === false"> </i>
-                            <i :class="getIcon(option)" style="font-size: 1rem; margin-right: 0.5rem; color: green;"  v-if="option.loaded === true"> </i>
-                            <span> {{ option.label }}</span>
-                          </div>
-                        </template>
-                             
+      <!-- Menu & Search -->
+      <div class="grid m-0">
+        <div class="col-12">
+          <Menubar :model="modelItems" />
+        </div>
 
-                          </AutoComplete>
+        <div class="col-8">
+          <div class="p-fluid">
+            <AutoComplete
+              class="full-width-input"
+              v-model="searchQuery"
+              :suggestions="filteredSuggestions"
+              @complete="onAutocompleteSearch"
+              @option-select="onAutocompleteSelect"
+              optionLabel="label"
+              placeholder="Search notes..."
+              :dropdown="true"
+              dropdownIcon="pi pi-search"
+            >
+              <template #option="{ option }">
+                <div class="custom-item">
+                  <i
+                    :class="getIcon(option)"
+                    style="font-size: 1rem; margin-right: 0.5rem"
+                    :style="{ color: option.loaded ? 'green' : '' }"
+                  />
+                  <span>{{ option.label }}</span>
+                </div>
+              </template>
+            </AutoComplete>
+          </div>
+        </div>
+
+        <div class="col-4">
+          <!-- Reserved space for extra controls -->
+        </div>
+      </div>
+
+      <!-- Main Layout with Sidebar and Editor -->
+      <div class="grid m-0">
+        <!-- Sidebar -->
+        
+          <div class="col-3" v-show="showSidebar">
+            <Accordion  :multiple="true" :activeIndex="[0, 1]">
+              <AccordionPanel value="0">
+                <AccordionHeader>Tree Node</AccordionHeader>
+                <AccordionContent>
+                  <Tree
+                    :value="treeData"
+                    v-model:selectionKeys="selectedKeys"
+                    selection-mode="single"
+                    @node-select="onNodeSelect"
+                    @node-unselect="onNodeUnselect"
+                  />
+                </AccordionContent>
+              </AccordionPanel>
+
+              <AccordionPanel value="1">
+                <AccordionHeader>Notes</AccordionHeader>
+                <AccordionContent>
+                  <ConfirmDialog />
+                  <DataTable
+                    :value="notesData"
+                    @row-click="onRowClick"
+                    selectionMode="single"
+                    v-model:selection="selectedNote"
+                  >
+                    <Column field="title" header="Title" />
+                    <Column field="createDate" header="Creation Date">
+                      <template #body="slotProps">
+                        <div v-tooltip="{ value: slotProps.data.createDate }">
+                          {{ formatShortDate(slotProps.data.createDate) }}
                         </div>
-                    </div>
-                    <div class="col-4">
-                        
-                    </div>    
-                    
-                    
-                
+                      </template>
+                    </Column>
+                  </DataTable>
 
-                    
-                <!-- Left Sidebar with Tree -->
-                <div class="col-3" >
-                    <Accordion value="0">
-                        <AccordionPanel value="0">
-                            <AccordionHeader>Tree Node</AccordionHeader>
-                            <AccordionContent>                            
-                                        <Tree :value="treeData" 
-                                        v-model:selectionKeys="selectedKeys"
-                                        selection-mode="single"                                                                                
-                                        @node-select="onNodeSelect"
-                                        @node-unselect="onNodeUnselect"/>                                
-                            </AccordionContent>
-                        </AccordionPanel>
-                        <AccordionPanel value="0">
-                            <AccordionHeader>Notes</AccordionHeader>
-                            <AccordionContent>         
-                              <ConfirmDialog></ConfirmDialog>                   
-                                        <DataTable :value="notesData" @row-click="onRowClick"  selectionMode="single"  v-model:selection="selectedNote">
-                                          <Column field="title" header="Title"></Column>
-                                          
-                                          <Column field="createDate" header="Creation Date"    >
-                                          <template #body="slotProps">
-                                            <div v-tooltip="{ value: slotProps.data.createDate }">
-                                              {{ formatShortDate(slotProps.data.createDate) }}
-                                            </div>
-                                          </template>
-                                        </Column>    
-                                          <!-- 
-                                          <Column field="createDateShort" header="Creation Date" v-tooltip="{ value: selectedNote?selectedNote.createDate:''}"   ></Column>    
-                                          -->
-                                        </DataTable>
+                  <div class="p-2">
+                    <Button
+                      label="History"
+                      icon="pi pi-history"
+                      class="p-button-sm p-button-outlined p-ml-4"
+                      @click="handleHistory"
+                      v-tooltip="'History of the Note'"
+                    />
+                  </div>
+                </AccordionContent>
+              </AccordionPanel>
+            </Accordion>
+          </div>
+        
 
-                                        <div class="p-2">                                                                      
-                                        <Button  label="History" icon="pi" class="p-button-sm p-button-outlined p-ml-4"  @click="handleHistory" v-tooltip="'History of the Note'"> 
-                                          </Button>
-                                        </div>
+        <!-- Editor -->
+        <div :class="showSidebar ? 'col-9' : 'col-12'" class="relative p-0">
+          <!-- Toggle Sidebar -->
+          <Button
+            class="absolute top-0 left-0 z-10 m-2"            
+             icon="pi pi-bars"
+            @click="toggleSidebar"
+            rounded
+            text
+             v-tooltip="'Toggle Nodes/Notes View'"
+             aria-label="Toggle Nodes/Notes View"
+          />
 
-                            </AccordionContent>
-                        </AccordionPanel>
-                    </Accordion>
+          <div class="p-3 h-full">
+            <Accordion value="0">
+              <AccordionPanel value="0">
+                <AccordionHeader>
+                  <Breadcrumb :model="breadcrumbItems" />
+                </AccordionHeader>
+                <AccordionContent>
+                  <Card style="width: 100%">
+                    <template #title>
+                      {{ currentNote?.title }}
+                    </template>
+                    <template #content>
+                      <div id="vditor"></div>
 
-                </div>
-                
+                      <div class="p-2">
+                        <Button
+                          label="Save"
+                          icon="pi pi-save"
+                          class="p-button-sm p-button-outlined p-ml-4"
+                          @click="handleSaveNote"
+                          v-tooltip="'Save item (Alt+W/Cmd+W)'"
+                        />
+                      </div>
+                    </template>
+                  </Card>
+                </AccordionContent>
+              </AccordionPanel>
+            </Accordion>
+          </div>
+        </div>
+      </div>
+    </Panel>
+  </div>
 
-                <!-- Middle Content Area -->
-                <div class="col-9">
-                    <Accordion value="0">
-                        <AccordionPanel value="0">
-                            <AccordionHeader>
-                              <Breadcrumb :model="breadcrumbItems" />
-                            </AccordionHeader>
-                            <AccordionContent>
-                                <Card style="width: 100%" class="p-mb-4">                        
-                                <template #title> {{ currentNote?.title }}</template>
-                                <template #content>
-                                    <div id="vditor"></div>
-                                     
-                                        <div class="p-2">                                                                      
-                                        <Button  label="Save" icon="pi" class="p-button-sm p-button-outlined p-ml-4"  @click="handleSaveNote" v-tooltip="'Save item(Alt+W/Cmd+W)'" /> 
-                                        </div>
-                                        
-                                </template>
-                                </Card>
-                            </AccordionContent>
-                        </AccordionPanel>
-                    </Accordion>
-                </div>
-            </div>      
-            </Panel>
-        </div>     
         
         
 
@@ -347,7 +376,7 @@
   import { AutoComplete, AutoCompleteOptionSelectEvent } from 'primevue';
   import { useToast } from 'primevue/usetoast';
   import { NoteAttachment } from '../models/NoteAttachment';
-import { RefSymbol } from '@vue/reactivity';
+  import { RefSymbol } from '@vue/reactivity';
 
 
   
@@ -396,6 +425,38 @@ import { RefSymbol } from '@vue/reactivity';
         const selectedNote = ref(null); // Object to store selected note key
 
         const user = ref('');
+
+
+        /** BEGIN SIDE BAR STUFF */      
+        const showSidebar = ref(true)
+        const sidebarWidth = ref(300) // Initial width in px
+
+        const toggleSidebar = () => {
+          showSidebar.value = !showSidebar.value
+        }
+
+        // Resizing logic
+        let startX = 0
+        let startWidth = 0
+
+        const startResize = (event: MouseEvent) => {
+          startX = event.clientX
+          startWidth = sidebarWidth.value
+          document.addEventListener('mousemove', onResize)
+          document.addEventListener('mouseup', stopResize)
+        }
+
+        const onResize = (event: MouseEvent) => {
+          const delta = event.clientX - startX
+          sidebarWidth.value = Math.max(150, startWidth + delta) // min 150px
+        }
+
+        const stopResize = () => {
+          document.removeEventListener('mousemove', onResize)
+          document.removeEventListener('mouseup', stopResize)
+        }
+        /** END SIDE BAR STUFF */
+      
 
 
         const modelItems = ref([
@@ -1995,7 +2056,13 @@ import { RefSymbol } from '@vue/reactivity';
       attachments,
       selectedAttachment,
       onRowAttachmentClick,
-      insertDialogAttachment
+      insertDialogAttachment,      
+      showSidebar,
+      toggleSidebar,
+      sidebarWidth,
+      startResize,
+      onResize,
+      stopResize 
     };
     },
   });
