@@ -99,23 +99,39 @@
         
 
         <!-- Editor -->
-        <div :class="showSidebar ? 'col-9' : 'col-12'" class="relative p-0">
-          <!-- Toggle Sidebar -->
-          <Button
-            class="absolute top-0 left-0 z-10 m-2"            
-             icon="pi pi-bars"
-            @click="toggleSidebar"
-            rounded
-            text
-             v-tooltip="'Toggle Nodes/Notes View'"
-             aria-label="Toggle Nodes/Notes View"
-          />
-
+        <div :class="[
+                        {
+                          'col-5': showSidebar && showAssistant,
+                          'col-9': showSidebar && !showAssistant,
+                          'col-7': !showSidebar && showAssistant,
+                          'col-12': !showSidebar && !showAssistant,
+                        },
+                        'relative p-0'
+                      ]">
           <div class="p-3 h-full">
-            <Accordion value="0">
+            <Accordion value="0" :activeIndex="[0]">
               <AccordionPanel value="0">
                 <AccordionHeader>
-                  <Breadcrumb :model="breadcrumbItems" />
+                  <!-- Hamburger and Assistant -->
+                   <div class="flex gap-2">
+                    <Button
+                      icon="pi pi-bars"
+                      @click="toggleSidebar"
+                      rounded
+                      text
+                      v-tooltip="'Toggle Nodes/Notes View'"
+                      aria-label="Toggle Nodes/Notes View"
+                    />
+                    <Button
+                      icon="pi pi-lightbulb"
+                      @click="toggleAssistant"
+                      rounded
+                      text
+                      v-tooltip="'Toggle AI assistant'"
+                      aria-label="Toggle AI assistant"
+                    />
+                  </div>
+                  <Breadcrumb :model="breadcrumbItems" />                  
                 </AccordionHeader>
                 <AccordionContent>
                   <Card style="width: 100%">
@@ -141,6 +157,21 @@
             </Accordion>
           </div>
         </div>
+
+        <!-- AI Assistant -->
+         <template v-if="showAssistant">
+          <div :class="[
+                  {
+                    'col-3': showSidebar && showAssistant,  // assistant smaller when sidebar visible
+                    'col-5': !showSidebar && showAssistant,
+                    'hidden': !showAssistant
+                  },
+                  'relative p-0'
+                ]">
+            <!-- AI assistant UI here -->
+             <p> I am your assitant !</p>
+          </div>
+        </template>
       </div>
     </Panel>
   </div>
@@ -429,6 +460,7 @@
 
         /** BEGIN SIDE BAR STUFF */      
         const showSidebar = ref(true)
+        const showAssistant = ref(false);
         const sidebarWidth = ref(300) // Initial width in px
 
         const toggleSidebar = () => {
@@ -454,6 +486,10 @@
         const stopResize = () => {
           document.removeEventListener('mousemove', onResize)
           document.removeEventListener('mouseup', stopResize)
+        }
+
+        const toggleAssistant = () => {
+            showAssistant.value = !showAssistant.value;
         }
         /** END SIDE BAR STUFF */
       
@@ -2062,7 +2098,9 @@
       sidebarWidth,
       startResize,
       onResize,
-      stopResize 
+      stopResize,
+      toggleAssistant,
+      showAssistant
     };
     },
   });
