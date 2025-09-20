@@ -5,7 +5,7 @@
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
-        <version>3.5.3</version> <!-- Use the latest version -->
+        <version>3.5.6</version> <!-- Use the latest version -->
         <relativePath/> <!-- Look for the parent POM online -->
     </parent>
 
@@ -17,7 +17,7 @@
     <description>Is it really needed?</description>
     <properties>
         <java.version>17</java.version>
-        <spring.boot.version>3.5.3</spring.boot.version>
+        <spring.boot.version>3.5.6</spring.boot.version>
     </properties>
     <dependencies>
         <dependency>
@@ -70,6 +70,35 @@
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
             </plugin>
+
+
+            <!-- OWASP Dependency Check Plugin -->
+            <plugin>
+                <groupId>org.owasp</groupId>
+                <artifactId>dependency-check-maven</artifactId>
+                <version>12.1.3</version> <!-- Use latest stable version -->
+                <executions>
+                    <execution>
+                        <goals>
+                            <goal>check</goal>
+                        </goals>
+                    </execution>
+                </executions>
+                <configuration>
+                    <!-- Optional configuration -->
+                    <failBuildOnCVSS>7</failBuildOnCVSS> <!-- Fail if vulnerability CVSS >= 7 -->                    
+                    <format>ALL</format> <!-- Reports in HTML, XML, JSON, SARIF -->                    
+
+                    <!-- Disable .NET Assembly Analyzer -->
+                    <assemblyAnalyzerEnabled>false</assemblyAnalyzerEnabled>
+
+                    <!-- Optional: disable other analyzers you don’t need -->
+                    <nuspecAnalyzerEnabled>false</nuspecAnalyzerEnabled>
+                    <nexusAnalyzerEnabled>false</nexusAnalyzerEnabled>
+
+                </configuration>
+            </plugin>
+
         </plugins>
     </build>
 </project>
