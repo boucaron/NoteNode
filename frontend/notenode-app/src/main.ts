@@ -24,8 +24,10 @@ import ConfirmationService from 'primevue/confirmationservice';
 import ToastService from 'primevue/toastservice';
 import Toast from 'primevue/toast';
 
-const app = createApp(App);
+
 const pinia = createPinia();
+const app = createApp(App);
+
 
 app.directive('tooltip', Tooltip);
 
