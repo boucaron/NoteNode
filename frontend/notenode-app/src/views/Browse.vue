@@ -2,48 +2,84 @@
   <div class="row q-pa-none q-ma-none">
     <q-card flat bordered class="col-12">
 
-      <!-- Top bar -->
-      <div class="row q-pa-sm items-center bg-grey-1">
-        <!-- Menu -->
-        <div class="col-12">
-          <q-toolbar>
-            <q-btn flat dense round icon="menu" @click="toggleSidebar" aria-label="Toggle sidebar" />
-            <q-toolbar-title>NoteNode</q-toolbar-title>
+    <!-- Top bar -->
+    <div class="q-pa-sm bg-grey-1">
 
-            <q-btn flat dense round icon="lightbulb" @click="toggleAssistant" aria-label="Toggle AI" />
-          </q-toolbar>
-        </div>
+      <!-- Toolbar: Sidebar toggle + App title + menus -->
+      <div class="row items-center q-gutter-sm">
+        <!-- Sidebar toggle -->
+        <q-btn flat dense round icon="menu" @click="toggleSidebar" aria-label="Toggle sidebar" />
 
-        <!-- Search -->
-        <div class="col-8">
-          <q-input
-            filled
-            v-model="searchQuery"
-            debounce="300"
-            placeholder="Search notes..."
-            @update:model-value="onAutocompleteSearch"
+        <!-- App title -->
+        <q-toolbar-title class="text-subtitle2">NoteNode</q-toolbar-title>
+
+        <!-- Top menus -->
+        <div class="row q-gutter-sm items-center">
+          <q-btn-dropdown
+            v-for="menu in modelItems"
+            :key="menu.label"
+            flat dense
+            round
+            :icon="menu.icon"
+            :label="menu.label"
+            auto-close
+            size="sm"
           >
-            <template v-slot:prepend>
-              <q-icon name="search" />
-            </template>
-
-            <q-menu v-if="filteredSuggestions.length > 0">
-              <q-list>
-                <q-item v-for="o in filteredSuggestions" :key="o.label" clickable @click="onAutocompleteSelect(o)">
-                  <q-item-section avatar>
-                    <q-icon :name="getIcon(o)" :color="o.loaded ? 'positive' : ''" />
-                  </q-item-section>
-                  <q-item-section>{{ o.label }}</q-item-section>
-                </q-item>
-              </q-list>
-            </q-menu>
-          </q-input>
+            <q-list padding class="q-pa-none text-body2">
+              <q-item
+                v-for="item in menu.items"
+                :key="item.label"
+                clickable
+                @click="item.command && item.command()"
+                class="q-pa-xs"
+              >
+                <q-item-section avatar>
+                  <q-icon :name="item.icon" size="16px" />
+                </q-item-section>
+                <q-item-section class="text-body2">{{ item.label }}</q-item-section>
+              </q-item>
+            </q-list>
+          </q-btn-dropdown>
         </div>
 
-        <div class="col-4">
-          <!-- Placeholder -->
-        </div>
+        <!-- AI toggle -->
+        <q-btn flat dense round icon="lightbulb" @click="toggleAssistant" title="Toggle AI" />
       </div>
+
+      <!-- Full-width search bar -->
+      <div class="row q-mt-sm">
+        <q-input
+          filled
+          debounce="300"
+          dense
+          v-model="searchQuery"
+          placeholder="Search notes..."
+          @update:model-value="onAutocompleteSearch"
+          class="col"
+        >
+          <template v-slot:prepend>
+            <q-icon name="search" />
+          </template>
+
+          <q-menu v-if="filteredSuggestions.length > 0">
+            <q-list padding>
+              <q-item
+                v-for="o in filteredSuggestions"
+                :key="o.label"
+                clickable
+                @click="onAutocompleteSelect(o)"
+              >
+                <q-item-section avatar>
+                  <q-icon :name="getIcon(o)" :color="o.loaded ? 'positive' : ''" />
+                </q-item-section>
+                <q-item-section>{{ o.label }}</q-item-section>
+              </q-item>
+            </q-list>
+          </q-menu>
+        </q-input>
+      </div>
+
+    </div>
 
       <!-- Main Layout -->
       <div class="row q-pa-none q-ma-none">
@@ -511,27 +547,27 @@
         const modelItems = ref([
           {
             label: "Node",
-            icon: 'sym_o_folder',
+            icon: 'folder',
             items: [
               {
                 label: "New",
-                icon: "sym_o_add",
+                icon: "add",
                 command: () => handleNewNode(),
                 tooltip: "Create a new node"
               },
               {
                 label: "Rename",
-                icon: "sym_o_edit",
+                icon: "edit",
                 command: () => handleRenameNode()
               },
               {
                 label: "Delete",
-                icon: "sym_o_delete",
+                icon: "delete",
                 command: () => handleDeleteNode()
               },
               {
                 label: "Refresh",
-                icon: "sym_o_refresh",
+                icon: "refresh",
                 command: () => handleRefresh(),
                 tooltip: "Refresh the Tree Node"
               }
@@ -539,29 +575,29 @@
           },
           {
             label: "Note",
-            icon: "sym_o_description",
+            icon: "description",
             items: [
               {
                 label: "New",
-                icon: "sym_o_add",
+                icon: "add",
                 command: () => handleNewNote(),
                 tooltip: "Create a new note (Alt+N/Cmd+N)"
               },
               {
                 label: "Rename",
-                icon: "sym_o_edit",
+                icon: "edit",
                 command: () => handleRenameNote(),
                 tooltip: "Rename a note (Alt+R/Cmd+R, F2)"
               },
               {
                 label: "Save",
-                icon: "sym_o_save",
+                icon: "save",
                 command: () => handleSaveNote(),
                 tooltip: "Save a note (Alt+W/Cmd+W)"
               },
               {
                 label: "Delete",
-                icon: "sym_o_delete",
+                icon: "delete",
                 command: () => handleDeleteNote(),
                 tooltip: "Delete a note (Alt+D/Cmd+D)"
               }
@@ -569,23 +605,23 @@
           },
           {
             label: "Edit",
-            icon: "sym_o_edit",
+            icon: "edit",
             items: [
               {
                 label: "Cut Note",
-                icon: "sym_o_content_cut",
+                icon: "content_cut",
                 command: () => handleCut(),
                 tooltip: "Cut a note (Alt+X/Cmd+X)"
               },
               {
                 label: "Copy Note",
-                icon: "sym_o_content_copy",
+                icon: "content_copy",
                 command: () => handleCopy(),
                 tooltip: "Copy a note (Alt+C/Cmd+C)"
               },
               {
                 label: "Paste Note",
-                icon: "sym_o_content_paste",
+                icon: "content_paste",
                 command: () => handlePaste(),
                 tooltip: "Paste a note (Alt+V/Cmd+V)"
               }
@@ -593,35 +629,35 @@
           },
           {
             label: "View",
-            icon: "sym_o_visibility",
+            icon: "visibility",
             items: [
               {
                 label: "Font Increase",
-                icon: "sym_o_add",
+                icon: "add",
                 command: () => handleFontIncrease(),
                 tooltip: "Increase the font size"
               },
               {
                 label: "Font Decrease",
-                icon: "sym_o_remove",
+                icon: "remove",
                 command: () => handleFontDecrease(),
                 tooltip: "Decrease the font size"
               },
               {
                 label: "Font Defaults",
-                icon: "sym_o_tune",
+                icon: "tune",
                 command: () => handleFontDefaults(),
                 tooltip: "Reset the font size"
               },
               {
                 label: "Day Mode",
-                icon: "sym_o_light_mode",
+                icon: "light_mode",
                 command: () => dayMode(),
                 tooltip: "Day Mode Display"
               },
               {
                 label: "Night Mode",
-                icon: "sym_o_dark_mode",
+                icon: "dark_mode",
                 command: () => nightMode(),
                 tooltip: "Night Mode Display"
               }
@@ -629,16 +665,16 @@
           },
           {
             label: "Help",
-            icon: "sym_o_help",
+            icon: "help",
             items: [
               {
                 label: "Documentation",
-                icon: "sym_o_menu_book",
+                icon: "menu_book",
                 tooltip: "Open Documentation"
               },
               {
                 label: "About",
-                icon: "sym_o_info",
+                icon: "info",
                 command: () => showAboutDialog(),
                 tooltip: "About the application"
               }
