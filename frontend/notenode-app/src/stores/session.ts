@@ -14,6 +14,8 @@ export const useSessionStore = defineStore("session", () => {
   const router = useRouter();
   const route = useRoute();
 
+  const BACKEND_URL = import.meta.env.VITE_BACKEND_URL;
+
   function startCountdown() {
     if (countdownInterval) clearInterval(countdownInterval);
     countdown.value = 60; // Reset countdown
@@ -63,7 +65,7 @@ export const useSessionStore = defineStore("session", () => {
     try {
       console.log('Redirecting to the URL = ' + redirectUrl);
        setTimeout(() => {
-          window.location.href = "http://localhost:8080/check-auth?redirect=" + encodeURIComponent(redirectUrl);
+          window.location.href = `${BACKEND_URL}/check-auth?redirect=${encodeURIComponent(redirectUrl)}`
         }, 3000); // 3 seconds
 
       resetSession();
@@ -86,7 +88,7 @@ const redirectToLogin = (redirectUrl?: string) => {
     } else {
       console.log('Redirecting to the URL = ' + redirectUrl);
        setTimeout(() => {
-          window.location.href = "http://localhost:8080/check-auth?redirect=" + encodeURIComponent(redirectUrl);
+          window.location.href = `${BACKEND_URL}/check-auth?redirect=${encodeURIComponent(redirectUrl)}`;
         }, 3000); // 3 seconds
       
     }

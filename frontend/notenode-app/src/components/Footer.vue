@@ -2,7 +2,7 @@
   <div class="q-pa-md q-mt-xl flex flex-center column">
 
     <div class="q-pa-sm text-white text-center footer">
-      © 2025 NoteNode — All Rights Reserved
+      © 2025-2026 NoteNode — All Rights Reserved
     </div>
 
     <q-btn
