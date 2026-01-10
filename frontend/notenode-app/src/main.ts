@@ -1,54 +1,30 @@
 import { createApp } from 'vue'
-import './style.css'
 import App from './App.vue'
+import router from './router'
+import { createPinia } from 'pinia'
 
-// PrimeVue imports
-import PrimeVue from 'primevue/config';
+// Quasar setup
+import { Quasar, Dialog, Notify } from 'quasar'
+import quasarIconSet from 'quasar/icon-set/material-icons'
+import '@quasar/extras/material-icons/material-icons.css'
+import 'quasar/src/css/index.sass'
 
-import Aura from '@primevue/themes/aura'; // PrimeVue theme
-// import 'primevue/resources/primevue.min.css'; // Core PrimeVue CSS
-import 'primeicons/primeicons.css'; // PrimeVue Icons
+// Global Vditor styles
+import 'vditor/dist/index.css'
 
-import 'primeflex/primeflex.css'; // PrimeFlex Styles
+import './style.css'
 
-import router from './router'; // Path to your router setup
+const app = createApp(App)
 
-import { createPinia } from 'pinia';
+app.use(router)
+app.use(createPinia())
 
-// Import global Vditor styles
-import 'vditor/dist/index.css'; // Vditor Styles
+app.use(Quasar, {
+  plugins: {
+    Dialog,
+    Notify
+  },
+  iconSet: quasarIconSet
+})
 
-
-import Tooltip from 'primevue/tooltip';
-import ConfirmationService from 'primevue/confirmationservice';
-import ToastService from 'primevue/toastservice';
-import Toast from 'primevue/toast';
-
-
-const pinia = createPinia();
-const app = createApp(App);
-
-
-app.directive('tooltip', Tooltip);
-
-app.use(pinia);
-app.use(router);
-app.use(ConfirmationService);
-app.use(ToastService);
-app.component('Toast', Toast);
-
-// Use PrimeVue for UI components
-app.use(PrimeVue, {
-		  theme: {
-		  	 preset: Aura,
-		 	options: {
-			            prefix: 'p',
-				// darkModeSelector: 'system',
-				darkModeSelector: '.my-app-dark',
-				cssLayer: false
-			   }
-			 }
-});
-
-app.mount('#app');
-
+app.mount('#app')

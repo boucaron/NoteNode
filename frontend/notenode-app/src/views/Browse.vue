@@ -1,447 +1,460 @@
-<template>      
-  <div class="grid m-0 p-0">
-    <Panel class="col-12">
-      <!-- Panel Header (optional) -->
-      <template #header>
-        <!-- Add optional header content here -->
-      </template>
+<template>
+  <div class="row q-pa-none q-ma-none">
+    <q-card flat bordered class="col-12">
 
-      <!-- Menu & Search -->
-      <div class="grid m-0">
+      <!-- Top bar -->
+      <div class="row q-pa-sm items-center bg-grey-1">
+        <!-- Menu -->
         <div class="col-12">
-          <Menubar :model="modelItems" />
+          <q-toolbar>
+            <q-btn flat dense round icon="menu" @click="toggleSidebar" aria-label="Toggle sidebar" />
+            <q-toolbar-title>NoteNode</q-toolbar-title>
+
+            <q-btn flat dense round icon="lightbulb" @click="toggleAssistant" aria-label="Toggle AI" />
+          </q-toolbar>
         </div>
 
+        <!-- Search -->
         <div class="col-8">
-          <div class="p-fluid">
-            <AutoComplete
-              class="full-width-input"
-              v-model="searchQuery"
-              :suggestions="filteredSuggestions"
-              @complete="onAutocompleteSearch"
-              @option-select="onAutocompleteSelect"
-              optionLabel="label"
-              placeholder="Search notes..."
-              :dropdown="true"
-              dropdownIcon="pi pi-search"
-            >
-              <template #option="{ option }">
-                <div class="custom-item">
-                  <i
-                    :class="getIcon(option)"
-                    style="font-size: 1rem; margin-right: 0.5rem"
-                    :style="{ color: option.loaded ? 'green' : '' }"
-                  />
-                  <span>{{ option.label }}</span>
-                </div>
-              </template>
-            </AutoComplete>
-          </div>
+          <q-input
+            filled
+            v-model="searchQuery"
+            debounce="300"
+            placeholder="Search notes..."
+            @update:model-value="onAutocompleteSearch"
+          >
+            <template v-slot:prepend>
+              <q-icon name="search" />
+            </template>
+
+            <q-menu v-if="filteredSuggestions.length > 0">
+              <q-list>
+                <q-item v-for="o in filteredSuggestions" :key="o.label" clickable @click="onAutocompleteSelect(o)">
+                  <q-item-section avatar>
+                    <q-icon :name="getIcon(o)" :color="o.loaded ? 'positive' : ''" />
+                  </q-item-section>
+                  <q-item-section>{{ o.label }}</q-item-section>
+                </q-item>
+              </q-list>
+            </q-menu>
+          </q-input>
         </div>
 
         <div class="col-4">
-          <!-- Reserved space for extra controls -->
+          <!-- Placeholder -->
         </div>
       </div>
 
-      <!-- Main Layout with Sidebar and Editor -->
-      <div class="grid m-0">
+      <!-- Main Layout -->
+      <div class="row q-pa-none q-ma-none">
+
         <!-- Sidebar -->
-        
-          <div class="col-3" v-show="showSidebar">
-            <Accordion  :multiple="true" :activeIndex="[0, 1]">
-              <AccordionPanel value="0">
-                <AccordionHeader>Tree Node</AccordionHeader>
-                <AccordionContent>
-                  <Tree
-                    :value="treeData"
-                    v-model:selectionKeys="selectedKeys"
-                    selection-mode="single"
-                    @node-select="onNodeSelect"
-                    @node-unselect="onNodeUnselect"
-                  />
-                </AccordionContent>
-              </AccordionPanel>
+        <div
+          v-show="showSidebar"
+          class="col-3 q-pa-sm"
+          style="border-right: 1px solid var(--q-gray-4)"
+        >
+          <q-expansion-item expand-separator default-opened icon="folder" label="Tree Nodes">
+            <q-tree ref="treeRef"
+              :nodes="treeData"
+              node-key="key"
+              v-model:selected="selectedKeys"
+              @update:selected="onNodeSelect"             
+            />
+          </q-expansion-item>
 
-              <AccordionPanel value="1">
-                <AccordionHeader>Notes</AccordionHeader>
-                <AccordionContent>
-                  <ConfirmDialog />
-                  <DataTable
-                    :value="notesData"
-                    @row-click="onRowClick"
-                    selectionMode="single"
-                    v-model:selection="selectedNote"
-                  >
-                    <Column field="title" header="Title" />
-                    <Column field="createDate" header="Creation Date">
-                      <template #body="slotProps">
-                        <div v-tooltip="{ value: slotProps.data.createDate }">
-                          {{ formatShortDate(slotProps.data.createDate) }}
-                        </div>
-                      </template>
-                    </Column>
-                  </DataTable>
+          <q-expansion-item expand-separator default-opened icon="description" label="Notes">
+            <!-- Notes Table -->
+            <q-table
+              :rows="notesData"
+              :columns="noteColumns"
+              row-key="id"
+              dense
+              selection="single"
+              v-model:selected="selectedNote"
+              @row-click="onRowClick"
+            >
+              <!-- Custom cell for createDate -->
+              <template v-slot:body-cell-createDate="props">
+                <q-td>
+                  <span :title="props.row.createDate">
+                    {{ formatShortDate(props.row.createDate) }}
+                  </span>
+                </q-td>
+              </template>
+            </q-table>
 
-                  <div class="p-2">
-                    <Button
-                      label="History"
-                      icon="pi pi-history"
-                      class="p-button-sm p-button-outlined p-ml-4"
-                      @click="handleHistory"
-                      v-tooltip="'History of the Note'"
-                    />
-                  </div>
-                </AccordionContent>
-              </AccordionPanel>
-            </Accordion>
-          </div>
-        
+            <div class="q-mt-sm">
+              <q-btn
+                flat
+                icon="history"
+                label="History"
+                @click="handleHistory"
+              >
+                <q-tooltip>History of the note</q-tooltip>
+              </q-btn>
+            </div>
+          </q-expansion-item>
+        </div>
 
         <!-- Editor -->
-        <div :class="[
-                        {
-                          'col-5': showSidebar && showAssistant,
-                          'col-9': showSidebar && !showAssistant,
-                          'col-7': !showSidebar && showAssistant,
-                          'col-12': !showSidebar && !showAssistant,
-                        },
-                        'relative p-0'
-                      ]">
-          <div class="p-3 h-full">
-            <Accordion value="0" :activeIndex="[0]">
-              <AccordionPanel value="0">
-                <AccordionHeader>
-                  <!-- Hamburger and Assistant -->
-                   <div class="flex gap-2">
-                    <Button
-                      icon="pi pi-bars"
-                      @click="toggleSidebar"
-                      rounded
-                      text
-                      v-tooltip="'Toggle Nodes/Notes View'"
-                      aria-label="Toggle Nodes/Notes View"
-                    />
-                    <Button
-                      icon="pi pi-lightbulb"
-                      @click="toggleAssistant"
-                      rounded
-                      text
-                      v-tooltip="'Toggle AI assistant'"
-                      aria-label="Toggle AI assistant"
-                    />
-                  </div>
-                  <Breadcrumb :model="breadcrumbItems" />                  
-                </AccordionHeader>
-                <AccordionContent>
-                  <Card style="width: 100%">
-                    <template #title>
-                      {{ currentNote?.title }}
-                    </template>
-                    <template #content>
-                      <div id="vditor"></div>
+        <div
+          :class="[
+            showSidebar && showAssistant ? 'col-5' :
+            showSidebar && !showAssistant ? 'col-9' :
+            !showSidebar && showAssistant ? 'col-7' :
+            'col-12'
+          ]"
+          class="relative"
+        >
+          <div class="q-pa-sm">
+            <q-expansion-item default-opened icon="edit" :label="currentNote?.title">
+              <div id="vditor"></div>
 
-                      <div class="p-2">
-                        <Button
-                          label="Save"
-                          icon="pi pi-save"
-                          class="p-button-sm p-button-outlined p-ml-4"
-                          @click="handleSaveNote"
-                          v-tooltip="'Save item (Alt+W/Cmd+W)'"
-                        />
-                      </div>
-                    </template>
-                  </Card>
-                </AccordionContent>
-              </AccordionPanel>
-            </Accordion>
+              <div class="q-mt-sm">
+                <q-btn
+                  flat
+                  icon="save"
+                  label="Save"
+                  @click="handleSaveNote"
+                >
+                  <q-tooltip>Save item (Alt+W/Cmd+W)</q-tooltip>
+                </q-btn>
+              </div>
+            </q-expansion-item>
           </div>
         </div>
 
-        <!-- AI Assistant -->
-         <template v-if="showAssistant">
-          <div :class="[
-                  {
-                    'col-3': showSidebar && showAssistant,  // assistant smaller when sidebar visible
-                    'col-5': !showSidebar && showAssistant,
-                    'hidden': !showAssistant
-                  },
-                  'relative p-0'
-                ]">
-            <!-- AI assistant UI here -->
-             <p> I am your assitant !</p>
+        <!-- AI Assistant Panel -->
+        <div
+          v-if="showAssistant"
+          :class="[
+            showSidebar ? 'col-3' : 'col-5'
+          ]"
+          class="relative bg-grey-2 q-pa-sm"
+        >
+          <p>I am your assistant!</p>
+        </div>
+      </div>
+    </q-card>
+    </div>
+
+    <!-- 🛑 DIALOGS COME NEXT (PART 2) -->
+    <!-- ABOUT -->
+    <q-dialog v-model="aboutDialogVisible">
+      <q-card style="width: 400px; max-width: 90vw">
+        <q-card-section class="text-h6">About NoteNode</q-card-section>
+
+        <q-card-section>
+          <div class="text-center">
+            <img
+              alt="NoteNode Logo"
+              src="../assets/images/ebfd04a6-a6a1-4ffd-a84b-a7a76ec881f9.jpg"
+              class="about-logo"
+            />
           </div>
-        </template>
-      </div>
-    </Panel>
-  </div>
+          <p>User: {{ user }}</p>
+          <p><strong>NoteNode</strong> is an advanced note-taking application.</p>
+          <p>Version: 0.0.0</p>
+          <p>Created by: Julien BOUCARON</p>
+        </q-card-section>
 
-        
-        
-
-    <!-- About Dialog -->
-    <Dialog
-      v-model:visible="aboutDialogVisible"
-      header="About NoteNode"
-      :style="{ width: '400px' }"
-      modal
-      showCloseIcon
-      :closable="true"
-      :draggable="false"
-      :resizable="false"
-    >
-      <p>  <img alt="NoteNode Logo" src="../assets/images/ebfd04a6-a6a1-4ffd-a84b-a7a76ec881f9.jpg" class="about-logo" /> </p>
-
-      <p> User: {{ user }}</p>
-
-      <p><strong>NoteNode</strong> is an advanced note-taking application.</p>
-      <p>Version: 0.0.0</p>
-      <p>Created by: Julien BOUCARON</p>      
-    </Dialog>
-
-  <!-- Network Error Dialog -->
-   <Dialog
-   v-model:visible="networkErrorDialogVisible"
-      header="Network Error"
-      :style="{ width: '600px' }"
-      modal
-      showCloseIcon
-      :closable="true"
-      :draggable="false"
-      :resizable="true"
-    >
-      <p>A network error occured </p>
-
-      <p> Error Message : <br> 
-        {{ networkErrorDialogMessage }}
-        </p>
-    </Dialog>
-
-    <!-- Rename Title Dialog -->
-    <Dialog v-model:visible="renameNoteDialogVisible" header="Rename Note" :modal="true" :closable="false" width="400px">
-    <div class="p-fluid">
-      <div class="p-field">
-        <label class="m-1" for="rename-input">New Title</label>
-        <InputText id="rename-input" v-model="renameInput" placeholder="Enter the new title" />
-      </div>
-    </div>
-    <div class="p-d-flex p-jc-end p-1">
-      <Button label="Cancel" class="p-button-secondary m-1" @click="cancelNoteRename" />
-      <Button label="Confirm" class="p-button-primary m-1" @click="confirmNoteRename" />
-    </div>
-  </Dialog>
-
-  <!-- New Note Dialog -->
-  <Dialog v-model:visible="newNoteDialogVisible" header="New Note" :modal="true" :closable="false" width="400px">
-    <div class="p-fluid">
-      <div class="p-field">
-        <label class="m-1" for="newnote-input">Title</label>
-        <InputText id="newnote-input" v-model="newNoteInput" placeholder="Enter the title of the note" />
-      </div>
-    </div>
-    <div class="p-d-flex p-jc-end p-1">
-      <Button label="Cancel" class="p-button-secondary m-1" @click="cancelNewNote" />
-      <Button label="Confirm" class="p-button-primary m-1" @click="confirmNewNote" />
-    </div>
-  </Dialog>
-
-  <!-- Delete Note Dialog -->
-  <Dialog v-model:visible="deleteNoteDialogVisible" header="Delete Note" :modal="true" :closable="false" width="400px">
-    <div class="p-fluid">     
-        <div class="p-field p-d-flex p-ai-center">
-        <i class="pi pi-exclamation-triangle" style="font-size: 2rem; color: var(--yellow-500); margin-right: 1rem;"></i>
-        <p>Are you sure you want to delete this note? You can undo this action later if needed.</p>    
-      </div>
-    </div>
-    <div class="p-d-flex p-jc-end p-1">
-      <Button label="Cancel" class="p-button-secondary m-1" @click="cancelDeleteNote" />
-      <Button label="Confirm" class="p-button-primary m-1" @click="confirmDeleteNote" />
-    </div>
-  </Dialog>
-
-   <!-- New Node Dialog -->
-   <Dialog v-model:visible="newNodeDialogVisible" header="New Node" :modal="true" :closable="false" width="400px">
-    <div class="p-fluid">
-      <div class="p-field">
-        <label class="m-1" for="newnode-input">Title</label>
-        <InputText id="newnode-input" v-model="newNodeInput" placeholder="Enter the title of the node" />
-      </div>
-    </div>
-    <div class="p-d-flex p-jc-end p-1">
-      <Button label="Cancel" class="p-button-secondary m-1" @click="cancelNewNode" />
-      <Button label="Confirm" class="p-button-primary m-1" @click="confirmNewNode" />
-    </div>
-  </Dialog>
+        <q-card-actions align="right">
+          <q-btn flat label="Close" v-close-popup />
+        </q-card-actions>
+      </q-card>
+    </q-dialog>
 
 
-   <!-- Delete Node Dialog -->
-   <Dialog v-model:visible="deleteNodeDialogVisible" header="Delete Node" :modal="true" :closable="false" width="400px">
-    <div class="p-fluid">     
-        <div class="p-field p-d-flex p-ai-center">
-        <i class="pi pi-exclamation-triangle" style="font-size: 2rem; color: var(--yellow-500); margin-right: 1rem;"></i>
-        <p>Are you sure you want to delete this node? You can undo this action later if needed.</p>    
-      </div>
-    </div>
-    <div class="p-d-flex p-jc-end p-1">
-      <Button label="Cancel" class="p-button-secondary m-1" @click="cancelDeleteNode" />
-      <Button label="Confirm" class="p-button-primary m-1" @click="confirmDeleteNode" />
-    </div>
-  </Dialog>
-
-   <!-- Rename Node Dialog -->
-   <Dialog v-model:visible="renameNodeDialogVisible" header="Rename Node" :modal="true" :closable="false" width="400px">
-    <div class="p-fluid">
-      <div class="p-field">
-        <label class="m-1" for="rename-input">New Name</label>
-        <InputText id="rename-input" v-model="renameNodeInput" placeholder="Enter the new name" />
-      </div>
-    </div>
-    <div class="p-d-flex p-jc-end p-1">
-      <Button label="Cancel" class="p-button-secondary m-1" @click="cancelNodeRename" />
-      <Button label="Confirm" class="p-button-primary m-1" @click="confirmNodeRename" />
-    </div>
-  </Dialog>
-
-  <!-- History Dialog -->
-  <Dialog v-model:visible="historyDialogVisible"  header="History"  :style="{ width: '50vw' }">
-    <div class="grid">
-                                               
-      <div class="col-3">  
-      <!-- DataTable -->
-      <DataTable 
-        v-model:selection="selectedHistoryEntry"
-        :value="historyEntries" 
-        selectionMode="single"
-        dataKey="id"
-        @rowSelect="onRowHistorySelect"
-      >
-        <Column field="createDate" header="Creation Date"></Column>        
-      </DataTable>
-      </div>
-
-      <!-- Selected Entry Viewer -->
-      <div class="col-9">
-        <Card style="width: 100%" class="p-mb-4">                        
-        <template #title> {{ currentNote?.title }}</template>
-        <template #content>
-          <div id="vditorHistory"></div>                                                                                                                    
-        </template>
-        </Card>
-      </div>
-    </div>
-
-    <!-- Footer with Close Button -->
-    <template #footer>
-      <Button label="Close" icon="pi pi-times" @click="closeDialogHistory" />
-    </template>
-  </Dialog>
+    <!-- NETWORK ERROR -->
+    <q-dialog v-model="networkErrorDialogVisible">
+      <q-card style="width: 600px; max-width: 95vw">
+        <q-card-section class="text-h6">Network Error</q-card-section>
+        <q-card-section>
+          <p>A network error occurred</p>
+          <p>Error Message:<br>{{ networkErrorDialogMessage }}</p>
+        </q-card-section>
+        <q-card-actions align="right">
+          <q-btn flat label="Close" v-close-popup />
+        </q-card-actions>
+      </q-card>
+    </q-dialog>
 
 
+    <!-- RENAME NOTE -->
+    <q-dialog v-model="renameNoteDialogVisible">
+      <q-card style="width: 400px; max-width: 90vw">
+        <q-card-section class="text-h6">Rename Note</q-card-section>
 
-<!-- Attachment Note Dialog -->
-   <Dialog v-model:visible="attachmentDialogVisible" header="Attachments and Uploads" :modal="true" :closable="false" :style="{ width: '80vw' }">
-    <div class="p-fluid">
-     <DataTable :value="attachments" :paginator="true" :rows="10" responsiveLayout="scroll"
-               @row-click="onRowAttachmentClick"  selectionMode="single"  v-model:selection="selectedAttachment">
-        <Column field="sha256Signature" header="SHA256" :style="{ maxWidth: '300px', overflowWrap: 'anywhere' }" />
-        <Column field="filename" header="Filename" />
-        <Column field="sizeBytes" header="Size (Bytes)"/>                  
-        <Column field="mimeType" header="MIME Type" />
-        <Column field="createdAt" header="Created At"/>          
-        <Column field="isDeleted" header="Deleted">
-          <template #body="{ data }">
-            <Tag :value="data.isDeleted ? 'Yes' : 'No'" :severity="data.isDeleted ? 'danger' : 'success'" />
+        <q-card-section>
+          <q-input v-model="renameInput" label="New Title" filled />
+        </q-card-section>
+
+        <q-card-actions align="right">
+          <q-btn flat label="Cancel" @click="cancelNoteRename" />
+          <q-btn flat label="Confirm" color="primary" @click="confirmNoteRename" />
+        </q-card-actions>
+      </q-card>
+    </q-dialog>
+
+
+    <!-- NEW NOTE -->
+    <q-dialog v-model="newNoteDialogVisible">
+      <q-card style="width: 400px; max-width: 90vw">
+        <q-card-section class="text-h6">New Note</q-card-section>
+
+        <q-card-section>
+          <q-input v-model="newNoteInput" label="Title" filled />
+        </q-card-section>
+
+        <q-card-actions align="right">
+          <q-btn flat label="Cancel" @click="cancelNewNote" />
+          <q-btn flat label="Confirm" color="primary" @click="confirmNewNote" />
+        </q-card-actions>
+      </q-card>
+    </q-dialog>
+
+
+    <!-- DELETE NOTE -->
+    <q-dialog v-model="deleteNoteDialogVisible">
+      <q-card style="width: 400px; max-width: 90vw">
+        <q-card-section class="text-h6">Delete Note</q-card-section>
+
+        <q-card-section class="row items-center">
+          <q-icon name="warning" size="42px" color="warning" class="q-mr-md" />
+          <p>Are you sure you want to delete this note?<br>You can undo this later.</p>
+        </q-card-section>
+
+        <q-card-actions align="right">
+          <q-btn flat label="Cancel" @click="cancelDeleteNote" />
+          <q-btn flat label="Confirm" color="primary" @click="confirmDeleteNote" />
+        </q-card-actions>
+      </q-card>
+    </q-dialog>
+
+
+    <!-- NEW NODE -->
+    <q-dialog v-model="newNodeDialogVisible">
+      <q-card style="width: 400px; max-width: 90vw">
+        <q-card-section class="text-h6">New Node</q-card-section>
+
+        <q-card-section>
+          <q-input v-model="newNodeInput" label="Title" filled />
+        </q-card-section>
+
+        <q-card-actions align="right">
+          <q-btn flat label="Cancel" @click="cancelNewNode" />
+          <q-btn flat label="Confirm" color="primary" @click="confirmNewNode" />
+        </q-card-actions>
+      </q-card>
+    </q-dialog>
+
+
+    <!-- DELETE NODE -->
+    <q-dialog v-model="deleteNodeDialogVisible">
+      <q-card style="width: 400px; max-width: 90vw">
+        <q-card-section class="text-h6">Delete Node</q-card-section>
+
+        <q-card-section class="row items-center">
+          <q-icon name="warning" size="42px" color="warning" class="q-mr-md" />
+          <p>Are you sure you want to delete this node?<br>You can undo this later.</p>
+        </q-card-section>
+
+        <q-card-actions align="right">
+          <q-btn flat label="Cancel" @click="cancelDeleteNode" />
+          <q-btn flat label="Confirm" color="primary" @click="confirmDeleteNode" />
+        </q-card-actions>
+      </q-card>
+    </q-dialog>
+
+
+    <!-- RENAME NODE -->
+    <q-dialog v-model="renameNodeDialogVisible">
+      <q-card style="width: 400px; max-width: 90vw">
+        <q-card-section class="text-h6">Rename Node</q-card-section>
+
+        <q-card-section>
+          <q-input v-model="renameNodeInput" label="New Name" filled />
+        </q-card-section>
+
+        <q-card-actions align="right">
+          <q-btn flat label="Cancel" @click="cancelNodeRename" />
+          <q-btn flat label="Confirm" color="primary" @click="confirmNodeRename" />
+        </q-card-actions>
+      </q-card>
+    </q-dialog>
+
+
+    <!-- HISTORY -->
+    <q-dialog v-model="historyDialogVisible">
+      <q-card style="width: 50vw; max-width: 95vw;">
+        <q-card-section class="text-h6">History</q-card-section>
+
+        <div class="row">
+          <div class="col-3">
+            <q-table
+              dense
+              flat
+              :rows="historyEntries"
+              row-key="id"
+              selection="single"
+              v-model:selected="selectedHistoryEntry"
+              @row-click="onRowHistorySelect"
+            >
+              <template v-slot:body-cell-createDate="props">
+                {{ formatShortDate(props.row.createDate) }}
+              </template>
+            </q-table>
+          </div>
+
+          <div class="col-9">
+            <q-card flat bordered class="full-width q-pa-sm">
+              <div id="vditorHistory"></div>
+            </q-card>
+          </div>
+        </div>
+
+        <q-card-actions align="right">
+          <q-btn flat label="Close" @click="closeDialogHistory" />
+        </q-card-actions>
+      </q-card>
+    </q-dialog>
+
+
+    <!-- ATTACHMENTS -->
+    <q-dialog v-model="attachmentDialogVisible">
+      <q-card style="width: 80vw; max-width: 95vw;">
+        <q-card-section class="text-h6">Attachments and Uploads</q-card-section>
+
+        <q-table
+          :rows="attachments"
+          row-key="sha256Signature"
+          :rows-per-page-options="[10]"
+          selection="single"
+          v-model:selected="selectedAttachment"
+          @row-click="onRowAttachmentClick"
+        >
+          <template v-slot:body-cell-isDeleted="props">
+            <q-chip
+              :color="props.row.isDeleted ? 'negative' : 'positive'"
+              text-color="white"
+              dense
+            >
+              {{ props.row.isDeleted ? 'Yes' : 'No' }}
+            </q-chip>
           </template>
-        </Column>
-    </DataTable>
-    </div>
-    <div class="p-d-flex p-jc-end p-1">      
-      <Button label="Close" class="p-button-primary m-1" @click="closeDialogAttachment" />
-      <Button label="Insert" class="p-button-primary m-1" @click="insertDialogAttachment" />
-    </div>
-  </Dialog>
+        </q-table>
 
+        <q-card-actions align="right">
+          <q-btn flat label="Close" @click="closeDialogAttachment" />
+          <q-btn flat label="Insert" color="primary" @click="insertDialogAttachment" />
+        </q-card-actions>
+      </q-card>
+    </q-dialog>
+</template>
 
-  </template>
   
   <script lang="ts">
-  import { defineComponent, ref, onMounted, onUnmounted, computed } from 'vue';
-  
-  import Panel from 'primevue/panel';
-  import Card from 'primevue/card'; // PrimeVue Card component
-  import Button from 'primevue/button'; // PrimeVue Button component
-  import Footer from '../components/Footer.vue'; // Optional footer component
-  import InputText from 'primevue/inputtext';
-  import Tree, { TreeSelectionKeys } from 'primevue/tree';
-  import {TreeNode} from 'primevue/treenode';
-  
-  import Accordion from 'primevue/accordion';
-  import AccordionPanel from 'primevue/accordionpanel';
-  import AccordionHeader from 'primevue/accordionheader';
-  import AccordionContent from 'primevue/accordioncontent';
-  import Menubar from 'primevue/menubar';
-  import Menu from 'primevue/menu';
-  import Dialog from 'primevue/dialog';
-  import DataTable from 'primevue/datatable';
-  import Column from 'primevue/column';
-  import ConfirmDialog from 'primevue/confirmdialog';
-  import Breadcrumb from 'primevue/breadcrumb';
-  import { useConfirm } from "primevue/useconfirm";
-  import Tooltip from 'primevue/tooltip'; 
-  
+    import { defineComponent, ref, onMounted, onUnmounted, computed } from 'vue'
+    import { useRoute, useRouter } from 'vue-router'
 
+    /* 📌 Quasar Component Imports (auto-import works too if enabled) */
+    import {
+      QLayout,
+      QHeader,
+      QFooter,
+      QDrawer,
+      QPageContainer,
+      QPage,
+      QToolbar,
+      QToolbarTitle,
+      QList,
+      QItem,
+      QItemSection,
+      QItemLabel,
+      QBtn,
+      QIcon,
+      QInput,
+      QDialog,
+      QCard,
+      QCardSection,
+      QCardActions,
+      QSeparator,
+      QMenu,
+      QAvatar,
+      QBreadcrumbs,
+      QBreadcrumbsEl,
+      QTooltip,
+      QTable,
+      QTh,
+      QTr,
+      QTd,
+      QTree,
+      QSpace,
+      Dark,
+      QTreeNode,
+      useQuasar
+    } from 'quasar'
 
+    /* 📌 User + Stores */
+    import { useUserStore } from '../stores/userStore'
+    
+    /* 📌 Models */
+    import { NoteNode } from '../models/NoteNode'
+    import { Note } from '../models/Note'
+    import { SuggestionItem } from '../models/SuggestionItem'
+    import { NoteHistory } from '../models/NodeHistory'
+    import { NoteAttachment } from '../models/NoteAttachment'
 
-  import Vditor from "vditor";
-  import "vditor/dist/index.css";
-  
+    /* 📌 Markdown Editor (Vditor still works standalone) */
+    import Vditor from 'vditor'
+    import 'vditor/dist/index.css'
 
-  import axios, { AxiosResponse, AxiosRequestConfig, RawAxiosRequestHeaders } from 'axios';
+    /* 📌 Networking */
+    import axios from 'axios'
 
-  import { NoteNode } from '../models/NoteNode';
-  import { Note } from '../models/Note';
-  import { SuggestionItem } from '../models/SuggestionItem';  
-
-  import { useUserStore } from '../stores/userStore';
-  import { NoteHistory } from '../models/NodeHistory';  
-  import { AutoComplete, AutoCompleteOptionSelectEvent } from 'primevue';
-  import { useToast } from 'primevue/usetoast';
-  import { NoteAttachment } from '../models/NoteAttachment';
-  import { RefSymbol } from '@vue/reactivity';
-
+    import { Notify } from 'quasar'
 
   
   export default defineComponent({
     
     name: 'Browse',
     components: {
-      Card,
-      Button,
-      Footer,
-      InputText,
-      Panel,
-      Tree,
-      Accordion,
-      AccordionPanel,
-      AccordionHeader,
-      AccordionContent,
-      Menubar,
-      Menu,
-      Dialog,
-      DataTable,
-      Column,
-      ConfirmDialog,
-      Breadcrumb,
-      AutoComplete
+      QLayout,
+      QHeader,
+      QFooter,
+      QDrawer,
+      QPageContainer,
+      QPage,
+      QToolbar,
+      QToolbarTitle,
+      QList,
+      QItem,
+      QItemSection,
+      QItemLabel,
+      QBtn,
+      QIcon,
+      QInput,
+      QDialog,
+      QCard,
+      QCardSection,
+      QCardActions,
+      QSeparator,
+      QMenu,
+      QAvatar,
+      QBreadcrumbs,
+      QBreadcrumbsEl,
+      QTooltip,
+      QTable,
+      QTh,
+      QTr,
+      QTd,
+      QTree,
+      QSpace,
     },
-
-    directives: {
-    'tooltip': Tooltip,
-    },
-
     setup() {
        
-        const confirm = useConfirm();
+        const $q = useQuasar();
 
         const vditorContent = ref('');
         const vditorHistoryContent = ref('');
@@ -450,10 +463,12 @@
 
 
         const searchQuery = ref('');
-        const treeData = ref<TreeNode[]>([]);
+        const treeRef = ref();
+        const treeData = ref<QTreeNode[]>([]);
+        const nodeMap = ref(new Map<string, any>())
         const currentNote = ref();
         const selectedKeys = ref({}); // Object to store selected node keys
-        const selectedNote = ref(null); // Object to store selected note key
+        const selectedNote =ref<Note[]>([]); // Object to store selected note key
 
         const user = ref('');
 
@@ -493,200 +508,220 @@
         }
         /** END SIDE BAR STUFF */
       
-
-
         const modelItems = ref([
           {
             label: "Node",
-            icon: 'pi pi-folder',
+            icon: 'sym_o_folder',
             items: [
               {
                 label: "New",
-                icon: "pi pi-plus",
+                icon: "sym_o_add",
                 command: () => handleNewNode(),
-                tooltip: "Create a new node",
+                tooltip: "Create a new node"
               },
               {
                 label: "Rename",
-                icon: "pi pi-pencil",
-                command: () => handleRenameNode(),
+                icon: "sym_o_edit",
+                command: () => handleRenameNode()
               },
-              { separator: true },
               {
                 label: "Delete",
-                icon: "pi pi-trash",
-                command:() => handleDeleteNode(),
+                icon: "sym_o_delete",
+                command: () => handleDeleteNode()
               },
-              { separator: true },
               {
                 label: "Refresh",
-                icon: "pi pi-refresh",
-                command:() => handleRefresh(),
-                tooltip: "Refresh the Tree Node",
+                icon: "sym_o_refresh",
+                command: () => handleRefresh(),
+                tooltip: "Refresh the Tree Node"
+              }
+            ]
+          },
+          {
+            label: "Note",
+            icon: "sym_o_description",
+            items: [
+              {
+                label: "New",
+                icon: "sym_o_add",
+                command: () => handleNewNote(),
+                tooltip: "Create a new note (Alt+N/Cmd+N)"
               },
+              {
+                label: "Rename",
+                icon: "sym_o_edit",
+                command: () => handleRenameNote(),
+                tooltip: "Rename a note (Alt+R/Cmd+R, F2)"
+              },
+              {
+                label: "Save",
+                icon: "sym_o_save",
+                command: () => handleSaveNote(),
+                tooltip: "Save a note (Alt+W/Cmd+W)"
+              },
+              {
+                label: "Delete",
+                icon: "sym_o_delete",
+                command: () => handleDeleteNote(),
+                tooltip: "Delete a note (Alt+D/Cmd+D)"
+              }
+            ]
+          },
+          {
+            label: "Edit",
+            icon: "sym_o_edit",
+            items: [
+              {
+                label: "Cut Note",
+                icon: "sym_o_content_cut",
+                command: () => handleCut(),
+                tooltip: "Cut a note (Alt+X/Cmd+X)"
+              },
+              {
+                label: "Copy Note",
+                icon: "sym_o_content_copy",
+                command: () => handleCopy(),
+                tooltip: "Copy a note (Alt+C/Cmd+C)"
+              },
+              {
+                label: "Paste Note",
+                icon: "sym_o_content_paste",
+                command: () => handlePaste(),
+                tooltip: "Paste a note (Alt+V/Cmd+V)"
+              }
+            ]
+          },
+          {
+            label: "View",
+            icon: "sym_o_visibility",
+            items: [
+              {
+                label: "Font Increase",
+                icon: "sym_o_add",
+                command: () => handleFontIncrease(),
+                tooltip: "Increase the font size"
+              },
+              {
+                label: "Font Decrease",
+                icon: "sym_o_remove",
+                command: () => handleFontDecrease(),
+                tooltip: "Decrease the font size"
+              },
+              {
+                label: "Font Defaults",
+                icon: "sym_o_tune",
+                command: () => handleFontDefaults(),
+                tooltip: "Reset the font size"
+              },
+              {
+                label: "Day Mode",
+                icon: "sym_o_light_mode",
+                command: () => dayMode(),
+                tooltip: "Day Mode Display"
+              },
+              {
+                label: "Night Mode",
+                icon: "sym_o_dark_mode",
+                command: () => nightMode(),
+                tooltip: "Night Mode Display"
+              }
+            ]
+          },
+          {
+            label: "Help",
+            icon: "sym_o_help",
+            items: [
+              {
+                label: "Documentation",
+                icon: "sym_o_menu_book",
+                tooltip: "Open Documentation"
+              },
+              {
+                label: "About",
+                icon: "sym_o_info",
+                command: () => showAboutDialog(),
+                tooltip: "About the application"
+              }
             ]
           }
-       ,   
-      {
-        label: "Note",
-        icon: "pi pi-file",
-        items: [
-          {
-            label: "New",
-            icon: "pi pi-plus",
-            command: () => handleNewNote(),
-            tooltip: "Create a new note (Alt+N/Cmd+N)",
-          },
-          {
-            label: "Rename",
-            icon: "pi pi-pencil",
-            command:() => handleRenameNote(),
-            tooltip: "Rename a note (Alt+R/Cmd+R, F2)",
-          },
-          {
-            label: "Save",
-            icon: "pi pi-save",
-            command:() =>  handleSaveNote(),
-            tooltip: "Save a note (Alt+W/Cmd+W)",
-          },
-          { separator: true },
-          {
-            label: "Delete",
-            icon: "pi pi-trash",
-            command:() => handleDeleteNote(),
-            tooltip: "Delete a note (Alt+D/Cmd+D)",
-          },
-          { separator: true },
-          
-        ],
-      },
-      {
-        label: "Edit",
-        icon: "pi pi-pencil",
-        items: [
-          {
-            label: "Cut Note",
-            icon: "pi pi-times",
-            command:() => handleCut(),
-            tooltip: "Cut a note (Alt+X/Cmd+X)",
-          },
-          {
-            label: "Copy Note",
-            icon: "pi pi-copy",
-            command:() => handleCopy(),
-            tooltip: "Copy a note (Alt+C/Cmd+C)",
-          },
-          {
-            label: "Paste Note",
-            icon: "pi pi-clipboard",
-            command:() =>  handlePaste(),
-            tooltip: "Paste a note (Alt+V/Cmd+V)",
-          },
-        ],
-      },
-      {
-        label: "View",
-        icon: "pi pi-eye",
-        items: [
-          { 
-            label: "Font Increase",
-            icon: "pi pi-plus",
-            command:() => handleFontIncrease(),
-            tooltip: "Increase the font size",
-          },
-          {
-            label: "Font Decrease",
-            icon: "pi pi-minus",
-            command:() => handleFontDecrease(),
-            tooltip: "Decrease the font size",
-          },
-          {
-            label: "Font Defaults",
-            icon: "pi pi-sliders-h",
-            command:() => handleFontDefaults(),
-            tooltip: "Reset the font size",
-          },
-          {
-            label: "Day Mode",
-            icon: "",
-            command:() => dayMode(),
-            tooltip: "Day Mode Display",
-          },
-          {
-            label: "Night Mode",
-            icon: "",
-            command:() => nightMode(),
-            tooltip: "Night Mode Diplay",
-          }
-        ],              
-      },
-      {
-        label: "Help",
-        icon: "pi pi-question",
-        items: [
-          {
-            label: "Documentation",
-            icon: "pi pi-book",
-            tooltip: "Open Documentation",
-          },
-          {
-            label: "About",
-            icon: "pi pi-info-circle",
-            command:() =>  showAboutDialog(),
-            tooltip: "About the application",
-          },
-        ],
-      },
-    ]);
+        ]);
 
-    const aboutDialogVisible = ref(false);    
-    const showAboutDialog = () => {
-
-      console.log('showAboutDialog ');
 
      
 
-      const userStore = useUserStore();
+      const aboutDialogVisible = ref(false)
+      const networkErrorDialogVisible = ref(false)
+      const networkErrorDialogMessage = ref('')
 
-      user.value = userStore.firstname + ' ' + userStore.lastname + ' (' + userStore.login + ')';
+      const renameNoteDialogVisible = ref(false)
+      const renameNoteInput = ref('')
 
-    
-      aboutDialogVisible.value = true;
-    };
+      const newNoteDialogVisible = ref(false)
+      const newNoteInput = ref('')
 
-    const networkErrorDialogVisible = ref(false);
-    const networkErrorDialogMessage = ref('');
-    const showNetworkErrorDialog = () => {
-      networkErrorDialogVisible.value = true;
-    };
+      const deleteNoteDialogVisible = ref(false)
 
-    const renameNoteDialogVisible = ref(false);
-    const renameNoteInput = ref('');
+      const newNodeDialogVisible = ref(false)
+      const newNodeInput = ref('')
 
-    const newNoteDialogVisible = ref(false);
-    const newNoteInput = ref('');
+      const deleteNodeDialogVisible = ref(false)
 
-    const deleteNoteDialogVisible = ref(false);
+      const renameNodeDialogVisible = ref(false)
+      const renameNodeInput = ref('')
 
-    const newNodeDialogVisible = ref(false);
-    const newNodeInput = ref('');
+      const nodeSelected = ref()
+      const notesData = ref<Note[]>([])
 
-    const deleteNodeDialogVisible = ref(false);
+      const isDark = ref(false)
 
-    const renameNodeDialogVisible = ref(false);
-    const renameNodeInput = ref('');
-
-    const nodeSelected = ref();
-    const notesData = ref<Note[]>([]);
+      const attachments = ref<NoteAttachment[]>([])
+      const selectedAttachment = ref(null)
 
 
-    const isDark = ref(false);
 
-    const attachments = ref<NoteAttachment[]>([]);
-    const selectedAttachment = ref(null);
+      // Define Quasar table columns
+      const noteColumns = ref([
+          {
+            name: 'title',
+            label: 'Title',
+            field: (row: Note) => row.title,
+            align: 'left',
+            sortable: true
+          },
+          {
+            name: 'createDate',
+            label: 'Created At',
+            field: (row: Note) => row.createDate,
+            align: 'left',
+            sortable: true
+          }
+        ]);
+            
 
-    const toast = useToast();
-    
+      // ABOUT
+      const showAboutDialog = () => {
+        console.log('showAboutDialog')
+
+        const userStore = useUserStore()
+        user.value = `${userStore.firstname} ${userStore.lastname} (${userStore.login})`
+
+        aboutDialogVisible.value = true
+      }
+
+      // NETWORK ERROR
+      const showNetworkErrorDialog = (msg?: string) => {
+        if (msg) networkErrorDialogMessage.value = msg
+        networkErrorDialogVisible.value = true
+      }
+
+      // QUASAR NOTIFY EXAMPLE to replace toast
+      const notifySuccess = (msg: string) => {
+        Notify.create({ type: 'positive', message: msg })
+      }
+
+      const notifyError = (msg: string) => {
+        Notify.create({ type: 'negative', message: msg })
+      }
 
     const getVDitorContent = () => {
         console.log('getVDitorContent called + ' + vditorInstance.value?.getValue());
@@ -713,40 +748,57 @@
     const handleCut = () => console.log('Cut action triggered!');
     
 
-    const fontSize = ref(1); // Default font size in rem
-    const handleFontIncrease = () => {      
-      fontSize.value = parseFloat((fontSize.value + 0.1).toFixed(2));
-      document.documentElement.style.setProperty("--app-font-size", `${fontSize.value}rem`);
+    // Dynamic font size control (affects whole app)
+    const fontSize = ref(1) // 1rem baseline
+
+    const applyFontSize = () => {
+      document.documentElement.style.setProperty('--app-font-size', `${fontSize.value}rem`)
     }
+
+    const handleFontIncrease = () => {
+      fontSize.value = +(fontSize.value + 0.1).toFixed(2)
+      applyFontSize()
+    }
+
     const handleFontDecrease = () => {
-      if (fontSize.value > 0.1) {
-        fontSize.value = parseFloat((fontSize.value - 0.1).toFixed(2));
-        document.documentElement.style.setProperty("--app-font-size", `${fontSize.value}rem`);
+      if (fontSize.value > 0.5) {
+        fontSize.value = +(fontSize.value - 0.1).toFixed(2)
+        applyFontSize()
       }
-    };
-    const handleFontDefaults = () => {    
-        fontSize.value = parseFloat('1.0');
-        document.documentElement.style.setProperty("--app-font-size", `${fontSize.value}rem`);      
-    };
-  
-
-    const dayMode = () => {
-     console.log('dayMode');
-      isDark.value = false; // Set to light mode
-      // Update PrimeVue theme
-         document.documentElement.classList.remove('my-app-dark'); // Remove dark mode class from document root
-      // Update Vditor theme
-      vditorInstance.value?.setTheme('classic');
-        
     }
-    const nightMode = () => {
-      console.log('nightMode');      
-      isDark.value = true; // Set to dark mode
-      // Update PrimeVue theme
-      document.documentElement.classList.add('my-app-dark'); // Add dark mode class to document root
 
-      // Update Vditor theme      
-      vditorInstance.value?.setTheme('dark');
+    const handleFontDefaults = () => {
+      fontSize.value = 1
+      applyFontSize()
+    }
+
+    
+    const dayMode = () => {
+      console.log('dayMode')
+      isDark.value = false
+
+      // Quasar light mode
+      Dark.set(false)
+
+      // Optional: remove any leftover custom dark classes
+      document.documentElement.classList.remove('my-app-dark')
+
+      // Vditor theme
+      vditorInstance.value?.setTheme('classic')
+    }
+
+    const nightMode = () => {
+      console.log('nightMode')
+      isDark.value = true
+
+      // Quasar dark mode
+      Dark.set(true)
+
+      // Optional compatibility class
+      document.documentElement.classList.add('my-app-dark')
+
+      // Vditor theme
+      vditorInstance.value?.setTheme('dark')
     }
 
    
@@ -907,11 +959,17 @@
 
               const isImage = response.mimeType && response.mimeType.startsWith("image/");
 
-              if ( response?.isDuplicated) {
-                console.log('The uploaded file already existing, skipping and retrieveing the existing file');
-                toast.add({ severity: 'success', summary: 'Duplicate', detail: 'File already exists, we used the existing entry', life: 3000 });
+              if (response?.isDuplicated) {
+                console.log('The uploaded file already exists, skipping and retrieving the existing file')
+                Notify.create({
+                  type: 'positive',
+                  message: 'File already exists, using existing entry'
+                })
               } else {
-                toast.add({ severity: 'success', summary: 'Upload', detail: 'Upload saved successfully!', life: 3000 });
+                Notify.create({
+                  type: 'positive',
+                  message: 'Upload saved successfully!'
+                })
               }
               
               
@@ -947,107 +1005,105 @@
     });
 
 
-    const loadNodeNodes = () => {
-      console.log('loadNodeNodes called');
+    
+      const loadNodeNodes = async () => {
+        console.log('loadNodeNodes called');
 
-      const url = '/api/notenodes/active';
-      axios.get(url) 
-        .then(function (response) {
-          // handle success
-          console.log(response);
-          console.log('Success');
-          if ( response !== null && response !== undefined ) {
-            // Update tree data
-            const data: NoteNode[] = response.data;
-            
-            if ( data !== null && data !== undefined ) {
-              treeData.value = [];
-              const hashtable: { [id: string]: any } = {}; // Hashtable for parent-child mapping
+        const url = '/api/notenodes/active';
 
-              // Populate hashtable with initial nodes
-              data.forEach((node) => {
-                hashtable[node.id] = {
-                  label: node.name,
-                  children: [],
-                  data: node,
-                  key: node.id
-                };
-              });
-                
+        try {
+          const response = await axios.get(url);
 
-              // Build the tree structure using parent-child relationships
-              data.forEach((node) => {
-                if (node.parentId === null || node.parentId === undefined) {
-                  // Root nodes (no parent)
-                  treeData.value.push(hashtable[node.id]);
-                } else {
-                  // Child nodes (has a parent)
-                  if (hashtable[node.parentId]) {
-                    hashtable[node.parentId].children.push(hashtable[node.id]);
-                  } else {
-                    console.warn(
-                      `Parent node with ID ${node.parentId} not found for node ${node.id}`
-                    );
-                  }
+          const data: NoteNode[] = response?.data ?? [];
+
+          treeData.value = [];
+          nodeMap.value.clear();
+
+          const tempMap = new Map<string, QTreeNode>();
+
+          // build temporary lookup and initialize children
+          data.forEach(node => {
+            const treeNode: QTreeNode = {
+              key: node.id,
+              label: node.name,
+              data: node,
+              parentId: node.parentId,
+              children: []
+            };
+
+            tempMap.set(node.id, treeNode);
+          });
+
+          // assign children to parents
+          tempMap.forEach(treeNode => {
+            if (!treeNode.parentId) {
+              treeData.value.push(treeNode);
+            } else {
+              const parent = tempMap.get(treeNode.parentId);
+              if (parent) {
+                if ( parent.children === undefined || parent.children === null ) {
+                  parent.children = [];
                 }
-              });                                          
+                parent.children.push(treeNode);
+              } else {
+                console.warn(
+                  `Parent node ${treeNode.parentId} not found for ${treeNode.key}`
+                );
+                // If parent missing we treat it as root
+                treeData.value.push(treeNode);
+              }
             }
-          }
-      })
-      .catch(function (error) {
-          // handle error
-          console.error('Error ' + error);
-          networkErrorDialogMessage.value = 'URL was = ' + url  + ' error = ' + error;
-          showNetworkErrorDialog();
-      })
-      .finally(function () {
-        // always executed
-      });
+            nodeMap.value.set(treeNode.key, treeNode);
+          });
 
-    }
+          console.log('Tree loaded:', treeData.value);
 
+        } catch (error: any) {
+          console.error('Error loading tree:', error);
+          networkErrorDialogMessage.value = `URL = ${url}, error = ${error}`;
+          networkErrorDialogVisible.value = true;
+
+          Notify.create({
+            type: 'negative',
+            message: 'Error loading tree'
+          });
+        }
+      };
 
     const onNodeSelect = (event: any) => {
       console.log('event ' + JSON.stringify(event));
-      if ( event !== undefined && event !== null ) {
-
-       
-        if (event.data) {                  
-
-          const nodeId = event.data.id;
-          nodeSelected.value = event.data;
-          console.log('Fetching details for notenode ID:', nodeId);
-        
-          notesData.value = [];
-
-          const url = '/api/notes/parent/' + event.data.id;
-          axios.get(url) 
-          .then(function (response) {
-            // handle success
-            console.log(response);
-            console.log('Success');
-            if ( response !== null && response !== undefined ) {
-              // Update notes data   
-              if ( response.data !== undefined && response.data !== null ) {                
-                notesData.value = response.data;
-              }
-          }                
-          })
-          .catch(function (error) {
-            // handle error
-            console.error('Error ' + error);
-            networkErrorDialogMessage.value = 'URL was = ' + url  + ' error = ' + error;
-            showNetworkErrorDialog();
-          })
-          .finally(function () {
-            // always executed
-          });
-
-
-        }
-      } else {
-        selectedKeys.value = {}; // Reset selectionKeys to an empty object
+      if (event === undefined || event === null ) {
+        return;
       }
+      const key: string = event;
+
+       const node = treeRef.value.getNodeByKey(key);
+      if (!node) {
+          console.warn('Node not found for key:', key);
+          return;
+      }
+
+      
+
+      nodeSelected.value = node.data; // store the original NoteNode data
+      console.log('Fetching details for notenode ID:', node.data.id);
+
+      // Fetch notes for this node
+      notesData.value = [];
+      selectedNote.value = []; // reset selection as array
+
+      const url = '/api/notes/parent/' + node.data.id;
+      axios.get(url)
+        .then((response) => {
+          if (response?.data) { 
+            notesData.value = response.data;            
+          }
+        })
+        .catch((error) => {
+          console.error(error);
+          networkErrorDialogMessage.value = 'URL was = ' + url + ' error = ' + error;
+          showNetworkErrorDialog();
+        });
     };
 
     const onNodeUnselect = (event: any) => {
@@ -1056,31 +1112,48 @@
     }
 
 
-    const onRowClick = (event: any) => {
-      const clickedRow = event.data; 
+    const onRowClick = (evt: MouseEvent, row: Note, index: number) => {
+      console.log('onRowClick row =', row, 'index =', index);
+
       // Check for unsaved changes
       if (vditorContent.value !== vditorInstance.value?.getValue()) {
-        confirm.require({
+        $q.dialog({
+          title: 'Unsaved Changes',
           message: 'You have unsaved changes. Do you want to discard them?',
-          header: 'Unsaved Changes',
-          icon: 'pi pi-exclamation-triangle',
-          accept: () => {            
-            loadRowContent(clickedRow);
-          },
-          reject: () => {
-            console.log('User rejected action due to unsaved changes.');
-          },
+          icon: 'warning',       // optional
+          persistent: true,      // prevents closing by ESC or click-out
+          ok: { label: 'Discard' },
+          cancel: { label: 'Cancel' }
+        })
+        .onOk(() => {
+          loadRowContent(row);
+        })
+        .onCancel(() => {
+          console.log('User rejected action due to unsaved changes.');
         });
       } else {        
-        loadRowContent(clickedRow);
+        loadRowContent(row);
       }
     };
 
+
     const loadRowContent = (rowData: any) => {
-      vditorInstance.value?.setValue(rowData.content);
-      vditorContent.value = vditorInstance.value?.getValue()?vditorInstance.value?.getValue():'';      
+      if (!rowData) {
+        console.warn('loadRowContent called with null or undefined rowData');
+        return;
+      }
+
+      // Set the editor content
+      const content = rowData.content || ''; // default to empty string if content missing
+      vditorInstance.value?.setValue(content);
+
+      // Update reactive content value
+      vditorContent.value = vditorInstance.value?.getValue() || '';
+
+      // Store current note
       currentNote.value = rowData;
     };
+
 
     const handleSaveNote = () => { 
       console.log('Save action triggered!'); 
@@ -1111,7 +1184,11 @@
             console.log(response);
             console.log('Success');
 
-            toast.add({ severity: 'success', summary: 'Saved', detail: 'Note saved successfully!', life: 3000 });
+            Notify.create({
+                  type: 'positive',
+                  message: 'Note saved successfully!',
+                  timeout: 3000
+                });
 
             if ( response !== null && response !== undefined ) {
               const noteToUpdate = notesData.value.find((t: Note) => t.id === currentNote.value.id);
@@ -1127,7 +1204,11 @@
             console.error('Error ' + error);
             networkErrorDialogMessage.value = 'URL was = ' + url  + ' error = ' + error;
              
-            toast.add({severity: 'error', summary: 'Save Failed', detail: error?.message || 'An error occurred while saving.', life: 5000});
+            Notify.create({
+                type: 'negative',
+                message: error?.message || 'An error occurred while saving.',
+                timeout: 5000
+              });
 
             showNetworkErrorDialog();
           })
@@ -1339,78 +1420,52 @@
     };
 
 
-    // Build a hashtable with id as pk from the Tree
-    function generateNodeHashtable(treeNodes: TreeNode[]): Record<string, TreeNode> {
-      const hashtable: Record<string, TreeNode> = {};
+    // Build Map once from the entire tree
+    function rebuildNodeMap(nodes: any[]) {
+      nodeMap.value.clear()
 
-      function traverse(nodes: TreeNode[]) {
-        nodes.forEach(node => {
-          if (node.data && node.data.id) {
-            hashtable[node.data.id] = node; // Store the node in the hashtable using its ID
-        } 
-          if (node.children && node.children.length > 0) {
-            traverse(node.children); // Recursively process child nodes
-          }
-        });
+      const walk = (list: any[]) => {
+        list.forEach(n => {
+          nodeMap.value.set(n.key, n) // n.key is QTreeNode.id
+          if (n.children?.length) walk(n.children)
+        })
       }
 
-      traverse(treeNodes);
-      return hashtable;
+      walk(nodes)
     }
 
-    // Function to get the breadcrumb model for PrimeVue Breadcrumb component
-    const computeBreadcrumb = (nodeSelected, notesData) => {
-      if (!nodeSelected || !currentNote.value) {
-        return [];
-      }
-
-      let breadcrumb = [];
-      let currentNode = nodeSelected; 
-      
-      // console.log('currentNode start = ' + JSON.stringify(currentNode));
-      // console.log('currentNote = ' + JSON.stringify(currentNote.value));
-      if ( currentNode.id !== currentNote.value.parentNotenodeId ) {
-        return undefined;
-      }
-
-      
-      
-
-      const mTreeData:TreeNode[] = treeData.value;
-      // console.log('treeData = ' + JSON.stringify(mTreeData));
-
-      const hashtable = generateNodeHashtable(mTreeData);
-
-      // Loop through the tree nodes to create the breadcrumb path
-      while (currentNode) {
-        breadcrumb.unshift({ label: currentNode.name, url: '#' }); // Add parent nodes first        
-        const newTreeNode = hashtable[currentNode.parentId];
-        
-        // console.log('newTreeNode update = ' + JSON.stringify(newTreeNode));
- 
-        if ( newTreeNode !== undefined && newTreeNode !== null ) {
-          currentNode = newTreeNode.data;
+    // Compute breadcrumb path using Map + parentId (Quasar friendly)
+      function computeBreadcrumb(selectedNode, notesData) {
+        if (!selectedNode || !currentNote.value) {
+          return []
         }
-        else {
-          currentNode = undefined;
+
+        // Safety: node selected must match note parent
+        if (selectedNode.key !== currentNote.value.parentNotenodeId) {
+          return undefined
         }
+
+        const breadcrumb = []
+        let current = selectedNode
+
+        // Build ancestor path
+        while (current) {
+          breadcrumb.unshift({ label: current.label })
+          current = current.parentId ? nodeMap.value.get(current.parentId) : undefined
+        }
+
+        // Add the note title
+        breadcrumb.push({ label: currentNote.value.title })
+
+        return breadcrumb
       }
 
-      // Add the note title at the end
-      breadcrumb.push({ label: currentNote.value.title, url: '#' });
-
-      return breadcrumb;
-    };
 
     // Computed property for the breadcrumb model (PrimeVue expects an array of objects with 'label' and 'url')
     const breadcrumbItems = computed(() => {
-      const copy = breadcrumbItems.value;
-      const newValue =  computeBreadcrumb(nodeSelected.value, notesData.value);
-      if ( newValue !== undefined ) {
-        return newValue;
-      }
-      return copy;
-    });
+        const nextValue = computeBreadcrumb(nodeSelected.value, notesData.value)
+        return nextValue !== undefined ? nextValue : []
+      });
 
     const handleNewNode= () => {
       console.log('NewNode ');
@@ -1481,12 +1536,12 @@
         if ( response !== null && response !== undefined ) {                    
           // Update UI
           node.id = response.data.id;
-          const newNode: TreeNode = {
-              key: response.data.id,
-              label: node.name,
-              data: node,
-              children: []
-            };
+          const newNode = {
+            id: response.data.id,
+            label: node.name,
+            data: node,
+            children: []
+          };
 
           if ( parent === null ) { // Top node                        
             treeData.value.unshift(newNode);
@@ -1635,21 +1690,21 @@
             treeData.value = treeData.value.filter(node => node.key !== nodeSelected.value.id);
           } else {
 
-            // Function to recursively remove a node by key
-            const removeNode = (nodes: TreeNode[], nodeKey: string): TreeNode[] => {
-              return nodes.filter(node => {
-                if (node.key === nodeKey) {
-                  return false; // Remove the matching node
-                }
-                if (node.children) {
-                  node.children = removeNode(node.children, nodeKey); // Check in children
-                }
-                return true;
-              });
+            // Function to recursively remove a node by key (Quasar QTree compatible)
+            const removeNode = (nodes: any[], keyToRemove: string): any[] => {
+              return nodes
+                .map((node) => {
+                  // If children exist, process them first
+                  if (node.children?.length) {
+                    node.children = removeNode(node.children, keyToRemove);
+                  }
+                  return node;
+                })
+                .filter((node) => node.key !== keyToRemove);
             };
 
-            // Go in the tree and remove the child
-            treeData.value = removeNode(treeData.value, nodeSelected.value.id);
+            // Remove selected node in the QTree
+            treeData.value = removeNode(treeData.value, nodeSelected.value.key);
           }
         
           // Clear the selected node
@@ -1697,7 +1752,7 @@
 
       console.log('selectedNote = ' + JSON.stringify(selectedNote.value));
 
-      const url = '/api/notesHistory/' + selectedNote.value?.id;
+      const url = '/api/notesHistory/' + selectedNote.value.id;
           axios.get(url) 
           .then(function (response) {
             // handle success
@@ -1924,50 +1979,49 @@
     const selectNodeByKey = (nodeKey) => {
       selectedKeys.value = { [nodeKey]: true }; // Set the node as selected
     };
-
-    const onAutocompleteSelect = (event: AutoCompleteOptionSelectEvent) => {
-      // console.log('onAutocompleteSelect = ' + JSON.stringify(event));
-      if (event !== null && event !== undefined ) {
-          const type = event.value.type;
-          const item = event.value.item;
-
-          if ( type === 'tree') {
-            if ( item !== null && item !== undefined ) {
-              onNodeSelect({data: item.data});   
-              // console.log('item = ' + JSON.stringify(item));
-              // console.log('selectedNodeByKEy = ' + JSON.stringify(selectedKeys.value));
-              selectNodeByKey(item.key);                        
-            }
-          } 
-          else if ( type === 'note' ) {
-            if ( item !== null && item !== undefined )  {
-             // console.log('item = ' + JSON.stringify(item));
-             if ( event.value.loaded ) {
-                onRowClick({data: item});
-                selectedNote.value = item;
-             } 
-             else {
-              console.log('Load the node, then load the note ' + JSON.stringify(item));
-              console.log('Whole tree = ' + JSON.stringify(treeData.value));
-                // Update tree
-                const node = findNodeById(treeData.value, item.parentNotenodeId);
-                if ( node === null ) {
-                  console.error('Node not found cannot be null for ' + JSON.stringify(item));
-                } else {
-                  selectNodeByKey(item.parentNotenodeId);
-                  onNodeSelect({data: node.data});                 
-                }
-                // Update note
-                onRowClick({data: item});
-                selectedNote.value = item;
-             }
-            }
-          } else {
-            console.warn('onAutocompleteSelect unknown type = ' + type);
-          }
-
+    const onAutocompleteSelect = (value: any) => {
+      if (!value) {
+        return;
       }
-    }
+
+      const type = value.type;
+      const item = value.item;
+
+      if (type === 'tree') {
+        if (item) {
+          onNodeSelect({ data: item.data });
+          selectNodeByKey(item.id || item.key);
+        }
+      } 
+      else if (type === 'note') {
+        if (item) {
+          if (value.loaded) {
+            onRowClick({ data: item });
+            selectedNote.value = item;
+          } 
+          else {
+            console.log('Load the node, then load the note:', item);
+            
+            const node = findNodeById(treeData.value, item.parentNotenodeId);
+
+            if (!node) {
+              console.error('Node not found for', item);
+            } 
+            else {
+              selectNodeByKey(item.parentNotenodeId);
+              onNodeSelect({ data: node.data });
+            }
+
+            onRowClick({ data: item });
+            selectedNote.value = item;
+          }
+        }
+      } 
+      else {
+        console.warn('onAutocompleteSelect unknown type =', type);
+      }
+    };
+
 
   const attachmentDialogVisible = ref(false);
   const showAttachmentDialog = () => {
@@ -2030,7 +2084,9 @@
 
     return {
       searchQuery,
-      treeData,      
+      treeData,   
+      treeRef,   
+      noteColumns,
       selectedKeys,
       vditorInstance, // Expose the Vditor instance
       getVDitorContent,

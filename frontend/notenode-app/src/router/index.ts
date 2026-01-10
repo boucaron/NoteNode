@@ -1,109 +1,91 @@
-import { createRouter, createWebHistory } from 'vue-router';
+import { createRouter, createWebHistory } from 'vue-router'
+import axios from 'axios'
 
+import Home from '../views/Home.vue'
+import Browse from '../views/Browse.vue'
+import NotFoundPage from '../views/NotFoundPage.vue'
 
-import axios from 'axios';
+import { jwtDecode } from 'jwt-decode'
 
-import Home from '../views/Home.vue';
-import Browse from '../views/Browse.vue';
-import NotFoundPage from '../views/NotFoundPage.vue';
+import { useUserStore } from '../stores/userStore'
+import { useSessionStore } from '../stores/session'
 
-import {jwtDecode} from "jwt-decode";
-
-import { useUserStore } from '../stores/userStore';
-import { useSessionStore } from "../stores/session"; // ✅ Import session store
-
-import { hasRequiredCookies, getCookie, removeCookie } from '../services/cookieTools';
+import { hasRequiredCookies, getCookie, removeCookie } from '../services/cookieTools'
 
 const routes = [
   { path: '/', name: 'default', component: Home },
   { path: '/home', name: 'home', component: Home },
-  { path: '/browse', name: 'browse', component: Browse , meta: { requiresAuth: true }},
-  { path: '/:catchAll(.*)', name: 'NotFound', component: NotFoundPage },
- // { path: '/editor', name: 'editor', component: EditorPage },
-];
+  {
+    path: '/browse',
+    name: 'browse',
+    component: Browse,
+    meta: { requiresAuth: true }
+  },
+  { path: '/:catchAll(.*)', name: 'NotFound', component: NotFoundPage }
+]
 
 const router = createRouter({
   history: createWebHistory(),
-  routes,
-});
+  routes
+})
 
-
-
-
-// Global navigation guard
 router.beforeEach(async (to, from, next) => {
+  const sessionStore = useSessionStore()
 
-    console.log('Router debug to = ' + JSON.stringify(to) + ' from = ' + JSON.stringify(from));
-    const baseUrl = 'http://localhost:5173';
-    const urlRedirect = baseUrl + to.fullPath;
-
-    const sessionStore = useSessionStore(); // ✅ Get session store instance
-
-
-  // Check if the route requires authentication
-  if (to.meta.requiresAuth) {
-    if (hasRequiredCookies()) {
-      try {
-        const JWTToken  = getCookie("notenode_access_token");
-        console.log('JWTToken = ' + JWTToken);
-
-        const decodedToken = jwtDecode(JWTToken);
-        // console.log("Decoded JWT:", decodedToken);
-
-        // Check token expiration
-        const currentTime = Math.floor(Date.now() / 1000); // Current time in seconds
-        if (decodedToken.exp && decodedToken.exp < currentTime) {
-          console.warn("JWT token has expired, redirecting to login...");        
-          removeCookie("notenode_access_token");
-          removeCookie("notenode_id_token");
-          sessionStore.redirectToLogin(urlRedirect);
-        }
-
-        // Send request to backend to validate the JWT token
-        const response = await axios.get("/api/check-auth", 
-          { headers: {"Authorization" : `Bearer ${JWTToken}`},
-             withCredentials: true }
-        );
-
-        if (response.status === 200) {
-
-    //       console.log('Debug check-auth  = ' + JSON.stringify(response.data));            
-          console.log('Debug check-auth  = ' + response.data.claims.preferred_username + ' ' + response.data.claims.email + ' ' + response.data.claims.given_name  + ' '  +  response.data.claims.family_name);
-
-          
-
-          const userStore = useUserStore();          
-
-          // Set user metadata
-          userStore.setUserMetadata({
-              login: response.data.claims.preferred_username,
-              email: response.data.claims.email,
-              firstname: response.data.claims.given_name,
-              lastname: response.data.claims.family_name,
-          });
-
-          next(); // User is authenticated, proceed
-        } else {
-          console.warn("Unexpected response, redirecting to login...");
-          sessionStore.redirectToLogin(urlRedirect);
-          alert("Unexpected response, redirecting to login...")          
-        }
-      } catch (error) {
-        console.error("Authentication check failed, redirecting to login...");
-        sessionStore.redirectToLogin(urlRedirect);
-        alert("Authentication check failed, redirecting to login...")        
-      }
-    } else {
-      console.warn("Required cookies are missing, redirecting to login...");
-      sessionStore.redirectToLogin(urlRedirect);
-      alert("Required cookies are missing, redirecting to login...")      
-    }
-  } else {
-    // Route does not require authentication
-    next();
+  // Shortcut: If no auth required, go through
+  if (!to.meta.requiresAuth) {
+    return next()
   }
-});
 
+  // No cookies → force login
+  if (!hasRequiredCookies()) {
+    console.warn('No cookies — redirect to login')
+    sessionStore.redirectToLogin(window.location.href)
+    return
+  }
 
+  const JWTToken = getCookie('notenode_access_token')
 
-export default router;
+  try {
+    // Decode & check expiration locally first
+    const decodedToken = jwtDecode(JWTToken)
+    const currentTime = Math.floor(Date.now() / 1000)
+
+    if (decodedToken.exp && decodedToken.exp < currentTime) {
+      console.warn('JWT expired — clearing & redirecting')
+      removeCookie('notenode_access_token')
+      removeCookie('notenode_id_token')
+      sessionStore.redirectToLogin(window.location.href)
+      return
+    }
+
+    // Backend validation
+    const response = await axios.get('/api/check-auth', {
+      headers: { Authorization: `Bearer ${JWTToken}` },
+      withCredentials: true
+    })
+
+    if (response.status !== 200) {
+      console.warn('Auth not valid — redirect')
+      sessionStore.redirectToLogin(window.location.href)
+      return
+    }
+
+    // Populate user store
+    const userStore = useUserStore()
+    const claims = response.data.claims
+    userStore.setUserMetadata({
+      login: claims.preferred_username,
+      email: claims.email,
+      firstname: claims.given_name,
+      lastname: claims.family_name
+    })
+
+    return next()
+  } catch (err) {
+    console.error('Auth error — redirect to login', err)
+    sessionStore.redirectToLogin(window.location.href)
+  }
+})
+
+export default router

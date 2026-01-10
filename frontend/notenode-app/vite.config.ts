@@ -1,5 +1,6 @@
 import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
+import { quasar, transformAssetUrls } from '@quasar/vite-plugin'
 
 // https://vite.dev/config/
 export default defineConfig({
@@ -9,13 +10,20 @@ export default defineConfig({
         target: 'http://localhost:8080',
         changeOrigin: true,
         rewrite: (path) => path.replace(/^\/api/, ''),
-      },    
+      }
     }
   },
 
-  plugins: [vue()],
-  // Optional: If you're using external dependencies like Vditor and PrimeVue
+  plugins: [
+    vue({
+      template: { transformAssetUrls }
+    }),
+    quasar({
+      // sassVariables: 'src/quasar-variables.sass' // remove if not using SCSS overrides
+    })
+  ],
+
   optimizeDeps: {
-    include: ['vditor', 'primevue']
+    include: ['vditor'] // PrimeVue removed; Quasar handles itself
   }
 })
