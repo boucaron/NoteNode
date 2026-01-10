@@ -3,7 +3,7 @@
     <q-card flat bordered class="col-12">
 
     <!-- Top bar -->
-    <div class="q-pa-sm bg-grey-1">
+    <div class="q-pa-sm">
 
       <!-- Toolbar: Sidebar toggle + App title + menus -->
       <div class="row items-center q-gutter-sm">
