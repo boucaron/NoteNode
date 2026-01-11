@@ -332,6 +332,7 @@
               dense
               flat
               :rows="historyEntries"
+               :columns="noteHistoryColumns"
               row-key="id"
               selection="single"
               v-model:selected="selectedHistoryEntry"
@@ -728,6 +729,18 @@
             name: 'createDate',
             label: 'Created At',
             field: (row: Note) => row.createDate,
+            align: 'left',
+            sortable: true
+          }
+        ]);
+
+      
+      // History table
+      const noteHistoryColumns = ref([          
+          {
+            name: 'createDate',
+            label: 'Created At',
+            field: (row: NoteHistory) => row.createDate,
             align: 'left',
             sortable: true
           }
@@ -1772,12 +1785,13 @@
 
 
     const historyDialogVisible = ref(false);
-    const selectedHistoryEntry = ref(null); // Object to store selected note history key
+    const selectedHistoryEntry = ref<NoteHistory[]>([]);// Object to store selected note history key
     const historyEntries = ref<NoteHistory[]>([]);
 
     const showHistory = () => {
 
-      if ( selectedNote.value === undefined || selectedNote.value === null ) {
+      if ( selectedNote.value === undefined || selectedNote.value === null ||
+          selectedNote.value.length === 0 || selectedNote.value.length > 1 ) {
         return;
       }
 
@@ -1786,9 +1800,9 @@
       historyDialogVisible.value = true;
     
 
-      console.log('selectedNote = ' + JSON.stringify(selectedNote.value));
-
-      const url = '/api/notesHistory/' + selectedNote.value.id;
+      console.log('selectedNote = ' + JSON.stringify(selectedNote.value[0]));
+      historyEntries.value = [];
+      const url = '/api/notesHistory/' + selectedNote.value[0].id;
           axios.get(url) 
           .then(function (response) {
             // handle success
@@ -1898,14 +1912,14 @@
     const closeDialogHistory = () => {
       historyDialogVisible.value = false;
     }
-    const onRowHistorySelect = (event: any)  => {
-      const clickedRow = event.data; 
+    const onRowHistorySelect = (evt: MouseEvent, row: NoteHistory, index: number) => {
+      console.log('onRowHistorySelect row =', row, 'index =', index);
 
 
-      console.log('onRowHistorySelect = ' + JSON.stringify(clickedRow));
+      console.log('onRowHistorySelect = ' + JSON.stringify(row));
 
       // Update content
-      vditorHistoryInstance.value?.setValue(clickedRow.content);
+      vditorHistoryInstance.value?.setValue(row.content);
 
     }
 
@@ -2181,6 +2195,7 @@
       onRowHistorySelect,
       selectedHistoryEntry,
       historyEntries,
+      noteHistoryColumns,
       vditorHistoryInstance,
       getVDitorHistoryContent,
       setVDitorHistoryContent,
