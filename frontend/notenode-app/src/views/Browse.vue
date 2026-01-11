@@ -365,6 +365,7 @@
 
         <q-table
           :rows="attachments"
+          :columns="attachmentsColumns"
           row-key="sha256Signature"
           :rows-per-page-options="[10]"
           selection="single"
@@ -393,7 +394,6 @@
   
   <script lang="ts">
     import { defineComponent, ref, onMounted, onUnmounted, computed } from 'vue'
-    import { useRoute, useRouter } from 'vue-router'
 
     /* 📌 Quasar Component Imports (auto-import works too if enabled) */
     import {
@@ -711,8 +711,9 @@
 
       const isDark = ref(false)
 
+      
       const attachments = ref<NoteAttachment[]>([])
-      const selectedAttachment = ref(null)
+      const selectedAttachment = ref<NoteAttachment[]>([]);
 
 
 
@@ -745,6 +746,38 @@
             sortable: true
           }
         ]);
+
+      // Attachments table
+      const attachmentsColumns = ref([
+        {
+            name: 'sha256Signature',
+            label: 'SHA256',
+            field: (row: NoteAttachment) => row.sha256Signature,
+            align: 'left',
+            sortable: true
+          },
+        {
+            name: 'filename',
+            label: 'Filename',
+            field: (row: NoteAttachment) => row.filename,
+            align: 'left',
+            sortable: true
+          },
+           {
+            name: 'mimeType',
+            label: 'Type',
+            field: (row: NoteAttachment) => row.mimeType,
+            align: 'left',
+            sortable: true
+          },
+        {
+            name: 'createDate',
+            label: 'Created At',
+            field: (row: NoteAttachment) => row.createdAt,
+            align: 'left',
+            sortable: true
+          }
+      ]);
             
 
       // ABOUT
@@ -1160,6 +1193,28 @@
       nodeSelected.value = null;
     }
 
+
+    const onRowClickFromSearch = (row: Note) => { 
+       // Check for unsaved changes
+      if (vditorContent.value !== vditorInstance.value?.getValue()) {
+        $q.dialog({
+          title: 'Unsaved Changes',
+          message: 'You have unsaved changes. Do you want to discard them?',
+          icon: 'warning',       // optional
+          persistent: true,      // prevents closing by ESC or click-out
+          ok: { label: 'Discard' },
+          cancel: { label: 'Cancel' }
+        })
+        .onOk(() => {
+          loadRowContent(row);
+        })
+        .onCancel(() => {
+          console.log('User rejected action due to unsaved changes.');
+        });
+      } else {        
+        loadRowContent(row);
+      }
+    }
 
     const onRowClick = (evt: MouseEvent, row: Note, index: number) => {
       console.log('onRowClick row =', row, 'index =', index);
@@ -2046,7 +2101,7 @@
       else if (type === 'note') {
         if (item) {
           if (value.loaded) {
-            onRowClick({ data: item });
+            onRowClickFromSearch(item);
             selectedNote.value = item;
           } 
           else {
@@ -2062,7 +2117,7 @@
               onNodeSelect({ data: node.data });
             }
 
-            onRowClick({ data: item });
+            onRowClickFromSearch(item);
             selectedNote.value = item;
           }
         }
@@ -2082,6 +2137,8 @@
         .then( function (response) {
           console.log(response);
           console.log('Success');
+          attachments.value = [];
+          selectedAttachment.value = [];
           if ( response !== null && response !== undefined ) {
             
             const data: NoteAttachment[] = response.data;
@@ -2106,26 +2163,29 @@
   const closeDialogAttachment = () => {
       attachmentDialogVisible.value = false;
   }
-  const onRowAttachmentClick = (event: any) => {
-      const clickedRow = event.data; 
-      console.log('onRowAttachmentClick = ' + JSON.stringify(clickedRow));
+  const onRowAttachmentClick =  (evt: MouseEvent, row: NoteAttachment, index: number)  => {     
+      console.log('onRowAttachmentClick = ' + JSON.stringify(row));
   }
   const insertDialogAttachment = () => {
       console.log('insertDialogAttachment');
       if ( selectedAttachment.value !== null && selectedAttachment.value !== undefined ) {
-        console.log(' attachment = ' + JSON.stringify(selectedAttachment.value));
-        const response : NoteAttachment = selectedAttachment.value;
-        const isImage = response.mimeType && response.mimeType.startsWith("image/");
-        
-        
 
-         if (isImage) {
-           console.log('isImage true');
-           vditorInstance.value?.insertValue(`![${response.filename}](/api/attachments/download/${response.sha256Signature})`,false);         
-         } else {
-            console.log('isImage false');
-            vditorInstance.value?.insertValue(`[${response.filename}](/api/attachments/download/${response.sha256Signature})`, false);            
-         }                
+
+        for(let i = 0 ; i < selectedAttachment.value.length ; i++ ) {
+          console.log(' attachment = ' + JSON.stringify(selectedAttachment.value[i]));
+          const response : NoteAttachment = selectedAttachment.value[i];
+          const isImage = response.mimeType && response.mimeType.startsWith("image/");
+          
+          
+
+          if (isImage) {
+            console.log('isImage true');
+            vditorInstance.value?.insertValue(`![${response.filename}](/api/attachments/download/${response.sha256Signature})`,true);         
+          } else {
+              console.log('isImage false');
+              vditorInstance.value?.insertValue(`[${response.filename}](/api/attachments/download/${response.sha256Signature})`, false);            
+          }                
+        }
         
          
       }
@@ -2161,6 +2221,7 @@
       currentNote,
       selectedNote,
       onRowClick,
+      onRowClickFromSearch,
       renameNoteDialogVisible,
       cancelNoteRename,
       confirmNoteRename,
@@ -2207,6 +2268,7 @@
       attachmentDialogVisible,
       closeDialogAttachment,
       attachments,
+      attachmentsColumns,
       selectedAttachment,
       onRowAttachmentClick,
       insertDialogAttachment,      
