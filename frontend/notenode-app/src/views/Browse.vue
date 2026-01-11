@@ -749,13 +749,13 @@
 
       // Attachments table
       const attachmentsColumns = ref([
-        {
+        /* {
             name: 'sha256Signature',
             label: 'SHA256',
             field: (row: NoteAttachment) => row.sha256Signature,
             align: 'left',
             sortable: true
-          },
+          }, */
         {
             name: 'filename',
             label: 'Filename',
