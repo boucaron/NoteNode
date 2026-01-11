@@ -19,7 +19,7 @@ public class WebConfig implements WebMvcConfigurer {
         LOGGER.info("WebConfig registering Cors Mapping");
 
         registry.addMapping("/**")
-                .allowedOrigins("http://localhost:5173") // Frontend origin
+                .allowedOrigins("http://localhost:5173","http://192.168.178.32:5173","http://192.168.178.32:8080") // Frontend origin
                 .allowedMethods("GET", "POST", "PUT", "DELETE", "PATCH")
                 .allowedHeaders("*")
                 .allowCredentials(true);

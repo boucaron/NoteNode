@@ -4,7 +4,7 @@ import router from './router'
 import { createPinia } from 'pinia'
 
 // Quasar setup
-import { Quasar, Dialog, Notify } from 'quasar'
+import { Quasar, Dialog, Notify, Dark } from 'quasar'
 import quasarIconSet from 'quasar/icon-set/material-icons'
 import '@quasar/extras/material-icons/material-icons.css'
 import 'quasar/src/css/index.sass'

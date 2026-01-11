@@ -32,17 +32,17 @@ spring:
             redirect-uri: "{baseUrl}/login/oauth2/code/keycloak"
         provider:
           keycloak:
-            issuer-uri: http://localhost:8081/realms/notenode
+            issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8081/realms/notenode}
       resourceserver:
         jwt:
-          issuer-uri: http://localhost:8081/realms/notenode
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8081/realms/notenode}
   logging:
     level:
       org.springframework.security: DEBUG
       main.java.com.notenode.backend: INFO
 # Minio
 minio:
-  url: "http://localhost:9000"
+  url: ${MINIO_URL:http://localhost:9000}
   access-key: "REDACTED-MINIO-ACCESS-KEY"
   secret-key: "REDACTED-MINIO-SECRET-KEY"
   bucket: "notenodebucket"
