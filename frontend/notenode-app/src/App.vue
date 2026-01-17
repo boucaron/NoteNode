@@ -19,6 +19,7 @@ import Footer from "./components/Footer.vue";
 import SessionTimeoutDialog from "./components/SessionTimeoutDialog.vue";
 import { useSessionStore } from "./stores/session";
 
+
 export default defineComponent({
   name: "App",
   components: {
