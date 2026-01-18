@@ -181,21 +181,12 @@
           v-model="aboutDialogVisible"
           :user="user"
         />
-
-
     <!-- NETWORK ERROR -->
-    <q-dialog v-model="networkErrorDialogVisible">
-      <q-card style="width: 600px; max-width: 95vw">
-        <q-card-section class="text-h6">Network Error</q-card-section>
-        <q-card-section>
-          <p>A network error occurred</p>
-          <p>Error Message:<br>{{ networkErrorDialogMessage }}</p>
-        </q-card-section>
-        <q-card-actions align="right">
-          <q-btn flat label="Close" v-close-popup />
-        </q-card-actions>
-      </q-card>
-    </q-dialog>
+    <NetworkErrorDialog
+      v-model="networkErrorDialogVisible"
+      :message="networkErrorDialogMessage"
+    />
+    
 
 
     <!-- RENAME NOTE -->
@@ -436,6 +427,7 @@
 
 
   import AboutDialog from "../components/AboutDialog.vue";
+  import NetworkErrorDialog from '../components/NetworkErrorDialog.vue';
 
   export default defineComponent({
     
@@ -472,7 +464,8 @@
       QTd,
       QTree,
       QSpace,
-      AboutDialog
+      AboutDialog,
+      NetworkErrorDialog
     },
     setup() {
        
