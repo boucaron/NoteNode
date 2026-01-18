@@ -451,7 +451,7 @@
         const treeData = ref<QTreeNode[]>([]);
         const nodeMap = ref(new Map<string, any>())
         const currentNote = ref();
-        const selectedKeys = ref({}); // Object to store selected node keys
+        const selectedKeys = ref([]); // Object to store selected node keys
         const selectedNote =ref<Note[]>([]); // Object to store selected note key
 
         const user = ref('');
@@ -1870,7 +1870,7 @@
   function findNodeById(nodes: TreeNode[], targetId: string ): TreeNode | null {
     for (const node of nodes) {
       // Check if the current node matches the target id
-      if (node.data.id === targetId) {
+      if (node.key === targetId) {
         return node;
       }
       // If children exist, search recursively
@@ -1887,19 +1887,23 @@
 
     // Programmatically select a node with custom metadata
     const selectNodeByKey = (nodeKey) => {
-      selectedKeys.value = { [nodeKey]: true }; // Set the node as selected
+      // selectedKeys.value = { [nodeKey]: true }; // Set the node as selected
+      selectedKeys.value = [];
+      selectedKeys.value.push(nodeKey);
     };
     const onAutocompleteSelect = (value: any) => {
       if (!value) {
         return;
       }
 
+      // console.log('onAutocompleteSelect value => ' + JSON.stringify(value));
+
       const type = value.type;
       const item = value.item;
 
       if (type === 'tree') {
         if (item) {
-          onNodeSelect({ data: item.data });
+          onNodeSelect(item.id);
           selectNodeByKey(item.id || item.key);
         }
       } 
@@ -1907,11 +1911,13 @@
         if (item) {
           if (value.loaded) {
             onRowClickFromSearch(item);
-            selectedNote.value = item;
+            selectedNote.value = [];
+            selectedNote.value.push(item);
           } 
           else {
             console.log('Load the node, then load the note:', item);
-            
+            console.log('nodes = ' + JSON.stringify(treeData.value));
+            console.log(' parent = ' + item.parentNotenodeId);
             const node = findNodeById(treeData.value, item.parentNotenodeId);
 
             if (!node) {
@@ -1919,11 +1925,12 @@
             } 
             else {
               selectNodeByKey(item.parentNotenodeId);
-              onNodeSelect({ data: node.data });
+              onNodeSelect(item.parentNotenodeId);
             }
 
             onRowClickFromSearch(item);
-            selectedNote.value = item;
+            selectedNote.value = [];
+            selectedNote.value.push(item);
           }
         }
       } 
