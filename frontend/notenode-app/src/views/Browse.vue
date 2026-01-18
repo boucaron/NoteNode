@@ -297,6 +297,7 @@
     <HistoryDialog
         v-model="historyDialogVisible"
         :selectedNote="selectedNote"
+        :isDark="isDark"
      />
     
 
@@ -2075,7 +2076,8 @@
       onResize,
       stopResize,
       toggleAssistant,
-      showAssistant
+      showAssistant,
+      isDark
     };
     },
   });
