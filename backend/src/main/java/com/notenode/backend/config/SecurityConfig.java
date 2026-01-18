@@ -41,10 +41,10 @@ public class SecurityConfig {
         // CSRF
         .csrf(csrf -> csrf.disable()) // Disable CSRF for stateless REST APIs
         // Session Management
-        .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.ALWAYS))
+        .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED))
         // Authorization Rules
         .authorizeHttpRequests(auth -> auth
-            .requestMatchers("/unauthenticated", "/oauth2/**", "/login/**").permitAll()
+            .requestMatchers("/unauthenticated",  "/login/**").permitAll()
             .anyRequest().authenticated()
         )
         // OAuth2 Login
