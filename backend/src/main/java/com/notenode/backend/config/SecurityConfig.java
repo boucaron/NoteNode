@@ -50,7 +50,9 @@ public class SecurityConfig {
         // OAuth2 Login
         .oauth2Login(Customizer.withDefaults())
         // OAuth2 Resource Server
-        .oauth2ResourceServer(oauth2 -> oauth2.jwt(Customizer.withDefaults()))                      
+        // .oauth2ResourceServer(oauth2 -> oauth2.jwt(Customizer.withDefaults()))                      
+        .oauth2ResourceServer(oauth2 -> oauth2
+           .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter())))
         // Logout Configuration
         .logout(logout -> logout
             .logoutSuccessHandler(logoutSuccessHandler)
