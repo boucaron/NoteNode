@@ -294,41 +294,11 @@
 
 
     <!-- HISTORY -->
-    <q-dialog v-model="historyDialogVisible">
-      <q-card style="width: 50vw; max-width: 95vw;">
-        <q-card-section class="text-h6">History</q-card-section>
-
-        <div class="row">
-          <div class="col-3">
-            <q-table
-              dense
-              flat
-              :rows="historyEntries"
-               :columns="noteHistoryColumns"
-              row-key="id"
-              selection="single"
-              v-model:selected="selectedHistoryEntry"
-              @row-click="onRowHistorySelect"
-            >
-              <template v-slot:body-cell-createDate="props">
-                {{ formatShortDate(props.row.createDate) }}
-              </template>
-            </q-table>
-          </div>
-
-          <div class="col-9">
-            <q-card flat bordered class="full-width q-pa-sm">
-              <div id="vditorHistory"></div>
-            </q-card>
-          </div>
-        </div>
-
-        <q-card-actions align="right">
-          <q-btn flat label="Close" @click="closeDialogHistory" />
-        </q-card-actions>
-      </q-card>
-    </q-dialog>
-
+    <HistoryDialog
+        v-model="historyDialogVisible"
+        :selectedNote="selectedNote"
+     />
+    
 
     <!-- ATTACHMENTS -->
     <q-dialog v-model="attachmentDialogVisible">
@@ -412,7 +382,6 @@
     import { NoteNode } from '../models/NoteNode'
     import { Note } from '../models/Note'
     import { SuggestionItem } from '../models/SuggestionItem'
-    import { NoteHistory } from '../models/NodeHistory'
     import { NoteAttachment } from '../models/NoteAttachment'
 
     /* 📌 Markdown Editor (Vditor still works standalone) */
@@ -428,6 +397,7 @@
 
   import AboutDialog from "../components/AboutDialog.vue";
   import NetworkErrorDialog from '../components/NetworkErrorDialog.vue';
+  import HistoryDialog from '../components/HistoryDialog.vue'
 
   export default defineComponent({
     
@@ -465,17 +435,15 @@
       QTree,
       QSpace,
       AboutDialog,
-      NetworkErrorDialog
+      NetworkErrorDialog,
+      HistoryDialog
     },
     setup() {
        
         const $q = useQuasar();
 
-        const vditorContent = ref('');
-        const vditorHistoryContent = ref('');
-        const vditorInstance = ref<Vditor | null>(null); // Ref to store Vditor instance
-        const vditorHistoryInstance = ref<Vditor | null>(null); // Ref to store Vditor history instance
-
+        const vditorContent = ref('');        
+        const vditorInstance = ref<Vditor | null>(null); // Ref to store Vditor instance       
 
         const searchQuery = ref('');
         const treeRef = ref();
@@ -713,17 +681,7 @@
           }
         ]);
 
-      
-      // History table
-      const noteHistoryColumns = ref([          
-          {
-            name: 'createDate',
-            label: 'Created At',
-            field: (row: NoteHistory) => row.createDate,
-            align: 'left',
-            sortable: true
-          }
-        ]);
+
 
       // Attachments table
       const attachmentsColumns = ref([
@@ -792,16 +750,7 @@
         console.log('setVDitorContent called + ');
         vditorInstance.value?.setValue('# Whatever works');
     }
-    const getVDitorHistoryContent = () => {
-        console.log('getVDitorHistoryContent called + ' + vditorHistoryInstance.value?.getValue());
-        vditorHistoryContent.value = vditorHistoryInstance.value?.getValue() ?? 'No value';
-    }
-
-    const setVDitorHistoryContent = () => {
-        console.log('setVDitorHistoryContent called + ');
-        vditorHistoryInstance.value?.setValue('# Empty');
-    }
-
+    
     
     const handleCopy = () => console.log('Copy action triggered!');
     const handlePaste = () => console.log('Paste action triggered!');
@@ -1818,144 +1767,21 @@
 
 
     const historyDialogVisible = ref(false);
-    const selectedHistoryEntry = ref<NoteHistory[]>([]);// Object to store selected note history key
-    const historyEntries = ref<NoteHistory[]>([]);
-
     const showHistory = () => {
-
       if ( selectedNote.value === undefined || selectedNote.value === null ||
           selectedNote.value.length === 0 || selectedNote.value.length > 1 ) {
         return;
       }
-
-
       // Show dialog box
       historyDialogVisible.value = true;
-    
-
       console.log('selectedNote = ' + JSON.stringify(selectedNote.value[0]));
-      historyEntries.value = [];
-      const url = '/api/notesHistory/' + selectedNote.value[0].id;
-          axios.get(url) 
-          .then(function (response) {
-            // handle success
-            console.log(response);
-            console.log('Success');
-            if ( response !== null && response !== undefined ) {
-              // Update note history data   
-              if ( response.data !== undefined && response.data !== null ) {                
-               historyEntries.value = response.data;
-
-               // Select the first entry and update the vditor history instance
-               const lastEntry = historyEntries.value.length > 0 ? historyEntries.value[0] : undefined;
-               if ( lastEntry !== undefined) {
-                setTimeout(() => { 
-                  if (lastEntry) {
-                    console.log('Set content of the history on the last instance');
-                    vditorHistoryInstance.value?.setValue(lastEntry.content);                    
-                  }
-                }, 300);
-               }
-              }
-          }                
-          })
-          .catch(function (error) {
-            // handle error
-            console.error('Error ' + error);
-            networkErrorDialogMessage.value = 'URL was = ' + url  + ' error = ' + error;
-            showNetworkErrorDialog();
-          })
-          .finally(function () {
-            // always executed
-          });
-
-      setTimeout(function() {
-        // Re-initialize VDitor after the dialog is shown          
-
-          vditorHistoryInstance.value = new Vditor('vditorHistory', {
-        value: '# Loading', // Initial value
-        height: 'auto',
-        lang: 'en_US',
-        theme: 'classic',
-        // toolbar: ['emoji', 'headings', 'bold', 'italic', 'list'],
-        toolbarConfig: {
-          hide: false,
-          pin: true,
-        },
-        toolbar: [
-            "emoji",
-            "headings",
-            "bold",
-            "italic",
-            "strike",
-            "link",
-            "|",
-            "list",
-            "ordered-list",
-            "check",
-            "outdent",
-            "indent",
-            "|",
-            "quote",
-            "line",
-            "code",
-            "inline-code",
-            "insert-before",
-            "insert-after",
-            "|",
-            "upload",
-            "record",
-            "table",
-            "|",
-            "undo",
-            "redo",
-            "|",
-            "fullscreen",
-            "edit-mode",
-            {
-                name: "more",
-                toolbar: [
-                    "both",
-                    "code-theme",
-                    "content-theme",
-                    "export",
-                    "outline",
-                    "preview",
-                    "devtools",
-                    "info",
-                    "help",
-                ],
-            },
-        ],
-        
-        after() {
-          // Update after editor initialization
-          vditorHistoryContent.value = vditorHistoryInstance.value?.getValue() ?? '';
-
-
-          console.log('After init for VDitor history');         
-
-
-        },
-      });
-
-    }, 100);
     }
 
     const closeDialogHistory = () => {
       historyDialogVisible.value = false;
     }
-    const onRowHistorySelect = (evt: MouseEvent, row: NoteHistory, index: number) => {
-      console.log('onRowHistorySelect row =', row, 'index =', index);
 
-
-      console.log('onRowHistorySelect = ' + JSON.stringify(row));
-
-      // Update content
-      vditorHistoryInstance.value?.setValue(row.content);
-
-    }
-
+  
     const filteredNotesSearch = ref<Note[]>([]); 
     const fetchSearchResults = async (query: string) => {
       try {
@@ -2230,15 +2056,7 @@
       formatShortDate,
       handleHistory,
       historyDialogVisible,
-      closeDialogHistory,
-      onRowHistorySelect,
-      selectedHistoryEntry,
-      historyEntries,
-      noteHistoryColumns,
-      vditorHistoryInstance,
-      getVDitorHistoryContent,
-      setVDitorHistoryContent,
-      vditorHistoryContent,  
+      closeDialogHistory,            
       filteredSuggestions,
       onAutocompleteSearch,
       getIcon,
