@@ -1159,12 +1159,16 @@
         })
         .onOk(() => {
           loadRowContent(row);
+          selectedNote.value = [];
+          selectedNote.value.push(row);     
         })
         .onCancel(() => {
           console.log('User rejected action due to unsaved changes.');
         });
       } else {        
         loadRowContent(row);
+        selectedNote.value = [];
+        selectedNote.value.push(row);     
       }
     };
 
