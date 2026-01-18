@@ -62,7 +62,7 @@
     import { NoteHistory } from '../models/NodeHistory'
 
     import NetworkErrorDialog from '../components/NetworkErrorDialog.vue';
-import { Note } from '../models/Note'
+    import { Note } from '../models/Note'
 
     export default defineComponent({
     
@@ -80,18 +80,19 @@ import { Note } from '../models/Note'
         selectedNote: {
             type: Array as PropType<Note[]>,
             required: true
-        }
+        },
+        isDark: { type: Boolean, required: true }
     },
     emits: ['update:modelValue']
     ,
     setup(props, { emit }) {
         const $q = useQuasar();
 
-       const historyDialogVisible = toRef(props, 'modelValue');
+        const historyDialogVisible = toRef(props, 'modelValue');
         const selectedNote = toRef(props, 'selectedNote');
         const vditorHistoryContent = ref('');
         const vditorHistoryInstance = ref<Vditor | null>(null); // Ref to store Vditor history instance
-
+        const isDark = toRef(props, 'isDark');
 
         // History table
         const noteHistoryColumns = ref([          
@@ -131,6 +132,12 @@ import { Note } from '../models/Note'
             if (msg) networkErrorDialogMessage.value = msg
             networkErrorDialogVisible.value = true
         }
+
+          const updateDarkMode = () => {
+        if (vditorHistoryInstance.value) {
+            vditorHistoryInstance.value.setTheme(isDark.value ? 'dark' : 'classic')
+        }
+    }
                 
         const showHistory = () => {
             console.log('selectedNote = ' + JSON.stringify(selectedNote.value[0]));
@@ -152,7 +159,8 @@ import { Note } from '../models/Note'
                             setTimeout(() => { 
                             if (lastEntry) {
                                 console.log('Set content of the history on the last instance');
-                                vditorHistoryInstance.value?.setValue(lastEntry.content);                    
+                                vditorHistoryInstance.value?.setValue(lastEntry.content);     
+                                updateDarkMode();               
                             }
                             }, 300);
                         }
@@ -231,7 +239,7 @@ import { Note } from '../models/Note'
                     after() {
                     // Update after editor initialization
                     vditorHistoryContent.value = vditorHistoryInstance.value?.getValue() ?? '';
-
+                    updateDarkMode();
 
                     console.log('After init for VDitor history');         
 
@@ -256,13 +264,20 @@ import { Note } from '../models/Note'
       emit('update:modelValue', false)
     }
 
+  
+
+
     watch(historyDialogVisible, (visible) => {
         if (visible) {
             showHistory()
         }
     })
-    
 
+    watch(() => props.isDark, (nowDark) => {
+        updateDarkMode();
+    })
+    
+  
     return {
         networkErrorDialogVisible,
         networkErrorDialogMessage,
@@ -277,9 +292,20 @@ import { Note } from '../models/Note'
         onRowHistorySelect,
         closeDialogHistory,
         historyDialogVisible,
-        selectedNote
+        selectedNote,
+        updateDarkMode,
+        isDark
         };
     },
 });   
 
   </script>
+
+
+<style scoped>
+    /* Dark mode customization for Vditor with your new trick */
+    .vditor--dark {
+    /* --panel-background-color: #d1d1d1; */ /* Light gray background for better contrast */
+    --panel-background-color: #2F363D; /* Very dark gray background - same color as editing */
+    }
+</style>
