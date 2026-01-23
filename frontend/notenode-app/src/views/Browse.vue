@@ -1085,37 +1085,43 @@
 
 
     const onNodeSelect = (event: any) => {
-      console.log('event ' + JSON.stringify(event));
-      if (event === undefined || event === null ) {
+      console.log('onNodeSelect event:', event);
+
+      if (!event) {
+        // Only clear tree selection (root context)
+        nodeSelected.value = null;
         return;
       }
+
       const key: string = event;
 
-       const node = treeRef.value.getNodeByKey(key);
+      const node = treeRef.value.getNodeByKey(key);
       if (!node) {
-          console.warn('Node not found for key:', key);
-          return;
+        console.warn('Node not found for key:', key);
+        nodeSelected.value = null;
+        return;
       }
 
-      
+      // Tree node only
+      nodeSelected.value = node;
 
-      nodeSelected.value = node; // Tree node
       console.log('Fetching details for notenode ID:', node.data.id);
 
-      // Fetch notes for this node
+      // Notes logic unchanged
       notesData.value = [];
-      selectedNote.value = []; // reset selection as array
+      selectedNote.value = [];
 
       const url = '/api/notes/parent/' + node.data.id;
       axios.get(url)
         .then((response) => {
-          if (response?.data) { 
-            notesData.value = response.data;            
+          if (response?.data) {
+            notesData.value = response.data;
           }
         })
         .catch((error) => {
           console.error(error);
-          networkErrorDialogMessage.value = 'URL was = ' + url + ' error = ' + error;
+          networkErrorDialogMessage.value =
+            'URL was = ' + url + ' error = ' + error;
           showNetworkErrorDialog();
         });
     };
@@ -1124,6 +1130,8 @@
       console.log('event ' + JSON.stringify(event));
       nodeSelected.value = null;
     }
+
+    
 
 
     const onRowClickFromSearch = (row: Note) => { 
