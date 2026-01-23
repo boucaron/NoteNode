@@ -109,6 +109,7 @@
               selection="single"
               v-model:selected="selectedNote"
               @row-click="onRowClick"
+              @selection="onNoteSelection"
             >
               <!-- Custom cell for createDate -->
               <template v-slot:body-cell-createDate="props">
@@ -1185,6 +1186,34 @@
     };
 
 
+    const onNoteSelection = (details: {
+      rows: Note[]
+      added: boolean
+      evt: Event
+    }) => {
+      const row = details.rows[0];
+
+      console.log('onNoteSelection row =', row);
+
+      if (!row) {
+        // Deselection — do nothing
+        return;
+      }
+
+      // 🔎 Resolve correct index from current rows
+      const index = notesData.value.findIndex(n => n.id === row.id);
+
+      if (index === -1) {
+        console.warn('Selected note not found in notesData:', row);
+        return;
+      }
+
+      // 🔁 Delegate to the SAME logic as row click
+      onRowClick(details.evt as MouseEvent, row, index);
+    };
+
+
+
     const loadRowContent = (rowData: any) => {
       if (!rowData) {
         console.warn('loadRowContent called with null or undefined rowData');
@@ -2122,7 +2151,8 @@
       stopResize,
       toggleAssistant,
       showAssistant,
-      isDark
+      isDark,
+      onNoteSelection
     };
     },
   });
