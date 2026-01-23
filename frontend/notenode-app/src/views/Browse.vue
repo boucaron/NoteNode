@@ -653,7 +653,7 @@
       const renameNodeDialogVisible = ref(false)
       const renameNodeInput = ref('')
 
-      const nodeSelected = ref()
+      const nodeSelected = ref<QTreeNode | null>(null);
       const notesData = ref<Note[]>([])
 
       const isDark = ref(false)
@@ -1023,7 +1023,6 @@
 
         try {
           const response = await axios.get(url);
-
           const data: NoteNode[] = response?.data ?? [];
 
           treeData.value = [];
@@ -1031,27 +1030,29 @@
 
           const tempMap = new Map<string, QTreeNode>();
 
-          // build temporary lookup and initialize children
-          data.forEach(node => {
+          // 1️⃣ Build QTreeNodes
+          data.forEach((node) => {
             const treeNode: QTreeNode = {
               key: node.id,
               label: node.name,
               data: node,
-              parentId: node.parentId,
+              parentId: node.parentId ?? null,   // 🔒 normalize to null
               children: []
             };
 
-            tempMap.set(node.id, treeNode);
+            tempMap.set(treeNode.key, treeNode);
           });
 
-          // assign children to parents
-          tempMap.forEach(treeNode => {
-            if (!treeNode.parentId) {
+          // 2️⃣ Wire parents/children
+          tempMap.forEach((treeNode) => {
+            if (treeNode.parentId === null) {
+              // Root node
               treeData.value.push(treeNode);
             } else {
               const parent = tempMap.get(treeNode.parentId);
+
               if (parent) {
-                if ( parent.children === undefined || parent.children === null ) {
+                if (!parent.children) {
                   parent.children = [];
                 }
                 parent.children.push(treeNode);
@@ -1059,10 +1060,12 @@
                 console.warn(
                   `Parent node ${treeNode.parentId} not found for ${treeNode.key}`
                 );
-                // If parent missing we treat it as root
+                // Fallback: treat as root (data corruption case)
                 treeData.value.push(treeNode);
               }
             }
+
+            // 3️⃣ Keep nodeMap in sync
             nodeMap.value.set(treeNode.key, treeNode);
           });
 
@@ -1080,6 +1083,7 @@
         }
       };
 
+
     const onNodeSelect = (event: any) => {
       console.log('event ' + JSON.stringify(event));
       if (event === undefined || event === null ) {
@@ -1095,7 +1099,7 @@
 
       
 
-      nodeSelected.value = node.data; // store the original NoteNode data
+      nodeSelected.value = node; // Tree node
       console.log('Fetching details for notenode ID:', node.data.id);
 
       // Fetch notes for this node
@@ -1457,7 +1461,7 @@
 
 
     // Build Map once from the entire tree
-    function rebuildNodeMap(nodes: any[]) {
+    /* function rebuildNodeMap(nodes: any[]) {
       nodeMap.value.clear()
 
       const walk = (list: any[]) => {
@@ -1468,7 +1472,7 @@
       }
 
       walk(nodes)
-    }
+    } */
 
     // Compute breadcrumb path using Map + parentId (Quasar friendly)
       function computeBreadcrumb(selectedNode, notesData) {
@@ -1516,90 +1520,89 @@
 
 
      // Function to add a child in the treeData by key
-        // Used for newNode
-        const updateNewNodeAppendChild = (key, newChild) => {
-          const traverseAndUpdate = (nodes) => {
-            for (const node of nodes) {
-              if (node.key === key) {
-                console.log('Value found = ' + key + ' update done');
-                // Add the newChild
-                node.children.unshift(newChild);
-                return true; // Stop traversal once the node is found
-              }
-              if (node.children && node.children.length > 0) {
-                if (traverseAndUpdate(node.children)) {
-                  return true;
-                }
-              }
-            }
-            return false; // Node not found
-          };
+    // Used for newNode
+    const updateNewNodeAppendChild = (
+      parentKey: string,
+      newChild: QTreeNode
+    ) => {
+      const parentNode = nodeMap.value.get(parentKey);
 
-          // Start traversing from the root
-          if (!traverseAndUpdate(treeData.value)) {
-            console.warn(`Node with key '${key}' not found.`);
-          }
-        };
-
-
-    const confirmNewNode= () => {
-      
-      if (!newNodeInput.value.trim()) {
-          alert('The name cannot be empty!');
-          newNodeDialogVisible.value = false;
-          return;
+      if (!parentNode) {
+        // This should NEVER happen now
+        console.error(
+          `Parent node with key '${parentKey}' not found in nodeMap.`,
+          { parentKey, newChild }
+        );
+        throw new Error('Tree corruption: parent not found in nodeMap');
       }
 
-      let parent = null;
-      // If a node is selected we create a son, otherwise we put on the top level
-      if ( nodeSelected.value !== null && nodeSelected.value !== undefined ) {
-        parent = nodeSelected.value.id;
+      if (!Array.isArray(parentNode.children)) {
+        parentNode.children = [];
+      }
+
+      parentNode.children.unshift(newChild);
+
+      console.log('Value found = ' + parentKey + ' update done via nodeMap');
+    };
+
+    const confirmNewNode = () => {
+      if (!newNodeInput.value.trim()) {
+        alert('The name cannot be empty!');
+        return;
+      }
+
+      let parent: string | null = null;
+
+      if (nodeSelected.value) {
+        parent =
+          typeof nodeSelected.value === 'string'
+            ? nodeSelected.value
+            : nodeSelected.value.key;
       }
 
       const url = '/api/notenodes';
-      const node: NoteNode  = {
-        id:  null,
-        name: newNodeInput.value, // Name of the node
-        parentId: parent, // Foreign key reference to parent node (optional, string)
-        createDate: new Date().toISOString(), // Creation date (ISO format string)
-        active: true, // Active flag        
+
+      const node: NoteNode = {
+        id: null,
+        name: newNodeInput.value,
+        parentId: parent,
+        createDate: new Date().toISOString(),
+        active: true,
       };
+
       axios.post(url, node)
-      .then(function (response) {
-          // handle success
+        .then((response) => {
           console.log(response);
-        console.log('Success');
-        if ( response !== null && response !== undefined ) {                    
-          // Update UI
-          node.id = response.data.id;
-          const newNode = {
-            id: response.data.id,
-            label: node.name,
-            data: node,
-            children: []
-          };
+          console.log('Success');
 
-          if ( parent === null ) { // Top node                        
-            treeData.value.unshift(newNode);
-          } else { // Find the note to update
-            updateNewNodeAppendChild(parent, newNode);
+          if (response && response.data?.id) {
+            node.id = response.data.id;
+
+            const newNode: QTreeNode = {
+              key: response.data.id,
+              label: node.name,
+              data: node,
+              parentId: parent,
+              children: []
+            };
+
+            nodeMap.value.set(newNode.key, newNode);
+
+            if (parent === null) {
+              treeData.value.unshift(newNode);
+            } else {
+              updateNewNodeAppendChild(parent, newNode);
+            }
+
+            // ✅ Close dialog ONLY on success
+            newNodeDialogVisible.value = false;
           }
-        }
-      })
-      .catch(function (error) {
-        newNodeDialogVisible.value = false;
-        // handle error
-        console.error('Error ' + error);
-        networkErrorDialogMessage.value = 'URL was = ' + url  + ' error = ' + error;
-        showNetworkErrorDialog();
-      })
-      .finally(function () {
-        // always executed
-      });
-
-
-
-      newNodeDialogVisible.value = false;
+        })
+        .catch((error) => {
+          console.error('Error ' + error);
+          networkErrorDialogMessage.value = 'URL was = ' + url + ' error = ' + error;
+          showNetworkErrorDialog();
+        });
     };
 
 
@@ -1622,32 +1625,25 @@
     };
 
 
-     // Function to update a field in the treeData by key
-        // Used for rename
-        const updateTreeNodeField = (key, newValue) => {
-          const traverseAndUpdate = (nodes) => {
-            for (const node of nodes) {
-              if (node.key === key) {
-                console.log('Value found = ' + key + ' update done');
-                // Update the fields
-                node.label = newValue;
-                node.data.name = newValue;
-                return true; // Stop traversal once the node is found
-              }
-              if (node.children && node.children.length > 0) {
-                if (traverseAndUpdate(node.children)) {
-                  return true;
-                }
-              }
-            }
-            return false; // Node not found
-          };
+    // Function to update a field in the treeData by key
+    // Used for rename
+    const updateTreeNodeField = (key: string, newValue: string) => {
+      const node = nodeMap.value.get(key);
 
-          // Start traversing from the root
-          if (!traverseAndUpdate(treeData.value)) {
-            console.warn(`Node with key '${key}' not found.`);
-          }
-        };
+      if (!node) {
+        console.warn(`Node with key '${key}' not found in nodeMap.`);
+        return;
+      }
+
+      console.log('Value found = ' + key + ' update done via nodeMap');
+
+      // Update fields
+      node.label = newValue;
+      if (node.data) {
+        node.data.name = newValue;
+      }
+    };
+
 
 
     const confirmNodeRename= () => {
@@ -1704,63 +1700,93 @@
       deleteNodeDialogVisible.value = false;
     };
 
-    const confirmDeleteNode= () => {
+   const confirmDeleteNode = () => {
       console.log('ConfirmDeleteNode triggered !');
-      console.log(JSON.stringify(nodeSelected.value));
-      if ( nodeSelected.value !== null && nodeSelected.value !== undefined ) {
+      console.log('nodeSelected =', nodeSelected.value);
 
-        const nodeId = nodeSelected.value.id;
-        const url = `/api/notenodes/${nodeId}`;
+      if (!nodeSelected.value) {
+        return;
+      }
 
-        axios.delete(url)
-        .then(function (response) {
-          // handle success
+      // 🔒 Always resolve a real key
+      const selectedKey =
+        typeof nodeSelected.value === 'string'
+          ? nodeSelected.value
+          : nodeSelected.value.key;
+
+      if (!selectedKey) {
+        console.error('Selected node has no key!', nodeSelected.value);
+        return;
+      }
+
+      const selectedNode = nodeMap.value.get(selectedKey);
+
+      if (!selectedNode) {
+        console.error('Selected node not found in nodeMap:', selectedKey);
+        return;
+      }
+
+      const url = `/api/notenodes/${selectedKey}`;
+
+      axios.delete(url)
+        .then((response) => {
           console.log(response);
           console.log('Node deleted successfully!');
-          
-          console.log('top to remove = ' + JSON.stringify( nodeSelected.value));
 
-          // Update UI remove node
-          if ( nodeSelected.value.parentId === null ||nodeSelected.value.parentId === undefined ) {
-            // Remove top 
-            treeData.value = treeData.value.filter(node => node.key !== nodeSelected.value.id);
+          const parentId: string | null = selectedNode.parentId ?? null;
+
+          if (parentId === null) {
+            // 🔹 Remove from root
+            const idx = treeData.value.findIndex(
+              n => n.key === selectedKey
+            );
+
+            if (idx !== -1) {
+              treeData.value.splice(idx, 1);
+            } else {
+              console.warn('Root node not found in treeData for delete:', selectedKey);
+            }
           } else {
+            // 🔹 Remove from parent's children
+            const parentNode = nodeMap.value.get(parentId);
 
-            // Function to recursively remove a node by key (Quasar QTree compatible)
-            const removeNode = (nodes: any[], keyToRemove: string): any[] => {
-              return nodes
-                .map((node) => {
-                  // If children exist, process them first
-                  if (node.children?.length) {
-                    node.children = removeNode(node.children, keyToRemove);
-                  }
-                  return node;
-                })
-                .filter((node) => node.key !== keyToRemove);
-            };
+            if (!parentNode) {
+              console.error('Parent node not found for delete:', parentId);
+              throw new Error('Tree corruption: parent not found during delete');
+            }
 
-            // Remove selected node in the QTree
-            treeData.value = removeNode(treeData.value, nodeSelected.value.key);
+            if (!parentNode.children) {
+              console.warn('Parent has no children array during delete:', parentNode);
+            } else {
+              const idx = parentNode.children.findIndex(
+                child => child.key === selectedKey
+              );
+
+              if (idx !== -1) {
+                parentNode.children.splice(idx, 1);
+              } else {
+                console.warn(
+                  'Child not found in parent.children during delete:',
+                  selectedKey,
+                  parentNode
+                );
+              }
+            }
           }
-        
-          // Clear the selected node
+
+          // 🔹 Remove from nodeMap
+          nodeMap.value.delete(selectedKey);
+
+          // 🔹 Clear selection
           nodeSelected.value = null;
-
-        })
-        .catch(function (error) {
-          // handle error
-          console.error('Error deleting node:', error);
-          networkErrorDialogMessage.value = `Error deleting node. URL: ${url}. Error: ${error.message}`;
-          networkErrorDialogVisible.value = true;
-          newNodeDialogVisible.value = false;
-        })
-        .finally(function () {        
           deleteNodeDialogVisible.value = false;
+        })
+        .catch((error) => {
+          console.error('Error deleting node:', error);
+          networkErrorDialogMessage.value =
+            `Error deleting node. URL: ${url}. Error: ${error.message}`;
+          networkErrorDialogVisible.value = true;
         });
-
-      
-      }
-      deleteNodeDialogVisible.value = false;      
     };
 
 
