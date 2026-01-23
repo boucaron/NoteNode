@@ -143,6 +143,7 @@
             'col-12'
           ]"
           class="relative"
+          style="height: calc(100vh - 96px); overflow-y: auto;"
         >
           <div class="q-pa-sm">
             <q-expansion-item default-opened icon="edit" :label="currentNote?.title">
