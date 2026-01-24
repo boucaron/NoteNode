@@ -120,6 +120,22 @@
                   </span>
                 </q-td>
               </template>
+
+
+               <!-- Custom cell for name -->
+              <template v-slot:body-cell-title="props">
+                <q-td>
+                  <span>
+                    {{ props.row.title }}
+
+                    <q-tooltip>
+                      {{ formatShortDate(props.row.createDate) }} 
+                      {{ props.row.active}}
+                    </q-tooltip>
+                  </span>
+                </q-td>
+              </template>
+
             </q-table>
 
             <div class="q-mt-sm">
@@ -676,13 +692,13 @@
             align: 'left',
             sortable: true
           },
-          {
+        /*  {
             name: 'createDate',
             label: 'Created At',
             field: (row: Note) => row.createDate,
             align: 'left',
             sortable: true
-          }
+          } */
         ]);
 
 
