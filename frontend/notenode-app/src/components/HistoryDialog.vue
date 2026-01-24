@@ -1,7 +1,7 @@
 <template>
     <!-- HISTORY -->
     <q-dialog v-model="historyDialogVisible">
-      <q-card style="width: 50vw; max-width: 95vw;">
+      <q-card style="width: 90vw; max-width: 95vw;">
         <q-card-section class="text-h6">History</q-card-section>
 
         <div class="row">
