@@ -324,7 +324,7 @@
 
     <!-- ATTACHMENTS -->
     <q-dialog v-model="attachmentDialogVisible">
-      <q-card style="width: 80vw; max-width: 95vw;">
+      <q-card style="width: 90vw; max-width: 95vw;">
         <q-card-section class="text-h6">Attachments and Uploads</q-card-section>
 
         <q-table
