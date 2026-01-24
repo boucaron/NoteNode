@@ -166,6 +166,7 @@
             <q-expansion-item default-opened icon="edit" :label="currentNote?.title">
               <div id="vditor"></div>
 
+              <!--
               <div class="q-mt-sm">
                 <q-btn
                   flat
@@ -174,8 +175,9 @@
                   @click="handleSaveNote"
                 >
                   <q-tooltip>Save item (Alt+W/Cmd+W)</q-tooltip>
-                </q-btn>
+                </q-btn>               
               </div>
+               -->
             </q-expansion-item>
           </div>
         </div>
