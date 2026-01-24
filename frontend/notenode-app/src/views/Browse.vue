@@ -95,7 +95,8 @@
               :nodes="treeData"
               node-key="key"
               v-model:selected="selectedKeys"
-              @update:selected="onNodeSelect"             
+              @update:selected="onNodeSelect" 
+              dense            
             />
           </q-expansion-item>
 
