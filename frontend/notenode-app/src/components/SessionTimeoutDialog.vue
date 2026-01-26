@@ -63,7 +63,7 @@ onUnmounted(() => {
       </q-card-section>
 
       <q-card-actions align="right">
-        <q-btn
+        <q-btn dense size="md"
           v-if="!isSessionExpired"
           label="Extend Session"
           icon="refresh"
@@ -71,7 +71,7 @@ onUnmounted(() => {
           flat
           @click="onExtendSession"
         />
-        <q-btn
+        <q-btn dense size="md"
           v-else
           label="Re-login"
           icon="login"

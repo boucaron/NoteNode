@@ -10,6 +10,7 @@
       outline
       icon="mdi-github"
       label="GitHub"
+      dense size="md"
       @click="goToGitHub"
     />
   </div>
