@@ -8,7 +8,7 @@
       <!-- Toolbar: Sidebar toggle + App title + menus -->
       <div class="row items-center q-gutter-sm">
         <!-- Sidebar toggle -->
-        <q-btn flat dense round icon="menu" @click="toggleSidebar" aria-label="Toggle sidebar" />
+        <q-btn  size="md" flat dense round icon="menu" @click="toggleSidebar" aria-label="Toggle sidebar" />
 
         <!-- App title -->
         <q-toolbar-title class="text-subtitle2">NoteNode</q-toolbar-title>
@@ -43,7 +43,7 @@
         </div>
 
         <!-- AI toggle -->
-        <q-btn flat dense round icon="lightbulb" @click="toggleAssistant" title="Toggle AI" />
+        <q-btn size="md" flat dense round icon="lightbulb" @click="toggleAssistant" title="Toggle AI" />
       </div>
 
       <!-- Full-width search bar -->
@@ -144,6 +144,8 @@
                 icon="history"
                 label="History"
                 @click="handleHistory"
+                dense
+                size="md"
               >
                 <q-tooltip>History of the note</q-tooltip>
               </q-btn>
@@ -173,6 +175,8 @@
                   icon="save"
                   label="Save"
                   @click="handleSaveNote"
+                  size="md"
+                  dense
                 >
                   <q-tooltip>Save item (Alt+W/Cmd+W)</q-tooltip>
                 </q-btn>               
@@ -220,8 +224,8 @@
         </q-card-section>
 
         <q-card-actions align="right">
-          <q-btn flat label="Cancel" @click="cancelNoteRename" />
-          <q-btn flat label="Confirm" color="primary" @click="confirmNoteRename" />
+          <q-btn dense size="md" flat label="Cancel" @click="cancelNoteRename" />
+          <q-btn dense size="md" flat label="Confirm" color="primary" @click="confirmNoteRename" />
         </q-card-actions>
       </q-card>
     </q-dialog>
@@ -237,8 +241,8 @@
         </q-card-section>
 
         <q-card-actions align="right">
-          <q-btn flat label="Cancel" @click="cancelNewNote" />
-          <q-btn flat label="Confirm" color="primary" @click="confirmNewNote" />
+          <q-btn dense size="md" flat label="Cancel" @click="cancelNewNote" />
+          <q-btn dense size="md" flat label="Confirm" color="primary" @click="confirmNewNote" />
         </q-card-actions>
       </q-card>
     </q-dialog>
@@ -255,8 +259,8 @@
         </q-card-section>
 
         <q-card-actions align="right">
-          <q-btn flat label="Cancel" @click="cancelDeleteNote" />
-          <q-btn flat label="Confirm" color="primary" @click="confirmDeleteNote" />
+          <q-btn dense size="md" flat label="Cancel" @click="cancelDeleteNote" />
+          <q-btn dense size="md" flat label="Confirm" color="primary" @click="confirmDeleteNote" />
         </q-card-actions>
       </q-card>
     </q-dialog>
@@ -272,8 +276,8 @@
         </q-card-section>
 
         <q-card-actions align="right">
-          <q-btn flat label="Cancel" @click="cancelNewNode" />
-          <q-btn flat label="Confirm" color="primary" @click="confirmNewNode" />
+          <q-btn dense size="md" flat label="Cancel" @click="cancelNewNode" />
+          <q-btn dense size="md" flat label="Confirm" color="primary" @click="confirmNewNode" />
         </q-card-actions>
       </q-card>
     </q-dialog>
@@ -290,8 +294,8 @@
         </q-card-section>
 
         <q-card-actions align="right">
-          <q-btn flat label="Cancel" @click="cancelDeleteNode" />
-          <q-btn flat label="Confirm" color="primary" @click="confirmDeleteNode" />
+          <q-btn dense size="md" flat label="Cancel" @click="cancelDeleteNode" />
+          <q-btn dense size="md" flat label="Confirm" color="primary" @click="confirmDeleteNode" />
         </q-card-actions>
       </q-card>
     </q-dialog>
@@ -307,8 +311,8 @@
         </q-card-section>
 
         <q-card-actions align="right">
-          <q-btn flat label="Cancel" @click="cancelNodeRename" />
-          <q-btn flat label="Confirm" color="primary" @click="confirmNodeRename" />
+          <q-btn dense size="md" flat label="Cancel" @click="cancelNodeRename" />
+          <q-btn dense size="md" flat label="Confirm" color="primary" @click="confirmNodeRename" />
         </q-card-actions>
       </q-card>
     </q-dialog>
@@ -348,8 +352,8 @@
         </q-table>
 
         <q-card-actions align="right">
-          <q-btn flat label="Close" @click="closeDialogAttachment" />
-          <q-btn flat label="Insert" color="primary" @click="insertDialogAttachment" />
+          <q-btn dense size="md" flat label="Close" @click="closeDialogAttachment" />
+          <q-btn dense size="md" flat label="Insert" color="primary" @click="insertDialogAttachment" />
         </q-card-actions>
       </q-card>
     </q-dialog>
