@@ -29,6 +29,8 @@ import java.util.Map;
 
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseCookie;
+
+import java.net.URI;
 import java.time.Duration;
 
 // TODO: remove not needed
@@ -49,17 +51,7 @@ public class AuthController {
                     .body(Map.of("error", "User is not authenticated"));
         }
 
-        if (authentication instanceof JwtAuthenticationToken jwtToken) {
-            // Return the JWT token claims
-            return ResponseEntity.ok(Map.of(
-                    "status", "authenticated",
-                    "username", jwtToken.getName(),
-                    "token", jwtToken.getToken().getTokenValue(),
-                    "authorities", jwtToken.getAuthorities(),
-                    "claims", jwtToken.getTokenAttributes()
-            ));
-        }
-         else if (authentication instanceof OAuth2AuthenticationToken oauth2Token) {
+        if (authentication instanceof OAuth2AuthenticationToken oauth2Token) {
             // Handle OAuth2 Authentication
             Map<String, Object> oauth2Details = new HashMap<>();
             oauth2Details.put("status", "authenticated");
@@ -129,25 +121,20 @@ public class AuthController {
             }
 
             */
-            return ResponseEntity.ok(oauth2Details);
-        } 
-        else if (authentication instanceof UsernamePasswordAuthenticationToken usernamePasswordToken) {
-            // Handle cases where basic auth or other types of authentication are used
-            return ResponseEntity.ok(Map.of(
-                    "status", "authenticated",
-                    "username", usernamePasswordToken.getName(),
-                    "authorities", usernamePasswordToken.getAuthorities().toString(),
-                    "details", usernamePasswordToken.getDetails().toString()
-            ));
+
+            if ( redirect != null && !redirect.isEmpty()) {
+                return ResponseEntity
+                        .status(HttpStatus.FOUND)
+                        .location(URI.create(redirect))
+                        .build();
+            } else {
+                 return ResponseEntity.status(HttpStatus.OK)
+                 .body(Map.of("ok", "User is authenticated"));
+            }
         } 
         else {
-            // Handle other Authentication types
-            return ResponseEntity.ok(Map.of(
-                    "status", "authenticated",
-                    "type", authentication.getClass().getSimpleName(),
-                    "username", authentication.getName(),
-                    "authorities", authentication.getAuthorities().toString()
-            ));
+              return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(Map.of("error", "User is not authenticated - no such auth"));
         }
     }
 }
