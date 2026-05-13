@@ -93,12 +93,15 @@ public class AuthController {
             }
              */
 
+            // NOT NEEDED !
+            /*
             // Extract the Access Token (JWT) from OAuth2AuthorizedClient
             String accessTokenValue = authorizedClient.getAccessToken().getTokenValue();
 
 
+            
             // Set tokens in HTTP-only cookies
-           ResponseCookie idTokenCookie = ResponseCookie.from("notenode_id_token", idToken.getTokenValue())
+            ResponseCookie idTokenCookie = ResponseCookie.from("notenode_id_token", idToken.getTokenValue())
             .httpOnly(true)
             .secure(false) // true in production
             .path("/")
@@ -125,7 +128,7 @@ public class AuthController {
                 .build();
             }
 
-            
+            */
             return ResponseEntity.ok(oauth2Details);
         } 
         else if (authentication instanceof UsernamePasswordAuthenticationToken usernamePasswordToken) {
