@@ -1,6 +1,7 @@
 package com.notenode.backend.controller;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseCookie;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
 
@@ -25,6 +26,10 @@ import org.springframework.security.oauth2.jwt.Jwt;
 
 import java.util.HashMap;
 import java.util.Map;
+
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.ResponseCookie;
+import java.time.Duration;
 
 // TODO: remove not needed
 import com.notenode.backend.exception.UnauthorizedException;
@@ -93,22 +98,25 @@ public class AuthController {
 
 
             // Set tokens in HTTP-only cookies
-            Cookie idTokenCookie = new Cookie("notenode_id_token", idToken.getTokenValue());
-           // idTokenCookie.setHttpOnly(true);
-            idTokenCookie.setHttpOnly(false);
-            idTokenCookie.setSecure(false); // Ensure you're using HTTPS in production (false for debug)
-            idTokenCookie.setPath("/");
-            idTokenCookie.setMaxAge(3600 * 8);  // 8 hours expiration
+           ResponseCookie idTokenCookie = ResponseCookie.from("notenode_id_token", idToken.getTokenValue())
+            .httpOnly(true)
+            .secure(false) // true in production
+            .path("/")
+            .maxAge(Duration.ofHours(8))
+            .sameSite("Lax")
+            .build();
 
-            Cookie accessTokenCookie = new Cookie("notenode_access_token", accessTokenValue);
-            // accessTokenCookie.setHttpOnly(true);
-            accessTokenCookie.setHttpOnly(false);
-            accessTokenCookie.setSecure(false); // Ensure you're using HTTPS in production (false for debug)
-            accessTokenCookie.setPath("/");
-            accessTokenCookie.setMaxAge(3600 * 8);  // 8 hours expiration
-            
-            response.addCookie(idTokenCookie);
-            response.addCookie(accessTokenCookie);
+            response.addHeader(HttpHeaders.SET_COOKIE, idTokenCookie.toString());
+
+           ResponseCookie accessTokenCookie = ResponseCookie.from("notenode_access_token", accessTokenValue)
+            .httpOnly(true)
+            .secure(false)
+            .path("/")
+            .maxAge(Duration.ofHours(8))
+            .sameSite("Lax")
+            .build();
+
+            response.addHeader(HttpHeaders.SET_COOKIE, accessTokenCookie.toString());
 
             // If a "redirect" parameter is provided, redirect to the specified URL
             if (redirect != null && !redirect.isEmpty()) {
