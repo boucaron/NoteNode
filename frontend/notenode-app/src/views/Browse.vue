@@ -90,7 +90,8 @@
           class="col-3 q-pa-sm"
           style="border-right: 1px solid var(--q-gray-4)"
         >
-          <q-expansion-item expand-separator default-opened icon="folder" label="Tree Nodes">
+          <q-expansion-item dense dense-toggle          
+            expand-separator default-opened icon="folder" label="Tree Nodes">
             <q-tree ref="treeRef"
               :nodes="treeData"
               node-key="key"
@@ -100,7 +101,8 @@
             />
           </q-expansion-item>
 
-          <q-expansion-item expand-separator default-opened icon="description" label="Notes">
+          <q-expansion-item dense dense-toggle
+            expand-separator default-opened icon="description" label="Notes">
             <!-- Notes Table -->
             <q-table
               :rows="notesData"
@@ -165,7 +167,8 @@
           style="height: calc(100vh - 128px); overflow-y: auto;"
         >
           <div class="q-pa-sm">
-            <q-expansion-item default-opened icon="edit" :label="currentNote?.title">
+            <q-expansion-item dense dense-toggle
+                default-opened icon="edit" :label="currentNote?.title">
               <div id="vditor"></div>
 
               <!--
