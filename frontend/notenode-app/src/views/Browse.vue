@@ -147,7 +147,7 @@
                 label="History"
                 @click="handleHistory"
                 dense
-                size="md"
+                size="sm"
               >
                 <q-tooltip>History of the note</q-tooltip>
               </q-btn>

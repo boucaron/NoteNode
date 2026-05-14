@@ -30,7 +30,7 @@
         </div>
 
         <q-card-actions align="right">
-          <q-btn dense size="md" flat label="Close" @click="closeDialogHistory" />
+          <q-btn dense size="sm" flat label="Close" @click="closeDialogHistory" />
         </q-card-actions>
       </q-card>
     </q-dialog>
