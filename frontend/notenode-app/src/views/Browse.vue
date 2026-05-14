@@ -8,7 +8,7 @@
       <!-- Toolbar: Sidebar toggle + App title + menus -->
       <div class="row items-center q-gutter-sm">
         <!-- Sidebar toggle -->
-        <q-btn  size="md" flat dense round icon="menu" @click="toggleSidebar" aria-label="Toggle sidebar" />
+        <q-btn  size="sm" flat dense round icon="menu" @click="toggleSidebar" aria-label="Toggle sidebar" />
 
         <!-- App title -->
         <q-toolbar-title class="text-subtitle2">NoteNode</q-toolbar-title>
