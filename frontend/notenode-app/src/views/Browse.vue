@@ -43,7 +43,7 @@
         </div>
 
         <!-- AI toggle -->
-        <q-btn size="md" flat dense round icon="lightbulb" @click="toggleAssistant" title="Toggle AI" />
+        <q-btn size="sm" flat dense round icon="lightbulb" @click="toggleAssistant" title="Toggle AI" />
       </div>
 
       <!-- Full-width search bar -->
