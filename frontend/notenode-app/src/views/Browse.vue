@@ -1411,13 +1411,18 @@
         newNoteDialogVisible.value = false;
         return;
       }
+      if ( !nodeSelected || !nodeSelected.value || 
+            !nodeSelected.value.data || !nodeSelected.value.data.id) {
+        alert('Please select a node before');
+        return;
+      }
 
       const note : Note = {
               id: null,
               title: newNoteInput.value,
               content: '',
               createDate: new Date().toISOString(),
-              parentNotenodeId: nodeSelected.value.id, //selected parent
+              parentNotenodeId: nodeSelected.value.data.id, //selected parent
               active: true
             };
 
