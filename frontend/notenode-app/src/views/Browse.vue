@@ -58,7 +58,7 @@
           class="col"
         >
           <template v-slot:prepend>
-            <q-icon name="search" />
+            <q-icon size="xs"  name="search" />
           </template>
 
           <q-menu v-if="filteredSuggestions.length > 0">
