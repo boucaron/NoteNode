@@ -39,10 +39,10 @@ spring:
             redirect-uri: "{baseUrl}/login/oauth2/code/keycloak"
         provider:
           keycloak:
-            issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8081/realms/notenode}
+            issuer-uri: ${KEYCLOAK_ISSUER_URI:http://192.168.178.32:8081/realms/notenode}
       resourceserver:
         jwt:
-          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8081/realms/notenode}
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://192.168.178.32:8081/realms/notenode}
   logging:
     level:
       org.springframework.security: DEBUG
