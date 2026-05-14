@@ -25,8 +25,8 @@
             auto-close
             size="sm"
           >
-            <q-list padding class="q-pa-none text-body2">
-              <q-item
+            <q-list padding class="q-pa-none text-caption">
+              <q-item dense
                 v-for="item in menu.items"
                 :key="item.label"
                 clickable
@@ -36,7 +36,7 @@
                 <q-item-section avatar>
                   <q-icon :name="item.icon" size="16px" />
                 </q-item-section>
-                <q-item-section class="text-body2">{{ item.label }}</q-item-section>
+                <q-item-section class="text-caption">{{ item.label }}</q-item-section>
               </q-item>
             </q-list>
           </q-btn-dropdown>
