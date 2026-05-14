@@ -90,8 +90,8 @@
           class="col-3 q-pa-sm"
           style="border-right: 1px solid var(--q-gray-4)"
         >
-          <q-expansion-item dense dense-toggle          
-            expand-separator default-opened icon="folder" label="Tree Nodes">
+          <q-expansion-item dense dense-toggle  class="q-pa-sm text-caption"       
+            expand-separator default-opened icon="folder" label="Tree Nodes" size="xs">
             <q-tree ref="treeRef"
               :nodes="treeData"
               node-key="key"
@@ -101,7 +101,7 @@
             />
           </q-expansion-item>
 
-          <q-expansion-item dense dense-toggle
+          <q-expansion-item dense dense-toggle class="q-pa-sm text-caption" 
             expand-separator default-opened icon="description" label="Notes">
             <!-- Notes Table -->
             <q-table
@@ -2228,6 +2228,11 @@
 .vditor--dark {
   /* --panel-background-color: #d1d1d1; */ /* Light gray background for better contrast */
   --panel-background-color: #2F363D; /* Very dark gray background - same color as editing */
+}
+
+/* Quasar customization for q-item-section for the icons */
+:deep(.q-item__section--side > .q-icon) {
+  font-size: 18px;
 }
 
   </style>
