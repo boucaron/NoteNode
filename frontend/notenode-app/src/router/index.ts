@@ -5,12 +5,8 @@ import Home from '../views/Home.vue'
 import Browse from '../views/Browse.vue'
 import NotFoundPage from '../views/NotFoundPage.vue'
 
-import { jwtDecode } from 'jwt-decode'
-
-import { useUserStore } from '../stores/userStore'
 import { useSessionStore } from '../stores/session'
 
-import { hasRequiredCookies, getCookie, removeCookie } from '../services/cookieTools'
 
 const routes = [
   { path: '/', name: 'default', component: Home },

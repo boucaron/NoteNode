@@ -1,9 +1,6 @@
 <template>
   <q-layout view="hHh lpR fFf">
 
-    <!-- Global session timeout dialog -->
-    <SessionTimeoutDialog />
-
     <!-- Main page content -->
     <q-page-container class="column">
 
@@ -21,25 +18,14 @@
 <script lang="ts">
 import { defineComponent, onMounted } from "vue";
 import Footer from "./components/Footer.vue";
-import SessionTimeoutDialog from "./components/SessionTimeoutDialog.vue";
-import { useSessionStore } from "./stores/session";
 
 
 export default defineComponent({
   name: "App",
   components: {
-    Footer,
-    SessionTimeoutDialog,
+    Footer,    
   },
-  setup() {
-    const sessionStore = useSessionStore();
-
-    onMounted(() => {
-      sessionStore.startSessionTimer(30 * 60 * 1000);
-    });
-
-    return {};
-  },
+  
 });
 </script>
 
