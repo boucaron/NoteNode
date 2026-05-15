@@ -141,8 +141,8 @@
 
     </div>
 
-      <!-- Main Layout -->
-      <div class="row q-pa-none q-ma-none">
+      <!-- DESKTOP: Main Layout -->
+      <div class="row q-pa-none q-ma-none  gt-sm">
 
         <!-- Sidebar -->
         <div
@@ -260,8 +260,116 @@
           <p>I am your assistant!</p>
         </div>
       </div>
+
+      <!-- MOBILE  Main Layout -->
+      <div class="row q-pa-none q-ma-none  lt-sm">
+      <div v-if="mobileMode === 'tree'">
+        <!-- Sidebar -->
+        <div
+          v-show="showSidebar"
+          class="q-pa-sm"
+          style="border-right: 1px solid var(--q-gray-4)"
+        >
+          <q-expansion-item dense dense-toggle  class="q-pa-sm text-caption"       
+            expand-separator default-opened icon="folder" label="Tree Nodes" size="xs">
+            <q-tree ref="treeRef"
+              :nodes="treeData"
+              node-key="key"
+              v-model:selected="selectedKeys"
+              @update:selected="onNodeSelect" 
+              dense            
+            />
+          </q-expansion-item>
+
+          <q-expansion-item dense dense-toggle class="q-pa-sm text-caption" 
+            expand-separator default-opened icon="description" label="Notes">
+            <!-- Notes Table -->
+            <q-table
+              :rows="notesData"
+              :columns="noteColumns"
+              row-key="id"
+              dense
+              selection="single"
+              v-model:selected="selectedNote"
+              @row-click="onRowClick"
+              @selection="onNoteSelection"
+            >
+              <!-- Custom cell for createDate -->
+              <template v-slot:body-cell-createDate="props">
+                <q-td>
+                  <span :title="props.row.createDate">
+                    {{ formatShortDate(props.row.createDate) }}
+                  </span>
+                </q-td>
+              </template>
+
+
+               <!-- Custom cell for name -->
+              <template v-slot:body-cell-title="props">
+                <q-td>
+                  <span>
+                    {{ props.row.title }}
+
+                    <q-tooltip>
+                      {{ formatShortDate(props.row.createDate) }} 
+                      {{ props.row.active}}
+                    </q-tooltip>
+                  </span>
+                </q-td>
+              </template>
+
+            </q-table>
+
+            <div class="q-mt-sm">
+              <q-btn
+                flat
+                icon="history"
+                label="History"
+                @click="handleHistory"
+                dense
+                size="sm"
+              >
+                <q-tooltip>History of the note</q-tooltip>
+              </q-btn>
+            </div>
+          </q-expansion-item>
+        </div>
+      </div>
+
+        <!-- Editor -->
+        <div v-show="mobileMode === 'editor'">
+        <div
+         class="q-pa-sm relative"
+          style="height: calc(100vh - 128px); overflow-y: auto;"
+        >
+          <div class="q-pa-sm">
+            <q-expansion-item dense dense-toggle
+                default-opened icon="edit" :label="currentNote?.title">
+              <div id="vditorMobile"></div>                       
+            </q-expansion-item>
+          </div>
+        </div>
+        </div>
+
+        <!-- AI Assistant Panel -->
+        <div v-show="mobileMode === 'assistant'">
+        <div
+          v-if="showAssistant"         
+          class="relative bg-grey-2 q-pa-sm"
+        >
+          <p>I am your assistant!</p>
+        </div>
+        </div>
+
+      </div>
+
     </q-card>
     </div>
+
+
+   
+
+
 
     <!-- 🛑 DIALOGS COME NEXT (PART 2) -->
     <!-- ABOUT -->
@@ -546,14 +654,24 @@
         const user = ref('');
 
         const mobileMenuOpen = ref(false);
+        const mobileMode = ref('tree');
 
         /** BEGIN SIDE BAR STUFF */      
         const showSidebar = ref(true)
         const showAssistant = ref(false);
         const sidebarWidth = ref(300) // Initial width in px
 
-        const toggleSidebar = () => {
-          showSidebar.value = !showSidebar.value
+        const toggleSidebar = () => {     
+          const isMobile = $q.screen.lt.md;     
+          if ( !isMobile ) {
+            showSidebar.value = !showSidebar.value;
+            return;
+          }
+
+        // MOBILE MODE SWITCH
+          if (mobileMode.value === 'tree') mobileMode.value = 'editor'
+          else if (mobileMode.value === 'editor') mobileMode.value = 'assistant'
+          else mobileMode.value = 'tree'
         }
 
         // Resizing logic
@@ -1032,7 +1150,7 @@
         ];
 
 
-const mobileToolbar = [
+        const mobileToolbar = [
           {
             hotkey: '',
             name: 'save',
@@ -1106,9 +1224,11 @@ const mobileToolbar = [
 
       const isMobile = $q.screen.lt.md;
       const toolbar = isMobile ? mobileToolbar: desktopToolbar;
+      const vditorInstanceName = isMobile ? 'vditorMobile': 'vditor';
+
 
       // Initialize Vditor and assign it to vditorInstance
-      vditorInstance.value = new Vditor('vditor', {
+      vditorInstance.value = new Vditor(vditorInstanceName, {
         value: '# Loading', // Initial value
         height: 'auto',
         lang: 'en_US',
@@ -2334,7 +2454,8 @@ const mobileToolbar = [
       isDark,
       onNoteSelection,
       mobileMenuOpen,
-      handleMobileAction
+      handleMobileAction,
+      mobileMode
     };
     },
   });
