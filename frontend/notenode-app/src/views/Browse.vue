@@ -95,7 +95,7 @@
                     :key="item.label"
                     clickable
                     v-ripple
-                    @click="handleMobileAction(item)"
+                   @click="item.command && item.command()"
                   >
                     <q-item-section avatar>
                       <q-icon :name="item.icon" />
@@ -273,7 +273,7 @@
 
       <!-- MOBILE  Main Layout -->
       <div class="row q-pa-none q-ma-none  lt-sm">
-      <div v-if="mobileMode === 'tree'">
+      <div v-show="mobileMode === 'tree'">
         <!-- Sidebar -->
         <div
           v-show="showSidebar"
@@ -2372,13 +2372,7 @@
   }
 
 
-  function handleMobileAction(item) {
-    mobileMenuOpen.value = false
-
-    if (item.command) {
-      item.command()
-    }
-  }
+  
   const modeLabel = computed(() => {
     const isMobile = $q.screen.lt.md;     
     if (!isMobile) return 'Desktop'
@@ -2474,8 +2468,7 @@
       showAssistant,
       isDark,
       onNoteSelection,
-      mobileMenuOpen,
-      handleMobileAction,
+      mobileMenuOpen,      
       mobileMode,
       modeLabel
     };
