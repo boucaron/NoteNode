@@ -19,7 +19,17 @@
         <!-- Sidebar toggle -->
         <q-btn  size="sm" flat dense round icon="menu" @click="toggleSidebar" aria-label="Toggle sidebar" />
         <!-- App title -->
-        <q-toolbar-title class="text-subtitle2">NoteNode</q-toolbar-title>
+        <q-toolbar-title class="text-subtitle2">NoteNode
+          <q-chip
+            dense
+            size="sm"
+            class="q-ml-sm"
+            color="grey-3"
+            text-color="dark"
+          >
+            {{ modeLabel }}
+          </q-chip>
+        </q-toolbar-title>
 
         <!-- Desktop - Top menus -->
         <div class="row q-gutter-sm items-center gt-sm">
@@ -51,7 +61,7 @@
         </div>
 
         <!-- AI toggle -->
-        <q-btn size="sm" flat dense round icon="lightbulb" @click="toggleAssistant" title="Toggle AI" />
+        <q-btn class="gt-sm"  size="sm" flat dense round icon="lightbulb" @click="toggleAssistant" title="Toggle AI" />
       </div>
 
       <!-- Mobile - Drawer -->
@@ -2363,12 +2373,23 @@
 
 
   function handleMobileAction(item) {
-  mobileMenuOpen.value = false
+    mobileMenuOpen.value = false
 
-  if (item.command) {
-    item.command()
+    if (item.command) {
+      item.command()
+    }
   }
-}
+  const modeLabel = computed(() => {
+    const isMobile = $q.screen.lt.md;     
+    if (!isMobile) return 'Desktop'
+
+    switch (mobileMode.value) {
+      case 'tree': return 'Tree'
+      case 'editor': return 'Editor'
+      case 'assistant': return 'AI'
+      default: return ''
+    }
+  })
     
 
     return {
@@ -2455,7 +2476,8 @@
       onNoteSelection,
       mobileMenuOpen,
       handleMobileAction,
-      mobileMode
+      mobileMode,
+      modeLabel
     };
     },
   });
