@@ -151,7 +151,7 @@
     </div>
 
       <!-- DESKTOP: Main Layout -->
-      <div class="row q-pa-none q-ma-none  gt-sm">
+      <div class="row q-pa-none q-ma-none gt-sm">
 
         <!-- Sidebar -->
         <div
@@ -272,78 +272,78 @@
 
       <!-- MOBILE  Main Layout -->
       <div class="row q-pa-none q-ma-none lt-sm">
-      <div v-show="mobileMode === 'tree'">
-        <!-- Sidebar -->
-        <div
-          v-show="showSidebar"
-          class="q-pa-sm"
-          style="border-right: 1px solid var(--q-gray-4)"
-        >
-          <q-expansion-item dense dense-toggle  class="q-pa-sm text-caption"       
-            expand-separator default-opened icon="folder" label="Tree Nodes" size="xs">
-            <q-tree ref="treeRef"
-              :nodes="treeData"
-              node-key="key"
-              v-model:selected="selectedKeys"
-              @update:selected="onNodeSelect" 
-              dense            
-            />
-          </q-expansion-item>
+        <div v-show="mobileMode === 'tree'">
+          <!-- Sidebar -->
+          <div
+            v-show="showSidebar"
+            class="q-pa-sm"
+            style="border-right: 1px solid var(--q-gray-4)"
+          >
+            <q-expansion-item dense dense-toggle  class="q-pa-sm text-caption"       
+              expand-separator default-opened icon="folder" label="Tree Nodes" size="xs">
+              <q-tree ref="treeRef"
+                :nodes="treeData"
+                node-key="key"
+                v-model:selected="selectedKeys"
+                @update:selected="onNodeSelect" 
+                dense            
+              />
+            </q-expansion-item>
 
-          <q-expansion-item dense dense-toggle class="q-pa-sm text-caption" 
-            expand-separator default-opened icon="description" label="Notes">
-            <!-- Notes Table -->
-            <q-table
-              :rows="notesData"
-              :columns="noteColumns"
-              row-key="id"
-              dense
-              selection="single"
-              v-model:selected="selectedNote"
-              @row-click="onRowClick"
-              @selection="onNoteSelection"
-            >
-              <!-- Custom cell for createDate -->
-              <template v-slot:body-cell-createDate="props">
-                <q-td>
-                  <span :title="props.row.createDate">
-                    {{ formatShortDate(props.row.createDate) }}
-                  </span>
-                </q-td>
-              </template>
-
-
-               <!-- Custom cell for name -->
-              <template v-slot:body-cell-title="props">
-                <q-td>
-                  <span>
-                    {{ props.row.title }}
-
-                    <q-tooltip>
-                      {{ formatShortDate(props.row.createDate) }} 
-                      {{ props.row.active}}
-                    </q-tooltip>
-                  </span>
-                </q-td>
-              </template>
-
-            </q-table>
-
-            <div class="q-mt-sm">
-              <q-btn
-                flat
-                icon="history"
-                label="History"
-                @click="handleHistory"
+            <q-expansion-item dense dense-toggle class="q-pa-sm text-caption" 
+              expand-separator default-opened icon="description" label="Notes">
+              <!-- Notes Table -->
+              <q-table
+                :rows="notesData"
+                :columns="noteColumns"
+                row-key="id"
                 dense
-                size="sm"
+                selection="single"
+                v-model:selected="selectedNote"
+                @row-click="onRowClick"
+                @selection="onNoteSelection"
               >
-                <q-tooltip>History of the note</q-tooltip>
-              </q-btn>
-            </div>
-          </q-expansion-item>
+                <!-- Custom cell for createDate -->
+                <template v-slot:body-cell-createDate="props">
+                  <q-td>
+                    <span :title="props.row.createDate">
+                      {{ formatShortDate(props.row.createDate) }}
+                    </span>
+                  </q-td>
+                </template>
+
+
+                <!-- Custom cell for name -->
+                <template v-slot:body-cell-title="props">
+                  <q-td>
+                    <span>
+                      {{ props.row.title }}
+
+                      <q-tooltip>
+                        {{ formatShortDate(props.row.createDate) }} 
+                        {{ props.row.active}}
+                      </q-tooltip>
+                    </span>
+                  </q-td>
+                </template>
+
+              </q-table>
+
+              <div class="q-mt-sm">
+                <q-btn
+                  flat
+                  icon="history"
+                  label="History"
+                  @click="handleHistory"
+                  dense
+                  size="sm"
+                >
+                  <q-tooltip>History of the note</q-tooltip>
+                </q-btn>
+              </div>
+            </q-expansion-item>
+          </div>
         </div>
-      </div>
 
         <!-- Editor -->
         <div v-show="mobileMode === 'editor'">
