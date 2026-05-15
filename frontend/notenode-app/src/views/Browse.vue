@@ -271,7 +271,7 @@
       </div>
 
       <!-- MOBILE  Main Layout -->
-      <div class="row q-pa-none q-ma-none lt-sm">
+      <div class="row q-pa-none q-ma-none lt-md">
         <div v-show="mobileMode === 'tree'">
           <!-- Sidebar -->
           <div
