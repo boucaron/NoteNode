@@ -56,53 +56,55 @@
 
       <!-- Mobile - Drawer -->
          <q-drawer
-    v-model="mobileMenuOpen"
-    side="left"
-    overlay
-    behavior="mobile"
-    bordered
-    :width="260"
-  >
-    <q-list padding>
-
-      <template
-        v-for="menu in modelItems"
-        :key="menu.label"
-      >
-
-        <q-expansion-item
-          :icon="menu.icon"
-          :label="menu.label"
-          expand-separator
+          v-model="mobileMenuOpen"
+          side="left"
+          overlay
+          behavior="mobile"
+          bordered
+          :width="260"
+          swipe-open
+          swipe-close
         >
+          <q-list padding>
 
-          <q-list dense>
-
-            <q-item
-              v-for="item in menu.items"
-              :key="item.label"
-              clickable
-              v-ripple
-              @click="handleMobileAction(item)"
+            <template
+              v-for="menu in modelItems"
+              :key="menu.label"
             >
-              <q-item-section avatar>
-                <q-icon :name="item.icon" />
-              </q-item-section>
 
-              <q-item-section>
-                {{ item.label }}
-              </q-item-section>
+              <q-expansion-item
+                :icon="menu.icon"
+                :label="menu.label"
+                expand-separator
+              >
 
-            </q-item>
+                <q-list dense>
+
+                  <q-item
+                    v-for="item in menu.items"
+                    :key="item.label"
+                    clickable
+                    v-ripple
+                    @click="handleMobileAction(item)"
+                  >
+                    <q-item-section avatar>
+                      <q-icon :name="item.icon" />
+                    </q-item-section>
+
+                    <q-item-section>
+                      {{ item.label }}
+                    </q-item-section>
+
+                  </q-item>
+
+                </q-list>
+
+              </q-expansion-item>
+
+            </template>
 
           </q-list>
-
-        </q-expansion-item>
-
-      </template>
-
-    </q-list>
-  </q-drawer>
+        </q-drawer>
 
       <!-- Full-width search bar -->
       <div class="row q-mt-sm">
