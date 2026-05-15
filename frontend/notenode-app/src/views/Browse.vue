@@ -7,14 +7,22 @@
 
       <!-- Toolbar: Sidebar toggle + App title + menus -->
       <div class="row items-center q-gutter-sm">
+       
+         <!-- Mobile drawer toggle -->
+        <q-btn
+          flat dense round
+          icon="navigation"
+          size="sm"
+          class="lt-md q-ml-xs"
+          @click="mobileMenuOpen = !mobileMenuOpen"
+        />
         <!-- Sidebar toggle -->
         <q-btn  size="sm" flat dense round icon="menu" @click="toggleSidebar" aria-label="Toggle sidebar" />
-
         <!-- App title -->
         <q-toolbar-title class="text-subtitle2">NoteNode</q-toolbar-title>
 
-        <!-- Top menus -->
-        <div class="row q-gutter-sm items-center">
+        <!-- Desktop - Top menus -->
+        <div class="row q-gutter-sm items-center gt-sm">
           <q-btn-dropdown
             v-for="menu in modelItems"
             :key="menu.label"
@@ -45,6 +53,56 @@
         <!-- AI toggle -->
         <q-btn size="sm" flat dense round icon="lightbulb" @click="toggleAssistant" title="Toggle AI" />
       </div>
+
+      <!-- Mobile - Drawer -->
+         <q-drawer
+    v-model="mobileMenuOpen"
+    side="left"
+    overlay
+    behavior="mobile"
+    bordered
+    :width="260"
+  >
+    <q-list padding>
+
+      <template
+        v-for="menu in modelItems"
+        :key="menu.label"
+      >
+
+        <q-expansion-item
+          :icon="menu.icon"
+          :label="menu.label"
+          expand-separator
+        >
+
+          <q-list dense>
+
+            <q-item
+              v-for="item in menu.items"
+              :key="item.label"
+              clickable
+              v-ripple
+              @click="handleMobileAction(item)"
+            >
+              <q-item-section avatar>
+                <q-icon :name="item.icon" />
+              </q-item-section>
+
+              <q-item-section>
+                {{ item.label }}
+              </q-item-section>
+
+            </q-item>
+
+          </q-list>
+
+        </q-expansion-item>
+
+      </template>
+
+    </q-list>
+  </q-drawer>
 
       <!-- Full-width search bar -->
       <div class="row q-mt-sm">
@@ -484,6 +542,7 @@
 
         const user = ref('');
 
+        const mobileMenuOpen = ref(false);
 
         /** BEGIN SIDE BAR STUFF */      
         const showSidebar = ref(true)
@@ -2101,6 +2160,15 @@
          
       }
   }
+
+
+  function handleMobileAction(item) {
+  mobileMenuOpen.value = false
+
+  if (item.command) {
+    item.command()
+  }
+}
     
 
     return {
@@ -2184,7 +2252,9 @@
       toggleAssistant,
       showAssistant,
       isDark,
-      onNoteSelection
+      onNoteSelection,
+      mobileMenuOpen,
+      handleMobileAction
     };
     },
   });
