@@ -1,6 +1,5 @@
 <template>
-  <div class="row q-pa-none q-ma-none">
-    <q-card flat bordered class="col-12">
+  <div class="column full-height">    
 
     <!-- Top bar -->
     <div class="q-pa-sm">
@@ -272,7 +271,7 @@
       </div>
 
       <!-- MOBILE  Main Layout -->
-      <div class="row q-pa-none q-ma-none  lt-sm">
+      <div class="row q-pa-none q-ma-none lt-sm">
       <div v-show="mobileMode === 'tree'">
         <!-- Sidebar -->
         <div
@@ -350,7 +349,7 @@
         <div v-show="mobileMode === 'editor'">
         <div
          class="q-pa-sm relative"
-          style="height: calc(100vh - 128px); overflow-y: auto;"
+           style="height: calc(100vh - 128px); overflow-y: auto;"
         >
           <div class="q-pa-sm">
             <q-expansion-item dense dense-toggle
@@ -372,9 +371,8 @@
         </div>
 
       </div>
-
-    </q-card>
-    </div>
+    
+  </div>
 
 
    
