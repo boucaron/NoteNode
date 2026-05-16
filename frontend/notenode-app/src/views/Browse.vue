@@ -276,8 +276,8 @@
           <!-- Sidebar -->
           <div
             v-show="showSidebar"
-            class="q-pa-sm"
-            style="border-right: 1px solid var(--q-gray-4)"
+            class="q-pa-sm scroll"
+             style="height: calc(-128px + 100vh); overflow-y: auto;"
           >
             <q-expansion-item dense dense-toggle  class="q-pa-sm text-caption"       
               expand-separator default-opened icon="folder" label="Tree Nodes" size="xs">
