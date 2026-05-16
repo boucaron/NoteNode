@@ -1008,6 +1008,7 @@
 
       // Optional: remove any leftover custom dark classes
       document.documentElement.classList.remove('my-app-dark')
+      document.documentElement.classList.add('my-app-day')
 
       // Vditor theme
       vditorInstance.value?.setTheme('classic')
@@ -1021,6 +1022,7 @@
       Dark.set(true)
 
       // Optional compatibility class
+      document.documentElement.classList.remove('my-app-day')
       document.documentElement.classList.add('my-app-dark')
 
       // Vditor theme
@@ -2508,6 +2510,14 @@
   --surface-ground: #1e1e1e;
   --text-color: #ffffff;
    color: #cccccc; /* Your perfect text color for dark mode */
+  /* Add transition for smooth switch */
+  transition: background-color 0.3s, color 0.3s;
+}
+.my-app-day {
+  --surface-ground: #ffffff;
+  --text-color: #000000;
+  color: #333333;
+
   /* Add transition for smooth switch */
   transition: background-color 0.3s, color 0.3s;
 }
