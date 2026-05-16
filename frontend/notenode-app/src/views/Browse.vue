@@ -444,6 +444,25 @@
       </q-card>
     </q-dialog>
 
+    <!-- MOVE NOTE-->
+      <q-dialog v-model="moveNoteDialogVisible">
+      <q-card style="width: 400px; max-width: 90vw">
+        <q-card-section class="text-h6">Move Note</q-card-section>
+
+        <!-- TODO: Add Tree to be selected -->
+        <q-card-section class="row items-center">
+          <q-icon name="warning" size="42px" color="warning" class="q-mr-md" />
+          <p>Are you sure you want to move this note?</p>
+        </q-card-section>
+
+        <q-card-actions align="right">
+          <q-btn dense size="md" flat label="Cancel" @click="cancelMoveNote" />
+          <q-btn dense size="md" flat label="Confirm" color="primary" @click="confirmMoveNote" />
+        </q-card-actions>
+      </q-card>
+    </q-dialog>
+
+
 
     <!-- NEW NODE -->
     <q-dialog v-model="newNodeDialogVisible">
@@ -754,6 +773,12 @@
                 tooltip: "Rename a note (Alt+R/Cmd+R, F2)"
               },
               {
+                label: "Move",
+                icon: "move",
+                command: () => handleMoveNote(),
+                tooltip: "Move a note"
+              },
+              {
                 label: "Save",
                 icon: "save",
                 command: () => handleSaveNote(),
@@ -860,6 +885,7 @@
       const newNoteInput = ref('')
 
       const deleteNoteDialogVisible = ref(false)
+      const moveNoteDialogVisible = ref(false);
 
       const newNodeDialogVisible = ref(false)
       const newNodeInput = ref('')
@@ -1667,6 +1693,35 @@
     };
 
 
+     
+    
+    const handleMoveNote = () => {
+      console.log('Move action triggered!');
+        if (vditorInstance.value !== undefined && vditorInstance.value !== null &&
+          currentNote.value !== null && currentNote.value !== undefined) {        
+          moveNoteDialogVisible.value = true;
+      }
+     };
+
+ const confirmMoveNote = () => {
+      console.log('ConfirmMoveNote triggered !');
+      if ( currentNote.value !== null && currentNote.value !== undefined ) {
+
+      }
+      moveNoteDialogVisible.value = false;
+    };
+
+    const cancelMoveNote= () => {
+      console.log('MoveNote canceled');
+      moveNoteDialogVisible.value = false;
+    };
+
+
+
+
+
+
+
     const handleNewNote = () => {
       console.log('NewNote action triggered!');   
         newNoteDialogVisible.value = true;      
@@ -2401,6 +2456,7 @@
       handleDeleteNote,
       handleCut,
       handleRenameNote,
+      handleMoveNote,
       handleSaveNote,      
       handleRefresh,
       modelItems,
@@ -2427,6 +2483,9 @@
       deleteNoteDialogVisible,
       cancelDeleteNote,
       confirmDeleteNote,
+      moveNoteDialogVisible,
+      cancelMoveNote,
+      confirmMoveNote,
       breadcrumbItems,
       handleNewNode,
       handleRenameNode,
