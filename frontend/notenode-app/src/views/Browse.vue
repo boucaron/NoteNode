@@ -430,7 +430,7 @@
     <!-- DELETE NOTE -->
     <q-dialog v-model="deleteNoteDialogVisible">
       <q-card style="width: 400px; max-width: 90vw">
-        <q-card-section class="text-h6">Delete Note</q-card-section>
+        <q-card-section class="text-h6">Delete Note</q-card-section>       
 
         <q-card-section class="row items-center">
           <q-icon name="warning" size="42px" color="warning" class="q-mr-md" />
@@ -449,10 +449,19 @@
       <q-card style="width: 400px; max-width: 90vw">
         <q-card-section class="text-h6">Move Note</q-card-section>
 
-        <!-- TODO: Add Tree to be selected -->
         <q-card-section class="row items-center">
           <q-icon name="warning" size="42px" color="warning" class="q-mr-md" />
-          <p>Are you sure you want to move this note?</p>
+          <p>Please select the Node where you want to move this note.</p>
+        </q-card-section>
+
+        <q-card-section class="row items-center scroll">
+          <q-tree ref="moveNoteTreeRef"
+              :nodes="moveNoteTreeData"
+              node-key="key"
+              v-model:selected="moveNoteSelectedKeys"
+              @update:selected="onMoveNoteSelect" 
+              dense            
+            />
         </q-card-section>
 
         <q-card-actions align="right">
@@ -673,10 +682,16 @@
         const searchQuery = ref('');
         const treeRef = ref();
         const treeData = ref<QTreeNode[]>([]);
-        const nodeMap = ref(new Map<string, any>())
+        const nodeMap = ref(new Map<string, any>());
         const currentNote = ref();
         const selectedKeys = ref([]); // Object to store selected node keys
         const selectedNote =ref<Note[]>([]); // Object to store selected note key
+
+        const moveNoteTreeRef = ref();
+        const moveNoteTreeData = ref<QTreeNode[]>([]);
+        const moveNoteNodeMap = ref(new Map<string, any>());        
+        const moveNoteSelectedKeys = ref([]); // Object to store selected node keys
+      
 
         const user = ref('');
 
@@ -896,6 +911,7 @@
       const renameNodeInput = ref('')
 
       const nodeSelected = ref<QTreeNode | null>(null);
+      const moveNoteNodeSelected = ref<QTreeNode | null>(null);
       const notesData = ref<Note[]>([])
 
       const isDark = ref(false)
@@ -1348,10 +1364,13 @@
           const response = await axios.get(url);
           const data: NoteNode[] = response?.data ?? [];
 
-          treeData.value = [];
+          treeData.value = [];          
           nodeMap.value.clear();
+          moveNoteTreeData.value = [];
+          moveNoteNodeMap.value.clear();
 
           const tempMap = new Map<string, QTreeNode>();
+          const moveNoteTempMap = new Map<string, QTreeNode>();
 
           // 1️⃣ Build QTreeNodes
           data.forEach((node) => {
@@ -1364,6 +1383,17 @@
             };
 
             tempMap.set(treeNode.key, treeNode);
+
+            const treeNode2: QTreeNode = {
+              key: node.id,
+              label: node.name,
+              data: node,
+              parentId: node.parentId ?? null,
+              children: []
+            };
+
+            moveNoteTempMap.set(treeNode2.key, treeNode2);
+
           });
 
           // 2️⃣ Wire parents/children
@@ -1387,12 +1417,39 @@
                 treeData.value.push(treeNode);
               }
             }
-
+           
             // 3️⃣ Keep nodeMap in sync
-            nodeMap.value.set(treeNode.key, treeNode);
+            nodeMap.value.set(treeNode.key, treeNode);          
           });
 
           console.log('Tree loaded:', treeData.value);
+
+
+          // 2️⃣ Wire parents/children
+          moveNoteTempMap.forEach((treeNode) => {
+            if (treeNode.parentId === null) {
+              // Root node
+              moveNoteTreeData.value.push(treeNode);
+            } else {
+              const parent = moveNoteTempMap.get(treeNode.parentId);
+
+              if (parent) {
+                if (!parent.children) {
+                  parent.children = [];
+                }
+                parent.children.push(treeNode);
+              } else {
+                console.warn(
+                  `Parent node ${treeNode.parentId} not found for ${treeNode.key}`
+                );
+                // Fallback: treat as root (data corruption case)
+                moveNoteTreeData.value.push(treeNode);
+              }
+            }
+           
+            // 3️⃣ Keep nodeMap in sync
+            moveNoteNodeMap.value.set(treeNode.key, treeNode);          
+          });
 
         } catch (error: any) {
           console.error('Error loading tree:', error);
@@ -1452,8 +1509,32 @@
     const onNodeUnselect = (event: any) => {
       console.log('event ' + JSON.stringify(event));
       nodeSelected.value = null;
-    }
+    };
 
+    const onMoveNoteSelect = (event: any) => {
+      console.log('onMoveNoteSelect event:', event);
+
+      if (!event) {
+        // Only clear tree selection (root context)
+        moveNoteNodeSelected.value = null;
+        return;
+      }
+
+      const key: string = event;
+
+      const node = moveNoteTreeRef.value.getNodeByKey(key);
+      if (!node) {
+        console.warn('Node not found for key:', key);
+        moveNoteNodeSelected.value = null;
+        return;
+      }
+
+      // Tree node only
+      moveNoteNodeSelected.value = node;
+
+      console.log('Fetching details for notenode ID:', node.data.id);
+
+    };
     
 
 
@@ -1706,7 +1787,12 @@
  const confirmMoveNote = () => {
       console.log('ConfirmMoveNote triggered !');
       if ( currentNote.value !== null && currentNote.value !== undefined ) {
+        if ( moveNoteNodeSelected.value === null || moveNoteNodeSelected.value === undefined ) {
+          alert("Please select a node on which to move !");
+          return;
+        }
 
+        console.log('Moving currentNode to moveNoteNodeSelected = ' + moveNoteNodeSelected.value.data.id );
       }
       moveNoteDialogVisible.value = false;
     };
@@ -2529,7 +2615,13 @@
       onNoteSelection,
       mobileMenuOpen,      
       mobileMode,
-      modeLabel
+      modeLabel,
+      moveNoteTreeData,
+      moveNoteSelectedKeys,
+      onMoveNoteSelect,
+      moveNoteNodeSelected,
+      moveNoteNodeMap,
+      moveNoteTreeRef
     };
     },
   });
