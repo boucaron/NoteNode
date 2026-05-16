@@ -1792,7 +1792,8 @@
           return;
         }
 
-        console.log('Moving currentNode to moveNoteNodeSelected = ' + moveNoteNodeSelected.value.data.id );
+        console.log('Moving currentNote id = ' + currentNote.value.id + ' parent Id = ' + currentNote.value.parentNotenodeId );
+        console.log(' --> to moveNoteNodeSelected = ' + moveNoteNodeSelected.value.data.id );
       }
       moveNoteDialogVisible.value = false;
     };
