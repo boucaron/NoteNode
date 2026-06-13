@@ -9,21 +9,21 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@quasar/extras": "2.0.0",
+    "@quasar/extras": "2.0.1",
     "axios": "1.17.0",
     "jwt-decode": "4.0.0",
     "pinia": "3.0.4",
-    "quasar": "2.19.3",
+    "quasar": "2.20.0",
     "vditor": "3.11.2",
-    "vue": "3.5.35",
+    "vue": "3.5.38",
     "vue-router": "5.1.0"
   },
   "devDependencies": {
     "@quasar/vite-plugin": "1.11.0",
-    "@vitejs/plugin-vue": "5.2.1",
+    "@vitejs/plugin-vue": "^6.0.7",
     "sass-embedded": "1.97.2",
     "typescript": "^5.8.3",
-    "vite": "6.4.2",
+    "vite": "^8.0.16",
     "vue-tsc": "2.1.10"
   }
 }
