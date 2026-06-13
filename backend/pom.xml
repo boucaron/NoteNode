@@ -5,7 +5,7 @@
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
-        <version>3.5.14</version> <!-- Use the latest version -->
+        <version>3.5.15</version> <!-- Use the latest version -->
         <relativePath/> <!-- Look for the parent POM online -->
     </parent>
 
@@ -17,7 +17,7 @@
     <description>Is it really needed?</description>
     <properties>
         <java.version>17</java.version>
-        <spring.boot.version>3.5.14</spring.boot.version>        
+        <spring.boot.version>3.5.15</spring.boot.version>        
 
         <log4j2.version>2.25.4</log4j2.version>
     </properties>
@@ -75,13 +75,6 @@
             <version>3.9.0</version>
         </dependency>
 
-
-        <!-- Security fixes --> 
-        <dependency>
-            <groupId>org.postgresql</groupId>
-            <artifactId>postgresql</artifactId>
-            <version>42.7.11</version>
-        </dependency>
             
 
     </dependencies>
