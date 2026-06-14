@@ -1784,19 +1784,61 @@
       }
      };
 
- const confirmMoveNote = () => {
+    const confirmMoveNote = () => {
       console.log('ConfirmMoveNote triggered !');
-      if ( currentNote.value !== null && currentNote.value !== undefined ) {
-        if ( moveNoteNodeSelected.value === null || moveNoteNodeSelected.value === undefined ) {
+
+      if (currentNote.value !== null && currentNote.value !== undefined) {
+
+        if (moveNoteNodeSelected.value === null || moveNoteNodeSelected.value === undefined) {
           alert("Please select a node on which to move !");
           return;
         }
 
-        console.log('Moving currentNote id = ' + currentNote.value.id + ' parent Id = ' + currentNote.value.parentNotenodeId );
-        console.log(' --> to moveNoteNodeSelected = ' + moveNoteNodeSelected.value.data.id );
-      }
-      moveNoteDialogVisible.value = false;
-    };
+        const newParentId = moveNoteNodeSelected.value.data.id;
+
+        console.log('Moving currentNote id = ' + currentNote.value.id +
+                    ' parent Id = ' + currentNote.value.parentNotenodeId);
+        console.log(' --> to moveNoteNodeSelected = ' + newParentId);
+
+        const url = '/api/notes/' + currentNote.value.id + '/move/' + newParentId;
+
+        axios.patch(url)
+          .then(function (response) {
+            console.log('Move success:', response);
+
+            moveNoteDialogVisible.value = false;
+
+            if (response !== null && response !== undefined) {
+
+              // update local state
+              const note = notesData.value.find(
+                (t: Note) => t.id === currentNote.value.id
+              );
+
+              if (note) {
+                note.parentNotenodeId = newParentId;
+              } else {
+                console.error('After move - cannot find note in list to update...');
+              }
+            }
+          })
+          .catch(function (error) {
+            moveNoteDialogVisible.value = false;
+
+            console.error('Move error:', error);
+
+            networkErrorDialogMessage.value =
+              'URL was = ' + url + ' error = ' + error;
+
+            showNetworkErrorDialog();
+          })
+          .finally(function () {
+            // optional cleanup
+          });
+    }
+
+    moveNoteDialogVisible.value = false;
+  };
 
     const cancelMoveNote= () => {
       console.log('MoveNote canceled');
