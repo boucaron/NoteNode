@@ -166,6 +166,8 @@
               node-key="key"
               v-model:selected="selectedKeys"
               @update:selected="onNodeSelect" 
+              selection="single"
+              selected-color="primary"
               dense            
             />
           </q-expansion-item>
