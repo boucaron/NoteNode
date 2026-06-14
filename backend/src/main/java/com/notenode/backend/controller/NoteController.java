@@ -102,4 +102,24 @@ public class NoteController {
             return ResponseEntity.badRequest().body("Invalid UUID format: " + noteId);
         }
     }
+
+    @PatchMapping("/notes/{noteId}/move/{newParentUUID}")
+     public ResponseEntity<?> moveNote( 
+        @PathVariable("noteId") UUID noteId,
+        @PathVariable("newParentUUID") UUID newParentUUID) {
+        LOGGER.debug("Move note with ID: {} to new parent: {}", noteId, newParentUUID);
+        try {
+
+            Note movedNote = noteService.moveNote(noteId, newParentUUID);
+            if (movedNote == null) {
+                return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                        .body("Note with ID " + noteId + " not found or parent not found " + newParentUUID);
+            }
+            return ResponseEntity.ok(movedNote);
+
+        } catch (IllegalArgumentException e) {
+            LOGGER.error("Invalid UUID format: noteId = {}, newParentUUID = {}", noteId, newParentUUID);
+            return ResponseEntity.badRequest().body("Invalid noteId UUID format: " + noteId + " newParentUUID format: " + newParentUUID );
+        }
+    }
 }

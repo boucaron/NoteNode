@@ -1,6 +1,7 @@
 package com.notenode.backend.service;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -12,6 +13,8 @@ import org.slf4j.LoggerFactory;
 
 
 import com.notenode.backend.model.Note;
+import com.notenode.backend.model.NoteNode;
+import com.notenode.backend.repository.NoteNodeRepository;
 import com.notenode.backend.repository.NoteRepository;
 
 @Service
@@ -21,9 +24,13 @@ public class NoteService {
 
 
     private final NoteRepository noteRepository;
+    private final NoteNodeRepository noteNodeRepository;
 
-    public NoteService(NoteRepository noteRepository) {
+    public NoteService(NoteRepository noteRepository,
+        NoteNodeRepository noteNodeRepository
+    ) {
         this.noteRepository = noteRepository;
+        this.noteNodeRepository = noteNodeRepository;
     }
 
     public List<Note> getAllNotesSortedByParent() {
@@ -100,6 +107,38 @@ public class NoteService {
             LOGGER.error("An error occurred while deleting note with ID {}: {}", noteId, e.getMessage());
             return false;
         }
+    }
+
+    /**
+     * 
+     * @param noteUUID the ID of the note to be moved
+     * @param newParentUUID the ID of the notenode where the note is moved
+     * @return updated Node or null in case of failure
+     */
+    @Transactional
+    public Note moveNote(UUID noteUUID, UUID newParentUUID ) {
+
+        Objects.requireNonNull(noteUUID);
+        Objects.requireNonNull(newParentUUID);
+
+        Optional<Note> existingNote = noteRepository.findById(noteUUID);
+        if (existingNote.isEmpty()) {
+            LOGGER.warn("Note with ID {} not found. Cannot move it.", noteUUID);
+            return null;
+        }
+        Optional<NoteNode> newParent = noteNodeRepository.findById(newParentUUID);
+        if (newParent.isEmpty()) {
+            LOGGER.warn("Node with ID {} not found. Cannot move it.", newParentUUID);
+            return null;
+        } 
+
+        Note toUpdate = existingNote.get();
+        NoteNode newP = newParent.get();
+
+        toUpdate.setParentNotenodeId(newP.getId());
+        Note updated = this.noteRepository.saveAndFlush(toUpdate);
+        LOGGER.debug("Successfully moved note with ID {} to Node with ID = {}", noteUUID, newParentUUID);
+        return updated;
     }
 
 
