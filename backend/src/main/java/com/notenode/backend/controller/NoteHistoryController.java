@@ -26,6 +26,7 @@ public class NoteHistoryController {
             UUID uuid = UUID.fromString(noteId); // Convert String to UUID
             return noteHistoryService.getNoteHistory(uuid);
         } catch (IllegalArgumentException e) {
+            LOGGER.error("NoteHistoryController.getAllNotesFromParent exception", e);
             throw new IllegalArgumentException("Invalid UUID format: " + noteId);
         }
     }

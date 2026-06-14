@@ -1,7 +1,5 @@
 package com.notenode.backend.service;
 
-
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -24,8 +22,12 @@ public class NoteNodeService {
     private static final Logger LOGGER = LoggerFactory.getLogger(NoteNodeService.class);
 
 
-    @Autowired
-    private NoteNodeRepository noteNodeRepository;
+    
+    private final NoteNodeRepository noteNodeRepository;
+
+    public NoteNodeService(NoteNodeRepository noteNodeRepository) {
+        this.noteNodeRepository = noteNodeRepository;
+    }
 
     
     public NoteNode insertNoteNode(NoteNode noteNode) {

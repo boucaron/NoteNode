@@ -4,7 +4,6 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -12,18 +11,20 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 
-import com.notenode.backend.controller.NoteController;
 import com.notenode.backend.model.Note;
 import com.notenode.backend.repository.NoteRepository;
 
 @Service
 public class NoteService {
 
-     private static final Logger LOGGER = LoggerFactory.getLogger(NoteService.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(NoteService.class);
 
 
-    @Autowired
-    private NoteRepository noteRepository;
+    private final NoteRepository noteRepository;
+
+    public NoteService(NoteRepository noteRepository) {
+        this.noteRepository = noteRepository;
+    }
 
     public List<Note> getAllNotesSortedByParent() {
         // You can use either of the methods defined in the repository
