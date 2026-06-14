@@ -299,8 +299,7 @@
                 dense
                 selection="single"
                 v-model:selected="selectedNote"
-                @row-click="onRowClick"
-                @selection="onNoteSelection"
+                @row-click="onRowClick"                
               >
                 <!-- Custom cell for createDate -->
                 <template v-slot:body-cell-createDate="props">
@@ -1816,8 +1815,12 @@
               if (note) {
                 note.parentNotenodeId = newParentId;
 
-                // Select the parentNode in the UI and the moved note
-                findAndSelectNode(newParentId, note.id);
+                if ( note.id !== null ) {
+                  // Select the parentNode in the UI and the moved note
+                  findAndSelectNode(newParentId, note.id);
+                } else {
+                  console.error('note.id is null');
+                }
 
 
               } else {
