@@ -180,8 +180,7 @@
               dense
               selection="single"
               v-model:selected="selectedNote"
-              @row-click="onRowClick"
-              @selection="onNoteSelection"
+              @row-click="onRowClick"             
             >
               <!-- Custom cell for createDate -->
               <template v-slot:body-cell-createDate="props">
@@ -1537,10 +1536,18 @@
     };
     
 
+    const hasContentChanged = () : boolean => {
+      if (vditorContent.value !== vditorInstance.value?.getValue()) {
+          return true;
+      }
+      return false;
+    }
+
+
 
     const onRowClickFromSearch = (row: Note) => { 
        // Check for unsaved changes
-      if (vditorContent.value !== vditorInstance.value?.getValue()) {
+      if (hasContentChanged()) {
         $q.dialog({
           title: 'Unsaved Changes',
           message: 'You have unsaved changes. Do you want to discard them?',
@@ -1560,31 +1567,31 @@
       }
     }
 
-    const onRowClick = (evt: MouseEvent, row: Note, index: number) => {
+    const onRowClick = (evt: Event, row: Note, index: number) => {
       console.log('onRowClick row =', row, 'index =', index);
 
-      // Check for unsaved changes
-      if (vditorContent.value !== vditorInstance.value?.getValue()) {
+      const applySelection = () => {
+        loadRowContent(row);
+        
+        selectedNote.value = [row];
+      };
+
+      if (hasContentChanged()) {
         $q.dialog({
           title: 'Unsaved Changes',
           message: 'You have unsaved changes. Do you want to discard them?',
-          icon: 'warning',       // optional
-          persistent: true,      // prevents closing by ESC or click-out
+          persistent: true,
           ok: { label: 'Discard' },
           cancel: { label: 'Cancel' }
         })
         .onOk(() => {
-          loadRowContent(row);
-          selectedNote.value = [];
-          selectedNote.value.push(row);     
+          applySelection();
         })
         .onCancel(() => {
           console.log('User rejected action due to unsaved changes.');
         });
-      } else {        
-        loadRowContent(row);
-        selectedNote.value = [];
-        selectedNote.value.push(row);     
+      } else {
+        applySelection();
       }
     };
 
@@ -1592,7 +1599,7 @@
     const onNoteSelection = (details: {
       rows: Note[]
       added: boolean
-      evt: Event
+      evt: Event | null
     }) => {
       const row = details.rows[0];
 
@@ -1612,7 +1619,7 @@
       }
 
       // 🔁 Delegate to the SAME logic as row click
-      onRowClick(details.evt as MouseEvent, row, index);
+      onRowClick(row, index);
     };
 
 
@@ -1778,9 +1785,31 @@
     
     const handleMoveNote = () => {
       console.log('Move action triggered!');
-        if (vditorInstance.value !== undefined && vditorInstance.value !== null &&
-          currentNote.value !== null && currentNote.value !== undefined) {        
-          moveNoteDialogVisible.value = true;
+
+      if ( hasContentChanged() ) {
+        $q.dialog({
+          title: 'Unsaved Changes',
+          message: 'You have unsaved changes. Do you want to discard them?',
+          icon: 'warning',       // optional
+          persistent: true,      // prevents closing by ESC or click-out
+          ok: { label: 'Discard' },
+          cancel: { label: 'Cancel' }
+        })
+        .onOk(() => {
+           if (vditorInstance.value !== undefined && vditorInstance.value !== null &&
+            currentNote.value !== null && currentNote.value !== undefined) {        
+            moveNoteDialogVisible.value = true;
+          }
+        })
+        .onCancel(() => {
+          console.log('User rejected action due to unsaved changes.');
+        });
+      }
+      else {
+          if (vditorInstance.value !== undefined && vditorInstance.value !== null &&
+            currentNote.value !== null && currentNote.value !== undefined) {        
+            moveNoteDialogVisible.value = true;
+        }
       }
      };
 
@@ -2581,6 +2610,21 @@
       // Load 
       console.log('Loading node : ' + nodeKey + ' note : ' + noteKey);
       onNodeSelect(nodeKey);
+      for(let i = 0 ; i < notesData.value.length; i++ ) {
+        const row = notesData.value[i];
+        if ( row.id === noteKey) {
+          const mrows: Note[] = [];
+          mrows.push(row);
+          const details = {
+            rows: mrows,
+            added: false,
+            evt: null          
+          };
+          onNoteSelection(details);
+          break;
+        }
+      }
+      
   }
 
 
