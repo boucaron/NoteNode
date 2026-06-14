@@ -1817,6 +1817,11 @@
 
               if (note) {
                 note.parentNotenodeId = newParentId;
+
+                // Select the parentNode in the UI and the moved note
+                findAndSelectNode(newParentId, note.id);
+
+
               } else {
                 console.error('After move - cannot find note in list to update...');
               }
@@ -2569,6 +2574,15 @@
     }
   })
     
+
+  
+  const findAndSelectNode  = (nodeKey, noteKey) => {
+      selectNodeByKey(nodeKey);
+      // Load 
+      console.log('Loading node : ' + nodeKey + ' note : ' + noteKey);
+      onNodeSelect(nodeKey);
+  }
+
 
     return {
       searchQuery,
