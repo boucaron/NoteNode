@@ -1463,46 +1463,40 @@
       };
 
 
-    const onNodeSelect = (event: any) => {
-      console.log('onNodeSelect event:', event);
+    const onNodeSelect = async (key: string | null) => {
+      console.log('onNodeSelect key:', key);
 
-      if (!event) {
-        // Only clear tree selection (root context)
+      if (!key) {
         nodeSelected.value = null;
+        notesData.value = [];
+        selectedNote.value = [];
         return;
       }
 
-      const key: string = event;
-
       const node = treeRef.value.getNodeByKey(key);
+
       if (!node) {
         console.warn('Node not found for key:', key);
         nodeSelected.value = null;
         return;
       }
 
-      // Tree node only
       nodeSelected.value = node;
 
-      console.log('Fetching details for notenode ID:', node.data.id);
-
-      // Notes logic unchanged
-      notesData.value = [];
-      selectedNote.value = [];
-
+     
       const url = '/api/notes/parent/' + node.data.id;
-      axios.get(url)
-        .then((response) => {
-          if (response?.data) {
-            notesData.value = response.data;
-          }
-        })
-        .catch((error) => {
-          console.error(error);
-          networkErrorDialogMessage.value =
-            'URL was = ' + url + ' error = ' + error;
-          showNetworkErrorDialog();
-        });
+      try {
+        const response = await axios.get(url);
+        console.log('Fetching details for node:', node.data.id);
+        notesData.value = response.data || [];
+        selectedNote.value = [];
+
+      } catch (error) {
+        console.error(error);
+        networkErrorDialogMessage.value =
+          'URL was = ' + url + ' error = ' + error;
+        showNetworkErrorDialog();
+      }
     };
 
     const onNodeUnselect = (event: any) => {
@@ -1571,8 +1565,7 @@
       console.log('onRowClick row =', row, 'index =', index);
 
       const applySelection = () => {
-        loadRowContent(row);
-        
+        loadRowContent(row);        
         selectedNote.value = [row];
       };
 
@@ -1596,31 +1589,7 @@
     };
 
 
-    const onNoteSelection = (details: {
-      rows: Note[]
-      added: boolean
-      evt: Event | null
-    }) => {
-      const row = details.rows[0];
-
-      console.log('onNoteSelection row =', row);
-
-      if (!row) {
-        // Deselection — do nothing
-        return;
-      }
-
-      // 🔎 Resolve correct index from current rows
-      const index = notesData.value.findIndex(n => n.id === row.id);
-
-      if (index === -1) {
-        console.warn('Selected note not found in notesData:', row);
-        return;
-      }
-
-      // 🔁 Delegate to the SAME logic as row click
-      onRowClick(row, index);
-    };
+    
 
 
 
@@ -2605,27 +2574,22 @@
     
 
   
-  const findAndSelectNode  = (nodeKey, noteKey) => {
-      selectNodeByKey(nodeKey);
-      // Load 
-      console.log('Loading node : ' + nodeKey + ' note : ' + noteKey);
-      onNodeSelect(nodeKey);
-      for(let i = 0 ; i < notesData.value.length; i++ ) {
-        const row = notesData.value[i];
-        if ( row.id === noteKey) {
-          const mrows: Note[] = [];
-          mrows.push(row);
-          const details = {
-            rows: mrows,
-            added: false,
-            evt: null          
-          };
-          onNoteSelection(details);
-          break;
-        }
-      }
-      
-  }
+  const findAndSelectNode = async (nodeKey: string, noteKey: string) => {
+
+    console.log('findAndSelectNode node:', nodeKey, 'note:', noteKey);
+    // 1. load node + notes (WAIT for it)
+    await onNodeSelect(nodeKey);
+    selectNodeByKey(nodeKey);
+    // 2. now data is guaranteed ready
+    const row = notesData.value.find(n => n.id === noteKey);
+    if (!row) {
+      console.warn('Note not found after node load:', noteKey);
+      return;
+    }
+    console.log('findAndSelectNode key found = loading');
+    // 3. directly call row click (no fake event)
+    onRowClick({} as Event, row, notesData.value.indexOf(row));
+  };
 
 
     return {
@@ -2712,8 +2676,7 @@
       stopResize,
       toggleAssistant,
       showAssistant,
-      isDark,
-      onNoteSelection,
+      isDark,      
       mobileMenuOpen,      
       mobileMode,
       modeLabel,
