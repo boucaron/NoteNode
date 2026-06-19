@@ -404,22 +404,6 @@
 
 
     <!-- NEW NOTE -->
-     <!--
-    <q-dialog v-model="newNoteDialogVisible">
-      <q-card style="width: 400px; max-width: 90vw">
-        <q-card-section class="text-h6">New Note</q-card-section>
-
-        <q-card-section>
-          <q-input v-model="newNoteInput" label="Title" filled />
-        </q-card-section>
-
-        <q-card-actions align="right">
-          <q-btn dense size="md" flat label="Cancel" @click="cancelNewNote" />
-          <q-btn dense size="md" flat label="Confirm" color="primary" @click="confirmNewNote" />
-        </q-card-actions>
-      </q-card>
-    </q-dialog>
-    -->
     <NewNoteDialog
       v-model="newNoteDialogVisible"
       @confirm="confirmNewNote"
@@ -1909,8 +1893,8 @@
           active: response.data.active
         };
 
-        // Add the created note to the notesData array
-       notesData.value = [...notesData.value, createdNote];
+        // Add the created note to the notesData array       
+       notesData.value = [createdNote, ...notesData.value]
        selectedNote.value = [createdNote];
        currentNote.value = createdNote;
 
