@@ -393,23 +393,7 @@
     
 
 
-    <!-- RENAME NOTE -->
-     <!-- 
-    <q-dialog v-model="renameNoteDialogVisible">
-      <q-card style="width: 400px; max-width: 90vw">
-        <q-card-section class="text-h6">Rename Note</q-card-section>
-
-        <q-card-section>
-          <q-input v-model="renameInput" label="New Title" filled />
-        </q-card-section>
-
-        <q-card-actions align="right">
-          <q-btn dense size="md" flat label="Cancel" @click="cancelNoteRename" />
-          <q-btn dense size="md" flat label="Confirm" color="primary" @click="confirmNoteRename" />
-        </q-card-actions>
-      </q-card>
-    </q-dialog>
-    -->
+    <!-- RENAME NOTE -->   
     <RenameNoteDialog
       v-model="renameNoteDialogVisible"
       :title="renameInput"
