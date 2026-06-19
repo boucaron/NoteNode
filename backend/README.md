@@ -15,8 +15,8 @@ postgresl database
 minio server: minio.exe server MYDATADIR
 keycloak server + its database:
 
-* set KEYCLOAK\_ADMIN=admin
-* set KEYCLOAK\_ADMIN\_PASSWORD=changeme
+* set KEYCLOAK_ADMIN=admin
+* set KEYCLOAK_ADMIN_PASSWORD=changeme
 * kc.bat start-dev --http-port=8081
 
 \# FrontEnd
