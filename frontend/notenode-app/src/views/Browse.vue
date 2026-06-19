@@ -394,6 +394,7 @@
 
 
     <!-- RENAME NOTE -->
+     <!-- 
     <q-dialog v-model="renameNoteDialogVisible">
       <q-card style="width: 400px; max-width: 90vw">
         <q-card-section class="text-h6">Rename Note</q-card-section>
@@ -408,6 +409,14 @@
         </q-card-actions>
       </q-card>
     </q-dialog>
+    -->
+    <RenameNoteDialog
+      v-model="renameNoteDialogVisible"
+      :title="renameInput"
+      @confirm="confirmNoteRename"
+      @cancel="cancelNoteRename"
+    />
+
 
 
     <!-- NEW NOTE -->
@@ -631,6 +640,7 @@
 
   import AboutDialog from "../components/AboutDialog.vue";
   import NetworkErrorDialog from '../components/NetworkErrorDialog.vue';
+  import RenameNoteDialog from '../components/RenameNoteDialog.vue';
   import HistoryDialog from '../components/HistoryDialog.vue'
 
   export default defineComponent({
@@ -670,7 +680,8 @@
       QSpace,
       AboutDialog,
       NetworkErrorDialog,
-      HistoryDialog
+      HistoryDialog,
+      RenameNoteDialog
     },
     setup() {
        
@@ -1688,7 +1699,8 @@
       }
     };
 
-    const confirmNoteRename = () => { 
+    const confirmNoteRename  = (newTitle: string) => {
+      renameNoteInput.value = newTitle;
       console.log('Rename confirmed:', renameNoteInput.value);
 
       if (!renameNoteInput.value.trim()) {
