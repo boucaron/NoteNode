@@ -404,6 +404,7 @@
 
 
     <!-- NEW NOTE -->
+     <!--
     <q-dialog v-model="newNoteDialogVisible">
       <q-card style="width: 400px; max-width: 90vw">
         <q-card-section class="text-h6">New Note</q-card-section>
@@ -418,6 +419,11 @@
         </q-card-actions>
       </q-card>
     </q-dialog>
+    -->
+    <NewNoteDialog
+      v-model="newNoteDialogVisible"
+      @confirm="confirmNewNote"
+    />
 
 
     <!-- DELETE NOTE -->
@@ -625,6 +631,7 @@
   import AboutDialog from "../components/AboutDialog.vue";
   import NetworkErrorDialog from '../components/NetworkErrorDialog.vue';
   import RenameNoteDialog from '../components/RenameNoteDialog.vue';
+  import NewNoteDialog from '../components/NewNoteDialog.vue'
   import HistoryDialog from '../components/HistoryDialog.vue'
 
   export default defineComponent({
@@ -665,7 +672,8 @@
       AboutDialog,
       NetworkErrorDialog,
       HistoryDialog,
-      RenameNoteDialog
+      RenameNoteDialog,
+      NewNoteDialog
     },
     setup() {
        
@@ -1860,8 +1868,9 @@
         newNoteDialogVisible.value = true;      
     };
 
-    const confirmNewNote = () => { 
-      console.log('NewNote confirmed:', renameNoteInput.value);
+    const confirmNewNote = (title: string) => {
+      newNoteInput.value = title;
+      console.log('NewNote confirmed:', newNoteInput.value);
 
       if (!newNoteInput.value.trim()) {
         alert('The title cannot be empty!');
@@ -1901,7 +1910,9 @@
         };
 
         // Add the created note to the notesData array
-        notesData.value = [...notesData.value, createdNote]; // Update the array reference
+       notesData.value = [...notesData.value, createdNote];
+       selectedNote.value = [createdNote];
+       currentNote.value = createdNote;
 
         // Select the last note created
         vditorInstance.value?.setValue(createdNote.content);
