@@ -439,23 +439,6 @@
 
 
     <!-- DELETE NODE -->
-    <!--
-    <q-dialog v-model="deleteNodeDialogVisible">
-      <q-card style="width: 400px; max-width: 90vw">
-        <q-card-section class="text-h6">Delete Node</q-card-section>
-
-        <q-card-section class="row items-center">
-          <q-icon name="warning" size="42px" color="warning" class="q-mr-md" />
-          <p>Are you sure you want to delete this node?<br>You can undo this later.</p>
-        </q-card-section>
-
-        <q-card-actions align="right">
-          <q-btn dense size="md" flat label="Cancel" @click="cancelDeleteNode" />
-          <q-btn dense size="md" flat label="Confirm" color="primary" @click="confirmDeleteNode" />
-        </q-card-actions>
-      </q-card>
-    </q-dialog>
-    -->
     <DeleteNodeDialog
       v-model="deleteNodeDialogVisible"
       @confirm="confirmDeleteNode"
