@@ -418,7 +418,7 @@
     />
 
     <!-- MOVE NOTE-->
-      <q-dialog v-model="moveNoteDialogVisible">
+    <!-- <q-dialog v-model="moveNoteDialogVisible">
       <q-card style="width: 400px; max-width: 90vw">
         <q-card-section class="text-h6">Move Note</q-card-section>
 
@@ -443,6 +443,15 @@
         </q-card-actions>
       </q-card>
     </q-dialog>
+    -->
+   <MoveNoteDialog
+      v-model="moveNoteDialogVisible"
+      :moveNoteTreeData="moveNoteTreeData"
+      v-model:moveNoteSelectedKeys="moveNoteSelectedKeys"
+      @selected="onMoveNoteSelect"
+      @confirm="confirmMoveNote"
+      @cancel="cancelMoveNote"
+    />
 
 
 
@@ -605,9 +614,10 @@
   import AboutDialog from "../components/AboutDialog.vue";
   import NetworkErrorDialog from '../components/NetworkErrorDialog.vue';
   import RenameNoteDialog from '../components/RenameNoteDialog.vue';
-  import NewNoteDialog from '../components/NewNoteDialog.vue'
-  import DeleteNoteDialog from '../components/DeleteNoteDialog.vue'
-  import HistoryDialog from '../components/HistoryDialog.vue'
+  import NewNoteDialog from '../components/NewNoteDialog.vue';
+  import DeleteNoteDialog from '../components/DeleteNoteDialog.vue';
+  import MoveNoteDialog from '../components/MoveNoteDialog.vue';
+  import HistoryDialog from '../components/HistoryDialog.vue';
 
   export default defineComponent({
     
@@ -649,7 +659,8 @@
       HistoryDialog,
       RenameNoteDialog,
       NewNoteDialog,
-      DeleteNoteDialog
+      DeleteNoteDialog,
+      MoveNoteDialog
     },
     setup() {
        
@@ -1484,29 +1495,25 @@
       nodeSelected.value = null;
     };
 
-    const onMoveNoteSelect = (event: any) => {
-      console.log('onMoveNoteSelect event:', event);
+    const onMoveNoteSelect = (key: string) => {
+      console.log('onMoveNoteSelect key:', key);
 
-      if (!event) {
-        // Only clear tree selection (root context)
+      if (!key) {
         moveNoteNodeSelected.value = null;
         return;
       }
 
-      const key: string = event;
+      const node = moveNoteNodeMap.value.get(key);
 
-      const node = moveNoteTreeRef.value.getNodeByKey(key);
       if (!node) {
         console.warn('Node not found for key:', key);
         moveNoteNodeSelected.value = null;
         return;
       }
 
-      // Tree node only
       moveNoteNodeSelected.value = node;
 
       console.log('Fetching details for notenode ID:', node.data.id);
-
     };
     
 
