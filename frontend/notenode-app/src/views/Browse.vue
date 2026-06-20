@@ -417,33 +417,7 @@
       @cancel="cancelDeleteNote"
     />
 
-    <!-- MOVE NOTE-->
-    <!-- <q-dialog v-model="moveNoteDialogVisible">
-      <q-card style="width: 400px; max-width: 90vw">
-        <q-card-section class="text-h6">Move Note</q-card-section>
-
-        <q-card-section class="row items-center">
-          <q-icon name="warning" size="42px" color="warning" class="q-mr-md" />
-          <p>Please select the Node where you want to move this note.</p>
-        </q-card-section>
-
-        <q-card-section class="row items-center scroll">
-          <q-tree ref="moveNoteTreeRef"
-              :nodes="moveNoteTreeData"
-              node-key="key"
-              v-model:selected="moveNoteSelectedKeys"
-              @update:selected="onMoveNoteSelect" 
-              dense            
-            />
-        </q-card-section>
-
-        <q-card-actions align="right">
-          <q-btn dense size="md" flat label="Cancel" @click="cancelMoveNote" />
-          <q-btn dense size="md" flat label="Confirm" color="primary" @click="confirmMoveNote" />
-        </q-card-actions>
-      </q-card>
-    </q-dialog>
-    -->
+    <!-- MOVE NOTE-->    
    <MoveNoteDialog
       v-model="moveNoteDialogVisible"
       :moveNoteTreeData="moveNoteTreeData"
