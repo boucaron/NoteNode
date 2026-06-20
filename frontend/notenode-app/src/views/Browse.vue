@@ -411,7 +411,7 @@
 
 
     <!-- DELETE NOTE -->
-    <q-dialog v-model="deleteNoteDialogVisible">
+    <!-- <q-dialog v-model="deleteNoteDialogVisible">
       <q-card style="width: 400px; max-width: 90vw">
         <q-card-section class="text-h6">Delete Note</q-card-section>       
 
@@ -426,6 +426,12 @@
         </q-card-actions>
       </q-card>
     </q-dialog>
+  -->
+   <DeleteNoteDialog
+      v-model="deleteNoteDialogVisible"
+      @confirm="confirmDeleteNote"
+      @cancel="cancelDeleteNote"
+    />
 
     <!-- MOVE NOTE-->
       <q-dialog v-model="moveNoteDialogVisible">
@@ -616,6 +622,7 @@
   import NetworkErrorDialog from '../components/NetworkErrorDialog.vue';
   import RenameNoteDialog from '../components/RenameNoteDialog.vue';
   import NewNoteDialog from '../components/NewNoteDialog.vue'
+  import DeleteNoteDialog from '../components/DeleteNoteDialog.vue'
   import HistoryDialog from '../components/HistoryDialog.vue'
 
   export default defineComponent({
@@ -657,7 +664,8 @@
       NetworkErrorDialog,
       HistoryDialog,
       RenameNoteDialog,
-      NewNoteDialog
+      NewNoteDialog,
+      DeleteNoteDialog
     },
     setup() {
        
