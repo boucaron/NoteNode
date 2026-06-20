@@ -447,6 +447,7 @@
 
 
     <!-- RENAME NODE -->
+    <!--
     <q-dialog v-model="renameNodeDialogVisible">
       <q-card style="width: 400px; max-width: 90vw">
         <q-card-section class="text-h6">Rename Node</q-card-section>
@@ -461,6 +462,13 @@
         </q-card-actions>
       </q-card>
     </q-dialog>
+    -->
+    <RenameNodeDialog
+      v-model="renameNodeDialogVisible"
+      :title="renameNodeInput"
+      @confirm="confirmNodeRename"
+      @cancel="cancelNodeRename"
+    />
 
 
     <!-- HISTORY -->
@@ -575,6 +583,7 @@
   import MoveNoteDialog from '../components/MoveNoteDialog.vue';
   import NewNodeDialog from '../components/NewNodeDialog.vue';
   import DeleteNodeDialog from '../components/DeleteNodeDialog.vue';
+  import RenameNodeDialog from '../components/RenameNodeDialog.vue';
   import HistoryDialog from '../components/HistoryDialog.vue';
 
   export default defineComponent({
@@ -620,7 +629,8 @@
       DeleteNoteDialog,
       MoveNoteDialog,
       NewNodeDialog,
-      DeleteNodeDialog
+      DeleteNodeDialog,
+      RenameNodeDialog
     },
     setup() {
        
@@ -2127,9 +2137,15 @@
 
 
 
-    const confirmNodeRename= () => {
+    const confirmNodeRename= (title: string) => {
+      renameNodeInput.value = title;
       
       console.log('Rename confirmed:', renameNodeInput.value);
+
+
+      console.log('nodeSelected =', nodeSelected.value)
+      console.log('nodeSelected.id =', nodeSelected.value?.id)
+      console.log('nodeSelected.data =', nodeSelected.value?.data)
 
         if (!renameNodeInput.value.trim()) {
           alert('The title cannot be empty!');
@@ -2139,7 +2155,7 @@
 
         if ( nodeSelected.value !== null && nodeSelected.value !== undefined ) {
 
-            const url = '/api/notenodes/' + nodeSelected.value.id + '/rename'; 
+            const url = '/api/notenodes/' + nodeSelected.value.data.id + '/rename'; 
             axios.patch(url, {
               newTitle: renameNodeInput.value
             }) 
@@ -2150,7 +2166,7 @@
               renameNoteDialogVisible.value = false;
               if ( response !== null && response !== undefined ) {
                 //Update tree UI
-                updateTreeNodeField(nodeSelected.value.id, renameNodeInput.value);
+                updateTreeNodeField(nodeSelected.value.data.id, renameNodeInput.value);
               }                
             })
             .catch(function (error) {
