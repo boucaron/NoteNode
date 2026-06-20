@@ -1,6 +1,6 @@
 import axios from 'axios'
 import type { QTreeNode } from 'quasar'
-import type { NoteNode } from 'src/models/NoteNode'
+import type { NoteNode } from '../models/NoteNode'
 
 export async function fetchNodeTrees() {
   const url = '/api/notenodes/active'
