@@ -464,38 +464,6 @@
     
 
     <!-- ATTACHMENTS -->
-    <!--
-    <q-dialog v-model="attachmentDialogVisible">
-      <q-card style="width: 90vw; max-width: 95vw;">
-        <q-card-section class="text-h6">Attachments and Uploads</q-card-section>
-
-        <q-table
-          :rows="attachments"
-          :columns="attachmentsColumns"
-          row-key="sha256Signature"
-          :rows-per-page-options="[10]"
-          selection="single"
-          v-model:selected="selectedAttachment"
-          @row-click="onRowAttachmentClick"
-        >
-          <template v-slot:body-cell-isDeleted="props">
-            <q-chip
-              :color="props.row.isDeleted ? 'negative' : 'positive'"
-              text-color="white"
-              dense
-            >
-              {{ props.row.isDeleted ? 'Yes' : 'No' }}
-            </q-chip>
-          </template>
-        </q-table>
-
-        <q-card-actions align="right">
-          <q-btn dense size="md" flat label="Close" @click="closeDialogAttachment" />
-          <q-btn dense size="md" flat label="Insert" color="primary" @click="insertDialogAttachment" />
-        </q-card-actions>
-      </q-card>
-    </q-dialog>
-    -->
     <AttachmentDialog
       v-model="attachmentDialogVisible"
       :attachments="attachments"
