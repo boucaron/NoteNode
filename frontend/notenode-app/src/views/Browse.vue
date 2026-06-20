@@ -1873,46 +1873,45 @@
       }
     }; 
     
-    const confirmDeleteNote = () => {
-      console.log('ConfirmDeleteNote triggered !');
-      if ( currentNote.value !== null && currentNote.value !== undefined ) {
+    const confirmDeleteNote = async () => {
+      console.log('ConfirmDeleteNote triggered !')
 
-        const noteId = currentNote.value.id;
-        const url = `/api/notes/${noteId}`;
+      if (!currentNote.value) return
 
-      axios.delete(url)
-      .then(function (response) {
-        // handle success
-        console.log(response);
-        console.log('Note deleted successfully!');
-        
-        // Remove the note from the local notesData array
-        const noteIndex = notesData.value.findIndex(note => note.id === noteId);
-        if (noteIndex !== -1) {
-          notesData.value.splice(noteIndex, 1);          
+      const noteId = currentNote.value.id
+
+      try {
+        await NoteService.deleteNote(noteId)
+
+        console.log('Note deleted successfully!')
+
+        // remove from list
+        const index = notesData.value.findIndex(n => n.id === noteId)
+
+        if (index !== -1) {
+          notesData.value.splice(index, 1)
         } else {
-          console.warn('Note was not found in the local list.');
+          console.warn('Note not found in local list')
         }
-        vditorInstance.value?.setValue('');
-        vditorContent.value = vditorInstance.value?.getValue()?vditorInstance.value?.getValue():'';    
-        currentNote.value = null;
-       
-      })
-      .catch(function (error) {
-        // handle error
-        console.error('Error deleting note:', error);
-        networkErrorDialogMessage.value = `Error deleting note. URL: ${url}. Error: ${error.message}`;
-        networkErrorDialogVisible.value = true;
-        newNoteDialogVisible.value = false;
-      })
-      .finally(function () {        
-        deleteNoteDialogVisible.value = false;
-      });
 
-      
+        // reset editor state
+        vditorInstance.value?.setValue('')
+        vditorContent.value = ''
+
+        currentNote.value = null
+
+      } catch (error: any) {
+        console.error('Error deleting note:', error)
+
+        networkErrorDialogMessage.value =
+          `Error deleting note (id=${noteId})`
+
+        networkErrorDialogVisible.value = true
+
+      } finally {
+        deleteNoteDialogVisible.value = false
       }
-      deleteNoteDialogVisible.value = false;
-    };
+    }
 
     const cancelDeleteNote= () => {
       console.log('DeleteNote canceled');
