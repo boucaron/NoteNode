@@ -552,6 +552,8 @@
 
 
   import { NoteService } from '../services/noteService.ts';
+import { NodeService } from '../services/NodeService.ts'
+import { toTreeNode } from '../mappers/nodeMapper.ts'
 
   export default defineComponent({
     
@@ -2004,66 +2006,56 @@
       console.log('Value found = ' + parentKey + ' update done via nodeMap');
     };
 
-    const confirmNewNode = (title: string) => {  
-      newNodeInput.value = title;
-      if (!newNodeInput.value.trim()) {
-        alert('The name cannot be empty!');
-        return;
+    const confirmNewNode = async (title: string) => {
+      const name = title?.trim()
+
+      if (!name) {
+        alert('The name cannot be empty!')
+        return
       }
 
-      let parent: string | null = null;
-
-      if (nodeSelected.value) {
-        parent =
-          typeof nodeSelected.value === 'string'
-            ? nodeSelected.value
-            : nodeSelected.value.key;
-      }
-
-      const url = '/api/notenodes';
+      const parent =
+        nodeSelected.value
+          ? nodeSelected.value.key
+          : null
 
       const node: NoteNode = {
         id: null,
-        name: newNodeInput.value,
+        name,
         parentId: parent,
         createDate: new Date().toISOString(),
-        active: true,
-      };
+        active: true
+      }
 
-      axios.post(url, node)
-        .then((response) => {
-          console.log(response);
-          console.log('Success');
+      try {
+        const created = await NodeService.createNode(node)
 
-          if (response && response.data?.id) {
-            node.id = response.data.id;
+        if (!created?.id) return
 
-            const newNode: QTreeNode = {
-              key: response.data.id,
-              label: node.name,
-              data: node,
-              parentId: parent,
-              children: []
-            };
+        node.id = created.id
 
-            nodeMap.value.set(newNode.key, newNode);
+        const newTreeNode = toTreeNode(node, parent)
 
-            if (parent === null) {
-              treeData.value.unshift(newNode);
-            } else {
-              updateNewNodeAppendChild(parent, newNode);
-            }
+        nodeMap.value.set(newTreeNode.key, newTreeNode)
 
-            // ✅ Close dialog ONLY on success
-            newNodeDialogVisible.value = false;
-          }
-        })
-        .catch((error) => {
-          console.error('Error ' + error);
-          networkErrorDialogMessage.value = 'URL was = ' + url + ' error = ' + error;
-          showNetworkErrorDialog();
-        });
-    };
+        if (!parent) {
+          treeData.value.unshift(newTreeNode)
+        } else {
+          updateNewNodeAppendChild(parent, newTreeNode)
+        }
+
+      } catch (error: any) {
+        console.error('Error creating node:', error)
+
+        networkErrorDialogMessage.value =
+          `Failed to create node`
+
+        showNetworkErrorDialog()
+
+      } finally {
+        newNodeDialogVisible.value = false
+      }
+    }
 
 
 
