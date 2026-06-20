@@ -554,6 +554,7 @@
   import { NoteService } from '../services/noteService.ts';
 import { NodeService } from '../services/NodeService.ts'
 import { toTreeNode } from '../mappers/nodeMapper.ts'
+import { TreeService } from '../services/treeService.ts'
 
   export default defineComponent({
     
@@ -2098,56 +2099,46 @@ import { toTreeNode } from '../mappers/nodeMapper.ts'
 
 
 
-    const confirmNodeRename= (title: string) => {
-      renameNodeInput.value = title;
-      
-      console.log('Rename confirmed:', renameNodeInput.value);
+    const confirmNodeRename = async (title: string) => {
+      const newTitle = title?.trim();
 
+      if (!newTitle) {
+        alert('The title cannot be empty!');
+        return;
+      }
 
-      console.log('nodeSelected =', nodeSelected.value)
-      console.log('nodeSelected.id =', nodeSelected.value?.id)
-      console.log('nodeSelected.data =', nodeSelected.value?.data)
+      const node = nodeSelected.value;
 
-        if (!renameNodeInput.value.trim()) {
-          alert('The title cannot be empty!');
-          renameNodeDialogVisible.value = false;
-          return;
-        }
+      if (!node?.data?.id) {
+        console.warn('No node selected or invalid node');
+        return;
+      }
 
-        if ( nodeSelected.value !== null && nodeSelected.value !== undefined ) {
+      const nodeId = node.data.id;
 
-            const url = '/api/notenodes/' + nodeSelected.value.data.id + '/rename'; 
-            axios.patch(url, {
-              newTitle: renameNodeInput.value
-            }) 
-            .then(function (response) {
-              // handle success
-              console.log(response);
-              console.log('Success');
-              renameNoteDialogVisible.value = false;
-              if ( response !== null && response !== undefined ) {
-                //Update tree UI
-                updateTreeNodeField(nodeSelected.value.data.id, renameNodeInput.value);
-              }                
-            })
-            .catch(function (error) {
-              renameNodeDialogVisible.value = false;
-              // handle error
-              console.error('Error ' + error);            
-              networkErrorDialogMessage.value = 'URL was = ' + url  + ' error = ' + error;
-              showNetworkErrorDialog();
-            })
-            .finally(function () {
-              // always executed
-            });
+      console.log('Rename confirmed:', newTitle);
 
+      try {
+        await NodeService.renameNode(nodeId, newTitle);
 
+        console.log('Rename success');
 
-        }
+        // update UI tree
+        updateTreeNodeField(nodeId, newTitle);
 
+      } catch (error: any) {
+        console.error('Rename error:', error);
 
-      renameNodeDialogVisible.value = false;
-    };
+        networkErrorDialogMessage.value =
+          `Failed to rename node (id=${nodeId})`;
+
+        showNetworkErrorDialog();
+
+      } finally {
+        renameNodeDialogVisible.value = false;
+      }
+    }
+
 
     const handleDeleteNode= () => {
       deleteNodeDialogVisible.value = true;
@@ -2158,96 +2149,55 @@ import { toTreeNode } from '../mappers/nodeMapper.ts'
       deleteNodeDialogVisible.value = false;
     };
 
-   const confirmDeleteNode = () => {
-      console.log('ConfirmDeleteNode triggered !');
-      console.log('nodeSelected =', nodeSelected.value);
+   const confirmDeleteNode = async () => {
+      console.log('ConfirmDeleteNode triggered')
 
-      if (!nodeSelected.value) {
-        return;
-      }
+      const node = nodeSelected.value
 
-      // 🔒 Always resolve a real key
-      const selectedKey =
-        typeof nodeSelected.value === 'string'
-          ? nodeSelected.value
-          : nodeSelected.value.key;
+      if (!node) return
 
-      if (!selectedKey) {
-        console.error('Selected node has no key!', nodeSelected.value);
-        return;
-      }
+      const key =
+        typeof node === 'string'
+          ? node
+          : node.key
 
-      const selectedNode = nodeMap.value.get(selectedKey);
+      if (!key) return
+
+      const selectedNode = nodeMap.value.get(key)
 
       if (!selectedNode) {
-        console.error('Selected node not found in nodeMap:', selectedKey);
-        return;
+        console.error('Node not found in map:', key)
+        return
       }
 
-      const url = `/api/notenodes/${selectedKey}`;
+      try {
+        await NodeService.deleteNode(key)
 
-      axios.delete(url)
-        .then((response) => {
-          console.log(response);
-          console.log('Node deleted successfully!');
+        console.log('Node deleted successfully')
 
-          const parentId: string | null = selectedNode.parentId ?? null;
-
-          if (parentId === null) {
-            // 🔹 Remove from root
-            const idx = treeData.value.findIndex(
-              n => n.key === selectedKey
-            );
-
-            if (idx !== -1) {
-              treeData.value.splice(idx, 1);
-            } else {
-              console.warn('Root node not found in treeData for delete:', selectedKey);
-            }
-          } else {
-            // 🔹 Remove from parent's children
-            const parentNode = nodeMap.value.get(parentId);
-
-            if (!parentNode) {
-              console.error('Parent node not found for delete:', parentId);
-              throw new Error('Tree corruption: parent not found during delete');
-            }
-
-            if (!parentNode.children) {
-              console.warn('Parent has no children array during delete:', parentNode);
-            } else {
-              const idx = parentNode.children.findIndex(
-                child => child.key === selectedKey
-              );
-
-              if (idx !== -1) {
-                parentNode.children.splice(idx, 1);
-              } else {
-                console.warn(
-                  'Child not found in parent.children during delete:',
-                  selectedKey,
-                  parentNode
-                );
-              }
-            }
-          }
-
-          // 🔹 Remove from nodeMap
-          nodeMap.value.delete(selectedKey);
-
-          // 🔹 Clear selection
-          nodeSelected.value = null;
-          deleteNodeDialogVisible.value = false;
+        TreeService.removeNode({
+          key,
+          parentId: selectedNode.parentId ?? null,
+          treeData,
+          nodeMap: nodeMap.value
         })
-        .catch((error) => {
-          console.error('Error deleting node:', error);
-          networkErrorDialogMessage.value =
-            `Error deleting node. URL: ${url}. Error: ${error.message}`;
-          networkErrorDialogVisible.value = true;
-        });
-    };
 
+        nodeMap.value.delete(key)
+        nodeSelected.value = null
 
+      } catch (error: any) {
+        console.error('Delete error:', error)
+
+        networkErrorDialogMessage.value =
+          `Error deleting node: ${error.message}`
+
+        networkErrorDialogVisible.value = true
+
+      } finally {
+        deleteNodeDialogVisible.value = false
+      }
+    }
+    
     const formatShortDate = (createDate: Date) => {      
       const d = new Date(createDate);
       const dShort = d.toISOString().split('T')[0];
