@@ -556,6 +556,7 @@ import { NodeService } from '../services/NodeService.ts'
 import { toTreeNode } from '../mappers/nodeMapper.ts'
 import { TreeService } from '../services/treeService.ts'
 import { AttachmentService } from '../services/attachmentService.ts'
+import { fetchNodeTrees } from '../services/nodeTreeService.ts'
 
   export default defineComponent({
     
@@ -1287,113 +1288,41 @@ import { AttachmentService } from '../services/attachmentService.ts'
 
 
     
-      const loadNodeNodes = async () => {
-        console.log('loadNodeNodes called');
+      
+    const loadNodeNodes = async () => {
+      console.log('loadNodeNodes called')
 
-        const url = '/api/notenodes/active';
+      try {
+        const {
+          mainTree,
+          mainMap,
+          moveTree,
+          moveMap
+        } = await fetchNodeTrees()
 
-        try {
-          const response = await axios.get(url);
-          const data: NoteNode[] = response?.data ?? [];
+        treeData.value = mainTree
+        nodeMap.value = mainMap
 
-          treeData.value = [];          
-          nodeMap.value.clear();
-          moveNoteTreeData.value = [];
-          moveNoteNodeMap.value.clear();
+        moveNoteTreeData.value = moveTree
+        moveNoteNodeMap.value = moveMap
 
-          const tempMap = new Map<string, QTreeNode>();
-          const moveNoteTempMap = new Map<string, QTreeNode>();
+        console.log('Tree loaded:', treeData.value)
+      } catch (error: any) {
+        const url = '/api/notenodes/active'
 
-          // 1️⃣ Build QTreeNodes
-          data.forEach((node) => {
-            const treeNode: QTreeNode = {
-              key: node.id,
-              label: node.name,
-              data: node,
-              parentId: node.parentId ?? null,   // 🔒 normalize to null
-              children: []
-            };
+        console.error('Error loading tree:', error)
 
-            tempMap.set(treeNode.key, treeNode);
+        networkErrorDialogMessage.value =
+          `URL = ${url}, error = ${error}`
 
-            const treeNode2: QTreeNode = {
-              key: node.id,
-              label: node.name,
-              data: node,
-              parentId: node.parentId ?? null,
-              children: []
-            };
+        networkErrorDialogVisible.value = true
 
-            moveNoteTempMap.set(treeNode2.key, treeNode2);
-
-          });
-
-          // 2️⃣ Wire parents/children
-          tempMap.forEach((treeNode) => {
-            if (treeNode.parentId === null) {
-              // Root node
-              treeData.value.push(treeNode);
-            } else {
-              const parent = tempMap.get(treeNode.parentId);
-
-              if (parent) {
-                if (!parent.children) {
-                  parent.children = [];
-                }
-                parent.children.push(treeNode);
-              } else {
-                console.warn(
-                  `Parent node ${treeNode.parentId} not found for ${treeNode.key}`
-                );
-                // Fallback: treat as root (data corruption case)
-                treeData.value.push(treeNode);
-              }
-            }
-           
-            // 3️⃣ Keep nodeMap in sync
-            nodeMap.value.set(treeNode.key, treeNode);          
-          });
-
-          console.log('Tree loaded:', treeData.value);
-
-
-          // 2️⃣ Wire parents/children
-          moveNoteTempMap.forEach((treeNode) => {
-            if (treeNode.parentId === null) {
-              // Root node
-              moveNoteTreeData.value.push(treeNode);
-            } else {
-              const parent = moveNoteTempMap.get(treeNode.parentId);
-
-              if (parent) {
-                if (!parent.children) {
-                  parent.children = [];
-                }
-                parent.children.push(treeNode);
-              } else {
-                console.warn(
-                  `Parent node ${treeNode.parentId} not found for ${treeNode.key}`
-                );
-                // Fallback: treat as root (data corruption case)
-                moveNoteTreeData.value.push(treeNode);
-              }
-            }
-           
-            // 3️⃣ Keep nodeMap in sync
-            moveNoteNodeMap.value.set(treeNode.key, treeNode);          
-          });
-
-        } catch (error: any) {
-          console.error('Error loading tree:', error);
-          networkErrorDialogMessage.value = `URL = ${url}, error = ${error}`;
-          networkErrorDialogVisible.value = true;
-
-          Notify.create({
-            type: 'negative',
-            message: 'Error loading tree'
-          });
-        }
-      };
+        Notify.create({
+          type: 'negative',
+          message: 'Error loading tree'
+        })
+      }
+    }
 
 
     const onNodeSelect = async (key: string | null) => {
