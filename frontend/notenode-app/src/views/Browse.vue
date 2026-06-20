@@ -464,6 +464,7 @@
     
 
     <!-- ATTACHMENTS -->
+    <!--
     <q-dialog v-model="attachmentDialogVisible">
       <q-card style="width: 90vw; max-width: 95vw;">
         <q-card-section class="text-h6">Attachments and Uploads</q-card-section>
@@ -494,6 +495,16 @@
         </q-card-actions>
       </q-card>
     </q-dialog>
+    -->
+    <AttachmentDialog
+      v-model="attachmentDialogVisible"
+      :attachments="attachments"
+      :attachments-columns="attachmentsColumns"
+      v-model:selectedAttachment="selectedAttachment"
+      @row-click="onRowAttachmentClick"
+      @insert="insertDialogAttachment"
+      @close="closeDialogAttachment"
+    />
 </template>
 
   
@@ -568,6 +579,7 @@
   import NewNodeDialog from '../components/NewNodeDialog.vue';
   import DeleteNodeDialog from '../components/DeleteNodeDialog.vue';
   import RenameNodeDialog from '../components/RenameNodeDialog.vue';
+  import AttachmentDialog from '../components/AttachmentDialog.vue';
   import HistoryDialog from '../components/HistoryDialog.vue';
 
   export default defineComponent({
@@ -614,7 +626,8 @@
       MoveNoteDialog,
       NewNodeDialog,
       DeleteNodeDialog,
-      RenameNodeDialog
+      RenameNodeDialog,
+      AttachmentDialog
     },
     setup() {
        
@@ -2489,8 +2502,10 @@
   const onRowAttachmentClick =  (evt: MouseEvent, row: NoteAttachment, index: number)  => {     
       console.log('onRowAttachmentClick = ' + JSON.stringify(row));
   }
-  const insertDialogAttachment = () => {
+  const insertDialogAttachment = ( attachments: NoteAttachment[] ) => {
       console.log('insertDialogAttachment');
+      console.log('attachments = ' + JSON.stringify(attachments));
+
       if ( selectedAttachment.value !== null && selectedAttachment.value !== undefined ) {
 
 
@@ -2498,8 +2513,7 @@
           console.log(' attachment = ' + JSON.stringify(selectedAttachment.value[i]));
           const response : NoteAttachment = selectedAttachment.value[i];
           const isImage = response.mimeType && response.mimeType.startsWith("image/");
-          
-          
+                    
 
           if (isImage) {
             console.log('isImage true');
