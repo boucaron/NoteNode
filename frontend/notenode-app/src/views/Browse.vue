@@ -410,23 +410,7 @@
     />
 
 
-    <!-- DELETE NOTE -->
-    <!-- <q-dialog v-model="deleteNoteDialogVisible">
-      <q-card style="width: 400px; max-width: 90vw">
-        <q-card-section class="text-h6">Delete Note</q-card-section>       
-
-        <q-card-section class="row items-center">
-          <q-icon name="warning" size="42px" color="warning" class="q-mr-md" />
-          <p>Are you sure you want to delete this note?<br>You can undo this later.</p>
-        </q-card-section>
-
-        <q-card-actions align="right">
-          <q-btn dense size="md" flat label="Cancel" @click="cancelDeleteNote" />
-          <q-btn dense size="md" flat label="Confirm" color="primary" @click="confirmDeleteNote" />
-        </q-card-actions>
-      </q-card>
-    </q-dialog>
-  -->
+    <!-- DELETE NOTE -->    
    <DeleteNoteDialog
       v-model="deleteNoteDialogVisible"
       @confirm="confirmDeleteNote"
