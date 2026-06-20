@@ -439,6 +439,7 @@
 
 
     <!-- DELETE NODE -->
+    <!--
     <q-dialog v-model="deleteNodeDialogVisible">
       <q-card style="width: 400px; max-width: 90vw">
         <q-card-section class="text-h6">Delete Node</q-card-section>
@@ -454,6 +455,12 @@
         </q-card-actions>
       </q-card>
     </q-dialog>
+    -->
+    <DeleteNodeDialog
+      v-model="deleteNodeDialogVisible"
+      @confirm="confirmDeleteNode"
+      @cancel="cancelDeleteNode"
+    />
 
 
     <!-- RENAME NODE -->
@@ -583,7 +590,8 @@
   import NewNoteDialog from '../components/NewNoteDialog.vue';
   import DeleteNoteDialog from '../components/DeleteNoteDialog.vue';
   import MoveNoteDialog from '../components/MoveNoteDialog.vue';
-  import NewNodeDialog from '../components/NewNodeDialog.vue'
+  import NewNodeDialog from '../components/NewNodeDialog.vue';
+  import DeleteNodeDialog from '../components/DeleteNodeDialog.vue';
   import HistoryDialog from '../components/HistoryDialog.vue';
 
   export default defineComponent({
@@ -628,7 +636,8 @@
       NewNoteDialog,
       DeleteNoteDialog,
       MoveNoteDialog,
-      NewNodeDialog
+      NewNodeDialog,
+      DeleteNodeDialog
     },
     setup() {
        
