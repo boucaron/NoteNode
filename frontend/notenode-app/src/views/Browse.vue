@@ -429,23 +429,7 @@
 
 
 
-    <!-- NEW NODE -->
-     <!-- 
-    <q-dialog v-model="newNodeDialogVisible">
-      <q-card style="width: 400px; max-width: 90vw">
-        <q-card-section class="text-h6">New Node</q-card-section>
-
-        <q-card-section>
-          <q-input v-model="newNodeInput" label="Title" filled />
-        </q-card-section>
-
-        <q-card-actions align="right">
-          <q-btn dense size="md" flat label="Cancel" @click="cancelNewNode" />
-          <q-btn dense size="md" flat label="Confirm" color="primary" @click="confirmNewNode" />
-        </q-card-actions>
-      </q-card>
-    </q-dialog>
-    -->
+    <!-- NEW NODE -->     
     <NewNodeDialog
       v-model="newNodeDialogVisible"
       :title="newNodeInput"
