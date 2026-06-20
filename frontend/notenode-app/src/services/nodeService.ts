@@ -20,9 +20,9 @@ export class NodeService {
   }
 
    static async deleteNode(nodeId: string) {
-    const url = `/api/notenodes/${nodeId}`
-    const res = await axios.delete(url)
-    return res.data
+    const url = `/api/notenodes/${nodeId}`;
+    const res = await axios.delete(url);
+    return res.data;
   }
 
 

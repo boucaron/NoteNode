@@ -1,4 +1,4 @@
-import { Ref } from 'vue'
+import { Ref } from 'vue';
 
 export class TreeService {
 
@@ -8,28 +8,28 @@ export class TreeService {
     treeData: Ref<any[]>
     nodeMap: Map<string, any>
   }) {
-    const { key, parentId, treeData, nodeMap } = params
+    const { key, parentId, treeData, nodeMap } = params;
 
     if (parentId === null) {
-      const idx = treeData.value.findIndex(n => n.key === key)
+      const idx = treeData.value.findIndex(n => n.key === key);
 
       if (idx !== -1) {
-        treeData.value.splice(idx, 1)
+        treeData.value.splice(idx, 1);
       }
 
-      return
+      return;
     }
 
-    const parentNode = nodeMap.get(parentId)
+    const parentNode = nodeMap.get(parentId);
 
-    if (!parentNode?.children) return
+    if (!parentNode?.children) return;
 
     const idx = parentNode.children.findIndex(
       (c: any) => c.key === key
-    )
+    );
 
     if (idx !== -1) {
-      parentNode.children.splice(idx, 1)
+      parentNode.children.splice(idx, 1);
     }
   }
 }
