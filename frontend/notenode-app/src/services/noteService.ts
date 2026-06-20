@@ -10,4 +10,9 @@ export class NoteService {
     return res.data || []
   }
 
+   static async deleteNote(noteId: string) {
+    const res = await axios.delete(`/api/notes/${noteId}`)
+    return res.data
+  }
+
 }
