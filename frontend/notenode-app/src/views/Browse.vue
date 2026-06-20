@@ -550,6 +550,9 @@
   import AttachmentDialog from '../components/AttachmentDialog.vue';
   import HistoryDialog from '../components/HistoryDialog.vue';
 
+
+  import { NoteService } from '../services/noteService.ts';
+
   export default defineComponent({
     
     name: 'Browse',
@@ -1409,21 +1412,23 @@
 
       nodeSelected.value = node;
 
-     
-      const url = '/api/notes/parent/' + node.data.id;
       try {
-        const response = await axios.get(url);
-        console.log('Fetching details for node:', node.data.id);
-        notesData.value = response.data || [];
+        console.log('Fetching notes for node:', node.data.id);
+
+        const notes = await NoteService.getNotesByParent(node.data.id);
+
+        notesData.value = notes;
         selectedNote.value = [];
 
       } catch (error) {
         console.error(error);
+
         networkErrorDialogMessage.value =
-          'URL was = ' + url + ' error = ' + error;
+          `Failed to load notes for node ${node.data.id}`;
+
         showNetworkErrorDialog();
       }
-    };
+    }
 
     const onNodeUnselect = (event: any) => {
       console.log('event ' + JSON.stringify(event));
