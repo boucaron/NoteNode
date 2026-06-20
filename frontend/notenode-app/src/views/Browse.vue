@@ -555,6 +555,7 @@
 import { NodeService } from '../services/NodeService.ts'
 import { toTreeNode } from '../mappers/nodeMapper.ts'
 import { TreeService } from '../services/treeService.ts'
+import { AttachmentService } from '../services/attachmentService.ts'
 
   export default defineComponent({
     
@@ -2379,37 +2380,27 @@ import { TreeService } from '../services/treeService.ts'
 
 
   const attachmentDialogVisible = ref(false);
-  const showAttachmentDialog = () => {
-      console.log('showAttachmentDialog ');  
+  const showAttachmentDialog = async () => {
+    console.log('showAttachmentDialog')
 
-      const url = '/api/attachments/list';
-      axios.get(url)
-        .then( function (response) {
-          console.log(response);
-          console.log('Success');
-          attachments.value = [];
-          selectedAttachment.value = [];
-          if ( response !== null && response !== undefined ) {
-            
-            const data: NoteAttachment[] = response.data;
-            attachments.value = data;
+    try {
+      const data = await AttachmentService.listAttachments()
 
-             attachmentDialogVisible.value = true;
-          }
-        })
-        .catch( function(error) {
-          // handle error
-          console.error('Error ' + error);
-          networkErrorDialogMessage.value = 'URL was = ' + url  + ' error = ' + error;
-          showNetworkErrorDialog();
-        })
-        .finally(function () {
-        // always executed
-      });
-      
+      attachments.value = data
+      selectedAttachment.value = []
 
-     
-  };
+      attachmentDialogVisible.value = true
+
+    } catch (error: any) {
+      console.error('Error loading attachments:', error)
+
+      networkErrorDialogMessage.value =
+        `Failed to load attachments`
+
+      showNetworkErrorDialog()
+    }
+  }
+
   const closeDialogAttachment = () => {
       attachmentDialogVisible.value = false;
   }
