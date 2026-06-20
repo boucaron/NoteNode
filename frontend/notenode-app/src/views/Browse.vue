@@ -430,6 +430,7 @@
 
 
     <!-- NEW NODE -->
+     <!-- 
     <q-dialog v-model="newNodeDialogVisible">
       <q-card style="width: 400px; max-width: 90vw">
         <q-card-section class="text-h6">New Node</q-card-section>
@@ -444,6 +445,13 @@
         </q-card-actions>
       </q-card>
     </q-dialog>
+    -->
+    <NewNodeDialog
+      v-model="newNodeDialogVisible"
+      :title="newNodeInput"
+      @confirm="confirmNewNode"
+      @cancel="cancelNewNode"
+    />
 
 
     <!-- DELETE NODE -->
@@ -524,7 +532,7 @@
 
   
   <script lang="ts">
-    import { defineComponent, ref, onMounted, onUnmounted, computed } from 'vue'
+    import { defineComponent, ref, onMounted, onUnmounted, computed, nextTick } from 'vue'
 
     /* 📌 Quasar Component Imports (auto-import works too if enabled) */
     import {
@@ -591,6 +599,7 @@
   import NewNoteDialog from '../components/NewNoteDialog.vue';
   import DeleteNoteDialog from '../components/DeleteNoteDialog.vue';
   import MoveNoteDialog from '../components/MoveNoteDialog.vue';
+  import NewNodeDialog from '../components/NewNodeDialog.vue'
   import HistoryDialog from '../components/HistoryDialog.vue';
 
   export default defineComponent({
@@ -634,7 +643,8 @@
       RenameNoteDialog,
       NewNoteDialog,
       DeleteNoteDialog,
-      MoveNoteDialog
+      MoveNoteDialog,
+      NewNodeDialog
     },
     setup() {
        
@@ -2039,7 +2049,8 @@
       console.log('Value found = ' + parentKey + ' update done via nodeMap');
     };
 
-    const confirmNewNode = () => {
+    const confirmNewNode = (title: string) => {  
+      newNodeInput.value = title;
       if (!newNodeInput.value.trim()) {
         alert('The name cannot be empty!');
         return;
