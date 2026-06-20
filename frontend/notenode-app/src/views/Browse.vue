@@ -446,23 +446,7 @@
     />
 
 
-    <!-- RENAME NODE -->
-    <!--
-    <q-dialog v-model="renameNodeDialogVisible">
-      <q-card style="width: 400px; max-width: 90vw">
-        <q-card-section class="text-h6">Rename Node</q-card-section>
-
-        <q-card-section>
-          <q-input v-model="renameNodeInput" label="New Name" filled />
-        </q-card-section>
-
-        <q-card-actions align="right">
-          <q-btn dense size="md" flat label="Cancel" @click="cancelNodeRename" />
-          <q-btn dense size="md" flat label="Confirm" color="primary" @click="confirmNodeRename" />
-        </q-card-actions>
-      </q-card>
-    </q-dialog>
-    -->
+    <!-- RENAME NODE -->   
     <RenameNodeDialog
       v-model="renameNodeDialogVisible"
       :title="renameNodeInput"
