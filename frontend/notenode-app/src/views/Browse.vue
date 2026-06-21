@@ -151,226 +151,41 @@
     </div>
 
       <!-- DESKTOP: Main Layout -->
-      <div class="row q-pa-none q-ma-none gt-sm">
+       <!-- MOBILE  Main Layout -->       
+      <DesktopLayout
+        :mobile-mode="mobileMode"
+        :show-sidebar="showSidebar"
+        :show-assistant="showAssistant"
+        :tree-data="treeData"
+        :selected-keys="selectedKeys"
+        :notes-data="notesData"
+        :note-columns="noteColumns"
+        :selected-note="selectedNote"
+        :current-note="currentNote"
+        @update:selectedKeys="selectedKeys = $event"
+        @update:selectedNote="selectedNote = $event"
+        @node-select="onNodeSelect"
+        @row-click="onRowClick"
+        @history="handleHistory"
+      />
 
-        <!-- Sidebar -->
-        <div
-          v-show="showSidebar"
-          class="col-3 q-pa-sm scroll"
-          style="height: calc(-128px + 100vh); overflow-y: auto;"
-        >
-          <q-expansion-item dense dense-toggle  class="q-pa-sm text-caption scroll"       
-            expand-separator default-opened icon="folder" label="Tree Nodes" size="xs">
-            <q-tree ref="treeRef"
-              :nodes="treeData"
-              node-key="key"
-              v-model:selected="selectedKeys"
-              @update:selected="onNodeSelect" 
-              selection="single"
-              selected-color="primary"
-              dense            
-            />
-          </q-expansion-item>
-
-          <q-expansion-item dense dense-toggle class="q-pa-sm text-caption scroll" 
-            expand-separator default-opened icon="description" label="Notes">
-            <!-- Notes Table -->
-            <q-table
-              :rows="notesData"
-              :columns="noteColumns"
-              row-key="id"
-              dense
-              selection="single"
-              v-model:selected="selectedNote"
-              @row-click="onRowClick"             
-            >
-              <!-- Custom cell for createDate -->
-              <template v-slot:body-cell-createDate="props">
-                <q-td>
-                  <span :title="props.row.createDate">
-                    {{ formatShortDate(props.row.createDate) }}
-                  </span>
-                </q-td>
-              </template>
-
-
-               <!-- Custom cell for name -->
-              <template v-slot:body-cell-title="props">
-                <q-td>
-                  <span>
-                    {{ props.row.title }}
-
-                    <q-tooltip>
-                      {{ formatShortDate(props.row.createDate) }} 
-                      {{ props.row.active}}
-                    </q-tooltip>
-                  </span>
-                </q-td>
-              </template>
-
-            </q-table>
-
-            <div class="q-mt-sm">
-              <q-btn
-                flat
-                icon="history"
-                label="History"
-                @click="handleHistory"
-                dense
-                size="sm"
-              >
-                <q-tooltip>History of the note</q-tooltip>
-              </q-btn>
-            </div>
-          </q-expansion-item>
-        </div>
-
-        <!-- Editor -->
-        <div
-          :class="[
-            showSidebar && showAssistant ? 'col-5' :
-            showSidebar && !showAssistant ? 'col-9' :
-            !showSidebar && showAssistant ? 'col-7' :
-            'col-12'
-          ]"
-          class="relative"
-          style="height: calc(100vh - 128px); overflow-y: auto;"
-        >
-          <div class="q-pa-sm">
-            <q-expansion-item dense dense-toggle
-                default-opened icon="edit" :label="currentNote?.title">
-              <div id="vditor"></div>
-
-              <!--
-              <div class="q-mt-sm">
-                <q-btn
-                  flat
-                  icon="save"
-                  label="Save"
-                  @click="handleSaveNote"
-                  size="md"
-                  dense
-                >
-                  <q-tooltip>Save item (Alt+W/Cmd+W)</q-tooltip>
-                </q-btn>               
-              </div>
-               -->
-            </q-expansion-item>
-          </div>
-        </div>
-
-        <!-- AI Assistant Panel -->
-        <div
-          v-if="showAssistant"
-          :class="[
-            showSidebar ? 'col-3' : 'col-5'
-          ]"
-          class="relative bg-grey-2 q-pa-sm"
-        >
-          <p>I am your assistant!</p>
-        </div>
-      </div>
-
-      <!-- MOBILE  Main Layout -->
-      <div class="row q-pa-none q-ma-none lt-md">
-        <div v-show="mobileMode === 'tree'">
-          <!-- Sidebar -->
-          <div
-            v-show="showSidebar"
-            class="q-pa-sm scroll"
-             style="height: calc(-128px + 100vh); overflow-y: auto;"
-          >
-            <q-expansion-item dense dense-toggle  class="q-pa-sm text-caption"       
-              expand-separator default-opened icon="folder" label="Tree Nodes" size="xs">
-              <q-tree ref="treeRef"
-                :nodes="treeData"
-                node-key="key"
-                v-model:selected="selectedKeys"
-                @update:selected="onNodeSelect" 
-                dense            
-              />
-            </q-expansion-item>
-
-            <q-expansion-item dense dense-toggle class="q-pa-sm text-caption" 
-              expand-separator default-opened icon="description" label="Notes">
-              <!-- Notes Table -->
-              <q-table
-                :rows="notesData"
-                :columns="noteColumns"
-                row-key="id"
-                dense
-                selection="single"
-                v-model:selected="selectedNote"
-                @row-click="onRowClick"                
-              >
-                <!-- Custom cell for createDate -->
-                <template v-slot:body-cell-createDate="props">
-                  <q-td>
-                    <span :title="props.row.createDate">
-                      {{ formatShortDate(props.row.createDate) }}
-                    </span>
-                  </q-td>
-                </template>
-
-
-                <!-- Custom cell for name -->
-                <template v-slot:body-cell-title="props">
-                  <q-td>
-                    <span>
-                      {{ props.row.title }}
-
-                      <q-tooltip>
-                        {{ formatShortDate(props.row.createDate) }} 
-                        {{ props.row.active}}
-                      </q-tooltip>
-                    </span>
-                  </q-td>
-                </template>
-
-              </q-table>
-
-              <div class="q-mt-sm">
-                <q-btn
-                  flat
-                  icon="history"
-                  label="History"
-                  @click="handleHistory"
-                  dense
-                  size="sm"
-                >
-                  <q-tooltip>History of the note</q-tooltip>
-                </q-btn>
-              </div>
-            </q-expansion-item>
-          </div>
-        </div>
-
-        <!-- Editor -->
-        <div v-show="mobileMode === 'editor'">
-        <div
-         class="q-pa-sm relative"
-           style="height: calc(100vh - 128px); overflow-y: auto;"
-        >
-          <div class="q-pa-sm">
-            <q-expansion-item dense dense-toggle
-                default-opened icon="edit" :label="currentNote?.title">
-              <div id="vditorMobile"></div>                       
-            </q-expansion-item>
-          </div>
-        </div>
-        </div>
-
-        <!-- AI Assistant Panel -->
-        <div v-show="mobileMode === 'assistant'">
-        <div
-          v-if="showAssistant"         
-          class="relative bg-grey-2 q-pa-sm"
-        >
-          <p>I am your assistant!</p>
-        </div>
-        </div>
-
-      </div>
+      <!-- MOBILE  Main Layout -->       
+      <MobileLayout
+        :mobile-mode="mobileMode"
+        :show-sidebar="showSidebar"
+        :show-assistant="showAssistant"
+        :tree-data="treeData"
+        :selected-keys="selectedKeys"
+        :notes-data="notesData"
+        :note-columns="noteColumns"
+        :selected-note="selectedNote"
+        :current-note="currentNote"
+        @update:selectedKeys="selectedKeys = $event"
+        @update:selectedNote="selectedNote = $event"
+        @node-select="onNodeSelect"
+        @row-click="onRowClick"
+        @history="handleHistory"
+      />
     
   </div>
 
@@ -549,14 +364,17 @@
   import RenameNodeDialog from '../components/RenameNodeDialog.vue';
   import AttachmentDialog from '../components/AttachmentDialog.vue';
   import HistoryDialog from '../components/HistoryDialog.vue';
+  import DesktopLayout from '../components/DesktopLayout.vue';
+  import MobileLayout from '../components/MobileLayout.vue';
 
 
   import { NoteService } from '../services/noteService.ts';
-import { NodeService } from '../services/NodeService.ts'
-import { toTreeNode } from '../mappers/nodeMapper.ts'
-import { TreeService } from '../services/treeService.ts'
-import { AttachmentService } from '../services/attachmentService.ts'
-import { fetchNodeTrees } from '../services/nodeTreeService.ts'
+  import { NodeService } from '../services/nodeService.ts'
+  import { toTreeNode } from '../mappers/nodeMapper.ts'
+  import { TreeService } from '../services/treeService.ts'
+  import { AttachmentService } from '../services/attachmentService.ts'
+  import { fetchNodeTrees } from '../services/nodeTreeService.ts'
+
 
   export default defineComponent({
     
@@ -603,7 +421,9 @@ import { fetchNodeTrees } from '../services/nodeTreeService.ts'
       NewNodeDialog,
       DeleteNodeDialog,
       RenameNodeDialog,
-      AttachmentDialog
+      AttachmentDialog,
+      DesktopLayout,
+      MobileLayout
     },
     setup() {
        
@@ -1334,8 +1154,8 @@ import { fetchNodeTrees } from '../services/nodeTreeService.ts'
         selectedNote.value = [];
         return;
       }
-
-      const node = treeRef.value.getNodeByKey(key);
+      
+      const node = nodeMap.value.get(key);
 
       if (!node) {
         console.warn('Node not found for key:', key);
