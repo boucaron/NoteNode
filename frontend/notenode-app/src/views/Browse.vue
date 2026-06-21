@@ -30,34 +30,8 @@
           </q-chip>
         </q-toolbar-title>
 
-        <!-- Desktop - Top menus -->
-        <div class="row q-gutter-sm items-center gt-sm">
-          <q-btn-dropdown
-            v-for="menu in modelItems"
-            :key="menu.label"
-            flat dense
-            round
-            :icon="menu.icon"
-            :label="menu.label"
-            auto-close
-            size="sm"
-          >
-            <q-list padding class="q-pa-none text-caption">
-              <q-item dense
-                v-for="item in menu.items"
-                :key="item.label"
-                clickable
-                @click="item.command && item.command()"
-                class="q-pa-xs"
-              >
-                <q-item-section avatar>
-                  <q-icon :name="item.icon" size="16px" />
-                </q-item-section>
-                <q-item-section class="text-caption">{{ item.label }}</q-item-section>
-              </q-item>
-            </q-list>
-          </q-btn-dropdown>
-        </div>
+        <!-- Desktop - Top menus -->        
+        <AppMenuBar :menus="modelItems" class="gt-sm" />
 
         <!-- AI toggle -->
         <q-btn class="gt-sm"  size="sm" flat dense round icon="lightbulb" @click="toggleAssistant" title="Toggle AI" />
@@ -343,6 +317,7 @@
   import DesktopLayout from '../components/DesktopLayout.vue';
   import MobileLayout from '../components/MobileLayout.vue';
   import SearchBar from '../components/SearchBar.vue';
+  import AppMenuBar from '../components/AppMenuBar.vue'
 
 
   import { NoteService } from '../services/noteService.ts';
@@ -401,7 +376,8 @@
       AttachmentDialog,
       DesktopLayout,
       MobileLayout,
-      SearchBar
+      SearchBar,
+      AppMenuBar
     },
     setup() {
        
