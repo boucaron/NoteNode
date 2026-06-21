@@ -1,0 +1,175 @@
+<template>
+   <div class="row q-pa-none q-ma-none lt-md">
+        <div v-show="mobileMode === 'tree'">
+          <!-- Sidebar -->
+          <div
+            v-show="showSidebar"
+            class="q-pa-sm scroll"
+             style="height: calc(-128px + 100vh); overflow-y: auto;"
+          >
+            <q-expansion-item dense dense-toggle  class="q-pa-sm text-caption"       
+              expand-separator default-opened icon="folder" label="Tree Nodes" size="xs">
+              <q-tree ref="treeRef"
+                :nodes="treeData"
+                node-key="key"
+                :selected="selectedKeys"
+                @update:selected="onTreeSelected" 
+                dense            
+              />
+            </q-expansion-item>
+
+            <q-expansion-item dense dense-toggle class="q-pa-sm text-caption" 
+              expand-separator default-opened icon="description" label="Notes">
+              <!-- Notes Table -->
+              <q-table
+                :rows="notesData"
+                :columns="noteColumns"
+                row-key="id"
+                dense
+                selection="single"
+                :selected="selectedNote"
+                @row-click="onRowClick"                
+              >
+                <!-- Custom cell for createDate -->
+                <template v-slot:body-cell-createDate="props">
+                  <q-td>
+                    <span :title="props.row.createDate">
+                      {{ formatShortDate(props.row.createDate) }}
+                    </span>
+                  </q-td>
+                </template>
+
+
+                <!-- Custom cell for name -->
+                <template v-slot:body-cell-title="props">
+                  <q-td>
+                    <span>
+                      {{ props.row.title }}
+
+                      <q-tooltip>
+                        {{ formatShortDate(props.row.createDate) }} 
+                        {{ props.row.active}}
+                      </q-tooltip>
+                    </span>
+                  </q-td>
+                </template>
+
+              </q-table>
+
+              <div class="q-mt-sm">
+                <q-btn
+                  flat
+                  icon="history"
+                  label="History"
+                  @click="handleHistory"
+                  dense
+                  size="sm"
+                >
+                  <q-tooltip>History of the note</q-tooltip>
+                </q-btn>
+              </div>
+            </q-expansion-item>
+          </div>
+        </div>
+
+        <!-- Editor -->
+        <div v-show="mobileMode === 'editor'">
+        <div
+         class="q-pa-sm relative"
+           style="height: calc(100vh - 128px); overflow-y: auto;"
+        >
+          <div class="q-pa-sm">
+            <q-expansion-item dense dense-toggle
+                default-opened icon="edit" :label="currentNote?.title">
+              <div id="vditorMobile"></div>                       
+            </q-expansion-item>
+          </div>
+        </div>
+        </div>
+
+        <!-- AI Assistant Panel -->
+        <div v-show="mobileMode === 'assistant'">
+        <div
+          v-if="showAssistant"         
+          class="relative bg-grey-2 q-pa-sm"
+        >
+          <p>I am your assistant!</p>
+        </div>
+        </div>
+
+      </div>
+</template>
+
+<script lang="ts">
+import { defineComponent, PropType } from 'vue';
+import { formatShortDate } from '../utils/dateUtils';
+
+export default defineComponent({
+  name: 'MobileLayout',
+
+  props: {
+    mobileMode: {
+      type: String,
+      required: true
+    },
+
+   showSidebar: Boolean,
+    showAssistant: Boolean,
+
+    treeData: Array,
+    notesData: Array,
+    noteColumns: Array,
+
+   selectedKeys: {
+        type: String,
+        default: null
+   },
+    selectedNote: Array,
+
+    currentNote: Object,
+
+    formatShortDate: Function,
+
+    editorClass: String,
+    assistantClass: String
+    
+  },
+
+  emits: [
+    'update:selectedKeys',
+    'update:selectedNote',
+    'node-select',
+    'row-click',
+    'history'
+  ],
+
+ 
+  setup(_, { emit }) {
+
+    const onTreeSelected = (key: string | null) => {
+        emit('update:selectedKeys', key)
+        emit('node-select', key)
+    }
+
+    const onNoteSelected = (selection: any[]) => {
+        emit('update:selectedNote', selection)
+    }
+
+    const onRowClick = (...args: any[]) => {
+        emit('row-click', ...args)
+    }
+
+    const handleHistory = () => {
+        emit('history')
+    }
+
+    return {
+        formatShortDate,
+        onTreeSelected,
+        onNoteSelected,
+        onRowClick,
+        handleHistory
+    }
+    }
+})
+</script>
