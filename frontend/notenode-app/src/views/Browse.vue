@@ -48,45 +48,10 @@
           swipe-open
           swipe-close
         >
-          <q-list padding>
-
-            <template
-              v-for="menu in modelItems"
-              :key="menu.label"
-            >
-
-              <q-expansion-item
-                :icon="menu.icon"
-                :label="menu.label"
-                expand-separator
-              >
-
-                <q-list dense>
-
-                  <q-item
-                    v-for="item in menu.items"
-                    :key="item.label"
-                    clickable
-                    v-ripple
-                   @click="item.command && item.command()"
-                  >
-                    <q-item-section avatar>
-                      <q-icon :name="item.icon" />
-                    </q-item-section>
-
-                    <q-item-section>
-                      {{ item.label }}
-                    </q-item-section>
-
-                  </q-item>
-
-                </q-list>
-
-              </q-expansion-item>
-
-            </template>
-
-          </q-list>
+           <MenuRenderer
+              mode="mobile"
+              :items="modelItems"
+            />
         </q-drawer>
 
       <!-- Full-width search bar -->
@@ -100,8 +65,7 @@
 
     </div>
 
-      <!-- DESKTOP: Main Layout -->
-       <!-- MOBILE  Main Layout -->       
+      <!-- DESKTOP: Main Layout -->         
       <DesktopLayout
         :mobile-mode="mobileMode"
         :show-sidebar="showSidebar"
@@ -317,7 +281,8 @@
   import DesktopLayout from '../components/DesktopLayout.vue';
   import MobileLayout from '../components/MobileLayout.vue';
   import SearchBar from '../components/SearchBar.vue';
-  import AppMenuBar from '../components/AppMenuBar.vue'
+  import AppMenuBar from '../components/AppMenuBar.vue';
+  import MenuRenderer from '../components/MenuRenderer.vue';
 
 
   import { NoteService } from '../services/noteService.ts';
@@ -377,7 +342,8 @@
       DesktopLayout,
       MobileLayout,
       SearchBar,
-      AppMenuBar
+      AppMenuBar,
+      MenuRenderer
     },
     setup() {
        
