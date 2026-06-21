@@ -116,37 +116,13 @@
         </q-drawer>
 
       <!-- Full-width search bar -->
-      <div class="row q-mt-sm">
-        <q-input
-          filled
-          debounce="300"
-          dense
-          v-model="searchQuery"
-          placeholder="Search notes..."
-          @update:model-value="onAutocompleteSearch"
-          class="col"
-        >
-          <template v-slot:prepend>
-            <q-icon size="xs"  name="search" />
-          </template>
-
-          <q-menu v-if="filteredSuggestions.length > 0">
-            <q-list padding>
-              <q-item
-                v-for="o in filteredSuggestions"
-                :key="o.label"
-                clickable
-                @click="onAutocompleteSelect(o)"
-              >
-                <q-item-section avatar>
-                  <q-icon :name="getIcon(o)" :color="o.loaded ? 'positive' : ''" />
-                </q-item-section>
-                <q-item-section>{{ o.label }}</q-item-section>
-              </q-item>
-            </q-list>
-          </q-menu>
-        </q-input>
-      </div>
+      <SearchBar
+        v-model="searchQuery"
+        :filtered-suggestions="filteredSuggestions"
+        :get-icon="getIcon"
+        @search="onAutocompleteSearch"
+        @select="onAutocompleteSelect"
+      />
 
     </div>
 
@@ -366,6 +342,7 @@
   import HistoryDialog from '../components/HistoryDialog.vue';
   import DesktopLayout from '../components/DesktopLayout.vue';
   import MobileLayout from '../components/MobileLayout.vue';
+  import SearchBar from '../components/SearchBar.vue';
 
 
   import { NoteService } from '../services/noteService.ts';
@@ -423,7 +400,8 @@
       RenameNodeDialog,
       AttachmentDialog,
       DesktopLayout,
-      MobileLayout
+      MobileLayout,
+      SearchBar
     },
     setup() {
        
