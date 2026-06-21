@@ -121,9 +121,9 @@ export default defineComponent({
     noteColumns: Array,
 
    selectedKeys: {
-        type: String,
-        default: null
-   },
+    type: Array as PropType<string[] | null>,
+    default: null
+    },
     selectedNote: Array,
 
     currentNote: Object,
@@ -147,7 +147,7 @@ export default defineComponent({
   setup(_, { emit }) {
 
     const onTreeSelected = (key: string | null) => {
-        emit('update:selectedKeys', key)
+        emit('update:selectedKeys',  key ? [key] : null)
         emit('node-select', key)
     }
 

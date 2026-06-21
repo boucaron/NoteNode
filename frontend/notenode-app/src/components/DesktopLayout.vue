@@ -122,7 +122,7 @@
 </template>
 
 <script lang="ts">
-import { defineComponent } from 'vue';
+import { defineComponent, PropType } from 'vue';
 import { formatShortDate } from '../utils/dateUtils';
 
 export default defineComponent({
@@ -137,9 +137,9 @@ export default defineComponent({
     noteColumns: Array,
 
    selectedKeys: {
-        type: String,
-        default: null
-   },
+    type: Array as PropType<string[] | null>,
+    default: null
+    },
     selectedNote: Array,
 
     currentNote: Object,
@@ -161,7 +161,7 @@ export default defineComponent({
     setup(_, { emit }) {
 
         const onTreeSelected = (key: string | null) => {
-            emit('update:selectedKeys', key)
+            emit('update:selectedKeys',  key ? [key] : null)
             emit('node-select', key)
         }
 

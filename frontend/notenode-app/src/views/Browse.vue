@@ -415,7 +415,7 @@
         const treeData = ref<QTreeNode[]>([]);
         const nodeMap = ref(new Map<string, any>());
         const currentNote = ref();
-        const selectedKeys = ref([]); // Object to store selected node keys
+        const selectedKeys = ref<string[] | null>(null); // Object to store selected node keys
         const selectedNote =ref<Note[]>([]); // Object to store selected note key
 
         const moveNoteTreeRef = ref();
