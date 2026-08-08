@@ -9,11 +9,11 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@quasar/extras": "2.0.2",
+    "@quasar/extras": "2.0.3",
     "axios": "1.19.0",
     "jwt-decode": "4.0.0",
     "pinia": "3.0.4",
-    "quasar": "2.23.4",
+    "quasar": "2.24.0",
     "vditor": "3.11.2",
     "vue": "3.5.40",
     "vue-router": "5.2.0"
