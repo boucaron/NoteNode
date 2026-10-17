@@ -42,8 +42,8 @@ port_pid() {   # windows pid listening on $1; exit 1 if the port is free
   return 1
 }
 
-proc_name() {   # image name of pid $1, e.g. java.exe
-  tasklist //FI "PID eq $1" //FO CSV //NH 2>/dev/null | head -1 | cut -d'"' -f1
+proc_name() {   # image name of pid $1, e.g. java.exe (tasklist CSV: the name is field 2)
+  tasklist //FI "PID eq $1" //FO CSV //NH 2>/dev/null | head -1 | cut -d'"' -f2
 }
 
 say() { printf '%-10s %s\n' "$1" "$2"; }
