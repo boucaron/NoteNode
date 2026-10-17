@@ -7,7 +7,7 @@
 
 ---
 
-## 0. RESUME POINT — end of the P0/P1 session (2026-10-17)
+## 0. RESUME POINT — end of the P1 finishing session (2026-10-17, afternoon)
 
 > **Read this section first.** It supersedes §1 and §3 for *current state* — those two tables are kept
 > as the historical P0 snapshot. Everything below is reproducible with
@@ -17,12 +17,14 @@
 
 | Item | Value |
 |---|---|
-| HEAD | branch **`p1/spring-boot-4.1.1`** @ `63a3c14`, working tree **clean** |
+| HEAD | branch **`p1/spring-boot-4.1.1`** @ `b1b1544`, working tree **clean** |
 | `master` | `03febdd`; `chore/repo-hygiene` merged `--no-ff` → `933ecb5`, tagged **`v0.1.1`** |
 | baseline tag | `v0.1.0-baseline` = `89560d5` |
 | parked WIP | branch **`wip/auth-session`** = `1be4f45` (`LogController`, `MinioController`, `SessionTimeoutDialog.vue`, `cookieTools.ts`) |
-| commits since `v0.1.1` | 11 (`87fdffa` Boot 4.1.1 · `56a3413` §5.3 cleanups · `a406dab` script.bat · `dbfc59b`+`36e211f`+`bc8d184` EOL · `c10a655`+`b6de46b`+`fd538df` docs · `63a3c14` port 8080→8085) |
+| baseline branch (new) | **`baseline/v0.1.1-boot3.5.16`** = `b132439` = `v0.1.1` + cherry-pick `0f6a43d`; the recipe that produced the Boot-3.5.16 side of the baseline pair |
+| commits since `v0.1.1` | 15 (`87fdffa` Boot 4.1.1 · `56a3413` §5.3 cleanups · `a406dab` script.bat · `dbfc59b`+`36e211f`+`bc8d184` EOL · `c10a655`+`b6de46b`+`fd538df` docs · `63a3c14` port 8080→8085 · `f20c07a` §0 handoff · `0f6a43d` **oauth2 provider nesting fix** · `b1b1544` **baseline pair** · `a283a2c` **scripts/stack.sh**) |
 | remote | none (`git remote -v` empty) — nothing has ever been pushed |
+| running stack | Postgres 5432 (pid 7448, service) · MinIO 9000 · Keycloak 8081 (`kc.bat start-dev`) · backend 8085 — started with `scripts/stack.sh start`, logs in ignored `logs/` · 8080 still the foreign server · 5173 (Vite) down |
 
 ### 0.2 DONE ✅
 
@@ -34,38 +36,56 @@
 | Backend on Spring Boot **4.1.1** | `87fdffa`; `./mvnw -DskipTests compile` green; tree = SF 7.0.9 / Security 7.1.1 / Hibernate 7.4.5 / Tomcat 11; no `application.yaml` key needed renaming (audited against the 4.1.1 `spring-configuration-metadata.json`) |
 | §5.3 cleanups, behaviour-preserving | `56a3413` (AuthController cookie dead-code removed, `permitAll("/unauthenticated")` deleted, `/notes/sorted` log → DEBUG) |
 | Port 8080 abandoned → **8085** | `63a3c14`; verified: `spring-boot:run` logs `Tomcat initialized with port 8085 (http)` |
-| `script.bat` now applies `attachmentsSchema.SQL` | `a406dab` (the gap that made Boot-4 startup fail was a **data** gap, not a Boot regression) |
-| Line endings consistent with `.gitattributes` | `dbfc59b` (64 files, `git diff -w` empty) + `36e211f` + `bc8d184`; only `mvnw.cmd` + 3 `.bat` stay CRLF |
+| `script.bat` now applies `attachmentsSchema.SQL` | `a406dab` |
+| Line endings consistent with `.gitattributes` | `dbfc59b` (64 files, `git diff -w` empty) + `36e211f` + `bc8d184`; only `mvnw.cmd` + 3 `.bat` stay CRLF (G15/G17) |
+| **`notenode_attachments` exists in the live DB** — step 1 of the old §0.3 needed no password at all | `\dt` = `note`, `note_history`, `notenode`, `notenode_attachments`, `notenode_history`; index `idx_notenode_attachments_is_deleted` present; `SELECT/INSERT/UPDATE/DELETE` granted to role `notenode`; `select count(*)` runs as `notenode` (0 rows). G14 is closed |
+| **Real blocker found and fixed: a P0 config regression**, not a Boot-4 one | `0f6a43d` — `spring.security.oauth2.client.provider` had been re-nested next to `client:` during the P0 placeholder rewrite (invalid key `spring.security.oauth2.provider`), so Boot died with `Provider ID must be specified for client registration 'keycloak'`. `v0.1.0-baseline` had it correct; `v0.1.1` needed the same cherry-pick (`b132439`) to boot at all → proof it is not a Boot-4 regression. Fixed in `application.yaml`, `application-dev.yaml.example` and (indentation only) the ignored `application-dev.yaml`, which also got `issuer-uri` → `http://localhost:8081/realms/notenode` (the stale LAN host is unreachable and Boot resolves the issuer **eagerly** at startup) |
+| **Backend boots on Boot 4.1.1** | `Tomcat initialized with port 8085 (http)` / `Tomcat 11.0.24` / `Started CoreApplication in 3.3 s`; Hibernate `validate` passes all 5 entity mappings; `dependency:tree` = SF 7.0.9, Security 7.1.1, Hibernate 7.4.5, postgresql 42.7.13, MinIO 8.6.0 (+ okhttp 4.12.0 / okio 3.9.0 pins, still needed) |
+| Stack is up: Postgres + **MinIO 9000** + **Keycloak 8081** + **backend 8085** | Keycloak 26.0.7 joined the existing `keycloak` DB with **no schema clash** (`databasechangelog` tops out at `26.0.6-34013`); MinIO started with the root credentials read from the ignored `application-dev.yaml` (never printed) |
+| **P1 gate 3 (anonymous) PASSED — baseline captured and diffed** | `docs/baseline/smoke-20261017-boot3.5.16-v0.1.1.txt` (Boot 3.5.16, run in a throw-away worktree with `SERVER_PORT=8085`) vs `smoke-20261017-boot4.1.1-p1.txt`: **every status code identical**; `diff-20261017-boot3.5.16-vs-boot4.1.1.txt` shows only the timestamp line + 3 transport differences (RFC 9728 `resource_metadata`, new public `/.well-known/oauth-protected-resource`, PKCE `code_challenge=S256`) — details in `docs/baseline/README.md` |
+| Deeper transport pair | `docs/baseline/transport-20261017-boot3.5.16-v0.1.1.txt` + `-boot4.1.1-p1.txt` (22 GETs × `Accept: application/json` / `text/html`, status + headers + first 200 body bytes, session/state/nonce masked, reproducible byte-for-byte) |
+| New helper: **`scripts/stack.sh`** | `status` / `start` / `stop` / `logs` for MinIO + Keycloak + backend; auto-detects `JAVA_HOME` (G11); reads MinIO creds from the ignored dev yaml without printing them; refuses to kill a process whose image name does not match the port (G3) |
 | Frontend baseline captured | `docs/baseline/frontend-typecheck-2026-10-17.txt`: `npm run build` **red** (44 `vue-tsc` errors, 11 files), `npx vite build` **green** (~0.8 s) |
-| Local machine mapped | Postgres 16 **up** (PID 7448, DBs `notenode`/`keycloak`/`postgres`); Keycloak 26.0.7 and MinIO **installed but not started** (paths in G13); 8080 = unrelated OpenAI-compatible server (PID 6900), left alone |
+| Local machine mapped | Postgres 16 **up**; Keycloak 26.0.7 + MinIO **installed and now started**; 8080 = unrelated OpenAI-compatible server (PID 6900), left alone |
 
-### 0.3 REMAINING ⬜ — do it in exactly this order
+### 0.3 REMAINING ⬜ — the three gates that still need something from the user
 
-| # | Task | Who | Command / detail |
+Everything that could be done without a credential **is done**. What is left needs one of three
+things from the user, all listed at the bottom of this section.
+
+| # | Task | Who | Status / detail |
 |---|---|---|---|
-| **1** | **Create the missing table** `notenode_attachments` (viewed in `setup/sql/attachmentsSchema.SQL`, **not applied yet** — `\dt` still shows only `note`, `note_history`, `notenode`, `notenode_history`) | **needs the `postgres` superuser password** | `psql -h localhost -U postgres -d notenode -f setup/sql/attachmentsSchema.SQL` (additive: table + comments + index + grants). Until this is done the backend cannot start (G14) |
-| **2** | Start the rest of the stack | agent or user | MinIO: `cd /c/Users/admin/Downloads/minio && MINIO_ROOT_USER=… MINIO_ROOT_PASSWORD=… ./minio.exe server storage` · Keycloak: `cd "/c/Users/admin/Downloads/keycloak-26.0.7/keycloak-26.0.7/bin" && KEYCLOAK_ADMIN=… KEYCLOAK_ADMIN_PASSWORD=… ./kc.bat start-dev` (`conf/keycloak.conf` already has `db=postgres`, `http-port=8081`). Watch for a Keycloak-26-vs-old-schema mismatch |
-| **3** | Teach Keycloak the new port | user (admin UI) | realm `notenode` → client `notenode_backend`: Valid redirect URIs `http://localhost:8085/*`, Web origins `http://localhost:8085`. Otherwise the OIDC login fails on `redirect_uri` |
-| **4** | Capture the **HTTP baseline** (P0 item R6 + P1 gate 3) | agent | `cd backend && JAVA_HOME="/c/Program Files/Eclipse Adoptium/jdk-17.0.14.7-hotspot" ./mvnw spring-boot:run` (port 8085) → `scripts/smoke.sh --save` → `docs/baseline/smoke-<date>.txt`; then the authenticated pass `scripts/smoke.sh --auth --cookie "SESSION=…" --save`; commit the snapshot |
-| **5** | P1 gate 1: OWASP verify | agent | `cd backend && NVD_API_KEY=… ./mvnw -q clean verify` (G8) |
-| **6** | P1 gate 3/4: prove no behaviour change | agent + user | diff the baseline snapshot vs the Boot-4 run (identical status codes), then the 22-step `docs/baseline/smoke-ui.md` in the browser via the Vite proxy (`.env.local` already points at `http://localhost:8085`) |
-| **7** | Close P1 | agent | `git checkout master && git merge --no-ff p1/spring-boot-4.1.1` + `git tag -a v0.2.0-backend4`. **Not before 4–6 pass** (plan rule: a phase is done only when its gate passes) |
-| **8** | P2 (may run in parallel with 4–7), new branch off `master` | agent | Quasar 2.35.1 / Vite 8.3.4 / @quasar/vite-plugin 2.0.2 / Pinia 4.1.0 / vditor 3.11.3 + P2.6 `npm run typecheck`; starting number is **44 errors**, it must shrink, never grow |
-| **9** | Still owed from P0 | user | R7 rotate the burned credentials (`docs/SECRETS.md` §2, 5 items); decide on `git filter-repo --path setup/dumps --invert-paths` **before** any remote is added (dumps stay on disk, untracked — never delete/move them, G7); settle decision **D4** (keep or delete `LogController`/`MinioController`); later merge of `wip/auth-session` will show EOL-only churn — take the LF side (G15) |
+| ~~1~~ | ~~Create `notenode_attachments`~~ | — | **DONE, no password needed** — the table, its index and its grants are already in the live DB (see §0.2). G14 closed. The `postgres` superuser password is now only needed for `docs/SECRETS.md` §2 item 1 (`ALTER ROLE notenode`) |
+| ~~2~~ | ~~Start MinIO + Keycloak~~ | — | **DONE** — `scripts/stack.sh start` does it in one command; Keycloak 26.0.7 accepted the existing schema (no migration clash) |
+| **3** | **Teach Keycloak the new port** | **user** (admin UI, or give the agent the realm-`master` admin password) | realm `notenode` → client `notenode_backend` → Valid redirect URIs add `http://localhost:8085/*`, Web origins add `http://localhost:8085`. Today Keycloak answers **HTTP 400 `Invalid parameter: redirect_uri`** for `redirect_uri=http://localhost:8085/login/oauth2/code/keycloak`; the `redirect_uris` table still holds only `http://localhost:8080/*` for that client. An admin user `admin` exists in realm `master` (2 password credentials in the DB), so the agent could do it over the Admin REST API **if** given the password — otherwise do it in the UI |
+| **4** | **Authenticated baseline** (the anonymous half of gate 3 is already done) | agent, needs 3 + a browser session | after login: `scripts/smoke.sh --auth --cookie "JSESSIONID=<from DevTools>" --save` — note the cookie name is **`JSESSIONID`**, not `SESSION` (no spring-session dependency) |
+| **5** | **P1 gate 1: `./mvnw -q clean verify`** | agent, needs `NVD_API_KEY` | there is **no OWASP NVD cache on this machine** (`~/.m2/repository/org/owasp/` has plugin jars only, no `dependency-check-data`), so a keyless run would download the whole NVD feed and get rate-limited. Supply `NVD_API_KEY` (G8) — paste it, or point the agent at an untracked file that holds it |
+| **6** | P1 gate 4: browser round-trip | user (+ agent for the Vite server) | start `npm run dev` (5173) and walk the 22 steps of `docs/baseline/smoke-ui.md`: tree + notes + attachments + history. Depends on 3 |
+| **7** | **Close P1**: `git checkout master && git merge --no-ff p1/spring-boot-4.1.1` + `git tag -a v0.2.0-backend4` | agent | **not before 5 and 6 pass** (plan rule: a phase is done only when its gate passes) |
+| **8** | P2 — **only when the user asks** | agent | Quasar 2.35.1 / Vite 8.3.4 / @quasar/vite-plugin 2.0.2 / Pinia 4.1.0 / vditor 3.11.3 + P2.6 `npm run typecheck`; starting number **44 errors**, must shrink, never grow |
+| **9** | Still owed from P0 | user | R7 rotate the burned credentials (`docs/SECRETS.md` §2, 5 items); decide on `git filter-repo --path setup/dumps --invert-paths` **before** any remote is added (dumps stay on disk, untracked — never delete/move them, G7); settle decision **D4** (keep or delete `LogController`/`MinioController`, parked on `wip/auth-session`); new decision **D6** — keep or lock down the new public `/.well-known/oauth-protected-resource` endpoint (see `docs/baseline/README.md`) |
+
+**What the agent needs from the user to finish P1:** (a) `NVD_API_KEY`, (b) the Keycloak
+realm-`master` admin password **or** the two client edits done by hand in the admin UI, (c) a logged-in
+`JSESSIONID` cookie for the authenticated pass, plus the browser run of step 6.
+
+Start/stop the stack while working: `scripts/stack.sh status|start|stop|logs`.
 
 ### 0.4 Resume prompt (paste this in a fresh session)
 
 ```text
 Read docs/HANDOFF.md §0 (RESUME POINT) first, then docs/MASTER_PLAN.md §5.5.
-I am on branch p1/spring-boot-4.1.1 (P0 merged to master as v0.1.1; wip/auth-session parks the
-WIP files). Finish P1: apply setup/sql/attachmentsSchema.SQL with the postgres password I supply,
-start MinIO + Keycloak, add http://localhost:8085 to the Keycloak client notenode_backend,
-capture docs/baseline/smoke-<date>.txt with scripts/smoke.sh --save against the backend on port
-8085, diff it against the Boot 4.1.1 run, run ./mvnw -q clean verify with NVD_API_KEY, then merge
-p1/spring-boot-4.1.1 into master --no-ff and tag v0.2.0-backend4. Respect gotchas G1–G15
-(JAVA_HOME must be exported for ./mvnw; never delete or move anything in setup/dumps; keep mvnw
-and *.sh LF, *.bat CRLF; 8080 belongs to an unrelated OpenAI-compatible server - NoteNode is on
-8085 now). Do not start P2 until I ask.
+I am on branch p1/spring-boot-4.1.1 (P0 merged to master as v0.1.1). The attachments table, the
+stack (Postgres 5432 / MinIO 9000 / Keycloak 8081 / backend 8085 via scripts/stack.sh) and the
+anonymous baseline pair in docs/baseline are already done - do not redo them. Finish P1:
+(1) run ./mvnw -q clean verify with the NVD_API_KEY I supply, (2) add http://localhost:8085/* and
+the web origin to the Keycloak client notenode_backend (I give you the admin password or do it
+myself), (3) authenticated pass scripts/smoke.sh --auth --cookie "JSESSIONID=..." --save plus the
+22-step docs/baseline/smoke-ui.md in the browser, (4) then merge p1/spring-boot-4.1.1 into master
+--no-ff and tag v0.2.0-backend4. Respect gotchas G1-G17 (JAVA_HOME auto-detected by scripts/stack.sh;
+never delete or move anything in setup/dumps; keep mvnw and *.sh LF and *.bat CRLF; 8080 belongs to an
+unrelated server - NoteNode is on 8085; the oauth2 client provider must stay nested under client).
+Do not start P2 until I ask.
 ```
 
 ---
@@ -166,6 +186,15 @@ verified in `docs/MASTER_PLAN.md` §2.
 | **G13** | Postgres **is** listening on 5432 (PID 7448; `psql` at `C:\Program Files\PostgreSQL\16\bin\psql.exe`), so G4 is only half true any more | Keycloak (8081), MinIO (9000) and Vite (5173) are still down but **installed**: `C:\Users\admin\Downloads\keycloak-26.0.7\keycloak-26.0.7\bin\kc.bat` (conf already `db=postgres`, `http-port=8081`) and `C:\Users\admin\Downloads\minio\minio.exe` (data dir `minio\storage` with `notenodebucket`). NoteNode now wants **8085**, not 8080 (G3) |
 | **G14** | The live `notenode` DB contains only `note`, `note_history`, `notenode`, `notenode_history`: **`notenode_attachments` is missing**, so the backend aborts at `Schema validation: missing table [notenode_attachments]` (`ddl-auto: validate`) | bootstrap ran `createSchema.SQL` + `user.SQL` only. `script.bat` now also runs `attachmentsSchema.SQL` (`a406dab`); for the existing DB: `psql -U postgres -d notenode -f setup/sql/attachmentsSchema.SQL`. This is a data/schema gap, **not** a Spring Boot 4 regression. Still: never delete or move anything in `setup/dumps/` (G7) |
 | **G15** | 64 tracked files were stored CRLF/mixed because they predate `.gitattributes` → every single-line edit showed a whole-file diff | fixed in `dbfc59b` (`chore(repo): renormalise …`, line-ending only) + `36e211f`. `wip/auth-session` (`1be4f45`) was cut **before** that commit, so merging it back later shows the same EOL-only churn — take the LF side |
+
+### 4.2 Gotchas from finishing P1 (same day, afternoon)
+
+| ID | Gotcha | Status / rule |
+|---|---|---|
+| **G16** | The P0 “secrets out of the tree” rewrite moved `provider:` from under `client:` to the same level, creating the invalid key `spring.security.oauth2.provider.*`. Boot binds unknown keys silently, so nothing complained until the registration had no provider and was not a `CommonOAuth2Provider`: `IllegalStateException: Provider ID must be specified for client registration 'keycloak'` | fixed in `0f6a43d` (`client.provider` re-nested). **Rule:** after any edit of the `spring.security.oauth2.*` block, boot the app once — YAML indentation errors in that block are invisible in the config metadata audit. Also remember Boot resolves `provider.<id>.issuer-uri` **eagerly** at startup, so an unreachable issuer (old LAN IP) fails the boot with `Unable to resolve Configuration with the provided Issuer` |
+| **G17** | Checking out a branch that predates the EOL renormalisation (`v0.1.1`, `wip/auth-session`) makes `git status` report ~64 “modified” files and **blocks the next checkout** (“local changes would be overwritten”) | it is pure EOL churn: prove it with `git diff -w --stat` (empty) and `git diff --stat` (insertions == deletions), then leave with `git checkout -f -q <branch>`. Better: do the old-runtime run in a **`git worktree`** (`docs/baseline/README.md` recipe) so the P1 tree is never touched; a worktree also copies none of the untracked `setup/dumps/` files |
+| **G18** | `scripts/smoke.sh` anonymous probes answer **401**, never 302, because `Accept: application/json` hits the resource-server bearer entry point; the same URL answers **302 → `/oauth2/authorization/keycloak`** with `Accept: text/html` | expected on both Boot 3.5.16 and 4.1.1. The login redirect only appears for browser-shaped requests — when a manual UI check “does not redirect”, check the `Accept` header first. `/oauth2/authorization/keycloak` (not `/login/oauth2/...`) is the URL that actually starts the Keycloak flow on Boot 4 |
+| **G19** | Boot 4.1.1 / Spring Security 7 opens `GET /.well-known/oauth-protected-resource` **publicly** (200 JSON) and adds `resource_metadata=` to `WWW-Authenticate`, plus PKCE (`code_challenge`, `S256`) in the authorize request | recorded in `docs/baseline/README.md`; status codes unchanged, so P1 gate 3 passes. Decision **D6** (keep / lock down) is a P6 item — do not silently “fix” it during P1 |
 
 ---
 

@@ -25,7 +25,8 @@ remote would see.
 # A) any credential-looking literal in a tracked file - only the *.example CHANGE_ME
 #    placeholders may remain
 #    (this is the replacement for the old grep that used to paste the real secret here)
-git grep -nIE "(client-secret|secret-key|access-key|password)[ ]*:[ ]*[^$ ]" -- . | grep -v CHANGE_ME
+git grep -nIE "(client-secret|secret-key|access-key|password)[ ]*:[ ]*[^$ ]" -- . | grep -v CHANGE_ME \
+  | grep -v '^scripts/stack.sh:'   # harness that READS the ignored dev yaml: names keys, never values
 
 # B) the burned values of section 2, matched by PREFIX only - never write them in full here
 git grep -nE "5O3SEjDENd|d72e3ab0-|notenodeminio|changeme|192\.168\.178\." -- . \
@@ -80,3 +81,6 @@ Before publishing this repo (or when a remote is added), decide:
    ellipsis, e.g. `5O3SEjDENd…`); the full value appears only in the ignored
    `application-dev.yaml` / `.env.local`. That is what lets the §1 greps run without their own
    pattern re-publishing the secret.
+7. Harness code (`scripts/stack.sh`) may **name** the keys it reads out of the ignored dev yaml, but it
+   must never contain or print a **value**. That is why audit A excludes that one file — the exclusion
+   is documented here rather than hidden inside the script.
