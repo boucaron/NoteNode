@@ -30,8 +30,8 @@
           </q-chip>
         </q-toolbar-title>
 
-        <!-- Desktop - Top menus -->        
-        <AppMenuBar :menus="modelItems" class="gt-sm" />
+        <!-- Desktop - Top menus (P3.3: one MenuList for both surfaces, variant="bar") -->        
+        <MenuList variant="bar" :menus="modelItems" class="gt-sm" />
 
         <!-- AI toggle -->
         <q-btn class="gt-sm"  size="sm" flat dense round icon="lightbulb" @click="toggleAssistant" title="Toggle AI" />
@@ -48,9 +48,9 @@
           swipe-open
           swipe-close
         >
-           <MenuRenderer
-              mode="mobile"
-              :items="modelItems"
+           <MenuList
+              variant="drawer"
+              :menus="modelItems"
             />
         </q-drawer>
 
@@ -240,6 +240,8 @@
     import { Note } from '../models/Note'
     import { SuggestionItem } from '../models/SuggestionItem'
     import { NoteAttachment } from '../models/NoteAttachment'
+    // P3.3: the menu model Browse builds and MenuList renders now share one type
+    import type { MenuGroup } from '../models/MenuModel'
 
     /* 📌 Markdown Editor (Vditor still works standalone) */
     import Vditor from 'vditor'
@@ -266,8 +268,11 @@
   import DesktopLayout from '../components/DesktopLayout.vue';
   import MobileLayout from '../components/MobileLayout.vue';
   import SearchBar from '../components/SearchBar.vue';
-  import AppMenuBar from '../components/AppMenuBar.vue';
-  import MenuRenderer from '../components/MenuRenderer.vue';
+  // P3.3 (decision D15): AppMenuBar.vue (desktop bar) and MenuRenderer.vue (mobile drawer) are
+  // replaced by one MenuList.vue with variant="bar" | "drawer". They duplicated each other,
+  // MenuRenderer's desktop branch was dead code (no call site ever passed mode="desktop"), and
+  // neither rendered item.tooltip.
+  import MenuList from '../components/MenuList.vue';
 
 
   import { NoteService } from '../services/noteService.ts';
@@ -299,8 +304,7 @@
       DesktopLayout,
       MobileLayout,
       SearchBar,
-      AppMenuBar,
-      MenuRenderer
+      MenuList
     },
     setup() {
        
@@ -374,7 +378,7 @@
         }
         /** END SIDE BAR STUFF */
       
-        const modelItems = ref([
+        const modelItems = ref<MenuGroup[]>([
           {
             label: "Node",
             icon: 'folder',
