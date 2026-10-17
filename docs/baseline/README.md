@@ -24,24 +24,36 @@ scripts/smoke.sh --auth --cookie "SESSION=<value from your browser>"   # authent
 
 `scripts/smoke.sh` could **not** record a baseline: the NoteNode stack was not running.
 
-- `localhost:8080` is held by an **unrelated process**: PID 6900 = `python.exe`, a
-  `BaseHTTP/0.6 Python/3.13.15` server that answers HTTP 404 for everything.
+- `localhost:8080` is held by an **unrelated process**: PID 6900 = `python.exe`, an OpenAI-compatible
+  local server (`BaseHTTP/0.6 Python/3.13.15`) that answers HTTP 404 for everything.
 - Nothing is listening on `5432` (PostgreSQL), `8081` (Keycloak), `9000` (MinIO) or `5173` (Vite).
 
-Free the port (or pick another one) before the first real baseline run:
+**Decision (taken during P1): NoteNode moves off 8080 and listens on `8085`.** `server.port` is now
+`${NOTENODE_SERVER_PORT:8085}` in `application.yaml`, `scripts/smoke.sh` defaults to
+`http://localhost:8085`, and `VITE_BACKEND_URL` / CORS / post-logout defaults all say `8085`.
+The foreign server on 8080 is left alone.
 
 ```bash
-netstat -ano | grep ":8080"          # → PID
-tasklist //FI "PID eq 6900"          # → what it is
-# then, in backend/: mvnw spring-boot:run -Dspring-boot.run.arguments=--server.port=8085
-# and probe it with:  BASE_URL=http://localhost:8085 scripts/smoke.sh --save
+netstat -ano | grep ":8085"          # the NoteNode backend must be here
+tasklist //FI "PID eq 6900"          # the thing that owns 8080 (not ours)
+cd backend && ./mvnw spring-boot:run                        # 8085 by default
+scripts/smoke.sh --save                                     # BASE_URL defaults to :8085
+BASE_URL=http://localhost:8090 scripts/smoke.sh --save       # if you override NOTENODE_SERVER_PORT
 ```
+
+> Keycloak side effect: the OIDC redirect is `{baseUrl}/login/oauth2/code/keycloak`, so the client
+> `notenode_backend` needs `http://localhost:8085/*` as a **Valid redirect URI** and
+> `http://localhost:8085` as a **Web origin**. A realm still configured for `:8080` rejects the login.
 
 ### Update from the P1 run (same day)
 
-- `5432` **is** listening now (PID 7448, PostgreSQL 16, `psql` at `C:\Program Files\PostgreSQL\16\bin`).
-  `8081` (Keycloak), `9000` (MinIO) and `5173` (Vite) are still down, and `8080` is still PID 6900
-  (`python.exe`).
+- `5432` **is** listening now (PID 7448, PostgreSQL 16, `psql` at `C:\Program Files\PostgreSQL\16\bin`);
+  the server has databases `notenode`, `keycloak`, `postgres`.
+- `8081` (Keycloak), `9000` (MinIO) and `5173` (Vite) are still down, and `8080` is still PID 6900.
+  Both dependencies **are installed on this machine**, they are just not started:
+  `C:\Users\admin\Downloads\keycloak-26.0.7\keycloak-26.0.7\bin\kc.bat` (its `conf/keycloak.conf`
+  already says `db=postgres`, `http-port=8081`) and `C:\Users\admin\Downloads\minio\minio.exe`
+  (data dir `minio\storage`, which already contains `notenodebucket`).
 - The backend cannot boot yet for a **data** reason: the live `notenode` database has only
   `note`, `note_history`, `notenode`, `notenode_history` — `notenode_attachments` is missing, so
   Hibernate aborts with `Schema validation: missing table [notenode_attachments]`.

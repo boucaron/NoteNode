@@ -20,7 +20,8 @@ Everything can also be supplied as environment variables:
 | `NOTENODE_KEYCLOAK_CLIENT_ID` / `NOTENODE_KEYCLOAK_CLIENT_SECRET` | OAuth2 client | `notenode_backend`, *(empty)* |
 | `MINIO_URL` / `MINIO_ACCESS_KEY` / `MINIO_SECRET_KEY` / `MINIO_BUCKET` | object storage | `http://localhost:9000`, *(empty)*, *(empty)*, `notenodebucket` |
 | `NOTENODE_CORS_ALLOWED_ORIGINS` | comma-separated SPA origins | `http://localhost:5173` |
-| `NOTENODE_POST_LOGOUT_REDIRECT_URI` | post-logout landing URL | `http://localhost:8080/` |
+| `NOTENODE_SERVER_PORT` | HTTP port of this backend | `8085` — **8080 is deliberately not used**: on this machine it is owned by an unrelated OpenAI-compatible local server (`python.exe`) that answers 404 for everything |
+| `NOTENODE_POST_LOGOUT_REDIRECT_URI` | post-logout landing URL | `http://localhost:8085/` |
 | `NOTENODE_COOKIE_SECURE` | session cookie `Secure` flag | `false` (`true` behind TLS) |
 | `NOTENODE_MAX_FILE_SIZE` / `NOTENODE_MAX_REQUEST_SIZE` | attachment upload limits | `256MB` |
 | `NVD_API_KEY` | optional, speeds up the OWASP dependency scan | *unset* |
@@ -34,6 +35,19 @@ mvnw spring-boot:run
 
 `mvnw` (Maven Wrapper) is committed, so a local Maven install is not required. Verified with
 Maven 3.9.9 + Temurin JDK 17. If you prefer your own Maven: `mvn clean install -DskipTests`.
+
+The app listens on **`http://localhost:8085`** (`NOTENODE_SERVER_PORT`). Because the OIDC
+`redirect-uri` is `{baseUrl}/login/oauth2/code/keycloak`, the Keycloak client `notenode_backend`
+must allow `http://localhost:8085/*` in **Valid redirect URIs** and `http://localhost:8085` as a
+**Web origin** — a realm configured for `:8080` will reject the login with
+`redirect_uri` mismatch (same for the post-logout redirect).
+
+```bat
+REM override when you want another port, then point the smoke script at it:
+mvnw spring-boot:run -Dspring-boot.run.arguments=--server.port=8090
+..\scripts\smoke.sh                                  REM defaults to http://localhost:8085
+BASE_URL=http://localhost:8090 ..\scripts\smoke.sh   REM explicit override
+```
 
 ## Security scans
 
@@ -52,6 +66,7 @@ A `nvd-api-key` profile is activated automatically when `NVD_API_KEY` is present
 | PostgreSQL 16 | `localhost:5432` | see [`../setup/README.md`](../setup/README.md) |
 | MinIO | `localhost:9000` | `minio.exe server MYDATADIR` |
 | Keycloak | `localhost:8081` | `kc.bat start-dev --http-port=8081` with `KEYCLOAK_ADMIN` / `KEYCLOAK_ADMIN_PASSWORD` **set from your own secrets, not from a file** |
+| NoteNode backend | `localhost:8085` | `mvnw spring-boot:run` — **not 8080**, that port belongs to an unrelated local server |
 
 ## Frontend
 

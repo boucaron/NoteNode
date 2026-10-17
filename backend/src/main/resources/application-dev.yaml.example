@@ -32,9 +32,10 @@ minio:
 
 notenode:
   cors:
-    allowed-origins: http://localhost:5173,http://YOUR_HOST:5173,http://YOUR_HOST:8080
+    # the backend itself listens on 8085 (8080 is avoided - see application.yaml)
+    allowed-origins: http://localhost:5173,http://YOUR_HOST:5173,http://YOUR_HOST:8085
   auth:
-    post-logout-redirect-uri: http://localhost:8080/
+    post-logout-redirect-uri: http://localhost:8085/
 
 logging:
   level:

@@ -7,7 +7,7 @@
 # the output; a changed status code means a regression.
 #
 # Usage (run from the repository root — --save writes into docs/baseline/):
-#   scripts/smoke.sh                 # probe BASE_URL (default http://localhost:8080)
+#   scripts/smoke.sh                 # probe BASE_URL (default http://localhost:8085)
 #   scripts/smoke.sh --save          # also write docs/baseline/smoke-<date>.txt
 #   scripts/smoke.sh --auth          # send the session cookie from --cookie (see below)
 #   scripts/smoke.sh --cookie "SESSION=abc"   # cookie of an already authenticated browser session
@@ -17,7 +17,7 @@
 # ---------------------------------------------------------------------------
 set -uo pipefail
 
-BASE_URL="${BASE_URL:-http://localhost:8080}"
+BASE_URL="${BASE_URL:-http://localhost:8085}"
 SAVE=0
 AUTH=0
 COOKIE="${COOKIE:-}"
@@ -95,7 +95,9 @@ probe() {
 }
 
 # Pre-flight: who actually answers on this port? A listener that answers 404 for everything is
-# usually NOT NoteNode (8080 is a popular port) — shout instead of reporting a clean run.
+# usually NOT NoteNode (8080/8085 are popular ports - on this machine 8080 belongs to an unrelated
+# OpenAI-compatible server, which is why NoteNode listens on 8085) — shout instead of reporting a
+# clean run.
 SERVER_HEADER=$(curl -s -D - -o /dev/null --max-time 8 "$BASE_URL/" 2>/dev/null \
   | awk -F': ' 'BEGIN{IGNORECASE=1} /^Server:/{print $2; exit}')
 
@@ -131,7 +133,9 @@ fi
 if [ "$all404" = "1" ]; then
   echo "RESULT: SUSPECT — $BASE_URL answered HTTP 404 for every NoteNode route."
   echo "        A non-NoteNode process is probably holding the port (Server header: ${SERVER_HEADER:-unknown})."
-  echo "        Check it with:  netstat -ano | grep ':8080'   — free the port or use BASE_URL=http://localhost:<port>"
+  probe_port=$(printf '%s\n' "$BASE_URL" | sed -E 's#^https?://[^/:]+:?##; s#/.*##')
+  echo "        Check it with:  netstat -ano | grep \":${probe_port:-8085}\"  tasklist //FI \"PID eq <pid>\""
+  echo "        Then free the port, or probe another one:  BASE_URL=http://localhost:<port> scripts/smoke.sh"
   exit 1
 fi
 

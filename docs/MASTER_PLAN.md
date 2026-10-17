@@ -129,11 +129,11 @@ NoteNode is a **pure PoC today** (single user, no tests, no CI, secrets in the r
 **Still open after P0 (owed, not blocking P1):**
 
 1. **Real smoke baseline** (`scripts/smoke.sh --save` + first run of `docs/baseline/smoke-ui.md`)
-   — needs Postgres + MinIO + Keycloak + backend running (gotcha G4) **and port 8080 freed from the
-   unrelated `python.exe`** (gotcha G3), or run the backend on another port:
-   `./mvnw spring-boot:run -Dspring-boot.run.arguments=--server.port=8085` then
-   `BASE_URL=http://localhost:8085 scripts/smoke.sh --save`. **P1 exit gate item 3 compares against
-   this snapshot, so it must be captured before the Boot-4 switch is considered complete.**
+   — needs Postgres + MinIO + Keycloak + backend running (gotcha G4). NoteNode no longer uses
+   8080 (it belongs to an unrelated OpenAI-compatible server, G3): the backend now listens on
+   **8085** by default, so `cd backend && ./mvnw spring-boot:run` then `scripts/smoke.sh --save`
+   is enough. **P1 exit gate item 3 compares against this snapshot, so it must be captured before
+   the Boot-4 switch is considered complete.**
 2. **Credential rotation** — `docs/SECRETS.md` §2 checklist (Postgres role, Keycloak client secret,
    MinIO keys, NVD key, Keycloak admin/DB role) is written but the values are not rotated yet.
 3. Optional history rewrite `git filter-repo --path setup/dumps --invert-paths` — do it **before** P1
@@ -201,11 +201,12 @@ NoteNode is a **pure PoC today** (single user, no tests, no CI, secrets in the r
 | bootstrap gap found while running the app | **fixed in `a406dab`** | `setup/sql/script.bat` never applied `attachmentsSchema.SQL`; the backend stops with `Schema validation: missing table [notenode_attachments]`. The live local DB has only `note`, `note_history`, `notenode`, `notenode_history` |
 | Gate 1 `./mvnw -q clean verify` | **not run** | OWASP `dependency-check` needs `NVD_API_KEY` (G8) to be useful |
 | Gate 2 `spring-boot:run` | **attempted, blocked** | it now reaches Hibernate schema validation and dies on the missing `notenode_attachments` table (Postgres **is** listening on 5432, PID 7448; Keycloak `8081` / MinIO `9000` / Vite `5173` are not). Good news: datasource wiring, all 4 JPA entity mappings and the profile/config binding work under Boot 4 — the failure is a data/schema gap, not a Boot-4 regression |
-| Gate 3 `scripts/smoke.sh` diff vs baseline | **blocked** | needs the P0 baseline captured first (P0 sign-off item 1) and port 8080 freed from `python.exe` (PID 6900, G3) — run the backend with `--server.port=8085` instead |
+| Port moved off **8080** → **8085** | **done** | 8080 is owned by an unrelated OpenAI-compatible local server (G3). `application.yaml` gained `server.port: ${NOTENODE_SERVER_PORT:8085}` (Boot used to default to 8080!), and `SecurityConfig`, `application-dev.yaml.example`, `.env.example`, `vite.config.ts`, `session.ts` comment, `scripts/smoke.sh` default `BASE_URL`, `backend/README.md` all say 8085. **Keycloak action required:** client `notenode_backend` must accept `http://localhost:8085/*` + web origin `http://localhost:8085` |
+| Gate 3 `scripts/smoke.sh` diff vs baseline | **blocked** | needs the P0 baseline captured first (P0 sign-off item 1) — `cd backend && ./mvnw spring-boot:run` (8085) then `scripts/smoke.sh --save` |
 | Gate 4 browser round-trip | **blocked** | same as above |
 | Tag `v0.2.0-backend4` | **not created** | gate not passed yet |
 
-**To finish P1:** (1) `psql -U postgres -d notenode -f attachmentsSchema.SQL` (or re-run `script.bat`) or restore a dump, (2) start Keycloak + MinIO, (3) capture the P0 smoke baseline **before** the switch is declared done — strictly the order is baseline-then-P1, so re-run `scripts/smoke.sh --save` from `v0.1.1` (`git stash`-free: check out `v0.1.1`, run, come back) or accept a `v0.1.1`-code baseline since P1 has not changed any endpoint, (4) `./mvnw spring-boot:run -Dspring-boot.run.arguments=--server.port=8085` + `BASE_URL=http://localhost:8085 scripts/smoke.sh --save` and diff the two snapshots, (5) `./mvnw -q clean verify`, (6) tag `v0.2.0-backend4`.
+**To finish P1:** (1) `psql -U postgres -d notenode -f attachmentsSchema.SQL` (or re-run `script.bat`) or restore a dump, (2) start Keycloak (`…\keycloak-26.0.7\…\bin\kc.bat start-dev`) + MinIO (`…\minio\minio.exe server storage`), allow `http://localhost:8085/*` in the Keycloak client, (3) capture the P0 smoke baseline **before** the switch is declared done — strictly the order is baseline-then-P1, so re-run `scripts/smoke.sh --save` from `v0.1.1` (`git stash`-free: check out `v0.1.1`, run, come back) or accept a `v0.1.1`-code baseline since P1 has not changed any endpoint, (4) `./mvnw spring-boot:run` (port 8085) + `scripts/smoke.sh --save` and diff the two snapshots, (5) `./mvnw -q clean verify`, (6) tag `v0.2.0-backend4`.
 
 ---
 

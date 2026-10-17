@@ -6,6 +6,9 @@
 # Copy src/main/resources/application-dev.yaml.example -> application-dev.yaml and fill it in.
 
 server:
+  # NoteNode does NOT use 8080 any more: on this machine 8080 is owned by an unrelated
+  # OpenAI-compatible local server (python.exe) that answers 404 for everything.
+  port: ${NOTENODE_SERVER_PORT:8085}
   servlet:
     session:
       cookie:
@@ -69,7 +72,7 @@ notenode:
     # Comma-separated list. Keep the SPA dev origin here; LAN hosts go in application-dev.yaml.
     allowed-origins: ${NOTENODE_CORS_ALLOWED_ORIGINS:http://localhost:5173}
   auth:
-    post-logout-redirect-uri: ${NOTENODE_POST_LOGOUT_REDIRECT_URI:http://localhost:8080/}
+    post-logout-redirect-uri: ${NOTENODE_POST_LOGOUT_REDIRECT_URI:http://localhost:8085/}
 
 logging:
   level:

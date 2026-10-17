@@ -123,7 +123,7 @@ DB-side logic: 6 history triggers + 1 `update_search_vector()` trigger; grants s
 | Layer | Technology | Version | Role | Comment |
 |---|---|---|---|---|
 | SPA framework | Vue 3 + TypeScript | vue 3.5.40, TS ^5.8 | UI | Composition API mixed with legacy `defineComponent` |
-| Bundler | Vite | ^8.0 | Dev/build | Dev-only `/api` proxy to `http://192.168.178.x:8080` |
+| Bundler | Vite | ^8.0 | Dev/build | Dev-only `/api` proxy to `http://192.168.178.x:8080` (now `VITE_BACKEND_URL`, default `http://localhost:8085`) |
 | UI kit | Quasar (`q-tree`, `q-table`, `q-dialog`, `q-menu`, Dark/Notify/Dialog) | 2.24.0 | Layout & components | **Migration from PrimeVue is incomplete** |
 | State | Pinia (`session`, `user` stores) | 3.0.4 | Only auth/session state | Notes/tree state lives in component refs, not stores |
 | Routing | vue-router (`createWebHistory`) + global `beforeEach` auth guard | 5.2.0 | 3 real routes (`/`, `/home`, `/browse`) + catch-all | `/login` and `/help` are linked but **not declared** |
@@ -138,7 +138,7 @@ DB-side logic: 6 history triggers + 1 `update_search_vector()` trigger; grants s
 | Logging | SLF4J + Logback (Boot default); `log4j2.version` property declared but unused | — | — | `spring.security` at DEBUG level in committed config |
 | Supply chain | OWASP dependency-check-maven (CVSS ≥ 7 fails build) | 12.2.2 | SCA | Runs at `verify`; **NVD API key is hardcoded in `pom.xml`** |
 
-Runtime topology (as described in `backend/README.md`): Postgres 5432 + MinIO 9000 + Keycloak 8081 (`kc.bat start-dev`) + backend 8080 + SPA 5173 — all Windows/`.bat`-oriented, LAN-IP hard-coded.
+Runtime topology (as described in `backend/README.md`): Postgres 5432 + MinIO 9000 + Keycloak 8081 (`kc.bat start-dev`) + backend 8080 + SPA 5173 — all Windows/`.bat`-oriented, LAN-IP hard-coded. *(P1 changed the backend port to **8085**: 8080 on this machine belongs to an unrelated OpenAI-compatible server.)*
 
 ---
 

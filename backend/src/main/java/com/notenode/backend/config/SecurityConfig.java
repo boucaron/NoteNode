@@ -25,7 +25,7 @@ public class SecurityConfig {
      private static final Logger LOGGER = LoggerFactory.getLogger(SecurityConfig.class);
 
     /** Where Keycloak sends the browser after an OIDC-initiated logout. */
-    @Value("${notenode.auth.post-logout-redirect-uri:http://localhost:8080/}")
+    @Value("${notenode.auth.post-logout-redirect-uri:http://localhost:8085/}")
     private String postLogoutRedirectUri;
 
 
