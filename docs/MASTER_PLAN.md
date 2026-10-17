@@ -115,6 +115,8 @@ NoteNode is a **pure PoC today** (single user, no tests, no CI, secrets in the r
 
 ### P0 sign-off (2026-10-17)
 
+> Live status / next actions: [`HANDOFF.md` §0 RESUME POINT](HANDOFF.md).
+
 **Done.** `chore/repo-hygiene` merged into `master` with `--no-ff` → merge commit
 `933ecb5` (10 commits, baseline `v0.1.0-baseline` = `89560d5`), tagged **`v0.1.1`**.
 

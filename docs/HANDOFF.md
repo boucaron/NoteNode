@@ -1,12 +1,76 @@
-# P0 execution status / handoff
+# Execution status & handoff (P0 done · P1 in progress)
 
-> Snapshot taken on **2026-10-17**, branch **`chore/repo-hygiene`** (based on `master`).
-> Plan being executed: [MASTER_PLAN.md](MASTER_PLAN.md) §4 (P0 — repo hygiene & safety net).
+> §0 is the live resume point. The rest of this file is the **P0 snapshot taken on 2026-10-17** on
+> branch `chore/repo-hygiene` (kept as history, with the corrections noted inline).
+> Plan being executed: [MASTER_PLAN.md](MASTER_PLAN.md) §4 (P0) and §5 (P1 — Spring Boot 4.1.1).
 > Audit that motivated it: [../REPO_ANALYSIS.md](../REPO_ANALYSIS.md).
 
 ---
 
-## 1. Git state right now
+## 0. RESUME POINT — end of the P0/P1 session (2026-10-17)
+
+> **Read this section first.** It supersedes §1 and §3 for *current state* — those two tables are kept
+> as the historical P0 snapshot. Everything below is reproducible with
+> `git log --oneline v0.1.1..p1/spring-boot-4.1.1`.
+
+### 0.1 Repo state
+
+| Item | Value |
+|---|---|
+| HEAD | branch **`p1/spring-boot-4.1.1`** @ `63a3c14`, working tree **clean** |
+| `master` | `03febdd`; `chore/repo-hygiene` merged `--no-ff` → `933ecb5`, tagged **`v0.1.1`** |
+| baseline tag | `v0.1.0-baseline` = `89560d5` |
+| parked WIP | branch **`wip/auth-session`** = `1be4f45` (`LogController`, `MinioController`, `SessionTimeoutDialog.vue`, `cookieTools.ts`) |
+| commits since `v0.1.1` | 11 (`87fdffa` Boot 4.1.1 · `56a3413` §5.3 cleanups · `a406dab` script.bat · `dbfc59b`+`36e211f`+`bc8d184` EOL · `c10a655`+`b6de46b`+`fd538df` docs · `63a3c14` port 8080→8085) |
+| remote | none (`git remote -v` empty) — nothing has ever been pushed |
+
+### 0.2 DONE ✅
+
+| Item | Evidence |
+|---|---|
+| **P0 fully committed & merged** (R1–R5, R8) | `933ecb5` + tag `v0.1.1`; gate results in `docs/MASTER_PLAN.md` §4 “P0 sign-off” |
+| WIP parked so `master` has nothing untracked (P0.4) | `wip/auth-session` |
+| Secret audit made self-clean | `fd538df`: the audit grep no longer pastes the real Keycloak secret; burned values are named by **prefix only** (new §4 rule 6 in `docs/SECRETS.md`); LAN host masked to `192.168.178.x` in tracked docs |
+| Backend on Spring Boot **4.1.1** | `87fdffa`; `./mvnw -DskipTests compile` green; tree = SF 7.0.9 / Security 7.1.1 / Hibernate 7.4.5 / Tomcat 11; no `application.yaml` key needed renaming (audited against the 4.1.1 `spring-configuration-metadata.json`) |
+| §5.3 cleanups, behaviour-preserving | `56a3413` (AuthController cookie dead-code removed, `permitAll("/unauthenticated")` deleted, `/notes/sorted` log → DEBUG) |
+| Port 8080 abandoned → **8085** | `63a3c14`; verified: `spring-boot:run` logs `Tomcat initialized with port 8085 (http)` |
+| `script.bat` now applies `attachmentsSchema.SQL` | `a406dab` (the gap that made Boot-4 startup fail was a **data** gap, not a Boot regression) |
+| Line endings consistent with `.gitattributes` | `dbfc59b` (64 files, `git diff -w` empty) + `36e211f` + `bc8d184`; only `mvnw.cmd` + 3 `.bat` stay CRLF |
+| Frontend baseline captured | `docs/baseline/frontend-typecheck-2026-10-17.txt`: `npm run build` **red** (44 `vue-tsc` errors, 11 files), `npx vite build` **green** (~0.8 s) |
+| Local machine mapped | Postgres 16 **up** (PID 7448, DBs `notenode`/`keycloak`/`postgres`); Keycloak 26.0.7 and MinIO **installed but not started** (paths in G13); 8080 = unrelated OpenAI-compatible server (PID 6900), left alone |
+
+### 0.3 REMAINING ⬜ — do it in exactly this order
+
+| # | Task | Who | Command / detail |
+|---|---|---|---|
+| **1** | **Create the missing table** `notenode_attachments` (viewed in `setup/sql/attachmentsSchema.SQL`, **not applied yet** — `\dt` still shows only `note`, `note_history`, `notenode`, `notenode_history`) | **needs the `postgres` superuser password** | `psql -h localhost -U postgres -d notenode -f setup/sql/attachmentsSchema.SQL` (additive: table + comments + index + grants). Until this is done the backend cannot start (G14) |
+| **2** | Start the rest of the stack | agent or user | MinIO: `cd /c/Users/admin/Downloads/minio && MINIO_ROOT_USER=… MINIO_ROOT_PASSWORD=… ./minio.exe server storage` · Keycloak: `cd "/c/Users/admin/Downloads/keycloak-26.0.7/keycloak-26.0.7/bin" && KEYCLOAK_ADMIN=… KEYCLOAK_ADMIN_PASSWORD=… ./kc.bat start-dev` (`conf/keycloak.conf` already has `db=postgres`, `http-port=8081`). Watch for a Keycloak-26-vs-old-schema mismatch |
+| **3** | Teach Keycloak the new port | user (admin UI) | realm `notenode` → client `notenode_backend`: Valid redirect URIs `http://localhost:8085/*`, Web origins `http://localhost:8085`. Otherwise the OIDC login fails on `redirect_uri` |
+| **4** | Capture the **HTTP baseline** (P0 item R6 + P1 gate 3) | agent | `cd backend && JAVA_HOME="/c/Program Files/Eclipse Adoptium/jdk-17.0.14.7-hotspot" ./mvnw spring-boot:run` (port 8085) → `scripts/smoke.sh --save` → `docs/baseline/smoke-<date>.txt`; then the authenticated pass `scripts/smoke.sh --auth --cookie "SESSION=…" --save`; commit the snapshot |
+| **5** | P1 gate 1: OWASP verify | agent | `cd backend && NVD_API_KEY=… ./mvnw -q clean verify` (G8) |
+| **6** | P1 gate 3/4: prove no behaviour change | agent + user | diff the baseline snapshot vs the Boot-4 run (identical status codes), then the 22-step `docs/baseline/smoke-ui.md` in the browser via the Vite proxy (`.env.local` already points at `http://localhost:8085`) |
+| **7** | Close P1 | agent | `git checkout master && git merge --no-ff p1/spring-boot-4.1.1` + `git tag -a v0.2.0-backend4`. **Not before 4–6 pass** (plan rule: a phase is done only when its gate passes) |
+| **8** | P2 (may run in parallel with 4–7), new branch off `master` | agent | Quasar 2.35.1 / Vite 8.3.4 / @quasar/vite-plugin 2.0.2 / Pinia 4.1.0 / vditor 3.11.3 + P2.6 `npm run typecheck`; starting number is **44 errors**, it must shrink, never grow |
+| **9** | Still owed from P0 | user | R7 rotate the burned credentials (`docs/SECRETS.md` §2, 5 items); decide on `git filter-repo --path setup/dumps --invert-paths` **before** any remote is added (dumps stay on disk, untracked — never delete/move them, G7); settle decision **D4** (keep or delete `LogController`/`MinioController`); later merge of `wip/auth-session` will show EOL-only churn — take the LF side (G15) |
+
+### 0.4 Resume prompt (paste this in a fresh session)
+
+```text
+Read docs/HANDOFF.md §0 (RESUME POINT) first, then docs/MASTER_PLAN.md §5.5.
+I am on branch p1/spring-boot-4.1.1 (P0 merged to master as v0.1.1; wip/auth-session parks the
+WIP files). Finish P1: apply setup/sql/attachmentsSchema.SQL with the postgres password I supply,
+start MinIO + Keycloak, add http://localhost:8085 to the Keycloak client notenode_backend,
+capture docs/baseline/smoke-<date>.txt with scripts/smoke.sh --save against the backend on port
+8085, diff it against the Boot 4.1.1 run, run ./mvnw -q clean verify with NVD_API_KEY, then merge
+p1/spring-boot-4.1.1 into master --no-ff and tag v0.2.0-backend4. Respect gotchas G1–G15
+(JAVA_HOME must be exported for ./mvnw; never delete or move anything in setup/dumps; keep mvnw
+and *.sh LF, *.bat CRLF; 8080 belongs to an unrelated OpenAI-compatible server - NoteNode is on
+8085 now). Do not start P2 until I ask.
+```
+
+---
+
+## 1. Git state right now — *historical snapshot from the middle of P0; §0 is the current state*
 
 | Item | Value |
 |---|---|
@@ -49,7 +113,7 @@ Maven `C:\DEVJAVA\apache-maven-3.9.9-bin\apache-maven-3.9.9` (3.9.9), node 24.21
 
 ---
 
-## 3. REMAINING ⬜ (finish P0, in this order)
+## 3. REMAINING ⬜ (finish P0, in this order) — *historical P0 plan; for what is actually left see §0.3*
 
 > **Closure update (later the same day): R1 → R5 are DONE.**
 > `chore/repo-hygiene` (10 commits) was merged into `master` with `--no-ff` → `933ecb5`,

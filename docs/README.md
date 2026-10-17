@@ -2,7 +2,7 @@
 
 | Document | Read it when… |
 |---|---|
-| [HANDOFF.md](HANDOFF.md) | **Start here if a session was interrupted**: P0 execution state, remaining tasks, gotchas found |
+| [HANDOFF.md](HANDOFF.md) | **Start here if a session was interrupted**: §0 *RESUME POINT* (what is done / what is left, in order, with a paste-ready resume prompt), then the P0 snapshot and gotchas G1–G15 |
 | [MASTER_PLAN.md](MASTER_PLAN.md) | You want the phased plan: P0 hygiene → P1 Spring Boot 4 → P2 Quasar/toolchain → P3 PrimeVue cleanup → P4 split `Browse.vue` → P5 data/API correctness → P6 delivery & quality → P7 editor autonomy → P8 features |
 | [../REPO_ANALYSIS.md](../REPO_ANALYSIS.md) | You want the audit: features, API map, data model, stack, every gap found, evidence |
 | [SECRETS.md](SECRETS.md) | You need the credential inventory, the rotation checklist, and what is still in git history |
