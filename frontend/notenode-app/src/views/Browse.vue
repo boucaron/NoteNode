@@ -187,8 +187,9 @@ import { NoteNode } from '../models/NoteNode';
 import { Note } from '../models/Note';
 import { SuggestionItem } from '../models/SuggestionItem';
 import { NoteAttachment } from '../models/NoteAttachment';
-// P3.3: the menu model Browse builds and MenuList renders now share one type
-import type { MenuGroup } from '../models/MenuModel';
+// P4.1: the menu MODEL moved to src/features/ui/useMenu.ts - Browse no longer types the array itself.
+// (MenuGroup stays in src/models/MenuModel.ts: it is the contract between useMenu and MenuList.vue.)
+import { useMenu } from '../features/ui/useMenu';
 
 /* 📌 Markdown Editor (Vditor still works standalone) */
 import Vditor from 'vditor';
@@ -317,160 +318,32 @@ export default defineComponent({
     };
     /** END SIDE BAR STUFF */
 
-    const modelItems = ref<MenuGroup[]>([
-      {
-        label: 'Node',
-        icon: 'folder',
-        items: [
-          {
-            label: 'New',
-            icon: 'add',
-            command: () => handleNewNode(),
-            tooltip: 'Create a new node',
-          },
-          {
-            label: 'Rename',
-            icon: 'edit',
-            command: () => handleRenameNode(),
-            // No shortcut on purpose: Alt+R belongs to notes (see handleKeyDown, which wires
-            // only note actions). Same style as "Create a new node" / "Refresh the Tree Node".
-            tooltip: 'Rename a node',
-          },
-          {
-            label: 'Delete',
-            icon: 'delete',
-            command: () => handleDeleteNode(),
-            // Alt+D belongs to notes as well - deleting a node has no hotkey.
-            tooltip: 'Delete a node',
-          },
-          {
-            label: 'Refresh',
-            icon: 'refresh',
-            command: () => handleRefresh(),
-            tooltip: 'Refresh the Tree Node',
-          },
-        ],
-      },
-      {
-        label: 'Note',
-        icon: 'description',
-        items: [
-          {
-            label: 'New',
-            icon: 'add',
-            command: () => handleNewNote(),
-            tooltip: 'Create a new note (Alt+N/Cmd+N)',
-          },
-          {
-            label: 'Rename',
-            icon: 'edit',
-            command: () => handleRenameNote(),
-            tooltip: 'Rename a note (Alt+R/Cmd+R, F2)',
-          },
-          {
-            label: 'Move',
-            icon: 'move',
-            command: () => handleMoveNote(),
-            tooltip: 'Move a note',
-          },
-          {
-            label: 'Save',
-            icon: 'save',
-            command: () => handleSaveNote(),
-            tooltip: 'Save a note (Alt+W/Cmd+W)',
-          },
-          {
-            label: 'Delete',
-            icon: 'delete',
-            command: () => handleDeleteNote(),
-            tooltip: 'Delete a note (Alt+D/Cmd+D)',
-          },
-        ],
-      },
-      {
-        label: 'Edit',
-        icon: 'edit',
-        items: [
-          {
-            label: 'Cut Note',
-            icon: 'content_cut',
-            command: () => handleCut(),
-            // Alt-only on purpose (P3.3): Cmd+X / Ctrl+X belong to the editor. The stub
-            // status is unchanged - these entries still only log to the console.
-            tooltip: 'Cut a note (Alt+X) - not implemented yet',
-          },
-          {
-            label: 'Copy Note',
-            icon: 'content_copy',
-            command: () => handleCopy(),
-            tooltip: 'Copy a note (Alt+C) - not implemented yet',
-          },
-          {
-            label: 'Paste Note',
-            icon: 'content_paste',
-            command: () => handlePaste(),
-            tooltip: 'Paste a note (Alt+V) - not implemented yet',
-          },
-        ],
-      },
-      {
-        label: 'View',
-        icon: 'visibility',
-        items: [
-          {
-            label: 'Font Increase',
-            icon: 'add',
-            command: () => handleFontIncrease(),
-            tooltip: 'Increase the font size',
-          },
-          {
-            label: 'Font Decrease',
-            icon: 'remove',
-            command: () => handleFontDecrease(),
-            tooltip: 'Decrease the font size',
-          },
-          {
-            label: 'Font Defaults',
-            icon: 'tune',
-            command: () => handleFontDefaults(),
-            tooltip: 'Reset the font size',
-          },
-          {
-            label: 'Day Mode',
-            icon: 'light_mode',
-            command: () => dayMode(),
-            tooltip: 'Day Mode Display',
-          },
-          {
-            label: 'Night Mode',
-            icon: 'dark_mode',
-            command: () => nightMode(),
-            tooltip: 'Night Mode Display',
-          },
-        ],
-      },
-      {
-        label: 'Help',
-        icon: 'help',
-        items: [
-          {
-            label: 'Documentation',
-            icon: 'menu_book',
-            // P3.2: this item used to have a label, an icon and a tooltip and no command at
-            // all - clicking it did nothing. /help is a real page now (src/views/HelpPage.vue)
-            // and ?redirect is what its "Back" button uses to return here.
-            command: () => router.push({ path: '/help', query: { redirect: '/browse' } }),
-            tooltip: 'Open Documentation',
-          },
-          {
-            label: 'About',
-            icon: 'info',
-            command: () => showAboutDialog(),
-            tooltip: 'About the application',
-          },
-        ],
-      },
-    ]);
+    /* P4.1: the menu model - the 19 entries, their icons and their tooltips - moved unchanged to
+       src/features/ui/useMenu.ts. Browse supplies only the handlers it already had, and supplies them as
+       thunks: the menu is built here while the handlers are declared further down this setup, so the
+       indirection defers the lookup exactly as the inline array did. The shortcut handlers stay global
+       here too - useShortcuts.ts is P4.8. */
+    const { modelItems } = useMenu({
+      newNode: () => handleNewNode(),
+      renameNode: () => handleRenameNode(),
+      deleteNode: () => handleDeleteNode(),
+      refreshTree: () => handleRefresh(),
+      newNote: () => handleNewNote(),
+      renameNote: () => handleRenameNote(),
+      moveNote: () => handleMoveNote(),
+      saveNote: () => handleSaveNote(),
+      deleteNote: () => handleDeleteNote(),
+      cutNote: () => handleCut(),
+      copyNote: () => handleCopy(),
+      pasteNote: () => handlePaste(),
+      fontIncrease: () => handleFontIncrease(),
+      fontDecrease: () => handleFontDecrease(),
+      fontDefaults: () => handleFontDefaults(),
+      dayMode: () => dayMode(),
+      nightMode: () => nightMode(),
+      openHelp: () => router.push({ path: '/help', query: { redirect: '/browse' } }),
+      showAbout: () => showAboutDialog(),
+    });
 
     const aboutDialogVisible = ref(false);
     const networkErrorDialogVisible = ref(false);
