@@ -47,7 +47,9 @@ public class SecurityConfig {
         .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED))
         // Authorization Rules
         .authorizeHttpRequests(auth -> auth
-            .requestMatchers("/unauthenticated",  "/login/**").permitAll()
+            // '/unauthenticated' was permitAll() but no such endpoint exists - removed in P1
+            // (docs/MASTER_PLAN.md 5.3). Everything below /login/** stays public for the OIDC flow.
+            .requestMatchers("/login/**").permitAll()
             .anyRequest().authenticated()
         )
         // OAuth2 Login
