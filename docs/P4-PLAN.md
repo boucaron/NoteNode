@@ -8,7 +8,7 @@
 > [baseline/smoke-ui.md](baseline/smoke-ui.md) (the 22-step walk),
 > [baseline/diff-20261017-p2-verification.txt](baseline/diff-20261017-p2-verification.txt) (the 7
 > P2-era UI checkpoints).
-> Status line (update it at every step): **`Stage 0.1 done (this docs commit) → Stage 0.2 = the 22-step UI walk, which needs the user at the browser`**
+> Status line (update it at every step): **`Stage 0.1 done (231a776) + 0.3a pre-walk capture pair taken 21:10 → next = Stage 0.2, the 22-step UI walk, which needs the user at the browser`**
 
 ---
 
@@ -225,14 +225,14 @@ npm run format:check >/tmp/f.txt 2>&1; echo "format exit=$?"; tail -2 /tmp/f.txt
 npm test         >/tmp/t.txt  2>&1; echo "test exit=$?"; tail -5 /tmp/t.txt
 ```
 
-**F.2 Backend capture pair** (run from the **repository root**; both are read-only, `--save` writes into `docs/baseline/`, and only `--save` vs `--save` may be diffed, G34):
+**F.2 Backend capture pair** (run from the **repository root**; both are read-only, `--save` writes into `docs/baseline/`, and only `--save` vs `--save` may be diffed, G34). The two harnesses differ in naming: `shapes.sh` takes `SHAPE_LABEL=`, **`smoke.sh` has no label** — it always writes `docs/baseline/smoke-<date>.txt`, so rename it immediately after `--save` (that is how the P3 `smoke-…-p3.1-anonymous.txt` names were made):
 ```bash
 scripts/stack.sh status
 SHAPE_LABEL=p4.3-bearer scripts/shapes.sh --token "$(cat /tmp/access_token)" --save
-scripts/smoke.sh --save
-git -C . diff --no-index docs/baseline/smoke-20261017-<previous>-anonymous.txt docs/baseline/smoke-20261017-p4.3-anonymous.txt
+scripts/smoke.sh --save && mv docs/baseline/smoke-$(date +%Y%m%d).txt docs/baseline/smoke-$(date +%Y%m%d)-p4.3-anonymous.txt
+git diff --no-index docs/baseline/smoke-20261017-<previous>-anonymous.txt docs/baseline/smoke-20261017-p4.3-anonymous.txt
 ```
-Expect **exactly the header timestamp line**. Anything else = explain it as code or data (G27) before continuing.
+Pass condition: **diff exit 1 with exactly one hunk, on line 1** (the timestamp; for `shapes.sh` the label is also in that header line). Two byte-identical files give diff exit 0 — the P1.1 re-capture was that case. Anything else = explain it as code or as data (G27) before continuing. A `client_credentials` token lives **300 s**: fetch it, then probe immediately.
 
 **F.3 Fresh Bearer token** (client_credentials; the secret lives in the git-ignored
 `backend/src/main/resources/application-dev.yaml`, **never printed**, `expires_in 300`):
@@ -280,9 +280,10 @@ Verified already: `application-dev.yaml:17` = `client-secret:` under `client:` (
 
 | Step | Commit | Gates (typecheck / lint / build / format / test) | Captures written (and diff vs previous) | `any` warnings left | Notes |
 |---|---|---|---|---|---|
-| 0.1 plan committed | | n/a | | 28 | |
-| 0.2 UI walk (D13 closed) | | | `ui-walk-20261017-p4-pre.txt` | | user-driven, 22/22 target |
-| 0.3 pre/post-walk pairs | | | | | data drift expected |
+| 0.1 plan committed | `231a776` (docs only) | n/a — no code touched | — | 28 | HANDOFF R2/R4 + docs/README rows in the same commit |
+| 0.3a **pre-walk** pair taken 21:10 (so the walk's "before" side is fresh) | next commit | `stack.sh status`: all five up, backend still pid **31268** | `smoke-20261017-p4-beforewalk-anonymous.txt` + `auth-shapes-20261017-p4-beforewalk-bearer.txt`, each vs its `postp3` side = **line 1 only** → today's data state == the P3-era state | 28 | token grant HTTP 200 / `expires_in 300`, secret never printed |
+| 0.2 UI walk (D13 closed) | | | record sheet **created**: `ui-walk-20261017-p4-pre.txt` (22 steps + the 7 P2-era checkpoints + the post-walk table) | | user-driven, 22/22 target |
+| 0.3 pre/post-walk pairs | | | pre side done (0.3a); post side after the walk | | data drift expected |
 | 1 branch cut | `p4/split-browse` from | | | | |
 | 2 `P4.0` prettier | | | | | D17 answer: |
 | 3 `P4.0b` deps | | | | | Vite stopped for this step only |
