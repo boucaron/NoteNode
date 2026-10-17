@@ -8,7 +8,7 @@
 > [baseline/smoke-ui.md](baseline/smoke-ui.md) (the 22-step walk),
 > [baseline/diff-20261017-p2-verification.txt](baseline/diff-20261017-p2-verification.txt) (the 7
 > P2-era UI checkpoints).
-> Status line (update it at every step): **`Stage 3 (deps window) + 3b (vitest harness) DONE - built output proven byte-identical (dist tree hash 013c105859cc16bd before == after) · Stage 0 (D13 walk) CLOSED 2026-10-17 21:4x: 19/22 OK + 3 FAIL (steps 11/13/20 = D-1/D-2/D-3, all pre-existing) - the 19 OK cells are a USER BATCH ACCEPTANCE, read the "Evidence level" section of ui-walk-20261017-p4-pre.txt before quoting them - the post-walk pair is taken and IS the P4 reference chain (3 probes moved, all data) - both probe fixtures survived - **Vite UP on 5173 (the pid churns: 30552 -> 17744 -> 18796, re-read `scripts/stack.sh status`, never trust a recorded pid)** - **P4.fix-1 (D-2) DONE and re-checked: `ae61b07` + `69083c7`, then the user re-walked step 13 alone (Vite up) and reported it OK** - **P4.fix-2 (D-3) DONE, MEASURED and RE-WALKED OK by the user (walk step 20, 23:1x, Vite up): `29cba0e` (Browse.vue rebuilds the editor when the active layout crosses 768px) + `9592c9d` (the `p4.fix2-anonymous`/`p4.fix2-bearer` pair); gates 0 / 0-28 / 0 / 0 / 0 on both, every capture line 1 only; a 23:19 pair proves the step-20 re-walk wrote no data** - **22 post-tag commits at the 23:2x close, recount with `git log --oneline v0.2.1..HEAD`** - **D12b / D16 / the `src/mappers` question ANSWERED (§B)** - **D-2 AND D-3 NOW CLOSED on user evidence; the only FAIL left in the walk sheet is step 11 (D-1), fixed for real by P4.4's treeStore + treeOps (R5)** -> P4.0d **DONE `1b66a00`** (`git mv src/services → src/api/endpoints`, `src/mappers` stays; rename similarity 100/100/96/91/77 % and all 8 changed line pairs are import specifiers) -> **next: P4.0e** (D16 approved as written) -> P4.1...`**
+> Status line (update it at every step): **`Stage 3 (deps window) + 3b (vitest harness) DONE - built output proven byte-identical (dist tree hash 013c105859cc16bd before == after) · Stage 0 (D13 walk) CLOSED 2026-10-17 21:4x: 19/22 OK + 3 FAIL (steps 11/13/20 = D-1/D-2/D-3, all pre-existing) - the 19 OK cells are a USER BATCH ACCEPTANCE, read the "Evidence level" section of ui-walk-20261017-p4-pre.txt before quoting them - the post-walk pair is taken and IS the P4 reference chain (3 probes moved, all data) - both probe fixtures survived - **Vite UP on 5173 (the pid churns: 30552 -> 17744 -> 18796, re-read `scripts/stack.sh status`, never trust a recorded pid)** - **P4.fix-1 (D-2) DONE and re-checked: `ae61b07` + `69083c7`, then the user re-walked step 13 alone (Vite up) and reported it OK** - **P4.fix-2 (D-3) DONE, MEASURED and RE-WALKED OK by the user (walk step 20, 23:1x, Vite up): `29cba0e` (Browse.vue rebuilds the editor when the active layout crosses 768px) + `9592c9d` (the `p4.fix2-anonymous`/`p4.fix2-bearer` pair); gates 0 / 0-28 / 0 / 0 / 0 on both, every capture line 1 only; a 23:19 pair proves the step-20 re-walk wrote no data** - **22 post-tag commits at the 23:2x close, recount with `git log --oneline v0.2.1..HEAD`** - **D12b / D16 / the `src/mappers` question ANSWERED (§B)** - **D-2 AND D-3 NOW CLOSED on user evidence; the only FAIL left in the walk sheet is step 11 (D-1), fixed for real by P4.4's treeStore + treeOps (R5)** -> P4.0d **DONE `1b66a00`** (`git mv src/services → src/api/endpoints`, `src/mappers` stays; rename similarity 100/100/96/91/77 % and all 8 changed line pairs are import specifiers) -> P4.0e **DONE `939db0e`** (`src/api/client.ts` = `baseURL '/api'` + `withCredentials`, no interceptor; endpoints + router guard on it; `src/api/client.test.ts` proves the 8 composed paths so a `/api/api/` prefix bug cannot hide behind green gates; **the user browser-verified it before the commit was made**) -> **next: P4.1** (menus) -> P4.2...P4.8...`**
 
 ---
 
@@ -367,7 +367,7 @@ Verified already: `application-dev.yaml:17` = `client-secret:` under `client:` (
 | 3 `P4.0b` deps | **`ed767f6`** | typecheck 0 · lint 0/28 · build 796–870 ms · test 0 · `npm ci` + patch ✓ | `smoke-20261017-p4.0b-anonymous.txt` (line 1 only), `auth-shapes-20261017-p4.0b-bearer.txt` (8/11 identical, 3 moved = **data from the walk**), `deps-20261017-p4.0b.txt` | 28 | Vite stopped for this window only (user stopped it); **dist tree hash unchanged `013c105859cc16bd`** = the neutrality proof; **D12b owed** (sass chain lives in the lockfile, not in `package.json`) |
 | 3b `P4.0c` vitest harness | **`2e8c017`** | typecheck 0 · lint 0/28 · build 796 ms · **test 0 (1 file / 4 tests / 117 ms)** | — | 28 | `vitest.config.ts` + `src/utils/dateUtils.test.ts` + `tsconfig.node.json` include; harness proven before any split code exists; `format:check` now 43 files |
 | 4 `P4.0d` `api/` move-only | **`1b66a00`** (move + import rewrites) + **this commit** (captures + this row) | typecheck **0** · lint **0 / 28** (clears none — the 3 `treeService` `any` sites are P4.4's) · build **0** · format:check **0** · test **0** (1 file / 4 tests) | `smoke-20261017-p4.0d-anonymous.txt` + `auth-shapes-20261017-p4.0d-bearer.txt`, each vs its `p4.fix2walk` side = **exit 1, one hunk, line 1 only** (11/11 anonymous `401`, 11/11 Bearer identical) | 28 | `git mv src/services → src/api/endpoints` (5 files); **`src/mappers` stays** (answered). Diff stat, scope named (G40) `frontend/notenode-app/src`: 6 files, 8 / 8. Rename similarity (`-M --summary`): noteService **100 %**, treeService **100 %**, nodeTreeService **96 %**, nodeService **91 %**, attachmentService **77 %** — **the plan's "100 % similarity for the moved files" is not attainable**: 3 of the 5 import `../models/...` themselves, so one level deeper they must read `../../models/...`. The move-only proof used instead: all **8** changed line pairs are import specifier lines, and `grep -rn "services" src` is empty. Only importer touched: `Browse.vue` (5 lines); no config file ever named `src/services`. dist `498f70558b30f532 → fa7af6c0ecf59738` (7 files, same names) — G41: the dist hash is a neutrality proof for **dependency** windows, not for a source move |
-| 4 `P4.0e` shared client | | | | 28 | **D16 approved as written**: `src/api/client.ts` = one `axios.create({ baseURL: '/api', withCredentials: true })`, **no 401 interceptor, no absolute `VITE_BACKEND_URL`**; the 5 endpoint modules **and** `router/index.ts` move onto it, no URL string changes, no new headers |
+| 4 `P4.0e` shared client | **`939db0e`** (client + endpoints + guard + `client.test.ts`) + **this commit** (captures + this row) | typecheck **0** · lint **0 / 28** (clears none, adds none) · build **0** · format:check **0** · test **0** (**2 files / 11 tests**) | `smoke-20261017-p4.0e-anonymous.txt` = **line 1 only** vs its `p4.0d` side (11/11 `401`) · `auth-shapes-20261017-p4.0e-bearer.txt` = **one probe moved: `/notenodes/active` 311 → 474 B (`e0769a59…` → `e280d2ae…`), 10 of 11 identical** — **data**, the P4WALK scratch node the user created/renamed during the P4.0e browser check (live re-probe: 3 items / 474 B); both fixture probes unchanged (`/notes/parent/c0b38e2c…` 410 B, `/notesHistory/dba2c8c7…` 963 B) → **the first chain step that is not line-1-only, and the first one where the move is provably data, not code** (these probes curl 8085 directly, the SPA is not in the path) | 28 | **D16 executed as written.** The gate-blind failure mode of this step is `/api/api/...` (axios joins `baseURL` + relative path) — answered by `src/api/client.test.ts`: no-network adapter + axios's own `getUri()` → the 8 client paths equal the pre-client URIs, verbs preserved, `withCredentials` true on all 8, zero interceptors, plus a test that keeping the prefix really doubles it; and the untouched sites (5 `Browse.vue` + 1 `HistoryDialog`) are asserted from their own source text via Vite `?raw` (no `node:fs`: the project has no `@types/node`). **Browser evidence came first, per the user's rule:** the user ran the login round trip, tree load, notes-by-parent, node create/rename/delete, attachments dialog and the two untouched paths as controls, no `/api/api/` request seen — **only then was the commit made.** dist `564f78d92e90c754` (7 files, from `frontend/notenode-app`, G42) |
 | 5 P4.1 menus | | | | | |
 | 5 P4.2 layout/uiStore | | | | | |
 | 5 P4.3 search | | | | | |
@@ -502,7 +502,22 @@ capture pair vs the `p4.fix2walk` side = line 1 only; dist `498f70558b30f532 →
 `src/api/` now exists; axios is still outside it (`Browse.vue`, `HistoryDialog.vue`, `router/index.ts`)
 and each is removed by the PR that owns it.
 
-**Remaining work, in the plan's fixed order:** `P4.0e` the shared client (**D16 approved as written**) ·
+**`P4.0e` is DONE (2026-10-17 23:3x–23:4x): `939db0e`, committed only AFTER the user's browser check.**
+`src/api/client.ts` = `axios.create({ baseURL: '/api', withCredentials: true })` exactly as D16 was
+approved (relative base, credentials default, **no 401 interceptor**); the 4 requesting endpoint modules
+and the router guard moved onto it and now write **prefix-free** paths (axios joins base + path, so a kept
+`/api` prefix would be requested as `/api/api/...`). `src/api/client.test.ts` is the evidence that this
+did not break the requested URIs (8 paths composed by axios's own `getUri`, verbs, `withCredentials`, zero
+interceptors, a doubling test, and the untouched `Browse.vue` / `HistoryDialog` sites read from their own
+text via `?raw`). **Rule learned this step and worth keeping:** a frontend refactor that changes how a URL
+is built is invisible to typecheck / lint / build / format / the backend capture pair — so from P4.1 on,
+ask for the browser check (or a test that composes the URL) **before** committing.
+Measured inventory, correcting the plan's "15 paths = 5 endpoints + 6 Browse + 2 HistoryDialog": it is
+**14 call sites / 13 distinct URLs = 7 endpoint paths + 5 `Browse.vue` + 1 `HistoryDialog` + the guard**
+(`Browse.vue:982`'s `/api/notenodes/active` is an error-dialog string, not a request).
+
+**Remaining work, in the plan's fixed order:** **P4.1** menus (`modelItems` + menu plumbing, 19 tooltips
+intact) ·
 `P4.0e` the shared client (**D16 approved as written**) · **P4.1 … P4.8** in order, each with its gate block, one capture pair, the `any`
 sites it owns (28 → 0) and the Vitest test for whatever becomes pure · the view collapse (`BrowseView`
 ≤ 200 lines, nothing > 250, no axios outside `src/api`, `TS18004` trap, `git mv src/views/Browse.vue
@@ -541,8 +556,8 @@ Stack: Postgres 16.8 5432 pid 7448 - MinIO 9000 24984 - Keycloak 8081 23732 - ba
 **Vite 5173 is UP (started by the user for the walk re-checks; the pid churns - 30552, then 17744, then
 18796 - so re-read scripts/stack.sh status instead of quoting one): stop it before any npm
 install/uninstall/ci (G30).**
-Gates today: typecheck 0 - lint 0 errors / 28 any-warnings - build green - npm test 0 (1 file, 4
-tests) - **format:check exit 0, green since P4.0** - npm audit --omit=dev 0, full 6 HIGH (D11) - OSV
+Gates today: typecheck 0 - lint 0 errors / 28 any-warnings - build green - npm test 0 (2 files, 11 tests:
+dateUtils + src/api/client.test.ts) - **format:check exit 0, green since P4.0** - npm audit --omit=dev 0, full 6 HIGH (D11) - OSV
 substitute not re-run since the dep window.
 The dependency window is DONE and proven: dist tree hash 013c105859cc16bd identical before and after
 ed767f6, npm ci re-applied the vditor patch (css 30a06e30fc9bfb / 48552 B / 70 callout lines).
@@ -589,7 +604,17 @@ re-walk wrote no data: each diffs line 1 only against its p4.fix2 side, so the r
 unbroken -> P4.0d DONE 1b66a00 (git mv src/services -> src/api/endpoints move-only, src/mappers stayed,
 6 files 8/8 and every changed pair is an import specifier; rename similarity 100/100/96/91/77 %, the
 plan's 100 % expectation not attainable because 3 of the 5 files import ../models themselves; pair
-p4.0d line 1 only; dist 498f70558b30f532 -> fa7af6c0ecf59738) -> P4.0e (src/api/client.ts exactly as D16 was approved) ->
+p4.0d line 1 only; dist 498f70558b30f532 -> fa7af6c0ecf59738) and **P4.0e DONE 939db0e** (src/api/client.ts
+= axios.create baseURL '/api' + withCredentials true, no 401 interceptor, no absolute VITE_BACKEND_URL -
+D16 exactly as approved; the 4 requesting endpoints + the router guard now write PREFIX-FREE paths because
+axios joins base + path; src/api/client.test.ts proves the 8 composed URIs are unchanged, the verbs, that
+withCredentials is true on all 8 and that Browse.vue x5 / HistoryDialog x1 were NOT moved; the user
+browser-checked it - login round trip, tree load, notes by parent, node create/rename/delete, attachments
+dialog, POST /notes and /notes/search as controls, no /api/api/ seen - and only then was it committed;
+pair p4.0e-anonymous = line 1 only, p4.0e-bearer = ONE probe moved (/notenodes/active 311 -> 474 B = DATA
+from that browser check's scratch node, fixtures unchanged); dist -> 564f78d92e90c754) -> **lesson kept
+from P4.0e: a change to how a URL is built is invisible to typecheck / lint / build / format / the backend
+capture pair, so from P4.1 on get the browser check or a URL-composing test BEFORE committing** ->
 P4.1 to P4.8 in the plan's order, each PR with its gate block and one smoke+shapes capture pair diffing line 1 only,
 each clearing the any-warnings it owns (28 -> 0) -> then the view collapse (BrowseView <= 200 lines,
 nothing over 250, no axios outside src/api, watch the TS18004 trap) -> the exit gate with a SECOND
@@ -634,19 +659,30 @@ Stack: PG 5432 pid 7448 - MinIO 9000 24984 - Keycloak 8081 23732 - backend 8085 
 it) - 8080 foreign 6900 - Vite UP on 5173, pid churns (30552 -> 17744 -> 18796, re-read scripts/stack.sh
 status; stop it before any npm install/uninstall/ci, G30).
 Gates today (measured without pipes, G39): typecheck 0 - lint 0 errors / 28 any-warnings - build 0 -
-format:check 0 - npm test 0 (1 file, 4 tests) - npm audit --omit=dev 0, full 6 HIGH (D11 accepted).
+format:check 0 - npm test 0 (2 files, 11 tests: dateUtils + src/api/client.test.ts) - npm audit --omit=dev
+0, full 6 HIGH (D11 accepted).
 dist tree hash chain, always taken from frontend/notenode-app (G42: that command hashes sha256sum's path
 column, so the working directory is part of the harness): dcbd16ce10f1ac80 (post-P4.0) ->
-00d4bbecbcdaca1a (post-P4.fix-1) -> 498f70558b30f532 (post-P4.fix-2) -> fa7af6c0ecf59738 (post-P4.0d,
-a source move: G41 says the dist hash proves neutrality for DEPENDENCY windows only, so this is a chain
-entry, not a neutrality claim). Never compare across the P4.0 era
+00d4bbecbcdaca1a (post-P4.fix-1) -> 498f70558b30f532 (post-P4.fix-2) -> fa7af6c0ecf59738 (post-P4.0d) ->
+564f78d92e90c754 (post-P4.0e);
+a source move: G41 says the dist hash proves neutrality for DEPENDENCY windows only, so these are chain
+entries, not neutrality claims. Never compare across the P4.0 era
 boundary (G26/G41); the pre-P4.0 value 013c105859cc16bd is history only.
 Order from here: P4.0d DONE (1b66a00: git mv src/services -> src/api/endpoints move-only, src/mappers
 stayed, 6 files / 8 changed lines and every one of them is an import specifier, rename similarity
 100/100/96/91/77 % - the plan's 100 % expectation was not attainable because 3 of the 5 files import
-../models themselves; pair p4.0d-anonymous + p4.0d-bearer = line 1 only) -> P4.0e src/api/client.ts
-exactly as D16 was approved (baseURL '/api', withCredentials: true, no 401 interceptor, no absolute
-VITE_BACKEND_URL) -> P4.1..P4.8 in the plan's fixed order, each with the F.1 gate block, one smoke+shapes
+../models themselves; pair p4.0d-anonymous + p4.0d-bearer = line 1 only) and P4.0e DONE 939db0e (src/api
+/client.ts = axios.create baseURL '/api' + withCredentials true, no 401 interceptor, no absolute
+VITE_BACKEND_URL - D16 exactly as approved; the 4 requesting endpoints and the router guard now write
+PREFIX-FREE paths because axios joins base + path; src/api/client.test.ts proves the 8 composed URIs are
+unchanged via a no-network adapter + axios's own getUri, and asserts from source text via Vite ?raw that
+Browse.vue x5 and HistoryDialog x1 were NOT moved; **the user browser-checked it first - login round trip,
+tree load, notes by parent, node create/rename/delete, attachments dialog, plus POST /notes and
+/notes/search as controls, no /api/api/ seen - and only then was it committed**; pair p4.0e-anonymous =
+line 1 only, p4.0e-bearer = ONE probe moved, /notenodes/active 311 -> 474 B, which is DATA from the
+browser check's scratch node, both fixture probes unchanged) -> the lesson of P4.0e: a change to how a URL
+is built is invisible to typecheck/lint/build/format/backend captures, so from P4.1 on get the browser
+check or a URL-composing test BEFORE committing -> P4.1..P4.8 in the plan's fixed order, each with the F.1 gate block, one smoke+shapes
 capture pair diffing line 1 only, and the any-warnings it owns (28 -> 0, the last one flips the rule to
 error and fixes the "SearchBar x2" comment in eslint.config.mjs) -> the view collapse (BrowseView <= 200
 lines, nothing over 250, no axios outside src/api, git mv src/views/Browse.vue -> BrowseView.vue, watch
