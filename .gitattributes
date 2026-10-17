@@ -12,6 +12,10 @@ mvnw            text eol=lf
 .gitattributes  text eol=lf
 *.sql           text eol=lf
 *.SQL           text eol=lf
+# patch-package patch files: patch-package parses them as text and the patched file content
+# inside must not gain \r (gotcha G29) - core.autocrlf=true would do exactly that on checkout
+*.patch         text eol=lf
+*.diff          text eol=lf
 
 # --- Windows helpers need CRLF ---------------------------------------------
 *.bat           text eol=crlf
