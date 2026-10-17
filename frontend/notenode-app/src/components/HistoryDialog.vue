@@ -258,6 +258,24 @@ export default defineComponent({
       },
     );
 
+    /* D-2 fix (P4.fix-1): the selection checkbox and the row click must converge on one path.
+       Before this, only @row-click wrote the preview, so ticking the selection checkbox changed
+       `selectedHistoryEntry` and left the preview showing the previous entry.
+       `deep: true` is required: Quasar's QTable mutates the `selected` array in place (push/splice)
+       and emits the *same* array reference, so a shallow watch on the ref never fires. */
+    watch(
+      selectedHistoryEntry,
+      (entries) => {
+        const entry = entries.length > 0 ? entries[entries.length - 1] : undefined;
+        if (entry !== undefined) {
+          console.log('selectedHistoryEntry watcher -> preview');
+          vditorHistoryInstance.value?.setValue(entry.content);
+          updateDarkMode();
+        }
+      },
+      { deep: true },
+    );
+
     return {
       networkErrorDialogVisible,
       networkErrorDialogMessage,

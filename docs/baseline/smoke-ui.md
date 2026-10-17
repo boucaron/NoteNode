@@ -12,9 +12,10 @@ Prerequisites: `scripts/smoke.sh` passes (backend reachable), `npm run dev` in
 > was caused by P4. **D-1** step 11: the Move dialog's tree is a **second copy** that node
 > create/rename/delete never patch → new nodes missing, old labels, deleted nodes still offered;
 > **`Node → Refresh` is the workaround until P4.4's single `treeStore` lands**. **D-2** step 13: the
-> history preview follows `@row-click` only, the selection **checkbox** does nothing → fixed by
-> `P4.fix-1`. **D-3** step 20: crossing the 768 px boundary shows an **empty editor** until a full
-> reload → fixed by `P4.fix-2`.
+> history preview follows `@row-click` only, the selection **checkbox** does nothing → **code fix
+> committed in `P4.fix-1`** (`src/components/HistoryDialog.vue`), step 13 has **not yet been re-walked
+> in a browser** — see the step 13 row for the behaviour to check. **D-3** step 20: crossing the 768 px
+> boundary shows an **empty editor** until a full reload → to be fixed by `P4.fix-2`.
 
 | # | Step | Expected result |
 |---|---|---|
@@ -30,7 +31,7 @@ Prerequisites: `scripts/smoke.sh` passes (backend reachable), `npm run dev` in
 | 10 | **Rename note** (Alt+R or F2) | title updates in table and editor expansion header |
 | 11 | **Move note** (menu Note → Move) | second tree opens; picking a node moves the note, selection follows (`findAndSelectNode`). **Known defect D-1: that tree is a second copy the node CRUD never patches — use `Node → Refresh` first (fixed for real by P4.4's `treeStore`)** |
 | 12 | **Unsaved-changes guard** | edit, then click another note → "Unsaved Changes / Discard" dialog appears; Discard loads the other note |
-| 13 | **History** button | dialog lists versions newest-first (INSERT/UPDATE/DELETE from the DB triggers); clicking a row renders that content read-only |
+| 13 | **History** button | dialog lists versions newest-first (INSERT/UPDATE/DELETE from the DB triggers); the newest entry is previewed when the dialog opens. **Intentional change (`P4.fix-1`, D-2):** **both** ticking the selection **checkbox** **and** clicking the **row** render that entry's content read-only in the dialog's own Vditor preview (before `P4.fix-1` only the row click did, which is what walk step 13 recorded as FAIL). **Unchecking** the selection leaves the preview on the entry last rendered — intended guard, not a regression |
 | 14 | **Delete note** (Alt+D) | note removed from the table; history dialog still shows its last version (DELETE row) |
 | 15 | **Upload** (editor toolbar) | pick an image → toast, Markdown `![name](/api/attachments/download/<sha>)` inserted, image renders |
 | 16 | Upload the **same file** again | toast "File already exists, using existing entry", same SHA (dedup works) |

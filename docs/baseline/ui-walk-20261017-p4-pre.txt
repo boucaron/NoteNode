@@ -56,7 +56,7 @@ The agent records what the user reports; anything the agent did not see is label
 | 10 | **Rename note** (Alt+R or F2): title updates in table **and** editor expansion header | | **OK** (user-reported batch) |
 | 11 | **Move note** (menu Note → Move): a second tree opens; picking a node moves the note and selection follows (`findAndSelectNode`) | **FAIL (D-1)** — after the user saved a note / created a node, the Move dialog's tree was **missing the new node**; a full page reload makes it correct. Root cause under *Findings* | **FAIL** |
 | 12 | **Unsaved-changes guard**: edit, then click another note → "Unsaved Changes / Discard" dialog; Discard loads the other note | P2 removed the invalid `icon: 'warning'` key from both `$q.dialog` calls (checkpoint 3) — same dialog as before| **OK** (user-reported batch) |
-| 13 | **History** button: versions newest-first (INSERT/UPDATE/DELETE from the DB triggers); clicking a row renders that content read-only | `HistoryDialog` owns its **own** Vditor instance and its own dark CSS — the panel colour must match the editor's. **FAIL (D-2)** — clicking the **row** updates the preview, clicking the **selection checkbox** does not (the user expects the same effect). Root cause under *Findings* | **FAIL** (row-click OK, selection cell does not update the content) |
+| 13 | **History** button: versions newest-first (INSERT/UPDATE/DELETE from the DB triggers); clicking a row renders that content read-only | `HistoryDialog` owns its **own** Vditor instance and its own dark CSS — the panel colour must match the editor's. **FAIL (D-2)** — clicking the **row** updates the preview, clicking the **selection checkbox** does not (the user expects the same effect). Root cause under *Findings* | **FAIL** (row-click OK, selection cell does not update the content) — **code fix committed later in `P4.fix-1`; this row stays FAIL on this sheet because step 13 has NOT been re-walked in a browser since the fix** |
 | 14 | **Delete note** (Alt+D): gone from the table; the history dialog still shows its last (DELETE) version | delete only a scratch note| **OK** (user-reported batch) |
 | 15 | **Upload** (editor toolbar): pick an image → toast + `![name](/api/attachments/download/<sha>)` inserted **and the image renders** | works today because of the Vite dev proxy (the `/api`-relative assumption is P7.6)| **OK** (user-reported batch) |
 | 16 | upload the **same** file again → toast "File already exists, using existing entry", **same SHA** | dedup proof| **OK** (user-reported batch) |
@@ -122,6 +122,15 @@ the whole tree per CRUD and leaves the two-tree design in place.
 `watch(selectedHistoryEntry, …)` performs the `setValue`. `HistoryDialog.vue` is **P4.7**'s file
 (it also has to drop 304 → ≤ 250 lines and consume `vditorConfig.ts` instead of its own 40-line
 toolbar array).
+
+*Status — `P4.fix-1` (D18: fix commit at the front of `p4/split-browse`, before P4.1):* the
+`watch(selectedHistoryEntry, …, { deep: true })` variant was written into `HistoryDialog.vue` (the
+row-click path was left untouched, so the recorded behaviour still works and the watcher is
+idempotent when a row click also toggles the selection). `deep: true` is required because QTable
+mutates the `selected` array in place and re-emits the **same** reference. Gate block green
+(typecheck 0 / lint 0-28 warnings / build 0 / format:check 0 / test 0) and the capture pair moved on
+the header line only — but **no browser has run this code yet**, so step 13 stays FAIL here until the
+re-walk (step 13 only) is done with Vite up.
 
 ### D-3 — resizing across the 768 px boundary shows an empty editor until a full reload
 
