@@ -21,6 +21,8 @@ mvnw            text eol=lf
 Dockerfile*     text eol=lf
 *.dockerfile    text eol=lf
 *.example       text eol=lf
+# Maven Wrapper config (read by ./mvnw on every command)
+backend/.mvn/wrapper/*.properties text eol=lf
 
 # --- source / docs / config: normalise to LF -------------------------------
 *.java          text eol=lf
