@@ -17,9 +17,10 @@ spring:
           keycloak:
             client-id: notenode_backend
             client-secret: CHANGE_ME_KEYCLOAK_CLIENT_SECRET
-      provider:
-        keycloak:
-          issuer-uri: http://YOUR_HOST:8081/realms/notenode
+        # provider must be nested under client (spring.security.oauth2.client.provider.<id>)
+        provider:
+          keycloak:
+            issuer-uri: http://YOUR_HOST:8081/realms/notenode
       resourceserver:
         jwt:
           issuer-uri: http://YOUR_HOST:8081/realms/notenode

@@ -53,9 +53,12 @@ spring:
             scope: openid, profile, email
             authorization-grant-type: authorization_code
             redirect-uri: "{baseUrl}/login/oauth2/code/keycloak"
-      provider:
-        keycloak:
-          issuer-uri: ${NOTENODE_KEYCLOAK_ISSUER_URI:http://localhost:8081/realms/notenode}
+        # NOTE: 'provider' belongs UNDER 'client' (spring.security.oauth2.client.provider.<id>).
+        # Nesting it next to 'client' silently leaves the registration without a provider and
+        # Boot fails with "Provider ID must be specified for client registration 'keycloak'".
+        provider:
+          keycloak:
+            issuer-uri: ${NOTENODE_KEYCLOAK_ISSUER_URI:http://localhost:8081/realms/notenode}
       resourceserver:
         jwt:
           issuer-uri: ${NOTENODE_KEYCLOAK_ISSUER_URI:http://localhost:8081/realms/notenode}
