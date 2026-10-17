@@ -17,15 +17,13 @@
 
 <script lang="ts">
 import { defineComponent } from "vue";
-import Footer from "./components/Footer.vue";
 
-
+// Footer is NOT registered: the only place it could render is the template line 13,
+// and that is commented out (<!-- <Footer /> -->), so the import was dead code and eslint
+// flagged it (vue/no-unused-components). src/components/Footer.vue still exists - decide in
+// P3.1 whether to bring the footer back or delete the component.
 export default defineComponent({
   name: "App",
-  components: {
-    Footer,    
-  },
-  
 });
 </script>
 

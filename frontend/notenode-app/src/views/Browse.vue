@@ -209,38 +209,17 @@
     import { defineComponent, ref, onMounted, onUnmounted, computed } from 'vue'
 
     /* 📌 Quasar Component Imports (auto-import works too if enabled) */
+    // Only the Quasar components this file's own template actually renders are imported
+    // explicitly (q-btn, q-drawer, q-toolbar-title). The rest were a PrimeVue-era habit:
+    // the @quasar/vite-plugin auto-import injects whatever a template uses (verified on the
+    // dev server), and 28 of these registrations were never referenced at all - eslint
+    // vue/no-unused-components flagged exactly those, and a grep of the template confirms it.
+    // q-chip, used in the template, was never imported here and still works: proof the
+    // auto-import path is the live one.
     import {
-      QLayout,
-      QHeader,
-      QFooter,
-      QDrawer,
-      QPageContainer,
-      QPage,
-      QToolbar,
-      QToolbarTitle,
-      QList,
-      QItem,
-      QItemSection,
-      QItemLabel,
       QBtn,
-      QIcon,
-      QInput,
-      QDialog,
-      QCard,
-      QCardSection,
-      QCardActions,
-      QSeparator,
-      QMenu,
-      QAvatar,
-      QBreadcrumbs,
-      QBreadcrumbsEl,
-      QTooltip,
-      QTable,
-      QTh,
-      QTr,
-      QTd,
-      QTree,
-      QSpace,
+      QDrawer,
+      QToolbarTitle,
       Dark,
       QTreeNode,
       useQuasar
@@ -300,37 +279,9 @@
     
     name: 'Browse',
     components: {
-      QLayout,
-      QHeader,
-      QFooter,
-      QDrawer,
-      QPageContainer,
-      QPage,
-      QToolbar,
-      QToolbarTitle,
-      QList,
-      QItem,
-      QItemSection,
-      QItemLabel,
       QBtn,
-      QIcon,
-      QInput,
-      QDialog,
-      QCard,
-      QCardSection,
-      QCardActions,
-      QSeparator,
-      QMenu,
-      QAvatar,
-      QBreadcrumbs,
-      QBreadcrumbsEl,
-      QTooltip,
-      QTable,
-      QTh,
-      QTr,
-      QTd,
-      QTree,
-      QSpace,
+      QDrawer,
+      QToolbarTitle,
       AboutDialog,
       NetworkErrorDialog,
       HistoryDialog,
@@ -1001,7 +952,7 @@
                 vditorInstance.value?.insertValue(`[${response.filename}](/api/attachments/download/${response.sha256Signature})`);
               }
             } catch (err) {
-              console.error("Invalid response from upload API:", responseText);
+              console.error("Invalid response from upload API:", responseText, err);
             }
           },
           error: (msg) => {
@@ -1210,7 +1161,7 @@
     const handleSaveNote = () => { 
       console.log('Save action triggered!'); 
       if ( vditorInstance.value !== undefined && vditorInstance.value !== null &&
-           currentNote.value !== null && currentNote !== undefined ) {
+           currentNote.value !== null && currentNote.value !== undefined ) {
 
             // Prevent to save the same content
             if (  vditorContent.value === vditorInstance.value?.getValue() ) {
@@ -1294,7 +1245,7 @@
       }
 
       if ( vditorInstance.value !== undefined && vditorInstance.value !== null &&
-           currentNote.value !== null && currentNote !== undefined ) {
+           currentNote.value !== null && currentNote.value !== undefined ) {
 
           const url = '/api/notes/' + currentNote.value.id + '/rename'; // /notes/{noteId}/rename
           axios.patch(url, {
@@ -1468,7 +1419,7 @@
         newNoteDialogVisible.value = false;
         return;
       }
-      if ( !nodeSelected || !nodeSelected.value || 
+      if ( !nodeSelected.value ||
             !nodeSelected.value.data || !nodeSelected.value.data.id) {
         alert('Please select a node before');
         return;
@@ -1941,7 +1892,7 @@
 
 
       // Merge tree and content suggestions
-      let suggestions : SuggestionItem[] = [
+      const suggestions : SuggestionItem[] = [
         ...filteredTree.map((item) => ({ label: item.label ?? '', type: 'tree', item: item, loaded: true })),
         ...filteredNote.map((item) => ({ label: item.title, type: 'note', item: item, loaded: true })),
         ...filteredNotesSearch.value.map((item) => ({ label: item.title, type: 'note', item: item, loaded: false }))

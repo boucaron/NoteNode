@@ -288,9 +288,7 @@
         onRowHistorySelect,
         closeDialogHistory,
         historyDialogVisible,
-        selectedNote,
-        updateDarkMode,
-        isDark
+        updateDarkMode
         };
     },
 });   

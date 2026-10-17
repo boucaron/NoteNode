@@ -146,8 +146,6 @@ export default defineComponent({
 
     currentNote: Object,
 
-    formatShortDate: Function,
-
     editorClass: String,
     assistantClass: String
   },
