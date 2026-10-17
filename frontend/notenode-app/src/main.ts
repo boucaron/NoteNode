@@ -4,7 +4,9 @@ import router from './router'
 import { createPinia } from 'pinia'
 
 // Quasar setup
-import { Quasar, Dialog, Notify, Dark } from 'quasar'
+// Dark is NOT imported here: Browse.vue and HistoryDialog.vue import and drive it directly
+// (main.ts never used it - TS6133).
+import { Quasar, Dialog, Notify } from 'quasar'
 import quasarIconSet from 'quasar/icon-set/material-icons'
 import '@quasar/extras/material-icons/material-icons.css'
 import 'quasar/src/css/index.sass'

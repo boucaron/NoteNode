@@ -69,8 +69,9 @@ export default defineComponent({
       set: (val: string) => emit('update:modelValue', val)
     })
 
-    const onInput = (val: string) => {
-      emit('search', val)
+    // q-input types its model-value payload as string | number | null (TS2322 otherwise)
+    const onInput = (val: string | number | null) => {
+      emit('search', val === null || val === undefined ? '' : String(val))
     }
 
     const selectItem = (item: any) => {

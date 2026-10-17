@@ -1,0 +1,50 @@
+# frontend dependency snapshot AFTER P2 (2026-10-17, branch p2/frontend-toolchain)
+# generated from package-lock.json, not from package.json: the resolved graph is what actually built.
+# old side = lock at e32f9e0 (master before P2). NOTE the caret entries in the old package.json
+# (vite ^8.0.16, @vitejs/plugin-vue ^6.0.7, typescript ^5.8.3) had ALREADY drifted in the lockfile
+# (vite 8.2.1, plugin-vue 6.0.8, typescript 5.9.3) - package.json was not a faithful record.
+# After P2 every entry in package.json is an exact pin, so package.json and the lock now agree.
+
+## direct dependencies
+package                          before       after        note
+@quasar/extras                   2.0.3        2.1.0        P2.1a->
+@quasar/vite-plugin              1.12.0       2.0.2        P2.2 (1.x -> 2.x)->
+@vitejs/plugin-vue               6.0.8        6.0.10       P2.1b->
+@vue/eslint-config-prettier      -            10.2.0       NEW P2.6->
+@vue/eslint-config-typescript    -            14.9.0       NEW P2.6->
+axios                            1.19.0       1.20.0       P2.1a->
+eslint                           -            10.13.0      NEW P2.6->
+eslint-plugin-vue                -            10.11.1      NEW P2.6->
+jwt-decode                       4.0.0        4.0.0        unchanged=
+patch-package                    -            8.0.1        NEW P2.5->
+pinia                            3.0.4        4.1.0        P2.3->
+postinstall-postinstall          -            2.1.0        NEW P2.5->
+prettier                         -            3.9.10       NEW P2.6->
+quasar                           2.24.0       2.35.1       P2.1d->
+sass-embedded                    1.100.0      1.105.2      P2.1b->
+typescript                       5.9.3        5.9.3        unchanged 5.9.3, now pinned exactly (P2.7: TS 7 stays out)=
+vditor                           3.11.2       3.11.3       P2.4 (patch re-applied)->
+vite                             8.2.1        8.3.4        P2.1c->
+vue                              3.5.40       3.5.44       P2.1a->
+vue-router                       5.2.0        5.4.0        P2.1a->
+vue-tsc                          3.3.9        3.3.13       P2.1b->
+
+## npm audit after P2
+  npm audit -> found 0 vulnerabilities (the single low seen mid-P2 after P2.1a was gone by P2.1d).
+  npm 11 also reports 2 install scripts not covered by allowScripts: @parcel/watcher
+  (install: node scripts/build-from-source.js, optional watcher) and postinstall-postinstall
+  (postinstall: node ./run.js). Not approved in this repo; NoteNode's own postinstall hook
+  (patch-package) runs regardless - proven by npm ci in P2.5.
+
+  CORRECTION 2026-10-17 19:12 (pre-merge re-run, see diff-20261017-premerge-verification.txt
+  section 5, gotcha G33): the line above is only half true and must never be quoted alone.
+    npm audit --omit=dev  ->  0 vulnerabilities        (the shipped app: clean)
+    npm audit             ->  6 HIGH                  (dev tooling only)
+  All 6 reach braces@3.0.3 (GHSA-vfj7-8cjw-p6xm / CVE-2026-93687, published 2026-09-18, no fixed
+  braces release exists) through @vue/eslint-config-typescript -> fast-glob -> micromatch -> braces
+  and patch-package -> find-yarn-workspace-root -> micromatch -> braces. Decision D11.
+  Why @parcel/watcher appears in the install-scripts warning at all: it is the optional native
+  chain of vite 8's optional `sass` peer, which npm 11 auto-installed (gotcha G35). Tested, not
+  assumed: removing node_modules/sass still builds green (the declared sass-embedded is what the
+  G28 loadPaths build compiles with) and removing sass-embedded also builds green (vite falls back
+  to JS sass). Nothing is missing; dropping the auto-installed sass peer is housekeeping D12.

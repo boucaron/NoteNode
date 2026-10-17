@@ -47,17 +47,14 @@
 
 
   <script lang="ts">
-     import { defineComponent, ref, onMounted, onUnmounted, computed, toRef, PropType, watch } from 'vue'
-    import {
-        useQuasar
-    } from 'quasar'
+     import { defineComponent, ref, toRef, PropType, watch } from 'vue'
     /* 📌 Markdown Editor (Vditor still works standalone) */
     import Vditor from 'vditor'
     import 'vditor/dist/index.css'
 
     /* 📌 Networking */
     import axios from 'axios'
-    import { Notify } from 'quasar'
+    import type { QTableColumn } from 'quasar'
 
     import { NoteHistory } from '../models/NodeHistory'
 
@@ -86,7 +83,6 @@
     emits: ['update:modelValue']
     ,
     setup(props, { emit }) {
-        const $q = useQuasar();
 
         const historyDialogVisible = toRef(props, 'modelValue');
         const selectedNote = toRef(props, 'selectedNote');
@@ -95,7 +91,7 @@
         const isDark = toRef(props, 'isDark');
 
         // History table
-        const noteHistoryColumns = ref([          
+        const noteHistoryColumns = ref<QTableColumn[]>([          
           {
             name: 'createDate',
             label: 'Created At',
@@ -250,7 +246,7 @@
                 }, 100);
         }
 
-    const onRowHistorySelect = (evt: MouseEvent, row: NoteHistory, index: number) => {
+    const onRowHistorySelect = (_evt: Event, row: NoteHistory, index: number) => {
       console.log('onRowHistorySelect row =', row, 'index =', index);
 
 
@@ -273,7 +269,7 @@
         }
     })
 
-    watch(() => props.isDark, (nowDark) => {
+    watch(() => props.isDark, () => {
         updateDarkMode();
     })
     
@@ -292,9 +288,7 @@
         onRowHistorySelect,
         closeDialogHistory,
         historyDialogVisible,
-        selectedNote,
-        updateDarkMode,
-        isDark
+        updateDarkMode
         };
     },
 });   

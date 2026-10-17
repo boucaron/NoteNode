@@ -24,7 +24,7 @@
           ref="moveNoteTreeRef"
           :nodes="moveNoteTreeData"
           node-key="key"
-          v-model:selected="moveNoteSelectedKeys"
+          v-model:selected="moveNoteSelectedModel"
           @update:selected="onMoveNoteSelect"
           dense
         />
@@ -98,7 +98,9 @@ export default defineComponent({
         emit('update:modelValue', value)
     })
 
-    const moveNoteSelectedKeys = computed({
+    // writable local for the parent's v-model:moveNoteSelectedKeys - it must not be named
+    // like the prop, or the setup binding shadows the prop (vue/no-dupe-keys)
+    const moveNoteSelectedModel = computed({
       get: () => props.moveNoteSelectedKeys,
       set: (value: any) =>
         emit('update:moveNoteSelectedKeys', value)
@@ -120,7 +122,7 @@ export default defineComponent({
 
     return {
       moveNoteDialogVisible,
-      moveNoteSelectedKeys,
+      moveNoteSelectedModel,
       onMoveNoteSelect,
       cancelMoveNote,
       confirmMoveNote

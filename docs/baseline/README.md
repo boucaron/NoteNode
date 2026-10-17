@@ -21,6 +21,13 @@ These files define **what "unchanged" means**. Run them before and after a phase
 | `auth-shapes-20261017-boot4.1.1-p1.1-authsession.txt` + `smoke-20261017-p1.1-authsession-boot4.1.1.txt` | the authenticated session-cookie half **re-captured on the patched graph** (new labels, the frozen 20261017 files were left untouched) |
 | `diff-20261017-p1.1-authsession-recheck.txt` | **the P1.1 authenticated re-check**: status vs Boot 3.5.16 (exit 0), cookie vs Bearer on the same process (identical bar `/check-auth`), the two data-drift probes (G27) |
 | `diff-20261017-p1.1-ab-tomcat-11.0.24-vs-11.0.27.txt` | **read this first for P1.1**: A/B diff empty (exit 0) + why the old Bearer pair cannot be hash-compared (**G26**) + the recorded data drift (**G27**) |
+| `smoke-20261017-p2-pre-anonymous.txt` + `auth-shapes-20261017-p2-pre-bearer.txt` | **pre-P2 reference pair** (17:31) captured on the current data state, because the 15:47 / 16:57 captures are data-stale (**G27**) |
+| `frontend-typecheck-20261017-p2-pre.txt` → `frontend-typecheck-20261017-post-p2.txt` | `vue-tsc -b`: **44 errors before P2** → **0 errors after** (the pre file carries a lockfile-drift correction in its header) |
+| `frontend-lint-20261017-post-p2.txt` | **`npm run lint` snapshot**: 0 errors + 28 documented `no-explicit-any` warnings, per rule / per file / per site, plus the prettier status (41 files, not swept) |
+| `frontend-deps-20261017-post-p2.txt` | before → after dependency table read **from the lockfile** + npm audit result (**with the 19:12 correction: `--omit=dev` 0 / full 6 HIGH dev-only, G33**) |
+| `diff-20261017-p2-verification.txt` | **read this first for P2**: backend pair re-measured pre/post P2 (both diffs = the timestamp line), every frontend gate, what P2 deliberately skipped, and the 7 behaviour changes the UI walk must check |
+| `smoke-20261017-premerge-anonymous.txt` + `auth-shapes-20261017-premerge-bearer.txt` | the **pre-merge re-capture** (19:11, same backend process as the post-P2 pair): each diff against its post-P2 side = **the header line only** |
+| `diff-20261017-premerge-verification.txt` | **read this first before merging `p2/frontend-toolchain`**: every gate re-run from a clean tree (backend + frontend + `npm ci`/patch + `git merge-tree` dry run), the vditor 3.11.2 vs 3.11.3 callout count measured from the tarballs, the corrected `npm audit` claim (**G33**), the vite optional-`sass`-peer explanation (**G35**), and the merge-readiness verdict |
 
 ## Baseline captured 2026-10-17 (P1 gate 3) — result
 
