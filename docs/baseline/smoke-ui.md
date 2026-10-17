@@ -12,10 +12,11 @@ Prerequisites: `scripts/smoke.sh` passes (backend reachable), `npm run dev` in
 > was caused by P4. **D-1** step 11: the Move dialog's tree is a **second copy** that node
 > create/rename/delete never patch → new nodes missing, old labels, deleted nodes still offered;
 > **`Node → Refresh` is the workaround until P4.4's single `treeStore` lands**. **D-2** step 13: the
-> history preview follows `@row-click` only, the selection **checkbox** does nothing → **code fix
-> committed in `P4.fix-1`** (`src/components/HistoryDialog.vue`), step 13 has **not yet been re-walked
-> in a browser** — see the step 13 row for the behaviour to check. **D-3** step 20: crossing the 768 px
-> boundary shows an **empty editor** until a full reload → to be fixed by `P4.fix-2`.
+> history preview followed `@row-click` only and the selection **checkbox** did nothing → fixed by
+> `P4.fix-1` (`src/components/HistoryDialog.vue`) and **re-checked OK by the user on 2026-10-17 with
+> Vite up**. **D-3** step 20: crossing the 768 px boundary showed an **empty editor** until a full
+> reload → **code fix committed in `P4.fix-2`** (`Browse.vue` rebuilds the editor for the active
+> layout); the step-20 re-check (resize across 768 px in both directions) is still owed.
 
 | # | Step | Expected result |
 |---|---|---|
@@ -38,7 +39,7 @@ Prerequisites: `scripts/smoke.sh` passes (backend reachable), `npm run dev` in
 | 17 | **Attachments dialog** (heart icon) | lists active attachments; selecting one inserts a link at the cursor |
 | 18 | **Search** | typing filters tree + current notes instantly; FTS hits (from `/api/notes/search`) load the owning node then open the note |
 | 19 | **Dark / day mode**, **font +/-/reset** | Quasar theme and the Vditor theme both switch; font size applies to the editor |
-| 20 | **Mobile** (< 768 px) | drawer opens with the menu groups; mode chip cycles Tree → Editor → (Assistant) |
+| 20 | **Mobile** (< 768 px) | drawer opens with the menu groups; mode chip cycles Tree → Editor → (Assistant). **Intentional change (`P4.fix-2`, D-3):** crossing 768 px in **either** direction re-initialises Vditor into the container that just became visible, with that layout's toolbar, keeping the text already in the editor and the current dark/day theme — before it the visible editor was empty until a full page reload. The rebuilt editor starts from Vditor's defaults (edit mode, toolbar pin) exactly as a reload did, and an edit left unsaved is **still** reported by the "Unsaved Changes / Discard" guard |
 | 21 | Rich blocks | ```math (KaTeX), ```mermaid, ```graphviz, ```java all render in preview mode |
 | 22 | Keyboard menu tooltips | menu items show their shortcut tooltip (currently missing — fixed in P3) |
 

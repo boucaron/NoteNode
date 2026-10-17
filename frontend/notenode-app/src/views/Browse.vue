@@ -160,7 +160,7 @@
 </template>
 
 <script lang="ts">
-import { defineComponent, ref, onMounted, onUnmounted, computed } from 'vue';
+import { defineComponent, ref, onMounted, onUnmounted, computed, watch } from 'vue';
 
 /* 📌 Quasar Component Imports (auto-import works too if enabled) */
 // Only the Quasar components this file's own template actually renders are imported
@@ -715,6 +715,13 @@ export default defineComponent({
       window.removeEventListener('keydown', handleKeyDown);
     });
 
+    /* D-3 fix (P4.fix-2) holder: the editor builder is defined inside onMounted (that is where
+       both toolbar arrays already live, so it closes over them) and it is stored here so the
+       layout watcher below can call it again for the other container. P4.6 replaces this block
+       with features/editor/useMarkdownEditor.ts + vditorConfig.ts. */
+    let buildEditor:
+      ((init: { isMobile: boolean; initialValue: string; resetContentBaseline: boolean }) => void) | null = null;
+
     onMounted(() => {
       handleRefresh();
 
@@ -844,76 +851,118 @@ export default defineComponent({
         },
       ];
 
-      const isMobile = $q.screen.lt.md;
-      const toolbar = isMobile ? mobileToolbar : desktopToolbar;
-      const vditorInstanceName = isMobile ? 'vditorMobile' : 'vditor';
+      /* D-3 fix (P4.fix-2): the one-shot mount init became a builder so the watcher below can
+         run the identical setup again for the other container - same options, same upload
+         handler, only the container id and the toolbar array differ. */
+      buildEditor = ({ isMobile, initialValue, resetContentBaseline }) => {
+        const toolbar = isMobile ? mobileToolbar : desktopToolbar;
+        const vditorInstanceName = isMobile ? 'vditorMobile' : 'vditor';
 
-      // Initialize Vditor and assign it to vditorInstance
-      vditorInstance.value = new Vditor(vditorInstanceName, {
-        value: '# Loading', // Initial value
-        height: 'auto',
-        lang: 'en_US',
-        theme: 'classic',
-        // toolbar: ['emoji', 'headings', 'bold', 'italic', 'list'],
-        toolbarConfig: {
-          hide: false,
-          pin: true,
-        },
-        toolbar: toolbar,
-        upload: {
-          url: '/api/attachments/upload',
-          fieldName: 'file',
-          multiple: false,
-          max: 1000 * 1024 * 1024, // 1 GB limit for testing
-          accept:
-            'image/*,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,audio/*,video/*', // Optional: restrict to file types
-          success: (_vditor, responseText) => {
-            try {
-              console.log('response text = ' + responseText);
-              const response = typeof responseText === 'string' ? JSON.parse(responseText) : responseText; // fallback if already an object
+        // Initialize Vditor and assign it to vditorInstance
+        vditorInstance.value = new Vditor(vditorInstanceName, {
+          value: initialValue, // '# Loading' at mount, the live editor text on a re-init
+          height: 'auto',
+          lang: 'en_US',
+          // was always 'classic': isDark can only be true after a re-init, never at mount
+          theme: isDark.value ? 'dark' : 'classic',
+          // toolbar: ['emoji', 'headings', 'bold', 'italic', 'list'],
+          toolbarConfig: {
+            hide: false,
+            pin: true,
+          },
+          toolbar: toolbar,
+          upload: {
+            url: '/api/attachments/upload',
+            fieldName: 'file',
+            multiple: false,
+            max: 1000 * 1024 * 1024, // 1 GB limit for testing
+            accept:
+              'image/*,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,audio/*,video/*', // Optional: restrict to file types
+            success: (_vditor, responseText) => {
+              try {
+                console.log('response text = ' + responseText);
+                const response = typeof responseText === 'string' ? JSON.parse(responseText) : responseText; // fallback if already an object
 
-              console.log('Parsed upload response:', response);
+                console.log('Parsed upload response:', response);
 
-              const isImage = response.mimeType && response.mimeType.startsWith('image/');
+                const isImage = response.mimeType && response.mimeType.startsWith('image/');
 
-              if (response?.isDuplicated) {
-                console.log('The uploaded file already exists, skipping and retrieving the existing file');
-                Notify.create({
-                  type: 'positive',
-                  message: 'File already exists, using existing entry',
-                });
-              } else {
-                Notify.create({
-                  type: 'positive',
-                  message: 'Upload saved successfully!',
-                });
+                if (response?.isDuplicated) {
+                  console.log('The uploaded file already exists, skipping and retrieving the existing file');
+                  Notify.create({
+                    type: 'positive',
+                    message: 'File already exists, using existing entry',
+                  });
+                } else {
+                  Notify.create({
+                    type: 'positive',
+                    message: 'Upload saved successfully!',
+                  });
+                }
+
+                if (isImage) {
+                  console.log('isImage true');
+                  vditorInstance.value?.insertValue(
+                    `![${response.filename}](/api/attachments/download/${response.sha256Signature})`,
+                  );
+                } else {
+                  console.log('isImage false');
+                  vditorInstance.value?.insertValue(
+                    `[${response.filename}](/api/attachments/download/${response.sha256Signature})`,
+                  );
+                }
+              } catch (err) {
+                console.error('Invalid response from upload API:', responseText, err);
               }
+            },
+            error: (msg) => {
+              console.error('Upload failed:', msg);
+            },
+          },
 
-              if (isImage) {
-                console.log('isImage true');
-                vditorInstance.value?.insertValue(
-                  `![${response.filename}](/api/attachments/download/${response.sha256Signature})`,
-                );
-              } else {
-                console.log('isImage false');
-                vditorInstance.value?.insertValue(
-                  `[${response.filename}](/api/attachments/download/${response.sha256Signature})`,
-                );
-              }
-            } catch (err) {
-              console.error('Invalid response from upload API:', responseText, err);
+          after() {
+            // Update vditorContent after editor initialization - but ONLY on the first build.
+            // A re-init must not re-baseline vditorContent: that would make an unsaved edit look
+            // saved and switch off the 'Unsaved Changes / Discard' guard (walk step 12) after a
+            // resize.
+            if (resetContentBaseline) {
+              vditorContent.value = vditorInstance.value?.getValue() ?? '';
             }
           },
-          error: (msg) => {
-            console.error('Upload failed:', msg);
-          },
-        },
+        });
+      };
 
-        after() {
-          // Update vditorContent after editor initialization
-          vditorContent.value = vditorInstance.value?.getValue() ?? '';
-        },
-      });
+      buildEditor({ isMobile: $q.screen.lt.md, initialValue: '# Loading', resetContentBaseline: true });
+    });
+
+    /* D-3 fix (P4.fix-2): the editor now follows the active layout.
+       Both layouts are always mounted (DesktopLayout's #vditor and MobileLayout's #vditorMobile - only
+       CSS hides one), but Vditor used to be built once from the mount-time $q.screen snapshot, so
+       crossing the 768 px boundary left the visible container EMPTY with a frozen toolbar until a full
+       page reload (walk step 20, defect D-3). Crossing it now rebuilds the instance into the container
+       that just became visible, with the toolbar that belongs to that layout:
+       - the live editor text is carried over, so an unsaved edit is not lost by resizing;
+       - vditorContent is deliberately NOT re-baselined (see after() above), so the unsaved-changes
+         guard keeps firing afterwards exactly as it did before;
+       - the rebuilt instance starts from Vditor's defaults plus the current dark/day theme - the same
+         state a page reload produced, which is the workaround this replaces;
+       - Vditor's destroy() also drops the shared #vditorIconScript element and the new instance loads
+         it again synchronously from the CDN (G24: this box has internet).
+       Interim shape agreed in D18: P4.2 owns "which layout is active", P4.6 moves this into
+       useMarkdownEditor.ts / vditorConfig.ts. */
+    const editorIsMobile = computed(() => $q.screen.lt.md);
+
+    watch(editorIsMobile, (nowMobile, wasMobile) => {
+      console.log(
+        `layout crossed 768px: ${wasMobile ? 'mobile' : 'desktop'} -> ${nowMobile ? 'mobile' : 'desktop'}, re-init Vditor`,
+      );
+
+      const carried = vditorInstance.value?.getValue() ?? vditorContent.value ?? '';
+
+      vditorInstance.value?.destroy();
+      vditorInstance.value = null;
+
+      buildEditor?.({ isMobile: nowMobile, initialValue: carried, resetContentBaseline: false });
     });
 
     const loadNodeNodes = async () => {
