@@ -1,0 +1,18 @@
+# Documentation index
+
+| Document | Read it when… |
+|---|---|
+| [HANDOFF.md](HANDOFF.md) | **Start here if a session was interrupted**: P0 execution state, remaining tasks, gotchas found |
+| [MASTER_PLAN.md](MASTER_PLAN.md) | You want the phased plan: P0 hygiene → P1 Spring Boot 4 → P2 Quasar/toolchain → P3 PrimeVue cleanup → P4 split `Browse.vue` → P5 data/API correctness → P6 delivery & quality → P7 editor autonomy → P8 features |
+| [../REPO_ANALYSIS.md](../REPO_ANALYSIS.md) | You want the audit: features, API map, data model, stack, every gap found, evidence |
+| [SECRETS.md](SECRETS.md) | You need the credential inventory, the rotation checklist, and what is still in git history |
+| [baseline/README.md](baseline/README.md) | You want to run/record the smoke baseline (HTTP + UI) used to prove "no regression" |
+| [baseline/smoke-ui.md](baseline/smoke-ui.md) | You are about to test the app manually after a phase |
+| [../setup/README.md](../setup/README.md) | You are bootstrapping Postgres / Keycloak / MinIO or the backup flow |
+| [../backend/README.md](../backend/README.md) | You are configuring or building the Spring Boot backend (`mvnw`) |
+
+## Conventions
+
+- Plans and audits are markdown tables, one row per fact, with the file/endpoint named as evidence.
+- Every phase in `MASTER_PLAN.md` has an exit gate; a phase is not "done" until its gate passes.
+- Behaviour-preserving phases (P3, P4) are validated against `baseline/`, never by eyeballing.

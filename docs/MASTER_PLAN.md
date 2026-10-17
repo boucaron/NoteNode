@@ -1,0 +1,439 @@
+# NoteNode — Master Plan (v1)
+
+**Status:** approved-for-execution draft · **Owner:** Julien BOUCARON · **Branch baseline:** `master` @ `89560d5`
+**Companion doc:** [`../REPO_ANALYSIS.md`](../REPO_ANALYSIS.md) (the gap audit this plan is derived from)
+
+---
+
+## 1. Intent & principles
+
+NoteNode is a **pure PoC today** (single user, no tests, no CI, secrets in the repo, half-finished PrimeVue→Quasar migration). This plan takes it from **PoC → maintainable v1** in eight gated phases.
+
+| Principle | Rule |
+|---|---|
+| Gate every phase | A phase is done only when its **exit gate** (smoke checklist + green build) passes. No overlapping phases except P1/P2, which are independent. |
+| Upgrades first, refactor after | Version bumps (P1, P2) are done **before** structural work (P3, P4) so we only debug one variable at a time. |
+| Refactor = behaviour-preserving | P3/P4 must not change any endpoint or any user-visible behaviour, except the items explicitly listed as *fixes*. |
+| Safety net before surgery | P0 adds the tag, `.gitignore`, secret removal, Maven Wrapper and a baseline smoke script **before** anything is touched. |
+| One PR per phase step | Small PRs, each independently revertable. Tag `v0.1.0-baseline` at P0, semantic versioning from P6 on. |
+| No new features until P7 | Product features (tags, export, AI) are parked in P8. |
+
+---
+
+## 2. Baseline → target (versions verified 2026-09-24 against npm / Maven Central)
+
+### 2.1 Backend
+
+| Item | Current | Target | Verified note |
+|---|---|---|---|
+| Spring Boot parent | `3.5.16` (pom) + stale `<spring.boot.version>3.5.15</spring.boot.version>` | **`4.1.1`** (latest GA) | Maven Central metadata: `4.0.x → 4.1.1` GA, `4.2.0-M2` = milestone → **do not use** |
+| Java | 17 | **17** (keep), optional jump to **21 LTS** in P5 | Boot 4.1.1 parent pom declares `<java.version>17</java.version>`; local JDK = Temurin `17.0.14.7` ✔ |
+| Maven | 3.9.9 (`C:\DEVJAVA\apache-maven-3.9.9-bin\apache-maven-3.9.9`), **no wrapper in repo** | 3.9.9 **+ Maven Wrapper (`mvnw`)** | wrapper removes dependency on a local install for CI |
+| `spring-boot-starter-web` | used | **`spring-boot-starter-webmvc`** | 4.1.1 artifact description: *starter-web … deprecated in favor of spring-boot-starter-webmvc* |
+| `org.springframework.security:spring-security-oauth2-resource-server` | hand-declared | **`spring-boot-starter-oauth2-resource-server`** | exists in 4.1.1 ✔ |
+| validation | none | **`spring-boot-starter-validation`** | exists ✔ (needed by P5) |
+| actuator | none | **`spring-boot-starter-actuator`** | exists ✔ (needed by P6) |
+| migrations | raw `.SQL` dumps, `ddl-auto: validate` | **`spring-boot-starter-flyway`** | exists ✔ (P6) |
+| okhttp / okio | pinned `4.12.0` / `3.9.0` | drop pins, let the Boot BOM manage; keep only if MinIO needs them | verify with `mvn dependency:tree` |
+| MinIO client | `8.6.0` | **`8.6.0`** now → evaluate **`9.0.3`** in P7 spike | 9.x is a major bump, do not couple it to the Boot upgrade |
+| OWASP dependency-check | `12.2.2` + **hardcoded NVD key** | `13.0.0`, key from **env/CI secret** | latest GA 13.0.0 |
+| Logback/log4j | Boot default Logback + unused `<log4j2.version>` property | remove the unused property, keep Logback | hygiene |
+
+### 2.2 Frontend
+
+| Item | Current | Target | Risk |
+|---|---|---|---|
+| `quasar` | 2.24.0 | **2.35.1** | low (minor) |
+| `@quasar/extras` | 2.0.3 | **2.1.0** | low |
+| `@quasar/vite-plugin` | 1.12.0 | **2.0.2** | **major** — check `transformAssetUrls` + `sassVariables` option names. Its peers are `vite ^8.0.0`, `@vitejs/plugin-vue ^6.0.5`, `quasar ^2.24.0`, `vue ^3.0.0` — all satisfied by the targets above |
+| `vite` | ^8.0.16 | **8.3.4** | low |
+| `vue` | 3.5.40 | **3.5.44** | low |
+| `vue-router` | 5.2.0 | **5.4.0** | low |
+| `pinia` | 3.0.4 | **4.1.0** | **major** — store API/setup-store edge cases |
+| `axios` | 1.19.0 | **1.20.0** | low |
+| `@vitejs/plugin-vue` | ^6.0.7 | **6.0.10** | low |
+| `vue-tsc` | 3.3.9 | **3.3.13** | low |
+| `sass-embedded` | 1.100.0 | **1.105.2** | low (Quasar `.sass` variables) |
+| `typescript` | ^5.8.3 | **5.9.3 now → 7.0.2 last** (after P4) | **major** at 7 — schedule *after* the Browse.vue split |
+| `vditor` | 3.11.2 | **3.11.3** in P2 | low |
+| `vditor` 4.0.0 (2026-08-30) | — | **P7 spike only** | **major** — do not mix with P2 |
+| `jwt-decode` | 4.0.0 declared but **unused** | used (session countdown) **or** removed in P3 | decision point D3 |
+
+### 2.3 Environment (already available on this machine)
+
+| Tool | Where | Version |
+|---|---|---|
+| JDK | `C:\Program Files\Eclipse Adoptium\jdk-17.0.14.7-hotspot` | 17.0.14 |
+| Maven | `C:\DEVJAVA\apache-maven-3.9.9-bin\apache-maven-3.9.9` | 3.9.9 |
+| Node / npm | PATH | 24.21.0 / 11.19.0 |
+| Frontend deps | `frontend/notenode-app/node_modules` installed (quasar 2.24.0) | baseline runnable |
+
+---
+
+## 3. Phase map (read this table first)
+
+| ID | Phase | Goal | Exit gate (definition of done) | Est. | Risk | Depends |
+|---|---|---|---|---|---|---|
+| **P0** | Repo hygiene & safety net | Make the repo safe to change | `v0.1.0-baseline` tag; secrets out of the working tree; `mvnw` present; `.gitignore`; one-command smoke script passes | 1 d | low | — |
+| **P1** | Backend → Spring Boot **4.1.1** | Runtime upgrade, no functional change | `mvnw verify` green; the 22 baseline endpoints respond with the same status codes/payload shapes as the P0 snapshot | 2–3 d | **high** | P0 |
+| **P2** | Frontend toolchain upgrade | Quasar 2.35.1 + Vite 8.3.4 + plugin-vite 2.0.2 + Pinia 4 | `npm run build` green; manual UI smoke checklist green | 1–2 d | medium | P0 (parallel with P1) |
+| **P3** | Finish PrimeVue → Quasar migration | Remove every PrimeVue remnant, fix broken routes/session UX | zero `primevue` / `pi pi-` references; `/`, `/home`, `/browse`, `/help`, `*` all resolve; no fake `/login`; session-timeout dialog works or is deleted | 2–3 d | medium | P2 |
+| **P4** | Split `Browse.vue` | Replace the 2 295-line god component with feature modules + stores | `BrowseView.vue` ≤ 200 lines; no component > 250 lines; behaviour identical; P3 smoke checklist green | 5–8 d | medium-high | P2, P3 |
+| **P5** | Data & API correctness | Ownership, soft delete, history restore, search, locking, validation, ProblemDetail | every P5.1…P5.13 acceptance column (§9) met | 8–12 d | high | P1, P4 |
+| **P6** | Delivery & quality | Flyway, OpenAPI→typed client, docker-compose, CI, tests, actuator | CI green on every PR; `docker compose up` gives a working full stack; ≥ 60 % backend service coverage | 6–10 d | medium | P1, P5 |
+| **P7** | Editor & runtime autonomy | Vditor assets vendored, `patch-package` wired, MinIO 9 / Vditor 4 spikes | app fully functional with **no external CDN** | 3–5 d | medium | P2 |
+| **P8** | Product features | Export/import, tags, autosave, diff view, i18n, real assistant | feature-flagged, one per release | ongoing | — | P5, P6 |
+
+**Recommended order:** P0 → (P1 ∥ P2) → P3 → P4 → P5 → P6 → P7 → P8.
+
+---
+
+## 4. P0 — Repo hygiene & safety net (1 day, do this first)
+
+| # | Task | Concrete action | DoD |
+|---|---|---|---|
+| P0.1 | Freeze baseline | `git tag v0.1.0-baseline && git push --tags` | rollback point exists |
+| P0.2 | `.gitignore` | root file: `target/`, `node_modules/`, `dist/`, `.vscode/`, `*.~`, `*.log`, `setup/dumps/*.tar`, `backend/output*`, `.env.local` | `git status --short` clean after `mvn -q clean` |
+| P0.3 | Purge noise | delete `README.md~`, `LICENSE.md~`, `src/main.ts~`, `vite.config.ts~`, stray empty `NoteNode/`, `backend/output`, `backend/output_tree`, `backend/target/`, `setup/dumps/*.tar` + `nodenode_backup`/`keycloak_backup` dirs | repo has no binary/user-data artefacts |
+| P0.4 | Decide fate of untracked WIP | `LogController.java`, `MinioController.java`, `SessionTimeoutDialog.vue`, `cookieTools.ts`, `utils/`, `public/` → **keep as WIP on `wip/auth-session` branch**, or delete (see decision D3) | nothing untracked left in `master` |
+| P0.5 | Secrets out of the tree | move to `application-local.yaml` (ignored) + `application.yaml` placeholders `${...}`; add `.env.example` for the SPA | no credential literal in tracked files (grep audit) |
+| P0.6 | Rotate what is already public | Keycloak client secret, Postgres `notenode`, MinIO creds, NVD API key; and scrub `setup/dumps` from history if the repo ever goes public (`git filter-repo`) | rotation documented in `docs/SECRETS.md` |
+| P0.7 | Maven Wrapper | `mvn -N wrapper:wrapper -Dmaven=3.9.9` in `backend/` → `mvnw`, `mvnw.cmd`, `.mvn/wrapper/` | `./mvnw -v` works from a fresh shell |
+| P0.8 | Config profiles | `application.yaml` (defaults, no secrets) + `application-dev.yaml` + `application-prod.yaml`; move `KEYCLOAK_ISSUER_URI`, `MINIO_URL`, CORS origins, `postLogoutRedirectUri` to env | no LAN IP (`192.168.178.32`) in any tracked file |
+| P0.9 | Baseline smoke harness | `scripts/smoke.sh` (curl the 22 endpoints, record status codes + a JSON fixture of a note round-trip) and `scripts/smoke-ui.md` (12 manual UI steps) | baseline output saved to `docs/baseline/` for P1/P4 diffs |
+| P0.10 | Docs baseline | keep `REPO_ANALYSIS.md`, add `docs/MASTER_PLAN.md` (this file), link both from `README.md` | README has a *Docs* section |
+
+**Decision points to settle in P0**
+
+| ID | Question | Recommendation |
+|---|---|---|
+| D1 | Java 17 or 21? | Stay on **17** for P1 (fewer variables); revisit 21 LTS in P5 |
+| D2 | Spring Boot 4.1 GA or 4.2 milestone? | **4.1.1 GA**; milestones are not deployable |
+| D3 | Session-cookie flow vs. SPA Bearer tokens? | **Keep the existing server-side session for P3** (least change), and log Bearer+refresh as a P6 security epic |
+| D4 | Keep `/minio/*` + `/log` demo endpoints? | **Delete in P3** (dead/experimental, untracked) |
+| D5 | Keep `primevue` as a dependency? | **No** — remove remnants entirely, stay 100 % Quasar |
+
+---
+
+## 5. P1 — Backend: Spring Boot 3.5.16 → 4.1.1 (2–3 days)
+
+### 5.1 `pom.xml` changes (verified)
+
+| Change | From | To |
+|---|---|---|
+| Parent version | `3.5.16` | `4.1.1` |
+| Stale property | `<spring.boot.version>3.5.15</spring.boot.version>` | **delete** (unused, conflicting) |
+| Web starter | `spring-boot-starter-web` | **`spring-boot-starter-webmvc`** |
+| OAuth2 resource server | `org.springframework.security:spring-security-oauth2-resource-server` | **`org.springframework.boot:spring-boot-starter-oauth2-resource-server`** |
+| Kept | `spring-boot-starter`, `starter-data-jpa`, `starter-oauth2-client`, `starter-security`, `starter-test`, `postgresql` | unchanged |
+| Added (P5/P6 hooks) | — | `starter-validation` (P5), `starter-actuator` (P6), `starter-flyway` (P6) |
+| okhttp / okio pins | `4.12.0` / `3.9.0` | drop, re-add only if `dependency:tree` shows a conflict |
+| dependency-check | `12.2.2`, inline NVD key | `13.0.0`, `<nvdApiKey>${env.NVD_API_KEY}</nvdApiKey>` or CI secret |
+| Logging | `<log4j2.version>` unused property | delete |
+
+### 5.2 Known Boot-4 breaking areas to check on this codebase
+
+| Area | What to check | Action if it trips |
+|---|---|---|
+| Jackson 3 (Spring Framework 7) | none used directly; Spring's converters handle DTOs | only fix if a custom `ObjectMapper` appears |
+| `application.yaml` property renames | `server.servlet.session.cookie.*`, `spring.jpa.*`, `spring.servlet.multipart.*`, `spring.sql.init.*` | adjust keys against the 4.x release notes/migration guide, re-run smoke |
+| Security filter chain DSL | `authorizeHttpRequests`, `oauth2Login`, `oauth2ResourceServer`, `OidcClientInitiatedLogoutSuccessHandler` | API largely stable; compile-error-driven fix; keep `SessionCreationPolicy.IF_REQUIRED` |
+| Spring Data JPA | `@Query(nativeQuery=true)` + `@Modifying` + `@Param` semantics | verify `/notes/search`, `/notesHistory/{id}`, `/notenodes/active` still return the same rows |
+| Hibernate / PostgreSQL dialect | `PostgreSQLDialect` explicit setting may now be redundant | drop the explicit dialect if Hibernate 7 auto-detects |
+| `@Id @GeneratedValue` on UUID | merge-on-`POST /notes` behaviour | assert the save-existing-note path still UPDATEs (P0 smoke fixture proves it) |
+| Actuator (added) | `/actuator/health` exposure defaults | permitOnly `/actuator/health` publicly, keep everything else authenticated |
+
+### 5.3 Code cleanups folded into P1 (cheap, while in the files)
+
+- `AuthController`: delete the ~40 commented-out token-cookie lines (keep the `redirect` behaviour).
+- `SecurityConfig`: remove `permitAll("/unauthenticated")` (endpoint does not exist); externalise `postLogoutRedirectUri` and the CORS origin list to properties.
+- `WebConfig`: CORS origins from `notenode.cors.allowed-origins` (list property).
+- Delete `LogController` and `MinioController` (decision D4) — or move both to a `devtools` package with `@Profile("dev")`.
+- Delete unused `exception/UnauthorizedException.java` or wire it into the P5 `@RestControllerAdvice`.
+- Replace `System`-style `LOGGER.info` spam in controllers with `DEBUG` for hot paths (`/notes/parent`, `/notenodes/active`).
+
+### 5.4 P1 exit gate
+
+1. `./mvnw -q clean verify` green (dependency-check may still run).
+2. `./mvnw spring-boot:run` boots against a locally restored `notenode` dump.
+3. `scripts/smoke.sh` status codes **identical** to `docs/baseline/`.
+4. Tree + notes + attachments + history round-trip verified in the browser via the Vite proxy.
+5. Commit `chore(backend): spring boot 4.1.1` tagged `v0.2.0-backend4`.
+
+---
+
+## 6. P2 — Frontend toolchain upgrade (1–2 days)
+
+| Step | Action | Verification |
+|---|---|---|
+| P2.1 | `npm outdated` → `npm install quasar@2.35.1 @quasar/extras@2.1.0 vite@8.3.4 vue@3.5.44 vue-router@5.4.0 axios@1.20.0 @vitejs/plugin-vue@6.0.10 vue-tsc@3.3.13 sass-embedded@1.105.2` | `npm run build` green |
+| P2.2 | `@quasar/vite-plugin` 1 → 2: re-check `quasar({ sassVariables })` and `transformAssetUrls`; the option is currently commented out — decide: **restore `src/quasar-variables.sass`** (it exists but is unused) or delete the file | build + visual check |
+| P2.3 | Pinia 3 → 4: the two stores are the only exposure; `useUserStore` is option-style, `useSessionStore` is setup-style — test both | app boots |
+| P2.4 | `vditor` 3.11.2 → 3.11.3 | editor toolbar + preview check |
+| P2.5 | Wire the orphaned patch: `npm i -D patch-package postinstall-postinstall` + `"postinstall": "patch-package"`, **or** delete `patches/vditor/dist/index.css` if it is not the intended CSS fix | `npm ci` re-applies the patch (log line proves it) |
+| P2.6 | Add `npm run typecheck` (`vue-tsc --noEmit`) and `npm run lint` (eslint + `@vue/eslint-config-typescript` + prettier) | both green; feeds P4 |
+| P2.7 | Do **not** upgrade TypeScript to 7 here — schedule it as P4.9 (after the split) | — |
+| P2.8 | Do **not** take `vditor@4.0.0` here — it becomes the P7 spike | — |
+
+**Exit gate:** production build + full manual UI smoke (`docs/baseline/smoke-ui.md`): tree load, node CRUD, note CRUD, save, move, rename, upload, attachment dialog insert, history dialog, search suggestions, dark/day mode, mobile drawer.
+
+---
+
+## 7. P3 — Finish the PrimeVue → Quasar migration (2–3 days)
+
+> The dependency is gone, the leftovers are not. Split into three PRs.
+
+### 7.1 PR-3.1 — Remove the remnants
+
+| Location | Fix |
+|---|---|
+| `src/components/SessionTimeoutDialog.vue` | rewrite in Quasar (`q-dialog`) **or** delete (see 7.2) |
+| `src/views/Browse.vue` `getIcon()` | `pi pi-folder` / `pi pi-file` / `pi pi-question` → Quasar icon names (`folder`, `description`, `help_outline`) + a `color` per type |
+| `src/components/SearchBar.vue` | same icon fix; keep `q-input` debounce |
+| `src/main.ts~` | delete (it is the PrimeVue-era main) |
+| `src/services/cookieTools.ts` | delete: cookie reading is fully commented out in the router (session is http-only anyway) |
+| README frontend section | remove the PrimeVue mention from the root README (it still says *PrimeVue 4.x*) |
+
+Acceptance: `grep -rn "primevue\|pi pi-" frontend/notenode-app/src` → **0 hits**.
+
+### 7.2 PR-3.2 — Make auth/navigation honest
+
+| Problem | Decision |
+|---|---|
+| `Home.vue` pushes `/login` and `/help`, neither route exists → catch-all NotFound | Add `/help` as a real route; **remove `Login.vue`** (a fake login that cannot authenticate) — the SPA must redirect to the backend: `${BACKEND_URL}/oauth2/authorization/keycloak?redirect_uri=…` (or keep the existing `/check-auth?redirect=` bootstrap) |
+| `Login.vue` calls `sessionStore.resetSession()` (missing) | disappears with the file |
+| Router guard duplicates the redirect logic | keep one guard: `GET /api/check-auth` → `next()` or `sessionStore.redirectToLogin(location.href)`; remove the 3-second `setTimeout` delay (make it configurable and default 0) |
+| `NotFoundPage` for unknown routes | keep, plus a real `/help` documentation page fed from the root README (KaTeX/Mermaid/Graphviz examples already exist there) |
+| `SessionTimeoutDialog` | implement properly in P3-lite: heartbeat `GET /api/check-auth` every N minutes; add `GET /api/me` in P1/P5 returning `{username, authorities, expiresAt}` (no token material) so the countdown is real; `Extend` = re-hit `/check-auth`; `Re-login` = `redirectToLogin`. Add `isSessionExpiringSoon`, `isSessionExpired`, `countdown`, `refreshToken()`, `resetSession()` to `stores/session.ts` — the component already expects exactly these |
+
+### 7.3 PR-3.3 — Component-level cleanup
+
+| Task | Detail |
+|---|---|
+| Unify menu rendering | `AppMenuBar.vue` (desktop) and `MenuRenderer.vue` (drawer) duplicate each other; make **one** `MenuList.vue` with `variant: 'bar' \| 'drawer'` and a shared `MenuItem` type |
+| Render tooltips | `item.tooltip` is in the menu model but no component renders it → wrap items in `q-tooltip` (these are the shortcut hints: Alt+N/R/W/D/X/C/V, F2) |
+| Delete dead code | `Footer.vue` (commented out in `App.vue`), `MenuRenderer` desktop branch, `handleCut/Copy/Paste` stubs (**implement** note cut/copy/paste or remove the menu entries — currently they only `console.log`) |
+| `DesktopLayout` / `MobileLayout` | drop the unused `editorClass` / `assistantClass` props; `:mobile-mode` is passed to `DesktopLayout` which does not declare it — declare or remove |
+| Assistant pane | do **not** build AI in P3: render an honest "not implemented yet" placeholder or hide the toggle button |
+
+**Exit gate:** zero PrimeVue references; `/`, `/home`, `/browse`, `/help`, `*` all resolve correctly; login round-trip works end-to-end; menus show tooltips; `npm run build` + typecheck green.
+
+---
+
+## 8. P4 — Split `Browse.vue` (5–8 days)
+
+### 8.1 Target architecture
+
+```
+frontend/notenode-app/src/
+├─ api/                     # generated from OpenAPI in P6; hand-written until then
+│  ├─ client.ts             # single axios instance, baseURL from env, withCredentials, 401 interceptor
+│  └─ endpoints/{notes,nodes,attachments,history,auth}.ts
+├─ models/                  # DTO types (mirrors of Java DTOs → later generated)
+├─ stores/                  # Pinia, one per bounded context
+│  ├─ session.ts  user.ts
+│  ├─ treeStore.ts  notesStore.ts  editorStore.ts  attachmentsStore.ts  searchStore.ts
+├─ features/
+│  ├─ tree/      NodeTreePanel.vue  useNodeTree.ts  treeOps.ts (remove/append/rename/move in the map)
+│  ├─ notes/     NoteListPanel.vue  useNotes.ts
+│  ├─ editor/    MarkdownEditor.vue  useMarkdownEditor.ts  vditorConfig.ts (toolbar, upload hooks, theme, cdn)
+│  ├─ attachments/ AttachmentDialog.vue  useAttachments.ts
+│  ├─ history/   HistoryDialog.vue  useHistory.ts
+│  ├─ search/    SearchBar.vue  useSearch.ts
+│  ├─ navigation/ BreadcrumbBar.vue  useBreadcrumbs.ts  useLayoutPanels.ts (sidebar toggle/resize, mobile mode)
+│  └─ ui/        MenuList.vue  dialogs/{New,Rename,Delete,Move}*.vue  NetworkErrorDialog.vue  AboutDialog.vue
+└─ views/
+   ├─ BrowseView.vue   # ≤ 200 lines: composition only, no axios, no business logic
+   ├─ HomeView.vue  HelpView.vue  NotFoundPage.vue
+```
+
+**Hard rules**
+
+| Rule | Limit |
+|---|---|
+| Views contain business logic | 0 — only composition |
+| axios calls outside `api/` | 0 |
+| Component length | ≤ 250 lines (`Browse.vue` today: 2 295) |
+| `setup()` return object (the 60-line manual export list) | replaced by typed composables / `<script setup>` |
+| Shared editor config (toolbar arrays appear **twice**, ~120 lines of inline SVG) | one `vditorConfig.ts` with `desktopToolbar()` / `mobileToolbar()` |
+| Tree mutation helpers (`updateNewNodeAppendChild`, `updateTreeNodeField`, `findNodeById`, `TreeService.removeNode`) | one pure `treeOps.ts`, unit-tested |
+
+### 8.2 Safe extraction sequence (one PR each, behaviour-preserving)
+
+| Step | Extract | Watch out for |
+|---|---|---|
+| P4.1 | menus + tooltips + `modelItems` → `ui/MenuList.vue` | shortcut handler stays global for now |
+| P4.2 | theme/font/day-night + sidebar resize + mobile mode → `useLayoutPanels.ts` | `isDark` is also consumed by `HistoryDialog` — move it to a `uiStore` |
+| P4.3 | search (`searchItems`, `fetchSearchResults`, `filteredSuggestions`, `onAutocompleteSelect`) → `useSearch.ts` + `SearchBar.vue` | FTS hits need the "load parent node then open note" flow — keep it as one function in `useSearch` |
+| P4.4 | tree + notes loading → `treeStore` + `notesStore` + `treeOps.ts` | `nodeSelected`, `nodeMap`, `selectedKeys`, `notesData` interplay; `onNodeSelect` is called from 3 places |
+| P4.5 | all CRUD dialogs + their confirm handlers → `features/*/…Dialog.vue` + store actions | keep the **unsaved-changes guard** (`hasContentChanged`) as a shared `useUnsavedChangesGuard()` |
+| P4.6 | editor (`new Vditor(...)`, save/rename/move/delete handlers, upload callback) → `useMarkdownEditor.ts` + `editorStore` | the two duplicated toolbar definitions, the upload `success` handler that inserts Markdown |
+| P4.7 | history + attachments panels | `HistoryDialog` owns its own Vditor instance — share `vditorConfig.ts` |
+| P4.8 | keyboard shortcuts → `useShortcuts.ts` mounted once in `BrowseView` | must not double-register on hot reload |
+| P4.9 | **then** TypeScript 5 → 7 + `strict: true` + `noImplicitAny` | after the split, the blast radius is manageable |
+
+### 8.3 P4 exit gate
+
+- `BrowseView.vue` ≤ 200 lines; **no** file > 250 lines; no axios outside `api/`.
+- The full `smoke-ui.md` checklist passes with **zero** behavioural diff versus `v0.1.0-baseline` (except the explicit P3 fixes).
+- Unit tests added for `treeOps.ts`, `useSearch` mapping, `vditorConfig` (Vitest) — first tests in the project.
+- Tag `v0.3.0-frontend-split`.
+
+---
+
+## 9. P5 — Data & API correctness (8–12 days) — "the remaining entries"
+
+> This is where the PoC stops being single-user-safe. Ordered by blast radius.
+
+| ID | Work item | Concrete change | Acceptance |
+|---|---|---|---|
+| P5.1 | **Ownership / tenancy** | `ALTER TABLE note ADD COLUMN owner_id uuid`, same for `notenode`; default to the Keycloak `sub` from `JwtAuthenticationToken`; every repository query filtered; `users` table from `keycloakSchema.SQL` moved into the app schema with a `UserEntity`/`UserRepository` auto-provisioning on first login | user A cannot read/update/delete user B's notes (integration test proves 403/404) |
+| P5.2 | **Role enforcement** | `@PreAuthorize` on destructive endpoints (`ADMIN`/`EDITOR`/`VIEWER` from `KeycloakGrantedAuthoritiesConverter`, which already produces `ROLE_*`) + realm role mapping documented in `docs/KEYCLOAK.md` | unauthorised call → 403 |
+| P5.3 | **Soft delete** | use the existing `active` flag: `DELETE /notenodes/{id}` and `/notes/{id}` set `active=false`; drop `ON DELETE CASCADE` from the app path; add `GET /trash` + restore endpoints; scheduled purge after N days | deleting a root node no longer wipes the subtree; undo possible |
+| P5.4 | **History restore + node history** | `POST /notes/{noteId}/restore/{historyId}`; `NoteNodeHistory` entity + repository + `GET /notenodes/{id}/history`; add `changed_by uuid` to both history tables (triggers read the app-set `current_setting('notenode.user_id')` via a `SET LOCAL` in the service) | a version can be restored and attributed |
+| P5.5 | **Search quality** | `websearch_to_tsquery(:query)`, no raw operator passthrough; ts_headline snippet in results; chain `unaccent` into the text-search config (`ALTER TEXT SEARCH CONFIGURATION … ALTER MAPPING REPLACE asciiword WITH unaccent, english`) | the strings that currently 500 (`&`, `!`, `(`, `a AND b`) return 200 |
+| P5.6 | **API semantics** | `PUT /notes/{id}` for content, `PATCH /notes/{id}` for partial, `POST /notes` create only; `PATCH /notenodes/{id}/move/{newParentId}` with cycle detection; remove `/notes/sorted` or make it paginated | verbs are idempotent where expected; no accidental create-on-update |
+| P5.7 | **Optimistic locking** | `@Version private Long version` on `Note`/`NoteNode` + `ETag`/`If-Match` (or send `version` in the DTO, 409 on conflict) | two concurrent tabs: second save → 409, not silent overwrite |
+| P5.8 | **Validation** | `jakarta.validation` on DTOs (`@NotBlank @Size(max=255)` title, `@Size(max=2_000_000)` content, `@NotNull` parent on create) + `@Valid` in controllers | blank/oversized title → 400 with field errors |
+| P5.9 | **Error contract** | one `@RestControllerAdvice` returning RFC-9457 `ProblemDetail`; delete the `null`/`"String"` bodies and the swallow-and-return-false services; reuse or delete `UnauthorizedException` | every error path returns a consistent JSON problem |
+| P5.10 | **Pagination** | Spring Data `Pageable` on `/notes/parent/{id}`, `/notes/search`, `/attachments/list`, `/notesHistory/{id}`; wire `q-table` `:pagination` | 10 k notes don't blow the payload |
+| P5.11 | **Attachments ↔ notes** | join table `note_attachment(note_id, sha256_signature)`; increment on Markdown insert, decrement on note delete; `@Scheduled` purge for unreferenced soft-deleted blobs | `/attachments/list` can be filtered by note; orphans are collectable |
+| P5.12 | **Upload hardening** | single-pass upload: hash and buffer via a wrapping `InputStream` (no double `file.getInputStream()`), configurable max size, MIME allow-list mirroring the SPA `accept` string | 1 GiB upload path covered by a test |
+| P5.13 | **Trigger chain integrity** | the history chain `UPDATE … WHERE version_id IS NULL` should target only the newest unchained row (`ORDER BY create_date DESC LIMIT 1` equivalent) | chain test: 5 edits → exactly one link per step |
+
+---
+
+## 10. P6 — Delivery & quality (6–10 days)
+
+| ID | Work item | Concrete change |
+|---|---|---|
+| P6.1 | **Flyway** | `V1__baseline.sql` = current `createSchema.SQL` (checksum-verified), `V2__ownership.sql`, `V3__note_attachment.sql`, `V4__history_changed_by.sql` …; keep `ddl-auto: validate`; `setup/sql/*.SQL` becomes read-only reference |
+| P6.2 | **OpenAPI → typed client** | `springdoc-openapi-starter-webmvc-ui`; `/v3/api-docs` → `openapi-typescript` codegen into `src/api/generated/`; delete the hand-written `models/*.ts` mirrors |
+| P6.3 | **Containers** | `docker-compose.yml`: `postgres:16` (init SQL), `minio`, `keycloak` (with `realm-notenode.json` **exported into the repo**), `backend` (multi-stage JDK17), `frontend` (build → nginx proxying `/api` to the backend — this also fixes the "download links only work via the Vite proxy" bug); fix `setup/docker/postgresql.dockerfile` (COPY path mismatch, `notenodeadm` vs `notenode`) |
+| P6.4 | **CI** | GitHub Actions: `ci-backend` (`./mvnw verify`, dependency-check with the NVD key as a secret), `ci-frontend` (`npm ci`, typecheck, lint, build, vitest), `smoke` job (compose + `scripts/smoke.sh`) |
+| P6.5 | **Tests** | backend: `@WebMvcTest` per controller, service unit tests, `@DataJpaTest` + Testcontainers-Postgres for triggers/FTS/tree CTE; frontend: Vitest for stores/`treeOps`/`vditorConfig`; Playwright for 3 golden paths (login→browse→save, tree CRUD, upload+insert) |
+| P6.6 | **Observability** | actuator (`/actuator/health`, `/metrics`), structured JSON logs, correlation id filter, `spring.security` log level back to `INFO` |
+| P6.7 | **Security hardening** | re-evaluate `csrf.disable()` (cookie/session flow!), `server.servlet.session.cookie.secure: true` behind TLS, CORS from config, rate limiting on `/attachments/upload`, Keycloak token lifetimes ↔ SPA countdown |
+| P6.8 | **Versioning & docs** | SemVer tags per phase, `CHANGELOG.md`, `docs/ARCHITECTURE.md` (with a diagram), rewritten root README (remove the PrimeVue claim, add real setup), `docs/RUNBOOK.md` |
+
+---
+
+## 11. P7 — Editor & runtime autonomy (3–5 days)
+
+| ID | Work item | Why |
+|---|---|---|
+| P7.1 | Vendor Vditor's assets: set the `cdn` option to a self-hosted path (copy `vditor/dist/js/...` into `public/`) so KaTeX / Mermaid / Graphviz / highlight.js / emojione work **offline and on an intranet** | today they are fetched from Vditor's default CDN at runtime |
+| P7.2 | Lock the vendored asset version to the installed `vditor` version (script `scripts/sync-vditor-assets.sh`) | silent mismatch between npm version and CDN version is a classic Vditor bug |
+| P7.3 | `patches/vditor/dist/index.css`: decide intent, document it, wire `patch-package` properly (P2.5) or delete | today the patch is silently ignored |
+| P7.4 | Spike: **vditor 3.11.3 → 4.0.0** on a branch (`spike/vditor-4`): toolbar API, upload hook, IR mode, Mermaid/KaTeX bundled versions | 4.0.0 released 2026-08-30, major — needs its own evaluation, not a bump |
+| P7.5 | Spike: MinIO Java client 8.6.0 → 9.0.3 | major bump, do after P6 has tests to catch regressions |
+| P7.6 | Remove `/api`-relative assumptions: build the attachment URLs from `VITE_BACKEND_URL`/a configured base path so a production build (nginx) renders images correctly | currently only works through the Vite dev proxy |
+
+---
+
+## 12. P8 — Product features (parked until P5/P6 land)
+
+| Feature | Scope note |
+|---|---|
+| Markdown export / import | single note, whole subtree, full ZIP; import preserves tree structure |
+| Tags & saved filters | orthogonal to the tree; `tag` + `note_tag` tables |
+| Auto-save + drafts | debounced save (2 s after stop), conflict banner using P5.7's `@Version` |
+| Diff view for history | unified diff between two `note_history` rows (render in the history dialog) |
+| i18n | `vue-i18n`, FR/EN (author is FR, UI is EN) |
+| Real AI assistant | replaces the placeholder pane; needs its own plan (context source = current note + subtree, provider-agnostic) |
+| Cross-node search scope | scope selector (this subtree / all), result grouping, saved searches |
+| Multi-device UX | PWA manifest, offline read cache |
+
+---
+
+## 13. Sequencing, branches, and gates
+
+```
+master
+  │  tag v0.1.0-baseline  (P0)
+  ├── chore/repo-hygiene            P0   → squash-merge, tag v0.1.1
+  ├── feat/spring-boot-4            P1   → squash-merge, tag v0.2.0   ┐ parallel
+  ├── feat/frontend-deps            P2   → squash-merge, tag v0.2.1   ┘
+  ├── feat/quasar-cleanup           P3   → 3 PRs (3.1, 3.2, 3.3)
+  ├── feat/split-browse             P4   → 9 stacked PRs (P4.1 … P4.9)
+  ├── feat/ownership-tenancy        P5.1 → P5.2 → … → P5.13 (one PR each)
+  ├── feat/delivery-quality         P6.1 … P6.8
+  ├── spike/vditor-4  spike/minio-9 P7
+  └── wip/auth-session              parked WIP from P0.4
+```
+
+| Gate | Rule |
+|---|---|
+| Build gate | backend `./mvnw verify` + frontend `npm run build` + typecheck must be green before merging any phase PR |
+| Smoke gate | `scripts/smoke.sh` diff vs `docs/baseline/` = 0 unless the PR explicitly changes an endpoint contract (then update the baseline file in the same PR) |
+| UI gate | `docs/baseline/smoke-ui.md` re-run after P1, P2, P3, P4 |
+| Revert gate | every phase is a single squash commit → revert = one `git revert` |
+| No-phase-skipping | P5 cannot start before P4 is merged (the split is what makes P5 testable); P6's tests can start in parallel with P5 from P4.4 onward |
+
+---
+
+## 14. Risk register
+
+| # | Risk | Likelihood | Impact | Mitigation |
+|---|---|---|---|---|
+| R1 | Boot 4 config-key renames silently disable a feature (session cookie, multipart limit) | medium | high | P0.9 baseline smoke captures behaviour; explicit config audit table (§5.2); test each property with a probe endpoint |
+| R2 | Native queries / triggers behave differently on Hibernate 7 + Boot 4 | medium | high | Testcontainers test of `/notenodes/active`, `/notes/search`, `/notesHistory/{id}` written in P1, not later |
+| R3 | Pinia 4 + TS 7 in one step breaks the SPA | medium | medium | TS 7 deferred to P4.9; Pinia bump isolated in P2.3 |
+| R4 | `@quasar/vite-plugin` 2.x API change breaks Quasar theming | medium | medium | P2.2 dedicated spike commit; keep the 1.x commit to revert to |
+| R5 | Browse.vue split introduces subtle state bugs (nodeMap ↔ selectedKeys ↔ notesData) | **high** | high | Extract in the §8.2 order only; unit-test `treeOps` first; keep a `wip/split-branch` diff reviewable per step |
+| R6 | Ownership change (`owner_id`) corrupts existing PoC data | low | medium | Flyway V2 backfills with a single "legacy owner" identity, documented in the migration |
+| R7 | Secrets already published (client secret, NVD key, DB dumps) | certain | high | Rotate in P0.6 regardless of repo visibility |
+| R8 | Rich Markdown blocks break offline after vendoring | low | medium | P7.2 version-lock script + a "no external request" assertion in Playwright |
+| R9 | Scope creep (P8 features leaking into P4/P5) | medium | medium | Phase exit gates + the "no new features until P7" rule |
+
+---
+
+## 15. Backlog mapping (every audit finding → where it is fixed)
+
+| Audit finding (`REPO_ANALYSIS.md` §) | Fixed in |
+|---|---|
+| No ownership / tenancy (§8) | **P5.1** |
+| Roles parsed but not enforced (§3, §8) | **P5.2** |
+| History view-only; node history orphaned (§8, §2 #15/#16) | **P5.4** |
+| Hard cascade delete of subtrees (§8, §10) | **P5.3** |
+| No node move/reorder (§8) | **P5.6** |
+| No note content PUT/PATCH (§8, §3) | **P5.6** |
+| No optimistic locking (§8) | **P5.7** |
+| Attachments not linked to notes; no purge (§8, §4) | **P5.11** |
+| Search fragility (§8, §2 #17) | **P5.5** |
+| No auto-save / drafts (§8) | **P8** |
+| No unsaved-changes guard on tree switch (§8) | **P4.5** (shared guard) |
+| No i18n, no export/import, no tags (§8) | **P8** |
+| AI assistant placeholder (§2 #28, §10) | **P8** |
+| Zero tests / CI / API docs / migrations (§9) | **P6.1, P6.2, P6.4, P6.5** |
+| No app containers, Postgres Dockerfile mismatch (§7) | **P6.3** |
+| Secrets + DB dumps in Git (§11) | **P0.3, P0.5, P0.6** |
+| CSRF disabled, insecure cookies, CORS LAN IPs, DEBUG security logs (§11) | **P0.8, P1.3, P6.7** |
+| Dead/broken code table (§10) — routes, Login, SessionTimeoutDialog, `pi pi-*` icons, Cut/Copy/Paste stubs, `cookieTools`, `Footer`, `LogController`, `MinioController`, `UnauthorizedException`, `AuthController` comments | **P3** (frontend/auth), **P1.3** (backend) |
+| Upload double-stream (§10) | **P5.12** |
+| Trigger chain fan-out (§10) | **P5.13** |
+| Attachment links depend on the Vite proxy (§10) | **P7.6 + P6.3** |
+| CDN-dependent KaTeX/Mermaid/Graphviz (§2 #10, §10) | **P7.1, P7.2** |
+| `patches/vditor` never applied (§9) | **P2.5** |
+| pom property/log4j conflicts, hardcoded NVD key (§10, §11) | **P1.1** |
+| Stale README (PrimeVue claim), no CHANGELOG/version (§9) | **P6.8, P3.1** |
+| `Browse.vue` god component, stores only session/user (§9) | **P4** |
+
+---
+
+## 16. Plan exit criteria (what "done" means for this master plan)
+
+| KPI | PoC today | Target at end of P6 |
+|---|---|---|
+| Backend tests | 0 | ≥ 60 % service line coverage + 1 Testcontainers suite |
+| Frontend tests | 0 | Vitest on stores/`treeOps`/`vditorConfig` + 3 Playwright flows |
+| CI | none | 3 jobs green on every PR |
+| Longest source file | 2 295 lines | ≤ 250 lines |
+| Deploy | manual `.bat` + LAN IPs | `docker compose up` + `.env` |
+| Secrets in repo | 4 credential sets + DB dumps | 0 |
+| DB schema source | raw `.SQL` dump | Flyway version chain |
+| API contract | implicit | OpenAPI + generated TS types |
+| User model | none (shared data) | per-user ownership + roles enforced |
+| Rich blocks offline | CDN-dependent | self-hosted |
+
+**Next action:** execute **P0** (§4) on branch `chore/repo-hygiene`, and confirm decisions **D1–D5** (§4.3) before P1 starts.

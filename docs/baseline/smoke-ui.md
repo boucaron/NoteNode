@@ -1,0 +1,36 @@
+# Manual UI smoke checklist
+
+Run the full list after **P1**, **P2**, **P3** and after **every** P4 extraction step.
+Tick by pasting the date next to the step, or keep the file as the reference and log results in
+the PR description.
+
+Prerequisites: `scripts/smoke.sh` passes (backend reachable), `npm run dev` in
+`frontend/notenode-app`, browser on `http://localhost:5173`.
+
+| # | Step | Expected result |
+|---|---|---|
+| 1 | Open `/` (Home) | landing card renders, image loads, "Login" button visible |
+| 2 | Click **Login** | browser ends at the backend OAuth2 flow → Keycloak login page (not a NotFound page) |
+| 3 | Log in and land on `/browse` | tree loads (`GET /api/notenodes/active` = 200), breadcrumb empty, editor shows |
+| 4 | Click a tree node | notes table fills (`GET /api/notes/parent/{id}` = 200); empty node → empty table, no error dialog |
+| 5 | **New node** (menu Node → New) | node appears in the tree under the selected parent; reload page → node is still there |
+| 6 | **Rename node** / **Delete node** | label updates without reload; delete removes the subtree (⚠️ P5.3 will turn this into soft delete) |
+| 7 | **New note** (Alt+N) | dialog → note appears in the table, editor empty, selection set |
+| 8 | Type markdown, **Save** (Alt+W or the toolbar 💾 icon) | toast "Note saved successfully!"; reload → content persisted |
+| 9 | Save the **same** note twice | second save logs "still the same content - skipping" and creates no extra `note_history` row |
+| 10 | **Rename note** (Alt+R or F2) | title updates in table and editor expansion header |
+| 11 | **Move note** (menu Note → Move) | second tree opens; picking a node moves the note, selection follows (`findAndSelectNode`) |
+| 12 | **Unsaved-changes guard** | edit, then click another note → "Unsaved Changes / Discard" dialog appears; Discard loads the other note |
+| 13 | **History** button | dialog lists versions newest-first (INSERT/UPDATE/DELETE from the DB triggers); clicking a row renders that content read-only |
+| 14 | **Delete note** (Alt+D) | note removed from the table; history dialog still shows its last version (DELETE row) |
+| 15 | **Upload** (editor toolbar) | pick an image → toast, Markdown `![name](/api/attachments/download/<sha>)` inserted, image renders |
+| 16 | Upload the **same file** again | toast "File already exists, using existing entry", same SHA (dedup works) |
+| 17 | **Attachments dialog** (heart icon) | lists active attachments; selecting one inserts a link at the cursor |
+| 18 | **Search** | typing filters tree + current notes instantly; FTS hits (from `/api/notes/search`) load the owning node then open the note |
+| 19 | **Dark / day mode**, **font +/-/reset** | Quasar theme and the Vditor theme both switch; font size applies to the editor |
+| 20 | **Mobile** (< 768 px) | drawer opens with the menu groups; mode chip cycles Tree → Editor → (Assistant) |
+| 21 | Rich blocks | ```math (KaTeX), ```mermaid, ```graphviz, ```java all render in preview mode |
+| 22 | Keyboard menu tooltips | menu items show their shortcut tooltip (currently missing — fixed in P3) |
+
+Anything that changes behaviour on purpose (P3 route fixes, P5 soft delete, …) must be recorded
+here in the same PR so the next phase does not mistake it for a regression.

@@ -1,0 +1,148 @@
+#!/usr/bin/env bash
+# ---------------------------------------------------------------------------
+# NoteNode backend smoke probe  (P0 safety net)
+#
+# Read-only by design: it never creates, updates or deletes data, so it is safe
+# to run against a real database. Run it before and after an upgrade and diff
+# the output; a changed status code means a regression.
+#
+# Usage (run from the repository root — --save writes into docs/baseline/):
+#   scripts/smoke.sh                 # probe BASE_URL (default http://localhost:8080)
+#   scripts/smoke.sh --save          # also write docs/baseline/smoke-<date>.txt
+#   scripts/smoke.sh --auth          # send the session cookie from --cookie (see below)
+#   scripts/smoke.sh --cookie "SESSION=abc"   # cookie of an already authenticated browser session
+#   scripts/smoke.sh --list          # print the endpoint inventory only
+#
+# Requires: bash + curl (Git Bash / MSYS on Windows is fine).
+# ---------------------------------------------------------------------------
+set -uo pipefail
+
+BASE_URL="${BASE_URL:-http://localhost:8080}"
+SAVE=0
+AUTH=0
+COOKIE="${COOKIE:-}"
+LIST_ONLY=0
+
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --save)   SAVE=1 ;;
+    --auth)   AUTH=1 ;;
+    --cookie) COOKIE="$2"; shift ;;
+    --list)   LIST_ONLY=1 ;;
+    -h|--help) sed -n '2,20p' "$0"; exit 0 ;;
+    *) echo "unknown option: $1" >&2; exit 2 ;;
+  esac
+  shift
+done
+
+ZERO_UUID="00000000-0000-0000-0000-000000000000"
+
+# method|path|expect (expect = the status we consider "correct" for this probe)
+# 302 = Spring redirects to Keycloak because the probe is not authenticated.
+ENTRIES=(
+  "GET|/check-auth|302 or 401"
+  "GET|/notenodes/active|302 or 401"
+  "GET|/notes/sorted|302 or 401"
+  "GET|/notes/search?query=smoke|302 or 401"
+  "GET|/notes/parent/$ZERO_UUID|302 or 401"
+  "GET|/notesHistory/$ZERO_UUID|302 or 401"
+  "GET|/attachments/list|302 or 401"
+  "GET|/attachments/download/$ZERO_UUID|302 or 401"
+  "GET|/minio/exists/smoke.txt|302 or 401 (demo endpoint, removed in P3)"
+  "GET|/log|302 or 401 (demo endpoint, removed in P3)"
+  "GET|/this-route-does-not-exist|401 or 403 or 404"
+)
+
+list_inventory() {
+  cat <<'EOF'
+NoteNode backend endpoint inventory (22 mapped handlers, from REPO_ANALYSIS.md §3)
+
+  GET    /check-auth                              auth probe + OAuth2 login bootstrap
+  GET    /notenodes/active                        active node tree (recursive CTE)
+  POST   /notenodes                               create node
+  PATCH  /notenodes/{id}/rename                   rename node
+  DELETE /notenodes/{id}                          delete node  (hard delete + cascade!)
+  GET    /notes/sorted                            all notes by parent (unused by the SPA)
+  GET    /notes/parent/{parentNoteNodeId}         notes of one node
+  POST   /notes                                   create OR update note (JPA merge)
+  PATCH  /notes/{noteId}/rename                   rename note
+  PATCH  /notes/{noteId}/move/{newParentUUID}     reparent note
+  DELETE /notes/{noteId}                          delete note (hard delete)
+  GET    /notes/search?query=                     PostgreSQL full-text search
+  GET    /notesHistory/{noteId}                   note version list
+  POST   /attachments/upload                      upload -> SHA-256 -> MinIO + metadata
+  GET    /attachments/download/{sha256}           stream attachment
+  GET    /attachments/list                        active attachments
+  DELETE /attachments/softdelete/{sha256}         mark deleted
+  POST   /attachments/restore/{sha256}            restore
+  POST   /minio/upload                            raw MinIO upload  (demo)
+  GET    /minio/download/{fileName}               raw MinIO download (demo)
+  GET    /minio/exists/{fileName}                 existence probe   (demo)
+  GET    /log                                     log-level demo    (demo)
+
+Write probes are intentionally NOT part of this script: they mutate data.
+A write round-trip probe (create/save/delete) is planned for P1 as scripts/smoke-write.sh.
+EOF
+}
+
+if [ "$LIST_ONLY" = "1" ]; then list_inventory; exit 0; fi
+
+probe() {
+  local method="$1" path="$2"
+  local args=(-s -o /dev/null -w "%{http_code}" -X "$method" -H 'Accept: application/json')
+  [ "$AUTH" = "1" ] && [ -n "$COOKIE" ] && args+=(-H "Cookie: $COOKIE")
+  curl "${args[@]}" --max-time 15 "$BASE_URL$path" 2>/dev/null || echo "ERR"
+}
+
+# Pre-flight: who actually answers on this port? A listener that answers 404 for everything is
+# usually NOT NoteNode (8080 is a popular port) — shout instead of reporting a clean run.
+SERVER_HEADER=$(curl -s -D - -o /dev/null --max-time 8 "$BASE_URL/" 2>/dev/null \
+  | awk -F': ' 'BEGIN{IGNORECASE=1} /^Server:/{print $2; exit}')
+
+
+echo "NoteNode smoke probe — $BASE_URL  ($(date '+%Y-%m-%d %H:%M:%S'))"
+echo "auth mode: $([ "$AUTH" = 1 ] && echo "session cookie" || echo "anonymous")"
+echo "listener on '/': ${SERVER_HEADER:-<no Server header / no answer>}"
+printf '%-6s %-45s %-12s %s\n' "METHOD" "PATH" "STATUS" "EXPECTED"
+echo "------------------------------------------------------------------------------"
+
+report=""
+STATUSES=()
+unreachable=0
+for entry in "${ENTRIES[@]}"; do
+  IFS='|' read -r method path expect <<< "$entry"
+  status=$(probe "$method" "$path")
+  if [ "$status" = "ERR" ]; then unreachable=1; fi
+  printf '%-6s %-45s %-12s %s\n' "$method" "$path" "$status" "$expect"
+  report+="$method $path $status\n"
+  STATUSES+=("$status")
+done
+
+all404=1
+for s in "${STATUSES[@]}"; do [ "$s" != "404" ] && all404=0; done
+
+echo "------------------------------------------------------------------------------"
+if [ "$unreachable" = "1" ]; then
+  echo "RESULT: backend not reachable at $BASE_URL — start it (cd backend && mvnw spring-boot:run)"
+  echo "        and re-run with:  scripts/smoke.sh --save"
+  exit 1
+fi
+
+if [ "$all404" = "1" ]; then
+  echo "RESULT: SUSPECT — $BASE_URL answered HTTP 404 for every NoteNode route."
+  echo "        A non-NoteNode process is probably holding the port (Server header: ${SERVER_HEADER:-unknown})."
+  echo "        Check it with:  netstat -ano | grep ':8080'   — free the port or use BASE_URL=http://localhost:<port>"
+  exit 1
+fi
+
+if [ "$SAVE" = "1" ]; then
+  mkdir -p docs/baseline
+  out="docs/baseline/smoke-$(date '+%Y%m%d').txt"
+  { echo "# NoteNode smoke baseline — $BASE_URL — $(date '+%Y-%m-%d %H:%M:%S')"
+    echo "# auth mode: $([ "$AUTH" = 1 ] && echo 'session cookie' || echo 'anonymous')"
+    printf '%b' "$report"
+  } > "$out"
+  echo "saved: $out"
+fi
+
+echo "RESULT: probe completed. Diff this output against the previous run to spot regressions."
