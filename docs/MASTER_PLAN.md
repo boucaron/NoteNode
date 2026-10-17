@@ -222,6 +222,15 @@ NoteNode is a **pure PoC today** (single user, no tests, no CI, secrets in the r
 | P2.7 | Do **not** upgrade TypeScript to 7 here — schedule it as P4.9 (after the split) | — |
 | P2.8 | Do **not** take `vditor@4.0.0` here — it becomes the P7 spike | — |
 
+**Measured starting point (2026-10-17, before any P2 change):** `npm run build` is already **red** —
+`vue-tsc -b` fails with **44 errors in 11 files** (`Browse.vue` 21, `HistoryDialog.vue` 9,
+`DesktopLayout`/`MobileLayout` 3 each, `router/index.ts` 2, `AttachmentDialog` 2, `App.vue`,
+`main.ts`, `SearchBar.vue`, `Login.vue` 1 each) so `vite build` never even runs. `npx vite build` on
+its own is **green** (~0.8 s), i.e. the bundle is fine and the problem is typing only — including
+`Login.vue` calling `sessionStore.resetSession()`, which the store does not expose.
+Snapshot: [`baseline/frontend-typecheck-2026-10-17.txt`](baseline/frontend-typecheck-2026-10-17.txt).
+P2 must shrink that list (P2.6 adds the `typecheck` script); it may not lengthen it.
+
 **Exit gate:** production build + full manual UI smoke (`docs/baseline/smoke-ui.md`): tree load, node CRUD, note CRUD, save, move, rename, upload, attachment dialog insert, history dialog, search suggestions, dark/day mode, mobile drawer.
 
 ---
