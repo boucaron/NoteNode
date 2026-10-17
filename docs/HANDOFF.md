@@ -30,9 +30,9 @@
 > and the `src/mappers` sub-question are ANSWERED** (see §0.3 R4).
 >
 > **P4-era correction 3 (2026-10-18 00:0x):** **`P4.0d`, `P4.0e` and `P4.1` are COMMITTED** on
-> `p4/split-browse` (`1b66a00`+`4af900f`, `939db0e`+`5bd9daa`, `31a614b`+the `p4.1` pair), tree **clean**,
+> `p4/split-browse` (`1b66a00`+`4af900f`, `939db0e`+`5bd9daa`, `31a614b`+`d5b66af`), tree **clean**,
 > `src/api/` exists with one shared axios client, `Browse.vue` is **2 038** lines. Vite is still UP on 5173
-> (**pid was 10220 at this close** — still not to be quoted later, G30). New gotcha **G43**: a stale
+> (**pid 10220 during the menu pass, 1568 at this close** — still not to be quoted later, G30). New gotcha **G43**: a stale
 > `/tmp/msgN.txt` made `git commit -F` produce the wrong commit message with every gate green — commit
 > messages now live in the git-ignored `logs/`. The **resume point is `P4.2`** (layout panels +
 > `uiStore`): [P4-PLAN.md](P4-PLAN.md) §K (cut point) or its §J.1 short resume prompt.
