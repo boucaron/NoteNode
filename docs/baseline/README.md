@@ -15,6 +15,12 @@ These files define **what "unchanged" means**. Run them before and after a phase
 | `auth-shapes-20261017-{boot3.5.16-v0.1.1,boot4.1.1-p1}-authsession.txt` | the authenticated **payload** pair, captured with `scripts/shapes.sh` on a real session cookie |
 | `diff-20261017-authsession-boot3.5.16-vs-boot4.1.1.txt` | diff of that pair — **1 line** (see “Authenticated session-cookie pair”) |
 | `deps-osv-20261017-*.txt`, `deps-osv-compare-20261017.txt` | dependency vulnerability probe of **both** sides of the pair (keyless OSV.dev stopgap for the OWASP gate, `scripts/osv-scan.py`) — read the **compare** file first |
+| `deps-osv-20261017-boot4.1.1-p1-patched-final.txt` | **P1.1 after the patch round**: 118 runtime coordinates queried → **0 affecting / 0 HIGH-CRITICAL blocking** (`exit 0`) |
+| `smoke-20261017-boot4.1.1-p1-patched.txt` | anonymous status table on the patched graph — diffs **empty (exit 0)** against both `smoke-20261017-boot4.1.1-p1.txt` and `smoke-20261017-boot3.5.16-v0.1.1.txt` |
+| `auth-shapes-20261017-boot4.1.1-p1-{unpatched,patched}-bearer.txt` | the **A/B pair** of P1.1: same harness + same data, Tomcat 11.0.24 vs 11.0.27 |
+| `auth-shapes-20261017-boot4.1.1-p1.1-authsession.txt` + `smoke-20261017-p1.1-authsession-boot4.1.1.txt` | the authenticated session-cookie half **re-captured on the patched graph** (new labels, the frozen 20261017 files were left untouched) |
+| `diff-20261017-p1.1-authsession-recheck.txt` | **the P1.1 authenticated re-check**: status vs Boot 3.5.16 (exit 0), cookie vs Bearer on the same process (identical bar `/check-auth`), the two data-drift probes (G27) |
+| `diff-20261017-p1.1-ab-tomcat-11.0.24-vs-11.0.27.txt` | **read this first for P1.1**: A/B diff empty (exit 0) + why the old Bearer pair cannot be hash-compared (**G26**) + the recorded data drift (**G27**) |
 
 ## Baseline captured 2026-10-17 (P1 gate 3) — result
 
@@ -213,6 +219,19 @@ scripts/stack.sh start backend                                  # back to Boot 4
 
 Each side needs its **own** cookie: a `JSESSIONID` belongs to the process that minted it, so the Boot 4
 cookie is correctly rejected (`401`) by the 3.5.16 process and the other way round.
+
+## P1.1 A/B — the patch round changed nothing observable (2026-10-17, after `v0.2.0-backend4`)
+
+[`diff-20261017-p1.1-ab-tomcat-11.0.24-vs-11.0.27.txt`](diff-20261017-p1.1-ab-tomcat-11.0.24-vs-11.0.27.txt):
+one worktree, one database, one harness (`scripts/shapes.sh`, Bearer via `client_credentials`), only the
+resolved graph differs (Tomcat 11.0.24 + Jackson 3.1.5/2.21.5 + bcprov 1.81 **vs** Tomcat 11.0.27 +
+Jackson 3.1.7/2.21.7 + bcprov 1.86, proven by the startup line `Starting Servlet engine: [Apache
+Tomcat/11.0.27]`). **Diff empty, exit 0.** OSV findings went from 21 affecting / 16 HIGH-CRITICAL over 6
+blocking coordinates to **0 / 0**. Read that file for the two caveats: **G26** (the pre-`shapes.sh` Bearer
+pair hashes without the trailing `jq` newline → hashes are not comparable across harnesses, codes/bytes/keys
+are) and **G27** (the UI check edited a note, so `/notes/sorted` 384 → 577 B and `/notes/parent/{c0b38e2c…}`
+217 → 410 B — **data drift**, recorded so nobody reads it as a regression; payload baselines are valid only
+for the data state they were captured on).
 
 ## Dependency vulnerability probe (gate 1 substitute, 2026-10-17)
 

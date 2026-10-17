@@ -1,0 +1,48 @@
+# P1.1 A/B — the dependency patch round changed NOTHING observable
+
+Same worktree, same database, same rows, same harness (scripts/shapes.sh, Bearer via
+client_credentials), only the resolved dependency graph differs:
+
+  A) auth-shapes-20261017-boot4.1.1-p1-unpatched-bearer.txt
+     pom at master/v0.2.0-backend4  -> Tomcat 11.0.24, jackson 3.1.5 / 2.21.5, bcprov 1.81
+     (run from the throw-away worktree ../NoteNode-wt-11024, `git worktree add ../NoteNode-wt-11024 HEAD`,
+      application-dev.yaml copied in, SERVER_PORT=8085 ./mvnw spring-boot:run, removed afterwards)
+  B) auth-shapes-20261017-boot4.1.1-p1-patched-bearer.txt
+     pom with tomcat.version 11.0.27 / jackson-bom 3.1.7 / jackson-2-bom 2.21.7 / bcprov-jdk18on 1.86
+     (log line proves it: "Starting Servlet engine: [Apache Tomcat/11.0.27]")
+
+diff (header lines excluded) = EMPTY, exit 0:
+  11 probes, identical codes, identical byte lengths, identical canonical_sha256, identical key sets:
+  401 x1 (/check-auth on a Bearer request) · 200 x8 (/notenodes/active 148 B, /notes/sorted 577 B,
+  /notes/parent/{real} 410 B, /notesHistory/{dba2c8c7…} 963 B, 4 x empty array = 2 B) ·
+  404 x2 (/attachments/download/{zero sha} 35 B raw text, /this-route-does-not-exist 109 B JSON)
+Anonymous side of gate 3: smoke-20261017-boot4.1.1-p1-patched.txt also diffs EMPTY (exit 0) against
+both smoke-20261017-boot4.1.1-p1.txt (unpatched Boot 4.1.1) and smoke-20261017-boot3.5.16-v0.1.1.txt.
+Build: ./mvnw clean verify -Ddependency-check.skip=true = BUILD SUCCESS (4.7 s).
+Vulnerabilities: deps-osv-20261017-boot4.1.1-p1-patched-final.txt = 118 coordinates queried,
+0 affecting, 0 HIGH/CRITICAL blocking (was 21 / 16 over 6 coordinates before the patch).
+
+## Why the OLD 20261017 Bearer pair cannot be hash-compared with these files (gotcha G26)
+
+auth-shapes-20261017-boot{3.5.16-v0.1.1,4.1.1-p1}.txt were captured before scripts/shapes.sh existed
+(commit f2ea771, ad-hoc probe, it also wrote `location=` lines for 302s). They hashed the canonical body
+WITHOUT the trailing newline that `jq -Sc` adds:
+
+  sha256("[]")   = 4f53cda18c2baa0c...   <- the old Bearer pair
+  sha256("[]\n") = 37517e5f3dc66819...   <- scripts/shapes.sh
+
+Status codes, byte lengths and key sets ARE comparable across both harnesses; canonical hashes are not.
+
+## Data drift, recorded so nobody reads it as a regression (gotcha G27)
+
+Between the 15:47/16:57 captures and these 17:12/17:13 captures the local DB data changed, because the
+user's UI check typed and saved a note ("test", parent node c0b38e2c…, created 14:58):
+
+  /notes/sorted                384 B -> 577 B   (+193 B of note content)
+  /notes/parent/c0b38e2c-…     217 B -> 410 B   (+193 B, the same note)
+  everything else              unchanged (/notesHistory/{dba2c8c7…} 963 B, /notenodes/active 148 B)
+
+That is data, not code: the A/B above proves the two dependency graphs produce byte-identical payloads on
+the same data. Consequence: the frozen payload baselines are only valid for the data state they were
+captured on - re-capture BOTH sides after any data change (also true if a setup/dumps restore ever runs,
+gotcha G22).

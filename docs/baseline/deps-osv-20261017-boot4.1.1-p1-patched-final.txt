@@ -1,0 +1,11 @@
+# OSV.dev probe — 118 resolved coordinates — 2026-10-17 17:06:13
+# stopgap only: the P1 gate is OWASP dependency-check with NVD_API_KEY (gotcha G8)
+
+no OSV advisory affects any resolved version
+
+--- gate: CVSS >= 7 equivalent (GitHub HIGH/CRITICAL labels are the >=7 bands) ---
+affecting our exact versions : 0
+blocking (HIGH/CRITICAL)     : 0
+needs manual CVSS reading    : 0
+query failures               : 0
+RESULT: no HIGH/CRITICAL finding — but this is not the OWASP gate, run that with NVD_API_KEY

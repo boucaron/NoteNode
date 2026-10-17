@@ -1,0 +1,13 @@
+# NoteNode smoke baseline — http://localhost:8085 — 2026-10-17 17:17:53
+# auth mode: session cookie
+GET /check-auth 200
+GET /notenodes/active 200
+GET /notes/sorted 200
+GET /notes/search?query=smoke 200
+GET /notes/parent/00000000-0000-0000-0000-000000000000 200
+GET /notesHistory/00000000-0000-0000-0000-000000000000 200
+GET /attachments/list 200
+GET /attachments/download/00000000-0000-0000-0000-000000000000 404
+GET /minio/exists/smoke.txt 404
+GET /log 404
+GET /this-route-does-not-exist 404
