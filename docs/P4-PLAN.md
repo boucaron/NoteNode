@@ -8,7 +8,7 @@
 > [baseline/smoke-ui.md](baseline/smoke-ui.md) (the 22-step walk),
 > [baseline/diff-20261017-p2-verification.txt](baseline/diff-20261017-p2-verification.txt) (the 7
 > P2-era UI checkpoints).
-> Status line (update it at every step): **`Stage 3 (deps window) + 3b (vitest harness) DONE - built output proven byte-identical (dist tree hash 013c105859cc16bd before == after) · Stage 0 (D13 walk) CLOSED 2026-10-17 21:4x: 19/22 OK + 3 FAIL (steps 11/13/20 = D-1/D-2/D-3, all pre-existing) - the 19 OK cells are a USER BATCH ACCEPTANCE, read the "Evidence level" section of ui-walk-20261017-p4-pre.txt before quoting them - the post-walk pair is taken and IS the P4 reference chain (3 probes moved, all data) - both probe fixtures survived - **Vite UP on 5173 (the pid churns: 30552 -> 17744 -> 18796, re-read `scripts/stack.sh status`, never trust a recorded pid)** - **P4.fix-1 (D-2) DONE and re-checked: `ae61b07` + `69083c7`, then the user re-walked step 13 alone (Vite up) and reported it OK** - **P4.fix-2 (D-3) DONE, MEASURED and RE-WALKED OK by the user (walk step 20, 23:1x, Vite up): `29cba0e` (Browse.vue rebuilds the editor when the active layout crosses 768px) + `9592c9d` (the `p4.fix2-anonymous`/`p4.fix2-bearer` pair); gates 0 / 0-28 / 0 / 0 / 0 on both, every capture line 1 only; a 23:19 pair proves the step-20 re-walk wrote no data** - **22 post-tag commits at the 23:2x close, recount with `git log --oneline v0.2.1..HEAD`** - **D12b / D16 / the `src/mappers` question ANSWERED (§B)** - **D-2 AND D-3 NOW CLOSED on user evidence; the only FAIL left in the walk sheet is step 11 (D-1), fixed for real by P4.4's treeStore + treeOps (R5)** -> P4.0d (`git mv src/services → src/api/endpoints`, `src/mappers` stays) -> P4.0e (D16 approved as written) -> P4.1...`**
+> Status line (update it at every step): **`Stage 3 (deps window) + 3b (vitest harness) DONE - built output proven byte-identical (dist tree hash 013c105859cc16bd before == after) · Stage 0 (D13 walk) CLOSED 2026-10-17 21:4x: 19/22 OK + 3 FAIL (steps 11/13/20 = D-1/D-2/D-3, all pre-existing) - the 19 OK cells are a USER BATCH ACCEPTANCE, read the "Evidence level" section of ui-walk-20261017-p4-pre.txt before quoting them - the post-walk pair is taken and IS the P4 reference chain (3 probes moved, all data) - both probe fixtures survived - **Vite UP on 5173 (the pid churns: 30552 -> 17744 -> 18796, re-read `scripts/stack.sh status`, never trust a recorded pid)** - **P4.fix-1 (D-2) DONE and re-checked: `ae61b07` + `69083c7`, then the user re-walked step 13 alone (Vite up) and reported it OK** - **P4.fix-2 (D-3) DONE, MEASURED and RE-WALKED OK by the user (walk step 20, 23:1x, Vite up): `29cba0e` (Browse.vue rebuilds the editor when the active layout crosses 768px) + `9592c9d` (the `p4.fix2-anonymous`/`p4.fix2-bearer` pair); gates 0 / 0-28 / 0 / 0 / 0 on both, every capture line 1 only; a 23:19 pair proves the step-20 re-walk wrote no data** - **22 post-tag commits at the 23:2x close, recount with `git log --oneline v0.2.1..HEAD`** - **D12b / D16 / the `src/mappers` question ANSWERED (§B)** - **D-2 AND D-3 NOW CLOSED on user evidence; the only FAIL left in the walk sheet is step 11 (D-1), fixed for real by P4.4's treeStore + treeOps (R5)** -> P4.0d **DONE `1b66a00`** (`git mv src/services → src/api/endpoints`, `src/mappers` stays; rename similarity 100/100/96/91/77 % and all 8 changed line pairs are import specifiers) -> **next: P4.0e** (D16 approved as written) -> P4.1...`**
 
 ---
 
@@ -366,7 +366,8 @@ Verified already: `application-dev.yaml:17` = `client-secret:` under `client:` (
 | **fix-2 re-walked in a browser — walk step 20 OK** (docs + captures, 23:1x–23:2x) | **this commit** | re-measured §F.1 on this tree at 23:14: typecheck **0** · lint **0 / 28** · build **0** · format:check **0** · test **0** (1 file / 4 tests) · dist from `frontend/notenode-app` (G42) = **`498f70558b30f532…`**, i.e. the chain tip unchanged (no code changed) | **`smoke-20261017-p4.fix2walk-anonymous.txt`** + **`auth-shapes-20261017-p4.fix2walk-bearer.txt`** (token grant HTTP 200 / `expires_in 300`, secret never printed; backend still pid **31268**), each vs its `p4.fix2` side = **exit 1, one hunk, line 1 only** → **the step-20 re-walk wrote no data, the reference chain is unbroken** (G27 check done properly, not assumed) | 28 | The user re-walked **step 20 alone** with Vite up and reported **OK**: with an unsaved edit open, crossing 768 px down and back up left the editor **non-empty in both directions**, the **text survived** the rebuild, the **toolbar matched the layout**, **dark mode** survived, and clicking another note **still raised** "Unsaved Changes / Discard" → **D-3 closed on user evidence** (same evidence level as D-2). Walk sheet row 20 + its Findings status + the Evidence-level table updated; `smoke-ui.md` note now reads **D-1 open / D-2 closed / D-3 closed**. Vite pid churn noted (30552 → 17744 / 18796); `/` 200 and `/api/check-auth` 401 re-verified through the dev proxy (G18/G3) |
 | 3 `P4.0b` deps | **`ed767f6`** | typecheck 0 · lint 0/28 · build 796–870 ms · test 0 · `npm ci` + patch ✓ | `smoke-20261017-p4.0b-anonymous.txt` (line 1 only), `auth-shapes-20261017-p4.0b-bearer.txt` (8/11 identical, 3 moved = **data from the walk**), `deps-20261017-p4.0b.txt` | 28 | Vite stopped for this window only (user stopped it); **dist tree hash unchanged `013c105859cc16bd`** = the neutrality proof; **D12b owed** (sass chain lives in the lockfile, not in `package.json`) |
 | 3b `P4.0c` vitest harness | **`2e8c017`** | typecheck 0 · lint 0/28 · build 796 ms · **test 0 (1 file / 4 tests / 117 ms)** | — | 28 | `vitest.config.ts` + `src/utils/dateUtils.test.ts` + `tsconfig.node.json` include; harness proven before any split code exists; `format:check` now 43 files |
-| 4 `P4.0d/e` api layer | | | | | D16 answer: |
+| 4 `P4.0d` `api/` move-only | **`1b66a00`** (move + import rewrites) + **this commit** (captures + this row) | typecheck **0** · lint **0 / 28** (clears none — the 3 `treeService` `any` sites are P4.4's) · build **0** · format:check **0** · test **0** (1 file / 4 tests) | `smoke-20261017-p4.0d-anonymous.txt` + `auth-shapes-20261017-p4.0d-bearer.txt`, each vs its `p4.fix2walk` side = **exit 1, one hunk, line 1 only** (11/11 anonymous `401`, 11/11 Bearer identical) | 28 | `git mv src/services → src/api/endpoints` (5 files); **`src/mappers` stays** (answered). Diff stat, scope named (G40) `frontend/notenode-app/src`: 6 files, 8 / 8. Rename similarity (`-M --summary`): noteService **100 %**, treeService **100 %**, nodeTreeService **96 %**, nodeService **91 %**, attachmentService **77 %** — **the plan's "100 % similarity for the moved files" is not attainable**: 3 of the 5 import `../models/...` themselves, so one level deeper they must read `../../models/...`. The move-only proof used instead: all **8** changed line pairs are import specifier lines, and `grep -rn "services" src` is empty. Only importer touched: `Browse.vue` (5 lines); no config file ever named `src/services`. dist `498f70558b30f532 → fa7af6c0ecf59738` (7 files, same names) — G41: the dist hash is a neutrality proof for **dependency** windows, not for a source move |
+| 4 `P4.0e` shared client | | | | 28 | **D16 approved as written**: `src/api/client.ts` = one `axios.create({ baseURL: '/api', withCredentials: true })`, **no 401 interceptor, no absolute `VITE_BACKEND_URL`**; the 5 endpoint modules **and** `router/index.ts` move onto it, no URL string changes, no new headers |
 | 5 P4.1 menus | | | | | |
 | 5 P4.2 layout/uiStore | | | | | |
 | 5 P4.3 search | | | | | |
@@ -492,8 +493,16 @@ behaves as recorded; unchecking keeps the preview on the last entry) — written
 code changed in this round; the thing that was still owed from the user — **the step-20-only re-walk** —
 was then done (23:1x) and is recorded above, together with its no-data pair (23:19).
 
-**Remaining work, in the plan's fixed order:** `P4.0d` `git mv src/services →
-src/api/endpoints` move-only (`src/mappers` stays; `git diff --stat -M` must show 100 % similarity) ·
+**`P4.0d` is DONE (2026-10-17 23:3x): `1b66a00`.** `git mv src/services → src/api/endpoints`, `src/mappers`
+left where it is, 8 import-specifier line pairs and nothing else (`git diff --stat -M --cached --
+frontend/notenode-app/src` = 6 files, 8 / 8; rename similarity 100 / 100 / 96 / 91 / 77 % — the plan's
+"100 % similarity" expectation is recorded as **not attainable**, because 3 of the 5 service files import
+`../models/...` themselves and must read `../../models/...` after the move). Gates 0 / 0-28 / 0 / 0 / 0;
+capture pair vs the `p4.fix2walk` side = line 1 only; dist `498f70558b30f532 → fa7af6c0ecf59738`.
+`src/api/` now exists; axios is still outside it (`Browse.vue`, `HistoryDialog.vue`, `router/index.ts`)
+and each is removed by the PR that owns it.
+
+**Remaining work, in the plan's fixed order:** `P4.0e` the shared client (**D16 approved as written**) ·
 `P4.0e` the shared client (**D16 approved as written**) · **P4.1 … P4.8** in order, each with its gate block, one capture pair, the `any`
 sites it owns (28 → 0) and the Vitest test for whatever becomes pure · the view collapse (`BrowseView`
 ≤ 200 lines, nothing > 250, no axios outside `src/api`, `TS18004` trap, `git mv src/views/Browse.vue
@@ -577,8 +586,10 @@ up, editor not empty in both directions, text still there, right toolbar for the
 and the Unsaved Changes / Discard guard still firing)** - a 23:19 pair
 (smoke-20261017-p4.fix2walk-anonymous.txt + auth-shapes-20261017-p4.fix2walk-bearer.txt) proved that
 re-walk wrote no data: each diffs line 1 only against its p4.fix2 side, so the reference chain is
-unbroken -> P4.0d (git mv src/services -> src/api/endpoints move-only, src/mappers stays, git
-diff --stat -M must show 100 % similarity) -> P4.0e (src/api/client.ts exactly as D16 was approved) ->
+unbroken -> P4.0d DONE 1b66a00 (git mv src/services -> src/api/endpoints move-only, src/mappers stayed,
+6 files 8/8 and every changed pair is an import specifier; rename similarity 100/100/96/91/77 %, the
+plan's 100 % expectation not attainable because 3 of the 5 files import ../models themselves; pair
+p4.0d line 1 only; dist 498f70558b30f532 -> fa7af6c0ecf59738) -> P4.0e (src/api/client.ts exactly as D16 was approved) ->
 P4.1 to P4.8 in the plan's order, each PR with its gate block and one smoke+shapes capture pair diffing line 1 only,
 each clearing the any-warnings it owns (28 -> 0) -> then the view collapse (BrowseView <= 200 lines,
 nothing over 250, no axios outside src/api, watch the TS18004 trap) -> the exit gate with a SECOND
@@ -626,10 +637,14 @@ Gates today (measured without pipes, G39): typecheck 0 - lint 0 errors / 28 any-
 format:check 0 - npm test 0 (1 file, 4 tests) - npm audit --omit=dev 0, full 6 HIGH (D11 accepted).
 dist tree hash chain, always taken from frontend/notenode-app (G42: that command hashes sha256sum's path
 column, so the working directory is part of the harness): dcbd16ce10f1ac80 (post-P4.0) ->
-00d4bbecbcdaca1a (post-P4.fix-1) -> 498f70558b30f532 (post-P4.fix-2). Never compare across the P4.0 era
+00d4bbecbcdaca1a (post-P4.fix-1) -> 498f70558b30f532 (post-P4.fix-2) -> fa7af6c0ecf59738 (post-P4.0d,
+a source move: G41 says the dist hash proves neutrality for DEPENDENCY windows only, so this is a chain
+entry, not a neutrality claim). Never compare across the P4.0 era
 boundary (G26/G41); the pre-P4.0 value 013c105859cc16bd is history only.
-Order from here: P4.0d `git mv src/services -> src/api/endpoints`
-move-only (src/mappers STAYS, `git diff --stat -M` must read 100% similarity) -> P4.0e src/api/client.ts
+Order from here: P4.0d DONE (1b66a00: git mv src/services -> src/api/endpoints move-only, src/mappers
+stayed, 6 files / 8 changed lines and every one of them is an import specifier, rename similarity
+100/100/96/91/77 % - the plan's 100 % expectation was not attainable because 3 of the 5 files import
+../models themselves; pair p4.0d-anonymous + p4.0d-bearer = line 1 only) -> P4.0e src/api/client.ts
 exactly as D16 was approved (baseURL '/api', withCredentials: true, no 401 interceptor, no absolute
 VITE_BACKEND_URL) -> P4.1..P4.8 in the plan's fixed order, each with the F.1 gate block, one smoke+shapes
 capture pair diffing line 1 only, and the any-warnings it owns (28 -> 0, the last one flips the rule to
