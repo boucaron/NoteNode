@@ -1,0 +1,60 @@
+# NoteNode frontend lint capture - P3.1 - 2026-10-17 19:50:59
+# command: npm run lint  ->  eslint .   (config: eslint.config.mjs, 4 documented overrides)
+# rule census (P3.1 == P2 post-merge: 0 errors / 28 warnings, nothing added or removed)
+     28 @typescript-eslint/no-explicit-any
+# per-file counts:
+  3  C:\msys64\home\admin\github\boucaron\NoteNode\frontend\notenode-app\src\services\treeService.ts
+  2  C:\msys64\home\admin\github\boucaron\NoteNode\frontend\notenode-app\src\components\DesktopLayout.vue
+  2  C:\msys64\home\admin\github\boucaron\NoteNode\frontend\notenode-app\src\models\SuggestionItem.ts
+  3  C:\msys64\home\admin\github\boucaron\NoteNode\frontend\notenode-app\src\components\SearchBar.vue
+  3  C:\msys64\home\admin\github\boucaron\NoteNode\frontend\notenode-app\src\components\MoveNoteDialog.vue
+  2  C:\msys64\home\admin\github\boucaron\NoteNode\frontend\notenode-app\src\components\MobileLayout.vue
+  14  C:\msys64\home\admin\github\boucaron\NoteNode\frontend\notenode-app\src\views\Browse.vue
+> notenode-app@0.0.0 lint
+> eslint .
+
+
+C:\msys64\home\admin\github\boucaron\NoteNode\frontend\notenode-app\src\components\DesktopLayout.vue
+  168:44  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  172:38  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\msys64\home\admin\github\boucaron\NoteNode\frontend\notenode-app\src\components\MobileLayout.vue
+  154:40  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  158:34  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\msys64\home\admin\github\boucaron\NoteNode\frontend\notenode-app\src\components\MoveNoteDialog.vue
+   80:41  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  105:20  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  109:36  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\msys64\home\admin\github\boucaron\NoteNode\frontend\notenode-app\src\components\SearchBar.vue
+  54:31  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  59:41  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  77:31  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\msys64\home\admin\github\boucaron\NoteNode\frontend\notenode-app\src\models\SuggestionItem.ts
+  5:20  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  6:11  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\msys64\home\admin\github\boucaron\NoteNode\frontend\notenode-app\src\services\treeService.ts
+   8:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   9:26  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  28:11  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\msys64\home\admin\github\boucaron\NoteNode\frontend\notenode-app\src\views\Browse.vue
+   312:45  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   319:53  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   998:23  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  1054:36  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  1143:38  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  1522:23  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  1556:76  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  1566:36  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  1664:23  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  1745:23  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  1804:23  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  1957:42  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  2018:21  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+✖ 28 problems (0 errors, 28 warnings)
+
