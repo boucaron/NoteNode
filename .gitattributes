@@ -34,6 +34,8 @@ backend/.mvn/wrapper/*.properties text eol=lf
 *.yml           text eol=lf
 *.xml           text eol=lf
 *.md            text eol=lf
+# baseline snapshots (smoke-*.txt, typecheck dumps)
+*.txt           text eol=lf
 *.sass          text eol=lf
 *.css           text eol=lf
 *.html          text eol=lf
