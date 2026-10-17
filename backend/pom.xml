@@ -110,12 +110,37 @@
                     <!-- Optional: disable other analyzers you don’t need -->
                     <nuspecAnalyzerEnabled>false</nuspecAnalyzerEnabled>
                     <nexusAnalyzerEnabled>false</nexusAnalyzerEnabled>
-
-                    <nvdApiKey>REDACTED-NVD-API-KEY-B</nvdApiKey>
-
+                    <!-- NVD API key is NOT stored in the repository.
+                         It is supplied by the 'nvd-api-key' profile below when the
+                         NVD_API_KEY environment variable (or -Denv.NVD_API_KEY=...) is set.
+                         Without a key the scan still runs but NVD downloads are rate limited. -->
                 </configuration>
             </plugin>
 
         </plugins>
     </build>
+
+    <profiles>
+        <!-- Activated automatically when NVD_API_KEY is present in the environment
+             (or passed as -Denv.NVD_API_KEY=...). Adds the key to the OWASP scan. -->
+        <profile>
+            <id>nvd-api-key</id>
+            <activation>
+                <property>
+                    <name>env.NVD_API_KEY</name>
+                </property>
+            </activation>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.owasp</groupId>
+                        <artifactId>dependency-check-maven</artifactId>
+                        <configuration>
+                            <nvdApiKey>${env.NVD_API_KEY}</nvdApiKey>
+                        </configuration>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+    </profiles>
 </project>

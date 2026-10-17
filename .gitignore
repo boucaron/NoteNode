@@ -59,7 +59,8 @@ Thumbs.db
 # --- Stray / scratch dirs ---------------------------------------------------
 scratch/
 tmp/
-NoteNode/
+# NOTE: do not add a 'NoteNode/' pattern here. With core.ignorecase=true (Windows) it would also
+# match backend/src/main/java/com/notenode and silently ignore the whole Java package directory.
 
 # --- Reports ----------------------------------------------------------------
 dependency-check-report*
