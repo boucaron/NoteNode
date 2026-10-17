@@ -8,7 +8,7 @@
 > [baseline/smoke-ui.md](baseline/smoke-ui.md) (the 22-step walk),
 > [baseline/diff-20261017-p2-verification.txt](baseline/diff-20261017-p2-verification.txt) (the 7
 > P2-era UI checkpoints).
-> Status line (update it at every step): **`Stage 3 (deps window) + 3b (vitest harness) DONE - built output proven byte-identical (dist tree hash 013c105859cc16bd before == after) · Stage 0 (D13 walk) CLOSED 2026-10-17 21:4x: 19/22 OK + 3 FAIL (steps 11/13/20 = D-1/D-2/D-3, all pre-existing) - the 19 OK cells are a USER BATCH ACCEPTANCE, read the "Evidence level" section of ui-walk-20261017-p4-pre.txt before quoting them - the post-walk pair is taken and IS the P4 reference chain (3 probes moved, all data) - both probe fixtures survived - Vite still DOWN - **P4.fix-1 (D-2) COMMITTED + MEASURED: `ae61b07` (watcher in `HistoryDialog.vue` + the `smoke-ui.md` step-13 rewrite + the walk-sheet mark) + `69083c7` (the `p4.fix1-anonymous`/`p4.fix1-bearer` pair); gates 0 / 0-28 / 0 / 0 / 0, both captures line 1 only, 17 commits since `v0.2.1`** - but it has **NEVER RUN IN A BROWSER: start Vite and re-walk step 13 only before `P4.fix-2` (§K)** -> P4.fix-2 (D-3) -> P4.0d/e api/ layer (D16 owed) -> P4.1...`**
+> Status line (update it at every step): **`Stage 3 (deps window) + 3b (vitest harness) DONE - built output proven byte-identical (dist tree hash 013c105859cc16bd before == after) · Stage 0 (D13 walk) CLOSED 2026-10-17 21:4x: 19/22 OK + 3 FAIL (steps 11/13/20 = D-1/D-2/D-3, all pre-existing) - the 19 OK cells are a USER BATCH ACCEPTANCE, read the "Evidence level" section of ui-walk-20261017-p4-pre.txt before quoting them - the post-walk pair is taken and IS the P4 reference chain (3 probes moved, all data) - both probe fixtures survived - **Vite UP (pid 30552, started by the user)** - **P4.fix-1 (D-2) DONE and re-checked: `ae61b07` + `69083c7`, then the user re-walked step 13 alone (Vite up) and reported it OK** - **P4.fix-2 (D-3) DONE in code + MEASURED: `29cba0e` (Browse.vue rebuilds the editor when the active layout crosses 768px) + `9592c9d` (the `p4.fix2-anonymous`/`p4.fix2-bearer` pair); gates 0 / 0-28 / 0 / 0 / 0 on both, every capture line 1 only** - **21 post-tag commits, recount with `git log --oneline v0.2.1..HEAD`** - **D12b / D16 / the `src/mappers` question ANSWERED (§B)** - **but NO BROWSER HAS RUN P4.fix-2: re-walk step 20 (resize across 768px both ways) before P4.0d (§K)** -> P4.0d (`git mv src/services → src/api/endpoints`, `src/mappers` stays) -> P4.0e (D16 approved as written) -> P4.1...`**
 
 ---
 
@@ -49,9 +49,10 @@
 | **branch + tag** | cut `p4/split-browse` from `master` tip; **ask before any tag** | §8.3 names `v0.3.0-frontend-split`; when one is created, record it in HANDOFF §0.1 **and** §0.8/§0.9 and in `MASTER_PLAN` §8.4 + §13 |
 | unchanged | **D11** accepted (dev-only `braces@3.0.3`, re-check at P6) · **D3/D6** backend items stay open · **D4** `wip/auth-session` stays parked · **R1** OWASP/NVD **not** started (no `NVD_API_KEY` → never start the keyless feed download) |
 | new sub-decisions | **D16** and **D17** below — ask at the moment they come up, defaults are written | |
-| **D12b** (new, from Stage 3) | **owed** — vite 8's `peerOptional sass` chain stays or goes | measured: not in `package.json`, only in the lock; `npm uninstall sass` / `npm prune` do nothing; `omit=optional` also deletes `@rolldown/binding-win32-x64-msvc`. Options **(3)** `.npmrc legacy-peer-deps=true` or **(4)** leave it and stop calling it debt. **Agent recommendation: (4)** — (3) switches off peer auto-install project-wide (a permanent semantic change to every future install) to remove four packages nothing in `src` imports; (4)'s only cost is that `@parcel/watcher` stays listed in `npm install-scripts ls`, which is honest: it was never approved |
+| **D12b** (new, from Stage 3) | **ANSWERED 2026-10-17 23:1x = option (4)** — vite 8's `peerOptional sass` chain stays, and **it is no longer tracked as debt** | measured: not in `package.json`, only in the lock; `npm uninstall sass` / `npm prune` do nothing; `omit=optional` also deletes `@rolldown/binding-win32-x64-msvc`. Options were **(3)** `.npmrc legacy-peer-deps=true` or **(4)** leave it and stop calling it debt. The agent recommended (4) and the user took it: (3) switches off peer auto-install project-wide (a permanent semantic change to every future install) to remove four packages nothing in `src` imports; (4)'s only cost is that `@parcel/watcher` stays listed in `npm install-scripts ls`, which is honest: it was never approved. **Consequence for every later step: no `sass` / `@parcel/watcher` / `node-addon-api` cleanup is planned, and no `.npmrc` is added** |
 | Stage 1 + Stage 2 status | **DONE** — `p4/split-browse` cut from the `master` tip (`f1c163d`) and stayed on (G25); `P4.0` prettier = `f5e6ec8` + `f84aaa3` + `bfd11be`, **`D17` answered with the recommended default** | what came out: 43 files **+2 085 / −2 617**, `Browse.vue` 2 294 → 2 116, `format:check` green for the first time, lint still 0/28 — **but not bundle-neutral (G41)**; measurement: `baseline/format-20261017-p4.0.txt` |
-| D16 status | **still owed** — ask immediately before Stage 4 (`P4.0e`) | the default (relative `/api` base, `withCredentials`, no 401 interceptor) is written above and ready to run verbatim |
+| D16 status | **ANSWERED 2026-10-17 23:1x — the default is approved as written**, ready to run verbatim at `P4.0e` | `src/api/client.ts` = one `axios.create({ baseURL: '/api', withCredentials: true })`, no 401 interceptor, no absolute `VITE_BACKEND_URL` (both stay P6/P7.6, P4 stays behaviour-preserving) |
+| P4.0d sub-question | **ANSWERED 2026-10-17 23:1x = leave `src/mappers` where it is** | only `src/services` → `src/api/endpoints` moves in the move-only commit; if §8.1's tree is ever read literally, moving `mappers` is its own later commit |
 
 **D16 (default proposed, confirm at Stage 4/`P4.0e`)** — `src/api/client.ts` = one `axios.create({ baseURL: '/api', withCredentials: true })`, **no 401 interceptor and no absolute `VITE_BACKEND_URL` base yet**. Reason: an absolute base breaks the Vite dev proxy path and a 401 interceptor is a behaviour change; both belong to P6/P7.6 (the "/api-relative" item is already P7.6). P4 stays behaviour-preserving.
 
@@ -231,7 +232,7 @@ than the plan assumed, and they are now the facts to work from:**
 
 ### Stage 4 — `P4.0d/e` the `api/` layer (move-only, then the shared client)
 
-- **`P4.0d` move-only:** `git mv src/services src/api/endpoints` (5 files) + `git mv src/mappers src/api/mappers` (keep `mappers` under `api/` per §8.1's intent, or leave it at `src/mappers` if the §8.1 tree is read literally — **ask me, default = leave `src/mappers` where it is**), rewrite import paths only. Gate + pair. Verify `git diff --stat -M` shows pure renames (100% similarity) for the moved files.
+- **`P4.0d` move-only:** `git mv src/services src/api/endpoints` (5 files) + rewrite import paths only — **the `src/mappers` question is ANSWERED: `src/mappers` stays where it is**, so there is no second `git mv` here. Gate + pair. Verify `git diff --stat -M` shows pure renames (100% similarity) for the moved files.
 - **`P4.0e` client:** add `src/api/client.ts` per **D16** (`baseURL '/api'`, `withCredentials: true`, no interceptor) and switch the 5 endpoint modules to it — no URL string changes, no new headers. Commit `refactor(frontend): P4.0e one axios instance in src/api/client.ts (no behaviour change, no 401 interceptor yet)`.
 - `Browse.vue`'s 6 axios calls and `HistoryDialog.vue`'s 1 are **not** removed here — each one is absorbed by the extraction PR that owns it (P4.3 search, P4.4 notes, P4.5 dialogs, P4.7 history). The §8.3 "no axios outside `api/`" gate is proven at the end with `grep -rn "from 'axios'" src` → only `src/api/*` (the `router/index.ts` guard also moves onto the client in P4.0e).
 
@@ -358,8 +359,8 @@ Verified already: `application-dev.yaml:17` = `client-secret:` under `client:` (
 | 0.3 pre/post-walk pairs | **this commit cluster** | `stack.sh status`: PG 7448 · MinIO 24984 · Keycloak 23732 · backend **31268** (not restarted) · vite **down** | pre side `e0580eb` · **post side now written**: `smoke-20261017-p4-pre-anonymous.txt` (diff vs beforewalk = **line 1 only**, 11/11 probes `401`) + `auth-shapes-20261017-p4-pre-bearer.txt` (diff = **2 hunks, 3 of 11 probes moved, all data**: `/notenodes/active` 148→311 B, `/notes/sorted` 577→879 B, `/attachments/list` 2→218 B; the other 8 identical) | 28 | **this pair is the P4 reference chain** — every step to the merge diffs against the previous capture, header line only. Both fixture probes intact → the fixture-UUID gotcha predicted in §E never happened (the **G41** number was later used by `P4.0`), no `SHAPE_*_UUID` re-point |
 | 1 branch cut | `p4/split-browse` from the `master` tip (`f1c163d`); **stayed on it ever since** (G25) | clean tree before and after; `git worktree list` = one worktree (the scratch worktree used by the `P4.0` A/B was removed) | 14 commits since `v0.2.1` (`git log --oneline v0.2.1..HEAD`) | | |
 | 2 `P4.0` prettier | **`f5e6ec8`** (sweep) + **`f84aaa3`** (captures + measurement) + **`bfd11be`** (docs) | typecheck **0** · lint **0 / 28** (identical sites; formatting cleared none of them) · build **0** · **`format:check` 0 — green for the first time** · test **0** (4 tests) | `smoke-20261017-p4.0-anonymous.txt` + `auth-shapes-20261017-p4.0-bearer.txt`, each vs the `p4-pre` side = **line 1 only** · `format-20261017-p4.0.txt` = the neutrality measurement | 28 | **D17: the recommended default.** `git diff -M --summary` empty, 106 module specifiers identical per file, `git diff --stat -- backend setup scripts` **empty**. **Not byte-neutral: `013c105859cc16bd` → `dcbd16ce10f1ac80` (G41)** |
-| fix-1 `D-2` history selection watcher | **`ae61b07`** (watcher +18 lines + `smoke-ui.md` step 13 rewrite + walk-sheet mark) + **`69083c7`** (captures) | typecheck **0** · lint **0 / 28** (adds no `any`) · build **0** (791 ms) · format:check **0** · test **0** (1 file / 4 tests) | `smoke-20261017-p4.fix1-anonymous.txt` + `auth-shapes-20261017-p4.fix1-bearer.txt`, each vs its `p4.0` side = **exit 1, line 1 only** (11/11 probes unchanged, backend pid 31268 untouched) | 28 | agreed D18, before P4.1. **Has never run in a browser** — step 13 stays FAIL in the walk sheet until the user re-walks it with Vite up; dist `dcbd16ce10f1ac80 → 00d4bbecbcdaca1a` (expected for a behaviour change, G41; that hash is only comparable when run from `frontend/notenode-app` — the path column is part of the input) |
-| fix-2 `D-3` editor re-init on layout change | | | | | agreed D18, before P4.1 |
+| fix-1 `D-2` history selection watcher | **`ae61b07`** (watcher +18 lines + `smoke-ui.md` step 13 rewrite + walk-sheet mark) + **`69083c7`** (captures) | typecheck **0** · lint **0 / 28** (adds no `any`) · build **0** (791 ms) · format:check **0** · test **0** (1 file / 4 tests) | `smoke-20261017-p4.fix1-anonymous.txt` + `auth-shapes-20261017-p4.fix1-bearer.txt`, each vs its `p4.0` side = **exit 1, line 1 only** (11/11 probes unchanged, backend pid 31268 untouched) | 28 | agreed D18, before P4.1. **Re-checked after the commit: the user re-walked step 13 alone with Vite up (pid 30552) and reported it OK** — recorded in the walk sheet as `OK (user, per-step, post-fix)`, not as agent evidence; dist `dcbd16ce10f1ac80 → 00d4bbecbcdaca1a` (expected for a behaviour change, G41; that hash is only comparable when run from `frontend/notenode-app` — the path column is part of the input) |
+| fix-2 `D-3` editor re-init on layout change | **`29cba0e`** (Browse.vue: `buildEditor(…)` + `watch(computed(() => $q.screen.lt.md))` + `smoke-ui.md` step 20 rewrite) + **`9592c9d`** (captures + the step-13 re-check record) | typecheck **0** · lint **0 / 28** (adds no `any`) · build **0** (841 ms) · format:check **0** · test **0** (1 file / 4 tests) | `smoke-20261017-p4.fix2-anonymous.txt` + `auth-shapes-20261017-p4.fix2-bearer.txt`, each vs its `p4.fix1` side = **exit 1, line 1 only** (11/11 probes unchanged) | 28 | agreed D18, before P4.1. Diff scope `src/views/Browse.vue`: 115/66 lines, `git diff -w` = 53/5 (the rest is the indentation the move into the builder needs); Browse.vue 2116 → 2165. **No browser has run it: step 20 stays FAIL until the user re-walks the 768px crossing both ways.** dist `00d4bbecbcdaca1a → 498f70558b30f532` |
 | 3 `P4.0b` deps | **`ed767f6`** | typecheck 0 · lint 0/28 · build 796–870 ms · test 0 · `npm ci` + patch ✓ | `smoke-20261017-p4.0b-anonymous.txt` (line 1 only), `auth-shapes-20261017-p4.0b-bearer.txt` (8/11 identical, 3 moved = **data from the walk**), `deps-20261017-p4.0b.txt` | 28 | Vite stopped for this window only (user stopped it); **dist tree hash unchanged `013c105859cc16bd`** = the neutrality proof; **D12b owed** (sass chain lives in the lockfile, not in `package.json`) |
 | 3b `P4.0c` vitest harness | **`2e8c017`** | typecheck 0 · lint 0/28 · build 796 ms · **test 0 (1 file / 4 tests / 117 ms)** | — | 28 | `vitest.config.ts` + `src/utils/dateUtils.test.ts` + `tsconfig.node.json` include; harness proven before any split code exists; `format:check` now 43 files |
 | 4 `P4.0d/e` api layer | | | | | D16 answer: |
@@ -378,18 +379,22 @@ Verified already: `application-dev.yaml:17` = `client-secret:` under `client:` (
 
 ---
 
-## K. Cut-point — where the 2026-10-17 23:0x session stopped (read this before §I)
+## K. Cut-point — where the 2026-10-17 23:2x session stopped (read this before §I)
 
-**Branch `p4/split-browse`, `HEAD = 69083c7`, `git log --oneline v0.2.1..HEAD` = 17 post-tag commits
-(G40: counted, never copied from a doc), tree CLEAN**, one worktree, stack unchanged (PG 7448 · MinIO
-24984 · Keycloak 23732 · backend 31268, not restarted · **Vite DOWN** · 8080 foreign 6900).
+**Branch `p4/split-browse`, tree CLEAN**, one worktree, stack unchanged (PG 7448 · MinIO 24984 ·
+Keycloak 23732 · backend 31268, not restarted · **Vite UP, pid 30552** (started by the user for the
+step-13 re-check — stop it before any `npm install`/`uninstall`/`ci`, G30) · 8080 foreign 6900).
+**Count the post-tag commits with `git log --oneline v0.2.1..HEAD` (G40); it was 20 before the docs
+commit this section is part of.**
 
-**`P4.fix-1` (decision D18, defect D-2) is now COMMITTED and MEASURED — and has still never run in a
-browser.** Two commits: **`ae61b07`** `fix(frontend):` = the `watch(selectedHistoryEntry, …,
+**`P4.fix-1` (decision D18, defect D-2) is COMMITTED, MEASURED and was then re-walked OK by the user.**
+Two commits: **`ae61b07`** `fix(frontend):` = the `watch(selectedHistoryEntry, …,
 { deep: true })` block in `HistoryDialog.vue` (+18 lines, placed after the `props.isDark` watcher and
-before `return { … }`) **plus** the `smoke-ui.md` step-13 rewrite and the "fixed in code, still FAIL
-until re-walked" mark on the walk sheet's step-13 row; **`69083c7`** `test(baseline):` = the
-`p4.fix1-anonymous` / `p4.fix1-bearer` pair + the gate numbers + the dist-hash note.
+before `return { … }`) **plus** the `smoke-ui.md` step-13 rewrite and the walk-sheet mark;
+**`69083c7`** `test(baseline):` = the `p4.fix1-anonymous` / `p4.fix1-bearer` pair. Afterwards the user
+re-walked **step 13 alone with Vite up** and reported it **OK** — recorded in the walk sheet as
+`OK (user, per-step, post-fix)`, which is user evidence, not agent evidence (the agent never saw a
+browser).
 
 The watcher (the full text lives in `ae61b07`, `HistoryDialog.vue` just above `return { … }`):
 
@@ -422,34 +427,53 @@ same content (idempotent). Unchecking leaves the preview on the last entry (the 
 `vditorConfig.ts`): carry this watcher over — dropping it there silently re-opens D-2 and would make
 the acceptance walk's step 13 look like a P4 regression.
 
+**`P4.fix-2` (decision D18, defect D-3) is COMMITTED and MEASURED — and has never run in a browser.**
+Two commits: **`29cba0e`** `fix(frontend):` = `Browse.vue` 115/66 lines (`git diff -w` = 53/5; the rest
+is the indentation the move requires, not a formatting sweep) + the `smoke-ui.md` step-20 rewrite;
+**`9592c9d`** `test(baseline):` = the `p4.fix2-anonymous` / `p4.fix2-bearer` pair + the step-13 re-check
+recorded in the walk sheet. Shape: the mount-time `new Vditor(…)` became
+`buildEditor({ isMobile, initialValue, resetContentBaseline })` (still declared inside `onMounted`, so it
+keeps closing over `desktopToolbar` / `mobileToolbar`, which are **not** rewritten here — P4.6 owns them),
+and `watch(computed(() => $q.screen.lt.md), …)` now reads the live editor text, `destroy()`s the instance
+in the container that just became hidden and builds a new one into the container that just became visible
+with that layout's toolbar and `theme: isDark ? 'dark' : 'classic'`. Two load-bearing details:
+`after()` re-baselines `vditorContent` **only on the first build** (otherwise a dirty editor would look
+saved after a resize and step 12's "Unsaved Changes / Discard" guard would silently stop firing), and the
+rebuilt instance starts from Vditor's defaults exactly like the manual reload did. Side effect of Vditor's
+own `destroy()`: it drops the shared `#vditorIconScript` element and the new instance re-loads it
+synchronously from the CDN (G24: this box has internet).
+
 **Measured for `P4.fix-1`** (§F.1, exit codes without pipes, G39): typecheck **0** · lint **0 errors /
 28 warnings** (the fix adds no `any`) · build **0** (791 ms) · `format:check` **0** · test **0** (1 file
 / 4 tests). Capture pair vs the `p4.0` side (scope `docs/baseline/`, G34): **both diff exit 1, one hunk,
 line 1 only** — 11/11 anonymous probes still `401`, 11/11 Bearer probes identical in `code` / `bytes` /
 `canonical_sha256` / key sets, so a frontend-only change moved no backend probe (backend pid 31268
-untouched, no re-login needed). dist tree hash `dcbd16ce10f1ac80` → `00d4bbecbcdaca1a` (7 files,
-reproduced twice) — **post-P4.0 era, G41: expected to move for a behaviour change, NOT a neutrality
-claim, and never compared with the pre-P4.0 `013c105859cc16bd`**. Harness caveat found while measuring
-it: that aggregate hashes the `sha256sum` **output including its path column**, so it is only
-comparable when run from `frontend/notenode-app` with the relative `dist` prefix (the same bytes hash
+untouched, no re-login needed). dist tree hash `dcbd16ce10f1ac80` → `00d4bbecbcdaca1a`.
+**Measured for `P4.fix-2`** (same block): typecheck **0** · lint **0 / 28** · build **0** (841 ms) ·
+`format:check` **0** · test **0**; pair vs the `p4.fix1` side = **line 1 only** again (the History dialog
+only GETs, so the step-13 re-check wrote nothing); dist `00d4bbecbcdaca1a` → `498f70558b30f532`. Both
+dist values are 7 files, reproducible, **post-P4.0 era (G41: expected to move for a behaviour change, NOT
+a neutrality claim, never compared with the pre-P4.0 `013c105859cc16bd`)** — and the harness caveat found
+while measuring them: that aggregate hashes the `sha256sum` **output including its path column**, so it is
+only comparable when run from `frontend/notenode-app` with the relative `dist` prefix (the same bytes hash
 `0dbc26feae4315e6` from the repo root).
 
-**Owed right now, by the user (the agent must not claim step 13 works until it has seen it):** start
-Vite (`cd frontend/notenode-app && npm run dev`) and re-walk **step 13 only** — open **History** on a
-note that has several versions, tick the selection **checkbox** of an older row and confirm the preview
-switches to that entry read-only, confirm the **row click** still works as before, confirm **unchecking**
-leaves the preview on the last entry rendered — with a fresh Keycloak login if `/browse` answers 401.
-Step 13 stays **FAIL** in `ui-walk-20261017-p4-pre.txt` until that is observed; only then start
-`P4.fix-2` (D-3, which also needs a browser: step 20).
+**Owed right now, by the user (the agent must not claim step 20 works until it has seen it):** re-walk
+**step 20 only**, Vite is already up — open `/browse`, drag a note into the editor, type something
+unsaved, then cross 768 px **down** and **back up** and check: the editor is not empty, the text is still
+there, the toolbar is the one belonging to that layout, dark/day mode survived, and clicking another note
+**still raises** "Unsaved Changes / Discard". Step 20 stays **FAIL** in `ui-walk-20261017-p4-pre.txt`
+until that is reported.
 
-**Owed by the user, unchanged:** **D12b** (leave vite 8's `peerOptional sass` chain — the agent
-recommends leaving it — or `.npmrc legacy-peer-deps=true`), **D16** (the `src/api/client.ts` defaults),
-and **any tag**.
+**Owed by the user — all three were ANSWERED on 2026-10-17 23:1x:** **D12b** = leave vite 8's
+`peerOptional sass` chain (option 4, no `.npmrc legacy-peer-deps=true`, no longer tracked as debt),
+**D16** = the `src/api/client.ts` default approved as written, **P4.0d sub-question** = `src/mappers`
+stays where it is. **Only the tag question is still open and it comes back at the merge.**
 
-**Remaining work, in the plan's fixed order:** `P4.fix-2` (D-3, re-init Vditor when the active layout
-changes — needs a browser check of step 20, so it needs Vite) · `P4.0d` `git mv src/services →
-src/api/endpoints` move-only (`git diff --stat -M` must show 100 % similarity) · `P4.0e` the shared
-client (**ask D16**) · **P4.1 … P4.8** in order, each with its gate block, one capture pair, the `any`
+**Remaining work, in the plan's fixed order:** re-walk **step 20** (browser, so it needs Vite — already
+up) · `P4.0d` `git mv src/services →
+src/api/endpoints` move-only (`src/mappers` stays; `git diff --stat -M` must show 100 % similarity) ·
+`P4.0e` the shared client (**D16 approved as written**) · **P4.1 … P4.8** in order, each with its gate block, one capture pair, the `any`
 sites it owns (28 → 0) and the Vitest test for whatever becomes pure · the view collapse (`BrowseView`
 ≤ 200 lines, nothing > 250, no axios outside `src/api`, `TS18004` trap, `git mv src/views/Browse.vue
 → src/views/BrowseView.vue`) · **Stage 6 exit gate** = a **second, per-step, evidence-backed** 22-step
@@ -471,18 +495,21 @@ State: branch **p4/split-browse** (cut from the master tip at Stage 1 and stayed
 tree clean, no remote, nothing ever pushed. Phase boundary = annotated tag v0.2.1 = 1d8cecb (the P3
 --no-ff merge, parents b6e7c8f + ac742fa); count the post-tag commits with
 `git log --oneline v0.2.1..master`, never with a hash copied into a doc (G40). The P4 code that
-exists so far is the P4.0 prettier sweep (formatting) plus the P4.fix-1 watcher in
-src/components/HistoryDialog.vue (a deliberate behaviour change, committed, gates green, never run in a
-browser).
+exists so far is the P4.0 prettier sweep (formatting), the P4.fix-1 watcher in
+src/components/HistoryDialog.vue and the P4.fix-2 editor rebuild in src/views/Browse.vue (both deliberate
+behaviour changes, committed, gates green; fix-1 was then re-walked OK by the user, fix-2 has not run in
+a browser yet).
 Commits since the tag: count them with `git log --oneline v0.2.1..master` (G40) - do not trust a hash
-written in a doc. Measured 2026-10-17 23:0x on the branch: **17**. They are: the P3 closing docs x2 +
+written in a doc. Measured 2026-10-17 23:2x on the branch: **20, before the docs commit that closes this
+session - always recount**. They are: the P3 closing docs x2 +
 the comment-only Home.vue fix, the plan commit, the pre-walk pair + walk sheet, the 3 defect
 root-causes, P4.0b deps, P4.0c vitest harness, the Stage 3/3b record, the Stage 0 closing pair (walk
 record finished + post-walk capture pair), the P4.0 pair (prettier sweep + its neutrality measurement),
-the P4.0 docs close and the P4.fix-1 pair (fix + baseline captures).
+the P4.0 docs close and the two fix pairs (P4.fix-1: fix + baseline captures, P4.fix-2: fix + baseline
+captures).
 Stack: Postgres 16.8 5432 pid 7448 - MinIO 9000 24984 - Keycloak 8081 23732 - backend 8085 pid 31268
 (Boot 4.1.1 / Tomcat 11.0.27, the process every 20261017 capture was taken on) - 8080 foreign 6900 -
-**Vite 5173 is DOWN: I must start `npm run dev` before any browser step.**
+**Vite 5173 is UP (pid 30552, started by the user): stop it before any npm install/uninstall/ci (G30).**
 Gates today: typecheck 0 - lint 0 errors / 28 any-warnings - build green - npm test 0 (1 file, 4
 tests) - **format:check exit 0, green since P4.0** - npm audit --omit=dev 0, full 6 HIGH (D11) - OSV
 substitute not re-run since the dep window.
@@ -510,21 +537,22 @@ with evidence, with Vite up. The post-walk pair IS the reference chain
 exactly 3 of 11 Bearer probes moved and all three are data the walk wrote (/notenodes/active 148 ->
 311 B, /notes/sorted 577 -> 879 B, /attachments/list [] -> 218 B), the other 8 identical, and both
 probe fixtures survived (the fixture-UUID gotcha never happened).
-Ask me first about: D12b (drop vite 8's peerOptional sass chain with .npmrc legacy-peer-deps=true,
-or leave it - it is in package-lock.json not package.json, npm uninstall and npm prune do nothing,
-and omit=optional would also delete @rolldown/binding-win32-x64-msvc) - D17 (.prettierrc.json
-singleQuote + printWidth 120: 4779 changed lines instead of 5196 - ANSWERED, taken in P4.0) - D16
-(api/client.ts keeps the relative /api base and withCredentials, no 401 interceptor yet) - and any tag.
-Order from here: docs/P4-PLAN.md section K is the cut point - **P4.fix-1 (D-2) is COMMITTED and
-MEASURED (ae61b07 = the +18-line watcher in src/components/HistoryDialog.vue + the smoke-ui.md step 13
-rewrite + the walk-sheet mark; 69083c7 = the p4.fix1-anonymous / p4.fix1-bearer pair, both line 1 only;
-gates typecheck 0 - lint 0/28 - build 0 - format:check 0 - test 0) but the agent has NEVER SEEN IT WORK
-in a browser** -> first ask me to start Vite (npm run dev) and re-walk step 13 only, then write what I
-saw into the walk sheet (the row stays FAIL until then) -> P4.fix-2 (D-3: re-init Vditor when the
-active layout changes) as its own commit, agreed as D18, before P4.1, each written into smoke-ui.md as
-an intentional change -> P4.0d/e the api/ layer (git mv src/services -> src/api/endpoints move-only,
-then the shared client; ask me about D16 first) -> P4.1 to P4.8 in
-the plan's order, each PR with its gate block and one smoke+shapes capture pair diffing line 1 only,
+Ask me first about: **nothing today - D12b, D16 and the P4.0d sub-question were ANSWERED on 2026-10-17
+23:1x**: D12b = leave vite 8's peerOptional sass chain (option 4; no .npmrc legacy-peer-deps, no cleanup
+planned, it is no longer tracked as debt), D16 = src/api/client.ts keeps the relative /api base +
+withCredentials and gets no 401 interceptor, P4.0d = src/mappers stays where it is. D17 was answered
+earlier (taken in P4.0). **The only question left is the tag, and it comes back at the merge.**
+Order from here: docs/P4-PLAN.md section K is the cut point - **P4.fix-1 (D-2) is DONE and RE-CHECKED:
+ae61b07 + 69083c7, then the user re-walked walk step 13 alone with Vite up (pid 30552) and reported it
+OK, recorded as OK (user, per-step, post-fix)** - **P4.fix-2 (D-3) is DONE in code and MEASURED (29cba0e
+= Browse.vue buildEditor + watch(computed(() => $q.screen.lt.md)) + the smoke-ui.md step 20 rewrite;
+9592c9d = the p4.fix2 pair, line 1 only; gates typecheck 0 - lint 0/28 - build 0 - format:check 0 -
+test 0) but NO BROWSER HAS RUN IT** -> first ask me to re-walk **step 20 only** (an unsaved edit open,
+cross 768px down and back up: editor not empty, text still there, right toolbar, dark mode kept, and the
+Unsaved Changes / Discard guard still firing) and write what I report into the walk sheet (the row stays
+FAIL until then) -> P4.0d (git mv src/services -> src/api/endpoints move-only, src/mappers stays, git
+diff --stat -M must show 100 % similarity) -> P4.0e (src/api/client.ts exactly as D16 was approved) ->
+P4.1 to P4.8 in the plan's order, each PR with its gate block and one smoke+shapes capture pair diffing line 1 only,
 each clearing the any-warnings it owns (28 -> 0) -> then the view collapse (BrowseView <= 200 lines,
 nothing over 250, no axios outside src/api, watch the TS18004 trap) -> the exit gate with a SECOND
 22-step walk showing zero behavioural diff versus this record plus tests for treeOps, the useSearch
