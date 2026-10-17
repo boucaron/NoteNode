@@ -1,6 +1,10 @@
 # vue-tsc -b pre-P2 reference capture (2026-10-17 17:3x), branch p2/frontend-toolchain @ e32f9e0
 # command: cd frontend/notenode-app && npx vue-tsc -b  ->  EXIT 2 (npm run build = 'vue-tsc -b && vite build', so the build script is red and vite build never runs)
 # toolchain at capture time: node 24.21.0 / npm 11.19.0 / quasar 2.24.0 / vite 8.0.16 / @quasar/vite-plugin 1.12.0 / pinia 3.0.4 / vue-tsc 3.3.9 / TypeScript 5.8
+#   CORRECTION made during P2: that row is what package.json CLAIMED. The lockfile had already
+#   drifted (vite 8.2.1, @vitejs/plugin-vue 6.0.8, TypeScript 5.9.3) because of caret ranges,
+#   so the real built-against toolchain was slightly newer than written here. See
+#   docs/baseline/frontend-deps-20261017-post-p2.txt; after P2 every pin is exact.
 # total errors: 44 - identical to docs/baseline/frontend-typecheck-2026-10-17.txt (the P1-era snapshot), i.e. P1/P1.1 changed nothing in the frontend
 # npx vite build alone: GREEN (779 ms, js 717.84 kB / gzip 213.48 kB) -> the bundle is fine, the problem is typing only
 # companion HTTP captures of the same pre-P2 state, backend graph Boot 4.1.1 / Tomcat 11.0.27:

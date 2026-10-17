@@ -1,0 +1,54 @@
+# npm run lint (eslint .) snapshot AFTER P2 - 2026-10-17, branch p2/frontend-toolchain
+# command: cd frontend/notenode-app && npm run lint   ->  EXIT 0
+# toolchain: eslint 10.13.0 / eslint-plugin-vue 10.11.1 / @vue/eslint-config-typescript 14.9.0 / @vue/eslint-config-prettier 10.2.0 (skipFormatting)
+# config: frontend/notenode-app/eslint.config.mjs = pluginVue flat/essential + vueTsConfigs.recommended + skipFormatting + 4 documented overrides
+# RESULT: 0 errors, 28 warnings - all 28 are the documented @typescript-eslint/no-explicit-any backlog, kept visible on purpose
+# gate history inside P2: 77 errors -> 38 -> 0 errors (+28 warnings)
+
+## by rule
+   28  @typescript-eslint/no-explicit-any
+
+## by file
+   13  C:\msys64\home\admin\github\boucaron\NoteNode\frontend\notenode-app\src\views\Browse.vue
+    3  C:\msys64\home\admin\github\boucaron\NoteNode\frontend\notenode-app\src\components\MoveNoteDialog.vue
+    3  C:\msys64\home\admin\github\boucaron\NoteNode\frontend\notenode-app\src\components\SearchBar.vue
+    3  C:\msys64\home\admin\github\boucaron\NoteNode\frontend\notenode-app\src\services\treeService.ts
+    2  C:\msys64\home\admin\github\boucaron\NoteNode\frontend\notenode-app\src\components\DesktopLayout.vue
+    2  C:\msys64\home\admin\github\boucaron\NoteNode\frontend\notenode-app\src\components\MobileLayout.vue
+    2  C:\msys64\home\admin\github\boucaron\NoteNode\frontend\notenode-app\src\models\SuggestionItem.ts
+
+## every remaining warning site
+  C:\msys64\home\admin\github\boucaron\NoteNode\frontend\notenode-app\src\components\DesktopLayout.vue:168:44  @typescript-eslint/no-explicit-any
+  C:\msys64\home\admin\github\boucaron\NoteNode\frontend\notenode-app\src\components\DesktopLayout.vue:172:38  @typescript-eslint/no-explicit-any
+  C:\msys64\home\admin\github\boucaron\NoteNode\frontend\notenode-app\src\components\MobileLayout.vue:154:40  @typescript-eslint/no-explicit-any
+  C:\msys64\home\admin\github\boucaron\NoteNode\frontend\notenode-app\src\components\MobileLayout.vue:158:34  @typescript-eslint/no-explicit-any
+  C:\msys64\home\admin\github\boucaron\NoteNode\frontend\notenode-app\src\components\MoveNoteDialog.vue:105:20  @typescript-eslint/no-explicit-any
+  C:\msys64\home\admin\github\boucaron\NoteNode\frontend\notenode-app\src\components\MoveNoteDialog.vue:109:36  @typescript-eslint/no-explicit-any
+  C:\msys64\home\admin\github\boucaron\NoteNode\frontend\notenode-app\src\components\MoveNoteDialog.vue:80:41  @typescript-eslint/no-explicit-any
+  C:\msys64\home\admin\github\boucaron\NoteNode\frontend\notenode-app\src\components\SearchBar.vue:54:31  @typescript-eslint/no-explicit-any
+  C:\msys64\home\admin\github\boucaron\NoteNode\frontend\notenode-app\src\components\SearchBar.vue:59:41  @typescript-eslint/no-explicit-any
+  C:\msys64\home\admin\github\boucaron\NoteNode\frontend\notenode-app\src\components\SearchBar.vue:77:31  @typescript-eslint/no-explicit-any
+  C:\msys64\home\admin\github\boucaron\NoteNode\frontend\notenode-app\src\models\SuggestionItem.ts:5:20  @typescript-eslint/no-explicit-any
+  C:\msys64\home\admin\github\boucaron\NoteNode\frontend\notenode-app\src\models\SuggestionItem.ts:6:11  @typescript-eslint/no-explicit-any
+  C:\msys64\home\admin\github\boucaron\NoteNode\frontend\notenode-app\src\services\treeService.ts:28:11  @typescript-eslint/no-explicit-any
+  C:\msys64\home\admin\github\boucaron\NoteNode\frontend\notenode-app\src\services\treeService.ts:8:19  @typescript-eslint/no-explicit-any
+  C:\msys64\home\admin\github\boucaron\NoteNode\frontend\notenode-app\src\services\treeService.ts:9:26  @typescript-eslint/no-explicit-any
+  C:\msys64\home\admin\github\boucaron\NoteNode\frontend\notenode-app\src\views\Browse.vue:1054:36  @typescript-eslint/no-explicit-any
+  C:\msys64\home\admin\github\boucaron\NoteNode\frontend\notenode-app\src\views\Browse.vue:1143:38  @typescript-eslint/no-explicit-any
+  C:\msys64\home\admin\github\boucaron\NoteNode\frontend\notenode-app\src\views\Browse.vue:1522:23  @typescript-eslint/no-explicit-any
+  C:\msys64\home\admin\github\boucaron\NoteNode\frontend\notenode-app\src\views\Browse.vue:1556:76  @typescript-eslint/no-explicit-any
+  C:\msys64\home\admin\github\boucaron\NoteNode\frontend\notenode-app\src\views\Browse.vue:1566:36  @typescript-eslint/no-explicit-any
+  C:\msys64\home\admin\github\boucaron\NoteNode\frontend\notenode-app\src\views\Browse.vue:1664:23  @typescript-eslint/no-explicit-any
+  C:\msys64\home\admin\github\boucaron\NoteNode\frontend\notenode-app\src\views\Browse.vue:1745:23  @typescript-eslint/no-explicit-any
+  C:\msys64\home\admin\github\boucaron\NoteNode\frontend\notenode-app\src\views\Browse.vue:1804:23  @typescript-eslint/no-explicit-any
+  C:\msys64\home\admin\github\boucaron\NoteNode\frontend\notenode-app\src\views\Browse.vue:1950:42  @typescript-eslint/no-explicit-any
+  C:\msys64\home\admin\github\boucaron\NoteNode\frontend\notenode-app\src\views\Browse.vue:2011:21  @typescript-eslint/no-explicit-any
+  C:\msys64\home\admin\github\boucaron\NoteNode\frontend\notenode-app\src\views\Browse.vue:312:45  @typescript-eslint/no-explicit-any
+  C:\msys64\home\admin\github\boucaron\NoteNode\frontend\notenode-app\src\views\Browse.vue:319:53  @typescript-eslint/no-explicit-any
+  C:\msys64\home\admin\github\boucaron\NoteNode\frontend\notenode-app\src\views\Browse.vue:998:23  @typescript-eslint/no-explicit-any
+
+## prettier status (NOT part of the P2 gate)
+  npm run format:check -> Code style issues found in 41 files (prettier 3.9.10, defaults, no .prettierrc written yet)
+  .prettierignore: package-lock.json, dist, node_modules, patches, *.patch
+  Deliberately not swept in P2: a sweep rewrites 41 files, among them the 2200-line Browse.vue that P4
+  is about to split. Suggested: a formatting-only commit as P4.0, before P4.1 (user decision).

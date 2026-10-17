@@ -1,0 +1,65 @@
+# P2 verification record (2026-10-17, branch `p2/frontend-toolchain`, before merge)
+
+P2 touches the frontend only. This file records what was re-measured so the merge decision is
+made on evidence, not on "it is only the frontend".
+
+## Backend contract: unchanged, measured twice on the same backend process
+
+| Probe | pre-P2 (17:31) | post-P2 (17:59) | diff |
+|---|---|---|---|
+| `scripts/smoke.sh --save`, 11 anonymous probes | `smoke-20261017-p2-pre-anonymous.txt` | `smoke-20261017-post-p2-anonymous.txt` | **1 line, the header timestamp** |
+| `scripts/shapes.sh --token` (client_credentials → HTTP 200), 11 authenticated probes | `auth-shapes-20261017-p2-pre-bearer.txt` | `auth-shapes-20261017-post-p2-bearer.txt` | **1 line, the header timestamp** |
+
+Every `code`, `bytes`, `canonical_sha256` and key set matches, so the data state is also
+unchanged (`/notes/sorted` still 577 B, `/notes/parent/c0b38e2c…` still 410 B) — no UI write
+happened during P2 because the `smoke-ui.md` walk was skipped by the user's decision.
+Same harness on both sides, so hashes may be compared (gotcha **G26**).
+
+## Frontend gates
+
+| Gate | Command | Result |
+|---|---|---|
+| typecheck | `npm run typecheck` (= `vue-tsc -b --force`) | **0 errors** (was 44) — `frontend-typecheck-20261017-post-p2.txt` |
+| build | `npm run build` (= `vue-tsc -b && vite build`) | **GREEN**, 822 ms — red since the 2026-10-17 capture, green now |
+| lint | `npm run lint` (= `eslint .`) | **exit 0**: 0 errors, 28 documented warnings — `frontend-lint-20261017-post-p2.txt` |
+| prettier | `npm run format:check` | **41 files unformatted** — deliberately not swept (see the lint snapshot) |
+| dev server | `npx vite` (vite 8.3.4) | `ready in 245 ms`, `/` 200, `/api/notenodes/active` proxy → 401 anonymous |
+| auto-import after deleting 28 dead component registrations | GET `/src/views/Browse.vue` from the dev server | injects exactly `QBtn, QChip, QToolbarTitle, QDrawer`; Desktop/MobileLayout, HistoryDialog, MoveNoteDialog fetched the same way and all inject their `q-*` components |
+| vditor patch survives a clean install | `npm ci` | `patch-package 8.0.1 / Applying patches... / vditor@3.11.3 ✔`, `node_modules/vditor/dist/index.css` = `30a06e30fc9bfb03` (48552 B; pristine 3.11.3 = `4fbb55fe1e479d9e`, 48432 B), **12 `--callout-*` variables / 70 callout lines** intact |
+| npm audit | `npm audit` | ~~0 vulnerabilities~~ **corrected 19:12 in `diff-20261017-premerge-verification.txt` §5** → `npm audit --omit=dev` = **0**, full `npm audit` = **6 HIGH, dev tooling only**, all via `braces@3.0.3` (gotcha **G33**, decision **D11**) |
+
+## Explicitly NOT done in P2
+
+* `docs/baseline/smoke-ui.md` — the itemised 22-step manual walk. The user skipped it together
+  with the OWASP/NVD run. **Gate 4 is still open**, and it is the gate the P2 exit list names
+  ("production build + full manual UI smoke"). Steps 5–21 remain unverified, now on
+  Boot 4.1.1 + Quasar 2.35.1 + Pinia 4.1.0 + Vite 8.3.4 + vditor 3.11.3, which is a
+  meaningfully different stack than the one `v0.2.0-backend4` was smoke-tested on.
+* OWASP dependency-check with a real NVD key (no `NVD_API_KEY` given). OSV probe is unchanged
+  (backend graph untouched by P2).
+* Prettier sweep (41 files) — suggested as its own formatting-only commit before P4.1.
+* vditor 4 (`P7` spike) and TypeScript 7 (`P4.9`) — out of P2 by plan (P2.7 / P2.8).
+
+## Behaviour changes P2 makes in the browser (the UI walk must look at exactly these)
+
+1. **vditor 3.11.3** changes `.vditor--dark` upstream: `--panel-background-color` is `#24292e`
+   again (3.11.2 shipped `#2F363D`). The app's own CSS (`.vditor--dark` in `Browse.vue` and
+   `HistoryDialog.vue`) still pins `#2F363D`, so the visible panel colour should not move —
+   step 19 (dark mode) must confirm it for the editor, the preview and the history dialog.
+2. vditor 3.11.3 adds **12** new `--callout-*` CSS variables (light + dark, 3.11.2 had none —
+   re-measured from the two published tarballs, see `diff-20261017-premerge-verification.txt` §4):
+   callout blocks are new
+   colour material — step 21 (rich blocks) covers the preview area.
+3. `icon: 'warning'` removed from the two "Unsaved Changes" `$q.dialog` calls (never a valid
+   `QDialogOptions` key) — step 12 must show the same dialog as before.
+4. Two `currentNote.value !== undefined` guards became real (they used to test the ref object)
+   and one always-true `!nodeSelected` test was dropped: the save / rename / new-note paths now
+   actually bail out instead of proceeding with `undefined`.
+5. `Footer` is no longer imported/registered in `App.vue` — it was commented out in the template,
+   so nothing changes visually; `src/components/Footer.vue` is now dead code pending P3.1.
+6. `Login.vue` no longer calls `sessionStore.resetSession()` (the store never had it) and no
+   longer pulls in the session store at all.
+7. Desktop/Mobile layouts: the shadowed `formatShortDate` **prop** is gone; the components use
+   their own imported `formatShortDate`, as they effectively did before. `treeData`,
+   `notesData`, `noteColumns` are now declared `required: true` — Vue logs a console warning if
+   a future caller forgets one (Browse.vue always passes all three).

@@ -1,0 +1,7 @@
+# vue-tsc -b AFTER P2 (2026-10-17, branch p2/frontend-toolchain)
+# command: cd frontend/notenode-app && npm run typecheck   (= vue-tsc -b --force)  ->  EXIT 0
+# total errors: 0   (pre-P2 snapshot docs/baseline/frontend-typecheck-20261017-p2-pre.txt = 44 errors, 11 files)
+# npm run build (vue-tsc -b && vite build) is GREEN for the first time since the 2026-10-17 capture: 822 ms
+# toolchain: node 24.21.0 / npm 11.19.0 / quasar 2.35.1 / vite 8.3.4 / @quasar/vite-plugin 2.0.2 /
+#            pinia 4.1.0 / vue 3.5.44 / vue-tsc 3.3.13 / TypeScript 5.9.3 (pinned)
+# companion lint snapshot: docs/baseline/frontend-lint-20261017-post-p2.txt (0 errors, 28 documented warnings)

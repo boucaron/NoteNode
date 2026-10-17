@@ -1,0 +1,142 @@
+# Pre-merge verification of `p2/frontend-toolchain` (2026-10-17 19:05–19:15)
+
+Why this file exists: the P2 run ended in the middle of its own documentation commit, so the
+branch was verified but not closed. Before `p2/frontend-toolchain` is merged into `master` every
+gate was run again from a clean tree, and **one recorded claim was found to be wrong** (the npm
+audit result, §5 below). Nothing was merged here; this is the readiness record.
+
+Harness/stack used: same running stack as the P2 captures — Postgres 5432 (pid 7448, PG 16.8) ·
+MinIO 9000 (24984) · Keycloak 8081 (23732) · backend 8085 (pid 31268, Boot 4.1.1 / Tomcat 11.0.27,
+**not restarted**) · Vite 5173 down (G30) · 8080 left to the foreign server (G3).
+
+---
+
+## 1. Git readiness for the merge
+
+| Check | Command | Result |
+|---|---|---|
+| Ancestry | `git merge-base master p2/frontend-toolchain` | `e32f9e0` = `master` → **`master` is an ancestor of the branch**, so an ordinary `git merge --no-ff` produces exactly the branch tree (no G25 plumbing needed) |
+| Clean merge, no conflicts, without touching the working tree | `git merge-tree --write-tree --messages master p2/frontend-toolchain` → exit 0 | merge tree `e7c898e0dd697232c55b3746ba209428ca0595fc` == `p2/frontend-toolchain^{tree}` (byte-identical hash). Re-run after the two closing commits (the TypeScript pin + this docs commit, `git rev-list --count master..p2/frontend-toolchain` = 14): exit 0 again, printed merge tree == the new branch tree |
+| No EOL churn | `git ls-files --eol` | every tracked file `i/lf` and `w/lf` except the four intentional `eol=crlf` files (`mvnw.cmd`, `script.bat`, `scriptKeycloak.bat`, `setup/dumps/backup.bat`); `patches/vditor+3.11.3.patch` is `i/lf w/lf` (G29) |
+| Scope of the merge | `git diff --name-only master p2/frontend-toolchain` | 22 files: 18 `frontend/**`, 3 `docs/**`, `.gitattributes`. **`git diff --stat master p2/frontend-toolchain -- backend setup scripts` is empty** → the backend, SQL and harnesses are untouched by P2 |
+
+---
+
+## 2. Backend gates re-run (P2 does not touch the backend, but the claim is measured, not assumed)
+
+| Gate | Command | Result |
+|---|---|---|
+| Gate 1 substitute | `./mvnw -DskipTests verify -Ddependency-check.skip=true` | **BUILD SUCCESS** (compile + tests skipped + repackage). The real OWASP/NVD run is still **R1**, it needs `NVD_API_KEY` — never started keylessly |
+| OSV probe (G23) | `./mvnw -q -o dependency:list -DincludeScope=runtime` → `python scripts/osv-scan.py` | 118 resolved coordinates, **0 affecting / 0 HIGH-CRITICAL / 0 query failures** |
+| Gate 3 anonymous half | `scripts/smoke.sh --save` → `smoke-20261017-premerge-anonymous.txt` vs `smoke-20261017-post-p2-anonymous.txt` | **diff = the header timestamp line only**; 11 probes, all `401` on both sides |
+| Gate 3 authenticated half | fresh `client_credentials` token (HTTP 200, `expires_in 300`, secret read from the ignored `application-dev.yaml`, never printed) → `SHAPE_LABEL=premerge-bearer scripts/shapes.sh --token … --save` → `auth-shapes-20261017-premerge-bearer.txt` vs `auth-shapes-20261017-post-p2-bearer.txt` | **diff = the header line only**: all 11 probes match in `code`, `bytes`, `canonical_sha256` and key sets (`/check-auth` `401` on Bearer = D3, unchanged; data-sensitive probes still 577 B / 410 B, i.e. no UI write happened, G27) |
+
+Harness note (new **G34**): `scripts/shapes.sh` without `--save` exits **1** because its last
+command is the `[ "$SAVE" = 1 ] && echo …` test — that exit code means nothing. And `smoke.sh`'s
+stdout table is **not** the `--save` format, so a stdout capture compared with a saved baseline
+diffs over the whole file; always diff `--save` against `--save`.
+
+---
+
+## 3. Frontend gates re-run after a clean `npm ci`
+
+| Gate | Command | Result |
+|---|---|---|
+| Clean install + patch application | `npm ci` | exit 0; `patch-package 8.0.1` → `vditor@3.11.3 ✔`; `node_modules/vditor/dist/index.css` first16(sha256) = **`30a06e30fc9bfb03`** (48552 B), pristine 3.11.3 = `4fbb55fe1e479d9e` (48432 B) → the patch really is applied by the hook (G32). The `--panel-background-color: #2F363D` hunk and the `--reset-color: #24292e` hunk are present. Side finding: the panel-colour hunk
+**duplicates** what the app already pins in its own CSS (`.vditor--dark` in `src/views/Browse.vue:2234`
+and `src/components/HistoryDialog.vue:301`), so only the `--reset-color` hunks are load-bearing today —
+a P3/P4 candidate for folding the patch into the app CSS instead of keeping a patched dependency for
+one colour |
+| typecheck | `npm run typecheck` (`vue-tsc -b --force`) | **exit 0, 0 errors** (the P2 target, 44 → 0, held after `npm ci`) |
+| build | `npm run build` | **green**, 805 ms, `dist/` = `index-Db7EHrx9.js` (762.11 kB / 229.73 kB gzip) + `index-BNTQiCor.css` (+ 2 jpg, 1 woff2). Only the 500 kB chunk-size warning (pre-existing, a P4/P6 item) |
+| lint | `npm run lint` | **exit 0 — 0 errors, 28 warnings**, all `@typescript-eslint/no-explicit-any` (D9) |
+| prettier | `npm run format:check` | **41 files** still unformatted — unchanged, D8 (no sweep before the merge) |
+
+---
+
+## 4. vditor callout numbers, measured (correction of a P2 doc claim)
+
+Extracted pristine `vditor@3.11.3` (`npm pack`) vs `vditor@3.11.2`, `dist/index.css`:
+
+| Measure | 3.11.2 | 3.11.3 |
+|---|---|---|
+| distinct `--callout-*` variables | **0** | **12** — `--callout-background-color`, `--callout-color`, and the `note / important / tip / caution / warning` × (color, background-color) pairs |
+| lines mentioning `callout` | 0 | **70** (33 of them define a `--callout-*` variable) |
+
+So "20 new `--callout-*` variables" and "52 callout lines" (written during P2 from memory of the
+3.11.1↔3.11.2 diff) were wrong; the corrected numbers are **12 variables / 70 lines**. The
+substance of the P2.5 decision is unchanged: applying the old hand copy wholesale would have
+removed real 3.11.3 material, so the patch was rebuilt hunk-by-hunk.
+
+---
+
+## 5. npm audit — the wrong recorded claim, corrected (new gotcha **G33**)
+
+Recorded during P2 in `frontend-deps-20261017-post-p2.txt` and `diff-20261017-p2-verification.txt`:
+`npm audit → 0 vulnerabilities`. Re-run at 19:12 on the same tree/lockfile:
+
+```
+npm audit --omit=dev   -> found 0 vulnerabilities          (the shipped app: clean)
+npm audit              -> 6 HIGH                            (dev tooling only)
+```
+
+Chain (single copy of each package in the tree):
+
+* `@vue/eslint-config-typescript@14.9.0 → fast-glob@3.3.3 → micromatch@4.0.8 → braces@3.0.3`
+* `patch-package@8.0.1 → find-yarn-workspace-root@2.0.0 → micromatch@4.0.8 → braces@3.0.3`
+
+Advisory: **GHSA-vfj7-8cjw-p6xm** = CVE-2026-93687, *braces: stack-exhaustion DoS through deeply
+nested brace patterns*, CVSS v3 **High** (`AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H`), CVSS v4 High
+(VA:H), **published 2026-09-18, i.e. it existed before the P2 run** — so "0 vulnerabilities" was
+either the `--omit=dev` reading or a stale npm advisory cache, not a fixed feed.
+
+Mitigation status: **no fixed `braces` release exists** — OSV lists `introduced 0 … last_affected
+3.0.3` and 3.0.3 is the newest publish. `micromatch` 4.0.8 and `fast-glob` 3.3.3 are already the
+newest. `npm audit fix --force` would downgrade `@vue/eslint-config-typescript` to 14.0.1 (pre
+`fast-glob` era, `vue-eslint-parser` 9) — a breaking change to the lint gate P2.6 just built.
+
+Decision proposed (**D11**): accept as a **dev-only** finding (the attack input is a hostile glob
+pattern in a build tool, not reachable from the app or its data), record it, and re-check at P6
+when delivery/quality work adds CI. Rule (**G33**): never write "npm audit = 0" without naming the
+scope — the frontend statement must be two lines, `--omit=dev` and full.
+
+---
+
+## 6. `npm ls` "extraneous" quartet (new gotcha **G35**, related to D10)
+
+Right after a clean `npm ci`, `npm ls --depth=0` labels four packages **extraneous**:
+`sass@1.105.2`, `@parcel/watcher@2.6.0`, `@parcel/watcher-win32-x64@2.6.0`, `node-addon-api@7.1.1`.
+They are not leftovers: vite 8 lists `sass ^1.70.0` as an **optional peer**
+(`peerDependenciesMeta.sass.optional = true`) and npm 11 installed it anyway; `sass` then
+pulls its own optional native watcher chain (`@parcel/watcher` → `node-addon-api`). That chain is
+exactly where npm 11's "install scripts not covered by allowScripts" warning for
+`@parcel/watcher` comes from (**D10**) — it is a transitive optional native dep, not a NoteNode
+dependency.
+
+Which sass is really used was then tested instead of assumed (throw-away moves inside
+`node_modules`, both sides restored, `git status` unaffected):
+
+| Configuration | `npx vite build` |
+|---|---|
+| both present (as `npm ci` leaves it) | green |
+| `node_modules/sass` removed | **green** → the app's own `sass-embedded` is what the G28 `loadPaths` build compiles with |
+| `sass-embedded*` removed, `sass` kept | green → vite 8 falls back to the JS `sass` implementation |
+
+So nothing is missing and nothing is load-bearing beyond the declared `sass-embedded`; the
+"extraneous" label is a reporting artefact. Optional follow-up (**D12**, P4/P6 housekeeping, not
+part of this merge): drop the auto-installed optional `sass` peer so the native
+`@parcel/watcher` chain disappears from the lockfile and with it one unapproved install script.
+
+---
+
+## 7. Merge readiness verdict
+
+* Gates that are **green on the branch as it stands**: typecheck 0, build green, lint 0 errors
+  (28 documented warnings), clean `npm ci` with the vditor patch applied, backend pair unchanged
+  (anonymous + Bearer), OSV probe 0/0, `mvnw verify` BUILD SUCCESS.
+* Merge mechanics verified with `git merge-tree`, no conflicts, tree == branch tree, no EOL churn.
+* **The only gate still open is gate 4 — the itemised 22-step `docs/baseline/smoke-ui.md` walk
+  (R2)**, plus the deferred OWASP/NVD run (R1) and the decisions D3 / D4 / D6 / D7 / D8 / D9 / D10 / D11.
+* The corrected `npm audit` result (dev-only 6 HIGH via `braces`) is a **known, documented
+  dev-time finding**, not a blocker; it is recorded here and in HANDOFF §4.4 **G33** so P6 does
+  not rediscover it.
