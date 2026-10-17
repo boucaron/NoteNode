@@ -1,0 +1,7 @@
+# NoteNode frontend typecheck capture - P3.1 - 2026-10-17 19:50:40
+# branch p3/quasar-cleanup, HEAD 57f116e (no source file differs from that commit; only this capture file is new)
+# command: npm run typecheck  ->  vue-tsc -b --force
+> notenode-app@0.0.0 typecheck
+> vue-tsc -b --force
+
+typecheck exit: 0  (0 = 0 type errors; P2 baseline was 44 errors, fixed to 0)

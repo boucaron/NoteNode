@@ -30,8 +30,8 @@
           </q-chip>
         </q-toolbar-title>
 
-        <!-- Desktop - Top menus -->        
-        <AppMenuBar :menus="modelItems" class="gt-sm" />
+        <!-- Desktop - Top menus (P3.3: one MenuList for both surfaces, variant="bar") -->        
+        <MenuList variant="bar" :menus="modelItems" class="gt-sm" />
 
         <!-- AI toggle -->
         <q-btn class="gt-sm"  size="sm" flat dense round icon="lightbulb" @click="toggleAssistant" title="Toggle AI" />
@@ -48,9 +48,9 @@
           swipe-open
           swipe-close
         >
-           <MenuRenderer
-              mode="mobile"
-              :items="modelItems"
+           <MenuList
+              variant="drawer"
+              :menus="modelItems"
             />
         </q-drawer>
 
@@ -65,9 +65,12 @@
 
     </div>
 
-      <!-- DESKTOP: Main Layout -->         
+      <!-- DESKTOP: Main Layout -->
+      <!-- P3.3: no :mobile-mode binding here. DesktopLayout never declared the prop (and still
+           does not): it renders the desktop split, mobileMode is the mobile drawer's business.
+           Until now the binding survived as a stray attribute on the component's root div.
+           MobileLayout below declares mobileMode: String, required - that binding stays. -->
       <DesktopLayout
-        :mobile-mode="mobileMode"
         :show-sidebar="showSidebar"
         :show-assistant="showAssistant"
         :tree-data="treeData"
@@ -229,6 +232,9 @@
     // column arrays so `align: 'left'` stays a literal instead of widening to string.
     import type { QTableColumn } from 'quasar'
 
+    /* 📌 Router (P3.2) - the Help menu item finally has somewhere to go */
+    import { useRouter } from 'vue-router'
+
     /* 📌 User + Stores */
     import { useUserStore } from '../stores/userStore'
     
@@ -237,6 +243,8 @@
     import { Note } from '../models/Note'
     import { SuggestionItem } from '../models/SuggestionItem'
     import { NoteAttachment } from '../models/NoteAttachment'
+    // P3.3: the menu model Browse builds and MenuList renders now share one type
+    import type { MenuGroup } from '../models/MenuModel'
 
     /* 📌 Markdown Editor (Vditor still works standalone) */
     import Vditor from 'vditor'
@@ -263,8 +271,11 @@
   import DesktopLayout from '../components/DesktopLayout.vue';
   import MobileLayout from '../components/MobileLayout.vue';
   import SearchBar from '../components/SearchBar.vue';
-  import AppMenuBar from '../components/AppMenuBar.vue';
-  import MenuRenderer from '../components/MenuRenderer.vue';
+  // P3.3 (decision D15): AppMenuBar.vue (desktop bar) and MenuRenderer.vue (mobile drawer) are
+  // replaced by one MenuList.vue with variant="bar" | "drawer". They duplicated each other,
+  // MenuRenderer's desktop branch was dead code (no call site ever passed mode="desktop"), and
+  // neither rendered item.tooltip.
+  import MenuList from '../components/MenuList.vue';
 
 
   import { NoteService } from '../services/noteService.ts';
@@ -296,12 +307,13 @@
       DesktopLayout,
       MobileLayout,
       SearchBar,
-      AppMenuBar,
-      MenuRenderer
+      MenuList
     },
     setup() {
        
         const $q = useQuasar();
+        // P3.2: only used to reach the new /help page from the Help menu
+        const router = useRouter();
 
         const vditorContent = ref('');        
         const vditorInstance = ref<Vditor | null>(null); // Ref to store Vditor instance       
@@ -369,7 +381,7 @@
         }
         /** END SIDE BAR STUFF */
       
-        const modelItems = ref([
+        const modelItems = ref<MenuGroup[]>([
           {
             label: "Node",
             icon: 'folder',
@@ -383,12 +395,17 @@
               {
                 label: "Rename",
                 icon: "edit",
-                command: () => handleRenameNode()
+                command: () => handleRenameNode(),
+                // No shortcut on purpose: Alt+R belongs to notes (see handleKeyDown, which wires
+                // only note actions). Same style as "Create a new node" / "Refresh the Tree Node".
+                tooltip: "Rename a node"
               },
               {
                 label: "Delete",
                 icon: "delete",
-                command: () => handleDeleteNode()
+                command: () => handleDeleteNode(),
+                // Alt+D belongs to notes as well - deleting a node has no hotkey.
+                tooltip: "Delete a node"
               },
               {
                 label: "Refresh",
@@ -442,19 +459,21 @@
                 label: "Cut Note",
                 icon: "content_cut",
                 command: () => handleCut(),
-                tooltip: "Cut a note (Alt+X/Cmd+X)"
+                // Alt-only on purpose (P3.3): Cmd+X / Ctrl+X belong to the editor. The stub
+                // status is unchanged - these entries still only log to the console.
+                tooltip: "Cut a note (Alt+X) - not implemented yet"
               },
               {
                 label: "Copy Note",
                 icon: "content_copy",
                 command: () => handleCopy(),
-                tooltip: "Copy a note (Alt+C/Cmd+C)"
+                tooltip: "Copy a note (Alt+C) - not implemented yet"
               },
               {
                 label: "Paste Note",
                 icon: "content_paste",
                 command: () => handlePaste(),
-                tooltip: "Paste a note (Alt+V/Cmd+V)"
+                tooltip: "Paste a note (Alt+V) - not implemented yet"
               }
             ]
           },
@@ -501,6 +520,10 @@
               {
                 label: "Documentation",
                 icon: "menu_book",
+                // P3.2: this item used to have a label, an icon and a tooltip and no command at
+                // all - clicking it did nothing. /help is a real page now (src/views/HelpPage.vue)
+                // and ?redirect is what its "Back" button uses to return here.
+                command: () => router.push({ path: '/help', query: { redirect: '/browse' } }),
                 tooltip: "Open Documentation"
               },
               {
@@ -635,6 +658,9 @@
     const handleCopy = () => console.log('Copy action triggered!');
     const handlePaste = () => console.log('Paste action triggered!');
     const handleCut = () => console.log('Cut action triggered!');
+    // P3.3: these three stay exactly as they were - console stubs - but their keyboard binding
+    // became Alt-only, so macOS Cmd+X / Cmd+C / Cmd+V reach the editor instead of being swallowed
+    // here (see handleKeyDown). Implementing the real note clipboard is P5/P8 work.
     
 
     // Dynamic font size control (affects whole app)
@@ -705,17 +731,35 @@
     }
 
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.altKey || event.metaKey) {
-        switch (event.key.toLowerCase()) {
+      const key = event.key.toLowerCase();
+
+      // P3.3 macOS fix: the clipboard keys are not captured here any more. The test used to be
+      // "event.altKey || event.metaKey" for every case, so on macOS Cmd+X / Cmd+C / Cmd+V landed
+      // in this switch, called preventDefault() and ran the app's Cut/Copy/Paste - which are
+      // console stubs. A Mac user therefore could not cut, copy or paste text inside the Vditor
+      // editor at all: the keys were eaten on the way to the editor. Cmd/Ctrl + X/C/V now pass
+      // through untouched (the editor and the browser get them), while the app's own note-clipboard
+      // hotkeys stay Alt-only: Alt+X / Alt+C / Alt+V.
+      const clipboardKey = key === 'x' || key === 'c' || key === 'v';
+      if (clipboardKey && !event.altKey) {
+        return; // Cmd+C / Cmd+V / Cmd+X, Ctrl+C / Ctrl+V / Ctrl+X: editor + browser business
+      }
+
+      // ctrlKey is excluded so an AltGr compose key (which reports ctrlKey AND altKey) cannot
+      // fire an app hotkey by accident; alt+meta combos keep working exactly as before.
+      const appHotkey = (event.altKey || event.metaKey) && !event.ctrlKey;
+
+      if (appHotkey) {
+        switch (key) {
           case 'n': // Alt+N
             handleNewNote();
             event.preventDefault();
             break;
-          case 'c': // Alt+C
+          case 'c': // Alt+C only - Cmd+C / Ctrl+C are left to the editor above
             handleCopy();
             event.preventDefault();
             break;
-          case 'v': // Alt+V
+          case 'v': // Alt+V only - Cmd+V / Ctrl+V are left to the editor above
             handlePaste();
             event.preventDefault();
             break;
@@ -723,7 +767,7 @@
             handleDeleteNote();
             event.preventDefault();
             break;
-          case 'x': // Alt+X
+          case 'x': // Alt+X only - Cmd+X / Ctrl+X are left to the editor above
             handleCut();
             event.preventDefault();
             break;
@@ -1911,15 +1955,22 @@
 
     // Icon for Autocomplete search
     const getIcon = (option: SuggestionItem) => {
-      // NOTE: these "pi pi-*" icon names are PrimeVue leftovers (P3.1 removes them) -
+      // P3.1: these were PrimeVue PrimeIcons ligature names - the last PrimeVue remnant in src.
+      // They are now the same Quasar / Material-Icons ligature names the menu model already
+      // uses (see modelItems above: "folder" for the node menu, "description" for the note
+      // menu). The icon set is loaded in src/main.ts: quasar/icon-set/material-icons +
+      // @quasar/extras/material-icons/material-icons.css.
+      // No colour is encoded here on purpose: Quasar 2.35 QIcon has no colour-in-name syntax
+      // (its parseIcon() understands only img:/svguse:/ion-/sym_/font-library prefixes), and
+      // SearchBar.vue already colours every suggestion by state (:color="o.loaded ? 'positive'").
       // typed as Record<string, string> so the lookup by option.type is sound (TS7053).
       const iconMap: Record<string, string> = {
-        tree: "pi pi-folder",        
-        note: "pi pi-file",       
+        tree: "folder",
+        note: "description",
         // Add more mappings as needed
       };
-      
-      return iconMap[option.type] || "pi pi-question"; // Default icon if type is unknown
+
+      return iconMap[option.type] || "help_outline"; // Default icon if type is unknown
     };
 
 

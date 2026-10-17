@@ -1,4 +1,4 @@
-# Execution status & handoff (P0 · P1 · P1.1 · **P2 all DONE and MERGED** · gate 4 accepted as a quick UI pass · **next phase: P3**)
+# Execution status & handoff (P0 · P1 · P1.1 · **P2 all DONE and MERGED** · gate 4 accepted as a quick UI pass · **P3 DONE on branch `p3/quasar-cleanup` — 12 commits, NOT merged yet, the browser acceptance walk is the open gate**)
 
 > §0 is the live resume point. The rest of this file is the **P0 snapshot taken on 2026-10-17** on
 > branch `chore/repo-hygiene` (kept as history, with the corrections noted inline).
@@ -7,7 +7,7 @@
 
 ---
 
-## 0. RESUME POINT — **P1 + P1.1 + P2 CLOSED and MERGED** (`80769d0`, `a5a72da`, **`c13fb60`**) · tag `v0.2.0-backend4` is still the only phase tag, **no tag was created for the P2 merge** (not asked for) · gate 4 **accepted as a quick UI pass on the merged stack (19:30)**, the itemised 22-step walk still never run item-by-step (D13) · OWASP gate 1 open · **next phase: P3**, plan verified against the tree in §0.7 (2026-10-17)
+## 0. RESUME POINT — **P1 + P1.1 + P2 CLOSED and MERGED** (`80769d0`, `a5a72da`, **`c13fb60`**) · tag `v0.2.0-backend4` is still the only phase tag, **no tag was created for the P2 merge** (not asked for) · gate 4 **accepted as a quick UI pass on the merged stack (19:30)**, the itemised 22-step walk still never run item-by-step (D13) · OWASP gate 1 open · **P3 ran on `p3/quasar-cleanup` (12 commits, `14b36eb`…the branch tip), all three PRs done, gate record in `docs/baseline/diff-20261017-p3-verification.txt`, merge + the seven browser click-throughs still owed — see §0.8**
 
 > **Read this section first.** It supersedes §1 and §3 for *current state* — those two tables are kept
 > as the historical P0 snapshot. P1/P1.1 are reproducible with
@@ -17,7 +17,7 @@
 
 | Item | Value |
 |---|---|
-| HEAD | branch **`master`** = **`c13fb60`** — the `--no-ff` merge of `p2/frontend-toolchain` (parents `e32f9e0` + `e577771`), working tree **clean**, no remote, nothing ever pushed. `p2/frontend-toolchain` (`e577771`) is kept as the phase branch |
+| HEAD | branch **`p3/quasar-cleanup`** (= `master` + 12 P3 commits, tip = the branch head), working tree **clean**, no remote, nothing ever pushed. `master` is still **`c13fb60`** + docs commits (`b6e7c8f`) — the `--no-ff` merge of `p2/frontend-toolchain` (parents `e32f9e0` + `e577771`). Phase branches kept: `p1/spring-boot-4.1.1`, `p1.1/dependency-patch`, `p2/frontend-toolchain`, now `p3/quasar-cleanup` |
 | merge fidelity | `git diff --stat master p2/frontend-toolchain` = **empty** → the merge tree is exactly the branch tree; 34 files, 3498 insertions / 2542 deletions, and `git diff --stat master p2/frontend-toolchain -- backend setup scripts` = **empty** (P2 touched no backend, no SQL, no harness). `git merge-tree` dry runs before the merge all exited 0 with merge tree == branch tree (G25 plumbing not needed) |
 | `master` | **`c13fb60`** (P2 merge) ← `e32f9e0` (docs: §0 rewrite) ← `a5a72da` (P1.1 merge) ← `bc370e9` (P1 sign-off docs) ← **`80769d0`** (P1 merge, see §0.5) ← `03febdd` ← `933ecb5` (= `chore/repo-hygiene` merged `--no-ff`, tagged **`v0.1.1`**) |
 | tag | **`v0.2.0-backend4`** → `80769d0` (annotated; the message records the two gates left open on purpose). **No tag for the patched graph** (user decision 2026-10-17) and **none for the P2 merge either** — plan §13 would call it `v0.2.1`, ask before creating one |
@@ -89,10 +89,11 @@
 ### 0.4 Resume prompt (paste this in a fresh session)
 
 > Short on purpose. Everything it points at lives in this file: §0.1 repo state, §0.2 done,
-> §0.3 what is left, §0.7 the P3 plan already corrected against the tree, §4 gotchas G1–G35.
+> §0.3 what is left, §0.7 the P3 plan already corrected against the tree, **§0.8 what P3 actually
+> landed and what is owed before the merge**, §4 gotchas G1–G39.
 
 ```text
-Read docs/HANDOFF.md sections 0.1, 0.3, 0.7 and 4 (gotchas G1-G35), then docs/MASTER_PLAN.md
+Read docs/HANDOFF.md sections 0.1, 0.3, 0.7, 0.8 and 4 (gotchas G1-G39), then docs/MASTER_PLAN.md
 section 7 (P3) - but section 0.7 of the handoff already corrects section 7 against the real tree,
 so work from 0.7.
 State: master = c13fb60 (P2 merged with --no-ff) + docs commits on top, tree clean, no remote,
@@ -194,6 +195,44 @@ explained as data (G27).
 `wip/auth-session` · **D7** `Footer.vue` · **D13** itemised UI walk now or at P4 · **D14**
 `Login.vue` · **D15** unify the two menu components · plus the still-open **D3, D6, D8, D9, D10,
 D11, D12** and the `docs/SECRETS.md` §2 rotation list.
+
+**Answered by the user on 2026-10-17, before any edit:** **D7** delete · **D14** delete ·
+**D15** unify · **D4** keep `wip/auth-session` parked (so no session-heartbeat / countdown work in
+P3). **D13** is still open — and P3 changed UI surfaces, which makes it more relevant, not less.
+
+---
+
+### 0.8 P3 — executed on `p3/quasar-cleanup` (2026-10-17), **not merged yet**
+
+Cut from `master` (`b6e7c8f`) with `git checkout -b`, no branch-hopping (G25). **12 commits = 8 code
+commits + 3 baseline capture/record commits + this docs commit**; the code+baseline diff is 21 files,
++656 / −337; `git diff --stat master p3/quasar-cleanup -- backend
+setup scripts frontend/notenode-app/package.json frontend/notenode-app/package-lock.json` = **empty**.
+Full gate record: **`docs/baseline/diff-20261017-p3-verification.txt`**.
+
+| PR | Commits | What landed |
+|---|---|---|
+| **PR-3.1** icons + dead code | `14b36eb` · `58f19ed` · `57f116e` (+ capture `d48ac21`) | `Browse.vue getIcon()` returns Quasar/Material ligature names `folder` / `description` / `help_outline` (gate grep `pi pi-` → **0 hits** in `src` and in the built bundle); **`Footer.vue` deleted (D7)** — it was unreferenced and its `mdi-github` icon needed the icon set `main.ts` does not import; **`Login.vue` deleted (D14)** and `Home.vue`'s Login button rewired to `sessionStore.redirectToLogin(origin + '/browse')` (verified backend-side: anonymous `GET /check-auth?redirect=…` = `302 → /oauth2/authorization/keycloak` with `Accept: text/html`, `401` with `Accept: application/json`) |
+| **PR-3.2** auth / navigation honesty | `50b39c6` · `02cda91` (+ capture `4abe34f`) | `redirectToLogin` delay configurable, **default 0** (`VITE_LOGIN_REDIRECT_DELAY_MS` documents the old 3 s grace period); `router/index.ts` rewritten — **one** guard on `/api/check-auth`, the 28 lines of commented-out cookie/JWT code deleted (it was the last reference to `jwt-decode` in `src`); **`/help` is a route with `src/views/HelpPage.vue`**, static Quasar on purpose (no CDN dependency); `Browse.vue`'s "Help → Documentation" item finally has a `command` (it had label+icon+tooltip and nothing else) |
+| **PR-3.3** components | `279bc8a` · `b0b5b11` · `59e6b39` (+ capture `ecbd99f`) | **one `MenuList.vue`** (`variant: 'bar' \| 'drawer'`) + `src/models/MenuModel.ts`; `AppMenuBar.vue` and `MenuRenderer.vue` deleted (MenuRenderer's desktop branch was dead code); `item.tooltip` finally rendered in `q-tooltip`; **cut/copy/paste KEPT** per the user — instead the macOS bug is fixed: those three keys became **Alt-only** for the app, so `Cmd`/`Ctrl` + `X/C/V` reach the editor again (they were captured + `preventDefault()`ed); `editorClass` / `assistantClass` props dropped from both layouts; `:mobile-mode` removed from the `DesktopLayout` call (the prop does not exist — it was landing as a stray DOM attribute); the assistant panel says "Not implemented yet" instead of "I am your assistant!" |
+
+**Gates, every PR:** `npm run typecheck` exit 0 (0 errors) · `npm run lint` exit 0 (0 errors /
+28 warnings, same sites as at the P2 exit) · `npm run build` green (722–800 ms) · and one
+`scripts/smoke.sh --save` + `scripts/shapes.sh --token --save` pair diffed `--save`-vs-`--save`
+against the previous side = **header line only** each time, on the same backend pid 31268 → the
+backend contract and the data state did not move (G26/G27/G34).
+
+**What still needs the user (the P3 exit gate, before the merge is meaningful):** the seven
+click-throughs listed in `diff-20261017-p3-verification.txt` §5 — login round trip through
+Keycloak, `Help → Documentation` → `/help` → Back, menu tooltips in bar and drawer, the autocomplete
+folder/description glyphs, macOS `Cmd+C/V/X` inside the editor vs `Alt+C` still logging, a bad URL
+still hitting `NotFoundPage`, and the assistant panel's honest text.
+
+**New open item P3 created:** `jwt-decode 4.0.0` is now an **unused dependency** (its only `src`
+reference lived in the comment block deleted in `02cda91`). Dropping it means `npm uninstall`, which
+means stopping Vite first (**G30**) — deliberately not mixed into a behaviour-preserving phase.
+`baseline/v0.1.1-boot3.5.16` and `wip/auth-session` are still unmerged on purpose; **P4 has not
+started**.
 
 ---
 
@@ -330,6 +369,15 @@ verified in `docs/MASTER_PLAN.md` §2.
 | **G33** | `npm audit` **without `--omit=dev`** on the P2 dev tree reports **6 HIGH**, all rooted at `braces@3.0.3` — **GHSA-vfj7-8cjw-p6xm** / CVE-2026-93687 (stack-exhaustion DoS via deeply nested brace patterns, CVSS v3 High, **published 2026-09-18**, i.e. it already existed during P2) reached through `@vue/eslint-config-typescript → fast-glob → micromatch → braces` and `patch-package → find-yarn-workspace-root → micromatch → braces`. The P2 record claimed "0 vulnerabilities": that is the `--omit=dev` reading (or a stale advisory cache), never quote it alone. **No fixed `braces` exists** — OSV says `introduced 0 … last_affected 3.0.3` and 3.0.3 is the newest publish; `micromatch` 4.0.8 / `fast-glob` 3.3.3 are already newest; `npm audit fix --force` would downgrade `@vue/eslint-config-typescript` to 14.0.1 and break the lint gate | **Rule: write the frontend audit as two lines, `--omit=dev` and full, and name which one you mean.** Decision **D11**: accept as dev-only (the input is a hostile glob pattern in a build tool, not reachable from the app or its data), re-check at P6 when CI lands. Backend side unchanged: OSV 0/0, real OWASP/NVD still **R1** |
 | **G34** | Harness exit codes and formats are not comparable across modes: `scripts/shapes.sh` ends with `[ "$SAVE" = 1 ] && echo …`, so **running it without `--save` exits 1** and that means nothing; and `scripts/smoke.sh` prints a *table* to stdout while `--save` writes the compact `GET <path> <code>` format, so a stdout capture diffed against a saved baseline differs over the whole file | Diff **`--save` against `--save`** only. For a quick look, capture stdout to `/tmp` and compare the codes by eye/`grep`, not with `diff` against a baseline file. `npm ci`/`npm audit` also exit 0 while printing warnings — read the report, not the code |
 | **G35** | `npm ls --depth=0` labels `sass`, `@parcel/watcher`, `@parcel/watcher-win32-x64`, `node-addon-api` **extraneous even right after a clean `npm ci`**. They are vite 8's **optional** `sass` peer (`peerDependenciesMeta.sass.optional = true`, auto-installed by npm 11) plus `sass`'s own optional native watcher chain — not leftovers, and the source of npm 11's `@parcel/watcher` install-scripts warning in **D10** | Do not "clean up" node_modules by hand on the strength of that label. Proven by removal tests (both restored, build re-run): **green without `node_modules/sass`** (the declared `sass-embedded` is what the G28 `loadPaths` build compiles with) and green without `sass-embedded` (vite falls back to JS `sass`). Dropping the optional peer is housekeeping **D12**, not a fix |
+
+### 4.5 Gotchas from P3 (PrimeVue → Quasar cleanup, 2026-10-17, branch `p3/quasar-cleanup`)
+
+| ID | Gotcha | Status / rule |
+|---|---|---|
+| **G36** | The P3.1 acceptance grep `grep -rn "pi pi-" src` **matches its own explanatory comment**: the comment written to explain that the PrimeIcons names were removed contained the literal `pi pi-*`, so the gate failed on the documentation of the fix | Historical comments that name the PrimeVue era are allowed (the restated gate in §0.7 says so), but they must be written **without the literal pattern** — say "PrimeIcons ligature names", never the `pi`-prefixed form. Re-measure the gate grep after writing the comment, not before |
+| **G37** | `Browse.vue handleKeyDown()` tested `event.altKey \|\| event.metaKey` for every hotkey and called `preventDefault()`, so on **macOS** `Cmd+X/C/V` were captured by the app's Cut/Copy/Paste *console stubs* and the browser's own clipboard action was cancelled — a Mac user could not cut/copy/paste text inside the Vditor editor at all. `Ctrl` was never matched, so Windows looked fine | Rule: a window-level `keydown` that `preventDefault()`s on modifier keys shadows the editor and the clipboard. P3 fix (`b0b5b11`): clipboard keys are **Alt-only** for the app (`if (clipboardKey && !event.altKey) return;`), and `ctrlKey` is excluded from the hotkey test so an **AltGr** compose key (browsers report `ctrlKey` + `altKey`) cannot fire a hotkey by accident. Still swallowed on purpose today: `Cmd+W` / `Cmd+N` (close-tab / new-window) — not touched in P3 |
+| **G38** | A dependency can be kept "in use" **only by commented-out code**: `jwt-decode 4.0.0` was in `package.json` because `router/index.ts` mentioned `jwtDecode(…)` inside a comment block. Deleting the comment made it unused, and the typecheck/lint gates do not report an unused *dependency* at all | When judging "is this dependency used", grep **comments too** (`grep -rn "jwt" src` including commented blocks), and say which grep produced the answer. Removal is an `npm uninstall` → Vite must be stopped first (**G30**), so it never belongs in a behaviour-preserving refactor commit |
+| **G39** | `npm run typecheck \| tail -5; echo "exit:$?"` reports **tail's** status, not the command's — during P3.3 it printed `exit:0` above three real `TS18004` errors (`handleCopy`/`handlePaste`/`handleCut` shorthand properties left in the `setup()` return object after the handlers were deleted) | Measure a gate's exit code with the command writing to a file (`npm run typecheck >/tmp/tc.txt 2>&1; echo $?`) or `set -o pipefail`. Same family as **G34**: the artefact you look at is not the thing that decided the gate. The `TS18004` shape is the specific trap: deleting a function in a 2 295-line component does not remove it from that component's returned object |
 
 ---
 

@@ -1,7 +1,8 @@
 # NoteNode frontend
 
-Vue 3 + TypeScript + Vite SPA, UI kit **Quasar** (PrimeVue was dropped; a few leftovers are
-removed in P3 of [`../docs/MASTER_PLAN.md`](../docs/MASTER_PLAN.md)). Markdown editing is Vditor.
+Vue 3 + TypeScript + Vite SPA, UI kit **Quasar** (PrimeVue is fully gone — the last
+`pi pi-*` icon names left `src/views/Browse.vue` in P3.1, `docs/HANDOFF.md` §0.8). Markdown editing
+is Vditor.
 
 ## Setup
 
@@ -26,9 +27,9 @@ npm run dev -- --host
 
 | Path | Content |
 |---|---|
-| `src/views/Browse.vue` | the whole note-taking screen (2 295 lines — split in **P4**) |
-| `src/views/Home.vue`, `NotFoundPage.vue` | landing + catch-all (`/login` and `/help` are referenced but **not declared** — fixed in **P3**) |
-| `src/components/*` | Quasar dialogs, tree/notes layouts, search bar, menus |
+| `src/views/Browse.vue` | the whole note-taking screen (≈2 300 lines — split in **P4**) |
+| `src/views/Home.vue`, `HelpPage.vue`, `NotFoundPage.vue` | landing + the `/help` page (added in **P3.2**) + catch-all. Routes are `/`, `/home`, `/help`, `/browse`, `*:catchAll` — there is **no `/login`**: `Login.vue` was orphaned dead code and is deleted (decision D14); the only login path is `${VITE_BACKEND_URL}/check-auth?redirect=…` |
+| `src/components/*` | Quasar dialogs, tree/notes layouts, search bar, one `MenuList.vue` (`variant: 'bar' \| 'drawer'`, renders `item.tooltip` — since P3.3) |
 | `src/services/*` | thin axios wrappers (`/api/...`) + client-side tree helpers |
 | `src/stores/*` | Pinia: `session`, `user` only (notes/tree live in component state until **P4**) |
 | `src/models/*` | hand-written mirrors of the Java DTOs (replaced by OpenAPI codegen in **P6**) |
