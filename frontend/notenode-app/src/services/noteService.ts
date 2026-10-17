@@ -1,7 +1,6 @@
 import axios from 'axios';
 
 export class NoteService {
-
   static async getNotesByParent(parentId: string) {
     const url = `/api/notes/parent/${parentId}`;
 
@@ -10,12 +9,8 @@ export class NoteService {
     return res.data || [];
   }
 
-   static async deleteNote(noteId: string) {
+  static async deleteNote(noteId: string) {
     const res = await axios.delete(`/api/notes/${noteId}`);
     return res.data;
   }
-
-  
-
-
 }

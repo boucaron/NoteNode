@@ -1,12 +1,9 @@
 <template>
   <q-layout view="hHh lpR fFf">
-
     <!-- Main page content -->
     <q-page-container class="column">
-
       <!-- router-view will render your page (home, notes, etc.) -->
       <router-view class="fit" />
-
     </q-page-container>
 
     <!-- P3.1 (decision D7): the footer is deleted, not restored.
@@ -19,10 +16,10 @@
 </template>
 
 <script lang="ts">
-import { defineComponent } from "vue";
+import { defineComponent } from 'vue';
 
 export default defineComponent({
-  name: "App",
+  name: 'App',
 });
 </script>
 
@@ -32,7 +29,8 @@ export default defineComponent({
   font-size: var(--app-font-size);
 }
 /* 1️⃣ Global root */
-html, body {
+html,
+body {
   height: 100%;
   margin: 0;
   overflow: hidden; /* 🚨 remove global scroll */
@@ -71,5 +69,4 @@ html, body {
   min-height: 0;
   overflow-y: auto; /* scroll only inside main content */
 }
-
 </style>

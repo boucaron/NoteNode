@@ -1,9 +1,7 @@
 <template>
   <q-dialog v-model="model">
     <q-card style="width: 600px; max-width: 95vw">
-      <q-card-section class="text-h6">
-        Network Error
-      </q-card-section>
+      <q-card-section class="text-h6"> Network Error </q-card-section>
 
       <q-card-section>
         <p>A network error occurred</p>
@@ -21,22 +19,22 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed } from 'vue';
 
 // Typed props
 const props = defineProps<{
-  modelValue: boolean
-  message: string
-}>()
+  modelValue: boolean;
+  message: string;
+}>();
 
 // Typed emit
 const emit = defineEmits<{
-  (e: 'update:modelValue', value: boolean): void
-}>()
+  (e: 'update:modelValue', value: boolean): void;
+}>();
 
 // v-model proxy
 const model = computed({
   get: () => props.modelValue,
-  set: (v: boolean) => emit('update:modelValue', v)
-})
+  set: (v: boolean) => emit('update:modelValue', v),
+});
 </script>

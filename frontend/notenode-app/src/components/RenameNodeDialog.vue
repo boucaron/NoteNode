@@ -1,44 +1,23 @@
 <template>
   <q-dialog v-model="renameNodeDialogVisible">
     <q-card style="width: 400px; max-width: 90vw">
-
-      <q-card-section class="text-h6">
-        Rename Node
-      </q-card-section>
+      <q-card-section class="text-h6"> Rename Node </q-card-section>
 
       <q-card-section>
-        <q-input
-          v-model="renameNodeInput"
-          label="New Name"
-          filled
-        />
+        <q-input v-model="renameNodeInput" label="New Name" filled />
       </q-card-section>
 
       <q-card-actions align="right">
-        <q-btn
-          dense
-          size="md"
-          flat
-          label="Cancel"
-          @click="cancelNodeRename"
-        />
+        <q-btn dense size="md" flat label="Cancel" @click="cancelNodeRename" />
 
-        <q-btn
-          dense
-          size="md"
-          flat
-          color="primary"
-          label="Confirm"
-          @click="confirmNodeRename"
-        />
+        <q-btn dense size="md" flat color="primary" label="Confirm" @click="confirmNodeRename" />
       </q-card-actions>
-
     </q-card>
   </q-dialog>
 </template>
 
 <script lang="ts">
-import { defineComponent, ref, toRef, watch } from 'vue'
+import { defineComponent, ref, toRef, watch } from 'vue';
 
 export default defineComponent({
   name: 'RenameNodeDialog',
@@ -46,58 +25,53 @@ export default defineComponent({
   props: {
     modelValue: {
       type: Boolean,
-      required: true
+      required: true,
     },
 
     title: {
       type: String,
-      default: ''
-    }
+      default: '',
+    },
   },
 
-  emits: [
-    'update:modelValue',
-    'confirm',
-    'cancel'
-  ],
+  emits: ['update:modelValue', 'confirm', 'cancel'],
 
   setup(props, { emit }) {
+    const renameNodeDialogVisible = toRef(props, 'modelValue');
 
-    const renameNodeDialogVisible = toRef(props, 'modelValue')
-
-    const renameNodeInput = ref('')
+    const renameNodeInput = ref('');
 
     watch(
       () => props.modelValue,
       (visible) => {
         if (visible) {
-          renameNodeInput.value = props.title ?? ''
+          renameNodeInput.value = props.title ?? '';
         }
-      }
-    )
+      },
+    );
 
     const cancelNodeRename = () => {
-      emit('cancel')
-      emit('update:modelValue', false)
-    }
+      emit('cancel');
+      emit('update:modelValue', false);
+    };
 
     const confirmNodeRename = () => {
-      const value = renameNodeInput.value.trim()
+      const value = renameNodeInput.value.trim();
 
       if (!value) {
-        return
+        return;
       }
 
-      emit('confirm', value)
-      emit('update:modelValue', false)
-    }
+      emit('confirm', value);
+      emit('update:modelValue', false);
+    };
 
     return {
       renameNodeDialogVisible,
       renameNodeInput,
       cancelNodeRename,
-      confirmNodeRename
-    }
-  }
-})
+      confirmNodeRename,
+    };
+  },
+});
 </script>

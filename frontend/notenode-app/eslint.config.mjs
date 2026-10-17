@@ -1,6 +1,6 @@
-import pluginVue from 'eslint-plugin-vue'
-import { defineConfigWithVueTs, vueTsConfigs } from '@vue/eslint-config-typescript'
-import skipFormatting from '@vue/eslint-config-prettier/skip-formatting'
+import pluginVue from 'eslint-plugin-vue';
+import { defineConfigWithVueTs, vueTsConfigs } from '@vue/eslint-config-typescript';
+import skipFormatting from '@vue/eslint-config-prettier/skip-formatting';
 
 // P2.6 lint gate. Base = the create-vue default stack:
 //   eslint-plugin-vue flat/essential (error prevention only, no styling opinions)
@@ -47,4 +47,4 @@ export default defineConfigWithVueTs(
       ],
     },
   },
-)
+);

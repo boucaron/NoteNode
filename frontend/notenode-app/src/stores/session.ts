@@ -1,7 +1,6 @@
-import { defineStore } from "pinia";
+import { defineStore } from 'pinia';
 
-export const useSessionStore = defineStore("session", () => {
-  
+export const useSessionStore = defineStore('session', () => {
   const BACKEND_URL = import.meta.env.VITE_BACKEND_URL;
 
   // P3.2 (docs/HANDOFF.md 0.7): the redirect used to be wrapped in a fixed

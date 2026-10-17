@@ -1,108 +1,103 @@
 <template>
-   <div class="row q-pa-none q-ma-none lt-md">
-        <div v-show="mobileMode === 'tree'">
-          <!-- Sidebar -->
-          <div
-            v-show="showSidebar"
-            class="q-pa-sm scroll"
-             style="height: calc(-128px + 100vh); overflow-y: auto;"
+  <div class="row q-pa-none q-ma-none lt-md">
+    <div v-show="mobileMode === 'tree'">
+      <!-- Sidebar -->
+      <div v-show="showSidebar" class="q-pa-sm scroll" style="height: calc(-128px + 100vh); overflow-y: auto">
+        <q-expansion-item
+          dense
+          dense-toggle
+          class="q-pa-sm text-caption"
+          expand-separator
+          default-opened
+          icon="folder"
+          label="Tree Nodes"
+          size="xs"
+        >
+          <q-tree
+            ref="treeRef"
+            :nodes="treeData"
+            node-key="key"
+            :selected="selectedKeys"
+            @update:selected="onTreeSelected"
+            dense
+          />
+        </q-expansion-item>
+
+        <q-expansion-item
+          dense
+          dense-toggle
+          class="q-pa-sm text-caption"
+          expand-separator
+          default-opened
+          icon="description"
+          label="Notes"
+        >
+          <!-- Notes Table -->
+          <q-table
+            :rows="notesData"
+            :columns="noteColumns"
+            row-key="id"
+            dense
+            selection="single"
+            :selected="selectedNote"
+            @row-click="onRowClick"
           >
-            <q-expansion-item dense dense-toggle  class="q-pa-sm text-caption"       
-              expand-separator default-opened icon="folder" label="Tree Nodes" size="xs">
-              <q-tree ref="treeRef"
-                :nodes="treeData"
-                node-key="key"
-                :selected="selectedKeys"
-                @update:selected="onTreeSelected" 
-                dense            
-              />
-            </q-expansion-item>
+            <!-- Custom cell for createDate -->
+            <template v-slot:body-cell-createDate="props">
+              <q-td>
+                <span :title="props.row.createDate">
+                  {{ formatShortDate(props.row.createDate) }}
+                </span>
+              </q-td>
+            </template>
 
-            <q-expansion-item dense dense-toggle class="q-pa-sm text-caption" 
-              expand-separator default-opened icon="description" label="Notes">
-              <!-- Notes Table -->
-              <q-table
-                :rows="notesData"
-                :columns="noteColumns"
-                row-key="id"
-                dense
-                selection="single"
-                :selected="selectedNote"
-                @row-click="onRowClick"                
-              >
-                <!-- Custom cell for createDate -->
-                <template v-slot:body-cell-createDate="props">
-                  <q-td>
-                    <span :title="props.row.createDate">
-                      {{ formatShortDate(props.row.createDate) }}
-                    </span>
-                  </q-td>
-                </template>
+            <!-- Custom cell for name -->
+            <template v-slot:body-cell-title="props">
+              <q-td>
+                <span>
+                  {{ props.row.title }}
 
+                  <q-tooltip>
+                    {{ formatShortDate(props.row.createDate) }}
+                    {{ props.row.active }}
+                  </q-tooltip>
+                </span>
+              </q-td>
+            </template>
+          </q-table>
 
-                <!-- Custom cell for name -->
-                <template v-slot:body-cell-title="props">
-                  <q-td>
-                    <span>
-                      {{ props.row.title }}
-
-                      <q-tooltip>
-                        {{ formatShortDate(props.row.createDate) }} 
-                        {{ props.row.active}}
-                      </q-tooltip>
-                    </span>
-                  </q-td>
-                </template>
-
-              </q-table>
-
-              <div class="q-mt-sm">
-                <q-btn
-                  flat
-                  icon="history"
-                  label="History"
-                  @click="handleHistory"
-                  dense
-                  size="sm"
-                >
-                  <q-tooltip>History of the note</q-tooltip>
-                </q-btn>
-              </div>
-            </q-expansion-item>
+          <div class="q-mt-sm">
+            <q-btn flat icon="history" label="History" @click="handleHistory" dense size="sm">
+              <q-tooltip>History of the note</q-tooltip>
+            </q-btn>
           </div>
-        </div>
-
-        <!-- Editor -->
-        <div v-show="mobileMode === 'editor'">
-        <div
-         class="q-pa-sm relative"
-           style="height: calc(100vh - 128px); overflow-y: auto;"
-        >
-          <div class="q-pa-sm">
-            <q-expansion-item dense dense-toggle
-                default-opened icon="edit" :label="currentNote?.title">
-              <div id="vditorMobile"></div>                       
-            </q-expansion-item>
-          </div>
-        </div>
-        </div>
-
-        <!-- Assistant panel: an honest placeholder (see the same change in DesktopLayout.vue).
-             There is no AI behind it; the assistant is a P8 item. -->
-        <div v-show="mobileMode === 'assistant'">
-        <div
-          v-if="showAssistant"
-          class="relative bg-grey-2 q-pa-sm"
-        >
-          <p class="q-mb-sm text-weight-medium">Assistant</p>
-          <p class="q-mb-none text-caption">
-            Not implemented yet. This panel is an empty placeholder - nothing here talks to a
-            model, and no note content is sent anywhere.
-          </p>
-        </div>
-        </div>
-
+        </q-expansion-item>
       </div>
+    </div>
+
+    <!-- Editor -->
+    <div v-show="mobileMode === 'editor'">
+      <div class="q-pa-sm relative" style="height: calc(100vh - 128px); overflow-y: auto">
+        <div class="q-pa-sm">
+          <q-expansion-item dense dense-toggle default-opened icon="edit" :label="currentNote?.title">
+            <div id="vditorMobile"></div>
+          </q-expansion-item>
+        </div>
+      </div>
+    </div>
+
+    <!-- Assistant panel: an honest placeholder (see the same change in DesktopLayout.vue).
+             There is no AI behind it; the assistant is a P8 item. -->
+    <div v-show="mobileMode === 'assistant'">
+      <div v-if="showAssistant" class="relative bg-grey-2 q-pa-sm">
+        <p class="q-mb-sm text-weight-medium">Assistant</p>
+        <p class="q-mb-none text-caption">
+          Not implemented yet. This panel is an empty placeholder - nothing here talks to a model, and no note content
+          is sent anywhere.
+        </p>
+      </div>
+    </div>
+  </div>
 </template>
 
 <script lang="ts">
@@ -117,63 +112,55 @@ export default defineComponent({
   props: {
     mobileMode: {
       type: String,
-      required: true
+      required: true,
     },
 
-   showSidebar: Boolean,
+    showSidebar: Boolean,
     showAssistant: Boolean,
 
     treeData: { type: Array as PropType<QTreeNode[]>, required: true },
     notesData: { type: Array as PropType<Note[]>, required: true },
     noteColumns: { type: Array as PropType<QTableColumn[]>, required: true },
 
-   selectedKeys: {
-    type: Array as PropType<string[] | null>,
-    default: null
+    selectedKeys: {
+      type: Array as PropType<string[] | null>,
+      default: null,
     },
     selectedNote: Array as PropType<Note[]>,
 
-    currentNote: Object
+    currentNote: Object,
 
     // P3.3: `editorClass` / `assistantClass` are gone - nothing ever passed them and nothing
     // read them (same change as in DesktopLayout.vue).
   },
 
-  emits: [
-    'update:selectedKeys',
-    'update:selectedNote',
-    'node-select',
-    'row-click',
-    'history'
-  ],
+  emits: ['update:selectedKeys', 'update:selectedNote', 'node-select', 'row-click', 'history'],
 
- 
   setup(_, { emit }) {
-
     const onTreeSelected = (key: string | null) => {
-        emit('update:selectedKeys',  key ? [key] : null)
-        emit('node-select', key)
-    }
+      emit('update:selectedKeys', key ? [key] : null);
+      emit('node-select', key);
+    };
 
     const onNoteSelected = (selection: any[]) => {
-        emit('update:selectedNote', selection)
-    }
+      emit('update:selectedNote', selection);
+    };
 
     const onRowClick = (...args: any[]) => {
-        emit('row-click', ...args)
-    }
+      emit('row-click', ...args);
+    };
 
     const handleHistory = () => {
-        emit('history')
-    }
+      emit('history');
+    };
 
     return {
-        formatShortDate,
-        onTreeSelected,
-        onNoteSelected,
-        onRowClick,
-        handleHistory
-    }
-    }
-})
+      formatShortDate,
+      onTreeSelected,
+      onNoteSelected,
+      onRowClick,
+      handleHistory,
+    };
+  },
+});
 </script>

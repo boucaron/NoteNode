@@ -15,13 +15,13 @@ export async function fetchNodeTrees() {
   const moveTree: QTreeNode[] = [];
 
   // 1. Create nodes ONCE
-  data.forEach(node => {
+  data.forEach((node) => {
     const treeNode: QTreeNode = {
       key: node.id,
       label: node.name,
       data: node,
       parentId: node.parentId ?? null,
-      children: []
+      children: [],
     };
 
     mainMap.set(treeNode.key, treeNode);
@@ -32,12 +32,12 @@ export async function fetchNodeTrees() {
       label: treeNode.label,
       data: treeNode.data,
       parentId: treeNode.parentId,
-      children: []
+      children: [],
     });
   });
 
   // 2. Build MAIN tree
-  mainMap.forEach(node => {
+  mainMap.forEach((node) => {
     if (!node.parentId) {
       mainTree.push(node);
     } else {
@@ -53,7 +53,7 @@ export async function fetchNodeTrees() {
   });
 
   // 3. Build MOVE tree (independent structure, safe copy)
-  moveMap.forEach(node => {
+  moveMap.forEach((node) => {
     if (!node.parentId) {
       moveTree.push(node);
     } else {
@@ -72,6 +72,6 @@ export async function fetchNodeTrees() {
     mainTree,
     mainMap,
     moveTree,
-    moveMap
+    moveMap,
   };
 }

@@ -1,42 +1,23 @@
 <template>
   <q-dialog v-model="renameNoteDialogVisible">
     <q-card style="width: 400px; max-width: 90vw">
-      <q-card-section class="text-h6">
-        Rename Note
-      </q-card-section>
+      <q-card-section class="text-h6"> Rename Note </q-card-section>
 
       <q-card-section>
-        <q-input
-          v-model="renameInput"
-          label="New Title"
-          filled
-        />
+        <q-input v-model="renameInput" label="New Title" filled />
       </q-card-section>
 
       <q-card-actions align="right">
-        <q-btn
-          dense
-          size="md"
-          flat
-          label="Cancel"
-          @click="cancelNoteRename"
-        />
+        <q-btn dense size="md" flat label="Cancel" @click="cancelNoteRename" />
 
-        <q-btn
-          dense
-          size="md"
-          flat
-          color="primary"
-          label="Confirm"
-          @click="confirmNoteRename"
-        />
+        <q-btn dense size="md" flat color="primary" label="Confirm" @click="confirmNoteRename" />
       </q-card-actions>
     </q-card>
   </q-dialog>
 </template>
 
 <script lang="ts">
-import { defineComponent, computed, ref, watch } from 'vue'
+import { defineComponent, computed, ref, watch } from 'vue';
 
 export default defineComponent({
   name: 'RenameNoteDialog',
@@ -44,22 +25,21 @@ export default defineComponent({
   props: {
     modelValue: {
       type: Boolean,
-      required: true
+      required: true,
     },
 
     title: {
       type: String,
-      default: ''
-    }
+      default: '',
+    },
   },
 
   emits: {
     'update:modelValue': (_value: boolean) => true,
-    confirm: (_title: string) => true
+    confirm: (_title: string) => true,
   },
 
   setup(props, { emit }) {
-
     /**
      * q-dialog needs a writable v-model.
      * Using computed getter/setter is the recommended pattern.
@@ -67,15 +47,15 @@ export default defineComponent({
     const renameNoteDialogVisible = computed<boolean>({
       get: () => props.modelValue,
       set: (value: boolean) => {
-        emit('update:modelValue', value)
-      }
-    })
+        emit('update:modelValue', value);
+      },
+    });
 
     /**
      * Local editing buffer.
      * User can type without mutating parent state.
      */
-    const renameInput = ref<string>('')
+    const renameInput = ref<string>('');
 
     /**
      * When dialog opens, preload current title.
@@ -84,26 +64,26 @@ export default defineComponent({
       () => props.modelValue,
       (visible: boolean) => {
         if (visible) {
-          renameInput.value = props.title ?? ''
+          renameInput.value = props.title ?? '';
         }
-      }
-    )
+      },
+    );
 
     const cancelNoteRename = (): void => {
-      emit('update:modelValue', false)
-    }
+      emit('update:modelValue', false);
+    };
 
     const confirmNoteRename = (): void => {
-      emit('confirm', renameInput.value)
-      emit('update:modelValue', false)
-    }
+      emit('confirm', renameInput.value);
+      emit('update:modelValue', false);
+    };
 
     return {
       renameNoteDialogVisible,
       renameInput,
       cancelNoteRename,
-      confirmNoteRename
-    }
-  }
-})
+      confirmNoteRename,
+    };
+  },
+});
 </script>

@@ -15,17 +15,9 @@
 
       <q-menu v-if="filteredSuggestions.length > 0">
         <q-list padding>
-          <q-item
-            v-for="o in filteredSuggestions"
-            :key="o.label"
-            clickable
-            @click="selectItem(o)"
-          >
+          <q-item v-for="o in filteredSuggestions" :key="o.label" clickable @click="selectItem(o)">
             <q-item-section avatar>
-              <q-icon
-                :name="getIcon(o)"
-                :color="o.loaded ? 'positive' : ''"
-              />
+              <q-icon :name="getIcon(o)" :color="o.loaded ? 'positive' : ''" />
             </q-item-section>
 
             <q-item-section>
@@ -39,7 +31,7 @@
 </template>
 
 <script lang="ts">
-import { defineComponent, PropType, computed } from 'vue'
+import { defineComponent, PropType, computed } from 'vue';
 
 export default defineComponent({
   name: 'SearchBar',
@@ -47,18 +39,18 @@ export default defineComponent({
   props: {
     modelValue: {
       type: String,
-      required: true
+      required: true,
     },
 
     filteredSuggestions: {
       type: Array as PropType<any[]>,
-      default: () => []
+      default: () => [],
     },
 
     getIcon: {
       type: Function as PropType<(item: any) => string>,
-      required: true
-    }
+      required: true,
+    },
   },
 
   emits: ['update:modelValue', 'search', 'select'],
@@ -66,23 +58,23 @@ export default defineComponent({
   setup(props, { emit }) {
     const localQuery = computed({
       get: () => props.modelValue,
-      set: (val: string) => emit('update:modelValue', val)
-    })
+      set: (val: string) => emit('update:modelValue', val),
+    });
 
     // q-input types its model-value payload as string | number | null (TS2322 otherwise)
     const onInput = (val: string | number | null) => {
-      emit('search', val === null || val === undefined ? '' : String(val))
-    }
+      emit('search', val === null || val === undefined ? '' : String(val));
+    };
 
     const selectItem = (item: any) => {
-      emit('select', item)
-    }
+      emit('select', item);
+    };
 
     return {
       localQuery,
       onInput,
-      selectItem
-    }
-  }
-})
+      selectItem,
+    };
+  },
+});
 </script>

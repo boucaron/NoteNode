@@ -3,6 +3,6 @@ export interface NoteAttachment {
   filename: string;
   sizeBytes: number;
   mimeType: string;
-  createdAt: string;   // ISO date string, corresponds to OffsetDateTime in Java
+  createdAt: string; // ISO date string, corresponds to OffsetDateTime in Java
   isDeleted: boolean;
 }

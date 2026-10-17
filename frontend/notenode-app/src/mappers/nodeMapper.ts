@@ -1,5 +1,5 @@
-import { QTreeNode } from 'quasar'
-import { NoteNode } from '../models/NoteNode'
+import { QTreeNode } from 'quasar';
+import { NoteNode } from '../models/NoteNode';
 
 export function toTreeNode(node: NoteNode, parentId: string | null): QTreeNode {
   return {
@@ -7,6 +7,6 @@ export function toTreeNode(node: NoteNode, parentId: string | null): QTreeNode {
     label: node.name,
     data: node,
     parentId,
-    children: []
-  }
+    children: [],
+  };
 }

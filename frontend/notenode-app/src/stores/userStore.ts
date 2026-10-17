@@ -4,16 +4,15 @@ interface UserMetadata {
   login: string;
   email: string;
   firstname: string;
-  lastname: string;  
+  lastname: string;
 }
 
 export const useUserStore = defineStore('user', {
-
   state: (): UserMetadata => ({
     login: '',
     email: '',
     firstname: '',
-    lastname: '',    
+    lastname: '',
   }),
 
   actions: {
@@ -34,7 +33,7 @@ export const useUserStore = defineStore('user', {
       this.login = '';
       this.email = '';
       this.firstname = '';
-      this.lastname = '';      
+      this.lastname = '';
     },
   },
 
