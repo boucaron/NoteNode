@@ -54,16 +54,16 @@ The agent records what the user reports; anything the agent did not see is label
 | 8 | type markdown (**use the word `p4walk`**), **Save** (Alt+W or the 💾 toolbar icon) → toast "Note saved successfully!", survives a reload | | |
 | 9 | save the **same** note twice → logs "still the same content - skipping", **no extra `note_history` row** | | |
 | 10 | **Rename note** (Alt+R or F2): title updates in table **and** editor expansion header | | |
-| 11 | **Move note** (menu Note → Move): a second tree opens; picking a node moves the note and selection follows (`findAndSelectNode`) | | |
+| 11 | **Move note** (menu Note → Move): a second tree opens; picking a node moves the note and selection follows (`findAndSelectNode`) | **FAIL (D-1)** — after the user saved a note / created a node, the Move dialog's tree was **missing the new node**; a full page reload makes it correct. Root cause under *Findings* | **FAIL** |
 | 12 | **Unsaved-changes guard**: edit, then click another note → "Unsaved Changes / Discard" dialog; Discard loads the other note | P2 removed the invalid `icon: 'warning'` key from both `$q.dialog` calls (checkpoint 3) — same dialog as before | |
-| 13 | **History** button: versions newest-first (INSERT/UPDATE/DELETE from the DB triggers); clicking a row renders that content read-only | `HistoryDialog` owns its **own** Vditor instance and its own dark CSS — the panel colour must match the editor's | |
+| 13 | **History** button: versions newest-first (INSERT/UPDATE/DELETE from the DB triggers); clicking a row renders that content read-only | `HistoryDialog` owns its **own** Vditor instance and its own dark CSS — the panel colour must match the editor's. **FAIL (D-2)** — clicking the **row** updates the preview, clicking the **selection checkbox** does not (the user expects the same effect). Root cause under *Findings* | **FAIL** (row-click OK, selection cell does not update the content) |
 | 14 | **Delete note** (Alt+D): gone from the table; the history dialog still shows its last (DELETE) version | delete only a scratch note | |
 | 15 | **Upload** (editor toolbar): pick an image → toast + `![name](/api/attachments/download/<sha>)` inserted **and the image renders** | works today because of the Vite dev proxy (the `/api`-relative assumption is P7.6) | |
 | 16 | upload the **same** file again → toast "File already exists, using existing entry", **same SHA** | dedup proof | |
 | 17 | **Attachments dialog** (heart icon): lists active attachments; selecting one inserts a link at the cursor | | |
 | 18 | **Search**: typing filters tree + current notes instantly; an FTS hit from `/api/notes/search` loads the owning node then opens the note | autocomplete glyphs are the P3.1 names `folder` / `description` / `help_outline` (a grep for the PrimeIcons-era pattern must stay 0, gotcha **G36**) | |
 | 19 | **Dark / day mode** and **font +/-/reset**: the Quasar theme **and** the Vditor theme both switch; the font size applies to the editor | vditor 3.11.3 pins `--panel-background-color: #24292e` upstream again while the app's own `.vditor--dark` CSS pins `#2F363D` (checkpoint 1) — check **editor, preview and the history dialog** | |
-| 20 | **Mobile** (< 768 px): drawer opens with the menu groups; the mode chip cycles Tree → Editor → (Assistant) | the drawer menu is now the **same** component as the desktop bar (`MenuList`, `variant="drawer"`, P3.3 `279bc8a`); `:mobile-mode` is no longer passed to `DesktopLayout` | |
+| 20 | **Mobile** (< 768 px): drawer opens with the menu groups; the mode chip cycles Tree → Editor → (Assistant) | the drawer menu is now the **same** component as the desktop bar (`MenuList`, `variant="drawer"`, P3.3 `279bc8a`); `:mobile-mode` is no longer passed to `DesktopLayout`. **FAIL (D-3)** — resizing the window down to the mobile layout shows **no editor** until the page is fully reloaded. Root cause under *Findings* | **FAIL** (needs a full reload) |
 | 21 | rich blocks render in preview: ```math (KaTeX), ```mermaid, ```graphviz, ```java | 3.11.3's **12** new `--callout-*` variables must be intact (checkpoint 2 — patched css `30a06e30fc9bfb…`, 48 552 B, 70 `callout` lines, patch `patches/vditor+3.11.3.patch`); KaTeX/Mermaid/Graphviz come from vditor's **default CDN**, so this step needs internet (G24: this box has it) | |
 | 22 | menu items show their shortcut tooltip | fixed in P3: must be **19 / 19 entries**, in the bar **and** in the drawer (`MenuList` renders `item.tooltip`; the last two gaps were `77129ed`) | |
 
@@ -85,7 +85,76 @@ swallowed on purpose; say which OS you tested the clipboard on, the macOS half w
 | 6 | `Login.vue` stopped calling `sessionStore.resetSession()` | **resolved by deletion** in P3.1 (D14) — the checkpoint is now "the Home Login button reaches Keycloak and comes back to `/browse`" | 1, 2, 3 | |
 | 7 | layouts: shadowed `formatShortDate` prop gone; `treeData` / `notesData` / `noteColumns` now `required: true` | P3.3 additionally dropped `editorClass` / `assistantClass` and the stray `:mobile-mode` binding → **watch the browser console for a missing-prop warning**, there must be none | 3, 4, 20 | |
 
+## Findings — root causes read out of the code (measured on `e0580eb`, not guessed)
+
+### D-1 — the Move-note dialog's tree is stale after a node create / rename / delete
+
+`scripts/shapes.sh`-style fact: **there are two trees in the SPA and only one of them is patched.**
+
+| Fact | Evidence |
+|---|---|
+| Both trees are built once, from one request | `Browse.vue:1024-1055` `loadNodeNodes()` destructures `fetchNodeTrees()` into `treeData`/`nodeMap` **and** `moveNoteTreeData`/`moveNoteNodeMap` (declared `Browse.vue:329-332`) |
+| `loadNodeNodes()` is called only from `handleRefresh()` (`Browse.vue:723-726`), which is called from `onMounted` (`:797`) and the menu item *Node → Refresh* (`:413`) | grep `loadNodeNodes` → 5 hits: `725`, `797`, `1024`, `2155`, `2158` |
+| Node **create** patches only the main tree | `confirmNewNode` `Browse.vue:1669-1712`: `nodeMap.set(...)` + `treeData.unshift(...)` / `updateNewNodeAppendChild(parent, …)` (`:1646-1667`) — no `moveNote*` touch |
+| Node **rename** patches only the main map | `updateTreeNodeField` `:1743-1757` (reads `nodeMap` only), called by `confirmNodeRename` `:1761+` |
+| Node **delete** patches only the main tree | `TreeService.removeNode({ treeData, nodeMap })` `:1838-1855` + `nodeMap.delete(key)` — `services/treeService.ts:5` |
+
+Consequences, in increasing badness: the Move dialog **misses newly created nodes**, shows **old
+labels** for renamed nodes, and still **offers deleted nodes** — so `PATCH /api/notes/{id}/move/{deletedParentId}`
+is reachable (`confirmMoveNote` `:1375-1443` uses `moveNoteNodeSelected.value.data.id` straight from that stale tree).
+A full page reload fixes it because `onMounted → handleRefresh → loadNodeNodes` rebuilds both trees.
+
+*Fix shape:* stop keeping two trees. `treeStore` + `treeOps.ts` (single tree, single map, the Move
+dialog renders a view of the same map) is exactly **P4.4**, and this is the R5 risk in the plan.
+An interim hotfix is possible (call `loadNodeNodes()` again after every node CRUD) but it re-fetches
+the whole tree per CRUD and leaves the two-tree design in place.
+
+### D-2 — History dialog: the selection checkbox does not update the preview
+
+| Fact | Evidence |
+|---|---|
+| The table is selectable | `HistoryDialog.vue:15-17` `selection="single"` + `v-model:selected="selectedHistoryEntry"` |
+| The preview is written **only** by the row-click handler | `onRowHistorySelect` `:250-257` → `vditorHistoryInstance.value?.setValue(row.content)`; bound at `:17` `@row-click` |
+| Nothing watches the selection | the file has exactly two `watch` calls: `:266` on `historyDialogVisible`, `:272` on `props.isDark` — **no watcher on `selectedHistoryEntry`** |
+| The row-click handler never writes `selectedHistoryEntry` either | `:250-257` body (so the two selection paths never converge: checkbox → state changes, preview does not; row → preview changes, selection may not) |
+
+*Fix shape:* one source of truth — either the row-click sets `selectedHistoryEntry`, or a
+`watch(selectedHistoryEntry, …)` performs the `setValue`. `HistoryDialog.vue` is **P4.7**'s file
+(it also has to drop 304 → ≤ 250 lines and consume `vditorConfig.ts` instead of its own 40-line
+toolbar array).
+
+### D-3 — resizing across the 768 px boundary shows an empty editor until a full reload
+
+| Fact | Evidence |
+|---|---|
+| **Both** layouts are mounted at the same time; only CSS hides one | `Browse.vue` template renders `DesktopLayout` then `MobileLayout` with no `v-if`; the roots are `DesktopLayout.vue:2` `.gt-sm` and `MobileLayout.vue:2` `.lt-md` (Quasar visibility classes, not conditional rendering) |
+| There are two editor containers | `DesktopLayout.vue:91` `<div id="vditor">` and `MobileLayout.vue:84` `<div id="vditorMobile">` (`HistoryDialog.vue:27` is a third, `#vditorHistory`) |
+| Vditor is created **once**, from a snapshot of the screen class | `Browse.vue:944-946` `const isMobile = $q.screen.lt.md; const toolbar = isMobile ? mobileToolbar : desktopToolbar; const vditorInstanceName = isMobile ? 'vditorMobile' : 'vditor'` → `new Vditor(vditorInstanceName, {…})` at `:948`, inside `onMounted` (`:795`) |
+
+So the instance stays bound to whichever container was current **at mount time**; after resizing,
+the visible container is the other, untouched one — empty until a reload runs `onMounted` with the
+other snapshot. Symmetric: start narrow and widen and the desktop editor is empty. The toolbar is
+frozen by the same snapshot (the mobile toolbar array is never applied after a resize) — which is
+also why §8.1 wants one `vditorConfig.ts` with `desktopToolbar()` / `mobileToolbar()`.
+
+*Fix shape:* the editor must be (re)initialised when the active layout changes — that is
+**P4.2** (`useLayoutPanels.ts`, the one place that knows which layout is active) + **P4.6**
+(`useMarkdownEditor.ts` exposing an init-for-container-id step). An interim hotfix is a watcher on
+`$q.screen.lt.md` that destroys the instance and re-creates it into the other container with the
+current note's content — same effect the manual reload has today.
+
+## Where these three get fixed (decision **D18**, owed by the user)
+
+| Option | What it means |
+|---|---|
+| **A (recommended)** | a **Stage 0.5 defect window on `master`, before the branch is cut**: D-2 (small, self-contained in `HistoryDialog.vue`), D-3 interim re-init watcher, D-1 interim tree refresh — each its own commit with the full gate block + a capture pair, and each recorded in `smoke-ui.md` as an intentional behaviour change. P4 then starts from a UI whose defects are known-good and the P4 exit gate compares against *fixed* behaviour |
+| **B** | record the three as known defects and fix them **inside** the owning extraction PRs (D-1 → P4.4, D-3 → P4.2+P4.6, D-2 → P4.7). Keeps every P4 commit behaviour-preserving, but the phase carries three behaviour changes mixed into refactors and §8.3's "zero behavioural diff" needs three named exceptions |
+| **C** | A for D-2/D-3, and **D-1 waits for P4.4** because its real fix is the single-tree `treeStore` and an interim hotfix would be thrown away by that PR |
+
 ## Post-walk capture pair (must be taken immediately after the last step)
+
+
+
 
 `scripts/smoke.sh --save` (then rename) + `SHAPE_LABEL=p4-pre-bearer scripts/shapes.sh --token … --save`
 → `smoke-20261017-p4-pre-anonymous.txt`, `auth-shapes-20261017-p4-pre-bearer.txt`.
@@ -100,7 +169,13 @@ chain** and must show line 1 only.
 
 ## Gate 4 outcome after this run
 
-To write in the closing commit: **gate 4 = itemised 22-step walk RUN on `231a776` /
+To write in the closing commit: **gate 4 = itemised 22-step walk RUN on `master` at
+`e0580eb` (tree = `v0.2.1` + `76b3fe8` + `d96307a` + `981b5e6` + `231a776`) /
 Boot 4.1.1 + Tomcat 11.0.27 + Hibernate 7.4.5 + Jackson 3 + Quasar 2.35.1 + Vite 8.3.4 + Pinia 4.1.0 +
-vue 3.5.44 + patched vditor 3.11.3**, x/22 OK, y FAIL (list), and **D13 CLOSED**; the P4 exit gate
-then re-runs this same sheet and must show **zero behavioural diff** (§8.3).
+vue 3.5.44 + patched vditor 3.11.3**, x/22 OK, **3 FAIL so far — steps 11 (D-1), 13 (D-2), 20 (D-3),
+all three pre-existing, none of them caused by P4 (nothing of P4 has been written yet)** — and
+**D13 CLOSED**; the P4 exit gate then re-runs this same sheet and must show **zero behavioural diff**
+except for whatever D18 decides to fix, recorded in `smoke-ui.md` in the same commit.
+
+**Still owed from the user:** the results of steps 1–10, 12, 14–19, 21, 22 and the 7 checkpoints —
+and which action preceded the Move-dialog gap in D-1 (creating a node, or saving a note).

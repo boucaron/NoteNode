@@ -8,7 +8,7 @@
 > [baseline/smoke-ui.md](baseline/smoke-ui.md) (the 22-step walk),
 > [baseline/diff-20261017-p2-verification.txt](baseline/diff-20261017-p2-verification.txt) (the 7
 > P2-era UI checkpoints).
-> Status line (update it at every step): **`Stage 0.1 done (231a776) + 0.3a pre-walk capture pair taken 21:10 → next = Stage 0.2, the 22-step UI walk, which needs the user at the browser`**
+> Status line (update it at every step): **`Stage 0.1 + 0.3a done · Stage 0.2 walk IN PROGRESS: steps 11 / 13 / 20 FAILed with three PRE-EXISTING defects (D-1 stale move-tree, D-2 history selection, D-3 editor after resize) — root-caused in the walk sheet · waiting on the rest of the walk and on decision D18 (where the three get fixed)`**
 
 ---
 
@@ -126,6 +126,26 @@ Also re-run the **7 P3 click-throughs** (they were 7/7 in `diff-20261017-p3-veri
 **0.3 Post-walk capture pair = the new P4 reference chain:** `scripts/smoke.sh --save` → `smoke-20261017-p4-prewalk-anonymous.txt` … order: capture **immediately before** the walk (`…-p4-beforewalk-*`) and **immediately after** (`…-p4-pre-anonymous.txt` + `auth-shapes-20261017-p4-pre-bearer.txt` via a fresh `client_credentials` token, §F.3). Diff after-vs-before → record which probes moved and why (data). **From here to the merge, every step diffs against the previous capture in the chain, header line only.** Note in the record if a fixture UUID became invalid (a deleted note) — then re-point with `SHAPE_NODE_UUID=… SHAPE_NOTE_UUID=…` and say so in the file.
 
 **0.4 Commit:** the walk record + both capture pairs + `docs(handoff+plan)` closing **D13** in HANDOFF §0.3 R2, the §13 UI-gate row in `MASTER_PLAN`, and this file's §I log row.
+
+**0.5 `D18` — the three defects the walk found (all pre-existing, root causes in
+[`ui-walk-20261017-p4-pre.txt`](baseline/ui-walk-20261017-p4-pre.txt) §Findings).** **D-1** the Move-note
+dialog tree is a **second copy** built only by `loadNodeNodes()` (`Browse.vue:1024-1055`) while node
+create/rename/delete patch only `treeData`/`nodeMap` (`:1669-1712`, `:1743-1757`, `TreeService.removeNode`
+at `:1838-1855`) → new nodes missing, old labels, **deleted nodes still offered for a move**.
+**D-2** `HistoryDialog` writes the preview only from `@row-click` (`:17`, `:250-257`) and has **no watcher
+on `selectedHistoryEntry`** (`:16`), so the checkbox selection does nothing. **D-3** both layouts are
+always mounted (`#vditor` `DesktopLayout.vue:91`, `#vditorMobile` `MobileLayout.vue:84`) but Vditor is
+built **once** from the mount-time `$q.screen` snapshot (`Browse.vue:944-948`) → crossing 768 px shows an
+empty editor and a frozen toolbar until a reload. Options **A / B / C** are written out in the walk sheet.
+**The plan's lean (to confirm with the user):** put the fix commits at the **front of
+`p4/split-browse`, before P4.1**, one commit per defect, each with the full gate block + a capture
+pair, each written into `smoke-ui.md` as an intentional behaviour change — so a fix never rides inside
+a refactor commit. **D-2** = a 3-line fix (one watcher on `selectedHistoryEntry`). **D-3** = the early
+one, because mobile mode has to be testable for every later step: watch the active layout and re-init
+Vditor into the other container (P4.2 owns "which layout is active", P4.6 then formalises it through
+`useMarkdownEditor` / `vditorConfig`). **D-1 = do NOT hotfix**: the honest fix is one tree, not two, and
+that is P4.4's `treeStore` + `treeOps.ts` (risk **R5**); hot-fixing it here would be deleted by that PR.
+Until then, `Node → Refresh` is the workaround and it is written in `smoke-ui.md` step 11.
 
 ### Stage 1 — cut the branch
 
@@ -283,6 +303,7 @@ Verified already: `application-dev.yaml:17` = `client-secret:` under `client:` (
 | 0.1 plan committed | `231a776` (docs only) | n/a — no code touched | — | 28 | HANDOFF R2/R4 + docs/README rows in the same commit |
 | 0.3a **pre-walk** pair taken 21:10 (so the walk's "before" side is fresh) | next commit | `stack.sh status`: all five up, backend still pid **31268** | `smoke-20261017-p4-beforewalk-anonymous.txt` + `auth-shapes-20261017-p4-beforewalk-bearer.txt`, each vs its `postp3` side = **line 1 only** → today's data state == the P3-era state | 28 | token grant HTTP 200 / `expires_in 300`, secret never printed |
 | 0.2 UI walk (D13 closed) | | | record sheet **created**: `ui-walk-20261017-p4-pre.txt` (22 steps + the 7 P2-era checkpoints + the post-walk table) | | user-driven, 22/22 target |
+| 0.2 walk IN PROGRESS — 3 FAILs recorded, root causes measured | next commit | n/a (no code changed) | findings section D-1 / D-2 / D-3 with `file:line` evidence | | steps 11, 13, 20; **all pre-existing**; steps 1–10, 12, 14–19, 21, 22 still owed |
 | 0.3 pre/post-walk pairs | | | pre side done (0.3a); post side after the walk | | data drift expected |
 | 1 branch cut | `p4/split-browse` from | | | | |
 | 2 `P4.0` prettier | | | | | D17 answer: |
