@@ -5,7 +5,7 @@
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
-        <version>3.5.16</version> <!-- Use the latest version -->
+        <version>4.1.1</version> <!-- latest GA; 4.2.0-M2 is a milestone - do not use (decision D2) -->
         <relativePath/> <!-- Look for the parent POM online -->
     </parent>
 
@@ -16,15 +16,13 @@
     <name>NoteNode BackEnd</name>
     <description>Is it really needed?</description>
     <properties>
-        <java.version>17</java.version>
-        <spring.boot.version>3.5.15</spring.boot.version>        
-
-        <log4j2.version>2.25.4</log4j2.version>
+        <java.version>17</java.version> <!-- kept for P1 (decision D1); 21 LTS revisited in P5 -->
     </properties>
     <dependencies>
         <dependency>
             <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-web</artifactId>
+            <artifactId>spring-boot-starter-webmvc</artifactId>
+            <!-- spring-boot-starter-web is deprecated in Boot 4.x in favour of starter-webmvc -->
         </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>
@@ -52,8 +50,9 @@
             <artifactId>spring-boot-starter-security</artifactId>
         </dependency>
         <dependency>
-            <groupId>org.springframework.security</groupId>
-            <artifactId>spring-security-oauth2-resource-server</artifactId>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-oauth2-resource-server</artifactId>
+            <!-- replaces the hand-declared org.springframework.security:spring-security-oauth2-resource-server -->
         </dependency>
 
 <!-- MINIO -->
@@ -62,7 +61,9 @@
             <artifactId>minio</artifactId>
             <version>8.6.0</version>
         </dependency>
-       <!-- Required HTTP stack -->
+       <!-- Required HTTP stack. Boot 4.1.1 does NOT manage okhttp/okio in its BOM
+            (checked in spring-boot-dependencies-4.1.1.pom), so the pins MinIO 8.6.0 needs
+            are kept; re-verify with ./mvnw dependency:tree after every Boot bump. -->
         <dependency>
             <groupId>com.squareup.okhttp3</groupId>
             <artifactId>okhttp</artifactId>
@@ -90,7 +91,7 @@
             <plugin>
                 <groupId>org.owasp</groupId>
                 <artifactId>dependency-check-maven</artifactId>
-                <version>12.2.2</version> <!-- Use latest stable version -->
+                <version>13.0.0</version>
                 <executions>
                     <execution>
                         <phase>verify</phase> 
