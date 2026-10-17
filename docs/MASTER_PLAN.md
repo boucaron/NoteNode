@@ -186,6 +186,27 @@ NoteNode is a **pure PoC today** (single user, no tests, no CI, secrets in the r
 4. Tree + notes + attachments + history round-trip verified in the browser via the Vite proxy.
 5. Commit `chore(backend): spring boot 4.1.1` tagged `v0.2.0-backend4`.
 
+### 5.5 P1 status — started on branch `p1/spring-boot-4.1.1` (2026-10-17)
+
+| P1 item | State | Evidence / note |
+|---|---|---|
+| §5.1 `pom.xml` upgrade | **done** — `87fdffa` | parent `4.1.1`, `starter-web` → `starter-webmvc`, `spring-boot-starter-oauth2-resource-server`, `<spring.boot.version>` + `<log4j2.version>` deleted, dependency-check `13.0.0` |
+| `./mvnw -DskipTests compile` | **green** (3× re-run, last one after the EOL renormalisation) | 27 sources, javac `release 17` |
+| Dependency sanity | **done** | `dependency:tree`: Spring Framework `7.0.9`, Spring Security `7.1.1`, Hibernate `7.4.5`, MinIO `8.6.0`; no `starter-web` remnant. `okhttp 4.12.0` / `okio 3.9.0` pins **kept** — `spring-boot-dependencies:4.1.1` does not manage them (checked the BOM pom), MinIO needs them |
+| §5.2 `application.yaml` property renames | **not needed** | every key used (`server.servlet.session.cookie.*`, `spring.servlet.multipart.*`, `spring.jpa.hibernate.ddl-auto`, `spring.sql.init.mode`, `spring.security.oauth2.client.*`, `…resourceserver.jwt.issuer-uri`, `spring.profiles.active`) is present in the `spring-configuration-metadata.json` of the resolved 4.1.1 jars; the only “missing” ones are map-keyed groups (`spring.jpa.properties.*`, `…client.registration.<id>.*`), exactly as in 3.5.x |
+| §5.2 explicit `PostgreSQLDialect` | **kept for now** | `org.hibernate.dialect.PostgreSQLDialect` still exists in `hibernate-core-7.4.5.Final.jar`; dropping it only pays off once the app really boots against the dump (§5.2 “auto-detect” claim is untested here) |
+| §5.3 code cleanups | **done** — `56a3413` | AuthController cookie experiment + dead map removed (endpoint contract and payload shapes unchanged), `permitAll("/unauthenticated")` deleted, `/notes/sorted` log `INFO`→`DEBUG`, `UnauthorizedException` kept with a “wire me in P5” javadoc |
+| §5.1 add `starter-validation` / `starter-actuator` / `starter-flyway` | **deferred to P5 / P6 (deviation)** | deliberately *not* added in P1: they change runtime behaviour (Flyway would fight `spring.sql.init` + `ddl-auto: validate`, actuator changes the filter-chain surface) and P1’s rule is “one variable at a time” |
+| repo EOL consistency | **done** — `dbfc59b`, `36e211f` | 64 files stored CRLF/mixed before `.gitattributes` existed; now `i/lf w/lf` for all text except the four Windows helpers that must stay CRLF (`mvnw.cmd`, `script.bat`, `scriptKeycloak.bat`, `setup/dumps/backup.bat`). Line-ending only (`git diff -w` on that commit is empty) |
+| bootstrap gap found while running the app | **fixed in `a406dab`** | `setup/sql/script.bat` never applied `attachmentsSchema.SQL`; the backend stops with `Schema validation: missing table [notenode_attachments]`. The live local DB has only `note`, `note_history`, `notenode`, `notenode_history` |
+| Gate 1 `./mvnw -q clean verify` | **not run** | OWASP `dependency-check` needs `NVD_API_KEY` (G8) to be useful |
+| Gate 2 `spring-boot:run` | **attempted, blocked** | it now reaches Hibernate schema validation and dies on the missing `notenode_attachments` table (Postgres **is** listening on 5432, PID 7448; Keycloak `8081` / MinIO `9000` / Vite `5173` are not). Good news: datasource wiring, all 4 JPA entity mappings and the profile/config binding work under Boot 4 — the failure is a data/schema gap, not a Boot-4 regression |
+| Gate 3 `scripts/smoke.sh` diff vs baseline | **blocked** | needs the P0 baseline captured first (P0 sign-off item 1) and port 8080 freed from `python.exe` (PID 6900, G3) — run the backend with `--server.port=8085` instead |
+| Gate 4 browser round-trip | **blocked** | same as above |
+| Tag `v0.2.0-backend4` | **not created** | gate not passed yet |
+
+**To finish P1:** (1) `psql -U postgres -d notenode -f attachmentsSchema.SQL` (or re-run `script.bat`) or restore a dump, (2) start Keycloak + MinIO, (3) capture the P0 smoke baseline **before** the switch is declared done — strictly the order is baseline-then-P1, so re-run `scripts/smoke.sh --save` from `v0.1.1` (`git stash`-free: check out `v0.1.1`, run, come back) or accept a `v0.1.1`-code baseline since P1 has not changed any endpoint, (4) `./mvnw spring-boot:run -Dspring-boot.run.arguments=--server.port=8085` + `BASE_URL=http://localhost:8085 scripts/smoke.sh --save` and diff the two snapshots, (5) `./mvnw -q clean verify`, (6) tag `v0.2.0-backend4`.
+
 ---
 
 ## 6. P2 — Frontend toolchain upgrade (1–2 days)
