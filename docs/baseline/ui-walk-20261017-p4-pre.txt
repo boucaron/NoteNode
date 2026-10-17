@@ -44,28 +44,28 @@ The agent records what the user reports; anything the agent did not see is label
 
 | # | Step | What changed since the checklist was written — check exactly this | Result |
 |---|---|---|---|
-| 1 | `/` Home: card renders, image loads, **Login** button visible | Login is no longer a router push — it calls `sessionStore.redirectToLogin(origin + '/browse')` (P3.1, `57f116e`) | |
-| 2 | Login → backend OAuth2 → Keycloak page (not a NotFound) | the 3 s delay is gone (`VITE_LOGIN_REDIRECT_DELAY_MS`, default **0**): the redirect must be **immediate** (P3.2, `50b39c6`) | |
-| 3 | land on `/browse`: tree loads (`/api/notenodes/active` 200), breadcrumb empty, editor shows | one router guard on `/api/check-auth` (P3.2, `02cda91`) | |
-| 4 | click a tree node → notes table fills; an empty node gives an empty table, **no** error dialog | the old always-true `!nodeSelected` test was dropped in P2 — this guard is real now | |
-| 5 | **New node** (menu Node → New): appears under the selected parent; survives a page reload | use the `P4WALK` node as the parent | |
-| 6 | **Rename node** / **Delete node**: label updates without reload; delete removes the subtree | `Node → Rename` and `Node → Delete` tooltips were added in `77129ed`; they have **no hotkey on purpose** (Alt+R / Alt+D belong to notes). Delete **only the scratch subtree**, never the fixture node (⚠️ P5.3 will turn node delete into soft delete) | |
-| 7 | **New note** (Alt+N): dialog → note appears in the table, editor empty, selection set | the two `currentNote.value !== undefined` guards are real since P2 (checkpoint 4) | |
-| 8 | type markdown (**use the word `p4walk`**), **Save** (Alt+W or the 💾 toolbar icon) → toast "Note saved successfully!", survives a reload | | |
-| 9 | save the **same** note twice → logs "still the same content - skipping", **no extra `note_history` row** | | |
-| 10 | **Rename note** (Alt+R or F2): title updates in table **and** editor expansion header | | |
+| 1 | `/` Home: card renders, image loads, **Login** button visible | Login is no longer a router push — it calls `sessionStore.redirectToLogin(origin + '/browse')` (P3.1, `57f116e`)| **OK** (user-reported batch) |
+| 2 | Login → backend OAuth2 → Keycloak page (not a NotFound) | the 3 s delay is gone (`VITE_LOGIN_REDIRECT_DELAY_MS`, default **0**): the redirect must be **immediate** (P3.2, `50b39c6`)| **OK** (user-reported batch) |
+| 3 | land on `/browse`: tree loads (`/api/notenodes/active` 200), breadcrumb empty, editor shows | one router guard on `/api/check-auth` (P3.2, `02cda91`)| **OK** (user-reported batch) |
+| 4 | click a tree node → notes table fills; an empty node gives an empty table, **no** error dialog | the old always-true `!nodeSelected` test was dropped in P2 — this guard is real now| **OK** (user-reported batch) |
+| 5 | **New node** (menu Node → New): appears under the selected parent; survives a page reload | use the `P4WALK` node as the parent| **OK** (user-reported batch) |
+| 6 | **Rename node** / **Delete node**: label updates without reload; delete removes the subtree | `Node → Rename` and `Node → Delete` tooltips were added in `77129ed`; they have **no hotkey on purpose** (Alt+R / Alt+D belong to notes). Delete **only the scratch subtree**, never the fixture node (⚠️ P5.3 will turn node delete into soft delete)| **OK** (user-reported batch) |
+| 7 | **New note** (Alt+N): dialog → note appears in the table, editor empty, selection set | the two `currentNote.value !== undefined` guards are real since P2 (checkpoint 4)| **OK** (user-reported batch) |
+| 8 | type markdown (**use the word `p4walk`**), **Save** (Alt+W or the 💾 toolbar icon) → toast "Note saved successfully!", survives a reload | | **OK** (user-reported batch) |
+| 9 | save the **same** note twice → logs "still the same content - skipping", **no extra `note_history` row** | | **OK** (user-reported batch) |
+| 10 | **Rename note** (Alt+R or F2): title updates in table **and** editor expansion header | | **OK** (user-reported batch) |
 | 11 | **Move note** (menu Note → Move): a second tree opens; picking a node moves the note and selection follows (`findAndSelectNode`) | **FAIL (D-1)** — after the user saved a note / created a node, the Move dialog's tree was **missing the new node**; a full page reload makes it correct. Root cause under *Findings* | **FAIL** |
-| 12 | **Unsaved-changes guard**: edit, then click another note → "Unsaved Changes / Discard" dialog; Discard loads the other note | P2 removed the invalid `icon: 'warning'` key from both `$q.dialog` calls (checkpoint 3) — same dialog as before | |
+| 12 | **Unsaved-changes guard**: edit, then click another note → "Unsaved Changes / Discard" dialog; Discard loads the other note | P2 removed the invalid `icon: 'warning'` key from both `$q.dialog` calls (checkpoint 3) — same dialog as before| **OK** (user-reported batch) |
 | 13 | **History** button: versions newest-first (INSERT/UPDATE/DELETE from the DB triggers); clicking a row renders that content read-only | `HistoryDialog` owns its **own** Vditor instance and its own dark CSS — the panel colour must match the editor's. **FAIL (D-2)** — clicking the **row** updates the preview, clicking the **selection checkbox** does not (the user expects the same effect). Root cause under *Findings* | **FAIL** (row-click OK, selection cell does not update the content) |
-| 14 | **Delete note** (Alt+D): gone from the table; the history dialog still shows its last (DELETE) version | delete only a scratch note | |
-| 15 | **Upload** (editor toolbar): pick an image → toast + `![name](/api/attachments/download/<sha>)` inserted **and the image renders** | works today because of the Vite dev proxy (the `/api`-relative assumption is P7.6) | |
-| 16 | upload the **same** file again → toast "File already exists, using existing entry", **same SHA** | dedup proof | |
-| 17 | **Attachments dialog** (heart icon): lists active attachments; selecting one inserts a link at the cursor | | |
-| 18 | **Search**: typing filters tree + current notes instantly; an FTS hit from `/api/notes/search` loads the owning node then opens the note | autocomplete glyphs are the P3.1 names `folder` / `description` / `help_outline` (a grep for the PrimeIcons-era pattern must stay 0, gotcha **G36**) | |
-| 19 | **Dark / day mode** and **font +/-/reset**: the Quasar theme **and** the Vditor theme both switch; the font size applies to the editor | vditor 3.11.3 pins `--panel-background-color: #24292e` upstream again while the app's own `.vditor--dark` CSS pins `#2F363D` (checkpoint 1) — check **editor, preview and the history dialog** | |
+| 14 | **Delete note** (Alt+D): gone from the table; the history dialog still shows its last (DELETE) version | delete only a scratch note| **OK** (user-reported batch) |
+| 15 | **Upload** (editor toolbar): pick an image → toast + `![name](/api/attachments/download/<sha>)` inserted **and the image renders** | works today because of the Vite dev proxy (the `/api`-relative assumption is P7.6)| **OK** (user-reported batch) |
+| 16 | upload the **same** file again → toast "File already exists, using existing entry", **same SHA** | dedup proof| **OK** (user-reported batch) |
+| 17 | **Attachments dialog** (heart icon): lists active attachments; selecting one inserts a link at the cursor | | **OK** (user-reported batch) |
+| 18 | **Search**: typing filters tree + current notes instantly; an FTS hit from `/api/notes/search` loads the owning node then opens the note | autocomplete glyphs are the P3.1 names `folder` / `description` / `help_outline` (a grep for the PrimeIcons-era pattern must stay 0, gotcha **G36**)| **OK** (user-reported batch) |
+| 19 | **Dark / day mode** and **font +/-/reset**: the Quasar theme **and** the Vditor theme both switch; the font size applies to the editor | vditor 3.11.3 pins `--panel-background-color: #24292e` upstream again while the app's own `.vditor--dark` CSS pins `#2F363D` (checkpoint 1) — check **editor, preview and the history dialog**| **OK** (user-reported batch) |
 | 20 | **Mobile** (< 768 px): drawer opens with the menu groups; the mode chip cycles Tree → Editor → (Assistant) | the drawer menu is now the **same** component as the desktop bar (`MenuList`, `variant="drawer"`, P3.3 `279bc8a`); `:mobile-mode` is no longer passed to `DesktopLayout`. **FAIL (D-3)** — resizing the window down to the mobile layout shows **no editor** until the page is fully reloaded. Root cause under *Findings* | **FAIL** (needs a full reload) |
-| 21 | rich blocks render in preview: ```math (KaTeX), ```mermaid, ```graphviz, ```java | 3.11.3's **12** new `--callout-*` variables must be intact (checkpoint 2 — patched css `30a06e30fc9bfb…`, 48 552 B, 70 `callout` lines, patch `patches/vditor+3.11.3.patch`); KaTeX/Mermaid/Graphviz come from vditor's **default CDN**, so this step needs internet (G24: this box has it) | |
-| 22 | menu items show their shortcut tooltip | fixed in P3: must be **19 / 19 entries**, in the bar **and** in the drawer (`MenuList` renders `item.tooltip`; the last two gaps were `77129ed`) | |
+| 21 | rich blocks render in preview: ```math (KaTeX), ```mermaid, ```graphviz, ```java | 3.11.3's **12** new `--callout-*` variables must be intact (checkpoint 2 — patched css `30a06e30fc9bfb…`, 48 552 B, 70 `callout` lines, patch `patches/vditor+3.11.3.patch`); KaTeX/Mermaid/Graphviz come from vditor's **default CDN**, so this step needs internet (G24: this box has it)| **OK** (user-reported batch) |
+| 22 | menu items show their shortcut tooltip | fixed in P3: must be **19 / 19 entries**, in the bar **and** in the drawer (`MenuList` renders `item.tooltip`; the last two gaps were `77129ed`)| **OK** (user-reported batch) |
 
 **Bonus rows the P3 walk covered and this walk should re-confirm** (`diff-20261017-p3-verification.txt` §5):
 `Help → Documentation` opens `/help` and Back returns · `/nope` renders `NotFoundPage` · the assistant
@@ -77,13 +77,13 @@ swallowed on purpose; say which OS you tested the clipboard on, the macOS half w
 
 | # | P2 checkpoint | Status after P3 — what to look at now | Covered by step | Result |
 |---|---|---|---|---|
-| 1 | vditor 3.11.3 `.vditor--dark` panel colour (`#24292e` upstream vs the app's `#2F363D`) | unchanged by P3 | 19 | |
-| 2 | 12 new `--callout-*` variables (the patch must not delete them) | patch regenerated by hunk in P2.5, still applied (`30a06e30…`) | 21 | |
-| 3 | the two "Unsaved Changes" dialogs lost their invalid `icon: 'warning'` key | unchanged by P3 | 12 | |
-| 4 | `currentNote.value` guards became real, `!nodeSelected` dropped | unchanged by P3 | 4, 7, 8, 10 | |
-| 5 | `Footer` no longer registered in `App.vue` (was dead code) | **resolved by deletion** in P3.1 (D7) — `App.vue` 12–18 is now only the comment explaining it; nothing should render | 1, 3 | |
-| 6 | `Login.vue` stopped calling `sessionStore.resetSession()` | **resolved by deletion** in P3.1 (D14) — the checkpoint is now "the Home Login button reaches Keycloak and comes back to `/browse`" | 1, 2, 3 | |
-| 7 | layouts: shadowed `formatShortDate` prop gone; `treeData` / `notesData` / `noteColumns` now `required: true` | P3.3 additionally dropped `editorClass` / `assistantClass` and the stray `:mobile-mode` binding → **watch the browser console for a missing-prop warning**, there must be none | 3, 4, 20 | |
+| 1 | vditor 3.11.3 `.vditor--dark` panel colour (`#24292e` upstream vs the app's `#2F363D`) | unchanged by P3 | 19| **OK** (user-reported batch) |
+| 2 | 12 new `--callout-*` variables (the patch must not delete them) | patch regenerated by hunk in P2.5, still applied (`30a06e30…`) | 21| **OK** (user-reported batch) |
+| 3 | the two "Unsaved Changes" dialogs lost their invalid `icon: 'warning'` key | unchanged by P3 | 12| **OK** (user-reported batch) |
+| 4 | `currentNote.value` guards became real, `!nodeSelected` dropped | unchanged by P3 | 4, 7, 8, 10| **OK** (user-reported batch) |
+| 5 | `Footer` no longer registered in `App.vue` (was dead code) | **resolved by deletion** in P3.1 (D7) — `App.vue` 12–18 is now only the comment explaining it; nothing should render | 1, 3| **OK** (user-reported batch) |
+| 6 | `Login.vue` stopped calling `sessionStore.resetSession()` | **resolved by deletion** in P3.1 (D14) — the checkpoint is now "the Home Login button reaches Keycloak and comes back to `/browse`" | 1, 2, 3| **OK** (user-reported batch) |
+| 7 | layouts: shadowed `formatShortDate` prop gone; `treeData` / `notesData` / `noteColumns` now `required: true` | P3.3 additionally dropped `editorClass` / `assistantClass` and the stray `:mobile-mode` binding → **watch the browser console for a missing-prop warning**, there must be none | 3, 4, 20| **OK** (user-reported batch) |
 
 ## Findings — root causes read out of the code (measured on `e0580eb`, not guessed)
 
@@ -164,18 +164,47 @@ chain** and must show line 1 only.
 
 | File | Diff vs the pre-walk pair | Result / which probes moved |
 |---|---|---|
-| `smoke-20261017-p4-pre-anonymous.txt` | | |
-| `auth-shapes-20261017-p4-pre-bearer.txt` | | |
+| `smoke-20261017-p4-pre-anonymous.txt` (21:44:24) | vs `smoke-20261017-p4-beforewalk-anonymous.txt` (21:10:25) | diff **exit 1, one hunk, line 1 only** (the timestamp) — all 11 anonymous probes still `401`, no code drift |
+| `auth-shapes-20261017-p4-pre-bearer.txt` (21:44:19) | vs `auth-shapes-20261017-p4-beforewalk-bearer.txt` | diff **exit 1, two hunks, 3 of 11 probes moved, all three are DATA written by the walk (G27)**: `/notenodes/active` 148 → **311 B** (`b7baa4cc…` → `e0769a59…`), `/notes/sorted` 577 → **879 B** (`643a29ee…` → `f39b552a…`), `/attachments/list` `[]` 2 B → **218 B** (`37517e5f…` → `f0f60123…`, the walk's upload). The other **8 probes are identical in `code` / `bytes` / `canonical_sha256` / key sets** |
+
+**Both probe fixtures survived the walk — no re-point needed:** `/notes/parent/c0b38e2c-b7fb-49f9-a55d-68e876a00d2a` = `200 / 410 B / 7014550b24d7633b`, `/notesHistory/dba2c8c7-367e-4f2e-89e0-5cadc7988825` = `200 / 963 B / 3333fe863490ae5d`, `/notes/search?query=documentation` = `200 / 2 B / 37517e5f3dc66819`, all unchanged from the pre-walk side. The **G41** candidate predicted in P4-PLAN §E Stage 0.3 (a walk step invalidating a fixture UUID) **did not happen** — the hygiene rule held.
+
+→ **This pair is the P4 reference chain.** Every P4 step's capture pair diffs against the previous capture in this chain, header line only. Token grant for this pair: HTTP 200 / `expires_in 300`, secret read from the ignored `application-dev.yaml` and never printed; backend still pid **31268**, not restarted.
 
 ## Gate 4 outcome after this run
 
 To write in the closing commit: **gate 4 = itemised 22-step walk RUN on `master` at
 `e0580eb` (tree = `v0.2.1` + `76b3fe8` + `d96307a` + `981b5e6` + `231a776`) /
 Boot 4.1.1 + Tomcat 11.0.27 + Hibernate 7.4.5 + Jackson 3 + Quasar 2.35.1 + Vite 8.3.4 + Pinia 4.1.0 +
-vue 3.5.44 + patched vditor 3.11.3**, x/22 OK, **3 FAIL so far — steps 11 (D-1), 13 (D-2), 20 (D-3),
+vue 3.5.44 + patched vditor 3.11.3**, **19/22 OK + 3 FAIL — steps 11 (D-1), 13 (D-2), 20 (D-3),
 all three pre-existing, none of them caused by P4 (nothing of P4 has been written yet)** — and
 **D13 CLOSED**; the P4 exit gate then re-runs this same sheet and must show **zero behavioural diff**
 except for whatever D18 decides to fix, recorded in `smoke-ui.md` in the same commit.
 
-**Still owed from the user:** the results of steps 1–10, 12, 14–19, 21, 22 and the 7 checkpoints —
-and which action preceded the Move-dialog gap in D-1 (creating a node, or saving a note).
+**Still owed from the user:** nothing for the walk itself — the sheet is complete (22/22 rows + the 7
+checkpoints). One detail stays open: which action preceded the Move-dialog gap in D-1 (creating a
+node, or saving a note). It does not change the fix — the code reading in D-1 shows **all three**
+node-CRUD paths patch `treeData`/`nodeMap` only.
+
+## Evidence level of this run (read before quoting the 19 OK cells)
+
+This walk ran in **two evidence modes**, and the difference matters for the P4 exit gate:
+
+| Mode | Covers | What was actually observed |
+|---|---|---|
+| **per-step, with evidence** | steps **11, 13, 20** (the 3 FAILs), seen live while **Vite 5173 was up (pid 26580)** | the user drove the browser and named the failing behaviour; the agent read the code and wrote a `file:line` root cause for each (Findings D-1 / D-2 / D-3) |
+| **batch acceptance** | steps **1–10, 12, 14–19, 21, 22**, the **7 P2-era checkpoints** and the **7 P3 click-throughs** | the user reported **"It is mostly ok for the UI part, not a problem"** at 21:4x — recorded as `OK (user-reported batch)`. The agent saw **none** of these steps, wrote **no per-step evidence**, and `scripts/stack.sh status` at that moment showed **Vite down** (stopped for the Stage 3 dependency window), so the agent cannot say which dev server, if any, served them |
+
+Stated plainly so nobody over-reads this sheet:
+
+1. The sheet is **complete**, so **gate 4 / D13 is CLOSED** and the P4 exit gate has a "before" record
+   to diff against — that was D13's purpose, and the user's call is what closed it.
+2. It is **not** per-step evidence for the 19 OK rows. The 3 FAILs are the only findings with evidence,
+   and the only ones with root causes.
+3. The **21:44 capture pair is the objective trace that the data-writing steps really ran** on the live
+   stack: exactly the three probe groups the walk touches moved (nodes 148→311 B, notes 577→879 B,
+   attachments `[]`→218 B) and no other probe moved — consistent with steps 5/6/8/9/14/15/16 having
+   happened against backend pid 31268, and inconsistent with a walk that never ran.
+4. Therefore the **Stage 6 acceptance walk must be run per-step, with evidence, with Vite up** — it is
+   what proves "zero behavioural diff", and `P4.fix-1` (D-2), `P4.fix-2` (D-3) and P4.4's single tree
+   are judged against it. Do **not** batch-accept that one.
