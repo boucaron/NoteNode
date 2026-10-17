@@ -18,8 +18,10 @@ function goLogin() {
 }
 
 function goHelp() {
-  // /help has no route yet (the catch-all NotFoundPage answers it) - the real /help page is
-  // PR-3.2, see docs/HANDOFF.md 0.7.
+  // Comment-only follow-up (post-P3): the text here used to say "/help has no route yet (the
+  // catch-all NotFoundPage answers it) - the real /help page is PR-3.2". That was written in
+  // 57f116e (PR-3.1) and superseded two commits later by 02cda91 (PR-3.2): /help IS a real route
+  // (src/views/HelpPage.vue, registered in src/router/index.ts), so this push resolves.
   router.push('/help');
 }
 </script>
