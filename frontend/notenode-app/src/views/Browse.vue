@@ -395,12 +395,17 @@
               {
                 label: "Rename",
                 icon: "edit",
-                command: () => handleRenameNode()
+                command: () => handleRenameNode(),
+                // No shortcut on purpose: Alt+R belongs to notes (see handleKeyDown, which wires
+                // only note actions). Same style as "Create a new node" / "Refresh the Tree Node".
+                tooltip: "Rename a node"
               },
               {
                 label: "Delete",
                 icon: "delete",
-                command: () => handleDeleteNode()
+                command: () => handleDeleteNode(),
+                // Alt+D belongs to notes as well - deleting a node has no hotkey.
+                tooltip: "Delete a node"
               },
               {
                 label: "Refresh",
