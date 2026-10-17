@@ -16,6 +16,12 @@ mvnw            text eol=lf
 *.bat           text eol=crlf
 *.cmd           text eol=crlf
 
+# --- templates / dockerfile: keep LF on checkout too (core.autocrlf=true would
+#     otherwise hand back a CRLF Dockerfile whose RUN lines end with \r) ------
+Dockerfile*     text eol=lf
+*.dockerfile    text eol=lf
+*.example       text eol=lf
+
 # --- source / docs / config: normalise to LF -------------------------------
 *.java          text eol=lf
 *.ts            text eol=lf
