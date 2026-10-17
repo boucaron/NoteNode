@@ -1,0 +1,19 @@
+# diff: authenticated SESSION-COOKIE smoke (status table) pair
+#  boot3.5.16 (v0.1.1 + 0f6a43d, worktree ../NoteNode-wt-3516, SERVER_PORT=8085, Tomcat 10.1.55)
+#     vs boot4.1.1 (p1/spring-boot-4.1.1, Tomcat 11.0.24)
+# captured 2026-10-17 with scripts/smoke.sh --auth --cookie "JSESSIONID=…" --save after real
+# browser logins (the cookie itself is never written into any report; logs/ is git-ignored)
+# header/comment lines (they carry the capture timestamps) are excluded from this diff
+#
+# exit code of that diff: 0  -> the two authenticated status tables are IDENTICAL
+#   200 x7  /check-auth  /notenodes/active  /notes/sorted  /notes/search?query=smoke
+#           /notes/parent/{zero}  /notesHistory/{zero}  /attachments/list
+#   404 x4  /attachments/download/{zero}  /minio/exists/smoke.txt  /log
+#           /this-route-does-not-exist
+#
+# read next to: diff-20261017-authsession-boot3.5.16-vs-boot4.1.1.txt (the PAYLOAD pair from
+# scripts/shapes.sh - 1 line of difference, the generic 404 body 114 -> 109 bytes with an
+# identical canonical hash, gotcha G21)
+#
+# note: /check-auth is 200 on BOTH runtimes with a session cookie -> the recorded 302 -> 401
+# change of 56a3413 is Bearer-only (API clients), the SPA contract is untouched (D3 footnote)

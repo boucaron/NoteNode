@@ -10,7 +10,8 @@ These files define **what "unchanged" means**. Run them before and after a phase
 | `diff-20261017-boot3.5.16-vs-boot4.1.1.txt` | status-code diff (empty apart from the timestamp line) **plus** the transport diff (headers/bodies) |
 | `transport-20261017-*.txt` | the deeper pair: 22 GETs × 2 `Accept` types, status + selected headers + first 200 body bytes |
 | `frontend-typecheck-2026-10-17.txt` | `vue-tsc -b` error list **as it stands today** (44 errors, 11 files) — P2's starting point, must shrink to 0 and never grow |
-| `smoke-20261017-authsession-boot3.5.16-v0.1.1.txt` | authenticated **session-cookie** status table (real browser login) — Boot 3.5.16 side |
+| `smoke-20261017-authsession-boot{3.5.16-v0.1.1,4.1.1-p1}.txt` | authenticated **session-cookie** status table (`scripts/smoke.sh --auth --save`, real browser login) — both sides |
+| `diff-20261017-authsession-smoke-boot3.5.16-vs-boot4.1.1.txt` | diff of that status pair — **empty, exit 0** (`200`×7 + `404`×4 on both runtimes) |
 | `auth-shapes-20261017-{boot3.5.16-v0.1.1,boot4.1.1-p1}-authsession.txt` | the authenticated **payload** pair, captured with `scripts/shapes.sh` on a real session cookie |
 | `diff-20261017-authsession-boot3.5.16-vs-boot4.1.1.txt` | diff of that pair — **1 line** (see “Authenticated session-cookie pair”) |
 | `deps-osv-20261017-*.txt`, `deps-osv-compare-20261017.txt` | dependency vulnerability probe of **both** sides of the pair (keyless OSV.dev stopgap for the OWASP gate, `scripts/osv-scan.py`) — read the **compare** file first |
@@ -23,6 +24,9 @@ These files define **what "unchanged" means**. Run them before and after a phase
 | Boot start | both boot against the live `notenode` DB; Boot 4.1.1 = Tomcat 11.0.24, `Started CoreApplication in 3.3 s` |
 | Transport pair (`/login` body, `/logout` redirect, Keycloak authorize URL) | same status codes and same body length (579 B), **3 differences** listed below |
 | Authenticated **session-cookie** pair (gate 3, authenticated half) | **identical**: 11 probes, same codes (`200`×7 + `404`×4), same byte lengths, same canonical sha256, same key sets — 1 recorded difference, the 404 body length 114 → 109 with an identical canonical hash (Jackson 3, gotcha G21) |
+| Authenticated **status** pair (`smoke.sh --auth`, both sides) | **identical, `diff` exit 0** — 11 probes, `200`×7 + `404`×4 on both runtimes |
+| Re-capture on a **different JVM and a different login** (16:57, after the 15:56 backend restart) | `git diff` of the re-run Boot-4 shapes file = **1 line, the capture timestamp only**; every `bytes` / `canonical_sha256` reproduced exactly → the harness is reproducible, not a one-off snapshot |
+| Gate 4 (`smoke-ui.md`, 22 manual steps) | **PARTIAL — quick basic pass only** (reported OK 2026-10-17, not itemised step by step). The per-step walk is still owed; `smoke-ui.md` is re-run after P2 and P3 anyway |
 
 Three differences Boot 4.1.1 introduced (all recorded, none of them a status-code change):
 
