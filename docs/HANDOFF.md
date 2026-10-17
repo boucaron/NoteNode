@@ -1,4 +1,4 @@
-# Execution status & handoff (P0 · P1 · P1.1 · **P2 all DONE and MERGED** · gate 4 accepted as a quick UI pass · **P3 DONE on branch `p3/quasar-cleanup` — 12 commits, NOT merged yet, the browser acceptance walk is the open gate**)
+# Execution status & handoff (P0 · P1 · P1.1 · P2 · **P3 all DONE and MERGED (`1d8cecb`)** · gate 4 accepted as a quick UI pass, the itemised 22-step walk still never run item-by-step (D13) · the seven P3 browser click-throughs ran and passed 7/7)
 
 > §0 is the live resume point. The rest of this file is the **P0 snapshot taken on 2026-10-17** on
 > branch `chore/repo-hygiene` (kept as history, with the corrections noted inline).
@@ -7,7 +7,7 @@
 
 ---
 
-## 0. RESUME POINT — **P1 + P1.1 + P2 CLOSED and MERGED** (`80769d0`, `a5a72da`, **`c13fb60`**) · tag `v0.2.0-backend4` is still the only phase tag, **no tag was created for the P2 merge** (not asked for) · gate 4 **accepted as a quick UI pass on the merged stack (19:30)**, the itemised 22-step walk still never run item-by-step (D13) · OWASP gate 1 open · **P3 ran on `p3/quasar-cleanup` (12 commits, `14b36eb`…the branch tip), all three PRs done, gate record in `docs/baseline/diff-20261017-p3-verification.txt`, merge + the seven browser click-throughs still owed — see §0.8**
+## 0. RESUME POINT — **P1 + P1.1 + P2 + P3 CLOSED and MERGED** (`80769d0`, `a5a72da`, `c13fb60`, **`1d8cecb`**) · tag `v0.2.0-backend4` is still the only phase tag, **no tag was created for the P2 or the P3 merge** (not asked for; plan §13 would call the P3 one `v0.2.1` — ask first) · gate 4 **accepted as a quick UI pass on the merged stack (19:30)**, the itemised 22-step walk still never run item-by-step (D13) · OWASP gate 1 open · **P3 ran on `p3/quasar-cleanup` (14 commits, `14b36eb`…`ac742fa`), all three PRs done, the seven browser click-throughs passed 7/7 with the user, gate record in `docs/baseline/diff-20261017-p3-verification.txt` — merged `--no-ff` as `1d8cecb`, see §0.8. Next phase: P4 (`Browse.vue`), not started**
 
 > **Read this section first.** It supersedes §1 and §3 for *current state* — those two tables are kept
 > as the historical P0 snapshot. P1/P1.1 are reproducible with
@@ -17,24 +17,27 @@
 
 | Item | Value |
 |---|---|
-| HEAD | branch **`p3/quasar-cleanup`** (= `master` + 12 P3 commits, tip = the branch head), working tree **clean**, no remote, nothing ever pushed. `master` is still **`c13fb60`** + docs commits (`b6e7c8f`) — the `--no-ff` merge of `p2/frontend-toolchain` (parents `e32f9e0` + `e577771`). Phase branches kept: `p1/spring-boot-4.1.1`, `p1.1/dependency-patch`, `p2/frontend-toolchain`, now `p3/quasar-cleanup` |
+| HEAD | branch **`master`** = **`1d8cecb`** (the `--no-ff` merge of `p3/quasar-cleanup`, parents `b6e7c8f` + `ac742fa`), working tree **clean**, no remote, nothing ever pushed. Phase branches kept: `p1/spring-boot-4.1.1`, `p1.1/dependency-patch`, `p2/frontend-toolchain`, `p3/quasar-cleanup` (`ac742fa`, fully merged) |
+| merge fidelity (P3) | `git diff --stat master p3/quasar-cleanup` = **empty** → merge tree == branch tree (`0702ac7f6aa7…`), dry run `git merge-tree --write-tree --messages` exit 0 with no conflict messages, `git status` clean before and after, no EOL churn. Whole merge `b6e7c8f..1d8cecb`: **31 files, +1102 / −350**; `frontend/**` alone **16 files, +504 / −344**; `git diff --stat master p3/quasar-cleanup -- backend setup scripts frontend/notenode-app/package.json frontend/notenode-app/package-lock.json` = **empty** (P3 touched no backend, no SQL, no harness, no dependency) |
 | merge fidelity | `git diff --stat master p2/frontend-toolchain` = **empty** → the merge tree is exactly the branch tree; 34 files, 3498 insertions / 2542 deletions, and `git diff --stat master p2/frontend-toolchain -- backend setup scripts` = **empty** (P2 touched no backend, no SQL, no harness). `git merge-tree` dry runs before the merge all exited 0 with merge tree == branch tree (G25 plumbing not needed) |
-| `master` | **`c13fb60`** (P2 merge) ← `e32f9e0` (docs: §0 rewrite) ← `a5a72da` (P1.1 merge) ← `bc370e9` (P1 sign-off docs) ← **`80769d0`** (P1 merge, see §0.5) ← `03febdd` ← `933ecb5` (= `chore/repo-hygiene` merged `--no-ff`, tagged **`v0.1.1`**) |
-| tag | **`v0.2.0-backend4`** → `80769d0` (annotated; the message records the two gates left open on purpose). **No tag for the patched graph** (user decision 2026-10-17) and **none for the P2 merge either** — plan §13 would call it `v0.2.1`, ask before creating one |
+| `master` | **`1d8cecb`** (P3 merge) ← `ac742fa` / `77129ed` (P3 walk record + tooltip fix) ← `d340965` (docs §0.8) ← **`b6e7c8f`** (docs: §0.7 P3 re-verification) ← `4421c20` ← **`c13fb60`** (P2 merge) ← `e32f9e0` ← `a5a72da` (P1.1 merge) ← `bc370e9` (P1 sign-off docs) ← **`80769d0`** (P1 merge, see §0.5) ← `03febdd` ← `933ecb5` (= `chore/repo-hygiene` merged `--no-ff`, tagged **`v0.1.1`**) |
+| tag | **`v0.2.0-backend4`** → `80769d0` (annotated; the message records the two gates left open on purpose). **No tag for the patched graph, none for the P2 merge, none for the P3 merge** — plan §13 would call the P3 one `v0.2.1`, **ask before creating one** |
 | `p1.1/dependency-patch` | `151c987`, **fully merged** — `git diff master p1.1/dependency-patch` is **empty** |
 | `p1/spring-boot-4.1.1` | `97b8bdb`, fully merged — `git diff p1/spring-boot-4.1.1 master` is **empty** (the merge tree == the branch tree) |
 | baseline tag | `v0.1.0-baseline` = `89560d5` |
 | `p2/frontend-toolchain` | `e577771`, **fully merged** (`c13fb60`) — cut from `e32f9e0` (`master` tip) with `git checkout -b`: **no branch-hopping happened during P2** (gotcha G25), the branch was simply stayed on |
+| `p3/quasar-cleanup` | `ac742fa`, **fully merged** (`1d8cecb`) — cut from `b6e7c8f` (`master` tip) with `git checkout -b`, again no branch-hopping (G25). `git diff --stat master p3/quasar-cleanup` = **empty**. The 14 commits: `14b36eb` `58f19ed` `57f116e` `d48ac21` (PR-3.1 + capture) · `50b39c6` `02cda91` `4abe34f` (PR-3.2 + capture) · `279bc8a` `b0b5b11` `59e6b39` `ecbd99f` (PR-3.3 + capture) · `d340965` (docs §0.8) · `77129ed` (**the browser-walk fix**: the two Node menu entries that had no tooltip) · `ac742fa` (the walk record + the pre-merge and post-walk capture pairs) |
 | parked WIP | branch **`wip/auth-session`** = `1be4f45` (`LogController`, `MinioController`, `SessionTimeoutDialog.vue`, `cookieTools.ts`) |
 | baseline branch (new) | **`baseline/v0.1.1-boot3.5.16`** = `b132439` = `v0.1.1` + cherry-pick `0f6a43d`; the recipe that produced the Boot-3.5.16 side of the baseline pair |
-| commits since `v0.1.1` | `git rev-list --count v0.1.1..master` = **44 at `c13fb60`** (docs commits after the merge add more — count the merge, not the number). Breakdown: **28** on the old `master` (`git log --oneline v0.1.1..e32f9e0`) + the **14** P2 commits + `c13fb60` itself. `master` side, 24 branch commits (from `87fdffa` Boot 4.1.1 to `97b8bdb` gate-4 acceptance, list in the previous version of this row) · `80769d0` P1 merge · `bc370e9` P1 sign-off docs · `151c987` **P1.1 patch round** · `a5a72da` **P1.1 merge** — the 24 branch commits, in order: `87fdffa` Boot 4.1.1 · `56a3413` §5.3 cleanups · `a406dab` script.bat · `dbfc59b`+`36e211f`+`bc8d184` EOL · `c10a655`+`b6de46b`+`fd538df` docs · `63a3c14` port 8080→8085 · `f20c07a` §0 handoff · `0f6a43d` **oauth2 provider nesting fix** · `a283a2c` **stack.sh** · `b1b1544` anonymous+Bearer baseline pair · `3584539` §0 rewrite · `d110f1b` stack.sh guard fix · `f2ea771` Bearer pair docs · `a61a028` **shapes.sh** · `c022906` **session-cookie pair** · `f030894` gate-3 docs + G22 · `af3c24b` **osv-scan.py** (G23/G24) · the 16:57 authenticated **status-pair** capture `a3b1e69` · `97b8bdb` gate-4 acceptance · **`80769d0` the P1 merge** |
+| commits since `v0.1.1` | `git rev-list --count v0.1.1..master` = **61 at `1d8cecb`** (46 at `b6e7c8f` + the 14 P3 commits + `1d8cecb` itself — count the merge, not the number; it was **44 at `c13fb60`**). Breakdown: **28** on the old `master` (`git log --oneline v0.1.1..e32f9e0`) + the **14** P2 commits + `c13fb60` itself. `master` side, 24 branch commits (from `87fdffa` Boot 4.1.1 to `97b8bdb` gate-4 acceptance, list in the previous version of this row) · `80769d0` P1 merge · `bc370e9` P1 sign-off docs · `151c987` **P1.1 patch round** · `a5a72da` **P1.1 merge** — the 24 branch commits, in order: `87fdffa` Boot 4.1.1 · `56a3413` §5.3 cleanups · `a406dab` script.bat · `dbfc59b`+`36e211f`+`bc8d184` EOL · `c10a655`+`b6de46b`+`fd538df` docs · `63a3c14` port 8080→8085 · `f20c07a` §0 handoff · `0f6a43d` **oauth2 provider nesting fix** · `a283a2c` **stack.sh** · `b1b1544` anonymous+Bearer baseline pair · `3584539` §0 rewrite · `d110f1b` stack.sh guard fix · `f2ea771` Bearer pair docs · `a61a028` **shapes.sh** · `c022906` **session-cookie pair** · `f030894` gate-3 docs + G22 · `af3c24b` **osv-scan.py** (G23/G24) · the 16:57 authenticated **status-pair** capture `a3b1e69` · `97b8bdb` gate-4 acceptance · **`80769d0` the P1 merge** |
 | remote | none (`git remote -v` empty) — nothing has ever been pushed |
-| running stack | Postgres 5432 (pid 7448, service `postgresql-x64-16`, **server 16.8**) · MinIO 9000 (24984) · Keycloak 8081 (23732, `kc.bat start-dev`) · **backend 8085 = pid 31268 (Boot 4.1.1, Tomcat 11.0.27)** · **Vite 5173 = DOWN on purpose** (the user stopped it before `npm install`, gotcha **G30**; the two dev servers started for verification were killed again) · 8080 still the foreign server · worktrees: only this one (`git worktree list`) |
+| running stack | Postgres 5432 (pid 7448, service `postgresql-x64-16`, **server 16.8**) · MinIO 9000 (24984) · Keycloak 8081 (23732, `kc.bat start-dev`) · **backend 8085 = pid 31268 (Boot 4.1.1, Tomcat 11.0.27 — the same process every 20261017 capture was taken on)** · **Vite 5173 = UP, pid 26580** (it is what the P3 browser walk ran against, and it is why the unused `jwt-decode` is still in `package.json`: dropping it means `npm uninstall`, which needs Vite stopped, **G30**) · 8080 still the foreign server · worktrees: only this one (`git worktree list`) |
 
 ### 0.2 DONE ✅
 
 | Item | Evidence |
 |---|---|
+| **P3 DONE and MERGED — `1d8cecb` (`--no-ff`), no tag** (2026-10-17) | `p3/quasar-cleanup` (14 commits, `14b36eb`…`ac742fa`) merged into `master` after a `git merge-tree --write-tree` dry run (exit 0, merge tree == branch tree). All three PRs, all gates re-measured (typecheck 0 · lint 0/28 · build green), four backend payload pairs each diffing to the header line, and **all seven browser click-throughs OK with the user** — the only defect found (2 of 19 menu entries without a tooltip) fixed in `77129ed` before the merge. Everything: `docs/baseline/diff-20261017-p3-verification.txt` + §0.8 |
 | **P0 fully committed & merged** (R1–R5, R8) | `933ecb5` + tag `v0.1.1`; gate results in `docs/MASTER_PLAN.md` §4 “P0 sign-off” |
 | WIP parked so `master` has nothing untracked (P0.4) | `wip/auth-session` |
 | Secret audit made self-clean | `fd538df`: the audit grep no longer pastes the real Keycloak secret; burned values are named by **prefix only** (new §4 rule 6 in `docs/SECRETS.md`); LAN host masked to `192.168.178.x` in tracked docs |
@@ -67,57 +70,67 @@
 | Frontend baseline captured | `docs/baseline/frontend-typecheck-2026-10-17.txt`: `npm run build` **red** (44 `vue-tsc` errors, 11 files), `npx vite build` **green** (~0.8 s) |
 | Local machine mapped | Postgres 16 **up**; Keycloak 26.0.7 + MinIO **installed and now started**; 8080 = unrelated OpenAI-compatible server (PID 6900), left alone |
 
-### 0.3 REMAINING ⬜ — what is actually left (rewritten 2026-10-17, after the P2 run on `p2/frontend-toolchain`)
+### 0.3 REMAINING ⬜ — what is actually left (rewritten 2026-10-17, after the **P3 merge**)
 
-> Everything that used to be in this table and is **not** listed below is **DONE** — see §0.2 and §0.6.
-> P1, P1.1 **and P2** are closed and merged; `master` = `c13fb60`, tree clean.
+> Everything that used to be in this table and is **not** listed below is **DONE** — see §0.2, §0.6
+> and §0.8.
+> P1, P1.1, P2 **and P3** are closed and merged; `master` = `1d8cecb`, tree clean. **P4 is the next
+> phase and it has not started.**
 
 | # | Task | Who | Status / detail |
 |---|---|---|---|
 | **R1** | **OWASP gate 1** with the real NVD run | agent, needs `NVD_API_KEY` | **DEFERRED by the user 2026-10-17 (“OWASP will be later”)** — do **not** start the keyless download. Recipe when a key exists: `export NVD_API_KEY=…` then `cd backend && ./mvnw clean verify` (plugin 13.0.0, `failBuildOnCVSS=7`, the `nvd-api-key` profile picks the key up automatically). Current substitute = `scripts/osv-scan.py` (gotcha **G23**): on the merged graph **0 affecting / 0 HIGH-CRITICAL**, on the old 3.5.16 graph still 14 HIGH/CRITICAL — so if you ever claim “the vulnerability scan passed”, name the tool |
-| **R2** | The **itemised 22-step** `docs/baseline/smoke-ui.md` report (gate 4) | user (agent records it) | **CLOSED as a QUICK PASS, twice** (once for `v0.2.0-backend4`, once on merged `master` at ~19:30 on the full P2 stack) — both times accepted by the user, both times **no per-step report**. The itemised 1–22 walk has therefore **never** been run item-by-step on Boot 4.1.1 / Hibernate 7.4.5 / Jackson 3 / Quasar 2.35.1 / Vite 8.3.4 / Pinia 4.1.0 / vue 3.5.44 / vditor 3.11.3 (patched); **steps 5–21 remain formally unverified**. Decision **D13**: it is moved to the **P4 acceptance step** (when `Browse.vue` is split, the UI contract is re-touched anyway) — say so explicitly if you want it done before P3 instead. `diff-20261017-p2-verification.txt` still lists the **7 behaviour changes** it must look at (vditor dark panel, new callout colours, the two `Unsaved Changes` dialogs, the now-real `currentNote` / `nodeSelected` guards, `Footer`, `Login.vue`, the layout props). When it does happen: fresh browser login (a `JSESSIONID` dies with the backend process) and it **writes data** → re-capture the payload pair afterwards (G27) — the 19:33 re-check proved the 20261017 captures are still valid until then | It was skipped for P2 as well, so it has never been run item-by-step on the **current** stack: Boot 4.1.1 / Hibernate 7.4.5 / Jackson 3 **+ Quasar 2.35.1 / Vite 8.3.4 / Pinia 4.1.0 / vue 3.5.44 / vditor 3.11.3 (patched)**. `diff-20261017-p2-verification.txt` lists the **7 behaviour changes** the walk must look at (vditor dark panel, new callout colours, the two `Unsaved Changes` dialogs, the now-real `currentNote` / `nodeSelected` guards, `Footer`, `Login.vue`, the layout props). Steps 5–21 are unverified. Needs a fresh browser login (a `JSESSIONID` dies with the backend process) and it **writes data** → re-capture the payload pair afterwards (G27) |
+| **R2** | The **itemised 22-step** `docs/baseline/smoke-ui.md` report (gate 4) | user (agent records it) | **CLOSED as a QUICK PASS, twice** (once for `v0.2.0-backend4`, once on merged `master` at ~19:30 on the full P2 stack) — both times accepted by the user, both times **no per-step report**. The itemised 1–22 walk has therefore **never** been run item-by-step on Boot 4.1.1 / Hibernate 7.4.5 / Jackson 3 / Quasar 2.35.1 / Vite 8.3.4 / Pinia 4.1.0 / vue 3.5.44 / vditor 3.11.3 (patched); **steps 5–21 remain formally unverified**. Decision **D13**: it is moved to the **P4 acceptance step** (when `Browse.vue` is split, the UI contract is re-touched anyway) — say so explicitly if you want it done before P3 instead. `diff-20261017-p2-verification.txt` still lists the **7 behaviour changes** it must look at (vditor dark panel, new callout colours, the two `Unsaved Changes` dialogs, the now-real `currentNote` / `nodeSelected` guards, `Footer`, `Login.vue`, the layout props). When it does happen: fresh browser login (a `JSESSIONID` dies with the backend process) and it **writes data** → re-capture the payload pair afterwards (G27) — the 19:33 re-check proved the 20261017 captures are still valid until then | It was skipped for P2 as well, so it has never been run item-by-step on the **current** stack: Boot 4.1.1 / Hibernate 7.4.5 / Jackson 3 **+ Quasar 2.35.1 / Vite 8.3.4 / Pinia 4.1.0 / vue 3.5.44 / vditor 3.11.3 (patched)**. `diff-20261017-p2-verification.txt` lists the **7 behaviour changes** the walk must look at (vditor dark panel, new callout colours, the two `Unsaved Changes` dialogs, the now-real `currentNote` / `nodeSelected` guards, `Footer`, `Login.vue`, the layout props). Steps 5–21 are unverified. Needs a fresh browser login (a `JSESSIONID` dies with the backend process) and it **writes data** → re-capture the payload pair afterwards (G27). **New since P3:** the seven P3 click-throughs ran and passed 7/7 (`diff-20261017-p3-verification.txt` §5), which is not the 22-step walk; and P3 changed UI surfaces (menus are one new component, the Edit-menu tooltips changed, the cut/copy/paste shortcuts became Alt-only, `/help` exists, Home's Login button now goes to the backend, and `Node → Rename/Delete` tooltips were added in `77129ed`), so the 7 P2-era checkpoints need re-reading at the P4 acceptance step |
 | **R3** | ~~Merge `p2/frontend-toolchain` into `master`~~ | agent | **DONE 2026-10-17 19:24** — `git checkout master && git merge --no-ff p2/frontend-toolchain -F msg.txt` → **`c13fb60`** (parents `e32f9e0` + `e577771`), `git diff --stat master p2/frontend-toolchain` **empty** afterwards, `git status` clean before and after (G25 did not bite: `master` already carries the renormalised LF tree). 34 files, +3498 / −2542, **no backend / SQL / script file touched**. Post-merge re-check 19:26–19:27 on `master`: typecheck 0 errors, build green 775 ms, lint 0/28, `vue-tsc` 5.9.3, patch file present, `smoke-20261017-postmerge-anonymous.txt` and `auth-shapes-20261017-postmerge-bearer.txt` each diff against the pre-merge pair with **the header line only**. **No tag created** — plan §13 calls it `v0.2.1`, ask me before tagging |
 | **R4** | Decisions owed by the user | user | Backend side: **D3** (`/check-auth` on Bearer changed `302`→`401` in `56a3413`; SPA path unaffected — accept or restore), **D4** (`LogController` / `MinioController` parked on `wip/auth-session`; today they answer `404`), **D6** (Boot 4 opens `GET /.well-known/oauth-protected-resource` publicly — keep or lock down in `SecurityConfig`), and `docs/SECRETS.md` §2 rotation items still open. **New from P2:** **D7** `src/components/Footer.vue` is dead code (its only render site is `App.vue` line 13, commented out) — restore the footer or delete the component at P3.1 · **D8** the Prettier sweep (41 files) — suggested as its own formatting-only commit as P4.0, before P4.1 · **D9** 28 `@typescript-eslint/no-explicit-any` warnings are kept visible: clear them in P4/P5 as planned, or now · **D10** npm 11 leaves `postinstall-postinstall` (`postinstall: node ./run.js`) and `@parcel/watcher` (`install: node scripts/build-from-source.js`, a *transitive optional* dep — see **G35**) unapproved (`npm install-scripts approve …`); NoteNode's own `postinstall` hook runs regardless (proven by `npm ci`) — approve or leave as is · **new from the pre-merge check:** **D13** the itemised 22-step `smoke-ui.md` walk: accepted as a quick pass twice, moved to the P4 acceptance step, or run before P3 · **D14** `src/views/Login.vue` is orphaned dead code (no route, no import; `Home.vue` pushes `/login` which does not exist) — delete it or route it · **D15** `AppMenuBar.vue` + `MenuRenderer.vue` duplicate each other and render no `item.tooltip` — unify into one `MenuList.vue` or leave both · **D11** full `npm audit` = **6 HIGH, dev-only**, every one reaching `braces@3.0.3` (GHSA-vfj7-8cjw-p6xm / CVE-2026-93687, published 2026-09-18, **no fixed braces release exists**, newest is 3.0.3) via `@vue/eslint-config-typescript → fast-glob → micromatch → braces` and `patch-package → find-yarn-workspace-root → micromatch → braces`; `npm audit --omit=dev` = 0; `npm audit fix --force` would break the lint gate by downgrading `@vue/eslint-config-typescript` to 14.0.1 → accept now, re-check at P6/CI · **D12** drop vite 8's auto-installed optional `sass` peer (and with it the `@parcel/watcher` / `node-addon-api` native chain) — proven non-load-bearing: the build is green with `sass` removed (G35) |
 | **R5** | Remote / history decision | user | `git remote -v` is still **empty**, nothing has ever been pushed. If a remote is ever added: `git filter-repo --path setup/dumps --invert-paths` first (burned values are in history), the dumps stay on disk untracked, never delete or move them (**G7**) |
 | **R6** | `setup/dumps/` cannot be restored on this machine | user + agent | Deferred by the user. All four dumps are archive **version 1.16 = PostgreSQL 17.5**, this box has only **16.8** → `pg_restore: unsupported version (1.16)`, `psql` 16.8 has no `\restrict` (**G22**). `nodenode_backup` (42 MB) is the rich dataset. If it is ever restored (needs a PG 17 cluster), **every `docs/baseline` capture must be re-run** |
-| **R7** | **P3 = the next phase**, user's go given 2026-10-17 ("iterate on the next point to do with P3"); P4 → P8 after it | agent | P3 PrimeVue→Quasar cleanup (3 PRs), P4 split `Browse.vue` (9 PRs), P5 data/API correctness, P6 delivery+quality (tests, actuator, flyway), P7 vditor 4 / MinIO 9 spikes, P8 features. Gates and ordering in `docs/MASTER_PLAN.md` §13. **P3 first, and its plan has been re-verified against the tree — several §7 items are already done or depend on D4: read §0.7 before touching any file** |
+| **R7** | ~~P3 = the next phase~~ → **P3 DONE and MERGED (`1d8cecb`)**; **P4 is the next phase** | agent | P3 ran on `p3/quasar-cleanup` (14 commits) and merged `--no-ff` on 2026-10-17 — §0.8 and `docs/MASTER_PLAN.md` §7.4. Next: P4 split `Browse.vue` (9 PRs), then P5 data/API correctness, P6 delivery+quality (tests, actuator, flyway), P7 vditor 4 / MinIO 9 spikes, P8 features. Gates and ordering in `docs/MASTER_PLAN.md` §13. **Before P4: `Browse.vue` is now 2 295+ lines with one `MenuList` and one `getIcon`; read §0.7 (what P3 actually changed) and D13 (the itemised UI walk) first** |
 
-**Stack right now** (re-checked 19:11 with `scripts/stack.sh status`): Postgres 5432 (7448, PG 16.8) · MinIO 9000 (24984) · Keycloak 8081 (23732) · **backend 8085 (31268, Boot 4.1.1 / Tomcat 11.0.27 — the same process the 17:59 captures were taken on, so the pre-merge pair is comparable)** · **Vite 5173 down** (G30) · 8080 foreign (6900). `scripts/stack.sh status|start|stop|logs`. `git worktree list` shows only this worktree — the 3.5.16 baseline worktree and the P1.1 A/B worktree (`../NoteNode-wt-11024`) were both removed; recipes live in `docs/baseline/README.md`.
+**Stack right now** (re-checked 20:24 with `scripts/stack.sh status`): Postgres 5432 (7448, PG 16.8) · MinIO 9000 (24984) · Keycloak 8081 (23732) · **backend 8085 (31268, Boot 4.1.1 / Tomcat 11.0.27 — the same process every 20261017 capture was taken on, including the four P3 pairs)** · **Vite 5173 up (26580)** — it ran the P3 browser walk and it is why `jwt-decode` is still installed (G30) · 8080 foreign (6900). `scripts/stack.sh status|start|stop|logs`. `git worktree list` shows only this worktree — the 3.5.16 baseline worktree and the P1.1 A/B worktree (`../NoteNode-wt-11024`) were both removed; recipes live in `docs/baseline/README.md`.
 
 **How the two sides of every baseline are made** (never by checking out the old runtime in this worktree — that is G17 churn): `docs/baseline/README.md` §“How the 3.5.16 side of the pair was produced”.
 
 ### 0.4 Resume prompt (paste this in a fresh session)
 
 > Short on purpose. Everything it points at lives in this file: §0.1 repo state, §0.2 done,
-> §0.3 what is left, §0.7 the P3 plan already corrected against the tree, **§0.8 what P3 actually
-> landed and what is owed before the merge**, §4 gotchas G1–G39.
+> §0.3 what is left, §0.7 what the P3 plan looked like after being checked against the tree,
+> **§0.8 what P3 actually landed and how it merged**, §4 gotchas G1–G40.
 
 ```text
-Read docs/HANDOFF.md sections 0.1, 0.3, 0.7, 0.8 and 4 (gotchas G1-G39), then docs/MASTER_PLAN.md
-section 7 (P3) - but section 0.7 of the handoff already corrects section 7 against the real tree,
-so work from 0.7.
-State: master = c13fb60 (P2 merged with --no-ff) + docs commits on top, tree clean, no remote,
-nothing ever pushed, one tag (v0.2.0-backend4). Backend Boot 4.1.1 / Tomcat 11.0.27 on 8085.
-Frontend Quasar 2.35.1 / Vite 8.3.4 / Pinia 4.1.0 / vue 3.5.44 / patched vditor 3.11.3,
-typecheck 0 errors, build green, lint 0 errors with 28 documented any-warnings. Gates: OWASP gate 1
-needs my NVD_API_KEY - never start a keyless feed download; gate 4 is CLOSED as a QUICK UI pass and
-the itemised smoke-ui.md walk moved to P4 (D13).
-Task: P3, the three PRs listed in 0.7, starting with PR-3.1: the pi pi-* icon map in
-Browse.vue:1914-1922 - the only PrimeVue remnant left in src - plus the dead-code decisions.
-Ask me first about D7 (Footer.vue), D14 (delete the orphaned Login.vue), D15 (one MenuList.vue) and
-D4 (wip/auth-session holds SessionTimeoutDialog.vue + cookieTools.ts and gates any session-heartbeat
-work). Do not merge baseline/v0.1.1-boot3.5.16 either, and do not start P4.
-Rules that keep burning me: never redo what docs/baseline already proves; smoke.sh / shapes.sh diffs
-are valid only between two --save files (G34); canonical hashes compare only within one harness
+Read docs/HANDOFF.md sections 0.1, 0.3, 0.7, 0.8 and 4 (gotchas G1-G40), then docs/MASTER_PLAN.md
+section 8 (P4, split Browse.vue) - section 7.4 of the plan is the P3 sign-off.
+State: master = 1d8cecb (P3 merged with --no-ff; P0 P1 P1.1 P2 merged before it), tree clean, no
+remote, nothing ever pushed, one tag (v0.2.0-backend4) - no tag for the P1.1, P2 or P3 merge. Backend
+Boot 4.1.1 / Tomcat 11.0.27 on 8085 (pid 31268), Vite 5173 up (pid 26580). Frontend Quasar 2.35.1 /
+Vite 8.3.4 / Pinia 4.1.0 / vue 3.5.44 / patched vditor 3.11.3, typecheck 0 errors, build green, lint 0
+errors with 28 documented any-warnings. P3: pi pi- grep is 0 in src and in the bundle, /help is a real
+route, one MenuList.vue renders item.tooltip for all 19 menu entries, Footer.vue and Login.vue are
+deleted, the clipboard keys are Alt-only so Cmd/Ctrl + X/C/V reach the editor. Gates: OWASP gate 1
+needs my NVD_API_KEY - never start a keyless feed download; gate 4 is CLOSED as a QUICK UI pass, the
+itemised smoke-ui.md walk is still owed (D13) and P3 changed UI surfaces, so re-read the 7 P2-era
+checkpoints in diff-20261017-p2-verification.txt before calling gate 4 green.
+Task: P4 - split Browse.vue (9 PRs, MASTER_PLAN 8), starting with the prettier sweep as its own
+formatting-only commit if I say yes (D8). Ask me first about D13 (run the 22-step UI walk now or keep
+it parked at the P4 acceptance step), D9 (the 28 any-warnings), D12 (drop vite 8's optional sass
+peer), D10 (npm 11 install-scripts approvals) and whether to drop the now-unused jwt-decode - Vite has
+to be stopped for that (G30). Ask me before any tag (plan 13 calls the P3 one v0.2.1) and before any
+decision on the stale Home.vue goHelp() comment.
+Do not merge baseline/v0.1.1-boot3.5.16 or wip/auth-session (D4), do not start P5.
+Rules that keep burning me: never redo what docs/baseline already proves; smoke.sh / shapes.sh
+diffs are valid only between two --save files (G34); canonical hashes compare only within one harness
 (G26); a JSESSIONID dies with the backend process, so an authenticated re-check needs a fresh login;
-payload captures are data-sensitive (G27); stop Vite before npm install (G30); read versions from
-package-lock.json (G31); npm audit must name its scope, --omit=dev or full (G33); *.patch stays LF
-(G29); oauth2 client.provider stays nested under client (G16); run old runtimes in a throw-away
-worktree (G17); dry-run every merge with git merge-tree --write-tree (G25); never delete or move
-anything in setup/dumps (G7, G22); scripts/stack.sh handles JAVA_HOME.
+payload captures are data-sensitive (G27); measure gate exit codes without a pipe (G39) and quote a
+diff stat against fixed endpoints with its scope named (G40); the P3 acceptance grep must not match
+its own comment (G36); a dependency can be kept alive by commented-out code (G38); stop Vite before
+npm install or npm uninstall (G30); read versions from package-lock.json (G31); npm audit must name
+its scope, --omit=dev or full (G33); *.patch stays LF (G29); oauth2 client.provider stays nested
+under client (G16); run old runtimes in a throw-away worktree (G17); dry-run every merge with
+git merge-tree --write-tree (G25); never delete or move anything in setup/dumps (G7, G22);
+scripts/stack.sh handles JAVA_HOME.
 ```
 
-### 0.5 The three merges of 2026-10-17 (P1, P1.1, P2) and how they had to be done
+### 0.5 The four merges of 2026-10-17 (P1, P1.1, P2, P3) and how they had to be done
 
 | Item | Value / command |
 |---|---|
@@ -129,6 +142,7 @@ anything in setup/dumps (G7, G22); scripts/stack.sh handles JAVA_HOME.
 | Consequence for the tree | `master` now carries the renormalised LF blobs + `.gitattributes`, so the old churn is gone on `master`; `i/lf w/lf` for sources, `i/lf w/crlf` for `mvnw.cmd` / `script.bat` / `scriptKeycloak.bat` / `setup/dumps/backup.bat` |
 | **P1.1 merge (`a5a72da`)** | Done with the **normal** `git checkout master && git merge --no-ff p1.1/dependency-patch -F msg.txt` — `git status` stayed clean before and after, exactly as G25 predicts once the renormalised tree is on `master`. `git merge-base master p1.1/dependency-patch` was `bc370e9` (a real fast-forward was possible) but `--no-ff` was used for symmetry with P1: one merge commit per phase. Verified afterwards: `git diff --stat master p1.1/dependency-patch` empty. **Rule that survives both merges: the plumbing trick in the G25 row is only needed when the tree is already churned; keep `master` renormalised and ordinary merges work again.** |
 | **P2 merge (`c13fb60`)** | The **plainest** of the three: `git checkout master && git merge --no-ff p2/frontend-toolchain -F /tmp/msg.txt` — merge-base was `e32f9e0` = `master` (fast-forward possible) but `--no-ff` used for the one-merge-commit-per-phase symmetry. `git status` clean before and after, no EOL churn, `git diff --stat master p2/frontend-toolchain` empty → merge tree == branch tree. The dry run (`git merge-tree --write-tree --messages`) predicted exactly this: exit 0, no conflicts, same tree — **do that dry run before any merge from now on, it costs nothing and touches nothing** |
+| **P3 merge (`1d8cecb`)** | Same recipe, also uneventful: dry run `git merge-tree --write-tree --messages master p3/quasar-cleanup` → **exit 0, no conflict messages, merge tree == branch tree** (`0702ac7f6aa7…`), merge-base == `master` (`b6e7c8f`, a fast-forward was possible) but `--no-ff` used for the one-merge-commit-per-phase symmetry. `git checkout -q master` left `git status` **clean** (`i/lf w/lf`, the `*.patch` still LF, G29), then `git merge --no-ff p3/quasar-cleanup -F /tmp/msg.txt` → `1d8cecb`, `git diff --stat master p3/quasar-cleanup` **empty**, status clean after. Four phase merges in, G25 has never bitten on `master` |
 
 ### 0.6 P2 — frontend toolchain, **DONE and MERGED** (`p2/frontend-toolchain`, 14 commits → `c13fb60`) (2026-10-17)
 
@@ -198,23 +212,28 @@ D11, D12** and the `docs/SECRETS.md` §2 rotation list.
 
 **Answered by the user on 2026-10-17, before any edit:** **D7** delete · **D14** delete ·
 **D15** unify · **D4** keep `wip/auth-session` parked (so no session-heartbeat / countdown work in
-P3). **D13** is still open — and P3 changed UI surfaces, which makes it more relevant, not less.
+P3). **D13** is still open — and P3 changed UI surfaces, which makes it more relevant, not less. **Answered
+during the P3 walk:** cut / copy / paste is **kept** (the user rejected removing the entries) and the
+macOS clipboard bug was fixed instead by making the three keys Alt-only for the app (G37).
 
 ---
 
-### 0.8 P3 — executed on `p3/quasar-cleanup` (2026-10-17), **not merged yet**
+### 0.8 P3 — executed on `p3/quasar-cleanup` (2026-10-17) and **MERGED into `master` as `1d8cecb`**
 
-Cut from `master` (`b6e7c8f`) with `git checkout -b`, no branch-hopping (G25). **12 commits = 8 code
-commits + 3 baseline capture/record commits + this docs commit**; the code+baseline diff is 21 files,
-+656 / −337; `git diff --stat master p3/quasar-cleanup -- backend
+Cut from `master` (`b6e7c8f`) with `git checkout -b`, no branch-hopping (G25). **14 commits = 9 code
+commits + 5 baseline capture/record commits + 1 docs commit**; whole merge `b6e7c8f..1d8cecb` = **31
+files, +1102 / −350**, of which `frontend/**` is **16 files, +504 / −344** and `docs/baseline/**` is
+13 capture/record files; `git diff --stat master p3/quasar-cleanup -- backend
 setup scripts frontend/notenode-app/package.json frontend/notenode-app/package-lock.json` = **empty**.
-Full gate record: **`docs/baseline/diff-20261017-p3-verification.txt`**.
+Full gate record: **`docs/baseline/diff-20261017-p3-verification.txt`** (and note its correction:
+the "21 files, +656 / −337" first written here was `git diff --stat master 59e6b39`, i.e. measured
+before the P3.3 capture commit — gotcha **G40**).
 
 | PR | Commits | What landed |
 |---|---|---|
 | **PR-3.1** icons + dead code | `14b36eb` · `58f19ed` · `57f116e` (+ capture `d48ac21`) | `Browse.vue getIcon()` returns Quasar/Material ligature names `folder` / `description` / `help_outline` (gate grep `pi pi-` → **0 hits** in `src` and in the built bundle); **`Footer.vue` deleted (D7)** — it was unreferenced and its `mdi-github` icon needed the icon set `main.ts` does not import; **`Login.vue` deleted (D14)** and `Home.vue`'s Login button rewired to `sessionStore.redirectToLogin(origin + '/browse')` (verified backend-side: anonymous `GET /check-auth?redirect=…` = `302 → /oauth2/authorization/keycloak` with `Accept: text/html`, `401` with `Accept: application/json`) |
 | **PR-3.2** auth / navigation honesty | `50b39c6` · `02cda91` (+ capture `4abe34f`) | `redirectToLogin` delay configurable, **default 0** (`VITE_LOGIN_REDIRECT_DELAY_MS` documents the old 3 s grace period); `router/index.ts` rewritten — **one** guard on `/api/check-auth`, the 28 lines of commented-out cookie/JWT code deleted (it was the last reference to `jwt-decode` in `src`); **`/help` is a route with `src/views/HelpPage.vue`**, static Quasar on purpose (no CDN dependency); `Browse.vue`'s "Help → Documentation" item finally has a `command` (it had label+icon+tooltip and nothing else) |
-| **PR-3.3** components | `279bc8a` · `b0b5b11` · `59e6b39` (+ capture `ecbd99f`) | **one `MenuList.vue`** (`variant: 'bar' \| 'drawer'`) + `src/models/MenuModel.ts`; `AppMenuBar.vue` and `MenuRenderer.vue` deleted (MenuRenderer's desktop branch was dead code); `item.tooltip` finally rendered in `q-tooltip`; **cut/copy/paste KEPT** per the user — instead the macOS bug is fixed: those three keys became **Alt-only** for the app, so `Cmd`/`Ctrl` + `X/C/V` reach the editor again (they were captured + `preventDefault()`ed); `editorClass` / `assistantClass` props dropped from both layouts; `:mobile-mode` removed from the `DesktopLayout` call (the prop does not exist — it was landing as a stray DOM attribute); the assistant panel says "Not implemented yet" instead of "I am your assistant!" |
+| **PR-3.3** components | `279bc8a` · `b0b5b11` · `59e6b39` (+ capture `ecbd99f`) · walk fix `77129ed` | **one `MenuList.vue`** (`variant: 'bar' \| 'drawer'`) + `src/models/MenuModel.ts`; `AppMenuBar.vue` and `MenuRenderer.vue` deleted (MenuRenderer's desktop branch was dead code); `item.tooltip` finally rendered in `q-tooltip`; **cut/copy/paste KEPT** per the user — instead the macOS bug is fixed: those three keys became **Alt-only** for the app, so `Cmd`/`Ctrl` + `X/C/V` reach the editor again (they were captured + `preventDefault()`ed); `editorClass` / `assistantClass` props dropped from both layouts; `:mobile-mode` removed from the `DesktopLayout` call (the prop does not exist — it was landing as a stray DOM attribute); the assistant panel says "Not implemented yet" instead of "I am your assistant!" · **`77129ed`** = the one defect the browser walk found: `Node → Rename` and `Node → Delete` were the only 2 of 19 menu entries with no `tooltip` in `Browse.vue modelItems` (`MenuList` renders one whenever the model supplies it), so they got "Rename a node" / "Delete a node" — no shortcut text, because `handleKeyDown()` wires only note actions and `Alt+R` / `Alt+D` are already notes' |
 
 **Gates, every PR:** `npm run typecheck` exit 0 (0 errors) · `npm run lint` exit 0 (0 errors /
 28 warnings, same sites as at the P2 exit) · `npm run build` green (722–800 ms) · and one
@@ -222,15 +241,32 @@ Full gate record: **`docs/baseline/diff-20261017-p3-verification.txt`**.
 against the previous side = **header line only** each time, on the same backend pid 31268 → the
 backend contract and the data state did not move (G26/G27/G34).
 
-**What still needs the user (the P3 exit gate, before the merge is meaningful):** the seven
-click-throughs listed in `diff-20261017-p3-verification.txt` §5 — login round trip through
-Keycloak, `Help → Documentation` → `/help` → Back, menu tooltips in bar and drawer, the autocomplete
-folder/description glyphs, macOS `Cmd+C/V/X` inside the editor vs `Alt+C` still logging, a bad URL
-still hitting `NotFoundPage`, and the assistant panel's honest text.
+**The seven browser click-throughs: RUN with the user, 7/7 OK** (`diff-20261017-p3-verification.txt`
+§5, rewritten with the results): login round trip `Login` → Keycloak → `/browse` · `Help →
+Documentation` → `/help` → Back · tooltips in bar **and** drawer (with the one gap above) ·
+autocomplete folder / description glyphs · modifier + `C/V/X` working inside the editor while `Alt+C`
+still logs · `/nope` → `NotFoundPage` · the assistant panel's honest text. The walk **wrote no
+data**: the post-walk pair (`smoke-20261017-p3-postwalk-anonymous.txt`,
+`auth-shapes-20261017-p3-postwalk-bearer.txt`) diffs against the pre-merge pair with line 1 only.
+The clipboard item is recorded as **user-reported**: the user did not say which OS they tested on, so
+the macOS half is not claimed as measured.
 
-**New open item P3 created:** `jwt-decode 4.0.0` is now an **unused dependency** (its only `src`
-reference lived in the comment block deleted in `02cda91`). Dropping it means `npm uninstall`, which
-means stopping Vite first (**G30**) — deliberately not mixed into a behaviour-preserving phase.
+**Merged 2026-10-17:** dry run `git merge-tree --write-tree --messages master p3/quasar-cleanup` →
+exit 0, no conflict messages, merge tree == branch tree (`0702ac7f6aa7…`); then
+`git checkout master && git merge --no-ff p3/quasar-cleanup -F msg.txt` → **`1d8cecb`**. `git status`
+clean before and after (no G25 churn), `git diff --stat master p3/quasar-cleanup` **empty**, gates
+re-measured on the merged tree (typecheck 0 / lint 0-28 / build 734 ms / `pi pi-` 0 hits in `src`
+and in the new bundle `dist/assets/index-PyKkRniO.js`) and a post-merge pair
+(`smoke-20261017-postp3-anonymous.txt`, `auth-shapes-20261017-postp3-bearer.txt`) again diffs against
+the post-walk side with **line 1 only**. **No tag created** — plan §13 calls it `v0.2.1`, ask first.
+
+**New open items P3 created:** `jwt-decode 4.0.0` is now an **unused dependency** (its only `src`
+reference lived in the comment block deleted in `02cda91`, gotcha **G38**). Dropping it means
+`npm uninstall`, which means stopping Vite first (**G30**) — deliberately not mixed into a
+behaviour-preserving phase. Also **a stale comment**: `Home.vue goHelp()` still says "/help has no
+route yet (the catch-all NotFoundPage answers it)" — written in `57f116e` (PR-3.1) and superseded by
+`02cda91` (PR-3.2) two commits later; the code is right, only the comment is wrong (comment-only
+follow-up owed, awaiting the user's word).
 `baseline/v0.1.1-boot3.5.16` and `wip/auth-session` are still unmerged on purpose; **P4 has not
 started**.
 
@@ -370,7 +406,7 @@ verified in `docs/MASTER_PLAN.md` §2.
 | **G34** | Harness exit codes and formats are not comparable across modes: `scripts/shapes.sh` ends with `[ "$SAVE" = 1 ] && echo …`, so **running it without `--save` exits 1** and that means nothing; and `scripts/smoke.sh` prints a *table* to stdout while `--save` writes the compact `GET <path> <code>` format, so a stdout capture diffed against a saved baseline differs over the whole file | Diff **`--save` against `--save`** only. For a quick look, capture stdout to `/tmp` and compare the codes by eye/`grep`, not with `diff` against a baseline file. `npm ci`/`npm audit` also exit 0 while printing warnings — read the report, not the code |
 | **G35** | `npm ls --depth=0` labels `sass`, `@parcel/watcher`, `@parcel/watcher-win32-x64`, `node-addon-api` **extraneous even right after a clean `npm ci`**. They are vite 8's **optional** `sass` peer (`peerDependenciesMeta.sass.optional = true`, auto-installed by npm 11) plus `sass`'s own optional native watcher chain — not leftovers, and the source of npm 11's `@parcel/watcher` install-scripts warning in **D10** | Do not "clean up" node_modules by hand on the strength of that label. Proven by removal tests (both restored, build re-run): **green without `node_modules/sass`** (the declared `sass-embedded` is what the G28 `loadPaths` build compiles with) and green without `sass-embedded` (vite falls back to JS `sass`). Dropping the optional peer is housekeeping **D12**, not a fix |
 
-### 4.5 Gotchas from P3 (PrimeVue → Quasar cleanup, 2026-10-17, branch `p3/quasar-cleanup`)
+### 4.5 Gotchas from P3 (PrimeVue → Quasar cleanup, 2026-10-17, branch `p3/quasar-cleanup` → merged `1d8cecb`)
 
 | ID | Gotcha | Status / rule |
 |---|---|---|
@@ -378,6 +414,7 @@ verified in `docs/MASTER_PLAN.md` §2.
 | **G37** | `Browse.vue handleKeyDown()` tested `event.altKey \|\| event.metaKey` for every hotkey and called `preventDefault()`, so on **macOS** `Cmd+X/C/V` were captured by the app's Cut/Copy/Paste *console stubs* and the browser's own clipboard action was cancelled — a Mac user could not cut/copy/paste text inside the Vditor editor at all. `Ctrl` was never matched, so Windows looked fine | Rule: a window-level `keydown` that `preventDefault()`s on modifier keys shadows the editor and the clipboard. P3 fix (`b0b5b11`): clipboard keys are **Alt-only** for the app (`if (clipboardKey && !event.altKey) return;`), and `ctrlKey` is excluded from the hotkey test so an **AltGr** compose key (browsers report `ctrlKey` + `altKey`) cannot fire a hotkey by accident. Still swallowed on purpose today: `Cmd+W` / `Cmd+N` (close-tab / new-window) — not touched in P3 |
 | **G38** | A dependency can be kept "in use" **only by commented-out code**: `jwt-decode 4.0.0` was in `package.json` because `router/index.ts` mentioned `jwtDecode(…)` inside a comment block. Deleting the comment made it unused, and the typecheck/lint gates do not report an unused *dependency* at all | When judging "is this dependency used", grep **comments too** (`grep -rn "jwt" src` including commented blocks), and say which grep produced the answer. Removal is an `npm uninstall` → Vite must be stopped first (**G30**), so it never belongs in a behaviour-preserving refactor commit |
 | **G39** | `npm run typecheck \| tail -5; echo "exit:$?"` reports **tail's** status, not the command's — during P3.3 it printed `exit:0` above three real `TS18004` errors (`handleCopy`/`handlePaste`/`handleCut` shorthand properties left in the `setup()` return object after the handlers were deleted) | Measure a gate's exit code with the command writing to a file (`npm run typecheck >/tmp/tc.txt 2>&1; echo $?`) or `set -o pipefail`. Same family as **G34**: the artefact you look at is not the thing that decided the gate. The `TS18004` shape is the specific trap: deleting a function in a 2 295-line component does not remove it from that component's returned object |
+| **G40** | A number quoted in a gate record can describe a **different state than the sentence around it**: §0.8 and this record first said "12 commits … 21 files, +656 / −337", which was `git diff --stat master 59e6b39` — taken **before** the P3.3 capture commit `ecbd99f` (+195 lines of captures and this file). Amending the commit that contains its own diff stat moves that stat again. Rule: **name the endpoints and the scope** of every diff stat — `git diff --shortstat b6e7c8f 1d8cecb` → whole merge **31 files, +1102 / −350**; `-- frontend` → **16 files, +504 / −344**; `-- docs/baseline` → **13 files, +523**; `-- . ':!docs/HANDOFF.md' ':!docs/MASTER_PLAN.md'` → 29 files, +1027 / −344 — and re-measure after the last amend | Same family as **G39**: check that the artefact you quote is still the thing you measured |
 
 ---
 
@@ -457,3 +494,37 @@ new §0.7, which re-verifies every `MASTER_PLAN` §7 row against the tree.
 **Still untouched on purpose:** everything in `setup/dumps/`, `backend/**`, `setup/**`,
 `scripts/**` (P2 is frontend-only; proven by `git diff --stat master p2/frontend-toolchain --
 backend setup scripts` being empty).
+
+### 5.2 Files created or modified in P3 (branch `p3/quasar-cleanup`, 14 commits → merged `1d8cecb`)
+
+**Frontend source (`git diff --name-only b6e7c8f 1d8cecb -- frontend` → 16 files, +504 / −344):**
+new `src/components/MenuList.vue`, `src/models/MenuModel.ts`, `src/views/HelpPage.vue` · deleted
+`src/components/Footer.vue` (D7), `src/views/Login.vue` (D14), `src/components/AppMenuBar.vue` and
+`src/components/MenuRenderer.vue` (D15) · modified `src/views/Browse.vue` (`getIcon` icon names,
+the menu model incl. the `77129ed` tooltips and the `Help → Documentation` command, the Alt-only
+clipboard keys, the dropped `:mobile-mode` binding), `src/views/Home.vue` (Login rewired to
+`sessionStore.redirectToLogin`), `src/router/index.ts` (one guard, `/help`, dead cookie/JWT block
+deleted), `src/stores/session.ts` (configurable redirect delay, default 0), `src/App.vue`,
+`src/components/DesktopLayout.vue` + `MobileLayout.vue` (`editorClass` / `assistantClass` gone,
+assistant panel honest), `frontend/notenode-app/.env.example` (`VITE_LOGIN_REDIRECT_DELAY_MS`),
+`frontend/notenode-app/README.md`.
+
+**Captures written for P3 (`docs/baseline/`):** `frontend-typecheck-20261017-p3.1.txt`,
+`frontend-lint-20261017-p3.1.txt`, and four gate pairs — per PR (`…-p3.1-…`, `…-p3.2-…`,
+`…-p3.3-…`, each anonymous `smoke-` + Bearer `auth-shapes-`), then
+`smoke-20261017-p3-premerge-anonymous.txt` + `auth-shapes-20261017-p3-premerge-bearer.txt` (branch
+tip `77129ed`, 20:15), `smoke-20261017-p3-postwalk-anonymous.txt` +
+`auth-shapes-20261017-p3-postwalk-bearer.txt` (after the browser walk, 20:22 → the walk wrote no
+data, G27), and `smoke-20261017-postp3-anonymous.txt` + `auth-shapes-20261017-postp3-bearer.txt`
+(post-merge on `master`, 20:24). Every one of them diffs against its reference side with **line 1
+only**. Write-up: `diff-20261017-p3-verification.txt` (incl. §8, the merge result).
+
+**Docs:** `docs/HANDOFF.md` (§0 title, §0.1 rows incl. the Vite-up correction and the 61-commit
+count, §0.2 P3 row, §0.3 R2 / R7, §0.4 resume prompt rewritten for P4, §0.5 fourth merge row,
+§0.8 rewritten as "merged", new gotcha **G40**, this list) and `docs/MASTER_PLAN.md` (§7 heading,
+§7 status block, new **§7.4 P3 sign-off**, §13 merge-recipe note + UI-gate line).
+
+**Still untouched on purpose after P3:** everything in `setup/dumps/`, `backend/**`, `setup/**`,
+`scripts/**`, `package.json`, `package-lock.json` (proven by `git diff --stat master
+p3/quasar-cleanup -- backend setup scripts frontend/notenode-app/package.json
+frontend/notenode-app/package-lock.json` being empty).

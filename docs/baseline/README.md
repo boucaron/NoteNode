@@ -31,6 +31,12 @@ These files define **what "unchanged" means**. Run them before and after a phase
 | `smoke-20261017-postmerge-anonymous.txt` + `auth-shapes-20261017-postmerge-bearer.txt` | the **post-merge re-check on `master` `c13fb60`** (19:26–19:27): each diffs against its pre-merge side with **the header line only** → the merge changed neither the backend contract nor the data state |
 | `smoke-20261017-postuicheck-anonymous.txt` + `auth-shapes-20261017-postuicheck-bearer.txt` | the **post-quick-UI-pass pair** (19:33): each diffs against the post-merge pair with the header line only -> the UI pass **wrote no data**, so the 20261017 payload captures are still the live reference (no G27 re-capture needed) |
 
+| `smoke-20261017-p3.1-anonymous.txt` + `auth-shapes-20261017-p3.1-bearer.txt` (+ `p3.2`, `p3.3`) | **the per-PR gate pairs of P3** (19:5x–20:0x): each side diffs against the previous side with **the header/timestamp line only**, same backend pid 31268 → PR-3.1/3.2/3.3 moved neither the contract nor the data (**G34**) |
+| `frontend-typecheck-20261017-p3.1.txt` + `frontend-lint-20261017-p3.1.txt` | P3 frontend gates: `vue-tsc -b --force` **0 errors**, `eslint .` **0 errors / 28 warnings** (same sites as at the P2 exit — P3 added none, cleared none) |
+| `smoke-20261017-p3-premerge-anonymous.txt` + `auth-shapes-20261017-p3-premerge-bearer.txt` | **pre-merge re-measurement** on the branch tip `77129ed` (20:15), each diffs vs the p3.3 side with **line 1 only** |
+| `smoke-20261017-p3-postwalk-anonymous.txt` + `auth-shapes-20261017-p3-postwalk-bearer.txt` | captured right after the **seven browser click-throughs** (20:22): each diffs vs the pre-merge side with **line 1 only** → the UI walk **wrote no data**, no G27 re-capture needed |
+| `smoke-20261017-postp3-anonymous.txt` + `auth-shapes-20261017-postp3-bearer.txt` | **post-merge re-check on `master` `1d8cecb`** (20:24): each diffs vs the post-walk side with **line 1 only** → the merge moved neither the backend contract nor the data state |
+| `diff-20261017-p3-verification.txt` | **read this first for P3**: what was measured per PR, the icon/gate greps and what they prove, the seven browser click-throughs with their results, the one defect the walk found (`Node → Rename` / `Node → Delete` had no tooltip in the model → `77129ed`), the decisions taken (D7 / D14 / D15 / D4 / cut-copy-paste kept), and §8 the merge result
 ## Baseline captured 2026-10-17 (P1 gate 3) — result
 
 | Gate | Result |

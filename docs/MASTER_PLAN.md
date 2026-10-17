@@ -299,18 +299,23 @@ P2 must shrink that list (P2.6 adds the `typecheck` script); it may not lengthen
 
 ---
 
-## 7. P3 — Finish the PrimeVue → Quasar migration (2–3 days)
+## 7. P3 — Finish the PrimeVue → Quasar migration (2–3 days) — **DONE and MERGED**
 
 > The dependency is gone, the leftovers are not. Split into three PRs.
 
-> **Status 2026-10-17: executed, all three PRs landed on `p3/quasar-cleanup` (12 commits, NOT
-> merged into `master` yet).** `pi pi-` → 0 hits in `src` and in the bundle, `Footer.vue` and
-> `Login.vue` deleted, `/help` is a real page, one `MenuList.vue` renders `item.tooltip`, the
-> `editorClass`/`assistantClass` props and the stray `:mobile-mode` binding are gone, the assistant
-> panel admits it is empty. The exit gate's headless half is green (typecheck / lint / build + the
-> anonymous + Bearer payload pairs, `docs/baseline/diff-20261017-p3-verification.txt`); its browser
-> half is owed before the merge is meaningful. New open item: `jwt-decode` is unused and dropping it
-> needs `npm uninstall` with Vite stopped (gotcha G30).
+> **Status 2026-10-17: executed and merged.** All three PRs ran on `p3/quasar-cleanup` (14 commits)
+> and `git merge --no-ff` brought them into `master` as **`1d8cecb`** (dry run first, merge tree ==
+> branch tree), **no tag created**. `pi pi-` → 0 hits in `src` and in the bundle, `Footer.vue` (D7)
+> and `Login.vue` (D14) deleted, `/help` is a real page, one `MenuList.vue` renders `item.tooltip`
+> (D15), the `editorClass`/`assistantClass` props and the stray `:mobile-mode` binding are gone, the
+> assistant panel admits it is empty, and `Cmd`/`Ctrl` + X/C/V reach the editor again because the
+> app's note-clipboard stubs became Alt-only (gotcha **G37**). Both halves of the exit gate ran:
+> headless (typecheck / lint / build + four anonymous + Bearer payload pairs, all diffing to the
+> header line) **and** the seven browser click-throughs, 7/7 OK, one tooltip gap found and fixed in
+> `77129ed`. Sign-off below (§7.4), full record in
+> `docs/baseline/diff-20261017-p3-verification.txt`. Still open: `jwt-decode` is unused and dropping
+> it needs `npm uninstall` with Vite stopped (gotcha **G30**), and **D13** — the itemised 22-step
+> `smoke-ui.md` walk — which P3 makes more relevant, not less.
 
 ### 7.0 Read this first — the table below was written before P0-P2 ran (verified against the tree 2026-10-17 19:35)
 
@@ -365,6 +370,37 @@ Acceptance: `grep -rn "primevue\|pi pi-" frontend/notenode-app/src` → **0 hits
 **Exit gate:** zero PrimeVue references; `/`, `/home`, `/browse`, `/help`, `*` all resolve correctly; login round-trip works end-to-end; menus show tooltips; `npm run build` + typecheck green.
 
 ---
+
+### 7.4 P3 sign-off (2026-10-17)
+
+Ran on `p3/quasar-cleanup`, cut from `master` = `b6e7c8f` with `git checkout -b` (no branch-hopping,
+G25), merged with `git merge --no-ff` → **`1d8cecb`** after `git merge-tree --write-tree --messages`
+returned exit 0 with no conflict messages and merge tree == branch tree (`0702ac7f6aa7…`);
+`git diff --stat master p3/quasar-cleanup` empty afterwards, `git status` clean before and after,
+no EOL churn, `patches/vditor+3.11.3.patch` still LF (G29).
+
+| Gate | Result |
+|---|---|
+| PrimeVue remnants | `grep -rn "pi pi-" frontend/notenode-app/src` → **0 hits**; 0 in the built bundle (`dist/assets/index-PyKkRniO.js`); no `primevue` import or dependency in `src` / `package.json` / `package-lock.json` (3 explanatory comments stay on purpose) |
+| Routes resolve | `/`, `/home`, `/help`, `/browse`, `*` — all walked in a browser |
+| Login round trip | `Login` → Keycloak → `/browse` **OK**; backend half re-measured: `302` on `Accept: text/html`, `401` on JSON (G18), same backend pid 31268 |
+| Tooltips | **19/19 menu entries** carry one and render in bar **and** drawer — the walk found the last two gaps (`Node → Rename`, `Node → Delete`, model-only), fixed in `77129ed` |
+| Clipboard | `Cmd`/`Ctrl` + X/C/V cut/copy/paste inside Vditor; `Alt+X/C/V` still log the stub (G37) |
+| Assistant panel | reads "Not implemented yet" in both layouts |
+| typecheck / lint / build | exit 0 (0 errors) / exit 0 (0 errors, 28 warnings) / green 719–734 ms — re-measured on the merged `master` |
+| Backend contract | pre-merge, post-walk and post-merge `--save` pairs each diff **line 1 only** against the previous side (G26/G27/G34) → no code drift, the browser walk wrote no data |
+| Scope | whole merge `b6e7c8f..1d8cecb`: 31 files, +1102 / −350; `frontend/**` alone **16 files, +504 / −344**; `git diff --stat master p3/quasar-cleanup -- backend setup scripts frontend/notenode-app/package.json frontend/notenode-app/package-lock.json` = **empty** |
+
+Open on purpose after the merge: **D13** the itemised 22-step walk (gate 4 is closed only as a QUICK
+UI pass, and P3 changed menus/shortcuts/routes, so the 7 P2-era checkpoints in
+`diff-20261017-p2-verification.txt` must be re-read at the P4 acceptance step) · `jwt-decode 4.0.0`
+unused (G38, needs Vite stopped) · **D8** prettier (41 files) · **D9** 28 `any` warnings · **D10**
+install-scripts approvals · **D11** dev-only `braces@3.0.3` · **D12** vite 8's optional `sass` peer ·
+backend **D3 / D6** · **R1** the real OWASP/NVD run · the stale "/help has no route yet" comment in
+`Home.vue goHelp()` (comment-only follow-up, awaiting the user's word). **No tag was created for this
+merge** (`v0.2.0-backend4` is still the only phase tag; plan §13 would call this one `v0.2.1` — ask
+first). Not merged on purpose: `baseline/v0.1.1-boot3.5.16` and `wip/auth-session` (**D4**). **P4 has
+not started.**
 
 ## 8. P4 — Split `Browse.vue` (5–8 days)
 
@@ -508,11 +544,17 @@ master
   └── wip/auth-session              parked WIP from P0.4
 ```
 
+**How the branches above actually landed (corrected during execution):** nothing was squash-merged.
+Every phase is one `git merge --no-ff` commit on `master` after a `git merge-tree --write-tree`
+dry run — `933ecb5` (P0, tag `v0.1.1`), `80769d0` (P1, tag `v0.2.0-backend4`), `a5a72da` (P1.1, no
+tag), `c13fb60` (P2, no tag), **`1d8cecb` (P3, no tag)**. The phase branches are kept, so a phase
+revert is still one `git revert -m 1 <merge>`.
+
 | Gate | Rule |
 |---|---|
 | Build gate | backend `./mvnw verify` + frontend `npm run build` + typecheck must be green before merging any phase PR |
 | Smoke gate | `scripts/smoke.sh` diff vs `docs/baseline/` = 0 unless the PR explicitly changes an endpoint contract (then update the baseline file in the same PR) |
-| UI gate | `docs/baseline/smoke-ui.md` re-run after P1, P2, P3, P4 |
+| UI gate | `docs/baseline/smoke-ui.md` re-run after P1, P2, P3, P4 — **still never run item-by-step** after P1/P2/P3 (decision **D13**); P3 ran its own seven click-throughs instead (7/7 OK, `diff-20261017-p3-verification.txt` §5) |
 | Revert gate | every phase is a single squash commit → revert = one `git revert` |
 | No-phase-skipping | P5 cannot start before P4 is merged (the split is what makes P5 testable); P6's tests can start in parallel with P5 from P4.4 onward |
 

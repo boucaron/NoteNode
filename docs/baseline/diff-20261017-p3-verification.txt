@@ -1,4 +1,4 @@
-# P3 verification record (2026-10-17, branch `p3/quasar-cleanup`, before merge)
+# P3 verification record (2026-10-17, branch `p3/quasar-cleanup` → **merged into `master` as `1d8cecb`**)
 
 P3 is frontend-only and behaviour-preserving. This file records what was re-measured per PR, so
 the merge decision rests on evidence, and it separates what was **measured** from what still
@@ -9,17 +9,18 @@ branch-hopping, gotcha **G25**). **14 commits at merge time** = 9 code commits (
 PR-3.2 ×2, PR-3.3 ×3, plus the walk follow-up `77129ed`) + 5 baseline capture/record commits
 + 1 docs commit.
 
-Diff vs `master` at the branch tip, measured with the scope named (an earlier version of this
-paragraph quoted "21 files, +656 / −337", which was `git diff --stat master 59e6b39` — i.e. taken
-**before** the P3.3 capture commit `ecbd99f`, so it no longer described the state the same sentence
-described; same family as gotcha **G39**, the artefact must match the state):
+Diff vs `master`, measured over the fixed merge range **`b6e7c8f..1d8cecb`** with the scope named
+(an earlier version of this paragraph quoted "21 files, +656 / −337", which was
+`git diff --stat master 59e6b39` — i.e. taken **before** the P3.3 capture commit `ecbd99f`, so it no
+longer described the state the same sentence described; same family as gotcha **G39**, the artefact
+must match the state — see **G40**):
 
 | Scope | Stat |
 |---|---|
 | everything (`master..p3/quasar-cleanup`) | 31 files, +1088 / −350 |
-| excluding `docs/HANDOFF.md` + `docs/MASTER_PLAN.md` (the §0.8 docs commit) | 29 files, +1013 / −344 |
+| excluding `docs/HANDOFF.md` + `docs/MASTER_PLAN.md` (the §0.8 docs commit) | 29 files, +1027 / −344 |
 | `frontend/**` only — the actual code change | **16 files, +504 / −344** |
-| `docs/baseline/**` only — captures + this record | 13 files, +509 / −0 |
+| `docs/baseline/**` only — captures + this record | 13 files, +523 / −0 |
 
 No backend / SQL / harness / `package.json` /
 `package-lock.json` file touched (proof: `git diff --stat master p3/quasar-cleanup -- backend
@@ -209,3 +210,17 @@ remains the user's open decision.
   untouched by P3, so `scripts/osv-scan.py`'s last result (0 affecting / 0 HIGH-CRITICAL on 118
   coordinates, 2026-10-17 19:0x) still describes it — name the tool, never "the scan passed"
   (gotcha **G23**).
+
+## 8. Merge result (2026-10-17, `master` = `1d8cecb`)
+
+| Step | Measurement |
+|---|---|
+| Dry run | `git merge-tree --write-tree --messages master p3/quasar-cleanup` → **exit 0**, no informational messages (no conflicts), merge tree `0702ac7f6aa7dcfd4a68d025afc18c4d20ab6a2c` == `p3/quasar-cleanup^{tree}` (`git merge-tree` writes objects only — no ref, no working tree touched) |
+| Fast-forward was possible | `git merge-base master p3/quasar-cleanup` == `master` (`b6e7c8f`), so `--no-ff` was a choice, for one merge commit per phase |
+| Pre-merge tree state | `git checkout -q master` → `git status --short` **empty**, `git ls-files --eol` = `i/lf w/lf` for sources/scripts and for `frontend/notenode-app/patches/vditor+3.11.3.patch` (G29) — no G25 churn, no plumbing needed |
+| Merge | `git merge --no-ff p3/quasar-cleanup -F /tmp/msg.txt` → **`1d8cecb`**, 31 files, +1102 / −350 |
+| Fidelity | `git diff --stat master p3/quasar-cleanup` **empty**; `git rev-parse master^{tree}` == `p3/quasar-cleanup^{tree}` == `0702ac7f6aa7…`; `git status` clean after |
+| Gates re-measured on the merged tree | `npm run typecheck` exit **0** (0 errors) · `npm run lint` exit **0** (0 errors / 28 warnings) · `npm run build` exit **0**, 734 ms · `grep -rn "pi pi-" frontend/notenode-app/src` **0** · `grep -c "pi pi-" dist/assets/index-PyKkRniO.js` **0** (the bundle hash changed with `77129ed`: `index-ChuqCzJL.js` → `index-PyKkRniO.js`, §3/§4 refer to the pre-fix bundle) · `grep -rl primevue src package.json package-lock.json` no match |
+| Post-merge payload pair | `smoke-20261017-postp3-anonymous.txt` and `auth-shapes-20261017-postp3-bearer.txt` (fresh `client_credentials`, HTTP 200) vs the post-walk side → **line 1 only**, same backend pid 31268 → the merge moved neither the backend contract nor the data state (G26/G27/G34) |
+| Tag | **none created**. `v0.2.0-backend4` remains the only phase tag; plan §13 would call this one `v0.2.1` — the user has to ask for a tag first |
+| Not merged on purpose | `baseline/v0.1.1-boot3.5.16` (`b132439`), `wip/auth-session` (`1be4f45`, decision **D4**) |
