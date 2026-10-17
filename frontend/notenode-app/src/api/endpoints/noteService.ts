@@ -1,16 +1,16 @@
-import axios from 'axios';
+import { apiClient } from '../client';
 
 export class NoteService {
   static async getNotesByParent(parentId: string) {
-    const url = `/api/notes/parent/${parentId}`;
+    const url = `/notes/parent/${parentId}`;
 
-    const res = await axios.get(url);
+    const res = await apiClient.get(url);
 
     return res.data || [];
   }
 
   static async deleteNote(noteId: string) {
-    const res = await axios.delete(`/api/notes/${noteId}`);
+    const res = await apiClient.delete(`/notes/${noteId}`);
     return res.data;
   }
 }

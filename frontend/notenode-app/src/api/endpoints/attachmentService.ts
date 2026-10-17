@@ -1,9 +1,9 @@
-import axios from 'axios';
+import { apiClient } from '../client';
 import { NoteAttachment } from '../../models/NoteAttachment';
 
 export class AttachmentService {
   static async listAttachments(): Promise<NoteAttachment[]> {
-    const res = await axios.get('/api/attachments/list');
+    const res = await apiClient.get('/attachments/list');
     return res.data || [];
   }
 }

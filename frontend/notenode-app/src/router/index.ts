@@ -1,5 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router';
-import axios from 'axios';
+import { apiClient } from '../api/client';
 
 import Home from '../views/Home.vue';
 import Browse from '../views/Browse.vue';
@@ -52,9 +52,10 @@ router.beforeEach(async (to, _from, next) => {
 
   try {
     // Backend validation - the body is not used: a 2xx means the backend session is valid.
-    // /api is Vite's dev proxy to the backend (vite.config.ts); in a production build the SPA
-    // and the backend are expected to share an origin.
-    await axios.get('/api/check-auth', { withCredentials: true });
+    // /api (the client's baseURL) is Vite's dev proxy to the backend (vite.config.ts); in a production
+    // build the SPA and the backend are expected to share an origin. withCredentials is the client's
+    // default, so the guard no longer passes it per call.
+    await apiClient.get('/check-auth');
     return next();
   } catch (err) {
     console.error('Auth error — redirect to login', err);

@@ -1,11 +1,11 @@
-import axios from 'axios';
+import { apiClient } from '../client';
 import type { QTreeNode } from 'quasar';
 import type { NoteNode } from '../../models/NoteNode';
 
 export async function fetchNodeTrees() {
-  const url = '/api/notenodes/active';
+  const url = '/notenodes/active';
 
-  const response = await axios.get(url);
+  const response = await apiClient.get(url);
   const data: NoteNode[] = response?.data ?? [];
 
   const mainMap = new Map<string, QTreeNode>();
