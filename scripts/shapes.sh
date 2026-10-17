@@ -1,0 +1,105 @@
+#!/usr/bin/env bash
+# ---------------------------------------------------------------------------
+# NoteNode AUTHENTICATED shape probe (P1 gate 3, authenticated half)
+#
+# scripts/smoke.sh proves the STATUS CODES. This script proves the PAYLOADS:
+# for every authenticated GET it records
+#     HTTP code | byte length of the raw body | sha256 of the canonical body | JSON key sets
+# "Canonical" =  jq -Sc .   (compact, keys sorted)  with every timestamp replaced by TS,
+# hashed with sha256; a body that is not JSON is hashed as-is after the same masking and
+# reported as canonical=raw-text. Chosen so that Jackson 3 (Boot 4), which renders keys
+# alphabetically and instants as "…Z" where Jackson 2 used declaration order and "+00:00"
+# (gotcha G21), still compares equal to Jackson 2 output — and so that re-running the probe
+# later on the same data reproduces the same hashes. The method is written into the report
+# header; pairs are only ever diffed against a report made with the same script.
+#
+# Read-only by design: GET only, never a write probe.
+#
+# Usage (from the repository root):
+#   scripts/shapes.sh --cookie "JSESSIONID=..." --save        # session-cookie auth
+#   scripts/shapes.sh --token  "$(cat /tmp/access_token)" --save   # Bearer auth instead
+#   scripts/shapes.sh --list                                  # show the probe list only
+#
+# The cookie/token is never written to the report. UUIDs below are the local fixtures
+# (node c0b38e2c…, note dba2c8c7…) taken from the restored dump; override with
+#   SHAPE_NODE_UUID=… SHAPE_NOTE_UUID=… scripts/shapes.sh …
+#
+# Requires: bash + curl + jq.
+# ---------------------------------------------------------------------------
+set -uo pipefail
+
+BASE_URL="${BASE_URL:-http://localhost:8085}"
+SAVE=0
+LIST_ONLY=0
+COOKIE="${COOKIE:-}"
+TOKEN="${TOKEN:-}"
+NODE="${SHAPE_NODE_UUID:-c0b38e2c-b7fb-49f9-a55d-68e876a00d2a}"
+NOTE="${SHAPE_NOTE_UUID:-dba2c8c7-367e-4f2e-89e0-5cadc7988825}"
+ZERO="00000000-0000-0000-0000-000000000000"
+RUN_LABEL="${SHAPE_LABEL:-session}"
+
+PATHS=(
+  "/check-auth"
+  "/notenodes/active"
+  "/notes/sorted"
+  "/notes/search?query=documentation"
+  "/notes/parent/$NODE"
+  "/notes/parent/$ZERO"
+  "/notesHistory/$NOTE"
+  "/notesHistory/$ZERO"
+  "/attachments/list"
+  "/attachments/download/$ZERO"
+  "/this-route-does-not-exist"
+)
+
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --save)  SAVE=1 ;;
+    --cookie) COOKIE="$2"; shift ;;
+    --token)  TOKEN="$2"; shift ;;
+    --list)   LIST_ONLY=1 ;;
+    -h|--help) sed -n '2,26p' "$0"; exit 0 ;;
+    *) echo "unknown option: $1" >&2; exit 2 ;;
+  esac
+  shift
+done
+
+if [ "$LIST_ONLY" = 1 ]; then printf '%s\n' "${PATHS[@]}"; exit 0; fi
+if [ -z "$COOKIE" ] && [ -z "$TOKEN" ]; then
+  echo "refusing to run unauthenticated: pass --cookie \"JSESSIONID=…\" or --token …" >&2
+  exit 2
+fi
+command -v jq >/dev/null || { echo "jq is required (canonical JSON comparison, G21)" >&2; exit 2; }
+
+out="docs/baseline/auth-shapes-$(date '+%Y%m%d')-${RUN_LABEL}.txt"
+[ "$SAVE" = 1 ] && { mkdir -p docs/baseline; : > "$out"; }
+
+emit() { printf '%s\n' "$1"; [ "$SAVE" = 1 ] && printf '%s\n' "$1" >> "$out"; }
+
+emit "# NoteNode AUTHENTICATED shape probe - $RUN_LABEL side - $(date '+%Y-%m-%d %H:%M:%S')"
+emit "# base=$BASE_URL  auth=$([ -n "$COOKIE" ] && echo 'session cookie' || echo 'bearer token')"
+emit "# method: jq -Sc . | s/2[0-9]{3}-[0-9]{2}-[0-9]{2}[T ][0-9:]+(\.[0-9]+)?(Z|\+00:00)?/TS/g | sha256 (first 16 hex)"
+
+body=$(mktemp); tmp=$(mktemp)
+for p in "${PATHS[@]}"; do
+  code=$(curl -s -o "$body" -w '%{http_code}' -H 'Accept: application/json' \
+        ${COOKIE:+-H "Cookie: $COOKIE"} ${TOKEN:+-H "Authorization: Bearer $TOKEN"} \
+        --max-time 20 "$BASE_URL$p")
+  bytes=$(wc -c < "$body" | tr -d ' ')
+  # mask timestamps so a re-run is reproducible (the data rows themselves are not touched)
+  if jq -e . < "$body" > /dev/null 2>&1; then
+    jq -Sc . < "$body" | sed -E 's/2[0-9]{3}-[0-9]{2}-[0-9]{2}[T ][0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]+)?(Z|\+00:00)?/TS/g' > "$tmp"
+    sha=$(sha256sum < "$tmp" | cut -c1-16)
+    keys=$(jq -Sc '[.. | objects | keys] | unique' < "$body" | tr -d '\n')
+    kind="json"
+  else
+    sed -E 's/2[0-9]{3}-[0-9]{2}-[0-9]{2}[T ][0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]+)?(Z|\+00:00)?/TS/g' "$body" > "$tmp"
+    sha=$(sha256sum < "$tmp" | cut -c1-16)
+    keys="<none>"; kind="raw-text"
+  fi
+  emit "== $p"
+  emit "   code=$code bytes=$bytes canonical_sha256=$sha canonical=$kind"
+  emit "   keys=$keys"
+done
+rm -f "$body" "$tmp"
+[ "$SAVE" = 1 ] && echo "saved: $out"

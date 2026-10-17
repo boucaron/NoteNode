@@ -99,7 +99,7 @@ NoteNode is a **pure PoC today** (single user, no tests, no CI, secrets in the r
 | P0.5 | Secrets out of the tree | move to `application-local.yaml` (ignored) + `application.yaml` placeholders `${...}`; add `.env.example` for the SPA | no credential literal in tracked files (grep audit) |
 | P0.6 | Rotate what is already public | Keycloak client secret, Postgres `notenode`, MinIO creds, NVD API key; and scrub `setup/dumps` from history if the repo ever goes public (`git filter-repo`) | rotation documented in `docs/SECRETS.md` |
 | P0.7 | Maven Wrapper | `mvn -N wrapper:wrapper -Dmaven=3.9.9` in `backend/` → `mvnw`, `mvnw.cmd`, `.mvn/wrapper/` | `./mvnw -v` works from a fresh shell |
-| P0.8 | Config profiles | `application.yaml` (defaults, no secrets) + `application-dev.yaml` + `application-prod.yaml`; move `KEYCLOAK_ISSUER_URI`, `MINIO_URL`, CORS origins, `postLogoutRedirectUri` to env | no LAN IP (`192.168.178.32`) in any tracked file |
+| P0.8 | Config profiles | `application.yaml` (defaults, no secrets) + `application-dev.yaml` + `application-prod.yaml`; move `KEYCLOAK_ISSUER_URI`, `MINIO_URL`, CORS origins, `postLogoutRedirectUri` to env | no LAN IP (`192.168.178.x`) in any tracked file |
 | P0.9 | Baseline smoke harness | `scripts/smoke.sh` (curl the 22 endpoints, record status codes + a JSON fixture of a note round-trip) and `scripts/smoke-ui.md` (12 manual UI steps) | baseline output saved to `docs/baseline/` for P1/P4 diffs |
 | P0.10 | Docs baseline | keep `REPO_ANALYSIS.md`, add `docs/MASTER_PLAN.md` (this file), link both from `README.md` | README has a *Docs* section |
 
@@ -112,8 +112,11 @@ NoteNode is a **pure PoC today** (single user, no tests, no CI, secrets in the r
 | D3 | Session-cookie flow vs. SPA Bearer tokens? | **Keep the existing server-side session for P3** (least change), and log Bearer+refresh as a P6 security epic |
 | D4 | Keep `/minio/*` + `/log` demo endpoints? | **Delete in P3** (dead/experimental, untracked) |
 | D5 | Keep `primevue` as a dependency? | **No** — remove remnants entirely, stay 100 % Quasar |
+| D6 | Spring Security 7 exposes `GET /.well-known/oauth-protected-resource` publicly (200 JSON, RFC 9728) — new in Boot 4.1.1, recorded in the baseline pair | **Keep for now, decide in P6**: it leaks nothing but the resource base URL; when actuator/security hardening happens in P6, either permit it explicitly in `SecurityConfig` or switch it off, deliberately rather than by accident |
 
 ### P0 sign-off (2026-10-17)
+
+> Live status / next actions: [`HANDOFF.md` §0 RESUME POINT](HANDOFF.md).
 
 **Done.** `chore/repo-hygiene` merged into `master` with `--no-ff` → merge commit
 `933ecb5` (10 commits, baseline `v0.1.0-baseline` = `89560d5`), tagged **`v0.1.1`**.
@@ -122,20 +125,24 @@ NoteNode is a **pure PoC today** (single user, no tests, no CI, secrets in the r
 |---|---|
 | `git status --short` | **clean** — 0 tracked changes, 0 untracked; 10 ignored entries only |
 | `git check-ignore` | `application-dev.yaml`, `.env.local`, `setup/dumps/*.tar`, `setup/dumps/*` dirs all ignored; only `setup/dumps/README.md` + `backup.bat` tracked |
-| Secret audit (`docs/SECRETS.md` §1) | **no hit in the tracked tree** (`git grep -E "changeme\|notenodeminio\|5O3SEjDENd…\|keycloakPassword\|d72e3ab0-696e\|192\.168\.178\.32" HEAD` exits 1); working-tree hits are confined to the ignored `application-dev.yaml`, `.env.local` and dump binaries |
+| Secret audit (`docs/SECRETS.md` §1) | **no hit in the tracked tree** — `git grep` for the burned values (`changeme`, `notenodeminio`, `5O3SEjDENd…`, `d72e3ab0-…`, the `192.168.178.` host) exits 1 once the four analysis docs are excluded; working-tree hits are confined to the ignored `application-dev.yaml`, `.env.local` and the dump binaries |
 | `./mvnw -q -DskipTests compile` | **green** (wrapper: Maven 3.9.9, JDK Temurin 17.0.14) |
 | Nothing untracked left on `master` (P0.4) | WIP parked on branch **`wip/auth-session`** = `1be4f45` (`LogController`, `MinioController`, `SessionTimeoutDialog.vue`, `cookieTools.ts`) |
 
 **Still open after P0 (owed, not blocking P1):**
 
 1. **Real smoke baseline** (`scripts/smoke.sh --save` + first run of `docs/baseline/smoke-ui.md`)
-   — needs Postgres + MinIO + Keycloak + backend running (gotcha G4) **and port 8080 freed from the
-   unrelated `python.exe`** (gotcha G3), or run the backend on another port:
-   `./mvnw spring-boot:run -Dspring-boot.run.arguments=--server.port=8085` then
-   `BASE_URL=http://localhost:8085 scripts/smoke.sh --save`. **P1 exit gate item 3 compares against
-   this snapshot, so it must be captured before the Boot-4 switch is considered complete.**
-2. **Credential rotation** — `docs/SECRETS.md` §2 checklist (Postgres role, Keycloak client secret,
-   MinIO keys, NVD key, Keycloak admin/DB role) is written but the values are not rotated yet.
+   — **anonymous half closed on 2026-10-17 in P1** (`docs/baseline/smoke-20261017-*.txt` pair, status
+   codes identical); **the authenticated half is closed too** (`auth-shapes-20261017-*-authsession.txt`
+   pair + `scripts/shapes.sh`, real browser logins on both runtimes). Only the **UI checklist**
+   (`docs/baseline/smoke-ui.md`, 22 steps) is still open. Side finding:
+   getting the old runtime to boot exposed a **regression introduced by P0 itself** — the placeholder
+   rewrite had mis-nested `spring.security.oauth2.client.provider` (fixed in `0f6a43d`, gotcha G16).
+   NoteNode no longer uses 8080 (it belongs to an unrelated OpenAI-compatible server, G3): the backend
+   listens on **8085** and `scripts/stack.sh` starts MinIO + Keycloak + backend.
+2. **Credential rotation** — `docs/SECRETS.md` §2 checklist. **Item 2 (Keycloak client secret) is done**
+   (regenerated 2026-10-17, lives only in the ignored `application-dev.yaml`); items 1, 3, 4, 5 are not
+   rotated yet.
 3. Optional history rewrite `git filter-repo --path setup/dumps --invert-paths` — do it **before** P1
    work if the repo ever gets a remote (`git remote -v` is currently empty).
 
@@ -186,6 +193,34 @@ NoteNode is a **pure PoC today** (single user, no tests, no CI, secrets in the r
 4. Tree + notes + attachments + history round-trip verified in the browser via the Vite proxy.
 5. Commit `chore(backend): spring boot 4.1.1` tagged `v0.2.0-backend4`.
 
+### 5.5 P1 status — branch `p1/spring-boot-4.1.1` (started 2026-10-17, updated the same day after the stack came up)
+
+| P1 item | State | Evidence / note |
+|---|---|---|
+| §5.1 `pom.xml` upgrade | **done** — `87fdffa` | parent `4.1.1`, `starter-web` → `starter-webmvc`, `spring-boot-starter-oauth2-resource-server`, `<spring.boot.version>` + `<log4j2.version>` deleted, dependency-check `13.0.0` |
+| `./mvnw -DskipTests compile` | **green** (3× re-run, last one after the EOL renormalisation) | 27 sources, javac `release 17` |
+| Dependency sanity | **done** | `dependency:tree`: Spring Framework `7.0.9`, Spring Security `7.1.1`, Hibernate `7.4.5`, MinIO `8.6.0`; no `starter-web` remnant. `okhttp 4.12.0` / `okio 3.9.0` pins **kept** — `spring-boot-dependencies:4.1.1` does not manage them (checked the BOM pom), MinIO needs them |
+| §5.2 `application.yaml` property renames | **not needed** | every key used (`server.servlet.session.cookie.*`, `spring.servlet.multipart.*`, `spring.jpa.hibernate.ddl-auto`, `spring.sql.init.mode`, `spring.security.oauth2.client.*`, `…resourceserver.jwt.issuer-uri`, `spring.profiles.active`) is present in the `spring-configuration-metadata.json` of the resolved 4.1.1 jars; the only “missing” ones are map-keyed groups (`spring.jpa.properties.*`, `…client.registration.<id>.*`), exactly as in 3.5.x |
+| §5.2 explicit `PostgreSQLDialect` | **kept for now** | `org.hibernate.dialect.PostgreSQLDialect` still exists in `hibernate-core-7.4.5.Final.jar`; dropping it only pays off once the app really boots against the dump (§5.2 “auto-detect” claim is untested here) |
+| §5.3 code cleanups | **done** — `56a3413` | AuthController cookie experiment + dead map removed (endpoint contract and payload shapes unchanged), `permitAll("/unauthenticated")` deleted, `/notes/sorted` log `INFO`→`DEBUG`, `UnauthorizedException` kept with a “wire me in P5” javadoc |
+| §5.1 add `starter-validation` / `starter-actuator` / `starter-flyway` | **deferred to P5 / P6 (deviation)** | deliberately *not* added in P1: they change runtime behaviour (Flyway would fight `spring.sql.init` + `ddl-auto: validate`, actuator changes the filter-chain surface) and P1’s rule is “one variable at a time” |
+| repo EOL consistency | **done** — `dbfc59b`, `36e211f` | 64 files stored CRLF/mixed before `.gitattributes` existed; now `i/lf w/lf` for all text except the four Windows helpers that must stay CRLF (`mvnw.cmd`, `script.bat`, `scriptKeycloak.bat`, `setup/dumps/backup.bat`). Line-ending only (`git diff -w` on that commit is empty) |
+| bootstrap gap found while running the app | **fixed in `a406dab`** | `setup/sql/script.bat` never applied `attachmentsSchema.SQL`; the backend stops with `Schema validation: missing table [notenode_attachments]`. **Update the same afternoon:** the live DB now *does* have `notenode_attachments` (index + `SELECT/INSERT/UPDATE/DELETE` to role `notenode`), so that gap is closed and it was never the reason the app failed to boot in this session (see the Gate 2 row) |
+| Gate 1 `./mvnw -q clean verify` | **partially done — the OWASP run is deferred, no `NVD_API_KEY`** | `./mvnw clean verify -Ddependency-check.skip=true` = **BUILD SUCCESS** in 4.7 s (81 MB boot jar; there are no test sources). OWASP `dependency-check` 13.0.0 (G8) still to run: this machine has **no NVD data cache** (`~/.m2/repository/org/owasp/` holds plugin jars only), a keyless scan would download the whole feed and get rate-limited |
+| Gate 1 substitute: keyless dependency probe on **both** sides (`scripts/osv-scan.py` → OSV.dev) | **done 2026-10-17** — `docs/baseline/deps-osv-compare-20261017.txt` | Boot 3.5.16 (`master` today): 23 affecting / **14 HIGH-CRITICAL**, 6 blocking coordinates (`tomcat-embed-core 10.1.55` ×3 CRITICAL, `spring-webmvc 6.2.19` ×2 CRITICAL, `postgresql 42.7.11` HIGH, Jackson 2.21.4 ×5 HIGH, `bcprov-jdk18on 1.81` 2 CRITICAL+1 HIGH). Boot 4.1.1: 21 / **16**, 6 blocking (`tomcat 11.0.24` ×3, Jackson 2 `2.21.5` ×5, Jackson 3 `3.1.5` ×5, `bcprov 1.81` ×3). **No advisory is new on the Boot 4 graph**; Boot 4.1.1 removes the two `spring-webmvc` CRITICALs and the JDBC HIGH. → the vulnerabilities are **pre-existing on `master`, not a P1 regression** (not merging protects nothing) |
+| P1.1 dependency patch round (prepared, **not applied**) | recipe verified | `tomcat.version=11.0.27`, `jackson-bom.version=3.1.7`, `jackson-2-bom.version=2.21.7` (Boot-managed properties) + explicit `org.bouncycastle:bcprov-jdk18on:1.86` (transitive from `io.minio:minio` 8.6.0). Probed with `-D…` only — `pom.xml` untouched: compile green, `dependency:list` shows the newer versions, only BouncyCastle remained blocked, and simulating `bcprov 1.86` leaves **0 affecting / 0 blocking**. Do it as its own commit with its own re-verification (one variable at a time) |
+| Gate 2 `spring-boot:run` | **DONE — boots on 8085** | `Tomcat initialized with port 8085 (http)` (Tomcat 11.0.24) → `Started CoreApplication in 3.3 s`; Hibernate `validate` accepts all entities. The earlier blocker was **not** the missing table (`notenode_attachments` turned out to be present, with its index and its grants to role `notenode`) but a **P0 config regression**: `client.provider` mis-nested → `Provider ID must be specified for client registration 'keycloak'`, fixed in `0f6a43d`, cherry-picked as `b132439` onto `baseline/v0.1.1-boot3.5.16` because even `v0.1.1` could not boot without it (proof it is not a Boot-4 regression). Stack now up: Postgres 5432 · MinIO 9000 · Keycloak 8081 (26.0.7 joined the existing schema, no migration clash) · backend 8085, via the new `scripts/stack.sh` |
+| §5.2 property audit, second opinion | **holds** | Boot 4.1.1 also proved the audit right: with the YAML nesting fixed, every property binds; the only startup failure left was the issuer URL being an unreachable host (Boot resolves `provider.<id>.issuer-uri` eagerly) — pointed at `http://localhost:8081/realms/notenode` in the ignored `application-dev.yaml` |
+| Port moved off **8080** → **8085** | **done** | 8080 is owned by an unrelated OpenAI-compatible local server (G3). `application.yaml` gained `server.port: ${NOTENODE_SERVER_PORT:8085}` (Boot used to default to 8080!), and `SecurityConfig`, `application-dev.yaml.example`, `.env.example`, `vite.config.ts`, `session.ts` comment, `scripts/smoke.sh` default `BASE_URL`, `backend/README.md` all say 8085. **Keycloak action required:** client `notenode_backend` must accept `http://localhost:8085/*` + web origin `http://localhost:8085` |
+| Gate 3 `scripts/smoke.sh` diff vs baseline | **DONE, all three halves** | anonymous pair `smoke-20261017-boot3.5.16-v0.1.1.txt` vs `smoke-20261017-boot4.1.1-p1.txt`: **all 11 status codes identical**. Authenticated pair (`client_credentials` Bearer token) `auth-shapes-20261017-*.txt`: `/notenodes/active`, `/notes/sorted`, `/notes/search`, `/notes/parent/{real,zero}`, `/notesHistory/{real,zero}`, `/attachments/list`, `/attachments/download/{unknown sha}` identical in status, byte length, `jq -S` canonical hash and JSON key sets. Four recorded differences in total: RFC 9728 `resource_metadata`, the new public `/.well-known/oauth-protected-resource`, PKCE, and — authenticated only — `/check-auth` on a **Bearer** request `302→401` (side effect of deleting `@RegisteredOAuth2AuthorizedClient` in `56a3413`; the SPA uses a session cookie so it is unaffected, footnote on **D3**) plus Jackson 3 key order / `Z` vs `+00:00`. **The session-cookie half is done too (`c022906`)**: real browser logins on both sides, captured with the new `scripts/shapes.sh` — 11 probes, identical codes (`200`×7 + `404`×4), identical byte lengths, identical canonical sha256 and key sets; 1 recorded difference (generic 404 body 114 → 109 bytes, canonical hash identical). `/check-auth` returns `200` on **both** runtimes with a session cookie → the Bearer `302→401` change is API-client-only, D3 footnote confirmed. **Third half, captured 16:57:** `smoke-20261017-authsession-boot4.1.1-p1.txt` (`smoke.sh --auth --save` on a fresh login) diffed against the 3.5.16 side → `diff` **exit 0**, empty |
+| Gate 4 browser round-trip | **ACCEPTED as a quick basic pass (user decision 2026-10-17) — recorded as PARTIAL, not as a passed 22-step walk** | the user added `http://localhost:8085/*` to client `notenode_backend` **and** regenerated the client secret into the ignored `application-dev.yaml` (the stale-secret blocker, G20, is closed: `client_credentials` → HTTP 200 after a backend restart). Login works on Boot 4.1.1 and `/browse` loads; on 2026-10-17 16:5x the user reported “basic UI ok, super quick check” — a fast smoke of the happy path, **no per-step report for steps 1–22**, so gate 4 is **not signed off**. Recorded explicitly rather than assumed: note CRUD, the double-save skip (step 9), history dialog (13), upload + SHA dedup (15/16), attachments dialog (17), search FTS (18), dark mode/font (19), mobile (20) and the rich blocks (21) are **unverified on Boot 4.1.1**. `smoke-ui.md` is re-run after P2 and P3 anyway. **Consequence the user accepted:** `v0.2.0-backend4` is tagged with gate 1 (OWASP) and the itemised gate 4 open, and the tag message says so |
+| Tag `v0.2.0-backend4` | **created with this merge (2026-10-17)** — annotated, message names the two open gates | gate 1 OWASP deferred (`NVD_API_KEY` unavailable, substituted by `scripts/osv-scan.py`) and gate 4 accepted as a quick basic pass; the P1.1 patch round deliberately lands **after** the tag so the tag marks exactly the state every `docs/baseline` capture was measured against (tomcat 11.0.24 / jackson 3.1.5 / 2.21.5 / bcprov 1.81) |
+| Side finding: `setup/dumps/` cannot be restored here | **documented, action deferred by the user** | all four dumps are archive **version 1.16 = pg_dump 17.5 / PostgreSQL 17.5** while the local cluster is `postgresql-x64-16` (**16.8**, the only Postgres on the box) and `setup/sql/createSchema.SQL` is a 16.6 dump → `pg_restore --list` says `unsupported version (1.16)`, `psql` 16.8 has no `\restrict`, the dump's `CREATE DATABASE … LOCALE_PROVIDER = libc …` is PG17-only. `nodenode_backup` (42 MB) is the rich dataset (~79 notes, ~1734 history rows) vs the live bootstrap + demo data. Correct command line and the two real options (fresh 17 cluster + restore, or `pg_upgrade` 16→17) are in `setup/README.md` §Restore; gotcha **G22** |
+
+**To finish P1:** ~~(1) OWASP `clean verify`~~ deferred by the user (OSV substitute), ~~(2) saved Boot-4.1.1 authenticated `smoke.sh --auth --save` snapshot~~ **done 2026-10-17 16:57**, gate 4 accepted as a quick basic pass, ~~(3) decide the patch round~~ → **after** the tag, ~~(4) merge + tag~~ → done with this commit. Already closed since §5.5 was first written: `attachmentsSchema.SQL`/the stack, Keycloak 8085 redirect URIs, the client secret (G20), the anonymous pair, the transport pair, the Bearer pair, the session-cookie payload pair **and the session-cookie status pair**. What P1 leaves open on purpose: **OWASP gate 1** (needs `NVD_API_KEY`), the **itemised 22-step `smoke-ui.md`** (owed at P2), **D3/D4/D6** decisions, and **B′ / P1.1** (next commit, after the tag).
+
+Live resume point with who-owes-what: [HANDOFF.md §0.3](HANDOFF.md).
+
 ---
 
 ## 6. P2 — Frontend toolchain upgrade (1–2 days)
@@ -200,6 +235,15 @@ NoteNode is a **pure PoC today** (single user, no tests, no CI, secrets in the r
 | P2.6 | Add `npm run typecheck` (`vue-tsc --noEmit`) and `npm run lint` (eslint + `@vue/eslint-config-typescript` + prettier) | both green; feeds P4 |
 | P2.7 | Do **not** upgrade TypeScript to 7 here — schedule it as P4.9 (after the split) | — |
 | P2.8 | Do **not** take `vditor@4.0.0` here — it becomes the P7 spike | — |
+
+**Measured starting point (2026-10-17, before any P2 change):** `npm run build` is already **red** —
+`vue-tsc -b` fails with **44 errors in 11 files** (`Browse.vue` 21, `HistoryDialog.vue` 9,
+`DesktopLayout`/`MobileLayout` 3 each, `router/index.ts` 2, `AttachmentDialog` 2, `App.vue`,
+`main.ts`, `SearchBar.vue`, `Login.vue` 1 each) so `vite build` never even runs. `npx vite build` on
+its own is **green** (~0.8 s), i.e. the bundle is fine and the problem is typing only — including
+`Login.vue` calling `sessionStore.resetSession()`, which the store does not expose.
+Snapshot: [`baseline/frontend-typecheck-2026-10-17.txt`](baseline/frontend-typecheck-2026-10-17.txt).
+P2 must shrink that list (P2.6 adds the `typecheck` script); it may not lengthen it.
 
 **Exit gate:** production build + full manual UI smoke (`docs/baseline/smoke-ui.md`): tree load, node CRUD, note CRUD, save, move, rename, upload, attachment dialog insert, history dialog, search suggestions, dark/day mode, mobile drawer.
 

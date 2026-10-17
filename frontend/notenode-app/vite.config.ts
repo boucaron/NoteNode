@@ -7,7 +7,7 @@ import { quasar, transformAssetUrls } from '@quasar/vite-plugin'
 // (.env / .env.local, see .env.example) and defaults to localhost.
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, '.', '')
-  const backendTarget = env.VITE_BACKEND_URL || 'http://localhost:8080'
+  const backendTarget = env.VITE_BACKEND_URL || 'http://localhost:8085'
 
   return {
     server: {

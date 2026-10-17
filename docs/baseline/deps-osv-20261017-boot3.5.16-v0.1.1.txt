@@ -1,0 +1,82 @@
+# OSV.dev probe — 101 resolved coordinates — 2026-10-17 16:12:26
+# stopgap only: the P1 gate is OWASP dependency-check with NVD_API_KEY (gotcha G8)
+
+CRITICAL  org.apache.tomcat.embed:tomcat-embed-core:10.1.55  GHSA-9xv2-5v5q-p794 BIT-tomcat-2026-65905
+          Apache Tomcat's DIGEST authenticator has an Authentication Bypass by Capture-rep
+          vector CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+CRITICAL  org.apache.tomcat.embed:tomcat-embed-core:10.1.55  GHSA-gcx9-497g-6cp6 BIT-tomcat-2026-65182
+          Apache Tomcat has an Improper Access Control, Incorrect Authorization vulnerabil
+          vector CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:N
+CRITICAL  org.apache.tomcat.embed:tomcat-embed-core:10.1.55  GHSA-h3x4-894j-xpx5 BIT-tomcat-2026-68525
+          Apache Tomcat's FORM authentication process has an Incorrect Authorization vulne
+          vector CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:N
+CRITICAL  org.bouncycastle:bcprov-jdk18on:1.81  GHSA-574f-3g2m-x479 CVE-2025-14813
+          Bouncy Castle for Java GOST 28147 CTR mode reuses keystream after 255 blocks
+          vector CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N
+          vector CVSS:4.0/AV:L/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:N/SC:H/SI:H/SA:N/RE:M/U:Red
+CRITICAL  org.bouncycastle:bcprov-jdk18on:1.81  GHSA-9pwp-9qqc-pr26 CVE-2026-8763
+          Bouncy Castle: Name Constraints bypass via trailing dot in rfc822Name and URI
+          vector CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:N
+          vector CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:N/SC:N/SI:N/SA:N/U:Amber
+CRITICAL  org.springframework:spring-webmvc:6.2.19  GHSA-j9f9-w8pj-32f8 CVE-2026-47890
+          Spring Framework Server Sent Event stream corruption while rendering fragments
+          vector CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+CRITICAL  org.springframework:spring-webmvc:6.2.19  GHSA-pc63-qcmh-9cmg CVE-2026-47884
+          Spring Framework Improper Path Limitation in XsltView
+          vector CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+HIGH      com.fasterxml.jackson.core:jackson-core:2.21.4  GHSA-7hhh-6rmp-j9qf CVE-2026-89425
+          jackson-core: UTF8DataInputJsonParser._reportInvalidToken() missing maxErrorToke
+          vector CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H
+HIGH      com.fasterxml.jackson.core:jackson-core:2.21.4  GHSA-p6pp-m3f8-5c89 CVE-2026-89407
+           jackson-core: ReDoS: quadratic backtracking in NumberInput.PATTERN_FLOAT via lo
+          vector CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H
+HIGH      com.fasterxml.jackson.core:jackson-databind:2.21.4  GHSA-cxp5-3px4-pw24 CVE-2026-91777
+          jackson-databind quadratic forward-reference completion 
+          vector CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H
+HIGH      com.fasterxml.jackson.core:jackson-databind:2.21.4  GHSA-q4xh-88c3-wmh7 CVE-2026-68497
+          jackson-databind: Duration XMLGregorianCalendar Unbounded Number Parse DoS
+          vector CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H
+HIGH      com.fasterxml.jackson.core:jackson-databind:2.21.4  GHSA-wv8q-qhhj-9h54 CVE-2026-91776
+          jackson-databind retains every unknown raw type ID 
+          vector CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H
+HIGH      org.bouncycastle:bcprov-jdk18on:1.81  GHSA-qp49-qgx5-5m26 CVE-2026-13506
+          Bouncy Castle: Lazy ASN.1 sequence forcing resets nesting-depth guard
+          vector CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H
+          vector CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:N/VI:N/VA:H/SC:N/SI:N/SA:N/U:Amber
+HIGH      org.postgresql:postgresql:42.7.11  GHSA-j92g-9f8w-j867 BIT-postgresql-jdbc-driver-2026-54291
+          PostgreSQL JDBC Driver: Silent channel-binding authentication downgrade via unsu
+          vector CVSS:4.0/AV:N/AC:H/AT:P/PR:N/UI:N/VC:N/VI:H/VA:N/SC:N/SI:L/SA:N
+MODERATE  com.fasterxml.jackson.core:jackson-databind:2.21.4  GHSA-5gvw-p9qm-jgwh CVE-2026-59889
+          jackson-databind: @JsonView bypassed for @JsonUnwrapped container properties on 
+          vector CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:N/I:H/A:N
+MODERATE  com.fasterxml.jackson.core:jackson-databind:2.21.4  GHSA-5jmj-h7xm-6q6v CVE-2026-54515
+          jackson-databind has case-insensitive deserialization bypasses per-property @Jso
+          vector CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:L/A:N
+MODERATE  com.fasterxml.jackson.core:jackson-databind:2.21.4  GHSA-gx83-3vf8-gh7j CVE-2026-83557
+          jackson-databind: Comparable missing from DefaultBaseTypeLimitingValidator's uns
+          vector CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:L/I:L/A:L
+MODERATE  com.fasterxml.jackson.core:jackson-databind:2.21.4  GHSA-mhm7-754m-9p8w 
+          jackson-databind: `@JsonView` bypass for creator properties with `@JsonTypeInfo(
+          vector CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:L/A:N
+MODERATE  com.fasterxml.jackson.core:jackson-databind:2.21.4  GHSA-vvgp-rfg2-7rr6 CVE-2026-77310
+          jackson-databind: Incomplete fix for CVE-2026-54514: eager DNS resolution (SSRF)
+          vector CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N
+MODERATE  com.fasterxml.jackson.core:jackson-databind:2.21.4  GHSA-wjgm-6hv5-3cvf CVE-2026-19032
+          jackson-databind: Path Deserialization Missing Scheme Allowlist for FileSystemPr
+          vector CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:L
+MODERATE  org.apache.commons:commons-lang3:3.17.0  GHSA-j288-q9x7-2f5v CVE-2025-48924
+          Apache Commons Lang is vulnerable to Uncontrolled Recursion when processing long
+          vector CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:L/A:N
+MODERATE  org.apache.logging.log4j:log4j-api:2.25.4  GHSA-qv9r-c865-cp47 CVE-2026-49844
+          Apache Log4j API: Improper encoding of non-finite floating-point values during M
+          vector CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:N/VI:N/VA:N/SC:N/SI:L/SA:N
+MODERATE  org.bouncycastle:bcprov-jdk18on:1.81  GHSA-c3fc-8qff-9hwx CVE-2026-0636
+          Bouncy Castle has an LDAP injection
+          vector CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:L/VI:N/VA:N/SC:N/SI:N/SA:N/E:P/RE:M/U:Amber
+
+--- gate: CVSS >= 7 equivalent (GitHub HIGH/CRITICAL labels are the >=7 bands) ---
+affecting our exact versions : 23
+blocking (HIGH/CRITICAL)     : 14
+needs manual CVSS reading    : 0
+query failures               : 0
+RESULT: FAIL — a resolved dependency has a known HIGH/CRITICAL vulnerability at this version

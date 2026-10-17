@@ -69,3 +69,7 @@ dependency-check-*.html
 dependency-check-*.sarif
 dependency-check-*.csv
 dependency-check-*.xml
+
+# python dev-tool noise (scripts/osv-scan.py)
+__pycache__/
+*.pyc

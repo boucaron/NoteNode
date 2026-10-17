@@ -1,0 +1,49 @@
+# vue-tsc -b baseline on v0.1.1 / p1 branch (2026-10-17), quasar 2.24.0 / vue-tsc 3.3.9 / TS 5.8
+# command: cd frontend/notenode-app && npm run build   -> EXIT 2 (vue-tsc -b fails, vite build never runs)
+# npx vite build alone: GREEN (dist built in 808 ms) - only the typecheck is red
+# total errors: 44
+
+src/App.vue(19,27): error TS6133: 'onMounted' is declared but its value is never read.
+src/components/AttachmentDialog.vue(11,10): error TS2322: Type 'unknown[]' is not assignable to type '{ name: string; label: string; field: string | ((row: any) => any); required?: boolean | undefined; align?: "right" | "left" | "center" | undefined; sortable?: boolean | undefined; sort?: ((a: any, b: any, rowA: any, rowB: any) => number) | undefined; ... 6 more ...; headerClasses?: string | undefined; }[]'.
+src/components/AttachmentDialog.vue(100,25): error TS6133: 'evt' is declared but its value is never read.
+src/components/DesktopLayout.vue(14,16): error TS2322: Type 'unknown[] | undefined' is not assignable to type 'QTreeNode[]'.
+src/components/DesktopLayout.vue(28,16): error TS2322: Type 'unknown[] | undefined' is not assignable to type 'readonly any[]'.
+src/components/DesktopLayout.vue(29,16): error TS2322: Type 'unknown[] | undefined' is not assignable to type '{ name: string; label: string; field: string | ((row: any) => any); required?: boolean | undefined; align?: "right" | "left" | "center" | undefined; sortable?: boolean | undefined; sort?: ((a: any, b: any, rowA: any, rowB: any) => number) | undefined; ... 6 more ...; headerClasses?: string | undefined; }[] | undefined'.
+src/components/HistoryDialog.vue(13,17): error TS2322: Type '{ name: string; label: string; field: (row: NoteHistory) => string; align: string; sortable: boolean; }[]' is not assignable to type '{ name: string; label: string; field: string | ((row: any) => any); required?: boolean | undefined; align?: "right" | "left" | "center" | undefined; sortable?: boolean | undefined; sort?: ((a: any, b: any, rowA: any, rowB: any) => number) | undefined; ... 6 more ...; headerClasses?: string | undefined; }[]'.
+src/components/HistoryDialog.vue(17,16): error TS2322: Type '(evt: MouseEvent, row: NoteHistory, index: number) => void' is not assignable to type '(evt: Event, row: any, index: number) => void'.
+src/components/HistoryDialog.vue(50,37): error TS6133: 'onMounted' is declared but its value is never read.
+src/components/HistoryDialog.vue(50,48): error TS6133: 'onUnmounted' is declared but its value is never read.
+src/components/HistoryDialog.vue(50,61): error TS6133: 'computed' is declared but its value is never read.
+src/components/HistoryDialog.vue(60,5): error TS6133: 'Notify' is declared but its value is never read.
+src/components/HistoryDialog.vue(89,15): error TS6133: '$q' is declared but its value is never read.
+src/components/HistoryDialog.vue(253,33): error TS6133: 'evt' is declared but its value is never read.
+src/components/HistoryDialog.vue(276,32): error TS6133: 'nowDark' is declared but its value is never read.
+src/components/MobileLayout.vue(13,18): error TS2322: Type 'unknown[] | undefined' is not assignable to type 'QTreeNode[]'.
+src/components/MobileLayout.vue(25,18): error TS2322: Type 'unknown[] | undefined' is not assignable to type 'readonly any[]'.
+src/components/MobileLayout.vue(26,18): error TS2322: Type 'unknown[] | undefined' is not assignable to type '{ name: string; label: string; field: string | ((row: any) => any); required?: boolean | undefined; align?: "right" | "left" | "center" | undefined; sortable?: boolean | undefined; sort?: ((a: any, b: any, rowA: any, rowB: any) => number) | undefined; ... 6 more ...; headerClasses?: string | undefined; }[] | undefined'.
+src/components/SearchBar.vue(10,8): error TS2322: Type '(val: string) => void' is not assignable to type '(value: string | number | null) => void'.
+src/main.ts(7,34): error TS6133: 'Dark' is declared but its value is never read.
+src/router/index.ts(28,30): error TS6133: 'from' is declared but its value is never read.
+src/router/index.ts(60,11): error TS6133: 'response' is declared but its value is never read.
+src/views/Browse.vue(209,70): error TS6133: 'nextTick' is declared but its value is never read.
+src/views/Browse.vue(247,7): error TS6133: 'is' is declared but its value is never read.
+src/views/Browse.vue(668,13): error TS6133: 'notifySuccess' is declared but its value is never read.
+src/views/Browse.vue(672,13): error TS6133: 'notifyError' is declared but its value is never read.
+src/views/Browse.vue(973,21): error TS6133: 'vditor' is declared but its value is never read.
+src/views/Browse.vue(1148,11): error TS2353: Object literal may only specify known properties, and 'icon' does not exist in type 'QDialogOptions'.
+src/views/Browse.vue(1164,25): error TS6133: 'evt' is declared but its value is never read.
+src/views/Browse.vue(1363,11): error TS2353: Object literal may only specify known properties, and 'icon' does not exist in type 'QDialogOptions'.
+src/views/Browse.vue(1610,34): error TS7006: Parameter 'selectedNode' implicitly has an 'any' type.
+src/views/Browse.vue(1610,48): error TS6133: 'notesData' is declared but its value is never read.
+src/views/Browse.vue(1610,48): error TS7006: Parameter 'notesData' implicitly has an 'any' type.
+src/views/Browse.vue(1915,32): error TS7006: Parameter 'nodes' implicitly has an 'any' type.
+src/views/Browse.vue(1917,19): error TS7006: Parameter 'node' implicitly has an 'any' type.
+src/views/Browse.vue(1950,30): error TS7006: Parameter 'item' implicitly has an 'any' type.
+src/views/Browse.vue(1963,7): error TS2322: Type 'SuggestionItem[]' is not assignable to type 'never[]'.
+src/views/Browse.vue(1974,14): error TS7053: Element implicitly has an 'any' type because expression of type 'string' can't be used to index type '{ tree: string; note: string; }'.
+src/views/Browse.vue(1978,32): error TS2304: Cannot find name 'TreeNode'.
+src/views/Browse.vue(1978,64): error TS2304: Cannot find name 'TreeNode'.
+src/views/Browse.vue(1997,30): error TS7006: Parameter 'nodeKey' implicitly has an 'any' type.
+src/views/Browse.vue(2076,34): error TS6133: 'evt' is declared but its value is never read.
+src/views/Browse.vue(2076,72): error TS6133: 'index' is declared but its value is never read.
+src/views/Login.vue(14,16): error TS2339: Property 'resetSession' does not exist on type 'Store<"session", Pick<{ redirectToLogin: (redirectUrl?: string | undefined) => void; }, never>, Pick<{ redirectToLogin: (redirectUrl?: string | undefined) => void; }, never>, Pick<...>>'.

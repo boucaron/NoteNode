@@ -1,0 +1,80 @@
+# Dependency vulnerability probe — both sides of the pair (2026-10-17)
+
+**Why this exists.** P1 gate 1 is `./mvnw clean verify`, which runs OWASP `dependency-check` 13.0.0 with
+`failBuildOnCVSS=7`. That needs the NVD feed, and `NVD_API_KEY` has not been provided (gotcha G8), so the
+real gate has **not** been run. `scripts/osv-scan.py` is a keyless **stopgap**: it asks OSV.dev (GitHub
+Security Advisories + others) about the exact coordinates `mvn dependency:list` resolved. It is not a
+replacement — OWASP with the key stays the gate, and P6 wires it in CI.
+
+Method (both sides, same script): `./mvnw dependency:list -DincludeScope=runtime -DoutputFile=…` →
+one OSV query per coordinate → count only advisories whose affected range contains **our exact version**
+→ severity gate uses GitHub labels, which are CVSS bands: `HIGH` + `CRITICAL` = CVSS ≥ 7, the same
+threshold as `failBuildOnCVSS=7`.
+
+| Side | File | advisories affecting our exact versions | HIGH/CRITICAL hits | blocking coordinates |
+|---|---|---|---|---|
+| Boot 3.5.16 = what `master` runs today (`v0.1.1`) | `deps-osv-20261017-boot3.5.16-v0.1.1.txt` | 23 | **14** | 6 |
+| Boot 4.1.1 = `p1/spring-boot-4.1.1` | `deps-osv-20261017-boot4.1.1-p1.txt` | 21 | **16** | 6 |
+
+## Blocking coordinates, with the version each advisory is fixed in
+
+| Boot 3.5.16 (v0.1.1) | severity | fixed in | | Boot 4.1.1 (p1) | severity | fixed in |
+|---|---|---|---|---|---|---|
+| `org.apache.tomcat.embed:tomcat-embed-core:10.1.55` | CRITICAL ×3 | **10.1.58** | | `org.apache.tomcat.embed:tomcat-embed-core:11.0.24` | CRITICAL ×3 | **11.0.25** |
+| `org.springframework:spring-webmvc:6.2.19` | CRITICAL ×2 | **7.0.9** | | — (Boot 4.1.1 ships 7.0.9) | | |
+| `org.postgresql:postgresql:42.7.11` | HIGH | **42.7.12** | | — (Boot 4.1.1 ships 42.7.13) | | |
+| `com.fasterxml.jackson.core:jackson-core:2.21.4` / `jackson-databind:2.21.4` | HIGH ×5 | **2.21.6 / 2.21.7** | | `com.fasterxml.jackson.core:jackson-core:2.21.5` / `jackson-databind:2.21.5` | HIGH ×5 | **2.21.6 / 2.21.7** |
+| — | | | | `tools.jackson.core:jackson-core:3.1.5` / `jackson-databind:3.1.5` (Jackson 3) | HIGH ×5 | **3.1.6 / 3.1.7** |
+| `org.bouncycastle:bcprov-jdk18on:1.81` (from MinIO 8.6.0) | CRITICAL ×2 + HIGH | **1.81.1 / 1.84 / 1.85** | | `org.bouncycastle:bcprov-jdk18on:1.81` | CRITICAL ×2 + HIGH | **1.81.1 / 1.84 / 1.85** |
+
+## Conclusion (this is the part that matters for the merge decision)
+
+**These vulnerabilities are pre-existing on `master` (Boot 3.5.16), not introduced by P1.** Not merging
+protects nothing. Measured difference, advisory-id by advisory-id: **no advisory exists on the Boot 4.1.1
+graph that does not already apply to the Boot 3.5.16 graph** — and Boot 4.1.1 **removes** two CRITICAL
+findings (`spring-webmvc 6.2.19`, fixed by the 7.0.9 it ships) and one HIGH (`postgresql 42.7.11` →
+42.7.13). The higher hit-count on the 4.1.1 side is only that Jackson now appears under **two**
+coordinate families (`com.fasterxml.*` 2.21.5 **and** `tools.jackson.*` 3.1.5) carrying the same 5 GHSA
+ids; both jars really are on the classpath, so both lines are legitimate.
+
+## Verified patch set for the Boot 4.1.1 side (NOT applied yet)
+
+`4.1.1` is the newest 4.1.x GA on Maven Central (only `4.2.0-M1/M2` milestones after it), so there is no
+Boot patch to jump to — patch per artefact, using Boot's own managed version properties:
+
+```xml
+<properties>
+    <tomcat.version>11.0.27</tomcat.version>          <!-- 11.0.25 is the fixed one, 11.0.27 is newest patch -->
+    <jackson-bom.version>3.1.7</jackson-bom.version>  <!-- Jackson 3 (tools.jackson.*) -->
+    <jackson-2-bom.version>2.21.7</jackson-2-bom.version>
+</properties>
+<!-- bcprov is NOT Boot-managed: it comes from io.minio:minio 8.6.0 -> override it explicitly,
+     e.g. <dependencyManagement> org.bouncycastle:bcprov-jdk18on:1.86 -->
+```
+
+Probe actually run (command-line properties only, **`pom.xml` was not modified**):
+
+```bash
+cd backend
+./mvnw -q -Dtomcat.version=11.0.27 -Djackson-bom.version=3.1.7 -Djackson-2-bom.version=2.21.7 -DskipTests compile   # green
+./mvnw -q -Dtomcat.version=11.0.27 -Djackson-bom.version=3.1.7 -Djackson-2-bom.version=2.21.7 \
+       dependency:list -DincludeScope=runtime -DoutputFile=/tmp/deps-patched.txt
+#   -> tomcat-embed-core 11.0.27, tools.jackson.* 3.1.7, com.fasterxml.jackson.* 2.21.7, bcprov still 1.81
+python ../scripts/osv-scan.py /tmp/deps-patched.txt    # only BouncyCastle 1.81 still blocking (2 CRITICAL + 1 HIGH)
+#   OSV for bcprov-jdk18on 1.85 and 1.86: 0 vulns at all
+#   simulating bcprov 1.86 in the same graph: 0 affecting / 0 blocking  (deps-osv-…-patched-tomcat-jackson.txt is the step before that)
+```
+
+So a **P1.1 dependency-patch round** = those three properties + a `bcprov-jdk18on` override, then
+re-verify: `./mvnw -q clean verify -Ddependency-check.skip=true`, re-run `osv-scan.py` (expect 0), and
+re-run the Boot-4.1.1 half of the gate-3 probes. Do it as its own commit — P1's rule is one variable at a
+time, and a patch round is a second variable.
+
+## Caveats of this tool
+
+- OSV ≠ NVD: coverage differs, so it can miss what OWASP would find (and vice versa). It is a pre-flight.
+- Severity bands come from GitHub labels; entries with only a CVSS vector are printed with the vector
+  and counted as "needs manual reading" (0 in both runs).
+- Keyless OWASP *is* possible (the machine reaches `services.nvd.nist.gov`), but the first run must
+  download the whole NVD feed and is rate limited — tens of minutes, and it caches to
+  `~/.m2/repository/org/owasp/dependency-check-data/`.

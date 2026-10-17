@@ -1,0 +1,28 @@
+# Authenticated diff (shape level): v0.1.1 (Boot 3.5.16) vs p1 (Boot 4.1.1)
+@@ -1,11 +1,8 @@
+-# NoteNode AUTHENTICATED shape probe - Boot 3.5.16 side (v0.1.1 + cherry-pick b132439, run in a git worktree)
+-# auth: Bearer token from the client_credentials grant (the SPA uses a session cookie; this is the API-client path)
+-# recorded: HTTP code, byte length, sha256 of the key-sorted (jq -S) body with timestamps normalised, JSON key sets
+-# note text is deliberately NOT stored in this file - only lengths and shapes
++# NoteNode AUTHENTICATED shape probe - Boot 4.1.1 side (p1/spring-boot-4.1.1)
++# same probe script, same paths, same masking
+ == /check-auth
+-   code=302 bytes=0 canonical_sha256=6147a27e69df331e
+-   location=http://localhost:8081/realms/notenode/protocol/openid-connect/auth?response_type=code&client_id=notenode_backend&scope=openid%20profile%20email&state=<masked>&redirect_uri=http://localhost:8085/login/oauth2/code/keycloak&nonce=<masked>
+-   keys=<none>
++   code=401 bytes=52 canonical_sha256=4c9c42d7bdbfa1a1
++   keys=[["error"]]
+ == /notenodes/active
+    code=200 bytes=148 canonical_sha256=56f2092f90cbd1c9
+    keys=[["active","createDate","id","name","parentId"]]
+@@ -34,5 +31,5 @@
+    code=404 bytes=35 canonical_sha256=6147a27e69df331e
+    keys=<none>
+ == /this-route-does-not-exist
+-   code=404 bytes=114 canonical_sha256=7eda95526358a148
++   code=404 bytes=109 canonical_sha256=7eda95526358a148
+    keys=[["error","path","status","timestamp"]]
+
+# Read the two files: only /check-auth (Bearer path) and the 404 error-body timestamp differ.
+# Data endpoints are byte-for-byte equal in length and identical after key sorting (jq -S): same canonical sha256.
+# Raw JSON PROPERTY ORDER did change (Jackson 2 declaration order -> Jackson 3 alphabetical); content is the same.

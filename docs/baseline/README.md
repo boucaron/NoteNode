@@ -1,45 +1,257 @@
-# Baseline captures (P0)
+# Baseline captures (P0 harness · first snapshots taken in P1)
 
 These files define **what "unchanged" means**. Run them before and after a phase and diff.
 
 | File | What it is |
 |---|---|
 | `smoke-ui.md` | manual UI checklist — run after P1, P2, P3 and every P4 step |
-| `smoke-YYYYMMDD.txt` | HTTP probe output written by `scripts/smoke.sh --save` — **none exist yet**, see ⚠️ below |
+| `smoke-20261017-boot3.5.16-v0.1.1.txt` | **the HTTP baseline**: `scripts/smoke.sh --save` against Spring Boot 3.5.16 (`v0.1.1` + the oauth2 nesting fix) |
+| `smoke-20261017-boot4.1.1-p1.txt` | the same probe against Spring Boot 4.1.1 (`p1/spring-boot-4.1.1`) — P1 gate 3 |
+| `diff-20261017-boot3.5.16-vs-boot4.1.1.txt` | status-code diff (empty apart from the timestamp line) **plus** the transport diff (headers/bodies) |
+| `transport-20261017-*.txt` | the deeper pair: 22 GETs × 2 `Accept` types, status + selected headers + first 200 body bytes |
+| `frontend-typecheck-2026-10-17.txt` | `vue-tsc -b` error list **as it stands today** (44 errors, 11 files) — P2's starting point, must shrink to 0 and never grow |
+| `smoke-20261017-authsession-boot{3.5.16-v0.1.1,4.1.1-p1}.txt` | authenticated **session-cookie** status table (`scripts/smoke.sh --auth --save`, real browser login) — both sides |
+| `diff-20261017-authsession-smoke-boot3.5.16-vs-boot4.1.1.txt` | diff of that status pair — **empty, exit 0** (`200`×7 + `404`×4 on both runtimes) |
+| `auth-shapes-20261017-{boot3.5.16-v0.1.1,boot4.1.1-p1}-authsession.txt` | the authenticated **payload** pair, captured with `scripts/shapes.sh` on a real session cookie |
+| `diff-20261017-authsession-boot3.5.16-vs-boot4.1.1.txt` | diff of that pair — **1 line** (see “Authenticated session-cookie pair”) |
+| `deps-osv-20261017-*.txt`, `deps-osv-compare-20261017.txt` | dependency vulnerability probe of **both** sides of the pair (keyless OSV.dev stopgap for the OWASP gate, `scripts/osv-scan.py`) — read the **compare** file first |
+
+## Baseline captured 2026-10-17 (P1 gate 3) — result
+
+| Gate | Result |
+|---|---|
+| `scripts/smoke.sh` status codes, 11 anonymous probes | **identical** on 3.5.16 and 4.1.1 (all `401`, `Accept: application/json`) |
+| Boot start | both boot against the live `notenode` DB; Boot 4.1.1 = Tomcat 11.0.24, `Started CoreApplication in 3.3 s` |
+| Transport pair (`/login` body, `/logout` redirect, Keycloak authorize URL) | same status codes and same body length (579 B), **3 differences** listed below |
+| Authenticated **session-cookie** pair (gate 3, authenticated half) | **identical**: 11 probes, same codes (`200`×7 + `404`×4), same byte lengths, same canonical sha256, same key sets — 1 recorded difference, the 404 body length 114 → 109 with an identical canonical hash (Jackson 3, gotcha G21) |
+| Authenticated **status** pair (`smoke.sh --auth`, both sides) | **identical, `diff` exit 0** — 11 probes, `200`×7 + `404`×4 on both runtimes |
+| Re-capture on a **different JVM and a different login** (16:57, after the 15:56 backend restart) | `git diff` of the re-run Boot-4 shapes file = **1 line, the capture timestamp only**; every `bytes` / `canonical_sha256` reproduced exactly → the harness is reproducible, not a one-off snapshot |
+| Gate 4 (`smoke-ui.md`, 22 manual steps) | **PARTIAL — quick basic pass only** (reported OK 2026-10-17, not itemised step by step). The per-step walk is still owed; `smoke-ui.md` is re-run after P2 and P3 anyway |
+
+Three differences Boot 4.1.1 introduced (all recorded, none of them a status-code change):
+
+1. `WWW-Authenticate: Bearer` → `WWW-Authenticate: Bearer resource_metadata="http://localhost:8085/.well-known/oauth-protected-resource"` (RFC 9728, Spring Security 7).
+2. **New public endpoint** `GET /.well-known/oauth-protected-resource` (and `/**`): `200` JSON on Boot 4.1.1, `401` / login-redirect on Boot 3.5.16. It is metadata only (no data), but it is a new unauthenticated surface — decide in P6 whether to keep it, and it must be added to `SecurityConfig` explicitly rather than left implicit.
+3. The OIDC authorize request now carries **PKCE**: `&code_challenge=…&code_challenge_method=S256` (Spring Security 7 default). Keycloak 26 accepts it; if the client ever registers a fixed `client authentication method` or an older IdP, re-check this.
+
+Everything else matched byte-for-byte, including the `;jsessionid=` Tomcat appends (masked in the captures).
 
 ## How to capture the HTTP baseline
 
 ```bash
-# 1. start the stack (Postgres + MinIO + Keycloak + backend)
-cd backend && mvnw spring-boot:run
+# 1. start the stack (Postgres runs as a service; MinIO + Keycloak + backend via the helper)
+scripts/stack.sh status                 # who is listening (5432 / 9000 / 8081 / 8085 / 5173)
+scripts/stack.sh start                  # MinIO -> Keycloak -> backend, logs land in logs/ (ignored)
+scripts/stack.sh stop                   # stops only processes whose image name matches the port
 
 # 2. from the repository root
 scripts/smoke.sh            # quick look, no file written
 scripts/smoke.sh --save     # writes docs/baseline/smoke-YYYYMMDD.txt
-scripts/smoke.sh --auth --cookie "SESSION=<value from your browser>"   # authenticated pass
+scripts/smoke.sh --auth --cookie "JSESSIONID=<value from your browser>"   # authenticated pass
 ```
+
+> The session cookie is **`JSESSIONID`** (Tomcat/Spring Session is not used — there is no
+> spring-session dependency). The earlier wording here said `SESSION=…`; that name never exists on
+> this backend.
+
+### How the 3.5.16 side of the pair was produced (reproducible)
+
+The baseline must come from the **old** runtime, so `v0.1.1` was run in a throw-away worktree while
+`p1/spring-boot-4.1.1` stayed checked out:
+
+```bash
+git branch baseline/v0.1.1-boot3.5.16 v0.1.1            # kept for re-creation of the baseline
+git cherry-pick 0f6a43d --baseline/v0.1.1-boot3.5.16    # the oauth2 provider nesting fix (see below)
+git worktree add ../NoteNode-baseline-wt baseline/v0.1.1-boot3.5.16
+cp backend/src/main/resources/application-dev.yaml ../NoteNode-baseline-wt/backend/src/main/resources/
+cd ../NoteNode-baseline-wt/backend && SERVER_PORT=8085 ./mvnw spring-boot:run   # v0.1.1 has no server.port
+BASE_URL=http://localhost:8085 scripts/smoke.sh --save   # v0.1.1's smoke.sh defaults to 8080
+git worktree remove --force ../NoteNode-baseline-wt
+```
+
+`SERVER_PORT=8085` is required because the port move to 8085 only exists on the P1 branch, and 8080
+on this machine belongs to an unrelated OpenAI-compatible server (gotcha G3). Nothing under
+`setup/dumps/` is touched by a worktree — the untracked dumps are not copied into it.
 
 ## ⚠️ State found during P0 (2026-10-17)
 
 `scripts/smoke.sh` could **not** record a baseline: the NoteNode stack was not running.
 
-- `localhost:8080` is held by an **unrelated process**: PID 6900 = `python.exe`, a
-  `BaseHTTP/0.6 Python/3.13.15` server that answers HTTP 404 for everything.
+- `localhost:8080` is held by an **unrelated process**: PID 6900 = `python.exe`, an OpenAI-compatible
+  local server (`BaseHTTP/0.6 Python/3.13.15`) that answers HTTP 404 for everything.
 - Nothing is listening on `5432` (PostgreSQL), `8081` (Keycloak), `9000` (MinIO) or `5173` (Vite).
 
-Free the port (or pick another one) before the first real baseline run:
+**Decision (taken during P1): NoteNode moves off 8080 and listens on `8085`.** `server.port` is now
+`${NOTENODE_SERVER_PORT:8085}` in `application.yaml`, `scripts/smoke.sh` defaults to
+`http://localhost:8085`, and `VITE_BACKEND_URL` / CORS / post-logout defaults all say `8085`.
+The foreign server on 8080 is left alone.
 
 ```bash
-netstat -ano | grep ":8080"          # → PID
-tasklist //FI "PID eq 6900"          # → what it is
-# then, in backend/: mvnw spring-boot:run -Dspring-boot.run.arguments=--server.port=8085
-# and probe it with:  BASE_URL=http://localhost:8085 scripts/smoke.sh --save
+netstat -ano | grep ":8085"          # the NoteNode backend must be here
+tasklist //FI "PID eq 6900"          # the thing that owns 8080 (not ours)
+cd backend && ./mvnw spring-boot:run                        # 8085 by default
+scripts/smoke.sh --save                                     # BASE_URL defaults to :8085
+BASE_URL=http://localhost:8090 scripts/smoke.sh --save       # if you override NOTENODE_SERVER_PORT
 ```
 
-## Authenticated baseline
+> Keycloak side effect: the OIDC redirect is `{baseUrl}/login/oauth2/code/keycloak`, so the client
+> `notenode_backend` needs `http://localhost:8085/*` as a **Valid redirect URI** and
+> `http://localhost:8085` as a **Web origin**. A realm still configured for `:8080` rejects the login.
+
+### Update from the P1 run (same day)
+
+- `5432` **is** listening now (PID 7448, PostgreSQL 16, `psql` at `C:\Program Files\PostgreSQL\16\bin`);
+  the server has databases `notenode`, `keycloak`, `postgres`.
+- `8081` (Keycloak) and `9000` (MinIO) are **up now** — started manually during this session
+  (`scripts/stack.sh` automates it). Keycloak 26.0.7 (`kc.bat start-dev`, its `conf/keycloak.conf`
+  already says `db=postgres`, `http-port=8081`) joined the existing `keycloak` database cleanly: the
+  Liquibase `databasechangelog` tops out at `26.0.6-34013`, so there was **no schema-version clash**.
+  MinIO (`C:\Users\admin\Downloads\minio\minio.exe server storage`, data dir already holds
+  `notenodebucket`) was started with the root credentials read from the ignored
+  `application-dev.yaml`. `5173` (Vite) is still down; `8080` is still PID 6900 (not ours).
+- The blocker that stopped the backend from booting was **not** the missing table: 
+  `notenode_attachments` **is present now** (`\dt` shows `note`, `note_history`, `notenode`,
+  `notenode_attachments`, `notenode_history`, with the `idx_notenode_attachments_is_deleted` index and
+  `SELECT/INSERT/UPDATE/DELETE` granted to role `notenode`). The real blocker was a config bug
+  introduced by the P0 placeholder rewrite: `spring.security.oauth2.client.provider` had been nested
+  next to `client:` instead of under it, so Boot aborted with
+  `Provider ID must be specified for client registration 'keycloak'` (`application.yaml` line 56).
+  Fixed in `0f6a43d` — and it had to be cherry-picked onto `v0.1.1` before the old runtime would boot
+  at all, which proves it is a **P0 regression, not a Boot 4 regression**.
+
+## Frontend baseline (P2 starting point, 2026-10-17)
+
+```bash
+cd frontend/notenode-app
+npm run build      # vue-tsc -b && vite build  -> EXIT 2 (44 type errors)
+npx vite build     # GREEN on its own: dist/ built in ~0.8 s
+```
+
+So today the frontend **bundles** but does **not typecheck** (Browse.vue 21, HistoryDialog.vue 9,
+DesktopLayout/MobileLayout 3 each, router 2, AttachmentDialog 2, App.vue / main.ts / SearchBar.vue /
+Login.vue 1 each). `Login.vue` even calls `sessionStore.resetSession()`, which the session store does
+not expose. P2 may not add errors on top of this list; P2.6 (`npm run typecheck`) turns the red build
+into a gate, and P3 must fix the `Login.vue` / session-store hole.
+
+## Authenticated baseline (captured 2026-10-17, API-client path)
+
+The SPA authenticates with a **session cookie**, but a Bearer token lets the data endpoints be
+compared without a browser. Token source: the `client_credentials` grant of client
+`notenode_backend` (a short-lived access token; the secret is read from the Keycloak DB in memory and
+never written to disk or to a log).
+
+| File | What it is |
+|---|---|
+| `auth-shapes-20261017-boot3.5.16-v0.1.1.txt` | HTTP code + byte length + `sha256` of the **key-sorted** body (`jq -S`, timestamps normalised) + JSON key sets. **Note text is not stored** — only shapes |
+| `auth-shapes-20261017-boot4.1.1-p1.txt` | same probe against Boot 4.1.1 |
+| `diff-20261017-auth-boot3.5.16-vs-boot4.1.1.txt` | the diff of the two |
+
+Result — identical: `/notenodes/active`, `/notes/sorted`, `/notes/parent/{real,zero uuid}`,
+`/notesHistory/{real,zero uuid}`, `/notes/search?query=…`, `/attachments/list`,
+`/attachments/download/{unknown sha}` (404 + `File not found or has been deleted.`): same status, same
+byte length, same canonical hash, same key sets.
+
+Result — different, both recorded:
+
+1. **`/check-auth` on a Bearer request**: Boot 3.5.16 → `302` into the Keycloak authorize URL; Boot
+   4.1.1 → `401 {"error":"User is not authenticated - no such auth"}`. Cause: `56a3413` deleted the
+   `@RegisteredOAuth2AuthorizedClient("keycloak") OAuth2AuthorizedClient` method parameter (part of the
+   cookie experiment), and that resolver was what produced the redirect. The **SPA is unaffected**
+   (`withCredentials: true`, the `Authorization: Bearer` code is commented out), but it *is* a contract
+   change for API clients → logged against decision **D3**.
+   The success payload itself did **not** change: the old `oauth2Details` map was dead code, both
+   runtimes return `{"ok":"User is authenticated"}` (or `302` when `?redirect=` is given).
+2. **JSON rendering** (Jackson 3): property order is now alphabetical instead of declaration order
+   (`{"id","name","parentId",…}` → `{"active","createDate","id",…}`) and `Date`/`Instant` in the generic
+   404 body prints `…Z` instead of `…+00:00` (114 → 109 bytes, canonical content equal). Frontend code
+   must not depend on key order.
+
+## Authenticated session-cookie pair (gate 3, authenticated half — DONE 2026-10-17)
+
+The Bearer pair above proves the *data* endpoints match, but the SPA never sends a Bearer token: it
+authenticates with the **session cookie**. This pair is the real thing, captured after a real browser
+login on each side (`notenodedemo`, realm `notenode` — its password is nowhere in the repo, only the
+`JSESSIONID` value is exchanged, and it is never written into a report).
+
+**`scripts/shapes.sh`** is the new harness for it: for every authenticated GET it records
+`code`, raw `bytes`, `canonical_sha256` and the JSON `keys` — canonical = `jq -Sc .`, every timestamp
+replaced by `TS`, sha256 (first 16 hex). Non-JSON bodies are hashed as-is and marked
+`canonical=raw-text`. The method line is written into each report header, so a pair is only ever
+diffed against a report made with the same script (gotcha G21).
+
+| Endpoint | Boot 3.5.16 | Boot 4.1.1 |
+|---|---|---|
+| `/check-auth` | `200 {"ok":"User is authenticated"}` | `200` same bytes, same hash |
+| `/notenodes/active`, `/notes/sorted`, `/notes/parent/{real,zero}`, `/notesHistory/{real,zero}`, `/notes/search?query=documentation`, `/attachments/list` | `200` | `200`, **byte length and canonical hash identical on every one** |
+| `/attachments/download/{unknown sha}` | `404`, 35 B, raw text | `404`, 35 B, same hash |
+| `/this-route-does-not-exist` | `404`, **114 B** | `404`, **109 B**, `canonical_sha256` **identical** |
+
+`/check-auth` is `200` on **both** runtimes with a session cookie — the `302 → 401` difference recorded
+above is specific to **Bearer** requests, which confirms the D3 footnote: the SPA contract did not
+change, only the API-client contract.
+
+### How this pair was captured (reproducible, two logins)
+
+```bash
+# A) Boot 4.1.1 side (this worktree)
+scripts/stack.sh start backend
+#   log in at http://localhost:5173/browse  ->  copy JSESSIONID (DevTools -> Application -> Cookies)
+printf '%s' '<JSESSIONID>' > logs/jsessionid.txt              # logs/ is git-ignored
+SHAPE_LABEL=boot4.1.1-p1-authsession scripts/shapes.sh --cookie "JSESSIONID=$(cat logs/jsessionid.txt)" --save
+
+# B) Boot 3.5.16 side (throw-away worktree, this worktree is never checked out — gotcha G17)
+scripts/stack.sh stop backend
+git worktree add ../NoteNode-wt-3516 baseline/v0.1.1-boot3.5.16
+cp backend/src/main/resources/application-dev.yaml ../NoteNode-wt-3516/backend/src/main/resources/
+cd ../NoteNode-wt-3516/backend && SERVER_PORT=8085 nohup ./mvnw spring-boot:run > ../../logs/backend-3516.log 2>&1 &
+#   refresh http://localhost:5173/browse -> Keycloak session is still warm -> new JSESSIONID
+SHAPE_LABEL=boot3.5.16-v0.1.1-authsession scripts/shapes.sh --cookie "JSESSIONID=$(cat logs/jsessionid.txt)" --save
+scripts/smoke.sh --auth --cookie "JSESSIONID=$(cat logs/jsessionid.txt)" --save   # rename the file by hand afterwards
+scripts/stack.sh stop backend && git worktree remove --force ../NoteNode-wt-3516
+scripts/stack.sh start backend                                  # back to Boot 4.1.1 on 8085
+```
+
+Each side needs its **own** cookie: a `JSESSIONID` belongs to the process that minted it, so the Boot 4
+cookie is correctly rejected (`401`) by the 3.5.16 process and the other way round.
+
+## Dependency vulnerability probe (gate 1 substitute, 2026-10-17)
+
+The OWASP gate could not run (no `NVD_API_KEY`), so both sides of the pair were scanned with
+`scripts/osv-scan.py` (OSV.dev, keyless) instead — and the result is that the HIGH/CRITICAL findings
+**already exist on `master`**: Boot 4.1.1 removes `spring-webmvc 6.2.19` (2 CRITICAL) and
+`postgresql 42.7.11` (HIGH) and adds no new advisory. Full table, the fixed versions and the verified
+patch set (`tomcat 11.0.27`, `jackson-bom 3.1.7`, `jackson-2-bom 2.21.7`, `bcprov-jdk18on 1.86`) are in
+[`deps-osv-compare-20261017.txt`](deps-osv-compare-20261017.txt). OSV ≠ NVD: this is a pre-flight, not
+the gate (gotcha G23).
+
+## Client secret was stale — **RESOLVED 2026-10-17 15:43**
+
+Keycloak's DB held client secret `lZi3…` (`client.secret.creation.time` = **2025-04-01**) while the
+git-ignored `backend/src/main/resources/application-dev.yaml` carried the burned `5O3S…` copied from
+the old `application.yaml`. Proof of the mismatch: `client_credentials` with the old value returned
+`unauthorized_client / Invalid client credentials`. Consequence at the time: the OIDC redirect worked
+(client accepted `http://localhost:8085/*`, Keycloak served "Sign in to notenode") but the
+code-for-token exchange at `/login/oauth2/code/keycloak` could not succeed.
+
+**Closed:** the secret was regenerated in Keycloak and pasted into the ignored `application-dev.yaml`;
+after a backend restart `client_credentials` returns a token (`HTTP 200`), the user logged in through
+the browser and `/browse` loaded, and both authenticated sides above were captured with real sessions.
+Gotcha **G20** is closed; `docs/SECRETS.md` §2 item 2 is done locally (the burned `5O3S…` still lives in
+git history — only a remote/`filter-repo` decision changes that).
+
+## Authenticated baseline — browser session pass, step by step
 
 `/browse` requires a Keycloak session. To probe authenticated routes:
 
-1. log in through the browser (`http://localhost:5173/browse` → Keycloak),
-2. copy the `SESSION` cookie (DevTools → Application → Cookies),
-3. `scripts/smoke.sh --auth --cookie "SESSION=..." --save`.
+1. make sure the Keycloak client `notenode_backend` lists `http://localhost:8085/*` (Valid redirect
+   URIs) and `http://localhost:8085` (Web origin) — see the box above,
+2. log in through the browser (`http://localhost:5173/browse` → Keycloak),
+3. copy the `JSESSIONID` cookie (DevTools → Application → Cookies) into the ignored `logs/jsessionid.txt`,
+4. `scripts/smoke.sh --auth --cookie "JSESSIONID=$(cat logs/jsessionid.txt)" --save` **and**
+   `scripts/shapes.sh --cookie "JSESSIONID=$(cat logs/jsessionid.txt)" --save`.
+
+`scripts/smoke.sh --auth` sends the cookie as-is, so any session cookie works; on this backend the
+name is `JSESSIONID`. Authenticated probes must be diffed against an authenticated baseline —
+an anonymous snapshot only proves the security filter chain is unchanged. Re-running the authenticated
+pass after every phase (P2, P3, each P4 step) is what catches a session/cookie regression, which no
+anonymous probe can see.

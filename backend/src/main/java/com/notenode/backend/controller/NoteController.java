@@ -27,7 +27,8 @@ public class NoteController {
 
     @GetMapping("/notes/sorted")
     public List<Note> getSortedNotes() {
-        LOGGER.info("getSortedNotes called");
+        // Hot path: called on every tree load - DEBUG, not INFO (docs/MASTER_PLAN.md 5.3)
+        LOGGER.debug("getSortedNotes called");
         return noteService.getAllNotesSortedByParent();
     }
 

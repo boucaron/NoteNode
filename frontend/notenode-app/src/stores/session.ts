@@ -11,7 +11,7 @@ const redirectToLogin = (redirectUrl?: string) => {
     
     if ( redirectUrl === null || redirectUrl === undefined ) {
       console.error('redirectToLogin not expected no url given');
-       // window.location.href = "http://localhost:8080/check-auth";
+       // window.location.href = "http://localhost:8085/check-auth";
     } else {
       console.log('Redirecting to the URL = ' + redirectUrl);
        setTimeout(() => {
