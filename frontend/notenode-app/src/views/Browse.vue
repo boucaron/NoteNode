@@ -451,19 +451,21 @@
                 label: "Cut Note",
                 icon: "content_cut",
                 command: () => handleCut(),
-                tooltip: "Cut a note (Alt+X/Cmd+X)"
+                // Alt-only on purpose (P3.3): Cmd+X / Ctrl+X belong to the editor. The stub
+                // status is unchanged - these entries still only log to the console.
+                tooltip: "Cut a note (Alt+X) - not implemented yet"
               },
               {
                 label: "Copy Note",
                 icon: "content_copy",
                 command: () => handleCopy(),
-                tooltip: "Copy a note (Alt+C/Cmd+C)"
+                tooltip: "Copy a note (Alt+C) - not implemented yet"
               },
               {
                 label: "Paste Note",
                 icon: "content_paste",
                 command: () => handlePaste(),
-                tooltip: "Paste a note (Alt+V/Cmd+V)"
+                tooltip: "Paste a note (Alt+V) - not implemented yet"
               }
             ]
           },
@@ -648,6 +650,9 @@
     const handleCopy = () => console.log('Copy action triggered!');
     const handlePaste = () => console.log('Paste action triggered!');
     const handleCut = () => console.log('Cut action triggered!');
+    // P3.3: these three stay exactly as they were - console stubs - but their keyboard binding
+    // became Alt-only, so macOS Cmd+X / Cmd+C / Cmd+V reach the editor instead of being swallowed
+    // here (see handleKeyDown). Implementing the real note clipboard is P5/P8 work.
     
 
     // Dynamic font size control (affects whole app)
@@ -718,17 +723,35 @@
     }
 
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.altKey || event.metaKey) {
-        switch (event.key.toLowerCase()) {
+      const key = event.key.toLowerCase();
+
+      // P3.3 macOS fix: the clipboard keys are not captured here any more. The test used to be
+      // "event.altKey || event.metaKey" for every case, so on macOS Cmd+X / Cmd+C / Cmd+V landed
+      // in this switch, called preventDefault() and ran the app's Cut/Copy/Paste - which are
+      // console stubs. A Mac user therefore could not cut, copy or paste text inside the Vditor
+      // editor at all: the keys were eaten on the way to the editor. Cmd/Ctrl + X/C/V now pass
+      // through untouched (the editor and the browser get them), while the app's own note-clipboard
+      // hotkeys stay Alt-only: Alt+X / Alt+C / Alt+V.
+      const clipboardKey = key === 'x' || key === 'c' || key === 'v';
+      if (clipboardKey && !event.altKey) {
+        return; // Cmd+C / Cmd+V / Cmd+X, Ctrl+C / Ctrl+V / Ctrl+X: editor + browser business
+      }
+
+      // ctrlKey is excluded so an AltGr compose key (which reports ctrlKey AND altKey) cannot
+      // fire an app hotkey by accident; alt+meta combos keep working exactly as before.
+      const appHotkey = (event.altKey || event.metaKey) && !event.ctrlKey;
+
+      if (appHotkey) {
+        switch (key) {
           case 'n': // Alt+N
             handleNewNote();
             event.preventDefault();
             break;
-          case 'c': // Alt+C
+          case 'c': // Alt+C only - Cmd+C / Ctrl+C are left to the editor above
             handleCopy();
             event.preventDefault();
             break;
-          case 'v': // Alt+V
+          case 'v': // Alt+V only - Cmd+V / Ctrl+V are left to the editor above
             handlePaste();
             event.preventDefault();
             break;
@@ -736,7 +759,7 @@
             handleDeleteNote();
             event.preventDefault();
             break;
-          case 'x': // Alt+X
+          case 'x': // Alt+X only - Cmd+X / Ctrl+X are left to the editor above
             handleCut();
             event.preventDefault();
             break;

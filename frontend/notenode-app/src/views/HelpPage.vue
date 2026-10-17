@@ -94,10 +94,18 @@ function goBack() {
             </tbody>
           </q-markup-table>
           <p class="q-mb-none text-caption">
-            On macOS the <code>Alt</code> keys work as <code>Cmd</code>. The menu entries
-            "Cut Note", "Copy Note" and "Paste Note" are listed in the Edit menu and bound to
-            <code>Alt</code> + <code>X</code> / <code>C</code> / <code>V</code>, but they only
-            write to the browser console — note cut / copy / paste is not implemented.
+            The actions above respond to <code>Alt</code>, and on macOS to <code>Cmd</code> as
+            well — which also means <code>Cmd</code> + <code>W</code> and <code>Cmd</code> +
+            <code>N</code> shadow the browser's own close-tab / new-window keys (a known rough
+            edge, untouched in P3).
+          </p>
+          <p class="q-mb-none text-caption">
+            The Edit menu's "Cut Note / Copy Note / Paste Note" entries are bound to
+            <code>Alt</code> + <code>X</code> / <code>C</code> / <code>V</code> and they only write
+            to the browser console: app-level note cut / copy / paste is not implemented.
+            <code>Cmd</code> + <code>X</code> / <code>C</code> / <code>V</code> and
+            <code>Ctrl</code> + the same letters are deliberately not intercepted by the app, so
+            they cut, copy and paste text inside the editor as you would expect.
           </p>
         </q-card-section>
       </q-card>
@@ -149,7 +157,9 @@ function goBack() {
           <div class="text-subtitle1">Not built yet</div>
           <ul class="q-mb-none">
             <li>The assistant panel (the lightbulb button) shows a placeholder — there is no AI behind it.</li>
-            <li>Cut / copy / paste of a note (see the shortcut note above).</li>
+            <li>Cut / copy / paste of a note as an app feature (the menu entries and the
+              <code>Alt</code> shortcuts exist but only log; a real implementation needs clipboard
+              + move semantics and belongs to P5 / P8).</li>
             <li>Export / import, tags, autosave, history diff view — parked in P8.</li>
           </ul>
         </q-card-section>
