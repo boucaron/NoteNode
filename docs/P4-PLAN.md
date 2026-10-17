@@ -8,7 +8,7 @@
 > [baseline/smoke-ui.md](baseline/smoke-ui.md) (the 22-step walk),
 > [baseline/diff-20261017-p2-verification.txt](baseline/diff-20261017-p2-verification.txt) (the 7
 > P2-era UI checkpoints).
-> Status line (update it at every step): **`Stage 3 (deps window) + 3b (vitest harness) DONE - built output proven byte-identical (dist tree hash 013c105859cc16bd before == after) · Stage 0 (D13 walk) CLOSED 2026-10-17 21:4x: 19/22 OK + 3 FAIL (steps 11/13/20 = D-1/D-2/D-3, all pre-existing) - the 19 OK cells are a USER BATCH ACCEPTANCE, read the "Evidence level" section of ui-walk-20261017-p4-pre.txt before quoting them - the post-walk pair is taken and IS the P4 reference chain (3 probes moved, all data) - both probe fixtures survived - **Vite UP on 5173 (the pid churns: 30552 -> 17744 -> 18796, re-read `scripts/stack.sh status`, never trust a recorded pid)** - **P4.fix-1 (D-2) DONE and re-checked: `ae61b07` + `69083c7`, then the user re-walked step 13 alone (Vite up) and reported it OK** - **P4.fix-2 (D-3) DONE, MEASURED and RE-WALKED OK by the user (walk step 20, 23:1x, Vite up): `29cba0e` (Browse.vue rebuilds the editor when the active layout crosses 768px) + `9592c9d` (the `p4.fix2-anonymous`/`p4.fix2-bearer` pair); gates 0 / 0-28 / 0 / 0 / 0 on both, every capture line 1 only; a 23:19 pair proves the step-20 re-walk wrote no data** - **22 post-tag commits at the 23:2x close, recount with `git log --oneline v0.2.1..HEAD`** - **D12b / D16 / the `src/mappers` question ANSWERED (§B)** - **D-2 AND D-3 NOW CLOSED on user evidence; the only FAIL left in the walk sheet is step 11 (D-1), fixed for real by P4.4's treeStore + treeOps (R5)** -> P4.0d **DONE `1b66a00`** (`git mv src/services → src/api/endpoints`, `src/mappers` stays; rename similarity 100/100/96/91/77 % and all 8 changed line pairs are import specifiers) -> P4.0e **DONE `939db0e`** (`src/api/client.ts` = `baseURL '/api'` + `withCredentials`, no interceptor; endpoints + router guard on it; `src/api/client.test.ts` proves the 8 composed paths so a `/api/api/` prefix bug cannot hide behind green gates; **the user browser-verified it before the commit was made**) -> **next: P4.1** (menus) -> P4.2...P4.8...`**
+> Status line (update it at every step): **`Stage 3 (deps window) + 3b (vitest harness) DONE - built output proven byte-identical (dist tree hash 013c105859cc16bd before == after) · Stage 0 (D13 walk) CLOSED 2026-10-17 21:4x: 19/22 OK + 3 FAIL (steps 11/13/20 = D-1/D-2/D-3, all pre-existing) - the 19 OK cells are a USER BATCH ACCEPTANCE, read the "Evidence level" section of ui-walk-20261017-p4-pre.txt before quoting them - the post-walk pair is taken and IS the P4 reference chain (3 probes moved, all data) - both probe fixtures survived - **Vite UP on 5173 (the pid churns: 30552 -> 17744 -> 18796, re-read `scripts/stack.sh status`, never trust a recorded pid)** - **P4.fix-1 (D-2) DONE and re-checked: `ae61b07` + `69083c7`, then the user re-walked step 13 alone (Vite up) and reported it OK** - **P4.fix-2 (D-3) DONE, MEASURED and RE-WALKED OK by the user (walk step 20, 23:1x, Vite up): `29cba0e` (Browse.vue rebuilds the editor when the active layout crosses 768px) + `9592c9d` (the `p4.fix2-anonymous`/`p4.fix2-bearer` pair); gates 0 / 0-28 / 0 / 0 / 0 on both, every capture line 1 only; a 23:19 pair proves the step-20 re-walk wrote no data** - **30 post-tag commits at the 2026-10-18 00:0x close, recount with `git log --oneline v0.2.1..HEAD`** - **D12b / D16 / the `src/mappers` question ANSWERED (§B)** - **D-2 AND D-3 NOW CLOSED on user evidence; the only FAIL left in the walk sheet is step 11 (D-1), fixed for real by P4.4's treeStore + treeOps (R5)** -> P4.0d **DONE `1b66a00`** (`git mv src/services → src/api/endpoints`, `src/mappers` stays; rename similarity 100/100/96/91/77 % and all 8 changed line pairs are import specifiers) -> P4.0e **DONE `939db0e`** (`src/api/client.ts` = `baseURL '/api'` + `withCredentials`, no interceptor; endpoints + router guard on it; `src/api/client.test.ts` proves the 8 composed paths so a `/api/api/` prefix bug cannot hide behind green gates; **the user browser-verified it before the commit was made**) -> P4.1 **DONE `31a614b` + the `p4.1` pair** (`src/features/ui/useMenu.ts` holds the 5 groups / 19 entries moved **verbatim**; `useMenu.test.ts` pins the 19 (group,label,icon,tooltip) tuples in order and which handler each command calls; `Browse.vue` 2165 → 2038; **the user's menu browser pass (bar AND drawer) came BEFORE the commit; the pair moved on the header line only, on both sides**) -> **next: P4.2** (layout panels + `uiStore`) -> P4.3...P4.8...`**
 
 ---
 
@@ -339,7 +339,8 @@ Verified already: `application-dev.yaml:17` = `client-secret:` under `client:` (
 | **G39** | Measure a gate's exit code without a pipe; the `TS18004` trap is exactly what happens when a handler is deleted but still listed in the 60-line `return {…}` |
 | **G40** | Name the endpoints **and the scope** of every diff stat (`git diff --shortstat <a> <b> -- frontend`), re-measure after the last amend |
 | **G41** (used — by `P4.0`, not by the walk) | A formatting sweep is **never** bundle-neutral, so the dist tree hash proves neutrality only for **dependency** windows: Vite's SFC scope ids and CSS-module class names are **content-derived** (they move whenever a file is re-wrapped) and prettier's Vue template whitespace changes Vue's **compiled static text strings** (12 text nodes lost a leading/trailing space in `P4.0`). The canonical dist hash now has an **era boundary**: `013c105859cc16bd` before `P4.0`, `dcbd16ce10f1ac80` from `P4.0` on — and reproducing either needs the git-ignored `.env.local`, because `VITE_*` is inlined into the bundle |
-| **G42** | `find dist -type f \| sort \| xargs sha256sum \| sha256sum` hashes `sha256sum`'s **output including its path column** → the value depends on the **working directory**. From `frontend/notenode-app` (relative `dist`): `dcbd16ce10f1ac80` post-`P4.0`; from the repo root the same bytes: `0dbc26feae4315e6`. Always take it from `frontend/notenode-app` and name the directory (chain: `dcbd16ce10f1ac80` → `00d4bbecbcdaca1a` after `P4.fix-1` → `498f70558b30f532` after `P4.fix-2`) |
+| **G42** | `find dist -type f \| sort \| xargs sha256sum \| sha256sum` hashes `sha256sum`'s **output including its path column** → the value depends on the **working directory**. From `frontend/notenode-app` (relative `dist`): `dcbd16ce10f1ac80` post-`P4.0`; from the repo root the same bytes: `0dbc26feae4315e6`. Always take it from `frontend/notenode-app` and name the directory (chain: `dcbd16ce10f1ac80` → `00d4bbecbcdaca1a` after `P4.fix-1` → `498f70558b30f532` after `P4.fix-2` → `fa7af6c0ecf59738` after `P4.0d` → `564f78d92e90c754` after `P4.0e` → `0f6a2e214778b87d` after `P4.1`) |
+| **G43** (issued 2026-10-18, from `P4.1`) | `git commit -F /tmp/msgN.txt` reads whatever that file **already contains**. `/tmp` on this box is shared across sessions and full of old `msg_*.txt` / `msgN.txt` files (`ls /tmp/msg*` shows ~20), and MSYS `/tmp` is **not** where a tool writing `/tmp/x.txt` put it — so the `P4.1` commit landed with **`P4.fix-1`'s message** on the correct tree. No gate can see this: typecheck / lint / build / format / the capture pair were all green, `git status` was clean, and the diff was exactly right | Write commit-message files under the **git-ignored `logs/`** (ignored: `logs/` at `.gitignore:40`), named for the step (`logs/msg_p41.txt`), and `head -1` them before committing. If the message was wrong, `git commit --amend -F logs/…` then **re-measure every gate** (G40) — an amend changes the commit, and here it changed nothing else |
 | **G36** | Acceptance greps must not match their own comment (`pi pi-`) |
 | **G38** | A dependency can be kept alive by commented-out code — say which grep proved a package is unused |
 | **G18/G3** | Anonymous probes answer **401** with `Accept: application/json` and **302** with `text/html`; 8080 is a foreign server, NoteNode is 8085 |
@@ -368,7 +369,7 @@ Verified already: `application-dev.yaml:17` = `client-secret:` under `client:` (
 | 3b `P4.0c` vitest harness | **`2e8c017`** | typecheck 0 · lint 0/28 · build 796 ms · **test 0 (1 file / 4 tests / 117 ms)** | — | 28 | `vitest.config.ts` + `src/utils/dateUtils.test.ts` + `tsconfig.node.json` include; harness proven before any split code exists; `format:check` now 43 files |
 | 4 `P4.0d` `api/` move-only | **`1b66a00`** (move + import rewrites) + **this commit** (captures + this row) | typecheck **0** · lint **0 / 28** (clears none — the 3 `treeService` `any` sites are P4.4's) · build **0** · format:check **0** · test **0** (1 file / 4 tests) | `smoke-20261017-p4.0d-anonymous.txt` + `auth-shapes-20261017-p4.0d-bearer.txt`, each vs its `p4.fix2walk` side = **exit 1, one hunk, line 1 only** (11/11 anonymous `401`, 11/11 Bearer identical) | 28 | `git mv src/services → src/api/endpoints` (5 files); **`src/mappers` stays** (answered). Diff stat, scope named (G40) `frontend/notenode-app/src`: 6 files, 8 / 8. Rename similarity (`-M --summary`): noteService **100 %**, treeService **100 %**, nodeTreeService **96 %**, nodeService **91 %**, attachmentService **77 %** — **the plan's "100 % similarity for the moved files" is not attainable**: 3 of the 5 import `../models/...` themselves, so one level deeper they must read `../../models/...`. The move-only proof used instead: all **8** changed line pairs are import specifier lines, and `grep -rn "services" src` is empty. Only importer touched: `Browse.vue` (5 lines); no config file ever named `src/services`. dist `498f70558b30f532 → fa7af6c0ecf59738` (7 files, same names) — G41: the dist hash is a neutrality proof for **dependency** windows, not for a source move |
 | 4 `P4.0e` shared client | **`939db0e`** (client + endpoints + guard + `client.test.ts`) + **this commit** (captures + this row) | typecheck **0** · lint **0 / 28** (clears none, adds none) · build **0** · format:check **0** · test **0** (**2 files / 11 tests**) | `smoke-20261017-p4.0e-anonymous.txt` = **line 1 only** vs its `p4.0d` side (11/11 `401`) · `auth-shapes-20261017-p4.0e-bearer.txt` = **one probe moved: `/notenodes/active` 311 → 474 B (`e0769a59…` → `e280d2ae…`), 10 of 11 identical** — **data**, the P4WALK scratch node the user created/renamed during the P4.0e browser check (live re-probe: 3 items / 474 B); both fixture probes unchanged (`/notes/parent/c0b38e2c…` 410 B, `/notesHistory/dba2c8c7…` 963 B) → **the first chain step that is not line-1-only, and the first one where the move is provably data, not code** (these probes curl 8085 directly, the SPA is not in the path) | 28 | **D16 executed as written.** The gate-blind failure mode of this step is `/api/api/...` (axios joins `baseURL` + relative path) — answered by `src/api/client.test.ts`: no-network adapter + axios's own `getUri()` → the 8 client paths equal the pre-client URIs, verbs preserved, `withCredentials` true on all 8, zero interceptors, plus a test that keeping the prefix really doubles it; and the untouched sites (5 `Browse.vue` + 1 `HistoryDialog`) are asserted from their own source text via Vite `?raw` (no `node:fs`: the project has no `@types/node`). **Browser evidence came first, per the user's rule:** the user ran the login round trip, tree load, notes-by-parent, node create/rename/delete, attachments dialog and the two untouched paths as controls, no `/api/api/` request seen — **only then was the commit made.** dist `564f78d92e90c754` (7 files, from `frontend/notenode-app`, G42) |
-| 5 P4.1 menus | | | | | |
+| 5 `P4.1` menus | **`31a614b`** (menu model → `src/features/ui/useMenu.ts` + `useMenu.test.ts` + `Browse.vue`) + **this commit** (captures + this row) | **re-measured after the commit** (§F.1, no pipes): typecheck **0** · lint **0 / 28** (clears none — P4.1 was never expected to, the plan gives it 0) · build **0** (824 ms) · format:check **0** · test **0** (**3 files / 15 tests**) | `smoke-20261017-p4.1-anonymous.txt` + `auth-shapes-20261017-p4.1-bearer.txt`, each vs its `p4.0e` side = **exit 1, one hunk, line 1 only** → 11/11 anonymous probes still `401`, 11/11 Bearer probes identical in `code` / `bytes` / `canonical_sha256` / key sets → **the user's menu pass wrote no data, the reference chain is unbroken** (G27 measured, not assumed; backend still pid 31268, token grant HTTP 200 / `expires_in 300`, secret never printed) | 28 | Menu model moved **verbatim**: 5 groups / 19 entries / 19 tooltips / all icons and the explanatory comments ("no shortcut on purpose", the Alt-only Edit stubs, the P3.2 Documentation note). `Browse.vue` now builds it as `const { modelItems } = useMenu({ …19 thunks… })` — the **thunks are load-bearing**: the menu is built at the top of `setup()` while the handlers are declared further down, so passing the functions directly would hit them before initialisation. `import type { MenuGroup }` left `Browse.vue` (the type stays in `src/models/MenuModel.ts` as the `useMenu` ↔ `MenuList.vue` contract). Plan said `modelItems` lived at 384–~700; **measured 320–473** (the plan's line numbers predate `P4.0`'s re-wrap). `useMenu.test.ts` is the preservation proof no gate can give: 19 tuples pinned in order, tooltip non-empty on every entry (walk step 22, bar AND drawer), every `command` called against recording handlers. **Evidence level: the browser pass is USER-REPORTED, given as one pass, not itemised per entry** — the agent saw no browser. dist `564f78d92e90c754 → 0f6a2e214778b87d` (7 files, from `frontend/notenode-app`, G42) — measured on the dirty tree **and again after the commit: identical**. New gotcha **G43** (the stale-`/tmp` commit-message file). Operationally: `git diff HEAD --stat -- backend setup scripts` **empty**, every touched/new file LF (G29), `Browse.vue`'s return object still lists `modelItems` so `TS18004` did not spring |
 | 5 P4.2 layout/uiStore | | | | | |
 | 5 P4.3 search | | | | | |
 | 5 P4.4 tree+notes+treeOps | | | | | R5 watch-list |
@@ -383,15 +384,53 @@ Verified already: `application-dev.yaml:17` = `client-secret:` under `client:` (
 
 ---
 
-## K. Cut-point — where the 2026-10-17 23:2x session stopped, closed 23:4x (read this before §I)
+## K. Cut-point — where the 2026-10-17 23:5x → 2026-10-18 00:0x session stopped (read this before §I)
 
-**Branch `p4/split-browse`, tree CLEAN**, one worktree, stack unchanged (PG 7448 · MinIO 24984 ·
-Keycloak 23732 · backend 31268, not restarted · **Vite UP on 5173** (started by the user for the walk
-re-checks; **its pid is not stable** — 30552 for the step-13 re-check, 17744 / 18796 seen at 23:1x–23:2x,
-so re-read `scripts/stack.sh status` instead of quoting a pid; stop it before any
+**Branch `p4/split-browse`, one worktree, no remote, tree CLEAN** (`P4.1` is now committed, see the block
+below). Stack unchanged (PG 7448 · MinIO 24984 · Keycloak 23732 · backend 31268, not restarted · **Vite UP
+on 5173** (started by the user for the walk re-checks and the `P4.1` menu pass; **its pid is not stable** —
+30552 for the step-13 re-check, then 17744 / 18796, then 10220 at this close, so re-read
+`scripts/stack.sh status` instead of quoting a pid; stop it before any
 `npm install`/`uninstall`/`ci`, G30) · 8080 foreign 6900).
-**Count the post-tag commits with `git log --oneline v0.2.1..HEAD` (G40); it was 20 before the docs
-commit this section is part of, 22 at the 23:2x close — always recount.**
+**Count the post-tag commits with `git log --oneline v0.2.1..HEAD` (G40); 22 at the 23:2x close, 28 at the
+23:5x close, 30 at this 00:0x close — always recount.**
+
+**`P4.1` (menus) is DONE — `31a614b` + the `p4.1` capture pair commit. The resume point is now `P4.2`.**
+What shipped: `src/features/ui/useMenu.ts`
+(207 lines) = the **5 groups / 19 entries** menu model moved **verbatim** out of `Browse.vue` (labels,
+icons, all 19 tooltips and the comments explaining the missing shortcuts, the Alt-only Edit stubs and the
+P3.2 Documentation fix), plus `src/features/ui/useMenu.test.ts` (180 lines) which pins the 19
+(group, label, icon, tooltip) tuples **in order**, requires a non-empty tooltip on every entry, and calls
+every `command` to prove it reaches its own handler. `Browse.vue` went 2165 → **2038** lines: the inline
+`modelItems` array (measured at **320–473**, not the plan's 384–~700 — those numbers predate `P4.0`'s
+re-wrap) became `const { modelItems } = useMenu({ …19 thunks… })`, and `import type { MenuGroup }` left
+the file (the type stays in `src/models/MenuModel.ts` as the `useMenu` ↔ `MenuList.vue` contract).
+The **thunks are load-bearing**: the menu is built near the top of `setup()` while its handlers are
+declared further down, so passing the functions directly would touch them before they are initialised —
+this is exactly what the inline array did before. `handleKeyDown` stayed global (P4.8 moves it),
+`MenuList.vue` untouched, 0 `any` cleared (P4.1 was never expected to clear any).
+Measured (§F.1, no pipes) **and re-measured after the commit** (G40: gates move with an amend): typecheck
+**0** · lint **0 / 28** · build **0** (824 ms) · format:check **0** · test **0** (**3 files / 15 tests**);
+scope `frontend/notenode-app/src` = **3 files, +416 / −156**; `git diff HEAD --stat -- backend setup
+scripts` **empty**; every touched/new file LF (`git ls-files --eol`, G29); dist from
+`frontend/notenode-app` (G26/G42) `564f78d92e90c754 → 0f6a2e214778b87d` (7 files) — taken on the dirty tree
+and again after the commit, **identical**, so the value stands as the new chain tip.
+**The `P4.0e` rule was obeyed this time: the browser pass came first.** The user ran the menu pass (the 5
+menus in the desktop bar AND the mobile drawer, the entries with their shortcut tooltips, one entry clicked
+per group, the mobile mode chip and the drawer) and reported it **OK**; only then were the captures taken
+and the commit made. Evidence level, recorded honestly: **user-reported, given as one pass, not itemised
+per entry** — the agent saw no browser, so this is not per-step evidence, and the Stage 6 acceptance walk
+still has to re-check step 22 item by item.
+The pair: `smoke-20261017-p4.1-anonymous.txt` and `auth-shapes-20261017-p4.1-bearer.txt` each diff vs their
+`p4.0e` side as **exit 1, one hunk, line 1 only** → 11/11 anonymous probes still `401`, 11/11 Bearer probes
+identical in `code` / `bytes` / `canonical_sha256` / key sets, i.e. **the menu pass wrote no data and the
+reference chain is unbroken** (the `p4.0e` step was the only chain step so far with a moved probe).
+**New gotcha G43, learned the cheap way:** the first `git commit -F /tmp/msg1.txt` picked up a **stale
+`/tmp/msg1.txt` left by an earlier session** (it held the `P4.fix-1` text) and produced a commit with the
+wrong message on the right tree — no gate notices that, `git status` looked fine, and the diff was
+correct. Fixed with `git commit --amend` and the gates re-measured afterwards (G40). **From now on:
+commit-message files go under the git-ignored `logs/` (this one is `logs/msg_p41.txt`), never `/tmp`, and
+`head -1` them before committing.**
 
 **`P4.fix-1` (decision D18, defect D-2) is COMMITTED, MEASURED and was then re-walked OK by the user.**
 Two commits: **`ae61b07`** `fix(frontend):` = the `watch(selectedHistoryEntry, …,
@@ -516,9 +555,7 @@ Measured inventory, correcting the plan's "15 paths = 5 endpoints + 6 Browse + 2
 **14 call sites / 13 distinct URLs = 7 endpoint paths + 5 `Browse.vue` + 1 `HistoryDialog` + the guard**
 (`Browse.vue:982`'s `/api/notenodes/active` is an error-dialog string, not a request).
 
-**Remaining work, in the plan's fixed order:** **P4.1** menus (`modelItems` + menu plumbing, 19 tooltips
-intact) ·
-`P4.0e` the shared client (**D16 approved as written**) · **P4.1 … P4.8** in order, each with its gate block, one capture pair, the `any`
+**Remaining work, in the plan's fixed order:** **P4.2 … P4.8** in order, each with its gate block, one capture pair, the `any`
 sites it owns (28 → 0) and the Vitest test for whatever becomes pure · the view collapse (`BrowseView`
 ≤ 200 lines, nothing > 250, no axios outside `src/api`, `TS18004` trap, `git mv src/views/Browse.vue
 → src/views/BrowseView.vue`) · **Stage 6 exit gate** = a **second, per-step, evidence-backed** 22-step
@@ -641,8 +678,8 @@ JAVA_HOME; leave backend pid 31268 alone unless a restart is truly needed.
 
 ```text
 Read docs/P4-PLAN.md: section K is the cut point, section I the running log, R the rulebook, F the gate
-recipes. Branch p4/split-browse (stay on it, G25), tree clean, no remote. Count post-tag commits with
-`git log --oneline v0.2.1..HEAD` (G40) - it was 22 at the 2026-10-17 23:2x close, always recount.
+recipes. Branch p4/split-browse (stay on it, G25), NO REMOTE. Tree CLEAN. Count post-tag commits with
+`git log --oneline v0.2.1..HEAD` (G40) - 30 at the 2026-10-18 00:0x close, always recount.
 DONE: Stage 0 (the 22-step walk: 19 OK + 3 FAIL = D-1/D-2/D-3, all pre-existing; the 19 OK are a USER
 BATCH so the acceptance walk must be per-step with evidence), Stage 1 (branch cut), Stage 2 P4.0 prettier
 (format:check green for the first time; NOT bundle-neutral = G41), P4.0b deps, P4.0c vitest harness,
@@ -654,39 +691,69 @@ re-baselined). **Both fixes have now been re-walked alone by the user with Vite 
 step 13 at 23:0x (sub-checks included: row click unchanged, unchecking keeps the last entry) and step 20
 at 23:1x (unsaved edit open, crossed 768px down and back up: editor not empty in both directions, text
 still there, right toolbar for the layout, dark mode kept, Unsaved Changes / Discard guard still firing) -
-written into docs/baseline/ui-walk-20261017-p4-pre.txt as OK (user, per-step, post-fix).
+written into docs/baseline/ui-walk-20261017-p4-pre.txt as OK (user, per-step, post-fix) - so D-2 AND D-3
+are CLOSED and the only FAIL left on the sheet is step 11 (D-1), P4.0d DONE (1b66a00 move + 4af900f pair,
+rename similarity 100/100/96/91/77 % - the plan's "100 %" was not attainable because 3 of the 5 files
+import ../models themselves - and all 8 changed pairs are import specifiers) and P4.0e DONE (939db0e
+src/api/client.ts = axios.create baseURL '/api' + withCredentials, no 401 interceptor, no absolute
+VITE_BACKEND_URL; the 4 requesting endpoints + the router guard now write PREFIX-FREE paths; the pair
+5bd9daa moved 1 of 11 Bearer probes, /notenodes/active 311 -> 474 B, which is DATA from the browser check
+that preceded the commit) and P4.1 DONE (31a614b + the p4.1 pair commit: src/features/ui/useMenu.ts holds
+the 5 groups / 19 entries moved VERBATIM out of Browse.vue (labels, icons, all 19 tooltips, the comments
+about the missing shortcuts, the Alt-only Edit stubs, the P3.2 Documentation note); src/features/ui/useMenu.test.ts
+(180 lines) pins the 19 (group,label,icon,tooltip) tuples in order, requires a non-empty tooltip on every
+entry and calls every command against recording handlers to prove it reaches its own handler; Browse.vue
+2165 -> 2038 lines, the inline modelItems array (measured at 320-473, not the plan's 384-700 - those
+predate P4.0's re-wrap) became `const { modelItems } = useMenu({ ...19 thunks... })` and the MenuGroup type
+import left the file (the thunks are load-bearing: the menu is built near the top of setup() while the
+handlers are declared further down); MenuList.vue untouched, handleKeyDown still global (P4.8 moves it),
+0 any cleared (P4.1 owns none). **The browser pass came BEFORE the commit, as P4.0e required**: the user ran
+the menu pass - 5 menus in the desktop bar AND the mobile drawer, entries with their shortcut tooltips, one
+entry clicked per group, the mode chip and the drawer - and reported it OK; evidence level = USER-REPORTED,
+one pass, not itemised per entry, so step 22 is re-checked item by item at Stage 6. The p4.1 pair (23:56)
+moved on the **header line only on both sides** (11/11 anonymous 401, 11/11 Bearer identical in code / bytes
+/ canonical_sha256 / key sets) = the menu pass wrote no data and the chain is unbroken. New gotcha **G43**:
+the first `git commit -F /tmp/msg1.txt` read a STALE file left by an older session and put P4.fix-1's message
+on this tree - no gate can see that; commit-message files now go under the git-ignored logs/ (logs/msg_p41.txt)
+and are head -1'd first, and every gate was re-measured after the amend (G40)).
 Stack: PG 5432 pid 7448 - MinIO 9000 24984 - Keycloak 8081 23732 - backend 8085 pid 31268 (never restart
-it) - 8080 foreign 6900 - Vite UP on 5173, pid churns (30552 -> 17744 -> 18796, re-read scripts/stack.sh
+it) - 8080 foreign 6900 - Vite UP on 5173, pid churns (30552 -> 17744 -> 18796 -> 10220, re-read scripts/stack.sh
 status; stop it before any npm install/uninstall/ci, G30).
 Gates today (measured without pipes, G39): typecheck 0 - lint 0 errors / 28 any-warnings - build 0 -
-format:check 0 - npm test 0 (2 files, 11 tests: dateUtils + src/api/client.test.ts) - npm audit --omit=dev
+format:check 0 - npm test 0 (3 files, 15 tests: dateUtils + src/api/client.test.ts +
+src/features/ui/useMenu.test.ts) - npm audit --omit=dev
 0, full 6 HIGH (D11 accepted).
 dist tree hash chain, always taken from frontend/notenode-app (G42: that command hashes sha256sum's path
 column, so the working directory is part of the harness): dcbd16ce10f1ac80 (post-P4.0) ->
 00d4bbecbcdaca1a (post-P4.fix-1) -> 498f70558b30f532 (post-P4.fix-2) -> fa7af6c0ecf59738 (post-P4.0d) ->
-564f78d92e90c754 (post-P4.0e);
+564f78d92e90c754 (post-P4.0e) -> 0f6a2e214778b87d (post-P4.1, measured on the pre-commit tree AND again
+after the commit: identical - this is the chain tip);
 a source move: G41 says the dist hash proves neutrality for DEPENDENCY windows only, so these are chain
 entries, not neutrality claims. Never compare across the P4.0 era
 boundary (G26/G41); the pre-P4.0 value 013c105859cc16bd is history only.
-Order from here: P4.0d DONE (1b66a00: git mv src/services -> src/api/endpoints move-only, src/mappers
-stayed, 6 files / 8 changed lines and every one of them is an import specifier, rename similarity
-100/100/96/91/77 % - the plan's 100 % expectation was not attainable because 3 of the 5 files import
-../models themselves; pair p4.0d-anonymous + p4.0d-bearer = line 1 only) and P4.0e DONE 939db0e (src/api
-/client.ts = axios.create baseURL '/api' + withCredentials true, no 401 interceptor, no absolute
-VITE_BACKEND_URL - D16 exactly as approved; the 4 requesting endpoints and the router guard now write
-PREFIX-FREE paths because axios joins base + path; src/api/client.test.ts proves the 8 composed URIs are
-unchanged via a no-network adapter + axios's own getUri, and asserts from source text via Vite ?raw that
-Browse.vue x5 and HistoryDialog x1 were NOT moved; **the user browser-checked it first - login round trip,
-tree load, notes by parent, node create/rename/delete, attachments dialog, plus POST /notes and
-/notes/search as controls, no /api/api/ seen - and only then was it committed**; pair p4.0e-anonymous =
-line 1 only, p4.0e-bearer = ONE probe moved, /notenodes/active 311 -> 474 B, which is DATA from the
-browser check's scratch node, both fixture probes unchanged) -> the lesson of P4.0e: a change to how a URL
-is built is invisible to typecheck/lint/build/format/backend captures, so from P4.1 on get the browser
-check or a URL-composing test BEFORE committing -> P4.1..P4.8 in the plan's fixed order, each with the F.1 gate block, one smoke+shapes
-capture pair diffing line 1 only, and the any-warnings it owns (28 -> 0, the last one flips the rule to
-error and fixes the "SearchBar x2" comment in eslint.config.mjs) -> the view collapse (BrowseView <= 200
-lines, nothing over 250, no axios outside src/api, git mv src/views/Browse.vue -> BrowseView.vue, watch
-the TS18004 trap: deleting a handler still listed in the 60-line return object) -> Stage 6 exit gate: a
+Order from here: **P4.2 is the next step** - nothing is staged or half-written, start clean on the branch
+tip, and keep the rule that governs every step from here: a change to how a request or a rendered thing is
+built is invisible to typecheck / lint / build / format / the backend capture pair, so get the browser check
+(or a test that composes the thing) BEFORE committing, then take the capture pair (line 1 only, or name the
+moved probe as DATA, G27), then commit, then re-measure gates + dist, then fill the section I row.
+P4.2 =showSidebar/sidebarWidth/resize handlers/toggleSidebar/toggleAssistant/mobileMode/mobileMenuOpen
+/font handlers/day-night -> features/navigation/useLayoutPanels.ts + stores/uiStore.ts owning isDark; isDark
+is ALSO re-declared by HistoryDialog - one source, one direction; the document resize listeners must be
+removed on unmount; 0 any) -> P4.3 search (5 any: SearchBar 3 + SuggestionItem 2; the FTS flow stays one
+function; re-run grep -rn "pi pi-" src and never write that pattern in a comment, G36) -> P4.4 tree+notes+
+treeOps (6 any; THE R5 RISK: nodeSelected <-> nodeMap <-> selectedKeys <-> notesData, onNodeSelect called
+from 3 places; this is where D-1's second tree dies and the step-11 FAIL can finally be re-walked; Vitest
+tests for treeOps in the same PR) -> P4.5 dialogs + useUnsavedChangesGuard (5 any) -> P4.6 editor +
+vditorConfig (3-4 any; do NOT re-baseline vditorContent on rebuild; vditor stays 3.11.3 patched
+30a06e30fc9bfb / 48552 B / 70 callout lines, G32) -> P4.7 history + attachments (2 any; HistoryDialog 305
+-> <= 250 lines and it MUST carry the P4.fix-1 deep watcher - dropping it silently re-opens D-2) -> P4.8
+shortcuts (1-2 any; G37: clipboard keys stay Alt-only, ctrlKey stays out, no double registration on HMR)
+-> the final view collapse (BrowseView <= 200 lines, nothing over 250, no axios outside src/api - the only
+axios left outside src/api today is Browse.vue x5 and HistoryDialog.vue x1, each removed by its owning PR -
+git mv src/views/Browse.vue -> BrowseView.vue, watch the TS18004 trap: deleting a handler still listed in
+the 60-line return object; the any-warnings fall 28 -> 0 across P4.3-P4.8 and the last commit flips
+@typescript-eslint/no-explicit-any to error and fixes the "SearchBar x2" comment in eslint.config.mjs)
+-> Stage 6 exit gate: a
 SECOND per-step evidence-backed walk (ui-walk-...-p4-acceptance.txt) against ui-walk-20261017-p4-pre.txt
 expecting zero behavioural diff except the two named intentional changes (steps 13 and 20) plus Vitest
 tests for treeOps, the useSearch mapping and vditorConfig -> Stage 7 docs sign-off (HANDOFF 0.1/0.2/0.3 +
@@ -706,7 +773,9 @@ Rules that still bite: stay on the branch; never redo what docs/baseline proves;
 are data-sensitive (G27); gate exit codes without pipes (G39); name the scope of every diff stat (G40);
 acceptance greps must not match their own comment (G36); a dependency can be kept alive by commented-out
 code (G38); read versions from package-lock.json (G31); npm audit must name its scope (G33); *.patch stays
-LF (G29); keep backend/setup/scripts untouched (the scope proof must stay empty); never touch setup/dumps;
+LF (G29); write commit-message files under the git-ignored logs/ and head -1 them first, never /tmp (G43);
+re-measure every gate after any amend (G40); keep backend/setup/scripts untouched (the scope proof must stay
+empty); never touch setup/dumps;
 no P5; do not merge baseline/v0.1.1-boot3.5.16 or wip/auth-session; OWASP gate 1 needs my NVD_API_KEY -
 never start a keyless feed download.
 ```
