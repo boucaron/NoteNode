@@ -8,7 +8,7 @@
 > [baseline/smoke-ui.md](baseline/smoke-ui.md) (the 22-step walk),
 > [baseline/diff-20261017-p2-verification.txt](baseline/diff-20261017-p2-verification.txt) (the 7
 > P2-era UI checkpoints).
-> Status line (update it at every step): **`Stage 3 (deps window) + 3b (vitest harness) DONE - built output proven byte-identical (dist tree hash 013c105859cc16bd before == after) · Stage 0.2 walk NOT finished: steps 1-10, 12, 14-19, 21, 22 and the 7 checkpoints still owed (3 FAILs already recorded: D-1/D-2/D-3) · Vite is DOWN since the user stopped it · next: they restart Vite and finish the walk -> Stage 2 prettier (D17) -> the two agreed fix commits -> P4.0d api/ layer -> P4.1...`**
+> Status line (update it at every step): **`Stage 3 (deps window) + 3b (vitest harness) DONE - built output proven byte-identical (dist tree hash 013c105859cc16bd before == after) · Stage 0 (D13 walk) CLOSED 2026-10-17 21:4x: 19/22 OK + 3 FAIL (steps 11/13/20 = D-1/D-2/D-3, all pre-existing) - the 19 OK cells are a USER BATCH ACCEPTANCE, read the "Evidence level" section of ui-walk-20261017-p4-pre.txt before quoting them - the post-walk pair is taken and IS the P4 reference chain (3 probes moved, all data) - both probe fixtures survived - Vite still DOWN - next: Stage 1 cut p4/split-browse -> Stage 2 prettier AS SOON AS D17 is confirmed -> P4.fix-1 (D-2) -> P4.fix-2 (D-3) -> P4.0d api/ layer -> P4.1...`**
 
 ---
 
@@ -49,6 +49,8 @@
 | **branch + tag** | cut `p4/split-browse` from `master` tip; **ask before any tag** | §8.3 names `v0.3.0-frontend-split`; when one is created, record it in HANDOFF §0.1 **and** §0.8/§0.9 and in `MASTER_PLAN` §8.4 + §13 |
 | unchanged | **D11** accepted (dev-only `braces@3.0.3`, re-check at P6) · **D3/D6** backend items stay open · **D4** `wip/auth-session` stays parked · **R1** OWASP/NVD **not** started (no `NVD_API_KEY` → never start the keyless feed download) |
 | new sub-decisions | **D16** and **D17** below — ask at the moment they come up, defaults are written | |
+| **D12b** (new, from Stage 3) | **owed** — vite 8's `peerOptional sass` chain stays or goes | measured: not in `package.json`, only in the lock; `npm uninstall sass` / `npm prune` do nothing; `omit=optional` also deletes `@rolldown/binding-win32-x64-msvc`. Options **(3)** `.npmrc legacy-peer-deps=true` or **(4)** leave it and stop calling it debt. **Agent recommendation: (4)** — (3) switches off peer auto-install project-wide (a permanent semantic change to every future install) to remove four packages nothing in `src` imports; (4)'s only cost is that `@parcel/watcher` stays listed in `npm install-scripts ls`, which is honest: it was never approved |
+| D16 / D17 status | **still owed** — the user's 21:4x "mostly ok for the UI part, not a problem / Continue" closed the *walk*, not these two | defaults are written above, ready to run verbatim; ask again immediately before Stage 2 (D17) and immediately before Stage 4 (D16) |
 
 **D16 (default proposed, confirm at Stage 4/`P4.0e`)** — `src/api/client.ts` = one `axios.create({ baseURL: '/api', withCredentials: true })`, **no 401 interceptor and no absolute `VITE_BACKEND_URL` base yet**. Reason: an absolute base breaks the Vite dev proxy path and a 401 interceptor is a behaviour change; both belong to P6/P7.6 (the "/api-relative" item is already P7.6). P4 stays behaviour-preserving.
 
@@ -205,6 +207,9 @@ than the plan assumed, and they are now the facts to work from:**
    keeps the rolldown binding and `sass-embedded`, and reports no unmet peer — but it disables **all**
    peer auto-install for the project. **→ new decision D12b owed: (3) add `.npmrc legacy-peer-deps=true`,
    or (4) leave them and stop treating them as debt.** Nothing in the app depends on them (**G35**).
+   **Agent recommendation (21:5x): (4)** — (3) is a permanent project-wide semantic change bought for
+   four packages nothing in `src` imports; (4)'s only cost is that `@parcel/watcher` stays listed in
+   `npm install-scripts ls`, which is honest (it was never approved).
 3. **`allowScripts` is a tracked `package.json` field** — `npm install-scripts approve
    postinstall-postinstall` wrote `{"postinstall-postinstall@2.1.0": true}` into `package.json`
    (**D10** done for that package; `@parcel/watcher` is the only one still flagged, and it disappears
@@ -346,9 +351,9 @@ Verified already: `application-dev.yaml:17` = `client-secret:` under `client:` (
 |---|---|---|---|---|---|
 | 0.1 plan committed | `231a776` (docs only) | n/a — no code touched | — | 28 | HANDOFF R2/R4 + docs/README rows in the same commit |
 | 0.3a **pre-walk** pair taken 21:10 (so the walk's "before" side is fresh) | next commit | `stack.sh status`: all five up, backend still pid **31268** | `smoke-20261017-p4-beforewalk-anonymous.txt` + `auth-shapes-20261017-p4-beforewalk-bearer.txt`, each vs its `postp3` side = **line 1 only** → today's data state == the P3-era state | 28 | token grant HTTP 200 / `expires_in 300`, secret never printed |
-| 0.2 UI walk (D13 closed) | | | record sheet **created**: `ui-walk-20261017-p4-pre.txt` (22 steps + the 7 P2-era checkpoints + the post-walk table) | | user-driven, 22/22 target |
-| 0.2 walk IN PROGRESS — 3 FAILs recorded, root causes measured | next commit | n/a (no code changed) | findings section D-1 / D-2 / D-3 with `file:line` evidence | | steps 11, 13, 20; **all pre-existing**; steps 1–10, 12, 14–19, 21, 22 still owed |
-| 0.3 pre/post-walk pairs | | | pre side done (0.3a); post side after the walk | | data drift expected |
+| 0.2 UI walk (D13 closed) | **this commit cluster** | n/a — no code changed | record sheet **complete**: `ui-walk-20261017-p4-pre.txt` = 22/22 rows + the 7 P2-era checkpoints + the post-walk table + a new "Evidence level" section | | **19 OK + 3 FAIL**; the 19 are `OK (user-reported batch)` — one sentence ("mostly ok for the UI part, not a problem"), no per-step evidence; steps 11/13/20 are the only rows with evidence **and** root causes |
+| 0.2 walk — 3 FAILs recorded, root causes measured | `cb963ef` | n/a (no code changed) | findings section D-1 / D-2 / D-3 with `file:line` evidence | | steps 11, 13, 20; **all pre-existing**; nothing of P4 caused them |
+| 0.3 pre/post-walk pairs | **this commit cluster** | `stack.sh status`: PG 7448 · MinIO 24984 · Keycloak 23732 · backend **31268** (not restarted) · vite **down** | pre side `e0580eb` · **post side now written**: `smoke-20261017-p4-pre-anonymous.txt` (diff vs beforewalk = **line 1 only**, 11/11 probes `401`) + `auth-shapes-20261017-p4-pre-bearer.txt` (diff = **2 hunks, 3 of 11 probes moved, all data**: `/notenodes/active` 148→311 B, `/notes/sorted` 577→879 B, `/attachments/list` 2→218 B; the other 8 identical) | 28 | **this pair is the P4 reference chain** — every step to the merge diffs against the previous capture, header line only. Both fixture probes intact → **G41 did not happen**, no `SHAPE_*_UUID` re-point |
 | 1 branch cut | `p4/split-browse` from | | | | |
 | 2 `P4.0` prettier | | | | | D17 answer: |
 | fix-1 `D-2` history selection watcher | | | | | agreed D18, before P4.1 |
@@ -383,11 +388,11 @@ State: branch master, tree clean, no remote, nothing ever pushed. Phase boundary
 v0.2.1 = 1d8cecb (the P3 --no-ff merge, parents b6e7c8f + ac742fa); count the post-tag commits with
 git log --oneline v0.2.1..master, never with a hash copied into a doc (G40). The branch
 p4/split-browse is NOT cut yet and NO P4 code exists.
-Commits added since the tag: 76b3fe8 + d96307a + 981b5e6 (P3 closing docs + comment-only Home.vue
-fix), 231a776 (this plan), e0580eb (pre-walk capture pair + the UI walk record sheet), cb963ef
-(3 pre-existing defects root-caused), ed767f6 (P4.0b: jwt-decode dropped, vitest 5.0.5 pinned,
-allowScripts for postinstall-postinstall), 2e8c017 (P4.0c vitest harness + 4 dateUtils tests) + the
-docs commit that closes this session.
+Commits since the tag: count them with `git log --oneline v0.2.1..master` (G40) - do not trust a hash
+written in a doc. They are: the P3 closing docs x2 + the comment-only Home.vue fix, the plan commit,
+the pre-walk pair + walk sheet, the 3 defect root-causes, P4.0b deps, P4.0c vitest harness, the
+Stage 3/3b record and the Stage 0 closing commits (walk record finished + post-walk capture pair +
+this prompt).
 Stack: Postgres 16.8 5432 pid 7448 - MinIO 9000 24984 - Keycloak 8081 23732 - backend 8085 pid 31268
 (Boot 4.1.1 / Tomcat 11.0.27, the process every 20261017 capture was taken on) - 8080 foreign 6900 -
 **Vite 5173 is DOWN: I must start `npm run dev` before any browser step.**
@@ -396,24 +401,29 @@ tests) - format:check exit 1, 43 files - npm audit --omit=dev 0, full 6 HIGH (D1
 not re-run since the dep window.
 The dependency window is DONE and proven: dist tree hash 013c105859cc16bd identical before and after
 ed767f6, npm ci re-applied the vditor patch (css 30a06e30fc9bfb / 48552 B / 70 callout lines).
-The UI walk (D13) is HALF DONE in docs/baseline/ui-walk-20261017-p4-pre.txt: steps 11, 13 and 20
-FAIL with three PRE-EXISTING defects, each root-caused with file:line evidence - D-1 two trees, only
-the main one is patched so the Move dialog goes stale (and still offers deleted nodes), D-2
-HistoryDialog writes the preview only from @row-click and has no watcher on selectedHistoryEntry,
-D-3 both layouts are always mounted but Vditor is created once from the mount-time $q.screen
-snapshot so crossing 768 px shows an empty editor. Steps 1-10, 12, 14-19, 21, 22 and the 7 P2-era
-checkpoints are still owed by me; the post-walk capture pair is NOT taken yet and the data has
-already moved (/notenodes/active 148 -> 311 B, /notes/sorted 577 -> 879 B, /attachments/list [] ->
-218 B) - that is walk data, not code (G27); both probe fixtures survived.
+The UI walk (D13) is CLOSED in docs/baseline/ui-walk-20261017-p4-pre.txt: 19 OK + 3 FAIL. The 3 FAILs
+are steps 11, 13 and 20 - three PRE-EXISTING defects, each root-caused with file:line evidence - D-1
+two trees, only the main one is patched so the Move dialog goes stale (and still offers deleted
+nodes), D-2 HistoryDialog writes the preview only from @row-click and has no watcher on
+selectedHistoryEntry, D-3 both layouts are always mounted but Vditor is created once from the
+mount-time $q.screen snapshot so crossing 768 px shows an empty editor. EVIDENCE LEVEL MATTERS: the
+other 19 steps, the 7 P2-era checkpoints and the 7 P3 click-throughs were accepted in ONE BATCH from
+the user ("it is mostly ok for the UI part, not a problem") while Vite was down - recorded as OK
+(user-reported batch) with no per-step evidence - so the Stage 6 acceptance walk MUST be per-step,
+with evidence, with Vite up. The post-walk pair IS the reference chain
+(auth-shapes-20261017-p4-pre-bearer.txt + smoke-20261017-p4-pre-anonymous.txt): vs the pre-walk side
+exactly 3 of 11 Bearer probes moved and all three are data the walk wrote (/notenodes/active 148 ->
+311 B, /notes/sorted 577 -> 879 B, /attachments/list [] -> 218 B), the other 8 identical, and both
+probe fixtures survived (G41 did not happen).
 Ask me first about: D12b (drop vite 8's peerOptional sass chain with .npmrc legacy-peer-deps=true,
 or leave it - it is in package-lock.json not package.json, npm uninstall and npm prune do nothing,
 and omit=optional would also delete @rolldown/binding-win32-x64-msvc) - D17 (.prettierrc.json
 singleQuote + printWidth 120: 4779 changed lines instead of 5196) - D16 (api/client.ts keeps the
 relative /api base and withCredentials, no 401 interceptor yet) - and any tag.
-Order from here: I finish the walk with you and you record it + take the post-walk pair (that pair
-becomes the reference chain) -> git checkout -b p4/split-browse from the master tip -> P4.0 prettier
-sweep as its own formatting-only commit -> P4.fix-1 (D-2) and P4.fix-2 (D-3) as separate commits,
-agreed as D18, before P4.1, each written into smoke-ui.md as an intentional change -> P4.0d/e the api/
+Order from here: git checkout -b p4/split-browse from the master tip (Stage 0 is done) -> P4.0 prettier
+sweep as its own formatting-only commit (only after D17 is confirmed) -> P4.fix-1 (D-2) and P4.fix-2
+(D-3) as separate commits, agreed as D18, before P4.1, each written into smoke-ui.md as an intentional
+change -> P4.0d/e the api/
 layer (git mv src/services -> src/api/endpoints move-only, then the shared client) -> P4.1 to P4.8 in
 the plan's order, each PR with its gate block and one smoke+shapes capture pair diffing line 1 only,
 each clearing the any-warnings it owns (28 -> 0) -> then the view collapse (BrowseView <= 200 lines,

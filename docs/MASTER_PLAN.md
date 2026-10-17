@@ -120,7 +120,7 @@ handoff with what is owed: [docs/HANDOFF.md](HANDOFF.md) §0 (P3 record in **§0
 | D3 | Session-cookie flow vs. SPA Bearer tokens? | **Keep the existing server-side session for P3** (least change), and log Bearer+refresh as a P6 security epic |
 | D4 | Keep `/minio/*` + `/log` demo endpoints? | **Delete in P3** (dead/experimental, untracked) |
 | D5 | Keep `primevue` as a dependency? | **No** — remove remnants entirely, stay 100 % Quasar |
-| D13 | Itemised 22-step `docs/baseline/smoke-ui.md` walk (gate 4)? | **open** — gate 4 was accepted as a quick UI pass twice (19:0x for `v0.2.0-backend4`, 19:30 on merged `master`); the itemised report is proposed for the **P4 acceptance step** (splitting `Browse.vue` re-touches the same UI) |
+| D13 | Itemised 22-step `docs/baseline/smoke-ui.md` walk (gate 4)? | **CLOSED 2026-10-17 21:44** — it ran as **Stage 0 of [P4-PLAN.md](P4-PLAN.md)**, before the split. Record: `docs/baseline/ui-walk-20261017-p4-pre.txt` = **19 OK + 3 FAIL**; the FAILs are steps 11/13/20, **all pre-existing** and each root-caused (**D-1** stale second tree in the Move dialog, **D-2** History-dialog selection checkbox does not update the preview, **D-3** empty editor after crossing 768 px). Caveat recorded on the sheet: the 19 OK rows are **one user batch acceptance without per-step evidence**, so the P4 acceptance walk must be run per-step with Vite up |
 | D14 | `src/views/Login.vue` (orphaned: no route, no import; `Home.vue` pushes `/login` which does not exist) | **open** — delete (recommended) or give it a real route. It cannot authenticate either way |
 | D15 | `AppMenuBar.vue` (70 lines) + `MenuRenderer.vue` (100 lines) duplicate each other and render no `item.tooltip` | **open** — unify into one `MenuList.vue` (`variant: bar \| drawer`) with `q-tooltip`, or leave both |
 | D6 | Spring Security 7 exposes `GET /.well-known/oauth-protected-resource` publicly (200 JSON, RFC 9728) — new in Boot 4.1.1, recorded in the baseline pair | **Keep for now, decide in P6**: it leaks nothing but the resource base URL; when actuator/security hardening happens in P6, either permit it explicitly in `SecurityConfig` or switch it off, deliberately rather than by accident |
@@ -556,7 +556,7 @@ a phase revert is still one `git revert -m 1 <merge>`.
 |---|---|
 | Build gate | backend `./mvnw verify` + frontend `npm run build` + typecheck must be green before merging any phase PR |
 | Smoke gate | `scripts/smoke.sh` diff vs `docs/baseline/` = 0 unless the PR explicitly changes an endpoint contract (then update the baseline file in the same PR) |
-| UI gate | `docs/baseline/smoke-ui.md` re-run after P1, P2, P3, P4 — **still never run item-by-step** after P1/P2/P3 (decision **D13**); P3 ran its own seven click-throughs instead (7/7 OK, `diff-20261017-p3-verification.txt` §5) |
+| UI gate | `docs/baseline/smoke-ui.md` re-run after P1, P2, P3, P4 — **run item-by-step at last for P4 Stage 0 (2026-10-17): 19 OK + 3 FAIL, all three pre-existing** (`docs/baseline/ui-walk-20261017-p4-pre.txt`, decision **D13** closed). P3 ran its own seven click-throughs instead (7/7 OK, `diff-20261017-p3-verification.txt` §5). The P4 exit gate re-runs the same sheet and must show **zero behavioural diff** except the fixes recorded in `smoke-ui.md` (`P4.fix-1` D-2, `P4.fix-2` D-3, P4.4's single tree) |
 | Revert gate | every phase is a single squash commit → revert = one `git revert` |
 | No-phase-skipping | P5 cannot start before P4 is merged (the split is what makes P5 testable); P6's tests can start in parallel with P5 from P4.4 onward |
 
