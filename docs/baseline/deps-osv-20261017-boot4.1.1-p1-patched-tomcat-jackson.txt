@@ -1,0 +1,25 @@
+# OSV.dev probe — 118 resolved coordinates — 2026-10-17 16:16:03
+# stopgap only: the P1 gate is OWASP dependency-check with NVD_API_KEY (gotcha G8)
+
+CRITICAL  org.bouncycastle:bcprov-jdk18on:1.81  GHSA-574f-3g2m-x479 CVE-2025-14813
+          Bouncy Castle for Java GOST 28147 CTR mode reuses keystream after 255 blocks
+          vector CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N
+          vector CVSS:4.0/AV:L/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:N/SC:H/SI:H/SA:N/RE:M/U:Red
+CRITICAL  org.bouncycastle:bcprov-jdk18on:1.81  GHSA-9pwp-9qqc-pr26 CVE-2026-8763
+          Bouncy Castle: Name Constraints bypass via trailing dot in rfc822Name and URI
+          vector CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:N
+          vector CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:N/SC:N/SI:N/SA:N/U:Amber
+HIGH      org.bouncycastle:bcprov-jdk18on:1.81  GHSA-qp49-qgx5-5m26 CVE-2026-13506
+          Bouncy Castle: Lazy ASN.1 sequence forcing resets nesting-depth guard
+          vector CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H
+          vector CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:N/VI:N/VA:H/SC:N/SI:N/SA:N/U:Amber
+MODERATE  org.bouncycastle:bcprov-jdk18on:1.81  GHSA-c3fc-8qff-9hwx CVE-2026-0636
+          Bouncy Castle has an LDAP injection
+          vector CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:L/VI:N/VA:N/SC:N/SI:N/SA:N/E:P/RE:M/U:Amber
+
+--- gate: CVSS >= 7 equivalent (GitHub HIGH/CRITICAL labels are the >=7 bands) ---
+affecting our exact versions : 4
+blocking (HIGH/CRITICAL)     : 3
+needs manual CVSS reading    : 0
+query failures               : 0
+RESULT: FAIL — a resolved dependency has a known HIGH/CRITICAL vulnerability at this version

@@ -1,0 +1,76 @@
+# OSV.dev probe — 118 resolved coordinates — 2026-10-17 16:10:45
+# stopgap only: the P1 gate is OWASP dependency-check with NVD_API_KEY (gotcha G8)
+
+CRITICAL  org.apache.tomcat.embed:tomcat-embed-core:11.0.24  GHSA-9xv2-5v5q-p794 BIT-tomcat-2026-65905
+          Apache Tomcat's DIGEST authenticator has an Authentication Bypass by Capture-rep
+          vector CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+CRITICAL  org.apache.tomcat.embed:tomcat-embed-core:11.0.24  GHSA-gcx9-497g-6cp6 BIT-tomcat-2026-65182
+          Apache Tomcat has an Improper Access Control, Incorrect Authorization vulnerabil
+          vector CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:N
+CRITICAL  org.apache.tomcat.embed:tomcat-embed-core:11.0.24  GHSA-h3x4-894j-xpx5 BIT-tomcat-2026-68525
+          Apache Tomcat's FORM authentication process has an Incorrect Authorization vulne
+          vector CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:N
+CRITICAL  org.bouncycastle:bcprov-jdk18on:1.81  GHSA-574f-3g2m-x479 CVE-2025-14813
+          Bouncy Castle for Java GOST 28147 CTR mode reuses keystream after 255 blocks
+          vector CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N
+          vector CVSS:4.0/AV:L/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:N/SC:H/SI:H/SA:N/RE:M/U:Red
+CRITICAL  org.bouncycastle:bcprov-jdk18on:1.81  GHSA-9pwp-9qqc-pr26 CVE-2026-8763
+          Bouncy Castle: Name Constraints bypass via trailing dot in rfc822Name and URI
+          vector CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:N
+          vector CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:N/SC:N/SI:N/SA:N/U:Amber
+HIGH      com.fasterxml.jackson.core:jackson-core:2.21.5  GHSA-7hhh-6rmp-j9qf CVE-2026-89425
+          jackson-core: UTF8DataInputJsonParser._reportInvalidToken() missing maxErrorToke
+          vector CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H
+HIGH      com.fasterxml.jackson.core:jackson-core:2.21.5  GHSA-p6pp-m3f8-5c89 CVE-2026-89407
+           jackson-core: ReDoS: quadratic backtracking in NumberInput.PATTERN_FLOAT via lo
+          vector CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H
+HIGH      com.fasterxml.jackson.core:jackson-databind:2.21.5  GHSA-cxp5-3px4-pw24 CVE-2026-91777
+          jackson-databind quadratic forward-reference completion 
+          vector CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H
+HIGH      com.fasterxml.jackson.core:jackson-databind:2.21.5  GHSA-q4xh-88c3-wmh7 CVE-2026-68497
+          jackson-databind: Duration XMLGregorianCalendar Unbounded Number Parse DoS
+          vector CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H
+HIGH      com.fasterxml.jackson.core:jackson-databind:2.21.5  GHSA-wv8q-qhhj-9h54 CVE-2026-91776
+          jackson-databind retains every unknown raw type ID 
+          vector CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H
+HIGH      org.bouncycastle:bcprov-jdk18on:1.81  GHSA-qp49-qgx5-5m26 CVE-2026-13506
+          Bouncy Castle: Lazy ASN.1 sequence forcing resets nesting-depth guard
+          vector CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H
+          vector CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:N/VI:N/VA:H/SC:N/SI:N/SA:N/U:Amber
+HIGH      tools.jackson.core:jackson-core:3.1.5  GHSA-7hhh-6rmp-j9qf CVE-2026-89425
+          jackson-core: UTF8DataInputJsonParser._reportInvalidToken() missing maxErrorToke
+          vector CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H
+HIGH      tools.jackson.core:jackson-core:3.1.5  GHSA-p6pp-m3f8-5c89 CVE-2026-89407
+           jackson-core: ReDoS: quadratic backtracking in NumberInput.PATTERN_FLOAT via lo
+          vector CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H
+HIGH      tools.jackson.core:jackson-databind:3.1.5  GHSA-cxp5-3px4-pw24 CVE-2026-91777
+          jackson-databind quadratic forward-reference completion 
+          vector CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H
+HIGH      tools.jackson.core:jackson-databind:3.1.5  GHSA-q4xh-88c3-wmh7 CVE-2026-68497
+          jackson-databind: Duration XMLGregorianCalendar Unbounded Number Parse DoS
+          vector CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H
+HIGH      tools.jackson.core:jackson-databind:3.1.5  GHSA-wv8q-qhhj-9h54 CVE-2026-91776
+          jackson-databind retains every unknown raw type ID 
+          vector CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H
+MODERATE  com.fasterxml.jackson.core:jackson-databind:2.21.5  GHSA-gx83-3vf8-gh7j CVE-2026-83557
+          jackson-databind: Comparable missing from DefaultBaseTypeLimitingValidator's uns
+          vector CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:L/I:L/A:L
+MODERATE  com.fasterxml.jackson.core:jackson-databind:2.21.5  GHSA-wjgm-6hv5-3cvf CVE-2026-19032
+          jackson-databind: Path Deserialization Missing Scheme Allowlist for FileSystemPr
+          vector CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:L
+MODERATE  org.bouncycastle:bcprov-jdk18on:1.81  GHSA-c3fc-8qff-9hwx CVE-2026-0636
+          Bouncy Castle has an LDAP injection
+          vector CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:L/VI:N/VA:N/SC:N/SI:N/SA:N/E:P/RE:M/U:Amber
+MODERATE  tools.jackson.core:jackson-databind:3.1.5  GHSA-gx83-3vf8-gh7j CVE-2026-83557
+          jackson-databind: Comparable missing from DefaultBaseTypeLimitingValidator's uns
+          vector CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:L/I:L/A:L
+MODERATE  tools.jackson.core:jackson-databind:3.1.5  GHSA-wjgm-6hv5-3cvf CVE-2026-19032
+          jackson-databind: Path Deserialization Missing Scheme Allowlist for FileSystemPr
+          vector CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:L
+
+--- gate: CVSS >= 7 equivalent (GitHub HIGH/CRITICAL labels are the >=7 bands) ---
+affecting our exact versions : 21
+blocking (HIGH/CRITICAL)     : 16
+needs manual CVSS reading    : 0
+query failures               : 0
+RESULT: FAIL — a resolved dependency has a known HIGH/CRITICAL vulnerability at this version

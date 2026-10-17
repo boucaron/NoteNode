@@ -13,6 +13,7 @@ These files define **what "unchanged" means**. Run them before and after a phase
 | `smoke-20261017-authsession-boot3.5.16-v0.1.1.txt` | authenticated **session-cookie** status table (real browser login) — Boot 3.5.16 side |
 | `auth-shapes-20261017-{boot3.5.16-v0.1.1,boot4.1.1-p1}-authsession.txt` | the authenticated **payload** pair, captured with `scripts/shapes.sh` on a real session cookie |
 | `diff-20261017-authsession-boot3.5.16-vs-boot4.1.1.txt` | diff of that pair — **1 line** (see “Authenticated session-cookie pair”) |
+| `deps-osv-20261017-*.txt`, `deps-osv-compare-20261017.txt` | dependency vulnerability probe of **both** sides of the pair (keyless OSV.dev stopgap for the OWASP gate, `scripts/osv-scan.py`) — read the **compare** file first |
 
 ## Baseline captured 2026-10-17 (P1 gate 3) — result
 
@@ -208,6 +209,16 @@ scripts/stack.sh start backend                                  # back to Boot 4
 
 Each side needs its **own** cookie: a `JSESSIONID` belongs to the process that minted it, so the Boot 4
 cookie is correctly rejected (`401`) by the 3.5.16 process and the other way round.
+
+## Dependency vulnerability probe (gate 1 substitute, 2026-10-17)
+
+The OWASP gate could not run (no `NVD_API_KEY`), so both sides of the pair were scanned with
+`scripts/osv-scan.py` (OSV.dev, keyless) instead — and the result is that the HIGH/CRITICAL findings
+**already exist on `master`**: Boot 4.1.1 removes `spring-webmvc 6.2.19` (2 CRITICAL) and
+`postgresql 42.7.11` (HIGH) and adds no new advisory. Full table, the fixed versions and the verified
+patch set (`tomcat 11.0.27`, `jackson-bom 3.1.7`, `jackson-2-bom 2.21.7`, `bcprov-jdk18on 1.86`) are in
+[`deps-osv-compare-20261017.txt`](deps-osv-compare-20261017.txt). OSV ≠ NVD: this is a pre-flight, not
+the gate (gotcha G23).
 
 ## Client secret was stale — **RESOLVED 2026-10-17 15:43**
 
