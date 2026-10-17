@@ -1,0 +1,302 @@
+# P4 — split `Browse.vue`: the working plan and checklist (decisions settled 2026-10-17 21:03)
+
+> **This file is the live work sheet for P4.** It exists so a new session does not have to re-read
+> `docs/HANDOFF.md` §0.1/0.3/0.7/0.8 + §4. Read this file top-to-bottom, then §R (rulebook) is the
+> only gotcha list you need for P4.
+> Authoritative sources stay: [MASTER_PLAN.md](MASTER_PLAN.md) §8 (architecture + §8.3 exit gate),
+> [HANDOFF.md](HANDOFF.md) §0.1 (repo state) and §4 (all 40 gotchas),
+> [baseline/smoke-ui.md](baseline/smoke-ui.md) (the 22-step walk),
+> [baseline/diff-20261017-p2-verification.txt](baseline/diff-20261017-p2-verification.txt) (the 7
+> P2-era UI checkpoints).
+> Status line (update it at every step): **`Stage 0.1 done (this docs commit) → Stage 0.2 = the 22-step UI walk, which needs the user at the browser`**
+
+---
+
+## A. Starting point (verified on the tree 2026-10-17 20:5x, not copied from a doc)
+
+| Item | Value |
+|---|---|
+| HEAD | `master` = `981b5e6`, tree clean, no remote, one worktree |
+| Phase boundary | annotated tag `v0.2.1` → `1d8cecb` (parents `b6e7c8f` + `ac742fa`) = the P3 merge |
+| Post-tag commits (`git log --oneline v0.2.1..master`) | 3: `76b3fe8` docs · `d96307a` comment-only `Home.vue` · `981b5e6` docs |
+| Tags | `v0.1.0-baseline` `v0.1.1` `v0.2.0-backend4` `v0.2.1`; none for `a5a72da` (P1.1) or `c13fb60` (P2) |
+| Stack | PG 16.8 :5432 (7448) · MinIO :9000 (24984) · Keycloak :8081 (23732) · backend :8085 (31268, Boot 4.1.1 / Tomcat 11.0.27) · **Vite :5173 (26580)** · :8080 foreign (6900, leave alone) |
+| Frontend gates (measured, no pipes) | `typecheck` **0** · `lint` **0 errors / 28 warnings** · `build` **green 1.04 s** · `prettier --check` **exit 1, 41 files** |
+| `Browse.vue` | **2 294 lines** — template 1–208, `setup()` 312–~2137, manual `return {…}` at **2138**; largest other file `HistoryDialog.vue` 304 |
+| axios today | `Browse.vue` ×6 calls, `HistoryDialog.vue` ×1, `router/index.ts` ×1, `services/*` ×5 → §8.1 "no axios outside `api/`" is unmet |
+| `any` sites (28) | `Browse.vue` 13 · `treeService.ts` 3 · `MoveNoteDialog` 3 · `SearchBar` **3** · `SuggestionItem` 2 · `DesktopLayout` 2 · `MobileLayout` 2 (the reason block in `eslint.config.mjs` says SearchBar ×2 — that comment is off by one, fix it in the last `any` commit) |
+| vditor patch state | `node_modules/vditor/dist/index.css` = `30a06e30fc9bfb…` 48 552 B, 70 `callout` lines → patched side verified today; pristine is `4fbb55fe1e479d9e` / 48 432 B |
+| npm | node 24.21.0, npm 11.19.0; `npm install-scripts ls` lists 2 uncovered: `postinstall-postinstall@2.1.0` (postinstall: `node ./run.js`), `@parcel/watcher@2.6.0` (install: `node scripts/build-from-source.js`) |
+| extraneous | `sass@1.105.2` `@parcel/watcher@2.6.0` `@parcel/watcher-win32-x64@2.6.0` `node-addon-api@7.1.1` (vite 8's optional `sass` peer chain, G35) |
+| audits (both named, G33) | `npm audit --omit=dev` → **0** · full `npm audit` → **6 HIGH** (all `braces@3.0.3`, no fixed release, D11 accepted) |
+| registry check (read-only) | `typescript 7.0.2` (we are on 5.9.3) · `vite 8.3.4` newest · `quasar 2.35.1` newest · `vitest 5.0.5`, engines `node ^22.12 \|\| ^24 \|\| >=26` ✓, and **`vitest@5.0.5` has no `vite` dependency** → installing it cannot fork the vite version (this was checked because Vitest ≤4 pulls its own vite) |
+
+---
+
+## B. Decisions settled by the user on 2026-10-17 (this is the authority — do not re-litigate)
+
+| # | Decision | What it means in P4 |
+|---|---|---|
+| **D8** | **yes** — the prettier sweep runs **first, as its own formatting-only commit** (Stage 2, `P4.0`) | every later P4 diff is a pure move |
+| **D13** | **run now** — the itemised 22-step `smoke-ui.md` walk happens **before the split**, on the merged P3 stack | Stage 0. It also produces the "before" record the §8.3 exit gate diffs against |
+| **D9** | **clear** — the 28 `any` warnings are cleared **by each PR that owns the code** | a running count is logged in §H; the last `any` commit flips `@typescript-eslint/no-explicit-any` from `warn` to `error` and fixes the "SearchBar ×2" comment nit |
+| **D12** | **drop** vite 8's optional `sass` peer (+ `@parcel/watcher*`, `node-addon-api`) | Stage 3, in the one stop-Vite window |
+| *(jwt-decode)* | **drop** the unused `jwt-decode 4.0.0` | Stage 3, same window (G38: its only `src` mention is a comment at `router/index.ts:42`) |
+| **D10** | **approve** the npm 11 install-scripts | Stage 3; `@parcel/watcher` approval becomes moot once D12 removes it → only `postinstall-postinstall` remains |
+| *(tests)* | **yes, install Vitest** — the §8.3 exit gate needs `treeOps` / `useSearch` / `vditorConfig` unit tests | Stage 3 installs it in the same stop-Vite window; Stage 3b proves the runner with a test for existing `utils/dateUtils.ts` before any split code exists |
+| **P4.9** | **deferred** — TS 5.9.3 → 7.0.2 + `strict` + `noImplicitAny` is **not** inside P4 | Stage 8, its own branch after P4 is merged. P4 must still end with **0** `any` warnings so the flip is free |
+| **§8.1 `api/`** | **agreed** — `src/services/` → `src/api/endpoints/` via `git mv`, as a **move-only commit** | Stage 4 / `P4.0d`, before any extraction |
+| **branch + tag** | cut `p4/split-browse` from `master` tip; **ask before any tag** | §8.3 names `v0.3.0-frontend-split`; when one is created, record it in HANDOFF §0.1 **and** §0.8/§0.9 and in `MASTER_PLAN` §8.4 + §13 |
+| unchanged | **D11** accepted (dev-only `braces@3.0.3`, re-check at P6) · **D3/D6** backend items stay open · **D4** `wip/auth-session` stays parked · **R1** OWASP/NVD **not** started (no `NVD_API_KEY` → never start the keyless feed download) |
+| new sub-decisions | **D16** and **D17** below — ask at the moment they come up, defaults are written | |
+
+**D16 (default proposed, confirm at Stage 4/`P4.0e`)** — `src/api/client.ts` = one `axios.create({ baseURL: '/api', withCredentials: true })`, **no 401 interceptor and no absolute `VITE_BACKEND_URL` base yet**. Reason: an absolute base breaks the Vite dev proxy path and a 401 interceptor is a behaviour change; both belong to P6/P7.6 (the "/api-relative" item is already P7.6). P4 stays behaviour-preserving.
+
+**D17 (ask before Stage 2, numbers measured today)** — prettier has **no config file** in `frontend/notenode-app` (only `.prettierignore`), so defaults apply (double quotes, printWidth 80). Measured changed-line churn for the 41 unformatted files: **prettier defaults ≈ 5 196 lines**, **`.prettierrc` with `{"singleQuote": true, "printWidth": 120}` ≈ 4 779 lines** (`Browse.vue` alone ≈ 2 700 vs ≈ 2 419; `eslint.config.mjs` 37 vs 10). Default = **add `.prettierrc.json` with `singleQuote: true, printWidth: 120`** in the same formatting commit — it matches the code style the repo already uses (single quotes in `src/**`) and is the create-vue convention.
+
+---
+
+## C. Out of scope for P4 (do not drift)
+
+- **Not merged, ever, in P4:** `baseline/v0.1.1-boot3.5.16` (`b132439`), `wip/auth-session` (`1be4f45`) — **D4**.
+- **No P5 work** (ownership/tenancy, soft delete, PATCH semantics, pagination, ProblemDetail, `@Version`) — R9 in the plan and the user's instruction.
+- **No TS 7 / `strict` / `noImplicitAny`** (Stage 8), **no vditor 4**, **no MinIO 9**, **no Vitest component/E2E tests** (P6.5 owns Playwright).
+- **`backend/**`, `setup/**`, `scripts/**`, `setup/dumps/**` stay untouched** — that is what proves the phase scope: `git diff --stat master p4/split-browse -- backend setup scripts` must be **empty** (as it was for P3). Do **not** add a line-count gate script to `scripts/`; use the one-liner in §E.5 instead.
+- No backend restart without need: pid 31268 is the process every 20261017 capture was taken on. If it restarts, the old `JSESSIONID` is dead → fresh browser login before any authenticated re-check.
+- No AI assistant features (the panel stays "Not implemented yet").
+
+---
+
+## D. Branch, commit and capture conventions
+
+| Rule | Detail |
+|---|---|
+| Branch | `git checkout -b p4/split-browse` from `master` tip, **stay on it** for the whole phase (G25: no branch-hopping before a merge) |
+| Commit shape | one logical commit per extraction + a separate `test(baseline):` commit for its captures (the P3 shape). Never mix formatting, dependency and behaviour changes in one commit |
+| Message prefixes | `refactor(frontend): P4.x …` · `test(frontend): P4.x …` · `chore(frontend): P4.0 …` (formatting) · `chore(deps): P4.0b …` · `test(baseline): …` · `docs(handoff+plan): …` |
+| Every code step's gate | `npm run typecheck` → **exit 0** · `npm run lint` → **exit 0**, warnings ≤ the count in §H · `npm run build` → **exit 0** · `npm run format:check` → **exit 0** (true from Stage 2 on) · one anonymous + Bearer capture pair, each diff **header line only** |
+| Exit codes | measured **without a pipe** (G39): `npm run typecheck >/tmp/tc.txt 2>&1; echo $?` or `set -o pipefail` |
+| Captures | `--save` diffed against `--save` only (G34); labels via `SHAPE_LABEL=` (e.g. `p4.3-bearer`) → `docs/baseline/{smoke,auth-shapes}-<yyyymmdd>-<label>.txt` |
+| Docs | a `docs(handoff+plan):` commit at each PR boundary updates this file's §I log; the phase-closing docs commit updates HANDOFF §0.1/0.2/0.3 + new §0.9 (P4 record) and `MASTER_PLAN` §8.4 + §13 |
+| Merge | dry run first: `git merge-tree --write-tree --messages master p4/split-browse` (expect exit 0, no conflict messages, merge tree == branch tree), then `git checkout master && git merge --no-ff p4/split-browse -F /tmp/msg.txt`; afterwards `git diff --stat master p4/split-browse` **empty**, `git status` clean, `git ls-files --eol` spot-check (`*.patch` still LF, G29) |
+| Tag | **only after asking the user**; `v0.3.0-frontend-split` (annotated) pointing at the **merge commit**, message naming what is still open (R1 OWASP/NVD, D3/D6/D11, `SECRETS.md` §2, P4.9 TS 7, P5 unstarted) |
+
+---
+
+## E. The step list
+
+### Stage 0 — on `master`, **before the split exists**: close D13 (the itemised UI walk)
+
+**0.1 Commit this plan** — `docs(handoff+plan): P4 working plan (decisions D8/D9/D10/D12/D13 settled)` + the HANDOFF §0.3 R4 row pointing at this file. No code.
+
+**0.2 The 22-step walk** (user drives the browser, agent records) → `docs/baseline/ui-walk-20261017-p4-pre.txt`.
+Preconditions: `scripts/stack.sh status` shows all five pids; `npm run dev` already up on 5173 (pid 26580); browser logged in — **if `/browse` answers 401, do a fresh Keycloak login** (a `JSESSIONID` dies with the backend process).
+Record per step: `OK / FAIL / blocked-why + one line of evidence`. Steps and their P3-era deltas:
+
+| # | Step | What changed since the checklist was written — check this specifically |
+|---|---|---|
+| 1 | `/` Home card + image + **Login** button | Login is no longer a router push: it calls `sessionStore.redirectToLogin(origin + '/browse')` (`57f116e`) |
+| 2 | Login → backend OAuth2 → Keycloak page | the 3 s delay is gone (`VITE_LOGIN_REDIRECT_DELAY_MS`, default **0**) — the redirect must be immediate |
+| 3 | land on `/browse`, tree loads, breadcrumb empty, editor shows | one router guard on `/api/check-auth` |
+| 4 | click a node → notes table; empty node → empty table, no error dialog | `nodeSelected` guard is real now (was always-true) |
+| 5 | **New node** (Node → New) → in tree, survives reload | — |
+| 6 | **Rename / Delete node** | labels of `Node → Rename/Delete` now have tooltips (`77129ed`), no hotkey on purpose |
+| 7 | **New note** (Alt+N) | the `currentNote.value` guards are real (P2) |
+| 8 | type markdown, **Save** (Alt+W or 💾) → toast, survives reload | |
+| 9 | save the **same** note twice → "still the same content - skipping", **no** extra `note_history` row | |
+| 10 | **Rename note** (Alt+R / F2) | |
+| 11 | **Move note** (Note → Move) → second tree, selection follows (`findAndSelectNode`) | |
+| 12 | **Unsaved-changes guard**: edit → click another note → "Unsaved Changes / Discard" → Discard loads the other note | P2 removed the invalid `icon: 'warning'` key (checkpoint 3) |
+| 13 | **History** dialog: newest-first, clicking a row renders read-only content | `HistoryDialog` has its own Vditor instance + own dark CSS |
+| 14 | **Delete note** (Alt+D) → gone from table, history shows the DELETE row | |
+| 15 | **Upload** (toolbar) → toast + `![name](/api/attachments/download/<sha>)` inserted, image renders | |
+| 16 | upload the **same** file again → "File already exists, using existing entry", same SHA | |
+| 17 | **Attachments dialog** → lists active attachments; select → link at cursor | |
+| 18 | **Search**: tree + current notes filter instantly; FTS hits load the owning node then open the note | `getIcon` returns `folder` / `description` / `help_outline` glyphs (P3.1) |
+| 19 | **Dark / day mode**, **font +/-/reset** | vditor 3.11.3 pins `#2F363D` for `.vditor--dark` upstream again, the app's own CSS pins the same value (checkpoint 1) — check editor, preview **and** history dialog |
+| 20 | **Mobile** (< 768 px): drawer with menu groups, mode chip cycles Tree → Editor → (Assistant) | the drawer menu is now the **same** `MenuList variant="drawer"` as the bar (P3.3) and it renders `item.tooltip` |
+| 21 | rich blocks: ```math (KaTeX), ```mermaid, ```graphviz, ```java render in preview | 3.11.3's **12** new `--callout-*` variables must be intact (checkpoint 2, patch side `30a06e30…`); KaTeX/Mermaid/Graphviz come from vditor's default CDN → needs internet (G24: this box has it) |
+| 22 | menu tooltips render with shortcut text | fixed in P3 (`279bc8a` + `77129ed`): must be **19/19** entries, bar **and** drawer |
+
+Plus the **7 P2-era checkpoints** from `diff-20261017-p2-verification.txt` §"Behaviour changes", re-read with the P3 deltas (they are the ones HANDOFF R2 says must be re-checked): vditor dark panel colour · callout colours · the two Unsaved-Changes dialogs · the real `currentNote.value` / `nodeSelected` guards · `Footer` (**deleted** in P3; `App.vue` 12–18 now only carries the comment explaining why, no commented-out template line remains) · `Login.vue` (**deleted** in P3 — the row is now "the Home Login button works", checkpoint 6 is closed as deleted) · the layout props (`editorClass`/`assistantClass` dropped, `:mobile-mode` no longer passed, `treeData`/`notesData`/`noteColumns` are `required: true`).
+Also re-run the **7 P3 click-throughs** (they were 7/7 in `diff-20261017-p3-verification.txt` §5) as part of steps 1–3, 18, 20, 22 so the record is one continuous walk.
+
+**Walk hygiene (this protects the frozen probe fixtures):** make scratch data under a **new** node named `P4WALK`, put the word **`p4walk`** (not "documentation") in the scratch note bodies, and **do not delete node `c0b38e2c-b7fb-49f9-a55d-68e876a00d2a` or note `dba2c8c7-367e-4f2e-89e0-5cadc7988825`** — those are the UUIDs `scripts/shapes.sh` probes (`/notes/parent/{id}`, `/notesHistory/{id}`) and the anonymous smoke fixture `/notes/search?query=documentation`. Steps 5/6/14/15/16 **do write data** → expect `/notenodes/active`, `/notes/sorted`, `/notes/parent/{c0b38e2c…}`, `/notesHistory/{dba2c8c7…}` and `/attachments/list` to move afterwards: that is **data drift, not a regression** (G27) — which is exactly why 0.3 exists.
+
+**0.3 Post-walk capture pair = the new P4 reference chain:** `scripts/smoke.sh --save` → `smoke-20261017-p4-prewalk-anonymous.txt` … order: capture **immediately before** the walk (`…-p4-beforewalk-*`) and **immediately after** (`…-p4-pre-anonymous.txt` + `auth-shapes-20261017-p4-pre-bearer.txt` via a fresh `client_credentials` token, §F.3). Diff after-vs-before → record which probes moved and why (data). **From here to the merge, every step diffs against the previous capture in the chain, header line only.** Note in the record if a fixture UUID became invalid (a deleted note) — then re-point with `SHAPE_NODE_UUID=… SHAPE_NOTE_UUID=…` and say so in the file.
+
+**0.4 Commit:** the walk record + both capture pairs + `docs(handoff+plan)` closing **D13** in HANDOFF §0.3 R2, the §13 UI-gate row in `MASTER_PLAN`, and this file's §I log row.
+
+### Stage 1 — cut the branch
+
+`git checkout -b p4/split-browse` (from the Stage 0 tip). Confirm `git status` clean, `git worktree list` = one worktree.
+
+### Stage 2 — `P4.0` the prettier sweep (**formatting only**, D8 = yes)
+
+1. Ask **D17** (defaults vs `.prettierrc.json`, §B) — default: add `.prettierrc.json` `{"singleQuote": true, "printWidth": 120}`.
+2. `npm run format` → then **verify no semantic change**: `git diff --stat` (expect ≈ 41 files, ≈ 4.8–5.2 k changed lines, `Browse.vue` ≈ 2.4–2.7 k), `git diff -w --stat` (small, whitespace-only differences shrink; a non-empty `-w` stat is expected because prettier re-wraps lines, so the proof of "formatting only" is **gates + no file renamed + no import changed** — grep `git diff -- package.json package-lock.json src/**/*.ts` for import/identifier changes), `npx vue-tsc -b --force` **exit 0**.
+3. Gates: `format:check` exit 0 · `lint` exit 0 / 28 warnings / **0 errors** (if prettier creates lint errors, fix the **formatter config**, never by adding eslint overrides) · `typecheck` 0 · `build` green · capture pair → header line only.
+4. Commit `chore(frontend): P4.0 prettier sweep - formatting only (41 files), .prettierrc added` + `test(baseline): P4.0 gate pair`.
+
+### Stage 3 — `P4.0b` the one stop-Vite dependency window (D12 + jwt-decode + D10 + Vitest)
+
+**Stop Vite first (G30)** — pid 26580: Ctrl+C in its terminal, or `taskkill //PID 26580 //F` **only with the user's go** (stack.sh deliberately does not manage it). `scripts/stack.sh status` then shows vite absent; backend 31268 stays up.
+
+```bash
+cd frontend/notenode-app
+npm uninstall jwt-decode sass                       # D12 + jwt-decode; also prunes the sass chain
+npm ls --depth=0 2>&1 | grep -iE 'extraneous|invalid'   # expect: no output
+npm install -D vitest                               # 5.0.5; vitest has no vite dependency (checked)
+npm install-scripts ls                              # then: npm install-scripts approve postinstall-postinstall
+npm ci                                              # proves the vditor patch survives a clean install
+sha256sum node_modules/vditor/dist/index.css | cut -c1-14   # must be 30a06e30fc9bfb (48552 B, 70 callout lines)
+grep -c callout node_modules/vditor/dist/index.css          # 70
+npm run typecheck >/tmp/tc.txt 2>&1; echo "typecheck exit=$?"
+npm run lint    >/tmp/lint.txt 2>&1; echo "lint exit=$?"; tail -3 /tmp/lint.txt
+npm run build   >/tmp/b.txt  2>&1; echo "build exit=$?"; tail -3 /tmp/b.txt
+npm audit --omit=dev; npm audit                  # both lines named (G33)
+node -e "const l=require('./package-lock.json');console.log(Object.keys(l.packages).filter(k=>k.startsWith('node_modules/')).length)"
+git diff -- frontend/notenode-app/package.json frontend/notenode-app/package-lock.json   # names only: -jwt-decode -sass +vitest
+```
+Then **restart Vite** and verify it is really serving: `/` 200, `GET http://localhost:5173/api/check-auth` with `Accept: application/json` → **401** (a 200-with-HTML means the proxy broke; a `SUSPECT` means you hit the wrong port, G3/G18) — plus the anonymous + Bearer capture pair (header line only, backend pid unchanged).
+Commits: `chore(deps): P4.0b drop unused jwt-decode + vite 8's optional sass peer; add vitest` (package.json + lockfile only) and, if the approval state is worth recording, `test(baseline): P4.0b dependency + gate pair`.
+`package.json` scripts to add in this commit: `"test": "vitest run"`, `"test:watch": "vitest"` (keep `typecheck`, `lint`, `format*` unchanged).
+
+### Stage 3b — `P4.0c` prove the Vitest harness **before** any split code exists
+
+`vitest.config.ts` (reuse `vite.config.ts` via `mergeConfig` + `test: { environment: 'node' }` — the Quasar sass plugin is not needed for pure-function tests; if it fights, use a standalone config and say why) + `src/utils/dateUtils.test.ts` (existing util, zero behaviour risk). Gate: `npm test` green + typecheck (test files must satisfy `tsconfig.app.json` — if `vitest/globals` types are needed, add them **explicitly**, no `any`) + lint 0. Commit `test(frontend): P4.0c vitest harness + first unit test (dateUtils)`.
+
+### Stage 4 — `P4.0d/e` the `api/` layer (move-only, then the shared client)
+
+- **`P4.0d` move-only:** `git mv src/services src/api/endpoints` (5 files) + `git mv src/mappers src/api/mappers` (keep `mappers` under `api/` per §8.1's intent, or leave it at `src/mappers` if the §8.1 tree is read literally — **ask me, default = leave `src/mappers` where it is**), rewrite import paths only. Gate + pair. Verify `git diff --stat -M` shows pure renames (100% similarity) for the moved files.
+- **`P4.0e` client:** add `src/api/client.ts` per **D16** (`baseURL '/api'`, `withCredentials: true`, no interceptor) and switch the 5 endpoint modules to it — no URL string changes, no new headers. Commit `refactor(frontend): P4.0e one axios instance in src/api/client.ts (no behaviour change, no 401 interceptor yet)`.
+- `Browse.vue`'s 6 axios calls and `HistoryDialog.vue`'s 1 are **not** removed here — each one is absorbed by the extraction PR that owns it (P4.3 search, P4.4 notes, P4.5 dialogs, P4.7 history). The §8.3 "no axios outside `api/`" gate is proven at the end with `grep -rn "from 'axios'" src` → only `src/api/*` (the `router/index.ts` guard also moves onto the client in P4.0e).
+
+### Stage 5 — `P4.1 … P4.8` the extractions (order is fixed, §8.2; do not reorder)
+
+| Step | Extract from `Browse.vue` | New home | Watch out for (measured in the tree today) | `any` sites expected to clear |
+|---|---|---|---|---|
+| **P4.1** | `modelItems` (384–~700) + the menu plumbing | `features/ui/useMenu.ts` (or `src/models/MenuModel.ts` + a `buildMenu()` factory); `MenuList.vue` stays as rendered | **the shortcut handler stays global for now** (P4.8 moves it); every one of the 19 entries must still carry its tooltip | 0 |
+| **P4.2** | `showSidebar` / `sidebarWidth` / `startResize`/`onResize`/`stopResize` (362–382) / `toggleSidebar` / `toggleAssistant` / `mobileMode` / `mobileMenuOpen` / font handlers (673–722) + day-night | `features/navigation/useLayoutPanels.ts` + **`stores/uiStore.ts` owning `isDark`** | `isDark` is **also consumed by `HistoryDialog`** (which re-declares it) — one source, one direction; the resize listeners must be removed on unmount (they use `document.addEventListener`, 365–376) | 0 |
+| **P4.3** | `searchQuery`, `fetchSearchResults` (1885), `findMatchingNodes` (1905), `filteredSuggestions`, `onAutocompleteSearch` (1952), `onAutocompleteSelect` (2001), `getIcon` (1957), `onRowClickFromSearch` (1134) | `features/search/useSearch.ts` + `SearchBar.vue` (already 87 lines) | the FTS flow "load parent node then open note" stays **one function**; the `pi pi-`-free icon names must survive (re-run `grep -rn "pi pi-" src` → 0, and **do not write a comment containing the literal pattern**, G36) | 5 (`SearchBar` 3, `SuggestionItem` 2) |
+| **P4.4** | tree + notes loading: `loadNodeNodes` (1024), `onNodeSelect` (1060), `onNodeUnselect` (1098), `treeData`/`nodeMap`/`selectedKeys`, `moveNote*` (329–332, 1103), `findAndSelectNode` (2120), `updateNewNodeAppendChild` (1646), `updateTreeNodeField` (1743) | `stores/treeStore.ts` + `stores/notesStore.ts` + `features/tree/treeOps.ts` (**pure functions → unit tests in this same PR**) | **R5 / the real risk:** `nodeSelected` ↔ `nodeMap` ↔ `selectedKeys` ↔ `notesData`; **`onNodeSelect` is called from 3 places**; the QTable column typing (`QTreeNode`, `QTableColumn`) and the `align` literal widening | 6 (`treeService` 3, `Browse` node/tree ones) |
+| **P4.5** | the 8 dialogs + their confirm handlers (`handleNewNode`…`handleDeleteNote`, 1271–1645, `closeDialog*`) | `features/*/…Dialog.vue` + store actions + **`useUnsavedChangesGuard()`** shared (`hasContentChanged`) | keep the **unsaved-changes guard** identical (step 12 of the walk); `MoveNoteDialog`'s writable computed is already renamed `moveNoteSelectedModel` (P2) | 5 (`MoveNoteDialog` 3, `Browse` dialog ones) |
+| **P4.6** | `new Vditor(...)` (948+), the **two duplicated toolbar arrays (~120 lines inline SVG)**, save/rename/delete handlers, the upload `success` callback that inserts Markdown, `getVDitorContent` (647), `vditorContent` | `features/editor/useMarkdownEditor.ts` + `editorStore.ts` + `features/editor/vditorConfig.ts` (`desktopToolbar()` / `mobileToolbar()`) | the upload `success` handler signature (leading-underscore params are the eslint-blessed style); the patched CSS must still be the loaded one (`import 'vditor/dist/index.css'` → patched 3.11.3, `30a06e30…`); do **not** upgrade vditor (P7.4) | 3–4 |
+| **P4.7** | history + attachments panels (`handleHistory` 728, `closeDialogHistory` 1879, `closeDialogAttachment` 2072, `onRowAttachmentClick` 2075) | `features/history/` + `features/attachments/` (dialogs already exist at 304 / 124 lines) | `HistoryDialog` **owns its own Vditor instance** → it must consume `vditorConfig.ts`, and its dark CSS duplicates `Browse`'s; its 304 lines must also land ≤ 250 | 2 |
+| **P4.8** | `handleKeyDown` (733–~790) + the `addEventListener('keydown')` in `onMounted` (792–800) + the `handleCut/Copy/Paste` stubs (658–660) | `features/navigation/useShortcuts.ts`, mounted **once** in the view | **G37 must not regress:** the clipboard keys are **Alt-only** (`if (clipboardKey && !event.altKey) return;`) and `ctrlKey` stays out of the hotkey test (AltGr = ctrl+alt); `Cmd+W`/`Cmd+N` stay swallowed on purpose; no double-registration on HMR | 1–2 |
+| **final** | collapse the view | `git mv src/views/Browse.vue src/views/BrowseView.vue` (route `/browse` unchanged) + delete the 60-line `return {…}` at 2138 → `<script setup>` composition only | **G39's `TS18004`**: deleting a handler that is still listed in the returned object. Do it in small commits, `typecheck` after each | remainder → **0** |
+
+Per step: gates + capture pair (header only) + §I log row + the Vitest test for whatever became pure (`treeOps` in P4.4, the `useSearch` mapping in P4.3, `vditorConfig` in P4.6) + a `docs(handoff+plan):` touch every 2–3 steps.
+
+### Stage 6 — P4 exit gate (§8.3, measured, no pipes)
+
+```bash
+# line-count gate: BrowseView <= 200, nothing > 250
+find frontend/notenode-app/src -name '*.vue' -o -name '*.ts' | xargs wc -l | sort -n | tail -15
+# axios gate: only inside src/api/**
+grep -rn "from 'axios'" frontend/notenode-app/src
+# PrimeVue gate (P3's, still must hold, G36: never put the literal pattern in a comment)
+grep -rn "pi pi-" frontend/notenode-app/src ; grep -rn "primevue" frontend/notenode-app/src frontend/notenode-app/package.json
+# warnings gate
+npm run lint >/tmp/lint.txt 2>&1; echo "exit=$?"; tail -3 /tmp/lint.txt     # 0 errors / 0 warnings expected
+npm test ; npm run typecheck ; npm run build ; npm run format:check
+git diff --stat master p4/split-browse -- backend setup scripts frontend/notenode-app/package-lock.json   # scope named (G40)
+```
+**Behaviour gate:** the **second** 22-step walk (`ui-walk-…-p4-acceptance.txt`) against the Stage 0 record → **zero behavioural diff** vs the pre-P4 walk (the pre-P4 walk is itself the "v0.1.0-baseline + P3 fixes" reference; the diff vs `v0.1.0-baseline` is inherited from `docs/baseline/README.md`, do not re-derive it). Then the post-acceptance capture pair (the acceptance walk writes data too → the pair becomes the reference handed to P5).
+
+### Stage 7 — close the phase
+
+docs commit first (HANDOFF §0.1 rows, §0.2 P4 row, §0.3 R-table: D8/D9/D10/D12/D13 closed, new §0.9 P4 record, new gotchas if any — **G41 candidate is already predicted in §E Stage 0.3** (the walk touching the `shapes.sh` fixture UUIDs), `MASTER_PLAN` §8.4 sign-off + §13 rows, this file's §I closed) → then `git merge-tree` dry run → `git merge --no-ff p4/split-browse -F /tmp/msg.txt` → re-measure every gate **on the merged tree** + a post-merge capture pair → **ask the user about `v0.3.0-frontend-split`**, and if yes create the annotated tag **on the merge commit** and immediately record it in HANDOFF **§0.1 and §0.8/§0.9** (and this file). Post-tag commits are then counted with `git log --oneline v0.3.0-frontend-split..master`, never with a hash copied into a doc (G40).
+
+### Stage 8 — after P4 is merged (not part of the P4 branch)
+
+`p4.9/typescript7-strict`: TS 5.9.3 → **7.0.2**, `strict: true`, `noImplicitAny`, and flip `@typescript-eslint/no-explicit-any` → `error` (its reason block in `eslint.config.mjs` gets rewritten: the "28 sites" list and the SearchBar ×2 typo are replaced by "cleared during P4.1–P4.8"). Separate commit per file-cluster, same gates, `npm run lint` must stay 0/0. Then P5 (never started in this plan).
+
+---
+
+## F. Gate recipes (copy-paste, exact)
+
+**F.1 Frontend gate block** (run from `frontend/notenode-app`; exit codes measured without pipes, G39):
+```bash
+npm run typecheck >/tmp/tc.txt 2>&1; echo "typecheck exit=$?"; tail -5 /tmp/tc.txt
+npm run lint     >/tmp/lint.txt 2>&1; echo "lint exit=$?"; tail -3 /tmp/lint.txt
+npm run build    >/tmp/b.txt  2>&1; echo "build exit=$?"; tail -3 /tmp/b.txt
+npm run format:check >/tmp/f.txt 2>&1; echo "format exit=$?"; tail -2 /tmp/f.txt
+npm test         >/tmp/t.txt  2>&1; echo "test exit=$?"; tail -5 /tmp/t.txt
+```
+
+**F.2 Backend capture pair** (run from the **repository root**; both are read-only, `--save` writes into `docs/baseline/`, and only `--save` vs `--save` may be diffed, G34):
+```bash
+scripts/stack.sh status
+SHAPE_LABEL=p4.3-bearer scripts/shapes.sh --token "$(cat /tmp/access_token)" --save
+scripts/smoke.sh --save
+git -C . diff --no-index docs/baseline/smoke-20261017-<previous>-anonymous.txt docs/baseline/smoke-20261017-p4.3-anonymous.txt
+```
+Expect **exactly the header timestamp line**. Anything else = explain it as code or data (G27) before continuing.
+
+**F.3 Fresh Bearer token** (client_credentials; the secret lives in the git-ignored
+`backend/src/main/resources/application-dev.yaml`, **never printed**, `expires_in 300`):
+```bash
+SECRET=$(sed -n 's/^[[:space:]]*client-secret:[[:space:]]*//p' backend/src/main/resources/application-dev.yaml | head -1)
+curl -s -X POST http://localhost:8081/realms/notenode/protocol/openid-connect/token \
+  -d "grant_type=client_credentials" -u "notenode_backend:${SECRET}" | jq -r .access_token > /tmp/access_token
+wc -c /tmp/access_token          # never cat the token into a log or a capture file
+unset SECRET
+```
+Verified already: `application-dev.yaml:17` = `client-secret:` under `client:` (`client-id: notenode_backend` at :16, `provider:` **nested under `client:`** at :18 — G16 intact). Neither the secret nor the token may reach stdout or a capture file.
+
+**F.4 Session-cookie variant** (only if the Bearer path is not enough; the cookie name is `JSESSIONID` and it **dies with the backend process**): copy from DevTools into the ignored `logs/jsessionid.txt`, then `scripts/shapes.sh --cookie "JSESSIONID=$(cat logs/jsessionid.txt)" --save`.
+
+**F.5 OSV substitute** (gate 1 substitute only — never write "the vulnerability scan passed" without naming the tool, G23): `cd backend && ./mvnw dependency:list -DincludeScope=runtime -DoutputFile=/tmp/deps.txt` then `python scripts/osv-scan.py /tmp/deps.txt`. **Not needed for a frontend-only step** (the backend graph does not move); run it once at the phase close. **Never** run `./mvnw clean verify` without `NVD_API_KEY`.
+
+---
+
+## R. P4 rulebook (the gotchas that can bite P4, one line each — full text in HANDOFF §4)
+
+| # | Rule |
+|---|---|
+| **G25/G17** | Stay on `p4/split-browse` for the whole phase; no branch-hopping before a merge; old-runtime runs go in a throw-away worktree. Dry-run every merge with `git merge-tree --write-tree --messages` |
+| **G29** | `*.patch` / `*.diff` / `*.mjs` / `*.cjs` / `.prettierignore` stay **LF** — after adding `.prettierrc.json`/`vitest.config.ts` check `git ls-files --eol` |
+| **G30** | **Stop Vite before any `npm install`/`uninstall`/`ci`** (pid 26580). Restart it and re-verify `/` 200 + `/api/...` 401 afterwards. This is why the dependency work is one window, Stage 3 |
+| **G31** | Read versions from `package-lock.json`, not `package.json` |
+| **G32** | Never re-apply an old patch wholesale: after Stage 3 verify the **patched** vditor css is `30a06e30fc9bfb…` / 48 552 B / 70 callout lines |
+| **G33** | An audit line must name its scope: `npm audit --omit=dev` **and** full `npm audit` |
+| **G34** | Harness exit codes/formats are only comparable `--save` vs `--save`; `shapes.sh` without `--save` exits 1 and that means nothing |
+| **G26** | Canonical hashes compare only within one harness (`shapes.sh` ↔ `shapes.sh`) |
+| **G27** | Payload captures are data-sensitive: the UI walk writes data → re-capture both sides; prove code-vs-data with an A/B, not with a raw diff |
+| **G21** | Never conclude "payload changed" from a raw byte diff; compare `code` / `bytes` / canonical hash / key set |
+| **G39** | Measure a gate's exit code without a pipe; the `TS18004` trap is exactly what happens when a handler is deleted but still listed in the 60-line `return {…}` |
+| **G40** | Name the endpoints **and the scope** of every diff stat (`git diff --shortstat <a> <b> -- frontend`), re-measure after the last amend |
+| **G36** | Acceptance greps must not match their own comment (`pi pi-`) |
+| **G38** | A dependency can be kept alive by commented-out code — say which grep proved a package is unused |
+| **G18/G3** | Anonymous probes answer **401** with `Accept: application/json` and **302** with `text/html`; 8080 is a foreign server, NoteNode is 8085 |
+| **G7/G22** | Never delete or move anything in `setup/dumps/`; those dumps are PG 17.5 archives this box cannot restore |
+| **G16** | If any `application.yaml` oauth2 block is ever touched, `client.provider` stays **nested under `client:`** and the app must be booted once (not expected in P4 — backend is out of scope) |
+| **G11** | `JAVA_HOME` is not set in MSYS shells; `scripts/stack.sh` handles it, `./mvnw` by hand needs the export |
+
+---
+
+## I. Running log (fill this in as we go — it is the thing the next session reads first)
+
+| Step | Commit | Gates (typecheck / lint / build / format / test) | Captures written (and diff vs previous) | `any` warnings left | Notes |
+|---|---|---|---|---|---|
+| 0.1 plan committed | | n/a | | 28 | |
+| 0.2 UI walk (D13 closed) | | | `ui-walk-20261017-p4-pre.txt` | | user-driven, 22/22 target |
+| 0.3 pre/post-walk pairs | | | | | data drift expected |
+| 1 branch cut | `p4/split-browse` from | | | | |
+| 2 `P4.0` prettier | | | | | D17 answer: |
+| 3 `P4.0b` deps | | | | | Vite stopped for this step only |
+| 3b `P4.0c` vitest harness | | | | | |
+| 4 `P4.0d/e` api layer | | | | | D16 answer: |
+| 5 P4.1 menus | | | | | |
+| 5 P4.2 layout/uiStore | | | | | |
+| 5 P4.3 search | | | | | |
+| 5 P4.4 tree+notes+treeOps | | | | | R5 watch-list |
+| 5 P4.5 dialogs + guard | | | | | |
+| 5 P4.6 editor + vditorConfig | | | | | |
+| 5 P4.7 history + attachments | | | | | |
+| 5 P4.8 shortcuts | | | | | G37 re-check |
+| final view collapse | | | | | expect 0 `any` |
+| 6 exit gate | | | | 0 | 2nd walk = zero behavioural diff |
+| 7 merge (+ tag?) | | | | | tag only after asking |
+| 8 TS 7 (post-P4) | | | | | own branch |
