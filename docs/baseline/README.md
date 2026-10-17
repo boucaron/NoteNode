@@ -124,7 +124,57 @@ Login.vue 1 each). `Login.vue` even calls `sessionStore.resetSession()`, which t
 not expose. P2 may not add errors on top of this list; P2.6 (`npm run typecheck`) turns the red build
 into a gate, and P3 must fix the `Login.vue` / session-store hole.
 
-## Authenticated baseline
+## Authenticated baseline (captured 2026-10-17, API-client path)
+
+The SPA authenticates with a **session cookie**, but a Bearer token lets the data endpoints be
+compared without a browser. Token source: the `client_credentials` grant of client
+`notenode_backend` (a short-lived access token; the secret is read from the Keycloak DB in memory and
+never written to disk or to a log).
+
+| File | What it is |
+|---|---|
+| `auth-shapes-20261017-boot3.5.16-v0.1.1.txt` | HTTP code + byte length + `sha256` of the **key-sorted** body (`jq -S`, timestamps normalised) + JSON key sets. **Note text is not stored** — only shapes |
+| `auth-shapes-20261017-boot4.1.1-p1.txt` | same probe against Boot 4.1.1 |
+| `diff-20261017-auth-boot3.5.16-vs-boot4.1.1.txt` | the diff of the two |
+
+Result — identical: `/notenodes/active`, `/notes/sorted`, `/notes/parent/{real,zero uuid}`,
+`/notesHistory/{real,zero uuid}`, `/notes/search?query=…`, `/attachments/list`,
+`/attachments/download/{unknown sha}` (404 + `File not found or has been deleted.`): same status, same
+byte length, same canonical hash, same key sets.
+
+Result — different, both recorded:
+
+1. **`/check-auth` on a Bearer request**: Boot 3.5.16 → `302` into the Keycloak authorize URL; Boot
+   4.1.1 → `401 {"error":"User is not authenticated - no such auth"}`. Cause: `56a3413` deleted the
+   `@RegisteredOAuth2AuthorizedClient("keycloak") OAuth2AuthorizedClient` method parameter (part of the
+   cookie experiment), and that resolver was what produced the redirect. The **SPA is unaffected**
+   (`withCredentials: true`, the `Authorization: Bearer` code is commented out), but it *is* a contract
+   change for API clients → logged against decision **D3**.
+   The success payload itself did **not** change: the old `oauth2Details` map was dead code, both
+   runtimes return `{"ok":"User is authenticated"}` (or `302` when `?redirect=` is given).
+2. **JSON rendering** (Jackson 3): property order is now alphabetical instead of declaration order
+   (`{"id","name","parentId",…}` → `{"active","createDate","id",…}`) and `Date`/`Instant` in the generic
+   404 body prints `…Z` instead of `…+00:00` (114 → 109 bytes, canonical content equal). Frontend code
+   must not depend on key order.
+
+Still owed: the **session-cookie** authenticated pass — needs a real browser login
+(`notenodedemo` exists in realm `notenode`, its password is nowhere in the repo) and then
+`scripts/smoke.sh --auth --cookie "JSESSIONID=…" --save`.
+
+## ⚠️ Local login is broken by a stale client secret (found 2026-10-17, unrelated to the port move)
+
+Keycloak's DB holds client secret `lZi3…` (`client.secret.creation.time` = **2025-04-01**), while the
+git-ignored `backend/src/main/resources/application-dev.yaml` still carries the burned `5O3S…` copied
+from the old `application.yaml`. Proof: `client_credentials` with the old value returns
+`unauthorized_client / Invalid client credentials`; with the current value it returns a token.
+
+Consequence: the OIDC **redirect now works** (the client accepts `http://localhost:8085/*` and Keycloak
+serves its "Sign in to notenode" page), but the **code-for-token exchange at
+`/login/oauth2/code/keycloak` will fail** until `application-dev.yaml` gets the current secret — best by
+clicking **Regenerate client secret** in Keycloak (the old value is in git history anyway) and pasting
+the new one into that ignored file. See `docs/SECRETS.md` §2 item 2.
+
+## Authenticated baseline — browser session pass, step by step
 
 `/browse` requires a Keycloak session. To probe authenticated routes:
 

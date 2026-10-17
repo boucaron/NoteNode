@@ -1,0 +1,35 @@
+# NoteNode AUTHENTICATED shape probe - Boot 4.1.1 side (p1/spring-boot-4.1.1)
+# same probe script, same paths, same masking
+== /check-auth
+   code=401 bytes=52 canonical_sha256=4c9c42d7bdbfa1a1
+   keys=[["error"]]
+== /notenodes/active
+   code=200 bytes=148 canonical_sha256=56f2092f90cbd1c9
+   keys=[["active","createDate","id","name","parentId"]]
+== /notes/sorted
+   code=200 bytes=384 canonical_sha256=c07613eef7d9701b
+   keys=[["active","content","createDate","id","parentNotenodeId","title"]]
+== /notes/search?query=documentation
+   code=200 bytes=2 canonical_sha256=4f53cda18c2baa0c
+   keys=[]
+== /notes/parent/c0b38e2c-b7fb-49f9-a55d-68e876a00d2a
+   code=200 bytes=217 canonical_sha256=64e2640a08f8ed76
+   keys=[["active","content","createDate","id","parentNotenodeId","title"]]
+== /notes/parent/00000000-0000-0000-0000-000000000000
+   code=200 bytes=2 canonical_sha256=4f53cda18c2baa0c
+   keys=[]
+== /notesHistory/dba2c8c7-367e-4f2e-89e0-5cadc7988825
+   code=200 bytes=963 canonical_sha256=b47c52e8b3551cf1
+   keys=[["active","content","createDate","id","noteId","operation","parentNoteNodeId","title","versionId"]]
+== /notesHistory/00000000-0000-0000-0000-000000000000
+   code=200 bytes=2 canonical_sha256=4f53cda18c2baa0c
+   keys=[]
+== /attachments/list
+   code=200 bytes=2 canonical_sha256=4f53cda18c2baa0c
+   keys=[]
+== /attachments/download/00000000-0000-0000-0000-000000000000
+   code=404 bytes=35 canonical_sha256=6147a27e69df331e
+   keys=<none>
+== /this-route-does-not-exist
+   code=404 bytes=109 canonical_sha256=7eda95526358a148
+   keys=[["error","path","status","timestamp"]]

@@ -45,7 +45,7 @@ Treat them as burned.
 | # | What to rotate | How |
 |---|---|---|
 | 1 | Postgres role `notenode` | `psql -U postgres -d postgres -c "ALTER ROLE notenode WITH PASSWORD '<new>'";` then update `application-dev.yaml` (or `NOTENODE_DB_PASSWORD`) |
-| 2 | Keycloak client secret | Keycloak Admin → Realm `notenode` → Clients → `notenode_backend` → Credentials → **Regenerate secret**; update `application-dev.yaml` |
+| 2 | Keycloak client secret | **Half done, and the mismatch is currently breaking local login.** Keycloak's DB already holds a different secret (`lZi3…`, `client.secret.creation.time` = 2025-04-01) while the ignored `application-dev.yaml` still carries the burned `5O3S…` → the OIDC code-for-token exchange fails (`invalid_client`), see gotcha G20 in `HANDOFF.md`. Action: Keycloak Admin → Realm `notenode` → Clients → `notenode_backend` → Credentials → **Regenerate secret**, then put the new value in `application-dev.yaml` (`client-secret`) |
 | 3 | MinIO root credentials | regenerate `MINIO_ROOT_USER` / `MINIO_ROOT_PASSWORD` used to start MinIO (`minio server MYDATADIR` with new env), update `application-dev.yaml`. Longer term: give the backend its own MinIO user limited to `notenodebucket` instead of root |
 | 4 | NVD API key | revoke/reissue on the NVD portal, then export as `NVD_API_KEY` (CI secret in P6) |
 | 5 | Keycloak admin + Keycloak DB role | `kc.bat` admin credentials + `ALTER ROLE keycloak WITH PASSWORD '<new>';` |
