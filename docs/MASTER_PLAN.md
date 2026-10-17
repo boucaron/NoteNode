@@ -113,6 +113,32 @@ NoteNode is a **pure PoC today** (single user, no tests, no CI, secrets in the r
 | D4 | Keep `/minio/*` + `/log` demo endpoints? | **Delete in P3** (dead/experimental, untracked) |
 | D5 | Keep `primevue` as a dependency? | **No** — remove remnants entirely, stay 100 % Quasar |
 
+### P0 sign-off (2026-10-17)
+
+**Done.** `chore/repo-hygiene` merged into `master` with `--no-ff` → merge commit
+`933ecb5` (10 commits, baseline `v0.1.0-baseline` = `89560d5`), tagged **`v0.1.1`**.
+
+| Exit gate | Result |
+|---|---|
+| `git status --short` | **clean** — 0 tracked changes, 0 untracked; 10 ignored entries only |
+| `git check-ignore` | `application-dev.yaml`, `.env.local`, `setup/dumps/*.tar`, `setup/dumps/*` dirs all ignored; only `setup/dumps/README.md` + `backup.bat` tracked |
+| Secret audit (`docs/SECRETS.md` §1) | **no hit in the tracked tree** (`git grep -E "changeme\|notenodeminio\|5O3SEjDENd…\|keycloakPassword\|d72e3ab0-696e\|192\.168\.178\.32" HEAD` exits 1); working-tree hits are confined to the ignored `application-dev.yaml`, `.env.local` and dump binaries |
+| `./mvnw -q -DskipTests compile` | **green** (wrapper: Maven 3.9.9, JDK Temurin 17.0.14) |
+| Nothing untracked left on `master` (P0.4) | WIP parked on branch **`wip/auth-session`** = `1be4f45` (`LogController`, `MinioController`, `SessionTimeoutDialog.vue`, `cookieTools.ts`) |
+
+**Still open after P0 (owed, not blocking P1):**
+
+1. **Real smoke baseline** (`scripts/smoke.sh --save` + first run of `docs/baseline/smoke-ui.md`)
+   — needs Postgres + MinIO + Keycloak + backend running (gotcha G4) **and port 8080 freed from the
+   unrelated `python.exe`** (gotcha G3), or run the backend on another port:
+   `./mvnw spring-boot:run -Dspring-boot.run.arguments=--server.port=8085` then
+   `BASE_URL=http://localhost:8085 scripts/smoke.sh --save`. **P1 exit gate item 3 compares against
+   this snapshot, so it must be captured before the Boot-4 switch is considered complete.**
+2. **Credential rotation** — `docs/SECRETS.md` §2 checklist (Postgres role, Keycloak client secret,
+   MinIO keys, NVD key, Keycloak admin/DB role) is written but the values are not rotated yet.
+3. Optional history rewrite `git filter-repo --path setup/dumps --invert-paths` — do it **before** P1
+   work if the repo ever gets a remote (`git remote -v` is currently empty).
+
 ---
 
 ## 5. P1 — Backend: Spring Boot 3.5.16 → 4.1.1 (2–3 days)
