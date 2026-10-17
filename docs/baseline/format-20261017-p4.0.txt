@@ -1,0 +1,94 @@
+# P4.0 — the prettier sweep: what was measured (2026-10-17 22:0x–22:3x, branch `p4/split-browse`)
+
+Decision **D8** (prettier first, as its own formatting-only commit) executed. Decision **D17** answered
+with the recommended default: a new `frontend/notenode-app/.prettierrc.json`
+
+```json
+{ "singleQuote": true, "printWidth": 120 }
+```
+
+(`singleQuote` matches the style `src/**` already uses, so the sweep converts **no** existing string
+quotes; `printWidth 120` is what keeps `Browse.vue` from exploding into fragments. Measured beforehand
+in P4-PLAN §B: 4 779 changed lines with this config vs 5 196 with prettier defaults.)
+
+`.prettierignore` was **not** touched: it ignores only `package-lock.json dist node_modules patches
+*.patch` (52 B, 5 patterns), which is why `src/**` is checked at all — the 43 files below are the
+41 pre-existing offenders + `vitest.config.ts` + `src/utils/dateUtils.test.ts`.
+
+## 1. What the sweep changed (scope named, G40)
+
+| Check | Command | Result |
+|---|---|---|
+| Whole-repo delta | `git diff --shortstat -- frontend` | **43 files, +2 085 / −2 617** (4 702 changed lines) — Browse.vue 2 294 → **2 116** lines, HistoryDialog 304 → 287, `eslint.config.mjs` 50 → 50 (10 changed lines, not 37) |
+| Whitespace-only share | `git diff -w --stat -- frontend` | 39 files, **+1 043 / −1 575** — non-empty as expected (prettier re-wraps, so lines move, not just spaces) |
+| No file moved or added | `git diff -M --summary -- frontend` | **empty** → no renames, no creates, no deletes |
+| Dependencies untouched | `git diff --stat -- frontend/notenode-app/package.json frontend/notenode-app/package-lock.json` | **empty** |
+| Phase scope held | `git diff --stat -- backend setup scripts` | **empty** |
+| Imports unchanged | per-file multiset of `from '<module>'` specifiers, HEAD vs worktree | **106 before == 106 after**, identical per file (the only "import line" differences are indentation/wrapping) |
+| Comments preserved | comment-line count repo-wide over the changed files | 376 → 377 (the +1 is a re-wrapped block comment in `Browse.vue`; the 4 Quasar-auto-import comment lines are all still there) |
+
+## 2. Gates (exit codes measured without a pipe, G39)
+
+| Gate | Exit | Note |
+|---|---|---|
+| `npm run typecheck` | **0** | `vue-tsc -b --force` |
+| `npm run lint` | **0** | `✖ 28 problems (0 errors, 28 warnings)` — **the same 28 `any` sites as before the sweep**, prettier created no lint error and no eslint override was added |
+| `npm run build` | **0** | green (`vite:css` timing note only) |
+| `npm run format:check` | **0** | "All matched files use Prettier code style!" — **the first time this gate is green**; true for every later P4 step |
+| `npm test` | **0** | 1 file / 4 tests, 397 ms |
+| `npm run format` | 0 | the sweep itself |
+
+## 3. The neutrality proof — and the honest result: **it is NOT bundle-neutral**
+
+The Stage 3 window used the dist tree hash as its neutrality proof. Re-running that proof here, in a
+throw-away worktree (`git worktree add --detach /tmp/wt-pre HEAD`, `node_modules` hardlinked, removed
+afterwards — `git worktree list` is back to **one** worktree):
+
+| Side | Sources built | `find dist -type f \| sort \| xargs sha256sum \| sha256sum` |
+|---|---|---|
+| A | `HEAD` sources (`git checkout -- .`, `Browse.vue` blob `9595e3c1…` verified before building) | **`013c105859cc16bd`** — **reproduces the recorded Stage-3 canonical exactly** → the harness is intact (G26). It only reproduces after `cp .env.local` into the scratch worktree: the recorded hash inlines `VITE_*` from that git-ignored file |
+| B | the formatted sources (`Browse.vue` blob `0599063d40…` verified before building) | **`dcbd16ce10f1ac80`** — and the main worktree's own `npm run build` dist gives the **same** value → same harness, comparable numbers |
+
+7 dist files, 4 identical (2 jpg, 1 woff2, + unchanged chunks); **3 differ**:
+
+| File | A | B | |
+|---|---|---|---|
+| `index.html` | asset hashes | asset hashes | differs only in the two `<script>`/`<link>` names |
+| `assets/index-*.css` | `index--dk5s1g0.css` 256 283 B | `index-VIBv9FUi.css` 256 283 B | same length, different bytes |
+| `assets/index-*.js` | `index-DhuhwIfP.js` 768 871 B | `index-Cw2k76zB.js` 768 867 B | 4 B shorter |
+
+What the delta actually is:
+
+1. **CSS — identifier hashes only.** After masking every `[A-Za-z0-9_-]{5,}` run, the two CSS files are
+   **byte-identical**. The differing runs are Vite's **content-derived** SFC scope ids / CSS-module
+   class names: change the file content and the generated ids change. CSS declarations are untouched →
+   inert.
+2. **JS — Vue-compiled static text strings lost a leading/trailing space.** Masking does **not** make
+   the JS identical. The residual is compiled render-function text, e.g. HEAD
+   `` ` This is a … app … . ` `` vs formatted `` `This is a … .` ``. Source-side cause, counted in the
+   diff: **12 template text nodes** whose opening tag, text and closing tag prettier put on one line
+   (11 `<q-card-section …> Title </q-card-section>` dialog headings + the `Home.vue` paragraph), and
+   Vue's whitespace handling then resolves those spaces differently.
+
+**Consequence (new gotcha G41):** the dist tree hash is a neutrality proof for **dependency** windows
+only. A formatting sweep always moves it — content-derived SFC ids change, and prettier's Vue template
+whitespace changes compiled text strings. The P4 canonical dist hash **from P4.0 on is
+`dcbd16ce10f1ac80`** (same harness: build from `frontend/notenode-app` with `.env.local` present);
+`013c105859cc16bd` stays the canonical for everything **before** P4.0, and hashes are never compared
+across that boundary (G26).
+
+**What this commit therefore is, stated exactly:** formatting-only **plus a cosmetic whitespace
+difference in 12 Vue text nodes** (a dialog heading and the Home paragraph render with one less leading
+/trailing space). No word, class, selector or declaration changed — only leading and trailing spaces in
+static text nodes. The 22-step UI walk is the check that catches it if it ever mattered.
+
+## 4. Capture pair for this step (diffed against the reference chain, header line only)
+
+| File | Diff vs | Result |
+|---|---|---|
+| `smoke-20261017-p4.0-anonymous.txt` | `smoke-20261017-p4-pre-anonymous.txt` | **exit 1, line 1 (timestamp) only** — 11/11 probes still `401` |
+| `auth-shapes-20261017-p4.0-bearer.txt` | `auth-shapes-20261017-p4-pre-bearer.txt` | **exit 1, line 1 (label + timestamp) only** — all 11 probes identical in `code` / `bytes` / `canonical_sha256` / keys |
+
+Token grant HTTP 200 / `expires_in 300`, secret read from the ignored `application-dev.yaml`, never
+printed. Backend still pid **31268**, not restarted. Vite stayed **down** for this step (no browser
+work in it) — no `npm install`/`uninstall`/`ci` happened, so G30 was never in play.
