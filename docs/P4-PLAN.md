@@ -8,7 +8,7 @@
 > [baseline/smoke-ui.md](baseline/smoke-ui.md) (the 22-step walk),
 > [baseline/diff-20261017-p2-verification.txt](baseline/diff-20261017-p2-verification.txt) (the 7
 > P2-era UI checkpoints).
-> Status line (update it at every step): **`Stage 3 (deps window) + 3b (vitest harness) DONE - built output proven byte-identical (dist tree hash 013c105859cc16bd before == after) · Stage 0 (D13 walk) CLOSED 2026-10-17 21:4x: 19/22 OK + 3 FAIL (steps 11/13/20 = D-1/D-2/D-3, all pre-existing) - the 19 OK cells are a USER BATCH ACCEPTANCE, read the "Evidence level" section of ui-walk-20261017-p4-pre.txt before quoting them - the post-walk pair is taken and IS the P4 reference chain (3 probes moved, all data) - both probe fixtures survived - Vite still DOWN - next: Stage 1 cut p4/split-browse -> Stage 2 prettier AS SOON AS D17 is confirmed -> P4.fix-1 (D-2) -> P4.fix-2 (D-3) -> P4.0d api/ layer -> P4.1...`**
+> Status line (update it at every step): **`Stage 3 (deps window) + 3b (vitest harness) DONE - built output proven byte-identical (dist tree hash 013c105859cc16bd before == after) · Stage 0 (D13 walk) CLOSED 2026-10-17 21:4x: 19/22 OK + 3 FAIL (steps 11/13/20 = D-1/D-2/D-3, all pre-existing) - the 19 OK cells are a USER BATCH ACCEPTANCE, read the "Evidence level" section of ui-walk-20261017-p4-pre.txt before quoting them - the post-walk pair is taken and IS the P4 reference chain (3 probes moved, all data) - both probe fixtures survived - Vite still DOWN - next: **finish P4.fix-1 (the watcher is already written, UNCOMMITTED and UNMEASURED - see §K)** -> P4.fix-2 (D-3) -> P4.0d/e api/ layer (D16 owed) -> P4.1...`**
 
 ---
 
@@ -50,11 +50,12 @@
 | unchanged | **D11** accepted (dev-only `braces@3.0.3`, re-check at P6) · **D3/D6** backend items stay open · **D4** `wip/auth-session` stays parked · **R1** OWASP/NVD **not** started (no `NVD_API_KEY` → never start the keyless feed download) |
 | new sub-decisions | **D16** and **D17** below — ask at the moment they come up, defaults are written | |
 | **D12b** (new, from Stage 3) | **owed** — vite 8's `peerOptional sass` chain stays or goes | measured: not in `package.json`, only in the lock; `npm uninstall sass` / `npm prune` do nothing; `omit=optional` also deletes `@rolldown/binding-win32-x64-msvc`. Options **(3)** `.npmrc legacy-peer-deps=true` or **(4)** leave it and stop calling it debt. **Agent recommendation: (4)** — (3) switches off peer auto-install project-wide (a permanent semantic change to every future install) to remove four packages nothing in `src` imports; (4)'s only cost is that `@parcel/watcher` stays listed in `npm install-scripts ls`, which is honest: it was never approved |
-| D16 / D17 status | **still owed** — the user's 21:4x "mostly ok for the UI part, not a problem / Continue" closed the *walk*, not these two | defaults are written above, ready to run verbatim; ask again immediately before Stage 2 (D17) and immediately before Stage 4 (D16) |
+| Stage 1 + Stage 2 status | **DONE** — `p4/split-browse` cut from the `master` tip (`f1c163d`) and stayed on (G25); `P4.0` prettier = `f5e6ec8` + `f84aaa3` + `bfd11be`, **`D17` answered with the recommended default** | what came out: 43 files **+2 085 / −2 617**, `Browse.vue` 2 294 → 2 116, `format:check` green for the first time, lint still 0/28 — **but not bundle-neutral (G41)**; measurement: `baseline/format-20261017-p4.0.txt` |
+| D16 status | **still owed** — ask immediately before Stage 4 (`P4.0e`) | the default (relative `/api` base, `withCredentials`, no 401 interceptor) is written above and ready to run verbatim |
 
 **D16 (default proposed, confirm at Stage 4/`P4.0e`)** — `src/api/client.ts` = one `axios.create({ baseURL: '/api', withCredentials: true })`, **no 401 interceptor and no absolute `VITE_BACKEND_URL` base yet**. Reason: an absolute base breaks the Vite dev proxy path and a 401 interceptor is a behaviour change; both belong to P6/P7.6 (the "/api-relative" item is already P7.6). P4 stays behaviour-preserving.
 
-**D17 (ask before Stage 2, numbers measured today)** — prettier has **no config file** in `frontend/notenode-app` (only `.prettierignore`), so defaults apply (double quotes, printWidth 80). Measured changed-line churn for the 41 unformatted files: **prettier defaults ≈ 5 196 lines**, **`.prettierrc` with `{"singleQuote": true, "printWidth": 120}` ≈ 4 779 lines** (`Browse.vue` alone ≈ 2 700 vs ≈ 2 419; `eslint.config.mjs` 37 vs 10). Default = **add `.prettierrc.json` with `singleQuote: true, printWidth: 120`** in the same formatting commit — it matches the code style the repo already uses (single quotes in `src/**`) and is the create-vue convention.
+**D17 — ANSWERED 2026-10-17 22:0x: the recommended default was taken and executed in `P4.0` (`f5e6ec8`):** prettier had **no config file** in `frontend/notenode-app` (only `.prettierignore`, 5 patterns: `package-lock.json dist node_modules patches *.patch`), so defaults *would* have applied (double quotes, printWidth 80). Measured churn beforehand: **defaults ≈ 5 196 lines** vs **`singleQuote`+`printWidth 120` ≈ 4 779**. (`Browse.vue` alone ≈ 2 700 vs ≈ 2 419; `eslint.config.mjs` 37 vs 10). Executed: `.prettierrc.json` = `{"singleQuote": true, "printWidth": 120}`, added in that same formatting commit (`.prettierignore` untouched). Outcome: **43 files, +2 085 / −2 617 = 4 702 changed lines** against the 4 779 estimate; `singleQuote` matched the style `src/**` already uses, so the sweep converted **no** existing string quote; `Browse.vue` 2 294 → **2 116**; `eslint.config.mjs` cost 10 changed lines, not 37. **The cost found by measuring it: the sweep is not bundle-neutral** — new gotcha **G41**, full A/B in [`baseline/format-20261017-p4.0.txt`](baseline/format-20261017-p4.0.txt).
 
 ---
 
@@ -354,9 +355,9 @@ Verified already: `application-dev.yaml:17` = `client-secret:` under `client:` (
 | 0.3a **pre-walk** pair taken 21:10 (so the walk's "before" side is fresh) | next commit | `stack.sh status`: all five up, backend still pid **31268** | `smoke-20261017-p4-beforewalk-anonymous.txt` + `auth-shapes-20261017-p4-beforewalk-bearer.txt`, each vs its `postp3` side = **line 1 only** → today's data state == the P3-era state | 28 | token grant HTTP 200 / `expires_in 300`, secret never printed |
 | 0.2 UI walk (D13 closed) | **this commit cluster** | n/a — no code changed | record sheet **complete**: `ui-walk-20261017-p4-pre.txt` = 22/22 rows + the 7 P2-era checkpoints + the post-walk table + a new "Evidence level" section | | **19 OK + 3 FAIL**; the 19 are `OK (user-reported batch)` — one sentence ("mostly ok for the UI part, not a problem"), no per-step evidence; steps 11/13/20 are the only rows with evidence **and** root causes |
 | 0.2 walk — 3 FAILs recorded, root causes measured | `cb963ef` | n/a (no code changed) | findings section D-1 / D-2 / D-3 with `file:line` evidence | | steps 11, 13, 20; **all pre-existing**; nothing of P4 caused them |
-| 0.3 pre/post-walk pairs | **this commit cluster** | `stack.sh status`: PG 7448 · MinIO 24984 · Keycloak 23732 · backend **31268** (not restarted) · vite **down** | pre side `e0580eb` · **post side now written**: `smoke-20261017-p4-pre-anonymous.txt` (diff vs beforewalk = **line 1 only**, 11/11 probes `401`) + `auth-shapes-20261017-p4-pre-bearer.txt` (diff = **2 hunks, 3 of 11 probes moved, all data**: `/notenodes/active` 148→311 B, `/notes/sorted` 577→879 B, `/attachments/list` 2→218 B; the other 8 identical) | 28 | **this pair is the P4 reference chain** — every step to the merge diffs against the previous capture, header line only. Both fixture probes intact → **G41 did not happen**, no `SHAPE_*_UUID` re-point |
-| 1 branch cut | `p4/split-browse` from | | | | |
-| 2 `P4.0` prettier | | | | | D17 answer: |
+| 0.3 pre/post-walk pairs | **this commit cluster** | `stack.sh status`: PG 7448 · MinIO 24984 · Keycloak 23732 · backend **31268** (not restarted) · vite **down** | pre side `e0580eb` · **post side now written**: `smoke-20261017-p4-pre-anonymous.txt` (diff vs beforewalk = **line 1 only**, 11/11 probes `401`) + `auth-shapes-20261017-p4-pre-bearer.txt` (diff = **2 hunks, 3 of 11 probes moved, all data**: `/notenodes/active` 148→311 B, `/notes/sorted` 577→879 B, `/attachments/list` 2→218 B; the other 8 identical) | 28 | **this pair is the P4 reference chain** — every step to the merge diffs against the previous capture, header line only. Both fixture probes intact → the fixture-UUID gotcha predicted in §E never happened (the **G41** number was later used by `P4.0`), no `SHAPE_*_UUID` re-point |
+| 1 branch cut | `p4/split-browse` from the `master` tip (`f1c163d`); **stayed on it ever since** (G25) | clean tree before and after; `git worktree list` = one worktree (the scratch worktree used by the `P4.0` A/B was removed) | 14 commits since `v0.2.1` (`git log --oneline v0.2.1..HEAD`) | | |
+| 2 `P4.0` prettier | **`f5e6ec8`** (sweep) + **`f84aaa3`** (captures + measurement) + **`bfd11be`** (docs) | typecheck **0** · lint **0 / 28** (identical sites; formatting cleared none of them) · build **0** · **`format:check` 0 — green for the first time** · test **0** (4 tests) | `smoke-20261017-p4.0-anonymous.txt` + `auth-shapes-20261017-p4.0-bearer.txt`, each vs the `p4-pre` side = **line 1 only** · `format-20261017-p4.0.txt` = the neutrality measurement | 28 | **D17: the recommended default.** `git diff -M --summary` empty, 106 module specifiers identical per file, `git diff --stat -- backend setup scripts` **empty**. **Not byte-neutral: `013c105859cc16bd` → `dcbd16ce10f1ac80` (G41)** |
 | fix-1 `D-2` history selection watcher | | | | | agreed D18, before P4.1 |
 | fix-2 `D-3` editor re-init on layout change | | | | | agreed D18, before P4.1 |
 | 3 `P4.0b` deps | **`ed767f6`** | typecheck 0 · lint 0/28 · build 796–870 ms · test 0 · `npm ci` + patch ✓ | `smoke-20261017-p4.0b-anonymous.txt` (line 1 only), `auth-shapes-20261017-p4.0b-bearer.txt` (8/11 identical, 3 moved = **data from the walk**), `deps-20261017-p4.0b.txt` | 28 | Vite stopped for this window only (user stopped it); **dist tree hash unchanged `013c105859cc16bd`** = the neutrality proof; **D12b owed** (sass chain lives in the lockfile, not in `package.json`) |
@@ -376,6 +377,76 @@ Verified already: `application-dev.yaml:17` = `client-secret:` under `client:` (
 | 8 TS 7 (post-P4) | | | | | own branch |
 
 ---
+
+## K. Cut-point — where the 2026-10-17 22:4x session stopped (read this before §I)
+
+**Branch `p4/split-browse`, `HEAD = bfd11be`, 14 post-tag commits, tree has ONE modified file, one
+worktree, stack unchanged** (PG 7448 · MinIO 24984 · Keycloak 23732 · backend 31268, not restarted ·
+**Vite DOWN** · 8080 foreign 6900).
+
+`git status --porcelain` = `M frontend/notenode-app/src/components/HistoryDialog.vue` — **+18 lines,
+uncommitted and UNMEASURED**. It is `P4.fix-1` (decision **D18**) for defect **D-2**: a watcher added
+after the `props.isDark` watcher and before the `return { … }`:
+
+```ts
+    /* D-2 fix (P4.fix-1): the selection checkbox and the row click must converge on one path.
+       Before this, only @row-click wrote the preview, so ticking the selection checkbox changed
+       `selectedHistoryEntry` and left the preview showing the previous entry.
+       `deep: true` is required: Quasar's QTable mutates the `selected` array in place (push/splice)
+       and emits the *same* array reference, so a shallow watch on the ref never fires. */
+    watch(
+      selectedHistoryEntry,
+      (entries) => {
+        const entry = entries.length > 0 ? entries[entries.length - 1] : undefined;
+        if (entry !== undefined) {
+          console.log('selectedHistoryEntry watcher -> preview');
+          vditorHistoryInstance.value?.setValue(entry.content);
+          updateDarkMode();
+        }
+      },
+      { deep: true },
+    );
+```
+
+`deep: true` is the load-bearing part and the reason the defect survived review: `QTable` mutates the
+`selected` array in place and re-emits the **same reference**, so a shallow watch never fires.
+`onRowHistorySelect` was deliberately left untouched: the row-click path keeps working exactly as the
+walk recorded it, and if Quasar also toggles the selection on a row click the watcher re-applies the
+same content (idempotent). Unchecking leaves the preview on the last entry (the guard) — intended.
+
+**Finish `P4.fix-1` in this order, nothing else:**
+
+1. `cd frontend/notenode-app`, then the **§F.1 gate block** (exit codes without pipes, G39). Expect
+   `format:check` **0** (the added block is already prettier-shaped — if it is not, fix the file, never
+   the config), `lint` **0 errors / 28 warnings** (this fix adds no `any`), typecheck 0, build 0, test 0.
+2. Rewrite **`docs/baseline/smoke-ui.md` step 13** as an intentional behaviour change (checkbox **and**
+   row click both render that entry read-only; unchecking keeps the last entry) and mark step 13 in
+   `ui-walk-20261017-p4-pre.txt` **fixed by `P4.fix-1`, pending a browser re-check** — never write `OK`
+   yourself: **the agent has not seen this fix work in a browser**.
+3. Capture pair (§F.2), labels `p4.fix1-anonymous` / `p4.fix1-bearer`, diffed against the current
+   reference side `smoke-20261017-p4.0-anonymous.txt` / `auth-shapes-20261017-p4.0-bearer.txt` → expect
+   **line 1 only** (a frontend change must not move a backend probe).
+4. Two commits: `fix(frontend): P4.fix-1 (D-2) …` **including** the `smoke-ui.md` rewrite, then
+   `test(baseline): P4.fix-1 gate pair`; then the §I row + the status line.
+5. Ask the user to start Vite (`npm run dev`) and re-walk **step 13 only** (fresh Keycloak login if
+   `/browse` answers 401) **before** starting `P4.fix-2`.
+
+**Owed by the user, unchanged:** **D12b** (leave vite 8's `peerOptional sass` chain — the agent
+recommends leaving it — or `.npmrc legacy-peer-deps=true`), **D16** (the `src/api/client.ts` defaults),
+and **any tag**.
+
+**Remaining work, in the plan's fixed order:** `P4.fix-2` (D-3, re-init Vditor when the active layout
+changes — needs a browser check of step 20, so it needs Vite) · `P4.0d` `git mv src/services →
+src/api/endpoints` move-only (`git diff --stat -M` must show 100 % similarity) · `P4.0e` the shared
+client (**ask D16**) · **P4.1 … P4.8** in order, each with its gate block, one capture pair, the `any`
+sites it owns (28 → 0) and the Vitest test for whatever becomes pure · the view collapse (`BrowseView`
+≤ 200 lines, nothing > 250, no axios outside `src/api`, `TS18004` trap, `git mv src/views/Browse.vue
+→ src/views/BrowseView.vue`) · **Stage 6 exit gate** = a **second, per-step, evidence-backed** 22-step
+walk (`ui-walk-…-p4-acceptance.txt`) against `ui-walk-20261017-p4-pre.txt` + tests for `treeOps`, the
+`useSearch` mapping and `vditorConfig` + the post-acceptance capture pair · Stage 7 docs sign-off →
+`git merge-tree --write-tree --messages` dry run → `git merge --no-ff` → re-measure on the merged tree
++ post-merge pair → **ask before tagging `v0.3.0-frontend-split`** · Stage 8 `p4.9/typescript7-strict`
+on its own branch **after** the merge.
 
 ## J. Resume prompt for the next session (paste this, not HANDOFF §0.4)
 
@@ -408,7 +479,8 @@ Vite's SFC scope ids and CSS-module names are content-derived and 12 Vue templat
 compile without a leading/trailing space. The dist hash is therefore a neutrality proof for DEPENDENCY
 windows only, and the canonical has an era boundary: 013c105859cc16bd before P4.0, dcbd16ce10f1ac80
 from P4.0 on. Reproducing either needs the git-ignored .env.local copied in (VITE_* is inlined).
-Full measurement: docs/baseline/format-20261017-p4.0.txt.
+Full measurement: docs/baseline/format-20261017-p4.0.txt. Section K of this file is the cut-point
+record of the last session (what is written but not committed).
 The UI walk (D13) is CLOSED in docs/baseline/ui-walk-20261017-p4-pre.txt: 19 OK + 3 FAIL. The 3 FAILs
 are steps 11, 13 and 20 - three PRE-EXISTING defects, each root-caused with file:line evidence - D-1
 two trees, only the main one is patched so the Move dialog goes stale (and still offers deleted
@@ -422,17 +494,20 @@ with evidence, with Vite up. The post-walk pair IS the reference chain
 (auth-shapes-20261017-p4-pre-bearer.txt + smoke-20261017-p4-pre-anonymous.txt): vs the pre-walk side
 exactly 3 of 11 Bearer probes moved and all three are data the walk wrote (/notenodes/active 148 ->
 311 B, /notes/sorted 577 -> 879 B, /attachments/list [] -> 218 B), the other 8 identical, and both
-probe fixtures survived (G41 did not happen).
+probe fixtures survived (the fixture-UUID gotcha never happened).
 Ask me first about: D12b (drop vite 8's peerOptional sass chain with .npmrc legacy-peer-deps=true,
 or leave it - it is in package-lock.json not package.json, npm uninstall and npm prune do nothing,
 and omit=optional would also delete @rolldown/binding-win32-x64-msvc) - D17 (.prettierrc.json
 singleQuote + printWidth 120: 4779 changed lines instead of 5196) - D16 (api/client.ts keeps the
 relative /api base and withCredentials, no 401 interceptor yet) - and any tag.
-Order from here: P4.fix-1 (D-2: one watcher on selectedHistoryEntry in HistoryDialog.vue) and P4.fix-2
-(D-3: re-init Vditor when the active layout changes) as separate commits, agreed as D18, before P4.1,
-each written into smoke-ui.md as an intentional change and each with the full gate block + a capture
-pair -> P4.0d/e the api/ layer (git mv src/services -> src/api/endpoints move-only, then the shared
-client; ask me about D16 first) -> P4.1 to P4.8 in
+Order from here: docs/P4-PLAN.md section K is the cut point - **P4.fix-1 (D-2) is HALF DONE: the
+selectedHistoryEntry watcher is already written into src/components/HistoryDialog.vue (+18 lines,
+UNCOMMITTED, gates not run, no capture pair, smoke-ui.md step 13 not rewritten, and the agent has not
+seen it work in a browser)** -> finish it (gates, smoke-ui.md step 13, capture pair labels p4.fix1-*,
+two commits, then ask me to start Vite and re-walk step 13) -> P4.fix-2 (D-3: re-init Vditor when the
+active layout changes) as its own commit, agreed as D18, before P4.1, each written into smoke-ui.md as
+an intentional change -> P4.0d/e the api/ layer (git mv src/services -> src/api/endpoints move-only,
+then the shared client; ask me about D16 first) -> P4.1 to P4.8 in
 the plan's order, each PR with its gate block and one smoke+shapes capture pair diffing line 1 only,
 each clearing the any-warnings it owns (28 -> 0) -> then the view collapse (BrowseView <= 200 lines,
 nothing over 250, no axios outside src/api, watch the TS18004 trap) -> the exit gate with a SECOND

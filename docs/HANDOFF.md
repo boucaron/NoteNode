@@ -1,4 +1,4 @@
-# Execution status & handoff (P0 · P1 · P1.1 · P2 · **P3 all DONE, MERGED (`1d8cecb`) and tagged `v0.2.1`** · gate 4 **CLOSED: the itemised 22-step walk ran as P4 Stage 0 — 19 OK + 3 FAIL (D-1/D-2/D-3, all pre-existing), record in `docs/baseline/ui-walk-20261017-p4-pre.txt`** · the seven P3 browser click-throughs ran and passed 7/7 · **P4 IN PROGRESS on `p4/split-browse`: Stage 0 (the walk), Stage 1 (branch) and Stage 2 (`P4.0` prettier) are done**)
+# Execution status & handoff (P0 · P1 · P1.1 · P2 · **P3 all DONE, MERGED (`1d8cecb`) and tagged `v0.2.1`** · gate 4 **CLOSED: the itemised 22-step walk ran as P4 Stage 0 — 19 OK + 3 FAIL (D-1/D-2/D-3, all pre-existing), record in `docs/baseline/ui-walk-20261017-p4-pre.txt`** · the seven P3 browser click-throughs ran and passed 7/7 · **`P4.fix-1` (D-2) is half done and UNCOMMITTED — the watcher is written in `HistoryDialog.vue`, gates not run (cut-point record: `docs/P4-PLAN.md` §K)**)
 
 > §0 is the live resume point. The rest of this file is the **P0 snapshot taken on 2026-10-17** on
 > branch `chore/repo-hygiene` (kept as history, with the corrections noted inline).
