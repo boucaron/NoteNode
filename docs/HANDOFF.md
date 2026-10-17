@@ -1,4 +1,4 @@
-# Execution status & handoff (P0 · P1 · P1.1 · P2 · **P3 all DONE and MERGED (`1d8cecb`)** · gate 4 accepted as a quick UI pass, the itemised 22-step walk still never run item-by-step (D13) · the seven P3 browser click-throughs ran and passed 7/7)
+# Execution status & handoff (P0 · P1 · P1.1 · P2 · **P3 all DONE, MERGED (`1d8cecb`) and tagged `v0.2.1`** · gate 4 accepted as a quick UI pass, the itemised 22-step walk still never run item-by-step (D13) · the seven P3 browser click-throughs ran and passed 7/7 · **next phase: P4**)
 
 > §0 is the live resume point. The rest of this file is the **P0 snapshot taken on 2026-10-17** on
 > branch `chore/repo-hygiene` (kept as history, with the corrections noted inline).
@@ -7,7 +7,7 @@
 
 ---
 
-## 0. RESUME POINT — **P1 + P1.1 + P2 + P3 CLOSED and MERGED** (`80769d0`, `a5a72da`, `c13fb60`, **`1d8cecb`**) · tag `v0.2.0-backend4` is still the only phase tag, **no tag was created for the P2 or the P3 merge** (not asked for; plan §13 would call the P3 one `v0.2.1` — ask first) · gate 4 **accepted as a quick UI pass on the merged stack (19:30)**, the itemised 22-step walk still never run item-by-step (D13) · OWASP gate 1 open · **P3 ran on `p3/quasar-cleanup` (14 commits, `14b36eb`…`ac742fa`), all three PRs done, the seven browser click-throughs passed 7/7 with the user, gate record in `docs/baseline/diff-20261017-p3-verification.txt` — merged `--no-ff` as `1d8cecb`, see §0.8. Next phase: P4 (`Browse.vue`), not started**
+## 0. RESUME POINT — **P1 + P1.1 + P2 + P3 CLOSED and MERGED** (`80769d0`, `a5a72da`, `c13fb60`, **`1d8cecb`**) · tags: `v0.1.0-baseline`, `v0.1.1`, `v0.2.0-backend4` and **`v0.2.1` → `1d8cecb` (the P3 merge, annotated, created 2026-10-17 by the user)** — still no tag for the P1.1 or the P2 merge · gate 4 **accepted as a quick UI pass on the merged stack (19:30)**, the itemised 22-step walk still never run item-by-step (D13) · OWASP gate 1 open · **P3 ran on `p3/quasar-cleanup` (14 commits, `14b36eb`…`ac742fa`), all three PRs done, the seven browser click-throughs passed 7/7 with the user, gate record in `docs/baseline/diff-20261017-p3-verification.txt`, merged `--no-ff` as `1d8cecb` and tagged — see §0.8. Next phase: P4 (`Browse.vue`), not started**
 
 > **Read this section first.** It supersedes §1 and §3 for *current state* — those two tables are kept
 > as the historical P0 snapshot. P1/P1.1 are reproducible with
@@ -17,11 +17,11 @@
 
 | Item | Value |
 |---|---|
-| HEAD | branch **`master`** = **`1d8cecb`** (the `--no-ff` merge of `p3/quasar-cleanup`, parents `b6e7c8f` + `ac742fa`), working tree **clean**, no remote, nothing ever pushed. Phase branches kept: `p1/spring-boot-4.1.1`, `p1.1/dependency-patch`, `p2/frontend-toolchain`, `p3/quasar-cleanup` (`ac742fa`, fully merged) |
+| HEAD | branch **`master`**, tree **clean**, no remote, nothing ever pushed. The **phase boundary is the annotated tag `v0.2.1` → `1d8cecb`** (the P3 `--no-ff` merge, parents `b6e7c8f` + `ac742fa`); on top of it sit post-tag commits — `76b3fe8` (the P3 closing docs), `d96307a` (comment-only `Home.vue` fix) and the docs commit that records this tag — count them with `git log --oneline v0.2.1..master` rather than trusting a hash written here (gotcha **G40**). Phase branches kept: `p1/spring-boot-4.1.1`, `p1.1/dependency-patch`, `p2/frontend-toolchain`, `p3/quasar-cleanup` (`ac742fa`, fully merged) |
 | merge fidelity (P3) | `git diff --stat master p3/quasar-cleanup` = **empty** → merge tree == branch tree (`0702ac7f6aa7…`), dry run `git merge-tree --write-tree --messages` exit 0 with no conflict messages, `git status` clean before and after, no EOL churn. Whole merge `b6e7c8f..1d8cecb`: **31 files, +1102 / −350**; `frontend/**` alone **16 files, +504 / −344**; `git diff --stat master p3/quasar-cleanup -- backend setup scripts frontend/notenode-app/package.json frontend/notenode-app/package-lock.json` = **empty** (P3 touched no backend, no SQL, no harness, no dependency) |
 | merge fidelity | `git diff --stat master p2/frontend-toolchain` = **empty** → the merge tree is exactly the branch tree; 34 files, 3498 insertions / 2542 deletions, and `git diff --stat master p2/frontend-toolchain -- backend setup scripts` = **empty** (P2 touched no backend, no SQL, no harness). `git merge-tree` dry runs before the merge all exited 0 with merge tree == branch tree (G25 plumbing not needed) |
 | `master` | **`1d8cecb`** (P3 merge) ← `ac742fa` / `77129ed` (P3 walk record + tooltip fix) ← `d340965` (docs §0.8) ← **`b6e7c8f`** (docs: §0.7 P3 re-verification) ← `4421c20` ← **`c13fb60`** (P2 merge) ← `e32f9e0` ← `a5a72da` (P1.1 merge) ← `bc370e9` (P1 sign-off docs) ← **`80769d0`** (P1 merge, see §0.5) ← `03febdd` ← `933ecb5` (= `chore/repo-hygiene` merged `--no-ff`, tagged **`v0.1.1`**) |
-| tag | **`v0.2.0-backend4`** → `80769d0` (annotated; the message records the two gates left open on purpose). **No tag for the patched graph, none for the P2 merge, none for the P3 merge** — plan §13 would call the P3 one `v0.2.1`, **ask before creating one** |
+| tag | **`v0.2.1` → `1d8cecb`** (annotated, 2026-10-17): the P3 merge. Its message names what is open at this tag — OWASP gate 1 (**R1**), the itemised 22-step UI walk (**D13**), `jwt-decode` unused (**G38/G30**), **D8 / D9 / D10 / D11 / D12**, backend **D3 / D6**, the `docs/SECRETS.md` §2 rotation list — and says `baseline/v0.1.1-boot3.5.16` and `wip/auth-session` are deliberately unmerged. Earlier: **`v0.2.0-backend4`** → `80769d0`, **`v0.1.1`** → `933ecb5`, **`v0.1.0-baseline`** → `89560d5`. Still **no tag** for the P1.1 patch graph (`a5a72da`) or the P2 merge (`c13fb60`) |
 | `p1.1/dependency-patch` | `151c987`, **fully merged** — `git diff master p1.1/dependency-patch` is **empty** |
 | `p1/spring-boot-4.1.1` | `97b8bdb`, fully merged — `git diff p1/spring-boot-4.1.1 master` is **empty** (the merge tree == the branch tree) |
 | baseline tag | `v0.1.0-baseline` = `89560d5` |
@@ -29,7 +29,7 @@
 | `p3/quasar-cleanup` | `ac742fa`, **fully merged** (`1d8cecb`) — cut from `b6e7c8f` (`master` tip) with `git checkout -b`, again no branch-hopping (G25). `git diff --stat master p3/quasar-cleanup` = **empty**. The 14 commits: `14b36eb` `58f19ed` `57f116e` `d48ac21` (PR-3.1 + capture) · `50b39c6` `02cda91` `4abe34f` (PR-3.2 + capture) · `279bc8a` `b0b5b11` `59e6b39` `ecbd99f` (PR-3.3 + capture) · `d340965` (docs §0.8) · `77129ed` (**the browser-walk fix**: the two Node menu entries that had no tooltip) · `ac742fa` (the walk record + the pre-merge and post-walk capture pairs) |
 | parked WIP | branch **`wip/auth-session`** = `1be4f45` (`LogController`, `MinioController`, `SessionTimeoutDialog.vue`, `cookieTools.ts`) |
 | baseline branch (new) | **`baseline/v0.1.1-boot3.5.16`** = `b132439` = `v0.1.1` + cherry-pick `0f6a43d`; the recipe that produced the Boot-3.5.16 side of the baseline pair |
-| commits since `v0.1.1` | `git rev-list --count v0.1.1..master` = **61 at `1d8cecb`** (46 at `b6e7c8f` + the 14 P3 commits + `1d8cecb` itself — count the merge, not the number; it was **44 at `c13fb60`**). Breakdown: **28** on the old `master` (`git log --oneline v0.1.1..e32f9e0`) + the **14** P2 commits + `c13fb60` itself. `master` side, 24 branch commits (from `87fdffa` Boot 4.1.1 to `97b8bdb` gate-4 acceptance, list in the previous version of this row) · `80769d0` P1 merge · `bc370e9` P1 sign-off docs · `151c987` **P1.1 patch round** · `a5a72da` **P1.1 merge** — the 24 branch commits, in order: `87fdffa` Boot 4.1.1 · `56a3413` §5.3 cleanups · `a406dab` script.bat · `dbfc59b`+`36e211f`+`bc8d184` EOL · `c10a655`+`b6de46b`+`fd538df` docs · `63a3c14` port 8080→8085 · `f20c07a` §0 handoff · `0f6a43d` **oauth2 provider nesting fix** · `a283a2c` **stack.sh** · `b1b1544` anonymous+Bearer baseline pair · `3584539` §0 rewrite · `d110f1b` stack.sh guard fix · `f2ea771` Bearer pair docs · `a61a028` **shapes.sh** · `c022906` **session-cookie pair** · `f030894` gate-3 docs + G22 · `af3c24b` **osv-scan.py** (G23/G24) · the 16:57 authenticated **status-pair** capture `a3b1e69` · `97b8bdb` gate-4 acceptance · **`80769d0` the P1 merge** |
+| commits since `v0.1.1` | **61 at the tagged merge `1d8cecb`** (`git rev-list --count v0.1.1..v0.2.1`), 46 at `b6e7c8f` + the 14 P3 commits + the merge itself; **44 at `c13fb60`**, 28 on the old `master` (`git log --oneline v0.1.1..e32f9e0`) + the 14 P2 commits + `c13fb60`. Post-tag docs/fix commits add more — count with `git rev-list --count v0.1.1..master`, do not trust a number written here (G40). `master` side, 24 branch commits (from `87fdffa` Boot 4.1.1 to `97b8bdb` gate-4 acceptance, list in the previous version of this row) · `80769d0` P1 merge · `bc370e9` P1 sign-off docs · `151c987` **P1.1 patch round** · `a5a72da` **P1.1 merge** — the 24 branch commits, in order: `87fdffa` Boot 4.1.1 · `56a3413` §5.3 cleanups · `a406dab` script.bat · `dbfc59b`+`36e211f`+`bc8d184` EOL · `c10a655`+`b6de46b`+`fd538df` docs · `63a3c14` port 8080→8085 · `f20c07a` §0 handoff · `0f6a43d` **oauth2 provider nesting fix** · `a283a2c` **stack.sh** · `b1b1544` anonymous+Bearer baseline pair · `3584539` §0 rewrite · `d110f1b` stack.sh guard fix · `f2ea771` Bearer pair docs · `a61a028` **shapes.sh** · `c022906` **session-cookie pair** · `f030894` gate-3 docs + G22 · `af3c24b` **osv-scan.py** (G23/G24) · the 16:57 authenticated **status-pair** capture `a3b1e69` · `97b8bdb` gate-4 acceptance · **`80769d0` the P1 merge** | Breakdown: **28** on the old `master` (`git log --oneline v0.1.1..e32f9e0`) + the **14** P2 commits + `c13fb60` itself. `master` side, 24 branch commits (from `87fdffa` Boot 4.1.1 to `97b8bdb` gate-4 acceptance, list in the previous version of this row) · `80769d0` P1 merge · `bc370e9` P1 sign-off docs · `151c987` **P1.1 patch round** · `a5a72da` **P1.1 merge** — the 24 branch commits, in order: `87fdffa` Boot 4.1.1 · `56a3413` §5.3 cleanups · `a406dab` script.bat · `dbfc59b`+`36e211f`+`bc8d184` EOL · `c10a655`+`b6de46b`+`fd538df` docs · `63a3c14` port 8080→8085 · `f20c07a` §0 handoff · `0f6a43d` **oauth2 provider nesting fix** · `a283a2c` **stack.sh** · `b1b1544` anonymous+Bearer baseline pair · `3584539` §0 rewrite · `d110f1b` stack.sh guard fix · `f2ea771` Bearer pair docs · `a61a028` **shapes.sh** · `c022906` **session-cookie pair** · `f030894` gate-3 docs + G22 · `af3c24b` **osv-scan.py** (G23/G24) · the 16:57 authenticated **status-pair** capture `a3b1e69` · `97b8bdb` gate-4 acceptance · **`80769d0` the P1 merge** |
 | remote | none (`git remote -v` empty) — nothing has ever been pushed |
 | running stack | Postgres 5432 (pid 7448, service `postgresql-x64-16`, **server 16.8**) · MinIO 9000 (24984) · Keycloak 8081 (23732, `kc.bat start-dev`) · **backend 8085 = pid 31268 (Boot 4.1.1, Tomcat 11.0.27 — the same process every 20261017 capture was taken on)** · **Vite 5173 = UP, pid 26580** (it is what the P3 browser walk ran against, and it is why the unused `jwt-decode` is still in `package.json`: dropping it means `npm uninstall`, which needs Vite stopped, **G30**) · 8080 still the foreign server · worktrees: only this one (`git worktree list`) |
 
@@ -37,7 +37,7 @@
 
 | Item | Evidence |
 |---|---|
-| **P3 DONE and MERGED — `1d8cecb` (`--no-ff`), no tag** (2026-10-17) | `p3/quasar-cleanup` (14 commits, `14b36eb`…`ac742fa`) merged into `master` after a `git merge-tree --write-tree` dry run (exit 0, merge tree == branch tree). All three PRs, all gates re-measured (typecheck 0 · lint 0/28 · build green), four backend payload pairs each diffing to the header line, and **all seven browser click-throughs OK with the user** — the only defect found (2 of 19 menu entries without a tooltip) fixed in `77129ed` before the merge. Everything: `docs/baseline/diff-20261017-p3-verification.txt` + §0.8 |
+| **P3 DONE and MERGED — `1d8cecb` (`--no-ff`), tagged `v0.2.1`** (2026-10-17) | `p3/quasar-cleanup` (14 commits, `14b36eb`…`ac742fa`) merged into `master` after a `git merge-tree --write-tree` dry run (exit 0, merge tree == branch tree). All three PRs, all gates re-measured (typecheck 0 · lint 0/28 · build green), four backend payload pairs each diffing to the header line, and **all seven browser click-throughs OK with the user** — the only defect found (2 of 19 menu entries without a tooltip) fixed in `77129ed` before the merge. Everything: `docs/baseline/diff-20261017-p3-verification.txt` + §0.8 |
 | **P0 fully committed & merged** (R1–R5, R8) | `933ecb5` + tag `v0.1.1`; gate results in `docs/MASTER_PLAN.md` §4 “P0 sign-off” |
 | WIP parked so `master` has nothing untracked (P0.4) | `wip/auth-session` |
 | Secret audit made self-clean | `fd538df`: the audit grep no longer pastes the real Keycloak secret; burned values are named by **prefix only** (new §4 rule 6 in `docs/SECRETS.md`); LAN host masked to `192.168.178.x` in tracked docs |
@@ -100,8 +100,11 @@
 ```text
 Read docs/HANDOFF.md sections 0.1, 0.3, 0.7, 0.8 and 4 (gotchas G1-G40), then docs/MASTER_PLAN.md
 section 8 (P4, split Browse.vue) - section 7.4 of the plan is the P3 sign-off.
-State: master = 1d8cecb (P3 merged with --no-ff; P0 P1 P1.1 P2 merged before it), tree clean, no
-remote, nothing ever pushed, one tag (v0.2.0-backend4) - no tag for the P1.1, P2 or P3 merge. Backend
+State: the phase boundary is the tag v0.2.1 = 1d8cecb, the P3 --no-ff merge (parents b6e7c8f +
+ac742fa); P0 P1 P1.1 P2 were merged before it. master has post-tag docs/fix commits on top of it -
+list them with git log --oneline v0.2.1..master rather than trusting a hash copied into a doc (G40).
+Working tree clean, no remote, nothing ever pushed. Tags: v0.1.0-baseline, v0.1.1, v0.2.0-backend4,
+v0.2.1 - still none for the P1.1 patch graph (a5a72da) or the P2 merge (c13fb60). Backend
 Boot 4.1.1 / Tomcat 11.0.27 on 8085 (pid 31268), Vite 5173 up (pid 26580). Frontend Quasar 2.35.1 /
 Vite 8.3.4 / Pinia 4.1.0 / vue 3.5.44 / patched vditor 3.11.3, typecheck 0 errors, build green, lint 0
 errors with 28 documented any-warnings. P3: pi pi- grep is 0 in src and in the bundle, /help is a real
@@ -114,8 +117,8 @@ Task: P4 - split Browse.vue (9 PRs, MASTER_PLAN 8), starting with the prettier s
 formatting-only commit if I say yes (D8). Ask me first about D13 (run the 22-step UI walk now or keep
 it parked at the P4 acceptance step), D9 (the 28 any-warnings), D12 (drop vite 8's optional sass
 peer), D10 (npm 11 install-scripts approvals) and whether to drop the now-unused jwt-decode - Vite has
-to be stopped for that (G30). Ask me before any tag (plan 13 calls the P3 one v0.2.1) and before any
-decision on the stale Home.vue goHelp() comment.
+to be stopped for that (G30). Ask me before any tag - v0.2.1 already marks the P3 merge, so the next
+one would be P4's - and record the tag in HANDOFF 0.1 and 0.8 when one is created.
 Do not merge baseline/v0.1.1-boot3.5.16 or wip/auth-session (D4), do not start P5.
 Rules that keep burning me: never redo what docs/baseline already proves; smoke.sh / shapes.sh
 diffs are valid only between two --save files (G34); canonical hashes compare only within one harness
@@ -142,7 +145,7 @@ scripts/stack.sh handles JAVA_HOME.
 | Consequence for the tree | `master` now carries the renormalised LF blobs + `.gitattributes`, so the old churn is gone on `master`; `i/lf w/lf` for sources, `i/lf w/crlf` for `mvnw.cmd` / `script.bat` / `scriptKeycloak.bat` / `setup/dumps/backup.bat` |
 | **P1.1 merge (`a5a72da`)** | Done with the **normal** `git checkout master && git merge --no-ff p1.1/dependency-patch -F msg.txt` — `git status` stayed clean before and after, exactly as G25 predicts once the renormalised tree is on `master`. `git merge-base master p1.1/dependency-patch` was `bc370e9` (a real fast-forward was possible) but `--no-ff` was used for symmetry with P1: one merge commit per phase. Verified afterwards: `git diff --stat master p1.1/dependency-patch` empty. **Rule that survives both merges: the plumbing trick in the G25 row is only needed when the tree is already churned; keep `master` renormalised and ordinary merges work again.** |
 | **P2 merge (`c13fb60`)** | The **plainest** of the three: `git checkout master && git merge --no-ff p2/frontend-toolchain -F /tmp/msg.txt` — merge-base was `e32f9e0` = `master` (fast-forward possible) but `--no-ff` used for the one-merge-commit-per-phase symmetry. `git status` clean before and after, no EOL churn, `git diff --stat master p2/frontend-toolchain` empty → merge tree == branch tree. The dry run (`git merge-tree --write-tree --messages`) predicted exactly this: exit 0, no conflicts, same tree — **do that dry run before any merge from now on, it costs nothing and touches nothing** |
-| **P3 merge (`1d8cecb`)** | Same recipe, also uneventful: dry run `git merge-tree --write-tree --messages master p3/quasar-cleanup` → **exit 0, no conflict messages, merge tree == branch tree** (`0702ac7f6aa7…`), merge-base == `master` (`b6e7c8f`, a fast-forward was possible) but `--no-ff` used for the one-merge-commit-per-phase symmetry. `git checkout -q master` left `git status` **clean** (`i/lf w/lf`, the `*.patch` still LF, G29), then `git merge --no-ff p3/quasar-cleanup -F /tmp/msg.txt` → `1d8cecb`, `git diff --stat master p3/quasar-cleanup` **empty**, status clean after. Four phase merges in, G25 has never bitten on `master` |
+| **P3 merge (`1d8cecb`)** | Same recipe, also uneventful: dry run `git merge-tree --write-tree --messages master p3/quasar-cleanup` → **exit 0, no conflict messages, merge tree == branch tree** (`0702ac7f6aa7…`), merge-base == `master` (`b6e7c8f`, a fast-forward was possible) but `--no-ff` used for the one-merge-commit-per-phase symmetry. `git checkout -q master` left `git status` **clean** (`i/lf w/lf`, the `*.patch` still LF, G29), then `git merge --no-ff p3/quasar-cleanup -F /tmp/msg.txt` → `1d8cecb`, `git diff --stat master p3/quasar-cleanup` **empty**, status clean after. Four phase merges in, G25 has never bitten on `master`. **Then tagged: annotated `v0.2.1` → `1d8cecb`** (the tag points at the merge, not at the docs tip; its message names the gates still open) |
 
 ### 0.6 P2 — frontend toolchain, **DONE and MERGED** (`p2/frontend-toolchain`, 14 commits → `c13fb60`) (2026-10-17)
 
@@ -258,7 +261,17 @@ clean before and after (no G25 churn), `git diff --stat master p3/quasar-cleanup
 re-measured on the merged tree (typecheck 0 / lint 0-28 / build 734 ms / `pi pi-` 0 hits in `src`
 and in the new bundle `dist/assets/index-PyKkRniO.js`) and a post-merge pair
 (`smoke-20261017-postp3-anonymous.txt`, `auth-shapes-20261017-postp3-bearer.txt`) again diffs against
-the post-walk side with **line 1 only**. **No tag created** — plan §13 calls it `v0.2.1`, ask first.
+the post-walk side with **line 1 only**. **Tagged `v0.2.1`** (annotated → `1d8cecb`) after the user's
+"ok tag"; the message names the gates still open (R1 OWASP/NVD, D13 the itemised UI walk, the unused
+`jwt-decode`, D8 / D9 / D10 / D11 / D12, D3 / D6, `SECRETS.md` §2).
+
+**Post-merge follow-ups on `master`, outside the tag** (the tag points at the merge commit, which is
+the phase boundary; count them with `git log --oneline v0.2.1..master`): `76b3fe8` docs — this file's
+§0 rewrite, `MASTER_PLAN` §7.4 + §13, `docs/baseline/README.md` rows, the record's new §8, and the new
+gotcha **G40**; `d96307a` **comment-only** fix of `Home.vue goHelp()`, which still claimed "/help has
+no route yet" although `02cda91` (PR-3.2) had registered the route two commits earlier — gates
+re-measured after it (typecheck exit 0, lint exit 0 / 28 warnings, build green 695 ms); and the docs
+commit that records the tag itself (no code).
 
 **New open items P3 created:** `jwt-decode 4.0.0` is now an **unused dependency** (its only `src`
 reference lived in the comment block deleted in `02cda91`, gotcha **G38**). Dropping it means
@@ -520,9 +533,16 @@ data, G27), and `smoke-20261017-postp3-anonymous.txt` + `auth-shapes-20261017-po
 only**. Write-up: `diff-20261017-p3-verification.txt` (incl. §8, the merge result).
 
 **Docs:** `docs/HANDOFF.md` (§0 title, §0.1 rows incl. the Vite-up correction and the 61-commit
-count, §0.2 P3 row, §0.3 R2 / R7, §0.4 resume prompt rewritten for P4, §0.5 fourth merge row,
-§0.8 rewritten as "merged", new gotcha **G40**, this list) and `docs/MASTER_PLAN.md` (§7 heading,
-§7 status block, new **§7.4 P3 sign-off**, §13 merge-recipe note + UI-gate line).
+count, §0.1 tag row for `v0.2.1`, §0.2 P3 row, §0.3 R2 / R7, §0.4 resume prompt rewritten for P4,
+§0.5 fourth merge row, §0.8 rewritten as merged + tagged + the post-merge follow-ups, new gotcha
+**G40**, this list) and `docs/MASTER_PLAN.md` (§7 heading, §7 status block, new **§7.4 P3 sign-off**,
+§13 merge-recipe note + UI-gate line).
+
+**Post-merge commits on `master`, outside the tag `v0.2.1`** (`git log --oneline v0.2.1..master`):
+`76b3fe8` docs (all of the above + `docs/baseline/README.md` rows + the record's §8) and `d96307a`
+**comment-only** `fix(frontend)`: `Home.vue goHelp()` no longer claims "/help has no route yet" —
+that text predated `02cda91` (PR-3.2), which registered the route. Gates re-measured after it
+(typecheck exit 0, lint exit 0 / 28 warnings, build green 695 ms).
 
 **Still untouched on purpose after P3:** everything in `setup/dumps/`, `backend/**`, `setup/**`,
 `scripts/**`, `package.json`, `package-lock.json` (proven by `git diff --stat master

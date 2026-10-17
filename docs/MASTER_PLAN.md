@@ -88,10 +88,11 @@ NoteNode is a **pure PoC today** (single user, no tests, no CI, secrets in the r
 
 **Status as of 2026-10-17:** **P0 done** (`933ecb5`, tag `v0.1.1`) · **P1 done** (`80769d0`, tag
 **`v0.2.0-backend4`**, `docs/MASTER_PLAN.md` §5.5) · **P1.1 done and merged** (`151c987` + merge
-`a5a72da`, §5.6) · **P2 done and merged** (`p2/frontend-toolchain` → `c13fb60`, §6.1) · **P3 DONE on
-branch `p3/quasar-cleanup` (12 commits, all three PRs), not merged yet — the seven browser
-click-throughs of `docs/baseline/diff-20261017-p3-verification.txt` §5 are the open gate** · live
-handoff with what is owed: [docs/HANDOFF.md](HANDOFF.md) §0 (P3 record in **§0.8**)..
+`a5a72da`, §5.6) · **P2 done and merged** (`p2/frontend-toolchain` → `c13fb60`, §6.1) · **P3 DONE,
+merged and tagged** (`p3/quasar-cleanup`, 14 commits → `1d8cecb`, annotated tag **`v0.2.1`**, §7.4;
+all three PRs, the seven browser click-throughs of `docs/baseline/diff-20261017-p3-verification.txt` §5
+run 7/7, the one defect they found fixed in `77129ed`) · **next phase: P4, not started** · live
+handoff with what is owed: [docs/HANDOFF.md](HANDOFF.md) §0 (P3 record in **§0.8**).
 
 ---
 
@@ -303,9 +304,9 @@ P2 must shrink that list (P2.6 adds the `typecheck` script); it may not lengthen
 
 > The dependency is gone, the leftovers are not. Split into three PRs.
 
-> **Status 2026-10-17: executed and merged.** All three PRs ran on `p3/quasar-cleanup` (14 commits)
+> **Status 2026-10-17: executed, merged and tagged.** All three PRs ran on `p3/quasar-cleanup` (14 commits)
 > and `git merge --no-ff` brought them into `master` as **`1d8cecb`** (dry run first, merge tree ==
-> branch tree), **no tag created**. `pi pi-` → 0 hits in `src` and in the bundle, `Footer.vue` (D7)
+> branch tree), **annotated tag `v0.2.1` → `1d8cecb`**. `pi pi-` → 0 hits in `src` and in the bundle, `Footer.vue` (D7)
 > and `Login.vue` (D14) deleted, `/help` is a real page, one `MenuList.vue` renders `item.tooltip`
 > (D15), the `editorClass`/`assistantClass` props and the stray `:mobile-mode` binding are gone, the
 > assistant panel admits it is empty, and `Cmd`/`Ctrl` + X/C/V reach the editor again because the
@@ -397,10 +398,11 @@ UI pass, and P3 changed menus/shortcuts/routes, so the 7 P2-era checkpoints in
 unused (G38, needs Vite stopped) · **D8** prettier (41 files) · **D9** 28 `any` warnings · **D10**
 install-scripts approvals · **D11** dev-only `braces@3.0.3` · **D12** vite 8's optional `sass` peer ·
 backend **D3 / D6** · **R1** the real OWASP/NVD run · the stale "/help has no route yet" comment in
-`Home.vue goHelp()` (comment-only follow-up, awaiting the user's word). **No tag was created for this
-merge** (`v0.2.0-backend4` is still the only phase tag; plan §13 would call this one `v0.2.1` — ask
-first). Not merged on purpose: `baseline/v0.1.1-boot3.5.16` and `wip/auth-session` (**D4**). **P4 has
-not started.**
+`Home.vue goHelp()` (comment-only follow-up, awaiting the user's word). **`v0.2.1` is created** (annotated → `1d8cecb`, its message names the open gates: R1, D13,
+`jwt-decode`, D8 / D9 / D10 / D11 / D12, D3 / D6, `SECRETS.md` §2). Not merged on purpose:
+`baseline/v0.1.1-boot3.5.16` and `wip/auth-session` (**D4**). Post-merge follow-ups on `master`,
+outside the tag: `76b3fe8` (docs) and `d96307a` (comment-only `Home.vue` fix). **P4 has not
+started.**
 
 ## 8. P4 — Split `Browse.vue` (5–8 days)
 
@@ -547,8 +549,8 @@ master
 **How the branches above actually landed (corrected during execution):** nothing was squash-merged.
 Every phase is one `git merge --no-ff` commit on `master` after a `git merge-tree --write-tree`
 dry run — `933ecb5` (P0, tag `v0.1.1`), `80769d0` (P1, tag `v0.2.0-backend4`), `a5a72da` (P1.1, no
-tag), `c13fb60` (P2, no tag), **`1d8cecb` (P3, no tag)**. The phase branches are kept, so a phase
-revert is still one `git revert -m 1 <merge>`.
+tag), `c13fb60` (P2, no tag), **`1d8cecb` (P3, annotated tag `v0.2.1`)**. The phase branches are kept, so
+a phase revert is still one `git revert -m 1 <merge>`.
 
 | Gate | Rule |
 |---|---|

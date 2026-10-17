@@ -195,10 +195,10 @@ remains the user's open decision.
   cookie/JWT comment block deleted in `02cda91`. Removing it means `npm uninstall` → **Vite must be
   stopped first** (gotcha **G30**), and there is no reason to mix that into a behaviour-preserving
   P3. Bundle side is already clean: vue-tsc sees no import.
-* **New nit found while writing this record** (not fixed, awaiting the user's word): `Home.vue`
-  `goHelp()` still carries the comment "/help has no route yet (the catch-all NotFoundPage answers
-  it)", written in `57f116e` (PR-3.1) and superseded by `02cda91` (PR-3.2) two commits later. The
-  code is right, the comment is stale — a comment-only follow-up.
+* **Nit found while writing this record — FIXED after the merge in `d96307a`** (comment-only, on
+  `master`, therefore outside the tag): `Home.vue goHelp()` carried the comment "/help has no route
+  yet (the catch-all NotFoundPage answers it)", written in `57f116e` (PR-3.1) and superseded by
+  `02cda91` (PR-3.2) two commits later. The code was always right; only the comment was wrong.
 * **D8** prettier: 41 files unformatted, including the files P3 added
   (`MenuList.vue`, `HelpPage.vue`, `MenuModel.ts`, `router/index.ts`) — deliberately swept as its
   own formatting-only commit (suggested P4.0), not mixed into these commits.
@@ -222,5 +222,5 @@ remains the user's open decision.
 | Fidelity | `git diff --stat master p3/quasar-cleanup` **empty**; `git rev-parse master^{tree}` == `p3/quasar-cleanup^{tree}` == `0702ac7f6aa7…`; `git status` clean after |
 | Gates re-measured on the merged tree | `npm run typecheck` exit **0** (0 errors) · `npm run lint` exit **0** (0 errors / 28 warnings) · `npm run build` exit **0**, 734 ms · `grep -rn "pi pi-" frontend/notenode-app/src` **0** · `grep -c "pi pi-" dist/assets/index-PyKkRniO.js` **0** (the bundle hash changed with `77129ed`: `index-ChuqCzJL.js` → `index-PyKkRniO.js`, §3/§4 refer to the pre-fix bundle) · `grep -rl primevue src package.json package-lock.json` no match |
 | Post-merge payload pair | `smoke-20261017-postp3-anonymous.txt` and `auth-shapes-20261017-postp3-bearer.txt` (fresh `client_credentials`, HTTP 200) vs the post-walk side → **line 1 only**, same backend pid 31268 → the merge moved neither the backend contract nor the data state (G26/G27/G34) |
-| Tag | **none created**. `v0.2.0-backend4` remains the only phase tag; plan §13 would call this one `v0.2.1` — the user has to ask for a tag first |
+| Tag | **`v0.2.1`** (annotated) → **`1d8cecb`**, created 2026-10-17 after the user's "ok tag". `git rev-list -n1 v0.2.1` == `1d8cecb`, `git tag --points-at 1d8cecb` == `v0.2.1`. The message names what is open at this tag: **R1** OWASP/NVD, **D13** the itemised 22-step UI walk, `jwt-decode` unused, **D8 / D9 / D10 / D11 / D12**, backend **D3 / D6**, `docs/SECRETS.md` §2 — and that `baseline/v0.1.1-boot3.5.16` + `wip/auth-session` are deliberately unmerged. `v0.2.0-backend4` → `80769d0` remains the only other phase tag; still none for the P1.1 patch graph or the P2 merge |
 | Not merged on purpose | `baseline/v0.1.1-boot3.5.16` (`b132439`), `wip/auth-session` (`1be4f45`, decision **D4**) |
