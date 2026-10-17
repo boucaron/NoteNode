@@ -1,24 +1,68 @@
-# Baseline captures (P0)
+# Baseline captures (P0 harness · first snapshots taken in P1)
 
 These files define **what "unchanged" means**. Run them before and after a phase and diff.
 
 | File | What it is |
 |---|---|
 | `smoke-ui.md` | manual UI checklist — run after P1, P2, P3 and every P4 step |
-| `smoke-YYYYMMDD.txt` | HTTP probe output written by `scripts/smoke.sh --save` — **none exist yet**, see ⚠️ below |
+| `smoke-20261017-boot3.5.16-v0.1.1.txt` | **the HTTP baseline**: `scripts/smoke.sh --save` against Spring Boot 3.5.16 (`v0.1.1` + the oauth2 nesting fix) |
+| `smoke-20261017-boot4.1.1-p1.txt` | the same probe against Spring Boot 4.1.1 (`p1/spring-boot-4.1.1`) — P1 gate 3 |
+| `diff-20261017-boot3.5.16-vs-boot4.1.1.txt` | status-code diff (empty apart from the timestamp line) **plus** the transport diff (headers/bodies) |
+| `transport-20261017-*.txt` | the deeper pair: 22 GETs × 2 `Accept` types, status + selected headers + first 200 body bytes |
 | `frontend-typecheck-2026-10-17.txt` | `vue-tsc -b` error list **as it stands today** (44 errors, 11 files) — P2's starting point, must shrink to 0 and never grow |
+
+## Baseline captured 2026-10-17 (P1 gate 3) — result
+
+| Gate | Result |
+|---|---|
+| `scripts/smoke.sh` status codes, 11 anonymous probes | **identical** on 3.5.16 and 4.1.1 (all `401`, `Accept: application/json`) |
+| Boot start | both boot against the live `notenode` DB; Boot 4.1.1 = Tomcat 11.0.24, `Started CoreApplication in 3.3 s` |
+| Transport pair (`/login` body, `/logout` redirect, Keycloak authorize URL) | same status codes and same body length (579 B), **3 differences** listed below |
+
+Three differences Boot 4.1.1 introduced (all recorded, none of them a status-code change):
+
+1. `WWW-Authenticate: Bearer` → `WWW-Authenticate: Bearer resource_metadata="http://localhost:8085/.well-known/oauth-protected-resource"` (RFC 9728, Spring Security 7).
+2. **New public endpoint** `GET /.well-known/oauth-protected-resource` (and `/**`): `200` JSON on Boot 4.1.1, `401` / login-redirect on Boot 3.5.16. It is metadata only (no data), but it is a new unauthenticated surface — decide in P6 whether to keep it, and it must be added to `SecurityConfig` explicitly rather than left implicit.
+3. The OIDC authorize request now carries **PKCE**: `&code_challenge=…&code_challenge_method=S256` (Spring Security 7 default). Keycloak 26 accepts it; if the client ever registers a fixed `client authentication method` or an older IdP, re-check this.
+
+Everything else matched byte-for-byte, including the `;jsessionid=` Tomcat appends (masked in the captures).
 
 ## How to capture the HTTP baseline
 
 ```bash
-# 1. start the stack (Postgres + MinIO + Keycloak + backend)
-cd backend && mvnw spring-boot:run
+# 1. start the stack (Postgres runs as a service; MinIO + Keycloak + backend via the helper)
+scripts/stack.sh status                 # who is listening (5432 / 9000 / 8081 / 8085 / 5173)
+scripts/stack.sh start                  # MinIO -> Keycloak -> backend, logs land in logs/ (ignored)
+scripts/stack.sh stop                   # stops only processes whose image name matches the port
 
 # 2. from the repository root
 scripts/smoke.sh            # quick look, no file written
 scripts/smoke.sh --save     # writes docs/baseline/smoke-YYYYMMDD.txt
-scripts/smoke.sh --auth --cookie "SESSION=<value from your browser>"   # authenticated pass
+scripts/smoke.sh --auth --cookie "JSESSIONID=<value from your browser>"   # authenticated pass
 ```
+
+> The session cookie is **`JSESSIONID`** (Tomcat/Spring Session is not used — there is no
+> spring-session dependency). The earlier wording here said `SESSION=…`; that name never exists on
+> this backend.
+
+### How the 3.5.16 side of the pair was produced (reproducible)
+
+The baseline must come from the **old** runtime, so `v0.1.1` was run in a throw-away worktree while
+`p1/spring-boot-4.1.1` stayed checked out:
+
+```bash
+git branch baseline/v0.1.1-boot3.5.16 v0.1.1            # kept for re-creation of the baseline
+git cherry-pick 0f6a43d --baseline/v0.1.1-boot3.5.16    # the oauth2 provider nesting fix (see below)
+git worktree add ../NoteNode-baseline-wt baseline/v0.1.1-boot3.5.16
+cp backend/src/main/resources/application-dev.yaml ../NoteNode-baseline-wt/backend/src/main/resources/
+cd ../NoteNode-baseline-wt/backend && SERVER_PORT=8085 ./mvnw spring-boot:run   # v0.1.1 has no server.port
+BASE_URL=http://localhost:8085 scripts/smoke.sh --save   # v0.1.1's smoke.sh defaults to 8080
+git worktree remove --force ../NoteNode-baseline-wt
+```
+
+`SERVER_PORT=8085` is required because the port move to 8085 only exists on the P1 branch, and 8080
+on this machine belongs to an unrelated OpenAI-compatible server (gotcha G3). Nothing under
+`setup/dumps/` is touched by a worktree — the untracked dumps are not copied into it.
 
 ## ⚠️ State found during P0 (2026-10-17)
 
@@ -49,16 +93,22 @@ BASE_URL=http://localhost:8090 scripts/smoke.sh --save       # if you override N
 
 - `5432` **is** listening now (PID 7448, PostgreSQL 16, `psql` at `C:\Program Files\PostgreSQL\16\bin`);
   the server has databases `notenode`, `keycloak`, `postgres`.
-- `8081` (Keycloak), `9000` (MinIO) and `5173` (Vite) are still down, and `8080` is still PID 6900.
-  Both dependencies **are installed on this machine**, they are just not started:
-  `C:\Users\admin\Downloads\keycloak-26.0.7\keycloak-26.0.7\bin\kc.bat` (its `conf/keycloak.conf`
-  already says `db=postgres`, `http-port=8081`) and `C:\Users\admin\Downloads\minio\minio.exe`
-  (data dir `minio\storage`, which already contains `notenodebucket`).
-- The backend cannot boot yet for a **data** reason: the live `notenode` database has only
-  `note`, `note_history`, `notenode`, `notenode_history` — `notenode_attachments` is missing, so
-  Hibernate aborts with `Schema validation: missing table [notenode_attachments]`.
-  Fix with `psql -U postgres -d notenode -f setup/sql/attachmentsSchema.SQL` (or re-run
-  `setup/sql/script.bat`, which now applies it too).
+- `8081` (Keycloak) and `9000` (MinIO) are **up now** — started manually during this session
+  (`scripts/stack.sh` automates it). Keycloak 26.0.7 (`kc.bat start-dev`, its `conf/keycloak.conf`
+  already says `db=postgres`, `http-port=8081`) joined the existing `keycloak` database cleanly: the
+  Liquibase `databasechangelog` tops out at `26.0.6-34013`, so there was **no schema-version clash**.
+  MinIO (`C:\Users\admin\Downloads\minio\minio.exe server storage`, data dir already holds
+  `notenodebucket`) was started with the root credentials read from the ignored
+  `application-dev.yaml`. `5173` (Vite) is still down; `8080` is still PID 6900 (not ours).
+- The blocker that stopped the backend from booting was **not** the missing table: 
+  `notenode_attachments` **is present now** (`\dt` shows `note`, `note_history`, `notenode`,
+  `notenode_attachments`, `notenode_history`, with the `idx_notenode_attachments_is_deleted` index and
+  `SELECT/INSERT/UPDATE/DELETE` granted to role `notenode`). The real blocker was a config bug
+  introduced by the P0 placeholder rewrite: `spring.security.oauth2.client.provider` had been nested
+  next to `client:` instead of under it, so Boot aborted with
+  `Provider ID must be specified for client registration 'keycloak'` (`application.yaml` line 56).
+  Fixed in `0f6a43d` — and it had to be cherry-picked onto `v0.1.1` before the old runtime would boot
+  at all, which proves it is a **P0 regression, not a Boot 4 regression**.
 
 ## Frontend baseline (P2 starting point, 2026-10-17)
 
@@ -78,6 +128,12 @@ into a gate, and P3 must fix the `Login.vue` / session-store hole.
 
 `/browse` requires a Keycloak session. To probe authenticated routes:
 
-1. log in through the browser (`http://localhost:5173/browse` → Keycloak),
-2. copy the `SESSION` cookie (DevTools → Application → Cookies),
-3. `scripts/smoke.sh --auth --cookie "SESSION=..." --save`.
+1. make sure the Keycloak client `notenode_backend` lists `http://localhost:8085/*` (Valid redirect
+   URIs) and `http://localhost:8085` (Web origin) — see the box above,
+2. log in through the browser (`http://localhost:5173/browse` → Keycloak),
+3. copy the `JSESSIONID` cookie (DevTools → Application → Cookies),
+4. `scripts/smoke.sh --auth --cookie "JSESSIONID=..." --save`.
+
+`scripts/smoke.sh --auth` sends the cookie as-is, so any session cookie works; on this backend the
+name is `JSESSIONID`. Authenticated probes must be diffed against an authenticated baseline —
+an anonymous snapshot only proves the security filter chain is unchanged.
