@@ -8,7 +8,7 @@
 > [baseline/smoke-ui.md](baseline/smoke-ui.md) (the 22-step walk),
 > [baseline/diff-20261017-p2-verification.txt](baseline/diff-20261017-p2-verification.txt) (the 7
 > P2-era UI checkpoints).
-> Status line (update it at every step): **`Stage 3 (deps window) + 3b (vitest harness) DONE - built output proven byte-identical (dist tree hash 013c105859cc16bd before == after) · Stage 0 (D13 walk) CLOSED 2026-10-17 21:4x: 19/22 OK + 3 FAIL (steps 11/13/20 = D-1/D-2/D-3, all pre-existing) - the 19 OK cells are a USER BATCH ACCEPTANCE, read the "Evidence level" section of ui-walk-20261017-p4-pre.txt before quoting them - the post-walk pair is taken and IS the P4 reference chain (3 probes moved, all data) - both probe fixtures survived - **Vite UP on 5173 (the pid churns: 30552 -> 17744 -> 18796, re-read `scripts/stack.sh status`, never trust a recorded pid)** - **P4.fix-1 (D-2) DONE and re-checked: `ae61b07` + `69083c7`, then the user re-walked step 13 alone (Vite up) and reported it OK** - **P4.fix-2 (D-3) DONE, MEASURED and RE-WALKED OK by the user (walk step 20, 23:1x, Vite up): `29cba0e` (Browse.vue rebuilds the editor when the active layout crosses 768px) + `9592c9d` (the `p4.fix2-anonymous`/`p4.fix2-bearer` pair); gates 0 / 0-28 / 0 / 0 / 0 on both, every capture line 1 only; a 23:19 pair proves the step-20 re-walk wrote no data** - **31 post-tag commits at the 2026-10-18 00:1x close, recount with `git log --oneline v0.2.1..HEAD`** - **D12b / D16 / the `src/mappers` question ANSWERED (§B)** - **D-2 AND D-3 NOW CLOSED on user evidence; the only FAIL left in the walk sheet is step 11 (D-1), fixed for real by P4.4's treeStore + treeOps (R5)** -> P4.0d **DONE `1b66a00`** (`git mv src/services → src/api/endpoints`, `src/mappers` stays; rename similarity 100/100/96/91/77 % and all 8 changed line pairs are import specifiers) -> P4.0e **DONE `939db0e`** (`src/api/client.ts` = `baseURL '/api'` + `withCredentials`, no interceptor; endpoints + router guard on it; `src/api/client.test.ts` proves the 8 composed paths so a `/api/api/` prefix bug cannot hide behind green gates; **the user browser-verified it before the commit was made**) -> P4.1 **DONE `31a614b` + the `p4.1` pair** (`src/features/ui/useMenu.ts` holds the 5 groups / 19 entries moved **verbatim**; `useMenu.test.ts` pins the 19 (group,label,icon,tooltip) tuples in order and which handler each command calls; `Browse.vue` 2165 → 2038; **the user's menu browser pass (bar AND drawer) came BEFORE the commit; the pair moved on the header line only, on both sides**) -> **next: P4.2** (layout panels + `uiStore`) -> P4.3...P4.8...`**
+> Status line (update it at every step): **`Stage 3 (deps window) + 3b (vitest harness) DONE - built output proven byte-identical (dist tree hash 013c105859cc16bd before == after) · Stage 0 (D13 walk) CLOSED 2026-10-17 21:4x: 19/22 OK + 3 FAIL (steps 11/13/20 = D-1/D-2/D-3, all pre-existing) - the 19 OK cells are a USER BATCH ACCEPTANCE, read the "Evidence level" section of ui-walk-20261017-p4-pre.txt before quoting them - the post-walk pair is taken and IS the P4 reference chain (3 probes moved, all data) - both probe fixtures survived - **Vite UP on 5173 (the pid churns: 30552 -> 17744 -> 18796, re-read `scripts/stack.sh status`, never trust a recorded pid)** - **P4.fix-1 (D-2) DONE and re-checked: `ae61b07` + `69083c7`, then the user re-walked step 13 alone (Vite up) and reported it OK** - **P4.fix-2 (D-3) DONE, MEASURED and RE-WALKED OK by the user (walk step 20, 23:1x, Vite up): `29cba0e` (Browse.vue rebuilds the editor when the active layout crosses 768px) + `9592c9d` (the `p4.fix2-anonymous`/`p4.fix2-bearer` pair); gates 0 / 0-28 / 0 / 0 / 0 on both, every capture line 1 only; a 23:19 pair proves the step-20 re-walk wrote no data** - **post-tag commit count: 22 at the 23:2x close, 28 at the 23:5x close of 2026-10-17, and it grows by two or three per step after that - always `git log --oneline v0.2.1..HEAD` (G40), never a number copied from here** - **D12b / D16 / the `src/mappers` question ANSWERED (§B)** - **D-2 AND D-3 NOW CLOSED on user evidence; the only FAIL left in the walk sheet is step 11 (D-1), fixed for real by P4.4's treeStore + treeOps (R5)** -> P4.0d **DONE `1b66a00`** (`git mv src/services → src/api/endpoints`, `src/mappers` stays; rename similarity 100/100/96/91/77 % and all 8 changed line pairs are import specifiers) -> P4.0e **DONE `939db0e`** (`src/api/client.ts` = `baseURL '/api'` + `withCredentials`, no interceptor; endpoints + router guard on it; `src/api/client.test.ts` proves the 8 composed paths so a `/api/api/` prefix bug cannot hide behind green gates; **the user browser-verified it before the commit was made**) -> P4.1 **DONE `31a614b` + the `p4.1` pair** (`src/features/ui/useMenu.ts` holds the 5 groups / 19 entries moved **verbatim**; `useMenu.test.ts` pins the 19 (group,label,icon,tooltip) tuples in order and which handler each command calls; `Browse.vue` 2165 → 2038; **the user's menu browser pass (bar AND drawer) came BEFORE the commit; the pair moved on the header line only, on both sides**) -> **next: P4.2** (layout panels + `uiStore`) -> P4.3...P4.8...`**
 
 ---
 
@@ -393,8 +393,9 @@ on 5173** (started by the user for the walk re-checks and the `P4.1` menu pass; 
 this close — the rule is not to quote one but to re-read `scripts/stack.sh status` every session;
 stop it before any
 `npm install`/`uninstall`/`ci`, G30) · 8080 foreign 6900).
-**Count the post-tag commits with `git log --oneline v0.2.1..HEAD` (G40); 22 at the 23:2x close, 28 at the
-23:5x close, 31 at this 00:1x close — always recount.**
+**Count the post-tag commits with `git log --oneline v0.2.1..HEAD` (G40). The stable ones are 22 at the
+23:2x close and 28 at the 23:5x close of 2026-10-17; every number written for a later close is already stale
+by the commit that writes it, so recount - `P4.1` alone added three.**
 
 **`P4.1` (menus) is DONE — `31a614b` + the `p4.1` capture pair commit. The resume point is now `P4.2`.**
 What shipped: `src/features/ui/useMenu.ts`
@@ -432,6 +433,13 @@ wrong message on the right tree — no gate notices that, `git status` looked fi
 correct. Fixed with `git commit --amend` and the gates re-measured afterwards (G40). **From now on:
 commit-message files go under the git-ignored `logs/` (this one is `logs/msg_p41.txt`), never `/tmp`, and
 `head -1` them before committing.**
+
+**Where the DONE/REMAINING view lives:** the `docs(handoff+plan)` commit on this branch tip rewrote
+`HANDOFF` §0.3 (its header, a new row **R8** = the P4 DONE/REMAINING list in the fixed order, R7 and the
+"Stack right now" paragraph, plus the file title and the §0 heading) so a session that starts from HANDOFF —
+not from this file — cannot come away with the P3-era picture ("P4 not started", "Vite DOWN"). Counts are no
+longer written as "at this close" anywhere: only 22 (23:2x) and 28 (23:5x) of 2026-10-17 are stated as facts,
+everything later is "recount with `git log --oneline v0.2.1..HEAD`" (G40).
 
 **`P4.fix-1` (decision D18, defect D-2) is COMMITTED, MEASURED and was then re-walked OK by the user.**
 Two commits: **`ae61b07`** `fix(frontend):` = the `watch(selectedHistoryEntry, …,
@@ -685,7 +693,7 @@ JAVA_HOME; leave backend pid 31268 alone unless a restart is truly needed.
 ```text
 Read docs/P4-PLAN.md: section K is the cut point, section I the running log, R the rulebook, F the gate
 recipes. Branch p4/split-browse (stay on it, G25), NO REMOTE. Tree CLEAN. Count post-tag commits with
-`git log --oneline v0.2.1..HEAD` (G40) - 31 at the 2026-10-18 00:1x close, always recount.
+`git log --oneline v0.2.1..HEAD` (G40) - 28 at the 2026-10-17 23:5x close plus the P4.1 cluster, always recount.
 DONE: Stage 0 (the 22-step walk: 19 OK + 3 FAIL = D-1/D-2/D-3, all pre-existing; the 19 OK are a USER
 BATCH so the acceptance walk must be per-step with evidence), Stage 1 (branch cut), Stage 2 P4.0 prettier
 (format:check green for the first time; NOT bundle-neutral = G41), P4.0b deps, P4.0c vitest harness,
@@ -742,7 +750,7 @@ tip, and keep the rule that governs every step from here: a change to how a requ
 built is invisible to typecheck / lint / build / format / the backend capture pair, so get the browser check
 (or a test that composes the thing) BEFORE committing, then take the capture pair (line 1 only, or name the
 moved probe as DATA, G27), then commit, then re-measure gates + dist, then fill the section I row.
-P4.2 = showSidebar/sidebarWidth/resize handlers/toggleSidebar/toggleAssistant/mobileMode/mobileMenuOpen
+P4.2 (showSidebar/sidebarWidth/resize handlers/toggleSidebar/toggleAssistant/mobileMode/mobileMenuOpen
 /font handlers/day-night -> features/navigation/useLayoutPanels.ts + stores/uiStore.ts owning isDark; isDark
 is ALSO re-declared by HistoryDialog - one source, one direction; the document resize listeners must be
 removed on unmount; 0 any) -> P4.3 search (5 any: SearchBar 3 + SuggestionItem 2; the FTS flow stays one
