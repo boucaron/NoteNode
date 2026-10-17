@@ -86,6 +86,8 @@ NoteNode is a **pure PoC today** (single user, no tests, no CI, secrets in the r
 
 **Recommended order:** P0 → (P1 ∥ P2) → P3 → P4 → P5 → P6 → P7 → P8.
 
+**Status as of 2026-10-17:** **P0 done** (`933ecb5`, tag `v0.1.1`) · **P1 done** (`80769d0`, tag **`v0.2.0-backend4`**, `docs/MASTER_PLAN.md` §5.5) · **P1.1 done and merged** (`151c987` + merge `a5a72da`, §5.6) · **P2 is next but starts only when the user asks** · live handoff with what is owed: [docs/HANDOFF.md](HANDOFF.md) §0.
+
 ---
 
 ## 4. P0 — Repo hygiene & safety net (1 day, do this first)
@@ -219,7 +221,7 @@ NoteNode is a **pure PoC today** (single user, no tests, no CI, secrets in the r
 
 **To finish P1:** ~~(1) OWASP `clean verify`~~ deferred by the user (OSV substitute), ~~(2) saved Boot-4.1.1 authenticated `smoke.sh --auth --save` snapshot~~ **done 2026-10-17 16:57**, gate 4 accepted as a quick basic pass, ~~(3) decide the patch round~~ → **after** the tag, ~~(4) merge + tag~~ → done with this commit. Already closed since §5.5 was first written: `attachmentsSchema.SQL`/the stack, Keycloak 8085 redirect URIs, the client secret (G20), the anonymous pair, the transport pair, the Bearer pair, the session-cookie payload pair **and the session-cookie status pair**. What P1 leaves open on purpose: **OWASP gate 1** (needs `NVD_API_KEY`), the **itemised 22-step `smoke-ui.md`** (owed at P2), **D3/D4/D6** decisions, and **B′ / P1.1** (next commit, after the tag).
 
-### 5.6 P1.1 — dependency patch round, landed **after** the tag (2026-10-17, branch `p1.1/dependency-patch`)
+### 5.6 P1.1 — dependency patch round, landed **after** the tag (2026-10-17, `p1.1/dependency-patch` `151c987` → merged into `master` as `a5a72da`)
 
 `v0.2.0-backend4` deliberately marks the graph every `docs/baseline` capture was measured on. This is the
 separate, own-commit round that patches it (user decision: after the tag, "we will have to upgrade anyway").

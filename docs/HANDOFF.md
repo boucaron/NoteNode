@@ -17,14 +17,15 @@
 
 | Item | Value |
 |---|---|
-| HEAD | branch **`p1.1/dependency-patch`** (cut from `master` after the tag; carries the P1.1 `pom.xml` patch + its evidence), working tree **clean**, no remote |
-| `master` | **`80769d0`** = the P1 merge (see §0.5; before it `03febdd` = `chore/repo-hygiene` merged `--no-ff` → `933ecb5`, tagged **`v0.1.1`**) + the P1 sign-off docs commit `bc370e9`; **P1.1 is not merged yet** |
-| tag | **`v0.2.0-backend4`** → `80769d0` (annotated; the message records the two gates left open on purpose) |
+| HEAD | branch **`master`** = **`a5a72da`** (merge of `p1.1/dependency-patch`, see §0.5), working tree **clean**, no remote |
+| `master` | `a5a72da` (P1.1 merge) ← `bc370e9` (P1 sign-off docs) ← **`80769d0`** (P1 merge, see §0.5) ← `03febdd` ← `933ecb5` (= `chore/repo-hygiene` merged `--no-ff`, tagged **`v0.1.1`**) |
+| tag | **`v0.2.0-backend4`** → `80769d0` (annotated; the message records the two gates left open on purpose). **No tag for the patched graph** — user decision 2026-10-17 |
+| `p1.1/dependency-patch` | `151c987`, **fully merged** — `git diff master p1.1/dependency-patch` is **empty** |
 | `p1/spring-boot-4.1.1` | `97b8bdb`, fully merged — `git diff p1/spring-boot-4.1.1 master` is **empty** (the merge tree == the branch tree) |
 | baseline tag | `v0.1.0-baseline` = `89560d5` |
 | parked WIP | branch **`wip/auth-session`** = `1be4f45` (`LogController`, `MinioController`, `SessionTimeoutDialog.vue`, `cookieTools.ts`) |
 | baseline branch (new) | **`baseline/v0.1.1-boot3.5.16`** = `b132439` = `v0.1.1` + cherry-pick `0f6a43d`; the recipe that produced the Boot-3.5.16 side of the baseline pair |
-| commits since `v0.1.1` | `git rev-list --count v0.1.1..v0.2.0-backend4` = **25** (24 branch commits + the merge commit; `git log --oneline v0.1.1..v0.2.0-backend4`): `87fdffa` Boot 4.1.1 · `56a3413` §5.3 cleanups · `a406dab` script.bat · `dbfc59b`+`36e211f`+`bc8d184` EOL · `c10a655`+`b6de46b`+`fd538df` docs · `63a3c14` port 8080→8085 · `f20c07a` §0 handoff · `0f6a43d` **oauth2 provider nesting fix** · `a283a2c` **stack.sh** · `b1b1544` anonymous+Bearer baseline pair · `3584539` §0 rewrite · `d110f1b` stack.sh guard fix · `f2ea771` Bearer pair docs · `a61a028` **shapes.sh** · `c022906` **session-cookie pair** · `f030894` gate-3 docs + G22 · `af3c24b` **osv-scan.py** (G23/G24) · the 16:57 authenticated **status-pair** capture `a3b1e69` · `97b8bdb` gate-4 acceptance · **`80769d0` the P1 merge** |
+| commits since `v0.1.1` | `git rev-list --count v0.1.1..HEAD` = **28** (`git log --oneline v0.1.1..HEAD`): 24 branch commits (from `87fdffa` Boot 4.1.1 to `97b8bdb` gate-4 acceptance, list in the previous version of this row) · `80769d0` P1 merge · `bc370e9` P1 sign-off docs · `151c987` **P1.1 patch round** · `a5a72da` **P1.1 merge** | `87fdffa` Boot 4.1.1 · `56a3413` §5.3 cleanups · `a406dab` script.bat · `dbfc59b`+`36e211f`+`bc8d184` EOL · `c10a655`+`b6de46b`+`fd538df` docs · `63a3c14` port 8080→8085 · `f20c07a` §0 handoff · `0f6a43d` **oauth2 provider nesting fix** · `a283a2c` **stack.sh** · `b1b1544` anonymous+Bearer baseline pair · `3584539` §0 rewrite · `d110f1b` stack.sh guard fix · `f2ea771` Bearer pair docs · `a61a028` **shapes.sh** · `c022906` **session-cookie pair** · `f030894` gate-3 docs + G22 · `af3c24b` **osv-scan.py** (G23/G24) · the 16:57 authenticated **status-pair** capture `a3b1e69` · `97b8bdb` gate-4 acceptance · **`80769d0` the P1 merge** |
 | remote | none (`git remote -v` empty) — nothing has ever been pushed |
 | running stack | Postgres 5432 (pid 7448, service `postgresql-x64-16`, **server 16.8**) · MinIO 9000 (24984) · Keycloak 8081 (23732, `kc.bat start-dev`) · **backend 8085 = pid 31268 (Boot 4.1.1, Tomcat 11.0.27 after P1.1 — the frozen 20261017 baselines were measured on 11.0.24)** · Vite 5173 (17216) — started with `scripts/stack.sh start`, logs in ignored `logs/` · 8080 still the foreign server · worktrees: only this one (`git worktree list`) |
 
@@ -58,76 +59,63 @@
 | **Gate 3 completed with the authenticated STATUS pair + a reproducibility re-capture (16:57)** | `smoke-20261017-authsession-boot4.1.1-p1.txt` (`scripts/smoke.sh --auth --save`, fresh browser login on the current 4.1.1 JVM) diffed against `smoke-20261017-authsession-boot3.5.16-v0.1.1.txt` → `diff` **exit 0**, empty: `200`×7 + `404`×4 on both runtimes (`diff-20261017-authsession-smoke-…txt`). The shapes probe was re-run in the same minute on a **different JVM and a different session** (the 15:47 cookie had died with the 15:56 restart — a stale `JSESSIONID` now provably answers `401`, same as anonymous) and reproduced every `bytes`/`canonical_sha256` exactly: `git diff` of that file = **1 line, the capture timestamp only** → the harness is reproducible, not a one-off snapshot |
 | **Gate 4 is PARTIAL — ACCEPTED as such by the user (2026-10-17), tag carries the caveat** | The user’s report was “basic UI ok, super quick check” — a fast happy-path smoke after a real login, **no per-step report for steps 1–22** of `docs/baseline/smoke-ui.md`. Steps 5–21 (node CRUD, double-save skip, history dialog, upload + SHA dedup, attachments dialog, FTS search, dark mode/font, mobile, rich blocks) are **unverified on Boot 4.1.1**. Noted here so P2 does not mistake a real gap for a regression. **Decision: the user accepted this quick pass — "not a big deal, we will have to upgrade anyway" — so gate 4 closes as PARTIAL and the itemised walk is owed at the P2 checklist run, which `smoke-ui.md` requires anyway** |
 | **P1.1 dependency patch round DONE on `p1.1/dependency-patch`** (2026-10-17, after the tag) | `pom.xml`: `tomcat.version 11.0.24→11.0.27`, `jackson-bom.version 3.1.5→3.1.7`, `jackson-2-bom.version 2.21.5→2.21.7`, `<bouncycastle.version>1.86` + explicit `org.bouncycastle:bcprov-jdk18on` (transitive from MinIO 8.6.0, not Boot-managed). `clean verify -Ddependency-check.skip=true` **BUILD SUCCESS**; `dependency:list` 118 runtime coordinates with exactly those versions; `osv-scan.py` **0 affecting / 0 HIGH-CRITICAL blocking** (was 21/16 over 6); backend restarted on `Starting Servlet engine: [Apache Tomcat/11.0.27]`, `Started CoreApplication in 3.144 s`; anonymous gate 3 identical (`smoke-20261017-boot4.1.1-p1-patched.txt`, exit 0 against both sides); **true A/B against the old graph** run from a throw-away worktree (`../NoteNode-wt-11024`, removed) → `auth-shapes-20261017-boot4.1.1-p1-{unpatched,patched}-bearer.txt` diff **empty (exit 0)**. Evidence + caveats: `docs/baseline/diff-20261017-p1.1-ab-tomcat-11.0.24-vs-11.0.27.txt`, `MASTER_PLAN.md` §5.6, new gotchas **G26**/**G27** |
+| **P1.1 merged into `master` — `a5a72da` (`--no-ff`), no new tag** (2026-10-17, user: “OWASP will be later, just merge”) | `git checkout master && git merge --no-ff p1.1/dependency-patch`. No EOL churn this time (`master` already carries the renormalised LF blobs, `git status` stayed clean — the G25 problem only exists on the pre-renormalisation side). `git diff --stat master p1.1/dependency-patch` **empty** after the merge; merge message lists the four versions and every re-verification result, including the tag decision (`v0.2.0-backend4` stays on the unpatched graph) |
 | **B″ CLOSED — authenticated session-cookie half on the patched graph (17:17)** | Fresh login on Tomcat 11.0.27 (`/check-auth` 200 with the cookie, 401 anonymous). Status: `smoke-20261017-p1.1-authsession-boot4.1.1.txt` vs the frozen 3.5.16 table → **exit 0**. Payloads: `auth-shapes-20261017-boot4.1.1-p1.1-authsession.txt` → only the two data-drift probes moved (G27) vs the pre-patch capture, and **identical** (codes/bytes/hashes/keys) to the Bearer capture on the same process except `/check-auth` (D3). Write-up `diff-20261017-p1.1-authsession-recheck.txt` |
 | Frontend baseline captured | `docs/baseline/frontend-typecheck-2026-10-17.txt`: `npm run build` **red** (44 `vue-tsc` errors, 11 files), `npx vite build` **green** (~0.8 s) |
 | Local machine mapped | Postgres 16 **up**; Keycloak 26.0.7 + MinIO **installed and now started**; 8080 = unrelated OpenAI-compatible server (PID 6900), left alone |
 
-### 0.3 REMAINING ⬜ — what is left, in order
+### 0.3 REMAINING ⬜ — what is actually left (rewritten 2026-10-17, after `a5a72da`)
+
+> Everything that used to be in this table and is **not** listed below is **DONE** — see §0.2.
+> P1 and P1.1 are closed and merged; nothing in the backend is pending verification.
 
 | # | Task | Who | Status / detail |
 |---|---|---|---|
-| **A** | ~~Sync the Keycloak client secret into the ignored `application-dev.yaml`~~ | **user** | **DONE 2026-10-17 15:43** — regenerated in Keycloak, pasted by the user, verified with `client_credentials` (HTTP 200) and a real browser login. G20 closed |
-| **B** | P1 gate 1 with the **real** OWASP run | agent, needs `NVD_API_KEY` | **DEFERRED by the user (no key available yet).** `./mvnw clean verify -Ddependency-check.skip=true` = **BUILD SUCCESS** (4.7 s, 81 MB boot jar, no test sources). Substituted today by the keyless OSV probe (see the DONE row below and gotcha **G23**). Keyless OWASP *is* possible — this machine reaches `services.nvd.nist.gov` — but the first run downloads the whole NVD feed and is rate limited |
-| **B″ CLOSED — the authenticated session-cookie half re-captured on the patched graph (17:17)** | Fresh login on the Tomcat 11.0.27 backend, liveness gate `/check-auth` = **200** with the cookie / `401` anonymous. `smoke-20261017-p1.1-authsession-boot4.1.1.txt` vs the frozen Boot-3.5.16 status table → **diff exit 0** (`200`×7 + `404`×4). `auth-shapes-20261017-boot4.1.1-p1.1-authsession.txt` vs the pre-patch Boot-4 capture → only the two **data-drift** probes moved (G27); vs the Bearer capture on the same process → **identical** on all 10 probes (codes, bytes, canonical hashes, key sets), only `/check-auth` differs by design (`200`/30 B cookie vs `401`/52 B Bearer, D3). Write-up: `diff-20261017-p1.1-authsession-recheck.txt` |
-| **B′** | ~~P1.1 dependency patch round~~ `tomcat 11.0.27`, `jackson-bom 3.1.7`, `jackson-2-bom 2.21.7`, `bcprov-jdk18on 1.86` | agent | **DONE 2026-10-17 on `p1.1/dependency-patch`, AFTER the tag (user decision)** — own commit, own re-verification: `clean verify -Ddependency-check.skip=true` BUILD SUCCESS, `dependency:list` confirms the four versions, `osv-scan.py` **0 affecting / 0 blocking** (`deps-osv-20261017-boot4.1.1-p1-patched-final.txt`), backend restarted on `Apache Tomcat/11.0.27`, anonymous gate 3 identical, and a true **A/B** (same harness + same data, 11.0.24 worktree vs 11.0.27) diffs **empty**. Full write-up: `MASTER_PLAN.md` §5.6 + `diff-20261017-p1.1-ab-tomcat-11.0.24-vs-11.0.27.txt`. **Not merged into `master` yet** (needs your go) |
-| **B″** | ~~Session-cookie half of gate 3 re-captured on the patched graph~~ | agent + user | **CLOSED 2026-10-17 17:17** — fresh login, new label `boot4.1.1-p1.1-authsession`, status table diffs **exit 0** against Boot 3.5.16, payloads identical to the Bearer capture on the same process (only `/check-auth` differs by design) and only the two data-drift probes moved vs the pre-patch capture. See `diff-20261017-p1.1-authsession-recheck.txt` |
-| **B‴** | Merge `p1.1/dependency-patch` (its tip commit) into `master` + decide a follow-up tag | agent, on your go | Everything is verified, the branch is **not** merged yet. `v0.2.0-backend4` marks the UNPATCHED graph on purpose; if you want the patched state tagged, name it (e.g. `v0.2.1-deps`) and say whether it belongs on the merge commit or on the patch commit itself |
-| **C** | Authenticated **session-cookie** pass (gate 3) + gate 4 UI check | agent + user | **C-half 1 DONE (`c022906`)**, **C-half 2 DONE 2026-10-17 16:57**: the authenticated `smoke.sh --auth --save` status table is captured on Boot 4.1.1 and diffs **empty (exit 0)** against the 3.5.16 side, and the shapes probe reproduced byte-for-byte on a new JVM/session. **Still owed:** the itemised 22-step `docs/baseline/smoke-ui.md` report (gate 4) — only a quick basic pass has been reported so far, so gate 4 stays open; `smoke-ui.md` is re-run after P2/P3 anyway |
-| **C′** | ~~Restore `setup/dumps/nodenode_backup` (42 MB) into Postgres~~ — **deferred by the user** | user + agent | Not a P1 task, but the finding is recorded: every dump in `setup/dumps/` is archive **version 1.16 = PostgreSQL 17** (`restore.sql` header: "Dumped from database version 17.5"), while this machine runs **16.8** and has no other Postgres → the local `pg_restore` refuses them (`unsupported version (1.16)`) and local `psql` does not know `\restrict`. See new gotcha **G22**. Restoring would also replace the fixture data every `docs/baseline` hash depends on → re-capture baselines after any restore |
-| **D** | Close P1: `git checkout master && git merge --no-ff p1/spring-boot-4.1.1` + `git tag -a v0.2.0-backend4` | agent | **DONE 2026-10-17** (see §0.5 for the resulting state). `baseline/v0.1.1-boot3.5.16` (`b132439`) was **not** merged — it exists only to reproduce the Boot-3.5.16 baseline. The tag message records the two gates that are still open on purpose: OWASP gate 1 (no `NVD_API_KEY`) and the itemised 22-step UI walk (accepted as a quick basic pass) |
-| **E** | P2 — **only when the user asks** | agent | Quasar 2.35.1 / Vite 8.3.4 / @quasar/vite-plugin 2.0.2 / Pinia 4.1.0 / vditor 3.11.3 + P2.6 `npm run typecheck`; starting number **44 errors**, must shrink, never grow |
-| **F** | Still owed from P0 | user | `docs/SECRETS.md` §2 rotation list (item 2 is half-done: the realm secret was rotated 2025-04-01, the local file was never updated — see A); decide on `git filter-repo --path setup/dumps --invert-paths` before any remote exists (dumps stay on disk, untracked, never delete/move them, G7); decision **D4** (parked `LogController`/`MinioController` on `wip/auth-session`); decision **D6** (new public `/.well-known/oauth-protected-resource`); **D3** footnote (`/check-auth` Bearer contract changed 302→401) |
+| **R1** | **OWASP gate 1** with the real NVD run | agent, needs `NVD_API_KEY` | **DEFERRED by the user 2026-10-17 (“OWASP will be later”)** — do **not** start the keyless download. Recipe when a key exists: `export NVD_API_KEY=…` then `cd backend && ./mvnw clean verify` (plugin 13.0.0, `failBuildOnCVSS=7`, the `nvd-api-key` profile picks the key up automatically). Current substitute = `scripts/osv-scan.py` (gotcha **G23**): on the merged graph **0 affecting / 0 HIGH-CRITICAL**, on the old 3.5.16 graph still 14 HIGH/CRITICAL — so if you ever claim “the vulnerability scan passed”, name the tool |
+| **R2** | The **itemised 22-step** `docs/baseline/smoke-ui.md` report (gate 4) | user (agent records it) | Accepted as a **quick basic pass** for `v0.2.0-backend4`; the tick-list is owed at the P2 checklist run. Steps 5–21 (node/note CRUD, double-save skip, history, upload + SHA dedup, attachments dialog, FTS search, dark mode/font, mobile, rich blocks) are **unverified under Boot 4.1.1 / Hibernate 7.4.5 / Jackson 3** |
+| **R3** | **P2 — frontend toolchain, ONLY when the user asks** | agent | Quasar 2.35.1 · Vite 8.3.4 · @quasar/vite-plugin 2.0.2 · Pinia 4.1.0 · vditor 3.11.3 + P2.6 `npm run typecheck`. Starting number **44 errors** (`docs/baseline/frontend-typecheck-2026-10-17.txt`), must shrink, never grow. P2 also needs a **fresh baseline pair** on the current graph (Tomcat 11.0.27, Jackson 3.1.7 / 2.21.7) because the 20261017 payload captures are **data-stale** (gotcha **G27**) |
+| **R4** | Decisions owed by the user | user | **D3** (`/check-auth` on Bearer changed `302`→`401` in `56a3413`; SPA path unaffected — accept or restore), **D4** (`LogController` / `MinioController` parked on `wip/auth-session`; today they answer `404`), **D6** (Boot 4 opens `GET /.well-known/oauth-protected-resource` publicly — keep or lock down in `SecurityConfig`), and `docs/SECRETS.md` §2 rotation items still open |
+| **R5** | Remote / history decision | user | `git remote -v` is still **empty**, nothing has ever been pushed. If a remote is ever added: `git filter-repo --path setup/dumps --invert-paths` first (burned values are in history), the dumps stay on disk untracked, never delete or move them (**G7**) |
+| **R6** | `setup/dumps/` cannot be restored on this machine | user + agent | Deferred by the user. All four dumps are archive **version 1.16 = PostgreSQL 17.5**, this box has only **16.8** → `pg_restore: unsupported version (1.16)`, `psql` 16.8 has no `\restrict` (**G22**). `nodenode_backup` (42 MB) is the rich dataset. If it is ever restored (needs a PG 17 cluster), **every `docs/baseline` capture must be re-run** |
+| **R7** | P3 → P8 not started | agent, on your go | P3 PrimeVue→Quasar cleanup (3 PRs), P4 split `Browse.vue` (9 PRs), P5 data/API correctness, P6 delivery+quality (tests, actuator, flyway), P7 vditor 4 / MinIO 9 spikes, P8 features. Gates and ordering in `docs/MASTER_PLAN.md` §13 |
 
-**Stack right now:** Postgres 5432 (7448, PG 16.8) · MinIO 9000 (24984) · Keycloak 8081 (23732) · **backend 8085 (31268, Boot 4.1.1 / Tomcat 11.0.27 after P1.1)** · Vite 5173 (17216) · 8080 foreign (6900). `scripts/stack.sh status|start|stop|logs`. The 3.5.16 worktree used for the authenticated pair is **gone**, and so is the P1.1 A/B worktree `../NoteNode-wt-11024` (`git worktree list` shows only this one); recreate either with the recipes in `docs/baseline/README.md`.
+**Stack right now:** Postgres 5432 (7448, PG 16.8) · MinIO 9000 (24984) · Keycloak 8081 (23732) · **backend 8085 (31268, Boot 4.1.1 / Tomcat 11.0.27)** · Vite 5173 (17216) · 8080 foreign (6900). `scripts/stack.sh status|start|stop|logs`. `git worktree list` shows only this worktree — the 3.5.16 baseline worktree and the P1.1 A/B worktree (`../NoteNode-wt-11024`) were both removed; recipes live in `docs/baseline/README.md`.
 
-**How the two sides of every baseline are made** (do not try to re-run the old runtime by switching
-branches in this worktree — it triggers the EOL churn of G17): `docs/baseline/README.md` §“How the
-3.5.16 side of the pair was produced” — `git worktree add ../NoteNode-baseline-wt
-baseline/v0.1.1-boot3.5.16`, copy `application-dev.yaml` into it, `SERVER_PORT=8085 ./mvnw
-spring-boot:run`, probe, `git worktree remove --force`.
-
+**How the two sides of every baseline are made** (never by checking out the old runtime in this worktree — that is G17 churn): `docs/baseline/README.md` §“How the 3.5.16 side of the pair was produced”.
 
 ### 0.4 Resume prompt (paste this in a fresh session)
 
 ```text
-Read docs/HANDOFF.md §0 (RESUME POINT) first, then docs/MASTER_PLAN.md §5.5 (P1 status) and §6 (P2).
-State: P1 is CLOSED (master = 80769d0 merge of p1/spring-boot-4.1.1, annotated tag v0.2.0-backend4,
-tree clean, no remote, nothing ever pushed) and P1.1 is DONE on branch p1.1/dependency-patch
-(tomcat 11.0.27, jackson 3.1.7 / 2.21.7, bcprov-jdk18on 1.86 -> OSV 0 affecting / 0 blocking), NOT merged
-into master yet.
-Already done, do not redo: the stack (scripts/stack.sh: Postgres 16.8 on 5432, MinIO 9000, Keycloak
-8081, backend 8085 = Boot 4.1.1 / Tomcat 11.0.24, Vite 5173), the regenerated Keycloak client secret
-and the working browser login (G20), the config fix 0f6a43d, gate 3 on ALL THREE halves with both
-status and payload comparisons (anonymous, Bearer via client_credentials, authenticated session
-cookie - see docs/baseline/, diff exit 0 apart from the recorded differences), gate-1-minus-OWASP
-(./mvnw clean verify -Ddependency-check.skip=true = BUILD SUCCESS), and the keyless dependency probe
-on both sides (scripts/osv-scan.py -> docs/baseline/deps-osv-compare-20261017.txt: the HIGH/CRITICAL
-findings are pre-existing on master, not caused by P1). NVD_API_KEY is not available - do not start an
-OWASP download unless I hand you a key.
-Open on purpose, do not hide them: OWASP gate 1 (needs a key), the itemised 22-step
-docs/baseline/smoke-ui.md walk (gate 4 was accepted as a quick basic pass only), decisions D3 (the
-/check-auth Bearer 302->401), D4 (parked LogController/MinioController on wip/auth-session), D6 (the
-new public /.well-known/oauth-protected-resource), and docs/SECRETS.md §2 rotation item 2.
-Next steps, in this order:
-(1) Ask me whether to merge p1.1/dependency-patch (its own single commit) into master - everything is verified now,
-    including the authenticated session-cookie half on the patched graph (HANDOFF 0.3 row B"), and whether
-    the patched state should also get a tag (e.g. v0.2.1-deps).
-    v0.2.0-backend4 marks the UNPATCHED graph on purpose, that is deliberate.
-(2) OWASP gate 1 as soon as I hand you an NVD_API_KEY.
-(3) P2 (Quasar 2.35.1 / Vite 8.3.4 / @quasar/vite-plugin 2.0.2 / Pinia 4.1.0 / vditor 3.11.3 + P2.6
-    typecheck, starting number 44 errors, must shrink) ONLY when I ask.
-Respect gotchas G1-G27, especially: scripts/stack.sh handles JAVA_HOME; never delete or move anything
-in setup/dumps; mvnw and *.sh stay LF, *.bat CRLF; 8080 is a foreign server, NoteNode is 8085; run the
-Boot 3.5.16 side of any baseline in a git worktree, never by checking out v0.1.1 in this worktree (EOL
-churn, G17 - and G25: that churn also blocks `git merge`, here the merge commit was built with
-`git commit-tree` + `git update-ref` instead); the oauth2 client provider must stay nested under client
-(G16); compare authenticated payloads with scripts/shapes.sh (jq -Sc + masked timestamps) because
-Jackson 3 reorders keys (G21); the local Postgres is 16.8 while every dump in setup/dumps is
-PostgreSQL 17 era (G22); a JSESSIONID dies with the process that minted it, so any backend restart
-needs a new login before an authenticated capture. Do not start P2 until I ask.
+Read docs/HANDOFF.md §0 first; then docs/MASTER_PLAN.md §5.5 (P1) and §5.6 (P1.1).
+State: P1 and P1.1 are CLOSED and MERGED. master = a5a72da (merge of p1.1/dependency-patch onto the
+P1 merge 80769d0 + docs commit bc370e9). Tag v0.2.0-backend4 -> 80769d0 on purpose marks the UNPATCHED
+Boot 4.1.1 graph (it is what every 20261017 baseline was measured on); no follow-up tag was wanted.
+Backend now: Boot 4.1.1, Tomcat 11.0.27, jackson-bom 3.1.7, jackson-2-bom 2.21.7, bcprov-jdk18on 1.86;
+OSV probe on the merged graph: 0 affecting / 0 HIGH-CRITICAL. Tree clean, no remote, nothing ever pushed.
+Gates: gate 1 = ./mvnw clean verify -Ddependency-check.skip=true = BUILD SUCCESS; the REAL OWASP run is
+deferred until I hand you an NVD_API_KEY - never start a keyless feed download. Gate 2 boots on 8085.
+Gate 3 done on all three halves (anonymous, Bearer, session cookie). Gate 4 = accepted quick basic UI
+pass; the itemised 22-step docs/baseline/smoke-ui.md report is owed at the P2 checklist run.
+Already verified, do not redo: everything in docs/baseline, the P1.1 A/B (Tomcat 11.0.24 vs 11.0.27,
+same harness + same rows -> diff exit 0), the session-cookie re-check on the patched graph, the stack
+(scripts/stack.sh: Postgres 16.8 5432, MinIO 9000, Keycloak 8081, backend 8085, Vite 5173; NoteNode is
+8085, 8080 is a foreign server).
+Next, in this order: (1) OWASP gate 1 as soon as I give you the key; (2) the itemised smoke-ui.md walk
+(owed at P2, and P2 needs a FRESH baseline pair because the 20261017 payload captures are data-stale,
+gotcha G27); (3) P2 ONLY when I ask - Quasar 2.35.1 / Vite 8.3.4 / @quasar/vite-plugin 2.0.2 /
+Pinia 4.1.0 / vditor 3.11.3, npm run typecheck starts at 44 errors and must shrink, never grow.
+Respect gotchas G1-G27, above all: scripts/stack.sh handles JAVA_HOME; never delete or move anything in
+setup/dumps (PG 16.8 here vs PostgreSQL 17 era dumps, G22); mvnw and *.sh LF, *.bat CRLF; run any old
+runtime in a throw-away git worktree, never by checking out v0.1.1 here (G17) and never branch-hop
+before a merge (G25: that churn also blocks git merge - the P1 merge commit was built with commit-tree +
+update-ref); oauth2 client provider stays nested under client (G16); authenticated payloads via
+scripts/shapes.sh with jq -Sc + masked timestamps, and canonical hashes compare only within one harness
+(G26); payload baselines are data-sensitive (G27: the UI check edited a note, /notes/sorted 384 -> 577 B);
+a JSESSIONID dies with the process that minted it, so any backend restart needs a fresh browser login.
+Do not start P2, do not merge baseline/v0.1.1-boot3.5.16 or wip/auth-session, until I ask.
 ```
 
-### 0.5 P1 closed — the merge of 2026-10-17, and how it had to be done
+### 0.5 The two merges of 2026-10-17 (P1, P1.1) and how they had to be done
 
 | Item | Value / command |
 |---|---|
@@ -137,6 +125,7 @@ needs a new login before an authenticated capture. Do not start P2 until I ask.
 | Not merged, on purpose | `baseline/v0.1.1-boot3.5.16` (`b132439`) — `git merge-base --is-ancestor b132439 master` correctly **fails**; `wip/auth-session` (`1be4f45`) also still unmerged (decision **D4**) |
 | **G25 — how the merge was made** | `git merge --no-ff` **aborted**: after `git checkout master`, 67 files showed as modified — pure EOL churn (G17: `git diff -w --stat` empty, insertions == deletions = 9663), and merge refuses a dirty tree. Fix that does not touch history: `NEW=$(git commit-tree 'p1/spring-boot-4.1.1^{tree}' -p $(git rev-parse master) -p $(git rev-parse p1/spring-boot-4.1.1) -F msg.txt); git update-ref refs/heads/master $NEW` — same two parents, same tree, working tree untouched — then `git checkout -f -q master` rewrites the working tree from the merged (renormalised, LF) tree and `git status` is **clean** again. Rule: **merge a phase before doing any branch-hopping in the worktree**, and never merge with EOL churn present. |
 | Consequence for the tree | `master` now carries the renormalised LF blobs + `.gitattributes`, so the old churn is gone on `master`; `i/lf w/lf` for sources, `i/lf w/crlf` for `mvnw.cmd` / `script.bat` / `scriptKeycloak.bat` / `setup/dumps/backup.bat` |
+| **P1.1 merge (`a5a72da`)** | Done with the **normal** `git checkout master && git merge --no-ff p1.1/dependency-patch -F msg.txt` — `git status` stayed clean before and after, exactly as G25 predicts once the renormalised tree is on `master`. `git merge-base master p1.1/dependency-patch` was `bc370e9` (a real fast-forward was possible) but `--no-ff` was used for symmetry with P1: one merge commit per phase. Verified afterwards: `git diff --stat master p1.1/dependency-patch` empty. **Rule that survives both merges: the plumbing trick in the G25 row is only needed when the tree is already churned; keep `master` renormalised and ordinary merges work again.** |
 | Still running | `scripts/stack.sh status`: Postgres 7448 · MinIO 24984 · Keycloak 23732 · backend **27472** (Boot 4.1.1, Tomcat **11.0.24** — the version the baselines were measured on) · Vite 17216 |
 
 ---
