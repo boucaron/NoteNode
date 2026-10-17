@@ -63,7 +63,7 @@ The agent records what the user reports; anything the agent did not see is label
 | 17 | **Attachments dialog** (heart icon): lists active attachments; selecting one inserts a link at the cursor | | **OK** (user-reported batch) |
 | 18 | **Search**: typing filters tree + current notes instantly; an FTS hit from `/api/notes/search` loads the owning node then opens the note | autocomplete glyphs are the P3.1 names `folder` / `description` / `help_outline` (a grep for the PrimeIcons-era pattern must stay 0, gotcha **G36**)| **OK** (user-reported batch) |
 | 19 | **Dark / day mode** and **font +/-/reset**: the Quasar theme **and** the Vditor theme both switch; the font size applies to the editor | vditor 3.11.3 pins `--panel-background-color: #24292e` upstream again while the app's own `.vditor--dark` CSS pins `#2F363D` (checkpoint 1) — check **editor, preview and the history dialog**| **OK** (user-reported batch) |
-| 20 | **Mobile** (< 768 px): drawer opens with the menu groups; the mode chip cycles Tree → Editor → (Assistant) | the drawer menu is now the **same** component as the desktop bar (`MenuList`, `variant="drawer"`, P3.3 `279bc8a`); `:mobile-mode` is no longer passed to `DesktopLayout`. **FAIL (D-3)** — resizing the window down to the mobile layout shows **no editor** until the page is fully reloaded. Root cause under *Findings* | **FAIL** (needs a full reload) — **code fix committed in `P4.fix-2` (`Browse.vue`: the editor is rebuilt into the container of the active layout, carrying the live text across the 768 px crossing); this row stays FAIL because step 20 has NOT been re-walked in a browser since that fix** |
+| 20 | **Mobile** (< 768 px): drawer opens with the menu groups; the mode chip cycles Tree → Editor → (Assistant) | the drawer menu is now the **same** component as the desktop bar (`MenuList`, `variant="drawer"`, P3.3 `279bc8a`); `:mobile-mode` is no longer passed to `DesktopLayout`. **FAIL (D-3)** — resizing the window down to the mobile layout shows **no editor** until the page is fully reloaded. Root cause under *Findings* | **FAIL** (needs a full reload) — **code fix committed later in `P4.fix-2` (`Browse.vue`: the editor is rebuilt into the container of the active layout, carrying the live text across the 768 px crossing), then RE-CHECKED: the user re-walked this step alone on 2026-10-17 23:1x with Vite up on 5173 and reported step 20 OK**. Post-fix status: **OK (user, per-step, post-fix)** — one report covering the whole checklist that was asked for: with an **unsaved** edit open, crossing 768 px **down and back up** left the editor **non-empty in both directions** (no reload), the **typed text survived** the rebuild, the **toolbar matched the active layout**, **dark mode** survived, and clicking another note **still raised** "Unsaved Changes / Discard". The Stage-0 FAIL above stays as written because that is what the pre-split walk saw, and the agent never looked at the browser itself |
 | 21 | rich blocks render in preview: ```math (KaTeX), ```mermaid, ```graphviz, ```java | 3.11.3's **12** new `--callout-*` variables must be intact (checkpoint 2 — patched css `30a06e30fc9bfb…`, 48 552 B, 70 `callout` lines, patch `patches/vditor+3.11.3.patch`); KaTeX/Mermaid/Graphviz come from vditor's **default CDN**, so this step needs internet (G24: this box has it)| **OK** (user-reported batch) |
 | 22 | menu items show their shortcut tooltip | fixed in P3: must be **19 / 19 entries**, in the bar **and** in the drawer (`MenuList` renders `item.tooltip`; the last two gaps were `77129ed`)| **OK** (user-reported batch) |
 
@@ -165,8 +165,15 @@ container that just became visible. Two deliberate details: `after()` re-baselin
 on the first build, so an unsaved edit still looks unsaved after a resize (step 12's guard is
 untouched), and the rebuilt instance starts from Vditor's defaults exactly like the manual reload did.
 Gate block green (typecheck 0 / lint 0-28 warnings / build 0 / format:check 0 / test 0) and the capture
-pair moved on the header line only. **No browser has run this code yet: step 20 stays FAIL until the
-user re-walks the 768 px crossing in both directions.**
+pair moved on the header line only — but **no browser had run this code when it was committed**. The
+user re-walked step 20 alone afterwards (2026-10-17 23:1x, Vite up on 5173) and reported it **OK**: the
+editor was non-empty on **both** crossings, the unsaved text carried across the rebuild, the toolbar
+belonged to the active layout, dark mode survived, and the "Unsaved Changes / Discard" guard still fired
+while the edit was unsaved — i.e. the `after()`-does-not-re-baseline detail held and step 12's guard is
+intact. That is user-observed, per-step evidence: **D-3 is now closed on the same evidence level as
+D-2**. A follow-up capture pair (23:19, `smoke-20261017-p4.fix2walk-anonymous.txt` +
+`auth-shapes-20261017-p4.fix2walk-bearer.txt`) proved that re-walk wrote **no data**: each side diffs
+**line 1 only** against its `p4.fix2` side, so the P4 reference chain is unbroken.
 
 ## Where these three get fixed (decision **D18**, owed by the user)
 
@@ -219,7 +226,7 @@ This walk ran in **two evidence modes**, and the difference matters for the P4 e
 |---|---|---|
 | **per-step, with evidence** | steps **11, 13, 20** (the 3 FAILs), seen live while **Vite 5173 was up (pid 26580)** | the user drove the browser and named the failing behaviour; the agent read the code and wrote a `file:line` root cause for each (Findings D-1 / D-2 / D-3) |
 | **batch acceptance** | steps **1–10, 12, 14–19, 21, 22**, the **7 P2-era checkpoints** and the **7 P3 click-throughs** | the user reported **"It is mostly ok for the UI part, not a problem"** at 21:4x — recorded as `OK (user-reported batch)`. The agent saw **none** of these steps, wrote **no per-step evidence**, and `scripts/stack.sh status` at that moment showed **Vite down** (stopped for the Stage 3 dependency window), so the agent cannot say which dev server, if any, served them |
-| **per-step re-check after a fix** | step **13 only**, 2026-10-17 23:0x, **Vite up (pid 30552)**, after `P4.fix-1` was committed | the user re-walked step 13 alone and reported it **OK**. Per-step and with Vite running — the strongest evidence on this sheet — but still **user-observed, not agent-observed**, and it covers one step. Step 20 has **no** such re-check yet: `P4.fix-2` is code-only |
+| **per-step re-check after a fix** | steps **13** and **20**, 2026-10-17 23:0x and 23:1x, **Vite up on 5173** (pid 30552 for step 13; pids 17744 / 18796 observed for step 20 — 30552 had been replaced), after `P4.fix-1` / `P4.fix-2` were committed | the user re-walked each step alone and reported it **OK**. Per-step and with Vite running — the strongest evidence on this sheet — but still **user-observed, not agent-observed**, and each covers one step. `P4.fix-2` was code-only until the 23:1x step-20 re-walk |
 
 Stated plainly so nobody over-reads this sheet:
 
@@ -234,3 +241,8 @@ Stated plainly so nobody over-reads this sheet:
 4. Therefore the **Stage 6 acceptance walk must be run per-step, with evidence, with Vite up** — it is
    what proves "zero behavioural diff", and `P4.fix-1` (D-2), `P4.fix-2` (D-3) and P4.4's single tree
    are judged against it. Do **not** batch-accept that one.
+5. **Post-run re-checks (2026-10-17 23:0x / 23:1x — not part of the Stage-0 run):** steps **13** and
+   **20** have each been re-walked alone, per-step, with Vite up, after their fix commits, and reported
+   **OK** → **D-2 and D-3 are closed on user evidence**. **Step 11 (D-1) is still FAIL**: its real fix is
+   P4.4's single `treeStore` + `treeOps` (risk R5); the workaround stays `Node → Refresh`. The
+   19 OK + 3 FAIL counts above describe the **pre-split run only** and are not a current status line.

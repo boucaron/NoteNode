@@ -15,8 +15,11 @@ Prerequisites: `scripts/smoke.sh` passes (backend reachable), `npm run dev` in
 > history preview followed `@row-click` only and the selection **checkbox** did nothing → fixed by
 > `P4.fix-1` (`src/components/HistoryDialog.vue`) and **re-checked OK by the user on 2026-10-17 with
 > Vite up**. **D-3** step 20: crossing the 768 px boundary showed an **empty editor** until a full
-> reload → **code fix committed in `P4.fix-2`** (`Browse.vue` rebuilds the editor for the active
-> layout); the step-20 re-check (resize across 768 px in both directions) is still owed.
+> reload → **fixed by `P4.fix-2`** (`Browse.vue` rebuilds the editor for the active layout) and
+> **re-checked OK by the user on 2026-10-17 23:1x with Vite up**: crossing 768 px **down and back up** with
+> an unsaved edit left the editor non-empty in both directions, kept the text, kept the layout's own
+> toolbar and the dark theme, and the "Unsaved Changes / Discard" guard still fired.
+> **All three are now: D-1 still open (P4.4), D-2 closed, D-3 closed.**
 
 | # | Step | Expected result |
 |---|---|---|
