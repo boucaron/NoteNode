@@ -1911,15 +1911,22 @@
 
     // Icon for Autocomplete search
     const getIcon = (option: SuggestionItem) => {
-      // NOTE: these "pi pi-*" icon names are PrimeVue leftovers (P3.1 removes them) -
+      // P3.1: these were PrimeVue PrimeIcons ligature names - the last PrimeVue remnant in src.
+      // They are now the same Quasar / Material-Icons ligature names the menu model already
+      // uses (see modelItems above: "folder" for the node menu, "description" for the note
+      // menu). The icon set is loaded in src/main.ts: quasar/icon-set/material-icons +
+      // @quasar/extras/material-icons/material-icons.css.
+      // No colour is encoded here on purpose: Quasar 2.35 QIcon has no colour-in-name syntax
+      // (its parseIcon() understands only img:/svguse:/ion-/sym_/font-library prefixes), and
+      // SearchBar.vue already colours every suggestion by state (:color="o.loaded ? 'positive'").
       // typed as Record<string, string> so the lookup by option.type is sound (TS7053).
       const iconMap: Record<string, string> = {
-        tree: "pi pi-folder",        
-        note: "pi pi-file",       
+        tree: "folder",
+        note: "description",
         // Add more mappings as needed
       };
-      
-      return iconMap[option.type] || "pi pi-question"; // Default icon if type is unknown
+
+      return iconMap[option.type] || "help_outline"; // Default icon if type is unknown
     };
 
 
