@@ -65,8 +65,47 @@ Notes:
 - `POSTGRES_USER=postgres` is required (the dump re-assigns ownership to `postgres`).
 - The application connects as `notenode` (created by `user.SQL`) — the admin and app accounts are
   intentionally different.
-- `setup/dumps/notenode_backup.tar` can be restored into the container with
-  `docker exec -i notenode-postgres pg_restore -U postgres -d notenode --clean --if-exists < notenode_backup.tar`.
+- `setup/dumps/` dumps can be restored into a container **only with a matching major version**: the
+  dumps on this machine are archive **version 1.16 (PostgreSQL 17)**, so the `postgres:16` image above
+  cannot read them. For those files use `docker run … postgres:17` (or install PostgreSQL 17 locally);
+  for the tracked `setup/sql/createSchema.SQL` (a plain-SQL dump of 16.6) either major works.
+
+## Restore
+
+⚠️ **Version first.** Every dump currently sitting in `setup/dumps/` was produced by **pg_dump 17.5**
+(archive version **1.16**), while this machine runs PostgreSQL **16.8** — the 16.x `pg_restore` refuses
+them with `error: unsupported version (1.16) in file header`, and the 16.x `psql` does not know
+`\restrict`, which the dump's own `restore.sql` uses. So: install PostgreSQL **17** and restore with
+17 tools (gotcha **G22**). Loading a 17 dump into a 16 server is an unsupported downgrade — the
+`CREATE DATABASE … LOCALE_PROVIDER = libc LOCALE = …` line alone is PG17-only syntax.
+
+```bat
+REM 0. stop whatever connects to the database first (the NoteNode backend holds a session)
+REM 1. the dumps named *_backup are tar bundles of pg_dump -Fd (toc.dat + <oid>.dat + restore.sql):
+REM    pg_restore cannot read them from stdin, extract them first
+tar -xf setup\dumps\nodenode_backup -C C:\temp\nbdir
+
+REM 2. the target ROLE must exist before the restore: the dump re-issues GRANT ... TO notenode
+"C:\Program Files\PostgreSQL\17\bin\psql.exe" -h localhost -p 5432 -U postgres -c "CREATE ROLE notenode LOGIN PASSWORD '<from application-dev.yaml>'"
+
+REM 3. restore into an existing database. NO -C : the dump contains DROP DATABASE notenode,
+REM    and -C would execute it against whatever you point at
+"C:\Program Files\PostgreSQL\17\bin\pg_restore.exe" -h localhost -p 5432 -U postgres -d notenode -j 4 -v --no-owner C:\temp\nbdir
+
+REM 4. the custom-format dumps (notenode_backup_14052026.tar -> header "PGDMP") restore directly:
+"C:\Program Files\PostgreSQL\17\bin\pg_restore.exe" -h localhost -p 5432 -U postgres -d notenode -v --no-owner setup\dumps\notenode_backup_14052026.tar
+"C:\Program Files\PostgreSQL\17\bin\pg_restore.exe" -h localhost -p 5432 -U postgres -d keycloak  -v --no-owner setup\dumps\keycloak_backup
+
+REM 5. verify
+"C:\Program Files\PostgreSQL\17\bin\psql.exe" -h localhost -p 5432 -U postgres -d notenode -c "\dt+" -c "select count(*) from note;" -c "select count(*) from notenode_attachments;"
+```
+
+A rehearsal into a scratch database is safer than a live cutover: create an empty `notenode_restore`
+database and pass `-d notenode_restore` (no `-C`) — the objects land in the copy and the live
+`notenode` database is untouched. Rehearsing on a second cluster/port (e.g. 5433) also leaves `scripts/stack.sh`
+and `docs/baseline/` untouched — restoring the real `notenode` database replaces the small fixture set
+that every `docs/baseline` byte length and hash was computed from, so **re-run the baseline captures
+afterwards**.
 
 ## Backups
 
@@ -77,10 +116,3 @@ contains real notes + Keycloak users).
 ⚠️ Old dumps **are** present in git history (`setup/dumps/*.tar`, commits `3156282`, `dc605eb`,
 `b6335d6`). They are small (65–88 KB notenode, 556 KB keycloak) but they are real data: see
 [`docs/SECRETS.md`](../docs/SECRETS.md) for what to do before this repo ever gets a public remote.
-
-## Restore
-
-```bat
-pg_restore -h localhost -U postgres -d notenode --clean --if-exists setup\dumps\notenode_backup.tar
-pg_restore -h localhost -U postgres -d keycloak  --clean --if-exists setup\dumps\keycloak_backup.tar
-```

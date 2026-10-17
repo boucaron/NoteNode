@@ -7,7 +7,7 @@
 
 ---
 
-## 0. RESUME POINT — end of the P1 finishing session (2026-10-17, afternoon)
+## 0. RESUME POINT — P1, after the authenticated session-cookie pass (2026-10-17, late afternoon)
 
 > **Read this section first.** It supersedes §1 and §3 for *current state* — those two tables are kept
 > as the historical P0 snapshot. Everything below is reproducible with
@@ -17,14 +17,14 @@
 
 | Item | Value |
 |---|---|
-| HEAD | branch **`p1/spring-boot-4.1.1`** @ `b1b1544`, working tree **clean** |
+| HEAD | branch **`p1/spring-boot-4.1.1`** @ `c022906`, working tree **clean** |
 | `master` | `03febdd`; `chore/repo-hygiene` merged `--no-ff` → `933ecb5`, tagged **`v0.1.1`** |
 | baseline tag | `v0.1.0-baseline` = `89560d5` |
 | parked WIP | branch **`wip/auth-session`** = `1be4f45` (`LogController`, `MinioController`, `SessionTimeoutDialog.vue`, `cookieTools.ts`) |
 | baseline branch (new) | **`baseline/v0.1.1-boot3.5.16`** = `b132439` = `v0.1.1` + cherry-pick `0f6a43d`; the recipe that produced the Boot-3.5.16 side of the baseline pair |
-| commits since `v0.1.1` | 15 (`87fdffa` Boot 4.1.1 · `56a3413` §5.3 cleanups · `a406dab` script.bat · `dbfc59b`+`36e211f`+`bc8d184` EOL · `c10a655`+`b6de46b`+`fd538df` docs · `63a3c14` port 8080→8085 · `f20c07a` §0 handoff · `0f6a43d` **oauth2 provider nesting fix** · `b1b1544` **baseline pair** · `a283a2c` **scripts/stack.sh**) |
+| commits since `v0.1.1` | 20 (`03febdd` P0 sign-off on master · `87fdffa` Boot 4.1.1 · `56a3413` §5.3 cleanups · `a406dab` script.bat · `dbfc59b`+`36e211f`+`bc8d184` EOL · `c10a655`+`b6de46b`+`fd538df` docs · `63a3c14` port 8080→8085 · `f20c07a` §0 handoff · `0f6a43d` **oauth2 provider nesting fix** · `a283a2c` **scripts/stack.sh** · `b1b1544` anonymous+Bearer baseline pair · `3584539` §0 rewrite · `d110f1b` stack.sh guard fix · `f2ea771` Bearer pair docs · `a61a028` **scripts/shapes.sh** · `c022906` **authenticated session-cookie pair**) |
 | remote | none (`git remote -v` empty) — nothing has ever been pushed |
-| running stack | Postgres 5432 (pid 7448, service) · MinIO 9000 · Keycloak 8081 (`kc.bat start-dev`) · backend 8085 — started with `scripts/stack.sh start`, logs in ignored `logs/` · 8080 still the foreign server · 5173 (Vite) down |
+| running stack | Postgres 5432 (pid 7448, service `postgresql-x64-16`, **server 16.8**) · MinIO 9000 (24984) · Keycloak 8081 (23732, `kc.bat start-dev`) · **backend 8085 = pid 27472 (Boot 4.1.1, Tomcat 11.0.24)** · Vite 5173 (17216) — started with `scripts/stack.sh start`, logs in ignored `logs/` · 8080 still the foreign server |
 
 ### 0.2 DONE ✅
 
@@ -46,8 +46,11 @@
 | Deeper transport pair | `docs/baseline/transport-20261017-boot3.5.16-v0.1.1.txt` + `-boot4.1.1-p1.txt` (22 GETs × `Accept: application/json` / `text/html`, status + headers + first 200 body bytes, session/state/nonce masked, reproducible byte-for-byte) |
 | New helper: **`scripts/stack.sh`** | `status` / `start` / `stop` / `logs` for MinIO + Keycloak + backend; auto-detects `JAVA_HOME` (G11); reads MinIO creds from the ignored dev yaml without printing them; refuses to kill a process whose image name does not match the port (G3, fixed in `d110f1b`: tasklist CSV field 2 is the image name) |
 | **Keycloak client `notenode_backend` now knows 8085** (user edited it) — verified, not taken on trust | `redirect_uris` for that client = `http://localhost:8085/*` (was `http://localhost:8080/*`). `GET /oauth2/authorization/keycloak` → Keycloak **200 “Sign in to notenode”** login page with `redirect_uri=http://localhost:8085/login/oauth2/code/keycloak`; the old `400 Invalid parameter: redirect_uri` is gone |
-| **⚠️ New blocker found: the local client secret is stale** (pre-existing, unrelated to the port move) | Keycloak's DB secret is `lZi3…` (`client.secret.creation.time` = 2025-04-01) but the ignored `application-dev.yaml` still has the burned `5O3S…` → `client_credentials` with the old value = `unauthorized_client: Invalid client credentials`. The OIDC redirect works but the **code-for-token exchange will fail** until the file is updated (best: Regenerate secret in Keycloak, then paste). See `docs/baseline/README.md` + `docs/SECRETS.md` §2 item 2 |
+| *(found earlier the same day, superseded by the next row)* the local client secret was stale | Keycloak's DB secret was `lZi3…` (`client.secret.creation.time` = 2025-04-01) while the ignored `application-dev.yaml` still had the burned `5O3S…` → `client_credentials` with the old value = `unauthorized_client: Invalid client credentials`: the OIDC redirect worked but the code-for-token exchange could not. **Fixed — see the RESOLVED row below** |
 | **Authenticated (Bearer) gate-3 half DONE** — data payloads identical | `docs/baseline/auth-shapes-20261017-boot{3.5.16-v0.1.1,4.1.1-p1}.txt` + `diff-20261017-auth-…txt`: same status, byte length, `jq -S` canonical hash and JSON key sets for `/notenodes/active`, `/notes/sorted`, `/notes/parent/{real,zero}`, `/notesHistory/{real,zero}`, `/notes/search`, `/attachments/list`, `/attachments/download/{unknown sha}`. Real data returned (1 node `c0b38e2c…`, 2 notes, 5 history rows) → JPA + native queries + the attachments table all work under Boot 4. Two recorded differences: `/check-auth` on a **Bearer** request `302→401` (side effect of deleting `@RegisteredOAuth2AuthorizedClient` in `56a3413`; SPA unaffected) and Jackson 3 rendering (alphabetical key order, `Z` vs `+00:00`) |
+| **⚠️ → ✅ RESOLVED (2026-10-17 15:43): the stale client secret that blocked local login** | Regenerated in Keycloak and pasted into the ignored `application-dev.yaml`; after `scripts/stack.sh stop backend && start backend`, `client_credentials` at `http://localhost:8081/realms/notenode/protocol/openid-connect/token` returns **HTTP 200** (the file now holds `lZi3…`, i.e. the realm value; the burned `5O3S…` is gone from the working tree). The user then logged in through the browser and `/browse` loaded → **G20 closed, §0.3 item A closed** |
+| **P1 gate 3 authenticated half PASSED — session-cookie pair captured and diffed** | `docs/baseline/auth-shapes-20261017-boot{3.5.16-v0.1.1,4.1.1-p1}-authsession.txt` + `diff-20261017-authsession-boot3.5.16-vs-boot4.1.1.txt`, captured with real browser logins on both sides (the 3.5.16 side again via a throw-away worktree `../NoteNode-wt-3516`, removed afterwards). 11 probes: **same codes (`200`×7 + `404`×4), same byte lengths, same canonical sha256, same key sets**; one line of difference — the generic 404 body 114 → 109 bytes with an **identical** canonical hash (Jackson 3, G21). `/check-auth` is `200` on **both** runtimes with a session cookie → the `302→401` change is Bearer-only, i.e. the D3 footnote holds and the SPA contract is untouched. `smoke-20261017-authsession-boot3.5.16-v0.1.1.txt` keeps the authenticated status table |
+| New harness: **`scripts/shapes.sh`** (`a61a028`) | authenticated payload probe: `code` + raw `bytes` + `canonical_sha256` + JSON `keys`, canonical = `jq -Sc .` with timestamps masked to `TS` (non-JSON bodies hashed as-is, `canonical=raw-text`); the method is written into the report header; GET-only; cookie/token never reaches a report |
 | Frontend baseline captured | `docs/baseline/frontend-typecheck-2026-10-17.txt`: `npm run build` **red** (44 `vue-tsc` errors, 11 files), `npx vite build` **green** (~0.8 s) |
 | Local machine mapped | Postgres 16 **up**; Keycloak 26.0.7 + MinIO **installed and now started**; 8080 = unrelated OpenAI-compatible server (PID 6900), left alone |
 
@@ -55,14 +58,15 @@
 
 | # | Task | Who | Status / detail |
 |---|---|---|---|
-| **A** | **Sync the Keycloak client secret into the ignored `application-dev.yaml`** | **user** (only they can; do it in Keycloak → Clients → `notenode_backend` → Credentials → **Regenerate secret**, then paste into `backend/src/main/resources/application-dev.yaml` → `client-secret:`) | **This is what currently blocks the login.** Keycloak's DB has `lZi3…`, the file has the burned `5O3S…` → `/login/oauth2/code/keycloak` will fail with `invalid_client`. Nothing else is blocking: redirect URIs, ports, DB, MinIO, Keycloak are fine. Do **not** paste the secret to the agent if you prefer: edit the ignored file yourself and just tell the agent it is done |
+| **A** | ~~Sync the Keycloak client secret into the ignored `application-dev.yaml`~~ | **user** | **DONE 2026-10-17 15:43** — regenerated in Keycloak, pasted by the user, verified with `client_credentials` (HTTP 200) and a real browser login. G20 closed |
 | **B** | P1 gate 1: `./mvnw -q clean verify` with OWASP | agent, needs `NVD_API_KEY` | `./mvnw clean verify -Ddependency-check.skip=true` already = **BUILD SUCCESS** (4.7 s, 81 MB boot jar, no test sources). No NVD cache on this machine → a keyless scan would download the whole feed. Give `NVD_API_KEY` (or point at an untracked file holding it) and the agent runs the real gate |
-| **C** | Authenticated **session-cookie** pass + gate 4 UI check | user + agent | Vite is **up** (pid on 5173). After A: log in at `http://localhost:5173/browse`, then either give the agent the `JSESSIONID` cookie for `scripts/smoke.sh --auth --cookie "JSESSIONID=…" --save`, or walk the 22 steps of `docs/baseline/smoke-ui.md` yourself (tree, note create/rename/move/delete, attachment upload+download, history) and report failures |
-| **D** | Close P1: `git checkout master && git merge --no-ff p1/spring-boot-4.1.1` + `git tag -a v0.2.0-backend4` | agent | **only after B and C pass** — deliberately not done yet. 15+ commits on `p1/spring-boot-4.1.1`; do **not** merge `baseline/v0.1.1-boot3.5.16` (`b132439`, kept only to reproduce the Boot-3.5.16 baseline) |
+| **C** | Authenticated **session-cookie** pass (gate 3) + gate 4 UI check | agent + user | **C-half 1 DONE (`c022906`)**: shapes pair captured and diffed with real logins on both sides. **Still owed:** the 22-step `docs/baseline/smoke-ui.md` walkthrough in the browser (gate 4) and one saved Boot-4.1.1 authenticated `scripts/smoke.sh --auth --save` snapshot — both need a fresh login on the *current* (4.1.1) backend, which happens naturally when you do the UI walk: put the cookie in `logs/jsessionid.txt` and say "cookie is there" |
+| **C′** | ~~Restore `setup/dumps/nodenode_backup` (42 MB) into Postgres~~ — **deferred by the user** | user + agent | Not a P1 task, but the finding is recorded: every dump in `setup/dumps/` is archive **version 1.16 = PostgreSQL 17** (`restore.sql` header: "Dumped from database version 17.5"), while this machine runs **16.8** and has no other Postgres → the local `pg_restore` refuses them (`unsupported version (1.16)`) and local `psql` does not know `\restrict`. See new gotcha **G22**. Restoring would also replace the fixture data every `docs/baseline` hash depends on → re-capture baselines after any restore |
+| **D** | Close P1: `git checkout master && git merge --no-ff p1/spring-boot-4.1.1` + `git tag -a v0.2.0-backend4` | agent | **only after B and the gate-4 UI walk pass** — deliberately not done yet. 20 commits since `v0.1.1`; do **not** merge `baseline/v0.1.1-boot3.5.16` (`b132439`, kept only to reproduce the Boot-3.5.16 baseline) |
 | **E** | P2 — **only when the user asks** | agent | Quasar 2.35.1 / Vite 8.3.4 / @quasar/vite-plugin 2.0.2 / Pinia 4.1.0 / vditor 3.11.3 + P2.6 `npm run typecheck`; starting number **44 errors**, must shrink, never grow |
 | **F** | Still owed from P0 | user | `docs/SECRETS.md` §2 rotation list (item 2 is half-done: the realm secret was rotated 2025-04-01, the local file was never updated — see A); decide on `git filter-repo --path setup/dumps --invert-paths` before any remote exists (dumps stay on disk, untracked, never delete/move them, G7); decision **D4** (parked `LogController`/`MinioController` on `wip/auth-session`); decision **D6** (new public `/.well-known/oauth-protected-resource`); **D3** footnote (`/check-auth` Bearer contract changed 302→401) |
 
-**Stack right now:** Postgres 5432 (7448) · MinIO 9000 (24984) · Keycloak 8081 (23732) · backend 8085 · **Vite 5173 up** · 8080 foreign (6900). `scripts/stack.sh status|start|stop|logs`.
+**Stack right now:** Postgres 5432 (7448, PG 16.8) · MinIO 9000 (24984) · Keycloak 8081 (23732) · **backend 8085 (27472, Boot 4.1.1)** · Vite 5173 (17216) · 8080 foreign (6900). `scripts/stack.sh status|start|stop|logs`. The 3.5.16 worktree used for the authenticated pair is **gone** (`git worktree list` shows only this one); recreate it with the recipe in `docs/baseline/README.md` §“How this pair was captured”.
 
 **How the two sides of every baseline are made** (do not try to re-run the old runtime by switching
 branches in this worktree — it triggers the EOL churn of G17): `docs/baseline/README.md` §“How the
@@ -76,23 +80,27 @@ spring-boot:run`, probe, `git worktree remove --force`.
 ```text
 Read docs/HANDOFF.md §0 (RESUME POINT) first, then docs/MASTER_PLAN.md §5.5.
 I am on branch p1/spring-boot-4.1.1. Already done, do not redo: the attachments table (it was
-already in the DB), the config fix 0f6a43d, the stack (scripts/stack.sh: Postgres 5432, MinIO 9000,
-Keycloak 8081, backend 8085, Vite 5173), the anonymous baseline pair AND the authenticated Bearer
-shape pair in docs/baseline (all status codes and payloads identical apart from the three or four
-recorded differences), gate-1-minus-OWASP (./mvnw clean verify -Ddependency-check.skip=true = BUILD
-SUCCESS). Finish P1 in this order:
+already in the DB), the config fix 0f6a43d, the stack (scripts/stack.sh: Postgres 16.8 on 5432, MinIO
+9000, Keycloak 8081, backend 8085 = Boot 4.1.1, Vite 5173), the regenerated Keycloak client secret and
+the working browser login (G20 closed), the ANONYMOUS pair, the transport pair, the Bearer shape pair
+AND the authenticated SESSION-COOKIE shape pair in docs/baseline (codes/bytes/canonical hashes all
+identical apart from the recorded differences), gate-1-minus-OWASP
+(./mvnw clean verify -Ddependency-check.skip=true = BUILD SUCCESS). Finish P1 in this order:
 (1) I give you NVD_API_KEY -> run cd backend && ./mvnw -q clean verify (OWASP dependency-check,
     failBuildOnCVSS=7);
-(2) I have put the regenerated Keycloak client secret into the ignored application-dev.yaml -> do the
-    authenticated session pass: scripts/smoke.sh --auth --cookie "JSESSIONID=<mine>" --save and diff it,
-    plus my report of docs/baseline/smoke-ui.md;
+(2) I do the 22-step docs/baseline/smoke-ui.md walk and put a fresh JSESSIONID (from the current
+    Boot 4.1.1 backend) in logs/jsessionid.txt -> you run scripts/smoke.sh --auth --save and
+    scripts/shapes.sh --cookie "JSESSIONID=$(cat logs/jsessionid.txt)" --save, rename the saved smoke
+    file to the boot4.1.1-p1-authsession name, and tell me what my UI report says;
 (3) only then: git checkout master && git merge --no-ff p1/spring-boot-4.1.1 && git tag -a
     v0.2.0-backend4 (never merge baseline/v0.1.1-boot3.5.16, it exists only to reproduce the old runtime).
-Respect gotchas G1-G21, especially: scripts/stack.sh handles JAVA_HOME; never delete or move anything
+Respect gotchas G1-G22, especially: scripts/stack.sh handles JAVA_HOME; never delete or move anything
 in setup/dumps; mvnw and *.sh stay LF, *.bat CRLF; 8080 is a foreign server, NoteNode is 8085; run the
 Boot 3.5.16 side of any baseline in a git worktree, never by checking out v0.1.1 in this worktree (EOL
 churn, G17); the oauth2 client provider must stay nested under client (G16); compare JSON payloads with
-jq -S because Jackson 3 reorders keys (G21). Do not start P2 until I ask.
+scripts/shapes.sh (jq -Sc + masked timestamps) because Jackson 3 reorders keys (G21). The stale client
+secret (G20) and the anonymous + Bearer + session-cookie gate-3 pairs are DONE. Do not start P2 until I
+ask.
 ```
 
 ---
@@ -202,7 +210,8 @@ verified in `docs/MASTER_PLAN.md` §2.
 | **G17** | Checking out a branch that predates the EOL renormalisation (`v0.1.1`, `wip/auth-session`) makes `git status` report ~64 “modified” files and **blocks the next checkout** (“local changes would be overwritten”) | it is pure EOL churn: prove it with `git diff -w --stat` (empty) and `git diff --stat` (insertions == deletions), then leave with `git checkout -f -q <branch>`. Better: do the old-runtime run in a **`git worktree`** (`docs/baseline/README.md` recipe) so the P1 tree is never touched; a worktree also copies none of the untracked `setup/dumps/` files |
 | **G18** | `scripts/smoke.sh` anonymous probes answer **401**, never 302, because `Accept: application/json` hits the resource-server bearer entry point; the same URL answers **302 → `/oauth2/authorization/keycloak`** with `Accept: text/html` | expected on both Boot 3.5.16 and 4.1.1. The login redirect only appears for browser-shaped requests — when a manual UI check “does not redirect”, check the `Accept` header first. `/oauth2/authorization/keycloak` (not `/login/oauth2/...`) is the URL that actually starts the Keycloak flow on Boot 4 |
 | **G19** | Boot 4.1.1 / Spring Security 7 opens `GET /.well-known/oauth-protected-resource` **publicly** (200 JSON) and adds `resource_metadata=` to `WWW-Authenticate`, plus PKCE (`code_challenge`, `S256`) in the authorize request | recorded in `docs/baseline/README.md`; status codes unchanged, so P1 gate 3 passes. Decision **D6** (keep / lock down) is a P6 item — do not silently “fix” it during P1 |
-| **G20** | The Keycloak client secret in the **ignored** `application-dev.yaml` is stale (`5O3S…`) while the realm's real secret is `lZi3…` (rotated 2025-04-01). The OIDC redirect then looks fine and fails only at the **code-for-token exchange** (`invalid_client`, surfaced as a 401/500 on `/login/oauth2/code/keycloak`) | diagnose with `client_credentials` against `http://localhost:8081/realms/notenode/protocol/openid-connect/token`: `unauthorized_client: Invalid client credentials` = stale secret. Fix by regenerating in the Keycloak UI and updating the ignored file (SECRETS §2 item 2). Rule: an auth failure after “the redirect URI is accepted” means **secret**, not port |
+| **G20** | The Keycloak client secret in the **ignored** `application-dev.yaml` was stale (`5O3S…`) while the realm's real secret was `lZi3…` (rotated 2025-04-01). The OIDC redirect then looks fine and fails only at the **code-for-token exchange** (`invalid_client`, surfaced on `/login/oauth2/code/keycloak`) | **CLOSED 2026-10-17 15:43** — secret regenerated and pasted by the user, `client_credentials` now HTTP 200, browser login works. **Rule that survives the fix:** diagnose with `client_credentials` against `http://localhost:8081/realms/notenode/protocol/openid-connect/token` (`unauthorized_client: Invalid client credentials` = stale secret), and remember an auth failure *after* “the redirect URI is accepted” means **secret**, not port. After changing the secret you must **restart the backend** — Boot reads it at startup |
+| **G22** | Everything in `setup/dumps/` is archive **version 1.16**, i.e. made by **pg_dump 17.5** against a **PostgreSQL 17.5** server (`restore.sql` header says so), while this machine has only `postgresql-x64-16` (server **16.8**) and `setup/sql/createSchema.SQL` is a **16.6** dump | `pg_restore --list` (16.8) refuses both the tar bundle and the extracted directory: `error: unsupported version (1.16) in file header`; `psql` 16.8 does not know `\restrict`, and the dump's own `CREATE DATABASE … LOCALE_PROVIDER = libc …` is PG17-only syntax. So those dumps are **not restoreable here without installing PostgreSQL 17** (then restore into a 17 server / scratch cluster, `-d <db>` **without `-C`** — the dump contains `DROP DATABASE notenode`). `nodenode_backup` (42 MB, today 09:53) is a *different*, much richer dataset (~79 notes, ~1734 note_history rows, ~41 nodes, ~13 attachments) than the live DB — restoring it invalidates every `docs/baseline` capture until they are re-run. Never delete or move anything there (G7) |
 | **G21** | Jackson 3 (Boot 4) serialises JSON **alphabetically** where Jackson 2 used declaration order, and renders instants as `…Z` instead of `…+00:00`. A raw byte diff of two identical payloads therefore looks alarming (114 → 109 bytes on the 404 body) | compare with `jq -S` (canonical, key-sorted) + byte length + key sets — the method used by `docs/baseline/auth-shapes-*.txt`. Never conclude “payload changed” from a raw diff; check the frontend does not depend on key order |
 
 ---
