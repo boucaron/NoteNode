@@ -1,0 +1,75 @@
+# P4.0b / P4.0c — the dependency window (Vite stopped once), 2026-10-17 21:2x–21:3x
+
+Scope: `frontend/notenode-app/package.json` + `package-lock.json` + a new Vitest harness.
+**No backend, SQL, harness script, `setup/` or app source file touched.** Vite (pid 26580) was
+stopped by the user for this window — gotcha **G30** is the reason the three dependency actions
+were done in one go instead of spread over the phase.
+
+## What was removed
+
+| Item | Where it was | What npm actually did |
+|---|---|---|
+| `jwt-decode 4.0.0` | `dependencies` in `package.json` + a block in `package-lock.json` | `npm uninstall jwt-decode` → **-1 line in package.json, -10 lines in the lock** → **gone, durably** (its only `src` mention was the comment at `router/index.ts:42`, gotcha **G38**) |
+| `sass 1.105.2` + `@parcel/watcher 2.6.0` + `@parcel/watcher-win32-x64` + `node-addon-api 7.1.1` | **`package-lock.json`** (`node_modules/sass` :3975, `node_modules/@parcel/watcher` :401, `node_modules/node-addon-api` :3479) and `node_modules/` — never in `package.json` | `npm uninstall sass` **did not remove them** (they are not a declared dependency), `npm prune` **did not remove them** — they are vite 8.3.4's **`peerOptional` `sass`** (`npm why sass` → `peerOptional sass@"^1.70.0" from vite@8.3.4`) plus sass's own `optional @parcel/watcher` → `node-addon-api`. **Still present → decision owed (see §"How to actually drop them" below)** |
+
+`vite` stayed **8.3.4** and `vitest@5.0.5` pulled **no `vite` of its own** (checked in the lockfile
+after install: `node_modules/vite = 8.3.4`) — the Vitest ≤ 4 "brings its own vite" trap did not happen.
+
+## What was added
+
+| Item | Value |
+|---|---|
+| `vitest` | **5.0.5**, added **exact-pinned** (`--save-exact`, repo convention since P2, gotcha **G31**); engines `^22.12 \|\| ^24 \|\| >=26` match node **24.21.0** |
+| `scripts` | `"test": "vitest run"`, `"test:watch": "vitest"` (existing scripts untouched) |
+| `allowScripts` (new `package.json` field, written by npm 11, **tracked in git**) | `{"postinstall-postinstall@2.1.0": true}` — decision **D10**, `npm install-scripts approve postinstall-postinstall` |
+| `vitest.config.ts` | separate config on purpose (`environment: 'node'`, `include: ['src/**/*.test.ts']`): `vite.config.ts` carries the Quasar plugin + `sassVariables` (**G28**), which is load-bearing for the app build and irrelevant/unwanted for pure-function tests |
+| `src/utils/dateUtils.test.ts` | 4 tests, the project's first ones, written against an existing util so the harness is proven **before** any split code exists; the last test documents today's behaviour (`toISOString()` on an Invalid Date throws `RangeError`) |
+| `tsconfig.node.json` | `include` gained `vitest.config.ts` (next to `vite.config.ts`) so the config file is typechecked too |
+
+## Verification, in the order it ran
+
+| Check | Command | Result |
+|---|---|---|
+| Clean install from the lock re-applies the vditor patch | `npm ci` → `patch-package` | exit 0, `vditor@3.11.3 ✔`, **308 packages added** |
+| Patched CSS is the patched side (not pristine) | `sha256sum node_modules/vditor/dist/index.css`, `wc -c`, `grep -c callout` | **`30a06e30fc9bfb…` / 48 552 B / 70 `callout` lines** — identical to the pre-window measurement; the pristine side is `4fbb55fe1e479d9e` / 48 432 B (**G32**) |
+| **The whole built output is unchanged** | `find dist -type f \| sort \| xargs sha256sum \| sha256sum` before and after the whole window | **`013c105859cc16bd` before == after** → removing `jwt-decode` and adding `vitest` changed **nothing** in the bundle (the strongest proof available that this window was behaviour-neutral) |
+| Frontend gates, exit codes measured without a pipe (**G39**) | `npm run typecheck` / `npm run lint` / `npm run build` / `npm test` | **0** / **0 (28 warnings, unchanged sites, 0 errors)** / **0, built in 796–870 ms** / **0 (1 file, 4 tests passed, 117 ms)** |
+| `format:check` | `prettier --check .` | exit 1 — **43 files** now (the 41 pre-existing + `vitest.config.ts` + `dateUtils.test.ts`); the P4.0 sweep is what fixes this |
+| Audits, both scopes named (**G33**) | `npm audit --omit=dev` / full `npm audit` | **0 vulnerabilities** / **6 high** — identical to the P2-era picture (**D11**, all rooted at `braces@3.0.3` via `@vue/eslint-config-typescript → fast-glob → micromatch` and `patch-package → find-yarn-workspace-root → micromatch`); **vitest added no new advisory** |
+| Backend contract unmoved | `scripts/smoke.sh --save` → `smoke-20261017-p4.0b-anonymous.txt`; `SHAPE_LABEL=p4.0b-bearer scripts/shapes.sh --token … --save` → `auth-shapes-20261017-p4.0b-bearer.txt` | anonymous **line 1 only**. Bearer: **8 of 11 probes identical** in `code` / `bytes` / `canonical_sha256` / key sets; **3 probes moved and all three are data, not code** — see below |
+
+## The three Bearer probes that moved = the UI walk writing data (gotcha G27)
+
+| Probe | before-walk | after | cause |
+|---|---|---|---|
+| `/notenodes/active` | 200, 148 B, `b7baa4cce3ea2e2d` | 200, **311 B**, `e0769a5954da5f10` | the walk **created a node** (step 5) |
+| `/notes/sorted` | 200, 577 B, `643a29eea9bac0bc` | 200, **879 B**, `f39b552a94a962c9` | the walk **created notes** (steps 7–9) |
+| `/attachments/list` | 200, 2 B, `[]` | 200, **218 B**, keys `["createdAt","filename","isDeleted","mimeType","sha256Signature","sizeBytes"]` | the walk **uploaded a file** (steps 15/16, and the SHA dedup kept exactly **one** entry) |
+
+Unchanged, which is the other half of the proof: `/check-auth` `401` on Bearer (**D3**, as designed),
+`/notes/search?query=documentation` still `[]`, `/notes/parent/c0b38e2c-b7fb-49f9-a55d-68e876a00d2a`
+identical, `/notesHistory/dba2c8c7-367e-4f2e-89e0-5cadc7988825` identical, both 404 bodies identical →
+**the probe fixtures survived the walk**, i.e. the hygiene rule in
+[`ui-walk-20261017-p4-pre.txt`](ui-walk-20261017-p4-pre.txt) worked. Code side: this window touched
+only two frontend dependency files (`git diff --stat HEAD -- backend setup scripts` empty), and
+dependencies cannot move a backend payload.
+
+## How to actually drop the sass chain — decision still owed (refines D12, corrects G35)
+
+Measured options:
+1. `npm uninstall sass` / `npm prune` → **no effect** (they are declared nowhere in `package.json`).
+2. `.npmrc` `omit=optional` (or `npm install --omit=optional`) → a dry run removes **7 packages**,
+   including **`@rolldown/binding-win32-x64-msvc`** — the native binding vite 8/rolldown needs.
+   **Too blunt, rejected.**
+3. `.npmrc` `legacy-peer-deps=true`, tested in a throw-away directory (`/tmp/p4-peer-test`,
+   `package.json` + `package-lock.json` + `npm ci --ignore-scripts`): `sass`, `@parcel/watcher*`
+   and `node-addon-api` are **gone**, `@rolldown/binding-win32-x64-msvc` **stays**, `sass-embedded`
+   **stays** (it is a declared devDependency and is what the G28 `loadPaths` build compiles with),
+   and `npm ls` reports **no unmet/invalid peer** — every real peer in this tree is already declared
+   (`@quasar/vite-plugin` peers = `@vitejs/plugin-vue`, `quasar`, `vite`, `vue`).
+   Cost: it turns off **all** peer auto-install for the project, so a future dependency whose peer
+   is not declared would silently go uninstalled.
+4. Leave them (they are proven non-load-bearing for the build, **G35**) and stop treating them as debt.
+
+`@parcel/watcher` is also the last entry `npm install-scripts ls` still flags, so option 3 would
+close half of **D10** as a side effect.

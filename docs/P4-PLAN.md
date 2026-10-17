@@ -8,7 +8,7 @@
 > [baseline/smoke-ui.md](baseline/smoke-ui.md) (the 22-step walk),
 > [baseline/diff-20261017-p2-verification.txt](baseline/diff-20261017-p2-verification.txt) (the 7
 > P2-era UI checkpoints).
-> Status line (update it at every step): **`Stage 0.1 + 0.3a done · Stage 0.2 walk IN PROGRESS: steps 11 / 13 / 20 FAILed with three PRE-EXISTING defects (D-1 stale move-tree, D-2 history selection, D-3 editor after resize) — root-caused in the walk sheet · waiting on the rest of the walk and on decision D18 (where the three get fixed)`**
+> Status line (update it at every step): **`Stage 3 (deps window) + 3b (vitest harness) DONE - built output proven byte-identical (dist tree hash 013c105859cc16bd before == after) · Stage 0.2 walk NOT finished: steps 1-10, 12, 14-19, 21, 22 and the 7 checkpoints still owed (3 FAILs already recorded: D-1/D-2/D-3) · Vite is DOWN since the user stopped it · next: they restart Vite and finish the walk -> Stage 2 prettier (D17) -> the two agreed fix commits -> P4.0d api/ layer -> P4.1...`**
 
 ---
 
@@ -147,6 +147,12 @@ Vditor into the other container (P4.2 owns "which layout is active", P4.6 then f
 that is P4.4's `treeStore` + `treeOps.ts` (risk **R5**); hot-fixing it here would be deleted by that PR.
 Until then, `Node → Refresh` is the workaround and it is written in `smoke-ui.md` step 11.
 
+**D18 ANSWERED 2026-10-17 (the user: "ok agreed")** → exactly that shape: **`P4.fix-1` = D-2 (one watcher
+in `HistoryDialog`) and `P4.fix-2` = D-3 (re-init Vditor when the active layout changes) as their own
+commits at the front of `p4/split-browse`, before P4.1**, each with the full gate block + a capture pair,
+each written into `smoke-ui.md` as an intentional behaviour change; **no hotfix for D-1** — it waits for
+P4.4's `treeStore` / `treeOps`, and `Node → Refresh` is documented as the workaround until then.
+
 ### Stage 1 — cut the branch
 
 `git checkout -b p4/split-browse` (from the Stage 0 tip). Confirm `git status` clean, `git worktree list` = one worktree.
@@ -164,23 +170,54 @@ Until then, `Node → Refresh` is the workaround and it is written in `smoke-ui.
 
 ```bash
 cd frontend/notenode-app
-npm uninstall jwt-decode sass                       # D12 + jwt-decode; also prunes the sass chain
-npm ls --depth=0 2>&1 | grep -iE 'extraneous|invalid'   # expect: no output
-npm install -D vitest                               # 5.0.5; vitest has no vite dependency (checked)
-npm install-scripts ls                              # then: npm install-scripts approve postinstall-postinstall
+npm uninstall jwt-decode                            # DONE: -1 line package.json, -10 lines lock
+npm uninstall sass; npm prune                       # INEFFECTIVE for the sass chain - it is a
+                                                    # peerOptional of vite 8 recorded in the LOCK
+                                                    # (see D12b in deps-20261017-p4.0b.txt)
+npm install -D vitest@5.0.5 --save-exact            # exact pin (G31); vitest pulls no vite of its own
+npm install-scripts approve postinstall-postinstall # D10 -> writes allowScripts into package.json
+npm install-scripts ls                              # what is left flagged: @parcel/watcher only
 npm ci                                              # proves the vditor patch survives a clean install
 sha256sum node_modules/vditor/dist/index.css | cut -c1-14   # must be 30a06e30fc9bfb (48552 B, 70 callout lines)
 grep -c callout node_modules/vditor/dist/index.css          # 70
+find dist -type f | sort | xargs sha256sum | sha256sum      # the neutrality proof: compare before/after
 npm run typecheck >/tmp/tc.txt 2>&1; echo "typecheck exit=$?"
 npm run lint    >/tmp/lint.txt 2>&1; echo "lint exit=$?"; tail -3 /tmp/lint.txt
 npm run build   >/tmp/b.txt  2>&1; echo "build exit=$?"; tail -3 /tmp/b.txt
+npm test        >/tmp/t.txt  2>&1; echo "test exit=$?"; tail -3 /tmp/t.txt
 npm audit --omit=dev; npm audit                  # both lines named (G33)
-node -e "const l=require('./package-lock.json');console.log(Object.keys(l.packages).filter(k=>k.startsWith('node_modules/')).length)"
-git diff -- frontend/notenode-app/package.json frontend/notenode-app/package-lock.json   # names only: -jwt-decode -sass +vitest
+git diff --stat -- frontend/notenode-app/package.json frontend/notenode-app/package-lock.json
 ```
 Then **restart Vite** and verify it is really serving: `/` 200, `GET http://localhost:5173/api/check-auth` with `Accept: application/json` → **401** (a 200-with-HTML means the proxy broke; a `SUSPECT` means you hit the wrong port, G3/G18) — plus the anonymous + Bearer capture pair (header line only, backend pid unchanged).
 Commits: `chore(deps): P4.0b drop unused jwt-decode + vite 8's optional sass peer; add vitest` (package.json + lockfile only) and, if the approval state is worth recording, `test(baseline): P4.0b dependency + gate pair`.
 `package.json` scripts to add in this commit: `"test": "vitest run"`, `"test:watch": "vitest"` (keep `typecheck`, `lint`, `format*` unchanged).
+
+**Stage 3 executed 2026-10-17 21:2x — the full measurement is in
+[`deps-20261017-p4.0b.txt`](baseline/deps-20261017-p4.0b.txt). Four things came out differently
+than the plan assumed, and they are now the facts to work from:**
+
+1. **`jwt-decode` is gone durably** (-1 line in `package.json`, -10 in the lock).
+2. **`sass` / `@parcel/watcher` / `node-addon-api` could NOT be dropped the easy way**: they are not
+   in `package.json` at all — they are `peerOptional sass@"^1.70.0" from vite@8.3.4` recorded **in
+   `package-lock.json`** (`node_modules/sass` at :3975). `npm uninstall sass` and `npm prune` both do
+   nothing. `omit=optional` would also delete **`@rolldown/binding-win32-x64-msvc`** (vite 8 needs it)
+   → rejected. A scratch `npm ci` with `.npmrc legacy-peer-deps=true` drops exactly the sass chain,
+   keeps the rolldown binding and `sass-embedded`, and reports no unmet peer — but it disables **all**
+   peer auto-install for the project. **→ new decision D12b owed: (3) add `.npmrc legacy-peer-deps=true`,
+   or (4) leave them and stop treating them as debt.** Nothing in the app depends on them (**G35**).
+3. **`allowScripts` is a tracked `package.json` field** — `npm install-scripts approve
+   postinstall-postinstall` wrote `{"postinstall-postinstall@2.1.0": true}` into `package.json`
+   (**D10** done for that package; `@parcel/watcher` is the only one still flagged, and it disappears
+   for free if D12b picks option 3).
+4. **The behaviour-neutrality proof for this window is a bundle hash, not a gate**: the whole `dist`
+   tree hashed **`013c105859cc16bd` before the window and the same value after it** — so removing
+   `jwt-decode` and adding `vitest` changed nothing in what the browser gets. Gates: typecheck 0,
+   lint 0/28 (unchanged sites), build 796–870 ms, `npm test` 0 (1 file / 4 tests), audits **0
+   (`--omit=dev`)** and **6 HIGH (full, D11 unchanged)**, `npm ci` re-applied the vditor patch
+   (`vditor@3.11.3 ✔`, css `30a06e30fc9bfb…` / 48 552 B / 70 callout lines).
+   The capture pair for this step moved on **3 of 11 Bearer probes and all three are data written by
+   the walk** (`/notenodes/active` 148 → 311 B, `/notes/sorted` 577 → 879 B, `/attachments/list`
+   `[]` → 218 B), while both fixture probes stayed identical — the hygiene rule worked (G27).
 
 ### Stage 3b — `P4.0c` prove the Vitest harness **before** any split code exists
 
@@ -230,7 +267,14 @@ docs commit first (HANDOFF §0.1 rows, §0.2 P4 row, §0.3 R-table: D8/D9/D10/D1
 
 ### Stage 8 — after P4 is merged (not part of the P4 branch)
 
-`p4.9/typescript7-strict`: TS 5.9.3 → **7.0.2**, `strict: true`, `noImplicitAny`, and flip `@typescript-eslint/no-explicit-any` → `error` (its reason block in `eslint.config.mjs` gets rewritten: the "28 sites" list and the SearchBar ×2 typo are replaced by "cleared during P4.1–P4.8"). Separate commit per file-cluster, same gates, `npm run lint` must stay 0/0. Then P5 (never started in this plan).
+`p4.9/typescript7-strict`: TS 5.9.3 → **7.0.2** and the flags that are **not already on** — measured
+2026-10-17: `tsconfig.app.json` **already has `strict: true`** (so `noImplicitAny` is already on; the
+28 warnings are *explicit* `any`, which `strict` permits) → what P4.9 actually adds is the major TS
+bump plus the extra strictness `strict` does not cover (`noUncheckedIndexedAccess`,
+`exactOptionalPropertyTypes`, maybe `noPropertyAccessFromIndexSignature`) **and** flipping
+`@typescript-eslint/no-explicit-any` → `error` (its reason block in `eslint.config.mjs` gets rewritten:
+the "28 sites" list and the SearchBar ×2 typo are replaced by "cleared during P4.1–P4.8"). Separate
+commit per file-cluster, same gates, `npm run lint` must stay 0/0. Then P5 (never started in this plan).
 
 ---
 
@@ -307,8 +351,10 @@ Verified already: `application-dev.yaml:17` = `client-secret:` under `client:` (
 | 0.3 pre/post-walk pairs | | | pre side done (0.3a); post side after the walk | | data drift expected |
 | 1 branch cut | `p4/split-browse` from | | | | |
 | 2 `P4.0` prettier | | | | | D17 answer: |
-| 3 `P4.0b` deps | | | | | Vite stopped for this step only |
-| 3b `P4.0c` vitest harness | | | | | |
+| fix-1 `D-2` history selection watcher | | | | | agreed D18, before P4.1 |
+| fix-2 `D-3` editor re-init on layout change | | | | | agreed D18, before P4.1 |
+| 3 `P4.0b` deps | **`ed767f6`** | typecheck 0 · lint 0/28 · build 796–870 ms · test 0 · `npm ci` + patch ✓ | `smoke-20261017-p4.0b-anonymous.txt` (line 1 only), `auth-shapes-20261017-p4.0b-bearer.txt` (8/11 identical, 3 moved = **data from the walk**), `deps-20261017-p4.0b.txt` | 28 | Vite stopped for this window only (user stopped it); **dist tree hash unchanged `013c105859cc16bd`** = the neutrality proof; **D12b owed** (sass chain lives in the lockfile, not in `package.json`) |
+| 3b `P4.0c` vitest harness | **`2e8c017`** | typecheck 0 · lint 0/28 · build 796 ms · **test 0 (1 file / 4 tests / 117 ms)** | — | 28 | `vitest.config.ts` + `src/utils/dateUtils.test.ts` + `tsconfig.node.json` include; harness proven before any split code exists; `format:check` now 43 files |
 | 4 `P4.0d/e` api layer | | | | | D16 answer: |
 | 5 P4.1 menus | | | | | |
 | 5 P4.2 layout/uiStore | | | | | |
@@ -322,3 +368,71 @@ Verified already: `application-dev.yaml:17` = `client-secret:` under `client:` (
 | 6 exit gate | | | | 0 | 2nd walk = zero behavioural diff |
 | 7 merge (+ tag?) | | | | | tag only after asking |
 | 8 TS 7 (post-P4) | | | | | own branch |
+
+---
+
+## J. Resume prompt for the next session (paste this, not HANDOFF §0.4)
+
+```text
+Read docs/P4-PLAN.md - it is the live work sheet for P4: the settled decisions, the step list with
+exact commands, the gate recipes, the P4 rulebook and the running log in section I. Only skim
+docs/HANDOFF.md 0.1 / 0.3 and section 4 if a fact is missing there (HANDOFF's "Vite up 26580" and
+"jwt-decode still installed" rows are superseded by a correction note at the top of HANDOFF 0).
+
+State: branch master, tree clean, no remote, nothing ever pushed. Phase boundary = annotated tag
+v0.2.1 = 1d8cecb (the P3 --no-ff merge, parents b6e7c8f + ac742fa); count the post-tag commits with
+git log --oneline v0.2.1..master, never with a hash copied into a doc (G40). The branch
+p4/split-browse is NOT cut yet and NO P4 code exists.
+Commits added since the tag: 76b3fe8 + d96307a + 981b5e6 (P3 closing docs + comment-only Home.vue
+fix), 231a776 (this plan), e0580eb (pre-walk capture pair + the UI walk record sheet), cb963ef
+(3 pre-existing defects root-caused), ed767f6 (P4.0b: jwt-decode dropped, vitest 5.0.5 pinned,
+allowScripts for postinstall-postinstall), 2e8c017 (P4.0c vitest harness + 4 dateUtils tests) + the
+docs commit that closes this session.
+Stack: Postgres 16.8 5432 pid 7448 - MinIO 9000 24984 - Keycloak 8081 23732 - backend 8085 pid 31268
+(Boot 4.1.1 / Tomcat 11.0.27, the process every 20261017 capture was taken on) - 8080 foreign 6900 -
+**Vite 5173 is DOWN: I must start `npm run dev` before any browser step.**
+Gates today: typecheck 0 - lint 0 errors / 28 any-warnings - build green - npm test 0 (1 file, 4
+tests) - format:check exit 1, 43 files - npm audit --omit=dev 0, full 6 HIGH (D11) - OSV substitute
+not re-run since the dep window.
+The dependency window is DONE and proven: dist tree hash 013c105859cc16bd identical before and after
+ed767f6, npm ci re-applied the vditor patch (css 30a06e30fc9bfb / 48552 B / 70 callout lines).
+The UI walk (D13) is HALF DONE in docs/baseline/ui-walk-20261017-p4-pre.txt: steps 11, 13 and 20
+FAIL with three PRE-EXISTING defects, each root-caused with file:line evidence - D-1 two trees, only
+the main one is patched so the Move dialog goes stale (and still offers deleted nodes), D-2
+HistoryDialog writes the preview only from @row-click and has no watcher on selectedHistoryEntry,
+D-3 both layouts are always mounted but Vditor is created once from the mount-time $q.screen
+snapshot so crossing 768 px shows an empty editor. Steps 1-10, 12, 14-19, 21, 22 and the 7 P2-era
+checkpoints are still owed by me; the post-walk capture pair is NOT taken yet and the data has
+already moved (/notenodes/active 148 -> 311 B, /notes/sorted 577 -> 879 B, /attachments/list [] ->
+218 B) - that is walk data, not code (G27); both probe fixtures survived.
+Ask me first about: D12b (drop vite 8's peerOptional sass chain with .npmrc legacy-peer-deps=true,
+or leave it - it is in package-lock.json not package.json, npm uninstall and npm prune do nothing,
+and omit=optional would also delete @rolldown/binding-win32-x64-msvc) - D17 (.prettierrc.json
+singleQuote + printWidth 120: 4779 changed lines instead of 5196) - D16 (api/client.ts keeps the
+relative /api base and withCredentials, no 401 interceptor yet) - and any tag.
+Order from here: I finish the walk with you and you record it + take the post-walk pair (that pair
+becomes the reference chain) -> git checkout -b p4/split-browse from the master tip -> P4.0 prettier
+sweep as its own formatting-only commit -> P4.fix-1 (D-2) and P4.fix-2 (D-3) as separate commits,
+agreed as D18, before P4.1, each written into smoke-ui.md as an intentional change -> P4.0d/e the api/
+layer (git mv src/services -> src/api/endpoints move-only, then the shared client) -> P4.1 to P4.8 in
+the plan's order, each PR with its gate block and one smoke+shapes capture pair diffing line 1 only,
+each clearing the any-warnings it owns (28 -> 0) -> then the view collapse (BrowseView <= 200 lines,
+nothing over 250, no axios outside src/api, watch the TS18004 trap) -> the exit gate with a SECOND
+22-step walk showing zero behavioural diff versus this record plus tests for treeOps, the useSearch
+mapping and vditorConfig -> docs sign-off -> git merge-tree dry run -> git merge --no-ff -> re-measure
+on the merged tree -> ask me before tagging v0.3.0-frontend-split and record it in HANDOFF 0.1 and
+0.8/0.9 plus MASTER_PLAN 8.4. P4.9 (TS 7.0.2 + the strictness strict does not cover + any->error) is
+its own branch AFTER the merge - tsconfig.app.json already has strict:true, so noImplicitAny is on.
+Do not start P5. Do not merge baseline/v0.1.1-boot3.5.16 or wip/auth-session (D4). Never touch
+setup/dumps. OWASP gate 1 needs my NVD_API_KEY - never start a keyless feed download.
+Rules: never redo what docs/baseline already proves; diff --save files against --save files only
+(G34); canonical hashes only within one harness (G26); a JSESSIONID dies with the backend process so
+an authenticated re-check needs a fresh browser login; payload captures are data-sensitive (G27);
+measure gate exit codes without a pipe (G39); name the endpoints and the scope of every diff stat
+(G40); acceptance greps must not match their own comment (G36); a dependency can be kept alive by
+commented-out code (G38); stop Vite before npm install/uninstall/ci (G30); read versions from
+package-lock.json (G31); npm audit must name its scope (G33); *.patch stays LF (G29); dry-run every
+merge with git merge-tree --write-tree (G25); stay on the branch, no branch-hopping before a merge;
+keep backend/setup/scripts untouched so the scope proof stays empty-diff; scripts/stack.sh handles
+JAVA_HOME; leave backend pid 31268 alone unless a restart is truly needed.
+```

@@ -12,6 +12,13 @@
 > **Read this section first.** It supersedes §1 and §3 for *current state* — those two tables are kept
 > as the historical P0 snapshot. P1/P1.1 are reproducible with
 > `git log --oneline v0.1.1..p1.1/dependency-patch`, P2 with `git log --oneline e32f9e0..p2/frontend-toolchain`.
+>
+> **P4-era correction (2026-10-17 21:3x), read before using any row below:** **Vite 5173 is DOWN**
+> (the user stopped it for the one dependency window) and **`jwt-decode` is no longer installed**
+> (`ed767f6`); **`vitest 5.0.5` now is**, with `allowScripts` recorded in `package.json`. Every row
+> here that says "Vite up (26580)" or "`jwt-decode` is still installed because of G30" predates that
+> window. The **live resume point for P4 is [P4-PLAN.md](P4-PLAN.md)** — its §J prompt is the one to
+> paste, and its §I log says exactly which stages are done.
 
 ### 0.1 Repo state
 
@@ -92,6 +99,10 @@
 **How the two sides of every baseline are made** (never by checking out the old runtime in this worktree — that is G17 churn): `docs/baseline/README.md` §“How the 3.5.16 side of the pair was produced”.
 
 ### 0.4 Resume prompt (paste this in a fresh session)
+
+> **For P4 work use [P4-PLAN.md](P4-PLAN.md) §J instead** — the prompt below is the P3-era one, kept
+> as history; the P4 §J prompt carries the current state (dependency window done, UI walk unfinished,
+> Vite down).
 
 > Short on purpose. Everything it points at lives in this file: §0.1 repo state, §0.2 done,
 > §0.3 what is left, §0.7 what the P3 plan looked like after being checked against the tree,
