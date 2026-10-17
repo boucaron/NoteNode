@@ -229,6 +229,9 @@
     // column arrays so `align: 'left'` stays a literal instead of widening to string.
     import type { QTableColumn } from 'quasar'
 
+    /* 📌 Router (P3.2) - the Help menu item finally has somewhere to go */
+    import { useRouter } from 'vue-router'
+
     /* 📌 User + Stores */
     import { useUserStore } from '../stores/userStore'
     
@@ -302,6 +305,8 @@
     setup() {
        
         const $q = useQuasar();
+        // P3.2: only used to reach the new /help page from the Help menu
+        const router = useRouter();
 
         const vditorContent = ref('');        
         const vditorInstance = ref<Vditor | null>(null); // Ref to store Vditor instance       
@@ -501,6 +506,10 @@
               {
                 label: "Documentation",
                 icon: "menu_book",
+                // P3.2: this item used to have a label, an icon and a tooltip and no command at
+                // all - clicking it did nothing. /help is a real page now (src/views/HelpPage.vue)
+                // and ?redirect is what its "Back" button uses to return here.
+                command: () => router.push({ path: '/help', query: { redirect: '/browse' } }),
                 tooltip: "Open Documentation"
               },
               {

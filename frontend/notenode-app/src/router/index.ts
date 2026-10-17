@@ -3,14 +3,23 @@ import axios from 'axios'
 
 import Home from '../views/Home.vue'
 import Browse from '../views/Browse.vue'
+import HelpPage from '../views/HelpPage.vue'
 import NotFoundPage from '../views/NotFoundPage.vue'
 
 import { useSessionStore } from '../stores/session'
 
-
+// P3 exit gate (docs/MASTER_PLAN.md 7, restated in docs/HANDOFF.md 0.7): every path the app
+// references must resolve. There is no /login route and never was one - src/views/Login.vue was
+// orphaned dead code and is deleted in P3.1 (decision D14); the only real login path is the
+// backend session bootstrap in src/stores/session.ts.
 const routes = [
   { path: '/', name: 'default', component: Home },
   { path: '/home', name: 'home', component: Home },
+  // /help is a real page now (src/views/HelpPage.vue, P3.2). Before this commit Home.vue pushed
+  // /help and the catch-all answered it with NotFoundPage, and the Browse menu item
+  // "Help -> Documentation" had a label, an icon and a tooltip but no command.
+  // Public on purpose: reading the help must not need a session.
+  { path: '/help', name: 'help', component: HelpPage },
   {
     path: '/browse',
     name: 'browse',
@@ -25,44 +34,27 @@ const router = createRouter({
   routes
 })
 
+// The one and only guard (P3.2): a requiresAuth route is validated by the BACKEND, never by
+// reading a cookie or decoding a JWT in the browser. The session cookie is http-only by design
+// (decision D3), so the SPA cannot and must not inspect it.
+//
+// The 28 lines of commented-out cookie/JWT experiment that used to sit inside this guard are
+// gone (it was the last reference to the `jwt-decode` dependency anywhere in src, which is why
+// that dependency is now unused - see the P3 note in docs/HANDOFF.md 0.3/R4). The code itself
+// is preserved in git history at 87fdffa^ (same note as in backend AuthController.java).
 router.beforeEach(async (to, _from, next) => {
-  const sessionStore = useSessionStore()
-
-  // Shortcut: If no auth required, go through
-  if (!to.meta.requiresAuth)
+  // Shortcut: if no auth required, go through
+  if (!to.meta.requiresAuth) {
     return next()
-  
-/*
-  // No cookies → force login
-  if (!hasRequiredCookies()) {
-    console.warn('No cookies — redirect to login')
-    sessionStore.redirectToLogin(window.location.href)
-    return
   }
 
-  const JWTToken = getCookie('notenode_access_token')
-*/
+  const sessionStore = useSessionStore()
+
   try {
- /*
-    // Decode & check expiration locally first
-    const decodedToken = jwtDecode(JWTToken)
-    const currentTime = Math.floor(Date.now() / 1000)
-
-    if (decodedToken.exp && decodedToken.exp < currentTime) {
-      console.warn('JWT expired — clearing & redirecting')
-      removeCookie('notenode_access_token')
-      removeCookie('notenode_id_token')
-      sessionStore.redirectToLogin(window.location.href)
-      return
-    }*/
-
-    // Backend validation
-    // the body is not used: a 2xx means the backend session is valid
-    await axios.get('/api/check-auth', {
-      /*
-      headers: { Authorization: `Bearer ${JWTToken}` },*/
-      withCredentials: true
-    })
+    // Backend validation - the body is not used: a 2xx means the backend session is valid.
+    // /api is Vite's dev proxy to the backend (vite.config.ts); in a production build the SPA
+    // and the backend are expected to share an origin.
+    await axios.get('/api/check-auth', { withCredentials: true })
     return next()
   } catch (err) {
     console.error('Auth error — redirect to login', err)
