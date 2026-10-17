@@ -1,4 +1,4 @@
-# Execution status & handoff (P0 done · P1 + P1.1 done & merged · P2 done + pre-merge verified, **awaiting merge**)
+# Execution status & handoff (P0 · P1 · P1.1 · **P2 all DONE and MERGED** · gate 4 the one open gate)
 
 > §0 is the live resume point. The rest of this file is the **P0 snapshot taken on 2026-10-17** on
 > branch `chore/repo-hygiene` (kept as history, with the corrections noted inline).
@@ -7,7 +7,7 @@
 
 ---
 
-## 0. RESUME POINT — **P1 + P1.1 CLOSED and merged** (`80769d0` + `a5a72da`, tag `v0.2.0-backend4`) · **P2 finished AND re-verified for merge on `p2/frontend-toolchain`, NOT merged, awaiting the user's go** (2026-10-17)
+## 0. RESUME POINT — **P1 + P1.1 + P2 CLOSED and MERGED** (`80769d0`, `a5a72da`, **`c13fb60`**) · tag `v0.2.0-backend4` is still the only phase tag, **no tag was created for the P2 merge** (not asked for) · gate 4 (the itemised UI walk) and OWASP gate 1 open (2026-10-17)
 
 > **Read this section first.** It supersedes §1 and §3 for *current state* — those two tables are kept
 > as the historical P0 snapshot. P1/P1.1 are reproducible with
@@ -17,17 +17,17 @@
 
 | Item | Value |
 |---|---|
-| HEAD | branch **`p2/frontend-toolchain`** = **14 commits on top of `e32f9e0`** (the 12 P2 commits listed in §0.6 + `chore(frontend): pin typescript 5.9.3 exactly` + the closing `docs(baseline): pre-merge verification …` commit that the interrupted session never made), **NOT merged** — waiting for the user's go; working tree **clean** (the P2 captures + docs are now committed) |
-| merge readiness | verified 19:11 without touching the working tree: `git merge-base master p2/frontend-toolchain` = `e32f9e0` = `master` (an ordinary `git merge --no-ff` is correct, G25 plumbing not needed) and `git merge-tree --write-tree --messages master p2/frontend-toolchain` → **exit 0, no conflicts**, merge tree == `p2/frontend-toolchain^{tree}` (run three times as the branch tip moved and re-checked again after these docs commits: **the printed merge tree equalled `p2/frontend-toolchain^{tree}` every single time** — the invariant, not a hash, is the finding). Evidence: `docs/baseline/diff-20261017-premerge-verification.txt` |
-| `master` | **`e32f9e0`** (docs: §0 rewrite) ← `a5a72da` (P1.1 merge) ← `bc370e9` (P1 sign-off docs) ← **`80769d0`** (P1 merge, see §0.5) ← `03febdd` ← `933ecb5` (= `chore/repo-hygiene` merged `--no-ff`, tagged **`v0.1.1`**) |
-| tag | **`v0.2.0-backend4`** → `80769d0` (annotated; the message records the two gates left open on purpose). **No tag for the patched graph** — user decision 2026-10-17 |
+| HEAD | branch **`master`** = **`c13fb60`** — the `--no-ff` merge of `p2/frontend-toolchain` (parents `e32f9e0` + `e577771`), working tree **clean**, no remote, nothing ever pushed. `p2/frontend-toolchain` (`e577771`) is kept as the phase branch |
+| merge fidelity | `git diff --stat master p2/frontend-toolchain` = **empty** → the merge tree is exactly the branch tree; 34 files, 3498 insertions / 2542 deletions, and `git diff --stat master p2/frontend-toolchain -- backend setup scripts` = **empty** (P2 touched no backend, no SQL, no harness). `git merge-tree` dry runs before the merge all exited 0 with merge tree == branch tree (G25 plumbing not needed) |
+| `master` | **`c13fb60`** (P2 merge) ← `e32f9e0` (docs: §0 rewrite) ← `a5a72da` (P1.1 merge) ← `bc370e9` (P1 sign-off docs) ← **`80769d0`** (P1 merge, see §0.5) ← `03febdd` ← `933ecb5` (= `chore/repo-hygiene` merged `--no-ff`, tagged **`v0.1.1`**) |
+| tag | **`v0.2.0-backend4`** → `80769d0` (annotated; the message records the two gates left open on purpose). **No tag for the patched graph** (user decision 2026-10-17) and **none for the P2 merge either** — plan §13 would call it `v0.2.1`, ask before creating one |
 | `p1.1/dependency-patch` | `151c987`, **fully merged** — `git diff master p1.1/dependency-patch` is **empty** |
 | `p1/spring-boot-4.1.1` | `97b8bdb`, fully merged — `git diff p1/spring-boot-4.1.1 master` is **empty** (the merge tree == the branch tree) |
 | baseline tag | `v0.1.0-baseline` = `89560d5` |
-| `p2/frontend-toolchain` | cut from `e32f9e0` (`master` tip) with `git checkout -b` - **no branch-hopping happened during P2** (gotcha G25), the branch was simply stayed on |
+| `p2/frontend-toolchain` | `e577771`, **fully merged** (`c13fb60`) — cut from `e32f9e0` (`master` tip) with `git checkout -b`: **no branch-hopping happened during P2** (gotcha G25), the branch was simply stayed on |
 | parked WIP | branch **`wip/auth-session`** = `1be4f45` (`LogController`, `MinioController`, `SessionTimeoutDialog.vue`, `cookieTools.ts`) |
 | baseline branch (new) | **`baseline/v0.1.1-boot3.5.16`** = `b132439` = `v0.1.1` + cherry-pick `0f6a43d`; the recipe that produced the Boot-3.5.16 side of the baseline pair |
-| commits since `v0.1.1` | `git rev-list --count v0.1.1..HEAD` = **43** on `p2/frontend-toolchain` (= **28** on `master` + the 14 P2 commits above). `master` side, `git log --oneline v0.1.1..master`: 24 branch commits (from `87fdffa` Boot 4.1.1 to `97b8bdb` gate-4 acceptance, list in the previous version of this row) · `80769d0` P1 merge · `bc370e9` P1 sign-off docs · `151c987` **P1.1 patch round** · `a5a72da` **P1.1 merge** — the 24 branch commits, in order: `87fdffa` Boot 4.1.1 · `56a3413` §5.3 cleanups · `a406dab` script.bat · `dbfc59b`+`36e211f`+`bc8d184` EOL · `c10a655`+`b6de46b`+`fd538df` docs · `63a3c14` port 8080→8085 · `f20c07a` §0 handoff · `0f6a43d` **oauth2 provider nesting fix** · `a283a2c` **stack.sh** · `b1b1544` anonymous+Bearer baseline pair · `3584539` §0 rewrite · `d110f1b` stack.sh guard fix · `f2ea771` Bearer pair docs · `a61a028` **shapes.sh** · `c022906` **session-cookie pair** · `f030894` gate-3 docs + G22 · `af3c24b` **osv-scan.py** (G23/G24) · the 16:57 authenticated **status-pair** capture `a3b1e69` · `97b8bdb` gate-4 acceptance · **`80769d0` the P1 merge** |
+| commits since `v0.1.1` | `git rev-list --count v0.1.1..master` = **44 at `c13fb60`** (docs commits after the merge add more — count the merge, not the number). Breakdown: **28** on the old `master` (`git log --oneline v0.1.1..e32f9e0`) + the **14** P2 commits + `c13fb60` itself. `master` side, 24 branch commits (from `87fdffa` Boot 4.1.1 to `97b8bdb` gate-4 acceptance, list in the previous version of this row) · `80769d0` P1 merge · `bc370e9` P1 sign-off docs · `151c987` **P1.1 patch round** · `a5a72da` **P1.1 merge** — the 24 branch commits, in order: `87fdffa` Boot 4.1.1 · `56a3413` §5.3 cleanups · `a406dab` script.bat · `dbfc59b`+`36e211f`+`bc8d184` EOL · `c10a655`+`b6de46b`+`fd538df` docs · `63a3c14` port 8080→8085 · `f20c07a` §0 handoff · `0f6a43d` **oauth2 provider nesting fix** · `a283a2c` **stack.sh** · `b1b1544` anonymous+Bearer baseline pair · `3584539` §0 rewrite · `d110f1b` stack.sh guard fix · `f2ea771` Bearer pair docs · `a61a028` **shapes.sh** · `c022906` **session-cookie pair** · `f030894` gate-3 docs + G22 · `af3c24b` **osv-scan.py** (G23/G24) · the 16:57 authenticated **status-pair** capture `a3b1e69` · `97b8bdb` gate-4 acceptance · **`80769d0` the P1 merge** |
 | remote | none (`git remote -v` empty) — nothing has ever been pushed |
 | running stack | Postgres 5432 (pid 7448, service `postgresql-x64-16`, **server 16.8**) · MinIO 9000 (24984) · Keycloak 8081 (23732, `kc.bat start-dev`) · **backend 8085 = pid 31268 (Boot 4.1.1, Tomcat 11.0.27)** · **Vite 5173 = DOWN on purpose** (the user stopped it before `npm install`, gotcha **G30**; the two dev servers started for verification were killed again) · 8080 still the foreign server · worktrees: only this one (`git worktree list`) |
 
@@ -69,13 +69,13 @@
 ### 0.3 REMAINING ⬜ — what is actually left (rewritten 2026-10-17, after the P2 run on `p2/frontend-toolchain`)
 
 > Everything that used to be in this table and is **not** listed below is **DONE** — see §0.2 and §0.6.
-> P1 and P1.1 are closed and merged; P2 is finished on its branch and waits for the merge order.
+> P1, P1.1 **and P2** are closed and merged; `master` = `c13fb60`, tree clean.
 
 | # | Task | Who | Status / detail |
 |---|---|---|---|
 | **R1** | **OWASP gate 1** with the real NVD run | agent, needs `NVD_API_KEY` | **DEFERRED by the user 2026-10-17 (“OWASP will be later”)** — do **not** start the keyless download. Recipe when a key exists: `export NVD_API_KEY=…` then `cd backend && ./mvnw clean verify` (plugin 13.0.0, `failBuildOnCVSS=7`, the `nvd-api-key` profile picks the key up automatically). Current substitute = `scripts/osv-scan.py` (gotcha **G23**): on the merged graph **0 affecting / 0 HIGH-CRITICAL**, on the old 3.5.16 graph still 14 HIGH/CRITICAL — so if you ever claim “the vulnerability scan passed”, name the tool |
 | **R2** | The **itemised 22-step** `docs/baseline/smoke-ui.md` report (gate 4) | user (agent records it) | Still owed, and it is now the **only** open gate. It was skipped for P2 as well, so it has never been run item-by-step on the **current** stack: Boot 4.1.1 / Hibernate 7.4.5 / Jackson 3 **+ Quasar 2.35.1 / Vite 8.3.4 / Pinia 4.1.0 / vue 3.5.44 / vditor 3.11.3 (patched)**. `diff-20261017-p2-verification.txt` lists the **7 behaviour changes** the walk must look at (vditor dark panel, new callout colours, the two `Unsaved Changes` dialogs, the now-real `currentNote` / `nodeSelected` guards, `Footer`, `Login.vue`, the layout props). Steps 5–21 are unverified. Needs a fresh browser login (a `JSESSIONID` dies with the backend process) and it **writes data** → re-capture the payload pair afterwards (G27) |
-| **R3** | **Merge `p2/frontend-toolchain` into `master`** (+ decide a tag) | user's go, agent performs | 14 commits, all verified; **pre-merge verification re-run 19:05–19:15 from a clean tree** (`mvnw verify` BUILD SUCCESS, OSV 0/0, anonymous + Bearer pairs reproduce to the header line only, `npm ci` + patch applied, typecheck 0, build green 805 ms, lint 0/28, `git merge-tree` exit 0) → `diff-20261017-premerge-verification.txt`. One recorded claim was corrected there: **`npm audit` is 0 only with `--omit=dev`; the full audit reports 6 HIGH in dev tooling** (G33 / D11): `npm run typecheck` 0 errors, `npm run build` green, `npm run lint` 0 errors / 28 documented warnings, backend pair re-measured identical. `git merge-base master p2/frontend-toolchain` = `e32f9e0` = `master`, so an ordinary `git merge --no-ff` is correct (G25 is gone now that `master` carries the renormalised LF tree). Plan §13 names the tag `v0.2.1`; the user has not asked for one yet |
+| **R3** | ~~Merge `p2/frontend-toolchain` into `master`~~ | agent | **DONE 2026-10-17 19:24** — `git checkout master && git merge --no-ff p2/frontend-toolchain -F msg.txt` → **`c13fb60`** (parents `e32f9e0` + `e577771`), `git diff --stat master p2/frontend-toolchain` **empty** afterwards, `git status` clean before and after (G25 did not bite: `master` already carries the renormalised LF tree). 34 files, +3498 / −2542, **no backend / SQL / script file touched**. Post-merge re-check 19:26–19:27 on `master`: typecheck 0 errors, build green 775 ms, lint 0/28, `vue-tsc` 5.9.3, patch file present, `smoke-20261017-postmerge-anonymous.txt` and `auth-shapes-20261017-postmerge-bearer.txt` each diff against the pre-merge pair with **the header line only**. **No tag created** — plan §13 calls it `v0.2.1`, ask me before tagging |
 | **R4** | Decisions owed by the user | user | Backend side: **D3** (`/check-auth` on Bearer changed `302`→`401` in `56a3413`; SPA path unaffected — accept or restore), **D4** (`LogController` / `MinioController` parked on `wip/auth-session`; today they answer `404`), **D6** (Boot 4 opens `GET /.well-known/oauth-protected-resource` publicly — keep or lock down in `SecurityConfig`), and `docs/SECRETS.md` §2 rotation items still open. **New from P2:** **D7** `src/components/Footer.vue` is dead code (its only render site is `App.vue` line 13, commented out) — restore the footer or delete the component at P3.1 · **D8** the Prettier sweep (41 files) — suggested as its own formatting-only commit as P4.0, before P4.1 · **D9** 28 `@typescript-eslint/no-explicit-any` warnings are kept visible: clear them in P4/P5 as planned, or now · **D10** npm 11 leaves `postinstall-postinstall` (`postinstall: node ./run.js`) and `@parcel/watcher` (`install: node scripts/build-from-source.js`, a *transitive optional* dep — see **G35**) unapproved (`npm install-scripts approve …`); NoteNode's own `postinstall` hook runs regardless (proven by `npm ci`) — approve or leave as is · **new from the pre-merge check:** **D11** full `npm audit` = **6 HIGH, dev-only**, every one reaching `braces@3.0.3` (GHSA-vfj7-8cjw-p6xm / CVE-2026-93687, published 2026-09-18, **no fixed braces release exists**, newest is 3.0.3) via `@vue/eslint-config-typescript → fast-glob → micromatch → braces` and `patch-package → find-yarn-workspace-root → micromatch → braces`; `npm audit --omit=dev` = 0; `npm audit fix --force` would break the lint gate by downgrading `@vue/eslint-config-typescript` to 14.0.1 → accept now, re-check at P6/CI · **D12** drop vite 8's auto-installed optional `sass` peer (and with it the `@parcel/watcher` / `node-addon-api` native chain) — proven non-load-bearing: the build is green with `sass` removed (G35) |
 | **R5** | Remote / history decision | user | `git remote -v` is still **empty**, nothing has ever been pushed. If a remote is ever added: `git filter-repo --path setup/dumps --invert-paths` first (burned values are in history), the dumps stay on disk untracked, never delete or move them (**G7**) |
 | **R6** | `setup/dumps/` cannot be restored on this machine | user + agent | Deferred by the user. All four dumps are archive **version 1.16 = PostgreSQL 17.5**, this box has only **16.8** → `pg_restore: unsupported version (1.16)`, `psql` 16.8 has no `\restrict` (**G22**). `nodenode_backup` (42 MB) is the rich dataset. If it is ever restored (needs a PG 17 cluster), **every `docs/baseline` capture must be re-run** |
@@ -89,59 +89,52 @@
 
 ```text
 Read docs/HANDOFF.md §0 first; then docs/MASTER_PLAN.md §5.5 (P1), §5.6 (P1.1), §6.1 (P2).
-State: P1 + P1.1 are CLOSED and MERGED (master = e32f9e0, on top of a5a72da + 80769d0 + bc370e9).
-Tag v0.2.0-backend4 -> 80769d0 marks the UNPATCHED Boot 4.1.1 graph on purpose (every 20261017
-baseline was measured on it); no follow-up tag was wanted. Backend now: Boot 4.1.1, Tomcat 11.0.27,
-jackson-bom 3.1.7, jackson-2-bom 2.21.7, bcprov-jdk18on 1.86; OSV probe 0 affecting / 0 HIGH-CRITICAL.
-P2 is FINISHED on branch p2/frontend-toolchain (14 commits on top of e32f9e0) and is NOT merged,
-waiting for my go. The interrupted session had left the closing docs uncommitted - that is now
-committed, so the tree is clean and the branch is ready.
-Merge readiness (already proven, do not redo): git merge-base master p2/frontend-toolchain = e32f9e0
-= master, and git merge-tree --write-tree --messages master p2/frontend-toolchain exits 0 with the
-merge tree == the branch tree (e7c898e...). So do the ordinary: git checkout master &&
-git merge --no-ff p2/frontend-toolchain -F msg.txt ; no commit-tree plumbing needed (G25 is gone now
-that master carries the renormalised LF tree). Tag name for the merge is v0.2.1 in the plan but I
-have not asked for one - ask before tagging.
-Already verified on 2026-10-17 19:05-19:15 in docs/baseline/diff-20261017-premerge-verification.txt,
-do not redo: mvnw -DskipTests verify -Ddependency-check.skip=true = BUILD SUCCESS; OSV 0/0 on 118
-coordinates; scripts/smoke.sh --save (11x 401) and scripts/shapes.sh --token (fresh
-client_credentials token, 11 probes) both reproduce the post-P2 captures to the header line only;
-npm ci applies patches/vditor+3.11.3.patch (vditor css 30a06e30fc9bfb03, 12 --callout-* vars);
-npm run typecheck 0 errors (was 44); npm run build green 805 ms; npm run lint 0 errors / 28
-no-explicit-any warnings; npm run format:check still 41 files (no sweep); backend + setup + scripts
-are untouched by P2 (git diff --stat master p2/frontend-toolchain -- backend setup scripts empty).
-CORRECTED CLAIM, do not repeat it: "npm audit = 0 vulnerabilities" is only true with --omit=dev.
-The full audit = 6 HIGH, dev tooling only, all via braces@3.0.3 (GHSA-vfj7-8cjw-p6xm,
-published 2026-09-18, no fixed braces exists) through @vue/eslint-config-typescript->fast-glob->
-micromatch->braces and patch-package->find-yarn-workspace-root->micromatch->braces. Gotcha G33,
-decision D11. npm ls calls sass / @parcel/watcher / node-addon-api "extraneous" even after npm ci:
-they are vite 8's auto-installed optional sass peer + its native chain (G35, decision D12) - the
-build is green with sass removed.
+State: P1, P1.1 and P2 are CLOSED and MERGED. master = c13fb60 (the --no-ff merge of
+p2/frontend-toolchain onto e32f9e0), 44 commits since v0.1.1 as of that merge (docs commits on top
+add more), working tree clean, no remote, nothing
+ever pushed. Tag v0.2.0-backend4 -> 80769d0 is still the ONLY phase tag: it marks the UNPATCHED
+Boot 4.1.1 graph on purpose, and no tag was created for the patched graph or for the P2 merge (the
+plan calls the latter v0.2.1 - ask me before creating any tag).
+Backend: Boot 4.1.1, Tomcat 11.0.27, jackson-bom 3.1.7, jackson-2-bom 2.21.7, bcprov-jdk18on 1.86;
+OSV probe 0 affecting / 0 HIGH-CRITICAL on 118 coordinates. Frontend after P2: quasar 2.35.1,
+@quasar/extras 2.1.0, vite 8.3.4, @vitejs/plugin-vue 6.0.10, @quasar/vite-plugin 2.0.2, vue 3.5.44,
+vue-router 5.4.0, axios 1.20.0, pinia 4.1.0, vue-tsc 3.3.13, sass-embedded 1.105.2,
+TypeScript 5.9.3 exact, vditor 3.11.3 with patches/vditor+3.11.3.patch applied by patch-package from
+a postinstall hook. package.json is all exact pins, so it and the lockfile agree (G31).
+Already verified, do not redo: everything in docs/baseline, and in particular
+docs/baseline/diff-20261017-premerge-verification.txt (19:05-19:15) plus the post-merge re-check
+(19:26-19:27 on master: typecheck 0 errors, build green 775 ms, lint 0 errors / 28 warnings,
+smoke-20261017-postmerge-anonymous.txt and auth-shapes-20261017-postmerge-bearer.txt each diff
+against the pre-merge side with the header line only). P2 touched no backend, SQL or script file.
 Gates: gate 1 real OWASP/NVD run still DEFERRED until I hand you an NVD_API_KEY - never start a
 keyless feed download. Gate 2 boots on 8085. Gate 3 done on all three halves (anonymous, Bearer,
-session cookie) and re-confirmed pre-merge. Gate 4 is the ONE open gate: the itemised 22-step
-docs/baseline/smoke-ui.md walk has never been run step-by-step on the current stack
-(Boot 4.1.1 + Quasar 2.35.1 + Vite 8.3.4 + Pinia 4.1.0 + vue 3.5.44 + patched vditor 3.11.3). It
-needs a fresh browser login and it WRITES data -> re-capture the payload pair afterwards (G27).
-Open decisions: D3 / D4 / D6 / D7 / D8 / D9 / D10 / D11 / D12 + SECRETS.md §2 rotation. No remote,
-nothing ever pushed (R5); setup/dumps are unrestorable here (G22) and must never be moved.
+session cookie) and re-confirmed before and after the merge. GATE 4 IS THE ONE OPEN GATE: the
+itemised 22-step docs/baseline/smoke-ui.md walk has never been run step by step on the current stack
+(Boot 4.1.1 + Quasar 2.35.1 + Vite 8.3.4 + Pinia 4.1.0 + vue 3.5.44 + patched vditor 3.11.3). diff-
+20261017-p2-verification.txt lists the 7 behaviour changes it must look at. It needs a fresh browser
+login and it WRITES data -> re-capture the anonymous + Bearer pair afterwards (G27).
+Open decisions: D3 / D4 / D6 / D7 / D8 (prettier sweep, 41 files) / D9 (28 no-explicit-any warnings)
+/ D10 (npm install-scripts) / D11 (6 HIGH dev-only npm-audit findings via braces@3.0.3, G33) /
+D12 (drop vite 8's auto-installed optional sass peer, G35) + SECRETS.md §2 rotation. No remote ever
+added; if one ever is, git filter-repo --path setup/dumps --invert-paths first (R5). setup/dumps are
+unrestorable here (G22) and must never be deleted or moved (G7).
 Respect gotchas G1-G35, above all: scripts/stack.sh handles JAVA_HOME; mvnw + *.sh + *.SQL +
-*.yaml + *.java LF, *.bat + mvnw.cmd CRLF, *.patch / *.diff / *.mjs LF (G2, G29); run any old
-runtime in a throw-away git worktree, never by checking out v0.1.1 here (G17); never branch-hop
-before a merge (G25); oauth2 client provider stays nested under client (G16); authenticated payloads
-via scripts/shapes.sh with jq -Sc + masked timestamps, canonical hashes comparable only within one
-harness (G26); payload baselines are
+*.yaml + *.java LF, *.bat + mvnw.cmd CRLF, *.patch / *.diff / *.mjs LF (G2, G29); run any old runtime
+in a throw-away git worktree, never by checking out v0.1.1 here (G17); never branch-hop before a
+merge (G25); dry-run every merge with git merge-tree --write-tree first; oauth2 client provider
+stays nested under client (G16); authenticated payloads via scripts/shapes.sh with jq -Sc + masked
+timestamps, canonical hashes comparable only within one harness (G26); payload baselines are
 data-sensitive (G27); a JSESSIONID dies with the process that minted it, so any backend restart needs
 a fresh browser login; shapes.sh exits 1 without --save and smoke.sh stdout != --save format, so
 diff --save against --save (G34); stop the Vite dev server before npm install (G30); read versions
-from package-lock.json (G31).
-Next, in this order: (1) my go -> merge p2/frontend-toolchain into master (and only then ask about
-the v0.2.1 tag); (2) the itemised smoke-ui.md walk (gate 4) + re-capture the payload pair after it;
-(3) OWASP gate 1 as soon as I give you the key; (4) P3 PrimeVue->Quasar cleanup only when I ask.
+from package-lock.json (G31); never write "npm audit = 0" without naming --omit=dev or full (G33).
+Next, in this order: (1) the itemised smoke-ui.md walk (gate 4) + a fresh payload pair after it;
+(2) OWASP gate 1 as soon as I give you the key; (3) P3 PrimeVue->Quasar cleanup (3 PRs, HANDOFF §5
+/ MASTER_PLAN §7) only when I ask, and ask about the v0.2.1 tag before creating it.
 Do not merge baseline/v0.1.1-boot3.5.16 or wip/auth-session, do not start P3, until I ask.
 ```
 
-### 0.5 The two merges of 2026-10-17 (P1, P1.1) and how they had to be done
+### 0.5 The three merges of 2026-10-17 (P1, P1.1, P2) and how they had to be done
 
 | Item | Value / command |
 |---|---|
@@ -152,9 +145,9 @@ Do not merge baseline/v0.1.1-boot3.5.16 or wip/auth-session, do not start P3, un
 | **G25 — how the merge was made** | `git merge --no-ff` **aborted**: after `git checkout master`, 67 files showed as modified — pure EOL churn (G17: `git diff -w --stat` empty, insertions == deletions = 9663), and merge refuses a dirty tree. Fix that does not touch history: `NEW=$(git commit-tree 'p1/spring-boot-4.1.1^{tree}' -p $(git rev-parse master) -p $(git rev-parse p1/spring-boot-4.1.1) -F msg.txt); git update-ref refs/heads/master $NEW` — same two parents, same tree, working tree untouched — then `git checkout -f -q master` rewrites the working tree from the merged (renormalised, LF) tree and `git status` is **clean** again. Rule: **merge a phase before doing any branch-hopping in the worktree**, and never merge with EOL churn present. |
 | Consequence for the tree | `master` now carries the renormalised LF blobs + `.gitattributes`, so the old churn is gone on `master`; `i/lf w/lf` for sources, `i/lf w/crlf` for `mvnw.cmd` / `script.bat` / `scriptKeycloak.bat` / `setup/dumps/backup.bat` |
 | **P1.1 merge (`a5a72da`)** | Done with the **normal** `git checkout master && git merge --no-ff p1.1/dependency-patch -F msg.txt` — `git status` stayed clean before and after, exactly as G25 predicts once the renormalised tree is on `master`. `git merge-base master p1.1/dependency-patch` was `bc370e9` (a real fast-forward was possible) but `--no-ff` was used for symmetry with P1: one merge commit per phase. Verified afterwards: `git diff --stat master p1.1/dependency-patch` empty. **Rule that survives both merges: the plumbing trick in the G25 row is only needed when the tree is already churned; keep `master` renormalised and ordinary merges work again.** |
-| Still running | `scripts/stack.sh status`: Postgres 7448 · MinIO 24984 · Keycloak 23732 · backend **27472** (Boot 4.1.1, Tomcat **11.0.24** — the version the baselines were measured on) · Vite 17216 |
+| **P2 merge (`c13fb60`)** | The **plainest** of the three: `git checkout master && git merge --no-ff p2/frontend-toolchain -F /tmp/msg.txt` — merge-base was `e32f9e0` = `master` (fast-forward possible) but `--no-ff` used for the one-merge-commit-per-phase symmetry. `git status` clean before and after, no EOL churn, `git diff --stat master p2/frontend-toolchain` empty → merge tree == branch tree. The dry run (`git merge-tree --write-tree --messages`) predicted exactly this: exit 0, no conflicts, same tree — **do that dry run before any merge from now on, it costs nothing and touches nothing** |
 
-### 0.6 P2 — frontend toolchain, **DONE on `p2/frontend-toolchain` (12 commits), not merged** (2026-10-17)
+### 0.6 P2 — frontend toolchain, **DONE and MERGED** (`p2/frontend-toolchain`, 14 commits → `c13fb60`) (2026-10-17)
 
 | Item | Evidence |
 |---|---|
@@ -368,6 +361,14 @@ with the G31 lockfile-drift correction), `smoke-20261017-p2-pre-anonymous.txt`,
 `auth-shapes-20261017-premerge-bearer.txt`; correction lines written into
 `frontend-deps-20261017-post-p2.txt` and `diff-20261017-p2-verification.txt`; this file (§0.1,
 §0.3, §0.4, §0.6, §4.4, §5.1) and `docs/MASTER_PLAN.md` §6.1 updated.
+
+**Added after the merge (`c13fb60`, 19:24) and its post-merge re-check (19:26–19:27):**
+`smoke-20261017-postmerge-anonymous.txt` and `auth-shapes-20261017-postmerge-bearer.txt` — each
+diffs against its pre-merge side with **the header line only** (11× 401 anonymous; all 11
+authenticated probes identical in `code` / `bytes` / `canonical_sha256` / key sets) → the merge moved
+neither the backend contract nor the data state. This file's title, §0 header, §0.1, §0.3 (R3
+closed), §0.4, §0.5 (now three merges) and §0.6 rewritten for the merged state; `MASTER_PLAN` §6.1
+heading and the P2 exit-gate line updated.
 
 **Still untouched on purpose:** everything in `setup/dumps/`, `backend/**`, `setup/**`,
 `scripts/**` (P2 is frontend-only; proven by `git diff --stat master p2/frontend-toolchain --

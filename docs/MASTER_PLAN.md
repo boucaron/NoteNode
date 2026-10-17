@@ -264,7 +264,7 @@ its own is **green** (~0.8 s), i.e. the bundle is fine and the problem is typing
 Snapshot: [`baseline/frontend-typecheck-2026-10-17.txt`](baseline/frontend-typecheck-2026-10-17.txt).
 P2 must shrink that list (P2.6 adds the `typecheck` script); it may not lengthen it.
 
-### 6.1 P2 status — branch `p2/frontend-toolchain` (2026-10-17, run to completion + pre-merge re-verified, **not merged yet**)
+### 6.1 P2 status — **DONE and MERGED**: branch `p2/frontend-toolchain` (14 commits) → `master` `c13fb60` (2026-10-17, no tag created)
 
 | Step | State | Evidence / note |
 |---|---|---|
@@ -280,7 +280,7 @@ P2 must shrink that list (P2.6 adds the `typecheck` script); it may not lengthen
 | **Pre-merge re-verification (19:05–19:15)** | **done** | Everything above re-run from a clean tree, plus: `mvnw -DskipTests verify -Ddependency-check.skip=true` **BUILD SUCCESS**, OSV **0/0** on 118 coordinates, `smoke-20261017-premerge-anonymous.txt` + `auth-shapes-20261017-premerge-bearer.txt` reproduce the post-P2 captures to the header line only, `npm ci` re-proves the patch, `git ls-files --eol` clean, merge dry-run `git merge-tree --write-tree` **exit 0** with merge tree == branch tree. Record: [`baseline/diff-20261017-premerge-verification.txt`](baseline/diff-20261017-premerge-verification.txt). Two P2 claims were corrected there (`npm audit`, the callout count) and **G33 / G34 / G35** added |
 | Exit gate: full manual UI smoke | **OPEN** | the user skipped the itemised `smoke-ui.md` walk along with the OWASP run. Gate 4 remains the one open gate, and it is the one P2's own exit gate names — see `docs/HANDOFF.md` §0.3 **R2** |
 
-**Exit gate:** production build + full manual UI smoke (`docs/baseline/smoke-ui.md`): tree load, node CRUD, note CRUD, save, move, rename, upload, attachment dialog insert, history dialog, search suggestions, dark/day mode, mobile drawer.
+**Exit gate:** production build + full manual UI smoke (`docs/baseline/smoke-ui.md`): tree load, node CRUD, note CRUD, save, move, rename, upload, attachment dialog insert, history dialog, search suggestions, dark/day mode, mobile drawer. **Status: the build half is green and merged (`npm run build`, 0 typecheck errors, lint clean); the manual half — gate 4 — is the one gate still open**, see `docs/HANDOFF.md` §0.3 **R2**.
 
 ---
 
