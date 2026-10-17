@@ -2,6 +2,7 @@ package com.notenode.backend.config;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
@@ -23,6 +24,10 @@ public class SecurityConfig {
 
      private static final Logger LOGGER = LoggerFactory.getLogger(SecurityConfig.class);
 
+    /** Where Keycloak sends the browser after an OIDC-initiated logout. */
+    @Value("${notenode.auth.post-logout-redirect-uri:http://localhost:8080/}")
+    private String postLogoutRedirectUri;
+
 
     @Bean
     public SecurityFilterChain configure(HttpSecurity http, ClientRegistrationRepository clientRegistrationRepository) throws Exception {
@@ -32,7 +37,7 @@ public class SecurityConfig {
          // Logout Success Handler
          OidcClientInitiatedLogoutSuccessHandler logoutSuccessHandler =
          new OidcClientInitiatedLogoutSuccessHandler(clientRegistrationRepository);
-         logoutSuccessHandler.setPostLogoutRedirectUri("http://localhost:8080/");
+         logoutSuccessHandler.setPostLogoutRedirectUri(postLogoutRedirectUri);
 
         // Security Filter Chain
         http

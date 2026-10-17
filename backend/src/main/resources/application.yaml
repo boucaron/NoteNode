@@ -1,55 +1,77 @@
+# NoteNode backend — default configuration (NO secrets, NO host-specific values here).
+#
+# Host-/environment-specific values belong in:
+#   - a Spring profile file:  application-<profile>.yaml  (application-dev.yaml is git-ignored)
+#   - or environment variables (see the ${VAR:default} placeholders below)
+# Copy src/main/resources/application-dev.yaml.example -> application-dev.yaml and fill it in.
+
 server:
   servlet:
     session:
       cookie:
         http-only: true
-        secure: false
+        secure: ${NOTENODE_COOKIE_SECURE:false}   # MUST be true behind TLS
         same-site: Lax
+
 spring:
-  servlet: # To enable large upload
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:dev}
+
+  servlet: # large uploads (attachments)
     multipart:
-      max-file-size: 1024MB
-      max-request-size: 1024MB
+      max-file-size: ${NOTENODE_MAX_FILE_SIZE:256MB}
+      max-request-size: ${NOTENODE_MAX_REQUEST_SIZE:256MB}
       file-size-threshold: 10MB
-      # location: /opt/myapp/tmp-uploads # Can be customized
+
   datasource:
-    url: jdbc:postgresql://localhost:5432/notenode
-    username: notenode
-    password: changeme
+    url: ${NOTENODE_DB_URL:jdbc:postgresql://localhost:5432/notenode}
+    username: ${NOTENODE_DB_USER:notenode}
+    password: ${NOTENODE_DB_PASSWORD:}
     driver-class-name: org.postgresql.Driver
+
   jpa:
     hibernate:
-      ddl-auto: validate # Use 'update' for development; switch to 'validate' or 'none' for production
+      ddl-auto: validate   # 'update' only for experiments; schema is owned by SQL/migrations
     properties:
       hibernate:
         dialect: org.hibernate.dialect.PostgreSQLDialect
+
   sql:
     init:
-      mode: always # Run schema.sql and data.sql if they exist
-  # Keycloak settings, the server runs on 8081 check your http-port in the Keycloak configuration file
+      mode: always         # runs schema.sql / data.sql when present
+
   security:
     oauth2:
       client:
         registration:
           keycloak:
-            client-id: notenode_backend
-            client-secret: REDACTED-KEYCLOAK-CLIENT-SECRET-A
+            client-id: ${NOTENODE_KEYCLOAK_CLIENT_ID:notenode_backend}
+            client-secret: ${NOTENODE_KEYCLOAK_CLIENT_SECRET:}
             scope: openid, profile, email
             authorization-grant-type: authorization_code
             redirect-uri: "{baseUrl}/login/oauth2/code/keycloak"
-        provider:
-          keycloak:
-            issuer-uri: ${KEYCLOAK_ISSUER_URI:http://192.168.178.32:8081/realms/notenode}
+      provider:
+        keycloak:
+          issuer-uri: ${NOTENODE_KEYCLOAK_ISSUER_URI:http://localhost:8081/realms/notenode}
       resourceserver:
         jwt:
-          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://192.168.178.32:8081/realms/notenode}
-  logging:
-    level:
-      org.springframework.security: DEBUG
-      main.java.com.notenode.backend: INFO
-# Minio
+          issuer-uri: ${NOTENODE_KEYCLOAK_ISSUER_URI:http://localhost:8081/realms/notenode}
+
 minio:
   url: ${MINIO_URL:http://localhost:9000}
-  access-key: "REDACTED-MINIO-ACCESS-KEY"
-  secret-key: "REDACTED-MINIO-SECRET-KEY"
-  bucket: "notenodebucket"
+  access-key: ${MINIO_ACCESS_KEY:}
+  secret-key: ${MINIO_SECRET_KEY:}
+  bucket: ${MINIO_BUCKET:notenodebucket}
+
+# NoteNode application-specific settings (consumed by WebConfig / SecurityConfig)
+notenode:
+  cors:
+    # Comma-separated list. Keep the SPA dev origin here; LAN hosts go in application-dev.yaml.
+    allowed-origins: ${NOTENODE_CORS_ALLOWED_ORIGINS:http://localhost:5173}
+  auth:
+    post-logout-redirect-uri: ${NOTENODE_POST_LOGOUT_REDIRECT_URI:http://localhost:8080/}
+
+logging:
+  level:
+    org.springframework.security: ${NOTENODE_LOG_LEVEL_SECURITY:INFO}
+    com.notenode.backend: ${NOTENODE_LOG_LEVEL_APP:INFO}

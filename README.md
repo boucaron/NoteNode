@@ -124,10 +124,44 @@ class Test {
 
 ## FrontEnd
 - VueJS 3.x
+- Quasar 2.x (UI kit; PrimeVue has been dropped)
 - Vditor (-> KaTeX, MermaidJS ...)
-- PrimeVue 4.x
 
-Check frontend/package.json for further details
+Check frontend/notenode-app/package.json for further details
+
+## BackEnd
+- Spring Boot 3.5.x / Java 17
+- PostgreSQL 16, MinIO, Keycloak
+
+Check backend/pom.xml for further details
+
+# Docs
+
+| Document | Purpose |
+|---|---|
+| [docs/README.md](docs/README.md) | Documentation index |
+| [REPO_ANALYSIS.md](REPO_ANALYSIS.md) | Audit of what the project does, its tech, and every gap found |
+| [docs/MASTER_PLAN.md](docs/MASTER_PLAN.md) | Phased master plan: Spring Boot 4, Quasar upgrade, PrimeVue cleanup, Browse.vue split, then the remaining gaps |
+| [docs/SECRETS.md](docs/SECRETS.md) | Credential inventory, rotation checklist, what is still in git history |
+| [setup/README.md](setup/README.md) | Bootstrap Postgres / Keycloak / MinIO, backups |
+| [backend/README.md](backend/README.md) | Backend configuration (env vars / profiles) and `mvnw` builds |
+
+# Quick start (development)
+
+```bat
+REM 1. database (see setup/README.md for the full flow)
+set NOTENODE_DB_PASSWORD=<strong-password>
+cd setup\sql && script.bat
+
+REM 2. backend config template -> git-ignored local config, then fill it in
+copy backend\src\main\resources\application-dev.yaml.example backend\src\main\resources\application-dev.yaml
+cd ..\..\backend && mvnw spring-boot:run
+
+REM 3. frontend
+cd ..\frontend\notenode-app
+copy .env.example .env.local
+npm install && npm run dev -- --host
+```
 
 #  Authors
 Julien BOUCARON - Initial work - [boucaron](https://github.com//boucaron)

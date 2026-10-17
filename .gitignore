@@ -1,0 +1,71 @@
+# ---------------------------------------------------------------------------
+# NoteNode root .gitignore
+# ---------------------------------------------------------------------------
+
+# --- Build output -----------------------------------------------------------
+target/
+!.mvn/wrapper/maven-wrapper.jar
+**/build/
+*.jar.original
+
+# --- Node / frontend --------------------------------------------------------
+node_modules/
+dist/
+dist-ssr/
+.vite/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# --- Local env / secrets (NEVER commit) -------------------------------------
+.env
+.env.local
+.env.*.local
+application-local.yaml
+application-dev.yaml
+*.p12
+*.jks
+*.pem
+
+# --- Database dumps & backups (kept on disk, intentionally NOT tracked) -----
+setup/dumps/*
+!setup/dumps/backup.bat
+!setup/dumps/README.md
+*.dump
+*.pgdump
+
+# --- Logs, ad-hoc captures, profiler output ---------------------------------
+*.log
+logs/
+backend/output
+backend/output_tree
+
+# --- Editor / OS noise ------------------------------------------------------
+*.~
+*~
+*.swp
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+.idea/
+.DS_Store
+Thumbs.db
+**/.vscode/*
+!**/.vscode/extensions.json
+.idea/
+
+# --- Stray / scratch dirs ---------------------------------------------------
+scratch/
+tmp/
+# NOTE: do not add a 'NoteNode/' pattern here. With core.ignorecase=true (Windows) it would also
+# match backend/src/main/java/com/notenode and silently ignore the whole Java package directory.
+
+# --- Reports ----------------------------------------------------------------
+dependency-check-report*
+dependency-check-*.json
+dependency-check-*.html
+dependency-check-*.sarif
+dependency-check-*.csv
+dependency-check-*.xml

@@ -1,6 +1,9 @@
 
--- Step 1: Create the user with a password
-CREATE USER notenode WITH PASSWORD 'changeme';
+-- Step 1: Create the application role.
+--   The password is NOT stored in the repository: it is passed in by script.bat as a psql variable
+--   from the environment variable NOTENODE_DB_PASSWORD  (-v notenode_password="...").
+--   psql fails loudly if the variable is undefined, so no default credential can leak.
+CREATE USER notenode WITH PASSWORD :'notenode_password';
 
 -- Step 2: Grant CONNECT permission to the database
 GRANT CONNECT ON DATABASE notenode TO notenode;
@@ -15,6 +18,5 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO notenode;
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO notenode;
 
 -- Step 6: Set default privileges for future objects
-
 ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO notenode; -- For runtime only
 ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT USAGE, SELECT ON SEQUENCES TO notenode;
