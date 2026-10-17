@@ -29,6 +29,7 @@ These files define **what "unchanged" means**. Run them before and after a phase
 | `smoke-20261017-premerge-anonymous.txt` + `auth-shapes-20261017-premerge-bearer.txt` | the **pre-merge re-capture** (19:11, same backend process as the post-P2 pair): each diff against its post-P2 side = **the header line only** |
 | `diff-20261017-premerge-verification.txt` | **read this first for the P2 merge**: every gate re-run from a clean tree (backend + frontend + `npm ci`/patch + `git merge-tree` dry run), the vditor 3.11.2 vs 3.11.3 callout count measured from the tarballs, the corrected `npm audit` claim (**G33**), the vite optional-`sass`-peer explanation (**G35**), and the merge-readiness verdict |
 | `smoke-20261017-postmerge-anonymous.txt` + `auth-shapes-20261017-postmerge-bearer.txt` | the **post-merge re-check on `master` `c13fb60`** (19:26–19:27): each diffs against its pre-merge side with **the header line only** → the merge changed neither the backend contract nor the data state |
+| `smoke-20261017-postuicheck-anonymous.txt` + `auth-shapes-20261017-postuicheck-bearer.txt` | the **post-quick-UI-pass pair** (19:33): each diffs against the post-merge pair with the header line only -> the UI pass **wrote no data**, so the 20261017 payload captures are still the live reference (no G27 re-capture needed) |
 
 ## Baseline captured 2026-10-17 (P1 gate 3) — result
 

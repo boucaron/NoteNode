@@ -114,6 +114,9 @@ NoteNode is a **pure PoC today** (single user, no tests, no CI, secrets in the r
 | D3 | Session-cookie flow vs. SPA Bearer tokens? | **Keep the existing server-side session for P3** (least change), and log Bearer+refresh as a P6 security epic |
 | D4 | Keep `/minio/*` + `/log` demo endpoints? | **Delete in P3** (dead/experimental, untracked) |
 | D5 | Keep `primevue` as a dependency? | **No** — remove remnants entirely, stay 100 % Quasar |
+| D13 | Itemised 22-step `docs/baseline/smoke-ui.md` walk (gate 4)? | **open** — gate 4 was accepted as a quick UI pass twice (19:0x for `v0.2.0-backend4`, 19:30 on merged `master`); the itemised report is proposed for the **P4 acceptance step** (splitting `Browse.vue` re-touches the same UI) |
+| D14 | `src/views/Login.vue` (orphaned: no route, no import; `Home.vue` pushes `/login` which does not exist) | **open** — delete (recommended) or give it a real route. It cannot authenticate either way |
+| D15 | `AppMenuBar.vue` (70 lines) + `MenuRenderer.vue` (100 lines) duplicate each other and render no `item.tooltip` | **open** — unify into one `MenuList.vue` (`variant: bar \| drawer`) with `q-tooltip`, or leave both |
 | D6 | Spring Security 7 exposes `GET /.well-known/oauth-protected-resource` publicly (200 JSON, RFC 9728) — new in Boot 4.1.1, recorded in the baseline pair | **Keep for now, decide in P6**: it leaks nothing but the resource base URL; when actuator/security hardening happens in P6, either permit it explicitly in `SecurityConfig` or switch it off, deliberately rather than by accident |
 
 ### P0 sign-off (2026-10-17)
@@ -287,6 +290,23 @@ P2 must shrink that list (P2.6 adds the `typecheck` script); it may not lengthen
 ## 7. P3 — Finish the PrimeVue → Quasar migration (2–3 days)
 
 > The dependency is gone, the leftovers are not. Split into three PRs.
+
+### 7.0 Read this first — the table below was written before P0-P2 ran (verified against the tree 2026-10-17 19:35)
+
+**[`docs/HANDOFF.md` §0.7](HANDOFF.md) is the corrected version of §7.1-§7.3 and is the one to work
+from.** Summary of what changed:
+
+| §7 row | Status |
+|---|---|
+| 3.1 `src/main.ts~` delete · 3.1 "remove the PrimeVue mention from the root README" | **already done in P0** (`README.md:127` already says PrimeVue is dropped) |
+| 3.1 `SessionTimeoutDialog.vue` · 3.1 `cookieTools.ts` | **not in `master`** — parked on `wip/auth-session`; the row is blocked on decision **D4**, and with it the whole session-heartbeat part of 3.2 |
+| 3.1 `Browse.vue getIcon()` `pi pi-*` | **the only remnant left in `src`**: 4 hits, all in `Browse.vue:1914-1922`. `SearchBar` takes its icons from `Browse` (`:get-icon`), so one edit covers both |
+| 3.1 acceptance grep | restated: `grep -rn "pi pi-" frontend/notenode-app/src` -> 0 hits and no `primevue` import anywhere; historical comments naming PrimeVue stay |
+| 3.2 "the 3-second `setTimeout` in the router guard" | **wrong file**: the delay is `src/stores/session.ts:17-20` inside `redirectToLogin()`. The router has one guard on `/api/check-auth` plus a dead commented cookie/JWT block (`router/index.ts:33-60`) |
+| 3.2 "`Login.vue` calls `resetSession()`" | moot: `Login.vue` is **orphaned** (no route, no import). Decision **D14**: delete it or route it |
+| 3.2 `/help` route | real gap, keep |
+| 3.3 `Footer.vue`, missing `item.tooltip`, `handleCut/Copy/Paste` stubs (`Browse.vue:635-637`, also bound to shortcuts at `:715-727`), unused `editorClass`/`assistantClass`, `:mobile-mode` on `DesktopLayout` | **all still real**, verified with line numbers in §0.7. New decision **D15** for the `MenuList.vue` unification |
+
 
 ### 7.1 PR-3.1 — Remove the remnants
 

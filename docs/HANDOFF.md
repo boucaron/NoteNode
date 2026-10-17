@@ -1,4 +1,4 @@
-# Execution status & handoff (P0 · P1 · P1.1 · **P2 all DONE and MERGED** · gate 4 the one open gate)
+# Execution status & handoff (P0 · P1 · P1.1 · **P2 all DONE and MERGED** · gate 4 accepted as a quick UI pass · **next phase: P3**)
 
 > §0 is the live resume point. The rest of this file is the **P0 snapshot taken on 2026-10-17** on
 > branch `chore/repo-hygiene` (kept as history, with the corrections noted inline).
@@ -7,7 +7,7 @@
 
 ---
 
-## 0. RESUME POINT — **P1 + P1.1 + P2 CLOSED and MERGED** (`80769d0`, `a5a72da`, **`c13fb60`**) · tag `v0.2.0-backend4` is still the only phase tag, **no tag was created for the P2 merge** (not asked for) · gate 4 (the itemised UI walk) and OWASP gate 1 open (2026-10-17)
+## 0. RESUME POINT — **P1 + P1.1 + P2 CLOSED and MERGED** (`80769d0`, `a5a72da`, **`c13fb60`**) · tag `v0.2.0-backend4` is still the only phase tag, **no tag was created for the P2 merge** (not asked for) · gate 4 **accepted as a quick UI pass on the merged stack (19:30)**, the itemised 22-step walk still never run item-by-step (D13) · OWASP gate 1 open · **next phase: P3**, plan verified against the tree in §0.7 (2026-10-17)
 
 > **Read this section first.** It supersedes §1 and §3 for *current state* — those two tables are kept
 > as the historical P0 snapshot. P1/P1.1 are reproducible with
@@ -60,6 +60,7 @@
 | **Patch set for P1.1 probed (pom.xml NOT modified)** | 4.1.1 is the newest 4.1.x GA on Central (only `4.2.0-M1/M2` after it) → patch per artefact via Boot's managed properties: `tomcat.version` (11.0.24 → 11.0.25 fixed, 11.0.27 newest patch), `jackson-bom.version` 3.1.5 → 3.1.7, `jackson-2-bom.version` 2.21.5 → 2.21.7, plus an explicit **`org.bouncycastle:bcprov-jdk18on` 1.86** override (it comes from `io.minio:minio` 8.6.0, it is not Boot-managed; OSV reports 0 findings for 1.85 and 1.86). Verified with command-line properties only: `-DskipTests compile` green, `dependency:list` shows 11.0.27 / 3.1.7 / 2.21.7 |
 | **Gate 3 completed with the authenticated STATUS pair + a reproducibility re-capture (16:57)** | `smoke-20261017-authsession-boot4.1.1-p1.txt` (`scripts/smoke.sh --auth --save`, fresh browser login on the current 4.1.1 JVM) diffed against `smoke-20261017-authsession-boot3.5.16-v0.1.1.txt` → `diff` **exit 0**, empty: `200`×7 + `404`×4 on both runtimes (`diff-20261017-authsession-smoke-…txt`). The shapes probe was re-run in the same minute on a **different JVM and a different session** (the 15:47 cookie had died with the 15:56 restart — a stale `JSESSIONID` now provably answers `401`, same as anonymous) and reproduced every `bytes`/`canonical_sha256` exactly: `git diff` of that file = **1 line, the capture timestamp only** → the harness is reproducible, not a one-off snapshot |
 | **Gate 4 is PARTIAL — ACCEPTED as such by the user (2026-10-17), tag carries the caveat** | The user’s report was “basic UI ok, super quick check” — a fast happy-path smoke after a real login, **no per-step report for steps 1–22** of `docs/baseline/smoke-ui.md`. Steps 5–21 (node CRUD, double-save skip, history dialog, upload + SHA dedup, attachments dialog, FTS search, dark mode/font, mobile, rich blocks) are **unverified on Boot 4.1.1**. Noted here so P2 does not mistake a real gap for a regression. **Decision: the user accepted this quick pass — "not a big deal, we will have to upgrade anyway" — so gate 4 closes as PARTIAL and the itemised walk is owed at the P2 checklist run, which `smoke-ui.md` requires anyway** |
+| **Gate 4 re-run as a QUICK UI pass on the merged stack (2026-10-17 ~19:30) — ACCEPTED** | The user ran the UI after the merge and reported it OK: a happy-path pass on Boot 4.1.1 / Quasar 2.35.1 / Vite 8.3.4 / Pinia 4.1.0 / patched vditor 3.11.3, **again without the per-step 1–22 report**. Re-measured right after (19:33): `smoke-20261017-postuicheck-anonymous.txt` and `auth-shapes-20261017-postuicheck-bearer.txt` each diff against the post-merge pair with **the header line only** → the UI pass **wrote no data**, so the frozen payloads are still valid and no G27 re-capture is needed. Status is now: **gate 4 CLOSED as QUICK PASS (accepted twice by the user); the itemised walk is moved to the P4 acceptance step** (splitting `Browse.vue` is exactly when a broken flow would show up) — see **R2** and decision **D13** |
 | **P1.1 dependency patch round DONE on `p1.1/dependency-patch`** (2026-10-17, after the tag) | `pom.xml`: `tomcat.version 11.0.24→11.0.27`, `jackson-bom.version 3.1.5→3.1.7`, `jackson-2-bom.version 2.21.5→2.21.7`, `<bouncycastle.version>1.86` + explicit `org.bouncycastle:bcprov-jdk18on` (transitive from MinIO 8.6.0, not Boot-managed). `clean verify -Ddependency-check.skip=true` **BUILD SUCCESS**; `dependency:list` 118 runtime coordinates with exactly those versions; `osv-scan.py` **0 affecting / 0 HIGH-CRITICAL blocking** (was 21/16 over 6); backend restarted on `Starting Servlet engine: [Apache Tomcat/11.0.27]`, `Started CoreApplication in 3.144 s`; anonymous gate 3 identical (`smoke-20261017-boot4.1.1-p1-patched.txt`, exit 0 against both sides); **true A/B against the old graph** run from a throw-away worktree (`../NoteNode-wt-11024`, removed) → `auth-shapes-20261017-boot4.1.1-p1-{unpatched,patched}-bearer.txt` diff **empty (exit 0)**. Evidence + caveats: `docs/baseline/diff-20261017-p1.1-ab-tomcat-11.0.24-vs-11.0.27.txt`, `MASTER_PLAN.md` §5.6, new gotchas **G26**/**G27** |
 | **P1.1 merged into `master` — `a5a72da` (`--no-ff`), no new tag** (2026-10-17, user: “OWASP will be later, just merge”) | `git checkout master && git merge --no-ff p1.1/dependency-patch`. No EOL churn this time (`master` already carries the renormalised LF blobs, `git status` stayed clean — the G25 problem only exists on the pre-renormalisation side). `git diff --stat master p1.1/dependency-patch` **empty** after the merge; merge message lists the four versions and every re-verification result, including the tag decision (`v0.2.0-backend4` stays on the unpatched graph) |
 | **B″ CLOSED — authenticated session-cookie half on the patched graph (17:17)** | Fresh login on Tomcat 11.0.27 (`/check-auth` 200 with the cookie, 401 anonymous). Status: `smoke-20261017-p1.1-authsession-boot4.1.1.txt` vs the frozen 3.5.16 table → **exit 0**. Payloads: `auth-shapes-20261017-boot4.1.1-p1.1-authsession.txt` → only the two data-drift probes moved (G27) vs the pre-patch capture, and **identical** (codes/bytes/hashes/keys) to the Bearer capture on the same process except `/check-auth` (D3). Write-up `diff-20261017-p1.1-authsession-recheck.txt` |
@@ -74,12 +75,12 @@
 | # | Task | Who | Status / detail |
 |---|---|---|---|
 | **R1** | **OWASP gate 1** with the real NVD run | agent, needs `NVD_API_KEY` | **DEFERRED by the user 2026-10-17 (“OWASP will be later”)** — do **not** start the keyless download. Recipe when a key exists: `export NVD_API_KEY=…` then `cd backend && ./mvnw clean verify` (plugin 13.0.0, `failBuildOnCVSS=7`, the `nvd-api-key` profile picks the key up automatically). Current substitute = `scripts/osv-scan.py` (gotcha **G23**): on the merged graph **0 affecting / 0 HIGH-CRITICAL**, on the old 3.5.16 graph still 14 HIGH/CRITICAL — so if you ever claim “the vulnerability scan passed”, name the tool |
-| **R2** | The **itemised 22-step** `docs/baseline/smoke-ui.md` report (gate 4) | user (agent records it) | Still owed, and it is now the **only** open gate. It was skipped for P2 as well, so it has never been run item-by-step on the **current** stack: Boot 4.1.1 / Hibernate 7.4.5 / Jackson 3 **+ Quasar 2.35.1 / Vite 8.3.4 / Pinia 4.1.0 / vue 3.5.44 / vditor 3.11.3 (patched)**. `diff-20261017-p2-verification.txt` lists the **7 behaviour changes** the walk must look at (vditor dark panel, new callout colours, the two `Unsaved Changes` dialogs, the now-real `currentNote` / `nodeSelected` guards, `Footer`, `Login.vue`, the layout props). Steps 5–21 are unverified. Needs a fresh browser login (a `JSESSIONID` dies with the backend process) and it **writes data** → re-capture the payload pair afterwards (G27) |
+| **R2** | The **itemised 22-step** `docs/baseline/smoke-ui.md` report (gate 4) | user (agent records it) | **CLOSED as a QUICK PASS, twice** (once for `v0.2.0-backend4`, once on merged `master` at ~19:30 on the full P2 stack) — both times accepted by the user, both times **no per-step report**. The itemised 1–22 walk has therefore **never** been run item-by-step on Boot 4.1.1 / Hibernate 7.4.5 / Jackson 3 / Quasar 2.35.1 / Vite 8.3.4 / Pinia 4.1.0 / vue 3.5.44 / vditor 3.11.3 (patched); **steps 5–21 remain formally unverified**. Decision **D13**: it is moved to the **P4 acceptance step** (when `Browse.vue` is split, the UI contract is re-touched anyway) — say so explicitly if you want it done before P3 instead. `diff-20261017-p2-verification.txt` still lists the **7 behaviour changes** it must look at (vditor dark panel, new callout colours, the two `Unsaved Changes` dialogs, the now-real `currentNote` / `nodeSelected` guards, `Footer`, `Login.vue`, the layout props). When it does happen: fresh browser login (a `JSESSIONID` dies with the backend process) and it **writes data** → re-capture the payload pair afterwards (G27) — the 19:33 re-check proved the 20261017 captures are still valid until then | It was skipped for P2 as well, so it has never been run item-by-step on the **current** stack: Boot 4.1.1 / Hibernate 7.4.5 / Jackson 3 **+ Quasar 2.35.1 / Vite 8.3.4 / Pinia 4.1.0 / vue 3.5.44 / vditor 3.11.3 (patched)**. `diff-20261017-p2-verification.txt` lists the **7 behaviour changes** the walk must look at (vditor dark panel, new callout colours, the two `Unsaved Changes` dialogs, the now-real `currentNote` / `nodeSelected` guards, `Footer`, `Login.vue`, the layout props). Steps 5–21 are unverified. Needs a fresh browser login (a `JSESSIONID` dies with the backend process) and it **writes data** → re-capture the payload pair afterwards (G27) |
 | **R3** | ~~Merge `p2/frontend-toolchain` into `master`~~ | agent | **DONE 2026-10-17 19:24** — `git checkout master && git merge --no-ff p2/frontend-toolchain -F msg.txt` → **`c13fb60`** (parents `e32f9e0` + `e577771`), `git diff --stat master p2/frontend-toolchain` **empty** afterwards, `git status` clean before and after (G25 did not bite: `master` already carries the renormalised LF tree). 34 files, +3498 / −2542, **no backend / SQL / script file touched**. Post-merge re-check 19:26–19:27 on `master`: typecheck 0 errors, build green 775 ms, lint 0/28, `vue-tsc` 5.9.3, patch file present, `smoke-20261017-postmerge-anonymous.txt` and `auth-shapes-20261017-postmerge-bearer.txt` each diff against the pre-merge pair with **the header line only**. **No tag created** — plan §13 calls it `v0.2.1`, ask me before tagging |
-| **R4** | Decisions owed by the user | user | Backend side: **D3** (`/check-auth` on Bearer changed `302`→`401` in `56a3413`; SPA path unaffected — accept or restore), **D4** (`LogController` / `MinioController` parked on `wip/auth-session`; today they answer `404`), **D6** (Boot 4 opens `GET /.well-known/oauth-protected-resource` publicly — keep or lock down in `SecurityConfig`), and `docs/SECRETS.md` §2 rotation items still open. **New from P2:** **D7** `src/components/Footer.vue` is dead code (its only render site is `App.vue` line 13, commented out) — restore the footer or delete the component at P3.1 · **D8** the Prettier sweep (41 files) — suggested as its own formatting-only commit as P4.0, before P4.1 · **D9** 28 `@typescript-eslint/no-explicit-any` warnings are kept visible: clear them in P4/P5 as planned, or now · **D10** npm 11 leaves `postinstall-postinstall` (`postinstall: node ./run.js`) and `@parcel/watcher` (`install: node scripts/build-from-source.js`, a *transitive optional* dep — see **G35**) unapproved (`npm install-scripts approve …`); NoteNode's own `postinstall` hook runs regardless (proven by `npm ci`) — approve or leave as is · **new from the pre-merge check:** **D11** full `npm audit` = **6 HIGH, dev-only**, every one reaching `braces@3.0.3` (GHSA-vfj7-8cjw-p6xm / CVE-2026-93687, published 2026-09-18, **no fixed braces release exists**, newest is 3.0.3) via `@vue/eslint-config-typescript → fast-glob → micromatch → braces` and `patch-package → find-yarn-workspace-root → micromatch → braces`; `npm audit --omit=dev` = 0; `npm audit fix --force` would break the lint gate by downgrading `@vue/eslint-config-typescript` to 14.0.1 → accept now, re-check at P6/CI · **D12** drop vite 8's auto-installed optional `sass` peer (and with it the `@parcel/watcher` / `node-addon-api` native chain) — proven non-load-bearing: the build is green with `sass` removed (G35) |
+| **R4** | Decisions owed by the user | user | Backend side: **D3** (`/check-auth` on Bearer changed `302`→`401` in `56a3413`; SPA path unaffected — accept or restore), **D4** (`LogController` / `MinioController` parked on `wip/auth-session`; today they answer `404`), **D6** (Boot 4 opens `GET /.well-known/oauth-protected-resource` publicly — keep or lock down in `SecurityConfig`), and `docs/SECRETS.md` §2 rotation items still open. **New from P2:** **D7** `src/components/Footer.vue` is dead code (its only render site is `App.vue` line 13, commented out) — restore the footer or delete the component at P3.1 · **D8** the Prettier sweep (41 files) — suggested as its own formatting-only commit as P4.0, before P4.1 · **D9** 28 `@typescript-eslint/no-explicit-any` warnings are kept visible: clear them in P4/P5 as planned, or now · **D10** npm 11 leaves `postinstall-postinstall` (`postinstall: node ./run.js`) and `@parcel/watcher` (`install: node scripts/build-from-source.js`, a *transitive optional* dep — see **G35**) unapproved (`npm install-scripts approve …`); NoteNode's own `postinstall` hook runs regardless (proven by `npm ci`) — approve or leave as is · **new from the pre-merge check:** **D13** the itemised 22-step `smoke-ui.md` walk: accepted as a quick pass twice, moved to the P4 acceptance step, or run before P3 · **D14** `src/views/Login.vue` is orphaned dead code (no route, no import; `Home.vue` pushes `/login` which does not exist) — delete it or route it · **D15** `AppMenuBar.vue` + `MenuRenderer.vue` duplicate each other and render no `item.tooltip` — unify into one `MenuList.vue` or leave both · **D11** full `npm audit` = **6 HIGH, dev-only**, every one reaching `braces@3.0.3` (GHSA-vfj7-8cjw-p6xm / CVE-2026-93687, published 2026-09-18, **no fixed braces release exists**, newest is 3.0.3) via `@vue/eslint-config-typescript → fast-glob → micromatch → braces` and `patch-package → find-yarn-workspace-root → micromatch → braces`; `npm audit --omit=dev` = 0; `npm audit fix --force` would break the lint gate by downgrading `@vue/eslint-config-typescript` to 14.0.1 → accept now, re-check at P6/CI · **D12** drop vite 8's auto-installed optional `sass` peer (and with it the `@parcel/watcher` / `node-addon-api` native chain) — proven non-load-bearing: the build is green with `sass` removed (G35) |
 | **R5** | Remote / history decision | user | `git remote -v` is still **empty**, nothing has ever been pushed. If a remote is ever added: `git filter-repo --path setup/dumps --invert-paths` first (burned values are in history), the dumps stay on disk untracked, never delete or move them (**G7**) |
 | **R6** | `setup/dumps/` cannot be restored on this machine | user + agent | Deferred by the user. All four dumps are archive **version 1.16 = PostgreSQL 17.5**, this box has only **16.8** → `pg_restore: unsupported version (1.16)`, `psql` 16.8 has no `\restrict` (**G22**). `nodenode_backup` (42 MB) is the rich dataset. If it is ever restored (needs a PG 17 cluster), **every `docs/baseline` capture must be re-run** |
-| **R7** | P3 → P8 not started | agent, on your go | P3 PrimeVue→Quasar cleanup (3 PRs), P4 split `Browse.vue` (9 PRs), P5 data/API correctness, P6 delivery+quality (tests, actuator, flyway), P7 vditor 4 / MinIO 9 spikes, P8 features. Gates and ordering in `docs/MASTER_PLAN.md` §13 |
+| **R7** | **P3 = the next phase**, user's go given 2026-10-17 ("iterate on the next point to do with P3"); P4 → P8 after it | agent | P3 PrimeVue→Quasar cleanup (3 PRs), P4 split `Browse.vue` (9 PRs), P5 data/API correctness, P6 delivery+quality (tests, actuator, flyway), P7 vditor 4 / MinIO 9 spikes, P8 features. Gates and ordering in `docs/MASTER_PLAN.md` §13. **P3 first, and its plan has been re-verified against the tree — several §7 items are already done or depend on D4: read §0.7 before touching any file** |
 
 **Stack right now** (re-checked 19:11 with `scripts/stack.sh status`): Postgres 5432 (7448, PG 16.8) · MinIO 9000 (24984) · Keycloak 8081 (23732) · **backend 8085 (31268, Boot 4.1.1 / Tomcat 11.0.27 — the same process the 17:59 captures were taken on, so the pre-merge pair is comparable)** · **Vite 5173 down** (G30) · 8080 foreign (6900). `scripts/stack.sh status|start|stop|logs`. `git worktree list` shows only this worktree — the 3.5.16 baseline worktree and the P1.1 A/B worktree (`../NoteNode-wt-11024`) were both removed; recipes live in `docs/baseline/README.md`.
 
@@ -87,51 +88,32 @@
 
 ### 0.4 Resume prompt (paste this in a fresh session)
 
+> Short on purpose. Everything it points at lives in this file: §0.1 repo state, §0.2 done,
+> §0.3 what is left, §0.7 the P3 plan already corrected against the tree, §4 gotchas G1–G35.
+
 ```text
-Read docs/HANDOFF.md §0 first; then docs/MASTER_PLAN.md §5.5 (P1), §5.6 (P1.1), §6.1 (P2).
-State: P1, P1.1 and P2 are CLOSED and MERGED. master = c13fb60 (the --no-ff merge of
-p2/frontend-toolchain onto e32f9e0), 44 commits since v0.1.1 as of that merge (docs commits on top
-add more), working tree clean, no remote, nothing
-ever pushed. Tag v0.2.0-backend4 -> 80769d0 is still the ONLY phase tag: it marks the UNPATCHED
-Boot 4.1.1 graph on purpose, and no tag was created for the patched graph or for the P2 merge (the
-plan calls the latter v0.2.1 - ask me before creating any tag).
-Backend: Boot 4.1.1, Tomcat 11.0.27, jackson-bom 3.1.7, jackson-2-bom 2.21.7, bcprov-jdk18on 1.86;
-OSV probe 0 affecting / 0 HIGH-CRITICAL on 118 coordinates. Frontend after P2: quasar 2.35.1,
-@quasar/extras 2.1.0, vite 8.3.4, @vitejs/plugin-vue 6.0.10, @quasar/vite-plugin 2.0.2, vue 3.5.44,
-vue-router 5.4.0, axios 1.20.0, pinia 4.1.0, vue-tsc 3.3.13, sass-embedded 1.105.2,
-TypeScript 5.9.3 exact, vditor 3.11.3 with patches/vditor+3.11.3.patch applied by patch-package from
-a postinstall hook. package.json is all exact pins, so it and the lockfile agree (G31).
-Already verified, do not redo: everything in docs/baseline, and in particular
-docs/baseline/diff-20261017-premerge-verification.txt (19:05-19:15) plus the post-merge re-check
-(19:26-19:27 on master: typecheck 0 errors, build green 775 ms, lint 0 errors / 28 warnings,
-smoke-20261017-postmerge-anonymous.txt and auth-shapes-20261017-postmerge-bearer.txt each diff
-against the pre-merge side with the header line only). P2 touched no backend, SQL or script file.
-Gates: gate 1 real OWASP/NVD run still DEFERRED until I hand you an NVD_API_KEY - never start a
-keyless feed download. Gate 2 boots on 8085. Gate 3 done on all three halves (anonymous, Bearer,
-session cookie) and re-confirmed before and after the merge. GATE 4 IS THE ONE OPEN GATE: the
-itemised 22-step docs/baseline/smoke-ui.md walk has never been run step by step on the current stack
-(Boot 4.1.1 + Quasar 2.35.1 + Vite 8.3.4 + Pinia 4.1.0 + vue 3.5.44 + patched vditor 3.11.3). diff-
-20261017-p2-verification.txt lists the 7 behaviour changes it must look at. It needs a fresh browser
-login and it WRITES data -> re-capture the anonymous + Bearer pair afterwards (G27).
-Open decisions: D3 / D4 / D6 / D7 / D8 (prettier sweep, 41 files) / D9 (28 no-explicit-any warnings)
-/ D10 (npm install-scripts) / D11 (6 HIGH dev-only npm-audit findings via braces@3.0.3, G33) /
-D12 (drop vite 8's auto-installed optional sass peer, G35) + SECRETS.md §2 rotation. No remote ever
-added; if one ever is, git filter-repo --path setup/dumps --invert-paths first (R5). setup/dumps are
-unrestorable here (G22) and must never be deleted or moved (G7).
-Respect gotchas G1-G35, above all: scripts/stack.sh handles JAVA_HOME; mvnw + *.sh + *.SQL +
-*.yaml + *.java LF, *.bat + mvnw.cmd CRLF, *.patch / *.diff / *.mjs LF (G2, G29); run any old runtime
-in a throw-away git worktree, never by checking out v0.1.1 here (G17); never branch-hop before a
-merge (G25); dry-run every merge with git merge-tree --write-tree first; oauth2 client provider
-stays nested under client (G16); authenticated payloads via scripts/shapes.sh with jq -Sc + masked
-timestamps, canonical hashes comparable only within one harness (G26); payload baselines are
-data-sensitive (G27); a JSESSIONID dies with the process that minted it, so any backend restart needs
-a fresh browser login; shapes.sh exits 1 without --save and smoke.sh stdout != --save format, so
-diff --save against --save (G34); stop the Vite dev server before npm install (G30); read versions
-from package-lock.json (G31); never write "npm audit = 0" without naming --omit=dev or full (G33).
-Next, in this order: (1) the itemised smoke-ui.md walk (gate 4) + a fresh payload pair after it;
-(2) OWASP gate 1 as soon as I give you the key; (3) P3 PrimeVue->Quasar cleanup (3 PRs, HANDOFF §5
-/ MASTER_PLAN §7) only when I ask, and ask about the v0.2.1 tag before creating it.
-Do not merge baseline/v0.1.1-boot3.5.16 or wip/auth-session, do not start P3, until I ask.
+Read docs/HANDOFF.md sections 0.1, 0.3, 0.7 and 4 (gotchas G1-G35), then docs/MASTER_PLAN.md
+section 7 (P3) - but section 0.7 of the handoff already corrects section 7 against the real tree,
+so work from 0.7.
+State: master = c13fb60 (P2 merged with --no-ff) + docs commits on top, tree clean, no remote,
+nothing ever pushed, one tag (v0.2.0-backend4). Backend Boot 4.1.1 / Tomcat 11.0.27 on 8085.
+Frontend Quasar 2.35.1 / Vite 8.3.4 / Pinia 4.1.0 / vue 3.5.44 / patched vditor 3.11.3,
+typecheck 0 errors, build green, lint 0 errors with 28 documented any-warnings. Gates: OWASP gate 1
+needs my NVD_API_KEY - never start a keyless feed download; gate 4 is CLOSED as a QUICK UI pass and
+the itemised smoke-ui.md walk moved to P4 (D13).
+Task: P3, the three PRs listed in 0.7, starting with PR-3.1: the pi pi-* icon map in
+Browse.vue:1914-1922 - the only PrimeVue remnant left in src - plus the dead-code decisions.
+Ask me first about D7 (Footer.vue), D14 (delete the orphaned Login.vue), D15 (one MenuList.vue) and
+D4 (wip/auth-session holds SessionTimeoutDialog.vue + cookieTools.ts and gates any session-heartbeat
+work). Do not merge baseline/v0.1.1-boot3.5.16 either, and do not start P4.
+Rules that keep burning me: never redo what docs/baseline already proves; smoke.sh / shapes.sh diffs
+are valid only between two --save files (G34); canonical hashes compare only within one harness
+(G26); a JSESSIONID dies with the backend process, so an authenticated re-check needs a fresh login;
+payload captures are data-sensitive (G27); stop Vite before npm install (G30); read versions from
+package-lock.json (G31); npm audit must name its scope, --omit=dev or full (G33); *.patch stays LF
+(G29); oauth2 client.provider stays nested under client (G16); run old runtimes in a throw-away
+worktree (G17); dry-run every merge with git merge-tree --write-tree (G25); never delete or move
+anything in setup/dumps (G7, G22); scripts/stack.sh handles JAVA_HOME.
 ```
 
 ### 0.5 The three merges of 2026-10-17 (P1, P1.1, P2) and how they had to be done
@@ -163,6 +145,55 @@ Do not merge baseline/v0.1.1-boot3.5.16 or wip/auth-session, do not start P3, un
 | Backend re-measured after P2 (not assumed) | `smoke-20261017-post-p2-anonymous.txt` and `auth-shapes-20261017-post-p2-bearer.txt` (17:59): each diff against the pre-P2 side = **the header timestamp only**. Write-up: `diff-20261017-p2-verification.txt` |
 | **Pre-merge re-verification (19:05–19:15, the closing the interrupted session never made)** | `mvnw -DskipTests verify -Ddependency-check.skip=true` **BUILD SUCCESS** · OSV probe **0 / 0** on 118 coordinates · `scripts/smoke.sh --save` → `smoke-20261017-premerge-anonymous.txt` and `scripts/shapes.sh --token` (fresh `client_credentials` token, HTTP 200) → `auth-shapes-20261017-premerge-bearer.txt`, **both diff against the post-P2 captures with the header line only** (same backend pid 31268, so the data state is unchanged) · clean `npm ci` + patch proven · typecheck 0 · build green 805 ms · lint 0/28 · `format:check` 41 · `git merge-tree` exit 0, merge tree == branch tree. Full record: **`diff-20261017-premerge-verification.txt`** |
 | Gate 4 (**UI**) still the open one | the user skipped the itemised `smoke-ui.md` walk for P2 too → see **R2**; the 7 behaviour changes it must check are listed in `diff-20261017-p2-verification.txt` |
+
+---
+
+### 0.7 Next phase: P3 — the plan **re-verified against the tree** (2026-10-17 19:35, on `master` after the P2 merge)
+
+> `docs/MASTER_PLAN.md` §7 was written before P0–P2 ran. Several of its rows are **already done**,
+> several are **blocked on a decision**, and two point at the wrong file. Work from this table.
+
+| §7 item | Reality on the tree now | What that means for P3 |
+|---|---|---|
+| 3.1 `SessionTimeoutDialog.vue` — rewrite in Quasar or delete | **not in `master` at all** — parked on `wip/auth-session` (`1be4f45`) together with `cookieTools.ts` | **blocked on D4.** No heartbeat / countdown / `resetSession()` work until that branch is merged or deleted |
+| 3.1 `cookieTools.ts` — delete | same branch, also absent from `master` | already true in practice |
+| 3.1 `src/main.ts~` — delete | **deleted during P0** (the `*~` sweep) | row obsolete |
+| 3.1 "remove the PrimeVue mention from the root README" | **already fixed in P0**: `README.md:127` reads "Quasar 2.x (UI kit; PrimeVue has been dropped)" | row obsolete |
+| 3.1 `Browse.vue getIcon()` `pi pi-*` | **the only real remnant**: 4 hits in the whole of `src` — `Browse.vue:1914` (comment), `:1917 tree`, `:1918 note`, `:1922` fallback. `SearchBar` owns no icons: it receives them through `:get-icon="getIcon"` (`Browse.vue:61`, consumed at `SearchBar.vue:26`) | **one edit in `Browse.vue` fixes both sides.** Quasar names + a colour per type: `folder`, `description` (or `insert_drive_file`), `help_outline` |
+| 3.1 acceptance `grep -rn "primevue\|pi pi-" src` → 0 hits | today: the 4 `pi pi-` hits **plus** three historical comments that merely *name* PrimeVue (`Browse.vue:213`, `Browse.vue:1582`, `frontend/notenode-app/README.md:3`) | **restated gate:** `grep -rn "pi pi-" frontend/notenode-app/src` → **0** and no `primevue` import or dependency anywhere. Explanatory comments about the PrimeVue era stay — they document why something changed |
+| 3.2 "remove the 3-second `setTimeout` in the router guard" | **it is not in the guard.** The delay is `src/stores/session.ts:17-20`: `redirectToLogin()` wraps `window.location.href = ${BACKEND_URL}/check-auth?redirect=…` in `setTimeout(…, 3000)`. `router/index.ts` has **one** guard calling `/api/check-auth` with `withCredentials`, plus a large **commented-out cookie/JWT block** (`router/index.ts:33-60`) | make the delay configurable with default **0** in `session.ts`; delete the dead cookie/JWT comment block (the cookie design was abandoned for an http-only session, D5/G6) |
+| 3.2 "`Login.vue` calls `sessionStore.resetSession()`" | **moot** — `Login.vue` is **orphaned dead code**: no `/login` route, no import anywhere in `src`; only `Home.vue:6` pushes `/login`, which falls through to the catch-all `NotFoundPage`. Its `onLogin()` fakes a 1 s delay and pushes `?redirect` | new decision **D14**: delete `Login.vue` (recommended) or give it a real route. It cannot authenticate either way — the real entry point is `${BACKEND_URL}/check-auth?redirect=…` |
+| 3.2 `/help` route missing | real gap: routes are `/`, `/home`, `/browse` (`meta.requiresAuth`), `/:catchAll(.*)` | add a real `/help` (the root README already carries the KaTeX / Mermaid / Graphviz material) |
+| 3.3 `Footer.vue` dead | real, and P2 made it fully unreferenced: `App.vue:13` is commented out and the registration was removed by lint (the reason is written in `App.vue:21-23`) | **D7** — delete it or restore the footer |
+| 3.3 `item.tooltip` never rendered | real: `AppMenuBar.vue` (70 lines) and `MenuRenderer.vue` (100 lines) contain **no** `tooltip`; the only tooltips in the app are hard-coded `q-tooltip`s in `DesktopLayout` / `MobileLayout` (Alt+N/R/W/D/X/C/V, F2) | unify into one `MenuList.vue` (`variant: bar \| drawer`) that renders `item.tooltip` — decision **D15** |
+| 3.3 `handleCut/Copy/Paste` | real: `Browse.vue:635-637` are `console.log` stubs wired to **both** the menu commands (`:444,450,456`) and the keyboard shortcuts (`:715-727`) | delete the menu entries **and** the shortcuts, or implement cut/copy/paste |
+| 3.3 `editorClass` / `assistantClass` | real: declared in `DesktopLayout.vue:149-150` and `MobileLayout.vue:133-134`, read nowhere | drop the props |
+| 3.3 `:mobile-mode` passed to `DesktopLayout` | real: `Browse.vue:70` and `Browse.vue:88`; `DesktopLayout` does not declare the prop | declare it or drop the binding |
+| 3.3 assistant pane | untouched | keep it honest: a "not implemented" placeholder or hide the toggle — no AI in P3 |
+
+**The three PRs, in this order.** Each one gated by `npm run typecheck` (0 errors), `npm run build`
+(green), `npm run lint` (0 errors, ≤28 documented warnings) **plus** one
+`scripts/smoke.sh --save` + `scripts/shapes.sh --token --save` pair proving the backend contract did
+not move — these PRs must not write data, so the payload pair must diff to the header line only.
+
+| PR | Content | Size | Needs from the user |
+|---|---|---|---|
+| **PR-3.1 — icons + dead-code sweep** | `Browse.vue` `iconMap` → Quasar icon names with a colour per type (the only PrimeVue remnant left in `src`); delete the orphaned `Login.vue` **or** route it (**D14**); delete `Footer.vue` **or** re-enable it (**D7**) | 1–2 commits, no behaviour risk | **D7**, **D14** |
+| **PR-3.2 — auth / navigation honesty** | add `/help`; `redirectToLogin` delay configurable, default 0; strip the commented cookie/JWT block out of `router/index.ts`; keep exactly one guard on `/api/check-auth`; session heartbeat + countdown **only if D4 merges `wip/auth-session`** | 2–4 commits | **D4**, and whether `/help` is a page or a link to the README |
+| **PR-3.3 — component cleanup** | one `MenuList.vue` (`variant: bar \| drawer`) rendering `item.tooltip` in a `q-tooltip`; drop `editorClass` / `assistantClass`; fix the `:mobile-mode` binding; cut/copy/paste implemented **or** removed together with its menu entries and shortcuts; assistant pane honest placeholder | 3–5 commits | **D15**, cut/copy/paste choice |
+
+**P3 exit gate** (`MASTER_PLAN` §7, restated with the numbers that exist today):
+`grep -rn "pi pi-" frontend/notenode-app/src` empty and no `primevue` import anywhere ·
+`/`, `/home`, `/browse`, `/help`, `*` all resolve · the login round-trip through
+`${BACKEND_URL}/check-auth?redirect=…` works end-to-end in a clean browser · menus show their
+tooltips · `npm run typecheck` 0 errors · `npm run build` green · `npm run lint` 0 errors /
+≤28 documented warnings · the anonymous + Bearer payload pair re-measured identical, or the drift
+explained as data (G27).
+
+**Decisions to settle before or during P3** (all cheap, none is code): **D4** merge or delete
+`wip/auth-session` · **D7** `Footer.vue` · **D13** itemised UI walk now or at P4 · **D14**
+`Login.vue` · **D15** unify the two menu components · plus the still-open **D3, D6, D8, D9, D10,
+D11, D12** and the `docs/SECRETS.md` §2 rotation list.
 
 ---
 
@@ -369,6 +400,11 @@ authenticated probes identical in `code` / `bytes` / `canonical_sha256` / key se
 neither the backend contract nor the data state. This file's title, §0 header, §0.1, §0.3 (R3
 closed), §0.4, §0.5 (now three merges) and §0.6 rewritten for the merged state; `MASTER_PLAN` §6.1
 heading and the P2 exit-gate line updated.
+
+**Added for the quick UI pass (19:33) and the P3 planning re-check (19:35):**
+`smoke-20261017-postuicheck-anonymous.txt` + `auth-shapes-20261017-postuicheck-bearer.txt` (each
+diffs against the post-merge pair with the header line only, i.e. the UI pass wrote no data) and the
+new §0.7, which re-verifies every `MASTER_PLAN` §7 row against the tree.
 
 **Still untouched on purpose:** everything in `setup/dumps/`, `backend/**`, `setup/**`,
 `scripts/**` (P2 is frontend-only; proven by `git diff --stat master p2/frontend-toolchain --
