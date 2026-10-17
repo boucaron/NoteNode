@@ -10,6 +10,9 @@ These files define **what "unchanged" means**. Run them before and after a phase
 | `diff-20261017-boot3.5.16-vs-boot4.1.1.txt` | status-code diff (empty apart from the timestamp line) **plus** the transport diff (headers/bodies) |
 | `transport-20261017-*.txt` | the deeper pair: 22 GETs × 2 `Accept` types, status + selected headers + first 200 body bytes |
 | `frontend-typecheck-2026-10-17.txt` | `vue-tsc -b` error list **as it stands today** (44 errors, 11 files) — P2's starting point, must shrink to 0 and never grow |
+| `smoke-20261017-authsession-boot3.5.16-v0.1.1.txt` | authenticated **session-cookie** status table (real browser login) — Boot 3.5.16 side |
+| `auth-shapes-20261017-{boot3.5.16-v0.1.1,boot4.1.1-p1}-authsession.txt` | the authenticated **payload** pair, captured with `scripts/shapes.sh` on a real session cookie |
+| `diff-20261017-authsession-boot3.5.16-vs-boot4.1.1.txt` | diff of that pair — **1 line** (see “Authenticated session-cookie pair”) |
 
 ## Baseline captured 2026-10-17 (P1 gate 3) — result
 
@@ -18,6 +21,7 @@ These files define **what "unchanged" means**. Run them before and after a phase
 | `scripts/smoke.sh` status codes, 11 anonymous probes | **identical** on 3.5.16 and 4.1.1 (all `401`, `Accept: application/json`) |
 | Boot start | both boot against the live `notenode` DB; Boot 4.1.1 = Tomcat 11.0.24, `Started CoreApplication in 3.3 s` |
 | Transport pair (`/login` body, `/logout` redirect, Keycloak authorize URL) | same status codes and same body length (579 B), **3 differences** listed below |
+| Authenticated **session-cookie** pair (gate 3, authenticated half) | **identical**: 11 probes, same codes (`200`×7 + `404`×4), same byte lengths, same canonical sha256, same key sets — 1 recorded difference, the 404 body length 114 → 109 with an identical canonical hash (Jackson 3, gotcha G21) |
 
 Three differences Boot 4.1.1 introduced (all recorded, none of them a status-code change):
 
@@ -157,22 +161,68 @@ Result — different, both recorded:
    404 body prints `…Z` instead of `…+00:00` (114 → 109 bytes, canonical content equal). Frontend code
    must not depend on key order.
 
-Still owed: the **session-cookie** authenticated pass — needs a real browser login
-(`notenodedemo` exists in realm `notenode`, its password is nowhere in the repo) and then
-`scripts/smoke.sh --auth --cookie "JSESSIONID=…" --save`.
+## Authenticated session-cookie pair (gate 3, authenticated half — DONE 2026-10-17)
 
-## ⚠️ Local login is broken by a stale client secret (found 2026-10-17, unrelated to the port move)
+The Bearer pair above proves the *data* endpoints match, but the SPA never sends a Bearer token: it
+authenticates with the **session cookie**. This pair is the real thing, captured after a real browser
+login on each side (`notenodedemo`, realm `notenode` — its password is nowhere in the repo, only the
+`JSESSIONID` value is exchanged, and it is never written into a report).
 
-Keycloak's DB holds client secret `lZi3…` (`client.secret.creation.time` = **2025-04-01**), while the
-git-ignored `backend/src/main/resources/application-dev.yaml` still carries the burned `5O3S…` copied
-from the old `application.yaml`. Proof: `client_credentials` with the old value returns
-`unauthorized_client / Invalid client credentials`; with the current value it returns a token.
+**`scripts/shapes.sh`** is the new harness for it: for every authenticated GET it records
+`code`, raw `bytes`, `canonical_sha256` and the JSON `keys` — canonical = `jq -Sc .`, every timestamp
+replaced by `TS`, sha256 (first 16 hex). Non-JSON bodies are hashed as-is and marked
+`canonical=raw-text`. The method line is written into each report header, so a pair is only ever
+diffed against a report made with the same script (gotcha G21).
 
-Consequence: the OIDC **redirect now works** (the client accepts `http://localhost:8085/*` and Keycloak
-serves its "Sign in to notenode" page), but the **code-for-token exchange at
-`/login/oauth2/code/keycloak` will fail** until `application-dev.yaml` gets the current secret — best by
-clicking **Regenerate client secret** in Keycloak (the old value is in git history anyway) and pasting
-the new one into that ignored file. See `docs/SECRETS.md` §2 item 2.
+| Endpoint | Boot 3.5.16 | Boot 4.1.1 |
+|---|---|---|
+| `/check-auth` | `200 {"ok":"User is authenticated"}` | `200` same bytes, same hash |
+| `/notenodes/active`, `/notes/sorted`, `/notes/parent/{real,zero}`, `/notesHistory/{real,zero}`, `/notes/search?query=documentation`, `/attachments/list` | `200` | `200`, **byte length and canonical hash identical on every one** |
+| `/attachments/download/{unknown sha}` | `404`, 35 B, raw text | `404`, 35 B, same hash |
+| `/this-route-does-not-exist` | `404`, **114 B** | `404`, **109 B**, `canonical_sha256` **identical** |
+
+`/check-auth` is `200` on **both** runtimes with a session cookie — the `302 → 401` difference recorded
+above is specific to **Bearer** requests, which confirms the D3 footnote: the SPA contract did not
+change, only the API-client contract.
+
+### How this pair was captured (reproducible, two logins)
+
+```bash
+# A) Boot 4.1.1 side (this worktree)
+scripts/stack.sh start backend
+#   log in at http://localhost:5173/browse  ->  copy JSESSIONID (DevTools -> Application -> Cookies)
+printf '%s' '<JSESSIONID>' > logs/jsessionid.txt              # logs/ is git-ignored
+SHAPE_LABEL=boot4.1.1-p1-authsession scripts/shapes.sh --cookie "JSESSIONID=$(cat logs/jsessionid.txt)" --save
+
+# B) Boot 3.5.16 side (throw-away worktree, this worktree is never checked out — gotcha G17)
+scripts/stack.sh stop backend
+git worktree add ../NoteNode-wt-3516 baseline/v0.1.1-boot3.5.16
+cp backend/src/main/resources/application-dev.yaml ../NoteNode-wt-3516/backend/src/main/resources/
+cd ../NoteNode-wt-3516/backend && SERVER_PORT=8085 nohup ./mvnw spring-boot:run > ../../logs/backend-3516.log 2>&1 &
+#   refresh http://localhost:5173/browse -> Keycloak session is still warm -> new JSESSIONID
+SHAPE_LABEL=boot3.5.16-v0.1.1-authsession scripts/shapes.sh --cookie "JSESSIONID=$(cat logs/jsessionid.txt)" --save
+scripts/smoke.sh --auth --cookie "JSESSIONID=$(cat logs/jsessionid.txt)" --save   # rename the file by hand afterwards
+scripts/stack.sh stop backend && git worktree remove --force ../NoteNode-wt-3516
+scripts/stack.sh start backend                                  # back to Boot 4.1.1 on 8085
+```
+
+Each side needs its **own** cookie: a `JSESSIONID` belongs to the process that minted it, so the Boot 4
+cookie is correctly rejected (`401`) by the 3.5.16 process and the other way round.
+
+## Client secret was stale — **RESOLVED 2026-10-17 15:43**
+
+Keycloak's DB held client secret `lZi3…` (`client.secret.creation.time` = **2025-04-01**) while the
+git-ignored `backend/src/main/resources/application-dev.yaml` carried the burned `5O3S…` copied from
+the old `application.yaml`. Proof of the mismatch: `client_credentials` with the old value returned
+`unauthorized_client / Invalid client credentials`. Consequence at the time: the OIDC redirect worked
+(client accepted `http://localhost:8085/*`, Keycloak served "Sign in to notenode") but the
+code-for-token exchange at `/login/oauth2/code/keycloak` could not succeed.
+
+**Closed:** the secret was regenerated in Keycloak and pasted into the ignored `application-dev.yaml`;
+after a backend restart `client_credentials` returns a token (`HTTP 200`), the user logged in through
+the browser and `/browse` loaded, and both authenticated sides above were captured with real sessions.
+Gotcha **G20** is closed; `docs/SECRETS.md` §2 item 2 is done locally (the burned `5O3S…` still lives in
+git history — only a remote/`filter-repo` decision changes that).
 
 ## Authenticated baseline — browser session pass, step by step
 
@@ -181,9 +231,12 @@ the new one into that ignored file. See `docs/SECRETS.md` §2 item 2.
 1. make sure the Keycloak client `notenode_backend` lists `http://localhost:8085/*` (Valid redirect
    URIs) and `http://localhost:8085` (Web origin) — see the box above,
 2. log in through the browser (`http://localhost:5173/browse` → Keycloak),
-3. copy the `JSESSIONID` cookie (DevTools → Application → Cookies),
-4. `scripts/smoke.sh --auth --cookie "JSESSIONID=..." --save`.
+3. copy the `JSESSIONID` cookie (DevTools → Application → Cookies) into the ignored `logs/jsessionid.txt`,
+4. `scripts/smoke.sh --auth --cookie "JSESSIONID=$(cat logs/jsessionid.txt)" --save` **and**
+   `scripts/shapes.sh --cookie "JSESSIONID=$(cat logs/jsessionid.txt)" --save`.
 
 `scripts/smoke.sh --auth` sends the cookie as-is, so any session cookie works; on this backend the
 name is `JSESSIONID`. Authenticated probes must be diffed against an authenticated baseline —
-an anonymous snapshot only proves the security filter chain is unchanged.
+an anonymous snapshot only proves the security filter chain is unchanged. Re-running the authenticated
+pass after every phase (P2, P3, each P4 step) is what catches a session/cookie regression, which no
+anonymous probe can see.
