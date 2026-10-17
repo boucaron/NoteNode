@@ -5,9 +5,9 @@ the merge decision rests on evidence, and it separates what was **measured** fro
 needs a **browser**.
 
 Branch: `p3/quasar-cleanup`, cut from `master` = `b6e7c8f` with `git checkout -b` (no
-branch-hopping, gotcha **G25**). **10 commits** = 8 code commits (PR-3.1 ×3, PR-3.2 ×2, PR-3.3 ×3)
-+ 2 baseline-capture commits; overall 21 files changed, +656 / −337. No backend / SQL / harness /
-`package.json` /
+branch-hopping, gotcha **G25**). **12 commits** = 8 code commits (PR-3.1 ×3, PR-3.2 ×2, PR-3.3 ×3)
++ 3 baseline capture/record commits + 1 docs commit; the code+baseline diff is 21 files changed,
++656 / −337. No backend / SQL / harness / `package.json` /
 `package-lock.json` file touched (proof: `git diff --stat master p3/quasar-cleanup -- backend
 setup scripts frontend/notenode-app/package.json frontend/notenode-app/package-lock.json`
 = empty).

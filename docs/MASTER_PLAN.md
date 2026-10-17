@@ -86,7 +86,12 @@ NoteNode is a **pure PoC today** (single user, no tests, no CI, secrets in the r
 
 **Recommended order:** P0 → (P1 ∥ P2) → P3 → P4 → P5 → P6 → P7 → P8.
 
-**Status as of 2026-10-17:** **P0 done** (`933ecb5`, tag `v0.1.1`) · **P1 done** (`80769d0`, tag **`v0.2.0-backend4`**, `docs/MASTER_PLAN.md` §5.5) · **P1.1 done and merged** (`151c987` + merge `a5a72da`, §5.6) · **P2 is next but starts only when the user asks** · live handoff with what is owed: [docs/HANDOFF.md](HANDOFF.md) §0.
+**Status as of 2026-10-17:** **P0 done** (`933ecb5`, tag `v0.1.1`) · **P1 done** (`80769d0`, tag
+**`v0.2.0-backend4`**, `docs/MASTER_PLAN.md` §5.5) · **P1.1 done and merged** (`151c987` + merge
+`a5a72da`, §5.6) · **P2 done and merged** (`p2/frontend-toolchain` → `c13fb60`, §6.1) · **P3 DONE on
+branch `p3/quasar-cleanup` (12 commits, all three PRs), not merged yet — the seven browser
+click-throughs of `docs/baseline/diff-20261017-p3-verification.txt` §5 are the open gate** · live
+handoff with what is owed: [docs/HANDOFF.md](HANDOFF.md) §0 (P3 record in **§0.8**)..
 
 ---
 
@@ -118,6 +123,13 @@ NoteNode is a **pure PoC today** (single user, no tests, no CI, secrets in the r
 | D14 | `src/views/Login.vue` (orphaned: no route, no import; `Home.vue` pushes `/login` which does not exist) | **open** — delete (recommended) or give it a real route. It cannot authenticate either way |
 | D15 | `AppMenuBar.vue` (70 lines) + `MenuRenderer.vue` (100 lines) duplicate each other and render no `item.tooltip` | **open** — unify into one `MenuList.vue` (`variant: bar \| drawer`) with `q-tooltip`, or leave both |
 | D6 | Spring Security 7 exposes `GET /.well-known/oauth-protected-resource` publicly (200 JSON, RFC 9728) — new in Boot 4.1.1, recorded in the baseline pair | **Keep for now, decide in P6**: it leaks nothing but the resource base URL; when actuator/security hardening happens in P6, either permit it explicitly in `SecurityConfig` or switch it off, deliberately rather than by accident |
+
+**Answered by the user on 2026-10-17, before P3 started:** **D4** — `wip/auth-session` stays parked,
+no session-heartbeat work in P3 (no endpoint reports a session expiry, so a countdown would be
+fake) · **D7** `Footer.vue` **deleted** · **D14** `Login.vue` **deleted** · **D15** **unified** into
+one `MenuList.vue` (the user rejected the alternative of deleting cut/copy/paste, so P3.3 fixed the
+macOS clipboard collision instead: `b0b5b11`, the three keys are Alt-only for the app). D13 is still
+open. See `docs/HANDOFF.md` §0.8 and §6 of `docs/baseline/diff-20261017-p3-verification.txt`.
 
 ### P0 sign-off (2026-10-17)
 
@@ -290,6 +302,15 @@ P2 must shrink that list (P2.6 adds the `typecheck` script); it may not lengthen
 ## 7. P3 — Finish the PrimeVue → Quasar migration (2–3 days)
 
 > The dependency is gone, the leftovers are not. Split into three PRs.
+
+> **Status 2026-10-17: executed, all three PRs landed on `p3/quasar-cleanup` (12 commits, NOT
+> merged into `master` yet).** `pi pi-` → 0 hits in `src` and in the bundle, `Footer.vue` and
+> `Login.vue` deleted, `/help` is a real page, one `MenuList.vue` renders `item.tooltip`, the
+> `editorClass`/`assistantClass` props and the stray `:mobile-mode` binding are gone, the assistant
+> panel admits it is empty. The exit gate's headless half is green (typecheck / lint / build + the
+> anonymous + Bearer payload pairs, `docs/baseline/diff-20261017-p3-verification.txt`); its browser
+> half is owed before the merge is meaningful. New open item: `jwt-decode` is unused and dropping it
+> needs `npm uninstall` with Vite stopped (gotcha G30).
 
 ### 7.0 Read this first — the table below was written before P0-P2 ran (verified against the tree 2026-10-17 19:35)
 
