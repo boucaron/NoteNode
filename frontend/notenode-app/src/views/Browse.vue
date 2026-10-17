@@ -218,12 +218,12 @@ import SearchBar from '../components/SearchBar.vue';
 // neither rendered item.tooltip.
 import MenuList from '../components/MenuList.vue';
 
-import { NoteService } from '../services/noteService.ts';
-import { NodeService } from '../services/nodeService.ts';
+import { NoteService } from '../api/endpoints/noteService.ts';
+import { NodeService } from '../api/endpoints/nodeService.ts';
 import { toTreeNode } from '../mappers/nodeMapper.ts';
-import { TreeService } from '../services/treeService.ts';
-import { AttachmentService } from '../services/attachmentService.ts';
-import { fetchNodeTrees } from '../services/nodeTreeService.ts';
+import { TreeService } from '../api/endpoints/treeService.ts';
+import { AttachmentService } from '../api/endpoints/attachmentService.ts';
+import { fetchNodeTrees } from '../api/endpoints/nodeTreeService.ts';
 
 export default defineComponent({
   name: 'Browse',

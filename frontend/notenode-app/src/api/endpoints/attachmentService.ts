@@ -1,5 +1,5 @@
 import axios from 'axios';
-import { NoteAttachment } from '../models/NoteAttachment';
+import { NoteAttachment } from '../../models/NoteAttachment';
 
 export class AttachmentService {
   static async listAttachments(): Promise<NoteAttachment[]> {
