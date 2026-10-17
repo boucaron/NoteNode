@@ -14,14 +14,27 @@ exposed**, **what to rotate**, and **what still sits in git history**.
 | Keycloak DB role | `setup/sql/userKeycloak.SQL` | `KEYCLOAK_DB_PASSWORD` env var consumed by `scriptKeycloak.bat` |
 | Postgres container password | `setup/docker/postgresql.dockerfile` | `-e POSTGRES_PASSWORD=...` at run time (nothing baked into the image) |
 | Keycloak admin password | documented as `set KEYCLOAK_ADMIN_PASSWORD=changeme` in `backend/README.md` | documented as "supply your own", no literal value in the repo |
-| LAN hosts (`192.168.178.32`) in `application.yaml`, `WebConfig.java`, `vite.config.ts` | tracked source | `application-dev.yaml` (ignored) + `notenode.cors.allowed-origins` property + `VITE_BACKEND_URL` in `.env.local` (ignored) |
+| LAN hosts (`192.168.178.x` — the last octet is deliberately not written in a tracked file) in `application.yaml`, `WebConfig.java`, `vite.config.ts` | tracked source | `application-dev.yaml` (ignored) + `notenode.cors.allowed-origins` property + `VITE_BACKEND_URL` in `.env.local` (ignored) |
 
-Audit command (should print nothing outside ignored files):
+### Audit commands
+
+Run both before pushing. They look at the **tracked** tree only (`git grep`), which is what a
+remote would see.
 
 ```bash
-grep -rn "changeme\|notenodeminio\|REDACTED-KEYCLOAK-CLIENT-SECRET-A\|keycloakPassword\|d72e3ab0-696e\|192\.168\.178\.32" \
-  --exclude-dir=node_modules --exclude-dir=target --exclude-dir=.git . | grep -v "REPO_ANALYSIS\|MASTER_PLAN\|SECRETS"
+# A) any credential-looking literal in a tracked file - only the *.example CHANGE_ME
+#    placeholders may remain
+#    (this is the replacement for the old grep that used to paste the real secret here)
+git grep -nIE "(client-secret|secret-key|access-key|password)[ ]*:[ ]*[^$ ]" -- . | grep -v CHANGE_ME
+
+# B) the burned values of section 2, matched by PREFIX only - never write them in full here
+git grep -nE "5O3SEjDENd|d72e3ab0-|notenodeminio|changeme|192\.168\.178\." -- . \
+  | grep -vE "docs/(SECRETS|MASTER_PLAN|HANDOFF)\.md|REPO_ANALYSIS\.md"
 ```
+
+Expected: **A prints nothing**, **B prints nothing** (after the four docs that legitimately name
+the burned prefixes). The full values exist only in the ignored `application-dev.yaml` /
+`.env.local`. Rule 6 of §4: a prefix is allowed in a doc, the full value is not.
 
 ## 2. Rotation checklist (these values are **already public in git history**)
 
@@ -60,6 +73,10 @@ Before publishing this repo (or when a remote is added), decide:
 1. Credentials live in `application-dev.yaml`, `.env.local`, or environment variables — never in
    `application.yaml`, `pom.xml`, `*.SQL`, `*.bat`, or docs.
 2. Templates are committed as `*.example` / `.env.example` with `CHANGE_ME` placeholders.
-3. `git push` is preceded by the audit command of §1 when a config file changed.
+3. `git push` is preceded by **both** audit commands of §1 whenever a config file changed.
 4. Any credential that appears in a diff is rotated, not just removed.
 5. From P6 on, CI reads secrets from repository secrets — never from the working tree.
+6. Docs and plans may name a burned credential **by prefix only** (≤ 10 characters, written with an
+   ellipsis, e.g. `5O3SEjDENd…`); the full value appears only in the ignored
+   `application-dev.yaml` / `.env.local`. That is what lets the §1 greps run without their own
+   pattern re-publishing the secret.

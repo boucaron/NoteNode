@@ -99,7 +99,7 @@ NoteNode is a **pure PoC today** (single user, no tests, no CI, secrets in the r
 | P0.5 | Secrets out of the tree | move to `application-local.yaml` (ignored) + `application.yaml` placeholders `${...}`; add `.env.example` for the SPA | no credential literal in tracked files (grep audit) |
 | P0.6 | Rotate what is already public | Keycloak client secret, Postgres `notenode`, MinIO creds, NVD API key; and scrub `setup/dumps` from history if the repo ever goes public (`git filter-repo`) | rotation documented in `docs/SECRETS.md` |
 | P0.7 | Maven Wrapper | `mvn -N wrapper:wrapper -Dmaven=3.9.9` in `backend/` → `mvnw`, `mvnw.cmd`, `.mvn/wrapper/` | `./mvnw -v` works from a fresh shell |
-| P0.8 | Config profiles | `application.yaml` (defaults, no secrets) + `application-dev.yaml` + `application-prod.yaml`; move `KEYCLOAK_ISSUER_URI`, `MINIO_URL`, CORS origins, `postLogoutRedirectUri` to env | no LAN IP (`192.168.178.32`) in any tracked file |
+| P0.8 | Config profiles | `application.yaml` (defaults, no secrets) + `application-dev.yaml` + `application-prod.yaml`; move `KEYCLOAK_ISSUER_URI`, `MINIO_URL`, CORS origins, `postLogoutRedirectUri` to env | no LAN IP (`192.168.178.x`) in any tracked file |
 | P0.9 | Baseline smoke harness | `scripts/smoke.sh` (curl the 22 endpoints, record status codes + a JSON fixture of a note round-trip) and `scripts/smoke-ui.md` (12 manual UI steps) | baseline output saved to `docs/baseline/` for P1/P4 diffs |
 | P0.10 | Docs baseline | keep `REPO_ANALYSIS.md`, add `docs/MASTER_PLAN.md` (this file), link both from `README.md` | README has a *Docs* section |
 
@@ -122,7 +122,7 @@ NoteNode is a **pure PoC today** (single user, no tests, no CI, secrets in the r
 |---|---|
 | `git status --short` | **clean** — 0 tracked changes, 0 untracked; 10 ignored entries only |
 | `git check-ignore` | `application-dev.yaml`, `.env.local`, `setup/dumps/*.tar`, `setup/dumps/*` dirs all ignored; only `setup/dumps/README.md` + `backup.bat` tracked |
-| Secret audit (`docs/SECRETS.md` §1) | **no hit in the tracked tree** (`git grep -E "changeme\|notenodeminio\|5O3SEjDENd…\|keycloakPassword\|d72e3ab0-696e\|192\.168\.178\.32" HEAD` exits 1); working-tree hits are confined to the ignored `application-dev.yaml`, `.env.local` and dump binaries |
+| Secret audit (`docs/SECRETS.md` §1) | **no hit in the tracked tree** — `git grep` for the burned values (`changeme`, `notenodeminio`, `5O3SEjDENd…`, `d72e3ab0-…`, the `192.168.178.` host) exits 1 once the four analysis docs are excluded; working-tree hits are confined to the ignored `application-dev.yaml`, `.env.local` and the dump binaries |
 | `./mvnw -q -DskipTests compile` | **green** (wrapper: Maven 3.9.9, JDK Temurin 17.0.14) |
 | Nothing untracked left on `master` (P0.4) | WIP parked on branch **`wip/auth-session`** = `1be4f45` (`LogController`, `MinioController`, `SessionTimeoutDialog.vue`, `cookieTools.ts`) |
 

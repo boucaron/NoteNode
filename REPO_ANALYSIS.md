@@ -123,7 +123,7 @@ DB-side logic: 6 history triggers + 1 `update_search_vector()` trigger; grants s
 | Layer | Technology | Version | Role | Comment |
 |---|---|---|---|---|
 | SPA framework | Vue 3 + TypeScript | vue 3.5.40, TS ^5.8 | UI | Composition API mixed with legacy `defineComponent` |
-| Bundler | Vite | ^8.0 | Dev/build | Dev-only `/api` proxy to `http://192.168.178.32:8080` |
+| Bundler | Vite | ^8.0 | Dev/build | Dev-only `/api` proxy to `http://192.168.178.x:8080` |
 | UI kit | Quasar (`q-tree`, `q-table`, `q-dialog`, `q-menu`, Dark/Notify/Dialog) | 2.24.0 | Layout & components | **Migration from PrimeVue is incomplete** |
 | State | Pinia (`session`, `user` stores) | 3.0.4 | Only auth/session state | Notes/tree state lives in component refs, not stores |
 | Routing | vue-router (`createWebHistory`) + global `beforeEach` auth guard | 5.2.0 | 3 real routes (`/`, `/home`, `/browse`) + catch-all | `/login` and `/help` are linked but **not declared** |
@@ -132,7 +132,7 @@ DB-side logic: 6 history triggers + 1 `update_search_vector()` trigger; grants s
 | Backend framework | Spring Boot | parent 3.5.16 (pom property says 3.5.15 — inconsistent) | REST API | Java 17 |
 | Persistence | Spring Data JPA / Hibernate + PostgreSQL driver | Boot-managed / Postgres 16 | ORM + native queries | `ddl-auto: validate` — schema owned by SQL scripts |
 | Security | Spring Security + `oauth2-client` + `spring-security-oauth2-resource-server` | Boot-managed | Keycloak OIDC login + JWT resource server | CSRF disabled globally |
-| Identity | Keycloak (realm `notenode`, client `notenode_backend`) | external | SSO | Issuer default `http://192.168.178.32:8081/realms/notenode`; **no realm export in repo** |
+| Identity | Keycloak (realm `notenode`, client `notenode_backend`) | external | SSO | Issuer default `http://192.168.178.x:8081/realms/notenode`; **no realm export in repo** |
 | Object storage | MinIO Java client + OkHttp/OkIO | minio 8.6.0 | Attachment blobs | Bucket auto-created at startup |
 | Search | PostgreSQL FTS (`tsvector` + GIN + `to_tsquery`) | — | Note search | No synonym/dictionary tuning |
 | Logging | SLF4J + Logback (Boot default); `log4j2.version` property declared but unused | — | — | `spring.security` at DEBUG level in committed config |
@@ -216,7 +216,7 @@ Runtime topology (as described in `backend/README.md`): Postgres 5432 + MinIO 90
 | Frontend tooling | no ESLint, no Prettier, no type-check in CI, `vue-tsc -b` in `build` only | Lint/format/typecheck gates |
 | Error handling | No `@RestControllerAdvice`; services swallow exceptions and return `null`/`false`; mixed `String` vs JSON bodies | Global handler + problem-detail DTOs + correct status codes |
 | Validation | no `@Valid`/`jakarta.validation` anywhere | Title length/blank rules, content limits, UUID validation |
-| Configuration | Hardcoded IPs (`192.168.178.32`) in `application.yaml`, `vite.config.ts`, CORS list, `postLogoutRedirectUri`, `.env.local` | `.env.example` + profile-based configs (`dev`, `prod`) + all values env-driven |
+| Configuration | Hardcoded IPs (`192.168.178.x`) in `application.yaml`, `vite.config.ts`, CORS list, `postLogoutRedirectUri`, `.env.local` | `.env.example` + profile-based configs (`dev`, `prod`) + all values env-driven |
 | Secrets | DB `changeme`, Keycloak client secret, MinIO access/secret, NVD API key — all committed; DB dumps committed | Externalise (Vault/env), rotate what is in history, add `.gitignore` |
 | Repo hygiene | no root `.gitignore`; untracked `LogController.java`, `MinioController.java`, `SessionTimeoutDialog.vue`, `cookieTools.ts`, `utils/`, `public/`; `*.~` backups; stray empty `NoteNode/`; `backend/output*`, `target/` | `.gitignore`, remove backups, commit or delete WIP |
 | Architecture | `Browse.vue` = 2 295 LOC doing everything; stores only hold session/user | Split into composable-based feature modules + Pinia stores for tree/notes/attachments |
