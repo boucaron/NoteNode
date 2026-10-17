@@ -16,6 +16,11 @@ mvnw            text eol=lf
 # inside must not gain \r (gotcha G29) - core.autocrlf=true would do exactly that on checkout
 *.patch         text eol=lf
 *.diff          text eol=lf
+# eslint flat config (eslint.config.mjs) and any .mjs/.cjs tooling file - core.autocrlf would
+# hand back a CRLF config file (same class of problem as G29)
+*.mjs           text eol=lf
+*.cjs           text eol=lf
+.prettierignore text eol=lf
 
 # --- Windows helpers need CRLF ---------------------------------------------
 *.bat           text eol=crlf
