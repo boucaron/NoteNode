@@ -1,13 +1,25 @@
 <script setup lang="ts">
 import { useRouter } from 'vue-router';
 
-const router = useRouter();
+import { useSessionStore } from '../stores/session';
 
+const router = useRouter();
+const sessionStore = useSessionStore();
+
+// P3.1 (decision D14): src/views/Login.vue is deleted - it was orphaned dead code (no /login
+// route in src/router/index.ts, no import anywhere in src) and it could not authenticate anyway:
+// its onLogin() waited 1s and pushed ?redirect. The only real login entry point is the backend
+// session bootstrap - the same call the router guard makes when /api/check-auth fails
+// (src/router/index.ts). An anonymous browser GET to ${BACKEND_URL}/check-auth is answered
+// 302 -> /oauth2/authorization/keycloak (gotcha G18) and Keycloak returns the browser to the
+// 'redirect' target when the OIDC flow completes.
 function goLogin() {
-  router.push('/login');
+  sessionStore.redirectToLogin(`${window.location.origin}/browse`);
 }
 
 function goHelp() {
+  // /help has no route yet (the catch-all NotFoundPage answers it) - the real /help page is
+  // PR-3.2, see docs/HANDOFF.md 0.7.
   router.push('/help');
 }
 </script>
