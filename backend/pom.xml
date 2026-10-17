@@ -17,6 +17,16 @@
     <description>Is it really needed?</description>
     <properties>
         <java.version>17</java.version> <!-- kept for P1 (decision D1); 21 LTS revisited in P5 -->
+
+        <!-- P1.1 dependency patch round (AFTER tag v0.2.0-backend4, own commit, own re-verification).
+             All three are Boot-managed properties of spring-boot-dependencies:4.1.1, overridden per
+             artefact because 4.1.1 is the newest 4.1.x GA on Central (only 4.2.0-M1/M2 after it,
+             decision D2). Evidence: docs/baseline/deps-osv-compare-20261017.txt +
+             deps-osv-20261017-boot4.1.1-p1-patched-tomcat-jackson.txt -->
+        <tomcat.version>11.0.27</tomcat.version>        <!-- 4.1.1 ships 11.0.24: 3 HIGH/CRITICAL advisories fixed -->
+        <jackson-bom.version>3.1.7</jackson-bom.version>    <!-- Jackson 3 (tools.jackson): 4.1.1 ships 3.1.5 -->
+        <jackson-2-bom.version>2.21.7</jackson-2-bom.version> <!-- legacy com.fasterxml.jackson: ships 2.21.5 -->
+        <bouncycastle.version>1.86</bouncycastle.version>    <!-- NOT Boot-managed; declared below -->
     </properties>
     <dependencies>
         <dependency>
@@ -74,6 +84,16 @@
             <groupId>com.squareup.okio</groupId>
             <artifactId>okio</artifactId>
             <version>3.9.0</version>
+        </dependency>
+
+        <!-- P1.1: org.bouncycastle:bcprov-jdk18on comes in transitively from io.minio:minio 8.6.0
+             (which pins 1.81 - 2 CRITICAL + 1 HIGH advisory) and spring-boot-dependencies:4.1.1 does
+             NOT manage it, so the patched version has to be declared here explicitly.
+             OSV reports 0 findings for 1.86. Re-check after every MinIO bump. -->
+        <dependency>
+            <groupId>org.bouncycastle</groupId>
+            <artifactId>bcprov-jdk18on</artifactId>
+            <version>${bouncycastle.version}</version>
         </dependency>
 
             
