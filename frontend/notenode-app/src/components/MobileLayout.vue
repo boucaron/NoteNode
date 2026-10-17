@@ -102,6 +102,8 @@
 
 <script lang="ts">
 import { defineComponent, PropType } from 'vue';
+import type { QTreeNode, QTableColumn } from 'quasar';
+import type { Note } from '../models/Note';
 import { formatShortDate } from '../utils/dateUtils';
 
 export default defineComponent({
@@ -116,15 +118,15 @@ export default defineComponent({
    showSidebar: Boolean,
     showAssistant: Boolean,
 
-    treeData: Array,
-    notesData: Array,
-    noteColumns: Array,
+    treeData: { type: Array as PropType<QTreeNode[]>, required: true },
+    notesData: { type: Array as PropType<Note[]>, required: true },
+    noteColumns: { type: Array as PropType<QTableColumn[]>, required: true },
 
    selectedKeys: {
     type: Array as PropType<string[] | null>,
     default: null
     },
-    selectedNote: Array,
+    selectedNote: Array as PropType<Note[]>,
 
     currentNote: Object,
 

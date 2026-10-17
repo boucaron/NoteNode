@@ -1,17 +1,17 @@
 <script setup lang="ts">
 import { useRoute, useRouter } from "vue-router";
-import { useSessionStore } from "../stores/session";
 
 const route = useRoute();
 const router = useRouter();
-const sessionStore = useSessionStore();
 
 async function onLogin() {
   // Simulated login delay
   await new Promise((resolve) => setTimeout(resolve, 1000));
 
-  // Reset session timer
-  sessionStore.resetSession();
+  // No session reset here: src/stores/session.ts on this branch exposes only redirectToLogin.
+  // The session-timeout/reset story lives on branch wip/auth-session (SessionTimeoutDialog.vue,
+  // cookieTools.ts) and is decided in P3.2 - calling a method the store does not have (TS2339)
+  // was never a working feature, it was a compile error waiting to happen.
 
   // Redirect to last URL or home
   const redirectUrl = (route.query.redirect as string) || "/";

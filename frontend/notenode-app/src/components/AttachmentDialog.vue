@@ -50,7 +50,9 @@
 </template>
 
 <script lang="ts">
-import { defineComponent, computed } from 'vue'
+import { defineComponent, computed, PropType } from 'vue'
+import type { QTableColumn } from 'quasar'
+import type { NoteAttachment } from '../models/NoteAttachment'
 
 export default defineComponent({
   name: 'AttachmentDialog',
@@ -62,17 +64,17 @@ export default defineComponent({
     },
 
     attachments: {
-      type: Array,
+      type: Array as PropType<NoteAttachment[]>,
       required: true
     },
 
     attachmentsColumns: {
-      type: Array,
+      type: Array as PropType<QTableColumn[]>,
       required: true
     },
 
     selectedAttachment: {
-      type: Array,
+      type: Array as PropType<NoteAttachment[]>,
       required: true
     }
   },
@@ -97,7 +99,7 @@ export default defineComponent({
       set: (v) => emit('update:selectedAttachment', v)
     })
 
-    const onRowClick = (evt: any, row: any) => {
+    const onRowClick = (_evt: Event, row: NoteAttachment) => {
       emit('row-click', row)
     }
 

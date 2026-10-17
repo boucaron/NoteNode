@@ -25,7 +25,7 @@ const router = createRouter({
   routes
 })
 
-router.beforeEach(async (to, from, next) => {
+router.beforeEach(async (to, _from, next) => {
   const sessionStore = useSessionStore()
 
   // Shortcut: If no auth required, go through
@@ -57,7 +57,8 @@ router.beforeEach(async (to, from, next) => {
     }*/
 
     // Backend validation
-    const response = await axios.get('/api/check-auth', {
+    // the body is not used: a 2xx means the backend session is valid
+    await axios.get('/api/check-auth', {
       /*
       headers: { Authorization: `Bearer ${JWTToken}` },*/
       withCredentials: true

@@ -206,7 +206,7 @@
 
   
   <script lang="ts">
-    import { defineComponent, ref, onMounted, onUnmounted, computed, nextTick } from 'vue'
+    import { defineComponent, ref, onMounted, onUnmounted, computed } from 'vue'
 
     /* 📌 Quasar Component Imports (auto-import works too if enabled) */
     import {
@@ -243,9 +243,12 @@
       QSpace,
       Dark,
       QTreeNode,
-      useQuasar,
-      is
+      useQuasar
     } from 'quasar'
+
+    // Quasar's column descriptor type (types/api/qtable.d.ts) - used to type the table
+    // column arrays so `align: 'left'` stays a literal instead of widening to string.
+    import type { QTableColumn } from 'quasar'
 
     /* 📌 User + Stores */
     import { useUserStore } from '../stores/userStore'
@@ -596,7 +599,7 @@
 
 
       // Define Quasar table columns
-      const noteColumns = ref([
+      const noteColumns = ref<QTableColumn[]>([
           {
             name: 'title',
             label: 'Title',
@@ -616,7 +619,7 @@
 
 
       // Attachments table
-      const attachmentsColumns = ref([
+      const attachmentsColumns = ref<QTableColumn[]>([
         /* {
             name: 'sha256Signature',
             label: 'SHA256',
@@ -664,14 +667,8 @@
         networkErrorDialogVisible.value = true
       }
 
-      // QUASAR NOTIFY EXAMPLE to replace toast
-      const notifySuccess = (msg: string) => {
-        Notify.create({ type: 'positive', message: msg })
-      }
-
-      const notifyError = (msg: string) => {
-        Notify.create({ type: 'negative', message: msg })
-      }
+      // (the old notifySuccess/notifyError examples are gone - every real call site uses
+      //  Notify.create directly, see lines ~986/~1060/~1243/~1263)
 
     const getVDitorContent = () => {
         console.log('getVDitorContent called + ' + vditorInstance.value?.getValue());
@@ -970,7 +967,7 @@
           multiple: false,
           max: 1000 * 1024 * 1024, // 1 GB limit for testing
           accept: 'image/*,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,audio/*,video/*', // Optional: restrict to file types
-          success: (vditor, responseText) => {
+          success: (_vditor, responseText) => {
             try {
               console.log('response text = ' + responseText);
               const response = typeof responseText === "string"
@@ -1145,7 +1142,6 @@
         $q.dialog({
           title: 'Unsaved Changes',
           message: 'You have unsaved changes. Do you want to discard them?',
-          icon: 'warning',       // optional
           persistent: true,      // prevents closing by ESC or click-out
           ok: { label: 'Discard' },
           cancel: { label: 'Cancel' }
@@ -1161,7 +1157,7 @@
       }
     }
 
-    const onRowClick = (evt: Event, row: Note, index: number) => {
+    const onRowClick = (_evt: Event, row: Note, index: number) => {
       console.log('onRowClick row =', row, 'index =', index);
 
       const applySelection = () => {
@@ -1360,7 +1356,6 @@
         $q.dialog({
           title: 'Unsaved Changes',
           message: 'You have unsaved changes. Do you want to discard them?',
-          icon: 'warning',       // optional
           persistent: true,      // prevents closing by ESC or click-out
           ok: { label: 'Discard' },
           cancel: { label: 'Cancel' }
@@ -1607,7 +1602,7 @@
     } */
 
     // Compute breadcrumb path using Map + parentId (Quasar friendly)
-      function computeBreadcrumb(selectedNode, notesData) {
+      function computeBreadcrumb(selectedNode: QTreeNode | null): { label: any }[] | undefined {
         if (!selectedNode || !currentNote.value) {
           return []
         }
@@ -1617,8 +1612,8 @@
           return undefined
         }
 
-        const breadcrumb = []
-        let current = selectedNode
+        const breadcrumb: { label: any }[] = []
+        let current: QTreeNode | undefined = selectedNode
 
         // Build ancestor path
         while (current) {
@@ -1635,7 +1630,7 @@
 
     // Computed property for the breadcrumb model (PrimeVue expects an array of objects with 'label' and 'url')
     const breadcrumbItems = computed(() => {
-        const nextValue = computeBreadcrumb(nodeSelected.value, notesData.value)
+        const nextValue = computeBreadcrumb(nodeSelected.value)
         return nextValue !== undefined ? nextValue : []
       });
 
@@ -1912,10 +1907,10 @@
 
     
     // Function to find matching nodes (including children)
-    const findMatchingNodes = (nodes) => {
+    const findMatchingNodes = (nodes: QTreeNode[]): QTreeNode[] => {
       return nodes
-        .flatMap((node) => {
-          const matches = node.label.toLowerCase().includes(searchQuery.value.toLowerCase());
+        .flatMap((node): QTreeNode[] => {
+          const matches = (node.label ?? '').toLowerCase().includes(searchQuery.value.toLowerCase());
 
           // If the node itself matches, return it
           if (matches) {
@@ -1929,7 +1924,7 @@
           }
 
           // Return an empty array if there are no matches
-          return [];
+          return [] as QTreeNode[];
         });
     };
     // Filter tree data based on the query
@@ -1947,7 +1942,7 @@
 
       // Merge tree and content suggestions
       let suggestions : SuggestionItem[] = [
-        ...filteredTree.map((item) => ({ label: item.label, type: 'tree', item: item, loaded: true })),
+        ...filteredTree.map((item) => ({ label: item.label ?? '', type: 'tree', item: item, loaded: true })),
         ...filteredNote.map((item) => ({ label: item.title, type: 'note', item: item, loaded: true })),
         ...filteredNotesSearch.value.map((item) => ({ label: item.title, type: 'note', item: item, loaded: false }))
       ];
@@ -1958,14 +1953,16 @@
     };
 
     // Filtered suggestions for autocomplete
-    const filteredSuggestions = ref([]);
+    const filteredSuggestions = ref<SuggestionItem[]>([]);
     const onAutocompleteSearch = async () => {
       filteredSuggestions.value = await searchItems();
     };
 
     // Icon for Autocomplete search
     const getIcon = (option: SuggestionItem) => {
-      const iconMap = {
+      // NOTE: these "pi pi-*" icon names are PrimeVue leftovers (P3.1 removes them) -
+      // typed as Record<string, string> so the lookup by option.type is sound (TS7053).
+      const iconMap: Record<string, string> = {
         tree: "pi pi-folder",        
         note: "pi pi-file",       
         // Add more mappings as needed
@@ -1975,7 +1972,7 @@
     };
 
 
-  function findNodeById(nodes: TreeNode[], targetId: string ): TreeNode | null {
+  function findNodeById(nodes: QTreeNode[], targetId: string ): QTreeNode | null {
     for (const node of nodes) {
       // Check if the current node matches the target id
       if (node.key === targetId) {
@@ -1994,7 +1991,7 @@
   }
 
     // Programmatically select a node with custom metadata
-    const selectNodeByKey = (nodeKey) => {
+    const selectNodeByKey = (nodeKey: string) => {
       // selectedKeys.value = { [nodeKey]: true }; // Set the node as selected
       selectedKeys.value = [];
       selectedKeys.value.push(nodeKey);
@@ -2073,7 +2070,7 @@
   const closeDialogAttachment = () => {
       attachmentDialogVisible.value = false;
   }
-  const onRowAttachmentClick =  (evt: MouseEvent, row: NoteAttachment, index: number)  => {     
+  const onRowAttachmentClick =  (_evt: Event, row: NoteAttachment, _index: number) => {
       console.log('onRowAttachmentClick = ' + JSON.stringify(row));
   }
   const insertDialogAttachment = ( attachments: NoteAttachment[] ) => {
