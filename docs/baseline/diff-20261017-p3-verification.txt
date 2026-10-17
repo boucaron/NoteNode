@@ -5,9 +5,23 @@ the merge decision rests on evidence, and it separates what was **measured** fro
 needs a **browser**.
 
 Branch: `p3/quasar-cleanup`, cut from `master` = `b6e7c8f` with `git checkout -b` (no
-branch-hopping, gotcha **G25**). **12 commits** = 8 code commits (PR-3.1 ×3, PR-3.2 ×2, PR-3.3 ×3)
-+ 3 baseline capture/record commits + 1 docs commit; the code+baseline diff is 21 files changed,
-+656 / −337. No backend / SQL / harness / `package.json` /
+branch-hopping, gotcha **G25**). **14 commits at merge time** = 9 code commits (PR-3.1 ×3,
+PR-3.2 ×2, PR-3.3 ×3, plus the walk follow-up `77129ed`) + 5 baseline capture/record commits
++ 1 docs commit.
+
+Diff vs `master` at the branch tip, measured with the scope named (an earlier version of this
+paragraph quoted "21 files, +656 / −337", which was `git diff --stat master 59e6b39` — i.e. taken
+**before** the P3.3 capture commit `ecbd99f`, so it no longer described the state the same sentence
+described; same family as gotcha **G39**, the artefact must match the state):
+
+| Scope | Stat |
+|---|---|
+| everything (`master..p3/quasar-cleanup`) | 31 files, +1088 / −350 |
+| excluding `docs/HANDOFF.md` + `docs/MASTER_PLAN.md` (the §0.8 docs commit) | 29 files, +1013 / −344 |
+| `frontend/**` only — the actual code change | **16 files, +504 / −344** |
+| `docs/baseline/**` only — captures + this record | 13 files, +509 / −0 |
+
+No backend / SQL / harness / `package.json` /
 `package-lock.json` file touched (proof: `git diff --stat master p3/quasar-cleanup -- backend
 setup scripts frontend/notenode-app/package.json frontend/notenode-app/package-lock.json`
 = empty).
@@ -92,30 +106,77 @@ modules could be read straight off it — this is component-level proof, not a s
   `catchAll` present, `check-auth` present ×3 (guard + `redirectToLogin` + HelpPage copy).
   Deleted components leave no trace: `Login Page` = 0 occurrences, `I am your assistant` = 0.
 
-## 5. What still needs a browser (the P3 exit gate, user's step)
+## 5. The browser click-throughs — RUN with the user (2026-10-17 ~20:20), all seven reported OK
 
-A curl 200 from Vite's SPA fallback proves nothing about routing, so these are click-throughs:
+A curl 200 from Vite's SPA fallback proves nothing about routing, so these were click-throughs,
+run by the user in a real browser against **Vite pid 26580 / backend pid 31268**:
 
-1. `http://localhost:5173/` → **Login** button → must land on Keycloak ("Sign in to notenode")
-   and come back to `/browse`. Verified backend-side only: anonymous `GET /check-auth?redirect=…`
-   answers **302 → /oauth2/authorization/keycloak** with `Accept: text/html` and **401** with
-   `Accept: application/json` (gotcha **G18**), on the same backend pid.
-2. `/browse` → **Help → Documentation** → the `/help` page renders → **Back** returns to `/browse`.
-   (This menu entry had no `command` at all before P3.2.)
-3. Hover a menu entry in the bar and in the mobile drawer → `item.tooltip` appears
-   (e.g. "Create a new note (Alt+N/Cmd+N)", "Rename a note (Alt+R/Cmd+R, F2)").
-4. Autocomplete in the search bar: a node hit shows the **folder** glyph, a note hit the
-   **description** glyph (they were blank PrimeIcons names before P3.1).
-5. macOS: in the editor, `Cmd+C` / `Cmd+V` / `Cmd+X` now cut/copy/paste text; `Alt+C` still prints
-   `Copy action triggered!` in the console (the app-level note clipboard is still a stub).
-6. A bad URL (e.g. `/nope`) still lands on `NotFoundPage`.
-7. Assistant toggle (lightbulb) → the panel says "Not implemented yet".
+| # | Click-through | Result (user) | What was also measured headlessly |
+|---|---|---|---|
+| 1 | `http://localhost:5173/` → **Login** → Keycloak "Sign in to notenode" → back to `/browse` | **OK** (no 3 s stall: the delay default is 0) | anonymous `GET /check-auth?redirect=…` → **302** (+ `JSESSIONID`, HttpOnly) with `Accept: text/html`, **401** with `Accept: application/json` (gotcha **G18**); `5173/api/check-auth` proxy → 401; Keycloak reachable on 8081 |
+| 2 | `/browse` → **Help → Documentation** → `/help` renders → **Back** returns to `/browse` | **OK** | `GET :5173/src/views/HelpPage.vue` → 200 (component-level only, routing itself is the browser's claim) |
+| 3 | Tooltips on a menu entry in the **bar** and in the **mobile drawer** | **OK, with one gap — see 5.1** | `MenuList.vue` → 200 with `QTooltip` auto-imported |
+| 4 | Autocomplete: node hit → **folder** glyph, note hit → **description** glyph | **OK** | `matFolder` / `matDescription` / `matHelpOutline` in the material-icons manifest; `grep -c 'pi pi-' dist/assets/index-ChuqCzJL.js` = 0 |
+| 5 | `Cmd`/`Ctrl` + **C/V/X** cut-copy-paste inside the editor; `Alt+C` still logs `Copy action triggered!` | **OK** — *platform not stated by the user*, so the macOS half stays the user's observation, not a measurement | `handleKeyDown` early-returns for `x/c/v` unless `altKey` (`b0b5b11`), and `appHotkey` excludes `ctrlKey` |
+| 6 | `/nope` → `NotFoundPage` | **OK** | `catchAll` present in the built bundle |
+| 7 | Assistant toggle → "Not implemented yet" | **OK** | the string is present in both `DesktopLayout.vue:123` and `MobileLayout.vue:99` |
+
+**The walk wrote no data** (as required): the post-walk pair `smoke-20261017-p3-postwalk-anonymous.txt`
++ `auth-shapes-20261017-p3-postwalk-bearer.txt` (fresh `client_credentials`, HTTP 200) each diff
+against the pre-merge side below with **line 1 only**, on the same backend pid — so the frozen
+payloads are still the valid comparison baseline (gotcha **G27**). No note was saved, no node created.
+
+### 5.1 The one defect the walk found, and its fix (`77129ed`)
+
+`Node → Rename` and `Node → Delete` showed **no tooltip**. `MenuList.vue` renders
+`item.tooltip` whenever the model supplies one (`<q-tooltip v-if="item.tooltip">`), so the component
+was right: `Browse.vue modelItems` simply carried **17 tooltips for 19 entries** — the only two
+entries in the whole model without one. Fixed in the model, which fixes bar **and** drawer at once:
+`"Rename a node"` and `"Delete a node"`, with **no shortcut text**, because `handleKeyDown()` wires
+only note actions (`Alt+N/R/W/D`, `Alt+X/C/V`, `F2`) — no node action has a hotkey, and `Alt+R` /
+`Alt+D` are already taken by notes. Wording therefore matches the two node entries that already had
+tooltips ("Create a new node", "Refresh the Tree Node").
+
+Re-measured after the fix: model block now **19 `command:` and 19 `tooltip:`**, every item has one;
+typecheck exit 0, lint exit 0 (0 errors / 28 warnings), build green 719 ms; `grep -rn "pi pi-" …/src`
+still **0 hits** (gotcha **G36**). Model data only — no behaviour change, no dependency touched.
+
+### 5.2 Pre-merge re-measurement (branch tip `77129ed`, 20:15) and post-walk pair (20:22)
+
+| Pair | Diff | Result |
+|---|---|---|
+| `smoke-20261017-p3-premerge-anonymous.txt` vs `smoke-20261017-p3.3-anonymous.txt` | `--save` vs `--save` (G34) | **line 1 only**, 11 probes, 11× 401 |
+| `auth-shapes-20261017-p3-premerge-bearer.txt` vs `auth-shapes-20261017-p3.3-bearer.txt` | same harness, fresh `client_credentials` token (HTTP 200), `TOKEN` env var only | **line 1 only** — all 11 probes keep `code` / `bytes` / `canonical_sha256` / key set (`/notenodes/active` 148 B `b7baa4cce3ea2e2d`, `/notes/sorted` 577 B `643a29eea9bac0bc`, `/notes/parent/c0b38e2c…` 410 B `7014550b24d7633b`, `/notesHistory/dba2c8c7…` 963 B `3333fe863490ae5d`, `/check-auth` 401 on Bearer = **D3**, 404 body 109 B) |
+| `smoke-…-p3-postwalk-anonymous.txt` / `auth-shapes-…-p3-postwalk-bearer.txt` vs the pre-merge side | same harness, same pid **31268** | **line 1 only** → the browser walk wrote no data |
 
 `docs/baseline/smoke-ui.md` (the itemised 22-step walk, decision **D13**) is still **not run
 item-by-step**, and P3 changed UI surfaces (menus are a new component, the Edit menu's tooltips
 changed wording, cut/copy/paste shortcuts became Alt-only, `/help` exists, Home's Login button now
 goes to the backend), so its 7 P2-era checkpoints in `diff-20261017-p2-verification.txt` need
 re-reading before anyone calls gate 4 green for P3.
+
+## 5bis. P3 exit gate (MASTER_PLAN 7, restated) — status after the walk
+
+| Gate | Result |
+|---|---|
+| `grep -rn "pi pi-" frontend/notenode-app/src` | **0 hits** (also 0 in the built bundle) |
+| no `primevue` import or dependency anywhere | **0 files** — `grep -rl primevue src package.json package-lock.json` = no match (3 explanatory comments remain, allowed) |
+| `/`, `/home`, `/browse`, `/help`, `*` all resolve | **OK** in the browser (items 1, 2, 6) |
+| login round trip through `${BACKEND_URL}/check-auth?redirect=…` in a clean browser | **OK** (item 1) |
+| menus show their tooltips (bar + drawer) | **OK after `77129ed`** — 19/19 entries carry one |
+| autocomplete icons render | **OK** (item 4) |
+| clipboard keys reach the editor | **OK** (item 5, user-reported) |
+| assistant panel honest | **OK** (item 7) |
+| `npm run typecheck` | exit 0, **0 errors** |
+| `npm run lint` | exit 0, **0 errors / 28 warnings** |
+| `npm run build` | green, 719–734 ms |
+| anonymous + Bearer payload pair re-measured | **identical, header line only** (G26/G27/G34) |
+
+`docs/baseline/smoke-ui.md` (the itemised 22-step walk, decision **D13**) is still **not run
+item-by-step**: the seven items above are the P3-specific acceptance walk, not the 22-step gate-4
+walk. Its 7 P2-era checkpoints in `diff-20261017-p2-verification.txt` still need re-reading before
+anyone calls gate 4 green for P3, and D13 (itemised 1–22 walk now vs at the P4 acceptance step)
+remains the user's open decision.
 
 ## 6. Decisions taken in this session (user)
 
@@ -133,6 +194,10 @@ re-reading before anyone calls gate 4 green for P3.
   cookie/JWT comment block deleted in `02cda91`. Removing it means `npm uninstall` → **Vite must be
   stopped first** (gotcha **G30**), and there is no reason to mix that into a behaviour-preserving
   P3. Bundle side is already clean: vue-tsc sees no import.
+* **New nit found while writing this record** (not fixed, awaiting the user's word): `Home.vue`
+  `goHelp()` still carries the comment "/help has no route yet (the catch-all NotFoundPage answers
+  it)", written in `57f116e` (PR-3.1) and superseded by `02cda91` (PR-3.2) two commits later. The
+  code is right, the comment is stale — a comment-only follow-up.
 * **D8** prettier: 41 files unformatted, including the files P3 added
   (`MenuList.vue`, `HelpPage.vue`, `MenuModel.ts`, `router/index.ts`) — deliberately swept as its
   own formatting-only commit (suggested P4.0), not mixed into these commits.

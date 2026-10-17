@@ -1,0 +1,36 @@
+# NoteNode AUTHENTICATED shape probe - p3-premerge-bearer side - 2026-10-17 20:15:52
+# base=http://localhost:8085  auth=bearer token
+# method: jq -Sc . | s/2[0-9]{3}-[0-9]{2}-[0-9]{2}[T ][0-9:]+(\.[0-9]+)?(Z|\+00:00)?/TS/g | sha256 (first 16 hex)
+== /check-auth
+   code=401 bytes=52 canonical_sha256=d2e8196e8cd1a875 canonical=json
+   keys=[["error"]]
+== /notenodes/active
+   code=200 bytes=148 canonical_sha256=b7baa4cce3ea2e2d canonical=json
+   keys=[["active","createDate","id","name","parentId"]]
+== /notes/sorted
+   code=200 bytes=577 canonical_sha256=643a29eea9bac0bc canonical=json
+   keys=[["active","content","createDate","id","parentNotenodeId","title"]]
+== /notes/search?query=documentation
+   code=200 bytes=2 canonical_sha256=37517e5f3dc66819 canonical=json
+   keys=[]
+== /notes/parent/c0b38e2c-b7fb-49f9-a55d-68e876a00d2a
+   code=200 bytes=410 canonical_sha256=7014550b24d7633b canonical=json
+   keys=[["active","content","createDate","id","parentNotenodeId","title"]]
+== /notes/parent/00000000-0000-0000-0000-000000000000
+   code=200 bytes=2 canonical_sha256=37517e5f3dc66819 canonical=json
+   keys=[]
+== /notesHistory/dba2c8c7-367e-4f2e-89e0-5cadc7988825
+   code=200 bytes=963 canonical_sha256=3333fe863490ae5d canonical=json
+   keys=[["active","content","createDate","id","noteId","operation","parentNoteNodeId","title","versionId"]]
+== /notesHistory/00000000-0000-0000-0000-000000000000
+   code=200 bytes=2 canonical_sha256=37517e5f3dc66819 canonical=json
+   keys=[]
+== /attachments/list
+   code=200 bytes=2 canonical_sha256=37517e5f3dc66819 canonical=json
+   keys=[]
+== /attachments/download/00000000-0000-0000-0000-000000000000
+   code=404 bytes=35 canonical_sha256=cd7c75629e13e4ff canonical=raw-text
+   keys=<none>
+== /this-route-does-not-exist
+   code=404 bytes=109 canonical_sha256=452588b067da42b4 canonical=json
+   keys=[["error","path","status","timestamp"]]
