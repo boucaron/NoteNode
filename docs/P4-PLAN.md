@@ -268,7 +268,7 @@ git diff --stat master p4/split-browse -- backend setup scripts frontend/notenod
 
 ### Stage 7 — close the phase
 
-docs commit first (HANDOFF §0.1 rows, §0.2 P4 row, §0.3 R-table: D8/D9/D10/D12/D13 closed, new §0.9 P4 record, new gotchas if any — **G41 candidate is already predicted in §E Stage 0.3** (the walk touching the `shapes.sh` fixture UUIDs), `MASTER_PLAN` §8.4 sign-off + §13 rows, this file's §I closed) → then `git merge-tree` dry run → `git merge --no-ff p4/split-browse -F /tmp/msg.txt` → re-measure every gate **on the merged tree** + a post-merge capture pair → **ask the user about `v0.3.0-frontend-split`**, and if yes create the annotated tag **on the merge commit** and immediately record it in HANDOFF **§0.1 and §0.8/§0.9** (and this file). Post-tag commits are then counted with `git log --oneline v0.3.0-frontend-split..master`, never with a hash copied into a doc (G40).
+docs commit first (HANDOFF §0.1 rows, §0.2 P4 row, §0.3 R-table: D8/D9/D10/D12/D13 closed, new §0.9 P4 record, new gotchas if any — **G41 is now used by `P4.0`** (a formatting sweep is never bundle-neutral; see §R). The **G41 candidate predicted in §E Stage 0.3 — a walk step invalidating a `shapes.sh` fixture UUID — never happened**, so no gotcha was issued for it; both fixtures survived the walk, `MASTER_PLAN` §8.4 sign-off + §13 rows, this file's §I closed) → then `git merge-tree` dry run → `git merge --no-ff p4/split-browse -F /tmp/msg.txt` → re-measure every gate **on the merged tree** + a post-merge capture pair → **ask the user about `v0.3.0-frontend-split`**, and if yes create the annotated tag **on the merge commit** and immediately record it in HANDOFF **§0.1 and §0.8/§0.9** (and this file). Post-tag commits are then counted with `git log --oneline v0.3.0-frontend-split..master`, never with a hash copied into a doc (G40).
 
 ### Stage 8 — after P4 is merged (not part of the P4 branch)
 
@@ -336,6 +336,7 @@ Verified already: `application-dev.yaml:17` = `client-secret:` under `client:` (
 | **G21** | Never conclude "payload changed" from a raw byte diff; compare `code` / `bytes` / canonical hash / key set |
 | **G39** | Measure a gate's exit code without a pipe; the `TS18004` trap is exactly what happens when a handler is deleted but still listed in the 60-line `return {…}` |
 | **G40** | Name the endpoints **and the scope** of every diff stat (`git diff --shortstat <a> <b> -- frontend`), re-measure after the last amend |
+| **G41** (used — by `P4.0`, not by the walk) | A formatting sweep is **never** bundle-neutral, so the dist tree hash proves neutrality only for **dependency** windows: Vite's SFC scope ids and CSS-module class names are **content-derived** (they move whenever a file is re-wrapped) and prettier's Vue template whitespace changes Vue's **compiled static text strings** (12 text nodes lost a leading/trailing space in `P4.0`). The canonical dist hash now has an **era boundary**: `013c105859cc16bd` before `P4.0`, `dcbd16ce10f1ac80` from `P4.0` on — and reproducing either needs the git-ignored `.env.local`, because `VITE_*` is inlined into the bundle |
 | **G36** | Acceptance greps must not match their own comment (`pi pi-`) |
 | **G38** | A dependency can be kept alive by commented-out code — say which grep proved a package is unused |
 | **G18/G3** | Anonymous probes answer **401** with `Accept: application/json` and **302** with `text/html`; 8080 is a foreign server, NoteNode is 8085 |
@@ -384,23 +385,30 @@ exact commands, the gate recipes, the P4 rulebook and the running log in section
 docs/HANDOFF.md 0.1 / 0.3 and section 4 if a fact is missing there (HANDOFF's "Vite up 26580" and
 "jwt-decode still installed" rows are superseded by a correction note at the top of HANDOFF 0).
 
-State: branch master, tree clean, no remote, nothing ever pushed. Phase boundary = annotated tag
-v0.2.1 = 1d8cecb (the P3 --no-ff merge, parents b6e7c8f + ac742fa); count the post-tag commits with
-git log --oneline v0.2.1..master, never with a hash copied into a doc (G40). The branch
-p4/split-browse is NOT cut yet and NO P4 code exists.
+State: branch **p4/split-browse** (cut from the master tip at Stage 1 and stayed on ever since, G25),
+tree clean, no remote, nothing ever pushed. Phase boundary = annotated tag v0.2.1 = 1d8cecb (the P3
+--no-ff merge, parents b6e7c8f + ac742fa); count the post-tag commits with
+`git log --oneline v0.2.1..master`, never with a hash copied into a doc (G40). The only P4 code that
+exists so far is the P4.0 prettier sweep (formatting).
 Commits since the tag: count them with `git log --oneline v0.2.1..master` (G40) - do not trust a hash
 written in a doc. They are: the P3 closing docs x2 + the comment-only Home.vue fix, the plan commit,
 the pre-walk pair + walk sheet, the 3 defect root-causes, P4.0b deps, P4.0c vitest harness, the
-Stage 3/3b record and the Stage 0 closing commits (walk record finished + post-walk capture pair +
-this prompt).
+Stage 3/3b record, the Stage 0 closing pair (walk record finished + post-walk capture pair) and the
+P4.0 pair (prettier sweep + its neutrality measurement).
 Stack: Postgres 16.8 5432 pid 7448 - MinIO 9000 24984 - Keycloak 8081 23732 - backend 8085 pid 31268
 (Boot 4.1.1 / Tomcat 11.0.27, the process every 20261017 capture was taken on) - 8080 foreign 6900 -
 **Vite 5173 is DOWN: I must start `npm run dev` before any browser step.**
 Gates today: typecheck 0 - lint 0 errors / 28 any-warnings - build green - npm test 0 (1 file, 4
-tests) - format:check exit 1, 43 files - npm audit --omit=dev 0, full 6 HIGH (D11) - OSV substitute
-not re-run since the dep window.
+tests) - **format:check exit 0, green since P4.0** - npm audit --omit=dev 0, full 6 HIGH (D11) - OSV
+substitute not re-run since the dep window.
 The dependency window is DONE and proven: dist tree hash 013c105859cc16bd identical before and after
 ed767f6, npm ci re-applied the vditor patch (css 30a06e30fc9bfb / 48552 B / 70 callout lines).
+**Read G41 before using that hash again:** P4.0's prettier sweep moved it to dcbd16ce10f1ac80, because
+Vite's SFC scope ids and CSS-module names are content-derived and 12 Vue template text nodes now
+compile without a leading/trailing space. The dist hash is therefore a neutrality proof for DEPENDENCY
+windows only, and the canonical has an era boundary: 013c105859cc16bd before P4.0, dcbd16ce10f1ac80
+from P4.0 on. Reproducing either needs the git-ignored .env.local copied in (VITE_* is inlined).
+Full measurement: docs/baseline/format-20261017-p4.0.txt.
 The UI walk (D13) is CLOSED in docs/baseline/ui-walk-20261017-p4-pre.txt: 19 OK + 3 FAIL. The 3 FAILs
 are steps 11, 13 and 20 - three PRE-EXISTING defects, each root-caused with file:line evidence - D-1
 two trees, only the main one is patched so the Move dialog goes stale (and still offers deleted
@@ -420,11 +428,11 @@ or leave it - it is in package-lock.json not package.json, npm uninstall and npm
 and omit=optional would also delete @rolldown/binding-win32-x64-msvc) - D17 (.prettierrc.json
 singleQuote + printWidth 120: 4779 changed lines instead of 5196) - D16 (api/client.ts keeps the
 relative /api base and withCredentials, no 401 interceptor yet) - and any tag.
-Order from here: git checkout -b p4/split-browse from the master tip (Stage 0 is done) -> P4.0 prettier
-sweep as its own formatting-only commit (only after D17 is confirmed) -> P4.fix-1 (D-2) and P4.fix-2
-(D-3) as separate commits, agreed as D18, before P4.1, each written into smoke-ui.md as an intentional
-change -> P4.0d/e the api/
-layer (git mv src/services -> src/api/endpoints move-only, then the shared client) -> P4.1 to P4.8 in
+Order from here: P4.fix-1 (D-2: one watcher on selectedHistoryEntry in HistoryDialog.vue) and P4.fix-2
+(D-3: re-init Vditor when the active layout changes) as separate commits, agreed as D18, before P4.1,
+each written into smoke-ui.md as an intentional change and each with the full gate block + a capture
+pair -> P4.0d/e the api/ layer (git mv src/services -> src/api/endpoints move-only, then the shared
+client; ask me about D16 first) -> P4.1 to P4.8 in
 the plan's order, each PR with its gate block and one smoke+shapes capture pair diffing line 1 only,
 each clearing the any-warnings it owns (28 -> 0) -> then the view collapse (BrowseView <= 200 lines,
 nothing over 250, no axios outside src/api, watch the TS18004 trap) -> the exit gate with a SECOND
