@@ -9,19 +9,18 @@
 
     </q-page-container>
 
-    <!-- Footer stays fixed at bottom -->
-    <!-- <Footer />-->
-
+    <!-- P3.1 (decision D7): the footer is deleted, not restored.
+         src/components/Footer.vue was unreferenced dead code (this template line was commented
+         out, so its import was dead and eslint flagged it), and its GitHub button used
+         icon="mdi-github" - an icon from @quasar/extras/material-design-icons, which main.ts
+         does not import (only material-icons), so the glyph would not have rendered.
+         It is recoverable from git history (deleted in the P3.1 commit). -->
   </q-layout>
 </template>
 
 <script lang="ts">
 import { defineComponent } from "vue";
 
-// Footer is NOT registered: the only place it could render is the template line 13,
-// and that is commented out (<!-- <Footer /> -->), so the import was dead code and eslint
-// flagged it (vue/no-unused-components). src/components/Footer.vue still exists - decide in
-// P3.1 whether to bring the footer back or delete the component.
 export default defineComponent({
   name: "App",
 });
