@@ -65,9 +65,12 @@
 
     </div>
 
-      <!-- DESKTOP: Main Layout -->         
+      <!-- DESKTOP: Main Layout -->
+      <!-- P3.3: no :mobile-mode binding here. DesktopLayout never declared the prop (and still
+           does not): it renders the desktop split, mobileMode is the mobile drawer's business.
+           Until now the binding survived as a stray attribute on the component's root div.
+           MobileLayout below declares mobileMode: String, required - that binding stays. -->
       <DesktopLayout
-        :mobile-mode="mobileMode"
         :show-sidebar="showSidebar"
         :show-assistant="showAssistant"
         :tree-data="treeData"

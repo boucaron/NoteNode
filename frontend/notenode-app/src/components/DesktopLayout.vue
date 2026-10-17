@@ -108,7 +108,9 @@
           </div>
         </div>
 
-        <!-- AI Assistant Panel -->
+        <!-- Assistant panel: an honest placeholder. There is no AI behind it - the lightbulb
+             button in Browse.vue only toggles this div. Building the assistant is P8 of
+             docs/MASTER_PLAN.md; claiming "I am your assistant!" was the opposite of P3's point. -->
         <div
           v-if="showAssistant"
           :class="[
@@ -116,7 +118,11 @@
           ]"
           class="relative bg-grey-2 q-pa-sm"
         >
-          <p>I am your assistant!</p>
+          <p class="q-mb-sm text-weight-medium">Assistant</p>
+          <p class="q-mb-none text-caption">
+            Not implemented yet. This panel is an empty placeholder - nothing here talks to a
+            model, and no note content is sent anywhere.
+          </p>
         </div>
       </div>
 </template>
@@ -144,10 +150,11 @@ export default defineComponent({
     },
     selectedNote: Array as PropType<Note[]>,
 
-    currentNote: Object,
+    currentNote: Object
 
-    editorClass: String,
-    assistantClass: String
+    // P3.3: the old `editorClass: String` / `assistantClass: String` props are gone. Nothing
+    // passed them and nothing read them - the layout styling is decided inside this component
+    // (the col-* classes below), so they were two names for a hook that did not exist.
   },
 
   emits: [
