@@ -170,7 +170,7 @@ import { defineComponent, ref, onMounted, onUnmounted, computed, watch } from 'v
 // vue/no-unused-components flagged exactly those, and a grep of the template confirms it.
 // q-chip, used in the template, was never imported here and still works: proof the
 // auto-import path is the live one.
-import { QBtn, QDrawer, QToolbarTitle, Dark, QTreeNode, useQuasar } from 'quasar';
+import { QBtn, QDrawer, QToolbarTitle, QTreeNode, useQuasar } from 'quasar';
 
 // Quasar's column descriptor type (types/api/qtable.d.ts) - used to type the table
 // column arrays so `align: 'left'` stays a literal instead of widening to string.
@@ -190,6 +190,11 @@ import { NoteAttachment } from '../models/NoteAttachment';
 // P4.1: the menu MODEL moved to src/features/ui/useMenu.ts - Browse no longer types the array itself.
 // (MenuGroup stays in src/models/MenuModel.ts: it is the contract between useMenu and MenuList.vue.)
 import { useMenu } from '../features/ui/useMenu';
+/* 📌 P4.2: the layout chrome - sidebar visibility and its drag resize, the AI panel toggle, the mobile
+   drawer and mode cycle, the mode chip label, the font scale, day/night - moved to
+   src/features/navigation/useLayoutPanels.ts, and `isDark`'s single source is src/stores/uiStore.ts.
+   Quasar's `Dark` plugin moved with the handlers it was called from (see the import above). */
+import { useLayoutPanels } from '../features/navigation/useLayoutPanels';
 
 /* 📌 Markdown Editor (Vditor still works standalone) */
 import Vditor from 'vditor';
@@ -271,52 +276,36 @@ export default defineComponent({
 
     const user = ref('');
 
-    const mobileMenuOpen = ref(false);
-    const mobileMode = ref('tree');
-
-    /** BEGIN SIDE BAR STUFF */
-    const showSidebar = ref(true);
-    const showAssistant = ref(false);
-    const sidebarWidth = ref(300); // Initial width in px
-
-    const toggleSidebar = () => {
-      const isMobile = $q.screen.lt.md;
-      if (!isMobile) {
-        showSidebar.value = !showSidebar.value;
-        return;
-      }
-
-      // MOBILE MODE SWITCH
-      if (mobileMode.value === 'tree') mobileMode.value = 'editor';
-      else if (mobileMode.value === 'editor') mobileMode.value = 'assistant';
-      else mobileMode.value = 'tree';
-    };
-
-    // Resizing logic
-    let startX = 0;
-    let startWidth = 0;
-
-    const startResize = (event: MouseEvent) => {
-      startX = event.clientX;
-      startWidth = sidebarWidth.value;
-      document.addEventListener('mousemove', onResize);
-      document.addEventListener('mouseup', stopResize);
-    };
-
-    const onResize = (event: MouseEvent) => {
-      const delta = event.clientX - startX;
-      sidebarWidth.value = Math.max(150, startWidth + delta); // min 150px
-    };
-
-    const stopResize = () => {
-      document.removeEventListener('mousemove', onResize);
-      document.removeEventListener('mouseup', stopResize);
-    };
-
-    const toggleAssistant = () => {
-      showAssistant.value = !showAssistant.value;
-    };
-    /** END SIDE BAR STUFF */
+    /* P4.2: everything this block used to declare is in src/features/navigation/useLayoutPanels.ts
+       unchanged - sidebar visibility and width, the drag-resize handlers, the AI panel toggle, the
+       mobile drawer open flag, the mobile mode cycle, the mode chip label, the font scale and the
+       day/night handlers. `isDark` is read from its single source (src/stores/uiStore.ts) through the
+       same composable, and the only writer is that composable's dayMode / nightMode.
+       The names destructured below are the names this file used to declare, so not one binding in the
+       template above moved. `setEditorTheme` is the single hook the composable needs from here: day and
+       night mode re-theme whichever Vditor instance is live, and the editor is P4.6's to own. */
+    const {
+      showSidebar,
+      showAssistant,
+      sidebarWidth,
+      startResize,
+      onResize,
+      stopResize,
+      toggleSidebar,
+      toggleAssistant,
+      mobileMenuOpen,
+      mobileMode,
+      isMobileLayout,
+      modeLabel,
+      isDark,
+      handleFontIncrease,
+      handleFontDecrease,
+      handleFontDefaults,
+      dayMode,
+      nightMode,
+    } = useLayoutPanels({
+      setEditorTheme: (theme) => vditorInstance.value?.setTheme(theme),
+    });
 
     /* P4.1: the menu model - the 19 entries, their icons and their tooltips - moved unchanged to
        src/features/ui/useMenu.ts. Browse supplies only the handlers it already had, and supplies them as
@@ -370,7 +359,8 @@ export default defineComponent({
     const moveNoteNodeSelected = ref<QTreeNode | null>(null);
     const notesData = ref<Note[]>([]);
 
-    const isDark = ref(false);
+    // isDark (P4.2): declared once, in src/stores/uiStore.ts, and read through useLayoutPanels above.
+    // It used to be a `ref(false)` here while HistoryDialog re-declared the same flag as a prop.
 
     const attachments = ref<NoteAttachment[]>([]);
     const selectedAttachment = ref<NoteAttachment[]>([]);
@@ -461,59 +451,13 @@ export default defineComponent({
     // became Alt-only, so macOS Cmd+X / Cmd+C / Cmd+V reach the editor instead of being swallowed
     // here (see handleKeyDown). Implementing the real note clipboard is P5/P8 work.
 
-    // Dynamic font size control (affects whole app)
-    const fontSize = ref(1); // 1rem baseline
-
-    const applyFontSize = () => {
-      document.documentElement.style.setProperty('--app-font-size', `${fontSize.value}rem`);
-    };
-
-    const handleFontIncrease = () => {
-      fontSize.value = +(fontSize.value + 0.1).toFixed(2);
-      applyFontSize();
-    };
-
-    const handleFontDecrease = () => {
-      if (fontSize.value > 0.5) {
-        fontSize.value = +(fontSize.value - 0.1).toFixed(2);
-        applyFontSize();
-      }
-    };
-
-    const handleFontDefaults = () => {
-      fontSize.value = 1;
-      applyFontSize();
-    };
-
-    const dayMode = () => {
-      console.log('dayMode');
-      isDark.value = false;
-
-      // Quasar light mode
-      Dark.set(false);
-
-      // Optional: remove any leftover custom dark classes
-      document.documentElement.classList.remove('my-app-dark');
-      document.documentElement.classList.add('my-app-day');
-
-      // Vditor theme
-      vditorInstance.value?.setTheme('classic');
-    };
-
-    const nightMode = () => {
-      console.log('nightMode');
-      isDark.value = true;
-
-      // Quasar dark mode
-      Dark.set(true);
-
-      // Optional compatibility class
-      document.documentElement.classList.remove('my-app-day');
-      document.documentElement.classList.add('my-app-dark');
-
-      // Vditor theme
-      vditorInstance.value?.setTheme('dark');
-    };
+    // Font scale and day/night mode (P4.2): moved unchanged to useLayoutPanels - the three font handlers
+    // with their floor and their guard, the day/night handlers with the Quasar theme call (that is the
+    // import that left this file) and the two document classes that call adds.
+    // Measured here and deliberately NOT changed by P4.2: this file's own scoped style block below still
+    // carries rules for those two class names, and a scoped rule cannot match the document element the
+    // handlers put them on. Whether they have ever done anything is a styling question for after the
+    // split, not a question a move can answer.
 
     const handleRefresh = () => {
       console.log('RefreshNodeNotes');
@@ -805,7 +749,7 @@ export default defineComponent({
         });
       };
 
-      buildEditor({ isMobile: $q.screen.lt.md, initialValue: '# Loading', resetContentBaseline: true });
+      buildEditor({ isMobile: isMobileLayout.value, initialValue: '# Loading', resetContentBaseline: true });
     });
 
     /* D-3 fix (P4.fix-2): the editor now follows the active layout.
@@ -823,9 +767,10 @@ export default defineComponent({
          it again synchronously from the CDN (G24: this box has internet).
        Interim shape agreed in D18: P4.2 owns "which layout is active", P4.6 moves this into
        useMarkdownEditor.ts / vditorConfig.ts. */
-    const editorIsMobile = computed(() => $q.screen.lt.md);
-
-    watch(editorIsMobile, (nowMobile, wasMobile) => {
+    /* P4.2: "which layout is active" is owned by useLayoutPanels (`isMobileLayout`) - the same flag
+       `toggleSidebar`'s mobile branch and the mode chip read. The watcher below stays here, keyed on
+       it, until P4.6 moves it together with the editor itself. */
+    watch(isMobileLayout, (nowMobile, wasMobile) => {
       console.log(
         `layout crossed 768px: ${wasMobile ? 'mobile' : 'desktop'} -> ${nowMobile ? 'mobile' : 'desktop'}, re-init Vditor`,
       );
@@ -1847,22 +1792,6 @@ export default defineComponent({
         }
       }
     };
-
-    const modeLabel = computed(() => {
-      const isMobile = $q.screen.lt.md;
-      if (!isMobile) return 'Desktop';
-
-      switch (mobileMode.value) {
-        case 'tree':
-          return 'Tree';
-        case 'editor':
-          return 'Editor';
-        case 'assistant':
-          return 'AI';
-        default:
-          return '';
-      }
-    });
 
     const findAndSelectNode = async (nodeKey: string, noteKey: string) => {
       console.log('findAndSelectNode node:', nodeKey, 'note:', noteKey);

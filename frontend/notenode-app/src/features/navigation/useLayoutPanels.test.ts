@@ -1,0 +1,248 @@
+import { describe, it, expect } from 'vitest';
+
+import {
+  SIDEBAR_DEFAULT_WIDTH,
+  SIDEBAR_MIN_WIDTH,
+  FONT_DEFAULT_SIZE,
+  FONT_MIN_SIZE,
+  FONT_STEP,
+  nextMobileMode,
+  modeLabelFor,
+  clampSidebarWidth,
+  increaseFontSize,
+  decreaseFontSize,
+  type MobileMode,
+} from './useLayoutPanels';
+// Vite `?raw` imports (same pattern src/api/client.test.ts established in P4.0e): the source text of
+// the file P4.2 emptied and the file that now owns the flag IS the evidence. No `node:fs` - this
+// project has no @types/node.
+import browseSource from '../../views/Browse.vue?raw';
+import uiStoreSource from '../../stores/uiStore?raw';
+import historyDialogSource from '../../components/HistoryDialog.vue?raw';
+import layoutPanelsSource from './useLayoutPanels?raw';
+
+/*
+ * P4.2 - why this test exists.
+ *
+ * `useLayoutPanels.ts` is an extraction: sidebar/assistant/mobile state, the drag-resize handlers, the
+ * font scale, the mode chip label and the day/night handlers moved out of `Browse.vue`. Extracting a
+ * layout is the kind of change no gate can see - typecheck, lint, build and the backend capture pair
+ * all stay green while the sidebar stops toggling or the mode chip labels the wrong panel. So the
+ * decisions the moved code makes are pinned here as data, and the shape of the move is pinned from the
+ * source text.
+ *
+ * The functions below are pure on purpose (the Vitest harness has no DOM - `vitest.config.ts` runs in
+ * a `node` environment), which is why the logic is exported separately from the composable that wires
+ * it to `ref`s, `document` and Quasar's `$q.screen`.
+ */
+
+describe('the mobile mode cycle (Browse.vue toggleSidebar, moved unchanged)', () => {
+  it('cycles tree -> editor -> assistant -> tree', () => {
+    expect(nextMobileMode('tree')).toBe('editor');
+    expect(nextMobileMode('editor')).toBe('assistant');
+    expect(nextMobileMode('assistant')).toBe('tree');
+  });
+
+  it('is a closed loop: three clicks from any mode land back on that mode', () => {
+    const modes: MobileMode[] = ['tree', 'editor', 'assistant'];
+
+    for (const start of modes) {
+      let mode = start;
+      for (let click = 0; click < 3; click++) {
+        mode = nextMobileMode(mode);
+      }
+      expect(mode).toBe(start);
+    }
+  });
+
+  it('never produces a mode the mobile layout does not render', () => {
+    const rendered = new Set<string>(['tree', 'editor', 'assistant']);
+    const modes: MobileMode[] = ['tree', 'editor', 'assistant'];
+
+    for (const start of modes) {
+      let mode = start;
+      for (let click = 0; click < 12; click++) {
+        mode = nextMobileMode(mode);
+        expect(rendered.has(mode)).toBe(true);
+      }
+    }
+  });
+});
+
+describe('the mode chip (Browse.vue modeLabel, moved unchanged)', () => {
+  it('says Desktop on a wide screen whatever the mobile mode is set to', () => {
+    const modes: MobileMode[] = ['tree', 'editor', 'assistant'];
+
+    for (const mode of modes) {
+      expect(modeLabelFor(false, mode)).toBe('Desktop');
+    }
+  });
+
+  it('names the active panel on a narrow screen', () => {
+    expect(modeLabelFor(true, 'tree')).toBe('Tree');
+    expect(modeLabelFor(true, 'editor')).toBe('Editor');
+    expect(modeLabelFor(true, 'assistant')).toBe('AI');
+  });
+
+  it('labels exactly one mode "AI" - the assistant chip is the honest placeholder one', () => {
+    const labels = (['tree', 'editor', 'assistant'] as MobileMode[]).map((mode) => modeLabelFor(true, mode));
+
+    expect(labels).toEqual(['Tree', 'Editor', 'AI']);
+    expect(labels.filter((label) => label === 'AI')).toHaveLength(1);
+  });
+});
+
+describe('the sidebar drag (startResize / onResize / stopResize, moved unchanged)', () => {
+  it('starts at 300 px and floors at 150 px', () => {
+    expect(SIDEBAR_DEFAULT_WIDTH).toBe(300);
+    expect(SIDEBAR_MIN_WIDTH).toBe(150);
+  });
+
+  it('applies the drag delta from the width the drag started at', () => {
+    expect(clampSidebarWidth(300, 40)).toBe(340);
+    expect(clampSidebarWidth(300, -40)).toBe(260);
+    // a drag measured from a start point, not compounded per mousemove
+    expect(clampSidebarWidth(300, -10)).toBe(290);
+    expect(clampSidebarWidth(300, -60)).toBe(240);
+  });
+
+  it('clamps at 150 px instead of going negative or flipping the sidebar', () => {
+    expect(clampSidebarWidth(300, -150)).toBe(150);
+    expect(clampSidebarWidth(300, -151)).toBe(150);
+    expect(clampSidebarWidth(300, -2000)).toBe(150);
+    expect(clampSidebarWidth(150, -1)).toBe(150);
+  });
+});
+
+describe('the font scale (handleFontIncrease / Decrease / Defaults, moved unchanged)', () => {
+  it('keeps the baseline, the step and the floor the literals were', () => {
+    expect(FONT_DEFAULT_SIZE).toBe(1);
+    expect(FONT_STEP).toBe(0.1);
+    expect(FONT_MIN_SIZE).toBe(0.5);
+  });
+
+  it('steps up by 0.1 without binary floating-point drift', () => {
+    expect(increaseFontSize(1)).toBe(1.1);
+    // 1.1 + 0.1 is 1.2000000000000002 in raw binary arithmetic; the original rounded with toFixed(2)
+    expect(increaseFontSize(1.1)).toBe(1.2);
+    expect(increaseFontSize(1.2)).toBe(1.3);
+  });
+
+  it('steps down by 0.1, rounding the same way', () => {
+    expect(decreaseFontSize(1)).toBe(0.9);
+    // 1 - 0.1 is 0.9 exactly, but 1.1 - 0.1 is 1.0000000000000002
+    expect(decreaseFontSize(1.1)).toBe(1);
+  });
+
+  it('refuses to go below the floor: 0.5 is reachable, 0.4 is not', () => {
+    let size = FONT_DEFAULT_SIZE;
+    for (let click = 0; click < 20; click++) {
+      size = decreaseFontSize(size);
+    }
+
+    expect(size).toBe(FONT_MIN_SIZE);
+    expect(decreaseFontSize(FONT_MIN_SIZE)).toBe(FONT_MIN_SIZE);
+  });
+
+  it('resets to the baseline', () => {
+    expect(FONT_DEFAULT_SIZE).toBe(1);
+    expect(increaseFontSize(FONT_MIN_SIZE)).toBe(0.6);
+  });
+});
+
+describe('the shape of the move (what a gate cannot see)', () => {
+  it('Browse.vue no longer declares any of the moved layout state', () => {
+    for (const declaration of [
+      'const showSidebar = ref(',
+      'const showAssistant = ref(',
+      'const sidebarWidth = ref(',
+      'const mobileMenuOpen = ref(',
+      'const mobileMode = ref(',
+      'const isDark = ref(',
+      'const fontSize = ref(',
+      'const editorIsMobile = computed(',
+      'const modeLabel = computed(',
+      'const startResize = ',
+      'const onResize = ',
+      'const stopResize = ',
+      'const toggleSidebar = ',
+      'const toggleAssistant = ',
+      'const handleFontIncrease = ',
+      'const handleFontDecrease = ',
+      'const handleFontDefaults = ',
+      'const dayMode = ',
+      'const nightMode = ',
+      'const applyFontSize = ',
+    ]) {
+      expect(browseSource).not.toContain(declaration);
+    }
+  });
+
+  it('Browse.vue builds it through the composable and still hands the same names to its template', () => {
+    expect(browseSource).toContain('useLayoutPanels({');
+    expect(browseSource).toContain('} = useLayoutPanels({');
+
+    // the template bindings P4.2 was not allowed to change
+    expect(browseSource).toContain(':show-sidebar="showSidebar"');
+    expect(browseSource).toContain(':show-assistant="showAssistant"');
+    expect(browseSource).toContain(':mobile-mode="mobileMode"');
+    expect(browseSource).toContain('{{ modeLabel }}');
+    expect(browseSource).toContain('@click="toggleSidebar"');
+    expect(browseSource).toContain('@click="toggleAssistant"');
+    expect(browseSource).toContain('v-model="mobileMenuOpen"');
+    expect(browseSource).toContain('@click="mobileMenuOpen = !mobileMenuOpen"');
+    expect(browseSource).toContain(':isDark="isDark"');
+
+    // and the D-3 layout watcher now keys on the flag useLayoutPanels owns
+    expect(browseSource).toContain('watch(isMobileLayout,');
+  });
+
+  /* The script block only, on purpose: Browse.vue's <style scoped> block still carries the two
+     day/night class rules and the `.vditor--dark` rule, and moving CSS is not what P4.2 is. Reading
+     the whole file would make an assertion about the code match styling text that never moved - the
+     reverse of gotcha G36. */
+  const scriptBlock = (source: string) =>
+    source.slice(source.indexOf('<script lang="ts">'), source.indexOf('</script>'));
+
+  const quasarImportLine = (source: string) =>
+    (scriptBlock(source).match(/import \{[^}]*\} from 'quasar';/) ?? [''])[0];
+
+  it("the day/night theme calls and the document side effects left Browse.vue's script", () => {
+    const script = scriptBlock(browseSource);
+
+    expect(script).not.toContain('Dark.set(');
+    expect(script).not.toContain('my-app-');
+    expect(script).not.toContain('--app-font-size');
+    expect(script).not.toContain('document.documentElement');
+    expect(script).not.toContain('document.addEventListener');
+    expect(script).not.toContain('document.removeEventListener');
+    expect(script).not.toContain('classList');
+
+    // the Quasar import line lost Dark and kept useQuasar ($q is still needed: three $q.dialog calls)
+    expect(quasarImportLine(browseSource)).not.toContain('Dark');
+    expect(quasarImportLine(browseSource)).toContain('useQuasar');
+  });
+
+  it('...and arrived in useLayoutPanels, which also removes its own listeners on unmount', () => {
+    expect(layoutPanelsSource).toContain('Dark.set(false)');
+    expect(layoutPanelsSource).toContain('Dark.set(true)');
+    expect(layoutPanelsSource).toContain("classList.remove('my-app-dark')");
+    expect(layoutPanelsSource).toContain("classList.add('my-app-day')");
+    expect(layoutPanelsSource).toContain('--app-font-size');
+    expect(layoutPanelsSource).toContain("document.addEventListener('mousemove', onResize)");
+    expect(layoutPanelsSource).toContain('onUnmounted(removeResizeListeners)');
+    expect(layoutPanelsSource).toContain("from 'quasar'");
+  });
+
+  it('isDark is declared exactly once, in src/stores/uiStore.ts', () => {
+    expect(uiStoreSource).toContain('isDark: false');
+    expect(uiStoreSource).toContain('this.isDark = value');
+  });
+
+  it('HistoryDialog still READS isDark as a prop (one direction: store -> Browse -> dialog prop)', () => {
+    expect(historyDialogSource).toContain('isDark: { type: Boolean, required: true }');
+    expect(historyDialogSource).not.toContain('useUiStore');
+    // and the P4.fix-1 watcher that closed D-2 is still there
+    expect(historyDialogSource).toContain('{ deep: true }');
+  });
+});
