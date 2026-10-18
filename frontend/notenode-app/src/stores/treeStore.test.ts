@@ -8,6 +8,7 @@ import type { AppTreeNode } from '../models/TreeNode';
 // question is which array each view is handed, and the source text is what answers it. No `node:fs`.
 import browseSource from '../views/Browse.vue?raw';
 import moveNoteDialogSource from '../components/MoveNoteDialog.vue?raw';
+import renameNodeDialogSource from '../components/RenameNodeDialog.vue?raw';
 import desktopLayoutSource from '../components/DesktopLayout.vue?raw';
 import mobileLayoutSource from '../components/MobileLayout.vue?raw';
 
@@ -445,5 +446,70 @@ describe('D-1: the Move-note dialog renders the sidebar tree, not a copy of it',
 
     expect(nested.label).toBe('Renamed');
     expect(store.index['child-1'].label).toBe('Renamed');
+  });
+});
+
+/* ------------------------------------------------------------------ *
+ * D-12 (closed by P4.4c): the Rename-node dialog is fed the label the model actually has
+ * ------------------------------------------------------------------ */
+
+describe('D-12: the Rename-node dialog preffills from the one tree model', () => {
+  /* Found by the typed model, not by the walk: `AppTreeNode` has no top-level `name`, so the line this fix
+     replaced could only ever feed the dialog an empty string. `treeOps.test.ts` pins WHY the type is the
+     finding (a `QTreeNode` ends in `Record<string, any>`, which is what let it compile); this file pins what
+     the view now does with it. */
+  it('a tree node carries a label and a data.name, and has no top-level name to read', () => {
+    const node = store.index['child-1'];
+
+    expect(node.label).toBe('Reports');
+    expect(node.data.name).toBe('Reports');
+    expect('name' in node).toBe(false);
+    expect((node as unknown as Record<string, unknown>).name).toBeUndefined();
+  });
+
+  it('Browse.vue has exactly one prefill assignment and it reads the label', () => {
+    const assignments = [...browseSource.matchAll(/^\s*renameNodeInput\.value = .*$/gm)].map((match) =>
+      match[0].trim(),
+    );
+
+    expect(assignments).toEqual(['renameNodeInput.value = nodeSelected.value.label;']);
+    expect(browseSource).not.toContain('nodeSelected.value.name');
+    expect(browseSource).toContain(':title="renameNodeInput"');
+  });
+
+  it('the dialog half was already right, and this fix did not touch it: it prefills from the title prop, on open', () => {
+    expect(renameNodeDialogSource).toContain('renameNodeInput.value = props.title ??');
+    expect(renameNodeDialogSource).toContain('() => props.modelValue,');
+  });
+
+  it('so the value handed to it is the node name — and after a rename, the NEW node name', () => {
+    store.selectNodeKey('grandchild-1');
+
+    // the exact expression Browse.vue evaluates now, applied to the store's own selection getter
+    const fedToTheDialog = (): string => store.selectedNode!.label;
+
+    expect(fedToTheDialog()).toBe('Deep reports');
+
+    expect(store.renameNodeLabel('grandchild-1', 'Deep reports v2')).toBe(true);
+
+    expect(fedToTheDialog()).toBe('Deep reports v2');
+    expect(store.index['grandchild-1'].data.name).toBe('Deep reports v2');
+    // the defect was an empty string every single time; a prefilled dialog is the whole point of the fix
+    expect(fedToTheDialog()).not.toBe('');
+  });
+
+  it('the prefill sits inside the "a node is selected" guard, so it can never read a missing selection', () => {
+    // sliced from the handler, so the pins are about THIS handler and not about a similar line elsewhere
+    const handler = browseSource.slice(browseSource.indexOf('const handleRenameNode = () => {'));
+    const guard = handler.indexOf('if (nodeSelected.value !== null');
+    const prefill = handler.indexOf('renameNodeInput.value = nodeSelected.value.label;');
+    const openDialog = handler.indexOf('renameNodeDialogVisible.value = true;', prefill);
+
+    expect(guard).toBeGreaterThan(-1);
+    expect(prefill).toBeGreaterThan(guard);
+    expect(openDialog).toBeGreaterThan(prefill);
+
+    store.selectNodeKey(null);
+    expect(store.selectedNode).toBeNull();
   });
 });

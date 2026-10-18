@@ -1410,14 +1410,19 @@ export default defineComponent({
     const handleRenameNode = () => {
       console.log('RenameNode');
       if (nodeSelected.value !== null && nodeSelected.value !== undefined) {
-        // D-12 — found by P4.4's typed tree model, NOT fixed by this commit. The Rename-node dialog is
-        // supposed to prefill the node's name and it never has: a tree node carries `label` plus
-        // `data.name`, never a top-level `name`, so `nodeSelected.value.name` has always been `undefined`
-        // and `RenameNodeDialog` falls back to its `default: ''`. Quasar's `QTreeNode` index signature
-        // (`Record<string, any>`, quasar/dist/types/api/qtree.d.ts) is what let that compile for its whole
-        // life. This line reproduces the behaviour the move must not smuggle a fix inside; P4.4c changes it
-        // to the node's `label`.
-        renameNodeInput.value = '';
+        /* D-12 (found by P4.4's typed tree model, closed here). The dialog is supposed to open prefilled
+           with the node's name and it never once has: a tree node carries `label` plus `data.name` and has
+           never carried a top-level `name`, so the only thing this could read was a literal empty string.
+           `QTreeNode`'s index signature (`Record<string, any>`, quasar/dist/types/api/qtree.d.ts) is the
+           whole reason a `.name` on it compiled for its entire life. The prefill mechanism inside
+           `RenameNodeDialog` (watch `modelValue` → `props.title`) always worked; it was this line that fed
+           it nothing.
+
+           `label` is the name: `toTreeNode()` copies `NoteNode.name` into it, and
+           `treeStore.renameNodeLabel` writes BOTH `label` and `data.name` on the object the index and the
+           tree share — so a rename is reflected the next time the dialog opens. `treeStore.test.ts` pins the
+           model facts (a node has a `label`, has no top-level `name`, and a rename reaches both halves). */
+        renameNodeInput.value = nodeSelected.value.label;
         renameNodeDialogVisible.value = true;
       }
     };
