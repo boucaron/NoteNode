@@ -8,22 +8,32 @@
 > before this move is `git show d4b5721:docs/P4-PLAN.md` (also git-ignored `logs/P4-PLAN.precondense-20261018b.md`);
 > the move ledger is [`PHASE_RECORDS.md`](PHASE_RECORDS.md) §2.
 > Authoritative sources stay: [MASTER_PLAN.md](MASTER_PLAN.md) §8 (architecture + §8.3 exit gate),
-> [HANDOFF.md](HANDOFF.md) §0.1 (repo state) + §1 (all gotchas G1–G46), [baseline/smoke-ui.md](baseline/smoke-ui.md)
+> [HANDOFF.md](HANDOFF.md) §0.1 (repo state) + §1 (all gotchas G1–G48), [baseline/smoke-ui.md](baseline/smoke-ui.md)
 > (the 22-step walk), [baseline/diff-20261017-p2-verification.txt](baseline/diff-20261017-p2-verification.txt)
 > (7 P2-era checkpoints) + `diff-20261017-p3-verification.txt` §5 (7 P3 click-throughs).
 
-**Resume point: `P4.5`** — the 8 dialogs + their confirm handlers + `useUnsavedChangesGuard()`, which closes **D-5**,
-the **only defect still open** (**D-11** stays closed on code evidence because **D21** decided it stays silent).
-Everything through **`P4.4d`** is committed and the tree is clean: Stages 0 · 1 · 2 · 3 · 3b · 4 (`P4.0` `P4.0b`
-`P4.0c` `P4.0d` `P4.0e`), `P4.1`, `P4.2`, `P4.fix-1/2/3`, `P4.3` + `P4.3a` (D-6) + `P4.3b` (D-8), `P4.fix-4` (D-9),
-`P4.4` + `P4.4a` (D-7) + `P4.4b` (D-10) + `P4.4c` (D-12) + `P4.4d` (the line-budget split, **D22**), and `P4.4`'s
-five browser checks — which closed **D-1 D-7 D-10 D-12** and re-checked **D-9** (each one pass, no captured
-artifact, so Stage 6 still has to be per-step). One-line index in §I below; the full record is
+**Resume point: `P4.6`** — the editor: `new Vditor(…)` / `buildEditor`, the **two duplicated toolbar arrays**, the
+save/rename/delete handlers, the upload `success` callback, `getVDitorContent` / `vditorContent` →
+`features/editor/useMarkdownEditor.ts` + `editorStore.ts` + `features/editor/vditorConfig.ts`. It removes
+`Browse.vue`'s last `axios` import (`:233`) and its last call site (`:1018`), and it implements the
+`features/note/noteEditorPort.ts` contract `P4.5` declared — **without touching a single note-handler body**.
+Everything through **`P4.5` (the move) + `P4.5a` (D-5)** is committed and the tree is clean: Stages 0 · 1 · 2 · 3 ·
+3b · 4 (`P4.0` `P4.0b` `P4.0c` `P4.0d` `P4.0e`), `P4.1`, `P4.2`, `P4.fix-1/2/3`, `P4.3` + `P4.3a` (D-6) +
+`P4.3b` (D-8), `P4.fix-4` (D-9), `P4.4` + `P4.4a` (D-7) + `P4.4b` (D-10) + `P4.4c` (D-12) + `P4.4d` (the
+line-budget split, **D22**), `P4.4`'s five browser checks (closed **D-1 D-7 D-10 D-12**, re-checked **D-9**), and
+`P4.5` `6734b28` + `P4.5a` `0655fd5` + their pair `a97cc02`. One-line index in §I below; the full record is
 [`P4-LOG.md`](P4-LOG.md) §0–§1.
-**Remaining: `P4.5` → `P4.6` → `P4.7` → `P4.8` → the view collapse → Stage 6 exit gate → Stage 7 merge (+ ask about
+**D-5 is NOT CLOSED.** Both of its code halves have landed (`P4.4` the store + bindings, `P4.5` the merged guard,
+`P4.5a` the checkbox path fed by `@update:selected` on both layouts), but **D19** requires walk step 12 in the
+browser on **both** paths — that walk has not been reported, so `P4-LOG.md` §1 records it as "both paths fed the
+guard, browser evidence pending". (**D-11** stays closed on code evidence because **D21** decided it stays silent.)
+**Remaining: `P4.6` → `P4.7` → `P4.8` → the view collapse → Stage 6 exit gate → Stage 7 merge (+ ask about
 the tag) → Stage 8 (TS 7, own branch, after the merge).**
-**No decision is owed by the user today** — every P4-internal question is answered (§B); the only one left in this
-phase is the **tag** at Stage 7.
+**Three things are owed by the user, and the agent does not answer any of them:** **(1)** the **new line-budget
+question `P4.5` raised** — `features/note/useNoteDialogs.ts` **393** and `features/node/useNodeDialogs.ts`
+**262** are over the ≤ 250 non-test budget and accepted by **no** decision (accept by name / split / defer to the
+collapse — §A budget row, §B "still open"); **(2)** the **D-5 walk** (step 12 on both paths, D19) and then the
+Stage 6 acceptance walk; **(3)** the **tag** `v0.3.0-frontend-split` at Stage 7.
 
 ---
 
@@ -35,12 +45,12 @@ phase is the **tag** at Stage 7.
 | Phase boundary | annotated tag **`v0.2.1` → `1d8cecb`** (P3 `--no-ff` merge). Post-tag commits: **count with `git log --oneline v0.2.1..HEAD` (G40), never quote a number from a doc** |
 | Other tags | `v0.1.0-baseline` `v0.1.1` `v0.2.0-backend4`; **no tag** for the P1.1 graph (`a5a72da`) or the P2 merge (`c13fb60`) |
 | Stack (`scripts/stack.sh status` — re-read it, never trust a recorded pid) | Re-read 2026-10-18: PG 16.8 :5432 (7448) · MinIO :9000 (24984) · Keycloak :8081 (23732) · **backend :8085 (31268, Boot 4.1.1 / Tomcat 11.0.27 — the process every 20261017 AND 20261018 capture was taken on; do not restart it)** · **Vite :5173 UP** (26204 that day; pid churns; stop it before any `npm install/uninstall/ci`, G30) · :8080 foreign (leave alone, G3) |
-| Gates (today, no pipes) | typecheck **0** · lint **0 errors / 3 `any` warnings** · build **0** · format:check **0** · `npm test` **0** (**9 files / 168 tests**, was 8f/168t: `P4.4d` added `expandKeys.test.ts`, not a test) · `npm audit --omit=dev` **0** + full **6 HIGH** (`braces@3.0.3`, no fixed release — **D11 accepted**, re-check at P6) |
-| dist tree hash chain (from `frontend/notenode-app`, G42) | chain tip **`136024f336ef00b3`** (`P4.4d`). The full chain + the `P4.0` era boundary (`013c105859cc16bd` before / `dcbd16ce10f1ac80` after, G41 — **never compare across it**) is one list in [`P4-LOG.md`](P4-LOG.md) §5; append one link per step and always name the directory |
-| `Browse.vue` | **1 799** lines (started 2 294). Next biggest **non-test**: `features/search/useSearch.ts` **336**, `HistoryDialog.vue` **305** (must land ≤ 250 in `P4.7`), `features/navigation/useLayoutPanels.ts` **266**, `DesktopLayout.vue` 225, `features/tree/treeOps.ts` **210** (with its `P4.4d` split-off half `features/tree/expandKeys.ts` 80), `useMenu.ts` 207, `MobileLayout.vue` 197, `treeStore.ts` 151. Biggest **test** files (D20: exempt): `useSearch.test.ts` **723**, `treeStore.test.ts` **515**, `treeOps.test.ts` 345. Every move that produced these numbers is a row of `P4-LOG.md` §1 |
-| line-count budget | **DECIDED (D20)**: the ≤ 250 budget is **non-test source only** (`*.test.ts` exempt). Live status: the gate is clean except for what it deliberately accepts — `useSearch.ts` 336 and `useLayoutPanels.ts` 266, named in **D20**, no split owed — plus `HistoryDialog.vue` 305, which carries its **own** ≤ 250 target owned by `P4.7`. `treeOps.ts` is 210 because **D22** answered "split, not accept" and `P4.4d` executed it — see §B, do not re-open D20 or D22. The gate itself is still real: `BrowseView ≤ 200`, every other non-test file ≤ 250 |
-| axios outside `src/api` | `Browse.vue` import `:221` + **4** call sites (`:1002` POST create-note, `:1074` PATCH `/notes/{id}/rename`, `:1177` PATCH `/notes/{id}/move/{parentId}`, `:1253` POST create-note from the save path) + `HistoryDialog.vue` import `:49` + call site `:131`. Each is removed by the PR that owns it: **`P4.5`** the note dialogs, **`P4.6`** the editor save, **`P4.7`** `HistoryDialog`. Gate proof at the end: `grep -rn "from 'axios'" src` → only `src/api/*` (today it also lists `client.test.ts`, which is allowed: the gate is matched by its own test file, and that file builds the literals from pieces — G36). What earlier steps did and did not remove from this row: `P4-LOG.md` §7 |
-| `any` warnings (**3** left) | All three are in `Browse.vue`: **`:959` `loadRowContent = (rowData: any)`** (owned by `P4.5`/`P4.7`, the note-row handlers) and **`:1334` + `:1591` `catch (error: any)`** (owned by `P4.5` / `P4.7`). The last `any` commit flips `@typescript-eslint/no-explicit-any` `warn` → **`error`** and fixes the stale "SearchBar ×2" comment in `eslint.config.mjs` (it is ×3) — **D9**. Who cleared what on the way 28 → 22 → 3: `P4-LOG.md` §7 |
+| Gates (today, no pipes) | typecheck **0** · lint **0 errors / 1 `any` warning** (the one survivor: `Browse.vue:1143` `catch (error: any)` in `showAttachmentDialog`, owned by `P4.7`) · build **0** · format:check **0** · `npm test` **0** (**13 files / 265 tests**; was 9f/168t at `P4.4d` — `P4.5` added `useUnsavedChangesGuard.test.ts` + `useNoteDialogs.test.ts` + `useNodeDialogs.test.ts` = 75 tests, `P4.5a` added `useNoteRowSelection.test.ts` = 19) · `npm audit --omit=dev` **0** + full **6 HIGH** (`braces@3.0.3`, no fixed release — **D11 accepted**, re-check at P6) |
+| dist tree hash chain (from `frontend/notenode-app`, G42) | chain tip **`d9a40b6d5cfb842f`** (`P4.5a`; before it `94a80b747511c481` = the `P4.5` move-half tree, `136024f336ef00b3` = `P4.4d`). The tip **moved on `P4.5a` and that is expected, not drift** (G41): two SFC templates and one component emit changed — same 7 assets, `index-YYPSoMK0.css` + `index-WxvbvATc.js`; recorded as the new baseline, **not** as a neutrality proof. The full chain + the `P4.0` era boundary (`013c105859cc16bd` before / `dcbd16ce10f1ac80` after — **never compare across it**) is one list in [`P4-LOG.md`](P4-LOG.md) §5; append one link per step and always name the directory |
+| `Browse.vue` | **1 406** lines (started 2 294; 1 799 at `P4.4d`; `P4.5` → 1 402; `P4.5a` +4 = the `onTableSelection` handler and the two re-written bindings). Next biggest **non-test**: `features/note/useNoteDialogs.ts` **393** (NEW from `P4.5`, **over budget, no decision accepts it** — see the budget row), `features/search/useSearch.ts` **321** (was 336 — `P4.5` moved its copy of the guard out), `components/HistoryDialog.vue` **305** (must land ≤ 250 in `P4.7`), `features/navigation/useLayoutPanels.ts` **266**, `features/node/useNodeDialogs.ts` **262** (NEW from `P4.5`, same open question), `components/DesktopLayout.vue` 244 (was 225: `P4.4b`'s `:expanded` pair then `P4.5a`'s `@update:selected`), `components/MobileLayout.vue` 210 (was 197), `features/tree/treeOps.ts` **210**, `features/ui/useMenu.ts` 207, `views/HelpPage.vue` 178, `stores/treeStore.ts` 151, `features/note/useNoteRowSelection.ts` 124, `features/tree/expandKeys.ts` 80, `features/note/useUnsavedChangesGuard.ts` 82, `features/note/noteEditorPort.ts` 41. Biggest **test** files (D20: exempt): `useSearch.test.ts` **730**, `useNoteDialogs.test.ts` **706**, `treeStore.test.ts` **525**, `useNoteRowSelection.test.ts` 467 (NEW), `useNodeDialogs.test.ts` 455, `treeOps.test.ts` 345, `notesStore.test.ts` 310. Every move that produced these numbers is a row of `P4-LOG.md` §1 |
+| line-count budget | **DECIDED (D20)**: the ≤ 250 budget is **non-test source only** (`*.test.ts` exempt). Accepted **by name** under D20, no split owed: `useSearch.ts` **321** (336 at `P4.4d`) and `useLayoutPanels.ts` **266**. `treeOps.ts` is 210 because **D22** answered "split, not accept" and `P4.4d` executed it — do not re-open D20 or D22. `HistoryDialog.vue` **305** carries its **own** ≤ 250 target owned by `P4.7`. **OPEN, ASKED 2026-10-18, ANSWERED BY NO DECISION: `P4.5` created two NEW files over 250 — `features/note/useNoteDialogs.ts` 393 and `features/node/useNodeDialogs.ts` 262.** Neither is named in §B. The same three options D22 faced apply: accept by name (D20-style), split (D22-style), or defer to the collapse — **the agent does not decide this one** (HANDOFF §0.3 R4, §I "still owed"). The gate itself is still real either way: `BrowseView ≤ 200`, every other non-test file ≤ 250 |
+| axios outside `src/api` | **2 imports left outside `src/api`, 2 call sites**: `Browse.vue` import `:233` + its **single remaining call site `:1018`** (the editor save — **`P4.6`'s**), and `HistoryDialog.vue` import `:49` + call site `:131` (**`P4.7`'s**). What `P4.5` removed: the four note-dialog write sites (`POST /notes` ×2, `PATCH /notes/{id}/rename`, `PATCH /notes/{id}/move/{parentId}`) → `api/endpoints/noteService.ts` `saveNote` / `renameNote` / `moveNote` on the shared `apiClient` (prefix-free, D16 / G44; ids `string | null`, mirroring `Note.id`). `client.test.ts` now composes **12** URIs and its axios-site assertion names exactly what is left: `src/api/**` + `Browse.vue` (`P4.6`) + `HistoryDialog.vue` (`P4.7`). Gate proof at the end unchanged: `grep -rn "from 'axios'" src` → only `src/api/*` (it also lists `client.test.ts`, allowed: the gate is matched by its own test file, and that file builds the literals from pieces — G36). What earlier steps did and did not remove from this row: `P4-LOG.md` §7 |
+| `any` warnings (**1** left) | `Browse.vue:1143` `catch (error: any)` in `showAttachmentDialog` — owned by **`P4.7`**, whose commit flips `@typescript-eslint/no-explicit-any` `warn` → **`error`** and fixes the stale "SearchBar ×2" comment in `eslint.config.mjs` (it is ×3) — **D9**. Cleared by `P4.5`: `loadRowContent (rowData: any)` (was `:959`, now typed `Note | null | undefined`) and the dialogs' `catch (error: any)` pair (a plain `catch (error)` in the new composables — strict mode types it `unknown`, nothing read a field off it). Count 28 → 22 (`P4.3`) → 3 (`P4.4`) → **1** (`P4.5`); it sits at `:1140` on the `P4.5` tree and `:1143` on the `P4.5a` tree only because comments above it grew (G40). Who cleared what: `P4-LOG.md` §7 |
 | vditor | stays **3.11.3 patched**: `node_modules/vditor/dist/index.css` = `30a06e30fc9bfb…`, 48 552 B, 70 `callout` lines (pristine would be `4fbb55fe1e479d9e` / 48 432 B). Verified after `npm ci`; **do not upgrade (P7.4)** — G32 |
 | node / npm | node 24.21.0, npm 11.19.0; `allowScripts` in `package.json` = `{"postinstall-postinstall@2.1.0": true}` (D10); `@parcel/watcher` stays **unapproved** and that is honest (D12b) |
 
@@ -54,7 +64,7 @@ phase is the **tag** at Stage 7.
 | **D9** | the 28 `any` warnings are cleared **by each PR that owns the code** | last `any` commit flips `@typescript-eslint/no-explicit-any` `warn` → **`error`** and fixes the stale "SearchBar ×2" comment in `eslint.config.mjs` (it is ×3) |
 | **D13** | the itemised 22-step walk ran **before** the split (**done**, Stage 0) | it is the record the §8.3 exit gate diffs against |
 | **D18** | fixes at the **front** of the branch, one commit per defect, **no D-1 hotfix** (**done**: `P4.fix-1` `P4.fix-2` `P4.fix-3`) | a fix never rides inside a refactor commit |
-| **D19** | **D-5 = record and defer, do NOT hot-fix it** | `P4.4` owns the notes-selection wiring, `P4.5` owns `useUnsavedChangesGuard()`; workaround = **click the row, not the checkbox** (`smoke-ui.md` step 12) |
+| **D19** | **D-5 = record and defer, do NOT hot-fix it** | `P4.4` owned the notes-selection wiring, `P4.5` owned `useUnsavedChangesGuard()`, `P4.5a` fed the checkbox path (`0655fd5`) — the code half is DONE and this decision is **not re-opened**. The workaround "click the row, not the checkbox" is **retired** (`smoke-ui.md` step 12): **a tick now LOADS the note.** What D19 still demands is the **walk**: step 12 on **both** paths, Discard and Cancel on each, before D-5 may be called CLOSED |
 | **D10 / D12 / D12b** | install-scripts approved for `postinstall-postinstall`; `jwt-decode` dropped; vite 8's `peerOptional sass` chain **stays** and is **no longer tracked as debt** (option 4) | **no** `sass` / `@parcel/watcher` / `node-addon-api` cleanup, **no `.npmrc`** — never re-open this |
 | *(tests)* | Vitest installed, harness proven before split code | each PR adds a unit test for whatever became pure (`treeOps` P4.4, `useSearch` mapping P4.3, `vditorConfig` P4.6) |
 | **D16** | `src/api/client.ts` = `axios.create({ baseURL: '/api', withCredentials: true })`, **no 401 interceptor**, no absolute `VITE_BACKEND_URL` | done as approved; interceptor + absolute base stay in P6/P7.6. P4 stays behaviour-preserving |
@@ -66,8 +76,8 @@ phase is the **tag** at Stage 7.
 | **P4.9** | **deferred**: TS 5.9.3 → 7.0.2 + the strictness `strict` does not cover + `any` → error | Stage 8, its own branch **after** the merge. `tsconfig.app.json` already has `strict: true`, so `noImplicitAny` is already on |
 | **D20** | the ≤ 250 line budget is **non-test only**; `*.test.ts` are exempt, and `useSearch.ts` 324 / `useLayoutPanels.ts` 266 are accepted **without splitting** | §E.2's grep excludes `*.test.ts`. `HistoryDialog`'s own ≤ 250 target (a `P4.7` decision) is untouched |
 | **D21** | **D-11 = stay silent** — a note whose `parentNotenodeId` is `null` gets **no Notify, no dialog, no message** | `P4.4` must make the path coherent (the note still opens; the tree is simply untouched) but must **not** invent user-facing copy. A `console` diagnostic may stay — it is developer-facing, not user-facing. Do not re-ask this |
-| **D22** (2026-10-18) | the `treeOps.ts` 268-line case is answered **the other way: no exception granted — split it**. `treeOps.ts` grew 200 → 268 in `P4.4b` and is not one of the two files D20 accepted by name, so the honest options were a named exception or a cut; the user chose the cut | Executed as `P4.4d`: `ancestorKeys` + `mergeKeys` (+ their doc comments, + their two `describe` blocks, + the fixtures they use) → `features/tree/expandKeys.ts` / `expandKeys.test.ts`, verbatim, behaviour unchanged. `treeOps.ts` 268 → 210. **No file is over budget except the two D20 named on purpose (336 / 266) and `HistoryDialog` 305, which `P4.7` owns.** Do not re-open D20 or D22 |
-| still open | **only the tag question**, and it comes back at the merge. Every P4-internal question is now **answered**: **D20** the line-count budget, **D21** D-11 stays silent, **D22** the `treeOps.ts` 268 case (split, done as `P4.4d`). Also owed, but outside P4's own decisions: **R1** OWASP gate 1 (needs the user's `NVD_API_KEY` — never start a keyless NVD download), backend **D3 / D6**, `SECRETS.md` §2 rotation | |
+| **D22** (2026-10-18) | the `treeOps.ts` 268-line case is answered **the other way: no exception granted — split it**. `treeOps.ts` grew 200 → 268 in `P4.4b` and is not one of the two files D20 accepted by name, so the honest options were a named exception or a cut; the user chose the cut | Executed as `P4.4d`: `ancestorKeys` + `mergeKeys` (+ their doc comments, + their two `describe` blocks, + the fixtures they use) → `features/tree/expandKeys.ts` / `expandKeys.test.ts`, verbatim, behaviour unchanged. `treeOps.ts` 268 → 210. **What D22 covers and what it does not:** it decided the `treeOps.ts` case and nothing else. Over budget today: the two files **D20** named by name (`useSearch.ts` 321, `useLayoutPanels.ts` 266), `HistoryDialog` 305 (`P4.7`'s own target) and the two NEW `P4.5` composables (`useNoteDialogs.ts` 393 / `useNodeDialogs.ts` 262) — that last pair is a separate question, **unanswered**, see the "still open" row. Do not re-open D20 or D22 |
+| still open | **(1)** the **line budget of the two composables `P4.5` created** — `features/note/useNoteDialogs.ts` **393** / `features/node/useNodeDialogs.ts` **262**, over 250 and accepted by **no** decision; the options are the same three D22 faced (accept by name / split / defer to the collapse). Raised 2026-10-18, unanswered. **(2)** the **walk evidence D19 already demands**: step 12 walked in the browser on **both** paths before **D-5** may be called CLOSED (the code landed in `0655fd5`; the walk has not been reported), then the Stage 6 acceptance walk. **(3)** the **tag question**, and it comes back at the merge. Everything else P4-internal is **answered**: **D20** the line-count budget (for the two files it named by name, and only those), **D21** D-11 stays silent, **D22** the `treeOps.ts` 268 case (split, done as `P4.4d`). Outside P4: **R1** OWASP gate 1 (needs the user's `NVD_API_KEY` — never start a keyless NVD download), backend **D3 / D6**, `SECRETS.md` §2 rotation | |
 
 ---
 
@@ -106,16 +116,21 @@ phase is the **tag** at Stage 7.
 > What is **already done** is not listed here at all: it is [`P4-LOG.md`](P4-LOG.md) §1 (one row per step: commits,
 > the five gates, the capture pair, the `any` count left, what shipped) plus the one-line index in §I below.
 
-### E.1 `P4.5 … P4.8` the extractions + the view collapse
+### E.1 `P4.6 … P4.8` the extractions + the view collapse
+
+> **`P4.5` and `P4.5a` are DONE and are no longer rows here** — commits `6734b28` (the move: the 7 dialogs + 19
+> handlers + the ONE guard), `0655fd5` (`P4.5a`, D-5's checkbox half) and their capture pair `a97cc02`; the record
+> is `P4-LOG.md` §1. Their shipped homes: `features/note/**` (`useUnsavedChangesGuard.ts` 82,
+> `noteEditorPort.ts` 41, `useNoteDialogs.ts` 393, `useNoteRowSelection.ts` 124) and `features/node/**`
+> (`useNodeDialogs.ts` 262), plus `NoteService.saveNote / renameNote / moveNote`.
 
 > The line numbers quoted in the DONE rows now living in `P4-LOG.md` §2 are **stale by design** (`P4.0` re-wrapped
-> everything, later steps removed code; `Browse.vue` is **1 799** lines, not 2 294 and not 1 967). Use them as
-> *what to look for*, never as *where it is* — re-measure on the current tree at each step (`P4.1` did: plan
-> 384–700, measured 320–473).
+> everything, later steps removed code; `Browse.vue` is **1 406** lines, not 2 294, not 1 967 and not 1 799). Use
+> them as *what to look for*, never as *where it is* — re-measure on the current tree at each step (`P4.1` did:
+> plan 384–700, measured 320–473).
 
 | Step | Extract from `Browse.vue` | New home | Watch out for | `any` |
 |---|---|---|---|---|
-| **P4.5** | the 8 dialogs + their confirm handlers (`handleNewNode`…`handleDeleteNote`, `closeDialog*`) | `features/*/…Dialog.vue` + store actions + **`useUnsavedChangesGuard()`** shared (`hasContentChanged`) | keep the **unsaved-changes guard** identical (walk step 12); `MoveNoteDialog`'s writable computed is already `moveNoteSelectedModel` (P2). **Close D-5 here**: the guard must wrap **both** paths — the three open-a-note call sites (`onRowClick`, `onRowClickFromSearch`, the history/attachment one) **and** the notes-table checkbox selection that bypasses it today | 5 (`MoveNoteDialog` 3 + `Browse` dialog ones) |
 | **P4.6** | `new Vditor(…)` / `buildEditor`, the **two duplicated toolbar arrays (~120 lines inline SVG)**, save/rename/delete handlers, the upload `success` callback that inserts Markdown, `getVDitorContent`, `vditorContent` | `features/editor/useMarkdownEditor.ts` + `editorStore.ts` + `features/editor/vditorConfig.ts` (`desktopToolbar()` / `mobileToolbar()`) | the upload `success` signature (leading-underscore params are the eslint-blessed style); the patched CSS must still be the loaded one (G32); **do not re-baseline `vditorContent` on rebuild** — that silently kills step 12's guard; keep `P4.fix-2`'s layout watcher | 3–4 |
 | **P4.7** | history + attachments panels (`handleHistory`, `closeDialogHistory`, `closeDialogAttachment`, `onRowAttachmentClick`) | `features/history/` + `features/attachments/` (dialogs exist at 305 / 97 lines) | `HistoryDialog` **owns its own Vditor instance** → must consume `vditorConfig.ts`; its dark CSS duplicates `Browse`'s; **305 → ≤ 250 lines**; **it MUST carry the `P4.fix-1` deep watcher** (`deep: true` is load-bearing: QTable mutates `selected` in place and re-emits the same reference) — dropping it silently re-opens D-2 and a test asserts it is there | 2 |
 | **P4.8** | `handleKeyDown` + the `addEventListener('keydown')` in `onMounted` + the `handleCut/Copy/Paste` stubs | `features/navigation/useShortcuts.ts`, mounted **once** in the view | **G37 must not regress**: clipboard keys are **Alt-only** (`if (clipboardKey && !event.altKey) return;`), `ctrlKey` stays out of the hotkey test (AltGr = ctrl+alt), `Cmd+W`/`Cmd+N` stay swallowed on purpose, no double-registration on HMR | 1–2 |
@@ -127,8 +142,8 @@ phase is the **tag** at Stage 7.
 bind the remaining steps: **D21** — a `null`-parent search hit stays **silent** (no Notify, no dialog, no copy) —
 and **D18** — a fix never rides inside a refactor commit.
 
-**`P4.5`'s guard design already has code evidence** (verbatim from the previous resume prompt; start from it, do
-not re-derive it):
+**`P4.5`'s guard design** (verbatim from the resume prompt that preceded it; it **shipped** in `P4.5a` as the
+**deferred-write** form — see the `P4.5a` row of `P4-LOG.md` §1 before re-deriving anything from it):
 
 ```text
 The P4.5 guard design has code evidence already: Quasar's table-row-selection.js builds the rendered selection
@@ -138,6 +153,16 @@ QTable.js emits rowClick only - it never toggles selection on a row click - whic
 and the checkbox path (@update:selected, unguarded today) are genuinely separate.
 ```
 
+**What that design became, and what still binds the remaining steps:** the write lives **inside** the guarded
+action (`previous` is captured before `guard()` runs), so while the dialog is up the store still holds the old
+selection and the table keeps rendering the old tick — **not writing the proposed selection IS the un-tick**
+(probe case A). `onDiscardRejected`'s write-back is **belt-and-braces, not the mechanism**: `QTable` keeps no
+selection state of its own (probe case E), so the write-back is only what makes the restored tick *render*. An
+**empty payload is an un-tick, not an action** — it writes straight through, unguarded. Two consequences: `P4.7`
+must keep `P4.fix-1`'s `{ deep: true }` watcher (the row **objects**, not the array identity, are what
+`HistoryDialog` watches — probe case D), and `P4.6`'s editor must implement `noteEditorPort.ts` (the consumer-side
+contract `P4.5` declared) without touching a handler body.
+
 **Per step: gate block + capture pair (header line only) + the `P4-LOG.md` §1 row + the Vitest test for whatever
 became pure + a `docs(handoff+plan):` touch every 2–3 steps.**
 
@@ -146,9 +171,11 @@ became pure + a `docs(handoff+plan):` touch every 2–3 steps.**
 ```bash
 # line-count gate (D20): BrowseView <= 200; no NON-TEST source file > 250.
 # *.test.ts are excluded by the find - if a test file ever shows up in this output the grep is wrong.
-# TODAY the only non-test files over 250 are useSearch.ts 336 and useLayoutPanels.ts 266 - the two D20 accepted by
-# NAME - plus HistoryDialog.vue 305, which has its own <= 250 target owned by P4.7. Nothing is pending on this
-# gate: treeOps.ts is 210 since P4.4d answered D22 with a split.
+# TODAY the non-test files over 250 are: useSearch.ts 321 and useLayoutPanels.ts 266 (the two D20 accepted by
+# NAME), HistoryDialog.vue 305 (its own <= 250 target, owned by P4.7) AND the two P4.5 composables -
+# useNoteDialogs.ts 393 / useNodeDialogs.ts 262 - WHICH NO DECISION ACCEPTS YET (ask the user: accept by name,
+# split, or defer to the collapse; do not answer it for them). treeOps.ts is 210 since P4.4d answered D22 with a
+# split. Until the new question is answered this grep legitimately lists five files, and that is not a regression.
 find frontend/notenode-app/src \( -name '*.vue' -o -name '*.ts' \) ! -name '*.test.ts' | xargs wc -l | sort -n | tail -15
 # axios gate: only inside src/api/**
 grep -rn "from 'axios'" frontend/notenode-app/src
@@ -169,8 +196,10 @@ changes** to expect instead of regressions: **step 13** (`P4.fix-1`: checkbox **
 history preview), **step 20** (`P4.fix-2`: the editor follows the active layout), **step 19/20's assistant
 panel** (`P4.fix-3`: legible in **both** themes — open the lightbulb in Day **and** Night, desktop **and**
 mobile), and **step 11** (D-1, expected to pass for the first time once `P4.4`'s single `treeStore` exists).
-**Step 12 must be tested on both paths** (click the row **and** tick the checkbox: after `P4.5` both must
-raise "Unsaved Changes / Discard"; today only the row does — D-5). Vitest must cover `treeOps`, the
+**Step 12 must be walked on both paths** (click the row **and** tick the checkbox: since `P4.5a` both feed the
+same guard, and a tick now **LOADS** the note — an intentional change, recorded in `smoke-ui.md` step 12, which
+retired the old "click the row, not the checkbox" workaround). That walk is **already owed for D-5** (D19) and is
+not waiting for Stage 6: Discard + Cancel on each path, plus an un-tick. Vitest must cover `treeOps`, the
 `useSearch` mapping and `vditorConfig`. Then the post-acceptance capture pair (that walk **writes data** →
 the pair becomes the reference handed to P5).
 
@@ -256,8 +285,22 @@ which no gate can see:
 #   document (+ location, head/body/documentElement), CSS.supports, getComputedStyle on globalThis,
 #   XMLHttpRequest/HTMLElement/FileList/ResizeObserver/MutationObserver/... as empty classes
 # then: createSSRApp({ render: () => h(QTree, { nodes, nodeKey: 'key', selected, ... }) }).use(Quasar,
-#       { plugins: {} }) and renderToString(app)  -> read the class list out of the HTML string
+#       { plugins: { Lang } }) and await renderToString(app)  -> read the class list out of the HTML string
 ```
+
+**Recipe fixes found the hard way on `P4.5a` (none of them were in the block above; each one either crashed the run or silently produced a meaningless reading):**
+ (1) `document` must carry **`location.href`** — `quasar.client.js:153 getPlatform` runs
+ `document.location.href.includes("-extension://")` at import time, a bare stub dies there;
+ (2) `window.screen.orientation.addEventListener` must exist (Quasar's `screen` plugin reads it), an empty
+ function is enough;
+ (3) on **node 24 `globalThis.navigator` is a getter-only accessor** — assigning to it throws, install the stub
+ with `Object.defineProperty(globalThis, 'navigator', { value: {…}, configurable: true })`;
+ (4) `renderToString` **must be awaited** — otherwise what you grep is a Promise and every count reads 0;
+ (5) `plugins: { Lang }` is **required for a table**: `QTable` builds its tick column from
+ `$q.lang.table.selectRow` (`quasar.client.js:24858`); `plugins: {}` was enough for `QTree` and gives a table with
+ no checkbox column at all (which is how a "0 checkboxes" reading becomes a false result).
+
+(The probe's own numbers from that run are in [`P4-LOG.md`](P4-LOG.md) §6.)
 What the probe **proved** (D-9 / D-10 / the `QTable` row-key answer) is history and lives in
 [`P4-LOG.md`](P4-LOG.md) §6. Never import bare `quasar` here (it resolves to the SSR build and demands an
 `ssrContext`): import `quasar/dist/quasar.client.js`. Recorded as **G45**.
@@ -301,6 +344,8 @@ For that class of claim the honest ladder is: **a unit test that composes the re
 | **G44** | `/api` is the **Vite proxy's** prefix, not the backend's: `vite.config.ts` rewrites `/api` away, `scripts/shapes.sh` probes `:8085/<path>`. A hand-run probe must ask `http://localhost:8085/notes/search?...`; asking `/api/notes/search` answers **404** and looks like a missing endpoint |
 | **G45** | A Quasar component's rendered output can be read as **data** with no browser and no new dependency: `vue/server-renderer` + `quasar/dist/quasar.client.js` in plain node, with the DOM globals stubbed (see §F.6). Bare `quasar` resolves to the SSR build and refuses to install without an `ssrContext`. This is how D-9 and D-10 were proven |
 | **G46** | That probe has a hard limit: it proves **props → rendered DOM**, never **a component reacting to its own prop change**. An SSR-compiled SFC's `setup()` needs the injected `ssrContext` (`useSSRContext()` = `inject(Symbol("v-scx"))`), and `doWatch` refuses to register a watcher while `isInSSRComponentSetup` is true, so a `modelValue` flip after `renderToString` is invisible. Claims of the "the dialog now opens prefilled" kind (D-12) need a unit test that composes the real model + the real expression **and then a browser check** — say which rung the record is standing on |
+| **G47** | A block comment **closes at the first `*/` it contains**, and a glob like `features/*` + `…Dialog.vue` contains one. Such a glob lives only in a `//` line comment, or the header **names** the gotcha instead of quoting the glob (§1 G47 — it cascaded ~40 syntax errors through a file that reads fine at a glance) |
+| **G48** | Four test-side traps (non-`async` confirm handlers needing a **macrotask** flush; `patchRow` mutating a shared fixture; no `alert` in the Vitest `node` environment → `vi.stubGlobal`; Pinia's reactive proxies → compare identity through `toRaw`), plus the `new RegExp(literal)` trap: a literal carrying `$` `(` `)` matches **nothing**, so `?raw` source pins count with **`split`** |
 
 ---
 
@@ -329,12 +374,35 @@ not a second record of it:
 | `P4.4a` D-7 · `P4.4b` D-10 · `P4.4c` D-12 | `69b9b37` · `20eb14a` · `42ef678` + pair `e1bd155` | the three tree fixes |
 | `P4.4d` the **D22** split | `9493f83` + pair `f6897e4` | `features/tree/expandKeys.ts` + its test file |
 | `P4.4`'s five browser checks | no commit — evidence only | closed D-1 D-7 D-10 D-12, D-9 re-checked |
-| `P4.5` … `P4.8`, collapse, Stage 6, Stage 7 | — | **not done** — §E.1 → §E.4 |
+| `P4.5` the 7 dialogs + their handlers + the ONE guard · `P4.5a` **D-5** | `6734b28` · `0655fd5` + pair `a97cc02` | `features/note/**` (`useUnsavedChangesGuard.ts` + `noteEditorPort.ts` + `useNoteDialogs.ts` + `useNoteRowSelection.ts`) · `features/node/**` (`useNodeDialogs.ts`) · `NoteService` note writes — **D-5: both paths now feed the guard, browser evidence pending** |
+| `P4.6` … `P4.8`, collapse, Stage 6, Stage 7 | — | **not done** — §E.1 → §E.4 |
 
 ### Still open / still owed (live)
 
-- **D-5** (walk step 12) — **the only defect still open.** Half landed in `P4.4`: `notesStore.selected` and both `@update:selectedNote="selectedNote = $event"` bindings are on the store now (`Browse.vue:75` / `:95`), and the pin that those two bindings still exist moved to its right owner, `notesStore.test.ts` (it used to sit in `useLayoutPanels.test.ts`). The **guard half is `P4.5`**: `useUnsavedChangesGuard()` has to wrap the three open-a-note call sites **and** the checkbox path that bypasses it today. Workaround unchanged: **click the row, not the checkbox** (`smoke-ui.md` step 12). Open by decision **D19 = (A)** — and `P4.5` may not call it CLOSED without step 12 walked on **both** paths.
-- Owed by the **user** now: **(1)** the **tag** `v0.3.0-frontend-split` at Stage 7 (ask first, annotated, on the merge commit); **(2)** the Stage 6 acceptance walk itself — per step, with evidence, Vite up, expecting the four named intentional changes (steps 11 / 13 / 20 / 19–20 assistant panel) and testing step 12 on **both** paths. Then, outside P4: **R1** OWASP gate 1 (needs `NVD_API_KEY`), backend **D3 / D6**, `SECRETS.md` §2 rotation. **Nothing else is owed**: the `treeOps.ts` 268-line question is answered (**D22** — split, executed as `P4.4d`) and the five `P4.4` browser checks are done.
+- **D-5** (walk step 12) — **the only defect still open, and it is open on EVIDENCE, not on code.** All three
+code halves have landed: `P4.4` (`notesStore.selected` + the two `@update:selectedNote` bindings, their pin now in
+`notesStore.test.ts`), `P4.5` (the three copies of the guard merged into `features/note/useUnsavedChangesGuard.ts`,
+which wraps all three open-a-note call sites), `P4.5a` (`@update:selected` bound on both layouts' `<q-table>` →
+`onNoteSelected` → `Browse.vue`'s `onTableSelection`, which feeds the same guard and defers the write —
+`0655fd5`). The `smoke-ui.md` step 12 workaround **"click the row, not the checkbox" is RETIRED**: a tick now
+LOADS the note (intentional change, same step), and un-ticking became reachable — `showHistory` returns on an
+empty selection, so after an un-tick the History button does nothing until something is selected again. **What is
+owed (D19 = (A))**: step 12 walked in the browser on **both** paths — row click Discard + Cancel; checkbox tick
+Discard (the tick must APPEAR and the note must load) + Cancel (the tick must NOT appear and nothing may load);
+plus an un-tick. Until that is reported, `P4-LOG.md` §1 keeps D-5 as "both paths fed the guard, browser evidence
+pending", and the walk **writes data** (G27 → a fresh capture pair after it).
+- **The line budget of the two composables `P4.5` created — NEW question, asked 2026-10-18, answered by nobody:**
+`features/note/useNoteDialogs.ts` **393** and `features/node/useNodeDialogs.ts` **262** are over the ≤ 250
+non-test budget and neither is accepted by name in §B (compare **D22**, which answered the same question for
+`treeOps.ts` with "split"). Accept by name, split, or defer to the collapse — **the agent does not decide this**;
+until it is answered the §E.2 grep lists five over-budget files and that is not a regression.
+- Owed by the **user** now: **(1)** the new **budget question** above; **(2)** the **D-5 walk** (step 12, both
+paths, D19 — it is already owed, it does not wait for Stage 6); **(3)** the **tag** `v0.3.0-frontend-split` at
+Stage 7 (ask first, annotated, on the merge commit); **(4)** the Stage 6 acceptance walk itself — per step, with
+evidence, Vite up, expecting the four named intentional changes (steps 11 / 13 / 20 / 19–20 assistant panel) **and
+step 12 on both paths**. Then, outside P4: **R1** OWASP gate 1 (needs `NVD_API_KEY`), backend **D3 / D6**,
+`SECRETS.md` §2 rotation. Nothing else is owed: the `treeOps.ts` 268-line question is answered (**D22** — split,
+executed as `P4.4d`) and the five `P4.4` browser checks are done.
 - Not evidence yet: the Stage-0 "19 OK" batch, the `P4.1` / `P4.2` user passes, and the five `P4.4` checks above (each a one-pass user report with no captured artifact) → **Stage 6 must be per-step with evidence**.
 
 ---
@@ -349,29 +417,43 @@ The DONE half is no longer in this file: the full running log, the closed defect
 measurement history are docs/P4-LOG.md, and the P0-P3 records are docs/PHASE_RECORDS.md.
 
 State (re-measure anything time-sensitive, G40): branch p4/split-browse, tree clean, no remote, one worktree;
-count post-v0.2.1 commits with `git log --oneline v0.2.1..HEAD`. Stack: re-read `scripts/stack.sh status` every
-session and never quote a pid from a doc; do not restart the backend - the whole 20261017 + 20261018 capture
-chain was taken on that process and a JSESSIONID dies with it; Vite is UP on 5173 but stop it before any npm
-install/uninstall/ci (G30). Gates today: typecheck 0 - lint 0 errors / 3 any warnings (Browse.vue :959
-loadRowContent and :1334 + :1591 catch (error: any), owned by P4.5 and P4.7) - build 0 - format:check 0 - npm
-test 0 (9 files / 168 tests) - dist tree hash 136024f336ef00b3 taken from frontend/notenode-app (G42).
-Browse.vue is 1 799 lines. axios is still outside src/api: Browse.vue (4 note-write call sites: create x2,
-rename, move) and HistoryDialog.vue x1, each removed by its owning PR (P4.5 / P4.6 / P4.7). The line-count gate
-is clean: the only non-test files over 250 are useSearch.ts 336 and useLayoutPanels.ts 266 (the two D20 accepted
-BY NAME) plus HistoryDialog.vue 305, which has its own <= 250 target owned by P4.7.
+count post-v0.2.1 commits with `git log --oneline v0.2.1..HEAD` (re-measure it every time, G40). Stack: re-read
+`scripts/stack.sh status` every session and never quote a pid from a doc; do NOT restart the backend - the whole
+20261017 + 20261018 capture chain was taken on that process and a JSESSIONID dies with it; Vite is UP on 5173
+(pid churns, re-read it; verified / 200 and GET /api/check-auth with Accept: application/json -> 401) but stop it
+before any npm install/uninstall/ci (G30). Gates today, measured without pipes from frontend/notenode-app:
+typecheck 0 - lint 0 errors / 1 any warning (the last one: Browse.vue:1143 catch (error: any) in
+showAttachmentDialog, owned by P4.7, whose commit flips the rule to error, D9) - build 0 - format:check 0 - npm
+test 0 (13 files / 265 tests) - dist tree hash d9a40b6d5cfb842f taken from frontend/notenode-app (G42; it moved
+on P4.5a and that is expected, G41, because two SFC templates and one emit changed - the new baseline, not a
+neutrality proof). Browse.vue is 1 406 lines (1 799 at P4.4d; P4.5 -> 1 402; P4.5a -> 1 406). axios outside
+src/api is now 2: Browse.vue import :233 with its single call site :1018 (the editor save, P4.6's) and
+HistoryDialog.vue import :49 with its call site :131 (P4.7's). Over the <= 250 non-test budget: useSearch.ts 321
+and useLayoutPanels.ts 266 (the two D20 accepted BY NAME), HistoryDialog.vue 305 (its own target, P4.7) AND the
+two P4.5 composables useNoteDialogs.ts 393 / useNodeDialogs.ts 262 - the latter pair is accepted by NO decision.
 
-NEXT STEP: P4.5 (the 8 dialogs + their confirm handlers + useUnsavedChangesGuard, which closes D-5 - the ONLY
-open defect) -> P4.6 (editor + vditorConfig) -> P4.7 (history + attachments, HistoryDialog 305 -> <= 250, it
-must keep P4.fix-1's deep watcher) -> P4.8 (shortcuts, G37 must not regress) -> the final view collapse
-(BrowseView <= 200, git mv Browse.vue BrowseView.vue, delete the return {...}, flip no-explicit-any to error) ->
-Stage 6 exit gate -> Stage 7 merge (+ ask about the tag) -> Stage 8 on its own branch. The order is fixed
-(MASTER_PLAN 8.2).
+NEXT STEP: P4.6 (editor -> features/editor/useMarkdownEditor.ts + editorStore.ts + vditorConfig.ts; the two
+duplicated toolbar arrays; the upload success callback that inserts Markdown; getVDitorContent / vditorContent;
+it implements the noteEditorPort.ts contract P4.5 declared WITHOUT touching a handler body; it removes
+Browse.vue's last axios import and :1018; **do NOT re-baseline vditorContent on rebuild or step 12's guard dies**;
+keep P4.fix-2's layout watcher; the patched vditor CSS must stay the loaded one, G32) -> P4.7 (history +
+attachments, HistoryDialog 305 -> <= 250, it MUST keep P4.fix-1's deep watcher, it owns the last any) -> P4.8
+(shortcuts, G37 Alt-only must not regress) -> the final view collapse (BrowseView <= 200, git mv Browse.vue
+BrowseView.vue, delete the return {...} - G39's TS18004 - flip no-explicit-any to error) -> Stage 6 exit gate ->
+Stage 7 merge (+ ask about the tag) -> Stage 8 on its own branch. The order is fixed (MASTER_PLAN 8.2).
 
-OWED BY THE USER: the tag v0.3.0-frontend-split at Stage 7 (ask first, annotated, on the merge commit) and the
-Stage 6 acceptance walk (per step, with evidence, Vite up, four named intentional changes: steps 11, 13, 20,
-19/20 assistant panel; step 12 tested on BOTH paths). Nothing else is owed - every P4 decision is answered (see
-section B) and every step through P4.4d is committed (see P4-LOG section 1). Outside P4: R1 OWASP gate 1 (needs
-NVD_API_KEY), backend D3 / D6, SECRETS.md section 2 rotation.
+ASK THE USER THREE THINGS, do not answer any of them for them: (1) the NEW line-budget question P4.5 raised -
+useNoteDialogs.ts 393 and useNodeDialogs.ts 262 are over 250: accept by name (D20 style), split (D22 style, the
+way treeOps.ts was cut), or defer to the collapse; (2) the D-5 acceptance walk (decision D19 - D-5 is NOT closed,
+the code landed in 0655fd5 but the browser evidence is missing): step 12 on BOTH paths - row click Discard then
+Cancel; checkbox tick Discard (the tick must APPEAR and the note must load) then Cancel (the tick must NOT appear
+and nothing may load); plus an un-tick (no dialog, highlight clears, the editor keeps its text, Save still saves,
+History then does nothing) - and warn the user that a tick now LOADS the note (intended) and that the walk WRITES
+data, so a fresh capture pair is due afterwards and moved probes are DATA, not regressions (G27); (3) later, the
+tag v0.3.0-frontend-split at Stage 7 (ask first, annotated, on the merge commit) and the Stage 6 acceptance walk
+(per step, with evidence, Vite up, four named intentional changes: steps 11, 13, 20, 19/20 assistant panel; step
+12 on BOTH paths). Outside P4: R1 OWASP gate 1 (needs NVD_API_KEY), backend D3 / D6, SECRETS.md section 2
+rotation.
 
 The rule that governs every remaining step: a change to how a request or a rendered thing is built is invisible
 to typecheck / lint / build / format / the backend capture pair, so get the browser check (or a test that
