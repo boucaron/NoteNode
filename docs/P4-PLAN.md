@@ -5,13 +5,16 @@
 > every capture diff, every cut-point block, both old resume prompts) is preserved verbatim in git:
 > `git show a7202c3:docs/P4-PLAN.md`. Raw evidence always lives in `docs/baseline/`.
 > Authoritative sources stay: [MASTER_PLAN.md](MASTER_PLAN.md) §8 (architecture + §8.3 exit gate),
-> [HANDOFF.md](HANDOFF.md) §0.1 (repo state) + §1 (all gotchas G1–G43), [baseline/smoke-ui.md](baseline/smoke-ui.md)
+> [HANDOFF.md](HANDOFF.md) §0.1 (repo state) + §1 (all gotchas G1–G45), [baseline/smoke-ui.md](baseline/smoke-ui.md)
 > (the 22-step walk), [baseline/diff-20261017-p2-verification.txt](baseline/diff-20261017-p2-verification.txt)
 > (7 P2-era checkpoints) + `diff-20261017-p3-verification.txt` §5 (7 P3 click-throughs).
 
-**Resume point: `P4.3` (search).** Done: Stage 0, 1, 2, 3, 3b, 4 (`P4.0` `P4.0b` `P4.0c` `P4.0d` `P4.0e`),
-`P4.1`, `P4.2`, `P4.fix-1` `P4.fix-2` `P4.fix-3`. Remaining: **P4.3 → P4.8 → the view collapse → Stage 6 exit
-gate → Stage 7 merge (+ ask about the tag) → Stage 8 (TS 7, own branch, after the merge).**
+**Resume point: `P4.4` (the tree + notes wiring). `P4.3` (+ its two fixes) and `P4.fix-4` are committed; the tree is clean.**
+Done: Stage 0, 1, 2, 3, 3b, 4 (`P4.0` `P4.0b` `P4.0c` `P4.0d` `P4.0e`), `P4.1`, `P4.2`,
+`P4.fix-1` `P4.fix-2` `P4.fix-3`, **`P4.3` + `P4.3a` (D-6) + `P4.3b` (D-8)**, **`P4.fix-4` (D-9)**.
+Remaining: **P4.4 → P4.8 → the view collapse → Stage 6 exit gate → Stage 7 merge (+ ask about the tag) →
+Stage 8 (TS 7, own branch, after the merge).** §I says what shipped; "Still open" lists **D-1 / D-5 / D-7 /
+D-10 / D-11**, and **all five are `P4.4`'s** — D-11's copy question was answered **D21: stay silent**.
 
 ---
 
@@ -23,11 +26,12 @@ gate → Stage 7 merge (+ ask about the tag) → Stage 8 (TS 7, own branch, afte
 | Phase boundary | annotated tag **`v0.2.1` → `1d8cecb`** (P3 `--no-ff` merge). Post-tag commits: **count with `git log --oneline v0.2.1..HEAD` (G40), never quote a number from a doc** |
 | Other tags | `v0.1.0-baseline` `v0.1.1` `v0.2.0-backend4`; **no tag** for the P1.1 graph (`a5a72da`) or the P2 merge (`c13fb60`) |
 | Stack (`scripts/stack.sh status` — re-read it, never trust a recorded pid) | PG 16.8 :5432 (7448) · MinIO :9000 (24984) · Keycloak :8081 (23732) · **backend :8085 (31268, Boot 4.1.1 / Tomcat 11.0.27 — the process every 20261017 capture was taken on; do not restart it)** · **Vite :5173 UP** (pid churns; stop it before any `npm install/uninstall/ci`, G30) · :8080 foreign (leave alone, G3) |
-| Gates (today, no pipes) | typecheck **0** · lint **0 errors / 28 `any` warnings** · build **0** · format:check **0** · `npm test` **0** (**4 files / 35 tests**) · `npm audit --omit=dev` **0** + full **6 HIGH** (`braces@3.0.3`, no fixed release — **D11 accepted**, re-check at P6) |
-| dist tree hash chain (from `frontend/notenode-app`, G42) | … → `fa7af6c0ecf59738` (`P4.0d`) → `564f78d92e90c754` (`P4.0e`) → `0f6a2e214778b87d` (`P4.1`) → `4529ee71cf69283a` (`P4.2`) → **`687bf56df976d86d`** (`P4.fix-3`, 7 files) = chain tip. Era boundary at `P4.0`: `013c105859cc16bd` before, `dcbd16ce10f1ac80` after (G41) — **never compare across it** |
-| `Browse.vue` | **1 967** lines (started 2 294). Next biggest: `HistoryDialog.vue` **305** (must land ≤ 250 in `P4.7`), `useLayoutPanels.ts` 266, `useMenu.ts` 207 |
-| axios outside `src/api` | `Browse.vue` 5 call sites (`:975 :1047 :1146 :1222 :1593`) + `HistoryDialog.vue` 1 (`:131`). Each is removed by the PR that owns it (P4.4 / P4.5 / P4.3 search / P4.7). Gate proof at the end: `grep -rn "from 'axios'" src` → only `src/api/*` |
-| `any` warnings (28) | `Browse.vue` **13** · `api/endpoints/treeService.ts` **3** · `MoveNoteDialog` **3** · `SearchBar` **3** (`:46 :51 :69`) · `SuggestionItem` **2** (`:4 :5`) · `DesktopLayout` **2** (`:166 :170`) · `MobileLayout` **2** (`:145 :149`). The last four rows are the **notes-selection pass-throughs** (`onNoteSelected` / `onRowClick`): the original §A table gave them no owner — **clear them with `P4.4`** (that is the PR that owns notes selection). `Browse.vue`'s 13 are split across P4.4/4.5/4.6/4.7/4.8 + the final collapse |
+| Gates (today, no pipes) | typecheck **0** · lint **0 errors / 22 `any` warnings** · build **0** · format:check **0** · `npm test` **0** (**5 files / 70 tests**) · `npm audit --omit=dev` **0** + full **6 HIGH** (`braces@3.0.3`, no fixed release — **D11 accepted**, re-check at P6) |
+| dist tree hash chain (from `frontend/notenode-app`, G42) | … → `4529ee71cf69283a` (`P4.2`) → `687bf56df976d86d` (`P4.fix-3`) → `749a007e04187249` (`P4.3` move alone — re-measured during the commit split and it matched the number §K had recorded for that same tree, which is what proves the split was clean) → `d4d0b63afb6c2ad6` (`P4.3a`) → `21c6e5ef686e56ba` (`P4.3b`) → **`da9c90b1c7320179`** (`P4.fix-4`) = chain tip. Era boundary at `P4.0`: `013c105859cc16bd` before, `dcbd16ce10f1ac80` after (G41) — **never compare across it** |
+| `Browse.vue` | **1 837** lines (started 2 294; it was 1 967 at `P4.fix-3`). Next biggest **non-test**: `features/search/useSearch.ts` **324**, `HistoryDialog.vue` **305** (must land ≤ 250 in `P4.7`), `useLayoutPanels.ts` **266**, `useMenu.ts` 207. Biggest test file: `features/search/useSearch.test.ts` **699** |
+| line-count budget | **DECIDED (D20)**: the ≤ 250 budget is for **non-test source only** — `*.test.ts` are exempt (`useSearch.test.ts` 699 and `useLayoutPanels.test.ts` 248 are not gate failures). The two non-test files already over 250 — `useSearch.ts` **324**, `useLayoutPanels.ts` **266** — are **accepted as they stand**, no split is owed before Stage 6. The gate is still real: `BrowseView ≤ 200`, every other non-test file ≤ 250, and **`HistoryDialog` still has to reach ≤ 250 in `P4.7`** (that number was decided earlier and D20 does not lift it). §E.2's one-liner now carries the exclusion so the gate cannot be "passed" by eyeballing a test file |
+| axios outside `src/api` | `Browse.vue` 1 import (`:207`) + **4** call sites (`:968 :1040 :1139 :1215`) + `HistoryDialog.vue` 1 (`:131`) — `P4.3` removed the search one. Each remaining site is removed by the PR that owns it (P4.4 / P4.5 / P4.6 / P4.7). Gate proof at the end: `grep -rn "from 'axios'" src` → only `src/api/*` (that gate is already matched by its own test file, which is why `client.test.ts` builds the literal from pieces — G36) |
+| `any` warnings (**22**, was 28) | `Browse.vue` **12** (`:269 :285 :810 :862 :925 :1299 :1330 :1340 :1425 :1494 :1546 :1625`) · `api/endpoints/treeService.ts` **3** · `MoveNoteDialog` **3** (`:52 :69 :72`) · `DesktopLayout` **2** (`:175 :179`) · `MobileLayout` **2** (`:154 :158`). `P4.3` cleared **6**: `SearchBar` 3 + `SuggestionItem` 2 + `Browse`'s `onAutocompleteSelect (value: any)`, which moved into the feature file and was typed there — that is why the count is 22, not the 23 §E.1 predicted. The `DesktopLayout` / `MobileLayout` four are the **notes-selection pass-throughs** (`onNoteSelected` / `onRowClick`) — **cleared by `P4.4`**, the PR that owns notes selection. `Browse.vue`'s 12 are split across P4.4/4.5/4.6/4.7/4.8 + the final collapse |
 | vditor | stays **3.11.3 patched**: `node_modules/vditor/dist/index.css` = `30a06e30fc9bfb…`, 48 552 B, 70 `callout` lines (pristine would be `4fbb55fe1e479d9e` / 48 432 B). Verified after `npm ci`; **do not upgrade (P7.4)** — G32 |
 | node / npm | node 24.21.0, npm 11.19.0; `allowScripts` in `package.json` = `{"postinstall-postinstall@2.1.0": true}` (D10); `@parcel/watcher` stays **unapproved** and that is honest (D12b) |
 
@@ -51,7 +55,9 @@ gate → Stage 7 merge (+ ask about the tag) → Stage 8 (TS 7, own branch, afte
 | **D4** | `baseline/v0.1.1-boot3.5.16` (`b132439`) and `wip/auth-session` (`1be4f45`) are **never merged in P4** | |
 | **branch + tag** | stay on `p4/split-browse`; **ask the user before any tag** | `v0.3.0-frontend-split` (annotated) on the **merge commit**, message naming what is open (R1 OWASP/NVD, D3/D6/D11, `SECRETS.md` §2, P4.9, P5 unstarted); record it in HANDOFF §0.1 + §2 and `MASTER_PLAN` §8.4 + §13 |
 | **P4.9** | **deferred**: TS 5.9.3 → 7.0.2 + the strictness `strict` does not cover + `any` → error | Stage 8, its own branch **after** the merge. `tsconfig.app.json` already has `strict: true`, so `noImplicitAny` is already on |
-| still open | **only the tag question**, and it comes back at the merge. Also owed: **R1** OWASP gate 1 (needs the user's `NVD_API_KEY` — never start a keyless NVD download), backend **D3 / D6** | |
+| **D20** | the ≤ 250 line budget is **non-test only**; `*.test.ts` are exempt, and `useSearch.ts` 324 / `useLayoutPanels.ts` 266 are accepted **without splitting** | §E.2's grep excludes `*.test.ts`. `HistoryDialog`'s own ≤ 250 target (a `P4.7` decision) is untouched |
+| **D21** | **D-11 = stay silent** — a note whose `parentNotenodeId` is `null` gets **no Notify, no dialog, no message** | `P4.4` must make the path coherent (the note still opens; the tree is simply untouched) but must **not** invent user-facing copy. A `console` diagnostic may stay — it is developer-facing, not user-facing. Do not re-ask this |
+| still open | **only the tag question**, and it comes back at the merge. (The two questions §A used to carry are now **answered**: **D20** the line-count budget, **D21** D-11 stays silent.) Also owed: **R1** OWASP gate 1 (needs the user's `NVD_API_KEY` — never start a keyless NVD download), backend **D3 / D6** | |
 
 ---
 
@@ -93,7 +99,7 @@ gate → Stage 7 merge (+ ask about the tag) → Stage 8 (TS 7, own branch, afte
 
 | Step | Extract from `Browse.vue` | New home | Watch out for | `any` |
 |---|---|---|---|---|
-| **P4.3** (next) | search: `searchQuery`, `fetchSearchResults`, `findMatchingNodes`, `filteredSuggestions`, `onAutocompleteSearch`, `onAutocompleteSelect`, `getIcon`, `onRowClickFromSearch` (measured today: 264, 1590, 1608, 1650, 1651, 1699, 1656, 884; template `:50-54`; axios `:1593`) | `features/search/useSearch.ts` + `SearchBar.vue` (80 lines) | the FTS flow "load parent node then open note" stays **one function**; the `pi pi-`-free icon names must survive (`grep -rn "pi pi-" src` → 0, and never write that pattern in a comment, G36); `getIcon` returns `folder` / `description` / `help_outline` | 5 (`SearchBar` 3, `SuggestionItem` 2) |
+| **P4.3** ✅ **DONE** (`b5fbc12` move · `33371e1` D-6 · `bf77263` D-8) — the row is kept only as the record of what was to be extracted, §I says what shipped | search: `searchQuery`, `fetchSearchResults`, `findMatchingNodes`, `filteredSuggestions`, `onAutocompleteSearch`, `onAutocompleteSelect`, `getIcon`, `onRowClickFromSearch` (measured today: 264, 1590, 1608, 1650, 1651, 1699, 1656, 884; template `:50-54`; axios `:1593`) | `features/search/useSearch.ts` + `SearchBar.vue` (80 lines) | the FTS flow "load parent node then open note" stays **one function**; the `pi pi-`-free icon names must survive (`grep -rn "pi pi-" src` → 0, and never write that pattern in a comment, G36); `getIcon` returns `folder` / `description` / `help_outline` | 5 (`SearchBar` 3, `SuggestionItem` 2) |
 | **P4.4** | tree + notes loading: `loadNodeNodes`, `onNodeSelect`, `onNodeUnselect`, `treeData`/`nodeMap`/`selectedKeys`, `moveNote*`, `findAndSelectNode`, `updateNewNodeAppendChild`, `updateTreeNodeField` | `stores/treeStore.ts` + `stores/notesStore.ts` + `features/tree/treeOps.ts` (**pure functions → unit tests in the same PR**) | **R5 / the real risk**: `nodeSelected` ↔ `nodeMap` ↔ `selectedKeys` ↔ `notesData`; **`onNodeSelect` is called from 3 places**; QTable column typing (`QTreeNode`, `QTableColumn`) and the `align` literal widening. **This is where D-1's second tree dies** (`MoveNoteDialog`'s tree is a copy built only by `loadNodeNodes()` while node CRUD patches only `treeData`/`nodeMap`) and step 11 can finally be re-walked. **Half of D-5**: the two `@update:selectedNote="selectedNote = $event"` bindings and `selectedNote` land in `notesStore` here (`useLayoutPanels.test.ts` asserts those bindings still exist in the template) | 6 (`treeService` 3 + `Browse` node/tree ones) **+ 4** (`DesktopLayout :166/:170`, `MobileLayout :145/:149` — unowned in the old table) |
 | **P4.5** | the 8 dialogs + their confirm handlers (`handleNewNode`…`handleDeleteNote`, `closeDialog*`) | `features/*/…Dialog.vue` + store actions + **`useUnsavedChangesGuard()`** shared (`hasContentChanged`) | keep the **unsaved-changes guard** identical (walk step 12); `MoveNoteDialog`'s writable computed is already `moveNoteSelectedModel` (P2). **Close D-5 here**: the guard must wrap **both** paths — the three open-a-note call sites (`onRowClick`, `onRowClickFromSearch`, the history/attachment one) **and** the notes-table checkbox selection that bypasses it today | 5 (`MoveNoteDialog` 3 + `Browse` dialog ones) |
 | **P4.6** | `new Vditor(…)` / `buildEditor`, the **two duplicated toolbar arrays (~120 lines inline SVG)**, save/rename/delete handlers, the upload `success` callback that inserts Markdown, `getVDitorContent`, `vditorContent` | `features/editor/useMarkdownEditor.ts` + `editorStore.ts` + `features/editor/vditorConfig.ts` (`desktopToolbar()` / `mobileToolbar()`) | the upload `success` signature (leading-underscore params are the eslint-blessed style); the patched CSS must still be the loaded one (G32); **do not re-baseline `vditorContent` on rebuild** — that silently kills step 12's guard; keep `P4.fix-2`'s layout watcher | 3–4 |
@@ -101,13 +107,23 @@ gate → Stage 7 merge (+ ask about the tag) → Stage 8 (TS 7, own branch, afte
 | **P4.8** | `handleKeyDown` + the `addEventListener('keydown')` in `onMounted` + the `handleCut/Copy/Paste` stubs | `features/navigation/useShortcuts.ts`, mounted **once** in the view | **G37 must not regress**: clipboard keys are **Alt-only** (`if (clipboardKey && !event.altKey) return;`), `ctrlKey` stays out of the hotkey test (AltGr = ctrl+alt), `Cmd+W`/`Cmd+N` stay swallowed on purpose, no double-registration on HMR | 1–2 |
 | **final** | collapse the view | `git mv src/views/Browse.vue src/views/BrowseView.vue` (route `/browse` unchanged) + delete the ~60-line `return {…}` → `<script setup>` composition only | **G39's `TS18004`**: deleting a handler that is still listed in the returned object. Small commits, `typecheck` after each. Flip `@typescript-eslint/no-explicit-any` → **`error`** + fix the "SearchBar ×2" comment nit in `eslint.config.mjs` | → **0** |
 
-Per step: gate block + capture pair (header line only) + §I row + the Vitest test for whatever became pure + a `docs(handoff+plan):` touch every 2–3 steps.
+**P4.4's brief grew — three defects the `P4.3` investigation found, all owned by `P4.4` and all fixed by the same thing: one tree model.**
+
+| # | What is wrong | What it requires of `treeStore` / `notesStore` / `treeOps` |
+|---|---|---|
+| **D-1** | walk step 11: `MoveNoteDialog`'s tree is a second copy (`moveTree` / `moveMap`, built by `loadNodeNodes()` / `fetchNodeTrees()`) that node CRUD never patches, so it still offers deleted nodes | one model, two views — the dialog must read the same tree the sidebar reads |
+| **D-7** | `toTreeNode()` / `fetchNodeTrees()` build nodes as `key/label/data/parentId/children` — **no top-level `id`** — so the search's tree branch calls `onNodeSelect(item.id)` with `undefined`, which empties `notesData` / `selectedNote`, and only then `selectNodeKey(item.id \| \| item.key)` highlights. Pinned as-is in `useSearch.test.ts` | key everything by `key` and let a feature ask for a node by key only — `onNodeSelect(undefined)` must become impossible |
+| **D-11** | a note returned by `/notes/search` can have `parentNotenodeId` **`null`** (real row: `RootNote` `05def414`), and the tree holds only active nodes, so `findNodeById('')` finds nothing → the code logs `console.error('Node not found for', note)` and opens the note anyway: the tree is untouched and the note's row is not in the table, so **nothing at all is marked** | **decided D21: stay silent — no Notify, no dialog, no user-facing copy.** `P4.4`'s job is coherence, not messaging: the note still opens, the tree simply stays where it was, and `onNodeSelect` is never called with a bogus key. A `console` diagnostic may remain |
+| **D-10** | a **programmatically** selected node is never *revealed*: `q-tree` has no `expanded` binding anywhere and no `default-expand-all`, and QTree renders a node's body only while expanded (`QTree.js:1487-1490`). Measured with the §F.6 probe: `selected='child-1'` with nothing expanded → the node is **not in the DOM at all**. Picking a nested note (real case: `p4walk`, whose parent node `move` sits under the collapsed root `NoteNode Documentation`) selects and loads it invisibly | own `expandedKeys` and reveal the selection (`revealNode(key)` walks `parentId` and merges the ancestors). **Bind it two-way**: when `props.expanded` is defined QTree *delegates* expansion to the parent (`localSetExpanded`, `QTree.js:1046-1085`: `shouldEmit = props.expanded !== void 0` — it emits and does not keep its own state), so a one-way `:expanded` would freeze the arrows. `v-model:expandedKeys` through both layouts. There is no scroll-into-view for a non-`virtual-scroll` tree (`scrollTo` is virtual-scroll-only, `QTree.js:1579`), so expansion is what makes it visible |
+
+**Per step: gate block + capture pair (header line only) + §I row + the Vitest test for whatever became pure + a `docs(handoff+plan):` touch every 2–3 steps.
 
 ### E.2 Stage 6 — P4 exit gate (`MASTER_PLAN` §8.3, measured, no pipes)
 
 ```bash
-# line-count gate: BrowseView <= 200, nothing > 250
-find frontend/notenode-app/src -name '*.vue' -o -name '*.ts' | xargs wc -l | sort -n | tail -15
+# line-count gate (D20): BrowseView <= 200; no NON-TEST source file > 250.
+# *.test.ts are excluded by the find - if a test file ever shows up in this output the grep is wrong.
+find frontend/notenode-app/src \( -name '*.vue' -o -name '*.ts' \) ! -name '*.test.ts' | xargs wc -l | sort -n | tail -15
 # axios gate: only inside src/api/**
 grep -rn "from 'axios'" frontend/notenode-app/src
 # PrimeVue gate (P3's, still must hold; G36: never put the literal pattern in a comment)
@@ -204,6 +220,26 @@ tool, G23): `cd backend && ./mvnw dependency:list -DincludeScope=runtime -Doutpu
 `python scripts/osv-scan.py /tmp/deps.txt`. **Not needed for a frontend-only step**; run it once at the phase
 close. **Never** run `./mvnw clean verify` without `NVD_API_KEY`.
 
+**F.6 Quasar render probe (no browser, no new dependency)** — use it whenever the claim is about
+*what a Quasar component renders* (a class, an `aria-` attribute, whether a node is in the DOM at all),
+which no gate can see:
+```bash
+# scratch file under frontend/notenode-app/, deleted straight after the run, never committed
+# quasar/dist/quasar.client.js needs these globals before it will load in plain node:
+#   window (navigator/location/screen.orientation{type}/matchMedia/getComputedStyle/localStorage),
+#   document (+ location, head/body/documentElement), CSS.supports, getComputedStyle on globalThis,
+#   XMLHttpRequest/HTMLElement/FileList/ResizeObserver/MutationObserver/... as empty classes
+# then: createSSRApp({ render: () => h(QTree, { nodes, nodeKey: 'key', selected, ... }) }).use(Quasar,
+#       { plugins: {} }) and renderToString(app)  -> read the class list out of the HTML string
+```
+What it proved for D-9: `selected: ['root']` renders no `q-tree__node--selected` and no
+`text-primary` and `aria-selected="false"`, `selected: 'root'` renders all three. What it proved for
+D-10: `selected: 'child-1'` with nothing expanded does not render the node at all; adding
+`expanded: ['root-1']` renders it, selected. `QTable` proved `selected` is matched by **row key**, so a
+different object with the same `id` marks the row and an id that is not in the table marks nothing.
+Never import bare `quasar` here (it resolves to the SSR build and demands an `ssrContext`): import
+`quasar/dist/quasar.client.js`. Recorded as G45.
+
 ---
 
 ## R. P4 rulebook (the gotchas that can bite the remaining steps; full text in HANDOFF §1)
@@ -221,12 +257,14 @@ close. **Never** run `./mvnw clean verify` without `NVD_API_KEY`.
 | **G41** | A formatting sweep is **never** bundle-neutral (Vite SFC scope ids and CSS-module class names are content-derived; prettier's Vue template whitespace changes compiled static text strings). The dist hash proves neutrality for **dependency** windows only; era boundary at `P4.0` |
 | **G42** | `find dist -type f \| sort \| xargs sha256sum \| sha256sum` hashes `sha256sum`'s output **including its path column** → the value depends on the **working directory**. Always run it from `frontend/notenode-app` and name the directory |
 | **G43** | `git commit -F` reads whatever the message file **already contains**; `/tmp` is shared and full of stale `msg*.txt`, and MSYS `/tmp` is not where a tool put it. Commit-message files live in the git-ignored `logs/`, named for the step, and are `head -1`'d first |
-| **G36** | Acceptance greps must not match their own comment |
+| **G36** | Acceptance greps must not match their own comment — **nor their own test assertion** (it fired twice in `P4.3`: a comment quoting the PrimeIcons grep, then `toContain("import axios from 'axios';")` matching the Stage-6 axios gate from outside `src/api`). Build such literals from pieces and name the gotcha |
 | **G38** | A dependency can be kept alive by commented-out code — name the grep that proves it is unused |
 | **G18/G3** | Anonymous probes answer **401** with `Accept: application/json` and **302** with `text/html`; **8080 is a foreign server**, NoteNode is **8085** |
 | **G7/G22** | Never delete or move anything in `setup/dumps/` (PG 17.5 archives this box cannot restore) |
 | **G16** | If any `application.yaml` oauth2 block is ever touched, `client.provider` stays **nested under `client:`** and the app is booted once (not expected in P4) |
 | **G11** | `JAVA_HOME` is not set in MSYS shells; `scripts/stack.sh` handles it, a hand-run `./mvnw` needs the export |
+| **G44** | `/api` is the **Vite proxy's** prefix, not the backend's: `vite.config.ts` rewrites `/api` away, `scripts/shapes.sh` probes `:8085/<path>`. A hand-run probe must ask `http://localhost:8085/notes/search?...`; asking `/api/notes/search` answers **404** and looks like a missing endpoint |
+| **G45** | A Quasar component's rendered output can be read as **data** with no browser and no new dependency: `vue/server-renderer` + `quasar/dist/quasar.client.js` in plain node, with the DOM globals stubbed (see §F.6). Bare `quasar` resolves to the SSR build and refuses to install without an `ssrContext`. This is how D-9 and D-10 were proven |
 
 ---
 
@@ -246,14 +284,19 @@ close. **Never** run `./mvnw clean verify` without `NVD_API_KEY`.
 | `P4.1` menus | `31a614b` + `d5b66af` | 0 / 0-28 / 0 / 0 / 0 (3f/15t) | **line 1 only on both** | 28 | `features/ui/useMenu.ts` (207 lines): 5 groups / 19 entries moved **verbatim** (all 19 tooltips kept); `useMenu.test.ts` pins the tuples in order + proves each command reaches its handler; `Browse.vue` 2 165 → 2 038. The **thunks are load-bearing** (the menu is built near the top of `setup()`, its handlers are declared further down). User menu pass (bar **and** drawer) before the commit — **user-reported, one pass, not itemised**. **G43 issued here** |
 | `P4.2` layout panels + `uiStore` | `67f4d7a` + `8617b9f` | 0 / 0-28 / 0 / 0 / 0 (**4f/35t**) | **line 1 only on both** | 28 | `features/navigation/useLayoutPanels.ts` (266 lines) owns sidebar + drag resize, AI toggle, mobile drawer + mode cycle, mode chip, font scale, day/night **and `isMobileLayout`** ("which layout is active", the flag `P4.fix-2`'s watcher now keys on); `isDark` declared **once** in `stores/uiStore.ts` (direction: uiStore → useLayoutPanels → template → `HistoryDialog`'s **prop**); `Browse.vue` 2 038 → **1 967**; 20 tests incl. `?raw` proofs the view declares none of the moved state and every binding survives; `onUnmounted` removes the two document resize listeners (the only intentional addition); `sidebarWidth`/resize handlers are **dead code on this tree** and moved unchanged. **That pass found D-4 and D-5** |
 | `P4.fix-3` (D-4) + **D19** | `7352039` + `a7202c3` | 0 / 0-28 / 0 / 0 / 0 (4f/35t) | **line 1 only on both** | 28 | The assistant placeholder no longer carries Quasar's near-white background utility; both layouts render `class="assistant-panel …"` and `App.vue`'s **non-scoped** block declares both sides of the contrast once, for both themes (CSS is invisible to every gate — the proof it landed is the two rules verbatim in `dist/assets/index-*.css`). Root cause was measured from the built CSS: `.bg-grey-2{background:#f5f5f5 !important}` vs `body.body--dark{color:#fff}`, `<p>` with no colour of its own. **Re-checked in the browser before the commit (Night + Day, desktop + mobile) → D-4 CLOSED.** **D19 = option (A)** for D-5: record, do not hot-fix |
-| **P4.3 … P4.8, final collapse, Stage 6, Stage 7** | — | — | — | 28 → **0** | see §E.1 → §E.4 |
+| **`P4.3` search → `features/search/useSearch.ts`** (move + `P4.3a` D-6 + `P4.3b` D-8) | `b5fbc12` + `fe283cf` (pair) + `33371e1` + `bf77263` + `061ab03` (pair) | 0 / 0-22 / 0 / 0 / 0 (**5 files / 70 tests**) | **line 1 only on both** for the move pair, and again for the one pair covering both fixes (`p4.3ab`) | 28 → **22** | The move: `searchQuery`, `fetchSearchResults`, `findMatchingNodes`, `buildSuggestions`, `matchNotesByTitle`, `findNodeById`, `filteredSuggestions`, `onAutocompleteSearch`, `onAutocompleteSelect`, `getIcon`, `onRowClickFromSearch` → `useSearch.ts` (324) + `useSearch.test.ts` (699, **31 tests**). The FTS request moved to `NoteService.searchNotes(query)` on the shared client, `client.test.ts` composes **9** URIs and proves `/api/notes/search?query=…` is unchanged. `SuggestionItem` became a discriminated union (`item: QTreeNode \| Note`) — that plus the moved handler typing cleared 6 `any`. `Browse.vue` 1 967 → 1 828 (1 837 after `P4.fix-4`). **Split proof:** the move-only tree was rebuilt during the split and its dist hash came out `749a007e04187249`, the exact number §K had measured for the pure move. **D-6** (`SearchBar.vue` only): the `q-menu` had no model at all, now `v-model="suggestionsOpen"` — `auto-close` rejected because the menu mounts under `v-if` and `useModelToggle` runs `processModelChange(modelValue)` on mount. **D-8** (`useSearch.ts` only): `onAutocompleteSelect` is `async` and awaits the owning-node load before selecting the row, so `onNodeSelect`'s selection-clearing tail cannot wipe it — pinned by a `lateNodeLoad` fake **and a control test proving the guard is not a tautology**. Two quirks pinned as-is, not fixed: a node match stops the descent, and **D-7**. `any` 22 not 23 because `Browse`'s `onAutocompleteSelect (value: any)` moved and was typed. **G36 fired twice in one step** — a comment quoting the PrimeIcons grep, then a *test assertion* quoting the axios gate — now a G36 extension |
+| **`P4.fix-4`** (D-9, user-reported: "the selection is no more visible") | `1299f98` + `cfb66f4` (pair) | 0 / 0-22 / 0 / 0 / 0 (5f/70t) | **line 1 only on both** | 22 | Root cause proven, not guessed: QTree's `v-model:selected` is **one node key** (`QTree.js:434` builds the selected set as `[props.selected]`; `:596 / :1237 / :1347` render it), and the app had passed `string[] \| null` since the PrimeVue migration `52b43c8` (`{ key: true }`, later `[]` + `push`) with the layouts wrapping the key back into `[key]` — so no node was ever marked: no highlight, `aria-selected` always false, unset unreachable. Proof = a `vue/server-renderer` render of QTree with both shapes (§F.6, G45). `Browse.selectedKey: string \| null`; both layouts take `selectedKey` and emit it unwrapped; **`no-selection-unset`** added because with a correct key a second click would emit `null` (`:1694`) → `onNodeSelect(null)` → the notes table empties, which the broken shape accidentally prevented (`:1695-1697` emits nothing); `MobileLayout`'s tree gets `selected-color="primary"` (only Desktop had it, so a selected mobile node fell back to Quasar's `#9e9e9e` label on a grey/dark panel); the dead `selection="single"` (a QTable prop, not a QTree one) removed. Plus a marker in `App.vue`'s non-scoped block for both themes — proof in the built CSS: `.q-tree__node--selected>.q-tree__node-header{box-shadow:inset 3px 0 0 var(--q-primary);background:#1976d224}` + the `body.body--dark` pair. **Closed on user browser evidence** |
+| **`P4.4` … `P4.8`, final collapse, Stage 6, Stage 7** | — | — | — | 22 → **0** | see §E.1 → §E.4, and the `P4.4` brief under §E.1 (D-1 / D-7 / D-10) |
 
 ### Still open / still owed
 
-- **D-1** (walk step 11, **the last FAIL on the sheet**): the Move-note dialog tree is a second copy node CRUD never patches (it still offers deleted nodes). Fixed for real by **P4.4**'s `treeStore` + `treeOps` (risk R5). Workaround: `Node → Refresh` (`smoke-ui.md` step 11).
+- **D-1** (walk step 11, **the last FAIL on the sheet**): the Move-note dialog tree is a second copy node CRUD never patches (it still offers deleted nodes). Fixed for real by **`P4.4`**'s `treeStore` + `treeOps` (risk R5). Workaround: `Node → Refresh` (`smoke-ui.md` step 11).
 - **D-5** (walk step 12): the notes-table **checkbox** path (`@update:selectedNote`, `Browse.vue:73` / `:91`) reaches neither the unsaved-changes guard (`onRowClick` `:905`, `onRowClickFromSearch` `:885`, the history/attachment one `:1095`) nor the content loader — no dialog, no note opened, only the highlight moves (nothing is lost). **Open by decision D19 = (A)**: `P4.4` + `P4.5`. Workaround: **click the row, not the checkbox**.
-- D-2, D-3, D-4 **CLOSED on user browser evidence** (each by its own fix commit).
-- Owed by the **user**: the **tag** decision at Stage 7; **R1** OWASP gate 1 (needs `NVD_API_KEY`).
+- **D-7** (found during the `P4.3` investigation, pinned as-is in `useSearch.test.ts`): `toTreeNode()` / `fetchNodeTrees()` give a tree node **no top-level `id`**, so picking a tree row from the dropdown calls `onNodeSelect(undefined)` — which empties `notesData` and `selectedNote` — and only then highlights the real key. **`P4.4`'s** (key everything by `key`).
+- **D-10** (found by the same investigation, measured with the §F.6 probe): a **programmatically** selected node is never revealed, because `q-tree` has no `expanded` binding at all and QTree renders a node's body only while expanded — `selected='child-1'` with nothing expanded leaves the node **out of the DOM**. Live case: the FTS note `p4walk` whose parent node `move` sits under the collapsed root `NoteNode Documentation`. **`P4.4`'s**: own `expandedKeys` (two-way, `v-model`) + `revealNode(key)`.
+- **D-11** (measured against the live data, **decided D21 = stay silent**, owned by **`P4.4`**): `/notes/search` returns notes whose `parentNotenodeId` is **null** (real row: `RootNote` `05def414`), and the tree contains only active nodes, so `findNodeById('')` finds nothing → the code logs `console.error('Node not found for', note)` and opens the note anyway: the tree is untouched and the note's row is not in the table, so **nothing at all is marked**. **No Notify, no dialog, no copy** — `P4.4` makes the path coherent (note opens, tree untouched, `onNodeSelect` never called with a bogus key) and adds no user-facing message.
+- D-2, D-3, D-4, **D-6**, **D-8**, **D-9** **CLOSED on user browser evidence** (each by its own fix commit).
+- Owed by the **user**: only the **tag** decision at Stage 7 and **R1** OWASP gate 1 (needs `NVD_API_KEY`). The §A line-count question is closed as **D20**, D-11's copy question as **D21**.
 - Not evidence yet: the Stage-0 "19 OK" batch and the `P4.1` / `P4.2` user passes → **Stage 6 must be per-step with evidence**.
 
 ---
@@ -270,21 +313,32 @@ State: branch p4/split-browse, tree clean, no remote, one worktree. Count post-v
 `git log --oneline v0.2.1..HEAD` (G40) - never a number copied from a doc. Stack: re-read
 `scripts/stack.sh status` every session (never quote a pid from a doc); backend 31268 must stay up
 (the whole capture chain was taken on it), Vite is UP on 5173 but stop it before any
-npm install/uninstall/ci (G30). Gates today: typecheck 0 - lint 0/28 - build 0 - format:check 0 -
-npm test 0 (4 files / 35 tests) - dist tree hash 687bf56df976d86d (from frontend/notenode-app, G42).
-Browse.vue is 1 967 lines; axios is still outside src/api in Browse.vue x5 and HistoryDialog.vue x1,
-each removed by its owning PR.
+npm install/uninstall/ci (G30). Gates today: typecheck 0 - lint 0/22 any - build 0 - format:check 0 -
+npm test 0 (5 files / 70 tests) - dist tree hash da9c90b1c7320179 (from frontend/notenode-app, G42).
+Browse.vue is 1 837 lines; axios is still outside src/api in Browse.vue (4 call sites) and
+HistoryDialog.vue x1, each removed by its owning PR.
 
-NEXT STEP: P4.3 (search) -> P4.4 -> P4.5 -> P4.6 -> P4.7 -> P4.8 -> the final view collapse -> Stage 6
-exit gate -> Stage 7 merge (+ ask about the tag) -> Stage 8 on its own branch. The order is fixed.
+NEXT STEP: P4.4 (tree + notes wiring) -> P4.5 -> P4.6 -> P4.7 -> P4.8 -> the final view collapse ->
+Stage 6 exit gate -> Stage 7 merge (+ ask about the tag) -> Stage 8 on its own branch. The order is
+fixed. P4.4 also owns four defects the P4.3 investigation found (read the P4.4 brief under E.1 - all four
+are fixed by the same thing, one tree model):
+D-1 (the Move-note dialog's second tree), D-7 (a tree node has no top-level id, so a tree pick calls
+onNodeSelect(undefined)), D-10 (a programmatic selection is never revealed because q-tree has no expanded
+binding - it must be v-model:expandedKeys, one-way would freeze the arrows) and D-11 (a note with a null
+parent node marks nothing: DECIDED D21, stay silent - no Notify, just make the path coherent). P4.4 also
+owns half of D-5 (selectedNote + the two @update:selectedNote bindings land in notesStore) and the four
+Desktop/MobileLayout any pass-throughs. Line-count gate is DECIDED D20: BrowseView <= 200, no non-test
+source file > 250, *.test.ts exempt, useSearch.ts 324 and useLayoutPanels.ts 266 accepted as they stand.
 The rule that governs every one of them: a change to how a request or a rendered thing is built is
 invisible to typecheck / lint / build / format / the backend capture pair, so get the browser check (or
 a test that composes the thing) BEFORE committing, then the capture pair (diff = header line only, or
 name a moved probe as DATA, G27), then commit, then re-measure gates + dist hash, then fill the §I row.
 
 Defects: D-1 open (step 11, two trees, fixed by P4.4, workaround Node -> Refresh); D-5 open (step 12,
-the notes-table checkbox bypasses the Unsaved-Changes dialog; by decision D19 it is fixed by P4.4 + P4.5,
-workaround click the row not the checkbox); D-2 / D-3 / D-4 CLOSED on user browser evidence.
+the notes-table checkbox bypasses the Unsaved-Changes dialog; by decision D19 it is fixed by P4.4 +
+P4.5, workaround click the row not the checkbox); D-7, D-10 open and owned by P4.4; D-11 (an FTS note
+with a null parent node updates nothing) is decided D21 - stay silent, no Notify; D-2, D-3, D-4, D-6, D-8,
+D-9 CLOSED on user browser evidence.
 The Stage 6 walk must be per-step with evidence with Vite up, must expect the four named intentional
 changes (steps 11, 13, 20, 19/20 assistant panel) and must test step 12 on BOTH paths.
 

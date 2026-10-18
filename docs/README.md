@@ -2,9 +2,9 @@
 
 | Document | Read it when… |
 |---|---|
-| [HANDOFF.md](HANDOFF.md) | **Start here if a session was interrupted**: §0 *state + what is left* (repo shape, scoreboard, the R-table of open items, open defects), §1 the gotchas **G1–G43** (their authority — every other doc points here), §2 one record per finished phase, §3 what was condensed away and where it is |
+| [HANDOFF.md](HANDOFF.md) | **Start here if a session was interrupted**: §0 *state + what is left* (repo shape, scoreboard, the R-table of open items, open defects), §1 the gotchas **G1–G45** (their authority — every other doc points here), §2 one record per finished phase, §3 what was condensed away and where it is |
 | [MASTER_PLAN.md](MASTER_PLAN.md) | You want the phased plan: P0 hygiene → P1 Spring Boot 4 → P2 Quasar/toolchain → P3 PrimeVue cleanup → P4 split `Browse.vue` → P5 data/API correctness → P6 delivery & quality → P7 editor autonomy → P8 features (+ §13 gate table) |
-| [P4-PLAN.md](P4-PLAN.md) | **You are working on P4 (splitting `Browse.vue`)**: §A state measured today, §B the settled decisions D8–D19, §C scope, §E the remaining steps in fixed order, §F the exact gate + capture recipes, §R the P4 rulebook, §I the running log, **§J the resume prompt to paste** |
+| [P4-PLAN.md](P4-PLAN.md) | **You are working on P4 (splitting `Browse.vue`)**: §A state measured today, §B the settled decisions D8–D19, §C scope, §E the remaining steps in fixed order, §F the exact gate + capture recipes (§F.6 = the no-browser Quasar render probe, G45), §R the P4 rulebook, §I the running log, **§J the resume prompt to paste** |
 | [../REPO_ANALYSIS.md](../REPO_ANALYSIS.md) | You want the audit: features, API map, data model, stack, every gap found, evidence |
 | [SECRETS.md](SECRETS.md) | You need the credential inventory, the rotation checklist, and what is still in git history |
 | [baseline/README.md](baseline/README.md) | You want to run/record the smoke baseline (HTTP + UI) used to prove "no regression" |
