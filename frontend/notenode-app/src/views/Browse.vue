@@ -72,7 +72,7 @@
       :current-note="currentNote"
       @update:selectedKey="selectedKey = $event"
       @update:expandedKeys="expandedKeys = $event"
-      @update:selectedNote="selectedNote = $event"
+      @update:selectedNote="onTableSelection($event)"
       @node-select="onNodeSelect"
       @row-click="onRowClick"
       @history="handleHistory"
@@ -92,7 +92,7 @@
       :current-note="currentNote"
       @update:selectedKey="selectedKey = $event"
       @update:expandedKeys="expandedKeys = $event"
-      @update:selectedNote="selectedNote = $event"
+      @update:selectedNote="onTableSelection($event)"
       @node-select="onNodeSelect"
       @row-click="onRowClick"
       @history="handleHistory"
@@ -979,8 +979,11 @@ export default defineComponent({
        same `guard` this file does. */
     const { guard } = useUnsavedChangesGuard({ $q, hasContentChanged });
 
-    /* P4.5: the row path (`@row-click`, bound in both layouts and passed up from them unchanged). */
-    const { onRowClick } = useNoteRowSelection({
+    /* P4.5 moved the row path (`@row-click`, bound in both layouts and passed up from them unchanged) here.
+       P4.5a (D-5) adds the second half, fed by the `@update:selected` bindings both layouts now have: the
+       checkbox path, answered by `onTableSelection` below and by the two template bindings at the top of this
+       file - which used to write the selection straight onto the store ref, the unfed half of D-5. */
+    const { onRowClick, onTableSelection } = useNoteRowSelection({
       notesStore,
       guard,
       editor: noteEditor,
@@ -1277,6 +1280,7 @@ export default defineComponent({
       currentNote,
       selectedNote,
       onRowClick,
+      onTableSelection,
       renameNoteDialogVisible,
       cancelNoteRename,
       confirmNoteRename,

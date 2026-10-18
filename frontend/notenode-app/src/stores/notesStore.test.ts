@@ -6,6 +6,8 @@ import type { Note } from '../models/Note';
 // Vite `?raw` (the src/api/client.test.ts pattern): half of D-5 is a TEMPLATE question — which two bindings
 // write the selection — and the source text is what answers it.
 import browseSource from '../views/Browse.vue?raw';
+import desktopLayoutSource from '../components/DesktopLayout.vue?raw';
+import mobileLayoutSource from '../components/MobileLayout.vue?raw';
 
 /*
  * P4.4 (docs/P4-PLAN.md §E.1: "Half of D-5: the two `@update:selectedNote` bindings and `selectedNote` land
@@ -22,14 +24,19 @@ import browseSource from '../views/Browse.vue?raw';
  *  - `prependRow` assigns a NEW array (`[note, ...rows]`), which is what `confirmNewNote` did — the front of
  *    the list is where a just-created note belongs, matching the backend's `create_date DESC` answer for
  *    `/notes/parent/{id}`.
- *  - the refs write through (the layouts emit `update:selectedNote` and `Browse.vue` answers with a plain
- *    assignment onto a `storeToRefs` ref), and `useSearch` mutates the selection array in place
+ *  - the refs write through (the layouts emit `update:selectedNote` and `Browse.vue` answers onto the
+ *    `storeToRefs` ref — since `P4.5a` through `onTableSelection`, which writes the store itself), and
+ *    `useSearch` mutates the selection array in place
  *    (`selectedNote.value = []` then `.push(note)`) — which reaches the store because the array IS the
  *    store's state.
  *
- * D-5 stays OPEN by decision **D19**: this pass moves the state; `P4.5`'s `useUnsavedChangesGuard()` is what
- * wraps both the row-click path and the checkbox path. Pinning the two bindings here is what keeps that
- * promise testable rather than oral.
+ * D-5 and what this file now proves (`decision **D19**`: a defect closes on a browser walk, not on a green
+ * suite): `P4.4` moved the state, `P4.5` merged the guard copies, `P4.5a` fed the checkbox path — the two
+ * bindings below no longer write the store themselves, they hand the payload to `Browse.vue`'s
+ * `onTableSelection`, which guards it. The pin flipped from "these two bindings write the selection
+ * directly" to "these two bindings feed the handler that guards it", and the two layout sources are imported
+ * so the WHOLE chain (`q-table` emit → layout handler → `Browse` handler) composes in one test: the emit that
+ * used to go nowhere is now bound, and that is a template fact only a source pin can show.
  */
 
 const note = (id: string, overrides: Partial<Note> = {}): Note => ({
@@ -114,12 +121,58 @@ describe('the QTable selection', () => {
     expect(store.rows).toHaveLength(1);
   });
 
-  it('the two layout bindings that write it are still the two D-5 is about', () => {
-    // D-5 stays OPEN (decision D19): a checkbox tick reaches neither hasContentChanged() nor loadRowContent().
-    // P4.5 wraps both paths in useUnsavedChangesGuard(); this pins that the paths themselves did not move.
-    const bindings = [...browseSource.matchAll(/@update:selectedNote="selectedNote = \$event"/g)];
+  it('the selection is written by the guarded handler now, on both layouts (the chain D-5 was about, composed)', () => {
+    /* Built from pieces (gotcha G36): these are the exact strings the source pins look for, and an assertion
+       that spelled one out whole would match its own file. `?raw` greps only ever read the three files below. */
+    const tableEmitBinding = '@update' + ':selected="onNoteSelected"';
+    const tableSelectedProp = ':sel' + 'ected="selectedNote"';
+    const tickHandlerBinding = '@update:selectedNote="onTable' + 'Selection($event)"';
+    const oldDirectWrite = '@update:selectedNote="selectedNote' + ' = $event"';
+    const layoutReEmit = "emit('update:selectedNote', [...se" + 'lection])';
 
-    expect(bindings).toHaveLength(2);
+    for (const [which, layoutSource] of [
+      ['Desktop', desktopLayoutSource],
+      ['Mobile', mobileLayoutSource],
+    ] as const) {
+      const tableTag = layoutSource.match(/<q-table[\s\S]*?>/)![0];
+
+      // the table draws a tick column at all (selection is set) and renders it from the store's selection
+      expect(tableTag).toContain('selection="single"');
+      expect(tableTag).toContain(tableSelectedProp);
+      // ...and the emit that used to be dropped on the floor is bound to the layout's own handler
+      expect(tableTag).toContain(tableEmitBinding);
+      // the row path is untouched by P4.5a
+      expect(tableTag).toContain('@row-click="onRowClick"');
+
+      // the layout hands the payload up untouched, as the mutable array the store owns
+      expect(layoutSource).toContain(layoutReEmit);
+
+      // the pin reads the layout it names (both of them were silent, which is why D-5 counted TWO bindings)
+      expect(layoutSource).toContain(`name: '${which}Layout'`);
+    }
+
+    /* Plain string counting, NOT a RegExp: three of the literals above carry regex metacharacters (`$`, `(`,
+       `)`, `[`), and a RegExp built from one of them matches nothing at all — the near-miss this pin fell
+       into on its first run. `split` counts occurrences with no pattern to get wrong.
+       (Also G36-proof: `?raw` reads the three files named in the imports, never this one.) */
+    const occurrences = (source: string, needle: string) => source.split(needle).length - 1;
+
+    expect(occurrences(browseSource, tickHandlerBinding)).toBe(2); // both layouts, both answered
+    expect(occurrences(browseSource, oldDirectWrite)).toBe(0); // the assignment D-5a replaced is gone
+
+    // the handler the bindings name exists, is destructured from the composable, and is handed to the template
+    expect(browseSource).toContain('const { onRowClick, onTableSelection } = useNoteRowSelection(');
+    expect(browseSource).toContain('      onTableSelection,\n');
+  });
+
+  it('the two layouts still declare the same emits, so flipping the binding moved no contract', () => {
+    const emits = /emits: \[([^\]]*)\]/g;
+    const desktop = [...desktopLayoutSource.matchAll(emits)][0]![1];
+    const mobile = [...mobileLayoutSource.matchAll(emits)][0]![1];
+
+    expect(desktop).toBe(mobile);
+    expect(desktop).toContain("'update:selectedNote'");
+    expect(desktop).toContain("'row-click'");
   });
 
   it('a mutation the search feature makes on the array lands on the store (selectedNote.value = [] + push)', () => {

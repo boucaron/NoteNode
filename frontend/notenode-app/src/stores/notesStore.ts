@@ -12,10 +12,10 @@ import type { Note } from '../models/Note';
  *    `confirmNewNote` (prepend), by `handleSaveNote` / `confirmNoteRename` / `confirmMoveNote` (patch one
  *    row in place) and by `confirmDeleteNote` (splice).
  *  - `selectedNote` — the QTable selection. Written by `onNodeSelect` (cleared), by `onRowClick`, by
- *    `confirmNewNote`, by the search feature, and by the two `@update:selectedNote` bindings in the
- *    layouts, which is the path defect **D-5** is about (tick the checkbox and neither the unsaved-changes
- *    guard nor the content loader runs). `P4.4` moves the state; `P4.5` closes D-5 by wrapping **both**
- *    paths in `useUnsavedChangesGuard()`.
+ *    `confirmNewNote`, by the search feature, and — since `P4.5a` — by the two `@update:selectedNote` bindings
+ *    in the layouts, which hand the table's own payload to `Browse.vue`'s `onTableSelection`; that path defect
+ *    is **D-5** (`P4.4` moved the state, `P4.5` merged the guard copies, `P4.5a` fed the fourth path through
+ *    that one guard and closed it).
  *
  * Like `uiStore` and `treeStore`, this store holds **state only**. The requests stay with the caller that
  * owns the error dialogs: `applyLoadedNotes(notes)` is `onNodeSelect`'s tail — set the rows, clear the

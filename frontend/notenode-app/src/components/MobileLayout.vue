@@ -37,6 +37,9 @@
           label="Notes"
         >
           <!-- Notes Table -->
+          <!-- P4.5a (D-5): the same unbound emit as on the desktop table - see the comment in
+               DesktopLayout.vue. Both layouts declare the tick column (selection="single"), both were silent
+               about what ticking it emits, and MobileLayout is the one the 768 px walk uses. -->
           <q-table
             :rows="notesData"
             :columns="noteColumns"
@@ -44,6 +47,7 @@
             dense
             selection="single"
             :selected="selectedNote"
+            @update:selected="onNoteSelected"
             @row-click="onRowClick"
           >
             <!-- Custom cell for createDate -->
@@ -168,8 +172,11 @@ export default defineComponent({
       emit('node-select', key ?? null);
     };
 
-    const onNoteSelected = (selection: Note[]) => {
-      emit('update:selectedNote', selection);
+    const onNoteSelected = (selection: readonly Note[]) => {
+      // P4.5a (D-5): bound on the q-table above now (it was dead code here too). QTable's own payload
+      // (table-row-selection.js:54-62), typed `readonly` exactly like QTree's expanded payload, copied into
+      // the mutable array `notesStore` owns - same row objects, new array.
+      emit('update:selectedNote', [...selection]);
     };
 
     /* See the same comment in DesktopLayout.vue: QTree has already computed the new list, this layout only

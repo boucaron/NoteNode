@@ -37,6 +37,12 @@
         label="Notes"
       >
         <!-- Notes Table -->
+        <!-- P4.5a (D-5): the tick column this table draws exists only because `selection` is set (render probe
+             case F), and ticking it makes QTable emit its own proposed selection. Until now that emit went
+             nowhere: `onNoteSelected` below was declared, returned from setup and never bound - dead code
+             since a265e6e - so a checkbox tick changed nothing on screen, raised no unsaved-changes guard and
+             loaded nothing. Binding the emit is the half of D-5 the layouts own; the decision itself is
+             Browse.vue's `onTableSelection` (src/features/note/useNoteRowSelection.ts). -->
         <q-table
           :rows="notesData"
           :columns="noteColumns"
@@ -44,6 +50,7 @@
           dense
           selection="single"
           :selected="selectedNote"
+          @update:selected="onNoteSelected"
           @row-click="onRowClick"
         >
           <!-- Custom cell for createDate -->
@@ -194,8 +201,14 @@ export default defineComponent({
       emit('node-select', key ?? null);
     };
 
-    const onNoteSelected = (selection: Note[]) => {
-      emit('update:selectedNote', selection);
+    const onNoteSelected = (selection: readonly Note[]) => {
+      // P4.5a (D-5): the pass-through Browse.vue's `onTableSelection` needs. It is now bound on the
+      // q-table above; the payload is QTable's own (table-row-selection.js:54-62) and is handed up untouched -
+      // this layout decides nothing about selection, which is what keeps notesStore its only owner.
+      // `readonly Note[]` because that is how QTable types the emit (`quasar/dist/types/index.d.ts:14280,
+      // (newSelected: readonly any[]) => void` - the same shape as the `readonly string[]` QTree hands `onTreeExpanded` below); the copy is what `notesStore` owns as
+      // its own state - the row OBJECTS are shared, only the array is new.
+      emit('update:selectedNote', [...selection]);
     };
 
     /* QTree has already computed the new list (the toggle, the dedup, the accordion collapse if `accordion`
