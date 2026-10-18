@@ -188,8 +188,10 @@ import { useRouter } from 'vue-router';
 import { useUserStore } from '../stores/userStore';
 
 /* 📌 Models */
-// P4.5: `NoteNode` left with the node dialogs (src/features/node/useNodeDialogs.ts is what builds a new
-// `NoteNode` now); `loadNodeNodes` only hands the store whatever `NodeService.listActiveNodes` answered.
+// P4.5: `NoteNode` left with the node dialogs. P4.5b (decision D23) named WHICH half builds one:
+// src/features/node/useNewNodeDialog.ts is what builds a new `NoteNode` now, while the composer
+// src/features/node/useNodeDialogs.ts stays the one name Browse.vue imports and destructures;
+// `loadNodeNodes` only hands the store whatever `NodeService.listActiveNodes` answered.
 import { Note } from '../models/Note';
 import { NoteAttachment } from '../models/NoteAttachment';
 // P4.1: the menu MODEL moved to src/features/ui/useMenu.ts - Browse no longer types the array itself.
@@ -388,8 +390,11 @@ export default defineComponent({
 
     // P4.5: the eleven dialog refs that used to sit here (renameNote/newNote/deleteNote/moveNote for the four
     // note dialogs, newNode/deleteNode/renameNode for the three node ones) travel with the handlers that write
-    // them - src/features/note/useNoteDialogs.ts and src/features/node/useNoteDialogs.ts. The two dialogs this
-    // file still owns are the network-error one above and, further down, History + Attachments (P4.7's).
+    // them - src/features/note/useNoteDialogs.ts and src/features/node/useNodeDialogs.ts are the two composers,
+    // and they merge four halves: src/features/note/useNoteRenameAndMoveDialogs.ts,
+    // src/features/note/useNoteNewAndDeleteDialogs.ts, src/features/node/useNewNodeDialog.ts and
+    // src/features/node/useNodeRenameAndDeleteDialogs.ts. The two dialogs this file still owns are the
+    // network-error one above and, further down, History + Attachments (P4.7's).
 
     // notesData / selectedNote (P4.4): declared once, above, from storeToRefs(notesStore). They used to be two
     // hand-kept declarations here plus two Map copies - the coupling the plan wrote as risk R5.
@@ -1060,19 +1065,22 @@ export default defineComponent({
       }
     };
 
-    /* P4.5 (docs/P4-PLAN.md §E.1): everything this region used to hold — the four note dialogs' handlers
+    /* P4.5 (docs/P4-PLAN.md §E.1): everything this region used to hold - the four note dialogs' handlers
        (`handleRenameNote` / `confirmNoteRename` / `cancelNoteRename`, `handleMoveNote` / `confirmMoveNote` /
        `cancelMoveNote`, `handleNewNote` / `confirmNewNote` / `cancelNewNote`, `handleDeleteNote` /
        `confirmDeleteNote` / `cancelDeleteNote`), the three node dialogs' handlers (`handleNewNode` /
        `confirmNewNode` / `cancelNewNode`, `handleRenameNode` / `confirmNodeRename` / `cancelNodeRename`,
        `handleDeleteNode` / `confirmDeleteNode` / `cancelDeleteNode`), the eleven dialog refs they write and the
-       historical note about the dead code `P4.4` deleted — moved verbatim to
-       src/features/note/useNoteDialogs.ts and src/features/node/useNodeDialogs.ts, with their bodies, their
-       `alert()` copy, their `console` lines and their order of store writes unchanged. Those two files carry
-       the two deviations (the note writes go onto `NoteService`, and a handler reads the note once through the
-       editor port). They are called below, at the end of this setup, because their deps include
-       `findAndSelectNode`; `handleSaveNote` above is the exception — docs/P4-PLAN.md §A assigns the editor
-       save path to `P4.6`, which is also why this file still imports axios. */
+       historical note about the dead code `P4.4` deleted - moved verbatim out of this file. P4.5b (decision
+       D23) then cut each folder into a composer plus two halves: src/features/note/useNoteDialogs.ts merges
+       src/features/note/useNoteRenameAndMoveDialogs.ts with src/features/note/useNoteNewAndDeleteDialogs.ts,
+       and src/features/node/useNodeDialogs.ts merges src/features/node/useNewNodeDialog.ts with
+       src/features/node/useNodeRenameAndDeleteDialogs.ts - bodies, `alert()` copy, `console` lines and order of
+       store writes unchanged. The two deviations `P4.5` recorded (the note writes go onto `NoteService`, and a
+       handler reads the note once through the editor port) are named in each composer's header and live in the
+       half that owns the handler. The composers are called below, at the end of this setup, because their deps
+       include `findAndSelectNode`; `handleSaveNote` above is the exception - docs/P4-PLAN.md §A assigns the
+       editor save path to `P4.6`, which is also why this file still imports axios. */
     const formatShortDate = (createDate: Date) => {
       const d = new Date(createDate);
       const dShort = d.toISOString().split('T')[0];

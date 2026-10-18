@@ -7,6 +7,10 @@ import { useUnsavedChangesGuard, type QuasarApi } from './useUnsavedChangesGuard
 import useSearchSource from '../search/useSearch?raw';
 import browseSource from '../../views/Browse.vue?raw';
 import noteDialogsSource from './useNoteDialogs?raw';
+// P4.5b (decision D23): the note dialogs split into two halves of the same folder, so the guard's owners are
+// now three files - the composer that still declares the `guard` dep, and the half that actually calls it.
+import noteEditHalfSource from './useNoteRenameAndMoveDialogs?raw';
+import noteRowSetHalfSource from './useNoteNewAndDeleteDialogs?raw';
 import noteRowSelectionSource from './useNoteRowSelection?raw';
 import guardSource from './useUnsavedChangesGuard?raw';
 
@@ -235,6 +239,8 @@ describe('one copy, three call sites (the D-5 root cause, pinned as source text)
       ['views/Browse.vue', browseSource],
       ['features/search/useSearch.ts', useSearchSource],
       ['features/note/useNoteDialogs.ts', noteDialogsSource],
+      ['features/note/useNoteRenameAndMoveDialogs.ts', noteEditHalfSource],
+      ['features/note/useNoteNewAndDeleteDialogs.ts', noteRowSetHalfSource],
       ['features/note/useNoteRowSelection.ts', noteRowSelectionSource],
     ] as const) {
       expect(source, name).not.toContain(DIALOG_MESSAGE);
@@ -247,18 +253,25 @@ describe('one copy, three call sites (the D-5 root cause, pinned as source text)
     expect(browseSource).toContain('const { guard } = useUnsavedChangesGuard');
     expect(noteRowSelectionSource).toContain('guard: UnsavedChangesGuard');
     expect(noteDialogsSource).toContain('guard: UnsavedChangesGuard');
+    expect(noteEditHalfSource).toContain('guard: UnsavedChangesGuard');
     expect(useSearchSource).toContain('guard: UnsavedChangesGuard');
 
     // and each of them calls it rather than writing the dialog out
     expect(noteRowSelectionSource).toContain('guard(() => applySelection(row));');
     expect(useSearchSource).toContain('guard(() => deps.loadRowContent(row));');
-    expect(noteDialogsSource).toContain('guard(() => {');
+    // P4.5b: `handleMoveNote` - the guarded opener - lives in the Rename / Move half. The composer keeps the
+    // `guard` dep in `NoteDialogDeps` but calls nothing: it only merges the two halves.
+    expect(noteEditHalfSource).toContain('guard(() => {');
+    expect(noteRowSetHalfSource).not.toContain('guard(');
+    expect(noteDialogsSource).not.toContain('guard(');
   });
 
   it('nobody else in the note features calls $q.dialog at all', () => {
     // `$q` reaches the guard through `deps` for one reason. If a second dialog appeared in a feature file the
     // unsaved-changes copy would be forking again, which is exactly what this commit exists to stop.
     expect(noteDialogsSource).not.toContain('$q.dialog(');
+    expect(noteEditHalfSource).not.toContain('$q.dialog(');
+    expect(noteRowSetHalfSource).not.toContain('$q.dialog(');
     expect(noteRowSelectionSource).not.toContain('$q.dialog(');
     expect(useSearchSource).not.toContain('$q.dialog(');
     expect([...guardSource.matchAll(/\$q\.dialog\(/g)]).toHaveLength(1);

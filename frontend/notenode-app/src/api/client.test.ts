@@ -15,9 +15,15 @@ import browseSource from '../views/Browse.vue?raw';
 import historyDialogSource from '../components/HistoryDialog.vue?raw';
 // P4.5: the files the note/node dialogs moved into. They are read here for the same reason Browse.vue is:
 // "the axios site is removed by the PR that owns it" (docs/P4-PLAN.md §A) is a claim about source text, and
-// the count of files that still import axios is what proves it.
-import noteFeatureSource from '../features/note/useNoteDialogs?raw';
-import nodeFeatureSource from '../features/node/useNodeDialogs?raw';
+// the count of files that still import axios is what proves it. P4.5b (decision D23) split each composable in
+// its own folder, so the claim now reads six files - two composers and four halves - and the count it must
+// answer is still 2.
+import noteDialogsSource from '../features/note/useNoteDialogs?raw';
+import noteEditHalfSource from '../features/note/useNoteRenameAndMoveDialogs?raw';
+import noteRowSetHalfSource from '../features/note/useNoteNewAndDeleteDialogs?raw';
+import nodeDialogsSource from '../features/node/useNodeDialogs?raw';
+import newNodeHalfSource from '../features/node/useNewNodeDialog?raw';
+import selectedHalfSource from '../features/node/useNodeRenameAndDeleteDialogs?raw';
 
 /*
  * P4.0e - why this test exists.
@@ -199,22 +205,29 @@ describe('what P4 has not moved yet is still raw axios - and what P4.3 / P4.5 mo
   });
 
   it('...and the files they moved into import no client and no axios: they call NoteService', () => {
-    expect(noteFeatureSource).not.toContain('../api/client');
-    expect(nodeFeatureSource).not.toContain('../api/client');
-
+    const noteSources = [noteDialogsSource, noteEditHalfSource, noteRowSetHalfSource];
+    const nodeSources = [nodeDialogsSource, newNodeHalfSource, selectedHalfSource];
     const axiosFrom = ['from', "'axios'"].join(' ');
 
-    expect(noteFeatureSource).not.toContain(axiosFrom);
-    expect(nodeFeatureSource).not.toContain(axiosFrom);
+    for (const source of [...noteSources, ...nodeSources]) {
+      expect(source).not.toContain('../api/client');
+      expect(source).not.toContain(axiosFrom);
+    }
 
     // The URIs that still appear literally in the note feature are the text of the network-error dialog, not
     // requests - the same distinction P4.4 recorded for the one that stayed in Browse.vue. The requests those
-    // handlers make are composed above, through NoteService.
-    expect(urlLiterals(noteFeatureSource)).toEqual([
+    // handlers make are composed above, through NoteService. P4.5b moved the three dialog-text literals with
+    // the handlers that show them: two into the Rename / Move half, one into the New / Delete half, and none
+    // into the composer, which makes no request at all.
+    expect(urlLiterals(noteEditHalfSource)).toEqual([
       "'/api/notes/' + note.id + '/rename'",
       "'/api/notes/' + currentNote.id + '/move/' + newParentId",
-      "'/api/notes'",
     ]);
+    expect(urlLiterals(noteRowSetHalfSource)).toEqual(["'/api/notes'"]);
+
+    for (const source of [noteDialogsSource, ...nodeSources]) {
+      expect(urlLiterals(source)).toEqual([]);
+    }
   });
 
   it('P4.3 removed the search request from Browse.vue and gave it to the client-backed NoteService', () => {
@@ -234,9 +247,21 @@ describe('what P4 has not moved yet is still raw axios - and what P4.3 / P4.5 mo
   it('src/api/** is the only place that imports axios, apart from the two files P4.6 and P4.7 still own', () => {
     // The files OUTSIDE src/api that P4 has not finished yet. P4.5 removed the note dialogs' sites, so what is
     // left is Browse.vue's editor save (P4.6) and HistoryDialog's history request (P4.7) - and nothing else.
-    const outsideApi = [browseSource, historyDialogSource, noteFeatureSource, nodeFeatureSource];
+    // P4.5b added four more files to the area (two composers, two halves per feature) and none of them is one
+    // of those two: the count is measured over everything the split created, not over the two files it replaced.
+    const outsideApi = [
+      browseSource,
+      historyDialogSource,
+      noteDialogsSource,
+      noteEditHalfSource,
+      noteRowSetHalfSource,
+      nodeDialogsSource,
+      newNodeHalfSource,
+      selectedHalfSource,
+    ];
     const axiosFrom = ['from', "'axios'"].join(' ');
 
+    expect(outsideApi).toHaveLength(8);
     expect(outsideApi.filter((source) => source.includes(axiosFrom))).toHaveLength(2);
     // src/api/client.ts is the one legal home, and it is the only axios import inside src/api/**
     expect(apiClientSource).toContain(axiosFrom);

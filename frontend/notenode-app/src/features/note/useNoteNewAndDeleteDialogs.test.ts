@@ -1,0 +1,399 @@
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { createPinia, setActivePinia } from 'pinia';
+import { ref } from 'vue';
+
+import { useNoteNewAndDeleteDialogs, type NoteNewAndDeleteDeps } from './useNoteNewAndDeleteDialogs';
+import type { NoteEditorPort } from './noteEditorPort';
+import { useNotesStore } from '../../stores/notesStore';
+import { useTreeStore } from '../../stores/treeStore';
+import type { Note } from '../../models/Note';
+import type { NoteNode } from '../../models/NoteNode';
+
+/*
+ * P4.5b — why this file exists, and what moved into it.
+ *
+ * The New note dialog and the Delete note dialog — their visibility refs, the new-note text input and their six
+ * handlers — left `useNoteDialogs.ts` for `./useNoteNewAndDeleteDialogs.ts` when that file reached 393 lines,
+ * past the D20 <= 250 budget for a non-test source file, and **D23** answered the question with SPLIT (the same
+ * answer **D22** gave for `treeOps.ts`, executed as `P4.4d`). The two `describe` blocks below are `P4.5`'s
+ * tests, verbatim: the same `it` names, the same assertions, the same fixtures, the same macrotask `settle()`.
+ * What changed is which composable they drive — this half directly, instead of the whole note area — and which
+ * harness machinery is spelled here: this half is the one that never takes the guard, so the guard spy and the
+ * node-lookup record belong to the Rename / Move half (`./useNoteRenameAndMoveDialogs.test.ts`).
+ *
+ * Why a test at all: a move like that is invisible to every gate. Typecheck, lint, build, format:check and the
+ * backend capture pair all stay green while a dialog stops opening, creates the wrong payload, or leaves a row
+ * behind. So the DECISIONS the handlers make are pinned here as data, driven through the real `treeStore` and
+ * the real `notesStore` — the two stores `P4.4` put the state in — with only the request and the editor faked.
+ *
+ * One thing is deliberately NOT tested as if it were fixed: `confirmNewNote`'s "no node selected" path still
+ * leaves its dialog OPEN (`alert` + `return`, before the `then/catch` that closes it). That is the shipped
+ * behaviour of `Browse.vue`'s handler, reproduced on purpose — `P4` is behaviour-preserving
+ * (docs/P4-PLAN.md §C). The Move path's deviation (a note check with no editor check) is pinned in the other
+ * half's file.
+ *
+ * The rung (gotcha **G46**): a unit test that composes the real stores and the real expressions. The request
+ * itself is proven by `src/api/client.test.ts`, which composes the three new `NoteService` URIs; `vi.mock`
+ * stands in for it here so this file never pulls axios into a test outside `src/api` (gotcha **G36**).
+ */
+
+/* ------------------------------------------------------------------ *
+ * The request, stubbed (never axios — see the header).
+ * ------------------------------------------------------------------ */
+
+const noteServiceMock = vi.hoisted(() => ({
+  saveNote: vi.fn(),
+  renameNote: vi.fn(),
+  moveNote: vi.fn(),
+  deleteNote: vi.fn(),
+}));
+
+vi.mock('../../api/endpoints/noteService', () => ({ NoteService: noteServiceMock }));
+
+/* ------------------------------------------------------------------ *
+ * Fixtures.
+ * ------------------------------------------------------------------ */
+
+const nodeRecords = (): NoteNode[] => [
+  { id: 'root-1', name: 'Documentation', parentId: null, createDate: null, active: true },
+  { id: 'child-1', name: 'Deep reports', parentId: 'root-1', createDate: null, active: true },
+];
+
+const note = (id: string, overrides: Partial<Note> = {}): Note => ({
+  id,
+  title: `Note ${id}`,
+  content: `stored content of ${id}`,
+  parentNotenodeId: 'root-1',
+  createDate: '2026-10-18T00:00:00.000Z',
+  active: true,
+  ...overrides,
+});
+
+/** The note that is on screen in the editor. `openNote()` answers this one — a FRESH object per harness,
+ *  because `patchRow` mutates the row in place (that is the D-2 / P4.fix-1 reliance) and a shared fixture
+ *  would leak one test's patch into the next. */
+const openNoteFixture = () => note('n-1');
+
+/** Every `alert()` the moved handlers raise is recorded here instead of reaching a console the harness has
+ *  none of (`vitest.config.ts` runs in a `node` environment, where `alert` does not exist at all). */
+let alertsRecorded: string[] = [];
+
+/* ------------------------------------------------------------------ *
+ * The fake editor port + the fake guard, and the real stores.
+ * ------------------------------------------------------------------ */
+
+interface EditorSpy {
+  port: NoteEditorPort;
+  /** What the port answers from `openNote()` — stands for `vditorInstance !== null` in the four-part check. */
+  setLive(live: boolean): void;
+  /** Records of `writeContent(content)` — the `setValue` + re-read pair. */
+  written: string[];
+  loaded: string[];
+}
+
+const makeEditor = (current: Note): EditorSpy => {
+  const currentNote = ref<Note | null>(current);
+  const contentBaseline = ref('live editor text');
+  const written: string[] = [];
+  const loaded: string[] = [];
+  let live = true;
+
+  const port: NoteEditorPort = {
+    currentNote,
+    contentBaseline,
+    openNote: () => (live ? currentNote.value : null),
+    writeContent: (content) => {
+      written.push(content);
+      contentBaseline.value = content;
+    },
+    loadRowContent: (row) => {
+      loaded.push(row.id ?? '');
+      currentNote.value = row;
+      contentBaseline.value = row.content;
+    },
+  };
+
+  return {
+    port,
+    written,
+    loaded,
+    setLive: (value: boolean) => {
+      live = value;
+    },
+  };
+};
+
+/**
+ * A guard recorded, not reproduced: it logs what was asked to be guarded, then either runs it, refuses it
+ * (Cancel — with the `onDiscardRejected` hook fired the way the real guard fires it) or leaves it pending,
+ * which is how a test inspects "the action exists but has not run yet".
+
+/* ------------------------------------------------------------------ *
+ * The wiring under test.
+ * ------------------------------------------------------------------ */
+
+interface Harness {
+  dialogs: ReturnType<typeof useNoteNewAndDeleteDialogs>;
+  editor: EditorSpy;
+  treeStore: ReturnType<typeof useTreeStore>;
+  notesStore: ReturnType<typeof useNotesStore>;
+  networkErrors: string[];
+  alerts: string[];
+  /** Drain the `.then/.catch` chain the moved handlers build but do not return: `confirmNewNote` is NOT
+   *  `async` — it chains on the request promise and hands back `undefined`, so awaiting the call does NOT await
+   *  the response. `confirmDeleteNote` is `async` and does not need it — that difference is the shipped shape,
+   *  not a test artifact. (`confirmNoteRename` and `confirmMoveNote` are the same non-`async` pair, and they
+   *  live in the Rename / Move half.) */
+  settle: () => Promise<void>;
+}
+
+const makeHarness = (options: { selectNode?: string | null; rows?: Note[]; currentNote?: Note } = {}): Harness => {
+  const treeStore = useTreeStore();
+  const notesStore = useNotesStore();
+
+  treeStore.loadTree(nodeRecords());
+
+  if (options.selectNode !== undefined) {
+    treeStore.selectNodeKey(options.selectNode);
+  } else {
+    treeStore.selectNodeKey('root-1');
+  }
+
+  const current = options.currentNote ?? openNoteFixture();
+  notesStore.applyLoadedNotes(options.rows ?? [current, note('n-2')]);
+
+  const editor = makeEditor(current);
+  const networkErrors: string[] = [];
+
+  // `NoteNewAndDeleteDeps` spelled out, because it is a claim in its own right: this half takes no `guard` and
+  // no `findAndSelectNode`, and a harness that handed it either would be inventing a dep no handler reads. The
+  // guard and the node-lookup record belong to the Rename / Move half's harness.
+  const deps: NoteNewAndDeleteDeps = {
+    treeStore,
+    notesStore,
+    editor: editor.port,
+    showNetworkError: (message) => {
+      networkErrors.push(message);
+    },
+  };
+
+  const dialogs = useNoteNewAndDeleteDialogs(deps);
+
+  return {
+    dialogs,
+    editor,
+    treeStore,
+    notesStore,
+    networkErrors,
+    alerts: alertsRecorded,
+    settle: () => new Promise((resolve) => setTimeout(resolve, 0)),
+  };
+};
+
+beforeEach(() => {
+  setActivePinia(createPinia());
+
+  alertsRecorded = [];
+  vi.stubGlobal('alert', (message: string) => {
+    alertsRecorded.push(message);
+  });
+
+  noteServiceMock.saveNote.mockReset();
+  noteServiceMock.renameNote.mockReset();
+  noteServiceMock.moveNote.mockReset();
+  noteServiceMock.deleteNote.mockReset();
+
+  // The moved handlers log the way `Browse.vue` did; silence it so the run output stays readable. Tests that
+  // assert a diagnostic re-spy the same method.
+  vi.spyOn(console, 'log').mockImplementation(() => {});
+  vi.spyOn(console, 'warn').mockImplementation(() => {});
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+
+  // defaults: every write answers with the row it was given, and `saveNote` answers the id + the stored body
+  // the BACKEND would have produced, so "what the dialog posts" and "what the editor is re-loaded with" stay
+  // two different values a test can tell apart.
+  noteServiceMock.saveNote.mockImplementation(async (payload: Note) => ({
+    ...payload,
+    id: 'created-1',
+    content: 'body as stored by the backend',
+  }));
+  noteServiceMock.renameNote.mockImplementation(async () => ({ ok: true }));
+  noteServiceMock.moveNote.mockImplementation(async () => ({ ok: true }));
+  noteServiceMock.deleteNote.mockImplementation(async () => ({ ok: true }));
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+/* ------------------------------------------------------------------ *
+ * New note
+ * ------------------------------------------------------------------ */
+
+describe('the New note dialog', () => {
+  it('an empty title alerts and closes the dialog', async () => {
+    const h = makeHarness();
+
+    await h.dialogs.confirmNewNote('');
+    await h.settle();
+
+    expect(h.alerts).toEqual(['The title cannot be empty!']);
+    expect(h.dialogs.newNoteDialogVisible.value).toBe(false);
+    expect(noteServiceMock.saveNote).not.toHaveBeenCalled();
+  });
+
+  it('requires a selected node, and its dialog stays OPEN when there is none — the shipped quirk, pinned not fixed', async () => {
+    const h = makeHarness({ selectNode: null });
+
+    // Opened first, because that is how the walk reaches it (New → the menu). The empty-title path closes the
+    // dialog explicitly; this branch `return`s before any close, so the dialog stays open. That asymmetry is
+    // `Browse.vue`'s shipped behaviour, not an artefact of the move.
+    h.dialogs.handleNewNote();
+    await h.dialogs.confirmNewNote('Orphan');
+    await h.settle();
+
+    expect(h.alerts).toEqual(['Please select a node before']);
+    expect(noteServiceMock.saveNote).not.toHaveBeenCalled();
+    expect(h.dialogs.newNoteDialogVisible.value).toBe(true);
+  });
+
+  it('posts a note whose parent is the tree store selection, with no id yet', async () => {
+    const h = makeHarness({ selectNode: 'child-1' });
+
+    await h.dialogs.confirmNewNote('A new note');
+    await h.settle();
+
+    const payload = noteServiceMock.saveNote.mock.calls[0]![0] as Note;
+
+    expect(payload.id).toBe(null);
+    expect(payload.title).toBe('A new note');
+    expect(payload.parentNotenodeId).toBe('child-1');
+    expect(payload.content).toBe('');
+    expect(payload.active).toBe(true);
+  });
+
+  it('a created note lands at the FRONT of the rows, is selected, and is written into the editor', async () => {
+    const h = makeHarness();
+
+    await h.dialogs.confirmNewNote('Fresh');
+    await h.settle();
+
+    expect(h.notesStore.rows.map((row) => row.id)).toEqual(['created-1', 'n-1', 'n-2']);
+    expect(h.notesStore.selected.map((row) => row.id)).toEqual(['created-1']);
+    expect(h.editor.port.currentNote.value!.id).toBe('created-1');
+    // the `setValue` + re-read pair the handler wrote by hand: written once, with the content the ANSWER
+    // carried (not the empty body the dialog posted)
+    expect(h.editor.written).toEqual(['body as stored by the backend']);
+    expect(h.editor.port.contentBaseline.value).toBe('body as stored by the backend');
+    expect(h.dialogs.newNoteDialogVisible.value).toBe(false);
+  });
+
+  it('an answer of nothing still closes the dialog and changes no state', async () => {
+    noteServiceMock.saveNote.mockResolvedValue(null);
+    const h = makeHarness();
+
+    await h.dialogs.confirmNewNote('Fresh');
+    await h.settle();
+
+    expect(h.notesStore.rows.map((row) => row.id)).toEqual(['n-1', 'n-2']);
+    expect(h.editor.written).toEqual([]);
+    expect(h.dialogs.newNoteDialogVisible.value).toBe(false);
+  });
+
+  it('a failed request closes the dialog and names the URL in the network-error dialog', async () => {
+    noteServiceMock.saveNote.mockRejectedValue(new Error('boom'));
+    const h = makeHarness();
+
+    await h.dialogs.confirmNewNote('Fresh');
+    await h.settle();
+
+    expect(h.dialogs.newNoteDialogVisible.value).toBe(false);
+    expect(h.networkErrors).toEqual(['URL was = /api/notes error = Error: boom']);
+    expect(h.notesStore.rows.map((row) => row.id)).toEqual(['n-1', 'n-2']);
+  });
+
+  it('cancel closes it and sends nothing', () => {
+    const h = makeHarness();
+
+    h.dialogs.newNoteDialogVisible.value = true;
+    h.dialogs.cancelNewNote();
+
+    expect(h.dialogs.newNoteDialogVisible.value).toBe(false);
+    expect(noteServiceMock.saveNote).not.toHaveBeenCalled();
+  });
+});
+
+/* ------------------------------------------------------------------ *
+ * Delete note
+ * ------------------------------------------------------------------ */
+
+describe('the Delete note dialog', () => {
+  it('opens only when a note is on screen', () => {
+    const h = makeHarness();
+    h.editor.setLive(false);
+
+    h.dialogs.handleDeleteNote();
+
+    expect(h.dialogs.deleteNoteDialogVisible.value).toBe(false);
+  });
+
+  it('deletes through NoteService, splices the row, clears the editor and drops currentNote', async () => {
+    const h = makeHarness();
+
+    await h.dialogs.confirmDeleteNote();
+    await h.settle();
+
+    expect(noteServiceMock.deleteNote).toHaveBeenCalledWith('n-1');
+    expect(h.notesStore.rows.map((row) => row.id)).toEqual(['n-2']);
+    // the `setValue('')` the handler wrote by hand is now the port's writeContent('')
+    expect(h.editor.written).toEqual(['']);
+    expect(h.editor.port.currentNote.value).toBe(null);
+    expect(h.dialogs.deleteNoteDialogVisible.value).toBe(false);
+  });
+
+  it('a row that is not in the list is reported, and the editor is still cleared', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const h = makeHarness({ rows: [note('other')] });
+
+    await h.dialogs.confirmDeleteNote();
+    await h.settle();
+
+    expect(warn).toHaveBeenCalledWith('Note not found in local list');
+    expect(h.editor.written).toEqual(['']);
+    expect(h.editor.port.currentNote.value).toBe(null);
+  });
+
+  it('a failed delete keeps the row and names the note id in the dialog it raises', async () => {
+    noteServiceMock.deleteNote.mockRejectedValue(new Error('boom'));
+    const h = makeHarness();
+
+    await h.dialogs.confirmDeleteNote();
+    await h.settle();
+
+    expect(h.notesStore.rows.map((row) => row.id)).toEqual(['n-1', 'n-2']);
+    expect(h.networkErrors).toEqual(['Error deleting note (id=n-1)']);
+    expect(h.editor.written).toEqual([]);
+    // the `finally` closes it on the failure path too
+    expect(h.dialogs.deleteNoteDialogVisible.value).toBe(false);
+  });
+
+  it('with nothing on screen it sends nothing at all', async () => {
+    const h = makeHarness();
+    h.editor.port.currentNote.value = null;
+
+    await h.dialogs.confirmDeleteNote();
+    await h.settle();
+
+    expect(noteServiceMock.deleteNote).not.toHaveBeenCalled();
+  });
+
+  it('cancel closes it and deletes nothing', () => {
+    const h = makeHarness();
+
+    h.dialogs.deleteNoteDialogVisible.value = true;
+    h.dialogs.cancelDeleteNote();
+
+    expect(h.dialogs.deleteNoteDialogVisible.value).toBe(false);
+    expect(noteServiceMock.deleteNote).not.toHaveBeenCalled();
+  });
+});

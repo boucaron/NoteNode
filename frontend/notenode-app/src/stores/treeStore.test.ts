@@ -11,9 +11,15 @@ import browseSource from '../views/Browse.vue?raw';
 // (src/features/note/ and src/features/node/), and the prefill line this file pins for **D-12** moved with
 // its handler into src/features/node/useNodeDialogs.ts. Only the import paths follow the move; the assertions
 // are the ones P4.4/P4.4c wrote, on their new home.
+//
+// P4.5b (decision D23) moved it once more, and this file follows it a second time for the same reason: the
+// Rename-node handler now lives in the half of that folder that acts on a node the tree already has. The
+// variable keeps its name, because the assertions below are the ones P4.4c wrote - only the file they read is
+// the new one. The composer (useNodeDialogs.ts) declares no handler at all, so the two lines this file slices
+// - the prefill assignment and the opener - are found in the half that owns the Rename-node dialog.
 import moveNoteDialogSource from '../features/note/MoveNoteDialog.vue?raw';
 import renameNodeDialogSource from '../features/node/RenameNodeDialog.vue?raw';
-import nodeDialogsSource from '../features/node/useNodeDialogs?raw';
+import nodeDialogsSource from '../features/node/useNodeRenameAndDeleteDialogs?raw';
 import desktopLayoutSource from '../components/DesktopLayout.vue?raw';
 import mobileLayoutSource from '../components/MobileLayout.vue?raw';
 
