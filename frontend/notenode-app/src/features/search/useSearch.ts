@@ -1,7 +1,7 @@
 import { ref, type Ref } from 'vue';
-import type { useQuasar } from 'quasar';
 
 import { NoteService } from '../../api/endpoints/noteService';
+import type { UnsavedChangesGuard } from '../note/useUnsavedChangesGuard';
 import { findNodeByKey } from '../tree/treeOps';
 import type { Note } from '../../models/Note';
 import type { SuggestionItem } from '../../models/SuggestionItem';
@@ -25,8 +25,8 @@ import type { AppTreeNode } from '../../models/TreeNode';
  * Two things this file still does NOT own, because the plan gives them to a later PR:
  *  - the tree and the notes list (`treeData` / `notesData` / `selectedNote` / `onNodeSelect`) are P4.4's
  *    (`treeStore` + `notesStore` + `treeOps`) and arrive as refs, not as copies;
- *  - the editor behind `hasContentChanged` / `loadRowContent` is P4.6's, and the unsaved-changes dialog
- *    below is P4.5's (`useUnsavedChangesGuard()`).
+ *  - the editor behind `loadRowContent` is P4.6's; the unsaved-changes dialog is `P4.5`'s and arrives as
+ *    `guard` (`src/features/note/useUnsavedChangesGuard.ts`).
  *
  * That is why they arrive as `deps`. `Browse.vue` passes them as **thunks**, for the same reason its
  * menu commands were thunks in P4.1: the composable is called while some of those handlers are still
@@ -45,12 +45,11 @@ import type { AppTreeNode } from '../../models/TreeNode';
  * and proves it comes out as `/api/notes/search`, byte-identical to what `Browse.vue` used to write out
  * in full.
  *
- * Quasar's `$q` is a dep rather than a `useQuasar()` call here: the unsaved-changes dialog needs it,
- * and taking it as an argument is what lets the test drive the whole flow with a fake one.
+ * The unsaved-changes dialog used to be written out here (`onRowClickFromSearch`, moved verbatim from
+ * `Browse.vue` in `P4.3`). `P4.5` replaced those two bodies with the one shared guard — the feature now
+ * takes `guard` instead of `$q` + `hasContentChanged`, which is what lets a test drive the whole flow with
+ * a fake `$q` (the fake now sits behind a real `useUnsavedChangesGuard`, see `useSearch.test.ts`).
  */
-
-/** Quasar's `$q` object, typed the way `useQuasar()` hands it to a component. */
-export type QuasarApi = ReturnType<typeof useQuasar>;
 
 export interface SearchDeps {
   /** The tree the search filters — `treeStore.roots`, the very array the sidebar renders (P4.4). Typed as
@@ -62,8 +61,6 @@ export interface SearchDeps {
   notesData: Ref<Note[]>;
   /** Selection state of the notes table, written by the note branches below. `notesStore.selected`. */
   selectedNote: Ref<Note[]>;
-  /** Quasar's API, for the unsaved-changes dialog. */
-  $q: QuasarApi;
   /** Loads a node's notes into the table (`Browse.vue`'s handler, which now lands on `treeStore` +
    *  `notesStore`). It is async and its tail writes `notesData` AND clears `selectedNote`, which is why the
    *  FTS branch below awaits it (D-8). */
@@ -71,8 +68,10 @@ export interface SearchDeps {
   /** Puts one key into the tree's selection: `treeStore.selectNodeKey`, the only writer of the single QTree
    *  key (D-9). P4.4 deleted the view's own `selectNodeByKey`. */
   selectNodeKey: (key: string) => void;
-  /** The editor's dirty flag (P4.6's to own). */
-  hasContentChanged: () => boolean;
+  /** `useUnsavedChangesGuard()`'s `guard` — the shared unsaved-changes dialog `P4.5` extracted
+   *  (`src/features/note/useUnsavedChangesGuard.ts`). It stands in for the dirty check AND the dialog this
+   *  file used to write out itself, so the whole flow stays testable without Quasar being installed. */
+  guard: UnsavedChangesGuard;
   /** Writes a row's content into the editor (P4.6's to own). */
   loadRowContent: (row: Note) => void;
 }
@@ -169,7 +168,7 @@ export function iconForSuggestion(option: SuggestionItem): string {
  * ------------------------------------------------------------------ */
 
 export function useSearch(deps: SearchDeps) {
-  const { treeData, notesData, selectedNote, $q } = deps;
+  const { treeData, notesData, selectedNote, guard } = deps;
 
   /** `Browse.vue`'s `searchQuery` — the search box's model value. */
   const searchQuery = ref('');
@@ -219,32 +218,18 @@ export function useSearch(deps: SearchDeps) {
   };
 
   /**
-   * Open a note that came from a suggestion row, with the unsaved-changes guard in front of it — the
-   * same dialog `onRowClick` raises (`Browse.vue`), moved verbatim. P4.5 replaces this pair of bodies
-   * with the shared `useUnsavedChangesGuard()`.
+   * Open a note that came from a suggestion row, with the unsaved-changes guard in front of it.
+   *
+   * `P4.3` moved this out of `Browse.vue` verbatim, dialog copy and all, and `P4.5` replaced the inline
+   * dialog with the shared `guard()` — the same one `Browse.vue`'s `onRowClick` now runs through, so the
+   * ways of opening a note raise one dialog from one place. The action is still
+   * `deps.loadRowContent(row)` and nothing about the ordering changed.
    *
    * It is search's to move because the only call sites it has are the two note branches of
    * `onAutocompleteSelect` below.
    */
   const onRowClickFromSearch = (row: Note) => {
-    // Check for unsaved changes
-    if (deps.hasContentChanged()) {
-      $q.dialog({
-        title: 'Unsaved Changes',
-        message: 'You have unsaved changes. Do you want to discard them?',
-        persistent: true, // prevents closing by ESC or click-out
-        ok: { label: 'Discard' },
-        cancel: { label: 'Cancel' },
-      })
-        .onOk(() => {
-          deps.loadRowContent(row);
-        })
-        .onCancel(() => {
-          console.log('User rejected action due to unsaved changes.');
-        });
-    } else {
-      deps.loadRowContent(row);
-    }
+    guard(() => deps.loadRowContent(row));
   };
 
   /**

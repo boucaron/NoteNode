@@ -188,7 +188,8 @@ import { useRouter } from 'vue-router';
 import { useUserStore } from '../stores/userStore';
 
 /* 📌 Models */
-import { NoteNode } from '../models/NoteNode';
+// P4.5: `NoteNode` left with the node dialogs (src/features/node/useNodeDialogs.ts is what builds a new
+// `NoteNode` now); `loadNodeNodes` only hands the store whatever `NodeService.listActiveNodes` answered.
 import { Note } from '../models/Note';
 import { NoteAttachment } from '../models/NoteAttachment';
 // P4.1: the menu MODEL moved to src/features/ui/useMenu.ts - Browse no longer types the array itself.
@@ -212,6 +213,17 @@ import { useNotesStore } from '../stores/notesStore';
    suggestion list, its glyphs and the pick handler - moved to src/features/search/useSearch.ts.
    `SearchBar.vue` stays the renderer, and the five bindings the template passes it did not move. */
 import { useSearch } from '../features/search/useSearch';
+/* 📌 P4.5: the four NOTE dialogs and the three NODE dialogs - their visibility refs, their text inputs and
+   their handle/confirm/cancel handlers - moved to src/features/note/ + src/features/node/, and the three
+   hand-written copies of the "Unsaved Changes / Discard" dialog became one composable
+   (src/features/note/useUnsavedChangesGuard.ts). What the moved handlers still need from the editor is
+   declared by the consumer side (src/features/note/noteEditorPort.ts) and supplied by Browse.vue below,
+   which keeps owning vditorInstance / vditorContent / currentNote until P4.6 moves the editor itself. */
+import { useUnsavedChangesGuard } from '../features/note/useUnsavedChangesGuard';
+import { useNoteDialogs } from '../features/note/useNoteDialogs';
+import { useNoteRowSelection } from '../features/note/useNoteRowSelection';
+import { useNodeDialogs } from '../features/node/useNodeDialogs';
+import type { NoteEditorPort } from '../features/note/noteEditorPort';
 
 /* 📌 Markdown Editor (Vditor still works standalone) */
 import Vditor from 'vditor';
@@ -223,13 +235,17 @@ import { Notify } from 'quasar';
 
 import AboutDialog from '../components/AboutDialog.vue';
 import NetworkErrorDialog from '../components/NetworkErrorDialog.vue';
-import RenameNoteDialog from '../components/RenameNoteDialog.vue';
-import NewNoteDialog from '../components/NewNoteDialog.vue';
-import DeleteNoteDialog from '../components/DeleteNoteDialog.vue';
-import MoveNoteDialog from '../components/MoveNoteDialog.vue';
-import NewNodeDialog from '../components/NewNodeDialog.vue';
-import DeleteNodeDialog from '../components/DeleteNodeDialog.vue';
-import RenameNodeDialog from '../components/RenameNodeDialog.vue';
+// P4.5 (§E.1, "New home: `features/*/…Dialog.vue`"): the seven note/node dialogs follow the state and the
+// handlers they render into their feature folder. Browse.vue was their only importer, so these ten lines are
+// the whole import-side effect of the git mv; AboutDialog / NetworkErrorDialog / HistoryDialog /
+// AttachmentDialog stay in components/ (the last two are P4.7's).
+import RenameNoteDialog from '../features/note/RenameNoteDialog.vue';
+import NewNoteDialog from '../features/note/NewNoteDialog.vue';
+import DeleteNoteDialog from '../features/note/DeleteNoteDialog.vue';
+import MoveNoteDialog from '../features/note/MoveNoteDialog.vue';
+import NewNodeDialog from '../features/node/NewNodeDialog.vue';
+import DeleteNodeDialog from '../features/node/DeleteNodeDialog.vue';
+import RenameNodeDialog from '../features/node/RenameNodeDialog.vue';
 import AttachmentDialog from '../components/AttachmentDialog.vue';
 import HistoryDialog from '../components/HistoryDialog.vue';
 import DesktopLayout from '../components/DesktopLayout.vue';
@@ -282,7 +298,7 @@ export default defineComponent({
        `storeToRefs` hands the state back as refs, so every name the template above binds is the name it
        already had, and the two `Map<string, any>` declarations this block used to hold — `nodeMap` for the
        sidebar and `moveNoteNodeMap` for the Move-note dialog, two copies of the same tree, which is
-       defect **D-1** — are gone. `nodeSelected` is a getter over the index rather than a hand-maintained
+       defect **D-1** — are gone. `selectedNode` is a getter over the index rather than a hand-maintained
        ref, so it can no longer be a stale object after a `Node → Refresh`.
 
        `selectedKey` is still ONE node key (D-9, `P4.fix-4`): QTree builds its selected set as
@@ -292,19 +308,19 @@ export default defineComponent({
     const treeStore = useTreeStore();
     const notesStore = useNotesStore();
 
-    const {
-      roots: treeData,
-      selectedKey,
-      selectedNode: nodeSelected,
-      expandedKeys,
-      moveTargetKey,
-      moveTargetNode: moveNoteNodeSelected,
-    } = storeToRefs(treeStore);
+    /* P4.5: `selectedNode` and `moveTargetNode` are not destructured here any more — nothing in this file
+       reads them once the dialogs moved: the node dialogs ask `treeStore.selectedNode` and the Move dialog's
+       confirm asks `treeStore.moveTargetNode`. `moveTargetKey` stays because the dialog's tree binds it. */
+    const { roots: treeData, selectedKey, expandedKeys, moveTargetKey } = storeToRefs(treeStore);
 
     const { rows: notesData, selected: selectedNote } = storeToRefs(notesStore);
 
-    /* The note the editor is showing (P4.6's to move with the editor itself). */
-    const currentNote = ref();
+    /* The note the editor is showing (P4.6's to move with the editor itself).
+       P4.5 typed it: it was `ref()`, i.e. an implicit `any`, and it is the value the note dialogs and the
+       editor port both read. The initial value moves from `undefined` to `null`, which every reader already
+       treats the same way (`currentNote?.title` in both layouts, and the `!== null && !== undefined` guards
+       the note handlers spell out). */
+    const currentNote = ref<Note | null>(null);
 
     const user = ref('');
 
@@ -370,26 +386,13 @@ export default defineComponent({
     const networkErrorDialogVisible = ref(false);
     const networkErrorDialogMessage = ref('');
 
-    const renameNoteDialogVisible = ref(false);
-    const renameNoteInput = ref('');
+    // P4.5: the eleven dialog refs that used to sit here (renameNote/newNote/deleteNote/moveNote for the four
+    // note dialogs, newNode/deleteNode/renameNode for the three node ones) travel with the handlers that write
+    // them - src/features/note/useNoteDialogs.ts and src/features/node/useNoteDialogs.ts. The two dialogs this
+    // file still owns are the network-error one above and, further down, History + Attachments (P4.7's).
 
-    const newNoteDialogVisible = ref(false);
-    const newNoteInput = ref('');
-
-    const deleteNoteDialogVisible = ref(false);
-    const moveNoteDialogVisible = ref(false);
-
-    const newNodeDialogVisible = ref(false);
-    const newNodeInput = ref('');
-
-    const deleteNodeDialogVisible = ref(false);
-
-    const renameNodeDialogVisible = ref(false);
-    const renameNodeInput = ref('');
-
-    // nodeSelected / moveNoteNodeSelected / notesData / selectedNote (P4.4): declared once, above, from
-    // storeToRefs(treeStore) and storeToRefs(notesStore). They used to be three hand-kept declarations here
-    // plus two Map copies - the coupling the plan wrote as risk R5.
+    // notesData / selectedNote (P4.4): declared once, above, from storeToRefs(notesStore). They used to be two
+    // hand-kept declarations here plus two Map copies - the coupling the plan wrote as risk R5.
 
     // isDark (P4.2): declared once, in src/stores/uiStore.ts, and read through useLayoutPanels above.
     // It used to be a `ref(false)` here while HistoryDialog re-declared the same flag as a prop.
@@ -926,37 +929,12 @@ export default defineComponent({
       return false;
     };
 
-    /* P4.3: `onRowClickFromSearch` - the same unsaved-changes guard, raised for a note picked from a
-       suggestion row - moved with the search feature to src/features/search/useSearch.ts. Its only two
-       call sites were the two note branches of `onAutocompleteSelect`, which moved with it. */
-    const onRowClick = (_evt: Event, row: Note, index: number) => {
-      console.log('onRowClick row =', row, 'index =', index);
-
-      const applySelection = () => {
-        loadRowContent(row);
-        notesStore.selectRow(row);
-      };
-
-      if (hasContentChanged()) {
-        $q.dialog({
-          title: 'Unsaved Changes',
-          message: 'You have unsaved changes. Do you want to discard them?',
-          persistent: true,
-          ok: { label: 'Discard' },
-          cancel: { label: 'Cancel' },
-        })
-          .onOk(() => {
-            applySelection();
-          })
-          .onCancel(() => {
-            console.log('User rejected action due to unsaved changes.');
-          });
-      } else {
-        applySelection();
-      }
-    };
-
-    const loadRowContent = (rowData: any) => {
+    /* P4.5: `loadRowContent` is typed (it was `rowData: any` — the `:959` of the §A `any` row) and it is no
+       longer the only way a note gets opened: the row path, the search path, `findAndSelectNode` and the four
+       note dialogs all reach the editor through `src/features/note/noteEditorPort.ts`, which is also the seam
+       `P4.6` plugs `features/editor/useMarkdownEditor.ts` into. The body is unchanged, including the warning
+       it logs when it is handed nothing. */
+    const loadRowContent = (rowData: Note | null | undefined) => {
       if (!rowData) {
         console.warn('loadRowContent called with null or undefined rowData');
         return;
@@ -972,6 +950,41 @@ export default defineComponent({
       // Store current note
       currentNote.value = rowData;
     };
+
+    /* The one place the four-part editor check is spelled out (it used to be written out inside every note
+       handler, four times, and `P4.5` answers it once): `vditorInstance` live AND `currentNote` set, or no
+       note. `P4.6` implements this port instead of Browse.vue — which is the point of declaring it: the note
+       features never see `vditorInstance`, `vditorContent` or `vditorInstance.getValue()`. */
+    const noteEditor: NoteEditorPort = {
+      currentNote,
+      contentBaseline: vditorContent,
+      openNote: () =>
+        vditorInstance.value !== undefined &&
+        vditorInstance.value !== null &&
+        currentNote.value !== null &&
+        currentNote.value !== undefined
+          ? currentNote.value
+          : null,
+      writeContent: (content) => {
+        vditorInstance.value?.setValue(content);
+        vditorContent.value = vditorInstance.value?.getValue() ?? '';
+      },
+      loadRowContent,
+    };
+
+    /* P4.5: the guard. Three call sites wrote this dialog out by hand (`onRowClick` here, `handleMoveNote`
+       here, `onRowClickFromSearch` in `useSearch.ts`); all three now call this one function, and `P4.5a`
+       adds the fourth path that never had one — the notes table's selection checkbox (defect **D-5**).
+       `hasContentChanged` stays here because the editor is still owned here (P4.6); `useSearch` receives the
+       same `guard` this file does. */
+    const { guard } = useUnsavedChangesGuard({ $q, hasContentChanged });
+
+    /* P4.5: the row path (`@row-click`, bound in both layouts and passed up from them unchanged). */
+    const { onRowClick } = useNoteRowSelection({
+      notesStore,
+      guard,
+      editor: noteEditor,
+    });
 
     const handleSaveNote = () => {
       console.log('Save action triggered!');
@@ -1016,7 +1029,11 @@ export default defineComponent({
               // P4.4: `patchRow` is the `Object.assign` this call site used to do by hand on the row it
               // found in its own array - the rows belong to the notes store now, and it is the very objects
               // QTable is rendering, so the patch reaches the table the same way it did.
-              if (!notesStore.patchRow(currentNote.value.id, note)) {
+              // P4.5 typed `currentNote` (`Ref<Note | null>`), which is why the patch is keyed on `note.id`
+              // rather than re-reading `currentNote.value.id` inside the response callback: the narrowing the
+              // four-part check above establishes does not survive into a callback, and `note.id` is the id the
+              // request carried — the same value for every path the walk can reach.
+              if (!notesStore.patchRow(note.id, note)) {
                 console.error('After save - cannot find the row in the list to update...');
               }
             }
@@ -1040,490 +1057,19 @@ export default defineComponent({
       }
     };
 
-    const handleRenameNote = () => {
-      console.log('Rename action triggered!');
-      if (
-        vditorInstance.value !== undefined &&
-        vditorInstance.value !== null &&
-        currentNote.value !== null &&
-        currentNote.value !== undefined
-      ) {
-        // Set the rename input to the current title and show the rename dialog
-        renameNoteInput.value = currentNote.value.title;
-        renameNoteDialogVisible.value = true;
-      }
-    };
-
-    const confirmNoteRename = (newTitle: string) => {
-      renameNoteInput.value = newTitle;
-      console.log('Rename confirmed:', renameNoteInput.value);
-
-      if (!renameNoteInput.value.trim()) {
-        alert('The title cannot be empty!');
-        renameNoteDialogVisible.value = false;
-        return;
-      }
-
-      if (
-        vditorInstance.value !== undefined &&
-        vditorInstance.value !== null &&
-        currentNote.value !== null &&
-        currentNote.value !== undefined
-      ) {
-        const url = '/api/notes/' + currentNote.value.id + '/rename'; // /notes/{noteId}/rename
-        axios
-          .patch(url, {
-            newTitle: renameNoteInput.value,
-          })
-          .then(function (response) {
-            // handle success
-            console.log(response);
-            console.log('Success');
-            renameNoteDialogVisible.value = false;
-            if (response !== null && response !== undefined) {
-              const note: Note = {
-                id: currentNote.value.id,
-                title: renameNoteInput.value,
-                content: vditorContent.value, // we can rename before saving
-                createDate: currentNote.value.createDate,
-                parentNotenodeId: currentNote.value.parentNotenodeId,
-                active: currentNote.value.active,
-              };
-
-              if (!notesStore.patchRow(currentNote.value.id, note)) {
-                console.error('After save - cannot find the row in the list to update...');
-              }
-            }
-          })
-          .catch(function (error) {
-            renameNoteDialogVisible.value = false;
-            // handle error
-            console.error('Error ' + error);
-            networkErrorDialogMessage.value = 'URL was = ' + url + ' error = ' + error;
-            showNetworkErrorDialog();
-          })
-          .finally(function () {
-            // always executed
-          });
-      }
-    };
-
-    const cancelNoteRename = () => {
-      console.log('Rename canceled');
-      renameNoteDialogVisible.value = false;
-    };
-
-    const handleMoveNote = () => {
-      console.log('Move action triggered!');
-
-      // P4.4: the picked node lives on the tree store now, so it is cleared here — one place — instead of
-      // relying on a dialog-local collection that kept whatever the last move had picked. The dialog opens
-      // with nothing selected, which is what the user saw before too (the array-shaped key marked nothing).
-      treeStore.selectMoveTarget(null);
-
-      if (hasContentChanged()) {
-        $q.dialog({
-          title: 'Unsaved Changes',
-          message: 'You have unsaved changes. Do you want to discard them?',
-          persistent: true, // prevents closing by ESC or click-out
-          ok: { label: 'Discard' },
-          cancel: { label: 'Cancel' },
-        })
-          .onOk(() => {
-            if (
-              vditorInstance.value !== undefined &&
-              vditorInstance.value !== null &&
-              currentNote.value !== null &&
-              currentNote.value !== undefined
-            ) {
-              moveNoteDialogVisible.value = true;
-            }
-          })
-          .onCancel(() => {
-            console.log('User rejected action due to unsaved changes.');
-          });
-      } else {
-        if (
-          vditorInstance.value !== undefined &&
-          vditorInstance.value !== null &&
-          currentNote.value !== null &&
-          currentNote.value !== undefined
-        ) {
-          moveNoteDialogVisible.value = true;
-        }
-      }
-    };
-
-    const confirmMoveNote = () => {
-      console.log('ConfirmMoveNote triggered !');
-
-      if (currentNote.value !== null && currentNote.value !== undefined) {
-        // `moveNoteNodeSelected` is `treeStore.moveTargetNode`: a node read out of the one tree index, so
-        // the node this moves the note onto is a node the tree still has (D-1). The alert is unchanged.
-        const newParentId = moveNoteNodeSelected.value?.data.id;
-
-        if (!newParentId) {
-          alert('Please select a node on which to move !');
-          return;
-        }
-
-        console.log(
-          'Moving currentNote id = ' + currentNote.value.id + ' parent Id = ' + currentNote.value.parentNotenodeId,
-        );
-        console.log(' --> to moveNoteNodeSelected = ' + newParentId);
-
-        const url = '/api/notes/' + currentNote.value.id + '/move/' + newParentId;
-
-        axios
-          .patch(url)
-          .then(function (response) {
-            console.log('Move success:', response);
-
-            moveNoteDialogVisible.value = false;
-
-            if (response !== null && response !== undefined) {
-              // update local state
-              const note = notesStore.findRow(currentNote.value.id);
-
-              if (note) {
-                note.parentNotenodeId = newParentId;
-
-                if (note.id !== null) {
-                  // Select the parentNode in the UI and the moved note
-                  findAndSelectNode(newParentId, note.id);
-                } else {
-                  console.error('note.id is null');
-                }
-              } else {
-                console.error('After move - cannot find note in list to update...');
-              }
-            }
-          })
-          .catch(function (error) {
-            moveNoteDialogVisible.value = false;
-
-            console.error('Move error:', error);
-
-            networkErrorDialogMessage.value = 'URL was = ' + url + ' error = ' + error;
-
-            showNetworkErrorDialog();
-          })
-          .finally(function () {
-            // optional cleanup
-          });
-      }
-
-      moveNoteDialogVisible.value = false;
-    };
-
-    const cancelMoveNote = () => {
-      console.log('MoveNote canceled');
-      moveNoteDialogVisible.value = false;
-    };
-
-    const handleNewNote = () => {
-      console.log('NewNote action triggered!');
-      newNoteDialogVisible.value = true;
-    };
-
-    const confirmNewNote = (title: string) => {
-      newNoteInput.value = title;
-      console.log('NewNote confirmed:', newNoteInput.value);
-
-      if (!newNoteInput.value.trim()) {
-        alert('The title cannot be empty!');
-        newNoteDialogVisible.value = false;
-        return;
-      }
-      if (!nodeSelected.value || !nodeSelected.value.data || !nodeSelected.value.data.id) {
-        alert('Please select a node before');
-        return;
-      }
-
-      const note: Note = {
-        id: null,
-        title: newNoteInput.value,
-        content: '',
-        createDate: new Date().toISOString(),
-        parentNotenodeId: nodeSelected.value.data.id, //selected parent
-        active: true,
-      };
-
-      const url = '/api/notes';
-      axios
-        .post(url, note)
-        .then(function (response) {
-          // handle success
-          console.log(response);
-          console.log('Success');
-          if (response !== null && response !== undefined) {
-            // Map the response data into the correct Note structure
-            const createdNote: Note = {
-              id: response.data.id,
-              title: response.data.title,
-              content: response.data.content,
-              createDate: response.data.createDate,
-              parentNotenodeId: response.data.parentNotenodeId,
-              active: response.data.active,
-            };
-
-            // Add the created note to the notes list and select it (P4.4: two notesStore actions instead of
-            // rebuilding the array here)
-            notesStore.prependRow(createdNote);
-            notesStore.selectRow(createdNote);
-            currentNote.value = createdNote;
-
-            // Select the last note created
-            vditorInstance.value?.setValue(createdNote.content);
-            vditorContent.value = vditorInstance.value?.getValue() ? vditorInstance.value?.getValue() : '';
-            currentNote.value = createdNote;
-          }
-          newNoteDialogVisible.value = false;
-        })
-        .catch(function (error) {
-          newNoteDialogVisible.value = false;
-          // handle error
-          console.error('Error ' + error);
-          networkErrorDialogMessage.value = 'URL was = ' + url + ' error = ' + error;
-          showNetworkErrorDialog();
-        })
-        .finally(function () {
-          // always executed
-        });
-    };
-
-    const cancelNewNote = () => {
-      console.log('NewNote canceled');
-      newNoteDialogVisible.value = false;
-    };
-
-    const handleDeleteNote = () => {
-      console.log('Delete action triggered!');
-      if (
-        vditorInstance.value !== undefined &&
-        vditorInstance.value !== null &&
-        currentNote.value !== null &&
-        currentNote.value !== undefined
-      ) {
-        deleteNoteDialogVisible.value = true;
-      }
-    };
-
-    const confirmDeleteNote = async () => {
-      console.log('ConfirmDeleteNote triggered !');
-
-      if (!currentNote.value) return;
-
-      const noteId = currentNote.value.id;
-
-      try {
-        await NoteService.deleteNote(noteId);
-
-        console.log('Note deleted successfully!');
-
-        // remove from list (P4.4: notesStore.removeRow — the same "not found in local list" warning)
-        if (!notesStore.removeRow(noteId)) {
-          console.warn('Note not found in local list');
-        }
-
-        // reset editor state
-        vditorInstance.value?.setValue('');
-        vditorContent.value = '';
-
-        currentNote.value = null;
-      } catch (error: any) {
-        console.error('Error deleting note:', error);
-
-        networkErrorDialogMessage.value = `Error deleting note (id=${noteId})`;
-
-        networkErrorDialogVisible.value = true;
-      } finally {
-        deleteNoteDialogVisible.value = false;
-      }
-    };
-
-    const cancelDeleteNote = () => {
-      console.log('DeleteNote canceled');
-      deleteNoteDialogVisible.value = false;
-    };
-
-    /* Dead code `P4.4` deletes while it owns this area (the grep is the evidence, gotcha G38's rule):
-       - `rebuildNodeMap` was already a commented-out helper referencing `nodeMap`;
-       - `computeBreadcrumb()` / `breadcrumbItems` had no consumer: `grep -n "breadcrumb" src/views/Browse.vue`
-         found the definition and the `return { … }` entry only, never the template — it is a PrimeVue-era
-         `Breadcrumb` model Quasar never rendered, and it was the last reader of `nodeMap`'s `parentId` walk.
-       Deleting them is also what makes the `any` on their labels disappear. */
-
-    const handleNewNode = () => {
-      console.log('NewNode ');
-      newNodeDialogVisible.value = true;
-    };
-
-    const cancelNewNode = () => {
-      console.log('NewNode canceled');
-      newNodeDialogVisible.value = false;
-    };
-
-    /**
-     * `updateNewNodeAppendChild` moved to `treeOps.insertNodeIntoTree` (via `treeStore.insertNode`): the
-     * index write, the "Tree corruption: parent not found" guard and the **unshift** into the parent's
-     * children (or the root list) are the same three steps, in the same order, in one atomic operation the
-     * index and the tree can never drift apart from.
-     */
-    const confirmNewNode = async (title: string) => {
-      const name = title?.trim();
-
-      if (!name) {
-        alert('The name cannot be empty!');
-        return;
-      }
-
-      const parent = nodeSelected.value ? nodeSelected.value.key : null;
-
-      const node: NoteNode = {
-        id: null,
-        name,
-        parentId: parent,
-        createDate: new Date().toISOString(),
-        active: true,
-      };
-
-      try {
-        const created = await NodeService.createNode(node);
-
-        if (!created?.id) return;
-
-        node.id = created.id;
-
-        treeStore.insertNode(node, parent);
-      } catch (error) {
-        console.error('Error creating node:', error);
-
-        networkErrorDialogMessage.value = `Failed to create node`;
-
-        showNetworkErrorDialog();
-      } finally {
-        newNodeDialogVisible.value = false;
-      }
-    };
-
-    const handleRenameNode = () => {
-      console.log('RenameNode');
-      if (nodeSelected.value !== null && nodeSelected.value !== undefined) {
-        /* D-12 (found by P4.4's typed tree model, closed here). The dialog is supposed to open prefilled
-           with the node's name and it never once has: a tree node carries `label` plus `data.name` and has
-           never carried a top-level `name`, so the only thing this could read was a literal empty string.
-           `QTreeNode`'s index signature (`Record<string, any>`, quasar/dist/types/api/qtree.d.ts) is the
-           whole reason a `.name` on it compiled for its entire life. The prefill mechanism inside
-           `RenameNodeDialog` (watch `modelValue` → `props.title`) always worked; it was this line that fed
-           it nothing.
-
-           `label` is the name: `toTreeNode()` copies `NoteNode.name` into it, and
-           `treeStore.renameNodeLabel` writes BOTH `label` and `data.name` on the object the index and the
-           tree share — so a rename is reflected the next time the dialog opens. `treeStore.test.ts` pins the
-           model facts (a node has a `label`, has no top-level `name`, and a rename reaches both halves). */
-        renameNodeInput.value = nodeSelected.value.label;
-        renameNodeDialogVisible.value = true;
-      }
-    };
-
-    const cancelNodeRename = () => {
-      console.log('RenameNode canceled');
-      renameNodeDialogVisible.value = false;
-    };
-
-    /**
-     * `updateTreeNodeField` moved to `treeOps.renameNodeInTree` (via `treeStore.renameNodeLabel`): the two
-     * writes are the same (`label` for the rendered tree, `data.name` for the model behind it) and they run
-     * on the object the tree is holding, because the index and the tree share node identity.
-     */
-    const confirmNodeRename = async (title: string) => {
-      const newTitle = title?.trim();
-
-      if (!newTitle) {
-        alert('The title cannot be empty!');
-        return;
-      }
-
-      const node = nodeSelected.value;
-
-      if (!node?.data?.id) {
-        console.warn('No node selected or invalid node');
-        return;
-      }
-
-      const nodeId = node.data.id;
-
-      console.log('Rename confirmed:', newTitle);
-
-      try {
-        await NodeService.renameNode(nodeId, newTitle);
-
-        console.log('Rename success');
-
-        // update the one tree — the sidebar and the Move-note dialog read the same object
-        treeStore.renameNodeLabel(nodeId, newTitle);
-      } catch (error) {
-        console.error('Rename error:', error);
-
-        networkErrorDialogMessage.value = `Failed to rename node (id=${nodeId})`;
-
-        showNetworkErrorDialog();
-      } finally {
-        renameNodeDialogVisible.value = false;
-      }
-    };
-
-    const handleDeleteNode = () => {
-      deleteNodeDialogVisible.value = true;
-    };
-
-    const cancelDeleteNode = () => {
-      console.log('DeleteNode canceled');
-      deleteNodeDialogVisible.value = false;
-    };
-
-    const confirmDeleteNode = async () => {
-      console.log('ConfirmDeleteNode triggered');
-
-      const node = nodeSelected.value;
-
-      if (!node) return;
-
-      // The `typeof node === 'string'` branch this line used to have was dead code: `nodeSelected` is
-      // `treeStore.selectedNode`, a getter over the index, and the only writer of `selectedKey` puts a key
-      // in it. Nothing ever put a bare string in here.
-      const key = node.key;
-
-      if (!key) return;
-
-      if (!treeStore.selectedNode) {
-        console.error('Node not found in the tree index:', key);
-        return;
-      }
-
-      try {
-        await NodeService.deleteNode(key);
-
-        console.log('Node deleted successfully');
-
-        // P4.4: one call replaces `TreeService.removeNode({ key, parentId, treeData, nodeMap })` plus
-        // `nodeMap.delete(key)` plus `nodeSelected.value = null`. treeOps splices the node out of its
-        // parent's children (or out of the root list) and out of the index; treeStore clears the selection
-        // when the node that disappears IS the selected one — and the move target too, which is the D-1
-        // bug the Move-note dialog used to be able to keep.
-        treeStore.removeNode(key);
-      } catch (error) {
-        console.error('Delete error:', error);
-
-        networkErrorDialogMessage.value = `Error deleting node: ${String(error)}`;
-
-        networkErrorDialogVisible.value = true;
-      } finally {
-        deleteNodeDialogVisible.value = false;
-      }
-    };
-
+    /* P4.5 (docs/P4-PLAN.md §E.1): everything this region used to hold — the four note dialogs' handlers
+       (`handleRenameNote` / `confirmNoteRename` / `cancelNoteRename`, `handleMoveNote` / `confirmMoveNote` /
+       `cancelMoveNote`, `handleNewNote` / `confirmNewNote` / `cancelNewNote`, `handleDeleteNote` /
+       `confirmDeleteNote` / `cancelDeleteNote`), the three node dialogs' handlers (`handleNewNode` /
+       `confirmNewNode` / `cancelNewNode`, `handleRenameNode` / `confirmNodeRename` / `cancelNodeRename`,
+       `handleDeleteNode` / `confirmDeleteNode` / `cancelDeleteNode`), the eleven dialog refs they write and the
+       historical note about the dead code `P4.4` deleted — moved verbatim to
+       src/features/note/useNoteDialogs.ts and src/features/node/useNodeDialogs.ts, with their bodies, their
+       `alert()` copy, their `console` lines and their order of store writes unchanged. Those two files carry
+       the two deviations (the note writes go onto `NoteService`, and a handler reads the note once through the
+       editor port). They are called below, at the end of this setup, because their deps include
+       `findAndSelectNode`; `handleSaveNote` above is the exception — docs/P4-PLAN.md §A assigns the editor
+       save path to `P4.6`, which is also why this file still imports axios. */
     const formatShortDate = (createDate: Date) => {
       const d = new Date(createDate);
       const dShort = d.toISOString().split('T')[0];
@@ -1558,22 +1104,25 @@ export default defineComponent({
 
        What stayed here then and what is here now: `treeData` / `notesData` / `selectedNote` / `selectedKey`
        are P4.4's store refs (`storeToRefs`), the `onNodeSelect` wiring below is the one place the tree and
-       the notes list are joined, `hasContentChanged` and `loadRowContent` are still the editor's (P4.6), and
-       the unsaved-changes dialog they raise becomes useUnsavedChangesGuard() in P4.5. Unlike the menu in
-       P4.1, this call sits *below* every handler it passes, so the references are direct - no thunks needed.
-       `useSearch.test.ts` drives the same wiring with fakes, including the "load the parent node, then open
-       the note" flow. */
+       the notes list are joined, `hasContentChanged` / `loadRowContent` / the editor refs are still the
+       editor's (P4.6), and the unsaved-changes dialog they raise became `useUnsavedChangesGuard()` in `P4.5`:
+       `useSearch` now receives the very `guard` this file hands to the row path, so one dialog copy serves
+       both features. Unlike the menu in P4.1, this call sits *below* every handler it passes, so the
+       references are direct - no thunks needed. `useSearch.test.ts` drives the same wiring with fakes, and
+       since P4.5 those fakes feed a REAL guard (`useUnsavedChangesGuard` over the test's fake `$q`), which is
+       the rung that proves the merge kept the copy: its dialog-text pins were not touched. */
 
     const { searchQuery, filteredSuggestions, onAutocompleteSearch, onAutocompleteSelect, getIcon } = useSearch({
       treeData,
       notesData,
       selectedNote,
-      $q,
       onNodeSelect,
       // P4.4: `selectNodeByKey` (which wrote the local `selectedKey` ref) is gone - the tree store's action
       // is the only writer of that one key, which is what keeps it the single key QTree reads (D-9).
       selectNodeKey: (nodeKey) => treeStore.selectNodeKey(nodeKey),
-      hasContentChanged,
+      // P4.5: the shared guard replaced the `$q` + `hasContentChanged` pair `useSearch` used to write the
+      // dialog with.
+      guard,
       loadRowContent,
     });
 
@@ -1645,6 +1194,60 @@ export default defineComponent({
       // 3. directly call row click (no fake event)
       onRowClick({} as Event, row, notesStore.rows.indexOf(row));
     };
+
+    /* P4.5: the two dialog composables, called at the END of this setup because their deps include
+       `findAndSelectNode` above (the move path re-opens the moved note through the row path) and, for the note
+       half, the editor port and the guard. The 19 menu entries at the top of this setup stay thunks exactly as
+       they were in P4.1 — the menu is built while these handlers are still below it, and nothing is looked up
+       until a click. Every name the `return { … }` block hands the template is the name it already had (the
+       `TS18004` trap of gotcha G39 is what happens when one is dropped). */
+    const {
+      renameNoteDialogVisible,
+      renameNoteInput,
+      handleRenameNote,
+      confirmNoteRename,
+      cancelNoteRename,
+      newNoteDialogVisible,
+      newNoteInput,
+      handleNewNote,
+      confirmNewNote,
+      cancelNewNote,
+      deleteNoteDialogVisible,
+      handleDeleteNote,
+      confirmDeleteNote,
+      cancelDeleteNote,
+      moveNoteDialogVisible,
+      handleMoveNote,
+      confirmMoveNote,
+      cancelMoveNote,
+    } = useNoteDialogs({
+      guard,
+      treeStore,
+      notesStore,
+      editor: noteEditor,
+      findAndSelectNode,
+      showNetworkError: showNetworkErrorDialog,
+    });
+
+    const {
+      newNodeDialogVisible,
+      newNodeInput,
+      handleNewNode,
+      confirmNewNode,
+      cancelNewNode,
+      renameNodeDialogVisible,
+      renameNodeInput,
+      handleRenameNode,
+      confirmNodeRename,
+      cancelNodeRename,
+      deleteNodeDialogVisible,
+      handleDeleteNode,
+      confirmDeleteNode,
+      cancelDeleteNode,
+    } = useNodeDialogs({
+      treeStore,
+      showNetworkError: showNetworkErrorDialog,
+    });
 
     return {
       searchQuery,

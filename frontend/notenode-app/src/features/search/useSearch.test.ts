@@ -7,9 +7,12 @@ import {
   iconForSuggestion,
   matchNotesByTitle,
   useSearch,
-  type QuasarApi,
   type SearchDeps,
 } from './useSearch';
+// P4.5: the unsaved-changes dialog is no longer written inside `useSearch.ts` - the feature takes the
+// shared `guard`. The fake `$q` below therefore feeds a REAL `useUnsavedChangesGuard`, so this file drives
+// the real guard inside the real search flow instead of a copy of it.
+import { useUnsavedChangesGuard, type QuasarApi } from '../note/useUnsavedChangesGuard';
 // Vite `?raw` imports (the pattern `src/api/client.test.ts` and `useLayoutPanels.test.ts` established):
 // the source text of the file P4.3 emptied IS the evidence. No `node:fs` - no @types/node in this project.
 import browseSource from '../../views/Browse.vue?raw';
@@ -169,11 +172,15 @@ const makeDeps = (
     },
   } as unknown as QuasarApi;
 
+  const { guard } = useUnsavedChangesGuard({
+    $q,
+    hasContentChanged: () => options.dirty === true,
+  });
+
   const deps: SearchDeps = {
     treeData,
     notesData,
     selectedNote,
-    $q,
     onNodeSelect:
       options.lateNodeLoad === true
         ? async (key) => {
@@ -193,7 +200,7 @@ const makeDeps = (
     selectNodeKey: (key) => {
       calls.push(`selectNodeKey:${String(key)}`);
     },
-    hasContentChanged: () => options.dirty === true,
+    guard,
     loadRowContent: (row) => {
       calls.push(`loadRowContent:${String(row.id)}`);
     },

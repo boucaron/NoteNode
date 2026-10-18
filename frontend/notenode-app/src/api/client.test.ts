@@ -5,6 +5,7 @@ import { apiClient } from './client';
 import { AttachmentService } from './endpoints/attachmentService';
 import { NodeService } from './endpoints/nodeService';
 import { NoteService } from './endpoints/noteService';
+import type { Note } from '../models/Note';
 import type { NoteNode } from '../models/NoteNode';
 // Vite `?raw` imports (typed by src/vite-env.d.ts -> vite/client): the sources P4.0e was not allowed to
 // touch are read as text, so the source text itself is the evidence. No `node:fs` on purpose - this
@@ -12,6 +13,11 @@ import type { NoteNode } from '../models/NoteNode';
 import apiClientSource from './client?raw';
 import browseSource from '../views/Browse.vue?raw';
 import historyDialogSource from '../components/HistoryDialog.vue?raw';
+// P4.5: the files the note/node dialogs moved into. They are read here for the same reason Browse.vue is:
+// "the axios site is removed by the PR that owns it" (docs/P4-PLAN.md §A) is a claim about source text, and
+// the count of files that still import axios is what proves it.
+import noteFeatureSource from '../features/note/useNoteDialogs?raw';
+import nodeFeatureSource from '../features/node/useNodeDialogs?raw';
 
 /*
  * P4.0e - why this test exists.
@@ -73,6 +79,15 @@ const testNode: NoteNode = {
   active: true,
 };
 
+const testNote: Note = {
+  id: 'note-1',
+  title: 'P45 test note',
+  content: 'body',
+  parentNotenodeId: 'parent-1',
+  createDate: null,
+  active: true,
+};
+
 beforeEach(() => {
   recorded = [];
   apiClient.defaults.adapter = recordingAdapter;
@@ -112,6 +127,11 @@ describe('the client-side request paths are byte-identical to the pre-client one
     await NodeService.listActiveNodes();
     await NoteService.getNotesByParent('parent-1');
     await NoteService.deleteNote('note-1');
+    // P4.5 moved these three out of Browse.vue's raw axios calls (the New / Rename / Move note dialogs).
+    // They are the same three requests, prefix dropped because the client supplies it (D16/G44).
+    await NoteService.saveNote(testNote);
+    await NoteService.renameNote('note-1', 'P45 renamed');
+    await NoteService.moveNote('note-1', 'parent-1');
     // moved here by P4.3 from Browse.vue's raw axios call, which spelled the prefix out in full
     await NoteService.searchNotes('documentation');
     // src/router/index.ts guard - moved onto the client by P4.0e, `/check-auth` with no prefix
@@ -125,6 +145,9 @@ describe('the client-side request paths are byte-identical to the pre-client one
       '/api/notenodes/active',
       '/api/notes/parent/parent-1',
       '/api/notes/note-1',
+      '/api/notes',
+      '/api/notes/note-1/rename',
+      '/api/notes/note-1/move/parent-1',
       '/api/notes/search?query=documentation',
       '/api/check-auth',
     ]);
@@ -137,28 +160,22 @@ describe('the client-side request paths are byte-identical to the pre-client one
       'get',
       'get',
       'delete',
+      'post',
+      'patch',
+      'patch',
       'get',
       'get',
     ]);
     // withCredentials must be ON because the client says so - the router guard used to pass it per call
     // and no longer does. (For a same-origin request it is a no-op either way; that is why P4 can make
     // it a default without changing behaviour.)
-    expect(recorded.map((entry) => entry.withCredentials)).toEqual([
-      true,
-      true,
-      true,
-      true,
-      true,
-      true,
-      true,
-      true,
-      true,
-    ]);
+    expect(recorded.map((entry) => entry.withCredentials)).toHaveLength(12);
+    expect(recorded.every((entry) => entry.withCredentials === true)).toBe(true);
   });
 });
 
-describe('what P4 has not moved yet is still raw axios - and what P4.3 moved is proven moved', () => {
-  it('Browse.vue still has its 4 remaining raw-axios call sites, prefixes included, no client import', () => {
+describe('what P4 has not moved yet is still raw axios - and what P4.3 / P4.5 moved is proven moved', () => {
+  it('Browse.vue keeps ONE raw-axios call site (the editor save, P4.6s) and the dialog text it shows', () => {
     const source = browseSource;
 
     expect(source).toContain("import axios from 'axios';");
@@ -166,9 +183,36 @@ describe('what P4 has not moved yet is still raw axios - and what P4.3 moved is 
     expect(urlLiterals(source)).toEqual([
       // not a request: this one is the text of the "tree could not load" dialog
       "'/api/notenodes/active'",
+      // the editor save path (`handleSaveNote`), which docs/P4-PLAN.md §A assigns to P4.6
       "'/api/notes'",
-      "'/api/notes/' + currentNote.value.id + '/rename'",
-      "'/api/notes/' + currentNote.value.id + '/move/' + newParentId",
+    ]);
+  });
+
+  it('P4.5 took the three note-dialog writes out of Browse.vue, so those literals are gone from it', () => {
+    const renamed = ['/api/notes/', "' + currentNote.value.id + '/rename"].join('');
+    const moved = ['/api/notes/', "' + currentNote.value.id + '/move/"].join('');
+
+    expect(browseSource).not.toContain(renamed);
+    expect(browseSource).not.toContain(moved);
+    expect(browseSource).not.toContain('axios.patch');
+    expect(browseSource).not.toContain('axios.post');
+  });
+
+  it('...and the files they moved into import no client and no axios: they call NoteService', () => {
+    expect(noteFeatureSource).not.toContain('../api/client');
+    expect(nodeFeatureSource).not.toContain('../api/client');
+
+    const axiosFrom = ['from', "'axios'"].join(' ');
+
+    expect(noteFeatureSource).not.toContain(axiosFrom);
+    expect(nodeFeatureSource).not.toContain(axiosFrom);
+
+    // The URIs that still appear literally in the note feature are the text of the network-error dialog, not
+    // requests - the same distinction P4.4 recorded for the one that stayed in Browse.vue. The requests those
+    // handlers make are composed above, through NoteService.
+    expect(urlLiterals(noteFeatureSource)).toEqual([
+      "'/api/notes/' + note.id + '/rename'",
+      "'/api/notes/' + currentNote.id + '/move/' + newParentId",
       "'/api/notes'",
     ]);
   });
@@ -187,9 +231,14 @@ describe('what P4 has not moved yet is still raw axios - and what P4.3 moved is 
     expect(urlLiterals(source)).toEqual(["'/api/notesHistory/' + selectedNote.value[0].id"]);
   });
 
-  it('src/api/** is the only place that imports axios besides the two files P4.5/P4.7 still own', () => {
-    const sources = [apiClientSource, browseSource, historyDialogSource];
+  it('src/api/** is the only place that imports axios, apart from the two files P4.6 and P4.7 still own', () => {
+    // The files OUTSIDE src/api that P4 has not finished yet. P4.5 removed the note dialogs' sites, so what is
+    // left is Browse.vue's editor save (P4.6) and HistoryDialog's history request (P4.7) - and nothing else.
+    const outsideApi = [browseSource, historyDialogSource, noteFeatureSource, nodeFeatureSource];
+    const axiosFrom = ['from', "'axios'"].join(' ');
 
-    expect(sources.filter((source) => source.includes("from 'axios'"))).toHaveLength(3);
+    expect(outsideApi.filter((source) => source.includes(axiosFrom))).toHaveLength(2);
+    // src/api/client.ts is the one legal home, and it is the only axios import inside src/api/**
+    expect(apiClientSource).toContain(axiosFrom);
   });
 });

@@ -146,7 +146,13 @@ export default defineComponent({
     },
     selectedNote: Array as PropType<Note[]>,
 
-    currentNote: Object,
+    /* P4.5: `Object` -> `Object as PropType<Note | null>` (the same retype as in DesktopLayout.vue): a
+       loose Object prop widens to `Record<string, any> | undefined`, which `Note | null` is not
+       assignable to. */
+    currentNote: {
+      type: Object as PropType<Note | null>,
+      default: null,
+    },
 
     // P3.3: `editorClass` / `assistantClass` are gone - nothing ever passed them and nothing
     // read them (same change as in DesktopLayout.vue).

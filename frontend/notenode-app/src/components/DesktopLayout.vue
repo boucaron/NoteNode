@@ -168,7 +168,13 @@ export default defineComponent({
     },
     selectedNote: Array as PropType<Note[]>,
 
-    currentNote: Object,
+    /* P4.5: was a loose `Object` (Quasar's `Record<string, any>`), which accepted anything. `Browse` now
+       types its `currentNote` ref as `Note | null`, and a plain `Object` prop cannot express `null` -
+       typecheck refused the binding. Same retype in MobileLayout.vue. */
+    currentNote: {
+      type: Object as PropType<Note | null>,
+      default: null,
+    },
 
     // P3.3: the old `editorClass: String` / `assistantClass: String` props are gone. Nothing
     // passed them and nothing read them - the layout styling is decided inside this component

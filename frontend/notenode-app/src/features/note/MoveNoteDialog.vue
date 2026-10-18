@@ -31,7 +31,7 @@
 <script lang="ts">
 import { defineComponent, computed, PropType } from 'vue';
 
-import type { AppTreeNode } from '../models/TreeNode';
+import type { AppTreeNode } from '../../models/TreeNode';
 
 /**
  * P4.4 — the Move-note dialog reads **the sidebar's tree** (docs/P4-PLAN.md §E.1, the `P4.4` row: "this

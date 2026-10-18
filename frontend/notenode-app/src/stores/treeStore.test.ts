@@ -7,8 +7,13 @@ import type { AppTreeNode } from '../models/TreeNode';
 // Vite `?raw` imports (the pattern src/api/client.test.ts and useSearch.test.ts established): for D-1 the
 // question is which array each view is handed, and the source text is what answers it. No `node:fs`.
 import browseSource from '../views/Browse.vue?raw';
-import moveNoteDialogSource from '../components/MoveNoteDialog.vue?raw';
-import renameNodeDialogSource from '../components/RenameNodeDialog.vue?raw';
+// P4.5: the Move-note dialog and the Rename-node dialog moved with the handlers that drive them
+// (src/features/note/ and src/features/node/), and the prefill line this file pins for **D-12** moved with
+// its handler into src/features/node/useNodeDialogs.ts. Only the import paths follow the move; the assertions
+// are the ones P4.4/P4.4c wrote, on their new home.
+import moveNoteDialogSource from '../features/note/MoveNoteDialog.vue?raw';
+import renameNodeDialogSource from '../features/node/RenameNodeDialog.vue?raw';
+import nodeDialogsSource from '../features/node/useNodeDialogs?raw';
 import desktopLayoutSource from '../components/DesktopLayout.vue?raw';
 import mobileLayoutSource from '../components/MobileLayout.vue?raw';
 
@@ -467,14 +472,19 @@ describe('D-12: the Rename-node dialog preffills from the one tree model', () =>
     expect((node as unknown as Record<string, unknown>).name).toBeUndefined();
   });
 
-  it('Browse.vue has exactly one prefill assignment and it reads the label', () => {
-    const assignments = [...browseSource.matchAll(/^\s*renameNodeInput\.value = .*$/gm)].map((match) =>
+  it('the handler has exactly one prefill assignment and it reads the label', () => {
+    const assignments = [...nodeDialogsSource.matchAll(/^\s*renameNodeInput\.value = .*$/gm)].map((match) =>
       match[0].trim(),
     );
 
-    expect(assignments).toEqual(['renameNodeInput.value = nodeSelected.value.label;']);
-    expect(browseSource).not.toContain('nodeSelected.value.name');
+    // The text changed only because the `nodeSelected` alias died with Browse.vue's local refs (P4.4 put the
+    // selection on the store, P4.5 moved the handler): the expression is still "the selected node's label".
+    expect(assignments).toEqual(['renameNodeInput.value = node.label;']);
+    // the defect was reading a top-level `name` off a tree node: no handler in this file does
+    expect(nodeDialogsSource).not.toContain('node.name');
+    // and the value still reaches the dialog through the template binding Browse.vue kept
     expect(browseSource).toContain(':title="renameNodeInput"');
+    expect(browseSource).not.toContain('nodeSelected.value.name');
   });
 
   it('the dialog half was already right, and this fix did not touch it: it prefills from the title prop, on open', () => {
@@ -500,9 +510,9 @@ describe('D-12: the Rename-node dialog preffills from the one tree model', () =>
 
   it('the prefill sits inside the "a node is selected" guard, so it can never read a missing selection', () => {
     // sliced from the handler, so the pins are about THIS handler and not about a similar line elsewhere
-    const handler = browseSource.slice(browseSource.indexOf('const handleRenameNode = () => {'));
-    const guard = handler.indexOf('if (nodeSelected.value !== null');
-    const prefill = handler.indexOf('renameNodeInput.value = nodeSelected.value.label;');
+    const handler = nodeDialogsSource.slice(nodeDialogsSource.indexOf('const handleRenameNode = () => {'));
+    const guard = handler.indexOf('if (node !== null && node !== undefined)');
+    const prefill = handler.indexOf('renameNodeInput.value = node.label;');
     const openDialog = handler.indexOf('renameNodeDialogVisible.value = true;', prefill);
 
     expect(guard).toBeGreaterThan(-1);
