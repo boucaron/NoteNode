@@ -547,6 +547,25 @@ describe('useSearch: the unsaved-changes guard in front of opening a note', () =
   });
 });
 
+/* ------------------------------------------------------------------ *
+ * D-6, found by the user during the P4.3 browser check: the dropdown stayed open after a pick.
+ * Source-text proof only (the pattern useLayoutPanels.test.ts uses for template bindings): what actually
+ * closes the menu is the browser check, this only pins that the menu is a controlled one.
+ * ------------------------------------------------------------------ */
+
+describe("D-6: SearchBar's q-menu is a controlled menu", () => {
+  it('it has a model at all (it used to have none, which is why nothing ever closed it)', () => {
+    expect(searchBarSource).toContain('<q-menu v-if="filteredSuggestions.length > 0" v-model="suggestionsOpen">');
+    expect(searchBarSource).toContain('const suggestionsOpen = ref(false);');
+  });
+
+  it('typing opens it and picking a row closes it', () => {
+    // the two assignments, in the two handlers the component exposes to the template
+    expect(searchBarSource).toContain('suggestionsOpen.value = true');
+    expect(searchBarSource).toContain('suggestionsOpen.value = false');
+  });
+});
+
 describe('what P4.3 moved is gone from Browse.vue, and what the template binds did not move', () => {
   it('the view no longer declares any moved member', () => {
     for (const declaration of [
