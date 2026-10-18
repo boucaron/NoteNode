@@ -1,9 +1,11 @@
 import { ref, type Ref } from 'vue';
-import type { QTreeNode, useQuasar } from 'quasar';
+import type { useQuasar } from 'quasar';
 
 import { NoteService } from '../../api/endpoints/noteService';
+import { findNodeByKey } from '../tree/treeOps';
 import type { Note } from '../../models/Note';
 import type { SuggestionItem } from '../../models/SuggestionItem';
+import type { AppTreeNode } from '../../models/TreeNode';
 
 /**
  * P4.3 — the search feature of `/browse`, moved out of `Browse.vue` (docs/P4-PLAN.md §E.1).
@@ -14,9 +16,15 @@ import type { SuggestionItem } from '../../models/SuggestionItem';
  * (`v-model`, `:filtered-suggestions`, `:get-icon`, `@search`, `@select`) are the same five names, so
  * not one binding in the template moved.
  *
- * Two things this file deliberately does NOT own, because the plan gives them to a later PR:
- *  - the tree and the notes list (`treeData` / `notesData` / `selectedNote` / `selectedKeys` and
- *    `onNodeSelect`) are P4.4's (`treeStore` + `notesStore` + `treeOps`);
+ * P4.4a (D-7) touched three things in this file and nothing else: every tree handle here is the app's own
+ * `AppTreeNode` instead of Quasar's `QTreeNode`; the tree branch of `onAutocompleteSelect` asks for
+ * `node.key` in **both** calls (it used to read an `id` member no tree node ever had — see below);
+ * and `findNodeById` is deleted in favour of `treeOps.findNodeByKey`, because a tree may have one lookup
+ * function, in the module that owns trees.
+ *
+ * Two things this file still does NOT own, because the plan gives them to a later PR:
+ *  - the tree and the notes list (`treeData` / `notesData` / `selectedNote` / `onNodeSelect`) are P4.4's
+ *    (`treeStore` + `notesStore` + `treeOps`) and arrive as refs, not as copies;
  *  - the editor behind `hasContentChanged` / `loadRowContent` is P4.6's, and the unsaved-changes dialog
  *    below is P4.5's (`useUnsavedChangesGuard()`).
  *
@@ -45,18 +53,23 @@ import type { SuggestionItem } from '../../models/SuggestionItem';
 export type QuasarApi = ReturnType<typeof useQuasar>;
 
 export interface SearchDeps {
-  /** The tree the search filters. Owned by P4.4's `treeStore`. */
-  treeData: Ref<QTreeNode[]>;
-  /** The notes of the node currently open — the "already loaded" half of the suggestion list. P4.4's. */
+  /** The tree the search filters — `treeStore.roots`, the very array the sidebar renders (P4.4). Typed as
+   *  the app's model now: `AppTreeNode` is assignable to what `<q-tree>` reads, and a node here has ONE
+   *  handle, `key` (D-7). */
+  treeData: Ref<AppTreeNode[]>;
+  /** The notes of the node currently open — the "already loaded" half of the suggestion list.
+   *  `notesStore.rows`. */
   notesData: Ref<Note[]>;
-  /** Selection state of the notes table, written by the note branches below. P4.4's `notesStore`. */
+  /** Selection state of the notes table, written by the note branches below. `notesStore.selected`. */
   selectedNote: Ref<Note[]>;
   /** Quasar's API, for the unsaved-changes dialog. */
   $q: QuasarApi;
-  /** Loads a node's notes into the table. Browse's `onNodeSelect` until P4.4 owns it. It is async and its
-   *  tail writes `notesData` AND clears `selectedNote`, which is why the FTS branch below awaits it. */
+  /** Loads a node's notes into the table (`Browse.vue`'s handler, which now lands on `treeStore` +
+   *  `notesStore`). It is async and its tail writes `notesData` AND clears `selectedNote`, which is why the
+   *  FTS branch below awaits it (D-8). */
   onNodeSelect: (key: string | null) => void | Promise<void>;
-  /** Puts one key into the tree's selection. Browse's `selectNodeByKey` until P4.4 owns it. */
+  /** Puts one key into the tree's selection: `treeStore.selectNodeKey`, the only writer of the single QTree
+   *  key (D-9). P4.4 deleted the view's own `selectNodeByKey`. */
   selectNodeKey: (key: string) => void;
   /** The editor's dirty flag (P4.6's to own). */
   hasContentChanged: () => boolean;
@@ -80,10 +93,10 @@ export interface SearchDeps {
  * lists the whole tree. That is the behaviour the walk relies on when it clears the box, so it is pinned
  * here rather than "fixed".
  */
-export function findMatchingNodes(nodes: QTreeNode[], query: string): QTreeNode[] {
+export function findMatchingNodes(nodes: AppTreeNode[], query: string): AppTreeNode[] {
   const needle = query.toLowerCase();
 
-  return nodes.flatMap((node): QTreeNode[] => {
+  return nodes.flatMap((node): AppTreeNode[] => {
     const matches = (node.label ?? '').toLowerCase().includes(needle);
 
     // If the node itself matches, return it
@@ -97,7 +110,7 @@ export function findMatchingNodes(nodes: QTreeNode[], query: string): QTreeNode[
     }
 
     // Return an empty array if there are no matches
-    return [] as QTreeNode[];
+    return [] as AppTreeNode[];
   });
 }
 
@@ -113,7 +126,7 @@ export function matchNotesByTitle(notes: Note[], query: string): Note[] {
  * that are already loaded (green rows, `loaded: true`), then the backend FTS hits (`loaded: false`, the
  * rows that still have to load their owning node).
  */
-export function buildSuggestions(params: { tree: QTreeNode[]; notes: Note[]; fts: Note[] }): SuggestionItem[] {
+export function buildSuggestions(params: { tree: AppTreeNode[]; notes: Note[]; fts: Note[] }): SuggestionItem[] {
   return [
     ...params.tree.map((item) => ({ label: item.label ?? '', type: 'tree' as const, item: item, loaded: true })),
     ...params.notes.map((item) => ({ label: item.title, type: 'note' as const, item: item, loaded: true })),
@@ -144,24 +157,12 @@ export function iconForSuggestion(option: SuggestionItem): string {
   return iconMap[option.type] || 'help_outline'; // Default icon if type is unknown
 }
 
-/** `findNodeById`, moved unchanged: a depth-first search of the tree for a node key. */
-export function findNodeById(nodes: QTreeNode[], targetId: string): QTreeNode | null {
-  for (const node of nodes) {
-    // Check if the current node matches the target id
-    if (node.key === targetId) {
-      return node;
-    }
-    // If children exist, search recursively
-    if (node.children && node.children.length > 0) {
-      const found = findNodeById(node.children, targetId);
-      if (found) {
-        return found;
-      }
-    }
-  }
-  // Return null if not found in any node and its children
-  return null;
-}
+/**
+ * `findNodeById` lived here from P4.3 until P4.4a deleted it. It was a second copy of a tree traversal —
+ * `Browse.vue` had its own (`findAndSelectNode` walked it) and this file had another — and a tree may have
+ * one owner (docs/P4-PLAN.md §E.1: D-7 is "key everything by `key` and let a feature ask for a node by key
+ * only"). The lookup is `treeOps.findNodeByKey` now, the same function the tree's own tests pin.
+ */
 
 /* ------------------------------------------------------------------ *
  * The composable: the same state and handlers, wired to `ref`s and to the deps above.
@@ -251,6 +252,13 @@ export function useSearch(deps: SearchDeps) {
    * that a tree row calls `onNodeSelect` before writing the selected key while an FTS note row writes
    * the key first and loads the node after, and that an FTS note whose owning node is not in the tree
    * still gets opened (the tree selection is what fails, not the note).
+   *
+   * P4.4a (D-7): both tree calls ask for `node.key`, the one handle a tree node has. The load used to be
+   * asked for the node's `id` member and only the selection fell back to `key` — and `toTreeNode()` never put
+   * an `id` on a tree node, so the load got `undefined` (which empties the notes table) while the highlight
+   * moved to the real node. Quasar's `QTreeNode` index signature is what let that compile; with the app's own
+   * model, reading an `id` off a tree node is a type error. The ORDER of the two calls is the pre-existing
+   * behaviour and did not move.
    */
   const onAutocompleteSelect = async (value: SuggestionItem | null) => {
     if (!value) {
@@ -265,8 +273,8 @@ export function useSearch(deps: SearchDeps) {
       const node = value.item;
 
       if (node) {
-        deps.onNodeSelect(node.id);
-        deps.selectNodeKey(node.id || node.key);
+        deps.onNodeSelect(node.key);
+        deps.selectNodeKey(node.key);
       }
     } else if (type === 'note') {
       const note = value.item;
@@ -280,10 +288,14 @@ export function useSearch(deps: SearchDeps) {
           console.log('Load the node, then load the note:', note);
           console.log('nodes = ' + JSON.stringify(treeData.value));
           console.log(' parent = ' + note.parentNotenodeId);
-          // `parentNotenodeId` is optional on the model; the raw-axios version handed
-          // `findNodeById` an undefined id and the lookup answered null. `?? ''` keeps that outcome.
+          // `parentNotenodeId` is optional on the model, and a real row can carry null (defect D-11: the FTS
+          // index also answers notes whose parent node is not in the tree at all). `?? ''` keeps the
+          // pre-existing outcome — the lookup simply finds nothing. Per decision **D21** that stays SILENT
+          // for the user: no Notify, no dialog, no copy, and `onNodeSelect` is never called with a bogus key,
+          // so the note is opened and the tree stays where it was. The line below is a developer-facing
+          // console diagnostic, which D21 explicitly allows.
           const parentKey = note.parentNotenodeId ?? '';
-          const node = findNodeById(treeData.value, parentKey);
+          const node = findNodeByKey(treeData.value, parentKey);
 
           if (!node) {
             console.error('Node not found for', note);

@@ -1,11 +1,9 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import type { QTreeNode } from 'quasar';
 import { ref } from 'vue';
 
 import {
   buildSuggestions,
   findMatchingNodes,
-  findNodeById,
   iconForSuggestion,
   matchNotesByTitle,
   useSearch,
@@ -20,6 +18,7 @@ import useSearchSource from './useSearch?raw';
 import noteServiceSource from '../../api/endpoints/noteService?raw';
 import type { Note } from '../../models/Note';
 import type { SuggestionItem } from '../../models/SuggestionItem';
+import type { AppTreeNode } from '../../models/TreeNode';
 
 /*
  * P4.3 - why this test exists.
@@ -36,52 +35,37 @@ import type { SuggestionItem } from '../../models/SuggestionItem';
  * editor and Quasar handles as `deps` - the fakes below drive the whole "load the parent node, then open
  * the note" flow with no browser and no network.
  *
- * Two quirks are pinned as they are, not as they should be. Both are pre-existing in `Browse.vue`, and P4
+ * Two quirks were pinned as they are, not as they should be. Both were pre-existing in `Browse.vue`, and P4
  * is a behaviour-preserving phase (docs/P4-PLAN.md §C):
  *  - a node row is matched by `label`, and a match STOPS the descent, so a match nested under a matching
- *    ancestor is never suggested;
+ *    ancestor is never suggested — still pinned below, still not fixed;
  *  - `toTreeNode()` (src/mappers/nodeMapper.ts) gives a tree node `key`, `label`, `data`, `parentId`,
- *    `children` - no top-level `id`. The tree branch of `onAutocompleteSelect` asks for `item.id` first
- *    and falls back to `item.key` only for the selection, so picking a tree row calls `onNodeSelect` with
- *    `undefined` (which empties the notes list) and then selects the real key. Recorded for P4.4, which
- *    owns that wiring; not fixed here.
+ *    `children` and no top-level `id`, while the tree branch of `onAutocompleteSelect` asked for
+ *    `item.id` — defect **D-7**. That one is CLOSED by P4.4a: a tree handle is `key` and nothing else, so the
+ *    pick now calls the load with the real key and `onNodeSelect(undefined)` is unrepresentable. The test
+ *    below is the post-fix shape, and `src/models/TreeNode.ts` + `treeOps.test.ts` are where the model
+ *    decision itself is pinned.
  */
 
 /* ------------------------------------------------------------------ *
  * Fixtures
  * ------------------------------------------------------------------ */
 
-const treeFixture = (): QTreeNode[] => [
-  {
-    key: 'root-1',
-    label: 'Documentation',
-    data: { id: 'root-1', name: 'Documentation' },
-    parentId: null,
-    children: [
-      {
-        key: 'child-1',
-        label: 'Deep reports',
-        data: { id: 'child-1', name: 'Deep reports' },
-        parentId: 'root-1',
-        children: [
-          {
-            key: 'grandchild-1',
-            label: 'documentation nested',
-            data: { id: 'grandchild-1', name: 'documentation nested' },
-            parentId: 'child-1',
-            children: [],
-          },
-        ],
-      },
-    ],
-  },
-  {
-    key: 'root-2',
-    label: 'Recipes',
-    data: { id: 'root-2', name: 'Recipes' },
-    parentId: null,
-    children: [],
-  },
+/** A tree node of the app's own model (`src/models/TreeNode.ts`): `data` is the full backend row it came
+ *  from, because `AppTreeNode.data` is a `NoteNode` and `data.name` is the second half of a rename. */
+const treeNode = (key: string, label: string, parentId: string | null, children: AppTreeNode[] = []): AppTreeNode => ({
+  key,
+  label,
+  data: { id: key, name: label, parentId, createDate: null, active: true },
+  parentId,
+  children,
+});
+
+const treeFixture = (): AppTreeNode[] => [
+  treeNode('root-1', 'Documentation', null, [
+    treeNode('child-1', 'Deep reports', 'root-1', [treeNode('grandchild-1', 'documentation nested', 'child-1')]),
+  ]),
+  treeNode('root-2', 'Recipes', null),
 ];
 
 const loadedNote: Note = {
@@ -106,7 +90,7 @@ const ftsNote: Note = {
  *  QTable's selection needs (`row-key="id"`, and `props.selected` is mapped through the row key). */
 const tableRowOfFtsNote: Note = { ...ftsNote, id: 'note-fts-table-row' };
 
-const rootRow: QTreeNode = treeFixture()[0]!;
+const rootRow: AppTreeNode = treeFixture()[0]!;
 const treeRow: SuggestionItem = { label: 'Documentation', type: 'tree', item: rootRow, loaded: true };
 const loadedRow: SuggestionItem = { label: loadedNote.title, type: 'note', item: loadedNote, loaded: true };
 const ftsRow: SuggestionItem = { label: ftsNote.title, type: 'note', item: ftsNote, loaded: false };
@@ -134,7 +118,7 @@ interface DepsSpy {
 const makeDeps = (
   options: {
     dirty?: boolean;
-    tree?: QTreeNode[];
+    tree?: AppTreeNode[];
     notes?: Note[];
     /** Reproduce what Browse.vue's real `onNodeSelect` actually is: async, and its tail writes the node's
      *  notes into `notesData` AND clears `selectedNote`. With this on, the load lands a microtask LATE -
@@ -147,7 +131,7 @@ const makeDeps = (
   const dialogs: DialogOptions[] = [];
   let dialogAnswer: 'ok' | 'cancel' = 'ok';
 
-  const treeData = ref<QTreeNode[]>(options.tree ?? treeFixture());
+  const treeData = ref<AppTreeNode[]>(options.tree ?? treeFixture());
   const notesData = ref<Note[]>(options.notes ?? [loadedNote]);
   const selectedNote = ref<Note[]>([]);
 
@@ -288,21 +272,25 @@ describe('findMatchingNodes (the tree half of the filter, moved unchanged)', () 
     // `''` is contained in every label, and a label-less node falls back to `''` too, so clearing the
     // search box lists the whole tree. Pinned because no gate would see that being changed by accident.
     expect(findMatchingNodes(tree, '').map((node) => node.key)).toEqual(['root-1', 'root-2']);
-    expect(findMatchingNodes([{} as QTreeNode], '').length).toBe(1);
+    expect(findMatchingNodes([{} as AppTreeNode], '').length).toBe(1);
   });
 });
 
-describe('findNodeById (moved unchanged): a depth-first search by node KEY', () => {
-  it('finds a node at any depth', () => {
-    const tree = treeFixture();
-
-    expect(findNodeById(tree, 'root-2')?.label).toBe('Recipes');
-    expect(findNodeById(tree, 'grandchild-1')?.label).toBe('documentation nested');
+describe('the tree lookup has ONE owner now (the D-7 wiring, closed by P4.4a)', () => {
+  it('this file no longer carries a traversal of its own - it asks the tree module for one', () => {
+    expect(useSearchSource).not.toContain('function findNodeById(');
+    expect(useSearchSource).toContain("import { findNodeByKey } from '../tree/treeOps';");
+    expect(useSearchSource).toContain('findNodeByKey(treeData.value, parentKey)');
   });
 
-  it('answers null for a key the tree does not have', () => {
-    expect(findNodeById(treeFixture(), 'nope')).toBeNull();
-    expect(findNodeById(treeFixture(), '')).toBeNull();
+  it('and the feature never reaches into a tree node for anything but its key', () => {
+    // The `id` member is what D-7 was: a field no tree node ever had, readable only because Quasar's
+    // QTreeNode ends in Record<string, any>. The literal below is built from pieces so this assertion cannot
+    // match its own file, and so a comment elsewhere in useSearch.ts that NAMES the old shape in prose does
+    // not make this pin fail (gotcha G36: an acceptance grep must not match the text written to explain it).
+    expect(useSearchSource).not.toContain('node' + '.' + 'id');
+    expect(useSearchSource).toContain('deps.onNodeSelect(node.key)');
+    expect(useSearchSource).toContain('deps.selectNodeKey(node.key)');
   });
 });
 
@@ -326,7 +314,7 @@ describe('buildSuggestions (the mapping the dropdown renders)', () => {
     expect(suggestions.map((s) => s.label)).toEqual(['Documentation', 'documentation helpers', 'Deep documentation']);
     // the two `any` members the model used to carry are now the real thing: a tree node, or a Note
     expect(suggestions[0]!.item).toBe(tree[0]);
-    expect((suggestions[0]!.item as QTreeNode).key).toBe('root-1');
+    expect((suggestions[0]!.item as AppTreeNode).key).toBe('root-1');
     expect((suggestions[2]!.item as Note).id).toBe('note-fts');
   });
 
@@ -339,7 +327,11 @@ describe('buildSuggestions (the mapping the dropdown renders)', () => {
   });
 
   it('labels a tree row with the node label, and a note row with the note title', () => {
-    const labelless = { key: 'no-label', children: [] } as QTreeNode;
+    // The cast is the finding: `AppTreeNode.label` is a required string, so a label-less node is not
+    // representable in the app model any more - which is exactly what the typed model is for (D-7/D-12 are
+    // both members Quasar's Record<string, any> used to allow). The `label ?? ''` fallback is the moved
+    // behaviour and stays, so the pin stays too, via `unknown`.
+    const labelless = { key: 'no-label', children: [] } as unknown as AppTreeNode;
     const suggestions = buildSuggestions({ tree: [labelless], notes: [], fts: [] });
 
     // `label ?? ''` is the original expression, moved unchanged
@@ -421,7 +413,7 @@ describe('useSearch: the search that filters the tree and the notes table live',
 });
 
 describe('useSearch: onAutocompleteSelect - ONE function, three branches', () => {
-  it('a tree row loads the node first, then writes the selected key (the original order)', async () => {
+  it('a tree row loads the node first, then writes the selected key (the original order, the real key)', async () => {
     const {
       deps,
       calls,
@@ -431,9 +423,11 @@ describe('useSearch: onAutocompleteSelect - ONE function, three branches', () =>
 
     await search.onAutocompleteSelect(treeRow);
 
-    // Pinned as-is, quirk included (D-7, owned by P4.4): a tree node built by toTreeNode() has no
-    // top-level `id`, so the load is asked for `undefined` and only the selection gets the real key.
-    expect(calls).toEqual(['onNodeSelect:undefined', 'selectNodeKey:root-1']);
+    // D-7 CLOSED by P4.4a. The pin used to read ['onNodeSelect:undefined', 'selectNodeKey:root-1'] because
+    // the tree branch asked for `item.id`, which no tree node has: the load emptied the notes table and only
+    // the selection got the real key. Both calls now get `key`, and the ORDER - load first, select second -
+    // is the pre-existing behaviour this step was not allowed to change.
+    expect(calls).toEqual(['onNodeSelect:root-1', 'selectNodeKey:root-1']);
     expect(selectedNote.value).toEqual([]);
   });
 
@@ -521,6 +515,33 @@ describe('useSearch: onAutocompleteSelect - ONE function, three branches', () =>
     await search.onAutocompleteSelect(noParent);
 
     expect(calls).toEqual(['loadRowContent:note-noparent']);
+  });
+
+  it('an empty parent id marks NOTHING on the tree, and the note still opens (D-11, decided D21: silent)', async () => {
+    // The real row this models is `RootNote`, which /notes/search answers with parentNotenodeId null while
+    // the tree holds only active nodes. D-21 decided there is no Notify, no dialog and no copy; what P4.4 had
+    // to make coherent is the path: the note is opened, the tree is untouched, and no handler is called with
+    // the empty key. So this pins an EMPTY call list for the tree half - not a `selectNodeKey:` entry.
+    const emptyParent: SuggestionItem = {
+      label: 'Empty parent',
+      type: 'note',
+      item: { ...ftsNote, id: 'note-emptyparent', parentNotenodeId: '' },
+      loaded: false,
+    };
+    const {
+      deps,
+      calls,
+      deps: { selectedNote },
+    } = makeDeps();
+    const search = useSearch(deps);
+
+    await search.onAutocompleteSelect(emptyParent);
+
+    expect(calls).toEqual(['loadRowContent:note-emptyparent']);
+    expect(calls.some((call) => call.includes('selectNodeKey'))).toBe(false);
+    expect(calls.some((call) => call.includes('onNodeSelect'))).toBe(false);
+    // the note itself is still selected in the table and opened in the editor
+    expect(selectedNote.value.map((note) => note.id)).toEqual(['note-emptyparent']);
   });
 
   it('replaces the notes selection instead of adding to it', async () => {

@@ -1,6 +1,5 @@
-import type { QTreeNode } from 'quasar';
-
 import type { Note } from './Note';
+import type { AppTreeNode } from './TreeNode';
 
 /**
  * One row of the search dropdown (`SearchBar.vue`'s `q-menu`).
@@ -21,7 +20,9 @@ import type { Note } from './Note';
 export interface TreeSuggestion {
   label: string;
   type: 'tree';
-  item: QTreeNode;
+  /** A node of the app's own tree model (`models/TreeNode.ts`): `key` is its only handle, which is what
+   *  made defect D-7 representable — the search pick used to read an `id` this type never had. */
+  item: AppTreeNode;
   loaded: boolean;
 }
 
