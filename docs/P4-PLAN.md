@@ -8,7 +8,7 @@
 > [baseline/smoke-ui.md](baseline/smoke-ui.md) (the 22-step walk),
 > [baseline/diff-20261017-p2-verification.txt](baseline/diff-20261017-p2-verification.txt) (the 7
 > P2-era UI checkpoints).
-> Status line (update it at every step): **`Stage 3 (deps window) + 3b (vitest harness) DONE - built output proven byte-identical (dist tree hash 013c105859cc16bd before == after) · Stage 0 (D13 walk) CLOSED 2026-10-17 21:4x: 19/22 OK + 3 FAIL (steps 11/13/20 = D-1/D-2/D-3, all pre-existing) - the 19 OK cells are a USER BATCH ACCEPTANCE, read the "Evidence level" section of ui-walk-20261017-p4-pre.txt before quoting them - the post-walk pair is taken and IS the P4 reference chain (3 probes moved, all data) - both probe fixtures survived - **Vite UP on 5173 (the pid churns: 30552 -> 17744 -> 18796, re-read `scripts/stack.sh status`, never trust a recorded pid)** - **P4.fix-1 (D-2) DONE and re-checked: `ae61b07` + `69083c7`, then the user re-walked step 13 alone (Vite up) and reported it OK** - **P4.fix-2 (D-3) DONE, MEASURED and RE-WALKED OK by the user (walk step 20, 23:1x, Vite up): `29cba0e` (Browse.vue rebuilds the editor when the active layout crosses 768px) + `9592c9d` (the `p4.fix2-anonymous`/`p4.fix2-bearer` pair); gates 0 / 0-28 / 0 / 0 / 0 on both, every capture line 1 only; a 23:19 pair proves the step-20 re-walk wrote no data** - **post-tag commit count: 22 at the 23:2x close, 28 at the 23:5x close of 2026-10-17, and it grows by two or three per step after that - always `git log --oneline v0.2.1..HEAD` (G40), never a number copied from here** - **D12b / D16 / the `src/mappers` question ANSWERED (§B)** - **D-2 AND D-3 NOW CLOSED on user evidence; the only FAIL left in the walk sheet is step 11 (D-1), fixed for real by P4.4's treeStore + treeOps (R5)** -> P4.0d **DONE `1b66a00`** (`git mv src/services → src/api/endpoints`, `src/mappers` stays; rename similarity 100/100/96/91/77 % and all 8 changed line pairs are import specifiers) -> P4.0e **DONE `939db0e`** (`src/api/client.ts` = `baseURL '/api'` + `withCredentials`, no interceptor; endpoints + router guard on it; `src/api/client.test.ts` proves the 8 composed paths so a `/api/api/` prefix bug cannot hide behind green gates; **the user browser-verified it before the commit was made**) -> P4.1 **DONE `31a614b` + the `p4.1` pair** (`src/features/ui/useMenu.ts` holds the 5 groups / 19 entries moved **verbatim**; `useMenu.test.ts` pins the 19 (group,label,icon,tooltip) tuples in order and which handler each command calls; `Browse.vue` 2165 → 2038; **the user's menu browser pass (bar AND drawer) came BEFORE the commit; the pair moved on the header line only, on both sides**) -> **next: P4.2** (layout panels + `uiStore`) -> P4.3...P4.8...`**
+> Status line (update it at every step): **`Stage 3 (deps window) + 3b (vitest harness) DONE - built output proven byte-identical (dist tree hash 013c105859cc16bd before == after) · Stage 0 (D13 walk) CLOSED 2026-10-17 21:4x: 19/22 OK + 3 FAIL (steps 11/13/20 = D-1/D-2/D-3, all pre-existing) - the 19 OK cells are a USER BATCH ACCEPTANCE, read the "Evidence level" section of ui-walk-20261017-p4-pre.txt before quoting them - the post-walk pair is taken and IS the P4 reference chain (3 probes moved, all data) - both probe fixtures survived - **Vite UP on 5173 (the pid churns: 30552 -> 17744 -> 18796, re-read `scripts/stack.sh status`, never trust a recorded pid)** - **P4.fix-1 (D-2) DONE and re-checked: `ae61b07` + `69083c7`, then the user re-walked step 13 alone (Vite up) and reported it OK** - **P4.fix-2 (D-3) DONE, MEASURED and RE-WALKED OK by the user (walk step 20, 23:1x, Vite up): `29cba0e` (Browse.vue rebuilds the editor when the active layout crosses 768px) + `9592c9d` (the `p4.fix2-anonymous`/`p4.fix2-bearer` pair); gates 0 / 0-28 / 0 / 0 / 0 on both, every capture line 1 only; a 23:19 pair proves the step-20 re-walk wrote no data** - **post-tag commit count: 22 at the 23:2x close, 28 at the 23:5x close of 2026-10-17, and it grows by two or three per step after that - always `git log --oneline v0.2.1..HEAD` (G40), never a number copied from here** - **D12b / D16 / the `src/mappers` question ANSWERED (§B)** - **D-2 AND D-3 NOW CLOSED on user evidence; the only FAIL left in the walk sheet is step 11 (D-1), fixed for real by P4.4's treeStore + treeOps (R5)** -> P4.0d **DONE `1b66a00`** (`git mv src/services → src/api/endpoints`, `src/mappers` stays; rename similarity 100/100/96/91/77 % and all 8 changed line pairs are import specifiers) -> P4.0e **DONE `939db0e`** (`src/api/client.ts` = `baseURL '/api'` + `withCredentials`, no interceptor; endpoints + router guard on it; `src/api/client.test.ts` proves the 8 composed paths so a `/api/api/` prefix bug cannot hide behind green gates; **the user browser-verified it before the commit was made**) -> P4.1 **DONE `31a614b` + the `p4.1` pair** (`src/features/ui/useMenu.ts` holds the 5 groups / 19 entries moved **verbatim**; `useMenu.test.ts` pins the 19 (group,label,icon,tooltip) tuples in order and which handler each command calls; `Browse.vue` 2165 → 2038; **the user's menu browser pass (bar AND drawer) came BEFORE the commit; the pair moved on the header line only, on both sides**) -> **P4.2 DONE `67f4d7a` + the `p4.2` pair** (the layout chrome — sidebar + its drag resize, the AI toggle, the mobile drawer + mode cycle, the mode chip, the font scale, day/night — moved to `src/features/navigation/useLayoutPanels.ts`, `isDark` moved to `src/stores/uiStore.ts` as the single source; `Browse.vue` 2038 → 1967; `npm test` 3 files / 15 tests → **4 files / 35 tests**; the user's 10-item browser pass came BEFORE the commit and the pair moved on the header line only, on both sides; that pass found **two new defects: D-4 the assistant panel is unreadable in dark mode (its own fix commit) and D-5 the notes-table checkbox path bypasses the Unsaved-Changes dialog (open, decision owed)**) -> **next: P4.3** (search) -> P4.4...P4.8...`**
 
 ---
 
@@ -370,7 +370,7 @@ Verified already: `application-dev.yaml:17` = `client-secret:` under `client:` (
 | 4 `P4.0d` `api/` move-only | **`1b66a00`** (move + import rewrites) + **this commit** (captures + this row) | typecheck **0** · lint **0 / 28** (clears none — the 3 `treeService` `any` sites are P4.4's) · build **0** · format:check **0** · test **0** (1 file / 4 tests) | `smoke-20261017-p4.0d-anonymous.txt` + `auth-shapes-20261017-p4.0d-bearer.txt`, each vs its `p4.fix2walk` side = **exit 1, one hunk, line 1 only** (11/11 anonymous `401`, 11/11 Bearer identical) | 28 | `git mv src/services → src/api/endpoints` (5 files); **`src/mappers` stays** (answered). Diff stat, scope named (G40) `frontend/notenode-app/src`: 6 files, 8 / 8. Rename similarity (`-M --summary`): noteService **100 %**, treeService **100 %**, nodeTreeService **96 %**, nodeService **91 %**, attachmentService **77 %** — **the plan's "100 % similarity for the moved files" is not attainable**: 3 of the 5 import `../models/...` themselves, so one level deeper they must read `../../models/...`. The move-only proof used instead: all **8** changed line pairs are import specifier lines, and `grep -rn "services" src` is empty. Only importer touched: `Browse.vue` (5 lines); no config file ever named `src/services`. dist `498f70558b30f532 → fa7af6c0ecf59738` (7 files, same names) — G41: the dist hash is a neutrality proof for **dependency** windows, not for a source move |
 | 4 `P4.0e` shared client | **`939db0e`** (client + endpoints + guard + `client.test.ts`) + **this commit** (captures + this row) | typecheck **0** · lint **0 / 28** (clears none, adds none) · build **0** · format:check **0** · test **0** (**2 files / 11 tests**) | `smoke-20261017-p4.0e-anonymous.txt` = **line 1 only** vs its `p4.0d` side (11/11 `401`) · `auth-shapes-20261017-p4.0e-bearer.txt` = **one probe moved: `/notenodes/active` 311 → 474 B (`e0769a59…` → `e280d2ae…`), 10 of 11 identical** — **data**, the P4WALK scratch node the user created/renamed during the P4.0e browser check (live re-probe: 3 items / 474 B); both fixture probes unchanged (`/notes/parent/c0b38e2c…` 410 B, `/notesHistory/dba2c8c7…` 963 B) → **the first chain step that is not line-1-only, and the first one where the move is provably data, not code** (these probes curl 8085 directly, the SPA is not in the path) | 28 | **D16 executed as written.** The gate-blind failure mode of this step is `/api/api/...` (axios joins `baseURL` + relative path) — answered by `src/api/client.test.ts`: no-network adapter + axios's own `getUri()` → the 8 client paths equal the pre-client URIs, verbs preserved, `withCredentials` true on all 8, zero interceptors, plus a test that keeping the prefix really doubles it; and the untouched sites (5 `Browse.vue` + 1 `HistoryDialog`) are asserted from their own source text via Vite `?raw` (no `node:fs`: the project has no `@types/node`). **Browser evidence came first, per the user's rule:** the user ran the login round trip, tree load, notes-by-parent, node create/rename/delete, attachments dialog and the two untouched paths as controls, no `/api/api/` request seen — **only then was the commit made.** dist `564f78d92e90c754` (7 files, from `frontend/notenode-app`, G42) |
 | 5 `P4.1` menus | **`31a614b`** (menu model → `src/features/ui/useMenu.ts` + `useMenu.test.ts` + `Browse.vue`) + **this commit** (captures + this row) | **re-measured after the commit** (§F.1, no pipes): typecheck **0** · lint **0 / 28** (clears none — P4.1 was never expected to, the plan gives it 0) · build **0** (824 ms) · format:check **0** · test **0** (**3 files / 15 tests**) | `smoke-20261017-p4.1-anonymous.txt` + `auth-shapes-20261017-p4.1-bearer.txt`, each vs its `p4.0e` side = **exit 1, one hunk, line 1 only** → 11/11 anonymous probes still `401`, 11/11 Bearer probes identical in `code` / `bytes` / `canonical_sha256` / key sets → **the user's menu pass wrote no data, the reference chain is unbroken** (G27 measured, not assumed; backend still pid 31268, token grant HTTP 200 / `expires_in 300`, secret never printed) | 28 | Menu model moved **verbatim**: 5 groups / 19 entries / 19 tooltips / all icons and the explanatory comments ("no shortcut on purpose", the Alt-only Edit stubs, the P3.2 Documentation note). `Browse.vue` now builds it as `const { modelItems } = useMenu({ …19 thunks… })` — the **thunks are load-bearing**: the menu is built at the top of `setup()` while the handlers are declared further down, so passing the functions directly would hit them before initialisation. `import type { MenuGroup }` left `Browse.vue` (the type stays in `src/models/MenuModel.ts` as the `useMenu` ↔ `MenuList.vue` contract). Plan said `modelItems` lived at 384–~700; **measured 320–473** (the plan's line numbers predate `P4.0`'s re-wrap). `useMenu.test.ts` is the preservation proof no gate can give: 19 tuples pinned in order, tooltip non-empty on every entry (walk step 22, bar AND drawer), every `command` called against recording handlers. **Evidence level: the browser pass is USER-REPORTED, given as one pass, not itemised per entry** — the agent saw no browser. dist `564f78d92e90c754 → 0f6a2e214778b87d` (7 files, from `frontend/notenode-app`, G42) — measured on the dirty tree **and again after the commit: identical**. New gotcha **G43** (the stale-`/tmp` commit-message file). Operationally: `git diff HEAD --stat -- backend setup scripts` **empty**, every touched/new file LF (G29), `Browse.vue`'s return object still lists `modelItems` so `TS18004` did not spring |
-| 5 P4.2 layout/uiStore | | | | | |
+| 5 `P4.2` layout panels + `uiStore` | **`67f4d7a`** (move + `useLayoutPanels.test.ts`) + **this commit** (captures + this row) | re-measured **after** the commit (§F.1, no pipes): typecheck **0** · lint **0 / 28** (P4.2 owns none — clears none, adds none) · build **0** (804 ms) · format:check **0** · test **0** (**4 files / 35 tests**, was 3 files / 15) | `smoke-20261018-p4.2-anonymous.txt` + `auth-shapes-20261018-p4.2-bearer.txt` (first pair dated 20261018 — the date rolled over; token grant HTTP 200 / `expires_in 300`, secret never printed, token written to the git-ignored `logs/`), each vs its `p4.1` side = **exit 1, one hunk, line 1 only** → 11/11 anonymous probes still `401`, 11/11 Bearer probes identical in `code` / `bytes` / `canonical_sha256` / key sets → **the user's 10-item browser pass wrote no data, the chain is unbroken** (backend still pid 31268) | 28 | `src/features/navigation/useLayoutPanels.ts` (266 lines) + `src/stores/uiStore.ts` (37) + `useLayoutPanels.test.ts` (248) + `Browse.vue` 2038 → **1967**; scope `frontend/notenode-app/src` = **4 files, +601 / −121** (G40); `git diff HEAD --stat -- backend setup scripts` **empty**; all new text files LF (G29). **The user's browser pass ran BEFORE the commit** (sidebar, AI toggle, mode chip, mobile cycle, drawer, font scale + its floor, night/day incl. the history dialog, crossing 768 px while dark, the unsaved-changes guard, a tree click) and is recorded as **user-reported, itemised per item** — better evidence than the `P4.1` batch. dist from `frontend/notenode-app` (G42) `0f6a2e214778b87d → **4529ee71cf69283a**` (7 files), measured on the dirty tree **and again after the commit: identical** — a chain entry, not a neutrality claim (G41). Three measured facts: the resize trio `sidebarWidth`/`startResize`/`onResize`/`stopResize` is **dead on this tree** (nothing binds it; `DesktopLayout` sizes the sidebar with `col-3`/`col-5` and takes no width prop) and moved unchanged; the one intentional addition is `onUnmounted` removing the two `document` resize listeners (the plan asks for it by name); `Browse.vue`'s **scoped** style block still carries the two day/night class rules while the handlers put those classes on the document element — a scoped rule cannot match it, and that is a styling question after the split. **What the pass found (see §K): D-4** the assistant panel is `bg-grey-2` (`#f5f5f5`) while `body--dark` sets `color:#fff` → white on white, fixed in its own commit, **and D-5** the notes-table **checkbox** path (`@update:selectedNote`) never reaches the unsaved-changes guard, which lives on the row-click path (`onRowClick` / `onRowClickFromSearch`) — same family as D-2 |
 | 5 P4.3 search | | | | | |
 | 5 P4.4 tree+notes+treeOps | | | | | R5 watch-list |
 | 5 P4.5 dialogs + guard | | | | | |
@@ -384,7 +384,64 @@ Verified already: `application-dev.yaml:17` = `client-secret:` under `client:` (
 
 ---
 
-## K. Cut-point — where the 2026-10-17 23:5x → 2026-10-18 00:0x session stopped (read this before §I)
+## K. Cut-point — read the first block: it is the live resume point, everything below it is history (read this before §I)
+
+### K.1 — the 2026-10-18 09:0x close: **`P4.2` is DONE, the resume point is `P4.3`**
+
+Branch `p4/split-browse`, one worktree, no remote, tree CLEAN. Stack (re-read `scripts/stack.sh status`, never
+a pid copied from a doc): PG 7448 · MinIO 24984 · Keycloak 23732 · backend **31268, not restarted** · **Vite UP
+on 5173** (pid churned again: 1568 → 6032) · 8080 foreign 19180. Post-tag commits:
+`git log --oneline v0.2.1..HEAD` = **34** at this close, and it is already stale by the commit that writes it
+(G40). Gates here: typecheck **0** · lint **0 / 28** · build **0** · format:check **0** · test **0**
+(**4 files / 35 tests**: dateUtils + `api/client.test.ts` + `features/ui/useMenu.test.ts` +
+`features/navigation/useLayoutPanels.test.ts`) · `npm audit --omit=dev` **0**, full **6 HIGH** (D11).
+dist chain tip from `frontend/notenode-app` (G42): … → `0f6a2e214778b87d` (post-`P4.1`) →
+**`4529ee71cf69283a`** (post-`P4.2`, 7 files).
+
+**`P4.2` (layout panels + `uiStore`) is DONE — `67f4d7a` + the `p4.2` pair commit.** What shipped:
+`src/features/navigation/useLayoutPanels.ts` owns `showSidebar` / `showAssistant` / `sidebarWidth` +
+`startResize` / `onResize` / `stopResize` / `toggleSidebar` (desktop flip, mobile cycle) / `toggleAssistant` /
+`mobileMenuOpen` / `mobileMode` / `modeLabel` / the font handlers / `dayMode` / `nightMode` (with Quasar's theme
+call and the two document classes) **and `isMobileLayout` — "which layout is active", the decision D18 gives to
+P4.2**, which the `P4.fix-2` watcher in `Browse.vue` now keys on (the watcher itself stays in the view until
+`P4.6` moves it with the editor). `src/stores/uiStore.ts` declares `isDark` exactly once; the direction is
+`uiStore` → `useLayoutPanels` (its only writer) → the `Browse.vue` template → `HistoryDialog`'s `isDark` **prop**
+(unchanged — `P4.7` owns that file and its `P4.fix-1` deep watcher is asserted in a test so it cannot be dropped
+silently). `Browse.vue` 2038 → **1967**. `useLayoutPanels.test.ts` (20 tests) pins the mode cycle as a closed
+loop, the chip labels, the 300 / 150 sidebar clamp, the font step and its floor, and reads `Browse.vue`,
+`uiStore.ts` and `HistoryDialog.vue` via `?raw` to prove the shape of the move (no moved name is still declared
+in the view, every template binding is intact). 0 `any` here, as the plan predicted.
+
+**The `P4.0e` rule held again: the browser pass came before the commit.** The user ran 10 items and reported
+them per item (sidebar toggle, AI panel, mode chip, mobile cycle across 768 px, drawer, font +/−/reset and its
+floor, night → day including the History dialog, crossing 768 px **while dark**, the unsaved-changes guard, a tree
+click). That is itemised user evidence — stronger than the `P4.1` batch, weaker than a recorded walk; the Stage 6
+acceptance walk still re-checks these steps itself.
+
+**That pass found two new defects, and they are the two live decisions in this phase:**
+
+- **D-4 (new, CLOSED by `P4.fix-3`): the assistant placeholder is unreadable in dark mode.** Cause, measured from
+  the built CSS rather than guessed: `bg-grey-2` compiles to `background:#f5f5f5 !important` (`.bg-grey-2` in
+  `dist/assets/index-*.css`), `Quasar` dark compiles to `body.body--dark{color:#fff;background:var(--q-dark-page)}`
+  with `--q-dark-page:#121212`, and the panel's `<p>` tags carry **no colour of their own** — so the text colour
+  follows the mode while the background is pinned light: **white text on a near-white panel**. Two sites declare
+  it: `DesktopLayout.vue:118` and `MobileLayout.vue:92` (`grep -rn "bg-grey" src` → exactly those two plus nothing).
+  It is **pre-existing** (the placeholder arrived in P3), not a `P4.2` regression. Fix: pin a colour that contrasts
+  with the pinned background instead of inheriting the mode's.
+- **D-5 (new, OPEN): the notes-table checkbox path bypasses the unsaved-changes guard.** Evidence: the guard lives
+  on the three *open-a-note* paths — `onRowClick` (`Browse.vue:905`), `onRowClickFromSearch` (`:885`) and the
+  history/attachment path (`:1095`) — while the QTable checkbox emits only `update:selectedNote`, which the
+template answers with `selectedNote = $event` (`:73`, `:91`). Nothing loads content on that path and nothing asks,
+  so with an unsaved edit open: **no dialog, no note loaded, only the selection highlight moves** (the editor keeps
+  showing the note being edited, so `currentNote` and Save stay honest — the user's "the action is blocked").
+  Same family as **D-2**: the checkbox and the row click are two paths that were never reconciled. Options as
+  written for the user: **(A)** record it now, fix it where it is owned — `P4.4` wires the notes selection and
+  `P4.5` builds `useUnsavedChangesGuard()`, so the guard can wrap both paths in one place (the `D-1` logic: do not
+  hot-fix something the next PR rewrites); **(B)** hot-fix now, in `Browse.vue`, and delete it in `P4.4`/`P4.5`.
+  **The plan's lean is (A) with `Node → …` style workaround written into `smoke-ui.md` step 12: click the row, not
+  the checkbox.**
+
+**Older cut-point blocks below are history.**
 
 **Branch `p4/split-browse`, one worktree, no remote, tree CLEAN** (`P4.1` is now committed, see the block
 below). Stack unchanged (PG 7448 · MinIO 24984 · Keycloak 23732 · backend 31268, not restarted · **Vite UP
@@ -730,22 +787,43 @@ moved on the **header line only on both sides** (11/11 anonymous 401, 11/11 Bear
 the first `git commit -F /tmp/msg1.txt` read a STALE file left by an older session and put P4.fix-1's message
 on this tree - no gate can see that; commit-message files now go under the git-ignored logs/ (logs/msg_p41.txt)
 and are head -1'd first, and every gate was re-measured after the amend (G40)).
+and P4.2 DONE (67f4d7a + the p4.2 pair: the layout chrome - showSidebar/showAssistant/sidebarWidth + the drag
+resize handlers, toggleSidebar (desktop flip / mobile cycle), toggleAssistant, mobileMenuOpen, mobileMode,
+modeLabel, the font handlers, dayMode/nightMode with Quasar's theme call and the two document classes, and
+isMobileLayout = "which layout is active", the flag the P4.fix-2 watcher now keys on - moved to
+src/features/navigation/useLayoutPanels.ts; isDark moved to src/stores/uiStore.ts as the single source while
+HistoryDialog still READS it through its prop (one direction; P4.7 owns that file, and a test asserts its
+P4.fix-1 deep watcher is still there); Browse.vue 2038 -> 1967; useLayoutPanels.test.ts = 20 tests (the mode
+cycle as a closed loop, the chip labels, the 300/150 sidebar clamp, the font step and its floor) plus ?raw
+proofs that the view declares none of the moved state and every template binding is intact; 0 any, as the plan
+said; sidebarWidth/startResize/onResize/stopResize are DEAD on this tree - nothing binds them - and moved
+unchanged; the one intentional addition is onUnmounted removing the two document resize listeners; Browse.vue's
+scoped style block still carries the two day/night class rules, which a scoped rule cannot apply to the document
+element; the user's 10-item browser pass ran BEFORE the commit and is itemised user evidence; pair p4.2 = line 1
+only on both sides = the pass wrote no data) - and that pass found two NEW defects: **D-4 CLOSED by its own fix
+commit** (the assistant placeholder is white-on-white in dark mode: bg-grey-2 compiles to background:#f5f5f5
+!important while body.body--dark sets color:#fff; declared at DesktopLayout.vue:118 and MobileLayout.vue:92) and
+**D-5 OPEN** (the notes-table CHECKBOX path - @update:selectedNote at Browse.vue:73 and :91 - never reaches the
+unsaved-changes guard, which sits on the row-click paths at :905 / :885 / :1095: no dialog, no note loaded, only
+the highlight moves; same family as D-2; the plan's lean is to fix it in P4.4/P4.5 where it is owned, workaround
+= click the row, not the checkbox).
 Stack: PG 5432 pid 7448 - MinIO 9000 24984 - Keycloak 8081 23732 - backend 8085 pid 31268 (never restart
 it) - 8080 foreign 6900 - Vite UP on 5173, pid churns (30552 -> 17744 -> 18796 -> 10220 -> 1568, re-read scripts/stack.sh
 status; stop it before any npm install/uninstall/ci, G30).
 Gates today (measured without pipes, G39): typecheck 0 - lint 0 errors / 28 any-warnings - build 0 -
-format:check 0 - npm test 0 (3 files, 15 tests: dateUtils + src/api/client.test.ts +
-src/features/ui/useMenu.test.ts) - npm audit --omit=dev
+format:check 0 - npm test 0 (4 files, 35 tests: dateUtils + src/api/client.test.ts +
+src/features/ui/useMenu.test.ts + src/features/navigation/useLayoutPanels.test.ts) - npm audit --omit=dev
 0, full 6 HIGH (D11 accepted).
 dist tree hash chain, always taken from frontend/notenode-app (G42: that command hashes sha256sum's path
 column, so the working directory is part of the harness): dcbd16ce10f1ac80 (post-P4.0) ->
 00d4bbecbcdaca1a (post-P4.fix-1) -> 498f70558b30f532 (post-P4.fix-2) -> fa7af6c0ecf59738 (post-P4.0d) ->
 564f78d92e90c754 (post-P4.0e) -> 0f6a2e214778b87d (post-P4.1, measured on the pre-commit tree AND again
-after the commit: identical - this is the chain tip);
+after the commit: identical) -> 4529ee71cf69283a (post-P4.2, 7 files, also identical measured before and after
+the commit - this is the chain tip);
 a source move: G41 says the dist hash proves neutrality for DEPENDENCY windows only, so these are chain
 entries, not neutrality claims. Never compare across the P4.0 era
 boundary (G26/G41); the pre-P4.0 value 013c105859cc16bd is history only.
-Order from here: **P4.2 is the next step** - nothing is staged or half-written, start clean on the branch
+Order from here: **P4.3 is the next step** - nothing is staged or half-written, start clean on the branch
 tip, and keep the rule that governs every step from here: a change to how a request or a rendered thing is
 built is invisible to typecheck / lint / build / format / the backend capture pair, so get the browser check
 (or a test that composes the thing) BEFORE committing, then take the capture pair (line 1 only, or name the
@@ -781,7 +859,11 @@ branch, no D-1 hotfix) and the P4.0d sub-question (src/mappers stays). Still owe
 Open defects: D-1 = two trees, fixed for real by P4.4's treeStore + treeOps (R5), Node -> Refresh is the
 workaround; D-2 CLOSED on user evidence; D-3 CLOSED on user evidence (step 20 re-walked OK 2026-10-17
 23:1x; its no-data capture pair smoke-20261017-p4.fix2walk-anonymous + auth-shapes-20261017-p4.fix2walk-bearer
-diff line 1 only). The only FAIL left on the walk sheet is step 11 (D-1).
+diff line 1 only); D-4 = the assistant placeholder unreadable in dark mode (bg-grey-2 pinned light against
+body--dark color:#fff), found by the P4.2 browser pass, closed by its own fix commit - never inside a refactor
+commit; D-5 = the notes-table checkbox selection bypasses the Unsaved-Changes dialog, OPEN, its fix belongs to
+P4.4 (the notes selection wiring) + P4.5 (useUnsavedChangesGuard), workaround = click the row not the checkbox.
+The FAIL still on the walk sheet: step 11 (D-1).
 Rules that still bite: stay on the branch; never redo what docs/baseline proves; --save vs --save only
 (G34); hashes only within one harness (G26) and always from frontend/notenode-app (G42); payload captures
 are data-sensitive (G27); gate exit codes without pipes (G39); name the scope of every diff stat (G40);
