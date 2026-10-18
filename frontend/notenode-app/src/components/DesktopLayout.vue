@@ -127,8 +127,12 @@
 
 <script lang="ts">
 import { defineComponent, PropType } from 'vue';
-import type { QTreeNode, QTableColumn } from 'quasar';
+import type { QTableColumn } from 'quasar';
 import type { Note } from '../models/Note';
+// P4.4: the tree arrives as the app's own model (`src/models/TreeNode.ts`), which is the same object list
+// the Move-note dialog renders. `QTreeNode` is still what `<q-tree>` reads - `AppTreeNode` is assignable
+// to it - but it is no longer the name the app stores things under.
+import type { AppTreeNode } from '../models/TreeNode';
 import { formatShortDate } from '../utils/dateUtils';
 
 export default defineComponent({
@@ -138,7 +142,7 @@ export default defineComponent({
     showSidebar: Boolean,
     showAssistant: Boolean,
 
-    treeData: { type: Array as PropType<QTreeNode[]>, required: true },
+    treeData: { type: Array as PropType<AppTreeNode[]>, required: true },
     notesData: { type: Array as PropType<Note[]>, required: true },
     noteColumns: { type: Array as PropType<QTableColumn[]>, required: true },
 
@@ -172,12 +176,15 @@ export default defineComponent({
       emit('node-select', key ?? null);
     };
 
-    const onNoteSelected = (selection: any[]) => {
+    const onNoteSelected = (selection: Note[]) => {
       emit('update:selectedNote', selection);
     };
 
-    const onRowClick = (...args: any[]) => {
-      emit('row-click', ...args);
+    /* QTable's `@row-click` hands over (event, row, index); the row is typed now that the notes list has
+       one owner (P4.4's `notesStore`), so the pass-through no longer needs `any[]`. `Browse.vue`'s
+       `onRowClick` already had exactly this signature. */
+    const onRowClick = (event: Event, row: Note, index: number) => {
+      emit('row-click', event, row, index);
     };
 
     const handleHistory = () => {

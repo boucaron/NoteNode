@@ -1,0 +1,321 @@
+import { describe, it, expect, beforeEach } from 'vitest';
+import { createPinia, setActivePinia, storeToRefs } from 'pinia';
+
+import { useTreeStore } from './treeStore';
+import type { NoteNode } from '../models/NoteNode';
+import type { AppTreeNode } from '../models/TreeNode';
+// Vite `?raw` imports (the pattern src/api/client.test.ts and useSearch.test.ts established): for D-1 the
+// question is which array each view is handed, and the source text is what answers it. No `node:fs`.
+import browseSource from '../views/Browse.vue?raw';
+import moveNoteDialogSource from '../components/MoveNoteDialog.vue?raw';
+
+/*
+ * P4.4 (docs/P4-PLAN.md §E.1) — the store that replaced `Browse.vue`'s four hand-kept declarations
+ * (`treeData` / `nodeMap` / `nodeSelected` / `selectedKey`) plus the fifth nobody kept in step
+ * (`moveNoteTreeData` / `moveNoteNodeMap`), which is defect **D-1**.
+ *
+ * `treeOps.test.ts` proves the pure operations. This file proves the WIRING around them, which is what the
+ * view actually depends on:
+ *  - `storeToRefs` refs write THROUGH to the store. `Browse.vue`'s template writes
+ *    `@update:selectedKey="selectedKey = $event"` straight onto one of these refs and `useSearch` reads the
+ *    same refs — if a state ref had no setter, every gate would stay green while the sidebar stopped
+ *    highlighting. Pinia 4 hands state keys `toRef(store, key)` (writable) and getters a computed, so the pin
+ *    is written per kind rather than "all refs are writable".
+ *  - `selectedNode` / `moveTargetNode` are getters over the index, so they cannot be the stale objects
+ *    `nodeSelected` used to be after a `Node → Refresh`;
+ *  - a delete takes the selection with it — a `moveTargetKey` left pointing at a node the tree no longer has
+ *    is the same class of bug as D-1;
+ *  - `loadTree` does NOT clear the selection, because `Node → Refresh` never used to clear what the user had
+ *    open. That is a pinned decision, not an accident: it is what lets a refresh followed by a delete still
+ *    find the node the user had open.
+ *
+ * `createPinia()` + `setActivePinia()` per test: `vitest.config.ts` runs in a `node` environment, so there is
+ * no app and no `app.use(pinia)` here. A fresh pinia per test also stops one test's tree leaking into the
+ * next one (a store is a singleton per pinia).
+ */
+
+const records = (): NoteNode[] => [
+  { id: 'root-1', name: 'NoteNode Documentation', parentId: null, createDate: null, active: true },
+  { id: 'child-1', name: 'Reports', parentId: 'root-1', createDate: null, active: true },
+  { id: 'grandchild-1', name: 'Deep reports', parentId: 'child-1', createDate: null, active: true },
+  { id: 'root-2', name: 'Recipes', parentId: null, createDate: null, active: true },
+];
+
+let store: ReturnType<typeof useTreeStore>;
+
+beforeEach(() => {
+  setActivePinia(createPinia());
+  store = useTreeStore();
+  store.loadTree(records());
+});
+
+const childrenOfRoot1 = (): AppTreeNode[] => store.roots.filter((node) => node.key === 'root-1')[0]!.children;
+
+/* ------------------------------------------------------------------ *
+ * The state, and the refs the view actually binds
+ * ------------------------------------------------------------------ */
+
+describe('treeStore state', () => {
+  it('holds the tree and its index, built together, sharing node identity', () => {
+    expect(store.roots.map((node) => node.key)).toEqual(['root-1', 'root-2']);
+    expect(store.index['grandchild-1'].label).toBe('Deep reports');
+    expect(childrenOfRoot1()[0]).toBe(store.index['child-1']);
+    expect(store.index['child-1'].children[0]).toBe(store.index['grandchild-1']);
+  });
+
+  it('starts with nothing selected, on either selection', () => {
+    const { selectedKey, selectedNode, moveTargetKey, moveTargetNode } = storeToRefs(store);
+
+    expect(selectedKey.value).toBe(null);
+    expect(selectedNode.value).toBe(null);
+    expect(moveTargetKey.value).toBe(null);
+    expect(moveTargetNode.value).toBe(null);
+  });
+
+  it('loadTree replaces the tree but keeps the selection (Node → Refresh never cleared what was open)', () => {
+    const { selectedKey } = storeToRefs(store);
+
+    store.selectNodeKey('child-1');
+    store.loadTree(records());
+
+    expect(selectedKey.value).toBe('child-1');
+    // and the getter reads the NEW index, so the selected node is a live node of the new tree rather than
+    // the old tree's object — the thing `nodeSelected` used to be
+    expect(store.selectedNode).toBe(store.index['child-1']);
+  });
+
+  it('a selection whose node is gone from the tree reads as null (a getter cannot be stale)', () => {
+    store.selectNodeKey('child-1');
+    store.loadTree([{ id: 'only-root', name: 'Only root', parentId: null, createDate: null, active: true }]);
+
+    expect(store.selectedKey).toBe('child-1');
+    expect(store.selectedNode).toBe(null);
+  });
+});
+
+/* ------------------------------------------------------------------ *
+ * storeToRefs write-through — the template relies on it
+ * ------------------------------------------------------------------ */
+
+describe('the refs Browse.vue binds write through to the store', () => {
+  it('assigning selectedKey lands on the store (the template does exactly this: @update:selectedKey=…)', () => {
+    const { roots, selectedKey } = storeToRefs(store);
+
+    expect(browseSource).toContain('@update:selectedKey="selectedKey = $event"');
+
+    selectedKey.value = 'grandchild-1';
+
+    expect(store.selectedKey).toBe('grandchild-1');
+    expect(store.selectedNode!.key).toBe('grandchild-1');
+    expect(roots.value).toBe(store.roots);
+  });
+
+  it('an action writes through to the same ref the template reads', () => {
+    const { selectedKey, moveTargetKey } = storeToRefs(store);
+
+    store.selectNodeKey('root-2');
+    store.selectMoveTarget('child-1');
+
+    expect(selectedKey.value).toBe('root-2');
+    expect(moveTargetKey.value).toBe('child-1');
+  });
+
+  it('assigning the tree array through its ref reaches the store (loadTree is not the only writer)', () => {
+    const { roots, index } = storeToRefs(store);
+
+    roots.value = [];
+    index.value = {};
+
+    expect(store.roots).toEqual([]);
+    expect(store.index).toEqual({});
+  });
+
+  it('the getters read the index live, so a rename or a delete is visible through them', () => {
+    const { selectedNode, moveTargetNode } = storeToRefs(store);
+
+    store.selectNodeKey('root-1');
+    store.selectMoveTarget('grandchild-1');
+
+    expect(selectedNode.value).toBe(store.index['root-1']);
+    expect(moveTargetNode.value!.key).toBe('grandchild-1');
+
+    store.renameNodeLabel('grandchild-1', 'Renamed deep');
+
+    expect(moveTargetNode.value!.label).toBe('Renamed deep');
+  });
+});
+
+/* ------------------------------------------------------------------ *
+ * Selection
+ * ------------------------------------------------------------------ */
+
+describe('selection: ONE key each (the P4.fix-4 / D-9 shape QTree reads)', () => {
+  it('selectNodeKey writes a key; selectNodeKey(null) clears it', () => {
+    store.selectNodeKey('child-1');
+    expect(store.selectedKey).toBe('child-1');
+
+    store.selectNodeKey(null);
+    expect(store.selectedKey).toBe(null);
+    expect(store.selectedNode).toBe(null);
+  });
+
+  it('selectedNode is the node the index holds, identity included', () => {
+    store.selectNodeKey('grandchild-1');
+
+    expect(store.selectedNode).toBe(store.index['grandchild-1']);
+    expect(store.selectedNode!.data.name).toBe('Deep reports');
+  });
+
+  it('the move target is a second selection on the SAME model (D-1: one tree, two views)', () => {
+    store.selectNodeKey('root-1');
+    store.selectMoveTarget('grandchild-1');
+
+    expect(store.selectedNode!.key).toBe('root-1');
+    expect(store.moveTargetNode).toBe(store.index['grandchild-1']);
+  });
+});
+
+/* ------------------------------------------------------------------ *
+ * The node CRUD the view drives
+ * ------------------------------------------------------------------ */
+
+describe('node CRUD, on the one model', () => {
+  it('insertNode maps a created NoteNode and puts it at the front of its parent', () => {
+    const created: NoteNode = { id: 'new-1', name: 'Created', parentId: 'root-1', createDate: null, active: true };
+
+    const node = store.insertNode(created, 'root-1');
+
+    expect(node).toBe(store.index['new-1']);
+    expect(childrenOfRoot1()[0]).toBe(node);
+    expect(childrenOfRoot1().map((candidate) => candidate.key)).toEqual(['new-1', 'child-1']);
+    expect(store.roots.filter((candidate) => candidate.key === 'root-2')).toHaveLength(1);
+  });
+
+  it('insertNode with no parent makes a new root, at the front of the root list', () => {
+    const node = store.insertNode(
+      { id: 'new-root', name: 'New root', parentId: null, createDate: null, active: true },
+      null,
+    );
+
+    expect(store.roots.map((candidate) => candidate.key)).toEqual(['new-root', 'root-1', 'root-2']);
+    expect(store.index['new-root']).toBe(node);
+    expect(node.parentId).toBe(null);
+  });
+
+  it('renameNodeLabel reaches the rendered node (label) AND the model behind it (data.name)', () => {
+    expect(store.renameNodeLabel('child-1', 'Renamed reports')).toBe(true);
+
+    const rendered = childrenOfRoot1()[0]!;
+
+    expect(rendered.label).toBe('Renamed reports');
+    expect(rendered.data.name).toBe('Renamed reports');
+    expect(store.index['child-1']).toBe(rendered);
+  });
+
+  it('renameNodeLabel answers false for a key the index does not have', () => {
+    expect(store.renameNodeLabel('nope', 'Nothing')).toBe(false);
+  });
+
+  it('removeNode takes the node out of the tree AND out of the index', () => {
+    expect(store.removeNode('child-1')).toBe(true);
+
+    expect(store.index['child-1']).toBeUndefined();
+    expect(childrenOfRoot1()).toEqual([]);
+    // its subtree is unreachable but still keyed — the quirk treeOps.test.ts pins, store side
+    expect(store.index['grandchild-1']).toBeDefined();
+  });
+
+  it('removeNode clears selectedKey when the node that disappears IS the selected one (confirmDeleteNode)', () => {
+    store.selectNodeKey('child-1');
+    store.removeNode('child-1');
+
+    expect(store.selectedKey).toBe(null);
+    expect(store.selectedNode).toBe(null);
+  });
+
+  it('removeNode clears moveTargetKey too — the dialog cannot keep a deleted node as its target (D-1)', () => {
+    store.selectMoveTarget('child-1');
+    store.removeNode('child-1');
+
+    expect(store.moveTargetKey).toBe(null);
+    expect(store.moveTargetNode).toBe(null);
+  });
+
+  it('removeNode leaves a selection it is not about alone', () => {
+    store.selectNodeKey('root-2');
+    store.selectMoveTarget('root-1');
+
+    store.removeNode('child-1');
+
+    expect(store.selectedKey).toBe('root-2');
+    expect(store.moveTargetKey).toBe('root-1');
+  });
+
+  it('removeNode answers false — and changes no key — for a node that is not in the index', () => {
+    store.selectNodeKey('root-1');
+
+    expect(store.removeNode('nope')).toBe(false);
+    expect(store.selectedKey).toBe('root-1');
+    expect(store.roots).toHaveLength(2);
+  });
+});
+
+/* ------------------------------------------------------------------ *
+ * D-1, at the level a unit test can see: one array, two views
+ * ------------------------------------------------------------------ */
+
+describe('D-1: the Move-note dialog renders the sidebar tree, not a copy of it', () => {
+  /* Both files name the deleted props in their comments (the P4 record says what moved), so these
+     assertions are written on BINDING text and on the props/emits lists, never on a bare old prop name —
+     gotcha G36: an acceptance grep must not match the comment written to explain it, and that applies to a
+     test assertion just as much as to a shell grep. */
+  it('the dialog props are exactly the three it now has', () => {
+    const propNames = [...moveNoteDialogSource.matchAll(/^ {4}([A-Za-z]+): \{$/gm)].map((match) => match[1]);
+
+    expect(propNames).toEqual(['modelValue', 'treeData', 'moveTargetKey']);
+  });
+
+  it('its emits list no longer carries the collection-shaped model', () => {
+    expect(moveNoteDialogSource).toContain("emits: ['update:modelValue', 'confirm', 'cancel', 'selected']");
+    expect(moveNoteDialogSource).not.toContain('update:moveNoteSelectedKeys');
+    expect(moveNoteDialogSource).not.toContain('PropType<any>');
+  });
+
+  it('its tree is the sidebar array and its selection is one key', () => {
+    expect(moveNoteDialogSource).toContain(':nodes="treeData"');
+    expect(moveNoteDialogSource).toContain(':selected="moveTargetKey"');
+    expect(moveNoteDialogSource).toContain('type: Array as PropType<AppTreeNode[]>');
+    expect(moveNoteDialogSource).toContain('type: String as PropType<string | null>');
+  });
+
+  it('Browse.vue hands the dialog the very ref the two layouts render', () => {
+    // :tree-data="treeData" appears three times: DesktopLayout, MobileLayout, MoveNoteDialog. One name, one
+    // array, three views (docs/P4-PLAN.md §E.1: "one model, two views").
+    const bindings = [...browseSource.matchAll(/:tree-data="treeData"/g)];
+
+    expect(bindings).toHaveLength(3);
+    expect(browseSource).toContain(':move-target-key="moveTargetKey"');
+    expect(browseSource).not.toContain(':moveNoteTreeData');
+    expect(browseSource).not.toContain('v-model:moveNoteSelectedKeys');
+  });
+
+  it('a delete from the store is therefore a delete in every view at once', () => {
+    store.removeNode('child-1');
+
+    const theArrayEveryViewReads = storeToRefs(store).roots.value;
+
+    expect(theArrayEveryViewReads).toBe(store.roots);
+    expect(theArrayEveryViewReads.map((node) => node.key)).toEqual(['root-1', 'root-2']);
+    expect(childrenOfRoot1()).toEqual([]);
+    expect(store.index['child-1']).toBeUndefined();
+  });
+
+  it('a rename reaches every view for the same reason', () => {
+    store.renameNodeLabel('child-1', 'Renamed');
+
+    const nested: AppTreeNode = childrenOfRoot1()[0]!;
+
+    expect(nested.label).toBe('Renamed');
+    expect(store.index['child-1'].label).toBe('Renamed');
+  });
+});

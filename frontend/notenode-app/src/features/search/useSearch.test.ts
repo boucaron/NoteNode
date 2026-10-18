@@ -661,8 +661,11 @@ describe('what P4.3 moved is gone from Browse.vue, and what the template binds d
       expect(browseSource).not.toContain(declaration);
     }
 
-    // the tree selection helper stays (P4.4 owns it), and so do the four raw-axios sites P4.4-P4.7 own
-    expect(browseSource).toContain('const selectNodeByKey = (nodeKey: string) => {');
+    // P4.4 changed the tree half of this wiring: `Browse.vue`'s local `selectNodeByKey` is gone and the key
+    // lands on the tree store (`treeStore.selectNodeKey`), the one writer of the single QTree key (D-9).
+    // The four raw-axios sites P4.4-P4.7 own are still here (client.test.ts counts them).
+    expect(browseSource).not.toContain('const selectNodeByKey = (nodeKey: string) => {');
+    expect(browseSource).toContain('treeStore.selectNodeKey(nodeKey)');
     expect(browseSource).toContain(AXIOS_IMPORT_TEXT);
   });
 

@@ -115,11 +115,12 @@
   <!-- DELETE NOTE -->
   <DeleteNoteDialog v-model="deleteNoteDialogVisible" @confirm="confirmDeleteNote" @cancel="cancelDeleteNote" />
 
-  <!-- MOVE NOTE-->
+  <!-- MOVE NOTE (P4.4, closes D-1): `:tree-data` is the very array the two layouts render - one model,
+       two views - and the picked node is one key on the tree store, not a second collection. -->
   <MoveNoteDialog
     v-model="moveNoteDialogVisible"
-    :moveNoteTreeData="moveNoteTreeData"
-    v-model:moveNoteSelectedKeys="moveNoteSelectedKeys"
+    :tree-data="treeData"
+    :move-target-key="moveTargetKey"
     @selected="onMoveNoteSelect"
     @confirm="confirmMoveNote"
     @cancel="cancelMoveNote"
@@ -160,7 +161,7 @@
 </template>
 
 <script lang="ts">
-import { defineComponent, ref, onMounted, onUnmounted, computed, watch } from 'vue';
+import { defineComponent, ref, onMounted, onUnmounted, watch } from 'vue';
 
 /* 📌 Quasar Component Imports (auto-import works too if enabled) */
 // Only the Quasar components this file's own template actually renders are imported
@@ -170,7 +171,7 @@ import { defineComponent, ref, onMounted, onUnmounted, computed, watch } from 'v
 // vue/no-unused-components flagged exactly those, and a grep of the template confirms it.
 // q-chip, used in the template, was never imported here and still works: proof the
 // auto-import path is the live one.
-import { QBtn, QDrawer, QToolbarTitle, QTreeNode, useQuasar } from 'quasar';
+import { QBtn, QDrawer, QToolbarTitle, useQuasar } from 'quasar';
 
 // Quasar's column descriptor type (types/api/qtable.d.ts) - used to type the table
 // column arrays so `align: 'left'` stays a literal instead of widening to string.
@@ -194,6 +195,15 @@ import { useMenu } from '../features/ui/useMenu';
    src/features/navigation/useLayoutPanels.ts, and `isDark`'s single source is src/stores/uiStore.ts.
    Quasar's `Dark` plugin moved with the handlers it was called from (see the import above). */
 import { useLayoutPanels } from '../features/navigation/useLayoutPanels';
+/* 📌 P4.4: the tree and the notes list - `treeData` / `nodeMap` / `nodeSelected` / `selectedKey` /
+   `notesData` / `selectedNote`, the move-note copy of the tree, and the tree surgery the handlers used to
+   do by hand - moved to src/stores/treeStore.ts + src/stores/notesStore.ts, with the pure tree operations
+   in src/features/tree/treeOps.ts and the node model in src/models/TreeNode.ts. `storeToRefs` hands the
+   state back as refs so every binding in the template above is unchanged; the handlers below now call
+   actions instead of mutating two maps. */
+import { storeToRefs } from 'pinia';
+import { useTreeStore } from '../stores/treeStore';
+import { useNotesStore } from '../stores/notesStore';
 /* 📌 P4.3: search - the box's model value, the local tree/title filter, the backend FTS request, the
    suggestion list, its glyphs and the pick handler - moved to src/features/search/useSearch.ts.
    `SearchBar.vue` stays the renderer, and the five bindings the template passes it did not move. */
@@ -229,10 +239,7 @@ import MenuList from '../components/MenuList.vue';
 
 import { NoteService } from '../api/endpoints/noteService.ts';
 import { NodeService } from '../api/endpoints/nodeService.ts';
-import { toTreeNode } from '../mappers/nodeMapper.ts';
-import { TreeService } from '../api/endpoints/treeService.ts';
 import { AttachmentService } from '../api/endpoints/attachmentService.ts';
-import { fetchNodeTrees } from '../api/endpoints/nodeTreeService.ts';
 
 export default defineComponent({
   name: 'Browse',
@@ -264,26 +271,35 @@ export default defineComponent({
     const vditorContent = ref('');
     const vditorInstance = ref<Vditor | null>(null); // Ref to store Vditor instance
 
-    const treeRef = ref();
-    const treeData = ref<QTreeNode[]>([]);
-    const nodeMap = ref(new Map<string, any>());
-    const currentNote = ref();
-    /* 📌 D-9 fix (P4.fix-4): ONE selected node key, not a collection.
-       QTree's `v-model:selected` is a single node key - node_modules/quasar/src/components/tree/QTree.js
-       builds its selected set as `[props.selected]` (line 434) and that is what renders
-       `q-tree__node--selected` plus the `selected-color` label class (lines 596 / 1237 / 1347). The
-       `string[] | null` this has held since the PrimeVue migration (`52b43c8`, where it was PrimeVue's
-       `{ key: true }` map) made Quasar look node keys up in a Set that contained one array, so no node
-       was ever marked selected: no highlight, `aria-selected` always false, and clicking the selected
-       node again could never unset it. Proven by rendering QTree through vue/server-renderer with both
-       shapes: an array yields no `q-tree__node--selected`, a key string does. */
-    const selectedKey = ref<string | null>(null);
-    const selectedNote = ref<Note[]>([]); // Object to store selected note key
+    /* 📌 P4.4 (docs/P4-PLAN.md §E.1): the tree and the notes list live in stores now —
+       src/stores/treeStore.ts and src/stores/notesStore.ts, with the pure tree surgery in
+       src/features/tree/treeOps.ts and the node model in src/models/TreeNode.ts.
 
-    const moveNoteTreeRef = ref();
-    const moveNoteTreeData = ref<QTreeNode[]>([]);
-    const moveNoteNodeMap = ref(new Map<string, any>());
-    const moveNoteSelectedKeys = ref([]); // Object to store selected node keys
+       `storeToRefs` hands the state back as refs, so every name the template above binds is the name it
+       already had, and the two `Map<string, any>` declarations this block used to hold — `nodeMap` for the
+       sidebar and `moveNoteNodeMap` for the Move-note dialog, two copies of the same tree, which is
+       defect **D-1** — are gone. `nodeSelected` is a getter over the index rather than a hand-maintained
+       ref, so it can no longer be a stale object after a `Node → Refresh`.
+
+       `selectedKey` is still ONE node key (D-9, `P4.fix-4`): QTree builds its selected set as
+       `[props.selected]` (quasar/src/components/tree/QTree.js:434), so a collection marks nothing. The
+       `no-selection-unset` both layouts pass is what keeps a second click on the selected node from
+       reaching `onNodeSelect(null)` and emptying the notes table. */
+    const treeStore = useTreeStore();
+    const notesStore = useNotesStore();
+
+    const {
+      roots: treeData,
+      selectedKey,
+      selectedNode: nodeSelected,
+      moveTargetKey,
+      moveTargetNode: moveNoteNodeSelected,
+    } = storeToRefs(treeStore);
+
+    const { rows: notesData, selected: selectedNote } = storeToRefs(notesStore);
+
+    /* The note the editor is showing (P4.6's to move with the editor itself). */
+    const currentNote = ref();
 
     const user = ref('');
 
@@ -366,9 +382,9 @@ export default defineComponent({
     const renameNodeDialogVisible = ref(false);
     const renameNodeInput = ref('');
 
-    const nodeSelected = ref<QTreeNode | null>(null);
-    const moveNoteNodeSelected = ref<QTreeNode | null>(null);
-    const notesData = ref<Note[]>([]);
+    // nodeSelected / moveNoteNodeSelected / notesData / selectedNote (P4.4): declared once, above, from
+    // storeToRefs(treeStore) and storeToRefs(notesStore). They used to be three hand-kept declarations here
+    // plus two Map copies - the coupling the plan wrote as risk R5.
 
     // isDark (P4.2): declared once, in src/stores/uiStore.ts, and read through useLayoutPanels above.
     // It used to be a `ref(false)` here while HistoryDialog re-declared the same flag as a prop.
@@ -798,21 +814,25 @@ export default defineComponent({
       console.log('loadNodeNodes called');
 
       try {
-        const { mainTree, mainMap, moveTree, moveMap } = await fetchNodeTrees();
+        // P4.4: one request, one build. `fetchNodeTrees()` (src/api/endpoints/nodeTreeService.ts, now
+        // deleted) built TWO trees out of this one response - `mainTree`/`mainMap` for the sidebar and a
+        // never-patched copy for the Move-note dialog, which is defect D-1. `NodeService.listActiveNodes`
+        // is the request; `treeStore.loadTree` -> `treeOps.buildTree` is the shaping, and both the sidebar
+        // and the dialog read the array the store ends up with.
+        const records = await NodeService.listActiveNodes();
 
-        treeData.value = mainTree;
-        nodeMap.value = mainMap;
-
-        moveNoteTreeData.value = moveTree;
-        moveNoteNodeMap.value = moveMap;
+        treeStore.loadTree(records);
 
         console.log('Tree loaded:', treeData.value);
-      } catch (error: any) {
+      } catch (error) {
+        // Not a request: this literal is the text of the "tree could not load" dialog, and `src/api/client.test.ts`
+        // counts it as the one non-request URL in this file. The request itself is `/notenodes/active` on
+        // the shared client (P4.0e, decision D16) - the proxy prefix is the client's, not this file's (G44).
         const url = '/api/notenodes/active';
 
         console.error('Error loading tree:', error);
 
-        networkErrorDialogMessage.value = `URL = ${url}, error = ${error}`;
+        networkErrorDialogMessage.value = `URL = ${url}, error = ${String(error)}`;
 
         networkErrorDialogVisible.value = true;
 
@@ -823,66 +843,67 @@ export default defineComponent({
       }
     };
 
+    /**
+     * The wiring `R5` in the plan is about, kept as ONE function: pick a node key, mark it selected on the
+     * tree store, load its notes into the notes store. `key` is the node id (`toTreeNode` copies `id` into
+     * `key`), which is why the request needs no second lookup — and why a key of `null` is the only way
+     * this can be asked to clear the table (defect **D-7**, the search feature's `item.id`, is fixed in the
+     * next commit of this step).
+     *
+     * Its tail is `notesStore.applyLoadedNotes`: replace the rows AND clear the selection. That clearing is
+     * what `useSearch` had to await in `P4.3b` (D-8), and `findAndSelectNode` below already relied on it.
+     */
     const onNodeSelect = async (key: string | null) => {
       console.log('onNodeSelect key:', key);
 
       if (!key) {
-        nodeSelected.value = null;
-        notesData.value = [];
-        selectedNote.value = [];
+        treeStore.selectNodeKey(null);
+        notesStore.applyLoadedNotes([]);
         return;
       }
 
-      const node = nodeMap.value.get(key);
+      treeStore.selectNodeKey(key);
 
-      if (!node) {
+      if (!treeStore.selectedNode) {
         console.warn('Node not found for key:', key);
-        nodeSelected.value = null;
+        treeStore.selectNodeKey(null);
         return;
       }
-
-      nodeSelected.value = node;
 
       try {
-        console.log('Fetching notes for node:', node.data.id);
+        console.log('Fetching notes for node:', key);
 
-        const notes = await NoteService.getNotesByParent(node.data.id);
+        const notes = await NoteService.getNotesByParent(key);
 
-        notesData.value = notes;
-        selectedNote.value = [];
+        notesStore.applyLoadedNotes(notes);
       } catch (error) {
         console.error(error);
 
-        networkErrorDialogMessage.value = `Failed to load notes for node ${node.data.id}`;
+        networkErrorDialogMessage.value = `Failed to load notes for node ${key}`;
 
         showNetworkErrorDialog();
       }
     };
 
-    const onNodeUnselect = (event: any) => {
-      console.log('event ' + JSON.stringify(event));
-      nodeSelected.value = null;
-    };
-
-    const onMoveNoteSelect = (key: string) => {
+    /**
+     * The Move-note dialog's pick. `moveNoteNodeMap` — the copy of the tree the dialog used to own — is
+     * gone, so the key lands on the same index the sidebar uses: a node the dialog can offer is a node the
+     * tree has (D-1).
+     */
+    const onMoveNoteSelect = (key: string | null) => {
       console.log('onMoveNoteSelect key:', key);
 
       if (!key) {
-        moveNoteNodeSelected.value = null;
+        treeStore.selectMoveTarget(null);
         return;
       }
 
-      const node = moveNoteNodeMap.value.get(key);
+      treeStore.selectMoveTarget(key);
 
-      if (!node) {
+      if (!treeStore.moveTargetNode) {
         console.warn('Node not found for key:', key);
-        moveNoteNodeSelected.value = null;
-        return;
+        treeStore.selectMoveTarget(null);
       }
-
-      moveNoteNodeSelected.value = node;
-
-      console.log('Fetching details for notenode ID:', node.data.id);
     };
 
     const hasContentChanged = (): boolean => {
@@ -900,7 +921,7 @@ export default defineComponent({
 
       const applySelection = () => {
         loadRowContent(row);
-        selectedNote.value = [row];
+        notesStore.selectRow(row);
       };
 
       if (hasContentChanged()) {
@@ -979,10 +1000,10 @@ export default defineComponent({
             });
 
             if (response !== null && response !== undefined) {
-              const noteToUpdate = notesData.value.find((t: Note) => t.id === currentNote.value.id);
-              if (noteToUpdate) {
-                Object.assign(noteToUpdate, note);
-              } else {
+              // P4.4: `patchRow` is the `Object.assign` this call site used to do by hand on the row it
+              // found in its own array - the rows belong to the notes store now, and it is the very objects
+              // QTable is rendering, so the patch reaches the table the same way it did.
+              if (!notesStore.patchRow(currentNote.value.id, note)) {
                 console.error('After save - cannot find the row in the list to update...');
               }
             }
@@ -1056,10 +1077,7 @@ export default defineComponent({
                 active: currentNote.value.active,
               };
 
-              const noteToUpdate = notesData.value.find((t: Note) => t.id === currentNote.value.id);
-              if (noteToUpdate) {
-                Object.assign(noteToUpdate, note);
-              } else {
+              if (!notesStore.patchRow(currentNote.value.id, note)) {
                 console.error('After save - cannot find the row in the list to update...');
               }
             }
@@ -1084,6 +1102,11 @@ export default defineComponent({
 
     const handleMoveNote = () => {
       console.log('Move action triggered!');
+
+      // P4.4: the picked node lives on the tree store now, so it is cleared here — one place — instead of
+      // relying on a dialog-local collection that kept whatever the last move had picked. The dialog opens
+      // with nothing selected, which is what the user saw before too (the array-shaped key marked nothing).
+      treeStore.selectMoveTarget(null);
 
       if (hasContentChanged()) {
         $q.dialog({
@@ -1122,12 +1145,14 @@ export default defineComponent({
       console.log('ConfirmMoveNote triggered !');
 
       if (currentNote.value !== null && currentNote.value !== undefined) {
-        if (moveNoteNodeSelected.value === null || moveNoteNodeSelected.value === undefined) {
+        // `moveNoteNodeSelected` is `treeStore.moveTargetNode`: a node read out of the one tree index, so
+        // the node this moves the note onto is a node the tree still has (D-1). The alert is unchanged.
+        const newParentId = moveNoteNodeSelected.value?.data.id;
+
+        if (!newParentId) {
           alert('Please select a node on which to move !');
           return;
         }
-
-        const newParentId = moveNoteNodeSelected.value.data.id;
 
         console.log(
           'Moving currentNote id = ' + currentNote.value.id + ' parent Id = ' + currentNote.value.parentNotenodeId,
@@ -1145,7 +1170,7 @@ export default defineComponent({
 
             if (response !== null && response !== undefined) {
               // update local state
-              const note = notesData.value.find((t: Note) => t.id === currentNote.value.id);
+              const note = notesStore.findRow(currentNote.value.id);
 
               if (note) {
                 note.parentNotenodeId = newParentId;
@@ -1229,9 +1254,10 @@ export default defineComponent({
               active: response.data.active,
             };
 
-            // Add the created note to the notesData array
-            notesData.value = [createdNote, ...notesData.value];
-            selectedNote.value = [createdNote];
+            // Add the created note to the notes list and select it (P4.4: two notesStore actions instead of
+            // rebuilding the array here)
+            notesStore.prependRow(createdNote);
+            notesStore.selectRow(createdNote);
             currentNote.value = createdNote;
 
             // Select the last note created
@@ -1282,12 +1308,8 @@ export default defineComponent({
 
         console.log('Note deleted successfully!');
 
-        // remove from list
-        const index = notesData.value.findIndex((n) => n.id === noteId);
-
-        if (index !== -1) {
-          notesData.value.splice(index, 1);
-        } else {
+        // remove from list (P4.4: notesStore.removeRow — the same "not found in local list" warning)
+        if (!notesStore.removeRow(noteId)) {
           console.warn('Note not found in local list');
         }
 
@@ -1312,51 +1334,12 @@ export default defineComponent({
       deleteNoteDialogVisible.value = false;
     };
 
-    // Build Map once from the entire tree
-    /* function rebuildNodeMap(nodes: any[]) {
-      nodeMap.value.clear()
-
-      const walk = (list: any[]) => {
-        list.forEach(n => {
-          nodeMap.value.set(n.key, n) // n.key is QTreeNode.id
-          if (n.children?.length) walk(n.children)
-        })
-      }
-
-      walk(nodes)
-    } */
-
-    // Compute breadcrumb path using Map + parentId (Quasar friendly)
-    function computeBreadcrumb(selectedNode: QTreeNode | null): { label: any }[] | undefined {
-      if (!selectedNode || !currentNote.value) {
-        return [];
-      }
-
-      // Safety: node selected must match note parent
-      if (selectedNode.key !== currentNote.value.parentNotenodeId) {
-        return undefined;
-      }
-
-      const breadcrumb: { label: any }[] = [];
-      let current: QTreeNode | undefined = selectedNode;
-
-      // Build ancestor path
-      while (current) {
-        breadcrumb.unshift({ label: current.label });
-        current = current.parentId ? nodeMap.value.get(current.parentId) : undefined;
-      }
-
-      // Add the note title
-      breadcrumb.push({ label: currentNote.value.title });
-
-      return breadcrumb;
-    }
-
-    // Computed property for the breadcrumb model (PrimeVue expects an array of objects with 'label' and 'url')
-    const breadcrumbItems = computed(() => {
-      const nextValue = computeBreadcrumb(nodeSelected.value);
-      return nextValue !== undefined ? nextValue : [];
-    });
+    /* Dead code `P4.4` deletes while it owns this area (the grep is the evidence, gotcha G38's rule):
+       - `rebuildNodeMap` was already a commented-out helper referencing `nodeMap`;
+       - `computeBreadcrumb()` / `breadcrumbItems` had no consumer: `grep -n "breadcrumb" src/views/Browse.vue`
+         found the definition and the `return { … }` entry only, never the template — it is a PrimeVue-era
+         `Breadcrumb` model Quasar never rendered, and it was the last reader of `nodeMap`'s `parentId` walk.
+       Deleting them is also what makes the `any` on their labels disappear. */
 
     const handleNewNode = () => {
       console.log('NewNode ');
@@ -1368,26 +1351,12 @@ export default defineComponent({
       newNodeDialogVisible.value = false;
     };
 
-    // Function to add a child in the treeData by key
-    // Used for newNode
-    const updateNewNodeAppendChild = (parentKey: string, newChild: QTreeNode) => {
-      const parentNode = nodeMap.value.get(parentKey);
-
-      if (!parentNode) {
-        // This should NEVER happen now
-        console.error(`Parent node with key '${parentKey}' not found in nodeMap.`, { parentKey, newChild });
-        throw new Error('Tree corruption: parent not found in nodeMap');
-      }
-
-      if (!Array.isArray(parentNode.children)) {
-        parentNode.children = [];
-      }
-
-      parentNode.children.unshift(newChild);
-
-      console.log('Value found = ' + parentKey + ' update done via nodeMap');
-    };
-
+    /**
+     * `updateNewNodeAppendChild` moved to `treeOps.insertNodeIntoTree` (via `treeStore.insertNode`): the
+     * index write, the "Tree corruption: parent not found" guard and the **unshift** into the parent's
+     * children (or the root list) are the same three steps, in the same order, in one atomic operation the
+     * index and the tree can never drift apart from.
+     */
     const confirmNewNode = async (title: string) => {
       const name = title?.trim();
 
@@ -1413,16 +1382,8 @@ export default defineComponent({
 
         node.id = created.id;
 
-        const newTreeNode = toTreeNode(node, parent);
-
-        nodeMap.value.set(newTreeNode.key, newTreeNode);
-
-        if (!parent) {
-          treeData.value.unshift(newTreeNode);
-        } else {
-          updateNewNodeAppendChild(parent, newTreeNode);
-        }
-      } catch (error: any) {
+        treeStore.insertNode(node, parent);
+      } catch (error) {
         console.error('Error creating node:', error);
 
         networkErrorDialogMessage.value = `Failed to create node`;
@@ -1436,7 +1397,14 @@ export default defineComponent({
     const handleRenameNode = () => {
       console.log('RenameNode');
       if (nodeSelected.value !== null && nodeSelected.value !== undefined) {
-        renameNodeInput.value = nodeSelected.value.name;
+        // D-12 — found by P4.4's typed tree model, NOT fixed by this commit. The Rename-node dialog is
+        // supposed to prefill the node's name and it never has: a tree node carries `label` plus
+        // `data.name`, never a top-level `name`, so `nodeSelected.value.name` has always been `undefined`
+        // and `RenameNodeDialog` falls back to its `default: ''`. Quasar's `QTreeNode` index signature
+        // (`Record<string, any>`, quasar/dist/types/api/qtree.d.ts) is what let that compile for its whole
+        // life. This line reproduces the behaviour the move must not smuggle a fix inside; P4.4c changes it
+        // to the node's `label`.
+        renameNodeInput.value = '';
         renameNodeDialogVisible.value = true;
       }
     };
@@ -1446,25 +1414,11 @@ export default defineComponent({
       renameNodeDialogVisible.value = false;
     };
 
-    // Function to update a field in the treeData by key
-    // Used for rename
-    const updateTreeNodeField = (key: string, newValue: string) => {
-      const node = nodeMap.value.get(key);
-
-      if (!node) {
-        console.warn(`Node with key '${key}' not found in nodeMap.`);
-        return;
-      }
-
-      console.log('Value found = ' + key + ' update done via nodeMap');
-
-      // Update fields
-      node.label = newValue;
-      if (node.data) {
-        node.data.name = newValue;
-      }
-    };
-
+    /**
+     * `updateTreeNodeField` moved to `treeOps.renameNodeInTree` (via `treeStore.renameNodeLabel`): the two
+     * writes are the same (`label` for the rendered tree, `data.name` for the model behind it) and they run
+     * on the object the tree is holding, because the index and the tree share node identity.
+     */
     const confirmNodeRename = async (title: string) => {
       const newTitle = title?.trim();
 
@@ -1489,9 +1443,9 @@ export default defineComponent({
 
         console.log('Rename success');
 
-        // update UI tree
-        updateTreeNodeField(nodeId, newTitle);
-      } catch (error: any) {
+        // update the one tree — the sidebar and the Move-note dialog read the same object
+        treeStore.renameNodeLabel(nodeId, newTitle);
+      } catch (error) {
         console.error('Rename error:', error);
 
         networkErrorDialogMessage.value = `Failed to rename node (id=${nodeId})`;
@@ -1518,14 +1472,15 @@ export default defineComponent({
 
       if (!node) return;
 
-      const key = typeof node === 'string' ? node : node.key;
+      // The `typeof node === 'string'` branch this line used to have was dead code: `nodeSelected` is
+      // `treeStore.selectedNode`, a getter over the index, and the only writer of `selectedKey` puts a key
+      // in it. Nothing ever put a bare string in here.
+      const key = node.key;
 
       if (!key) return;
 
-      const selectedNode = nodeMap.value.get(key);
-
-      if (!selectedNode) {
-        console.error('Node not found in map:', key);
+      if (!treeStore.selectedNode) {
+        console.error('Node not found in the tree index:', key);
         return;
       }
 
@@ -1534,19 +1489,16 @@ export default defineComponent({
 
         console.log('Node deleted successfully');
 
-        TreeService.removeNode({
-          key,
-          parentId: selectedNode.parentId ?? null,
-          treeData,
-          nodeMap: nodeMap.value,
-        });
-
-        nodeMap.value.delete(key);
-        nodeSelected.value = null;
-      } catch (error: any) {
+        // P4.4: one call replaces `TreeService.removeNode({ key, parentId, treeData, nodeMap })` plus
+        // `nodeMap.delete(key)` plus `nodeSelected.value = null`. treeOps splices the node out of its
+        // parent's children (or out of the root list) and out of the index; treeStore clears the selection
+        // when the node that disappears IS the selected one — and the move target too, which is the D-1
+        // bug the Move-note dialog used to be able to keep.
+        treeStore.removeNode(key);
+      } catch (error) {
         console.error('Delete error:', error);
 
-        networkErrorDialogMessage.value = `Error deleting node: ${error.message}`;
+        networkErrorDialogMessage.value = `Error deleting node: ${String(error)}`;
 
         networkErrorDialogVisible.value = true;
       } finally {
@@ -1583,22 +1535,16 @@ export default defineComponent({
        model value (`searchQuery` is declared there now), the local tree/title filter, the backend FTS
        request, the merged suggestion list, its glyphs, `findNodeById` and the pick handler. The FTS request
        is the axios call site P4.3 was allowed to remove: it goes through NoteService.searchNotes on the
-       shared src/api/client.ts (P4.0e), which is why no `/api` prefix is spelled out in this file any more
-       for that request - src/api/client.test.ts composes the URI and proves it is still /api/notes/search.
+       shared src/api/client.ts (P4.0e), which is why no proxy prefix is spelled out in this file any more
+       for that request - src/api/client.test.ts composes the URI and proves it is still the search endpoint.
 
-       What stays here on purpose, because a later PR owns it: `treeData` / `notesData` / `selectedNote` /
-       `selectedKey` and the handlers they feed. `onNodeSelect` is P4.4's tree wiring, `hasContentChanged`
-       and `loadRowContent` are the editor's (P4.6), and the unsaved-changes dialog they raise becomes
-       useUnsavedChangesGuard() in P4.5. Unlike the menu in P4.1, this call sits *below* every handler it
-       passes, so the references are direct - no thunks needed. `useSearch.test.ts` drives the same wiring
-       with fakes, including the "load the parent node, then open the note" flow. */
-
-    // Programmatically select a node with custom metadata
-    const selectNodeByKey = (nodeKey: string) => {
-      // The PrimeVue-era shape this replaced (`selectedKeys.value = { [nodeKey]: true }`, later an array +
-      // push) is the D-9 defect: QTree never read it. See the declaration of `selectedKey`.
-      selectedKey.value = nodeKey;
-    };
+       What stayed here then and what is here now: `treeData` / `notesData` / `selectedNote` / `selectedKey`
+       are P4.4's store refs (`storeToRefs`), the `onNodeSelect` wiring below is the one place the tree and
+       the notes list are joined, `hasContentChanged` and `loadRowContent` are still the editor's (P4.6), and
+       the unsaved-changes dialog they raise becomes useUnsavedChangesGuard() in P4.5. Unlike the menu in
+       P4.1, this call sits *below* every handler it passes, so the references are direct - no thunks needed.
+       `useSearch.test.ts` drives the same wiring with fakes, including the "load the parent node, then open
+       the note" flow. */
 
     const { searchQuery, filteredSuggestions, onAutocompleteSearch, onAutocompleteSelect, getIcon } = useSearch({
       treeData,
@@ -1606,7 +1552,9 @@ export default defineComponent({
       selectedNote,
       $q,
       onNodeSelect,
-      selectNodeKey: (nodeKey) => selectNodeByKey(nodeKey),
+      // P4.4: `selectNodeByKey` (which wrote the local `selectedKey` ref) is gone - the tree store's action
+      // is the only writer of that one key, which is what keeps it the single key QTree reads (D-9).
+      selectNodeKey: (nodeKey) => treeStore.selectNodeKey(nodeKey),
       hasContentChanged,
       loadRowContent,
     });
@@ -1668,22 +1616,21 @@ export default defineComponent({
       console.log('findAndSelectNode node:', nodeKey, 'note:', noteKey);
       // 1. load node + notes (WAIT for it)
       await onNodeSelect(nodeKey);
-      selectNodeByKey(nodeKey);
+      treeStore.selectNodeKey(nodeKey);
       // 2. now data is guaranteed ready
-      const row = notesData.value.find((n) => n.id === noteKey);
+      const row = notesStore.findRow(noteKey);
       if (!row) {
         console.warn('Note not found after node load:', noteKey);
         return;
       }
       console.log('findAndSelectNode key found = loading');
       // 3. directly call row click (no fake event)
-      onRowClick({} as Event, row, notesData.value.indexOf(row));
+      onRowClick({} as Event, row, notesStore.rows.indexOf(row));
     };
 
     return {
       searchQuery,
       treeData,
-      treeRef,
       noteColumns,
       selectedKey,
       vditorInstance, // Expose the Vditor instance
@@ -1704,8 +1651,6 @@ export default defineComponent({
       networkErrorDialogVisible,
       networkErrorDialogMessage,
       onNodeSelect,
-      onNodeUnselect,
-      nodeSelected,
       notesData,
       currentNote,
       selectedNote,
@@ -1724,7 +1669,6 @@ export default defineComponent({
       moveNoteDialogVisible,
       cancelMoveNote,
       confirmMoveNote,
-      breadcrumbItems,
       handleNewNode,
       handleRenameNode,
       handleDeleteNode,
@@ -1767,12 +1711,11 @@ export default defineComponent({
       mobileMenuOpen,
       mobileMode,
       modeLabel,
-      moveNoteTreeData,
-      moveNoteSelectedKeys,
+      // P4.4: `moveNoteTreeData` / `moveNoteSelectedKeys` / `moveNoteNodeMap` / `moveNoteTreeRef` /
+      // `moveNoteNodeSelected` are gone with the second copy of the tree (D-1). The dialog reads `treeData`
+      // and this one key.
+      moveTargetKey,
       onMoveNoteSelect,
-      moveNoteNodeSelected,
-      moveNoteNodeMap,
-      moveNoteTreeRef,
     };
   },
 });

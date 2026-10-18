@@ -5,7 +5,6 @@ import { apiClient } from './client';
 import { AttachmentService } from './endpoints/attachmentService';
 import { NodeService } from './endpoints/nodeService';
 import { NoteService } from './endpoints/noteService';
-import { fetchNodeTrees } from './endpoints/nodeTreeService';
 import type { NoteNode } from '../models/NoteNode';
 // Vite `?raw` imports (typed by src/vite-env.d.ts -> vite/client): the sources P4.0e was not allowed to
 // touch are read as text, so the source text itself is the evidence. No `node:fs` on purpose - this
@@ -107,7 +106,10 @@ describe('the client-side request paths are byte-identical to the pre-client one
     await NodeService.createNode(testNode);
     await NodeService.renameNode('n1', 'P40E renamed');
     await NodeService.deleteNode('n1');
-    await fetchNodeTrees();
+    // P4.4 moved this request from `nodeTreeService.fetchNodeTrees()` (deleted) to `NodeService` — the
+    // module that owns every other node request. What it used to do on the side (build TWO trees out of the
+    // answer) is `src/features/tree/treeOps.ts`'s `buildTree` now, and a pure function needs no adapter.
+    await NodeService.listActiveNodes();
     await NoteService.getNotesByParent('parent-1');
     await NoteService.deleteNote('note-1');
     // moved here by P4.3 from Browse.vue's raw axios call, which spelled the prefix out in full

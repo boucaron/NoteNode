@@ -11,11 +11,10 @@
 
       <q-card-section class="row items-center scroll">
         <q-tree
-          ref="moveNoteTreeRef"
-          :nodes="moveNoteTreeData"
+          :nodes="treeData"
           node-key="key"
-          v-model:selected="moveNoteSelectedModel"
-          @update:selected="onMoveNoteSelect"
+          :selected="moveTargetKey"
+          @update:selected="onMoveTargetSelect"
           dense
         />
       </q-card-section>
@@ -32,8 +31,24 @@
 <script lang="ts">
 import { defineComponent, computed, PropType } from 'vue';
 
-import { QTreeNode } from 'quasar';
+import type { AppTreeNode } from '../models/TreeNode';
 
+/**
+ * P4.4 — the Move-note dialog reads **the sidebar's tree** (docs/P4-PLAN.md §E.1, the `P4.4` row: "this
+ * is where D-1's second tree dies").
+ *
+ * It used to be handed `moveNoteTreeData` / `moveNoteNodeMap`: a second copy of the tree that
+ * `fetchNodeTrees()` built from the same `/notenodes/active` response and that node create/rename/delete
+ * never patched. That is defect **D-1** (walk step 11) — the dialog kept offering nodes that had just been
+ * deleted, and the workaround was `Node → Refresh`. There is now one model (`src/stores/treeStore.ts`) and
+ * one array behind both trees, so a deletion is a deletion everywhere or nowhere.
+ *
+ * The selection is one key too. `moveNoteSelectedKeys` was the PrimeVue-era collection shape
+ * (`v-model:moveNoteSelectedKeys`, then wrapped into `moveNoteSelectedModel` in P2), which is the same
+ * mistake `P4.fix-4` fixed for the sidebar (D-9): QTree builds its selected set as `[props.selected]`
+ * (`QTree.js:434`), so an array key selected nothing. `:selected` + `@update:selected` is now explicit in
+ * both trees, and `Browse.vue` answers it on the store.
+ */
 export default defineComponent({
   name: 'MoveNoteDialog',
 
@@ -43,18 +58,20 @@ export default defineComponent({
       required: true,
     },
 
-    moveNoteTreeData: {
-      type: Array as PropType<QTreeNode[]>,
+    /** The SAME array the sidebar renders (`treeStore.roots`), not a copy of it. */
+    treeData: {
+      type: Array as PropType<AppTreeNode[]>,
       required: true,
     },
 
-    moveNoteSelectedKeys: {
-      type: [Array, String] as PropType<any>,
-      required: true,
+    /** One QTree node key, `null` when nothing is picked yet. */
+    moveTargetKey: {
+      type: String as PropType<string | null>,
+      default: null,
     },
   },
 
-  emits: ['update:modelValue', 'update:moveNoteSelectedKeys', 'confirm', 'cancel', 'selected'],
+  emits: ['update:modelValue', 'confirm', 'cancel', 'selected'],
 
   setup(props, { emit }) {
     const moveNoteDialogVisible = computed({
@@ -62,15 +79,12 @@ export default defineComponent({
       set: (value: boolean) => emit('update:modelValue', value),
     });
 
-    // writable local for the parent's v-model:moveNoteSelectedKeys - it must not be named
-    // like the prop, or the setup binding shadows the prop (vue/no-dupe-keys)
-    const moveNoteSelectedModel = computed({
-      get: () => props.moveNoteSelectedKeys,
-      set: (value: any) => emit('update:moveNoteSelectedKeys', value),
-    });
-
-    const onMoveNoteSelect = (key: any) => {
-      emit('selected', key);
+    /* One direction, one handler. The binding this replaces asked for two at once
+       (`v-model:selected="moveNoteSelectedModel"` AND `@update:selected="onMoveNoteSelect"` on the same
+       event), which is why the pick reached the parent twice through two different paths (the writable
+       computed and the `selected` event). The store is the single place it lands now. */
+    const onMoveTargetSelect = (key: string | null) => {
+      emit('selected', key ?? null);
     };
 
     const cancelMoveNote = () => {
@@ -85,8 +99,7 @@ export default defineComponent({
 
     return {
       moveNoteDialogVisible,
-      moveNoteSelectedModel,
-      onMoveNoteSelect,
+      onMoveTargetSelect,
       cancelMoveNote,
       confirmMoveNote,
     };

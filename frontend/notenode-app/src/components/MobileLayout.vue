@@ -104,8 +104,10 @@
 
 <script lang="ts">
 import { defineComponent, PropType } from 'vue';
-import type { QTreeNode, QTableColumn } from 'quasar';
+import type { QTableColumn } from 'quasar';
 import type { Note } from '../models/Note';
+// P4.4: see the same change in DesktopLayout.vue - the app's own tree model, assignable to `QTreeNode`.
+import type { AppTreeNode } from '../models/TreeNode';
 import { formatShortDate } from '../utils/dateUtils';
 
 export default defineComponent({
@@ -120,7 +122,7 @@ export default defineComponent({
     showSidebar: Boolean,
     showAssistant: Boolean,
 
-    treeData: { type: Array as PropType<QTreeNode[]>, required: true },
+    treeData: { type: Array as PropType<AppTreeNode[]>, required: true },
     notesData: { type: Array as PropType<Note[]>, required: true },
     noteColumns: { type: Array as PropType<QTableColumn[]>, required: true },
 
@@ -151,12 +153,14 @@ export default defineComponent({
       emit('node-select', key ?? null);
     };
 
-    const onNoteSelected = (selection: any[]) => {
+    const onNoteSelected = (selection: Note[]) => {
       emit('update:selectedNote', selection);
     };
 
-    const onRowClick = (...args: any[]) => {
-      emit('row-click', ...args);
+    /* See the same change in DesktopLayout.vue: QTable's `@row-click` payload is typed, so the
+       pass-through does not need `any[]` any more. */
+    const onRowClick = (event: Event, row: Note, index: number) => {
+      emit('row-click', event, row, index);
     };
 
     const handleHistory = () => {
