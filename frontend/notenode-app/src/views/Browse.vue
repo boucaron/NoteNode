@@ -65,11 +65,13 @@
       :show-assistant="showAssistant"
       :tree-data="treeData"
       :selected-key="selectedKey"
+      :expanded-keys="expandedKeys"
       :notes-data="notesData"
       :note-columns="noteColumns"
       :selected-note="selectedNote"
       :current-note="currentNote"
       @update:selectedKey="selectedKey = $event"
+      @update:expandedKeys="expandedKeys = $event"
       @update:selectedNote="selectedNote = $event"
       @node-select="onNodeSelect"
       @row-click="onRowClick"
@@ -83,11 +85,13 @@
       :show-assistant="showAssistant"
       :tree-data="treeData"
       :selected-key="selectedKey"
+      :expanded-keys="expandedKeys"
       :notes-data="notesData"
       :note-columns="noteColumns"
       :selected-note="selectedNote"
       :current-note="currentNote"
       @update:selectedKey="selectedKey = $event"
+      @update:expandedKeys="expandedKeys = $event"
       @update:selectedNote="selectedNote = $event"
       @node-select="onNodeSelect"
       @row-click="onRowClick"
@@ -292,6 +296,7 @@ export default defineComponent({
       roots: treeData,
       selectedKey,
       selectedNode: nodeSelected,
+      expandedKeys,
       moveTargetKey,
       moveTargetNode: moveNoteNodeSelected,
     } = storeToRefs(treeStore);
@@ -869,6 +874,14 @@ export default defineComponent({
         treeStore.selectNodeKey(null);
         return;
       }
+
+      // D-10 (P4.4b): open the ancestors of what was just selected. Without this a node reached from the
+      // search dropdown, from a history/attachment jump (findAndSelectNode below) or from a refresh is
+      // selected INVISIBLY - QTree renders a node's body only while an ancestor is expanded, measured with
+      // the docs/P4-PLAN.md §F.6 render probe (selected='child-1' with nothing expanded: the node is not in
+      // the DOM at all; expanded=['root-1'] renders it, marked selected). No scroll-into-view exists for a
+      // non-virtual-scroll tree (QTree.js:1579), so expansion is the only thing that makes it visible.
+      treeStore.revealNode(key);
 
       try {
         console.log('Fetching notes for node:', key);
@@ -1633,6 +1646,7 @@ export default defineComponent({
       treeData,
       noteColumns,
       selectedKey,
+      expandedKeys,
       vditorInstance, // Expose the Vditor instance
       getVDitorContent,
       setVDitorContent,

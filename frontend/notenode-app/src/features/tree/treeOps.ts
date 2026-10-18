@@ -21,8 +21,14 @@ import { toTreeNode } from '../../mappers/nodeMapper';
  *                       `any` warnings were in it).
  *  - `renameNodeInTree` ← `Browse.vue`'s `updateTreeNodeField`.
  *  - `findNodeByKey`    ← the traversal `Browse.vue`'s `findAndSelectNode` and `useSearch`'s `findNodeById`
- *                       both needed. `useSearch` keeps its own copy for now — switching it over belongs to
- *                       the commit that changes what a tree handle means (**D-7**), not to this move.
+ *                       both needed. `P4.4a` deleted the second copy: one tree, one lookup function, in the
+ *                       module that owns trees.
+ *  - `ancestorKeys`     ← NEW (`P4.4b`, defect **D-10**). No `expanded` binding existed anywhere, and QTree
+ *                       renders a node's body only while an ancestor is expanded, so a programmatically
+ *                       selected node was never revealed. This is the walk that says which keys have to be
+ *                       open for a given node to be in the DOM at all.
+ *  - `mergeKeys`        ← NEW (`P4.4b`): reveal the selection without throwing away what the user had
+ *                       already opened by hand.
  *
  * **Behaviour is pinned, quirks included** (`P4` is behaviour-preserving, docs/P4-PLAN.md §C): a record
  * whose parent is missing from the response becomes a **root**; inserting is an **unshift** (a new child
@@ -100,6 +106,68 @@ export function findNodeByKey(nodes: AppTreeNode[], key: string): AppTreeNode | 
   }
 
   return null;
+}
+
+/**
+ * The keys that have to be OPEN for `key` to be in the DOM at all — defect **D-10**.
+ *
+ * Why this exists: `q-tree` renders a node's body only while its parent is expanded (`QTree.js:597-611`
+ * computes `expanded`/`hasVisibleChildren` per row from the expanded flag set), and until `P4.4b` nothing in
+ * this app bound `expanded` at all. Proven with the `docs/P4-PLAN.md` §F.6 render probe: selecting
+ * `child-1` with nothing expanded does not put that node in the rendered HTML at all; adding
+ * `expanded: ['root-1']` renders it, marked selected.
+ *
+ * The node's OWN key is not included: revealing is about making the selected node visible, not about silently
+ * opening its subtree, and a node is rendered by its ancestors, not by itself. Walking `parentId` through the
+ * index (rather than climbing the tree) is what makes this O(depth) and independent of how the tree is nested.
+ *
+ * Two guards, both pinned in `treeOps.test.ts`: a key that is not in the index answers `[]`, and a chain that
+ * does not terminate (`parentId` pointing at a node that is not in the index, or a cycle) stops instead of
+ * looping. An orphan — a node `buildTree` filed as a root because its parent is missing from the response —
+ * also answers `[]`: it is already rendered, and expanding a key no node owns does nothing.
+ */
+export function ancestorKeys(index: TreeIndex, key: string): string[] {
+  const keys: string[] = [];
+  const seen = new Set<string>([key]);
+  let parentId = index[key]?.parentId ?? null;
+
+  while (parentId !== null && parentId !== undefined && !seen.has(parentId)) {
+    const parent = index[parentId];
+
+    if (!parent) {
+      break;
+    }
+
+    keys.push(parentId);
+    seen.add(parentId);
+    parentId = parent.parentId;
+  }
+
+  // The walk climbs inward (nearest ancestor first); the answer is read outward, which is the order a user
+  // expanding from the top of the tree would produce. Order means nothing to QTree (it builds a Set) and
+  // everything to a test that has to say what `expandedKeys` became.
+  return keys.reverse();
+}
+
+/**
+ * Union of two key lists: keep the current order (that is what the user has open) and append only what is
+ * new. Order does not matter to `<q-tree>` — it builds a `Set` — but it matters to a test that has to say
+ * what `expandedKeys` became, and to a user reading a diff of this file.
+ *
+ * Returns a NEW array. QTree's own `localSetExpanded` copies before it toggles (`QTree.js:1046-1049`) and
+ * emits the copy, because it delegates to the parent when `props.expanded` is defined; matching that (never
+ * mutate the array a component may still be holding) is what keeps the two-way binding honest.
+ */
+export function mergeKeys(current: string[], added: string[]): string[] {
+  const merged = [...current];
+
+  added.forEach((key) => {
+    if (!merged.includes(key)) {
+      merged.push(key);
+    }
+  });
+
+  return merged;
 }
 
 /* ------------------------------------------------------------------ *

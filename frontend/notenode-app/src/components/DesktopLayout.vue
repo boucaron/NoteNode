@@ -19,6 +19,8 @@
           node-key="key"
           :selected="selectedKey"
           @update:selected="onTreeSelected"
+          :expanded="expandedKeys"
+          @update:expanded="onTreeExpanded"
           no-selection-unset
           selected-color="primary"
           dense
@@ -154,6 +156,16 @@ export default defineComponent({
       type: String as PropType<string | null>,
       default: null,
     },
+    /* D-10 (P4.4b): the open node keys, and the emit that gives them back. QTree delegates when `expanded`
+       is defined - `localSetExpanded` (QTree.js:1046-1086) copies the set, applies the toggle and
+       `emit('update:expanded', target)` INSTEAD of keeping its own state - so a one-way `:expanded` would
+       render the stored list but freeze the arrows: every click would emit into a parent that ignores it.
+       Both halves are bound here on purpose. Never null: QTree seeds `innerExpanded` from this prop and
+       builds a Set of it (QTree.js:253-255). */
+    expandedKeys: {
+      type: Array as PropType<string[]>,
+      default: () => [],
+    },
     selectedNote: Array as PropType<Note[]>,
 
     currentNote: Object,
@@ -163,7 +175,7 @@ export default defineComponent({
     // (the col-* classes below), so they were two names for a hook that did not exist.
   },
 
-  emits: ['update:selectedKey', 'update:selectedNote', 'node-select', 'row-click', 'history'],
+  emits: ['update:selectedKey', 'update:expandedKeys', 'update:selectedNote', 'node-select', 'row-click', 'history'],
 
   setup(_, { emit }) {
     /* The key is passed through unwrapped. `no-selection-unset` on the q-tree is what keeps this
@@ -180,6 +192,15 @@ export default defineComponent({
       emit('update:selectedNote', selection);
     };
 
+    /* QTree has already computed the new list (the toggle, the dedup, the accordion collapse if `accordion`
+       were ever set); the parent's whole job is to remember it. Passing it straight through - no merge here -
+       is what keeps the store the single owner of what is open. `readonly` because that is how QTree types the
+       event payload (dist/types/api/qtree.d.ts); the value it builds is a fresh array (`[...target]`,
+       QTree.js:1049), so the store can own it as its own state. */
+    const onTreeExpanded = (expanded: readonly string[]) => {
+      emit('update:expandedKeys', [...expanded]);
+    };
+
     /* QTable's `@row-click` hands over (event, row, index); the row is typed now that the notes list has
        one owner (P4.4's `notesStore`), so the pass-through no longer needs `any[]`. `Browse.vue`'s
        `onRowClick` already had exactly this signature. */
@@ -194,6 +215,7 @@ export default defineComponent({
     return {
       formatShortDate,
       onTreeSelected,
+      onTreeExpanded,
       onNoteSelected,
       onRowClick,
       handleHistory,

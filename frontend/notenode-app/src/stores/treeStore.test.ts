@@ -8,6 +8,8 @@ import type { AppTreeNode } from '../models/TreeNode';
 // question is which array each view is handed, and the source text is what answers it. No `node:fs`.
 import browseSource from '../views/Browse.vue?raw';
 import moveNoteDialogSource from '../components/MoveNoteDialog.vue?raw';
+import desktopLayoutSource from '../components/DesktopLayout.vue?raw';
+import mobileLayoutSource from '../components/MobileLayout.vue?raw';
 
 /*
  * P4.4 (docs/P4-PLAN.md §E.1) — the store that replaced `Browse.vue`'s four hand-kept declarations
@@ -257,6 +259,132 @@ describe('node CRUD, on the one model', () => {
     expect(store.removeNode('nope')).toBe(false);
     expect(store.selectedKey).toBe('root-1');
     expect(store.roots).toHaveLength(2);
+  });
+});
+
+/* ------------------------------------------------------------------ *
+ * expandedKeys / revealNode — the other half of D-10 that a store CAN prove
+ * ------------------------------------------------------------------ */
+
+describe('expandedKeys + revealNode (D-10, added by P4.4b)', () => {
+  it('starts open at nothing, and stays an array: QTree builds a Set out of this prop (QTree.js:253-255)', () => {
+    const { expandedKeys } = storeToRefs(store);
+
+    expect(store.expandedKeys).toEqual([]);
+    expect(expandedKeys.value).toEqual([]);
+  });
+
+  it('setExpandedKeys replaces the list with what QTree computed, and null is not a legal `expanded`', () => {
+    store.setExpandedKeys(['root-1', 'root-2']);
+    expect(store.expandedKeys).toEqual(['root-1', 'root-2']);
+
+    store.setExpandedKeys([]);
+    expect(store.expandedKeys).toEqual([]);
+
+    store.setExpandedKeys(null);
+    expect(store.expandedKeys).toEqual([]);
+  });
+
+  it('revealNode opens the ANCESTORS only — a reveal must not silently open the picked node’s own subtree', () => {
+    store.revealNode('grandchild-1');
+
+    expect(store.expandedKeys).toEqual(['root-1', 'child-1']);
+    expect(store.expandedKeys).not.toContain('grandchild-1');
+  });
+
+  it('revealNode merges, so what the user opened by hand survives', () => {
+    store.setExpandedKeys(['root-2']);
+    store.revealNode('child-1');
+
+    expect(store.expandedKeys).toEqual(['root-2', 'root-1']);
+
+    store.revealNode('grandchild-1');
+
+    expect(store.expandedKeys).toEqual(['root-2', 'root-1', 'child-1']);
+  });
+
+  it('revealing the same node twice changes nothing (no duplicate keys, no growth)', () => {
+    store.revealNode('grandchild-1');
+    const once = [...store.expandedKeys];
+
+    store.revealNode('grandchild-1');
+
+    expect(store.expandedKeys).toEqual(once);
+  });
+
+  it('a root, an unknown key and the empty key reveal nothing', () => {
+    store.revealNode('root-1');
+    store.revealNode('nope');
+    store.revealNode('');
+
+    expect(store.expandedKeys).toEqual([]);
+  });
+
+  it('loadTree keeps the open keys (Node → Refresh never closed what the user had open)', () => {
+    store.revealNode('grandchild-1');
+    store.loadTree(records());
+
+    expect(store.expandedKeys).toEqual(['root-1', 'child-1']);
+  });
+
+  it('removeNode drops the deleted key from the open list and leaves the rest alone', () => {
+    store.setExpandedKeys(['root-1', 'child-1']);
+    store.removeNode('child-1');
+
+    expect(store.expandedKeys).toEqual(['root-1']);
+  });
+
+  it('assigning the ref writes through (Browse.vue does exactly this on @update:expandedKeys)', () => {
+    const { expandedKeys } = storeToRefs(store);
+
+    expandedKeys.value = ['root-1'];
+
+    expect(store.expandedKeys).toEqual(['root-1']);
+
+    store.revealNode('grandchild-1');
+
+    expect(expandedKeys.value).toEqual(['root-1', 'child-1']);
+  });
+});
+
+/* ------------------------------------------------------------------ *
+ * D-10's wiring: the binding is TWO-WAY, in both layouts, and Browse is the half that remembers
+ * ------------------------------------------------------------------ */
+
+describe('the expansion binding is two-way (a one-way :expanded freezes the arrows)', () => {
+  /* Why the emit matters as much as the prop: `localSetExpanded` (QTree.js:1046-1086) computes the new list,
+     then `if (shouldEmit) emit('update:expanded', target) else innerExpanded.value = target` where
+     `shouldEmit = props.expanded !== void 0`. Passing `:expanded` therefore REMOVES QTree's own memory: the
+     click emits, and if nobody stores it the arrows do nothing at all. The store is the memory. */
+  for (const [name, source] of [
+    ['DesktopLayout', () => desktopLayoutSource],
+    ['MobileLayout', () => mobileLayoutSource],
+  ] as const) {
+    it(`${name} binds both halves`, () => {
+      const layoutSource = source();
+
+      expect(layoutSource).toContain(':expanded="expandedKeys"');
+      expect(layoutSource).toContain('@update:expanded="onTreeExpanded"');
+      expect(layoutSource).toContain("emit('update:expandedKeys', [...expanded])");
+      expect(layoutSource).toContain('type: Array as PropType<string[]>');
+      expect(layoutSource).toContain("'update:expandedKeys'");
+      // an array prop needs a factory default, or Vue warns on every render and the tree starts undefined
+      expect(layoutSource).toContain('default: () => []');
+    });
+  }
+
+  it('Browse.vue passes the store list to BOTH layouts and stores what either one emits', () => {
+    expect([...browseSource.matchAll(/:expanded-keys="expandedKeys"/g)]).toHaveLength(2);
+    expect([...browseSource.matchAll(/@update:expandedKeys="expandedKeys = \$event"/g)]).toHaveLength(2);
+    expect(browseSource).toContain('treeStore.revealNode(key)');
+  });
+
+  it('and the tree inside the Move-note dialog is deliberately NOT bound: it keeps its own expansion state', () => {
+    // D-10 is about the sidebar revealing a selection the user did not click. The dialog is a second QTree
+    // instance over the same array; giving it the SAME expandedKeys would make a click in one tree move the
+    // other, which is a behaviour change no defect asked for.
+    expect(moveNoteDialogSource).not.toContain(':expanded=');
+    expect(moveNoteDialogSource).not.toContain('update:expanded');
   });
 });
 

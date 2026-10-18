@@ -19,6 +19,8 @@
             node-key="key"
             :selected="selectedKey"
             @update:selected="onTreeSelected"
+            :expanded="expandedKeys"
+            @update:expanded="onTreeExpanded"
             no-selection-unset
             selected-color="primary"
             dense
@@ -135,6 +137,13 @@ export default defineComponent({
       type: String as PropType<string | null>,
       default: null,
     },
+    /* D-10 (P4.4b): the same two-way binding as in DesktopLayout.vue - QTree delegates expansion to the
+       parent when `expanded` is defined (QTree.js:1046-1086), so the prop and the emit are a pair and a
+       layout that had only one of them would freeze the arrows. */
+    expandedKeys: {
+      type: Array as PropType<string[]>,
+      default: () => [],
+    },
     selectedNote: Array as PropType<Note[]>,
 
     currentNote: Object,
@@ -143,7 +152,7 @@ export default defineComponent({
     // read them (same change as in DesktopLayout.vue).
   },
 
-  emits: ['update:selectedKey', 'update:selectedNote', 'node-select', 'row-click', 'history'],
+  emits: ['update:selectedKey', 'update:expandedKeys', 'update:selectedNote', 'node-select', 'row-click', 'history'],
 
   setup(_, { emit }) {
     /* See the same comment in DesktopLayout.vue: `no-selection-unset` is what keeps a second click on the
@@ -155,6 +164,14 @@ export default defineComponent({
 
     const onNoteSelected = (selection: Note[]) => {
       emit('update:selectedNote', selection);
+    };
+
+    /* See the same comment in DesktopLayout.vue: QTree has already computed the new list, this layout only
+       hands it over - as a copy, because the event payload is typed readonly and the store owns its own array.
+       `treeRef` stays unused by this component: it is the handle a later step would use for
+       expandAll()/collapseAll(), which is not what D-10 needed. */
+    const onTreeExpanded = (expanded: readonly string[]) => {
+      emit('update:expandedKeys', [...expanded]);
     };
 
     /* See the same change in DesktopLayout.vue: QTable's `@row-click` payload is typed, so the
@@ -170,6 +187,7 @@ export default defineComponent({
     return {
       formatShortDate,
       onTreeSelected,
+      onTreeExpanded,
       onNoteSelected,
       onRowClick,
       handleHistory,
