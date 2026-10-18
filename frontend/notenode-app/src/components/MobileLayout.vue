@@ -89,7 +89,7 @@
     <!-- Assistant panel: an honest placeholder (see the same change in DesktopLayout.vue).
              There is no AI behind it; the assistant is a P8 item. -->
     <div v-show="mobileMode === 'assistant'">
-      <div v-if="showAssistant" class="relative bg-grey-2 q-pa-sm">
+      <div v-if="showAssistant" class="assistant-panel relative q-pa-sm">
         <p class="q-mb-sm text-weight-medium">Assistant</p>
         <p class="q-mb-none text-caption">
           Not implemented yet. This panel is an empty placeholder - nothing here talks to a model, and no note content

@@ -69,4 +69,24 @@ body {
   min-height: 0;
   overflow-y: auto; /* scroll only inside main content */
 }
+
+/* 6️⃣ The assistant placeholder (D-4, found by the P4.2 browser pass and reported as "white on white").
+   It used to carry Quasar's near-white background utility class (measured in the built CSS as
+   `background:#f5f5f5 !important`) while its two <p> tags carried no colour of their own - so their colour
+   came from the mode, and Quasar's dark mode says `body.body--dark { color: #fff }`. Dark mode therefore
+   rendered white text on a near-white panel.
+   The panel now declares BOTH sides of the contrast, once, in both modes. Here rather than inside each
+   layout component's own <style scoped>: both layouts render the same placeholder, and two scoped copies
+   are two rules that can drift apart - the exact mistake P3.1 removed with MenuList. This block is NOT
+   scoped, which is also why it can key on the class Quasar's Dark plugin puts on <body>; the day/night
+   rules that sit inside Browse.vue's scoped block cannot match the document element at all. */
+.assistant-panel {
+  background: #f5f5f5;
+  color: #1d1d1d; /* Quasar's own dark surface colour, used as the light-mode text colour */
+}
+
+body.body--dark .assistant-panel {
+  background: #1d1d1d; /* --q-dark */
+  color: #f5f5f5;
+}
 </style>

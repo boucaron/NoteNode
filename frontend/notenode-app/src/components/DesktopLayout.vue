@@ -115,7 +115,7 @@
     <!-- Assistant panel: an honest placeholder. There is no AI behind it - the lightbulb
              button in Browse.vue only toggles this div. Building the assistant is P8 of
              docs/MASTER_PLAN.md; claiming "I am your assistant!" was the opposite of P3's point. -->
-    <div v-if="showAssistant" :class="[showSidebar ? 'col-3' : 'col-5']" class="relative bg-grey-2 q-pa-sm">
+    <div v-if="showAssistant" :class="[showSidebar ? 'col-3' : 'col-5']" class="assistant-panel relative q-pa-sm">
       <p class="q-mb-sm text-weight-medium">Assistant</p>
       <p class="q-mb-none text-caption">
         Not implemented yet. This panel is an empty placeholder - nothing here talks to a model, and no note content is

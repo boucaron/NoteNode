@@ -55,14 +55,14 @@ The agent records what the user reports; anything the agent did not see is label
 | 9 | save the **same** note twice → logs "still the same content - skipping", **no extra `note_history` row** | | **OK** (user-reported batch) |
 | 10 | **Rename note** (Alt+R or F2): title updates in table **and** editor expansion header | | **OK** (user-reported batch) |
 | 11 | **Move note** (menu Note → Move): a second tree opens; picking a node moves the note and selection follows (`findAndSelectNode`) | **FAIL (D-1)** — after the user saved a note / created a node, the Move dialog's tree was **missing the new node**; a full page reload makes it correct. Root cause under *Findings* | **FAIL** |
-| 12 | **Unsaved-changes guard**: edit, then click another note → "Unsaved Changes / Discard" dialog; Discard loads the other note | P2 removed the invalid `icon: 'warning'` key from both `$q.dialog` calls (checkpoint 3) — same dialog as before| **OK** (user-reported batch) |
+| 12 | **Unsaved-changes guard**: edit, then click another note → "Unsaved Changes / Discard" dialog; Discard loads the other note | P2 removed the invalid `icon: 'warning'` key from both `$q.dialog` calls (checkpoint 3) — same dialog as before| **OK** (user-reported batch) — **re-touched 2026-10-18 09:0x during the `P4.2` layout pass**: the **row click** still raised "Unsaved Changes / Discard" ("Nearly ok"), and the re-check surfaced a **new defect, D-5**: ticking the note's selection **checkbox** instead of clicking the row raises **no dialog** and opens **no note** — only the highlight moves. Nothing is lost (the editor keeps showing the note you are editing, so Save and `currentNote` stay honest), but the two paths diverge — the same family as D-2. Root cause under *Findings*; **decision D19 = record it now, fix it in P4.4 + P4.5 where it is owned**; workaround = **click the row, not the checkbox** |
 | 13 | **History** button: versions newest-first (INSERT/UPDATE/DELETE from the DB triggers); clicking a row renders that content read-only | `HistoryDialog` owns its **own** Vditor instance and its own dark CSS — the panel colour must match the editor's. **FAIL (D-2)** — clicking the **row** updates the preview, clicking the **selection checkbox** does not (the user expects the same effect). Root cause under *Findings* | **FAIL** (row-click OK, selection cell does not update the content) — **code fix committed later in `P4.fix-1`, then RE-CHECKED: the user re-walked this step alone on 2026-10-17 23:0x with Vite up (pid 30552) and reported step 13 OK**. Post-fix status: **OK (user, per-step)** — the user confirmed both sub-checks as well: the **row click still behaves exactly as recorded** and **unchecking the selection leaves the preview on the entry last rendered** (the intended guard). The Stage-0 FAIL above stays as written because that is what the pre-split walk saw, and the agent never looked at the browser itself |
 | 14 | **Delete note** (Alt+D): gone from the table; the history dialog still shows its last (DELETE) version | delete only a scratch note| **OK** (user-reported batch) |
 | 15 | **Upload** (editor toolbar): pick an image → toast + `![name](/api/attachments/download/<sha>)` inserted **and the image renders** | works today because of the Vite dev proxy (the `/api`-relative assumption is P7.6)| **OK** (user-reported batch) |
 | 16 | upload the **same** file again → toast "File already exists, using existing entry", **same SHA** | dedup proof| **OK** (user-reported batch) |
 | 17 | **Attachments dialog** (heart icon): lists active attachments; selecting one inserts a link at the cursor | | **OK** (user-reported batch) |
 | 18 | **Search**: typing filters tree + current notes instantly; an FTS hit from `/api/notes/search` loads the owning node then opens the note | autocomplete glyphs are the P3.1 names `folder` / `description` / `help_outline` (a grep for the PrimeIcons-era pattern must stay 0, gotcha **G36**)| **OK** (user-reported batch) |
-| 19 | **Dark / day mode** and **font +/-/reset**: the Quasar theme **and** the Vditor theme both switch; the font size applies to the editor | vditor 3.11.3 pins `--panel-background-color: #24292e` upstream again while the app's own `.vditor--dark` CSS pins `#2F363D` (checkpoint 1) — check **editor, preview and the history dialog**| **OK** (user-reported batch) |
+| 19 | **Dark / day mode** and **font +/-/reset**: the Quasar theme **and** the Vditor theme both switch; the font size applies to the editor | vditor 3.11.3 pins `--panel-background-color: #24292e` upstream again while the app's own `.vditor--dark` CSS pins `#2F363D` (checkpoint 1) — check **editor, preview and the history dialog**| **OK** (user-reported batch) — **re-checked 2026-10-18 09:0x (per item, Vite up on 5173) during the `P4.2` pass**: night → day moved both the Quasar theme and the Vditor theme, **the History dialog followed**, the font grew, shrank and reset, and the floor held (repeated Font Decrease stops at 0.5 instead of shrinking further). That pass also surfaced **a new defect, D-4: the assistant placeholder is white-on-white in dark mode** (reported as "white on white"), fixed in its own commit **`P4.fix-3`** and then re-checked in the browser (night + day, desktop and the mobile AI panel) — see *Findings* |
 | 20 | **Mobile** (< 768 px): drawer opens with the menu groups; the mode chip cycles Tree → Editor → (Assistant) | the drawer menu is now the **same** component as the desktop bar (`MenuList`, `variant="drawer"`, P3.3 `279bc8a`); `:mobile-mode` is no longer passed to `DesktopLayout`. **FAIL (D-3)** — resizing the window down to the mobile layout shows **no editor** until the page is fully reloaded. Root cause under *Findings* | **FAIL** (needs a full reload) — **code fix committed later in `P4.fix-2` (`Browse.vue`: the editor is rebuilt into the container of the active layout, carrying the live text across the 768 px crossing), then RE-CHECKED: the user re-walked this step alone on 2026-10-17 23:1x with Vite up on 5173 and reported step 20 OK**. Post-fix status: **OK (user, per-step, post-fix)** — one report covering the whole checklist that was asked for: with an **unsaved** edit open, crossing 768 px **down and back up** left the editor **non-empty in both directions** (no reload), the **typed text survived** the rebuild, the **toolbar matched the active layout**, **dark mode** survived, and clicking another note **still raised** "Unsaved Changes / Discard". The Stage-0 FAIL above stays as written because that is what the pre-split walk saw, and the agent never looked at the browser itself |
 | 21 | rich blocks render in preview: ```math (KaTeX), ```mermaid, ```graphviz, ```java | 3.11.3's **12** new `--callout-*` variables must be intact (checkpoint 2 — patched css `30a06e30fc9bfb…`, 48 552 B, 70 `callout` lines, patch `patches/vditor+3.11.3.patch`); KaTeX/Mermaid/Graphviz come from vditor's **default CDN**, so this step needs internet (G24: this box has it)| **OK** (user-reported batch) |
 | 22 | menu items show their shortcut tooltip | fixed in P3: must be **19 / 19 entries**, in the bar **and** in the drawer (`MenuList` renders `item.tooltip`; the last two gaps were `77129ed`)| **OK** (user-reported batch) — re-checked 2026-10-17 23:5x after `P4.1` moved the model to `src/features/ui/useMenu.ts`: **one menu pass, user-reported OK, not itemised per entry** (see the Evidence level table) |
@@ -175,6 +175,59 @@ D-2**. A follow-up capture pair (23:19, `smoke-20261017-p4.fix2walk-anonymous.tx
 `auth-shapes-20261017-p4.fix2walk-bearer.txt`) proved that re-walk wrote **no data**: each side diffs
 **line 1 only** against its `p4.fix2` side, so the P4 reference chain is unbroken.
 
+### D-4 — the assistant placeholder is white-on-white in dark mode (found by the `P4.2` browser pass, 2026-10-18)
+
+| Fact | Evidence |
+|---|---|
+| The panel's background was pinned light by a Quasar utility class | measured in the built CSS: `.bg-grey-2{background:#f5f5f5 !important}` (`dist/assets/index-*.css`); the class was declared at `DesktopLayout.vue:118` and `MobileLayout.vue:92` — `grep -rn "bg-grey" src` returned exactly those two sites and nothing else |
+| Quasar dark mode sets the **text** colour on the body | same file: `body.body--dark{color:#fff;background:var(--q-dark-page)}` with `--q-dark-page:#121212` defined in Quasar's variable block |
+| The panel's two `<p>` tags carried **no colour of their own** | the placeholder markup carries `text-weight-medium` / `text-caption` only — Quasar sets size, weight and letter-spacing there, never `color` — so the text **inherits** the body colour, which is `#fff` in dark mode |
+| Therefore | dark mode = `#fff` text on a `#f5f5f5` panel. Day mode was always fine, which is why the batch-accepted steps 19 / 20 never caught it: the panel is only visible when the toggle is on |
+
+**Pre-existing** — the placeholder arrived with P3 (`Assistant / Not implemented yet`) and nothing of `P4.2`
+caused it: `P4.2` did not touch the two layout components. It is **not** the same situation as the day/night
+css sitting in `Browse.vue`'s `<style scoped>`: those rules target the two document classes the handlers add,
+and a **scoped** rule cannot match the document element (measured claim, recorded in the `P4.2` row of
+`docs/P4-PLAN.md` §I). This fix sits in `App.vue`'s **non-scoped** block, which *can* key on
+`body.body--dark`.
+
+*Fix shape (executed as `P4.fix-3`, its own commit — never inside the `P4.2` refactor commit):* both layouts
+now render the panel as `class="assistant-panel relative q-pa-sm"` (the `col-3` / `col-5` width logic that
+follows the sidebar and assistant state is unchanged) and `App.vue`'s global block declares **both sides of the
+contrast, once, in both modes**: `.assistant-panel { background:#f5f5f5; color:#1d1d1d }` and
+`body.body--dark .assistant-panel { background:#1d1d1d; color:#f5f5f5 }`. Global rather than one rule per
+component: the two layouts render the same placeholder, and two scoped copies are two rules that drift apart —
+the exact mistake P3.1 removed with `MenuList`. Measured in the built CSS afterwards:
+`.assistant-panel{color:#1d1d1d;background:#f5f5f5}body.body--dark .assistant-panel{color:#f5f5f5;background:#1d1d1d}`
+— a CSS claim is invisible to typecheck / lint / build / format, so the bundle text is the proof it landed.
+
+*Status:* **CLOSED on user evidence.** The user confirmed it in the browser (2026-10-18, Vite up on 5173):
+Night Mode + the lightbulb → the panel is dark with light text and readable; Day Mode + the lightbulb → light
+panel, dark text, unchanged from before; the mobile `AI` panel in Night Mode → readable; the panel still goes
+wider when the sidebar is off.
+
+### D-5 — the notes-table **checkbox** path reaches neither the unsaved-changes guard nor the content loader (found by the same pass, 2026-10-18; **OPEN**)
+
+| Fact | Evidence |
+|---|---|
+| The guard lives on the three paths that **open a note** | `Browse.vue:905` `onRowClick`, `:885` `onRowClickFromSearch`, `:1095` (the history/attachment path) — each calls `hasContentChanged()` (`:877`) and raises the `Unsaved Changes / Discard` dialog first |
+| The QTable **checkbox** emits a different event, and the template answers it with a plain assignment | `Browse.vue:73` and `:91` — `@update:selectedNote="selectedNote = $event"` — on `DesktopLayout`'s and `MobileLayout`'s `selection="single"` tables |
+| Nothing watches `selectedNote` | after `P4.2` `Browse.vue` has exactly one `watch(` left (the layout watcher at `:773`); content is loaded only by `loadRowContent`, called from the row-click paths |
+| Therefore, with an unsaved edit open and the checkbox used | **no dialog, no note loaded** — only the selection highlight moves. What the user reported: "the message is not shown, but the action is blocked" |
+| Why it is not data loss | the editor keeps showing the note being edited and `currentNote` still points at it, so Save / Rename / Delete keep acting on the note whose text is on screen; the cost is a table showing note B selected while note A is open |
+
+Same **family as D-2** (closed by `P4.fix-1`): a Quasar table exposes a row click *and* a selection checkbox,
+and only one of them was ever wired to what the app actually does. **`P4.2` did not cause it and did not
+change it** — the guard call sites and the selection bindings are byte-identical across that commit, and
+`useLayoutPanels.test.ts` asserts those bindings are still in the template.
+
+*Decision **D19**, answered 2026-10-18 by the user = option **A**: record it, do not hot-fix it.* Its real home
+is the split that is already scheduled: **P4.4** moves the notes selection wiring into `stores/notesStore.ts`
+and **P4.5** builds the shared `useUnsavedChangesGuard()` — one guard wrapping **both** paths is a P4.5
+deliverable, while a hot-fix written in `Browse.vue` today would be deleted by those PRs. That is the same
+reasoning the user accepted for **D-1** in **D18**. Until then the workaround is written into
+`docs/baseline/smoke-ui.md` step 12: **click the row, not the checkbox.**
+
 ## Where these three get fixed (decision **D18**, owed by the user)
 
 | Option | What it means |
@@ -182,6 +235,17 @@ D-2**. A follow-up capture pair (23:19, `smoke-20261017-p4.fix2walk-anonymous.tx
 | **A (recommended)** | a **Stage 0.5 defect window on `master`, before the branch is cut**: D-2 (small, self-contained in `HistoryDialog.vue`), D-3 interim re-init watcher, D-1 interim tree refresh — each its own commit with the full gate block + a capture pair, and each recorded in `smoke-ui.md` as an intentional behaviour change. P4 then starts from a UI whose defects are known-good and the P4 exit gate compares against *fixed* behaviour |
 | **B** | record the three as known defects and fix them **inside** the owning extraction PRs (D-1 → P4.4, D-3 → P4.2+P4.6, D-2 → P4.7). Keeps every P4 commit behaviour-preserving, but the phase carries three behaviour changes mixed into refactors and §8.3's "zero behavioural diff" needs three named exceptions |
 | **C** | A for D-2/D-3, and **D-1 waits for P4.4** because its real fix is the single-tree `treeStore` and an interim hotfix would be thrown away by that PR |
+
+**D18 was ANSWERED 2026-10-17 (the user: "ok agreed") = option C**: `P4.fix-1` (D-2) and `P4.fix-2` (D-3) as
+their own commits at the front of `p4/split-browse`, before `P4.1`, each with the full gate block + a capture
+pair + a `smoke-ui.md` rewrite, and **no hotfix for D-1** — it waits for P4.4's `treeStore` + `treeOps`,
+workaround `Node → Refresh`.
+
+**D-4 and D-5 (2026-10-18) were never part of that three-option question.** They joined this sheet later, from
+the `P4.2` browser pass, and got their own decisions: **D-4** → its own fix commit (`P4.fix-3`, the D18 shape:
+a fix never rides inside a refactor commit) → **CLOSED on user evidence**; **D-5** → **D19 answered
+2026-10-18 = option A** (record-and-defer to **P4.4** + **P4.5**, where the code is already scheduled to move)
+→ **OPEN**, workaround = click the row, not the checkbox.
 
 ## Post-walk capture pair (must be taken immediately after the last step)
 
@@ -228,6 +292,7 @@ This walk ran in **two evidence modes**, and the difference matters for the P4 e
 | **batch acceptance** | steps **1–10, 12, 14–19, 21, 22**, the **7 P2-era checkpoints** and the **7 P3 click-throughs** | the user reported **"It is mostly ok for the UI part, not a problem"** at 21:4x — recorded as `OK (user-reported batch)`. The agent saw **none** of these steps, wrote **no per-step evidence**, and `scripts/stack.sh status` at that moment showed **Vite down** (stopped for the Stage 3 dependency window), so the agent cannot say which dev server, if any, served them |
 | **per-step re-check after a fix** | steps **13** and **20**, 2026-10-17 23:0x and 23:1x, **Vite up on 5173** (pid 30552 for step 13; pids 17744 / 18796 observed for step 20 — 30552 had been replaced), after `P4.fix-1` / `P4.fix-2` were committed | the user re-walked each step alone and reported it **OK**. Per-step and with Vite running — the strongest evidence on this sheet — but still **user-observed, not agent-observed**, and each covers one step. `P4.fix-2` was code-only until the 23:1x step-20 re-walk |
 | **one menu pass over the `P4.1` move** | step **22** (menu tooltips) and the two menu surfaces, 2026-10-17 23:5x, **Vite up on 5173** (pid 10220 — another churn), after `P4.1` moved the model out of `Browse.vue` into `src/features/ui/useMenu.ts` (`31a614b`) | the user reported the pass **OK**: the 5 menus in the desktop bar **and** the mobile drawer, the entries with their shortcut tooltips, one entry clicked per group, the mobile mode chip and the drawer unchanged. Recorded honestly as **one pass, not itemised per entry** — the agent saw no browser — so step 22 stays owed **item-by-item (19/19)** at the Stage 6 acceptance walk. The agent-side half is `src/features/ui/useMenu.test.ts`: the 19 (group, label, icon, tooltip) tuples pinned in order, a non-empty tooltip required on every entry, every `command` proven to reach its own handler. The `p4.1` capture pair (23:56) diffed **line 1 only** against `p4.0e` on both sides → this pass wrote **no data**, so the reference chain is unbroken |
+| **one 10-item pass over the `P4.2` move** | the layout chrome — desktop sidebar toggle, the AI panel toggle (alone and with the sidebar off), the mode chip, the mobile cycle across 768 px (Tree → Editor → AI → Tree), the mobile drawer, Font Increase / Decrease / Defaults **and its floor**, Night → Day including the History dialog, crossing 768 px **while dark**, the unsaved-changes guard, a tree click — 2026-10-18 09:0x, **Vite up on 5173** (pid 6032 at that moment), before `P4.2` was committed | the user reported **every item individually** (9 OK, one "Nearly ok") — **itemised user evidence**, stronger than the `P4.1` one-pass batch and still **user-observed, not agent-observed**. It produced the `p4.2` capture pair (line 1 only, both sides → **no data written**) **and two new defects**: **D-4** ("white on white" in the assistant panel → fixed by `P4.fix-3`, then re-checked by the user in Night and Day mode, desktop and mobile) and **D-5** (the notes **checkbox** path raising no Unsaved-Changes dialog and opening no note → **open**, deferred to `P4.4` + `P4.5` by decision **D19**) |
 
 Stated plainly so nobody over-reads this sheet:
 
@@ -242,8 +307,13 @@ Stated plainly so nobody over-reads this sheet:
 4. Therefore the **Stage 6 acceptance walk must be run per-step, with evidence, with Vite up** — it is
    what proves "zero behavioural diff", and `P4.fix-1` (D-2), `P4.fix-2` (D-3) and P4.4's single tree
    are judged against it. Do **not** batch-accept that one.
-5. **Post-run re-checks (2026-10-17 23:0x / 23:1x — not part of the Stage-0 run):** steps **13** and
-   **20** have each been re-walked alone, per-step, with Vite up, after their fix commits, and reported
-   **OK** → **D-2 and D-3 are closed on user evidence**. **Step 11 (D-1) is still FAIL**: its real fix is
-   P4.4's single `treeStore` + `treeOps` (risk R5); the workaround stays `Node → Refresh`. The
-   19 OK + 3 FAIL counts above describe the **pre-split run only** and are not a current status line.
+5. **Post-run re-checks (2026-10-17 23:0x / 23:1x and 2026-10-18 09:0x — not part of the Stage-0 run):** steps
+   **13** and **20** have each been re-walked alone, per-step, with Vite up, after their fix commits, and
+   reported **OK** → **D-2 and D-3 are closed on user evidence**. **Step 11 (D-1) is still FAIL**: its real fix
+   is P4.4's single `treeStore` + `treeOps` (risk R5); the workaround stays `Node → Refresh`. The
+   **19 OK + 3 FAIL** counts above describe the **pre-split run only** and are not a current status line. The
+   two defects found later, in the `P4.2` pass, are **D-4** (assistant placeholder white-on-white in dark mode,
+   **CLOSED** by `P4.fix-3` + a user re-check) and **D-5** (the notes-table checkbox path, **OPEN**, deferred to
+   `P4.4` + `P4.5` by **D19**). Neither is in the 22-step counts above: D-4 sits inside steps 19/20's assistant
+   panel, D-5 sits inside step 12's guard, and **the Stage 6 acceptance walk must re-check both** — step 12 has
+   to test the **checkbox** path and the assistant panel has to be opened **in both themes**.
