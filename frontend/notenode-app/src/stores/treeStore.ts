@@ -1,13 +1,7 @@
 import { defineStore } from 'pinia';
 
-import {
-  ancestorKeys,
-  buildTree,
-  insertNodeIntoTree,
-  mergeKeys,
-  removeNodeFromTree,
-  renameNodeInTree,
-} from '../features/tree/treeOps';
+import { buildTree, insertNodeIntoTree, removeNodeFromTree, renameNodeInTree } from '../features/tree/treeOps';
+import { ancestorKeys, mergeKeys } from '../features/tree/expandKeys';
 import { toTreeNode } from '../mappers/nodeMapper';
 import type { NoteNode } from '../models/NoteNode';
 import type { AppTreeNode, TreeIndex } from '../models/TreeNode';
