@@ -165,7 +165,7 @@
 </template>
 
 <script lang="ts">
-import { defineComponent, ref, onMounted, onUnmounted, watch } from 'vue';
+import { defineComponent, ref, onMounted, onUnmounted } from 'vue';
 
 /* 📌 Quasar Component Imports (auto-import works too if enabled) */
 // Only the Quasar components this file's own template actually renders are imported
@@ -219,20 +219,20 @@ import { useSearch } from '../features/search/useSearch';
    their handle/confirm/cancel handlers - moved to src/features/note/ + src/features/node/, and the three
    hand-written copies of the "Unsaved Changes / Discard" dialog became one composable
    (src/features/note/useUnsavedChangesGuard.ts). What the moved handlers still need from the editor is
-   declared by the consumer side (src/features/note/noteEditorPort.ts) and supplied by Browse.vue below,
-   which keeps owning vditorInstance / vditorContent / currentNote until P4.6 moves the editor itself. */
+   declared by the consumer side (src/features/note/noteEditorPort.ts) and answered below by `P4.6`'s
+   composable — this file no longer owns `vditorInstance` / `vditorContent` / `currentNote` at all. */
 import { useUnsavedChangesGuard } from '../features/note/useUnsavedChangesGuard';
 import { useNoteDialogs } from '../features/note/useNoteDialogs';
 import { useNoteRowSelection } from '../features/note/useNoteRowSelection';
 import { useNodeDialogs } from '../features/node/useNodeDialogs';
-import type { NoteEditorPort } from '../features/note/noteEditorPort';
+/* 📌 P4.6 (docs/P4-PLAN.md §E.1): the editor itself - `new Vditor(…)`, the mount, `P4.fix-2`'s 768 px rebuild,
+   the two inline toolbar arrays, the upload hooks, the save path (THIS file's last raw call site),
+   `hasContentChanged`, `loadRowContent`, `setEditorTheme` and the `noteEditorPort.ts` implementation - moved to
+   src/features/editor/useMarkdownEditor.ts + vditorConfig.ts, with the two plain values (`currentNote` and the
+   content baseline) in src/stores/editorStore.ts. The vditor stylesheet is not re-imported here: src/main.ts
+   imports it once for the whole app, so exactly the same CSS reaches the page (docs/P4-PLAN.md §A, G32). */
+import { useMarkdownEditor } from '../features/editor/useMarkdownEditor';
 
-/* 📌 Markdown Editor (Vditor still works standalone) */
-import Vditor from 'vditor';
-import 'vditor/dist/index.css';
-
-/* 📌 Networking */
-import axios from 'axios';
 import { Notify } from 'quasar';
 
 import AboutDialog from '../components/AboutDialog.vue';
@@ -290,9 +290,6 @@ export default defineComponent({
     // P3.2: only used to reach the new /help page from the Help menu
     const router = useRouter();
 
-    const vditorContent = ref('');
-    const vditorInstance = ref<Vditor | null>(null); // Ref to store Vditor instance
-
     /* 📌 P4.4 (docs/P4-PLAN.md §E.1): the tree and the notes list live in stores now —
        src/stores/treeStore.ts and src/stores/notesStore.ts, with the pure tree surgery in
        src/features/tree/treeOps.ts and the node model in src/models/TreeNode.ts.
@@ -317,13 +314,6 @@ export default defineComponent({
 
     const { rows: notesData, selected: selectedNote } = storeToRefs(notesStore);
 
-    /* The note the editor is showing (P4.6's to move with the editor itself).
-       P4.5 typed it: it was `ref()`, i.e. an implicit `any`, and it is the value the note dialogs and the
-       editor port both read. The initial value moves from `undefined` to `null`, which every reader already
-       treats the same way (`currentNote?.title` in both layouts, and the `!== null && !== undefined` guards
-       the note handlers spell out). */
-    const currentNote = ref<Note | null>(null);
-
     const user = ref('');
 
     /* P4.2: everything this block used to declare is in src/features/navigation/useLayoutPanels.ts
@@ -333,7 +323,8 @@ export default defineComponent({
        same composable, and the only writer is that composable's dayMode / nightMode.
        The names destructured below are the names this file used to declare, so not one binding in the
        template above moved. `setEditorTheme` is the single hook the composable needs from here: day and
-       night mode re-theme whichever Vditor instance is live, and the editor is P4.6's to own. */
+       night mode re-theme whichever editor instance is live - since `P4.6` that is the composable's own,
+       handed over as a thunk because `useMarkdownEditor` is called below (a closure over a later const). */
     const {
       showSidebar,
       showAssistant,
@@ -354,8 +345,25 @@ export default defineComponent({
       dayMode,
       nightMode,
     } = useLayoutPanels({
-      setEditorTheme: (theme) => vditorInstance.value?.setTheme(theme),
+      setEditorTheme: (theme) => setEditorTheme(theme),
     });
+
+    /* 📌 P4.6 (docs/P4-PLAN.md §E.1): the editor. `currentNote` and the content baseline come from
+       src/stores/editorStore.ts, the live Vditor instance and everything that touches it come from
+       src/features/editor/useMarkdownEditor.ts, and `editor` is what answers the port `P4.5` declared
+       (src/features/note/noteEditorPort.ts) - no note handler body changed. `handleSaveNote`,
+       `hasContentChanged` and `loadRowContent` are the same names the menu entry, the guard and `useSearch`
+       already used. Thunks again (the P4.1 menu idiom): `showNetworkErrorDialog` and `showAttachmentDialog`
+       are declared further down this setup and are only looked up when the save fails or a toolbar button is
+       clicked. */
+    const { currentNote, editor, handleSaveNote, hasContentChanged, loadRowContent, insertValue, setEditorTheme } =
+      useMarkdownEditor({
+        isMobileLayout,
+        isDark,
+        notesStore,
+        showNetworkError: (msg) => showNetworkErrorDialog(msg),
+        showAttachments: () => showAttachmentDialog(),
+      });
 
     /* P4.1: the menu model - the 19 entries, their icons and their tooltips - moved unchanged to
        src/features/ui/useMenu.ts. Browse supplies only the handlers it already had, and supplies them as
@@ -474,16 +482,6 @@ export default defineComponent({
     // (the old notifySuccess/notifyError examples are gone - every real call site uses
     //  Notify.create directly, see lines ~986/~1060/~1243/~1263)
 
-    const getVDitorContent = () => {
-      console.log('getVDitorContent called + ' + vditorInstance.value?.getValue());
-      vditorContent.value = vditorInstance.value?.getValue() ?? 'No value';
-    };
-
-    const setVDitorContent = () => {
-      console.log('setVDitorContent called + ');
-      vditorInstance.value?.setValue('# Whatever works');
-    };
-
     const handleCopy = () => console.log('Copy action triggered!');
     const handlePaste = () => console.log('Paste action triggered!');
     const handleCut = () => console.log('Cut action triggered!');
@@ -572,255 +570,10 @@ export default defineComponent({
       window.removeEventListener('keydown', handleKeyDown);
     });
 
-    /* D-3 fix (P4.fix-2) holder: the editor builder is defined inside onMounted (that is where
-       both toolbar arrays already live, so it closes over them) and it is stored here so the
-       layout watcher below can call it again for the other container. P4.6 replaces this block
-       with features/editor/useMarkdownEditor.ts + vditorConfig.ts. */
-    let buildEditor:
-      ((init: { isMobile: boolean; initialValue: string; resetContentBaseline: boolean }) => void) | null = null;
-
     onMounted(() => {
       handleRefresh();
 
       window.addEventListener('keydown', handleKeyDown);
-
-      const desktopToolbar = [
-        {
-          hotkey: '',
-          name: 'save',
-          tipPosition: 's',
-          tip: 'Save',
-          className: 'right',
-          icon: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none"  stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h11l5 5v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/>    <rect x="7" y="3" width="8" height="5" rx="1" ry="1"/>  <path d="M7 15h10v5H7z"/> </svg>',
-          click() {
-            handleSaveNote();
-          },
-        },
-        'upload',
-        {
-          hotkey: '',
-          name: 'sponsor',
-          tipPosition: 's',
-          tip: 'List Attachments',
-          className: 'right',
-          icon: '<svg t="1589994565028" class="icon" viewBox="0 0 1024 1024" version="1.1" xmlns="http://www.w3.org/2000/svg" p-id="2808" width="32" height="32"><path d="M506.6 423.6m-29.8 0a29.8 29.8 0 1 0 59.6 0 29.8 29.8 0 1 0-59.6 0Z" fill="#0F0F0F" p-id="2809"></path><path d="M717.8 114.5c-83.5 0-158.4 65.4-211.2 122-52.7-56.6-127.7-122-211.2-122-159.5 0-273.9 129.3-273.9 288.9C21.5 562.9 429.3 913 506.6 913s485.1-350.1 485.1-509.7c0.1-159.5-114.4-288.8-273.9-288.8z" fill="#FAFCFB" p-id="2810"></path><path d="M506.6 926c-22 0-61-20.1-116-59.6-51.5-37-109.9-86.4-164.6-139-65.4-63-217.5-220.6-217.5-324 0-81.4 28.6-157.1 80.6-213.1 53.2-57.2 126.4-88.8 206.3-88.8 40 0 81.8 14.1 124.2 41.9 28.1 18.4 56.6 42.8 86.9 74.2 30.3-31.5 58.9-55.8 86.9-74.2 42.5-27.8 84.3-41.9 124.2-41.9 79.9 0 153.2 31.5 206.3 88.8 52 56 80.6 131.7 80.6 213.1 0 103.4-152.1 261-217.5 324-54.6 52.6-113.1 102-164.6 139-54.8 39.5-93.8 59.6-115.8 59.6zM295.4 127.5c-72.6 0-139.1 28.6-187.3 80.4-47.5 51.2-73.7 120.6-73.7 195.4 0 64.8 78.3 178.9 209.6 305.3 53.8 51.8 111.2 100.3 161.7 136.6 56.1 40.4 88.9 54.8 100.9 54.8s44.7-14.4 100.9-54.8c50.5-36.3 108-84.9 161.7-136.6 131.2-126.4 209.6-240.5 209.6-305.3 0-74.9-26.2-144.2-73.7-195.4-48.2-51.9-114.7-80.4-187.3-80.4-61.8 0-127.8 38.5-201.7 117.9-2.5 2.6-5.9 4.1-9.5 4.1s-7.1-1.5-9.5-4.1C423.2 166 357.2 127.5 295.4 127.5z" fill="#141414" p-id="2811"></path><path d="M353.9 415.6m-33.8 0a33.8 33.8 0 1 0 67.6 0 33.8 33.8 0 1 0-67.6 0Z" fill="#0F0F0F" p-id="2812"></path><path d="M659.3 415.6m-33.8 0a33.8 33.8 0 1 0 67.6 0 33.8 33.8 0 1 0-67.6 0Z" fill="#0F0F0F" p-id="2813"></path><path d="M411.6 538.5c0 52.3 42.8 95 95 95 52.3 0 95-42.8 95-95v-31.7h-190v31.7z" fill="#5B5143" p-id="2814"></path><path d="M506.6 646.5c-59.6 0-108-48.5-108-108v-31.7c0-7.2 5.8-13 13-13h190.1c7.2 0 13 5.8 13 13v31.7c0 59.5-48.5 108-108.1 108z m-82-126.7v18.7c0 45.2 36.8 82 82 82s82-36.8 82-82v-18.7h-164z" fill="#141414" p-id="2815"></path><path d="M450.4 578.9a54.7 27.5 0 1 0 109.4 0 54.7 27.5 0 1 0-109.4 0Z" fill="#EA64F9" p-id="2816"></path><path d="M256 502.7a32.1 27.5 0 1 0 64.2 0 32.1 27.5 0 1 0-64.2 0Z" fill="#EFAFF9" p-id="2817"></path><path d="M703.3 502.7a32.1 27.5 0 1 0 64.2 0 32.1 27.5 0 1 0-64.2 0Z" fill="#EFAFF9" p-id="2818"></path></svg>',
-          click() {
-            showAttachmentDialog();
-          },
-        },
-        '|',
-        'emoji',
-        'headings',
-        'bold',
-        'italic',
-        'strike',
-        'link',
-        '|',
-        'list',
-        'ordered-list',
-        'check',
-        'outdent',
-        'indent',
-        '|',
-        'quote',
-        'line',
-        'code',
-        'inline-code',
-        'insert-before',
-        'insert-after',
-        '|',
-        'record',
-        'table',
-        '|',
-        'undo',
-        'redo',
-        '|',
-        'fullscreen',
-        'edit-mode',
-        {
-          name: 'more',
-          toolbar: ['both', 'code-theme', 'content-theme', 'export', 'outline', 'preview', 'devtools', 'info', 'help'],
-        },
-      ];
-
-      const mobileToolbar = [
-        {
-          hotkey: '',
-          name: 'save',
-          tipPosition: 's',
-          tip: 'Save',
-          className: 'right',
-          icon: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none"  stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h11l5 5v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/>    <rect x="7" y="3" width="8" height="5" rx="1" ry="1"/>  <path d="M7 15h10v5H7z"/> </svg>',
-          click() {
-            handleSaveNote();
-          },
-        },
-        'upload',
-        {
-          hotkey: '',
-          name: 'sponsor',
-          tipPosition: 's',
-          tip: 'List Attachments',
-          className: 'right',
-          icon: '<svg t="1589994565028" class="icon" viewBox="0 0 1024 1024" version="1.1" xmlns="http://www.w3.org/2000/svg" p-id="2808" width="32" height="32"><path d="M506.6 423.6m-29.8 0a29.8 29.8 0 1 0 59.6 0 29.8 29.8 0 1 0-59.6 0Z" fill="#0F0F0F" p-id="2809"></path><path d="M717.8 114.5c-83.5 0-158.4 65.4-211.2 122-52.7-56.6-127.7-122-211.2-122-159.5 0-273.9 129.3-273.9 288.9C21.5 562.9 429.3 913 506.6 913s485.1-350.1 485.1-509.7c0.1-159.5-114.4-288.8-273.9-288.8z" fill="#FAFCFB" p-id="2810"></path><path d="M506.6 926c-22 0-61-20.1-116-59.6-51.5-37-109.9-86.4-164.6-139-65.4-63-217.5-220.6-217.5-324 0-81.4 28.6-157.1 80.6-213.1 53.2-57.2 126.4-88.8 206.3-88.8 40 0 81.8 14.1 124.2 41.9 28.1 18.4 56.6 42.8 86.9 74.2 30.3-31.5 58.9-55.8 86.9-74.2 42.5-27.8 84.3-41.9 124.2-41.9 79.9 0 153.2 31.5 206.3 88.8 52 56 80.6 131.7 80.6 213.1 0 103.4-152.1 261-217.5 324-54.6 52.6-113.1 102-164.6 139-54.8 39.5-93.8 59.6-115.8 59.6zM295.4 127.5c-72.6 0-139.1 28.6-187.3 80.4-47.5 51.2-73.7 120.6-73.7 195.4 0 64.8 78.3 178.9 209.6 305.3 53.8 51.8 111.2 100.3 161.7 136.6 56.1 40.4 88.9 54.8 100.9 54.8s44.7-14.4 100.9-54.8c50.5-36.3 108-84.9 161.7-136.6 131.2-126.4 209.6-240.5 209.6-305.3 0-74.9-26.2-144.2-73.7-195.4-48.2-51.9-114.7-80.4-187.3-80.4-61.8 0-127.8 38.5-201.7 117.9-2.5 2.6-5.9 4.1-9.5 4.1s-7.1-1.5-9.5-4.1C423.2 166 357.2 127.5 295.4 127.5z" fill="#141414" p-id="2811"></path><path d="M353.9 415.6m-33.8 0a33.8 33.8 0 1 0 67.6 0 33.8 33.8 0 1 0-67.6 0Z" fill="#0F0F0F" p-id="2812"></path><path d="M659.3 415.6m-33.8 0a33.8 33.8 0 1 0 67.6 0 33.8 33.8 0 1 0-67.6 0Z" fill="#0F0F0F" p-id="2813"></path><path d="M411.6 538.5c0 52.3 42.8 95 95 95 52.3 0 95-42.8 95-95v-31.7h-190v31.7z" fill="#5B5143" p-id="2814"></path><path d="M506.6 646.5c-59.6 0-108-48.5-108-108v-31.7c0-7.2 5.8-13 13-13h190.1c7.2 0 13 5.8 13 13v31.7c0 59.5-48.5 108-108.1 108z m-82-126.7v18.7c0 45.2 36.8 82 82 82s82-36.8 82-82v-18.7h-164z" fill="#141414" p-id="2815"></path><path d="M450.4 578.9a54.7 27.5 0 1 0 109.4 0 54.7 27.5 0 1 0-109.4 0Z" fill="#EA64F9" p-id="2816"></path><path d="M256 502.7a32.1 27.5 0 1 0 64.2 0 32.1 27.5 0 1 0-64.2 0Z" fill="#EFAFF9" p-id="2817"></path><path d="M703.3 502.7a32.1 27.5 0 1 0 64.2 0 32.1 27.5 0 1 0-64.2 0Z" fill="#EFAFF9" p-id="2818"></path></svg>',
-          click() {
-            showAttachmentDialog();
-          },
-        },
-        {
-          name: 'more',
-          icon: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="32" height="32" fill="none"><circle cx="512" cy="512" r="430" fill="#FAFCFB" stroke="#141414" stroke-width="36"/><path d="M690 300 C640 240 560 220 480 220 C360 220 280 290 280 390 C280 470 340 520 450 545 L560 570 C640 588 680 620 680 685 C680 770 605 825 490 825 C390 825 310 790 250 730" stroke="#141414" stroke-width="72" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M610 360 C560 320 500 315 450 330" stroke="#EA64F9" stroke-width="36" stroke-linecap="round" opacity="0.9"/><circle cx="720" cy="270" r="36" fill="#EFAFF9"/></svg>',
-          toolbar: ['emoji', 'headings', 'bold', 'italic', 'strike', 'link', 'list', 'ordered-list', 'check'],
-        },
-        {
-          name: 'more',
-          icon: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="32" height="32" fill="none"><rect x="170" y="120" width="684" height="784" rx="120" fill="#FAFCFB" stroke="#141414" stroke-width="36"/><path d="M360 260 H560 C640 260 690 310 690 390 C690 450 650 500 590 515 C670 530 720 590 720 660 C720 760 650 840 530 840 H360 Z" stroke="#141414" stroke-width="72" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M380 320 H560 C610 320 640 350 640 390 C640 440 600 470 540 470 H380 Z" fill="#EFAFF9"/><path d="M380 560 H580 C640 560 680 600 680 660 C680 720 630 770 540 770 H380 Z" fill="#EA64F9"/></svg>',
-          toolbar: [
-            'outdent',
-            'indent',
-            'quote',
-            'line',
-            'code',
-            'inline-code',
-            'insert-before',
-            'insert-after',
-            'record',
-            'table',
-            'undo',
-            'redo',
-          ],
-        },
-        {
-          name: 'more',
-          toolbar: [
-            'fullscreen',
-            'edit-mode',
-            'both',
-            'code-theme',
-            'content-theme',
-            'export',
-            'outline',
-            'preview',
-            'devtools',
-            'info',
-            'help',
-          ],
-        },
-      ];
-
-      /* D-3 fix (P4.fix-2): the one-shot mount init became a builder so the watcher below can
-         run the identical setup again for the other container - same options, same upload
-         handler, only the container id and the toolbar array differ. */
-      buildEditor = ({ isMobile, initialValue, resetContentBaseline }) => {
-        const toolbar = isMobile ? mobileToolbar : desktopToolbar;
-        const vditorInstanceName = isMobile ? 'vditorMobile' : 'vditor';
-
-        // Initialize Vditor and assign it to vditorInstance
-        vditorInstance.value = new Vditor(vditorInstanceName, {
-          value: initialValue, // '# Loading' at mount, the live editor text on a re-init
-          height: 'auto',
-          lang: 'en_US',
-          // was always 'classic': isDark can only be true after a re-init, never at mount
-          theme: isDark.value ? 'dark' : 'classic',
-          // toolbar: ['emoji', 'headings', 'bold', 'italic', 'list'],
-          toolbarConfig: {
-            hide: false,
-            pin: true,
-          },
-          toolbar: toolbar,
-          upload: {
-            url: '/api/attachments/upload',
-            fieldName: 'file',
-            multiple: false,
-            max: 1000 * 1024 * 1024, // 1 GB limit for testing
-            accept:
-              'image/*,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,audio/*,video/*', // Optional: restrict to file types
-            success: (_vditor, responseText) => {
-              try {
-                console.log('response text = ' + responseText);
-                const response = typeof responseText === 'string' ? JSON.parse(responseText) : responseText; // fallback if already an object
-
-                console.log('Parsed upload response:', response);
-
-                const isImage = response.mimeType && response.mimeType.startsWith('image/');
-
-                if (response?.isDuplicated) {
-                  console.log('The uploaded file already exists, skipping and retrieving the existing file');
-                  Notify.create({
-                    type: 'positive',
-                    message: 'File already exists, using existing entry',
-                  });
-                } else {
-                  Notify.create({
-                    type: 'positive',
-                    message: 'Upload saved successfully!',
-                  });
-                }
-
-                if (isImage) {
-                  console.log('isImage true');
-                  vditorInstance.value?.insertValue(
-                    `![${response.filename}](/api/attachments/download/${response.sha256Signature})`,
-                  );
-                } else {
-                  console.log('isImage false');
-                  vditorInstance.value?.insertValue(
-                    `[${response.filename}](/api/attachments/download/${response.sha256Signature})`,
-                  );
-                }
-              } catch (err) {
-                console.error('Invalid response from upload API:', responseText, err);
-              }
-            },
-            error: (msg) => {
-              console.error('Upload failed:', msg);
-            },
-          },
-
-          after() {
-            // Update vditorContent after editor initialization - but ONLY on the first build.
-            // A re-init must not re-baseline vditorContent: that would make an unsaved edit look
-            // saved and switch off the 'Unsaved Changes / Discard' guard (walk step 12) after a
-            // resize.
-            if (resetContentBaseline) {
-              vditorContent.value = vditorInstance.value?.getValue() ?? '';
-            }
-          },
-        });
-      };
-
-      buildEditor({ isMobile: isMobileLayout.value, initialValue: '# Loading', resetContentBaseline: true });
-    });
-
-    /* D-3 fix (P4.fix-2): the editor now follows the active layout.
-       Both layouts are always mounted (DesktopLayout's #vditor and MobileLayout's #vditorMobile - only
-       CSS hides one), but Vditor used to be built once from the mount-time $q.screen snapshot, so
-       crossing the 768 px boundary left the visible container EMPTY with a frozen toolbar until a full
-       page reload (walk step 20, defect D-3). Crossing it now rebuilds the instance into the container
-       that just became visible, with the toolbar that belongs to that layout:
-       - the live editor text is carried over, so an unsaved edit is not lost by resizing;
-       - vditorContent is deliberately NOT re-baselined (see after() above), so the unsaved-changes
-         guard keeps firing afterwards exactly as it did before;
-       - the rebuilt instance starts from Vditor's defaults plus the current dark/day theme - the same
-         state a page reload produced, which is the workaround this replaces;
-       - Vditor's destroy() also drops the shared #vditorIconScript element and the new instance loads
-         it again synchronously from the CDN (G24: this box has internet).
-       Interim shape agreed in D18: P4.2 owns "which layout is active", P4.6 moves this into
-       useMarkdownEditor.ts / vditorConfig.ts. */
-    /* P4.2: "which layout is active" is owned by useLayoutPanels (`isMobileLayout`) - the same flag
-       `toggleSidebar`'s mobile branch and the mode chip read. The watcher below stays here, keyed on
-       it, until P4.6 moves it together with the editor itself. */
-    watch(isMobileLayout, (nowMobile, wasMobile) => {
-      console.log(
-        `layout crossed 768px: ${wasMobile ? 'mobile' : 'desktop'} -> ${nowMobile ? 'mobile' : 'desktop'}, re-init Vditor`,
-      );
-
-      const carried = vditorInstance.value?.getValue() ?? vditorContent.value ?? '';
-
-      vditorInstance.value?.destroy();
-      vditorInstance.value = null;
-
-      buildEditor?.({ isMobile: nowMobile, initialValue: carried, resetContentBaseline: false });
     });
 
     const loadNodeNodes = async () => {
@@ -927,61 +680,11 @@ export default defineComponent({
       }
     };
 
-    const hasContentChanged = (): boolean => {
-      if (vditorContent.value !== vditorInstance.value?.getValue()) {
-        return true;
-      }
-      return false;
-    };
-
-    /* P4.5: `loadRowContent` is typed (it was `rowData: any` — the `:959` of the §A `any` row) and it is no
-       longer the only way a note gets opened: the row path, the search path, `findAndSelectNode` and the four
-       note dialogs all reach the editor through `src/features/note/noteEditorPort.ts`, which is also the seam
-       `P4.6` plugs `features/editor/useMarkdownEditor.ts` into. The body is unchanged, including the warning
-       it logs when it is handed nothing. */
-    const loadRowContent = (rowData: Note | null | undefined) => {
-      if (!rowData) {
-        console.warn('loadRowContent called with null or undefined rowData');
-        return;
-      }
-
-      // Set the editor content
-      const content = rowData.content || ''; // default to empty string if content missing
-      vditorInstance.value?.setValue(content);
-
-      // Update reactive content value
-      vditorContent.value = vditorInstance.value?.getValue() || '';
-
-      // Store current note
-      currentNote.value = rowData;
-    };
-
-    /* The one place the four-part editor check is spelled out (it used to be written out inside every note
-       handler, four times, and `P4.5` answers it once): `vditorInstance` live AND `currentNote` set, or no
-       note. `P4.6` implements this port instead of Browse.vue — which is the point of declaring it: the note
-       features never see `vditorInstance`, `vditorContent` or `vditorInstance.getValue()`. */
-    const noteEditor: NoteEditorPort = {
-      currentNote,
-      contentBaseline: vditorContent,
-      openNote: () =>
-        vditorInstance.value !== undefined &&
-        vditorInstance.value !== null &&
-        currentNote.value !== null &&
-        currentNote.value !== undefined
-          ? currentNote.value
-          : null,
-      writeContent: (content) => {
-        vditorInstance.value?.setValue(content);
-        vditorContent.value = vditorInstance.value?.getValue() ?? '';
-      },
-      loadRowContent,
-    };
-
     /* P4.5: the guard. Three call sites wrote this dialog out by hand (`onRowClick` here, `handleMoveNote`
        here, `onRowClickFromSearch` in `useSearch.ts`); all three now call this one function, and `P4.5a`
        adds the fourth path that never had one — the notes table's selection checkbox (defect **D-5**).
-       `hasContentChanged` stays here because the editor is still owned here (P4.6); `useSearch` receives the
-       same `guard` this file does. */
+       `hasContentChanged` now comes from `useMarkdownEditor` (`P4.6`), the editor is no longer owned here;
+       `useSearch` receives the same `guard` this file does. */
     const { guard } = useUnsavedChangesGuard({ $q, hasContentChanged });
 
     /* P4.5 moved the row path (`@row-click`, bound in both layouts and passed up from them unchanged) here.
@@ -991,79 +694,8 @@ export default defineComponent({
     const { onRowClick, onTableSelection } = useNoteRowSelection({
       notesStore,
       guard,
-      editor: noteEditor,
+      editor,
     });
-
-    const handleSaveNote = () => {
-      console.log('Save action triggered!');
-      if (
-        vditorInstance.value !== undefined &&
-        vditorInstance.value !== null &&
-        currentNote.value !== null &&
-        currentNote.value !== undefined
-      ) {
-        // Prevent to save the same content
-        if (vditorContent.value === vditorInstance.value?.getValue()) {
-          console.warn('handleSave() - still the same content - skipping');
-          return;
-        }
-
-        vditorContent.value = vditorInstance.value?.getValue();
-
-        const note: Note = {
-          id: currentNote.value.id,
-          title: currentNote.value.title,
-          content: vditorContent.value,
-          createDate: currentNote.value.createDate,
-          parentNotenodeId: currentNote.value.parentNotenodeId,
-          active: currentNote.value.active,
-        };
-
-        const url = '/api/notes';
-        axios
-          .post(url, note)
-          .then(function (response) {
-            // handle success
-            console.log(response);
-            console.log('Success');
-
-            Notify.create({
-              type: 'positive',
-              message: 'Note saved successfully!',
-              timeout: 3000,
-            });
-
-            if (response !== null && response !== undefined) {
-              // P4.4: `patchRow` is the `Object.assign` this call site used to do by hand on the row it
-              // found in its own array - the rows belong to the notes store now, and it is the very objects
-              // QTable is rendering, so the patch reaches the table the same way it did.
-              // P4.5 typed `currentNote` (`Ref<Note | null>`), which is why the patch is keyed on `note.id`
-              // rather than re-reading `currentNote.value.id` inside the response callback: the narrowing the
-              // four-part check above establishes does not survive into a callback, and `note.id` is the id the
-              // request carried — the same value for every path the walk can reach.
-              if (!notesStore.patchRow(note.id, note)) {
-                console.error('After save - cannot find the row in the list to update...');
-              }
-            }
-          })
-          .catch(function (error) {
-            // handle error
-            console.error('Error ' + error);
-            networkErrorDialogMessage.value = 'URL was = ' + url + ' error = ' + error;
-
-            Notify.create({
-              type: 'negative',
-              message: error?.message || 'An error occurred while saving.',
-              timeout: 5000,
-            });
-
-            showNetworkErrorDialog();
-          })
-          .finally(function () {
-            // always executed
-          });
-      }
-    };
 
     /* P4.5 (docs/P4-PLAN.md §E.1): everything this region used to hold - the four note dialogs' handlers
        (`handleRenameNote` / `confirmNoteRename` / `cancelNoteRename`, `handleMoveNote` / `confirmMoveNote` /
@@ -1079,8 +711,8 @@ export default defineComponent({
        store writes unchanged. The two deviations `P4.5` recorded (the note writes go onto `NoteService`, and a
        handler reads the note once through the editor port) are named in each composer's header and live in the
        half that owns the handler. The composers are called below, at the end of this setup, because their deps
-       include `findAndSelectNode`; `handleSaveNote` above is the exception - docs/P4-PLAN.md §A assigns the
-       editor save path to `P4.6`, which is also why this file still imports axios. */
+       include `findAndSelectNode`. `handleSaveNote` is no longer "above" either: `P4.6` moved the editor save
+       path to src/features/editor/useMarkdownEditor.ts, which is why this file no longer imports axios. */
     const formatShortDate = (createDate: Date) => {
       const d = new Date(createDate);
       const dShort = d.toISOString().split('T')[0];
@@ -1115,8 +747,9 @@ export default defineComponent({
 
        What stayed here then and what is here now: `treeData` / `notesData` / `selectedNote` / `selectedKey`
        are P4.4's store refs (`storeToRefs`), the `onNodeSelect` wiring below is the one place the tree and
-       the notes list are joined, `hasContentChanged` / `loadRowContent` / the editor refs are still the
-       editor's (P4.6), and the unsaved-changes dialog they raise became `useUnsavedChangesGuard()` in `P4.5`:
+       the notes list are joined, `hasContentChanged` / `loadRowContent` / the editor refs became
+       `P4.6`'s composable (`src/features/editor/useMarkdownEditor.ts`), and the unsaved-changes dialog they
+       raise became `useUnsavedChangesGuard()` in `P4.5`:
        `useSearch` now receives the very `guard` this file hands to the row path, so one dialog copy serves
        both features. Unlike the menu in P4.1, this call sits *below* every handler it passes, so the
        references are direct - no thunks needed. `useSearch.test.ts` drives the same wiring with fakes, and
@@ -1175,16 +808,10 @@ export default defineComponent({
 
           if (isImage) {
             console.log('isImage true');
-            vditorInstance.value?.insertValue(
-              `![${response.filename}](/api/attachments/download/${response.sha256Signature})`,
-              true,
-            );
+            insertValue(`![${response.filename}](/api/attachments/download/${response.sha256Signature})`, true);
           } else {
             console.log('isImage false');
-            vditorInstance.value?.insertValue(
-              `[${response.filename}](/api/attachments/download/${response.sha256Signature})`,
-              false,
-            );
+            insertValue(`[${response.filename}](/api/attachments/download/${response.sha256Signature})`, false);
           }
         }
       }
@@ -1235,7 +862,7 @@ export default defineComponent({
       guard,
       treeStore,
       notesStore,
-      editor: noteEditor,
+      editor,
       findAndSelectNode,
       showNetworkError: showNetworkErrorDialog,
     });
@@ -1266,10 +893,6 @@ export default defineComponent({
       noteColumns,
       selectedKey,
       expandedKeys,
-      vditorInstance, // Expose the Vditor instance
-      getVDitorContent,
-      setVDitorContent,
-      vditorContent, // Expose the content  of the Vditor
       handleCopy,
       handlePaste,
       handleDeleteNote,

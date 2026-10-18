@@ -20,6 +20,8 @@ import browseSource from '../../views/Browse.vue?raw';
 import uiStoreSource from '../../stores/uiStore?raw';
 import historyDialogSource from '../../components/HistoryDialog.vue?raw';
 import layoutPanelsSource from './useLayoutPanels?raw';
+// Re-pointed by P4.6: the file that now owns the `watch(isMobileLayout, …)` pinned below.
+import markdownEditorSource from '../editor/useMarkdownEditor?raw';
 
 /*
  * P4.2 - why this test exists.
@@ -193,8 +195,11 @@ describe('the shape of the move (what a gate cannot see)', () => {
     expect(browseSource).toContain('@click="mobileMenuOpen = !mobileMenuOpen"');
     expect(browseSource).toContain(':isDark="isDark"');
 
-    // and the D-3 layout watcher now keys on the flag useLayoutPanels owns
-    expect(browseSource).toContain('watch(isMobileLayout,');
+    /* and the D-3 layout watcher still keys on the flag useLayoutPanels owns — re-pointed by P4.6, never
+       softened: the watcher no longer sits in the view (the composable owns the instance it rebuilds), so the
+       same fact is now asserted from both sides: Browse.vue is empty of it, useMarkdownEditor.ts holds it. */
+    expect(browseSource).not.toContain('watch(isMobileLayout,');
+    expect(markdownEditorSource).toContain('watch(isMobileLayout,');
   });
 
   /* The script block only, on purpose: Browse.vue's <style scoped> block still carries the two

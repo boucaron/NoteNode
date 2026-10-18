@@ -1,0 +1,249 @@
+import { onMounted, ref, watch, type ComputedRef } from 'vue';
+import { storeToRefs } from 'pinia';
+import { Notify } from 'quasar';
+import Vditor from 'vditor';
+import 'vditor/dist/index.css';
+
+import { NoteService } from '../../api/endpoints/noteService';
+import { useEditorStore } from '../../stores/editorStore';
+import { useNotesStore } from '../../stores/notesStore';
+import type { Note } from '../../models/Note';
+import type { NoteEditorPort } from '../note/noteEditorPort';
+import {
+  desktopToolbar,
+  editorContainerId,
+  editorTheme,
+  mobileToolbar,
+  uploadFailure,
+  uploadSuccess,
+  UPLOAD_ACCEPT,
+  UPLOAD_FIELD_NAME,
+  UPLOAD_MAX_BYTES,
+  UPLOAD_MULTIPLE,
+  UPLOAD_URL,
+  type VditorToolbarHandlers,
+} from './vditorConfig';
+
+/**
+ * P4.6 (docs/P4-PLAN.md §E.1, MASTER_PLAN.md §8.1/§8.2) — the editor `Browse.vue` owned since before P4: the
+ * `new Vditor(…)`, the mount, `P4.fix-2`'s 768 px rebuild, the save path (`Browse.vue`'s last axios site),
+ * `hasContentChanged`, `loadRowContent`, the two insert helpers and `setEditorTheme`. `./vditorConfig.ts` owns
+ * the toolbars and the upload hooks, `src/stores/editorStore.ts` the two plain values. This is what
+ * `noteEditorPort.ts` was declared for (`P4.5`): a move, not a redesign — every literal, `console` line,
+ * `Notify` copy, option value and check order came across as it was; no note-handler body changed. Deviations
+ * (named again in the commit message, full rationale in `docs/P4-LOG.md` §1):
+ *  1. the save goes onto `NoteService.saveNote` (D16/G44): the path is prefix-free, while the `'URL was = …
+ *     error = …'` string keeps the prefix because it is dialog text, not a request (G27/G44).
+ *  2. the dialog is opened with the message (`P4.5`'s idiom); the negative `Notify` still fires first, so the
+ *     toast-then-dialog order the user sees is unchanged.
+ *  3. the mount hook is this composable's own: Vditor is built before `Browse.vue`'s `onMounted` starts
+ *     `handleRefresh()` — an ordering change nothing depends on.
+ *  4. `handleSaveNote` asks `openNote()` for the note instead of spelling the four-part check again.
+ *  5. `savePayloadFor` / `isEditorDirty` are exported pure so a test can pin them (the P4.2 pattern).
+ * Stays in `Browse.vue`: the `Alt+W` shortcut (`P4.8`), the attachment dialog + its Insert button (`P4.7`) and
+ * the dialog refs reached through the thunks below — the P4.1 menu's TDZ idiom.
+ */
+
+export interface MarkdownEditorDeps {
+  /** `useLayoutPanels`'s flag: the container the editor mounts into, and the flag `P4.fix-2` watches (D-3). */
+  isMobileLayout: ComputedRef<boolean>;
+  /** `uiStore.isDark`, read through `useLayoutPanels`: the theme a rebuild starts from. */
+  isDark: ComputedRef<boolean>;
+  /** The rows the save patches in place (`notesStore.patchRow`), on the objects `QTable` renders (P4.4, D-2). */
+  notesStore: ReturnType<typeof useNotesStore>;
+  /** `Browse.vue`'s `showNetworkErrorDialog(message?)`: the network-error dialog and its message ref. */
+  showNetworkError: (message?: string) => void;
+  /** `Browse.vue`'s `showAttachmentDialog()` — the "List Attachments" button (`P4.7` owns that dialog). */
+  showAttachments: () => void;
+}
+
+/** `Browse.vue`'s builder shape: `resetContentBaseline` is `true` only for the MOUNT — step 12's guard needs that. */
+export interface BuildEditorInit {
+  isMobile: boolean;
+  initialValue: string;
+  resetContentBaseline: boolean;
+}
+
+/** The six fields `POST /notes` carries, in the order `Browse.vue` built them (the payload `patchRow` merges). */
+export function savePayloadFor(note: Note, content: string): Note {
+  return {
+    id: note.id,
+    title: note.title,
+    content,
+    createDate: note.createDate,
+    parentNotenodeId: note.parentNotenodeId,
+    active: note.active,
+  };
+}
+
+/** Dirty or not — one function for both spellings it was written in (`hasContentChanged()` compared
+ *  `!==`, the save path compared `===`). An `undefined` `liveValue` (no instance) is "dirty", as before. */
+export function isEditorDirty(baseline: string, liveValue: string | undefined): boolean {
+  return baseline !== liveValue;
+}
+
+export function useMarkdownEditor(deps: MarkdownEditorDeps) {
+  const editorStore = useEditorStore();
+  const { isMobileLayout, isDark, notesStore } = deps;
+  const { currentNote, contentBaseline } = storeToRefs(editorStore);
+
+  // The instance lives here, not in the store (`uiStore.ts`'s rule): a store holding it would hold an editor.
+  const vditorInstance = ref<Vditor | null>(null);
+  // Thunks on purpose: the toolbars are built at mount, the handlers are declared below.
+  const toolbarHandlers: VditorToolbarHandlers = {
+    onSave: () => handleSaveNote(),
+    onShowAttachments: () => deps.showAttachments(),
+  };
+  /** `insertDialogAttachment`'s path: Vditor's `insertValue(value, render)` with the flag the dialog passed. */
+  const insertValue = (markdown: string, render: boolean) => {
+    vditorInstance.value?.insertValue(markdown, render);
+  };
+  /** The upload `success` insert: one argument, because `render` defaults to `true`, as the original did. */
+  const insertMarkdown = (markdown: string) => {
+    vditorInstance.value?.insertValue(markdown);
+  };
+  /** `useLayoutPanels`'s `setEditorTheme` hook: day and night re-theme whichever instance is live. */
+  const setEditorTheme = (theme: 'dark' | 'classic') => {
+    vditorInstance.value?.setTheme(theme);
+  };
+
+  /* D-3 fix (P4.fix-2), moved unchanged: a builder, so the watcher can re-run the identical setup for the
+     other container — same options, same upload handler; only the container id and the toolbar array differ. */
+  const buildEditor = ({ isMobile, initialValue, resetContentBaseline }: BuildEditorInit) => {
+    vditorInstance.value = new Vditor(editorContainerId(isMobile), {
+      value: initialValue, // '# Loading' at mount, the live editor text on a re-init
+      height: 'auto',
+      lang: 'en_US',
+      theme: editorTheme(isDark.value), // always 'classic' at mount: isDark can only be true after a re-init
+      toolbarConfig: { hide: false, pin: true },
+      toolbar: isMobile ? mobileToolbar(toolbarHandlers) : desktopToolbar(toolbarHandlers),
+      upload: {
+        url: UPLOAD_URL,
+        fieldName: UPLOAD_FIELD_NAME,
+        multiple: UPLOAD_MULTIPLE,
+        max: UPLOAD_MAX_BYTES, // 1 GB limit for testing
+        accept: UPLOAD_ACCEPT, // Optional: restrict to file types
+        success: uploadSuccess(insertMarkdown),
+        error: uploadFailure,
+      },
+      after() {
+        // ONLY on the first build: a re-init must NOT re-baseline, or an unsaved edit would look saved and
+        // switch off the 'Unsaved Changes / Discard' guard (step 12) after a resize.
+        if (resetContentBaseline) {
+          contentBaseline.value = vditorInstance.value?.getValue() ?? '';
+        }
+      },
+    });
+  };
+
+  onMounted(() => {
+    buildEditor({ isMobile: isMobileLayout.value, initialValue: '# Loading', resetContentBaseline: true });
+  });
+
+  /* D-3 fix (P4.fix-2), moved verbatim — the `watch(isMobileLayout, …)` `useLayoutPanels.test.ts` pins. Both
+     layouts are always mounted (only CSS hides one), so crossing 768 px rebuilds into the container that just
+     became visible, carrying the live text over and NOT re-baselining. */
+  watch(isMobileLayout, (nowMobile, wasMobile) => {
+    console.log(
+      `layout crossed 768px: ${wasMobile ? 'mobile' : 'desktop'} -> ${nowMobile ? 'mobile' : 'desktop'}, re-init Vditor`,
+    );
+
+    const carried = vditorInstance.value?.getValue() ?? contentBaseline.value ?? '';
+
+    vditorInstance.value?.destroy();
+    vditorInstance.value = null;
+
+    buildEditor({ isMobile: nowMobile, initialValue: carried, resetContentBaseline: false });
+  });
+
+  /** `Browse.vue`'s `loadRowContent`, body unchanged — including the warning it logs when handed nothing. */
+  const loadRowContent = (rowData: Note | null | undefined) => {
+    if (!rowData) {
+      console.warn('loadRowContent called with null or undefined rowData');
+      return;
+    }
+
+    const content = rowData.content || ''; // default to empty string if content missing
+    vditorInstance.value?.setValue(content); // Set the editor content
+    editorStore.setContentBaseline(vditorInstance.value?.getValue() || ''); // Update reactive content value
+    editorStore.setCurrentNote(rowData); // Store current note
+  };
+
+  /* The four-part editor check, spelled out once (`noteEditorPort.ts` names it): `vditorInstance` live AND
+     `currentNote` set, or no note. The note features never see the instance, the baseline or `getValue()`. */
+  const openNote = (): Note | null =>
+    vditorInstance.value !== undefined &&
+    vditorInstance.value !== null &&
+    currentNote.value !== null &&
+    currentNote.value !== undefined
+      ? currentNote.value
+      : null;
+
+  const writeContent = (content: string) => {
+    vditorInstance.value?.setValue(content);
+    contentBaseline.value = vditorInstance.value?.getValue() ?? '';
+  };
+
+  const hasContentChanged = (): boolean => isEditorDirty(contentBaseline.value, vditorInstance.value?.getValue());
+
+  const handleSaveNote = () => {
+    console.log('Save action triggered!');
+    const note = openNote();
+    const instance = vditorInstance.value;
+
+    if (note === null || instance === null) {
+      return;
+    }
+    const liveValue = instance.getValue();
+
+    // Prevent to save the same content
+    if (!isEditorDirty(contentBaseline.value, liveValue)) {
+      console.warn('handleSave() - still the same content - skipping');
+      return;
+    }
+
+    editorStore.setContentBaseline(liveValue);
+    const payload = savePayloadFor(note, contentBaseline.value);
+
+    // Not a request: the text of the network-error dialog (`client.test.ts` counts it); the request itself is
+    // `/notes` on the shared client — the prefix is the client's, not this file's (G44).
+    const url = '/api/notes';
+
+    NoteService.saveNote(payload)
+      .then(function (response) {
+        // handle success
+        console.log(response);
+        console.log('Success');
+        Notify.create({
+          type: 'positive',
+          message: 'Note saved successfully!',
+          timeout: 3000,
+        });
+
+        if (response !== null && response !== undefined) {
+          // P4.4: `patchRow` is the `Object.assign` this call site used to do by hand on the row it found in
+          // its own array. The keyed-on-id lookup `P4.5` recorded (the id the request carried) still applies.
+          if (!notesStore.patchRow(payload.id, payload)) {
+            console.error('After save - cannot find the row in the list to update...');
+          }
+        }
+      })
+      .catch(function (error) {
+        // handle error
+        console.error('Error ' + error);
+        Notify.create({
+          type: 'negative',
+          message: error?.message || 'An error occurred while saving.',
+          timeout: 5000,
+        });
+        // the same message text `Browse.vue` built (deviation 2: one call sets it and opens the dialog)
+        deps.showNetworkError('URL was = ' + url + ' error = ' + error);
+      })
+      .finally(function () {
+        // always executed
+      });
+  };
+  const editor: NoteEditorPort = { currentNote, contentBaseline, openNote, writeContent, loadRowContent };
+
+  return { currentNote, editor, handleSaveNote, hasContentChanged, loadRowContent, insertValue, setEditorTheme };
+}

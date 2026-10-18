@@ -24,6 +24,12 @@ import noteRowSetHalfSource from '../features/note/useNoteNewAndDeleteDialogs?ra
 import nodeDialogsSource from '../features/node/useNodeDialogs?raw';
 import newNodeHalfSource from '../features/node/useNewNodeDialog?raw';
 import selectedHalfSource from '../features/node/useNodeRenameAndDeleteDialogs?raw';
+// P4.6 (docs/P4-PLAN.md §E.1): the editor files. `Browse.vue`'s last axios import + its last call site moved
+// onto `NoteService.saveNote` here, so the count this test answers drops from 2 to 1 - `HistoryDialog.vue` is
+// the only file left that still reaches axios directly, and `P4.7` owns it.
+import markdownEditorSource from '../features/editor/useMarkdownEditor?raw';
+import vditorConfigSource from '../features/editor/vditorConfig?raw';
+import editorStoreSource from '../stores/editorStore?raw';
 
 /*
  * P4.0e - why this test exists.
@@ -181,16 +187,18 @@ describe('the client-side request paths are byte-identical to the pre-client one
 });
 
 describe('what P4 has not moved yet is still raw axios - and what P4.3 / P4.5 moved is proven moved', () => {
-  it('Browse.vue keeps ONE raw-axios call site (the editor save, P4.6s) and the dialog text it shows', () => {
+  /* Re-pointed by P4.6 (not softened): the pin used to read "Browse.vue keeps ONE raw-axios call site (the
+     editor save, P4.6s)". P4.6 is that PR, so the same pin now asserts the OPPOSITE side of the same fact -
+     the site is gone, and the only `/api` string left in the view is dialog text. */
+  it('Browse.vue keeps NO raw-axios call site (P4.6 took the editor save) and keeps its dialog text', () => {
     const source = browseSource;
+    const axiosFrom = ['from', "'axios'"].join(' ');
 
-    expect(source).toContain("import axios from 'axios';");
+    expect(source).not.toContain(axiosFrom);
     expect(source).not.toContain('../api/client');
     expect(urlLiterals(source)).toEqual([
       // not a request: this one is the text of the "tree could not load" dialog
       "'/api/notenodes/active'",
-      // the editor save path (`handleSaveNote`), which docs/P4-PLAN.md §A assigns to P4.6
-      "'/api/notes'",
     ]);
   });
 
@@ -236,6 +244,23 @@ describe('what P4 has not moved yet is still raw axios - and what P4.3 / P4.5 mo
     expect(browseSource).toContain("import { useSearch } from '../features/search/useSearch';");
   });
 
+  it('P4.6 moved the editor save onto NoteService: the literal is in the composable, which imports neither', () => {
+    const axiosFrom = ['from', "'axios'"].join(' ');
+
+    for (const source of [markdownEditorSource, vditorConfigSource, editorStoreSource]) {
+      expect(source).not.toContain(axiosFrom);
+      expect(source).not.toContain('../api/client');
+    }
+
+    // The request itself is composed above (`POST /notes` on the shared client, D16/G44). What stays here is the
+    // network-error dialog TEXT, which keeps the proxy prefix because the browser never sends it (G27/G44).
+    expect(markdownEditorSource).toContain("const url = '/api/notes';");
+    expect(markdownEditorSource).toContain('NoteService.saveNote(payload)');
+    expect(urlLiterals(markdownEditorSource)).toEqual(["'/api/notes'"]);
+    expect(urlLiterals(vditorConfigSource)).toEqual([]);
+    expect(urlLiterals(editorStoreSource)).toEqual([]);
+  });
+
   it('HistoryDialog.vue still has its 1 raw-axios call site, prefix included, and does not import the client', () => {
     const source = historyDialogSource;
 
@@ -244,11 +269,12 @@ describe('what P4 has not moved yet is still raw axios - and what P4.3 / P4.5 mo
     expect(urlLiterals(source)).toEqual(["'/api/notesHistory/' + selectedNote.value[0].id"]);
   });
 
-  it('src/api/** is the only place that imports axios, apart from the two files P4.6 and P4.7 still own', () => {
-    // The files OUTSIDE src/api that P4 has not finished yet. P4.5 removed the note dialogs' sites, so what is
-    // left is Browse.vue's editor save (P4.6) and HistoryDialog's history request (P4.7) - and nothing else.
-    // P4.5b added four more files to the area (two composers, two halves per feature) and none of them is one
-    // of those two: the count is measured over everything the split created, not over the two files it replaced.
+  it('src/api/** is the only place that imports axios, apart from the one file P4.7 still owns', () => {
+    // The files OUTSIDE src/api P4 has not finished. `P4.5` removed the note dialogs' sites and `P4.6` removed
+    // `Browse.vue`'s editor save, so what is left is `HistoryDialog`'s history request (`P4.7`) and nothing else.
+    // The count is measured over everything the phase created, not over the files it replaced: `P4.5b` added
+    // four feature files, `P4.6` adds three editor files (composable + config + store), and none of the seven
+    // imports axios or the client.
     const outsideApi = [
       browseSource,
       historyDialogSource,
@@ -258,11 +284,17 @@ describe('what P4 has not moved yet is still raw axios - and what P4.3 / P4.5 mo
       nodeDialogsSource,
       newNodeHalfSource,
       selectedHalfSource,
+      markdownEditorSource,
+      vditorConfigSource,
+      editorStoreSource,
     ];
     const axiosFrom = ['from', "'axios'"].join(' ');
 
-    expect(outsideApi).toHaveLength(8);
-    expect(outsideApi.filter((source) => source.includes(axiosFrom))).toHaveLength(2);
+    expect(outsideApi).toHaveLength(11);
+    expect(outsideApi.filter((source) => source.includes(axiosFrom))).toHaveLength(1);
+    // ...and the one that is left is named, so the count cannot drift onto a different file unnoticed
+    expect(historyDialogSource).toContain(axiosFrom);
+    expect(browseSource).not.toContain(axiosFrom);
     // src/api/client.ts is the one legal home, and it is the only axios import inside src/api/**
     expect(apiClientSource).toContain(axiosFrom);
   });
