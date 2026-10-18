@@ -33,6 +33,11 @@
 <script lang="ts">
 import { defineComponent, PropType, computed } from 'vue';
 
+/* P4.3: the two props this component takes from the search feature are now the model itself -
+   `models/SuggestionItem.ts` (a node row or a note row, told apart by `type`) - instead of `any`.
+   The renderer did not change: same q-input, same q-menu, same colour-by-state on the glyph. */
+import type { SuggestionItem } from '../models/SuggestionItem';
+
 export default defineComponent({
   name: 'SearchBar',
 
@@ -43,12 +48,12 @@ export default defineComponent({
     },
 
     filteredSuggestions: {
-      type: Array as PropType<any[]>,
+      type: Array as PropType<SuggestionItem[]>,
       default: () => [],
     },
 
     getIcon: {
-      type: Function as PropType<(item: any) => string>,
+      type: Function as PropType<(item: SuggestionItem) => string>,
       required: true,
     },
   },
@@ -66,7 +71,7 @@ export default defineComponent({
       emit('search', val === null || val === undefined ? '' : String(val));
     };
 
-    const selectItem = (item: any) => {
+    const selectItem = (item: SuggestionItem) => {
       emit('select', item);
     };
 

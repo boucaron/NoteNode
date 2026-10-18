@@ -28,9 +28,10 @@ import historyDialogSource from '../components/HistoryDialog.vue?raw';
  * makes), so every expected string below is the URI the browser would have been given BEFORE
  * `src/api/client.ts` existed. This is a behaviour-preservation proof, not a design statement.
  *
- * The second block proves the other half of P4.0e's promise: the call sites P4.0e was NOT allowed to
- * touch (`Browse.vue` x5, `HistoryDialog.vue` x1) are still raw axios calls with the full `/api` prefix
- * in their source text - they are moved by the PR that owns them (P4.3 / P4.5 / P4.6 / P4.7), not here.
+ * The second block proves the call sites P4.0e was NOT allowed to touch. It is kept honest as P4 moves
+ * them one by one: P4.3 took the `/api/notes/search` site (it lives in `NoteService.searchNotes` now, and
+ * the URI test below composes it), `P4.4` / `P4.5` own the node-and-notes ones, `P4.6` the editor ones and
+ * `P4.7` `HistoryDialog`'s. What this test asserts is the CURRENT count, with the moved one proven moved.
  */
 
 interface RecordedRequest {
@@ -109,6 +110,8 @@ describe('the client-side request paths are byte-identical to the pre-client one
     await fetchNodeTrees();
     await NoteService.getNotesByParent('parent-1');
     await NoteService.deleteNote('note-1');
+    // moved here by P4.3 from Browse.vue's raw axios call, which spelled the prefix out in full
+    await NoteService.searchNotes('documentation');
     // src/router/index.ts guard - moved onto the client by P4.0e, `/check-auth` with no prefix
     await apiClient.get('/check-auth');
 
@@ -120,6 +123,7 @@ describe('the client-side request paths are byte-identical to the pre-client one
       '/api/notenodes/active',
       '/api/notes/parent/parent-1',
       '/api/notes/note-1',
+      '/api/notes/search?query=documentation',
       '/api/check-auth',
     ]);
 
@@ -132,16 +136,27 @@ describe('the client-side request paths are byte-identical to the pre-client one
       'get',
       'delete',
       'get',
+      'get',
     ]);
     // withCredentials must be ON because the client says so - the router guard used to pass it per call
     // and no longer does. (For a same-origin request it is a no-op either way; that is why P4 can make
     // it a default without changing behaviour.)
-    expect(recorded.map((entry) => entry.withCredentials)).toEqual([true, true, true, true, true, true, true, true]);
+    expect(recorded.map((entry) => entry.withCredentials)).toEqual([
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+    ]);
   });
 });
 
-describe('what P4.0e was NOT allowed to touch is untouched', () => {
-  it('Browse.vue still has its 5 raw-axios call sites, prefixes included, and does not import the client', () => {
+describe('what P4 has not moved yet is still raw axios - and what P4.3 moved is proven moved', () => {
+  it('Browse.vue still has its 4 remaining raw-axios call sites, prefixes included, no client import', () => {
     const source = browseSource;
 
     expect(source).toContain("import axios from 'axios';");
@@ -153,8 +168,13 @@ describe('what P4.0e was NOT allowed to touch is untouched', () => {
       "'/api/notes/' + currentNote.value.id + '/rename'",
       "'/api/notes/' + currentNote.value.id + '/move/' + newParentId",
       "'/api/notes'",
-      "'/api/notes/search'",
     ]);
+  });
+
+  it('P4.3 removed the search request from Browse.vue and gave it to the client-backed NoteService', () => {
+    expect(browseSource).not.toContain("const searchUrl = '/api/notes/search';");
+    expect(browseSource).not.toContain('axios.get(searchUrl');
+    expect(browseSource).toContain("import { useSearch } from '../features/search/useSearch';");
   });
 
   it('HistoryDialog.vue still has its 1 raw-axios call site, prefix included, and does not import the client', () => {

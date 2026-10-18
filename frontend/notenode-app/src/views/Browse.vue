@@ -185,7 +185,6 @@ import { useUserStore } from '../stores/userStore';
 /* 📌 Models */
 import { NoteNode } from '../models/NoteNode';
 import { Note } from '../models/Note';
-import { SuggestionItem } from '../models/SuggestionItem';
 import { NoteAttachment } from '../models/NoteAttachment';
 // P4.1: the menu MODEL moved to src/features/ui/useMenu.ts - Browse no longer types the array itself.
 // (MenuGroup stays in src/models/MenuModel.ts: it is the contract between useMenu and MenuList.vue.)
@@ -195,6 +194,10 @@ import { useMenu } from '../features/ui/useMenu';
    src/features/navigation/useLayoutPanels.ts, and `isDark`'s single source is src/stores/uiStore.ts.
    Quasar's `Dark` plugin moved with the handlers it was called from (see the import above). */
 import { useLayoutPanels } from '../features/navigation/useLayoutPanels';
+/* 📌 P4.3: search - the box's model value, the local tree/title filter, the backend FTS request, the
+   suggestion list, its glyphs and the pick handler - moved to src/features/search/useSearch.ts.
+   `SearchBar.vue` stays the renderer, and the five bindings the template passes it did not move. */
+import { useSearch } from '../features/search/useSearch';
 
 /* 📌 Markdown Editor (Vditor still works standalone) */
 import Vditor from 'vditor';
@@ -261,7 +264,6 @@ export default defineComponent({
     const vditorContent = ref('');
     const vditorInstance = ref<Vditor | null>(null); // Ref to store Vditor instance
 
-    const searchQuery = ref('');
     const treeRef = ref();
     const treeData = ref<QTreeNode[]>([]);
     const nodeMap = ref(new Map<string, any>());
@@ -881,27 +883,9 @@ export default defineComponent({
       return false;
     };
 
-    const onRowClickFromSearch = (row: Note) => {
-      // Check for unsaved changes
-      if (hasContentChanged()) {
-        $q.dialog({
-          title: 'Unsaved Changes',
-          message: 'You have unsaved changes. Do you want to discard them?',
-          persistent: true, // prevents closing by ESC or click-out
-          ok: { label: 'Discard' },
-          cancel: { label: 'Cancel' },
-        })
-          .onOk(() => {
-            loadRowContent(row);
-          })
-          .onCancel(() => {
-            console.log('User rejected action due to unsaved changes.');
-          });
-      } else {
-        loadRowContent(row);
-      }
-    };
-
+    /* P4.3: `onRowClickFromSearch` - the same unsaved-changes guard, raised for a note picked from a
+       suggestion row - moved with the search feature to src/features/search/useSearch.ts. Its only two
+       call sites were the two note branches of `onAutocompleteSelect`, which moved with it. */
     const onRowClick = (_evt: Event, row: Note, index: number) => {
       console.log('onRowClick row =', row, 'index =', index);
 
@@ -1586,109 +1570,19 @@ export default defineComponent({
       historyDialogVisible.value = false;
     };
 
-    const filteredNotesSearch = ref<Note[]>([]);
-    const fetchSearchResults = async (query: string) => {
-      try {
-        const searchUrl = '/api/notes/search';
-        const response = await axios.get(searchUrl, { params: { query: query } });
+    /* 📌 P4.3: the search feature moved out of this file to src/features/search/useSearch.ts - the box's
+       model value (`searchQuery` is declared there now), the local tree/title filter, the backend FTS
+       request, the merged suggestion list, its glyphs, `findNodeById` and the pick handler. The FTS request
+       is the axios call site P4.3 was allowed to remove: it goes through NoteService.searchNotes on the
+       shared src/api/client.ts (P4.0e), which is why no `/api` prefix is spelled out in this file any more
+       for that request - src/api/client.test.ts composes the URI and proves it is still /api/notes/search.
 
-        if (response.data) {
-          filteredNotesSearch.value = response.data;
-        }
-      } catch (error) {
-        console.error('Error fetching search results:', error);
-      }
-    };
-
-    // Search function that will filter both tree and content data
-    const searchItems = async () => {
-      const query = searchQuery.value.toLowerCase();
-
-      // Function to find matching nodes (including children)
-      const findMatchingNodes = (nodes: QTreeNode[]): QTreeNode[] => {
-        return nodes.flatMap((node): QTreeNode[] => {
-          const matches = (node.label ?? '').toLowerCase().includes(searchQuery.value.toLowerCase());
-
-          // If the node itself matches, return it
-          if (matches) {
-            // console.log('Matching node = ' + JSON.stringify(node));
-            return [node];
-          }
-
-          // If the node has children, check them recursively
-          if (node.children) {
-            return findMatchingNodes(node.children);
-          }
-
-          // Return an empty array if there are no matches
-          return [] as QTreeNode[];
-        });
-      };
-      // Filter tree data based on the query
-      const filteredTree = findMatchingNodes(treeData.value);
-
-      // Filter search all current notes title
-      const filteredNote = notesData.value.filter((note) => note.title.toLowerCase().includes(query));
-      // console.log('filteredNote = ' + JSON.stringify(filteredNote) );
-
-      // Filter search all current notes content
-      await fetchSearchResults(query);
-
-      // Merge tree and content suggestions
-      const suggestions: SuggestionItem[] = [
-        ...filteredTree.map((item) => ({ label: item.label ?? '', type: 'tree', item: item, loaded: true })),
-        ...filteredNote.map((item) => ({ label: item.title, type: 'note', item: item, loaded: true })),
-        ...filteredNotesSearch.value.map((item) => ({ label: item.title, type: 'note', item: item, loaded: false })),
-      ];
-
-      // console.log('suggestions = ' + JSON.stringify(suggestions));
-
-      return suggestions;
-    };
-
-    // Filtered suggestions for autocomplete
-    const filteredSuggestions = ref<SuggestionItem[]>([]);
-    const onAutocompleteSearch = async () => {
-      filteredSuggestions.value = await searchItems();
-    };
-
-    // Icon for Autocomplete search
-    const getIcon = (option: SuggestionItem) => {
-      // P3.1: these were PrimeVue PrimeIcons ligature names - the last PrimeVue remnant in src.
-      // They are now the same Quasar / Material-Icons ligature names the menu model already
-      // uses (see modelItems above: "folder" for the node menu, "description" for the note
-      // menu). The icon set is loaded in src/main.ts: quasar/icon-set/material-icons +
-      // @quasar/extras/material-icons/material-icons.css.
-      // No colour is encoded here on purpose: Quasar 2.35 QIcon has no colour-in-name syntax
-      // (its parseIcon() understands only img:/svguse:/ion-/sym_/font-library prefixes), and
-      // SearchBar.vue already colours every suggestion by state (:color="o.loaded ? 'positive'").
-      // typed as Record<string, string> so the lookup by option.type is sound (TS7053).
-      const iconMap: Record<string, string> = {
-        tree: 'folder',
-        note: 'description',
-        // Add more mappings as needed
-      };
-
-      return iconMap[option.type] || 'help_outline'; // Default icon if type is unknown
-    };
-
-    function findNodeById(nodes: QTreeNode[], targetId: string): QTreeNode | null {
-      for (const node of nodes) {
-        // Check if the current node matches the target id
-        if (node.key === targetId) {
-          return node;
-        }
-        // If children exist, search recursively
-        if (node.children && node.children.length > 0) {
-          const found = findNodeById(node.children, targetId);
-          if (found) {
-            return found;
-          }
-        }
-      }
-      // Return null if not found in any node or its children
-      return null;
-    }
+       What stays here on purpose, because a later PR owns it: `treeData` / `notesData` / `selectedNote` /
+       `selectedKeys` and the handlers they feed. `onNodeSelect` is P4.4's tree wiring, `hasContentChanged`
+       and `loadRowContent` are the editor's (P4.6), and the unsaved-changes dialog they raise becomes
+       useUnsavedChangesGuard() in P4.5. Unlike the menu in P4.1, this call sits *below* every handler it
+       passes, so the references are direct - no thunks needed. `useSearch.test.ts` drives the same wiring
+       with fakes, including the "load the parent node, then open the note" flow. */
 
     // Programmatically select a node with custom metadata
     const selectNodeByKey = (nodeKey: string) => {
@@ -1696,49 +1590,17 @@ export default defineComponent({
       selectedKeys.value = [];
       selectedKeys.value.push(nodeKey);
     };
-    const onAutocompleteSelect = (value: any) => {
-      if (!value) {
-        return;
-      }
 
-      // console.log('onAutocompleteSelect value => ' + JSON.stringify(value));
-
-      const type = value.type;
-      const item = value.item;
-
-      if (type === 'tree') {
-        if (item) {
-          onNodeSelect(item.id);
-          selectNodeByKey(item.id || item.key);
-        }
-      } else if (type === 'note') {
-        if (item) {
-          if (value.loaded) {
-            onRowClickFromSearch(item);
-            selectedNote.value = [];
-            selectedNote.value.push(item);
-          } else {
-            console.log('Load the node, then load the note:', item);
-            console.log('nodes = ' + JSON.stringify(treeData.value));
-            console.log(' parent = ' + item.parentNotenodeId);
-            const node = findNodeById(treeData.value, item.parentNotenodeId);
-
-            if (!node) {
-              console.error('Node not found for', item);
-            } else {
-              selectNodeByKey(item.parentNotenodeId);
-              onNodeSelect(item.parentNotenodeId);
-            }
-
-            onRowClickFromSearch(item);
-            selectedNote.value = [];
-            selectedNote.value.push(item);
-          }
-        }
-      } else {
-        console.warn('onAutocompleteSelect unknown type =', type);
-      }
-    };
+    const { searchQuery, filteredSuggestions, onAutocompleteSearch, onAutocompleteSelect, getIcon } = useSearch({
+      treeData,
+      notesData,
+      selectedNote,
+      $q,
+      onNodeSelect,
+      selectNodeKey: (nodeKey) => selectNodeByKey(nodeKey),
+      hasContentChanged,
+      loadRowContent,
+    });
 
     const attachmentDialogVisible = ref(false);
     const showAttachmentDialog = async () => {
@@ -1839,7 +1701,6 @@ export default defineComponent({
       currentNote,
       selectedNote,
       onRowClick,
-      onRowClickFromSearch,
       renameNoteDialogVisible,
       cancelNoteRename,
       confirmNoteRename,
