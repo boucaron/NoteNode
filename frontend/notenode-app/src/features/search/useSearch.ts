@@ -252,7 +252,7 @@ export function useSearch(deps: SearchDeps) {
    * the key first and loads the node after, and that an FTS note whose owning node is not in the tree
    * still gets opened (the tree selection is what fails, not the note).
    */
-  const onAutocompleteSelect = (value: SuggestionItem | null) => {
+  const onAutocompleteSelect = async (value: SuggestionItem | null) => {
     if (!value) {
       return;
     }
@@ -289,12 +289,14 @@ export function useSearch(deps: SearchDeps) {
             console.error('Node not found for', note);
           } else {
             deps.selectNodeKey(parentKey);
-            // Fired WITHOUT waiting - the shape this flow had before the split, kept verbatim by the move.
-            // `onNodeSelect` is async and its tail writes the node's notes into `notesData` AND clears
-            // `selectedNote`, so the selection written below lands a microtask before that tail: the note
-            // opened, the tree moved, and the notes-table row stayed unselected. Recorded as **D-8** and
-            // fixed in the next commit (P4.3b); pinned as-is here because a move must move what is there.
-            deps.onNodeSelect(parentKey);
+            // Awaited, and that is the P4.3b fix (D-8) rather than a style choice: `onNodeSelect` is async
+            // and its tail writes the node's notes into the table **and clears `selectedNote`**. Fired
+            // without waiting - which is how this flow was written before the split - the selection below
+            // landed first and was wiped a tick later when the fetch answered: the note opened, the tree
+            // moved, and the row's checkbox stayed empty. Awaiting puts the load first and the selection
+            // last, which is the order `Browse.vue`'s own `findAndSelectNode()` (the history/attachment
+            // path) already uses: `await onNodeSelect(key)`, and only then select the row.
+            await deps.onNodeSelect(parentKey);
           }
 
           onRowClickFromSearch(note);

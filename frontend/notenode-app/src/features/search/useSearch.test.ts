@@ -102,6 +102,10 @@ const ftsNote: Note = {
   active: true,
 };
 
+/** The same note as the table row of its owning node - a different object, the same id, which is all
+ *  QTable's selection needs (`row-key="id"`, and `props.selected` is mapped through the row key). */
+const tableRowOfFtsNote: Note = { ...ftsNote, id: 'note-fts-table-row' };
+
 const rootRow: QTreeNode = treeFixture()[0]!;
 const treeRow: SuggestionItem = { label: 'Documentation', type: 'tree', item: rootRow, loaded: true };
 const loadedRow: SuggestionItem = { label: loadedNote.title, type: 'note', item: loadedNote, loaded: true };
@@ -132,6 +136,11 @@ const makeDeps = (
     dirty?: boolean;
     tree?: QTreeNode[];
     notes?: Note[];
+    /** Reproduce what Browse.vue's real `onNodeSelect` actually is: async, and its tail writes the node's
+     *  notes into `notesData` AND clears `selectedNote`. With this on, the load lands a microtask LATE -
+     *  which is the race D-8 was. */
+    lateNodeLoad?: boolean;
+    nodeNotes?: Note[];
   } = {},
 ): DepsSpy => {
   const calls: string[] = [];
@@ -181,9 +190,22 @@ const makeDeps = (
     notesData,
     selectedNote,
     $q,
-    onNodeSelect: (key) => {
-      calls.push(`onNodeSelect:${String(key)}`);
-    },
+    onNodeSelect:
+      options.lateNodeLoad === true
+        ? async (key) => {
+            calls.push(`onNodeSelect:start:${String(key)}`);
+
+            // stands for the notes fetch the real handler awaits
+            await Promise.resolve();
+
+            // ...and the tail that wiped the selection when nobody waited for it
+            notesData.value = options.nodeNotes ?? [tableRowOfFtsNote];
+            selectedNote.value = [];
+            calls.push('onNodeSelect:tail:notesData written, selectedNote cleared');
+          }
+        : (key) => {
+            calls.push(`onNodeSelect:${String(key)}`);
+          },
     selectNodeKey: (key) => {
       calls.push(`selectNodeKey:${String(key)}`);
     },
@@ -444,6 +466,33 @@ describe('useSearch: onAutocompleteSelect - ONE function, three branches', () =>
     expect(selectedNote.value.map((note) => note.id)).toEqual(['note-fts']);
   });
 
+  it('awaits the owning-node load, so that load cannot wipe the selection (the D-8 fix)', async () => {
+    // Browse.vue's real `onNodeSelect` is async and ENDS with `notesData.value = notes;` and
+    // `selectedNote.value = []`. Fired without waiting - the way this flow was written before the split -
+    // the selection below landed first and was cleared a microtask later: the note opened, the tree moved,
+    // and the notes-table checkbox stayed empty. This fake reproduces that late tail.
+    const {
+      deps,
+      calls,
+      deps: { selectedNote, notesData },
+    } = makeDeps({ lateNodeLoad: true });
+    const search = useSearch(deps);
+
+    await search.onAutocompleteSelect(ftsRow);
+
+    expect(calls).toEqual([
+      'selectNodeKey:child-1',
+      'onNodeSelect:start:child-1',
+      'onNodeSelect:tail:notesData written, selectedNote cleared',
+      'loadRowContent:note-fts',
+    ]);
+
+    // the node's own notes are in the table (that is what makes a checkbox exist to tick), and the note
+    // picked from the dropdown is still the selected row AFTER the load cleared the selection
+    expect(notesData.value.map((note) => note.id)).toEqual(['note-fts-table-row']);
+    expect(selectedNote.value.map((note) => note.id)).toEqual(['note-fts']);
+  });
+
   it('an FTS hit whose owning node is NOT in the tree still opens the note', async () => {
     const orphan: SuggestionItem = {
       label: 'Orphan',
@@ -563,6 +612,31 @@ describe("D-6: SearchBar's q-menu is a controlled menu", () => {
     // the two assignments, in the two handlers the component exposes to the template
     expect(searchBarSource).toContain('suggestionsOpen.value = true');
     expect(searchBarSource).toContain('suggestionsOpen.value = false');
+  });
+});
+
+/* ------------------------------------------------------------------ *
+ * D-8, found by the user during the same pass: the notes-table checkbox was not ticked after a pick.
+ * Pinned as behaviour, not as source text - see the lateNodeLoad fake above.
+ * ------------------------------------------------------------------ */
+
+describe('what D-8 was: the node load an FTS pick starts really does clear the selection', () => {
+  it("onNodeSelect's tail empties selectedNote - which is why the pick has to wait for it", async () => {
+    const {
+      deps,
+      deps: { selectedNote },
+    } = makeDeps({ lateNodeLoad: true });
+
+    // The same handler the pick calls, fired on its own: the guard in the ordering test above is a real
+    // guard, not a tautology - a late load does wipe a selection that was made before it finished.
+    selectedNote.value = [ftsNote];
+    const load = deps.onNodeSelect('child-1');
+
+    expect(selectedNote.value.map((note) => note.id)).toEqual(['note-fts']);
+
+    await load;
+
+    expect(selectedNote.value).toEqual([]);
   });
 });
 
