@@ -5,7 +5,7 @@
 > every capture diff, every cut-point block, both old resume prompts) is preserved verbatim in git:
 > `git show a7202c3:docs/P4-PLAN.md`. Raw evidence always lives in `docs/baseline/`.
 > Authoritative sources stay: [MASTER_PLAN.md](MASTER_PLAN.md) §8 (architecture + §8.3 exit gate),
-> [HANDOFF.md](HANDOFF.md) §0.1 (repo state) + §4 (all gotchas), [baseline/smoke-ui.md](baseline/smoke-ui.md)
+> [HANDOFF.md](HANDOFF.md) §0.1 (repo state) + §1 (all gotchas G1–G43), [baseline/smoke-ui.md](baseline/smoke-ui.md)
 > (the 22-step walk), [baseline/diff-20261017-p2-verification.txt](baseline/diff-20261017-p2-verification.txt)
 > (7 P2-era checkpoints) + `diff-20261017-p3-verification.txt` §5 (7 P3 click-throughs).
 
@@ -49,7 +49,7 @@ gate → Stage 7 merge (+ ask about the tag) → Stage 8 (TS 7, own branch, afte
 | **D17** | `.prettierrc.json` = `{"singleQuote": true, "printWidth": 120}` (default taken) | done in `P4.0` |
 | **D11** | dev-only `braces@3.0.3` accepted | re-check at P6 |
 | **D4** | `baseline/v0.1.1-boot3.5.16` (`b132439`) and `wip/auth-session` (`1be4f45`) are **never merged in P4** | |
-| **branch + tag** | stay on `p4/split-browse`; **ask the user before any tag** | `v0.3.0-frontend-split` (annotated) on the **merge commit**, message naming what is open (R1 OWASP/NVD, D3/D6/D11, `SECRETS.md` §2, P4.9, P5 unstarted); record it in HANDOFF §0.1 + §0.8/0.9 and `MASTER_PLAN` §8.4 + §13 |
+| **branch + tag** | stay on `p4/split-browse`; **ask the user before any tag** | `v0.3.0-frontend-split` (annotated) on the **merge commit**, message naming what is open (R1 OWASP/NVD, D3/D6/D11, `SECRETS.md` §2, P4.9, P5 unstarted); record it in HANDOFF §0.1 + §2 and `MASTER_PLAN` §8.4 + §13 |
 | **P4.9** | **deferred**: TS 5.9.3 → 7.0.2 + the strictness `strict` does not cover + `any` → error | Stage 8, its own branch **after** the merge. `tsconfig.app.json` already has `strict: true`, so `noImplicitAny` is already on |
 | still open | **only the tag question**, and it comes back at the merge. Also owed: **R1** OWASP gate 1 (needs the user's `NVD_API_KEY` — never start a keyless NVD download), backend **D3 / D6** | |
 
@@ -75,7 +75,7 @@ gate → Stage 7 merge (+ ask about the tag) → Stage 8 (TS 7, own branch, afte
 | Commit messages | write them under the **git-ignored `logs/`** (`logs/msg_p43.txt`), `head -1` them first, commit with `git commit -F logs/…` — **never `/tmp`** (G43: a stale `/tmp/msg1.txt` once produced the wrong message with every gate green) |
 | Gate block | after each code step **and after each amend** (G40): typecheck 0 · lint 0 errors / ≤ the §I `any` count · build 0 · format:check 0 · `npm test` 0 · one anonymous + one Bearer capture pair, each diff **header line only** |
 | Captures | `--save` diffed against `--save` only (G34); label via `SHAPE_LABEL=`; canonical hashes only within one harness (G26) |
-| Docs | a `docs(handoff+plan):` commit every 2–3 steps updates §I (and HANDOFF §0.3 R8 when the picture changes); the phase-closing docs commit updates HANDOFF §0.1/0.2/0.3 + a new §0.9 and `MASTER_PLAN` §8.4 + §13 |
+| Docs | a `docs(handoff+plan):` commit every 2–3 steps updates §I (and HANDOFF §0.3 R8 when the picture changes); the phase-closing docs commit updates HANDOFF §0.1 + §0.2 + §0.3 + §2 (the phase record) and `MASTER_PLAN` §8.4 + §13 |
 | Merge | `git merge-tree --write-tree --messages master p4/split-browse` (expect exit 0, no conflict messages, merge tree == branch tree) → `git checkout master && git merge --no-ff p4/split-browse -F logs/msg_p4merge.txt` → then `git diff --stat master p4/split-browse` **empty**, `git status` clean, `git ls-files --eol` spot-check (`*.patch` still LF, G29) |
 | **Rule that governs every remaining step** | a change to how a request or a rendered thing is built is **invisible** to typecheck / lint / build / format / the backend capture pair → **get the browser check (or a test that composes the thing) BEFORE committing**, then the capture pair, then commit, then re-measure gates + dist, then fill the §I row |
 
@@ -143,11 +143,11 @@ fixture `/notes/search?query=documentation`. Steps 5/6/11/14/15/16 **write data*
 
 ### E.3 Stage 7 — close the phase
 
-docs commit first (HANDOFF §0.1/0.2/0.3 rows, §0.2 P4 row, the R-table, a new **§0.9 P4 record**, new gotchas
-if any, `MASTER_PLAN` §8.4 + §13, this file's §I closed) → `git merge-tree` dry run → `git merge --no-ff` →
+docs commit first (HANDOFF §0.1 repo rows, §0.2 scoreboard P4 row, §0.3 R8 + the open defects, §2's **P4
+phase record**, new gotchas in §1 if any, `MASTER_PLAN` §8.4 + §13, this file's §I closed) → `git merge-tree` dry run → `git merge --no-ff` →
 re-measure **every** gate on the merged tree + a post-merge capture pair → **ask the user about
 `v0.3.0-frontend-split`**; if yes, annotate it **on the merge commit** and record it in HANDOFF §0.1 +
-§0.8/§0.9 and here. Post-tag commits are then counted with `git log --oneline v0.3.0-frontend-split..master`
+§2 and here. Post-tag commits are then counted with `git log --oneline v0.3.0-frontend-split..master`
 (G40).
 
 ### E.4 Stage 8 — after P4 is merged (not on the P4 branch)
@@ -206,7 +206,7 @@ close. **Never** run `./mvnw clean verify` without `NVD_API_KEY`.
 
 ---
 
-## R. P4 rulebook (the gotchas that can bite the remaining steps; full text in HANDOFF §4)
+## R. P4 rulebook (the gotchas that can bite the remaining steps; full text in HANDOFF §1)
 
 | # | Rule |
 |---|---|

@@ -92,7 +92,7 @@ NoteNode is a **pure PoC today** (single user, no tests, no CI, secrets in the r
 merged and tagged** (`p3/quasar-cleanup`, 14 commits → `1d8cecb`, annotated tag **`v0.2.1`**, §7.4;
 all three PRs, the seven browser click-throughs of `docs/baseline/diff-20261017-p3-verification.txt` §5
 run 7/7, the one defect they found fixed in `77129ed`) · **next phase: P4, not started** · live
-handoff with what is owed: [docs/HANDOFF.md](HANDOFF.md) §0 (P3 record in **§0.8**).
+handoff with what is owed: [docs/HANDOFF.md](HANDOFF.md) §0 (the P3 record is now the **§2** phase block).
 
 ---
 
@@ -130,7 +130,7 @@ no session-heartbeat work in P3 (no endpoint reports a session expiry, so a coun
 fake) · **D7** `Footer.vue` **deleted** · **D14** `Login.vue` **deleted** · **D15** **unified** into
 one `MenuList.vue` (the user rejected the alternative of deleting cut/copy/paste, so P3.3 fixed the
 macOS clipboard collision instead: `b0b5b11`, the three keys are Alt-only for the app). D13 is still
-open. See `docs/HANDOFF.md` §0.8 and §6 of `docs/baseline/diff-20261017-p3-verification.txt`.
+open. See `docs/HANDOFF.md` §2 (the P3 block) and §6 of `docs/baseline/diff-20261017-p3-verification.txt`.
 
 ### P0 sign-off (2026-10-17)
 
@@ -320,8 +320,12 @@ P2 must shrink that list (P2.6 adds the `typecheck` script); it may not lengthen
 
 ### 7.0 Read this first — the table below was written before P0-P2 ran (verified against the tree 2026-10-17 19:35)
 
-**[`docs/HANDOFF.md` §0.7](HANDOFF.md) is the corrected version of §7.1-§7.3 and is the one to work
-from.** Summary of what changed:
+> **P3 is DONE and merged (`1d8cecb`, tag `v0.2.1`), so §7.0-§7.3 below is history, kept for the record.**
+> The hand-verified version of this table is no longer in `HANDOFF.md` — it is
+> `git show a7202c3:docs/HANDOFF.md` §0.7. The sign-off is **§7.4**, the execution record is `HANDOFF.md`
+> §2 + `docs/baseline/diff-20261017-p3-verification.txt`.
+
+Summary of what that re-verification found:
 
 | §7 row | Status |
 |---|---|
