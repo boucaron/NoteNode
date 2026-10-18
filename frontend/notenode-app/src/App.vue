@@ -89,4 +89,23 @@ body.body--dark .assistant-panel {
   background: #1d1d1d; /* --q-dark */
   color: #f5f5f5;
 }
+
+/* 7️⃣ A selected tree node (D-9, reported by the user as "the selection is no more visible").
+   The root cause was the prop shape (see the comment on `selectedKey` in Browse.vue), and fixing that makes
+   Quasar mark the node selected again - but Quasar's own cue for a selected QTree node is only a label
+   colour change (`.text-primary` on the header content), which is a mid-blue on a dark panel and nothing
+   at all on a leaf row you are scanning for. So the row itself gets a marker here: the same reason the
+   assistant panel is declared once and unscoped - both layouts render this tree, and two scoped copies
+   would be two rules that drift. `box-shadow` is used instead of `outline` because Quasar sets `outline:0`
+   on `.q-tree__node-header` and owns the focus ring through `.q-focus-helper`.
+   CSS is invisible to typecheck / lint / build / format and to the backend capture pair, so the proof this
+   landed is the two rule pairs verbatim in dist/assets/index-*.css, plus the user's browser check. */
+.q-tree__node--selected > .q-tree__node-header {
+  background: rgba(25, 118, 210, 0.14);
+  box-shadow: inset 3px 0 0 var(--q-primary);
+}
+
+body.body--dark .q-tree__node--selected > .q-tree__node-header {
+  background: rgba(125, 200, 255, 0.16);
+}
 </style>

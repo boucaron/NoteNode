@@ -17,9 +17,9 @@
           ref="treeRef"
           :nodes="treeData"
           node-key="key"
-          :selected="selectedKeys"
+          :selected="selectedKey"
           @update:selected="onTreeSelected"
-          selection="single"
+          no-selection-unset
           selected-color="primary"
           dense
         />
@@ -142,8 +142,12 @@ export default defineComponent({
     notesData: { type: Array as PropType<Note[]>, required: true },
     noteColumns: { type: Array as PropType<QTableColumn[]>, required: true },
 
-    selectedKeys: {
-      type: Array as PropType<string[] | null>,
+    /* D-9 (P4.fix-4): a single QTree node key, the shape QTree's `v-model:selected` expects.
+       It used to be `Array as PropType<string[] | null>` - the layout handler then wrapped the key back
+       into `[key]`, which is why the sidebar selection was never rendered. See the comment on
+       `selectedKey` in Browse.vue. */
+    selectedKey: {
+      type: String as PropType<string | null>,
       default: null,
     },
     selectedNote: Array as PropType<Note[]>,
@@ -155,12 +159,17 @@ export default defineComponent({
     // (the col-* classes below), so they were two names for a hook that did not exist.
   },
 
-  emits: ['update:selectedKeys', 'update:selectedNote', 'node-select', 'row-click', 'history'],
+  emits: ['update:selectedKey', 'update:selectedNote', 'node-select', 'row-click', 'history'],
 
   setup(_, { emit }) {
+    /* The key is passed through unwrapped. `no-selection-unset` on the q-tree is what keeps this
+       behaviour-preserving: without it, a second click on the already-selected node makes QTree emit
+       null (QTree.js:1694), which would reach `onNodeSelect(null)` and empty the notes table - today the
+       array shape makes that unset unreachable. With the prop, re-clicking the selected node changes
+       nothing (QTree.js:1695-1697 emits nothing at all). */
     const onTreeSelected = (key: string | null) => {
-      emit('update:selectedKeys', key ? [key] : null);
-      emit('node-select', key);
+      emit('update:selectedKey', key ?? null);
+      emit('node-select', key ?? null);
     };
 
     const onNoteSelected = (selection: any[]) => {

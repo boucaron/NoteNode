@@ -17,8 +17,10 @@
             ref="treeRef"
             :nodes="treeData"
             node-key="key"
-            :selected="selectedKeys"
+            :selected="selectedKey"
             @update:selected="onTreeSelected"
+            no-selection-unset
+            selected-color="primary"
             dense
           />
         </q-expansion-item>
@@ -122,8 +124,13 @@ export default defineComponent({
     notesData: { type: Array as PropType<Note[]>, required: true },
     noteColumns: { type: Array as PropType<QTableColumn[]>, required: true },
 
-    selectedKeys: {
-      type: Array as PropType<string[] | null>,
+    /* D-9 (P4.fix-4): same shape change as in DesktopLayout.vue - one QTree node key, not an array.
+       `selected-color="primary"` is added above as well: the desktop tree had it and this one did not, so
+       even a correctly-selected mobile node fell back to Quasar's own selected colour for the label
+       (`.q-tree__node--selected .q-tree__node-header-content { color:#9e9e9e }`, measured in the built
+       CSS) - grey on a grey/dark panel, i.e. no visible selection either. */
+    selectedKey: {
+      type: String as PropType<string | null>,
       default: null,
     },
     selectedNote: Array as PropType<Note[]>,
@@ -134,12 +141,14 @@ export default defineComponent({
     // read them (same change as in DesktopLayout.vue).
   },
 
-  emits: ['update:selectedKeys', 'update:selectedNote', 'node-select', 'row-click', 'history'],
+  emits: ['update:selectedKey', 'update:selectedNote', 'node-select', 'row-click', 'history'],
 
   setup(_, { emit }) {
+    /* See the same comment in DesktopLayout.vue: `no-selection-unset` is what keeps a second click on the
+       selected node from unselecting it and emptying the notes table. */
     const onTreeSelected = (key: string | null) => {
-      emit('update:selectedKeys', key ? [key] : null);
-      emit('node-select', key);
+      emit('update:selectedKey', key ?? null);
+      emit('node-select', key ?? null);
     };
 
     const onNoteSelected = (selection: any[]) => {

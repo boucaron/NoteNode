@@ -64,12 +64,12 @@
       :show-sidebar="showSidebar"
       :show-assistant="showAssistant"
       :tree-data="treeData"
-      :selected-keys="selectedKeys"
+      :selected-key="selectedKey"
       :notes-data="notesData"
       :note-columns="noteColumns"
       :selected-note="selectedNote"
       :current-note="currentNote"
-      @update:selectedKeys="selectedKeys = $event"
+      @update:selectedKey="selectedKey = $event"
       @update:selectedNote="selectedNote = $event"
       @node-select="onNodeSelect"
       @row-click="onRowClick"
@@ -82,12 +82,12 @@
       :show-sidebar="showSidebar"
       :show-assistant="showAssistant"
       :tree-data="treeData"
-      :selected-keys="selectedKeys"
+      :selected-key="selectedKey"
       :notes-data="notesData"
       :note-columns="noteColumns"
       :selected-note="selectedNote"
       :current-note="currentNote"
-      @update:selectedKeys="selectedKeys = $event"
+      @update:selectedKey="selectedKey = $event"
       @update:selectedNote="selectedNote = $event"
       @node-select="onNodeSelect"
       @row-click="onRowClick"
@@ -268,7 +268,16 @@ export default defineComponent({
     const treeData = ref<QTreeNode[]>([]);
     const nodeMap = ref(new Map<string, any>());
     const currentNote = ref();
-    const selectedKeys = ref<string[] | null>(null); // Object to store selected node keys
+    /* 📌 D-9 fix (P4.fix-4): ONE selected node key, not a collection.
+       QTree's `v-model:selected` is a single node key - node_modules/quasar/src/components/tree/QTree.js
+       builds its selected set as `[props.selected]` (line 434) and that is what renders
+       `q-tree__node--selected` plus the `selected-color` label class (lines 596 / 1237 / 1347). The
+       `string[] | null` this has held since the PrimeVue migration (`52b43c8`, where it was PrimeVue's
+       `{ key: true }` map) made Quasar look node keys up in a Set that contained one array, so no node
+       was ever marked selected: no highlight, `aria-selected` always false, and clicking the selected
+       node again could never unset it. Proven by rendering QTree through vue/server-renderer with both
+       shapes: an array yields no `q-tree__node--selected`, a key string does. */
+    const selectedKey = ref<string | null>(null);
     const selectedNote = ref<Note[]>([]); // Object to store selected note key
 
     const moveNoteTreeRef = ref();
@@ -1578,7 +1587,7 @@ export default defineComponent({
        for that request - src/api/client.test.ts composes the URI and proves it is still /api/notes/search.
 
        What stays here on purpose, because a later PR owns it: `treeData` / `notesData` / `selectedNote` /
-       `selectedKeys` and the handlers they feed. `onNodeSelect` is P4.4's tree wiring, `hasContentChanged`
+       `selectedKey` and the handlers they feed. `onNodeSelect` is P4.4's tree wiring, `hasContentChanged`
        and `loadRowContent` are the editor's (P4.6), and the unsaved-changes dialog they raise becomes
        useUnsavedChangesGuard() in P4.5. Unlike the menu in P4.1, this call sits *below* every handler it
        passes, so the references are direct - no thunks needed. `useSearch.test.ts` drives the same wiring
@@ -1586,9 +1595,9 @@ export default defineComponent({
 
     // Programmatically select a node with custom metadata
     const selectNodeByKey = (nodeKey: string) => {
-      // selectedKeys.value = { [nodeKey]: true }; // Set the node as selected
-      selectedKeys.value = [];
-      selectedKeys.value.push(nodeKey);
+      // The PrimeVue-era shape this replaced (`selectedKeys.value = { [nodeKey]: true }`, later an array +
+      // push) is the D-9 defect: QTree never read it. See the declaration of `selectedKey`.
+      selectedKey.value = nodeKey;
     };
 
     const { searchQuery, filteredSuggestions, onAutocompleteSearch, onAutocompleteSelect, getIcon } = useSearch({
@@ -1676,7 +1685,7 @@ export default defineComponent({
       treeData,
       treeRef,
       noteColumns,
-      selectedKeys,
+      selectedKey,
       vditorInstance, // Expose the Vditor instance
       getVDitorContent,
       setVDitorContent,
