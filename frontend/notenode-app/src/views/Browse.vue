@@ -192,8 +192,9 @@ import { useUserStore } from '../stores/userStore';
 // src/features/node/useNewNodeDialog.ts is what builds a new `NoteNode` now, while the composer
 // src/features/node/useNodeDialogs.ts stays the one name Browse.vue imports and destructures;
 // `loadNodeNodes` only hands the store whatever `NodeService.listActiveNodes` answered.
+// P4.7: `NoteAttachment` left with the attachment feature - `src/features/attachments/useAttachments.ts` is the
+// file that types those rows now, and the dialog renders them through its props.
 import { Note } from '../models/Note';
-import { NoteAttachment } from '../models/NoteAttachment';
 // P4.1: the menu MODEL moved to src/features/ui/useMenu.ts - Browse no longer types the array itself.
 // (MenuGroup stays in src/models/MenuModel.ts: it is the contract between useMenu and MenuList.vue.)
 import { useMenu } from '../features/ui/useMenu';
@@ -232,6 +233,13 @@ import { useNodeDialogs } from '../features/node/useNodeDialogs';
    content baseline) in src/stores/editorStore.ts. The vditor stylesheet is not re-imported here: src/main.ts
    imports it once for the whole app, so exactly the same CSS reaches the page (docs/P4-PLAN.md §A, G32). */
 import { useMarkdownEditor } from '../features/editor/useMarkdownEditor';
+/* 📌 P4.7 (docs/P4-PLAN.md §E.1): the History and the Attachments panel. Their state, their handlers, the
+   history request (the app's LAST raw-`axios` site, now `NoteService.notesHistory` on the shared client) and the
+   two dialogs themselves moved to src/features/history/ and src/features/attachments/. What this file keeps is
+   the wiring its template binds - `handleHistory` for the two layouts' `@history`, the two dialog visibility
+   refs, the attachment selection and the Insert handler - destructured from the composables below. */
+import { useHistory } from '../features/history/useHistory';
+import { useAttachments } from '../features/attachments/useAttachments';
 
 import { Notify } from 'quasar';
 
@@ -239,8 +247,9 @@ import AboutDialog from '../components/AboutDialog.vue';
 import NetworkErrorDialog from '../components/NetworkErrorDialog.vue';
 // P4.5 (§E.1, "New home: `features/*/…Dialog.vue`"): the seven note/node dialogs follow the state and the
 // handlers they render into their feature folder. Browse.vue was their only importer, so these ten lines are
-// the whole import-side effect of the git mv; AboutDialog / NetworkErrorDialog / HistoryDialog /
-// AttachmentDialog stay in components/ (the last two are P4.7's).
+// the whole import-side effect of the git mv; AboutDialog / NetworkErrorDialog stay in components/, and `P4.7`
+// took the last two out of it: HistoryDialog -> src/features/history/, AttachmentDialog ->
+// src/features/attachments/, each one sitting next to the composable that owns the state it renders.
 import RenameNoteDialog from '../features/note/RenameNoteDialog.vue';
 import NewNoteDialog from '../features/note/NewNoteDialog.vue';
 import DeleteNoteDialog from '../features/note/DeleteNoteDialog.vue';
@@ -248,8 +257,8 @@ import MoveNoteDialog from '../features/note/MoveNoteDialog.vue';
 import NewNodeDialog from '../features/node/NewNodeDialog.vue';
 import DeleteNodeDialog from '../features/node/DeleteNodeDialog.vue';
 import RenameNodeDialog from '../features/node/RenameNodeDialog.vue';
-import AttachmentDialog from '../components/AttachmentDialog.vue';
-import HistoryDialog from '../components/HistoryDialog.vue';
+import AttachmentDialog from '../features/attachments/AttachmentDialog.vue';
+import HistoryDialog from '../features/history/HistoryDialog.vue';
 import DesktopLayout from '../components/DesktopLayout.vue';
 import MobileLayout from '../components/MobileLayout.vue';
 import SearchBar from '../components/SearchBar.vue';
@@ -261,7 +270,8 @@ import MenuList from '../components/MenuList.vue';
 
 import { NoteService } from '../api/endpoints/noteService.ts';
 import { NodeService } from '../api/endpoints/nodeService.ts';
-import { AttachmentService } from '../api/endpoints/attachmentService.ts';
+// P4.7: `AttachmentService.listAttachments()` is called by src/features/attachments/useAttachments.ts - the
+// feature owns the list, this file only asks for the dialog to open.
 
 export default defineComponent({
   name: 'Browse',
@@ -401,8 +411,9 @@ export default defineComponent({
     // them - src/features/note/useNoteDialogs.ts and src/features/node/useNodeDialogs.ts are the two composers,
     // and they merge four halves: src/features/note/useNoteRenameAndMoveDialogs.ts,
     // src/features/note/useNoteNewAndDeleteDialogs.ts, src/features/node/useNewNodeDialog.ts and
-    // src/features/node/useNodeRenameAndDeleteDialogs.ts. The two dialogs this file still owns are the
-    // network-error one above and, further down, History + Attachments (P4.7's).
+    // src/features/node/useNodeRenameAndDeleteDialogs.ts. The only dialog whose state this file still owns is
+    // the network-error one above: History and Attachments came across in `P4.7`, and their names are
+    // destructured from `useHistory` / `useAttachments` further down.
 
     // notesData / selectedNote (P4.4): declared once, above, from storeToRefs(notesStore). They used to be two
     // hand-kept declarations here plus two Map copies - the coupling the plan wrote as risk R5.
@@ -410,8 +421,8 @@ export default defineComponent({
     // isDark (P4.2): declared once, in src/stores/uiStore.ts, and read through useLayoutPanels above.
     // It used to be a `ref(false)` here while HistoryDialog re-declared the same flag as a prop.
 
-    const attachments = ref<NoteAttachment[]>([]);
-    const selectedAttachment = ref<NoteAttachment[]>([]);
+    // P4.7: `attachments` / `selectedAttachment` are `src/features/attachments/useAttachments.ts`'s now
+    // (destructured below) - they used to be these two lines.
 
     // Define Quasar table columns
     const noteColumns = ref<QTableColumn[]>([
@@ -431,37 +442,10 @@ export default defineComponent({
           } */
     ]);
 
-    // Attachments table
-    const attachmentsColumns = ref<QTableColumn[]>([
-      /* {
-            name: 'sha256Signature',
-            label: 'SHA256',
-            field: (row: NoteAttachment) => row.sha256Signature,
-            align: 'left',
-            sortable: true
-          }, */
-      {
-        name: 'filename',
-        label: 'Filename',
-        field: (row: NoteAttachment) => row.filename,
-        align: 'left',
-        sortable: true,
-      },
-      {
-        name: 'mimeType',
-        label: 'Type',
-        field: (row: NoteAttachment) => row.mimeType,
-        align: 'left',
-        sortable: true,
-      },
-      {
-        name: 'createDate',
-        label: 'Created At',
-        field: (row: NoteAttachment) => row.createdAt,
-        align: 'left',
-        sortable: true,
-      },
-    ]);
+    // P4.7: the attachments table's columns travelled with the feature (the same three columns, the same
+    // commented-out `sha256Signature` one that has never been rendered) -
+    // src/features/attachments/useAttachments.ts owns them now. `noteColumns` above stays: the two layouts
+    // render the notes table, and this file still types its columns.
 
     // ABOUT
     const showAboutDialog = () => {
@@ -502,10 +486,8 @@ export default defineComponent({
       loadNodeNodes();
     };
 
-    const handleHistory = () => {
-      console.log('History');
-      showHistory();
-    };
+    // P4.7: `handleHistory` moved to src/features/history/useHistory.ts (same name, same body) and is
+    // destructured further down - both layouts emit `@history` and this file still answers it.
 
     const handleKeyDown = (event: KeyboardEvent) => {
       const key = event.key.toLowerCase();
@@ -719,24 +701,15 @@ export default defineComponent({
       return dShort;
     };
 
-    const historyDialogVisible = ref(false);
-    const showHistory = () => {
-      if (
-        selectedNote.value === undefined ||
-        selectedNote.value === null ||
-        selectedNote.value.length === 0 ||
-        selectedNote.value.length > 1
-      ) {
-        return;
-      }
-      // Show dialog box
-      historyDialogVisible.value = true;
-      console.log('selectedNote = ' + JSON.stringify(selectedNote.value[0]));
-    };
-
-    const closeDialogHistory = () => {
-      historyDialogVisible.value = false;
-    };
+    /* P4.7 (docs/P4-PLAN.md §E.1): the History half. `historyDialogVisible`, the four-condition rule about when
+       a history dialog may open at all (nothing selected, or more than one row, and nothing happens - the path
+       `P4.5a` made reachable once an un-tick became possible) and `handleHistory` all live in
+       src/features/history/useHistory.ts, under the same names and with the same bodies; the dialog reads its own
+       state through useHistoryPanel + useHistoryPreview. `formatShortDate` above deliberately stays: this file
+       still declares it and still returns it even though nothing in its own template reads it - the two layouts
+       render the notes table and import their own copy from src/utils/dateUtils.ts. Dropping a name the return
+       block lists is exactly gotcha G39's TS18004, so it goes when the return block goes (the collapse). */
+    const { historyDialogVisible, closeDialogHistory, handleHistory } = useHistory({ selectedNote });
 
     /* 📌 P4.3: the search feature moved out of this file to src/features/search/useSearch.ts - the box's
        model value (`searchQuery` is declared there now), the local tree/title filter, the backend FTS
@@ -770,52 +743,27 @@ export default defineComponent({
       loadRowContent,
     });
 
-    const attachmentDialogVisible = ref(false);
-    const showAttachmentDialog = async () => {
-      console.log('showAttachmentDialog');
-
-      try {
-        const data = await AttachmentService.listAttachments();
-
-        attachments.value = data;
-        selectedAttachment.value = [];
-
-        attachmentDialogVisible.value = true;
-      } catch (error: any) {
-        console.error('Error loading attachments:', error);
-
-        networkErrorDialogMessage.value = `Failed to load attachments`;
-
-        showNetworkErrorDialog();
-      }
-    };
-
-    const closeDialogAttachment = () => {
-      attachmentDialogVisible.value = false;
-    };
-    const onRowAttachmentClick = (_evt: Event, row: NoteAttachment, _index: number) => {
-      console.log('onRowAttachmentClick = ' + JSON.stringify(row));
-    };
-    const insertDialogAttachment = (attachments: NoteAttachment[]) => {
-      console.log('insertDialogAttachment');
-      console.log('attachments = ' + JSON.stringify(attachments));
-
-      if (selectedAttachment.value !== null && selectedAttachment.value !== undefined) {
-        for (let i = 0; i < selectedAttachment.value.length; i++) {
-          console.log(' attachment = ' + JSON.stringify(selectedAttachment.value[i]));
-          const response: NoteAttachment = selectedAttachment.value[i];
-          const isImage = response.mimeType && response.mimeType.startsWith('image/');
-
-          if (isImage) {
-            console.log('isImage true');
-            insertValue(`![${response.filename}](/api/attachments/download/${response.sha256Signature})`, true);
-          } else {
-            console.log('isImage false');
-            insertValue(`[${response.filename}](/api/attachments/download/${response.sha256Signature})`, false);
-          }
-        }
-      }
-    };
+    /* P4.7: the Attachments half. The list (`AttachmentService.listAttachments` on the shared client), the
+       pick, the three columns, the dialog's visibility and the Insert handler moved to
+       src/features/attachments/useAttachments.ts verbatim - including the `catch (error: any)` that was the
+       app's LAST explicit `any` (`Browse.vue:784` on the P4.6 tree): the handler never reads a member off the
+       error, so the annotation is simply dropped and TS's own `useUnknownInCatchVariables` (strict is on) makes
+       it `unknown`. Same runtime, and it is what lets `@typescript-eslint/no-explicit-any` become `error` in
+       this commit (decision D9). `insertValue` is `P4.6`'s hook - this feature reaches the editor the way the
+       note dialogs reach it through `noteEditorPort.ts`, never by holding a Vditor instance. */
+    const {
+      attachments,
+      selectedAttachment,
+      attachmentsColumns,
+      attachmentDialogVisible,
+      showAttachmentDialog,
+      closeDialogAttachment,
+      onRowAttachmentClick,
+      insertDialogAttachment,
+    } = useAttachments({
+      showNetworkError: (msg) => showNetworkErrorDialog(msg),
+      insertValue,
+    });
 
     const findAndSelectNode = async (nodeKey: string, noteKey: string) => {
       console.log('findAndSelectNode node:', nodeKey, 'note:', noteKey);

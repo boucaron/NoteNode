@@ -691,10 +691,10 @@ describe('what P4.3 moved is gone from Browse.vue, and what the template binds d
 
     // P4.4 changed the tree half of this wiring: `Browse.vue`'s local `selectNodeByKey` is gone and the key
     // lands on the tree store (`treeStore.selectNodeKey`), the one writer of the single QTree key (D-9).
-    /* Re-pointed by `P4.6` (never softened): the comment used to say the raw-axios sites P4.4-P4.7 own are
-       still here. `P4.4` / `P4.5` / `P4.6` each removed the ones they owned, so the same pin now reads the
-       other way - the axios import is GONE from the view, and `client.test.ts` counts what is left (one file,
-       `HistoryDialog.vue`, `P4.7`'s). */
+    /* Re-pointed by `P4.7` (never softened): the comment used to say the raw-axios sites P4.4-P4.7 own are
+       still here. `P4.4` / `P4.5` / `P4.6` each removed the ones they owned and `P4.7` removed the last one
+       (`HistoryDialog`'s history read, now `NoteService.notesHistory`), so the same pin reads the other way -
+       the axios import is GONE from the view, and `client.test.ts` counts what is left outside `src/api`: 0. */
     expect(browseSource).not.toContain('const selectNodeByKey = (nodeKey: string) => {');
     expect(browseSource).toContain('treeStore.selectNodeKey(nodeKey)');
     expect(browseSource).not.toContain(AXIOS_IMPORT_TEXT);

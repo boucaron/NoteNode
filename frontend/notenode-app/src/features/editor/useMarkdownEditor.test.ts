@@ -11,7 +11,11 @@ import markdownEditorSource from './useMarkdownEditor?raw';
 import vditorConfigSource from './vditorConfig?raw';
 import editorStoreSource from '../../stores/editorStore?raw';
 import mainSource from '../../main?raw';
-import historyDialogSource from '../../components/HistoryDialog.vue?raw';
+// Re-pointed by P4.7: `HistoryDialog.vue` is `features/history/HistoryDialog.vue` now (git mv), and the vditor
+// stylesheet site it owned travelled with the code that builds the instance - to `useHistoryPreview.ts`.
+import historyDialogSource from '../history/HistoryDialog.vue?raw';
+import historyPreviewSource from '../history/useHistoryPreview?raw';
+import attachmentsSource from '../attachments/useAttachments?raw';
 
 /*
  * P4.6 — what this file pins, and on which rung (gotcha **G46**).
@@ -190,13 +194,25 @@ describe('Browse.vue no longer owns the editor (the P4.6 move, as source text)',
     expect(browseSource).toContain('showAttachments: () => showAttachmentDialog(),');
   });
 
-  it('the attachment dialog Insert still writes Markdown through the composable (P4.7 owns the dialog)', () => {
-    expect(browseSource).toContain(
+  /* Re-pointed by P4.7 (never softened): the Insert literals left `Browse.vue` with the handler that owns them,
+     so they are read in `src/features/attachments/useAttachments.ts` - the file `Browse.vue` now hands
+     `insertValue` to. The `render` flag is the part that must survive the move: `true` for an image link, `false`
+     for a plain one, exactly as `vditorConfig.ts`'s `markdownLinkFor` does for an uploaded file. */
+  it('the attachment dialog Insert still reaches the editor through the composable’s hook (P4.7 moved the handler, the binding stayed)', () => {
+    // the NAME is still bound in the template and still returned (G39's TS18004 is what happens if it is
+    // dropped); what moved is the handler body, so the view no longer defines it and no longer spells the
+    // Markdown out
+    expect(browseSource).not.toContain('const insertDialogAttachment = ');
+    expect(browseSource).toContain('insertDialogAttachment,');
+    expect(browseSource).toContain('insertValue,');
+
+    for (const literal of [
       'insertValue(`![${response.filename}]' + '(/api/attachments/download/${response.sha256Signature})`, true);',
-    );
-    expect(browseSource).toContain(
       'insertValue(`[${response.filename}]' + '(/api/attachments/download/${response.sha256Signature})`, false);',
-    );
+    ]) {
+      expect(attachmentsSource).toContain(literal);
+      expect(browseSource).not.toContain(literal);
+    }
   });
 });
 
@@ -251,11 +267,15 @@ describe('what the composable now owns (the same lines, read where they live)', 
 });
 
 describe('the vditor stylesheet still reaches the page (G32, same three import sites as before P4.6)', () => {
-  it('main.ts imports it app-wide, the editor composable and HistoryDialog keep their own, Browse.vue dropped its copy', () => {
+  /* Re-pointed by P4.7 (never softened): the third site is `useHistoryPreview.ts`, not `HistoryDialog.vue` — the
+     rule P4.6 recorded, "the stylesheet import travels with the code that builds the instance", moved that site
+     with the `new Vditor(…)`. Still exactly three import sites app-wide, and still none of them in the view. */
+  it('main.ts imports it app-wide, the editor composable and the history preview keep their own, the view and the dialog dropped theirs', () => {
     expect(mainSource).toContain(VDITOR_CSS_IMPORT_TEXT);
     expect(markdownEditorSource).toContain(VDITOR_CSS_IMPORT_TEXT);
-    expect(historyDialogSource).toContain(VDITOR_CSS_IMPORT_TEXT);
+    expect(historyPreviewSource).toContain(VDITOR_CSS_IMPORT_TEXT);
     expect(browseSource).not.toContain(VDITOR_CSS_IMPORT_TEXT);
+    expect(historyDialogSource).not.toContain(VDITOR_CSS_IMPORT_TEXT);
   });
 });
 

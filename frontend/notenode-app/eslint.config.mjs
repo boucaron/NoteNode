@@ -31,12 +31,24 @@ export default defineConfigWithVueTs(
       'vue/multi-word-component-names': 'off',
       'vue/no-reserved-component-names': 'off',
 
-      // `any` debt: 28 sites (Browse.vue x13, treeService.ts x3, models/SuggestionItem.ts x2,
-      // SearchBar.vue props x2, the rest). vue-tsc is already green on them; making them
-      // honest types means writing the missing model/service types, which is P4/P5 work
-      // (P4 splits Browse.vue, P5 fixes the data layer). Kept visible as warnings so the
-      // backlog is counted in every lint run instead of being hidden by a rule removal.
-      '@typescript-eslint/no-explicit-any': 'warn',
+      // `any` debt: CLOSED, so this rule is now an ERROR (decision D9: the PR that owns the code clears its own
+      // `any`, and the last one flips the rule). The trail is in docs/P4-LOG.md §1's gate column: 28 warnings at
+      // P2.6 -> 22 (P4.3) -> 3 (P4.4) -> 1 (P4.5) -> 0 (P4.7). What survived until the end was one
+      // `catch (error: any)` in the attachment dialog's load: it moved to
+      // src/features/attachments/useAttachments.ts in this commit with the annotation dropped (the handler never
+      // reads a member off `error`, and `useUnknownInCatchVariables` is already on through `strict: true`).
+      //
+      // The per-file breakdown this comment used to carry ("Browse.vue x13, treeService.ts x3,
+      // models/SuggestionItem.ts x2, SearchBar.vue props x2") was a P2.6-era measurement and one number in it was
+      // wrong: measured on the `v0.2.1` tree, `SearchBar.vue` carries THREE explicit `any` sites -
+      // `PropType<any[]>`, `PropType<(item: any) => string>` and `(item: any)` - because a grep for the literal
+      // `: any` misses the `PropType<any[]>` spelling (gotcha G36's family: a count is only as honest as the
+      // pattern that produced it). Stated here so the number a future reader finds in git matches the code.
+      //
+      // What is NOT covered by `error` here: the extra strictness `strict` does not switch on
+      // (`noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `noPropertyAccessFromIndexSignature`) - that is
+      // Stage 8 / P4.9, on its own branch, after P4 is merged.
+      '@typescript-eslint/no-explicit-any': 'error',
 
       // Leading underscore = "intentionally unused": required by callback signatures
       // (Vditor upload success, QTable row-click handlers, emits validators). Matches what

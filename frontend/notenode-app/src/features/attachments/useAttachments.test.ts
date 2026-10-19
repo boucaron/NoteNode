@@ -1,0 +1,406 @@
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { watch } from 'vue';
+
+import { useAttachments } from './useAttachments';
+import type { NoteAttachment } from '../../models/NoteAttachment';
+// Vite `?raw` imports (the `src/api/client.test.ts` pattern, no `node:fs` — this project has no @types/node):
+// `P4.7` moved the whole attachment half out of `Browse.vue`, and a move like that is invisible to typecheck,
+// lint, build, format:check and the backend capture pair alike. The SOURCE TEXT is the evidence, plus the
+// decisions below, which are driven through the real composable.
+import attachmentsSource from './useAttachments?raw';
+import attachmentDialogSource from './AttachmentDialog.vue?raw';
+import browseSource from '../../views/Browse.vue?raw';
+
+/*
+ * P4.7 — why this file exists, and on which rung each claim stands (gotcha **G46**).
+ *
+ * `docs/P4-PLAN.md` §E.1's `P4.7` row moved `attachments` / `selectedAttachment` / `attachmentsColumns` /
+ * `attachmentDialogVisible` and the four handlers (`showAttachmentDialog`, `closeDialogAttachment`,
+ * `onRowAttachmentClick`, `insertDialogAttachment`) out of `Browse.vue` into this folder, and cleared the app's
+ * LAST explicit `any` on the way (decision **D9**: the PR that owns the code clears its own `any`, and this one
+ * flipped `@typescript-eslint/no-explicit-any` from `warn` to `error`).
+ *
+ * Rung 1 (driven): the decisions the handlers make — load-then-clear-then-open, in that order; a failed list
+ * that opens NO dialog; the fixed error copy; image link vs plain link; and the shipped quirk that Insert reads
+ * the SELECTION ref rather than the payload the dialog passed. `AttachmentService` is mocked, so no axios enters
+ * a test outside `src/api` (gotcha **G36**), and the URI itself is composed in `src/api/client.test.ts`.
+ * Rung 2 (data): the three columns, pinned from the composable's own array.
+ * Rung 3 (source text): the shape of the move, counted with `split` (gotcha **G48**).
+ * What no rung here reaches: what the dialog renders, what a row click marks on screen, and what an Insert
+ * actually lands in the editor — that is the `P4.7` browser check, owed before this step is committed.
+ */
+
+/* ------------------------------------------------------------------ *
+ * The request, stubbed (never axios — see the header).
+ * ------------------------------------------------------------------ */
+
+const attachmentServiceMock = vi.hoisted(() => ({ listAttachments: vi.fn() }));
+
+vi.mock('../../api/endpoints/attachmentService', () => ({ AttachmentService: attachmentServiceMock }));
+
+/* ------------------------------------------------------------------ *
+ * Fixtures + harness.
+ * ------------------------------------------------------------------ */
+
+/* Built from pieces (gotcha **G36**): the Stage-6 axios gate greps `src` for the axios import, and an assertion
+   that spelled the literal out would match its own test file. The `: any` needle is built the same way, and its
+   ONE occurrence in `useAttachments.ts` is the header that explains the removal — pinned as such below. */
+const AXIOS_IMPORT_TEXT = 'import axios from ' + "'axios';";
+const CLIENT_IMPORT_TEXT = ['..', "/api/client'"].join('');
+const EXPLICIT_ANY_TEXT = [': ', 'any'].join('');
+const OLD_ANY_CATCH_TEXT = ['catch (error', EXPLICIT_ANY_TEXT, ')'].join('');
+
+/** G48: `?raw` text is counted with `split`, never with `new RegExp` — a literal carrying `$` `(` `)` matches
+ *  nothing and every count then reads 0. */
+const count = (source: string, needle: string) => source.split(needle).length - 1;
+
+const attachment = (overrides: Partial<NoteAttachment> = {}): NoteAttachment => ({
+  sha256Signature: 'sig-1',
+  filename: 'CC3D_Toolpath.png',
+  sizeBytes: 626503,
+  mimeType: 'image/png',
+  createdAt: '2026-10-18T20:58:41.000Z',
+  isDeleted: false,
+  ...overrides,
+});
+
+const pdf = attachment({ sha256Signature: 'sig-2', filename: 'manual.pdf', mimeType: 'application/pdf' });
+
+let logs: string[];
+let logSpy: ReturnType<typeof vi.spyOn>;
+let errorSpy: ReturnType<typeof vi.spyOn>;
+
+beforeEach(() => {
+  logs = [];
+  attachmentServiceMock.listAttachments.mockReset();
+  attachmentServiceMock.listAttachments.mockResolvedValue([attachment(), pdf]);
+  logSpy = vi.spyOn(console, 'log').mockImplementation((...args: unknown[]) => {
+    logs.push(args.map((arg) => String(arg)).join(' '));
+  });
+  errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+});
+
+afterEach(() => {
+  logSpy.mockRestore();
+  errorSpy.mockRestore();
+});
+
+const harness = () => {
+  const showNetworkError = vi.fn();
+  const insertValue = vi.fn();
+  const attachments = useAttachments({ showNetworkError, insertValue });
+
+  return { ...attachments, showNetworkError, insertValue };
+};
+
+/** Records the ORDER of the three writes `showAttachmentDialog` performs, by watching the feature's own refs.
+ *  `flush: 'sync'` so a write is recorded the instant it happens, not on the next scheduler tick. */
+const orderRecorder = (h: ReturnType<typeof harness>) => {
+  const order: string[] = [];
+
+  watch(h.attachments, () => order.push('list'), { flush: 'sync', deep: true });
+  watch(h.selectedAttachment, () => order.push('pick-cleared'), { flush: 'sync', deep: true });
+  watch(h.attachmentDialogVisible, () => order.push('opened'), { flush: 'sync' });
+
+  return order;
+};
+
+/* ------------------------------------------------------------------ *
+ * showAttachmentDialog — the load, the order, the failure.
+ * ------------------------------------------------------------------ */
+
+describe('showAttachmentDialog (the one request this feature makes)', () => {
+  it('asks AttachmentService once and stores what it answers', async () => {
+    const h = harness();
+
+    await h.showAttachmentDialog();
+
+    expect(attachmentServiceMock.listAttachments).toHaveBeenCalledTimes(1);
+    expect(h.attachments.value).toEqual([attachment(), pdf]);
+  });
+
+  it('writes in the shipped order: list first, previous pick cleared, dialog opened last', async () => {
+    const h = harness();
+    const order = orderRecorder(h);
+
+    await h.showAttachmentDialog();
+
+    expect(order).toEqual(['list', 'pick-cleared', 'opened']);
+    expect(h.attachmentDialogVisible.value).toBe(true);
+    expect(h.selectedAttachment.value).toEqual([]);
+  });
+
+  it('logs its own name before anything else (the shipped console line)', async () => {
+    const h = harness();
+
+    await h.showAttachmentDialog();
+
+    expect(logs[0]).toBe('showAttachmentDialog');
+  });
+
+  it('a FAILED list opens NO dialog and raises the network-error dialog with the fixed copy', async () => {
+    attachmentServiceMock.listAttachments.mockRejectedValueOnce(new Error('boom'));
+    const h = harness();
+
+    await h.showAttachmentDialog();
+
+    expect(h.attachmentDialogVisible.value).toBe(false);
+    expect(h.showNetworkError).toHaveBeenCalledTimes(1);
+    expect(h.showNetworkError).toHaveBeenCalledWith('Failed to load attachments');
+  });
+
+  it('...a failed list also leaves the OLD list in place, and writes no selection', async () => {
+    const h = harness();
+    h.attachments.value = [attachment({ filename: 'old.png' })];
+    h.selectedAttachment.value = [attachment({ filename: 'old.png' })];
+    attachmentServiceMock.listAttachments.mockRejectedValueOnce(new Error('boom'));
+
+    await h.showAttachmentDialog();
+
+    expect(h.attachments.value).toEqual([attachment({ filename: 'old.png' })]);
+    expect(h.selectedAttachment.value).toHaveLength(1);
+  });
+
+  it('the failure path logs the error it caught (the shipped console line)', async () => {
+    attachmentServiceMock.listAttachments.mockRejectedValueOnce(new Error('boom'));
+    const h = harness();
+
+    await h.showAttachmentDialog();
+
+    expect(errorSpy).toHaveBeenCalledWith('Error loading attachments:', new Error('boom'));
+  });
+
+  it('closeDialogAttachment closes it', () => {
+    const h = harness();
+
+    h.attachmentDialogVisible.value = true;
+    h.closeDialogAttachment();
+
+    expect(h.attachmentDialogVisible.value).toBe(false);
+  });
+});
+
+/* ------------------------------------------------------------------ *
+ * insertDialogAttachment — image vs link, and the shipped quirk.
+ * ------------------------------------------------------------------ */
+
+describe('insertDialogAttachment (the dialog’s Insert button, writing through useMarkdownEditor’s insertValue)', () => {
+  it('an IMAGE becomes a Markdown image link, with render = true', () => {
+    const h = harness();
+    h.selectedAttachment.value = [attachment()];
+
+    h.insertDialogAttachment([attachment()]);
+
+    expect(h.insertValue).toHaveBeenCalledTimes(1);
+    expect(h.insertValue).toHaveBeenCalledWith('![CC3D_Toolpath.png](/api/attachments/download/sig-1)', true);
+  });
+
+  it('a NON-image becomes a plain Markdown link, with render = false', () => {
+    const h = harness();
+    h.selectedAttachment.value = [pdf];
+
+    h.insertDialogAttachment([pdf]);
+
+    expect(h.insertValue).toHaveBeenCalledTimes(1);
+    expect(h.insertValue).toHaveBeenCalledWith('[manual.pdf](/api/attachments/download/sig-2)', false);
+  });
+
+  it('image vs link is decided on mimeType alone (no extension, no size)', () => {
+    const h = harness();
+    h.selectedAttachment.value = [attachment({ filename: 'diagram.pdf', mimeType: 'image/svg+xml' })];
+
+    h.insertDialogAttachment([]);
+
+    expect(h.insertValue).toHaveBeenCalledWith('![diagram.pdf](/api/attachments/download/sig-1)', true);
+  });
+
+  it('a missing mimeType is not an image (the shipped `response.mimeType &&` short-circuit)', () => {
+    const h = harness();
+    h.selectedAttachment.value = [attachment({ mimeType: '' })];
+
+    h.insertDialogAttachment([]);
+
+    expect(h.insertValue).toHaveBeenCalledWith('[CC3D_Toolpath.png](/api/attachments/download/sig-1)', false);
+  });
+
+  it('the shipped QUIRK: the loop reads the SELECTION ref, not the payload the dialog passed', () => {
+    const h = harness();
+    h.selectedAttachment.value = [attachment({ sha256Signature: 'from-selection', filename: 'selection.png' })];
+
+    // a payload that disagrees with the selection is simply ignored — pinned as shipped, not fixed (docs/P4-PLAN
+    // .md §C: P4 is behaviour-preserving; the same rule that pinned `confirmNewNote`'s open dialog in P4.5)
+    h.insertDialogAttachment([pdf]);
+
+    expect(h.insertValue).toHaveBeenCalledTimes(1);
+    expect(h.insertValue).toHaveBeenCalledWith('![selection.png](/api/attachments/download/from-selection)', true);
+  });
+
+  it('an empty selection inserts NOTHING (the loop never runs, no error, no dialog)', () => {
+    const h = harness();
+    h.selectedAttachment.value = [];
+
+    h.insertDialogAttachment([attachment(), pdf]);
+
+    expect(h.insertValue).not.toHaveBeenCalled();
+    expect(h.showNetworkError).not.toHaveBeenCalled();
+  });
+
+  it('several selected rows are inserted in selection order, one insertValue call each', () => {
+    const h = harness();
+    h.selectedAttachment.value = [attachment(), pdf];
+
+    h.insertDialogAttachment(h.selectedAttachment.value);
+
+    expect(h.insertValue.mock.calls.map((call) => call[1])).toEqual([true, false]);
+    expect(h.insertValue.mock.calls.map((call) => call[0])).toEqual([
+      '![CC3D_Toolpath.png](/api/attachments/download/sig-1)',
+      '[manual.pdf](/api/attachments/download/sig-2)',
+    ]);
+  });
+
+  it('the download path in the inserted Markdown keeps the proxy prefix: it is text a browser will later request', () => {
+    const h = harness();
+    h.selectedAttachment.value = [attachment()];
+
+    h.insertDialogAttachment(h.selectedAttachment.value);
+
+    // G44: the Vite proxy prefix belongs to the text the browser sends later, not to a path this module asks
+    // axios to build — which is why this feature imports no client at all (pinned in the source block below).
+    expect(h.insertValue.mock.calls[0]![0]).toContain('/' + 'api/attachments/download/');
+  });
+});
+
+/* ------------------------------------------------------------------ *
+ * onRowAttachmentClick + the columns.
+ * ------------------------------------------------------------------ */
+
+describe('onRowAttachmentClick and the three columns (pinned as data)', () => {
+  it('a row click only logs the row: it selects nothing and inserts nothing by itself', () => {
+    const h = harness();
+
+    h.onRowAttachmentClick(new Event('click'), attachment(), 0);
+
+    expect(logs).toEqual(['onRowAttachmentClick = ' + JSON.stringify(attachment())]);
+    expect(h.insertValue).not.toHaveBeenCalled();
+    expect(h.selectedAttachment.value).toEqual([]);
+  });
+
+  it('THREE columns, in the shipped order, all sortable and left-aligned', () => {
+    const h = harness();
+
+    expect(h.attachmentsColumns.value.map((column) => column.name)).toEqual(['filename', 'mimeType', 'createDate']);
+    expect(h.attachmentsColumns.value.map((column) => column.label)).toEqual(['Filename', 'Type', 'Created At']);
+    expect(h.attachmentsColumns.value.map((column) => column.sortable)).toEqual([true, true, true]);
+    expect(h.attachmentsColumns.value.map((column) => column.align)).toEqual(['left', 'left', 'left']);
+  });
+
+  it('the sha256Signature column is in the source and NOT in the rendered columns (as shipped)', () => {
+    const h = harness();
+
+    expect(h.attachmentsColumns.value.map((column) => column.name)).not.toContain('sha256Signature');
+    expect(count(attachmentsSource, "name: 'sha256Signature'")).toBe(1);
+    // it lives inside a block comment — one `/* {` and one `}, */` in the whole file, with the shipped column
+    // between them — which is why the DATA has three entries while the TEXT names four
+    expect(count(attachmentsSource, '/* {')).toBe(1);
+    expect(count(attachmentsSource, '}, */')).toBe(1);
+    expect(attachmentsSource).toContain("name: 'sha256Signature',\n          label: 'SHA256',");
+    expect(attachmentsSource).toContain('field: (row: NoteAttachment) => row.sha256Signature,\n          align');
+  });
+
+  it('the createDate column reads createdAt (the field name the backend answer really carries)', () => {
+    const h = harness();
+    const createDateColumn = h.attachmentsColumns.value.find((column) => column.name === 'createDate')!;
+
+    expect((createDateColumn.field as (row: NoteAttachment) => string)(attachment())).toBe('2026-10-18T20:58:41.000Z');
+  });
+});
+
+/* ------------------------------------------------------------------ *
+ * The move, as source text.
+ * ------------------------------------------------------------------ */
+
+describe('the move, as source text (G48: counted with split, never new RegExp)', () => {
+  it('the app’s last explicit `any` is gone from the code — the one spelling left is the one explaining it (D9)', () => {
+    expect(count(attachmentsSource, '} catch (error) {')).toBe(1);
+    // `catch (error: any)` still appears in this file — exactly once, and it is the header comment that records
+    // the removal (G36: an acceptance assertion must not be defeated by the text written to explain itself). The
+    // code half is the line above; the gate half is `npm run lint` answering 0 errors / 0 warnings with the rule
+    // at `error`.
+    expect(count(attachmentsSource, OLD_ANY_CATCH_TEXT)).toBe(1);
+    expect(attachmentsSource.indexOf(OLD_ANY_CATCH_TEXT)).toBeLessThan(attachmentsSource.indexOf('export interface'));
+  });
+
+  it('the feature imports no axios and no client: the list goes through AttachmentService', () => {
+    expect(attachmentsSource).not.toContain(AXIOS_IMPORT_TEXT);
+    expect(attachmentsSource).not.toContain(CLIENT_IMPORT_TEXT);
+    expect(attachmentsSource).toContain('AttachmentService.listAttachments()');
+    expect(attachmentsSource).toContain("import { AttachmentService } from '../../api/endpoints/attachmentService';");
+  });
+
+  it('the dialog stays a pure renderer: no request, no state, no axios of its own', () => {
+    expect(attachmentDialogSource).not.toContain(AXIOS_IMPORT_TEXT);
+    expect(attachmentDialogSource).not.toContain(CLIENT_IMPORT_TEXT);
+    expect(attachmentDialogSource).not.toContain('AttachmentService');
+    expect(attachmentDialogSource).not.toContain('ref(');
+    expect(attachmentDialogSource).not.toContain(EXPLICIT_ANY_TEXT);
+  });
+
+  it('the two Markdown literals travelled verbatim with the handler (text the browser will request, G44)', () => {
+    for (const literal of [
+      'insertValue(`![${response.filename}]' + '(/api/attachments/download/${response.sha256Signature})`, true);',
+      'insertValue(`[${response.filename}]' + '(/api/attachments/download/${response.sha256Signature})`, false);',
+    ]) {
+      expect(attachmentsSource).toContain(literal);
+      expect(browseSource).not.toContain(literal);
+    }
+  });
+
+  it('Browse.vue emptied its attachment half and re-points at the feature (G39’s TS18004 trap avoided)', () => {
+    expect(browseSource).toContain("import { useAttachments } from '../features/attachments/useAttachments';");
+    expect(browseSource).toContain("import AttachmentDialog from '../features/attachments/AttachmentDialog.vue';");
+    expect(browseSource).not.toContain('../components/AttachmentDialog');
+    expect(browseSource).not.toContain('const attachments = ref(');
+    expect(browseSource).not.toContain('const attachmentsColumns = ref(');
+    expect(browseSource).not.toContain('const selectedAttachment = ref(');
+    expect(browseSource).not.toContain('import { AttachmentService ');
+    expect(browseSource).not.toContain('models/NoteAttachment');
+    // three `showAttachmentDialog` strings are left in the view and only one of them is code: the `showAttachments`
+    // thunk, the destructure, and the comment that explains the thunk (the P4.1 idiom) — so the needle is the
+    // call shape, not the name (G36)
+    expect(count(browseSource, 'showAttachments: () => showAttachmentDialog(),')).toBe(1);
+    expect(browseSource).toContain('showAttachmentDialog,');
+
+    // every name the template binds is still returned by the view
+    for (const returned of [
+      'attachmentDialogVisible,',
+      'closeDialogAttachment,',
+      'attachments,',
+      'attachmentsColumns,',
+      'selectedAttachment,',
+      'onRowAttachmentClick,',
+      'insertDialogAttachment,',
+    ]) {
+      expect(browseSource, returned).toContain(returned);
+    }
+
+    // the dialog's bindings are unchanged: same props, same emits, same v-model on the selection
+    for (const binding of [
+      'v-model="attachmentDialogVisible"',
+      ':attachments="attachments"',
+      ':attachments-columns="attachmentsColumns"',
+      'v-model:selectedAttachment="selectedAttachment"',
+      '@row-click="onRowAttachmentClick"',
+      '@insert="insertDialogAttachment"',
+      '@close="closeDialogAttachment"',
+    ]) {
+      expect(browseSource, binding).toContain(binding);
+    }
+  });
+
+  it('the feature respects the <= 250 non-test budget (decision D20)', () => {
+    const lines = (source: string) => source.replace(/\n$/, '').split('\n').length;
+
+    expect(lines(attachmentsSource)).toBe(153);
+    expect(lines(attachmentDialogSource)).toBe(97);
+  });
+});

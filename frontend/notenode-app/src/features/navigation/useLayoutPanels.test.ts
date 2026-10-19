@@ -18,7 +18,7 @@ import {
 // project has no @types/node.
 import browseSource from '../../views/Browse.vue?raw';
 import uiStoreSource from '../../stores/uiStore?raw';
-import historyDialogSource from '../../components/HistoryDialog.vue?raw';
+import historyDialogSource from '../../features/history/HistoryDialog.vue?raw';
 import layoutPanelsSource from './useLayoutPanels?raw';
 // Re-pointed by P4.6: the file that now owns the `watch(isMobileLayout, …)` pinned below.
 import markdownEditorSource from '../editor/useMarkdownEditor?raw';

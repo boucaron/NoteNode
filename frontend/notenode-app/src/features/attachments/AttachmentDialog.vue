@@ -31,7 +31,7 @@
 <script lang="ts">
 import { defineComponent, computed, PropType } from 'vue';
 import type { QTableColumn } from 'quasar';
-import type { NoteAttachment } from '../models/NoteAttachment';
+import type { NoteAttachment } from '../../models/NoteAttachment';
 
 export default defineComponent({
   name: 'AttachmentDialog',

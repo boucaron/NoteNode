@@ -82,6 +82,36 @@ export class NoteService {
    * asserted in the test that measures the client (`src/api/client.test.ts`), the file that holds this
    * project's URI list as string literals.
    */
+  /**
+   * The history list of one note (`NoteController#listHistory`, `@GetMapping("/notesHistory/{noteId}")` ->
+   * a JSON array of `NoteHistory`, `[]` for an unknown id — both shapes are measured in
+   * `docs/baseline/auth-shapes-20261018-p4.6-bearer.txt`: `dba2c8c7…` answers 9 keys per entry, the all-zero
+   * uuid answers `[]`).
+   *
+   * **`P4.7` moved it here from `HistoryDialog.vue`'s raw `axios.get` — the app's LAST raw-axios site outside
+   * `src/api/**`** (`docs/P4-PLAN.md` §A "axios outside `src/api`", §E.1's `P4.7` row). Two things travelled
+   * with it, exactly the pair `P4.5` recorded for the note writes:
+   *  - the `/api` prefix is dropped here because `src/api/client.ts` carries `baseURL` (decision D16, G44);
+   *  - the envelope is unwrapped here (`res.data`), so the caller reads what this returns instead of
+   *    `response.data`.
+   * What the caller keeps is the dialog TEXT `'URL was = ' + url + ' error = ' + error`, and that string still
+   * spells the prefix out because it is what the user reads, not what the browser sends (G27/G44). The URI
+   * proof is composed in `src/api/client.test.ts` (the rung G46 asks for: no gate and no backend capture pair
+   * can see which module issues a request).
+   *
+   * `noteId` is `string | null` for the same reason the three note writes above are (`Note.id` is typed that
+   * way): the shipped call site built `'/api/notesHistory/' + selectedNote.value[0].id`, and string concatenation
+   * turns a `null` id into `/api/notesHistory/null`. A template literal keeps that behaviour exactly; making the
+   * parameter `string` would have made the call site lie about a case the model says can happen.
+   */
+  static async notesHistory(noteId: string | null) {
+    const url = `/notesHistory/${noteId}`;
+
+    const res = await apiClient.get(url);
+
+    return res.data || [];
+  }
+
   static async searchNotes(query: string) {
     const res = await apiClient.get('/notes/search', { params: { query } });
 
