@@ -41,7 +41,7 @@
 
 What was **not** allowed to move: the live state tables (`HANDOFF` §0.1/§0.2, `P4-PLAN` §A), the settled decisions
 (`P4-PLAN` §B — they still bind the remaining steps), the gotchas (`HANDOFF` §1), the recipes (`P4-PLAN` §F), the
-rulebook (§R), the open items (`D-5`, the Stage 6 walk, the tag question, R1/R2/R5/R6) and every gate command.
+rulebook (§R), the open items (the `P4.7` browser cells 2-7, the Stage 6 walk, the tag question, R1/R2/R5/R6 — **no P4 defect is open**: `D-13` closed 2026-10-19 by `88dda82` and `D-5` closed 2026-10-19 on the walk report, `P4-LOG.md` §4) and every gate command.
 
 ### 2.2 Condensed 2026-10-18 (first pass, verbatim from the old `HANDOFF.md` §3)
 

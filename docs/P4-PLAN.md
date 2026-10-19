@@ -29,19 +29,24 @@ import + call site removed; `Browse.vue` 1 414 → 1 037) and **`P4.7` `4bff192`
 `HistoryDialog.vue` 305 → **183**, `Browse.vue` 1 037 → **985**, the last raw-`axios` site and the last explicit
 `any` both gone, `no-explicit-any` now **`error`**, D9; and `P4.7a` closed **D-13**). One-line index in §I below;
 the full record is [`P4-LOG.md`](P4-LOG.md) §0–§1.
-**D-5 is NOT CLOSED.** All three of its code halves have landed (`P4.4` the store + bindings, `P4.5` the merged
-guard, `P4.5a` the checkbox path fed by `@update:selected` on both layouts), but **D19** requires walk step 12 in
-the browser on **both** paths. The user was asked **three times** (before `P4.5b`, during `P4.6`, during `P4.7`) and
-every answer came back **"OK" / "Ok" with no per-path outcome**, so `P4-LOG.md` §1 still records it as "both paths
-fed the guard, browser evidence pending". (**D-11** stays closed on code evidence because **D21** decided it stays
+**D-5 IS CLOSED** (2026-10-19, on the **4th** ask). All three code halves had landed (`P4.4` the store + bindings,
+`P4.5` the merged guard, `P4.5a` the checkbox path fed by `@update:selected` on both layouts); what **D19** still
+required was walk step 12 in the browser on **both** paths, and that report landed 2026-10-19 22:15 — **"Row path
+already tested OK. Checkbox path tested OK"** — the first answer that named the paths instead of agreeing to run
+them. Its post-walk capture pair is **`e5a4427`**, whose single moved probe (`/notes/sorted` 882 → 1 070 B) is named
+**DATA** with evidence: a new note row `afdef08b-1de1-4f81-b971-d678f1c6c7c4` (`empty`), INSERT 22:15:23 + UPDATE
+22:15:27, i.e. written by the browser a minute before the capture, with **no code changed** in that window. The rung,
+said out loud: **one pass, per-path but not per-button detail, no artifact beyond the pair** — the rung D-1 / D-2 /
+D-3 / D-4 / D-7 / D-10 / D-12 / D-13 closed on — and **Stage 6's per-step walk re-walks step 12 on both paths anyway**. (**D-11** stays closed on code evidence because **D21** decided it stays
 silent.) **D-13 IS CLOSED** (2026-10-19, `P4.7a` `88dda82`, on the user's one-pass browser report —
 `P4-LOG.md` §4), and the `P4.7` browser **cells 2-7 were never reported cell by cell**, so Stage 6 owes them.
 **Remaining: `P4.8` → the view collapse → Stage 6 exit gate → Stage 7 merge (+ ask about the tag) →
 Stage 8 (TS 7, own branch, after the merge).**
-**Three things are owed by the user, and the agent does not answer any of them:** **(1)** the **`D-5` walk
-report** — asked three times, always with **no per-path result**, so `D-5` stays open and the walk must be re-asked
-**for its OUTCOME, not for permission** (row click + checkbox tick, Discard + Cancel on each, plus an un-tick, plus
-the 7 dialogs and History after a row click — and a fresh capture pair after it, G27); **(2)** the **`P4.7` browser
+**Two things are still owed by the user (and two more were ANSWERED), and the agent does not answer any of them:**
+**(1)** **ANSWERED 2026-10-19 — do not re-ask:** the **`D-5` walk report**. Asked three times with no per-path
+result, it finally came as "row path OK / checkbox path OK", is recorded **CLOSED** in `P4-LOG.md` §4 with its pair
+`e5a4427`, and all that is left of it is re-walking step 12 on both paths **inside** Stage 6's 22-step walk (which
+writes data → another fresh pair, G27); **(2)** the **`P4.7` browser
 cells 2-7** (the history date cell, the attachment dialog's rows + `Insert`, Day/Night re-theming **both** live
 editors, `/api/notesHistory/{id}` = 200 through the Vite proxy) — **Stage 6's per-step walk covers them**; **(3)**
 the **tag** `v0.3.0-frontend-split` at Stage 7.
@@ -75,7 +80,7 @@ the **tag** `v0.3.0-frontend-split` at Stage 7.
 | **D9** | the 28 `any` warnings are cleared **by each PR that owns the code** | last `any` commit flips `@typescript-eslint/no-explicit-any` `warn` → **`error`** and fixes the stale "SearchBar ×2" comment in `eslint.config.mjs` (it is ×3) |
 | **D13** | the itemised 22-step walk ran **before** the split (**done**, Stage 0) | it is the record the §8.3 exit gate diffs against |
 | **D18** | fixes at the **front** of the branch, one commit per defect, **no D-1 hotfix** (**done**: `P4.fix-1` `P4.fix-2` `P4.fix-3`) | a fix never rides inside a refactor commit |
-| **D19** | **D-5 = record and defer, do NOT hot-fix it** | `P4.4` owned the notes-selection wiring, `P4.5` owned `useUnsavedChangesGuard()`, `P4.5a` fed the checkbox path (`0655fd5`) — the code half is DONE and this decision is **not re-opened**. The workaround "click the row, not the checkbox" is **retired** (`smoke-ui.md` step 12): **a tick now LOADS the note.** What D19 still demands is the **walk**: step 12 on **both** paths, Discard and Cancel on each, before D-5 may be called CLOSED |
+| **D19** | **D-5 = record and defer, do NOT hot-fix it** | `P4.4` owned the notes-selection wiring, `P4.5` owned `useUnsavedChangesGuard()`, `P4.5a` fed the checkbox path (`0655fd5`) — the code half is DONE and this decision is **not re-opened**. The workaround "click the row, not the checkbox" is **retired** (`smoke-ui.md` step 12): **a tick now LOADS the note.** What D19 still demands is the **walk**: step 12 on **both** paths, Discard and Cancel on each, before D-5 may be called CLOSED — **that demand is MET 2026-10-19** (both paths reported OK on the 4th ask, pair `e5a4427`), so **D-5 is CLOSED** (`P4-LOG.md` §4); what is left of it is the same walk re-run **inside** Stage 6's 22 steps, which is a step of the acceptance gate, not a defect |
 | **D10 / D12 / D12b** | install-scripts approved for `postinstall-postinstall`; `jwt-decode` dropped; vite 8's `peerOptional sass` chain **stays** and is **no longer tracked as debt** (option 4) | **no** `sass` / `@parcel/watcher` / `node-addon-api` cleanup, **no `.npmrc`** — never re-open this |
 | *(tests)* | Vitest installed, harness proven before split code | each PR adds a unit test for whatever became pure (`treeOps` P4.4, `useSearch` mapping P4.3, `vditorConfig` P4.6) |
 | **D16** | `src/api/client.ts` = `axios.create({ baseURL: '/api', withCredentials: true })`, **no 401 interceptor**, no absolute `VITE_BACKEND_URL` | done as approved; interceptor + absolute base stay in P6/P7.6. P4 stays behaviour-preserving |
@@ -89,7 +94,7 @@ the **tag** `v0.3.0-frontend-split` at Stage 7.
 | **D21** | **D-11 = stay silent** — a note whose `parentNotenodeId` is `null` gets **no Notify, no dialog, no message** | `P4.4` must make the path coherent (the note still opens; the tree is simply untouched) but must **not** invent user-facing copy. A `console` diagnostic may stay — it is developer-facing, not user-facing. Do not re-ask this |
 | **D22** (2026-10-18) | the `treeOps.ts` 268-line case is answered **the other way: no exception granted — split it**. `treeOps.ts` grew 200 → 268 in `P4.4b` and is not one of the two files D20 accepted by name, so the honest options were a named exception or a cut; the user chose the cut | Executed as `P4.4d`: `ancestorKeys` + `mergeKeys` (+ their doc comments, + their two `describe` blocks, + the fixtures they use) → `features/tree/expandKeys.ts` / `expandKeys.test.ts`, verbatim, behaviour unchanged. `treeOps.ts` 268 → 210. **What D22 covers and what it does not:** it decided the `treeOps.ts` case and nothing else. Over budget today: the two files **D20** named by name (`useSearch.ts` 321, `useLayoutPanels.ts` 266), `HistoryDialog` 305 (`P4.7`'s own target) and the two NEW `P4.5` composables (`useNoteDialogs.ts` 393 / `useNodeDialogs.ts` 262) — that last pair is a separate question, **unanswered**, see the "still open" row. Do not re-open D20 or D22 |
 | **D23** (2026-10-18) | the line-budget question `P4.5` raised — `useNoteDialogs.ts` **393** / `useNodeDialogs.ts` **262** — answered **option (b): SPLIT, not accept by name** (the user chose it; the options had been accept by name / split / defer) | **EXECUTED as `P4.5b`** (`8f28fea` + capture pair `299b5cc`), in the `P4.4d` shape: a **pure move** — code + doc comments + the matching `describe` blocks and fixtures cut verbatim into new files in the same `features/note/**` / `features/node/**` packages, all landing ≤ 250, `Browse.vue`'s wiring diff **0** (the composers kept their names and their deps interfaces verbatim → G39's `TS18004` never appeared), the `?raw` source pins **re-pointed** (`client.test.ts`, `useUnsavedChangesGuard.test.ts`, `treeStore.test.ts`), no assertion renamed/softened/dropped, every `P4.5` quirk still pinned exactly as pinned, dist link `a385be0389558ffc`. Record: `P4-LOG.md` §1 + §5. **Do not re-ask D23 and do not "accept by name" as a shortcut** |
-| still open | **(1)** the **`D-5` walk report** (decision **D19**): asked 2026-10-18 ("OK"), again during `P4.6` ("Ok"), again during `P4.7` ("Ok") — **three times, and no per-path outcome was reported any time**, so `P4-LOG.md` §1 keeps "both paths fed the guard, browser evidence pending" and the next ask must request the **RESULT row by row** (then a fresh capture pair: the walk writes data, G27). **(2)** ANSWERED, so it is not asked again: the note body saved in the browser at 2026-10-18 ~19:54 came from **another session** (`P4.5b`'s row names it **DATA**; neither the `P4.6` nor the `P4.7` pair moved that probe again). **(3)** the **`P4.7` browser cells 2-7** — the history date cell (in a cell or loose text), ticking a history entry changing the preview **and** a row click still doing so, Close closing, "List Attachments" opening with 2 rows + a row click marking one + `Insert` writing an **IMAGE link for an image and a plain link otherwise**, Day/Night re-theming **both** live editors, `/api/notesHistory/{id}` answering **200 through the Vite proxy** (G44) — came back as one "Ok the bug is fixed" pass, **never cell by cell**, so **Stage 6's per-step walk owes them** (`P4.7`'s pair proves that check wrote **no** data). **(4)** the **tag** `v0.3.0-frontend-split` at the merge (ask first, annotated, on the merge commit). **Closed since this row was last written: D-13** (`P4.7a` `88dda82`, 2026-10-19, closed on the user's one-pass browser rung — `P4-LOG.md` §4), and **D-5 remains the only open defect — open on evidence, not on code.** Every line-budget question is **answered and executed** (D20 the two named files, D22 = the `treeOps` split, D23 = the composable split, `P4.6` 249/249/53 and `P4.7` 65/199/154/153 + 183 all inside the budget) — do not re-ask any of them. Outside P4: **R1** OWASP gate 1 (needs `NVD_API_KEY` — never start a keyless NVD download), backend **D3 / D6**, `SECRETS.md` §2 rotation |
+| still open | **(1)** **ANSWERED and CLOSED 2026-10-19: the `D-5` walk report** (decision **D19**) — asked 2026-10-18 ("OK"), during `P4.6` ("Ok") and during `P4.7` ("Ok") with **no per-path outcome**, then asked a 4th time and reported per path: **"Row path already tested OK. Checkbox path tested OK"** (22:15). Recorded CLOSED in `P4-LOG.md` §4; the post-walk pair `e5a4427` names its one moved probe as **DATA**; what remains of it is the step-12 re-walk inside Stage 6 (which writes data → another pair, G27). **(2)** ANSWERED, so it is not asked again: the note body saved in the browser at 2026-10-18 ~19:54 came from **another session** (`P4.5b`'s row names it **DATA**; neither the `P4.6` nor the `P4.7` pair moved that probe again). **(3)** the **`P4.7` browser cells 2-7** — the history date cell (in a cell or loose text), ticking a history entry changing the preview **and** a row click still doing so, Close closing, "List Attachments" opening with 2 rows + a row click marking one + `Insert` writing an **IMAGE link for an image and a plain link otherwise**, Day/Night re-theming **both** live editors, `/api/notesHistory/{id}` answering **200 through the Vite proxy** (G44) — came back as one "Ok the bug is fixed" pass, **never cell by cell**, so **Stage 6's per-step walk owes them** (`P4.7`'s pair proves that check wrote **no** data). **(4)** the **tag** `v0.3.0-frontend-split` at the merge (ask first, annotated, on the merge commit). **Closed since this row was last written: D-13** (`P4.7a` `88dda82`, 2026-10-19, closed on the user's one-pass browser rung — `P4-LOG.md` §4) **and D-5** (the 4th ask, 2026-10-19, both paths reported OK — `P4-LOG.md` §4). **No P4 defect is open any more; the open things left in P4 are EVIDENCE gaps, not defects:** the `P4.7` cells 2-7, the Stage 6 22-step per-step walk, and **candidate D-14** (the history date cell renders no `<q-td>`/`<td>`, measured, unfixed). Every line-budget question is **answered and executed** (D20 the two named files, D22 = the `treeOps` split, D23 = the composable split, `P4.6` 249/249/53 and `P4.7` 65/199/154/153 + 183 all inside the budget) — do not re-ask any of them. Outside P4: **R1** OWASP gate 1 (needs `NVD_API_KEY` — never start a keyless NVD download), backend **D3 / D6**, `SECRETS.md` §2 rotation |
 
 ---
 
@@ -242,8 +247,9 @@ in **both** themes — open the lightbulb in Day **and** Night, desktop **and** 
 to pass for the first time once `P4.4`'s single `treeStore` exists).
 **Step 12 must be walked on both paths** (click the row **and** tick the checkbox: since `P4.5a` both feed the
 same guard, and a tick now **LOADS** the note — an intentional change, recorded in `smoke-ui.md` step 12, which
-retired the old "click the row, not the checkbox" workaround). That walk is **already owed for D-5** (D19) and is
-not waiting for Stage 6: Discard + Cancel on each path, plus an un-tick. Vitest must cover `treeOps`, the
+retired the old "click the row, not the checkbox" workaround). **D-5's own walk landed 2026-10-19** (both paths
+reported OK, pair `e5a4427`), so this is no longer a separate debt — but Stage 6 re-walks step 12 on both paths as
+one of its 22 steps, and it still has to Discard + Cancel on each path and un-tick once. Vitest must cover `treeOps`, the
 `useSearch` mapping and `vditorConfig` — **all three are in place** (`treeOps.test.ts` 345 + `expandKeys.test.ts`,
 `useSearch.test.ts` 733, **`vditorConfig.test.ts` 426 — `P4.6`, both toolbars + the upload hooks pinned as data; it
 needs `vi.mock('quasar')`, G49**), and `P4.7` added `useHistory.test.ts` 667 (37 tests, the D-13 routes + the deep
@@ -431,30 +437,36 @@ not a second record of it:
 | `P4.4a` D-7 · `P4.4b` D-10 · `P4.4c` D-12 | `69b9b37` · `20eb14a` · `42ef678` + pair `e1bd155` | the three tree fixes |
 | `P4.4d` the **D22** split | `9493f83` + pair `f6897e4` | `features/tree/expandKeys.ts` + its test file |
 | `P4.4`'s five browser checks | no commit — evidence only | closed D-1 D-7 D-10 D-12, D-9 re-checked |
-| `P4.5` the 7 dialogs + their handlers + the ONE guard · `P4.5a` **D-5** | `6734b28` · `0655fd5` + pair `a97cc02` | `features/note/**` (`useUnsavedChangesGuard.ts` + `noteEditorPort.ts` + `useNoteDialogs.ts` + `useNoteRowSelection.ts`) · `features/node/**` (`useNodeDialogs.ts`) · `NoteService` note writes — **D-5: both paths now feed the guard, browser evidence pending** |
+| `P4.5` the 7 dialogs + their handlers + the ONE guard · `P4.5a` **D-5** | `6734b28` · `0655fd5` + pair `a97cc02` | `features/note/**` (`useUnsavedChangesGuard.ts` + `noteEditorPort.ts` + `useNoteDialogs.ts` + `useNoteRowSelection.ts`) · `features/node/**` (`useNodeDialogs.ts`) · `NoteService` note writes — **D-5: both paths fed the guard** (browser evidence **landed 2026-10-19**, both paths reported OK, pair `e5a4427` → **CLOSED**, `P4-LOG.md` §4) |
 | `P4.5b` the **D23** split — a composer + two halves per feature | `8f28fea` + pair `299b5cc` | `features/note/useNoteRenameAndMoveDialogs.ts` + `useNoteNewAndDeleteDialogs.ts` + `features/node/useNewNodeDialog.ts` + `useNodeRenameAndDeleteDialogs.ts` (4 new test files, 13 composer pins, `Browse.vue` wiring diff 0) |
 | **`P4.6` the editor** — `new Vditor(…)`, the two duplicated toolbars, the save + upload hooks, the content baseline | **`11a4eac`** + pair **`1316bed`** | `features/editor/useMarkdownEditor.ts` 249 + `features/editor/vditorConfig.ts` 249 + `stores/editorStore.ts` 53 + 3 new test files (932 lines); `noteEditorPort.ts` **implemented**; `Browse.vue` 1 414 → **1 037**; `Browse.vue`'s last `axios` import + call site **gone** |
-| **`P4.7` (move) + `P4.7a` (D-13)** — the history + attachments panels leave `Browse.vue`; `HistoryDialog` 305 → **183**; the app's last raw-`axios` site and its last explicit `any` both gone; `no-explicit-any` `warn` → **`error`** (D9); a history row click now **SELECTS** | `4bff192` + `88dda82` + pair **`f398b72`** | `features/history/` (`useHistory.ts` 65 + `useHistoryPanel.ts` 199 + `useHistoryPreview.ts` 154, its own Vditor consuming `editorTheme()` + `HistoryDialog.vue` 183 as a renderer) + `features/attachments/` (`useAttachments.ts` 153 + `AttachmentDialog.vue` 97) + `NoteService.notesHistory(string \| null)` + 2 new test files (1 073 lines, 62 tests); `Browse.vue` 1 037 → **985**; dist `bc2bf177…` → `1faa2a8e…` with the A/B re-run; **D-13 CLOSED** on the user's browser rung, **D-5 still open** |
+| **`P4.7` (move) + `P4.7a` (D-13)** — the history + attachments panels leave `Browse.vue`; `HistoryDialog` 305 → **183**; the app's last raw-`axios` site and its last explicit `any` both gone; `no-explicit-any` `warn` → **`error`** (D9); a history row click now **SELECTS** | `4bff192` + `88dda82` + pair **`f398b72`** | `features/history/` (`useHistory.ts` 65 + `useHistoryPanel.ts` 199 + `useHistoryPreview.ts` 154, its own Vditor consuming `editorTheme()` + `HistoryDialog.vue` 183 as a renderer) + `features/attachments/` (`useAttachments.ts` 153 + `AttachmentDialog.vue` 97) + `NoteService.notesHistory(string \| null)` + 2 new test files (1 073 lines, 62 tests); `Browse.vue` 1 037 → **985**; dist `bc2bf177…` → `1faa2a8e…` with the A/B re-run; **D-13 CLOSED** on the user's browser rung, and **D-5 CLOSED 2026-10-19** (its own walk report, pair `e5a4427` — `P4-LOG.md` §4) |
 | `P4.8` · the collapse · Stage 6 · Stage 7 | — | **not done** — §E.1 → §E.4 |
 
 ### Still open / still owed (live)
 
-- **D-5** (walk step 12) — **the only defect still open, and it is open on EVIDENCE, not on code.** All three code
+- **D-5 (walk step 12) — CLOSED 2026-10-19, on the 4th ask.** It was the last open defect of P4, and it had been open
+on **evidence**, not on code: the code landed in `P4.4` / `P4.5` / `P4.5a`, and what D19 wanted was the walk. What was
+reported then, verbatim: **"Row path already tested OK. Checkbox path tested OK"** (2026-10-19 22:15). Its full
+closure record is `P4-LOG.md` §4 and its capture pair is `e5a4427`; the walk sheet (`smoke-ui.md` step 12) now names
+the report. **Stage 6 still re-walks step 12 on both paths** — that is a step of the acceptance walk, not a defect.
+The three code halves that landed:
 halves have landed: `P4.4` (`notesStore.selected` + the two `@update:selectedNote` bindings, their pin in
 `notesStore.test.ts`), `P4.5` (the three copies of the guard merged into `features/note/useUnsavedChangesGuard.ts`,
 which wraps all three open-a-note call sites), `P4.5a` (`@update:selected` bound on both layouts' `<q-table>` →
 `onNoteSelected` → `Browse.vue`'s `onTableSelection`, which feeds the same guard and defers the write — `0655fd5`).
-`P4.6`, `P4.7` and `P4.7a` changed **no guard code** and none of them closes D-5 or claims it closed (the D-13 fix
-touches the **history** table's selection, a different table, and a test asserts the notes table's opposite rule is
-untouched). The `smoke-ui.md` step 12 workaround **"click the row, not the checkbox" is RETIRED**: a tick now LOADS
-the note (intentional change, same step), and un-ticking became reachable — `showHistory` returns on an empty
-selection, so after an un-tick the History button does nothing until something is selected again. **What is owed
-(D19 = (A))**: step 12 walked in the browser on **both** paths — row click Discard + Cancel; checkbox tick Discard
-(the tick must APPEAR and the note must load) + Cancel (the tick must NOT appear and nothing may load); plus an
-un-tick. The user was asked **three times** (once before `P4.5b`, once during `P4.6`, once during `P4.7`) and every
-answer was **"OK" / "Ok" with no per-path result**, so `P4-LOG.md` §1 still keeps D-5 as "both paths fed the guard,
-browser evidence pending" and the next ask must be for the **report itself**. The walk **writes data** (G27 → a
-fresh capture pair after it).
+`P4.6`, `P4.7` and `P4.7a` changed **no guard code** and none of them closed D-5 (the D-13 fix touches the
+**history** table's selection, a different table, and a test asserts the notes table's opposite rule is untouched).
+The `smoke-ui.md` step 12 workaround **"click the row, not the checkbox" stays retired**: a tick now LOADS the note
+(intentional change, same step), and un-ticking became reachable — `showHistory` returns on an empty selection, so
+after an un-tick the History button does nothing until something is selected again. **The rung this closure stands on
+(said out loud, G46):** one browser pass by the user, reported **per path** but not per button, no screenshot or
+log — the same rung D-1 / D-2 / D-3 / D-4 / D-7 / D-10 / D-12 / D-13 closed on, and **below** the rung Stage 6's
+per-step walk reaches. The walk **wrote data**, as warned, and the pair names it: `/notes/sorted` 882 → 1 070 B, key
+set identical, a 5th row `afdef08b-1de1-4f81-b971-d678f1c6c7c4` (`empty`, parent `23b05c7f…`, content 2 chars) whose
+`notesHistory` rows are INSERT 2026-10-19T22:15:23.835816 (content 0) + UPDATE 22:15:27.024012 (content 2) — **DATA**,
+not CODE (G27): nothing in `frontend/**` changed between `75cdd44` and the capture, Vite pid 20100 and backend pid
+31268 were not restarted.
 - **Every line-budget question is ANSWERED and EXECUTED** — D20 (the two files it named by name: `useSearch.ts` 321,
 `useLayoutPanels.ts` 266), D22 (`treeOps.ts` 268 → 210 by SPLIT, `P4.4d`), D23 (`useNoteDialogs.ts` 393 → composer
 **100** + **238** + **203**; `useNodeDialogs.ts` 262 → composer **85** + **109** + **178**, `P4.5b`), `P4.6` (249 /
@@ -468,18 +480,16 @@ candidate, not a defect:** `HistoryDialog`'s `body-cell-createDate` slot renders
 2 rows vs 4 without the slot) — **candidate D-14** if Stage 6's step-13 walk says the date cell looks wrong. The two
 `.vditor--dark` copies are **dead AND redundant** (both app copies scoped, vditor's own unscoped rule already sets
 `#2f363d`) — **recorded, not fixed** (D18), because CSS is invisible to every gate (G41).
-- Owed by the **user** now: **(1)** the **outcome of the `D-5` walk** — asked three times, always with no per-path
-result, so the next session must ask for the **report row by row** (row click Discard then Cancel; tick Discard —
-the tick APPEARS and the note LOADS — then Cancel: no tick, nothing loads; plus an un-tick: no dialog, highlight
-clears, the editor keeps its text, Save still saves, History then does nothing; plus the 7 dialogs and History after
-a row click) and then take the post-walk capture pair (the walk writes data, G27); **(2)** the **`P4.7` browser
+- **CLOSED SINCE THIS ROW WAS LAST WRITTEN: D-5** (walk step 12, 2026-10-19, the 4th ask, both paths reported OK —
+`P4-LOG.md` §4). Owed by the **user** now: **(1)** the **`P4.7` browser
 cells 2-7**, never reported cell by cell (the history date cell; a history tick changing the preview and a row click
 still doing so; Close; "List Attachments" with 2 rows + a row click marking one + `Insert` writing an IMAGE link for
 an image and a plain link otherwise; Day/Night re-theming **both** live editors; `/api/notesHistory/{id}` = **200**
-through the Vite proxy, G44) — **Stage 6's per-step walk covers them**; **(3)** the **tag**
-`v0.3.0-frontend-split` at Stage 7 (ask first, annotated, on the merge commit); **(4)** the Stage 6 acceptance walk
+through the Vite proxy, G44) — **Stage 6's per-step walk covers them**; **(2)** the **tag**
+`v0.3.0-frontend-split` at Stage 7 (ask first, annotated, on the merge commit); **(3)** the Stage 6 acceptance walk
 itself — per step, with evidence, Vite up, expecting the **five** named intentional changes (steps 11, 13 twice —
 `P4.fix-1` and `P4.7a` D-13 — 20, 19–20 assistant panel) **and step 12 on both paths**. **Answered, do not re-ask:**
+the `D-5` walk report (CLOSED 2026-10-19, both paths reported OK, pair `e5a4427`),
 what saved a note body at 2026-10-18 ~19:54 (another session), and everything `P4.6`'s / `P4.7`'s capture pairs
 already name as DATA. Then, outside P4: **R1** OWASP gate 1 (needs `NVD_API_KEY`), backend **D3 / D6**,
 `SECRETS.md` §2 rotation.
@@ -500,8 +510,8 @@ shipped, 3 the P4.4 tree-defect brief, 4 the closed defects (D-13 is there now) 
 chain, 6 the render-probe results, 7 the measurement history. Records of earlier phases: docs/PHASE_RECORDS.md.
 
 STATE (re-measure anything time-sensitive, G40): branch p4/split-browse, tree clean, one worktree, no remote,
-nothing ever pushed; count post-v0.2.1 commits with `git log --oneline v0.2.1..HEAD` (71 before the P4.7 docs
-commit - re-count, never quote a number from a doc). Stack: re-read `scripts/stack.sh status` every session and
+nothing ever pushed; count post-v0.2.1 commits with `git log --oneline v0.2.1..HEAD` (**73 measured 2026-10-19 at
+`e5a4427`** - re-count, never quote a number from a doc). Stack: re-read `scripts/stack.sh status` every session and
 never quote a pid from a doc (last read: PG 7448 - MinIO 24984 - Keycloak 23732 - backend 31268 :8085 - Vite 20100
 :5173 - :8080 foreign 19180, G3). DO NOT restart the backend: the whole 20261017 + 20261018 + 20261019 capture
 chain was taken on that process and a JSESSIONID dies with it. Vite's pid churns - re-read it and re-probe
@@ -544,25 +554,35 @@ link for an image and a plain link otherwise, Day/Night re-theming BOTH live edi
 through the Vite proxy (G44)) -> Stage 7 (docs commit first, `git merge-tree --write-tree --messages` dry run
 expecting exit 0 + merge tree == branch tree, `git merge --no-ff -F logs/msg_p4merge.txt`, re-measure every gate +
 a post-merge pair, **ask about the tag v0.3.0-frontend-split**: annotated, ON the merge commit, message naming what
-is open - R1 OWASP/NVD, D3/D6/D11, SECRETS.md 2, P4.9, P5 unstarted, D-5) -> Stage 8 `p4.9/typescript7-strict` on
+is open - R1 OWASP/NVD, D3/D6/D11, SECRETS.md 2, P4.9, P5 unstarted, candidate D-14 and the two Stage 6 evidence
+gaps (the P4.7 cells 2-7, the per-step 22-step walk); NO defect is named open any more - D-5 and D-13 are CLOSED) -> Stage 8 `p4.9/typescript7-strict` on
 its own branch AFTER the merge. Order is fixed (MASTER_PLAN 8.2).
 
-ASK THE USER THREE THINGS, do not answer any of them: (1) the OUTCOME of the D-5 acceptance walk - asked THREE
-times (before P4.5b, during P4.6, during P4.7) and every answer was "OK"/"Ok" with NO per-path report, so D-5 is
-still open (code landed in 0655fd5; D19 wants the browser evidence). Ask for the REPORT row by row, not for
-permission: step 12 on BOTH paths - row click Discard then Cancel; checkbox tick Discard (the tick must APPEAR and
-the note must LOAD) then Cancel (the tick must NOT appear and nothing may load); plus an un-tick (no dialog,
-highlight clears, the editor keeps its text, Save still saves, History then does nothing until something is
-selected again) - plus the 7 dialogs and History after a row click. WARN that a tick now LOADS the note (intended)
-and that the walk WRITES DATA, so a fresh capture pair is due right afterwards and moved probes are DATA, not
-regressions (G27). (2) the P4.7 browser cells 2-7 (list them, ask for them one at a time) - they close the
-date-cell question (candidate D-14: the slot renders no <q-td>/<td>, measured) and the attachment-dialog and
-theme questions. (3) at Stage 7, the tag v0.3.0-frontend-split. D-13 was reported fixed by the user 2026-10-19 ("Ok
-the bug is fixed") - that is the one-pass user-browser rung the earlier defects closed on, and it is BELOW the rung
-Stage 6's per-step walk must reach.
+ANSWERED - DO NOT RE-ASK: the D-5 walk REPORT. Asked three times (before P4.5b, during P4.6, during P4.7) with
+"OK"/"Ok" and NO per-path outcome, it came on the 4th ask, 2026-10-19 22:15, named by path: "Row path already tested
+OK. Checkbox path tested OK" - that IS D19's rung, so **D-5 is CLOSED** (record: P4-LOG 4; its capture pair is
+e5a4427, whose one moved probe - /notes/sorted 882 -> 1 070 B, key set identical - is DATA: the walk inserted a 5th
+note row afdef08b-1de1-4f81-b971-d678f1c6c7c4, title "empty", parent 23b05c7f-95a5-4e50-9797-12742a8b15e9, notesHistory
+INSERT 22:15:23.835816 + UPDATE 22:15:27.024012, with NO code changed in that window). The row was answered too - the
+user created it in the New-note dialog: DATA, not to be deleted, not to be re-asked. What is LEFT of step 12 is one
+of Stage 6's 22 steps, walked on BOTH paths: row click Discard then Cancel; checkbox tick Discard (the tick must
+APPEAR and the note must LOAD) then Cancel (no tick, nothing loads); plus one un-tick (no dialog, highlight clears,
+the editor keeps its text, Save still saves, History then does nothing until something is selected again).
+
+ASK THE USER TWO THINGS, do not answer either of them. (1) the **P4.7 browser cells 2-7**, listed and asked ONE AT A
+TIME - they close the date-cell question (candidate D-14: the body-cell-createDate slot renders no <q-td>/<td>,
+measured, unfixed) and the attachment-dialog and theme questions: the history date cell (in a cell or as loose
+text), a history tick changing the preview AND a row click still doing so, Close closing, "List Attachments" opening
+with 2 rows + a row click marking one + Insert writing an IMAGE link for an image and a plain link otherwise,
+Day/Night re-theming BOTH live editors, and /api/notesHistory/{id} answering 200 through the Vite proxy (G44).
+(2) at Stage 7, the tag v0.3.0-frontend-split. Both D-13 ("Ok the bug is fixed", 2026-10-19) and D-5 (the 4th ask)
+closed on the one-pass user-browser rung the earlier defects closed on, and that rung is BELOW the rung Stage 6's
+per-step walk must reach.
 
 Do NOT re-ask or re-litigate: D20 (useSearch 321 / useLayoutPanels 266 accepted by name), D22, D23, D21, D19, D16,
-D17, D10/D12/D12b, D4, and "what saved a note body at 2026-10-18 ~19:54" (answered: another session). Outside P4:
+D17, D10/D12/D12b, D4, **D-5 (CLOSED)** and **D-13 (CLOSED)**, what created the note row afdef08b "empty" at 22:15
+(answered: the user's New-note dialog = DATA), and "what saved a note body at 2026-10-18 ~19:54" (answered: another
+session). Outside P4:
 R1 OWASP gate 1 (needs NVD_API_KEY - never start a keyless NVD download), backend D3 / D6, SECRETS.md 2 rotation.
 Never delete node c0b38e2c-b7fb-49f9-a55d-68e876a00d2a or note dba2c8c7-367e-4f2e-89e0-5cadc7988825 (the shapes.sh
 fixtures); never restart the backend.
