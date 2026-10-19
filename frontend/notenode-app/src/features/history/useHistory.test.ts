@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { ref } from 'vue';
+import { ref, toRaw } from 'vue';
 
 import { useHistory } from './useHistory';
 import {
@@ -437,14 +437,18 @@ describe('useHistoryPanel (the dialog’s own state + its request): the two time
     expect(preview.mountHistoryPreview).toHaveBeenCalledTimes(1);
   });
 
-  it('onRowHistorySelect writes the clicked row’s content straight into the preview (index is unused, as shipped)', () => {
-    const { preview, onRowHistorySelect } = panelHarness([note('note-1')]);
+  it('onRowHistorySelect writes the clicked row’s content straight into the preview (index is unused, as shipped) — and since D-13 it selects that row too', () => {
+    const { preview, selectedHistoryEntry, onRowHistorySelect } = panelHarness([note('note-1')]);
     const row = historyEntry('h-3', 'clicked body');
 
     onRowHistorySelect(new Event('click'), row, 2);
 
     expect(preview.setPreviewContent).toHaveBeenCalledTimes(1);
     expect(preview.setPreviewContent).toHaveBeenCalledWith('clicked body');
+    // D-13: the same click also IS the selection — one row, the row that was clicked. Identity is read through
+    // `toRaw` (G48's reactive-proxy trap: `ref()` wraps the array, so `value[0]` is a Proxy of the row).
+    expect(selectedHistoryEntry.value).toHaveLength(1);
+    expect(toRaw(selectedHistoryEntry.value[0])).toBe(row);
   });
 
   it('the history table’s column is the one shipped column, pinned as data', () => {
@@ -457,6 +461,103 @@ describe('useHistoryPanel (the dialog’s own state + its request): the two time
     // field reads `createDate` — the pair that slot depends on. QTable types `field` as `string | ((row) => any)`
     // (both spellings are legal), so the call is made through the function half.
     expect((column.field as (row: NoteHistory) => string)(historyEntry('h-1', 'x'))).toBe('2026-10-18T10:00:00.000Z');
+  });
+});
+
+/* ------------------------------------------------------------------ *
+ * D-13 — every click route of the history table ends with THAT row selected (single selection).
+ *
+ * The user's report (2026-10-19) was "the selection checkbox should be always enabled". What the code said was
+ * different, and it was measured before it was changed: no state of this table renders a disabled control
+ * (docs/P4-PLAN.md §F.6 probe, 10 cases + a needle control that does catch a `disable:true` QCheckbox —
+ * `logs/p47_d13_probe.txt`), because `QTable.js:532` passes neither `disable` nor `readonly` to the box it
+ * renders and `use-field.js:118` derives `editable` from those props alone. What the row route never did was
+ * SELECT: `QTable.js:553-557` emits `rowClick` and touches no selection, and the shipped handler wrote the
+ * preview only. So the fix is a selection write.
+ *
+ * RUNG (G46), said out loud: these tests prove the handlers WRITE the selection. "Writing it makes the tick
+ * render" is a props -> rendered-DOM claim and stands on §F.6 (case B: `selected=[row]` -> 1
+ * `q-checkbox__inner--truthy`, `aria-checked="true"`, `<tr class="selected cursor-pointer">`; case C: matched by
+ * ROW KEY, not object identity). That a CLICK reaches these handlers is the browser check (owed).
+ * ------------------------------------------------------------------ */
+describe('D-13 (the history selection): a row click and a checkbox tick converge on one selected row', () => {
+  it('a checkbox payload selects the row it names — and previews it, same as the row route', () => {
+    const { preview, selectedHistoryEntry, onHistorySelected } = panelHarness([note('note-1')]);
+    const row = historyEntry('h-2', 'ticked body');
+
+    onHistorySelected([row]);
+
+    expect(selectedHistoryEntry.value).toEqual([row]);
+    expect(preview.setPreviewContent).toHaveBeenCalledWith('ticked body');
+  });
+
+  it('single selection: ticking a second row replaces the first, so the table never holds two ticks', () => {
+    const { selectedHistoryEntry, onHistorySelected } = panelHarness([note('note-1')]);
+    const first = historyEntry('h-1', 'first');
+    const second = historyEntry('h-2', 'second');
+
+    onHistorySelected([first]);
+    onHistorySelected([second]);
+
+    expect(selectedHistoryEntry.value).toHaveLength(1);
+    expect(toRaw(selectedHistoryEntry.value[0])).toBe(second);
+  });
+
+  it('a row click on another row un-ticks the previously ticked one (one tick, whichever route wrote it)', () => {
+    const { selectedHistoryEntry, onHistorySelected, onRowHistorySelect } = panelHarness([note('note-1')]);
+    const ticked = historyEntry('h-1', 'ticked');
+    const clicked = historyEntry('h-2', 'clicked');
+
+    onHistorySelected([ticked]);
+    onRowHistorySelect(new Event('click'), clicked, 1);
+
+    expect(selectedHistoryEntry.value).toEqual([clicked]);
+  });
+
+  it('QTable’s own un-click of the ticked row (payload []) re-asserts that row instead of emptying the table', () => {
+    const { preview, selectedHistoryEntry, onHistorySelected } = panelHarness([note('note-1')]);
+    const row = historyEntry('h-1', 'still selected');
+
+    onHistorySelected([row]);
+    (preview.setPreviewContent as unknown as { mockClear: () => void }).mockClear();
+
+    onHistorySelected([]);
+
+    expect(selectedHistoryEntry.value).toEqual([row]);
+    expect(preview.setPreviewContent).toHaveBeenCalledTimes(1);
+    expect(preview.setPreviewContent).toHaveBeenCalledWith('still selected');
+  });
+
+  it('an empty payload with NOTHING selected before it selects nothing and previews nothing (no invented row)', () => {
+    const { preview, selectedHistoryEntry, onHistorySelected } = panelHarness([note('note-1')]);
+
+    onHistorySelected([]);
+
+    expect(selectedHistoryEntry.value).toEqual([]);
+    expect(preview.setPreviewContent).not.toHaveBeenCalled();
+  });
+
+  it('the row route keeps its two shipped log lines and adds no third one', () => {
+    const { onRowHistorySelect } = panelHarness([note('note-1')]);
+    const row = historyEntry('h-1', 'body');
+
+    logs.length = 0;
+    onRowHistorySelect(new Event('click'), row, 0);
+
+    const selectionLogs = logs.filter((line) => line.includes('onRowHistorySelect'));
+    expect(selectionLogs).toHaveLength(2);
+    expect(selectionLogs[1]).toBe('onRowHistorySelect = ' + JSON.stringify(row));
+  });
+
+  it('the notes table’s opposite rule is NOT touched: an empty payload there is an un-tick (P4.5a / D-5)', () => {
+    // D-13 re-selects because this selection is a picker; the notes table must keep its un-tick, which is what
+    // `notesStore.test.ts` pins. Proof here is the weaker but honest one: the fix stayed inside the history
+    // feature, so no other feature file names the new handler.
+    // Needles are import-shaped, not bare words: this file's own comments quote the things the fix removed, and a
+    // bare `notesStore` / `v-model:selected` needle counts the EXPLANATION instead of the code (the trap that bit
+    // the first version of these pins — G36's family).
+    expect(count(browseSource, 'onHistorySelected')).toBe(0);
+    expect(count(historyPanelSource, "from '../../stores/")).toBe(0);
   });
 });
 
@@ -537,6 +638,19 @@ describe('the move, as source text (G48: counted with split, never new RegExp)',
     // below is the call shape, not the words (G36 again)
     expect(count(historyDialogSource, "from 'vditor'")).toBe(0);
     expect(historyDialogSource).not.toContain('new Vditor(HISTORY_CONTAINER_ID');
+  });
+
+  it('D-13’s binding: the dialog binds :selected + @update:selected (the notes tables’ shape), not v-model:selected', () => {
+    expect(count(historyDialogSource, 'v-model:selected="')).toBe(0);
+    expect(count(historyDialogSource, ':selected="selectedHistoryEntry"')).toBe(1);
+    expect(count(historyDialogSource, '@update:selected="onHistorySelected"')).toBe(1);
+    expect(count(historyDialogSource, '@row-click="onRowHistorySelect"')).toBe(1);
+    // and the name the template binds is both destructured and returned (G39’s TS18004 trap), and the panel
+    // really exports it
+    expect(count(historyDialogSource, 'onHistorySelected,')).toBe(2); // destructure + return
+    expect(useHistoryPanel({ selectedNote: ref([note('n-1')]), preview: fakePreview() })).toHaveProperty(
+      'onHistorySelected',
+    );
   });
 
   it('no explicit `any` in the new history files, and none in the dialog either (lint now answers 0/0, rule at error)', () => {

@@ -13,7 +13,8 @@
             :columns="noteHistoryColumns"
             row-key="id"
             selection="single"
-            v-model:selected="selectedHistoryEntry"
+            :selected="selectedHistoryEntry"
+            @update:selected="onHistorySelected"
             @row-click="onRowHistorySelect"
           >
             <template v-slot:body-cell-createDate="props">
@@ -44,8 +45,12 @@
    the history feature. The state, the table column, the request and the network-error pair are in
    ./useHistoryPanel.ts; the preview editor (its own `new Vditor(…)`, its toolbar, its theme) is in
    ./useHistoryPreview.ts, which consumes `editorTheme()` from src/features/editor/vditorConfig.ts — the module
-   P4.6 created. Not one binding in the template above changed, and this file's `return { … }` keeps every name
-   the template reads, which is what keeps gotcha G39's `TS18004` from appearing here. The one `any` the lint
+   P4.6 created. Only one binding in the template above changed, and it is a FIX, not part of the move: D-13
+   (docs/P4-LOG.md §4's defect list, user report 2026-10-19) replaced `v-model:selected` with `:selected` +
+   `@update:selected` so the checkbox route goes through the panel's `onHistorySelected` instead of writing
+   Quasar's payload straight onto the ref — see ./useHistoryPanel.ts's D-13 block for what each click now ends as.
+   Not one other binding changed, and this file's `return { … }` keeps every name the template reads (one more,
+   `onHistorySelected`), which is what keeps gotcha G39's `TS18004` from appearing here. The one `any` the lint
    gate still reported (`Browse.vue`'s attachment dialog) is cleared in the same commit, which is what lets
    `@typescript-eslint/no-explicit-any` become `error` (decision D9). */
 import { defineComponent, toRef, PropType, watch } from 'vue';
@@ -99,6 +104,7 @@ export default defineComponent({
       selectedHistoryEntry,
       loadHistory,
       onRowHistorySelect,
+      onHistorySelected,
     } = useHistoryPanel({ selectedNote, preview });
 
     /* `HistoryDialog`'s own `formatShortDate`, kept verbatim instead of switching to src/utils/dateUtils.ts —
@@ -135,10 +141,12 @@ export default defineComponent({
     /* D-2 fix (P4.fix-1), kept exactly as it shipped: the selection checkbox and the row click must converge on
        one path. Before this, only @row-click wrote the preview, so ticking the selection checkbox changed
        `selectedHistoryEntry` and left the preview showing the previous entry.
-       `deep: true` is required: Quasar's QTable mutates the `selected` array in place (push/splice)
-       and emits the *same* array reference, so a shallow watch on the ref never fires.
-       `useHistory.test.ts` asserts this watcher is still here and still on `selectedHistoryEntry` — dropping it
-       silently re-opens D-2 (docs/P4-LOG.md §1, `P4.fix-1` + `P4.5a`). The only word that changed below is
+       `deep: true` is required by the rule P4.fix-1 recorded: Quasar's QTable mutates the `selected` array in
+       place (push/splice) and re-emits the same reference, so a shallow watch on the ref never fires.
+       After D-13 this dialog's own writes replace the array, so the watcher also fires on identity — which makes
+       `deep: true` belt-and-braces HERE, and it is kept anyway because it is the pinned P4.fix-1 rule and
+       dropping it is how D-2 silently re-opens. `useHistory.test.ts` asserts it is still present, still on
+       `selectedHistoryEntry`, still deep. The only word that changed below is
        `vditorHistoryInstance.value?.setValue(…)` -> `setPreviewContent(…)`, the preview composable's own name
        for the same `setValue` call. */
     watch(
@@ -166,6 +174,7 @@ export default defineComponent({
       formatShortDate,
       selectedHistoryEntry,
       onRowHistorySelect,
+      onHistorySelected,
       closeDialogHistory,
       historyDialogVisible,
       updateDarkMode,

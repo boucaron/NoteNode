@@ -52,9 +52,10 @@ export function useHistoryPanel(deps: HistoryPanelDeps) {
     },
   ]);
 
-  /** `HistoryDialog`'s `selectedHistoryEntry` — the QTable selection of the history table (`selection="single"`,
-   *  `row-key="id"`). The `P4.fix-1` `{ deep: true }` watcher in the dialog watches THIS ref: QTable mutates the
-   *  `selected` array in place and re-emits the same reference, so the row objects are what carry the change. */
+  /** `HistoryDialog`'s `selectedHistoryEntry` — the ONE selection state of the history table
+   *  (`selection="single"`, `row-key="id"`, and since D-13 bound as `:selected` + `@update:selected`). The
+   *  `P4.fix-1` `{ deep: true }` watcher in the dialog watches THIS ref, and after D-13 it is also the single
+   *  place both click routes write. */
   const selectedHistoryEntry = ref<NoteHistory[]>([]); // Object to store selected note history key
   const historyEntries = ref<NoteHistory[]>([]);
 
@@ -120,15 +121,69 @@ export function useHistoryPanel(deps: HistoryPanelDeps) {
     }, 100);
   };
 
-  /** `HistoryDialog`'s `onRowHistorySelect`, body unchanged — a row click in the history table writes that
-   *  entry's content straight into the preview (`index` is QTable's argument, unused, as it was). */
+  /* ------------------------------------------------------------------ *
+   * D-13 (docs/P4-LOG.md §4's defect list, user report 2026-10-19): a row click in the HISTORY table used to
+   * write the preview only. QTable emits `rowClick` and never touches the selection of its own (measured twice:
+   * `QTable.js:553-557` is an emit only, and the §F.6 probe case G — `onRowClick` supplied -> `cursor-pointer`
+   * rises and NOTHING is marked), so clicking a history row changed the preview and left that row UN-TICKED —
+   * which is what the user reported as "the selection checkbox should be always enabled": the box was never
+   * disabled (`use-field.js:118` derives `editable` from `disable`/`readonly`, and `QTable.js:532` passes
+   * NEITHER to the box it renders; the §F.6 probe finds no ` disabled` / `aria-disabled` in any state), it was
+   * simply never reached by the path the user was clicking. The fix is the selection write, not a CSS change.
+   *
+   * THE RULE THIS INSTALLS: in this dialog every click route — the row or its checkbox — ends with THAT row
+   * being the selection, single selection, exactly one tick. `selectedHistoryEntry` is the only selection state
+   * and both routes write it, so the two routes are one path (the `P4.fix-1` convergence, extended to the row).
+   *
+   * RUNG (G46): "writing this ref makes the tick render" is a props -> rendered-DOM claim and it was measured
+   * with §F.6 (`logs/p47_d13_probe.txt` case B/C): `selected=[row]` renders 1 `q-checkbox__inner--truthy`,
+   * `aria-checked="true"` and `<tr class="selected cursor-pointer">`, matched by ROW KEY, not object identity.
+   * What the probe cannot show is a click causing the write — that is a unit test (below) plus the browser check.
+   * ------------------------------------------------------------------ */
+
+  /** The ONE write both click routes converge on. The selection write is the new half; the preview write is the
+   *  shipped one, kept in place so a row click still updates the preview synchronously instead of depending on
+   *  the dialog's watcher flush. That watcher then fires on this very write and applies the same content again
+   *  (plus `updateDarkMode`) — the same string twice into the same preview, recorded rather than optimised away
+   *  (D18: a fix commit fixes one thing). */
+  const selectHistoryRow = (row: NoteHistory) => {
+    // Single selection: replacing the array IS the tick, and it is also the un-tick of whatever was ticked.
+    selectedHistoryEntry.value = [row];
+
+    // Update content
+    preview.setPreviewContent(row.content);
+  };
+
+  /** `HistoryDialog`'s `onRowHistorySelect`, log lines unchanged, plus D-13's selection write. */
   const onRowHistorySelect = (_evt: Event, row: NoteHistory, index: number) => {
     console.log('onRowHistorySelect row =', row, 'index =', index);
 
     console.log('onRowHistorySelect = ' + JSON.stringify(row));
 
-    // Update content
-    preview.setPreviewContent(row.content);
+    selectHistoryRow(row);
+  };
+
+  /** D-13's checkbox half, and the reason the dialog stopped using `v-model:selected`: writing the payload
+   *  straight onto the ref was what made QTable's own un-toggle (clicking the already-ticked row emits `[]` —
+   *  `table-row-selection.js` `updateSelection`, single selection: `added ? rows : []`) reach the table as "no
+   *  row is selected". Here the selection is a PICKER, not a multi-select, so an empty payload re-asserts the
+   *  row that was just clicked instead of emptying the table. That is a deliberate deviation from the NOTES
+   *  table's rule, where an empty payload IS an un-tick and must stay one (`P4.5a`, D-5: a guard there would ask
+   *  the user to discard their edits in order to deselect). The binding shape is the one both notes tables
+   *  already use: `:selected` + `@update:selected` (`DesktopLayout.vue` / `MobileLayout.vue`). */
+  const onHistorySelected = (selection: readonly NoteHistory[]) => {
+    const row =
+      selection.length > 0
+        ? selection[selection.length - 1]
+        : selectedHistoryEntry.value[selectedHistoryEntry.value.length - 1];
+
+    if (row === undefined) {
+      // Nothing was selected before and nothing is proposed: there is no row to select, and inventing one is
+      // not this dialog's business (D21's rule: make the path coherent, do not invent user-facing behaviour).
+      return;
+    }
+
+    selectHistoryRow(row);
   };
 
   return {
@@ -139,5 +194,6 @@ export function useHistoryPanel(deps: HistoryPanelDeps) {
     selectedHistoryEntry,
     loadHistory,
     onRowHistorySelect,
+    onHistorySelected,
   };
 }
