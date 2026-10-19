@@ -165,7 +165,11 @@
 </template>
 
 <script lang="ts">
-import { defineComponent, ref, onMounted, onUnmounted } from 'vue';
+import { defineComponent, ref, onMounted } from 'vue';
+// P4.8: `onUnmounted` left this file with the `keydown` listener it removed -
+// src/features/navigation/useShortcuts.ts now owns both hooks. `onMounted` stays: it is the hook that calls
+// `handleRefresh()`, and its position is what keeps the listener attached AFTER the tree load (see the call
+// site at the bottom of this setup).
 
 /* 📌 Quasar Component Imports (auto-import works too if enabled) */
 // Only the Quasar components this file's own template actually renders are imported
@@ -203,6 +207,11 @@ import { useMenu } from '../features/ui/useMenu';
    src/features/navigation/useLayoutPanels.ts, and `isDark`'s single source is src/stores/uiStore.ts.
    Quasar's `Dark` plugin moved with the handlers it was called from (see the import above). */
 import { useLayoutPanels } from '../features/navigation/useLayoutPanels';
+/* 📌 P4.8 (docs/P4-PLAN.md §E.1): the keyboard shortcuts - the Alt-only clipboard rule (G37), the AltGr guard,
+   the app-hotkey switch (`Alt+N / D / R / X / C / V / W`), the `F2` rename and the single `keydown` listener -
+   moved to src/features/navigation/useShortcuts.ts. The CALL is not here: it sits at the bottom of this setup,
+   after the `onMounted` below is registered, so the mount order the two inline statements had is unchanged. */
+import { useShortcuts } from '../features/navigation/useShortcuts';
 /* 📌 P4.4: the tree and the notes list - `treeData` / `nodeMap` / `nodeSelected` / `selectedKey` /
    `notesData` / `selectedNote`, the move-note copy of the tree, and the tree surgery the handlers used to
    do by hand - moved to src/stores/treeStore.ts + src/stores/notesStore.ts, with the pure tree operations
@@ -466,12 +475,12 @@ export default defineComponent({
     // (the old notifySuccess/notifyError examples are gone - every real call site uses
     //  Notify.create directly, see lines ~986/~1060/~1243/~1263)
 
-    const handleCopy = () => console.log('Copy action triggered!');
-    const handlePaste = () => console.log('Paste action triggered!');
-    const handleCut = () => console.log('Cut action triggered!');
-    // P3.3: these three stay exactly as they were - console stubs - but their keyboard binding
-    // became Alt-only, so macOS Cmd+X / Cmd+C / Cmd+V reach the editor instead of being swallowed
-    // here (see handleKeyDown). Implementing the real note clipboard is P5/P8 work.
+    // P4.8: the three clipboard stubs and the whole `handleKeyDown` switch that used to sit between here and the
+    // lifecycle hooks below left with the keyboard - src/features/navigation/useShortcuts.ts. The three names are
+    // destructured from it at the bottom of this setup and are still what the menu's `cutNote` / `copyNote` /
+    // `pasteNote` thunks call (the P4.1 idiom: the menu is built near the top, a handler is looked up only when
+    // an item is clicked), and they are still listed in the `return {…}` block - no name is dropped anywhere, which
+    // is how G39's `TS18004` stays avoided. They are still `console.log` stubs, still not a clipboard (P5/P8).
 
     // Font scale and day/night mode (P4.2): moved unchanged to useLayoutPanels - the three font handlers
     // with their floor and their guard, the day/night handlers with the Quasar theme call (that is the
@@ -489,73 +498,18 @@ export default defineComponent({
     // P4.7: `handleHistory` moved to src/features/history/useHistory.ts (same name, same body) and is
     // destructured further down - both layouts emit `@history` and this file still answers it.
 
-    const handleKeyDown = (event: KeyboardEvent) => {
-      const key = event.key.toLowerCase();
+    // P4.8: `handleKeyDown` (the `clipboardKey` test, the Alt-only return, the `appHotkey` test with its
+    // `ctrlKey` exclusion, the seven cases and the `F2` tail) is `src/features/navigation/useShortcuts.ts`'s, byte
+    // for byte. What this file supplies is the four note handlers its switch used to reach by closure - passed as
+    // deps at the bottom of this setup - and the fact that the composable is mounted exactly once here.
 
-      // P3.3 macOS fix: the clipboard keys are not captured here any more. The test used to be
-      // "event.altKey || event.metaKey" for every case, so on macOS Cmd+X / Cmd+C / Cmd+V landed
-      // in this switch, called preventDefault() and ran the app's Cut/Copy/Paste - which are
-      // console stubs. A Mac user therefore could not cut, copy or paste text inside the Vditor
-      // editor at all: the keys were eaten on the way to the editor. Cmd/Ctrl + X/C/V now pass
-      // through untouched (the editor and the browser get them), while the app's own note-clipboard
-      // hotkeys stay Alt-only: Alt+X / Alt+C / Alt+V.
-      const clipboardKey = key === 'x' || key === 'c' || key === 'v';
-      if (clipboardKey && !event.altKey) {
-        return; // Cmd+C / Cmd+V / Cmd+X, Ctrl+C / Ctrl+V / Ctrl+X: editor + browser business
-      }
-
-      // ctrlKey is excluded so an AltGr compose key (which reports ctrlKey AND altKey) cannot
-      // fire an app hotkey by accident; alt+meta combos keep working exactly as before.
-      const appHotkey = (event.altKey || event.metaKey) && !event.ctrlKey;
-
-      if (appHotkey) {
-        switch (key) {
-          case 'n': // Alt+N
-            handleNewNote();
-            event.preventDefault();
-            break;
-          case 'c': // Alt+C only - Cmd+C / Ctrl+C are left to the editor above
-            handleCopy();
-            event.preventDefault();
-            break;
-          case 'v': // Alt+V only - Cmd+V / Ctrl+V are left to the editor above
-            handlePaste();
-            event.preventDefault();
-            break;
-          case 'd': // Alt+D
-            handleDeleteNote();
-            event.preventDefault();
-            break;
-          case 'x': // Alt+X only - Cmd+X / Ctrl+X are left to the editor above
-            handleCut();
-            event.preventDefault();
-            break;
-          case 'r': // Alt+R
-            handleRenameNote();
-            event.preventDefault();
-            break;
-          case 'w': // Alt+W
-            handleSaveNote();
-            event.preventDefault();
-            break;
-        }
-      } else {
-        if (event.key === 'F2') {
-          // F2 for Renaming
-          handleRenameNote();
-          event.preventDefault();
-        }
-      }
-    };
-
-    onUnmounted(() => {
-      window.removeEventListener('keydown', handleKeyDown);
-    });
-
+    // P4.8: the `removeEventListener` / `addEventListener` pair that bracketed this hook is in that composable
+    // too (one registration, one removal, the SAME function object). The order is unchanged: `handleRefresh()`
+    // still runs first, and Vue runs mounted hooks in registration order, so the `keydown` listener is still
+    // attached after the tree load - which is why `useShortcuts` is called at the END of this setup, not at the
+    // top where the other composables are.
     onMounted(() => {
       handleRefresh();
-
-      window.addEventListener('keydown', handleKeyDown);
     });
 
     const loadNodeNodes = async () => {
@@ -833,6 +787,20 @@ export default defineComponent({
     } = useNodeDialogs({
       treeStore,
       showNetworkError: showNetworkErrorDialog,
+    });
+
+    /* 📌 P4.8 (docs/P4-PLAN.md §E.1): the keyboard, mounted ONCE. Called HERE - after `onMounted(handleRefresh)`
+       above has been registered and after every handler it reaches exists - so the `keydown` listener is attached
+       where it used to be attached (mounted hooks run in registration order) and the four deps are initialised
+       values, not thunks. The switch itself is unchanged: `Alt+N / D / R / X / C / V / W`, `F2`, the Alt-only
+       clipboard rule (G37) and the AltGr guard all live in that file. `handleCut` / `handleCopy` / `handlePaste`
+       come back out under their own names, because the menu thunks above and the `return {…}` block below both
+       still name them. */
+    const { handleCut, handleCopy, handlePaste } = useShortcuts({
+      newNote: handleNewNote,
+      deleteNote: handleDeleteNote,
+      renameNote: handleRenameNote,
+      saveNote: handleSaveNote,
     });
 
     return {
