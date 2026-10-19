@@ -6,7 +6,7 @@ import type { Note } from '../../models/Note';
 // left the view" is a claim about SOURCE TEXT, and `P4.6` is exactly the kind of move every gate stays green
 // through — the request moved to `NoteService`, the mount moved to the composable, and none of that is visible
 // to typecheck / lint / build / format:check / the backend capture pair.
-import browseSource from '../../views/Browse.vue?raw';
+import browseSource from '../../views/BrowseView.vue?raw'; // P4 collapse (D24): the view is BrowseView.vue now
 import markdownEditorSource from './useMarkdownEditor?raw';
 import vditorConfigSource from './vditorConfig?raw';
 import editorStoreSource from '../../stores/editorStore?raw';

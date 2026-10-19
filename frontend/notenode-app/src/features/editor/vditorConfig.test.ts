@@ -22,7 +22,7 @@ import {
 // Vite `?raw` imports (the `src/api/client.test.ts` pattern, no `node:fs` — this project has no @types/node):
 // "the two duplicated toolbar arrays became ONE file" is a claim about source text, so the text IS the evidence.
 import vditorConfigSource from './vditorConfig?raw';
-import browseSource from '../../views/Browse.vue?raw';
+import browseSource from '../../views/BrowseView.vue?raw'; // P4 collapse (D24): the view is BrowseView.vue now
 
 /*
  * P4.6 — why this test exists.

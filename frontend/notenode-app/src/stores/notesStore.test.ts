@@ -5,7 +5,7 @@ import { useNotesStore } from './notesStore';
 import type { Note } from '../models/Note';
 // Vite `?raw` (the src/api/client.test.ts pattern): half of D-5 is a TEMPLATE question — which two bindings
 // write the selection — and the source text is what answers it.
-import browseSource from '../views/Browse.vue?raw';
+import browseSource from '../views/BrowseView.vue?raw'; // P4 collapse (D24): the view is BrowseView.vue now
 import desktopLayoutSource from '../components/DesktopLayout.vue?raw';
 import mobileLayoutSource from '../components/MobileLayout.vue?raw';
 

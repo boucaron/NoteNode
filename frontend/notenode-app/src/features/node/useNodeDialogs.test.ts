@@ -9,7 +9,7 @@ import { useTreeStore } from '../../stores/treeStore';
 import nodeDialogsSource from './useNodeDialogs?raw';
 import newNodeHalfSource from './useNewNodeDialog?raw';
 import selectedHalfSource from './useNodeRenameAndDeleteDialogs?raw';
-import browseSource from '../../views/Browse.vue?raw';
+import browseSource from '../../views/BrowseView.vue?raw'; // P4 collapse (D24): the view is BrowseView.vue now
 
 /*
  * P4.5b — what this file pins now that the node dialogs live in two halves.

@@ -12,7 +12,7 @@ import type { NoteNode } from '../models/NoteNode';
 // project has no @types/node and tsconfig.app.json is a DOM config.
 import apiClientSource from './client?raw';
 import noteServiceSource from './endpoints/noteService?raw';
-import browseSource from '../views/Browse.vue?raw';
+import browseSource from '../views/BrowseView.vue?raw'; // P4 collapse (D24): the view is BrowseView.vue now
 // P4.7 (docs/P4-PLAN.md §E.1's `P4.7` row): both dialogs are `git mv`-ed into the feature folders they now
 // belong to, and the state / request / preview `HistoryDialog.vue` and `Browse.vue` owned became four
 // composables. Re-pointed (never softened): the path changed because the FILES moved, and the axios pin below

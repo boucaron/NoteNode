@@ -283,7 +283,7 @@ import { NodeService } from '../api/endpoints/nodeService.ts';
 // feature owns the list, this file only asks for the dialog to open.
 
 export default defineComponent({
-  name: 'Browse',
+  name: 'BrowseView',
   components: {
     QBtn,
     QDrawer,

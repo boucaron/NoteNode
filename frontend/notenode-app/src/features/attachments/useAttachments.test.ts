@@ -9,7 +9,7 @@ import type { NoteAttachment } from '../../models/NoteAttachment';
 // decisions below, which are driven through the real composable.
 import attachmentsSource from './useAttachments?raw';
 import attachmentDialogSource from './AttachmentDialog.vue?raw';
-import browseSource from '../../views/Browse.vue?raw';
+import browseSource from '../../views/BrowseView.vue?raw'; // P4 collapse (D24): the view is BrowseView.vue now
 
 /*
  * P4.7 — why this file exists, and on which rung each claim stands (gotcha **G46**).

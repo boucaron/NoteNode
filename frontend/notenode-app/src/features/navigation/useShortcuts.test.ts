@@ -4,7 +4,7 @@ import { useShortcuts, type ShortcutDeps } from './useShortcuts';
 // Vite `?raw` imports (the pattern `src/api/client.test.ts` set in P4.0e): the source text of the view this
 // step emptied and of the composable that now owns the keyboard IS the evidence, and it is the only rung that
 // can pin the SHAPE of the move (which file holds the listener, whether a name was dropped from the view).
-import browseSource from '../../views/Browse.vue?raw';
+import browseSource from '../../views/BrowseView.vue?raw'; // P4 collapse (D24): the view is BrowseView.vue now
 import shortcutsSource from './useShortcuts?raw';
 
 /*

@@ -2,7 +2,7 @@ import { createRouter, createWebHistory } from 'vue-router';
 import { apiClient } from '../api/client';
 
 import Home from '../views/Home.vue';
-import Browse from '../views/Browse.vue';
+import BrowseView from '../views/BrowseView.vue';
 import HelpPage from '../views/HelpPage.vue';
 import NotFoundPage from '../views/NotFoundPage.vue';
 
@@ -23,7 +23,7 @@ const routes = [
   {
     path: '/browse',
     name: 'browse',
-    component: Browse,
+    component: BrowseView,
     meta: { requiresAuth: true },
   },
   { path: '/:catchAll(.*)', name: 'NotFound', component: NotFoundPage },

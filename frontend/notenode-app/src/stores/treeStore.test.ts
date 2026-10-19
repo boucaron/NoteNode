@@ -6,7 +6,7 @@ import type { NoteNode } from '../models/NoteNode';
 import type { AppTreeNode } from '../models/TreeNode';
 // Vite `?raw` imports (the pattern src/api/client.test.ts and useSearch.test.ts established): for D-1 the
 // question is which array each view is handed, and the source text is what answers it. No `node:fs`.
-import browseSource from '../views/Browse.vue?raw';
+import browseSource from '../views/BrowseView.vue?raw'; // P4 collapse (D24): the view is BrowseView.vue now
 // P4.5: the Move-note dialog and the Rename-node dialog moved with the handlers that drive them
 // (src/features/note/ and src/features/node/), and the prefill line this file pins for **D-12** moved with
 // its handler into src/features/node/useNodeDialogs.ts. Only the import paths follow the move; the assertions

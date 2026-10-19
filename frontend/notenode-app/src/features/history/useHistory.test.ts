@@ -22,7 +22,7 @@ import useHistorySource from './useHistory?raw';
 import historyPanelSource from './useHistoryPanel?raw';
 import historyPreviewSource from './useHistoryPreview?raw';
 import historyDialogSource from './HistoryDialog.vue?raw';
-import browseSource from '../../views/Browse.vue?raw';
+import browseSource from '../../views/BrowseView.vue?raw'; // P4 collapse (D24): the view is BrowseView.vue now
 
 /*
  * P4.7 — why this file exists, and on which rung each claim stands (gotcha **G46**).

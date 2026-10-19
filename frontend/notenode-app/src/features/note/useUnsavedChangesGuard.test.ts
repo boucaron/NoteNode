@@ -5,7 +5,7 @@ import { useUnsavedChangesGuard, type QuasarApi } from './useUnsavedChangesGuard
 // the claim `P4.5` makes about `D-5`'s root cause, and source text is what answers it. No `node:fs` — this
 // project has no @types/node.
 import useSearchSource from '../search/useSearch?raw';
-import browseSource from '../../views/Browse.vue?raw';
+import browseSource from '../../views/BrowseView.vue?raw'; // P4 collapse (D24): the view is BrowseView.vue now
 import noteDialogsSource from './useNoteDialogs?raw';
 // P4.5b (decision D23): the note dialogs split into two halves of the same folder, so the guard's owners are
 // now three files - the composer that still declares the `guard` dep, and the half that actually calls it.
@@ -236,7 +236,7 @@ describe('one copy, three call sites (the D-5 root cause, pinned as source text)
     // Every former owner of the copy is proven empty of it. `P4.3` moved one of the three copies out of
     // Browse.vue verbatim; `P4.5` replaced it, `P4.5`'s own two files included.
     for (const [name, source] of [
-      ['views/Browse.vue', browseSource],
+      ['views/BrowseView.vue', browseSource],
       ['features/search/useSearch.ts', useSearchSource],
       ['features/note/useNoteDialogs.ts', noteDialogsSource],
       ['features/note/useNoteRenameAndMoveDialogs.ts', noteEditHalfSource],

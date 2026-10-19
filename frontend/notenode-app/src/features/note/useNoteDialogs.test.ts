@@ -13,7 +13,7 @@ import type { Note } from '../../models/Note';
 import noteDialogsSource from './useNoteDialogs?raw';
 import noteEditHalfSource from './useNoteRenameAndMoveDialogs?raw';
 import noteRowSetHalfSource from './useNoteNewAndDeleteDialogs?raw';
-import browseSource from '../../views/Browse.vue?raw';
+import browseSource from '../../views/BrowseView.vue?raw'; // P4 collapse (D24): the view is BrowseView.vue now
 
 /*
  * P4.5b — what this file pins now that the dialogs live in two halves.

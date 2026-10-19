@@ -15,7 +15,7 @@ import {
 import { useUnsavedChangesGuard, type QuasarApi } from '../note/useUnsavedChangesGuard';
 // Vite `?raw` imports (the pattern `src/api/client.test.ts` and `useLayoutPanels.test.ts` established):
 // the source text of the file P4.3 emptied IS the evidence. No `node:fs` - no @types/node in this project.
-import browseSource from '../../views/Browse.vue?raw';
+import browseSource from '../../views/BrowseView.vue?raw'; // P4 collapse (D24): the view is BrowseView.vue now
 import searchBarSource from '../../components/SearchBar.vue?raw';
 import useSearchSource from './useSearch?raw';
 import noteServiceSource from '../../api/endpoints/noteService?raw';

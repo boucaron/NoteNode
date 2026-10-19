@@ -6,7 +6,7 @@ import { useEditorStore } from './editorStore';
 import type { Note } from '../models/Note';
 // Vite `?raw` (the `src/api/client.test.ts` pattern, no `node:fs` — no @types/node in this project): that the
 // two editor values LEFT `Browse.vue` and that this store holds STATE ONLY are both claims about source text.
-import browseSource from '../views/Browse.vue?raw';
+import browseSource from '../views/BrowseView.vue?raw'; // P4 collapse (D24): the view is BrowseView.vue now
 import editorStoreSource from './editorStore?raw';
 import markdownEditorSource from '../features/editor/useMarkdownEditor?raw';
 

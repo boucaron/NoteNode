@@ -16,7 +16,7 @@ import {
 // Vite `?raw` imports (same pattern src/api/client.test.ts established in P4.0e): the source text of
 // the file P4.2 emptied and the file that now owns the flag IS the evidence. No `node:fs` - this
 // project has no @types/node.
-import browseSource from '../../views/Browse.vue?raw';
+import browseSource from '../../views/BrowseView.vue?raw'; // P4 collapse (D24): the view is BrowseView.vue now
 import uiStoreSource from '../../stores/uiStore?raw';
 import historyDialogSource from '../../features/history/HistoryDialog.vue?raw';
 import layoutPanelsSource from './useLayoutPanels?raw';
