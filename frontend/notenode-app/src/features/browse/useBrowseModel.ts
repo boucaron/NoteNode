@@ -1,4 +1,4 @@
-import { ref, type Ref } from 'vue';
+import { ref, type ComputedRef, type Ref, type UnwrapNestedRefs } from 'vue';
 
 // Quasar's column descriptor type (types/api/qtable.d.ts). It travelled with the array below - it is the reason
 // `align: 'left'` stays a literal instead of widening to `string`.
@@ -6,6 +6,8 @@ import type { QTableColumn } from 'quasar';
 
 import { useUserStore } from '../../stores/userStore';
 import type { Note } from '../../models/Note';
+import type { MenuGroup } from '../../models/MenuModel';
+import type { SuggestionItem } from '../../models/SuggestionItem';
 
 /**
  * P4.collapse-2b (docs/P4-PLAN.md sec E.1 "final, parts 2b+") - the Browse MODEL, the boundary decision **D26**
@@ -40,6 +42,14 @@ import type { Note } from '../../models/Note';
  * What this file does NOT do yet: create the `reactive` wrapper. `reactive()` is what unwraps the refs on property
  * access (`model.x = $event` writes through), and it is built where the model is first CONSUMED - the first new
  * component of D25, in the next step - so this step ships no unused object.
+ *
+ * `P4.collapse-2c` grew the boundary by TEN names, and grew it by DEPS, not by declarations (decision D26 rule 2):
+ * the first D25 component - `src/components/BrowseChrome.vue`, the chrome `2-57` - binds four names
+ * `useLayoutPanels` owns, one `useMenu` owns and five `useSearch` owns. None of them is declared here. The view
+ * hands the three composables' own outputs in through `BrowseModelDeps` and this function passes them on BY
+ * REFERENCE, so `model.searchQuery` and `searchQuery` are the same ref, and the ref count this file declares stays
+ * five. That is also why the call moved DOWN the view's `setup()`: a facade cannot hand out what its caller has not
+ * built yet.
  */
 export interface BrowseModel {
   /** `AboutDialog`'s `:user` prop - the one string that pair renders. */
@@ -57,9 +67,71 @@ export interface BrowseModel {
   showNetworkErrorDialog: (msg?: string) => void;
   /** The notes table's columns - one array, both layouts (the tree's second copy is D-1, closed in `P4.4`). */
   noteColumns: Ref<QTableColumn[]>;
+
+  /* --- the ten names `P4.collapse-2c`'s chrome binds, arrived as deps and passed on by reference (D26 rule 2). ---
+     The four below are `src/features/navigation/useLayoutPanels.ts`'s (`P4.2` owns them): the mobile drawer's open
+     flag - written twice, by the `lt-md` toggle button AND by the `q-drawer` itself -, the sidebar toggle, the mode
+     chip's label and the AI panel toggle. */
+  /** Written by BOTH chrome surfaces: `@click="model.mobileMenuOpen = !model.mobileMenuOpen"` and the drawer's own
+   *  `v-model`. It is one flag, not a copy per surface. */
+  mobileMenuOpen: Ref<boolean>;
+  /** The `menu` button's handler (`toggleSidebar`, `useLayoutPanels.ts:130`): desktop flips the sidebar, mobile
+   *  cycles `mobileMode` - the reason the label below is a computed and not a boolean. */
+  toggleSidebar: () => void;
+  /** The `q-chip` label - Desktop / Tree / Editor / AI. Computed because it is DERIVED (`modeLabelFor(isMobile,
+   *  mobileMode)` in `useLayoutPanels.ts`), and a derived name has one owner, not a re-declaration per component. */
+  modeLabel: ComputedRef<string>;
+  /** The `gt-sm` lightbulb button's handler. */
+  toggleAssistant: () => void;
+  /** `useMenu`'s 19 grouped entries (`src/features/ui/useMenu.ts`, `P4.1`), rendered twice by `MenuList.vue` -
+   *  `variant="bar"` in the toolbar, `variant="drawer"` in the drawer. */
+  modelItems: Ref<MenuGroup[]>;
+  /** `SearchBar.vue`'s `v-model` - the typed text, still the parent's (`SearchBar.vue`'s own `picked` ref is its
+   *  `q-select` model, not the query). Written through the proxy by `v-model`'s `update:modelValue`. */
+  searchQuery: Ref<string>;
+  /** `SearchBar.vue`'s `:filtered-suggestions` - the merged tree + FTS list `useSearch` builds. */
+  filteredSuggestions: Ref<SuggestionItem[]>;
+  /** `SearchBar.vue`'s `:get-icon` - the bound `iconForSuggestion` (D-6: the parent owns the options, the renderer
+   *  only draws them). */
+  getIcon: (item: SuggestionItem) => string;
+  /** `SearchBar.vue`'s `@search` handler - takes no argument of its own, the payload the renderer emits is simply
+   *  not read (the shipped shape). */
+  onAutocompleteSearch: () => Promise<void>;
+  /** `SearchBar.vue`'s `@select` handler - one body for a picked node, an already-loaded note and an FTS note that
+   *  needs its owning node loaded first (`useSearch.ts`, P4-PLAN sec E.1 "the FTS flow stays one function"). */
+  onAutocompleteSelect: (value: SuggestionItem | null) => Promise<void>;
 }
 
-export function useBrowseModel(): BrowseModel {
+/**
+ * What the view hands this facade (decision **D26** rule 2 in its measurable form): the chrome's ten names come from
+ * the three composables that ALREADY own them - `useLayoutPanels`, `useMenu`, `useSearch` - and this file passes
+ * them on, by reference, without declaring one ref or one handler of its own. `useBrowseModel.test.ts` pins that
+ * identity (`model.searchQuery === deps.searchQuery`, ...), because "no second source of truth" is a claim about
+ * object identity, and identity is measurable.
+ */
+export interface BrowseModelDeps {
+  mobileMenuOpen: Ref<boolean>;
+  toggleSidebar: () => void;
+  modeLabel: ComputedRef<string>;
+  toggleAssistant: () => void;
+  modelItems: Ref<MenuGroup[]>;
+  searchQuery: Ref<string>;
+  filteredSuggestions: Ref<SuggestionItem[]>;
+  getIcon: (item: SuggestionItem) => string;
+  onAutocompleteSearch: () => Promise<void>;
+  onAutocompleteSelect: (value: SuggestionItem | null) => Promise<void>;
+}
+
+/**
+ * What a D25 component RECEIVES (decision **D26** option 1: ONE `reactive` model prop, not forty explicit props).
+ * `reactive(browseModel)` - built in `BrowseView.vue`, where the model is first consumed - produces exactly this
+ * type: the same members with the refs unwrapped, so `model.modeLabel` reads the value and
+ * `model.searchQuery = $event` writes onto the ref `useSearch` owns. It is a VIEW of the same state, never a copy:
+ * `toRaw(model)` is the object `useBrowseModel` returned (`useBrowseModel.test.ts` pins that identity).
+ */
+export type ReactiveBrowseModel = UnwrapNestedRefs<BrowseModel>;
+
+export function useBrowseModel(deps: BrowseModelDeps): BrowseModel {
   const user = ref('');
   const aboutDialogVisible = ref(false);
 
@@ -108,5 +180,20 @@ export function useBrowseModel(): BrowseModel {
     networkErrorDialogMessage,
     showNetworkErrorDialog,
     noteColumns,
+    // The chrome's ten names are passed on BY REFERENCE: each one is the very object this function was called
+    // with, never a fresh declaration made here. Five refs are declared above and no more, whichever component
+    // asks for more names - that is decision D26's "no new refs, no second source of truth". G50: this comment
+    // deliberately does NOT spell the needles `useBrowseModel.test.ts` counts in this body (four bare refs, one
+    // typed ref, ten hand-offs), because writing them here is what made the counted body answer 11 and 5.
+    mobileMenuOpen: deps.mobileMenuOpen,
+    toggleSidebar: deps.toggleSidebar,
+    modeLabel: deps.modeLabel,
+    toggleAssistant: deps.toggleAssistant,
+    modelItems: deps.modelItems,
+    searchQuery: deps.searchQuery,
+    filteredSuggestions: deps.filteredSuggestions,
+    getIcon: deps.getIcon,
+    onAutocompleteSearch: deps.onAutocompleteSearch,
+    onAutocompleteSelect: deps.onAutocompleteSelect,
   };
 }

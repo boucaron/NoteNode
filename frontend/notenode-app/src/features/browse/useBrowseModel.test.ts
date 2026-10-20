@@ -1,10 +1,12 @@
 import { describe, it, expect, beforeEach, afterEach, vi, type Mock } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
-import { reactive, toRaw } from 'vue';
+import { computed, reactive, ref, toRaw } from 'vue';
 
-import { useBrowseModel } from './useBrowseModel';
+import { useBrowseModel, type BrowseModelDeps } from './useBrowseModel';
 import { useUserStore } from '../../stores/userStore';
 import type { Note } from '../../models/Note';
+import type { MenuGroup } from '../../models/MenuModel';
+import type { SuggestionItem } from '../../models/SuggestionItem';
 
 // Vite `?raw` imports (the pattern src/api/client.test.ts set in P4.0e): which file declares which ref is a claim
 // about source text, and only source text answers it.
@@ -34,9 +36,17 @@ import modelSource from './useBrowseModel?raw';
  * GOTCHA **G50** governs every count below: both files' header comments NAME the very things these tests look for.
  * Needles are therefore declaration-shaped or import-shaped, counts are taken with `split` (G48: a literal carrying
  * `$` `(` `)` matches nothing when built into a `RegExp`), and the composable's own CODE is sliced off its header
- * before it is counted. The `reactive()` wrapper decision D26 names is NOT created by the shipped file - it is
- * built where the model is first consumed, in the next step - so the wrapper test below composes it the way that
- * component will, and says out loud (G46) which rung that evidence stands on.
+ * before it is counted.
+ *
+ * `P4.collapse-2c` changed this file in three ways and softened none of them: the composable now TAKES deps, so the
+ * test hands it stand-ins for the three composables the view really calls (sec 4 pins the identity that makes that
+ * honest - the facade returns THE OBJECTS IT WAS GIVEN, so in the app it returns `useSearch`'s own ref); the
+ * `reactive()` wrapper decision D26 names IS now built in the view, and the wrapper tests below are the same ones,
+ * extended to the chrome's names, because `model.searchQuery = $event` in `BrowseChrome.vue` rests on exactly that
+ * write-through; and the shape section re-points its own needles to the new call site. Nothing was deleted on the
+ * way (re-point or record, never delete). The rung is unchanged and still named out loud (G46): this composes the
+ * wrapper, it does not mount a component - no component-mounting harness exists in this project - so the mounted-and-
+ * reacting half of `2c` is carried by the browser check the step asked for before its commit and by Stage 6's walk.
  */
 
 const count = (source: string, needle: string) => source.split(needle).length - 1;
@@ -48,9 +58,19 @@ const modelBody = modelSource.slice(modelSource.indexOf('export function useBrow
 const returnStart = browseSource.indexOf('    return {');
 const browseReturnBlock = browseSource.slice(returnStart, browseSource.indexOf('\n    };', returnStart));
 
-/** The CALL, sliced out of the view (the view's comments name the same seven members, G50). */
-const callStart = browseSource.indexOf('const {\n      user,\n');
-const modelCall = browseSource.slice(callStart, browseSource.indexOf('} = useBrowseModel();', callStart));
+/** The CALL, sliced out of the view (the view's comments name the same members, G50). Since `P4.collapse-2c` the
+ *  call takes an argument, so it is sliced from its own opening line to its own closing `});`. */
+const modelCall = browseSource.slice(
+  browseSource.indexOf('const browseModel = useBrowseModel({'),
+  browseSource.indexOf('});', browseSource.indexOf('const browseModel = useBrowseModel({')),
+);
+
+/** The destructuring of the seven names the VIEW still binds - read out of the raw facade, not out of the
+ *  `reactive` view (destructuring a reactive object hands out unwrapped values). */
+const modelDestructure = browseSource.slice(
+  browseSource.indexOf('const {\n      user,\n'),
+  browseSource.indexOf('} = browseModel;', browseSource.indexOf('const {\n      user,\n')),
+);
 
 const noteRow = (id = 'n-1'): Note => ({
   id,
@@ -62,12 +82,31 @@ const noteRow = (id = 'n-1'): Note => ({
 });
 
 let log: Mock;
+let deps: BrowseModelDeps;
 let model: ReturnType<typeof useBrowseModel>;
+
+/* The chrome's ten names, as `P4.collapse-2c` hands them in. The test builds stand-ins for what `useLayoutPanels`,
+   `useMenu` and `useSearch` own, because the facade has to be driven on its own (this project mounts nothing, G46).
+   The identity pins in sec 4 are what make stand-ins an honest proof of the shipped wiring: the facade hands back
+   THE VERY objects it was given, so in the app it hands back the composables' own refs - never a copy of them. */
+const chromeDeps = (): BrowseModelDeps => ({
+  mobileMenuOpen: ref(false),
+  toggleSidebar: vi.fn(),
+  modeLabel: computed(() => 'Desktop'),
+  toggleAssistant: vi.fn(),
+  modelItems: ref<MenuGroup[]>([]),
+  searchQuery: ref(''),
+  filteredSuggestions: ref<SuggestionItem[]>([]),
+  getIcon: () => 'folder',
+  onAutocompleteSearch: async () => {},
+  onAutocompleteSelect: async () => {},
+});
 
 beforeEach(() => {
   setActivePinia(createPinia());
   log = vi.spyOn(console, 'log').mockImplementation(() => {});
-  model = useBrowseModel();
+  deps = chromeDeps();
+  model = useBrowseModel(deps);
 });
 
 afterEach(() => {
@@ -196,10 +235,19 @@ describe('noteColumns (the notes table the two layouts render)', () => {
 describe('the shape of the move (G50: declaration-shaped and import-shaped needles)', () => {
   it('the view imports the model exactly once and calls it exactly once', () => {
     expect(count(browseSource, "from '../features/browse/useBrowseModel'")).toBe(1);
-    expect(count(browseSource, '} = useBrowseModel();')).toBe(1);
+    // `P4.collapse-2c`: the call has an argument now. One call, one view of it, one prop handed to the chrome.
+    expect(count(browseSource, 'const browseModel = useBrowseModel({')).toBe(1);
+    expect(count(browseSource, '} = useBrowseModel();')).toBe(0);
+    expect(count(browseSource, 'const model = reactive(browseModel);')).toBe(1);
+    expect(count(browseSource, '<BrowseChrome :model="model" />')).toBe(1);
   });
 
   it('the view owns NO state of its own any more: five refs left it, and the model declares exactly those five', () => {
+    /* G50, and how it was answered here. `P4.collapse-2c` added a comment INSIDE the facade's return block that
+       spelled the very needles this test counts (a hand-off written as `deps.x`, and both ref spellings), so the
+       counted body carried its own measurement and the two counts below read 11 and 5 instead of 10 and 4. The
+       NEEDLE is the claim, so the needle stayed exactly as written and the COMMENT moved: the facade now names the
+       test instead of quoting its needles. Nothing here was widened, softened or re-spelled. */
     // Both spellings are counted: the typed one (`ref<QTableColumn[]>([`) does not match the bare `ref(` needle.
     expect(count(browseSource, '= ref(')).toBe(0);
     expect(count(browseSource, '= ref<')).toBe(0);
@@ -246,8 +294,13 @@ describe('the shape of the move (G50: declaration-shaped and import-shaped needl
       'showNetworkErrorDialog,',
       'noteColumns,',
     ]) {
-      expect(count(modelCall, name), name).toBe(1);
+      expect(count(modelDestructure, name), name).toBe(1);
     }
+
+    // The seven come out of `browseModel`, the RAW facade - never out of the `reactive` view, whose property access
+    // unwraps and would hand the `return {...}` block a plain value instead of a ref.
+    expect(count(browseSource, '} = browseModel;')).toBe(1);
+    expect(count(browseSource, '} = model;')).toBe(0);
 
     for (const entry of [
       'user,',
@@ -294,10 +347,92 @@ describe('the shape of the move (G50: declaration-shaped and import-shaped needl
 });
 
 /* ------------------------------------------------------------------ *
+ * 4. The chrome deps `P4.collapse-2c` grew the boundary by: handed in, passed on, never declared.
+ * ------------------------------------------------------------------ */
+
+describe('the ten chrome names (D26 rule 2: the facade passes them on, it does not create them)', () => {
+  // `as const` for the typecheck, not for cosmetics: with a plain `string[]` the two indexings below are
+  // TS7053 (no index signature), and the identity claim this test exists to make would not compile.
+  const chromeNames = [
+    'mobileMenuOpen',
+    'toggleSidebar',
+    'modeLabel',
+    'toggleAssistant',
+    'modelItems',
+    'searchQuery',
+    'filteredSuggestions',
+    'getIcon',
+    'onAutocompleteSearch',
+    'onAutocompleteSelect',
+  ] as const;
+
+  it('every one of them is THE OBJECT THE TEST HANDED IN - identity, not a copy (the D26 "no second source" claim)', () => {
+    for (const name of chromeNames) {
+      expect(model[name], name).toBe(deps[name]);
+    }
+  });
+
+  it('the facade declares NONE of them: five refs total, and every chrome name leaves as `deps.x`', () => {
+    // The counted needle is `deps.` - ten hand-offs, one per chrome name. The comment that used to answer 11 is
+    // recorded in sec 4's first test above; the needle is unchanged.
+    expect(count(modelBody, 'deps.')).toBe(10);
+    // The ref count is the whole claim, measured on both files: five in the facade (4 bare + 1 typed), zero here,
+    // and the ten chrome names add nothing.
+    expect(count(modelBody, '= ref(')).toBe(4);
+    expect(count(modelBody, '= ref<')).toBe(1);
+    expect(count(modelBody, 'computed(')).toBe(0);
+    // ... and it calls no composable: the names arrive from the caller.
+    for (const call of ['useLayoutPanels(', 'useSearch(', 'useMenu(', 'useBrowseTreeWiring(']) {
+      expect(count(modelBody, call), call).toBe(0);
+    }
+  });
+
+  it('the view hands exactly those ten, once each, in one call (the call is counted, not the comment, G50)', () => {
+    for (const name of chromeNames) {
+      expect(count(modelCall, `${name},`), name).toBe(1);
+    }
+    expect(count(modelCall, ',')).toBe(10);
+  });
+
+  it('the four layout names and the five search names are still declared by their OWNERS, once each', () => {
+    // The view destructures the chrome's names to hand them to the facade; it does not declare them.
+    for (const declaration of [
+      'const mobileMenuOpen = ref(',
+      'const modeLabel = computed(',
+      'const toggleSidebar = ',
+      'const toggleAssistant = ',
+      'const searchQuery = ref(',
+      'const filteredSuggestions = ref(',
+      'const onAutocompleteSearch =',
+      'const onAutocompleteSelect =',
+      'const getIcon =',
+      'const modelItems = ref(',
+    ]) {
+      expect(count(browseSource, declaration), declaration).toBe(0);
+    }
+    for (const owner of [
+      ['../features/navigation/useLayoutPanels', 1],
+      ['../features/search/useSearch', 1],
+      ['../features/ui/useMenu', 1],
+    ] as const) {
+      expect(count(browseSource, `from '${owner[0]}'`), owner[0]).toBe(owner[1]);
+    }
+  });
+
+  it("the ten names left the view's `return {...}` block in the same commit that removed the bindings (G39)", () => {
+    for (const name of chromeNames) {
+      expect(count(browseReturnBlock, `      ${name},`), name).toBe(0);
+    }
+    // ... and they are not gone from the app: they are read through the model, in the chrome.
+    expect(browseReturnBlock.includes('model,'), 'model,').toBe(true);
+  });
+});
+
+/* ------------------------------------------------------------------ *
  * 5. The boundary itself (decision D26): ONE reactive model object, refs unwrapped, writes landing through.
  *    RUNG (G46): this composes `reactive(...)` over the real model and reads it back - it proves the wrapper reads
- *    and writes THE SAME refs. It does not prove a mounted component re-renders: no component consumes the model
- *    until the next step, so the browser check is what carries that half.
+ *    and writes THE SAME refs. It does not prove a mounted component re-renders: this project mounts nothing, so the
+ *    browser check `P4.collapse-2c` asked for BEFORE its commit is what carries that half.
  * ------------------------------------------------------------------ */
 
 describe('the model as the boundary D26 will pass it (reactive wrapper, composed by the test)', () => {
@@ -343,5 +478,55 @@ describe('the model as the boundary D26 will pass it (reactive wrapper, composed
     // array - so both sides are normalised with `toRaw` before the identity is claimed (G48's fourth trap: Pinia's
     // and Vue's reactive proxies, compared through `toRaw`). One array, and it is the one both layouts render.
     expect(toRaw(view.noteColumns)).toBe(toRaw(model.noteColumns.value));
+  });
+
+  /* The half `P4.collapse-2c` added: the mechanism the chrome's three writes rest on. `BrowseChrome.vue` spells
+     them `model.mobileMenuOpen = !model.mobileMenuOpen`, `v-model="model.mobileMenuOpen"` and
+     `v-model="model.searchQuery"`; each one is an assignment to a property of a `reactive` object, and every
+     assertion below says where the value lands - on the ref the composable that owns it declared. */
+  it('a chrome name read through the wrapper is the unwrapped value, not the ref', () => {
+    const view = reactive(model);
+
+    expect(view.mobileMenuOpen).toBe(false);
+    expect(view.searchQuery).toBe('');
+    expect(view.filteredSuggestions).toEqual([]);
+    expect(view.modeLabel).toBe('Desktop');
+    expect(view.modelItems).toEqual([]);
+    expect(typeof view.getIcon).toBe('function');
+    expect(typeof view.toggleSidebar).toBe('function');
+    expect(typeof view.onAutocompleteSelect).toBe('function');
+  });
+
+  it('a chrome name WRITTEN through the wrapper lands on the ref `useLayoutPanels` / `useSearch` own', () => {
+    const view = reactive(model);
+
+    view.mobileMenuOpen = true;
+    expect(deps.mobileMenuOpen.value).toBe(true);
+
+    view.searchQuery = 'documentation';
+    expect(deps.searchQuery.value).toBe('documentation');
+
+    // ... and read back the other way: a write on the owner shows up through the wrapper.
+    deps.filteredSuggestions.value = [{ label: 'Title of n-1', type: 'note', item: noteRow('n-1'), loaded: true }];
+    expect(view.filteredSuggestions.map((item) => item.label)).toEqual(['Title of n-1']);
+  });
+
+  it('a chrome handler reached through the wrapper is the very function the view passed in', () => {
+    const view = reactive(model);
+
+    view.toggleSidebar();
+    view.toggleAssistant();
+
+    expect(deps.toggleSidebar).toHaveBeenCalledTimes(1);
+    expect(deps.toggleAssistant).toHaveBeenCalledTimes(1);
+  });
+
+  it('the wrapper is one object for every consumer: the model the chrome gets IS the model the dialogs get', () => {
+    const view = reactive(model);
+
+    // One state, two spellings: the view hands the chrome the wrapper and its own template the destructured refs.
+    view.aboutDialogVisible = true;
+    expect(model.aboutDialogVisible.value).toBe(true);
+    expect(toRaw(view)).toBe(model);
   });
 });

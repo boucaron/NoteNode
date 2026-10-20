@@ -22,6 +22,10 @@ import historyDialogSource from '../../features/history/HistoryDialog.vue?raw';
 import layoutPanelsSource from './useLayoutPanels?raw';
 // Re-pointed by P4.6: the file that now owns the `watch(isMobileLayout, …)` pinned below.
 import markdownEditorSource from '../editor/useMarkdownEditor?raw';
+// Re-pointed by P4.collapse-2c (decision D25 shape B): the chrome markup - the mode chip, the two toggle buttons,
+// the mobile drawer toggle and the drawer itself - left BrowseView.vue for this component. The five template
+// bindings pinned below are read from it now, in the `model.x` spelling decision D26 option 1 gave them.
+import chromeSource from '../../components/BrowseChrome.vue?raw';
 
 /*
  * P4.2 - why this test exists.
@@ -184,16 +188,40 @@ describe('the shape of the move (what a gate cannot see)', () => {
     expect(browseSource).toContain('useLayoutPanels({');
     expect(browseSource).toContain('} = useLayoutPanels({');
 
-    // the template bindings P4.2 was not allowed to change
+    // the template bindings P4.2 was not allowed to change. RE-POINTED by P4.collapse-2c, never dropped and never
+    // softened: the chrome left the view for src/components/BrowseChrome.vue, so the five chrome-side bindings are
+    // now counted in THAT file with the `model.` spelling the single reactive prop gave them (a binding moved, its
+    // name did not), while the four layout-side bindings below stay bound in the view.
     expect(browseSource).toContain(':show-sidebar="showSidebar"');
     expect(browseSource).toContain(':show-assistant="showAssistant"');
     expect(browseSource).toContain(':mobile-mode="mobileMode"');
-    expect(browseSource).toContain('{{ modeLabel }}');
-    expect(browseSource).toContain('@click="toggleSidebar"');
-    expect(browseSource).toContain('@click="toggleAssistant"');
-    expect(browseSource).toContain('v-model="mobileMenuOpen"');
-    expect(browseSource).toContain('@click="mobileMenuOpen = !mobileMenuOpen"');
     expect(browseSource).toContain(':isDark="isDark"');
+
+    // G50, said out loud: the chrome's own script comment QUOTES these bindings, so they are counted in its
+    // template block only - markup, not prose about the markup.
+    const chromeTemplate = chromeSource.slice(chromeSource.indexOf('<template>'), chromeSource.indexOf('</template>'));
+
+    for (const binding of [
+      '{{ model.modeLabel }}',
+      '@click="model.toggleSidebar"',
+      '@click="model.toggleAssistant"',
+      'v-model="model.mobileMenuOpen"',
+      '@click="model.mobileMenuOpen = !model.mobileMenuOpen"',
+    ]) {
+      expect(chromeTemplate, binding).toContain(binding);
+    }
+
+    // ...and the view answers 0 for every old spelling: the chrome reads these five through the model, it does not
+    // duplicate them, and the view no longer renders them at all.
+    for (const binding of [
+      '{{ modeLabel }}',
+      '@click="toggleSidebar"',
+      '@click="toggleAssistant"',
+      'v-model="mobileMenuOpen"',
+      '@click="mobileMenuOpen = !mobileMenuOpen"',
+    ]) {
+      expect(browseSource, binding).not.toContain(binding);
+    }
 
     /* and the D-3 layout watcher still keys on the flag useLayoutPanels owns — re-pointed by P4.6, never
        softened: the watcher no longer sits in the view (the composable owns the instance it rebuilds), so the

@@ -1,59 +1,13 @@
 <template>
   <div class="column full-height">
-    <!-- Top bar -->
-    <div class="q-pa-sm">
-      <!-- Toolbar: Sidebar toggle + App title + menus -->
-      <div class="row items-center q-gutter-sm">
-        <!-- Mobile drawer toggle -->
-        <q-btn
-          flat
-          dense
-          round
-          icon="navigation"
-          size="sm"
-          class="lt-md q-ml-xs"
-          @click="mobileMenuOpen = !mobileMenuOpen"
-        />
-        <!-- Sidebar toggle -->
-        <q-btn size="sm" flat dense round icon="menu" @click="toggleSidebar" aria-label="Toggle sidebar" />
-        <!-- App title -->
-        <q-toolbar-title class="text-subtitle2"
-          >NoteNode
-          <q-chip dense size="sm" class="q-ml-sm" color="grey-3" text-color="dark">
-            {{ modeLabel }}
-          </q-chip>
-        </q-toolbar-title>
-
-        <!-- Desktop - Top menus (P3.3: one MenuList for both surfaces, variant="bar") -->
-        <MenuList variant="bar" :menus="modelItems" class="gt-sm" />
-
-        <!-- AI toggle -->
-        <q-btn class="gt-sm" size="sm" flat dense round icon="lightbulb" @click="toggleAssistant" title="Toggle AI" />
-      </div>
-
-      <!-- Mobile - Drawer -->
-      <q-drawer
-        v-model="mobileMenuOpen"
-        side="left"
-        overlay
-        behavior="mobile"
-        bordered
-        :width="260"
-        swipe-open
-        swipe-close
-      >
-        <MenuList variant="drawer" :menus="modelItems" />
-      </q-drawer>
-
-      <!-- Full-width search bar -->
-      <SearchBar
-        v-model="searchQuery"
-        :filtered-suggestions="filteredSuggestions"
-        :get-icon="getIcon"
-        @search="onAutocompleteSearch"
-        @select="onAutocompleteSelect"
-      />
-    </div>
+    <!-- Top bar. `P4.collapse-2c` (docs/P4-PLAN.md sec E.1, decisions D25 shape B + D26 option 1): this block -
+         chrome `2-57` on the 822-line tree, 51 non-empty lines - left the template VERBATIM into
+         src/components/BrowseChrome.vue (same markup, same attributes, same order, the three explicitly registered
+         Quasar tags, and the `button{}` style rule that could match it: G41). It is fed by ONE `reactive` model prop,
+         not ten explicit props: the chrome reads `model.x` and its three writes land on the refs `useLayoutPanels`
+         and `useSearch` declared. Nothing else here moved - the two layouts and the eleven dialogs are next, in `2d`
+         / `2e` / `2f`. -->
+    <BrowseChrome :model="model" />
 
     <!-- DESKTOP: Main Layout -->
     <!-- P3.3: no :mobile-mode binding here. DesktopLayout never declared the prop (and still
@@ -165,7 +119,7 @@
 </template>
 
 <script lang="ts">
-import { defineComponent } from 'vue';
+import { defineComponent, reactive } from 'vue';
 // P4.8: `onUnmounted` left this file with the `keydown` listener it removed -
 // src/features/navigation/useShortcuts.ts now owns both hooks. `P4.collapse-2a` took the last one out: the mount
 // hook that started the tree load is registered in src/features/browse/useBrowseTreeWiring.ts now, which this
@@ -173,17 +127,23 @@ import { defineComponent } from 'vue';
 // load, keyboard mount) is the shipped one.
 // `P4.collapse-2b` took the last VALUE import out: this file declares no state of its own any more - every name
 // it hands its template comes from a store (`storeToRefs`), a feature composable, or the model facade
-// src/features/browse/useBrowseModel.ts.
+// src/features/browse/useBrowseModel.ts. `P4.collapse-2c` added ONE vue import back - `reactive` - because decision
+// D26's boundary is a `reactive` VIEW of that facade: it is built here, where the model is first consumed, and
+// handed to src/components/BrowseChrome.vue as its single `model` prop. It is a view, not state - `toRaw(model)` is
+// the object `useBrowseModel` returned (pinned in useBrowseModel.test.ts sec 5) and this file still declares no ref.
+// The ten names the chrome binds are gone from the `return {...}` block below, in the same commit that moved the
+// markup they used to feed (G39's TS18004 is what happens when one half of that pair moves without the other).
 
 /* 📌 Quasar Component Imports (auto-import works too if enabled) */
 // Only the Quasar components this file's own template actually renders are imported
-// explicitly (q-btn, q-drawer, q-toolbar-title). The rest were a PrimeVue-era habit:
+// explicitly. `P4.collapse-2c` moved the last three of them (q-btn, q-drawer, q-toolbar-title) out with the
+// chrome markup they typed - src/components/BrowseChrome.vue registers them now. The rest were a PrimeVue-era habit:
 // the @quasar/vite-plugin auto-import injects whatever a template uses (verified on the
 // dev server), and 28 of these registrations were never referenced at all - eslint
 // vue/no-unused-components flagged exactly those, and a grep of the template confirms it.
 // q-chip, used in the template, was never imported here and still works: proof the
-// auto-import path is the live one.
-import { QBtn, QDrawer, QToolbarTitle, useQuasar } from 'quasar';
+// auto-import path is the live one - and the chrome's q-chip rides on the same path.
+import { useQuasar } from 'quasar';
 
 /* 📌 Router (P3.2) - the Help menu item finally has somewhere to go */
 import { useRouter } from 'vue-router';
@@ -262,12 +222,12 @@ import AttachmentDialog from '../features/attachments/AttachmentDialog.vue';
 import HistoryDialog from '../features/history/HistoryDialog.vue';
 import DesktopLayout from '../components/DesktopLayout.vue';
 import MobileLayout from '../components/MobileLayout.vue';
-import SearchBar from '../components/SearchBar.vue';
-// P3.3 (decision D15): AppMenuBar.vue (desktop bar) and MenuRenderer.vue (mobile drawer) are
-// replaced by one MenuList.vue with variant="bar" | "drawer". They duplicated each other,
-// MenuRenderer's desktop branch was dead code (no call site ever passed mode="desktop"), and
-// neither rendered item.tooltip.
-import MenuList from '../components/MenuList.vue';
+// P4.collapse-2c (decision D25 shape B, docs/P4-PLAN.md sec E.1): `SearchBar.vue` and `MenuList.vue` are not
+// imported here any more. They moved to the component that renders them - src/components/BrowseChrome.vue - which
+// now answers for the P3.3 note above as well: one MenuList for both surfaces, `variant="bar"` in the toolbar and
+// `variant="drawer"` in the mobile drawer, with the `q-drawer` that used to sit in this template sitting there too.
+// What this file hands that component is ONE prop - `model`, the `reactive` view of the model facade (D26).
+import BrowseChrome from '../components/BrowseChrome.vue';
 
 // P4.7: `AttachmentService.listAttachments()` is called by src/features/attachments/useAttachments.ts - the
 // feature owns the list, this file only asks for the dialog to open.
@@ -280,9 +240,6 @@ import { useBrowseModel } from '../features/browse/useBrowseModel';
 export default defineComponent({
   name: 'BrowseView',
   components: {
-    QBtn,
-    QDrawer,
-    QToolbarTitle,
     AboutDialog,
     NetworkErrorDialog,
     HistoryDialog,
@@ -296,8 +253,9 @@ export default defineComponent({
     AttachmentDialog,
     DesktopLayout,
     MobileLayout,
-    SearchBar,
-    MenuList,
+    // P4.collapse-2c: the chrome - the `q-pa-sm` top-bar block that used to be this template's lines 3-56 - fed by
+    // the one `model` prop. It registers its own Quasar tags, its own MenuList and its own SearchBar.
+    BrowseChrome,
   },
   setup() {
     const $q = useQuasar();
@@ -328,32 +286,23 @@ export default defineComponent({
 
     const { rows: notesData, selected: selectedNote } = storeToRefs(notesStore);
 
-    /* P4.collapse-2b (docs/P4-PLAN.md sec E.1 "final, parts 2b+", decisions D25 + D26): the MODEL facade. One named
-       type (`BrowseModel`) built by one composable <= 250 lines, and a FACADE, not a state layer: what it owns is
-       this file's own last state moved verbatim - the About pair (`user` + `aboutDialogVisible` + `showAboutDialog`,
-       moved AS-IS, empty user and candidate D-16 included: a move, not a fix, D18), the network-error trio (the two
-       refs the tree wiring's two `catch` blocks write, plus the opener the editor, the attachments half and both
-       dialog composers take as their `showNetworkError` dep) and `noteColumns`, the ONE column array both layouts
-       render. Everything else the model will carry arrives from the composable that already owns it, so nothing is
-       re-declared and there is no second source of truth (D26 rule 2). Called HERE, above every consumer; the menu
-       and the editor thunks stay thunks (the P4.1 idiom), they only look up a name declared earlier now. */
-    const {
-      user,
-      aboutDialogVisible,
-      showAboutDialog,
-      networkErrorDialogVisible,
-      networkErrorDialogMessage,
-      showNetworkErrorDialog,
-      noteColumns,
-    } = useBrowseModel();
+    /* P4.collapse-2b (docs/P4-PLAN.md sec E.1 "final, parts 2b+", decisions D25 + D26): the MODEL facade - one
+       named type (`BrowseModel`) built by one composable <= 250 lines, a FACADE, not a state layer: what it owns is
+       this file's own last state moved verbatim (the About pair, the network-error trio and `noteColumns`, the ONE
+       column array both layouts render). `P4.collapse-2c` moved the CALL below `useSearch`: the facade now hands out
+       ten more names - the ones `BrowseChrome.vue` binds - and a facade cannot pass on what its caller has not built
+       yet. Nothing is re-declared here or there: every name the model carries is owned by the composable that
+       already owns it (D26 rule 2), which is why this file's ref count stayed 0. */
 
     /* P4.2: everything this block used to declare is in src/features/navigation/useLayoutPanels.ts
        unchanged - sidebar visibility and width, the drag-resize handlers, the AI panel toggle, the
        mobile drawer open flag, the mobile mode cycle, the mode chip label, the font scale and the
        day/night handlers. `isDark` is read from its single source (src/stores/uiStore.ts) through the
        same composable, and the only writer is that composable's dayMode / nightMode.
-       The names destructured below are the names this file used to declare, so not one binding in the
-       template above moved. `setEditorTheme` is the single hook the composable needs from here: day and
+       The names destructured below are the names this file used to declare. `P4.collapse-2c` took four of them out
+       of the TEMPLATE (they are `BrowseChrome.vue`'s bindings now: the drawer flag, the sidebar toggle, the mode
+       chip label, the AI toggle) but they stay destructured HERE, because they are the model facade's deps - the one
+       place a name is declared is still `src/features/navigation/useLayoutPanels.ts` (D26 rule 2). `setEditorTheme` is the single hook the composable needs from here: day and
        night mode re-theme whichever editor instance is live - since `P4.6` that is the composable's own,
        handed over as a thunk because `useMarkdownEditor` is called below (a closure over a later const). */
     const {
@@ -385,7 +334,8 @@ export default defineComponent({
        (src/features/note/noteEditorPort.ts) - no note handler body changed. `handleSaveNote`,
        `hasContentChanged` and `loadRowContent` are the same names the menu entry, the guard and `useSearch`
        already used. Thunks again (the P4.1 menu idiom): `showAttachmentDialog` is declared further down this
-       setup and `showNetworkErrorDialog` comes from the model facade above - either way both are only looked up
+       setup and `showNetworkErrorDialog` now comes from the model facade FURTHER DOWN this setup (`P4.collapse-2c`
+       moved the call below `useSearch`) - either way both are thunks, so both are only looked up
        when the save fails or a toolbar button is clicked. */
     const { currentNote, editor, handleSaveNote, hasContentChanged, loadRowContent, insertValue, setEditorTheme } =
       useMarkdownEditor({
@@ -449,7 +399,7 @@ export default defineComponent({
     // `:note-columns` - one array, both tables. Quasar's column-descriptor type import left with it.
 
     // The two handlers this file used to declare between here and the shortcuts (`showAboutDialog`,
-    // `showNetworkErrorDialog`) are the model's now - see the call above. The notifySuccess/notifyError examples
+    // `showNetworkErrorDialog`) are the model's now - see the call further down, below `useSearch`. The notifySuccess/notifyError examples
     // that used to sit under them are gone (`P4.5`): every real call site uses `Notify.create` directly, and since
     // `P4.collapse-2a` the only file in this feature that calls it is src/features/browse/useBrowseTreeWiring.ts.
 
@@ -501,23 +451,6 @@ export default defineComponent({
       editor,
     });
 
-    /* P4.collapse-2a: the tree/notes join - `handleRefresh`, `loadNodeNodes`, `onNodeSelect`,
-       `onMoveNoteSelect`, `findAndSelectNode` and the mount hook that started them - moved VERBATIM to
-       src/features/browse/useBrowseTreeWiring.ts. Called HERE because its deps include the row
-       path `useNoteRowSelection` owns (`findAndSelectNode` calls it directly with a synthetic event); its own
-       `onMounted` therefore registers after `useMarkdownEditor`'s and before `useShortcuts`'s, which is the
-       shipped mounted-hook order. Every name the `return {…}` block at the bottom lists is a name this line
-       destructures - dropping one is gotcha G39's TS18004. */
-    const { handleRefresh, loadNodeNodes, onNodeSelect, onMoveNoteSelect, findAndSelectNode } = useBrowseTreeWiring({
-      treeStore,
-      treeData,
-      notesStore,
-      networkErrorDialogMessage,
-      networkErrorDialogVisible,
-      showNetworkErrorDialog,
-      onRowClick,
-    });
-
     /* P4.5 (docs/P4-PLAN.md §E.1): everything this region used to hold - the four note dialogs' handlers
        (`handleRenameNote` / `confirmNoteRename` / `cancelNoteRename`, `handleMoveNote` / `confirmMoveNote` /
        `cancelMoveNote`, `handleNewNote` / `confirmNewNote` / `cancelNewNote`, `handleDeleteNote` /
@@ -563,8 +496,11 @@ export default defineComponent({
        `P4.6`'s composable (`src/features/editor/useMarkdownEditor.ts`), and the unsaved-changes dialog they
        raise became `useUnsavedChangesGuard()` in `P4.5`:
        `useSearch` now receives the very `guard` this file hands to the row path, so one dialog copy serves
-       both features. Unlike the menu in P4.1, this call sits *below* every handler it passes, so the
-       references are direct - no thunks needed. `useSearch.test.ts` drives the same wiring with fakes, and
+       both features. `P4.collapse-2c` moved this call ABOVE the tree wiring (see the note under the call below the
+       model facade): the wiring writes the model's network-error pair, the model now carries `useSearch`'s outputs
+       for the chrome, and `useSearch` wants `onNodeSelect` - so one of the three had to stop being a direct
+       reference, and the P4.1 thunk idiom is the one this project already uses. Everything else in this call is
+       unchanged. `useSearch.test.ts` drives the same wiring with fakes, and
        since P4.5 those fakes feed a REAL guard (`useUnsavedChangesGuard` over the test's fake `$q`), which is
        the rung that proves the merge kept the copy: its dialog-text pins were not touched. */
 
@@ -572,7 +508,11 @@ export default defineComponent({
       treeData,
       notesData,
       selectedNote,
-      onNodeSelect,
+      // THE one named deviation of `P4.collapse-2c` (decision D26's ordering, docs/P4-PLAN.md sec E.1): a thunk, the
+      // P4.1 idiom, because this call now sits above the wiring that creates `onNodeSelect`. The lookup is deferred
+      // to the pick, by which time the handler exists; `useSearch.ts` calls `deps.onNodeSelect(...)` in exactly the
+      // two branches it always had, in the same order (`useSearch.test.ts` pins that order against fakes).
+      onNodeSelect: (key) => onNodeSelect(key),
       // P4.4: `selectNodeByKey` (which wrote the local `selectedKey` ref) is gone - the tree store's action
       // is the only writer of that one key, which is what keeps it the single key QTree reads (D-9).
       selectNodeKey: (nodeKey) => treeStore.selectNodeKey(nodeKey),
@@ -580,6 +520,59 @@ export default defineComponent({
       // dialog with.
       guard,
       loadRowContent,
+    });
+
+    /* P4.collapse-2c (docs/P4-PLAN.md sec E.1 "final, parts 2c-2f", decision D26 option 1): the facade CALLED and
+       the ONE `reactive` VIEW of it the D25 components are handed. It sits here - below `useLayoutPanels`, `useMenu`
+       and `useSearch` - because the ten names `BrowseChrome.vue` binds belong to those three composables and arrive
+       as `BrowseModelDeps`, passed on by reference: `model.searchQuery` IS `useSearch`'s ref (identity and ref count
+       are pinned in `useBrowseModel.test.ts`), and a facade cannot hand out what its caller has not built yet.
+       `reactive()` is built HERE because it is what unwraps the refs for a child: `model.modeLabel` reads,
+       `model.searchQuery = $event` writes onto the ref that owns it, and `toRaw(model)` IS the object
+       `useBrowseModel` returned - a view of one state, never a second source of truth. The seven names below are
+       what THIS template still binds, read out of `browseModel`, the raw facade: destructuring a `reactive` object
+       hands out unwrapped values, which is how a `return {...}` entry stops being reactive. */
+    const browseModel = useBrowseModel({
+      mobileMenuOpen,
+      toggleSidebar,
+      modeLabel,
+      toggleAssistant,
+      modelItems,
+      searchQuery,
+      filteredSuggestions,
+      onAutocompleteSearch,
+      onAutocompleteSelect,
+      getIcon,
+    });
+    const model = reactive(browseModel);
+    const {
+      user,
+      aboutDialogVisible,
+      showAboutDialog,
+      networkErrorDialogVisible,
+      networkErrorDialogMessage,
+      showNetworkErrorDialog,
+      noteColumns,
+    } = browseModel;
+
+    /* P4.collapse-2a: the tree/notes join - `handleRefresh`, `loadNodeNodes`, `onNodeSelect`, `onMoveNoteSelect`,
+       `findAndSelectNode` and the mount hook that started them - moved VERBATIM to
+       src/features/browse/useBrowseTreeWiring.ts. `P4.collapse-2c` moved this CALL below the model facade whose trio
+       it writes (the two refs its two `catch` blocks set, plus the opener its `onNodeSelect` catch calls with no
+       argument): the facade needs `useSearch`'s outputs and `useSearch` needs `onNodeSelect`, so the join is the
+       block that moved. The mounted-hook order is UNCHANGED and still held by CALL POSITION - `useMarkdownEditor`
+       (the Vditor build), this (`handleRefresh`), then `useShortcuts` (the `keydown` listener), pinned from this
+       file's source text in src/features/navigation/useShortcuts.test.ts - and the row path `useNoteRowSelection`
+       owns stays above, which is what `findAndSelectNode` calls directly. Every name the `return {...}` block lists is
+       a name this line destructures - dropping one is gotcha G39's TS18004. */
+    const { handleRefresh, loadNodeNodes, onNodeSelect, onMoveNoteSelect, findAndSelectNode } = useBrowseTreeWiring({
+      treeStore,
+      treeData,
+      notesStore,
+      networkErrorDialogMessage,
+      networkErrorDialogVisible,
+      showNetworkErrorDialog,
+      onRowClick,
     });
 
     /* P4.7: the Attachments half. The list (`AttachmentService.listAttachments` on the shared client), the
@@ -673,7 +666,13 @@ export default defineComponent({
     });
 
     return {
-      searchQuery,
+      // P4.collapse-2c (decision D26 option 1): the ONE prop the chrome component is handed - the `reactive` view of
+      // the model facade. The ten names `BrowseChrome.vue` binds (`searchQuery`, `filteredSuggestions`,
+      // `onAutocompleteSearch`, `onAutocompleteSelect`, `getIcon`, `modelItems`, `toggleSidebar`, `toggleAssistant`,
+      // `mobileMenuOpen`, `modeLabel`) left this block in the SAME commit that removed the markup that read them -
+      // never one half without the other, which is gotcha G39's TS18004. Each is still destructured above, because
+      // each is a dep of the facade: one name, one owner, now reaching the template through the model.
+      model,
       treeData,
       noteColumns,
       selectedKey,
@@ -686,7 +685,6 @@ export default defineComponent({
       handleMoveNote,
       handleSaveNote,
       handleRefresh,
-      modelItems,
       aboutDialogVisible,
       loadNodeNodes,
       networkErrorDialogVisible,
@@ -730,10 +728,6 @@ export default defineComponent({
       handleHistory,
       historyDialogVisible,
       closeDialogHistory,
-      filteredSuggestions,
-      onAutocompleteSearch,
-      getIcon,
-      onAutocompleteSelect,
       attachmentDialogVisible,
       closeDialogAttachment,
       attachments,
@@ -742,17 +736,13 @@ export default defineComponent({
       onRowAttachmentClick,
       insertDialogAttachment,
       showSidebar,
-      toggleSidebar,
       sidebarWidth,
       startResize,
       onResize,
       stopResize,
-      toggleAssistant,
       showAssistant,
       isDark,
-      mobileMenuOpen,
       mobileMode,
-      modeLabel,
       // P4.4: `moveNoteTreeData` / `moveNoteSelectedKeys` / `moveNoteNodeMap` / `moveNoteTreeRef` /
       // `moveNoteNodeSelected` are gone with the second copy of the tree (D-1). The dialog reads `treeData`
       // and this one key.
@@ -770,9 +760,9 @@ p {
   font-size: 1.1rem;
 }
 
-button {
-  font-size: 1.2rem;
-}
+/* P4.collapse-2c (G41): the `button` rule moved to src/components/BrowseChrome.vue with the three q-btns it
+   could match. Scoped CSS reaches this file's own elements plus a child component's ROOT, and those buttons are
+   the chrome's own elements now - so the rule left with the markup, it did not stay here as a second copy. */
 
 /* Add styles to control the image size */
 .header-image {

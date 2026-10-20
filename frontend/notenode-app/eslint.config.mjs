@@ -50,6 +50,23 @@ export default defineConfigWithVueTs(
       // Stage 8 / P4.9, on its own branch, after P4 is merged.
       '@typescript-eslint/no-explicit-any': 'error',
 
+      // D27 (P4.collapse-2c, 2026-10-20): `vue/no-mutating-props` kept as an ERROR, with the rule's own
+      // `shallowOnly: true` option. Why it came up: the first D25 component (`src/components/BrowseChrome.vue`) is
+      // fed ONE `reactive` model prop (D26 option 1) and its template writes `model.x` in three places - the `lt-md`
+      // drawer toggle and the two `v-model`s (the `q-drawer` and `SearchBar`). Those are assignments to PROPERTIES of
+      // a reactive view the parent built, not reassignments of the prop: Vue unwraps each one onto the ref
+      // `useLayoutPanels` / `useSearch` declared, which is the mechanism pinned in
+      // src/features/browse/useBrowseModel.test.ts sec 5 (identity, write-through, `toRaw`), so the one-owner rule
+      // this rule exists to protect is intact. Default options answer 3 errors on exactly those three bindings.
+      // Measured with this option: 0 errors / 0 warnings app-wide, and a real prop reassignment (`model = {}`,
+      // `props.x = ...`) still errors - the option NARROWS the rule, it does not switch it off.
+      // What this override does NOT answer is recorded as candidate D-17, not fixed here (D18: no fix rides a
+      // refactor): the model prop is over-broad - every D25 child receives all 17 members and needs a subset - and
+      // that is a `2d` decision about prop shape, not a lint one. `src/components/BrowseChrome.test.ts` pins that
+      // the relaxation lives HERE (the config names the option once) and that the shipped templates carry NO
+      // eslint-disable comment of their own.
+      'vue/no-mutating-props': ['error', { shallowOnly: true }],
+
       // Leading underscore = "intentionally unused": required by callback signatures
       // (Vditor upload success, QTable row-click handlers, emits validators). Matches what
       // tsconfig.json's own noUnusedParameters already accepts (TS6133 ignores ^_).

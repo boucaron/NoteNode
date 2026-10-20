@@ -17,6 +17,10 @@ import { useUnsavedChangesGuard, type QuasarApi } from '../note/useUnsavedChange
 // the source text of the file P4.3 emptied IS the evidence. No `node:fs` - no @types/node in this project.
 import browseSource from '../../views/BrowseView.vue?raw'; // P4 collapse (D24): the view is BrowseView.vue now
 import searchBarSource from '../../components/SearchBar.vue?raw';
+// Re-pointed by P4.collapse-2c: the SearchBar itself did not move (its props and emits are pinned below), but the
+// markup that BINDS it left BrowseView.vue for src/components/BrowseChrome.vue, so the five bindings are read
+// there now, in the `model.x` spelling decision D26 option 1 gave them.
+import chromeSource from '../../components/BrowseChrome.vue?raw';
 import useSearchSource from './useSearch?raw';
 import noteServiceSource from '../../api/endpoints/noteService?raw';
 import type { Note } from '../../models/Note';
@@ -768,6 +772,24 @@ describe('what P4.3 moved is gone from Browse.vue, and what the template binds d
   });
 
   it('the five SearchBar bindings in the template are the same five', () => {
+    // P4.collapse-2c re-pointed WHERE these five are read, not WHAT they are: the box moved into the chrome
+    // component with its five bindings intact, each one now spelled through the single model prop. Still FIVE,
+    // still the same five names, and `SearchBar.vue`'s own props/emits (pinned in the next test) are untouched.
+    // G50, said out loud: `BrowseChrome.vue`'s own script comment QUOTES these bindings, so they are counted in
+    // its template block only - markup, not prose about the markup.
+    const chromeTemplate = chromeSource.slice(chromeSource.indexOf('<template>'), chromeSource.indexOf('</template>'));
+
+    for (const binding of [
+      'v-model="model.searchQuery"',
+      ':filtered-suggestions="model.filteredSuggestions"',
+      ':get-icon="model.getIcon"',
+      '@search="model.onAutocompleteSearch"',
+      '@select="model.onAutocompleteSelect"',
+    ]) {
+      expect(chromeTemplate, binding).toContain(binding);
+    }
+    // ...and none of the five survived in the view (a binding that moves must move, or the chrome has a second
+    // copy of it and D26's "one source of truth" is false).
     for (const binding of [
       'v-model="searchQuery"',
       ':filtered-suggestions="filteredSuggestions"',
@@ -775,7 +797,7 @@ describe('what P4.3 moved is gone from Browse.vue, and what the template binds d
       '@search="onAutocompleteSearch"',
       '@select="onAutocompleteSelect"',
     ]) {
-      expect(browseSource).toContain(binding);
+      expect(browseSource, binding).not.toContain(binding);
     }
   });
 

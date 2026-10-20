@@ -19,6 +19,12 @@ import browseSource from '../views/BrowseView.vue?raw'; // P4 collapse (D24): th
 // pin below is RE-POINTED to the new file (never dropped, never softened).
 import browseWiringSource from '../features/browse/useBrowseTreeWiring?raw';
 import browseModelSource from '../features/browse/useBrowseModel?raw';
+// P4.collapse-2c, DECIDED and recorded: `src/components/BrowseChrome.vue` joins this list although it renders no
+// request at all - the Stage-6 grep (`docs/P4-PLAN.md` sec E.2) already answers 0 outside `src/api`, and it would
+// still answer 0 without this entry. It is added because the count below is measured over EVERY file the phase
+// created, not over the files it replaced: a chrome that grows a fetch in a later step must fail here. `2d`-`2f`
+// add three more components on the same terms.
+import browseChromeSource from '../components/BrowseChrome.vue?raw';
 // P4.7 (docs/P4-PLAN.md §E.1's `P4.7` row): both dialogs are `git mv`-ed into the feature folders they now
 // belong to, and the state / request / preview `HistoryDialog.vue` and `Browse.vue` owned became four
 // composables. Re-pointed (never softened): the path changed because the FILES moved, and the axios pin below
@@ -358,12 +364,14 @@ describe('every request P4 moved is proven moved - and src/api/** is now the onl
       attachmentDialogSource,
       browseWiringSource,
       browseModelSource,
+      browseChromeSource,
     ];
     const axiosFrom = ['from', "'axios'"].join(' ');
 
-    // P4.collapse-2a added the 17th file (the tree/notes join `BrowseView.vue` no longer holds) and
-    // P4.collapse-2b the 18th (the model facade): neither imports axios, and neither touches the shared client.
-    expect(outsideApi).toHaveLength(18);
+    // P4.collapse-2a added the 17th file (the tree/notes join `BrowseView.vue` no longer holds),
+    // P4.collapse-2b the 18th (the model facade) and P4.collapse-2c the 19th (the chrome component the view hands
+    // the model to): none of them imports axios, and none of them touches the shared client.
+    expect(outsideApi).toHaveLength(19);
     expect(outsideApi.filter((source) => source.includes(axiosFrom))).toHaveLength(0);
     // ...and the file that composes the history request now is named, so a re-introduced raw call cannot hide.
     expect(noteServiceSource).not.toContain(axiosFrom);
