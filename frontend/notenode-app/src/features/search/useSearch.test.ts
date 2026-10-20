@@ -625,42 +625,88 @@ describe('useSearch: the unsaved-changes guard in front of opening a note', () =
 });
 
 /* ------------------------------------------------------------------ *
+ * A count helper for the two source-text blocks below. G50, learned on `P4.7a` and biting again here: every
+ * needle is TAG-, IMPORT- or CALL-shaped. A bare `q-menu`, `q-input`, `no-focus` or `searchInput` would count
+ * the header comment in `SearchBar.vue` that names what `P4.search-1` removed — and `SearchBar.vue` does carry
+ * such a comment on purpose.
+ * ------------------------------------------------------------------ */
+const countIn = (source: string, needle: string) => source.split(needle).length - 1;
+
+/* ------------------------------------------------------------------ *
  * D-6, found by the user during the P4.3 browser check: the dropdown stayed open after a pick.
  * Source-text proof only (the pattern useLayoutPanels.test.ts uses for template bindings): what actually
- * closes the menu is the browser check, this only pins that the menu is a controlled one.
+ * closes the dropdown is the browser check, this only pins the shape of the thing that does it.
+ *
+ * RE-POINTED by `P4.search-1` (2026-10-20), the FACT unchanged. The pin used to read "our q-menu has a model,
+ * so a pick can close it". `P4.search-1` replaced the `q-input` + `q-menu` pair with `q-select`, so this
+ * component owns no popup at all and the fact splits in two, both halves named rather than assumed:
+ *   (a) the parent still owns the OPTIONS and the FILTER — pinned below, from this component's source;
+ *   (b) a pick closes the dropdown — that is Quasar's own now, measured on quasar 2.35.1
+ *       `QSelect.js:627-634` (`toggleOption`: `updateInputValue(props.fillInput ? label : '', true, true)` then
+ *       `hidePopup()`) and it is a CITATION, not a pin: no Vitest test of ours drives a click, and component
+ *       tests are P6.5's (Playwright). The rung this fact now closes on is the browser pass.
+ * `suggestionsOpen` is retired with a record in docs/P4-LOG.md §4 — not deleted.
  * ------------------------------------------------------------------ */
-
-describe("D-6: SearchBar's q-menu is a controlled menu", () => {
-  it('it has a model at all (it used to have none, which is why nothing ever closed it)', () => {
-    // D-15 re-pointed this pin on 2026-10-20: the tag gained `no-focus`, the pinned fact (a model exists) is unchanged
-    expect(searchBarSource).toContain(
-      '<q-menu v-if="filteredSuggestions.length > 0" v-model="suggestionsOpen" no-focus>',
-    );
-    expect(searchBarSource).toContain('const suggestionsOpen = ref(false);');
+describe('D-6: SearchBar owns no popup, and the parent still owns the options', () => {
+  it('the q-input + q-menu pair D-6 fixed is gone, and with it the model that made the menu controlled', () => {
+    expect(countIn(searchBarSource, '<q-input')).toBe(0);
+    expect(countIn(searchBarSource, '<q-menu')).toBe(0);
+    expect(countIn(searchBarSource, 'suggestionsOpen')).toBe(0);
   });
 
-  it('typing opens it and picking a row closes it', () => {
-    // the two assignments, in the two handlers the component exposes to the template
-    expect(searchBarSource).toContain('suggestionsOpen.value = true');
-    expect(searchBarSource).toContain('suggestionsOpen.value = false');
+  it('the list the dropdown renders is still the parent array, filtered by the parent and not by Quasar', () => {
+    // `on-filter` present is what makes Quasar render `options` verbatim (QSelect.js:1275-1279, :1724-1726),
+    // and it is attached in the EVENT form, which is measured, not stylistic: Vue's emit() looks handlers up
+    // in the RAW vnode props (@vue/runtime-core :4570-4572), so the kebab prop form compiles to a key that
+    // QSelect's own emit('filter', value, done, abort) would never find (QSelect.js:1295-1343) -- seen in
+    // the browser on 2026-10-20: no request, no popup, this handler never called.
+    expect(countIn(searchBarSource, ':options="filteredSuggestions"')).toBe(1);
+    expect(countIn(searchBarSource, '@filter="onFilter"')).toBe(1);
+  });
+
+  it('the three events the view wires are still emitted, and in the order useSearch needs them', () => {
+    // `onAutocompleteSearch()` takes NO argument (useSearch.ts:216) and reads searchQuery.value itself
+    expect(countIn(searchBarSource, "emit('update:modelValue', val)")).toBe(1);
+    expect(countIn(searchBarSource, "emit('search', val)")).toBe(1);
+    expect(countIn(searchBarSource, "emit('select', item)")).toBe(1);
+    expect(searchBarSource.indexOf("emit('update:modelValue', val)")).toBeLessThan(
+      searchBarSource.indexOf("emit('search', val)"),
+    );
+  });
+
+  it('and the parent is asked for a search only when the text really changed (a click opens the popup too)', () => {
+    // showPopup() calls filter() as well (QSelect.js:1724-1726) and a click in the control opens it
+    // (:1926-1955); without this guard a click in an empty box would issue a FTS request the q-input never made.
+    expect(countIn(searchBarSource, 'if (val !== props.modelValue) {')).toBe(1);
   });
 });
 
 /* ------------------------------------------------------------------ *
- * D-15, found by the user during the P4.collapse-2 pre-check (2026-10-20): typing in the search field lost the caret
- * as soon as the suggestion list appeared, without Enter being pressed. Source-text proof only, same pattern as D-6:
- * what closes this defect is the browser check, these only pin the two halves of the fix in place.
+ * D-15, found by the user during the P4.collapse-2 pre-check (2026-10-20): typing in the search field lost the
+ * caret as soon as the suggestion list appeared, without Enter being pressed. `P4.fix-5` (0d0ddf8) fixed it on
+ * the `q-menu` and on this file's own refocus call; `P4.search-1` removed the `q-menu` the fix was written for.
+ *
+ * RETIRED, with the record in docs/P4-LOG.md §4 (the repo rule is re-point or retire-with-a-record, never
+ * delete). The guarantee is NOT dropped — it moved into Quasar, and the two lines that hold it are measured
+ * rather than assumed, on quasar 2.35.1 `QSelect.js`: the menu QSelect builds for itself carries
+ * `noRefocus: true` + `noFocus: true` (:1399-1400), and a pick puts the caret back on the field at :641
+ * (`if (!closesDialog) targetRef.value?.focus()`). The option rows carry `tabindex: -1` (:413), so the
+ * focusable-row half of the defect cannot reappear either.
  * ------------------------------------------------------------------ */
-
-describe('D-15: opening the dropdown must not take the caret out of the search field', () => {
-  it('the q-menu is told not to take focus when its portal opens (Quasar takes it by default)', () => {
-    expect(searchBarSource).toContain('v-model="suggestionsOpen" no-focus>');
+describe('D-15: the two halves of the fix are retired with the popup they guarded', () => {
+  it('no q-menu tag, no no-focus attribute, no searchInput ref, no manual focus — all four answer 0', () => {
+    expect(countIn(searchBarSource, '<q-menu')).toBe(0);
+    expect(countIn(searchBarSource, 'no-focus>')).toBe(0);
+    expect(countIn(searchBarSource, 'ref="searchInput"')).toBe(0);
+    expect(countIn(searchBarSource, 'searchInput')).toBe(0);
   });
 
-  it('the field is held in a ref and handed the caret back after a pick (a clickable q-item is focusable)', () => {
-    expect(searchBarSource).toContain('ref="searchInput"');
-    expect(searchBarSource).toContain('const searchInput = ref<{ focus: () => void } | null>(null);');
-    expect(searchBarSource).toContain('searchInput.value?.focus();');
+  it('what this file still has to do itself is put the display text back (Quasar clears it on a pick and on a blur)', () => {
+    // :627-631 clears the text on the pick, :1921-1925 + :1742-1751 clear it on focusout. The `true` second
+    // argument is load-bearing: `if (!noFiltering) filter(val)` (:1271) would re-fire the filter, fire a second
+    // search and re-open the popup the pick has just closed (:1317-1338).
+    expect(countIn(searchBarSource, 'updateInputValue(props.modelValue, true)')).toBe(1);
+    expect(countIn(searchBarSource, '@blur="onBlur"')).toBe(1);
   });
 });
 
@@ -733,16 +779,23 @@ describe('what P4.3 moved is gone from Browse.vue, and what the template binds d
     }
   });
 
-  it('the renderer keeps its shape; only the two prop types stopped being any', () => {
+  it('the renderer keeps its SHAPE, not its markup (re-pointed by P4.search-1); only the two prop types stopped being any', () => {
+    // The `any` half of this pin is P4.3's and untouched: the two props are still typed.
     expect(searchBarSource).toContain('PropType<SuggestionItem[]>');
     expect(searchBarSource).toContain('PropType<(item: SuggestionItem) => string>');
-    expect(searchBarSource).toContain(
-      '<q-item v-for="o in filteredSuggestions" :key="o.label" clickable @click="selectItem(o)">',
-    );
-    expect(searchBarSource).toContain(':name="getIcon(o)"');
-    expect(searchBarSource).toContain(":color=\"o.loaded ? 'positive' : ''\"");
     expect(searchBarSource).not.toContain('PropType<any[]>');
     expect(searchBarSource).not.toContain('(item: any)');
+
+    /* The third needle this file owned — the q-menu row markup — is the one P4-PLAN §B's "still open" row did
+       NOT list, and `P4.search-1` broke it: the dropdown is q-select's, so Quasar renders the rows and there is
+       no v-for left here. RETIRED with the record in docs/P4-LOG.md §4 (re-point or retire, never delete). What
+       the pin is really for survives, re-pointed: the row keeps Quasar's own row contract (QSelect.js:406-439:
+       clickable / active / focused / role="option" / tabindex -1 / the onClick that reaches toggleOption), the
+       same glyph function and the same colour-by-state. */
+    expect(countIn(searchBarSource, '<q-item v-for=')).toBe(0);
+    expect(countIn(searchBarSource, '<q-item v-bind="scope.itemProps">')).toBe(1);
+    expect(countIn(searchBarSource, ':name="getIcon(asSuggestion(scope.opt))"')).toBe(1);
+    expect(countIn(searchBarSource, ":color=\"asSuggestion(scope.opt).loaded ? 'positive' : ''\"")).toBe(1);
   });
 
   it('the feature file reaches the backend only through src/api', () => {
