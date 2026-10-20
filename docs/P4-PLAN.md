@@ -74,6 +74,8 @@ removed rebuilt **`97e5e08f...` EXACTLY**; restored, it rebuilt to `8d0fa4d1...`
 (`Accept: application/json`) **401** (G30: nothing was installed, no `npm install/uninstall/ci`) - :8080 foreign **16784**
 (G3). **Re-read it before the next browser ask, it churns at every read.**
 
+**`P4.collapse-2b` BASELINE CHECK ASKED AND ANSWERED 2026-10-20** (asked as 5 items before any 2b code existed, on Vite 25232 :5173 / backend 14436 :8085): the report was **"1. User: () 2. ok 3. ok 4. silent 5. ok"** - the notes-table columns render as today, a row click AND a checkbox tick still load a note (nothing was written by this pass), the network-error dialog stayed silent for the whole walk (its two `catch` copies are unit-pinned, browser-chasing them is off-limits), and the tree + table + both layout panels were intact. **Item 1 is a FINDING and it is named, measured and DEFERRED by the user: candidate D-16 - the About dialog renders `User:  ()`.** `setUserMetadata` has **no call site** on `master` or `v0.2.1` (only its declaration at `src/stores/userStore.ts:24`); the sole writer was deleted by `5dd05d1` (2026-05-13, "No Bearer needed") with the `claims -> userStore` mapping in `router/index.ts`; `AuthController` answers `/check-auth` with `Map.of("ok", …)` - no claims in the payload. **Pre-existing, not a P4 regression** (no P4 commit touched `userStore`). **Ruling: it is done later, when the user data is retrieved from Keycloak (P5/P6 auth, D3 + the P6 Bearer epic) - recorded, do NOT re-ask it in P4, and it does not block 2b: the About pair `user` / `aboutDialogVisible` / `showAboutDialog` moves in 2b AS-IS, empty user included, a move not a fix.**
+**NEXT - `P4.collapse-2b`, the `BrowseModel` facade (ITS BASELINE BROWSER CHECK WAS ASKED AND IS ANSWERED - see the block above it; the next owed ask is the one BEFORE the `2c` component commit):**
 **NEXT - `P4.collapse-2b`, the `BrowseModel` facade (ASK ITS BROWSER CHECK BEFORE COMMITTING IT - ask, never answer):**
 one exported named type + **ONE** composable **<= 250**, **FACADE ONLY** (no new refs, no second source of truth, no `any`),
 which first needs the state the facade may not own given homes: the About dialog pair (`user` + `aboutDialogVisible` +
@@ -104,7 +106,7 @@ merge).
 **ASKED AND UNANSWERED at this stop: NOTHING - the `P4.collapse-2a` browser check came back as six yeses and is recorded.
 The next thing owed by the user is the `P4.collapse-2b` browser check, before its commit, and one more before each
 structural commit after it.** **ANSWERED, do NOT re-ask:** D24, D25, D26, D-5, D-13, D-15, D20, D21, D22, D23, D19, D16-D18,
-the `P4.8` shortcut check, the `P4.collapse-2a` browser check, EVERY budget question, the `q-select` decision, whether the
+the `P4.8` shortcut check, the `P4.collapse-2a` browser check, the `P4.collapse-2b` baseline check ("1. User: () 2. ok 3. ok 4. silent 5. ok"), **candidate D-16 - ruled DEFERRED to the Keycloak retrieval work, not a P4 fix**, EVERY budget question, the `q-select` decision, whether the
 `:on-filter` binding-form defect got a number (it did not), what saved a note body at 2026-10-18 ~19:54, the `afdef08b` /
 `5986ccb9` writes and the `473a0270` / `857348a5` `p4walk` / `move` scratch pair (DATA, recorded, kept). **Never restart the
 backend. Never delete node `c0b38e2c-b7fb-49f9-a55d-68e876a00d2a` or note `dba2c8c7-367e-4f2e-89e0-5cadc7988825`. ASCII only
@@ -925,6 +927,7 @@ not a second record of it:
 
 ### Still open / still owed (live)
 
+- **`P4.collapse-2b`'s baseline browser check (2026-10-20) — ASKED AND ANSWERED: "1. User: () 2. ok 3. ok 4. silent 5. ok".** Items 2-5 are the baseline the facade must not disturb (columns, row click + checkbox tick loading a note, the silent network-error dialog, tree + table + both panels). Item 1 became **candidate D-16** (the About dialog renders `User:  ()`): measured (no `setUserMetadata` call site on `master` / `v0.2.1`; its writer died in `5dd05d1` 2026-05-13; `/check-auth` carries no claims), **pre-existing, deferred by the user to the Keycloak retrieval work, do NOT re-ask it in P4** - the About pair still moves in 2b as-is.
 - **`P4.collapse-2a` (2026-10-20, `f3e3845` + pair `5c718fd`) — DONE, and its browser check came back ITEM BY ITEM, which
   is worth recording because every earlier structural check was one word.** Asked as six numbered items before the commit,
   the report was **"yes, yes, yes, yes, yes, yes"**: the sidebar tree loads (the mount hook now lives in the composable), a

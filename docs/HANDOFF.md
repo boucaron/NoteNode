@@ -140,6 +140,8 @@ both are invisible to every gate, G41): the two `.vditor--dark` copies `P4.7`'s 
 (measured: 2 `<td>` for 2 rows — the selection cells only — vs 4 with the slot removed, while both notes tables DO wrap
 theirs) → **candidate D-14** if Stage 6's step-13 walk says the date cell looks wrong.
 
+**Candidate D-16, recorded 2026-10-20 and deferred by the user (do NOT re-ask it in P4):** the About dialog renders `User:  ()`. `setUserMetadata` has **no call site** on `master` or `v0.2.1` (only its declaration, `src/stores/userStore.ts:24`); its only writer was deleted by `5dd05d1` (2026-05-13, "No Bearer needed") together with the `claims -> userStore` mapping in `router/index.ts`, and `AuthController` answers `/check-auth` with `Map.of("ok", …)` — **no claims in the payload**. **Pre-existing, not a P4 regression**; fixing it means a backend payload change (P1 shape rule, D3, the P6 Bearer epic), which P4's scope proof forbids. **Ruling: fix it later, when the user is retrieved from Keycloak.** The About pair still moves in `P4.collapse-2b` as-is.
+
 **Also owed to Stage 6, not to any commit:** the `P4.7` browser **cells 2-7 were never reported cell by cell** (the
 date cell; a history tick changing the preview **and** a row click still doing so; **Close**; "List Attachments"
 opening with 2 rows + a row click marking one + `Insert` writing an **IMAGE** link for an image and a plain link
