@@ -165,12 +165,15 @@
 </template>
 
 <script lang="ts">
-import { defineComponent, ref } from 'vue';
+import { defineComponent } from 'vue';
 // P4.8: `onUnmounted` left this file with the `keydown` listener it removed -
 // src/features/navigation/useShortcuts.ts now owns both hooks. `P4.collapse-2a` took the last one out: the mount
 // hook that started the tree load is registered in src/features/browse/useBrowseTreeWiring.ts now, which this
 // setup calls after `useMarkdownEditor` and before `useShortcuts`, so the mounted-hook order (editor mount, tree
 // load, keyboard mount) is the shipped one.
+// `P4.collapse-2b` took the last VALUE import out: this file declares no state of its own any more - every name
+// it hands its template comes from a store (`storeToRefs`), a feature composable, or the model facade
+// src/features/browse/useBrowseModel.ts.
 
 /* 📌 Quasar Component Imports (auto-import works too if enabled) */
 // Only the Quasar components this file's own template actually renders are imported
@@ -182,26 +185,15 @@ import { defineComponent, ref } from 'vue';
 // auto-import path is the live one.
 import { QBtn, QDrawer, QToolbarTitle, useQuasar } from 'quasar';
 
-// Quasar's column descriptor type (types/api/qtable.d.ts) - used to type the table
-// column arrays so `align: 'left'` stays a literal instead of widening to string.
-import type { QTableColumn } from 'quasar';
-
 /* 📌 Router (P3.2) - the Help menu item finally has somewhere to go */
 import { useRouter } from 'vue-router';
 
-/* 📌 User + Stores */
-import { useUserStore } from '../stores/userStore';
-
 /* 📌 Models */
-// P4.5: `NoteNode` left with the node dialogs. P4.5b (decision D23) named WHICH half builds one:
-// src/features/node/useNewNodeDialog.ts is what builds a new `NoteNode` now, while the composer
-// src/features/node/useNodeDialogs.ts stays the one name Browse.vue imports and destructures;
-// `loadNodeNodes` only hands the store whatever `NodeService.listActiveNodes` answered.
-// P4.7: `NoteAttachment` left with the attachment feature - `src/features/attachments/useAttachments.ts` is the
-// file that types those rows now, and the dialog renders them through its props.
-import { Note } from '../models/Note';
-// P4.1: the menu MODEL moved to src/features/ui/useMenu.ts - Browse no longer types the array itself.
-// (MenuGroup stays in src/models/MenuModel.ts: it is the contract between useMenu and MenuList.vue.)
+// P4.5 took `NoteNode` to the node dialogs (`src/features/node/useNewNodeDialog.ts` is what builds one - D23) and
+// `P4.7` took `NoteAttachment` to src/features/attachments/useAttachments.ts. `P4.collapse-2b` took the last model
+// import this file had - the one whose only use was `noteColumns`' `field` lambdas - to
+// src/features/browse/useBrowseModel.ts, with the array it typed.
+// MenuGroup stays in src/models/MenuModel.ts: it is the contract between useMenu and MenuList.vue.
 import { useMenu } from '../features/ui/useMenu';
 /* 📌 P4.2: the layout chrome - sidebar visibility and its drag resize, the AI panel toggle, the mobile
    drawer and mode cycle, the mode chip label, the font scale, day/night - moved to
@@ -282,6 +274,8 @@ import MenuList from '../components/MenuList.vue';
 // P4.collapse-2a: `NoteService.getNotesByParent` and `NodeService.listActiveNodes` left with the handlers that
 // called them, and `Notify` left with the one `catch` that raised it.
 import { useBrowseTreeWiring } from '../features/browse/useBrowseTreeWiring';
+// P4.collapse-2b: the MODEL facade (decision D26) - this file's last five refs and its last two local handlers.
+import { useBrowseModel } from '../features/browse/useBrowseModel';
 
 export default defineComponent({
   name: 'BrowseView',
@@ -334,7 +328,24 @@ export default defineComponent({
 
     const { rows: notesData, selected: selectedNote } = storeToRefs(notesStore);
 
-    const user = ref('');
+    /* P4.collapse-2b (docs/P4-PLAN.md sec E.1 "final, parts 2b+", decisions D25 + D26): the MODEL facade. One named
+       type (`BrowseModel`) built by one composable <= 250 lines, and a FACADE, not a state layer: what it owns is
+       this file's own last state moved verbatim - the About pair (`user` + `aboutDialogVisible` + `showAboutDialog`,
+       moved AS-IS, empty user and candidate D-16 included: a move, not a fix, D18), the network-error trio (the two
+       refs the tree wiring's two `catch` blocks write, plus the opener the editor, the attachments half and both
+       dialog composers take as their `showNetworkError` dep) and `noteColumns`, the ONE column array both layouts
+       render. Everything else the model will carry arrives from the composable that already owns it, so nothing is
+       re-declared and there is no second source of truth (D26 rule 2). Called HERE, above every consumer; the menu
+       and the editor thunks stay thunks (the P4.1 idiom), they only look up a name declared earlier now. */
+    const {
+      user,
+      aboutDialogVisible,
+      showAboutDialog,
+      networkErrorDialogVisible,
+      networkErrorDialogMessage,
+      showNetworkErrorDialog,
+      noteColumns,
+    } = useBrowseModel();
 
     /* P4.2: everything this block used to declare is in src/features/navigation/useLayoutPanels.ts
        unchanged - sidebar visibility and width, the drag-resize handlers, the AI panel toggle, the
@@ -373,9 +384,9 @@ export default defineComponent({
        src/features/editor/useMarkdownEditor.ts, and `editor` is what answers the port `P4.5` declared
        (src/features/note/noteEditorPort.ts) - no note handler body changed. `handleSaveNote`,
        `hasContentChanged` and `loadRowContent` are the same names the menu entry, the guard and `useSearch`
-       already used. Thunks again (the P4.1 menu idiom): `showNetworkErrorDialog` and `showAttachmentDialog`
-       are declared further down this setup and are only looked up when the save fails or a toolbar button is
-       clicked. */
+       already used. Thunks again (the P4.1 menu idiom): `showAttachmentDialog` is declared further down this
+       setup and `showNetworkErrorDialog` comes from the model facade above - either way both are only looked up
+       when the save fails or a toolbar button is clicked. */
     const { currentNote, editor, handleSaveNote, hasContentChanged, loadRowContent, insertValue, setEditorTheme } =
       useMarkdownEditor({
         isMobileLayout,
@@ -412,18 +423,14 @@ export default defineComponent({
       showAbout: () => showAboutDialog(),
     });
 
-    const aboutDialogVisible = ref(false);
-    const networkErrorDialogVisible = ref(false);
-    const networkErrorDialogMessage = ref('');
-
     // P4.5: the eleven dialog refs that used to sit here (renameNote/newNote/deleteNote/moveNote for the four
     // note dialogs, newNode/deleteNode/renameNode for the three node ones) travel with the handlers that write
     // them - src/features/note/useNoteDialogs.ts and src/features/node/useNodeDialogs.ts are the two composers,
     // and they merge four halves: src/features/note/useNoteRenameAndMoveDialogs.ts,
     // src/features/note/useNoteNewAndDeleteDialogs.ts, src/features/node/useNewNodeDialog.ts and
-    // src/features/node/useNodeRenameAndDeleteDialogs.ts. The only dialog whose state this file still owns is
-    // the network-error one above: History and Attachments came across in `P4.7`, and their names are
-    // destructured from `useHistory` / `useAttachments` further down.
+    // src/features/node/useNodeRenameAndDeleteDialogs.ts. No dialog's state is owned here any more: History and
+    // Attachments came across in `P4.7`, and the last two - About and the network-error dialog - moved to
+    // src/features/browse/useBrowseModel.ts in `P4.collapse-2b` (the call is above).
 
     // notesData / selectedNote (P4.4): declared once, above, from storeToRefs(notesStore). They used to be two
     // hand-kept declarations here plus two Map copies - the coupling the plan wrote as risk R5.
@@ -434,47 +441,17 @@ export default defineComponent({
     // P4.7: `attachments` / `selectedAttachment` are `src/features/attachments/useAttachments.ts`'s now
     // (destructured below) - they used to be these two lines.
 
-    // Define Quasar table columns
-    const noteColumns = ref<QTableColumn[]>([
-      {
-        name: 'title',
-        label: 'Title',
-        field: (row: Note) => row.title,
-        align: 'left',
-        sortable: true,
-      },
-      /*  {
-            name: 'createDate',
-            label: 'Created At',
-            field: (row: Note) => row.createDate,
-            align: 'left',
-            sortable: true
-          } */
-    ]);
-
     // P4.7: the attachments table's columns travelled with the feature (the same three columns, the same
     // commented-out `sha256Signature` one that has never been rendered) -
-    // src/features/attachments/useAttachments.ts owns them now. `noteColumns` above stays: the two layouts
-    // render the notes table, and this file still types its columns.
+    // src/features/attachments/useAttachments.ts owns them now. `noteColumns` travelled the same way in
+    // `P4.collapse-2b`, its commented-out `createDate` column with it (dead code moved, not cleaned: D18 + G41):
+    // src/features/browse/useBrowseModel.ts owns the array now and this file only hands it to the two layouts as
+    // `:note-columns` - one array, both tables. Quasar's column-descriptor type import left with it.
 
-    // ABOUT
-    const showAboutDialog = () => {
-      console.log('showAboutDialog');
-
-      const userStore = useUserStore();
-      user.value = `${userStore.firstname} ${userStore.lastname} (${userStore.login})`;
-
-      aboutDialogVisible.value = true;
-    };
-
-    // NETWORK ERROR
-    const showNetworkErrorDialog = (msg?: string) => {
-      if (msg) networkErrorDialogMessage.value = msg;
-      networkErrorDialogVisible.value = true;
-    };
-
-    // (the old notifySuccess/notifyError examples are gone - every real call site uses
-    //  Notify.create directly, see lines ~986/~1060/~1243/~1263)
+    // The two handlers this file used to declare between here and the shortcuts (`showAboutDialog`,
+    // `showNetworkErrorDialog`) are the model's now - see the call above. The notifySuccess/notifyError examples
+    // that used to sit under them are gone (`P4.5`): every real call site uses `Notify.create` directly, and since
+    // `P4.collapse-2a` the only file in this feature that calls it is src/features/browse/useBrowseTreeWiring.ts.
 
     // P4.8: the three clipboard stubs and the whole `handleKeyDown` switch that used to sit between here and the
     // lifecycle hooks below left with the keyboard - src/features/navigation/useShortcuts.ts. The three names are

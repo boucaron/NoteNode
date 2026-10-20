@@ -10,6 +10,9 @@ import nodeDialogsSource from './useNodeDialogs?raw';
 import newNodeHalfSource from './useNewNodeDialog?raw';
 import selectedHalfSource from './useNodeRenameAndDeleteDialogs?raw';
 import browseSource from '../../views/BrowseView.vue?raw'; // P4 collapse (D24): the view is BrowseView.vue now
+// P4.collapse-2b: the network-error dialog's state moved to the model facade, so the pin below that used to read
+// it out of the view reads it out of the file that owns it now. The claim is unchanged, only its source.
+import browseModelSource from '../browse/useBrowseModel?raw';
 
 /*
  * P4.5b — what this file pins now that the node dialogs live in two halves.
@@ -150,9 +153,13 @@ describe('the node half is the half that never touches the editor (why it is a s
     }
   });
 
-  it('Browse.vue supplies its own network-error dialog to BOTH halves, and keeps owning it', () => {
+  it('Browse.vue supplies the network-error opener to BOTH halves; since P4.collapse-2b the model facade owns it', () => {
     expect([...browseSource.matchAll(/showNetworkError: showNetworkErrorDialog/g)]).toHaveLength(2);
-    expect(browseSource).toContain('const showNetworkErrorDialog = (msg?: string) => {');
+    // The declaration left the view for src/features/browse/useBrowseModel.ts; the name the view hands to both
+    // halves is the one it destructures from the model call. Re-pointed, not dropped: the claim is the same.
+    expect(browseSource).not.toContain('const showNetworkErrorDialog = (msg?: string) => {');
+    expect(browseSource).toContain('showNetworkErrorDialog,');
+    expect(browseModelSource).toContain('const showNetworkErrorDialog = (msg?: string) => {');
     // the dialog itself is not one of the seven that moved
     expect(browseSource).toContain("import NetworkErrorDialog from '../components/NetworkErrorDialog.vue';");
   });

@@ -38,10 +38,11 @@ import type { useTreeStore } from '../../stores/treeStore';
  * listener last). Vue runs mounted hooks in registration order, so the shipped order - editor mount, tree load,
  * keyboard mount - is the same order, and `useShortcuts.test.ts` pins that order from the view's call sites.
  *
- * What this file does NOT own: the network-error dialog itself (its two refs are passed in, the view still
- * declares them until the collapse gives them a feature home) and the row path (`findAndSelectNode` calls the
- * `onRowClick` `useNoteRowSelection` owns - D-5's row half, `P4.5a`). Passing refs in rather than making its own
- * is deliberate: the collapse must not create a second source of truth (decision D26).
+ * What this file does NOT own: the network-error dialog itself (its two refs are passed in - since
+ * `P4.collapse-2b` they belong to src/features/browse/useBrowseModel.ts, which the view destructures and hands
+ * straight back here) and the row path (`findAndSelectNode` calls the `onRowClick` `useNoteRowSelection` owns -
+ * D-5's row half, `P4.5a`). Passing refs in rather than making its own is deliberate: the collapse must not create
+ * a second source of truth (decision D26).
  */
 export interface BrowseTreeWiringDeps {
   /** The one tree model (`P4.4`): `loadTree` / `selectNodeKey` / `selectMoveTarget` / `revealNode` are its actions. */

@@ -18,6 +18,7 @@ import browseSource from '../views/BrowseView.vue?raw'; // P4 collapse (D24): th
 // this file counted in the view is dialog text, and dialog text travels with the handler that shows it, so the
 // pin below is RE-POINTED to the new file (never dropped, never softened).
 import browseWiringSource from '../features/browse/useBrowseTreeWiring?raw';
+import browseModelSource from '../features/browse/useBrowseModel?raw';
 // P4.7 (docs/P4-PLAN.md §E.1's `P4.7` row): both dialogs are `git mv`-ed into the feature folders they now
 // belong to, and the state / request / preview `HistoryDialog.vue` and `Browse.vue` owned became four
 // composables. Re-pointed (never softened): the path changed because the FILES moved, and the axios pin below
@@ -356,11 +357,13 @@ describe('every request P4 moved is proven moved - and src/api/** is now the onl
       attachmentsSource,
       attachmentDialogSource,
       browseWiringSource,
+      browseModelSource,
     ];
     const axiosFrom = ['from', "'axios'"].join(' ');
 
-    // P4.collapse-2a added the 17th file: the tree/notes join `BrowseView.vue` no longer holds.
-    expect(outsideApi).toHaveLength(17);
+    // P4.collapse-2a added the 17th file (the tree/notes join `BrowseView.vue` no longer holds) and
+    // P4.collapse-2b the 18th (the model facade): neither imports axios, and neither touches the shared client.
+    expect(outsideApi).toHaveLength(18);
     expect(outsideApi.filter((source) => source.includes(axiosFrom))).toHaveLength(0);
     // ...and the file that composes the history request now is named, so a re-introduced raw call cannot hide.
     expect(noteServiceSource).not.toContain(axiosFrom);
