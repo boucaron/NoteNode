@@ -12,10 +12,98 @@
 > (the 22-step walk), [baseline/diff-20261017-p2-verification.txt](baseline/diff-20261017-p2-verification.txt)
 > (7 P2-era checkpoints) + `diff-20261017-p3-verification.txt` §5 (7 P3 click-throughs), and [HANDOFF.md](HANDOFF.md) §1 now runs to **G51**.
 
-**LIVE STATE BLOCK (2026-10-20, SIXTH stop: `P4.collapse-2b` is DONE - code `90cd784`, capture pair `3bb0103`; the docs
-for it are WRITTEN BUT NOT YET COMMITTED - `docs/P4-LOG.md` (its `sec 1` row + its `sec 5` chain line) and this block are
-dirty in the working tree. COMMIT THOSE DOCS FIRST, then re-measure. READ THIS FIRST. Every block below this one is
-history (G40).**
+**WORKING STATE (measured 2026-10-20d, at the `P4.collapse-2c` CLOSE: CODE DONE + COMMITTED + GREEN, ITS PAIR COMMITTED,
+ITS BROWSER CHECK ASKED AND ANSWERED, ITS A/B RUN BOTH WAYS - only this step's DOCS half is in flight).** Branch
+`p4/split-browse`; code **`6535539`** (9 files, +987 / -150, all under `frontend/notenode-app`), pair **`55909b5`**
+(2 capture files, +49), HEAD = this docs commit, `git log --oneline v0.2.1..HEAD` = **97** measured after the pair commit
+(it becomes **98** when this docs commit lands - re-measure, do not copy, G40). The mid-`2c` working-state block and the
+pre-`2c`-fix tree are verbatim in git-ignored `logs/P4-PLAN.2c-workingstate-20261020c.txt` and
+`logs/P4-PLAN.2c-prestate-20261020b.md`.
+
+**THE BROWSER CHECK WAS ASKED (six numbered items) BEFORE ANY `2c` COMMIT EXISTED AND IT IS ANSWERED - "All tests are
+ok"** (2026-10-20). Recorded as **ONE pass, not itemised**: the sidebar toggle, the mode chip, the mobile drawer + its
+entries, the AI lightbulb, the search box filling + a pick loading, the button sizes. Same rung as `2b`'s "All tests ok",
+**below** `2a`'s six yeses and below Stage 6's per-step rung, which still owes the itemised / per-cell version (named, not
+smoothed). It was asked to WRITE NOTHING, which is what keeps the pair below a no-DATA pair.
+
+**FIVE GATES GREEN ON THE COMMITTED TREE, no pipes, from `frontend/notenode-app` (G39/G40): typecheck 0 / lint 0 errors
+0 warnings (`no-explicit-any` still `error`) / build 0 / format:check 0 / npm test 0 = 26 files, 492 tests** (25 f / 461 t
+at `2b`: **+1 file / +31 tests** = +22 in `BrowseChrome.test.ts` + +9 in `useBrowseModel.test.ts` - the file is **532
+lines / 35 tests**, not the "36" the mid-`2c` block wrote; `BrowseChrome.test.ts` **365 / 22**). Build exit 0 re-run three
+times in the A/B below. **GREPS (sec E.2 spellings, committed tree):** over-250 non-test still **2** (`useSearch.ts` 321,
+`useLayoutPanels.ts` 266, both D20 by name) + `BrowseView.vue` **812** = the collapse target, with the new files inside the
+budget (**135** chrome, **199** facade); shape: template **1-119**, `<script lang="ts">` **121-754**, `<style scoped>`
+**756-812** (57), `return {...}` at **668-751 = 84 lines** (`675-761`, `698-784`, `806-892` all STALE), **148**
+comment-only lines - **template + style = 176 is the floor**; axios only `src/api/client.ts:1` + `src/api/client.test.ts:2`;
+PrimeVue import-shaped **0** (5 hits, all comments); bare `: any` **7**, all comments/needles, the quoted spelling `": any"`
+answers **0**; scope proof vs `master` over `backend setup scripts frontend/notenode-app/package-lock.json` **EMPTY**;
+`git ls-files --eol` sane (index LF, `*.patch` LF in index and worktree, G29); G32 vditor css `30a06e30fc9bfb...` /
+48 552 B / 70 `callout` lines. **G50:** `model.` answers **13** in the chrome's `<template>` slice / **21** whole file;
+`button {` answers **2** in the chrome (its style comment writes `button {}`) and **0** in the view.
+
+**DIST TIP IS NOW `f151750856432229eb050978f54baabfc8e1e9e456a2b0c02331a3885a81d76a`** (`find dist -type f | sort | xargs
+sha256sum | sha256sum` **from `frontend/notenode-app`**, G42; full text + the A/B in [`P4-LOG.md`](P4-LOG.md) sec 5). **A/B
+ran BOTH ways after the commits:** the seven re-written paths checked out of `9720151` + the two new files removed rebuilt
+**`f16e8c42b0a71e24...` EXACTLY** (the `2b` link, `index-DOBlTKz3.js` / `index-m2fdrd61.css` back verbatim); the committed
+tree rebuilt to `f1517508...` twice running (`index-CAxauhXh.js` 776 527 B / `index-CuqHdwOk.css` 256 590 B). **The
+mid-close number `e84fd75b...` is SUPERSEDED and its cause is MEASURED:** three comment lines in `BrowseView.vue`
+(134 / 534 / 566) were re-typed from the one-character ellipsis spelling to `return {...}` before committing to keep this
+step's own text ASCII (the file's pre-existing ellipsis occurrences untouched); re-typing them back rebuilt `e84fd75b...`
+EXACTLY, restoring the
+committed spelling rebuilt `f1517508...` again. That is G41 read out of the build: **an SFC scope id is content-derived, so
+changing even comment bytes in `BrowseView.vue` renames BOTH chunks while their sizes stay 776 527 B / 256 590 B.** 7-asset
+manifest `logs/dist_manifest_p4_collapse2c.txt` re-checked **7/7 OK with `sha256sum -c` from `frontend/notenode-app`**
+(G51); the superseded manifest is kept as `logs/dist_manifest_p4_collapse2c_superseded_at_e84fd75b.txt`.
+
+**PAIR COMMITTED (`55909b5`), both diffs RE-TAKEN after the commits: exit 1, exactly ONE hunk (`@@ -1,4 +1,4 @@`), the
+header line only** - anonymous all 11 GETs 401; Bearer header = label `p4.collapse2b-bearer` -> `p4.collapse2c-bearer` +
+timestamp. **NO probe moved, so no probe is DATA** (G27). Named: `/notenodes/active` 200 / 641 B / `ab32a70a831aad16` (no
+node written), `/notes/sorted` 200 / 1 265 B / `334ce22f4cb5612b` (unchanged since the `2a` pair),
+`/notes/search?query=documentation` + both ZERO-uuid ghosts 200 / 2 B / `[]`, `/attachments/list` 200 / 450 B,
+`/attachments/download/{ZERO}` 404 raw-text, `/check-auth` 401 both ways. **BOTH protected fixtures intact:**
+`/notes/parent/c0b38e2c...` 200 / 217 B, `/notesHistory/dba2c8c7...` 200 / 963 B / 9 keys (G7). Token per sec F.3, never
+printed. **Stack re-read four times at this close:** PG 7460 - MinIO 17484 - Keycloak 10696 - **backend 14436 :8085 (never
+restarted)** - **Vite churned twice more: 22624 -> 22684 at the read taken before the ask, -> 20904 at the read taken for
+the pair commit**, each re-probed `GET :5173/` **200** + `GET :5173/api/check-auth` (`Accept: application/json`) **401**;
+:8080 foreign 16784 (G3); nothing installed (G30 not triggered); `npm audit` both scopes still owed at Stage 6.
+
+**ASKED AND ANSWERED, do NOT re-ask:** the `P4.collapse-2c` browser check (**"All tests are ok"**, one pass, not
+itemised), **D27** (`vue/no-mutating-props` stays `error` app-wide, narrowed with the rule's own `shallowOnly: true`,
+written in `frontend/notenode-app/eslint.config.mjs` 62 -> 79), candidate **D-17 RECORDED NOT FIXED** (the over-broad
+17-member model prop - ruled at the dialog step), and everything earlier: D24, D25, D26, D-5, D-13, D-15, D-16 (DEFERRED to
+Keycloak), D20-D23, D19, D16-D18, every budget question, the `q-select` decision. **ASKED AND STILL UNANSWERED (one item
+only): the `client.test.ts` counting candidate** - its outside-`src/api` file list is hand-maintained (**16 -> 17 -> 18 ->
+19**), so every new component costs a re-point; may it become a directory-glob count? `2d`+`2e`+`2f` add THREE components
+and would pay the tax three times. Do NOT touch that list without the answer; if yes, it is its own commit, never a ride.
+
+**NEXT - THE LEAN RE-ORDER (recorded 2026-10-20 at the user's instruction; it governs everything from here). `2c` is DONE,
+so:** **(1) `2g` FIRST** - delete the `return {...}` block (**668-751 = 84 lines on this 812 tree, re-measure before
+cutting**) and go `<script setup>`; the dead names `formatShortDate` / `closeDialogHistory` / `newNoteInput` go with it
+(eslint fires if a name the template does not bind stays); mechanical, independent of `2d`-`2f`, and it retires the G39
+`TS18004` re-pointing tax every later step pays. **(2) `2d` + `2e` + `2f` as ONE step** - `BrowseNoteDialogs.vue` (15
+binding sites), `BrowseNodeDialogs.vue` (11), `BrowseOtherDialogs.vue` (14), every range **re-measured on the post-`2g`
+tree** (the `103-164` / `108-131` / `133-150` / `152-164` numbers belong to the 953 and 845 trees and are STALE), ONE test
+file with three describes, ONE browser check asked BEFORE the commit, ONE capture pair, ONE `P4-LOG.md` sec 1 row,
+**candidate D-17 ruled THERE**. **(3) `2h`** - the ~486 setup-body code lines (script 121-754 = 634 lines, 148 of them
+comments) into the composables: the only step that can reach **<= 200**, with template + style = **176** as the floor;
+**nothing into `DesktopLayout.vue` 244 / `MobileLayout.vue` 210** (D25). Ceremony per BATCH: five gates at every step,
+**one capture pair + one browser check per BATCH**, G50-shaped needles only, no silent lint override, no fix riding a
+refactor (D18).
+
+**Never restart the backend 14436. Never delete node c0b38e2c-b7fb-49f9-a55d-68e876a00d2a or note
+dba2c8c7-367e-4f2e-89e0-5cadc7988825. ASCII only in anything written (house spelling `sec` / `...`).**
+
+**SUPERSEDED BY THE BLOCK ABOVE - the mid-`2c` WORKING STATE block (measured 2026-10-20c: NOTHING of `2c` was committed
+and its browser check was ASKED AND UNANSWERED).** Kept as history (G40): its numbers describe the PRE-commit tree - dist
+`e84fd75b...` (now superseded by `f1517508...`, cause measured in `P4-LOG.md` sec 5), HEAD `9720151`, count **95**, gates
+measured on the dirty tree. Its verbatim text is git-ignored `logs/P4-PLAN.2c-workingstate-20261020c.txt`, and everything
+it measured is re-recorded in `P4-LOG.md` sec 1's `2c` row.
+
+**SUPERSEDED BY THE BLOCK ABOVE - LIVE STATE BLOCK (2026-10-20, SIXTH stop: `P4.collapse-2b` DONE - code `90cd784`,
+capture pair `3bb0103`, docs `9720151`). Kept as history (G40): every number below describes the tree at `3bb0103` -
+`BrowseView.vue` **822**, its `return {...}` at **675-761 = 87 lines**, dist `f16e8c42...`, 25 files / 461 tests, count
+**94** (it became **95** when `9720151` landed). Its docs half is now committed, and the `2c` step that followed it moved
+the view to **812** with a different `return {...}` range - re-read the block above, not this one.**
 
 **STATE as measured at this stop** (never quote a number from a doc, G40): branch `p4/split-browse`, HEAD **`3bb0103`**
 (`test(baseline):` of `P4.collapse-2b`), code commit **`90cd784`** (6 files, +522 / -75, all under
@@ -606,6 +694,7 @@ a `q-select`; still inside the 250 budget, so still not a budget case). Biggest 
 | **D23** (2026-10-18) | the line-budget question `P4.5` raised — `useNoteDialogs.ts` **393** / `useNodeDialogs.ts` **262** — answered **option (b): SPLIT, not accept by name** (the user chose it; the options had been accept by name / split / defer) | **EXECUTED as `P4.5b`** (`8f28fea` + capture pair `299b5cc`), in the `P4.4d` shape: a **pure move** — code + doc comments + the matching `describe` blocks and fixtures cut verbatim into new files in the same `features/note/**` / `features/node/**` packages, all landing ≤ 250, `Browse.vue`'s wiring diff **0** (the composers kept their names and their deps interfaces verbatim → G39's `TS18004` never appeared), the `?raw` source pins **re-pointed** (`client.test.ts`, `useUnsavedChangesGuard.test.ts`, `treeStore.test.ts`), no assertion renamed/softened/dropped, every `P4.5` quirk still pinned exactly as pinned, dist link `a385be0389558ffc`. Record: `P4-LOG.md` §1 + §5. **Do not re-ask D23 and do not "accept by name" as a shortcut** |
 | **D25** (2026-10-20) | **D24's sub-choice — which template block becomes which component — answered shape (B): chrome + the dialogs split BY FEATURE.** Asked as ONE question with the numbers measured at `077c369` and re-measured on the 953-line tree; shapes **(A)** one `BrowseDialogs.vue` (39/40 bindings in one component) and **(C)** `<BrowseWorkspace>` (10 + 12/13 with the eleven dialogs staying in the view) were presented and **rejected** | **Four** new components, each answering to exactly one existing package: `BrowseChrome.vue` (chrome 2-57, **10** view bindings — `mobileMenuOpen`, `toggleSidebar`, `modeLabel`, `modelItems`, `toggleAssistant`, `searchQuery`, `filteredSuggestions`, `getIcon`, `onAutocompleteSearch`, `onAutocompleteSelect`), `BrowseNoteDialogs.vue` (Rename 109 / New 117 / Delete 120 / Move 124 = **15** binding sites, template 108-131) → `features/note/**`, `BrowseNodeDialogs.vue` (New 134 / Delete 142 / Rename 145 = **11**, template 133-150) → `features/node/**`, `BrowseOtherDialogs.vue` (About 104 / NetworkError 106 / History 153 / Attachment 156 = **14**, template 103-106 + 152-164) → `features/history/**` + `features/attachments/**`. **Re-measured 2026-10-20:** the eleven dialogs are **40 binding sites**, not §E.1's **39** "distinct" at `077c369` — the difference is `treeData` (`MoveNoteDialog :tree-data`), the very array the two layouts render: shared state, not a dialog-owned binding. Costs 2 extra components + 2 extra test files over shape (A) (G50), bought for the smallest per-component surface (10 / 11 / 14 / 15) and the widest margin against `BrowseView ≤ 200`. **Do not re-ask D24 or D25** |
 | **D26** (2026-10-20) | the **boundary style** D25 left open: **① ONE `reactive` model object passed as a single prop**, NOT explicit props (measured: explicit props land the view at ≈ **212 > 200**, the model at ≈ **192**) | Two rules are part of the decision, not polish. **(1) Named type, not an inferred blob:** one exported interface (e.g. `BrowseModel`) built by **one** composable ≤ 250 lines (D20 budget) — no `Record<string, unknown>`, no `any` (D9 armed: `no-explicit-any` is `error`). **(2) Façade, not a state layer:** it only repacks what `useLayoutPanels` / `useNoteDialogs` / `useNodeDialogs` / `useAttachments` / `useHistory` / `useShortcuts` / `storeToRefs` already own — **no new refs, no second source of truth**, which keeps P5's data-correctness job separate from P4's size job. `reactive` unwraps the nested refs on property access, so `model.x = $event` still writes through, and `DesktopLayout.vue` **244** (6 lines headroom) / `MobileLayout.vue` **210** keep their current prop APIs — weight still may NOT be pushed into them. Long-term reason for ① over ②: under ① a new dialog binding costs the view **nothing**, and P5's store churn lands in one file instead of 40 prop lines. **Do not re-ask D26** |
+| **D27** (2026-10-20, `P4.collapse-2c`) | the lint question the first D25 component raised: `vue/no-mutating-props` stays **`error` app-wide** and is narrowed with the rule's OWN option `shallowOnly: true` - NOT an inline disable, NOT a rule downgrade, NOT a `vue/multi-word-...`-style exemption | Written where the rule lives, `frontend/notenode-app/eslint.config.mjs`, in that file's own style (every override carries its reason). Why it came up: `BrowseChrome.vue` is fed ONE `reactive` model prop (D26 option 1) and writes `model.x` in three places - the `lt-md` drawer toggle, the `q-drawer` `v-model`, the `SearchBar` `v-model` - which are writes to PROPERTIES of a reactive view the parent built, unwrapped onto the ref that owns them (`useBrowseModel.test.ts` pins identity + write-through + `toRaw`), not reassignments of the prop. **Measured, not assumed:** default options = **3 errors**, all three in that chrome; with `shallowOnly` = **0 errors / 0 warnings app-wide**, and a real prop reassignment still errors. The alternatives were measured too: an `eslint-disable-next-line` before a tag **does not work** (the report lands on an attribute line inside a multi-line tag; a comment inside a tag is a parse error), a block `eslint-disable` / `eslint-enable` pair **does** work (3 pairs -> 0 errors) but adds 6 lines to moved markup and prettier then asks for a reformat. Pinned by `BrowseChrome.test.ts`: the config names the option **once** and the shipped templates carry **0** `eslint-disable`. **What D27 does NOT answer is candidate D-17** (the prop is over-broad: every D25 child gets all 17 members and needs a subset - the chrome needs 10), ruled at the dialog step, D18. **Do not re-ask D27; do not add a lint override without asking** |
 | **D24** (2026-10-19) | the COLLAPSE question (953 → ≤ 200) answered **(a) NEW COMPONENT(S)** — not a named exception | Executed in the collapse: `git mv src/views/Browse.vue src/views/BrowseView.vue` (route `/browse` unchanged, `router/index.ts:5` + `:26` re-pointed), delete the `return {…}` block (**806-892 = 87 lines / 82 entries**) → `<script setup>`, and MOVE THE TEMPLATE WEIGHT OUT into new component(s) — the two candidate blocks are the **eleven dialogs 103-164** (11 `<XxxDialog` opens: About 104, NetworkError 106, RenameNote 109, NewNote 117, DeleteNote 120, MoveNote 124, NewNode 134, DeleteNode 142, RenameNode 145, History 153, Attachment 156) (53 non-empty) and the **chrome 2-57** (51 non-empty); the ~500 lines of `setup()` wiring reach new composables (each ≤ 250, D20 budget). Shapes measured for it: template 1-165 (chrome 2-57 + `<DesktopLayout>` 63-80 + `<MobileLayout>` 82-100, 37 non-empty + eleven dialogs 103-164), script 167-895, style 897-953 = 57 lines / 8 rules (`p`, `button`, `.header-image`, `.full-width-input`, `.my-app-dark`, `.my-app-day`, `.vditor--dark`, `:deep(.q-item__section--side > .q-icon)`) — **re-measured:** the view owns **ONE** of the two recorded dead `.vditor--dark` copies (`:944`), its twin lives at `features/history/HistoryDialog.vue:188`, still NOT removed — D18, invisible to every gate, G41, setup 307-895 = 589 lines (502 without its `return {…}`): 37 `const` in the script, 30 of them top-level, 13 of those destructured from stores/composables and only 8 handlers defined locally. `DesktopLayout.vue` 244 (6 lines of headroom) / `MobileLayout.vue` 210 stay as they are: weight is NOT pushed into them. Small commits, `typecheck` after each, **G39's `TS18004`** = deleting a handler still listed in the return block. **Do not re-ask D24: option (b), a named exception, was offered and REFUSED** |
 | still open | **(0) ANSWERED 2026-10-20 AND EXECUTED AS `P4.search-1` - DO NOT RE-ASK: keyboard selection of the
 search dropdown.** The user named it while confirming `D-15` fixed ("the only joke now would be to map the Tab key
@@ -1035,9 +1124,26 @@ not a second record of it:
 | **`P4.fix-5` (D-15)** — the suggestion dropdown stops taking the caret out of the search field (the regression `P4.3a`'s menu `v-model` introduced) | **`0d0ddf8`** + pair **`d053b08`** | `<q-menu … no-focus>` + `ref="searchInput"` + `focus()` after a pick, in `SearchBar.vue`; tests 410 → **412** (+2 needles, one `D-6` needle re-pointed); dist `3f58a599…` → **`456f3d5a…`** with the A/B both ways; **D-15 CLOSED** on the user's browser rung, 2026-10-20 |
 | **`P4.search-1` (the dropdown becomes `q-select`, so keyboard selection is Quasar's own)** — the user's **option 3**, asked as a decision and executed **before** `P4.collapse-2` | **`3af8936`** + pair **`4b77e07`** | `SearchBar.vue` **199 → 208**: the `q-input` + `q-menu` pair became `q-select` (`use-input`, `hide-selected`, `input-debounce="300"`, `option-label="label"`, `:options="filteredSuggestions"`, the filter handler in the **EVENT** form, a `v-slot:option` that spreads Quasar's own `scope.itemProps`); props + emits UNCHANGED, so the view's five search bindings and the D25 / D26 arithmetic did not move; **three** source-text needles re-pointed or retired with the record in `P4-LOG.md` §4 (two `D-6`, two `D-15` and `P4.3`'s renderer pin - counted with `split`, G48/G50); tests 412 → **414**; `useSearch.test.ts` 803 → **807**; dist `456f3d5a…` → **`97e5e08f…`** with the A/B both ways; **the step's own browser pass found a defect in this step's own uncommitted code** (kebab vnode key vs `emit()`'s raw-props lookup), fixed **on the spot with no defect number**, re-run passed |
 | **`P4.collapse-2a` (the first CODE step of the collapse)** — the tree/notes JOIN + its mount hook leave the view | **`f3e3845`** + pair **`5c718fd`** | `src/features/browse/useBrowseTreeWiring.ts` **217** + `useBrowseTreeWiring.test.ts` **397 / 21 tests**; `BrowseView.vue` **953 -> 845**; gates 0 / 0-0 / 0 / 0 / 0 (**24 f / 435 t**); dist -> **`8d0fa4d1…`** with the A/B re-run after the commits; the browser check asked BEFORE the commit and **answered item by item** (six yeses); **its pair names `/notes/sorted` 1 260 -> 1 265 B as DATA** |
-| the collapse (**parts 2b+, = the rest of `P4.collapse-2`**) · Stage 6 · Stage 7 | — | **not done** — §E.1 → §E.4; the component-shape question is **ASKED and ANSWERED (D25 = shape (B), D26 = ① ONE `reactive` model prop, both 2026-10-20)**, so the next code step is the `BrowseModel` façade (**2b**), then the four components (each with its G50 test pair), then the `return {…}` at **698-784 = 87 lines on the 845-line tree** → `<script setup>` - **each structural commit preceded by its own browser check** |
+| the collapse (**parts 2b+, = the rest of `P4.collapse-2`**) · Stage 6 · Stage 7 | — | **not done** — §E.1 → §E.4; the component-shape question is **ASKED and ANSWERED (D25 = shape (B), D26 = ① ONE `reactive` model prop, both 2026-10-20)**, and **`2a` (`f3e3845` + `5c718fd`), `2b` (`90cd784` + `3bb0103`) and `2c` (`6535539` + `55909b5`) are DONE**; what is left is `2g` -> `2d`+`2e`+`2f` -> `2h` in THE LEAN RE-ORDER (top block), i.e. the `return {...}` block (**668-751 = 84 lines on the 812-line tree**; `698-784` and `806-892` are STALE) -> `<script setup>`, then the three dialog components as ONE step, then the setup body into composables - **each structural commit preceded by its own browser check** |
 
 ### Still open / still owed (live)
+
+- **`P4.collapse-2c` (2026-10-20, `6535539` + pair `55909b5`): its BROWSER CHECK IS ANSWERED - "All tests are ok", ONE
+  pass, not itemised** (asked as the six numbered items BEFORE any `2c` commit existed: sidebar toggle, mode chip, mobile
+  drawer + its entries, the AI lightbulb, the search box filling and a pick loading, the button sizes; "write NOTHING" was
+  said out loud, which is why the pair stayed a no-DATA pair). The rung is `2b`'s, below `2a`'s six yeses - Stage 6's
+  per-step walk still owes the itemised / per-cell version.
+- **ASKED AND STILL UNANSWERED (2026-10-20): the `client.test.ts` counting candidate.** Its outside-`src/api` file list is
+  hand-maintained (**16 -> 17 -> 18 -> 19**), every new component costs a re-point, and `2d`+`2e`+`2f` would pay that tax
+  three times - may it become a directory-glob count? **Asked, not decided; do not touch the list without the answer. If
+  yes it is its own commit, not a ride on anything.**
+- **Candidate D-17 - RECORDED 2026-10-20, NOT FIXED (D18): the D26 model prop is over-broad.** Measured on this tree:
+  `BrowseModel` carries **17** members and `BrowseChrome.vue` - the first D25 child - binds **10** of them, so every child
+  D26 hands the model to receives seven names it does not use, and `2d`-`2f` will hand it three more children (15 / 11 /
+  14 binding sites). The measured fact behind it: `mobileMenuOpen` is declared ONCE (`useLayoutPanels.ts:122`) and its
+  only two writers are both in the chrome - so the over-breadth is a prop-shape question, not a state-ownership one, and
+  the state-ownership rule D26 exists to protect is intact. **Ruled at the dialog step (`2d`+`2e`+`2f` as one step), not
+  earlier, and not as a lint change** - D27 already answered the lint half.
 
 - **`P4.collapse-2b`'s baseline browser check (2026-10-20) — ASKED AND ANSWERED: "1. User: () 2. ok 3. ok 4. silent 5. ok".** Items 2-5 are the baseline the facade must not disturb (columns, row click + checkbox tick loading a note, the silent network-error dialog, tree + table + both panels). Item 1 became **candidate D-16** (the About dialog renders `User:  ()`): measured (no `setUserMetadata` call site on `master` / `v0.2.1`; its writer died in `5dd05d1` 2026-05-13; `/check-auth` carries no claims), **pre-existing, deferred by the user to the Keycloak retrieval work, do NOT re-ask it in P4** - the About pair still moves in 2b as-is.
 - **`P4.collapse-2a` (2026-10-20, `f3e3845` + pair `5c718fd`) — DONE, and its browser check came back ITEM BY ITEM, which
