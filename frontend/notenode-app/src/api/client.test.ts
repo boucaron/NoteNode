@@ -13,6 +13,11 @@ import type { NoteNode } from '../models/NoteNode';
 import apiClientSource from './client?raw';
 import noteServiceSource from './endpoints/noteService?raw';
 import browseSource from '../views/BrowseView.vue?raw'; // P4 collapse (D24): the view is BrowseView.vue now
+// P4.collapse-2a (docs/P4-PLAN.md §E.1 "final, parts 2+"): the tree/notes join left the view - the five handlers
+// AND the mount hook that started them are src/features/browse/useBrowseTreeWiring.ts now. The one URL literal
+// this file counted in the view is dialog text, and dialog text travels with the handler that shows it, so the
+// pin below is RE-POINTED to the new file (never dropped, never softened).
+import browseWiringSource from '../features/browse/useBrowseTreeWiring?raw';
 // P4.7 (docs/P4-PLAN.md §E.1's `P4.7` row): both dialogs are `git mv`-ed into the feature folders they now
 // belong to, and the state / request / preview `HistoryDialog.vue` and `Browse.vue` owned became four
 // composables. Re-pointed (never softened): the path changed because the FILES moved, and the axios pin below
@@ -207,16 +212,24 @@ describe('every request P4 moved is proven moved - and src/api/** is now the onl
   /* Re-pointed by P4.6 (not softened): the pin used to read "Browse.vue keeps ONE raw-axios call site (the
      editor save, P4.6s)". P4.6 is that PR, so the same pin now asserts the OPPOSITE side of the same fact -
      the site is gone, and the only `/api` string left in the view is dialog text. */
-  it('Browse.vue keeps NO raw-axios call site (P4.6 took the editor save) and keeps its dialog text', () => {
+  it('the view keeps NO raw-axios call site and NO url literal: P4.collapse-2a moved its last one', () => {
     const source = browseSource;
     const axiosFrom = ['from', "'axios'"].join(' ');
 
     expect(source).not.toContain(axiosFrom);
     expect(source).not.toContain('../api/client');
-    expect(urlLiterals(source)).toEqual([
+    // The literal used to be the view's (the "tree could not load" copy inside `loadNodeNodes`). It is gone from
+    // the view because the handler that writes that copy is gone from the view.
+    expect(urlLiterals(source)).toEqual([]);
+    expect(urlLiterals(browseWiringSource)).toEqual([
       // not a request: this one is the text of the "tree could not load" dialog
       "'/api/notenodes/active'",
     ]);
+    // ...and the new file reaches its requests the way every other feature does: through the endpoint modules.
+    expect(browseWiringSource).not.toContain(axiosFrom);
+    expect(browseWiringSource).not.toContain('../api/client');
+    expect(browseWiringSource).toContain("from '../../api/endpoints/nodeService'");
+    expect(browseWiringSource).toContain("from '../../api/endpoints/noteService'");
   });
 
   it('P4.5 took the three note-dialog writes out of Browse.vue, so those literals are gone from it', () => {
@@ -342,10 +355,12 @@ describe('every request P4 moved is proven moved - and src/api/** is now the onl
       historyPreviewSource,
       attachmentsSource,
       attachmentDialogSource,
+      browseWiringSource,
     ];
     const axiosFrom = ['from', "'axios'"].join(' ');
 
-    expect(outsideApi).toHaveLength(16);
+    // P4.collapse-2a added the 17th file: the tree/notes join `BrowseView.vue` no longer holds.
+    expect(outsideApi).toHaveLength(17);
     expect(outsideApi.filter((source) => source.includes(axiosFrom))).toHaveLength(0);
     // ...and the file that composes the history request now is named, so a re-introduced raw call cannot hide.
     expect(noteServiceSource).not.toContain(axiosFrom);

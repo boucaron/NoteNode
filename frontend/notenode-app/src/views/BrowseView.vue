@@ -165,11 +165,12 @@
 </template>
 
 <script lang="ts">
-import { defineComponent, ref, onMounted } from 'vue';
+import { defineComponent, ref } from 'vue';
 // P4.8: `onUnmounted` left this file with the `keydown` listener it removed -
-// src/features/navigation/useShortcuts.ts now owns both hooks. `onMounted` stays: it is the hook that calls
-// `handleRefresh()`, and its position is what keeps the listener attached AFTER the tree load (see the call
-// site at the bottom of this setup).
+// src/features/navigation/useShortcuts.ts now owns both hooks. `P4.collapse-2a` took the last one out: the mount
+// hook that started the tree load is registered in src/features/browse/useBrowseTreeWiring.ts now, which this
+// setup calls after `useMarkdownEditor` and before `useShortcuts`, so the mounted-hook order (editor mount, tree
+// load, keyboard mount) is the shipped one.
 
 /* 📌 Quasar Component Imports (auto-import works too if enabled) */
 // Only the Quasar components this file's own template actually renders are imported
@@ -210,7 +211,8 @@ import { useLayoutPanels } from '../features/navigation/useLayoutPanels';
 /* 📌 P4.8 (docs/P4-PLAN.md §E.1): the keyboard shortcuts - the Alt-only clipboard rule (G37), the AltGr guard,
    the app-hotkey switch (`Alt+N / D / R / X / C / V / W`), the `F2` rename and the single `keydown` listener -
    moved to src/features/navigation/useShortcuts.ts. The CALL is not here: it sits at the bottom of this setup,
-   after the `onMounted` below is registered, so the mount order the two inline statements had is unchanged. */
+   after the tree-load mount hook is registered (see src/features/browse/useBrowseTreeWiring.ts), so the
+   mount order the two inline statements had is unchanged. */
 import { useShortcuts } from '../features/navigation/useShortcuts';
 /* 📌 P4.4: the tree and the notes list - `treeData` / `nodeMap` / `nodeSelected` / `selectedKey` /
    `notesData` / `selectedNote`, the move-note copy of the tree, and the tree surgery the handlers used to
@@ -250,8 +252,6 @@ import { useMarkdownEditor } from '../features/editor/useMarkdownEditor';
 import { useHistory } from '../features/history/useHistory';
 import { useAttachments } from '../features/attachments/useAttachments';
 
-import { Notify } from 'quasar';
-
 import AboutDialog from '../components/AboutDialog.vue';
 import NetworkErrorDialog from '../components/NetworkErrorDialog.vue';
 // P4.5 (§E.1, "New home: `features/*/…Dialog.vue`"): the seven note/node dialogs follow the state and the
@@ -277,10 +277,11 @@ import SearchBar from '../components/SearchBar.vue';
 // neither rendered item.tooltip.
 import MenuList from '../components/MenuList.vue';
 
-import { NoteService } from '../api/endpoints/noteService.ts';
-import { NodeService } from '../api/endpoints/nodeService.ts';
 // P4.7: `AttachmentService.listAttachments()` is called by src/features/attachments/useAttachments.ts - the
 // feature owns the list, this file only asks for the dialog to open.
+// P4.collapse-2a: `NoteService.getNotesByParent` and `NodeService.listActiveNodes` left with the handlers that
+// called them, and `Notify` left with the one `catch` that raised it.
+import { useBrowseTreeWiring } from '../features/browse/useBrowseTreeWiring';
 
 export default defineComponent({
   name: 'BrowseView',
@@ -490,11 +491,6 @@ export default defineComponent({
     // handlers put them on. Whether they have ever done anything is a styling question for after the
     // split, not a question a move can answer.
 
-    const handleRefresh = () => {
-      console.log('RefreshNodeNotes');
-      loadNodeNodes();
-    };
-
     // P4.7: `handleHistory` moved to src/features/history/useHistory.ts (same name, same body) and is
     // destructured further down - both layouts emit `@history` and this file still answers it.
 
@@ -503,118 +499,13 @@ export default defineComponent({
     // for byte. What this file supplies is the four note handlers its switch used to reach by closure - passed as
     // deps at the bottom of this setup - and the fact that the composable is mounted exactly once here.
 
-    // P4.8: the `removeEventListener` / `addEventListener` pair that bracketed this hook is in that composable
-    // too (one registration, one removal, the SAME function object). The order is unchanged: `handleRefresh()`
-    // still runs first, and Vue runs mounted hooks in registration order, so the `keydown` listener is still
-    // attached after the tree load - which is why `useShortcuts` is called at the END of this setup, not at the
-    // top where the other composables are.
-    onMounted(() => {
-      handleRefresh();
-    });
-
-    const loadNodeNodes = async () => {
-      console.log('loadNodeNodes called');
-
-      try {
-        // P4.4: one request, one build. `fetchNodeTrees()` (src/api/endpoints/nodeTreeService.ts, now
-        // deleted) built TWO trees out of this one response - `mainTree`/`mainMap` for the sidebar and a
-        // never-patched copy for the Move-note dialog, which is defect D-1. `NodeService.listActiveNodes`
-        // is the request; `treeStore.loadTree` -> `treeOps.buildTree` is the shaping, and both the sidebar
-        // and the dialog read the array the store ends up with.
-        const records = await NodeService.listActiveNodes();
-
-        treeStore.loadTree(records);
-
-        console.log('Tree loaded:', treeData.value);
-      } catch (error) {
-        // Not a request: this literal is the text of the "tree could not load" dialog, and `src/api/client.test.ts`
-        // counts it as the one non-request URL in this file. The request itself is `/notenodes/active` on
-        // the shared client (P4.0e, decision D16) - the proxy prefix is the client's, not this file's (G44).
-        const url = '/api/notenodes/active';
-
-        console.error('Error loading tree:', error);
-
-        networkErrorDialogMessage.value = `URL = ${url}, error = ${String(error)}`;
-
-        networkErrorDialogVisible.value = true;
-
-        Notify.create({
-          type: 'negative',
-          message: 'Error loading tree',
-        });
-      }
-    };
-
-    /**
-     * The wiring `R5` in the plan is about, kept as ONE function: pick a node key, mark it selected on the
-     * tree store, load its notes into the notes store. `key` is the node id (`toTreeNode` copies `id` into
-     * `key`), which is why the request needs no second lookup — and why a key of `null` is the only way
-     * this can be asked to clear the table (defect **D-7**, the search feature's `item.id`, is fixed in the
-     * next commit of this step).
-     *
-     * Its tail is `notesStore.applyLoadedNotes`: replace the rows AND clear the selection. That clearing is
-     * what `useSearch` had to await in `P4.3b` (D-8), and `findAndSelectNode` below already relied on it.
-     */
-    const onNodeSelect = async (key: string | null) => {
-      console.log('onNodeSelect key:', key);
-
-      if (!key) {
-        treeStore.selectNodeKey(null);
-        notesStore.applyLoadedNotes([]);
-        return;
-      }
-
-      treeStore.selectNodeKey(key);
-
-      if (!treeStore.selectedNode) {
-        console.warn('Node not found for key:', key);
-        treeStore.selectNodeKey(null);
-        return;
-      }
-
-      // D-10 (P4.4b): open the ancestors of what was just selected. Without this a node reached from the
-      // search dropdown, from a history/attachment jump (findAndSelectNode below) or from a refresh is
-      // selected INVISIBLY - QTree renders a node's body only while an ancestor is expanded, measured with
-      // the docs/P4-PLAN.md §F.6 render probe (selected='child-1' with nothing expanded: the node is not in
-      // the DOM at all; expanded=['root-1'] renders it, marked selected). No scroll-into-view exists for a
-      // non-virtual-scroll tree (QTree.js:1579), so expansion is the only thing that makes it visible.
-      treeStore.revealNode(key);
-
-      try {
-        console.log('Fetching notes for node:', key);
-
-        const notes = await NoteService.getNotesByParent(key);
-
-        notesStore.applyLoadedNotes(notes);
-      } catch (error) {
-        console.error(error);
-
-        networkErrorDialogMessage.value = `Failed to load notes for node ${key}`;
-
-        showNetworkErrorDialog();
-      }
-    };
-
-    /**
-     * The Move-note dialog's pick. `moveNoteNodeMap` — the copy of the tree the dialog used to own — is
-     * gone, so the key lands on the same index the sidebar uses: a node the dialog can offer is a node the
-     * tree has (D-1).
-     */
-    const onMoveNoteSelect = (key: string | null) => {
-      console.log('onMoveNoteSelect key:', key);
-
-      if (!key) {
-        treeStore.selectMoveTarget(null);
-        return;
-      }
-
-      treeStore.selectMoveTarget(key);
-
-      if (!treeStore.moveTargetNode) {
-        console.warn('Node not found for key:', key);
-        treeStore.selectMoveTarget(null);
-      }
-    };
+    // P4.collapse-2a (docs/P4-PLAN.md §E.1 "final, parts 2+"): `loadNodeNodes`, `onNodeSelect` and
+    // `onMoveNoteSelect` left with the `onMounted` that started them - the tree/notes join lives in
+    // src/features/browse/useBrowseTreeWiring.ts now, byte for byte, mount hook included. The order the two
+    // statements had is unchanged: that composable is CALLED further down this setup, after `useMarkdownEditor`
+    // (whose own `onMounted` builds Vditor first) and before `useShortcuts` (whose `onMounted` attaches the
+    // `keydown` listener after the tree load), and Vue runs mounted hooks in registration order - the call
+    // order is pinned from this file's source text in src/features/navigation/useShortcuts.test.ts.
 
     /* P4.5: the guard. Three call sites wrote this dialog out by hand (`onRowClick` here, `handleMoveNote`
        here, `onRowClickFromSearch` in `useSearch.ts`); all three now call this one function, and `P4.5a`
@@ -631,6 +522,23 @@ export default defineComponent({
       notesStore,
       guard,
       editor,
+    });
+
+    /* P4.collapse-2a: the tree/notes join - `handleRefresh`, `loadNodeNodes`, `onNodeSelect`,
+       `onMoveNoteSelect`, `findAndSelectNode` and the mount hook that started them - moved VERBATIM to
+       src/features/browse/useBrowseTreeWiring.ts. Called HERE because its deps include the row
+       path `useNoteRowSelection` owns (`findAndSelectNode` calls it directly with a synthetic event); its own
+       `onMounted` therefore registers after `useMarkdownEditor`'s and before `useShortcuts`'s, which is the
+       shipped mounted-hook order. Every name the `return {…}` block at the bottom lists is a name this line
+       destructures - dropping one is gotcha G39's TS18004. */
+    const { handleRefresh, loadNodeNodes, onNodeSelect, onMoveNoteSelect, findAndSelectNode } = useBrowseTreeWiring({
+      treeStore,
+      treeData,
+      notesStore,
+      networkErrorDialogMessage,
+      networkErrorDialogVisible,
+      showNetworkErrorDialog,
+      onRowClick,
     });
 
     /* P4.5 (docs/P4-PLAN.md §E.1): everything this region used to hold - the four note dialogs' handlers
@@ -719,22 +627,6 @@ export default defineComponent({
       insertValue,
     });
 
-    const findAndSelectNode = async (nodeKey: string, noteKey: string) => {
-      console.log('findAndSelectNode node:', nodeKey, 'note:', noteKey);
-      // 1. load node + notes (WAIT for it)
-      await onNodeSelect(nodeKey);
-      treeStore.selectNodeKey(nodeKey);
-      // 2. now data is guaranteed ready
-      const row = notesStore.findRow(noteKey);
-      if (!row) {
-        console.warn('Note not found after node load:', noteKey);
-        return;
-      }
-      console.log('findAndSelectNode key found = loading');
-      // 3. directly call row click (no fake event)
-      onRowClick({} as Event, row, notesStore.rows.indexOf(row));
-    };
-
     /* P4.5: the two dialog composables, called at the END of this setup because their deps include
        `findAndSelectNode` above (the move path re-opens the moved note through the row path) and, for the note
        half, the editor port and the guard. The 19 menu entries at the top of this setup stay thunks exactly as
@@ -789,8 +681,8 @@ export default defineComponent({
       showNetworkError: showNetworkErrorDialog,
     });
 
-    /* 📌 P4.8 (docs/P4-PLAN.md §E.1): the keyboard, mounted ONCE. Called HERE - after `onMounted(handleRefresh)`
-       above has been registered and after every handler it reaches exists - so the `keydown` listener is attached
+    /* 📌 P4.8 (docs/P4-PLAN.md §E.1): the keyboard, mounted ONCE. Called HERE - after the tree wiring's mount hook
+       has been registered and after every handler it reaches exists - so the `keydown` listener is attached
        where it used to be attached (mounted hooks run in registration order) and the four deps are initialised
        values, not thunks. The switch itself is unchanged: `Alt+N / D / R / X / C / V / W`, `F2`, the Alt-only
        clipboard rule (G37) and the AltGr guard all live in that file. `handleCut` / `handleCopy` / `handlePaste`

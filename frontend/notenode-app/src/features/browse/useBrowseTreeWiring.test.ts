@@ -1,0 +1,397 @@
+import { describe, it, expect, beforeEach, afterEach, vi, type Mock } from 'vitest';
+import { createPinia, setActivePinia, storeToRefs } from 'pinia';
+import { ref, toRaw, type Ref } from 'vue';
+
+import { useBrowseTreeWiring } from './useBrowseTreeWiring';
+import { useTreeStore } from '../../stores/treeStore';
+import { useNotesStore } from '../../stores/notesStore';
+import type { AppTreeNode } from '../../models/TreeNode';
+import type { Note } from '../../models/Note';
+import type { NoteNode } from '../../models/NoteNode';
+// Vite `?raw` imports (the pattern src/api/client.test.ts set in P4.0e): the SHAPE of this move - which file
+// declares which handler, which names the view's `return {…}` block still lists - is a claim about source text,
+// and only source text answers it.
+import browseSource from '../../views/BrowseView.vue?raw';
+import wiringSource from './useBrowseTreeWiring?raw';
+
+/*
+ * P4.collapse-2a (docs/P4-PLAN.md §E.1 "final, parts 2+") — the tree/notes JOIN, driven.
+ *
+ * Why this file exists: a move of this shape is invisible to every gate. Typecheck, lint, build, format:check and
+ * the backend capture pair all stay green if the load order, the reveal or the dialog copy breaks on the way -
+ * the pair cannot see a tree being built, and none of it is a request-shape change it could notice. So the
+ * behaviour is pinned HERE, over the REAL `treeStore` / `notesStore` with the request modules stubbed (`vi.mock`,
+ * gotcha G36: no axios enters a test outside src/api), and the shape of the move is pinned from the source text.
+ *
+ * What the five handlers are, in the order the shipped view ran them: `handleRefresh` (the menu's Refresh, only a
+ * log line over `loadNodeNodes`), `loadNodeNodes` (ONE request feeding ONE model - the shape that closed D-1),
+ * `onNodeSelect` (a key becomes a tree selection, a reveal of its ANCESTORS only (D-10) and a notes request whose
+ * tail CLEARS the row selection - the clearing `P4.3b` had to await for D-8), `onMoveNoteSelect` (the Move dialog's
+ * pick, a key on the same index (D-1)) and `findAndSelectNode` (open a note that belongs to a node: load, look the
+ * row up in the store, hand the STORE's row to the row path).
+ *
+ * Two lifecycles are mocked, and each mock is named where it is used:
+ *  - `vue`'s `onMounted` is CAPTURED, never run: `vitest.config.ts` runs in a `node` environment and
+ *    `renderToString` never runs mounted hooks at all (gotcha G46's other half), so the only honest way to pin
+ *    "mounted exactly once, and what the mount does" is to hold the hook and call it from the test.
+ *  - `quasar`'s `Notify` needs a fake (`Notify.create` is `undefined` in the node build, gotcha G49) because one
+ *    `catch` below raises it.
+ *
+ * GOTCHA **G50** applies to every count below: both files' header comments quote the very lines these tests look
+ * for (`onMounted(() => { handleRefresh(); })`, the handler names). Needles are therefore declaration-shaped or
+ * call-shaped (`const onNodeSelect = async (key: string | null) => {`, `treeStore.revealNode(key)`), counts are
+ * taken with `split` (G48: a literal carrying `$` `(` `)` matches nothing when built into a `RegExp`), and the
+ * composable's own body is SLICED off its doc comment before it is counted.
+ */
+
+/* ------------------------------------------------------------------ *
+ * Mocks: the requests (never axios, G36), Notify (G49), vue's mount hook (G46).
+ * ------------------------------------------------------------------ */
+
+const nodeServiceMock = vi.hoisted(() => ({ listActiveNodes: vi.fn() }));
+const noteServiceMock = vi.hoisted(() => ({ getNotesByParent: vi.fn() }));
+const notifyCreate = vi.hoisted(() => vi.fn());
+
+vi.mock('../../api/endpoints/nodeService', () => ({ NodeService: nodeServiceMock }));
+vi.mock('../../api/endpoints/noteService', () => ({ NoteService: noteServiceMock }));
+vi.mock('quasar', () => ({ Notify: { create: notifyCreate } }));
+
+let mountedHooks: (() => void)[] = [];
+
+vi.mock('vue', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('vue')>();
+  return {
+    ...actual,
+    onMounted: (hook: () => void) => {
+      mountedHooks.push(hook);
+    },
+  };
+});
+
+/* ------------------------------------------------------------------ *
+ * Fixtures - fresh every test (G48: `notesStore.patchRow` mutates rows in place, and a stale tree index would
+ * make a reveal look green for the wrong reason).
+ * ------------------------------------------------------------------ */
+
+const nodeRecords = (): NoteNode[] => [
+  { id: 'root-1', name: 'Documentation', parentId: null, createDate: null, active: true },
+  { id: 'child-1', name: 'Deep reports', parentId: 'root-1', createDate: null, active: true },
+];
+
+const noteRow = (id: string, parentNotenodeId = 'root-1'): Note => ({
+  id,
+  title: `Note ${id}`,
+  content: `stored content of ${id}`,
+  parentNotenodeId,
+  createDate: '2026-10-20T00:00:00.000Z',
+  active: true,
+});
+
+interface Harness {
+  treeStore: ReturnType<typeof useTreeStore>;
+  notesStore: ReturnType<typeof useNotesStore>;
+  /** The view's `storeToRefs` ref, handed in so the load's log line reads as it did (verbatim move). */
+  treeData: Ref<AppTreeNode[]>;
+  networkErrorDialogMessage: Ref<string>;
+  networkErrorDialogVisible: Ref<boolean>;
+  /** The view's own opener, spied so the CALL SHAPE is readable: the shipped catch calls it with no argument. */
+  showNetworkErrorDialog: Mock<(msg?: string) => void>;
+  onRowClick: Mock<(evt: Event, row: Note, index: number) => void>;
+  wiring: ReturnType<typeof useBrowseTreeWiring>;
+}
+
+function makeHarness(): Harness {
+  setActivePinia(createPinia());
+  const treeStore = useTreeStore();
+  const notesStore = useNotesStore();
+  const treeData = storeToRefs(treeStore).roots;
+  const networkErrorDialogMessage = ref('');
+  const networkErrorDialogVisible = ref(false);
+  const showNetworkErrorDialog = vi.fn((msg?: string) => {
+    if (msg) networkErrorDialogMessage.value = msg;
+    networkErrorDialogVisible.value = true;
+  });
+  const onRowClick = vi.fn<(evt: Event, row: Note, index: number) => void>();
+
+  const wiring = useBrowseTreeWiring({
+    treeStore,
+    treeData,
+    notesStore,
+    networkErrorDialogMessage,
+    networkErrorDialogVisible,
+    showNetworkErrorDialog,
+    onRowClick,
+  });
+
+  return {
+    treeStore,
+    notesStore,
+    treeData,
+    networkErrorDialogMessage,
+    networkErrorDialogVisible,
+    showNetworkErrorDialog,
+    onRowClick,
+    wiring,
+  };
+}
+
+function count(haystack: string, needle: string) {
+  return haystack.split(needle).length - 1;
+}
+
+/** `handleRefresh` and the mount hook are NOT async - they call `loadNodeNodes()` and walk away (shipped shape,
+ *  not invented here), so a test that wants the load FINISHED needs a macrotask flush (gotcha G48). */
+function settled() {
+  return new Promise((resolve) => setTimeout(resolve, 0));
+}
+
+/** The composable's CODE only - its header quotes the mount hook (G50), so the header is sliced off. */
+const wiringBody = wiringSource.slice(wiringSource.indexOf('export function useBrowseTreeWiring'));
+
+/** The view's `return {…}` block: the exact place G39's `TS18004` fires in when a name is dropped. */
+const returnStart = browseSource.indexOf('    return {');
+const browseReturnBlock = browseSource.slice(returnStart, browseSource.indexOf('\n    };', returnStart));
+
+let warn: Mock;
+let error: Mock;
+
+beforeEach(() => {
+  mountedHooks = [];
+  nodeServiceMock.listActiveNodes.mockReset();
+  noteServiceMock.getNotesByParent.mockReset();
+  notifyCreate.mockReset();
+  warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  error = vi.spyOn(console, 'error').mockImplementation(() => {});
+  vi.spyOn(console, 'log').mockImplementation(() => {});
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+/* ------------------------------------------------------------------ *
+ * 1. The mount hook - the reason the move had to preserve a call order.
+ * ------------------------------------------------------------------ */
+
+describe('the mount hook moved with the handler it calls', () => {
+  it('the composable registers exactly one, and running it is the tree load and nothing else', async () => {
+    const h = makeHarness();
+    nodeServiceMock.listActiveNodes.mockResolvedValue(nodeRecords());
+
+    expect(mountedHooks).toHaveLength(1);
+
+    mountedHooks[0]();
+    await settled();
+
+    expect(nodeServiceMock.listActiveNodes).toHaveBeenCalledTimes(1);
+    expect(noteServiceMock.getNotesByParent).toHaveBeenCalledTimes(0);
+    expect(h.treeStore.roots.map((node) => node.key)).toEqual(['root-1']);
+    expect(h.treeStore.roots[0].children?.map((child) => child.key)).toEqual(['child-1']);
+  });
+
+  it('handleRefresh is the menu command behind a log line: same single request', async () => {
+    const h = makeHarness();
+    nodeServiceMock.listActiveNodes.mockResolvedValue(nodeRecords());
+
+    h.wiring.handleRefresh();
+    await settled();
+
+    expect(nodeServiceMock.listActiveNodes).toHaveBeenCalledTimes(1);
+    expect(h.treeStore.roots.map((node) => node.key)).toEqual(['root-1']);
+  });
+
+  it('a failed load writes the dialog copy verbatim, opens the dialog and raises the Notify', async () => {
+    const h = makeHarness();
+    nodeServiceMock.listActiveNodes.mockRejectedValue(new Error('boom'));
+
+    await h.wiring.loadNodeNodes();
+
+    expect(h.networkErrorDialogMessage.value).toBe('URL = /api/notenodes/active, error = Error: boom');
+    expect(h.networkErrorDialogVisible.value).toBe(true);
+    expect(notifyCreate).toHaveBeenCalledTimes(1);
+    expect(notifyCreate).toHaveBeenCalledWith({ type: 'negative', message: 'Error loading tree' });
+    expect(h.showNetworkErrorDialog).toHaveBeenCalledTimes(0);
+    expect(error).toHaveBeenCalled();
+  });
+});
+
+/* ------------------------------------------------------------------ *
+ * 2. onNodeSelect - the join itself.
+ * ------------------------------------------------------------------ */
+
+describe('onNodeSelect: a key becomes a selection, a reveal and a notes request', () => {
+  it('a null key clears the tree AND the table and asks for nothing', async () => {
+    const h = makeHarness();
+    h.notesStore.applyLoadedNotes([noteRow('note-1')]);
+    h.notesStore.selectRow(h.notesStore.rows[0]);
+
+    await h.wiring.onNodeSelect(null);
+
+    expect(h.treeStore.selectedKey).toBe(null);
+    expect(h.notesStore.rows).toEqual([]);
+    expect(h.notesStore.selected).toEqual([]);
+    expect(noteServiceMock.getNotesByParent).toHaveBeenCalledTimes(0);
+  });
+
+  it('a known key: selected on the store, ANCESTORS revealed (D-10, never the node itself), notes loaded', async () => {
+    const h = makeHarness();
+    h.treeStore.loadTree(nodeRecords());
+    noteServiceMock.getNotesByParent.mockResolvedValue([noteRow('note-2', 'child-1')]);
+
+    await h.wiring.onNodeSelect('child-1');
+
+    expect(h.treeStore.selectedKey).toBe('child-1');
+    expect(h.treeStore.expandedKeys).toEqual(['root-1']);
+    expect(h.treeStore.expandedKeys.includes('child-1')).toBe(false);
+    expect(noteServiceMock.getNotesByParent).toHaveBeenCalledWith('child-1');
+    expect(h.notesStore.rows.map((row) => row.id)).toEqual(['note-2']);
+  });
+
+  it('its tail CLEARS the selection (the clearing P4.3b had to await for D-8)', async () => {
+    const h = makeHarness();
+    h.treeStore.loadTree(nodeRecords());
+    h.notesStore.applyLoadedNotes([noteRow('note-1')]);
+    h.notesStore.selectRow(h.notesStore.rows[0]);
+    noteServiceMock.getNotesByParent.mockResolvedValue([noteRow('note-2', 'child-1')]);
+
+    await h.wiring.onNodeSelect('child-1');
+
+    expect(h.notesStore.selected).toEqual([]);
+  });
+
+  it('a key the tree does not have: warn, selection cleared, NO request', async () => {
+    const h = makeHarness();
+    h.treeStore.loadTree(nodeRecords());
+
+    await h.wiring.onNodeSelect('ghost-9');
+
+    expect(warn).toHaveBeenCalledWith('Node not found for key:', 'ghost-9');
+    expect(h.treeStore.selectedKey).toBe(null);
+    expect(noteServiceMock.getNotesByParent).toHaveBeenCalledTimes(0);
+    expect(h.notesStore.rows).toEqual([]);
+  });
+
+  it('a failed notes request: the copy names the node, and the opener is called with NO argument', async () => {
+    const h = makeHarness();
+    h.treeStore.loadTree(nodeRecords());
+    noteServiceMock.getNotesByParent.mockRejectedValue(new Error('offline'));
+
+    await h.wiring.onNodeSelect('root-1');
+
+    expect(h.networkErrorDialogMessage.value).toBe('Failed to load notes for node root-1');
+    // The shipped catch writes the copy first and then calls the opener empty - which is what keeps THAT copy
+    // on screen instead of overwriting it with the opener's own default.
+    expect(h.showNetworkErrorDialog.mock.calls[0]).toEqual([]);
+    expect(h.networkErrorDialogVisible.value).toBe(true);
+    expect(notifyCreate).toHaveBeenCalledTimes(0);
+  });
+});
+
+/* ------------------------------------------------------------------ *
+ * 3. onMoveNoteSelect and findAndSelectNode.
+ * ------------------------------------------------------------------ */
+
+describe('the Move dialog pick and the note jump', () => {
+  it('onMoveNoteSelect writes one key on the same index the sidebar uses (D-1)', () => {
+    const h = makeHarness();
+    h.treeStore.loadTree(nodeRecords());
+
+    h.wiring.onMoveNoteSelect('child-1');
+    expect(h.treeStore.moveTargetKey).toBe('child-1');
+    expect(h.treeStore.moveTargetNode?.key).toBe('child-1');
+
+    h.wiring.onMoveNoteSelect(null);
+    expect(h.treeStore.moveTargetKey).toBe(null);
+  });
+
+  it('a pick the tree cannot answer is cleared, not trusted', () => {
+    const h = makeHarness();
+    h.treeStore.loadTree(nodeRecords());
+
+    h.wiring.onMoveNoteSelect('ghost-9');
+
+    expect(warn).toHaveBeenCalledWith('Node not found for key:', 'ghost-9');
+    expect(h.treeStore.moveTargetKey).toBe(null);
+  });
+
+  it('findAndSelectNode loads first, then hands the STORE row to the row path with its index', async () => {
+    const h = makeHarness();
+    // The node has to be in the tree for the load to run at all - `onNodeSelect` looks the key up on the store's
+    // index first and stops when the tree cannot answer it (that path is its own test above).
+    h.treeStore.loadTree(nodeRecords());
+    noteServiceMock.getNotesByParent.mockResolvedValue([noteRow('note-1'), noteRow('note-2')]);
+
+    await h.wiring.findAndSelectNode('root-1', 'note-2');
+
+    expect(noteServiceMock.getNotesByParent).toHaveBeenCalledTimes(1);
+    expect(h.treeStore.selectedKey).toBe('root-1');
+    expect(h.onRowClick).toHaveBeenCalledTimes(1);
+
+    const [event, row, index] = h.onRowClick.mock.calls[0];
+    expect(event).toEqual({});
+    // Identity, not look-alike (G48): the row the table is rendering is the one that opens.
+    expect(toRaw(row)).toBe(toRaw(h.notesStore.rows[1]));
+    expect(row.id).toBe('note-2');
+    expect(index).toBe(1);
+  });
+
+  it('a note the load did not answer calls nothing on the row path', async () => {
+    const h = makeHarness();
+    h.treeStore.loadTree(nodeRecords());
+    noteServiceMock.getNotesByParent.mockResolvedValue([noteRow('note-1')]);
+
+    await h.wiring.findAndSelectNode('root-1', 'ghost-note');
+
+    expect(warn).toHaveBeenCalledWith('Note not found after node load:', 'ghost-note');
+    expect(h.onRowClick).toHaveBeenCalledTimes(0);
+  });
+});
+
+/* ------------------------------------------------------------------ *
+ * 4. The shape of the move, pinned from source.
+ * ------------------------------------------------------------------ */
+
+describe('the move, pinned as a move (G39 / G50)', () => {
+  const declarations = [
+    'const handleRefresh = () => {',
+    'const loadNodeNodes = async () => {',
+    'const onNodeSelect = async (key: string | null) => {',
+    'const onMoveNoteSelect = (key: string | null) => {',
+    'const findAndSelectNode = async (nodeKey: string, noteKey: string) => {',
+  ];
+
+  it.each(declarations)('the view declares none of the moved handlers: %s', (needle) => {
+    expect(count(browseSource, needle)).toBe(0);
+    expect(count(wiringBody, needle)).toBe(1);
+  });
+
+  it('the view calls the wiring composable exactly once and hands it the row path it needs', () => {
+    expect(count(browseSource, 'useBrowseTreeWiring({')).toBe(1);
+    expect(count(browseSource, "from '../features/browse/useBrowseTreeWiring'")).toBe(1);
+
+    // The CALL - sliced out of the view, because the view's comments name the same handlers (G50). The row path
+    // is one of its deps: `findAndSelectNode` calls it directly.
+    const callStart = browseSource.indexOf('useBrowseTreeWiring({');
+    const wiringCall = browseSource.slice(callStart, browseSource.indexOf('});', callStart));
+    expect(count(wiringCall, 'onRowClick,')).toBe(1);
+
+    // the request modules and the Notify import left with the handlers that used them (import-shaped needles:
+    // the view's comments still NAME `NodeService` / `Notify` while explaining what left, G50)
+    expect(count(browseSource, "from '../api/endpoints/")).toBe(0);
+    expect(count(browseSource, 'import { Notify }')).toBe(0);
+  });
+
+  it('every name the return block lists is a name the view destructures (G39 TS18004)', () => {
+    for (const entry of ['handleRefresh,', 'loadNodeNodes,', 'onNodeSelect,', 'onMoveNoteSelect,']) {
+      expect(browseReturnBlock.includes(entry), entry).toBe(true);
+    }
+    expect(count(browseSource, 'findAndSelectNode,')).toBe(1); // the note dialogs' dep, not a return entry
+  });
+
+  it('the new file owns the mount hook and no component of its own', () => {
+    expect(count(wiringBody, 'onMounted(() => {')).toBe(1);
+    expect(count(wiringBody, 'handleRefresh();')).toBe(1);
+    expect(count(wiringSource, 'defineComponent')).toBe(0);
+    expect(count(wiringSource, 'revealNode(key)')).toBe(1);
+  });
+});

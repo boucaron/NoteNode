@@ -22,6 +22,10 @@ import renameNodeDialogSource from '../features/node/RenameNodeDialog.vue?raw';
 import nodeDialogsSource from '../features/node/useNodeRenameAndDeleteDialogs?raw';
 import desktopLayoutSource from '../components/DesktopLayout.vue?raw';
 import mobileLayoutSource from '../components/MobileLayout.vue?raw';
+// P4.collapse-2a (docs/P4-PLAN.md §E.1 "final, parts 2+"): the tree/notes join - `onNodeSelect` first of all -
+// left the view for src/features/browse/useBrowseTreeWiring.ts, so the `revealNode` call this file pins for
+// D-10 is read from that file now. Re-pointed, not dropped: the view keeps only the two layout bindings.
+import browseWiringSource from '../features/browse/useBrowseTreeWiring?raw';
 
 /*
  * P4.4 (docs/P4-PLAN.md §E.1) — the store that replaced `Browse.vue`'s four hand-kept declarations
@@ -388,7 +392,11 @@ describe('the expansion binding is two-way (a one-way :expanded freezes the arro
   it('Browse.vue passes the store list to BOTH layouts and stores what either one emits', () => {
     expect([...browseSource.matchAll(/:expanded-keys="expandedKeys"/g)]).toHaveLength(2);
     expect([...browseSource.matchAll(/@update:expandedKeys="expandedKeys = \$event"/g)]).toHaveLength(2);
-    expect(browseSource).toContain('treeStore.revealNode(key)');
+    // Re-pointed by P4.collapse-2a (never softened): the reveal itself now sits in the composable that owns the
+    // join. The view's half of D-10 is the binding pair only - it hands both layouts the store's array and
+    // stores what either one emits, and the reveal happens when a key is selected, wherever that came from.
+    expect(browseSource).not.toContain('treeStore.revealNode(key)');
+    expect(browseWiringSource).toContain('treeStore.revealNode(key)');
   });
 
   it('and the tree inside the Move-note dialog is deliberately NOT bound: it keeps its own expansion state', () => {

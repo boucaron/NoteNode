@@ -6,6 +6,11 @@ import { useShortcuts, type ShortcutDeps } from './useShortcuts';
 // can pin the SHAPE of the move (which file holds the listener, whether a name was dropped from the view).
 import browseSource from '../../views/BrowseView.vue?raw'; // P4 collapse (D24): the view is BrowseView.vue now
 import shortcutsSource from './useShortcuts?raw';
+// P4.collapse-2a (docs/P4-PLAN.md §E.1 "final, parts 2+"): the view's OWN mount hook - the one that started
+// the tree load - moved with the handler it calls, to src/features/browse/useBrowseTreeWiring.ts. Two
+// consequences, both pinned below: the view registers NO lifecycle hook any more, and the mount ORDER this
+// file used to prove from the view's own statements is now proved from the order of the composable CALLS.
+import browseWiringSource from '../browse/useBrowseTreeWiring?raw';
 
 /*
  * P4.8 — why this test exists.
@@ -89,6 +94,10 @@ function count(haystack: string, needle: string) {
 /** The composable's CODE - the function body only, cut out of its own doc comment AND out of the dep interface's
  *  one-line comments (both quote the guards, the `Alt+…` keys and the stub strings). See the G50 note above. */
 const shortcutsBody = shortcutsSource.slice(shortcutsSource.indexOf('export function useShortcuts'));
+
+/** The wiring composable's CODE only - its header comment quotes the very mount hook these counts look for
+ *  (gotcha G50), so the header is sliced off before anything is counted. */
+const wiringBody = browseWiringSource.slice(browseWiringSource.indexOf('export function useBrowseTreeWiring'));
 
 /** The view's `return {…}` block: the exact place G39's `TS18004` fires in when a name is dropped. */
 const returnStart = browseSource.indexOf('    return {');
@@ -346,13 +355,34 @@ describe('mounted ONCE — the listener, its removal, and the identity between t
     expect(count(shortcutsBody, 'window.removeEventListener(')).toBe(1);
     expect(count(shortcutsBody, 'onMounted(() => {')).toBe(1);
     expect(count(shortcutsBody, 'onUnmounted(() => {')).toBe(1);
-    // The view's own mount hook is still there and still only refreshes (the order the pair used to have).
+    // RE-POINTED by P4.collapse-2a (never softened, never deleted): the view's own mount hook left with the
+    // handler it called. The view now registers no lifecycle hook at all - every one of them belongs to a
+    // composable - and the mount hook that refreshes is pinned in the file that took it.
     expect(count(browseSource, 'window.addEventListener(')).toBe(0);
     expect(count(browseSource, 'window.removeEventListener(')).toBe(0);
     expect(count(browseSource, 'onUnmounted(')).toBe(0);
     expect(count(browseSource, "from 'vue'")).toBe(1);
-    expect(count(browseSource, 'onMounted(() => {')).toBe(1);
-    expect(count(browseSource, 'handleRefresh();')).toBe(1);
+    expect(count(browseSource, 'onMounted(')).toBe(0);
+    expect(count(browseSource, 'handleRefresh();')).toBe(0);
+    // ...and the wiring composable owns exactly one mount hook, whose body still only refreshes.
+    expect(count(wiringBody, 'onMounted(() => {')).toBe(1);
+    expect(count(wiringBody, 'handleRefresh();')).toBe(1);
+    expect(count(wiringBody, 'onUnmounted(')).toBe(0);
+  });
+
+  it('the mount ORDER survives the move: editor mount, then tree load, then keyboard mount', () => {
+    // Vue runs mounted hooks in registration order, and registration order follows the order the composables
+    // are CALLED in the view. `P4.8`'s row in docs/P4-LOG.md §1 calls this the load-bearing decision; the pair
+    // it replaced (a statement inside the view followed by the useShortcuts call) is now three calls.
+    const editor = browseSource.indexOf('useMarkdownEditor({');
+    const wiring = browseSource.indexOf('useBrowseTreeWiring({');
+    const shortcuts = browseSource.indexOf('= useShortcuts({');
+
+    expect(editor).toBeGreaterThan(-1);
+    expect(wiring).toBeGreaterThan(-1);
+    expect(shortcuts).toBeGreaterThan(-1);
+    expect(editor < wiring).toBe(true);
+    expect(wiring < shortcuts).toBe(true);
   });
 });
 
