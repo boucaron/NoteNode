@@ -12,6 +12,242 @@
 > (the 22-step walk), [baseline/diff-20261017-p2-verification.txt](baseline/diff-20261017-p2-verification.txt)
 > (7 P2-era checkpoints) + `diff-20261017-p3-verification.txt` §5 (7 P3 click-throughs), and [HANDOFF.md](HANDOFF.md) §1 now runs to **G51**.
 
+**LIVE STATE BLOCK (2026-10-20, THIRD stop CLOSED: `P4.search-1` is committed AND its docs are committed in the
+`docs(handoff+plan):` commit described below). READ THIS FIRST. The blocks below are the SECOND-stop and FIRST-stop
+state, kept only as history.**
+
+**DONE AND COMMITTED - `P4.search-1`:** code **`3af8936`** (`refactor(frontend):`), capture pair **`4b77e07`**
+(`test(baseline):`, `auth-shapes-20261020-p4.search1-bearer` + `smoke-20261020-p4.search1-anonymous`). Count measured
+**87** at `4b77e07` (`git log --oneline v0.2.1..HEAD`, G40 — **this docs commit adds one more, so re-read it, never
+quote it from a doc**), tree **DIRTY in docs only** (`docs/P4-PLAN.md`, `docs/P4-LOG.md`) **until** the
+`docs(handoff+plan):` commit described below lands (`docs/P4-PLAN.md` + `docs/P4-LOG.md` + `docs/HANDOFF.md`); after it
+the tree is **clean** and the scratch `logs/dbg_p4search1/` is gone (G51).
+Gates as measured (no pipes, G39): **0 / 0 errors 0 warnings / 0 / 0 / 0 = 23 files / 414 tests** (412 at `P4.fix-5`,
++2 from the split `D-6` block). Greps: over-250 non-test **2** (`useSearch.ts` 321, `useLayoutPanels.ts` 266, both D20)
++ `BrowseView.vue` **953** = the collapse target; axios only `src/api/client.ts:1` + `client.test.ts:2`; PrimeVue imports
+0; `": any"` 7, all comments/needles; scope proof vs `master` **empty**; G32 vditor css `30a06e30fc9bfb…` / 48 552 B /
+70 callout lines. dist tip **`97e5e08fd70f14f2251280e6f6aa24a5f777da95620b67abae6d65187b919cc8`**
+(`index-Pvnuw-9d.js` 775 038 -> `index-E0Tq3bd4.js` 775 057 B; CSS `index-BIVdJbVV.css` same name, 256 590 B) — **A/B ran
+BOTH ways**: the two changed paths stashed rebuilt to **`456f3d5a3dcc232f…` EXACTLY** (the `P4.fix-5` link), restored
+rebuilt to `97e5e08f…` again. **Both pair diffs: exit 1, ONE hunk (`@@ -1,4 +1,4 @@`), the header line only; NO probe
+moved, so G27 is not invoked and no probe is DATA** (all 11 Bearer probes identical below line 1, fixtures 217 B /
+963 B 9 keys, ghosts 2 B `[]`; all 11 anonymous GETs 401). Stack re-read at the capture: PG **7460** · MinIO **17484** ·
+Keycloak **10696** · **backend 14436 :8085 — the same process as the `p4.fix-5` pair, never restarted, NEVER restart it**
+· **Vite :5173 CHURNED 23932 -> 2812, a NEW process, named not explained away** (nothing in this step restarted it;
+`stack.sh` records whoever holds the port; neither capture path goes through Vite, G44; re-read + re-probe `/` 200 and
+`GET :5173/api/check-auth` with `Accept: application/json` -> 401 before any browser step, stop it before any npm
+install/uninstall/ci, G30) · :8080 foreign **16784** (G3). **Vite churned AGAIN at the read taken right after the docs
+commit: 2812 -> 22740, another NEW process, named and not explained away - re-read + re-probe `/` 200 and
+`GET :5173/api/check-auth` with `Accept: application/json` -> 401 before the next browser step (G30).**
+**What the step's own browser pass found and how it ended:** the first pass FAILED, verbatim **"Not working I type I see
+on the right the spinner and nothing is shown"**, and after the first re-spelling was loaded, again verbatim **"Same
+issue, nothing in the network tab"** — no request left the browser at all, which is why the reading looked for the
+handler, not for the query (the full instrumented reading is in `P4-LOG.md` §4). `:on-filter` compiles to the **kebab**
+vnode key, Vue's `emit()` looks a handler up in the **raw vnode props** (`@vue/runtime-core` :4570-4572), so QSelect's own
+`emit('filter', value, done, abort)` (`QSelect.js:1295-1343`) found no handler — `filter()` still started (Vue camelizes
+the kebab key into the DECLARED prop, `:1277` guard passed), the loading indicator was set (`:1283-1288`) and never
+cleared, and `menu.value = true` — which lives INSIDE the done callback (`:1326-1335`) — was never reached: spinner, no
+popup, no request. Fixed on the spot in the **event** form (the user picked it from two spellings, and chose **no defect
+number**), re-measured: the served module now carries `onFilter: _ctx.onFilter`. The scratch `console.log`
+instrumentation was reverted **byte-for-byte** from `logs/dbg_p4search1/SearchBar.vue.orig` (sha256
+`4a7b2351e1b4c8e91d89c6c64674fb16b42dcab4d490fab5fd5f56d63ba81eb7`, re-verified with `sha256sum`) before the fix was
+re-applied, and that scratch directory is deleted at this docs close (G51). The re-run then PASSED, verbatim **"It is
+working fine, commit."** — one line, NOT the 10-item checklist: arrows walking, Enter, Tab picking only a highlighted
+row, Esc keeping the text, what the no-matches popup looks like, the caret Quasar adds, text surviving blur, a pick
+still ticking the checkbox (D-8) and a pick still opening the note are **not itemised** and go to Stage 6's per-step
+walk.
+
+**WHAT THE DOCS HALF OWED, AND WHAT THIS COMMIT LANDS (all five items are DONE here):**
+1. `P4-LOG.md`: the §1 `P4.search-1` row (written at the previous stop), the §5 chain link `97e5e08f...` appended with
+   the "CHAIN TIP" label moved off `456f3d5a...`, and §4's "PENDING" rung sentence replaced by the verbatim reports - the
+   FAILED pass **"Not working I type I see on the right the spinner and nothing is shown"**, then **"Same issue, nothing
+   in the network tab"**, then the instrumented reading (`onFilter CALLED` 0 times, `focus` / `keydown` / `onBlur` /
+   `restoreText` fired, `filterAbort` fired, `.q-menu` 0, `optionsType array(0)`, every prop arrived incl. `onFilter` as
+   a function in QSelect's DECLARED props), then the event-form fix, then the PASSING pass **"It is working fine,
+   commit."** - with it said out loud that this is ONE line, NOT the 10-item checklist, and that arrows walking, Enter,
+   Tab picking only a highlighted row, Esc keeping the text, what the no-matches popup looks like, the caret Quasar adds,
+   text surviving blur, a pick still ticking the checkbox (D-8) and a pick still opening the note are **not itemised**
+   and go to Stage 6's per-step walk.
+2. `P4-PLAN.md`: the SECOND-stop block below RETIRED (kept verbatim as history, G40); **§A** (the count row's endpoints,
+   gates 23 f / 414 t, the dist tip + its A/B, the stack row incl. Vite 2812 and the backend chain, `SearchBar.vue`
+   199 -> **208**, `useSearch.test.ts` 803 -> **807**, and the stale "733" corrected in §A AND in §E.2), **§B**'s "still
+   open" row **(0)** - ANSWERED (option 3: `q-select` inside `SearchBar`) and EXECUTED, do not re-ask - plus what that
+   row still lists as open, **§I** (two new index rows, the `P4.collapse-1` pair row corrected - it landed as `8c0ce09`
+   - and the "Still open / still owed" bullets, now naming this pass's rung and the `q-select` keyboard cells Stage 6
+   owes), **§J** (superseded a third time: paste THIS block); **§E.2**'s Stage-6 change list taken from five to
+   **SEVEN** so the live gate section matches §0.3 / §I.
+3. `HANDOFF.md` **§0.1** (stack re-read, Vite churned, the backend chain), **§0.2**'s P4 row (`P4.collapse-1`,
+   `P4.fix-5`, `P4.search-1` DONE; tests 410 -> **414**; the open-decision sentence replaced by "ANSWERED and EXECUTED
+   2026-10-20"), **§0.3**'s R8 + R4 rows (R8: the next code step is the `P4.collapse-2` model facade, and Stage 6's
+   **intentional changes are now SEVEN** - the 7th is the `q-select` keyboard behaviour: arrows walk the list, Enter
+   picks, **Tab picks a highlighted row** unless `disable-tab-selection` is set, `QSelect.js:824-829` + `:837-840`, the
+   highlight starts at -1 so Tab picks only after an arrow has highlighted; R4: the two answers this step took - the
+   option-3 choice and "no defect number") and **§0.4** ("paste the LIVE block at the top of `P4-PLAN.md`", not §J).
+4. The scratch `logs/dbg_p4search1/` is **removed** (it was git-ignored, G51). `SearchBar.vue` had been restored from it
+   **byte-for-byte** before the fix was re-applied: sha256
+   `4a7b2351e1b4c8e91d89c6c64674fb16b42dcab4d490fab5fd5f56d63ba81eb7`, re-verified with `sha256sum`.
+5. This `docs(handoff+plan):` commit - message under git-ignored `logs/`, `head -1`'d first (G43), only
+   `docs/P4-PLAN.md docs/P4-LOG.md docs/HANDOFF.md` added - and **every gate, grep, dist value and the scope proof
+   re-measured after it** (G40).
+
+**THEN `P4.collapse-2` (nothing re-openable): D25 = shape (B), D26 = ① ONE `reactive` MODEL PROP.** First code step = the
+`BrowseModel` façade (one exported named type, ONE composable <= 250, façade only — no new refs, no second source of
+truth, no `any`), then `BrowseChrome.vue` (10 bindings) / `BrowseNoteDialogs.vue` (15, template 108-131) /
+`BrowseNodeDialogs.vue` (11, 133-150) / `BrowseOtherDialogs.vue` (14, 103-106 + 152-164), each with a G50 test pair; then
+delete the `return {…}` at **806-892 = 87 lines** -> `<script setup>` (G39's `TS18004` lives exactly there; drop names
+the template truly does not bind: `formatShortDate` 652, `closeDialogHistory`, `newNoteInput` — or eslint fires); view
+target **<= 200** from **953** (template 165 + style 57 = 222 already exceed 200), **no weight into `DesktopLayout.vue`
+244 / `MobileLayout.vue` 210**; style rules travel with the markup they can match (`button{}` -> the chrome,
+`:deep(.q-item__section--side > .q-icon)` -> MenuList; `p{}` / `.header-image` / `.my-app-dark` / `.my-app-day` /
+`.vditor--dark` are dead here, not cleaned — D18, G41). **Ask for the browser check BEFORE each structural commit**,
+then pair, commit, docs. Then **Stage 6** (the 22-step per-step walk with evidence, `npm audit` both scopes owed since
+`P4.6`, the **seven** intentional changes: step 11, step 13 twice, step 20, the 19/20 assistant panel, step 12 on both
+paths, the keyboard, and the `q-select` keyboard behaviour; the `P4.7` cells 2-7; candidate D-14), **Stage 7** (docs
+sign-off, `git merge-tree` dry run, `merge --no-ff`, re-measure, then **ASK about the tag** `v0.3.0-frontend-split`),
+**Stage 8** (`p4.9/typescript7-strict`).
+**ASKED AND UNANSWERED at this stop: nothing — the pass was answered.** **ANSWERED, do not re-ask:** D24, D25, D26,
+D-5, D-13, D-15, D20, D21, D22, D23, D19, D16-D18, D8-D12/D12b, D4, every budget question, the search-dropdown keyboard
+decision (option 3), whether the binding-form defect gets a number (**NO — fixed on the spot**), the 19:54 write, the
+`afdef08b` / `5986ccb9` writes. **THE ONLY ASKS LEFT IN P4 (ask, never answer): the BROWSER CHECK owed BEFORE each
+`P4.collapse-2` structural commit** (Vite **2812** :5173 and backend **14436** :8085 are UP, so each ask is doable
+immediately), **the `P4.7` browser cells 2-7, one cell at a time**, **the Stage 6 22-step walk, per step, with
+evidence, Vite up**, and **at Stage 7 the tag** `v0.3.0-frontend-split`.
+
+---
+
+**SUPERSEDED BY THE BLOCK ABOVE — IN FLIGHT (2026-10-20, SECOND out-of-context stop). LIVE STATE BLOCK -
+the two paragraphs below it marked SUPERSEDED describe the draft half-way through `P4.search-1` and are kept only
+as history. RETIRED 2026-10-20 AT THIS STOP'S CLOSE: the step it describes is COMMITTED (`3af8936` + pair `4b77e07`),
+the browser pass it owed RAN and is recorded in `P4-LOG.md` §4, and every number in this block describes the tree at
+THAT moment (G40) — read the LIVE block above, not this one.**
+
+HEAD **`ff1af8a`**, branch `p4/split-browse`, count `git log --oneline v0.2.1..HEAD` = **85** (measured, G40).
+**DIRTY, 4 files, nothing of `P4.search-1` committed yet:** `docs/P4-PLAN.md` (this block + the `P4.collapse-1`
+rows), `docs/P4-LOG.md` (**§4 gained the needle retirement record**, see below),
+`frontend/notenode-app/src/components/SearchBar.vue` (**rewritten: `q-input` + `q-menu` -> `q-select`**, 199 lines),
+`frontend/notenode-app/src/features/search/useSearch.test.ts` (**three** source-text blocks re-pointed/retired,
+803 lines).
+
+**`P4.search-1` CODE IS DONE AND GATED - THE BROWSER PASS IS OWED BEFORE ANY COMMIT** (the rule that governs
+every remaining step; the pass was ASKED and not answered when this stop happened). Gates, measured without pipes
+from `frontend/notenode-app` (G39): **format:check 0 / typecheck 0 / lint 0 errors 0 warnings / build 0 / npm test
+0 = 23 files / 414 tests** (412 before, +2 from the re-pointed D-6 block; the 412 pre-existing ones green
+unchanged). Greps: over-250 non-test still exactly **2** (`useSearch.ts` 321, `useLayoutPanels.ts` 266, both D20)
++ `BrowseView.vue` **953** = the collapse target; axios only `src/api/client.ts:1` + `client.test.ts:2`; PrimeVue
+empty; `": any"` 7 matches, all comments/needles; `git diff --stat master p4/split-browse -- backend setup scripts
+frontend/notenode-app/package-lock.json` **empty**; G32 vditor css `30a06e30fc9bfb…` / 48 552 B / 70 callout lines.
+dist (from `frontend/notenode-app`, G42): **`3c8b8f66304eb879ada12bf711fb839cfffe3a9afe02a501e2c811b1009b4e61`**
+(`index-Pvnuw-9d.js` 775 038 B -> **`index-BX5sg8ID.js` 775 061 B**; CSS chunk **same name and same size**
+`index-BIVdJbVV.css` 256 590 B - no style rule touched). **A/B ran BOTH ways** (the `P4.4d` recipe): the two changed
+paths stashed -> rebuilt **`456f3d5a3dcc232f…` EXACTLY** (the `P4.fix-5` link), stash popped -> rebuilt
+**`3c8b8f66…` again**, so the new link is the change, not drift. **Re-measure all of it after the commit (G40).**
+
+**What the draft's three known problems became.** (1) `PropType` imported again - typecheck was RED on exactly
+that. (2) The plan named **two** failing needles; the test run found a **THIRD** one (`P4.3`'s renderer pin
+`<q-item v-for="o in filteredSuggestions" …>` + `:name="getIcon(o)"` + `:color="o.loaded ? 'positive' : ''"`).
+All three are **re-pointed or retired with a record written in `P4-LOG` §4** ("Needles retired / re-pointed by
+`P4.search-1`"), counted with `split` and with **tag-/import-/call-shaped needles only** (G50: the new
+`SearchBar.vue` header comment quotes `q-input`, `q-menu`, `no-focus`, `updateInputValue` - a bare `no-focus`
+counts 1 there). D-6's fact survives split: parent-owns-the-options pinned (1/1/1 + the emit order), "a pick
+closes the dropdown" now a **citation** to quasar 2.35.1 `QSelect.js:627-634` (no test here drives a click;
+component tests are P6.5's). D-15's four needles answer **0**; the guarantee moved into Quasar (`:1399-1400`
+`noRefocus`+`noFocus`, `:641` refocus on a pick, `:413` rows are `tabindex: -1`) - **D-15 stays CLOSED on
+`P4.fix-5`, this step neither re-opens it nor claims a new closure.** (3) typecheck then found a fourth thing the
+plan did not name: `:on-filter` must match Quasar's declared `(inputValue, doneFn, abortFn)` (TS2322), and
+`doneFn`'s callback is not optional in the type, so `update()` alone is TS2554 - the file passes a named no-op
+(`NO_OPTIONS_TO_SET`).
+
+**Three request-shaping facts measured in Quasar's own source and fixed in the component (no gate sees any of
+them; named in the file header and in `P4-LOG` §4):** `showPopup()` calls `filter()` too (`QSelect.js:1724-1726`)
+and a click in the control opens the popup (`:1926-1955`), so an unguarded emit would fire a FTS request the
+`q-input` never fired (a click into an empty box would ask `/notes/search` with an empty query) ->
+`if (val !== props.modelValue)` guards both emits; `updateInputValue(val)` with ONE argument re-fires
+`filter(val)` (`:1271`), which re-opens the popup the pick just closed (`:1317-1338`) and fires a second search ->
+every call in this file passes `noFiltering = true`; QSelect's focusout runs `resetInputValue()` (`:1921-1925`,
+`:1742-1751`, keeps a label only with `fill-input`) which would empty the display text when focus leaves,
+and `use-field` defers the focusout by `setTimeout(…, 0)` emitting `blur` **before** that reset
+(`use-field.js:508-530`, `:525` then `:528`) -> the text is restored in a `nextTick` behind `@blur`. All three keep
+shipped behaviour. Two inventions of the draft were **removed** to stay faithful: `dense` on the option `q-item`
+(Quasar's own rows are not dense, `optionsDense` default false, `:111`) and `size="xs"` on the row icon.
+
+**Stack re-read 2026-10-20 (`scripts/stack.sh status`, never trust a recorded pid):** PG **7460** :5432 · MinIO
+**17484** :9000 · Keycloak **10696** :8081 · backend **14436** :8085 (**NEVER restart**) · Vite **:5173 pid 23932**
+(churns - re-read and re-probe `/` 200 + `GET :5173/api/check-auth` with `Accept: application/json` -> 401 before a
+browser pass; stop it before any npm install/uninstall/ci, G30) · :8080 foreign **16784** (G3).
+
+**ORDER TO FINISH `P4.search-1` (nothing else may start before it lands):** **(a) ask the user for the browser
+pass and wait for the report** - keep typing through the 300 ms pause; ArrowDown opens the list and arrows walk
+it; Enter picks; Tab picks only a row an arrow has highlighted (`:824-829` + `:837-840`); Esc closes and keeps the
+text; **what the popup looks like when there are no matches** (Quasar adds no row - `getAllOptions` returns void 0
+at `:1107-1121`, no `no-option` slot and no `no-option-label` here - but the popup itself still opens: is the empty
+box acceptable, or is it a defect?); the caret/dropdown arrow icon Quasar adds; the box keeping its text when focus
+leaves; a pick still ticking the notes checkbox (**D-8**) and still opening the note; (b) code commit
+`refactor(frontend): P4.search-1 …` with the message under git-ignored `logs/` (`head -1` first, G43),
+`git add` only `SearchBar.vue` + `useSearch.test.ts`; (c) capture pair vs the `p4.fix5` pair (`SHAPE_LABEL=p4.search1-bearer`,
+then `smoke.sh --save` + immediate rename; pass = **exit 1, ONE hunk, the header line only**; a moved probe is DATA,
+G27 - the backend pid is a NEW process 14436, that fact is named in the pair, not explained away); (d) `docs(handoff+plan):`
+commit carrying the `P4-LOG` **§1 row** + **§5 link** (`3c8b8f66…`, with the A/B as measured) + the §4 record already
+written (**its "PENDING" rung sentence replaced by the verbatim browser report**), this file's §A/§B/§I/§J and
+`HANDOFF` §0.1/§0.2/§0.3; (e) re-measure every gate after the commits (G40).
+
+**THEN `P4.collapse-2` (nothing re-openable): D25 = shape (B), D26 = ① ONE `reactive` MODEL PROP.** First code
+step = the model façade (`BrowseModel`, one exported named type, built by ONE composable <= 250, façade only - no
+new refs, no second source of truth, no `any`), then the four components `BrowseChrome.vue` (10 bindings) /
+`BrowseNoteDialogs.vue` (15, template 108-131) / `BrowseNodeDialogs.vue` (11, 133-150) / `BrowseOtherDialogs.vue`
+(14, 103-106 + 152-164), each with a G50 test pair; then delete the `return {…}` at **806-892 = 87 lines** ->
+`<script setup>` (G39's TS18004 lives exactly there; drop names the template truly does not bind: `formatShortDate`
+652, `closeDialogHistory`, `newNoteInput` - or eslint fires). View target **<= 200** from 953; template 165 + style
+57 = 222 already exceed 200; `DesktopLayout.vue` 244 / `MobileLayout.vue` 210 get NO weight. Style rules travel
+with the markup they can match (`button{}` -> the chrome; `:deep(.q-item__section--side > .q-icon)` -> MenuList;
+`p{}` / `.header-image` / `.my-app-dark` / `.my-app-day` / `.vditor--dark` are dead here, not cleaned - D18, G41).
+**Ask for the browser check BEFORE each structural commit**, then pair, commit, docs. Then Stage 6 (the 22-step
+per-step walk + `npm audit` both scopes + the seven intentional changes now: step 11, step 13 twice, step 20, the
+19/20 assistant panel, step 12 on both paths, the keyboard, **and the new search `q-select` keyboard behaviour**),
+then Stage 7 (ask about the tag), then Stage 8.
+
+**ASKED AND UNANSWERED when this stop happened: the `P4.search-1` browser pass.** Everything else open in P4 is
+still the same evidence debt (`P4.7` cells 2-7, Stage 6's per-step walk, the keyboard pass, candidate D-14) plus
+the tag at Stage 7. **ANSWERED, do not re-ask:** D24, D25, D26, D-5, D-13, D-15, D20, D21, D22, D23, D19, D16-D18,
+D8-D12/D12b, D4, every budget question, the 19:54 write, the `afdef08b` / `5986ccb9` writes.
+
+---
+
+**SUPERSEDED HISTORY BELOW (2026-10-20 first stop).** HEAD `ff1af8a`, branch
+`p4/split-browse`. Committed and safe: `077c369` + pair `8c0ce09` (`P4.collapse-1`, the `git mv` half, docs `25051c6`);
+`b4b8f49` (D25 shape B + D26 one reactive model prop recorded); `0d0ddf8` + pair `d053b08` (`P4.fix-5` = D-15 fixed:
+`<q-menu ... no-focus>` + `ref="searchInput"` + `focus()` after a pick, gates 0 / 0-0 / 0 / 0 / 23 files 412 tests, dist
+tip `456f3d5a3dcc232f...`, A/B both ways, chain extended in `P4-LOG` 5); `ff1af8a` (docs).
+
+**SUPERSEDED - the draft, half-done at the first stop: `P4.search-1`.** The user chose **option 3 - `q-select` inside `SearchBar`** for
+keyboard selection of the dropdown, and chose to do it **now, before `P4.collapse-2`**. `src/components/SearchBar.vue`
+has been REWRITTEN (q-input + q-menu -> `q-select` with `use-input`, `hide-selected`, `input-debounce="300"`,
+`option-label="label"`, `:on-filter="onFilter"`, a `v-slot:option` renderer keeping `getIcon` + the `loaded` colour, and
+`onPick` emitting `select` then `updateInputValue(props.modelValue)` so the typed text survives a pick). Props and
+emits are unchanged, so the chrome's 10 bindings and the 192-line model-prop arithmetic do not move. Three known
+problems with that draft, all unresolved: **(1) `PropType` is used but not imported** - `npm run typecheck` fails now;
+**(2) two existing test blocks will FAIL** - the D-6 needle quotes `<q-menu v-if="filteredSuggestions.length > 0"
+v-model="suggestionsOpen" no-focus>` and the D-15 block quotes `ref="searchInput"`,
+`const searchInput = ref<{ focus: () => void } | null>(null);` and `searchInput.value?.focus();` - all three strings
+are gone with the q-input/q-menu pair, and under this repo's rule they must be **re-pointed or retired with a record in
+`P4-LOG` 4**, not deleted; **(3) no gate has been run since the rewrite and no browser pass has been taken**, so
+nothing may be committed yet. QSelect facts measured for it: arrows + Enter are Quasar's, Esc closes without clearing
+the typed text (`QSelect.js:830-833`), **Tab SELECTS the highlighted row unless `disable-tab-selection` is set**
+(`:145`, `:837`) - recorded as Stage 6 **intentional change 7**; with `on-filter` present Quasar does not filter the
+`options` array itself (`:1277`, `:1685`, `:1823`), which is what keeps `useSearch` in charge; and
+`onAutocompleteSearch()` takes no argument (`useSearch.ts:216`) so `update:modelValue` MUST be emitted before `search`.
+Order to finish it: typecheck / lint / test / format -> re-point or retire those two needles + record it in `P4-LOG` 4 ->
+the user's browser pass BEFORE committing (keep typing through the 300 ms pause; arrows walk the list; Enter picks;
+Tab picks; Esc closes and keeps the text; no-matches shows nothing as it did before; a pick still ticks the notes
+checkbox - D-8; a pick still opens the note) -> code commit `P4.search-1` -> capture pair (diff vs the
+`p4.fix5` pair, pass = exit 1, ONE hunk, header line only) -> `P4-LOG` 1 row + 5 link -> this file and `HANDOFF`.
+
+Stack (re-read, G40): PG 7460 :5432, MinIO 17484 :9000, Keycloak 10696 :8081, backend 14436 :8085 (NEVER restart),
+Vite 10584 :5173, :8080 foreign 16784. Then the collapse (D25 = B: `BrowseChrome.vue` 10 bindings,
+`BrowseNoteDialogs.vue` 15, `BrowseNodeDialogs.vue` 11, `BrowseOtherDialogs.vue` 14; D26 = one `reactive` model prop,
+`BrowseModel` type built by one composable <= 250, facade only), then delete `return {...}` at 806-892 ->
+`<script setup>`, then Stage 6 (seven intentional changes now, the keyboard pass, the P4.7 cells 2-7, `npm audit` both
+scopes), Stage 7 (merge, then ASK about `v0.3.0-frontend-split`), Stage 8 (`p4.9/typescript7-strict`), P5.
+
 **Resume point: the view COLLAPSE, mid-flight. `P4.collapse-1` (the `git mv` half of §E.1's "final" row) is COMMITTED
 as `077c369` and its capture pair is COMMITTED too — `25051c6` (docs) then **`8c0ce09`** (the pair, both diffs measured
 exit 1, ONE hunk, line 1 only, no probe moved); the tree is clean at **81** commits since `v0.2.1`.**
@@ -82,12 +318,31 @@ why Stage 6 must cover the keyboard too).
 | Item | Value |
 |---|---|
 | Branch | **`p4/split-browse`** (cut from the `master` tip `f1c163d`, stayed on ever since — G25), tree **clean**, one worktree, **no remote**, nothing ever pushed |
-| Phase boundary | annotated tag **`v0.2.1` → `1d8cecb`** (P3 `--no-ff` merge). Post-tag commits: **count with `git log --oneline v0.2.1..HEAD` (G40 — it answered **78** at `5845e3e`, **79** at `077c369`, **81** at `8c0ce09` once the docs commit `25051c6` and the pair landed 2026-10-20), never quote a number from a doc** |
+| Phase boundary | annotated tag **`v0.2.1` → `1d8cecb`** (P3 `--no-ff` merge). Post-tag commits: **count with `git log --oneline v0.2.1..HEAD` (G40 — it answered **78** at `5845e3e`, **79** at `077c369`, **81** at `8c0ce09` once the docs commit `25051c6` and the pair landed 2026-10-20, **87** at the `P4.search-1` pair
+`4b77e07` (re-measured 2026-10-20) and one more the moment this step's docs commit lands), never quote a number from a doc** |
 | Other tags | `v0.1.0-baseline` `v0.1.1` `v0.2.0-backend4`; **no tag** for the P1.1 graph (`a5a72da`) or the P2 merge (`c13fb60`) |
-| Stack (`scripts/stack.sh status` — re-read it, never trust a recorded pid) | Re-read at the `P4.8` close (2026-10-19): PG :5432 (**7448**) · MinIO :9000 (**24984**) · Keycloak :8081 (**23732**) · **backend :8085 (31268** — Boot 4.1.1 / Tomcat 11.0.27, the same process every 20261017 / 20261018 / **20261019** capture was taken on, **never restarted; do not restart it**) · **Vite :5173 UP** (pid churns every read — re-read at the `P4.collapse-1` close (2026-10-20): **21252**; re-probed `/` **200** and `GET :5173/api/check-auth` with `Accept: application/json` → **401**, so the proxy is intact; stop it before any `npm install/uninstall/ci`, G30) · :8080 foreign (**19180**), leave alone (G3). No `npm install/uninstall/ci` ran in `P4.7` or `P4.8`, so G30 never triggered; `npm audit` (**both scopes**) is **owed at Stage 6**. **Re-read again 2026-10-20 after `scripts/stack.sh start` — at that read everything except Postgres was DOWN:** PG :5432 **7460** · MinIO :9000 **17484** · Keycloak :8081 **10696** · backend :8085 **14436** (`Started CoreApplication in 3.656 s`, `GET :8085/api/check-auth` with `Accept: application/json` → **401**) · Vite :5173 **10584** · :8080 foreign **16784** (G3). **The recorded 31268 process is GONE and 14436 is a NEW process: the "never restarted" chain every 20261017 / 20261018 / 20261019 capture was taken on is BROKEN from 2026-10-20 — that is DATA (G27), not code, and it must be named in the next capture pair rather than explained away** |
-| Gates (measured 2026-10-19 **after `P4.8`'s two commits `cc7e0b6` + `70ea1d4`**, no pipes) | typecheck **0** · lint **0 errors / 0 warnings** — `@typescript-eslint/no-explicit-any` is **`error`** since `4bff192` (D9 delivered: the last `any` is gone and the rule is armed, and 0/0 WITH it armed is the proof) · build **0** · format:check **0** · `npm test` **0** (**23 files / 410 tests**: 22 f / 385 t → **`P4.8` 23 f / 410 t**, the +1 file / +25 tests being `useShortcuts.test.ts`; **the 385 pre-existing tests were re-measured passing UNCHANGED with the move in place**, before that file existed — the preservation proof) · `npm audit --omit=dev` **0** + full **6 HIGH** (`braces@3.0.3`, no fixed release — **D11 accepted**, re-check at P6) — **not re-run for `P4.7`**: nothing was installed (G30); it is owed at Stage 6, both scopes |
-| dist tree hash chain (from `frontend/notenode-app`, G42) | chain tip **`456f3d5a3dcc232f…`** (`P4.fix-5` **`0d0ddf8`**, full `456f3d5a3dcc232fab39b6ccecbff0e99181cc3e364012054981f649b0de2818`; JS chunk `index-DhcDPEWA.js` 774 965 → `index-Pvnuw-9d.js` **775 038 B**, CSS chunk **unchanged name and size** `index-BIVdJbVV.css` 256 590 B — a renamed chunk means changed bytes (G41), no claim is made about the CSS either way; the A/B ran BOTH ways again: the two changed files stashed rebuilt to `3f58a599…` **exactly**, restored rebuilt to `456f3d5a…` again), before it **`3f58a599ae1b1630`** (`P4.collapse-1` rename, full `3f58a599ae1b1630b15b718c5269aff4a4da396f973eb64023e4c895f7941011`; assets `index-DhcDPEWA.js` 774 965 B + `index-BIVdJbVV.css` 256 590 B; the A/B ran BOTH ways — the stashed pre-rename tree rebuilt to `1c4730d0…` exactly, the restored tree rebuilt to `3f58a599…` again), before it **`1c4730d001be4681`** (`P4.8`, full `1c4730d001be46819553b8b38e063ad30dc7d15f4702695bcac97616173f7eda`), before it **`1faa2a8e692dda52`** (`P4.7a`, full `1faa2a8e692dda52ec4572fc23bf8937e88f368ca06813e23a35d2cd53cc46e0`), `bc2bf177f99c4f9b` (`P4.7` move) and `5d87ebf2032e5d32` (`P4.6`). The **A/B was re-run a third time** (the `P4.4d` / `P4.5b` / `P4.7` recipe): the three `P4.8` paths were stashed — the tree fell back to `Browse.vue` **985** with no `features/navigation/useShortcuts*` — and rebuilt to **`1faa2a8e…` exactly**; the stash was popped and the rebuild gave **`1c4730d0…` again**, so the build is deterministic **both ways** and the new link is the change, not drift. Builds ship 7 assets: `index-BgyQ10TK.js` 773 034 → `index-D1WToj_L.js` 774 561 → `index-BmeGDcoy.js` 774 731 → **`index-5TVG25Qc.js` 774 961 B**; the CSS chunk renamed three times (`index-D1m1ZpFp.css` → `index-CY6FKb6v.css` → `index-CBIrbbvP.css` → **`index-CYInVTVa.css`**) at the **same 256 590 B** each time — a renamed chunk means changed bytes, **no claim of byte-identical CSS** (G41). The new link is recorded as the **baseline**, not a neutrality proof, and its 7-file manifest was verified with `sha256sum -c` **from the repo root** (G51). **A trap this row owns:** `build` is `vue-tsc -b && vite build`, so while the new test file had a dead destructure the build failed **before vite** and `dist/` still held the `P4.7a` artefacts — `1faa2a8e…` is **not** a `P4.8` link and was not recorded as one. Full chain + the `P4.0` era boundary (`013c105859cc16bd` before / `dcbd16ce10f1ac80` after — **never compare across it**): [`P4-LOG.md`](P4-LOG.md) §5. Append one link per step, always from `frontend/notenode-app` |
-| `BrowseView.vue` (was `Browse.vue` until `P4.collapse-1` `077c369`) | **953** lines (started 2 294; 1 799 at `P4.4d`; `P4.5` 1 402; `P4.5a` 1 406; `P4.5b` 1 414; `P4.6` 1 037; `P4.7` 985; **`P4.8` → 953**). **Measured for the collapse on the 953 tree:** template **`1-165`** (165 lines, **not one line changed by `P4.8`** — its −32 is all in the script), `<script lang="ts">` **`167-895`**, `<style scoped>` **`897-953`** (57), and the `return {…}` block at **`806-892` = 87 lines** (same size, moved 32 lines earlier) — that block is what `<script setup>` deletes, and it is exactly where **G39's `TS18004`** lives. Template blocks, measured: chrome **2-57**, `<DesktopLayout>` **63-80**, `<MobileLayout>` **82-100**, the **eleven dialogs 103-164** (11 `<XxxDialog` opens: About 104, NetworkError 106, RenameNote 109, NewNote 117, DeleteNote 120, MoveNote 124, NewNode 134, DeleteNode 142, RenameNode 145, History 153, Attachment 156). Still in the view: the template, the `setup()` wiring + its `return {…}` and the two dead `formatShortDate` copies kept on purpose (`P4.7`); **the shortcuts are gone** — `P4.8` moved the stubs `:469-471`, `handleKeyDown` `:492-549`, `removeEventListener` `:552` and `addEventListener` `:558`. Next biggest **non-test**: `useSearch.ts` **321**, `useLayoutPanels.ts` **266** (both D20 by name), `useMarkdownEditor.ts` 249, `vditorConfig.ts` 249 (**no headroom** — `P4.7` respected that), `DesktopLayout.vue` **244** (6 lines of headroom: the collapse cannot push template weight into it), `useNoteRenameAndMoveDialogs.ts` 238, `treeOps.ts` 210, `MobileLayout.vue` 210, `useMenu.ts` 207, `useNoteNewAndDeleteDialogs.ts` 203, **`useHistoryPanel.ts` 199**, **`HistoryDialog.vue` 183** (its ≤ 250 target met), `HelpPage.vue` 178, `useNodeRenameAndDeleteDialogs.ts` 178, **`useHistoryPreview.ts` 154**, **`useAttachments.ts` 153**, `treeStore.ts` 151, **`useShortcuts.ts` 140 (NEW, `P4.8`)**, `useNoteRowSelection.ts` 124, **`noteService.ts` 120**, `useNewNodeDialog.ts` 109, `useNoteDialogs.ts` 100 (composer), `useNodeDialogs.ts` 85 (composer), **`AttachmentDialog.vue` 97**, `useUnsavedChangesGuard.ts` 82, `expandKeys.ts` 80, **`useHistory.ts` 65**, `editorStore.ts` 53, `noteEditorPort.ts` 41. Biggest **test** files (D20: exempt): `useSearch.test.ts` 733, **`useHistory.test.ts` 667 (NEW)**, `treeStore.test.ts` 531, `useNoteRenameAndMoveDialogs.test.ts` 476, `useNoteRowSelection.test.ts` 467, `vditorConfig.test.ts` 426, **`useShortcuts.test.ts` 425 (NEW, 25 tests)**, `useAttachments.test.ts` 406 (NEW), `useNoteNewAndDeleteDialogs.test.ts` 399, **`client.test.ts` 358** (301 at `P4.6`), `treeOps.test.ts` 345, `notesStore.test.ts` 310; the rest ≤ 288. Every move that produced these numbers is a row of [`P4-LOG.md`](P4-LOG.md) §1 |
+| Stack (`scripts/stack.sh status` — re-read it, never trust a recorded pid) | Re-read at the `P4.8` close (2026-10-19): PG :5432 (**7448**) · MinIO :9000 (**24984**) · Keycloak :8081 (**23732**) · **backend :8085 (31268** — Boot 4.1.1 / Tomcat 11.0.27, the same process every 20261017 / 20261018 / **20261019** capture was taken on, **never restarted; do not restart it**) · **Vite :5173 UP** (pid churns every read — re-read at the `P4.collapse-1` close (2026-10-20): **21252**; re-probed `/` **200** and `GET :5173/api/check-auth` with `Accept: application/json` → **401**, so the proxy is intact; stop it before any `npm install/uninstall/ci`, G30) · :8080 foreign (**19180**), leave alone (G3). No `npm install/uninstall/ci` ran in `P4.7` or `P4.8`, so G30 never triggered; `npm audit` (**both scopes**) is **owed at Stage 6**. **Re-read again 2026-10-20 after `scripts/stack.sh start` — at that read everything except Postgres was DOWN:** PG :5432 **7460** · MinIO :9000 **17484** · Keycloak :8081 **10696** · backend :8085 **14436** (`Started CoreApplication in 3.656 s`, `GET :8085/api/check-auth` with `Accept: application/json` → **401**) · Vite :5173 **10584** · :8080 foreign **16784** (G3). **The recorded 31268 process is GONE and 14436 is a NEW process: the "never restarted" chain every 20261017 / 20261018 / 20261019 capture was taken on is BROKEN from 2026-10-20 — that is DATA (G27), not code, and it must be named in the next capture pair rather than explained away. **Re-read a THIRD time at the `P4.search-1` capture (2026-10-20) and again right after the docs commit: PG :5432 7460 · MinIO :9000 17484 · Keycloak :8081 10696 · backend :8085 14436 — UNCHANGED from the
+previous read, i.e. the SAME process the `p4.fix-5` pair and the `P4.search-1` pair were both taken on, never restarted,
+NEVER restart it (the broken 20261017-20261019 chain named above stays broken and is named in both 2026-10-20 pairs, not
+explained away) · Vite :5173 CHURNED 23932 -> 2812 at the capture, a NEW process, named not explained away; **it churned AGAIN at the
+read taken right after the docs commit, 2812 -> 22740, another NEW pid, re-probed `/` 200 and
+`GET :5173/api/check-auth` -> 401** (nothing in this step
+restarted it; `stack.sh` records whoever holds the port; neither capture path goes through Vite, G44; re-read and
+re-probed `/` **200** and `GET :5173/api/check-auth` with `Accept: application/json` -> **401** before the browser pass;
+stop it before any `npm install/uninstall/ci`, G30) · :8080 foreign 16784 (G3).** |
+| Gates (measured 2026-10-19 **after `P4.8`'s two commits `cc7e0b6` + `70ea1d4`**, **re-measured 2026-10-20 at the
+`P4.search-1` close and again after its docs commit**, no pipes) | typecheck **0** · lint **0 errors / 0 warnings** — `@typescript-eslint/no-explicit-any` is **`error`** since `4bff192` (D9 delivered: the last `any` is gone and the rule is armed, and 0/0 WITH it armed is the proof) · build **0** · format:check **0** · `npm test` **0** (**23 files / 410 tests**: 22 f / 385 t → **`P4.8` 23 f / 410 t**, the +1 file / +25 tests being `useShortcuts.test.ts`;
+→ **`P4.search-1` 23 f / 414 t** (412 at `P4.fix-5`, **+2** from the split `D-6` block; no pre-existing test was changed
+and all 412 were re-measured passing with the change in place); **the 385 pre-existing tests were re-measured passing UNCHANGED with the move in place**, before that file existed — the preservation proof) · `npm audit --omit=dev` **0** + full **6 HIGH** (`braces@3.0.3`, no fixed release — **D11 accepted**, re-check at P6) — **not re-run for `P4.7`**: nothing was installed (G30); it is owed at Stage 6, both scopes |
+| dist tree hash chain (from `frontend/notenode-app`, G42) | chain tip **`97e5e08fd70f14f2251280e6f6aa24a5f777da95620b67abae6d65187b919cc8`** (`P4.search-1` **`3af8936`** + pair
+**`4b77e07`**: `index-Pvnuw-9d.js` 775 038 B -> `index-E0Tq3bd4.js` **775 057 B**, +19 B, while the CSS chunk kept BOTH
+its name and its size (`index-BIVdJbVV.css`, 256 590 B) - a component change that authors no style rule; the A/B ran
+BOTH ways: the two changed paths stashed rebuilt to `456f3d5a…` **exactly**, the restored tree rebuilt to `97e5e08f…`
+again; re-read from `frontend/notenode-app` after the docs commit and unchanged, G40/G42), before it
+**`456f3d5a3dcc232f…`** (`P4.fix-5` **`0d0ddf8`**, full `456f3d5a3dcc232fab39b6ccecbff0e99181cc3e364012054981f649b0de2818`; JS chunk `index-DhcDPEWA.js` 774 965 → `index-Pvnuw-9d.js` **775 038 B**, CSS chunk **unchanged name and size** `index-BIVdJbVV.css` 256 590 B — a renamed chunk means changed bytes (G41), no claim is made about the CSS either way; the A/B ran BOTH ways again: the two changed files stashed rebuilt to `3f58a599…` **exactly**, restored rebuilt to `456f3d5a…` again), before it **`3f58a599ae1b1630`** (`P4.collapse-1` rename, full `3f58a599ae1b1630b15b718c5269aff4a4da396f973eb64023e4c895f7941011`; assets `index-DhcDPEWA.js` 774 965 B + `index-BIVdJbVV.css` 256 590 B; the A/B ran BOTH ways — the stashed pre-rename tree rebuilt to `1c4730d0…` exactly, the restored tree rebuilt to `3f58a599…` again), before it **`1c4730d001be4681`** (`P4.8`, full `1c4730d001be46819553b8b38e063ad30dc7d15f4702695bcac97616173f7eda`), before it **`1faa2a8e692dda52`** (`P4.7a`, full `1faa2a8e692dda52ec4572fc23bf8937e88f368ca06813e23a35d2cd53cc46e0`), `bc2bf177f99c4f9b` (`P4.7` move) and `5d87ebf2032e5d32` (`P4.6`). The **A/B was re-run a third time** (the `P4.4d` / `P4.5b` / `P4.7` recipe): the three `P4.8` paths were stashed — the tree fell back to `Browse.vue` **985** with no `features/navigation/useShortcuts*` — and rebuilt to **`1faa2a8e…` exactly**; the stash was popped and the rebuild gave **`1c4730d0…` again**, so the build is deterministic **both ways** and the new link is the change, not drift. Builds ship 7 assets: `index-BgyQ10TK.js` 773 034 → `index-D1WToj_L.js` 774 561 → `index-BmeGDcoy.js` 774 731 → **`index-5TVG25Qc.js` 774 961 B**; the CSS chunk renamed three times (`index-D1m1ZpFp.css` → `index-CY6FKb6v.css` → `index-CBIrbbvP.css` → **`index-CYInVTVa.css`**) at the **same 256 590 B** each time — a renamed chunk means changed bytes, **no claim of byte-identical CSS** (G41). The new link is recorded as the **baseline**, not a neutrality proof, and its 7-file manifest was verified with `sha256sum -c` **from the repo root** (G51). **A trap this row owns:** `build` is `vue-tsc -b && vite build`, so while the new test file had a dead destructure the build failed **before vite** and `dist/` still held the `P4.7a` artefacts — `1faa2a8e…` is **not** a `P4.8` link and was not recorded as one. Full chain + the `P4.0` era boundary (`013c105859cc16bd` before / `dcbd16ce10f1ac80` after — **never compare across it**): [`P4-LOG.md`](P4-LOG.md) §5. Append one link per step, always from `frontend/notenode-app` |
+| `BrowseView.vue` (was `Browse.vue` until `P4.collapse-1` `077c369`) | **953** lines (started 2 294; 1 799 at `P4.4d`; `P4.5` 1 402; `P4.5a` 1 406; `P4.5b` 1 414; `P4.6` 1 037; `P4.7` 985; **`P4.8` → 953**). **Measured for the collapse on the 953 tree:** template **`1-165`** (165 lines, **not one line changed by `P4.8`** — its −32 is all in the script), `<script lang="ts">` **`167-895`**, `<style scoped>` **`897-953`** (57), and the `return {…}` block at **`806-892` = 87 lines** (same size, moved 32 lines earlier) — that block is what `<script setup>` deletes, and it is exactly where **G39's `TS18004`** lives. Template blocks, measured: chrome **2-57**, `<DesktopLayout>` **63-80**, `<MobileLayout>` **82-100**, the **eleven dialogs 103-164** (11 `<XxxDialog` opens: About 104, NetworkError 106, RenameNote 109, NewNote 117, DeleteNote 120, MoveNote 124, NewNode 134, DeleteNode 142, RenameNode 145, History 153, Attachment 156). Still in the view: the template, the `setup()` wiring + its `return {…}` and the two dead `formatShortDate` copies kept on purpose (`P4.7`); **the shortcuts are gone** — `P4.8` moved the stubs `:469-471`, `handleKeyDown` `:492-549`, `removeEventListener` `:552` and `addEventListener` `:558`. Next biggest **non-test**: `useSearch.ts` **321**, `useLayoutPanels.ts` **266** (both D20 by name), `useMarkdownEditor.ts` 249, `vditorConfig.ts` 249 (**no headroom** — `P4.7` respected that), `DesktopLayout.vue` **244** (6 lines of headroom: the collapse cannot push template weight into it), `useNoteRenameAndMoveDialogs.ts` 238, `treeOps.ts` 210, `MobileLayout.vue` 210, `useMenu.ts` 207, `useNoteNewAndDeleteDialogs.ts` 203, **`useHistoryPanel.ts` 199**, **`HistoryDialog.vue` 183** (its ≤ 250 target met), `HelpPage.vue` 178, `useNodeRenameAndDeleteDialogs.ts` 178, **`useHistoryPreview.ts` 154**, **`useAttachments.ts` 153**, `treeStore.ts` 151, **`useShortcuts.ts` 140 (NEW, `P4.8`)**, `useNoteRowSelection.ts` 124, **`noteService.ts` 120**, `useNewNodeDialog.ts` 109, `useNoteDialogs.ts` 100 (composer), `useNodeDialogs.ts` 85 (composer), **`AttachmentDialog.vue` 97**, `useUnsavedChangesGuard.ts` 82, `expandKeys.ts` 80, **`useHistory.ts` 65**, `editorStore.ts` 53, `noteEditorPort.ts` 41 · **`SearchBar.vue` 199 -> 208** (`P4.search-1` rewrote it: the `q-input` + `q-menu` pair became
+a `q-select`; still inside the 250 budget, so still not a budget case). Biggest **test** files (D20: exempt):
+`useSearch.test.ts` **807** (803 on the `P4.fix-5` tree; **this row used to say 733 - stale**, corrected 2026-10-20), **`useHistory.test.ts` 667 (NEW)**, `treeStore.test.ts` 531, `useNoteRenameAndMoveDialogs.test.ts` 476, `useNoteRowSelection.test.ts` 467, `vditorConfig.test.ts` 426, **`useShortcuts.test.ts` 425 (NEW, 25 tests)**, `useAttachments.test.ts` 406 (NEW), `useNoteNewAndDeleteDialogs.test.ts` 399, **`client.test.ts` 358** (301 at `P4.6`), `treeOps.test.ts` 345, `notesStore.test.ts` 310; the rest ≤ 288. Every move that produced these numbers is a row of [`P4-LOG.md`](P4-LOG.md) §1 |
 | line-count budget | **DECIDED (D20)**: the ≤ 250 budget is **non-test source only** (`*.test.ts` exempt). Accepted **by name**, no split owed: `useSearch.ts` **321** and `useLayoutPanels.ts` **266**. `treeOps.ts` is 210 because **D22** answered "split, not accept" (`P4.4d`). The `P4.5` pair 393 / 262 was answered by **D23 = SPLIT** and executed as `P4.5b`. `HistoryDialog.vue`'s **own** ≤ 250 target was met by `P4.7` (305 → **183**), so **§E.2's grep now lists exactly TWO** over-250 non-test files — the two D20 ones — while `Browse.vue` **953** is the **collapse target, not a budget case**. `P4.7`'s new files (65 / 143→199 / 154 / 153) and **`P4.8`'s (140)** are all inside the budget and the two 249-line `P4.6` files were not touched. **What the collapse has to work with:** **953 → ≤ 200** while the two layouts are already **244 / 210**, so template weight **cannot** simply be pushed into them — measure which template blocks the layouts own **before** deciding what the view still renders (`P4.7` removed 52 lines, `P4.8` 32; the `return {…}` block is **87** of what remains; template 165 + style 57 = **222 > 200** on their own — and **D24 answered that question 2026-10-19: (a) NEW COMPONENT(S)**, a named exception offered and REFUSED, so the template weight leaves the view into new component(s) and the ~500 lines of `setup()` wiring reach new composables each ≤ 250) |
 | axios outside `src/api` | **ZERO since `P4.7`.** `grep -rn "from 'axios'" frontend/notenode-app/src` answers exactly `src/api/client.ts:1` and `src/api/client.test.ts:2` — the test file is allowed and is how the gate is matched (G36: that file builds its literals from pieces). The last site was `HistoryDialog.vue` (import `:49`, call site `:131`, `GET /api/notesHistory/{id}`), now `NoteService.notesHistory(string | null)` on the shared `apiClient`. `client.test.ts` composes **13** URIs (was 12; `/api/notesHistory/note-1` joined the list, method `get`), asserts `withCredentials` on all 13, measures its axios-count over **16** non-`src/api` sources and answers **0**, and names the file that composes the history request now. Earlier removals: `P4.5` the four note-dialog write sites, `P4.6` `POST /notes` from the save path, `P4.7` `GET /notesHistory/{id}`. Gate proof at the end is unchanged |
 | `any` warnings (**0 left**, rule armed) | **None.** `Browse.vue:784` `catch (error: any)` in `showAttachmentDialog` was the last one; `P4.7` cleared it by **dropping the annotation** — the handler never needed it, `useUnknownInCatchVariables` is already on through `strict: true`. `@typescript-eslint/no-explicit-any` is therefore **`error`** in `eslint.config.mjs` since `4bff192` (**D9**), and its stale "SearchBar ×2" reason block is corrected to **×3** — `SearchBar.vue` carries `PropType<any[]>`, `PropType<(item: any) => string>` and `(item: any)`; the ×2 came from greping the literal `: any`, which misses the `PropType<any[]>` spelling (G36's family). Count 28 → 22 (`P4.3`) → 3 (`P4.4`) → 1 (`P4.5`) → **0** (`P4.7`); `grep -rn ": any" src` now matches **comments and test needles only**. Who cleared what: [`P4-LOG.md`](P4-LOG.md) §7. What `P4.9` (Stage 8) still owns: the strictness `strict` does not cover (`noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, maybe `noPropertyAccessFromIndexSignature`) |
@@ -121,7 +376,25 @@ why Stage 6 must cover the keyboard too).
 | **D25** (2026-10-20) | **D24's sub-choice — which template block becomes which component — answered shape (B): chrome + the dialogs split BY FEATURE.** Asked as ONE question with the numbers measured at `077c369` and re-measured on the 953-line tree; shapes **(A)** one `BrowseDialogs.vue` (39/40 bindings in one component) and **(C)** `<BrowseWorkspace>` (10 + 12/13 with the eleven dialogs staying in the view) were presented and **rejected** | **Four** new components, each answering to exactly one existing package: `BrowseChrome.vue` (chrome 2-57, **10** view bindings — `mobileMenuOpen`, `toggleSidebar`, `modeLabel`, `modelItems`, `toggleAssistant`, `searchQuery`, `filteredSuggestions`, `getIcon`, `onAutocompleteSearch`, `onAutocompleteSelect`), `BrowseNoteDialogs.vue` (Rename 109 / New 117 / Delete 120 / Move 124 = **15** binding sites, template 108-131) → `features/note/**`, `BrowseNodeDialogs.vue` (New 134 / Delete 142 / Rename 145 = **11**, template 133-150) → `features/node/**`, `BrowseOtherDialogs.vue` (About 104 / NetworkError 106 / History 153 / Attachment 156 = **14**, template 103-106 + 152-164) → `features/history/**` + `features/attachments/**`. **Re-measured 2026-10-20:** the eleven dialogs are **40 binding sites**, not §E.1's **39** "distinct" at `077c369` — the difference is `treeData` (`MoveNoteDialog :tree-data`), the very array the two layouts render: shared state, not a dialog-owned binding. Costs 2 extra components + 2 extra test files over shape (A) (G50), bought for the smallest per-component surface (10 / 11 / 14 / 15) and the widest margin against `BrowseView ≤ 200`. **Do not re-ask D24 or D25** |
 | **D26** (2026-10-20) | the **boundary style** D25 left open: **① ONE `reactive` model object passed as a single prop**, NOT explicit props (measured: explicit props land the view at ≈ **212 > 200**, the model at ≈ **192**) | Two rules are part of the decision, not polish. **(1) Named type, not an inferred blob:** one exported interface (e.g. `BrowseModel`) built by **one** composable ≤ 250 lines (D20 budget) — no `Record<string, unknown>`, no `any` (D9 armed: `no-explicit-any` is `error`). **(2) Façade, not a state layer:** it only repacks what `useLayoutPanels` / `useNoteDialogs` / `useNodeDialogs` / `useAttachments` / `useHistory` / `useShortcuts` / `storeToRefs` already own — **no new refs, no second source of truth**, which keeps P5's data-correctness job separate from P4's size job. `reactive` unwraps the nested refs on property access, so `model.x = $event` still writes through, and `DesktopLayout.vue` **244** (6 lines headroom) / `MobileLayout.vue` **210** keep their current prop APIs — weight still may NOT be pushed into them. Long-term reason for ① over ②: under ① a new dialog binding costs the view **nothing**, and P5's store churn lands in one file instead of 40 prop lines. **Do not re-ask D26** |
 | **D24** (2026-10-19) | the COLLAPSE question (953 → ≤ 200) answered **(a) NEW COMPONENT(S)** — not a named exception | Executed in the collapse: `git mv src/views/Browse.vue src/views/BrowseView.vue` (route `/browse` unchanged, `router/index.ts:5` + `:26` re-pointed), delete the `return {…}` block (**806-892 = 87 lines / 82 entries**) → `<script setup>`, and MOVE THE TEMPLATE WEIGHT OUT into new component(s) — the two candidate blocks are the **eleven dialogs 103-164** (11 `<XxxDialog` opens: About 104, NetworkError 106, RenameNote 109, NewNote 117, DeleteNote 120, MoveNote 124, NewNode 134, DeleteNode 142, RenameNode 145, History 153, Attachment 156) (53 non-empty) and the **chrome 2-57** (51 non-empty); the ~500 lines of `setup()` wiring reach new composables (each ≤ 250, D20 budget). Shapes measured for it: template 1-165 (chrome 2-57 + `<DesktopLayout>` 63-80 + `<MobileLayout>` 82-100, 37 non-empty + eleven dialogs 103-164), script 167-895, style 897-953 = 57 lines / 8 rules (`p`, `button`, `.header-image`, `.full-width-input`, `.my-app-dark`, `.my-app-day`, `.vditor--dark`, `:deep(.q-item__section--side > .q-icon)`) — **re-measured:** the view owns **ONE** of the two recorded dead `.vditor--dark` copies (`:944`), its twin lives at `features/history/HistoryDialog.vue:188`, still NOT removed — D18, invisible to every gate, G41, setup 307-895 = 589 lines (502 without its `return {…}`): 37 `const` in the script, 30 of them top-level, 13 of those destructured from stores/composables and only 8 handlers defined locally. `DesktopLayout.vue` 244 (6 lines of headroom) / `MobileLayout.vue` 210 stay as they are: weight is NOT pushed into them. Small commits, `typecheck` after each, **G39's `TS18004`** = deleting a handler still listed in the return block. **Do not re-ask D24: option (b), a named exception, was offered and REFUSED** |
-| still open | **(0) NEW 2026-10-20, ASKED AND UNANSWERED: keyboard selection of the search dropdown.** The user named it while confirming `D-15` fixed ("the only joke now would be to map the Tab key and/or the Arrow Down Key, if there are some entries to go in the dropdown"). Measured, so the options are not guesses: `QMenu` maps **no key but Escape** (`QMenu.js:262 addEscapeKey`, `:447 onEscapeKey`) — it does no arrow/Tab item navigation for arbitrary `q-item`s; the app's rows are click-only (`SearchBar.vue:18` `@click="selectItem(o)"`, no keydown handler anywhere in `src/**`); `q-select` (Quasar's own keyboard-navigable autocomplete: arrows, Enter, `use-input`) is imported **nowhere** in `src` (grep: 0 hits). So this is **new behaviour, not a defect** — it is a decision, asked as such: hand-rolled `ArrowDown/ArrowUp/Enter` (+ an `active` class on the highlighted row) in `SearchBar`, or Tab **also** entering the list (which costs the app its normal tab order — an accessibility change, not a bug fix), or swap the `q-input`+`q-menu` pair for `q-select`, or park it in P5+ and keep P4 behaviour-preserving. **D-15 CLOSED 2026-10-20** on the user's browser rung (`P4.fix-5` `0d0ddf8` + pair `d053b08`, chain tip `456f3d5a…`): "I type something existing, the list of suggestions is shown and the keyboard focus is lost from the search where I type" → "Ok better now". What that pass did **not** itemise — a pick still closing the dropdown, Esc, click-out, a pick still opening the note/node — is carried into the Stage 6 walk, whose list of **intentional changes is now SIX** (was five). **(1)** **ANSWERED and CLOSED 2026-10-19: the `D-5` walk report** (decision **D19**) — asked 2026-10-18 ("OK"), during `P4.6` ("Ok") and during `P4.7` ("Ok") with **no per-path outcome**, then asked a 4th time and reported per path: **"Row path already tested OK. Checkbox path tested OK"** (22:15). Recorded CLOSED in `P4-LOG.md` §4; the post-walk pair `e5a4427` names its one moved probe as **DATA**; what remains of it is the step-12 re-walk inside Stage 6 (which writes data → another pair, G27). **(2)** ANSWERED, so it is not asked again: the note body saved in the browser at 2026-10-18 ~19:54 came from **another session** (`P4.5b`'s row names it **DATA**; neither the `P4.6` nor the `P4.7` pair moved that probe again). **(3)** the **`P4.7` browser cells 2-7** — the history date cell (in a cell or loose text), ticking a history entry changing the preview **and** a row click still doing so, Close closing, "List Attachments" opening with 2 rows + a row click marking one + `Insert` writing an **IMAGE link for an image and a plain link otherwise**, Day/Night re-theming **both** live editors, `/api/notesHistory/{id}` answering **200 through the Vite proxy** (G44) — came back as one "Ok the bug is fixed" pass, **never cell by cell**, so **Stage 6's per-step walk owes them** (`P4.7`'s pair proves that check wrote **no** data). **(4)** the **tag** `v0.3.0-frontend-split` at the merge (ask first, annotated, on the merge commit). **Closed since this row was last written: D-13** (`P4.7a` `88dda82`, 2026-10-19, closed on the user's one-pass browser rung — `P4-LOG.md` §4) **and D-5** (the 4th ask, 2026-10-19, both paths reported OK — `P4-LOG.md` §4). **No P4 defect is open any more; the open things left in P4 are EVIDENCE gaps, not defects:** the `P4.7` cells 2-7, the Stage 6 22-step per-step walk, and **candidate D-14** (the history date cell renders no `<q-td>`/`<td>`, measured, unfixed). Every line-budget question is **answered and executed** (D20 the two named files, D22 = the `treeOps` split, D23 = the composable split, `P4.6` 249/249/53 and `P4.7` 65/199/154/153 + 183 all inside the budget) — do not re-ask any of them. Outside P4: **R1** OWASP gate 1 (needs `NVD_API_KEY` — never start a keyless NVD download), backend **D3 / D6**, `SECRETS.md` §2 rotation |
+| still open | **(0) ANSWERED 2026-10-20 AND EXECUTED AS `P4.search-1` - DO NOT RE-ASK: keyboard selection of the
+search dropdown.** The user named it while confirming `D-15` fixed ("the only joke now would be to map the Tab key
+and/or the Arrow Down Key, if there are some entries to go in the dropdown") and chose **option 3: swap the
+`q-input` + `q-menu` pair for `q-select` INSIDE `SearchBar.vue`**, done **now, before `P4.collapse-2`** - code
+**`3af8936`**, capture pair **`4b77e07`**. `SearchBar`'s props and emits are UNCHANGED, so `BrowseView.vue:49-55`'s five
+search bindings and the collapse arithmetic (D25 / D26) did not move. The other three spellings that were on the table
+(hand-rolled `ArrowDown/ArrowUp/Enter` + an `active` class on the highlighted row, Tab **also** entering the list, or
+parking it in P5+) are **rejected with the decision, not left open**. The measurements under it stay as the record of WHY
+this was a decision and not a defect: `QMenu` maps **no key but Escape** (`QMenu.js:262 addEscapeKey`, `:447
+onEscapeKey`), the app's rows were click-only (`SearchBar.vue:18` `@click="selectItem(o)"`, no keydown handler anywhere
+in `src/**`), `q-select` was imported **nowhere** in `src` (grep: 0 hits) - so it was **new behaviour**, and the keyboard
+is Quasar's own now. **This step's own browser pass found a defect in this step's own uncommitted code** (`:on-filter`
+compiles to the kebab vnode key, Vue's `emit()` looks a handler up in the **raw vnode props**, `@vue/runtime-core`
+:4570-4572, so QSelect's own `emit('filter', …)` found nothing: spinner, no popup, no request); the user picked the
+**event** form from the two spellings offered and chose to open **no defect number** (fixed on the spot - answered, do
+not re-ask either), and the re-run reported "It is working fine, commit." Full record: `P4-LOG.md` §4 + §1's row.
+**D-15 CLOSED 2026-10-20** on the user's browser rung (`P4.fix-5` `0d0ddf8` + pair `d053b08`, chain tip `456f3d5a…`): "I type something existing, the list of suggestions is shown and the keyboard focus is lost from the search where I type" → "Ok better now". What that pass did **not** itemise — a pick still closing the dropdown, Esc, click-out, a pick still opening the note/node — is carried into the Stage 6 walk, whose list of **intentional changes is now SEVEN**
+(was five, six after `P4.fix-5`, **seven** after `P4.search-1`: the 7th is the `q-select` keyboard behaviour - arrows
+walk the list, Enter picks, **Tab picks only a highlighted row**). **(1)** **ANSWERED and CLOSED 2026-10-19: the `D-5` walk report** (decision **D19**) — asked 2026-10-18 ("OK"), during `P4.6` ("Ok") and during `P4.7` ("Ok") with **no per-path outcome**, then asked a 4th time and reported per path: **"Row path already tested OK. Checkbox path tested OK"** (22:15). Recorded CLOSED in `P4-LOG.md` §4; the post-walk pair `e5a4427` names its one moved probe as **DATA**; what remains of it is the step-12 re-walk inside Stage 6 (which writes data → another pair, G27). **(2)** ANSWERED, so it is not asked again: the note body saved in the browser at 2026-10-18 ~19:54 came from **another session** (`P4.5b`'s row names it **DATA**; neither the `P4.6` nor the `P4.7` pair moved that probe again). **(3)** the **`P4.7` browser cells 2-7** — the history date cell (in a cell or loose text), ticking a history entry changing the preview **and** a row click still doing so, Close closing, "List Attachments" opening with 2 rows + a row click marking one + `Insert` writing an **IMAGE link for an image and a plain link otherwise**, Day/Night re-theming **both** live editors, `/api/notesHistory/{id}` answering **200 through the Vite proxy** (G44) — came back as one "Ok the bug is fixed" pass, **never cell by cell**, so **Stage 6's per-step walk owes them** (`P4.7`'s pair proves that check wrote **no** data). **(4)** the **tag** `v0.3.0-frontend-split` at the merge (ask first, annotated, on the merge commit). **Closed since this row was last written: D-13** (`P4.7a` `88dda82`, 2026-10-19, closed on the user's one-pass browser rung — `P4-LOG.md` §4) **and D-5** (the 4th ask, 2026-10-19, both paths reported OK — `P4-LOG.md` §4). **No P4 defect is open any more; the open things left in P4 are EVIDENCE gaps, not defects:** the `P4.7` cells 2-7, the Stage 6 22-step per-step walk, and **candidate D-14** (the history date cell renders no `<q-td>`/`<td>`, measured, unfixed). Every line-budget question is **answered and executed** (D20 the two named files, D22 = the `treeOps` split, D23 = the composable split, `P4.6` 249/249/53 and `P4.7` 65/199/154/153 + 183 all inside the budget) — do not re-ask any of them. Outside P4: **R1** OWASP gate 1 (needs `NVD_API_KEY` — never start a keyless NVD download), backend **D3 / D6**, `SECRETS.md` §2 rotation |
 
 ---
 
@@ -304,20 +577,28 @@ git diff --stat master p4/split-browse -- backend setup scripts frontend/notenod
 against `ui-walk-20261017-p4-pre.txt` → **zero behavioural diff** (that pre-P4 walk is itself the
 "v0.1.0-baseline + P3 fixes" reference; do not re-derive its own diff — see `baseline/README.md`).
 **Must be run per step with evidence, with Vite up** — the 19 Stage-0 OK cells are a *user batch acceptance*
-(see the "Evidence level" section of the walk sheet), so they are not evidence. **Five** named **intentional
-changes** to expect instead of regressions: **step 13** twice over - `P4.fix-1` (checkbox **and** row click render
+(see the "Evidence level" section of the walk sheet), so they are not evidence. **SEVEN** named **intentional
+changes** to expect instead of regressions (the list was **FIVE** until `P4.8`, **SIX** after `P4.fix-5`, **SEVEN** after
+`P4.search-1`): **step 13** twice over - `P4.fix-1` (checkbox **and** row click render
 the history preview) **and** `P4.7a` **D-13** (every click route in that table now also **SELECTS** the row it
 touched, so the old "unchecking leaves the preview on the entry last rendered" sentence is no longer reachable) -
 **step 20** (`P4.fix-2`: the editor follows the active layout), **step 19/20's assistant panel** (`P4.fix-3`: legible
 in **both** themes — open the lightbulb in Day **and** Night, desktop **and** mobile), and **step 11** (D-1, expected
-to pass for the first time once `P4.4`'s single `treeStore` exists).
+to pass for the first time once `P4.4`'s single `treeStore` exists). **The 6th is the keyboard** (`P4.8`'s own check was
+one pass, not per-key itemised - see the paragraph below this one). **The 7th is the `q-select` search dropdown**
+(`P4.search-1` `3af8936`, 2026-10-20: the `q-input` + `q-menu` pair is a `q-select` now, so the keyboard behaviour is
+Quasar's own - arrows walk the list, Enter picks, **Tab picks only a highlighted row** (the highlight starts at -1 and
+`disable-tab-selection` is not set, `QSelect.js:824-829` + `:837-840`), Esc keeps the typed text, what the no-matches
+popup looks like, the caret Quasar adds, the text surviving blur, and a pick still ticking the checkbox (D-8) and still
+opening the note. `P4.search-1`'s browser pass was ONE line ("It is working fine, commit.") after a first pass that
+FAILED twice, so NONE of that is itemised anywhere else - it is Stage 6's to itemise, cell by cell).
 **Step 12 must be walked on both paths** (click the row **and** tick the checkbox: since `P4.5a` both feed the
 same guard, and a tick now **LOADS** the note — an intentional change, recorded in `smoke-ui.md` step 12, which
 retired the old "click the row, not the checkbox" workaround). **D-5's own walk landed 2026-10-19** (both paths
 reported OK, pair `e5a4427`), so this is no longer a separate debt — but Stage 6 re-walks step 12 on both paths as
 one of its 22 steps, and it still has to Discard + Cancel on each path and un-tick once. Vitest must cover `treeOps`, the
 `useSearch` mapping and `vditorConfig` — **all three are in place** (`treeOps.test.ts` 345 + `expandKeys.test.ts`,
-`useSearch.test.ts` 733, **`vditorConfig.test.ts` 426 — `P4.6`, both toolbars + the upload hooks pinned as data; it
+`useSearch.test.ts` **807** (was 733 here, stale until 2026-10-20), **`vditorConfig.test.ts` 426 — `P4.6`, both toolbars + the upload hooks pinned as data; it
 needs `vi.mock('quasar')`, G49**), and `P4.7` added `useHistory.test.ts` 667 (37 tests, the D-13 routes + the deep
 watcher pin) and `useAttachments.test.ts` 406 (25 tests), and `P4.8` added **`useShortcuts.test.ts` 425 (25 tests)**.
 **What Stage 6 must additionally cover, because `P4.7`'s
@@ -515,10 +796,23 @@ not a second record of it:
 | **`P4.6` the editor** — `new Vditor(…)`, the two duplicated toolbars, the save + upload hooks, the content baseline | **`11a4eac`** + pair **`1316bed`** | `features/editor/useMarkdownEditor.ts` 249 + `features/editor/vditorConfig.ts` 249 + `stores/editorStore.ts` 53 + 3 new test files (932 lines); `noteEditorPort.ts` **implemented**; `Browse.vue` 1 414 → **1 037**; `Browse.vue`'s last `axios` import + call site **gone** |
 | **`P4.7` (move) + `P4.7a` (D-13)** — the history + attachments panels leave `Browse.vue`; `HistoryDialog` 305 → **183**; the app's last raw-`axios` site and its last explicit `any` both gone; `no-explicit-any` `warn` → **`error`** (D9); a history row click now **SELECTS** | `4bff192` + `88dda82` + pair **`f398b72`** | `features/history/` (`useHistory.ts` 65 + `useHistoryPanel.ts` 199 + `useHistoryPreview.ts` 154, its own Vditor consuming `editorTheme()` + `HistoryDialog.vue` 183 as a renderer) + `features/attachments/` (`useAttachments.ts` 153 + `AttachmentDialog.vue` 97) + `NoteService.notesHistory(string \| null)` + 2 new test files (1 073 lines, 62 tests); `Browse.vue` 1 037 → **985**; dist `bc2bf177…` → `1faa2a8e…` with the A/B re-run; **D-13 CLOSED** on the user's browser rung, and **D-5 CLOSED 2026-10-19** (its own walk report, pair `e5a4427` — `P4-LOG.md` §4) |
 | **`P4.8` (the keyboard)** — the three clipboard stubs, the whole `handleKeyDown` switch and the **one** `keydown` listener + its removal leave `Browse.vue`, mounted **once**, called at the **END** of `setup()` so the mount order is the shipped one | `cc7e0b6` + pair **`70ea1d4`** | `features/navigation/useShortcuts.ts` **140** (`ShortcutDeps`: `newNote` / `deleteNote` / `renameNote` — `Alt+R` **and** `F2` — `saveNote`) + `useShortcuts.test.ts` **425 / 25 tests** (behaviour + `preventDefault` + the three stub strings + `AltGr` + `F2` vs `Alt+F2` + the deps order, with `onMounted`/`onUnmounted` captured so the add and the remove are **the same function object**); `Browse.vue` **985 → 953**; gates 0 / 0-0 / 0 / 0 / 0, **23 files / 410 tests** (the 385 pre-existing ones measured unchanged first); dist `1faa2a8e…` → **`1c4730d0…`** with the A/B re-run (the pre-move tree rebuilt to `1faa2a8e…` exactly); **G37 held** on the user's browser pass, **G39's `TS18004` never appeared**, `any` stays **0**, axios outside `src/api` stays **0** |
-| **`P4.collapse-1` (the `git mv` half)** | **`077c369`** + pair files `auth-shapes-20261020-p4.collapse1-bearer` + `smoke-20261020-p4.collapse1-anonymous` (**the pair commit is NOT landed yet** — `git add docs/baseline/*p4.collapse1*` + `git commit -F logs/msg_p4_collapse1_pair.txt`) | `src/views/BrowseView.vue` (953 lines, unchanged shape), `router/index.ts` re-pointed, `name: 'Browse'` → `'BrowseView'`, 14 `?raw` pins + 1 loop label re-pointed, +18/−18 over 16 files; gates 0 / 0-0 / 0 / 0 / 0 (23 f / 410 t, no assertion touched); dist `1c4730d0…` → **`3f58a599…`** with the A/B in BOTH directions; both pair diffs **exit 1, ONE hunk, line 1 only**, no probe moved (no walk ran, a rename reaches no request, G44); **no browser pass taken** (nothing rendered differently) |
-| the collapse (parts 2+) · Stage 6 · Stage 7 | — | **not done** — §E.1 → §E.4; the component-shape question is **unasked** |
+| **`P4.collapse-1` (the `git mv` half)** | **`077c369`** + pair **`8c0ce09`** (`auth-shapes-20261020-p4.collapse1-bearer` + `smoke-20261020-p4.collapse1-anonymous`; **the pair IS landed** - this cell used to say it was "NOT landed yet", stale, corrected 2026-10-20) | `src/views/BrowseView.vue` (953 lines, unchanged shape), `router/index.ts` re-pointed, `name: 'Browse'` → `'BrowseView'`, 14 `?raw` pins + 1 loop label re-pointed, +18/−18 over 16 files; gates 0 / 0-0 / 0 / 0 / 0 (23 f / 410 t, no assertion touched); dist `1c4730d0…` → **`3f58a599…`** with the A/B in BOTH directions; both pair diffs **exit 1, ONE hunk, line 1 only**, no probe moved (no walk ran, a rename reaches no request, G44); **no browser pass taken** (nothing rendered differently) |
+| **`P4.fix-5` (D-15)** — the suggestion dropdown stops taking the caret out of the search field (the regression `P4.3a`'s menu `v-model` introduced) | **`0d0ddf8`** + pair **`d053b08`** | `<q-menu … no-focus>` + `ref="searchInput"` + `focus()` after a pick, in `SearchBar.vue`; tests 410 → **412** (+2 needles, one `D-6` needle re-pointed); dist `3f58a599…` → **`456f3d5a…`** with the A/B both ways; **D-15 CLOSED** on the user's browser rung, 2026-10-20 |
+| **`P4.search-1` (the dropdown becomes `q-select`, so keyboard selection is Quasar's own)** — the user's **option 3**, asked as a decision and executed **before** `P4.collapse-2` | **`3af8936`** + pair **`4b77e07`** | `SearchBar.vue` **199 → 208**: the `q-input` + `q-menu` pair became `q-select` (`use-input`, `hide-selected`, `input-debounce="300"`, `option-label="label"`, `:options="filteredSuggestions"`, the filter handler in the **EVENT** form, a `v-slot:option` that spreads Quasar's own `scope.itemProps`); props + emits UNCHANGED, so the view's five search bindings and the D25 / D26 arithmetic did not move; **three** source-text needles re-pointed or retired with the record in `P4-LOG.md` §4 (two `D-6`, two `D-15` and `P4.3`'s renderer pin - counted with `split`, G48/G50); tests 412 → **414**; `useSearch.test.ts` 803 → **807**; dist `456f3d5a…` → **`97e5e08f…`** with the A/B both ways; **the step's own browser pass found a defect in this step's own uncommitted code** (kebab vnode key vs `emit()`'s raw-props lookup), fixed **on the spot with no defect number**, re-run passed |
+| the collapse (parts 2+, = **`P4.collapse-2`**) · Stage 6 · Stage 7 | — | **not done** — §E.1 → §E.4; the component-shape question is **ASKED and ANSWERED (D25 = shape (B), D26 = ① ONE `reactive` model prop, both 2026-10-20)**, so the next code step is the `BrowseModel` façade, then the four components (each with its G50 test pair), then the `return {…}` at **806-892** → `<script setup>` - **each structural commit preceded by its own browser check** |
 
 ### Still open / still owed (live)
+
+- **`P4.search-1` (2026-10-20, `3af8936` + pair `4b77e07`) — DONE, and its evidence rung is now a fact, not a promise.**
+The step asked for its browser check **BEFORE** committing (the rule that governs every remaining step), the first pass
+FAILED twice (verbatim reports in `P4-LOG.md` §4), the defect it exposed was fixed **on the spot, with no defect number
+opened**, and the re-run passed: "It is working fine, commit." **What that report is NOT:** one line, not the 10-item
+checklist - arrows walking the list, Enter, **Tab picking only a highlighted row**, Esc keeping the typed text, what the
+no-matches popup looks like, the caret Quasar adds, the text surviving blur, a pick still ticking the checkbox (D-8) and
+a pick still opening the note are **not itemised**, so **Stage 6 owes the `q-select` keyboard cells**: they are named
+intentional change **7 of SEVEN**, alongside the keyboard cells `P4.8` already owes and the `P4.7` cells 2-7. **`D-15`
+stays CLOSED** on `P4.fix-5` (`0d0ddf8` + pair `d053b08`): this step neither re-opened it nor claimed a new closure for
+it, and no P4 defect is open.
 
 - **D-5 (walk step 12) — CLOSED 2026-10-19, on the 4th ask.** It was the last open defect of P4, and it had been open
 on **evidence**, not on code: the code landed in `P4.4` / `P4.5` / `P4.5a`, and what D19 wanted was the walk. What was
@@ -566,12 +860,18 @@ D24 = (a) NEW COMPONENT(S)**, the named exception offered and REFUSED (the numbe
 style 57 = 222, `DesktopLayout.vue` 244 / `MobileLayout.vue` 210);
 **(3)** the **tag**
 `v0.3.0-frontend-split` at Stage 7 (ask first, annotated, on the merge commit); **(4)** the Stage 6 acceptance walk
-itself — per step, with evidence, Vite up, expecting the **five** named intentional changes (steps 11, 13 twice —
-`P4.fix-1` and `P4.7a` D-13 — 20, 19–20 assistant panel) **and step 12 on both paths**, **and the keyboard** (`Alt+W`,
-`Alt+N/D/R/X/C/V`, `Cmd+X/C/V` inside the editor, `AltGr`, `F2`) because `P4.8`'s own check was one pass. **Answered,
+itself — per step, with evidence, Vite up, expecting the **SEVEN** named intentional changes (steps 11, 13 twice —
+`P4.fix-1` and `P4.7a` D-13 — 20, 19–20 assistant panel, step 12 on **both** paths, the keyboard, and the `q-select`
+search dropdown) **and step 12 on both paths**, **and the keyboard** (`Alt+W`,
+`Alt+N/D/R/X/C/V`, `Cmd+X/C/V` inside the editor, `AltGr`, `F2`) because `P4.8`'s own check was one pass, **and the
+`q-select` dropdown** (`P4.search-1`: arrows walk, Enter picks, Tab picks only a highlighted row, Esc keeps the text,
+the no-matches popup, the caret Quasar adds, text surviving blur, a pick still ticking the checkbox D-8 and still
+opening the note) because that check was one line. **Answered,
 do not re-ask:**
 the `D-5` walk report (CLOSED 2026-10-19, both paths reported OK, pair `e5a4427`), the **`P4.8` shortcut check**
-("Tests ok for the shortcuts commit", 2026-10-19, one pass),
+("Tests ok for the shortcuts commit", 2026-10-19, one pass), the **search-dropdown keyboard decision** (option 3,
+`q-select` inside `SearchBar`, executed as `P4.search-1`) and **whether its binding-form defect gets a number (NO -
+fixed on the spot)**, `D-15`, `D-13`, D24, D25, D26, every budget question,
 what saved a note body at 2026-10-18 ~19:54 (another session), and everything `P4.6`'s / `P4.7`'s / `P4.8`'s capture
 pairs already name as DATA. Then, outside P4: **R1** OWASP gate 1 (needs `NVD_API_KEY`), backend **D3 / D6**,
 `SECRETS.md` §2 rotation.
@@ -581,7 +881,12 @@ fixed", no per-cell outcome) → **Stage 6 must be per-step with evidence**.
 
 ---
 
-## J. Resume prompt (the one to paste)
+## J. Resume prompt - **SUPERSEDED A THIRD TIME (2026-10-20): paste the LIVE STATE BLOCK at the top of this file
+instead** (the one headed "LIVE STATE BLOCK (2026-10-20, THIRD stop CLOSED…)"). Everything below describes the tree as
+it stood at `d053b08` - before `P4.search-1` existed at all (its code is **`3af8936`**, its capture pair **`4b77e07`**),
+and it is kept verbatim as history (G40).
+
+(the one to paste, pre-`P4.search-1` - **kept as history, do NOT paste it**)
 
 ```text
 Read docs/P4-PLAN.md (live work sheet) + docs/P4-LOG.md (DONE record). Re-measure anything time-sensitive (G40),
