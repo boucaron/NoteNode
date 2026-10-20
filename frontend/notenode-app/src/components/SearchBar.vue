@@ -1,6 +1,7 @@
 <template>
   <div class="row q-mt-sm">
     <q-input
+      ref="searchInput"
       filled
       debounce="300"
       dense
@@ -13,7 +14,7 @@
         <q-icon size="xs" name="search" />
       </template>
 
-      <q-menu v-if="filteredSuggestions.length > 0" v-model="suggestionsOpen">
+      <q-menu v-if="filteredSuggestions.length > 0" v-model="suggestionsOpen" no-focus>
         <q-list padding>
           <q-item v-for="o in filteredSuggestions" :key="o.label" clickable @click="selectItem(o)">
             <q-item-section avatar>
@@ -77,6 +78,21 @@ export default defineComponent({
        user having to click the input again. */
     const suggestionsOpen = ref(false);
 
+    /* 📌 D-15 fix (found by the user during the `P4.collapse-2` pre-check, 2026-10-20): the dropdown took the caret
+       out of the search field while the user was still typing. `v-model` on the menu is what D-6 added, and it made
+       the menu OPEN FROM TYPING; Quasar 2.35.1 `QMenu` takes focus whenever its portal opens unless `noFocus` is set
+       — `usePortalRefocus(props, () => !props.noFocus && !hoverShown && portalIsOpening())`
+       (`quasar/src/components/menu/QMenu.js:195-197`, props at `:84 noRefocus` / `:85 noFocus`). So ~300 ms into a
+       pause (the `q-input` `debounce`) the input lost focus with Enter never pressed.
+       `no-focus` is the fix, and it is safe here for a measured reason: QMenu arms Esc + click-out on `showing`, not
+       on focus (`QMenu.js:258-266`), so dismissing still works. The refocus below is the other half of the same
+       defect: a `q-item clickable` is focusable, so picking a row blurs the field, and with the menu no longer taking
+       focus Quasar captures no refocus target (`use-portal-refocus.js:31-33`, `skip === true` → `refocusTarget = null`)
+       and nothing brought the caret back. `focus()` is Quasar's public method — `QField` assigns it onto the component
+       proxy (`use-field.js:797  Object.assign(proxy, { focus, blur })`) — and it queues through `addFocusFn`, so it
+       lands after the click. */
+    const searchInput = ref<{ focus: () => void } | null>(null);
+
     // q-input types its model-value payload as string | number | null (TS2322 otherwise)
     const onInput = (val: string | number | null) => {
       suggestionsOpen.value = true;
@@ -86,11 +102,14 @@ export default defineComponent({
     const selectItem = (item: SuggestionItem) => {
       suggestionsOpen.value = false;
       emit('select', item);
+      // D-15: the picked row is focusable, so hand the caret back to the field (see the note above)
+      searchInput.value?.focus();
     };
 
     return {
       localQuery,
       suggestionsOpen,
+      searchInput,
       onInput,
       selectItem,
     };

@@ -632,7 +632,10 @@ describe('useSearch: the unsaved-changes guard in front of opening a note', () =
 
 describe("D-6: SearchBar's q-menu is a controlled menu", () => {
   it('it has a model at all (it used to have none, which is why nothing ever closed it)', () => {
-    expect(searchBarSource).toContain('<q-menu v-if="filteredSuggestions.length > 0" v-model="suggestionsOpen">');
+    // D-15 re-pointed this pin on 2026-10-20: the tag gained `no-focus`, the pinned fact (a model exists) is unchanged
+    expect(searchBarSource).toContain(
+      '<q-menu v-if="filteredSuggestions.length > 0" v-model="suggestionsOpen" no-focus>',
+    );
     expect(searchBarSource).toContain('const suggestionsOpen = ref(false);');
   });
 
@@ -640,6 +643,24 @@ describe("D-6: SearchBar's q-menu is a controlled menu", () => {
     // the two assignments, in the two handlers the component exposes to the template
     expect(searchBarSource).toContain('suggestionsOpen.value = true');
     expect(searchBarSource).toContain('suggestionsOpen.value = false');
+  });
+});
+
+/* ------------------------------------------------------------------ *
+ * D-15, found by the user during the P4.collapse-2 pre-check (2026-10-20): typing in the search field lost the caret
+ * as soon as the suggestion list appeared, without Enter being pressed. Source-text proof only, same pattern as D-6:
+ * what closes this defect is the browser check, these only pin the two halves of the fix in place.
+ * ------------------------------------------------------------------ */
+
+describe('D-15: opening the dropdown must not take the caret out of the search field', () => {
+  it('the q-menu is told not to take focus when its portal opens (Quasar takes it by default)', () => {
+    expect(searchBarSource).toContain('v-model="suggestionsOpen" no-focus>');
+  });
+
+  it('the field is held in a ref and handed the caret back after a pick (a clickable q-item is focusable)', () => {
+    expect(searchBarSource).toContain('ref="searchInput"');
+    expect(searchBarSource).toContain('const searchInput = ref<{ focus: () => void } | null>(null);');
+    expect(searchBarSource).toContain('searchInput.value?.focus();');
   });
 });
 
