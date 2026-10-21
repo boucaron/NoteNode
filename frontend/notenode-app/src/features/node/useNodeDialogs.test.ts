@@ -13,6 +13,11 @@ import browseSource from '../../views/BrowseView.vue?raw'; // P4 collapse (D24):
 // P4.collapse-2b: the network-error dialog's state moved to the model facade, so the pin below that used to read
 // it out of the view reads it out of the file that owns it now. The claim is unchanged, only its source.
 import browseModelSource from '../browse/useBrowseModel?raw';
+// Re-pointed by P4.collapse-2f (docs/P4-PLAN.md sec E.1): the network-error dialog's MARKUP left BrowseView.vue for
+// src/components/BrowseOtherDialogs.vue, so the dialog import this pin read out of the view is read out of that
+// component now - a sibling in src/components/, which is why the path is `./`. The file that OWNS the dialog and the
+// opener both halves are handed are unchanged.
+import otherDialogsSource from '../../components/BrowseOtherDialogs.vue?raw';
 
 /*
  * P4.5b — what this file pins now that the node dialogs live in two halves.
@@ -160,8 +165,13 @@ describe('the node half is the half that never touches the editor (why it is a s
     expect(browseSource).not.toContain('const showNetworkErrorDialog = (msg?: string) => {');
     expect(browseSource).toContain('showNetworkErrorDialog,');
     expect(browseModelSource).toContain('const showNetworkErrorDialog = (msg?: string) => {');
-    // the dialog itself is not one of the seven that moved
-    expect(browseSource).toContain("import NetworkErrorDialog from '../components/NetworkErrorDialog.vue';");
+    /* the dialog itself is not one of the seven that moved - and since `P4.collapse-2f` the view imports NO dialog
+       component at all: NetworkErrorDialog is imported by the one component that renders it. Re-pointed, not
+       dropped: the owner is still src/components/NetworkErrorDialog.vue, only which file imports it changed (the
+       same import-side effect `P4.collapse-2c` recorded for MenuList / SearchBar). */
+    expect(browseSource).not.toContain("import NetworkErrorDialog from '../components/NetworkErrorDialog.vue';");
+    expect(browseSource).not.toContain("import NetworkErrorDialog from './NetworkErrorDialog.vue';");
+    expect(otherDialogsSource).toContain("import NetworkErrorDialog from './NetworkErrorDialog.vue';");
   });
 
   it('the requests are NodeService calls; this file imports neither axios nor the client', () => {

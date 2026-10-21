@@ -26,6 +26,13 @@ import mobileLayoutSource from '../components/MobileLayout.vue?raw';
 // left the view for src/features/browse/useBrowseTreeWiring.ts, so the `revealNode` call this file pins for
 // D-10 is read from that file now. Re-pointed, not dropped: the view keeps only the two layout bindings.
 import browseWiringSource from '../features/browse/useBrowseTreeWiring?raw';
+// P4.collapse-2d / 2e (docs/P4-PLAN.md sec E.1, decision D-17): the Move-note dialog's tree bindings and the
+// Rename-node dialog's title binding left BrowseView.vue for the two components that now render them. Re-pointed
+// pins read THOSE files, and every binding count below is taken on a `<template>` SLICE: both component headers
+// QUOTE the spelling they replaced (G50), so a whole-file count of the old `:title="renameNodeInput"` in
+// BrowseNodeDialogs.vue reads 2 - one markup, one comment about that markup.
+import browseNoteDialogsSource from '../components/BrowseNoteDialogs.vue?raw';
+import browseNodeDialogsSource from '../components/BrowseNodeDialogs.vue?raw';
 
 /*
  * P4.4 (docs/P4-PLAN.md §E.1) — the store that replaced `Browse.vue`'s four hand-kept declarations
@@ -68,6 +75,14 @@ beforeEach(() => {
 });
 
 const childrenOfRoot1 = (): AppTreeNode[] => store.roots.filter((node) => node.key === 'root-1')[0]!.children;
+
+/** A file's `<template> ... </template>` block only: a binding count is markup, not the prose a `2d` / `2e` /
+ *  `2f` header writes about the markup it moved (G50). Same helper `BrowseChrome.test.ts` and
+ *  `BrowseDialogs.test.ts` use. */
+const templateBlock = (source: string) => source.slice(source.indexOf('<template>'), source.indexOf('</template>'));
+
+/** G48: plain `split` counting, never `new RegExp` - the needles here carry `$` `(` `)`. */
+const count = (source: string, needle: string) => source.split(needle).length - 1;
 
 /* ------------------------------------------------------------------ *
  * The state, and the refs the view actually binds
@@ -437,12 +452,18 @@ describe('D-1: the Move-note dialog renders the sidebar tree, not a copy of it',
   });
 
   it('Browse.vue hands the dialog the very ref the two layouts render', () => {
-    // :tree-data="treeData" appears three times: DesktopLayout, MobileLayout, MoveNoteDialog. One name, one
-    // array, three views (docs/P4-PLAN.md §E.1: "one model, two views").
-    const bindings = [...browseSource.matchAll(/:tree-data="treeData"/g)];
+    /* RE-POINTED by `P4.collapse-2d`, not deleted and not softened. One name, one array, THREE views still (D-1
+       stays closed) - but only TWO of them are still `BrowseView.vue`'s own markup: the Move dialog's binding moved
+       to src/components/BrowseNoteDialogs.vue, where the ONE prop that component is fed re-spells it
+       `model.treeData` (D25 shape B + the D-17 ruling). Counted on `<template>` slices: both component headers name
+       the array they were handed (G50). */
+    const bindings = [...templateBlock(browseSource).matchAll(/:tree-data="treeData"/g)];
 
-    expect(bindings).toHaveLength(3);
-    expect(browseSource).toContain(':move-target-key="moveTargetKey"');
+    expect(bindings).toHaveLength(2);
+    expect(count(templateBlock(browseNoteDialogsSource), ':tree-data="model.treeData"')).toBe(1);
+    // the picked key crossed the same boundary in the same commit: it is the dialog component's binding now
+    expect(count(browseSource, ':move-target-key="moveTargetKey"')).toBe(0);
+    expect(count(templateBlock(browseNoteDialogsSource), ':move-target-key="model.moveTargetKey"')).toBe(1);
     expect(browseSource).not.toContain(':moveNoteTreeData');
     expect(browseSource).not.toContain('v-model:moveNoteSelectedKeys');
   });
@@ -496,8 +517,13 @@ describe('D-12: the Rename-node dialog preffills from the one tree model', () =>
     expect(assignments).toEqual(['renameNodeInput.value = node.label;']);
     // the defect was reading a top-level `name` off a tree node: no handler in this file does
     expect(nodeDialogsSource).not.toContain('node.name');
-    // and the value still reaches the dialog through the template binding Browse.vue kept
-    expect(browseSource).toContain(':title="renameNodeInput"');
+    // and the value still reaches the dialog through the title binding - RE-POINTED by `P4.collapse-2e`: the
+    // binding is no longer the view's, the Rename-node markup sits in src/components/BrowseNodeDialogs.vue and
+    // reads the one prop it is fed (`model.renameNodeInput`, D25 shape B + D-17). Counted on that file's
+    // `<template>` slice because its own header QUOTES the old spelling it replaced, where a whole-file count
+    // would read 2 (G50). The name is unchanged; only which file spells it moved.
+    expect(count(browseSource, ':title="renameNodeInput"')).toBe(0);
+    expect(count(templateBlock(browseNodeDialogsSource), ':title="model.renameNodeInput"')).toBe(1);
     expect(browseSource).not.toContain('nodeSelected.value.name');
   });
 

@@ -14,6 +14,11 @@ import noteDialogsSource from './useNoteDialogs?raw';
 import noteEditHalfSource from './useNoteRenameAndMoveDialogs?raw';
 import noteRowSetHalfSource from './useNoteNewAndDeleteDialogs?raw';
 import browseSource from '../../views/BrowseView.vue?raw'; // P4 collapse (D24): the view is BrowseView.vue now
+// Re-pointed by P4.collapse-2d (docs/P4-PLAN.md sec E.1, decision D-17): the four NOTE dialogs' markup left
+// BrowseView.vue for src/components/BrowseNoteDialogs.vue, which is fed ONE prop typed to the 15 names its own
+// markup reads. The title binding this file pins moved there, and it is counted on that file's `<template>` slice:
+// its header QUOTES the old `:title="renameInput"` spelling it replaced, so a whole-file count reads 2 (G50).
+import browseNoteDialogsSource from '../../components/BrowseNoteDialogs.vue?raw';
 
 /*
  * P4.5b — what this file pins now that the dialogs live in two halves.
@@ -62,6 +67,10 @@ vi.mock('../../api/endpoints/noteService', () => ({ NoteService: noteServiceMock
  *  `src/api/**` only. An assertion spelling the literal out would match its own test file. */
 const AXIOS_IMPORT_TEXT = 'import axios from ' + "'axios';";
 const NOTE_SERVICE_IMPORT_TEXT = ['import { NoteService }', " from '../../api/endpoints/noteService';"].join('');
+
+/** A file's `<template> ... </template>` block only: a binding count is markup, not the prose a `2d` header writes
+ *  about the markup it moved (G50). Same helper `BrowseChrome.test.ts` and `BrowseDialogs.test.ts` use. */
+const templateBlock = (source: string) => source.slice(source.indexOf('<template>'), source.indexOf('</template>'));
 
 /** The names `Browse.vue` lists in the `const { … } = useNoteDialogs({ … })` it still writes. Read out of the
  *  consumer's own source, because that is the side a dropped name would break. */
@@ -227,10 +236,10 @@ describe('the note dialogs live in two halves, and the composer is still their o
  * ------------------------------------------------------------------ */
 
 describe('the composer still hands Browse.vue every name it destructures', () => {
-  it("Browse.vue destructures 16 names from useNoteDialogs, the composer still answers all 18, and the two extra keys are the block's unbound half (re-pointed by P4.collapse-2g)", () => {
+  it("Browse.vue destructures 16 names from useNoteDialogs, the composer still answers all 18, and the two extra keys are the block's unbound half (re-pointed by P4.collapse-2g + 2d)", () => {
     const names = destructuresFrom(browseSource, 'useNoteDialogs');
     const { dialogs } = makeComposerHarness();
-    const occurrences = (needle: string) => browseSource.split(needle).length - 1;
+    const occurrences = (needle: string, source: string = browseSource) => source.split(needle).length - 1;
 
     /* The composer's own surface, pinned whole and unchanged: 18 keys, the same 18 P4.5b handed the view. */
     const composerKeys = [
@@ -260,13 +269,18 @@ describe('the composer still hands Browse.vue every name it destructures', () =>
        quirk `useNoteNewAndDeleteDialogs.test.ts` pins as shipped). Both stay keys of the composer, which is the
        half that must not move: the composer answers 18, the consumer destructures 16, and the two left over are
        pinned as the block's dead half (dead code left, nothing fixed, D18), not as names wiped from the app.
-       One entry is an ALIAS, spelled `renameNoteInput: renameInput`: the shipped binding is `:title="renameInput"`
-       and the owner's name is `renameNoteInput`, which the old block carried as `renameInput: renameNoteInput`.
-       `<script setup>` can only alias in the destructuring, so the alias moved there and the markup did not. */
+       One entry USED to be an ALIAS, spelled `renameNoteInput: renameInput`: the shipped binding was
+       `:title="renameInput"` and the owner's name is `renameNoteInput`, which the old block carried as
+       `renameInput: renameNoteInput`. `<script setup>` can only alias in the destructuring, so `2g` moved the alias
+       there and the markup did not. `P4.collapse-2d` ends the alias by MOVING, not by renaming - the alias existed
+       for that one title binding, the binding left the view for src/components/BrowseNoteDialogs.vue, and an alias
+       whose markup has left is an unused local, so it leaves in the SAME commit the markup left in (a move
+       consequence, never a rename ride, D18). The owner's name is untouched and is still the name handed down -
+       `renameNoteInput`, read there as `model.renameNoteInput` - and 16 names are still 16, alias or no alias. */
     expect(names).toHaveLength(16);
     expect(names).toEqual([
       'renameNoteDialogVisible',
-      'renameNoteInput: renameInput',
+      'renameNoteInput',
       'handleRenameNote',
       'confirmNoteRename',
       'cancelNoteRename',
@@ -298,9 +312,16 @@ describe('the composer still hands Browse.vue every name it destructures', () =>
       expect(composerKeys).toContain(dropped);
     }
 
-    // ...and the alias is the one the markup actually spells, on both sides.
-    expect(occurrences('renameNoteInput: renameInput,')).toBe(1);
-    expect(occurrences(':title="renameInput"')).toBe(1);
+    /* ...and the alias is gone from BOTH sides in the same commit the markup left in: 1 -> 0 here, re-pointed and
+       not softened, and the title binding it served is pinned in the component that renders it now. The count is on
+       that file's `<template>` slice because its own header quotes the old spelling (G50) - the old spelling is
+       spelled here as the reason for the pin, never as a needle this file counts in a file it counts. */
+    expect(occurrences('renameNoteInput: renameInput,'), 'the destructured alias').toBe(0);
+    expect(occurrences(':title="renameInput"'), 'the markup that alias served').toBe(0);
+    expect(
+      occurrences(':title="model.renameNoteInput"', templateBlock(browseNoteDialogsSource)),
+      'the moved title binding',
+    ).toBe(1);
   });
 
   it('the two halves between them declare exactly the 18 handlers and refs the composer merges', () => {

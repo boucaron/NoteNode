@@ -23,6 +23,11 @@ import historyPanelSource from './useHistoryPanel?raw';
 import historyPreviewSource from './useHistoryPreview?raw';
 import historyDialogSource from './HistoryDialog.vue?raw';
 import browseSource from '../../views/BrowseView.vue?raw'; // P4 collapse (D24): the view is BrowseView.vue now
+// Re-pointed by P4.collapse-2f (docs/P4-PLAN.md sec E.1, decision D-17): the History dialog's markup left
+// BrowseView.vue for src/components/BrowseOtherDialogs.vue, the one component that imports and renders it now. Its
+// counts are taken on that file's `<template>` slice (G50: that header names the owners it reaches and the openers
+// it must NOT see).
+import otherDialogsSource from '../../components/BrowseOtherDialogs.vue?raw';
 
 /*
  * P4.7 — why this file exists, and on which rung each claim stands (gotcha **G46**).
@@ -88,6 +93,10 @@ const VDITOR_CSS_IMPORT_TEXT = ['import ', "'vditor/dist/index.css'"].join('');
 /** G48: `?raw` text is counted with `split`, never with `new RegExp` — a literal carrying `$` `(` `)` matches
  *  nothing and every count then reads 0. */
 const count = (source: string, needle: string) => source.split(needle).length - 1;
+
+/** A file's `<template> ... </template>` block only: a binding count is markup, not the prose a `2f` header writes
+ *  about the markup it moved (G50). Same helper `BrowseChrome.test.ts` and `BrowseDialogs.test.ts` use. */
+const templateBlock = (source: string) => source.slice(source.indexOf('<template>'), source.indexOf('</template>'));
 
 const note = (id: string, overrides: Partial<Note> = {}): Note => ({
   id,
@@ -198,7 +207,7 @@ describe('useHistory (the half Browse.vue kept): when the history dialog may ope
     expect(logs).toHaveLength(2);
   });
 
-  it('the view still wires it under the names its template binds (G39 TS18004, re-pointed by P4.collapse-2g)', () => {
+  it('the view still wires it under the names its template binds (G39 TS18004, re-pointed by P4.collapse-2g + 2f)', () => {
     expect(browseSource).toContain("import { useHistory } from '../features/history/useHistory';");
     expect(browseSource).toContain('= useHistory({ selectedNote });');
 
@@ -212,12 +221,20 @@ describe('useHistory (the half Browse.vue kept): when the history dialog may ope
       1,
     );
     expect(count(browseSource, '@history="handleHistory"')).toBe(2);
-    expect(count(browseSource, '<HistoryDialog v-model="historyDialogVisible"')).toBe(1);
+    /* RE-POINTED by `P4.collapse-2f`, not deleted and not softened: the History dialog is still fed this
+       composable's `historyDialogVisible`, but the markup that reads it left the view for
+       src/components/BrowseOtherDialogs.vue, where the ONE prop that component is fed re-spells it
+       `model.historyDialogVisible` (D25 shape B + the D-17 ruling). The two `@history` bindings above stay the
+       view's - `handleHistory` is wiring, and D-17 hands no opener to a renderer. */
+    expect(count(browseSource, '<HistoryDialog v-model="historyDialogVisible"')).toBe(0);
+    expect(count(templateBlock(otherDialogsSource), '<HistoryDialog v-model="model.historyDialogVisible"')).toBe(1);
     expect(count(browseSource, 'const closeDialogHistory = ')).toBe(0);
     expect(count(useHistorySource, 'const closeDialogHistory = ')).toBe(1);
 
-    // the dialog is the feature's component now, and the view imports it from there
-    expect(browseSource).toContain("import HistoryDialog from '../features/history/HistoryDialog.vue';");
+    /* the dialog is still the feature's component; the component that RENDERS it is the one that imports it now
+       (the same import-side effect `P4.collapse-2c` recorded for MenuList / SearchBar) */
+    expect(browseSource).not.toContain("import HistoryDialog from '../features/history/HistoryDialog.vue';");
+    expect(count(otherDialogsSource, "import HistoryDialog from '../features/history/HistoryDialog.vue';")).toBe(1);
     expect(browseSource).not.toContain('../components/HistoryDialog');
   });
 

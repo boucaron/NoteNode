@@ -10,6 +10,11 @@ import type { NoteAttachment } from '../../models/NoteAttachment';
 import attachmentsSource from './useAttachments?raw';
 import attachmentDialogSource from './AttachmentDialog.vue?raw';
 import browseSource from '../../views/BrowseView.vue?raw'; // P4 collapse (D24): the view is BrowseView.vue now
+// Re-pointed by P4.collapse-2f (docs/P4-PLAN.md sec E.1, decision D-17): the AttachmentDialog markup left
+// BrowseView.vue for src/components/BrowseOtherDialogs.vue, the one component that imports and renders it now. Its
+// counts are taken on that file's `<template>` slice - its header NAMES the openers the moved markup does not bind,
+// which is exactly gotcha G50.
+import otherDialogsSource from '../../components/BrowseOtherDialogs.vue?raw';
 
 /*
  * P4.7 — why this file exists, and on which rung each claim stands (gotcha **G46**).
@@ -53,6 +58,10 @@ const OLD_ANY_CATCH_TEXT = ['catch (error', EXPLICIT_ANY_TEXT, ')'].join('');
 /** G48: `?raw` text is counted with `split`, never with `new RegExp` — a literal carrying `$` `(` `)` matches
  *  nothing and every count then reads 0. */
 const count = (source: string, needle: string) => source.split(needle).length - 1;
+
+/** A file's `<template> ... </template>` block only: a binding count is markup, not the prose a `2f` header writes
+ *  about the markup it moved (G50). Same helper `BrowseChrome.test.ts` and `BrowseDialogs.test.ts` use. */
+const templateBlock = (source: string) => source.slice(source.indexOf('<template>'), source.indexOf('</template>'));
 
 const attachment = (overrides: Partial<NoteAttachment> = {}): NoteAttachment => ({
   sha256Signature: 'sig-1',
@@ -356,8 +365,18 @@ describe('the move, as source text (G48: counted with split, never new RegExp)',
   });
 
   it('Browse.vue emptied its attachment half and re-points at the feature (G39’s TS18004 trap avoided)', () => {
+    const ATTACHMENT_IMPORT = "import AttachmentDialog from '../features/attachments/AttachmentDialog.vue';";
+    const browseTemplate = templateBlock(browseSource);
+    const otherTemplate = templateBlock(otherDialogsSource);
+
     expect(browseSource).toContain("import { useAttachments } from '../features/attachments/useAttachments';");
-    expect(browseSource).toContain("import AttachmentDialog from '../features/attachments/AttachmentDialog.vue';");
+    /* RE-POINTED by `P4.collapse-2f`, not deleted and not softened: the dialog's import travelled with the markup it
+       typed. The view imports no dialog component any more and BrowseOtherDialogs.vue is the one file that imports
+       and renders AttachmentDialog - the same import-side effect `P4.collapse-2c` recorded for MenuList / SearchBar
+       moving into BrowseChrome.vue. The feature folder is unchanged: the markup moved one level up, the file did not
+       move at all. */
+    expect(count(browseSource, ATTACHMENT_IMPORT)).toBe(0);
+    expect(count(otherDialogsSource, ATTACHMENT_IMPORT)).toBe(1);
     expect(browseSource).not.toContain('../components/AttachmentDialog');
     expect(browseSource).not.toContain('const attachments = ref(');
     expect(browseSource).not.toContain('const attachmentsColumns = ref(');
@@ -370,7 +389,9 @@ describe('the move, as source text (G48: counted with split, never new RegExp)',
     expect(count(browseSource, 'showAttachments: () => showAttachmentDialog(),')).toBe(1);
     expect(browseSource).toContain('showAttachmentDialog,');
 
-    // every name the template binds is still returned by the view
+    // every name the feature hands out is still destructured IN THE VIEW - seven `name,` needles stay here: openers
+    // and wiring are the view's, only the markup moved (D-17: this component is fed 14 members and
+    // `showAttachmentDialog` is NOT one of them)
     for (const returned of [
       'attachmentDialogVisible,',
       'closeDialogAttachment,',
@@ -383,17 +404,22 @@ describe('the move, as source text (G48: counted with split, never new RegExp)',
       expect(browseSource, returned).toContain(returned);
     }
 
-    // the dialog's bindings are unchanged: same props, same emits, same v-model on the selection
-    for (const binding of [
-      'v-model="attachmentDialogVisible"',
-      ':attachments="attachments"',
-      ':attachments-columns="attachmentsColumns"',
-      'v-model:selectedAttachment="selectedAttachment"',
-      '@row-click="onRowAttachmentClick"',
-      '@insert="insertDialogAttachment"',
-      '@close="closeDialogAttachment"',
-    ]) {
-      expect(browseSource, binding).toContain(binding);
+    /* The dialog's bindings are unchanged - same props, same emits, same v-model on the selection - and RE-POINTED
+       by `P4.collapse-2f` to the component that renders them, spelled `model.x` because that component is fed ONE
+       prop (D25 shape B + the D-17 ruling). The left spelling is asserted GONE from the view's markup and the right
+       PRESENT in the component's, which is the only way a MOVE is told apart from a rewrite. Both counts are on
+       `<template>` slices (G50). */
+    for (const [oldSpelling, newSpelling] of [
+      ['v-model="attachmentDialogVisible"', 'v-model="model.attachmentDialogVisible"'],
+      [':attachments="attachments"', ':attachments="model.attachments"'],
+      [':attachments-columns="attachmentsColumns"', ':attachments-columns="model.attachmentsColumns"'],
+      ['v-model:selectedAttachment="selectedAttachment"', 'v-model:selectedAttachment="model.selectedAttachment"'],
+      ['@row-click="onRowAttachmentClick"', '@row-click="model.onRowAttachmentClick"'],
+      ['@insert="insertDialogAttachment"', '@insert="model.insertDialogAttachment"'],
+      ['@close="closeDialogAttachment"', '@close="model.closeDialogAttachment"'],
+    ] as [string, string][]) {
+      expect(count(browseTemplate, oldSpelling), oldSpelling).toBe(0);
+      expect(count(otherTemplate, newSpelling), newSpelling).toBe(1);
     }
   });
 

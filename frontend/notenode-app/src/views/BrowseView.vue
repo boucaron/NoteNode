@@ -53,69 +53,20 @@
     />
   </div>
 
-  <!-- 🛑 DIALOGS COME NEXT (PART 2) -->
-  <!-- ABOUT -->
-  <AboutDialog v-model="aboutDialogVisible" :user="user" />
-  <!-- NETWORK ERROR -->
-  <NetworkErrorDialog v-model="networkErrorDialogVisible" :message="networkErrorDialogMessage" />
-
-  <!-- RENAME NOTE -->
-  <RenameNoteDialog
-    v-model="renameNoteDialogVisible"
-    :title="renameInput"
-    @confirm="confirmNoteRename"
-    @cancel="cancelNoteRename"
-  />
-
-  <!-- NEW NOTE -->
-  <NewNoteDialog v-model="newNoteDialogVisible" @confirm="confirmNewNote" />
-
-  <!-- DELETE NOTE -->
-  <DeleteNoteDialog v-model="deleteNoteDialogVisible" @confirm="confirmDeleteNote" @cancel="cancelDeleteNote" />
-
-  <!-- MOVE NOTE (P4.4, closes D-1): `:tree-data` is the very array the two layouts render - one model,
-       two views - and the picked node is one key on the tree store, not a second collection. -->
-  <MoveNoteDialog
-    v-model="moveNoteDialogVisible"
-    :tree-data="treeData"
-    :move-target-key="moveTargetKey"
-    @selected="onMoveNoteSelect"
-    @confirm="confirmMoveNote"
-    @cancel="cancelMoveNote"
-  />
-
-  <!-- NEW NODE -->
-  <NewNodeDialog
-    v-model="newNodeDialogVisible"
-    :title="newNodeInput"
-    @confirm="confirmNewNode"
-    @cancel="cancelNewNode"
-  />
-
-  <!-- DELETE NODE -->
-  <DeleteNodeDialog v-model="deleteNodeDialogVisible" @confirm="confirmDeleteNode" @cancel="cancelDeleteNode" />
-
-  <!-- RENAME NODE -->
-  <RenameNodeDialog
-    v-model="renameNodeDialogVisible"
-    :title="renameNodeInput"
-    @confirm="confirmNodeRename"
-    @cancel="cancelNodeRename"
-  />
-
-  <!-- HISTORY -->
-  <HistoryDialog v-model="historyDialogVisible" :selectedNote="selectedNote" :isDark="isDark" />
-
-  <!-- ATTACHMENTS -->
-  <AttachmentDialog
-    v-model="attachmentDialogVisible"
-    :attachments="attachments"
-    :attachments-columns="attachmentsColumns"
-    v-model:selectedAttachment="selectedAttachment"
-    @row-click="onRowAttachmentClick"
-    @insert="insertDialogAttachment"
-    @close="closeDialogAttachment"
-  />
+  <!-- P4.collapse-2d + 2e + 2f (docs/P4-PLAN.md sec E.1, the PART 2 half of the collapse): the eleven dialogs that
+       filled this block - measured 56-118 on the 731 tree, 40 binding sites - left into three components. Four NOTE
+       ones (15 sites, lines 63-85) -> src/components/BrowseNoteDialogs.vue, three NODE ones (11, 88-104) ->
+       src/components/BrowseNodeDialogs.vue, About / NetworkError / History / Attachments (14, 58, 60, 107, 110-118)
+       -> src/components/BrowseOtherDialogs.vue. Markup, attributes, order and the comments attached to them moved;
+       the ONE re-spelling is a bare name -> `model.name` on every binding the moved markup read - the deviation `2c`
+       recorded for the chrome, G41 - because each component is fed ONE `reactive` model prop (D25 shape B + D26
+       option 1) narrowed to the members its own interface lists (decision D-17, ruled in this batch: 15 / 11 / 14,
+       the same counts as the sites that moved). The three views are built at the bottom of this setup from the
+       composables and stores that already own every name (D26 rule 2: this file declares none of them), and no
+       dialog is imported here any more - the eleven imports that sat at 215-230 left with the markup they typed. -->
+  <BrowseNoteDialogs :model="noteDialogModel" />
+  <BrowseNodeDialogs :model="nodeDialogModel" />
+  <BrowseOtherDialogs :model="otherDialogModel" />
 </template>
 
 <script setup lang="ts">
@@ -212,22 +163,11 @@ import { useMarkdownEditor } from '../features/editor/useMarkdownEditor';
 import { useHistory } from '../features/history/useHistory';
 import { useAttachments } from '../features/attachments/useAttachments';
 
-import AboutDialog from '../components/AboutDialog.vue';
-import NetworkErrorDialog from '../components/NetworkErrorDialog.vue';
-// P4.5 (§E.1, "New home: `features/*/…Dialog.vue`"): the seven note/node dialogs follow the state and the
-// handlers they render into their feature folder. Browse.vue was their only importer, so these ten lines are
-// the whole import-side effect of the git mv; AboutDialog / NetworkErrorDialog stay in components/, and `P4.7`
-// took the last two out of it: HistoryDialog -> src/features/history/, AttachmentDialog ->
-// src/features/attachments/, each one sitting next to the composable that owns the state it renders.
-import RenameNoteDialog from '../features/note/RenameNoteDialog.vue';
-import NewNoteDialog from '../features/note/NewNoteDialog.vue';
-import DeleteNoteDialog from '../features/note/DeleteNoteDialog.vue';
-import MoveNoteDialog from '../features/note/MoveNoteDialog.vue';
-import NewNodeDialog from '../features/node/NewNodeDialog.vue';
-import DeleteNodeDialog from '../features/node/DeleteNodeDialog.vue';
-import RenameNodeDialog from '../features/node/RenameNodeDialog.vue';
-import AttachmentDialog from '../features/attachments/AttachmentDialog.vue';
-import HistoryDialog from '../features/history/HistoryDialog.vue';
+/* P4.collapse-2d / 2e / 2f: this file imports no dialog component any more. The eleven imports that used to sit
+   here moved WITH the markup they typed - each dialog is now imported by the one component that renders it
+   (src/components/BrowseNoteDialogs.vue / BrowseNodeDialogs.vue / BrowseOtherDialogs.vue), the same import-side
+   effect `2c` recorded when MenuList.vue and SearchBar.vue moved into BrowseChrome.vue. The feature-folder homes P4.5
+   and P4.7 gave the dialogs are unchanged: the markup moved one level up, the files did not move at all. */
 import DesktopLayout from '../components/DesktopLayout.vue';
 import MobileLayout from '../components/MobileLayout.vue';
 // P4.collapse-2c (decision D25 shape B, docs/P4-PLAN.md sec E.1): `SearchBar.vue` and `MenuList.vue` are not
@@ -236,6 +176,13 @@ import MobileLayout from '../components/MobileLayout.vue';
 // `variant="drawer"` in the mobile drawer, with the `q-drawer` that used to sit in this template sitting there too.
 // What this file hands that component is ONE prop - `model`, the `reactive` view of the model facade (D26).
 import BrowseChrome from '../components/BrowseChrome.vue';
+/* `2d` / `2e` / `2f`: the three dialog components above, fed the three narrowed views built at the end of this
+   setup. Their prop types live in src/features/browse/browseDialogModels.ts - the boundary D-17 rules about: each
+   lists exactly the names its component reads (15 / 11 / 14) and a `model.` read of anything else is a typecheck
+   error, which is the difference between a boundary and a wish. */
+import BrowseNoteDialogs from '../components/BrowseNoteDialogs.vue';
+import BrowseNodeDialogs from '../components/BrowseNodeDialogs.vue';
+import BrowseOtherDialogs from '../components/BrowseOtherDialogs.vue';
 
 // P4.7: `AttachmentService.listAttachments()` is called by src/features/attachments/useAttachments.ts - the
 // feature owns the list, this file only asks for the dialog to open.
@@ -251,7 +198,10 @@ import { useBrowseModel } from '../features/browse/useBrowseModel';
    AboutDialog, NetworkErrorDialog, HistoryDialog, AttachmentDialog, DesktopLayout, MobileLayout, BrowseChrome) are
    no longer declared a second time here.
    P4.collapse-2c: the chrome - the `q-pa-sm` top-bar block that used to be this template's lines 3-56 - fed by
-   the one `model` prop. It registers its own Quasar tags, its own MenuList and its own SearchBar. */
+   the one `model` prop. It registers its own Quasar tags, its own MenuList and its own SearchBar.
+   P4.collapse-2d / 2e / 2f: eleven of those fourteen names are not imported here at all any more - the markup that
+   needed them left too, so a `<script setup>` file that renders no dialog needs no dialog import (G39's `TS18004`
+   half: binding and markup leave in the SAME commit, never one half without the other). */
 
 const $q = useQuasar();
 // P3.2: only used to reach the new /help page from the Help menu
@@ -607,13 +557,15 @@ const {
    its own; the one alias the old block carried moved into the destructuring below instead of the markup being
    re-typed, and the two names nothing ever bound went with the block (D18: dead code left, nothing renamed, nothing
    fixed). */
-// The shipped binding is the Rename-note dialog's title prop, spelled `renameInput`; the setup block used to spell
-// the pair as the alias entry `renameInput: renameNoteInput`. `useNoteDialogs` is unchanged and still owns the name
-// `renameNoteInput`, and `<script setup>` can only hand an alias to the template by naming it in the destructuring
-// - so the alias lives here, the markup is byte-identical, and no name is renamed anywhere else (a pure move).
+// `P4.collapse-2d` ends the alias `2g` recorded, and it ends it by MOVING, not by renaming: the alias existed for
+// one title binding in the Rename dialog's markup, and that markup now sits in
+// src/components/BrowseNoteDialogs.vue reading the owner's own name - `useNoteDialogs.ts` renamed nothing - so an
+// alias whose markup has left is an unused local and leaves in the same commit the markup left in.
+// `useNoteDialogs.test.ts` re-points both sides of that pin, named and not dropped (D18: a move consequence, never
+// a rename ride).
 const {
   renameNoteDialogVisible,
-  renameNoteInput: renameInput,
+  renameNoteInput,
   handleRenameNote,
   confirmNoteRename,
   cancelNoteRename,
@@ -655,6 +607,69 @@ const {
 } = useNodeDialogs({
   treeStore,
   showNetworkError: showNetworkErrorDialog,
+});
+
+/* P4.collapse-2d / 2e / 2f (docs/P4-PLAN.md sec E.1, decision D-17): the three model VIEWS the three dialog
+   components are fed, built HERE for the same reason `2c` builds `const model = reactive(browseModel)` above -
+   `reactive()` is what unwraps a ref for a child, so `model.renameNoteDialogVisible` reads a boolean and
+   `model.renameNoteDialogVisible = $event` writes onto the Ref `useNoteDialogs` declared. `toRaw()` of each view is
+   the object literal below, and every member of that literal IS the owner's own ref, re-declared nowhere (D26 rule 2;
+   `BrowseDialogs.test.ts` pins both the identity and the write-through for all three, the way
+   `useBrowseModel.test.ts` pins them for the chrome).
+
+   The list under each `reactive(` IS the boundary D-17 rules: 15 / 11 / 14 names, one per binding site the moved
+   markup had, and `src/features/browse/browseDialogModels.ts` declares the same counts on the component side. A name
+   the component does not bind cannot be read off its prop - `vue-tsc` says so, and typecheck is gate 1. What stays
+   HERE and is deliberately not handed to any child is the opener half of the same composables: `handleRenameNote` /
+   `handleNewNote` / `handleDeleteNote` / `handleMoveNote` / `handleNewNode` / `handleRenameNode` / `handleDeleteNode`
+   (the menu's thunks and `useShortcuts`' deps), `showAttachmentDialog` (a `useMarkdownEditor` dep), `handleHistory`
+   (both layouts' `@history`) and `showAboutDialog` / `showNetworkErrorDialog` (deps four features are handed).
+   Openers are wiring, not markup. Nothing is destructured a second time to build these views. */
+const noteDialogModel = reactive({
+  renameNoteDialogVisible,
+  renameNoteInput,
+  confirmNoteRename,
+  cancelNoteRename,
+  newNoteDialogVisible,
+  confirmNewNote,
+  deleteNoteDialogVisible,
+  confirmDeleteNote,
+  cancelDeleteNote,
+  moveNoteDialogVisible,
+  confirmMoveNote,
+  cancelMoveNote,
+  treeData,
+  moveTargetKey,
+  onMoveNoteSelect,
+});
+const nodeDialogModel = reactive({
+  newNodeDialogVisible,
+  newNodeInput,
+  confirmNewNode,
+  cancelNewNode,
+  renameNodeDialogVisible,
+  renameNodeInput,
+  confirmNodeRename,
+  cancelNodeRename,
+  deleteNodeDialogVisible,
+  confirmDeleteNode,
+  cancelDeleteNode,
+});
+const otherDialogModel = reactive({
+  user,
+  aboutDialogVisible,
+  networkErrorDialogVisible,
+  networkErrorDialogMessage,
+  historyDialogVisible,
+  selectedNote,
+  isDark,
+  attachmentDialogVisible,
+  attachments,
+  attachmentsColumns,
+  selectedAttachment,
+  onRowAttachmentClick,
+  insertDialogAttachment,
+  closeDialogAttachment,
 });
 
 /* 📌 P4.8 (docs/P4-PLAN.md §E.1): the keyboard, mounted ONCE. Called HERE - after the tree wiring's mount hook

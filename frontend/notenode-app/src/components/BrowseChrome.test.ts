@@ -131,7 +131,13 @@ describe('the view hands the chrome ONE prop (decision D25 shape B + decision D2
   });
 
   it('exactly one prop is handed, and it is the model', () => {
-    expect(count(browseTemplate, ':model=')).toBe(1);
+    /* RE-POINTED by `P4.collapse-2d` + `2e` + `2f`, not deleted and not softened. `:model=` answered 1 for the
+       whole phase because the chrome was the ONLY tag in this markup fed a model prop; the three dialog groups
+       added three more, so the bare needle now answers 4 (BrowseDialogs.test.ts pins that 4 and names the three).
+       The claim this file owns survives spelled exactly: the chrome's binding is the only one of the four written
+       with a bare `model` - the three new ones read `noteDialogModel` / `nodeDialogModel` / `otherDialogModel`. */
+    expect(count(browseTemplate, ':model="')).toBe(4);
+    expect(count(browseTemplate, ':model="model"')).toBe(1);
     expect(count(browseSource, 'const model = reactive(browseModel);')).toBe(1);
     expect(count(browseSource, 'const browseModel = useBrowseModel({')).toBe(1);
     // ...and the ten names are NOT handed one by one - the alternative D26 rejected (forty explicit props).

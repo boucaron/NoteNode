@@ -1,0 +1,127 @@
+import type { QTableColumn } from 'quasar';
+import type { ComputedRef, Ref, UnwrapNestedRefs } from 'vue';
+
+import type { Note } from '../../models/Note';
+import type { NoteAttachment } from '../../models/NoteAttachment';
+import type { AppTreeNode } from '../../models/TreeNode';
+
+/**
+ * P4.collapse-2d / 2e / 2f (docs/P4-PLAN.md sec E.1) - the three HAND-OFF types the dialog components are fed,
+ * written where the decision they record lives: decision **D-17**, ruled 2026-10-22 at this batch.
+ *
+ * D25 (shape B) and D26 (option 1) are NOT re-opened here: a D25 child is still fed ONE `reactive` model prop, and
+ * a name still has exactly ONE owner - the composable or store that declares it (D26 rule 2). What D-17 changes is
+ * the SIZE of that prop. `BrowseModel` carries 17 members and `BrowseChrome.vue` binds 10 of them, so every child
+ * the model was handed received names it could read and never did. The ruling: a child's `model` prop is typed to
+ * THE SURFACE THAT CHILD RENDERS, never to the whole model. `vue-tsc` is what makes that a fact and not a wish - a
+ * `model.` read of a name the interface does not list is a typecheck error, and typecheck is gate 1.
+ *
+ * Three types, sized to what each component's markup actually binds - 15 / 11 / 14, the counts measured on the
+ * committed 731-line `BrowseView.vue` (docs/P4-LOG.md sec 1's row names the ranges). This file declares NO ref and
+ * NO handler: it is the boundary between owners, not an owner, and `BrowseDialogs.test.ts` counts the ref
+ * declarations made in it as evidence of exactly that. The names are the
+ * owners' own keys with the owners' own types, and `Reactive*` is the same `UnwrapNestedRefs` act `2c` used for
+ * `ReactiveBrowseModel` (`useBrowseModel.ts:132`): `reactive(...)` unwraps the refs for a child, so
+ * `model.renameNoteDialogVisible` reads a boolean and `model.renameNoteDialogVisible = $event` writes onto the Ref
+ * `useNoteDialogs` declared - the mechanism `useBrowseModel.test.ts` pins for the chrome and
+ * `BrowseDialogs.test.ts` now pins for these three.
+ */
+
+/**
+ * `2d` - `src/components/BrowseNoteDialogs.vue` renders four dialogs (Rename / New / Delete / Move).
+ *
+ * Twelve members are `src/features/note/useNoteDialogs.ts`'s (its own return lists 18 - the four `handle*` openers
+ * and `newNoteInput` stay in the view, where the menu thunks, `useShortcuts`' deps and the composer's own test read
+ * them: the dialogs they feed render no title binding and no cancel binding, which is the dead half `2g` recorded,
+ * not a name this component may reach). Three more come from their own owners and cross the boundary by reference,
+ * never by re-declaration: `treeData` / `moveTargetKey` are `src/stores/treeStore.ts`'s (the very array both
+ * layouts render - D-1 closed it that way in `P4.4`), and `onMoveNoteSelect` is `src/features/browse/useBrowseTreeWiring.ts`'s.
+ *
+ * `confirmNewNote` takes the title the dialog built, `confirmNoteRename` likewise; `confirmDeleteNote` is the one
+ * `async` half of this surface. `RenameNoteDialog` declares no `cancel` emit (`RenameNoteDialog.vue:37`) while the
+ * shipped markup has bound `@cancel` since Browse.vue - moved verbatim, not corrected (D18), and pinned as shipped
+ * in `BrowseDialogs.test.ts`.
+ */
+export interface BrowseNoteDialogModel {
+  renameNoteDialogVisible: Ref<boolean>;
+  renameNoteInput: Ref<string>;
+  confirmNoteRename: (newTitle: string) => void;
+  cancelNoteRename: () => void;
+
+  newNoteDialogVisible: Ref<boolean>;
+  confirmNewNote: (title: string) => void;
+
+  deleteNoteDialogVisible: Ref<boolean>;
+  confirmDeleteNote: () => Promise<void>;
+  cancelDeleteNote: () => void;
+
+  moveNoteDialogVisible: Ref<boolean>;
+  confirmMoveNote: () => void;
+  cancelMoveNote: () => void;
+  /** The SAME array the sidebar renders, not a copy of it (`MoveNoteDialog.vue:62`). */
+  treeData: Ref<AppTreeNode[]>;
+  /** One QTree node key, `null` when nothing is picked yet. */
+  moveTargetKey: Ref<string | null>;
+  onMoveNoteSelect: (key: string | null) => void;
+}
+
+/**
+ * `2e` - `src/components/BrowseNodeDialogs.vue` renders three dialogs (New / Delete / Rename node).
+ *
+ * All eleven members are `src/features/node/useNodeDialogs.ts`'s: it answers 14 and the view keeps the three
+ * `handle*` openers for the menu thunks that name them (`BrowseView.vue`'s `useMenu` call, `P4.1`'s thunk idiom).
+ * The three `confirm*` handlers are `async` in the source that owns them - the shape here is theirs, not invented.
+ */
+export interface BrowseNodeDialogModel {
+  newNodeDialogVisible: Ref<boolean>;
+  newNodeInput: Ref<string>;
+  confirmNewNode: (title: string) => Promise<void>;
+  cancelNewNode: () => void;
+
+  renameNodeDialogVisible: Ref<boolean>;
+  renameNodeInput: Ref<string>;
+  confirmNodeRename: (title: string) => Promise<void>;
+  cancelNodeRename: () => void;
+
+  deleteNodeDialogVisible: Ref<boolean>;
+  confirmDeleteNode: () => Promise<void>;
+  cancelDeleteNode: () => void;
+}
+
+/**
+ * `2f` - `src/components/BrowseOtherDialogs.vue` renders four dialogs (About / NetworkError / History /
+ * Attachments) and therefore reaches across four owners.
+ *
+ * Four members are `useBrowseModel.ts`'s - the About pair and the network-error trio minus the opener
+ * (`showNetworkErrorDialog` is a dep other composables are handed, not a binding). Two are
+ * `src/features/history/useHistory.ts`'s and `src/stores/notesStore.ts`'s (`historyDialogVisible`, and the
+ * `selected` selection `HistoryDialog` renders); `isDark` is `useLayoutPanels.ts`'s read-only `computed` over
+ * `src/stores/uiStore.ts` - a `ComputedRef`, declared as one here because that is the shape its owner hands out.
+ * Seven are `src/features/attachments/useAttachments.ts`'s, `showAttachmentDialog` excepted for the same reason as
+ * the node `handle*` names: the view uses it as a dep thunk and this component never opens the dialog itself.
+ */
+export interface BrowseOtherDialogModel {
+  user: Ref<string>;
+  aboutDialogVisible: Ref<boolean>;
+  networkErrorDialogVisible: Ref<boolean>;
+  networkErrorDialogMessage: Ref<string>;
+
+  historyDialogVisible: Ref<boolean>;
+  selectedNote: Ref<Note[]>;
+  isDark: ComputedRef<boolean>;
+
+  attachmentDialogVisible: Ref<boolean>;
+  attachments: Ref<NoteAttachment[]>;
+  attachmentsColumns: Ref<QTableColumn[]>;
+  selectedAttachment: Ref<NoteAttachment[]>;
+  onRowAttachmentClick: (evt: Event, row: NoteAttachment, index: number) => void;
+  insertDialogAttachment: (attachments: NoteAttachment[]) => void;
+  closeDialogAttachment: () => void;
+}
+
+/* The three `reactive` views the view builds and hands, exactly as `2c` hands `ReactiveBrowseModel`: the member
+   types below are what a template sees - `model.renameNoteInput` is a string, `model.treeData` an array, and a
+   write lands on the ref the owner declared. */
+export type ReactiveBrowseNoteDialogModel = UnwrapNestedRefs<BrowseNoteDialogModel>;
+export type ReactiveBrowseNodeDialogModel = UnwrapNestedRefs<BrowseNodeDialogModel>;
+export type ReactiveBrowseOtherDialogModel = UnwrapNestedRefs<BrowseOtherDialogModel>;

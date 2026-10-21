@@ -26,6 +26,9 @@ import markdownEditorSource from '../editor/useMarkdownEditor?raw';
 // the mobile drawer toggle and the drawer itself - left BrowseView.vue for this component. The five template
 // bindings pinned below are read from it now, in the `model.x` spelling decision D26 option 1 gave them.
 import chromeSource from '../../components/BrowseChrome.vue?raw';
+// Re-pointed by P4.collapse-2f (docs/P4-PLAN.md sec E.1, decision D-17): `isDark`'s template binding left
+// BrowseView.vue for the History dialog's renderer, which is fed ONE prop, so the spelling became `model.isDark`.
+import otherDialogsSource from '../../components/BrowseOtherDialogs.vue?raw';
 
 /*
  * P4.2 - why this test exists.
@@ -191,11 +194,27 @@ describe('the shape of the move (what a gate cannot see)', () => {
     // the template bindings P4.2 was not allowed to change. RE-POINTED by P4.collapse-2c, never dropped and never
     // softened: the chrome left the view for src/components/BrowseChrome.vue, so the five chrome-side bindings are
     // now counted in THAT file with the `model.` spelling the single reactive prop gave them (a binding moved, its
-    // name did not), while the four layout-side bindings below stay bound in the view.
+    // name did not), while THREE of the four layout-side bindings below still stay bound in the view - the fourth is
+    // re-pointed under them by `P4.collapse-2f`.
     expect(browseSource).toContain(':show-sidebar="showSidebar"');
     expect(browseSource).toContain(':show-assistant="showAssistant"');
     expect(browseSource).toContain(':mobile-mode="mobileMode"');
-    expect(browseSource).toContain(':isDark="isDark"');
+
+    /* RE-POINTED by `P4.collapse-2f`, not dropped and not softened. `isDark` is the fourth of these four that is no
+       longer bound in the view: the History dialog's markup moved to src/components/BrowseOtherDialogs.vue, and the
+       ONE prop that component is fed re-spells it `model.isDark` (D25 shape B + the D-17 ruling). Counted on that
+       file's `<template>` slice - its header names the owners it reaches and the openers it must not see (G50).
+       The name and its single owner (`src/stores/uiStore.ts`, read through this composable) are unchanged, and the
+       declaration pins below still answer the same. Nothing here re-declares or fixes the dead resize half recorded
+       above it (D18). */
+    const occurrences = (source: string, needle: string) => source.split(needle).length - 1;
+    const otherTemplate = otherDialogsSource.slice(
+      otherDialogsSource.indexOf('<template>'),
+      otherDialogsSource.indexOf('</template>'),
+    );
+
+    expect(occurrences(browseSource, ':isDark="isDark"'), ':isDark="isDark"').toBe(0);
+    expect(occurrences(otherTemplate, ':isDark="model.isDark"'), ':isDark="model.isDark"').toBe(1);
 
     // G50, said out loud: the chrome's own script comment QUOTES these bindings, so they are counted in its
     // template block only - markup, not prose about the markup.

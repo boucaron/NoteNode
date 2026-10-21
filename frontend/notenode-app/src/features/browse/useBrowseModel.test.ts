@@ -12,6 +12,11 @@ import type { SuggestionItem } from '../../models/SuggestionItem';
 // about source text, and only source text answers it.
 import browseSource from '../../views/BrowseView.vue?raw';
 import modelSource from './useBrowseModel?raw';
+// Re-pointed by P4.collapse-2f (docs/P4-PLAN.md sec E.1, decision D-17): the About pair and the network-error pair
+// are bound in src/components/BrowseOtherDialogs.vue now - that component is fed a 14-member view of its OWN, not
+// this facade's 17 (the ruling D-17 answers), so the two dialog bindings below are counted there with the `model.`
+// spelling, on its `<template>` slice (G50: its header names both pairs).
+import otherDialogsSource from '../../components/BrowseOtherDialogs.vue?raw';
 
 /*
  * P4.collapse-2b (docs/P4-PLAN.md sec E.1 "final, parts 2b+") - the Browse MODEL facade, driven.
@@ -78,6 +83,12 @@ const modelCall = browseSource.slice(
 const modelDestructure = browseSource.slice(
   browseSource.indexOf('const {\n  user,\n'),
   browseSource.indexOf('} = browseModel;', browseSource.indexOf('const {\n  user,\n')),
+);
+
+/** The renderer's markup only, for the same reason (G50). */
+const otherTemplate = otherDialogsSource.slice(
+  otherDialogsSource.indexOf('<template>'),
+  otherDialogsSource.indexOf('</template>'),
 );
 
 const noteRow = (id = 'n-1'): Note => ({
@@ -316,17 +327,37 @@ describe('the shape of the move (G50: declaration-shaped and import-shaped needl
        block itself is pinned ABSENT, which is what keeps G39's `TS18004` from being able to fire in this file. */
     expect(count(browseScript, 'return {'), 'return {').toBe(0);
     expect(count(browseSource, 'export default defineComponent({'), 'export default defineComponent({').toBe(0);
-    expect(count(browseTemplate, '<AboutDialog v-model="aboutDialogVisible" :user="user" />'), 'user').toBe(1);
+    /* RE-POINTED by `P4.collapse-2f`, not deleted and not softened: `user` and `aboutDialogVisible` are still bound
+       to AboutDialog and the network-error pair is still bound to NetworkErrorDialog - in
+       src/components/BrowseOtherDialogs.vue now, spelled `model.x` because that component is fed ONE prop (D25 shape
+       B + the D-17 ruling). The names the VIEW destructures (above) are unchanged: it hands them to that component
+       through `otherDialogModel` instead of binding them itself. `noteColumns` is the one member of the seven still
+       bound in THIS markup, twice, because one array serves both tables. */
+    expect(count(browseTemplate, '<AboutDialog v-model="aboutDialogVisible" :user="user" />'), 'user').toBe(0);
     expect(
       count(browseTemplate, 'v-model="networkErrorDialogVisible" :message="networkErrorDialogMessage"'),
+      'the network-error pair',
+    ).toBe(0);
+    expect(count(otherTemplate, '<AboutDialog v-model="model.aboutDialogVisible" :user="model.user" />'), 'user').toBe(
+      1,
+    );
+    expect(
+      count(otherTemplate, 'v-model="model.networkErrorDialogVisible" :message="model.networkErrorDialogMessage"'),
       'the network-error pair',
     ).toBe(1);
     expect(count(browseTemplate, ':note-columns="noteColumns"'), 'noteColumns').toBe(2);
   });
 
   it('the template is untouched: the same two dialog bindings and the same table binding, fed from the model now', () => {
-    expect(count(browseSource, '<AboutDialog v-model="aboutDialogVisible" :user="user" />')).toBe(1);
-    expect(count(browseSource, 'v-model="networkErrorDialogVisible" :message="networkErrorDialogMessage"')).toBe(1);
+    /* RE-POINTED by `P4.collapse-2f`: "untouched" now means the same markup in the component that renders it -
+       present ONCE in BrowseOtherDialogs.vue's template, absent from the view's whole file. Both files keep the
+       pair-shaped needle, because the claim is that the two names travel as a pair and neither half is dropped. */
+    expect(count(browseSource, '<AboutDialog v-model="aboutDialogVisible" :user="user" />')).toBe(0);
+    expect(count(browseSource, 'v-model="networkErrorDialogVisible" :message="networkErrorDialogMessage"')).toBe(0);
+    expect(count(otherDialogsSource, '<AboutDialog v-model="model.aboutDialogVisible" :user="model.user" />')).toBe(1);
+    expect(
+      count(otherDialogsSource, 'v-model="model.networkErrorDialogVisible" :message="model.networkErrorDialogMessage"'),
+    ).toBe(1);
   });
 
   it('the tree wiring still receives the trio as three deps - the call, not a comment, is counted (G50)', () => {
