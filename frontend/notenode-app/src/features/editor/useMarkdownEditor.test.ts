@@ -175,11 +175,15 @@ describe('Browse.vue no longer owns the editor (the P4.6 move, as source text)',
 
     // the two dep sites that used to spell the port out (`editor: noteEditor`) are shorthands now
     expect(browseSource).not.toContain('editor: noteEditor');
+    /* RE-POINTED by `P4.collapse-2g`, not deleted and not softened: these two call shapes carried SIX leading
+       spaces because both calls sat inside `setup()`. `2g` de-indented the whole body by four, so the same two
+       multi-line needles are re-typed at the new indentation - the call, the order of its deps and the closing `});`
+       are unchanged, and they are still counted as one contiguous block (G50: a call is not a comment). */
     expect(browseSource).toContain(
-      ['useNoteRowSelection({', '      notesStore,', '      guard,', '      editor,', '    });'].join('\n'),
+      ['useNoteRowSelection({', '  notesStore,', '  guard,', '  editor,', '});'].join('\n'),
     );
     expect(browseSource).toContain(
-      ['useNoteDialogs({', '      guard,', '      treeStore,', '      notesStore,', '      editor,'].join('\n'),
+      ['useNoteDialogs({', '  guard,', '  treeStore,', '  notesStore,', '  editor,'].join('\n'),
     );
   });
 

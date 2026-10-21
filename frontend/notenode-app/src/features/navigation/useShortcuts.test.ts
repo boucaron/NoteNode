@@ -99,9 +99,12 @@ const shortcutsBody = shortcutsSource.slice(shortcutsSource.indexOf('export func
  *  (gotcha G50), so the header is sliced off before anything is counted. */
 const wiringBody = browseWiringSource.slice(browseWiringSource.indexOf('export function useBrowseTreeWiring'));
 
-/** The view's `return {…}` block: the exact place G39's `TS18004` fires in when a name is dropped. */
-const returnStart = browseSource.indexOf('    return {');
-const browseReturnBlock = browseSource.slice(returnStart, browseSource.indexOf('\n    };', returnStart));
+/** `P4.collapse-2g` RE-POINTS this pair (re-pointed, never deleted): the view's setup return block - the place
+ *  G39's `TS18004` used to fire when a name the block listed stopped existing - is gone, because `<script setup>`
+ *  hands every top-level binding to the template by itself. What is read now is the `<script setup>` body, so the
+ *  block can be pinned ABSENT and the three stub names can be pinned where they are really bound. */
+const scriptTagAt = browseSource.indexOf('<script setup lang="ts">');
+const browseScript = browseSource.slice(scriptTagAt, browseSource.indexOf('\n</script>', scriptTagAt));
 
 let consoleLog: Mock;
 
@@ -436,14 +439,16 @@ describe('the shape of the move, pinned from source (G37 / G39 / G50)', () => {
     expect(count(browseSource, 'KeyboardEvent')).toBe(0);
   });
 
-  it('G39: the three stub names the menu thunks call are still listed in the return {…} block (1 entry each)', () => {
-    // The needles are call-shaped: the view's P4.8 comments name these handlers, and a bare text count
-    // would read those comments (G50). The return block is sliced out instead.
-    expect(count(browseReturnBlock, 'handleCut,')).toBe(1);
-    expect(count(browseReturnBlock, 'handleCopy,')).toBe(1);
-    expect(count(browseReturnBlock, 'handlePaste,')).toBe(1);
-    // handleKeyDown was never in the block and must not sneak in (it is not a template binding).
-    expect(count(browseReturnBlock, 'handleKeyDown')).toBe(0);
+  it('G39: the three stub names the menu thunks call are still bound once, and the block that listed them is gone (1 binding each)', () => {
+    /* RE-POINTED by `P4.collapse-2g`, not deleted and not softened. The needles are call-shaped exactly as before:
+       the view's P4.8 comments name these handlers, so a bare text count would read those comments (G50) - the
+       setup block used to be the sliced region. There is no block, so the region is the `<script setup>` body and
+       the claim "1 entry each" becomes "1 binding each": one destructuring of all three from the composable, plus
+       the three menu thunks that still call them. `handleKeyDown` was never in the block and is still not a
+       template binding: pinned as a DECLARATION the view does not have. */
+    expect(count(browseScript, 'return {'), 'return {').toBe(0);
+    expect(count(browseSource, 'const { handleCut, handleCopy, handlePaste } = useShortcuts({')).toBe(1);
+    expect(count(browseScript, 'const handleKeyDown')).toBe(0);
     expect(count(browseSource, '() => handleCut(),')).toBe(1);
     expect(count(browseSource, '() => handleCopy(),')).toBe(1);
     expect(count(browseSource, '() => handlePaste(),')).toBe(1);

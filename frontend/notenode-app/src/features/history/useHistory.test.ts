@@ -198,13 +198,23 @@ describe('useHistory (the half Browse.vue kept): when the history dialog may ope
     expect(logs).toHaveLength(2);
   });
 
-  it('the view still wires it under the names its template binds (G39’s TS18004 trap)', () => {
+  it('the view still wires it under the names its template binds (G39 TS18004, re-pointed by P4.collapse-2g)', () => {
     expect(browseSource).toContain("import { useHistory } from '../features/history/useHistory';");
     expect(browseSource).toContain('= useHistory({ selectedNote });');
 
-    for (const returned of ['handleHistory,', 'historyDialogVisible,', 'closeDialogHistory,']) {
-      expect(browseSource, returned).toContain(returned);
-    }
+    /* RE-POINTED by `P4.collapse-2g`, not deleted and not softened. Two of these three names were read as ENTRIES
+       of the setup return block and the third was the block's dead half. `2g` deleted that block, so each name is
+       pinned where it actually lives now: the two the view really uses are ONE top-level destructuring and are read
+       in the markup; the third (`closeDialogHistory`, listed by the block but reached by no binding in this template
+       - the dialog carries its own close handler) left with the block. It is pinned as a DECLARATION the view no
+       longer has and as one the feature still owns: dead code moved, nothing fixed (D18). */
+    expect(count(browseSource, 'const { historyDialogVisible, handleHistory } = useHistory({ selectedNote });')).toBe(
+      1,
+    );
+    expect(count(browseSource, '@history="handleHistory"')).toBe(2);
+    expect(count(browseSource, '<HistoryDialog v-model="historyDialogVisible"')).toBe(1);
+    expect(count(browseSource, 'const closeDialogHistory = ')).toBe(0);
+    expect(count(useHistorySource, 'const closeDialogHistory = ')).toBe(1);
 
     // the dialog is the feature's component now, and the view imports it from there
     expect(browseSource).toContain("import HistoryDialog from '../features/history/HistoryDialog.vue';");

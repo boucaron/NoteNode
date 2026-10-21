@@ -148,9 +148,14 @@ function settled() {
 /** The composable's CODE only - its header quotes the mount hook (G50), so the header is sliced off. */
 const wiringBody = wiringSource.slice(wiringSource.indexOf('export function useBrowseTreeWiring'));
 
-/** The view's `return {…}` block: the exact place G39's `TS18004` fires in when a name is dropped. */
-const returnStart = browseSource.indexOf('    return {');
-const browseReturnBlock = browseSource.slice(returnStart, browseSource.indexOf('\n    };', returnStart));
+/** `P4.collapse-2g` RE-POINTS this pair (re-pointed, never deleted): the view's setup return block - the place
+ *  G39's `TS18004` used to fire when a name was dropped - is gone, because `<script setup>` hands every top-level
+ *  binding to the template by itself. What is read now is the `<script setup>` body (to pin that the block really
+ *  is absent) and the destructuring line the names now have to live on. */
+const scriptTagAt = browseSource.indexOf('<script setup lang="ts">');
+const browseScript = browseSource.slice(scriptTagAt, browseSource.indexOf('\n</script>', scriptTagAt));
+const wiringEnd = browseSource.indexOf('} = useBrowseTreeWiring({');
+const wiringDestructure = browseSource.slice(browseSource.lastIndexOf('const {', wiringEnd), wiringEnd);
 
 let warn: Mock;
 let error: Mock;
@@ -381,10 +386,26 @@ describe('the move, pinned as a move (G39 / G50)', () => {
     expect(count(browseSource, 'import { Notify }')).toBe(0);
   });
 
-  it('every name the return block lists is a name the view destructures (G39 TS18004)', () => {
-    for (const entry of ['handleRefresh,', 'loadNodeNodes,', 'onNodeSelect,', 'onMoveNoteSelect,']) {
-      expect(browseReturnBlock.includes(entry), entry).toBe(true);
+  it('every name the setup block used to list is still a name the view destructures, and the block is gone (G39 TS18004)', () => {
+    /* RE-POINTED by `P4.collapse-2g`, not deleted and not softened: the four names were counted as ENTRIES of the
+       returned object. There is no returned object, so the same claim is read where a name is actually bound now -
+       the destructuring, sliced out of the view (the view's comments name the same handlers, G50) - and the block
+       that used to keep the two halves in step is pinned ABSENT, which is why `TS18004` can no longer fire here. */
+    expect(count(browseScript, 'return {'), 'return {').toBe(0);
+    for (const entry of ['handleRefresh,', 'onNodeSelect,', 'onMoveNoteSelect,']) {
+      expect(count(wiringDestructure, entry), entry).toBe(1);
     }
+    expect(
+      count(
+        browseSource,
+        'const { handleRefresh, onNodeSelect, onMoveNoteSelect, findAndSelectNode } = useBrowseTreeWiring({',
+      ),
+    ).toBe(1);
+    // The loader the old block also listed was never a template binding: it left with the block (dead code left,
+    // nothing fixed, D18) while the composable still declares it - so it is pinned as a DECLARATION the view does
+    // not destructure, not as a name wiped from the app.
+    expect(count(browseSource, 'const { handleRefresh, loadNodeNodes')).toBe(0);
+    expect(count(wiringBody, 'const loadNodeNodes = async () => {')).toBe(1);
     expect(count(browseSource, 'findAndSelectNode,')).toBe(1); // the note dialogs' dep, not a return entry
   });
 

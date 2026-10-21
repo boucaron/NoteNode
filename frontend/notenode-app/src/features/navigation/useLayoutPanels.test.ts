@@ -233,15 +233,30 @@ describe('the shape of the move (what a gate cannot see)', () => {
   /* The script block only, on purpose: Browse.vue's <style scoped> block still carries the two
      day/night class rules and the `.vditor--dark` rule, and moving CSS is not what P4.2 is. Reading
      the whole file would make an assertion about the code match styling text that never moved - the
-     reverse of gotcha G36. */
-  const scriptBlock = (source: string) =>
-    source.slice(source.indexOf('<script lang="ts">'), source.indexOf('</script>'));
+     reverse of gotcha G36.
+     RE-POINTED by P4.collapse-2g: the finder used to cut from the literal script-with-lang tag, and 2g renamed that
+     tag to the setup form, which made the finder slice from -1 and turned every assertion under it into a match
+     against garbage. The opening tag is therefore found by SHAPE now (a line that opens a script block), and the
+     spelling itself is pinned in the test below instead of being assumed by the finder. */
+  const scriptBlock = (source: string) => {
+    const open = source.search(/^<script[^>]*>$/m);
+    return source.slice(open, source.indexOf('\n</script>', open));
+  };
+
+  /* Plain `split` counting (gotcha G48): three of the needles below carry `$`, `(` and `)`, which match nothing
+     once built into a RegExp. */
+  const count = (source: string, needle: string) => source.split(needle).length - 1;
 
   const quasarImportLine = (source: string) =>
     (scriptBlock(source).match(/import \{[^}]*\} from 'quasar';/) ?? [''])[0];
 
   it("the day/night theme calls and the document side effects left Browse.vue's script", () => {
     const script = scriptBlock(browseSource);
+
+    // the tag the finder no longer assumes (2g), and the factory the same step removed
+    expect(count(browseSource, '<script setup lang="ts">')).toBe(1);
+    expect(count(browseSource, '<script lang="ts">')).toBe(0);
+    expect(count(browseSource, 'export default defineComponent({')).toBe(0);
 
     expect(script).not.toContain('Dark.set(');
     expect(script).not.toContain('my-app-');

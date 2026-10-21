@@ -227,12 +227,13 @@ describe('the note dialogs live in two halves, and the composer is still their o
  * ------------------------------------------------------------------ */
 
 describe('the composer still hands Browse.vue every name it destructures', () => {
-  it('Browse.vue destructures 18 names from useNoteDialogs, and the composer answers all 18', () => {
+  it("Browse.vue destructures 16 names from useNoteDialogs, the composer still answers all 18, and the two extra keys are the block's unbound half (re-pointed by P4.collapse-2g)", () => {
     const names = destructuresFrom(browseSource, 'useNoteDialogs');
     const { dialogs } = makeComposerHarness();
+    const occurrences = (needle: string) => browseSource.split(needle).length - 1;
 
-    expect(names).toHaveLength(18);
-    expect(names).toEqual([
+    /* The composer's own surface, pinned whole and unchanged: 18 keys, the same 18 P4.5b handed the view. */
+    const composerKeys = [
       'renameNoteDialogVisible',
       'renameNoteInput',
       'handleRenameNote',
@@ -251,15 +252,55 @@ describe('the composer still hands Browse.vue every name it destructures', () =>
       'handleMoveNote',
       'confirmMoveNote',
       'cancelMoveNote',
+    ];
+
+    /* RE-POINTED by `P4.collapse-2g`, not deleted and not softened: 18 -> 16 on the VIEW side only. `2g` deleted the
+       setup return block, and with it the two entries no binding in this template ever reached - `newNoteInput`
+       (the New-note dialog renders no title binding) and `cancelNewNote` (it renders no cancel binding, the shipped
+       quirk `useNoteNewAndDeleteDialogs.test.ts` pins as shipped). Both stay keys of the composer, which is the
+       half that must not move: the composer answers 18, the consumer destructures 16, and the two left over are
+       pinned as the block's dead half (dead code left, nothing fixed, D18), not as names wiped from the app.
+       One entry is an ALIAS, spelled `renameNoteInput: renameInput`: the shipped binding is `:title="renameInput"`
+       and the owner's name is `renameNoteInput`, which the old block carried as `renameInput: renameNoteInput`.
+       `<script setup>` can only alias in the destructuring, so the alias moved there and the markup did not. */
+    expect(names).toHaveLength(16);
+    expect(names).toEqual([
+      'renameNoteDialogVisible',
+      'renameNoteInput: renameInput',
+      'handleRenameNote',
+      'confirmNoteRename',
+      'cancelNoteRename',
+      'newNoteDialogVisible',
+      'handleNewNote',
+      'confirmNewNote',
+      'deleteNoteDialogVisible',
+      'handleDeleteNote',
+      'confirmDeleteNote',
+      'cancelDeleteNote',
+      'moveNoteDialogVisible',
+      'handleMoveNote',
+      'confirmMoveNote',
+      'cancelMoveNote',
     ]);
 
-    for (const name of names) {
+    for (const entry of names) {
+      const name = entry.includes(': ') ? entry.split(': ')[0]! : entry;
       expect(dialogs, name).toHaveProperty(name);
     }
 
-    // Nothing extra either: the merge adds no name `Browse.vue` did not already ask for, so the final view
-    // collapse has the same 18 to account for.
-    expect(Object.keys(dialogs).sort()).toEqual([...names].sort());
+    // Nothing extra either: the composer neither loses nor gains a key on the way to the dialog step.
+    expect(Object.keys(dialogs).sort()).toEqual([...composerKeys].sort());
+
+    // The two names the view stopped destructuring: still the composer's, no longer the view's.
+    for (const dropped of ['newNoteInput', 'cancelNewNote']) {
+      expect(occurrences(`  ${dropped},`), dropped).toBe(0);
+      expect(occurrences(`const ${dropped} = `), dropped).toBe(0);
+      expect(composerKeys).toContain(dropped);
+    }
+
+    // ...and the alias is the one the markup actually spells, on both sides.
+    expect(occurrences('renameNoteInput: renameInput,')).toBe(1);
+    expect(occurrences(':title="renameInput"')).toBe(1);
   });
 
   it('the two halves between them declare exactly the 18 handlers and refs the composer merges', () => {

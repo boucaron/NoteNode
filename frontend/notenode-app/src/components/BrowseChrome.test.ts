@@ -117,9 +117,16 @@ const chromeNames = [
 describe('the view hands the chrome ONE prop (decision D25 shape B + decision D26 option 1)', () => {
   it('BrowseView.vue imports BrowseChrome once, registers it once and renders it once', () => {
     expect(count(browseSource, "import BrowseChrome from '../components/BrowseChrome.vue';")).toBe(1);
-    // The registration is read as a line: `BrowseChrome,` inside the `components: { ... }` list. The name itself
-    // appears in the view's comments too (G50), so a bare-name count would answer 12 and prove nothing.
-    expect(count(browseSource, '\n    BrowseChrome,\n')).toBe(1);
+    /* RE-POINTED by `P4.collapse-2g`, not deleted and not softened. This used to read the registration out of the
+       view's `components: { ... }` list as one line (`BrowseChrome,`) because a bare-name count answers 12 - the
+       name is spelled all over the view's comments (G50). `2g` made the view `<script setup>`, where an imported
+       component registers itself: the list is gone. The same fact is pinned from both sides now, with tag-shaped and
+       declaration-shaped needles only - the one `<script setup>` tag, no old-style tag, no factory call, no
+       registration list - and the single import and the single tag keep their counts. */
+    expect(count(browseSource, '<script setup lang="ts">')).toBe(1);
+    expect(count(browseSource, '<script lang="ts">')).toBe(0);
+    expect(count(browseSource, 'export default defineComponent({')).toBe(0);
+    expect(count(browseSource, 'components: {')).toBe(0);
     expect(count(browseTemplate, '<BrowseChrome :model="model" />')).toBe(1);
   });
 

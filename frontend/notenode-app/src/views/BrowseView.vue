@@ -118,8 +118,8 @@
   />
 </template>
 
-<script lang="ts">
-import { defineComponent, reactive } from 'vue';
+<script setup lang="ts">
+import { reactive } from 'vue';
 // P4.8: `onUnmounted` left this file with the `keydown` listener it removed -
 // src/features/navigation/useShortcuts.ts now owns both hooks. `P4.collapse-2a` took the last one out: the mount
 // hook that started the tree load is registered in src/features/browse/useBrowseTreeWiring.ts now, which this
@@ -131,8 +131,16 @@ import { defineComponent, reactive } from 'vue';
 // D26's boundary is a `reactive` VIEW of that facade: it is built here, where the model is first consumed, and
 // handed to src/components/BrowseChrome.vue as its single `model` prop. It is a view, not state - `toRaw(model)` is
 // the object `useBrowseModel` returned (pinned in useBrowseModel.test.ts sec 5) and this file still declares no ref.
-// The ten names the chrome binds are gone from the `return {...}` block below, in the same commit that moved the
-// markup they used to feed (G39's TS18004 is what happens when one half of that pair moves without the other).
+// P4.collapse-2g: `defineComponent`, its `setup()` and the object that `setup()` returned are all gone - this file
+// is `<script setup>`, and a `<script setup>` binding reaches the template on its own, so nothing here is
+// handed back any more (useBrowseModel.test.ts pins that this file has no setup return block at all). The ten names the
+// chrome binds left this file's binding surface in the SAME commit that moved the markup that read them - never one
+// half without the other, which is what gotcha G39's `TS18004` is about - and with no returned object that error can
+// no longer fire IN THIS FILE, which is the whole reason `2g` runs BEFORE the dialog components `2d` / `2e` / `2f`.
+// What the old setup block listed is now either a top-level binding of this file or a dep of a composable call; the
+// names NOTHING ever bound went with it (`loadNodeNodes`, `cancelNewNote`, `closeDialogHistory`, `newNoteInput`,
+// `formatShortDate`, `sidebarWidth`, `startResize`, `onResize`, `stopResize` - nine names, all four gates green
+// without them). Dead code left, nothing was fixed (D18).
 
 /* 📌 Quasar Component Imports (auto-import works too if enabled) */
 // Only the Quasar components this file's own template actually renders are imported
@@ -237,519 +245,430 @@ import { useBrowseTreeWiring } from '../features/browse/useBrowseTreeWiring';
 // P4.collapse-2b: the MODEL facade (decision D26) - this file's last five refs and its last two local handlers.
 import { useBrowseModel } from '../features/browse/useBrowseModel';
 
-export default defineComponent({
-  name: 'BrowseView',
-  components: {
-    AboutDialog,
-    NetworkErrorDialog,
-    HistoryDialog,
-    RenameNoteDialog,
-    NewNoteDialog,
-    DeleteNoteDialog,
-    MoveNoteDialog,
-    NewNodeDialog,
-    DeleteNodeDialog,
-    RenameNodeDialog,
-    AttachmentDialog,
-    DesktopLayout,
-    MobileLayout,
-    // P4.collapse-2c: the chrome - the `q-pa-sm` top-bar block that used to be this template's lines 3-56 - fed by
-    // the one `model` prop. It registers its own Quasar tags, its own MenuList and its own SearchBar.
-    BrowseChrome,
-  },
-  setup() {
-    const $q = useQuasar();
-    // P3.2: only used to reach the new /help page from the Help menu
-    const router = useRouter();
+/* P4.collapse-2g: the explicit `components` registration block left with `defineComponent` - `<script setup>`
+   registers every
+   component imported above with this file's own template, so its fourteen entries (the seven note/node dialogs,
+   AboutDialog, NetworkErrorDialog, HistoryDialog, AttachmentDialog, DesktopLayout, MobileLayout, BrowseChrome) are
+   no longer declared a second time here.
+   P4.collapse-2c: the chrome - the `q-pa-sm` top-bar block that used to be this template's lines 3-56 - fed by
+   the one `model` prop. It registers its own Quasar tags, its own MenuList and its own SearchBar. */
 
-    /* 📌 P4.4 (docs/P4-PLAN.md §E.1): the tree and the notes list live in stores now —
-       src/stores/treeStore.ts and src/stores/notesStore.ts, with the pure tree surgery in
-       src/features/tree/treeOps.ts and the node model in src/models/TreeNode.ts.
+const $q = useQuasar();
+// P3.2: only used to reach the new /help page from the Help menu
+const router = useRouter();
 
-       `storeToRefs` hands the state back as refs, so every name the template above binds is the name it
-       already had, and the two `Map<string, any>` declarations this block used to hold — `nodeMap` for the
-       sidebar and `moveNoteNodeMap` for the Move-note dialog, two copies of the same tree, which is
-       defect **D-1** — are gone. `selectedNode` is a getter over the index rather than a hand-maintained
-       ref, so it can no longer be a stale object after a `Node → Refresh`.
+/* 📌 P4.4 (docs/P4-PLAN.md §E.1): the tree and the notes list live in stores now —
+   src/stores/treeStore.ts and src/stores/notesStore.ts, with the pure tree surgery in
+   src/features/tree/treeOps.ts and the node model in src/models/TreeNode.ts.
 
-       `selectedKey` is still ONE node key (D-9, `P4.fix-4`): QTree builds its selected set as
-       `[props.selected]` (quasar/src/components/tree/QTree.js:434), so a collection marks nothing. The
-       `no-selection-unset` both layouts pass is what keeps a second click on the selected node from
-       reaching `onNodeSelect(null)` and emptying the notes table. */
-    const treeStore = useTreeStore();
-    const notesStore = useNotesStore();
+   `storeToRefs` hands the state back as refs, so every name the template above binds is the name it
+   already had, and the two `Map<string, any>` declarations this block used to hold — `nodeMap` for the
+   sidebar and `moveNoteNodeMap` for the Move-note dialog, two copies of the same tree, which is
+   defect **D-1** — are gone. `selectedNode` is a getter over the index rather than a hand-maintained
+   ref, so it can no longer be a stale object after a `Node → Refresh`.
 
-    /* P4.5: `selectedNode` and `moveTargetNode` are not destructured here any more — nothing in this file
-       reads them once the dialogs moved: the node dialogs ask `treeStore.selectedNode` and the Move dialog's
-       confirm asks `treeStore.moveTargetNode`. `moveTargetKey` stays because the dialog's tree binds it. */
-    const { roots: treeData, selectedKey, expandedKeys, moveTargetKey } = storeToRefs(treeStore);
+   `selectedKey` is still ONE node key (D-9, `P4.fix-4`): QTree builds its selected set as
+   `[props.selected]` (quasar/src/components/tree/QTree.js:434), so a collection marks nothing. The
+   `no-selection-unset` both layouts pass is what keeps a second click on the selected node from
+   reaching `onNodeSelect(null)` and emptying the notes table. */
+const treeStore = useTreeStore();
+const notesStore = useNotesStore();
 
-    const { rows: notesData, selected: selectedNote } = storeToRefs(notesStore);
+/* P4.5: `selectedNode` and `moveTargetNode` are not destructured here any more — nothing in this file
+   reads them once the dialogs moved: the node dialogs ask `treeStore.selectedNode` and the Move dialog's
+   confirm asks `treeStore.moveTargetNode`. `moveTargetKey` stays because the dialog's tree binds it. */
+const { roots: treeData, selectedKey, expandedKeys, moveTargetKey } = storeToRefs(treeStore);
 
-    /* P4.collapse-2b (docs/P4-PLAN.md sec E.1 "final, parts 2b+", decisions D25 + D26): the MODEL facade - one
-       named type (`BrowseModel`) built by one composable <= 250 lines, a FACADE, not a state layer: what it owns is
-       this file's own last state moved verbatim (the About pair, the network-error trio and `noteColumns`, the ONE
-       column array both layouts render). `P4.collapse-2c` moved the CALL below `useSearch`: the facade now hands out
-       ten more names - the ones `BrowseChrome.vue` binds - and a facade cannot pass on what its caller has not built
-       yet. Nothing is re-declared here or there: every name the model carries is owned by the composable that
-       already owns it (D26 rule 2), which is why this file's ref count stayed 0. */
+const { rows: notesData, selected: selectedNote } = storeToRefs(notesStore);
 
-    /* P4.2: everything this block used to declare is in src/features/navigation/useLayoutPanels.ts
-       unchanged - sidebar visibility and width, the drag-resize handlers, the AI panel toggle, the
-       mobile drawer open flag, the mobile mode cycle, the mode chip label, the font scale and the
-       day/night handlers. `isDark` is read from its single source (src/stores/uiStore.ts) through the
-       same composable, and the only writer is that composable's dayMode / nightMode.
-       The names destructured below are the names this file used to declare. `P4.collapse-2c` took four of them out
-       of the TEMPLATE (they are `BrowseChrome.vue`'s bindings now: the drawer flag, the sidebar toggle, the mode
-       chip label, the AI toggle) but they stay destructured HERE, because they are the model facade's deps - the one
-       place a name is declared is still `src/features/navigation/useLayoutPanels.ts` (D26 rule 2). `setEditorTheme` is the single hook the composable needs from here: day and
-       night mode re-theme whichever editor instance is live - since `P4.6` that is the composable's own,
-       handed over as a thunk because `useMarkdownEditor` is called below (a closure over a later const). */
-    const {
-      showSidebar,
-      showAssistant,
-      sidebarWidth,
-      startResize,
-      onResize,
-      stopResize,
-      toggleSidebar,
-      toggleAssistant,
-      mobileMenuOpen,
-      mobileMode,
-      isMobileLayout,
-      modeLabel,
-      isDark,
-      handleFontIncrease,
-      handleFontDecrease,
-      handleFontDefaults,
-      dayMode,
-      nightMode,
-    } = useLayoutPanels({
-      setEditorTheme: (theme) => setEditorTheme(theme),
-    });
+/* P4.collapse-2b (docs/P4-PLAN.md sec E.1 "final, parts 2b+", decisions D25 + D26): the MODEL facade - one
+   named type (`BrowseModel`) built by one composable <= 250 lines, a FACADE, not a state layer: what it owns is
+   this file's own last state moved verbatim (the About pair, the network-error trio and `noteColumns`, the ONE
+   column array both layouts render). `P4.collapse-2c` moved the CALL below `useSearch`: the facade now hands out
+   ten more names - the ones `BrowseChrome.vue` binds - and a facade cannot pass on what its caller has not built
+   yet. Nothing is re-declared here or there: every name the model carries is owned by the composable that
+   already owns it (D26 rule 2), which is why this file's ref count stayed 0. */
 
-    /* 📌 P4.6 (docs/P4-PLAN.md §E.1): the editor. `currentNote` and the content baseline come from
-       src/stores/editorStore.ts, the live Vditor instance and everything that touches it come from
-       src/features/editor/useMarkdownEditor.ts, and `editor` is what answers the port `P4.5` declared
-       (src/features/note/noteEditorPort.ts) - no note handler body changed. `handleSaveNote`,
-       `hasContentChanged` and `loadRowContent` are the same names the menu entry, the guard and `useSearch`
-       already used. Thunks again (the P4.1 menu idiom): `showAttachmentDialog` is declared further down this
-       setup and `showNetworkErrorDialog` now comes from the model facade FURTHER DOWN this setup (`P4.collapse-2c`
-       moved the call below `useSearch`) - either way both are thunks, so both are only looked up
-       when the save fails or a toolbar button is clicked. */
-    const { currentNote, editor, handleSaveNote, hasContentChanged, loadRowContent, insertValue, setEditorTheme } =
-      useMarkdownEditor({
-        isMobileLayout,
-        isDark,
-        notesStore,
-        showNetworkError: (msg) => showNetworkErrorDialog(msg),
-        showAttachments: () => showAttachmentDialog(),
-      });
+/* P4.2: everything this block used to declare is in src/features/navigation/useLayoutPanels.ts
+   unchanged - sidebar visibility and width, the drag-resize handlers, the AI panel toggle, the
+   mobile drawer open flag, the mobile mode cycle, the mode chip label, the font scale and the
+   day/night handlers. `isDark` is read from its single source (src/stores/uiStore.ts) through the
+   same composable, and the only writer is that composable's dayMode / nightMode.
+   The names destructured below are the names this file used to declare. `P4.collapse-2c` took four of them out
+   of the TEMPLATE (they are `BrowseChrome.vue`'s bindings now: the drawer flag, the sidebar toggle, the mode
+   chip label, the AI toggle) but they stay destructured HERE, because they are the model facade's deps - the one
+   place a name is declared is still `src/features/navigation/useLayoutPanels.ts` (D26 rule 2). `setEditorTheme`
+   is the single hook the composable needs from here: day and night mode re-theme whichever editor instance is
+   live - since `P4.6` that is the composable's own, handed over as a thunk because `useMarkdownEditor` is called
+   below (a closure over a later const).
+   `P4.collapse-2g` took four MORE names out of this list, and they are not chrome bindings: the sidebar width and
+   the three drag-resize handlers. The setup return block is what kept them alive - no binding in this template, in
+   either layout or in the chrome, ever read them (`sidebarWidth` / `startResize` / `onResize` / `stopResize` answer
+   0 in `src/components/DesktopLayout.vue`, `src/components/MobileLayout.vue` and `src/components/BrowseChrome.vue`,
+   measured). They left with the block; the composable still declares them, still wires its own mousemove and
+   mouseup listeners and still removes them on unmount, so nothing here fixes or deletes that machinery (D18). It is
+   recorded as a question for after the collapse, not answered by it. */
+const {
+  showSidebar,
+  showAssistant,
+  toggleSidebar,
+  toggleAssistant,
+  mobileMenuOpen,
+  mobileMode,
+  isMobileLayout,
+  modeLabel,
+  isDark,
+  handleFontIncrease,
+  handleFontDecrease,
+  handleFontDefaults,
+  dayMode,
+  nightMode,
+} = useLayoutPanels({
+  setEditorTheme: (theme) => setEditorTheme(theme),
+});
 
-    /* P4.1: the menu model - the 19 entries, their icons and their tooltips - moved unchanged to
-       src/features/ui/useMenu.ts. Browse supplies only the handlers it already had, and supplies them as
-       thunks: the menu is built here while the handlers are declared further down this setup, so the
-       indirection defers the lookup exactly as the inline array did. The shortcut handlers stay global
-       here too - useShortcuts.ts is P4.8. */
-    const { modelItems } = useMenu({
-      newNode: () => handleNewNode(),
-      renameNode: () => handleRenameNode(),
-      deleteNode: () => handleDeleteNode(),
-      refreshTree: () => handleRefresh(),
-      newNote: () => handleNewNote(),
-      renameNote: () => handleRenameNote(),
-      moveNote: () => handleMoveNote(),
-      saveNote: () => handleSaveNote(),
-      deleteNote: () => handleDeleteNote(),
-      cutNote: () => handleCut(),
-      copyNote: () => handleCopy(),
-      pasteNote: () => handlePaste(),
-      fontIncrease: () => handleFontIncrease(),
-      fontDecrease: () => handleFontDecrease(),
-      fontDefaults: () => handleFontDefaults(),
-      dayMode: () => dayMode(),
-      nightMode: () => nightMode(),
-      openHelp: () => router.push({ path: '/help', query: { redirect: '/browse' } }),
-      showAbout: () => showAboutDialog(),
-    });
+/* 📌 P4.6 (docs/P4-PLAN.md §E.1): the editor. `currentNote` and the content baseline come from
+   src/stores/editorStore.ts, the live Vditor instance and everything that touches it come from
+   src/features/editor/useMarkdownEditor.ts, and `editor` is what answers the port `P4.5` declared
+   (src/features/note/noteEditorPort.ts) - no note handler body changed. `handleSaveNote`,
+   `hasContentChanged` and `loadRowContent` are the same names the menu entry, the guard and `useSearch`
+   already used. Thunks again (the P4.1 menu idiom): `showAttachmentDialog` is declared further down this
+   setup and `showNetworkErrorDialog` now comes from the model facade FURTHER DOWN this setup (`P4.collapse-2c`
+   moved the call below `useSearch`) - either way both are thunks, so both are only looked up
+   when the save fails or a toolbar button is clicked. */
+const { currentNote, editor, handleSaveNote, hasContentChanged, loadRowContent, insertValue, setEditorTheme } =
+  useMarkdownEditor({
+    isMobileLayout,
+    isDark,
+    notesStore,
+    showNetworkError: (msg) => showNetworkErrorDialog(msg),
+    showAttachments: () => showAttachmentDialog(),
+  });
 
-    // P4.5: the eleven dialog refs that used to sit here (renameNote/newNote/deleteNote/moveNote for the four
-    // note dialogs, newNode/deleteNode/renameNode for the three node ones) travel with the handlers that write
-    // them - src/features/note/useNoteDialogs.ts and src/features/node/useNodeDialogs.ts are the two composers,
-    // and they merge four halves: src/features/note/useNoteRenameAndMoveDialogs.ts,
-    // src/features/note/useNoteNewAndDeleteDialogs.ts, src/features/node/useNewNodeDialog.ts and
-    // src/features/node/useNodeRenameAndDeleteDialogs.ts. No dialog's state is owned here any more: History and
-    // Attachments came across in `P4.7`, and the last two - About and the network-error dialog - moved to
-    // src/features/browse/useBrowseModel.ts in `P4.collapse-2b` (the call is above).
+/* P4.1: the menu model - the 19 entries, their icons and their tooltips - moved unchanged to
+   src/features/ui/useMenu.ts. Browse supplies only the handlers it already had, and supplies them as
+   thunks: the menu is built here while the handlers are declared further down this setup, so the
+   indirection defers the lookup exactly as the inline array did. The shortcut handlers stay global
+   here too - useShortcuts.ts is P4.8. */
+const { modelItems } = useMenu({
+  newNode: () => handleNewNode(),
+  renameNode: () => handleRenameNode(),
+  deleteNode: () => handleDeleteNode(),
+  refreshTree: () => handleRefresh(),
+  newNote: () => handleNewNote(),
+  renameNote: () => handleRenameNote(),
+  moveNote: () => handleMoveNote(),
+  saveNote: () => handleSaveNote(),
+  deleteNote: () => handleDeleteNote(),
+  cutNote: () => handleCut(),
+  copyNote: () => handleCopy(),
+  pasteNote: () => handlePaste(),
+  fontIncrease: () => handleFontIncrease(),
+  fontDecrease: () => handleFontDecrease(),
+  fontDefaults: () => handleFontDefaults(),
+  dayMode: () => dayMode(),
+  nightMode: () => nightMode(),
+  openHelp: () => router.push({ path: '/help', query: { redirect: '/browse' } }),
+  showAbout: () => showAboutDialog(),
+});
 
-    // notesData / selectedNote (P4.4): declared once, above, from storeToRefs(notesStore). They used to be two
-    // hand-kept declarations here plus two Map copies - the coupling the plan wrote as risk R5.
+// P4.5: the eleven dialog refs that used to sit here (renameNote/newNote/deleteNote/moveNote for the four
+// note dialogs, newNode/deleteNode/renameNode for the three node ones) travel with the handlers that write
+// them - src/features/note/useNoteDialogs.ts and src/features/node/useNodeDialogs.ts are the two composers,
+// and they merge four halves: src/features/note/useNoteRenameAndMoveDialogs.ts,
+// src/features/note/useNoteNewAndDeleteDialogs.ts, src/features/node/useNewNodeDialog.ts and
+// src/features/node/useNodeRenameAndDeleteDialogs.ts. No dialog's state is owned here any more: History and
+// Attachments came across in `P4.7`, and the last two - About and the network-error dialog - moved to
+// src/features/browse/useBrowseModel.ts in `P4.collapse-2b` (the call is above).
 
-    // isDark (P4.2): declared once, in src/stores/uiStore.ts, and read through useLayoutPanels above.
-    // It used to be a `ref(false)` here while HistoryDialog re-declared the same flag as a prop.
+// notesData / selectedNote (P4.4): declared once, above, from storeToRefs(notesStore). They used to be two
+// hand-kept declarations here plus two Map copies - the coupling the plan wrote as risk R5.
 
-    // P4.7: `attachments` / `selectedAttachment` are `src/features/attachments/useAttachments.ts`'s now
-    // (destructured below) - they used to be these two lines.
+// isDark (P4.2): declared once, in src/stores/uiStore.ts, and read through useLayoutPanels above.
+// It used to be a `ref(false)` here while HistoryDialog re-declared the same flag as a prop.
 
-    // P4.7: the attachments table's columns travelled with the feature (the same three columns, the same
-    // commented-out `sha256Signature` one that has never been rendered) -
-    // src/features/attachments/useAttachments.ts owns them now. `noteColumns` travelled the same way in
-    // `P4.collapse-2b`, its commented-out `createDate` column with it (dead code moved, not cleaned: D18 + G41):
-    // src/features/browse/useBrowseModel.ts owns the array now and this file only hands it to the two layouts as
-    // `:note-columns` - one array, both tables. Quasar's column-descriptor type import left with it.
+// P4.7: `attachments` / `selectedAttachment` are `src/features/attachments/useAttachments.ts`'s now
+// (destructured below) - they used to be these two lines.
 
-    // The two handlers this file used to declare between here and the shortcuts (`showAboutDialog`,
-    // `showNetworkErrorDialog`) are the model's now - see the call further down, below `useSearch`. The notifySuccess/notifyError examples
-    // that used to sit under them are gone (`P4.5`): every real call site uses `Notify.create` directly, and since
-    // `P4.collapse-2a` the only file in this feature that calls it is src/features/browse/useBrowseTreeWiring.ts.
+// P4.7: the attachments table's columns travelled with the feature (the same three columns, the same
+// commented-out `sha256Signature` one that has never been rendered) -
+// src/features/attachments/useAttachments.ts owns them now. `noteColumns` travelled the same way in
+// `P4.collapse-2b`, its commented-out `createDate` column with it (dead code moved, not cleaned: D18 + G41):
+// src/features/browse/useBrowseModel.ts owns the array now and this file only hands it to the two layouts as
+// `:note-columns` - one array, both tables. Quasar's column-descriptor type import left with it.
 
-    // P4.8: the three clipboard stubs and the whole `handleKeyDown` switch that used to sit between here and the
-    // lifecycle hooks below left with the keyboard - src/features/navigation/useShortcuts.ts. The three names are
-    // destructured from it at the bottom of this setup and are still what the menu's `cutNote` / `copyNote` /
-    // `pasteNote` thunks call (the P4.1 idiom: the menu is built near the top, a handler is looked up only when
-    // an item is clicked), and they are still listed in the `return {…}` block - no name is dropped anywhere, which
-    // is how G39's `TS18004` stays avoided. They are still `console.log` stubs, still not a clipboard (P5/P8).
+// The two handlers this file used to declare between here and the shortcuts (`showAboutDialog`,
+// `showNetworkErrorDialog`) are the model's now - see the call further down, below `useSearch`. The notifySuccess/notifyError examples
+// that used to sit under them are gone (`P4.5`): every real call site uses `Notify.create` directly, and since
+// `P4.collapse-2a` the only file in this feature that calls it is src/features/browse/useBrowseTreeWiring.ts.
 
-    // Font scale and day/night mode (P4.2): moved unchanged to useLayoutPanels - the three font handlers
-    // with their floor and their guard, the day/night handlers with the Quasar theme call (that is the
-    // import that left this file) and the two document classes that call adds.
-    // Measured here and deliberately NOT changed by P4.2: this file's own scoped style block below still
-    // carries rules for those two class names, and a scoped rule cannot match the document element the
-    // handlers put them on. Whether they have ever done anything is a styling question for after the
-    // split, not a question a move can answer.
+// P4.8: the three clipboard stubs and the whole `handleKeyDown` switch that used to sit between here and the
+// lifecycle hooks below left with the keyboard - src/features/navigation/useShortcuts.ts. The three names are
+// destructured from it at the bottom of this setup and are still what the menu's `cutNote` / `copyNote` /
+// `pasteNote` thunks call (the P4.1 idiom: the menu is built near the top, a handler is looked up only when
+// an item is clicked). `P4.collapse-2g` deleted the setup return block, so those three names are template bindings
+// in their own right now - destructured once, at the bottom of this file - and no name was dropped on the way
+// (re-pointed pins, D18: nothing was fixed). `TS18004` cannot fire in a file that returns nothing. They are still
+// `console.log` stubs, still not a clipboard (P5/P8).
 
-    // P4.7: `handleHistory` moved to src/features/history/useHistory.ts (same name, same body) and is
-    // destructured further down - both layouts emit `@history` and this file still answers it.
+// Font scale and day/night mode (P4.2): moved unchanged to useLayoutPanels - the three font handlers
+// with their floor and their guard, the day/night handlers with the Quasar theme call (that is the
+// import that left this file) and the two document classes that call adds.
+// Measured here and deliberately NOT changed by P4.2: this file's own scoped style block below still
+// carries rules for those two class names, and a scoped rule cannot match the document element the
+// handlers put them on. Whether they have ever done anything is a styling question for after the
+// split, not a question a move can answer.
 
-    // P4.8: `handleKeyDown` (the `clipboardKey` test, the Alt-only return, the `appHotkey` test with its
-    // `ctrlKey` exclusion, the seven cases and the `F2` tail) is `src/features/navigation/useShortcuts.ts`'s, byte
-    // for byte. What this file supplies is the four note handlers its switch used to reach by closure - passed as
-    // deps at the bottom of this setup - and the fact that the composable is mounted exactly once here.
+// P4.7: `handleHistory` moved to src/features/history/useHistory.ts (same name, same body) and is
+// destructured further down - both layouts emit `@history` and this file still answers it.
 
-    // P4.collapse-2a (docs/P4-PLAN.md §E.1 "final, parts 2+"): `loadNodeNodes`, `onNodeSelect` and
-    // `onMoveNoteSelect` left with the `onMounted` that started them - the tree/notes join lives in
-    // src/features/browse/useBrowseTreeWiring.ts now, byte for byte, mount hook included. The order the two
-    // statements had is unchanged: that composable is CALLED further down this setup, after `useMarkdownEditor`
-    // (whose own `onMounted` builds Vditor first) and before `useShortcuts` (whose `onMounted` attaches the
-    // `keydown` listener after the tree load), and Vue runs mounted hooks in registration order - the call
-    // order is pinned from this file's source text in src/features/navigation/useShortcuts.test.ts.
+// P4.8: `handleKeyDown` (the `clipboardKey` test, the Alt-only return, the `appHotkey` test with its
+// `ctrlKey` exclusion, the seven cases and the `F2` tail) is `src/features/navigation/useShortcuts.ts`'s, byte
+// for byte. What this file supplies is the four note handlers its switch used to reach by closure - passed as
+// deps at the bottom of this setup - and the fact that the composable is mounted exactly once here.
 
-    /* P4.5: the guard. Three call sites wrote this dialog out by hand (`onRowClick` here, `handleMoveNote`
-       here, `onRowClickFromSearch` in `useSearch.ts`); all three now call this one function, and `P4.5a`
-       adds the fourth path that never had one — the notes table's selection checkbox (defect **D-5**).
-       `hasContentChanged` now comes from `useMarkdownEditor` (`P4.6`), the editor is no longer owned here;
-       `useSearch` receives the same `guard` this file does. */
-    const { guard } = useUnsavedChangesGuard({ $q, hasContentChanged });
+// P4.collapse-2a (docs/P4-PLAN.md §E.1 "final, parts 2+"): `loadNodeNodes`, `onNodeSelect` and
+// `onMoveNoteSelect` left with the `onMounted` that started them - the tree/notes join lives in
+// src/features/browse/useBrowseTreeWiring.ts now, byte for byte, mount hook included. The order the two
+// statements had is unchanged: that composable is CALLED further down this setup, after `useMarkdownEditor`
+// (whose own `onMounted` builds Vditor first) and before `useShortcuts` (whose `onMounted` attaches the
+// `keydown` listener after the tree load), and Vue runs mounted hooks in registration order - the call
+// order is pinned from this file's source text in src/features/navigation/useShortcuts.test.ts.
 
-    /* P4.5 moved the row path (`@row-click`, bound in both layouts and passed up from them unchanged) here.
-       P4.5a (D-5) adds the second half, fed by the `@update:selected` bindings both layouts now have: the
-       checkbox path, answered by `onTableSelection` below and by the two template bindings at the top of this
-       file - which used to write the selection straight onto the store ref, the unfed half of D-5. */
-    const { onRowClick, onTableSelection } = useNoteRowSelection({
-      notesStore,
-      guard,
-      editor,
-    });
+/* P4.5: the guard. Three call sites wrote this dialog out by hand (`onRowClick` here, `handleMoveNote`
+   here, `onRowClickFromSearch` in `useSearch.ts`); all three now call this one function, and `P4.5a`
+   adds the fourth path that never had one — the notes table's selection checkbox (defect **D-5**).
+   `hasContentChanged` now comes from `useMarkdownEditor` (`P4.6`), the editor is no longer owned here;
+   `useSearch` receives the same `guard` this file does. */
+const { guard } = useUnsavedChangesGuard({ $q, hasContentChanged });
 
-    /* P4.5 (docs/P4-PLAN.md §E.1): everything this region used to hold - the four note dialogs' handlers
-       (`handleRenameNote` / `confirmNoteRename` / `cancelNoteRename`, `handleMoveNote` / `confirmMoveNote` /
-       `cancelMoveNote`, `handleNewNote` / `confirmNewNote` / `cancelNewNote`, `handleDeleteNote` /
-       `confirmDeleteNote` / `cancelDeleteNote`), the three node dialogs' handlers (`handleNewNode` /
-       `confirmNewNode` / `cancelNewNode`, `handleRenameNode` / `confirmNodeRename` / `cancelNodeRename`,
-       `handleDeleteNode` / `confirmDeleteNode` / `cancelDeleteNode`), the eleven dialog refs they write and the
-       historical note about the dead code `P4.4` deleted - moved verbatim out of this file. P4.5b (decision
-       D23) then cut each folder into a composer plus two halves: src/features/note/useNoteDialogs.ts merges
-       src/features/note/useNoteRenameAndMoveDialogs.ts with src/features/note/useNoteNewAndDeleteDialogs.ts,
-       and src/features/node/useNodeDialogs.ts merges src/features/node/useNewNodeDialog.ts with
-       src/features/node/useNodeRenameAndDeleteDialogs.ts - bodies, `alert()` copy, `console` lines and order of
-       store writes unchanged. The two deviations `P4.5` recorded (the note writes go onto `NoteService`, and a
-       handler reads the note once through the editor port) are named in each composer's header and live in the
-       half that owns the handler. The composers are called below, at the end of this setup, because their deps
-       include `findAndSelectNode`. `handleSaveNote` is no longer "above" either: `P4.6` moved the editor save
-       path to src/features/editor/useMarkdownEditor.ts, which is why this file no longer imports axios. */
-    const formatShortDate = (createDate: Date) => {
-      const d = new Date(createDate);
-      const dShort = d.toISOString().split('T')[0];
-      return dShort;
-    };
+/* P4.5 moved the row path (`@row-click`, bound in both layouts and passed up from them unchanged) here.
+   P4.5a (D-5) adds the second half, fed by the `@update:selected` bindings both layouts now have: the
+   checkbox path, answered by `onTableSelection` below and by the two template bindings at the top of this
+   file - which used to write the selection straight onto the store ref, the unfed half of D-5. */
+const { onRowClick, onTableSelection } = useNoteRowSelection({
+  notesStore,
+  guard,
+  editor,
+});
 
-    /* P4.7 (docs/P4-PLAN.md §E.1): the History half. `historyDialogVisible`, the four-condition rule about when
-       a history dialog may open at all (nothing selected, or more than one row, and nothing happens - the path
-       `P4.5a` made reachable once an un-tick became possible) and `handleHistory` all live in
-       src/features/history/useHistory.ts, under the same names and with the same bodies; the dialog reads its own
-       state through useHistoryPanel + useHistoryPreview. `formatShortDate` above deliberately stays: this file
-       still declares it and still returns it even though nothing in its own template reads it - the two layouts
-       render the notes table and import their own copy from src/utils/dateUtils.ts. Dropping a name the return
-       block lists is exactly gotcha G39's TS18004, so it goes when the return block goes (the collapse). */
-    const { historyDialogVisible, closeDialogHistory, handleHistory } = useHistory({ selectedNote });
+/* P4.5 (docs/P4-PLAN.md §E.1): everything this region used to hold - the four note dialogs' handlers
+   (`handleRenameNote` / `confirmNoteRename` / `cancelNoteRename`, `handleMoveNote` / `confirmMoveNote` /
+   `cancelMoveNote`, `handleNewNote` / `confirmNewNote` / `cancelNewNote`, `handleDeleteNote` /
+   `confirmDeleteNote` / `cancelDeleteNote`), the three node dialogs' handlers (`handleNewNode` /
+   `confirmNewNode` / `cancelNewNode`, `handleRenameNode` / `confirmNodeRename` / `cancelNodeRename`,
+   `handleDeleteNode` / `confirmDeleteNode` / `cancelDeleteNode`), the eleven dialog refs they write and the
+   historical note about the dead code `P4.4` deleted - moved verbatim out of this file. P4.5b (decision
+   D23) then cut each folder into a composer plus two halves: src/features/note/useNoteDialogs.ts merges
+   src/features/note/useNoteRenameAndMoveDialogs.ts with src/features/note/useNoteNewAndDeleteDialogs.ts,
+   and src/features/node/useNodeDialogs.ts merges src/features/node/useNewNodeDialog.ts with
+   src/features/node/useNodeRenameAndDeleteDialogs.ts - bodies, `alert()` copy, `console` lines and order of
+   store writes unchanged. The two deviations `P4.5` recorded (the note writes go onto `NoteService`, and a
+   handler reads the note once through the editor port) are named in each composer's header and live in the
+   half that owns the handler. The composers are called below, at the end of this setup, because their deps
+   include `findAndSelectNode`. `handleSaveNote` is no longer "above" either: `P4.6` moved the editor save
+   path to src/features/editor/useMarkdownEditor.ts, which is why this file no longer imports axios. */
 
-    /* 📌 P4.3: the search feature moved out of this file to src/features/search/useSearch.ts - the box's
-       model value (`searchQuery` is declared there now), the local tree/title filter, the backend FTS
-       request, the merged suggestion list, its glyphs, `findNodeById` and the pick handler. The FTS request
-       is the axios call site P4.3 was allowed to remove: it goes through NoteService.searchNotes on the
-       shared src/api/client.ts (P4.0e), which is why no proxy prefix is spelled out in this file any more
-       for that request - src/api/client.test.ts composes the URI and proves it is still the search endpoint.
+/* P4.7 (docs/P4-PLAN.md sec E.1): the History half. `historyDialogVisible`, the four-condition rule about when
+   a history dialog may open at all (nothing selected, or more than one row, and nothing happens - the path
+   `P4.5a` made reachable once an un-tick became possible) and `handleHistory` all live in
+   src/features/history/useHistory.ts, under the same names and with the same bodies; the dialog reads its own
+   state through useHistoryPanel + useHistoryPreview. The two names this file used to hand that half through the
+   setup return block are gone with `P4.collapse-2g`: the date formatter the notes table never read from here (the
+   two layouts import their own copy from src/utils/dateUtils.ts, and HistoryDialog carries its own) and the
+   dialog's close handler, which no binding in this template ever reached. Both are still declared by the code that
+   owns them; neither is declared or bound HERE any more. Dead code left the view, nothing was fixed (D18). */
+const { historyDialogVisible, handleHistory } = useHistory({ selectedNote });
 
-       What stayed here then and what is here now: `treeData` / `notesData` / `selectedNote` / `selectedKey`
-       are P4.4's store refs (`storeToRefs`), the `onNodeSelect` wiring below is the one place the tree and
-       the notes list are joined, `hasContentChanged` / `loadRowContent` / the editor refs became
-       `P4.6`'s composable (`src/features/editor/useMarkdownEditor.ts`), and the unsaved-changes dialog they
-       raise became `useUnsavedChangesGuard()` in `P4.5`:
-       `useSearch` now receives the very `guard` this file hands to the row path, so one dialog copy serves
-       both features. `P4.collapse-2c` moved this call ABOVE the tree wiring (see the note under the call below the
-       model facade): the wiring writes the model's network-error pair, the model now carries `useSearch`'s outputs
-       for the chrome, and `useSearch` wants `onNodeSelect` - so one of the three had to stop being a direct
-       reference, and the P4.1 thunk idiom is the one this project already uses. Everything else in this call is
-       unchanged. `useSearch.test.ts` drives the same wiring with fakes, and
-       since P4.5 those fakes feed a REAL guard (`useUnsavedChangesGuard` over the test's fake `$q`), which is
-       the rung that proves the merge kept the copy: its dialog-text pins were not touched. */
+/* 📌 P4.3: the search feature moved out of this file to src/features/search/useSearch.ts - the box's
+   model value (`searchQuery` is declared there now), the local tree/title filter, the backend FTS
+   request, the merged suggestion list, its glyphs, `findNodeById` and the pick handler. The FTS request
+   is the axios call site P4.3 was allowed to remove: it goes through NoteService.searchNotes on the
+   shared src/api/client.ts (P4.0e), which is why no proxy prefix is spelled out in this file any more
+   for that request - src/api/client.test.ts composes the URI and proves it is still the search endpoint.
 
-    const { searchQuery, filteredSuggestions, onAutocompleteSearch, onAutocompleteSelect, getIcon } = useSearch({
-      treeData,
-      notesData,
-      selectedNote,
-      // THE one named deviation of `P4.collapse-2c` (decision D26's ordering, docs/P4-PLAN.md sec E.1): a thunk, the
-      // P4.1 idiom, because this call now sits above the wiring that creates `onNodeSelect`. The lookup is deferred
-      // to the pick, by which time the handler exists; `useSearch.ts` calls `deps.onNodeSelect(...)` in exactly the
-      // two branches it always had, in the same order (`useSearch.test.ts` pins that order against fakes).
-      onNodeSelect: (key) => onNodeSelect(key),
-      // P4.4: `selectNodeByKey` (which wrote the local `selectedKey` ref) is gone - the tree store's action
-      // is the only writer of that one key, which is what keeps it the single key QTree reads (D-9).
-      selectNodeKey: (nodeKey) => treeStore.selectNodeKey(nodeKey),
-      // P4.5: the shared guard replaced the `$q` + `hasContentChanged` pair `useSearch` used to write the
-      // dialog with.
-      guard,
-      loadRowContent,
-    });
+   What stayed here then and what is here now: `treeData` / `notesData` / `selectedNote` / `selectedKey`
+   are P4.4's store refs (`storeToRefs`), the `onNodeSelect` wiring below is the one place the tree and
+   the notes list are joined, `hasContentChanged` / `loadRowContent` / the editor refs became
+   `P4.6`'s composable (`src/features/editor/useMarkdownEditor.ts`), and the unsaved-changes dialog they
+   raise became `useUnsavedChangesGuard()` in `P4.5`:
+   `useSearch` now receives the very `guard` this file hands to the row path, so one dialog copy serves
+   both features. `P4.collapse-2c` moved this call ABOVE the tree wiring (see the note under the call below the
+   model facade): the wiring writes the model's network-error pair, the model now carries `useSearch`'s outputs
+   for the chrome, and `useSearch` wants `onNodeSelect` - so one of the three had to stop being a direct
+   reference, and the P4.1 thunk idiom is the one this project already uses. Everything else in this call is
+   unchanged. `useSearch.test.ts` drives the same wiring with fakes, and
+   since P4.5 those fakes feed a REAL guard (`useUnsavedChangesGuard` over the test's fake `$q`), which is
+   the rung that proves the merge kept the copy: its dialog-text pins were not touched. */
 
-    /* P4.collapse-2c (docs/P4-PLAN.md sec E.1 "final, parts 2c-2f", decision D26 option 1): the facade CALLED and
-       the ONE `reactive` VIEW of it the D25 components are handed. It sits here - below `useLayoutPanels`, `useMenu`
-       and `useSearch` - because the ten names `BrowseChrome.vue` binds belong to those three composables and arrive
-       as `BrowseModelDeps`, passed on by reference: `model.searchQuery` IS `useSearch`'s ref (identity and ref count
-       are pinned in `useBrowseModel.test.ts`), and a facade cannot hand out what its caller has not built yet.
-       `reactive()` is built HERE because it is what unwraps the refs for a child: `model.modeLabel` reads,
-       `model.searchQuery = $event` writes onto the ref that owns it, and `toRaw(model)` IS the object
-       `useBrowseModel` returned - a view of one state, never a second source of truth. The seven names below are
-       what THIS template still binds, read out of `browseModel`, the raw facade: destructuring a `reactive` object
-       hands out unwrapped values, which is how a `return {...}` entry stops being reactive. */
-    const browseModel = useBrowseModel({
-      mobileMenuOpen,
-      toggleSidebar,
-      modeLabel,
-      toggleAssistant,
-      modelItems,
-      searchQuery,
-      filteredSuggestions,
-      onAutocompleteSearch,
-      onAutocompleteSelect,
-      getIcon,
-    });
-    const model = reactive(browseModel);
-    const {
-      user,
-      aboutDialogVisible,
-      showAboutDialog,
-      networkErrorDialogVisible,
-      networkErrorDialogMessage,
-      showNetworkErrorDialog,
-      noteColumns,
-    } = browseModel;
+const { searchQuery, filteredSuggestions, onAutocompleteSearch, onAutocompleteSelect, getIcon } = useSearch({
+  treeData,
+  notesData,
+  selectedNote,
+  // THE one named deviation of `P4.collapse-2c` (decision D26's ordering, docs/P4-PLAN.md sec E.1): a thunk, the
+  // P4.1 idiom, because this call now sits above the wiring that creates `onNodeSelect`. The lookup is deferred
+  // to the pick, by which time the handler exists; `useSearch.ts` calls `deps.onNodeSelect(...)` in exactly the
+  // two branches it always had, in the same order (`useSearch.test.ts` pins that order against fakes).
+  onNodeSelect: (key) => onNodeSelect(key),
+  // P4.4: `selectNodeByKey` (which wrote the local `selectedKey` ref) is gone - the tree store's action
+  // is the only writer of that one key, which is what keeps it the single key QTree reads (D-9).
+  selectNodeKey: (nodeKey) => treeStore.selectNodeKey(nodeKey),
+  // P4.5: the shared guard replaced the `$q` + `hasContentChanged` pair `useSearch` used to write the
+  // dialog with.
+  guard,
+  loadRowContent,
+});
 
-    /* P4.collapse-2a: the tree/notes join - `handleRefresh`, `loadNodeNodes`, `onNodeSelect`, `onMoveNoteSelect`,
-       `findAndSelectNode` and the mount hook that started them - moved VERBATIM to
-       src/features/browse/useBrowseTreeWiring.ts. `P4.collapse-2c` moved this CALL below the model facade whose trio
-       it writes (the two refs its two `catch` blocks set, plus the opener its `onNodeSelect` catch calls with no
-       argument): the facade needs `useSearch`'s outputs and `useSearch` needs `onNodeSelect`, so the join is the
-       block that moved. The mounted-hook order is UNCHANGED and still held by CALL POSITION - `useMarkdownEditor`
-       (the Vditor build), this (`handleRefresh`), then `useShortcuts` (the `keydown` listener), pinned from this
-       file's source text in src/features/navigation/useShortcuts.test.ts - and the row path `useNoteRowSelection`
-       owns stays above, which is what `findAndSelectNode` calls directly. Every name the `return {...}` block lists is
-       a name this line destructures - dropping one is gotcha G39's TS18004. */
-    const { handleRefresh, loadNodeNodes, onNodeSelect, onMoveNoteSelect, findAndSelectNode } = useBrowseTreeWiring({
-      treeStore,
-      treeData,
-      notesStore,
-      networkErrorDialogMessage,
-      networkErrorDialogVisible,
-      showNetworkErrorDialog,
-      onRowClick,
-    });
+/* P4.collapse-2c (docs/P4-PLAN.md sec E.1 "final, parts 2c-2f", decision D26 option 1): the facade CALLED and
+   the ONE `reactive` VIEW of it the D25 components are handed. It sits here - below `useLayoutPanels`, `useMenu`
+   and `useSearch` - because the ten names `BrowseChrome.vue` binds belong to those three composables and arrive
+   as `BrowseModelDeps`, passed on by reference: `model.searchQuery` IS `useSearch`'s ref (identity and ref count
+   are pinned in `useBrowseModel.test.ts`), and a facade cannot hand out what its caller has not built yet.
+   `reactive()` is built HERE because it is what unwraps the refs for a child: `model.modeLabel` reads,
+   `model.searchQuery = $event` writes onto the ref that owns it, and `toRaw(model)` IS the object
+   `useBrowseModel` returned - a view of one state, never a second source of truth. The seven names below are
+   what THIS template still binds, read out of `browseModel`, the raw facade: destructuring a `reactive` object
+   hands out unwrapped values, which is how a setup return entry used to stop being reactive. Since
+   `P4.collapse-2g` these seven are top-level bindings the template reads directly - `browseModel` is destructured
+   here and nowhere else, and `model` (the `reactive` view) is what the chrome is handed. */
+const browseModel = useBrowseModel({
+  mobileMenuOpen,
+  toggleSidebar,
+  modeLabel,
+  toggleAssistant,
+  modelItems,
+  searchQuery,
+  filteredSuggestions,
+  onAutocompleteSearch,
+  onAutocompleteSelect,
+  getIcon,
+});
+const model = reactive(browseModel);
+const {
+  user,
+  aboutDialogVisible,
+  showAboutDialog,
+  networkErrorDialogVisible,
+  networkErrorDialogMessage,
+  showNetworkErrorDialog,
+  noteColumns,
+} = browseModel;
 
-    /* P4.7: the Attachments half. The list (`AttachmentService.listAttachments` on the shared client), the
-       pick, the three columns, the dialog's visibility and the Insert handler moved to
-       src/features/attachments/useAttachments.ts verbatim - including the `catch (error: any)` that was the
-       app's LAST explicit `any` (`Browse.vue:784` on the P4.6 tree): the handler never reads a member off the
-       error, so the annotation is simply dropped and TS's own `useUnknownInCatchVariables` (strict is on) makes
-       it `unknown`. Same runtime, and it is what lets `@typescript-eslint/no-explicit-any` become `error` in
-       this commit (decision D9). `insertValue` is `P4.6`'s hook - this feature reaches the editor the way the
-       note dialogs reach it through `noteEditorPort.ts`, never by holding a Vditor instance. */
-    const {
-      attachments,
-      selectedAttachment,
-      attachmentsColumns,
-      attachmentDialogVisible,
-      showAttachmentDialog,
-      closeDialogAttachment,
-      onRowAttachmentClick,
-      insertDialogAttachment,
-    } = useAttachments({
-      showNetworkError: (msg) => showNetworkErrorDialog(msg),
-      insertValue,
-    });
+/* P4.collapse-2a: the tree/notes join - `handleRefresh`, `loadNodeNodes`, `onNodeSelect`, `onMoveNoteSelect`,
+   `findAndSelectNode` and the mount hook that started them - moved VERBATIM to
+   src/features/browse/useBrowseTreeWiring.ts. `P4.collapse-2c` moved this CALL below the model facade whose trio
+   it writes (the two refs its two `catch` blocks set, plus the opener its `onNodeSelect` catch calls with no
+   argument): the facade needs `useSearch`'s outputs and `useSearch` needs `onNodeSelect`, so the join is the
+   block that moved. The mounted-hook order is UNCHANGED and still held by CALL POSITION - `useMarkdownEditor`
+   (the Vditor build), this (`handleRefresh`), then `useShortcuts` (the `keydown` listener), pinned from this
+   file's source text in src/features/navigation/useShortcuts.test.ts - and the row path `useNoteRowSelection`
+   owns stays above, which is what `findAndSelectNode` calls directly. Since `P4.collapse-2g` every name this line
+   destructures is a template binding by itself - there is no setup return block left to keep the two halves in step,
+   and `handleRefresh` / `onNodeSelect` / `onMoveNoteSelect` / `findAndSelectNode` are all still named here. The fifth
+   name the old block listed was the loader no template ever bound: it went with the block (dead code left, nothing
+   was fixed, D18). */
+const { handleRefresh, onNodeSelect, onMoveNoteSelect, findAndSelectNode } = useBrowseTreeWiring({
+  treeStore,
+  treeData,
+  notesStore,
+  networkErrorDialogMessage,
+  networkErrorDialogVisible,
+  showNetworkErrorDialog,
+  onRowClick,
+});
 
-    /* P4.5: the two dialog composables, called at the END of this setup because their deps include
-       `findAndSelectNode` above (the move path re-opens the moved note through the row path) and, for the note
-       half, the editor port and the guard. The 19 menu entries at the top of this setup stay thunks exactly as
-       they were in P4.1 — the menu is built while these handlers are still below it, and nothing is looked up
-       until a click. Every name the `return { … }` block hands the template is the name it already had (the
-       `TS18004` trap of gotcha G39 is what happens when one is dropped). */
-    const {
-      renameNoteDialogVisible,
-      renameNoteInput,
-      handleRenameNote,
-      confirmNoteRename,
-      cancelNoteRename,
-      newNoteDialogVisible,
-      newNoteInput,
-      handleNewNote,
-      confirmNewNote,
-      cancelNewNote,
-      deleteNoteDialogVisible,
-      handleDeleteNote,
-      confirmDeleteNote,
-      cancelDeleteNote,
-      moveNoteDialogVisible,
-      handleMoveNote,
-      confirmMoveNote,
-      cancelMoveNote,
-    } = useNoteDialogs({
-      guard,
-      treeStore,
-      notesStore,
-      editor,
-      findAndSelectNode,
-      showNetworkError: showNetworkErrorDialog,
-    });
+/* P4.7: the Attachments half. The list (`AttachmentService.listAttachments` on the shared client), the
+   pick, the three columns, the dialog's visibility and the Insert handler moved to
+   src/features/attachments/useAttachments.ts verbatim - including the `catch (error: any)` that was the
+   app's LAST explicit `any` (`Browse.vue:784` on the P4.6 tree): the handler never reads a member off the
+   error, so the annotation is simply dropped and TS's own `useUnknownInCatchVariables` (strict is on) makes
+   it `unknown`. Same runtime, and it is what lets `@typescript-eslint/no-explicit-any` become `error` in
+   this commit (decision D9). `insertValue` is `P4.6`'s hook - this feature reaches the editor the way the
+   note dialogs reach it through `noteEditorPort.ts`, never by holding a Vditor instance. */
+const {
+  attachments,
+  selectedAttachment,
+  attachmentsColumns,
+  attachmentDialogVisible,
+  showAttachmentDialog,
+  closeDialogAttachment,
+  onRowAttachmentClick,
+  insertDialogAttachment,
+} = useAttachments({
+  showNetworkError: (msg) => showNetworkErrorDialog(msg),
+  insertValue,
+});
 
-    const {
-      newNodeDialogVisible,
-      newNodeInput,
-      handleNewNode,
-      confirmNewNode,
-      cancelNewNode,
-      renameNodeDialogVisible,
-      renameNodeInput,
-      handleRenameNode,
-      confirmNodeRename,
-      cancelNodeRename,
-      deleteNodeDialogVisible,
-      handleDeleteNode,
-      confirmDeleteNode,
-      cancelDeleteNode,
-    } = useNodeDialogs({
-      treeStore,
-      showNetworkError: showNetworkErrorDialog,
-    });
+/* P4.5: the two dialog composables, called at the END of this setup because their deps include
+   `findAndSelectNode` above (the move path re-opens the moved note through the row path) and, for the note
+   half, the editor port and the guard. The 19 menu entries at the top of this setup stay thunks exactly as they were
+   in P4.1 - the menu is built while these handlers are still below it, and nothing is looked up until a click.
+   `P4.collapse-2g` deleted the setup return block, so every name these two calls destructure reaches the template on
+   its own; the one alias the old block carried moved into the destructuring below instead of the markup being
+   re-typed, and the two names nothing ever bound went with the block (D18: dead code left, nothing renamed, nothing
+   fixed). */
+// The shipped binding is the Rename-note dialog's title prop, spelled `renameInput`; the setup block used to spell
+// the pair as the alias entry `renameInput: renameNoteInput`. `useNoteDialogs` is unchanged and still owns the name
+// `renameNoteInput`, and `<script setup>` can only hand an alias to the template by naming it in the destructuring
+// - so the alias lives here, the markup is byte-identical, and no name is renamed anywhere else (a pure move).
+const {
+  renameNoteDialogVisible,
+  renameNoteInput: renameInput,
+  handleRenameNote,
+  confirmNoteRename,
+  cancelNoteRename,
+  newNoteDialogVisible,
+  handleNewNote,
+  confirmNewNote,
+  deleteNoteDialogVisible,
+  handleDeleteNote,
+  confirmDeleteNote,
+  cancelDeleteNote,
+  moveNoteDialogVisible,
+  handleMoveNote,
+  confirmMoveNote,
+  cancelMoveNote,
+} = useNoteDialogs({
+  guard,
+  treeStore,
+  notesStore,
+  editor,
+  findAndSelectNode,
+  showNetworkError: showNetworkErrorDialog,
+});
 
-    /* 📌 P4.8 (docs/P4-PLAN.md §E.1): the keyboard, mounted ONCE. Called HERE - after the tree wiring's mount hook
-       has been registered and after every handler it reaches exists - so the `keydown` listener is attached
-       where it used to be attached (mounted hooks run in registration order) and the four deps are initialised
-       values, not thunks. The switch itself is unchanged: `Alt+N / D / R / X / C / V / W`, `F2`, the Alt-only
-       clipboard rule (G37) and the AltGr guard all live in that file. `handleCut` / `handleCopy` / `handlePaste`
-       come back out under their own names, because the menu thunks above and the `return {…}` block below both
-       still name them. */
-    const { handleCut, handleCopy, handlePaste } = useShortcuts({
-      newNote: handleNewNote,
-      deleteNote: handleDeleteNote,
-      renameNote: handleRenameNote,
-      saveNote: handleSaveNote,
-    });
+const {
+  newNodeDialogVisible,
+  newNodeInput,
+  handleNewNode,
+  confirmNewNode,
+  cancelNewNode,
+  renameNodeDialogVisible,
+  renameNodeInput,
+  handleRenameNode,
+  confirmNodeRename,
+  cancelNodeRename,
+  deleteNodeDialogVisible,
+  handleDeleteNode,
+  confirmDeleteNode,
+  cancelDeleteNode,
+} = useNodeDialogs({
+  treeStore,
+  showNetworkError: showNetworkErrorDialog,
+});
 
-    return {
-      // P4.collapse-2c (decision D26 option 1): the ONE prop the chrome component is handed - the `reactive` view of
-      // the model facade. The ten names `BrowseChrome.vue` binds (`searchQuery`, `filteredSuggestions`,
-      // `onAutocompleteSearch`, `onAutocompleteSelect`, `getIcon`, `modelItems`, `toggleSidebar`, `toggleAssistant`,
-      // `mobileMenuOpen`, `modeLabel`) left this block in the SAME commit that removed the markup that read them -
-      // never one half without the other, which is gotcha G39's TS18004. Each is still destructured above, because
-      // each is a dep of the facade: one name, one owner, now reaching the template through the model.
-      model,
-      treeData,
-      noteColumns,
-      selectedKey,
-      expandedKeys,
-      handleCopy,
-      handlePaste,
-      handleDeleteNote,
-      handleCut,
-      handleRenameNote,
-      handleMoveNote,
-      handleSaveNote,
-      handleRefresh,
-      aboutDialogVisible,
-      loadNodeNodes,
-      networkErrorDialogVisible,
-      networkErrorDialogMessage,
-      onNodeSelect,
-      notesData,
-      currentNote,
-      selectedNote,
-      onRowClick,
-      onTableSelection,
-      renameNoteDialogVisible,
-      cancelNoteRename,
-      confirmNoteRename,
-      renameInput: renameNoteInput,
-      newNoteDialogVisible,
-      cancelNewNote,
-      confirmNewNote,
-      newNoteInput,
-      deleteNoteDialogVisible,
-      cancelDeleteNote,
-      confirmDeleteNote,
-      moveNoteDialogVisible,
-      cancelMoveNote,
-      confirmMoveNote,
-      handleNewNode,
-      handleRenameNode,
-      handleDeleteNode,
-      newNodeDialogVisible,
-      deleteNodeDialogVisible,
-      renameNodeDialogVisible,
-      newNodeInput,
-      renameNodeInput,
-      cancelNewNode,
-      confirmNewNode,
-      cancelDeleteNode,
-      confirmDeleteNode,
-      cancelNodeRename,
-      confirmNodeRename,
-      user,
-      formatShortDate,
-      handleHistory,
-      historyDialogVisible,
-      closeDialogHistory,
-      attachmentDialogVisible,
-      closeDialogAttachment,
-      attachments,
-      attachmentsColumns,
-      selectedAttachment,
-      onRowAttachmentClick,
-      insertDialogAttachment,
-      showSidebar,
-      sidebarWidth,
-      startResize,
-      onResize,
-      stopResize,
-      showAssistant,
-      isDark,
-      mobileMode,
-      // P4.4: `moveNoteTreeData` / `moveNoteSelectedKeys` / `moveNoteNodeMap` / `moveNoteTreeRef` /
-      // `moveNoteNodeSelected` are gone with the second copy of the tree (D-1). The dialog reads `treeData`
-      // and this one key.
-      moveTargetKey,
-      onMoveNoteSelect,
-    };
-  },
+/* 📌 P4.8 (docs/P4-PLAN.md §E.1): the keyboard, mounted ONCE. Called HERE - after the tree wiring's mount hook
+   has been registered and after every handler it reaches exists - so the `keydown` listener is attached
+   where it used to be attached (mounted hooks run in registration order) and the four deps are initialised
+   values, not thunks. The switch itself is unchanged: `Alt+N / D / R / X / C / V / W`, `F2`, the Alt-only
+   clipboard rule (G37) and the AltGr guard all live in that file. `handleCut` / `handleCopy` / `handlePaste` come
+   back out under their own names, because the menu thunks above name them and, since `P4.collapse-2g`, they are the
+   template's own bindings: there is no setup return block below this call any more. */
+const { handleCut, handleCopy, handlePaste } = useShortcuts({
+  newNote: handleNewNote,
+  deleteNote: handleDeleteNote,
+  renameNote: handleRenameNote,
+  saveNote: handleSaveNote,
 });
 </script>
 

@@ -54,9 +54,17 @@ const count = (source: string, needle: string) => source.split(needle).length - 
 /** The composable's CODE only - its header quotes the members it owns (G50), so the header is sliced off. */
 const modelBody = modelSource.slice(modelSource.indexOf('export function useBrowseModel'));
 
-/** The view's `return {...}` block: the exact place G39's `TS18004` fires in when a name is dropped. */
-const returnStart = browseSource.indexOf('    return {');
-const browseReturnBlock = browseSource.slice(returnStart, browseSource.indexOf('\n    };', returnStart));
+/** `P4.collapse-2g` RE-POINTS this pair (re-pointed, never deleted): the view's setup return block - the exact
+ *  place G39's `TS18004` used to fire when a name was dropped - is gone, because `<script setup>` hands every
+ *  top-level binding to the template by itself. What is read now is (a) the `<script setup>` body, for the count
+ *  that block is really gone, and (b) the view's own `<template>` block, which is where a name has to prove it is
+ *  still a binding (G50: the comments name the same members, the markup does not). */
+const scriptTagAt = browseSource.indexOf('<script setup lang="ts">');
+const browseScript = browseSource.slice(scriptTagAt, browseSource.indexOf('\n</script>', scriptTagAt));
+const browseTemplate = browseSource.slice(
+  browseSource.indexOf('<template>'),
+  browseSource.indexOf('</template>', browseSource.indexOf('<template>')),
+);
 
 /** The CALL, sliced out of the view (the view's comments name the same members, G50). Since `P4.collapse-2c` the
  *  call takes an argument, so it is sliced from its own opening line to its own closing `});`. */
@@ -68,8 +76,8 @@ const modelCall = browseSource.slice(
 /** The destructuring of the seven names the VIEW still binds - read out of the raw facade, not out of the
  *  `reactive` view (destructuring a reactive object hands out unwrapped values). */
 const modelDestructure = browseSource.slice(
-  browseSource.indexOf('const {\n      user,\n'),
-  browseSource.indexOf('} = browseModel;', browseSource.indexOf('const {\n      user,\n')),
+  browseSource.indexOf('const {\n  user,\n'),
+  browseSource.indexOf('} = browseModel;', browseSource.indexOf('const {\n  user,\n')),
 );
 
 const noteRow = (id = 'n-1'): Note => ({
@@ -284,7 +292,7 @@ describe('the shape of the move (G50: declaration-shaped and import-shaped needl
     expect(count(modelSource, "import type { Note } from '../../models/Note';")).toBe(1);
   });
 
-  it('the destructuring names all seven members, and the return block still lists the five it always listed (G39)', () => {
+  it("the destructuring names all seven members, and the five names the setup block used to list are bound in the view's own template (G39)", () => {
     for (const name of [
       'user,',
       'aboutDialogVisible,',
@@ -302,15 +310,18 @@ describe('the shape of the move (G50: declaration-shaped and import-shaped needl
     expect(count(browseSource, '} = browseModel;')).toBe(1);
     expect(count(browseSource, '} = model;')).toBe(0);
 
-    for (const entry of [
-      'user,',
-      'noteColumns,',
-      'aboutDialogVisible,',
-      'networkErrorDialogVisible,',
-      'networkErrorDialogMessage,',
-    ]) {
-      expect(browseReturnBlock.includes(entry), entry).toBe(true);
-    }
+    /* RE-POINTED by `P4.collapse-2g`, not deleted and not softened: there is no returned object left to read these
+       five names out of. `script setup` makes a top-level binding a template binding, so the same claim is now
+       pinned twice - once where the name is destructured (above) and once where the template reads it - and the
+       block itself is pinned ABSENT, which is what keeps G39's `TS18004` from being able to fire in this file. */
+    expect(count(browseScript, 'return {'), 'return {').toBe(0);
+    expect(count(browseSource, 'export default defineComponent({'), 'export default defineComponent({').toBe(0);
+    expect(count(browseTemplate, '<AboutDialog v-model="aboutDialogVisible" :user="user" />'), 'user').toBe(1);
+    expect(
+      count(browseTemplate, 'v-model="networkErrorDialogVisible" :message="networkErrorDialogMessage"'),
+      'the network-error pair',
+    ).toBe(1);
+    expect(count(browseTemplate, ':note-columns="noteColumns"'), 'noteColumns').toBe(2);
   });
 
   it('the template is untouched: the same two dialog bindings and the same table binding, fed from the model now', () => {
@@ -419,12 +430,21 @@ describe('the ten chrome names (D26 rule 2: the facade passes them on, it does n
     }
   });
 
-  it("the ten names left the view's `return {...}` block in the same commit that removed the bindings (G39)", () => {
+  it("the ten names left the view's binding surface in the same commit that removed the bindings, and the setup block that listed them is gone (G39)", () => {
+    /* RE-POINTED by `P4.collapse-2g`: these ten names used to be counted as entries of the setup return block -
+       `      ${name},` - and the block no longer exists. The claim survives in its two real halves: the ten are
+       handed to the facade, once each, in the CALL (sliced, because the view's comments name the same ten, G50),
+       they are NOT the view's own template bindings any more (they are `BrowseChrome.vue`'s), and the block that
+       once kept them in step with the markup answers 0 for `return {` - so `2c`'s rule (never move one half of the
+       pair without the other) is now enforced by the compiler instead of by a returned object. */
+    expect(count(browseScript, 'return {'), 'return {').toBe(0);
     for (const name of chromeNames) {
-      expect(count(browseReturnBlock, `      ${name},`), name).toBe(0);
+      expect(count(modelCall, `  ${name},`), name).toBe(1);
+      expect(count(browseTemplate, name), name).toBe(0);
     }
-    // ... and they are not gone from the app: they are read through the model, in the chrome.
-    expect(browseReturnBlock.includes('model,'), 'model,').toBe(true);
+    // ... and they are not gone from the app: they reach the chrome through the ONE model prop.
+    expect(count(browseTemplate, '<BrowseChrome :model="model" />'), 'the chrome tag').toBe(1);
+    expect(count(browseSource, 'const model = reactive(browseModel);'), 'the reactive view').toBe(1);
   });
 });
 

@@ -162,7 +162,12 @@ describe('the QTable selection', () => {
 
     // the handler the bindings name exists, is destructured from the composable, and is handed to the template
     expect(browseSource).toContain('const { onRowClick, onTableSelection } = useNoteRowSelection(');
-    expect(browseSource).toContain('      onTableSelection,\n');
+    /* RE-POINTED by `P4.collapse-2g`, not deleted and not softened: this half used to read `onTableSelection` out of
+       the setup return block (six spaces - the old `setup()` nesting). `<script setup>` returns nothing, so "handed
+       to the template" is now pinned at both ends of the hand-off: the top-level binding that makes it, and the two
+       live bindings both layouts pass (the very two D-5a landed, counted with `split`, G48). */
+    expect(occurrences(browseSource, 'onTableSelection } = useNoteRowSelection({')).toBe(1);
+    expect(occurrences(browseSource, '@row-click="onRowClick"')).toBe(2);
   });
 
   it('the two layouts still declare the same emits, so flipping the binding moved no contract', () => {
