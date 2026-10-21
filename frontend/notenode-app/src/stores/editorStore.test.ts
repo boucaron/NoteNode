@@ -9,6 +9,13 @@ import type { Note } from '../models/Note';
 import browseSource from '../views/BrowseView.vue?raw'; // P4 collapse (D24): the view is BrowseView.vue now
 import editorStoreSource from './editorStore?raw';
 import markdownEditorSource from '../features/editor/useMarkdownEditor?raw';
+/* P4.collapse-2h (docs/P4-PLAN.md sec E.1): the view's setup body - the call that reaches this store through
+   `useMarkdownEditor`, and every narration line that named the store - left `BrowseView.vue` for these two files.
+   The pins below follow them (RE-POINTED, never dropped, never softened), and the view keeps its 0-pins because the
+   point of this file is "the view is empty of the two refs" - a claim that is only true if the file the script
+   moved into is empty of them too. */
+import compositionSource from '../features/browse/useBrowseComposition?raw';
+import dialogViewsSource from '../features/browse/useBrowseDialogViews?raw';
 
 /*
  * P4.6 — the store `docs/P4-PLAN.md` §E.1 / `MASTER_PLAN.md` §8.1 name in the target tree.
@@ -115,10 +122,17 @@ describe('editorStore (the two values Browse.vue used to hold as local refs)', (
 });
 
 describe('the shape of the move (what a gate cannot see)', () => {
-  it('the two refs are gone from Browse.vue and live here instead', () => {
-    expect(browseSource).not.toContain('const currentNote = ref(');
-    expect(browseSource).not.toContain('const vditorContent = ref(');
-    expect(browseSource).toContain('src/stores/editorStore.ts');
+  it('the two refs are gone from Browse.vue - and gone from the two files its setup moved into', () => {
+    for (const source of [browseSource, compositionSource, dialogViewsSource]) {
+      expect(source).not.toContain('const currentNote = ref(');
+      expect(source).not.toContain('const vditorContent = ref(');
+    }
+    /* RE-POINTED by `P4.collapse-2h`, not dropped and not softened. Named honestly: this needle is the NARRATION
+       that travelled with the code it explains - in the 746-line tree it matched the view's own comment (the view
+       has never imported this store since `P4.6`), and it now matches the same sentence in the composition. The
+       IMPORT-shaped proof of the same fact is the line below, which was already the strong half of this pin. */
+    expect(compositionSource).toContain('src/stores/editorStore.ts');
+    expect(markdownEditorSource).toContain("import { useEditorStore } from '../../stores/editorStore';");
     expect(editorStoreSource).toContain("defineStore('editor'");
     expect(editorStoreSource).toContain('currentNote: null');
     expect(editorStoreSource).toContain("contentBaseline: ''");

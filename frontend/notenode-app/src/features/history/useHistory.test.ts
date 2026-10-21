@@ -28,6 +28,13 @@ import browseSource from '../../views/BrowseView.vue?raw'; // P4 collapse (D24):
 // counts are taken on that file's `<template>` slice (G50: that header names the owners it reaches and the openers
 // it must NOT see).
 import otherDialogsSource from '../../components/BrowseOtherDialogs.vue?raw';
+// Re-pointed by `P4.collapse-2h` (docs/P4-PLAN.md sec E.1): the CALL of this composable left BrowseView.vue's setup
+// body for src/features/browse/useBrowseDialogViews.ts (the dialog half), which is reached through
+// src/features/browse/useBrowseComposition.ts. Both are read below: the dialog half because the import / the call /
+// the destructure live there now, the composition because every 0-pin must prove it picked up neither the call nor a
+// lifecycle hook. RE-POINTED, never dropped, never softened - the view keeps a 0 for what left it.
+import compositionSource from '../browse/useBrowseComposition?raw';
+import dialogViewsSource from '../browse/useBrowseDialogViews?raw';
 
 /*
  * P4.7 — why this file exists, and on which rung each claim stands (gotcha **G46**).
@@ -207,19 +214,38 @@ describe('useHistory (the half Browse.vue kept): when the history dialog may ope
     expect(logs).toHaveLength(2);
   });
 
-  it('the view still wires it under the names its template binds (G39 TS18004, re-pointed by P4.collapse-2g + 2f)', () => {
-    expect(browseSource).toContain("import { useHistory } from '../features/history/useHistory';");
-    expect(browseSource).toContain('= useHistory({ selectedNote });');
+  it('it is wired under the names the markup binds - since `2h` by the dialog half, not by the view (G39)', () => {
+    /* RE-POINTED by `P4.collapse-2h`, not deleted and not softened. Two spellings of the SAME import are counted so
+       the move cannot hide behind a folder change: the OLD depth (`'../features/history/useHistory'`, what a file in
+       src/views/ needed) answers 0 in all three files now, and the NEW depth (`'../history/useHistory'`, what a file
+       in src/features/browse/ needs) answers exactly 1 in the dialog half and 0 in the other two. The call keeps its
+       exact one-line spelling and its 1 - in the file that writes it - and the view keeps the 0 that says it is empty
+       of it. What the VIEW still owns unchanged is the markup: two `@history` bindings, one per layout. */
+    for (const source of [browseSource, compositionSource, dialogViewsSource]) {
+      expect(count(source, "import { useHistory } from '../features/history/useHistory';"), 'old-depth import').toBe(0);
+      expect(count(source, 'const closeDialogHistory = '), 'the dead close handler').toBe(0);
+    }
+    expect(count(dialogViewsSource, "import { useHistory } from '../history/useHistory';")).toBe(1);
+    expect(count(browseSource, "import { useHistory } from '../history/useHistory';")).toBe(0);
+    expect(count(compositionSource, "import { useHistory } from '../history/useHistory';")).toBe(0);
+    expect(dialogViewsSource).toContain('= useHistory({ selectedNote });');
+    expect(browseSource).not.toContain('= useHistory({ selectedNote });');
 
     /* RE-POINTED by `P4.collapse-2g`, not deleted and not softened. Two of these three names were read as ENTRIES
        of the setup return block and the third was the block's dead half. `2g` deleted that block, so each name is
-       pinned where it actually lives now: the two the view really uses are ONE top-level destructuring and are read
+       pinned where it actually lives now: the two the caller really uses are ONE top-level destructuring and are read
        in the markup; the third (`closeDialogHistory`, listed by the block but reached by no binding in this template
-       - the dialog carries its own close handler) left with the block. It is pinned as a DECLARATION the view no
-       longer has and as one the feature still owns: dead code moved, nothing fixed (D18). */
+       - the dialog carries its own close handler) left with the block. It is pinned as a DECLARATION no caller file
+       has and as one the feature still owns: dead code moved, nothing fixed (D18). */
+    expect(
+      count(dialogViewsSource, 'const { historyDialogVisible, handleHistory } = useHistory({ selectedNote });'),
+    ).toBe(1);
     expect(count(browseSource, 'const { historyDialogVisible, handleHistory } = useHistory({ selectedNote });')).toBe(
-      1,
+      0,
     );
+    expect(
+      count(compositionSource, 'const { historyDialogVisible, handleHistory } = useHistory({ selectedNote });'),
+    ).toBe(0);
     expect(count(browseSource, '@history="handleHistory"')).toBe(2);
     /* RE-POINTED by `P4.collapse-2f`, not deleted and not softened: the History dialog is still fed this
        composable's `historyDialogVisible`, but the markup that reads it left the view for
@@ -584,6 +610,8 @@ describe('D-13 (the history selection): a row click and a checkbox tick converge
     // bare `notesStore` / `v-model:selected` needle counts the EXPLANATION instead of the code (the trap that bit
     // the first version of these pins — G36's family).
     expect(count(browseSource, 'onHistorySelected')).toBe(0);
+    expect(count(compositionSource, 'onHistorySelected')).toBe(0);
+    expect(count(dialogViewsSource, 'onHistorySelected')).toBe(0);
     expect(count(historyPanelSource, "from '../../stores/")).toBe(0);
   });
 });

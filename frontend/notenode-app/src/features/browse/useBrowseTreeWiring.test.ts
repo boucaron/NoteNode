@@ -13,6 +13,12 @@ import type { NoteNode } from '../../models/NoteNode';
 // and only source text answers it.
 import browseSource from '../../views/BrowseView.vue?raw';
 import wiringSource from './useBrowseTreeWiring?raw';
+/* P4.collapse-2h (docs/P4-PLAN.md sec E.1): the CALL of this composable, its deps and its four-name destructuring
+   left the view with the rest of the setup body - they are in the composition now, so every call-shaped slice below
+   is cut from it. RE-POINTED, never dropped, never softened; the view-side 0-pins stay where the claim is "the view
+   is empty of it". G52 is why these slices now refuse to build one from a -1 index. */
+import compositionSource from './useBrowseComposition?raw';
+import dialogViewsSource from './useBrowseDialogViews?raw';
 
 /*
  * P4.collapse-2a (docs/P4-PLAN.md §E.1 "final, parts 2+") — the tree/notes JOIN, driven.
@@ -154,8 +160,19 @@ const wiringBody = wiringSource.slice(wiringSource.indexOf('export function useB
  *  is absent) and the destructuring line the names now have to live on. */
 const scriptTagAt = browseSource.indexOf('<script setup lang="ts">');
 const browseScript = browseSource.slice(scriptTagAt, browseSource.indexOf('\n</script>', scriptTagAt));
-const wiringEnd = browseSource.indexOf('} = useBrowseTreeWiring({');
-const wiringDestructure = browseSource.slice(browseSource.lastIndexOf('const {', wiringEnd), wiringEnd);
+/* G52 defense, named because this exact shape is what once passed four assertions against an empty string: a slice
+   built from an index of -1 is silent. `P4.collapse-2h` moves the anchor to the composition, and the anchor now
+   THROWS if it is missing. */
+const at = (source: string, needle: string, from = 0) => {
+  const index = source.indexOf(needle, from);
+  if (index < 0) throw new Error(`no anchor ${JSON.stringify(needle)}`);
+  return index;
+};
+const wiringEnd = at(compositionSource, '} = useBrowseTreeWiring({');
+const wiringDestructure = compositionSource.slice(
+  at(compositionSource, 'const { handleRefresh, onNodeSelect, onMoveNoteSelect, findAndSelectNode } = '),
+  wiringEnd,
+);
 
 let warn: Mock;
 let error: Mock;
@@ -365,48 +382,84 @@ describe('the move, pinned as a move (G39 / G50)', () => {
     'const findAndSelectNode = async (nodeKey: string, noteKey: string) => {',
   ];
 
-  it.each(declarations)('the view declares none of the moved handlers: %s', (needle) => {
+  it.each(declarations)('no file left standing declares the moved handler: %s', (needle) => {
+    // The view has been empty of them since `2a`; `2h` adds the two files the view's script moved into to the same
+    // claim, so "the handlers live in the wiring composable" cannot be re-hiding one of them there.
     expect(count(browseSource, needle)).toBe(0);
+    expect(count(compositionSource, needle)).toBe(0);
+    expect(count(dialogViewsSource, needle)).toBe(0);
     expect(count(wiringBody, needle)).toBe(1);
   });
 
-  it('the view calls the wiring composable exactly once and hands it the row path it needs', () => {
-    expect(count(browseSource, 'useBrowseTreeWiring({')).toBe(1);
-    expect(count(browseSource, "from '../features/browse/useBrowseTreeWiring'")).toBe(1);
+  it('the composition calls the wiring composable exactly once and hands it the row path it needs', () => {
+    /* RE-POINTED by `P4.collapse-2h`: the call moved one directory down with the setup body, so the import-shaped
+       needle re-spells itself to `./useBrowseTreeWiring` - the claim (one import, one call) is unchanged and the
+       view answers 0 for both spellings. */
+    expect(count(compositionSource, 'useBrowseTreeWiring({')).toBe(1);
+    expect(count(compositionSource, "from './useBrowseTreeWiring'")).toBe(1);
+    for (const source of [browseSource, dialogViewsSource]) {
+      expect(count(source, 'useBrowseTreeWiring({'), 'no call here').toBe(0);
+      expect(count(source, "from '../features/browse/useBrowseTreeWiring'"), 'no import here').toBe(0);
+      expect(count(source, "from './useBrowseTreeWiring'"), 'no import here either').toBe(0);
+    }
 
-    // The CALL - sliced out of the view, because the view's comments name the same handlers (G50). The row path
-    // is one of its deps: `findAndSelectNode` calls it directly.
-    const callStart = browseSource.indexOf('useBrowseTreeWiring({');
-    const wiringCall = browseSource.slice(callStart, browseSource.indexOf('});', callStart));
+    // The CALL - sliced out of the file that makes it, because that file's comments name the same handlers (G50).
+    // The row path is one of its deps: `findAndSelectNode` calls it directly.
+    const callStart = at(compositionSource, 'useBrowseTreeWiring({');
+    const wiringCall = compositionSource.slice(callStart, at(compositionSource, '});', callStart));
     expect(count(wiringCall, 'onRowClick,')).toBe(1);
 
     // the request modules and the Notify import left with the handlers that used them (import-shaped needles:
-    // the view's comments still NAME `NodeService` / `Notify` while explaining what left, G50)
-    expect(count(browseSource, "from '../api/endpoints/")).toBe(0);
-    expect(count(browseSource, 'import { Notify }')).toBe(0);
+    // the view's comments still NAME `NodeService` / `Notify` while explaining what left, G50) - and `2h` extends
+    // the same claim to the two files the script moved into, so no request can hide in the new browse wiring
+    for (const source of [browseSource, compositionSource, dialogViewsSource]) {
+      expect(count(source, "from '../api/endpoints/"), 'no endpoint import here').toBe(0);
+      expect(count(source, "from '../../api/endpoints/"), 'no endpoint import here').toBe(0);
+      expect(count(source, 'import { Notify }'), 'no Notify import here').toBe(0);
+    }
   });
 
-  it('every name the setup block used to list is still a name the view destructures, and the block is gone (G39 TS18004)', () => {
-    /* RE-POINTED by `P4.collapse-2g`, not deleted and not softened: the four names were counted as ENTRIES of the
-       returned object. There is no returned object, so the same claim is read where a name is actually bound now -
-       the destructuring, sliced out of the view (the view's comments name the same handlers, G50) - and the block
-       that used to keep the two halves in step is pinned ABSENT, which is why `TS18004` can no longer fire here. */
+  it('every name the setup block used to list is still a name the composition destructures, and the block is gone (G39 TS18004)', () => {
+    /* RE-POINTED by `P4.collapse-2g`, then by `P4.collapse-2h`, not deleted and not softened: the four names were
+       counted as ENTRIES of the returned object. There is no returned object, so the same claim is read where a name
+       is actually bound now - the destructuring of `useBrowseTreeWiring`'s result, which `2h` moved to the
+       composition - and the block that used to keep the two halves in step is pinned ABSENT, which is why
+       `TS18004` can no longer fire here. */
     expect(count(browseScript, 'return {'), 'return {').toBe(0);
     for (const entry of ['handleRefresh,', 'onNodeSelect,', 'onMoveNoteSelect,']) {
       expect(count(wiringDestructure, entry), entry).toBe(1);
     }
     expect(
       count(
-        browseSource,
+        compositionSource,
         'const { handleRefresh, onNodeSelect, onMoveNoteSelect, findAndSelectNode } = useBrowseTreeWiring({',
       ),
     ).toBe(1);
+    for (const source of [browseSource, dialogViewsSource]) {
+      expect(
+        count(source, 'const { handleRefresh, onNodeSelect, onMoveNoteSelect, findAndSelectNode } = '),
+        'no such destructure here',
+      ).toBe(0);
+    }
+    // The view's own script binds the ONE wiring name its markup uses (`onNodeSelect`, handed up by both layouts)
+    // and none of the other three: they are wiring, not markup.
+    expect(count(browseScript, 'onNodeSelect,')).toBe(1);
+    for (const name of ['handleRefresh,', 'onMoveNoteSelect,', 'findAndSelectNode,']) {
+      expect(count(browseScript, name), name).toBe(0);
+    }
     // The loader the old block also listed was never a template binding: it left with the block (dead code left,
     // nothing fixed, D18) while the composable still declares it - so it is pinned as a DECLARATION the view does
     // not destructure, not as a name wiped from the app.
     expect(count(browseSource, 'const { handleRefresh, loadNodeNodes')).toBe(0);
+    expect(count(compositionSource, 'const { handleRefresh, loadNodeNodes')).toBe(0);
     expect(count(wiringBody, 'const loadNodeNodes = async () => {')).toBe(1);
-    expect(count(browseSource, 'findAndSelectNode,')).toBe(1); // the note dialogs' dep, not a return entry
+    /* RE-POINTED by `P4.collapse-2h`: the ONE comma-ended spelling is the note composers' dep, spelled inside the
+       composition's call to the dialog half. G54 named: the composition's own wiring destructure spells the same
+       name as `findAndSelectNode }` - no comma - which is what keeps this count at 1, and the dialog half spells it
+       twice (its deps destructure + the composers' dep), which is what the 2 names. */
+    expect(count(compositionSource, 'findAndSelectNode,')).toBe(1);
+    expect(count(browseSource, 'findAndSelectNode,')).toBe(0);
+    expect(count(dialogViewsSource, 'findAndSelectNode,')).toBe(2);
   });
 
   it('the new file owns the mount hook and no component of its own', () => {

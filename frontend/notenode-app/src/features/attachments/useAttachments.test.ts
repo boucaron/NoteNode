@@ -10,6 +10,12 @@ import type { NoteAttachment } from '../../models/NoteAttachment';
 import attachmentsSource from './useAttachments?raw';
 import attachmentDialogSource from './AttachmentDialog.vue?raw';
 import browseSource from '../../views/BrowseView.vue?raw'; // P4 collapse (D24): the view is BrowseView.vue now
+/* P4.collapse-2h (docs/P4-PLAN.md sec E.1): the `useAttachments` CALL and its eight-name destructuring left the view
+   with the rest of its setup body - the call is in src/features/browse/useBrowseDialogViews.ts now and the one
+   `showAttachments` thunk that points at it is in src/features/browse/useBrowseComposition.ts. RE-POINTED, never
+   dropped, never softened; the view keeps its 0-pins, now joined by the composition's. */
+import compositionSource from '../browse/useBrowseComposition?raw';
+import dialogViewsSource from '../browse/useBrowseDialogViews?raw';
 // Re-pointed by P4.collapse-2f (docs/P4-PLAN.md sec E.1, decision D-17): the AttachmentDialog markup left
 // BrowseView.vue for src/components/BrowseOtherDialogs.vue, the one component that imports and renders it now. Its
 // counts are taken on that file's `<template>` slice - its header NAMES the openers the moved markup does not bind,
@@ -364,34 +370,54 @@ describe('the move, as source text (G48: counted with split, never new RegExp)',
     }
   });
 
-  it('Browse.vue emptied its attachment half and re-points at the feature (G39’s TS18004 trap avoided)', () => {
+  it('the attachment half left the view entirely - the call sits in the dialog half now (G39 TS18004 avoided)', () => {
     const ATTACHMENT_IMPORT = "import AttachmentDialog from '../features/attachments/AttachmentDialog.vue';";
     const browseTemplate = templateBlock(browseSource);
     const otherTemplate = templateBlock(otherDialogsSource);
 
-    expect(browseSource).toContain("import { useAttachments } from '../features/attachments/useAttachments';");
+    /* RE-POINTED by `P4.collapse-2h`, not deleted and not softened: the feature import moved one level DOWN with the
+       call (the dialog half lives in `features/browse/`), so the import-shaped needle re-spells itself to the new
+       relative path - the claim is unchanged (exactly one import of this feature app-wide) and the OLD spelling now
+       answers 0 everywhere, which is what keeps it from reading as a second import site. */
+    expect(count(dialogViewsSource, "import { useAttachments } from '../attachments/useAttachments';")).toBe(1);
+    for (const source of [browseSource, compositionSource, otherDialogsSource]) {
+      expect(
+        count(source, "import { useAttachments } from '../features/attachments/useAttachments';"),
+        'old spelling',
+      ).toBe(0);
+      expect(count(source, "import { useAttachments } from '../attachments/useAttachments';"), 'new spelling').toBe(0);
+    }
     /* RE-POINTED by `P4.collapse-2f`, not deleted and not softened: the dialog's import travelled with the markup it
        typed. The view imports no dialog component any more and BrowseOtherDialogs.vue is the one file that imports
        and renders AttachmentDialog - the same import-side effect `P4.collapse-2c` recorded for MenuList / SearchBar
        moving into BrowseChrome.vue. The feature folder is unchanged: the markup moved one level up, the file did not
-       move at all. */
-    expect(count(browseSource, ATTACHMENT_IMPORT)).toBe(0);
-    expect(count(otherDialogsSource, ATTACHMENT_IMPORT)).toBe(1);
-    expect(browseSource).not.toContain('../components/AttachmentDialog');
-    expect(browseSource).not.toContain('const attachments = ref(');
-    expect(browseSource).not.toContain('const attachmentsColumns = ref(');
-    expect(browseSource).not.toContain('const selectedAttachment = ref(');
-    expect(browseSource).not.toContain('import { AttachmentService ');
-    expect(browseSource).not.toContain('models/NoteAttachment');
-    // three `showAttachmentDialog` strings are left in the view and only one of them is code: the `showAttachments`
-    // thunk, the destructure, and the comment that explains the thunk (the P4.1 idiom) — so the needle is the
-    // call shape, not the name (G36)
-    expect(count(browseSource, 'showAttachments: () => showAttachmentDialog(),')).toBe(1);
-    expect(browseSource).toContain('showAttachmentDialog,');
+       move at all. `2h` adds the two new browse files to the same claim: neither imports a dialog component. */
+    for (const source of [browseSource, compositionSource, dialogViewsSource]) {
+      expect(count(source, ATTACHMENT_IMPORT), 'no dialog import here').toBe(0);
+      expect(source).not.toContain('../components/AttachmentDialog');
+      expect(source).not.toContain('const attachments = ref(');
+      expect(source).not.toContain('const attachmentsColumns = ref(');
+      expect(source).not.toContain('const selectedAttachment = ref(');
+      expect(source).not.toContain('import { AttachmentService ');
+      expect(source).not.toContain('models/NoteAttachment');
+    }
+    // three `showAttachmentDialog` strings used to sit in the view and only one of them was code: the `showAttachments`
+    // thunk, the destructure, and the comment that explains the thunk (the P4.1 idiom) - so the needle is the
+    // call shape, not the name (G36). `2h` splits those two code sites across the two new files: the THUNK is the
+    // composition's (it is a `useMarkdownEditor` dep), the DESTRUCTURE is the dialog half's.
+    expect(count(compositionSource, 'showAttachments: () => showAttachmentDialog(),')).toBe(1);
+    for (const source of [browseSource, dialogViewsSource]) {
+      expect(count(source, 'showAttachments: () => showAttachmentDialog(),'), 'no thunk here').toBe(0);
+    }
+    expect(count(compositionSource, 'showAttachmentDialog,')).toBe(1); // the composition's destructure of the half
+    expect(count(dialogViewsSource, 'showAttachmentDialog,')).toBe(2); // its own destructure + its return bundle
+    expect(browseSource).not.toContain('showAttachmentDialog,');
 
-    // every name the feature hands out is still destructured IN THE VIEW - seven `name,` needles stay here: openers
-    // and wiring are the view's, only the markup moved (D-17: this component is fed 14 members and
-    // `showAttachmentDialog` is NOT one of them)
+    /* every name the feature hands out is still destructured, IN FULL, by the file that calls it - seven `name,`
+       needles, each now counting BOTH hand-offs the dialog half makes (the destructure, and the member line that
+       hands the name to the 14-member view `2d`-`2f` built). The composition and the view answer 0: openers and
+       wiring stay above the renderers (D-17: this component is fed 14 members and `showAttachmentDialog` is NOT one
+       of them), and `2h` moved the destructure without dropping a single name - which is exactly what G39 traps. */
     for (const returned of [
       'attachmentDialogVisible,',
       'closeDialogAttachment,',
@@ -401,7 +427,11 @@ describe('the move, as source text (G48: counted with split, never new RegExp)',
       'onRowAttachmentClick,',
       'insertDialogAttachment,',
     ]) {
-      expect(browseSource, returned).toContain(returned);
+      expect(dialogViewsSource, returned).toContain(returned);
+      expect(count(dialogViewsSource, returned), returned).toBe(2);
+      for (const source of [browseSource, compositionSource]) {
+        expect(count(source, returned), returned).toBe(0);
+      }
     }
 
     /* The dialog's bindings are unchanged - same props, same emits, same v-model on the selection - and RE-POINTED

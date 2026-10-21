@@ -8,6 +8,11 @@ import type { Note } from '../models/Note';
 import browseSource from '../views/BrowseView.vue?raw'; // P4 collapse (D24): the view is BrowseView.vue now
 import desktopLayoutSource from '../components/DesktopLayout.vue?raw';
 import mobileLayoutSource from '../components/MobileLayout.vue?raw';
+/* P4.collapse-2h (docs/P4-PLAN.md sec E.1): the destructure that makes `onRowClick` / `onTableSelection` names
+   left the view with the rest of its setup body - it is in `src/features/browse/useBrowseComposition.ts` now, and
+   the view still owns the two TEMPLATE bindings this pin counts. */
+import compositionSource from '../features/browse/useBrowseComposition?raw';
+import dialogViewsSource from '../features/browse/useBrowseDialogViews?raw';
 
 /*
  * P4.4 (docs/P4-PLAN.md §E.1: "Half of D-5: the two `@update:selectedNote` bindings and `selectedNote` land
@@ -161,12 +166,22 @@ describe('the QTable selection', () => {
     expect(occurrences(browseSource, oldDirectWrite)).toBe(0); // the assignment D-5a replaced is gone
 
     // the handler the bindings name exists, is destructured from the composable, and is handed to the template
-    expect(browseSource).toContain('const { onRowClick, onTableSelection } = useNoteRowSelection(');
+    /* RE-POINTED by `P4.collapse-2h`, not deleted and not softened: `2h` moved the destructure out of the view, so
+       the SAME two spelling-specific needles (`const { ... } = useNoteRowSelection(` and the `} = ...({` tail) are
+       counted on the composition - each answers exactly 1 - and the view and the dialog half answer 0 for both.
+       The view's own half of the chain stays where it always was: the two live bindings its template carries. */
+    expect(compositionSource).toContain('const { onRowClick, onTableSelection } = useNoteRowSelection(');
+    expect(occurrences(compositionSource, 'onTableSelection } = useNoteRowSelection({')).toBe(1);
+    for (const source of [browseSource, dialogViewsSource]) {
+      expect(occurrences(source, 'useNoteRowSelection('), 'no row-selection call here').toBe(0);
+      expect(occurrences(source, 'const { onRowClick, onTableSelection } = ')).toBe(0);
+    }
     /* RE-POINTED by `P4.collapse-2g`, not deleted and not softened: this half used to read `onTableSelection` out of
        the setup return block (six spaces - the old `setup()` nesting). `<script setup>` returns nothing, so "handed
        to the template" is now pinned at both ends of the hand-off: the top-level binding that makes it, and the two
        live bindings both layouts pass (the very two D-5a landed, counted with `split`, G48). */
-    expect(occurrences(browseSource, 'onTableSelection } = useNoteRowSelection({')).toBe(1);
+    expect(occurrences(browseSource, 'onTableSelection } = useNoteRowSelection({')).toBe(0);
+    expect(occurrences(browseSource, 'onTableSelection,')).toBe(1); // the view's own destructure of the composition
     expect(occurrences(browseSource, '@row-click="onRowClick"')).toBe(2);
   });
 

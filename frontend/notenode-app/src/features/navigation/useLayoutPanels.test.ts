@@ -17,6 +17,13 @@ import {
 // the file P4.2 emptied and the file that now owns the flag IS the evidence. No `node:fs` - this
 // project has no @types/node.
 import browseSource from '../../views/BrowseView.vue?raw'; // P4 collapse (D24): the view is BrowseView.vue now
+/* P4.collapse-2h (docs/P4-PLAN.md sec E.1): the `useLayoutPanels` call, its fourteen-name destructuring and the
+   `setEditorTheme` thunk it is handed left the view with the rest of the setup body - the composition owns them now,
+   and `useQuasar` travelled with them. RE-POINTED, never dropped, never softened; the view-side 0-pins stay, and the
+   declaration negatives are extended to BOTH new files so "the view declares none of it" cannot survive by moving
+   the declaration one file down. */
+import compositionSource from '../browse/useBrowseComposition?raw';
+import dialogViewsSource from '../browse/useBrowseDialogViews?raw';
 import uiStoreSource from '../../stores/uiStore?raw';
 import historyDialogSource from '../../features/history/HistoryDialog.vue?raw';
 import layoutPanelsSource from './useLayoutPanels?raw';
@@ -184,12 +191,27 @@ describe('the shape of the move (what a gate cannot see)', () => {
       'const applyFontSize = ',
     ]) {
       expect(browseSource).not.toContain(declaration);
+      expect(compositionSource).not.toContain(declaration);
+      expect(dialogViewsSource).not.toContain(declaration);
     }
+    // G54, named: the composition DESTRUCTURES fourteen of these names (two-space-then-`const {`), which is a
+    // different spelling from the `const NAME = ` the loop above counts - so the 0s it answers are a fact, not a
+    // shadow of its own destructure.
+    expect(count(compositionSource, '} = useLayoutPanels({')).toBe(1);
+    expect(count(dialogViewsSource, '} = useLayoutPanels({')).toBe(0);
   });
 
-  it('Browse.vue builds it through the composable and still hands the same names to its template', () => {
-    expect(browseSource).toContain('useLayoutPanels({');
-    expect(browseSource).toContain('} = useLayoutPanels({');
+  it('the composition builds it and the view still hands the same names to its template', () => {
+    /* RE-POINTED by `P4.collapse-2h`: the call and its destructure left the view - the view's whole script is one
+       composable call now - so both call-shaped needles count 1 in the composition and 0 in the view and in the
+       dialog half, which is the point `P4.2` made when it pinned "built through the composable, not declared
+       here": the name is still declared in exactly ONE place (`useLayoutPanels.ts`) and destructured in exactly one
+       place (the composition). */
+    expect(compositionSource).toContain('useLayoutPanels({');
+    expect(compositionSource).toContain('} = useLayoutPanels({');
+    for (const source of [browseSource, dialogViewsSource]) {
+      expect(count(source, 'useLayoutPanels({'), 'no call here').toBe(0);
+    }
 
     // the template bindings P4.2 was not allowed to change. RE-POINTED by P4.collapse-2c, never dropped and never
     // softened: the chrome left the view for src/components/BrowseChrome.vue, so the five chrome-side bindings are
@@ -266,8 +288,10 @@ describe('the shape of the move (what a gate cannot see)', () => {
      once built into a RegExp. */
   const count = (source: string, needle: string) => source.split(needle).length - 1;
 
-  const quasarImportLine = (source: string) =>
-    (scriptBlock(source).match(/import \{[^}]*\} from 'quasar';/) ?? [''])[0];
+  /* `P4.collapse-2h` removed the helper this file used to carry here (`quasarImportLine`, a slice-then-match over
+     the script block): its two assertions now run on the composition, which is where the import line lives, and
+     they build their one line inside the test below. A helper nothing calls is not a harmless leftover - it is a
+     lint error and a typecheck error - so it leaves in the commit that stopped using it. */
 
   it("the day/night theme calls and the document side effects left Browse.vue's script", () => {
     const script = scriptBlock(browseSource);
@@ -286,8 +310,18 @@ describe('the shape of the move (what a gate cannot see)', () => {
     expect(script).not.toContain('classList');
 
     // the Quasar import line lost Dark and kept useQuasar ($q is still needed: three $q.dialog calls)
-    expect(quasarImportLine(browseSource)).not.toContain('Dark');
-    expect(quasarImportLine(browseSource)).toContain('useQuasar');
+    /* RE-POINTED by `P4.collapse-2h`, not softened and not widened into a vacuity: the VIEW now has NO quasar import
+       line at all, which is pinned as a COUNT (0 lines) rather than as a `not.toContain` on an empty slice - the
+       shape G52's mirror case warns about. The line itself travelled to the composition, and there the two original
+       assertions (lost `Dark`, kept `useQuasar`) are re-taken verbatim on exactly one line. */
+    const quasarLine = (source: string) => (source.match(/^import \{[^}]*\} from 'quasar';$/m) ?? [''])[0];
+
+    expect(count(scriptBlock(browseSource), "} from 'quasar';")).toBe(0);
+    expect(count(browseSource, "from 'quasar';")).toBe(0);
+    expect(count(compositionSource, "} from 'quasar';")).toBe(1);
+    expect(quasarLine(compositionSource)).not.toContain('Dark');
+    expect(quasarLine(compositionSource)).toContain('useQuasar');
+    expect(quasarLine(dialogViewsSource)).toBe('');
   });
 
   it('...and arrived in useLayoutPanels, which also removes its own listeners on unmount', () => {

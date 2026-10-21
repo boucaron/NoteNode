@@ -13,6 +13,12 @@ import noteEditHalfSource from './useNoteRenameAndMoveDialogs?raw';
 import noteRowSetHalfSource from './useNoteNewAndDeleteDialogs?raw';
 import noteRowSelectionSource from './useNoteRowSelection?raw';
 import guardSource from './useUnsavedChangesGuard?raw';
+// P4.collapse-2h: the view's setup - the one place this guard was BUILT - moved down into
+// src/features/browse/useBrowseComposition.ts, and the note composers it fed moved with it to
+// src/features/browse/useBrowseDialogViews.ts. Both are counted here now: the composition is the new call site and
+// the dialog half is the new home of the composers, so both answer for the copy and for the build.
+import compositionSource from '../browse/useBrowseComposition?raw';
+import dialogViewsSource from '../browse/useBrowseDialogViews?raw';
 
 /*
  * P4.5 — why this test exists.
@@ -242,15 +248,30 @@ describe('one copy, three call sites (the D-5 root cause, pinned as source text)
       ['features/note/useNoteRenameAndMoveDialogs.ts', noteEditHalfSource],
       ['features/note/useNoteNewAndDeleteDialogs.ts', noteRowSetHalfSource],
       ['features/note/useNoteRowSelection.ts', noteRowSelectionSource],
+      // `P4.collapse-2h`, MEASURED first (both spellings, git-ignored logs/measure_2h_needles.py): the composition
+      // holds the one BUILD of the guard and the dialog half holds the composers that receive it, and neither
+      // carries a copy - the unsaved-changes sentence answers 0 in the view, the composition and the dialog half
+      // alike. The words of the dialog TITLE answer 1 in the composition, for the narration comment that travelled
+      // with the guard call, which is exactly why the needle here is the sentence and not the title.
+      ['features/browse/useBrowseComposition.ts', compositionSource],
+      ['features/browse/useBrowseDialogViews.ts', dialogViewsSource],
     ] as const) {
       expect(source, name).not.toContain(DIALOG_MESSAGE);
     }
   });
 
   it('the three call sites now ask for the same guard', () => {
-    // Browse.vue builds the one guard and hands it to the row path, the note dialogs and the search feature.
-    expect(browseSource).toContain('useUnsavedChangesGuard({ $q, hasContentChanged })');
-    expect(browseSource).toContain('const { guard } = useUnsavedChangesGuard');
+    // Browse.vue built the one guard and handed it to the row path, the note dialogs and the search feature.
+    // `P4.collapse-2h` moved that build one file down, verbatim, into the composition that now owns what used to be
+    // the view's setup: measured 1 in the composition / 0 in the view / 0 in the dialog half for BOTH spellings
+    // (logs/measure_2h_needles.py). The view-side 0 is kept as extra evidence that the move left nothing behind,
+    // and the dialog half answers 0 because it receives the guard as a typed dep and never builds one.
+    expect(compositionSource).toContain('useUnsavedChangesGuard({ $q, hasContentChanged })');
+    expect(compositionSource).toContain('const { guard } = useUnsavedChangesGuard');
+    expect(browseSource).not.toContain('useUnsavedChangesGuard({ $q, hasContentChanged })');
+    expect(browseSource).not.toContain('const { guard } = useUnsavedChangesGuard');
+    expect(dialogViewsSource).not.toContain('useUnsavedChangesGuard({ $q, hasContentChanged })');
+    expect(dialogViewsSource).not.toContain('const { guard } = useUnsavedChangesGuard');
     expect(noteRowSelectionSource).toContain('guard: UnsavedChangesGuard');
     expect(noteDialogsSource).toContain('guard: UnsavedChangesGuard');
     expect(noteEditHalfSource).toContain('guard: UnsavedChangesGuard');
@@ -274,6 +295,10 @@ describe('one copy, three call sites (the D-5 root cause, pinned as source text)
     expect(noteRowSetHalfSource).not.toContain('$q.dialog(');
     expect(noteRowSelectionSource).not.toContain('$q.dialog(');
     expect(useSearchSource).not.toContain('$q.dialog(');
+    // `P4.collapse-2h`: the two new browse files join the negative list (measured 0 / 0) - the composition calls
+    // the one guard, the dialog half only receives it as a dep
+    expect(compositionSource).not.toContain('$q.dialog(');
+    expect(dialogViewsSource).not.toContain('$q.dialog(');
     expect([...guardSource.matchAll(/\$q\.dialog\(/g)]).toHaveLength(1);
   });
 });

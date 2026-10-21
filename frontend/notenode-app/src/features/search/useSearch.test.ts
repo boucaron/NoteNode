@@ -21,6 +21,13 @@ import searchBarSource from '../../components/SearchBar.vue?raw';
 // markup that BINDS it left BrowseView.vue for src/components/BrowseChrome.vue, so the five bindings are read
 // there now, in the `model.x` spelling decision D26 option 1 gave them.
 import chromeSource from '../../components/BrowseChrome.vue?raw';
+// Re-pointed by `P4.collapse-2h` (docs/P4-PLAN.md sec E.1): the CALL of this composable left BrowseView.vue's setup
+// body for src/features/browse/useBrowseComposition.ts. The declarations this file pins absent from the view are
+// therefore pinned absent from BOTH files the setup moved into - otherwise "the view is empty of it" would survive a
+// move - and the one member the caller supplies as a thunk (`selectNodeKey`, D-9's single key writer) is read where
+// it is written now.
+import compositionSource from '../browse/useBrowseComposition?raw';
+import dialogViewsSource from '../browse/useBrowseDialogViews?raw';
 import useSearchSource from './useSearch?raw';
 import noteServiceSource from '../../api/endpoints/noteService?raw';
 import type { Note } from '../../models/Note';
@@ -739,8 +746,8 @@ describe('what D-8 was: the node load an FTS pick starts really does clear the s
   });
 });
 
-describe('what P4.3 moved is gone from Browse.vue, and what the template binds did not move', () => {
-  it('the view no longer declares any moved member', () => {
+describe('what P4.3 moved is gone from the caller files, and what the template binds did not move', () => {
+  it('no caller file declares any moved member - view, composition, dialog half', () => {
     for (const declaration of [
       'const searchQuery = ref(',
       'const filteredNotesSearch = ref(',
@@ -757,7 +764,11 @@ describe('what P4.3 moved is gone from Browse.vue, and what the template binds d
       "const searchUrl = '/api/notes/search';",
       'axios.get(searchUrl',
     ]) {
-      expect(browseSource).not.toContain(declaration);
+      /* `P4.collapse-2h` extended the set to the two files the view's setup body moved into: a negative that only
+         reads the old folder cannot tell an empty file from a declaration that moved one file down. */
+      for (const source of [browseSource, compositionSource, dialogViewsSource]) {
+        expect(source, declaration).not.toContain(declaration);
+      }
     }
 
     // P4.4 changed the tree half of this wiring: `Browse.vue`'s local `selectNodeByKey` is gone and the key
@@ -765,10 +776,17 @@ describe('what P4.3 moved is gone from Browse.vue, and what the template binds d
     /* Re-pointed by `P4.7` (never softened): the comment used to say the raw-axios sites P4.4-P4.7 own are
        still here. `P4.4` / `P4.5` / `P4.6` each removed the ones they owned and `P4.7` removed the last one
        (`HistoryDialog`'s history read, now `NoteService.notesHistory`), so the same pin reads the other way -
-       the axios import is GONE from the view, and `client.test.ts` counts what is left outside `src/api`: 0. */
-    expect(browseSource).not.toContain('const selectNodeByKey = (nodeKey: string) => {');
-    expect(browseSource).toContain('treeStore.selectNodeKey(nodeKey)');
-    expect(browseSource).not.toContain(AXIOS_IMPORT_TEXT);
+       the axios import is GONE from the view, and `client.test.ts` counts what is left outside `src/api`: 0.
+       Re-pointed a third time by `P4.collapse-2h`: the store-key write the caller supplies is now the composition's
+       thunk (`selectNodeKey: (nodeKey) => treeStore.selectNodeKey(nodeKey),`), exactly 1 there, 0 in the view and 0
+       in the dialog half - the call-shaped spelling `treeStore.selectNodeKey(` is what answers, not a bare name. */
+    for (const source of [browseSource, compositionSource, dialogViewsSource]) {
+      expect(source).not.toContain('const selectNodeByKey = (nodeKey: string) => {');
+      expect(source).not.toContain(AXIOS_IMPORT_TEXT);
+    }
+    expect(compositionSource).toContain('treeStore.selectNodeKey(nodeKey)');
+    expect(browseSource).not.toContain('treeStore.selectNodeKey(nodeKey)');
+    expect(dialogViewsSource).not.toContain('treeStore.selectNodeKey(nodeKey)');
   });
 
   it('the five SearchBar bindings in the template are the same five', () => {

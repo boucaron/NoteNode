@@ -50,14 +50,55 @@ const propsBlock = (source: string) => source.slice(source.indexOf('props: {'), 
 /** A `components: { ... }` registration line read whole: nothing registered extra, nothing dropped. */
 const componentsLine = (source: string) => source.slice(source.indexOf('components: {'), source.indexOf('},') + 2);
 
-/** The members of one `const NAME = reactive({ ... });` literal, in the order the view lists them. A member line is
- *  exactly two spaces, a bare name and a comma - a shorthand, which is also the proof it re-declares nothing. */
-const reactiveMembers = (source: string, name: string) => {
+/** The names that OPEN something: the seven the caller destructures (four note, three node) plus the four the rest
+ *  of the page opens with. They are wiring, not markup, and the rule this batch rules - inherited by `2h` - is that
+ *  none of them reaches a RENDERER. Measured counts, spelled WITH their indent: the composition holds one
+ *  destructure line per opener plus one menu thunk per opener, and the dialog half names its own seven TWICE - its
+ *  destructure of the four owners plus the bundle it hands back - because handing them back IS the design its own
+ *  header names, and `2h`'s whole point is that the CALLER keeps them (`useShortcuts.test.ts` now reads them there).
+ *  Its own comments stay free of the needles the tests below count. */
+const OPENERS = [
+  'handleNewNote',
+  'handleRenameNote',
+  'handleDeleteNote',
+  'handleMoveNote',
+  'handleNewNode',
+  'handleRenameNode',
+  'handleDeleteNode',
+  'handleHistory',
+  'showAttachmentDialog',
+  'showAboutDialog',
+  'showNetworkErrorDialog',
+];
+
+/** A member line of a multi-line destructure or return bundle, spelled WITH its four-space indent and its newline
+ *  anchor (G54, re-tripped by `2h`): the shorter two-space spelling is a SUBSTRING of the four-space line, so it
+ *  answers 3 where the honest answer is 1 and it cannot tell a destructure from a literal. A needle that is a
+ *  substring proves nothing, so the indent is named. */
+const memberLine = (name: string) => `\n    ${name},`;
+
+/** One `const NAME = ... ({ ... });` literal read as a SLICE. G52: BOTH anchors THROW - a `-1` that returned an
+ *  empty slice would answer 0 for every length below and make a broken anchor look like a green run. The SLICE and
+ *  not the whole file: a member name also appears in the destructure that feeds the literal, so a whole-file count
+ *  of one member answers 4 (`renameNoteDialogVisible`) or 2 (`historyDialogVisible`) and proves nothing - measured,
+ *  both spellings, in the git-ignored logs/measure_2h_needles.py. */
+const reactiveBlock = (source: string, name: string) => {
   const start = source.indexOf(`const ${name} = reactive({`);
   if (start < 0) throw new Error(`no reactive literal for ${name}`);
-  const body = source.slice(start, source.indexOf('});', start));
-  return [...body.matchAll(/^ {2}(\w+),$/gm)].map((match) => match[1]!);
+  const end = source.indexOf('});', start);
+  if (end < 0) throw new Error(`no closing brace for the reactive literal ${name}`);
+  return source.slice(start, end);
 };
+
+/** The members of one such literal, in the order its owner lists them - a bare name and a comma, ANY indent.
+ *  `P4.collapse-2h` moved these three literals inside a function body, and prettier indents a member with FOUR
+ *  spaces there, so the two-space member regex this file used to carry now answers 0 for all three (measured) -
+ *  that is three of its four failures. The claim this file makes is the MEMBER SET and its count, which is
+ *  indentation-independent; the four-space spelling itself is pinned once per group, from the slice, with the
+ *  newlines anchored (G54). A member line is still a bare name and a comma - the proof its owner re-declares
+ *  nothing and hands on the owner's own state. */
+const reactiveMembers = (source: string, name: string) =>
+  [...reactiveBlock(source, name).matchAll(/^ +(\w+),$/gm)].map((match) => match[1]!);
 
 /** The members of one `export interface NAME { ... }`: only lines that start two-space-then-a-name-then-a colon, so
  *  the doc comments between members (which start `/**` or ` * `) cannot join the count (G50 again). */
@@ -71,6 +112,13 @@ const interfaceMembers = (source: string, name: string) => {
 // Vite `?raw` imports (the pattern `src/api/client.test.ts` set in P4.0e): which file owns which name is a claim
 // about source text, and only source text answers it. No `node:fs` - this project has no @types/node.
 import browseSource from '../views/BrowseView.vue?raw';
+/* P4.collapse-2h (docs/P4-PLAN.md sec E.1): the three `reactive` VIEWS this file pins were built at the foot of the
+   view's setup; `2h` moved that setup into src/features/browse/useBrowseComposition.ts (which owns the chrome's
+   model view) and src/features/browse/useBrowseDialogViews.ts (which owns these three, together with the four state
+   owners they are read through). Every literal / count / opener pin below follows them - RE-POINTED, never dropped
+   and never softened, and the view-side pins stay as extra evidence that the move left nothing behind. */
+import compositionSource from '../features/browse/useBrowseComposition?raw';
+import dialogViewsSource from '../features/browse/useBrowseDialogViews?raw';
 import modelsSource from '../features/browse/browseDialogModels?raw';
 import browseModelSource from '../features/browse/useBrowseModel?raw';
 import noteDialogsSource from './BrowseNoteDialogs.vue?raw';
@@ -201,13 +249,21 @@ describe('BrowseNoteDialogs.vue (2d) - four dialogs, 15 bindings, ONE prop typed
     expect(noteDialogsSource.split('\n').length).toBeLessThanOrEqual(250);
   });
 
-  it('the boundary and the view agree exactly: interface members, the view literal and the reads are the same 15', () => {
+  it('the boundary and the view agree exactly: interface members, the model literal and the reads are the same 15', () => {
     const iface = interfaceMembers(modelsSource, 'BrowseNoteDialogModel');
-    const literal = reactiveMembers(browseSource, 'noteDialogModel');
+    const literal = reactiveMembers(dialogViewsSource, 'noteDialogModel');
     expect(iface).toHaveLength(15);
     expect(literal).toHaveLength(15);
     expect([...literal].sort()).toEqual([...iface].sort());
-    expect(count(browseSource, 'const noteDialogModel = reactive({')).toBe(1);
+    // RE-POINTED by `2h` (the literal moved with the setup that built it); the view answers 0 for it because the
+    // view hands on the finished view rather than building one.
+    expect(count(dialogViewsSource, 'const noteDialogModel = reactive({')).toBe(1);
+    expect(count(browseSource, 'const noteDialogModel = reactive({')).toBe(0);
+    // and the composition owns this view neither: it builds the CHROME's view only
+    expect(count(compositionSource, 'const noteDialogModel = reactive({')).toBe(0);
+    // the indent `2h` moved the members to, pinned from the SLICE once per group (whole-file the same member name
+    // also appears in the destructure above the literal: measured 4, which proves nothing)
+    expect(reactiveBlock(dialogViewsSource, 'noteDialogModel')).toContain('\n    renameNoteDialogVisible,\n');
     // The boundary file declares no state at all: it lists owners, it does not become one.
     expect(count(modelsSource, '= ref('), 'the boundary owns no state').toBe(0);
   });
@@ -251,14 +307,46 @@ describe('BrowseNodeDialogs.vue (2e) - three dialogs, 11 bindings, one owner beh
     expect(count(nodeTemplate, 'model.')).toBe(11);
   });
 
-  it("the three openers stay the VIEW'S (menu thunks, and the composer test reads them there) - none is handed down", () => {
-    for (const opener of ['handleNewNode', 'handleRenameNode', 'handleDeleteNode']) {
-      expect(count(browseSource, `  ${opener},`), opener).toBe(1); // once, in the destructuring: the menu thunk
-      // spells it as `x: () => handleX(),` and the model literal does not list an opener at all
-    }
-    expect(count(nodeTemplate, 'handle'), 'no opener in this markup').toBe(0);
-    expect(count(nodeDialogsSource, 'handleNewNode'), 'the opener name').toBe(0);
-  });
+  it(
+    "the seven openers stay the CALLER'S (menu thunks, and the composer test reads them there) - none is handed " +
+      'down to a renderer',
+    () => {
+      /* RE-POINTED by `P4.collapse-2h`, MEASURED (git-ignored logs/measure_2h_needles.py) and RE-STATED rather than
+       softened: the destructuring that makes each opener a binding moved from the view to the composition, which is
+       where the menu thunks that call them now live; the dialog half names each of its own seven TWICE because it
+       destructures them from the four owners AND returns them - handing the openers back to the caller IS the design
+       that half's own header names, and `2h`'s whole point is that the caller keeps them. What this test asserted
+       before was written with a two-space needle (`  handleNewNode,`) that answers 2 in the dialog half for one
+       honest reason: it is a SUBSTRING of a four-space line (G54). Its 0 never measured what this test means. So
+       the indent is spelled, the counts are the measured ones, and the point - NO OPENER REACHES A RENDERER - is
+       pinned where it is actually claimed: the three components' markup and the three model literals. All seven
+       openers, not this group's three, because the claim is about the whole opener set. */
+      for (const opener of [
+        'handleNewNote',
+        'handleRenameNote',
+        'handleDeleteNote',
+        'handleMoveNote',
+        'handleNewNode',
+        'handleRenameNode',
+        'handleDeleteNode',
+      ]) {
+        expect(count(compositionSource, memberLine(opener)), opener).toBe(1); // its destructure of the dialog half
+        expect(count(compositionSource, `() => ${opener}(),`), opener).toBe(1); // the P4.1 menu thunk that calls it
+        expect(count(dialogViewsSource, memberLine(opener)), opener).toBe(2); // its destructure + its return bundle
+        expect(count(browseSource, memberLine(opener)), opener).toBe(0); // the view names no opener at all
+      }
+      for (const opener of OPENERS) {
+        // no opener of ANY group reaches a renderer: not this component's markup, not its file, not a view handed to
+        // it (the three literals this file pins below list state owners, never openers)
+        expect(count(nodeTemplate, opener), `${opener} in the node markup`).toBe(0);
+        expect(count(nodeDialogsSource, opener), opener).toBe(0);
+        for (const view of ['noteDialogModel', 'nodeDialogModel', 'otherDialogModel']) {
+          expect(reactiveBlock(dialogViewsSource, view), view).not.toContain(opener);
+        }
+      }
+      expect(count(nodeTemplate, 'handle'), 'no opener in this markup').toBe(0);
+    },
+  );
 
   it('the component creates nothing, and the boundary lists exactly the 11 the view hands it', () => {
     for (const needle of ['= ref(', 'ref(', 'computed(', 'reactive(', 'watch(', 'setup(', 'useNodeDialogs(']) {
@@ -269,11 +357,14 @@ describe('BrowseNodeDialogs.vue (2e) - three dialogs, 11 bindings, one owner beh
     }
     expect(nodeDialogsSource.split('\n').length).toBeLessThanOrEqual(250);
     const iface = interfaceMembers(modelsSource, 'BrowseNodeDialogModel');
-    const literal = reactiveMembers(browseSource, 'nodeDialogModel');
+    const literal = reactiveMembers(dialogViewsSource, 'nodeDialogModel');
     expect(iface).toHaveLength(11);
     expect(literal).toHaveLength(11);
     expect([...literal].sort()).toEqual([...iface].sort());
-    expect(count(browseSource, 'const nodeDialogModel = reactive({')).toBe(1);
+    expect(count(dialogViewsSource, 'const nodeDialogModel = reactive({')).toBe(1);
+    expect(count(browseSource, 'const nodeDialogModel = reactive({')).toBe(0);
+    expect(count(compositionSource, 'const nodeDialogModel = reactive({')).toBe(0);
+    expect(reactiveBlock(dialogViewsSource, 'nodeDialogModel')).toContain('\n    newNodeDialogVisible,\n');
   });
 });
 
@@ -340,11 +431,14 @@ describe('BrowseOtherDialogs.vue (2f) - four dialogs, 14 bindings, FOUR owners a
     }
     expect(otherDialogsSource.split('\n').length).toBeLessThanOrEqual(250);
     const iface = interfaceMembers(modelsSource, 'BrowseOtherDialogModel');
-    const literal = reactiveMembers(browseSource, 'otherDialogModel');
+    const literal = reactiveMembers(dialogViewsSource, 'otherDialogModel');
     expect(iface).toHaveLength(14);
     expect(literal).toHaveLength(14);
     expect([...literal].sort()).toEqual([...iface].sort());
-    expect(count(browseSource, 'const otherDialogModel = reactive({')).toBe(1);
+    expect(count(dialogViewsSource, 'const otherDialogModel = reactive({')).toBe(1);
+    expect(count(browseSource, 'const otherDialogModel = reactive({')).toBe(0);
+    expect(count(compositionSource, 'const otherDialogModel = reactive({')).toBe(0);
+    expect(reactiveBlock(dialogViewsSource, 'otherDialogModel')).toContain('\n    historyDialogVisible,\n');
   });
 });
 
@@ -368,7 +462,10 @@ describe('the D-17 boundary (ruled 2026-10-22): each prop is exactly as wide as 
 
   it('`BrowseModel` is NOT grown to carry the dialogs: it stays the chrome view, and no dialog file imports it', () => {
     expect(count(browseModelSource, 'export interface BrowseModel {')).toBe(1);
-    expect(count(browseSource, 'const model = reactive(browseModel);')).toBe(1);
+    /* `2h`: the chrome's `reactive` VIEW is built by the composition now - one call, one view - and the view file
+       itself builds none. `BrowseModel` is still 17 members and still not a dialog carrier. */
+    expect(count(compositionSource, 'const model = reactive(browseModel);')).toBe(1);
+    expect(count(browseSource, 'const model = reactive(browseModel);')).toBe(0);
     expect(count(browseTemplate, '<BrowseChrome :model="model" />')).toBe(1);
     for (const source of [noteDialogsSource, nodeDialogsSource, otherDialogsSource]) {
       expect(count(source, 'ReactiveBrowseModel'), 'the chrome type').toBe(0);
@@ -403,8 +500,10 @@ describe('the D-17 boundary (ruled 2026-10-22): each prop is exactly as wide as 
     expect(count(browseTemplate, '<MobileLayout')).toBe(1);
     // four `:model=` bindings in the view's markup: the chrome plus the three dialog groups
     expect(count(browseTemplate, ':model="')).toBe(4);
-    // three reactive views built here, and only three
-    expect(count(browseSource, '= reactive({')).toBe(3);
-    expect(count(browseSource, 'const model = reactive(browseModel);')).toBe(1);
+    // three reactive views built by the dialog half, and only three there / none left behind in the view
+    expect(count(dialogViewsSource, '= reactive({')).toBe(3);
+    expect(count(compositionSource, '= reactive({')).toBe(0);
+    expect(count(browseSource, '= reactive({')).toBe(0);
+    expect(count(browseSource, 'const model = reactive(browseModel);')).toBe(0);
   });
 });

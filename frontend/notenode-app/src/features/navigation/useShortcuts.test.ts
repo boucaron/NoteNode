@@ -11,6 +11,14 @@ import shortcutsSource from './useShortcuts?raw';
 // consequences, both pinned below: the view registers NO lifecycle hook any more, and the mount ORDER this
 // file used to prove from the view's own statements is now proved from the order of the composable CALLS.
 import browseWiringSource from '../browse/useBrowseTreeWiring?raw';
+// P4.collapse-2h (docs/P4-PLAN.md sec E.1, the last collapse row): the view's setup BODY left for
+// src/features/browse/useBrowseComposition.ts, so every call this file counts - the three that hold the mount order,
+// the `useShortcuts` call, the four shortcut deps and the three menu thunks that call the stubs - is read from that
+// file now. RE-POINTED, never dropped and never softened: the view keeps a 0 for each of them, because the point of
+// the pin is that the view is empty of it, and src/features/browse/useBrowseDialogViews.ts is added to every 0-pin
+// below so "the view is empty of it" cannot survive by moving a declaration one file down.
+import compositionSource from '../browse/useBrowseComposition?raw';
+import dialogViewsSource from '../browse/useBrowseDialogViews?raw';
 
 /*
  * P4.8 — why this test exists.
@@ -361,12 +369,21 @@ describe('mounted ONCE — the listener, its removal, and the identity between t
     // RE-POINTED by P4.collapse-2a (never softened, never deleted): the view's own mount hook left with the
     // handler it called. The view now registers no lifecycle hook at all - every one of them belongs to a
     // composable - and the mount hook that refreshes is pinned in the file that took it.
-    expect(count(browseSource, 'window.addEventListener(')).toBe(0);
-    expect(count(browseSource, 'window.removeEventListener(')).toBe(0);
-    expect(count(browseSource, 'onUnmounted(')).toBe(0);
-    expect(count(browseSource, "from 'vue'")).toBe(1);
-    expect(count(browseSource, 'onMounted(')).toBe(0);
-    expect(count(browseSource, 'handleRefresh();')).toBe(0);
+    for (const source of [browseSource, compositionSource, dialogViewsSource]) {
+      expect(count(source, 'window.addEventListener('), 'addEventListener').toBe(0);
+      expect(count(source, 'window.removeEventListener('), 'removeEventListener').toBe(0);
+      expect(count(source, 'onUnmounted('), 'onUnmounted').toBe(0);
+      expect(count(source, 'onMounted('), 'onMounted').toBe(0);
+      expect(count(source, 'handleRefresh();'), 'handleRefresh').toBe(0);
+    }
+    /* RE-POINTED by `P4.collapse-2h` (the claim moved, its strength did not): this pin used to say the view still
+       imports EXACTLY ONE `from 'vue'` line - the one that carried `reactive`. `2h` moved the call that needed it, so
+       the one line per file is now pinned where the file needs it: 0 in the view (it imports no primitive at all),
+       exactly 1 in the composition (its single `reactive` over the facade), exactly 1 in the dialog half (its
+       `reactive` plus its two type-only imports are ONE line). No new `from 'vue'` line appeared anywhere else. */
+    expect(count(browseSource, "from 'vue'")).toBe(0);
+    expect(count(compositionSource, "from 'vue'")).toBe(1);
+    expect(count(dialogViewsSource, "from 'vue'")).toBe(1);
     // ...and the wiring composable owns exactly one mount hook, whose body still only refreshes.
     expect(count(wiringBody, 'onMounted(() => {')).toBe(1);
     expect(count(wiringBody, 'handleRefresh();')).toBe(1);
@@ -375,17 +392,26 @@ describe('mounted ONCE — the listener, its removal, and the identity between t
 
   it('the mount ORDER survives the move: editor mount, then tree load, then keyboard mount', () => {
     // Vue runs mounted hooks in registration order, and registration order follows the order the composables
-    // are CALLED in the view. `P4.8`'s row in docs/P4-LOG.md §1 calls this the load-bearing decision; the pair
-    // it replaced (a statement inside the view followed by the useShortcuts call) is now three calls.
-    const editor = browseSource.indexOf('useMarkdownEditor({');
-    const wiring = browseSource.indexOf('useBrowseTreeWiring({');
-    const shortcuts = browseSource.indexOf('= useShortcuts({');
+    // are CALLED in. `P4.8`'s row in docs/P4-LOG.md §1 calls this the load-bearing decision.
+    /* RE-POINTED by `P4.collapse-2h`, not weakened: the three calls left the view for
+       src/features/browse/useBrowseComposition.ts, so the ORDER is read from that file - same three needles, same
+       relative order. Each index is asserted to EXIST first: an `indexOf` that answers -1 turns the slice into
+       garbage and every assertion under it passes vacuously, which is exactly gotcha G52. */
+    const editor = compositionSource.indexOf('useMarkdownEditor({');
+    const wiring = compositionSource.indexOf('useBrowseTreeWiring({');
+    const shortcuts = compositionSource.indexOf('= useShortcuts({');
 
     expect(editor).toBeGreaterThan(-1);
     expect(wiring).toBeGreaterThan(-1);
     expect(shortcuts).toBeGreaterThan(-1);
     expect(editor < wiring).toBe(true);
     expect(wiring < shortcuts).toBe(true);
+    // ...and the move is a MOVE: the three call-shaped needles answer 0 in the view and 0 in the dialog half,
+    // which owns no lifecycle hook and calls none of these three (its header says so; these numbers prove it).
+    for (const needle of ['useMarkdownEditor({', 'useBrowseTreeWiring({', 'useShortcuts({']) {
+      expect(count(browseSource, needle), needle).toBe(0);
+      expect(count(dialogViewsSource, needle), needle).toBe(0);
+    }
   });
 });
 
@@ -418,25 +444,52 @@ describe('the shape of the move, pinned from source (G37 / G39 / G50)', () => {
     expect(count(shortcutsBody, 'handleSaveNote(')).toBe(0);
   });
 
-  it('Browse.vue imports the composable and calls it exactly once', () => {
-    expect(count(browseSource, "from '../features/navigation/useShortcuts'")).toBe(1);
-    expect(count(browseSource, 'useShortcuts({')).toBe(1);
-    expect(count(browseSource, 'const { handleCut, handleCopy, handlePaste } = useShortcuts({')).toBe(1);
-    expect(count(browseSource, 'newNote: handleNewNote,')).toBe(1);
-    expect(count(browseSource, 'deleteNote: handleDeleteNote,')).toBe(1);
-    expect(count(browseSource, 'renameNote: handleRenameNote,')).toBe(1);
-    expect(count(browseSource, 'saveNote: handleSaveNote,')).toBe(1);
+  it('the composable is imported once and called once - since `2h` in the composition, and nowhere else', () => {
+    /* RE-POINTED by `P4.collapse-2h`: the import and the call left the view with the setup body. BOTH spellings are
+       counted: the OLD depth (`'../features/navigation/useShortcuts'`, which the view used from src/views/) answers 0
+       in all three files now, and the NEW depth the composition needs (`'../navigation/useShortcuts'`, one folder up
+       from src/features/browse/) answers exactly 1 there and 0 in the other two. The call and its four deps keep
+     * their exact spellings and their 1s, in the file that writes them. */
+    for (const source of [browseSource, compositionSource, dialogViewsSource]) {
+      expect(count(source, "from '../features/navigation/useShortcuts'")).toBe(0);
+    }
+    expect(count(compositionSource, "from '../navigation/useShortcuts'")).toBe(1);
+    expect(count(browseSource, "from '../navigation/useShortcuts'")).toBe(0);
+    expect(count(dialogViewsSource, "from '../navigation/useShortcuts'")).toBe(0);
+
+    expect(count(compositionSource, 'useShortcuts({')).toBe(1);
+    expect(count(browseSource, 'useShortcuts({')).toBe(0);
+    expect(count(dialogViewsSource, 'useShortcuts({')).toBe(0);
+    expect(count(compositionSource, 'const { handleCut, handleCopy, handlePaste } = useShortcuts({')).toBe(1);
+    for (const dep of [
+      'newNote: handleNewNote,',
+      'deleteNote: handleDeleteNote,',
+      'renameNote: handleRenameNote,',
+      'saveNote: handleSaveNote,',
+    ]) {
+      expect(count(compositionSource, dep), dep).toBe(1);
+      expect(count(browseSource, dep), dep).toBe(0);
+      expect(count(dialogViewsSource, dep), dep).toBe(0);
+    }
   });
 
   it('the keyboard is gone from the view: no switch, no cases, no stub strings, no ClipboardEvent-shaped code', () => {
-    expect(count(browseSource, 'switch (key)')).toBe(0);
-    expect(count(browseSource, "case 'w':")).toBe(0);
-    expect(count(browseSource, "console.log('Copy action triggered!')")).toBe(0);
-    expect(count(browseSource, "console.log('Paste action triggered!')")).toBe(0);
-    expect(count(browseSource, "console.log('Cut action triggered!')")).toBe(0);
-    expect(count(browseSource, 'addEventListener(')).toBe(0);
-    expect(count(browseSource, 'removeEventListener(')).toBe(0);
-    expect(count(browseSource, 'KeyboardEvent')).toBe(0);
+    /* `P4.collapse-2h` extends the set to the two files the view's setup body moved into: a declaration that only
+       changed folders must not become a pin that only checks the old folder. */
+    for (const needle of [
+      'switch (key)',
+      "case 'w':",
+      "console.log('Copy action triggered!')",
+      "console.log('Paste action triggered!')",
+      "console.log('Cut action triggered!')",
+      'addEventListener(',
+      'removeEventListener(',
+      'KeyboardEvent',
+    ]) {
+      for (const source of [browseSource, compositionSource, dialogViewsSource]) {
+        expect(count(source, needle), needle).toBe(0);
+      }
+    }
   });
 
   it('G39: the three stub names the menu thunks call are still bound once, and the block that listed them is gone (1 binding each)', () => {
@@ -447,11 +500,22 @@ describe('the shape of the move, pinned from source (G37 / G39 / G50)', () => {
        the three menu thunks that still call them. `handleKeyDown` was never in the block and is still not a
        template binding: pinned as a DECLARATION the view does not have. */
     expect(count(browseScript, 'return {'), 'return {').toBe(0);
-    expect(count(browseSource, 'const { handleCut, handleCopy, handlePaste } = useShortcuts({')).toBe(1);
+    /* RE-POINTED again by `P4.collapse-2h`: the ONE destructuring that makes the three stubs bindings is now the
+       composition's - and it is STILL exactly one for all three at once, which is the half of this pin that proves no
+       name was dropped on the way. The three menu thunks moved with it, still 1 each, still deferred. The view keeps
+       its 0s, and the dialog half keeps a 0 for every one of the four names: it hands back the note/node openers, it
+       never touches the clipboard stubs. */
+    expect(count(browseSource, 'const { handleCut, handleCopy, handlePaste } = useShortcuts({')).toBe(0);
+    expect(count(compositionSource, 'const { handleCut, handleCopy, handlePaste } = useShortcuts({')).toBe(1);
+    expect(count(dialogViewsSource, 'const { handleCut, handleCopy, handlePaste } = useShortcuts({')).toBe(0);
     expect(count(browseScript, 'const handleKeyDown')).toBe(0);
-    expect(count(browseSource, '() => handleCut(),')).toBe(1);
-    expect(count(browseSource, '() => handleCopy(),')).toBe(1);
-    expect(count(browseSource, '() => handlePaste(),')).toBe(1);
+    expect(count(compositionSource, 'const handleKeyDown')).toBe(0);
+    expect(count(dialogViewsSource, 'const handleKeyDown')).toBe(0);
+    for (const thunk of ['() => handleCut(),', '() => handleCopy(),', '() => handlePaste(),']) {
+      expect(count(compositionSource, thunk), thunk).toBe(1);
+      expect(count(browseSource, thunk), thunk).toBe(0);
+      expect(count(dialogViewsSource, thunk), thunk).toBe(0);
+    }
   });
 
   it('the move did not touch the notes-table selection bindings D-5 was closed on', () => {

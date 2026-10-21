@@ -35,6 +35,12 @@ import browseChromeSource from '../components/BrowseChrome.vue?raw';
 import browseNoteDialogsSource from '../components/BrowseNoteDialogs.vue?raw';
 import browseNodeDialogsSource from '../components/BrowseNodeDialogs.vue?raw';
 import browseOtherDialogsSource from '../components/BrowseOtherDialogs.vue?raw';
+// P4.collapse-2h (docs/P4-PLAN.md sec E.1): the setup BODY left the view into these two files. They join the list on
+// `BrowseChrome.vue`'s own terms - neither issues a request today - because the count is measured over EVERY file the
+// phase created: a composable that grows a fetch in a later step must fail HERE, and `BrowseView.vue` is no longer
+// the file a request could hide in.
+import compositionSource from '../features/browse/useBrowseComposition?raw';
+import dialogViewsSource from '../features/browse/useBrowseDialogViews?raw';
 // P4.7 (docs/P4-PLAN.md §E.1's `P4.7` row): both dialogs are `git mv`-ed into the feature folders they now
 // belong to, and the state / request / preview `HistoryDialog.vue` and `Browse.vue` owned became four
 // composables. Re-pointed (never softened): the path changed because the FILES moved, and the axios pin below
@@ -235,6 +241,12 @@ describe('every request P4 moved is proven moved - and src/api/** is now the onl
 
     expect(source).not.toContain(axiosFrom);
     expect(source).not.toContain('../api/client');
+    // `P4.collapse-2h`: the same two pins on the file the view's script moved into, and on the dialog half - the
+    // view's script being empty is only a fact if the file it moved into is empty of the same thing.
+    expect(compositionSource).not.toContain(axiosFrom);
+    expect(compositionSource).not.toContain('../api/client');
+    expect(dialogViewsSource).not.toContain(axiosFrom);
+    expect(dialogViewsSource).not.toContain('../api/client');
     // The literal used to be the view's (the "tree could not load" copy inside `loadNodeNodes`). It is gone from
     // the view because the handler that writes that copy is gone from the view.
     expect(urlLiterals(source)).toEqual([]);
@@ -285,10 +297,19 @@ describe('every request P4 moved is proven moved - and src/api/** is now the onl
     }
   });
 
+  /* RE-POINTED by `P4.collapse-2h`, not softened: the same three assertions, on the file that owns the call now.
+     The view's own two negatives stay, and a THIRD 0 is added for the import this step removed from the view: since
+     `2h` the view imports NO feature composable at all, so the one place `useSearch` is called is the composition
+     (1) and the dialog half answers 0 for both spellings of the import (it owns dialogs, not search). */
   it('P4.3 removed the search request from Browse.vue and gave it to the client-backed NoteService', () => {
     expect(browseSource).not.toContain("const searchUrl = '/api/notes/search';");
     expect(browseSource).not.toContain('axios.get(searchUrl');
-    expect(browseSource).toContain("import { useSearch } from '../features/search/useSearch';");
+    expect(browseSource).not.toContain("import { useSearch } from '../features/search/useSearch';");
+    expect(browseSource).not.toContain("import { useSearch } from '../search/useSearch';");
+    expect(compositionSource).toContain("import { useSearch } from '../search/useSearch';");
+    expect(compositionSource).not.toContain("import { useSearch } from '../features/search/useSearch';");
+    expect(dialogViewsSource).not.toContain("import { useSearch } from '../features/search/useSearch';");
+    expect(dialogViewsSource).not.toContain("import { useSearch } from '../search/useSearch';");
   });
 
   it('P4.6 moved the editor save onto NoteService: the literal is in the composable, which imports neither', () => {
@@ -378,16 +399,19 @@ describe('every request P4 moved is proven moved - and src/api/** is now the onl
       browseNoteDialogsSource,
       browseNodeDialogsSource,
       browseOtherDialogsSource,
+      compositionSource,
+      dialogViewsSource,
     ];
     const axiosFrom = ['from', "'axios'"].join(' ');
 
     // P4.collapse-2a added the 17th file (the tree/notes join `BrowseView.vue` no longer holds),
     // P4.collapse-2b the 18th (the model facade), P4.collapse-2c the 19th (the chrome component the view hands
-    // the model to) and P4.collapse-2d / 2e / 2f the 20th, 21st and 22nd (the three dialog components the view
-    // hands its three narrowed model views to): none of them imports axios, and none of them touches the shared
-    // client - `vue-tsc` is what keeps each of them from reading a name its own interface does not list (D-17),
-    // and this list is what keeps any of them from becoming a request site.
-    expect(outsideApi).toHaveLength(22);
+    // the model to), P4.collapse-2d / 2e / 2f the 20th, 21st and 22nd (the three dialog components the view
+    // hands its three narrowed model views to) and P4.collapse-2h the 23rd and 24th (the composition the view's
+    // setup body moved into, and the dialog half it hands the four state owners to): none of them imports axios,
+    // and none of them touches the shared client - `vue-tsc` is what keeps each of them from reading a name its
+    // own interface does not list (D-17), and this list is what keeps any of them from becoming a request site.
+    expect(outsideApi).toHaveLength(24);
     expect(outsideApi.filter((source) => source.includes(axiosFrom))).toHaveLength(0);
     // ...and the file that composes the history request now is named, so a re-introduced raw call cannot hide.
     expect(noteServiceSource).not.toContain(axiosFrom);

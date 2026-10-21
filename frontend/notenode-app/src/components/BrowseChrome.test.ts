@@ -41,6 +41,9 @@ const styleBlock = (source: string) => source.slice(source.indexOf('<style scope
 // Vite `?raw` imports (the pattern `src/api/client.test.ts` set in P4.0e): which file owns which name is a claim
 // about source text, and only source text answers it. No `node:fs` - this project has no @types/node.
 import browseSource from '../views/BrowseView.vue?raw';
+// P4.collapse-2h: the view's setup body - the model facade call and the one `reactive` view of it - lives in
+// src/features/browse/useBrowseComposition.ts now. The two pins below follow it (RE-POINTED, not dropped).
+import compositionSource from '../features/browse/useBrowseComposition?raw';
 import chromeSource from './BrowseChrome.vue?raw';
 import modelSource from '../features/browse/useBrowseModel?raw';
 import searchBarSource from './SearchBar.vue?raw';
@@ -138,8 +141,14 @@ describe('the view hands the chrome ONE prop (decision D25 shape B + decision D2
        with a bare `model` - the three new ones read `noteDialogModel` / `nodeDialogModel` / `otherDialogModel`. */
     expect(count(browseTemplate, ':model="')).toBe(4);
     expect(count(browseTemplate, ':model="model"')).toBe(1);
-    expect(count(browseSource, 'const model = reactive(browseModel);')).toBe(1);
-    expect(count(browseSource, 'const browseModel = useBrowseModel({')).toBe(1);
+    /* RE-POINTED by `P4.collapse-2h`, not dropped and not softened: `2h` moved the setup that BUILDS the model view
+       out of the view, so the two declaration-shaped counts read the composition now - one call, one `reactive`
+       view, and the view itself answers 0 for both because it hands on what it was handed. The claim is the same
+       one `2c` made: the chrome is fed ONE model view, not ten explicit props. */
+    expect(count(compositionSource, 'const browseModel = useBrowseModel({')).toBe(1);
+    expect(count(compositionSource, 'const model = reactive(browseModel);')).toBe(1);
+    expect(count(browseSource, 'useBrowseModel(')).toBe(0);
+    expect(count(browseSource, 'const model = reactive(browseModel);')).toBe(0);
     // ...and the ten names are NOT handed one by one - the alternative D26 rejected (forty explicit props).
     for (const name of chromeNames) {
       expect(count(browseTemplate, name), name).toBe(0);
@@ -311,6 +320,10 @@ describe('what did not come with the chrome (mount order and the axios gate are 
     expect(count(chromeSource, 'onMounted')).toBe(0);
     expect(count(chromeSource, 'Mounted')).toBe(0);
     expect(count(browseSource, 'onMounted(')).toBe(0);
+    // `P4.collapse-2h`: the composition holds the three composable CALLS whose hooks decide the order, and it
+    // registers no hook of its own either - the order is still call position, now inside that file.
+    expect(count(compositionSource, 'onMounted(')).toBe(0);
+    expect(count(compositionSource, 'Mounted')).toBe(0);
   });
 
   it('the deep q-item icon rule stays in the view (measured reasoning, browser confirmation owed)', () => {
@@ -367,6 +380,7 @@ describe('the budget (D20) and the rung this file can reach (G46)', () => {
     expect(count(eslintConfigSource, 'D-17'), 'D-17').toBe(1);
     expect(count(chromeSource, 'eslint-disable')).toBe(0);
     expect(count(browseSource, 'eslint-disable')).toBe(0);
+    expect(count(compositionSource, 'eslint-disable')).toBe(0);
   });
 
   it('the rung is named, not assumed: this project has no component-mounting harness, so nothing here mounts', () => {

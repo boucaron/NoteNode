@@ -16,6 +16,12 @@ import mainSource from '../../main?raw';
 import historyDialogSource from '../history/HistoryDialog.vue?raw';
 import historyPreviewSource from '../history/useHistoryPreview?raw';
 import attachmentsSource from '../attachments/useAttachments?raw';
+/* P4.collapse-2h (docs/P4-PLAN.md sec E.1): the CALL of `useMarkdownEditor`, its deps (the two thunks `P4.6` had to
+   pass are here now) and its seven-name destructuring left the view with the rest of the setup body - the composition
+   owns them, and the dialog half owns the `useAttachments` call the Insert handler's names travel through. RE-POINTED,
+   never dropped, never softened. */
+import compositionSource from '../browse/useBrowseComposition?raw';
+import dialogViewsSource from '../browse/useBrowseDialogViews?raw';
 
 /*
  * P4.6 — what this file pins, and on which rung (gotcha **G46**).
@@ -169,33 +175,73 @@ describe('Browse.vue no longer owns the editor (the P4.6 move, as source text)',
     expect(count(browseSource, '<svg')).toBe(0);
   });
 
-  it('...because it asks the composable for them, and the names match the composable return exactly (G39)', () => {
+  it('...because the composition asks for them, and the names match the composable return exactly (G39)', () => {
     expect(markdownEditorSource).toContain(`return { ${EDITOR_NAMES.join(', ')} };`);
-    expect(destructureNames(browseSource, 'useMarkdownEditor')).toEqual(EDITOR_NAMES);
+    /* RE-POINTED by `P4.collapse-2h`, not deleted and not softened: the consumer side of the G39 claim moved with the
+       call - it is the composition that destructures the seven names now, and the helper reads them from there. The
+       view and the dialog half answer 0 for the call itself: nothing else in the app asks this composable for
+       anything, which is the same "one consumer, seven names, none dropped" claim `P4.6` pinned in the view. */
+    expect(destructureNames(compositionSource, 'useMarkdownEditor')).toEqual(EDITOR_NAMES);
+    for (const source of [browseSource, dialogViewsSource]) {
+      expect(count(source, 'useMarkdownEditor({'), 'no call here').toBe(0);
+    }
 
     // the two dep sites that used to spell the port out (`editor: noteEditor`) are shorthands now
-    expect(browseSource).not.toContain('editor: noteEditor');
-    /* RE-POINTED by `P4.collapse-2g`, not deleted and not softened: these two call shapes carried SIX leading
-       spaces because both calls sat inside `setup()`. `2g` de-indented the whole body by four, so the same two
-       multi-line needles are re-typed at the new indentation - the call, the order of its deps and the closing `});`
-       are unchanged, and they are still counted as one contiguous block (G50: a call is not a comment). */
-    expect(browseSource).toContain(
-      ['useNoteRowSelection({', '  notesStore,', '  guard,', '  editor,', '});'].join('\n'),
+    for (const source of [browseSource, compositionSource, dialogViewsSource]) {
+      expect(source).not.toContain('editor: noteEditor');
+    }
+    /* RE-POINTED by `P4.collapse-2g`, then by `P4.collapse-2h`, not deleted and not softened: these two call shapes
+       carried SIX leading spaces inside `setup()`, then FOUR after `<script setup>`. `2h` moved the two calls - one to
+       the composition, one to the dialog half - and prettier re-flowed the row-selection call onto ONE line (it fits
+       the 120-column D17 width there), so this pair of needles is re-typed AGAIN to the spelling the moved calls
+       really have. What is counted is unchanged: the call, its deps and their order, as one contiguous block (G50: a
+       call is not a comment), and each is counted in exactly the ONE file that makes it. */
+    expect(compositionSource).toContain('useNoteRowSelection({ notesStore, guard, editor });');
+    expect(dialogViewsSource).toContain(
+      ['useNoteDialogs({', '    guard,', '    treeStore,', '    notesStore,', '    editor,'].join('\n'),
     );
-    expect(browseSource).toContain(
-      ['useNoteDialogs({', '  guard,', '  treeStore,', '  notesStore,', '  editor,'].join('\n'),
-    );
+    for (const source of [browseSource, compositionSource]) {
+      expect(count(source, 'useNoteDialogs({'), 'no note-composer call here').toBe(0);
+    }
+    expect(count(browseSource, 'useNoteRowSelection({'), 'no row-path call in the view').toBe(0);
   });
 
-  it('the guard wiring `P4.5` merged is untouched, and its inputs now come from the composable', () => {
-    expect(browseSource).toContain('useUnsavedChangesGuard({ $q, hasContentChanged })');
-    expect(browseSource).toContain('const { guard } = useUnsavedChangesGuard');
+  it('the guard wiring `P4.5` merged is untouched, and the composition is the one that builds it', () => {
+    /* RE-POINTED by `P4.collapse-2h`: ONE guard, ONE call site, spelled exactly as `P4.5` merged it - now in the
+       composition, because the guard is an input to the row path and to `useSearch` as well as to the note composers.
+       The view answers 0 for both needles, which is the point of the pin. */
+    expect(compositionSource).toContain('useUnsavedChangesGuard({ $q, hasContentChanged })');
+    expect(compositionSource).toContain('const { guard } = useUnsavedChangesGuard');
+    for (const source of [browseSource, dialogViewsSource]) {
+      expect(source).not.toContain('useUnsavedChangesGuard({ $q, hasContentChanged })');
+      expect(source).not.toContain('const { guard } = useUnsavedChangesGuard');
+    }
   });
 
-  it('the two thunks P4.6 had to pass (both handlers are declared further down the setup) are there', () => {
-    expect(browseSource).toContain('setEditorTheme: (theme) => setEditorTheme(theme),');
-    expect(browseSource).toContain('showNetworkError: (msg) => showNetworkErrorDialog(msg),');
-    expect(browseSource).toContain('showAttachments: () => showAttachmentDialog(),');
+  it('the two thunks P4.6 had to pass (both handlers are declared further down the chain) are there', () => {
+    /* RE-POINTED by `P4.collapse-2h`: the thunks are load-bearing exactly as they were - the composition passes them -
+       and the ONE new spelling this step adds is the attachments thunk's twin: `useAttachments` is called in the
+       dialog half, so its `showNetworkError` dep is spelled THERE, while the editor's is spelled in the composition.
+       The pair-shaped claim (`(msg) => showNetworkErrorDialog(msg),` twice app-wide) is restated in
+       `useBrowseModel.test.ts` and `useNodeDialogs.test.ts`; the counts here are the per-file ones. */
+    expect(compositionSource).toContain('setEditorTheme: (theme) => setEditorTheme(theme),');
+    expect(compositionSource).toContain('showNetworkError: (msg) => showNetworkErrorDialog(msg),');
+    expect(compositionSource).toContain('showAttachments: () => showAttachmentDialog(),');
+    expect(dialogViewsSource).toContain('showNetworkError: (msg) => showNetworkErrorDialog(msg),');
+    for (const needle of [
+      'setEditorTheme: (theme) => setEditorTheme(theme),',
+      'showAttachments: () => showAttachmentDialog(),',
+    ]) {
+      expect(count(dialogViewsSource, needle), needle).toBe(0);
+      expect(count(browseSource, needle), needle).toBe(0);
+    }
+    for (const needle of [
+      'setEditorTheme: (theme) => setEditorTheme(theme),',
+      'showNetworkError: (msg) => showNetworkErrorDialog(msg),',
+      'showAttachments: () => showAttachmentDialog(),',
+    ]) {
+      expect(count(browseSource, needle), needle).toBe(0);
+    }
   });
 
   /* Re-pointed by P4.7 (never softened): the Insert literals left `Browse.vue` with the handler that owns them,
@@ -203,12 +249,20 @@ describe('Browse.vue no longer owns the editor (the P4.6 move, as source text)',
      `insertValue` to. The `render` flag is the part that must survive the move: `true` for an image link, `false`
      for a plain one, exactly as `vditorConfig.ts`'s `markdownLinkFor` does for an uploaded file. */
   it('the attachment dialog Insert still reaches the editor through the composable’s hook (P4.7 moved the handler, the binding stayed)', () => {
-    // the NAME is still bound in the template and still returned (G39's TS18004 is what happens if it is
-    // dropped); what moved is the handler body, so the view no longer defines it and no longer spells the
-    // Markdown out
-    expect(browseSource).not.toContain('const insertDialogAttachment = ');
-    expect(browseSource).toContain('insertDialogAttachment,');
-    expect(browseSource).toContain('insertValue,');
+    /* Re-pointed by `P4.collapse-2h` (never softened, never renamed): the NAME is still bound where the template can
+       reach it and still handed on - but the file that binds it is now the dialog half, which destructures it from
+       `useAttachments` and puts it in the 14-member view `2f` renders. `2h` dropped no name: the composition takes
+       `insertValue` from the editor composable and hands it to that half, so the same two needles count the same two
+       hand-offs, one file further down. The handler BODY is still defined nowhere but `useAttachments.ts`. */
+    for (const source of [browseSource, compositionSource, dialogViewsSource]) {
+      expect(source).not.toContain('const insertDialogAttachment = ');
+    }
+    expect(count(dialogViewsSource, 'insertDialogAttachment,')).toBe(2); // its destructure + the view's member line
+    expect(count(compositionSource, 'insertDialogAttachment,')).toBe(0);
+    expect(count(browseSource, 'insertDialogAttachment,')).toBe(0);
+    expect(count(compositionSource, 'insertValue,')).toBe(2); // the editor destructure + the dep handed to the half
+    expect(count(dialogViewsSource, 'insertValue,')).toBe(2); // its deps destructure + the `useAttachments` call
+    expect(count(browseSource, 'insertValue,')).toBe(0);
 
     for (const literal of [
       'insertValue(`![${response.filename}]' + '(/api/attachments/download/${response.sha256Signature})`, true);',

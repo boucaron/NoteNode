@@ -19,6 +19,13 @@ import browseSource from '../../views/BrowseView.vue?raw'; // P4 collapse (D24):
 // markup reads. The title binding this file pins moved there, and it is counted on that file's `<template>` slice:
 // its header QUOTES the old `:title="renameInput"` spelling it replaced, so a whole-file count reads 2 (G50).
 import browseNoteDialogsSource from '../../components/BrowseNoteDialogs.vue?raw';
+// Re-pointed by `P4.collapse-2h` (docs/P4-PLAN.md sec E.1): the CONSUMER of this composer left BrowseView.vue's
+// setup body for src/features/browse/useBrowseDialogViews.ts (the dialog half), reached through
+// src/features/browse/useBrowseComposition.ts. `destructuresFrom` reads the consumer side - the side a dropped name
+// would break - so it reads the dialog half now, and the composition + the view are pinned by what they do NOT
+// contain. RE-POINTED, never dropped, never softened.
+import compositionSource from '../browse/useBrowseComposition?raw';
+import dialogViewsSource from '../browse/useBrowseDialogViews?raw';
 
 /*
  * P4.5b — what this file pins now that the dialogs live in two halves.
@@ -89,6 +96,10 @@ const destructuresFrom = (source: string, composableCall: string) => {
     .filter((line) => line.length > 0);
 };
 
+/** The CALL-shaped count (G50: call-shaped, never a bare name - `2h`'s two new files NAME the composers they hand
+ *  back in their headers, so only the closing of a real call answers). Counted with `split` (G48). */
+const countsOfCall = (source: string) => source.split('} = useNoteDialogs({').length - 1;
+
 const makeComposerHarness = () => {
   const treeStore = useTreeStore();
   const notesStore = useNotesStore();
@@ -154,7 +165,9 @@ describe('the note dialogs live in two halves, and the composer is still their o
     expect([...editHalf.inputs, ...rowSetHalf.inputs].sort()).toEqual(['newNoteInput', 'renameNoteInput']);
   });
 
-  it('and Browse.vue declares none of the eleven refs that moved', () => {
+  it('no caller file declares any of the eleven refs that moved - view, composition, dialog half', () => {
+    /* `P4.collapse-2h` extends the set to the two files the view's setup body moved into: a pin that only checks
+       the old folder cannot tell an empty file from a declaration that simply moved one file down. */
     for (const name of [
       'renameNoteDialogVisible',
       'renameNoteInput',
@@ -168,7 +181,9 @@ describe('the note dialogs live in two halves, and the composer is still their o
       'renameNodeDialogVisible',
       'renameNodeInput',
     ]) {
-      expect(browseSource, name).not.toContain(`const ${name} = ref(`);
+      for (const source of [browseSource, compositionSource, dialogViewsSource]) {
+        expect(source, name).not.toContain(`const ${name} = ref(`);
+      }
     }
   });
 
@@ -236,10 +251,18 @@ describe('the note dialogs live in two halves, and the composer is still their o
  * ------------------------------------------------------------------ */
 
 describe('the composer still hands Browse.vue every name it destructures', () => {
-  it("Browse.vue destructures 16 names from useNoteDialogs, the composer still answers all 18, and the two extra keys are the block's unbound half (re-pointed by P4.collapse-2g + 2d)", () => {
-    const names = destructuresFrom(browseSource, 'useNoteDialogs');
+  it('the caller destructures 16 names from useNoteDialogs, the composer still answers all 18, and the two extra keys are the unbound half (re-pointed by P4.collapse-2g + 2d + 2h)', () => {
+    const names = destructuresFrom(dialogViewsSource, 'useNoteDialogs');
     const { dialogs } = makeComposerHarness();
-    const occurrences = (needle: string, source: string = browseSource) => source.split(needle).length - 1;
+    /* Default source is the CONSUMER (the dialog half) since `2h`: every count below is about what the file that
+       calls this composer does and does not hold. The view is named explicitly wherever the point is "the view is
+       empty of it". */
+    const occurrences = (needle: string, source: string = dialogViewsSource) => source.split(needle).length - 1;
+
+    // The CALL itself: 1 in the dialog half, 0 wherever it used to be.
+    expect(countsOfCall(dialogViewsSource)).toBe(1);
+    expect(countsOfCall(browseSource)).toBe(0);
+    expect(countsOfCall(compositionSource)).toBe(0);
 
     /* The composer's own surface, pinned whole and unchanged: 18 keys, the same 18 P4.5b handed the view. */
     const composerKeys = [
@@ -307,8 +330,14 @@ describe('the composer still hands Browse.vue every name it destructures', () =>
 
     // The two names the view stopped destructuring: still the composer's, no longer the view's.
     for (const dropped of ['newNoteInput', 'cancelNewNote']) {
-      expect(occurrences(`  ${dropped},`), dropped).toBe(0);
+      /* FOUR-space and NEWLINE-ANCHORED (gotcha G54, the third trap `2d`-`2f` tripped): the destructure sits inside a
+         function body now, so prettier indents its members with four spaces and a bare two-space needle is a
+         SUBSTRING of a four-space line - a count that would pass on the wrong indentation or the wrong number of
+         hits. Both files are pinned with the spelling each one really has. */
+      expect(occurrences(`\n    ${dropped},`), dropped).toBe(0);
+      expect(occurrences(`\n  ${dropped},`, browseSource), dropped).toBe(0);
       expect(occurrences(`const ${dropped} = `), dropped).toBe(0);
+      expect(occurrences(`const ${dropped} = `, browseSource), dropped).toBe(0);
       expect(composerKeys).toContain(dropped);
     }
 
@@ -317,7 +346,9 @@ describe('the composer still hands Browse.vue every name it destructures', () =>
        that file's `<template>` slice because its own header quotes the old spelling (G50) - the old spelling is
        spelled here as the reason for the pin, never as a needle this file counts in a file it counts. */
     expect(occurrences('renameNoteInput: renameInput,'), 'the destructured alias').toBe(0);
+    expect(occurrences('renameNoteInput: renameInput,', browseSource), 'the alias, in the view too').toBe(0);
     expect(occurrences(':title="renameInput"'), 'the markup that alias served').toBe(0);
+    expect(occurrences(':title="renameInput"', browseSource), 'that markup, in the view too').toBe(0);
     expect(
       occurrences(':title="model.renameNoteInput"', templateBlock(browseNoteDialogsSource)),
       'the moved title binding',

@@ -18,6 +18,13 @@ import browseModelSource from '../browse/useBrowseModel?raw';
 // component now - a sibling in src/components/, which is why the path is `./`. The file that OWNS the dialog and the
 // opener both halves are handed are unchanged.
 import otherDialogsSource from '../../components/BrowseOtherDialogs.vue?raw';
+// Re-pointed by `P4.collapse-2h` (docs/P4-PLAN.md sec E.1): the CONSUMER of this composable left BrowseView.vue's
+// setup body for src/features/browse/useBrowseDialogViews.ts (the dialog half), reached through
+// src/features/browse/useBrowseComposition.ts. The destructure, the call and the dep that carries the network-error
+// opener are read from the dialog half now; the composition is read as the file that hands that dep down, and the
+// view keeps its 0s. RE-POINTED, never dropped, never softened.
+import compositionSource from '../browse/useBrowseComposition?raw';
+import dialogViewsSource from '../browse/useBrowseDialogViews?raw';
 
 /*
  * P4.5b — what this file pins now that the node dialogs live in two halves.
@@ -64,6 +71,10 @@ vi.mock('../../api/endpoints/nodeService', () => ({ NodeService: nodeServiceMock
  *  `src/api/**` only. An assertion spelling the literal out would match its own test file. */
 const AXIOS_FROM = ['from', "'axios'"].join(' ');
 const NODE_SERVICE_IMPORT = ['import { NodeService }', " from '../../api/endpoints/nodeService';"].join('');
+
+/** Occurrences counted with `split`, never with `new RegExp` (gotcha G48: a literal carrying `$` `(` `)` matches
+ *  nothing). Used by the `P4.collapse-2h` re-points below, which compare member-line counts across three files. */
+const count = (source: string, needle: string) => source.split(needle).length - 1;
 
 /** The names `Browse.vue` lists in the `const { … } = useNodeDialogs({ … })` it still writes — read out of the
  *  consumer, because that is the side a dropped name would break. */
@@ -158,12 +169,33 @@ describe('the node half is the half that never touches the editor (why it is a s
     }
   });
 
-  it('Browse.vue supplies the network-error opener to BOTH halves; since P4.collapse-2b the model facade owns it', () => {
-    expect([...browseSource.matchAll(/showNetworkError: showNetworkErrorDialog/g)]).toHaveLength(2);
-    // The declaration left the view for src/features/browse/useBrowseModel.ts; the name the view hands to both
-    // halves is the one it destructures from the model call. Re-pointed, not dropped: the claim is the same.
-    expect(browseSource).not.toContain('const showNetworkErrorDialog = (msg?: string) => {');
-    expect(browseSource).toContain('showNetworkErrorDialog,');
+  it('the caller supplies the network-error opener to BOTH halves; the model facade owns it (2h moved the caller)', () => {
+    /* RE-POINTED by `P4.collapse-2h`, not softened. The TWO occurrences of the direct dep spelling were the view's
+       two composer calls; they are now the dialog half's, still exactly two, and the view answers 0. The composition
+       is named apart from the dialog half on purpose: it hands the network-error opener to its OWN deps as the two
+       thunks (the P4.1 idiom), never as the bare name, so the direct spelling answers 0 there. Counts of the bare
+       member name are taken with a NEWLINE-ANCHORED four-space spelling (gotcha G54, the trap this batch tripped
+       three times in `2d`-`2f`): a two-space needle is a SUBSTRING of a four-space member line, so an unanchored
+       count would read green on a file that had the name in the wrong indentation or the wrong number of places. */
+    const direct = /showNetworkError: showNetworkErrorDialog/g;
+
+    expect([...dialogViewsSource.matchAll(direct)]).toHaveLength(2); // useNoteDialogs + useNodeDialogs, verbatim
+    expect([...browseSource.matchAll(direct)]).toHaveLength(0);
+    expect([...compositionSource.matchAll(direct)]).toHaveLength(0);
+    expect(count(compositionSource, 'showNetworkError: (msg) => showNetworkErrorDialog(msg),')).toBe(1);
+    expect(count(dialogViewsSource, 'showNetworkError: (msg) => showNetworkErrorDialog(msg),')).toBe(1);
+
+    // The bare name as a MEMBER line: 3 in the composition (the facade destructure + the wiring call's dep + the
+    // dialog-half call's dep), 1 in the dialog half (its own deps destructure - its two composer calls spell the
+    // dep the direct way above, which is why the unanchored count there is 3 and this one is 1), 0 in the view.
+    expect(count(compositionSource, '\n    showNetworkErrorDialog,')).toBe(3);
+    expect(count(dialogViewsSource, '\n    showNetworkErrorDialog,')).toBe(1);
+    expect(count(browseSource, 'showNetworkErrorDialog,')).toBe(0);
+    // The declaration left the view for src/features/browse/useBrowseModel.ts in `2b` and has not moved since:
+    // no file `2h` created declares it. Re-pointed, not dropped: the claim is the same.
+    for (const source of [browseSource, compositionSource, dialogViewsSource]) {
+      expect(source).not.toContain('const showNetworkErrorDialog = (msg?: string) => {');
+    }
     expect(browseModelSource).toContain('const showNetworkErrorDialog = (msg?: string) => {');
     /* the dialog itself is not one of the seven that moved - and since `P4.collapse-2f` the view imports NO dialog
        component at all: NetworkErrorDialog is imported by the one component that renders it. Re-pointed, not
@@ -194,7 +226,9 @@ describe('the node half is the half that never touches the editor (why it is a s
     expect(nodeServiceCallsIn(nodeDialogsSource)).toEqual([]);
   });
 
-  it('and Browse.vue no longer declares any of the three node dialog refs', () => {
+  it('no caller file declares any of the node dialog refs - the view, the composition and the dialog half', () => {
+    /* `P4.collapse-2h` extends the set to the two files the view's setup body moved into, so "the view declares
+       none of them" cannot pass just because the declaration moved one file down. */
     for (const name of [
       'newNodeDialogVisible',
       'newNodeInput',
@@ -202,7 +236,9 @@ describe('the node half is the half that never touches the editor (why it is a s
       'renameNodeDialogVisible',
       'renameNodeInput',
     ]) {
-      expect(browseSource, name).not.toContain(`const ${name} = ref(`);
+      for (const source of [browseSource, compositionSource, dialogViewsSource]) {
+        expect(source, name).not.toContain(`const ${name} = ref(`);
+      }
     }
   });
 });
@@ -211,11 +247,17 @@ describe('the node half is the half that never touches the editor (why it is a s
  * The composer survives the cut (G39 / TS18004)
  * ------------------------------------------------------------------ */
 
-describe('the composer still hands Browse.vue every name it destructures', () => {
-  it('Browse.vue destructures 14 names from useNodeDialogs, and the composer answers all 14', () => {
-    const names = destructuresFrom(browseSource, 'useNodeDialogs');
+describe('the composer still hands its caller every name it destructures', () => {
+  it('the caller destructures 14 names from useNodeDialogs, and the composer answers all 14', () => {
+    /* RE-POINTED by `P4.collapse-2h`, not softened: `destructuresFrom` reads the CONSUMER side, which is where a
+       dropped name would break, and since this step the consumer is src/features/browse/useBrowseDialogViews.ts.
+       The same 14 names, in the same order, still 14. The view is pinned empty of the CALL rather than sliced - the
+       helper throws when its anchor is missing (G52), and an absent call is the fact here, not a shape to slice. */
+    const names = destructuresFrom(dialogViewsSource, 'useNodeDialogs');
     const { dialogs } = makeComposerHarness();
 
+    expect(count(browseSource, '} = useNodeDialogs({')).toBe(0);
+    expect(count(compositionSource, '} = useNodeDialogs({')).toBe(0);
     expect(names).toHaveLength(14);
     expect(names).toEqual([
       'newNodeDialogVisible',

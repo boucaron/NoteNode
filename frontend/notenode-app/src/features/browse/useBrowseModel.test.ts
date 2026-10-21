@@ -12,6 +12,15 @@ import type { SuggestionItem } from '../../models/SuggestionItem';
 // about source text, and only source text answers it.
 import browseSource from '../../views/BrowseView.vue?raw';
 import modelSource from './useBrowseModel?raw';
+/* P4.collapse-2h (docs/P4-PLAN.md sec E.1): the view's setup BODY - the facade call, the `reactive` view built from
+   it, the seven-name destructuring and the wiring call - left `BrowseView.vue` for the composition, and the two
+   composer calls plus the three dialog views left for the dialog half. Every CALL-shaped slice below (the facade
+   call, its destructuring, the wiring call) is cut from the composition now, and every DESTRUCTURED-name count that
+   used to read the view reads the file that owns the destructure. RE-POINTED, never dropped, never softened; the
+   view-side 0-pins stay, because "the view is empty of it" is only a fact once the file the script moved into is
+   empty of it too. */
+import compositionSource from './useBrowseComposition?raw';
+import dialogViewsSource from './useBrowseDialogViews?raw';
 // Re-pointed by P4.collapse-2f (docs/P4-PLAN.md sec E.1, decision D-17): the About pair and the network-error pair
 // are bound in src/components/BrowseOtherDialogs.vue now - that component is fed a 14-member view of its OWN, not
 // this facade's 17 (the ruling D-17 answers), so the two dialog bindings below are counted there with the `model.`
@@ -71,18 +80,21 @@ const browseTemplate = browseSource.slice(
   browseSource.indexOf('</template>', browseSource.indexOf('<template>')),
 );
 
-/** The CALL, sliced out of the view (the view's comments name the same members, G50). Since `P4.collapse-2c` the
- *  call takes an argument, so it is sliced from its own opening line to its own closing `});`. */
-const modelCall = browseSource.slice(
-  browseSource.indexOf('const browseModel = useBrowseModel({'),
-  browseSource.indexOf('});', browseSource.indexOf('const browseModel = useBrowseModel({')),
+/** The CALL, sliced out of the file that makes it (the comments in both files name the same members, G50). Since
+ *  `P4.collapse-2c` the call takes an argument, so it is sliced from its own opening line to its own closing
+ *  `});`. `P4.collapse-2h` moved the call - and with it this slice - from the view to the composition. */
+const modelCall = compositionSource.slice(
+  compositionSource.indexOf('const browseModel = useBrowseModel({'),
+  compositionSource.indexOf('});', compositionSource.indexOf('const browseModel = useBrowseModel({')),
 );
 
-/** The destructuring of the seven names the VIEW still binds - read out of the raw facade, not out of the
- *  `reactive` view (destructuring a reactive object hands out unwrapped values). */
-const modelDestructure = browseSource.slice(
-  browseSource.indexOf('const {\n  user,\n'),
-  browseSource.indexOf('} = browseModel;', browseSource.indexOf('const {\n  user,\n')),
+/** The destructuring of the seven names - read out of the raw facade, not out of the `reactive` view (destructuring
+ *  a reactive object hands out unwrapped values). `P4.collapse-2h`: it is the composition's destructure now, and
+ *  prettier indents it four spaces (it sits inside a function body), so the start needle carries that indentation -
+ *  a two-space spelling answers -1 here and `slice(-1, ...)` is the G52 trap this file already records. */
+const modelDestructure = compositionSource.slice(
+  compositionSource.indexOf('const {\n    user,\n'),
+  compositionSource.indexOf('} = browseModel;', compositionSource.indexOf('const {\n    user,\n')),
 );
 
 /** The renderer's markup only, for the same reason (G50). */
@@ -208,11 +220,27 @@ describe('the network-error trio (the two refs + the opener)', () => {
   });
 
   it('the opener is passed as the handler it is: a thunk twice, the name itself twice', () => {
-    // Two composers are handed the opener DIRECTLY (`showNetworkError: showNetworkErrorDialog`), the editor and the
-    // attachments half take the deferred thunk spelling - both forms existed before this step and neither moved.
-    expect(count(browseSource, 'showNetworkError: showNetworkErrorDialog')).toBe(2);
-    expect(count(browseSource, 'showNetworkError: (msg) => showNetworkErrorDialog(msg),')).toBe(2);
-    expect(count(browseSource, 'showAbout: () => showAboutDialog(),')).toBe(1);
+    /* Two composers are handed the opener DIRECTLY (`showNetworkError: showNetworkErrorDialog`), the editor and the
+       attachments half take the deferred thunk spelling - both forms existed before this step and neither moved.
+       RE-POINTED by `P4.collapse-2h`, the TOTALS unchanged: the two DIRECT hand-offs are the dialog half's (its two
+       composer calls) and the two THUNKS split 1 + 1 across the two files `2h` created - one per owner of a deferred
+       dep: the editor dep is spelled in the composition, the attachments dep in the dialog half. The view, which
+       called none of these composables any more, answers 0 for all three needles. */
+    expect(count(dialogViewsSource, 'showNetworkError: showNetworkErrorDialog')).toBe(2);
+    expect(count(compositionSource, 'showNetworkError: (msg) => showNetworkErrorDialog(msg),')).toBe(1);
+    expect(count(dialogViewsSource, 'showNetworkError: (msg) => showNetworkErrorDialog(msg),')).toBe(1);
+    expect(
+      count(compositionSource, 'showNetworkError: (msg) => showNetworkErrorDialog(msg),') +
+        count(dialogViewsSource, 'showNetworkError: (msg) => showNetworkErrorDialog(msg),'),
+      'the split total',
+    ).toBe(2);
+    for (const source of [browseSource, compositionSource]) {
+      expect(count(source, 'showNetworkError: showNetworkErrorDialog'), 'the direct hand-off').toBe(0);
+    }
+    expect(count(compositionSource, 'showAbout: () => showAboutDialog(),')).toBe(1);
+    for (const source of [browseSource, dialogViewsSource]) {
+      expect(count(source, 'showAbout: () => showAboutDialog(),'), 'the About thunk').toBe(0);
+    }
   });
 });
 
@@ -252,12 +280,23 @@ describe('noteColumns (the notes table the two layouts render)', () => {
  * ------------------------------------------------------------------ */
 
 describe('the shape of the move (G50: declaration-shaped and import-shaped needles)', () => {
-  it('the view imports the model exactly once and calls it exactly once', () => {
-    expect(count(browseSource, "from '../features/browse/useBrowseModel'")).toBe(1);
+  it('the composition imports the model exactly once and calls it exactly once; the view does neither (2h)', () => {
+    /* RE-POINTED by `P4.collapse-2h`: the import moved one directory DOWN (`2h` created the file in the same folder
+       as the facade), so the import-shaped needle re-spells itself to the new relative path - the claim it counts
+       (exactly one import, exactly one call, one `reactive` view, one prop handed to the chrome) is unchanged and
+       every one of the view's own answers is now 0. */
+    expect(count(compositionSource, "from './useBrowseModel'")).toBe(1);
+    for (const source of [browseSource, dialogViewsSource]) {
+      expect(count(source, "from '../features/browse/useBrowseModel'"), 'the old spelling').toBe(0);
+      expect(count(source, "from './useBrowseModel'"), 'the new spelling').toBe(0);
+    }
     // `P4.collapse-2c`: the call has an argument now. One call, one view of it, one prop handed to the chrome.
-    expect(count(browseSource, 'const browseModel = useBrowseModel({')).toBe(1);
+    expect(count(compositionSource, 'const browseModel = useBrowseModel({')).toBe(1);
+    expect(count(browseSource, 'const browseModel = useBrowseModel({')).toBe(0);
+    expect(count(compositionSource, '} = useBrowseModel();')).toBe(0);
     expect(count(browseSource, '} = useBrowseModel();')).toBe(0);
-    expect(count(browseSource, 'const model = reactive(browseModel);')).toBe(1);
+    expect(count(compositionSource, 'const model = reactive(browseModel);')).toBe(1);
+    expect(count(browseSource, 'const model = reactive(browseModel);')).toBe(0);
     expect(count(browseSource, '<BrowseChrome :model="model" />')).toBe(1);
   });
 
@@ -268,8 +307,12 @@ describe('the shape of the move (G50: declaration-shaped and import-shaped needl
        NEEDLE is the claim, so the needle stayed exactly as written and the COMMENT moved: the facade now names the
        test instead of quoting its needles. Nothing here was widened, softened or re-spelled. */
     // Both spellings are counted: the typed one (`ref<QTableColumn[]>([`) does not match the bare `ref(` needle.
-    expect(count(browseSource, '= ref(')).toBe(0);
-    expect(count(browseSource, '= ref<')).toBe(0);
+    // `P4.collapse-2h` adds the two files the view's script moved into: the claim "no ref in the view" is only
+    // honest once the composition and the dialog half answer 0 for the same two needles.
+    for (const source of [browseSource, compositionSource, dialogViewsSource]) {
+      expect(count(source, '= ref('), 'the bare ref').toBe(0);
+      expect(count(source, '= ref<'), 'the typed ref').toBe(0);
+    }
     expect(count(modelBody, '= ref(')).toBe(4);
     expect(count(modelBody, '= ref<QTableColumn[]>(')).toBe(1);
 
@@ -282,25 +325,47 @@ describe('the shape of the move (G50: declaration-shaped and import-shaped needl
       "const networkErrorDialogMessage = ref('');",
       'const noteColumns = ref<QTableColumn[]>([',
     ]) {
-      expect(count(browseSource, declaration), declaration).toBe(0);
+      for (const source of [browseSource, compositionSource, dialogViewsSource]) {
+        expect(count(source, declaration), declaration).toBe(0);
+      }
       expect(count(modelBody, declaration), declaration).toBe(1);
     }
   });
 
-  it('the view declares neither of the two handlers it used to declare', () => {
+  it('neither the view nor the two files its setup moved into declares either of the two handlers', () => {
     for (const handler of ['const showAboutDialog = () => {', 'const showNetworkErrorDialog = (msg?: string) => {']) {
-      expect(count(browseSource, handler), handler).toBe(0);
+      for (const source of [browseSource, compositionSource, dialogViewsSource]) {
+        expect(count(source, handler), handler).toBe(0);
+      }
       expect(count(modelBody, handler), handler).toBe(1);
     }
   });
 
   it('the three imports travelled with the things they typed (the store, the column type, the note model)', () => {
-    for (const needle of ["from '../stores/userStore'", 'import type { QTableColumn }', "from '../models/Note'"]) {
-      expect(count(browseSource, needle), needle).toBe(0);
+    // G50 / G54: the needles are spelled at the DEPTH the view used. `2h` put the composition in `features/browse/`
+    // too, so the same depth there is `../../`; the claim is that the three typed imports stayed with the facade and
+    // moved into NEITHER new file - and the dialog half's own `Note` / `AppTreeNode` type imports (typed deps, not
+    // state) are named on the line below so this pin cannot be read as "the new files import no model".
+    for (const needle of [
+      "from '../stores/userStore'",
+      "from '../../stores/userStore'",
+      'import type { QTableColumn }',
+      "from '../models/Note'",
+      "from '../../models/Note'",
+    ]) {
+      for (const source of [browseSource, compositionSource]) {
+        expect(count(source, needle), needle).toBe(0);
+      }
     }
     expect(count(modelSource, "import { useUserStore } from '../../stores/userStore';")).toBe(1);
     expect(count(modelSource, "import type { QTableColumn } from 'quasar';")).toBe(1);
     expect(count(modelSource, "import type { Note } from '../../models/Note';")).toBe(1);
+    // The dialog half types its deps off the owners (`ReturnType<typeof useTreeStore>` and friends) and imports the
+    // two models it hands on as TYPES only - a typed dep is not a second source of state (D26 rule 2).
+    expect(count(dialogViewsSource, 'import type { Note }')).toBe(1);
+    expect(count(dialogViewsSource, 'import type { AppTreeNode }')).toBe(1);
+    expect(count(dialogViewsSource, 'QTableColumn')).toBe(0);
+    expect(count(dialogViewsSource, 'userStore')).toBe(0);
   });
 
   it("the destructuring names all seven members, and the five names the setup block used to list are bound in the view's own template (G39)", () => {
@@ -317,9 +382,13 @@ describe('the shape of the move (G50: declaration-shaped and import-shaped needl
     }
 
     // The seven come out of `browseModel`, the RAW facade - never out of the `reactive` view, whose property access
-    // unwraps and would hand the `return {...}` block a plain value instead of a ref.
-    expect(count(browseSource, '} = browseModel;')).toBe(1);
-    expect(count(browseSource, '} = model;')).toBe(0);
+    // unwraps and would hand the `return {...}` block a plain value instead of a ref. `P4.collapse-2h`: the
+    // destructuring is the composition's, and it names all seven exactly once each.
+    expect(count(compositionSource, '} = browseModel;')).toBe(1);
+    expect(count(browseSource, '} = browseModel;')).toBe(0);
+    for (const source of [browseSource, compositionSource, dialogViewsSource]) {
+      expect(count(source, '} = model;'), 'the reactive view is never destructured').toBe(0);
+    }
 
     /* RE-POINTED by `P4.collapse-2g`, not deleted and not softened: there is no returned object left to read these
        five names out of. `script setup` makes a top-level binding a template binding, so the same claim is now
@@ -361,12 +430,20 @@ describe('the shape of the move (G50: declaration-shaped and import-shaped needl
   });
 
   it('the tree wiring still receives the trio as three deps - the call, not a comment, is counted (G50)', () => {
-    const wiringStart = browseSource.indexOf('useBrowseTreeWiring({');
-    const wiringCall = browseSource.slice(wiringStart, browseSource.indexOf('});', wiringStart));
+    /* RE-POINTED by `P4.collapse-2h`: the wiring call left the view with the rest of the setup body, so the slice is
+       cut from the composition - same three deps, same one occurrence each, and the same rule that keeps G50 from
+       turning a header sentence into a measurement: only the CALL slice is counted. The view answers 0 for the call
+       itself, which is the point of the pin. */
+    const wiringStart = compositionSource.indexOf('useBrowseTreeWiring({');
+    const wiringCall = compositionSource.slice(wiringStart, compositionSource.indexOf('});', wiringStart));
 
+    expect(wiringStart).toBeGreaterThan(-1);
     expect(count(wiringCall, 'networkErrorDialogMessage,')).toBe(1);
     expect(count(wiringCall, 'networkErrorDialogVisible,')).toBe(1);
     expect(count(wiringCall, 'showNetworkErrorDialog,')).toBe(1);
+    for (const source of [browseSource, dialogViewsSource]) {
+      expect(count(source, 'useBrowseTreeWiring({'), 'no wiring call here').toBe(0);
+    }
   });
 
   it('the model owns no lifecycle hook and no request (the mount order and the axios gate are untouched)', () => {
@@ -429,11 +506,14 @@ describe('the ten chrome names (D26 rule 2: the facade passes them on, it does n
     }
   });
 
-  it('the view hands exactly those ten, once each, in one call (the call is counted, not the comment, G50)', () => {
+  it('the composition hands exactly those ten, once each, in one call (the call is counted, not the comment, G50)', () => {
+    // `2h`: the indentation is four spaces now (the call sits inside a function body), and the needle names it -
+    // a two-space spelling would match inside a four-space line (G54's substring family).
     for (const name of chromeNames) {
-      expect(count(modelCall, `${name},`), name).toBe(1);
+      expect(count(modelCall, `\n    ${name},`), name).toBe(1);
     }
     expect(count(modelCall, ',')).toBe(10);
+    expect(count(compositionSource, 'const browseModel = useBrowseModel({')).toBe(1);
   });
 
   it('the four layout names and the five search names are still declared by their OWNERS, once each', () => {
@@ -450,14 +530,43 @@ describe('the ten chrome names (D26 rule 2: the facade passes them on, it does n
       'const getIcon =',
       'const modelItems = ref(',
     ]) {
-      expect(count(browseSource, declaration), declaration).toBe(0);
+      for (const source of [browseSource, compositionSource, dialogViewsSource]) {
+        expect(count(source, declaration), declaration).toBe(0);
+      }
+    }
+    /* RE-POINTED by `P4.collapse-2h`: the three owners are imported by the composition, one line each - the depth
+       re-spells itself (`2h` put the composition in `features/browse/`, the same depth the facade sits at), and the
+       view - which calls no composable any more - answers 0 for both spellings of all three. The claim these counts
+       make is unchanged: each owner is imported EXACTLY ONCE app-wide by the browse wiring, and no new file joins
+       them. The dialog half names the FOUR owners it does call, once each, on the pins below. */
+    for (const owner of [
+      ['../navigation/useLayoutPanels', 1],
+      ['../search/useSearch', 1],
+      ['../ui/useMenu', 1],
+    ] as const) {
+      expect(count(compositionSource, `from '${owner[0]}'`), owner[0]).toBe(owner[1]);
     }
     for (const owner of [
-      ['../features/navigation/useLayoutPanels', 1],
-      ['../features/search/useSearch', 1],
-      ['../features/ui/useMenu', 1],
-    ] as const) {
-      expect(count(browseSource, `from '${owner[0]}'`), owner[0]).toBe(owner[1]);
+      '../features/navigation/useLayoutPanels',
+      '../features/search/useSearch',
+      '../features/ui/useMenu',
+      '../navigation/useLayoutPanels',
+      '../search/useSearch',
+      '../ui/useMenu',
+    ]) {
+      for (const source of [browseSource, dialogViewsSource]) {
+        expect(count(source, `from '${owner}'`), owner).toBe(0);
+      }
+    }
+    for (const owner of [
+      '../note/useNoteDialogs',
+      '../node/useNodeDialogs',
+      '../history/useHistory',
+      '../attachments/useAttachments',
+    ]) {
+      expect(count(dialogViewsSource, `from '${owner}'`), owner).toBe(1);
+      expect(count(compositionSource, `from '${owner}'`), owner).toBe(0);
+      expect(count(browseSource, `from '${owner}'`), owner).toBe(0);
     }
   });
 
@@ -470,12 +579,14 @@ describe('the ten chrome names (D26 rule 2: the facade passes them on, it does n
        pair without the other) is now enforced by the compiler instead of by a returned object. */
     expect(count(browseScript, 'return {'), 'return {').toBe(0);
     for (const name of chromeNames) {
-      expect(count(modelCall, `  ${name},`), name).toBe(1);
+      expect(count(modelCall, `\n    ${name},`), name).toBe(1);
       expect(count(browseTemplate, name), name).toBe(0);
     }
-    // ... and they are not gone from the app: they reach the chrome through the ONE model prop.
+    // ... and they are not gone from the app: they reach the chrome through the ONE model prop, which the
+    // composition builds (re-pointed by `P4.collapse-2h`, the view answers 0 for the view-building needle).
     expect(count(browseTemplate, '<BrowseChrome :model="model" />'), 'the chrome tag').toBe(1);
-    expect(count(browseSource, 'const model = reactive(browseModel);'), 'the reactive view').toBe(1);
+    expect(count(compositionSource, 'const model = reactive(browseModel);'), 'the reactive view').toBe(1);
+    expect(count(browseSource, 'const model = reactive(browseModel);'), 'the reactive view').toBe(0);
   });
 });
 
