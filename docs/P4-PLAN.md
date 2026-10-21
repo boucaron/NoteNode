@@ -12,6 +12,53 @@
 > (the 22-step walk), [baseline/diff-20261017-p2-verification.txt](baseline/diff-20261017-p2-verification.txt)
 > (7 P2-era checkpoints) + `diff-20261017-p3-verification.txt` §5 (7 P3 click-throughs), and [HANDOFF.md](HANDOFF.md) §1 now runs to **G53**.
 
+**RESUME-HERE (written 2026-10-21d, the session ended out of context at the `2g` DOCS CLOSE - `2g` is CLOSED end to
+end, nothing of it is in flight). HEAD `68dbc28` (the `2g` DOCS commit), count **101** (`git rev-list --count
+v0.2.1..HEAD` - re-measure, G40), tree CLEAN, branch `p4/split-browse`, one worktree, no remote. Five gates green on
+the committed tree (0 / 0-0 / 0 / 0 / 0 = 26 files / 492 tests), greps green, dist tip `2179dd93...` (A/B both ways,
+`P4-LOG.md` sec 5), stack PG 7460 / MinIO 17484 / Keycloak 10696 / backend **14436 :8085 NEVER restart it** / Vite
+**23012** :5173 (`GET /` 200 + `GET /api/check-auth` 401 - re-read `scripts/stack.sh status` before any browser ask),
+:8080 foreign 16784. `BrowseView.vue` **731** = `<template>` 1-119 + `<script setup lang="ts">` 121-673 (**197** CODE
+lines) + `<style scoped>` 675-731, template + style = **176** = the floor, no returned object left to range (G39 is
+retired). Two new gotchas are in `HANDOFF.md` sec 1: **G52**, **G53** (the file runs to G53).
+
+**DONE in P4 (full rows: `P4-LOG.md` sec 1 + sec 5):** Stages 0-5 + `P4.0`-`P4.0e`, `P4.1`, `P4.2`, `P4.3`+`P4.3a`+
+`P4.3b`, `P4.fix-1`-`P4.fix-4`, `P4.4`+`P4.4a`-`P4.4d`, `P4.5`+`P4.5a`+`P4.5b`, `P4.6`, `P4.7`+`P4.7a`, `P4.8`,
+`P4.fix-5` (D-15), `P4.search-1`, `P4.collapse-1`, `P4.collapse-2a`, `2b`, `2c`, **`2g`**. No P4 defect is open.
+
+**REMAINING, in this fixed order (sec E):**
+1. **`2d` + `2e` + `2f` as ONE batch** - `BrowseNoteDialogs.vue` / `BrowseNodeDialogs.vue` / `BrowseOtherDialogs.vue`
+   (15 / 11 / 14 binding sites), ONE `model` prop each per D25 / D26, ONE new test file with three describes, ONE
+   browser check ASKED as numbered items BEFORE the commit and asked to WRITE NOTHING, ONE capture pair, five gates no
+   pipes, ONE `P4-LOG.md` sec 1 row + the docs half. **Re-measure the dialog ranges on the COMMITTED tree first** -
+   today they sit at `<template>` **56-118** (About 58, NetworkError 60, Rename note 63-68, New note 71, Delete note 74,
+   Move note 78-85, New node 88-93, Delete node 96, Rename node 99-104, History 107, Attachments 110-118) and their
+   imports at **215-230**; the `103-164` / `108-131` / `133-150` / `152-164` spellings are STALE. **Candidate D-17 (the
+   over-broad 17-member model prop) IS RULED IN THIS BATCH** - ask it, and a fix for it is its own commit (D18). Expect
+   `client.test.ts`'s outside-`src/api` list to want +3 (it is 19) - see the open ask below.
+2. **`2h`** - the **197** script CODE lines into composables <= 250 each; the only step that can reach **`BrowseView
+   <= 200`** (floor 176). **Nothing into `DesktopLayout.vue` 244 / `MobileLayout.vue` 210** (D25). Re-measure the shape
+   on the post-batch tree before deciding the split.
+3. **Stage 6** (sec E.2): the greps + five gates + **`npm audit` both scopes** (owed since `P4.6`, nothing installed,
+   G30) + G32 + the **per-step, evidence-backed 22-step walk** vs `ui-walk-20261017-p4-pre.txt` with the **SEVEN** named
+   intentional changes, incl. the cells nobody reported per-item (`P4.7` cells 2-7, the keyboard, the `q-select`
+   dropdown, and the one-pass checks of `2b` / `2c` / `2g`) + candidate D-14; the post-walk pair becomes a **DATA** pair.
+4. **Stage 7** (sec E.3): docs sign-off -> `git merge-tree --write-tree --messages master p4/split-browse` -> `git merge
+   --no-ff -F logs/msg_p4merge.txt` -> re-measure every gate on the merged tree + a post-merge pair -> **ASK about the
+   tag `v0.3.0-frontend-split`** (annotated, on the merge commit).
+5. **Stage 8** (sec E.4, its own branch, never on the P4 branch): `p4.9/typescript7` - TS 5.9.3 -> 7.0.2 + the
+   strictness `strict` does not cover. Then P5.
+
+**ONE ask is open and nothing answers it:** may `client.test.ts`'s hand-maintained outside-`src/api` file list (**19**
+today) become a directory-glob count? Do NOT touch that list without the answer; if yes it is its own commit, never a
+ride. **RECORDED, NOT ASKED (take it up after the collapse):** does the sidebar drag have ANY caller - `sidebarWidth` /
+`startResize` / `onResize` / `stopResize` answer **0** in `DesktopLayout.vue`, `MobileLayout.vue` and `BrowseChrome.vue`;
+`2g` left the four names declared by `useLayoutPanels` and fixed nothing (D18). **Do NOT re-ask:** D-5, D-13, D-15,
+D-16 (deferred to the Keycloak work), D19-D27, every budget question, the `q-select` decision, and the browser checks of
+`2a` (six yeses), `2b`, `2c`, `2g` (one pass each). Never restart backend 14436; never delete node `c0b38e2c-b7fb-49f9-
+a55d-68e876a00d2a` or note `dba2c8c7-367e-4f2e-89e0-5cadc7988825`; ASCII only; five gates no pipes; one capture pair +
+one browser check per BATCH; no fix rides a refactor (D18); G50 needles only.**
+
 **THE `2c` CLOSE BLOCK (measured 2026-10-21a, mid-`P4.collapse-2g`) - SUPERSEDED BY THE `2g` BLOCK BELOW, kept as
 history (G40). HEAD `8175537` (the `2c` DOCS commit), count **98**, and `2c` is
 DONE + COMMITTED: code **`6535539`** (9 files, +987 / -150), pair **`55909b5`** (2 capture files, +49), docs
@@ -1330,9 +1377,9 @@ fixed", no per-cell outcome) → **Stage 6 must be per-step with evidence**.
 
 ---
 
-## J. Resume prompt - **SUPERSEDED A SIXTH TIME (2026-10-21, at the `2g` DOCS CLOSE): paste the LIVE STATE block at
-the top of this file** (the one headed "THE `2g` CLOSE BLOCK - THIS IS THE LIVE STATE TO PASTE (measured 2026-10-21c, at the
-`2g` DOCS CLOSE: CODE + PAIR + DOCS ALL COMMITTED)"). Everything below
+## J. Resume prompt - **SUPERSEDED A SEVENTH TIME (2026-10-21d, the session ended out of context at the `2g` DOCS
+CLOSE): paste the RESUME-HERE block at the top of this file** (the one headed "RESUME-HERE (written 2026-10-21d …)").
+Everything below
 describes the tree as it stood at earlier stops - `P4.search-1` is **`3af8936`** + pair **`4b77e07`**, `P4.collapse-2a` is
 **`f3e3845`** + pair **`5c718fd`** - and it is kept verbatim as history (G40).
 
