@@ -55,7 +55,24 @@ rulebook (§R), the open items (the `P4.7` browser cells 2-7, the Stage 6 walk, 
 | Old §1 / §2 / §3 (the P0 git snapshot, P0 DONE list, P0 R1–R8 plan) | §2 P0 block + `MASTER_PLAN` §4 "P0 sign-off" |
 | Old §5 / §5.1 / §5.2 file lists per phase | reconstructable: `git diff --name-only <merge-base> <merge>` — the same commands are quoted inside §2 |
 
-### 2.3 Older archives
+### 2.3 Condensed 2026-10-21 (`P4-PLAN.md` third pass — the DONE half of the collapse era)
+
+| Removed from `P4-PLAN.md` | Where it lives |
+|---|---|
+| The eleven superseded `RESUME-HERE` / `WORKING STATE` blocks (2026-10-20 first stop → the `2g` close, ~87 KB of the file) | `git show 170e2ed:docs/P4-PLAN.md` + the git-ignored `logs/P4-PLAN.precondense-20261021c.md`; their outcomes are already `P4-LOG.md` §1 rows + §4 |
+| §J "Resume prompt", superseded an eighth time | same two sources. The live resume block at the top of `P4-PLAN.md` is now the **only** one |
+| §A's historical chains (the per-step test counts, the superseded dist chain, the 953 / 845 / 812 / 731-tree line ranges, the six stack re-reads) | `P4-LOG.md` §1 / §5 / §7 |
+| §E.1's DONE rows (`P4.5` … `P4.8`, `P4.collapse-1`, `2a`, `2b`, `2c`, `2g`, `2d+2e+2f`), the `P4.4` five-defect recap, the `P4.5` guard-design quote | `P4-LOG.md` §1 + §2 + §3, and §6 for the guard mechanism / probe cases |
+| §I's per-step outcome table and the closed bullets of "Still open / still owed" (D-5, D-13, D-15, the budget rulings, the landed browser checks) | `P4-LOG.md` §1 + §4; §I is now a pointer + the list of step names |
+
+**What was NOT allowed to move:** the live resume block, the §A live rows, the settled decisions (§B), the scope list (§C),
+the conventions (§D), the remaining steps (§E), the gate recipes (§F), the rulebook (§R — **G54** included, and its full text was
+copied verbatim into `HANDOFF.md` §1.3 by this same close) and the live open items. The numbers quoted in §A / §E were **re-measured on the COMMITTED
+`b38a678` tree during this pass** (G40): `BrowseView.vue` 746 (template 1-70, script 72-688 = 235 code + 339 comment-only +
+42 blank, style 690-746, floor 127), over-250 non-test **2**, 27 test files / 511 tests, axios 2 files, PrimeVue 0, `: any`
+7 (comments + needles). **Size: 1 671 lines / 214 KB → 479 lines / 57 KB.**
+
+### 2.4 Older archives
 
 - `P4-PLAN.md` 900 → 294 lines and `HANDOFF.md` 624 → 154 lines, both condensed 2026-10-18; pre-condensation versions `git show a7202c3:docs/<file>`.
 - Local (git-ignored) scratch copies of the pre-move versions: `logs/P4-PLAN.precondense.md`, `logs/P4-PLAN.precondense-20261018b.md`, `logs/HANDOFF.precondense-20261018b.md`.
