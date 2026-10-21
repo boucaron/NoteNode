@@ -8,90 +8,168 @@
 > before this move is `git show d4b5721:docs/P4-PLAN.md` (also git-ignored `logs/P4-PLAN.precondense-20261018b.md`);
 > the move ledger is [`PHASE_RECORDS.md`](PHASE_RECORDS.md) §2.
 > Authoritative sources stay: [MASTER_PLAN.md](MASTER_PLAN.md) §8 (architecture + §8.3 exit gate),
-> [HANDOFF.md](HANDOFF.md) §0.1 (repo state) + §1 (all gotchas G1–G51), [baseline/smoke-ui.md](baseline/smoke-ui.md)
+> [HANDOFF.md](HANDOFF.md) §0.1 (repo state) + §1 (all gotchas G1-G53), [baseline/smoke-ui.md](baseline/smoke-ui.md)
 > (the 22-step walk), [baseline/diff-20261017-p2-verification.txt](baseline/diff-20261017-p2-verification.txt)
-> (7 P2-era checkpoints) + `diff-20261017-p3-verification.txt` §5 (7 P3 click-throughs), and [HANDOFF.md](HANDOFF.md) §1 now runs to **G51**.
+> (7 P2-era checkpoints) + `diff-20261017-p3-verification.txt` §5 (7 P3 click-throughs), and [HANDOFF.md](HANDOFF.md) §1 now runs to **G53**.
 
-**WORKING STATE (measured 2026-10-20d, at the `P4.collapse-2c` CLOSE: CODE DONE + COMMITTED + GREEN, ITS PAIR COMMITTED,
-ITS BROWSER CHECK ASKED AND ANSWERED, ITS A/B RUN BOTH WAYS - only this step's DOCS half is in flight).** Branch
-`p4/split-browse`; code **`6535539`** (9 files, +987 / -150, all under `frontend/notenode-app`), pair **`55909b5`**
-(2 capture files, +49), HEAD = this docs commit, `git log --oneline v0.2.1..HEAD` = **97** measured after the pair commit
-(it becomes **98** when this docs commit lands - re-measure, do not copy, G40). The mid-`2c` working-state block and the
-pre-`2c`-fix tree are verbatim in git-ignored `logs/P4-PLAN.2c-workingstate-20261020c.txt` and
-`logs/P4-PLAN.2c-prestate-20261020b.md`.
+**THE `2c` CLOSE BLOCK (measured 2026-10-21a, mid-`P4.collapse-2g`) - SUPERSEDED BY THE `2g` BLOCK BELOW, kept as
+history (G40). HEAD `8175537` (the `2c` DOCS commit), count **98**, and `2c` is
+DONE + COMMITTED: code **`6535539`** (9 files, +987 / -150), pair **`55909b5`** (2 capture files, +49), docs
+**`8175537`**, dist tip **`f151750856432229eb050978f54baabfc8e1e9e456a2b0c02331a3885a81d76a`** (A/B ran BOTH ways AFTER the
+commits: the `2b` tree rebuilt **`f16e8c42b0a71e24...` EXACTLY**; the committed tree rebuilt `f1517508...` three times; the
+mid-close number `e84fd75b...` is **SUPERSEDED**, cause measured in `P4-LOG.md` sec 5 - three `return`-block comment
+spellings re-typed to ASCII renamed BOTH chunks at unchanged sizes, G41). `2c`'s browser check was ASKED as six items
+BEFORE any commit and ANSWERED as **ONE pass, "All tests are ok"** - below `2a`'s six yeses; Stage 6 still owes the
+itemised / per-cell walk. Full row: `P4-LOG.md` sec 1 + sec 5. **THE EIGHTH live state block (measured 2026-10-20e: gates
+26 files / 492 tests green on the committed tree, greps green, dist tip, stack PG 7460 / MinIO 17484 / Keycloak 10696 /
+backend 14436 :8085 / Vite 20904 :5173 probed `GET /` 200 + `GET /api/check-auth` 401, :8080 foreign 16784, count 98, tree
+CLEAN) is verbatim in git-ignored `logs/P4-PLAN_block8_docs_close_verbatim.txt` - that is the state `2g` started from.**
 
-**THE BROWSER CHECK WAS ASKED (six numbered items) BEFORE ANY `2c` COMMIT EXISTED AND IT IS ANSWERED - "All tests are
-ok"** (2026-10-20). Recorded as **ONE pass, not itemised**: the sidebar toggle, the mode chip, the mobile drawer + its
-entries, the AI lightbulb, the search box filling + a pick loading, the button sizes. Same rung as `2b`'s "All tests ok",
-**below** `2a`'s six yeses and below Stage 6's per-step rung, which still owes the itemised / per-cell version (named, not
-smoothed). It was asked to WRITE NOTHING, which is what keeps the pair below a no-DATA pair.
+**THE `2g` CLOSE BLOCK - THIS IS THE LIVE STATE TO PASTE (measured 2026-10-21c, at the `2g` DOCS CLOSE: CODE + PAIR +
+DOCS ALL COMMITTED). HEAD before this docs commit is `b8defc6` (the `2g` PAIR commit), count **100** - it becomes **101**
+when this docs commit lands, re-measure, do not copy (G40)** - and `2g` is DONE + COMMITTED + RECORDED: code
+**`b4005b4`** (10 files, +620 / -573, all under `frontend/notenode-app`:
+`src/views/BrowseView.vue` + nine re-pointed test files), pair **`b8defc6`** (2 capture files, +49:
+`auth-shapes-20261021-p4.collapse2g-bearer.txt` + `smoke-20261021-p4.collapse2g-anonymous.txt`), dist tip
+**`2179dd93193314d89092d167f7b136aa6748a9deeeae1b8e80f7c064676a611f`** (A/B ran BOTH ways AFTER the commits: the view
+checked out of the committed tree **`8175537`** rebuilt **`f151750856432229...` EXACTLY** - the `2c` tip, chunks
+`index-CAxauhXh.js` / `index-CuqHdwOk.css` back verbatim - and the committed view rebuilt `2179dd93...` twice, chunks
+**`index-BS0s6MkG.js`** / **`index-qsucLJgo.css`**; the A/B was re-run AGAIN at the docs close, both ways, logs kept in
+git-ignored `logs/g9_abA_build.txt` / `g9_abB_build.txt` / `g9_abB2_build.txt`; full A/B in `P4-LOG.md` sec 5). `2g`'s browser
+check was ASKED as **ten** numbered items BEFORE any `2g` commit existed and ANSWERED as **ONE pass - "Ok all for the
+checks"** - the same one-pass rung `2b` and `2c` closed on, BELOW `2a`'s itemised six yeses; **the ten items themselves were
+never written down** (the ask lived in the chat, not in a file), so Stage 6 still owes the itemised / per-cell walk for `2b`,
+`2c` AND `2g`. Full row: `P4-LOG.md` sec 1 + sec 5; two new gotchas came out of this step and are written in `HANDOFF.md` §1:
+**G52** (a `?raw` helper that slices a file by a LITERAL tag returns garbage when the tag is renamed - `useLayoutPanels.test.ts`
+sliced from -1 and four assertions matched an empty string on a correct file) and **G53** (the scratch splice kept all fourteen
+component members and appended a second `</script>` while its own description said the block was gone - typecheck caught it). **THE NINTH live state block (measured 2026-10-21a: gates 26 files / 492 tests green
+on the committed tree, greps green, dist `f1517508...` tip, stack PG 7460 / MinIO 17484 / Keycloak 10696 / backend
+14436 :8085 / Vite 20904 :5173 probed `GET /` 200 + `GET /api/check-auth` 401, :8080 foreign 16784, count 98, tree CLEAN)
+is verbatim in git-ignored `logs/P4-PLAN_block8_docs_close_verbatim.txt` - that is the state `2g` started from.**
 
-**FIVE GATES GREEN ON THE COMMITTED TREE, no pipes, from `frontend/notenode-app` (G39/G40): typecheck 0 / lint 0 errors
-0 warnings (`no-explicit-any` still `error`) / build 0 / format:check 0 / npm test 0 = 26 files, 492 tests** (25 f / 461 t
-at `2b`: **+1 file / +31 tests** = +22 in `BrowseChrome.test.ts` + +9 in `useBrowseModel.test.ts` - the file is **532
-lines / 35 tests**, not the "36" the mid-`2c` block wrote; `BrowseChrome.test.ts` **365 / 22**). Build exit 0 re-run three
-times in the A/B below. **GREPS (sec E.2 spellings, committed tree):** over-250 non-test still **2** (`useSearch.ts` 321,
-`useLayoutPanels.ts` 266, both D20 by name) + `BrowseView.vue` **812** = the collapse target, with the new files inside the
-budget (**135** chrome, **199** facade); shape: template **1-119**, `<script lang="ts">` **121-754**, `<style scoped>`
-**756-812** (57), `return {...}` at **668-751 = 84 lines** (`675-761`, `698-784`, `806-892` all STALE), **148**
-comment-only lines - **template + style = 176 is the floor**; axios only `src/api/client.ts:1` + `src/api/client.test.ts:2`;
-PrimeVue import-shaped **0** (5 hits, all comments); bare `: any` **7**, all comments/needles, the quoted spelling `": any"`
-answers **0**; scope proof vs `master` over `backend setup scripts frontend/notenode-app/package-lock.json` **EMPTY**;
-`git ls-files --eol` sane (index LF, `*.patch` LF in index and worktree, G29); G32 vditor css `30a06e30fc9bfb...` /
-48 552 B / 70 `callout` lines. **G50:** `model.` answers **13** in the chrome's `<template>` slice / **21** whole file;
-`button {` answers **2** in the chrome (its style comment writes `button {}`) and **0** in the view.
+**`P4.collapse-2g` STATE (measured on the COMMITTED tree `b8defc6`, G40 - every number below is a re-measurement, none
+is quoted from a doc or from the pre-`2g` block).** `frontend/notenode-app/src/views/BrowseView.vue` **731** lines:
+`<template>` **1-119** (119), **`<script setup lang="ts">` 121-673** (552 lines = **197** code + **315** comment-only +
+**40** blank), `<style scoped>` **675-731** (57); **template + style = 176 = the floor**; the view answers **0** for
+`return {`, **0** for `= ref(`, **0** for `= ref<`, **0** for `export default`, **0** for `onMounted(`, **0** for
+`components: {`, **0** for `defineComponent`-as-a-call (`export default defineComponent({`). Method = git-ignored
+`logs/measure_view_2g.py`, block-comment-aware - that classification is **NOT** the same accounting as the pre-`2g`
+scratch number (`373` "script CODE lines"), the two are never compared line-for-line, and the pre-`2g` ranges
+(`121-754`, `668-751`) are **STALE**: `<script setup>` has no returned object to range. What `2h` now has to move is
+**197** script code lines, not 373 - the returned block (84 lines), the fourteen-entry registration list (14) and the
+nine dead names are already gone.
 
-**DIST TIP IS NOW `f151750856432229eb050978f54baabfc8e1e9e456a2b0c02331a3885a81d76a`** (`find dist -type f | sort | xargs
-sha256sum | sha256sum` **from `frontend/notenode-app`**, G42; full text + the A/B in [`P4-LOG.md`](P4-LOG.md) sec 5). **A/B
-ran BOTH ways after the commits:** the seven re-written paths checked out of `9720151` + the two new files removed rebuilt
-**`f16e8c42b0a71e24...` EXACTLY** (the `2b` link, `index-DOBlTKz3.js` / `index-m2fdrd61.css` back verbatim); the committed
-tree rebuilt to `f1517508...` twice running (`index-CAxauhXh.js` 776 527 B / `index-CuqHdwOk.css` 256 590 B). **The
-mid-close number `e84fd75b...` is SUPERSEDED and its cause is MEASURED:** three comment lines in `BrowseView.vue`
-(134 / 534 / 566) were re-typed from the one-character ellipsis spelling to `return {...}` before committing to keep this
-step's own text ASCII (the file's pre-existing ellipsis occurrences untouched); re-typing them back rebuilt `e84fd75b...`
-EXACTLY, restoring the
-committed spelling rebuilt `f1517508...` again. That is G41 read out of the build: **an SFC scope id is content-derived, so
-changing even comment bytes in `BrowseView.vue` renames BOTH chunks while their sizes stay 776 527 B / 256 590 B.** 7-asset
-manifest `logs/dist_manifest_p4_collapse2c.txt` re-checked **7/7 OK with `sha256sum -c` from `frontend/notenode-app`**
-(G51); the superseded manifest is kept as `logs/dist_manifest_p4_collapse2c_superseded_at_e84fd75b.txt`.
+**What `2g` was, and the two things its own splice broke (a fix never rides a refactor - these are this step's own
+edit, D18).** The plan says the scratch script `logs/step2g.py` deleted "the whole `components: {...}` block". **It did
+not:** it kept all fourteen member lines (`AboutDialog,` ... `BrowseChrome,`) while deleting the opener and the closer,
+and it appended a second `</script>`. Both landed on this tree before anything was committed and both were measured,
+not inferred: `vue-tsc` answered `src/views/BrowseView.vue(258,1): error TS1109: Expression expected` (and because
+`build` is `vue-tsc -b && vite build` the same line would have killed `build` before vite ever ran, the trap `P4.8`
+recorded). The stray `</script>` and the orphaned members are gone; the block's BrowseChrome note is kept as a comment;
+`<script setup>` registers every component the view imports, so none of the fourteen is declared a second time.
+**Nine names left with the returned block** (dead code left, NOTHING fixed, D18): three the script dropped
+(`formatShortDate` - both layouts import their own copy from `src/utils/dateUtils.ts` and `HistoryDialog.vue` carries
+its own; `closeDialogHistory` - `HistoryDialog.vue` renders its own Close handler and no binding in this view ever
+reached the view's copy; `newNoteInput` - `NewNoteDialog` renders no title binding) and **six the compiler forced**,
+which the plan did not predict: `sidebarWidth`, `startResize`, `onResize`, `stopResize` (from `useLayoutPanels`),
+`loadNodeNodes` (from `useBrowseTreeWiring`), `cancelNewNote` (from `useNoteDialogs`) - all six were kept "used" only by
+the returned object; `sidebarWidth` / `startResize` / `onResize` / `stopResize` answer **0** in `DesktopLayout.vue`,
+`MobileLayout.vue` **and** `BrowseChrome.vue` (measured), so whether the sidebar drag has ANY caller is a question
+recorded for after the collapse, not answered here; all six are still declared by the composable that owns them.
+**One alias moved, not renamed:** the block carried `renameInput: renameNoteInput` and the shipped markup reads
+`:title="renameInput"`, so the view now destructures `renameNoteInput: renameInput`; `useNoteDialogs` is untouched and
+still owns the name, the markup is byte-identical, and nothing is renamed anywhere else. **`name: 'BrowseView'`** left
+with `defineComponent` and nothing reaches a component name: `src/router/index.ts` imports the component and navigates
+by the ROUTE, and `keep-alive` / `include=` / `$options.name` / `.componentName` answer **0** across `src`.
 
-**PAIR COMMITTED (`55909b5`), both diffs RE-TAKEN after the commits: exit 1, exactly ONE hunk (`@@ -1,4 +1,4 @@`), the
-header line only** - anonymous all 11 GETs 401; Bearer header = label `p4.collapse2b-bearer` -> `p4.collapse2c-bearer` +
-timestamp. **NO probe moved, so no probe is DATA** (G27). Named: `/notenodes/active` 200 / 641 B / `ab32a70a831aad16` (no
-node written), `/notes/sorted` 200 / 1 265 B / `334ce22f4cb5612b` (unchanged since the `2a` pair),
-`/notes/search?query=documentation` + both ZERO-uuid ghosts 200 / 2 B / `[]`, `/attachments/list` 200 / 450 B,
-`/attachments/download/{ZERO}` 404 raw-text, `/check-auth` 401 both ways. **BOTH protected fixtures intact:**
-`/notes/parent/c0b38e2c...` 200 / 217 B, `/notesHistory/dba2c8c7...` 200 / 963 B / 9 keys (G7). Token per sec F.3, never
-printed. **Stack re-read four times at this close:** PG 7460 - MinIO 17484 - Keycloak 10696 - **backend 14436 :8085 (never
-restarted)** - **Vite churned twice more: 22624 -> 22684 at the read taken before the ask, -> 20904 at the read taken for
-the pair commit**, each re-probed `GET :5173/` **200** + `GET :5173/api/check-auth` (`Accept: application/json`) **401**;
-:8080 foreign 16784 (G3); nothing installed (G30 not triggered); `npm audit` both scopes still owed at Stage 6.
+**Gates and greps, all re-measured on the COMMITTED tree (G40), all green:** typecheck 0 / lint 0 errors 0 warnings /
+format:check 0 / npm test 0 = **26 files / 492 tests** (SAME count as `2c` - `2g` added no test file and removed none) /
+build 0; dist chain `2179dd93...` computed FROM `frontend/notenode-app` (G42) with 7-asset manifest
+`logs/dist_manifest_p4_collapse2g.txt` verified **7/7 OK** by `sha256sum -c` FROM `frontend/notenode-app` (G51).
+Greps: over-250 non-test **2** (`useSearch.ts` **321**, `useLayoutPanels.ts` **266**, both D20 by name) + the view
+**731** = the collapse target; axios only `src/api/client.ts:1` + `src/api/client.test.ts:2`; PrimeVue import-shaped
+**0** (5 hits, all comments: `useNodeDialogs.ts:56`, `MoveNoteDialog.vue:46`, `useSearch.test.ts:356`,
+`useSearch.ts:139`, `BrowseView.vue:148`); bare `: any` **7** (all comments / needles), quoted spelling `": any"` **0**;
+scope proof vs `master` over `backend setup scripts frontend/notenode-app/package-lock.json` **EMPTY**; `git ls-files
+--eol` sane (292 `i/lf w/lf`, 4 index-LF / worktree-CRLF all pinned `attr text eol=crlf`, 1 `i/none` = `public/vite.svg`,
+2 `-text` = the two jpgs); G32 vditor css `30a06e30fc9bfb...` / 48 552 B / 70 `callout` lines.
+Capture pair: **both** diffs **exit 1 with exactly ONE hunk, the header line only** - `no probe moved`, so **no probe is
+DATA** (G27); both protected fixtures re-probed intact (`/notes/parent/c0b38e2c...` 200 / **217 B**,
+`/notesHistory/dba2c8c7...` 200 / **963 B** / 9 keys). **Stack re-read four times at this close:** PG **7460** - MinIO
+**17484** - Keycloak **10696** - backend **14436 :8085**, the same process every 2026-10-20 and 2026-10-21 capture was
+taken on, **NEVER restart it** - Vite **23012 :5173**, churned from the `2c` close's 20904 and then **NOT** churned
+between the read taken for the captures and the read taken for the pair commit (named either way, G40), probed
+`GET :5173/` **200** + `GET :5173/api/check-auth` (`Accept: application/json`) **401**; :8080 foreign **16784** left
+alone (G3); nothing installed, so G30 never triggered and `npm audit` both scopes is still owed at Stage 6.
 
-**ASKED AND ANSWERED, do NOT re-ask:** the `P4.collapse-2c` browser check (**"All tests are ok"**, one pass, not
-itemised), **D27** (`vue/no-mutating-props` stays `error` app-wide, narrowed with the rule's own `shallowOnly: true`,
-written in `frontend/notenode-app/eslint.config.mjs` 62 -> 79), candidate **D-17 RECORDED NOT FIXED** (the over-broad
-17-member model prop - ruled at the dialog step), and everything earlier: D24, D25, D26, D-5, D-13, D-15, D-16 (DEFERRED to
-Keycloak), D20-D23, D19, D16-D18, every budget question, the `q-select` decision. **ASKED AND STILL UNANSWERED (one item
-only): the `client.test.ts` counting candidate** - its outside-`src/api` file list is hand-maintained (**16 -> 17 -> 18 ->
-19**), so every new component costs a re-point; may it become a directory-glob count? `2d`+`2e`+`2f` add THREE components
-and would pay the tax three times. Do NOT touch that list without the answer; if yes, it is its own commit, never a ride.
+**`2d` + `2e` + `2f` TODO (ONE batch), in this order:**
+1. **Re-measure every dialog range on the COMMITTED 731 tree first** (G40). The plan's dialog ranges `103-164` /
+   `108-131` / `133-150` / `152-164` belong to the 953 / 845 trees and are STALE twice over. Measured here: the eleven
+   dialogs sit in the `<template>` at **56-118** under the `DIALOGS COME NEXT (PART 2)` comment - About **58**, network
+   error **60**, Rename note **63-68**, New note **71**, Delete note **74**, Move note **78-85**, New node **88-93**,
+   Delete node **96**, Rename node **99-104**, History **107**, Attachments **110-118** - and the eleven dialog imports
+   sit at **215-230**. Decide which three dialogs become components in this batch (`2d` / `2e` / `2f`), for which
+   surfaces, and re-measure again immediately before each edit.
+2. **Candidate D-17 is RULED in this batch** (the over-broad 17-member model prop: every D25 child receives all 17 and
+   needs a subset). Record or fix - ruling it is the ask; fixing it is its own commit if the answer is yes (D18).
+3. Build the dialog components with ONE `model` prop per D25/D26 (or the narrowed prop set D-17's answer names), the
+   markup moved out of the view's template, every Quasar tag the moved markup needs registered in the component that
+   now renders it, and **no setup body** in a presentational component unless a measurement proves one is needed.
+4. **NEW test file with three describes** (source-shape + prop pins, G50-shaped needles, `split` counts, G48), plus
+   every `browseSource` pin the moved markup breaks - re-pointed, never deleted or softened. `useNoteDialogs.test.ts`
+   and `useNodeDialogs.test.ts` read the view's destructurings today (`destructuresFrom` / `propsOf`): if a dialog stops
+   being rendered in the view, its names stop being template bindings and those pins move to the component that owns
+   them, one re-point each, recorded in `P4-LOG.md` sec 1. `client.test.ts`'s outside-`src/api` list grows by however
+   many files this batch creates (19 today) - the file already records the rule `2c` set, and the open glob-count ask
+   below is NOT answered by this ride.
+5. **ONE browser check for the batch, ASKED as numbered items BEFORE any commit** (ask, never answer), asked to WRITE
+   NOTHING; **ONE capture pair** for the batch; five gates no pipes from `frontend/notenode-app` (expect the test count
+   to move only by the new file's tests - name the delta); greps; dist chain + manifest `logs/dist_manifest_p4_collapse2d2e2f.txt`
+   + `sha256sum -c` 7/7 FROM `frontend/notenode-app`; **A/B BOTH ways AFTER the commits**; then ONE code commit + ONE
+   pair commit + ONE `P4-LOG.md` sec 1 row + the docs half.
+6. **Then `2h`** - the **197** script code lines into composables **<= 250** each (the only step that can reach
+   **<= 200** total; **nothing into `DesktopLayout.vue` 244 / `MobileLayout.vue` 210**, D25). Re-measure the shape again
+   on the post-batch tree before deciding the split.
+7. **Then Stage 6** (sec E.2 greps + five gates + `npm audit` both scopes owed since `P4.6` + G32 + the per-step 22-step
+   walk vs `ui-walk-20261017-p4-pre.txt` with its SEVEN named intentional changes + the `P4.7` cells 2-7 + candidate
+   D-14 + the `2b` / `2c` / `2g` itemised walk this batch's one-pass checks owed; the post-walk pair becomes a DATA
+   pair), **Stage 7** (merge dry-run `git merge-tree --write-tree --messages master p4/split-browse` -> `merge --no-ff
+   -F logs/msg_p4merge.txt` -> post-merge pair -> ASK about the tag `v0.3.0-frontend-split`), **Stage 8**
+   (`p4.9/typescript7`, own branch).
 
-**NEXT - THE LEAN RE-ORDER (recorded 2026-10-20 at the user's instruction; it governs everything from here). `2c` is DONE,
-so:** **(1) `2g` FIRST** - delete the `return {...}` block (**668-751 = 84 lines on this 812 tree, re-measure before
-cutting**) and go `<script setup>`; the dead names `formatShortDate` / `closeDialogHistory` / `newNoteInput` go with it
-(eslint fires if a name the template does not bind stays); mechanical, independent of `2d`-`2f`, and it retires the G39
-`TS18004` re-pointing tax every later step pays. **(2) `2d` + `2e` + `2f` as ONE step** - `BrowseNoteDialogs.vue` (15
-binding sites), `BrowseNodeDialogs.vue` (11), `BrowseOtherDialogs.vue` (14), every range **re-measured on the post-`2g`
-tree** (the `103-164` / `108-131` / `133-150` / `152-164` numbers belong to the 953 and 845 trees and are STALE), ONE test
-file with three describes, ONE browser check asked BEFORE the commit, ONE capture pair, ONE `P4-LOG.md` sec 1 row,
-**candidate D-17 ruled THERE**. **(3) `2h`** - the ~486 setup-body code lines (script 121-754 = 634 lines, 148 of them
-comments) into the composables: the only step that can reach **<= 200**, with template + style = **176** as the floor;
-**nothing into `DesktopLayout.vue` 244 / `MobileLayout.vue` 210** (D25). Ceremony per BATCH: five gates at every step,
-**one capture pair + one browser check per BATCH**, G50-shaped needles only, no silent lint override, no fix riding a
-refactor (D18).
+**LIVE STATE at this docs close (measured 2026-10-21c):** branch `p4/split-browse`, HEAD **`b8defc6`** until this docs
+commit lands, count **100** (`git rev-list --count v0.2.1..HEAD`), tree dirty in `docs/P4-PLAN.md` + `docs/P4-LOG.md` +
+`docs/HANDOFF.md` only (these three blocks), **the five gates re-run on the COMMITTED tree with no pipes** (typecheck 0 /
+lint 0 errors 0 warnings / format:check 0 / build 0 / `npm test` 0 = 26 files / 492 tests, git-ignored
+`logs/g9_tc.txt` / `g9_lint.txt` / `g9_fmt.txt` / `g9_build.txt` / `g9_test.txt`), greps re-taken and unchanged, dist tip
+`2179dd93...` with the **A/B re-run BOTH ways at this close** and the 7-asset manifest verified **7/7 OK with
+`sha256sum -c` FROM `frontend/notenode-app`** (the same command from the repo root answers "No such file or directory" x7 -
+G51's shape, re-demonstrated not asserted), **the pair diffs re-taken after the commits: both exit 1, exactly ONE hunk
+(`@@ -1,4 +1,4 @@`), the header line only** (`logs/pairdiff_2g_smoke.txt` / `logs/pairdiff_2g_bearer.txt`), stack PG 7460 /
+MinIO 17484 / Keycloak 10696 / backend **14436** :8085 (the same process every 2026-10-20 and 2026-10-21 capture has been
+taken on, NEVER restart it) / Vite **23012** :5173 - it churned 20904 -> 23012 between the `2c` close and the `2g` captures
+and did **NOT** churn again before this close, probed `GET :5173/` 200 + `GET :5173/api/check-auth` 401 + a direct
+`GET :8085/api/check-auth` 401, :8080 foreign 16784, `npm audit` both scopes still owed at Stage 6.
+
+**SUPERSEDED BY THE BLOCK ABOVE - the mid-`2g` WORKING STATE block (measured 2026-10-21a: `BrowseView.vue` was **718**
+lines with TWO `</script>` lines and an orphaned component list, NOTHING green, NOTHING committed, no browser check
+asked).** Kept as history (G40): every number in it describes the tree the scratch splice had just broken, and its
+`812` / `121-754` / `668-751` / "373 script CODE lines" are the COMMITTED pre-`2g` tree, which is history too. Its
+verbatim text is git-ignored **`logs/P4-PLAN.2g-workingstate-20261021a.txt`**; everything it planned was executed, two
+things it planned wrongly were measured (see the block above), and the whole step is recorded in `P4-LOG.md` sec 1's
+`2g` row + sec 5.
+
+**ASKED AND STILL UNANSWERED (the only ask open): may `client.test.ts`'s hand-maintained
+outside-`src/api` file list (**19** today) become a directory-glob count? Do NOT touch that list without the answer; if yes
+it is its own commit, never a ride on a refactor.** ANSWERED, do not re-ask: the `2g` browser check (asked 2026-10-21 as
+ten numbered items BEFORE any `2g` commit existed, answered as ONE pass - "Ok all for the checks"), `2c`'s browser check, D24, D25, D26, **D27**
+(`vue/no-mutating-props` stays `error` app-wide, narrowed with the rule's own `shallowOnly: true`, in
+`frontend/notenode-app/eslint.config.mjs` 62 -> 79), D-17 (RECORDED not fixed, ruled at the dialog step), D-5, D-13, D-15,
+D-16 (DEFERRED to the Keycloak retrieval work), D20-D23, D19, D16-D18, every budget question, the `q-select` decision.
 
 **Never restart the backend 14436. Never delete node c0b38e2c-b7fb-49f9-a55d-68e876a00d2a or note
-dba2c8c7-367e-4f2e-89e0-5cadc7988825. ASCII only in anything written (house spelling `sec` / `...`).**
+dba2c8c7-367e-4f2e-89e0-5cadc7988825. ASCII only in anything written (house spelling `sec` / `...`). G50 needles only.
+Five gates at every step, no pipes. One capture pair + one browser check per BATCH. No fix rides a refactor (D18).**
 
 **SUPERSEDED BY THE BLOCK ABOVE - the mid-`2c` WORKING STATE block (measured 2026-10-20c: NOTHING of `2c` was committed
 and its browser check was ASKED AND UNANSWERED).** Kept as history (G40): its numbers describe the PRE-commit tree - dist
@@ -622,7 +700,8 @@ why Stage 6 must cover the keyboard too).
 | Branch | **`p4/split-browse`** (cut from the `master` tip `f1c163d`, stayed on ever since — G25), tree **clean**, one worktree, **no remote**, nothing ever pushed |
 | Phase boundary | annotated tag **`v0.2.1` → `1d8cecb`** (P3 `--no-ff` merge). Post-tag commits: **count with `git log --oneline v0.2.1..HEAD` (G40 — it answered **78** at `5845e3e`, **79** at `077c369`, **81** at `8c0ce09` once the docs commit `25051c6` and the pair landed 2026-10-20, **87** at the `P4.search-1` pair
 `4b77e07`, **88** at its docs commit `bf57293`, **90** at the `P4.collapse-2a` pair `5c718fd` (re-measured 2026-10-20 at
-the FIFTH stop; **91** from the moment this step's `docs(handoff+plan):` commit lands), never quote a number from a doc** |
+the FIFTH stop; **91** from the moment this step's `docs(handoff+plan):` commit lands; **re-measured 2026-10-21 at the `2g` pair commit
+`b8defc6`: 100**, and **101** from the moment the `2g` docs commit lands), never quote a number from a doc** |
 | Other tags | `v0.1.0-baseline` `v0.1.1` `v0.2.0-backend4`; **no tag** for the P1.1 graph (`a5a72da`) or the P2 merge (`c13fb60`) |
 | Stack (`scripts/stack.sh status` — re-read it, never trust a recorded pid) | Re-read at the `P4.8` close (2026-10-19): PG :5432 (**7448**) · MinIO :9000 (**24984**) · Keycloak :8081 (**23732**) · **backend :8085 (31268** — Boot 4.1.1 / Tomcat 11.0.27, the same process every 20261017 / 20261018 / **20261019** capture was taken on, **never restarted; do not restart it**) · **Vite :5173 UP** (pid churns every read — re-read at the `P4.collapse-1` close (2026-10-20): **21252**; re-probed `/` **200** and `GET :5173/api/check-auth` with `Accept: application/json` → **401**, so the proxy is intact; stop it before any `npm install/uninstall/ci`, G30) · :8080 foreign (**19180**), leave alone (G3). No `npm install/uninstall/ci` ran in `P4.7` or `P4.8`, so G30 never triggered; `npm audit` (**both scopes**) is **owed at Stage 6**. **Re-read again 2026-10-20 after `scripts/stack.sh start` — at that read everything except Postgres was DOWN:** PG :5432 **7460** · MinIO :9000 **17484** · Keycloak :8081 **10696** · backend :8085 **14436** (`Started CoreApplication in 3.656 s`, `GET :8085/api/check-auth` with `Accept: application/json` → **401**) · Vite :5173 **10584** · :8080 foreign **16784** (G3). **The recorded 31268 process is GONE and 14436 is a NEW process: the "never restarted" chain every 20261017 / 20261018 / 20261019 capture was taken on is BROKEN from 2026-10-20 — that is DATA (G27), not code, and it must be named in the next capture pair rather than explained away. **Re-read a THIRD time at the `P4.search-1` capture (2026-10-20) and again right after the docs commit: PG :5432 7460 · MinIO :9000 17484 · Keycloak :8081 10696 · backend :8085 14436 — UNCHANGED from the
 previous read, i.e. the SAME process the `p4.fix-5` pair and the `P4.search-1` pair were both taken on, never restarted,
@@ -646,6 +725,7 @@ after both commits (G39/G40): typecheck **0** / lint **0 errors 0 warnings** (`n
 / format:check **0** / `npm test` **0 = 24 files / 435 tests** (414 at `P4.search-1`: **+1 file / +21 tests** =
 `useBrowseTreeWiring.test.ts`; the 414 pre-existing tests were re-measured green with the move in place = the preservation
 proof); `npm audit` NOT re-run — nothing was installed (G30), still owed at Stage 6, both scopes |
+| Gates, `P4.collapse-2g` (measured 2026-10-21 **on the COMMITTED tree `b8defc6`**, no pipes, git-ignored `logs/g9_tc.txt` / `g9_lint.txt` / `g9_fmt.txt` / `g9_build.txt` / `g9_test.txt`) | typecheck **0** / lint **0 errors 0 warnings** (`no-explicit-any` still `error`, `vue/no-mutating-props` still `error` with D27's `shallowOnly`) / build **0** / format:check **0** / `npm test` **0 = 26 files / 492 tests** - the SAME count `2c` left, because `2g` adds no test file and removes none, it re-points nine; `npm audit` NOT re-run, nothing was installed (G30), both scopes still owed at Stage 6 |
 | dist tree hash chain (from `frontend/notenode-app`, G42) | chain tip **`8d0fa4d1391a088ce08a2f9ed0f7f5c1180f86905d9d2cb4464894810d3c81b2`** (`P4.collapse-2a` **`f3e3845`** + pair
 **`5c718fd`**: `index-E0Tq3bd4.js` 775 057 B -> `index-dEwAekw2.js` **775 529 B**, +472 B, while the CSS chunk **renamed**
 `index-BIVdJbVV.css` -> `index-DWn6PpH1.css` at the **same 256 590 B** — a renamed chunk means changed bytes (G41), no claim
@@ -659,7 +739,8 @@ its name and its size (`index-BIVdJbVV.css`, 256 590 B) - a component change tha
 BOTH ways: the two changed paths stashed rebuilt to `456f3d5a…` **exactly**, the restored tree rebuilt to `97e5e08f…`
 again; re-read from `frontend/notenode-app` after the docs commit and unchanged, G40/G42), before it
 **`456f3d5a3dcc232f…`** (`P4.fix-5` **`0d0ddf8`**, full `456f3d5a3dcc232fab39b6ccecbff0e99181cc3e364012054981f649b0de2818`; JS chunk `index-DhcDPEWA.js` 774 965 → `index-Pvnuw-9d.js` **775 038 B**, CSS chunk **unchanged name and size** `index-BIVdJbVV.css` 256 590 B — a renamed chunk means changed bytes (G41), no claim is made about the CSS either way; the A/B ran BOTH ways again: the two changed files stashed rebuilt to `3f58a599…` **exactly**, restored rebuilt to `456f3d5a…` again), before it **`3f58a599ae1b1630`** (`P4.collapse-1` rename, full `3f58a599ae1b1630b15b718c5269aff4a4da396f973eb64023e4c895f7941011`; assets `index-DhcDPEWA.js` 774 965 B + `index-BIVdJbVV.css` 256 590 B; the A/B ran BOTH ways — the stashed pre-rename tree rebuilt to `1c4730d0…` exactly, the restored tree rebuilt to `3f58a599…` again), before it **`1c4730d001be4681`** (`P4.8`, full `1c4730d001be46819553b8b38e063ad30dc7d15f4702695bcac97616173f7eda`), before it **`1faa2a8e692dda52`** (`P4.7a`, full `1faa2a8e692dda52ec4572fc23bf8937e88f368ca06813e23a35d2cd53cc46e0`), `bc2bf177f99c4f9b` (`P4.7` move) and `5d87ebf2032e5d32` (`P4.6`). The **A/B was re-run a third time** (the `P4.4d` / `P4.5b` / `P4.7` recipe): the three `P4.8` paths were stashed — the tree fell back to `Browse.vue` **985** with no `features/navigation/useShortcuts*` — and rebuilt to **`1faa2a8e…` exactly**; the stash was popped and the rebuild gave **`1c4730d0…` again**, so the build is deterministic **both ways** and the new link is the change, not drift. Builds ship 7 assets: `index-BgyQ10TK.js` 773 034 → `index-D1WToj_L.js` 774 561 → `index-BmeGDcoy.js` 774 731 → **`index-5TVG25Qc.js` 774 961 B**; the CSS chunk renamed three times (`index-D1m1ZpFp.css` → `index-CY6FKb6v.css` → `index-CBIrbbvP.css` → **`index-CYInVTVa.css`**) at the **same 256 590 B** each time — a renamed chunk means changed bytes, **no claim of byte-identical CSS** (G41). The new link is recorded as the **baseline**, not a neutrality proof, and its 7-file manifest was verified with `sha256sum -c` **from the repo root** (G51). **A trap this row owns:** `build` is `vue-tsc -b && vite build`, so while the new test file had a dead destructure the build failed **before vite** and `dist/` still held the `P4.7a` artefacts — `1faa2a8e…` is **not** a `P4.8` link and was not recorded as one. Full chain + the `P4.0` era boundary (`013c105859cc16bd` before / `dcbd16ce10f1ac80` after — **never compare across it**): [`P4-LOG.md`](P4-LOG.md) §5. Append one link per step, always from `frontend/notenode-app` |
-| `BrowseView.vue` (was `Browse.vue` until `P4.collapse-1` `077c369`) | **845** lines (started 2 294; 1 799 at `P4.4d`; `P4.5` 1 402; `P4.5a` 1 406; `P4.5b` 1 414; `P4.6` 1 037; `P4.7` 985; `P4.8` 953; **`P4.collapse-2a` → 845**). **Measured for the collapse on the 845 tree (the 953-tree ranges below are kept as history only and are STALE):** template **`1-165`** (165 lines, **not one line changed by `P4.8`** — its −32 is all in the script), `<script lang="ts">` **`167-787`**, `<style scoped>` **`789-845`** (57), and the `return {…}` block at **`698-784 = 87 lines`** (same size, moved 108 lines earlier; `167-895` / `897-953` / `806-892` were the 953-tree ranges) — that block is what `<script setup>` deletes, and it is exactly where **G39's `TS18004`** lives. Template blocks, measured: chrome **2-57**, `<DesktopLayout>` **63-80**, `<MobileLayout>` **82-100**, the **eleven dialogs 103-164** (11 `<XxxDialog` opens: About 104, NetworkError 106, RenameNote 109, NewNote 117, DeleteNote 120, MoveNote 124, NewNode 134, DeleteNode 142, RenameNode 145, History 153, Attachment 156). Still in the view: the template, the `setup()` wiring + its `return {…}` and the two dead `formatShortDate` copies kept on purpose (`P4.7`); **the shortcuts are gone** — `P4.8` moved the stubs `:469-471`, `handleKeyDown` `:492-549`, `removeEventListener` `:552` and `addEventListener` `:558`. Next biggest **non-test**: `useSearch.ts` **321**, `useLayoutPanels.ts` **266** (both D20 by name), `useMarkdownEditor.ts` 249, `vditorConfig.ts` 249 (**no headroom** — `P4.7` respected that), `DesktopLayout.vue` **244** (6 lines of headroom: the collapse cannot push template weight into it), `useNoteRenameAndMoveDialogs.ts` 238, **`useBrowseTreeWiring.ts` 217 (NEW, `P4.collapse-2a`)**, `treeOps.ts` 210, `MobileLayout.vue` 210, `useMenu.ts` 207, `useNoteNewAndDeleteDialogs.ts` 203, **`useHistoryPanel.ts` 199**, **`HistoryDialog.vue` 183** (its ≤ 250 target met), `HelpPage.vue` 178, `useNodeRenameAndDeleteDialogs.ts` 178, **`useHistoryPreview.ts` 154**, **`useAttachments.ts` 153**, `treeStore.ts` 151, **`useShortcuts.ts` 140 (NEW, `P4.8`)**, `useNoteRowSelection.ts` 124, **`noteService.ts` 120**, `useNewNodeDialog.ts` 109, `useNoteDialogs.ts` 100 (composer), `useNodeDialogs.ts` 85 (composer), **`AttachmentDialog.vue` 97**, `useUnsavedChangesGuard.ts` 82, `expandKeys.ts` 80, **`useHistory.ts` 65**, `editorStore.ts` 53, `noteEditorPort.ts` 41 · **`SearchBar.vue` 199 -> 208** (`P4.search-1` rewrote it: the `q-input` + `q-menu` pair became
+| dist chain tip **2026-10-21** | **`2179dd93193314d89092d167f7b136aa6748a9deeeae1b8e80f7c064676a611f`** (`P4.collapse-2g` **`b4005b4`** + pair **`b8defc6`**): 7 assets, `index-CAxauhXh.js` 776 527 B -> **`index-BS0s6MkG.js` 773 535 B** (-2 992 B) while the CSS chunk **renamed** `index-CuqHdwOk.css` -> **`index-qsucLJgo.css`** at the **same 256 590 B** (G41, no neutrality claim, no claim about the CSS); **the A/B was re-run BOTH ways at the docs close 2026-10-21** - the ten paths checked out of `8175537` rebuilt **`f1517508...` EXACTLY** (chunks back verbatim, so the build is deterministic backwards) and the committed tree rebuilt `2179dd93...` twice running (forwards); manifest `logs/dist_manifest_p4_collapse2g.txt` re-checked **7/7 OK** with `sha256sum -c` **from `frontend/notenode-app`** (G51). Full text: [`P4-LOG.md`](P4-LOG.md) §5 |
+| `BrowseView.vue` (was `Browse.vue` until `P4.collapse-1` `077c369`) | **731** lines as of `P4.collapse-2g` (re-measured 2026-10-21 on the COMMITTED `b8defc6` tree: `<template>` **1-119**, `<script setup lang="ts">` **121-673** = **197** code + **315** comment-only + **40** blank, `<style scoped>` **675-731** (57), template + style = **176** = the floor, and **there is NO returned object left to range** - G39's `TS18004` is retired). The numbers further below describe the **845** tree and are STALE (953 -> 845 at `2a` -> 822 at `2b` -> 812 at `2c` -> **731** at `2g`). Started 2 294; 1 799 at `P4.4d`; `P4.5` 1 402; `P4.5a` 1 406; `P4.5b` 1 414; `P4.6` 1 037; `P4.7` 985; `P4.8` 953; **`P4.collapse-2a` → 845**). **Measured for the collapse on the 845 tree (the 953-tree ranges below are kept as history only and are STALE):** template **`1-165`** (165 lines, **not one line changed by `P4.8`** — its −32 is all in the script), `<script lang="ts">` **`167-787`**, `<style scoped>` **`789-845`** (57), and the `return {…}` block at **`698-784 = 87 lines`** (same size, moved 108 lines earlier; `167-895` / `897-953` / `806-892` were the 953-tree ranges) — that block is what `<script setup>` deletes, and it is exactly where **G39's `TS18004`** lives. Template blocks, measured: chrome **2-57**, `<DesktopLayout>` **63-80**, `<MobileLayout>` **82-100**, the **eleven dialogs 103-164** (11 `<XxxDialog` opens: About 104, NetworkError 106, RenameNote 109, NewNote 117, DeleteNote 120, MoveNote 124, NewNode 134, DeleteNode 142, RenameNode 145, History 153, Attachment 156). Still in the view: the template, the `setup()` wiring + its `return {…}` and the two dead `formatShortDate` copies kept on purpose (`P4.7`); **the shortcuts are gone** — `P4.8` moved the stubs `:469-471`, `handleKeyDown` `:492-549`, `removeEventListener` `:552` and `addEventListener` `:558`. Next biggest **non-test**: `useSearch.ts` **321**, `useLayoutPanels.ts` **266** (both D20 by name), `useMarkdownEditor.ts` 249, `vditorConfig.ts` 249 (**no headroom** — `P4.7` respected that), `DesktopLayout.vue` **244** (6 lines of headroom: the collapse cannot push template weight into it), `useNoteRenameAndMoveDialogs.ts` 238, **`useBrowseTreeWiring.ts` 217 (NEW, `P4.collapse-2a`)**, `treeOps.ts` 210, `MobileLayout.vue` 210, `useMenu.ts` 207, `useNoteNewAndDeleteDialogs.ts` 203, **`useHistoryPanel.ts` 199**, **`HistoryDialog.vue` 183** (its ≤ 250 target met), `HelpPage.vue` 178, `useNodeRenameAndDeleteDialogs.ts` 178, **`useHistoryPreview.ts` 154**, **`useAttachments.ts` 153**, `treeStore.ts` 151, **`useShortcuts.ts` 140 (NEW, `P4.8`)**, `useNoteRowSelection.ts` 124, **`noteService.ts` 120**, `useNewNodeDialog.ts` 109, `useNoteDialogs.ts` 100 (composer), `useNodeDialogs.ts` 85 (composer), **`AttachmentDialog.vue` 97**, `useUnsavedChangesGuard.ts` 82, `expandKeys.ts` 80, **`useHistory.ts` 65**, `editorStore.ts` 53, `noteEditorPort.ts` 41 · **`SearchBar.vue` 199 -> 208** (`P4.search-1` rewrote it: the `q-input` + `q-menu` pair became
 a `q-select`; still inside the 250 budget, so still not a budget case). Biggest **test** files (D20: exempt):
 `useSearch.test.ts` **807** (803 on the `P4.fix-5` tree; **this row used to say 733 - stale**, corrected 2026-10-20), **`useHistory.test.ts` 667 (NEW)**, `treeStore.test.ts` 531, `useNoteRenameAndMoveDialogs.test.ts` 476, `useNoteRowSelection.test.ts` 467, `vditorConfig.test.ts` 426, **`useShortcuts.test.ts` 425 (NEW, 25 tests)**, `useAttachments.test.ts` 406 (NEW), `useNoteNewAndDeleteDialogs.test.ts` 399, **`client.test.ts` 358** (301 at `P4.6`), `treeOps.test.ts` 345, `notesStore.test.ts` 310; the rest ≤ 288. Every move that produced these numbers is a row of [`P4-LOG.md`](P4-LOG.md) §1 |
 | line-count budget | **DECIDED (D20)**: the ≤ 250 budget is **non-test source only** (`*.test.ts` exempt). Accepted **by name**, no split owed: `useSearch.ts` **321** and `useLayoutPanels.ts` **266**. `treeOps.ts` is 210 because **D22** answered "split, not accept" (`P4.4d`). The `P4.5` pair 393 / 262 was answered by **D23 = SPLIT** and executed as `P4.5b`. `HistoryDialog.vue`'s **own** ≤ 250 target was met by `P4.7` (305 → **183**), so **§E.2's grep now lists exactly TWO** over-250 non-test files — the two D20 ones — while `Browse.vue` **953** is the **collapse target, not a budget case**. `P4.7`'s new files (65 / 143→199 / 154 / 153) and **`P4.8`'s (140)** are all inside the budget and the two 249-line `P4.6` files were not touched. **What the collapse has to work with:** **953 → ≤ 200** while the two layouts are already **244 / 210**, so template weight **cannot** simply be pushed into them — measure which template blocks the layouts own **before** deciding what the view still renders (`P4.7` removed 52 lines, `P4.8` 32; the `return {…}` block is **87** of what remains; template 165 + style 57 = **222 > 200** on their own — and **D24 answered that question 2026-10-19: (a) NEW COMPONENT(S)**, a named exception offered and REFUSED, so the template weight leaves the view into new component(s) and the ~500 lines of `setup()` wiring reach new composables each ≤ 250) |
@@ -830,7 +911,7 @@ one more before every structural commit after it.** Every line-budget question i
 
 | **final, part 1 DONE — `077c369` (`P4.collapse-1`)** | the `git mv` half only | `git mv src/views/Browse.vue src/views/BrowseView.vue` done (route `/browse` unchanged, `router/index.ts:5` + `:26` re-pointed, `name: 'Browse'` → `'BrowseView'`, 14 `?raw` pins + one loop label re-pointed, +18/−18 over 16 files); **the pair is committed separately and is still PENDING** (`logs/msg_p4_collapse1_pair.txt`) | **measured, re-derive at the next step:** 953 lines unchanged; `return {…}` still at **806-892 = 87 lines / 82 entries**; new dist tip `3f58a599…` |
 | **final, part 2a DONE — `f3e3845` (`P4.collapse-2a`)** | the wiring half only: the tree/notes JOIN + `onMounted(handleRefresh)` | `src/features/browse/useBrowseTreeWiring.ts` **217** + `useBrowseTreeWiring.test.ts` **397 / 21 tests**; `BrowseView.vue` **953 -> 845** | **measured on the committed 845 tree, re-derive at the next step:** template `1-165`, script `167-787`, style `789-845` (57), `return {…}` at **698-784 = 87 lines**; dist tip **`8d0fa4d1…`**; the pair moved ONE probe as **DATA** |
-| **final, parts 2b+** | `<script setup>` + the new components + the new composables | delete the `return {…}` block — **`698-784` = 87 lines on the 845-line tree** (`806-892` was its position on the 953 tree and is STALE) — → `<script setup>` composition only | **G39's `TS18004`**: deleting a handler that is still listed in the returned object. Small commits, `typecheck` after each. **`BrowseView ≤ 200` is the whole remaining gap** from **845**, and the shape is re-measured on the 845 tree: template **`1-165`** (165 lines, chrome `2-57` + `<DesktopLayout>` `63-80` + `<MobileLayout>` `82-100` + the **eleven dialogs `103-164`** (11 opens)) + `<style scoped>` **`789-845`** (57) = **222 > 200 on their own**, so **the collapse must move template blocks out of the view** — while `DesktopLayout.vue` is **244** (6 lines of headroom) and `MobileLayout.vue` **210**, i.e. the weight cannot simply be pushed into them. **Measure which template blocks the layouts own before deciding what the view still renders.** **D24 IS TAKEN (2026-10-19): (a) NEW COMPONENT(S)** — a named exception was offered and REFUSED, so the two candidate blocks (**eleven dialogs 103-164** = 11 opens / 53 non-empty, **chrome 2-57** = 51 non-empty) leave into new component(s) and the wiring left in the view reaches new composables each ≤ 250 — **do not re-ask D24** | → **0** |
+| **final, parts 2b+ — `2a` `2b` `2c` and `2g` are DONE; what is left is `2d`+`2e`+`2f` as ONE batch, then `2h`** | the eleven dialogs into three feature components, then the remaining wiring into composables | `2g` (`b4005b4` + pair `b8defc6`, 2026-10-21) DELETED the `return {…}` block (84 lines), `defineComponent` + `setup()`, the 14-entry registration list and the `name` option — the view is `<script setup lang="ts">` now, there is no returned object left to range and **G39's `TS18004` cannot fire in this file any more**. Shape re-measured on the COMMITTED **731** tree: `<template>` **1-119** (the chrome left at `2c`; the **eleven dialogs sit at 56-118**, their imports at **215-230**) + `<script setup lang="ts">` **121-673** (**197** code + **315** comment-only + **40** blank) + `<style scoped>` **675-731** (57) = **template + style = 176 = the floor**, so **`2h` is the only step that can reach `BrowseView <= 200` from 731** | **Re-measure every dialog range on the 731 tree before each edit** — `103-164` / `108-131` / `133-150` / `152-164` belong to the 953 / 845 trees and are STALE (G40). **Candidate D-17 (the over-broad 17-member model prop) is RULED in the `2d`-`2f` batch**, not earlier, and a fix for it is its own commit (D18). **Nothing into `DesktopLayout.vue` 244 / `MobileLayout.vue` 210** (D25). Per BATCH: its own browser check asked BEFORE the commit (ask, never answer), ONE capture pair, five gates no pipes, ONE `P4-LOG.md` sec 1 row | → **0** |
 
 **`P4.4`'s brief grew — the four tree defects it owned (D-1 D-7 D-11 D-10) plus the one its own typed model found
 (D-12).** All five are closed. The brief (what each defect was and what it required of `treeStore` / `notesStore` /
@@ -878,10 +959,12 @@ became pure + a `docs(handoff+plan):` touch every 2–3 steps.**
 # with SPLIT and P4.5b EXECUTED (100 + 238 + 203 and 85 + 109 + 178 - all six inside the budget). treeOps.ts is
 # 210 since P4.4d answered D22 with a split; P4.6 came in UNDER the budget (useMarkdownEditor.ts 249,
 # vditorConfig.ts 249, editorStore.ts 53) and P4.7 did not touch those two - they are the files with NO headroom.
-# Browse.vue is 953 today (985 at P4.7, 1 037 at P4.6, 1 414 at P4.5b): it is the collapse target, not a budget case.
+# BrowseView.vue is 731 today (2 294 at the start; 953 at P4.8, 845 at 2a, 822 at 2b, 812 at 2c, 731 at 2g): it is the
+collapse target, not a budget case.
 # P4.8's new file is 140 - inside the budget.
-# The collapse's own headroom is the open question: template (165) + style (57) = 222 already exceed 200, and
-# DesktopLayout.vue is 244 / MobileLayout.vue 210, so the weight has nowhere obvious to go (see E.1's row).
+# The collapse's remaining headroom, re-measured 2026-10-21 on the 731 tree: template (119) + style (57) = 176 = the FLOOR,
+# so only 2h can reach <= 200 (197 script CODE lines to move), and NOTHING may be pushed into DesktopLayout.vue 244 /
+# MobileLayout.vue 210 (D25). See E.1's row.
 find frontend/notenode-app/src \( -name '*.vue' -o -name '*.ts' \) ! -name '*.test.ts' | xargs wc -l | sort -n | tail -15
 # axios gate: only inside src/api/** (since P4.7 the answer is exactly client.ts + client.test.ts)
 grep -rn "from 'axios'" frontend/notenode-app/src
@@ -1087,6 +1170,8 @@ For that class of claim the honest ladder is: **a unit test that composes the re
 | **G49** | In a Vitest **`node`**-environment test, `quasar` resolves to the build where `Notify.install()` never ran: `Notify` exists but **`Notify.create` is `undefined`**, so any test that asserts a Notify copy needs `vi.mock('quasar', …)` supplying a fake `Notify.create` (this is what `vditorConfig.test.ts` does). Same family: a scratch verifier that measures a **string literal as written in the source** reports the **quoted** length, not the **content** length — the four `P4.6` SVG glyphs measured 368 / 2267 / 631 / 634 in the splice scripts and **366 / 2265 / 629 / 632** in content; only the second is comparable across files. Full text in HANDOFF §1.3 |
 | **G50** | A `?raw` source pin built from a **bare text needle** is defeated by the shipped header comments that quote the thing they removed: `count(src, 'v-model:selected')` and `count(src, 'notesStore')` counted my own explanations and failed 4 tests on correct files. Needles must be **import-shaped or call-shaped** — `v-model:selected="` → 0, `from '../../stores/` → 0. Same family as G36 (a gate grep must not match its own comment, nor its own assertion). Learned on `P4.7a` |
 | **G51** | A snapshot is trustworthy only after `sha256sum -c` **from the REPO ROOT** (a manifest written as `hash *path` needs the `*` stripped before it is re-checked against the working tree, and stderr/STDOUT interleave when the check is piped through `tail`). `cd ../../..` from `frontend/notenode-app` **overshoots out of the repo** — `frontend/notenode-app` → repo root is `../..`; a `P4.7` snapshot's first copy landed in `…/boucaron/logs/` and the stray directory had to be removed |
+| **G52** | A `?raw` pin that slices a file by a **LITERAL tag** silently becomes garbage when that tag is renamed: `useLayoutPanels.test.ts` sliced with `indexOf('<script lang="ts">')` + `slice(i)`, `2g` renamed the tag to `<script setup lang="ts">`, `indexOf` answered **-1**, the slice started at the END of the file and four assertions matched an empty string on a correct file (the mirror case is worse - a "0 occurrences" pin under such a slice **passes vacuously**). Find the block by **SHAPE** and **pin the spelling** (1 `<script setup lang="ts">` / 0 `<script lang="ts">` / 0 `export default defineComponent({`). Hit on `2g` |
+| **G53** | A scratch splice script's own account of what it changed is **not evidence**: `logs/step2g.py` kept all fourteen `components:` member lines and appended a second `</script>` while the plan said the block was deleted; `vue-tsc` caught it (`TS1109` at `BrowseView.vue(258,1)`), and since `build` is `vue-tsc -b && vite build` it would have failed `build` before vite ever ran, leaving `dist/` holding the previous step's artefacts (the `P4.8` trap again). Re-measure the file after any scripted edit before believing the description of it. Hit on `2g` |
 
 ---
 
@@ -1124,10 +1209,20 @@ not a second record of it:
 | **`P4.fix-5` (D-15)** — the suggestion dropdown stops taking the caret out of the search field (the regression `P4.3a`'s menu `v-model` introduced) | **`0d0ddf8`** + pair **`d053b08`** | `<q-menu … no-focus>` + `ref="searchInput"` + `focus()` after a pick, in `SearchBar.vue`; tests 410 → **412** (+2 needles, one `D-6` needle re-pointed); dist `3f58a599…` → **`456f3d5a…`** with the A/B both ways; **D-15 CLOSED** on the user's browser rung, 2026-10-20 |
 | **`P4.search-1` (the dropdown becomes `q-select`, so keyboard selection is Quasar's own)** — the user's **option 3**, asked as a decision and executed **before** `P4.collapse-2` | **`3af8936`** + pair **`4b77e07`** | `SearchBar.vue` **199 → 208**: the `q-input` + `q-menu` pair became `q-select` (`use-input`, `hide-selected`, `input-debounce="300"`, `option-label="label"`, `:options="filteredSuggestions"`, the filter handler in the **EVENT** form, a `v-slot:option` that spreads Quasar's own `scope.itemProps`); props + emits UNCHANGED, so the view's five search bindings and the D25 / D26 arithmetic did not move; **three** source-text needles re-pointed or retired with the record in `P4-LOG.md` §4 (two `D-6`, two `D-15` and `P4.3`'s renderer pin - counted with `split`, G48/G50); tests 412 → **414**; `useSearch.test.ts` 803 → **807**; dist `456f3d5a…` → **`97e5e08f…`** with the A/B both ways; **the step's own browser pass found a defect in this step's own uncommitted code** (kebab vnode key vs `emit()`'s raw-props lookup), fixed **on the spot with no defect number**, re-run passed |
 | **`P4.collapse-2a` (the first CODE step of the collapse)** — the tree/notes JOIN + its mount hook leave the view | **`f3e3845`** + pair **`5c718fd`** | `src/features/browse/useBrowseTreeWiring.ts` **217** + `useBrowseTreeWiring.test.ts` **397 / 21 tests**; `BrowseView.vue` **953 -> 845**; gates 0 / 0-0 / 0 / 0 / 0 (**24 f / 435 t**); dist -> **`8d0fa4d1…`** with the A/B re-run after the commits; the browser check asked BEFORE the commit and **answered item by item** (six yeses); **its pair names `/notes/sorted` 1 260 -> 1 265 B as DATA** |
-| the collapse (**parts 2b+, = the rest of `P4.collapse-2`**) · Stage 6 · Stage 7 | — | **not done** — §E.1 → §E.4; the component-shape question is **ASKED and ANSWERED (D25 = shape (B), D26 = ① ONE `reactive` model prop, both 2026-10-20)**, and **`2a` (`f3e3845` + `5c718fd`), `2b` (`90cd784` + `3bb0103`) and `2c` (`6535539` + `55909b5`) are DONE**; what is left is `2g` -> `2d`+`2e`+`2f` -> `2h` in THE LEAN RE-ORDER (top block), i.e. the `return {...}` block (**668-751 = 84 lines on the 812-line tree**; `698-784` and `806-892` are STALE) -> `<script setup>`, then the three dialog components as ONE step, then the setup body into composables - **each structural commit preceded by its own browser check** |
+| the collapse (**parts 2b+, = the rest of `P4.collapse-2`**) · Stage 6 · Stage 7 | — | **partly done** — §E.1 → §E.4; the component-shape question is **ASKED and ANSWERED (D25 = shape (B), D26 = ① ONE `reactive` model prop, both 2026-10-20)**, and **`2a` (`f3e3845` + `5c718fd`), `2b` (`90cd784` + `3bb0103`), `2c` (`6535539` + `55909b5`) and `2g` (`b4005b4` + pair `b8defc6`) are DONE**; what is left is `2d`+`2e`+`2f` -> `2h` in THE LEAN RE-ORDER (top block). `2g` deleted the `<script setup>` question itself: `defineComponent`, `setup()`, the component-registration list and the setup return block are GONE, so the block that used to need a range (**84 lines** on the 812-line tree; `698-784`, `806-892` and `668-751` are all STALE) no longer exists and gotcha G39's `TS18004` cannot fire in this file any more - which is why `2g` ran BEFORE the dialogs. Then the three dialog components as ONE step, then the remaining **197** script code lines into composables - **each structural commit preceded by its own browser check** |
 
 ### Still open / still owed (live)
 
+- **`P4.collapse-2g` (2026-10-21, `b4005b4` + pair `b8defc6`): DONE, recorded, and its BROWSER CHECK IS ANSWERED - ten
+  numbered items asked BEFORE any `2g` commit existed, ONE pass returned: "Ok all for the checks".** The rung is `2b` /
+  `2c`'s, below `2a`'s six yeses. **What it is NOT:** the ten items were never written down (the ask lived in the chat, not
+  in a file) and nothing was reported per cell, so Stage 6's per-step walk owes the itemised version of `2b`, `2c` AND `2g`
+  (G46). Its pair moved **no probe** - both diffs re-taken after the commits read exit 1, ONE hunk, header line only - so
+  **nothing in it is DATA** (G27). **ONE question this step RECORDED and did not answer (not an ask, take it up after the
+  collapse):** does the sidebar drag have ANY caller - `sidebarWidth` / `startResize` / `onResize` / `stopResize` answer **0**
+  in `DesktopLayout.vue`, `MobileLayout.vue` and `BrowseChrome.vue`; `2g` left the four names declared by `useLayoutPanels`
+  and fixed nothing (D18). Two new gotchas are in `HANDOFF.md` §1 (**G52**, **G53**). The next CODE step is **`2d` + `2e` +
+  `2f` as ONE batch**.
 - **`P4.collapse-2c` (2026-10-20, `6535539` + pair `55909b5`): its BROWSER CHECK IS ANSWERED - "All tests are ok", ONE
   pass, not itemised** (asked as the six numbered items BEFORE any `2c` commit existed: sidebar toggle, mode chip, mobile
   drawer + its entries, the AI lightbulb, the search box filling and a pick loading, the button sizes; "write NOTHING" was
@@ -1235,8 +1330,9 @@ fixed", no per-cell outcome) → **Stage 6 must be per-step with evidence**.
 
 ---
 
-## J. Resume prompt - **SUPERSEDED A FOURTH TIME (2026-10-20): paste the LIVE STATE BLOCK at the top of this file
-instead** (the one headed "LIVE STATE BLOCK (2026-10-20, FIFTH stop: `P4.collapse-2a` is DONE…)"). Everything below
+## J. Resume prompt - **SUPERSEDED A SIXTH TIME (2026-10-21, at the `2g` DOCS CLOSE): paste the LIVE STATE block at
+the top of this file** (the one headed "THE `2g` CLOSE BLOCK - THIS IS THE LIVE STATE TO PASTE (measured 2026-10-21c, at the
+`2g` DOCS CLOSE: CODE + PAIR + DOCS ALL COMMITTED)"). Everything below
 describes the tree as it stood at earlier stops - `P4.search-1` is **`3af8936`** + pair **`4b77e07`**, `P4.collapse-2a` is
 **`f3e3845`** + pair **`5c718fd`** - and it is kept verbatim as history (G40).
 
