@@ -2,9 +2,11 @@ import { defineStore } from 'pinia';
 
 export const useSessionStore = defineStore('session', () => {
   // Bracket access, not a dot: `noPropertyAccessFromIndexSignature` (P4.9 Stage 8, cluster 13) refuses a name that
-  // only exists in ImportMetaEnv's `[key: string]: any`. Nothing in this app declares a VITE_ name - `src/vite-env.d.ts`
+  // only exists in ImportMetaEnv's index signature. Nothing in this app declares a VITE_ name - `src/vite-env.d.ts`
   // is vite/client's reference and nothing more - so every `import.meta.env.VITE_*` read in this repo has always
   // been an index-signature read wearing a property name. Same value, same runtime lookup.
+  // (The signature is NOT spelled out here on purpose: the colon-any form of it spells the very literal the Stage-6
+  // any-sweep counts, and a comment that spells a needle moves the count it is measured by - G36.)
   const BACKEND_URL = import.meta.env['VITE_BACKEND_URL'];
 
   // P3.2 (docs/HANDOFF.md 0.7): the redirect used to be wrapped in a fixed
