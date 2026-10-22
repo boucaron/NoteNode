@@ -353,6 +353,16 @@ added a second binding to the same QTree: the sidebar highlight is still there.
 
 **UPDATE 2026-10-22 at the STAGE 7 TAG CLOSE: THIS REMAINING LIST IS NOW ONE THING -- Stage 8 (`p4.9/typescript7-strict`, its OWN branch, cut from `master`, UNSTARTED) -- AND ALL FOUR ASKS ARE ANSWERED.** Stage 7 is CLOSED: the merge (`bb0e4c3`, proof MET: `git diff --stat master p4/split-browse` = 0 bytes, branch contained and NOT deleted), its post-merge capture pair (`379b26a`, BOTH halves header-only, NO probe moved, both fixtures intact), the gates re-measured on THREE trees with no pipes (`logs/g2h_p_*`, `logs/g2h_p2_*`, `logs/g2h_p3_*`, each 0 / 0 errors 0 warnings / 0 / 0 / 0 = 29 files / 544 tests, dist tip UNCHANGED at `8b724697...`, manifest 7/7 OK from `frontend/notenode-app`), and the TAG (`v0.3.0-frontend-split`, annotated, ON `bb0e4c3`, tag object `0da9dc6`, created on the user's "Tag it"). The four answers: `dateUtils.ts`'s previous-day shift -> candidate **D-28** in **P5**; `HistoryDialog.vue`'s uncalled `formatShortDate` -> cleanup candidate **D-29** (own commit or nothing, D18); **candidate D-14 CLOSED as a whole**; the tag -> created. **STILL OPEN OUTSIDE P4, unchanged by any of this:** **R1** OWASP gate 1 (needs `NVD_API_KEY`, never start a keyless download), backend **D3 / D6**, `SECRETS.md` sec 2 rotation, **R5** remote, **R6** the dumps, and the `npm audit` decision (1 high / 7 high, `follow-redirects` 1.16.0, NOTHING fixed). **ADDED TO THE DO-NOT-RE-ASK LIST AT THIS CLOSE:** the tag question, the `dateUtils.ts` candidate question, the `HistoryDialog.vue` cleanup question and the D-14 closure - all four ANSWERED 2026-10-22.
 
+**TWO ANSWERS OF THE SAME DAY, AND ONE CORRECTION (added after the tag close, not inside it):** candidate **D-29**'s phase
+is **P5**, beside **D-28** ("Yes" to the first option offered -- P5 beside D-28 / in Stage 8 / not now -- read as P5, and
+that reading is stated rather than dressed as a quote; one word re-rules it), and the cleanup still takes its OWN commit
+(D18). **Stage 8's install question is ANSWERED "Yes"**, which is what lets `p4.9/typescript7-strict` touch `package.json` +
+`package-lock.json` on its own branch -- the P4 scope proof forbade that while P4 was open, and the user's answer is what
+lifts it; `npm audit` (1 high / 7 high) is STILL a separate question and nothing is fixed by that answer. And **one
+`P4-LOG.md` sec 5 line written at the tag close was wrong about WHICH commit a dist-tip reading was taken after** --
+corrected in the next docs commit, named inside the row, left readable at `git show 35ec781:docs/P4-LOG.md`, nothing
+amended (G40 / G43).
+
 ### 0.4 How to resume
 
 - **P4 work** → paste the **RESUME-HERE block at the top of `docs/P4-PLAN.md`** (headed "RESUME-HERE (written 2026-10-21 at

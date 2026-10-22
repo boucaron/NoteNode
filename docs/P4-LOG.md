@@ -235,8 +235,10 @@ no fix rides a refactor), scheduled **after `2h` and before Stage 6**, and it di
   returned (line 217), **3 occurrences** measured (comment line 134, declaration line 139, returned name line 217). A
   CLEANUP candidate means **its own commit, or nothing**: "cleanup" is not a licence to delete a shipped function inside a
   refactor or inside a Stage 8 commit (D18, the rule that closed D-14 the same way). Unifying the two copies was already
-  named at `P4.7` as a deliberate later step. **Its PHASE is not answered** -- the user answered whether it is a cleanup, not
-  when; putting it beside D-28 in P5 is an observation, and until it is ruled it stays an open candidate with no phase.
+  named at `P4.7` as a deliberate later step. **Its PHASE IS ANSWERED 2026-10-22: "Yes" to "run it in P5 beside D-28?" -- so
+  D-29 rides P5 beside D-28.** The answer is read as the FIRST option offered (P5 beside D-28 / in Stage 8 / not now),
+  stated here as a reading rather than presented as a quote; one word re-rules it. What the answer does NOT license is
+  unchanged: the cleanup still takes its OWN commit (D18) and is not to be carried inside a Stage 8 commit.
 - **THE ID CHOICE, NAMED AS BOOKKEEPING AND NOT AS AUTHORITY:** D-18 is the highest candidate id this project has used, and
   the DECISION series already occupies D19-D27, so the next free ids past BOTH series -- **D-28** and **D-29** -- were taken
   for the two candidates the 2026-10-22 answers opened. They are renumbered on one word from the user; the RULINGS are the
@@ -325,9 +327,20 @@ d9c8da0744d7c6f4  P4.chrome-D17 (the chrome's model prop narrowed to the 10 name
 **`P4.tag` (STAGE 7 CLOSED, 2026-10-22 -- THE TAG, THE TAG CLOSE AND THE CANDIDATE ANSWERS: NO CHAIN LINE, NO A/B, AND
 THE REASON IS MEASURED).** A tag is not a commit and a docs close touches no bundled file: `git rev-list --count
 v0.2.1..HEAD` stayed **121** across the tagging (`logs/g2h_p4_tag.txt`) and `git ls-files` stayed **321**, and the tip read
-AFTER the tag close's docs commit -- FROM `frontend/notenode-app` (G42), `find dist -type f | sort | xargs sha256sum` into
-`logs/dist_manifest_p4_docs.txt`, then `sha256sum < logs/dist_manifest_p4_docs.txt` -- answers
-**`8b72469739aa17e42fd03277f2d67a133553d5e253750af5110921561eafed8c`**, the SAME number on a NINTH tree (`logs/g2h_p3_disttip.txt`),
+AFTER the MERGE-close docs commit `db80ca5` -- FROM `frontend/notenode-app` (G42), `find dist -type f | sort | xargs
+sha256sum` into `logs/dist_manifest_p4_docs.txt`, then `sha256sum < logs/dist_manifest_p4_docs.txt` -- answers
+**`8b72469739aa17e42fd03277f2d67a133553d5e253750af5110921561eafed8c`** (`logs/g2h_p3_disttip.txt`), and the SAME recipe
+read AFTER THE TAG CLOSE's OWN docs commit answers the SAME number again (`logs/dist_manifest_p4_tagdocs.txt` +
+`logs/g2h_p4_disttip.txt`, that manifest byte-identical to `logs/dist_manifest_p4_docs.txt` -- `git diff --no-index` exit
+0 -- and `logs/g2h_p4_g51.txt` 7/7 OK, exit 0, G51). **ONE ATTRIBUTION THIS ROW GOT WRONG WHEN IT WAS COMMITTED AT
+`35ec781`, CORRECTED HERE AND NAMED RATHER THAN SILENTLY RETYPED (G53 applied to a docs line, the fifth time): the
+sentence above originally read "the tip read AFTER the tag close's docs commit" while the manifest and tip it cited
+(`logs/dist_manifest_p4_docs.txt`, `logs/g2h_p3_disttip.txt`) are the readings taken AFTER `db80ca5`, and it omitted the
+tag close's own reading entirely. The NUMBER and the UNCHANGED verdict were right; the commit they were attributed to was
+not. The tree-count words are DROPPED here rather than re-counted, because the number of READS carrying this hash is not
+re-derivable from these rows -- `logs/g2h_p4_summary.txt` names the reads it can name, and `P4-LOG`'s own older rows use
+their own count words as written at their own closes. Nothing was amended: the wording as committed at `35ec781` stays
+readable at `git show 35ec781:docs/P4-LOG.md`.**
 the manifest **byte-identical** to `logs/dist_manifest_p4_paircommit.txt` (`git diff --no-index` exit 0) and re-checked
 **7/7 OK** with `sha256sum -c` run FROM `frontend/notenode-app` (`logs/g2h_p3_g51.txt`, exit 0, G51). `index-D4oQw5Bn.js`
 **778 101 B** / `index-BAeq9Hqv.css` **256 590 B** are still the same two chunks (G41: nothing is claimed about

@@ -51,6 +51,13 @@ tag sentence, `NEXT` items 1 and 3, the four-asks paragraph, the DO-NOT-RE-ASK t
 live bullet. The file's own non-ascii line count is UNCHANGED at **50**, and NEITHER the added NOR the removed lines of
 this close carry non-ascii.
 
+**SIZE RE-MEASURED AFTER EVERY EDIT OF THE SAME-DAY CORRECTION + ANSWERS CLOSE (2026-10-22, G40): 760 lines / 95 654 B
+(93 KB)** -- `grep -c ''` and `wc -c` on the EDITED file, the number written here being the POST-EDIT one; the 745 /
+94 081 B line above is the tag close's record and stays as its record. What this close added to THIS file: the ANSWERED
+install paragraph in the resume block (TS 5.9.3 -> 7.0.2, `npm view` re-read rather than inherited, and G30's Vite-stop
+prerequisite named as still ASKED because it is a process action), and `NEXT` item 2's matching note. The dist-tip
+attribution fix itself landed in `docs/P4-LOG.md` sec 5, not here.
+
 > Authoritative sources stay: [MASTER_PLAN.md](MASTER_PLAN.md) §8 (architecture + §8.3 exit gate),
 > [HANDOFF.md](HANDOFF.md) §0.1 (repo state) + §1 (all gotchas **G1-G56**),
 > [baseline/smoke-ui.md](baseline/smoke-ui.md) (the 22-step walk),
@@ -170,8 +177,9 @@ here and were already issued.
    names what is OPEN -- R1 OWASP gate 1 / `NVD_API_KEY`, D3 / D6 / D11, `SECRETS.md` sec 2 rotation, `P4.9`, P5 unstarted,
    the Stage 6 evidence gaps and item 35 -- and names the two candidates the answers OPENED (D-28, P5; D-29, cleanup) and
    the one they CLOSED (D-14 as a whole). Post-tag work counts as `git log --oneline v0.3.0-frontend-split..master`.
-2. **Stage 8** -- `p4.9/typescript7-strict`, its OWN branch, after the merge: TS 5.9.3 -> 7 plus the strictness `strict`
-   does not cover, one commit per file cluster, `npm run lint` stays 0 / 0 (sec E.4).
+2. **Stage 8** -- `p4.9/typescript7-strict`, its OWN branch cut from `master` AFTER the tag close: TS 5.9.3 -> 7 plus the
+   strictness `strict` does not cover, one commit per file cluster, `npm run lint` stays 0 / 0 (sec E.4). **The install
+   answer is given ("Yes", 2026-10-22); the Vite-stop answer is NOT, and G30 makes it a prerequisite of the install.**
 3. The three asks the Stage 6 batch did not answer: **ASKED one at a time, and ANSWERED 2026-10-22** -- the verbatim
    answers are the paragraph below and the records are `P4-LOG.md` sec 4 + `HANDOFF` sec 0.2. No Stage 8 commit may act on
    any of them without quoting the ruling it is acting on (D18).
@@ -198,8 +206,15 @@ and not a fix riding any refactor (D18). (3) `HistoryDialog.vue`'s own `formatSh
 commit or nothing (D18). (4) candidate **D-14**: **"Yes"** -> **CLOSED AS A WHOLE**, not only its history half (the half
 `889189d` closed by putting a real `<q-td>` in the slot, the rest closed by the user's answer). **WHAT IS STILL AN ASK,
 unchanged by any of this:** whether to act on `npm audit` at all (1 high `--omit=dev` / 7 high, `follow-redirects` 1.16.0
--- a fix touches `package-lock.json`, which the P4 scope proof forbids), and Stage 8's own install question (TS 5.9.3 -> 7
-touches `package.json` + `package-lock.json`, so it is ASKED before anything is installed, G30).
+-- a fix touches `package-lock.json`, which the P4 scope proof forbids). **STAGE 8's INSTALL QUESTION IS ANSWERED
+2026-10-22: "Yes"** -- `npm install` on the new branch `p4.9/typescript7-strict` may touch `package.json` +
+`package-lock.json`, TS 5.9.3 -> **7.0.2**, and `npm view typescript version` answering **7.0.2** (with `npm view
+typescript dist-tags` answering `latest = 7.0.2`, `rc = 7.0.1-rc`, `next = 7.1.0-dev.20261022.1`) is the re-read that keeps
+the plan's target number from being inherited (G40). The P4 scope proof no longer binds it because Stage 8 is NOT the P4
+branch. **G30 still binds the ORDER, and it is a process action, so it stays ASKED: Vite must be stopped BEFORE any
+`npm install` and re-probed after it** (`GET :5173/` 200 without `Accept: application/json`, `/api/check-auth` 401 with it)
+-- an install answer is not a licence to kill a process. `npm audit` (1 high / 7 high) is still its own separate question
+and this answer fixes nothing of it.
 **RECORDED, NOT ASKED:** does the sidebar drag have ANY caller (`sidebarWidth` / `startResize` / `onResize` / `stopResize`
 answer 0 in both layouts and in `BrowseChrome.vue`); the four superseded committed-message numbers (`889189d`'s
 "722 -> 815" and "+138 / -1" answer 816 and +139 / -1; `b25c536`'s "19 imports stay"; `f15a189`'s wording defect) --

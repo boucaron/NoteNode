@@ -260,6 +260,12 @@ it was never created** -- `git tag -l` answers 10 with `v0.2.1` newest, and the 
   G1-G56 stands.
 * **what this close did NOT do**: no code commit, no pair commit, no browser check, no chain line, no A/B, no amend, no
   install (G30 never triggered), no process touched, no candidate opened beyond the two the user's answers opened, nothing
-  re-asked from the DO-NOT-RE-ASK list, no phase assigned to D-29 (the user answered WHAT it is, not WHEN it runs).
+  re-asked from the DO-NOT-RE-ASK list. **SUPERSEDED, LATER THE SAME DAY (2026-10-22): the phase of D-29 WAS ruled -- it
+  rides P5 beside D-28** (read from "Yes" to "P5 beside D-28?", recorded in `P4-LOG.md` sec 4), and **one line of
+  `docs/P4-LOG.md` sec 5 written by the close above was CORRECTED in a later docs commit**: the `P4.tag` chain paragraph
+  attributed `logs/dist_manifest_p4_docs.txt` / `logs/g2h_p3_disttip.txt` to the tag close's own docs commit when they are
+  the readings taken after `db80ca5`, and it omitted the tag close's own reading (`logs/dist_manifest_p4_tagdocs.txt`,
+  `logs/g2h_p4_disttip.txt`). The number and the UNCHANGED verdict were right; the attribution was not. The correction is
+  named inside the row, the wrong wording stays readable at `git show 35ec781:docs/P4-LOG.md`, and nothing was amended.
   **Stage 8 (`p4.9/typescript7-strict`, its own branch) is next and UNSTARTED**, and its install question is ASKED before
   anything is installed.
