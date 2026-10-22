@@ -217,3 +217,49 @@ it was never created** -- `git tag -l` answers 10 with `v0.2.1` newest, and the 
   and before this docs commit, `git diff --numstat` for this docs commit = **HANDOFF +73 / -0, P4-LOG +29 / -0, P4-PLAN
   +197 / -115, PHASE_RECORDS +71 / -0 (this entry)**, and the ADDED and REMOVED lines of all four files answer **0** for
   `LC_ALL=C grep -c '[^ -~]'`.
+
+### 2.10 The `Stage 7 tag close` working records (git-ignored `logs/`, 2026-10-22) - POINTED AT, NEVER PARAPHRASED
+
+* **the tag itself**: `v0.3.0-frontend-split` -- ANNOTATED tag object
+  `0da9dc61d6fe0a28ec82f74ff2f5aac65af8da00`, peeled to commit `bb0e4c3cbcf67b8079b12d56a2f25f061c658130` (the Stage 7
+  `--no-ff` merge), created ONLY after the user answered the tag question ("Tag it"), never before it. Message written
+  FIRST in `logs/msg_v030_tag.txt` (49 lines, `LC_ALL=C grep -c '[^ -~]'` = 0, `head -1`'d, G43); creation proof
+  `logs/g2h_p4_tag.txt` (`git cat-file -t` = `tag`; `git tag -l` **10 -> 11**; `git describe --tags HEAD` =
+  `v0.3.0-frontend-split-2-gdb80ca5` AT creation; `git log --oneline v0.3.0-frontend-split..master` = **2** AT creation;
+  `git rev-list --count v0.2.1..HEAD` UNCHANGED at **121** across the tagging, because a tag is not a commit;
+  `git status` EMPTY; `git ls-files` **321**). **Post-tag work counts as `git log --oneline
+  v0.3.0-frontend-split..master`, re-read at every close and never inherited (G40).**
+* **the re-measurement family `logs/g2h_p3_*`** (taken AFTER the post-merge docs commit `db80ca5`, no pipes, G39, FROM
+  `frontend/notenode-app`): `_tc` / `_lint` (**39 B**, the npm header only) / `_fmt` / `_build` / `_test` + `_exits.txt`
+  (**0 / 0 / 0 / 0 / 0 = 29 files / 544 tests**), `_disttip.txt` (the tip UNCHANGED), `_g51.txt` (**7/7 OK**, exit 0, G51)
+  with the manifest `logs/dist_manifest_p4_docs.txt` (**byte-identical** to `logs/dist_manifest_p4_paircommit.txt`,
+  `git diff --no-index` exit 0), `_commit_proof.txt`, `_stack.txt` + `_stack_probes.txt` (the FOURTH identical stack
+  reading in a row: postgres 7460 - minio 3916 - keycloak 17300 - backend **14844** :8085 - Vite **18096** :5173, :8080
+  foreign **22804** left alone, G3), `_measure_pre.txt` / `_status_pre.txt` / `_numstat_pre.txt` / `_staged.txt` (the
+  before-staging reads of the docs close), `_commit.txt` and `_summary.txt` (the index of this family, carrying the two
+  named nits: a committed `%B` that greps **114** lines where the message FILE is **113**, and `git show --stat` printing
+  **312** for `P4-PLAN` where numstat prints **197 / 115**).
+* **the four answers**, each recorded where it acts: the tag -> created as above; `src/utils/dateUtils.ts`'s
+  `formatShortDate` previous-day shift (measured `2025-04-01T00:30:00.085548` -> `2025-03-31` on this +0200 box, both notes
+  tables print through it) -> candidate **D-28**, phase **P5**; `HistoryDialog.vue`'s uncalled own `formatShortDate` ->
+  cleanup candidate **D-29** (its own commit or nothing, D18); candidate **D-14** -> **CLOSED AS A WHOLE**. The ids D-28 /
+  D-29 are this writing's bookkeeping (D-18 is the highest candidate id used so far, the decision series occupies
+  D19-D27); **the rulings are the user's, the numbers are the writing's.**
+* **the message of this close**: `logs/msg_p4_tag_docs.txt`, written FIRST, ASCII 0, `head -1`'d (G43). Its numstat lives
+  in that message and in `git show --stat` -- **it is NOT copied into this ledger entry**, because an entry that quotes the
+  numbers of its own file cannot be measured without moving them (G40's self-reference trap, named rather than fed).
+* **docs touched by this close**: `docs/P4-PLAN.md` (resume block edited **IN PLACE**, not replaced -- plus sec E.3's
+  status tail, sec I's live bullet and a NEW size paragraph; the pre-edit text is byte-recoverable at
+  `git show db80ca5:docs/P4-PLAN.md`, and the one phrase the close left standing as an earlier close's STATE is named in
+  the block's own header), `docs/P4-LOG.md` (sec 0 tag paragraph, sec 1's new `P4.tag` row, sec 4's D-14 closure + D-28 /
+  D-29 openings + the id-bookkeeping note, sec 5's new `P4.tag` no-chain-line paragraph), `docs/HANDOFF.md` (sec 0.1's new
+  ASCII-only tag ROW beside the `Tags` row, whose own line carries arrow characters and is NOT retyped; sec 0.2's
+  tag-close UPDATE paragraph; sec 0.3's answered-asks paragraph; sec 2's ASCII-only merged-and-tagged paragraph),
+  `docs/MASTER_PLAN.md` (sec 8.4's merged-and-tagged paragraph, sec 13's ASCII-only landing-shape paragraph) and this
+  entry. Root `README.md` is NOT touched (`grep -c 'G[0-9]' README.md` answers 0) and **no new gotcha is issued** --
+  G1-G56 stands.
+* **what this close did NOT do**: no code commit, no pair commit, no browser check, no chain line, no A/B, no amend, no
+  install (G30 never triggered), no process touched, no candidate opened beyond the two the user's answers opened, nothing
+  re-asked from the DO-NOT-RE-ASK list, no phase assigned to D-29 (the user answered WHAT it is, not WHEN it runs).
+  **Stage 8 (`p4.9/typescript7-strict`, its own branch) is next and UNSTARTED**, and its install question is ASKED before
+  anything is installed.

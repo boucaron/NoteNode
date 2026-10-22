@@ -508,6 +508,24 @@ stays as shipped or opens a candidate; (4) whether candidate **D-14** is closed 
 `strict` does not cover) runs on its own branch AFTER the merge, and **P5 remains unstarted** -- P5 cannot start before
 P4 is merged (this section's own rule).
 
+**MERGED AND TAGGED, LATER THE SAME DAY (2026-10-22): section 8.3's tag line is SATISFIED, and all four questions above
+are ANSWERED.** The merge landed `bb0e4c3cbcf67b8079b12d56a2f25f061c658130` (`--no-ff`, G25 proof MET: `git diff --stat
+master p4/split-browse` = 0 bytes, merge tree == branch tree, branch contained and NOT deleted), its post-merge capture
+pair landed `379b26a` (BOTH halves header-only, one hunk each, NO probe moved, both protected fixtures byte-identical),
+and the tag question was ANSWERED ("Tag it") before the tag was created: **`v0.3.0-frontend-split`, ANNOTATED, ON the
+merge commit `bb0e4c3` and on nothing else** (tag object `0da9dc6`, message `logs/msg_v030_tag.txt` naming what is open,
+`git tag -l` = 11, post-tag counter `git log --oneline v0.3.0-frontend-split..master`). **A tag was never created ahead of
+the answer, which is the point of asking it.** The four answers, and what each did: the tag -> created as above;
+`src/utils/dateUtils.ts`'s previous-day shift -> candidate **D-28**, phase **P5** (not P4.9, not a Stage 8 side effect,
+not fixed inside any other commit); `HistoryDialog.vue`'s uncalled own `formatShortDate` -> cleanup candidate **D-29**
+(its own commit or nothing); candidate **D-14** -> **CLOSED AS A WHOLE**. **What this section still keeps open:** P4.9 /
+Stage 8 is UNSTARTED (its install question is asked before anything is installed), P5 is UNSTARTED, `npm audit` (1 high /
+7 high) is still the user's decision and nothing was fixed, **R1** OWASP gate 1 (`NVD_API_KEY`), backend **D3 / D6 / D11**,
+`SECRETS.md` sec 2 rotation, **R5** remote, **R6** the dumps, and P4's named evidence gaps (the `P4.7` cells 2-7, Stage 6's
+per-step walk on the batch rung, item 35 of that batch). Records: `docs/P4-LOG.md` sec 0 (the tag paragraph) + sec 1 (the
+`P4.tag` row) + sec 4 (D-14 closed, D-28 / D-29 opened), `docs/HANDOFF.md` sec 0.1 (a new ASCII-only tag row) + sec 0.2 +
+sec 0.3, `docs/P4-PLAN.md`'s resume block + sec E.3 + sec I, `docs/PHASE_RECORDS.md` sec 2.10.
+
 ---
 
 ## 9. P5 — Data & API correctness (8–12 days) — "the remaining entries"
@@ -596,6 +614,14 @@ Every phase is one `git merge --no-ff` commit on `master` after a `git merge-tre
 dry run — `933ecb5` (P0, tag `v0.1.1`), `80769d0` (P1, tag `v0.2.0-backend4`), `a5a72da` (P1.1, no
 tag), `c13fb60` (P2, no tag), **`1d8cecb` (P3, annotated tag `v0.2.1`)**. The phase branches are kept, so
 a phase revert is still one `git revert -m 1 <merge>`.
+
+**ADDED 2026-10-22, ASCII-only paragraph, the paragraph above left exactly as written:** P4 landed the same way --
+`bb0e4c3cbcf67b8079b12d56a2f25f061c658130` (`--no-ff` merge of `p4/split-browse`, dry run `git merge-tree --write-tree
+--messages` answering tree `1af8b2a26efcd0e521731af0398f2e3398e7262b` exit 0, proof `git diff --stat master p4/split-browse`
+= 0 bytes), carrying the annotated tag **`v0.3.0-frontend-split`** (tag object `0da9dc6`), created only after the user
+answered the tag question. `p4/split-browse` is kept, not deleted (`git rev-list --count master..p4/split-browse` = 0), so
+a P4 revert is still one `git revert -m 1 bb0e4c3`. Everything after the tag counts as `git log --oneline
+v0.3.0-frontend-split..master` (G40, re-read, never inherited).
 
 | Gate | Rule |
 |---|---|

@@ -43,6 +43,14 @@ header paragraph (named in the line above it, not quietly retyped). `git diff --
 `LC_ALL=C grep -c '[^ -~]'`; the file's own **50** non-ascii lines (the `sec E.2` heading's section symbol and the
 quoted verbatim user reports further down) are untouched by this close.
 
+**SIZE RE-MEASURED AFTER EVERY EDIT OF THE STAGE 7 TAG CLOSE (2026-10-22, later the same day, G40): 745 lines / 94 081 B
+(92 KB)** -- `grep -c ''` and `wc -c` read off the EDITED file, the number written here being the POST-EDIT one; the 704
+/ 89114 B line above is the merge + pair close's record and stays as its record, exactly as the 622 / 80 413 B line above
+that stays Stage 6's. This close edited this file IN PLACE, not by replacement: the resume block (its header, the STATE
+tag sentence, `NEXT` items 1 and 3, the four-asks paragraph, the DO-NOT-RE-ASK tail), sec E.3's status tail and sec I's
+live bullet. The file's own non-ascii line count is UNCHANGED at **50**, and NEITHER the added NOR the removed lines of
+this close carry non-ascii.
+
 > Authoritative sources stay: [MASTER_PLAN.md](MASTER_PLAN.md) §8 (architecture + §8.3 exit gate),
 > [HANDOFF.md](HANDOFF.md) §0.1 (repo state) + §1 (all gotchas **G1-G56**),
 > [baseline/smoke-ui.md](baseline/smoke-ui.md) (the 22-step walk),
@@ -51,7 +59,15 @@ quoted verbatim user reports further down) are untouched by this close.
 
 ---
 
-**RESUME-HERE (written 2026-10-22 at the STAGE 7 MERGE + PAIR close. P4 IS MERGED INTO `master`. NOTHING IS IN FLIGHT. `git status --porcelain` IS EMPTY. THE TAG HAS NOT BEEN ASKED AND HAS NOT BEEN CREATED -- IT IS ASKED NOW, NEVER ASSUMED. Read THIS block -- there is only one.)**
+**RESUME-HERE (written 2026-10-22 at the STAGE 7 TAG close -- the tail of the merge close. P4 IS MERGED INTO `master` AND IT IS TAGGED. NOTHING IS IN FLIGHT. `git status --porcelain` IS EMPTY. Stage 8 (`p4.9/typescript7-strict`) is the ONLY P4 work left and it is UNSTARTED. Read THIS block -- there is only one.)**
+
+**HOW THIS BLOCK WAS EDITED, named rather than pretending it was written fresh:** the merge + pair close's block (the one
+that ended with the tag UNASKED) was EDITED IN PLACE by the tag close instead of being replaced, because only its tag-
+facing sentences went stale. Its pre-edit text is byte-recoverable at `git show db80ca5:docs/P4-PLAN.md`; every sentence
+this close DELETED or CHANGED is named where it stood, and the DONE narration it carried (the dry run, the merge proof,
+the pair reading, the gate families, the stack) is UNCHANGED because none of it went false -- with ONE phrase named as
+belonging to the EARLIER close's state rather than to now: "the four unanswered asks" inside the WHAT-STAGE-7-HAS-DONE
+paragraph was true when it was written and is superseded by the ANSWERS paragraph further down this block.
 
 **STATE, every number re-taken at this close and none copied from a doc (G40).** Branch **`master`**; HEAD = this close's
 DOCS commit (read it with `git rev-parse --short HEAD` -- writing the hash here is what changes it, so it is not
@@ -59,12 +75,17 @@ written). Under it sits **`379b26a`** = the post-merge CAPTURE PAIR commit (2 fi
 the `--no-ff` **MERGE** of `p4/split-browse`, two parents read from `git log -1 --format='%H %P'` at the merge close:
 `f1c163db9f41d53af8effd0104dc88c702c85877` (the `master` side, the P3 merge era tip) and `35a74376...` (the Stage 6 docs
 close, the branch tip). `git rev-list --count v0.2.1..HEAD` = **120** measured AT the pair commit
-(`logs/g2h_p2_commit_proof.txt`; 119 at the merge, +1 for `379b26a`) -- **this docs commit adds one more, so re-read the
-number, do not inherit it** (G40). `git ls-files` = **321** (319 -> 321 by exactly the two capture paths) with the EOL shape
+(`logs/g2h_p2_commit_proof.txt`; 119 at the merge, +1 for `379b26a`) and **121 measured AFTER the post-merge docs commit
+`db80ca5`** (`logs/g2h_p3_commit_proof.txt`) -- re-read the number at every close, never inherit it (G40). `git ls-files` = **321** (319 -> 321 by exactly the two capture paths) with the EOL shape
 **314 `i/lf w/lf` + 4 `i/lf w/crlf` (pinned `attr text eol=crlf`) + 2 `-text` + 1 `i/none` = 321** and BOTH capture files
 `i/lf w/lf` (`logs/g2h_p2_commit_proof.txt`). `git rev-list --count master..p4/split-browse` = **0** -- the branch is
 fully contained and is NOT deleted, deleted branches are not this project's habit (`HANDOFF` sec 0.1). `git tag -l`
-answers **10**, newest **`v0.2.1`**: **`v0.3.0-frontend-split` DOES NOT EXIST**, it is the FIRST thing this close ASKS.
+answers **11** since 2026-10-22, newest **`v0.3.0-frontend-split`**: the ANNOTATED tag the user was ASKED about and
+answered ("Tag it"), created as `git tag -a -F logs/msg_v030_tag.txt v0.3.0-frontend-split bb0e4c3` -- tag object
+`0da9dc6`, peeled to commit `bb0e4c3cbcf67b8079b12d56a2f25f061c658130` (ON the MERGE commit, NOT on the pair `379b26a`,
+NOT on the docs close `db80ca5`), `git describe --tags HEAD` = `v0.3.0-frontend-split-2-gdb80ca5` at the moment of
+creation, and `git log --oneline v0.3.0-frontend-split..master` answering **2** then (`logs/g2h_p4_tag.txt`) -- that pair
+of commands, RE-READ and never inherited, is how post-tag work is counted from now on (G40).
 `git remote -v` still empty, nothing has ever been pushed. The dist chain tip is READ from `P4-LOG.md` sec 5 (G42), never
 copied from a shell into a doc.
 
@@ -143,14 +164,17 @@ touched** (`grep -c 'G[0-9]' README.md` answers 0) and NO new gotcha is issued b
 here and were already issued.
 
 **NEXT, in this fixed order (`MASTER_PLAN` sec 8.2 / sec E.3 -- do not reorder).**
-1. **ASK the tag question. Do not create anything.** `v0.3.0-frontend-split`, **annotated**, ON the merge commit `bb0e4c3`
-   (not on the pair commit, not on this docs commit). If the answer is yes: the tag message names what is OPEN -- R1
-   OWASP gate 1 / `NVD_API_KEY`, D3 / D6 / D11, `SECRETS.md` sec 2 rotation, `P4.9`, P5 unstarted, candidate **D-14**, the
-   Stage 6 evidence gaps -- and it is then recorded in `HANDOFF` sec 0.1 + sec 2, `P4-LOG.md` sec 0 and here, with
-   post-tag counts taken as `git log --oneline v0.3.0-frontend-split..master` (G40).
+1. **THE TAG: ASKED, ANSWERED "Tag it" 2026-10-22, AND CREATED -- on `bb0e4c3`, exactly as this item demanded** (not on
+   the pair commit, not on a docs commit). Annotated: tag object `0da9dc6`, message written FIRST in `logs/msg_v030_tag.txt`
+   (49 lines, `LC_ALL=C grep -c '[^ -~]'` = 0, `head -1`'d before use, G43), proof in `logs/g2h_p4_tag.txt`. Its message
+   names what is OPEN -- R1 OWASP gate 1 / `NVD_API_KEY`, D3 / D6 / D11, `SECRETS.md` sec 2 rotation, `P4.9`, P5 unstarted,
+   the Stage 6 evidence gaps and item 35 -- and names the two candidates the answers OPENED (D-28, P5; D-29, cleanup) and
+   the one they CLOSED (D-14 as a whole). Post-tag work counts as `git log --oneline v0.3.0-frontend-split..master`.
 2. **Stage 8** -- `p4.9/typescript7-strict`, its OWN branch, after the merge: TS 5.9.3 -> 7 plus the strictness `strict`
    does not cover, one commit per file cluster, `npm run lint` stays 0 / 0 (sec E.4).
-3. The three asks the Stage 6 batch did not answer, ASKED one at a time and never decided here (below).
+3. The three asks the Stage 6 batch did not answer: **ASKED one at a time, and ANSWERED 2026-10-22** -- the verbatim
+   answers are the paragraph below and the records are `P4-LOG.md` sec 4 + `HANDOFF` sec 0.2. No Stage 8 commit may act on
+   any of them without quoting the ruling it is acting on (D18).
 
 **DO NOT RE-ASK:** D-5, D-13, D-15, D-16, D19-D27, D-17 (answered: option (c); its chrome half is COMMITTED at
 `2007a20`), the `client.test.ts` COUNTING question (option 2, executed as `b25c536`), every budget question, the
@@ -158,16 +182,24 @@ here and were already issued.
 the stack, the A vs A2 docs shape, the `D-18` rulings, the G55 / G56 issuing (answered "A", they are ISSUED in `HANDOFF`
 sec 1, **G1-G56**), the browser checks of `2a` / `2b` / `2c` / `2g` / `2d+2e+2f` / `2h` / `chrome` / `glob` / `d18`,
 `P4.7` cells 2-7, the Stage 6 walk steps 1-22, the keyboard cells, the q-select cells, the eight itemised versions and
-the **35-item batch as a whole** (answered "Everything is ok, move on" -- the batch rung, named). Also closed by this
-close, so do not re-measure it blind: the dry run, the merge, the merge proof and the merged-tree gate family
-`logs/g2h_p_*`.
-**STILL ASKED, and ONLY these four:** (1) the tag `v0.3.0-frontend-split` on `bb0e4c3`; (2) does `src/utils/dateUtils.ts`'s
-`formatShortDate` previous-day shift (a naive local timestamp pushed through UTC before cutting at the date; measured
-`2025-04-01T00:30:00.085548` prints `2025-03-31` on this +0200 box; BOTH notes tables print through it) become a
-candidate, and in which phase; (3) does `HistoryDialog.vue`'s own `formatShortDate` -- uncalled by its own markup, still
-declared (line 139) and still returned (line 217), 3 occurrences, markup calling `formatDetailDate` at line 44 -- stay as
-shipped (D18) or open a candidate; (4) is candidate **D-14** closed as a whole now that `889189d` put a real `<q-td>` in
-that slot.
+the **35-item batch as a whole** (answered "Everything is ok, move on" -- the batch rung, named), and the four 2026-10-22
+answers (the tag -> created on `bb0e4c3`; `dateUtils.ts` -> candidate D-28 in P5; `HistoryDialog.vue`'s uncalled
+`formatShortDate` -> cleanup candidate D-29; **D-14 closed as a whole**). Also closed by this close, so do not re-measure
+it blind: the dry run, the merge, the merge proof and the merged-tree gate family `logs/g2h_p_*`, the pair and its diff
+readings, and the gate families `logs/g2h_p2_*` / `logs/g2h_p3_*`.
+**EVERY ONE OF THE FOUR IS ANSWERED SINCE 2026-10-22, so NONE of them is an open ask any more** -- the answers verbatim,
+and what each one DID: (1) the tag `v0.3.0-frontend-split` on `bb0e4c3`: **"Tag it"** -> CREATED, annotated, on the merge
+commit. (2) `src/utils/dateUtils.ts`'s `formatShortDate` previous-day shift (a naive local timestamp pushed through UTC
+before cutting at the date; measured `2025-04-01T00:30:00.085548` prints `2025-03-31` on this +0200 box; BOTH notes tables
+print through it): **"P5"** -> it IS a candidate now, id **D-28**, phase **P5** -- not P4.9, not a Stage 8 side effect,
+and not a fix riding any refactor (D18). (3) `HistoryDialog.vue`'s own `formatShortDate` -- uncalled by its own markup
+(line 44 calls `formatDetailDate`), still declared (line 139) and still returned (line 217), 3 occurrences: **"Cleanup"**
+-> it is candidate **D-29**, a cleanup, and "cleanup" is NOT a licence to drop it inside someone else's commit: its own
+commit or nothing (D18). (4) candidate **D-14**: **"Yes"** -> **CLOSED AS A WHOLE**, not only its history half (the half
+`889189d` closed by putting a real `<q-td>` in the slot, the rest closed by the user's answer). **WHAT IS STILL AN ASK,
+unchanged by any of this:** whether to act on `npm audit` at all (1 high `--omit=dev` / 7 high, `follow-redirects` 1.16.0
+-- a fix touches `package-lock.json`, which the P4 scope proof forbids), and Stage 8's own install question (TS 5.9.3 -> 7
+touches `package.json` + `package-lock.json`, so it is ASKED before anything is installed, G30).
 **RECORDED, NOT ASKED:** does the sidebar drag have ANY caller (`sidebarWidth` / `startResize` / `onResize` / `stopResize`
 answer 0 in both layouts and in `BrowseChrome.vue`); the four superseded committed-message numbers (`889189d`'s
 "722 -> 815" and "+138 / -1" answer 816 and +139 / -1; `b25c536`'s "19 imports stay"; `f15a189`'s wording defect) --
@@ -484,9 +516,15 @@ pair** landed as its own commit `379b26a` and BOTH halves read header-line-only 
 section did NOT predict and this writing therefore adds rather than pretends were planned: (i) a **post-merge DOCS
 commit** -- the merge, the pair and the four unanswered asks need a record, and a docs commit owes no pair, no browser
 check and no chain line; (ii) the pair commit is a **commit of its own** before that docs commit, so `git ls-files` moved
-319 -> 321 at `379b26a` and not at the docs commit. **NOT DONE, because it is a QUESTION and not a step: the tag.**
-Annotated, ON `bb0e4c3` -- on the merge commit, not on the pair commit and not on this docs commit. Asked now, never
-created by this writing.
+319 -> 321 at `379b26a` and not at the docs commit. The tag sentence this close wrote -- "NOT DONE, because it is a QUESTION and not a step" -- is **KEPT as the question as
+it was actually asked** and NOT rewritten into a plan that looks prophetic. **STATUS AT THE TAG CLOSE, later the same
+day (2026-10-22): the question was ANSWERED ("Tag it") and the tag EXISTS** -- annotated, ON `bb0e4c3` and on nothing
+else (tag object `0da9dc6`, peeled commit `bb0e4c3cbcf67b8079b12d56a2f25f061c658130`, message `logs/msg_v030_tag.txt`,
+proof `logs/g2h_p4_tag.txt`), which is the exact shape this section asked for. `git tag -l` now answers **11** and
+`git log --oneline v0.3.0-frontend-split..master` is the post-tag counter, re-read at every close. The four questions
+Stage 7 ended with are ALL answered the same day; their records are `P4-LOG.md` sec 4, `HANDOFF` sec 0.2 and the resume
+block at the head of this file. **STAGE 7 IS CLOSED.** Stage 8 (`p4.9/typescript7-strict`, its own branch) is the only P4
+work left, and its install question is ASKED before anything is installed (G30).
 
 ### E.4 Stage 8 -- after P4 is merged (not on the P4 branch)
 
@@ -636,16 +674,19 @@ pair `9aea7af` + its own docs close, this writing)**.
 
 ### Still open / still owed (live)
 
-- **STAGE 7 IS RUNNING AND ONLY ITS TAG IS OPEN (2026-10-22). P4 IS MERGED: `bb0e4c3` = the `--no-ff` merge of
+- **STAGE 7 IS CLOSED (2026-10-22): P4 IS MERGED **AND TAGGED**. `bb0e4c3` = the `--no-ff` merge of
   `p4/split-browse` into `master`, proof MET (`git diff --stat master p4/split-browse` = 0 bytes, merge tree == branch
   tree, G25), branch contained (`git rev-list --count master..p4/split-browse` = 0) and NOT deleted. Its post-merge
   capture pair is `379b26a`: BOTH halves exit 1 with ONE hunk, the header line only, **NO probe moved** -- the three rows
   the `d18` pair moved (`/notenodes/active` 806 B, `/notes/sorted` 1 807 B, `/attachments/list` 677 B) are STABLE, both
   protected fixtures byte-identical (217 B / `219af245476f2fe0`, 963 B / 9 keys / `3333fe863490ae5d`). Gates re-measured
   on the merged tree AND on the committed tree, no pipes: 29 files / 544 tests both times; dist tip UNCHANGED, so neither
-  commit owes a chain line (G25 / G44). **`v0.3.0-frontend-split` does not exist and is ASKED, not created** -- annotated,
-  ON `bb0e4c3`. Then Stage 8 (`p4.9/typescript7-strict`, its own branch). The full live state is the resume block at the
-  head of this file.
+  commit owes a chain line (G25 / G44). **`v0.3.0-frontend-split` EXISTS since 2026-10-22 -- annotated, ON `bb0e4c3` and
+  on nothing else** (tag object `0da9dc6`, `git tag -l` = **11**, created only after the user answered "Tag it"). The four
+  asks Stage 6's batch left unanswered are ANSWERED the same day: the tag created; `dateUtils.ts`'s previous-day shift =
+  candidate **D-28**, phase **P5**; `HistoryDialog.vue`'s uncalled `formatShortDate` = cleanup candidate **D-29**;
+  **candidate D-14 CLOSED as a whole**. Stage 8 (`p4.9/typescript7-strict`, its own branch) is the ONLY P4 work left and is
+  UNSTARTED. The full live state is the resume block at the head of this file.
 
 - **STAGE 6 IS CLOSED (2026-10-22, `P4.walk-6`, a docs-only close: no code commit, no pair commit).** The walk, the
   `P4.7` cells, the keyboard cells, the q-select cells and the eight itemised versions are all CLOSED AS ASKED; their
