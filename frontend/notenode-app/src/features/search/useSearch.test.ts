@@ -521,10 +521,16 @@ describe('useSearch: onAutocompleteSelect - ONE function, three branches', () =>
   });
 
   it('a note row with no parent id at all behaves the same way (the lookup simply finds nothing)', async () => {
+    // The fixture is built by DROPPING the key, not by writing `undefined`: `ftsNote` HAS a parent ('child-1'), so a
+    // spread alone would carry it, and exactOptionalPropertyTypes leaves `Note.parentNotenodeId?: string` no room for
+    // an explicit undefined. The rest-destructure names the drop; `_noParent` is this repo's own "intentionally
+    // unused" spelling (eslint.config.mjs varsIgnorePattern, and tsconfig's noUnusedLocals accepting TS6133 ^_).
+    const { parentNotenodeId: _noParent, ...ftsNoteWithoutParent } = ftsNote;
+
     const noParent: SuggestionItem = {
       label: 'No parent',
       type: 'note',
-      item: { ...ftsNote, id: 'note-noparent', parentNotenodeId: undefined },
+      item: { ...ftsNoteWithoutParent, id: 'note-noparent' },
       loaded: false,
     };
     const { deps, calls } = makeDeps();

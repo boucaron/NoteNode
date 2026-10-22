@@ -113,7 +113,10 @@ interface RecordedRequest {
 }
 
 let recorded: RecordedRequest[] = [];
-const originalAdapter = apiClient.defaults.adapter;
+// `!` at the CAPTURE, not at the restore: axios builds every instance with an adapter (the default chain), so what
+// this saves is a real adapter. Under exactOptionalPropertyTypes the optional member `adapter?: AxiosAdapterConfig |
+// AxiosAdapterConfig[]` cannot be re-assigned an explicit `undefined`, and it is not being reassigned one here.
+const originalAdapter = apiClient.defaults.adapter!;
 
 const recordingAdapter: AxiosAdapter = (config: InternalAxiosRequestConfig) => {
   recorded.push({
