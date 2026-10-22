@@ -504,7 +504,11 @@ describe('D-12: the Rename-node dialog preffills from the one tree model', () =>
     expect(node.label).toBe('Reports');
     expect(node.data.name).toBe('Reports');
     expect('name' in node).toBe(false);
-    expect((node as unknown as Record<string, unknown>).name).toBeUndefined();
+    // The bracket spelling is the flag's own demand (`noPropertyAccessFromIndexSignature`, P4.9 Stage 8, cluster 16):
+    // the cast target IS a `Record<string, unknown>`, so the only legal way to ask it for a key is to index it. That
+    // is the honest shape of this assertion regardless - it asks the map whether it holds a "name" entry, of an
+    // object the model says has none, and the answer it expects is still `undefined`.
+    expect((node as unknown as Record<string, unknown>)['name']).toBeUndefined();
   });
 
   it('the handler has exactly one prefill assignment and it reads the label', () => {

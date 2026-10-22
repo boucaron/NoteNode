@@ -327,7 +327,13 @@ describe('AppTreeNode is the app model, and it is assignable to what <q-tree> re
     // file (tsconfig.app.json type-checks every .ts under src, test files included).
     const asQuasarNodes: QTreeNode[] = model.roots;
 
-    expect(asQuasarNodes.map((node) => node.key)).toEqual(['root-2', 'root-1']);
+    // `key` is the name `AppTreeNode` declares and Quasar's node type does NOT: `QTreeNode` is an Omit of its own
+    // label/icon/children/... members intersected with `Record<string, any>` (quasar
+    // dist/types/api/qtree.d.ts:94-112), so reading `key` off a `QTreeNode[]` has always been a read out of that
+    // map - which is the exact hole the block below pins (D-7). `noPropertyAccessFromIndexSignature` (P4.9 Stage 8,
+    // cluster 16) now refuses the dot spelling, and the bracket one says out loud what the type really is. The
+    // expected array and every other assertion in this `it` are untouched.
+    expect(asQuasarNodes.map((node) => node['key'])).toEqual(['root-2', 'root-1']);
     expect(asQuasarNodes[1]!.label).toBe('NoteNode Documentation');
   });
 
