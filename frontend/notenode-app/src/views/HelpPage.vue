@@ -17,7 +17,10 @@ const route = useRoute();
 const sessionStore = useSessionStore();
 
 // shown as text, so the page tells the reader which backend this build talks to
-const backendUrl = import.meta.env.VITE_BACKEND_URL;
+// Bracket access is `noPropertyAccessFromIndexSignature` (P4.9 Stage 8, cluster 12): Vite types `import.meta.env`
+// through an index signature, so `VITE_BACKEND_URL` is not a declared property and only `['VITE_BACKEND_URL']` is
+// legal. Same runtime read, same value - the dot form was a name the type never had.
+const backendUrl = import.meta.env['VITE_BACKEND_URL'];
 
 function goBrowse() {
   router.push('/browse');
@@ -29,7 +32,9 @@ function login() {
 
 // "Back where I came from" - the help link is reachable from Home and from the Browse menu.
 function goBack() {
-  const redirect = route.query.redirect as string | undefined;
+  // `route.query` is `LocationQuery` = `Record<string, string | string[] | undefined>`: `redirect` comes from that
+  // index signature too, so the bracket spelling is the legal one under the same flag.
+  const redirect = route.query['redirect'] as string | undefined;
   if (redirect) {
     router.push(redirect);
   } else {
