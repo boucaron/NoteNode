@@ -71,7 +71,7 @@ export function savePayloadFor(note: Note, content: string): Note {
     title: note.title,
     content,
     createDate: note.createDate,
-    parentNotenodeId: note.parentNotenodeId,
+    ...(note.parentNotenodeId === undefined ? {} : { parentNotenodeId: note.parentNotenodeId }),
     active: note.active,
   };
 }
