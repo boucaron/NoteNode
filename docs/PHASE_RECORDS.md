@@ -462,3 +462,97 @@ it was never created** -- `git tag -l` answers 10 with `v0.2.1` newest, and the 
   still on `bb0e4c3` alone), no chain line claimed for `81c5abb` or `924b77e` (measured, sec 5), nothing amended, and NO
   browser answer given -- the items above are asked. Still owed after this close: the browser pass, the tag with its name
   agreed (ON `81c5abb`), and its own docs close; then **P5**, unstarted, owning **D-28** and **D-29**.
+
+### 2.14 The `P4.9-auditfix` close working records (git-ignored `logs/`, 2026-10-22) - POINTED AT, NEVER PARAPHRASED
+
+* **the rung**: `ead78b0` (`npm audit fix`: `follow-redirects 1.16.0 -> 1.16.1`, `package-lock.json` only, 3 / -3) +
+  `dff33b7` (its capture pair, 2 files +49) + the annotated tag **`v0.3.1-typescript7-strict` ON the merge commit
+  `81c5abb`** + this docs close. Post-tag work counts as `git log --oneline v0.3.1-typescript7-strict..master`.
+* **`logs/g2h_w1_*` - the audits (both scopes, before and after) + the gates BEFORE `ead78b0` + the dist reading on that
+  tree**: `g2h_w1_audit_prod_before.txt` (1 high), `g2h_w1_audit_all_before.txt` (7 high),
+  `g2h_w1_auditfix_dryrun.txt` (`npm audit fix --dry-run`-style reading: `change follow-redirects 1.16.0 => 1.16.1`),
+  `g2h_w1_auditfix.txt` (the fix itself + the standing `npm warn install-scripts` line for `@parcel/watcher@2.6.0`),
+  `g2h_w1_audit_prod_after.txt` (**found 0 vulnerabilities**), `g2h_w1_audit_all_after.txt` (**6 high**, all dev-side, the
+  `--force` offer named as npm's own breaking-change label), `g2h_w1_staged.txt`, `g2h_w1_commit.txt`, and the gate family
+  `g2h_w1_{tc,lint,fmt,build,test,exits}.txt` (0 / 0 errors 0 warnings at 39 B / 0 / 0 / 0 = 29 files / 544 tests) with
+  `g2h_w1_disttip.txt` and `g2h_w1_manifest_vs_docs.txt` (a 0-byte diff output, which IS the reading).
+  **ONE NAMING COLLISION LEFT ON THE RECORD (G40, not smoothed):** this family's prefix was already used at the `P4.d18`
+  close for `logs/g2h_w1_open.txt` (that close's Stage 6-open stack reading, Vite 29260). It is a DIFFERENT rung's file
+  sharing the `g2h_w1_` prefix - read its content, not its prefix, to tell which close wrote it.
+* **`logs/g2h_w2_*` - the pair AT the rung (taken on the `ead78b0` tree)**: `g2h_w2_pair_save.txt` (the token mint with
+  `wc -c` only, `SHAPE_LABEL=p4.auditfix-bearer`, `shapes.sh --save` exit 0, `smoke.sh --save` exit 0 and its rename),
+  `g2h_w2_pair_diff_shapes_raw.txt` / `g2h_w2_pair_diff_smoke_raw.txt` (the RAW `git diff --no-index` outputs, the counts
+  read off THESE), `g2h_w2_pair_diff_counts.txt` (exit 1 / 1 hunk / 2 changed content lines per half),
+  `g2h_w2_pair_fixtures.txt` (both protected fixtures side by side with `924b77e`'s rows), the second gate family
+  `g2h_w2_{tc,lint,fmt,build,test,exits}.txt` (same 0 / 0 (39 B) / 0 / 0 / 0 = 29 / 544), `g2h_w2_disttip.txt`
+  (`bc5ec599...`), `g2h_w2_manifest_vs_docs.txt` (0 bytes) and `g2h_w2_g51.txt` (`sha256sum -c` 7/7 OK, run FROM
+  `frontend/notenode-app`, G51).
+* **`logs/g2h_w3_*` - the PAIR COMMIT and everything measured on the committed tree after it**: `g2h_w3_status_before.txt`,
+  `g2h_w3_staged.txt` (ONLY the two `docs/baseline/` paths; `docs/P4-PLAN.md` deliberately left unstaged),
+  `g2h_w3_commit.txt`, the third gate family `g2h_w3_{tc,lint,fmt,build,test,exits}.txt` (0 / 0 (39 B) / 0 / 0 / 0 =
+  29 files / 544 tests), `g2h_w3_disttip.txt` / `g2h_w3_manifest_vs_docs.txt` (`vs_committed exit=0`,
+  `vs_9merge_paircommit exit=0`) / `g2h_w3_g51.txt` (7/7 OK), the **pair RE-TAKEN** `g2h_w3_pair_{shapes,smoke}_raw.txt` +
+  `g2h_w3_pair_diff_counts.txt` + `g2h_w3_pair_exits.txt` + `g2h_w3_pair_fixtures.txt` (G40: a re-take, not a copy),
+  `g2h_w3_stack.txt` (postgres 7460 - minio 3916 - keycloak 17300 - **backend 14844 :8085, never restarted** - Vite
+  **24896**, churned 25184 -> 24896 - :8080 foreign 22804, G3) and `g2h_w3_gitstate.txt` (327 tracked files, the 320 / 4 /
+  2 / 1 EOL shape, 155 and 36 rev-list counts, **11 tags at that reading**, `v0.3.0-frontend-split` peeled to
+  `bb0e4c3cbc`, remote empty, `git diff --stat v0.3.0-frontend-split HEAD -- backend setup scripts` = 0 bytes, the two
+  captures `i/lf w/lf attr text eol=lf`).
+* **the tag family `logs/g2h_w4_tag*.txt` + the pre-close readings**: `g2h_w4_tag_measurements.txt` (what the commit the
+  tag sits ON carries, read off `81c5abb` itself: full hash, parents `3b9cc0d0...` + `f0e80c8d...`, tree `92ad73551569...`, 323
+  files in that tree, `BrowseView.vue` 173 lines, the THREE flags at app 23/24/26 and node 21/22/24, the two npm aliases at
+  `package.json:30` / `:40`, `follow-redirects` still **1.16.0** in that tree's lockfile, `v0.3.0-frontend-split..81c5abb`
+  = 32, that tree's gates from `g2h_v1_exits.txt` and its tip from `g2h_v1_disttip.txt`), `g2h_w4_tag_pre.txt` (THE SAME
+  READINGS TAKEN AGAIN before the tag, G40 - plus the follow-redirects lines 3160-3162 spelled out),
+  `logs/msg_v031_tag.txt` + `g2h_w4_tag_msg.txt` (the message FILE checked BEFORE the tag: 78 lines, non-ascii 0, subject
+  71 B), and `g2h_w4_tag.txt` (THE CREATION PROOF: `git cat-file -t` = **tag**, `git cat-file -t ...^{commit}` = **commit**,
+  `git rev-parse v0.3.1-typescript7-strict^{commit}` = `81c5abbe9277f91d3054b08f4aa3dd6e62b6c534`, `git tag -l`
+  **11 -> 12**, tag object `ca5f3ccec8d5a7132bda5ce86e52cfc8ad789330`, `git describe --tags HEAD` =
+  `v0.3.1-typescript7-strict-4-gdff33b7`, `git log --oneline v0.3.1-typescript7-strict..master` = **4** at creation, the
+  tag's own message body re-read at **0** non-ascii). **THREE FAILED OR WRONG READINGS ARE KEPT IN THAT FILE with the
+  re-takes appended under them (G53):** `git for-each-ref --format=%(ref:short)...` (bad field name in this git - the field
+  is `%(refname:short)`), `git cat-file -tag` (not a switch - it is `git cat-file tag <name>`), and a `tail -n +7` that
+  silently ate the tag message's SUBJECT line and produced a 77 that the file first mis-explained - the tag object is 4
+  headers + 1 blank + the message **starting at line 6**, so the correct slice is `tail -n +6`, which is **byte-identical**
+  to `logs/msg_v031_tag.txt` (`git diff --no-index` exit 0, 0-byte diff, same sha256 `8e406d98c3158744...`). An earlier
+  process-substitution form of that diff FAILED outright (`Could not access /proc/.../fd/63`) and its exit 1 is that failure,
+  not a content difference - named in the same file.
+* **`logs/g2h_w4_lockfile.txt`** - the measurement behind gotcha **G61** and behind the correction of this phase's own
+  Stage 8 claim: `@parcel/watcher@2.6.0` sits at `package-lock.json:402` AT `3b9cc0d` with `"hasInstallScript": true` at
+  line 406 (so "the install added it" is FALSE), while `typescript-eslint` / `@typescript-eslint/parser` /
+  `@typescript-eslint/typescript-estree` are **8.71.2** top-level at `3b9cc0d` and **8.72.0** nested under
+  `node_modules/@vue/eslint-config-typescript/...` at HEAD (`npm ls` re-run into the same file after a
+  process-substitution form of the grep failed, named).
+* **`logs/g2h_w4_stack.txt`** - `scripts/stack.sh status` + `netstat -ano` + five probes + the two `Accept:` variants, read
+  at this docs close: backend **14844 :8085 UNCHANGED, never restarted**, Vite **24896**, :8080 foreign 22804, pid 8308
+  still LISTENing on `[::1]:5174`, `:5173/` 200 without / 404 with `Accept: application/json`, `:5173/api/check-auth` 401,
+  direct `:8085/check-auth` 401, both protected fixtures **401 anonymous** (G7 / G18 / G44). **This file also names the
+  rung's process gap: there is NO stack reading taken straight before `npm audit fix`**, so G30's stop-Vite-first
+  prerequisite was observed after the fact only - whether that becomes a gotcha is an ASK.
+* **`logs/g2h_w4_{tc,lint,fmt,build,test,exits,disttip,g51,manifest_vs_docs,gitstate,staged,commit,size}.txt`** - the five
+  gates re-taken with NO pipes from `frontend/notenode-app` AFTER this docs close (G39 / G40), plus the dist reading, the
+  `sha256sum -c` re-check, the manifest comparison, the git reading (ls-files, the EOL shape, the rev-list counts, **12
+  tags**, `git describe`, remote) and the committed-blob sizes of the five docs files this close stages - the last being how
+  the self-referential size sentence of `P4-PLAN.md` sec A is handled (`git show HEAD:docs/<file> | wc -c` rather than a
+  mid-writing guess).
+* **commit messages written FIRST in `logs/`, all ASCII 0, all `head -1`'d (G43)**: `logs/msg_p49_audit.txt` (`ead78b0`),
+  `logs/msg_p4_auditfix_pair.txt` (`dff33b7`, 51 lines), `logs/msg_v031_tag.txt` (the tag, 78 lines
+) and
+  `logs/msg_p49_auditfix_docs.txt` (this docs close).
+* **docs touched by this close**: `docs/P4-LOG.md` (sec 1's new `P4.9-auditfix` row; sec 5's two new chain lines - one of
+  them marking **NO NEW LINK** for `ead78b0` + `dff33b7` - and its new `P4.9-auditfix` paragraph explaining WHY no chain
+  link is owed, measured three ways), `docs/P4-PLAN.md` (this close's live resume block replacing the `P4.9-auditfix`-rung
+  block, which is superseded and NAMED, with every number re-taken), `docs/HANDOFF.md` (sec 0.1's new stack + install
+  paragraph and its two new table rows, sec 0.2's auditfix UPDATE, sec 0.3's four-item remaining list, **sec 1.4 carrying
+  the new gotchas G57-G61** with the heading moved from G1-G56 to G1-G61 and every earlier "G1-G56 stands" sentence named
+  as a dated record instead of retyped), `docs/MASTER_PLAN.md` (sec 8.4's new paragraph) and this entry. Root `README.md`
+  is NOT touched (`grep -c 'G[0-9]' README.md` answers 0).
+* **what this close did NOT do**: no source file touched, no test touched, no candidate opened or closed (D18), no lint
+  override (D27), no `npm audit fix --force` (ASKED, not taken), no install beyond the one authorised package, no
+  `@parcel/watcher` approval, no pair of its own (a docs close takes none, G44), no chain line claimed for `ead78b0`,
+  `dff33b7` or this commit (measured, sec 5 of `P4-LOG.md`), no tag moved (`v0.3.0-frontend-split` still on `bb0e4c3`
+  alone), nothing amended (G40 / G43), no process killed, restarted or started (backend 14844 :8085 untouched, :8080's
+  22804 left alone, Vite left as the user left it), and **NO browser answer given** - the seven items of sec 2.13 are
+  re-asked plainly and only the user answers them (G46). Still open after this close: the browser pass, the six dev-side
+  highs, `@parcel/watcher`'s install script, **R1** / D3 / D6 / D11 / `SECRETS.md` sec 2 / **R5** / **R6**, and **P5**,
+  unstarted, owning **D-28** and **D-29**.
