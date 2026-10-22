@@ -18,7 +18,31 @@
             @row-click="onRowHistorySelect"
           >
             <template v-slot:body-cell-createDate="props">
-              {{ formatShortDate(props.row.createDate) }}
+              <q-td>
+                <!-- D-18 (2026-10-22, docs/P4-LOG.md sec 4): this cell now prints the timestamp to the SECOND, on
+                     ONE line. What the history endpoint really sends is a NAIVE LOCAL value with microseconds and no
+                     offset - e.g. 2025-04-01T23:29:46.085548 - and this cell re-prints that same value as
+                     YYYY-MM-DD HH:MM:SS instead of throwing the time part away. History only: the two notes tables,
+                     their date cells and their own hover attributes are untouched, and this cell gained NO hover
+                     text and NO popup - the value is simply visible. How it got that shape is this step's own record:
+                     a first attempt used Quasar's own popup, then the same popup moved to the right edge with an 8 px
+                     offset, and this step's browser pass rejected BOTH, in the user's words: "the dialog is shrinking
+                     and growing very quickly when the tooltip is selected", then "there is a scroll that is shown on
+                     the right of the dialog nearly on the outside, really strange, it happens when the tooltip is
+                     shown", then "This is worse actually, so we will have to revert back. It seems there is an
+                     overflow that is propagated on the list and it affects the whole layout after, so the q-tooltip
+                     was fine". The plain hover attribute the notes tables use was built after that and rejected by
+                     the same pass ("It does not work"), so nothing of the popup family was committed and the value is
+                     now shown in the open. The cell element around the text matters as validity, not as style: QTable
+                     puts a body-cell slot's OWN nodes straight into the row (quasar QTable.js:500-513), so both the
+                     old bare text this slot emitted and this wrapper need a real cell to live in - the shape candidate
+                     D-14 measured and never fixed. Measured, not assumed: the shipped short formatter still in this
+                     file shifts a naive value into UTC before cutting the time off, so on this +0200 box a row written
+                     at 00:30 local reads as the PREVIOUS DAY (2025-04-01T00:30:00.085548 shows 2025-03-31); the
+                     formatter used here reads the local parts back out and cannot shift the clock - which is why some
+                     rows' DAY changes in this commit, named here rather than left for a walk to notice. -->
+                {{ formatDetailDate(props.row.createDate) }}
+              </q-td>
             </template>
           </q-table>
         </div>
@@ -118,6 +142,25 @@ export default defineComponent({
       return dShort;
     };
 
+    /* D-18 (docs/P4-LOG.md sec 4, 2026-10-22): the history cell's own DETAILED formatter, sitting next to the short
+       one above rather than replacing it. It prints what the endpoint sent, on the clock this box is on: a naive
+       local date-time with no offset is parsed as LOCAL wall-clock time by the language itself (measured here, not
+       assumed: the value above reads back as 23:29:46 on a +0200 box, while reading the same instant as UTC puts it
+       2 h earlier), and the six parts are read back out of it instead of the instant being shifted to UTC and then
+       cut. Every part is padded to two digits so the one line stays readable and sorts by string the way the naive
+       value already does. Its falsy behaviour is the shipped one in kind: NO guard is added here either, so a row
+       with nothing in the field prints 1970-01-01 plus the local midnight offset exactly as it printed 1970-01-01
+       before - inventing a guard would be a behaviour change riding inside a display change (D18). It is not
+       exported and it is not src/utils/dateUtils.ts: this dialog keeps its own copy of the short formatter for the
+       reason named in the header comment above, and this one simply adds back the time the short one drops. */
+    const formatDetailDate = (createDate: Date) => {
+      const d = new Date(createDate);
+      const pad = (n: number) => String(n).padStart(2, '0');
+      const day = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+      const time = pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
+      return day + ' ' + time;
+    };
+
     const closeDialogHistory = () => {
       emit('update:modelValue', false);
     };
@@ -172,6 +215,7 @@ export default defineComponent({
       setVDitorHistoryContent,
       vditorHistoryContent,
       formatShortDate,
+      formatDetailDate,
       selectedHistoryEntry,
       onRowHistorySelect,
       onHistorySelected,

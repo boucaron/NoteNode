@@ -35,6 +35,11 @@ import otherDialogsSource from '../../components/BrowseOtherDialogs.vue?raw';
 // lifecycle hook. RE-POINTED, never dropped, never softened - the view keeps a 0 for what left it.
 import compositionSource from '../browse/useBrowseComposition?raw';
 import dialogViewsSource from '../browse/useBrowseDialogViews?raw';
+// Added by `D-18` (docs/P4-LOG.md sec 4, 2026-10-22): the history date is asked as HISTORY-only, and the way to prove
+// "only" is to count the two notes tables' own wrapped date cells, their own popups and their own hover attributes
+// and show they are the SAME numbers they had before this step. They are read here for those counts and nothing else.
+import desktopLayoutSource from '../../components/DesktopLayout.vue?raw';
+import mobileLayoutSource from '../../components/MobileLayout.vue?raw';
 
 /*
  * P4.7 — why this file exists, and on which rung each claim stands (gotcha **G46**).
@@ -613,6 +618,95 @@ describe('D-13 (the history selection): a row click and a checkbox tick converge
     expect(count(compositionSource, 'onHistorySelected')).toBe(0);
     expect(count(dialogViewsSource, 'onHistorySelected')).toBe(0);
     expect(count(historyPanelSource, "from '../../stores/")).toBe(0);
+  });
+});
+
+/* ------------------------------------------------------------------ *
+ * D-18 (2026-10-22) -- the history date cell prints the timestamp to the SECOND, on ONE line, with no popup and no
+ * hover attribute.
+ *
+ * What was asked (Stage 6's `P4.7` cell 2, asked per cell): the history table looks fine, but its date should read
+ * up to the second, and for the HISTORY only. The first ruling came before any code of this step existed: mechanism
+ * (1) Quasar's own popup, content (a) the value printed VERBATIM as the API sent it. That popup was built, the
+ * repositioning remedy (right edge, 8 px) was built after it, and this step's own browser pass -- asked as numbered
+ * items against the working tree with NOTHING committed -- rejected both: "the dialog is shrinking and growing very
+ * quickly when the tooltip is selected it is annoying", then named exactly: "there is a scroll that is shown on the
+ * right of the dialog nearly on the outside, really strange, it happens when the tooltip is shown", then "This is
+ * worse actually, so we will have to revert back. It seems there is an overflow that is propagated on the list and it
+ * affects the whole layout after, so the q-tooltip was fine". The plain hover attribute the two notes tables have
+ * always used was then built and rejected by the same pass ("It does not work"), and the ruling that landed is the
+ * one this file pins: print the value, no popup at all. Measured on the way, and it is why the popup was not worth
+ * defending: a popup is `position: fixed` with a `max-content` width AND is teleported to a body-level portal (quasar
+ * use-portal.js:118-127 -- the render-inside-the-dialog rule is menus only -- plus private.config/nodes.js:10-27),
+ * the positioning engine's restoreScroll touches only the popup's own scroll offsets (engine/core.js:347-350) while
+ * applyBoundary rewrites the popup's own inline caps on every measure pass and mirrors it to the roomier side
+ * (engine/core.js:88-160, whose comments cite Quasar #16443 / #18533 / #18534 / #18536), and the dialog's own card is
+ * already a scroll container (quasar.css:1719-1724, plus `max-height: calc(100dvh - 48px)` at 1731-1734). Text in the
+ * cell resizes nothing outside the cell. What may honestly be printed was measured first too: the history endpoint
+ * answers naive local timestamps with microsecond precision (`2025-04-01T23:29:46.085548`, no offset) while
+ * `/attachments/list` answers UTC ones (a trailing Z, e.g. `2026-10-18T20:58:41.562758Z`), and the shipped short
+ * formatter throws the whole time
+ * part away through a UTC round trip -- which is also how a naive value read through it lands on the PREVIOUS day on
+ * a +0200 box (`2025-04-01T00:30:00.085548` shows `2025-03-31`). Reading the local parts out is the one spelling that
+ * cannot shift the clock, so a row's DAY changing is part of this step, recorded and not discovered later.
+ *
+ * RUNG (G46), said out loud: these are SOURCE-TEXT pins. They prove the shipped cell is one real table cell, that
+ * its visible text is the detailed formatter's output, that the cell carries no popup and no hover attribute, that
+ * the raw field is not printed bare anywhere, that the short formatter is still declared but no longer what the cell
+ * prints, and that nothing outside this dialog gained anything. That the one line FITS the column, reads as intended
+ * and moves nothing else on screen is the browser check -- the same kind of check that rejected the two earlier
+ * shapes, and the one this shape now has to pass.
+ * ------------------------------------------------------------------ */
+describe('D-18 (the history date cell): one line, date plus time to the second, no popup, no hover attribute', () => {
+  it("the shipped slot is ONE real cell whose visible text is the detailed formatter's output", () => {
+    // QTable puts a body-cell slot's OWN nodes straight into the row (quasar QTable.js:500-513), so this is the shape
+    // that makes the slot's content a real table cell -- the shape candidate D-14 measured and left unfixed
+    expect(count(historyDialogSource, '<template v-slot:body-cell-createDate="props">')).toBe(1);
+    expect(count(historyDialogSource, '<q-td>')).toBe(1);
+    // what the cell prints is the formatter's output, and it is the ONLY thing the cell prints
+    expect(count(historyDialogSource, '{{ formatDetailDate(props.row.createDate) }}')).toBe(1);
+    expect(count(historyDialogSource, '<span')).toBe(0);
+    // the two shapes this step built and its own browser pass rejected are absent as counts, not as explanations
+    expect(count(historyDialogSource, '<q-tooltip')).toBe(0);
+    expect(count(historyDialogSource, 'anchor=')).toBe(0);
+    expect(count(historyDialogSource, ':title=')).toBe(0);
+    // the raw field is never printed bare (microseconds in a table cell is not the ask), and the short form is no
+    // longer what this cell shows
+    expect(count(historyDialogSource, '{{ props.row.createDate }}')).toBe(0);
+    expect(count(historyDialogSource, '{{ formatShortDate(props.row.createDate) }}')).toBe(0);
+    // both formatters are still declared in the dialog: the shipped one is NOT deleted by a display change (D18), it
+    // is simply no longer the cell's text, and it stays the ONE file-local formatter that does the UTC round trip
+    expect(count(historyDialogSource, 'const formatShortDate =')).toBe(1);
+    expect(count(historyDialogSource, 'const formatDetailDate =')).toBe(1);
+    expect(count(historyDialogSource, 'formatDetailDate')).toBe(3); // declaration + return + the cell
+    expect(count(historyDialogSource, 'toISOString')).toBe(1);
+    // the time half is a reading of the local clock, not a slice of the string: date AND time-to-the-second, spelled
+    expect(count(historyDialogSource, 'getHours')).toBe(1);
+    expect(count(historyDialogSource, 'getMinutes')).toBe(1);
+    expect(count(historyDialogSource, 'getSeconds')).toBe(1);
+    // and the shipped `deep: true` selection watcher is still the only one of its kind in this file
+    expect(count(historyDialogSource, '{ deep: true }')).toBe(1);
+  });
+
+  it('history-only: the panel, the dialog host and the two notes tables gained nothing from this', () => {
+    // the panel owns no markup at all, so it could not have gained a cell, a popup or a hover attribute
+    expect(count(historyPanelSource, '<q-')).toBe(0);
+    // BrowseOtherDialogs.vue is the ONE component that renders this dialog -- it renders the tag, not the cell
+    expect(count(otherDialogsSource, '<q-tooltip')).toBe(0);
+    expect(count(otherDialogsSource, '<q-td>')).toBe(0);
+    expect(count(otherDialogsSource, ':title=')).toBe(0);
+    // the two notes tables keep the two wrapped date cells, the three / two popups and the ONE hover attribute each
+    // they already had (D25: nothing is pushed into the layouts, and this was asked as history-only), and the new
+    // formatter is the dialog's own - it is not exported and it reached neither table
+    expect(count(desktopLayoutSource, '<q-td>')).toBe(2);
+    expect(count(mobileLayoutSource, '<q-td>')).toBe(2);
+    expect(count(desktopLayoutSource, '<q-tooltip')).toBe(3);
+    expect(count(mobileLayoutSource, '<q-tooltip')).toBe(2);
+    expect(count(desktopLayoutSource, ':title="props.row.createDate"')).toBe(1);
+    expect(count(mobileLayoutSource, ':title="props.row.createDate"')).toBe(1);
+    expect(count(desktopLayoutSource, 'formatDetailDate')).toBe(0);
+    expect(count(mobileLayoutSource, 'formatDetailDate')).toBe(0);
+    expect(count(historyPanelSource, 'formatDetailDate')).toBe(0);
   });
 });
 
