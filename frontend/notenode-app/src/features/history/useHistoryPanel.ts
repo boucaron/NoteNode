@@ -75,14 +75,24 @@ export function useHistoryPanel(deps: HistoryPanelDeps) {
    * container) and the newest entry is put in the preview 300 ms later, which is the reading the user sees.
    */
   const loadHistory = () => {
-    console.log('selectedNote = ' + JSON.stringify(selectedNote.value[0]));
+    const row = selectedNote.value[0];
+
+    if (!row) {
+      // The guard has always been upstream — `./useHistory.ts`'s `showHistory` refuses to open this dialog when the
+      // selection is empty or multi (D-5, docs/baseline/smoke-ui.md step 12), which is what this file's own header
+      // says. Under noUncheckedIndexedAccess `selectedNote.value[0]` is `Note | undefined`, so the second half of
+      // that promise is now written where it is used: no row, nothing to load, no request, no error dialog.
+      return;
+    }
+
+    console.log('selectedNote = ' + JSON.stringify(row));
     historyEntries.value = [];
 
     // Not a request: the text of the network-error dialog (`client.test.ts` counts it as the one non-request
     // URL in this feature). The request itself is `/notesHistory/{id}` on the shared client (P4.0e, D16/G44).
-    const url = '/api/notesHistory/' + selectedNote.value[0].id;
+    const url = '/api/notesHistory/' + row.id;
 
-    NoteService.notesHistory(selectedNote.value[0].id)
+    NoteService.notesHistory(row.id)
       .then(function (response) {
         // handle success
         console.log(response);

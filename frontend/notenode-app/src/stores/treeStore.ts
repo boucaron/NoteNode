@@ -116,7 +116,19 @@ export const useTreeStore = defineStore('tree', {
 
       insertNodeIntoTree({ roots: this.roots, index: this.index }, node, parentKey);
 
-      return this.index[node.key];
+      // Under noUncheckedIndexedAccess an index read is `AppTreeNode | undefined` while the declared return type is
+      // `AppTreeNode`. The invariant is `insertNodeIntoTree`'s own first line (`model.index[child.key] = child`,
+      // treeOps.ts), which writes the key this read asks for - and it already throws when the PARENT is missing.
+      // So this arm names the assumption the store has always made instead of letting a caller discover a silent
+      // `undefined` later; the handle itself is still read out of the index, which is the identity every test of
+      // this method pins (a raw object would not compare equal to the proxy every other reader holds).
+      const inserted = this.index[node.key];
+
+      if (!inserted) {
+        throw new Error(`insertNode: '${node.key}' is missing from the tree index after insertion`);
+      }
+
+      return inserted;
     },
 
     renameNodeLabel(key: string, label: string): boolean {

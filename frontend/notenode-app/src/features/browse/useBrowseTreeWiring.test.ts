@@ -202,13 +202,13 @@ describe('the mount hook moved with the handler it calls', () => {
 
     expect(mountedHooks).toHaveLength(1);
 
-    mountedHooks[0]();
+    mountedHooks[0]!();
     await settled();
 
     expect(nodeServiceMock.listActiveNodes).toHaveBeenCalledTimes(1);
     expect(noteServiceMock.getNotesByParent).toHaveBeenCalledTimes(0);
     expect(h.treeStore.roots.map((node) => node.key)).toEqual(['root-1']);
-    expect(h.treeStore.roots[0].children?.map((child) => child.key)).toEqual(['child-1']);
+    expect(h.treeStore.roots[0]!.children?.map((child) => child.key)).toEqual(['child-1']);
   });
 
   it('handleRefresh is the menu command behind a log line: same single request', async () => {
@@ -245,7 +245,7 @@ describe('onNodeSelect: a key becomes a selection, a reveal and a notes request'
   it('a null key clears the tree AND the table and asks for nothing', async () => {
     const h = makeHarness();
     h.notesStore.applyLoadedNotes([noteRow('note-1')]);
-    h.notesStore.selectRow(h.notesStore.rows[0]);
+    h.notesStore.selectRow(h.notesStore.rows[0]!);
 
     await h.wiring.onNodeSelect(null);
 
@@ -273,7 +273,7 @@ describe('onNodeSelect: a key becomes a selection, a reveal and a notes request'
     const h = makeHarness();
     h.treeStore.loadTree(nodeRecords());
     h.notesStore.applyLoadedNotes([noteRow('note-1')]);
-    h.notesStore.selectRow(h.notesStore.rows[0]);
+    h.notesStore.selectRow(h.notesStore.rows[0]!);
     noteServiceMock.getNotesByParent.mockResolvedValue([noteRow('note-2', 'child-1')]);
 
     await h.wiring.onNodeSelect('child-1');
@@ -349,7 +349,7 @@ describe('the Move dialog pick and the note jump', () => {
     expect(h.treeStore.selectedKey).toBe('root-1');
     expect(h.onRowClick).toHaveBeenCalledTimes(1);
 
-    const [event, row, index] = h.onRowClick.mock.calls[0];
+    const [event, row, index] = h.onRowClick.mock.calls[0]!;
     expect(event).toEqual({});
     // Identity, not look-alike (G48): the row the table is rendering is the one that opens.
     expect(toRaw(row)).toBe(toRaw(h.notesStore.rows[1]));

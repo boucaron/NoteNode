@@ -145,7 +145,10 @@ const makeHarness = (options: { dirty?: boolean; rows?: Note[] } = {}): Harness 
 
   const guardCalls: { action: () => void; options?: GuardOptions }[] = [];
   const guardSpy = (action: () => void, options?: GuardOptions) => {
-    guardCalls.push({ action, options });
+    // exactOptionalPropertyTypes: `options?: GuardOptions` means an explicit `undefined` and no key at all are two
+    // shapes, so a guard called with one argument is recorded with one key. Reading `.options` back answers
+    // `undefined` either way, which is what this file's own assertion at :270 checks.
+    guardCalls.push(options === undefined ? { action } : { action, options });
     guard(action, options);
   };
 

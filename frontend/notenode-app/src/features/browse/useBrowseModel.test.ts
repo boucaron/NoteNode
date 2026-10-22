@@ -260,7 +260,7 @@ describe('noteColumns (the notes table the two layouts render)', () => {
   });
 
   it('the one column, as data: name, label, align literal, sortable, and field reading the row title', () => {
-    const column = model.noteColumns.value[0];
+    const column = model.noteColumns.value[0]!;
 
     expect(column.name).toBe('title');
     expect(column.label).toBe('Title');
@@ -605,7 +605,7 @@ describe('the model as the boundary D26 will pass it (reactive wrapper, composed
     expect(view.user).toBe('');
     expect(view.networkErrorDialogMessage).toBe('');
     expect(view.noteColumns).toHaveLength(1);
-    expect(view.noteColumns[0].name).toBe('title');
+    expect(view.noteColumns[0]!.name).toBe('title');
   });
 
   it('a write through the proxy lands on the underlying ref - the mechanism `model.x = $event` rests on', () => {

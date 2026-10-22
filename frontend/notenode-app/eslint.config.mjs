@@ -31,23 +31,42 @@ export default defineConfigWithVueTs(
       'vue/multi-word-component-names': 'off',
       'vue/no-reserved-component-names': 'off',
 
-      // `any` debt: CLOSED, so this rule is now an ERROR (decision D9: the PR that owns the code clears its own
-      // `any`, and the last one flips the rule). The trail is in docs/P4-LOG.md §1's gate column: 28 warnings at
+      // `any` debt: CLOSED, so this rule is an ERROR (decision D9: the PR that owns the code clears its own
+      // `any`, and the last one flips the rule). The trail is in docs/P4-LOG.md sec 1's gate column: 28 warnings at
       // P2.6 -> 22 (P4.3) -> 3 (P4.4) -> 1 (P4.5) -> 0 (P4.7). What survived until the end was one
-      // `catch (error: any)` in the attachment dialog's load: it moved to
-      // src/features/attachments/useAttachments.ts in this commit with the annotation dropped (the handler never
-      // reads a member off `error`, and `useUnknownInCatchVariables` is already on through `strict: true`).
+      // `catch (error: any)` in the attachment dialog's load: it moved to src/features/attachments/useAttachments.ts
+      // in that commit with the annotation dropped (the handler never reads a member off `error`, and
+      // `useUnknownInCatchVariables` is already on through `strict: true`).
       //
-      // The per-file breakdown this comment used to carry ("Browse.vue x13, treeService.ts x3,
-      // models/SuggestionItem.ts x2, SearchBar.vue props x2") was a P2.6-era measurement and one number in it was
-      // wrong: measured on the `v0.2.1` tree, `SearchBar.vue` carries THREE explicit `any` sites -
+      // WHY THIS COMMENT NO LONGER CARRIES A PER-FILE BREAKDOWN: the one it used to carry ("Browse.vue x13,
+      // treeService.ts x3, models/SuggestionItem.ts x2, SearchBar.vue props x2") was a P2.6-era measurement AND ONE
+      // NUMBER IN IT WAS WRONG: on the `v0.2.1` tree `SearchBar.vue` carries THREE explicit `any` sites -
       // `PropType<any[]>`, `PropType<(item: any) => string>` and `(item: any)` - because a grep for the literal
-      // `: any` misses the `PropType<any[]>` spelling (gotcha G36's family: a count is only as honest as the
-      // pattern that produced it). Stated here so the number a future reader finds in git matches the code.
+      // `: any` misses the `PropType<any[]>` spelling. That is gotcha G36's family - a count is only as honest as the
+      // pattern that produced it - and a number quoted in a config file is quoted by the next reader as fact, so the
+      // breakdown is gone instead of being re-counted. What a reader should measure instead, on this tree
+      // (`logs/g2h_r14_greps.txt`, taken at Stage 8): the literal `: any` answers 6 across `src`, of which 2 are
+      // COMMENT text naming the defect that was removed (`useAttachments.ts:23`, `models/SuggestionItem.ts:8`) and 4
+      // are test needles built out of pieces; the wider pattern (`any[]`, `<any>`, `: any`, `as any`) answers 11.
+      // Zero of them are a rule violation: `no-explicit-any` flags TYPES, and every one of these is prose or a
+      // composed string the test asserts against (G36 again - the six other `import axios from` hits in test files
+      // are the same trick). If a future count and this paragraph disagree, the tree wins and this paragraph is the
+      // one that is stale.
       //
-      // What is NOT covered by `error` here: the extra strictness `strict` does not switch on
-      // (`noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `noPropertyAccessFromIndexSignature`) - that is
-      // Stage 8 / P4.9, on its own branch, after P4 is merged.
+      // What this rule does NOT cover, and where that left off: the extra strictness `strict: true` does not switch
+      // on. ALL THREE of those flags are now ON in BOTH tsconfig projects (tsconfig.app.json + tsconfig.node.json):
+      // `noUncheckedIndexedAccess` + `exactOptionalPropertyTypes` since 1109444, and
+      // `noPropertyAccessFromIndexSignature` since 500467a (both commits on `p4.9/typescript7-strict`, P4.9 Stage 8).
+      // All three are enforced by the TYPECHECK gate
+      // (`vue-tsc -b --force`), not by lint, and they are NOT this rule's business.
+      //
+      // What the third flag cost, measured rather than remembered: the plan's reading (logs/g2h_q5_flag_npais.txt) said
+      // 7 errors in 5 non-test files, and that reading was tsconfig.app.json ALONE. Switching the flag on in BOTH
+      // projects answers 8 (logs/g2h_t1_tc.txt): the app project 7, tsconfig.node.json 1 more at vite.config.ts:10,
+      // the dev proxy's own env read. Six clusters cleared it (HelpPage.vue, session.ts, router/index.ts,
+      // vite.config.ts, treeOps.test.ts + treeStore.test.ts) and the arc 8 -> 6 -> 4 -> 3 -> 2 -> 0 is out of the
+      // per-commit logs. A number quoted in a config file is quoted by the next reader as fact - that is G36's family
+      // again, and it is why the per-file breakdown stays out of this comment.
       '@typescript-eslint/no-explicit-any': 'error',
 
       // D27 (P4.collapse-2c, 2026-10-20): `vue/no-mutating-props` kept as an ERROR, with the rule's own

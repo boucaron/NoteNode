@@ -269,3 +269,130 @@ it was never created** -- `git tag -l` answers 10 with `v0.2.1` newest, and the 
   named inside the row, the wrong wording stays readable at `git show 35ec781:docs/P4-LOG.md`, and nothing was amended.
   **Stage 8 (`p4.9/typescript7-strict`, its own branch) is next and UNSTARTED**, and its install question is ASKED before
   anything is installed.
+
+### 2.11 The `Stage 8 (TS 7.0.2 + the strict flags)` working records (git-ignored `logs/`, 2026-10-22) - POINTED AT, NEVER PARAPHRASED
+
+* **the branch and its arc**: `p4.9/typescript7-strict`, cut from `master`'s tip `3b9cc0d`, **14 commits `9af573f` ..
+  `e9b4bc9`**, whole-branch numstat **24 files, +818 / -283** (`logs/g2h_r17_gitstate.txt`, which also holds the commit
+  chain, `git rev-list --count v0.2.1..HEAD` = **137**, `3b9cc0d..HEAD` = **14**, `v0.3.0-frontend-split..HEAD` = **18**,
+  `git ls-files` = **321** with the shape 314 / 4 / 2 / 1, `git tag -l` = **11**, the tag peeled to
+  `bb0e4c3cbcf67b8079b12d56a2f25f061c658130`, `git describe --tags HEAD`, `git status` = **0 lines** and the per-commit
+  `git show --stat` of all fourteen). The typecheck arc lives in `logs/g2h_q6_tc.txt` (67) and
+  `logs/g2h_r1_tc.txt` .. `logs/g2h_r11_tc.txt` (66, 65, 64, 63, 62, 60, 42, 27, 14, 2, 0) and each cluster's five exits
+  in the matching `logs/g2h_r<N>_exits.txt`.
+* **the install family `logs/g2h_q*`**: `g2h_q_install.txt` (attempt 1, 62 lines, 11 `npm warn ERESOLVE overriding peer
+  dependency`) + `g2h_q_exits.txt` (typecheck RED `ERR_PACKAGE_PATH_NOT_EXPORTED`, lint RED `typescript-eslint does not
+  support TS 7.0`, format:check GREEN, test GREEN, build RED before vite) + `g2h_q2_*` (attempt 2, the alias shape: 26
+  lines, no ERESOLVE, postinstall running `patch-package`) + `g2h_q2_disttip.txt` (the tip UNCHANGED at `8b724697...`) +
+  `g2h_q2_g51.txt` (7/7 OK) + `g2h_q5_flag_nia.txt` (62) / `g2h_q5_flag_eopt.txt` (5) / `g2h_q5_flag_npais.txt` (7 -- the
+  third flag, MEASURED and NOT added, and the measurement the "Yes" answer now acts on) + `g2h_q5_node_flags.txt` +
+  `g2h_q6_tc.txt` / `_build.txt` / `_exits.txt` (the flag commit) + `logs/g2h_q_ts7_announcement.html` (the TS 7
+  announcement read, whose "Running Side-by-Side with TypeScript 6.0" section is the recipe this step used rather than
+  inventing one) + `logs/dist_manifest_p4_ts7.txt` / `_committed.txt` (both tip at the OLD `8b724697...`).
+* **the dist family for this stage**: `logs/g2h_r12_disttip.txt` (committed cluster-11 tree, `fa313974...`),
+  `logs/g2h_r12_g51.txt` (7/7 OK), `logs/g2h_r13_ab{A,B}_{dist,tip,g51,build,checkout}.txt` and the re-take
+  `logs/g2h_r13b_ab{A,B}_{dist,tip,g51,build,checkout}.txt` + `logs/g2h_r13b_ab_diff.txt` (the A/B, both directions) +
+  `logs/g2h_r16_disttip.txt` and `logs/dist_manifest_p4_ts7_final.txt` / `_eslintcfg.txt` + `logs/dist_manifest_p4_ts7.txt`.
+  **The `r13` `_g51` readings answered `FAILED open or read` on every line and the `r13b` re-take is the valid one; both
+  stay on disk (G40 / G53), and the `r13` / `r13b` `_checkout` files are ZERO BYTES because `git checkout` writes its
+  "Note: switching to ..." line to stderr -- what each direction checked out is NOT recoverable from them, only from the
+  tips and the per-asset lists.** `logs/g2h_q3_manifest_diff.txt`, `logs/g2h_q4_ab_diff.txt` and
+  `logs/g2h_r13_manifest_vs_final.txt` are zero bytes for the OPPOSITE reason: `git diff --no-index` found no difference
+  (exit 0), which IS the reading. The two shapes of "empty" are named apart rather than averaged.
+* **the greps and the stack**: `logs/g2h_r14_greps.txt` (the over-250 sweep, the `: any` 6 / wide 11 split, axios, `pi
+  pi-`, `primevue`, the tsconfig flag lines) + `logs/g2h_r17_stack.txt` (the netstat table with **no :5173 row at all**,
+  backend **14844** :8085 untouched, the `:5173` probes answering `000` / curl exit 7 and `:8085/check-auth` answering 401)
+  + `logs/g2h_r15_diff.txt` (the REASON-block diff, including the one REMOVED line that carried a section-sign, quoted
+  rather than amended away, which is why `eslint.config.mjs` answers 0 non-ascii lines where it answered 1).
+* **the docs close's own re-measurement family `logs/g2h_recheck_*`** (taken by THIS close, no pipes, G39, FROM
+  `frontend/notenode-app`): `_tc` (exit 0, `grep -c 'error TS'` = 0) / `_lint` (exit 0, **39 B**) / `_fmt` / `_build` /
+  `_test` (exit 0, **29 files / 544 tests**) + `_disttip.txt` (the tip re-taken a third time on this content) +
+  `_g51.txt` (**7/7 OK**, exit 0) + `logs/dist_manifest_recheck.txt` (byte-identical to
+  `logs/dist_manifest_p4_ts7_eslintcfg.txt`, `git diff --no-index` exit 0) + `_audit_prod.txt` (1 high) /
+  `_audit_all.txt` (7 high) + the `npm ls typescript vue-tsc` reading that now exits **0** where `9af573f` recorded
+  ELSPROBLEMS. Commit-message files of this stage live here too: `logs/msg_p4_eslint_reason.txt` and the
+  `head -1` / staged-numstat reads `logs/g2h_r1_staged.txt` .. `logs/g2h_r15_staged.txt`, `logs/g2h_r*_commit.txt`.
+* **docs touched by this close**: `docs/P4-LOG.md` (sec 1's new `P4.9-stage8` row, sec 5's two new chain lines and its
+  new `P4.9-stage8` paragraph), `docs/P4-PLAN.md` (the resume block: a NEW Stage 8 block prepended and the STAGE 7
+  tag-close text kept below it with the three sentences that went false NAMED in the new header; NEXT-list item 2's
+  supersession tail; sec A's re-measured paragraph + the four rows named stale; sec E.4's closed-as-a-code-step tail;
+  sec I's new live bullet), `docs/HANDOFF.md` (sec 0.1's stack-and-install UPDATE, sec 0.2's Stage 8 UPDATE, sec 0.3's
+  four-thing remaining list), `docs/MASTER_PLAN.md` (the dependency-table note + sec 8.4's Stage 8 paragraph) and this
+  entry. Root `README.md` is NOT touched (`grep -c 'G[0-9]' README.md` answers 0). **No new gotcha is issued by this
+  close: G1-G56 stands** -- the TS 7 install findings are recorded here and in `P4-LOG.md` sec 1 / sec 5, and whether
+  they become **G57+** is ASKED, the answer deferred by the user.
+* **what this close did NOT do**: no code commit (the fourteen are already committed and none is amended), no pair, no
+  browser check, no chain line of its own, no A/B of its own, no install, no process touched (Vite stays DOWN and stays
+  that way -- starting it is the user's call), no tag created or moved, no candidate opened or closed, and NOTHING merged:
+  `git rev-list --count master..HEAD` = **14** at this close. The answers the user gave 2026-10-22 ("Yes" to the docs
+  close, "Yes" to `noPropertyAccessFromIndexSignature`, "Yes" to the merge + tag) are recorded here as ANSWERED, and the
+  flag rung and the merge rung are owed as separate commits in the order named in `P4-PLAN.md`'s resume block (D18: the
+  flag rides no merge commit).
+
+### 2.12 The `P4.9-stage8-flag` rung working records (git-ignored `logs/`, 2026-10-22) - POINTED AT, NEVER PARAPHRASED
+
+* **the rung and its arc**: `p4.9/typescript7-strict`, **9 commits `500467a .. 9cfd0a0`** (flag, clusters 12-17, the
+  `no-explicit-any` REASON block, the capture pair), rung diff `cdf6e4a..HEAD` = **11 files, +115 / -16** of which the two
+  `docs/baseline/` captures are +49. `logs/g2h_t10_gitstate.txt` (31 lines) holds the whole git reading re-taken at the
+  pair commit: `git ls-files` = **323** with the shape **316 `i/lf w/lf` + 4 `i/lf w/crlf` + 2 `-text` + 1 `i/none`**,
+  `master..HEAD` = 26, `v0.2.1..HEAD` = 149, `v0.3.0-frontend-split..HEAD` = 30, `3b9cc0d..HEAD` = 26, `git tag -l` = 11
+  (tag on `bb0e4c3` alone), `git describe --tags HEAD`, `git remote -v` empty, `git status --porcelain` 0 lines. **154 log
+  files match `logs/g2h_t*`** (`ls logs | grep -c '^g2h_t'`, re-taken at this close). The typecheck arc **8 -> 6 -> 4 -> 3
+  -> 2 -> 0** is `grep -c 'error TS'` over `logs/g2h_t1_tc.txt` .. `logs/g2h_t6_tc.txt`, and each commit's five exits sit
+  in the matching `logs/g2h_t<N>_exits.txt`.
+* **the measurement that corrected the plan**: `logs/g2h_t0_flag_npais.txt` (12 L) + `logs/g2h_t0_flag_apponly.txt`
+  (**7** errors, exit 2 -- `tsconfig.app.json` ALONE, the reading `logs/g2h_q5_flag_npais.txt` carried and `P4-PLAN` sec
+  E.4 repeated) + `logs/g2h_t0_node_flags.txt` (**1** error, exit 1 -- `vite.config.ts(10,29)`, `tsconfig.node.json`) +
+  `logs/g2h_t1_tc.txt` (**8**, the flag commit's true reading). `logs/g2h_t0_*` is also the pre-rung gate family: all five
+  gates exit 0 and `logs/g2h_t0_disttip.txt` answers the OLD tip `fa313974...`.
+* **the per-commit gate families `g2h_t1_*` .. `g2h_t7_*`, `g2h_t20_*` .. `g2h_t23_*`, `g2h_t25_*`**: `_tc` / `_lint` (39 B
+  = the npm header only, every single time) / `_fmt` / `_build` / `_test` (29 files / 544 tests, every single time) /
+  `_exits`, plus `_staged` + `_commit` for each of the 9 commits. `logs/g2h_t5_tc.txt` is the one reading where `vue-tsc -b`
+  exits **2** rather than 1 -- re-taken twice in `logs/g2h_t5_tc_repeat.txt` (the two remaining TS4111 lines) and
+  `logs/g2h_t5_tc_repeat2.txt`; the count, not the exit code, is what the row quotes (G53). `logs/g2h_t13_npais_rung.txt`
+  (48 lines) is a MID-rung re-measurement and its commit list stops at 6 commits -- it predates cluster 17, the REASON
+  block and the pair, so it is a rung snapshot, not the close's count.
+* **the dist family**: eight manifests, all 7-asset and all **713 B** (`logs/dist_manifest_p4_npais_baseline.txt` = the
+  pre-rung tree `fa313974...`, `_wip`, `_committed`, `_repoint`, `_eslint`, `_abA`, `_abB`, `_paircommit`) -- the count
+  `P4-LOG.md` sec 5 first wrote as "five" and this close corrects by `ls`. Tips in `logs/g2h_t{0,6,7,11,20,21,22,23,25}_disttip.txt`:
+  one `fa313974...` (pre-rung, `t0`) and eight identical `bc5ec599...`. `logs/g2h_t7_manifest_diff.txt` (13 lines, 2
+  changed asset pairs) + `logs/g2h_t7_manifest_stripped.txt` and the four `sha256sum -c` re-checks
+  `logs/g2h_t7_g51.txt`, `logs/g2h_t8_abA_g51.txt`, `logs/g2h_t9_abB_g51.txt`, `logs/g2h_t25_g51.txt` (7/7 OK, exit 0, run
+  FROM `frontend/notenode-app`, G42 / G51). **THE A/B**: direction A `logs/g2h_t8_abA_{checkout,build,tip,manifest_stripped,g51}.txt`
+  + `logs/g2h_t8_abA_vs_baseline.txt` (**0 bytes**, `git diff --no-index` exit 0 -- no difference IS the reading, spelled in
+  `logs/g2h_t8_abA_vs_baseline_exit.txt`); direction B `logs/g2h_t9_abB_{checkout,build,tip,manifest_stripped,g51}.txt` +
+  `logs/g2h_t10_abB_vs_committed.txt` (**0 bytes**, exit 0, spelled in its `_exit` twin). Two more zero-byte readings of the
+  same kind: `logs/g2h_t7_manifest_wip_vs_committed.txt` (no `_exit` twin; the 0-byte file is itself the reading) and
+  `logs/g2h_t25_manifest_vs_eslint.txt` (+ `_exit`, exit 0) -- the pair commit changed no bundled byte. Unlike Stage 8's
+  `r13` family, `logs/g2h_t8_abA_checkout.txt` is **963 B / 18 lines** and `logs/g2h_t9_abB_checkout.txt` 473 B: what each
+  direction checked out IS readable from them (G40 names the difference rather than averaging it).
+* **the greps, the stack, the pair**: `logs/g2h_t12_greps.txt` (72 lines: the over-250 sweep, the `: any` **6** / wide **11**
+  split taken AFTER cluster 17 re-pointed the needle, axios, `pi pi-` 0, `primevue` 0, the touched-file line counts, the
+  G32 re-check at `30a06e30fc9bfb...` / 48 552 B / 70 callout lines, and the `git diff master HEAD -- backend setup scripts`
+  scope proof of 0 bytes) -- **its `session.ts` line count reads 50 because the sweep ran at 22:38, ten minutes BEFORE
+  cluster 17 (`d0e0ebe`, 22:48) added the two comment lines that make the committed file 52**; the log is right and the tree
+  is right and the flattening that hid it is named here. `logs/g2h_t12_stack.txt` (7 lines) is `scripts/stack.sh status`
+  answering **`vite down`** with backend **14844 :8085** untouched and :8080 held by foreign **22804** (G3) -- the reason the
+  browser check stays OPEN (G30). The pair: `logs/g2h_t24_shapes_save.txt` (37 lines, `--save`), `logs/g2h_t24_smoke_save.txt`
+  (19 lines), `logs/g2h_t24_pair_diff_shapes_raw.txt` (10) / `_smoke_raw.txt` (10) -- the RAW diffs, hunk and changed-line
+  counts taken off these and not off the annotated copy `logs/g2h_t24_pair_fixtures.txt` (37 lines), which spells out exit
+  1 / 1 hunk / 2 changed content lines per half (G55), and `logs/g2h_t24_staged.txt` + `logs/g2h_t24_commit.txt`.
+* **commit-message files of this rung**: the nine `logs/msg_npais_*.txt` -- `msg_npais_flag.txt`,
+  `_c12_helppage`, `_c13_session`, `_c14_router`, `_c15_viteconfig`, `_c16_tests`, `_c17_needle`, `_c18_eslint`,
+  `_pair` -- each written FIRST, ASCII-only, `head -1`'d (G43).
+* **docs touched by this close**: `docs/P4-LOG.md` (sec 1's new `P4.9-stage8-flag` row + sec 5's two new chain lines and its
+  new `P4.9-stage8-flag` paragraph), `docs/P4-PLAN.md` (the resume block header, the new WHERE-THE-WORK-STANDS-NOW
+  paragraph with the three paragraphs it supersedes NAMED, `REMAINING` item (1) rewritten as DONE with its execution
+  record, sec A's re-measured size paragraph, sec E.4's status tail, sec I's new live bullet), `docs/HANDOFF.md` (the sec
+  0.x `P4.9-stage8-flag` UPDATE) and this entry. Root `README.md` is NOT touched (`grep -c 'G[0-9]' README.md` answers 0).
+  **No new gotcha is issued: G1-G56 stands** -- the G57+ question stays ASKED. Three defects of this close's own writing
+  are kept on the record rather than retyped away (G40 / G53): "five manifests" where the files are eight, the `session.ts`
+  44 -> 52 flattening, and the plan's **7-error / 5-non-test** NPAIS reading that was the app project alone.
+* **what this close did NOT do**: no code commit (the nine are committed and none is amended), no merge --
+  `git rev-list --count master..HEAD` = **26**, no tag created or moved, no install (`npm audit` NOT re-taken; the 1 high /
+  7 high reading stands from the Stage 8 close and is still the user's open question), no process touched (Vite stays DOWN,
+  starting it is the user's call, G30), no candidate opened or closed (D18; D-28 / D-29 stand as ruled), no lint override
+  (D27), and NO browser check -- `treeStore.insertNode` throwing and `useHistoryPanel.loadHistory` returning on an empty
+  selection remain UNPROVEN in a browser. Still owed and still ASKED, in the user's answered order: **the merge into
+  `master`** (`git merge-tree` dry run -> `--no-ff` -> G25 proof -> gates on the merged tree -> ONE post-merge pair),
+  **the tag LAST and ON the merge commit**, the **browser check**, and **G57+**.

@@ -111,7 +111,10 @@ export function useNoteRenameAndMoveDialogs(deps: NoteRenameAndMoveDeps) {
               title: renameNoteInput.value,
               content: editor.contentBaseline.value, // we can rename before saving
               createDate: note.createDate,
-              parentNotenodeId: note.parentNotenodeId,
+              // Same shape as `savePayloadFor` (cluster 4): `parentNotenodeId?: string` in src/models/Note.ts means an
+              // explicit `undefined` and a missing key are two shapes under exactOptionalPropertyTypes. The key keeps
+              // its position; a row with no parent now simply has no key.
+              ...(note.parentNotenodeId === undefined ? {} : { parentNotenodeId: note.parentNotenodeId }),
               active: note.active,
             };
 

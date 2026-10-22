@@ -311,13 +311,13 @@ describe('the Rename note dialog', () => {
     const h = makeHarness();
     // editor baseline differs from the row's stored content on purpose
     expect(h.editor.port.contentBaseline.value).toBe('live editor text');
-    expect(h.notesStore.rows[0].content).toBe('stored content of n-1');
+    expect(h.notesStore.rows[0]!.content).toBe('stored content of n-1');
 
     await h.dialogs.confirmNoteRename('Renamed');
     await h.settle();
 
-    expect(h.notesStore.rows[0].title).toBe('Renamed');
-    expect(h.notesStore.rows[0].content).toBe('live editor text');
+    expect(h.notesStore.rows[0]!.title).toBe('Renamed');
+    expect(h.notesStore.rows[0]!.content).toBe('live editor text');
   });
 
   it('a patch that finds no row logs it and does NOT invent a row', async () => {
@@ -342,7 +342,7 @@ describe('the Rename note dialog', () => {
 
     expect(h.dialogs.renameNoteDialogVisible.value).toBe(false);
     expect(h.networkErrors).toEqual(['URL was = /api/notes/n-1/rename error = Error: boom']);
-    expect(h.notesStore.rows[0].title).toBe('Note n-1');
+    expect(h.notesStore.rows[0]!.title).toBe('Note n-1');
   });
 
   it('cancel closes it and writes nothing', () => {
@@ -420,7 +420,7 @@ describe('the Move note dialog', () => {
     await h.settle();
 
     expect(noteServiceMock.moveNote).toHaveBeenCalledWith('n-1', 'child-1');
-    expect(h.notesStore.rows[0].parentNotenodeId).toBe('child-1');
+    expect(h.notesStore.rows[0]!.parentNotenodeId).toBe('child-1');
     expect(h.nodeLookups).toEqual(['child-1/n-1']);
     expect(h.dialogs.moveNoteDialogVisible.value).toBe(false);
   });
@@ -447,7 +447,7 @@ describe('the Move note dialog', () => {
     await h.settle();
 
     expect(h.networkErrors).toEqual(['URL was = /api/notes/n-1/move/child-1 error = Error: boom']);
-    expect(h.notesStore.rows[0].parentNotenodeId).toBe('root-1');
+    expect(h.notesStore.rows[0]!.parentNotenodeId).toBe('root-1');
     expect(h.nodeLookups).toEqual([]);
   });
 

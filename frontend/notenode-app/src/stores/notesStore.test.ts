@@ -119,7 +119,7 @@ describe('the QTable selection', () => {
 
   it('clearSelected empties it without touching the rows', () => {
     store.applyLoadedNotes([note('n-1')]);
-    store.selectRow(store.rows[0]);
+    store.selectRow(store.rows[0]!);
     store.clearSelected();
 
     expect(store.selected).toEqual([]);
@@ -232,7 +232,7 @@ describe('row writes', () => {
 
   it('patchRow merges into the row the table is rendering, identity included (the D-2 / P4.fix-1 reliance)', () => {
     store.applyLoadedNotes([note('n-1'), note('n-2')]);
-    const row = store.rows[0];
+    const row = store.rows[0]!;
 
     const patched = store.patchRow('n-1', { title: 'Renamed', content: 'edited', active: true });
 
@@ -249,7 +249,7 @@ describe('row writes', () => {
 
     expect(store.patchRow('nope', { title: 'Nothing' })).toBe(false);
     expect(store.patchRow(null, { title: 'Nothing' })).toBe(false);
-    expect(store.rows[0].title).toBe('Note n-1');
+    expect(store.rows[0]!.title).toBe('Note n-1');
   });
 
   it('removeRow splices the deleted note out and reports what it did', () => {
@@ -263,12 +263,12 @@ describe('row writes', () => {
 
   it('removeRow does not touch the selection (confirmDeleteNote never cleared it, and the walk shows it does not)', () => {
     store.applyLoadedNotes([note('n-1'), note('n-2')]);
-    store.selectRow(store.rows[0]);
+    store.selectRow(store.rows[0]!);
 
     store.removeRow('n-2');
 
     expect(store.selected).toHaveLength(1);
-    expect(store.selected[0].id).toBe('n-1');
+    expect(store.selected[0]!.id).toBe('n-1');
   });
 
   it('findRow answers the row object, or undefined (confirmMoveNote patches through it)', () => {
@@ -288,7 +288,7 @@ describe('row writes', () => {
     expect(sameIdDifferentObject).not.toBe(store.rows[0]);
     // which is why the search pick selects the row the table already has (Browse.vue selects `row`, found
     // through findRow) instead of the object the FTS endpoint returned
-    store.selectRow(store.rows[0]);
+    store.selectRow(store.rows[0]!);
     expect(store.selected[0]).toBe(store.rows[0]);
   });
 });
@@ -302,7 +302,7 @@ describe('the refs Browse.vue binds write through to the store', () => {
     const { rows, selected } = storeToRefs(store);
 
     store.applyLoadedNotes([note('n-1')]);
-    selected.value = [store.rows[0]];
+    selected.value = [store.rows[0]!];
 
     expect(store.selected).toHaveLength(1);
     expect(rows.value).toBe(store.rows);
@@ -312,7 +312,7 @@ describe('the refs Browse.vue binds write through to the store', () => {
     const { rows, selected } = storeToRefs(store);
 
     store.applyLoadedNotes([note('n-1'), note('n-2')]);
-    store.selectRow(store.rows[1]);
+    store.selectRow(store.rows[1]!);
 
     expect(rows.value.map((row) => row.id)).toEqual(['n-1', 'n-2']);
     expect(selected.value.map((row) => row.id)).toEqual(['n-2']);
@@ -324,7 +324,7 @@ describe('the refs Browse.vue binds write through to the store', () => {
     store.applyLoadedNotes([note('n-1')]);
     store.patchRow('n-1', { title: 'Renamed' });
 
-    expect(rows.value[0].title).toBe('Renamed');
+    expect(rows.value[0]!.title).toBe('Renamed');
     expect(rows.value).toBe(store.rows);
   });
 });

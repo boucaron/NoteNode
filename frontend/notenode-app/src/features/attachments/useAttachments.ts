@@ -126,7 +126,15 @@ export function useAttachments(deps: AttachmentsDeps) {
     if (selectedAttachment.value !== null && selectedAttachment.value !== undefined) {
       for (let i = 0; i < selectedAttachment.value.length; i++) {
         console.log(' attachment = ' + JSON.stringify(selectedAttachment.value[i]));
-        const response: NoteAttachment = selectedAttachment.value[i];
+        const response = selectedAttachment.value[i];
+
+        // `i < selectedAttachment.value.length` bounds this loop, so the read is `NoteAttachment | undefined` for the
+        // type checker only. The guard replaces the crash the dropped annotation would have turned into `Cannot read
+        // properties of undefined` if the invariant ever failed. The loop still iterates the SELECTION ref - the
+        // shipped quirk this file's tests pin: the dialog's payload argument is not what gets inserted.
+        if (!response) {
+          continue;
+        }
         const isImage = response.mimeType && response.mimeType.startsWith('image/');
 
         if (isImage) {

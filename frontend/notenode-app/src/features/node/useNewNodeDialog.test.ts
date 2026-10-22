@@ -171,7 +171,7 @@ describe('the New node dialog', () => {
     expect(postedObject.id).toBe('created-1');
     // `toRaw` because Pinia state is reactive: the store hands out Vue's proxy of the very object the handler
     // posted, and the proxy is what every reader (the tree, the index, `selectedNode`) shares.
-    expect(toRaw(h.treeStore.index['created-1'].data)).toBe(postedObject);
+    expect(toRaw(h.treeStore.index['created-1']!.data)).toBe(postedObject);
   });
 
   it('lands the created node in the ONE tree — under its parent, in the index too, dialog closed', async () => {
@@ -182,8 +182,8 @@ describe('the New node dialog', () => {
     const parent = h.treeStore.index['root-1']!;
 
     expect(parent.children.map((child) => child.key)).toContain('created-1');
-    expect(h.treeStore.index['created-1'].label).toBe('New branch');
-    expect(h.treeStore.index['created-1'].data.parentId).toBe('root-1');
+    expect(h.treeStore.index['created-1']!.label).toBe('New branch');
+    expect(h.treeStore.index['created-1']!.data.parentId).toBe('root-1');
     // the tree and the index hold the SAME object, which is what a later rename patches through
     expect(parent.children[0]).toBe(h.treeStore.index['created-1']);
     expect(h.dialogs.newNodeDialogVisible.value).toBe(false);

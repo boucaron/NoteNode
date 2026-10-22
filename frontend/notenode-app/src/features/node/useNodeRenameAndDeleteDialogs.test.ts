@@ -156,7 +156,7 @@ describe('the Rename node dialog', () => {
 
     expect(warn).toHaveBeenCalledWith('No node selected or invalid node');
     expect(nodeServiceMock.renameNode).not.toHaveBeenCalled();
-    expect(h.treeStore.index['child-1'].label).toBe('Deep reports');
+    expect(h.treeStore.index['child-1']!.label).toBe('Deep reports');
     expect(h.dialogs.renameNodeDialogVisible.value).toBe(true);
   });
 
@@ -186,8 +186,8 @@ describe('the Rename node dialog', () => {
 
     expect(h.dialogs.renameNodeInput.value).toBe('Renamed reports');
     // and the tree the sidebar renders shows the same string, from the same node object
-    expect(h.treeStore.index['child-1'].label).toBe('Renamed reports');
-    expect(h.treeStore.index['child-1'].data.name).toBe('Renamed reports');
+    expect(h.treeStore.index['child-1']!.label).toBe('Renamed reports');
+    expect(h.treeStore.index['child-1']!.data.name).toBe('Renamed reports');
   });
 
   it('a failed rename raises the network-error dialog with the node id and leaves the label alone', async () => {
@@ -197,7 +197,7 @@ describe('the Rename node dialog', () => {
     await h.dialogs.confirmNodeRename('Broken');
 
     expect(h.networkErrors).toEqual(['Failed to rename node (id=child-1)']);
-    expect(h.treeStore.index['child-1'].label).toBe('Deep reports');
+    expect(h.treeStore.index['child-1']!.label).toBe('Deep reports');
     expect(h.dialogs.renameNodeDialogVisible.value).toBe(false);
   });
 
@@ -232,7 +232,7 @@ describe('the Delete node dialog', () => {
 
     expect(nodeServiceMock.deleteNode).toHaveBeenCalledWith('child-1');
     expect(h.treeStore.index['child-1']).toBeUndefined();
-    expect(h.treeStore.index['root-1'].children).toEqual([]);
+    expect(h.treeStore.index['root-1']!.children).toEqual([]);
     expect(h.dialogs.deleteNodeDialogVisible.value).toBe(false);
   });
 

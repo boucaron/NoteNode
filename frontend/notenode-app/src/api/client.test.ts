@@ -113,7 +113,10 @@ interface RecordedRequest {
 }
 
 let recorded: RecordedRequest[] = [];
-const originalAdapter = apiClient.defaults.adapter;
+// `!` at the CAPTURE, not at the restore: axios builds every instance with an adapter (the default chain), so what
+// this saves is a real adapter. Under exactOptionalPropertyTypes the optional member `adapter?: AxiosAdapterConfig |
+// AxiosAdapterConfig[]` cannot be re-assigned an explicit `undefined`, and it is not being reassigned one here.
+const originalAdapter = apiClient.defaults.adapter!;
 
 const recordingAdapter: AxiosAdapter = (config: InternalAxiosRequestConfig) => {
   recorded.push({
@@ -357,8 +360,10 @@ describe('every request P4 moved is proven moved - and src/api/** is now the onl
     expect(historyDialogSource).not.toContain(['axios', '.get('].join(''));
     expect(urlLiterals(historyDialogSource)).toEqual([]);
 
-    // The request travelled to the service that already owns every other note request.
-    expect(historyPanelSource).toContain('NoteService.notesHistory(selectedNote.value[0].id)');
+    // The request travelled to the service that already owns every other note request. RE-POINTED at P4.9 Stage 8
+    // (cluster 6): the panel reads the selection into `const row` first, so the argument is `row.id` - the claim
+    // (the call is `NoteService.notesHistory(...)`, no axios, no client import) is the same one this made before.
+    expect(historyPanelSource).toContain('NoteService.notesHistory(row.id)');
     expect(historyPanelSource).not.toContain(axiosFrom);
     expect(historyPanelSource).not.toContain('../api/client');
     // `src/api/endpoints/noteService.ts` is where the path now lives - prefix-free, because the client joins
@@ -382,7 +387,7 @@ describe('every request P4 moved is proven moved - and src/api/** is now the onl
     // `useHistoryPanel.ts`'s single `const url = …` is NOT a request: it is the argument of the shipped network
     // error copy `'URL was = ' + url + ' error = '`, the same distinction P4.4 / P4.5 / P4.6 recorded for every
     // other literal that kept the proxy prefix (G27/G44).
-    expect(urlLiterals(historyPanelSource)).toEqual(["'/api/notesHistory/' + selectedNote.value[0].id"]);
+    expect(urlLiterals(historyPanelSource)).toEqual(["'/api/notesHistory/' + row.id"]);
   });
 
   it('src/api/** is the ONLY place that imports axios - swept over EVERY non-test file under src, not a hand list', () => {

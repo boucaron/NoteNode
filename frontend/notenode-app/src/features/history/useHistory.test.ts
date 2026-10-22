@@ -751,7 +751,11 @@ describe('the move, as source text (G48: counted with split, never new RegExp)',
        (`axios.get('/api/notesHistory/…')`), so a bare `axios.` needle would match the explanation of the removal
        instead of the code — G36's family, the same trap that fired twice in `P4.3`. What is provable from text is
        that nothing imports axios or the client; what the request actually is, is composed in `client.test.ts`. */
-    expect(historyPanelSource).toContain('NoteService.notesHistory(selectedNote.value[0].id)\n      .then(');
+    // RE-POINTED at P4.9 Stage 8 (cluster 6), NOT deleted: `useHistoryPanel.ts` now reads the selection once into
+    // `const row` and returns early when there is none, because under noUncheckedIndexedAccess `selectedNote.value[0]`
+    // is `Note | undefined`. The claim this assertion carries - the request is a `NoteService.notesHistory(...)` call
+    // whose next line is `.then(` at the same indentation - is unchanged; only the argument's spelling moved.
+    expect(historyPanelSource).toContain('NoteService.notesHistory(row.id)\n      .then(');
     expect(historyPanelSource).toContain("import { NoteService } from '../../api/endpoints/noteService';");
 
     for (const source of [useHistorySource, historyPanelSource, historyPreviewSource, historyDialogSource]) {
@@ -761,7 +765,7 @@ describe('the move, as source text (G48: counted with split, never new RegExp)',
 
     // the shipped dialog-text literal kept its prefix (text, not a request: G27/G44), and it is the ONLY /api
     // string left anywhere in the history feature
-    expect(historyPanelSource).toContain("const url = '/api/notesHistory/' + selectedNote.value[0].id;");
+    expect(historyPanelSource).toContain("const url = '/api/notesHistory/' + row.id;");
     expect(historyPanelSource).toContain("'URL was = ' + url + ' error = ' + error");
     expect(count(useHistorySource, '/api/')).toBe(0);
     expect(count(historyPreviewSource, '/api/')).toBe(0);
