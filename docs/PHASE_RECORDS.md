@@ -146,3 +146,74 @@ One docs commit and NOTHING else: `P4.walk-6` is an EVIDENCE close, it has no co
 * **the Stage 6 close measurement family `g2h_n_*`** (13 files): `g2h_n_tc.txt` / `_lint.txt` (**39 B**, the npm header only) / `_fmt.txt` / `_build.txt` / `_test.txt` (29 files / 544 tests) with the exits kept separately in `g2h_n_exits.txt` (all five `exit=0`, no pipes anywhere, G39), `g2h_n_greps.txt` (the over-250 set, the key lengths, the axios sites, `pi pi-` 0, the **case-sensitive 0 vs case-INsensitive 4** `primevue` pair - both recorded, not just the flattering one - `: any` 6, the 45 + 24 = 69 sweep, G32, the **0-byte** scope proof, and the `formatShortDate` occurrence counts), `g2h_n_stack_probes.txt` (PG 7460 - MinIO 3916 - Keycloak 17300 - backend **14844, not restarted** - **Vite 18096**, churned again, named - :8080 foreign 22804; the five probes including `GET :5173/` **200 without** / **404 with** `Accept: application/json` on all three addresses), `g2h_n_audit_prod.txt` (exit 1, **1 high**) and `g2h_n_audit_all.txt` (exit 1, **7 high**) - **nothing fixed**, a fix touches `package-lock.json` which the scope proof forbids, `g2h_n_disttip.txt` (tip **UNCHANGED** at `8b724697...`, a sixth tree), `g2h_n_g51.txt` (**7/7 OK**, `sha256sum -c` FROM `frontend/notenode-app`, G51) with the manifest `logs/dist_manifest_p4_walkdocs.txt`, and `g2h_n_g51_self.txt`;
 * **the message of this close**, written FIRST, ASCII 0 and `head -1`'d (G43): `logs/msg_p4_walk_docs.txt` (**112** lines) - it carries the verbatim user reports, the batch sentence, the three unanswered asks and every measurement named above; `logs/new_p4plan_resume_block.txt` is the text that replaced the `P4.collapse-2h`-era resume block in `docs/P4-PLAN.md` (the deleted text is recoverable VERBATIM at `git show efbe27d:docs/P4-PLAN.md`, which is what makes a deletion like that acceptable rather than a loss);
 * **a docs-edit defect of THIS close, kept as evidence because it is the only trace of it (G53, applied to a docs edit for the third time)**: one edit briefly REPLACED the `HANDOFF.md` sec 0.3 heading instead of inserting before it, dropping its two non-ascii characters (`\u2b1c` and an em dash). It was restored from `git show HEAD:docs/HANDOFF.md` (byte-verified against the committed bytes with `hexdump -C`), after which `git diff` for `HANDOFF.md` reads **6 insertions, 0 deletions** - the heading line is untouched and no MODIFIED line carries non-ascii in this close. `git diff` of the added lines, `LC_ALL=C grep -c '[^ -~]'`, answers **0**.
+
+### 2.9 The `Stage 7 merge + post-merge pair` working records (git-ignored `logs/`, 2026-10-22) - POINTED AT, NEVER PARAPHRASED
+
+Two commits and one docs close: **`bb0e4c3`** (the `--no-ff` MERGE of `p4/split-browse` into `master`) + **`379b26a`** (its
+post-merge capture pair, 2 files, +49) + this docs commit. **The tag `v0.3.0-frontend-split` is NOT in this ledger because
+it was never created** -- `git tag -l` answers 10 with `v0.2.1` newest, and the tag remains an ASK (annotated, ON
+`bb0e4c3`). No code path, no test, no `package-lock.json` and no `README.md` is touched by any of it.
+
+* **the merge family `logs/g2h_o_*`**: `g2h_o_merge_tree.txt` (the dry run `git merge-tree --write-tree --messages master
+  p4/split-browse` -> tree `1af8b2a26efcd0e521731af0398f2e3398e7262b`, exit 0, no conflict message),
+  `g2h_o_checkout_master.txt` (exit 0), `g2h_o_merge.txt` (the merge output + `merge exit=0`), `g2h_o_proof.txt` (the G25
+  proof block: `git diff --stat master p4/split-browse` EMPTY 0 bytes, `git status` clean, the `git ls-files --eol` shape,
+  `git rev-list --count master..p4/split-browse` = 0, the merge commit's own parents re-read from
+  `git log -1 --format='%H %P'` per G40); the merge message `logs/msg_p4merge.txt` (~85 lines, ASCII 0, `head -1`'d, G43);
+  the merged-tree gate family **`logs/g2h_p_*`** (`_tc` / `_lint` **39 B** / `_fmt` / `_build` / `_test`, exits in
+  `g2h_p_exits.txt` = 0/0/0/0/0 = **29 files / 544 tests**), `g2h_p_disttip.txt`, `g2h_p_g51.txt` (7/7), `g2h_p_stack_probes.txt`
+  and the manifest `logs/dist_manifest_p4_merge.txt` (7 assets, `hash *path`, nothing sed-ed);
+* **the pair family `logs/g2h_p_pair_*`**: `g2h_p_pair_stack.txt` / `g2h_p_pair_stack_probes.txt` (the stack + the five
+  probes re-read straight before the captures -- Vite **18096 unchanged across this whole close**, named either way, G40),
+  `g2h_p_pair_shapes_run.txt` (`SHAPE_LABEL=p4.merge-bearer`, `shapes.sh` exit 0) and `g2h_p_pair_smoke_run.txt`
+  (`smoke.sh` exit 0, all 11 anonymous GETs 401), the two diff reads `g2h_p_pair_diff_shapes.txt` /
+  `g2h_p_pair_diff_smoke.txt` (annotated) and `g2h_p_pair_diff_shapes_raw.txt` / `g2h_p_pair_diff_smoke_raw.txt` (the diff
+  output ALONE, which is what the hunk counts 1 / 1 and the changed-line counts 2 / 2 are taken from),
+  `g2h_p_pair_diff_shapes_plandiff.txt` (**G55's counter-example on a third pair**: plain `diff` answers 0 hunks and the
+  `1c1` shape), and `g2h_p_pair_fixtures.txt` (the two protected fixtures read out of the NEW capture, the 9-key count, the
+  byte sizes of all four files, and **a measurement defect of this close kept rather than redone**: the first changed-line
+  count was taken over the annotated log and answered 6 / 5 where the raw diff answers 2 / 2, with the clean re-take
+  appended under it);
+* **the committed-tree family `logs/g2h_p2_*`**: `_tc` / `_lint` (**39 B**, the npm header only) / `_fmt` / `_build` /
+  `_test` with exits in `g2h_p2_exits.txt` (**0 / 0 / 0 / 0 / 0 = 29 files / 544 tests**, no pipes anywhere, G39),
+  `g2h_p2_commit_proof.txt` (the pair commit read from `git log -1 --format='%H %P'`, `git show --stat`, `git ls-files`
+  **321** and the EOL shape 314 + 4 + 2 + 1, `git status` EMPTY, `git rev-list --count v0.2.1..HEAD` **120**,
+  `git tag -l` = **10** / newest `v0.2.1`), `g2h_p2_disttip.txt` (the tip UNCHANGED on the committed tree),
+  `g2h_p2_g51.txt` (**7/7 OK**, `sha256sum -c` FROM `frontend/notenode-app`, exit 0, G51) with the manifest
+  `logs/dist_manifest_p4_paircommit.txt` -- **byte-identical to `logs/dist_manifest_p4_merge.txt`** (`git diff --no-index`
+  exit 0) and to the two `P4.d18` manifests before them, plus `g2h_p2_stack_probes.txt` (the stack status AND the five
+  probes re-taken AFTER the pair commit - postgres 7460 - minio 3916 - keycloak 17300 - backend **14844** :8085 - Vite
+  **18096** :5173, :8080 foreign **22804** left alone (G3), `:5173/` 200 WITHOUT / 404 WITH `Accept: application/json` on
+  both `localhost` and `[::1]`, proxy `check-auth` 401, direct :8085 `check-auth` 401 - the SAME reading as
+  `g2h_p_pair_stack.txt` + `g2h_p_pair_stack_probes.txt` taken BEFORE the captures, so the family is now listed COMPLETE,
+  which it was not before this line was added); the pair commit's staged-file list `logs/g2h_p_staged_pair.txt`
+  (exactly the two capture paths) and its commit record `logs/g2h_p_pair_commit.txt`;
+* **messages**, each written FIRST in `logs/`, `LC_ALL=C grep -c '[^ -~]'` = 0 and `head -1`'d (G43):
+  `logs/msg_p4_merge_pair.txt` (**71** lines). **No committed message is amended**, and the four superseded numbers of
+  earlier commits (`889189d`, `b25c536`, `f15a189`) stay on record as they were (sec 2.7 / 2.8);
+* **the capture files themselves, now TRACKED** (this is what moved `git ls-files` **319 -> 321**):
+  `docs/baseline/auth-shapes-20261022-p4.merge-bearer.txt` (**1 963 B**) and
+  `docs/baseline/smoke-20261022-p4.merge-anonymous.txt` (**492 B**), both `i/lf w/lf`. The bearer half's non-ascii count is
+  **0**; the smoke half's is **1**, and that one line is `scripts/smoke.sh`'s own header line, which carries two em dashes
+  in EVERY smoke capture since P0 -- pre-existing, generated by the script, NAMED rather than retyped (the pair message
+  says so in ASCII). `060f6a2`'s pair stays on disk untouched as the diff target, exactly as every earlier pair did;
+* **the working-state authority of the in-flight step**, superseded by this close: `logs/P4-PLAN.p4merge-workingstate-20261022b.txt`
+  (its sec 3 is the order this close ran: token + captures -> read the pair -> pair commit + gates -> docs commit -> THEN ask
+  about the tag -> Stage 8), plus `logs/resume_p4_merge_pair.txt` (the short prompt that points at it) and
+  `logs/P4-PLAN.pre-stage7-20261022.md` (the byte-exact copy of `docs/P4-PLAN.md` taken BEFORE this close spliced its new
+  resume block, kept so a splice like that is auditable rather than trusted);
+* **the docs close itself**: `docs/HANDOFF.md` sec 0.1 (the stack re-read paragraph, + a named STALE note about this file's
+  own sec 0.1 heading and about the sec 0.2 P4 row / sec 0.3 `R8` row / sec 0.4 resume pointer still describing the
+  pre-merge state) + sec 0.2 (the new `UPDATE ... STAGE 7 MERGE + PAIR CLOSE` paragraph), `docs/P4-LOG.md` sec 0 (the
+  MERGED paragraph) + sec 1 (the new `P4.merge` row) + sec 5 (the new `P4.merge` + `379b26a` no-chain-line paragraph),
+  `docs/P4-PLAN.md` (the resume block re-written -- the STAGE 6 CLOSE block DELETED, recoverable VERBATIM at
+  `git show 35a7437:docs/P4-PLAN.md`, its replacement kept in `logs/new_p4plan_resume_block_stage7_20261022.txt`, the file
+  the splice was made from -- plus the sec A re-measurement note, the sec E.3 executed-order status, the sec I live bullet,
+  and **a repair of the Stage 6 close's dangling `**ONE` fragment, DELETED rather than guessed at**, G53 applied to a docs
+  edit for the fourth time). `docs/MASTER_PLAN.md` and root `README.md` are NOT touched by this close
+  (`grep -c 'G[0-9]' README.md` answers 0, no new gotcha is owed);
+* **counts of this close (measured, not arithmetic, G40)**: `git rev-list --count v0.2.1..HEAD` **119 -> 120** at the pair
+  commit, `git ls-files` **319 -> 321** at the same commit, `git status --porcelain` EMPTY at the merge, at the pair commit
+  and before this docs commit, `git diff --numstat` for this docs commit = **HANDOFF +73 / -0, P4-LOG +29 / -0, P4-PLAN
+  +197 / -115, PHASE_RECORDS +71 / -0 (this entry)**, and the ADDED and REMOVED lines of all four files answer **0** for
+  `LC_ALL=C grep -c '[^ -~]'`.
