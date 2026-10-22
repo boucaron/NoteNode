@@ -68,6 +68,39 @@ attribution fix itself landed in `docs/P4-LOG.md` sec 5, not here.
 
 **RESUME-HERE (written 2026-10-22 at the `P4.9-stage8` DOCS CLOSE -- the only live block. Stage 8's FOURTEEN commits ARE IN on `p4.9/typescript7-strict`, the typecheck gate is GREEN at 0 errors, all five gates are green, and NOTHING is in flight: `git status --porcelain` IS EMPTY. Read THIS block -- there is only one.)**
 
+**WHERE THE WORK ACTUALLY STANDS, written AFTER the docs close landed (2026-10-22, `logs/g2h_s1_gitstate.txt`), so a
+resuming session reads four lines instead of digging.** HEAD = **`2a412dd`** = the `P4.9-stage8` DOCS CLOSE, on
+`p4.9/typescript7-strict`; `git status --porcelain` = **0 lines**; Stage 8's code = **14 commits `9af573f` .. `e9b4bc9`**
+(`3b9cc0d..HEAD` = **15** counting this docs commit); `master..HEAD` = **15** -- **NOTHING IS MERGED YET**;
+`v0.2.1..HEAD` = **138**; `v0.3.0-frontend-split..HEAD` = **19**; `git describe --tags HEAD` =
+`v0.3.0-frontend-split-19-g2a412dd`; `git ls-files` = **321**; `git tag -l` = **11**, the tag still on `bb0e4c3` alone.
+**DONE:** TS 7.0.2 (`@typescript/native`) next to `typescript = npm:@typescript/typescript6@6.0.2`; `noUncheckedIndexedAccess`
++ `exactOptionalPropertyTypes` in both tsconfig projects; 67 typecheck errors -> **0**; lint 0 errors / 0 warnings at all 15
+commits; 29 test files / 544 tests throughout; `no-explicit-any`'s REASON block rewritten; dist link
+`8b724697... -> fa313974...` recorded in `P4-LOG.md` sec 5; the whole stage recorded in `P4-LOG.md` sec 1 + sec 5,
+`HANDOFF.md` sec 0.1 / 0.2 / 0.3, `PHASE_RECORDS.md` sec 2.11, `MASTER_PLAN.md` sec 2.2 / sec 8.4.
+**REMAINING, in the user's own answered order (1) -> (2) -> (3), then the two deferred asks:**
+**(1) `noPropertyAccessFromIndexSignature` ON** -- answered "Yes", NOT yet done: the flag commit in both tsconfig projects
+(knowingly RED), then clusters for `src/views/HelpPage.vue:20` and `:32`, `src/stores/session.ts:4` and `:12`,
+`src/router/index.ts:47` (5 non-test) and `src/features/tree/treeOps.test.ts:330`, `src/stores/treeStore.test.ts:507`
+(2 test); the 7-error measurement is already on disk at `logs/g2h_q5_flag_npais.txt`; five gates with NO pipes after EVERY
+commit (G39 / G40); a new dist link measured FROM `frontend/notenode-app` when the build goes green (G41 / G42 / G51);
+it rides NO merge commit (D18). **(2) THE MERGE** -- answered "Yes", NOT yet done, Stage 7's order exactly: docs sign-off
+-> `git merge-tree --write-tree --messages master p4.9/typescript7-strict` -> `git checkout master && git merge --no-ff`
+(message written FIRST in `logs/`, ASCII 0, `head -1`'d, G43) -> `git diff --stat master p4.9/typescript7-strict` = 0 bytes
+(G25) + `git ls-files --eol` -> every gate on the MERGED tree -> ONE post-merge capture pair (`logs/msg_*`, token per
+`P4-PLAN` sec F.3, never printed; `SHAPE_LABEL=... scripts/shapes.sh --token ... --save` + `scripts/smoke.sh --save` then
+rename) read against `379b26a`'s pair with `git diff --no-index` (G55 / G56) -> committed-tree gates -> its docs close.
+**(3) THE TAG** -- answered "Yes", LAST, annotated, ON the merge commit, never ahead of the merge, never on a docs commit.
+**STILL ASKED, DEFERRED, DO NOT ANSWER THEM YOURSELF:** Stage 8's **browser check** (six non-test runtime files changed;
+`treeStore.insertNode` now throws; `useHistoryPanel.loadHistory` now returns on an empty selection) and its **capture
+pair** (no pair since `379b26a`) -- **Vite is DOWN, nothing LISTENs on :5173, and starting it is the user's call, never a
+process action here** -- and **whether the TS 7 install findings become G57+** (recorded in `P4-LOG.md` sec 1 / sec 5 and
+`PHASE_RECORDS.md` sec 2.11; **G1-G56 stands**). **NEVER** restart backend **14844** :8085, never touch node
+`c0b38e2c-b7fb-49f9-a55d-68e876a00d2a` or note `dba2c8c7-367e-4f2e-89e0-5cadc7988825`, never `setup/dumps/` (G7), never
+install without asking (G30), never amend a committed message (G40 / G43). Then **P5**, unstarted, owning **D-28** and
+**D-29**.
+
 **WHAT THIS CLOSE SUPERSEDES IN THE STAGE 7 TAG-CLOSE TEXT BELOW, named line by line rather than quietly retyped (G40).**
 Three statements below are now FALSE and stay where they were written so a reader can see what was true when: (a) the
 opening words "Stage 8 (`p4.9/typescript7-strict`) ... is UNSTARTED" -- Stage 8 ran and is committed;
