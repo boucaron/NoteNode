@@ -91,13 +91,13 @@ D-17 ruling; `HANDOFF.md` §0.1 / 0.2 / 0.3 (**owed, see above**); new gotcha **
 block was named and corrected rather than smoothed (G40).
 
 **NEXT, in this fixed order (`MASTER_PLAN` sec 8.2 -- do not reorder).**
-1. **the chrome's own D-17 narrowing** -- its OWN commit (D18, no fix rides a refactor): `BrowseChrome.vue` receives
+1. **the chrome's own D-17 narrowing -- DONE (`2007a20` + pair `f15a189`, docs close `9b953bb`, 2026-10-22)** -- its OWN commit (D18, no fix rides a refactor): `BrowseChrome.vue` receives
    **17** members, binds **10**, reads **13** `model.` sites; type it to the surface the chrome actually renders (the
    option-(c) rule already applied to the three dialog children). **Its browser check is ASKED (numbered items) BEFORE
    it** (ask, never answer), its OWN capture pair, five gates no pipes, ONE `P4-LOG.md` sec 1 row. The **sidebar-drag
    no-caller** finding travels WITH this commit: `2g` recorded it, `2h` moved the note into `useBrowseComposition.ts`'s
    header and changed no code (D18) -- it stays RECORDED, not asked.
-2. **`client.test.ts` -> the glob** -- its OWN commit, never a ride on anything: replace the hand-typed `outsideApi` list
+2. **`client.test.ts` -> the glob -- DONE (`b25c536` + pair `9aea7af`, its OWN docs close, 2026-10-22)** -- its OWN commit, never a ride on anything: replace the hand-typed `outsideApi` list
    and its length pin with one eager raw `import.meta.glob` over `src` minus `src/api/**` minus `*.test.*`, plus the NAMED
    exception list for the files whose `const url = '/api/...'` literals are dialog text. **The hand list, re-measured at
    this close:** the list in `src/api/client.test.ts` is **24 entries** and its pin reads **`toHaveLength(24)`** --
@@ -116,17 +116,20 @@ block was named and corrected rather than smoothed (G40).
 5. **Stage 8** -- `p4.9/typescript7-strict`, own branch, AFTER the merge.
 
 **DO NOT RE-ASK:** D-5, D-13, D-15, D-16, **D19-D27** (the `client.test.ts` counting question is answered -- option 2, its
-execution owed as its own commit, do not re-ask it either), **D-17** (answered: option (c); the chrome half is scheduled as
-its own commit), every budget question, the `q-select` decision, the browser checks of `2a` / `2b` / `2c` / `2g` /
+execution LANDED as its own commit `b25c536`, do not re-ask it either), **D-17** (answered: option (c); its chrome half is
+COMMITTED at `2007a20`), every budget question, the `q-select` decision, the browser checks of `2a` / `2b` / `2c` / `2g` /
 `2d+2e+2f` / **`2h`** (`2h`'s was asked as 18 numbered items against the WORKING TREE before any commit of the step
-existed and answered 2026-10-21 as ONE pass, **"All ok, commit."**). **RECORDED, NOT ASKED** (it travels with the
+existed and answered 2026-10-21 as ONE pass, **"All ok, commit."**), **`chrome`** (six items, "Browser check OK") and
+**`glob`** (six items, "Ok all up, all checks working"). **RECORDED, NOT ASKED** (it travels with the
 chrome's commit): does the sidebar drag have ANY caller -- `sidebarWidth` / `startResize` / `onResize` / `stopResize`
 answer **0** in both layouts and in `BrowseChrome.vue`; `useLayoutPanels` still declares all four, `2h` moved the note
 into its composition's header and fixed nothing (D18).
-**STILL ASKED, and only these:** the browser check owed BEFORE each remaining structural commit (the chrome's narrowing
-commit, then the `client.test.ts` glob commit), the Stage 6 per-step walk (ASKED PER STEP), the `P4.7` cells 2-7 (ONE
-cell per question), and the tag.
-**STANDING RULES:** never restart backend **14436**; never delete node `c0b38e2c-b7fb-49f9-a55d-68e876a00d2a` or note
+**STILL ASKED, and only these** (updated 2026-10-22 at the glob's docs close -- **no browser check is owed before any
+further structural commit, because P4 has no further structural commit**): the Stage 6 per-step walk (ASKED PER STEP),
+the **`P4.7`** cells 2-7 (ONE cell per question), **how to resolve :5173 being held by TWO Vite processes** (8308 on
+`[::1]`, 11852 on `0.0.0.0` and `[::]`) **before that walk -- never by killing a process**, and the tag.
+**STANDING RULES:** never restart backend **14436** (it is **GONE**, 2026-10-22 -- the holder now is **14844**, which is
+NOT to be restarted either; always re-read `scripts/stack.sh status`, G40); never delete node `c0b38e2c-b7fb-49f9-a55d-68e876a00d2a` or note
 `dba2c8c7-367e-4f2e-89e0-5cadc7988825`; ASCII only in commit messages; five gates no pipes; one capture pair + one browser
 check per BATCH; no fix rides a refactor (D18); **G50 / G52 / G54 needle rules** -- a test file may not spell the needle it
 counts in the source it counts (`2d`-`2f` tripped that shape three times); **D24's rule stands: a named exception is OFFERED
@@ -199,7 +202,7 @@ different things with confusable names.
 | **D26** | **boundary style: ONE `reactive` model object as a single prop**, not explicit props (explicit props land the view at ~212 > 200; the model at ~192) -- done as `features/browse/useBrowseModel.ts` **199** | Two rules, not polish: **(1)** a **named exported interface** (`BrowseModel`, **17 members**) built by ONE composable <= 250 -- no `Record<string, unknown>`, no `any`; **(2)** a **façade, not a state layer** -- it only repacks what `useLayoutPanels` / `useNoteDialogs` / `useNodeDialogs` / `useAttachments` / `useHistory` / `useShortcuts` / `storeToRefs` already own: **no new refs, no second source of truth**. `reactive` unwraps nested refs on property access, so `model.x = $event` still writes through |
 | **D27** | `vue/no-mutating-props` stays **`error` app-wide**, narrowed with the rule's OWN option `shallowOnly: true` in `eslint.config.mjs` -- NOT an inline disable, NOT a downgrade | Measured: default options = 3 errors (all in the chrome), `shallowOnly` = 0/0 app-wide, a real prop reassignment still errors. An `eslint-disable-next-line` before a tag **does not work** (the report lands on an attribute line inside a multi-line tag); a block disable/enable pair **does** but adds lines + a reformat. `BrowseChrome.test.ts` pins that the config names the option **once** and the shipped templates carry **0** `eslint-disable`. **Do not add a lint override without asking** |
 | **D-17** (RULED IN 2026-10-21, **option (c)**) | a D25 child's ONE `model` prop is typed to **the surface that child RENDERS**, never to the whole model | `BrowseModel` **stays 17 members** (the chrome's view) and is **not** grown to 53; the three dialog children are typed to their own measured surfaces **15 / 11 / 14** by `features/browse/browseDialogModels.ts` (three interfaces + three `UnwrapNestedRefs` aliases + **zero** refs + **zero** handlers), built in the view by reference out of the owners. Enforcement measured: an added `model.newNoteInput` read in `BrowseNoteDialogs.vue` answered **TS2339** and was reverted. It does **not** re-open D25 / D26 / D27 and every **opener stays in the view** -- the children render, the view acts. **Its open half: the chrome's own breadth (17 handed / 10 bound / 13 `model.` reads) is its OWN commit -- it is the NEXT step now that `2h` has landed, and it comes before Stage 6** |
-| **`client.test.ts` counting** (ANSWERED 2026-10-21, **option 2: the glob**) | the hand-typed `outsideApi` list becomes **one eager raw `import.meta.glob`** over `src` minus `src/api/**` minus `*.test.*`, plus a **NAMED** exception list for the files whose `const url = '/api/...'` literals are dialog text (five, named in the resume block) | **Execution is owed as its OWN commit, after the chrome's commit, before Stage 6, never a ride** (D18). It replaces the **24-entry** list + **`toHaveLength(24)`** -- re-measured at the 2h docs close; the list grew 16 -> 17 -> 18 -> 19 -> 22 -> **24** through the collapse (`2h` added `compositionSource` + `dialogViewsSource`), and ~62 non-test files exist outside `src/api`, `from 'axios'` answering 0 across them. `.vue?raw` already works in that file, vitest 5 runs on the Vite pipeline, `node:fs` is NOT available (no `@types/node`). Until it lands the rule in that file's own comment holds: **every new file joins the hand list** |
+| **`client.test.ts` counting** (ANSWERED 2026-10-21, **option 2: the glob**) | the hand-typed `outsideApi` list becomes **one eager raw `import.meta.glob`** over `src` minus `src/api/**` minus `*.test.*`, plus a **NAMED** exception list for the files whose `const url = '/api/...'` literals are dialog text (five, named in the resume block) | **EXECUTED as its OWN commit -- `b25c536` + pair `9aea7af` (2026-10-22)**, after the chrome's, before Stage 6, riding nothing (D18). It replaced the **24-entry** list + **`toHaveLength(24)`** (re-measured at the 2h docs close; the list had grown 16 -> 17 -> 18 -> 19 -> 22 -> **24** through the collapse, `2h` adding `compositionSource` + `dialogViewsSource`) with a sweep that reads **69** files on this tree -- measured three times, never remembered (`logs/g2h_i_globset.txt`, `logs/g2h_i_globkeys.txt`, and re-taken at its docs close as `logs/g2h_k_globset.txt`); the decision's own measurement stays on the record: **~62** non-test files existed outside `src/api` with `from 'axios'` answering 0 across them. `.vue?raw` already worked in that file, vitest 5 runs it on the Vite pipeline, `node:fs` is NOT available (no `@types/node`). **The rule "every new file joins the hand list" is GONE with the list: a new file is inside the sweep automatically** -- the file the chrome's commit added is read by it with no entry written anywhere. Record: `P4-LOG.md` sec 1's `P4.glob` row |
 
 ---
 
@@ -245,13 +248,15 @@ JOIN + the mount hook), `BrowseChrome.vue` **135** (the chrome), `<script setup 
 by `browseDialogModels.ts` **127** (`2d+2e+2f`), **and LAST the composition the view's setup body moved into --
 `useBrowseComposition.ts` 250 (AT the D20 cap) -- with the four dialog state owners and the three narrowed model views in
 `useBrowseDialogViews.ts` 210 (`2h`, `1852330` + pair `6890793`). `BrowseView.vue` **173** -- the `<= 200` gate is MET.
-What is LEFT of the collapse is TWO narrowing steps, not a mass move (they keep this order):**
+What WAS LEFT of the collapse was TWO narrowing steps, not a mass move -- **BOTH ARE NOW DONE**: the chrome's at
+`2007a20` + pair `f15a189` (docs close `9b953bb`), the `client.test.ts` sweep at `b25c536` + pair `9aea7af` (its own docs
+close, this writing). **What is left of P4 is Stage 6, not a code step.**
 
 | Step | What moves out | Where it goes | Watch out for |
 |---|---|---|---|
 | **`2h` -- DONE (`1852330` + pair `6890793`, 2026-10-21): THE LAST ROW OF THE COLLAPSE** | the whole remaining script block of the **746** tree (**235 code + 339 comment-only + 42 blank**) -- `BrowseView.vue` **746 -> 173**, `<script setup>` now **74-115** = **28 code + 12 comment + 1 blank**, so the **`<= 200` gate is MET with 27 lines of headroom** | NEW `src/features/browse/useBrowseComposition.ts` **250** (the D20 cap EXACTLY, **0 headroom**: the twelve owner calls in the shipped mount order, one Vue-sourced line, `const model = reactive(browseModel);`) + NEW `src/features/browse/useBrowseDialogViews.ts` **210** (the four dialog state owners + the three `reactive` model views **15 / 11 / 14**). **Nothing went into `DesktopLayout.vue` 244 / `MobileLayout.vue` 210** (D25, re-measured) | **The step's own record is `P4-LOG.md` sec 1 (the row) + sec 5 (the dist link + the A/B BOTH ways)** -- it names the 18-item working-tree browser check (ONE pass, "All ok, commit."), the mount order, the 18-name bundle == the 35 measured binding sites, the SIXTEEN re-pointed test files + the TWO new ones (**376** / **353** lines), the two measurement traps and the `useLayoutPanels.test.ts` leftover this step had to fix. The **narration that left the view is POINTED AT, not paraphrased**: `logs/p4_2h_snap/BrowseView.pre2h-20261021.vue`, **746 lines**, sha256 `14a92f7c1927816c3cdd904daa761acdba0fae1eeec0d4bba01088aa3704d80d` (git-ignored, ledgered in `PHASE_RECORDS.md` sec 2.5). **G41 held: no neutrality claimed** -- dist `c520a32c...` -> `7fce1829...`, JS 776 350 B -> **777 854 B (+1 504 B)**, the CSS chunk renamed at the **same 256 590 B**. **What is STILL true for the two remaining steps:** keep `P4.fix-1`'s **`{ deep: true }`** history watcher pin intact (the row **objects**, not the array identity, are what `HistoryDialog` watches); `resetContentBaseline` may only re-set on the **first** build of an editor (pinned in `useMarkdownEditor.test.ts`, same rule as `P4.fix-2`) or walk step 12's guard stops firing; dialogs reach the editor **only** through `noteEditorPort.ts`; the guard mechanism (deferred write: not writing the proposed selection **is** the un-tick; `QTable` keeps no selection state of its own) is recorded in `P4-LOG.md` sec 6; needles follow **G50 / G52 / G54**; a handler deleted from a composable still referenced by the template is the same class of error as G39's `TS18004` -- typecheck after every move; each structural step asks its **browser check as numbered items BEFORE it exists** (ask, never answer), takes ONE capture pair (diff exit 1, ONE hunk, header line only; a moved probe is **DATA**, G27), runs the five gates no pipes, and lands ONE `P4-LOG.md` sec 1 row + sec 5 link with the A/B re-run |
 | **the chrome's D-17 narrowing -- DONE (`2007a20` + pair `f15a189`, 2026-10-22): its ONE `model` prop is typed to the **10** names the chrome RENDERS, not the 17-member view; `useBrowseModel.ts` UNTOUCHED at 17 members** | the type of `BrowseChrome.vue`'s prop: it receives **17** members, **binds 10**, reads **13** `model.` sites | its OWN commit (D18), **after `2h`, before Stage 6** | Type it to the surface the chrome actually renders (the option-(c) rule already applied to the three dialog children). Do not re-open D25 / D26 / D27; do not touch `BrowseModel`'s 17 members (other children read them); no lint override (D27) |
-| **`client.test.ts` -> the glob** | the hand-typed **24-entry** `outsideApi` list + `toHaveLength(24)` (re-measured at the 2h close; this file said 22 at `2d+2e+2f` and `2h` added the 23rd + 24th) | its OWN commit, **after the chrome, before Stage 6** | One eager raw `import.meta.glob(..., { eager: true })` over `src` minus `src/api/**` minus `*.test.*` + the **named** five-file exception list (`const url = '/api/...'` literals that are dialog text; re-taken on THIS tree: still five files, 6 occurrences). `node:fs` unavailable (no `@types/node`); `.vue?raw` already works. Keep the assertion meaningful: the count must still be **0** for `from 'axios'` across the globbed set, and the gate literal must not be spelled in full (G36 / G54 -- build it from pieces) |
+| **`client.test.ts` -> the glob -- DONE (`b25c536` + pair `9aea7af`, 2026-10-22): the hand list is GONE, ONE eager raw sweep reads **69** files** | the hand-typed **24-entry** `outsideApi` list + `toHaveLength(24)` (re-measured on the COMMITTED chrome tree at 24 entries, lines 380-403, its pin at 414; this file said 22 at `2d+2e+2f` and `2h` added the 23rd + 24th) | its OWN commit (D18), landed **after the chrome, before Stage 6** exactly as ruled | **The step's own record is `P4-LOG.md` sec 1's `P4.glob` row**: the four patterns `'../**/*.ts'`, `'../**/*.vue'`, `'!../api/**'`, `'!../**/*.test.ts'` with `eager: true` + `query: '?raw'` + `import: 'default'` (the positives match everything, the two bangs make it mean "non-test, outside `src/api`"); **69 measured three times, never remembered** (out-of-band `os.walk`, the scratch probe since DELETED, and re-taken at the docs close); **5 imports deleted in the commit that stopped reading them** (the array was their only reader; keeping them was TS6133 + `no-unused-vars` red); the **named five-file / 6-occurrence** dialog-text exception list pinned BOTH ways, each named path proved to be a string the sweep really read; the teeth measured with a scratch `dateUtils.ts` probe (exit 1 / 2 failures -> restored from `logs/g2h_i_dateUtils_backup.ts` -> 13 passed); `../router/index.ts` named as the ONE file outside `src/api` that reaches the shared client (D16); every needle built from pieces (G36 / G54), the patterns kept out of `/* */` headers (G47). **This step carries NO chain line and NO A/B of its own and the reason is measured: its tip is the SAME `d9c8da0744d7c6f4...` on FIVE trees** (`logs/g2h_f_dist_tip.txt`, `logs/g2h_g2_disttip.txt`, `logs/g2h_i2_disttip.txt`, `logs/g2h_j_abB_tip.txt`, `logs/g2h_k_disttip.txt`) -- a test file is not in the bundle (G41 / G42), which is a reason, not a neutrality claim |
 
 **Dead-but-kept things the collapse did NOT "clean up"** (D18: recorded, not fixed; invisible to every gate, G41), all
 re-checked at the 2h close: the two `.vditor--dark` copies (`BrowseView.vue:164` + `features/history/HistoryDialog.vue`,
@@ -486,7 +491,7 @@ real expression (`treeStore.test.ts` is the model), then a browser check** -- an
 
 ## I. Running log -- everything DONE lives in [`P4-LOG.md`](P4-LOG.md)
 
-> Rows added 2026-10-22 at the chrome's docs close: **`P4.chrome-D17`** (`2007a20` + pair `f15a189`, chain tip `d9c8da0744d7c6f4...`, A/B run BOTH ways at that close, see `P4-LOG.md` sec 5). The `client.test.ts` glob commit (`b25c536` + pair `9aea7af`) is **LANDED but not scored yet** - its OWN docs close is the NEXT commit (the user's **A2**: one docs commit per step, the chrome's first), and it owes **no chain line and no A/B of its own**, because its tip is the SAME `d9c8da0744d7c6f4...` - measured on the tree before it AND on HEAD.
+> Rows added 2026-10-22: **`P4.chrome-D17`** (`2007a20` + pair `f15a189`, chain tip `d9c8da0744d7c6f4...`, A/B run BOTH ways at its docs close `9b953bb`, see `P4-LOG.md` sec 5) and **`P4.glob`** (`b25c536` + pair `9aea7af`), **SCORED AT ITS OWN DOCS CLOSE by this writing** -- the user's **A2** ruling held: one docs commit per step, the chrome's first, this one second. The glob row carries **no chain line and no A/B of its own**, and the reason is measured rather than asserted: its tip is the SAME `d9c8da0744d7c6f4...` on FIVE trees (`logs/g2h_f_dist_tip.txt`, `logs/g2h_g2_disttip.txt`, `logs/g2h_i2_disttip.txt`, `logs/g2h_j_abB_tip.txt` and `logs/g2h_k_disttip.txt`, re-taken at this close) -- the only path `b25c536` touches is a TEST file, which is not in the bundle.
 
 Nothing done is recorded here (that is what the 2026-10-18 and 2026-10-21 condense passes both did -- the move ledger is
 [`PHASE_RECORDS.md`](PHASE_RECORDS.md) §2). `P4-LOG.md` holds, verbatim: **§1** one row per step (commits · five gates
@@ -504,33 +509,43 @@ D-6, `P4.3b` D-8) · `P4.fix-4` D-9 · `P4.4` tree+notes (+ `P4.4a` D-7, `P4.4b`
 attachments (move) · `P4.7a` D-13 · `P4.8` the keyboard · `P4.collapse-1` the `git mv` · `P4.fix-5` D-15 · `P4.search-1` the
 `q-select` · `P4.collapse-2a` the tree/notes wiring · `2b` the model facade · `2c` the chrome · `2g` `<script setup>` ·
 `2d`+`2e`+`2f` the eleven dialogs in three components -- **`2h` -- DONE -- the setup BODY into `useBrowseComposition.ts`
-250 + `useBrowseDialogViews.ts` 210, `BrowseView.vue` 746 -> 173 (last landed: code `1852330` + pair `6890793` + this docs
-close)**.
+250 + `useBrowseDialogViews.ts` 210, `BrowseView.vue` 746 -> 173 (code `1852330` + pair `6890793`) -- **`P4.chrome-D17`
+-- DONE -- the chrome's ONE `model` prop typed to the TEN names it renders (`2007a20` + pair `f15a189` + docs close
+`9b953bb`) -- `P4.glob` -- DONE -- `client.test.ts`'s 24-entry hand list into ONE eager raw 69-file sweep (`b25c536` +
+pair `9aea7af` + its own docs close, this writing)**.
 
 ### Still open / still owed (live)
 
 - **The `2h` docs close is COMMITTED** (this file + `P4-LOG.md` sec 1 row and sec 5 link + `HANDOFF.md` sec 0.1 / 0.2 /
   0.3 + `PHASE_RECORDS.md` new sec 2.5 ledger; `README.md` NOT touched -- it carries no G-count, measured). No capture pair
   was taken (docs-only). `git ls-files` stays **312**.
-- **The next CODE step is the chrome's own D-17 narrowing commit**, and its browser check is **asked as numbered items
-  BEFORE it exists** (ask, never answer); its own capture pair, five gates no pipes, one `P4-LOG.md` sec 1 row + sec 5 link. The
-  sidebar-drag no-caller finding (recorded, never asked) travels WITH it. **Then the `client.test.ts` glob commit** --
-  re-measure its hand list first: it is **24 entries / `toHaveLength(24)`** at this close, **not** the 22 this file said at
-  `2d+2e+2f`. Each is its OWN commit (D18).
+- **THE COLLAPSE AND ITS TWO NARROWING STEPS ARE CLOSED**: `2h` (`1852330` + pair `6890793` + its docs close), the
+  chrome's D-17 narrowing (`2007a20` + pair `f15a189` + docs close `9b953bb`) and the `client.test.ts` glob
+  (`b25c536` + pair `9aea7af` + this docs close). **There is NO code step left in P4.** What is left is Stage 6 (the
+  sec E.2 greps re-taken, five gates no pipes, `npm audit` BOTH scopes, G32, the scope proof vs `master`, the 22-step
+  walk ASKED PER STEP, the `P4.7` cells 2-7 ONE per question, the itemised walks `2b` / `2c` / `2g` / `2d+2e+2f` / `2h`
+  / `chrome` / `glob`, the keyboard and `q-select` cells, then the post-walk capture pair diffed against `9aea7af`'s),
+  Stage 7 (docs first, `git merge-tree --write-tree --messages master p4/split-browse`, `git checkout master &&
+  git merge --no-ff -F logs/msg_p4merge.txt`, post-merge gates + pair, and ONLY THEN the tag asked about) and Stage 8
+  (`p4.9/typescript7-strict`, its own branch). One question is owed BEFORE Stage 6's walk and is ASKED, not answered:
+  how to resolve :5173 being held by TWO Vite processes (8308 on `[::1]` only, 11852 on `0.0.0.0` and `[::]`).
 - **Evidence gaps, not defects** (no P4 defect is open): the **Stage 6 per-step evidence-backed 22-step walk** (Vite up, the
   **SEVEN** intentional changes), the **`P4.7` cells 2-7** (**ONE cell per question**), the **keyboard cells**, the
-  **`q-select` cells**, and the **itemised versions of the `2b` / `2c` / `2g` / `2d+2e+2f` / `2h`** browser checks -- each
-  landed as ONE pass (2b was the only one reported per item: "1. User: () 2. ok 3. ok 4. silent 5. ok"), so Stage 6 owes
-  the per-cell version (G46).
+  **`q-select` cells**, and the **itemised versions of the `2b` / `2c` / `2g` / `2d+2e+2f` / `2h` / `chrome` / `glob`**
+  browser checks -- each landed as ONE pass (2b was the only one reported per item: "1. User: () 2. ok 3. ok 4. silent 5. ok";
+  `chrome` came back "Browser check OK" and `glob` "Ok all up, all checks working", each after a six-item ask), so Stage 6
+  owes the per-cell version (G46).
   **Answered, do not re-ask:** `2a` (six yeses, item by item), `2b`, `2c`, `2g`, `2d+2e+2f`, **`2h` ("All ok, commit.",
-  18 items against the working tree)**, `P4.8`, `P4.search-1`, D-5, D-13,
+  18 items against the working tree)**, `chrome` (6 items, "Browser check OK"), `glob` (6 items, "Ok all up, all checks
+  working"), `P4.8`, `P4.search-1`, D-5, D-13,
   D-15, D-16, the `q-select` decision, every budget question.
 - **Candidates (recorded, deferred, do NOT re-ask in P4):** **D-14** (the history date cell renders no `<q-td>`/`<td>`,
   measured; opened only if Stage 6's step-13 walk says it looks wrong), **D-16** (the About dialog renders `User:  ()` -- no
   `setUserMetadata` call site on `master` / `v0.2.1`, its writer died in `5dd05d1` 2026-05-13, `/check-auth` carries no
-  claims; the user deferred it to the Keycloak retrieval work), **D-17's chrome half** (ruled IN for the dialog children, its
-  own commit scheduled next), the **sidebar-drag no-caller** finding (recorded, not asked; it travels with the chrome's
-  commit -- see sec E.1).
+  claims; the user deferred it to the Keycloak retrieval work), **D-17's chrome half -- DONE (`2007a20`, option (c), the
+  enforcement measured with a deliberate TS2339)**, the **sidebar-drag no-caller** finding (recorded, not asked; it
+  travelled WITH `2007a20` -- in its commit message and in `browseChromeModel.ts`'s header -- and is still not taken up,
+  see sec E.1).
 - **The tag `v0.3.0-frontend-split`** at Stage 7 -- ask first, annotated, on the merge commit.
 - **Not evidence:** the Stage-0 "19 OK" batch, the `P4.1` / `P4.2` / `P4.6` user passes (one-word reports). Outside P4: **R1**
   OWASP gate 1 (needs `NVD_API_KEY` -- never start a keyless NVD download), backend **D3 / D6**, `SECRETS.md` §2 rotation.
