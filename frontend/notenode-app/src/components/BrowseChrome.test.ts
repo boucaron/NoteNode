@@ -1,0 +1,461 @@
+import { describe, it, expect } from 'vitest';
+
+/*
+ * P4.collapse-2c (docs/P4-PLAN.md sec E.1 "final, parts 2c-2f") - the FIRST of the four D25 components, driven.
+ *
+ * Why this file exists: a move of this shape is invisible to every gate. Typecheck, lint, build, format:check and
+ * the backend capture pair all stay green if the mode chip loses its label, if the drawer toggle stops writing the
+ * flag, if the `button` rule follows the markup halfway out of the view, or if the chrome quietly re-declares one of
+ * the ten names it was handed instead of reading it off the model. So the SHAPE of the move is pinned here, from
+ * the source text of the three files it touched: the view that lost the markup, the component that gained it, and
+ * the facade that hands it the model.
+ *
+ * THE RUNG, said out loud (G46): every assertion below is source-shape (G50) - import-shaped, declaration-shaped
+ * and binding-shaped needles, counted with `split` (G48). This file proves WHICH FILE OWNS WHICH NAME and that the
+ * chrome creates nothing. It CANNOT prove a mounted component renders and reacts: this project mounts nothing
+ * (`vitest.config.ts` runs `environment: 'node'`, and the last test below counts the absence of a component
+ * mounting harness in `package.json`). The mounted-and-reacting half of `2c` is carried by the browser check this
+ * step asked for BEFORE its commit existed, and by Stage 6's per-step walk.
+ *
+ * WHAT THIS FILE DOES NOT REPEAT: the wrapper mechanism `BrowseChrome.vue`'s three writes rest on (`model.x` read
+ * unwrapped, `model.x = ...` written onto the ref another file declared, `toRaw(model)` being the object
+ * `useBrowseModel` returned) is pinned in `src/features/browse/useBrowseModel.test.ts` sec 5, where the real model
+ * is composed and driven. Here the same writes are pinned only as TEXT - which file spells them.
+ *
+ * GOTCHA G50 governs every count below, and it is worse here than anywhere else in the phase: `BrowseChrome.vue`'s
+ * own header comments QUOTE the bindings, the `button` rule and the composables its template does not call. Every
+ * count is therefore taken either on a needle too declaration-shaped to appear in prose (`= ref(`, `computed(`,
+ * `useSearch(`) or on a SLICE of markup/style, never on the whole file. The slices are named where they are built.
+ */
+
+const count = (source: string, needle: string) => source.split(needle).length - 1;
+
+/** A file's `<template> ... </template>` block only: both files' comments name the bindings counted here (G50), so
+ *  a binding count is taken on markup, not on prose about markup. */
+const templateBlock = (source: string) => source.slice(source.indexOf('<template>'), source.indexOf('</template>'));
+
+/** A file's `<style scoped> ... </style>` block only - same reason, one step further: `BrowseChrome.vue`'s style
+ *  comment names the very rule the next section counts. */
+const styleBlock = (source: string) => source.slice(source.indexOf('<style scoped>'), source.indexOf('</style>'));
+
+// Vite `?raw` imports (the pattern `src/api/client.test.ts` set in P4.0e): which file owns which name is a claim
+// about source text, and only source text answers it. No `node:fs` - this project has no @types/node.
+import browseSource from '../views/BrowseView.vue?raw';
+// P4.collapse-2h: the view's setup body - the model facade call and the one `reactive` view of it - lives in
+// src/features/browse/useBrowseComposition.ts now. The two pins below follow it (RE-POINTED, not dropped).
+import compositionSource from '../features/browse/useBrowseComposition?raw';
+import chromeSource from './BrowseChrome.vue?raw';
+// The chrome's OWN D-17 half (docs/P4-PLAN.md sec B's D-17 row + sec E.1's "the chrome's D-17 narrowing" row, landed
+// as its own commit per D18): the file that spells the surface this child is fed. Read here for the same reason
+// `BrowseDialogs.test.ts` reads `browseDialogModels.ts` - a boundary type is a claim about source text, and a prop
+// that is narrower than the model it came from is only a fact if a file says how wide it is.
+import chromeModelSource from '../features/browse/browseChromeModel?raw';
+import modelSource from '../features/browse/useBrowseModel?raw';
+import searchBarSource from './SearchBar.vue?raw';
+import menuListSource from './MenuList.vue?raw';
+import packageSource from '../../package.json?raw';
+import eslintConfigSource from '../../eslint.config.mjs?raw';
+
+const browseTemplate = templateBlock(browseSource);
+const chromeTemplate = templateBlock(chromeSource);
+
+/** The chrome's `components: { ... }` registration line, read whole - a registration list is one line here, and
+ *  reading it whole is what proves nothing else was registered and nothing was dropped. */
+const chromeComponents = chromeSource.slice(chromeSource.indexOf('components: {'), chromeSource.indexOf('},') + 2);
+
+/** The chrome's single `props: { ... }` block, read whole for the same reason. */
+const chromeProps = chromeSource.slice(chromeSource.indexOf('props: {'), chromeSource.indexOf('\n  },'));
+
+/** The chrome's one `vue` import, read whole: it is the place a state primitive would have to be named. */
+const chromeVueImport = chromeSource.slice(
+  chromeSource.indexOf('import { defineComponent'),
+  chromeSource.indexOf("from 'vue';", chromeSource.indexOf('import { defineComponent')) + "from 'vue';".length,
+);
+
+/** An interface's members read out of ITS OWN slice (the same act `BrowseDialogs.test.ts` uses for the dialog
+ *  surfaces): a surface is pinned by its member NAMES, never by a count of a name its own prose quotes (G50). */
+const interfaceMembers = (source: string, name: string) => {
+  const start = source.indexOf(`export interface ${name} {`);
+  if (start < 0) throw new Error(`no interface ${name}`);
+  const body = source.slice(start, source.indexOf('\n}', start));
+  return [...body.matchAll(/^ {2}(\w+): /gm)].map((match) => match[1]!);
+};
+
+/* The ten names `BrowseChrome.vue` binds, spelled the way its template spells them (D26 option 1: every read is
+   `model.x`). `:menus=` counts twice on purpose: `MenuList` is rendered twice, `variant="bar"` in the toolbar and
+   `variant="drawer"` in the mobile drawer - the P3.3 single-component rule (D15) that the move had to keep. */
+const chromeBindings: [string, number][] = [
+  ['@click="model.mobileMenuOpen = !model.mobileMenuOpen"', 1],
+  ['v-model="model.mobileMenuOpen"', 1],
+  ['@click="model.toggleSidebar"', 1],
+  ['{{ model.modeLabel }}', 1],
+  [':menus="model.modelItems"', 2],
+  ['@click="model.toggleAssistant"', 1],
+  ['v-model="model.searchQuery"', 1],
+  [':filtered-suggestions="model.filteredSuggestions"', 1],
+  [':get-icon="model.getIcon"', 1],
+  ['@search="model.onAutocompleteSearch"', 1],
+  ['@select="model.onAutocompleteSelect"', 1],
+];
+
+/* The same ten, spelled the way `BrowseView.vue`'s template spelled them before this step. They are the OLD side of
+   one move: the count that used to answer 1 in the view answers 0 there now, and 1 (or 2) in the chrome. */
+const viewBindings = [
+  '@click="mobileMenuOpen = !mobileMenuOpen"',
+  'v-model="mobileMenuOpen"',
+  '@click="toggleSidebar"',
+  '{{ modeLabel }}',
+  ':menus="modelItems"',
+  '@click="toggleAssistant"',
+  'v-model="searchQuery"',
+  ':filtered-suggestions="filteredSuggestions"',
+  ':get-icon="getIcon"',
+  '@search="onAutocompleteSearch"',
+  '@select="onAutocompleteSelect"',
+];
+
+const chromeNames = [
+  'mobileMenuOpen',
+  'toggleSidebar',
+  'modeLabel',
+  'modelItems',
+  'toggleAssistant',
+  'searchQuery',
+  'filteredSuggestions',
+  'getIcon',
+  'onAutocompleteSearch',
+  'onAutocompleteSelect',
+];
+
+/* ------------------------------------------------------------------ *
+ * 1. The view's side of the move: one import, one registration, one tag, ONE prop.
+ * ------------------------------------------------------------------ */
+
+describe('the view hands the chrome ONE prop (decision D25 shape B + decision D26 option 1)', () => {
+  it('BrowseView.vue imports BrowseChrome once, registers it once and renders it once', () => {
+    expect(count(browseSource, "import BrowseChrome from '../components/BrowseChrome.vue';")).toBe(1);
+    /* RE-POINTED by `P4.collapse-2g`, not deleted and not softened. This used to read the registration out of the
+       view's `components: { ... }` list as one line (`BrowseChrome,`) because a bare-name count answers 12 - the
+       name is spelled all over the view's comments (G50). `2g` made the view `<script setup>`, where an imported
+       component registers itself: the list is gone. The same fact is pinned from both sides now, with tag-shaped and
+       declaration-shaped needles only - the one `<script setup>` tag, no old-style tag, no factory call, no
+       registration list - and the single import and the single tag keep their counts. */
+    expect(count(browseSource, '<script setup lang="ts">')).toBe(1);
+    expect(count(browseSource, '<script lang="ts">')).toBe(0);
+    expect(count(browseSource, 'export default defineComponent({')).toBe(0);
+    expect(count(browseSource, 'components: {')).toBe(0);
+    expect(count(browseTemplate, '<BrowseChrome :model="model" />')).toBe(1);
+  });
+
+  it('exactly one prop is handed, and it is the model', () => {
+    /* RE-POINTED by `P4.collapse-2d` + `2e` + `2f`, not deleted and not softened. `:model=` answered 1 for the
+       whole phase because the chrome was the ONLY tag in this markup fed a model prop; the three dialog groups
+       added three more, so the bare needle now answers 4 (BrowseDialogs.test.ts pins that 4 and names the three).
+       The claim this file owns survives spelled exactly: the chrome's binding is the only one of the four written
+       with a bare `model` - the three new ones read `noteDialogModel` / `nodeDialogModel` / `otherDialogModel`. */
+    expect(count(browseTemplate, ':model="')).toBe(4);
+    expect(count(browseTemplate, ':model="model"')).toBe(1);
+    /* RE-POINTED by `P4.collapse-2h`, not dropped and not softened: `2h` moved the setup that BUILDS the model view
+       out of the view, so the two declaration-shaped counts read the composition now - one call, one `reactive`
+       view, and the view itself answers 0 for both because it hands on what it was handed. The claim is the same
+       one `2c` made: the chrome is fed ONE model view, not ten explicit props. */
+    expect(count(compositionSource, 'const browseModel = useBrowseModel({')).toBe(1);
+    expect(count(compositionSource, 'const model = reactive(browseModel);')).toBe(1);
+    expect(count(browseSource, 'useBrowseModel(')).toBe(0);
+    expect(count(browseSource, 'const model = reactive(browseModel);')).toBe(0);
+    // ...and the ten names are NOT handed one by one - the alternative D26 rejected (forty explicit props).
+    for (const name of chromeNames) {
+      expect(count(browseTemplate, name), name).toBe(0);
+    }
+  });
+
+  it('the markup that used to feed those names left the template, all of it', () => {
+    for (const binding of viewBindings) {
+      expect(browseSource, binding).not.toContain(binding);
+      expect(count(browseTemplate, binding), binding).toBe(0);
+    }
+  });
+
+  it('the chrome is fed the model TYPE, never the composable call', () => {
+    /* RE-POINTED by the chrome's own D-17 narrowing commit, not dropped and not softened: this import used to be the
+       chrome's only type import. The claim it made (a TYPE, not the composable call) is unchanged - only WHICH type
+       moved. The old spelling is pinned at 0 here so the move is visible, and `useBrowseModel`'s own alias stays 1 in
+       the facade, where it lives. */
+    expect(
+      count(chromeSource, "import type { ReactiveBrowseModel } from '../features/browse/useBrowseModel';"),
+      'the 17-member view type',
+    ).toBe(0);
+    expect(count(chromeSource, 'useBrowseModel(')).toBe(0);
+    expect(count(modelSource, 'export type ReactiveBrowseModel = UnwrapNestedRefs<BrowseModel>;')).toBe(1);
+  });
+
+  /* NEW WITH THE CHROME'S OWN COMMIT (D-17 option (c), the ruling already applied to the three dialog children): the
+     prop is typed to the surface THIS TEMPLATE RENDERS. Measured both ways: the chrome binds 10 distinct names across
+     13 `model.` read sites, the surface declares exactly those 10, and the model it is handed carries 17. */
+  it('ONE prop, typed to the TEN-name surface this child renders, not to the 17-member view (D-17)', () => {
+    expect(
+      count(chromeSource, "import type { ReactiveBrowseChromeModel } from '../features/browse/browseChromeModel';"),
+      'the narrowed surface',
+    ).toBe(1);
+    expect(count(chromeProps, 'type: Object as PropType<ReactiveBrowseChromeModel>')).toBe(1);
+    expect(count(chromeProps, 'PropType<ReactiveBrowseModel>')).toBe(0);
+
+    const surface = interfaceMembers(chromeModelSource, 'BrowseChromeModel');
+    expect(surface).toHaveLength(10);
+    expect([...surface].sort()).toEqual([...chromeNames].sort());
+    expect(count(chromeModelSource, 'export interface BrowseChromeModel {')).toBe(1);
+    expect(
+      count(chromeModelSource, 'export type ReactiveBrowseChromeModel = UnwrapNestedRefs<BrowseChromeModel>;'),
+    ).toBe(1);
+    // the boundary declares NO state and NO handler - the claim BrowseDialogs.test.ts makes of the dialog types
+    for (const needle of ['= ref(', 'ref(', 'computed(', '= reactive(', 'watch(', 'defineComponent']) {
+      expect(count(chromeModelSource, needle), needle).toBe(0);
+    }
+
+    // `BrowseModel` is UNTOUCHED by this step (D18 + the row's own "do not grow the 17"): same members, same alias
+    expect(count(modelSource, 'export interface BrowseModel {')).toBe(1);
+    expect(interfaceMembers(modelSource, 'BrowseModel')).toHaveLength(17);
+
+    // The seven names that crossed this boundary and were never read are now outside the child's reach, NAMED:
+    // the About pair, the network-error trio, its opener and the notes table's columns (the layouts bind those).
+    const unreachable = [
+      'user',
+      'aboutDialogVisible',
+      'showAboutDialog',
+      'networkErrorDialogVisible',
+      'networkErrorDialogMessage',
+      'showNetworkErrorDialog',
+      'noteColumns',
+    ];
+    expect(unreachable).toHaveLength(7);
+    for (const name of unreachable) {
+      expect(surface.includes(name), name).toBe(false);
+      expect(count(chromeTemplate, `model.${name}`), name).toBe(0);
+    }
+
+    // The enforcement is typecheck's, not this file's: the measured TS2339 this step produced by ADDING a
+    // `model.noteColumns` read is recorded in docs/P4-LOG.md sec 1's row for this commit and in its message.
+    expect(chromeModelSource.split('\n').length).toBeLessThanOrEqual(250);
+  });
+});
+
+/* ------------------------------------------------------------------ *
+ * 2. The chrome's own declarations: it creates nothing and calls nothing.
+ * ------------------------------------------------------------------ */
+
+describe('what BrowseChrome.vue declares (D26 rule 2, measured in the component that RECEIVES the model)', () => {
+  it('it declares exactly one prop and that prop is the model', () => {
+    expect(count(chromeSource, 'props: {')).toBe(1);
+    expect(count(chromeProps, 'model: {')).toBe(1);
+    expect(count(chromeProps, 'type: Object as PropType<ReactiveBrowseChromeModel>')).toBe(1);
+    expect(count(chromeProps, 'PropType<ReactiveBrowseModel>')).toBe(0);
+    expect(count(chromeProps, 'required: true')).toBe(1);
+    // `PropType` twice: the vue import and the one use. Any second prop would answer 3 or more.
+    expect(count(chromeSource, 'PropType')).toBe(2);
+  });
+
+  it('its single vue import names no state primitive (the chrome owns no state to create)', () => {
+    expect(chromeVueImport).toBe("import { defineComponent, type PropType } from 'vue';");
+    expect(count(chromeSource, "from 'vue'")).toBe(1);
+  });
+
+  it('it declares no ref, no computed, no reactive wrapper and no composable call', () => {
+    // Declaration-shaped needles only (G50). The chrome's header prose says `ref`, `computed` and writes
+    // `reactive(browseModel)` / `reactive()` in SENTENCES about where the wrapper is built, so every needle below
+    // carries the shape a declaration has and the prose answers 0 - except `reactive`, which the prose quotes with
+    // parentheses (a whole-file count of `reactive(` answers 3 here, all of it in the header). That claim is pinned
+    // import-shaped instead: the test above asserts the chrome's single vue import line WHOLE, and it names no
+    // `reactive`, and no assignment in this file builds a wrapper.
+    for (const needle of [
+      'ref(',
+      'computed(',
+      '= reactive(',
+      'watch(',
+      'storeToRefs(',
+      'useLayoutPanels(',
+      'useSearch(',
+      'useMenu(',
+      'useBrowseModel(',
+      'useNoteDialogs(',
+      'useNodeDialogs(',
+      'useAttachments(',
+      'useHistory(',
+      'useMarkdownEditor(',
+      'useShortcuts(',
+      'useUserStore(',
+    ]) {
+      expect(count(chromeSource, needle), needle).toBe(0);
+    }
+  });
+
+  it('it has no setup body at all', () => {
+    expect(count(chromeSource, 'setup(')).toBe(0);
+    expect(count(chromeSource, 'setup()')).toBe(0);
+  });
+
+  it('it registers exactly the tags its own template renders - and the view lost those three registrations', () => {
+    expect(chromeComponents).toBe('components: { QBtn, QDrawer, QToolbarTitle, MenuList, SearchBar },');
+    expect(count(chromeSource, "import { QBtn, QDrawer, QToolbarTitle } from 'quasar';")).toBe(1);
+    expect(count(chromeSource, "import MenuList from './MenuList.vue';")).toBe(1);
+    expect(count(chromeSource, "import SearchBar from './SearchBar.vue';")).toBe(1);
+
+    // The view registers none of them any more: the tags went with the markup (D25), and vue/no-unused-components
+    // is what catches a registration that stays behind.
+    for (const needle of [
+      'QBtn',
+      'QDrawer',
+      'QToolbarTitle',
+      "from '../components/MenuList.vue'",
+      "from '../components/SearchBar.vue'",
+    ]) {
+      expect(count(browseSource, needle), needle).toBe(0);
+    }
+  });
+
+  it('the tags it renders are the tags that moved: three q-btn, one drawer, one title, one chip, two MenuList, one SearchBar', () => {
+    expect(count(chromeTemplate, '<q-btn')).toBe(3);
+    expect(count(chromeTemplate, '<q-drawer')).toBe(1);
+    expect(count(chromeTemplate, '<q-toolbar-title')).toBe(1);
+    expect(count(chromeTemplate, '<q-chip')).toBe(1);
+    expect(count(chromeTemplate, '<MenuList')).toBe(2);
+    expect(count(chromeTemplate, '<SearchBar')).toBe(1);
+  });
+});
+
+/* ------------------------------------------------------------------ *
+ * 3. The ten names, read through the one prop: the same ten, the same bindings, one file further down.
+ * ------------------------------------------------------------------ */
+
+describe('the ten chrome names (the same ten, spelled `model.x`)', () => {
+  it('every binding is there, the same count it always had, in the `model.` spelling', () => {
+    for (const [binding, expected] of chromeBindings) {
+      expect(count(chromeTemplate, binding), binding).toBe(expected);
+    }
+  });
+
+  it('all ten are read off the model and nothing else: 13 `model.` reads, and no bare read survives in the chrome', () => {
+    // 13, not 10: `mobileMenuOpen` is read twice on the toggle line and once by the drawer's v-model, and
+    // `modelItems` is read twice because MenuList is rendered twice (D15). One name, one read site per binding.
+    expect(count(chromeTemplate, 'model.')).toBe(13);
+    for (const binding of viewBindings) {
+      expect(count(chromeTemplate, binding), binding).toBe(0);
+    }
+  });
+
+  it('the three writes are the three the wrapper test says write through - and only three', () => {
+    expect(count(chromeTemplate, 'v-model=')).toBe(2);
+    expect(count(chromeTemplate, '@click=')).toBe(3);
+    expect(count(chromeTemplate, '@click="model.mobileMenuOpen = !model.mobileMenuOpen"')).toBe(1);
+    expect(count(chromeTemplate, 'v-model="model.mobileMenuOpen"')).toBe(1);
+    expect(count(chromeTemplate, 'v-model="model.searchQuery"')).toBe(1);
+  });
+
+  it('the renderers it binds to are untouched by this step (only their CALL moved)', () => {
+    expect(count(searchBarSource, 'v-model')).toBeGreaterThan(0);
+    expect(count(searchBarSource, 'PropType<SuggestionItem[]>')).toBe(1);
+    expect(count(searchBarSource, 'PropType<(item: SuggestionItem) => string>')).toBe(1);
+    expect(count(menuListSource, 'variant')).toBeGreaterThan(0);
+    // ...and neither renderer imports the model, so the model is not a dependency they share behind the chrome's back.
+    expect(count(searchBarSource, 'useBrowseModel')).toBe(0);
+    expect(count(menuListSource, 'useBrowseModel')).toBe(0);
+  });
+});
+
+/* ------------------------------------------------------------------ *
+ * 4. What did NOT travel: state, handlers, hooks, requests (the mount order and the axios gate are untouched).
+ * ------------------------------------------------------------------ */
+
+describe('what did not come with the chrome (mount order and the axios gate are untouched)', () => {
+  it('no lifecycle hook, no Notify, no request module, no store', () => {
+    for (const needle of [
+      'Mounted',
+      'Unmounted',
+      'onMounted',
+      'Notify',
+      "from '../../api/",
+      'axios',
+      "'pinia'",
+      'Store',
+    ]) {
+      expect(count(chromeSource, needle), needle).toBe(0);
+    }
+  });
+
+  it('the mount order the view holds by CALL POSITION is unchanged - the chrome registers no hook to change it with', () => {
+    // `useShortcuts.test.ts` owns the editor < tree wiring < shortcuts pin and `useBrowseTreeWiring.test.ts` owns the
+    // wiring's own `onMounted`; this is the `2c` half of the same claim - a component that registers nothing cannot
+    // reorder what the view registers. The view-side needle is declaration-shaped: its comments name `onMounted`
+    // twice (G50) but the view has not called a hook since `P4.collapse-2a` moved the tree load out.
+    expect(count(chromeSource, 'onMounted')).toBe(0);
+    expect(count(chromeSource, 'Mounted')).toBe(0);
+    expect(count(browseSource, 'onMounted(')).toBe(0);
+    // `P4.collapse-2h`: the composition holds the three composable CALLS whose hooks decide the order, and it
+    // registers no hook of its own either - the order is still call position, now inside that file.
+    expect(count(compositionSource, 'onMounted(')).toBe(0);
+    expect(count(compositionSource, 'Mounted')).toBe(0);
+  });
+
+  it('the deep q-item icon rule stays in the view (measured reasoning, browser confirmation owed)', () => {
+    // `:deep(...)` compiles to "any descendant of an element carrying THIS file's scope id". The chrome's root div
+    // is rendered by the view's template, so it carries the view's scope id and the rule still reaches the q-icons
+    // inside the chrome - which is why this one rule stayed while `button {}` moved.
+    expect(count(browseSource, ':deep(.q-item__section--side > .q-icon)')).toBe(1);
+    expect(count(chromeSource, ':deep(')).toBe(0);
+  });
+});
+
+/* ------------------------------------------------------------------ *
+ * 5. The style rule that could match the moved markup travelled with it (G41).
+ * ------------------------------------------------------------------ */
+
+describe('the `button` rule travelled with the markup it can match (G41)', () => {
+  it('the chrome owns it once and the view owns it no more', () => {
+    // Line-anchored needle: `BrowseChrome.vue`'s own style comment quotes `button {}` (G50), so an unanchored count
+    // would answer 2 in the file that has one rule.
+    expect(count(chromeSource, '\nbutton {')).toBe(1);
+    expect(count(styleBlock(chromeSource), '\nbutton {')).toBe(1);
+    expect(count(browseSource, '\nbutton {')).toBe(0);
+    expect(count(styleBlock(browseSource), '\nbutton {')).toBe(0);
+    expect(count(chromeSource, 'font-size: 1.2rem;')).toBe(1);
+    expect(count(browseSource, 'font-size: 1.2rem;')).toBe(0);
+  });
+
+  it('the rules the view still renders markup for stayed put', () => {
+    for (const needle of ['font-size: 1.1rem;', '.full-width-input {', '.my-app-dark {', '.vditor--dark {']) {
+      expect(count(browseSource, needle), needle).toBe(1);
+    }
+    // The dead ones are left alone, not cleaned (D18): `p {}` and `.header-image` still sit in the view with
+    // nothing in this view's template for them to match.
+    expect(count(browseSource, '.header-image {')).toBe(1);
+  });
+});
+
+/* ------------------------------------------------------------------ *
+ * 6. The budget and the rung.
+ * ------------------------------------------------------------------ */
+
+describe('the budget (D20) and the rung this file can reach (G46)', () => {
+  it('BrowseChrome.vue is inside the 250-line non-test budget (D20)', () => {
+    expect(chromeSource.split('\n').length).toBeLessThanOrEqual(250);
+  });
+
+  it('the D27 lint decision is pinned where it can be audited: the override is in the config, not in the markup', () => {
+    // The chrome's three `model.x` writes are allowed by decision D27 (`vue/no-mutating-props` kept as an error,
+    // narrowed with the rule's own `shallowOnly` option). What this pin protects is WHERE that lives: one
+    // declaration-shaped read of the rule line in `eslint.config.mjs`, plus the shipped templates answering 0 for
+    // any suppression of their own. A relaxation scattered across templates is how a gate quietly disappears.
+    expect(count(eslintConfigSource, "'vue/no-mutating-props': ['error', { shallowOnly: true }],")).toBe(1);
+    expect(count(eslintConfigSource, 'D27'), 'D27').toBe(1);
+    expect(count(eslintConfigSource, 'D-17'), 'D-17').toBe(1);
+    expect(count(chromeSource, 'eslint-disable')).toBe(0);
+    expect(count(browseSource, 'eslint-disable')).toBe(0);
+    expect(count(compositionSource, 'eslint-disable')).toBe(0);
+  });
+
+  it('the rung is named, not assumed: this project has no component-mounting harness, so nothing here mounts', () => {
+    // `@vue/test-utils` (or any mount helper) answering 0 in `package.json` is the measurable form of G46's rung:
+    // a wrapper test proves props -> value, a source-shape test proves who owns which name, and only the browser
+    // answers "the drawer opened". If a harness ever lands, this pin moves with it - and the G50 test pairs with it.
+    expect(count(packageSource, 'test-utils')).toBe(0);
+  });
+});

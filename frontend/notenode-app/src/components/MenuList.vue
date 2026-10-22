@@ -48,21 +48,9 @@
 
   <!-- variant="drawer": the mobile drawer, one expansion item per group (was <MenuRenderer mode="mobile">) -->
   <q-list v-else padding>
-    <q-expansion-item
-      v-for="menu in menus"
-      :key="menu.label"
-      :icon="menu.icon"
-      :label="menu.label"
-      expand-separator
-    >
+    <q-expansion-item v-for="menu in menus" :key="menu.label" :icon="menu.icon" :label="menu.label" expand-separator>
       <q-list dense>
-        <q-item
-          v-for="item in menu.items"
-          :key="item.label"
-          v-ripple
-          clickable
-          @click="runItem(item)"
-        >
+        <q-item v-for="item in menu.items" :key="item.label" v-ripple clickable @click="runItem(item)">
           <q-item-section avatar>
             <q-icon :name="item.icon" />
           </q-item-section>
@@ -79,9 +67,9 @@
 </template>
 
 <script lang="ts">
-import { defineComponent, PropType } from 'vue'
+import { defineComponent, PropType } from 'vue';
 
-import type { MenuGroup, MenuItem } from '../models/MenuModel'
+import type { MenuGroup, MenuItem } from '../models/MenuModel';
 
 export default defineComponent({
   name: 'MenuList',
@@ -89,20 +77,20 @@ export default defineComponent({
   props: {
     variant: {
       type: String as PropType<'bar' | 'drawer'>,
-      required: true
+      required: true,
     },
     menus: {
       type: Array as PropType<MenuGroup[]>,
-      required: true
-    }
+      required: true,
+    },
   },
 
   setup() {
     const runItem = (item: MenuItem) => {
-      item.command?.()
-    }
+      item.command?.();
+    };
 
-    return { runItem }
-  }
-})
+    return { runItem };
+  },
+});
 </script>

@@ -47,14 +47,12 @@ function goBack() {
         <q-card-section>
           <div class="text-subtitle1">Signing in</div>
           <p class="q-mb-none">
-            NoteNode has no login page and no login form. The SPA asks the backend whether the
-            browser session is valid, and the backend hands the browser to Keycloak when it is
-            not. Clicking
-            <strong>Login</strong> goes to
-            <code>{{ backendUrl }}/check-auth?redirect=…</code>, that answers
-            <code>302 → /oauth2/authorization/keycloak</code>, Keycloak authenticates you, and
-            you land back in <code>/browse</code> with a session cookie. The session cookie is
-            the only credential the app reads; nothing is stored in localStorage.
+            NoteNode has no login page and no login form. The SPA asks the backend whether the browser session is valid,
+            and the backend hands the browser to Keycloak when it is not. Clicking
+            <strong>Login</strong> goes to <code>{{ backendUrl }}/check-auth?redirect=…</code>, that answers
+            <code>302 → /oauth2/authorization/keycloak</code>, Keycloak authenticates you, and you land back in
+            <code>/browse</code> with a session cookie. The session cookie is the only credential the app reads; nothing
+            is stored in localStorage.
           </p>
         </q-card-section>
         <q-card-actions>
@@ -94,18 +92,16 @@ function goBack() {
             </tbody>
           </q-markup-table>
           <p class="q-mb-none text-caption">
-            The actions above respond to <code>Alt</code>, and on macOS to <code>Cmd</code> as
-            well — which also means <code>Cmd</code> + <code>W</code> and <code>Cmd</code> +
-            <code>N</code> shadow the browser's own close-tab / new-window keys (a known rough
-            edge, untouched in P3).
+            The actions above respond to <code>Alt</code>, and on macOS to <code>Cmd</code> as well — which also means
+            <code>Cmd</code> + <code>W</code> and <code>Cmd</code> + <code>N</code> shadow the browser's own close-tab /
+            new-window keys (a known rough edge, untouched in P3).
           </p>
           <p class="q-mb-none text-caption">
             The Edit menu's "Cut Note / Copy Note / Paste Note" entries are bound to
-            <code>Alt</code> + <code>X</code> / <code>C</code> / <code>V</code> and they only write
-            to the browser console: app-level note cut / copy / paste is not implemented.
-            <code>Cmd</code> + <code>X</code> / <code>C</code> / <code>V</code> and
-            <code>Ctrl</code> + the same letters are deliberately not intercepted by the app, so
-            they cut, copy and paste text inside the editor as you would expect.
+            <code>Alt</code> + <code>X</code> / <code>C</code> / <code>V</code> and they only write to the browser
+            console: app-level note cut / copy / paste is not implemented. <code>Cmd</code> + <code>X</code> /
+            <code>C</code> / <code>V</code> and <code>Ctrl</code> + the same letters are deliberately not intercepted by
+            the app, so they cut, copy and paste text inside the editor as you would expect.
           </p>
         </q-card-section>
       </q-card>
@@ -114,9 +110,8 @@ function goBack() {
         <q-card-section>
           <div class="text-subtitle1">Markdown blocks the editor renders</div>
           <p>
-            The editor is <strong>Vditor</strong>. Everything below is a fenced code block whose
-            opening fence names the renderer, i.e. three backticks, the language word, the body,
-            then three backticks.
+            The editor is <strong>Vditor</strong>. Everything below is a fenced code block whose opening fence names the
+            renderer, i.e. three backticks, the language word, the body, then three backticks.
           </p>
           <q-markup-table flat dense>
             <thead>
@@ -145,8 +140,8 @@ function goBack() {
             </tbody>
           </q-markup-table>
           <p class="q-mb-none text-caption">
-            Those renderers are loaded by Vditor from its default CDN, so they need internet
-            access today. Vendoring them (offline / intranet use) is phase P7.1 of
+            Those renderers are loaded by Vditor from its default CDN, so they need internet access today. Vendoring
+            them (offline / intranet use) is phase P7.1 of
             <code>docs/MASTER_PLAN.md</code>.
           </p>
         </q-card-section>
@@ -157,9 +152,10 @@ function goBack() {
           <div class="text-subtitle1">Not built yet</div>
           <ul class="q-mb-none">
             <li>The assistant panel (the lightbulb button) shows a placeholder — there is no AI behind it.</li>
-            <li>Cut / copy / paste of a note as an app feature (the menu entries and the
-              <code>Alt</code> shortcuts exist but only log; a real implementation needs clipboard
-              + move semantics and belongs to P5 / P8).</li>
+            <li>
+              Cut / copy / paste of a note as an app feature (the menu entries and the <code>Alt</code> shortcuts exist
+              but only log; a real implementation needs clipboard + move semantics and belongs to P5 / P8).
+            </li>
             <li>Export / import, tags, autosave, history diff view — parked in P8.</li>
           </ul>
         </q-card-section>
@@ -169,12 +165,11 @@ function goBack() {
         <q-card-section>
           <div class="text-subtitle1">More documentation</div>
           <p class="q-mb-none">
-            The repository README carries the long Markdown tour (KaTeX, Mermaid, Graphviz
-            examples) and <code>docs/</code> holds the setup notes, the baseline smoke checklists
-            and the phased plan:
+            The repository README carries the long Markdown tour (KaTeX, Mermaid, Graphviz examples) and
+            <code>docs/</code> holds the setup notes, the baseline smoke checklists and the phased plan:
             <a href="https://github.com/boucaron/NoteNode" target="_blank" rel="noopener">
-              github.com/boucaron/NoteNode
-            </a>.
+              github.com/boucaron/NoteNode </a
+            >.
           </p>
         </q-card-section>
       </q-card>

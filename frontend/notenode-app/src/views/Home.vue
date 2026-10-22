@@ -34,32 +34,13 @@ function goHelp() {
       </q-card-section>
 
       <q-card-section class="column items-center">
-        <img
-          src="../assets/images/ebfd04a6-a6a1-4ffd-a84b-a7a76ec881f9.jpg"
-          class="login-image"
-        />
+        <img src="../assets/images/ebfd04a6-a6a1-4ffd-a84b-a7a76ec881f9.jpg" class="login-image" />
 
-        <p class="q-mt-md">
-          This is a simple app where you can edit, preview, and export markdown
-          content.
-        </p>
+        <p class="q-mt-md">This is a simple app where you can edit, preview, and export markdown content.</p>
 
-        <q-btn
-          class="q-mt-md"
-          label="Login"
-          icon="login"
-          color="primary"
-          @click="goLogin"
-        />
+        <q-btn class="q-mt-md" label="Login" icon="login" color="primary" @click="goLogin" />
 
-        <q-btn
-          class="q-mt-sm"
-          label="Help"
-          icon="help"
-          color="secondary"
-          flat
-          @click="goHelp"
-        />
+        <q-btn class="q-mt-sm" label="Help" icon="help" color="secondary" flat @click="goHelp" />
       </q-card-section>
     </q-card>
   </div>

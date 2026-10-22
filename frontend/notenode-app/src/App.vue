@@ -1,12 +1,9 @@
 <template>
   <q-layout view="hHh lpR fFf">
-
     <!-- Main page content -->
     <q-page-container class="column">
-
       <!-- router-view will render your page (home, notes, etc.) -->
       <router-view class="fit" />
-
     </q-page-container>
 
     <!-- P3.1 (decision D7): the footer is deleted, not restored.
@@ -19,10 +16,10 @@
 </template>
 
 <script lang="ts">
-import { defineComponent } from "vue";
+import { defineComponent } from 'vue';
 
 export default defineComponent({
-  name: "App",
+  name: 'App',
 });
 </script>
 
@@ -32,7 +29,8 @@ export default defineComponent({
   font-size: var(--app-font-size);
 }
 /* 1️⃣ Global root */
-html, body {
+html,
+body {
   height: 100%;
   margin: 0;
   overflow: hidden; /* 🚨 remove global scroll */
@@ -72,4 +70,42 @@ html, body {
   overflow-y: auto; /* scroll only inside main content */
 }
 
+/* 6️⃣ The assistant placeholder (D-4, found by the P4.2 browser pass and reported as "white on white").
+   It used to carry Quasar's near-white background utility class (measured in the built CSS as
+   `background:#f5f5f5 !important`) while its two <p> tags carried no colour of their own - so their colour
+   came from the mode, and Quasar's dark mode says `body.body--dark { color: #fff }`. Dark mode therefore
+   rendered white text on a near-white panel.
+   The panel now declares BOTH sides of the contrast, once, in both modes. Here rather than inside each
+   layout component's own <style scoped>: both layouts render the same placeholder, and two scoped copies
+   are two rules that can drift apart - the exact mistake P3.1 removed with MenuList. This block is NOT
+   scoped, which is also why it can key on the class Quasar's Dark plugin puts on <body>; the day/night
+   rules that sit inside Browse.vue's scoped block cannot match the document element at all. */
+.assistant-panel {
+  background: #f5f5f5;
+  color: #1d1d1d; /* Quasar's own dark surface colour, used as the light-mode text colour */
+}
+
+body.body--dark .assistant-panel {
+  background: #1d1d1d; /* --q-dark */
+  color: #f5f5f5;
+}
+
+/* 7️⃣ A selected tree node (D-9, reported by the user as "the selection is no more visible").
+   The root cause was the prop shape (see the comment on `selectedKey` in Browse.vue), and fixing that makes
+   Quasar mark the node selected again - but Quasar's own cue for a selected QTree node is only a label
+   colour change (`.text-primary` on the header content), which is a mid-blue on a dark panel and nothing
+   at all on a leaf row you are scanning for. So the row itself gets a marker here: the same reason the
+   assistant panel is declared once and unscoped - both layouts render this tree, and two scoped copies
+   would be two rules that drift. `box-shadow` is used instead of `outline` because Quasar sets `outline:0`
+   on `.q-tree__node-header` and owns the focus ring through `.q-focus-helper`.
+   CSS is invisible to typecheck / lint / build / format and to the backend capture pair, so the proof this
+   landed is the two rule pairs verbatim in dist/assets/index-*.css, plus the user's browser check. */
+.q-tree__node--selected > .q-tree__node-header {
+  background: rgba(25, 118, 210, 0.14);
+  box-shadow: inset 3px 0 0 var(--q-primary);
+}
+
+body.body--dark .q-tree__node--selected > .q-tree__node-header {
+  background: rgba(125, 200, 255, 0.16);
+}
 </style>

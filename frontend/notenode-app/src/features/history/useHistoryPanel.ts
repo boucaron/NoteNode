@@ -1,0 +1,199 @@
+import { ref, type Ref } from 'vue';
+import type { QTableColumn } from 'quasar';
+
+import { NoteService } from '../../api/endpoints/noteService';
+import type { Note } from '../../models/Note';
+import type { NoteHistory } from '../../models/NodeHistory';
+import type { HistoryPreview } from './useHistoryPreview';
+
+/**
+ * P4.7 (docs/P4-PLAN.md §E.1's `P4.7` row) — the state and the request `HistoryDialog.vue` owned in its own
+ * `setup()`: the history rows, the one table column, the selection the preview renders from, the dialog's own
+ * network-error pair, and `GET /api/notesHistory/{id}`. `./useHistoryPreview.ts` owns the preview editor this
+ * file writes into; `HistoryDialog.vue` keeps its template, its props and — deliberately — the `P4.fix-1`
+ * `{ deep: true }` selection watcher that closed D-2. Nothing was redesigned: same `console` lines, same order
+ * of writes, same two `setTimeout` delays (100 ms for the preview build, 300 ms for "show the last entry").
+ *
+ * **The one request change (the reason this step is the axios gate's last one).** The call used to be
+ * `axios.get('/api/notesHistory/' + selectedNote.value[0].id)`. It is now
+ * `NoteService.notesHistory(selectedNote.value[0].id)` on the shared `src/api/client.ts` (decision D16, G44):
+ *  - the path is prefix-free in the service, because the client joins `baseURL: '/api'` — keeping the prefix
+ *    would request `/api/api/notesHistory/…`, the trap `client.test.ts` documents and composes;
+ *  - the service unwraps the envelope (`res.data || []`), so the handler reads the array directly instead of
+ *    `response.data` — the same pair `P4.5` recorded for the note writes;
+ *  - the dialog TEXT keeps the prefix: `'URL was = ' + url + ' error = ' + error` is what the user reads, and
+ *    `url` below is that text, not a request (G27/G44). `client.test.ts` counts it as a non-request literal.
+ *
+ * **What is NOT changed** (pinned as shipped, the repo's rule for a move): the read of
+ * `selectedNote.value[0].id` is unguarded here because the guard is upstream — `./useHistory.ts`'s `showHistory`
+ * is what lets this dialog open at all (nothing selected, or more than one row selected, and the dialog never
+ * opens). `docs/baseline/smoke-ui.md` step 12 and `P4.5a`'s row are the record of why that pairing exists.
+ */
+export interface HistoryPanelDeps {
+  /** The dialog's `selectedNote` prop (`toRef` of it in `HistoryDialog.vue`): the ONE row whose history is
+   *  listed. `Browse.vue` hands it straight from `storeToRefs(notesStore)`. */
+  selectedNote: Ref<Note[]>;
+  /** The preview editor (`./useHistoryPreview.ts`): built after the dialog is up, written to on every pick. */
+  preview: HistoryPreview;
+}
+
+export function useHistoryPanel(deps: HistoryPanelDeps) {
+  const { selectedNote, preview } = deps;
+
+  /** `HistoryDialog`'s `noteHistoryColumns`, body unchanged: one sortable `createDate` column, and the cell is
+   *  rendered by the dialog's own `body-cell-createDate` slot (`formatShortDate`). */
+  const noteHistoryColumns = ref<QTableColumn[]>([
+    {
+      name: 'createDate',
+      label: 'Created At',
+      field: (row: NoteHistory) => row.createDate,
+      align: 'left',
+      sortable: true,
+    },
+  ]);
+
+  /** `HistoryDialog`'s `selectedHistoryEntry` — the ONE selection state of the history table
+   *  (`selection="single"`, `row-key="id"`, and since D-13 bound as `:selected` + `@update:selected`). The
+   *  `P4.fix-1` `{ deep: true }` watcher in the dialog watches THIS ref, and after D-13 it is also the single
+   *  place both click routes write. */
+  const selectedHistoryEntry = ref<NoteHistory[]>([]); // Object to store selected note history key
+  const historyEntries = ref<NoteHistory[]>([]);
+
+  const networkErrorDialogVisible = ref(false);
+  const networkErrorDialogMessage = ref('');
+
+  // NETWORK ERROR
+  const showNetworkErrorDialog = (msg?: string) => {
+    if (msg) networkErrorDialogMessage.value = msg;
+    networkErrorDialogVisible.value = true;
+  };
+
+  /**
+   * `HistoryDialog`'s `showHistory()`, renamed here to `loadHistory()` because `./useHistory.ts` owns the other
+   * `showHistory` — the one that decides whether the dialog may open at all. Same body, same two timers: the
+   * preview is rebuilt 100 ms after the request starts (the dialog needs to be mounted for Vditor to find its
+   * container) and the newest entry is put in the preview 300 ms later, which is the reading the user sees.
+   */
+  const loadHistory = () => {
+    console.log('selectedNote = ' + JSON.stringify(selectedNote.value[0]));
+    historyEntries.value = [];
+
+    // Not a request: the text of the network-error dialog (`client.test.ts` counts it as the one non-request
+    // URL in this feature). The request itself is `/notesHistory/{id}` on the shared client (P4.0e, D16/G44).
+    const url = '/api/notesHistory/' + selectedNote.value[0].id;
+
+    NoteService.notesHistory(selectedNote.value[0].id)
+      .then(function (response) {
+        // handle success
+        console.log(response);
+        console.log('Success');
+        if (response !== null && response !== undefined) {
+          // Update note history data — `NoteService.notesHistory` already unwrapped the envelope (P4.5's pair of
+          // changes), and it answers `[]` for an id with no history, which is what axios' `response.data` did.
+          historyEntries.value = response;
+
+          // Select the first entry and update the vditor history instance
+          const lastEntry = historyEntries.value.length > 0 ? historyEntries.value[0] : undefined;
+          if (lastEntry !== undefined) {
+            setTimeout(() => {
+              if (lastEntry) {
+                console.log('Set content of the history on the last instance');
+                preview.setPreviewContent(lastEntry.content);
+                preview.updateDarkMode();
+              }
+            }, 300);
+          }
+        }
+      })
+      .catch(function (error) {
+        // handle error
+        console.error('Error ' + error);
+        networkErrorDialogMessage.value = 'URL was = ' + url + ' error = ' + error;
+        showNetworkErrorDialog();
+      })
+      .finally(function () {
+        // always executed
+      });
+
+    setTimeout(function () {
+      // Re-initialize VDitor after the dialog is shown
+      preview.mountHistoryPreview();
+    }, 100);
+  };
+
+  /* ------------------------------------------------------------------ *
+   * D-13 (docs/P4-LOG.md §4's defect list, user report 2026-10-19): a row click in the HISTORY table used to
+   * write the preview only. QTable emits `rowClick` and never touches the selection of its own (measured twice:
+   * `QTable.js:553-557` is an emit only, and the §F.6 probe case G — `onRowClick` supplied -> `cursor-pointer`
+   * rises and NOTHING is marked), so clicking a history row changed the preview and left that row UN-TICKED —
+   * which is what the user reported as "the selection checkbox should be always enabled": the box was never
+   * disabled (`use-field.js:118` derives `editable` from `disable`/`readonly`, and `QTable.js:532` passes
+   * NEITHER to the box it renders; the §F.6 probe finds no ` disabled` / `aria-disabled` in any state), it was
+   * simply never reached by the path the user was clicking. The fix is the selection write, not a CSS change.
+   *
+   * THE RULE THIS INSTALLS: in this dialog every click route — the row or its checkbox — ends with THAT row
+   * being the selection, single selection, exactly one tick. `selectedHistoryEntry` is the only selection state
+   * and both routes write it, so the two routes are one path (the `P4.fix-1` convergence, extended to the row).
+   *
+   * RUNG (G46): "writing this ref makes the tick render" is a props -> rendered-DOM claim and it was measured
+   * with §F.6 (`logs/p47_d13_probe.txt` case B/C): `selected=[row]` renders 1 `q-checkbox__inner--truthy`,
+   * `aria-checked="true"` and `<tr class="selected cursor-pointer">`, matched by ROW KEY, not object identity.
+   * What the probe cannot show is a click causing the write — that is a unit test (below) plus the browser check.
+   * ------------------------------------------------------------------ */
+
+  /** The ONE write both click routes converge on. The selection write is the new half; the preview write is the
+   *  shipped one, kept in place so a row click still updates the preview synchronously instead of depending on
+   *  the dialog's watcher flush. That watcher then fires on this very write and applies the same content again
+   *  (plus `updateDarkMode`) — the same string twice into the same preview, recorded rather than optimised away
+   *  (D18: a fix commit fixes one thing). */
+  const selectHistoryRow = (row: NoteHistory) => {
+    // Single selection: replacing the array IS the tick, and it is also the un-tick of whatever was ticked.
+    selectedHistoryEntry.value = [row];
+
+    // Update content
+    preview.setPreviewContent(row.content);
+  };
+
+  /** `HistoryDialog`'s `onRowHistorySelect`, log lines unchanged, plus D-13's selection write. */
+  const onRowHistorySelect = (_evt: Event, row: NoteHistory, index: number) => {
+    console.log('onRowHistorySelect row =', row, 'index =', index);
+
+    console.log('onRowHistorySelect = ' + JSON.stringify(row));
+
+    selectHistoryRow(row);
+  };
+
+  /** D-13's checkbox half, and the reason the dialog stopped using `v-model:selected`: writing the payload
+   *  straight onto the ref was what made QTable's own un-toggle (clicking the already-ticked row emits `[]` —
+   *  `table-row-selection.js` `updateSelection`, single selection: `added ? rows : []`) reach the table as "no
+   *  row is selected". Here the selection is a PICKER, not a multi-select, so an empty payload re-asserts the
+   *  row that was just clicked instead of emptying the table. That is a deliberate deviation from the NOTES
+   *  table's rule, where an empty payload IS an un-tick and must stay one (`P4.5a`, D-5: a guard there would ask
+   *  the user to discard their edits in order to deselect). The binding shape is the one both notes tables
+   *  already use: `:selected` + `@update:selected` (`DesktopLayout.vue` / `MobileLayout.vue`). */
+  const onHistorySelected = (selection: readonly NoteHistory[]) => {
+    const row =
+      selection.length > 0
+        ? selection[selection.length - 1]
+        : selectedHistoryEntry.value[selectedHistoryEntry.value.length - 1];
+
+    if (row === undefined) {
+      // Nothing was selected before and nothing is proposed: there is no row to select, and inventing one is
+      // not this dialog's business (D21's rule: make the path coherent, do not invent user-facing behaviour).
+      return;
+    }
+
+    selectHistoryRow(row);
+  };
+
+  return {
+    networkErrorDialogVisible,
+    networkErrorDialogMessage,
+    historyEntries,
+    noteHistoryColumns,
+    selectedHistoryEntry,
+    loadHistory,
+    onRowHistorySelect,
+    onHistorySelected,
+  };
+}

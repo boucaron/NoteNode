@@ -1,0 +1,238 @@
+import { ref } from 'vue';
+
+import { NoteService } from '../../api/endpoints/noteService';
+import type { Note } from '../../models/Note';
+import { useNotesStore } from '../../stores/notesStore';
+import { useTreeStore } from '../../stores/treeStore';
+import type { NoteEditorPort } from './noteEditorPort';
+import type { UnsavedChangesGuard } from './useUnsavedChangesGuard';
+
+/**
+ * P4.5b (decision **D23**, docs/P4-PLAN.md §B) — the half of `useNoteDialogs` that EDITS the note row the table
+ * already has: the Rename note dialog and the Move note dialog. The cut follows the P4.4d shape again: the file
+ * had grown to 393 lines, past the <= 250 budget for a non-test source file, and **D23** answered with SPLIT
+ * rather than an exception accepted by name (the same answer **D22** gave for `treeOps.ts`). The halves are
+ * chosen by what they do to the row, not by size: this half patches a row that already exists
+ * (`notesStore.patchRow`, and for the move `note.parentNotenodeId` plus `findAndSelectNode`, which re-opens the
+ * moved note through the row path). The half that ADDS or REMOVES a row and re-writes the editor is
+ * `./useNoteNewAndDeleteDialogs.ts`. `./useNoteDialogs.ts` stays the one entry point `Browse.vue` calls.
+ *
+ * The bodies are `P4.5`'s, moved as they were — same `alert()` copy, same `console` lines, same empty-title
+ * checks, same order of `notesStore` writes — and they carry their own `P4.4` / `P4.5` inline comments with
+ * them. The two deviations `P4.5` named (the three note-write requests going onto `NoteService` on the shared
+ * client, and each handler reading the note it acts on once through the editor port) are written out in full in
+ * `./useNoteDialogs.ts`. `confirmMoveNote` is the exception to that editor-port rule — its original check was on
+ * `currentNote` alone (no editor check), so it keeps reading `editor.currentNote.value` and nothing else — and it
+ * lives here, so the exception is named where the handler is.
+ *
+ * Quirks pinned here, not fixed (`P4` is behaviour-preserving, docs/P4-PLAN.md §C — the tests assert the quirk,
+ * not the wish): the rename patches the row with the **editor** baseline, not the stored one ("we can rename
+ * before saving"); a rename whose row is gone logs it and invents nothing; the Move opener is the only one in
+ * the note area that runs inside the shared guard (and Cancel therefore means the dialog never opened);
+ * `confirmMoveNote` checks the NOTE only and never the editor; a Move with no node picked alerts and its dialog
+ * still closes, because the close is the tail of the handler.
+ *
+ * `NoteRenameAndMoveDeps` repeats the shape of `NoteDialogDeps` instead of importing it, so the arrows run one
+ * way (composer to half) and each half can be read, typed and tested on its own. The guard is here because
+ * `handleMoveNote` is the guarded opener; the New / Delete half does not take it at all, which is the proof that
+ * creating or deleting a note is never discarded by an unsaved-changes dialog.
+ */
+
+export interface NoteRenameAndMoveDeps {
+  /** `useUnsavedChangesGuard()`'s `guard` — `handleMoveNote` raised this dialog by hand until now. */
+  guard: UnsavedChangesGuard;
+  /** The tree: the Move dialog's picked node (`moveTargetNode`). It already lives in `treeStore` (`P4.4`), so
+   *  the dialog asks the store rather than holding a copy — that is what closed **D-1**. */
+  treeStore: ReturnType<typeof useTreeStore>;
+  /** The notes table's rows and selection (`P4.4`). Row writes stay here because this is where the request
+   *  that answers them is awaited; the store itself keeps no requests. */
+  notesStore: ReturnType<typeof useNotesStore>;
+  /** Everything the handlers need from the editor: `src/features/note/noteEditorPort.ts`. */
+  editor: NoteEditorPort;
+  /** `Browse.vue`'s helper: load a node's notes, then open one of its notes through the row path. Used by
+   *  the move path (`P4.7` is the other owner of it — the history and attachment jumps use the same two
+   *  steps). */
+  findAndSelectNode: (nodeKey: string, noteKey: string) => void | Promise<void>;
+  /** The "a request failed" dialog, still owned by `Browse.vue`: `networkErrorDialogMessage` +
+   *  `networkErrorDialogVisible`, via `showNetworkErrorDialog(message)`. */
+  showNetworkError: (message: string) => void;
+}
+
+export function useNoteRenameAndMoveDialogs(deps: NoteRenameAndMoveDeps) {
+  const { guard, treeStore, notesStore, editor, findAndSelectNode, showNetworkError } = deps;
+
+  const renameNoteDialogVisible = ref(false);
+  const renameNoteInput = ref('');
+
+  const moveNoteDialogVisible = ref(false);
+
+  /* ------------------------------------------------------------------ *
+   * Rename note
+   * ------------------------------------------------------------------ */
+
+  const handleRenameNote = () => {
+    console.log('Rename action triggered!');
+
+    const note = editor.openNote();
+
+    if (note) {
+      // Set the rename input to the current title and show the rename dialog
+      renameNoteInput.value = note.title;
+      renameNoteDialogVisible.value = true;
+    }
+  };
+
+  const confirmNoteRename = (newTitle: string) => {
+    renameNoteInput.value = newTitle;
+    console.log('Rename confirmed:', renameNoteInput.value);
+
+    if (!renameNoteInput.value.trim()) {
+      alert('The title cannot be empty!');
+      renameNoteDialogVisible.value = false;
+      return;
+    }
+
+    const note = editor.openNote();
+
+    if (note) {
+      // Not a request: this is the text of the network-error dialog. The request is `NoteService.renameNote`
+      // below, on the shared client, which writes the same path without the prefix (G44).
+      const url = '/api/notes/' + note.id + '/rename'; // /notes/{noteId}/rename
+
+      NoteService.renameNote(note.id, renameNoteInput.value)
+        .then(function (response) {
+          // handle success
+          console.log(response);
+          console.log('Success');
+          renameNoteDialogVisible.value = false;
+          if (response !== null && response !== undefined) {
+            const patched: Note = {
+              id: note.id,
+              title: renameNoteInput.value,
+              content: editor.contentBaseline.value, // we can rename before saving
+              createDate: note.createDate,
+              parentNotenodeId: note.parentNotenodeId,
+              active: note.active,
+            };
+
+            if (!notesStore.patchRow(note.id, patched)) {
+              console.error('After save - cannot find the row in the list to update...');
+            }
+          }
+        })
+        .catch(function (error) {
+          renameNoteDialogVisible.value = false;
+          // handle error
+          console.error('Error ' + error);
+          showNetworkError('URL was = ' + url + ' error = ' + error);
+        })
+        .finally(function () {
+          // always executed
+        });
+    }
+  };
+
+  const cancelNoteRename = () => {
+    console.log('Rename canceled');
+    renameNoteDialogVisible.value = false;
+  };
+
+  /* ------------------------------------------------------------------ *
+   * Move note
+   * ------------------------------------------------------------------ */
+
+  const handleMoveNote = () => {
+    console.log('Move action triggered!');
+
+    // P4.4: the picked node lives on the tree store now, so it is cleared here — one place — instead of
+    // relying on a dialog-local collection that kept whatever the last move had picked. The dialog opens
+    // with nothing selected, which is what the user saw before too (the array-shaped key marked nothing).
+    treeStore.selectMoveTarget(null);
+
+    // P4.5: the `Unsaved Changes / Discard` dialog this wrote out by hand is the shared guard. The action it
+    // guards is unchanged: the Move dialog opens only when a note is on screen to move.
+    guard(() => {
+      if (editor.openNote()) {
+        moveNoteDialogVisible.value = true;
+      }
+    });
+  };
+
+  const confirmMoveNote = () => {
+    console.log('ConfirmMoveNote triggered !');
+
+    const currentNote = editor.currentNote.value;
+
+    if (currentNote !== null && currentNote !== undefined) {
+      // `treeStore.moveTargetNode` is a node read out of the one tree index, so the node this moves the note
+      // onto is a node the tree still has (D-1). The alert is unchanged.
+      const newParentId = treeStore.moveTargetNode?.data.id;
+
+      if (!newParentId) {
+        alert('Please select a node on which to move !');
+        return;
+      }
+
+      console.log('Moving currentNote id = ' + currentNote.id + ' parent Id = ' + currentNote.parentNotenodeId);
+      console.log(' --> to moveNoteNodeSelected = ' + newParentId);
+
+      // Not a request: dialog text, as in `confirmNoteRename` above.
+      const url = '/api/notes/' + currentNote.id + '/move/' + newParentId;
+
+      NoteService.moveNote(currentNote.id, newParentId)
+        .then(function (response) {
+          console.log('Move success:', response);
+
+          moveNoteDialogVisible.value = false;
+
+          if (response !== null && response !== undefined) {
+            // update local state
+            const note = notesStore.findRow(currentNote.id);
+
+            if (note) {
+              note.parentNotenodeId = newParentId;
+
+              if (note.id !== null) {
+                // Select the parentNode in the UI and the moved note
+                findAndSelectNode(newParentId, note.id);
+              } else {
+                console.error('note.id is null');
+              }
+            } else {
+              console.error('After move - cannot find note in list to update...');
+            }
+          }
+        })
+        .catch(function (error) {
+          moveNoteDialogVisible.value = false;
+
+          console.error('Move error:', error);
+
+          showNetworkError('URL was = ' + url + ' error = ' + error);
+        })
+        .finally(function () {
+          // optional cleanup
+        });
+    }
+
+    moveNoteDialogVisible.value = false;
+  };
+
+  const cancelMoveNote = () => {
+    console.log('MoveNote canceled');
+    moveNoteDialogVisible.value = false;
+  };
+
+  return {
+    renameNoteDialogVisible,
+    renameNoteInput,
+    handleRenameNote,
+    confirmNoteRename,
+    cancelNoteRename,
+
+    moveNoteDialogVisible,
+    handleMoveNote,
+    confirmMoveNote,
+    cancelMoveNote,
+  };
+}

@@ -1,17 +1,11 @@
 <template>
   <q-dialog v-model="model">
     <q-card style="width: 400px; max-width: 90vw">
-      <q-card-section class="text-h6">
-        About NoteNode
-      </q-card-section>
+      <q-card-section class="text-h6"> About NoteNode </q-card-section>
 
       <q-card-section>
         <div class="text-center">
-          <img
-            alt="NoteNode Logo"
-            src="../assets/images/ebfd04a6-a6a1-4ffd-a84b-a7a76ec881f9.jpg"
-            class="about-logo"
-          />
+          <img alt="NoteNode Logo" src="../assets/images/ebfd04a6-a6a1-4ffd-a84b-a7a76ec881f9.jpg" class="about-logo" />
         </div>
         <p>User: {{ user }}</p>
         <p><strong>NoteNode</strong> is an advanced note-taking application.</p>
@@ -27,39 +21,36 @@
 </template>
 
 <script lang="ts">
-    import { defineComponent, computed } from 'vue'
+import { defineComponent, computed } from 'vue';
 
-    export default defineComponent({
-    name: 'AboutDialog',
+export default defineComponent({
+  name: 'AboutDialog',
 
-    props: {
-        modelValue: { type: Boolean, required: true },
-        user: { type: String, required: true }
-    },
+  props: {
+    modelValue: { type: Boolean, required: true },
+    user: { type: String, required: true },
+  },
 
-    emits: ['update:modelValue'],
+  emits: ['update:modelValue'],
 
-    setup(props, { emit }) {
-        const model = computed({
-        get: () => props.modelValue,
-        set: (v: boolean) => emit('update:modelValue', v)
-        })
+  setup(props, { emit }) {
+    const model = computed({
+      get: () => props.modelValue,
+      set: (v: boolean) => emit('update:modelValue', v),
+    });
 
-        return { model }
-    }
-    })
+    return { model };
+  },
+});
 </script>
 
-
 <style scoped>
-  /* Scoped CSS for Home Page */
+/* Scoped CSS for Home Page */
 
-
-    .about-logo {
-        width: 360px;      /* Set the desired width */
-        height: auto;      /* Maintain aspect ratio */
-        display: block;    /* Prevent any inline display issues */
-        margin-bottom: 16px; /* Optional: Add some margin below the image */
-    }
-
+.about-logo {
+  width: 360px; /* Set the desired width */
+  height: auto; /* Maintain aspect ratio */
+  display: block; /* Prevent any inline display issues */
+  margin-bottom: 16px; /* Optional: Add some margin below the image */
+}
 </style>

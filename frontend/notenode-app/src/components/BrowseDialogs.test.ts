@@ -1,0 +1,509 @@
+import { describe, expect, it } from 'vitest';
+
+/*
+ * P4.collapse-2d + 2e + 2f (docs/P4-PLAN.md sec E.1 "final, parts 2b+", the `2d`+`2e`+`2f` batch, decision D-17) -
+ * the three dialog components, driven. ONE file, THREE describes: one per component, because the ruling this batch
+ * exists to record is a claim about each component's OWN surface (15 / 11 / 14), not about "the dialogs" in general.
+ * A fourth describe states the D-17 boundary once for all three.
+ *
+ * Why a move this big needs its own file: a move of this shape is invisible to every gate. Typecheck, lint, build,
+ * format:check and the backend capture pair all stay green if the Move dialog quietly loses `@selected`, if the
+ * Rename dialog's title arrives empty because an alias died on the way, if the Attachments dialog's selection
+ * `v-model` stops writing, or if a component re-declares a name it was handed instead of reading it off its prop.
+ * The four leaf dialogs' own test files cannot see any of that: they drive the leaf components, not the wiring above
+ * them. So the SHAPE of the move is pinned here, from the source text of the five files it touched: the view that
+ * lost the markup and gained three tags, the three components that gained the markup, the boundary file that lists
+ * what each component may read, and the chrome facade that must NOT grow.
+ *
+ * THE RUNG, said out loud (G46): every assertion below is source-shape (G50) - import-shaped, declaration-shaped and
+ * binding-shaped needles, counted with `split` (G48). This file proves WHICH FILE OWNS WHICH NAME, that each new
+ * component creates nothing, and that each prop is exactly as wide as the markup that reads it. It CANNOT prove a
+ * mounted component renders and reacts: this project mounts nothing (`vitest.config.ts` runs `environment: 'node'`,
+ * no `@vue/test-utils` - its absence counted in `BrowseChrome.test.ts`). That half is carried by the browser check
+ * this batch asks for BEFORE any of its commits exist, and by Stage 6's per-step walk.
+ *
+ * GOTCHA G50 governs every count here and this batch is the worst case for it yet: three new files whose headers
+ * discuss the bindings they render and the openers they must not see, and a view whose comments name dialogs it no
+ * longer imports. So: every binding count is taken on a `<template>` slice (never a whole file); every import and
+ * registration count uses a declaration-shaped needle (`import AboutDialog from`, `components: {`) prose cannot
+ * produce by accident; and the three component headers plus the view's comments were written WITHOUT the needles this
+ * file counts - the `useBrowseModel.ts` lesson `2c` recorded (the comment moved, the needles stayed).
+ */
+
+const count = (source: string, needle: string) => source.split(needle).length - 1;
+
+/** G36, said out loud because this batch is the one that tripped it: the Stage-6 axios gate greps all of `src` for
+ *  the axios import statement (docs/P4-PLAN.md sec E.2), and a needle list in a test file that SPELLS that
+ *  statement answers the gate 5 instead of 2 - the assertion would be matched by the very file written to make it.
+ *  So the two import-shaped needles below are built from pieces, exactly as `src/api/client.test.ts` (its
+ *  `AXIOS_IMPORT_TEXT` / `CLIENT_IMPORT_TEXT`) and `useAttachments.test.ts` build theirs. Same text counted, fewer
+ *  files found. */
+const AXIOS_FROM = ['from', "'axios'"].join(' ');
+const QUASAR_FROM = ['from', "'quasar'"].join(' ');
+
+/** A file's `<template> ... </template>` block only: a binding count is markup, not prose about markup (G50). */
+const templateBlock = (source: string) => source.slice(source.indexOf('<template>'), source.indexOf('</template>'));
+
+/** A `props: { ... }` block read whole - one prop or many, the block answers, not a wish. */
+const propsBlock = (source: string) => source.slice(source.indexOf('props: {'), source.indexOf('\n  },'));
+
+/** A `components: { ... }` registration line read whole: nothing registered extra, nothing dropped. */
+const componentsLine = (source: string) => source.slice(source.indexOf('components: {'), source.indexOf('},') + 2);
+
+/** The names that OPEN something: the seven the caller destructures (four note, three node) plus the four the rest
+ *  of the page opens with. They are wiring, not markup, and the rule this batch rules - inherited by `2h` - is that
+ *  none of them reaches a RENDERER. Measured counts, spelled WITH their indent: the composition holds one
+ *  destructure line per opener plus one menu thunk per opener, and the dialog half names its own seven TWICE - its
+ *  destructure of the four owners plus the bundle it hands back - because handing them back IS the design its own
+ *  header names, and `2h`'s whole point is that the CALLER keeps them (`useShortcuts.test.ts` now reads them there).
+ *  Its own comments stay free of the needles the tests below count. */
+const OPENERS = [
+  'handleNewNote',
+  'handleRenameNote',
+  'handleDeleteNote',
+  'handleMoveNote',
+  'handleNewNode',
+  'handleRenameNode',
+  'handleDeleteNode',
+  'handleHistory',
+  'showAttachmentDialog',
+  'showAboutDialog',
+  'showNetworkErrorDialog',
+];
+
+/** A member line of a multi-line destructure or return bundle, spelled WITH its four-space indent and its newline
+ *  anchor (G54, re-tripped by `2h`): the shorter two-space spelling is a SUBSTRING of the four-space line, so it
+ *  answers 3 where the honest answer is 1 and it cannot tell a destructure from a literal. A needle that is a
+ *  substring proves nothing, so the indent is named. */
+const memberLine = (name: string) => `\n    ${name},`;
+
+/** One `const NAME = ... ({ ... });` literal read as a SLICE. G52: BOTH anchors THROW - a `-1` that returned an
+ *  empty slice would answer 0 for every length below and make a broken anchor look like a green run. The SLICE and
+ *  not the whole file: a member name also appears in the destructure that feeds the literal, so a whole-file count
+ *  of one member answers 4 (`renameNoteDialogVisible`) or 2 (`historyDialogVisible`) and proves nothing - measured,
+ *  both spellings, in the git-ignored logs/measure_2h_needles.py. */
+const reactiveBlock = (source: string, name: string) => {
+  const start = source.indexOf(`const ${name} = reactive({`);
+  if (start < 0) throw new Error(`no reactive literal for ${name}`);
+  const end = source.indexOf('});', start);
+  if (end < 0) throw new Error(`no closing brace for the reactive literal ${name}`);
+  return source.slice(start, end);
+};
+
+/** The members of one such literal, in the order its owner lists them - a bare name and a comma, ANY indent.
+ *  `P4.collapse-2h` moved these three literals inside a function body, and prettier indents a member with FOUR
+ *  spaces there, so the two-space member regex this file used to carry now answers 0 for all three (measured) -
+ *  that is three of its four failures. The claim this file makes is the MEMBER SET and its count, which is
+ *  indentation-independent; the four-space spelling itself is pinned once per group, from the slice, with the
+ *  newlines anchored (G54). A member line is still a bare name and a comma - the proof its owner re-declares
+ *  nothing and hands on the owner's own state. */
+const reactiveMembers = (source: string, name: string) =>
+  [...reactiveBlock(source, name).matchAll(/^ +(\w+),$/gm)].map((match) => match[1]!);
+
+/** The members of one `export interface NAME { ... }`: only lines that start two-space-then-a-name-then-a colon, so
+ *  the doc comments between members (which start `/**` or ` * `) cannot join the count (G50 again). */
+const interfaceMembers = (source: string, name: string) => {
+  const start = source.indexOf(`export interface ${name} {`);
+  if (start < 0) throw new Error(`no interface ${name}`);
+  const body = source.slice(start, source.indexOf('\n}', start));
+  return [...body.matchAll(/^ {2}(\w+): /gm)].map((match) => match[1]!);
+};
+
+// Vite `?raw` imports (the pattern `src/api/client.test.ts` set in P4.0e): which file owns which name is a claim
+// about source text, and only source text answers it. No `node:fs` - this project has no @types/node.
+import browseSource from '../views/BrowseView.vue?raw';
+/* P4.collapse-2h (docs/P4-PLAN.md sec E.1): the three `reactive` VIEWS this file pins were built at the foot of the
+   view's setup; `2h` moved that setup into src/features/browse/useBrowseComposition.ts (which owns the chrome's
+   model view) and src/features/browse/useBrowseDialogViews.ts (which owns these three, together with the four state
+   owners they are read through). Every literal / count / opener pin below follows them - RE-POINTED, never dropped
+   and never softened, and the view-side pins stay as extra evidence that the move left nothing behind. */
+import compositionSource from '../features/browse/useBrowseComposition?raw';
+import dialogViewsSource from '../features/browse/useBrowseDialogViews?raw';
+import modelsSource from '../features/browse/browseDialogModels?raw';
+import browseModelSource from '../features/browse/useBrowseModel?raw';
+import noteDialogsSource from './BrowseNoteDialogs.vue?raw';
+import nodeDialogsSource from './BrowseNodeDialogs.vue?raw';
+import otherDialogsSource from './BrowseOtherDialogs.vue?raw';
+
+const browseTemplate = templateBlock(browseSource);
+const noteTemplate = templateBlock(noteDialogsSource);
+const nodeTemplate = templateBlock(nodeDialogsSource);
+const otherTemplate = templateBlock(otherDialogsSource);
+
+/* The 40 binding sites measured on the committed 731-line tree (docs/P4-LOG.md sec 1's `2d`+`2e`+`2f` row names the
+   ranges they came from): 15 in the four note dialogs (63-85), 11 in the three node dialogs (88-104), 14 in About /
+   NetworkError / History / Attachments (58, 60, 107, 110-118). Every pair below is (the spelling the view used to
+   carry, the spelling the component carries now): the left side is asserted GONE from the view's markup and the right
+   side PRESENT in the component's, which is the only way a MOVE is told apart from a rewrite. */
+const NOTE_BINDINGS: [string, string][] = [
+  ['v-model="renameNoteDialogVisible"', 'v-model="model.renameNoteDialogVisible"'],
+  [':title="renameInput"', ':title="model.renameNoteInput"'],
+  ['@confirm="confirmNoteRename"', '@confirm="model.confirmNoteRename"'],
+  ['@cancel="cancelNoteRename"', '@cancel="model.cancelNoteRename"'],
+  ['v-model="newNoteDialogVisible"', 'v-model="model.newNoteDialogVisible"'],
+  ['@confirm="confirmNewNote"', '@confirm="model.confirmNewNote"'],
+  ['v-model="deleteNoteDialogVisible"', 'v-model="model.deleteNoteDialogVisible"'],
+  ['@confirm="confirmDeleteNote"', '@confirm="model.confirmDeleteNote"'],
+  ['@cancel="cancelDeleteNote"', '@cancel="model.cancelDeleteNote"'],
+  ['v-model="moveNoteDialogVisible"', 'v-model="model.moveNoteDialogVisible"'],
+  [':tree-data="treeData"', ':tree-data="model.treeData"'],
+  [':move-target-key="moveTargetKey"', ':move-target-key="model.moveTargetKey"'],
+  ['@selected="onMoveNoteSelect"', '@selected="model.onMoveNoteSelect"'],
+  ['@confirm="confirmMoveNote"', '@confirm="model.confirmMoveNote"'],
+  ['@cancel="cancelMoveNote"', '@cancel="model.cancelMoveNote"'],
+];
+
+const NODE_BINDINGS: [string, string][] = [
+  ['v-model="newNodeDialogVisible"', 'v-model="model.newNodeDialogVisible"'],
+  [':title="newNodeInput"', ':title="model.newNodeInput"'],
+  ['@confirm="confirmNewNode"', '@confirm="model.confirmNewNode"'],
+  ['@cancel="cancelNewNode"', '@cancel="model.cancelNewNode"'],
+  ['v-model="deleteNodeDialogVisible"', 'v-model="model.deleteNodeDialogVisible"'],
+  ['@confirm="confirmDeleteNode"', '@confirm="model.confirmDeleteNode"'],
+  ['@cancel="cancelDeleteNode"', '@cancel="model.cancelDeleteNode"'],
+  ['v-model="renameNodeDialogVisible"', 'v-model="model.renameNodeDialogVisible"'],
+  [':title="renameNodeInput"', ':title="model.renameNodeInput"'],
+  ['@confirm="confirmNodeRename"', '@confirm="model.confirmNodeRename"'],
+  ['@cancel="cancelNodeRename"', '@cancel="model.cancelNodeRename"'],
+];
+
+const OTHER_BINDINGS: [string, string][] = [
+  ['v-model="aboutDialogVisible"', 'v-model="model.aboutDialogVisible"'],
+  [':user="user"', ':user="model.user"'],
+  ['v-model="networkErrorDialogVisible"', 'v-model="model.networkErrorDialogVisible"'],
+  [':message="networkErrorDialogMessage"', ':message="model.networkErrorDialogMessage"'],
+  ['v-model="historyDialogVisible"', 'v-model="model.historyDialogVisible"'],
+  [':selectedNote="selectedNote"', ':selectedNote="model.selectedNote"'],
+  [':isDark="isDark"', ':isDark="model.isDark"'],
+  ['v-model="attachmentDialogVisible"', 'v-model="model.attachmentDialogVisible"'],
+  [':attachments="attachments"', ':attachments="model.attachments"'],
+  [':attachments-columns="attachmentsColumns"', ':attachments-columns="model.attachmentsColumns"'],
+  ['v-model:selectedAttachment="selectedAttachment"', 'v-model:selectedAttachment="model.selectedAttachment"'],
+  ['@row-click="onRowAttachmentClick"', '@row-click="model.onRowAttachmentClick"'],
+  ['@insert="insertDialogAttachment"', '@insert="model.insertDialogAttachment"'],
+  ['@close="closeDialogAttachment"', '@close="model.closeDialogAttachment"'],
+];
+
+/* ------------------------------------------------------------------ *
+ * describe 1 - 2d, the four NOTE dialogs
+ * ------------------------------------------------------------------ */
+
+describe('BrowseNoteDialogs.vue (2d) - four dialogs, 15 bindings, ONE prop typed to exactly those 15', () => {
+  it('the view imports no dialog component and renders exactly one tag for this group', () => {
+    for (const dialog of ['RenameNoteDialog', 'NewNoteDialog', 'DeleteNoteDialog', 'MoveNoteDialog']) {
+      expect(count(browseSource, `import ${dialog} from`), dialog).toBe(0);
+    }
+    expect(count(browseTemplate, '<BrowseNoteDialogs :model="noteDialogModel" />')).toBe(1);
+  });
+
+  it('the component imports the four dialogs and registers exactly those four', () => {
+    for (const [dialog, path] of [
+      ['RenameNoteDialog', '../features/note/RenameNoteDialog.vue'],
+      ['NewNoteDialog', '../features/note/NewNoteDialog.vue'],
+      ['DeleteNoteDialog', '../features/note/DeleteNoteDialog.vue'],
+      ['MoveNoteDialog', '../features/note/MoveNoteDialog.vue'],
+    ] as [string, string][]) {
+      expect(count(noteDialogsSource, `import ${dialog} from '${path}'`), dialog).toBe(1);
+    }
+    expect(componentsLine(noteDialogsSource)).toBe(
+      'components: { RenameNoteDialog, NewNoteDialog, DeleteNoteDialog, MoveNoteDialog },',
+    );
+  });
+
+  it('ONE prop, named `model`, required, typed to THIS surface and not to the 17-member chrome model (D-17)', () => {
+    const props = propsBlock(noteDialogsSource);
+    expect(props).toContain('model: {');
+    expect(props).toContain('PropType<ReactiveBrowseNoteDialogModel>');
+    expect(props).toContain('required: true');
+    expect(count(props, 'type: Object as PropType<')).toBe(1);
+    expect(props).toContain('D-17');
+    // the chrome's type and the chrome's facade are both absent: this prop is not a slice of the model facade
+    expect(count(noteDialogsSource, 'ReactiveBrowseModel'), 'the chrome type').toBe(0);
+    expect(count(noteDialogsSource, 'useBrowseModel'), 'the chrome facade').toBe(0);
+    expect(count(noteDialogsSource, "from '../features/browse/browseDialogModels'")).toBe(1);
+  });
+
+  it('the 15 binding sites moved whole: the old spellings are gone from the view, the new ones are in the component', () => {
+    for (const [oldSpelling, newSpelling] of NOTE_BINDINGS) {
+      // `:tree-data="treeData"` is the ONE pair that must survive on the view side: the two layouts still bind it,
+      // and `stores/treeStore.test.ts` pins that its count dropped 3 -> 2 because the third view moved here.
+      if (oldSpelling === ':tree-data="treeData"') {
+        expect(count(browseTemplate, oldSpelling), oldSpelling).toBe(2);
+      } else {
+        expect(count(browseTemplate, oldSpelling), oldSpelling).toBe(0);
+      }
+      expect(count(noteTemplate, newSpelling), newSpelling).toBe(1);
+    }
+    expect(NOTE_BINDINGS).toHaveLength(15);
+    // 15 reads, every one of them off the one prop, and no bare name left in the moved markup.
+    expect(count(noteTemplate, 'model.')).toBe(15);
+  });
+
+  it('the component creates nothing: no state, no setup body, no composable call, no request, no Quasar tag', () => {
+    for (const needle of ['= ref(', 'ref(', 'computed(', 'reactive(', 'watch(', 'setup(', 'useNoteDialogs(']) {
+      expect(count(noteDialogsSource, needle), needle).toBe(0);
+    }
+    for (const needle of [AXIOS_FROM, QUASAR_FROM, '/api/', 'api/client', 'Notify']) {
+      expect(count(noteDialogsSource, needle), needle).toBe(0);
+    }
+    expect(noteDialogsSource.split('\n').length).toBeLessThanOrEqual(250);
+  });
+
+  it('the boundary and the view agree exactly: interface members, the model literal and the reads are the same 15', () => {
+    const iface = interfaceMembers(modelsSource, 'BrowseNoteDialogModel');
+    const literal = reactiveMembers(dialogViewsSource, 'noteDialogModel');
+    expect(iface).toHaveLength(15);
+    expect(literal).toHaveLength(15);
+    expect([...literal].sort()).toEqual([...iface].sort());
+    // RE-POINTED by `2h` (the literal moved with the setup that built it); the view answers 0 for it because the
+    // view hands on the finished view rather than building one.
+    expect(count(dialogViewsSource, 'const noteDialogModel = reactive({')).toBe(1);
+    expect(count(browseSource, 'const noteDialogModel = reactive({')).toBe(0);
+    // and the composition owns this view neither: it builds the CHROME's view only
+    expect(count(compositionSource, 'const noteDialogModel = reactive({')).toBe(0);
+    // the indent `2h` moved the members to, pinned from the SLICE once per group (whole-file the same member name
+    // also appears in the destructure above the literal: measured 4, which proves nothing)
+    expect(reactiveBlock(dialogViewsSource, 'noteDialogModel')).toContain('\n    renameNoteDialogVisible,\n');
+    // The boundary file declares no state at all: it lists owners, it does not become one.
+    expect(count(modelsSource, '= ref('), 'the boundary owns no state').toBe(0);
+  });
+});
+
+/* ------------------------------------------------------------------ *
+ * describe 2 - 2e, the three NODE dialogs
+ * ------------------------------------------------------------------ */
+
+describe('BrowseNodeDialogs.vue (2e) - three dialogs, 11 bindings, one owner behind all eleven', () => {
+  it('the view imports no dialog component and renders exactly one tag for this group', () => {
+    for (const dialog of ['NewNodeDialog', 'DeleteNodeDialog', 'RenameNodeDialog']) {
+      expect(count(browseSource, `import ${dialog} from`), dialog).toBe(0);
+    }
+    expect(count(browseTemplate, '<BrowseNodeDialogs :model="nodeDialogModel" />')).toBe(1);
+  });
+
+  it('the component imports the three dialogs and registers exactly those three', () => {
+    for (const [dialog, path] of [
+      ['NewNodeDialog', '../features/node/NewNodeDialog.vue'],
+      ['DeleteNodeDialog', '../features/node/DeleteNodeDialog.vue'],
+      ['RenameNodeDialog', '../features/node/RenameNodeDialog.vue'],
+    ] as [string, string][]) {
+      expect(count(nodeDialogsSource, `import ${dialog} from '${path}'`), dialog).toBe(1);
+    }
+    expect(componentsLine(nodeDialogsSource)).toBe(
+      'components: { NewNodeDialog, DeleteNodeDialog, RenameNodeDialog },',
+    );
+  });
+
+  it('ONE prop typed to this 11-member surface, and the 11 binding sites moved whole', () => {
+    const props = propsBlock(nodeDialogsSource);
+    expect(props).toContain('model: {');
+    expect(props).toContain('PropType<ReactiveBrowseNodeDialogModel>');
+    expect(count(props, 'type: Object as PropType<')).toBe(1);
+    expect(NODE_BINDINGS).toHaveLength(11);
+    for (const [oldSpelling, newSpelling] of NODE_BINDINGS) {
+      expect(count(browseTemplate, oldSpelling), oldSpelling).toBe(0);
+      expect(count(nodeTemplate, newSpelling), newSpelling).toBe(1);
+    }
+    expect(count(nodeTemplate, 'model.')).toBe(11);
+  });
+
+  it(
+    "the seven openers stay the CALLER'S (menu thunks, and the composer test reads them there) - none is handed " +
+      'down to a renderer',
+    () => {
+      /* RE-POINTED by `P4.collapse-2h`, MEASURED (git-ignored logs/measure_2h_needles.py) and RE-STATED rather than
+       softened: the destructuring that makes each opener a binding moved from the view to the composition, which is
+       where the menu thunks that call them now live; the dialog half names each of its own seven TWICE because it
+       destructures them from the four owners AND returns them - handing the openers back to the caller IS the design
+       that half's own header names, and `2h`'s whole point is that the caller keeps them. What this test asserted
+       before was written with a two-space needle (`  handleNewNode,`) that answers 2 in the dialog half for one
+       honest reason: it is a SUBSTRING of a four-space line (G54). Its 0 never measured what this test means. So
+       the indent is spelled, the counts are the measured ones, and the point - NO OPENER REACHES A RENDERER - is
+       pinned where it is actually claimed: the three components' markup and the three model literals. All seven
+       openers, not this group's three, because the claim is about the whole opener set. */
+      for (const opener of [
+        'handleNewNote',
+        'handleRenameNote',
+        'handleDeleteNote',
+        'handleMoveNote',
+        'handleNewNode',
+        'handleRenameNode',
+        'handleDeleteNode',
+      ]) {
+        expect(count(compositionSource, memberLine(opener)), opener).toBe(1); // its destructure of the dialog half
+        expect(count(compositionSource, `() => ${opener}(),`), opener).toBe(1); // the P4.1 menu thunk that calls it
+        expect(count(dialogViewsSource, memberLine(opener)), opener).toBe(2); // its destructure + its return bundle
+        expect(count(browseSource, memberLine(opener)), opener).toBe(0); // the view names no opener at all
+      }
+      for (const opener of OPENERS) {
+        // no opener of ANY group reaches a renderer: not this component's markup, not its file, not a view handed to
+        // it (the three literals this file pins below list state owners, never openers)
+        expect(count(nodeTemplate, opener), `${opener} in the node markup`).toBe(0);
+        expect(count(nodeDialogsSource, opener), opener).toBe(0);
+        for (const view of ['noteDialogModel', 'nodeDialogModel', 'otherDialogModel']) {
+          expect(reactiveBlock(dialogViewsSource, view), view).not.toContain(opener);
+        }
+      }
+      expect(count(nodeTemplate, 'handle'), 'no opener in this markup').toBe(0);
+    },
+  );
+
+  it('the component creates nothing, and the boundary lists exactly the 11 the view hands it', () => {
+    for (const needle of ['= ref(', 'ref(', 'computed(', 'reactive(', 'watch(', 'setup(', 'useNodeDialogs(']) {
+      expect(count(nodeDialogsSource, needle), needle).toBe(0);
+    }
+    for (const needle of [AXIOS_FROM, QUASAR_FROM, '/api/', 'api/client', 'Notify']) {
+      expect(count(nodeDialogsSource, needle), needle).toBe(0);
+    }
+    expect(nodeDialogsSource.split('\n').length).toBeLessThanOrEqual(250);
+    const iface = interfaceMembers(modelsSource, 'BrowseNodeDialogModel');
+    const literal = reactiveMembers(dialogViewsSource, 'nodeDialogModel');
+    expect(iface).toHaveLength(11);
+    expect(literal).toHaveLength(11);
+    expect([...literal].sort()).toEqual([...iface].sort());
+    expect(count(dialogViewsSource, 'const nodeDialogModel = reactive({')).toBe(1);
+    expect(count(browseSource, 'const nodeDialogModel = reactive({')).toBe(0);
+    expect(count(compositionSource, 'const nodeDialogModel = reactive({')).toBe(0);
+    expect(reactiveBlock(dialogViewsSource, 'nodeDialogModel')).toContain('\n    newNodeDialogVisible,\n');
+  });
+});
+
+/* ------------------------------------------------------------------ *
+ * describe 3 - 2f, About / NetworkError / History / Attachments
+ * ------------------------------------------------------------------ */
+
+describe('BrowseOtherDialogs.vue (2f) - four dialogs, 14 bindings, FOUR owners and no fifth', () => {
+  it('the view imports no dialog component and renders exactly one tag for this group', () => {
+    for (const dialog of ['AboutDialog', 'NetworkErrorDialog', 'HistoryDialog', 'AttachmentDialog']) {
+      expect(count(browseSource, `import ${dialog} from`), dialog).toBe(0);
+    }
+    expect(count(browseTemplate, '<BrowseOtherDialogs :model="otherDialogModel" />')).toBe(1);
+  });
+
+  it('the four dialogs are imported once each, from the folders P4.5 / P4.7 gave them, and registered whole', () => {
+    expect(count(otherDialogsSource, "import AboutDialog from './AboutDialog.vue'")).toBe(1);
+    expect(count(otherDialogsSource, "import NetworkErrorDialog from './NetworkErrorDialog.vue'")).toBe(1);
+    expect(count(otherDialogsSource, "import HistoryDialog from '../features/history/HistoryDialog.vue'")).toBe(1);
+    expect(
+      count(otherDialogsSource, "import AttachmentDialog from '../features/attachments/AttachmentDialog.vue'"),
+    ).toBe(1);
+    expect(componentsLine(otherDialogsSource)).toBe(
+      'components: { AboutDialog, NetworkErrorDialog, HistoryDialog, AttachmentDialog },',
+    );
+  });
+
+  it('ONE prop typed to the 14-member surface, and the 14 binding sites moved whole', () => {
+    const props = propsBlock(otherDialogsSource);
+    expect(props).toContain('model: {');
+    expect(props).toContain('PropType<ReactiveBrowseOtherDialogModel>');
+    expect(count(props, 'type: Object as PropType<')).toBe(1);
+    expect(OTHER_BINDINGS).toHaveLength(14);
+    for (const [oldSpelling, newSpelling] of OTHER_BINDINGS) {
+      expect(count(browseTemplate, oldSpelling), oldSpelling).toBe(0);
+      expect(count(otherTemplate, newSpelling), newSpelling).toBe(1);
+    }
+    expect(count(otherTemplate, 'model.')).toBe(14);
+  });
+
+  it("the openers stay the VIEW'S: nothing in this renderer can open a dialog or write the error pair", () => {
+    for (const opener of ['show', 'handle', 'const networkError']) {
+      expect(count(otherTemplate, opener), opener).toBe(0);
+    }
+    // both layouts still bind their own @history (the pin useHistory.test.ts owns, re-pointed nowhere)
+    expect(count(browseTemplate, '@history="handleHistory"')).toBe(2);
+  });
+
+  it('the component creates nothing, and four owners are named by the boundary it is typed to', () => {
+    for (const needle of [
+      '= ref(',
+      'ref(',
+      'computed(',
+      'reactive(',
+      'watch(',
+      'setup(',
+      'useHistory(',
+      'useAttachments(',
+    ]) {
+      expect(count(otherDialogsSource, needle), needle).toBe(0);
+    }
+    for (const needle of [AXIOS_FROM, QUASAR_FROM, '/api/', 'api/client', 'Notify']) {
+      expect(count(otherDialogsSource, needle), needle).toBe(0);
+    }
+    expect(otherDialogsSource.split('\n').length).toBeLessThanOrEqual(250);
+    const iface = interfaceMembers(modelsSource, 'BrowseOtherDialogModel');
+    const literal = reactiveMembers(dialogViewsSource, 'otherDialogModel');
+    expect(iface).toHaveLength(14);
+    expect(literal).toHaveLength(14);
+    expect([...literal].sort()).toEqual([...iface].sort());
+    expect(count(dialogViewsSource, 'const otherDialogModel = reactive({')).toBe(1);
+    expect(count(browseSource, 'const otherDialogModel = reactive({')).toBe(0);
+    expect(count(compositionSource, 'const otherDialogModel = reactive({')).toBe(0);
+    expect(reactiveBlock(dialogViewsSource, 'otherDialogModel')).toContain('\n    historyDialogVisible,\n');
+  });
+});
+
+/* ------------------------------------------------------------------ *
+ * describe 4 - the D-17 boundary, stated once for all three
+ * ------------------------------------------------------------------ */
+
+describe('the D-17 boundary (ruled 2026-10-22): each prop is exactly as wide as the markup that reads it', () => {
+  it('15 / 11 / 14 = the 40 sites measured on the committed tree, and 40 `model.` reads in the three templates', () => {
+    expect([NOTE_BINDINGS.length, NODE_BINDINGS.length, OTHER_BINDINGS.length]).toEqual([15, 11, 14]);
+    expect(NOTE_BINDINGS.length + NODE_BINDINGS.length + OTHER_BINDINGS.length).toBe(40);
+    expect([count(noteTemplate, 'model.'), count(nodeTemplate, 'model.'), count(otherTemplate, 'model.')]).toEqual([
+      15, 11, 14,
+    ]);
+    expect([
+      interfaceMembers(modelsSource, 'BrowseNoteDialogModel').length,
+      interfaceMembers(modelsSource, 'BrowseNodeDialogModel').length,
+      interfaceMembers(modelsSource, 'BrowseOtherDialogModel').length,
+    ]).toEqual([15, 11, 14]);
+  });
+
+  it('`BrowseModel` is NOT grown to carry the dialogs: it stays the chrome view, and no dialog file imports it', () => {
+    expect(count(browseModelSource, 'export interface BrowseModel {')).toBe(1);
+    /* `2h`: the chrome's `reactive` VIEW is built by the composition now - one call, one view - and the view file
+       itself builds none. `BrowseModel` is still 17 members and still not a dialog carrier. */
+    expect(count(compositionSource, 'const model = reactive(browseModel);')).toBe(1);
+    expect(count(browseSource, 'const model = reactive(browseModel);')).toBe(0);
+    expect(count(browseTemplate, '<BrowseChrome :model="model" />')).toBe(1);
+    for (const source of [noteDialogsSource, nodeDialogsSource, otherDialogsSource]) {
+      expect(count(source, 'ReactiveBrowseModel'), 'the chrome type').toBe(0);
+      expect(count(source, 'browseModel'), 'the chrome facade').toBe(0);
+    }
+    // the boundary file creates no state: 15 + 11 + 14 members, zero refs declared
+    expect(count(modelsSource, '= ref(')).toBe(0);
+    expect(count(modelsSource, 'ref(')).toBe(0);
+    expect(modelsSource.split('\n').length).toBeLessThanOrEqual(250);
+  });
+
+  it('the view keeps the chrome, keeps both layouts, and keeps no dialog markup of its own', () => {
+    for (const tag of [
+      '<RenameNoteDialog',
+      '<NewNoteDialog',
+      '<DeleteNoteDialog',
+      '<MoveNoteDialog',
+      '<NewNodeDialog',
+    ]) {
+      expect(count(browseTemplate, tag), tag).toBe(0);
+    }
+    for (const tag of [
+      '<DeleteNodeDialog',
+      '<RenameNodeDialog',
+      '<AboutDialog',
+      '<HistoryDialog',
+      '<AttachmentDialog',
+    ]) {
+      expect(count(browseTemplate, tag), tag).toBe(0);
+    }
+    expect(count(browseTemplate, '<DesktopLayout')).toBe(1);
+    expect(count(browseTemplate, '<MobileLayout')).toBe(1);
+    // four `:model=` bindings in the view's markup: the chrome plus the three dialog groups
+    expect(count(browseTemplate, ':model="')).toBe(4);
+    // three reactive views built by the dialog half, and only three there / none left behind in the view
+    expect(count(dialogViewsSource, '= reactive({')).toBe(3);
+    expect(count(compositionSource, '= reactive({')).toBe(0);
+    expect(count(browseSource, '= reactive({')).toBe(0);
+    expect(count(browseSource, 'const model = reactive(browseModel);')).toBe(0);
+  });
+});

@@ -1,0 +1,109 @@
+import { ref } from 'vue';
+
+import { NodeService } from '../../api/endpoints/nodeService';
+import type { NoteNode } from '../../models/NoteNode';
+import { useTreeStore } from '../../stores/treeStore';
+
+/**
+ * P4.5b (decision **D23**, docs/P4-PLAN.md §B) — the New node dialog and its three handlers, split out of
+ * `useNodeDialogs.ts` when that file reached 262 lines, past the <= 250 budget for a non-test source file. D23
+ * answered SPLIT (the same answer **D22** gave for `treeOps.ts`, executed as `P4.4d`), and the cut is the one
+ * this folder makes by itself: **New node is the only node dialog that builds a `NoteNode`**, so it is the only
+ * half that imports the model, and the two that act on a node the tree already has (`handleRenameNode` and
+ * `handleDeleteNode`, which address it by the handle it already carries — `data.id` for the rename, `key` for
+ * the delete) live together in `./useNodeRenameAndDeleteDialogs.ts` and import no model at all.
+ * `./useNodeDialogs.ts` stays the one entry point `Browse.vue` calls.
+ *
+ * The body is `P4.5`'s, moved as it was: same `alert()` copy, same `console` lines, same order of `treeStore`
+ * calls, same `finally` that closes the dialog, same `node.id = created.id` mutation on the very record the
+ * handler posted (pinned through `toRaw` in the test, because Pinia hands out the proxy of that same object).
+ *
+ * Quirks pinned here, not fixed (`P4` is behaviour-preserving, docs/P4-PLAN.md §C): an empty name alerts and
+ * `return`s BEFORE the `try`/`finally` that closes it, so the dialog stays OPEN; a node created with nothing
+ * selected is a ROOT (`parentId: null` is the shipped meaning of "no selection", and `treeOps.insertNodeIntoTree`
+ * puts a parentless insert at the front of the root list); an answer without an id inserts nothing and still
+ * closes the dialog.
+ *
+ * `newNodeInput` is declared and returned exactly as `P4.5` returned it — `Browse.vue` still binds it as the
+ * dialog's `:title`, and `confirmNewNode` takes its name from its argument, which is the shipped shape, not an
+ * oversight of the move.
+ */
+
+export interface NewNodeDialogDeps {
+  /** The one tree (`P4.4`): `selectedNode` is the parent a new node is filed under, `insertNode` is the write,
+   *  and the Move-note dialog reads the same array — which is what closed **D-1**. */
+  treeStore: ReturnType<typeof useTreeStore>;
+  /** The "a request failed" dialog, still owned by `Browse.vue`: `networkErrorDialogMessage` +
+   *  `networkErrorDialogVisible`, via `showNetworkErrorDialog(message)`. */
+  showNetworkError: (message: string) => void;
+}
+
+export function useNewNodeDialog(deps: NewNodeDialogDeps) {
+  const { treeStore, showNetworkError } = deps;
+
+  const newNodeDialogVisible = ref(false);
+  const newNodeInput = ref('');
+
+  /* ------------------------------------------------------------------ *
+   * New node
+   * ------------------------------------------------------------------ */
+
+  const handleNewNode = () => {
+    console.log('NewNode ');
+    newNodeDialogVisible.value = true;
+  };
+
+  const cancelNewNode = () => {
+    console.log('NewNode canceled');
+    newNodeDialogVisible.value = false;
+  };
+
+  /**
+   * `updateNewNodeAppendChild` moved to `treeOps.insertNodeIntoTree` (via `treeStore.insertNode`) in `P4.4`:
+   * the index write, the "Tree corruption: parent not found" guard and the **unshift** into the parent's
+   * children (or the root list) are the same three steps, in the same order, in one atomic operation the
+   * index and the tree can never drift apart from.
+   */
+  const confirmNewNode = async (title: string) => {
+    const name = title?.trim();
+
+    if (!name) {
+      alert('The name cannot be empty!');
+      return;
+    }
+
+    const parent = treeStore.selectedNode ? treeStore.selectedNode.key : null;
+
+    const node: NoteNode = {
+      id: null,
+      name,
+      parentId: parent,
+      createDate: new Date().toISOString(),
+      active: true,
+    };
+
+    try {
+      const created = await NodeService.createNode(node);
+
+      if (!created?.id) return;
+
+      node.id = created.id;
+
+      treeStore.insertNode(node, parent);
+    } catch (error) {
+      console.error('Error creating node:', error);
+
+      showNetworkError(`Failed to create node`);
+    } finally {
+      newNodeDialogVisible.value = false;
+    }
+  };
+
+  return {
+    newNodeDialogVisible,
+    newNodeInput,
+    handleNewNode,
+    confirmNewNode,
+    cancelNewNode,
+  };
+}

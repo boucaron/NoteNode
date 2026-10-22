@@ -1,12 +1,12 @@
-import { createRouter, createWebHistory } from 'vue-router'
-import axios from 'axios'
+import { createRouter, createWebHistory } from 'vue-router';
+import { apiClient } from '../api/client';
 
-import Home from '../views/Home.vue'
-import Browse from '../views/Browse.vue'
-import HelpPage from '../views/HelpPage.vue'
-import NotFoundPage from '../views/NotFoundPage.vue'
+import Home from '../views/Home.vue';
+import BrowseView from '../views/BrowseView.vue';
+import HelpPage from '../views/HelpPage.vue';
+import NotFoundPage from '../views/NotFoundPage.vue';
 
-import { useSessionStore } from '../stores/session'
+import { useSessionStore } from '../stores/session';
 
 // P3 exit gate (docs/MASTER_PLAN.md 7, restated in docs/HANDOFF.md 0.7): every path the app
 // references must resolve. There is no /login route and never was one - src/views/Login.vue was
@@ -23,16 +23,16 @@ const routes = [
   {
     path: '/browse',
     name: 'browse',
-    component: Browse,
-    meta: { requiresAuth: true }
+    component: BrowseView,
+    meta: { requiresAuth: true },
   },
-  { path: '/:catchAll(.*)', name: 'NotFound', component: NotFoundPage }
-]
+  { path: '/:catchAll(.*)', name: 'NotFound', component: NotFoundPage },
+];
 
 const router = createRouter({
   history: createWebHistory(),
-  routes
-})
+  routes,
+});
 
 // The one and only guard (P3.2): a requiresAuth route is validated by the BACKEND, never by
 // reading a cookie or decoding a JWT in the browser. The session cookie is http-only by design
@@ -45,21 +45,22 @@ const router = createRouter({
 router.beforeEach(async (to, _from, next) => {
   // Shortcut: if no auth required, go through
   if (!to.meta.requiresAuth) {
-    return next()
+    return next();
   }
 
-  const sessionStore = useSessionStore()
+  const sessionStore = useSessionStore();
 
   try {
     // Backend validation - the body is not used: a 2xx means the backend session is valid.
-    // /api is Vite's dev proxy to the backend (vite.config.ts); in a production build the SPA
-    // and the backend are expected to share an origin.
-    await axios.get('/api/check-auth', { withCredentials: true })
-    return next()
+    // /api (the client's baseURL) is Vite's dev proxy to the backend (vite.config.ts); in a production
+    // build the SPA and the backend are expected to share an origin. withCredentials is the client's
+    // default, so the guard no longer passes it per call.
+    await apiClient.get('/check-auth');
+    return next();
   } catch (err) {
-    console.error('Auth error — redirect to login', err)
-    sessionStore.redirectToLogin(window.location.href)
+    console.error('Auth error — redirect to login', err);
+    sessionStore.redirectToLogin(window.location.href);
   }
-})
+});
 
-export default router
+export default router;

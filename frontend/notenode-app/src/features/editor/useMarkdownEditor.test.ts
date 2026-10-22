@@ -1,0 +1,346 @@
+import { describe, it, expect } from 'vitest';
+
+import { isEditorDirty, savePayloadFor } from './useMarkdownEditor';
+import type { Note } from '../../models/Note';
+// Vite `?raw` imports (the `src/api/client.test.ts` pattern, no `node:fs` — no @types/node here): "the editor
+// left the view" is a claim about SOURCE TEXT, and `P4.6` is exactly the kind of move every gate stays green
+// through — the request moved to `NoteService`, the mount moved to the composable, and none of that is visible
+// to typecheck / lint / build / format:check / the backend capture pair.
+import browseSource from '../../views/BrowseView.vue?raw'; // P4 collapse (D24): the view is BrowseView.vue now
+import markdownEditorSource from './useMarkdownEditor?raw';
+import vditorConfigSource from './vditorConfig?raw';
+import editorStoreSource from '../../stores/editorStore?raw';
+import mainSource from '../../main?raw';
+// Re-pointed by P4.7: `HistoryDialog.vue` is `features/history/HistoryDialog.vue` now (git mv), and the vditor
+// stylesheet site it owned travelled with the code that builds the instance - to `useHistoryPreview.ts`.
+import historyDialogSource from '../history/HistoryDialog.vue?raw';
+import historyPreviewSource from '../history/useHistoryPreview?raw';
+import attachmentsSource from '../attachments/useAttachments?raw';
+/* P4.collapse-2h (docs/P4-PLAN.md sec E.1): the CALL of `useMarkdownEditor`, its deps (the two thunks `P4.6` had to
+   pass are here now) and its seven-name destructuring left the view with the rest of the setup body - the composition
+   owns them, and the dialog half owns the `useAttachments` call the Insert handler's names travel through. RE-POINTED,
+   never dropped, never softened. */
+import compositionSource from '../browse/useBrowseComposition?raw';
+import dialogViewsSource from '../browse/useBrowseDialogViews?raw';
+
+/*
+ * P4.6 — what this file pins, and on which rung (gotcha **G46**).
+ *
+ * Two of the four things `docs/P4-PLAN.md` §E.1's `P4.6` row names became PURE and are driven as data: the
+ * save payload (`savePayloadFor` — the six fields `POST /notes` carries, in the order `Browse.vue` built them,
+ * because `notesStore.patchRow` merges that object into the row) and the dirty test (`isEditorDirty` — the one
+ * function behind both spellings the view used: `hasContentChanged()` compared `!==`, the save path compared
+ * `===`). That is the §B "(tests)" rule ("each PR adds a unit test for whatever became pure") and the
+ * `useLayoutPanels.ts` P4.2 pattern the plan points at.
+ *
+ * The rest is the SHAPE of the move, read out of the source text: `Browse.vue` no longer owns the instance, the
+ * mount, the 768 px rebuild watcher, the toolbars, the SVG glyphs or the axios import — and `useMarkdownEditor.ts`
+ * now owns them, including the one line that keeps walk step 12 (defect **D-5**) alive: a rebuild after the
+ * layout crossing must NOT re-baseline the content, or an unsaved edit would look saved and the
+ * "Unsaved Changes / Discard" guard would switch off after a resize (`P4.fix-2`'s rule, re-quoted there).
+ *
+ * What this file is NOT: a proof of what Vditor renders or of what a save does to the network. Those rungs are
+ * the `P4.6` browser check (owed to the user before this step is committed) and `src/api/client.test.ts`, which
+ * composes the `POST /notes` URI on the real client.
+ */
+
+/** Built from pieces (gotcha **G36**): the Stage-6 axios gate greps `src` for the axios import and must find it
+ *  in `src/api/**` only, so an assertion that spelled the literal out would match its own test file. */
+const AXIOS_IMPORT_TEXT = 'import axios from ' + "'axios';";
+const AXIOS_CALL_TEXT = ['axios', '.post('].join('');
+const VDITOR_IMPORT_TEXT = ['import Vditor ', "from 'vditor';"].join('');
+const VDITOR_CSS_IMPORT_TEXT = ['import ', "'vditor/dist/index.css'"].join('');
+
+/** G48: `?raw` text is counted with `split`, never with `new RegExp` — a literal carrying `$` `(` `)` matches
+ *  nothing and every count then reads 0. */
+const count = (source: string, needle: string) => source.split(needle).length - 1;
+const lines = (source: string) => source.replace(/\n$/, '').split('\n').length;
+
+const note = (overrides: Partial<Note> = {}): Note => ({
+  id: 'note-1',
+  title: 'P46 title',
+  content: 'loaded body',
+  parentNotenodeId: 'parent-1',
+  createDate: '2026-10-18T10:00:00.000Z',
+  active: true,
+  ...overrides,
+});
+
+/** The names `useMarkdownEditor` returns, in order — and `Browse.vue`'s destructure has to match them exactly,
+ *  or the view stops compiling (gotcha **G39**'s `TS18004`, the trap the final collapse walks into). */
+const EDITOR_NAMES = [
+  'currentNote',
+  'editor',
+  'handleSaveNote',
+  'hasContentChanged',
+  'loadRowContent',
+  'insertValue',
+  'setEditorTheme',
+];
+
+/** The names a consumer destructures out of `const { … } = callName({ … })`, read out of the CONSUMER's text —
+ *  the side a dropped name would break (the `useNoteDialogs.test.ts` idiom, `P4.5b`). */
+const destructureNames = (source: string, callName: string) => {
+  const callAt = source.indexOf(`${callName}({`);
+  const open = source.lastIndexOf('const {', callAt);
+  const close = source.indexOf('}', open);
+
+  if (callAt < 0 || open < 0 || close < 0) {
+    throw new Error(`no \`const { … } = ${callName}({ … })\` block in the source`);
+  }
+
+  return source
+    .slice(open + 'const {'.length, close)
+    .split(',')
+    .map((entry) => entry.trim())
+    .filter((entry) => entry.length > 0);
+};
+
+describe('savePayloadFor (the body of the POST that P4.6 moved onto NoteService)', () => {
+  it('carries the six fields in the order Browse.vue built them', () => {
+    expect(Object.keys(savePayloadFor(note(), 'new body'))).toEqual([
+      'id',
+      'title',
+      'content',
+      'createDate',
+      'parentNotenodeId',
+      'active',
+    ]);
+  });
+
+  it('replaces ONLY the content — the row `patchRow` merges must keep the rest of the note', () => {
+    const source = note({ title: 'keep me', parentNotenodeId: 'p-9', active: false, createDate: null });
+    const payload = savePayloadFor(source, 'new body');
+
+    expect(payload).toEqual({
+      id: 'note-1',
+      title: 'keep me',
+      content: 'new body',
+      createDate: null,
+      parentNotenodeId: 'p-9',
+      active: false,
+    });
+  });
+
+  it('builds a NEW object: the row object the QTable is rendering is not written to here', () => {
+    const source = note();
+
+    expect(savePayloadFor(source, 'edited')).not.toBe(source);
+    expect(source.content).toBe('loaded body');
+  });
+});
+
+describe('isEditorDirty (the one comparison behind hasContentChanged AND the save path)', () => {
+  it('an unchanged editor is not dirty (the save path skipped on ===, the guard on !==)', () => {
+    expect(isEditorDirty('# loaded', '# loaded')).toBe(false);
+    expect(isEditorDirty('', '')).toBe(false);
+  });
+
+  it('a changed editor is dirty', () => {
+    expect(isEditorDirty('# loaded', '# edited')).toBe(true);
+    expect(isEditorDirty('# loaded', '')).toBe(true);
+  });
+
+  it('no live value (no instance yet) counts as dirty, exactly as the optional-chain did', () => {
+    expect(isEditorDirty('# loaded', undefined)).toBe(true);
+    expect(isEditorDirty('', undefined)).toBe(true);
+  });
+});
+
+describe('Browse.vue no longer owns the editor (the P4.6 move, as source text)', () => {
+  it('the instance, the mount, the builder and the two accessors are gone from the view', () => {
+    for (const declaration of [
+      'const vditorInstance = ref(',
+      'const vditorContent = ref(',
+      'let buildEditor',
+      'const buildEditor = ',
+      'getVDitorContent',
+      'setVDitorContent',
+      'toolbarConfig',
+      'const desktopToolbar = [',
+      'const mobileToolbar = [',
+      'new Vditor(editorContainerId(',
+      'watch(isMobileLayout,',
+    ]) {
+      expect(browseSource, declaration).not.toContain(declaration);
+    }
+  });
+
+  it('the view imports neither vditor nor the vditor stylesheet nor axios', () => {
+    expect(browseSource).not.toContain(VDITOR_IMPORT_TEXT);
+    expect(browseSource).not.toContain(VDITOR_CSS_IMPORT_TEXT);
+    expect(browseSource).not.toContain(AXIOS_IMPORT_TEXT);
+    expect(browseSource).not.toContain(AXIOS_CALL_TEXT);
+    expect(browseSource).not.toContain('NoteEditorPort');
+    expect(count(browseSource, '<svg')).toBe(0);
+  });
+
+  it('...because the composition asks for them, and the names match the composable return exactly (G39)', () => {
+    expect(markdownEditorSource).toContain(`return { ${EDITOR_NAMES.join(', ')} };`);
+    /* RE-POINTED by `P4.collapse-2h`, not deleted and not softened: the consumer side of the G39 claim moved with the
+       call - it is the composition that destructures the seven names now, and the helper reads them from there. The
+       view and the dialog half answer 0 for the call itself: nothing else in the app asks this composable for
+       anything, which is the same "one consumer, seven names, none dropped" claim `P4.6` pinned in the view. */
+    expect(destructureNames(compositionSource, 'useMarkdownEditor')).toEqual(EDITOR_NAMES);
+    for (const source of [browseSource, dialogViewsSource]) {
+      expect(count(source, 'useMarkdownEditor({'), 'no call here').toBe(0);
+    }
+
+    // the two dep sites that used to spell the port out (`editor: noteEditor`) are shorthands now
+    for (const source of [browseSource, compositionSource, dialogViewsSource]) {
+      expect(source).not.toContain('editor: noteEditor');
+    }
+    /* RE-POINTED by `P4.collapse-2g`, then by `P4.collapse-2h`, not deleted and not softened: these two call shapes
+       carried SIX leading spaces inside `setup()`, then FOUR after `<script setup>`. `2h` moved the two calls - one to
+       the composition, one to the dialog half - and prettier re-flowed the row-selection call onto ONE line (it fits
+       the 120-column D17 width there), so this pair of needles is re-typed AGAIN to the spelling the moved calls
+       really have. What is counted is unchanged: the call, its deps and their order, as one contiguous block (G50: a
+       call is not a comment), and each is counted in exactly the ONE file that makes it. */
+    expect(compositionSource).toContain('useNoteRowSelection({ notesStore, guard, editor });');
+    expect(dialogViewsSource).toContain(
+      ['useNoteDialogs({', '    guard,', '    treeStore,', '    notesStore,', '    editor,'].join('\n'),
+    );
+    for (const source of [browseSource, compositionSource]) {
+      expect(count(source, 'useNoteDialogs({'), 'no note-composer call here').toBe(0);
+    }
+    expect(count(browseSource, 'useNoteRowSelection({'), 'no row-path call in the view').toBe(0);
+  });
+
+  it('the guard wiring `P4.5` merged is untouched, and the composition is the one that builds it', () => {
+    /* RE-POINTED by `P4.collapse-2h`: ONE guard, ONE call site, spelled exactly as `P4.5` merged it - now in the
+       composition, because the guard is an input to the row path and to `useSearch` as well as to the note composers.
+       The view answers 0 for both needles, which is the point of the pin. */
+    expect(compositionSource).toContain('useUnsavedChangesGuard({ $q, hasContentChanged })');
+    expect(compositionSource).toContain('const { guard } = useUnsavedChangesGuard');
+    for (const source of [browseSource, dialogViewsSource]) {
+      expect(source).not.toContain('useUnsavedChangesGuard({ $q, hasContentChanged })');
+      expect(source).not.toContain('const { guard } = useUnsavedChangesGuard');
+    }
+  });
+
+  it('the two thunks P4.6 had to pass (both handlers are declared further down the chain) are there', () => {
+    /* RE-POINTED by `P4.collapse-2h`: the thunks are load-bearing exactly as they were - the composition passes them -
+       and the ONE new spelling this step adds is the attachments thunk's twin: `useAttachments` is called in the
+       dialog half, so its `showNetworkError` dep is spelled THERE, while the editor's is spelled in the composition.
+       The pair-shaped claim (`(msg) => showNetworkErrorDialog(msg),` twice app-wide) is restated in
+       `useBrowseModel.test.ts` and `useNodeDialogs.test.ts`; the counts here are the per-file ones. */
+    expect(compositionSource).toContain('setEditorTheme: (theme) => setEditorTheme(theme),');
+    expect(compositionSource).toContain('showNetworkError: (msg) => showNetworkErrorDialog(msg),');
+    expect(compositionSource).toContain('showAttachments: () => showAttachmentDialog(),');
+    expect(dialogViewsSource).toContain('showNetworkError: (msg) => showNetworkErrorDialog(msg),');
+    for (const needle of [
+      'setEditorTheme: (theme) => setEditorTheme(theme),',
+      'showAttachments: () => showAttachmentDialog(),',
+    ]) {
+      expect(count(dialogViewsSource, needle), needle).toBe(0);
+      expect(count(browseSource, needle), needle).toBe(0);
+    }
+    for (const needle of [
+      'setEditorTheme: (theme) => setEditorTheme(theme),',
+      'showNetworkError: (msg) => showNetworkErrorDialog(msg),',
+      'showAttachments: () => showAttachmentDialog(),',
+    ]) {
+      expect(count(browseSource, needle), needle).toBe(0);
+    }
+  });
+
+  /* Re-pointed by P4.7 (never softened): the Insert literals left `Browse.vue` with the handler that owns them,
+     so they are read in `src/features/attachments/useAttachments.ts` - the file `Browse.vue` now hands
+     `insertValue` to. The `render` flag is the part that must survive the move: `true` for an image link, `false`
+     for a plain one, exactly as `vditorConfig.ts`'s `markdownLinkFor` does for an uploaded file. */
+  it('the attachment dialog Insert still reaches the editor through the composable’s hook (P4.7 moved the handler, the binding stayed)', () => {
+    /* Re-pointed by `P4.collapse-2h` (never softened, never renamed): the NAME is still bound where the template can
+       reach it and still handed on - but the file that binds it is now the dialog half, which destructures it from
+       `useAttachments` and puts it in the 14-member view `2f` renders. `2h` dropped no name: the composition takes
+       `insertValue` from the editor composable and hands it to that half, so the same two needles count the same two
+       hand-offs, one file further down. The handler BODY is still defined nowhere but `useAttachments.ts`. */
+    for (const source of [browseSource, compositionSource, dialogViewsSource]) {
+      expect(source).not.toContain('const insertDialogAttachment = ');
+    }
+    expect(count(dialogViewsSource, 'insertDialogAttachment,')).toBe(2); // its destructure + the view's member line
+    expect(count(compositionSource, 'insertDialogAttachment,')).toBe(0);
+    expect(count(browseSource, 'insertDialogAttachment,')).toBe(0);
+    expect(count(compositionSource, 'insertValue,')).toBe(2); // the editor destructure + the dep handed to the half
+    expect(count(dialogViewsSource, 'insertValue,')).toBe(2); // its deps destructure + the `useAttachments` call
+    expect(count(browseSource, 'insertValue,')).toBe(0);
+
+    for (const literal of [
+      'insertValue(`![${response.filename}]' + '(/api/attachments/download/${response.sha256Signature})`, true);',
+      'insertValue(`[${response.filename}]' + '(/api/attachments/download/${response.sha256Signature})`, false);',
+    ]) {
+      expect(attachmentsSource).toContain(literal);
+      expect(browseSource).not.toContain(literal);
+    }
+  });
+});
+
+describe('what the composable now owns (the same lines, read where they live)', () => {
+  it('the instance, the container choice and the mount', () => {
+    expect(markdownEditorSource).toContain(VDITOR_IMPORT_TEXT);
+    expect(markdownEditorSource).toContain('new Vditor(editorContainerId(isMobile), {');
+    expect(markdownEditorSource).toContain("buildEditor({ isMobile: isMobileLayout.value, initialValue: '# Loading'");
+    expect(markdownEditorSource).toContain('onMounted(() => {');
+    expect(markdownEditorSource).toContain('resetContentBaseline: true');
+  });
+
+  it('P4.fix-2 768px rebuild: it carries the live text over and refuses to re-baseline (that keeps step 12 alive)', () => {
+    expect(markdownEditorSource).toContain('watch(isMobileLayout,');
+    expect(markdownEditorSource).toContain('resetContentBaseline: false');
+    expect(markdownEditorSource).toContain('if (resetContentBaseline) {');
+    expect(markdownEditorSource).toContain('vditorInstance.value?.destroy();');
+    expect(markdownEditorSource).toContain('console.log(\n      `layout crossed 768px:');
+  });
+
+  it('the save is a NoteService call on the shared client; the /api string left in this file is dialog text', () => {
+    expect(markdownEditorSource).toContain('NoteService.saveNote(payload)');
+    expect(markdownEditorSource).not.toContain(AXIOS_IMPORT_TEXT);
+    expect(markdownEditorSource).not.toContain(AXIOS_CALL_TEXT);
+    expect(markdownEditorSource).toContain("const url = '/api/notes';");
+    expect(markdownEditorSource).toContain("deps.showNetworkError('URL was = ' + url + ' error = ' + error);");
+    expect(markdownEditorSource).toContain("message: 'Note saved successfully!'");
+    expect(markdownEditorSource).toContain("console.warn('handleSave() - still the same content - skipping');");
+  });
+
+  it('the toolbars and the upload hooks come from vditorConfig, and the insert keeps the render flag', () => {
+    expect(markdownEditorSource).toContain(
+      'toolbar: isMobile ? mobileToolbar(toolbarHandlers) : desktopToolbar(toolbarHandlers)',
+    );
+    expect(markdownEditorSource).toContain('success: uploadSuccess(insertMarkdown)');
+    expect(markdownEditorSource).toContain('error: uploadFailure');
+    expect(markdownEditorSource).toContain('vditorInstance.value?.insertValue(markdown, render);');
+    expect(markdownEditorSource).toContain('vditorInstance.value?.insertValue(markdown);');
+    expect(markdownEditorSource).toContain('vditorInstance.value?.setTheme(theme);');
+  });
+
+  it('the baseline writes are the four Browse.vue used (first build, loadRowContent, writeContent, save)', () => {
+    // two through the ref (the first build's `after()`, `writeContent`), two through the store action
+    // (`loadRowContent`, `handleSaveNote`) — four in total, and none of them in the layout watcher
+    expect(count(markdownEditorSource, 'contentBaseline.value =')).toBe(2);
+    expect(count(markdownEditorSource, 'editorStore.setContentBaseline(')).toBe(2);
+    // and the rebuild is not one of them: the watcher reads the baseline, it never writes it
+    expect(markdownEditorSource).toContain(
+      "const carried = vditorInstance.value?.getValue() ?? contentBaseline.value ?? '';",
+    );
+  });
+});
+
+describe('the vditor stylesheet still reaches the page (G32, same three import sites as before P4.6)', () => {
+  /* Re-pointed by P4.7 (never softened): the third site is `useHistoryPreview.ts`, not `HistoryDialog.vue` — the
+     rule P4.6 recorded, "the stylesheet import travels with the code that builds the instance", moved that site
+     with the `new Vditor(…)`. Still exactly three import sites app-wide, and still none of them in the view. */
+  it('main.ts imports it app-wide, the editor composable and the history preview keep their own, the view and the dialog dropped theirs', () => {
+    expect(mainSource).toContain(VDITOR_CSS_IMPORT_TEXT);
+    expect(markdownEditorSource).toContain(VDITOR_CSS_IMPORT_TEXT);
+    expect(historyPreviewSource).toContain(VDITOR_CSS_IMPORT_TEXT);
+    expect(browseSource).not.toContain(VDITOR_CSS_IMPORT_TEXT);
+    expect(historyDialogSource).not.toContain(VDITOR_CSS_IMPORT_TEXT);
+  });
+});
+
+describe('the new files respect the <= 250 non-test budget (decision D20)', () => {
+  it('useMarkdownEditor.ts 249, vditorConfig.ts 249, editorStore.ts 53', () => {
+    expect(lines(markdownEditorSource)).toBe(249);
+    expect(lines(vditorConfigSource)).toBe(249);
+    expect(lines(editorStoreSource)).toBe(53);
+  });
+});

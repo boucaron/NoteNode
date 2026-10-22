@@ -1,0 +1,173 @@
+<template>
+  <div class="column full-height">
+    <!-- Top bar. `P4.collapse-2c` (docs/P4-PLAN.md sec E.1, decisions D25 shape B + D26 option 1): this block -
+         chrome `2-57` on the 822-line tree, 51 non-empty lines - left the template VERBATIM into
+         src/components/BrowseChrome.vue (same markup, same attributes, same order, the three explicitly registered
+         Quasar tags, and the `button{}` style rule that could match it: G41). It is fed by ONE `reactive` model prop,
+         not ten explicit props: the chrome reads `model.x` and its three writes land on the refs `useLayoutPanels`
+         and `useSearch` declared. Nothing else here moved - the two layouts and the eleven dialogs are next, in `2d`
+         / `2e` / `2f`. -->
+    <BrowseChrome :model="model" />
+
+    <!-- DESKTOP: Main Layout -->
+    <!-- P3.3: no :mobile-mode binding here. DesktopLayout never declared the prop (and still
+           does not): it renders the desktop split, mobileMode is the mobile drawer's business.
+           Until now the binding survived as a stray attribute on the component's root div.
+           MobileLayout below declares mobileMode: String, required - that binding stays. -->
+    <DesktopLayout
+      :show-sidebar="showSidebar"
+      :show-assistant="showAssistant"
+      :tree-data="treeData"
+      :selected-key="selectedKey"
+      :expanded-keys="expandedKeys"
+      :notes-data="notesData"
+      :note-columns="noteColumns"
+      :selected-note="selectedNote"
+      :current-note="currentNote"
+      @update:selectedKey="selectedKey = $event"
+      @update:expandedKeys="expandedKeys = $event"
+      @update:selectedNote="onTableSelection($event)"
+      @node-select="onNodeSelect"
+      @row-click="onRowClick"
+      @history="handleHistory"
+    />
+
+    <!-- MOBILE  Main Layout -->
+    <MobileLayout
+      :mobile-mode="mobileMode"
+      :show-sidebar="showSidebar"
+      :show-assistant="showAssistant"
+      :tree-data="treeData"
+      :selected-key="selectedKey"
+      :expanded-keys="expandedKeys"
+      :notes-data="notesData"
+      :note-columns="noteColumns"
+      :selected-note="selectedNote"
+      :current-note="currentNote"
+      @update:selectedKey="selectedKey = $event"
+      @update:expandedKeys="expandedKeys = $event"
+      @update:selectedNote="onTableSelection($event)"
+      @node-select="onNodeSelect"
+      @row-click="onRowClick"
+      @history="handleHistory"
+    />
+  </div>
+
+  <!-- P4.collapse-2d + 2e + 2f (docs/P4-PLAN.md sec E.1, the PART 2 half of the collapse): the eleven dialogs that
+       filled this block - measured 56-118 on the 731 tree, 40 binding sites - left into three components. Four NOTE
+       ones (15 sites, lines 63-85) -> src/components/BrowseNoteDialogs.vue, three NODE ones (11, 88-104) ->
+       src/components/BrowseNodeDialogs.vue, About / NetworkError / History / Attachments (14, 58, 60, 107, 110-118)
+       -> src/components/BrowseOtherDialogs.vue. Markup, attributes, order and the comments attached to them moved;
+       the ONE re-spelling is a bare name -> `model.name` on every binding the moved markup read - the deviation `2c`
+       recorded for the chrome, G41 - because each component is fed ONE `reactive` model prop (D25 shape B + D26
+       option 1) narrowed to the members its own interface lists (decision D-17, ruled in this batch: 15 / 11 / 14,
+       the same counts as the sites that moved). The three views are built in
+       src/features/browse/useBrowseDialogViews.ts from the composables and stores that already own every name
+       (D26 rule 2: no view of them is declared in a view file any more - `P4.collapse-2h` moved the setup that
+       builds them), and no dialog is imported here any more - the eleven imports that sat at 215-230 left with the
+       markup they typed. -->
+  <BrowseNoteDialogs :model="noteDialogModel" />
+  <BrowseNodeDialogs :model="nodeDialogModel" />
+  <BrowseOtherDialogs :model="otherDialogModel" />
+</template>
+
+<script setup lang="ts">
+/* P4.collapse-2h (docs/P4-PLAN.md sec E.1, the last row of the view collapse): the setup BODY left this file.
+   Every composable call it held, its deps, and the three narrowed dialog model views (D-17: 15 / 11 / 14) are
+   src/features/browse/useBrowseComposition.ts and src/features/browse/useBrowseDialogViews.ts now - called in the
+   order the shipped page called them, so the mounted-hook order (Vditor build, tree load, keydown listener) is the
+   same one, and src/features/navigation/useShortcuts.test.ts pins that order from the composition's source text.
+   What stays here is the markup and the names the markup binds: the composition's return destructured ONCE, and the
+   refs stay refs - `selectedKey = $event` still writes through to the ref src/stores/treeStore.ts owns. This file
+   declares no state (no ref, no reactive), defines no handler, calls no composable but one, imports no request
+   module and no Quasar plugin, and reads no `model.` name of its own. `2g` deleted the object setup() returned;
+   `2h` deletes the body it returned from. Nothing was renamed, nothing was fixed, dead code left (D18), and the
+   pre-move file - with every P4 narration comment it carried - is kept verbatim in the git-ignored
+   logs/p4_2h_snap/BrowseView.pre2h-20261021.vue. */
+import BrowseChrome from '../components/BrowseChrome.vue';
+import BrowseNodeDialogs from '../components/BrowseNodeDialogs.vue';
+import BrowseNoteDialogs from '../components/BrowseNoteDialogs.vue';
+import BrowseOtherDialogs from '../components/BrowseOtherDialogs.vue';
+import DesktopLayout from '../components/DesktopLayout.vue';
+import MobileLayout from '../components/MobileLayout.vue';
+import { useBrowseComposition } from '../features/browse/useBrowseComposition';
+
+const {
+  model,
+  showSidebar,
+  showAssistant,
+  mobileMode,
+  treeData,
+  selectedKey,
+  expandedKeys,
+  notesData,
+  noteColumns,
+  selectedNote,
+  currentNote,
+  onNodeSelect,
+  onRowClick,
+  onTableSelection,
+  handleHistory,
+  noteDialogModel,
+  nodeDialogModel,
+  otherDialogModel,
+} = useBrowseComposition();
+</script>
+
+<style scoped>
+/* Scoped CSS for Home Page */
+
+p {
+  font-size: 1.1rem;
+}
+
+/* P4.collapse-2c (G41): the `button` rule moved to src/components/BrowseChrome.vue with the three q-btns it
+   could match. Scoped CSS reaches this file's own elements plus a child component's ROOT, and those buttons are
+   the chrome's own elements now - so the rule left with the markup, it did not stay here as a second copy. */
+
+/* Add styles to control the image size */
+.header-image {
+  width: 5vw; /* Minimum width 10% of the viewport */
+  max-width: 10vw; /* Maximum width 15% of the viewport */
+  object-fit: contain; /* To maintain aspect ratio of the image */
+}
+
+/* Ensure input takes full width inside its container */
+.full-width-input {
+  width: 100%; /* Force the width to 100% */
+  box-sizing: border-box; /* Ensure padding/border are included in width */
+}
+
+/* Optional: Fine-tune dark mode if Aura's default isn't perfect */
+.my-app-dark {
+  /* These can be removed if Aura handles dark mode fully */
+  --surface-ground: #1e1e1e;
+  --text-color: #ffffff;
+  color: #cccccc; /* Your perfect text color for dark mode */
+  /* Add transition for smooth switch */
+  transition:
+    background-color 0.3s,
+    color 0.3s;
+}
+.my-app-day {
+  --surface-ground: #ffffff;
+  --text-color: #000000;
+  color: #333333;
+
+  /* Add transition for smooth switch */
+  transition:
+    background-color 0.3s,
+    color 0.3s;
+}
+
+/* Dark mode customization for Vditor with your new trick */
+.vditor--dark {
+  /* --panel-background-color: #d1d1d1; */ /* Light gray background for better contrast */
+  --panel-background-color: #2f363d; /* Very dark gray background - same color as editing */
+}
+
+/* Quasar customization for q-item-section for the icons */
+:deep(.q-item__section--side > .q-icon) {
+  font-size: 18px;
+}
+</style>
