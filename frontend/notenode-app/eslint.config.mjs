@@ -54,13 +54,19 @@ export default defineConfigWithVueTs(
       // one that is stale.
       //
       // What this rule does NOT cover, and where that left off: the extra strictness `strict: true` does not switch
-      // on. As of P4.9 Stage 8 (branch p4.9/typescript7-strict) TWO of those flags are ON in BOTH tsconfig projects -
-      // `noUncheckedIndexedAccess` and `exactOptionalPropertyTypes` - so they are enforced by the typecheck gate
-      // (`vue-tsc -b --force`), not by lint, and they are NOT this rule's business. The third,
-      // `noPropertyAccessFromIndexSignature`, was measured and NOT switched on: it answers 7 errors, 5 of them in
-      // non-test code (`src/views/HelpPage.vue:20` and `:32`, `src/stores/session.ts:4` and `:12`,
-      // `src/router/index.ts:47`) - the reading is on disk at `logs/g2h_q5_flag_npais.txt`, and adding it is one line
-      // and one answer away, not a decision this file can make on its own.
+      // on. ALL THREE of those flags are now ON in BOTH tsconfig projects (tsconfig.app.json + tsconfig.node.json):
+      // `noUncheckedIndexedAccess` + `exactOptionalPropertyTypes` since 1109444, and
+      // `noPropertyAccessFromIndexSignature` since 500467a (both commits on `p4.9/typescript7-strict`, P4.9 Stage 8).
+      // All three are enforced by the TYPECHECK gate
+      // (`vue-tsc -b --force`), not by lint, and they are NOT this rule's business.
+      //
+      // What the third flag cost, measured rather than remembered: the plan's reading (logs/g2h_q5_flag_npais.txt) said
+      // 7 errors in 5 non-test files, and that reading was tsconfig.app.json ALONE. Switching the flag on in BOTH
+      // projects answers 8 (logs/g2h_t1_tc.txt): the app project 7, tsconfig.node.json 1 more at vite.config.ts:10,
+      // the dev proxy's own env read. Six clusters cleared it (HelpPage.vue, session.ts, router/index.ts,
+      // vite.config.ts, treeOps.test.ts + treeStore.test.ts) and the arc 8 -> 6 -> 4 -> 3 -> 2 -> 0 is out of the
+      // per-commit logs. A number quoted in a config file is quoted by the next reader as fact - that is G36's family
+      // again, and it is why the per-file breakdown stays out of this comment.
       '@typescript-eslint/no-explicit-any': 'error',
 
       // D27 (P4.collapse-2c, 2026-10-20): `vue/no-mutating-props` kept as an ERROR, with the rule's own
