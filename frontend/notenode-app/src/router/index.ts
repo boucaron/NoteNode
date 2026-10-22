@@ -8,6 +8,21 @@ import NotFoundPage from '../views/NotFoundPage.vue';
 
 import { useSessionStore } from '../stores/session';
 
+// `noPropertyAccessFromIndexSignature` (P4.9 Stage 8, cluster 14) is what forced this declaration to be
+// written down. `RouteMeta` is `Record<PropertyKey, unknown>` (vue-router 5.4.0, node_modules/vue-router/
+// dist/index-u4XkZVDG.d.ts:2411), so `to.meta.requiresAuth` never read a declared property - it read an
+// `unknown` out of an index signature, and this flag is the refusal to pretend otherwise. vue-router's own
+// documented answer is to augment `RouteMeta` with the fields an app actually uses, and this app has exactly
+// ONE: `meta: { requiresAuth: true }` on `/browse`, spelled in the record below.
+// Naming it makes the guard read as what it is - a boolean no route other than `/browse` ever sets - instead
+// of an untyped lookup that happens to work.
+declare module 'vue-router' {
+  interface RouteMeta {
+    /** The app's only meta field. Set on `/browse` only; the guard below is its only reader. */
+    requiresAuth?: boolean;
+  }
+}
+
 // P3 exit gate (docs/MASTER_PLAN.md 7, restated in docs/HANDOFF.md 0.7): every path the app
 // references must resolve. There is no /login route and never was one - src/views/Login.vue was
 // orphaned dead code and is deleted in P3.1 (decision D14); the only real login path is the
