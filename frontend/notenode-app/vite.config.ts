@@ -7,7 +7,11 @@ import { quasar, transformAssetUrls } from '@quasar/vite-plugin';
 // (.env / .env.local, see .env.example) and defaults to localhost.
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, '.', '');
-  const backendTarget = env.VITE_BACKEND_URL || 'http://localhost:8085';
+  // Bracket spelling for `noPropertyAccessFromIndexSignature` (P4.9 Stage 8, cluster 15): `loadEnv()` answers a
+  // `Record<string, string>`, so no env name is a declared property. Under `noUncheckedIndexedAccess` (already ON
+  // since 1109444) the bracket read is `string | undefined`, which is the first time this line's own `||` fallback
+  // is doing the job it always claimed to do - the dot form handed it a `string` that could not be trusted.
+  const backendTarget = env['VITE_BACKEND_URL'] || 'http://localhost:8085';
 
   return {
     css: {
