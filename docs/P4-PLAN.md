@@ -18,6 +18,18 @@ written here is the POST-EDIT one; "529 lines / 65 KB" was that close's MID-EDIT
 re-wrote the resume block, the sec A live rows, sec E.1's `2h` row (now DONE), sec E.2's measured comments and sec I, and
 DELETED the "2h IS IN FLIGHT" block (15 lines, its working state superseded by `P4-LOG.md` sec 1 + sec 5 and the
 git-ignored `logs/P4-2h-*.txt` notes, ledgered in `PHASE_RECORDS.md` sec 2.5).
+
+**SIZE RE-MEASURED AFTER EVERY EDIT OF THE STAGE 6 CLOSE (2026-10-22, this writing, G40): 622 lines / 80 413 B (78 KB).**
+That is the POST-EDIT number, `grep -c ''` and `wc -c` on the edited file; the 534 / 66 KB line above belongs to the `2h`
+close and is kept as its record. This close re-wrote the resume block (the `2h`-era block DELETED, recoverable at
+`git show efbe27d:docs/P4-PLAN.md`, its replacement kept in `logs/new_p4plan_resume_block.txt`), added the sec A
+re-measurement note, marked sec E.2 CLOSED with its readings, and added the live bullet at the head of sec I. **ONE
+**NO line this close MODIFIED carries non-ascii, and the one non-ascii line inside the touched hunks is named rather
+than left to be rediscovered:** the `sec E.2` heading (it cites `MASTER_PLAN` section 8.3 with a section-symbol
+character) appears in the diff as unchanged CONTEXT - the hunk inserts AFTER it - so it is not a modification, and it was
+not retyped. Every line this close ADDED is ASCII: `git diff -- docs/ | grep -E '^\+' | LC_ALL=C grep -c '[^ -~]'`
+answers **0**; the ~108 lines the old resume block contributed are DELETED lines, and the text they replace is
+byte-recoverable at `git show efbe27d:docs/P4-PLAN.md`.
 > Authoritative sources stay: [MASTER_PLAN.md](MASTER_PLAN.md) §8 (architecture + §8.3 exit gate),
 > [HANDOFF.md](HANDOFF.md) §0.1 (repo state) + §1 (all gotchas **G1-G56**),
 > [baseline/smoke-ui.md](baseline/smoke-ui.md) (the 22-step walk),
@@ -26,118 +38,142 @@ git-ignored `logs/P4-2h-*.txt` notes, ledgered in `PHASE_RECORDS.md` sec 2.5).
 
 ---
 
-**RESUME-HERE (written 2026-10-21 at the `P4.collapse-2h` DOCS CLOSE -- THE VIEW COLLAPSE IS CLOSED end to end, the
-`<= 200` gate is MET, and nothing is in flight. Read THIS block -- there is only one.)**
+**RESUME-HERE (written 2026-10-22 at the STAGE 6 CLOSE. STAGE 6 IS CLOSED. NOTHING IS IN FLIGHT. THE TREE IS CLEAN. THE NEXT THING IS STAGE 7'S MERGE, AND THE TAG QUESTION COMES AFTER IT -- NOT BEFORE. Read THIS block -- there is only one.)**
 
-**STATE.** Branch `p4/split-browse`, HEAD = the `2h` **DOCS commit** (read it with `git rev-parse --short HEAD`, G40 --
-writing the hash here is what changes it, so it is not written). The step's code commit is **`1852330`** (21 paths,
-+2 096 / -824), its capture pair **`6890793`** (2 capture files, +49). Post-tag count read with `git rev-list --count
-v0.2.1..HEAD` = **107** measured at the pair commit (105 at `6956cdf` + the code commit + the pair); **108** after this
-docs commit -- that one is arithmetic, not a measurement, re-read it (G40). Tree **clean** after this docs commit:
-every code, capture and docs path of `2h` is committed. `git ls-files` **312** measured at the pair (**306** at
-`6956cdf` -> **310** after the code commit -> **312** after the pair; `git ls-files --eol` = **305** `i/lf w/lf` + 4
-`i/lf w/crlf` + 2 `-text` + 1 `i/none` = 312). Gates on the COMMITTED tree, NO PIPES, run from `frontend/notenode-app`
-(`logs/g2h_r_tc.txt` / `g2h_r_lint.txt` / `g2h_r_fmt.txt` / `g2h_r_build.txt` / `g2h_r_test.txt`): **0 / 0 errors 0
-warnings / 0 / 0 / 0 = 29 files / 540 tests**, plus the A/B builds `P4-LOG.md` sec 5 names. Greps re-taken at this docs
-close (`logs/g2h_r_greps.txt` / `g2h_r_greps2.txt` / `g2h_r_eol.txt`): over-250 non-test **EXACTLY 2** (`useSearch.ts`
-**321**, `useLayoutPanels.ts` **266**, both D20 by name) and **`BrowseView.vue` is GONE from that set** -- `2h` landed it
-at **173**, which METS the `<= 200` gate the collapse was opened for (**27 lines of headroom**); axios only
-`src/api/client.ts:1` + `src/api/client.test.ts:2`; PrimeVue import-shaped **0** and `pi pi-` **0**; bare `: any` **6**
-(comments and test needles only -- NOT the 7 the `2d+2e+2f` close recorded; the line that left is `BrowseView.vue:532`,
-a `catch (error: any)` narration), quoted spelling `": any"` **0**; scope proof vs `master` over `backend setup scripts
-frontend/notenode-app/package-lock.json` **EMPTY**; G32 vditor css
-`30a06e30fc9bfb038eff06f97cbdf5669daad79510e8cece19f417186c343aa8` / 48 552 B / 70 `callout` lines. dist tip is read from
-`P4-LOG.md` sec 5 (never copied here twice, G42). Stack re-read at this docs close (`scripts/stack.sh status` -- always
-re-read it, never trust a recorded pid): PG **7460 :5432** -- MinIO **17484 :9000** -- Keycloak **10696 :8081** --
-**backend 14436 :8085, the same process every 2026-10-20 / 2026-10-21 capture pair was taken on, NEVER restart it** --
-**Vite 24704 :5173**, churned **19516 -> 24704** since the `2d+2e+2f` close, a NEW process, named not explained away, and
-it did NOT churn again between the read taken for this step's captures and this docs close; FIVE probes read straight
-before the captures and again here: `GET :5173/` **200**, `GET :5173/api/check-auth` (`Accept: application/json`)
-**401**, direct `GET :8085/check-auth` **401**, anonymous `GET :8085/notes/parent/c0b38e2c-b7fb-49f9-a55d-68e876a00d2a`
-**401**, anonymous `GET :8085/notesHistory/dba2c8c7-367e-4f2e-89e0-5cadc7988825` **401** (G18 / G44 / G3 / G40) -- :8080
-foreign **16784** (G3). Nothing installed, G30 never triggered; `npm audit` both scopes still owed at Stage 6.
+**STATE.** Branch `p4/split-browse`; HEAD = this close's DOCS commit (read it with `git rev-parse --short HEAD`, G40 --
+writing the hash here is what changes it, so it is not written). `git status --porcelain` answered **EMPTY** before this
+docs commit was staged. `git rev-list --count v0.2.1..HEAD` answered **117** at this close's open (116 through the pair
+`060f6a2`, +1 for this docs commit -- arithmetic, not a measurement, re-read it). `git ls-files` **319**, EOL shape
+312 `i/lf w/lf` + 4 `i/lf w/crlf` (pinned `attr text eol=crlf`) + 2 `-text` + 1 `i/none` = 319 (`logs/g2h_m3_eol.txt`).
+The last CODE commit is **`889189d`** (`P4.d18`, 2 paths) and its capture pair is **`060f6a2`**; neither is amended and
+no code path is touched by this close. The dist chain tip is read from `P4-LOG.md` sec 5 (G42, never copied here twice);
+this close re-took it and it is **UNCHANGED**, so `P4.walk-6` carries no chain line and no A/B of its own.
 
-**THE 2h DOCS CLOSE IS LANDED** (this file, `P4-LOG.md` (sec 1 row + sec 5 chain line + the sec 5 paragraph with the A/B
-BOTH ways), `HANDOFF.md` (sec 0.1 **NINTH** stack re-read, sec 0.2 P4 row, sec 0.3 R8 + R4), `PHASE_RECORDS.md` **new
-sec 2.5** ledger). **`README.md` is NOT touched, measured not by taste: `grep -c 'G[0-9]' README.md` answers 0 -- the file
-carries no G-count and `2h` issued no new gotcha** (its two measurement traps are named inside the two new test files).
-No capture pair and no browser check ride a docs-only commit (nothing rendered, nothing requested). **Nothing is owed
-before the next CODE step (the chrome's D-17 narrowing commit).**
+**GATES AND GREPS RE-MEASURED AT THIS CLOSE, on the COMMITTED tree, NO PIPES, from `frontend/notenode-app` (G39):**
+`logs/g2h_n_tc.txt` / `_lint.txt` (**39 B** = the npm header only) / `_fmt.txt` / `_build.txt` / `_test.txt`, exits in
+`logs/g2h_n_exits.txt` = **0 / 0 errors 0 warnings / 0 / 0 / 0 = 29 files / 544 tests**. Greps `logs/g2h_n_greps.txt`:
+over-250 non-test EXACTLY **2** (`useSearch.ts` 321, `useLayoutPanels.ts` 266, the two D20 files accepted BY NAME),
+`useBrowseComposition.ts` **AT 250, 0 headroom**, `BrowseView.vue` **173** (the `<= 200` gate stays MET),
+`HistoryDialog.vue` **236**, `useHistoryPanel.ts` 199, `useHistory.test.ts` 816, `BrowseChrome.vue` 144,
+`src/utils/dateUtils.ts` **7**; `import axios from` answers `src/api/client.ts:1` **ONLY** in non-test `src`;
+`pi pi-` **0**; case-sensitive `primevue` **0** while case-insensitive answers **4** -- all four are comments naming the
+PrimeVue era, and BOTH readings are recorded rather than the flattering one; bare `: any` **6**, quoted spelling **0**.
+The glob sweep re-taken out-of-band: **45** non-test non-`api` `.ts` + **24** `.vue` = **69**. **G32** re-checked:
+`30a06e30fc9bfb038eff06f97cbdf5669daad79510e8cece19f417186c343aa8` / 48 552 B / **70** `callout` lines. **Scope proof vs
+`master` over `backend setup scripts frontend/notenode-app/package-lock.json` EMPTY, 0 bytes.** `npm audit` re-taken BOTH
+scopes (`logs/g2h_n_audit_prod.txt` exit 1 / **1 high**, follow-redirects 1.16.0; `logs/g2h_n_audit_all.txt` exit 1 /
+**7 high**) and **NOTHING was fixed**: a fix touches `package-lock.json`, which the scope proof forbids -- that is a
+decision to ASK for, not one to take. dist tip re-taken FROM `frontend/notenode-app` (`logs/g2h_n_disttip.txt`) with the
+manifest re-checked **7/7 OK** by `sha256sum -c` FROM the same directory (`logs/g2h_n_g51.txt`, G51).
 
-**CLOSED WITH `1852330` + pair `6890793` (2026-10-21): `P4.collapse-2h`, THE LAST ROW OF THE VIEW COLLAPSE.** The setup
-BODY left `BrowseView.vue` -- **746 -> 173** (`<template>` 1-72, `<script setup lang="ts">` 74-115 = **28 code + 12
-comment-only + 1 blank**, `<style scoped>` 117-173, template + style = **129**) -- into NEW `src/features/browse/
-useBrowseComposition.ts` **250** (the D20 cap EXACTLY, **0 headroom**: twelve owner calls, in the shipped mount order)
-and NEW `src/features/browse/useBrowseDialogViews.ts` **210** (the four dialog state owners + the three narrowed model
-views **15 / 11 / 14**). The view destructures the composition's **18-name** bundle ONCE, binds 18 names and owns nothing
-(35 binding sites measured). FOUR new files (those two + `useBrowseComposition.test.ts` **376 / 15 tests** +
-`useBrowseDialogViews.test.ts` **353 / 14 tests**), SIXTEEN test files re-pointed, none dropped or softened: **27 f /
-511 t -> 29 f / 540 tests**. dist `c520a32c...` -> **`7fce1829...`** = the new baseline (`P4-LOG.md` sec 5). Its browser
-check was ASKED as **18 numbered items against the WORKING TREE** before any commit of the step existed and ANSWERED as
-ONE pass -- **"All ok, commit."** Its pair moved **no probe** (both diffs exit 1, ONE hunk, the header line only;
-`/notes/sorted` identical across SIX consecutive bearer captures), so **nothing in it is DATA** (G27). Row: `P4-LOG.md`
-sec 1; link + A/B + the snapshot pointer: sec 5 and `PHASE_RECORDS.md` sec 2.5.
+**STACK (`scripts/stack.sh status` -- always re-read it, no pid written here is a handle, G40; `logs/g2h_n_stack_probes.txt`):**
+PG **7460 :5432** -- MinIO **3916 :9000** -- Keycloak **17300 :8081** -- **backend 14844 :8085, UNCHANGED, NEVER restart
+it** (the older 14436 died in the 2026-10-22 restart and is history) -- **Vite 18096 :5173**, churned **6816 -> 18096**
+since the pair `060f6a2` was taken, named and NOT explained away: nothing killed, nothing restarted, nothing installed
+(G30 never triggered) -- :8080 foreign **22804** left alone (G3). Probes at this close: `GET :5173/` answers **200
+WITHOUT** `Accept: application/json` and **404 WITH** it on `localhost`, `127.0.0.1` AND `[::1]` (the header decides, not
+which process answers); `GET :5173/api/check-auth` with that header **401**; direct `GET :8085/check-auth` **401**;
+anonymous `GET :8085/notes/parent/c0b38e2c-b7fb-49f9-a55d-68e876a00d2a` **401**; anonymous
+`GET :8085/notesHistory/dba2c8c7-367e-4f2e-89e0-5cadc7988825` **401** -- both protected fixtures closed to anonymous
+reads and NEITHER deleted (G7 / G18 / G44).
 
-**CLOSED WITH THAT BATCH (`5ee0860` + pair `b38a678`).** `P4.collapse-2d` + `2e` + `2f` as ONE batch: the eleven dialogs left
-`BrowseView.vue` into `src/components/BrowseNoteDialogs.vue` **78** / `BrowseNodeDialogs.vue` **67** /
-`BrowseOtherDialogs.vue` **68**, typed by NEW `src/features/browse/browseDialogModels.ts` **127** (three interfaces of
-**15 / 11 / 14** members, three `UnwrapNestedRefs` aliases, **zero** refs), NEW `BrowseDialogs.test.ts` **410 / 19 tests**,
-nine test files re-pointed, `client.test.ts`'s hand list 19 -> **22**. **Candidate D-17 was RULED IN (option (c))** -- a D25
-child's ONE `model` prop is typed to the surface that child RENDERS -- enforcement measured with a deliberate `TS2339`. The
-**`client.test.ts` counting question is ANSWERED: option 2, the `import.meta.glob` count**, landing as its OWN commit. The
-browser check was asked as eleven numbered items before any commit of the batch existed and came back as ONE pass --
-**"Tests are ok"** (its itemised version is owed to Stage 6). Records: `P4-LOG.md` §1 row + §5 chain link + §4
-D-17 ruling; `HANDOFF.md` §0.1 / 0.2 / 0.3 (**owed, see above**); new gotcha **G54**. A mis-dated heading in an earlier
-block was named and corrected rather than smoothed (G40).
+**WHAT STAGE 6 DELIVERED, AND THE RUNG IT LANDED ON (this is the part a later session must not read sideways).** The
+22-step acceptance walk ran with Vite up, backend 14844 untouched, and it has a real artifact: the git-ignored
+`logs/p4walk_record.txt`. Steps **1 / 2 / 3** were reported PER STEP ("Ok working fine" / "Yes ok" / "Yes it works
+fine"). Step 4 was asked per step and answered as a BATCH -- "The whole ui works fine it will answer your other
+questions" -- which closes steps 4-22 as ONE pass, the SAME rung as Stage 0's "19 OK (user-reported batch)". `P4.7` cell
+2 closed per question ("The history is Ok") and opened `D-18`, which landed as `889189d` + pair `060f6a2`. Cell 3 was
+re-asked as TWO questions -- the history table carries `@row-click="onRowHistorySelect"` and, since D-13,
+`@update:selected="onHistorySelected"`, so one route does not evidence the other -- and both routes answered
+**"1. Yes 2. One"**. Cell 4 answered **"Yes & yes"**. The reply carried "can we speed up"; the rung is the user's ruling,
+so it was ASKED back as A / B / C and **A** came back = full batch. Everything left in Stage 6 was then asked as ONE
+numbered list of **35 items written to a file FIRST** (`logs/p4walk_batch_20261022.txt`, 85 lines, non-ascii 0 -- the fix
+for the G46 defect that `2c` / `2g` / `2d+2e+2f`'s asks "lived in the chat, not in a file") and it came back as ONE
+sentence: **"Everything is ok, move on"**. So cells 5 / 6 / 7, the keyboard cells, the q-select cells and the itemised
+versions of `2b` / `2c` / `2g` / `2d+2e+2f` / `2h` / `chrome` / `glob` / `d18` are CLOSED AS ASKED and their evidence is
+the batch rung, nothing finer. A batch sentence cannot evidence a DATA row or a specific interaction, and that limit was
+written before the ask, not after it.
 
-**NEXT, in this fixed order (`MASTER_PLAN` sec 8.2 -- do not reorder).**
-1. **the chrome's own D-17 narrowing -- DONE (`2007a20` + pair `f15a189`, docs close `9b953bb`, 2026-10-22)** -- its OWN commit (D18, no fix rides a refactor): `BrowseChrome.vue` receives
-   **17** members, binds **10**, reads **13** `model.` sites; type it to the surface the chrome actually renders (the
-   option-(c) rule already applied to the three dialog children). **Its browser check is ASKED (numbered items) BEFORE
-   it** (ask, never answer), its OWN capture pair, five gates no pipes, ONE `P4-LOG.md` sec 1 row. The **sidebar-drag
-   no-caller** finding travels WITH this commit: `2g` recorded it, `2h` moved the note into `useBrowseComposition.ts`'s
-   header and changed no code (D18) -- it stays RECORDED, not asked.
-2. **`client.test.ts` -> the glob -- DONE (`b25c536` + pair `9aea7af`, its OWN docs close, 2026-10-22)** -- its OWN commit, never a ride on anything: replace the hand-typed `outsideApi` list
-   and its length pin with one eager raw `import.meta.glob` over `src` minus `src/api/**` minus `*.test.*`, plus the NAMED
-   exception list for the files whose `const url = '/api/...'` literals are dialog text. **The hand list, re-measured at
-   this close:** the list in `src/api/client.test.ts` is **24 entries** and its pin reads **`toHaveLength(24)`** --
-   **24, NOT the 22 this file recorded at `2d+2e+2f`**; `2h` added the 23rd and 24th (`compositionSource`,
-   `dialogViewsSource`). Re-measure it again in that commit's own session (G40). The exception files, re-taken on THIS
-   tree, are still **five** (`const url = '/api/...'`, 6 occurrences): `useBrowseTreeWiring.ts`, `useMarkdownEditor.ts`,
-   `useHistoryPanel.ts`, `useNoteNewAndDeleteDialogs.ts`, `useNoteRenameAndMoveDialogs.ts`.
-3. **Stage 6** -- sec E.2 greps + five gates no pipes + **`npm audit` both scopes** (owed since `P4.6` / `P4.7`, nothing was
-   installed, G30) + G32 + the scope proof + the **per-step, evidence-backed 22-step walk** with its **SEVEN** named
-   intentional changes + the `P4.7` cells 2-7 (**ONE cell per question**) + the itemised walks `2b` / `2c` / `2g` /
-   `2d+2e+2f` / **`2h`** owe (all five came back as ONE pass each) + the keyboard cells + the `q-select` cells; the
-   post-walk pair becomes **DATA** and is the P5 reference.
-4. **Stage 7** -- docs first, `git merge-tree --write-tree --messages master p4/split-browse`, `git checkout master && git
-   merge --no-ff -F logs/msg_p4merge.txt`, `git diff --stat` empty, post-merge gates + pair, THEN **ask** about the tag
-   **`v0.3.0-frontend-split`** (annotated, ON the merge commit).
-5. **Stage 8** -- `p4.9/typescript7-strict`, own branch, AFTER the merge.
+**WHAT THE ANSWER DID NOT DECIDE (three asks, all still open, all intentionally unchanged).** (a)
+`src/utils/dateUtils.ts`'s `formatShortDate` sends a naive local timestamp through UTC before cutting at the date, so
+BOTH notes tables show the PREVIOUS DAY for rows written before 02:00 local on this +0200 box (measured:
+`2025-04-01T00:30:00.085548` prints `2025-03-31`). It has **no candidate id and no phase** -- that is the user's call.
+(b) `HistoryDialog.vue`'s own `formatShortDate` is uncalled by its own markup while still declared and still returned
+(3 occurrences re-taken on this tree: line 134 comment, line 139 declaration, line 217 the returned name, while line 44
+calls `formatDetailDate`) -- KEPT AS SHIPPED (D18), no candidate opened. (c) Candidate **D-14**: its HISTORY half stopped
+existing with `889189d`, which put a real `<q-td>` where the slot emitted bare text; whether the candidate is CLOSED as a
+whole is still the user's call. And the pair question ("did this batch write anything?") was unanswered too, so **no new
+pair was taken**: `060f6a2`'s pair stays the newest on disk and Stage 7's post-merge pair reads against it with
+`git diff --no-index` (G55), naming anything that moved as DATA by byte length and canonical hash (G56).
 
-**DO NOT RE-ASK:** D-5, D-13, D-15, D-16, **D19-D27** (the `client.test.ts` counting question is answered -- option 2, its
-execution LANDED as its own commit `b25c536`, do not re-ask it either), **D-17** (answered: option (c); its chrome half is
-COMMITTED at `2007a20`), every budget question, the `q-select` decision, the browser checks of `2a` / `2b` / `2c` / `2g` /
-`2d+2e+2f` / **`2h`** (`2h`'s was asked as 18 numbered items against the WORKING TREE before any commit of the step
-existed and answered 2026-10-21 as ONE pass, **"All ok, commit."**), **`chrome`** (six items, "Browser check OK") and
-**`glob`** (six items, "Ok all up, all checks working"). **RECORDED, NOT ASKED** (it travels with the
-chrome's commit): does the sidebar drag have ANY caller -- `sidebarWidth` / `startResize` / `onResize` / `stopResize`
-answer **0** in both layouts and in `BrowseChrome.vue`; `useLayoutPanels` still declares all four, `2h` moved the note
-into its composition's header and fixed nothing (D18).
-**STILL ASKED, and only these** (updated 2026-10-22 at the glob's docs close -- **no browser check is owed before any
-further structural commit, because P4 has no further structural commit**): the Stage 6 per-step walk (ASKED PER STEP),
-the **`P4.7`** cells 2-7 (ONE cell per question), **how to resolve :5173 being held by TWO Vite processes** (8308 on
-`[::1]`, 11852 on `0.0.0.0` and `[::]`) **before that walk -- never by killing a process**, and the tag.
-**STANDING RULES:** never restart backend **14436** (it is **GONE**, 2026-10-22 -- the holder now is **14844**, which is
-NOT to be restarted either; always re-read `scripts/stack.sh status`, G40); never delete node `c0b38e2c-b7fb-49f9-a55d-68e876a00d2a` or note
-`dba2c8c7-367e-4f2e-89e0-5cadc7988825`; ASCII only in commit messages; five gates no pipes; one capture pair + one browser
-check per BATCH; no fix rides a refactor (D18); **G50 / G52 / G54 needle rules** -- a test file may not spell the needle it
-counts in the source it counts (`2d`-`2f` tripped that shape three times); **D24's rule stands: a named exception is OFFERED
-AND REFUSED** -- if a new file would cross 250 lines the answer is a smaller file.
+**NEXT, in this fixed order (`MASTER_PLAN` sec 8.2 / this file sec E.3 -- do not reorder).**
+1. **Stage 7, docs first** -- DONE by this writing (`P4-LOG.md` sec 1 row `P4.walk-6` + sec 5 paragraph, `HANDOFF.md`
+   sec 0.1 / 0.2 / 0.3, this file's resume block + sec A note + sec E.2 status + sec I, `PHASE_RECORDS.md` new sec 2.8,
+   `MASTER_PLAN.md` new sec 8.4). Root `README.md` is NOT touched: `grep -c 'G[0-9]' README.md` answers 0 and this close
+   issues no new gotcha.
+2. **The dry run** -- `git merge-tree --write-tree --messages master p4/split-browse`, its output kept in `logs/`.
+3. **The merge** -- message written FIRST in `logs/msg_p4merge.txt`, ASCII 0 and `head -1`'d (G43), then
+   `git checkout master && git merge --no-ff p4/split-browse -F logs/msg_p4merge.txt`.
+4. **The proof** -- `git diff --stat master p4/split-browse` must be **EMPTY** (merge tree == branch tree, G25), plus
+   `git status` clean and the `git ls-files --eol` spot-check.
+5. **Post-merge measurements** -- every gate re-measured on the MERGED tree with no pipes, the dist chain re-taken FROM
+   `frontend/notenode-app`, and **ONE post-merge capture pair** (`SHAPE_LABEL=... scripts/shapes.sh --token ... --save` +
+   `scripts/smoke.sh --save` then rename the smoke file), diffed against `060f6a2`'s pair with `git diff --no-index`.
+6. **ONLY THEN the tag** -- **`v0.3.0-frontend-split`**, ASKED first (ask, never assume), annotated, ON the merge commit.
+   No tag exists yet.
+7. **Stage 8** -- `p4.9/typescript7-strict`, its own branch, after the merge.
+
+**DO NOT RE-ASK:** D-5, D-13, D-15, D-16, D19-D27, D-17 (answered: option (c); its chrome half is COMMITTED at
+`2007a20`), the `client.test.ts` COUNTING question (option 2, executed as `b25c536`), every budget question, the
+`q-select` DECISION, the `:5173` two-holders question (closed: "There are no 2 vite processes, don't worry"), restarting
+the stack, the A vs A2 docs shape, the `D-18` rulings, the G55 / G56 issuing (answered "A", they are ISSUED), the
+browser checks of `2a` / `2b` / `2c` / `2g` / `2d+2e+2f` / `2h` / `chrome` / `glob` / `d18`, `P4.7` cells 2-7, the
+Stage 6 walk steps 1-22, the keyboard cells, the q-select cells and the 35-item batch as a whole.
+**STILL ASKED, and only these:** the tag question (Stage 7), whether `dateUtils.ts`'s previous-day shift becomes a
+candidate and in which phase, whether `HistoryDialog.vue`'s uncalled `formatShortDate` stays as shipped, and whether
+candidate **D-14** is closed as a whole.
+**RECORDED, NOT ASKED:** does the sidebar drag have ANY caller (`sidebarWidth` / `startResize` / `onResize` /
+`stopResize` answer 0 in both layouts and in `BrowseChrome.vue`); `f15a189`'s message wording defect; `b25c536`'s message
+numbers superseded by measurement; `889189d`'s "722 -> 815" and "+138 / -1" superseded by 816 and +139 / -1 -- no
+committed message is amended (G40).
+**STANDING RULES:** ASCII only in what is written and in commit messages (`LC_ALL=C grep -c '[^ -~]'` = 0; a MODIFIED
+line may carry over non-ascii and is then NAMED); five gates with NO PIPES from `frontend/notenode-app` with redirects
+into `logs/` (G39), re-measured after EACH commit (G40); one capture pair + one browser check per BATCH, the browser
+check ASKED as numbered items BEFORE committing (ask, never answer); docs commits stage ONLY their explicit docs paths
+and take no pair and no browser check; no fix rides a refactor (D18); dist chain only from `frontend/notenode-app` (G42)
+with the previous link READ from `P4-LOG.md` sec 5; `sha256sum -c` run FROM the directory holding `dist`, msys already
+prints `hash *path`, do NOT sed it (G51); messages written FIRST in `logs/` then `head -1`'d (G43); G50 / G52 / G54
+needle rules (build a needle from pieces, never spell it where a comment could defeat it) and the lineCount trap
+(`split('\n').length` answers 251 for a 250-line file and 237 for a 236-line file); pair diffs READ with
+`git diff --no-index` (G55) and DATA named by byte length + canonical hash because `shapes.sh` masks timestamps (G56);
+NEVER restart backend **14844**; NEVER delete node `c0b38e2c-b7fb-49f9-a55d-68e876a00d2a` or note
+`dba2c8c7-367e-4f2e-89e0-5cadc7988825`; walk scratch uses a NEW node named `P4WALK` with bodies containing `p4walk`;
+D24's rule stands -- a named exception is OFFERED AND REFUSED, if a new file would cross 250 lines the answer is a
+smaller file.
+
+**SUPERSESSION, named rather than quietly overwritten.** The resume block this one replaces (the `2h`-era STATE
+paragraph written 2026-10-21, the `2h` and `2d`+`2e`+`2f` close narrations, the four-item NEXT list and the old
+DO-NOT-RE-ASK / STILL-ASKED paragraphs) is DELETED by this writing. It is recoverable VERBATIM at
+`git show efbe27d:docs/P4-PLAN.md`, and every outcome it described is already a `P4-LOG.md` sec 1 row plus sec 5 plus
+`PHASE_RECORDS.md` sec 2.5 / 2.6 / 2.7. Nothing binding was deleted: the decisions in sec B, the conventions in sec D,
+the gate recipes in sec F, the rulebook in sec R and the remaining steps in sec E are all still here.
 
 ---
 
 ## A. Now (re-measured 2026-10-21 at the `P4.collapse-2h` DOCS CLOSE on the COMMITTED tree; greps re-taken at this close)
+
+**RE-MEASURED 2026-10-22 AT THE STAGE 6 CLOSE, on the COMMITTED tree, no pipes (`logs/g2h_n_*`):** five gates **0 / 0
+errors 0 warnings (39 B of npm header only) / 0 / 0 / 0 = 29 files / 544 tests**; over-250 non-test still EXACTLY the
+two D20 files (`useSearch.ts` 321, `useLayoutPanels.ts` 266); `BrowseView.vue` **173**; `useBrowseComposition.ts` still
+**AT 250, 0 headroom**; `HistoryDialog.vue` **236** (`P4.d18`), `useHistory.test.ts` **816**, `src/utils/dateUtils.ts`
+**7**; axios `src/api/client.ts:1` only in non-test `src`; `pi pi-` **0**; case-sensitive `primevue` **0** (case-
+insensitive **4**, all comments); bare `: any` **6**; the sweep **45 + 24 = 69**; G32 unchanged; scope proof EMPTY
+(0 bytes); `npm audit` both scopes **1 high** / **7 high**, nothing fixed. **WHICH ROWS BELOW ARE STALE (G40, named not
+quietly kept):** the Stack row (backend is **14844**, not 14436; Vite is a fresh pid at every read, re-read
+`scripts/stack.sh status`), the Gates row (it stops at 540 tests and says `npm audit` was not re-run - both audits HAVE
+now been re-run at the Stage 6 close, `logs/g2h_n_audit_prod.txt` / `logs/g2h_n_audit_all.txt`), and the `HistoryDialog.vue`
+**192** in the "Homes already built" list below (it is **236** since `889189d`). Everything else in the table was
+re-taken or is unchanged.
 
 | Item | Value |
 |---|---|
@@ -274,6 +310,19 @@ matter.
 four). Taking it up means a FIX, which is its own commit with its own evidence, not a ride on the chrome's type change.
 
 ### E.2 Stage 6 -- P4 exit gate (`MASTER_PLAN` §8.3, measured, no pipes)
+
+**STAGE 6 IS CLOSED (2026-10-22, the `P4.walk-6` docs commit). WHAT WAS MEASURED:** the greps below were re-taken
+(`logs/g2h_n_greps.txt`) and the five gates re-run with NO pipes on the COMMITTED tree (`logs/g2h_n_tc.txt` `_lint.txt`
+`_fmt.txt` `_build.txt` `_test.txt`) = **0 / 0 errors 0 warnings / 0 / 0 / 0 = 29 files / 544 tests**; `npm audit` was
+re-taken BOTH scopes (**1 high** `--omit=dev`, **7 high** full, NOTHING fixed - a fix touches `package-lock.json`, which
+the scope proof forbids); G32 re-checked unchanged; the scope proof vs `master` re-taken **EMPTY (0 bytes)**.
+**WHAT THE WALK DELIVERED, AND ON WHICH RUNG:** steps 1-3 reported PER STEP, steps 4-22 accepted as ONE batch
+("The whole ui works fine it will answer your other questions"), `P4.7` cells 2 / 3 (asked as two questions, both
+"1. Yes 2. One") / 4 ("Yes & yes") closed PER QUESTION, and everything else - cells 5 / 6 / 7, the keyboard cells, the
+q-select cells and the itemised versions of `2b` / `2c` / `2g` / `2d+2e+2f` / `2h` / `chrome` / `glob` / `d18` - asked as
+a 35-item numbered list written FIRST in `logs/p4walk_batch_20261022.txt` and answered with ONE sentence ("Everything is
+ok, move on"), which is the batch rung and not a per-cell one. The rung is stated in `docs/HANDOFF.md` sec 0.2 and in
+`logs/p4walk_record.txt`; it is not smoothed. Record: `P4-LOG.md` sec 1's `P4.walk-6` row.
 
 ```bash
 # line-count gate (D20): BrowseView <= 200; no NON-TEST source file > 250.
@@ -515,6 +564,18 @@ attachments (move) · `P4.7a` D-13 · `P4.8` the keyboard · `P4.collapse-1` the
 pair `9aea7af` + its own docs close, this writing)**.
 
 ### Still open / still owed (live)
+
+- **STAGE 6 IS CLOSED (2026-10-22, `P4.walk-6`, a docs-only close: no code commit, no pair commit).** The walk, the
+  `P4.7` cells, the keyboard cells, the q-select cells and the eight itemised versions are all CLOSED AS ASKED; their
+  evidence rungs are named in `docs/HANDOFF.md` sec 0.2 and in `logs/p4walk_record.txt` (steps 1-3 per step, steps 4-22
+  one batch, cells 2 / 3 / 4 per question, everything else one batch sentence). `npm audit` both scopes, G32 and the
+  scope proof are DONE as measurements and **nothing was fixed** (a fix touches `package-lock.json`, which the scope
+  proof forbids). No new capture pair was taken: the ask that decides whether one is owed ("did this batch write
+  anything") came back unanswered, so `060f6a2`'s pair stays the newest on disk and Stage 7's post-merge pair reads
+  against it. **WHAT IS LEFT IS ONLY STAGE 7 AND STAGE 8**, plus FOUR asks the batch did not answer: the tag; whether
+  `dateUtils.ts`'s previous-day shift becomes a candidate and in which phase; whether `HistoryDialog.vue`'s uncalled
+  `formatShortDate` stays as shipped; and whether candidate **D-14** is closed as a whole. The bullets below stay as the
+  record of how each of those questions got here.
 
 - **The `2h` docs close is COMMITTED** (this file + `P4-LOG.md` sec 1 row and sec 5 link + `HANDOFF.md` sec 0.1 / 0.2 /
   0.3 + `PHASE_RECORDS.md` new sec 2.5 ledger; `README.md` NOT touched -- it carries no G-count, measured). No capture pair

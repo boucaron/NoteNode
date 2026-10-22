@@ -471,6 +471,43 @@ frontend/notenode-app/src/
 - Unit tests added for `treeOps.ts`, `useSearch` mapping, `vditorConfig` (Vitest) — first tests in the project.
 - Tag `v0.3.0-frontend-split`.
 
+### 8.4 P4 sign-off (written 2026-10-22 at the Stage 6 close, BEFORE the merge -- the merge and the tag question come after it)
+
+**What the exit gate asked, and what was measured on the COMMITTED tree (no pipes, `docs/P4-PLAN.md` sec E.2,
+`logs/g2h_n_*`):** `BrowseView.vue` **173** -- the `<= 200` gate MET since `P4.collapse-2h`, 27 lines of headroom; over-250
+non-test files EXACTLY TWO and both accepted by NAME (`useSearch.ts` 321, `useLayoutPanels.ts` 266, decision **D20**),
+with `useBrowseComposition.ts` sitting AT 250 with zero headroom; **no axios outside `src/api`** (`import axios from`
+answers `src/api/client.ts:1` only in non-test `src`); PrimeVue remnants **0** (`pi pi-` 0, case-sensitive `primevue` 0);
+typecheck **0**, lint **0 errors / 0 warnings** with `no-explicit-any` armed as `error` (**D9**), format:check **0**,
+build **0**, tests **29 files / 544 tests** (the first tests in this project ran in `P4.3` and grew from 11 to 544);
+`npm audit` run BOTH scopes (**1 high** production, **7 high** full, follow-redirects 1.16.0) and **nothing was fixed** --
+a fix touches `package-lock.json`, which the scope proof (`git diff --stat master p4/split-browse -- backend setup scripts
+frontend/notenode-app/package-lock.json`, **EMPTY**) forbids, so it is a question for the user and not a decision of P4.
+
+**What the behaviour gate delivered, said at its true rung and not at a better one.** A second 22-step walk ran with
+Vite up and a running record (`logs/p4walk_record.txt`), which Stage 0's walk never had. **Steps 1-3 were reported per
+step. Steps 4-22 were accepted as ONE batch** ("The whole ui works fine it will answer your other questions"), which is
+the same rung as Stage 0's "19 OK (user-reported batch)". `P4.7`'s date cell, its two selection routes (both answered
+"1. Yes 2. One") and its Close button closed **per question**; the remaining cells -- attachments, Day/Night theming of
+both live editors, the rendered history list, the keyboard cells, the `q-select` cells and the itemised versions of the
+eight refactor steps whose browser checks each came back as one pass -- were asked as a 35-item numbered list filed in
+`logs/p4walk_batch_20261022.txt` and closed by **one sentence** ("Everything is ok, move on"). **So the behavioural diff
+of P4 is established on a mix of per-step, per-question and batch rungs, and this sign-off names which is which** rather
+than quoting the strongest one. The intentional changes the gate expects are the ones already recorded in
+`docs/baseline/smoke-ui.md` and `docs/P4-LOG.md` sec 4: step 11 (D-1), step 13 twice (`P4.fix-1` D-2 and `P4.7a` D-13),
+step 20 (`P4.fix-2` D-3), the step 19/20 assistant panel (`P4.fix-3` D-4), step 12 on both paths (`P4.5a`, D-5 closed),
+the keyboard (`P4.8`) and the `q-select` dropdown (`P4.search-1`).
+
+**No P4 defect is open.** D-1 D-2 D-3 D-4 D-5 D-6 D-7 D-8 D-9 D-10 D-11 D-12 D-13 D-15 are closed (`P4-LOG.md` sec 4).
+**Four questions are still the user's, and this sign-off answers none of them:** (1) the tag **`v0.3.0-frontend-split`**
+-- ASKED after the merge, annotated, on the merge commit, and **no tag exists yet**; (2) whether `src/utils/dateUtils.ts`'s
+previous-day shift for rows written before 02:00 local (measured: `2025-04-01T00:30:00.085548` prints `2025-03-31` on a
++0200 box) becomes a candidate and in which phase; (3) whether `HistoryDialog.vue`'s now-uncalled `formatShortDate`
+stays as shipped or opens a candidate; (4) whether candidate **D-14** is closed as a whole now that `889189d` put a real
+`<q-td>` in the history date slot. **P4.9 / Stage 8** (`p4.9/typescript7-strict`, TypeScript 5.9.3 -> 7 plus the strictness
+`strict` does not cover) runs on its own branch AFTER the merge, and **P5 remains unstarted** -- P5 cannot start before
+P4 is merged (this section's own rule).
+
 ---
 
 ## 9. P5 — Data & API correctness (8–12 days) — "the remaining entries"
