@@ -68,12 +68,16 @@ attribution fix itself landed in `docs/P4-LOG.md` sec 5, not here.
 
 **RESUME-HERE (written 2026-10-22 at the `P4.9-stage8` DOCS CLOSE -- the only live block. Stage 8's FOURTEEN commits ARE IN on `p4.9/typescript7-strict`, the typecheck gate is GREEN at 0 errors, all five gates are green, and NOTHING is in flight: `git status --porcelain` IS EMPTY. Read THIS block -- there is only one.)**
 
-**WHERE THE WORK ACTUALLY STANDS, written AFTER the docs close landed (2026-10-22, `logs/g2h_s1_gitstate.txt`), so a
-resuming session reads four lines instead of digging.** HEAD = **`2a412dd`** = the `P4.9-stage8` DOCS CLOSE, on
-`p4.9/typescript7-strict`; `git status --porcelain` = **0 lines**; Stage 8's code = **14 commits `9af573f` .. `e9b4bc9`**
-(`3b9cc0d..HEAD` = **15** counting this docs commit); `master..HEAD` = **15** -- **NOTHING IS MERGED YET**;
-`v0.2.1..HEAD` = **138**; `v0.3.0-frontend-split..HEAD` = **19**; `git describe --tags HEAD` =
-`v0.3.0-frontend-split-19-g2a412dd`; `git ls-files` = **321**; `git tag -l` = **11**, the tag still on `bb0e4c3` alone.
+**WHERE THE WORK ACTUALLY STANDS, written AFTER the docs close landed (2026-10-22, `logs/g2h_s1_gitstate.txt` +
+`logs/g2h_s2_gitstate.txt`), so a resuming session reads four lines instead of digging.** HEAD = **the newest DOCS commit
+on `p4.9/typescript7-strict`** (read it with `git rev-parse --short HEAD` -- writing this close's own hash here is what
+changes it, so it is not written; the last one that IS stable history is `2a412dd`, the `P4.9-stage8` docs close, and the
+gate family taken after it is `logs/g2h_s2_*`: typecheck 0 errors / lint 0 with **39 B** / format 0 / build 0 / test 0 =
+**29 files / 544 tests**, dist tip **UNCHANGED** at `fa313974...`). `git status --porcelain` = **0 lines**; Stage 8's code =
+**14 commits `9af573f` .. `e9b4bc9`** (`git rev-list --count 3b9cc0d..e9b4bc9` = 14, and `git rev-list --count e9b4bc9..HEAD`
+counts the docs closes -- re-read it, never inherit it, G40); **`master..HEAD` is 15 at `2a412dd` and every docs close after
+it adds one -- NOTHING IS MERGED YET**; `v0.2.1..HEAD` = **138 at `2a412dd`**; `v0.3.0-frontend-split..HEAD` = **19 at
+`2a412dd`**; `git ls-files` = **321**; `git tag -l` = **11**, the tag still on `bb0e4c3` alone.
 **DONE:** TS 7.0.2 (`@typescript/native`) next to `typescript = npm:@typescript/typescript6@6.0.2`; `noUncheckedIndexedAccess`
 + `exactOptionalPropertyTypes` in both tsconfig projects; 67 typecheck errors -> **0**; lint 0 errors / 0 warnings at all 15
 commits; 29 test files / 544 tests throughout; `no-explicit-any`'s REASON block rewritten; dist link
