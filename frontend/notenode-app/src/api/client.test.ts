@@ -18,27 +18,13 @@ import browseSource from '../views/BrowseView.vue?raw'; // P4 collapse (D24): th
 // this file counted in the view is dialog text, and dialog text travels with the handler that shows it, so the
 // pin below is RE-POINTED to the new file (never dropped, never softened).
 import browseWiringSource from '../features/browse/useBrowseTreeWiring?raw';
-import browseModelSource from '../features/browse/useBrowseModel?raw';
-// P4.collapse-2c, DECIDED and recorded: `src/components/BrowseChrome.vue` joins this list although it renders no
-// request at all - the Stage-6 grep (`docs/P4-PLAN.md` sec E.2) already answers 0 outside `src/api`, and it would
-// still answer 0 without this entry. It is added because the count below is measured over EVERY file the phase
-// created, not over the files it replaced: a chrome that grows a fetch in a later step must fail here. `2d`-`2f`
-// add three more components on the same terms.
-import browseChromeSource from '../components/BrowseChrome.vue?raw';
-// P4.collapse-2d / 2e / 2f (docs/P4-PLAN.md sec E.1, decision D-17): the three dialog components the view now hands
-// its three narrowed model views to join this list on `BrowseChrome.vue`'s own terms - they render moved markup,
-// they issue no request, and the Stage-6 grep already answers 0 for them. They are added for the same reason: a
-// component that grows a fetch in a later step must fail HERE. `src/features/browse/browseDialogModels.ts`, the
-// fourth file this batch adds, is NOT on the hand list: it declares interfaces and type aliases only, so it imports
-// nothing that could ever be a request - the `import.meta.glob` version of this list (ruled 2026-10-22, landed as
-// its own commit after `2h` and before Stage 6) reads every non-test file under `src` instead of a hand list.
-import browseNoteDialogsSource from '../components/BrowseNoteDialogs.vue?raw';
-import browseNodeDialogsSource from '../components/BrowseNodeDialogs.vue?raw';
-import browseOtherDialogsSource from '../components/BrowseOtherDialogs.vue?raw';
-// P4.collapse-2h (docs/P4-PLAN.md sec E.1): the setup BODY left the view into these two files. They join the list on
-// `BrowseChrome.vue`'s own terms - neither issues a request today - because the count is measured over EVERY file the
-// phase created: a composable that grows a fetch in a later step must fail HERE, and `BrowseView.vue` is no longer
-// the file a request could hide in.
+// P4.glob (docs/P4-PLAN.md sec B, "`client.test.ts` counting", ANSWERED 2026-10-21 as option 2 and executed here as
+// its OWN commit per D18): FIVE imports used to exist ONLY to join the hand list that this block replaces -
+// `useBrowseModel`, `BrowseChrome.vue` and the three dialog components (`BrowseNoteDialogs` / `BrowseNodeDialogs` /
+// `BrowseOtherDialogs`). They are deleted HERE, in the commit that stops using them, and the deletion is NOT a
+// softening: the glob below reads every one of them, and each is still read by name in the test that pins its own
+// surface (`BrowseChrome.test.ts`, `BrowseDialogs.test.ts`, `useBrowseModel.test.ts`). What stays in this file is
+// what some OTHER pin below reads - `2h`'s two files included, read here for the two negatives in the first pin.
 import compositionSource from '../features/browse/useBrowseComposition?raw';
 import dialogViewsSource from '../features/browse/useBrowseDialogViews?raw';
 // P4.7 (docs/P4-PLAN.md §E.1's `P4.7` row): both dialogs are `git mv`-ed into the feature folders they now
@@ -89,6 +75,36 @@ import editorStoreSource from '../stores/editorStore?raw';
  * `P4.7` `HistoryDialog`'s history read - which was the LAST one, so the count this test answers is now 0 and
  * `src/api/**` is the only place that imports axios.
  */
+
+// P4.glob - the ruling this file recorded for itself, now executed (docs/P4-PLAN.md sec B, option 2). ONE eager raw
+// glob replaces the hand-typed `outsideApi` list and its `toHaveLength(24)`. Four patterns, ordered on purpose: the
+// two positives match everything under src INCLUDING src/api/** and every *.test.ts sibling, and the two NEGATIVE
+// patterns - written with a leading bang - are what make the sweep mean "every NON-TEST file OUTSIDE src/api".
+// `node:fs` is NOT used (this project has no @types/node, tsconfig.app.json is a DOM config); Vitest 5 runs this
+// file on the Vite pipeline, which is what resolves `import.meta.glob`, and `query: '?raw'` + `import: 'default'`
+// hands back the TEXT, for `.vue` and `.ts` alike (measured: the values are `string`, 69 of them).
+// G47, kept in mind while writing this comment: those pattern strings CONTAIN an asterisk-slash, so they may only
+// live in `//` lines and in code - pasted into a `/* */` header they would close that header at the first one.
+const nonApiSources = import.meta.glob(['../**/*.ts', '../**/*.vue', '!../api/**', '!../**/*.test.ts'], {
+  eager: true,
+  query: '?raw',
+  import: 'default',
+});
+
+// THE NAMED EXCEPTION LIST - named in the ruling itself, so it is re-taken here rather than remembered: the ONLY
+// files outside src/api that still spell the PROXY PREFIX in a `const url = ...;` line. Five files, six occurrences
+// re-measured on THIS tree. Not one of them is a request: each is the argument of the shipped network-error copy
+// ('URL was = ' + url + ' error = ...'), the distinction P4.4 / P4.5 / P4.6 / P4.7 recorded one literal at a time
+// (G27 / G44). The per-file pins below still name every literal where it lives; this list is what makes the sweep
+// say something stronger than "0": the literals that DO survive are exactly these, and a seventh cannot join
+// unnamed.
+const dialogTextLiteralFiles = [
+  '../features/browse/useBrowseTreeWiring.ts',
+  '../features/editor/useMarkdownEditor.ts',
+  '../features/history/useHistoryPanel.ts',
+  '../features/note/useNoteNewAndDeleteDialogs.ts',
+  '../features/note/useNoteRenameAndMoveDialogs.ts',
+];
 
 interface RecordedRequest {
   method: string | undefined;
@@ -369,56 +385,75 @@ describe('every request P4 moved is proven moved - and src/api/** is now the onl
     expect(urlLiterals(historyPanelSource)).toEqual(["'/api/notesHistory/' + selectedNote.value[0].id"]);
   });
 
-  it('src/api/** is the ONLY place that imports axios - the count `P4` started at 3 files, now answers 0 outside it', () => {
-    // The files OUTSIDE src/api P4 has not finished. `P4.5` removed the note dialogs' sites, `P4.6` removed
-    // `Browse.vue`'s editor save and `P4.7` removed `HistoryDialog`'s history read, so the answer is now zero -
-    // which is exactly what the Stage-6 axios gate (`docs/P4-PLAN.md` §E.2) measures.
-    // The count is measured over everything the phase created, not over the files it replaced: `P4.5b` added
-    // four feature files, `P4.6` three editor files and `P4.7` five (4 composables + `AttachmentDialog.vue`;
-    // `HistoryDialog.vue` was already counted) - none of them imports axios or the client.
-    const outsideApi = [
-      browseSource,
-      historyDialogSource,
-      noteDialogsSource,
-      noteEditHalfSource,
-      noteRowSetHalfSource,
-      nodeDialogsSource,
-      newNodeHalfSource,
-      selectedHalfSource,
-      markdownEditorSource,
-      vditorConfigSource,
-      editorStoreSource,
-      useHistorySource,
-      historyPanelSource,
-      historyPreviewSource,
-      attachmentsSource,
-      attachmentDialogSource,
-      browseWiringSource,
-      browseModelSource,
-      browseChromeSource,
-      browseNoteDialogsSource,
-      browseNodeDialogsSource,
-      browseOtherDialogsSource,
-      compositionSource,
-      dialogViewsSource,
-    ];
+  it('src/api/** is the ONLY place that imports axios - swept over EVERY non-test file under src, not a hand list', () => {
     const axiosFrom = ['from', "'axios'"].join(' ');
+    const paths = Object.keys(nonApiSources).sort();
 
-    // P4.collapse-2a added the 17th file (the tree/notes join `BrowseView.vue` no longer holds),
-    // P4.collapse-2b the 18th (the model facade), P4.collapse-2c the 19th (the chrome component the view hands
-    // the model to), P4.collapse-2d / 2e / 2f the 20th, 21st and 22nd (the three dialog components the view
-    // hands its three narrowed model views to) and P4.collapse-2h the 23rd and 24th (the composition the view's
-    // setup body moved into, and the dialog half it hands the four state owners to): none of them imports axios,
-    // and none of them touches the shared client - `vue-tsc` is what keeps each of them from reading a name its
-    // own interface does not list (D-17), and this list is what keeps any of them from becoming a request site.
-    expect(outsideApi).toHaveLength(24);
-    expect(outsideApi.filter((source) => source.includes(axiosFrom))).toHaveLength(0);
-    // ...and the file that composes the history request now is named, so a re-introduced raw call cannot hide.
-    expect(noteServiceSource).not.toContain(axiosFrom);
-    expect(historyDialogSource).not.toContain(axiosFrom);
-    expect(browseSource).not.toContain(axiosFrom);
-    expect(attachmentsSource).not.toContain(axiosFrom);
-    // src/api/client.ts is the one legal home, and it is the only axios import inside src/api/**
+    // What the two negatives actually exclude, stated so a reader can CHECK it instead of trusting it: a sweep that
+    // silently lost a whole folder would answer 0 just as prettily as this one, so the exclusions are pinned too.
+    expect(paths.filter((p) => p.startsWith('../api/'))).toEqual([]);
+    expect(paths.filter((p) => p.includes('.test.'))).toEqual([]);
+
+    // The size of the sweep is the measurement, not a remembered number: 69 files on THIS tree, re-taken out-of-band
+    // against the same file set (`logs/g2h_i_globset.txt`, python `os.walk` with the same two exclusions - the TEST
+    // cannot use `node:fs`, so the cross-check runs outside it). The hand list it replaces named 24 files, grown
+    // 16 -> 17 -> 18 -> 19 -> 22 -> 24 through the collapse, each entry added by a human remembering to add it. A
+    // new file under src now moves this ONE number; it cannot be left out of a list, which was the old failure mode.
+    expect(paths).toHaveLength(69);
+    expect(paths.length).toBeGreaterThanOrEqual(24);
+    // ...both spellings the gate must reach are reached (`?raw` on a `.vue` and on a `.ts`), and every folder the
+    // phase wrote into is present, so a folder that MOVES cannot hide from the glob either.
+    expect(paths.some((p) => p.endsWith('.vue'))).toBe(true);
+    expect(paths.some((p) => p.endsWith('.ts') && !p.endsWith('.d.ts'))).toBe(true);
+    for (const dir of [
+      '../components/',
+      '../features/attachments/',
+      '../features/browse/',
+      '../features/editor/',
+      '../features/history/',
+      '../features/navigation/',
+      '../features/node/',
+      '../features/note/',
+      '../features/search/',
+      '../features/tree/',
+      '../features/ui/',
+      '../models/',
+      '../router/',
+      '../stores/',
+      '../views/',
+    ]) {
+      expect(paths.some((p) => p.startsWith(dir))).toBe(true);
+    }
+
+    // THE GATE itself - the same claim the 24-entry list carried, and the one the Stage-6 grep
+    // (`docs/P4-PLAN.md` sec E.2) measures: not one file OUTSIDE src/api imports axios. `P4.5` removed the note
+    // dialogs' sites, `P4.6` removed `Browse.vue`'s editor save, `P4.7` removed `HistoryDialog`'s history read, and
+    // everything the phase CREATED since is read here whether anyone remembers it or not.
+    expect(paths.filter((p) => nonApiSources[p]!.includes(axiosFrom))).toEqual([]);
+    // The positive controls that keep those negatives honest: the one legal home really does import it...
     expect(apiClientSource).toContain(axiosFrom);
+    // ...the file that composes the history request is named, so a re-introduced raw call cannot hide...
+    expect(noteServiceSource).not.toContain(axiosFrom);
+    // ...and exactly ONE file outside src/api reaches the shared CLIENT at all today - the router guard, D16 - named
+    // by path rather than left implicit, because "0 axios" and "0 client" are different claims and only the first
+    // one is the gate.
+    const clientFrom = ['from', "'../api/client'"].join(' ');
+    expect(paths.filter((p) => nonApiSources[p]!.includes(clientFrom))).toEqual(['../router/index.ts']);
+  });
+
+  it('the proxy prefixes that DO survive outside src/api are the FIVE named dialog-text files - 6 occurrences, both ways', () => {
+    const axiosFrom = ['from', "'axios'"].join(' ');
+    const found = Object.keys(nonApiSources)
+      .filter((p) => urlLiterals(nonApiSources[p]!).length > 0)
+      .sort();
+
+    expect(found).toEqual([...dialogTextLiteralFiles].sort());
+    expect(found.reduce((total, p) => total + urlLiterals(nonApiSources[p]!).length, 0)).toBe(6);
+    // An exception that names a file the sweep does not actually read is not an exception, it is a hole; and every
+    // one of the five is inside the sweep, so the axios gate above covers them too.
+    for (const path of dialogTextLiteralFiles) {
+      expect(nonApiSources[path]).toBeTypeOf('string');
+      expect(nonApiSources[path]!.includes(axiosFrom)).toBe(false);
+    }
   });
 });
