@@ -59,6 +59,19 @@ NoteNode is a **pure PoC today** (single user, no tests, no CI, secrets in the r
 | `vditor` 4.0.0 (2026-08-30) | — | **P7 spike only** | **major** — do not mix with P2 |
 | `jwt-decode` | 4.0.0 declared but **unused** | used (session countdown) **or** removed in P3 | decision point D3 |
 
+**ASCII-ONLY ADDITION 2026-10-22, the `typescript` row above left exactly as written including its arrow characters (G40):
+that row's "after P4" is now EXECUTED, on its own branch, and the landing shape is not the one the row implies.**
+`p4.9/typescript7-strict` carries `"@typescript/native": "npm:typescript@7.0.2"` AND `"typescript":
+"npm:@typescript/typescript6@6.0.2"`, because TypeScript 7.0 ships **no API**: the plain install broke `vue-tsc`
+(`ERR_PACKAGE_PATH_NOT_EXPORTED` on `typescript/lib/tsc`) and `lint` (typescript-eslint refuses TS 7.0, peer
+`>=4.8.4 <6.1.0`), and the announcement's own "Running Side-by-Side with TypeScript 6.0" recipe -- npm aliases, the 6.x
+compatibility package under the `typescript` name for any tool that needs a programmatic API -- is what works. So the
+command line is TS **7.0.2** (`npx tsc --version`), `vue-tsc` and eslint run on the 6.x API (`npx vue-tsc --version` =
+6.0.3, from a package versioned 6.0.2), and `npm ls typescript vue-tsc` exits 0. `vue-tsc` itself stays **3.3.13** and
+`typescript-eslint` moved 8.71.2 -> 8.72.0 as a lockfile side effect, not as a decision. Full record: `docs/P4-LOG.md`
+sec 1 + sec 5, `docs/HANDOFF.md` sec 0.1 / sec 0.2, `docs/PHASE_RECORDS.md` sec 2.11. `npm audit` is UNCHANGED by it
+(1 high `--omit=dev` / 7 high, re-taken after the rewrite, nothing fixed).
+
 ### 2.3 Environment (already available on this machine)
 
 | Tool | Where | Version |
@@ -525,6 +538,26 @@ Stage 8 is UNSTARTED (its install question is asked before anything is installed
 per-step walk on the batch rung, item 35 of that batch). Records: `docs/P4-LOG.md` sec 0 (the tag paragraph) + sec 1 (the
 `P4.tag` row) + sec 4 (D-14 closed, D-28 / D-29 opened), `docs/HANDOFF.md` sec 0.1 (a new ASCII-only tag row) + sec 0.2 +
 sec 0.3, `docs/P4-PLAN.md`'s resume block + sec E.3 + sec I, `docs/PHASE_RECORDS.md` sec 2.10.
+
+**STAGE 8 (`P4.9`) IS COMMITTED AS A CODE STEP (2026-10-22, the `P4.9-stage8` docs close), AND IT IS NOT MERGED.**
+`p4.9/typescript7-strict`, cut from `master`'s tip `3b9cc0d`, **14 commits `9af573f` .. `e9b4bc9`**, 24 files +818 / -283:
+TypeScript **7.0.2 next to the TS 6 API** (npm aliases -- the sec 2.2 row is satisfied, and its shape is named in the
+paragraph added there), `noUncheckedIndexedAccess` + `exactOptionalPropertyTypes` in both tsconfig projects, **67 typecheck
+errors cleared to 0 in eleven clusters**, lint 0 errors / 0 warnings at every one of the fourteen commits, **29 test files
+/ 544 tests unchanged** from the stage's first commit to its last, and `no-explicit-any`'s REASON block rewritten in
+`eslint.config.mjs` (the rule itself never moved). **What is still owed, in the user's own order and not re-ordered:**
+`noPropertyAccessFromIndexSignature` ON (answered "Yes"; measured 7 errors, 5 non-test; its own flag commit + its own fix
+clusters, riding no merge -- D18); the `--no-ff` merge into `master` (answered "Yes", Stage 7's shape: dry run -> merge ->
+G25 proof -> gates on the merged tree -> post-merge capture pair read against `379b26a` -> committed-tree gates -> its docs
+close); its tag (answered "Yes", LAST, annotated, ON the merge commit, never ahead of the answer -- the rule that made
+`v0.3.0-frontend-split`); Stage 8's **browser check and capture pair** (deferred, still ASKED: six non-test runtime files
+changed, `treeStore.insertNode` now throws on an arm the code says is unreachable, `useHistoryPanel.loadHistory` now
+returns on an empty selection, and **no Vite process exists** -- nothing LISTENs on :5173 -- so the browser rung cannot run
+and starting it is the user's call, never a process action taken here); and whether the TS 7 install findings become
+**G57+**. **Still open outside P4, unchanged:** **P5** unstarted (it owns **D-28** and **D-29** and cannot start before P4
+is merged, which it is), `npm audit` 1 high / 7 high, **R1** OWASP gate 1 (`NVD_API_KEY`), backend **D3 / D6 / D11**,
+`SECRETS.md` sec 2 rotation, **R5** remote, **R6** the dumps, and P4's named evidence gaps. **No P4 defect is open and
+Stage 8 opened none.**
 
 ---
 

@@ -114,6 +114,34 @@ it stops its "and again ... closes" list at 2026-10-20 while this file's body ca
 paragraphs dated 2026-10-21 and 2026-10-22** (`2g`, `2d+2e+2f`, `2h`, `chrome`, `d18`, the Stage 6 close and this close),
 several of them naming TWO reads each.**
 
+**UPDATE 2026-10-22 at the `P4.9-stage8` DOCS CLOSE -- THE STACK RE-READ, AND THE FIRST TIME THIS PHASE INSTALLED
+ANYTHING (ON PURPOSE, ON ITS OWN BRANCH, WITH THE USER'S ANSWER IN HAND).** `netstat -ano | grep LISTENING`
+(`logs/g2h_r17_stack.txt`, re-read at the Stage 8 code close and again at this docs close): postgres **7460** - MinIO
+**3916** - Keycloak **17300** - **backend 14844 :8085 UNCHANGED, NEVER restart it** - :8080 foreign **22804** left alone
+(G3) - and **NOTHING LISTENING ON :5173: Vite IS DOWN.** It was already down before the install (`9af573f`: netstat
+showed no :5173 holder, pid 18096 was gone, `curl` to `localhost` / `127.0.0.1` / `[::1]` on :5173 all answered `000`
+with exit 7), which is how G30's "Vite must be stopped BEFORE any install" prerequisite was satisfied -- **by the tree,
+not by a process action**: nothing was stopped, killed, restarted or started by Stage 8 or by this close, and the browser
+probes that need :5173 are recorded as UNAVAILABLE rather than as failures of the app. Direct `GET :8085/check-auth` still
+answers **401** with exit 0, which is that endpoint's shipped reading in every capture since the D-24-era note. **What WAS
+installed, named in full because a dependency step reaches the lockfile and therefore reaches this file:** on
+`p4.9/typescript7-strict`, with the user's "Yes" to the install question (which is what lifts the P4 scope proof's ban on
+touching `package.json` / `package-lock.json` for this branch), `"@typescript/native": "npm:typescript@7.0.2"` and
+`"typescript": "npm:@typescript/typescript6@6.0.2"` -- exact pins, matching every other pin in `package.json` -- which
+means **the `typescript` name in this repo is now an ALIAS to the TS 6 compatibility package, not TypeScript itself**;
+measured at this close `npx tsc --version` = **Version 7.0.2** (the alias), `npx tsc6 --version` and `npx vue-tsc --version`
+= **Version 6.0.3** (the package is 6.0.2 -- the compiler it bundles is one patch newer). npm also moved the
+**typescript-eslint family 8.71.2 -> 8.72.0** as a lockfile side effect (named as a side effect, not a decision) and added
+**`@parcel/watcher@2.6.0` whose `node-gyp rebuild` install script was NOT run and NOT approved** (`npm warn
+install-scripts`; `package.json` `allowScripts` still lists ONLY `postinstall-postinstall@2.1.0`, D10 / D12b -- the sec 0.3
+"`@parcel/watcher` stays unapproved" row is now about a package that is actually present). `patch-package` ran in
+`postinstall` as it always does and reapplied `patches/vditor+3.11.3.patch` (G32 verified at the Stage 6 close:
+`30a06e30fc9bfb...` / 48 552 B / 70 `callout` lines). `npm audit` re-taken at this close AFTER the rewrite: **1 high**
+(`--omit=dev`, `logs/g2h_recheck_audit_prod.txt`) / **7 high** (full, `logs/g2h_recheck_audit_all.txt`), `follow-redirects`
+1.16.0, **NOTHING fixed** -- it is still the user's decision. **One committed reading is SUPERSEDED by measurement (G40,
+the message is NOT amended): `9af573f` records `npm ls typescript vue-tsc` exiting ELSPROBLEMS; re-taken at this close it
+exits 0** -- the alias shape repaired the peer graph that the first, plain install broke.
+
 ### 0.2 Scoreboard
 
 | Phase | Status | Evidence |
@@ -255,6 +283,38 @@ QUESTION, then Stage 8 (`p4.9/typescript7-strict`, its own branch).**
 
 **UPDATE 2026-10-22 at the STAGE 7 TAG CLOSE (the four asks ANSWERED, the tag CREATED; NO code commit, NO pair commit, NO browser check, NO chain line): THE TAG EXISTS.** `v0.3.0-frontend-split`, ANNOTATED, ON `bb0e4c3` and on nothing else: tag object `0da9dc6` peeled to commit `bb0e4c3cbcf67b8079b12d56a2f25f061c658130`, message `logs/msg_v030_tag.txt`, creation proof `logs/g2h_p4_tag.txt` (`git tag -l` = **11**, newest it; `git describe --tags HEAD` = `v0.3.0-frontend-split-2-gdb80ca5` AT creation; `git log --oneline v0.3.0-frontend-split..master` = **2** AT creation, `379b26a` + `db80ca5` - both numbers re-read at every close, never inherited, G40). **THE FOUR ANSWERS, verbatim, and what each one DID.** (1) **"Tag it"** -> created ON THE MERGE COMMIT, which is what `P4-PLAN` sec E.3 asked for: not on `379b26a`, not on a docs close. (2) **"P5"** for `src/utils/dateUtils.ts`'s `formatShortDate` previous-day shift (naive local timestamp through UTC before cutting at the date; measured `2025-04-01T00:30:00.085548` -> `2025-03-31` on this +0200 box; BOTH notes tables print through it) -> it IS a candidate: **D-28**, phase **P5**, NOT P4.9 and NOT fixed inside any Stage 8 commit (D18). (3) **"Cleanup"** for `HistoryDialog.vue`'s own uncalled `formatShortDate` (declared line 139, returned line 217, 3 occurrences, its markup calling `formatDetailDate` at line 44) -> candidate **D-29**, and "cleanup" is NOT a licence to drop it inside somebody else's commit: its OWN commit or nothing (D18). (4) **"Yes"** -> candidate **D-14** is **CLOSED AS A WHOLE**, not only the history half that `889189d` closed with a real `<q-td>`. **THE IDS D-28 / D-29 ARE BOOKKEEPING BY THIS WRITING, not a further ruling:** D-18 is the highest candidate id used so far and the decision series already occupies D19-D27, so the next free ids past BOTH series were taken; they are renumbered on one word from the user. **WHAT DID NOT CHANGE:** no source file, no test, no capture, no `package.json` / `package-lock.json`; `npm audit` still 1 high (`--omit=dev`) / 7 high and still a QUESTION (a fix touches `package-lock.json`, which the P4 scope proof forbids); Stage 8's own install question (TS 5.9.3 -> 7) is ASKED before anything is installed (G30); `README.md` untouched (`grep -c 'G[0-9]' README.md` answers 0) and **NO new gotcha is issued** - G1-G56 stands. **THE STALE PHRASES NAMED AT THE MERGE CLOSE ARE STILL STALE AND STILL NOT REWRITTEN:** the scoreboard's P4 row opening "RUNNING on `p4/split-browse`" (now doubly stale - MERGED *and* TAGGED), the sec 0.3 `R8` row, and sec 0.4's quote of a superseded resume-block heading; each carries non-ascii or quotes a superseded heading, so naming them is the rule (G40). **THE FOUR ANSWERED ASKS JOIN THE DO-NOT-RE-ASK LIST.**
 
+**UPDATE 2026-10-22 at the `P4.9-stage8` DOCS CLOSE: STAGE 8 IS COMMITTED ON ITS OWN BRANCH AND THE TYPECHECK GATE IS
+GREEN AT 0 ERRORS -- THE FIRST TIME SINCE P2.6 that the flag set is stricter than `strict: true`.** `p4.9/typescript7-strict`,
+cut from `master`'s tip `3b9cc0d` (`git merge-base master HEAD`), **14 commits `9af573f` .. `e9b4bc9`**, whole-branch diff
+**24 files +818 / -283** (`logs/g2h_r17_gitstate.txt`): the install (`9af573f`, two attempts -- the plain
+`npm install -D typescript@7` broke `vue-tsc` with `ERR_PACKAGE_PATH_NOT_EXPORTED` on `typescript/lib/tsc` AND broke
+`lint` with typescript-eslint's hard "does not support TS 7.0", peer `>=4.8.4 <6.1.0`; the shape that works is the one the
+TS 7 announcement itself publishes, npm aliases), the flag commit (`1109444`, DELIBERATELY RED at 67 errors so every later
+cluster is attributable to one diff), **eleven fix clusters** (`a1f344e` c1 -> `a412beb` c11: 67 -> 66 -> 65 -> 64 -> 63 ->
+62 -> 60 -> 42 -> 27 -> 14 -> 2 -> **0**, seven errors in six NON-TEST files each in its OWN commit and sixty in eleven
+test files in five clusters), and the `no-explicit-any` REASON block (`e9b4bc9`, comments only, the rule still
+`'error'`). **Gates re-taken after every one of the 14 commits and RE-TAKEN AGAIN by this docs close, no pipes from
+`frontend/notenode-app` (G39, `logs/g2h_recheck_*`): 0 / 0 errors 0 warnings (39 B = the npm header only) / 0 / 0 / 0 = 29
+files / 544 tests** -- the same 544 that carried the merge, nothing dropped, renamed or softened, every source-text pin
+re-pointed rather than loosened. **Two behaviour changes a test cannot reach, said before anyone discovers them:**
+`treeStore.insertNode` now THROWS on an arm the code says is unreachable (its index write is `insertNodeIntoTree`'s own
+first line, and `useNewNodeDialog.ts:92` ignores the return value today), and `useHistoryPanel.loadHistory` now RETURNS
+when the selection is empty instead of throwing a TypeError on `.id` -- the second half of the guard `useHistory.ts`'s
+`showHistory` has always promised (D-5, `docs/baseline/smoke-ui.md` step 12). **What Stage 8 did NOT do:** it fixed no
+candidate (`dateUtils.ts`'s previous-day shift is candidate **D-28**, phase **P5**, and cluster 1 touched only that file's
+INDEXING -- D18 keeps the two out of one commit), it created no tag and moved none (`v0.3.0-frontend-split` stays on
+`bb0e4c3` and nowhere else; `git tag -l` **11**), it merged nothing (`git rev-list --count master..HEAD` = **14**), and it
+issued no gotcha. **Bookkeeping, all re-read at the Stage 8 code close and none inherited (G40):** `git rev-list --count v0.2.1..HEAD`
+**121 -> 137** (**138** counting this docs commit), `v0.3.0-frontend-split..HEAD` = **18** (19 counting it),
+`git describe --tags HEAD` = `v0.3.0-frontend-split-18-ge9b4bc9` (at the code close), `git ls-files` **321 -> 321** (Stage 8
+tracks no new file; the EOL shape 314 + 4 + 2 + 1 is unchanged), `git status` EMPTY. **ANSWERS GIVEN 2026-10-22, EXECUTION OWED:** `noPropertyAccessFromIndexSignature` ON (measured 7 errors, 5
+non-test, `logs/g2h_q5_flag_npais.txt` -- its own flag commit + fix clusters, riding no merge, D18); Stage 8 merged into
+`master` WITH a tag, in Stage 7's order (dry run -> `merge --no-ff` -> proof -> gates on the merged tree -> post-merge
+capture pair vs `379b26a` -> committed gates -> docs close -> tag ON the merge commit). **STILL ASKED, deferred past this
+close:** Stage 8's browser check and capture pair (Vite DOWN, no pair since `379b26a`), and whether the TS 7 install
+findings become **G57+** -- they are RECORDED in `P4-LOG.md` sec 1 / sec 5 and `PHASE_RECORDS.md` sec 2.11 while G1-G56
+stands.
+
 ### 0.3 REMAINING ⬜ — what is actually left
 
 | # | Task | Who | Status |
@@ -362,6 +422,32 @@ lifts it; `npm audit` (1 high / 7 high) is STILL a separate question and nothing
 `P4-LOG.md` sec 5 line written at the tag close was wrong about WHICH commit a dist-tip reading was taken after** --
 corrected in the next docs commit, named inside the row, left readable at `git show 35ec781:docs/P4-LOG.md`, nothing
 amended (G40 / G43).
+
+**UPDATE 2026-10-22 at the `P4.9-stage8` DOCS CLOSE: THE REMAINING LIST IS NOW FOUR THINGS, IN THIS ORDER, AND THREE OF
+THEM ARE ANSWERED BUT NOT YET DONE.** **(1) `noPropertyAccessFromIndexSignature` -- ANSWERED "Yes", owed its own rung:**
+the flag commit (knowingly RED), then the clusters for `src/views/HelpPage.vue:20` and `:32`, `src/stores/session.ts:4`
+and `:12`, `src/router/index.ts:47` and the two test sites `src/features/tree/treeOps.test.ts:330` /
+`src/stores/treeStore.test.ts:507` (the measurement is already on disk, `logs/g2h_q5_flag_npais.txt`: 7 errors, 5 non-test,
+2 test), then a GREEN gate family. **It rides no merge commit (D18).** **(2) The Stage 8 merge into `master` -- ANSWERED
+"Yes", Stage 7's order, not re-ordered:** docs sign-off -> `git merge-tree --write-tree --messages master
+p4.9/typescript7-strict` -> `git checkout master && git merge --no-ff` -> `git diff --stat master
+p4.9/typescript7-strict` EMPTY (G25) + `git ls-files --eol` spot-check -> every gate re-taken on the MERGED tree -> ONE
+post-merge capture pair (`SHAPE_LABEL=... scripts/shapes.sh --token ... --save` + `scripts/smoke.sh --save` then rename,
+diffed against `379b26a`'s pair with `git diff --no-index`, G55 / G56) -> committed-tree gates -> its own docs close. No
+source file of P4.9 is a backend path, so a pair is cheap and read-only -- but a pair is a PAIR, not a formality, and it
+reads against the newest pair on disk. **(3) The P4.9 tag -- ANSWERED "Yes", LAST, ON THE MERGE COMMIT, annotated, never
+created ahead of the merge and never on a docs commit** (the exact shape `v0.3.0-frontend-split` took). **(4) The two
+deferred asks, still ASKED, not answered by this close:** Stage 8's **browser check** (six non-test runtime files, two of
+them changing behaviour on a path no test reaches) and its **capture pair** -- **Vite is DOWN, nothing LISTENs on :5173, so
+the browser rung cannot run and starting Vite is the user's call, never a process action taken here** -- and **whether the
+TS 7 install findings become gotchas G57+** (recorded meanwhile in `P4-LOG.md` sec 1 / sec 5 and `PHASE_RECORDS.md`
+sec 2.11; **G1-G56 stands** until the answer). **THEN (5) P5**, still UNSTARTED, owning **D-28** (the `dateUtils.ts`
+previous-day shift, re-commented in that file by Stage 8 cluster 1 and deliberately NOT fixed) and **D-29** (the
+`HistoryDialog.vue` uncalled `formatShortDate`, its own commit or nothing). **DO NOT RE-ASK**, added at this close: the
+docs close (answered "Yes" and committed), the third strict flag (answered "Yes"), the Stage 8 merge and its tag (answered
+"Yes" -- the ORDER is not re-asked either: flag first, merge, tag last). **Still open outside P4, unchanged:** **R1** OWASP
+gate 1 (`NVD_API_KEY`, never a keyless download), backend **D3 / D6 / D11**, `SECRETS.md` sec 2 rotation, **R5** remote,
+**R6** the dumps, and `npm audit` (re-taken after the lockfile rewrite: 1 high `--omit=dev` / 7 high, nothing fixed).
 
 ### 0.4 How to resume
 
