@@ -556,3 +556,55 @@ it was never created** -- `git tag -l` answers 10 with `v0.2.1` newest, and the 
   re-asked plainly and only the user answers them (G46). Still open after this close: the browser pass, the six dev-side
   highs, `@parcel/watcher`'s install script, **R1** / D3 / D6 / D11 / `SECRETS.md` sec 2 / **R5** / **R6**, and **P5**,
   unstarted, owning **D-28** and **D-29**.
+
+### 2.15 The `P4.9-browser` rung -- the BROWSER PASS ANSWERED and its capture pair (git-ignored `logs/`, 2026-10-23) - POINTED AT, NEVER PARAPHRASED
+
+* **THE ANSWER, VERBATIM, from the user alone** (ask, never answer, G46): asked as the seven numbered items of sec 2.13 and
+  written out FIRST into `logs/g2h_w5_browser_ask.txt` -- the ask lives in a FILE, which is the lesson Stage 6 learned when
+  an ask lived only in the chat -- and answered in **ONE sentence: "All checks are OK."** Recorded verbatim in
+  `logs/g2h_w5_browser_answer.txt`. **It counts as ONE BATCH covering all seven items**, the same rung as Stage 6's
+  "Everything is ok, move on" and the `2b` / `2c` / `2g` / `2d+2e+2f` / `2h` / chrome / glob / d18 single passes -- named as
+  that rung, NOT dressed up as seven per-item yeses, and `logs/g2h_w5_browser_answer.txt` states what a batch sentence
+  cannot evidence.
+* **the pair** (`logs/g2h_w5_pair_save.txt`: the stack read straight before it, the token minted per `P4-PLAN` sec F.3 with
+  `wc -c /tmp/access_token` = **1 344 B** and never printed, `SHAPE_LABEL=p4.browser-bearer`, `shapes.sh --save` exit **0**,
+  `smoke.sh --save` exit **0**, then its rename to `smoke-20261023-p4.browser-anonymous.txt`): the RAW `git diff --no-index`
+  halves in `logs/g2h_w5_pair_diff_shapes_raw.txt` / `_smoke_raw.txt`, counts read off THOSE in
+  `logs/g2h_w5_pair_diff_counts.txt` (bearer exit 1 / **TWO hunks** / 4 minus + 4 plus = the header line + **THREE probe
+  rows**; anonymous exit 1 / **ONE hunk** / 1 + 1 = the header line only), fixtures side by side in
+  `logs/g2h_w5_pair_fixtures.txt`. **THIS PAIR IS NOT HEADER-LINE-ONLY: IT MOVED PROBES AND THAT IS DATA (G27)** --
+  `/notenodes/active` 806 B / `d64c77536397254d` -> **970 B / `9f4bc70fca0b73d0`**, `/notes/sorted` 1807 B /
+  `61dbe4264159b6a0` -> **2132 B / `64e96bde27ac1c41`**, `/attachments/list` 677 B / `3b0e38f9b6a3f912` -> **916 B /
+  `72378ef136a926df`** -- attributed to the WALK, with G56's limit named: a pair proves what the data IS, never which step
+  wrote it and never that no save was issued. Both protected fixtures byte-identical for the **sixth** close running (G7).
+  Commit **`c5e1a61`**, message FIRST in `logs/msg_p4_browser_pair.txt` (56 lines, ASCII 0, `head -1`'d), staging ONLY the
+  two `docs/baseline/` paths (`logs/g2h_w5_staged.txt`, `logs/g2h_w5_commit.txt`).
+* **the non-ascii named rather than left to be rediscovered:** the changed header line of the anonymous half is
+  `scripts/smoke.sh`'s own output and carries two em-dash characters; measured -- `LC_ALL=C grep -c '[^ -~]'` answers **0**
+  for both `shapes` captures (new and previous) and **1** for both `smoke` captures.
+* **the audit re-check the user asked for:** `logs/g2h_w5_audit_prod.txt` (`npm audit --omit=dev`) = **exit 0 / 0
+  vulnerabilities**, `logs/g2h_w5_audit_all.txt` (full scope) = **exit 1 / 6 high**, summary in `logs/g2h_w5_audit_exits.txt`
+  -- UNCHANGED from `ead78b0` / `dff33b7` / `acfd7d4`, `npm audit fix --force` NOT run and still an ask, `allowScripts` still
+  `postinstall-postinstall@2.1.0` only, and `package.json` / `package-lock.json` answering **0 modified lines** with
+  `ead78b0` still the newest commit touching the lockfile.
+* **the stack, read twice at this rung** (`logs/g2h_w5_stack.txt`, `logs/g2h_w5_stack_probes.txt`, and again straight before
+  the pair inside `logs/g2h_w5_pair_save.txt`): postgres **7460** - minio **3916** - keycloak **17300** - **backend 14844
+  :8085, NEVER restarted** - **Vite churned ACROSS this rung and it is NAMED, not explained away (G40)**: **24896** at the
+  auditfix close, **NOTHING LISTENing on :5173** at 00:04 after the user stopped it (three probes answering **000** with curl
+  exit 7), and a **NEW pid 24788** on :5173 at 00:17 when the pair ran (`:5173/` answering **404 WITH**
+  `Accept: application/json`, the P4.glob finding holding on yet another process) -- nothing was started, stopped, killed or
+  restarted by this writing; pid **8308** still holds `[::1]:5174`, recorded not cleaned; :8080 stays with foreign **22804**
+  (G3).
+* **the gates and the dist family of this rung:** `logs/g2h_w5_{tc,lint,fmt,build,test,exits}.txt` on the COMMITTED tree
+  after `c5e1a61`, no pipes, from `frontend/notenode-app` = **0 / 0 errors 0 warnings (39 B) / 0 / 0 / 0 = 29 files / 544
+  tests**; `logs/g2h_w5_disttip.txt` (`bc5ec599455058af...`, UNCHANGED, G42), `logs/dist_manifest_p4_browser_paircommit.txt`
+  (7 assets, 713 B) with `logs/g2h_w5_manifest_vs_paircommit.txt` (exit 0 against BOTH auditfix-rung manifests) and
+  `logs/g2h_w5_g51.txt` (7/7 OK, exit 0, G51) -- so `c5e1a61` claims **no chain link and owes none** (G44), recorded in
+  `P4-LOG.md` sec 5.
+* **what this rung did NOT do:** no source or test file touched, no candidate opened or closed (D18), no lint override (D27),
+  no `npm audit fix --force`, no install, no `@parcel/watcher` approval, no tag created or moved, nothing amended (G40 /
+  G43), no process started or stopped, and no browser answer supplied by this writing (G46). **STILL OPEN AFTER THIS RUNG:**
+  the six dev-side audit highs, `@parcel/watcher`'s install script, the auditfix rung's process gap (no stack read straight
+  before the install -- G53, whether it becomes a gotcha is the user's call), **R1** (`NVD_API_KEY`) / backend **D3 / D6 /
+  D11** / `SECRETS.md` sec 2 rotation / **R5** remote / **R6** dumps, and **P5**, unstarted, owning **D-28** and **D-29**.
+  **No P4 evidence ask is open any more.**
