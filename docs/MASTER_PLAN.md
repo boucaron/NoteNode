@@ -539,7 +539,7 @@ per-step walk on the batch rung, item 35 of that batch). Records: `docs/P4-LOG.m
 `P4.tag` row) + sec 4 (D-14 closed, D-28 / D-29 opened), `docs/HANDOFF.md` sec 0.1 (a new ASCII-only tag row) + sec 0.2 +
 sec 0.3, `docs/P4-PLAN.md`'s resume block + sec E.3 + sec I, `docs/PHASE_RECORDS.md` sec 2.10.
 
-**STAGE 8 (`P4.9`) IS COMMITTED AS A CODE STEP (2026-10-22, the `P4.9-stage8` docs close), AND IT IS NOT MERGED.**
+**[SUPERSEDED BY THE PARAGRAPH DIRECTLY BELOW IT -- kept as what was true at the `P4.9-stage8` docs close, G40] STAGE 8 (`P4.9`) IS COMMITTED AS A CODE STEP (2026-10-22, the `P4.9-stage8` docs close), AND IT IS NOT MERGED.**
 `p4.9/typescript7-strict`, cut from `master`'s tip `3b9cc0d`, **14 commits `9af573f` .. `e9b4bc9`**, 24 files +818 / -283:
 TypeScript **7.0.2 next to the TS 6 API** (npm aliases -- the sec 2.2 row is satisfied, and its shape is named in the
 paragraph added there), `noUncheckedIndexedAccess` + `exactOptionalPropertyTypes` in both tsconfig projects, **67 typecheck
@@ -558,6 +558,25 @@ and starting it is the user's call, never a process action taken here); and whet
 is merged, which it is), `npm audit` 1 high / 7 high, **R1** OWASP gate 1 (`NVD_API_KEY`), backend **D3 / D6 / D11**,
 `SECRETS.md` sec 2 rotation, **R5** remote, **R6** the dumps, and P4's named evidence gaps. **No P4 defect is open and
 Stage 8 opened none.**
+
+**STAGE 8 IS NOW MERGED (2026-10-22, the `P4.9-merge` close), AND THE PARAGRAPH ABOVE IT IS WHAT WAS TRUE BEFORE THAT.**
+`p4.9/typescript7-strict` came into `master` as a `--no-ff` merge commit **`81c5abb`** (parents `3b9cc0d` + `f0e80c8`) after a
+`git merge-tree` dry run answered tree `92ad7355156924587a81cd690c0acf0d3522f91e` -- the branch tip's own tree -- with exit 0
+and no conflict line; the G25 proof is KEPT (`git diff --stat master p4.9/typescript7-strict` EMPTY, `master..branch` = 0,
+`git status` 0 lines at the merge and at the pair, `git diff v0.3.0-frontend-split HEAD -- backend setup scripts` = 0 bytes),
+the five gates were taken on the MERGED tree and again on the COMMITTED tree after the post-merge pair commit **`924b77e`**
+(0 / 0 errors 0 warnings / 0 / 0 / 0 = 29 files / 544 tests both times), and that pair read **header-line-only against
+`9cfd0a0`'s rung pair**, which is the newest pair on disk -- the plan said to read it against `379b26a`'s and that
+instruction predates the rung that created the newer pair, so the deviation is named (G40). **The
+`noPropertyAccessFromIndexSignature` item of the paragraph above is DONE too** (9 commits `500467a .. 9cfd0a0`, all THREE
+flags ON in both tsconfig projects, the flag commit answering **8 errors in 6 non-test files**, not the 7 / 5 the plan
+measured -- the extra site is `vite.config.ts` in the OTHER tsconfig project). **What this close still does NOT close, and
+each one is an ASK not a step:** the **browser pass** (Vite is UP now, pid 25184 on :5173, so the block that made it
+impossible is gone -- what is left is that only the user can answer the seven numbered items written in
+`PHASE_RECORDS.md` sec 2.13), the **tag** (answered "Yes", LAST, annotated, ON `81c5abb`, never on a docs commit, **its NAME
+still unagreed**; `v0.3.0-frontend-split` still sits on `bb0e4c3`), `npm audit` at 1 high `--omit=dev` / 7 high full with
+nothing fixed, and whether the TS 7 install findings become **G57+**. **P5 remains UNSTARTED** and it still owns **D-28** and
+**D-29**; **no tag was created or moved by this close**.
 
 ---
 

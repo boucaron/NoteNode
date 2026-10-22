@@ -76,9 +76,13 @@ answers 0 for `LC_ALL=C grep -c '[^ -~]'`; the file's own non-ascii line count i
 
 ---
 
-**RESUME-HERE (written 2026-10-22 at the `P4.9-stage8-flag` RUNG CLOSE -- the only live block. RUNG (1) IS DONE: `noPropertyAccessFromIndexSignature` is ON in BOTH tsconfig projects, its 9 commits are in on `p4.9/typescript7-strict`, all five gates are GREEN on the committed tree, the capture pair Stage 8 owed is TAKEN, and NOTHING is merged: `git status --porcelain` IS EMPTY. Read THIS block -- there is only one.)**
+**RESUME-HERE (written 2026-10-22 at the `P4.9-merge` CLOSE -- the only live block. STAGE 8 IS MERGED: `p4.9/typescript7-strict` came into `master` as merge commit `81c5abb`, its post-merge capture pair is `924b77e`, every gate on the committed tree is GREEN, NOTHING is in flight (`git status --porcelain` IS EMPTY), and only two things are left from P4: the BROWSER CHECK (asked as numbered items below, never answered by this writing) and THE TAG (ON `81c5abb`, its NAME not yet agreed). Read THIS block -- there is only one.)**
 
-**WHERE THE WORK ACTUALLY STANDS NOW (2026-10-22, every number re-taken at this close, `logs/g2h_t10_gitstate.txt` +
+**WHERE THE WORK STANDS AT THE `P4.9-merge` CLOSE (2026-10-22, every number re-taken at this close, `logs/g2h_v1_proof.txt` + `logs/g2h_v3_gitstate.txt` + `logs/g2h_v3_exits.txt`).** HEAD = **the newest commit on `master`** (read it with `git rev-parse --short HEAD`; the newest one that IS stable history is the pair commit **`924b77e`**). Merge commit **`81c5abb`**, parents `3b9cc0d` (the `master` side) + `f0e80c8` (the branch tip = the `P4.9-stage8-flag` docs close); dry-run tree `92ad7355...` == the branch tree (G25), `git diff --stat master p4.9/typescript7-strict` EMPTY and `git rev-list --count master..p4.9/typescript7-strict` **0**. **`git ls-files` = 325** (318 `i/lf w/lf` + 4 `i/lf w/crlf` + 2 `-text` + 1 `i/none`; the two captures arrived at `924b77e`), **`v0.2.1..HEAD` = 152**, **`v0.3.0-frontend-split..HEAD` = 33**, `git tag -l` = **11** with `v0.3.0-frontend-split` still on `bb0e4c3` alone, `git remote -v` empty. Gates TWICE -- on the merged tree (`logs/g2h_v1_*`) and on the committed tree after the pair (`logs/g2h_v3_*`): **0 / 0 errors 0 warnings (39 B) / 0 / 0 / 0 = 29 files / 544 tests**. dist tip read at BOTH commits and **UNCHANGED at `bc5ec599...`** -- no chain line owed, measured, `logs/g2h_v1_disttip.txt` / `logs/g2h_v3_disttip.txt` / `logs/g2h_v3_manifest_vs_mergedtree.txt` (G42 / G44 / G51). **Vite is UP** on :5173 (pid **25184**, `logs/g2h_u1_stack.txt` then `logs/g2h_v2_stack.txt`, same pid) -- so Stage 8's browser check CAN run now and the numbered items are asked below rather than deferred.
+
+**[SUPERSEDED BY THE TWO BLOCKS ABOVE -- kept as what was true at the `P4.9-stage8-flag` RUNG CLOSE, G40] RESUME-HERE (written 2026-10-22 at the `P4.9-stage8-flag` RUNG CLOSE**: RUNG (1) IS DONE, `noPropertyAccessFromIndexSignature` is ON in BOTH tsconfig projects, its 9 commits are in on `p4.9/typescript7-strict`, all five gates are GREEN on the committed tree, the capture pair Stage 8 owed is TAKEN, and NOTHING is merged.)**
+
+**[SAME SUPERSESSION -- this paragraph describes the tree AT `9cfd0a0`, before the merge] WHERE THE WORK ACTUALLY STANDS NOW (2026-10-22, every number re-taken at this close, `logs/g2h_t10_gitstate.txt` +
 `logs/g2h_t25_exits.txt` + `logs/g2h_t13_npais_rung.txt`).** HEAD = **the newest commit on `p4.9/typescript7-strict`**
 (read it with `git rev-parse --short HEAD`; the newest one that IS stable history is `9cfd0a0`, the capture-pair
 commit). **RUNG (1) = 9 commits `500467a .. 9cfd0a0`**: the flag ON in both projects (knowingly RED), clusters 12
@@ -133,17 +137,18 @@ it recorded and did NOT fix (D18): `HelpPage.vue:32`'s `as string | undefined` c
 gives a plain string for `?redirect=a` and an ARRAY for a repeated key -- measured in
 `node_modules/vue-router/dist/vue-router.esm-browser.js:1693-1707`, left exactly as shipped), and the fact that the
 c13 comment inflated the `": any"` sweep. **Its own measurement corrected the plan: 8 errors / 6 non-test, not 7 / 5**
-(see the supersession paragraph above). **(2) THE MERGE** -- answered "Yes", NOT yet done, Stage 7's order exactly: docs sign-off
+(see the supersession paragraph above). **(2) THE MERGE** -- answered "Yes", **DONE 2026-10-22**: merge commit **`81c5abb`** (`--no-ff`, parents `3b9cc0d` + `f0e80c8`) + post-merge pair commit **`924b77e`**. Stage 7's order was followed exactly: docs sign-off
 -> `git merge-tree --write-tree --messages master p4.9/typescript7-strict` -> `git checkout master && git merge --no-ff`
 (message written FIRST in `logs/`, ASCII 0, `head -1`'d, G43) -> `git diff --stat master p4.9/typescript7-strict` = 0 bytes
 (G25) + `git ls-files --eol` -> every gate on the MERGED tree -> ONE post-merge capture pair (`logs/msg_*`, token per
 `P4-PLAN` sec F.3, never printed; `SHAPE_LABEL=... scripts/shapes.sh --token ... --save` + `scripts/smoke.sh --save` then
 rename) read against `379b26a`'s pair with `git diff --no-index` (G55 / G56) -> committed-tree gates -> its docs close.
-**(3) THE TAG** -- answered "Yes", LAST, annotated, ON the merge commit, never ahead of the merge, never on a docs commit.
+**(3) THE TAG** -- answered "Yes", LAST, annotated, ON the merge commit `81c5abb`, **NOT YET CREATED: its NAME is the one thing the answer never named, so the NAME is ASKED (one word closes it) and the tag is created only after that answer**, never ahead of the merge, never on a docs commit.
 **STILL ASKED, DEFERRED, DO NOT ANSWER THEM YOURSELF:** Stage 8's **browser check** (six non-test runtime files changed;
-`treeStore.insertNode` now throws; `useHistoryPanel.loadHistory` now returns on an empty selection) and its **capture
-pair** (no pair since `379b26a`) -- **Vite is DOWN, nothing LISTENs on :5173, and starting it is the user's call, never a
-process action here** -- and **whether the TS 7 install findings become G57+** (recorded in `P4-LOG.md` sec 1 / sec 5 and
+`treeStore.insertNode` now throws; `useHistoryPanel.loadHistory` now returns on an empty selection) -- its **capture pair is
+NO LONGER OWED** (taken for the rung at `9cfd0a0` and again post-merge at `924b77e`) -- **Vite is UP now, LISTENing on
+:5173 as pid 25184 (`logs/g2h_u1_stack.txt`, `logs/g2h_v2_stack.txt`), so the browser rung CAN run; the numbered items are
+asked in `PHASE_RECORDS.md` sec 2.13 and ONLY the user answers them, never this writing** -- and **whether the TS 7 install findings become G57+** (recorded in `P4-LOG.md` sec 1 / sec 5 and
 `PHASE_RECORDS.md` sec 2.11; **G1-G56 stands**). **NEVER** restart backend **14844** :8085, never touch node
 `c0b38e2c-b7fb-49f9-a55d-68e876a00d2a` or note `dba2c8c7-367e-4f2e-89e0-5cadc7988825`, never `setup/dumps/` (G7), never
 install without asking (G30), never amend a committed message (G40 / G43). Then **P5**, unstarted, owning **D-28** and

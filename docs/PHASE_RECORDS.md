@@ -396,3 +396,69 @@ it was never created** -- `git tag -l` answers 10 with `v0.2.1` newest, and the 
   selection remain UNPROVEN in a browser. Still owed and still ASKED, in the user's answered order: **the merge into
   `master`** (`git merge-tree` dry run -> `--no-ff` -> G25 proof -> gates on the merged tree -> ONE post-merge pair),
   **the tag LAST and ON the merge commit**, the **browser check**, and **G57+**.
+
+### 2.13 The `P4.9-merge` close working records (git-ignored `logs/`, 2026-10-22) - POINTED AT, NEVER PARAPHRASED
+
+* **the rung**: `p4.9/typescript7-strict` -> `master` as merge commit **`81c5abb`** (parents `3b9cc0d` + `f0e80c8`) plus
+  post-merge pair commit **`924b77e`**. `logs/g2h_v1_premerge.txt` (pre-merge state, master tip, merge-base),
+  `logs/g2h_v1_merge_tree.txt` (dry run, tree `92ad7355...`, exit 0, no conflict line), `logs/g2h_v1_checkout.txt`,
+  `logs/g2h_v1_merge.txt`, `logs/g2h_v1_parents.txt` and the G25 proof `logs/g2h_v1_proof.txt` (diff 0 bytes, both trees
+  `92ad7355...`, `git status` 0 lines, `master..p4.9/typescript7-strict` = 0, the EOL shape, the scope proof 0 bytes, the
+  counts, `git describe`). Gates TWICE: `logs/g2h_v1_{tc,lint,fmt,build,test,exits}.txt` on the MERGED tree and
+  `logs/g2h_v3_{tc,lint,fmt,build,test,exits}.txt` on the COMMITTED tree after `924b77e` -- both **0 / 0 errors 0 warnings
+  (lint 39 B) / 0 / 0 / 0 = 29 files / 544 tests**. Git reading after the pair: `logs/g2h_v3_gitstate.txt` (325 tracked
+  files, 318 / 4 / 2 / 1 EOL shape, 152 and 33 rev-list counts, 11 tags, the tag peeled to `bb0e4c3cbc`, remote empty).
+* **the pair family**: `logs/g2h_v2_pair_save.txt` (the token mint with `wc -c` only, `shapes.sh --save` exit 0,
+  `smoke.sh --save` exit 0 and its rename), `logs/g2h_v2_pair_diff_shapes_raw.txt` and `_smoke_raw.txt` (the RAW
+  `git diff --no-index` outputs, the counts read off THESE), `logs/g2h_v2_pair_diff_counts.txt` (exit 1 / 1 hunk / 2
+  changed content lines per half), `logs/g2h_v2_pair_fixtures.txt` (the two protected fixtures printed side by side with
+  the previous capture's rows, plus every row of the new bearer capture), `logs/g2h_v2_stack.txt` (the stack + netstat +
+  three probes: `:5173/` 200, `:5173/api/check-auth` 401, `:8085/check-auth` 401 -- **Vite pid 25184 UP, the same pid at
+  `logs/g2h_u1_stack.txt` and here**), `logs/g2h_v2_staged.txt`, `logs/g2h_v2_commit.txt`. Commit messages written FIRST:
+  `logs/msg_p49_merge.txt` (33 lines, ASCII 0) and `logs/msg_p49_merge_pair.txt` (33 lines, ASCII 0).
+* **the dist family of this close**: `logs/dist_manifest_p4_9merge_mergedtree.txt` and
+  `logs/dist_manifest_p4_9merge_paircommit.txt` (both 7-asset, 713 B), `logs/g2h_v1_disttip.txt` and
+  `logs/g2h_v3_disttip.txt` (both `bc5ec599455058af...`, read FROM `frontend/notenode-app`, G42),
+  `logs/g2h_v3_manifest_vs_mergedtree.txt` (**0 bytes** -- `git diff --no-index` exit 0, "no difference" IS the reading,
+  which is why neither commit owes a chain line, G44), `logs/g2h_v1_g51.txt` and `logs/g2h_v3_g51.txt` (7/7 OK, exit 0).
+  **NO A/B was run at this close and none was owed:** the A/B that established this tip ran in both directions at the
+  `P4.9-stage8-flag` close (`logs/g2h_t8_abA_*`, `logs/g2h_t9_abB_*`), recorded in sec 2.12.
+* **the grep re-take `logs/g2h_v3_greps.txt`** (not owed -- no source file moved -- and it found a defect in the earlier
+  sweep): the `logs/g2h_t12_greps.txt` sweep lists **11** files at >= 210 lines while this one lists **12**, the extra being
+  `src/components/MobileLayout.vue` at 210; its `total 8126` against this close's `8128` is the 2 lines cluster 17 added to
+  `session.ts` AFTER that sweep ran. The over-250 count is UNCHANGED at exactly 2 either way. G32 re-checked unchanged;
+  `pi pi-` 0, `primevue` 0, `: any` 6 / wider 11, axios in `src/api/client.ts` only, README `G[0-9]` count 0.
+* **the `P4.9-stage8-flag` docs-close family `logs/g2h_u1_*`** (15 files, the close that preceded the merge): gates +
+  `_gitstate.txt` + `_size.txt` (committed-blob sizes of the four docs files, which is how the self-referential size
+  sentence in `P4-PLAN.md` sec A is handled) + `_disttip.txt` / `_g51.txt` / `_manifest_vs_paircommit.txt` (0 bytes: the
+  docs close reaches no bundled byte) + `_stack.txt` / `_stack_probes.txt` (**this is where Vite was found UP**, after
+  `logs/g2h_t12_stack.txt` had recorded it down) + `_staged.txt` / `_commit.txt`.
+* **THE BROWSER CHECK Stage 8 owes -- ASKED as numbered items, and ONLY the user answers them** (ask, never answer, G46's
+  batch limit stated before the ask: a batch sentence cannot stand for a specific interaction). Vite is UP on :5173 (pid
+  25184) and the backend is 14844 :8085, NEVER restarted for this. The items, from the two behaviour changes Stage 8
+  shipped plus the paths its clusters touched: **(1)** create a CHILD note in the tree (the "new node" path,
+  `treeStore.insertNode` now THROWS instead of returning `undefined` on the arm that no test reaches) -- does the new child
+  appear in the tree, and is it the one selected? **(2)** do the same two levels down -- does the tree refresh in place,
+  with no error dialog and nothing duplicated? **(3)** open the History panel with NOTHING selected
+  (`useHistoryPanel.loadHistory` now RETURNS instead of throwing a TypeError on `.id`) -- an idle/empty panel, and no
+  console error? **(4)** with a note selected, open History and pick an older version -- does the preview change? **(5)**
+  go to a guarded route while signed out (`router/index.ts`'s `requiresAuth` is now a DECLARED boolean via the
+  `RouteMeta` augmentation) -- does it land on the login page and, after signing in, back where it started? **(6)** open
+  Help with a REPEATED query key (`?redirect=a&redirect=b`) -- does the page render, since vue-router hands that as an
+  ARRAY? **(7)** throughout, is the browser console clean? A per-number answer counts per item; one sentence counts as one
+  batch and is recorded as one batch.
+* **docs touched by this close**: `docs/P4-LOG.md` (sec 1's new `P4.9-merge` row + sec 5's two new chain lines and its new
+  `P4.9-merge` paragraph + the escaped inline pipes that made sec 1's `P4.9-stage8-flag` row render as extra cells),
+  `docs/P4-PLAN.md` (the new live resume block + the two blocks it supersedes NAMED, `REMAINING` item (2) rewritten as
+  DONE, item (3) rewritten as owed with its NAME still open, the "STILL ASKED" paragraph corrected to Vite-UP),
+  `docs/HANDOFF.md` (the sec 0.1 stack reading, the sec 0.2 merge UPDATE, the sec 0.3 remaining list) and this entry.
+  Root `README.md` is NOT touched (`grep -c 'G[0-9]' README.md` answers 0, re-taken in `logs/g2h_v3_greps.txt`).
+  **No new gotcha is issued: G1-G56 stands**; the G57+ question stays ASKED. Two defects are kept on the record rather
+  than retyped (G40): the incomplete `logs/g2h_t12_greps.txt` sweep named above, and the `P4-PLAN` instruction to read
+  this close's pair against `379b26a` when the correct baseline is the newer `9cfd0a0` pair.
+* **what this close did NOT do**: no source file touched, no candidate opened or closed (D18), no lint override (D27), no
+  install and no `npm audit` re-take, no process killed or restarted (backend 14844 :8085 untouched, :8080's foreign
+  22804 left alone, Vite left running because the user started it), no tag created or moved (11 tags, `v0.3.0-frontend-split`
+  still on `bb0e4c3` alone), no chain line claimed for `81c5abb` or `924b77e` (measured, sec 5), nothing amended, and NO
+  browser answer given -- the items above are asked. Still owed after this close: the browser pass, the tag with its name
+  agreed (ON `81c5abb`), and its own docs close; then **P5**, unstarted, owning **D-28** and **D-29**.
