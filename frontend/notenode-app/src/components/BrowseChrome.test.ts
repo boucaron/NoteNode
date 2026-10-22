@@ -45,6 +45,11 @@ import browseSource from '../views/BrowseView.vue?raw';
 // src/features/browse/useBrowseComposition.ts now. The two pins below follow it (RE-POINTED, not dropped).
 import compositionSource from '../features/browse/useBrowseComposition?raw';
 import chromeSource from './BrowseChrome.vue?raw';
+// The chrome's OWN D-17 half (docs/P4-PLAN.md sec B's D-17 row + sec E.1's "the chrome's D-17 narrowing" row, landed
+// as its own commit per D18): the file that spells the surface this child is fed. Read here for the same reason
+// `BrowseDialogs.test.ts` reads `browseDialogModels.ts` - a boundary type is a claim about source text, and a prop
+// that is narrower than the model it came from is only a fact if a file says how wide it is.
+import chromeModelSource from '../features/browse/browseChromeModel?raw';
 import modelSource from '../features/browse/useBrowseModel?raw';
 import searchBarSource from './SearchBar.vue?raw';
 import menuListSource from './MenuList.vue?raw';
@@ -66,6 +71,15 @@ const chromeVueImport = chromeSource.slice(
   chromeSource.indexOf('import { defineComponent'),
   chromeSource.indexOf("from 'vue';", chromeSource.indexOf('import { defineComponent')) + "from 'vue';".length,
 );
+
+/** An interface's members read out of ITS OWN slice (the same act `BrowseDialogs.test.ts` uses for the dialog
+ *  surfaces): a surface is pinned by its member NAMES, never by a count of a name its own prose quotes (G50). */
+const interfaceMembers = (source: string, name: string) => {
+  const start = source.indexOf(`export interface ${name} {`);
+  if (start < 0) throw new Error(`no interface ${name}`);
+  const body = source.slice(start, source.indexOf('\n}', start));
+  return [...body.matchAll(/^ {2}(\w+): /gm)].map((match) => match[1]!);
+};
 
 /* The ten names `BrowseChrome.vue` binds, spelled the way its template spells them (D26 option 1: every read is
    `model.x`). `:menus=` counts twice on purpose: `MenuList` is rendered twice, `variant="bar"` in the toolbar and
@@ -163,11 +177,65 @@ describe('the view hands the chrome ONE prop (decision D25 shape B + decision D2
   });
 
   it('the chrome is fed the model TYPE, never the composable call', () => {
-    expect(count(chromeSource, "import type { ReactiveBrowseModel } from '../features/browse/useBrowseModel';")).toBe(
-      1,
-    );
+    /* RE-POINTED by the chrome's own D-17 narrowing commit, not dropped and not softened: this import used to be the
+       chrome's only type import. The claim it made (a TYPE, not the composable call) is unchanged - only WHICH type
+       moved. The old spelling is pinned at 0 here so the move is visible, and `useBrowseModel`'s own alias stays 1 in
+       the facade, where it lives. */
+    expect(
+      count(chromeSource, "import type { ReactiveBrowseModel } from '../features/browse/useBrowseModel';"),
+      'the 17-member view type',
+    ).toBe(0);
     expect(count(chromeSource, 'useBrowseModel(')).toBe(0);
     expect(count(modelSource, 'export type ReactiveBrowseModel = UnwrapNestedRefs<BrowseModel>;')).toBe(1);
+  });
+
+  /* NEW WITH THE CHROME'S OWN COMMIT (D-17 option (c), the ruling already applied to the three dialog children): the
+     prop is typed to the surface THIS TEMPLATE RENDERS. Measured both ways: the chrome binds 10 distinct names across
+     13 `model.` read sites, the surface declares exactly those 10, and the model it is handed carries 17. */
+  it('ONE prop, typed to the TEN-name surface this child renders, not to the 17-member view (D-17)', () => {
+    expect(
+      count(chromeSource, "import type { ReactiveBrowseChromeModel } from '../features/browse/browseChromeModel';"),
+      'the narrowed surface',
+    ).toBe(1);
+    expect(count(chromeProps, 'type: Object as PropType<ReactiveBrowseChromeModel>')).toBe(1);
+    expect(count(chromeProps, 'PropType<ReactiveBrowseModel>')).toBe(0);
+
+    const surface = interfaceMembers(chromeModelSource, 'BrowseChromeModel');
+    expect(surface).toHaveLength(10);
+    expect([...surface].sort()).toEqual([...chromeNames].sort());
+    expect(count(chromeModelSource, 'export interface BrowseChromeModel {')).toBe(1);
+    expect(
+      count(chromeModelSource, 'export type ReactiveBrowseChromeModel = UnwrapNestedRefs<BrowseChromeModel>;'),
+    ).toBe(1);
+    // the boundary declares NO state and NO handler - the claim BrowseDialogs.test.ts makes of the dialog types
+    for (const needle of ['= ref(', 'ref(', 'computed(', '= reactive(', 'watch(', 'defineComponent']) {
+      expect(count(chromeModelSource, needle), needle).toBe(0);
+    }
+
+    // `BrowseModel` is UNTOUCHED by this step (D18 + the row's own "do not grow the 17"): same members, same alias
+    expect(count(modelSource, 'export interface BrowseModel {')).toBe(1);
+    expect(interfaceMembers(modelSource, 'BrowseModel')).toHaveLength(17);
+
+    // The seven names that crossed this boundary and were never read are now outside the child's reach, NAMED:
+    // the About pair, the network-error trio, its opener and the notes table's columns (the layouts bind those).
+    const unreachable = [
+      'user',
+      'aboutDialogVisible',
+      'showAboutDialog',
+      'networkErrorDialogVisible',
+      'networkErrorDialogMessage',
+      'showNetworkErrorDialog',
+      'noteColumns',
+    ];
+    expect(unreachable).toHaveLength(7);
+    for (const name of unreachable) {
+      expect(surface.includes(name), name).toBe(false);
+      expect(count(chromeTemplate, `model.${name}`), name).toBe(0);
+    }
+
+    // The enforcement is typecheck's, not this file's: the measured TS2339 this step produced by ADDING a
+    // `model.noteColumns` read is recorded in docs/P4-LOG.md sec 1's row for this commit and in its message.
+    expect(chromeModelSource.split('\n').length).toBeLessThanOrEqual(250);
   });
 });
 
@@ -179,7 +247,8 @@ describe('what BrowseChrome.vue declares (D26 rule 2, measured in the component 
   it('it declares exactly one prop and that prop is the model', () => {
     expect(count(chromeSource, 'props: {')).toBe(1);
     expect(count(chromeProps, 'model: {')).toBe(1);
-    expect(count(chromeProps, 'type: Object as PropType<ReactiveBrowseModel>')).toBe(1);
+    expect(count(chromeProps, 'type: Object as PropType<ReactiveBrowseChromeModel>')).toBe(1);
+    expect(count(chromeProps, 'PropType<ReactiveBrowseModel>')).toBe(0);
     expect(count(chromeProps, 'required: true')).toBe(1);
     // `PropType` twice: the vue import and the one use. Any second prop would answer 3 or more.
     expect(count(chromeSource, 'PropType')).toBe(2);

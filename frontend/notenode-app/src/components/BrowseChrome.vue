@@ -86,8 +86,16 @@
 
    Lint answer, recorded as decision D27 (`eslint.config.mjs`): `vue/no-mutating-props` stays an error app-wide and
    is narrowed with the rule's own `shallowOnly` option, so a property write like these three pass while a prop
-   reassignment still fails. What that leaves untouched - this prop hands the whole model to a child that needs a
-   subset - is candidate D-17, owed at `2d`, not fixed here (D18).
+   reassignment still fails. What that LEFT untouched - this prop handing the whole model to a child that needed a
+   subset - became candidate **D-17**, ruled IN (option (c)) at `2d`-`2f` for the three dialog children. THE CHROME'S
+   OWN HALF OF THAT RULING IS THIS FILE'S COMMIT (D18: its own commit, no fix riding anything): the prop is typed to
+   `ReactiveBrowseChromeModel` - the TEN names this template renders, spelled in
+   `src/features/browse/browseChromeModel.ts` - instead of the 17-member view. `BrowseModel` and its members are not
+   touched (other renderers read them) and nothing is copied or re-projected here: a wider object still satisfies the
+   narrower prop, `reactive` still unwraps the same refs, and every write still lands on the ref its owner declared.
+   The seven names this chrome was handed and never read - the About pair, the network-error trio, its opener and the
+   notes table's columns - are now outside what this file can reach, and `vue-tsc` is what enforces that: the read this
+   step deliberately added answered TS2339 and was reverted (named in `P4-LOG.md` sec 1's row for this commit).
 
    EVIDENCE RUNG (G46), said out loud: `BrowseChrome.test.ts` is source-shape (G50) - it can prove which file owns
    which name, that the ten bindings are the same ten, and that this file creates nothing. It CANNOT prove a mounted
@@ -102,7 +110,7 @@ import { defineComponent, type PropType } from 'vue';
    and what still holds here. */
 import { QBtn, QDrawer, QToolbarTitle } from 'quasar';
 
-import type { ReactiveBrowseModel } from '../features/browse/useBrowseModel';
+import type { ReactiveBrowseChromeModel } from '../features/browse/browseChromeModel';
 import MenuList from './MenuList.vue';
 import SearchBar from './SearchBar.vue';
 
@@ -110,11 +118,12 @@ export default defineComponent({
   name: 'BrowseChrome',
   components: { QBtn, QDrawer, QToolbarTitle, MenuList, SearchBar },
   props: {
-    /** D26 option 1: ONE prop. Typed as the unwrapped model, which is exactly what `reactive(browseModel)` hands
-     *  back - `model.modeLabel` is a string here, not a `ComputedRef`, and `model.searchQuery = $event` writes
-     *  through to the ref `useSearch` owns. */
+    /** D26 option 1: ONE prop. D-17's chrome half: typed to the unwrapped SURFACE THIS TEMPLATE RENDERS - the ten
+     *  names, which is what `reactive(browseModel)` hands this child - not to the 17-member view it used to be typed
+     *  as. `model.modeLabel` is still a string here, not a `ComputedRef`, and `model.searchQuery = $event` still
+     *  writes through to the ref `useSearch` owns. */
     model: {
-      type: Object as PropType<ReactiveBrowseModel>,
+      type: Object as PropType<ReactiveBrowseChromeModel>,
       required: true,
     },
   },
