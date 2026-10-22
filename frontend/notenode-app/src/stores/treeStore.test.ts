@@ -91,9 +91,9 @@ const count = (source: string, needle: string) => source.split(needle).length - 
 describe('treeStore state', () => {
   it('holds the tree and its index, built together, sharing node identity', () => {
     expect(store.roots.map((node) => node.key)).toEqual(['root-1', 'root-2']);
-    expect(store.index['grandchild-1'].label).toBe('Deep reports');
+    expect(store.index['grandchild-1']!.label).toBe('Deep reports');
     expect(childrenOfRoot1()[0]).toBe(store.index['child-1']);
-    expect(store.index['child-1'].children[0]).toBe(store.index['grandchild-1']);
+    expect(store.index['child-1']!.children[0]).toBe(store.index['grandchild-1']);
   });
 
   it('starts with nothing selected, on either selection', () => {
@@ -485,7 +485,7 @@ describe('D-1: the Move-note dialog renders the sidebar tree, not a copy of it',
     const nested: AppTreeNode = childrenOfRoot1()[0]!;
 
     expect(nested.label).toBe('Renamed');
-    expect(store.index['child-1'].label).toBe('Renamed');
+    expect(store.index['child-1']!.label).toBe('Renamed');
   });
 });
 
@@ -499,7 +499,7 @@ describe('D-12: the Rename-node dialog preffills from the one tree model', () =>
      finding (a `QTreeNode` ends in `Record<string, any>`, which is what let it compile); this file pins what
      the view now does with it. */
   it('a tree node carries a label and a data.name, and has no top-level name to read', () => {
-    const node = store.index['child-1'];
+    const node = store.index['child-1']!;
 
     expect(node.label).toBe('Reports');
     expect(node.data.name).toBe('Reports');
@@ -543,7 +543,7 @@ describe('D-12: the Rename-node dialog preffills from the one tree model', () =>
     expect(store.renameNodeLabel('grandchild-1', 'Deep reports v2')).toBe(true);
 
     expect(fedToTheDialog()).toBe('Deep reports v2');
-    expect(store.index['grandchild-1'].data.name).toBe('Deep reports v2');
+    expect(store.index['grandchild-1']!.data.name).toBe('Deep reports v2');
     // the defect was an empty string every single time; a prefilled dialog is the whole point of the fix
     expect(fedToTheDialog()).not.toBe('');
   });
