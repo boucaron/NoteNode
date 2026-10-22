@@ -456,7 +456,10 @@ describe('the move, as source text (G48: counted with split, never new RegExp)',
   it('the feature respects the <= 250 non-test budget (decision D20)', () => {
     const lines = (source: string) => source.replace(/\n$/, '').split('\n').length;
 
-    expect(lines(attachmentsSource)).toBe(153);
+    // 153 -> 161: RE-POINTED, not deleted, at P4.9 Stage 8's noUncheckedIndexedAccess fix of `insertDialogAttachment`
+    // (the guard that replaced the `const response: NoteAttachment` annotation). The budget this pin protects is the
+    // one below it; the number moved because the fix wrote down WHY the arm is unreachable instead of asserting it.
+    expect(lines(attachmentsSource)).toBe(161);
     expect(lines(attachmentDialogSource)).toBe(97);
   });
 });
