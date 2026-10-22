@@ -331,16 +331,16 @@ describe('mounted ONCE — the listener, its removal, and the identity between t
     const { added, removed } = stubWindow();
     const { handleKeyDown } = useShortcuts(makeDeps());
 
-    mountedHooks[0]();
+    mountedHooks[0]!();
     expect(added).toHaveLength(1);
-    expect(added[0].type).toBe('keydown');
+    expect(added[0]!.type).toBe('keydown');
     // Identity, not equality: a fresh arrow in each hook would leak one listener per mount.
-    expect(added[0].fn).toBe(handleKeyDown);
+    expect(added[0]!.fn).toBe(handleKeyDown);
 
-    unmountedHooks[0]();
+    unmountedHooks[0]!();
     expect(removed).toHaveLength(1);
-    expect(removed[0].type).toBe('keydown');
-    expect(removed[0].fn).toBe(handleKeyDown);
+    expect(removed[0]!.type).toBe('keydown');
+    expect(removed[0]!.fn).toBe(handleKeyDown);
   });
 
   it('two mounts add two listeners and remove exactly the two they added (no leak, no cross-removal)', () => {
@@ -349,16 +349,16 @@ describe('mounted ONCE — the listener, its removal, and the identity between t
     const b = useShortcuts(makeDeps());
     expect(mountedHooks).toHaveLength(2);
 
-    mountedHooks[0]();
-    mountedHooks[1]();
+    mountedHooks[0]!();
+    mountedHooks[1]!();
     expect(added).toHaveLength(2);
-    expect(added[0].fn).toBe(a.handleKeyDown);
-    expect(added[1].fn).toBe(b.handleKeyDown);
-    expect(added[0].fn).not.toBe(b.handleKeyDown);
+    expect(added[0]!.fn).toBe(a.handleKeyDown);
+    expect(added[1]!.fn).toBe(b.handleKeyDown);
+    expect(added[0]!.fn).not.toBe(b.handleKeyDown);
 
-    unmountedHooks[0]();
+    unmountedHooks[0]!();
     expect(removed).toHaveLength(1);
-    expect(removed[0].fn).toBe(a.handleKeyDown);
+    expect(removed[0]!.fn).toBe(a.handleKeyDown);
   });
 
   it('the composable owns the registration: 1 add + 1 remove in its own body, 0 in the view', () => {
