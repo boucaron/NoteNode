@@ -1,9 +1,9 @@
 # P5 - Data & API correctness: what is DONE (the record, not the work sheet)
 
-> Written 2026-10-23 at the close of rung `P5.0` - CODE, PAIR AND BROWSER halves. The browser half is ANSWERED BY THE
-> USER as ONE batch (`A)`, recorded verbatim in `logs/p5_browser_ask_d28_answer.txt`), with ONE item of the ask left
-> unanswered because it asked for a write and the measurement says the write did not happen (sec 4). One row per rung,
-> added the moment a rung closes.
+> Written 2026-10-23 at the close of rung `P5.0` - CODE, PAIR AND BROWSER halves, **and with both its candidates CLOSED
+> by the user's own answer** (sec 3a). The browser half is ANSWERED BY THE USER as ONE batch (`A)`, recorded verbatim in
+> `logs/p5_browser_ask_d28_answer.txt`), with ONE item of the ask left unanswered because it asked for a write and the
+> measurement says the write did not happen (sec 4). One row per rung, added the moment a rung closes.
 > The live work sheet - what is still to do, the binding rules, the exact gate/pair recipes - is
 > [`P5-PLAN.md`](P5-PLAN.md). The gotcha authority is [`HANDOFF.md`](HANDOFF.md) sec 1 (**G1-G61**). The phase map is
 > [`MASTER_PLAN.md`](MASTER_PLAN.md) sec 9 / sec 13. P4's record: [`P4-LOG.md`](P4-LOG.md).
@@ -12,17 +12,17 @@
 ## 0. Live facts at this writing (every number re-taken here, none inherited - G40)
 
 Measured on the tree THIS close starts from: branch `p5/data-api-correctness` (cut from `master`'s tip at the P5 open;
-P5-D2), HEAD `3362ea0`, `git status --porcelain` **EMPTY**, `git ls-files` **333** (`326 i/lf w/lf` + `4 i/lf w/crlf` +
-`2 i/-text w/-text` + `1 i/none w/none`), `git rev-list --count v0.2.1..HEAD` **164**, `v0.3.0-frontend-split..HEAD`
-**45**, `v0.3.1-typescript7-strict..HEAD` **13**, `git tag -l` **12**, `git remote -v` **empty** (nothing has ever been
+P5-D2), HEAD `6aaddfa`, `git status --porcelain` **EMPTY**, `git ls-files` **333** (`326 i/lf w/lf` + `4 i/lf w/crlf` +
+`2 i/-text w/-text` + `1 i/none w/none`), `git rev-list --count v0.2.1..HEAD` **165**, `v0.3.0-frontend-split..HEAD`
+**46**, `v0.3.1-typescript7-strict..HEAD` **14**, `git tag -l` **12**, `git remote -v` **empty** (nothing has ever been
 pushed, R5 stays an ask). Gates on that tree, five, NO pipes, from `frontend/notenode-app`
-(`logs/p5_c2_tc.txt` / `_lint.txt` / `_fmt.txt` / `_build.txt` / `_test.txt`, exits `logs/p5_c2_exits.txt`): **0 / 0
+(`logs/p5_d1_tc.txt` / `_lint.txt` / `_fmt.txt` / `_build.txt` / `_test.txt`, exits `logs/p5_d1_exits.txt`): **0 / 0
 errors 0 warnings (39 B = the npm header only) / 0 / 0 / 0 = 29 test files / 547 tests**. dist tip read FROM
 `frontend/notenode-app` (G42) =
 `998fecc4ebfaed3b8bd1dad474d11df5533e6b0880269ccb57f28f8ad87df4bb` (7 assets; manifest
-`logs/dist_manifest_p5_c2_committed.txt` re-checked **7/7 OK** with `sha256sum -c` FROM the directory holding `dist/`,
-`logs/p5_c2_disttip.txt`, G51). This close adds **ONE docs commit**: every rev-list count grows by exactly one and the
-file count does not change, and the re-take after the commit is written to `logs/p5_d1_*` rather than predicted here.
+`logs/dist_manifest_p5_d1_committed.txt` re-checked **7/7 OK** with `sha256sum -c` FROM the directory holding `dist/`,
+`logs/p5_d1_disttip.txt`, G51). This close adds **ONE docs commit**: every rev-list count grows by exactly one, the file
+count does not change, and the re-take after the commit is written to `logs/p5_e1_*` rather than predicted here.
 Stack read only, nothing started or stopped by this writing (`logs/p5_d0_stack.txt`): postgres **7460** -
 minio **3916** - keycloak **17300** - **backend 14844 :8085, still NEVER restarted** - vite **10004** (it moved off
 **24788** when the user restarted the dev server for the browser pass; named, not smoothed, G3) - :8080 foreign
@@ -77,6 +77,20 @@ intermediate version of the three paths and is **SUPERSEDED**: it is not the tip
   local - the only window in which D-28 changed a printed day. So the fix is pinned by unit test, and item 6 of the ask
   (write a row before 02:00, which is a WRITE and therefore the user's alone) is the only way a browser could ever see it.
 
+## 3a. The answers that CLOSE this phase's opening questions (verbatim in `logs/p5_asks_answered_20261023.txt`)
+
+| The ask, as put | The user's answer, verbatim | What it does |
+|---|---|---|
+| close candidates **D-28** and **D-29**? | `1. Yes` (2026-10-23, second batch) | **BOTH CANDIDATES ARE CLOSED.** It was the user's call (the D-14 precedent) and the user made it. `D-28` stands on: the code (`70cdc59`), the 7-`it` test file with the `Intl.DateTimeFormat` control case, a pair that moved nothing, and the user's own browser batch. What is still NOT claimed, and stays on the record: no browser ever witnessed the wrong day - item 6 of the ask, the only shape that would show it, is unanswered |
+| rule **D3** - what an API error body looks like | `4. B` = **one RFC-9457 `ProblemDetail` for every error** | It UNBLOCKS `P5.9` and, through it, the payload-shape half of `P5.3`, `P5.10` and `P5.1`. It is a SHIPPED-BEHAVIOUR change: every error body the SPA reads today changes shape, so `P5.9` owes the frontend its follow-up AND the user a browser ask |
+| the order of the remaining rungs | `5 I like your order, put it in the associated plan, we will follow it after` | The order is WRITTEN INTO `P5-PLAN.md` sec C as the fixed execution order, positions 1-13, with ONE named change made by the `D3 = B` answer: `P5.9` moves up to position 3 so the SPA follows error shapes ONCE instead of once per rung |
+
+Earlier the same day, in the batch `"Yes ofr both 2 and 3."`: **ask (i) live SQL against postgres 7460 = YES**, **ask (ii)
+restarting backend 14844 = YES** - with their limits kept: any SQL is written into a `setup/sql/` file BEFORE it is
+applied, `ddl-auto: validate` stands, Flyway is still a `P6.1` decision, node `c0b38e2c...`, note `dba2c8c7...` and
+`setup/dumps/` are never touched; a restart lands at the END of a rung, the user is told first, because a `JSESSIONID`
+dies with it. As of this row NONE has been done: no SQL run, backend 14844 still not restarted.
+
 ## 4. What is NOT closed here
 
 * **Rung `P5.0` IS closed on its code, its pair, its gates, its chain and the user's browser batch** - and it is closed
@@ -86,8 +100,8 @@ intermediate version of the three paths and is **SUPERSEDED**: it is not the tip
   batch sentence cannot evidence a DATA row (the P4 Stage 6 rung), and here the measurement says the write did not
   happen - so the DAY fix stands on its unit test (`src/utils/dateUtils.test.ts`, 7 `it`s, the `Intl.DateTimeFormat`
   control case) and on a browser NO-REGRESSION pass, not on a browser sighting of the defect.
-* **Candidate `D-28` and candidate `D-29` are NOT closed by this writing** - closing a candidate is the user's call (the
-  D-14 precedent). The rung closing does NOT close them.
+* **`D-28` and `D-29` ARE CLOSED - by the user's answer, not by this writing** (`1. Yes`; the table in sec 3a). What
+  `D-28` still does NOT claim is written above and in `docs/P5-PLAN.md`: no browser witnessed the wrong day.
 * **Findings F1 (raw naive field printed as the hover title in both tables), F2 (FOUR call sites, not two), F3 (the util
   and the dialog's copy disagree on a falsy input), F4 (a green suite pinned the defect - now re-pointed, see `P5.0a`),
   F7 (backend has ZERO tests, `src/test` does not exist)** are RECORDED, not fixed. F1/F2/F3 are untouched code facts;

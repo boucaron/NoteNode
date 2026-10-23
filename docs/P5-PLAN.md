@@ -7,29 +7,30 @@
 > P4's record: [`P4-LOG.md`](P4-LOG.md); P4's rulebook and gate recipes: [`P4-PLAN.md`](P4-PLAN.md) sec F / sec R
 > (reproduced below so a P5 session never has to read a closed phase).
 
-**RESUME-HERE (rewritten 2026-10-23 at the `P5.0` CLOSE. `P5` IS OPEN; rung `P5.0` is CLOSED - two code commits, its
-capture pair, gates green on every committed tree, its chain link measured with the A/B both ways, and the BROWSER half
-ANSWERED BY THE USER as ONE batch (`A)` in `logs/p5_browser_ask_d28_answer.txt`) - with ONE item of that ask left open
-because it asked for a write the measurement says did not happen. `D-28` and `D-29` are STILL OPEN: closing a candidate
-is the user's call. Everything DONE in P5 so far is in [`P5-LOG.md`](P5-LOG.md) sec 1 - read that, not this block, for
-what landed.)**
+**RESUME-HERE (rewritten 2026-10-23 at the `P5.0` CLOSE AND THE ANSWERS TO THE PHASE'S OPENING ASKS. `P5` IS OPEN; rung
+`P5.0` is CLOSED and **BOTH CANDIDATES `D-28` AND `D-29` ARE CLOSED - by the user**. Ask (i) live SQL on postgres 7460 =
+YES, ask (ii) restarting backend 14844 = YES, ruling `D3` = B (one RFC-9457 `ProblemDetail`). THE NEXT RUNG IS `P5.8`
+(validation), position 1 of the ADOPTED EXECUTION ORDER in sec C. One item of the `P5.0` browser ask stays unanswered (it
+asked for a write; the measurement says the write never happened). Everything DONE in P5 so far is in
+[`P5-LOG.md`](P5-LOG.md) sec 1 - read that, not this block, for what landed.)**
 
 **STATE (every number re-taken in this writing, none copied out of a doc).** Branch `p5/data-api-correctness` (P5-D2),
 HEAD `git rev-parse --short HEAD` (this file does not write its own close's hash, G40). `git status --porcelain` EMPTY.
 `git ls-files` **333** (`326 i/lf w/lf` + `4 i/lf w/crlf` + `2 i/-text w/-text` + `1 i/none w/none`),
-`git rev-list --count v0.2.1..HEAD` **164**, `v0.3.0-frontend-split..HEAD` **45**,
-`v0.3.1-typescript7-strict..HEAD` **13**, `git tag -l` **12** with `v0.3.0-frontend-split` on `bb0e4c3` and
+`git rev-list --count v0.2.1..HEAD` **165**, `v0.3.0-frontend-split..HEAD` **46**,
+`v0.3.1-typescript7-strict..HEAD` **14**, `git tag -l` **12** with `v0.3.0-frontend-split` on `bb0e4c3` and
 `v0.3.1-typescript7-strict` on `81c5abb` and **NEITHER to be moved**, `git remote -v` empty (nothing has ever been
 pushed). Gates re-taken with NO pipes from `frontend/notenode-app` on the last committed tree
-(`logs/p5_c2_tc/lint/fmt/build/test.txt`, `logs/p5_c2_exits.txt`): **0 / 0 errors 0 warnings (39 B = the npm header
+(`logs/p5_d1_tc/lint/fmt/build/test.txt`, `logs/p5_d1_exits.txt`): **0 / 0 errors 0 warnings (39 B = the npm header
 only) / 0 / 0 / 0 = 29 test files / 547 tests** (544 before `70cdc59`, +3 `it`s from its re-pointed test file, none
 dropped, renamed or softened). dist tip read FROM `frontend/notenode-app` (G42) =
-`998fecc4ebfaed3b8bd1dad474d11df5533e6b0880269ccb57f28f8ad87df4bb` (7 assets, `logs/p5_c2_disttip.txt`);
-the 7-line manifest `logs/dist_manifest_p5_c2_committed.txt` re-checked **7/7 OK** with `sha256sum -c` FROM
-`frontend/notenode-app` (G51). **A STALE-BY-ITS-OWN-COMMIT NUMBER NAMED (G40):** the version of this STATE block that
-`3362ea0` committed measured **332 / 163 / 44 / 12** and the `logs/p5_b8_*` gate family, and `3362ea0` itself is the
-commit that moved three of those four numbers - the block was re-taken here instead of being left quoting a tree it had
-just superseded. Stack read only, nothing started/stopped by this writing (`logs/p5_d0_stack.txt`): postgres **7460** -
+`998fecc4ebfaed3b8bd1dad474d11df5533e6b0880269ccb57f28f8ad87df4bb` (7 assets, `logs/p5_d1_disttip.txt`);
+the 7-line manifest `logs/dist_manifest_p5_d1_committed.txt` re-checked **7/7 OK** with `sha256sum -c` FROM
+`frontend/notenode-app` (G51). **THE STALE-BY-ITS-OWN-COMMIT TRAP, NAMED TWICE RUNNING (G40):** `3362ea0` committed a
+STATE block measuring **332 / 163 / 44 / 12** and `logs/p5_b8_*`, which its own commit superseded; `6aaddfa` then
+committed **333 / 164 / 45 / 13** and `logs/p5_c2_*`, which its own commit superseded. This block is re-taken AGAIN from
+the tree the next close starts from, and the lesson written where it can be found: a docs commit that quotes a STATE
+block moves the numbers it quotes. Stack read only, nothing started/stopped by this writing (`logs/p5_d0_stack.txt`): postgres **7460** -
 minio **3916** - keycloak **17300** - **backend 14844 :8085, NEVER restarted** - vite **10004 :5173** (moved off
 **24788**, restarted by the user's own browser pass, named) - :8080 foreign **22804** (G3).
 
@@ -53,16 +54,21 @@ is the user's call** (the D-14 precedent), and the rung closing does NOT close t
 | **P5-D3** | **Order inside `P5.0`: D-28 first, then D-29**, one rung, **TWO commits** (D18: a fix and a cleanup never ride each other), ONE capture pair for the rung | the day fix lands before the dead-code cleanup | one word swaps them |
 | **P5-D4** | **"Correct" for D-28 = read the local calendar day out of the value, and keep every other shipped behaviour exactly as it is** - no UTC round trip; the falsy guard (`null` / `undefined` / `''` -> `''`) stays; an unparseable value KEEPS throwing `RangeError` (measured: today it throws, and a fix that also changes that is two changes in one commit) | the naive-strings defect is fixed; the two cases `dateUtils.test.ts` today pins as UTC output (`2026-10-17T23:30:00Z` and a `Date` built from 23:30Z) are RE-POINTED, on purpose, and named in the commit message | one word re-rules it to (b) "naive strings only, offset-bearing inputs unchanged" or (c) "fix the API at the source" |
 
-**What is still ASKED and is NOT decided here** (the user's alone, restated in
-`logs/p5_ask_20261023.txt` / `logs/p5_ask_short_20261023.txt`): the six dev-side `npm audit` highs (`--force` offered,
-never run); `@parcel/watcher@2.6.0`'s unrun, unapproved `node-gyp` postinstall; whether the `P4.9-auditfix` process gap
-becomes **G62** (**G1-G61 stands** until that answer); **R1** `NVD_API_KEY` (never a keyless download); backend
-**D3 / D6 / D11**; `SECRETS.md` sec 2 rotation; **R5** remote; **R6** the dumps. Two more are added by this plan because
-sec 9 cannot run without them, and they are ASKS, not decisions: **(i) may any P5 rung run SQL against the live
-postgres 7460** (every schema item in sec 9 needs a column or a table, `ddl-auto: validate` stands, and Flyway is a
-**P6.1** item), and **(ii) may the backend 14844 be restarted** to verify a backend rung - it has NOT been restarted
-since 2026-10-22, a `JSESSIONID` dies with it, and **while it is not restarted the running API is the OLD code**, so no
-capture pair and no browser step can evidence a backend change.
+**THE ANSWERS THAT ARRIVED 2026-10-23 (verbatim in `logs/p5_asks_answered_20261023.txt`, rows in `P5-LOG.md` sec 3a) -
+these are ANSWERED, do not re-ask them.** **(i)** live SQL against postgres **7460**: **YES** - written into a
+`setup/sql/` file before it is applied, `ddl-auto: validate` stands, Flyway stays a `P6.1` decision. **(ii)** restarting
+backend **14844**: **YES** - at the END of a rung, user told first, a `JSESSIONID` dies with it. **Ruling D3**: **option
+B - one RFC-9457 `ProblemDetail` for every error**, which is a shipped-behaviour change and therefore owes the frontend a
+follow-up and the user a browser ask. **Candidates `D-28` and `D-29`: CLOSED** by the user. **The rung order: adopted**
+(sec C below).
+
+**What is STILL ASKED and is NOT decided here** (the user's alone, restated in `logs/p5_ask_20261023.txt` /
+`logs/p5_ask_short_20261023.txt`): the six dev-side `npm audit` highs (`--force` offered, never run);
+`@parcel/watcher@2.6.0`'s unrun, unapproved `node-gyp` postinstall; whether the `P4.9-auditfix` process gap becomes
+**G62** (**G1-G61 stands** until that answer); **R1** `NVD_API_KEY` (never a keyless download); backend **D6 / D11**;
+`SECRETS.md` sec 2 rotation; **R5** remote; **R6** the dumps. And two that this phase opens rather than closes, answered
+only when their rung opens: whether `P5.3`'s trashed rows are ever purged on a schedule, and the **Keycloak realm role
+mapping** `P5.2` needs (which is where D6 lives, and where locking the user's own account out is a real risk).
 
 ---
 
@@ -96,8 +102,30 @@ returns, so its bundle effect is MEASURED, not assumed); `logs/p5_*` for every r
 **A browser check is owed for what only a browser can see (the day a table cell prints) and ONLY THE USER ANSWERS IT
 (G46)** - asked as numbered items written FIRST into `logs/`, one sentence counting as ONE batch.
 
-**Rung `P5.1` - P5.13** (`MASTER_PLAN` sec 9, ordered by blast radius). Each is mapped below as **executable under the
-binding rules today** or **BLOCKED by an unanswered ask**, and a blocked rung is never quietly half-done:
+**Rung `P5.1` - P5.13 - THE FIXED EXECUTION ORDER, adopted by the user 2026-10-23 (`5 I like your order, put it in the
+associated plan, we will follow it after`) and re-shaped in ONE place by the `D3 = B` ruling.** Take them in THIS order,
+one rung at a time, each with its own gate family, its own pair, its own record row and its own browser ask where a
+browser is the only witness:
+
+| # | Rung | In one line | What it needs |
+|---|---|---|---|
+| 1 | **`P5.8`** | a blank or oversized note title comes back **400** instead of being saved as junk | `jakarta.validation` + `@Valid`, additive; backend's FIRST unit tests (`spring-boot-starter-test` + Mockito already declared - no install, F7) |
+| 2 | **`P5.12`** | an upload reads its stream ONCE, has a max size and a MIME allow-list | code + mocked unit test; no schema |
+| 3 | **`P5.9`** | ONE `@RestControllerAdvice` answering RFC-9457 `ProblemDetail` - the `D3 = B` ruling, moved here so the SPA follows error shapes ONCE | a shipped-behaviour change: frontend follow-up + a browser ask |
+| 4 | **`P5.13`** | the history trigger chain targets only the NEWEST unchained row | `CREATE OR REPLACE TRIGGER` -> `setup/sql/` text written first, then applied (ask (i) answered YES) |
+| 5 | **`P5.5`** | search stops treating operators/punctuation as magic; `websearch_to_tsquery` | query-building half is code+test; tsvector / `unaccent` half is SQL |
+| 6 | **`P5.10`** | `Pageable` on four endpoints + `q-table` wiring | response-shape change (D3 answered), backend restart (answered) |
+| 7 | **`P5.6`** | `PUT` / `PATCH` / `POST` verbs, `move` with cycle detection, `/notes/sorted` dropped or paged | SPA and backend must change in the SAME rung and the backend must be RESTARTED for it to be evidenced |
+| 8 | **`P5.7`** | `@Version` + `ETag` / `If-Match` so two windows cannot overwrite each other | adds a COLUMN (ask (i) answered YES) |
+| 9 | **`P5.3`** | delete becomes trash + restore on the existing `active` flag | new endpoints = payload shapes (D3 answered); **the scheduled purge is still UNASKED** |
+| 10 | **`P5.11`** | a `note_attachment` join table | a new TABLE (ask (i) answered YES) |
+| 11 | **`P5.4`** | history restore endpoint + `NoteNodeHistory` + `changed_by` | a table + two columns + a backend restart |
+| 12 | **`P5.2`** | `@PreAuthorize` on the destructive endpoints | **Keycloak realm role mapping = D6**, and it can lock the user's own account out - ask before writing it |
+| 13 | **`P5.1`** | ownership / tenancy: `owner_id` everywhere, every query filtered | the LARGEST blast radius in the repo; bound to the P6 Bearer epic (D16) - do it LAST, not early |
+
+**The table below this block is the STATE OF THE ASKS AS WRITTEN at the P5 open** - its "BLOCKED" readings name asks that
+have since been ANSWERED ((i), (ii), D3) and it is kept as the record of what was unknown then, not as the order of
+work. The order above governs. A rung is still never quietly half-done: if a rung's own ask is unanswered, the rung waits.
 
 | Rung | sec 9 item | Executable today? | Why / what it needs |
 |---|---|---|---|
@@ -200,8 +228,10 @@ continuing. The two protected fixtures (`/notes/parent/c0b38e2c...` 217 B / `219
    the day shift, and with both candidates still the user's to close.**
 2. `sec 9`'s remaining rungs are closed one at a time, each with its own gate family, its own record and its own
    browser ask where a browser is the only witness.
-3. **`MASTER_PLAN` sec 9 is NOT sign-off-able while asks (i) live SQL and (ii) backend restart are unanswered**, and it
-   is not sign-off-able while **D3** (the payload-shape ruling) is unanswered, because P5.6 / P5.9 / P5.10 / P5.1 are all
-   payload-shape changes. That is written here so a later session does not discover it as a surprise.
+3. **`MASTER_PLAN` sec 9 WAS not sign-off-able while asks (i) live SQL, (ii) the backend restart and ruling D3 were
+   unanswered - all three are ANSWERED 2026-10-23** ((i) YES, (ii) YES, D3 = B, the one `ProblemDetail`), and the fixed
+   execution order above replaces the "blocked" readings written at the open. What still gates the phase: `P5.2`'s
+   Keycloak role mapping (**D6**), `P5.3`'s unasked purge question, and the P6 Bearer dependency inside `P5.1`. That is
+   written here so a later session does not discover it as a surprise.
 4. A tag at the phase close is **asked, never created ahead of the merge** (the shape `v0.3.0-frontend-split` and
    `v0.3.1-typescript7-strict` took). Neither existing tag is moved.
