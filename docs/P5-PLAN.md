@@ -7,39 +7,55 @@
 > P4's record: [`P4-LOG.md`](P4-LOG.md); P4's rulebook and gate recipes: [`P4-PLAN.md`](P4-PLAN.md) sec F / sec R
 > (reproduced below so a P5 session never has to read a closed phase).
 
-**RESUME-HERE (rewritten 2026-10-23 at the `P5.8` CLOSE - CODE AND PAIR HALF ONLY. `P5` IS OPEN. Rung `P5.8` IS CLOSED
-ON ITS CODE AND ITS PAIR (`11b8532` harness, `53c9ef2` dependency, `35aa73e` refactor alone, `4f47cba` the validation fix,
-`737c16e` the SPA half, `5fb1905` the capture pair) AND OPEN ON TWO HALVES: its browser ask is put to the user at this
-close and UNANSWERED (`logs/p5_f38_browser_ask_p58.txt`, 11 items), and backend **14844 :8085 HAS NEVER BEEN RESTARTED**,
-so the 400 this rung landed is a MockMvc fact and not yet a shipped one - the restart lands at the rung's END with the user
-told first and needs its own turn. **NEXT RUNG: `P5.12`** (single-pass upload, max size, MIME allow-list), position 2 of
-the adopted order in sec C; `P5.9` (position 3) now has a real 400-with-empty-body to fold into the one `ProblemDetail`.
-Everything DONE in P5 so far is in [`P5-LOG.md`](P5-LOG.md) sec 1 / sec 2 / sec 3 / sec 3a / sec 3b / sec 4 / sec 4b - read
-that, not this block, for what landed.)**
+**RESUME-HERE (rewritten 2026-10-23 AFTER the `P5.8` record, at the LATER ANSWER BATCH - this block rides a docs commit
+only, no code follows it. `P5` IS OPEN. Rung `P5.8` IS CLOSED ON ITS CODE AND ITS PAIR AND ITS RECORD (`11b8532`
+harness, `53c9ef2` dependency, `35aa73e` refactor alone, `4f47cba` the validation fix, `737c16e` the SPA half, `5fb1905`
+the capture pair, `a8b7ac7` the record) AND ITS BROWSER HALF IS NOW ANSWERED AS ONE BATCH - `"A. Browser pass ok"`,
+verbatim in `logs/p5_f67_answers_20261023b.txt`, answering items 1-9 of `logs/p5_f38_browser_ask_p58.txt` together, with
+item 8's EXACT History date-cell text not given and items 10-11 not walkable. What still stands between this rung and
+its shipped evidence is the restart: backend **14844 :8085 HAS STILL NEVER BEEN RESTARTED**, measured not inferred - its
+own `StartTime` is 22/10/2026 14:32:41, before every P5 commit (`logs/p5_f65_resume_state_20261023.txt`) - so the 400
+this rung landed is STILL a MockMvc fact, and the restart stays told-first, in its own turn, a `JSESSIONID` dying with
+it. **NEW CANDIDATE `D-30` IS OPEN: "root items" cannot be shown, measured in `logs/p5_f68_rootitems_measurement.txt`
+with a live row that proves it - note `05def414-8418-409a-b5c7-67e8a7d970ef` "RootNote", `parent_notenode_id` NULL,
+reachable from the shipped SPA by NO click.** It came out of the user's own answer on `parent` ("Allow null, but we
+should be able to show root items, i don't think it works check and fix it"), the CHECK is done and the FIX is not
+written, because its shape is asked and not decided: `logs/p5_f69_ask_followup.txt` item 2 asks which of the read /
+create / move halves, new endpoint or SPA-only read of `GET /notes/sorted`, where the user sees it, and where `D-30`
+sits in the adopted order (it is in `MASTER_PLAN` sec 9 not at all). **UNTIL THAT ANSWER ARRIVES THE ORDER STANDS AS
+WRITTEN AND `P5.12` (position 2) REMAINS THE NEXT RUNG TO EXECUTE, on the user's word**; `P5.9` (position 3) still has
+the real 400-with-empty-body to fold into the one `ProblemDetail`. Everything DONE in P5 so far is in
+[`P5-LOG.md`](P5-LOG.md) sec 1 / sec 2 / sec 3 / sec 3a / sec 3b / sec 4 / sec 4b - read that, not this block, for what
+landed.)**
 
 **STATE (every number re-taken in this writing, none copied out of a doc).** Branch `p5/data-api-correctness` (P5-D2),
 HEAD `git rev-parse --short HEAD` (this file does not write its own close's hash, G40). `git status --porcelain` **EMPTY**.
 `git ls-files` **340** (`333 i/lf w/lf` + `4 i/lf w/crlf` + `2 i/-text w/-text` + `1 i/none w/none`),
-`git rev-list --count v0.2.1..HEAD` **172**, `v0.3.0-frontend-split..HEAD` **53**,
-`v0.3.1-typescript7-strict..HEAD` **21**, `git tag -l` **12** with `v0.3.0-frontend-split` on `bb0e4c3` and
+`git rev-list --count v0.2.1..HEAD` **173**, `v0.3.0-frontend-split..HEAD` **54**,
+`v0.3.1-typescript7-strict..HEAD` **22**, `git tag -l` **12** with `v0.3.0-frontend-split` on `bb0e4c3` and
 `v0.3.1-typescript7-strict` on `81c5abb` and **NEITHER to be moved**, `git remote -v` empty (nothing has ever been
-pushed). Gates re-taken with NO pipes from `frontend/notenode-app` on the last committed tree of rung `P5.8`
-(`logs/p5_f56_paircommit_tc/lint/fmt/build/test.txt`, collected exits `logs/p5_f56_exits.txt`): **0 / 0 errors 0 warnings
+pushed) - the four numbers re-taken in `logs/p5_f65_resume_state_20261023.txt` and confirmed identical to
+`logs/p5_f58_state_postdocs.txt`, which is how this writing knows the tree has not moved since the `P5.8` record.
+Gates re-taken with NO pipes from `frontend/notenode-app` on the committed tree `a8b7ac7` (the `P5.8` record commit,
+`logs/p5_f61_docscommit_tc/lint/fmt/build/test.txt`, collected exits `logs/p5_f61_exits.txt`): **0 / 0 errors 0 warnings
 (39 B = the npm header only) / 0 / 0 / 0 = 29 test files / 548 tests** (547 before `737c16e`, +1 `it` from its new
 describe 5, none dropped, renamed or softened), plus **gate 6 `./mvnw -o test` exit 0 = 32 tests, 0 failures**
-(`logs/p5_f57_gate6_paircommit.txt`) - gate 6 was adopted by the user's answer 6A and has been taken after every `P5.8`
-commit. dist tip read FROM `frontend/notenode-app` (G42) =
-`f5241a110cc95dd9a84c3c159f75b96e56e1e992a5018f1326c2597a9a5783ef` (7 assets, `logs/p5_f56_disttip.txt`; the tip `737c16e`
+(`logs/p5_f62_gate6_docscommit.txt`) - gate 6 was adopted by the user's answer 6A and has been taken after every `P5.8`
+commit, `a8b7ac7` included. dist tip read FROM `frontend/notenode-app` (G42) =
+`f5241a110cc95dd9a84c3c159f75b96e56e1e992a5018f1326c2597a9a5783ef` (7 assets, `logs/p5_f61_disttip.txt`, re-read at this
+open in `logs/p5_f64_disttip_resume.txt` and IDENTICAL, no build run to get it; the tip `737c16e`
 moved, read from two builds of its own tree: `998fecc4...` -> `f5241a11...`, `+64 B` on the renamed JS chunk, both
-directions measured, `docs/P5-LOG.md` sec 2b); the 7-line manifest `logs/dist_manifest_p5_f56_paircommit.txt` re-checked
-**7/7 OK** with `sha256sum -c` FROM `frontend/notenode-app` (G51). **THE STALE-BY-ITS-OWN-COMMIT TRAP, NAMED A THIRD TIME
-(G40):** `3362ea0` quoted **332 / 163 / 44 / 12**, `6aaddfa` quoted **333 / 164 / 45 / 13**, and this block quotes
-**340 / 172 / 53 / 21** measured on the rung's last code/pair commit - the docs commit that carries this block adds one
-commit and no tracked file, so it moves the three rev-lists by exactly one each and leaves 340 where it is, and the
-re-take after it lands in `logs/p5_f58_*` rather than being predicted here. Stack read only, nothing started or stopped by
-this writing (`logs/p5_f52_stack_pre_pair.txt`): postgres **7460** - minio **3916** - keycloak **17300** - **backend 14844
-:8085, NEVER restarted** - vite **10004 :5173** (moved off **24788**, restarted by the user's own browser pass, named) -
-:8080 foreign **22804** (G3).
+directions measured, `docs/P5-LOG.md` sec 2b); the 7-line manifest `logs/dist_manifest_p5_f61_committed.txt` re-checked
+**7/7 OK** with `sha256sum -c` FROM `frontend/notenode-app` (G51). **THE STALE-BY-ITS-OWN-COMMIT TRAP, NAMED A FOURTH
+TIME (G40):** `3362ea0` quoted **332 / 163 / 44 / 12**, `6aaddfa` quoted **333 / 164 / 45 / 13**, `a8b7ac7` quoted
+**340 / 172 / 53 / 21** measured on the rung's last code/pair commit and re-took **340 / 173 / 54 / 22** after itself in
+`logs/p5_f58_state_postdocs.txt` - and this block quotes **340 / 173 / 54 / 22** measured on the tree this writing starts
+from, which the commit carrying it moves to **340 / 174 / 55 / 23** (one commit, no tracked file, `git ls-files`
+unchanged): the re-take after it lands in `logs/p5_f71_*` rather than being predicted here. Stack read only, nothing
+started or stopped by this writing (`logs/p5_f63_stack_resume.txt`, exit 0): postgres **7460** - minio **3916** -
+keycloak **17300** - **backend 14844 :8085, NEVER restarted, and now MEASURED rather than inferred: `Get-Process -Id
+14844` answers `StartTime 22/10/2026 14:32:41`, before every P5 commit** - vite **10004 :5173** (moved off **24788**,
+restarted by the user's own browser pass, named) - :8080 foreign **22804** (G3).
 
 **WHAT P5 OWNS.** The two defects P4 named and did not fix, and nothing else is owed to P4:
 **D-28** `src/utils/dateUtils.ts` `formatShortDate` prints the PREVIOUS DAY for a naive local timestamp written before
@@ -69,6 +85,17 @@ B - one RFC-9457 `ProblemDetail` for every error**, which is a shipped-behaviour
 follow-up and the user a browser ask. **Candidates `D-28` and `D-29`: CLOSED** by the user. **The rung order: adopted**
 (sec C below).
 
+**THE LATER BATCH THE SAME DAY (verbatim `logs/p5_f67_answers_20261023b.txt`, rows in `P5-LOG.md` sec 3b): four more
+answers and one new candidate.** `P5.8` ask item 4 (the 400 body) is **ANSWERED = the take this writing offered, option
+A**: Boot's default stands until `P5.9` lands the one `ProblemDetail`. `P5.8` ask item 3(c), `@NotNull` on `parent` at
+create, is answered **THE OTHER WAY: ALLOW NULL**, so no enforcement lands and the shipped tests that keep accepting a
+missing parent stand as written. `P5.8`'s browser ask is **ANSWERED AS ONE BATCH** for items 1-9. And the `parent` answer
+came with a requirement attached, which opens candidate **`D-30`** (finding **`F9`**, measured in
+`logs/p5_f68_rootitems_measurement.txt`): root items must be showable, and today they are not. **`P5.8` ask item 3(b),
+content's maximum, is STILL unanswered** - the user's "already said" was searched for in the record and the record has no
+such answer (`logs/p5_f67` names the search), so it is re-asked as one line rather than inferred. The restart was told in
+its own turn and got no reply, so it is still not done.
+
 **What is STILL ASKED and is NOT decided here** (the user's alone, restated in `logs/p5_ask_20261023.txt` /
 `logs/p5_ask_short_20261023.txt`): the six dev-side `npm audit` highs (`--force` offered, never run);
 `@parcel/watcher@2.6.0`'s unrun, unapproved `node-gyp` postinstall; whether the `P4.9-auditfix` process gap becomes
@@ -91,6 +118,7 @@ mapping** `P5.2` needs (which is where D6 lives, and where locking the user's ow
 | **F6** | Two shipped COMMENTS name the function D-29 removes (`HistoryDialog.vue`'s header comment, `useHistoryPanel.ts:44`) - they must be re-pointed in the same commit so no comment lies about a function that no longer exists (the G36 / G50 family) - **UNDERCOUNT, corrected by measurement: counting them off `70cdc59` answers SEVEN** - `HistoryDialog.vue:39`, `:134`, `:154-155`, `useHistoryPanel.ts:44`, `useHistory.test.ts:518`, `:647`, `:655` (the last asserting the function "is still declared"). All seven are re-pointed inside `f0ce3cb`; the correction lives in `P5-LOG.md` sec 3, this row stays as written so the error is visible | as named |
 | **F7** | `backend/src/test` **did not exist**: the backend had ZERO tests while `spring-boot-starter-test` was already a declared dependency. `MASTER_PLAN` put the backend test harness in **P6.5**. **CLOSED BY `11b8532` at rung `P5.8`** - `backend/src/test` exists and answers **32 green tests** in three classes, so `P6.5` starts from a suite. THE OTHER HALF OF THIS ROW WAS WRONG AND IS CORRECTED BY MEASUREMENT: it promised "no install, no new dependency", and `53c9ef2` added `spring-boot-starter-validation` and fetched **8 artefacts from central** (5 new coordinates, `logs/p5_f18_mvnw_list_after_test.txt`, `dependency:list` 143 -> 148 lines). The harness commit itself added no dependency; the DEPENDENCY was its own commit (D18) and it did install | `backend/pom.xml`, `find src/test` -> no such directory (until `11b8532`) |
 | **F8** | RECORDED, NOT FIXED (rung `P5.8` opened it, no rung was asked to close it). `frontend/notenode-app/src/api/endpoints/nodeService.ts:6` documents `/notenodes/active` as `NoteController#getAllActiveNodes`. Measured: the path belongs to **`NoteNodeController#getActiveNoteNodes`** (`NoteNodeController.java:59-61`), which delegates to `noteNodeService.getAllActiveNodesSortedByCreateDate()` - the comment names the WRONG CONTROLLER and a method that exists only on the service, spelled differently (the G36 / G50 family: a comment that lies about code) | `nodeService.ts:6`, `backend/.../NoteNodeController.java:59-61` |
+| **F9 = candidate `D-30`** | MEASURED, NOT FIXED, and it is the user's own report ("we should be able to show root items, i don't think it works"). **It is TRUE, and a live row proves it**: note `05def414-8418-409a-b5c7-67e8a7d970ef` "RootNote" has `parent_notenode_id` NULL (read-only `GET /notes/sorted`, 9 rows, `logs/p5_f66_root_notes.tsv`) and the shipped SPA has NO path that lists a note whose parent is NULL - `getNotesByParent` is the only notes fetch there is (`noteService.ts:5-9`), and `onNodeSelect`'s own first branch turns "no key" into an EMPTY table (`useBrowseTreeWiring.ts:129-132`). THREE holes, not one (read / create / move), measured with line numbers in `logs/p5_f68_rootitems_measurement.txt`: the SPA refuses a root CREATE (`useNoteNewAndDeleteDialogs.ts:80-83`) and the API cannot express a move TO no parent (`NoteController.java:135` needs a uuid). The NODE half is FINE and is not the bug: a NULL-parent node reaches the root list (`treeOps.ts:74`) and the protected root node's notes load (`/notes/parent/c0b38e2c...`, 217 B). The one accidental path is the search jump, which is P4's **D-11** closed under ruling **D21** "stay silent" | `logs/p5_f68_rootitems_measurement.txt`, `useBrowseTreeWiring.ts:126-166`, `useNoteNewAndDeleteDialogs.ts:80-83`, `useNoteRenameAndMoveDialogs.ts:173-177`, `NoteController.java:31-35` + `:135`, `setup/sql/createSchema.SQL:255` + `:524` |
 
 ---
 
@@ -131,10 +159,22 @@ browser is the only witness:
 | 12 | **`P5.2`** | `@PreAuthorize` on the destructive endpoints | **Keycloak realm role mapping = D6**, and it can lock the user's own account out - ask before writing it |
 | 13 | **`P5.1`** | ownership / tenancy: `owner_id` everywhere, every query filtered | the LARGEST blast radius in the repo; bound to the P6 Bearer epic (D16) - do it LAST, not early |
 
-**`P5.8` (position 1) IS CLOSED ON ITS CODE AND ITS PAIR AND OPEN ON ITS BROWSER HALF AND ITS RESTART** - rows in
-`P5-LOG.md` sec 1, sec 2b, sec 4b. **THE NEXT RUNG TO EXECUTE IS `P5.12` (position 2)**, and one consequence of `P5.8` is
+**`P5.8` (position 1) IS CLOSED ON ITS CODE, ITS PAIR AND ITS RECORD, AND OPEN ON ITS RESTART** - rows in
+`P5-LOG.md` sec 1, sec 2b, sec 4b; its browser half is ANSWERED as one batch (`"A. Browser pass ok"`,
+`logs/p5_f67_answers_20261023b.txt`) with two named residues: item 8's exact date-cell text, and items 10-11 which cannot
+be walked before the restart. **THE NEXT RUNG TO EXECUTE IS `P5.12` (position 2)**, and one consequence of `P5.8` is
 written here so `P5.9` does not discover it late: the validation 400 it must fold into the one `ProblemDetail` is, in the
 harness, a 400 with NO content type and a 0-byte body (`logs/p5_f33_probe_400_shapes.txt`).
+
+**AND ONE CANDIDATE THE USER OPENED THAT IS NOT IN THIS TABLE AT ALL: `D-30`, finding `F9`, "show root items"**
+(`logs/p5_f68_rootitems_measurement.txt`, measured from the user's own words "Allow null, but we should be able to show
+root items, i don't think it works check and fix it"). The `check` half is DONE. The `fix` half is NOT WRITTEN because
+its shape is the user's and is asked in `logs/p5_f69_ask_followup.txt` item 2: which of the three holes it closes, new
+backend endpoint (needs the restart to be evidenced at all) or a SPA-only reading of `GET /notes/sorted`, whether a root
+item becomes a tree row (and if it does, the Move dialog reads the SAME tree model, so a synthetic key must be kept out
+of `moveTargetKey` or it turns into `/notes/{id}/move/Root` and a 400), and where it sits in the order - before `P5.12`,
+after it, or folded into `P5.6` / `P5.10`. **This writing does not pick. Until item 2 is answered the 13-position order
+above is unchanged and `P5.12` stays the next rung.**
 
 **The table below this block is the STATE OF THE ASKS AS WRITTEN at the P5 open** - its "BLOCKED" readings name asks that
 have since been ANSWERED ((i), (ii), D3) and it is kept as the record of what was unknown then, not as the order of

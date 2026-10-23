@@ -16,6 +16,15 @@
 > reading written after it), sec 3a records the `P5.8` answers (1A, 2B, "255 ok", 4 UNANSWERED, 5B, 6A) and sec 4 says
 > plainly that `P5.8` is **OPEN on its browser half and on the backend restart**, and that its pair was taken against
 > the process that pre-dates it.
+>
+> **Updated AGAIN the same day at the LATER ANSWER BATCH - a docs-only update, no code commit follows it.**
+> **sec 3c** is new: the user's later batch verbatim, the `P5.8` browser half ANSWERED as one batch, item 4 closed as
+> option A, `parent` ANSWERED "allow null" (so no `@NotNull` lands), `content`'s maximum STILL without an answer on
+> record, and the backlog "Ok do it" NOT read as a yes to all eleven - plus the candidate that answer opened, **`D-30` /
+> finding `F9`: root items cannot be shown**, `check` measured in `logs/p5_f68_rootitems_measurement.txt`, `fix` NOT
+> written because its shape is asked. sec 1's browser row, sec 3b rows 3 and 4 and sec 4b are re-tensed by it. The
+> restart is the one `P5.8` half still untouched, now MEASURED: backend 14844's own `StartTime` is 22/10/2026 14:32:41,
+> before every P5 commit.
 
 ## 0. Live facts at this writing (every number re-taken here, none inherited - G40)
 
@@ -72,7 +81,7 @@ STILL NEVER RESTARTED** - vite **10004** :5173 - :8080 foreign **22804** (G3).
 | **`P5.8` commit 4 - THE VALIDATION FIX ALONE** | `4f47cba` | `logs/p5_f36_*` + `logs/p5_f36_exits.txt`: 0 / 0 / 0 / 0 / 0 (547 frontend tests, lint 39 B) + **gate 6 exit 0, 32 tests** (`logs/p5_f37_mvnx_test.txt`); dist tip UNCHANGED `998fecc4...` (`logs/p5_f36_disttip.txt`, 7/7 OK) - NO chain link, NO pair (G44) | The fix: `@NotBlank @Size(max = 255)` on `NoteWriteRequest.title`, `NodeWriteRequest.name` and `RenameRequest.newTitle` (the user's **"255 ok"**; the newTitle half is **THIS WRITING'S CALL**, both rename paths writing the same `varchar(255) NOT NULL` columns, reversible with one word) + `@Valid` on the four write paths. **MEASURED RED FIRST**: the annotations in with the OLD pins still in answers exit 1, `Tests run: 26, Failures: 5`, every one `Status expected:<200> but was:<400>` (`logs/p5_f32_mvnx_test_validation_red.txt`) - the five named pins, 21 tests untouched. THEN the five were re-pointed **BY NAME** (old -> new, all in the message) and SIX tests were added by name (whitespace-only refused, the 255 boundary drawn at exactly 255 and 256, and two tests that keep unbounded `content` and an absent `parent` ACCEPTED because that ask is unanswered). Harness **26 -> 32** (`NoteControllerTest` 9->13, `NoteNodeControllerTest` 6->8, `NoteServiceTest` 11 untouched), `logs/p5_f34_mvnx_test_pins_repointed.txt` exit 0. **THE 400'S SHAPE WAS MEASURED BY A SECOND SCRATCH PROBE** (run, deleted, class removed): status 400, **no content type, 0-byte body** - `DefaultHandlerExceptionResolver` writes nothing in standalone MockMvc - and two things a guess gets wrong are in `logs/p5_f33_probe_400_shapes.txt`: whitespace-only is refused, and validation runs BEFORE the handler, so a blank body on a NON-uuid path answers the validation 400 rather than the controller's `Invalid UUID format: not-a-uuid` text. Five comments that would have begun lying were re-pointed in the same commit. **`content` stays unbounded and `parent` stays nullable** - the unanswered half of ask item 3, pinned by tests so it reads as open, not as an oversight |
 | **`P5.8` commit 5 - THE SPA HALF (5B)** | `737c16e` | gates taken TWICE before the commit and TWICE after it, all five exit 0 (`logs/p5_f44_precommit_*`, `logs/p5_f46_precommit2_*`, `logs/p5_f48_postcommit_*`, `logs/p5_f50_postcommit2_*`, exits collected `logs/p5_f50_exits.txt`) = 29 files / **548** tests (547 -> 548, +1 `it`, none dropped); **gate 6 exit 0, 32 tests** before (`logs/p5_f47_*`) and after (`logs/p5_f51_*`) | **OWES A CHAIN LINK AND OWES IT BOTH WAYS** (it changes a bundled file, G44 does not apply): the tree put back to `4f47cba` re-builds `998fecc4...` **EXACTLY** from the committed tree (`git diff --name-only 4f47cba` empty first, `logs/p5_f49_ab_build_without.txt` / `logs/p5_f49_ab_tip_without.txt`), the committed tree builds `f5241a11...` TWICE (`logs/p5_f48_disttip_build1.txt`, `logs/p5_f50_disttip.txt` = determinism) - see sec 2 | The four **LEAF** dialogs - `features/note/NewNoteDialog.vue`, `features/note/RenameNoteDialog.vue`, `features/node/NewNodeDialog.vue`, `features/node/RenameNodeDialog.vue` - each put `maxlength="255"` on their ONE `q-input` with a 2-line comment naming where 255 comes from; `BrowseDialogs.test.ts` gains a **FIFTH describe** (line 541, 4 new `?raw` imports, `MAX_LENGTH_ATTR` built from pieces G50/G36, one `it`, 3 assertion sites x 4 files = 12 runtime assertions: the attribute once per whole file, once per `<template>`, and exactly one `<q-input` per template). 5 paths, 60 insertions / 5 deletions, **0 added lines carrying non-ascii**. **THE OTHER HALF OF 5B IS NOT CLAIMED: the blank check ALREADY SHIPS** - `useNoteNewAndDeleteDialogs.ts:72`, `useNoteRenameAndMoveDialogs.ts:89`, `useNewNodeDialog.ts:68`, `useNodeRenameAndDeleteDialogs.ts:80` all alert, and `RenameNodeDialog.vue:61` (+ `:63` `if (!value) { return; }`) returns **SILENTLY** with the dialog left OPEN - a shipped quirk RECORDED, not fixed. **NO PIN HAD TO BE RE-POINTED, MEASURED**: with the four dialogs changed and `BrowseDialogs.test.ts` back at its committed version, `npm test` answers 0 with 29 files / 547 tests (`logs/p5_f45_nopin_test.txt`); the file was then restored byte-identically (`cmp` exit 0, sha256 `362f0333...`). 255 is the column's number and commit 4's annotation, not an invention; the two rename caps follow commit 4's rename DTOs |
 | **`P5.8` capture pair** | `5fb1905` | gates re-taken after it too, all five exit 0 + gate 6 exit 0 / 32 tests (`logs/p5_f56_paircommit_*`, `logs/p5_f56_exits.txt`, `logs/p5_f57_gate6_paircommit.txt`); dist tip MEASURED UNCHANGED at `f5241a11...` (`logs/p5_f56_disttip.txt`, manifest 7/7 OK) so this commit claims NO chain link (G44) | `docs/baseline/auth-shapes-20261023-p5.8-bearer.txt` (36 lines) + `docs/baseline/smoke-20261023-p5.8-anonymous.txt` (13 lines) | Read against the `P5.0` pair with `git diff --no-index` (G55): **BOTH halves exit 1 with exactly ONE hunk** (`grep -c '^@@'` = 1 on each saved diff), `@@ -1,4 +1,4 @@`, the header line only (`logs/p5_f54_pair_smoke_diff.txt`, `logs/p5_f55_pair_shapes_diff.txt`). **NO probe moved, NOTHING on this rung is DATA** (G27 / G56) - every probe in the pair is a GET and all 11 shape lines match on both sides in code / byte length / canonical hash. Both protected fixtures re-proved byte-identical: `/notes/parent/c0b38e2c...` **217 B / `219af245476f2fe0`**, `/notesHistory/dba2c8c7...` **963 B / `3333fe863490ae5d`**. **WHICH CODE TREE IT REFLECTS, SAID HERE SO NO ONE MISREADS IT**: 14844 was never restarted, so it still serves the classes it loaded before `P5.8` existed - the pair proves the SHIPPED shapes are unchanged and does **NOT** show the new 400; if the pair must reflect the rung's own code it is re-taken after the restart (owed, written in sec 4). The one non-ascii line this commit adds is `scripts/smoke.sh`'s own header line in the smoke file (two U+2014, `LC_ALL=C grep -c` answers 1 on it and 1 on the `p5.0` file too); the shapes file answers 0 |
-| **`P5.8` BROWSER half - OPEN, THE ASK IS WRITTEN AND HAS NOT BEEN ANSWERED** | no commit: only the user answers a browser check (G46) | n/a (no code changed) | the rung's pair `5fb1905` stands behind it | `logs/p5_f38_browser_ask_p58.txt` (60 lines, ASCII 0, 11 numbered items) was written **BEFORE** the code it walks, as the rule requires: 1 blank new-note title, 2 spaces-only title, 3 a pasted 255-plus title, 4 rename-note blank + long, 5 new-node blank / spaces / long, 6 rename-node blank / long, 7 the no-regression walk (create, save content, rename, move, delete), 8 the History date cell's exact text, 9 a clean console, 10 only AFTER the restart (normal writes + any new message), 11 OPTIONAL `curl` of a blank-title `POST /notes` after the restart. It says plainly that nothing here claims the 400 works in the shipped app until 14844 restarts. **NOT YET PUT TO THE USER and NOT ANSWERED - `P5.8` is OPEN on this half** |
+| **`P5.8` BROWSER half - ANSWERED AS ONE BATCH, items 1-9; two residues named** | no commit: only the user answers a browser check (G46) | n/a (no code changed) | the rung's pair `5fb1905` stands behind it | `logs/p5_f38_browser_ask_p58.txt` (60 lines, ASCII 0, 11 numbered items) was written **BEFORE** the code it walks, as the rule requires: 1 blank new-note title, 2 spaces-only title, 3 a pasted 255-plus title, 4 rename-note blank + long, 5 new-node blank / spaces / long, 6 rename-node blank / long, 7 the no-regression walk (create, save content, rename, move, delete), 8 the History date cell's exact text, 9 a clean console, 10 only AFTER the restart (normal writes + any new message), 11 OPTIONAL `curl` of a blank-title `POST /notes` after the restart. It says plainly that nothing here claims the 400 works in the shipped app until 14844 restarts. **THE ANSWER ARRIVED THE SAME DAY AS ONE BATCH, verbatim `"A. Browser pass ok"` (`logs/p5_f67_answers_20261023b.txt`): one sentence, so it counts per the batch rule and items 1-9 stand answered together.** WHAT THE BATCH CANNOT ANSWER, written as a hole rather than smoothed: **item 8 asked for the exact text of the History date cell and "ok" is not that text** (re-asked as one line in `logs/p5_f69_ask_followup.txt` item 6), and **items 10-11 were NOT WALKABLE** because backend 14844 has still not been restarted - so the shipped-backend half of this rung still has no browser witness, and nothing in this record claims the 400 works in the shipped app |
 
 ## 2. The dist chain this phase has so far (measured, not assumed, G42 / G41 / G51)
 
@@ -209,10 +218,60 @@ short enough to keep whole.
 |---|---|---|
 | 1. may the rung add `spring-boot-starter-validation`, and may Maven fetch the two test-RUNNER jars? | **A = yes to both** | Commit 2 (`53c9ef2`) adds the starter ALONE; the runner jars were fetched for commit 1's harness. **THIS IS THE INSTALL that makes the old "nothing was installed" line false** (sec 3), and `scripts/osv-scan.py` re-checked the result (123 coordinates, 0 affecting, 0 HIGH/CRITICAL, exit 0) while OWASP dependency-check stayed unrun (`NVD_API_KEY`, R1 / G8) |
 | 2. where do the annotations go - on the entities / `RenameObject` where they stand (A), or NEW request DTOs with the entities untouched (B)? | **B** | Commit 3 (`35aa73e`) is the refactor ALONE, commit 4 (`4f47cba`) is the fix ALONE (D18). `model/RenameObject` is deleted by the refactor, not by the fix |
-| 3. which rules: `title` / `name` `@NotBlank @Size(max=255)`? `content` `@Size(max=2_000_000)`? `parent NOT NULL` on create? | **"255 ok"** - and the other two questions were **NOT ANSWERED** | The 255 landed on `title`, `name` and (this writing's reversible call) `newTitle`. `content` stays UNBOUNDED and a missing `parent` stays LEGAL, because the column is `text` / nullable and the user never said otherwise: pinned by two tests that keep accepting them, so the open question reads as open. `MASTER_PLAN`'s `P5.8` line is broader than what shipped and the deviation is named, never assumed |
-| 4. the 400 body: Boot's default now (A), or flip `spring.mvc.problemdetails.enabled` and pull half of `P5.9` forward (B)? | **UNANSWERED** - the user asked what this writing's TAKE is | The take offered was **A**: validation only this rung, Boot's default 400 body standing until `P5.9` (position 3, ruling `D3 = B`) turns every error body into one `ProblemDetail`. That is what shipped, and it is **NOT a ruling**: item 4 is still the user's, and measured, the harness 400 is worse than Boot's shipped body - 400, no content type, 0-byte body (`logs/p5_f33_probe_400_shapes.txt`) |
+| 3. which rules: `title` / `name` `@NotBlank @Size(max=255)`? `content` `@Size(max=2_000_000)`? `parent NOT NULL` on create? | **"255 ok"** - and the other two questions were **NOT ANSWERED AT THE CLOSE**. LATER THE SAME DAY the `parent` half came back ANSWERED, THE OTHER WAY: **ALLOW NULL** (sec 3c). `content`'s maximum is STILL unanswered, on the record as re-asked, not as settled | The 255 landed on `title`, `name` and (this writing's reversible call) `newTitle`. `content` stays UNBOUNDED and a missing `parent` stays LEGAL, because the column is `text` / nullable and the user never said otherwise: pinned by two tests that keep accepting them, so the open question reads as open. `MASTER_PLAN`'s `P5.8` line is broader than what shipped and the deviation is named, never assumed. After the later batch the `parent` half is no longer "open": allowing null IS the ruling, and the enforcement `MASTER_PLAN` asked for does not land |
+| 4. the 400 body: Boot's default now (A), or flip `spring.mvc.problemdetails.enabled` and pull half of `P5.9` forward (B)? | **AT THE CLOSE: UNANSWERED - the user asked what this writing's TAKE is. ANSWERED LATER THE SAME DAY: `"Ok"` to that take, i.e. option A** (`logs/p5_f67_answers_20261023b.txt`) | The take offered was **A**: validation only this rung, Boot's default 400 body standing until `P5.9` (position 3, ruling `D3 = B`) turns every error body into one `ProblemDetail`. That is what shipped, and after the later batch it IS the user's ruling rather than this writing's guess. Measured, the harness 400 is worse than Boot's shipped body - 400, no content type, 0-byte body (`logs/p5_f33_probe_400_shapes.txt`) - and `P5.9` has it to fold in |
 | 5. does the SPA guard land in this rung (B) or is the rung backend-only (A)? | **B** | Commit 5 (`737c16e`). Half of it was already shipped (the blank checks, sec 3) and the row says so; what landed is `maxlength="255"` on the four leaf inputs plus the pin. **Why B is not a courtesy:** a 400 today reads as the generic network-error dialog and the typed title is LOST, so refusing the 256th character in the input is the difference between a user never seeing an error and losing their work |
 | 6. harness shape + `./mvnw test` as gate 6 + the surefire naming finding | **A = all of it** | `./mvnw -o test` is **gate 6** for every backend-touching commit and has been taken after all six `P5.8` commits. The surefire naming rule is recorded in commit 1's message and is **NOT** a gotcha while **G62** is unanswered. The `id` / `createDate` / `active` on `POST /notes` fact stays `P5.6`'s |
+
+### 3c. THE LATER ANSWER BATCH OF 2026-10-23 (verbatim `logs/p5_f67_answers_20261023b.txt`) AND THE CANDIDATE IT OPENED
+
+The user's reply, word for word: `"A. Browser pass ok B. Ok. C. already said. D Allow null, but we should be able to show
+root items, i don't think it works check and fix it. F. Ok do it"`. It answers four of this writing's lettered asks and
+opens one thing that is not in `MASTER_PLAN` sec 9 at all.
+
+| The ask, as put | The answer | What it did |
+|---|---|---|
+| the `P5.8` browser pass, 11 numbered items | **"Browser pass ok"** = ONE batch, items 1-9 | Recorded in sec 1's browser row. The two residues are named there and are NOT smoothed: item 8's exact History date-cell text was not given, and items 10-11 were not walkable because the restart has not happened |
+| item 4, the 400 body | **"Ok"** to the take offered = **option A** | Boot's default 400 body stands until `P5.9`. Closed as an ask; the phase carries two error shapes for the length of one rung, and `P5.9` (position 3) inherits the measured 400-with-empty-body |
+| item 3(b), `content`'s maximum | **"already said"** - and the record does NOT contain such an answer | Searched before doing anything: `logs/p5_f7_ask_p58.txt` item 3(b) asked it, `logs/p5_f8_ask_p58_short.txt` asked it again, the answer that came back was `"255 ok"`, `logs/p5_asks_answered_20261023.txt` never mentions content. So this writing does NOT infer a number and re-asks it in one line with the two candidates on the table (`MASTER_PLAN`'s 2 000 000, or the user's own, or "skip"), while `content` ships UNBOUNDED and a committed test keeps it that way |
+| item 3(c), `@NotNull` on `parent` at create | **"Allow null"** | The enforcement does NOT land. Nothing changes in the shipped code, because a missing parent is already legal and already pinned by a test that keeps accepting it. What DID change is that the answer attached a NEW REQUIREMENT to the same sentence, and that requirement became candidate **`D-30`** (below) |
+| the standing backlog, eleven items | **"Ok do it"** | **NOT READ AS ALL ELEVEN** (`logs/p5_f67_answers_20261023b.txt`, ambiguity 2): several are destructive or credential-bearing (`npm audit fix --force`, a `node-gyp` postinstall, a secret rotation, a Keycloak realm change that can lock the user's own account out) and one is a gotcha ruling (G62), so the batch is re-asked item by item in `logs/p5_f69_ask_followup.txt` item 5, together with `E` (finding `F8`), which got no letter of its own. NOTHING on that list has been done |
+
+**CANDIDATE `D-30` (finding `F9`): "root items" cannot be shown, and the user's instinct was measured TRUE.**
+The `check` half is `logs/p5_f68_rootitems_measurement.txt`; the `fix` half is NOT WRITTEN, because its shape is asked
+(`logs/p5_f69_ask_followup.txt` item 2) and "ask, never answer" is this phase's rule, not a courtesy.
+
+* **The live proof is a row.** Note `05def414-8418-409a-b5c7-67e8a7d970ef` "RootNote", `create_date 2025-04-01T21:16:32.675`,
+  `active true`, `parent_notenode_id` **NULL** - read out of `GET /notes/sorted` with a Bearer GET
+  (`logs/p5_f66_root_notes.tsv`, 9 rows, nothing written). Of the six nodes exactly one has a NULL parent
+  (`c0b38e2c-b7fb-49f9-a55d-68e876a00d2a` "NoteNode Documentation", the PROTECTED node, read only, never touched:
+  `logs/p5_f66_root_nodes.tsv`). Dangling parents measured in both directions: **0** notes and **0** nodes point at a
+  parent that does not exist, so today the hole is the NULL parent, not an orphan.
+* **The tree is NOT the bug.** A NULL-parent node reaches the root list (`treeOps.ts:74`), an orphan node reaches it too
+  (`treeOps.ts:84-85`, the quirk the file names and its tests pin), and the root node's notes load through
+  `/notes/parent/{id}` - that response is a capture-pair fixture (217 B / `219af245476f2fe0`).
+* **Notes are the hole, in three places.** (1) READ: `getNotesByParent` is the only notes fetch the SPA has
+  (`noteService.ts:5-9`), `onNodeSelect` turns a null key into an EMPTY table (`useBrowseTreeWiring.ts:129-132`), and
+  `/notes/parent/{id}` takes a uuid path variable, so `/notes/parent/null` answers 400 - no request in the shipped
+  system asks for a note whose parent is NULL. (2) CREATE: the SPA refuses a root note -
+  `alert('Please select a node before')`, `useNoteNewAndDeleteDialogs.ts:80-83`, dialog left OPEN. (3) MOVE:
+  `@PatchMapping("/notes/{noteId}/move/{newParentUUID}")` (`NoteController.java:135`) REQUIRES a parent uuid, so a note
+  cannot be moved back to the root, and the SPA refuses it first anyway
+  (`useNoteRenameAndMoveDialogs.ts:173-177`). So "allow null" without a way to show, create or restore a null parent is
+  half an answer, and this writing says so instead of fixing the easy half alone.
+* **The one path that does reach it is a P4 defect, not a feature.** A full-text search hit can open "RootNote" in the
+  editor: `useSearch.ts:282` builds `parentKey = note.parentNotenodeId ?? ''`, finds no node, logs a console error and
+  opens the note with the tree unmoved - that is **D-11**, closed in P4 **on code evidence only** under ruling **D21**
+  "stay silent" (`docs/P4-LOG.md` D-11 row, `docs/P4-PLAN.md` D21 row). The note never enters the table.
+* **Two schema facts recorded while measuring** (`setup/sql/createSchema.SQL`): `note.parent_notenode_id` is NULLABLE
+  (line 255) with FK `ON DELETE CASCADE` (line 524), so deleting a node HARD-deletes its notes whatever the `active`
+  flag said (crosses `P5.3`'s trash design), and `notenode.parent_id` cascades too (line 542), so deleting a node takes
+  its whole subtree with it. Both RECORDED, not fixed. Also measured: `GET /notes/sorted` does NOT filter `active`
+  (`NoteRepository.java:18-19`), so it answers soft-deleted rows - recorded, not fixed, it belongs to `P5.3`.
+* **A trap the fix must not walk into**, read off the shipped shape: the sidebar tree and the Move-note dialog read the
+  SAME `roots` / `index` (`treeStore.ts`'s own header, defect D-1's row), so a synthetic "Root" tree row would also be a
+  selectable Move target, and its key would reach `/notes/{id}/move/Root` and a 400. Any synthetic key needs its
+  exclusion from `moveTargetKey` written AND tested, because the shipped Move path is pinned today.
 
 ## 4. What is NOT closed here
 
@@ -238,9 +297,13 @@ short enough to keep whole.
   to whichever rung next touches that file.
 
 * **`P5.1 - P5.13` are UNSTARTED except rung `P5.8`**, which is closed on its code and pair (sec 1, sec 2, sec 4b), and
-  which of the remaining rungs can run at all is tabled in `P5-PLAN.md` sec C. **`MASTER_PLAN` sec 9 cannot be signed off
-  while the `P5.2` Keycloak role mapping (**D6**), `P5.3`'s unasked purge question and the P6 Bearer dependency inside
-  `P5.1` are unanswered** - the three that sec F names as what still gates the phase.
+  which of the remaining rungs can run at all is tabled in `P5-PLAN.md` sec C. **And one thing the user opened is in
+  `MASTER_PLAN` sec 9 NOT AT ALL: candidate `D-30` / finding `F9`, "show root items"** - `check` DONE
+  (`logs/p5_f68_rootitems_measurement.txt`, a live NULL-parent note the SPA cannot list, sec 3c), `fix` NOT WRITTEN
+  because its shape is the user's and is asked (`logs/p5_f69_ask_followup.txt` item 2). Until it is answered the adopted
+  13-position order stands unchanged and `P5.12` remains next. **`MASTER_PLAN` sec 9 cannot be signed off while the
+  `P5.2` Keycloak role mapping (**D6**), `P5.3`'s unasked purge question and the P6 Bearer dependency inside `P5.1` are
+  unanswered** - the three that sec F names as what still gates the phase.
 * **No gotcha was issued in P5** (G1-G61 stands; whether the `P4.9-auditfix` process gap becomes G62 is still the user's
   answer). **No tag was created or moved** (12 tags, `v0.3.0-frontend-split` on `bb0e4c3`,
   `v0.3.1-typescript7-strict` on `81c5abb`, neither moved). **`setup/dumps/` untouched, node `c0b38e2c...` and note
@@ -251,20 +314,31 @@ short enough to keep whole.
 
 ## 4b. What rung `P5.8` does NOT close
 
-* **`P5.8` is CLOSED on its code and its pair and OPEN on its browser half and on the restart.** Five commits
-  (`11b8532`, `53c9ef2`, `35aa73e`, `4f47cba`, `737c16e`), one capture pair (`5fb1905`), gates 0 / 0 / 0 / 0 / 0 with
-  **gate 6** after every one of them, one chain link measured in both directions.
-* **THE 400 IS NOT EVIDENCED IN THE SHIPPED APP.** Backend **14844 :8085 has never been restarted** (ask (ii) is answered
-  YES but lands at a rung's END with the user told first, because a `JSESSIONID` dies with it), so it still serves the
-  classes it loaded before the rung existed and a request made today still accepts a blank or oversized title. Every claim
-  about the 400 in this record is a MOCKMVC claim. The restart is owed at the rung's end and needs a user turn; when it
-  happens the break in the "same process since P1" chain is DATA-churn and is named, not smoothed.
+* **`P5.8` is CLOSED on its code, its pair and its record, and its BROWSER HALF IS ANSWERED AS ONE BATCH; what is open
+  is the RESTART.** Five commits (`11b8532`, `53c9ef2`, `35aa73e`, `4f47cba`, `737c16e`), one capture pair (`5fb1905`),
+  gates 0 / 0 / 0 / 0 / 0 with **gate 6** after every one of them, one chain link measured in both directions, and the
+  user's `"Browser pass ok"` covering items 1-9 (sec 1's browser row).
+* **THE 400 IS NOT EVIDENCED IN THE SHIPPED APP, and that is now MEASURED, not inferred.** Backend **14844 :8085 has
+  never been restarted**: `Get-Process -Id 14844` answers its own `StartTime 22/10/2026 14:32:41`, before every P5 commit
+  (`logs/p5_f65_resume_state_20261023.txt`), so it still serves the classes it loaded before the rung existed and a
+  request made today still accepts a blank or oversized title. Every claim about the 400 in this record is a MOCKMVC
+  claim. Ask (ii) is answered YES but lands at a rung's END with the user told first, because a `JSESSIONID` dies with it;
+  this writing told the user in its own turn, the reply did not touch it, and it is re-asked as item 1 of
+  `logs/p5_f69_ask_followup.txt`. When it happens the break in the "same process since P1" chain is DATA-churn and is
+  named, not smoothed.
 * **THE RUNG'S PAIR REFLECTS THE PRE-RUNG PROCESS** (see the pair row in sec 1): it proves the shipped shapes did not move
   and does not show the new 400. If the pair must reflect the rung's own code it is re-taken after the restart.
-* **THE BROWSER ASK IS UNANSWERED.** `logs/p5_f38_browser_ask_p58.txt` (11 items) was written before the code it walks and
-  has not been answered; items 10 and 11 cannot even be walked before the restart. What `maxlength` does to a typed
-  character and to a PASTED one is a browser fact and only the user answers it (G46).
-* **ASKS STILL OPEN INSIDE THE RUNG:** item 4 (what a 400 body should look like - Boot's default stands until `P5.9`),
-  `content`'s maximum, `@NotNull` on `parent` at create, and `F8`'s lying comment.
+* **THE BROWSER ASK IS ANSWERED, WITH TWO RESIDUES.** `logs/p5_f38_browser_ask_p58.txt` (11 items) was written before the
+  code it walks and the user answered it as ONE batch (`logs/p5_f67_answers_20261023b.txt`). What the batch cannot
+  answer is written, not smoothed: **item 8's exact History date-cell text was never given** (re-asked, one line,
+  `logs/p5_f69_ask_followup.txt` item 6), and **items 10-11 could not be walked at all** - they are the after-the-restart
+  items. What `maxlength` does to a typed character and to a PASTED one is a browser fact and the batch says it held;
+  the shipped-backend half of this rung has no browser witness yet.
+* **ASKS STILL OPEN INSIDE THE RUNG, after the later batch:** `content`'s maximum (the user said "already said", the
+  record has no such answer, it is re-asked rather than inferred), finding **`F8`**'s lying comment, the eleven backlog
+  items `"Ok do it"` was NOT read as covering (`logs/p5_f69_ask_followup.txt` item 5), and **the RESTART itself**, which
+  was told in its own turn and got no answer. **CLOSED since the close:** item 4 (the 400 body = option A, Boot's default
+  until `P5.9`) and item 3(c) (`parent` STAYS NULLABLE - "Allow null", no `@NotNull` lands). **OPENED since the close:**
+  candidate **`D-30`** (finding **`F9`**), asked in `logs/p5_f69_ask_followup.txt` item 2.
 * **`P5.8` OWES NOTHING TO A PAIR OR A TAG IT HAS NOT PAID**, but it created one new obligation for later rungs: `P5.9` now
   has a real 400-with-empty-body to fold into the one `ProblemDetail`, and `P6.5` no longer has a harness to build.
