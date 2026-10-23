@@ -7,7 +7,7 @@
 > P4's record: [`P4-LOG.md`](P4-LOG.md); P4's rulebook and gate recipes: [`P4-PLAN.md`](P4-PLAN.md) sec F / sec R
 > (reproduced below so a P5 session never has to read a closed phase).
 
-**RESUME-HERE (rewritten 2026-10-23 at 20:5x local, AFTER the `P5.14` RESTART and after the pair RE-TAKE that follows it.
+**RESUME-HERE (rewritten 2026-10-23 at 21:06 local, AFTER the `P5.14` RESTART and after the pair RE-TAKE that follows it.
 Everything this writing is allowed to do to this rung is now DONE: its five code commits and the applied SQL migration,
 its pair taken and READ (`0746643`), its docs close (`1556646`), THE RESTART (backend `31612`, started 16:22:51 ->
 backend `30112`, started 20:50:23, no `clean` run) and the pair re-taken against the rung's own code (`205a41d`).
@@ -166,7 +166,27 @@ WHAT IS NOT DONE, and this is the resume list, in order:
    commit; the menu never greys Delete out (`useMenu.ts` is a 19-entry model pinned item by item - asked, not assumed);
    `content`'s maximum is STILL unanswered; finding `F8`'s lying comment in `nodeService.ts:6`; the ON DELETE CASCADEs
    (`createSchema.SQL:524`, `:542`) stay `P5.3`'s decision; and "a root per new user" is NOT buildable here - there is
-   no `UserEntity` and no `owner_id` anywhere (measured), so it is `P5.1` / `P6` work on top of the same rule.**
+   no `UserEntity` and no `owner_id` anywhere (measured), so it is `P5.1` / `P6` work on top of the same rule.
+6. THE ASKS THAT GATE THE RUNGS AFTER THIS ONE, all of them written already into `logs/p5_f69_ask_followup.txt` and none
+   of them answered: `content`'s maximum (item 3), finding `F8`'s lying comment yes/no (item 4), and the eleven standing
+   asks of item 5 - 5.1 the six dev-side `npm audit` highs (`--force` never run), 5.2 `@parcel/watcher`'s `node-gyp`
+   postinstall, 5.3 whether the `P4.9-auditfix` process gap becomes **G62** (**G1-G61 stands** until that ruling),
+   5.4 `NVD_API_KEY` (R1), 5.5 backend **D6 / D11**, 5.6 `SECRETS.md` sec 2 rotation, 5.7 R5 a git remote (there is
+   none), 5.8 R6 the `setup/dumps/` files (never deleted, never moved, G7), 5.9 **`P5.2`'s Keycloak realm role mapping**
+   (it can lock the user's own account out - ask before writing `@PreAuthorize`), 5.10 **`P5.3`'s** "are trashed rows
+   ever purged, on a schedule?", 5.11 the P6 Bearer dependency inside `P5.1`. **`P5.12` is the next rung of the 13-position
+   order and it starts only when `P5.14` closes or the user re-rules the order** (sec C). **`P5.14` left `P5.9` one more
+   obligation than it had before: the one `ProblemDetail` now has THREE shapes to fold - `P5.8`'s 400 with no content type
+   and a 0-byte body (`logs/p5_f33_probe_400_shapes.txt`), this rung's 409 String body on `DELETE /notenodes/{id}`, and
+   its 409 `TreeHasNoRootException` body.** NOTHING ON THIS BRANCH IS MERGED: `master` still sits at `e6a99c7` with
+   **25 commits** above it, `HEAD..master` 0, 12 tags with neither P4 tag moved, `git remote -v` 0 lines. A merge, a tag
+   and a push are each asked, never taken (sec D).**
+
+**IF A NEXT SESSION READS ONLY ONE LINE, read these four:** (a) rung `P5.14` waits on `logs/p5_f113_browser_ask_p514.txt`
+and on nothing else this writing can do; (b) `P5.12` is the next rung and it does not start before `P5.14` closes; (c)
+the stack is postgres 7460 - minio 3916 - keycloak 17300 - **backend 30112** - **vite DOWN** - :8080 foreign 22804
+untouched; (d) every measurement of this turn lives in `logs/p5_f240..logs/p5_f287` and the chain tip is
+`0657c6d99c5355db88908f2a9f987b47f8e9e72a4bf1ee29e0b6b4ea44eb408c`, whose home is `docs/P5-LOG.md` sec 2c (G42).**
 
 **STATE (every number re-taken in this writing, none copied out of a doc, `logs/p5_f276_state_pre_docs.txt`).** Branch
 `p5/data-api-correctness` (P5-D2), HEAD `git rev-parse --short HEAD` (this file does not write its own close's hash,
@@ -212,7 +232,13 @@ after itself (`logs/p5_f234_state_postdocs.txt`). This block does NOT inherit an
 on `205a41d` and answers **352 / 184 / 65 / 33**, and 182 (the docs close's own re-take) + this rung's TWO capture
 commits = 184 is how the two readings check each other. This block's numbers are measured BEFORE the commit that carries
 them, and that commit adds no tracked file while moving every rev-list count by exactly one - **352 / 185 / 66 / 34** -
-so its own post-commit re-take is measured after the commit rather than predicted here. **STACK, RE-TAKEN, AND TWICE IT
+so its own post-commit re-take is measured after the commit rather than predicted here. **THE PREDICTION WAS CHECKED, NOT
+LEFT HANGING (`logs/p5_f278_state_postdocs.txt`, taken after `38854ec` landed): `git ls-files` 352,
+rev-lists **185 / 66 / 34**, `1f59048..HEAD` **9**, `git status --porcelain` **0 lines** - every one of them exactly the
+number this block named as the commit's own effect. Gates re-taken once more after that docs commit answer the SAME shape
+again: 0 / 0 / 0 / 0 / 0 = 30 test files / 557 tests plus gate 6 exit 0 = 42 tests, dist tip UNCHANGED with the manifest
+7/7 OK (`logs/p5_f279..p5_f287`). `master..HEAD` is **25** and `HEAD..master` **0**: nothing on this branch has been
+merged and nothing has ever been pushed (G25, R5).** **STACK, RE-TAKEN, AND TWICE IT
 MOVED:** at the `P5.14` pair (`logs/p5_f210_pre_pair_stack.txt`) postgres **7460** - minio **3916** - keycloak **17300** -
 backend **31612** - vite **716** - :8080 foreign **22804**; at the `P5.14` docs close (`logs/p5_f221_stack_precommit.txt`)
 the same but **vite 18812**; at THIS writing's pre-restart reading (`logs/p5_f240_precommit_state_pair.txt`, and again at
