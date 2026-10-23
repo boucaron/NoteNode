@@ -1,6 +1,9 @@
 # P5 - Data & API correctness: what is DONE (the record, not the work sheet)
 
-> Written 2026-10-23 at the close of rung `P5.0`'s CODE AND PAIR half. One row per rung, added the moment a rung closes.
+> Written 2026-10-23 at the close of rung `P5.0` - CODE, PAIR AND BROWSER halves. The browser half is ANSWERED BY THE
+> USER as ONE batch (`A)`, recorded verbatim in `logs/p5_browser_ask_d28_answer.txt`), with ONE item of the ask left
+> unanswered because it asked for a write and the measurement says the write did not happen (sec 4). One row per rung,
+> added the moment a rung closes.
 > The live work sheet - what is still to do, the binding rules, the exact gate/pair recipes - is
 > [`P5-PLAN.md`](P5-PLAN.md). The gotcha authority is [`HANDOFF.md`](HANDOFF.md) sec 1 (**G1-G61**). The phase map is
 > [`MASTER_PLAN.md`](MASTER_PLAN.md) sec 9 / sec 13. P4's record: [`P4-LOG.md`](P4-LOG.md).
@@ -8,20 +11,22 @@
 
 ## 0. Live facts at this writing (every number re-taken here, none inherited - G40)
 
-Branch `p5/data-api-correctness` (cut from `master`'s tip at the P5 open; P5-D2), HEAD `71d7d06`, `git status
---porcelain` **EMPTY**, `git ls-files` **332** (`325 i/lf w/lf` + `4 i/lf w/crlf` + `2 i/-text w/-text` + `1 i/none
-w/none`), `git rev-list --count v0.2.1..HEAD` **163**, `v0.3.0-frontend-split..HEAD` **44**,
-`v0.3.1-typescript7-strict..HEAD` **12**, `git tag -l` **12**, `git describe --tags HEAD` =
-`v0.3.1-typescript7-strict-12-g71d7d06`, `git remote -v` **empty** (nothing has ever been pushed, R5 stays an ask).
-Gates on the tree this commit family ends at, five, NO pipes, from `frontend/notenode-app`
-(`logs/p5_b8_tc.txt` / `_lint.txt` / `_fmt.txt` / `_build.txt` / `_test.txt`, exits `logs/p5_b8_exits.txt`): **0 / 0
+Measured on the tree THIS close starts from: branch `p5/data-api-correctness` (cut from `master`'s tip at the P5 open;
+P5-D2), HEAD `3362ea0`, `git status --porcelain` **EMPTY**, `git ls-files` **333** (`326 i/lf w/lf` + `4 i/lf w/crlf` +
+`2 i/-text w/-text` + `1 i/none w/none`), `git rev-list --count v0.2.1..HEAD` **164**, `v0.3.0-frontend-split..HEAD`
+**45**, `v0.3.1-typescript7-strict..HEAD` **13**, `git tag -l` **12**, `git remote -v` **empty** (nothing has ever been
+pushed, R5 stays an ask). Gates on that tree, five, NO pipes, from `frontend/notenode-app`
+(`logs/p5_c2_tc.txt` / `_lint.txt` / `_fmt.txt` / `_build.txt` / `_test.txt`, exits `logs/p5_c2_exits.txt`): **0 / 0
 errors 0 warnings (39 B = the npm header only) / 0 / 0 / 0 = 29 test files / 547 tests**. dist tip read FROM
 `frontend/notenode-app` (G42) =
 `998fecc4ebfaed3b8bd1dad474d11df5533e6b0880269ccb57f28f8ad87df4bb` (7 assets; manifest
-`logs/dist_manifest_p5_b5_committed.txt` re-checked **7/7 OK** with `sha256sum -c` FROM the directory holding `dist/`,
-`logs/p5_b5_g51.txt`, G51). Stack read only, nothing started or stopped (`logs/p5_b6_stack.txt`): postgres **7460** -
-minio **3916** - keycloak **17300** - **backend 14844 :8085, still NEVER restarted** - vite **24788** - :8080 foreign
-**22804** left alone (G3).
+`logs/dist_manifest_p5_c2_committed.txt` re-checked **7/7 OK** with `sha256sum -c` FROM the directory holding `dist/`,
+`logs/p5_c2_disttip.txt`, G51). This close adds **ONE docs commit**: every rev-list count grows by exactly one and the
+file count does not change, and the re-take after the commit is written to `logs/p5_d1_*` rather than predicted here.
+Stack read only, nothing started or stopped by this writing (`logs/p5_d0_stack.txt`): postgres **7460** -
+minio **3916** - keycloak **17300** - **backend 14844 :8085, still NEVER restarted** - vite **10004** (it moved off
+**24788** when the user restarted the dev server for the browser pass; named, not smoothed, G3) - :8080 foreign
+**22804** left alone.
 
 ## 1. The rows
 
@@ -31,6 +36,8 @@ minio **3916** - keycloak **17300** - **backend 14844 :8085, still NEVER restart
 | **`P5.0a` - D-28 code half** | `70cdc59` | `logs/p5_a1_*`: 0 / 0 errors 0 warnings / 0 / 0 / 0 = 29 files / **547** tests (+3 `it`s, none dropped) | the rung owes ONE pair, taken at `71d7d06` | `src/utils/dateUtils.ts` 29 lines: the UTC round trip is GONE, the local calendar day is read with `getFullYear/getMonth/getDate`; the falsy guard unchanged; an unparseable value STILL throws `RangeError` with `Invalid time value`, now spelled (`Number.isNaN(date.getTime())`) instead of implicit. `src/utils/dateUtils.test.ts` 4 `it`s -> 7: two cases RE-POINTED on purpose, the D-28 defect pinned (00:30 / 01:59:59.999999 / 02:30 / 23:29 keep their day), the `Date`-object case, the `RangeError` class+message pin, a source-shape pin that the ISO reader is gone (needle built from pieces, G50), and a CONTROL case against `Intl.DateTimeFormat('en-CA', ...)` (the D-8 precedent: a pin that is not the function compared with itself) |
 | **`P5.0b` - D-29 own cleanup commit** | `f0ce3cb` | `logs/p5_b5_*` + `logs/p5_b5_exits.txt`: 0 / 0 errors 0 warnings (39 B) / 0 / 0 / 0 = 29 files / **547** tests | the same rung pair | 3 paths, 45 insertions / 33 deletions (`git diff --numstat` and `--shortstat`, both read): `HistoryDialog.vue` 236 -> 238 (the uncalled `formatShortDate` deleted WITH its `setup()` return entry, G39's TS18004 rule; 0 occurrences of the name, 0 of the UTC reader, 3 of `formatDetailDate`, `formatDetailDate` itself untouched); `useHistory.test.ts` 820 -> 828 (two pins RE-POINTED not deleted: `const formatShortDate =` 1 -> 0, the UTC-reader pin 1 -> 0 with the needle built from pieces, G50); `useHistoryPanel.ts` 209 -> 211 (its comment re-pointed WITHOUT spelling the current formatter's name, because this test file counts that name in it - G36) |
 | **`P5.0` capture pair** | `71d7d06` | gates re-taken after it too (`logs/p5_b8_*`), all five exit 0; dist tip MEASURED UNCHANGED at `998fecc4...` so this commit claims NO chain link (G44) | `docs/baseline/smoke-20261023-p5.0-anonymous.txt` (13 lines) + `docs/baseline/auth-shapes-20261023-p5.0-bearer.txt` (36 lines) | Read against `c5e1a61`'s pair with `git diff --no-index` (G55, `logs/p5_b6_pair_diff.txt`): BOTH halves exit **1** with exactly **ONE** hunk on line 1, the header line only (the shape header carries this run's label too). **NO probe moved, so NOTHING on this rung is DATA** (G27 / G56). Both protected fixtures re-proved byte-identical: `/notes/parent/c0b38e2c...` **217 B / `219af245476f2fe0`**, `/notesHistory/dba2c8c7...` **963 B / `3333fe863490ae5d`** |
+
+| **`P5.0` BROWSER half - the user's answer** | no commit: only the user answers a browser check (G46) | n/a (no code changed) | the rung's pair `71d7d06` re-checked AFTER the walk and NOT stale: shape probe lines re-diffed with `git diff --no-index` are **IDENTICAL** (exit 0, every code / byte length / canonical hash the same, both fixtures unchanged), smoke statuses compared in ONE spelling on both sides (G34) **IDENTICAL** (exit 0, all eleven 401) - `logs/p5_d0_pair_recheck.txt`, `logs/p5_d0_smoke_recheck.txt` | The ask written first into `logs/p5_browser_ask_d28.txt` (6 numbered items), the ambiguity (`"Ok all for the tests."`) named rather than read, the clarification asked back in `logs/p5_browser_ask_d28_clarify.txt`, and the answer recorded VERBATIM as **`A)`** = items 1-5 OK as **ONE BATCH**: the desktop table's day, the desktop hover's day, the mobile table and its hover, the History date cell's one line after the deletion, a clean console. **Item 6 is NOT answered** (it is a WRITE; measured after the answer: the same 15 rows, still no row before 02:00 local). Stack churn named: **vite moved 24788 -> 10004** (the user restarted the dev server); postgres 7460 / minio 3916 / keycloak 17300 / **backend 14844 never restarted** / :8080 foreign 22804 untouched (G3). A reading named for what it is: `scripts/shapes.sh` without `--save` ends on `[ "$SAVE" = 1 ] && ...` and so EXITS 1 for a reason in the script's own last line - not a probe failure; the probe lines are the reading |
 
 ## 2. The dist chain this phase has so far (measured, not assumed, G42 / G41 / G51)
 
@@ -72,11 +79,15 @@ intermediate version of the three paths and is **SUPERSEDED**: it is not the tip
 
 ## 4. What is NOT closed here
 
-* **Rung `P5.0` is NOT closed.** Its code half exists (`70cdc59` + `f0ce3cb`), its pair exists (`71d7d06`), its gates are
-  green on every committed tree, its chain link is measured with the A/B both ways - and its **browser items are ASKED
-  and UNANSWERED** (`logs/p5_browser_ask_d28.txt`, 6 numbered items; only the user answers, G46).
+* **Rung `P5.0` IS closed on its code, its pair, its gates, its chain and the user's browser batch** - and it is closed
+  WITHOUT a positive browser witness. The named gap: **item 6 of the ask is unanswered**, because it asked for a WRITE
+  (a row created before 02:00 local) and the measurement after the answer reads `6 nodes + 9 notes, the SAME 15 rows,
+  STILL no row with a local hour before 02:00` (`logs/p5_d0_evidence_nodes.tsv` / `logs/p5_d0_evidence_notes.tsv`). A
+  batch sentence cannot evidence a DATA row (the P4 Stage 6 rung), and here the measurement says the write did not
+  happen - so the DAY fix stands on its unit test (`src/utils/dateUtils.test.ts`, 7 `it`s, the `Intl.DateTimeFormat`
+  control case) and on a browser NO-REGRESSION pass, not on a browser sighting of the defect.
 * **Candidate `D-28` and candidate `D-29` are NOT closed by this writing** - closing a candidate is the user's call (the
-  D-14 precedent).
+  D-14 precedent). The rung closing does NOT close them.
 * **Findings F1 (raw naive field printed as the hover title in both tables), F2 (FOUR call sites, not two), F3 (the util
   and the dialog's copy disagree on a falsy input), F4 (a green suite pinned the defect - now re-pointed, see `P5.0a`),
   F7 (backend has ZERO tests, `src/test` does not exist)** are RECORDED, not fixed. F1/F2/F3 are untouched code facts;

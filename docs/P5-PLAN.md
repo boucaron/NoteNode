@@ -7,27 +7,31 @@
 > P4's record: [`P4-LOG.md`](P4-LOG.md); P4's rulebook and gate recipes: [`P4-PLAN.md`](P4-PLAN.md) sec F / sec R
 > (reproduced below so a P5 session never has to read a closed phase).
 
-**RESUME-HERE (rewritten 2026-10-23 at the `P5.0` CODE-AND-PAIR close. `P5` IS OPEN; rung `P5.0` has its two code commits
-AND its capture pair committed; its BROWSER items are ASKED and UNANSWERED, so the rung is NOT closed and neither
-candidate is closed. Everything DONE in P5 so far is in [`P5-LOG.md`](P5-LOG.md) sec 1 - read that, not this block, for
+**RESUME-HERE (rewritten 2026-10-23 at the `P5.0` CLOSE. `P5` IS OPEN; rung `P5.0` is CLOSED - two code commits, its
+capture pair, gates green on every committed tree, its chain link measured with the A/B both ways, and the BROWSER half
+ANSWERED BY THE USER as ONE batch (`A)` in `logs/p5_browser_ask_d28_answer.txt`) - with ONE item of that ask left open
+because it asked for a write the measurement says did not happen. `D-28` and `D-29` are STILL OPEN: closing a candidate
+is the user's call. Everything DONE in P5 so far is in [`P5-LOG.md`](P5-LOG.md) sec 1 - read that, not this block, for
 what landed.)**
 
 **STATE (every number re-taken in this writing, none copied out of a doc).** Branch `p5/data-api-correctness` (P5-D2),
 HEAD `git rev-parse --short HEAD` (this file does not write its own close's hash, G40). `git status --porcelain` EMPTY.
-`git ls-files` **332** (`325 i/lf w/lf` + `4 i/lf w/crlf` + `2 i/-text w/-text` + `1 i/none w/none`),
-`git rev-list --count v0.2.1..HEAD` **163**, `v0.3.0-frontend-split..HEAD` **44**,
-`v0.3.1-typescript7-strict..HEAD` **12**, `git tag -l` **12** with `v0.3.0-frontend-split` on `bb0e4c3` and
+`git ls-files` **333** (`326 i/lf w/lf` + `4 i/lf w/crlf` + `2 i/-text w/-text` + `1 i/none w/none`),
+`git rev-list --count v0.2.1..HEAD` **164**, `v0.3.0-frontend-split..HEAD` **45**,
+`v0.3.1-typescript7-strict..HEAD` **13**, `git tag -l` **12** with `v0.3.0-frontend-split` on `bb0e4c3` and
 `v0.3.1-typescript7-strict` on `81c5abb` and **NEITHER to be moved**, `git remote -v` empty (nothing has ever been
-pushed). Gates re-taken with NO pipes from `frontend/notenode-app` on the last committed tree of the rung
-(`logs/p5_b8_tc/lint/fmt/build/test.txt`, `logs/p5_b8_exits.txt`): **0 / 0 errors 0 warnings (39 B = the npm
-header only) / 0 / 0 / 0 = 29 test files / 547 tests** (544 before `70cdc59`, +3 `it`s from its re-pointed test file,
-none dropped, renamed or softened). dist tip read FROM `frontend/notenode-app` (G42) =
-`998fecc4ebfaed3b8bd1dad474d11df5533e6b0880269ccb57f28f8ad87df4bb` (7 assets, `logs/p5_b8_disttip.txt` and
-`logs/p5_b5_disttip.txt` read on the committed tree); the 7-line manifest
-`logs/dist_manifest_p5_b5_committed.txt` re-checked **7/7 OK** with `sha256sum -c` FROM `frontend/notenode-app`
-(`logs/p5_b5_g51.txt`, G51). Stack read only, nothing started/stopped (`logs/p5_b6_stack.txt`): postgres **7460** -
-minio **3916** - keycloak **17300** - **backend 14844 :8085, NEVER restarted** - vite **24788 :5173** - :8080 foreign
-**22804** (G3).
+pushed). Gates re-taken with NO pipes from `frontend/notenode-app` on the last committed tree
+(`logs/p5_c2_tc/lint/fmt/build/test.txt`, `logs/p5_c2_exits.txt`): **0 / 0 errors 0 warnings (39 B = the npm header
+only) / 0 / 0 / 0 = 29 test files / 547 tests** (544 before `70cdc59`, +3 `it`s from its re-pointed test file, none
+dropped, renamed or softened). dist tip read FROM `frontend/notenode-app` (G42) =
+`998fecc4ebfaed3b8bd1dad474d11df5533e6b0880269ccb57f28f8ad87df4bb` (7 assets, `logs/p5_c2_disttip.txt`);
+the 7-line manifest `logs/dist_manifest_p5_c2_committed.txt` re-checked **7/7 OK** with `sha256sum -c` FROM
+`frontend/notenode-app` (G51). **A STALE-BY-ITS-OWN-COMMIT NUMBER NAMED (G40):** the version of this STATE block that
+`3362ea0` committed measured **332 / 163 / 44 / 12** and the `logs/p5_b8_*` gate family, and `3362ea0` itself is the
+commit that moved three of those four numbers - the block was re-taken here instead of being left quoting a tree it had
+just superseded. Stack read only, nothing started/stopped by this writing (`logs/p5_d0_stack.txt`): postgres **7460** -
+minio **3916** - keycloak **17300** - **backend 14844 :8085, NEVER restarted** - vite **10004 :5173** (moved off
+**24788**, restarted by the user's own browser pass, named) - :8080 foreign **22804** (G3).
 
 **WHAT P5 OWNS.** The two defects P4 named and did not fix, and nothing else is owed to P4:
 **D-28** `src/utils/dateUtils.ts` `formatShortDate` prints the PREVIOUS DAY for a naive local timestamp written before
@@ -35,8 +39,8 @@ minio **3916** - keycloak **17300** - **backend 14844 :8085, NEVER restarted** -
 **D-29** `src/features/history/HistoryDialog.vue`'s OWN `formatShortDate`, declared and returned and called by nothing in
 its own markup (line 44 calls `formatDetailDate`) - **its own commit, or nothing** (D18).
 **Both code halves now exist** (`70cdc59` + `f0ce3cb`, rows in `P5-LOG.md` sec 1) and so does the rung's pair
-(`71d7d06`); **NEITHER candidate is closed - closing one is the user's call** (the D-14 precedent). What is left of
-`P5.0` is a BROWSER ANSWER, and only the user gives it (G46).
+(`71d7d06`) and the user's browser batch (`A)`, items 1-5 OK as ONE batch). **NEITHER candidate is closed - closing one
+is the user's call** (the D-14 precedent), and the rung closing does NOT close them.
 
 ---
 
@@ -78,9 +82,11 @@ capture pair and no browser step can evidence a backend change.
 
 ## C. The rungs, in the order they will be taken
 
-**Rung `P5.0` - the two hand-offs (executable now, no backend, no DB, no install). CODE HALF AND PAIR DONE: `70cdc59`,
-`f0ce3cb`, `71d7d06` - rows in `P5-LOG.md` sec 1. RUNG NOT CLOSED: `logs/p5_browser_ask_d28.txt` is ASKED and
-UNANSWERED (G46).**
+**Rung `P5.0` - the two hand-offs (executable now, no backend, no DB, no install). CLOSED: `70cdc59`, `f0ce3cb`,
+`71d7d06` and the user's browser batch `A)` - rows in `P5-LOG.md` sec 1. THE ONE HOLE IN IT, named: item 6 of
+`logs/p5_browser_ask_d28.txt` asked for a WRITE (a row created before 02:00 local) and the measurement after the answer
+reads `same 15 rows, still no row before 02:00` - so the DAY fix has NO positive browser witness and stands on its unit
+test plus a browser no-regression.**
 `P5.0a` D-28 in `src/utils/dateUtils.ts` + its test file re-pointed and the defect pinned; `P5.0b` D-29 in
 `src/features/history/HistoryDialog.vue` + the two pins re-pointed + the two stale comments re-pointed. Exit gate for
 the rung: five gates with NO pipes after **each** commit; a capture pair for the rung read with `git diff --no-index`
@@ -188,8 +194,10 @@ continuing. The two protected fixtures (`/notes/parent/c0b38e2c...` 217 B / `219
    **browser answer for the day the tables print is the user's own** - not this writing's. **Read against that list at
    this close: MET - the two commits, gates 0 / 0 / 0 / 0 / 0 on each committed tree, the pair taken and read (both halves
    exit 1 with ONE hunk on line 1, no probe moved), the chain link `11521fbb...` -> `998fecc4...` recorded with its A/B
-   run BOTH ways, `P5-LOG.md` holding the rows. NOT MET - the browser answer. So `P5.0` is NOT closed and neither
-   candidate is closed.**
+   run BOTH ways, `P5-LOG.md` holding the rows, AND the browser answer given by the user as ONE batch (`A)`:
+   desktop table day, desktop hover day, mobile table and hover, the History date cell after the deletion, clean console.
+   **So `P5.0` IS CLOSED - on a browser NO-REGRESSION, with item 6 (a WRITE) unanswered and no positive browser witness of
+   the day shift, and with both candidates still the user's to close.**
 2. `sec 9`'s remaining rungs are closed one at a time, each with its own gate family, its own record and its own
    browser ask where a browser is the only witness.
 3. **`MASTER_PLAN` sec 9 is NOT sign-off-able while asks (i) live SQL and (ii) backend restart are unanswered**, and it
