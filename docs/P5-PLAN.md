@@ -7,6 +7,59 @@
 > P4's record: [`P4-LOG.md`](P4-LOG.md); P4's rulebook and gate recipes: [`P4-PLAN.md`](P4-PLAN.md) sec F / sec R
 > (reproduced below so a P5 session never has to read a closed phase).
 
+**SELF-CONTEXT BLOCK - the whole state of P5 in plain language, for a session that has read nothing else. Written
+2026-10-23 after `a13d2c1`; the numbers in it were re-taken straight on `a13d2c1` (`logs/p5_f301_state_pre_shortresume.txt`),
+not copied from the block below. THE LONG VERSION OF THE SAME STATE IS THE `RESUME-HERE` BLOCK THAT FOLLOWS, and the
+full record of every rung is `P5-LOG.md`. If these two ever disagree, `P5-LOG.md` wins and this block is re-taken.**
+
+DONE (each one is finished, in the past tense, with its evidence in `P5-LOG.md`):
+1. We are on branch `p5/data-api-correctness`. `master` sits where it was, nothing is merged, nothing is pushed, no tag
+   was moved. `git status --porcelain` 0 lines, `git ls-files` 352, rev-lists 186 / 67 / 35, 12 tags, no remote.
+2. Rung `P5.0` (the two P4 hand-offs: the previous-day date bug `D-28`, the dead function `D-29`) - closed.
+3. Rung `P5.8` (blank or over-long title answers 400 in the code and in the running backend; the SPA stops at 255
+   characters; the backend got its first tests) - closed, twice paired, restarted.
+4. Rung `P5.14` = candidate `D-30`, the protected root (a note can no longer be orphaned, the last root cannot be
+   deleted, root notes are reachable) - five code commits and one applied SQL migration are in, its capture pair is
+   taken, read, committed and re-taken after the backend restart (`31612` -> `30112`), and its record is written in
+   `P5-LOG.md` sec 4c. Its CODE HALF IS DONE. Its BROWSER HALF IS NOT, and only you can give it.
+5. Everything green as measured: five frontend gates 0 / 0 / 0 / 0 / 0 = 30 test files / 557 tests, gate 6
+   `./mvnw -o test` = 42 tests. `frontend/notenode-app` dist tip
+   `0657c6d99c5355db88908f2a9f987b47f8e9e72a4bf1ee29e0b6b4ea44eb408c` (its home is `P5-LOG.md` sec 2c).
+6. Stack: postgres 7460 - minio 3916 - keycloak 17300 - backend 30112 - vite 21468 (started by you at 21:02:48, not by
+   this writing) - :8080 held by pid 22804, which is not NoteNode and is never touched.
+
+LEFT, in order, and it is three things:
+1. **YOUR HALF, and only yours (G46): 11 browser answers.** The 8 items of `logs/p5_f113_browser_ask_p514.txt`
+   (root row fills / RootNote visible; create at root with nothing selected; the root's Delete button gone; a normal node
+   still deletable; move a note onto the root; the 409 status line and body verbatim; the no-regression walk; the console)
+   plus 3 leftovers from `P5.8`: item 8's exact History date-cell text, and items 10 and 11 of
+   `logs/p5_f38_browser_ask_p58.txt`. They were re-asked, unchanged, in `logs/p5_f300_browser_ask_p514_reask.txt`. You
+   need a fresh login: the restart killed the old session. A one-sentence answer counts as one batch.
+2. **Then the record**: `P5.14`'s row moves from `P5-LOG.md` sec 4c into sec 1 as a closed rung. Closing the CANDIDATE
+   `D-30` itself is your call, not mine (the `D-14` precedent).
+3. **Then the next rung: `P5.12`** - an upload reads its stream once, has a maximum size and a MIME allow-list; code plus
+   a mocked unit test, no schema change. It does not start before `P5.14` closes, and never by my choice.
+
+STILL ASKED, NEVER ANSWERED BY ME (all of them are yours, restated in `logs/p5_f69_ask_followup.txt`): how long
+`content` may be; whether to fix finding `F8` (a comment in `src/api/endpoints/nodeService.ts:6` names the wrong
+controller); `npm audit fix --force`; `@parcel/watcher`'s unapproved `node-gyp` postinstall; whether the `P4.9-auditfix`
+process gap becomes gotcha **G62** (G1-G61 stands until you say); `NVD_API_KEY`; backend `D6 / D11`; rotating
+`SECRETS.md` sec 2; a git remote; `setup/dumps/`; `P5.2`'s Keycloak realm role mapping (**it can lock your own account
+out** - I ask before writing any `@PreAuthorize`); whether `P5.3` ever purges trashed rows on a schedule; the P6 Bearer
+work that `P5.1` depends on.
+
+STILL OPEN FINDINGS, recorded and deliberately NOT fixed: a request naming a parent that does not exist still writes a
+hanging note (0 such rows today); the menu never greys the Delete item out; the `ON DELETE CASCADE`s stay `P5.3`'s
+decision; "a root for every new user" cannot be built today (there is no `UserEntity` and no `owner_id`) - that is
+`P5.1` / `P6` work.
+
+NEVER DONE WITHOUT YOUR WORD: restarting the backend, `npm audit fix --force`, any install or install script, `./mvnw
+clean` while the backend runs off `backend/target/`, writing node `c0b38e2c-b7fb-49f9-a55d-68e876a00d2a` or note
+`dba2c8c7-367e-4f2e-89e0-5cadc7988825`, deleting or moving anything in `setup/dumps/`, moving either P4 tag, a merge, a
+new tag, or a push.
+
+---
+
 **RESUME-HERE (rewritten 2026-10-23 at 21:06 local, AFTER the `P5.14` RESTART and after the pair RE-TAKE that follows it.
 Everything this writing is allowed to do to this rung is now DONE: its five code commits and the applied SQL migration,
 its pair taken and READ (`0746643`), its docs close (`1556646`), THE RESTART (backend `31612`, started 16:22:51 ->
