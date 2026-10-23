@@ -7,28 +7,36 @@
 > P4's record: [`P4-LOG.md`](P4-LOG.md); P4's rulebook and gate recipes: [`P4-PLAN.md`](P4-PLAN.md) sec F / sec R
 > (reproduced below so a P5 session never has to read a closed phase).
 
-**RESUME-HERE (written 2026-10-23 at the P5 OPEN. P4 is CLOSED, MERGED and TWICE TAGGED; the pending P4 docs condense
-is now COMMITTED as `47da459`; the tree is CLEAN; P5 IS OPEN AND ITS FIRST RUNG IS `P5.0`.)**
+**RESUME-HERE (rewritten 2026-10-23 at the `P5.0` CODE-AND-PAIR close. `P5` IS OPEN; rung `P5.0` has its two code commits
+AND its capture pair committed; its BROWSER items are ASKED and UNANSWERED, so the rung is NOT closed and neither
+candidate is closed. Everything DONE in P5 so far is in [`P5-LOG.md`](P5-LOG.md) sec 1 - read that, not this block, for
+what landed.)**
 
-**STATE (every number re-taken in this session, none copied out of a doc).** Branch `master`, HEAD `git rev-parse
---short HEAD` (this file does not write its own close's hash, G40). `git status --porcelain` EMPTY. `git ls-files`
-**329** (322 `i/lf w/lf` + 4 `i/lf w/crlf` + 2 `-text` + 1 `i/none`), `git rev-list --count v0.2.1..HEAD` **159** at
-`47da459`, `v0.3.0-frontend-split..HEAD` **40**, `v0.3.1-typescript7-strict..HEAD` **8**, `git tag -l` **12** with
-`v0.3.0-frontend-split` on `bb0e4c3` and `v0.3.1-typescript7-strict` on `81c5abb` and **NEITHER to be moved**,
-`git remote -v` empty (nothing has ever been pushed). Gates re-taken with NO pipes from `frontend/notenode-app` after
-`47da459` (`logs/p5_c0_tc/lint/fmt/build/test.txt`, `logs/p5_c0_exits.txt`): **0 / 0 errors 0 warnings (39 B = the npm
-header only) / 0 / 0 / 0 = 29 test files / 544 tests**. dist tip read FROM `frontend/notenode-app` (G42) and
-**UNCHANGED** at `bc5ec599455058afa260d8203c151bc0d34e221cf47846163075e38bc562febf` (7 assets, `logs/p5_c0_disttip.txt`);
-the 7-line manifest `logs/dist_manifest_p5_c0.txt` re-checked **7/7 OK** with `sha256sum -c` FROM
-`frontend/notenode-app` (`logs/p5_c0_exits.txt`, G51) - so a docs commit claims **no chain link and owes none** (G44).
-Stack read only, nothing started/stopped (`scripts/stack.sh status`): postgres **7460** - minio **3916** - keycloak
-**17300** - **backend 14844 :8085, NEVER restarted** - vite **24788 :5173** - :8080 foreign **22804** (G3).
+**STATE (every number re-taken in this writing, none copied out of a doc).** Branch `p5/data-api-correctness` (P5-D2),
+HEAD `git rev-parse --short HEAD` (this file does not write its own close's hash, G40). `git status --porcelain` EMPTY.
+`git ls-files` **332** (`325 i/lf w/lf` + `4 i/lf w/crlf` + `2 i/-text w/-text` + `1 i/none w/none`),
+`git rev-list --count v0.2.1..HEAD` **163**, `v0.3.0-frontend-split..HEAD` **44**,
+`v0.3.1-typescript7-strict..HEAD` **12**, `git tag -l` **12** with `v0.3.0-frontend-split` on `bb0e4c3` and
+`v0.3.1-typescript7-strict` on `81c5abb` and **NEITHER to be moved**, `git remote -v` empty (nothing has ever been
+pushed). Gates re-taken with NO pipes from `frontend/notenode-app` on the last committed tree of the rung
+(`logs/p5_b8_tc/lint/fmt/build/test.txt`, `logs/p5_b8_exits.txt`): **0 / 0 errors 0 warnings (39 B = the npm
+header only) / 0 / 0 / 0 = 29 test files / 547 tests** (544 before `70cdc59`, +3 `it`s from its re-pointed test file,
+none dropped, renamed or softened). dist tip read FROM `frontend/notenode-app` (G42) =
+`998fecc4ebfaed3b8bd1dad474d11df5533e6b0880269ccb57f28f8ad87df4bb` (7 assets, `logs/p5_b8_disttip.txt` and
+`logs/p5_b5_disttip.txt` read on the committed tree); the 7-line manifest
+`logs/dist_manifest_p5_b5_committed.txt` re-checked **7/7 OK** with `sha256sum -c` FROM `frontend/notenode-app`
+(`logs/p5_b5_g51.txt`, G51). Stack read only, nothing started/stopped (`logs/p5_b6_stack.txt`): postgres **7460** -
+minio **3916** - keycloak **17300** - **backend 14844 :8085, NEVER restarted** - vite **24788 :5173** - :8080 foreign
+**22804** (G3).
 
 **WHAT P5 OWNS.** The two defects P4 named and did not fix, and nothing else is owed to P4:
 **D-28** `src/utils/dateUtils.ts` `formatShortDate` prints the PREVIOUS DAY for a naive local timestamp written before
 02:00 local on this +0200 box (measured again at this open: `2025-04-01T00:30:00.085548` -> `2025-03-31`); and
 **D-29** `src/features/history/HistoryDialog.vue`'s OWN `formatShortDate`, declared and returned and called by nothing in
 its own markup (line 44 calls `formatDetailDate`) - **its own commit, or nothing** (D18).
+**Both code halves now exist** (`70cdc59` + `f0ce3cb`, rows in `P5-LOG.md` sec 1) and so does the rung's pair
+(`71d7d06`); **NEITHER candidate is closed - closing one is the user's call** (the D-14 precedent). What is left of
+`P5.0` is a BROWSER ANSWER, and only the user gives it (G46).
 
 ---
 
@@ -62,15 +70,17 @@ capture pair and no browser step can evidence a backend change.
 | **F2** | D-28 is **FOUR** markup call sites, not two: each layout also prints `formatShortDate` inside its name-column `q-tooltip` | `DesktopLayout.vue:60` + `:72`, `MobileLayout.vue:57` + `:69` |
 | **F3** | The two shipped formatters disagree on a falsy input: the util returns `''`, the dialog's own evaluates `new Date(null)` and prints `1970-01-01` (measured). The dialog's header comment says so and says unifying them is a behaviour change | `dateUtils.ts:2-4`, `HistoryDialog.vue:134-139` |
 | **F4** | **A green test suite today pins the defect.** `src/utils/dateUtils.test.ts` calls itself "behaviour DOCUMENTATION, not a wish list" and asserts `2026-10-17T23:30:00Z` -> `2026-10-17` and a `Date` built from 23:30Z -> `2026-10-17`, both of which read `2026-10-18` on this box once the UTC round trip is gone. Any D-28 fix re-points PASSING tests; whether that is allowed is the commit message's job, not a licence | `dateUtils.test.ts:23-28` |
-| **F5** | A D-29 deletion breaks two source-text pins that exist to document the shipped shape: `const formatShortDate =` -> 1 and `toISOString` -> 1 (that uncalled function is the ONLY writer of `toISOString` in the file) | `useHistory.test.ts:679`, `:682` |
-| **F6** | Two shipped COMMENTS name the function D-29 removes (`HistoryDialog.vue`'s header comment, `useHistoryPanel.ts:44`) - they must be re-pointed in the same commit so no comment lies about a function that no longer exists (the G36 / G50 family) | as named |
+| **F5** | A D-29 deletion breaks two source-text pins that exist to document the shipped shape: `const formatShortDate =` -> 1 and `toISOString` -> 1 (that uncalled function is the ONLY writer of `toISOString` in the file) - **re-checked at the `P5.0b` close and ACCURATE: both line numbers hold on the `70cdc59` tree** | `useHistory.test.ts:679`, `:682` |
+| **F6** | Two shipped COMMENTS name the function D-29 removes (`HistoryDialog.vue`'s header comment, `useHistoryPanel.ts:44`) - they must be re-pointed in the same commit so no comment lies about a function that no longer exists (the G36 / G50 family) - **UNDERCOUNT, corrected by measurement: counting them off `70cdc59` answers SEVEN** - `HistoryDialog.vue:39`, `:134`, `:154-155`, `useHistoryPanel.ts:44`, `useHistory.test.ts:518`, `:647`, `:655` (the last asserting the function "is still declared"). All seven are re-pointed inside `f0ce3cb`; the correction lives in `P5-LOG.md` sec 3, this row stays as written so the error is visible | as named |
 | **F7** | `backend/src/test` **does not exist**: the backend has ZERO tests while `spring-boot-starter-test` is already a declared dependency. `MASTER_PLAN` puts the backend test harness in **P6.5**. Every sec 9 item therefore has no test to land on today, and unit/`@WebMvcTest` tests (Mockito and spring-boot-starter-test are already in `pom.xml`, no install, no new dependency) are what a P5 rung can honestly build | `backend/pom.xml`, `find src/test` -> no such directory |
 
 ---
 
 ## C. The rungs, in the order they will be taken
 
-**Rung `P5.0` - the two hand-offs (executable now, no backend, no DB, no install).**
+**Rung `P5.0` - the two hand-offs (executable now, no backend, no DB, no install). CODE HALF AND PAIR DONE: `70cdc59`,
+`f0ce3cb`, `71d7d06` - rows in `P5-LOG.md` sec 1. RUNG NOT CLOSED: `logs/p5_browser_ask_d28.txt` is ASKED and
+UNANSWERED (G46).**
 `P5.0a` D-28 in `src/utils/dateUtils.ts` + its test file re-pointed and the defect pinned; `P5.0b` D-29 in
 `src/features/history/HistoryDialog.vue` + the two pins re-pointed + the two stale comments re-pointed. Exit gate for
 the rung: five gates with NO pipes after **each** commit; a capture pair for the rung read with `git diff --no-index`
@@ -175,7 +185,11 @@ continuing. The two protected fixtures (`/notes/parent/c0b38e2c...` 217 B / `219
 
 1. `P5.0` is closed when: both commits exist, gates are green on each committed tree, the pair is taken and read, the
    chain link (or the measured absence of one) is recorded with its A/B both ways, `P5-LOG.md` has the row, and the
-   **browser answer for the day the tables print is the user's own** - not this writing's.
+   **browser answer for the day the tables print is the user's own** - not this writing's. **Read against that list at
+   this close: MET - the two commits, gates 0 / 0 / 0 / 0 / 0 on each committed tree, the pair taken and read (both halves
+   exit 1 with ONE hunk on line 1, no probe moved), the chain link `11521fbb...` -> `998fecc4...` recorded with its A/B
+   run BOTH ways, `P5-LOG.md` holding the rows. NOT MET - the browser answer. So `P5.0` is NOT closed and neither
+   candidate is closed.**
 2. `sec 9`'s remaining rungs are closed one at a time, each with its own gate family, its own record and its own
    browser ask where a browser is the only witness.
 3. **`MASTER_PLAN` sec 9 is NOT sign-off-able while asks (i) live SQL and (ii) backend restart are unanswered**, and it
