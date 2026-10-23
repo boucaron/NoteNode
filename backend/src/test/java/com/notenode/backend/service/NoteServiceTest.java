@@ -1,5 +1,6 @@
 package com.notenode.backend.service;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
@@ -12,11 +13,13 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
 
+import com.notenode.backend.exception.TreeHasNoRootException;
 import com.notenode.backend.model.Note;
 import com.notenode.backend.model.NoteNode;
 import com.notenode.backend.repository.NoteNodeRepository;
@@ -61,14 +64,78 @@ class NoteServiceTest {
         return node;
     }
 
+    /**
+     * RE-POINTED at P5.14 commit 2 (was saveNoteDelegatesToRepositorySave, measured red first: this is the ONE row of
+     * the 38 the new rule breaks, logs/p5_f133_c2_red_first.txt - it built a note with NO parent, which is precisely
+     * the shape that is no longer written through). The delegation it pinned is still pinned, on the case the rule
+     * does not touch: a note that already names a parent goes straight to save and the root query is never even
+     * consulted, so the new rule cannot silently re-home a note that knows where it lives.
+     */
     @Test
-    void saveNoteDelegatesToRepositorySave() {
+    void saveNotePassesANoteThatAlreadyNamesAParentStraightThrough() {
         Note toSave = note();
+        toSave.setParentNotenodeId(NODE_ID);
         Note saved = note();
         when(notes.save(toSave)).thenReturn(saved);
 
         assertSame(saved, service.saveNote(toSave));
         verify(notes).save(toSave);
+        verify(nodes, never()).findActiveRootsByCreateDate();
+    }
+
+    /**
+     * NEW at P5.14 commit 2 - THE CANDIDATE D-30 CLOSED AT ITS SOURCE. A body that carried no parent used to write a
+     * row no request could ever list (GET /notes/parent/{uuid} takes a uuid, so a NULL parent is unreachable).
+     * It is now filed on the tree's root, and the parent that reaches the database is the ROOT's id, not null.
+     */
+    @Test
+    void aNoteSavedWithoutAParentIsFiledOnTheActiveRoot() {
+        Note toSave = note();
+        toSave.setParentNotenodeId(null);
+        NoteNode root = node();
+        root.setParentId(null);
+        when(nodes.findActiveRootsByCreateDate()).thenReturn(List.of(root));
+        when(notes.save(any(Note.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        Note saved = service.saveNote(toSave);
+
+        assertEquals(NODE_ID, saved.getParentNotenodeId(),
+                "the note lands on the root node, it is not written with a NULL parent");
+        verify(notes).save(toSave);
+    }
+
+    /** WHICH ROOT, pinned and not argued: the list comes back oldest-first from the repository, so the pick is the
+     * first row - the original top of the tree - and the second root is not the one used. */
+    @Test
+    void aParentlessNoteIsFiledOnTheOldestActiveRootWhenSeveralRootsExist() {
+        Note toSave = note();
+        UUID secondRoot = UUID.fromString("33333333-3333-3333-3333-333333333333");
+        NoteNode oldest = node();
+        oldest.setParentId(null);
+        NoteNode newer = node();
+        newer.setId(secondRoot);
+        newer.setParentId(null);
+        when(nodes.findActiveRootsByCreateDate()).thenReturn(List.of(oldest, newer));
+        when(notes.save(any(Note.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        assertEquals(NODE_ID, service.saveNote(toSave).getParentNotenodeId());
+    }
+
+    /**
+     * THE ONE CASE THIS REFUSES rather than files: no active root exists, so a parentless note has nowhere to live.
+     * Writing parent NULL to make the call succeed is the defect this rung exists to close, so the answer is a
+     * refusal and save is never reached. This state is what commit 1's delete guard exists to prevent.
+     */
+    @Test
+    void aParentlessNoteIsRefusedWhenTheTreeHasNoActiveRoot() {
+        Note toSave = note();
+        when(nodes.findActiveRootsByCreateDate()).thenReturn(List.of());
+
+        TreeHasNoRootException refused = assertThrows(TreeHasNoRootException.class, () -> service.saveNote(toSave));
+
+        assertEquals("No active root node exists to file this note under, so it cannot be created.",
+                refused.getMessage());
+        verify(notes, never()).save(any(Note.class));
     }
 
     @Test

@@ -11,6 +11,7 @@ import org.springframework.http.HttpStatus;
 
 import com.notenode.backend.dto.NoteWriteRequest;
 import com.notenode.backend.dto.RenameRequest;
+import com.notenode.backend.exception.TreeHasNoRootException;
 import com.notenode.backend.model.Note;
 import com.notenode.backend.service.NoteService;
 
@@ -63,17 +64,33 @@ public class NoteController {
      * NoteWriteRequest.title is why a blank or oversized title answers 400 instead of being saved. Commit 3 moved the
      * body off the Note entity and left it unannotated ON PURPOSE; the annotations and this @Valid are this commit,
      * alone (D18). Earlier revisions of this comment said the annotation was "the NEXT commit" - re-pointed here so no
-     * comment lies about the code it describes (G36 / G50). Until backend 14844 is restarted the shipped process still
-     * runs the pre-fix classes it loaded at its own start, so this 400 is pinned by tests and NOT yet evidenced in the
-     * browser; the rung's restart comes at its END (ask (ii), answered YES, user told first).
+     * comment lies about the code it describes (G36 / G50). The shipped process no longer runs the pre-fix classes:
+     * backend 14844 was stopped and 31612 started on the user's word at the end of rung P5.8 (docs/P5-LOG.md sec 1's
+     * restart row), and javap over the compiled DTO plus the running process' own classpath proved the annotations are
+     * carried (logs/p5_f91_javap_notewriterequest.txt, logs/p5_f85_start_backend.txt). What is STILL not witnessed in
+     * the browser is the BODY a real rejected request answers - items 10 and 11 of logs/p5_f38_browser_ask_p58.txt,
+     * walkable since that restart and answerable only by the user (G46).
      *
      * @param body the note body to be saved
-     * @return the saved note
+     * @return 200 with the saved note (its parent filled by NoteService if the body carried none), or 409 with this
+     *         path's String body when the tree has no active root to file a parentless note under
      */
     @PostMapping("/notes")
-    public Note createNote(@Valid @RequestBody NoteWriteRequest body) {
+    public ResponseEntity<?> createNote(@Valid @RequestBody NoteWriteRequest body) {
         LOGGER.info("Creating a new note with title: {}", body.getTitle());
-        return noteService.saveNote(toNoteEntity(body));
+        try {
+            return ResponseEntity.ok(noteService.saveNote(toNoteEntity(body)));
+        } catch (TreeHasNoRootException e) {
+            // P5.14 commit 2: the tree has no active root to file a parentless note on, so the note is refused with
+            // 409 and this path's own String-body shape - the same shape its 404 answers use - rather than written
+            // with parent NULL. The request body itself is still valid: a body with no parent key is accepted today
+            // and stays accepted, which NoteControllerTest pins. An explicit body is written here instead of a
+            // ResponseStatusException because Boot's default error rendering does not carry the reason at all, and a
+            // refusal that says nothing is not a refusal. P5.9 (ruling D3 = B) replaces this with the one
+            // ProblemDetail every error answer shares.
+            LOGGER.warn("Refusing to create a note: {}", e.getMessage());
+            return ResponseEntity.status(HttpStatus.CONFLICT).body(e.getMessage());
+        }
     }
 
     /**

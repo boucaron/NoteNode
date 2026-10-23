@@ -86,12 +86,14 @@ class NoteNodeControllerTest {
     }
 
     /**
-     * NEW at P5.8 commit 4, pinning an UNANSWERED ASK: a body with no parentId key is still legal (the column
-     * parent_id is nullable, null = a root node). A @NotNull parent is an ask this writing has no answer to, so the
-     * shipped behaviour is pinned rather than quietly changed.
+     * NEW at P5.8 commit 4, RE-POINTED at P5.14 (the protected-root ruling, logs/p5_f112_answer_d30_ruling.txt) while
+     * KEEPING THE ASSERTION EXACT: a node body with no parentId key is still legal, and under the new model that is no
+     * longer an unanswered ask - it is REQUIRED, because a node whose parent is NULL IS the root, and the tree must
+     * always have one (the delete guard at NoteNodeService keeps the last active root alive for exactly that reason).
+     * The note side is the half the ruling changed: a NOTE with no parent is filed on a root, see NoteServiceTest.
      */
     @Test
-    void postNotenodesStillAcceptsAnAbsentParentIdBecauseThatAskIsUnanswered() throws Exception {
+    void postNotenodesStillAcceptsAnAbsentParentIdBecauseANullParentIsARoot() throws Exception {
         NoteNodeService service = mock(NoteNodeService.class);
         when(service.insertNoteNode(any(NoteNode.class))).thenAnswer(invocation -> invocation.getArgument(0));
         ArgumentCaptor<NoteNode> captured = ArgumentCaptor.forClass(NoteNode.class);
@@ -101,7 +103,7 @@ class NoteNodeControllerTest {
 
         verify(service).insertNoteNode(captured.capture());
         assertNull(captured.getValue().getParentId(),
-                "an absent parent is still legal - @NotNull parent is an ASK, not a ruling");
+                "an absent parent is still legal on a NODE: parent_id NULL is what makes a node a root");
         assertEquals("Folder", captured.getValue().getName());
     }
 

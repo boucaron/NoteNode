@@ -31,11 +31,18 @@ import jakarta.validation.constraints.Size;
  * (logs/p5_f22_probe_before_after.txt). A DTO field left null and then copied would have turned the absent case into
  * null and hit the NOT NULL column.
  *
- * WHAT IS DELIBERATELY NOT VALIDATED, and this is an UNANSWERED ASK rather than a decision by this writing: content
- * has no maximum (the column is `text`, unlimited; a 100 000-character content is accepted today and is still
- * accepted - measured, logs/p5_f22_probe_before_after.txt) and parentNotenodeId stays nullable (the column
- * parent_notenode_id is nullable). A content max and a @NotNull parent are the parts of the rung's item 3 that were
- * NOT answered, so today's shipped behaviour stands and the MASTER_PLAN deviation is named rather than assumed.
+ * WHAT IS DELIBERATELY NOT VALIDATED: content has no maximum (the column is `text`, unlimited; a 100 000-character
+ * content is accepted today and is still accepted - measured, logs/p5_f22_probe_before_after.txt, re-pinned by
+ * postNotesStillAcceptsUnboundedContentAndABodyWithNoParentKey in NoteControllerTest). That half is still an UNANSWERED
+ * ASK.
+ *
+ * WHAT CHANGED HERE AT P5.14, and it changed by the USER'S RULING not by an annotation (logs/p5_f112_answer_d30_ruling.txt):
+ * parentNotenodeId is still a nullable field on a nullable column and still carries NO @NotNull - the user's answer
+ * "Allow null" was later reversed into "we force always to have a least a root", and the reversal lands as BEHAVIOUR
+ * in NoteService.saveNote (a parentless note is filed on the tree's root) rather than as a 400 on this body. An
+ * annotation here would reject the very bodies the shipped SPA posts today; the guarantee is that no NOTE ends up
+ * with a null parent, not that the request must name one. Earlier revisions of this header called a @NotNull parent
+ * "an ask with no answer" - re-pointed, because the question is answered and the answer is enforced elsewhere (G36 / G50).
  *
  * Earlier revision of this header said "THIS CLASS CARRIES NO VALIDATION ANNOTATION YET" - that sentence was true of
  * commit 3 and is re-pointed here so no comment lies about the code it describes (the G36 / G50 family).

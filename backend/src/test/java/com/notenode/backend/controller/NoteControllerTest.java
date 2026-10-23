@@ -24,6 +24,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
+import com.notenode.backend.exception.TreeHasNoRootException;
 import com.notenode.backend.model.Note;
 import com.notenode.backend.service.NoteService;
 
@@ -144,13 +145,16 @@ class NoteControllerTest {
     }
 
     /**
-     * NEW at P5.8 commit 4, and it pins an UNANSWERED ASK rather than a decision: content has NO maximum and
-     * parentNotenodeId stays optional, because the rung's item 3 was answered for title and name only ("255 ok"). A
-     * 100 000-character content is still written and a body with no parent key is still legal - today's shipped
-     * behaviour, pinned so the next session can see it is an open question, not an oversight.
+     * NEW at P5.8 commit 4, RE-POINTED at P5.14 commit 2. The CONTENT half is still an unanswered ask and still
+     * pinned: content has no maximum and a 100 000-character body is still written through (measured on this file's
+     * own tree in logs/p5_f135_c2_gate6.txt). The PARENT half changed meaning: the ask was ANSWERED by the user's protected-root
+     * ruling (logs/p5_f112_answer_d30_ruling.txt), and what is pinned here is the part the ruling did NOT change -
+     * the REQUEST SHAPE. A body with no parent key is still accepted with 200 and the controller still hands a null
+     * parent to the service; filing that note on the tree's root is NoteService's job, pinned in NoteServiceTest, and
+     * nothing about what the shipped SPA posts today starts failing.
      */
     @Test
-    void postNotesStillAcceptsUnboundedContentAndAnAbsentParentBecauseThatAskIsUnanswered() throws Exception {
+    void postNotesStillAcceptsUnboundedContentAndABodyWithNoParentKey() throws Exception {
         NoteService service = mock(NoteService.class);
         when(service.saveNote(any(Note.class))).thenAnswer(invocation -> invocation.getArgument(0));
         ArgumentCaptor<Note> captured = ArgumentCaptor.forClass(Note.class);
@@ -163,7 +167,28 @@ class NoteControllerTest {
         assertEquals(100000, captured.getValue().getContent().length(),
                 "content is still unbounded - the content max is an ASK, not a ruling");
         assertNull(captured.getValue().getParentNotenodeId(),
-                "an absent parent is still legal - parent_notenode_id is nullable and @NotNull parent is an ASK, not a ruling");
+                "the body may still omit a parent: the request shape is untouched, the re-homing happens in the service");
+    }
+
+    /**
+     * NEW at P5.14 commit 2: a tree with no active root refuses a parentless note with 409 and this path's String
+     * body, and nothing is saved. In THIS harness the body is the exception's own text; what Boot writes for a real
+     * request is a browser fact and only the user can answer it (G46), same rule as the 400 body this phase already
+     * carries.
+     */
+    @Test
+    void createNoteRefusesWithA409WhenTheTreeHasNoRootToFillAParentWith() throws Exception {
+        NoteService service = mock(NoteService.class);
+        when(service.saveNote(any(Note.class))).thenThrow(new TreeHasNoRootException(
+                "No active root node exists to file this note under, so it cannot be created."));
+
+        mvcWith(service).perform(post(CREATE_URI).contentType("application/json")
+                        .content("{\"title\":\"orphan at heart\"}"))
+                .andExpect(status().isConflict())
+                .andExpect(content().string(
+                        "No active root node exists to file this note under, so it cannot be created."));
+
+        verify(service).saveNote(any(Note.class));
     }
 
     /** The response the create path writes: the saved entity, keys alphabetical (Jackson 3, gotcha G21). */

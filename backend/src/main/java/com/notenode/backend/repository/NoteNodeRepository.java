@@ -38,6 +38,15 @@ public interface NoteNodeRepository extends JpaRepository<NoteNode, UUID> {
     @Query("SELECT COUNT(n) FROM NoteNode n WHERE n.parentId IS NULL AND n.active = TRUE")
     long countActiveRoots();
 
+    /**
+     * NEW at P5.14 commit 2 (THE NOTE HALF OF THE PROTECTED ROOT). THE ROOTS A PARENTLESS NOTE CAN BE FILED ONTO:
+     * the ACTIVE roots, oldest first (create_date ASC), so the answer is the original top of the tree and it is
+     * deterministic when more than one root exists. "Root" is again spelled as data - parent_id IS NULL AND
+     * active = TRUE - and no uuid is written anywhere.
+     */
+    @Query("SELECT n FROM NoteNode n WHERE n.parentId IS NULL AND n.active = TRUE ORDER BY n.createDate ASC")
+    List<NoteNode> findActiveRootsByCreateDate();
+
     // Insert Method (uses JpaRepository's save method)
     @Override
     NoteNode save(NoteNode noteNode); // This is used to insert a new NoteNode or update an existing one.

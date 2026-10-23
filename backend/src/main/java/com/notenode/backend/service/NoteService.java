@@ -12,6 +12,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 
+import com.notenode.backend.exception.TreeHasNoRootException;
 import com.notenode.backend.model.Note;
 import com.notenode.backend.model.NoteNode;
 import com.notenode.backend.repository.NoteNodeRepository;
@@ -47,8 +48,53 @@ public class NoteService {
     }
 
     
+    /**
+     * Saves a note.
+     *
+     * P5.14 commit 2 (THE NOTE HALF OF THE PROTECTED ROOT, logs/p5_f112_answer_d30_ruling.txt, the user's own ruling
+     * "we force always to have a least a root" ... "Ok let's do this then right now"). A note whose body carried no
+     * parent is FILED ON THE TREE'S ROOT instead of being written with a NULL parent. That is the whole candidate:
+     * D-30 was found because a live note with parent_notenode_id NULL could not be listed by any request the shipped
+     * app makes - GET /notes/parent/{uuid} takes a uuid, so a NULL parent is unreachable - and the fix that does not
+     * rot is the one that makes the unreachable row impossible to create.
+     *
+     * WHY HERE AND NOT IN THE CONTROLLER: this is the one method every note write goes through (the editor save and
+     * the new-note dialog both land here), so the rule is written once. The request shape is NOT changed by it - a
+     * body with no parent key is still accepted with 200, which is what NoteControllerTest pins - so nothing the SPA
+     * sends today starts failing.
+     *
+     * WHICH ROOT, spelled so it is not a guess: the ACTIVE root with the EARLIEST create_date
+     * (NoteNodeRepository.findActiveRootsByCreateDate). Deterministic when several roots exist, and data-driven like
+     * the node guard - when P5.1 adds owner_id, "the owner's oldest root" is the same query with one more predicate.
+     *
+     * THE ONE CASE THIS CANNOT FILE: a tree with NO active root. It is the state the delete guard at commit 1 exists
+     * to prevent, it is not reachable through the shipped endpoints today, and it is answered as a refusal rather
+     * than a silent orphan - writing parent NULL again is exactly the defect this rung closes.
+     *
+     * WHAT THIS METHOD STILL DOES NOT DO, recorded rather than assumed: it does not check that a parent the caller
+     * DID name exists. A body carrying parentNotenodeId of a node that is not in the database still writes a dangling
+     * row (measured today: ZERO dangling notes and ZERO dangling nodes, logs/p5_f123_data_before_notes.tsv and
+     * logs/p5_f122_data_before_nodes.tsv). Closing that is a second behaviour and its own commit, not a passenger on
+     * this one (D18).
+     *
+     * @param toSave the note to save
+     * @return the saved note, its parent filled if the body did not carry one
+     * @throws TreeHasNoRootException if a parentless note cannot be filed because no active root exists
+     */
     @Transactional
     public Note saveNote(Note toSave) {
+        if (toSave.getParentNotenodeId() == null) {
+            List<NoteNode> roots = noteNodeRepository.findActiveRootsByCreateDate();
+            if (roots.isEmpty()) {
+                LOGGER.warn("Note has no parent and the tree has no active root. Refusing to write an orphan.");
+                throw new TreeHasNoRootException(
+                        "No active root node exists to file this note under, so it cannot be created.");
+            }
+            NoteNode root = roots.get(0);
+            LOGGER.debug("Note has no parent: filing it on root node {}", root.getId());
+            toSave.setParentNotenodeId(root.getId());
+        }
+
         return noteRepository.save(toSave);
     }
 
