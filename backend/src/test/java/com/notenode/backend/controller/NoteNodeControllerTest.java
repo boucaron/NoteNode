@@ -23,6 +23,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
+import com.notenode.backend.exception.RootNodeUndeletableException;
 import com.notenode.backend.model.NoteNode;
 import com.notenode.backend.service.NoteNodeService;
 
@@ -186,5 +187,24 @@ class NoteNodeControllerTest {
                 .andExpect(status().isNotFound())
                 .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.content()
                         .string("Node with ID " + unknown + " not found."));
+    }
+
+    /**
+     * NEW at P5.14 (THE PROTECTED ROOT, the user's ruling "we force always to have a least a root ... a root node
+     * that cannot be deleted"). The refusal is a THIRD channel next to the two pinned above: 409 with this path's own
+     * String-body shape, NOT the 404 above - a node the database has must not be reported as missing. The mock throws
+     * what the real service throws; the service's own side of the rule is pinned in NoteNodeServiceTest.
+     */
+    @Test
+    void deleteRefusesTheLastRootWithA409AndSaysWhyInBody() throws Exception {
+        UUID rootId = UUID.fromString("dddddddd-dddd-dddd-dddd-dddddddddddd");
+        NoteNodeService service = mock(NoteNodeService.class);
+        when(service.deleteNodeById(rootId)).thenThrow(new RootNodeUndeletableException(
+                "Node with ID " + rootId + " is the last root of the tree and cannot be deleted."));
+
+        mvcWith(service).perform(delete("/notenodes/" + rootId))
+                .andExpect(status().isConflict())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.content()
+                        .string("Node with ID " + rootId + " is the last root of the tree and cannot be deleted."));
     }
 }

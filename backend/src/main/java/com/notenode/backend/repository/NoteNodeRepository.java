@@ -29,6 +29,15 @@ public interface NoteNodeRepository extends JpaRepository<NoteNode, UUID> {
     "ORDER BY create_date DESC", nativeQuery = true)
     List<NoteNode> findAllActiveNodesSortedByCreateDate();
 
+    /**
+     * NEW at P5.14 (the protected-root ruling). "Root" is spelled here as data, never as a constant: parent_id IS
+     * NULL and active = TRUE - the same condition the recursive tree query above already starts from
+     * (findAllActiveNodesSortedByCreateDate's anchor row). Counting active roots is what makes "the last one cannot
+     * be deleted" a queryable rule instead of a hardcoded uuid.
+     */
+    @Query("SELECT COUNT(n) FROM NoteNode n WHERE n.parentId IS NULL AND n.active = TRUE")
+    long countActiveRoots();
+
     // Insert Method (uses JpaRepository's save method)
     @Override
     NoteNode save(NoteNode noteNode); // This is used to insert a new NoteNode or update an existing one.

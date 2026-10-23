@@ -11,6 +11,7 @@ import java.util.UUID;
 
 import com.notenode.backend.dto.NodeWriteRequest;
 import com.notenode.backend.dto.RenameRequest;
+import com.notenode.backend.exception.RootNodeUndeletableException;
 import com.notenode.backend.model.NoteNode;
 import com.notenode.backend.service.NoteNodeService;
 
@@ -82,6 +83,14 @@ public class NoteNodeController {
     }
 
 
+    /**
+     * P5.14 (THE PROTECTED ROOT): the LAST active root answers 409 with this method's own String-body shape, because
+     * NoteNodeService now throws RootNodeUndeletableException instead of returning false - returning false here would
+     * have answered 404 "not found" for a node the database has, which is a lie about data (see the service's header).
+     * 409 and not 400: nothing about the request is malformed, the request conflicts with the state of the tree.
+     * Every other error shape on this path (404, 400 Invalid UUID format) is unchanged by this method, and P5.9's one
+     * ProblemDetail is what folds all of them together.
+     */
     @DeleteMapping("/{nodeId}")
     public ResponseEntity<?> deleteNodeById(@PathVariable String nodeId) {
         LOGGER.info("Request received to delete node with ID: {}", nodeId);
@@ -95,6 +104,9 @@ public class NoteNodeController {
                 return ResponseEntity.status(HttpStatus.NOT_FOUND)
                         .body("Node with ID " + nodeId + " not found.");
             }
+        } catch (RootNodeUndeletableException e) {
+            LOGGER.warn("Deletion refused for the last root: {}", nodeId);
+            return ResponseEntity.status(HttpStatus.CONFLICT).body(e.getMessage());
         } catch (IllegalArgumentException e) {
             LOGGER.error("Invalid UUID format: {}", nodeId);
             return ResponseEntity.badRequest().body("Invalid UUID format: " + nodeId);

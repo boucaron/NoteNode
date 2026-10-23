@@ -12,6 +12,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 
+import com.notenode.backend.exception.RootNodeUndeletableException;
 import com.notenode.backend.model.NoteNode;
 import com.notenode.backend.repository.NoteNodeRepository;
 
@@ -75,8 +76,21 @@ public class NoteNodeService {
      /**
      * Deletes a node by its ID.
      *
+     * P5.14 (THE PROTECTED ROOT, logs/p5_f112_answer_d30_ruling.txt): a root - a node whose parent is NULL and whose
+     * active is TRUE - cannot be deleted while it is the LAST active root left. That is the whole point of the ruling:
+     * every note hangs somewhere under a root, so a dataset with no root is a dataset whose notes cannot be listed at
+     * all, and a hard delete here is not gentle - note.parent_notenode_id carries ON DELETE CASCADE
+     * (setup/sql/createSchema.SQL:524) and notenode.parent_id cascades too (:542), so deleting a node today takes its
+     * notes and its whole subtree with it whatever the active flag said. Changing those cascades is P5.3's decision
+     * (trash + restore), not this rung's; what this rung does is make the top of the tree undeletable.
+     *
+     * The rule protects the LAST root, not every root: if a second active root exists, this one is deletable, so a
+     * mistaken top-level node is not permanently stuck. Non-root nodes are untouched by this commit.
+     *
      * @param nodeId the ID of the node to delete
-     * @return true if the node was deleted, false if the node was not found
+     * @return true if the node was deleted
+     * @throws RootNodeUndeletableException if the node is the last active root (NOT a false return: false already
+     *         means "no such node" and the controller answers 404 with it - a refusal must not be dressed as absence)
      */
     @Transactional
     public boolean deleteNodeById(UUID nodeId) {
@@ -87,9 +101,20 @@ public class NoteNodeService {
                 return false;
             }
 
+            NoteNode node = existingNode.get();
+            if (node.getParentId() == null && noteNodeRepository.countActiveRoots() <= 1) {
+                LOGGER.warn("Node with ID {} is the last active root of the tree. Deletion refused.", nodeId);
+                throw new RootNodeUndeletableException(
+                        "Node with ID " + nodeId + " is the last root of the tree and cannot be deleted.");
+            }
+
             noteNodeRepository.deleteById(nodeId);
             LOGGER.debug("Successfully deleted node with ID {}", nodeId);
             return true;
+        } catch (RootNodeUndeletableException e) {
+            // Deliberately re-thrown, not swallowed: the catch below answers "something went wrong" with false, which
+            // would reach the controller as a 404 for a node that exists. The refusal is the answer, not an error.
+            throw e;
         } catch (Exception e) {
             LOGGER.error("An error occurred while deleting node with ID {}: {}", nodeId, e.getMessage());
             return false;
