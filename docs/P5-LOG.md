@@ -131,7 +131,9 @@ this writing started or stopped a dev server, and a browser pass cannot be walke
 | **`P5.8` commit 5 - THE SPA HALF (5B)** | `737c16e` | gates taken TWICE before the commit and TWICE after it, all five exit 0 (`logs/p5_f44_precommit_*`, `logs/p5_f46_precommit2_*`, `logs/p5_f48_postcommit_*`, `logs/p5_f50_postcommit2_*`, exits collected `logs/p5_f50_exits.txt`) = 29 files / **548** tests (547 -> 548, +1 `it`, none dropped); **gate 6 exit 0, 32 tests** before (`logs/p5_f47_*`) and after (`logs/p5_f51_*`) | **OWES A CHAIN LINK AND OWES IT BOTH WAYS** (it changes a bundled file, G44 does not apply): the tree put back to `4f47cba` re-builds `998fecc4...` **EXACTLY** from the committed tree (`git diff --name-only 4f47cba` empty first, `logs/p5_f49_ab_build_without.txt` / `logs/p5_f49_ab_tip_without.txt`), the committed tree builds `f5241a11...` TWICE (`logs/p5_f48_disttip_build1.txt`, `logs/p5_f50_disttip.txt` = determinism) - see sec 2 | The four **LEAF** dialogs - `features/note/NewNoteDialog.vue`, `features/note/RenameNoteDialog.vue`, `features/node/NewNodeDialog.vue`, `features/node/RenameNodeDialog.vue` - each put `maxlength="255"` on their ONE `q-input` with a 2-line comment naming where 255 comes from; `BrowseDialogs.test.ts` gains a **FIFTH describe** (line 541, 4 new `?raw` imports, `MAX_LENGTH_ATTR` built from pieces G50/G36, one `it`, 3 assertion sites x 4 files = 12 runtime assertions: the attribute once per whole file, once per `<template>`, and exactly one `<q-input` per template). 5 paths, 60 insertions / 5 deletions, **0 added lines carrying non-ascii**. **THE OTHER HALF OF 5B IS NOT CLAIMED: the blank check ALREADY SHIPS** - `useNoteNewAndDeleteDialogs.ts:72`, `useNoteRenameAndMoveDialogs.ts:89`, `useNewNodeDialog.ts:68`, `useNodeRenameAndDeleteDialogs.ts:80` all alert, and `RenameNodeDialog.vue:61` (+ `:63` `if (!value) { return; }`) returns **SILENTLY** with the dialog left OPEN - a shipped quirk RECORDED, not fixed. **NO PIN HAD TO BE RE-POINTED, MEASURED**: with the four dialogs changed and `BrowseDialogs.test.ts` back at its committed version, `npm test` answers 0 with 29 files / 547 tests (`logs/p5_f45_nopin_test.txt`); the file was then restored byte-identically (`cmp` exit 0, sha256 `362f0333...`). 255 is the column's number and commit 4's annotation, not an invention; the two rename caps follow commit 4's rename DTOs |
 | **`P5.8` capture pair** | `5fb1905` | gates re-taken after it too, all five exit 0 + gate 6 exit 0 / 32 tests (`logs/p5_f56_paircommit_*`, `logs/p5_f56_exits.txt`, `logs/p5_f57_gate6_paircommit.txt`); dist tip MEASURED UNCHANGED at `f5241a11...` (`logs/p5_f56_disttip.txt`, manifest 7/7 OK) so this commit claims NO chain link (G44) | `docs/baseline/auth-shapes-20261023-p5.8-bearer.txt` (36 lines) + `docs/baseline/smoke-20261023-p5.8-anonymous.txt` (13 lines) | Read against the `P5.0` pair with `git diff --no-index` (G55): **BOTH halves exit 1 with exactly ONE hunk** (`grep -c '^@@'` = 1 on each saved diff), `@@ -1,4 +1,4 @@`, the header line only (`logs/p5_f54_pair_smoke_diff.txt`, `logs/p5_f55_pair_shapes_diff.txt`). **NO probe moved, NOTHING on this rung is DATA** (G27 / G56) - every probe in the pair is a GET and all 11 shape lines match on both sides in code / byte length / canonical hash. Both protected fixtures re-proved byte-identical: `/notes/parent/c0b38e2c...` **217 B / `219af245476f2fe0`**, `/notesHistory/dba2c8c7...` **963 B / `3333fe863490ae5d`**. **WHICH CODE TREE IT REFLECTS, SAID HERE SO NO ONE MISREADS IT**: 14844 was never restarted, so it still serves the classes it loaded before `P5.8` existed - the pair proves the SHIPPED shapes are unchanged and does **NOT** show the new 400; if the pair must reflect the rung's own code it is re-taken after the restart (owed, written in sec 4). The one non-ascii line this commit adds is `scripts/smoke.sh`'s own header line in the smoke file (two U+2014, `LC_ALL=C grep -c` answers 1 on it and 1 on the `p5.0` file too); the shapes file answers 0 |
 | **`P5.8` BROWSER half - ANSWERED AS ONE BATCH, items 1-9; two residues named** | no commit: only the user answers a browser check (G46) | n/a (no code changed) | the rung's pair `5fb1905` stands behind it | `logs/p5_f38_browser_ask_p58.txt` (60 lines, ASCII 0, 11 numbered items) was written **BEFORE** the code it walks, as the rule requires: 1 blank new-note title, 2 spaces-only title, 3 a pasted 255-plus title, 4 rename-note blank + long, 5 new-node blank / spaces / long, 6 rename-node blank / long, 7 the no-regression walk (create, save content, rename, move, delete), 8 the History date cell's exact text, 9 a clean console, 10 only AFTER the restart (normal writes + any new message), 11 OPTIONAL `curl` of a blank-title `POST /notes` after the restart. It says plainly that nothing here claims the 400 works in the shipped app until 14844 restarts. **THE ANSWER ARRIVED THE SAME DAY AS ONE BATCH, verbatim `"A. Browser pass ok"` (`logs/p5_f67_answers_20261023b.txt`): one sentence, so it counts per the batch rule and items 1-9 stand answered together.** WHAT THE BATCH CANNOT ANSWER, written as a hole rather than smoothed: **item 8 asked for the exact text of the History date cell and "ok" is not that text** (re-asked as one line in `logs/p5_f69_ask_followup.txt` item 6), and **items 10-11 were NOT WALKABLE** because backend 14844 has still not been restarted - so the shipped-backend half of this rung still has no browser witness, and nothing in this record claims the 400 works in the shipped app |
-| **`P5.8` THE RESTART, AND THE PAIR RE-TAKEN AGAINST THE RUNG'S OWN CODE** | `86dab44` (the two new baseline files ONLY: `docs/baseline/auth-shapes-20261023-p5.8restart-bearer.txt` 36 lines + `docs/baseline/smoke-20261023-p5.8restart-anonymous.txt` 13 lines) | gates re-taken after it, all five exit 0 (`logs/p5_f94..p5_f98_pairrestart_*`) = 29 files / **548** tests, lint 39 B; **gate 6 exit 0, 32 tests** (`logs/p5_f99_gate6_pairrestart.txt`); dist tip MEASURED UNCHANGED at `f5241a11...` (`logs/p5_f100_disttip.txt`, manifest `logs/dist_manifest_p5_f96_paircommit.txt` re-checked 7/7 OK with `sha256sum -c` FROM the directory holding `dist/`, `logs/p5_f101_sha256c.txt`) so this commit claims NO chain link (G44) | the re-taken pair named above, read against the rung's own `5fb1905` pair with `git diff --no-index` (G55) | **THE PROCESS CHAIN IS BROKEN, ON THE USER'S WORD, AND IT IS NAMED:** pid **14844** (`StartTime 22/10/2026 14:32:41`, the process that had served since before P5 existed) -> `scripts/stack.sh stop backend` (its own name guard confirmed the pid on 8085 is `java.exe` before killing it, G3) -> `./mvnw -o -DskipTests test-compile` exit 0 which **recompiled NOTHING** (every `.class` timestamp stayed at 13:52, matching the newest main source at 13:52 - that is the measurement that the compiled classes already matched the committed sources) -> `scripts/stack.sh start backend` -> pid **31612** (`StartTime 23/10/2026 16:22:51`, "Started CoreApplication in 3.518 seconds", same `spring-boot:run` launcher shape as before, `logs/p5_f82` / `p5_f83` / `p5_f84` / `p5_f85` / `p5_f92`). **NO `clean` was run at any point.** `vite` moved **again**, 10004 -> **716**, between the two stack readings (`logs/p5_f81` vs `logs/p5_f86`) - the user restarted their own dev server; postgres 7460 / minio 3916 / keycloak 17300 / :8080 foreign 22804 untouched. **WHAT THE NEW PROCESS IS PROVEN TO CARRY, WITHOUT A SINGLE WRITE:** `javap` over the compiled DTO shows `Ljakarta/validation/constraints/NotBlank;` and `Ljakarta/validation/constraints/Size;` in the class file (`logs/p5_f91`), and the new process' own argfile opens with `backend/target/classes` and carries `spring-boot-validation 4.1.1`, `hibernate-validator 9.1.3.Final`, `jakarta.validation-api 3.1.1` (the greps and their own exits are in `logs/p5_f85`). **THE PAIR: BOTH HALVES EXIT 1 WITH EXACTLY ONE HUNK, `@@ -1,4 +1,4 @@`, THE HEADER LINE ONLY** (the shapes header carries the new label, the smoke header the run timestamp; `logs/p5_f89` / `logs/p5_f90`, `grep -c '^@@'` = 1 on each), 36 shape lines and 13 smoke lines both sides, **NO probe moved, NOTHING here is DATA** (G27 / G56), fixtures re-proved byte-identical: `/notes/parent/c0b38e2c...` **200 / 217 B / `219af245476f2fe0`**, `/notesHistory/dba2c8c7...` **200 / 963 B / `3333fe863490ae5d`**. So the hole sec 4b used to name - "the pair reflects the pre-rung process" - is CLOSED, and the restart moved nothing on the read side. |
+| **`P5.8` THE RESTART, AND THE PAIR RE-TAKEN AGAINST THE RUNG'S OWN CODE** | `86dab44` (the two new baseline files ONLY: `docs/baseline/auth-shapes-20261023-p5.8restart-bearer.txt` 36 lines + `docs/baseline/smoke-20261023-p5.8restart-anonymous.txt` 13 lines) | gates re-taken after it, all five exit 0 (`logs/p5_f94..p5_f98_pairrestart_*`) = 29 files / **548** tests, lint 39 B; **gate 6 exit 0, 32 tests** (`logs/p5_f99_gate6_pairrestart.txt`); dist tip MEASURED UNCHANGED at `f5241a11...` (`logs/p5_f100_disttip.txt`, manifest `logs/dist_manifest_p5_f96_paircommit.txt` re-checked 7/7 OK with `sha256sum -c` FROM the directory holding `dist/`, `logs/p5_f101_sha256c.txt`) so this commit claims NO chain link (G44) | the re-taken pair named above, read against the rung's own `5fb1905` pair with `git diff --no-index` (G55) | **THE PROCESS CHAIN IS BROKEN, ON THE USER'S WORD, AND IT IS NAMED:** pid **14844** (`StartTime 22/10/2026 14:32:41`, the process that had served since before P5 existed) -> `scripts/stack.sh stop backend` (its own name guard confirmed the pid on 8085 is `java.exe` before killing it, G3) -> `./mvnw -o -DskipTests test-compile` exit 0 which **recompiled NOTHING** (every `.class` timestamp stayed at 13:52, matching the newest main source at 13:52 - that is the measurement that the compiled classes already matched the committed sources) -> `scripts/stack.sh start backend` -> pid **31612** (`StartTime 23/10/2026 16:22:51`, "Started CoreApplication in 3.518 seconds", same `spring-boot:run` launcher shape as before, `logs/p5_f82` / `p5_f83` / `p5_f84` / `p5_f85` / `p5_f92`). **NO `clean` was run at any point.** `vite` moved **again**, 10004 -> **716**, between the two stack readings (`logs/p5_f81` vs `logs/p5_f86`) - the user restarted their own dev server; postgres 7460 / minio 3916 / keycloak 17300 / :8080 foreign 22804 untouched. **WHAT THE NEW PROCESS IS PROVEN TO CARRY, WITHOUT A SINGLE WRITE:** `javap` over the compiled DTO shows `Ljakarta/validation/constraints/NotBlank;` and `Ljakarta/validation/constraints/Size;` in the class file (`logs/p5_f91`), and the new process' own argfile opens with `backend/target/classes` and carries `spring-boot-validation 4.1.1`, `hibernate-validator 9.1.3.Final`, `jakarta.validation-api 3.1.1` (the greps and their own exits are in `logs/p5_f85`). **THE PAIR: BOTH HALVES EXIT 1 WITH EXACTLY ONE HUNK, `@@ -1,4 +1,4 @@`, THE HEADER LINE ONLY** (the shapes header carries the new label, the smoke header the run timestamp; `logs/p5_f89` / `logs/p5_f90`, `grep -c '^@@'` = 1 on each), 36 shape lines and 13 smoke lines both sides, **NO probe moved, NOTHING here is DATA** (G27 / G56), fixtures re-proved byte-identical: `/notes/parent/c0b38e2c...` **200 / 217 B / `219af245476f2fe0`**, `/notesHistory/dba2c8c7...` **200 / 963 B / `3333fe863490ae5d`**. So the hole sec 4b used to name - "the pair reflects the pre-rung process" - is CLOSED, and the restart moved nothing on the read side. || **`P5.14` RUNG CLOSED (candidate `D-30`, THE PROTECTED ROOT) - on code, applied SQL, THREE capture pairs, the restart, the browser batch and this record** | five code commits + one applied migration (`606e77e` `e0d2d06` `ac385ea` `a1ba6f7` `9fc08e2`), three `test(baseline)` pairs (`0746643`, `205a41d`, `ecc77b4`), and the docs closes (`1556646`, `a13d2c1`, `88bd648`, `2153c54`, this one) | 0 / 0 / 0 / 0 / 0 after EVERY one of them, plus gate 6 `./mvnw -o test` exit 0: 30 test files / **557** frontend tests and **42** backend tests on every committed tree since `9fc08e2` (`logs/p5_f206..p5_f209` + `logs/p5_f205`; `logs/p5_f241..p5_f246` collected `logs/p5_f249`; `logs/p5_f267..p5_f274` collected `logs/p5_f275`; `logs/p5_f364..p5_f368` + `logs/p5_f369` collected `logs/p5_f372`); the dist chain MOVED TWICE by commits 4 and 5 (sec 2c) and measures UNCHANGED at `0657c6d9...` on every commit after them, so none of those claims a link (G44) | THREE pairs, each read with `git diff --no-index` (G55): `0746643` = sec 4c-1 (2 probes moved, proved as the migration's DATA), `205a41d` = sec 4c-2 (no probe moved: the restart moved nothing), `ecc77b4` = sec 4c-3 (2 probes moved, proved as THE USER'S WALK's DATA) | The invariant the user proposed, had CHECKED against their own guess and then ADOPTED: a tree always has at least one root, the LAST ACTIVE ROOT cannot be deleted (409), a note can never again be written with a NULL parent (it is filed on the OLDEST ACTIVE ROOT), the SPA can neither refuse a root note nor delete the last root (`src/features/tree/rootRules.ts`), and the one live orphan `05def414` "RootNote" was filed on the root by `setup/sql/p5_14_fileOrphanNotesUnderTheRoot.SQL`, written first and applied second. Backend harness 26 -> 32 -> 38 -> **42**; frontend 547 -> 548 -> **557** across 30 files. **THE RUNG IS CLOSED AS A RUNG; THE CANDIDATE IS NOT - closing `D-30` is the user's call alone** (the D-14 precedent), and so are the letter `A / B / C / D` for `D-31` / `F10`, the ruling on `F11`, the 409's verbatim body and `P5.8` item 8's exact date-cell text. The per-commit detail stays in sec 4c, where it was written |
+| **`P5.14` BROWSER half - ANSWERED AS ONE BATCH, two text residues named** | no commit: only the user answers a browser check (G46) | n/a (no code changed) | the rung's pairs `0746643` and `205a41d` stand behind it, and the post-walk pair `ecc77b4` carries the walk's writes | `logs/p5_f113_browser_ask_p514.txt` (8 items, written BEFORE the code it walks, re-asked unchanged in `logs/p5_f300_browser_ask_p514_reask.txt`) answered by the user's own words **"All the browser tests are ok"** (verbatim in `logs/p5_f330_answer_browser_batch_p514.txt`), counted as ONE batch over all 8 items AND over `P5.8`'s owed items 10-11: `RootNote` appears under the root node (the migration's only browser witness), a note created with NOTHING selected lands on the root, the root's Delete affordance is gone and Rename remains, an ordinary node is still deletable, move-to-the-root leaves tree and table agreeing, the direct DELETE on the root is refused, the no-regression walk behaved, the console stayed clean. Items 1-5 / 7-8 needed the user's own dev server (vite measured DOWN in the three readings before that turn, UP since as pid 21468, started by the user) and a fresh login after the restart. **WHAT THE BATCH COULD NOT PUT IN THE RECORD: the 409's STATUS LINE AND BODY VERBATIM** - `P5.9` therefore still has no quoted body for `DELETE /notenodes/{id}` - and `P5.8` item 8's exact History date-cell text. Item 2's write IS visible in the data (`ecc77b4`, sec 4c-3), the first time in this phase a browser batch is corroborated by a moved probe |
+| **`P5.14` THIRD capture pair, taken AFTER the user's walk** | `ecc77b4` - two baseline files ONLY: `docs/baseline/auth-shapes-20261023-p5.14close.txt` 36 lines / 1958 B + `docs/baseline/smoke-20261023-p5.14close-anonymous.txt` 13 lines / 492 B (`git diff --numstat` 36 and 13 added, 0 removed, read rather than recounted) | gates re-taken AFTER it with NO pipes: 0 / 0 errors 0 warnings (output 39 B = the npm header) / 0 / 0 / 0 = 30 files / **557** tests (`logs/p5_f364..p5_f368`) + gate 6 exit 0 = **42** tests, BUILD SUCCESS (`logs/p5_f369`); dist tip re-read FROM `frontend/notenode-app` UNCHANGED at `0657c6d9...` (`logs/p5_f370`, manifest `logs/dist_manifest_p5_f370_pairland.txt` re-checked **7/7 OK** with `sha256sum -c` FROM the directory holding `dist/`, `logs/p5_f371`), so NO chain link and NO A/B (G44) | the pair named above, read against the rung's own `205a41d` halves with `git diff --no-index` (G55, `logs/p5_f357_pair_close_shapes_diff.txt`, `logs/p5_f358_pair_close_smoke_diff.txt`, counts `logs/p5_f359_pair_close_counts.txt`) | THE RUNG'S FIRST WALK-DATA PAIR: smoke half exit **1** with ONE hunk `@@ -1,4 +1,4 @@` (13 / 13 lines, all eleven statuses 401 on both sides); shapes half exit **1** with TWO hunks (`@@ -1,4 +1,4 @@` + `@@ -8,13 +8,13 @@`, 36 / 36 lines), 9 of 11 probes byte-identical, **2 moved** - `/notes/parent/c0b38e2c...` **418 B / `be10e700bc5c2da0` -> 611 B / `24c27c4a4a2e5aec`** and `/notes/sorted` **2166 B / `0a9e9f961a99283d` -> 2358 B / `e9b8c6063fa670e6`**, row ids 9 -> 10 with EXACTLY one added and none removed. Both moves are PROVED off SAVED bodies (sec 4c-3, `logs/p5_f360_pair_close_data_proof.txt`): the parent side is reconstructed BYTE FOR BYTE (418 + 1 comma + the new 192 B row = the saved 611 B body, and the reconstruction re-hashes to the pair's own hash), the sorted side is proved as ROW-SUM arithmetic (10 rows summing 2347 B + 9 commas + 2 brackets = 2358; the 9 pre-walk rows 2156 B + 8 commas + 2 brackets = **2166**, the pair's own number, once the ONE character note `1f5c5d2c`'s own history shows it lost is restored). Protected fixtures re-proved: 963 B / `3333fe863490ae5d` at 3 rows, 970 B / `9f4bc70fca0b73d0`, 916 B / `72378ef136a926df` |
 
 ## 2. The dist chain this phase has so far (measured, not assumed, G42 / G41 / G51)
 
@@ -203,6 +205,14 @@ with `sha256sum -c` run FROM the directory holding `dist/`, never `sed`ed (`logs
 `0657c6d9...` unchanged (`logs/p5_f228_disttip.txt`, manifest `logs/dist_manifest_p5_f228_committed.txt` **7/7 OK**,
 `logs/p5_f229_sha256c.txt`) - a docs commit reaches no bundled file, so the `P5.14` docs close owes **no fifth link and
 no A/B of its own** (G44), exactly as the `P5.8` docs close owed none.
+
+**SIX MORE READINGS SINCE THAT THIRD ONE, AND THE TIP HAS NOT MOVED (G42 / G44):** `logs/p5_f247` (after the rung's first
+pair commit `0746643`), `logs/p5_f272` (after the re-taken pair `205a41d`), `logs/p5_f310` / `logs/p5_f324` / `logs/p5_f351`
+(the three docs closes of this record) and `logs/p5_f370_pairland_disttip.txt` (after the rung's THIRD pair `ecc77b4`,
+manifest `logs/dist_manifest_p5_f370_pairland.txt` re-checked **7/7 OK** with `sha256sum -c` FROM the directory holding
+`dist/`, `logs/p5_f371_pairland_sha256c.txt`). Every one of them answers `0657c6d9...` with 7 assets, `index-CTOmdw7T.js`
+779 034 B and `index-CTEbnBAw.css` 256 590 B: **no docs commit, no capture pair, no test file and no process restart
+claims a link, and this section stays the chain's only home.**
 
 ## 3. What this phase's own writing got WRONG, named rather than smoothed over
 
@@ -408,13 +418,18 @@ The `check` half is `logs/p5_f68_rootitems_measurement.txt`; the `fix` half is N
   exists only on the service, spelled differently. It is a comment that lies about code (the G36 / G50 family) and it belongs
   to whichever rung next touches that file.
 
-* **`P5.1 - P5.13` are UNSTARTED except rung `P5.8`**, which is closed on its code, its pair taken twice, its record, its
-  browser batch and its restart (sec 1, sec 2, sec 4b), and
+* **`P5.1 - P5.13` are UNSTARTED except rungs `P5.8` and `P5.14`**, both closed on their code, their pairs, their records,
+  their browser batches and their restart (sec 1, sec 2, sec 4b; `P5.14` in sec 1 and sec 4c), and
   which of the remaining rungs can run at all is tabled in `P5-PLAN.md` sec C. **And one thing the user opened is in
   `MASTER_PLAN` sec 9 NOT AT ALL: candidate `D-30` / finding `F9`, "show root items"** - `check` DONE
-  (`logs/p5_f68_rootitems_measurement.txt`, a live NULL-parent note the SPA cannot list, sec 3c), `fix` NOT WRITTEN
-  because its shape is the user's and is asked (`logs/p5_f69_ask_followup.txt` item 2). Until it is answered the adopted
-  13-position order stands unchanged and `P5.12` remains next. **`MASTER_PLAN` sec 9 cannot be signed off while the
+  (`logs/p5_f68_rootitems_measurement.txt`, a live NULL-parent note the SPA cannot list, sec 3c), **and its `fix` WAS
+  WRITTEN - as rung `P5.14`, five commits and one applied migration (sec 1, sec 4c), which is where the rung's own row
+  now says the record stands. **THIS SENTENCE IS WHERE IT WAS WRITTEN, BEFORE THE RULING CAME: it asked which of the three
+  holes the fix would close and the user answered with a model instead - the invariant "always at least one root, the last
+  root cannot be deleted" - so the hole is closed by making an unreachable note impossible, not by giving it a UI place
+  (`logs/p5_f112_answer_d30_ruling.txt`). What is still the user's is the CLOSING OF THE CANDIDATE itself (the D-14
+  precedent), not its fix. Until that word comes the adopted 13-position order stands unchanged and `P5.12` is the next
+  rung. **`MASTER_PLAN` sec 9 cannot be signed off while the
   `P5.2` Keycloak role mapping (**D6**), `P5.3`'s unasked purge question and the P6 Bearer dependency inside `P5.1` are
   unanswered** - the three that sec F names as what still gates the phase.
 * **No gotcha was issued in P5** (G1-G61 stands; whether the `P4.9-auditfix` process gap becomes G62 is still the user's
@@ -426,9 +441,13 @@ The `check` half is `logs/p5_f68_rootitems_measurement.txt`; the `fix` half is N
   and is not true now, and it is corrected here rather than deleted. **AND THE SECOND CORRECTION, from the same rung's
   close on the user's word: "no process started or restarted" STOPPED BEING TRUE at 16:22:51 on 2026-10-23** - backend
   14844 was stopped and 31612 started, in its own turn, told first, with a `JSESSIONID` dying with it and NO `clean` run
-  (sec 1's restart row). The rest of that list still holds: no SQL written or run against postgres 7460, nothing audited,
-  no `npm` install, no install script approved, `setup/dumps/` untouched, and the two protected rows read but never
-  written.
+  (sec 1's restart row). **AND THE THIRD CORRECTION, from rung `P5.14`: "no SQL written or run against postgres 7460"
+  STOPPED BEING TRUE at `ac385ea`** - `setup/sql/p5_14_fileOrphanNotesUnderTheRoot.SQL` was written into a `setup/sql/`
+  file FIRST and applied SECOND (`logs/p5_f150_sql_applied.txt`: 1 orphan before, `UPDATE 1`, 0 after, COMMIT, exit 0),
+  which is exactly the shape limit ask (i) was answered with; `ddl-auto: validate` untouched and Flyway still a `P6.1`
+  decision. The rest of that list still holds: nothing audited, no `npm` install, no install script approved,
+  `setup/dumps/` untouched, and the two protected rows read but never written - the SQL named them only as the TARGET of
+  a query.
 
 ## 4b. What rung `P5.8` does NOT close
 
@@ -464,30 +483,32 @@ The `check` half is `logs/p5_f68_rootitems_measurement.txt`; the `fix` half is N
 * **`P5.8` OWES NOTHING TO A PAIR OR A TAG IT HAS NOT PAID**, but it created one new obligation for later rungs: `P5.9` now
   has a real 400-with-empty-body to fold into the one `ProblemDetail`, and `P6.5` no longer has a harness to build.
 
-## 4c. RUNG `P5.14` (candidate `D-30`, THE PROTECTED ROOT) - **OPEN**: what is DONE and measured, and what is not closed
+## 4c. RUNG `P5.14` (candidate `D-30`, THE PROTECTED ROOT) - **RUNG CLOSED 2026-10-23**: its close row is in sec 1; this section is the rung's per-commit DETAIL and the list of what the rung does NOT close
 
 > The ruling is the user's, recorded verbatim in `logs/p5_f112_answer_d30_ruling.txt`: their four answers, the CHECK
 > they ordered (which came back FALSE - the SPA does **not** already pull every note: `grep -rn "notes/sorted"` over
 > `frontend/notenode-app/src`, non-test, answers ZERO), their model ("we force always to have a least a root ... a root
 > node that cannot be deleted") and their adoption of it ("Ok let's do this then right now"). It replaces "show root
-> notes" with an invariant, and it REVERSES the same user's own earlier "Allow null". This section is written while the
-> rung is OPEN, and its rows stay HERE rather than in sec 1, because sec 1 is where a CLOSED rung's rows go: five code
+> notes" with an invariant, and it REVERSES the same user's own earlier "Allow null". This section was written while the
+> rung was OPEN, and its per-commit rows stay HERE (they are the detail; the rung's CLOSE ROW is now in sec 1): five code
 > commits and one applied SQL migration are in, the pair is TAKEN, READ and COMMITTED (`0746643`, its reading is sec
 > 4c-1), the docs close landed (`1556646`), **THE RESTART IS DONE on the user's own word** ("Ok restart the backend
 > fully", backend `31612` -> `30112`), and the pair was RE-TAKEN against the rung's own code (`205a41d`, sec 4c-2).
-> **What is left of this rung is its BROWSER HALF and nothing else** (G46): the rung stays OPEN, and its rows stay here,
-> until the user answers `logs/p5_f113_browser_ask_p514.txt`. **THIS SENTENCE IS NOW BEHIND THE FACTS and is marked
+> ~~What is left of this rung is its BROWSER HALF and nothing else~~ (G46): this sentence said the rung stays OPEN until
+> the user answers `logs/p5_f113_browser_ask_p514.txt`. **IT IS BEHIND THE FACTS and is marked rather than retyped
 > here rather than retyped (G40): the BROWSER HALF IS ANSWERED, as ONE batch - the user's own words "All the browser
 > tests are ok", recorded verbatim in `logs/p5_f330_answer_browser_batch_p514.txt`, covering all 8 items of
 > `logs/p5_f113_browser_ask_p514.txt` (re-asked unchanged in `logs/p5_f300_browser_ask_p514_reask.txt`) and `P5.8`'s
 > items 10-11. Items 1, 2 and 3 got their FIRST positive browser witness (the migration's `RootNote` shows under the
 > root node; a note created with NOTHING selected lands on the root; the root's Delete affordance is gone and Rename
 > remains) - until that answer the 409 guard, the parent default and the SPA guard stood on MockMvc / unit tests only
-> (G45 / G46). WHAT THE RUNG IS OPEN ON NOW is record-keeping, not a browser: its POST-WALK CAPTURE PAIR is TAKEN and
-> READ and is still UNCOMMITTED (`docs/baseline/auth-shapes-20261023-p5.14close.txt` +
-> `docs/baseline/smoke-20261023-p5.14close-anonymous.txt`, `git status --porcelain` 2 lines, both `??`), and its sec 1
-> close row is the row the user ordered. TWO TEXT RESIDUES the batch could not supply stay owed: the 409 status line and
-> body VERBATIM (browser-evidenced as a fact, quoted nowhere) and `P5.8` item 8's exact History date-cell text.**
+> (G45 / G46). WHAT THE RUNG WAS OPEN ON THEN was record-keeping, not a browser: its POST-WALK CAPTURE PAIR was TAKEN and
+> READ and was still UNCOMMITTED, and its sec 1 close row was the row the user ordered. **AND THAT RECORD-KEEPING IS DONE
+> TOO, named rather than retyped (G40): the post-walk pair LANDED as its own `test(baseline)` commit `ecc77b4` (its reading
+> is sec 4c-3, and `git status --porcelain` closed to 0 lines again), and the rung's close row landed in sec 1 with this
+> writing. The RUNG is CLOSED. What is still owed is owed BY THE USER, not by this writing (G46): the 409 status line and
+> body VERBATIM (browser-evidenced as a fact, quoted nowhere), `P5.8` item 8's exact History date-cell text, the letter
+> `A / B / C / D` for `D-31` / `F10`, the ruling on new finding `F11`, and the closing of candidate `D-30` itself.**
 
 | Commit | Gates on its tree (NO pipes, G39) | What shipped, measured |
 |---|---|---|
@@ -608,18 +629,17 @@ attributed the exit to `grep` - `p5_f253` re-took it with no pipe at all (G39).
 * **CLOSED SINCE THE LAST VERSION OF THIS LIST, named rather than deleted: THE RUNG'S BROWSER HALF.** The 8 items were
   answered as ONE batch by the user ("All the browser tests are ok", `logs/p5_f330_answer_browser_batch_p514.txt`), so
   the sentence above that named this ask as the last thing standing between the rung and CLOSED is behind the facts.
-  What replaces it, and it is not a browser thing: the post-walk pair (taken, read, proved as DATA, still untracked) and
-  the sec 1 close row. `P5.8`'s owed items 10-11 are ANSWERED in the same batch; item 8's exact date-cell text and this
-  rung's 409 body text are still not in the record.
-* **`logs/p5_f113_browser_ask_p514.txt` is UNANSWERED, and it is now the ONLY thing between this rung and CLOSED** - 8
-   items, written before the code: does `RootNote` now appear
-   under the root node (the migration's only browser witness), create at root, the root's Delete affordance gone, an
-   ordinary node still deletable, move onto the root, the 409 status line and body verbatim, the no-regression walk, the
-   console. **Item 6 became WALKABLE only at 20:50 today** (the 409 is code a running process carries only from pid
-   30112 onwards), and **items 1-5 / 7-8 cannot be walked at all until the user starts their dev server**: vite measured
-   DOWN at `logs/p5_f240`, `logs/p5_f251` and `logs/p5_f255`, and the restart killed any session the SPA had, so a fresh
-   login is owed too. `P5.8`'s owed items (10-11, and item 8's exact History date-cell text) are still owed and were not
-   folded in.
+  What replaces it, and it is not a browser thing: the post-walk pair and the sec 1 close row - **BOTH NOW DONE: the pair
+  landed as `ecc77b4` (sec 4c-3) and the close row landed in sec 1.** `P5.8`'s owed items 10-11 are ANSWERED in the same
+  batch; item 8's exact date-cell text and this rung's 409 body text are still not in the record, and they are the
+  user's to give, not this writing's to invent.
+* **SUPERSEDED, KEPT VISIBLE RATHER THAN DELETED (G40): the bullet this list used to head, "`logs/p5_f113_browser_ask_p514.txt`
+  is UNANSWERED, and it is now the ONLY thing between this rung and CLOSED", is FALSE from 2026-10-23 onwards** - the 8
+  items were answered as ONE batch (G46), the items quoted below are what was ASKED and the answers are recorded in
+  `logs/p5_f330_answer_browser_batch_p514.txt`. Only the pre-conditions named in it were true at the time they were
+  written: item 6 became walkable only at 20:50 (the 409 is code a running process carries only from pid 30112 onwards),
+  and items 1-5 / 7-8 needed the user's own dev server (vite measured DOWN at `logs/p5_f240`, `logs/p5_f251`, `logs/p5_f255`,
+  UP since as pid 21468) plus a fresh login, the restart having killed every `JSESSIONID`.
 * **RECORDED, NOT FIXED, by this rung:** a body naming a parent that does not exist still writes a dangling note (0 such
   rows live today, `logs/p5_f147_sql_precheck_counts.tsv`) - its own candidate and commit; the menu does not grey Delete
   out (`useMenu.ts` is a 19-entry pinned model - asked, not assumed); `content`'s maximum is still unanswered; finding
@@ -629,3 +649,78 @@ attributed the exit to `grep` - `p5_f253` re-took it with no pipe at all (G39).
   note read but never written, nothing audited, no `npm` install, no install script approved. **The one process this
   writing did start and stop is the backend, on the user's word, in its own turn** - postgres 7460, minio 3916,
   keycloak 17300 and the foreign :8080 holder 22804 were never touched (G3).
+
+### 4c-3. THE RUNG'S THIRD PAIR - taken AFTER the user's browser walk and committed as `ecc77b4`: the rung's pair whose probes moved BECAUSE THE WALK WROTE
+
+**A walk writes, and a walk that writes moves probe bytes, which is DATA (G27 / G56).** The pair was taken at 21:25 after
+the user's pass, named first for the smoke half by the `P4-PLAN` sec E.2 recipe, and read with `git diff --no-index` (G55)
+against the rung's OWN re-taken pair (`205a41d`: `auth-shapes-20261023-p5.14restart.txt` +
+`smoke-20261023-p5.14restart-anonymous.txt`) - `logs/p5_f357_pair_close_shapes_diff.txt`,
+`logs/p5_f358_pair_close_smoke_diff.txt`, every hunk / line / status / non-ascii count its own `grep -c` with its own exit
+and no pipe anywhere in `logs/p5_f359_pair_close_counts.txt`.
+
+| Half | Exit | Hunks | Lines both sides | Reading |
+|---|---|---|---|---|
+| `smoke-20261023-p5.14close-anonymous.txt` | **1** | **1**, `@@ -1,4 +1,4 @@` | 13 / 13 | the header timestamp line only; eleven `GET` lines and eleven `401` statuses on BOTH sides, so nothing in this half is DATA |
+| `auth-shapes-20261023-p5.14close.txt` | **1** | **2**: `@@ -1,4 +1,4 @@` (header) and `@@ -8,13 +8,13 @@` | 36 / 36 | 11 probe lines on both sides, **9 byte-identical, 2 moved** - both proved below |
+
+**MOVED PROBE 1 - `GET /notes/parent/c0b38e2c...` 418 B / `be10e700bc5c2da0` -> 611 B / `24c27c4a4a2e5aec`, RECONSTRUCTED
+BYTE FOR BYTE.** Re-hashing the saved bodies with `shapes.sh`'s own method (`jq -Sc . | mask timestamps to TS | sha256`,
+first 16 hex) answers the pair's numbers exactly on four files: the 611 B after-body
+(`logs/p5_f337_walk_after_parent_c0b38e2c.json`), the 418 B before-body
+(`logs/p5_f151_fixture_parent_c0b38e2c_after.json`), the 963 B protected history body and the 970 B `/notenodes/active`
+body (`logs/p5_f360_pair_close_data_proof.txt`). The after-body IS `"[" + the new row + "," + the before-body minus its
+leading bracket`: the reconstruction measures 611 B, is EQUAL to the saved body, and re-hashes to the pair's own
+`24c27c4a4a2e5aec`. The new row is 192 B, note `d4126ea3-bdb6-4c6f-b54b-1da18b492c42` "rootNote" - the user's walk item 2,
+created with NOTHING selected and filed on the root by this rung's own rule (`e0d2d06`), i.e. the browser answer written
+into the data.
+
+**MOVED PROBE 2 - `GET /notes/sorted` 2166 B / `0a9e9f961a99283d` -> 2358 B / `e9b8c6063fa670e6`, PROVED AS ROW-SUM
+ARITHMETIC.** The saved 2358 B body holds 10 rows summing 2347 B, and 2347 + 9 commas + 2 brackets = 2358. The 9 pre-walk
+rows sum 2156 B once the ONE character the walk removed is restored, and 2156 + 8 commas + 2 brackets = **2166**, exactly
+the byte count the pair records on its before side. The restored character comes from note `1f5c5d2c-2814-4b88-bb3c-e33fc4fe255c`'s
+OWN history file (`logs/hist_1f5c5d2c-2814-4b88-bb3c-e33fc4fe255c.json`): its newest version, the trigger-written UPDATE at
+`2026-10-23T21:24:14.23235`, holds 138 chars where the version before it held 139 (`zerazer![Asterix&Obelix...]` replaced by
+`Obelix![Asterix&Obelix...]`). Row ids went 9 -> 10 with EXACTLY one id added and NONE removed
+(`logs/p5_f338_ids_prewalk.txt` against `logs/p5_f338_ids_afterwalk.txt`, `git diff --no-index` exit 1, ONE hunk).
+
+**THE LIMIT OF THAT SECOND PROOF, SAID RATHER THAN PAPERED OVER:** the reconstructed 9-row body re-hashes to
+`b17dc7cb732a550b`, NOT the pair's `0a9e9f961a99283d`, because `/notes/sorted` does not order its rows by `createDate`
+(the newest note sits 9th of 10) and NO saved file pins the pre-walk row ORDER. The BYTE COUNT is re-derived exactly, the
+ORDER is not, and no claim is built on the order. **`/notes/sorted` is also unordered in the shipped sense `P5.10` means to
+fix - this pair is a second witness that its row order is not a date order.**
+
+**THE PAIR IS NOT STALE AT THE MOMENT IT LANDS.** The same 11 probes were re-taken live at the landing with NO `--save`, so
+no third baseline file was written and `docs/baseline/` kept exactly the two files the commit stages:
+`logs/p5_f361_live_retake_shapes.txt` and `logs/p5_f362_live_retake_smoke.txt`, compared in
+`logs/p5_f363_live_vs_pair_compare.txt` - each side's 11 `code=` lines extracted to its own file and diffed with
+`git diff --no-index` at **exit 0 with ZERO hunks**, and eleven `401` statuses on the anonymous side too. (`shapes.sh`
+without `--save` exits **1** on its own last line `[ "$SAVE" = 1 ] && echo "saved: $out"` - a quirk already recorded in
+this file for `P5.0`; the probe lines are the reading.)
+
+**THE PROTECTED FIXTURES RE-PROVED:** `/notesHistory/dba2c8c7...` 963 B / `3333fe863490ae5d` on both sides at 3 rows,
+`/notenodes/active` 970 B / `9f4bc70fca0b73d0`, `/attachments/list` 916 B / `72378ef136a926df`. The protected note and node
+were read and never written, and every call this rung made against the running stack was a GET.
+
+**Non-ascii added by the pair:** shapes **0** (`grep -c` answering 0 with its own exit 1), smoke **1**, and that line is
+`scripts/smoke.sh`'s own header - the em dash every smoke capture has carried since `P1` (`logs/p5_f359`). **Gates re-taken
+after `ecc77b4` with NO pipes** answer the same family as every other commit of this rung since `9fc08e2`: 0 / 0 / 0 / 0 / 0
+= 30 test files / 557 tests plus gate 6 exit 0 = 42 tests (`logs/p5_f364..logs/p5_f369`, collected
+`logs/p5_f372_pairland_gatefamily.txt`), and the dist tip re-read FROM `frontend/notenode-app` measures UNCHANGED at
+`0657c6d99c5355db88908f2a9f987b47f8e9e72a4bf1ee29e0b6b4ea44eb408c` with the manifest re-checked 7/7 OK
+(`logs/p5_f370_pairland_disttip.txt`, `logs/p5_f371_pairland_sha256c.txt`) - **so `ecc77b4` claims NO chain link and owes
+NO A/B** (G44).
+
+**TWO THINGS THIS WALK MEASURED AND NO RUNG FIXED, now in the record because the walk is what found them:**
+* **`D-31` / finding `F10` - the sidebar selection can never be cleared**, so the shipped "nothing selected is a ROOT"
+  path (`useNewNodeDialog.ts:75` plus the `treeOps` root unshift plus
+  `postNotenodesStillAcceptsAnAbsentParentIdBecauseANullParentIsARoot`) is unreachable in the app: `no-selection-unset` sits
+  on `DesktopLayout.vue:24` and `MobileLayout.vue:24`, added at `P4.fix-4` / `D-9` for behaviour preservation, and no test
+  pins it (`logs/p5_f329_d31_selection_measurement.txt`). Its `A / B / C / D` options are spelled there and UNANSWERED, and
+  the consequence the ruling has to weigh: a second root makes `isLastRootNode` false and BOTH roots deletable.
+* **Finding `F11` - the SPA posts `createDate` as the browser's UTC instant** (`new Date().toISOString()`) into
+  `NoteWriteRequest.createDate`, a naive `LocalDateTime`, so a note created in the app is stored 2 h behind the server's own
+  local clock: the walk's own note reads `createDate 2026-10-23T19:16:36.9` while its trigger-written history INSERT reads
+  `2026-10-23T21:16:36.936407` (`logs/p5_f339_note_d4126ea3_history.json`, `logs/p5_f336_walk_after_notes_sorted.json`).
+  Same family as `D-28`; nothing was changed and the ruling is the user's.
+

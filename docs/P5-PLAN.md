@@ -11,16 +11,20 @@
 > (reproduced below so a P5 session never has to read a closed phase).
 
 **SELF-CONTEXT BLOCK - the whole state of P5 in plain language, for a session that has read nothing else. REWRITTEN
-2026-10-23 after `2153c54`; every number in it was re-taken straight on `2153c54` (`logs/p5_f342_state_pre_finalblock.txt`),
-not copied from the block below or from the block above it. THE LONG VERSION OF THE SAME STATE IS THE `RESUME-HERE`
-BLOCK THAT FOLLOWS (it is the state as of the `P5.14` restart, and two of its sentences are now behind the browser
-answer - `P5-LOG.md` sec 4c carries the re-points), and the full record of every rung is `P5-LOG.md`. If these files
-ever disagree, `P5-LOG.md` wins and this block is re-taken.**
+2026-10-23 after `ecc77b4`, rung `P5.14`'s THIRD capture pair; every number in it was re-taken straight on that commit
+(`logs/p5_f373_state_post_paircommit.txt`), not copied from the block below or from the block above it. THE LONG VERSION
+OF THE SAME STATE IS THE `RESUME-HERE` BLOCK THAT FOLLOWS (it is the state as of the `P5.14` restart, and FOUR of its
+sentences are now behind the facts - the browser answer, the post-walk pair, the rung's close row and the pair's live
+re-take - re-pointed in `P5-LOG.md` sec 1, sec 4c and sec 4c-3), and the full record of every rung is `P5-LOG.md`.
+If these files ever disagree, `P5-LOG.md` wins and this block is re-taken.**
 
 DONE (past tense, evidence in `P5-LOG.md` and in `logs/`):
 1. Branch `p5/data-api-correctness`. `master` untouched, nothing merged, nothing pushed, no tag moved: `git ls-files`
-   352, rev-lists 188 / 69 / 37, `1f59048..HEAD` 12, 12 tags, no remote, `master..HEAD` 28, `HEAD..master` 0.
-   **`git status --porcelain` answers 2 lines and both are the UNCOMMITTED capture pair named in LEFT item 1.**
+   **354** (352 + the two capture files `ecc77b4` adds), rev-lists **190 / 71 / 39**, `1f59048..HEAD` **14**, 12 tags
+   (`v0.3.0-frontend-split` still on `bb0e4c3`, `v0.3.1-typescript7-strict` still on `81c5abb`, neither moved), no remote,
+   `master..HEAD` **30**, `HEAD..master` 0. **`git status --porcelain` answers 0 lines.** These are the numbers measured
+   on `ecc77b4` BEFORE the docs commit that carries this block; that docs commit adds no tracked file and moves each
+   rev-list by exactly one (G40, tenth time round), and its own re-take is measured after it lands, never predicted here.
 2. Rung `P5.0` (`D-28` previous-day date bug, `D-29` dead function) - closed.
 3. Rung `P5.8` (blank / over-long title answers 400 in the code and in the running backend, SPA stops at 255,
    backend's first tests) - closed: code, pair twice, browser batch, restart.
@@ -30,41 +34,64 @@ DONE (past tense, evidence in `P5-LOG.md` and in `logs/`):
    by you as ONE batch** - your words "All the browser tests are ok", recorded verbatim in
    `logs/p5_f330_answer_browser_batch_p514.txt`: items 1-8 OK, which is the first positive browser witness that the root
    Delete guard (`rootRules.ts`, `9fc08e2`) works in the shipped app and the first that `RootNote` shows under the root
-   node; `P5.8` items 10-11 OK too. This rung is now open on RECORD KEEPING ONLY, not on a browser half.
-5. POST-WALK CAPTURE PAIR TAKEN AND READ (the walk wrote, so a walk moves probe bytes = DATA, G27 / G56): shapes half
-   exit 1 with TWO hunks (`@@ -1,4 +1,4 @@` + `@@ -8,13 +8,13 @@`), smoke half exit 1 with ONE header hunk
-   (`logs/p5_f334_pair_close_shapes_diff.txt`, `logs/p5_f335_pair_close_smoke_diff.txt`). TWO probes moved and BOTH are
-   proved as your walk's data, not asserted: `/notes/parent/c0b38e2c...` 418 B -> 611 B = the new note
-   `d4126ea3-... "rootNote"` (192 B) + 1 comma, your create-at-the-root-with-nothing-selected row; `/notes/sorted`
-   2166 B -> 2358 B = the same 192 B row + 1 comma - 1 character, because note `1f5c5d2c` "test" lost one content
-   character (139 -> 138, its own history UPDATE at 21:24:14). Row ids 9 -> 10 with EXACTLY ONE added id and none
-   removed (`logs/p5_f338_idset_diff.txt`, `git diff --no-index` exit 1, one hunk). UNTOUCHED, re-proved: the protected
-   note `dba2c8c7...` history 963 B / `3333fe863490ae5d` (3 rows), `/notenodes/active` 970 B / `9f4bc70fca0b73d0`,
-   `/attachments/list` 916 B. Live data now: 6 nodes, 10 notes, still exactly 1 root (`logs/p5_f328_nodes_active_now.tsv`,
-   `logs/p5_f336b_notes_after_walk.tsv`, `logs/p5_f340_rowbytes_sorted_after.tsv`,
+   node; `P5.8` items 10-11 OK too. **RUNG CLOSED 2026-10-23: its close row is in `P5-LOG.md` sec 1, its per-commit
+   detail stays in sec 4c, its pair reading is sec 4c-1 / 4c-2 / 4c-3, and its THIRD pair landed as `ecc77b4`. CLOSING
+   THE CANDIDATE `D-30` IS STILL YOURS ALONE** (the D-14 precedent) - the rung being closed does not close it.
+5. POST-WALK CAPTURE PAIR TAKEN, READ AND **COMMITTED AS `ecc77b4`** (the walk wrote, so a walk moves probe bytes = DATA,
+   G27 / G56): shapes half exit 1 with TWO hunks (`@@ -1,4 +1,4 @@` + `@@ -8,13 +8,13 @@`), smoke half exit 1 with ONE
+   header hunk, 36 / 36 and 13 / 13 lines, 9 of 11 probes byte-identical
+   (`logs/p5_f357_pair_close_shapes_diff.txt`, `logs/p5_f358_pair_close_smoke_diff.txt`, counts
+   `logs/p5_f359_pair_close_counts.txt`; the earlier take stands in `logs/p5_f334` / `logs/p5_f335`). TWO probes moved and
+   BOTH are proved as your walk's data, not asserted: `/notes/parent/c0b38e2c...` 418 B / `be10e700bc5c2da0` -> **611 B /
+   `24c27c4a4a2e5aec`**, reconstructed BYTE FOR BYTE as the saved 418 B body + 1 comma + the new 192 B row (the
+   reconstruction equals the saved body and re-hashes to the pair's own hash); `/notes/sorted` 2166 B -> **2358 B /
+   `e9b8c6063fa670e6`**, proved as ROW-SUM arithmetic (10 rows summing 2347 B + 9 commas + 2 brackets = 2358; the 9
+   pre-walk rows 2156 B + 8 commas + 2 brackets = **2166**, the pair's own number, once the ONE character note `1f5c5d2c`
+   "test" lost is restored from its OWN history file: 139 -> 138, its trigger-written UPDATE at 21:24:14). The new row is
+   your create-at-the-root-with-nothing-selected note `d4126ea3-... "rootNote"` at 192 B. Row ids 9 -> 10 with EXACTLY ONE
+   added id and none removed (`logs/p5_f338_idset_diff.txt`, `git diff --no-index` exit 1, one hunk). **ONE LIMIT NAMED,
+   NOT SMOOTHED: the reconstructed pre-walk body re-hashes to `b17dc7cb732a550b`, NOT the pair's `0a9e9f961a99283d`,
+   because `/notes/sorted` does not order rows by `createDate` (newest sits 9th of 10) and no saved file pins the pre-walk
+   ORDER - the byte count is re-derived exactly, the order is not** (`logs/p5_f360_pair_close_data_proof.txt`). UNTOUCHED,
+   re-proved: the protected note `dba2c8c7...` history 963 B / `3333fe863490ae5d` (3 rows), `/notenodes/active` 970 B /
+   `9f4bc70fca0b73d0`, `/attachments/list` 916 B. **THE PAIR IS NOT STALE: the same 11 probes were re-taken live at the
+   landing with no `--save` and all 11 answer IDENTICAL, `git diff --no-index` exit 0, zero hunks, eleven 401s on the
+   anonymous side too** (`logs/p5_f361`, `logs/p5_f362`, `logs/p5_f363`). Live data: 6 nodes, 10 notes, still exactly 1
+   root (`logs/p5_f328_nodes_active_now.tsv`, `logs/p5_f336b_notes_after_walk.tsv`, `logs/p5_f340_rowbytes_sorted_after.tsv`,
    `logs/p5_f341_rowbytes_parent_after.tsv`).
-6. Gates and chain, last measured reading: 0 / 0 / 0 / 0 / 0 = 30 test files / 557 tests plus gate 6 `./mvnw -o test`
-   exit 0 = 42 tests, BUILD SUCCESS (`logs/p5_f318..logs/p5_f326`, collected in `logs/p5_f323_headerfix_gatefamily.txt`),
-   dist tip read FROM `frontend/notenode-app` UNCHANGED at
+6. Gates and chain, last measured reading (taken AFTER `ecc77b4` landed, with NO pipes): 0 / 0 / 0 / 0 / 0 = 30 test files
+   / 557 tests plus gate 6 `./mvnw -o test` exit 0 = 42 tests, BUILD SUCCESS (`logs/p5_f364..logs/p5_f369`, collected in
+   `logs/p5_f372_pairland_gatefamily.txt`), dist tip read FROM `frontend/notenode-app` UNCHANGED at
    `0657c6d99c5355db88908f2a9f987b47f8e9e72a4bf1ee29e0b6b4ea44eb408c`, 7 assets, `index-CTOmdw7T.js` 779 034 B,
-   `index-CTEbnBAw.css` 256 590 B, manifest `sha256sum -c` 7/7 OK (its home is `P5-LOG.md` sec 2c).
-7. Stack: postgres 7460 - minio 3916 - keycloak 17300 - backend 30112 (java, started 20:50:23) - vite 21468 (node,
-   started by you at 21:02:48) - :8080 held by pid 22804, not NoteNode, never touched (`logs/p5_f331_pre_pair_stack.txt`).
+   `index-CTEbnBAw.css` 256 590 B, manifest `sha256sum -c` 7/7 OK (`logs/p5_f370`, `logs/p5_f371`; its home is
+   `P5-LOG.md` sec 2c) - so `ecc77b4` claims NO chain link and owes NO A/B (G44).
+7. Stack, re-taken at the pair landing (`logs/p5_f355_pre_pair_stack.txt`, exit 0): postgres 7460 - minio 3916 -
+   keycloak 17300 - backend 30112 (java, started 20:50:23) - vite 21468 (node, started by you at 21:02:48) - :8080 held by
+   pid 22804, not NoteNode, never touched (`logs/p5_f331_pre_pair_stack.txt`). Nothing in this turn started or stopped a
+   process, and every call made against the stack was a GET.
 
 LEFT, in order:
-1. **THE PAIR IS NOT COMMITTED.** `docs/baseline/auth-shapes-20261023-p5.14close.txt` and
-   `docs/baseline/smoke-20261023-p5.14close-anonymous.txt` are UNTRACKED (`git status --porcelain` 2 lines, both `??`).
-   They land as their own `test(baseline)` commit (the `0746643` / `205a41d` shape: a docs commit stages only its docs
-   paths, so a pair never rides docs), with the gate family re-taken after it with NO pipes and the dist tip re-read
-   FROM `frontend/notenode-app` - no chain link if the tip measures unchanged (G44 / G42 / G51).
-2. **ROW `P5.14` CLOSED in `P5-LOG.md` sec 1** (ordered by you: "row the close in P5-LOG sec 1, then start rung
-   `P5.12`"), and `sec 4c` re-pointed to say the same. Closing the CANDIDATE `D-30` is your call alone (D-14 precedent).
+1. **CLOSED SINCE THE LAST VERSION OF THIS LIST, named rather than deleted: THE PAIR COMMIT.**
+   `docs/baseline/auth-shapes-20261023-p5.14close.txt` (36 lines / 1958 B) and
+   `docs/baseline/smoke-20261023-p5.14close-anonymous.txt` (13 lines / 492 B) landed as their own `test(baseline)` commit
+   `ecc77b4` - the `0746643` / `205a41d` shape, a docs commit staging only its docs paths so a pair never rides docs -
+   with the gate family re-taken after it with NO pipes and the dist tip re-read FROM `frontend/notenode-app` measuring
+   UNCHANGED, so it claims no chain link (G44 / G42 / G51). `git status --porcelain` closed to 0 lines.
+2. **CLOSED SINCE THE LAST VERSION OF THIS LIST: THE ROW `P5.14` CLOSED in `P5-LOG.md` sec 1** (your order: "row the close
+   in P5-LOG sec 1, then start rung `P5.12"), and `sec 4c` re-pointed to match - its heading now says RUNG CLOSED and its
+   close row sits in sec 1 together with a browser-batch row and the third-pair row. **Closing the CANDIDATE `D-30` is
+   still your call alone (D-14 precedent) and it is LEFT item 5 below.**
 3. **TWO TEXT RESIDUES the batch answer could not supply**, still yours: the `P5.14` item 6 **409 status line and body
    verbatim** (the refusal is browser-evidenced as a fact, it is not quoted as text anywhere, so `P5.9`'s one
    `ProblemDetail` still has no verbatim body for `DELETE /notenodes/{id}`), and `P5.8` item 8's exact History
    date-cell text.
-4. **`P5.12` IS THE NEXT RUNG** - upload read ONCE, max size, MIME allow-list; code + mocked unit test, no schema. It
-   starts after item 2, never before, and never by my choice.
+4. **`P5.12` IS THE NEXT RUNG AND IT IS NOW OPENED** - upload read ONCE, max size, MIME allow-list; code + mocked unit
+   test, no schema (`MASTER_PLAN` sec 9 row: "hash and buffer via a wrapping `InputStream` (no double
+   `file.getInputStream()`), configurable max size, MIME allow-list mirroring the SPA `accept` string", exit criterion
+   "1 GiB upload path covered by a test"). Items 1 and 2 above are DONE, which is the condition you set for starting it,
+   and it started on your words "then start rung `P5.12`" - never by this writing's choice. Its own ask is written FIRST
+   in `logs/` because two numbers in it are yours, not this writing's: the maximum size and what a refusal answers, and
+   the exact MIME allow-list.
 5. **`D-31` / finding `F10`, YOUR LETTER STILL UNANSWERED**: the sidebar selection can never be cleared, so the shipped
    "nothing selected = create a ROOT" path (`useNewNodeDialog.ts:75` + `treeOps` root unshift +
    `postNotenodesStillAcceptsAnAbsentParentIdBecauseANullParentIsARoot`) is unreachable in the app. Measured in
@@ -113,6 +140,13 @@ Everything this writing is allowed to do to this rung is now DONE: its five code
 its pair taken and READ (`0746643`), its docs close (`1556646`), THE RESTART (backend `31612`, started 16:22:51 ->
 backend `30112`, started 20:50:23, no `clean` run) and the pair re-taken against the rung's own code (`205a41d`).
 `P5` IS OPEN. RUNG `P5.14` IS OPEN ON ONE HALF ONLY: its BROWSER half, which only the user can answer (G46).**
+
+**FOUR SENTENCES OF THIS BLOCK ARE NOW BEHIND THE FACTS and are marked here rather than retyped (G40 / G50):** (a) the
+`P5.14` BROWSER half IS ANSWERED, as one batch (`logs/p5_f330_answer_browser_batch_p514.txt`); (b) the POST-WALK PAIR is
+TAKEN, READ AND COMMITTED as `ecc77b4` and its reading is `P5-LOG.md` sec 4c-3; (c) `P5.14` IS NO LONGER OPEN - its close
+row is in `P5-LOG.md` sec 1 and its heading in sec 4c now says CLOSED; (d) every commit count quoted below this line is
+the count of the tree it was written on, not of the current one. **THE SELF-CONTEXT BLOCK AT THE TOP OF THIS FILE is the
+live short version; `P5-LOG.md` is the record and wins every disagreement.**
 
 WHAT THE RULING IS, because it is the user's and not this writing's (recorded VERBATIM in
 `logs/p5_f112_answer_d30_ruling.txt`): the user first answered the four `D-30` questions ("C, B => I think the frontend
