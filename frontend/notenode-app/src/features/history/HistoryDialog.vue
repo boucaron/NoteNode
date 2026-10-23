@@ -36,11 +36,13 @@
                      now shown in the open. The cell element around the text matters as validity, not as style: QTable
                      puts a body-cell slot's OWN nodes straight into the row (quasar QTable.js:500-513), so both the
                      old bare text this slot emitted and this wrapper need a real cell to live in - the shape candidate
-                     D-14 measured and never fixed. Measured, not assumed: the shipped short formatter still in this
-                     file shifts a naive value into UTC before cutting the time off, so on this +0200 box a row written
-                     at 00:30 local reads as the PREVIOUS DAY (2025-04-01T00:30:00.085548 shows 2025-03-31); the
-                     formatter used here reads the local parts back out and cannot shift the clock - which is why some
-                     rows' DAY changes in this commit, named here rather than left for a walk to notice. -->
+                     D-14 measured and never fixed. Measured, not assumed AT THE D-18 STEP and re-pointed here by D-29
+                     (candidate, phase P5, rung P5.0b, 2026-10-23): the short formatter THIS file used to keep - deleted
+                     by its own cleanup commit, no longer in this file - shifted a naive value into UTC before cutting the
+                     time off, so on this +0200 box a row written at 00:30 local read as the PREVIOUS DAY
+                     (2025-04-01T00:30:00.085548 showed 2025-03-31); the formatter used here reads the local parts back
+                     out and cannot shift the clock - which is why some rows' DAY changed at that step, named there
+                     rather than left for a walk to notice. -->
                 {{ formatDetailDate(props.row.createDate) }}
               </q-td>
             </template>
@@ -131,28 +133,29 @@ export default defineComponent({
       onHistorySelected,
     } = useHistoryPanel({ selectedNote, preview });
 
-    /* `HistoryDialog`'s own `formatShortDate`, kept verbatim instead of switching to src/utils/dateUtils.ts —
-       the util the two layouts use. They are NOT the same function: for a falsy input the util returns `''`,
-       this one evaluates `new Date(null)` and renders `1970-01-01`. Unifying them is a behaviour change, and a
-       move commit is not where a behaviour change belongs (decision D18); the difference is recorded here so
-       the next one can be taken on purpose. */
-    const formatShortDate = (createDate: Date) => {
-      const d = new Date(createDate);
-      const dShort = d.toISOString().split('T')[0];
-      return dShort;
-    };
+    /* D-29 (candidate recorded by P4 at its tag close; phase P5; rung P5.0b, 2026-10-23): the dialog's OWN short
+       formatter is DELETED in its own commit, which is what "cleanup candidate" means (decision D18 - a cleanup is not a
+       licence to delete a shipped function inside somebody else's commit). Nothing in this file's markup ever called it:
+       the date cell below prints the DETAILED formatter. What the deleted body did was `new Date(createDate)` followed by
+       the UTC-round-trip reader and a cut at the date - the same round trip candidate D-28 is about in
+       src/utils/dateUtils.ts, and this commit does NOT touch that file (D18 again: the fix and the cleanup are two
+       commits, not one). Why this copy was ever kept beside the util is recorded in docs/P4-LOG.md sec 4.3 and
+       docs/P5-LOG.md rather than restated here: the two were NOT the same function - for a falsy input the util answers
+       `''` while this one evaluated `new Date(null)` and rendered `1970-01-01` - and unifying them is a behaviour change
+       that this commit still does not make. What lands here is one declaration, its entry in the setup return block and
+       the last writer of the UTC reader in this file; the declaration and the return entry go TOGETHER, because deleting
+       one and leaving the other is exactly the TS18004 failure gotcha G39 records. */
 
-    /* D-18 (docs/P4-LOG.md sec 4, 2026-10-22): the history cell's own DETAILED formatter, sitting next to the short
-       one above rather than replacing it. It prints what the endpoint sent, on the clock this box is on: a naive
+    /* D-18 (docs/P4-LOG.md sec 4, 2026-10-22): the history cell's own DETAILED formatter, and after D-29 (2026-10-23)
+       the ONLY formatter this file has. It prints what the endpoint sent, on the clock this box is on: a naive
        local date-time with no offset is parsed as LOCAL wall-clock time by the language itself (measured here, not
        assumed: the value above reads back as 23:29:46 on a +0200 box, while reading the same instant as UTC puts it
        2 h earlier), and the six parts are read back out of it instead of the instant being shifted to UTC and then
        cut. Every part is padded to two digits so the one line stays readable and sorts by string the way the naive
        value already does. Its falsy behaviour is the shipped one in kind: NO guard is added here either, so a row
        with nothing in the field prints 1970-01-01 plus the local midnight offset exactly as it printed 1970-01-01
-       before - inventing a guard would be a behaviour change riding inside a display change (D18). It is not
-       exported and it is not src/utils/dateUtils.ts: this dialog keeps its own copy of the short formatter for the
-       reason named in the header comment above, and this one simply adds back the time the short one drops. */
+       before - inventing a guard would be a behaviour change riding inside a display change (D18). It is not exported
+       and it is not src/utils/dateUtils.ts. */
     const formatDetailDate = (createDate: Date) => {
       const d = new Date(createDate);
       const pad = (n: number) => String(n).padStart(2, '0');
@@ -214,7 +217,6 @@ export default defineComponent({
       getVDitorHistoryContent,
       setVDitorHistoryContent,
       vditorHistoryContent,
-      formatShortDate,
       formatDetailDate,
       selectedHistoryEntry,
       onRowHistorySelect,

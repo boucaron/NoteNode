@@ -41,7 +41,9 @@ export function useHistoryPanel(deps: HistoryPanelDeps) {
   const { selectedNote, preview } = deps;
 
   /** `HistoryDialog`'s `noteHistoryColumns`, body unchanged: one sortable `createDate` column, and the cell is
-   *  rendered by the dialog's own `body-cell-createDate` slot (`formatShortDate`). */
+   *  rendered by the dialog's own `body-cell-createDate` slot printing the dialog's DETAILED formatter (D-29 deleted the
+   *  short formatter this comment used to name; the literal name of the current one is deliberately NOT spelled here,
+   *  because `useHistory.test.ts` counts that name in this file and gotcha G36 is a gate grep matching its own comment). */
   const noteHistoryColumns = ref<QTableColumn[]>([
     {
       name: 'createDate',

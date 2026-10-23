@@ -515,7 +515,8 @@ describe('useHistoryPanel (the dialog’s own state + its request): the two time
 
     expect(noteHistoryColumns.value).toHaveLength(1);
     expect(column).toMatchObject({ name: 'createDate', label: 'Created At', align: 'left', sortable: true });
-    // the cell itself is rendered by the dialog's own `body-cell-createDate` slot (`formatShortDate`), and the
+    // the cell itself is rendered by the dialog's own `body-cell-createDate` slot (the dialog's DETAILED formatter -
+    // D-29 deleted the short formatter this comment used to name), and the
     // field reads `createDate` — the pair that slot depends on. QTable types `field` as `string | ((row) => any)`
     // (both spellings are legal), so the call is made through the function half.
     expect((column.field as (row: NoteHistory) => string)(historyEntry('h-1', 'x'))).toBe('2026-10-18T10:00:00.000Z');
@@ -644,16 +645,17 @@ describe('D-13 (the history selection): a row click and a checkbox tick converge
  * already a scroll container (quasar.css:1719-1724, plus `max-height: calc(100dvh - 48px)` at 1731-1734). Text in the
  * cell resizes nothing outside the cell. What may honestly be printed was measured first too: the history endpoint
  * answers naive local timestamps with microsecond precision (`2025-04-01T23:29:46.085548`, no offset) while
- * `/attachments/list` answers UTC ones (a trailing Z, e.g. `2026-10-18T20:58:41.562758Z`), and the shipped short
- * formatter throws the whole time
+ * `/attachments/list` answers UTC ones (a trailing Z, e.g. `2026-10-18T20:58:41.562758Z`), and the short formatter
+ * this file used to keep (deleted since by candidate D-29, phase P5, rung P5.0b) threw the whole time
  * part away through a UTC round trip -- which is also how a naive value read through it lands on the PREVIOUS day on
  * a +0200 box (`2025-04-01T00:30:00.085548` shows `2025-03-31`). Reading the local parts out is the one spelling that
  * cannot shift the clock, so a row's DAY changing is part of this step, recorded and not discovered later.
  *
  * RUNG (G46), said out loud: these are SOURCE-TEXT pins. They prove the shipped cell is one real table cell, that
  * its visible text is the detailed formatter's output, that the cell carries no popup and no hover attribute, that
- * the raw field is not printed bare anywhere, that the short formatter is still declared but no longer what the cell
- * prints, and that nothing outside this dialog gained anything. That the one line FITS the column, reads as intended
+ * the raw field is not printed bare anywhere, that the short formatter D-18 left in place was DELETED by D-29's own
+ * commit (P5.0b) and is therefore not what the cell prints at all, and that nothing outside this dialog gained
+ * anything. That the one line FITS the column, reads as intended
  * and moves nothing else on screen is the browser check -- the same kind of check that rejected the two earlier
  * shapes, and the one this shape now has to pass.
  * ------------------------------------------------------------------ */
@@ -671,15 +673,21 @@ describe('D-18 (the history date cell): one line, date plus time to the second, 
     expect(count(historyDialogSource, 'anchor=')).toBe(0);
     expect(count(historyDialogSource, ':title=')).toBe(0);
     // the raw field is never printed bare (microseconds in a table cell is not the ask), and the short form is no
-    // longer what this cell shows
+    // longer what this cell shows - and since D-29 (2026-10-23, P5.0b) the short formatter does not exist in this file
+    // at all
     expect(count(historyDialogSource, '{{ props.row.createDate }}')).toBe(0);
     expect(count(historyDialogSource, '{{ formatShortDate(props.row.createDate) }}')).toBe(0);
-    // both formatters are still declared in the dialog: the shipped one is NOT deleted by a display change (D18), it
-    // is simply no longer the cell's text, and it stays the ONE file-local formatter that does the UTC round trip
-    expect(count(historyDialogSource, 'const formatShortDate =')).toBe(1);
+    /* D-29 (P5.0b, 2026-10-23): these two pins used to document the OPPOSITE - that the shipped short formatter was
+       still declared and was still the file's only UTC-round-trip reader, deliberately left in place by the D-18 display
+       change (D18: a display change does not delete a shipped function). Its OWN cleanup commit deleted it, so the two
+       pins are RE-POINTED here rather than deleted, and the re-pointing is part of the same rung that deletes the
+       function. The needle below is built from pieces because a test that spells the very reader it counts is gotcha
+       G50 (the G36 family). */
+    const utcReader = ['to', 'ISO', 'String'].join('');
+    expect(count(historyDialogSource, 'const formatShortDate =')).toBe(0);
     expect(count(historyDialogSource, 'const formatDetailDate =')).toBe(1);
     expect(count(historyDialogSource, 'formatDetailDate')).toBe(3); // declaration + return + the cell
-    expect(count(historyDialogSource, 'toISOString')).toBe(1);
+    expect(count(historyDialogSource, utcReader)).toBe(0);
     // the time half is a reading of the local clock, not a slice of the string: date AND time-to-the-second, spelled
     expect(count(historyDialogSource, 'getHours')).toBe(1);
     expect(count(historyDialogSource, 'getMinutes')).toBe(1);
