@@ -7,32 +7,39 @@
 > P4's record: [`P4-LOG.md`](P4-LOG.md); P4's rulebook and gate recipes: [`P4-PLAN.md`](P4-PLAN.md) sec F / sec R
 > (reproduced below so a P5 session never has to read a closed phase).
 
-**RESUME-HERE (rewritten 2026-10-23 at the `P5.0` CLOSE AND THE ANSWERS TO THE PHASE'S OPENING ASKS. `P5` IS OPEN; rung
-`P5.0` is CLOSED and **BOTH CANDIDATES `D-28` AND `D-29` ARE CLOSED - by the user**. Ask (i) live SQL on postgres 7460 =
-YES, ask (ii) restarting backend 14844 = YES, ruling `D3` = B (one RFC-9457 `ProblemDetail`). THE NEXT RUNG IS `P5.8`
-(validation), position 1 of the ADOPTED EXECUTION ORDER in sec C. One item of the `P5.0` browser ask stays unanswered (it
-asked for a write; the measurement says the write never happened). Everything DONE in P5 so far is in
-[`P5-LOG.md`](P5-LOG.md) sec 1 - read that, not this block, for what landed.)**
+**RESUME-HERE (rewritten 2026-10-23 at the `P5.8` CLOSE - CODE AND PAIR HALF ONLY. `P5` IS OPEN. Rung `P5.8` IS CLOSED
+ON ITS CODE AND ITS PAIR (`11b8532` harness, `53c9ef2` dependency, `35aa73e` refactor alone, `4f47cba` the validation fix,
+`737c16e` the SPA half, `5fb1905` the capture pair) AND OPEN ON TWO HALVES: its browser ask is put to the user at this
+close and UNANSWERED (`logs/p5_f38_browser_ask_p58.txt`, 11 items), and backend **14844 :8085 HAS NEVER BEEN RESTARTED**,
+so the 400 this rung landed is a MockMvc fact and not yet a shipped one - the restart lands at the rung's END with the user
+told first and needs its own turn. **NEXT RUNG: `P5.12`** (single-pass upload, max size, MIME allow-list), position 2 of
+the adopted order in sec C; `P5.9` (position 3) now has a real 400-with-empty-body to fold into the one `ProblemDetail`.
+Everything DONE in P5 so far is in [`P5-LOG.md`](P5-LOG.md) sec 1 / sec 2 / sec 3 / sec 3a / sec 3b / sec 4 / sec 4b - read
+that, not this block, for what landed.)**
 
 **STATE (every number re-taken in this writing, none copied out of a doc).** Branch `p5/data-api-correctness` (P5-D2),
-HEAD `git rev-parse --short HEAD` (this file does not write its own close's hash, G40). `git status --porcelain` EMPTY.
-`git ls-files` **333** (`326 i/lf w/lf` + `4 i/lf w/crlf` + `2 i/-text w/-text` + `1 i/none w/none`),
-`git rev-list --count v0.2.1..HEAD` **165**, `v0.3.0-frontend-split..HEAD` **46**,
-`v0.3.1-typescript7-strict..HEAD` **14**, `git tag -l` **12** with `v0.3.0-frontend-split` on `bb0e4c3` and
+HEAD `git rev-parse --short HEAD` (this file does not write its own close's hash, G40). `git status --porcelain` **EMPTY**.
+`git ls-files` **340** (`333 i/lf w/lf` + `4 i/lf w/crlf` + `2 i/-text w/-text` + `1 i/none w/none`),
+`git rev-list --count v0.2.1..HEAD` **172**, `v0.3.0-frontend-split..HEAD` **53**,
+`v0.3.1-typescript7-strict..HEAD` **21**, `git tag -l` **12** with `v0.3.0-frontend-split` on `bb0e4c3` and
 `v0.3.1-typescript7-strict` on `81c5abb` and **NEITHER to be moved**, `git remote -v` empty (nothing has ever been
-pushed). Gates re-taken with NO pipes from `frontend/notenode-app` on the last committed tree
-(`logs/p5_d1_tc/lint/fmt/build/test.txt`, `logs/p5_d1_exits.txt`): **0 / 0 errors 0 warnings (39 B = the npm header
-only) / 0 / 0 / 0 = 29 test files / 547 tests** (544 before `70cdc59`, +3 `it`s from its re-pointed test file, none
-dropped, renamed or softened). dist tip read FROM `frontend/notenode-app` (G42) =
-`998fecc4ebfaed3b8bd1dad474d11df5533e6b0880269ccb57f28f8ad87df4bb` (7 assets, `logs/p5_d1_disttip.txt`);
-the 7-line manifest `logs/dist_manifest_p5_d1_committed.txt` re-checked **7/7 OK** with `sha256sum -c` FROM
-`frontend/notenode-app` (G51). **THE STALE-BY-ITS-OWN-COMMIT TRAP, NAMED TWICE RUNNING (G40):** `3362ea0` committed a
-STATE block measuring **332 / 163 / 44 / 12** and `logs/p5_b8_*`, which its own commit superseded; `6aaddfa` then
-committed **333 / 164 / 45 / 13** and `logs/p5_c2_*`, which its own commit superseded. This block is re-taken AGAIN from
-the tree the next close starts from, and the lesson written where it can be found: a docs commit that quotes a STATE
-block moves the numbers it quotes. Stack read only, nothing started/stopped by this writing (`logs/p5_d0_stack.txt`): postgres **7460** -
-minio **3916** - keycloak **17300** - **backend 14844 :8085, NEVER restarted** - vite **10004 :5173** (moved off
-**24788**, restarted by the user's own browser pass, named) - :8080 foreign **22804** (G3).
+pushed). Gates re-taken with NO pipes from `frontend/notenode-app` on the last committed tree of rung `P5.8`
+(`logs/p5_f56_paircommit_tc/lint/fmt/build/test.txt`, collected exits `logs/p5_f56_exits.txt`): **0 / 0 errors 0 warnings
+(39 B = the npm header only) / 0 / 0 / 0 = 29 test files / 548 tests** (547 before `737c16e`, +1 `it` from its new
+describe 5, none dropped, renamed or softened), plus **gate 6 `./mvnw -o test` exit 0 = 32 tests, 0 failures**
+(`logs/p5_f57_gate6_paircommit.txt`) - gate 6 was adopted by the user's answer 6A and has been taken after every `P5.8`
+commit. dist tip read FROM `frontend/notenode-app` (G42) =
+`f5241a110cc95dd9a84c3c159f75b96e56e1e992a5018f1326c2597a9a5783ef` (7 assets, `logs/p5_f56_disttip.txt`; the tip `737c16e`
+moved, read from two builds of its own tree: `998fecc4...` -> `f5241a11...`, `+64 B` on the renamed JS chunk, both
+directions measured, `docs/P5-LOG.md` sec 2b); the 7-line manifest `logs/dist_manifest_p5_f56_paircommit.txt` re-checked
+**7/7 OK** with `sha256sum -c` FROM `frontend/notenode-app` (G51). **THE STALE-BY-ITS-OWN-COMMIT TRAP, NAMED A THIRD TIME
+(G40):** `3362ea0` quoted **332 / 163 / 44 / 12**, `6aaddfa` quoted **333 / 164 / 45 / 13**, and this block quotes
+**340 / 172 / 53 / 21** measured on the rung's last code/pair commit - the docs commit that carries this block adds one
+commit and no tracked file, so it moves the three rev-lists by exactly one each and leaves 340 where it is, and the
+re-take after it lands in `logs/p5_f58_*` rather than being predicted here. Stack read only, nothing started or stopped by
+this writing (`logs/p5_f52_stack_pre_pair.txt`): postgres **7460** - minio **3916** - keycloak **17300** - **backend 14844
+:8085, NEVER restarted** - vite **10004 :5173** (moved off **24788**, restarted by the user's own browser pass, named) -
+:8080 foreign **22804** (G3).
 
 **WHAT P5 OWNS.** The two defects P4 named and did not fix, and nothing else is owed to P4:
 **D-28** `src/utils/dateUtils.ts` `formatShortDate` prints the PREVIOUS DAY for a naive local timestamp written before
@@ -82,7 +89,8 @@ mapping** `P5.2` needs (which is where D6 lives, and where locking the user's ow
 | **F4** | **A green test suite today pins the defect.** `src/utils/dateUtils.test.ts` calls itself "behaviour DOCUMENTATION, not a wish list" and asserts `2026-10-17T23:30:00Z` -> `2026-10-17` and a `Date` built from 23:30Z -> `2026-10-17`, both of which read `2026-10-18` on this box once the UTC round trip is gone. Any D-28 fix re-points PASSING tests; whether that is allowed is the commit message's job, not a licence | `dateUtils.test.ts:23-28` |
 | **F5** | A D-29 deletion breaks two source-text pins that exist to document the shipped shape: `const formatShortDate =` -> 1 and `toISOString` -> 1 (that uncalled function is the ONLY writer of `toISOString` in the file) - **re-checked at the `P5.0b` close and ACCURATE: both line numbers hold on the `70cdc59` tree** | `useHistory.test.ts:679`, `:682` |
 | **F6** | Two shipped COMMENTS name the function D-29 removes (`HistoryDialog.vue`'s header comment, `useHistoryPanel.ts:44`) - they must be re-pointed in the same commit so no comment lies about a function that no longer exists (the G36 / G50 family) - **UNDERCOUNT, corrected by measurement: counting them off `70cdc59` answers SEVEN** - `HistoryDialog.vue:39`, `:134`, `:154-155`, `useHistoryPanel.ts:44`, `useHistory.test.ts:518`, `:647`, `:655` (the last asserting the function "is still declared"). All seven are re-pointed inside `f0ce3cb`; the correction lives in `P5-LOG.md` sec 3, this row stays as written so the error is visible | as named |
-| **F7** | `backend/src/test` **does not exist**: the backend has ZERO tests while `spring-boot-starter-test` is already a declared dependency. `MASTER_PLAN` puts the backend test harness in **P6.5**. Every sec 9 item therefore has no test to land on today, and unit/`@WebMvcTest` tests (Mockito and spring-boot-starter-test are already in `pom.xml`, no install, no new dependency) are what a P5 rung can honestly build | `backend/pom.xml`, `find src/test` -> no such directory |
+| **F7** | `backend/src/test` **did not exist**: the backend had ZERO tests while `spring-boot-starter-test` was already a declared dependency. `MASTER_PLAN` put the backend test harness in **P6.5**. **CLOSED BY `11b8532` at rung `P5.8`** - `backend/src/test` exists and answers **32 green tests** in three classes, so `P6.5` starts from a suite. THE OTHER HALF OF THIS ROW WAS WRONG AND IS CORRECTED BY MEASUREMENT: it promised "no install, no new dependency", and `53c9ef2` added `spring-boot-starter-validation` and fetched **8 artefacts from central** (5 new coordinates, `logs/p5_f18_mvnw_list_after_test.txt`, `dependency:list` 143 -> 148 lines). The harness commit itself added no dependency; the DEPENDENCY was its own commit (D18) and it did install | `backend/pom.xml`, `find src/test` -> no such directory (until `11b8532`) |
+| **F8** | RECORDED, NOT FIXED (rung `P5.8` opened it, no rung was asked to close it). `frontend/notenode-app/src/api/endpoints/nodeService.ts:6` documents `/notenodes/active` as `NoteController#getAllActiveNodes`. Measured: the path belongs to **`NoteNodeController#getActiveNoteNodes`** (`NoteNodeController.java:59-61`), which delegates to `noteNodeService.getAllActiveNodesSortedByCreateDate()` - the comment names the WRONG CONTROLLER and a method that exists only on the service, spelled differently (the G36 / G50 family: a comment that lies about code) | `nodeService.ts:6`, `backend/.../NoteNodeController.java:59-61` |
 
 ---
 
@@ -109,7 +117,7 @@ browser is the only witness:
 
 | # | Rung | In one line | What it needs |
 |---|---|---|---|
-| 1 | **`P5.8`** | a blank or oversized note title comes back **400** instead of being saved as junk | `jakarta.validation` + `@Valid`, additive; backend's FIRST unit tests (`spring-boot-starter-test` + Mockito already declared - no install, F7) |
+| 1 | **`P5.8`** - **CLOSED ON CODE AND PAIR, OPEN ON BROWSER AND RESTART** | a blank or oversized note title now answers **400** in the code and the SPA refuses the 256th character; `content` and `parent` are STILL unvalidated because that ask was never answered | landed: `jakarta.validation` + `@Valid`, three request DTOs, `RenameObject` deleted, the SPA cap, **backend's FIRST tests (32, green)** - the "no install" plan row is corrected by measurement (F7) and the restart + browser answer are still owed |
 | 2 | **`P5.12`** | an upload reads its stream ONCE, has a max size and a MIME allow-list | code + mocked unit test; no schema |
 | 3 | **`P5.9`** | ONE `@RestControllerAdvice` answering RFC-9457 `ProblemDetail` - the `D3 = B` ruling, moved here so the SPA follows error shapes ONCE | a shipped-behaviour change: frontend follow-up + a browser ask |
 | 4 | **`P5.13`** | the history trigger chain targets only the NEWEST unchained row | `CREATE OR REPLACE TRIGGER` -> `setup/sql/` text written first, then applied (ask (i) answered YES) |
@@ -122,6 +130,11 @@ browser is the only witness:
 | 11 | **`P5.4`** | history restore endpoint + `NoteNodeHistory` + `changed_by` | a table + two columns + a backend restart |
 | 12 | **`P5.2`** | `@PreAuthorize` on the destructive endpoints | **Keycloak realm role mapping = D6**, and it can lock the user's own account out - ask before writing it |
 | 13 | **`P5.1`** | ownership / tenancy: `owner_id` everywhere, every query filtered | the LARGEST blast radius in the repo; bound to the P6 Bearer epic (D16) - do it LAST, not early |
+
+**`P5.8` (position 1) IS CLOSED ON ITS CODE AND ITS PAIR AND OPEN ON ITS BROWSER HALF AND ITS RESTART** - rows in
+`P5-LOG.md` sec 1, sec 2b, sec 4b. **THE NEXT RUNG TO EXECUTE IS `P5.12` (position 2)**, and one consequence of `P5.8` is
+written here so `P5.9` does not discover it late: the validation 400 it must fold into the one `ProblemDetail` is, in the
+harness, a 400 with NO content type and a 0-byte body (`logs/p5_f33_probe_400_shapes.txt`).
 
 **The table below this block is the STATE OF THE ASKS AS WRITTEN at the P5 open** - its "BLOCKED" readings name asks that
 have since been ANSWERED ((i), (ii), D3) and it is kept as the record of what was unknown then, not as the order of
@@ -164,6 +177,10 @@ work. The order above governs. A rung is still never quietly half-done: if a run
 * **Commit messages are written FIRST in `logs/`**, ASCII 0, `head -1`'d before use, never amended after they are
   committed (G43 / G40). Docs commits stage **ONLY** their explicit docs paths and take no pair / no browser check / no
   chain line (G44).
+* **NEVER** `./mvnw clean` while a rung is open on a RUNNING backend: **14844 :8085 runs out of `backend/target/`**, so a
+  `clean` deletes the classes a live process is serving. `./mvnw -o test` / `test-compile` only (and the `P5.8` lesson:
+  a stale `target/test-classes` left by a scratch probe can make a later run LOOK like a provider failure - name it and
+  re-measure, do not clean). **NEVER** `./mvnw clean verify` without `NVD_API_KEY` (R1 / G8).
 * **A fix never rides a refactor and a refactor never rides a fix** (D18). Every candidate id is bookkeeping by this
   writing and is renumbered on one word from the user.
 * **Pair diffs are read with `git diff --no-index`** and the hunk count is named from THAT command (G55); DATA is named
@@ -227,7 +244,10 @@ continuing. The two protected fixtures (`/notes/parent/c0b38e2c...` 217 B / `219
    **So `P5.0` IS CLOSED - on a browser NO-REGRESSION, with item 6 (a WRITE) unanswered and no positive browser witness of
    the day shift, and with both candidates still the user's to close.**
 2. `sec 9`'s remaining rungs are closed one at a time, each with its own gate family, its own record and its own
-   browser ask where a browser is the only witness.
+   browser ask where a browser is the only witness. **`P5.8` was closed that way on its code and pair - five commits,
+   gates 0 / 0 / 0 / 0 / 0 with gate 6 (`./mvnw -o test`, adopted by answer 6A) after every one, a pair whose both halves
+   exit 1 with ONE hunk on line 1, and one chain link read in both directions - and it is NOT closed on its browser half
+   or on the restart, which is written as open in `P5-LOG.md` sec 4b rather than counted as done.**
 3. **`MASTER_PLAN` sec 9 WAS not sign-off-able while asks (i) live SQL, (ii) the backend restart and ruling D3 were
    unanswered - all three are ANSWERED 2026-10-23** ((i) YES, (ii) YES, D3 = B, the one `ProblemDetail`), and the fixed
    execution order above replaces the "blocked" readings written at the open. What still gates the phase: `P5.2`'s

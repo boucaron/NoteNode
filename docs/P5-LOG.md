@@ -8,6 +8,14 @@
 > [`P5-PLAN.md`](P5-PLAN.md). The gotcha authority is [`HANDOFF.md`](HANDOFF.md) sec 1 (**G1-G61**). The phase map is
 > [`MASTER_PLAN.md`](MASTER_PLAN.md) sec 9 / sec 13. P4's record: [`P4-LOG.md`](P4-LOG.md).
 > **This file records DONE work. A rung that is not closed is written as not closed, with the reason.**
+>
+> **Updated 2026-10-23 at the close of rung `P5.8` - CODE AND PAIR HALF ONLY.** sec 1 now carries its five commits and
+> its capture pair, sec 2 carries the second chain link (`998fecc4... -> f5241a11...`, +64 B measured in both
+> directions), sec 3 adds this phase's further own errors (a claim of "nothing installed" that commit 2 made false, a
+> wrong guess about which files own the `q-input`s, a destroyed comment restored, a committed message pointing at a
+> reading written after it), sec 3a records the `P5.8` answers (1A, 2B, "255 ok", 4 UNANSWERED, 5B, 6A) and sec 4 says
+> plainly that `P5.8` is **OPEN on its browser half and on the backend restart**, and that its pair was taken against
+> the process that pre-dates it.
 
 ## 0. Live facts at this writing (every number re-taken here, none inherited - G40)
 
@@ -28,6 +36,26 @@ minio **3916** - keycloak **17300** - **backend 14844 :8085, still NEVER restart
 **24788** when the user restarted the dev server for the browser pass; named, not smoothed, G3) - :8080 foreign
 **22804** left alone.
 
+### 0b. Live facts at the `P5.8` close (every number re-taken here from the tree this close starts from, none inherited - G40)
+
+Branch `p5/data-api-correctness`, HEAD `git rev-parse --short HEAD` (this file does not write its own close's hash, G40),
+`git status --porcelain` **EMPTY**, `git ls-files` **340** (`333 i/lf w/lf` + `4 i/lf w/crlf` + `2 i/-text w/-text` +
+`1 i/none w/none` - the two new baseline files of the `P5.8` pair join the `i/lf w/lf` group),
+`git rev-list --count v0.2.1..HEAD` **172**, `v0.3.0-frontend-split..HEAD` **53**,
+`v0.3.1-typescript7-strict..HEAD` **21**, `git tag -l` **12** (neither P5 tag moved, no new tag), `git remote -v`
+**0 lines**. Gates on the last committed tree of the rung, five, NO pipes, from `frontend/notenode-app`
+(`logs/p5_f56_paircommit_tc/lint/fmt/build/test.txt`, exits collected in `logs/p5_f56_exits.txt`): **0 / 0 errors 0
+warnings (39 B = the npm header only) / 0 / 0 / 0 = 29 test files / 548 tests**, plus **gate 6** `./mvnw -o test` exit
+**0 = 32 tests, 0 failures** (`logs/p5_f57_gate6_paircommit.txt`). dist tip read FROM `frontend/notenode-app` (G42) =
+`f5241a110cc95dd9a84c3c159f75b96e56e1e992a5018f1326c2597a9a5783ef` (7 assets; manifest
+`logs/dist_manifest_p5_f56_paircommit.txt` re-checked **7/7 OK** with `sha256sum -c` FROM the directory holding `dist/`,
+`logs/p5_f56_sha256c.txt`, G51). **THE STALE-BY-ITS-OWN-COMMIT TRAP, NAMED A THIRD TIME (G40):** the numbers above are
+measured on the rung's last CODE/PAIR commit; the docs commit that writes this very block adds one commit and no file,
+so it moves 172/53/21 by exactly one each and leaves 340 where it is - the re-take after it lands in `logs/p5_f58_*`
+instead of being predicted here. Stack re-read before the rung's harness pair (`logs/p5_f52_stack_pre_pair.txt`),
+read-only, nothing started or stopped: postgres **7460** - minio **3916** - keycloak **17300** - **backend 14844 :8085,
+STILL NEVER RESTARTED** - vite **10004** :5173 - :8080 foreign **22804** (G3).
+
 ## 1. The rows
 
 | Rung | Commit(s) | Gates on that committed tree | Pair | What shipped / what moved |
@@ -38,6 +66,13 @@ minio **3916** - keycloak **17300** - **backend 14844 :8085, still NEVER restart
 | **`P5.0` capture pair** | `71d7d06` | gates re-taken after it too (`logs/p5_b8_*`), all five exit 0; dist tip MEASURED UNCHANGED at `998fecc4...` so this commit claims NO chain link (G44) | `docs/baseline/smoke-20261023-p5.0-anonymous.txt` (13 lines) + `docs/baseline/auth-shapes-20261023-p5.0-bearer.txt` (36 lines) | Read against `c5e1a61`'s pair with `git diff --no-index` (G55, `logs/p5_b6_pair_diff.txt`): BOTH halves exit **1** with exactly **ONE** hunk on line 1, the header line only (the shape header carries this run's label too). **NO probe moved, so NOTHING on this rung is DATA** (G27 / G56). Both protected fixtures re-proved byte-identical: `/notes/parent/c0b38e2c...` **217 B / `219af245476f2fe0`**, `/notesHistory/dba2c8c7...` **963 B / `3333fe863490ae5d`** |
 
 | **`P5.0` BROWSER half - the user's answer** | no commit: only the user answers a browser check (G46) | n/a (no code changed) | the rung's pair `71d7d06` re-checked AFTER the walk and NOT stale: shape probe lines re-diffed with `git diff --no-index` are **IDENTICAL** (exit 0, every code / byte length / canonical hash the same, both fixtures unchanged), smoke statuses compared in ONE spelling on both sides (G34) **IDENTICAL** (exit 0, all eleven 401) - `logs/p5_d0_pair_recheck.txt`, `logs/p5_d0_smoke_recheck.txt` | The ask written first into `logs/p5_browser_ask_d28.txt` (6 numbered items), the ambiguity (`"Ok all for the tests."`) named rather than read, the clarification asked back in `logs/p5_browser_ask_d28_clarify.txt`, and the answer recorded VERBATIM as **`A)`** = items 1-5 OK as **ONE BATCH**: the desktop table's day, the desktop hover's day, the mobile table and its hover, the History date cell's one line after the deletion, a clean console. **Item 6 is NOT answered** (it is a WRITE; measured after the answer: the same 15 rows, still no row before 02:00 local). Stack churn named: **vite moved 24788 -> 10004** (the user restarted the dev server); postgres 7460 / minio 3916 / keycloak 17300 / **backend 14844 never restarted** / :8080 foreign 22804 untouched (G3). A reading named for what it is: `scripts/shapes.sh` without `--save` ends on `[ "$SAVE" = 1 ] && ...` and so EXITS 1 for a reason in the script's own last line - not a probe failure; the probe lines are the reading |
+| **`P5.8` commit 1 - the backend harness** | `11b8532` | `logs/p5_f12_tc.txt` / `logs/p5_f13_lint.txt` / `logs/p5_f14_fmt.txt` / `logs/p5_f15_build.txt` / `logs/p5_f16_test.txt`, exits `logs/p5_f17_exits.txt`: 0 / 0 / 0 / 0 / 0 = 29 files / **547** frontend tests, and **gate 6 exit 0 = 26 backend tests** (`logs/p5_f11_harness_mvnx_test.txt`); dist tip MEASURED UNCHANGED at `998fecc4...` (`logs/p5_f17_disttip.txt`, 7/7 OK) so NO chain link and NO pair (G44) | none owed (a test commit reaches no request path and no bundled file) | `backend/src/test` **IS BORN HERE** - finding **F7 CLOSED**: three classes, 26 tests (`NoteControllerTest` 9, `NoteNodeControllerTest` 6, `NoteServiceTest` 11), standalone MockMvc over the real controllers, services mocked, no `@SpringBootTest`, no DB, no live stack. `./mvnw -o test` had been answering **exit 0 on surefire's "No tests to run"** - a build that ran NOTHING, measured on the pre-commit tree (`logs/p5_f2_backend_no_tests.txt`). TWO MEASUREMENTS OF MY OWN FIRST TAKE ARE NAMED IN THAT FILE: a stale `backend/target/test-classes` left by a scratch probe made the first run look like a provider failure, and NO `clean` was ever run to clear it because **14844 runs out of `target/`**. It lands with **TWO DEFECT PINS ON PURPOSE** (blank title saved, missing title accepted, blank node name saved, blank newTitle written through) that commit 4 re-points BY NAME, three SWALLOW pins owed to `P5.9`, and the shipped-shape pins (400 `Invalid UUID format: ...` text/plain, 200/404 String bodies, alphabetical JSON keys G21, unknown property ignored, client-supplied id/active, a `Z`-suffixed `createDate` arriving with the offset DROPPED). Running them needed the two test-RUNNER jars, approved by the user (ask item 1) and named in the message. The surefire naming rule (`Test*` / `*Test` / `*Tests` / `*TestCase`, anything else is silently SKIPPED and the build stays green) is recorded in the message and is **NOT made a gotcha while G62 is unanswered** |
+| **`P5.8` commit 2 - the dependency alone** | `53c9ef2` | `logs/p5_f20_*` + `logs/p5_f20_exits.txt`: 0 / 0 / 0 / 0 / 0 (547 frontend tests) + **gate 6 exit 0, 26 tests** (`logs/p5_f21_mvnx_test.txt`); dist tip UNCHANGED `998fecc4...` (`logs/p5_f20_disttip.txt`, manifest `logs/dist_manifest_p5_f20_committed.txt` 7/7 OK) - NO chain link, NO pair (G44) | `backend/pom.xml` ONLY, 12 insertions / 1 file: `spring-boot-starter-validation` (the user's **1A**), nothing else - no annotation, no DTO, no `@Valid` rides it (D18, the `P1.1` dependency-only precedent). `dependency:list` re-taken before and after and read with `git diff --no-index` (`logs/p5_f18_dependency_list_before.txt` **143 lines** vs `_after.txt` **148**): **FIVE NEW COORDINATES** (starter-validation 4.1.1, spring-boot-validation 4.1.1, hibernate-validator 9.1.3.Final, jakarta.validation-api 3.1.1, `com.fasterxml:classmate` 1.7.3), **ONE RELOCATION** (tomcat-embed-el 11.0.27 moves group, still compile, present before) and **ONE SCOPE CHANGE** (jboss-logging 3.6.3.Final `runtime` -> `compile`) - all three named in the message. **THIS FETCHED: 8 `Downloaded from central` lines** (4 POMs + 4 JARs) in `logs/p5_f18_mvnw_list_after_test.txt`, which is what makes sec 4's old "nothing was installed" line false. G23 tools named: `dependency:list` answered the coordinates, `scripts/osv-scan.py` answered the advisories (**123 resolved coordinates, 0 affecting our exact versions, 0 HIGH/CRITICAL, 0 query failures, exit 0**, `logs/p5_f18_osv_scan.txt`); **OWASP dependency-check was NOT run** (it needs `NVD_API_KEY`, R1 / G8, and stays an ask) |
+| **`P5.8` commit 3 - the refactor ALONE** | `35aa73e` | `logs/p5_f30_*` + `logs/p5_f30_exits.txt`: 0 / 0 / 0 / 0 / 0 (547) + **gate 6 exit 0, 26 tests GREEN UNCHANGED** (`logs/p5_f31_mvnx_test.txt`); dist tip UNCHANGED `998fecc4...` (`logs/p5_f30_disttip.txt`) | none owed, and the A/B ran BOTH ways anyway because a comment inside a bundled source file was edited: tree with `noteService.ts` reverted -> `998fecc4...` (`logs/p5_f24_ab_tip_without.txt`), tree carrying the re-pointed comment -> `998fecc4...` (`logs/p5_f25_ab_tip_with.txt`) = **A MEASURED NON-EVENT**, a comment reaches no minified byte | The user's **2B**: `POST /notes` and `POST /notenodes` stop binding the JPA entities. Three new request DTOs in `dto/` (`NoteWriteRequest`, `NodeWriteRequest`, `RenameRequest`), controllers rebuild the entity field by field in private `toNoteEntity` / `toNoteNodeEntity`, and **`model/RenameObject.java` IS DELETED** (`git grep RenameObject HEAD` = ZERO tracked files, `logs/p5_f29_gitgrep_renameobject.txt`; the only remaining matches are stale git-ignored jars under `backend/target/`, named not deleted, because no `clean` is ever run). 7 paths, 241 insertions / 25 deletions; ONE added line carries non-ascii (the `noteService.ts` line keeps the U+2014 of the line it replaces - NAMED, not retyped, 1 of 241). **BEHAVIOUR PRESERVATION MEASURED TWO WAYS**, not argued: (a) the 26 harness tests green UNCHANGED; (b) a SCRATCH PROBE (`ScratchProbeTest.java`, written, run, DELETED before the commit, its `.class` removed by hand, harness re-run answering 26 not 28) sent **27 identical bodies** to the real controller AND to a scratch endpoint binding the entity directly (the pre-refactor shape) in ONE MockMvc instance - every body field-for-field identical (`logs/p5_f22_probe_before_after.txt`), including the three cases that a guess gets wrong: key absent -> `true` (the DTO mirrors the entity's own initializer), `false` -> `false`, explicit `null` -> `null`. **NO annotation and NO `@Valid` rode it** (D18: the validation is the NEXT commit alone) |
+| **`P5.8` commit 4 - THE VALIDATION FIX ALONE** | `4f47cba` | `logs/p5_f36_*` + `logs/p5_f36_exits.txt`: 0 / 0 / 0 / 0 / 0 (547 frontend tests, lint 39 B) + **gate 6 exit 0, 32 tests** (`logs/p5_f37_mvnx_test.txt`); dist tip UNCHANGED `998fecc4...` (`logs/p5_f36_disttip.txt`, 7/7 OK) - NO chain link, NO pair (G44) | The fix: `@NotBlank @Size(max = 255)` on `NoteWriteRequest.title`, `NodeWriteRequest.name` and `RenameRequest.newTitle` (the user's **"255 ok"**; the newTitle half is **THIS WRITING'S CALL**, both rename paths writing the same `varchar(255) NOT NULL` columns, reversible with one word) + `@Valid` on the four write paths. **MEASURED RED FIRST**: the annotations in with the OLD pins still in answers exit 1, `Tests run: 26, Failures: 5`, every one `Status expected:<200> but was:<400>` (`logs/p5_f32_mvnx_test_validation_red.txt`) - the five named pins, 21 tests untouched. THEN the five were re-pointed **BY NAME** (old -> new, all in the message) and SIX tests were added by name (whitespace-only refused, the 255 boundary drawn at exactly 255 and 256, and two tests that keep unbounded `content` and an absent `parent` ACCEPTED because that ask is unanswered). Harness **26 -> 32** (`NoteControllerTest` 9->13, `NoteNodeControllerTest` 6->8, `NoteServiceTest` 11 untouched), `logs/p5_f34_mvnx_test_pins_repointed.txt` exit 0. **THE 400'S SHAPE WAS MEASURED BY A SECOND SCRATCH PROBE** (run, deleted, class removed): status 400, **no content type, 0-byte body** - `DefaultHandlerExceptionResolver` writes nothing in standalone MockMvc - and two things a guess gets wrong are in `logs/p5_f33_probe_400_shapes.txt`: whitespace-only is refused, and validation runs BEFORE the handler, so a blank body on a NON-uuid path answers the validation 400 rather than the controller's `Invalid UUID format: not-a-uuid` text. Five comments that would have begun lying were re-pointed in the same commit. **`content` stays unbounded and `parent` stays nullable** - the unanswered half of ask item 3, pinned by tests so it reads as open, not as an oversight |
+| **`P5.8` commit 5 - THE SPA HALF (5B)** | `737c16e` | gates taken TWICE before the commit and TWICE after it, all five exit 0 (`logs/p5_f44_precommit_*`, `logs/p5_f46_precommit2_*`, `logs/p5_f48_postcommit_*`, `logs/p5_f50_postcommit2_*`, exits collected `logs/p5_f50_exits.txt`) = 29 files / **548** tests (547 -> 548, +1 `it`, none dropped); **gate 6 exit 0, 32 tests** before (`logs/p5_f47_*`) and after (`logs/p5_f51_*`) | **OWES A CHAIN LINK AND OWES IT BOTH WAYS** (it changes a bundled file, G44 does not apply): the tree put back to `4f47cba` re-builds `998fecc4...` **EXACTLY** from the committed tree (`git diff --name-only 4f47cba` empty first, `logs/p5_f49_ab_build_without.txt` / `logs/p5_f49_ab_tip_without.txt`), the committed tree builds `f5241a11...` TWICE (`logs/p5_f48_disttip_build1.txt`, `logs/p5_f50_disttip.txt` = determinism) - see sec 2 | The four **LEAF** dialogs - `features/note/NewNoteDialog.vue`, `features/note/RenameNoteDialog.vue`, `features/node/NewNodeDialog.vue`, `features/node/RenameNodeDialog.vue` - each put `maxlength="255"` on their ONE `q-input` with a 2-line comment naming where 255 comes from; `BrowseDialogs.test.ts` gains a **FIFTH describe** (line 541, 4 new `?raw` imports, `MAX_LENGTH_ATTR` built from pieces G50/G36, one `it`, 3 assertion sites x 4 files = 12 runtime assertions: the attribute once per whole file, once per `<template>`, and exactly one `<q-input` per template). 5 paths, 60 insertions / 5 deletions, **0 added lines carrying non-ascii**. **THE OTHER HALF OF 5B IS NOT CLAIMED: the blank check ALREADY SHIPS** - `useNoteNewAndDeleteDialogs.ts:72`, `useNoteRenameAndMoveDialogs.ts:89`, `useNewNodeDialog.ts:68`, `useNodeRenameAndDeleteDialogs.ts:80` all alert, and `RenameNodeDialog.vue:61` (+ `:63` `if (!value) { return; }`) returns **SILENTLY** with the dialog left OPEN - a shipped quirk RECORDED, not fixed. **NO PIN HAD TO BE RE-POINTED, MEASURED**: with the four dialogs changed and `BrowseDialogs.test.ts` back at its committed version, `npm test` answers 0 with 29 files / 547 tests (`logs/p5_f45_nopin_test.txt`); the file was then restored byte-identically (`cmp` exit 0, sha256 `362f0333...`). 255 is the column's number and commit 4's annotation, not an invention; the two rename caps follow commit 4's rename DTOs |
+| **`P5.8` capture pair** | `5fb1905` | gates re-taken after it too, all five exit 0 + gate 6 exit 0 / 32 tests (`logs/p5_f56_paircommit_*`, `logs/p5_f56_exits.txt`, `logs/p5_f57_gate6_paircommit.txt`); dist tip MEASURED UNCHANGED at `f5241a11...` (`logs/p5_f56_disttip.txt`, manifest 7/7 OK) so this commit claims NO chain link (G44) | `docs/baseline/auth-shapes-20261023-p5.8-bearer.txt` (36 lines) + `docs/baseline/smoke-20261023-p5.8-anonymous.txt` (13 lines) | Read against the `P5.0` pair with `git diff --no-index` (G55): **BOTH halves exit 1 with exactly ONE hunk** (`grep -c '^@@'` = 1 on each saved diff), `@@ -1,4 +1,4 @@`, the header line only (`logs/p5_f54_pair_smoke_diff.txt`, `logs/p5_f55_pair_shapes_diff.txt`). **NO probe moved, NOTHING on this rung is DATA** (G27 / G56) - every probe in the pair is a GET and all 11 shape lines match on both sides in code / byte length / canonical hash. Both protected fixtures re-proved byte-identical: `/notes/parent/c0b38e2c...` **217 B / `219af245476f2fe0`**, `/notesHistory/dba2c8c7...` **963 B / `3333fe863490ae5d`**. **WHICH CODE TREE IT REFLECTS, SAID HERE SO NO ONE MISREADS IT**: 14844 was never restarted, so it still serves the classes it loaded before `P5.8` existed - the pair proves the SHIPPED shapes are unchanged and does **NOT** show the new 400; if the pair must reflect the rung's own code it is re-taken after the restart (owed, written in sec 4). The one non-ascii line this commit adds is `scripts/smoke.sh`'s own header line in the smoke file (two U+2014, `LC_ALL=C grep -c` answers 1 on it and 1 on the `p5.0` file too); the shapes file answers 0 |
+| **`P5.8` BROWSER half - OPEN, THE ASK IS WRITTEN AND HAS NOT BEEN ANSWERED** | no commit: only the user answers a browser check (G46) | n/a (no code changed) | the rung's pair `5fb1905` stands behind it | `logs/p5_f38_browser_ask_p58.txt` (60 lines, ASCII 0, 11 numbered items) was written **BEFORE** the code it walks, as the rule requires: 1 blank new-note title, 2 spaces-only title, 3 a pasted 255-plus title, 4 rename-note blank + long, 5 new-node blank / spaces / long, 6 rename-node blank / long, 7 the no-regression walk (create, save content, rename, move, delete), 8 the History date cell's exact text, 9 a clean console, 10 only AFTER the restart (normal writes + any new message), 11 OPTIONAL `curl` of a blank-title `POST /notes` after the restart. It says plainly that nothing here claims the 400 works in the shipped app until 14844 restarts. **NOT YET PUT TO THE USER and NOT ANSWERED - `P5.8` is OPEN on this half** |
 
 ## 2. The dist chain this phase has so far (measured, not assumed, G42 / G41 / G51)
 
@@ -51,6 +86,32 @@ lengths measured in both directions: `index-DgAwUiMB.js` **778 776 B** -> `index
 and `index-BAeq9Hqv.css` renamed to `index-CTEbnBAw.css` at the SAME 256 590 B - **no CSS neutrality is claimed from a
 renamed chunk** (G41). A THIRD tip `336722418f230c287f9e05db7e6f7dee24c19cf9ce57ab25d0de6c104d11ea11` was read once on an
 intermediate version of the three paths and is **SUPERSEDED**: it is not the tip any commit moves.
+
+### 2b. The second link, added by rung `P5.8` commit 5 (measured, not assumed, G42 / G41 / G51)
+
+`998fecc4ebfaed3b8bd1dad474d11df5533e6b0880269ccb57f28f8ad87df4bb` (left by `f0ce3cb`, and UNCHANGED across `P5.8`
+commits 1, 2, 3 and 4 - a test commit, a pom commit, a backend refactor and a backend fix all reach no bundled file:
+`logs/p5_f17_disttip.txt`, `logs/p5_f20_disttip.txt`, `logs/p5_f30_disttip.txt`, `logs/p5_f36_disttip.txt`)
+-> `f5241a110cc95dd9a84c3c159f75b96e56e1e992a5018f1326c2597a9a5783ef` at `737c16e`.
+
+Both directions were measured FROM `frontend/notenode-app` and FROM THE COMMITTED TREE (G42 / G40): the four dialog files
+and the test file put back to `4f47cba` - with `git --no-pager diff --name-only 4f47cba` read FIRST and answering EMPTY,
+so the working tree literally equals the previous commit - re-build `998fecc4...` **EXACTLY** (`logs/p5_f49_ab_build_without.txt`
+build exit 0, `logs/p5_f49_ab_tip_without.txt`, manifest `logs/p5_f49_manifest_without.txt`); the committed tree re-builds
+`f5241a11...` TWICE (`logs/p5_f48_disttip_build1.txt`, `logs/p5_f50_disttip.txt` = determinism) and a third build of the
+same tree after the pair commit answers it again (`logs/p5_f56_disttip.txt`). Asset byte lengths measured with `wc -c`,
+never off vite's `kB` reporter line (the lesson sec 3 records after the `P5.0b` draft got exactly that wrong):
+`index-DjfGYOGb.js` **778 717 B** (`logs/p5_f49_jsbytes_without.txt`) -> `index-Bradi7SF.js` **778 781 B**
+(`logs/p5_f50_jsbytes.txt`) = **+64 B**, and **A RENAMED CHUNK IS CHANGED BYTES** (G41). `index-CTEbnBAw.css` comes back
+with the SAME name and the same `1ac38d80592c69de84114a5498e84bc896b0fe591b4a3190e953988406a474b4` at **256 590 B** on both
+sides, and **NO CSS NEUTRALITY IS CLAIMED** from a build whose JS chunk moved. `index.html` moves too (`340ce206...` ->
+`b2f021f1...`, 473 B both sides) because it names the chunk. Manifest `logs/dist_manifest_p5_f50_committed.txt` re-checked
+**7/7 OK** with `sha256sum -c` run FROM the directory holding `dist/`, never `sed`ed (`logs/p5_f50_sha256c.txt`, G51).
+
+For `P5.8` commit 3 the A/B ran BOTH ways even though the only bundled-file edit was a COMMENT, and both readings answer
+the same tip: `998fecc4...` without the re-pointed `noteService.ts` comment (`logs/p5_f24_ab_tip_without.txt`) and
+`998fecc4...` with it (`logs/p5_f25_ab_tip_with.txt`) - a **MEASURED NON-EVENT**, recorded as a measurement instead of
+asserted from the rule.
 
 ## 3. What this phase's own writing got WRONG, named rather than smoothed over
 
@@ -76,6 +137,53 @@ intermediate version of the three paths and is **SUPERSEDED**: it is not the tip
   `logs/p5_ask_evidence_notes.tsv`, nothing written, backend 14844 not restarted) shows NO live row written before 02:00
   local - the only window in which D-28 changed a printed day. So the fix is pinned by unit test, and item 6 of the ask
   (write a row before 02:00, which is a WRITE and therefore the user's alone) is the only way a browser could ever see it.
+* **"Nothing was installed" was TRUE at the `P5.0` close and became FALSE at `P5.8` commit 2, and the old line is not
+  quietly deleted.** `53c9ef2` fetched **8 artefacts from Maven central** (4 POMs + 4 JARs, `Downloaded from central` lines
+  8, 10, 12, 14, 16, 20, 21, 22 of `logs/p5_f18_mvnw_list_after_test.txt`) into `C:/Users/admin/.m2`: five new coordinates
+  joining `dependency:list` (143 -> 148 lines). That is an install the user approved (ask item 1 = **A**, the starter AND
+  the two test-runner jars) and it is named in the commit message - the error is that a doc line written a rung earlier
+  kept reading "nothing was installed" after it stopped being true. Sec 4 now says which half still holds (no `npm`
+  install, nothing audited) and which half does not.
+* **`P5-PLAN.md`'s `P5.8` row and finding F7 both said "no install, no new dependency" - measured wrong for the rung as
+  executed.** They were true of the HARNESS commit (`11b8532` really did add no dependency, and surefire's own runner jars
+  came from the local repo) and false for commit 2, which is exactly a new dependency. The plan row is corrected at this
+  close rather than left standing.
+* **The plan for the SPA half guessed WHICH FILES OWN THE INPUTS, and the guess was wrong before the code was written.**
+  The previous session's record (`logs/P5-resume-prompt-20261023c.txt`) named `components/BrowseNoteDialogs.vue` and
+  `components/BrowseNodeDialogs.vue` as "the q-inputs they render". Measured on this tree: `grep -rn "q-input"` over the
+  three `Browse*Dialogs.vue` files answers **NO MATCHES AT ALL** - those wrappers own no input, only registration and
+  props. The four inputs live in the four LEAF dialogs (`features/note/NewNoteDialog.vue`, `features/note/RenameNoteDialog.vue`,
+  `features/node/NewNodeDialog.vue`, `features/node/RenameNodeDialog.vue`), each rendering exactly one `q-input`. The
+  correction was measured before commit 5, not discovered after it.
+* **Half of answer `5B` was ALREADY SHIPPED, and this writing had to say so instead of taking credit for it.** 5B asked for
+  a blank check AND the 255 cap; the blank checks already alert at `useNoteNewAndDeleteDialogs.ts:72`,
+  `useNoteRenameAndMoveDialogs.ts:89`, `useNewNodeDialog.ts:68` and `useNodeRenameAndDeleteDialogs.ts:80`. Commit 5
+  therefore delivers the cap only, and the row says that. The quirk found while measuring it - `RenameNodeDialog.vue`'s own
+  component returning SILENTLY on a blank value with the dialog left OPEN - is RECORDED, not fixed (it is a shipped-behaviour
+  change and D18 says a rung does not smuggle one).
+* **THIS WRITING DAMAGED A COMMENT AND A TEST BLOCK while editing `BrowseDialogs.test.ts`, and both were restored by
+  measurement.** One edit destroyed the first line of the `P4.collapse-2h` comment; a second edit dropped the tail of
+  describe 4. Neither was noticed by a gate - typecheck, lint and the suite all stay green on a file whose prose has been
+  shaved. Both were restored against the file's own text and the file was re-counted (`5 ^describe`, 20 `it`s, `npm test`
+  0). Related: prettier rejected this writing's own new block (`format:check` exit 1, `logs/p5_f42_precommit2_fmt.txt`) and
+  `npx prettier --write src/components/BrowseDialogs.test.ts` was run (exit 0, `logs/p5_f43_*`) - a formatter rewrite of the
+  new block only, never of shipped code, and the gates were then RE-TAKEN because the tree had just been rewritten under
+  them.
+* **A committed message pointed at a reading written AFTER it - the `logs/p5_browser_ask_d28.txt` mistake, repeated.**
+  `11b8532`'s message cites `logs/p5_f11_harness_mvnx_test.txt` as "26 tests green". That file's current content was
+  written at **13:37:58**; `11b8532` was committed at **13:16:31** (`git log --format=%ad`), and the run that commit
+  actually used is `logs/p5_f10_harness_mvnx_test.txt` (written 13:15:39). Both answer 26 / 0 failures / BUILD SUCCESS, so
+  the claim is true and the FILE NAME behind it is not the reading the commit had. Not amended (G43); written here instead.
+  It is also the reason `P5.8`'s browser ask WAS put into `logs/` before its code (the rule) even though the rung's other
+  asks had already been answered.
+* **A line number in a session record and a line number on the tree differ, and both are right.** The `P5.8` mid-flight
+  record says `RenameNodeDialog.vue:59` for the silent `trim()` check; `git show 4f47cba` of that file answers `:59`, and
+  the file on this close's tree answers `:61` - commit 5 adds a 2-line comment above it. The numbers are recorded with the
+  tree each was measured on, so a later session does not "fix" a number that was never wrong.
+* **The `P5.8` answers were never written to their own `logs/` answer file.** The phase's opening asks got
+  `logs/p5_asks_answered_20261023.txt` (the user's own words); rung `P5.8`'s six answers survive only as this writing's
+  summary in `logs/P5-resume-prompt-20261023c.txt`. The quotes in sec 3a are labelled as that summary, not dressed up as
+  verbatim transcripts - and the next rung writes its answers down when they arrive.
 
 ## 3a. The answers that CLOSE this phase's opening questions (verbatim in `logs/p5_asks_answered_20261023.txt`)
 
@@ -91,6 +199,21 @@ applied, `ddl-auto: validate` stands, Flyway is still a `P6.1` decision, node `c
 `setup/dumps/` are never touched; a restart lands at the END of a rung, the user is told first, because a `JSESSIONID`
 dies with it. As of this row NONE has been done: no SQL run, backend 14844 still not restarted.
 
+### 3b. The answers `P5.8` was asked (six items, `logs/p5_f7_ask_p58.txt`, shortened in `logs/p5_f8_ask_p58_short.txt`)
+
+**Labelled honestly: these are this writing's summary of the user's choices, not a verbatim transcript - see the last row
+of sec 3.** The wording of item 3 (`"255 ok"`) and item 4 (`"not sure what is you take"`) survive quoted because they were
+short enough to keep whole.
+
+| The ask, as put | The answer | What it did |
+|---|---|---|
+| 1. may the rung add `spring-boot-starter-validation`, and may Maven fetch the two test-RUNNER jars? | **A = yes to both** | Commit 2 (`53c9ef2`) adds the starter ALONE; the runner jars were fetched for commit 1's harness. **THIS IS THE INSTALL that makes the old "nothing was installed" line false** (sec 3), and `scripts/osv-scan.py` re-checked the result (123 coordinates, 0 affecting, 0 HIGH/CRITICAL, exit 0) while OWASP dependency-check stayed unrun (`NVD_API_KEY`, R1 / G8) |
+| 2. where do the annotations go - on the entities / `RenameObject` where they stand (A), or NEW request DTOs with the entities untouched (B)? | **B** | Commit 3 (`35aa73e`) is the refactor ALONE, commit 4 (`4f47cba`) is the fix ALONE (D18). `model/RenameObject` is deleted by the refactor, not by the fix |
+| 3. which rules: `title` / `name` `@NotBlank @Size(max=255)`? `content` `@Size(max=2_000_000)`? `parent NOT NULL` on create? | **"255 ok"** - and the other two questions were **NOT ANSWERED** | The 255 landed on `title`, `name` and (this writing's reversible call) `newTitle`. `content` stays UNBOUNDED and a missing `parent` stays LEGAL, because the column is `text` / nullable and the user never said otherwise: pinned by two tests that keep accepting them, so the open question reads as open. `MASTER_PLAN`'s `P5.8` line is broader than what shipped and the deviation is named, never assumed |
+| 4. the 400 body: Boot's default now (A), or flip `spring.mvc.problemdetails.enabled` and pull half of `P5.9` forward (B)? | **UNANSWERED** - the user asked what this writing's TAKE is | The take offered was **A**: validation only this rung, Boot's default 400 body standing until `P5.9` (position 3, ruling `D3 = B`) turns every error body into one `ProblemDetail`. That is what shipped, and it is **NOT a ruling**: item 4 is still the user's, and measured, the harness 400 is worse than Boot's shipped body - 400, no content type, 0-byte body (`logs/p5_f33_probe_400_shapes.txt`) |
+| 5. does the SPA guard land in this rung (B) or is the rung backend-only (A)? | **B** | Commit 5 (`737c16e`). Half of it was already shipped (the blank checks, sec 3) and the row says so; what landed is `maxlength="255"` on the four leaf inputs plus the pin. **Why B is not a courtesy:** a 400 today reads as the generic network-error dialog and the typed title is LOST, so refusing the 256th character in the input is the difference between a user never seeing an error and losing their work |
+| 6. harness shape + `./mvnw test` as gate 6 + the surefire naming finding | **A = all of it** | `./mvnw -o test` is **gate 6** for every backend-touching commit and has been taken after all six `P5.8` commits. The surefire naming rule is recorded in commit 1's message and is **NOT** a gotcha while **G62** is unanswered. The `id` / `createDate` / `active` on `POST /notes` fact stays `P5.6`'s |
+
 ## 4. What is NOT closed here
 
 * **Rung `P5.0` IS closed on its code, its pair, its gates, its chain and the user's browser batch** - and it is closed
@@ -103,13 +226,45 @@ dies with it. As of this row NONE has been done: no SQL run, backend 14844 still
 * **`D-28` and `D-29` ARE CLOSED - by the user's answer, not by this writing** (`1. Yes`; the table in sec 3a). What
   `D-28` still does NOT claim is written above and in `docs/P5-PLAN.md`: no browser witnessed the wrong day.
 * **Findings F1 (raw naive field printed as the hover title in both tables), F2 (FOUR call sites, not two), F3 (the util
-  and the dialog's copy disagree on a falsy input), F4 (a green suite pinned the defect - now re-pointed, see `P5.0a`),
-  F7 (backend has ZERO tests, `src/test` does not exist)** are RECORDED, not fixed. F1/F2/F3 are untouched code facts;
-  F4 was answered by `70cdc59`; F7 belongs to `P6.5`.
-* **`P5.1 - P5.13` are UNSTARTED**, and which of them can run at all is tabled in `P5-PLAN.md` sec C. **`MASTER_PLAN`
-  sec 9 cannot be signed off while ask (i) live SQL, ask (ii) the backend restart and ruling D3 are unanswered** -
-  written in `P5-PLAN.md` sec F on purpose.
+  and the dialog's copy disagree on a falsy input), F4 (a green suite pinned the defect - now re-pointed, see `P5.0a`)**
+  are RECORDED, not fixed. **F7 IS CLOSED - by `11b8532`**: `backend/src/test` exists and answers 32 green tests, so the
+  `P6.5` item "build the backend test harness" is already done and `P6.5` starts from a suite instead of from nothing.
+* **NEW finding `F8`, RECORDED not fixed (D18: it is not what `P5.8` was asked to do).**
+  `frontend/notenode-app/src/api/endpoints/nodeService.ts:6` documents `/notenodes/active` as
+  `NoteController#getAllActiveNodes`. Measured on this tree the path belongs to **`NoteNodeController#getActiveNoteNodes`**
+  (`backend/.../controller/NoteNodeController.java:59-61`), which delegates to
+  `noteNodeService.getAllActiveNodesSortedByCreateDate()`. So the comment names the WRONG CONTROLLER and a method name that
+  exists only on the service, spelled differently. It is a comment that lies about code (the G36 / G50 family) and it belongs
+  to whichever rung next touches that file.
+
+* **`P5.1 - P5.13` are UNSTARTED except rung `P5.8`**, which is closed on its code and pair (sec 1, sec 2, sec 4b), and
+  which of the remaining rungs can run at all is tabled in `P5-PLAN.md` sec C. **`MASTER_PLAN` sec 9 cannot be signed off
+  while the `P5.2` Keycloak role mapping (**D6**), `P5.3`'s unasked purge question and the P6 Bearer dependency inside
+  `P5.1` are unanswered** - the three that sec F names as what still gates the phase.
 * **No gotcha was issued in P5** (G1-G61 stands; whether the `P4.9-auditfix` process gap becomes G62 is still the user's
   answer). **No tag was created or moved** (12 tags, `v0.3.0-frontend-split` on `bb0e4c3`,
-  `v0.3.1-typescript7-strict` on `81c5abb`, neither moved). Nothing was installed, nothing was audited, no SQL was run,
-  no process was started or restarted, `setup/dumps/` untouched, node `c0b38e2c...` and note `dba2c8c7...` untouched.
+  `v0.3.1-typescript7-strict` on `81c5abb`, neither moved). **`setup/dumps/` untouched, node `c0b38e2c...` and note
+  `dba2c8c7...` untouched, no SQL written or run, no process started or restarted, nothing audited, no `npm` install** -
+  and the ONE correction to that list, from rung `P5.8` commit 2: **Maven DID download** (8 artefacts, 5 new coordinates,
+  approved by the user, sec 3 and sec 1). The sentence "nothing was installed" written at the `P5.0` close was true then
+  and is not true now, and it is corrected here rather than deleted.
+
+## 4b. What rung `P5.8` does NOT close
+
+* **`P5.8` is CLOSED on its code and its pair and OPEN on its browser half and on the restart.** Five commits
+  (`11b8532`, `53c9ef2`, `35aa73e`, `4f47cba`, `737c16e`), one capture pair (`5fb1905`), gates 0 / 0 / 0 / 0 / 0 with
+  **gate 6** after every one of them, one chain link measured in both directions.
+* **THE 400 IS NOT EVIDENCED IN THE SHIPPED APP.** Backend **14844 :8085 has never been restarted** (ask (ii) is answered
+  YES but lands at a rung's END with the user told first, because a `JSESSIONID` dies with it), so it still serves the
+  classes it loaded before the rung existed and a request made today still accepts a blank or oversized title. Every claim
+  about the 400 in this record is a MOCKMVC claim. The restart is owed at the rung's end and needs a user turn; when it
+  happens the break in the "same process since P1" chain is DATA-churn and is named, not smoothed.
+* **THE RUNG'S PAIR REFLECTS THE PRE-RUNG PROCESS** (see the pair row in sec 1): it proves the shipped shapes did not move
+  and does not show the new 400. If the pair must reflect the rung's own code it is re-taken after the restart.
+* **THE BROWSER ASK IS UNANSWERED.** `logs/p5_f38_browser_ask_p58.txt` (11 items) was written before the code it walks and
+  has not been answered; items 10 and 11 cannot even be walked before the restart. What `maxlength` does to a typed
+  character and to a PASTED one is a browser fact and only the user answers it (G46).
+* **ASKS STILL OPEN INSIDE THE RUNG:** item 4 (what a 400 body should look like - Boot's default stands until `P5.9`),
+  `content`'s maximum, `@NotNull` on `parent` at create, and `F8`'s lying comment.
+* **`P5.8` OWES NOTHING TO A PAIR OR A TAG IT HAS NOT PAID**, but it created one new obligation for later rungs: `P5.9` now
+  has a real 400-with-empty-body to fold into the one `ProblemDetail`, and `P6.5` no longer has a harness to build.
