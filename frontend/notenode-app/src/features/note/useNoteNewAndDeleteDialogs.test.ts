@@ -242,19 +242,33 @@ describe('the New note dialog', () => {
     expect(noteServiceMock.saveNote).not.toHaveBeenCalled();
   });
 
-  it('requires a selected node, and its dialog stays OPEN when there is none — the shipped quirk, pinned not fixed', async () => {
+  /**
+   * RE-POINTED at P5.14 commit 4 (candidate D-30, the protected root, logs/p5_f112_answer_d30_ruling.txt). It used to
+   * read 'requires a selected node, and its dialog stays OPEN when there is none - the shipped quirk, pinned not
+   * fixed' and pinned an alert that is no longer written. Measured red first, the one row of 548 the change broke
+   * (logs/p5_f162_c4_red_first.txt), then re-pointed rather than deleted: the case is still walked the same way
+   * (New from the menu, nothing selected) and what is pinned now is the shipped answer - no alert, ONE post, and the
+   * body carries NO parent key at all, which is the shape NoteService.saveNote on the backend files on the tree's
+   * root (backend commit e0d2d06). The dialog also CLOSES now: the refusal used to `return` before the then/catch
+   * that closes it, and that asymmetry went away with the refusal instead of being preserved.
+   */
+  it('posts ONE note with no parent key when nothing is selected, and closes - the backend files it on the root', async () => {
     const h = makeHarness({ selectNode: null });
 
-    // Opened first, because that is how the walk reaches it (New → the menu). The empty-title path closes the
-    // dialog explicitly; this branch `return`s before any close, so the dialog stays open. That asymmetry is
-    // `Browse.vue`'s shipped behaviour, not an artefact of the move.
+    // Opened first, because that is how the walk reaches it (New -> the menu).
     h.dialogs.handleNewNote();
-    await h.dialogs.confirmNewNote('Orphan');
+    await h.dialogs.confirmNewNote('At The Root');
     await h.settle();
 
-    expect(h.alerts).toEqual(['Please select a node before']);
-    expect(noteServiceMock.saveNote).not.toHaveBeenCalled();
-    expect(h.dialogs.newNoteDialogVisible.value).toBe(true);
+    expect(h.alerts).toEqual([]);
+    expect(noteServiceMock.saveNote).toHaveBeenCalledTimes(1);
+
+    const payload = noteServiceMock.saveNote.mock.calls[0]![0] as Note;
+
+    expect('parentNotenodeId' in payload).toBe(false);
+    expect(payload.parentNotenodeId).toBeUndefined();
+    expect(payload.title).toBe('At The Root');
+    expect(h.dialogs.newNoteDialogVisible.value).toBe(false);
   });
 
   it('posts a note whose parent is the tree store selection, with no id yet', async () => {

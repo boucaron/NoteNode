@@ -26,12 +26,18 @@ import type { NoteEditorPort } from './noteEditorPort';
  * deleted is never "discarded" by an unsaved-changes dialog, and neither dialog jumps to another node — the
  * guard belongs to the Move opener and the row-jump belongs to the move's tail.
  *
- * Quirks pinned here, not fixed (`P4` is behaviour-preserving, docs/P4-PLAN.md §C): `confirmNewNote` with no
- * node selected alerts and leaves its dialog **OPEN** (the `return` is before the `then/catch` that closes it),
- * while the empty-title path does close it — that asymmetry is shipped, not an artefact of the move; a created
- * note lands at the **front** of the rows and the editor is re-loaded with the **answer's** content, not the
- * empty body the dialog posted; `confirmDeleteNote` sends nothing when nothing is on screen, and its `finally`
- * closes the dialog on the failure path too.
+ * Quirks pinned here, not fixed (`P4` is behaviour-preserving, docs/P4-PLAN.md §C): a created note lands at the
+ * **front** of the rows and the editor is re-loaded with the **answer's** content, not the empty body the dialog
+ * posted; `confirmDeleteNote` sends nothing when nothing is on screen, and its `finally` closes the dialog on the
+ * failure path too.
+ *
+ * ONE QUIRK THAT IS NO LONGER A QUIRK, re-pointed at P5.14 (candidate D-30, the protected root, logs/p5_f112_answer_d30_ruling.txt):
+ * `confirmNewNote` with no node selected used to alert "Please select a node before" and leave its dialog OPEN. It no
+ * longer refuses: the body it posts simply carries NO parent key, and `NoteService.saveNote` on the backend files the
+ * note on the tree's root (backend commit e0d2d06, NoteService.saveNote). This is the user-facing half of closing
+ * D-30 - the hole was that a note with no parent was unreachable, and the fix is that the app can no longer create
+ * one it cannot show. The empty-title path is untouched, and so is every case where a node IS selected: that body
+ * still names the parent, which the pinned test below holds.
  */
 
 export interface NoteNewAndDeleteDeps {
@@ -76,20 +82,24 @@ export function useNoteNewAndDeleteDialogs(deps: NoteNewAndDeleteDeps) {
     }
 
     const selectedNode = treeStore.selectedNode;
-
-    if (!selectedNode || !selectedNode.data || !selectedNode.data.id) {
-      alert('Please select a node before');
-      return;
-    }
+    const selectedNodeId = selectedNode?.data?.id ?? undefined;
 
     const note: Note = {
       id: null,
       title: newNoteInput.value,
       content: '',
       createDate: new Date().toISOString(),
-      parentNotenodeId: selectedNode.data.id, //selected parent
       active: true,
     };
+
+    if (selectedNodeId !== undefined) {
+      // A node IS selected: the body names its parent, exactly as it did before P5.14 (selected parent).
+      note.parentNotenodeId = selectedNodeId;
+    }
+    // P5.14 (D-30): nothing selected is not a refusal any more. The key is simply ABSENT from the body and
+    // NoteService.saveNote files the note on the tree's root, so the note the user just made is one the app can
+    // list. Deliberately NOT guessed here: the SPA does not name a root of its own, the backend's rule is the one
+    // that says which node the root is (the active parent-NULL node with the earliest create_date).
 
     // Not a request: dialog text. The request is `NoteService.saveNote` — the same `POST /notes` the editor
     // save path uses, and `client.test.ts` composes the URI.
