@@ -3,22 +3,32 @@ package com.notenode.backend.dto;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+
 /*
- * P5.8 commit 3 (THE REFACTOR ALONE): the request body of POST /notenodes, bound straight into the JPA entity
- * com.notenode.backend.model.NoteNode until this commit. NO VALIDATION ANNOTATION IS ON THIS CLASS YET - the
- * annotations and @Valid are the next commit, alone (D18).
+ * P5.8 commit 4 (THE FIX ALONE): introduced by commit 3 (the refactor) with NO annotation on purpose; the annotation
+ * and @Valid land here, on their own (D18). An earlier revision of this header said "NO VALIDATION ANNOTATION IS ON
+ * THIS CLASS YET" - true of commit 3, re-pointed here so no comment lies about the code it describes (G36 / G50).
  *
  * Field set = what the SPA really sends: src/models/NoteNode.ts declares { id: string | null; name: string;
  * parentId: string | null; createDate: string | null; active: boolean } and src/api/endpoints/nodeService.ts
  * createNode posts an object of that shape. parentId null means a root node, and the column parent_id is nullable,
- * so an omitted key stays legal.
+ * so an omitted key stays legal - a @NotNull parent is one of this rung's UNANSWERED asks and is therefore NOT added.
  *
- * active mirrors NoteNode.active's own initializer (`private Boolean active = true;`) for the same three-case
- * reason written in NoteWriteRequest's header: absent key, false, explicit null.
+ * name is @NotBlank and @Size(max = 255): the rung's item 3 answered "255 ok", and 255 is the column's own width
+ * (notenode.name varchar(255) NOT NULL, logs/p5_f6_p58_facts.txt).
+ *
+ * active mirrors NoteNode.active's own initializer (`private Boolean active = true;`) for the same three-case reason
+ * written in NoteWriteRequest's header: key absent, false, explicit null - all three measured identical across the
+ * refactor in logs/p5_f22_probe_before_after.txt.
  */
 public class NodeWriteRequest {
 
     private UUID id; // pinned as shipped, not fixed: the client supplies it today (P5.6 owns the verbs)
+
+    @NotBlank
+    @Size(max = 255) // the column's own width: notenode.name is varchar(255) NOT NULL
     private String name;
     private UUID parentId; // nullable column, optional body key - unchanged (null = root)
     private LocalDateTime createDate;

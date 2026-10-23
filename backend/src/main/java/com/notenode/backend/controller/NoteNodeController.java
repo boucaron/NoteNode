@@ -14,6 +14,8 @@ import com.notenode.backend.dto.RenameRequest;
 import com.notenode.backend.model.NoteNode;
 import com.notenode.backend.service.NoteNodeService;
 
+import jakarta.validation.Valid;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -28,13 +30,14 @@ public class NoteNodeController {
     private NoteNodeService noteNodeService;
 
     /**
-     * P5.8 commit 3 (the refactor alone): the body binds to NodeWriteRequest, NOT to the NoteNode entity (the
-     * user's answer to this rung's ask item 2 is B, entities untouched). The entity the service receives is built
-     * field by field below so the values reaching it are the ones binding into the entity used to produce. No
-     * validation annotation on this path yet - that is the NEXT commit, alone (D18).
+     * P5.8 commit 4 (THE FIX ALONE): @Valid on this body, and NodeWriteRequest.name carries @NotBlank
+     * @Size(max = 255), so a blank or oversized node name answers 400 instead of being written through. Commit 3 did
+     * the entity-to-DTO move and left this path unannotated ON PURPOSE; the annotation is this commit, alone (D18).
+     * Earlier revisions of this comment said the annotation was "the NEXT commit" - re-pointed here so no comment lies
+     * about the code it describes (G36 / G50). Not evidenced in the browser until the rung's restart at its END.
      */
     @PostMapping
-    public NoteNode insertNoteNode(@RequestBody NodeWriteRequest body) {
+    public NoteNode insertNoteNode(@Valid @RequestBody NodeWriteRequest body) {
         return noteNodeService.insertNoteNode(toNoteNodeEntity(body));
     }
 
@@ -60,7 +63,7 @@ public class NoteNodeController {
 
 
     @PatchMapping("/{nodeId}/rename")
-    public ResponseEntity<?> renameNodeTitle(@PathVariable String nodeId, @RequestBody RenameRequest body) {
+    public ResponseEntity<?> renameNodeTitle(@PathVariable String nodeId, @Valid @RequestBody RenameRequest body) {
         LOGGER.debug("Renaming node with ID: {} to new title: {}", nodeId, body.getNewTitle());
         try {
             UUID nodeUUID = UUID.fromString(nodeId);

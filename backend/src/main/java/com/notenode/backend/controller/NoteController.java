@@ -14,6 +14,8 @@ import com.notenode.backend.dto.RenameRequest;
 import com.notenode.backend.model.Note;
 import com.notenode.backend.service.NoteService;
 
+import jakarta.validation.Valid;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -57,17 +59,19 @@ public class NoteController {
      /**
      * Save a new note in the system.
      *
-     * P5.8 commit 3 (the refactor alone): the body binds to NoteWriteRequest, NOT to the Note entity - the
-     * user's answer to this rung's ask item 2 is B, entities untouched (docs/P5-PLAN logs/p5_f7_ask_p58.txt).
-     * The entity the service receives is built field by field below so that the values reaching it are the same
-     * values binding into the entity used to produce. No validation annotation is on this path yet: that is the
-     * NEXT commit, alone (D18).
+     * P5.8 commit 4 (THE FIX ALONE): this path now carries @Valid, and the @NotBlank @Size(max = 255) written on
+     * NoteWriteRequest.title is why a blank or oversized title answers 400 instead of being saved. Commit 3 moved the
+     * body off the Note entity and left it unannotated ON PURPOSE; the annotations and this @Valid are this commit,
+     * alone (D18). Earlier revisions of this comment said the annotation was "the NEXT commit" - re-pointed here so no
+     * comment lies about the code it describes (G36 / G50). Until backend 14844 is restarted the shipped process still
+     * runs the pre-fix classes it loaded at its own start, so this 400 is pinned by tests and NOT yet evidenced in the
+     * browser; the rung's restart comes at its END (ask (ii), answered YES, user told first).
      *
      * @param body the note body to be saved
      * @return the saved note
      */
     @PostMapping("/notes")
-    public Note createNote(@RequestBody NoteWriteRequest body) {
+    public Note createNote(@Valid @RequestBody NoteWriteRequest body) {
         LOGGER.info("Creating a new note with title: {}", body.getTitle());
         return noteService.saveNote(toNoteEntity(body));
     }
@@ -90,7 +94,7 @@ public class NoteController {
     }
 
     @PatchMapping("/notes/{noteId}/rename")
-    public ResponseEntity<?> renameNoteTitle(@PathVariable String noteId, @RequestBody RenameRequest body) {
+    public ResponseEntity<?> renameNoteTitle(@PathVariable String noteId, @Valid @RequestBody RenameRequest body) {
         LOGGER.debug("Renaming note with ID: {} to new title: {}", noteId, body.getNewTitle());
         try {
             UUID noteUUID = UUID.fromString(noteId);

@@ -44,10 +44,22 @@ import com.notenode.backend.service.NoteService;
  *    shipped {timestamp,status,error,path} body of an UNHANDLED exception (docs/P5-PLAN logs/p5_f0_stack.txt)
  *    is not reproducible here and is not claimed here.
  *
- * WHAT IT PINS. Today's shipped shape of the write paths, TWO OF THEM DEFECT PINS ON PURPOSE: a blank title and a
- * missing title are accepted today. The plan's own finding F4 is the precedent - a green suite that pins the defect
- * is honest only when the fix names the re-point instead of discovering it as a red diff. The P5.8 validation
- * commit re-points exactly those, by name.
+ * WHAT IT PINNED at commit 1 (11b8532) and what P5.8 commit 4 re-points. Commit 1 (11b8532) committed the shipped shape of the write paths,
+ * TWO OF THEM DEFECT PINS ON PURPOSE (finding F4's precedent: a green suite that pins a defect is honest only when the
+ * fix names the re-point instead of discovering it as a red diff). P5.8 commit 4 re-points exactly the four it named,
+ * plus the node-side blank-name rename pin - FIVE re-points in total, each by name in the commit message, measured
+ * red first in logs/p5_f32_mvnx_test_validation_red.txt ("Status expected:<200> but was:<400>" five times, 21 tests
+ * untouched) and measured green after in this file. The shapes that are NOT about a blank or oversized title/name -
+ * the 400 "Invalid UUID format" text, the 200/404 String bodies, alphabetical keys, the ignored unknown property, the
+ * client-supplied id/active, the Z-suffix offset being dropped - are UNTOUCHED and still green.
+ *
+ * WHAT THE HARNESS ANSWERS ON A VALIDATION FAILURE, measured not assumed (scratch probe,
+ * logs/p5_f33_probe_400_shapes.txt): status 400, NO content type, a 0-byte body - standalone MockMvc resolves
+ * MethodArgumentNotValidException through DefaultHandlerExceptionResolver and writes nothing. THE SHIPPED BODY OF A
+ * 400 IS NOT CLAIMED HERE: the shipped app answers Boot's {timestamp,status,error,path} today (logs/p5_f0_stack.txt)
+ * and, from P5.9, one RFC-9457 ProblemDetail (ruling D3 = B). The 400 asserted below is the MVC-layer status and the
+ * fact that the service is never called - which is what this harness can see. And the shipped process 14844 still runs
+ * the pre-fix classes until the rung's restart, so none of this is evidenced in the browser yet.
  */
 class NoteControllerTest {
 
@@ -65,34 +77,93 @@ class NoteControllerTest {
         return MockMvcBuilders.standaloneSetup(controller).build();
     }
 
-    /** DEFECT PIN, re-pointed by the P5.8 validation commit: an empty title is saved today. */
+    /** RE-POINTED at P5.8 commit 4 (was postNotesSavesABlankTitleToday, pinned 200 and "" written through). */
     @Test
-    void postNotesSavesABlankTitleToday() throws Exception {
+    void postNotesRefusesABlankTitle() throws Exception {
+        NoteService service = mock(NoteService.class);
+
+        mvcWith(service).perform(post(CREATE_URI).contentType("application/json")
+                        .content("{\"title\":\"\",\"content\":\"body\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().string(""));
+
+        verify(service, never()).saveNote(any(Note.class));
+    }
+
+    /** RE-POINTED at P5.8 commit 4 (was postNotesAcceptsABodyWithNoTitleToday, pinned 200 and a null title). */
+    @Test
+    void postNotesRefusesAMissingTitle() throws Exception {
+        NoteService service = mock(NoteService.class);
+
+        mvcWith(service).perform(post(CREATE_URI).contentType("application/json").content("{\"content\":\"body\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().string(""));
+
+        verify(service, never()).saveNote(any(Note.class));
+    }
+
+    /** NEW at P5.8 commit 4: @NotBlank covers whitespace, not only the empty string. */
+    @Test
+    void postNotesRefusesAWhitespaceOnlyTitle() throws Exception {
+        NoteService service = mock(NoteService.class);
+
+        mvcWith(service).perform(post(CREATE_URI).contentType("application/json")
+                        .content("{\"title\":\"   \",\"content\":\"body\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().string(""));
+
+        verify(service, never()).saveNote(any(Note.class));
+    }
+
+    /**
+     * NEW at P5.8 commit 4: THE 255 LIMIT PIN, measured on both sides of it. 255 characters is the column's own width
+     * (note.title varchar(255) NOT NULL), so 255 still saves and 256 is refused - the boundary asserted at the exact
+     * edge, not somewhere near it.
+     */
+    @Test
+    void postNotesDrawsTheTitleLineAtExactly255Characters() throws Exception {
+        NoteService saving = mock(NoteService.class);
+        when(saving.saveNote(any(Note.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        ArgumentCaptor<Note> captured = ArgumentCaptor.forClass(Note.class);
+        String title255 = "x".repeat(255);
+
+        mvcWith(saving).perform(post(CREATE_URI).contentType("application/json")
+                        .content("{\"title\":\"" + title255 + "\",\"content\":\"body\"}"))
+                .andExpect(status().isOk());
+
+        verify(saving).saveNote(captured.capture());
+        assertEquals(255, captured.getValue().getTitle().length(), "255 characters is legal: it is the column width");
+
+        NoteService refusing = mock(NoteService.class);
+        mvcWith(refusing).perform(post(CREATE_URI).contentType("application/json")
+                        .content("{\"title\":\"" + title255 + "x\",\"content\":\"body\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().string(""));
+
+        verify(refusing, never()).saveNote(any(Note.class));
+    }
+
+    /**
+     * NEW at P5.8 commit 4, and it pins an UNANSWERED ASK rather than a decision: content has NO maximum and
+     * parentNotenodeId stays optional, because the rung's item 3 was answered for title and name only ("255 ok"). A
+     * 100 000-character content is still written and a body with no parent key is still legal - today's shipped
+     * behaviour, pinned so the next session can see it is an open question, not an oversight.
+     */
+    @Test
+    void postNotesStillAcceptsUnboundedContentAndAnAbsentParentBecauseThatAskIsUnanswered() throws Exception {
         NoteService service = mock(NoteService.class);
         when(service.saveNote(any(Note.class))).thenAnswer(invocation -> invocation.getArgument(0));
         ArgumentCaptor<Note> captured = ArgumentCaptor.forClass(Note.class);
 
         mvcWith(service).perform(post(CREATE_URI).contentType("application/json")
-                        .content("{\"title\":\"\",\"content\":\"body\"}"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.title").value(""));
-
-        verify(service).saveNote(captured.capture());
-        assertEquals("", captured.getValue().getTitle(), "the shipped reading: the empty string is written through");
-    }
-
-    /** DEFECT PIN, re-pointed by the P5.8 validation commit: a MISSING title is accepted today too. */
-    @Test
-    void postNotesAcceptsABodyWithNoTitleToday() throws Exception {
-        NoteService service = mock(NoteService.class);
-        when(service.saveNote(any(Note.class))).thenAnswer(invocation -> invocation.getArgument(0));
-        ArgumentCaptor<Note> captured = ArgumentCaptor.forClass(Note.class);
-
-        mvcWith(service).perform(post(CREATE_URI).contentType("application/json").content("{\"content\":\"body\"}"))
+                        .content("{\"title\":\"ok\",\"content\":\"" + "y".repeat(100000) + "\"}"))
                 .andExpect(status().isOk());
 
         verify(service).saveNote(captured.capture());
-        assertNull(captured.getValue().getTitle(), "no title in the body means a null title at the service today");
+        assertEquals(100000, captured.getValue().getContent().length(),
+                "content is still unbounded - the content max is an ASK, not a ruling");
+        assertNull(captured.getValue().getParentNotenodeId(),
+                "an absent parent is still legal - parent_notenode_id is nullable and @NotNull parent is an ASK, not a ruling");
     }
 
     /** The response the create path writes: the saved entity, keys alphabetical (Jackson 3, gotcha G21). */
@@ -165,24 +236,39 @@ class NoteControllerTest {
         verify(service, never()).renameNoteTitle(any(UUID.class), anyString());
     }
 
-    /** DEFECT PIN, re-pointed by the P5.8 validation commit: an empty newTitle is written through today. */
+    /**
+     * RE-POINTED at P5.8 commit 4 (was renameNoteWritesABlankTitleThroughToday, pinned 200 and "" written through):
+     * a blank newTitle is refused and the service is NOT called at all.
+     */
     @Test
-    void renameNoteWritesABlankTitleThroughToday() throws Exception {
+    void renameNoteRefusesABlankNewTitle() throws Exception {
         UUID noteId = UUID.fromString("22222222-2222-2222-2222-222222222222");
-        Note renamed = new Note();
-        renamed.setId(noteId);
-        renamed.setTitle("");
-        renamed.setContent("body");
-        renamed.setActive(Boolean.TRUE);
         NoteService service = mock(NoteService.class);
-        when(service.renameNoteTitle(eq(noteId), anyString())).thenReturn(renamed);
 
         mvcWith(service).perform(patch("/notes/" + noteId + "/rename").contentType("application/json")
                         .content("{\"newTitle\":\"\"}"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.title").value(""));
+                .andExpect(status().isBadRequest())
+                .andExpect(content().string(""));
 
-        verify(service).renameNoteTitle(noteId, "");
+        verify(service, never()).renameNoteTitle(any(UUID.class), anyString());
+    }
+
+    /**
+     * NEW at P5.8 commit 4, and it is a SHIPPED-BEHAVIOUR INTERACTION worth writing down: validation runs BEFORE the
+     * handler method, so a body that is blank AND a path variable that is not a UUID no longer reaches the controller's
+     * own catch. Measured (logs/p5_f33_probe_400_shapes.txt): 400 with no content type and a 0-byte body, NOT the
+     * "Invalid UUID format: not-a-uuid" text/plain body the test above still pins for a well-formed body on a bad path.
+     */
+    @Test
+    void renameNoteAnswersTheValidationFourHundredRatherThanTheUuidTextWhenBothAreWrong() throws Exception {
+        NoteService service = mock(NoteService.class);
+
+        mvcWith(service).perform(patch("/notes/not-a-uuid/rename").contentType("application/json")
+                        .content("{\"newTitle\":\"\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().string(""));
+
+        verify(service, never()).renameNoteTitle(any(UUID.class), anyString());
     }
 
     /** The shipped not-found shape of the rename path: 404 and a plain String body, not a ProblemDetail. */

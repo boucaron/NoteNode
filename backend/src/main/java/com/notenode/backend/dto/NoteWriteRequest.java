@@ -3,37 +3,49 @@ package com.notenode.backend.dto;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+
 /*
- * P5.8 commit 3 (THE REFACTOR ALONE): the request body of POST /notes, which until this commit was bound straight
- * into the JPA entity com.notenode.backend.model.Note (docs/P5-PLAN.md logs/p5_f6_p58_facts.txt: "POST /notes binds
- * the ENTITY Note"). The user's answer to the rung's ask item 2 is B - NEW REQUEST DTOs + @Valid, entities untouched
- * (logs/p5_f7_ask_p58.txt). THIS CLASS CARRIES NO VALIDATION ANNOTATION YET: annotations and @Valid are the NEXT
- * commit, alone (D18: a fix never rides a refactor).
+ * P5.8 commit 4 (THE FIX ALONE): this class was introduced by commit 3 (the refactor) with NO annotation on purpose,
+ * and the annotations land here, on their own, together with @Valid on the controllers that bind this body - a fix
+ * never rides a refactor and a refactor never rides a fix (D18).
+ *
+ * WHAT IS VALIDATED, and it is exactly what the rung's ask was answered about: title is @NotBlank and @Size(max = 255)
+ * (logs/p5_f7_ask_p58.txt item 3, answered "255 ok"; 255 is the column's own width - title varchar(255) NOT NULL,
+ * measured in logs/p5_f6_p58_facts.txt). The user's answer to item 2 (B) is why the annotation sits on a request DTO
+ * and not on the entity: the entity stays untouched.
  *
  * WHY THE FIELD SET IS EXACTLY THIS: it is what the SPA really sends on this path. src/models/Note.ts declares
  * { id: string | null; title: string; content: string; parentNotenodeId?: string; createDate: string | null;
  * active: boolean } and both write sites post an object of that shape - src/features/editor/useMarkdownEditor.ts
- * savePayloadFor (the editor save) and src/api/endpoints/noteService.ts saveNote (the new-note dialog). Nothing else
- * is accepted and nothing the SPA sends is dropped: a property neither object has is still ignored, not rejected,
- * which is the shape NoteControllerTest pins.
+ * savePayloadFor (the editor save) and src/api/endpoints/noteService.ts saveNote (the new-note dialog). Nothing the
+ * SPA sends is dropped, and a property neither object has is still ignored rather than rejected - the shape
+ * NoteControllerTest pins.
  *
- * WHY active IS INITIALISED HERE, AND WHY THE CONTROLLER COPIES IT UNCONDITIONALLY. The entity field
- * Note.active is `private Boolean active = true;`. Jackson only calls a setter for a key that is PRESENT in the
- * body, so binding into the entity today has three outcomes: key absent -> the field keeps true; "active": false ->
- * false; "active": null -> null. Initialising this DTO the same way and copying the value across reproduces all
- * three, byte for byte - a DTO field left null and then copied would turn the absent case into null, which is a
- * behaviour change this commit is not allowed to make.
+ * WHY active IS INITIALISED HERE, AND WHY NoteController COPIES IT UNCONDITIONALLY. The entity field Note.active is
+ * `private Boolean active = true;`. Jackson only calls a setter for a key that is PRESENT in the body, so binding has
+ * three outcomes: key absent -> the field keeps true; "active": false -> false; "active": null -> null. Initialising
+ * this DTO the same way and copying the value across reproduces all three - measured, not argued, 27 bodies sent
+ * through the pre-refactor entity binding and the post-refactor DTO binding in one harness
+ * (logs/p5_f22_probe_before_after.txt). A DTO field left null and then copied would have turned the absent case into
+ * null and hit the NOT NULL column.
  *
- * WHAT IS DELIBERATELY NOT HERE: content is unbounded (the column is `text`, unlimited - docs/P5-PLAN.md
- * logs/p5_f5_live_rows_read.txt measured a max live title of 19 characters) and parentNotenodeId stays nullable
- * (the column parent_notenode_id is nullable). A content max and a @NotNull parent are ASKS THIS WRITING HAS NOT
- * BEEN ANSWERED (logs/p5_f7_ask_p58.txt item 3 answered "255 ok" for title and name only), so today's shipped
- * behaviour - unlimited content, optional parent - is what this class reproduces, and the MASTER_PLAN deviation is
- * named rather than assumed.
+ * WHAT IS DELIBERATELY NOT VALIDATED, and this is an UNANSWERED ASK rather than a decision by this writing: content
+ * has no maximum (the column is `text`, unlimited; a 100 000-character content is accepted today and is still
+ * accepted - measured, logs/p5_f22_probe_before_after.txt) and parentNotenodeId stays nullable (the column
+ * parent_notenode_id is nullable). A content max and a @NotNull parent are the parts of the rung's item 3 that were
+ * NOT answered, so today's shipped behaviour stands and the MASTER_PLAN deviation is named rather than assumed.
+ *
+ * Earlier revision of this header said "THIS CLASS CARRIES NO VALIDATION ANNOTATION YET" - that sentence was true of
+ * commit 3 and is re-pointed here so no comment lies about the code it describes (the G36 / G50 family).
  */
 public class NoteWriteRequest {
 
     private UUID id; // pinned as shipped, not fixed: the client supplies it today (P5.6 owns the verbs)
+
+    @NotBlank
+    @Size(max = 255) // the column's own width: note.title is varchar(255) NOT NULL
     private String title;
     private String content;
     private UUID parentNotenodeId; // nullable column, optional body key - unchanged

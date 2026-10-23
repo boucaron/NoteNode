@@ -1,6 +1,7 @@
 package com.notenode.backend.controller;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -11,7 +12,7 @@ import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.util.UUID;
@@ -27,8 +28,14 @@ import com.notenode.backend.service.NoteNodeService;
 
 /*
  * P5.8 rung, commit 1 - the node side of the same harness (see NoteControllerTest for what standalone MockMvc can
- * and cannot see). Two DEFECT PINS on purpose, named so the validation commit re-points them rather than discovering
- * them as a red diff (docs/P5-PLAN.md finding F4).
+ * and cannot see). Commit 1 committed TWO DEFECT PINS on purpose (docs/P5-PLAN.md finding F4); P5.8 commit 4 re-points
+ * both, by name, and adds the 255 boundary plus the still-unvalidated parent. Measured red first
+ * (logs/p5_f32_mvnx_test_validation_red.txt: this file's two failures read "Status expected:<200> but was:<400>"),
+ * measured green after.
+ *
+ * A validation failure in THIS harness is 400 with no content type and a 0-byte body (measured,
+ * logs/p5_f33_probe_400_shapes.txt). The shipped 400 body is Boot's today and one RFC-9457 ProblemDetail from P5.9;
+ * neither is reproduced nor claimed here, and none of this reaches backend 14844 until the rung's restart.
  */
 class NoteNodeControllerTest {
 
@@ -38,19 +45,63 @@ class NoteNodeControllerTest {
         return MockMvcBuilders.standaloneSetup(controller).build();
     }
 
-    /** DEFECT PIN: an empty node name is saved today. */
+    /** RE-POINTED at P5.8 commit 4 (was postNotenodesSavesABlankNameToday, pinned 200 and "" written through). */
     @Test
-    void postNotenodesSavesABlankNameToday() throws Exception {
+    void postNotenodesRefusesABlankName() throws Exception {
+        NoteNodeService service = mock(NoteNodeService.class);
+
+        mvcWith(service).perform(post("/notenodes").contentType("application/json").content("{\"name\":\"\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().string(""));
+
+        verify(service, never()).insertNoteNode(any(NoteNode.class));
+    }
+
+    /**
+     * NEW at P5.8 commit 4: the 255 boundary on notenode.name, asserted at the exact edge - 255 characters is the
+     * column's own width (notenode.name varchar(255) NOT NULL) and still saves; 256 is refused.
+     */
+    @Test
+    void postNotenodesDrawsTheNameLineAtExactly255Characters() throws Exception {
+        NoteNodeService saving = mock(NoteNodeService.class);
+        when(saving.insertNoteNode(any(NoteNode.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        ArgumentCaptor<NoteNode> captured = ArgumentCaptor.forClass(NoteNode.class);
+        String name255 = "x".repeat(255);
+
+        mvcWith(saving).perform(post("/notenodes").contentType("application/json")
+                        .content("{\"name\":\"" + name255 + "\"}"))
+                .andExpect(status().isOk());
+
+        verify(saving).insertNoteNode(captured.capture());
+        assertEquals(255, captured.getValue().getName().length(), "255 characters is legal: it is the column width");
+
+        NoteNodeService refusing = mock(NoteNodeService.class);
+        mvcWith(refusing).perform(post("/notenodes").contentType("application/json")
+                        .content("{\"name\":\"" + name255 + "x\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().string(""));
+
+        verify(refusing, never()).insertNoteNode(any(NoteNode.class));
+    }
+
+    /**
+     * NEW at P5.8 commit 4, pinning an UNANSWERED ASK: a body with no parentId key is still legal (the column
+     * parent_id is nullable, null = a root node). A @NotNull parent is an ask this writing has no answer to, so the
+     * shipped behaviour is pinned rather than quietly changed.
+     */
+    @Test
+    void postNotenodesStillAcceptsAnAbsentParentIdBecauseThatAskIsUnanswered() throws Exception {
         NoteNodeService service = mock(NoteNodeService.class);
         when(service.insertNoteNode(any(NoteNode.class))).thenAnswer(invocation -> invocation.getArgument(0));
         ArgumentCaptor<NoteNode> captured = ArgumentCaptor.forClass(NoteNode.class);
 
-        mvcWith(service).perform(post("/notenodes").contentType("application/json").content("{\"name\":\"\"}"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.name").value(""));
+        mvcWith(service).perform(post("/notenodes").contentType("application/json").content("{\"name\":\"Folder\"}"))
+                .andExpect(status().isOk());
 
         verify(service).insertNoteNode(captured.capture());
-        assertEquals("", captured.getValue().getName(), "the shipped reading: the empty string is written through");
+        assertNull(captured.getValue().getParentId(),
+                "an absent parent is still legal - @NotNull parent is an ASK, not a ruling");
+        assertEquals("Folder", captured.getValue().getName());
     }
 
     /** Pinned, not fixed: the node create body carries id and createDate from the client today (P5.6 territory). */
@@ -82,23 +133,27 @@ class NoteNodeControllerTest {
         verify(service, never()).renameNodeTitle(any(UUID.class), anyString());
     }
 
-    /** DEFECT PIN: an empty node name is written through today. */
+    /**
+     * RE-POINTED at P5.8 commit 4 (was renameNodeWritesABlankNameThroughToday, pinned 200 and "" written through).
+     * The missing-key case is pinned in the same test: a body with no newTitle key used to hand null to the service
+     * and is a 400 now. Both are refused and the service is called for neither.
+     */
     @Test
-    void renameNodeWritesABlankNameThroughToday() throws Exception {
+    void renameNodeRefusesABlankOrMissingNewTitle() throws Exception {
         UUID nodeId = UUID.fromString("77777777-7777-7777-7777-777777777777");
-        NoteNode renamed = new NoteNode();
-        renamed.setId(nodeId);
-        renamed.setName("");
-        renamed.setActive(Boolean.TRUE);
         NoteNodeService service = mock(NoteNodeService.class);
-        when(service.renameNodeTitle(eq(nodeId), anyString())).thenReturn(renamed);
 
         mvcWith(service).perform(patch("/notenodes/" + nodeId + "/rename").contentType("application/json")
                         .content("{\"newTitle\":\"\"}"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.name").value(""));
+                .andExpect(status().isBadRequest())
+                .andExpect(content().string(""));
 
-        verify(service).renameNodeTitle(nodeId, "");
+        mvcWith(service).perform(patch("/notenodes/" + nodeId + "/rename").contentType("application/json")
+                        .content("{}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().string(""));
+
+        verify(service, never()).renameNodeTitle(any(UUID.class), anyString());
     }
 
     @Test
