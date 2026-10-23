@@ -395,6 +395,22 @@ The `check` half is `logs/p5_f68_rootitems_measurement.txt`; the `fix` half is N
   itself), so the only reading left on disk is the honest one. Neither slip changed a result; both are recorded because a
   gate that is measured wrong is worse than a gate that fails.
 
+### 3d. THE THIRD ANSWER BATCH OF 2026-10-23 (verbatim `logs/p5_f387_answers_20261023c.txt`) - the batch that CLOSES `D-30`, rules on `D-31` / `F10` and on `F11`, and UNBLOCKS rung `P5.12` without opening it
+
+Asked ONE item at a time, each item written with its self-content BEFORE the answer was asked, on the user's own order
+("we focus on one step at a time and fully"). Four answers, all the user's, none of them answered by this writing (G46).
+
+| The ask, as it was put | The user's words, verbatim | What it CLOSES | What it does NOT close |
+|---|---|---|---|
+| Is your model - **a default root per user, renameable, undeletable** - what is implemented today? (the honest reading given item by item: *per user* **NO** - no `owner_id`, no `UserEntity`, no provisioning, that is `P5.1` bound to P6's Bearer epic `D16`; *rename* **already works**, the rename path carries no root special-case; *undeletable* **only while it is THE LAST active root** - `countActiveRoots() <= 1` backend, `model.roots.length === 1` frontend - so a second top-level node makes **both** roots deletable) | **"For multiple users it is handled further in the future in the master plan outside. So D30 is closed."** | **CANDIDATE `D-30` IS CLOSED** - the user's call alone (the `D-14` precedent), the same way `D-28` / `D-29` were closed in sec 3a. The per-user half is **deferred by the user's own words** to where `MASTER_PLAN` already put it: `P5.1` / `P6`. | The gap stays on the record unfixed: today's protection is **"the last one standing"**, not **"the owner's default root"**. Nothing was written for it - no column, no SQL file, no rung. `P5.14`'s close row in sec 1 stands unchanged: the rung was closed by the rung, the candidate is closed by this batch. |
+| **`D-31` / finding `F10`** - the sidebar selection can never be cleared (`no-selection-unset`, `logs/p5_f329_d31_selection_measurement.txt`), options `A / B / C / D` spelled there, the consequence spelled: a second root makes `isLastRootNode` false and BOTH roots deletable | **"We do nothing for this case so D."** | `D-31` / `F10` is **ANSWERED `D` - NOTHING IS DONE**. `no-selection-unset` stays exactly where `P4.fix-4` / `D-9` put it, on `DesktopLayout.vue:24` and `MobileLayout.vue:24`. No candidate is opened, no code touched, no browser ask is owed by it. | The measured facts stay measured and unfixed BY DECISION: no click returns the app to "nothing selected"; the shipped "nothing selected is a ROOT" path (`useNewNodeDialog.ts:75` + the `treeOps` root unshift + `postNotenodesStillAcceptsAnAbsentParentIdBecauseANullParentIsARoot`) stays unreachable in the app; the "both roots deletable" consequence is left where it belongs - `P5.1`. |
+| **Finding `F11`** - the SPA posts `createDate` as the browser's UTC instant into a naive `LocalDateTime`, so a note the app creates is stored 2 h behind the server clock. Three parts: the rule, the rows already stored, and where a fix would run | **"The date of creation or update should be set in the backend, it is not the frontend to tell us that."** then **"A"** (leave the already-stored rows) then **"D"** (leave it PINNED, no rung) | `F11` is **RULED THREE TIMES AND CLOSED AS A FINDING THAT IS NOT FIXED**: the rule is the user's (the backend / the database own time - `setup/sql/createSchema.SQL:256 / :276 / :294 / :311` already read `create_date timestamp without time zone DEFAULT CURRENT_TIMESTAMP`, so no mechanism is missing, only the app inventing one); the stored rows are left alone, so **no `UPDATE`, no `setup/sql/` file, the protected node and note are not touched and no baseline probe moves**; and **no rung is opened** - the comments that pin today's behaviour keep pinning it (`NoteControllerTest.java:211`, `:231` *"Pinned, NOT fixed ... it belongs to P5.6's verbs"*, `NoteNodeControllerTest.java:110` *"Pinned, not fixed: the node create body carries `id` and `createDate` from the client today (P5.6 territory)"*). | **The 00:00-02:00 window stays open by decision**: a note the app creates is stored 2 h early, so a note created in that window is stored as the **previous day** and `P5.0`'s fixed formatter prints that previous day faithfully. Recorded, not smoothed. If a later rung ever takes it, the detail `logs/p5_f387` names is this: **create must not set the column and update must not touch it**, because the column carries a DEFAULT but **not** a `NOT NULL`, so copying `null` over a stored value blanks it. |
+| **Rung `P5.12`'s three numbers** (max size / what a refusal answers / the MIME allow-list), each asked with what the tree actually says today: the backend answers `256MB` (`application.yaml:25-26`) while the SPA answers `1000 * 1024 * 1024` (`vditorConfig.ts:175`, pinned at `vditorConfig.test.ts:320`); the double `file.getInputStream()` sits at `NoteAttachmentController.java:57` + `:59` with `sha256()` closing a stream it does not own (`:46`) and no MIME rule at all (`file.getContentType()` copied at `:66`); and the **4 live attachments are all images, biggest 2 199 506 B** (read-only `GET /attachments/list` 200 / 916 B re-hashing to `72378ef136a926df`, the same probe line the capture pairs carry, so the read moved nothing, G27 / G56) | **"1C, 2C, 3C"** then **"1C = 1GB"** | **`P5.12` IS UNBLOCKED - all three of its asks are ANSWERED**: max size **1 GB** (the SPA's number becomes the real one, so the backend default moves UP from 256 MB and the SPA's pinned number STAYS, the one shape that leaves `vditorConfig.test.ts:320` untouched); refusals split into **413 Content Too Large** (size) and **415 Unsupported Media Type** (type), both later folded into `P5.9`'s single `ProblemDetail`; MIME = **mirror the SPA's `accept` list on the backend, enforce the declared type, DEFER content sniffing to a later rung and name it as not-done**. | **THE GREEN LIGHT TO OPEN THE RUNG IS NOT GIVEN and this writing started nothing.** `max-request-size` = `max-file-size` + 1 MB is **this writing's take, not ratified**. The rung still owes: a refactor commit and a fix commit **separately** (D18), the five gates + gate 6 re-taken with NO pipes after **each** commit, its own capture pair, its own record row, a browser ask written into `logs/` **before** the code it walks (Vditor posts the upload itself to `UPLOAD_URL = '/api/attachments/upload'`, not an `apiClient` request, so `scripts/shapes.sh` never sees the path and no gate can - G44 / G46), and a **restart at the rung's END on the user's word**, because `application.yaml` is read at startup: a 1 GB cap is not live in a process that booted with 256 MB. |
+
+**ONE MEASUREMENT SLIP OF THIS WRITING, kept visible:** the first take of the attachments call went to `http://localhost:8085/api/attachments/list` and answered **404 / 104 B**, because `/api` is the **Vite proxy's** prefix and not the backend's context path (`scripts/shapes.sh:31` `BASE_URL=http://localhost:8085`, `:50` lists `/attachments/list`). The re-take at the correct path answered **200 / 916 B** and re-hashed to the probe line the pairs carry. The 404 was this writing's mistake, not a hole in the backend, and it is recorded rather than retyped out - `G44`'s lesson read from the other end.
+
+**NOTHING IN THIS BATCH TOUCHED ANYTHING:** no source file, no SQL, no restart, no install, no audit, no gotcha issued (**G1-G61 stands**), no tag created or moved, no remote, no merge, no push, `setup/dumps/` untouched, the protected node `c0b38e2c...` and note `dba2c8c7...` read at most and never written, every call against the running stack a **GET**, no process started or stopped.
+
 ## 4. What is NOT closed here
 
 * **Rung `P5.0` IS closed on its code, its pair, its gates, its chain and the user's browser batch** - and it is closed
@@ -427,9 +443,12 @@ The `check` half is `logs/p5_f68_rootitems_measurement.txt`; the `fix` half is N
   now says the record stands. **THIS SENTENCE IS WHERE IT WAS WRITTEN, BEFORE THE RULING CAME: it asked which of the three
   holes the fix would close and the user answered with a model instead - the invariant "always at least one root, the last
   root cannot be deleted" - so the hole is closed by making an unreachable note impossible, not by giving it a UI place
-  (`logs/p5_f112_answer_d30_ruling.txt`). What is still the user's is the CLOSING OF THE CANDIDATE itself (the D-14
-  precedent), not its fix. Until that word comes the adopted 13-position order stands unchanged and `P5.12` is the next
-  rung. **`MASTER_PLAN` sec 9 cannot be signed off while the
+  (`logs/p5_f112_answer_d30_ruling.txt`). **AND THAT SENTENCE IS NOW BEHIND ITS OWN RECORD, so it is MARKED and not retyped
+  (G40 / G50): the word came the same day.** `D-30` **IS CLOSED - by the user's own words** ("So D30 is closed", verbatim in
+  `logs/p5_f387_answers_20261023c.txt`, and the reading is sec 3d), which is the only way a candidate closes (the `D-14` /
+  `D-28` / `D-29` precedent), and **the per-user half of the user's own model is deferred by those same words** to where
+  `MASTER_PLAN` already put it (`P5.1` / `P6`, the Bearer epic `D16`). The adopted 13-position order is UNCHANGED, and
+  `P5.12` is still the next rung - now with its own three asks ANSWERED (sec 3d). **`MASTER_PLAN` sec 9 cannot be signed off while the
   `P5.2` Keycloak role mapping (**D6**), `P5.3`'s unasked purge question and the P6 Bearer dependency inside `P5.1` are
   unanswered** - the three that sec F names as what still gates the phase.
 * **No gotcha was issued in P5** (G1-G61 stands; whether the `P4.9-auditfix` process gap becomes G62 is still the user's
@@ -506,9 +525,12 @@ The `check` half is `logs/p5_f68_rootitems_measurement.txt`; the `fix` half is N
 > READ and was still UNCOMMITTED, and its sec 1 close row was the row the user ordered. **AND THAT RECORD-KEEPING IS DONE
 > TOO, named rather than retyped (G40): the post-walk pair LANDED as its own `test(baseline)` commit `ecc77b4` (its reading
 > is sec 4c-3, and `git status --porcelain` closed to 0 lines again), and the rung's close row landed in sec 1 with this
-> writing. The RUNG is CLOSED. What is still owed is owed BY THE USER, not by this writing (G46): the 409 status line and
-> body VERBATIM (browser-evidenced as a fact, quoted nowhere), `P5.8` item 8's exact History date-cell text, the letter
-> `A / B / C / D` for `D-31` / `F10`, the ruling on new finding `F11`, and the closing of candidate `D-30` itself.**
+> writing. The RUNG is CLOSED. What is still owed is owed BY THE USER, not by this writing (G46), and the list is now
+> **TWO items long**, marked in place rather than retyped (G40 / G50): the **409 status line and body VERBATIM**
+> (browser-evidenced as a fact, quoted nowhere) and **`P5.8` item 8's exact History date-cell text**. ~~the letter
+> `A / B / C / D` for `D-31` / `F10`, the ruling on new finding `F11`, and the closing of candidate `D-30` itself~~ -
+> **ALL THREE ARE ANSWERED, the same day, and the reading is sec 3d**: `D-30` CLOSED by the user's own words, `D-31` /
+> `F10` answered **`D` - nothing is done**, `F11` ruled (the backend owns the date) and then **left PINED, no rung opened**.**
 
 | Commit | Gates on its tree (NO pipes, G39) | What shipped, measured |
 |---|---|---|
@@ -711,16 +733,25 @@ after `ecc77b4` with NO pipes** answer the same family as every other commit of 
 (`logs/p5_f370_pairland_disttip.txt`, `logs/p5_f371_pairland_sha256c.txt`) - **so `ecc77b4` claims NO chain link and owes
 NO A/B** (G44).
 
-**TWO THINGS THIS WALK MEASURED AND NO RUNG FIXED, now in the record because the walk is what found them:**
+**TWO THINGS THIS WALK MEASURED AND NO RUNG FIXED, now in the record because the walk is what found them - **AND BOTH ARE
+NOW RULED BY THE USER** (sec 3d, verbatim `logs/p5_f387_answers_20261023c.txt`): `F10` is answered **`D`, NOTHING IS DONE**,
+and `F11` is ruled and then **left PINED with no rung**. What follows stands as what was MEASURED; the rulings are the
+user's, and no code was changed by them.**
 * **`D-31` / finding `F10` - the sidebar selection can never be cleared**, so the shipped "nothing selected is a ROOT"
   path (`useNewNodeDialog.ts:75` plus the `treeOps` root unshift plus
   `postNotenodesStillAcceptsAnAbsentParentIdBecauseANullParentIsARoot`) is unreachable in the app: `no-selection-unset` sits
   on `DesktopLayout.vue:24` and `MobileLayout.vue:24`, added at `P4.fix-4` / `D-9` for behaviour preservation, and no test
-  pins it (`logs/p5_f329_d31_selection_measurement.txt`). Its `A / B / C / D` options are spelled there and UNANSWERED, and
-  the consequence the ruling has to weigh: a second root makes `isLastRootNode` false and BOTH roots deletable.
+  pins it (`logs/p5_f329_d31_selection_measurement.txt`). Its `A / B / C / D` options **are ANSWERED `D` - "We do nothing
+  for this case so D."**: the prop stays where `P4.fix-4` / `D-9` put it, no candidate is opened, no code is touched, and
+  the consequence - **a second root makes `isLastRootNode` false and BOTH roots deletable** - is left where it belongs, in
+  `P5.1`, when an owner's default root becomes a real thing.
 * **Finding `F11` - the SPA posts `createDate` as the browser's UTC instant** (`new Date().toISOString()`) into
   `NoteWriteRequest.createDate`, a naive `LocalDateTime`, so a note created in the app is stored 2 h behind the server's own
   local clock: the walk's own note reads `createDate 2026-10-23T19:16:36.9` while its trigger-written history INSERT reads
   `2026-10-23T21:16:36.936407` (`logs/p5_f339_note_d4126ea3_history.json`, `logs/p5_f336_walk_after_notes_sorted.json`).
-  Same family as `D-28`; nothing was changed and the ruling is the user's.
+  Same family as `D-28`. **RULED, THREE TIMES, AND LEFT UNFIXED BY THE USER'S CHOICE** (sec 3d): the rule is the user's -
+  *"The date of creation or update should be set in the backend, it is not the frontend to tell us that"*; the already
+  stored rows are **left alone** (`A`: no `UPDATE`, no `setup/sql/` file, no probe moved); and the fix is **left PINED, no
+  rung opened** (`D`), so `NoteControllerTest.java:211` / `:231` and `NoteNodeControllerTest.java:110` keep pinning today's
+  behaviour and the 00:00-02:00 window stays open ON PURPOSE, recorded.
 
