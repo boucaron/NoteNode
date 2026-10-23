@@ -82,7 +82,8 @@ import editorStoreSource from '../stores/editorStore?raw';
 // patterns - written with a leading bang - are what make the sweep mean "every NON-TEST file OUTSIDE src/api".
 // `node:fs` is NOT used (this project has no @types/node, tsconfig.app.json is a DOM config); Vitest 5 runs this
 // file on the Vite pipeline, which is what resolves `import.meta.glob`, and `query: '?raw'` + `import: 'default'`
-// hands back the TEXT, for `.vue` and `.ts` alike (measured: the values are `string`, 69 of them).
+// hands back the TEXT, for `.vue` and `.ts` alike (measured: the values are `string`, 70 of them on this tree, 69
+// before src/features/tree/rootRules.ts landed at P5.14 commit 5).
 // G47, kept in mind while writing this comment: those pattern strings CONTAIN an asterisk-slash, so they may only
 // live in `//` lines and in code - pasted into a `/* */` header they would close that header at the first one.
 const nonApiSources = import.meta.glob(['../**/*.ts', '../**/*.vue', '!../api/**', '!../**/*.test.ts'], {
@@ -399,12 +400,14 @@ describe('every request P4 moved is proven moved - and src/api/** is now the onl
     expect(paths.filter((p) => p.startsWith('../api/'))).toEqual([]);
     expect(paths.filter((p) => p.includes('.test.'))).toEqual([]);
 
-    // The size of the sweep is the measurement, not a remembered number: 69 files on THIS tree, re-taken out-of-band
-    // against the same file set (`logs/g2h_i_globset.txt`, python `os.walk` with the same two exclusions - the TEST
-    // cannot use `node:fs`, so the cross-check runs outside it). The hand list it replaces named 24 files, grown
-    // 16 -> 17 -> 18 -> 19 -> 22 -> 24 through the collapse, each entry added by a human remembering to add it. A
-    // new file under src now moves this ONE number; it cannot be left out of a list, which was the old failure mode.
-    expect(paths).toHaveLength(69);
+    // The size of the sweep is the measurement, not a remembered number: 70 files on THIS tree (it read 69 through
+    // P4 and P5 until src/features/tree/rootRules.ts arrived at P5.14 commit 5, and the number was re-pointed rather
+    // than the new file hidden from the sweep), re-taken out-of-band against the same file set
+    // (`logs/g2h_i_globset.txt` and, for this tree, `logs/p5_f188_c5_globset_recount.txt` - python `os.walk` with the
+    // same two exclusions). The hand list it replaces named 24 files, grown
+    // 16 -> 17 -> 18 -> 19 -> 22 -> 24 through the collapse, each entry added by a human remembering to add it.
+    // A new file under src now moves this ONE number; it cannot be left out of a list, which was the old failure mode.
+    expect(paths).toHaveLength(70);
     expect(paths.length).toBeGreaterThanOrEqual(24);
     // ...both spellings the gate must reach are reached (`?raw` on a `.vue` and on a `.ts`), and every folder the
     // phase wrote into is present, so a folder that MOVES cannot hide from the glob either.

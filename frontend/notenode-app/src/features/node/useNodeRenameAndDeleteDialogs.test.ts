@@ -65,10 +65,10 @@ interface Harness {
    *  each of their bodies — no microtask flush needed. */
 }
 
-const makeHarness = (options: { selectNode?: string | null } = {}): Harness => {
+const makeHarness = (options: { selectNode?: string | null; records?: NoteNode[] } = {}): Harness => {
   const treeStore = useTreeStore();
 
-  treeStore.loadTree(nodeRecords());
+  treeStore.loadTree(options.records ?? nodeRecords());
   treeStore.selectNodeKey(options.selectNode === undefined ? 'root-1' : options.selectNode);
 
   const networkErrors: string[] = [];
@@ -225,6 +225,81 @@ describe('the Delete node dialog', () => {
     expect(h.dialogs.deleteNodeDialogVisible.value).toBe(true);
   });
 
+  /**
+   * NEW at P5.14 commit 5 (candidate D-30, THE PROTECTED ROOT, logs/p5_f112_answer_d30_ruling.txt). The default
+   * harness has ONE root, so this is the live shape: the menu's Delete on the root alerts, its dialog NEVER opens,
+   * and NO request leaves. The authority for the rule is the backend (409, backend commit 606e77e); what is refused
+   * here is the user walking into that 409 and reading it as the generic network-error dialog - the same lesson
+   * P5.8 commit 5 recorded for the 255 cap.
+   */
+  it('refuses the last root at the opener: the dialog never opens and nothing is sent', async () => {
+    const h = makeHarness({ selectNode: 'root-1' });
+
+    h.dialogs.handleDeleteNode();
+
+    expect(h.alerts).toEqual(['The root node cannot be deleted: the tree needs a root.']);
+    expect(h.dialogs.deleteNodeDialogVisible.value).toBe(false);
+    expect(nodeServiceMock.deleteNode).not.toHaveBeenCalled();
+    expect(h.treeStore.index['root-1']).toBeDefined();
+  });
+
+  /** THE SAME RULE AT THE OTHER END OF THE SAME ACTION (the rule itself lives once, in ../tree/rootRules.ts): with the
+   *  confirm dialog already open, confirming still refuses, closes the dialog, keeps the node and sends nothing. */
+  it('refuses the last root at the confirm too, closes the dialog and keeps the node', async () => {
+    const h = makeHarness({ selectNode: 'root-1' });
+
+    h.dialogs.deleteNodeDialogVisible.value = true;
+    await h.dialogs.confirmDeleteNode();
+
+    expect(h.alerts).toEqual(['The root node cannot be deleted: the tree needs a root.']);
+    expect(h.dialogs.deleteNodeDialogVisible.value).toBe(false);
+    expect(nodeServiceMock.deleteNode).not.toHaveBeenCalled();
+    expect(h.treeStore.index['root-1']).toBeDefined();
+    expect(h.treeStore.selectedKey).toBe('root-1');
+  });
+
+  /** THE HALF A SHORTCUT WOULD GET WRONG, pinned through the handler and not just the rule: a root is only protected
+   *  while it is the LAST one. With a second root in the tree the same action opens its dialog and goes through. */
+  it('opens and deletes for a root when another root is still alive', async () => {
+    const h = makeHarness({
+      selectNode: 'root-1',
+      records: [
+        { id: 'root-1', name: 'Documentation', parentId: null, createDate: null, active: true },
+        { id: 'root-2', name: 'Second root', parentId: null, createDate: null, active: true },
+        { id: 'child-1', name: 'Deep reports', parentId: 'root-1', createDate: null, active: true },
+      ],
+    });
+
+    h.dialogs.handleDeleteNode();
+    await h.dialogs.confirmDeleteNode();
+
+    expect(h.alerts).toEqual([]);
+    expect(nodeServiceMock.deleteNode).toHaveBeenCalledWith('root-1');
+    expect(h.treeStore.index['root-1']).toBeUndefined();
+    expect(h.treeStore.roots.map((node) => node.key)).toEqual(['root-2']);
+  });
+
+  /** THE BACKEND STAYS THE AUTHORITY, recorded not assumed: if a delete of the last root ever reached the request
+   *  anyway, the answer is 409 and this handler's catch turns any failed delete into the network-error dialog while
+   *  keeping the node. Pinned here on a rejected request, because the 409 itself is not yet evidenced in the shipped
+   *  process (no restart yet in this rung) and a browser can only be answered by the user (G46). */
+  it('a refused delete keeps the node in the tree and raises the error dialog', async () => {
+    nodeServiceMock.deleteNode.mockRejectedValue(new Error('409 Conflict'));
+    const h = makeHarness({
+      selectNode: 'child-1',
+      records: [
+        { id: 'root-1', name: 'Documentation', parentId: null, createDate: null, active: true },
+        { id: 'root-2', name: 'Second root', parentId: null, createDate: null, active: true },
+        { id: 'child-1', name: 'Deep reports', parentId: 'root-1', createDate: null, active: true },
+      ],
+    });
+
+    await h.dialogs.confirmDeleteNode();
+
+    expect(h.networkErrors).toEqual(['Error deleting node: Error: 409 Conflict']);
+    expect(h.treeStore.index['child-1']).toBeDefined();
+  });
+
   it('deletes by KEY, and the node leaves the tree and the index (D-1: the dialog offers only live nodes)', async () => {
     const h = makeHarness({ selectNode: 'child-1' });
 
@@ -236,13 +311,28 @@ describe('the Delete node dialog', () => {
     expect(h.dialogs.deleteNodeDialogVisible.value).toBe(false);
   });
 
+  /**
+   * RE-POINTED at P5.14 commit 5 (the protected root) while keeping the claim it exists to hold, word for word: a
+   * delete clears the selection when the node that disappears IS the selected one. Measured red first
+   * (logs/p5_f187_c5_red_first.txt: the deletion simply stopped happening, `expected 'root-1' to be null`). The case
+   * cannot be walked on a one-root tree any more - that node is protected now - so the harness carries a second root
+   * and the node deleted is still a root and still the selected one.
+   */
   it('clears the selection when the node that disappears IS the selected one', async () => {
-    const h = makeHarness({ selectNode: 'root-1' });
+    const h = makeHarness({
+      selectNode: 'root-1',
+      records: [
+        { id: 'root-1', name: 'Documentation', parentId: null, createDate: null, active: true },
+        { id: 'root-2', name: 'Second root', parentId: null, createDate: null, active: true },
+        { id: 'child-1', name: 'Deep reports', parentId: 'root-1', createDate: null, active: true },
+      ],
+    });
 
     await h.dialogs.confirmDeleteNode();
 
     expect(h.treeStore.selectedKey).toBe(null);
     expect(h.treeStore.selectedNode).toBe(null);
+    expect(h.treeStore.roots.map((node) => node.key)).toEqual(['root-2']);
   });
 
   it('and clears the Move dialog target too — the stale target `P4.4` named as D-1', async () => {

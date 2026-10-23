@@ -1,6 +1,7 @@
 import { ref } from 'vue';
 
 import { NodeService } from '../../api/endpoints/nodeService';
+import { isLastRootNode } from '../tree/rootRules';
 import { useTreeStore } from '../../stores/treeStore';
 
 /**
@@ -18,8 +19,14 @@ import { useTreeStore } from '../../stores/treeStore';
  *
  * Quirks pinned here, not fixed (`P4` is behaviour-preserving, docs/P4-PLAN.md §C): `confirmNodeRename('')`
  * alerts and returns BEFORE the `finally` that closes it, so its dialog stays OPEN; so does `confirmDeleteNode`
- * with nothing selected, which also sends nothing; `handleDeleteNode` opens its dialog whether or not anything
- * is selected — the empty-selection answer is the confirm's problem, not the opener's.
+ * with nothing selected, which also sends nothing.
+ *
+ * WHAT STOPPED BEING A QUIRK AT P5.14 (candidate D-30, the protected root, logs/p5_f112_answer_d30_ruling.txt):
+ * `handleDeleteNode` used to open its dialog whether or not anything was selected. It still opens on an empty
+ * selection - that half is untouched and still pinned - but it no longer opens for THE LAST ROOT: the tree cannot be
+ * left without a root, because a note needs a node to hang under (the backend's own guard is the authority, backend
+ * commit 606e77e, and its answer is a 409 a user would otherwise see as the generic network-error dialog). The check
+ * is one call to `../tree/rootRules.ts`, which spells the rule off the tree model and not off a uuid.
  */
 
 export interface NodeRenameAndDeleteDeps {
@@ -116,6 +123,17 @@ export function useNodeRenameAndDeleteDialogs(deps: NodeRenameAndDeleteDeps) {
    * ------------------------------------------------------------------ */
 
   const handleDeleteNode = () => {
+    // P5.14 (D-30, THE PROTECTED ROOT): refused here, at the opener, so the confirm dialog never opens for something
+    // the app cannot do - the same reasoning P5.8 commit 5 recorded for the 255 cap, where refusing the action in the
+    // control is the difference between never seeing an error and losing your work. An EMPTY selection still opens
+    // (that answer is confirmDeleteNode's problem, unchanged and still pinned).
+    const selected = treeStore.selectedNode;
+
+    if (selected !== null && isLastRootNode(treeStore, selected.key)) {
+      alert('The root node cannot be deleted: the tree needs a root.');
+      return;
+    }
+
     deleteNodeDialogVisible.value = true;
   };
 
@@ -140,6 +158,15 @@ export function useNodeRenameAndDeleteDialogs(deps: NodeRenameAndDeleteDeps) {
 
     if (!treeStore.selectedNode) {
       console.error('Node not found in the tree index:', key);
+      return;
+    }
+
+    // P5.14 (D-30, THE PROTECTED ROOT): the same rule the opener applies, applied again here. The rule lives in ONE
+    // place (../tree/rootRules.ts); this is the same guard at the other end of the same action, so the refuse does
+    // not depend on which door was used. The backend remains the authority - it answers 409 (backend commit 606e77e).
+    if (isLastRootNode(treeStore, key)) {
+      alert('The root node cannot be deleted: the tree needs a root.');
+      deleteNodeDialogVisible.value = false;
       return;
     }
 
