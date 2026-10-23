@@ -4,7 +4,9 @@
       <q-card-section class="text-h6"> Rename Node </q-card-section>
 
       <q-card-section>
-        <q-input v-model="renameNodeInput" label="New Name" filled />
+        <!-- 255 is not invented here: the rename writes notenode.name, varchar(255), and P5.8 commit 4 put
+             @Size(max = 255) on the rename body too, so the input refuses the character before a request can fail. -->
+        <q-input v-model="renameNodeInput" label="New Name" filled maxlength="255" />
       </q-card-section>
 
       <q-card-actions align="right">

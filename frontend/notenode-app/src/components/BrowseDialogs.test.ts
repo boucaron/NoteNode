@@ -4,7 +4,9 @@ import { describe, expect, it } from 'vitest';
  * P4.collapse-2d + 2e + 2f (docs/P4-PLAN.md sec E.1 "final, parts 2b+", the `2d`+`2e`+`2f` batch, decision D-17) -
  * the three dialog components, driven. ONE file, THREE describes: one per component, because the ruling this batch
  * exists to record is a claim about each component's OWN surface (15 / 11 / 14), not about "the dialogs" in general.
- * A fourth describe states the D-17 boundary once for all three.
+ * A fourth describe states the D-17 boundary once for all three. A FIFTH was added at rung `P5.8` (docs/P5-PLAN.md
+ * sec C position 1) and pins the four LEAF dialogs' own markup - the 255 cap - which nothing in this project pinned
+ * before that rung.
  *
  * Why a move this big needs its own file: a move of this shape is invisible to every gate. Typecheck, lint, build,
  * format:check and the backend capture pair all stay green if the Move dialog quietly loses `@selected`, if the
@@ -124,6 +126,13 @@ import browseModelSource from '../features/browse/useBrowseModel?raw';
 import noteDialogsSource from './BrowseNoteDialogs.vue?raw';
 import nodeDialogsSource from './BrowseNodeDialogs.vue?raw';
 import otherDialogsSource from './BrowseOtherDialogs.vue?raw';
+/* P5.8 rung 1 (this file's describe 5): the four LEAF dialogs whose one q-input each now carries the 255 cap. No
+   test pinned these four files' markup before this rung - `grep -rn maxlength frontend/notenode-app/src` on the
+   pre-rung tree answers ZERO (logs/p5_f6_p58_facts.txt recorded the same). */
+import newNoteDialogSource from '../features/note/NewNoteDialog.vue?raw';
+import renameNoteDialogSource from '../features/note/RenameNoteDialog.vue?raw';
+import newNodeDialogSource from '../features/node/NewNodeDialog.vue?raw';
+import renameNodeDialogSource from '../features/node/RenameNodeDialog.vue?raw';
 
 const browseTemplate = templateBlock(browseSource);
 const noteTemplate = templateBlock(noteDialogsSource);
@@ -505,5 +514,43 @@ describe('the D-17 boundary (ruled 2026-10-22): each prop is exactly as wide as 
     expect(count(compositionSource, '= reactive({')).toBe(0);
     expect(count(browseSource, '= reactive({')).toBe(0);
     expect(count(browseSource, 'const model = reactive(browseModel);')).toBe(0);
+  });
+});
+
+const MAX_LENGTH_ATTR = ['max', 'length', '="255"'].join('');
+
+const newNoteTemplate = templateBlock(newNoteDialogSource);
+const renameNoteTemplate = templateBlock(renameNoteDialogSource);
+const newNodeTemplate = templateBlock(newNodeDialogSource);
+const renameNodeTemplate = templateBlock(renameNodeDialogSource);
+
+/* ------------------------------------------------------------------ *
+ * describe 5 - P5.8 rung 1 (docs/P5-PLAN.md sec C position 1): the four title / name inputs carry the 255 the
+ * backend now refuses above. Nothing pinned these four inputs before this rung - measured on the pre-rung tree,
+ * `grep -rn maxlength frontend/notenode-app/src` answered ZERO, and logs/p5_f6_p58_facts.txt recorded 0 maxlength.
+ * The needle is built from pieces (G50 / G36): the four dialog files write their explanation in comments that do NOT
+ * spell `maxlength="255"`, so a repo-wide grep for the attribute finds the four markup lines and this assertion's
+ * own pieces answer nothing.
+ *
+ * WHAT THIS CANNOT PROVE, said rather than discovered later (G46): this is source-shape. Quasar's maxlength is a
+ * browser `maxlength` attribute - what it does to a typed character and to a PASTED one is a browser fact, and only
+ * the user answers it (logs/p5_f38_browser_ask_p58.txt items 3, 4 and 5c). This file proves the attribute is on the
+ * four inputs and on exactly those four.
+ * ------------------------------------------------------------------ */
+
+describe('the four note-title / node-name inputs carry the backend 255 (P5.8)', () => {
+  it('one maxlength on each of the four dialog inputs, and none anywhere else in those four files', () => {
+    for (const [name, wholeFile, template] of [
+      ['NewNoteDialog', newNoteDialogSource, newNoteTemplate],
+      ['RenameNoteDialog', renameNoteDialogSource, renameNoteTemplate],
+      ['NewNodeDialog', newNodeDialogSource, newNodeTemplate],
+      ['RenameNodeDialog', renameNodeDialogSource, renameNodeTemplate],
+    ] as [string, string, string][]) {
+      // the attribute once in the whole file (a comment spelling it would answer 2), and inside the markup too
+      expect(count(wholeFile, MAX_LENGTH_ATTR), `${name} whole file`).toBe(1);
+      expect(count(template, MAX_LENGTH_ATTR), `${name} template`).toBe(1);
+      // and it is the dialog's ONE q-input that carries it - none of these dialogs renders a second input
+      expect(count(template, '<q-input'), `${name} inputs`).toBe(1);
+    }
   });
 });
