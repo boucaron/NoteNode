@@ -608,3 +608,36 @@ it was never created** -- `git tag -l` answers 10 with `v0.2.1` newest, and the 
   before the install -- G53, whether it becomes a gotcha is the user's call), **R1** (`NVD_API_KEY`) / backend **D3 / D6 /
   D11** / `SECRETS.md` sec 2 rotation / **R5** remote / **R6** dumps, and **P5**, unstarted, owning **D-28** and **D-29**.
   **No P4 evidence ask is open any more.**
+
+### 2.16 The `P4-LOG.md` condense (2026-10-23, docs-only) — the DONE record condensed, POINTED AT, NEVER PARAPHRASED
+
+* **What was condensed:** `docs/P4-LOG.md` **802 lines / 360 410 B → 308 lines / ~40 KB** (a few table rows were
+  12 000-15 000 characters on ONE line). No code, no test, no capture, no `package.json` / `package-lock.json`, no
+  install, no process touched, **no chain link claimed and none owed** (G44: a docs commit reaches no request path and
+  no bundled file). Gates not re-taken for this docs step (G39 applies to code steps; the tip inherited from §5 stands
+  and is re-read at the next code close, G40).
+* **The pre-condense text, in full:** `git show ad506f9:docs/P4-LOG.md` and the git-ignored
+  `logs/P4-LOG.precondense-20261023a.md` (byte copy, 360 410 B). Nothing was rewritten — it was moved. The ranges that
+  left the live file are named inside it: `§2` = lines 141-153, `§3` = 155-169, `§5`'s per-rung narration = 342-756,
+  `§6`'s needle narration = 259-300, `§7` = 789-802, the old `§0` phase paragraphs = 18-79, `§1`'s full rows = 90-137.
+* **Why the section NUMBERS 0-7 were kept:** `P4-PLAN.md`, `HANDOFF.md` and this file point at `P4-LOG` §1 / §4 / §5 by
+  number. A section that became a stub says so in place rather than being deleted, so every pointer still resolves.
+* **What stayed live in `P4-LOG.md`:** §0 (the merges, the two tags, the audit-fix state, the browser-pass answer, the
+  chain tip, the named open asks), §1 (one compact row per step: commits + pair, `npm test` at that step, what
+  shipped), §4 (closed defects one row each; the rulings that bind future work — D-17 option (c), D-16 deferred; and the
+  P5 hand-off D-28 / D-29), §5 (the chain, the tip `bc5ec599…`, and the G41 / G42 / G44 / G51 / G53 / A-B / DATA rules),
+  §6 (what the §F.6 probe proved, G45 / G46, and the `P4.search-1` needles that were re-pointed not deleted).
+* **EVERY NUMBER IN THE TWO BULLETS ABOVE IS RE-MEASURED HERE, stated rather than retyped into them (G40):** the two
+  bullets carry arrow characters, and editing them would put non-ascii on a MODIFIED line for no gain -- the same rule
+  `HANDOFF.md` sec 0.1's Tags row follows. Measured off `logs/P4-LOG.precondense-20261023a.md` (360 410 B, proved equal
+  to `git show ad506f9:docs/P4-LOG.md` byte for byte) with `sed -n` ranges and `wc -c`: **the condensed file is 323
+  lines / 42 316 B, not 308 lines** (re-read off the committed blob in `logs/p5_c0_sizes.txt`, because a sentence naming
+  the size of the file it lives in moves the number it quotes); old sec 1 rows 90-137 = **243 698 B** in 48 rows, longest single line **14 825**
+  characters (line 126); old sec 2 141-153 = **2 586 B**; old sec 3 155-169 = **5 621 B**; old sec 5 342-756 =
+  **52 480 B** (which supersedes `P4-LOG.md` sec 5's "~57 KB" rounding); old sec 6 259-300 = **8 479 B** and old sec 7
+  789-802 = **5 023 B**, together **13 502 B** (which supersedes `P4-LOG.md` sec 8's "7 KB" for those two rows);
+  old sec 0 18-79 = **13 997 B**. Nothing else in the two bullets went false, and nothing was rewritten.
+* **What was dropped as not useful forward:** the stale `P4-PLAN` §A measurement rows (`Browse.vue` line counts, the
+  `any` breakdowns, the axios `:NNN` call-site inventory, the D20 budget breakdown) — every number there describes a tree
+  that no longer exists, and **G40**'s answer to a stale number is to re-measure it. Those files are the ones a re-read
+  should NOT spend context on: the live measurement lives in `P4-PLAN` §A / §E.2 and in `baseline/`.
