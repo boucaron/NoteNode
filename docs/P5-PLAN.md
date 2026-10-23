@@ -10,38 +10,83 @@
 > P4's record: [`P4-LOG.md`](P4-LOG.md); P4's rulebook and gate recipes: [`P4-PLAN.md`](P4-PLAN.md) sec F / sec R
 > (reproduced below so a P5 session never has to read a closed phase).
 
-**SELF-CONTEXT BLOCK - the whole state of P5 in plain language, for a session that has read nothing else. Written
-2026-10-23 after `a13d2c1`; the numbers in it were re-taken straight on `a13d2c1` (`logs/p5_f301_state_pre_shortresume.txt`),
-not copied from the block below. THE LONG VERSION OF THE SAME STATE IS THE `RESUME-HERE` BLOCK THAT FOLLOWS, and the
-full record of every rung is `P5-LOG.md`. If these two ever disagree, `P5-LOG.md` wins and this block is re-taken.**
+**SELF-CONTEXT BLOCK - the whole state of P5 in plain language, for a session that has read nothing else. REWRITTEN
+2026-10-23 after `2153c54`; every number in it was re-taken straight on `2153c54` (`logs/p5_f342_state_pre_finalblock.txt`),
+not copied from the block below or from the block above it. THE LONG VERSION OF THE SAME STATE IS THE `RESUME-HERE`
+BLOCK THAT FOLLOWS (it is the state as of the `P5.14` restart, and two of its sentences are now behind the browser
+answer - `P5-LOG.md` sec 4c carries the re-points), and the full record of every rung is `P5-LOG.md`. If these files
+ever disagree, `P5-LOG.md` wins and this block is re-taken.**
 
-DONE (each one is finished, in the past tense, with its evidence in `P5-LOG.md`):
-1. We are on branch `p5/data-api-correctness`. `master` sits where it was, nothing is merged, nothing is pushed, no tag
-   was moved. `git status --porcelain` 0 lines, `git ls-files` 352, rev-lists 186 / 67 / 35, 12 tags, no remote.
-2. Rung `P5.0` (the two P4 hand-offs: the previous-day date bug `D-28`, the dead function `D-29`) - closed.
-3. Rung `P5.8` (blank or over-long title answers 400 in the code and in the running backend; the SPA stops at 255
-   characters; the backend got its first tests) - closed, twice paired, restarted.
-4. Rung `P5.14` = candidate `D-30`, the protected root (a note can no longer be orphaned, the last root cannot be
-   deleted, root notes are reachable) - five code commits and one applied SQL migration are in, its capture pair is
-   taken, read, committed and re-taken after the backend restart (`31612` -> `30112`), and its record is written in
-   `P5-LOG.md` sec 4c. Its CODE HALF IS DONE. Its BROWSER HALF IS NOT, and only you can give it.
-5. Everything green as measured: five frontend gates 0 / 0 / 0 / 0 / 0 = 30 test files / 557 tests, gate 6
-   `./mvnw -o test` = 42 tests. `frontend/notenode-app` dist tip
-   `0657c6d99c5355db88908f2a9f987b47f8e9e72a4bf1ee29e0b6b4ea44eb408c` (its home is `P5-LOG.md` sec 2c).
-6. Stack: postgres 7460 - minio 3916 - keycloak 17300 - backend 30112 - vite 21468 (started by you at 21:02:48, not by
-   this writing) - :8080 held by pid 22804, which is not NoteNode and is never touched.
+DONE (past tense, evidence in `P5-LOG.md` and in `logs/`):
+1. Branch `p5/data-api-correctness`. `master` untouched, nothing merged, nothing pushed, no tag moved: `git ls-files`
+   352, rev-lists 188 / 69 / 37, `1f59048..HEAD` 12, 12 tags, no remote, `master..HEAD` 28, `HEAD..master` 0.
+   **`git status --porcelain` answers 2 lines and both are the UNCOMMITTED capture pair named in LEFT item 1.**
+2. Rung `P5.0` (`D-28` previous-day date bug, `D-29` dead function) - closed.
+3. Rung `P5.8` (blank / over-long title answers 400 in the code and in the running backend, SPA stops at 255,
+   backend's first tests) - closed: code, pair twice, browser batch, restart.
+4. Rung `P5.14` = candidate `D-30`, the protected root. CODE DONE: five commits (`606e77e` `e0d2d06` `ac385ea` `a1ba6f7`
+   `9fc08e2`) + the applied SQL migration. PAIR DONE TWICE: `0746643`, then re-taken after the restart (`31612` 16:22:51
+   -> `30112` 20:50:23) as `205a41d`. RECORD DONE: `1556646`, `a13d2c1`, `88bd648`, `2153c54`. **BROWSER HALF ANSWERED
+   by you as ONE batch** - your words "All the browser tests are ok", recorded verbatim in
+   `logs/p5_f330_answer_browser_batch_p514.txt`: items 1-8 OK, which is the first positive browser witness that the root
+   Delete guard (`rootRules.ts`, `9fc08e2`) works in the shipped app and the first that `RootNote` shows under the root
+   node; `P5.8` items 10-11 OK too. This rung is now open on RECORD KEEPING ONLY, not on a browser half.
+5. POST-WALK CAPTURE PAIR TAKEN AND READ (the walk wrote, so a walk moves probe bytes = DATA, G27 / G56): shapes half
+   exit 1 with TWO hunks (`@@ -1,4 +1,4 @@` + `@@ -8,13 +8,13 @@`), smoke half exit 1 with ONE header hunk
+   (`logs/p5_f334_pair_close_shapes_diff.txt`, `logs/p5_f335_pair_close_smoke_diff.txt`). TWO probes moved and BOTH are
+   proved as your walk's data, not asserted: `/notes/parent/c0b38e2c...` 418 B -> 611 B = the new note
+   `d4126ea3-... "rootNote"` (192 B) + 1 comma, your create-at-the-root-with-nothing-selected row; `/notes/sorted`
+   2166 B -> 2358 B = the same 192 B row + 1 comma - 1 character, because note `1f5c5d2c` "test" lost one content
+   character (139 -> 138, its own history UPDATE at 21:24:14). Row ids 9 -> 10 with EXACTLY ONE added id and none
+   removed (`logs/p5_f338_idset_diff.txt`, `git diff --no-index` exit 1, one hunk). UNTOUCHED, re-proved: the protected
+   note `dba2c8c7...` history 963 B / `3333fe863490ae5d` (3 rows), `/notenodes/active` 970 B / `9f4bc70fca0b73d0`,
+   `/attachments/list` 916 B. Live data now: 6 nodes, 10 notes, still exactly 1 root (`logs/p5_f328_nodes_active_now.tsv`,
+   `logs/p5_f336b_notes_after_walk.tsv`, `logs/p5_f340_rowbytes_sorted_after.tsv`,
+   `logs/p5_f341_rowbytes_parent_after.tsv`).
+6. Gates and chain, last measured reading: 0 / 0 / 0 / 0 / 0 = 30 test files / 557 tests plus gate 6 `./mvnw -o test`
+   exit 0 = 42 tests, BUILD SUCCESS (`logs/p5_f318..logs/p5_f326`, collected in `logs/p5_f323_headerfix_gatefamily.txt`),
+   dist tip read FROM `frontend/notenode-app` UNCHANGED at
+   `0657c6d99c5355db88908f2a9f987b47f8e9e72a4bf1ee29e0b6b4ea44eb408c`, 7 assets, `index-CTOmdw7T.js` 779 034 B,
+   `index-CTEbnBAw.css` 256 590 B, manifest `sha256sum -c` 7/7 OK (its home is `P5-LOG.md` sec 2c).
+7. Stack: postgres 7460 - minio 3916 - keycloak 17300 - backend 30112 (java, started 20:50:23) - vite 21468 (node,
+   started by you at 21:02:48) - :8080 held by pid 22804, not NoteNode, never touched (`logs/p5_f331_pre_pair_stack.txt`).
 
-LEFT, in order, and it is three things:
-1. **YOUR HALF, and only yours (G46): 11 browser answers.** The 8 items of `logs/p5_f113_browser_ask_p514.txt`
-   (root row fills / RootNote visible; create at root with nothing selected; the root's Delete button gone; a normal node
-   still deletable; move a note onto the root; the 409 status line and body verbatim; the no-regression walk; the console)
-   plus 3 leftovers from `P5.8`: item 8's exact History date-cell text, and items 10 and 11 of
-   `logs/p5_f38_browser_ask_p58.txt`. They were re-asked, unchanged, in `logs/p5_f300_browser_ask_p514_reask.txt`. You
-   need a fresh login: the restart killed the old session. A one-sentence answer counts as one batch.
-2. **Then the record**: `P5.14`'s row moves from `P5-LOG.md` sec 4c into sec 1 as a closed rung. Closing the CANDIDATE
-   `D-30` itself is your call, not mine (the `D-14` precedent).
-3. **Then the next rung: `P5.12`** - an upload reads its stream once, has a maximum size and a MIME allow-list; code plus
-   a mocked unit test, no schema change. It does not start before `P5.14` closes, and never by my choice.
+LEFT, in order:
+1. **THE PAIR IS NOT COMMITTED.** `docs/baseline/auth-shapes-20261023-p5.14close.txt` and
+   `docs/baseline/smoke-20261023-p5.14close-anonymous.txt` are UNTRACKED (`git status --porcelain` 2 lines, both `??`).
+   They land as their own `test(baseline)` commit (the `0746643` / `205a41d` shape: a docs commit stages only its docs
+   paths, so a pair never rides docs), with the gate family re-taken after it with NO pipes and the dist tip re-read
+   FROM `frontend/notenode-app` - no chain link if the tip measures unchanged (G44 / G42 / G51).
+2. **ROW `P5.14` CLOSED in `P5-LOG.md` sec 1** (ordered by you: "row the close in P5-LOG sec 1, then start rung
+   `P5.12`"), and `sec 4c` re-pointed to say the same. Closing the CANDIDATE `D-30` is your call alone (D-14 precedent).
+3. **TWO TEXT RESIDUES the batch answer could not supply**, still yours: the `P5.14` item 6 **409 status line and body
+   verbatim** (the refusal is browser-evidenced as a fact, it is not quoted as text anywhere, so `P5.9`'s one
+   `ProblemDetail` still has no verbatim body for `DELETE /notenodes/{id}`), and `P5.8` item 8's exact History
+   date-cell text.
+4. **`P5.12` IS THE NEXT RUNG** - upload read ONCE, max size, MIME allow-list; code + mocked unit test, no schema. It
+   starts after item 2, never before, and never by my choice.
+5. **`D-31` / finding `F10`, YOUR LETTER STILL UNANSWERED**: the sidebar selection can never be cleared, so the shipped
+   "nothing selected = create a ROOT" path (`useNewNodeDialog.ts:75` + `treeOps` root unshift +
+   `postNotenodesStillAcceptsAnAbsentParentIdBecauseANullParentIsARoot`) is unreachable in the app. Measured in
+   `logs/p5_f329_d31_selection_measurement.txt`: `no-selection-unset` on `DesktopLayout.vue:24` +
+   `MobileLayout.vue:24`, added at `P4.fix-4` / `D-9` for behaviour preservation, no test pins it. A / B / C / D are
+   spelled there. Consequence to rule on: a second root makes `isLastRootNode` false and BOTH roots deletable.
+6. **NEW FINDING `F11`, recorded, NOT fixed**: the SPA posts `createDate` as the browser's UTC instant
+   (`new Date().toISOString()`) into `NoteWriteRequest.createDate`, a naive `LocalDateTime`, so a note created in the app
+   is stored 2 h behind the server's own local clock - measured on your walk's own note: its `createDate` reads
+   `2026-10-23T19:16:36.9` while its trigger-written history INSERT reads `2026-10-23T21:16:36.936407`
+   (`logs/p5_f339_note_d4126ea3_history.json`, `logs/p5_f336_walk_after_notes_sorted.json`). Same family as `D-28`.
+   Yours to rule on; nothing was changed.
+7. **THE ELEVEN STANDING ASKS, all unanswered** (`logs/p5_f69_ask_followup.txt`): `content`'s maximum; `F8`'s lying
+   comment in `nodeService.ts:6`; `npm audit fix --force`; `@parcel/watcher`'s `node-gyp` postinstall; whether the
+   `P4.9-auditfix` gap becomes **G62** (G1-G61 stands); `NVD_API_KEY`; backend `D6 / D11`; `SECRETS.md` sec 2 rotation;
+   a git remote; `setup/dumps/`; `P5.2`'s Keycloak realm role mapping (can lock you out); `P5.3`'s purge schedule; the
+   P6 Bearer dependency inside `P5.1`.
+
+TWO MEASUREMENT HAZARDS THIS SESSION LEARNED, keep them: `jq -c '.[]'` and `jq -r '.[].id'` SEGFAULT on this box
+(exit 139, reproducible on valid JSON, `jq-1.8.2` at `/c/msys64/usr/bin/jq`) - the working recipes are
+`jq -Sc .`, `jq -r '.[] | tostring | length'` and `jq -r '.[] | [.id, ...] | @tsv'`; and a `sha256sum`/`wc -c` reading
+of a `jq -r ... | tostring` line includes the trailing newline, so per-row byte counts come from `tostring | length`.
 
 STILL ASKED, NEVER ANSWERED BY ME (all of them are yours, restated in `logs/p5_f69_ask_followup.txt`): how long
 `content` may be; whether to fix finding `F8` (a comment in `src/api/endpoints/nodeService.ts:6` names the wrong

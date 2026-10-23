@@ -476,7 +476,18 @@ The `check` half is `logs/p5_f68_rootitems_measurement.txt`; the `fix` half is N
 > 4c-1), the docs close landed (`1556646`), **THE RESTART IS DONE on the user's own word** ("Ok restart the backend
 > fully", backend `31612` -> `30112`), and the pair was RE-TAKEN against the rung's own code (`205a41d`, sec 4c-2).
 > **What is left of this rung is its BROWSER HALF and nothing else** (G46): the rung stays OPEN, and its rows stay here,
-> until the user answers `logs/p5_f113_browser_ask_p514.txt`.
+> until the user answers `logs/p5_f113_browser_ask_p514.txt`. **THIS SENTENCE IS NOW BEHIND THE FACTS and is marked
+> here rather than retyped (G40): the BROWSER HALF IS ANSWERED, as ONE batch - the user's own words "All the browser
+> tests are ok", recorded verbatim in `logs/p5_f330_answer_browser_batch_p514.txt`, covering all 8 items of
+> `logs/p5_f113_browser_ask_p514.txt` (re-asked unchanged in `logs/p5_f300_browser_ask_p514_reask.txt`) and `P5.8`'s
+> items 10-11. Items 1, 2 and 3 got their FIRST positive browser witness (the migration's `RootNote` shows under the
+> root node; a note created with NOTHING selected lands on the root; the root's Delete affordance is gone and Rename
+> remains) - until that answer the 409 guard, the parent default and the SPA guard stood on MockMvc / unit tests only
+> (G45 / G46). WHAT THE RUNG IS OPEN ON NOW is record-keeping, not a browser: its POST-WALK CAPTURE PAIR is TAKEN and
+> READ and is still UNCOMMITTED (`docs/baseline/auth-shapes-20261023-p5.14close.txt` +
+> `docs/baseline/smoke-20261023-p5.14close-anonymous.txt`, `git status --porcelain` 2 lines, both `??`), and its sec 1
+> close row is the row the user ordered. TWO TEXT RESIDUES the batch could not supply stay owed: the 409 status line and
+> body VERBATIM (browser-evidenced as a fact, quoted nowhere) and `P5.8` item 8's exact History date-cell text.**
 
 | Commit | Gates on its tree (NO pipes, G39) | What shipped, measured |
 |---|---|---|
@@ -594,6 +605,12 @@ attributed the exit to `grep` - `p5_f253` re-took it with no pipe at all (G39).
    with its PAIR RE-TAKE (`205a41d`).** Both were owed by the previous version of this list and both are done - the
    restart on the user's word, with no `clean` - and their readings are in sec 4c-1 / 4c-2 and in
    `logs/p5_f240..logs/p5_f276`.
+* **CLOSED SINCE THE LAST VERSION OF THIS LIST, named rather than deleted: THE RUNG'S BROWSER HALF.** The 8 items were
+  answered as ONE batch by the user ("All the browser tests are ok", `logs/p5_f330_answer_browser_batch_p514.txt`), so
+  the sentence above that named this ask as the last thing standing between the rung and CLOSED is behind the facts.
+  What replaces it, and it is not a browser thing: the post-walk pair (taken, read, proved as DATA, still untracked) and
+  the sec 1 close row. `P5.8`'s owed items 10-11 are ANSWERED in the same batch; item 8's exact date-cell text and this
+  rung's 409 body text are still not in the record.
 * **`logs/p5_f113_browser_ask_p514.txt` is UNANSWERED, and it is now the ONLY thing between this rung and CLOSED** - 8
    items, written before the code: does `RootNote` now appear
    under the root node (the migration's only browser witness), create at root, the root's Delete affordance gone, an
