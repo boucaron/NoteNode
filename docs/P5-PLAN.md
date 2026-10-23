@@ -1,6 +1,9 @@
 # P5 - Data & API correctness: the working plan (written 2026-10-23, BEFORE any P5 code)
 
-> **Live work sheet for P5. Read the RESUME-HERE block below first - there is only one.**
+> **Live work sheet for P5. Read the SELF-CONTEXT BLOCK below first - it is the short version of the state; the long
+> `RESUME-HERE` block follows it; the record of every closed rung is [`P5-LOG.md`](P5-LOG.md).** (This line used to say
+> "Read the RESUME-HERE block below first - there is only one" - re-pointed because the block above it exists now, and
+> re-pointing it one commit late is named in the commit message rather than smoothed over: G36 / G50.)
 > Everything DONE in P5 goes to [`P5-LOG.md`](P5-LOG.md) (one row per rung) the moment a rung closes; this file keeps
 > only what is still to do or still binding. Authority for the phase map: [`MASTER_PLAN.md`](MASTER_PLAN.md) sec 9
 > (P5.1 - P5.13) and its gate table sec 13. Authority for every gotcha: [`HANDOFF.md`](HANDOFF.md) sec 1 (**G1-G61**).
