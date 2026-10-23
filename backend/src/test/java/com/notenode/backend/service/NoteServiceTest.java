@@ -1,0 +1,163 @@
+package com.notenode.backend.service;
+
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import java.util.Optional;
+import java.util.UUID;
+
+import org.junit.jupiter.api.Test;
+
+import com.notenode.backend.model.Note;
+import com.notenode.backend.model.NoteNode;
+import com.notenode.backend.repository.NoteNodeRepository;
+import com.notenode.backend.repository.NoteRepository;
+
+/*
+ * P5.8 rung, commit 1 - the service slice of the harness: plain Mockito over the real service with the repositories
+ * mocked (no Spring context, no database, no live stack). Nothing installed: mockito-core 5.23.0 and
+ * spring-boot-starter-test were already declared dependencies with ZERO tests landing on them (docs/P5-PLAN.md
+ * finding F7).
+ *
+ * The mocks are INSTANCE fields on purpose: JUnit builds a new test instance per test method, so every test gets a
+ * fresh mock and a fresh Note (gotcha G48(b): a module-level shared fixture leaks one test's mutation into the next).
+ *
+ * Three rows below pin the SWALLOW-AND-RETURN shape of this service. They are not wishes: they are what the shipped
+ * code does today, and they are the rows docs/MASTER_PLAN.md sec 9 item P5.9 ("delete the swallow-and-return-false
+ * services") has to re-point. Pinned here so that change lands against a measured baseline, not against a guess.
+ */
+class NoteServiceTest {
+
+    private static final UUID NOTE_ID = UUID.fromString("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb");
+    private static final UUID NODE_ID = UUID.fromString("cccccccc-cccc-cccc-cccc-cccccccccccc");
+
+    private final NoteRepository notes = mock(NoteRepository.class);
+    private final NoteNodeRepository nodes = mock(NoteNodeRepository.class);
+    private final NoteService service = new NoteService(notes, nodes);
+
+    private static Note note() {
+        Note note = new Note();
+        note.setId(NOTE_ID);
+        note.setTitle("Title");
+        note.setContent("body");
+        note.setActive(Boolean.TRUE);
+        return note;
+    }
+
+    private static NoteNode node() {
+        NoteNode node = new NoteNode();
+        node.setId(NODE_ID);
+        node.setName("Folder");
+        node.setActive(Boolean.TRUE);
+        return node;
+    }
+
+    @Test
+    void saveNoteDelegatesToRepositorySave() {
+        Note toSave = note();
+        Note saved = note();
+        when(notes.save(toSave)).thenReturn(saved);
+
+        assertSame(saved, service.saveNote(toSave));
+        verify(notes).save(toSave);
+    }
+
+    @Test
+    void renameNoteTitleReturnsNullWhenTheRowIsMissing() {
+        when(notes.findById(NOTE_ID)).thenReturn(Optional.empty());
+
+        assertNull(service.renameNoteTitle(NOTE_ID, "New"));
+        verify(notes, never()).renameNoteTitle(any(UUID.class), any());
+    }
+
+    @Test
+    void renameNoteTitleReturnsNullWhenNoRowIsAffected() {
+        when(notes.findById(NOTE_ID)).thenReturn(Optional.of(note()));
+        when(notes.renameNoteTitle(NOTE_ID, "New")).thenReturn(0);
+
+        assertNull(service.renameNoteTitle(NOTE_ID, "New"));
+    }
+
+    @Test
+    void renameNoteTitleRereadsTheRowAfterASuccessfulUpdate() {
+        Note afterUpdate = note();
+        when(notes.findById(NOTE_ID)).thenReturn(Optional.of(note()), Optional.of(afterUpdate));
+        when(notes.renameNoteTitle(NOTE_ID, "New")).thenReturn(1);
+
+        assertSame(afterUpdate, service.renameNoteTitle(NOTE_ID, "New"));
+        verify(notes, times(2)).findById(NOTE_ID);
+    }
+
+    /** SHIPPED SHAPE PIN, owed to P5.9: a repository failure becomes a null, not an error. */
+    @Test
+    void renameNoteTitleSwallowsARepositoryFailureAndReturnsNull() {
+        when(notes.findById(NOTE_ID)).thenThrow(new IllegalStateException("repository said no"));
+
+        assertNull(service.renameNoteTitle(NOTE_ID, "New"));
+    }
+
+    @Test
+    void deleteNoteByIdDeletesAndReportsTrue() {
+        when(notes.findById(NOTE_ID)).thenReturn(Optional.of(note()));
+
+        assertTrue(service.deleteNoteById(NOTE_ID));
+        verify(notes).deleteById(NOTE_ID);
+    }
+
+    @Test
+    void deleteNoteByIdReportsFalseWhenTheRowIsMissing() {
+        when(notes.findById(NOTE_ID)).thenReturn(Optional.empty());
+
+        assertFalse(service.deleteNoteById(NOTE_ID));
+        verify(notes, never()).deleteById(NOTE_ID);
+    }
+
+    /** SHIPPED SHAPE PIN, owed to P5.9: the same swallow on the delete path. */
+    @Test
+    void deleteNoteByIdSwallowsAFailureAndReportsFalse() {
+        when(notes.findById(NOTE_ID)).thenThrow(new IllegalStateException("repository said no"));
+
+        assertFalse(service.deleteNoteById(NOTE_ID));
+    }
+
+    @Test
+    void moveNoteRejectsANullIdBeforeTouchingTheRepository() {
+        assertThrows(NullPointerException.class, () -> service.moveNote(null, NODE_ID));
+        assertThrows(NullPointerException.class, () -> service.moveNote(NOTE_ID, null));
+        verify(notes, never()).findById(any(UUID.class));
+    }
+
+    @Test
+    void moveNoteReturnsNullWhenTheNoteOrTheNewParentIsMissing() {
+        when(notes.findById(NOTE_ID)).thenReturn(Optional.empty());
+        assertNull(service.moveNote(NOTE_ID, NODE_ID));
+
+        when(notes.findById(NOTE_ID)).thenReturn(Optional.of(note()));
+        when(nodes.findById(NODE_ID)).thenReturn(Optional.empty());
+        assertNull(service.moveNote(NOTE_ID, NODE_ID));
+        verify(notes, never()).saveAndFlush(any(Note.class));
+    }
+
+    @Test
+    void moveNoteSetsTheParentAndFlushes() {
+        Note moved = note();
+        moved.setParentNotenodeId(NODE_ID);
+        when(notes.findById(NOTE_ID)).thenReturn(Optional.of(note()));
+        when(nodes.findById(NODE_ID)).thenReturn(Optional.of(node()));
+        when(notes.saveAndFlush(any(Note.class))).thenReturn(moved);
+
+        Note result = service.moveNote(NOTE_ID, NODE_ID);
+
+        assertSame(moved, result);
+        verify(notes).saveAndFlush(any(Note.class));
+    }
+}
