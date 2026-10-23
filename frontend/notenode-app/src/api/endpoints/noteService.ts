@@ -43,7 +43,8 @@ export class NoteService {
 
   /**
    * Rename a note (`NoteController#renameNoteTitle`, `@PatchMapping("/notes/{noteId}/rename")`, body
-   * `{ newTitle }` — `RenameObject`). `P4.5` moved it from `Browse.vue`'s `confirmNoteRename`.
+   * `{ newTitle }` — `RenameRequest`, the `backend/.../dto/` class that replaced the old rename body wrapper at
+   * P5.8 commit 3; the body the SPA writes here is unchanged). `P4.5` moved it from `Browse.vue`'s `confirmNoteRename`.
    */
   static async renameNote(noteId: string | null, newTitle: string) {
     const url = `/notes/${noteId}/rename`;

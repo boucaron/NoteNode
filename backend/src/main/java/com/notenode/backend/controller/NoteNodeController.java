@@ -9,8 +9,9 @@ import java.util.List;
 import java.util.UUID;
 
 
+import com.notenode.backend.dto.NodeWriteRequest;
+import com.notenode.backend.dto.RenameRequest;
 import com.notenode.backend.model.NoteNode;
-import com.notenode.backend.model.RenameObject;
 import com.notenode.backend.service.NoteNodeService;
 
 import org.slf4j.Logger;
@@ -26,9 +27,30 @@ public class NoteNodeController {
     @Autowired
     private NoteNodeService noteNodeService;
 
+    /**
+     * P5.8 commit 3 (the refactor alone): the body binds to NodeWriteRequest, NOT to the NoteNode entity (the
+     * user's answer to this rung's ask item 2 is B, entities untouched). The entity the service receives is built
+     * field by field below so the values reaching it are the ones binding into the entity used to produce. No
+     * validation annotation on this path yet - that is the NEXT commit, alone (D18).
+     */
     @PostMapping
-    public NoteNode insertNoteNode(@RequestBody NoteNode noteNode) {
-        return noteNodeService.insertNoteNode(noteNode);
+    public NoteNode insertNoteNode(@RequestBody NodeWriteRequest body) {
+        return noteNodeService.insertNoteNode(toNoteNodeEntity(body));
+    }
+
+    /**
+     * The one place the request shape becomes an entity. active is copied unconditionally to keep the three
+     * shipped cases identical (key absent -> true, false -> false, explicit null -> null) - see
+     * NodeWriteRequest's header.
+     */
+    private static NoteNode toNoteNodeEntity(NodeWriteRequest body) {
+        NoteNode noteNode = new NoteNode();
+        noteNode.setId(body.getId());
+        noteNode.setName(body.getName());
+        noteNode.setParentId(body.getParentId());
+        noteNode.setCreateDate(body.getCreateDate());
+        noteNode.setActive(body.getActive());
+        return noteNode;
     }
 
     @GetMapping("/active")
@@ -38,7 +60,7 @@ public class NoteNodeController {
 
 
     @PatchMapping("/{nodeId}/rename")
-    public ResponseEntity<?> renameNodeTitle(@PathVariable String nodeId, @RequestBody RenameObject body) {
+    public ResponseEntity<?> renameNodeTitle(@PathVariable String nodeId, @RequestBody RenameRequest body) {
         LOGGER.debug("Renaming node with ID: {} to new title: {}", nodeId, body.getNewTitle());
         try {
             UUID nodeUUID = UUID.fromString(nodeId);

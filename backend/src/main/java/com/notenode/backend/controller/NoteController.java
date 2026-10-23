@@ -9,8 +9,9 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.HttpStatus;
 
+import com.notenode.backend.dto.NoteWriteRequest;
+import com.notenode.backend.dto.RenameRequest;
 import com.notenode.backend.model.Note;
-import com.notenode.backend.model.RenameObject;
 import com.notenode.backend.service.NoteService;
 
 import org.slf4j.Logger;
@@ -56,17 +57,40 @@ public class NoteController {
      /**
      * Save a new note in the system.
      *
-     * @param note the note to be saved
+     * P5.8 commit 3 (the refactor alone): the body binds to NoteWriteRequest, NOT to the Note entity - the
+     * user's answer to this rung's ask item 2 is B, entities untouched (docs/P5-PLAN logs/p5_f7_ask_p58.txt).
+     * The entity the service receives is built field by field below so that the values reaching it are the same
+     * values binding into the entity used to produce. No validation annotation is on this path yet: that is the
+     * NEXT commit, alone (D18).
+     *
+     * @param body the note body to be saved
      * @return the saved note
      */
     @PostMapping("/notes")
-    public Note createNote(@RequestBody Note note) {
-        LOGGER.info("Creating a new note with title: {}", note.getTitle());
-        return noteService.saveNote(note);
+    public Note createNote(@RequestBody NoteWriteRequest body) {
+        LOGGER.info("Creating a new note with title: {}", body.getTitle());
+        return noteService.saveNote(toNoteEntity(body));
+    }
+
+    /**
+     * The one place the request shape becomes an entity, spelled out rather than hidden: every field is copied,
+     * including the ones that are null because the body did not carry them. Copying active unconditionally is what
+     * keeps the three shipped cases (key absent -> true, false -> false, explicit null -> null) identical to
+     * binding into the entity directly - see NoteWriteRequest's header.
+     */
+    private static Note toNoteEntity(NoteWriteRequest body) {
+        Note note = new Note();
+        note.setId(body.getId());
+        note.setTitle(body.getTitle());
+        note.setContent(body.getContent());
+        note.setParentNotenodeId(body.getParentNotenodeId());
+        note.setCreateDate(body.getCreateDate());
+        note.setActive(body.getActive());
+        return note;
     }
 
     @PatchMapping("/notes/{noteId}/rename")
-    public ResponseEntity<?> renameNoteTitle(@PathVariable String noteId, @RequestBody RenameObject body) {
+    public ResponseEntity<?> renameNoteTitle(@PathVariable String noteId, @RequestBody RenameRequest body) {
         LOGGER.debug("Renaming note with ID: {} to new title: {}", noteId, body.getNewTitle());
         try {
             UUID noteUUID = UUID.fromString(noteId);
