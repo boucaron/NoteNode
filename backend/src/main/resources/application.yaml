@@ -22,8 +22,16 @@ spring:
 
   servlet: # large uploads (attachments)
     multipart:
-      max-file-size: ${NOTENODE_MAX_FILE_SIZE:256MB}
-      max-request-size: ${NOTENODE_MAX_REQUEST_SIZE:256MB}
+      # P5.12 commit B: these two are the CONTAINER guards, not the app's cap. They are deliberately ABOVE
+      # notenode.upload.max-file-size (1000MB below), because the container refuses before any handler exists
+      # (logs/p5_f448: DispatcherServlet.checkMultipart at bytecode offset 22, getHandler at offset 40) and
+      # nothing in this stack maps MaxUploadSizeExceededException to 413. Set them EQUAL to the app's cap and the
+      # container refuses first, the app's own 413 becomes unreachable, and the client gets an unmapped error.
+      # max-request-size stays above max-file-size so the multipart framing cannot trip the envelope before the
+      # file check can answer. 1105MB - 1100MB = 5242880 bytes of envelope headroom.
+      # MB here is the BINARY megabyte: DataSize.BYTES_PER_MB = 1048576 (logs/p5_f454).
+      max-file-size: ${NOTENODE_MAX_FILE_SIZE:1100MB}
+      max-request-size: ${NOTENODE_MAX_REQUEST_SIZE:1105MB}
       file-size-threshold: 10MB
       # P5.12 commit A: ONE temp area, not two. This is where Spring's multipart layer spools an upload
       # over file-size-threshold, and it is the directory NoteAttachmentController buffers its single read
@@ -80,6 +88,13 @@ notenode:
     allowed-origins: ${NOTENODE_CORS_ALLOWED_ORIGINS:http://localhost:5173}
   auth:
     post-logout-redirect-uri: ${NOTENODE_POST_LOGOUT_REDIRECT_URI:http://localhost:8085/}
+  upload:
+    # P5.12 commit B: the app's OWN cap, enforced by NoteAttachmentController inside its read loop, on the bytes
+    # actually read, answering 413 with the ruled body. 1000MB = 1048576000 bytes = EXACTLY the SPA's
+    # UPLOAD_MAX_BYTES (frontend/notenode-app/src/features/editor/vditorConfig.ts:175, pinned at
+    # vditorConfig.test.ts:320), so both ends of the app refuse at the same byte and neither constant moved.
+    # It MUST stay below spring.servlet.multipart.max-file-size above - see the comment there.
+    max-file-size: ${NOTENODE_UPLOAD_MAX_FILE_SIZE:1000MB}
 
 logging:
   level:

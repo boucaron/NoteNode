@@ -23,7 +23,8 @@ Everything can also be supplied as environment variables:
 | `NOTENODE_SERVER_PORT` | HTTP port of this backend | `8085` — **8080 is deliberately not used**: on this machine it is owned by an unrelated OpenAI-compatible local server (`python.exe`) that answers 404 for everything |
 | `NOTENODE_POST_LOGOUT_REDIRECT_URI` | post-logout landing URL | `http://localhost:8085/` |
 | `NOTENODE_COOKIE_SECURE` | session cookie `Secure` flag | `false` (`true` behind TLS) |
-| `NOTENODE_MAX_FILE_SIZE` / `NOTENODE_MAX_REQUEST_SIZE` | attachment upload limits | `256MB` |
+| `NOTENODE_UPLOAD_MAX_FILE_SIZE` | **the app's own upload cap**: `NoteAttachmentController` counts the bytes it actually buffers and refuses at this number with **413** `"Upload refused: the file is larger than the maximum allowed size"`; the upload's **declared** type is also checked before a byte is read, against a list mirrored verbatim from the SPA's `UPLOAD_ACCEPT`, refusing **415** `"Upload refused: this file type is not accepted"` (content sniffing is not done) | `1000MB` = 1 048 576 000 bytes, exactly the SPA's `UPLOAD_MAX_BYTES` |
+| `NOTENODE_MAX_FILE_SIZE` / `NOTENODE_MAX_REQUEST_SIZE` | the **container** (Spring multipart / Tomcat) guards around it - they must stay **above** `NOTENODE_UPLOAD_MAX_FILE_SIZE`: the container refuses before any controller exists, so setting them equal makes the app's own 413 unreachable dead code | `1100MB` / `1105MB` (`max-request-size` stays above `max-file-size` so the multipart framing cannot refuse first) |
 | `NOTENODE_UPLOAD_TEMP_DIR` | the ONE directory a multipart upload is spooled in and buffered in (`spring.servlet.multipart.location`, used by `NoteAttachmentController` while it hashes and stores) | the JVM's own tmp, on this machine `C:\msys64\tmp` |
 | `NVD_API_KEY` | optional, speeds up the OWASP dependency scan | *unset* |
 
