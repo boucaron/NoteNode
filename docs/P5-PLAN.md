@@ -3,14 +3,70 @@
 > **Live work sheet for P5. Read the SELF-CONTEXT BLOCK below first - it is the short version of the state; the long
 > `RESUME-HERE` block follows it; the record of every closed rung is [`P5-LOG.md`](P5-LOG.md).** (This line used to say
 > "Read the RESUME-HERE block below first - there is only one" - re-pointed because the block above it exists now, and
-> re-pointing it one commit late is named in the commit message rather than smoothed over: G36 / G50.)
+> re-pointing it one commit late is named in the commit message rather than smoothed over: G36 / G50.) **AS OF 2026-10-24
+> THERE ARE TWO SELF-CONTEXT BLOCKS BELOW: read the one headed "RE-TAKEN 2026-10-24 A THIRD TIME" - that is the live one -
+> and treat the block headed "A SECOND TIME" as a dated record of what was known on 2026-10-23, kept and marked, not
+> deleted (G36 / G50).**
 > Everything DONE in P5 goes to [`P5-LOG.md`](P5-LOG.md) (one row per rung) the moment a rung closes; this file keeps
 > only what is still to do or still binding. Authority for the phase map: [`MASTER_PLAN.md`](MASTER_PLAN.md) sec 9
 > (P5.1 - P5.13) and its gate table sec 13. Authority for every gotcha: [`HANDOFF.md`](HANDOFF.md) sec 1 (**G1-G61**).
 > P4's record: [`P4-LOG.md`](P4-LOG.md); P4's rulebook and gate recipes: [`P4-PLAN.md`](P4-PLAN.md) sec F / sec R
 > (reproduced below so a P5 session never has to read a closed phase).
 
-**SELF-CONTEXT BLOCK - the whole state of P5 in plain language, for a session that has read nothing else. RE-TAKEN
+**SELF-CONTEXT BLOCK - RE-TAKEN 2026-10-24 A THIRD TIME, ON THE TREE `0c3acae` (rung `P5.12` OPEN, three commits and its
+first pair landed). THIS IS THE LIVE BLOCK. Everything in it was re-taken, none of it inherited (G40), and the tree numbers
+below were measured AFTER `0c3acae` landed, from `logs/p5_f523_state_after_paircommit.txt`: `git status --porcelain` **0
+lines**, `git ls-files` **357**, rev-lists `v0.2.1` / `v0.3.0-frontend-split` / `v0.3.1-typescript7-strict` ..HEAD =
+**196 / 77 / 45**, `1f59048..HEAD` **20**, `git tag -l` **12** (`v0.3.0-frontend-split` still on commit
+`bb0e4c3cbcf67b8079b12d56a2f25f061c658130`, `v0.3.1-typescript7-strict` still on `81c5abbe9277f91d3054b08f4aa3dd6e62b6c534`,
+NEITHER moved - read with `git rev-list -n 1`, which answers the COMMIT and not the tag object), `git remote -v` **0 lines**,
+`master..HEAD` **36**, `HEAD..master` **0**. NOTHING MERGED, NOTHING PUSHED, NO TAG MOVED (G25). If this file and
+[`P5-LOG.md`](P5-LOG.md) ever disagree, `P5-LOG.md` wins and this block is re-taken.**
+
+WHAT IS TRUE NOW, in short: rungs `P5.0`, `P5.8` and `P5.14` are CLOSED (`P5-LOG.md` sec 1, sec 4b, sec 4c) and so are the
+candidates the user closed by their own words - `D-30` closed, `D-31` / `F10` answered **`D` - nothing is done**, `F11` ruled,
+left PINED, no rung (`P5-LOG.md` sec 3d). **`P5.12` (Upload hardening) IS OPENED and is NOT closed**: four commits are
+landed - `0d42dd4` commit A the refactor ALONE (read the upload ONCE into a temp file, hash it on the way, store FROM it),
+`a7f3668` commit B THE FIX ALONE (the app's own `1000MB` cap refused with a **413 decided mid-stream on the bytes actually
+read**, a **415 decided on the DECLARED type before a byte is read**, the container guards at `1100MB` / `1105MB` sitting
+ABOVE the app's cap because they must, `README.md` re-pointed in the same commit), `9d45982` the rung's PERMANENT mocked test
+(13 tests, **backend suite 42 -> 55**, its first run RED with two `ClosedChannelException` errors and that finding kept) and
+`0c3acae` the rung's FIRST capture pair (both halves `git diff --no-index` exit 1 with ONE hunk, the header line only -
+nothing moved, so NOTHING in it is DATA). Gates `0 / 0 / 0 / 0 / 0` with NO pipes plus gate 6 `./mvnw -o test` exit 0 = **55**
+tests, BUILD SUCCESS, on both sides of the last two commits; the dist tip is UNCHANGED at
+`0657c6d99c5355db88908f2a9f987b47f8e9e72a4bf1ee29e0b6b4ea44eb408c` (7 assets, manifest 7/7 OK), so NONE of those four
+commits claims a chain link or an A/B (G44 / G42 / G51). **Backend 30112 has NOT been restarted** (booted 23/10/2026 20:50:23,
+still reads the 256 MB it booted with, so NOT one of commit B's numbers is live), `:8080` is still held by foreign pid 22804
+and was never touched, and `logs/p5_f405_browser_ask_p512.txt` - the rung's browser ask, written BEFORE any of its code -
+is **still unanswered**. THE FULL DETAIL, including the rulings and what they overruled, is `P5-LOG.md` **sec 1 rows 2026-10-24
+and the new sec 4d**.
+
+**WHAT THE BLOCK BELOW DOES NOT KNOW (it is a 2026-10-23 record, kept and marked, G36 / G50):** it does not know the green
+light, the browser ask, the `B` ruling and its blocker, the `C` ruling, the probe that `C` does not remove the hazard, the
+re-ruling to `A`, commit A `0d42dd4`, the temp-dir knob and the ONE-temp-area consequence, the four measurements that killed
+the advice options, the `OPTION 2` ruling, `max-request-size` moving with `max-file-size`, the answers of ask `p5_f455`,
+commit B `a7f3668` with the `1000MB` / `1100MB` / `1105MB` numbers, the mocked test `9d45982`, the suite moving 42 -> 55, the
+`ClosedChannelException` finding, the pair `0c3acae`, or that the gate family is now `0 / 0 / 0 / 0 / 0` + gate 6 = **55**.
+Its tree numbers (`354` tracked files, rev-lists `190 / 71 / 39`, `1f59048..HEAD` `14`, `master..HEAD` `30`) and its
+"gate 6 = **42** tests" are the numbers of the tree THAT writing stood on (G40) and are NOT the numbers of this one.
+
+**WHAT IS LEFT, in order, as of this block:** (1) **DONE in this same docs work:** the rung's own `P5-LOG.md` sec 1 rows and
+its new sec 4d, and this re-take of the block. (2) **THE ANSWERS to `logs/p5_f405_browser_ask_p512.txt`** - Group A walkable
+now as the baseline, Group B only after the restart - the user's half only (G46). (3) **THE RESTART at the rung's END, on the
+user's word only**, told first, NO `./mvnw clean`, a `JSESSIONID` dying with the process. (4) **AFTER the restart only:** the
+live oversize upload check, the live 415, and the container guard at `1100MB` / `1105MB` - all still unmeasured - plus whether
+the pair is RE-TAKEN against the restarted process the way `P5.14` did with `205a41d`, which is the user's call and is
+unanswered. (5) The things that are STILL THE USER'S TO GIVE and this writing will not answer: the `P5.14` 409 status line and
+body VERBATIM, `P5.8` item 8's exact History date-cell text, `content`'s maximum, finding `F8`'s lying comment in
+`frontend/notenode-app/src/api/endpoints/nodeService.ts`, the eleven standing asks of `logs/p5_f69_ask_followup.txt`, and -
+raised by `9d45982` and answered by nobody - whether `file.getSize()` (the container's claim, pinned by that file's defect
+test) becomes a ruled **DISAGREE refusal**.
+
+---
+
+**SELF-CONTEXT BLOCK - the whole state of P5 in plain language, for a session that has read nothing else. **SUPERSEDED BY
+THE BLOCK ABOVE AND KEPT AS WHAT WAS KNOWN ON 2026-10-23 (G36 / G50 - marked, not deleted; every number in it is the number
+of the tree it was written on, G40).** RE-TAKEN
 2026-10-23 A SECOND TIME, after `531f062` (the `P5.14` close row) AND after the THIRD ANSWER BATCH of the same day
 (`P5-LOG.md` **sec 3d**, verbatim `logs/p5_f387_answers_20261023c.txt`): that batch CLOSES candidate `D-30`, answers
 `D-31` / `F10` with **`D` - nothing is done**, rules on `F11` and then leaves it **PINED with no rung**, and answers all
