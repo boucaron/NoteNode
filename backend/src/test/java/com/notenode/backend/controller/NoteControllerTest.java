@@ -1,5 +1,6 @@
 package com.notenode.backend.controller;
 
+import static org.hamcrest.Matchers.nullValue;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.ArgumentMatchers.any;
@@ -27,6 +28,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import com.notenode.backend.exception.TreeHasNoRootException;
 import com.notenode.backend.model.Note;
 import com.notenode.backend.service.NoteService;
+import com.notenode.backend.web.ApiProblemAdvice;
 
 /*
  * P5.8 rung, commit 1 - the backend's FIRST test file (docs/P5-PLAN.md sec B finding F7: backend/src/test did not
@@ -54,13 +56,18 @@ import com.notenode.backend.service.NoteService;
  * the 400 "Invalid UUID format" text, the 200/404 String bodies, alphabetical keys, the ignored unknown property, the
  * client-supplied id/active, the Z-suffix offset being dropped - are UNTOUCHED and still green.
  *
- * WHAT THE HARNESS ANSWERS ON A VALIDATION FAILURE, measured not assumed (scratch probe,
+ * WHAT THE HARNESS ANSWERED ON A VALIDATION FAILURE at P5.8 (scratch probe,
  * logs/p5_f33_probe_400_shapes.txt): status 400, NO content type, a 0-byte body - standalone MockMvc resolves
- * MethodArgumentNotValidException through DefaultHandlerExceptionResolver and writes nothing. THE SHIPPED BODY OF A
- * 400 IS NOT CLAIMED HERE: the shipped app answers Boot's {timestamp,status,error,path} today (logs/p5_f0_stack.txt)
- * and, from P5.9, one RFC-9457 ProblemDetail (ruling D3 = B). The 400 asserted below is the MVC-layer status and the
- * fact that the service is never called - which is what this harness can see. And the shipped process 14844 still runs
- * the pre-fix classes until the rung's restart, so none of this is evidenced in the browser yet.
+ * MethodArgumentNotValidException through DefaultHandlerExceptionResolver and writes nothing.
+ * **BEHIND THE FACTS at P5.9 commit C1 and MARKED here, not retyped (G40 / G50): that reading stands exactly as it was
+ * measured, and it is what a harness with NO advice installed still answers - measured again in C1, because
+ * standaloneSetup does NOT pick a @RestControllerAdvice up by itself (logs/p5_f649_gate6_c1_red.txt: the whole suite
+ * answered 55 / 0 / 0 with the OLD 0-byte bodies while the advice class already existed). Once ApiProblemAdvice is put in
+ * with setControllerAdvice the same request answers 400 / application/problem+json / a ProblemDetail whose {@code detail}
+ * names the field and the reason (logs/p5_f647_scratch_probe_after_override.txt), and the pins below read that shape.**
+ * THE SHIPPED BODY OF A 400 is still NOT claimed live: the shipped process (3736, booted 24/10/2026 14:17:31) serves the
+ * classes it loaded BEFORE this advice existed, and a restart is the user's word alone. What is pinned here is the MVC layer
+ * plus the service never being called - which is what this harness can see.
  */
 class NoteControllerTest {
 
@@ -75,7 +82,14 @@ class NoteControllerTest {
     private MockMvc mvcWith(NoteService service) {
         NoteController controller = new NoteController();
         ReflectionTestUtils.setField(controller, "noteService", service);
-        return MockMvcBuilders.standaloneSetup(controller).build();
+        // P5.9 commit C1: standaloneSetup does NOT pick up a @RestControllerAdvice on its own. Measured, not assumed: with
+        // this line ABSENT, the whole suite still answered 55 / 0 / 0 with the OLD 0-byte 400 bodies (logs/p5_f649_gate6_c1_red.txt)
+        // even though the advice class was already on the compile path - so a harness that never installs the advice proves
+        // nothing about the advice. setControllerAdvice is the measured hook (javap over spring-test 7.0.9,
+        // C:/msys64/tmp/p5_f622b_standalone.txt), and it is what makes the pins below describe the app and not the harness.
+        return MockMvcBuilders.standaloneSetup(controller)
+                .setControllerAdvice(new ApiProblemAdvice())
+                .build();
     }
 
     /** RE-POINTED at P5.8 commit 4 (was postNotesSavesABlankTitleToday, pinned 200 and "" written through). */
@@ -85,8 +99,16 @@ class NoteControllerTest {
 
         mvcWith(service).perform(post(CREATE_URI).contentType("application/json")
                         .content("{\"title\":\"\",\"content\":\"body\"}"))
+                // RE-POINTED at P5.9 commit C1 (was 400 with no content type and a 0-byte body, logs/p5_f33_probe_400_shapes.txt):
+                // the reason is now IN the body, which is what ruling 1b asked for.
                 .andExpect(status().isBadRequest())
-                .andExpect(content().string(""));
+                .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.title").value("Bad Request"))
+                .andExpect(jsonPath("$.instance").value("/notes"))
+                .andExpect(jsonPath("$.detail").value("title: must not be blank"))
+                .andExpect(jsonPath("$.errors[0].field").value("title"))
+                .andExpect(jsonPath("$.errors[0].reason").value("must not be blank"));
 
         verify(service, never()).saveNote(any(Note.class));
     }
@@ -97,8 +119,12 @@ class NoteControllerTest {
         NoteService service = mock(NoteService.class);
 
         mvcWith(service).perform(post(CREATE_URI).contentType("application/json").content("{\"content\":\"body\"}"))
+                // RE-POINTED at P5.9 commit C1: a missing key is refused with the reason in the body (rejected reads as null).
                 .andExpect(status().isBadRequest())
-                .andExpect(content().string(""));
+                .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
+                .andExpect(jsonPath("$.detail").value("title: must not be blank"))
+                .andExpect(jsonPath("$.errors[0].field").value("title"))
+                .andExpect(jsonPath("$.errors[0].rejected").value(nullValue()));
 
         verify(service, never()).saveNote(any(Note.class));
     }
@@ -110,8 +136,12 @@ class NoteControllerTest {
 
         mvcWith(service).perform(post(CREATE_URI).contentType("application/json")
                         .content("{\"title\":\"   \",\"content\":\"body\"}"))
+                // RE-POINTED at P5.9 commit C1: whitespace is refused WITH the reason, and the rejected value is the blank
+                // string the client actually sent - the body tells the client WHICH field and WHY.
                 .andExpect(status().isBadRequest())
-                .andExpect(content().string(""));
+                .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
+                .andExpect(jsonPath("$.detail").value("title: must not be blank"))
+                .andExpect(jsonPath("$.errors[0].rejected").value("   "));
 
         verify(service, never()).saveNote(any(Note.class));
     }
@@ -138,8 +168,11 @@ class NoteControllerTest {
         NoteService refusing = mock(NoteService.class);
         mvcWith(refusing).perform(post(CREATE_URI).contentType("application/json")
                         .content("{\"title\":\"" + title255 + "x\",\"content\":\"body\"}"))
+                // RE-POINTED at P5.9 commit C1: the 255 boundary is refused with the constraint sentence the client can read.
                 .andExpect(status().isBadRequest())
-                .andExpect(content().string(""));
+                .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
+                .andExpect(jsonPath("$.detail").value("title: size must be between 0 and 255"))
+                .andExpect(jsonPath("$.errors[0].field").value("title"));
 
         verify(refusing, never()).saveNote(any(Note.class));
     }
@@ -272,8 +305,11 @@ class NoteControllerTest {
 
         mvcWith(service).perform(patch("/notes/" + noteId + "/rename").contentType("application/json")
                         .content("{\"newTitle\":\"\"}"))
+                // RE-POINTED at P5.9 commit C1: the instance names the path that was refused, the detail names the field.
                 .andExpect(status().isBadRequest())
-                .andExpect(content().string(""));
+                .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
+                .andExpect(jsonPath("$.instance").value("/notes/" + noteId + "/rename"))
+                .andExpect(jsonPath("$.detail").value("newTitle: must not be blank"));
 
         verify(service, never()).renameNoteTitle(any(UUID.class), anyString());
     }
@@ -290,8 +326,12 @@ class NoteControllerTest {
 
         mvcWith(service).perform(patch("/notes/not-a-uuid/rename").contentType("application/json")
                         .content("{\"newTitle\":\"\"}"))
+                // RE-POINTED at P5.9 commit C1: validation still runs BEFORE the handler, so this is STILL not the
+                // "Invalid UUID format: not-a-uuid" text/plain body - but it is now a ProblemDetail instead of nothing.
                 .andExpect(status().isBadRequest())
-                .andExpect(content().string(""));
+                .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
+                .andExpect(jsonPath("$.instance").value("/notes/not-a-uuid/rename"))
+                .andExpect(jsonPath("$.detail").value("newTitle: must not be blank"));
 
         verify(service, never()).renameNoteTitle(any(UUID.class), anyString());
     }
@@ -327,5 +367,53 @@ class NoteControllerTest {
                         .delete("/notes/" + unknown))
                 .andExpect(status().isNotFound())
                 .andExpect(content().string("Note with ID " + unknown + " not found."));
+    }
+
+    /**
+     * NEW at P5.9 commit C1 - THE WHOLE BODY, PINNED BYTE FOR BYTE, because "the reason is in the body" is a claim this
+     * writing must be able to show. The string below is NOT written by hand: it is the body a scratch probe printed against
+     * the REAL NoteController with this advice installed through setControllerAdvice
+     * (logs/p5_f647_scratch_probe_after_override.txt, the SCRATCH blank-title line; the probe file was then DELETED and its
+     * .class removed, the P5.8 / P5.12 technique). Before C1 the same request answered 400 with no content type and 0 bytes
+     * and the reason never left the server log.
+     *
+     * WHAT THE SHAPE IS, measured: no {@code type} field is written at all (the framework leaves it at "about:blank" and
+     * ProblemDetail does not serialise that), {@code instance} is the refused path, {@code title} is the framework's own
+     * "Bad Request" - NOT invented here, because no ruling was given about it - and {@code errors} is the RFC-9457 open
+     * content property carrying field / rejected / reason in the order the fields were refused.
+     */
+    @Test
+    void postNotesRefusingABlankTitleAnswersTheWholeProblemDetailBodyMeasuredInC1() throws Exception {
+        NoteService service = mock(NoteService.class);
+
+        mvcWith(service).perform(post(CREATE_URI).contentType("application/json")
+                        .content("{\"title\":\"\",\"content\":\"body\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
+                .andExpect(content().string("{\"detail\":\"title: must not be blank\",\"instance\":\"/notes\",\"status\":400,"
+                        + "\"title\":\"Bad Request\",\"errors\":[{\"field\":\"title\",\"rejected\":\"\","
+                        + "\"reason\":\"must not be blank\"}]}"));
+
+        verify(service, never()).saveNote(any(Note.class));
+    }
+
+    /**
+     * NEW at P5.9 commit C1 - THE CONTRAST THAT KEEPS THIS COMMIT HONEST about its own scope: an UNREADABLE body is not a
+     * validation failure, and it answers the framework's own sentence with NO errors property (measured in the same scratch
+     * run: {"detail":"Failed to read request","instance":"/notes","status":400,"title":"Bad Request"}). Named so nobody reads
+     * {@code errors} as a guarantee that every 400 lists fields.
+     */
+    @Test
+    void postNotesWithAnUnreadableBodyAnswersAProblemDetailWithoutTheErrorsProperty() throws Exception {
+        NoteService service = mock(NoteService.class);
+
+        mvcWith(service).perform(post(CREATE_URI).contentType("application/json").content("{\"title\":"))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
+                .andExpect(jsonPath("$.detail").value("Failed to read request"))
+                .andExpect(jsonPath("$.instance").value("/notes"))
+                .andExpect(jsonPath("$.errors").doesNotExist());
+
+        verify(service, never()).saveNote(any(Note.class));
     }
 }

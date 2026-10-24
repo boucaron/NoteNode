@@ -1,5 +1,6 @@
 package com.notenode.backend.controller;
 
+import static org.hamcrest.Matchers.nullValue;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.ArgumentMatchers.any;
@@ -13,6 +14,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.util.UUID;
@@ -26,6 +28,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import com.notenode.backend.exception.RootNodeUndeletableException;
 import com.notenode.backend.model.NoteNode;
 import com.notenode.backend.service.NoteNodeService;
+import com.notenode.backend.web.ApiProblemAdvice;
 
 /*
  * P5.8 rung, commit 1 - the node side of the same harness (see NoteControllerTest for what standalone MockMvc can
@@ -34,16 +37,23 @@ import com.notenode.backend.service.NoteNodeService;
  * (logs/p5_f32_mvnx_test_validation_red.txt: this file's two failures read "Status expected:<200> but was:<400>"),
  * measured green after.
  *
- * A validation failure in THIS harness is 400 with no content type and a 0-byte body (measured,
- * logs/p5_f33_probe_400_shapes.txt). The shipped 400 body is Boot's today and one RFC-9457 ProblemDetail from P5.9;
- * neither is reproduced nor claimed here, and none of this reaches backend 14844 until the rung's restart.
+ * ~~A validation failure in THIS harness is 400 with no content type and a 0-byte body (measured,
+ * logs/p5_f33_probe_400_shapes.txt).~~ **BEHIND THE FACTS at P5.9 commit C1 and MARKED here, not retyped (G40 / G50): with
+ * ApiProblemAdvice installed through setControllerAdvice - which standaloneSetup does NOT do on its own, measured in
+ * logs/p5_f649_gate6_c1_red.txt where the whole suite still answered 55 / 0 / 0 with the OLD bodies - a validation failure in
+ * THIS harness is 400 with content type application/problem+json and a ProblemDetail body whose {@code detail} names the
+ * refused field and the reason (logs/p5_f647_scratch_probe_after_override.txt). The shipped process 3736 still serves the
+ * classes it loaded at 14:17:31, so NONE of this is evidenced live until the rung's restart - which is the user's word.**
  */
 class NoteNodeControllerTest {
 
     private MockMvc mvcWith(NoteNodeService service) {
         NoteNodeController controller = new NoteNodeController();
         ReflectionTestUtils.setField(controller, "noteNodeService", service);
-        return MockMvcBuilders.standaloneSetup(controller).build();
+        // P5.9 commit C1: the advice must be INSTALLED to be seen - see the measured note in NoteControllerTest.mvcWith.
+        return MockMvcBuilders.standaloneSetup(controller)
+                .setControllerAdvice(new ApiProblemAdvice())
+                .build();
     }
 
     /** RE-POINTED at P5.8 commit 4 (was postNotenodesSavesABlankNameToday, pinned 200 and "" written through). */
@@ -52,8 +62,14 @@ class NoteNodeControllerTest {
         NoteNodeService service = mock(NoteNodeService.class);
 
         mvcWith(service).perform(post("/notenodes").contentType("application/json").content("{\"name\":\"\"}"))
+                // RE-POINTED at P5.9 commit C1 (was 400 with no content type and a 0-byte body): the reason is in the body.
                 .andExpect(status().isBadRequest())
-                .andExpect(content().string(""));
+                .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.instance").value("/notenodes"))
+                .andExpect(jsonPath("$.detail").value("name: must not be blank"))
+                .andExpect(jsonPath("$.errors[0].field").value("name"))
+                .andExpect(jsonPath("$.errors[0].reason").value("must not be blank"));
 
         verify(service, never()).insertNoteNode(any(NoteNode.class));
     }
@@ -79,8 +95,10 @@ class NoteNodeControllerTest {
         NoteNodeService refusing = mock(NoteNodeService.class);
         mvcWith(refusing).perform(post("/notenodes").contentType("application/json")
                         .content("{\"name\":\"" + name255 + "x\"}"))
+                // RE-POINTED at P5.9 commit C1: the 255 boundary now tells the client WHY it was refused.
                 .andExpect(status().isBadRequest())
-                .andExpect(content().string(""));
+                .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
+                .andExpect(jsonPath("$.detail").value("name: size must be between 0 and 255"));
 
         verify(refusing, never()).insertNoteNode(any(NoteNode.class));
     }
@@ -148,13 +166,20 @@ class NoteNodeControllerTest {
 
         mvcWith(service).perform(patch("/notenodes/" + nodeId + "/rename").contentType("application/json")
                         .content("{\"newTitle\":\"\"}"))
+                // RE-POINTED at P5.9 commit C1: a ProblemDetail naming the field, the path and the reason.
                 .andExpect(status().isBadRequest())
-                .andExpect(content().string(""));
+                .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
+                .andExpect(jsonPath("$.instance").value("/notenodes/" + nodeId + "/rename"))
+                .andExpect(jsonPath("$.detail").value("newTitle: must not be blank"))
+                .andExpect(jsonPath("$.errors[0].field").value("newTitle"));
 
         mvcWith(service).perform(patch("/notenodes/" + nodeId + "/rename").contentType("application/json")
                         .content("{}"))
+                // RE-POINTED at P5.9 commit C1: the missing key is refused the same way, with rejected reading as null.
                 .andExpect(status().isBadRequest())
-                .andExpect(content().string(""));
+                .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
+                .andExpect(jsonPath("$.detail").value("newTitle: must not be blank"))
+                .andExpect(jsonPath("$.errors[0].rejected").value(nullValue()));
 
         verify(service, never()).renameNodeTitle(any(UUID.class), anyString());
     }
