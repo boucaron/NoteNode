@@ -4,24 +4,36 @@
 > `RESUME-HERE` block follows it; the record of every closed rung is [`P5-LOG.md`](P5-LOG.md).** (This line used to say
 > "Read the RESUME-HERE block below first - there is only one" - re-pointed because the block above it exists now, and
 > re-pointing it one commit late is named in the commit message rather than smoothed over: G36 / G50.) **AS OF 2026-10-24
-> THERE ARE TWO SELF-CONTEXT BLOCKS BELOW: read the one headed "RE-TAKEN 2026-10-24 A THIRD TIME" - that is the live one -
-> and treat the block headed "A SECOND TIME" as a dated record of what was known on 2026-10-23, kept and marked, not
-> deleted (G36 / G50).**
+> THERE ARE STILL TWO SELF-CONTEXT BLOCKS BELOW: read the one headed "RE-TAKEN 2026-10-24 A FOURTH TIME" - that is the
+> live one - and treat the block headed "A SECOND TIME" as a dated record of what was known on 2026-10-23, kept and marked,
+> not deleted (G36 / G50). **THE THIRD version of the live block was re-taken IN PLACE into this FOURTH one and is NOT left
+> standing as a stale block: what moved between `0c3acae` and `cc06229` - HEAD, each rev-list, `1f59048..HEAD`,
+> `master..HEAD`, `docs/baseline`, and the block's own sentences about the restart and the live checks - is named in the
+> commit message that carries this re-take and measured in `logs/p5_f561_state_pre_docs.txt` /
+> `logs/p5_f584_gatefamily_now.txt` / `logs/p5_f582_disttip_now.txt`, rather than smoothed over (G36 / G50 / G40).**
 > Everything DONE in P5 goes to [`P5-LOG.md`](P5-LOG.md) (one row per rung) the moment a rung closes; this file keeps
 > only what is still to do or still binding. Authority for the phase map: [`MASTER_PLAN.md`](MASTER_PLAN.md) sec 9
 > (P5.1 - P5.13) and its gate table sec 13. Authority for every gotcha: [`HANDOFF.md`](HANDOFF.md) sec 1 (**G1-G61**).
 > P4's record: [`P4-LOG.md`](P4-LOG.md); P4's rulebook and gate recipes: [`P4-PLAN.md`](P4-PLAN.md) sec F / sec R
 > (reproduced below so a P5 session never has to read a closed phase).
 
-**SELF-CONTEXT BLOCK - RE-TAKEN 2026-10-24 A THIRD TIME, ON THE TREE `0c3acae` (rung `P5.12` OPEN, three commits and its
-first pair landed). THIS IS THE LIVE BLOCK. Everything in it was re-taken, none of it inherited (G40), and the tree numbers
-below were measured AFTER `0c3acae` landed, from `logs/p5_f523_state_after_paircommit.txt`: `git status --porcelain` **0
-lines**, `git ls-files` **357**, rev-lists `v0.2.1` / `v0.3.0-frontend-split` / `v0.3.1-typescript7-strict` ..HEAD =
-**196 / 77 / 45**, `1f59048..HEAD` **20**, `git tag -l` **12** (`v0.3.0-frontend-split` still on commit
-`bb0e4c3cbcf67b8079b12d56a2f25f061c658130`, `v0.3.1-typescript7-strict` still on `81c5abbe9277f91d3054b08f4aa3dd6e62b6c534`,
-NEITHER moved - read with `git rev-list -n 1`, which answers the COMMIT and not the tag object), `git remote -v` **0 lines**,
-`master..HEAD` **36**, `HEAD..master` **0**. NOTHING MERGED, NOTHING PUSHED, NO TAG MOVED (G25). If this file and
-[`P5-LOG.md`](P5-LOG.md) ever disagree, `P5-LOG.md` wins and this block is re-taken.**
+**SELF-CONTEXT BLOCK - RE-TAKEN 2026-10-24 A FOURTH TIME, IN PLACE, ON THE TREE `cc06229` (rung `P5.12` OPEN: its three
+commits and its first pair landed, THE RESTART IS DONE on the user's own word, and ITS LIVE UPLOAD CHECKS HAVE BEEN ANSWERED
+against the restarted process). THIS IS THE LIVE BLOCK. Everything in it was re-taken, none of it inherited (G40), and the
+tree numbers below were measured ON `cc06229` - the commit THIS docs work lands AFTER - in `logs/p5_f561_state_pre_docs.txt`
+(24/10/2026 14:38) and re-taken straight before this writing's edit in `logs/p5_f586e_state_precommit_docs.txt` (14:56,
+whose `git status --porcelain` answers **1 line** - `docs/P5-LOG.md`, already edited and uncommitted - and **2 lines** once
+this file is edited too, BOTH docs paths and nothing else, raw output kept in `logs/p5_f586e_porcelain_raw.txt`):
+`git ls-files` **357**, `docs/baseline` **159** tracked files, rev-lists `v0.2.1` / `v0.3.0-frontend-split` /
+`v0.3.1-typescript7-strict` ..HEAD = **197 / 78 / 46**, `1f59048..HEAD` **21**, `git tag -l` **12**
+(`v0.3.0-frontend-split` still on commit `bb0e4c3cbcf67b8079b12d56a2f25f061c658130`, `v0.3.1-typescript7-strict` still on
+`81c5abbe9277f91d3054b08f4aa3dd6e62b6c534`, NEITHER moved - read with `git rev-list -n 1`, which answers the COMMIT and not
+the tag object), `git remote -v` **0 lines**, `master..HEAD` **37**, `HEAD..master` **0**. NOTHING MERGED, NOTHING PUSHED,
+NO TAG MOVED (G25). **THE STALE-BY-ITS-OWN-COMMIT TRAP, NAMED A FOURTEENTH TIME (G40):** the commit carrying this re-take
+adds NO tracked file and moves `v0.2.1..HEAD`, `v0.3.0-frontend-split..HEAD`, `v0.3.1-typescript7-strict..HEAD`,
+`1f59048..HEAD` and `master..HEAD` by exactly ONE each while leaving `git ls-files` **357** and `docs/baseline` **159**
+where they are; its own post-commit re-take is MEASURED straight after it lands, in its own `logs/` reading, and is NOT
+predicted here. If this file and [`P5-LOG.md`](P5-LOG.md) ever disagree, `P5-LOG.md` wins and this block is re-taken.**
 
 WHAT IS TRUE NOW, in short: rungs `P5.0`, `P5.8` and `P5.14` are CLOSED (`P5-LOG.md` sec 1, sec 4b, sec 4c) and so are the
 candidates the user closed by their own words - `D-30` closed, `D-31` / `F10` answered **`D` - nothing is done**, `F11` ruled,
@@ -35,32 +47,112 @@ ABOVE the app's cap because they must, `README.md` re-pointed in the same commit
 nothing moved, so NOTHING in it is DATA). Gates `0 / 0 / 0 / 0 / 0` with NO pipes plus gate 6 `./mvnw -o test` exit 0 = **55**
 tests, BUILD SUCCESS, on both sides of the last two commits; the dist tip is UNCHANGED at
 `0657c6d99c5355db88908f2a9f987b47f8e9e72a4bf1ee29e0b6b4ea44eb408c` (7 assets, manifest 7/7 OK), so NONE of those four
-commits claims a chain link or an A/B (G44 / G42 / G51). **Backend 30112 has NOT been restarted** (booted 23/10/2026 20:50:23,
-still reads the 256 MB it booted with, so NOT one of commit B's numbers is live), `:8080` is still held by foreign pid 22804
-and was never touched, and `logs/p5_f405_browser_ask_p512.txt` - the rung's browser ask, written BEFORE any of its code -
-is **still unanswered**. THE FULL DETAIL, including the rulings and what they overruled, is `P5-LOG.md` **sec 1 rows 2026-10-24
-and the new sec 4d**.
+commits claims a chain link or an A/B (G44 / G42 / G51). ~~**Backend 30112 has NOT been restarted** (booted 23/10/2026 20:50:23,
+still reads the 256 MB it booted with, so NOT one of commit B's numbers is live)~~ - **BEHIND THE FACTS and MARKED, not
+retyped (G40 / G50): THE RESTART HAPPENED**, at the rung's END, in its own turn, on the user's own word `"Just restart the
+backend"` (quoted in `logs/p5_f541`), told first, with NO `clean` run anywhere in it: `scripts/stack.sh stop backend` took
+**30112** down behind its own name guard (the pid on 8085 checked to be `java.exe` first, G3),
+`./mvnw -o -DskipTests test-compile` answered exit 0 with **"Nothing to compile - all classes are up to date"** on BOTH
+compile and testCompile with **31** `.class` newer than the newest main source and **0** older (`logs/p5_f542`,
+`logs/p5_f542b`, `logs/p5_f543`), and `scripts/stack.sh start backend` gave **3736** (`java.exe`,
+`CreationDate 24/10/2026 14:17:31`, "Started CoreApplication in 4.342 seconds", profile `dev`, Tomcat 8085; `logs/p5_f544`,
+`logs/p5_f545`, `logs/p5_f546` - that file keeping its own WQL quote slip and the re-take that fixed it). **THE NEW PROCESS
+WAS PROVEN TO CARRY THE RUNG BEFORE ONE REQUEST WAS SENT AT IT**: `backend/target/classes/application.yaml` read at line 33
+`1100MB`, line 34 `1105MB`, line 39 `location: ${NOTENODE_UPLOAD_TEMP_DIR:${java.io.tmpdir}}`, line 97 `1000MB`; the
+process runs off `target/classes`; **ZERO** env knobs set, **ZERO** `-D` overrides in the forked command line and **0**
+overrides counted in `application-dev.yaml` (counts only, contents never printed - credentials); `javap` answering the 413
+body constant 1, the 415 body constant 1, the fields `uploadTempDir` + `uploadMaxFileSize` and `getInputStream` **count 1** -
+commit A's single read visible in the bytecode of the shipped process (`logs/p5_f547`, `logs/p5_f548`, `logs/p5_f549`).
+**THE LIVE UPLOAD CHECKS WERE RUN AND ANSWERED** (`P5-LOG.md` sec 4d-6; asked in `logs/p5_f551`): **L1** a declared
+`application/x-msdownload` AND a part declaring NO type each answer `415` / `text/plain;charset=UTF-8` / **46 B**, body
+VERBATIM `Upload refused: this file type is not accepted`, 0 temp files after (`logs/p5_f554`). **L2** a body of
+1 048 576 001 B (the app's own cap +1, built sparse: apparent that size, **0** blocks used) answers a CLEAN `413` /
+`text/plain;charset=UTF-8` / **64 B**, body VERBATIM `Upload refused: the file is larger than the maximum allowed size`
+(`size_upload 1 048 576 210`, 11.952 s) - so the question 4d used to carry, mid-stream refusal or broken connection
+(Tomcat `max-swallow-size`), is CLOSED as a 413 (`logs/p5_f556c`; its failed first take is kept in `logs/p5_f556` /
+`logs/p5_f556b`: `curl` exit 26, `http_code 000`, `size_upload 0`, no backend log line, nothing leaving the machine, and
+the MSYS-style path proved to be the fault because the same request with a WINDOWS-style path answered `415`). **L3**
+1 153 433 601 B with an ACCEPTED declared type answers `413` with **NO content type and a 0-byte body**
+(`size_upload 1 153 433 806`, 4.670 s), while TWO parts of 590 000 000 B each - 1 180 000 000 B, EACH part under the file
+cap, so only the envelope can refuse - answer `413` with `text/html;charset=utf-8` and **Tomcat's 447 B "HTTP Status 413 -
+Payload Too Large" page** (`size_upload 327 680`, 0.011 s) (`logs/p5_f557`). **WHO MAPS a container refusal to 413 was
+re-measured, not inherited:** the landed claim that this stack names NO handling of `MaxUploadSizeExceededException` STANDS
+(`logs/p5_f558`, its own claim re-checked in `logs/p5_f558_who_maps_it_to_413_a_landed_claim_CHECKED.txt`, `grep -c` with
+its own exit 1), and the 413 arrives anyway because the exception IMPLEMENTS `ErrorResponse` and
+`DefaultHandlerExceptionResolver.doResolveException` dispatches `instanceof ErrorResponse` into the generic
+`handleErrorResponse` (`logs/p5_f558b`). **NOT DETERMINED, and said as that: WHY one of those answers has an EMPTY body and
+the other carries Tomcat's HTML** - the shape `P5.9` must fold, measured twice and explained zero times. **THE TEMP AREA IS
+WITNESSED NOW, not read off a yaml** (`logs/p5_f559`, 54 samples, all 54 non-empty): Boot's spool
+`upload_ab530572_4976_4452_9b0e_067af206f6ae_00000005.tmp` grows to the WHOLE 1 048 576 001 B, THEN commit A's own
+`notenode-upload-16674223419820922961.part` grows 9 601 024 B -> 1 048 395 776 B, both in the ONE area `location` names and
+both gone after the refusal - so with `file-size-threshold: 10MB` ONE refused 1 GB upload costs its whole 1 GB of spool PLUS
+commit A's own buffer, about **2 GB of temp disk to store nothing**. Nothing was ruled or changed about that; it is on the
+record so the next ruling on `P5.12` / `P5.9` is not made blind. **NO DATA MOVED, PROVED off saved bodies and never off a
+probe line:** ten upload POSTs were attempted, THREE never left the machine, seven were answered (three `415`, four `413`),
+**ZERO succeeded**, and `/attachments/list` answers 200 / **916 B / `72378ef136a926df`** / 4 rows at EVERY point of the run
+(`logs/p5_f553`, `logs/p5_f556_list_after413.json`, `logs/p5_f557_list_after_l3.json`, `logs/p5_f559`, `logs/p5_f560`, and
+again in `logs/p5_f573_live_vs_pair_shapes_compare.txt`: 33 probe lines both sides, `git diff --no-index` **exit 0, ZERO
+hunks**). **THE PHASE'S STANDING SENTENCE "every call against the running stack was a GET" IS BEHIND THE FACTS from
+2026-10-24 14:26 and is MARKED here, not retyped (G40 / G50).** Gates re-taken on `cc06229` with NO pipes: **0 / 0 / 0 / 0 /
+0** = **30 test files / 557 tests** (lint output 39 B = the npm header only; `logs/p5_f576`..`logs/p5_f580`, collected
+`logs/p5_f584_gatefamily_now.txt`) plus gate 6 `./mvnw -o test` exit 0 = **55** tests in 13 / 14 / 9 / 5 / 14, BUILD
+SUCCESS, "Nothing to compile - all classes are up to date" on BOTH compile and testCompile (`logs/p5_f583_gate6_now.txt`);
+the dist tip re-taken with NO PIPES from `frontend/notenode-app` after this writing's own build is UNCHANGED at
+`0657c6d99c5355db88908f2a9f987b47f8e9e72a4bf1ee29e0b6b4ea44eb408c`, 7 assets, manifest `logs/dist_manifest_p5_f582_now.txt`
+re-checked **7/7 OK** with `sha256sum -c` FROM the directory holding `dist/` and **IDENTICAL** to
+`logs/dist_manifest_p5_f531_postpair.txt` (`git diff --no-index` exit 0, ZERO hunks) - `logs/p5_f582_disttip_now.txt`, whose
+broken first take `logs/p5_f581` is kept and names its own bad `sed` there (G36 / G50) - so this record claims **NO chain
+link and owes NO A/B** (G44 / G42 / G51). `:8080` is still held by foreign pid 22804 and was never touched, and
+`logs/p5_f405_browser_ask_p512.txt` - the rung's browser ask, written BEFORE any of its code - is **still unanswered**.
+THE FULL DETAIL, including the rulings and what they overruled, is `P5-LOG.md` **sec 0d, sec 1's 2026-10-24 rows and sec
+4d-1..4d-7**.
 
 **WHAT THE BLOCK BELOW DOES NOT KNOW (it is a 2026-10-23 record, kept and marked, G36 / G50):** it does not know the green
 light, the browser ask, the `B` ruling and its blocker, the `C` ruling, the probe that `C` does not remove the hazard, the
 re-ruling to `A`, commit A `0d42dd4`, the temp-dir knob and the ONE-temp-area consequence, the four measurements that killed
 the advice options, the `OPTION 2` ruling, `max-request-size` moving with `max-file-size`, the answers of ask `p5_f455`,
 commit B `a7f3668` with the `1000MB` / `1100MB` / `1105MB` numbers, the mocked test `9d45982`, the suite moving 42 -> 55, the
-`ClosedChannelException` finding, the pair `0c3acae`, or that the gate family is now `0 / 0 / 0 / 0 / 0` + gate 6 = **55**.
+`ClosedChannelException` finding, the pair `0c3acae`, **the RESTART (`logs/p5_f541` quoting `"Just restart the backend"`,
+30112 -> 3736, 24/10/2026 14:17:31, no `clean`), the four LIVE upload answers with their bodies and byte counts
+(`logs/p5_f554`, `logs/p5_f556c`, `logs/p5_f557`), the re-measured fact that this stack still maps NOTHING by name to
+`MaxUploadSizeExceededException` while `ErrorResponse` -> `handleErrorResponse` answers the 413 anyway (`logs/p5_f558b`),
+the ONE-temp-area WITNESS and the ~2 GB of temp disk one refused 1 GB upload costs (`logs/p5_f559`), the ten POSTs with
+zero successes and `/attachments/list` unmoved at every point (`logs/p5_f553`..`logs/p5_f560`, `logs/p5_f573`), or** that
+the gate family is now `0 / 0 / 0 / 0 / 0` + gate 6 = **55**.
 Its tree numbers (`354` tracked files, rev-lists `190 / 71 / 39`, `1f59048..HEAD` `14`, `master..HEAD` `30`) and its
 "gate 6 = **42** tests" are the numbers of the tree THAT writing stood on (G40) and are NOT the numbers of this one.
 
-**WHAT IS LEFT, in order, as of this block:** (1) **DONE in this same docs work:** the rung's own `P5-LOG.md` sec 1 rows and
-its new sec 4d, and this re-take of the block. (2) **THE ANSWERS to `logs/p5_f405_browser_ask_p512.txt`** - Group A walkable
-now as the baseline, Group B only after the restart - the user's half only (G46). (3) **THE RESTART at the rung's END, on the
-user's word only**, told first, NO `./mvnw clean`, a `JSESSIONID` dying with the process. (4) **AFTER the restart only:** the
-live oversize upload check, the live 415, and the container guard at `1100MB` / `1105MB` - all still unmeasured - plus whether
-the pair is RE-TAKEN against the restarted process the way `P5.14` did with `205a41d`, which is the user's call and is
-unanswered. (5) The things that are STILL THE USER'S TO GIVE and this writing will not answer: the `P5.14` 409 status line and
-body VERBATIM, `P5.8` item 8's exact History date-cell text, `content`'s maximum, finding `F8`'s lying comment in
-`frontend/notenode-app/src/api/endpoints/nodeService.ts`, the eleven standing asks of `logs/p5_f69_ask_followup.txt`, and -
-raised by `9d45982` and answered by nobody - whether `file.getSize()` (the container's claim, pinned by that file's defect
-test) becomes a ruled **DISAGREE refusal**.
+**WHAT IS LEFT, in order, as of this block:** (1) **DONE in this same docs work:** `P5-LOG.md` sec 0d, its NEW sec 1 row for
+the restart and the live checks, its new sec 4d-6, sec 4d-7 with its two behind-the-facts bullets STRUCK THROUGH and MARKED
+rather than retyped, its 4d-5 pointer to the no-`--save` re-take, sec 2c's newest dist reading - and this re-take of the
+block, in place. (2) **THE ANSWERS to `logs/p5_f405_browser_ask_p512.txt`** - ~~Group A walkable now as the baseline, Group
+B only after the restart~~ **BEHIND THE FACTS, MARKED not retyped (G40 / G50): Group B IS NOW THE WALKABLE HALF, and Group
+A3's BEFORE reading is GONE.** The process that carried the `256MB` cap (30112) no longer exists; the cap live in 3736 is
+`1000MB`, so a 300-500 MB file now SUCCEEDS and A3 as written measures nothing new. The refusal walk that exists to be
+walked is the over-1 GB one Group B already names, and the `before` half of that comparison now stands on the mocked test
+(`9d45982`) and on the record of what 30112 was booted with - walking a real `before` would mean a SECOND restart onto an
+OLDER tree, which is a word only the user can give. The user's half only, as ever (G46), and the re-ask - Group B spelled as the
+walkable half, Group A3 named as NO LONGER a `before` reading - is written into `logs/p5_f595_browser_ask_p512_reask.txt`
+BEFORE it is put, as the rule requires. (3) ~~**THE RESTART at the rung's END, on the user's word only**, told first, NO
+`./mvnw clean`, a `JSESSIONID` dying with the process~~ - **CLOSED 2026-10-24 14:16-14:17, on the user's own word**
+(`logs/p5_f541`, 30112 -> 3736, no `clean`, every `JSESSIONID` the SPA held dying with 30112); what that rule still binds is
+the SHAPE of a FUTURE restart, not this one. (4) ~~**AFTER the restart only:** the live oversize upload check, the live 415,
+and the container guard at `1100MB` / `1105MB` - all still unmeasured~~ - **ALL THREE MEASURED against 3736** (`logs/p5_f554`,
+`logs/p5_f556c`, `logs/p5_f557`, read in `P5-LOG.md` sec 4d-6); ~~plus whether the pair is RE-TAKEN against the restarted
+process the way `P5.14` did with `205a41d`~~ - that call is still open and stands now in item (5). What is LEFT of item 4 is
+narrower and is named, not smoothed: **(a)** ask item **L4 - does ONE upload SUCCEED end to end on the live process** - NOT
+run, still the user's call and the user's write, re-asked in `logs/p5_f596_ask_p512_L4_one_successful_upload.txt`; **(b)** what the BROWSER shows for each of those refusals (Group A1-A6 and
+Group B1-B5); **(c)** why the 1100MB refusal has an EMPTY body while the 1105MB envelope refusal carries Tomcat's HTML;
+**(d)** whether the ~2 GB of temp disk one refused 1 GB upload costs is a thing to fix or a thing to accept. (5) The things
+that are STILL THE USER'S TO GIVE and this writing will not answer: the `P5.14` 409 status line and body VERBATIM, `P5.8`
+item 8's exact History date-cell text, `content`'s maximum, finding `F8`'s lying comment in
+`frontend/notenode-app/src/api/endpoints/nodeService.ts`, the eleven standing asks of `logs/p5_f69_ask_followup.txt`, the
+`file.getSize()` DISAGREE question raised by `9d45982` and answered by nobody, whether ask `logs/p5_f551` gets its answers
+re-asked and SAVED the way every other ask of this phase was saved, and **whether the rung's pair is RE-TAKEN against
+backend 3736 AND COMMITTED as its own `test(baseline)` commit the way `P5.8` did `86dab44` and `P5.14` did `205a41d`** -
+this writing re-took the same 11 probes with NO `--save`, wrote NO baseline file and committed NOTHING, so `docs/baseline`
+is still **159** tracked files, and that is the user's call (asked in
+`logs/p5_f597_ask_p512_pair_retake_against_3736.txt`).
 
 ---
 
