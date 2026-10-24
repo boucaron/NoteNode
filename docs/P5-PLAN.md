@@ -4,39 +4,47 @@
 > `RESUME-HERE` block follows it; the record of every closed rung is [`P5-LOG.md`](P5-LOG.md).** (This line used to say
 > "Read the RESUME-HERE block below first - there is only one" - re-pointed because the block above it exists now, and
 > re-pointing it one commit late is named in the commit message rather than smoothed over: G36 / G50.) **AS OF 2026-10-24
-> THERE ARE STILL TWO SELF-CONTEXT BLOCKS BELOW: read the one headed "RE-TAKEN 2026-10-24 A FIFTH TIME" - that is the
+> THERE ARE STILL TWO SELF-CONTEXT BLOCKS BELOW: read the one headed "RE-TAKEN 2026-10-24 A SIXTH TIME" - that is the
 > live one - and treat the block headed "A SECOND TIME" as a dated record of what was known on 2026-10-23, kept and marked,
-> not deleted (G36 / G50). **THE FOURTH version of the live block was re-taken IN PLACE into this FIFTH one and is NOT left
+> not deleted (G36 / G50). **THE FOURTH version of the live block was re-taken IN PLACE into the FIFTH one and NOT left
 > standing as a stale block (same rule that retired the THIRD version, which is what the paragraph above this one names): what
-> moved between `cc06229` and `c697dd8` - HEAD, each rev-list, `1f59048..HEAD`, `master..HEAD` - and what moved in THIS
+> moved between `cc06229` and `c697dd8` - HEAD, each rev-list, `1f59048..HEAD`, `master..HEAD` - and what moved in THAT
 > block's own sentences (the browser half, ask item L4, the attachments side of the data, the pair question the user answered
-> `leave it`) is named in the commit message that carries this re-take and measured in
+> `leave it`) is named in the commit message that carried that re-take and measured in
 > `logs/p5_f602a_state_pre_measure.txt` / `logs/p5_f604c_state_before_docs.txt` /
-> `logs/p5_f604b_disttip_and_manifest_retaken.txt`, rather than smoothed over (G36 / G50 / G40).**
+> `logs/p5_f604b_disttip_and_manifest_retaken.txt`, rather than smoothed over (G36 / G50 / G40).** **AND THE FIFTH version was
+> re-taken IN PLACE into this SIXTH one by the SAME rule (24/10/2026 21:14: rung `P5.12` CLOSED on the user's own word `3`):
+> what moved between `c697dd8` and `90c6cd2` - HEAD, `git ls-files` UNCHANGED, each rev-list, `1f59048..HEAD`,
+> `master..HEAD` - and what moved in THIS block's own sentences (the rung's own STATUS, OPEN to CLOSED) is named in the commit
+> message that carries this re-take and measured in `logs/p5_f605b_state_after_commit.txt` /
+> `logs/p5_f605j_commit_numstat_read.txt` / `logs/p5_f605k_stack_and_tmp_after_commit.txt` /
+> `logs/p5_f606_disttip_after_commit.txt`, rather than smoothed over (G36 / G50 / G40).**
 > Everything DONE in P5 goes to [`P5-LOG.md`](P5-LOG.md) (one row per rung) the moment a rung closes; this file keeps
 > only what is still to do or still binding. Authority for the phase map: [`MASTER_PLAN.md`](MASTER_PLAN.md) sec 9
 > (P5.1 - P5.13) and its gate table sec 13. Authority for every gotcha: [`HANDOFF.md`](HANDOFF.md) sec 1 (**G1-G61**).
 > P4's record: [`P4-LOG.md`](P4-LOG.md); P4's rulebook and gate recipes: [`P4-PLAN.md`](P4-PLAN.md) sec F / sec R
 > (reproduced below so a P5 session never has to read a closed phase).
 
-**SELF-CONTEXT BLOCK - RE-TAKEN 2026-10-24 A FIFTH TIME, IN PLACE, ON THE TREE `c697dd8` (rung `P5.12` OPEN: its three
-commits and its first pair landed, THE RESTART IS DONE on the user's own word, ITS LIVE UPLOAD CHECKS ANSWERED, ITS BROWSER
-HALF ANSWERED AS A BATCH THE USER THEN CORRECTED THEMSELVES, AND ITS ATTACHMENTS DATA MOVED BY THE USER'S OWN WALK). THIS IS
-THE LIVE BLOCK. Everything in it was re-taken, none of it inherited (G40), and the
-tree numbers below were measured ON `c697dd8` - the commit THIS docs work lands AFTER - twice and identically, in
-`logs/p5_f602a_state_pre_measure.txt` (24/10/2026 20:19:41) and straight before this writing's edit in
-`logs/p5_f604c_state_before_docs.txt` (20:40:25, whose `git status --porcelain` answers **0 lines** before the edit and TWO
-lines once both files are edited, BOTH docs paths and nothing else):
+**SELF-CONTEXT BLOCK - RE-TAKEN 2026-10-24 A SIXTH TIME, IN PLACE, ON THE TREE `90c6cd2` (rung `P5.12` CLOSED 24/10/2026
+21:14 ON THE USER'S OWN WORD `3`: its three commits and its first pair landed, THE RESTART IS DONE on the user's own word, ITS
+LIVE UPLOAD CHECKS ANSWERED, ITS BROWSER HALF ANSWERED AS A BATCH THE USER THEN CORRECTED THEMSELVES, ITS ATTACHMENTS DATA
+MOVED BY THE USER'S OWN WALK, AND ITS CLOSE ROW AND SEC 4d-9 ARE IN [`P5-LOG.md`](P5-LOG.md)). THIS IS THE LIVE BLOCK.
+Everything in it was re-taken, none of it inherited (G40), and the
+tree numbers below were measured ON `90c6cd2` - the commit THIS close lands AFTER - in
+`logs/p5_f605b_state_after_commit.txt` (24/10/2026 21:01:08 - 21:01:17, `git status --porcelain` answering **0 lines** with its
+own file holding 0 BYTES), the commit's own readings in `logs/p5_f605j_commit_numstat_read.txt` (21:01:25 - 21:01:26) and the
+stack / temp / scratch re-take in `logs/p5_f605k_stack_and_tmp_after_commit.txt` (raw outputs 21:01:37):
 `git ls-files` **357**, `docs/baseline` **159** tracked files, rev-lists `v0.2.1` / `v0.3.0-frontend-split` /
-`v0.3.1-typescript7-strict` ..HEAD = **198 / 79 / 47**, `1f59048..HEAD` **22**, `git tag -l` **12**
+`v0.3.1-typescript7-strict` ..HEAD = **199 / 80 / 48**, `1f59048..HEAD` **23**, `git tag -l` **12**
 (`v0.3.0-frontend-split` still on commit `bb0e4c3cbcf67b8079b12d56a2f25f061c658130`, `v0.3.1-typescript7-strict` still on
 `81c5abbe9277f91d3054b08f4aa3dd6e62b6c534`, NEITHER moved - read with `git rev-list -n 1`, which answers the COMMIT and not
-the tag object), `git remote -v` **0 lines**, `master..HEAD` **38**, `HEAD..master` **0**. NOTHING MERGED, NOTHING PUSHED,
-NO TAG MOVED (G25). **THE STALE-BY-ITS-OWN-COMMIT TRAP, NAMED A FIFTEENTH TIME (G40):** the commit carrying this re-take
+the tag object), `git remote -v` **0 lines**, `master..HEAD` **39**, `HEAD..master` **0**. NOTHING MERGED, NOTHING PUSHED,
+NO TAG MOVED (G25). **THE STALE-BY-ITS-OWN-COMMIT TRAP, NAMED AGAIN (G40 - this phase's own count of these namings is kept in
+`P5-LOG.md` sec 0f, where it is a SEVENTEENTH naming, and `P5-LOG.md` wins): the commit carrying this re-take
 adds NO tracked file and moves `v0.2.1..HEAD`, `v0.3.0-frontend-split..HEAD`, `v0.3.1-typescript7-strict..HEAD`,
 `1f59048..HEAD` and `master..HEAD` by exactly ONE each while leaving `git ls-files` **357** and `docs/baseline` **159**
 where they are; its own post-commit re-take is MEASURED straight after it lands, in its own `logs/` reading, and is NOT
-predicted here. **AND A SECOND TRAP THIS BLOCK USED TO WALK INTO IS NAMED WITH IT (G40): a sentence about a MEASURED
+predicted here.** **AND A SECOND TRAP THIS BLOCK USED TO WALK INTO IS NAMED WITH IT (G40): a sentence about a MEASURED
 NUMBER moves the number it quotes only if the number is re-taken - the attachments side moved under this phase's feet
 (916 B / 4 rows -> 1652 B / 7 rows) and a block that keeps quoting the old one is stale by fact, not by commit. Every
 attachments number in THIS block was re-taken at 20:20:31 from one read-only `GET`.** If this file and
@@ -44,8 +52,13 @@ attachments number in THIS block was re-taken at 20:20:31 from one read-only `GE
 
 WHAT IS TRUE NOW, in short: rungs `P5.0`, `P5.8` and `P5.14` are CLOSED (`P5-LOG.md` sec 1, sec 4b, sec 4c) and so are the
 candidates the user closed by their own words - `D-30` closed, `D-31` / `F10` answered **`D` - nothing is done**, `F11` ruled,
-left PINED, no rung (`P5-LOG.md` sec 3d). **`P5.12` (Upload hardening) IS OPENED and is NOT closed**: four commits are
-landed - `0d42dd4` commit A the refactor ALONE (read the upload ONCE into a temp file, hash it on the way, store FROM it),
+left PINED, no rung (`P5-LOG.md` sec 3d). ~~**`P5.12` (Upload hardening) IS OPENED and is NOT closed**~~ **BEHIND THE FACTS
+and MARKED, not retyped (G40 / G50): `P5.12` IS CLOSED - 24/10/2026 21:14, on the user's own word `3` (asked FIRST in
+`logs/p5_f607_ask_close_meaning.txt`, answered VERBATIM in `logs/p5_f607_answer_close_3_verbatim.txt`); its close row is the
+LAST row of `P5-LOG.md` sec 1, the close itself is `P5-LOG.md` sec 4d-9 and the live facts at it are sec 0f. The close records
+that the RUNG is DONE AS RULED and says plainly WHICH LEFTOVERS STAY OPEN - they are listed at the end of sec 4d-9 and they
+are NOT folded into any rung. Everything the sentences below say about WHAT THAT RUNG DID stands as measured: four commits
+are landed -** `0d42dd4` commit A the refactor ALONE (read the upload ONCE into a temp file, hash it on the way, store FROM it),
 `a7f3668` commit B THE FIX ALONE (the app's own `1000MB` cap refused with a **413 decided mid-stream on the bytes actually
 read**, a **415 decided on the DECLARED type before a byte is read**, the container guards at `1100MB` / `1105MB` sitting
 ABOVE the app's cap because they must, `README.md` re-pointed in the same commit), `9d45982` the rung's PERMANENT mocked test
@@ -118,7 +131,12 @@ the dist tip re-taken with NO PIPES from `frontend/notenode-app` after this writ
 re-checked **7/7 OK** with `sha256sum -c` FROM the directory holding `dist/` and **IDENTICAL** to
 `logs/dist_manifest_p5_f531_postpair.txt` (`git diff --no-index` exit 0, ZERO hunks) - `logs/p5_f582_disttip_now.txt`, whose
 broken first take `logs/p5_f581` is kept and names its own bad `sed` there (G36 / G50) - so this record claims **NO chain
-link and owes NO A/B** (G44 / G42 / G51). `:8080` is still held by foreign pid 22804 and was never touched, and
+link and owes NO A/B** (G44 / G42 / G51). **AND THAT FAMILY IS NOW TWO COMMITS BEHIND the tree it is quoted on: it was taken
+on `cc06229`; the family the CLOSE row quotes is the one measured on `c697dd8` (`logs/p5_f588_tc.txt` .. `logs/p5_f592_test.txt`,
+counts `logs/p5_f592b_test_counts.txt`, collected `logs/p5_f594d_gatefamily_after_docs.txt`, gate 6
+`logs/p5_f593c_gate6_after_docs.txt` + `logs/p5_f593d_gate6_counts.txt`), NO code has landed since `9d45982` so that family is
+stale by COUNT and not by content, and NO gate was re-run and NO build was run in the closing turn - said plainly in
+`P5-LOG.md` sec 0f rather than dressed up as fresh (G40).** `:8080` is still held by foreign pid 22804 and was never touched, and
 ~~`logs/p5_f405_browser_ask_p512.txt` - the rung's browser ask, written BEFORE any of its code - is **still unanswered**.~~
 **BEHIND THE FACTS and MARKED, not retyped (G40 / G50): IT IS ANSWERED, as ONE batch of two messages, THE SECOND CORRECTING
 THE FIRST - "Silent no error for zip and files above 1GB. Zip no error message shown. 300 to 500 MB file stuck in the
@@ -127,8 +145,8 @@ slow..." then, at 20:36, "1. super slow, nothing on the screen it was just havin
 nothing in the console. 2. Keep. 3. leave it." (verbatim in `logs/p5_f601_answer_p512_browser_walk_verbatim.txt` and
 `logs/p5_f603_answers_batch_verbatim.txt`). THE 'stuck' WORDING IS RETIRED BY THE USER'S OWN CORRECTION and appears now only
 struck and marked; WHAT THE BATCH DOES NOT ANSWER is listed at the end of `P5-LOG.md` sec 4d-8.**
-THE FULL DETAIL, including the rulings and what they overruled, is `P5-LOG.md` **sec 0d, sec 0e, sec 1's 2026-10-24 rows and
-sec 4d-1..4d-8**.
+THE FULL DETAIL, including the rulings and what they overruled, is `P5-LOG.md` **sec 0d, sec 0e, sec 0f, sec 1's 2026-10-24
+rows INCLUDING the rung's CLOSE row, and sec 4d-1..4d-9**.
 
 **WHAT THE BLOCK BELOW DOES NOT KNOW (it is a 2026-10-23 record, kept and marked, G36 / G50):** it does not know the green
 light, the browser ask, the `B` ruling and its blocker, the `C` ruling, the probe that `C` does not remove the hazard, the
@@ -147,7 +165,9 @@ answered in fact, not the console silence and the forbidden cursor, not `/attach
 `dfb908da0492237d` / 7 rows and the three attachments the walk stored, not the three completed-upload timings (0.066 s /
 0.568 s / 5.963 s of the backend's own storage step), not the completed upload leaving the temp area EMPTY (the spool
 question closed by measurement, not by asking), not `Keep` and not `leave it` (`logs/p5_f601_answer_p512_browser_walk_verbatim.txt`,
-`logs/p5_f603_answers_batch_verbatim.txt`, `P5-LOG.md` sec 4d-8).**
+`logs/p5_f603_answers_batch_verbatim.txt`, `P5-LOG.md` sec 4d-8).** **AND IT DOES NOT KNOW THE CLOSE EITHER, named as the same
+kind of hole (G36 / G50): rung `P5.12` CLOSED 24/10/2026 21:14 on the user's own word `3`, its CLOSE row in `P5-LOG.md` sec 1,
+sec 4d-9 telling the close and sec 0f carrying the live facts at it.**
 Its tree numbers (`354` tracked files, rev-lists `190 / 71 / 39`, `1f59048..HEAD` `14`, `master..HEAD` `30`) and its
 "gate 6 = **42** tests" are the numbers of the tree THAT writing stood on (G40) and are NOT the numbers of this one.
 
@@ -157,7 +177,10 @@ rather than retyped, its 4d-5 pointer to the no-`--save` re-take, sec 2c's newes
 block, in place. **THAT LIST IS THE FOURTH VERSION'S, IT STANDS AS IT WAS WRITTEN, AND IT IS MARKED AS BEHIND THIS VERSION
 (G40 / G50): what THIS docs work adds is `P5-LOG.md` NEW sec 0e, its NEW sec 1 row for the browser batch AND the data that
 walk moved, its NEW sec 4d-8, four of sec 4d-7's bullets STRUCK THROUGH AND MARKED - and this FIFTH re-take of this block,
-in place.** (2) **THE ANSWERS to `logs/p5_f405_browser_ask_p512.txt`** - ~~Group A walkable now as the baseline, Group
+in place. **AND THAT FIFTH-WRITE SENTENCE IS ITSELF NOW BEHIND THE FACTS, MARKED AND NOT RETYPED (G40 / G50): the CLOSE of the
+rung added `P5-LOG.md` NEW sec 0f, its NEW CLOSE row as the LAST row of sec 1 and NEW sec 4d-9, `P5-LOG.md` sec 4d's heading and
+4d-7's open-status bullet STRUCK THROUGH AND MARKED, and this SIXTH in-place re-take of this block - see item (6) at the end of
+this list.** (2) **THE ANSWERS to `logs/p5_f405_browser_ask_p512.txt`** - ~~Group A walkable now as the baseline, Group
 B only after the restart~~ **BEHIND THE FACTS, MARKED not retyped (G40 / G50): Group B IS NOW THE WALKABLE HALF, and Group
 A3's BEFORE reading is GONE.** The process that carried the `256MB` cap (30112) no longer exists; the cap live in 3736 is
 `1000MB`, so a 300-500 MB file now SUCCEEDS and A3 as written measures nothing new. The refusal walk that exists to be
@@ -205,7 +228,15 @@ the OLD process 30112 AND it sits behind the live attachment data (1652 B / `dfb
 `72378ef136a926df` / 4 rows it records). STILL UNANSWERED, unchanged: `P5.14`'s 409 body, `P5.8` item 8's date-cell text,
 `content`'s maximum, `F8`, the eleven standing asks, the `file.getSize()` DISAGREE question, whether `logs/p5_f551` gets its
 answers re-asked and SAVED, and whether the slowness of a ~500 MB success is a candidate, a rung or nothing - the user's
-ruling alone.**
+ruling alone.** (6) **DONE by THIS re-take:** rung `P5.12` is CLOSED on the user's own word - `P5-LOG.md` NEW sec 0f, its NEW
+CLOSE row as the last row of sec 1, NEW sec 4d-9, `P5-LOG.md` sec 4d's heading and its 4d-7 open-status bullet STRUCK THROUGH
+AND MARKED rather than retyped, and this SIXTH in-place re-take of this block. **AND THEN THIS SESSION STOPS, because that is
+what the `3` said: "row it CLOSED, commit it, then stop".** NOTHING is opened by this writing in the closing turn: no new rung,
+no new candidate, no new ask, no pair, no baseline file, no gate run, no build, no restart, no `clean`, no tag, no merge, no
+push, no SQL, no upload, no DELETE. What is LEFT for a later session, whenever the user chooses to open it, is exactly the list
+at the end of `P5-LOG.md` sec 4d-9 plus the pile `P5.9` must fold (a 413 with NO body at `1100MB`+, a 413 with Tomcat's 447 B
+HTML at the `1105MB` envelope, the `P5.8` 400 with no content type and a 0-byte body, and `P5.14`'s 409 nobody has quoted) - and
+the phase's own standing rule for any of them: it STARTS as a measurement, not a fix.**
 
 ---
 
