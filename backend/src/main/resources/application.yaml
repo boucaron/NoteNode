@@ -25,6 +25,10 @@ spring:
       max-file-size: ${NOTENODE_MAX_FILE_SIZE:256MB}
       max-request-size: ${NOTENODE_MAX_REQUEST_SIZE:256MB}
       file-size-threshold: 10MB
+      # P5.12 commit A: ONE temp area, not two. This is where Spring's multipart layer spools an upload
+      # over file-size-threshold, and it is the directory NoteAttachmentController buffers its single read
+      # into. NOTENODE_UPLOAD_TEMP_DIR overrides it; the default is the JVM's own tmp.
+      location: ${NOTENODE_UPLOAD_TEMP_DIR:${java.io.tmpdir}}
 
   datasource:
     url: ${NOTENODE_DB_URL:jdbc:postgresql://localhost:5432/notenode}

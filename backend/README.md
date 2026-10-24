@@ -24,6 +24,7 @@ Everything can also be supplied as environment variables:
 | `NOTENODE_POST_LOGOUT_REDIRECT_URI` | post-logout landing URL | `http://localhost:8085/` |
 | `NOTENODE_COOKIE_SECURE` | session cookie `Secure` flag | `false` (`true` behind TLS) |
 | `NOTENODE_MAX_FILE_SIZE` / `NOTENODE_MAX_REQUEST_SIZE` | attachment upload limits | `256MB` |
+| `NOTENODE_UPLOAD_TEMP_DIR` | the ONE directory a multipart upload is spooled in and buffered in (`spring.servlet.multipart.location`, used by `NoteAttachmentController` while it hashes and stores) | the JVM's own tmp, on this machine `C:\msys64\tmp` |
 | `NVD_API_KEY` | optional, speeds up the OWASP dependency scan | *unset* |
 
 ## Build & run
