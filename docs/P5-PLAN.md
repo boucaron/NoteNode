@@ -29,14 +29,19 @@ seconds instead of hanging. When something already listens on 8085, do not start
 needs your word first, and a logged-in session cookie dies with it.
 
 **The saved shape pair to compare against.** A shape pair is a saved text file holding, for a fixed list of addresses,
-the status code, the length of the answer body and a hash of that body with its timestamps replaced. The current pair
-is `docs/baseline/auth-shapes-20261025-p5.15b.txt` (what a logged-in request answers) and
-`docs/baseline/smoke-20261025-p5.15b-anonymous.txt` (what the same addresses answer with no login), both taken from
-the process above. Each compares with the older pair at exit 1 with exactly one difference, on line 1: the header line
-naming the label and the time. The three read-only reference numbers are unchanged in them - 611 bytes with hash
-`24c27c4a4a2e5aec` for the folder list under node `c0b38e2c-b7fb-49f9-a55d-68e876a00d2a`, 963 bytes with
-`3333fe863490ae5d` for the history of note `dba2c8c7-367e-4f2e-89e0-5cadc7988825`, and 970 bytes with
-`9f4bc70fca0b73d0` for `/notenodes/active`.
+the status code, the length of the answer body and a hash of that body with its timestamps replaced. Your ruling of
+2026-10-25 is that a comparison starts from a fresh pair, not from an older saved one, and the fresh pair is now
+saved: `docs/baseline/auth-shapes-20261025-p5.13pre.txt` (what a logged-in request answers) and
+`docs/baseline/smoke-20261025-p5.13pre-anonymous.txt` (what the same addresses answer with no login), both taken from
+the process above. The name means "taken before the history chain work". The three read-only reference numbers in
+them - 611 bytes with hash `24c27c4a4a2e5aec` for the folder list under node
+`c0b38e2c-b7fb-49f9-a55d-68e876a00d2a`, 963 bytes with `3333fe863490ae5d` for the history of note
+`dba2c8c7-367e-4f2e-89e0-5cadc7988825`, and 970 bytes with `9f4bc70fca0b73d0` for `/notenodes/active`. Read against
+the pair saved earlier the same day, this one moved on three lines of the logged-in half: the header line, the note
+list from 2738 to 2877 bytes (proved as one note's stored content growing from 512 to 649 bytes with its line breaks
+written as two characters each), and the attachment list from 1884 to 2338 bytes (proved as two rows added by
+uploads, 239 and 210 characters plus two commas, the last 3 bytes of the difference being a three-byte apostrophe and
+a two-byte accented letter inside one file name). The anonymous half moved on its header line only.
 
 **Scratch on this machine, to delete when you say so:** in `C:/msys64/tmp` the sparse upload probe files `p5_a.bin`
 (1153433601 bytes), `p5_b1.bin` and `p5_b2.bin` (590000000 bytes each), the small accepted upload `p5_probe.png` (68
@@ -54,7 +59,10 @@ was Maven reaching for the network in some other step, and offline starts fix it
 there while the backend runs, and that is also where this app's own buffered copy lives. Restarting the backend needs
 your word, as section 3 says; a logged-in session cookie dies with the process. A login token from Keycloak lives only
 a few minutes: a request answered 401 with an empty body at 14:12 was answered fine seconds after a fresh token was
-taken. A multipart upload field that also declares its content type works here ONLY with a Windows-style file path
+taken. An attachment row's stored upload time reads one hour behind this machine's clock, measured to the
+millisecond: the 68-byte probe upload row carries 2026-10-25T13:16:32.674046 while the file holding that upload's
+response, `C:/msys64/tmp/p5_up_resp2.json`, is stamped 14:16:32.676. So a stored upload time is not a reliable clock
+for telling when data changed - compare byte counts and hashes instead. A multipart upload field that also declares its content type works here ONLY with a Windows-style file path
 (`C:/msys64/tmp/...`): named as `/c/msys64/tmp/...` curl fails before sending anything, with curl error 26.
 
 **Rulings taken on 2026-10-25, binding on what follows.** The two sentences of the error work are kept as written: a
@@ -70,13 +78,12 @@ a ceiling of 4194304 bytes, applied to new and newly changed content only. The `
 work is in hand, with the leftovers cleaned up afterwards on your word. The clashing label in two old documents is
 left.
 
-**Questions still needing your answer: 1.** Item 17 in section 2: which saved shape pair later comparisons start
-from. The other two were answered the same day and are written where they belong: item 16 of section 2 (the note-table
-date fix rests on its unit test alone, no browser proof) and the closing line of section 6 (the next piece of work is
-the history trigger chain, in the agreed order).
+**Questions still needing your answer: 1.** Item 18 in section 2: how the history chain picks which row to link when
+two history rows carry the same date. Item 17 was answered the same day and its answer is the paragraph above.
 
-**Still open in this phase:** item 17 of section 2, then the not-started work listed in section 6, starting with the
-history trigger chain. The rules and commands in sections 3 and 4 apply to all of it.
+**Still open in this phase:** item 18 of section 2, then the two pieces named at the end of section 6 - the history
+chain fix first, then the folder history read side and its view. The rules and commands in sections 3 and 4 apply to
+all of it.
 
 **Still open in the document cleanup:** `docs/MASTER_PLAN.md` (88 KB), `docs/PHASE_RECORDS.md` (91 KB),
 `docs/P4-PLAN.md` (151 KB, every step in it is finished), `docs/HANDOFF.md` (171 KB). Same treatment: finished work
@@ -105,7 +112,7 @@ Commit with short plain-English messages. Nothing pushed, no tag moved, no ./mvn
 
 **The item numbers keep gaps on purpose.** An item that has been answered is removed, because the answer and the
 measurements that led to it live in the branch history. A piece of an answered item stays where its number stood only
-when it names something still unfixed. The numbers you see now run 3, 4a, 5, 7, 10, 11, 16, 17, and only 17 still
+when it names something still unfixed. The numbers you see now run 3, 4a, 5, 7, 10, 11, 16, 18, and only 18 still
 needs a word from you.
 
 **Uploads**
@@ -147,10 +154,15 @@ needs a word from you.
 
 **The one question that still needs your answer**
 
-17. The shape pair saved on 2026-10-25 is behind the data now: the attachment list answered 1884 bytes when it was
-    taken and 2338 bytes later the same day, because you uploaded a 2640655-byte file through the browser in between.
-    A comparison taken from now on has to say which pair it starts from. Take a fresh pair, or start from the saved
-    one and explain the difference when it shows?
+18. The history chain fix has to name "the newest row of this item that has no link yet", because that is the row the
+    new history row is chained to. Two history rows can carry the same date: a history row's date is the start time of
+    the transaction that wrote it, so a transaction that writes two history rows for the same note gives both the same
+    date, and then "newest" is a tie. Three possible rulings. One: break the tie by a rule written in the file, and say
+    out loud that the choice is arbitrary. Two: link nothing when the count of unchained rows is not exactly one, so a
+    broken chain stays visible instead of being quietly repaired. Three: give the history rows an order of their own in
+    a counting column, which changes the shape of the history answer and therefore moves the pinned reading for the
+    history of note `dba2c8c7-367e-4f2e-89e0-5cadc7988825`, which must stay 963 bytes with hash
+    `3333fe863490ae5d`.
 
 ## 3. Rules to keep while working here
 
@@ -315,11 +327,27 @@ one was added out of order, on your own instruction).
 | 9 | **Permissions** (`P5.2`) | refuse destructive requests from users who are not allowed to make them | how roles are set up in Keycloak - this can lock YOU out, so it is asked before any code is written |
 | 10 | **Every user's own data** (`P5.1`) | an owner on every note and folder, and every request filtered by owner | the biggest change in this repo; it waits for the login work planned in the next phase, so it goes last |
 
-**Which piece is next: the history trigger chain**, in the agreed order, ruled on 2026-10-25. When a note is edited,
-the history row written for that edit is to link to the newest previous row only. Fixing it means a real change to a
-database trigger - a rule the database runs by itself when a row is written - and the SQL, the database commands, is
-written into a file before any of it is run. Paging, long lists coming back a page at a time instead of all at once,
-keeps its third place in the table above.
+**Ruling of 2026-10-25 on the first piece: the history chain covers both tables, and folder history also gets a read
+side and a view.** It closes as two pieces, in this order.
+
+* **Piece A - make the chain hold.** One new file in `setup/sql/`, written before it is run, replacing six trigger
+  function bodies: the three on the note table (after an insert, after an update, after a delete) and the same three
+  on the folder table. Today each of them links the new history row by updating every row of that item that still has
+  no link, with no order and no limit, so two unchained rows would both be pointed at the new row and the chain would
+  become a fan. It has to touch the newest unchained row only. Measured on 2026-10-25 on all ten live notes: 4, 3, 4,
+  5, 4, 7, 4, 3, 2 and 3 history rows, each note holding exactly one unchained row, so nothing in the data is broken
+  today and this piece rewrites no stored row. Folder history rows cannot be read through the app at all today, which
+  is why the folder side was read from `setup/sql/createSchema.SQL` only. A mocked test cannot run a trigger, so the
+  proof is running the file and reading the rows afterwards, and that run needs your word. Item 18 above is the
+  ruling this piece waits on.
+* **Piece B - read the folder history and show it.** A new address `GET /notenodesHistory/{nodeId}`, answering a list
+  newest first with id, node id, name, parent id, date, active flag, operation and link: the folder twin of the note
+  history address, an unknown id answering an empty list as the note history address does, failures in the one shared
+  error format. New back-end code means a rebuild and a restart before it shows, which needs your word, then a re-taken
+  shape pair. On the browser side: a folder-history call in the node service, and the existing history dialog reused
+  rather than a second dialog built, opened from the folder menu, one folder per dialog, nothing selected means nothing
+  opens. `src/models/NodeHistory.ts` is named for folder history but holds the note history interface today, so a
+  folder-history interface is added to it. The date text keeps the ruling already written in section 3.
 
 ## 7. When this phase can be called finished
 
