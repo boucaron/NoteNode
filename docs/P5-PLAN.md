@@ -19,7 +19,7 @@ committed and its browser half not started.
 The section numbers keep a gap: the section that held the error-format work is removed now that the work is closed, so
 the sections run 0, 2, 3, 4, 5, 6, 7.
 
-## 0. If a session stopped here - resume point (rewritten 2026-10-25, after the marking delete was committed)
+## 0. If a session stopped here - resume point (rewritten 2026-10-26, after the menu logout entry was committed)
 
 **Read the running stack before trusting any number written anywhere in this file.** `scripts/stack.sh status`
 answers one line per part with its process id, and says plainly that port 8080 belongs to a foreign process - never
@@ -69,13 +69,28 @@ address except `/login/**`, answered 403 in the one shared error shape, and the 
 instead of bouncing the browser to a login. Git holds the detail. The refusal has been read live against both accounts
 you named, and the body you were shown is written in item 19 of section 2.
 
+**THE LOGOUT AFFORDANCE YOU ASKED FOR IS COMMITTED; ONLY YOU CLOSE IT, AND ITS BROWSER READING IS YOURS.** Your word
+of 2026-10-26 - "let's add something to enable the already logged in user to logout, store it in the appropriate file"
+- is built, tested and committed, and git holds the detail, including why the menu reaches the session store directly
+instead of going through the caller that supplies every other menu command. Nothing is in flight on this branch and the
+tree typechecks. Two readings about this affordance are left and both are yours, never mine: what the new menu entry
+looks like and does in the desktop bar and in the mobile drawer (no browser reading of it has been taken by me, and
+browser evidence is yours), and where the browser lands after a completed logout - the backend's own configured
+post-logout address, which `src/stores/session.ts` already names, and not the application on port 5173.
+`src/views/Home.vue` keeps its `Login` button exactly as it was, untouched by this work. No backend file changed for
+this piece: nothing was rebuilt, nothing was restarted, and no logged-in session cookie died.
+
 **What a session that stops here does next, in order.**
-1. The live proof of the refusal is closed: you read the 403 with the account that holds nothing, you read the login
-   that works with the account that holds the role, you wrote out the body, and the backend's own log names the same two
-   refusals. The four pinned readings were re-taken after the restart and did not move. Nothing is waiting here.
-2. Answer what item 19 of section 2 still lists as yours: who undoes a wrong role rule, and whether refusing the service
-   account out of the shape and smoke scripts counts as locking you out too. The realm export file under `setup/` is
-   skipped for now on your word and stays named.
+1. Ask what item 19 of section 2 still lists as yours, and nothing else: who undoes a wrong role rule, and whether
+   refusing the service account out of the shape and smoke scripts counts as locking you out too. The realm export file
+   under `setup/` is skipped for now on your word and stays named.
+2. Take, or decline, the two browser readings named above - they are the only unfinished reading on this branch, and
+   they are yours.
+3. Nothing waits on the live proof of the permission refusal: you read the 403 with the account that holds nothing,
+   you read the login that works with the account that holds the role, you wrote out the body, the backend's own log
+   names the same two refusals, and the four pinned readings were re-taken after the restart and did not move.
+4. The next piece to build needs your word before any new backend code, rebuild or restart: Piece B at the end of
+   section 6 (reading the folder history and showing it) or the browser half of the recycle bin.
 
 
 **Scratch: cleaned on your word, 2026-10-25.** This work's hand-made scratch is gone: 103 entries out of
@@ -147,7 +162,9 @@ the open question before it and you answered it on 2026-10-25: only soft delete,
 not started; the browser half of the recycle bin, since its backend half is built and nothing yet shows a trash or
 offers a restore. The permissions piece, row 9 of the order in section 6, is committed and running end to end - its
 role-arrival half, its gate, its frontend refusal dialog and the guard ruling that replaced the bounce; what is left of
-it is the escape-hatch decision item 19 names, and the realm export file you skipped for now. The history chain piece is closed on your
+it is the escape-hatch decision item 19 names, and the realm export file you skipped for now. The logout affordance of
+2026-10-26 is committed and waits only for your closing word and for the two browser readings named in this section.
+The history chain piece is closed on your
 word of 2026-10-25, and the purge question is ruled - only soft delete, nothing physically removed for now. The rules and
 commands in sections 3 and 4 apply to all of it.
 
@@ -164,20 +181,19 @@ done and tested is described in a working document: git is the record, the docum
 
 ```
 Read docs/P5-PLAN.md, sections 0 to 3. Work on branch p5/data-api-correctness.
-Build the permission gate in the backend, in the order section 0 names: refuse every caller whose token does not carry
-the realm role `default-roles-notenode` on every address except `/login/**`, answered 403 in the one shared error shape,
-`detail` carrying "Not authorized". Read the two traps written in item 19 of section 2 before writing the check: the
-authority string is `ROLE_DEFAULT-ROLES-NOTENODE`, and a refusal at this level is answered by a handler in the filter
-chain, not by `ApiProblemAdvice`. Prove it live with the accounts `notenodedemo` (holds the role) and `notenodeinvalid`
-(holds nothing), re-read the four pinned readings, then build the frontend refusal dialog with its two buttons.
-Rebuild and restart are mine to give and I gave them for this piece - say so before any restart, and a logged-in session
-cookie dies with it.
-First read what is listening on 8085 and the rest of the stack before trusting any number.
-Ask me, alone and never answered by you, only what item 19 still lists as mine. Ask nothing already answered: the history
-chain piece is closed, item 18 is answered, and the role, the 403, the sentence and the dialog shape are ruled.
-No deletions of what you did not create, no installs, no tags, no pushing, no browser work, never port 8080.
-Run the backend suite offline with no clean. Run the five frontend checks when a commit could change the frontend, each
-exit read directly, no pipes.
+Ask me, alone and never answered by you, only what item 19 of section 2 still lists as mine: who undoes a wrong role
+rule, and whether refusing the service account out of the shape and smoke scripts counts as locking me out too. Ask
+nothing already answered: the guard bounce is answered "(a)" and built, the realm export file under setup/ is skipped
+for now, the history chain piece is closed, item 18 is answered, and the role, the 403, the sentence and the dialog
+shape are ruled.
+Nothing is in flight on this branch and the tree typechecks; the only readings left here are mine to take, not yours,
+and section 0 names them. Read them before offering anything.
+First read what is listening on 8085 and the rest of the stack before trusting any number. No backend file changed
+since the last restart, so nothing needs rebuilding and no session cookie has to die; a restart, a rebuild of new
+backend code, deletions of anything you did not create, installs, tags, pushing, browser work and `./mvnw clean` all
+need my word first, and never port 8080.
+Run the five frontend checks when a commit could change what the frontend runs, each exit read directly, no pipes; run
+the backend suite offline with no clean when a commit could change what the backend runs.
 Commit with short plain-English messages written to a scratch file first, its first line checked. Keep finished work out
 of the documents - git is the record. Documents stay plain ASCII.
 ```
@@ -573,7 +589,7 @@ one was added out of order, on your own instruction).
 soft delete, nothing physically removed for now |
 | 7 | **Attachments belong to notes** (`P5.11`) | a table recording which attachment belongs to which note | a new table |
 | 8 | **Restore an old version** (`P5.4`) | bring back a saved version of a note, and record who changed it | a new table, two new columns, a restart |
-| 9 | **Permissions** (`P5.2`) | refuse requests from callers who are not allowed to make them | OPENED on your word of 2026-10-25: one gate on every address except `/login/**`, keyed on the realm role `default-roles-notenode`, 403 with "Not authorized", and the refused caller answered by an error dialog with a log-out button and a log-in-again button. The role half is committed and running; the gate and the dialog are what is left, and item 19 in section 2 holds the measurements and the three decisions still yours |
+| 9 | **Permissions** (`P5.2`) | refuse requests from callers who are not allowed to make them | OPENED on your word of 2026-10-25: one gate on every address except `/login/**`, keyed on the realm role `default-roles-notenode`, 403 with "Not authorized", and the refused caller answered by an error dialog with a log-out button and a log-in-again button. The role half, the gate, that dialog and the guard ruling that replaced the login bounce for a refused caller are committed and running; what is left of this row is the escape-hatch question item 19 in section 2 still lists as yours, and the realm export file you skipped for now |
 | 10 | **Every user's own data** (`P5.1`) | an owner on every note and folder, and every request filtered by owner | the biggest change in this repo; it waits for the login work planned in the next phase, so it goes last |
 
 **Ruling of 2026-10-25 on the first piece: the history chain covers both tables, and folder history also gets a read
