@@ -26,6 +26,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import com.notenode.backend.exception.RootNodeUndeletableException;
+import com.notenode.backend.exception.StorageFailureException;
 import com.notenode.backend.model.NoteNode;
 import com.notenode.backend.service.NoteNodeService;
 import com.notenode.backend.web.ApiProblemAdvice;
@@ -217,12 +218,18 @@ class NoteNodeControllerTest {
     }
 
     /**
-     * UNTOUCHED by P5.9 commit C2, on purpose and named: the 200 half is a SUCCESS body and this rung folds REFUSALS,
-     * and the 404 half is C5's commit (NoteNodeService.deleteNodeById swallowing the false at :101 and :120). Only this
-     * path's 400 (bad UUID) moved in C2, and this test pins no 400 - which is why it stays green unchanged.
+     * RE-POINTED at P5.9 commit C5, name included (was deleteNodeAnswersBothBranchesWithAStringBody, which pinned TWO
+     * String bodies). ~~the 200 half is a SUCCESS body and this rung folds REFUSALS, and the 404 half is C5's commit~~ -
+     * that sentence is now this commit's own history and it is kept struck through rather than retyped (G40 / G50). WHAT
+     * STANDS of it: the 200 half is UNTOUCHED and stays a String body. WHAT MOVES: the folder 404, the second of the three
+     * lying 404s the user named in logs/p5_f627_answer_ok_adopt_all_four_verbatim.txt item 3 - thrown now, answered by the
+     * advice as the one ProblemDetail, sentence kept VERBATIM.
+     *
+     * WHY IT IS HONEST NOW: with C5's service behind it a false from deleteNodeById means one thing only, the row is
+     * absent. The third channel on this path, the 409 root refusal, is UNTOUCHED by this row and pinned below.
      */
     @Test
-    void deleteNodeAnswersBothBranchesWithAStringBody() throws Exception {
+    void deleteNodeAnswersASuccessStringBodyAndAnHonestNotFoundAsTheProblemDetail() throws Exception {
         UUID known = UUID.fromString("99999999-9999-9999-9999-999999999999");
         UUID unknown = UUID.fromString("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
         NoteNodeService service = mock(NoteNodeService.class);
@@ -231,13 +238,37 @@ class NoteNodeControllerTest {
 
         mvcWith(service).perform(delete("/notenodes/" + known))
                 .andExpect(status().isOk())
-                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.content()
-                        .string("Node with ID " + known + " deleted successfully."));
+                .andExpect(content().string("Node with ID " + known + " deleted successfully."));
 
         mvcWith(service).perform(delete("/notenodes/" + unknown))
                 .andExpect(status().isNotFound())
-                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.content()
-                        .string("Node with ID " + unknown + " not found."));
+                .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
+                .andExpect(jsonPath("$.status").value(404))
+                .andExpect(jsonPath("$.title").value("Not Found"))
+                .andExpect(jsonPath("$.instance").value("/notenodes/" + unknown))
+                .andExpect(jsonPath("$.detail").value("Node with ID " + unknown + " not found."));
+    }
+
+    /**
+     * NEW at P5.9 commit C5 - the folder half of what C4 pinned note-side: a storage failure answers 500, NOT 404. The
+     * mock below stands for the storage saying no about a node the database has. Nothing about the tree's root rule is
+     * involved: the mock throws the failure, not RootNodeUndeletableException, and the answer is a different status from
+     * both the 404 above and the 409 below. All of it is the harness - no database, no restart, nothing live.
+     */
+    @Test
+    void deleteNodeWhereTheStorageRefusedAnswersInternalServerErrorAndNotNotFound() throws Exception {
+        UUID nodeId = UUID.fromString("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb");
+        NoteNodeService service = mock(NoteNodeService.class);
+        when(service.deleteNodeById(nodeId)).thenThrow(new StorageFailureException(
+                "An error occurred while deleting node with ID " + nodeId, null));
+
+        mvcWith(service).perform(delete("/notenodes/" + nodeId))
+                .andExpect(status().isInternalServerError())
+                .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
+                .andExpect(jsonPath("$.status").value(500))
+                .andExpect(jsonPath("$.title").value("Internal Server Error"))
+                .andExpect(jsonPath("$.instance").value("/notenodes/" + nodeId))
+                .andExpect(jsonPath("$.detail").value("An error occurred while deleting node with ID " + nodeId));
     }
 
     /**

@@ -3,6 +3,7 @@ package com.notenode.backend.service;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
@@ -16,6 +17,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
 import com.notenode.backend.exception.RootNodeUndeletableException;
+import com.notenode.backend.exception.StorageFailureException;
 import com.notenode.backend.model.NoteNode;
 import com.notenode.backend.repository.NoteNodeRepository;
 
@@ -110,6 +112,27 @@ class NoteNodeServiceTest {
 
         verify(nodes, never()).deleteById(any(UUID.class));
         verify(nodes, never()).countActiveRoots();
+    }
+
+    /**
+     * NEW at P5.9 commit C5 - THE NODE SIDE OF THE SAME MEASUREMENT C4 made note-side, and this file had no pin for it
+     * because P5.14 wrote this file for the root guard, not for the swallow. Before C5 the shipped shape was: the
+     * controller mock answers false for BOTH "the row is absent" and "the storage said no" (the catch at :118-121 of the
+     * shipped file re-wraps nothing and returns false), and this file's aMissingNodeStillAnswersFalseAndNotARefusal pins
+     * the honest half, which C5 leaves untouched.
+     *
+     * WHAT THIS ROW PINS: a failure is a THROWN StorageFailureException with the cause kept, NOT a false. THE ROOT REFUSAL
+     * IS NOT MOVED BY THIS ROW and is pinned separately by theLastActiveRootIsRefusedAndNeverDeleted - a refusal about the
+     * state of the tree and a failure of the storage are different answers, and the service's own
+     * "catch (RootNodeUndeletableException) { throw e; }" is what keeps them apart.
+     */
+    @Test
+    void deleteNodeByIdLetsARepositoryFailureEscapeInsteadOfReportingFalse() {
+        when(nodes.findById(NODE_ID)).thenThrow(new IllegalStateException("repository said no"));
+
+        StorageFailureException thrown = assertThrows(StorageFailureException.class,
+                () -> service.deleteNodeById(NODE_ID));
+        assertTrue(thrown.getMessage().contains("repository said no"));
     }
 
     /**

@@ -13,6 +13,7 @@ import org.slf4j.LoggerFactory;
 
 
 import com.notenode.backend.exception.RootNodeUndeletableException;
+import com.notenode.backend.exception.StorageFailureException;
 import com.notenode.backend.model.NoteNode;
 import com.notenode.backend.repository.NoteNodeRepository;
 
@@ -88,9 +89,13 @@ public class NoteNodeService {
      * mistaken top-level node is not permanently stuck. Non-root nodes are untouched by this commit.
      *
      * @param nodeId the ID of the node to delete
-     * @return true if the node was deleted
+     * @return true if the node was deleted, false ONLY when the row is absent
      * @throws RootNodeUndeletableException if the node is the last active root (NOT a false return: false already
      *         means "no such node" and the controller answers 404 with it - a refusal must not be dressed as absence)
+     * @throws StorageFailureException if the row was there and the storage could not delete it (NEW at P5.9 commit C5,
+     *         the node half of the same fix C4 made note-side: the catch below used to answer a failure with false, which
+     *         reached NoteNodeController as a 404 "Node with ID ... not found." about a node the database HAD - the second
+     *         of the three lying 404s named in logs/p5_f627_answer_ok_adopt_all_four_verbatim.txt item 3)
      */
     @Transactional
     public boolean deleteNodeById(UUID nodeId) {
@@ -115,9 +120,16 @@ public class NoteNodeService {
             // Deliberately re-thrown, not swallowed: the catch below answers "something went wrong" with false, which
             // would reach the controller as a 404 for a node that exists. The refusal is the answer, not an error.
             throw e;
+        } catch (StorageFailureException e) {
+            // C5, same rule as C4: a failure this method raised itself must not be described a second time by the catch
+            // underneath it.
+            throw e;
         } catch (Exception e) {
             LOGGER.error("An error occurred while deleting node with ID {}: {}", nodeId, e.getMessage());
-            return false;
+            // C5: the sentence this method has always written to the server log is now ALSO the client's, carried by
+            // ApiProblemAdvice as the one ProblemDetail at 500. WHO is told changes, WHAT is said does not.
+            throw new StorageFailureException("An error occurred while deleting node with ID " + nodeId
+                    + ": " + e.getMessage(), e);
         }
     }
     

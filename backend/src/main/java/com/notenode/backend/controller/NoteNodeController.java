@@ -113,6 +113,14 @@ public class NoteNodeController {
      * What stands as written: 409 and not 400, and the reason the 409 exists at all - a node the database has must not
      * be reported as missing. The 409 itself now rides the advice too: thrown as a ResponseStatusException with
      * e.getMessage() as its reason, the LOGGER.warn kept server-side, the sentence kept verbatim in detail.**
+     *
+     * **BEHIND THE FACTS at COMMIT C5 of the same rung and MARKED here, not retyped (G40 / G50): the clause above naming
+     * this 404 as LEFT a String body is one commit behind the code it describes - C5 is that commit, and the 404 is
+     * thrown now like its neighbours. WHAT STILL STANDS of the C2 paragraph, unchanged: 409 and not 400, the reason the 409
+     * exists, and that a node the database has must not be reported as missing. WHAT C5 ADDS to this method's set of
+     * answers: a storage failure is no longer reachable as 404 at all - NoteNodeService throws StorageFailureException and
+     * ApiProblemAdvice answers it as 500 - so this path now has FOUR distinct answers, each with the same shape: 200 success
+     * String body, 400 bad UUID, 404 honest absence, 409 last root, 500 storage failure.**
      */
     @DeleteMapping("/{nodeId}")
     public ResponseEntity<?> deleteNodeById(@PathVariable String nodeId) {
@@ -124,11 +132,18 @@ public class NoteNodeController {
             if (isDeleted) {
                 return ResponseEntity.ok("Node with ID " + nodeId + " deleted successfully.");
             } else {
-                // LEFT EXACTLY AS IT IS by C2, on purpose and named: this is the lying folder 404 C5 fixes in its own
-                // commit (NoteNodeService.deleteNodeById swallowing the false at :101 and :120).
-                return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                        .body("Node with ID " + nodeId + " not found.");
+                // C5: THROWN, not written. ~~this is the lying folder 404 C5 fixes in its own commit (NoteNodeService
+                // .deleteNodeById swallowing the false at :101 and :120)~~ - that sentence is now this commit's own
+                // history and it stays struck rather than retyped (G40 / G50). The service no longer answers a storage
+                // failure with a false (it throws StorageFailureException, answered 500 by ApiProblemAdvice), so the
+                // false reaching this line now means one thing: the row is absent. The sentence is kept VERBATIM and
+                // only its SHAPE moves - the same fold C2 made on the rename and move paths.
+                throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Node with ID " + nodeId + " not found.");
             }
+        } catch (ResponseStatusException e) {
+            // Same rule as every other path of this controller: a refusal this method raised is not a UUID failure and
+            // must not be re-described by one.
+            throw e;
         } catch (RootNodeUndeletableException e) {
             LOGGER.warn("Deletion refused for the last root: {}", nodeId);
             // C2: the refusal is THROWN now, carrying the service's own sentence as the reason and keeping the cause.
