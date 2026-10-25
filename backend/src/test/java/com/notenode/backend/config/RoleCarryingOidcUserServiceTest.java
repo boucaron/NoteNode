@@ -114,6 +114,45 @@ class RoleCarryingOidcUserServiceTest {
                 .contains("ROLE_" + RULED_ROLE.toUpperCase());
     }
 
+    /** Builds a compact token shape - header.payload.signature in base64url - for the payload-reading tests. */
+    private static String compactTokenWith(Map<String, Object> payloadClaims) {
+        java.util.Base64.Encoder encoder = java.util.Base64.getUrlEncoder().withoutPadding();
+        String header = encoder.encodeToString("{\"alg\":\"none\"}".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        String payload;
+        try {
+            payload = encoder.encodeToString(new com.fasterxml.jackson.databind.ObjectMapper()
+                    .writeValueAsBytes(payloadClaims));
+        } catch (com.fasterxml.jackson.core.JsonProcessingException couldNotBuildOurOwnPayload) {
+            throw new IllegalStateException(couldNotBuildOurOwnPayload);
+        }
+        return header + "." + payload + ".signature-not-checked-here";
+    }
+
+    @Test
+    void theAccessTokenTheLoginExchangeDeliversIsReadToo() {
+
+        // The claim shape this realm was MEASURED writing into an access token for a user account (the account you named
+        // as holding the role): realm_access.roles carrying the built-in names plus default-roles-notenode. Read live on
+        // 2026-10-25; reproduced here as data so the reading half of this class is tested, not assumed.
+        String compact = compactTokenWith(Map.of("realm_access",
+                Map.of("roles", List.of("offline_access", "uma_authorization", RULED_ROLE))));
+
+        assertThat(RoleCarryingOidcUserService.authoritiesForCompactToken(compact))
+                .extracting(GrantedAuthority::getAuthority)
+                .contains("ROLE_DEFAULT-ROLES-NOTENODE", "ROLE_OFFLINE_ACCESS", "ROLE_UMA_AUTHORIZATION");
+    }
+
+    @Test
+    void aValueThatIsNotACompactTokenAddsNothingAndThrowsNothing() {
+
+        assertThat(RoleCarryingOidcUserService.authoritiesForCompactToken("not a compact token"))
+                .isEmpty();
+        assertThat(RoleCarryingOidcUserService.authoritiesForCompactToken(null)).isEmpty();
+        assertThat(RoleCarryingOidcUserService.authoritiesForCompactToken("")).isEmpty();
+        // A payload that decodes but is not a JSON object: the login must not break over a claim this class cannot read.
+        assertThat(RoleCarryingOidcUserService.authoritiesForCompactToken("aGVsbG8ud29ybGQubm90L2pzb24")).isEmpty();
+    }
+
     @Test
     void theBearerPathWritesTheSameAuthorityForTheSameRoleName() {
 
