@@ -171,11 +171,11 @@ the open question before it and you answered it on 2026-10-25: only soft delete,
 not started; the browser half of the recycle bin, since its backend half is built and nothing yet shows a trash or
 offers a restore. The permissions piece, row 9 of the order in section 6, is committed and running end to end - its
 role-arrival half, its gate, its frontend refusal dialog and the guard ruling that replaced the bounce; what is left of
-it is the escape-hatch decision item 19 names, and the realm export file you skipped for now. The logout affordance of
-2026-10-25 is committed and waits only for your closing word and for the two browser readings named in this section.
-The history chain piece is closed on your
-word of 2026-10-25, and the purge question is ruled - only soft delete, nothing physically removed for now. The rules and
-commands in sections 3 and 4 apply to all of it.
+it is the one open half of item 19 - whether refusing the service account out of the shape and smoke scripts counts as
+locking you out too - and the realm export file you skipped for now. The logout affordance of 2026-10-25 is committed
+and waits only for your closing word and for the two browser readings named in this section. The history chain piece is
+closed on your word of 2026-10-25, and the purge question is ruled - only soft delete, nothing physically removed for
+now. The rules and commands in sections 3 and 4 apply to all of it.
 
 **Still open in the document cleanup:** `docs/MASTER_PLAN.md` (88 KB), `docs/PHASE_RECORDS.md` (91 KB),
 `docs/P4-PLAN.md` (151 KB, every step in it is finished), `docs/HANDOFF.md` (171 KB). Same treatment: finished work
