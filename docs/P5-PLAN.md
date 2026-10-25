@@ -101,15 +101,17 @@ a ceiling of 4194304 bytes, applied to new and newly changed content only. The `
 work is in hand, with the leftovers cleaned up afterwards on your word. The clashing label in two old documents is
 left.
 
-**Questions still needing your answer in section 2: none.** Both items that were waiting there are answered. The
-questions that still have no answer are named where they bite: how the roles are set up in Keycloak, in the
-Permissions row of the table in section 6; how long trashed things stay before they are removed for good, in the
-Recycle bin row of that table; what happens to the history rows that name a folder as their parent when that folder is
-deleted, at the end of section 5.
+**Questions still needing your answer in section 2: one, item 17** - what the route is for writing a row back with the
+identifier it used to have. The questions that still have no answer are named where they bite: how the roles are set up
+in Keycloak, in the Permissions row of the table in section 6; how long trashed things stay before they are removed for
+good, in the Recycle bin row of that table; what happens to the history rows that name a folder as their parent when
+that folder is deleted, at the end of section 5.
 
 **Still open in this phase:** the history chain piece, whose code, tests, deployment, live proof and shape pair are
 committed and which now waits only on your word to close; then Piece B at the end of section 6 - the folder history read
-side with its view - which has not started. The rules and commands in sections 3 and 4 apply to all of it.
+side with its view - which has not started; and the gap item 17 in section 2 names, that a row which no longer exists
+cannot be written back through the application, which waits on your answer before anything is built. The rules and
+commands in sections 3 and 4 apply to all of it.
 
 **Still open in the document cleanup:** `docs/MASTER_PLAN.md` (88 KB), `docs/PHASE_RECORDS.md` (91 KB),
 `docs/P4-PLAN.md` (151 KB, every step in it is finished), `docs/HANDOFF.md` (171 KB). Same treatment: finished work
@@ -124,10 +126,12 @@ done and tested is described in a working document: git is the record, the docum
 
 ```
 Read docs/P5-PLAN.md, sections 0 to 3. Work on branch p5/data-api-correctness.
-Ask me for the word that closes the history chain piece. Its trigger fix and its create-identifier refusal are
-committed, built, deployed and proven live, so closing it needs no build and no restart - only my word. Nothing else,
-no side job. If I then open the folder history read side (Piece B in section 6), say so before any restart: new backend
-code means a rebuild and a restart, and a restart is my word alone.
+Ask me for the word that closes the history chain piece, and for the answer to item 17 in section 2 - what the route is
+for writing a row back with the identifier it used to have. The chain piece's trigger fix and its create-identifier
+refusal are committed, built, deployed and proven live, so closing it needs no build and no restart - only my word. Ask
+me both alone, and do not answer either. Nothing else, no side job.
+If I then open the folder history read side (Piece B in section 6) or the write-back route, say so before any restart:
+new backend code means a rebuild and a restart, and a restart is my word alone.
 First read what is listening on 8085 and the rest of the stack before trusting any number. Never restart the backend
 without my word.
 Ask me only if the work opens a real question: it gets a number in section 2, I am asked alone, and you never answer it.
@@ -141,9 +145,9 @@ Commit with short plain-English messages. Nothing pushed, no tag moved, no ./mvn
 
 **The item numbers keep gaps on purpose.** An item that has been answered is removed, because the answer and the
 measurements that led to it live in the branch history. A piece of an answered item stays where its number stood only
-when it names something still unfixed. The numbers you see now run 3, 4a, 5, 7, 10, 11 and 16. None of them is a
-question waiting on you: each one names something you have already ruled and left, or a limit of a proof. Anything new
-that needs a word from you gets a number in this section.
+when it names something still unfixed. The numbers you see now run 3, 4a, 5, 7, 10, 11, 16 and 17. Every one of them
+except 17 names something you have already ruled and left, or a limit of a proof. Item 17 is a question waiting on your
+word. Anything new that needs a word from you gets a number in this section.
 
 **Uploads**
 
@@ -181,6 +185,28 @@ that needs a word from you gets a number in this section.
 16. The date fix in the note tables rests on its unit test alone and gets no proof in the browser. Ruled on
     2026-10-25. The proof would need a note created between midnight and 02:00 local time, and none was ever written,
     so the fix stands on its test plus "nothing else broke". No job opened.
+
+**Deleted things, and how they come back**
+
+17. A row that no longer exists can be read through the application but cannot be written back. Measured on the live
+    backend on 2026-10-25 with a scratch note this work created, edited and deleted: `GET /notesHistory/{its identifier}`
+    answers 200 with its three history rows - one chained line, newest first, and the newest row carries the title, the
+    content and the parent the note had when it was deleted - while `POST /notes` carrying that same identifier answers
+    400 with the refusal sentence and writes nothing. Read out of the database the same evening: 5 notes and 3 folders
+    exist only in history right now, and no item carries two unchained history rows, so every one of those histories is
+    a single readable line. Deleting a folder is wider than it looks: `note.parent_notenode_id` and
+    `notenode.parent_id` both carry ON DELETE CASCADE, so deleting one folder hard-deletes every folder under it and
+    every note under all of them, and history is the only trace left. The application has no restore path of any kind
+    today and no browser screen asks for one, so nothing shipped is broken by the gap.
+    Your word is needed here and I do not give the answer. Four things are undecided and they lean on each other: what
+    the route is called and which verb it answers - a request aimed at the address that names the row, or a restore
+    address of its own, where PUT and PATCH are what the real-verbs piece is agreed to bring; whether a restore puts
+    back the newest saved state or a version chosen from the chain, which is what the restore-an-old-version piece is
+    for; whether bringing a folder back also brings back the folders and the notes that the cascade took with it, or
+    whether cascade deletes stop being cascade first, which is what the recycle-bin ruling "deleting marks something
+    inactive" is for; and whether this route is built now, ahead of the agreed order, or as part of the recycle-bin
+    piece it is already listed under. Your ruling that a create must not name an identifier the database does not have
+    is what turns this from a small patch into a question: the obvious route is closed on purpose.
 
 ## 3. Rules to keep while working here
 
@@ -341,8 +367,9 @@ proved on the real running stack.
   The create paths `POST /notes` and `POST /notenodes` now refuse a body that names an identifier the database does
   not have, and putting a deleted row back by posting it with its old identifier is exactly such a body. The
   recycle-bin restore (order 6 in section 6) and the restore-an-old-version piece (order 8) both need a route that
-  writes a row back under an identifier that already has history rows behind it, and that route does not exist yet;
-  until it is designed, those two restores cannot be built on the create paths. Nothing shipped depends on the
+  writes a row back under an identifier that already has history rows behind it, and that route does not exist yet -
+  what it is is asked as item 17 in section 2. Until that is answered, those two restores cannot be built on the
+  create paths. Nothing shipped depends on the
   refusal: no browser path posts a create carrying an identifier - the new-note dialog
   (`src/features/note/useNoteNewAndDeleteDialogs.ts:87`) and the new-folder dialog
   (`src/features/node/useNewNodeDialog.ts:76`) both send the identifier as null, and the row that gets written then
@@ -377,7 +404,7 @@ one was added out of order, on your own instruction).
 | 3 | **Paging** (`P5.10`) | long lists come back a page at a time instead of all at once | the answer changes shape, and the backend needs a restart to show it |
 | 4 | **Real verbs** (`P5.6`) | updating uses PUT and PATCH, moving a folder checks it cannot create a loop, the "all notes sorted" call is dropped or paged | the app and the backend must change together, plus a restart |
 | 5 | **No silent overwrites** (`P5.7`) | two windows editing the same note: the second save is refused instead of winning | a new column |
-| 6 | **Recycle bin** (`P5.3`) | deleting marks something inactive, with a trash view and a restore | new addresses, a question never asked - how long before trashed things are removed for good - and a route for writing a restored row back with its own identifier |
+| 6 | **Recycle bin** (`P5.3`) | deleting marks something inactive, with a trash view and a restore | new addresses, a question never asked - how long before trashed things are removed for good - and a route for writing a restored row back with its own identifier, asked as item 17 in section 2 |
 | 7 | **Attachments belong to notes** (`P5.11`) | a table recording which attachment belongs to which note | a new table |
 | 8 | **Restore an old version** (`P5.4`) | bring back a saved version of a note, and record who changed it | a new table, two new columns, a restart |
 | 9 | **Permissions** (`P5.2`) | refuse destructive requests from users who are not allowed to make them | how roles are set up in Keycloak - this can lock YOU out, so it is asked before any code is written |
