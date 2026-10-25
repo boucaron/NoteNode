@@ -78,15 +78,14 @@ a ceiling of 4194304 bytes, applied to new and newly changed content only. The `
 work is in hand, with the leftovers cleaned up afterwards on your word. The clashing label in two old documents is
 left.
 
-**Questions still needing your answer: 2.** Item 19 in section 2: whether the after-insert history triggers should
-also chain, which decides whether the file already written is the whole fix. Item 20 in section 2: whether
-`setup/sql/createSchema.SQL`, the file a fresh database is built from, gets the same trigger bodies. Items 17 and 18
-were answered on 2026-10-25: the fresh pair above is the reference, and the tie between history rows carrying the same
-date is broken by a written rule that the fix file itself names as arbitrary.
+**Questions still needing your answer: 1.** Item 20 in section 2: whether `setup/sql/createSchema.SQL`, the file a
+fresh database is built from, gets the same trigger bodies. Items 17, 18 and 19 were answered on 2026-10-25: the fresh
+pair above is the reference; the tie between history rows carrying the same date is broken by a written rule the fix
+file names as arbitrary; and the after-insert history triggers chain too.
 
-**Still open in this phase:** items 19 and 20 of section 2, then the two pieces named at the end of section 6 - the
-history chain fix, already written but not applied, then the folder history read side and its view. The rules and
-commands in sections 3 and 4 apply to all of it.
+**Still open in this phase:** item 20 of section 2, then the two pieces named at the end of section 6 - the history
+chain fix, already written but not applied, then the folder history read side and its view. The rules and commands in
+sections 3 and 4 apply to all of it.
 
 **Still open in the document cleanup:** `docs/MASTER_PLAN.md` (88 KB), `docs/PHASE_RECORDS.md` (91 KB),
 `docs/P4-PLAN.md` (151 KB, every step in it is finished), `docs/HANDOFF.md` (171 KB). Same treatment: finished work
@@ -115,8 +114,8 @@ Commit with short plain-English messages. Nothing pushed, no tag moved, no ./mvn
 
 **The item numbers keep gaps on purpose.** An item that has been answered is removed, because the answer and the
 measurements that led to it live in the branch history. A piece of an answered item stays where its number stood only
-when it names something still unfixed. The numbers you see now run 3, 4a, 5, 7, 10, 11, 16, 19, 20, and only 19 and 20
-still need a word from you.
+when it names something still unfixed. The numbers you see now run 3, 4a, 5, 7, 10, 11, 16, 20, and only 20 still
+needs a word from you.
 
 **Uploads**
 
@@ -155,15 +154,8 @@ still need a word from you.
     2026-10-25. The proof would need a note created between midnight and 02:00 local time, and none was ever written,
     so the fix stands on its test plus "nothing else broke". No job opened.
 
-**The two questions that still need your answer**
+**The one question that still needs your answer**
 
-19. The fix that has been written changes the four history triggers that write a link - after an update and after a
-    delete, on both the note table and the folder table. The two after-insert triggers are left as they are, on the
-    plain reason that the first history row of an item has nothing before it to link to. There is a case where that is
-    not harmless: notes are hard-deleted today, so if a note row is deleted and later written back with the same
-    identifier, its after-insert trigger writes a second history row that carries no link, and the fixed update then
-    has to choose between two unchained rows. Should the after-insert triggers chain the new row to the newest
-    unchained row of that item as well, or stay as they are?
 20. `setup/sql/createSchema.SQL` is the file the bootstrap script feeds to a fresh database, and it still holds the
     six old trigger bodies. Should it be rewritten so a new database starts with the fixed triggers, or stay as the
     record of what this database was built from, with the fix living only in the newer file? If it stays, the two
@@ -335,20 +327,22 @@ one was added out of order, on your own instruction).
 **Ruling of 2026-10-25 on the first piece: the history chain covers both tables, and folder history also gets a read
 side and a view.** It closes as two pieces, in this order.
 
-* **Piece A - make the chain hold.** One new file in `setup/sql/`, written before it is run, replacing the four
-  trigger function bodies that write a link: the after-update and after-delete functions on the note table and the
-  same two on the folder table. Today each of them links the new history row by updating every row of that item that
+* **Piece A - make the chain hold.** One new file in `setup/sql/`, written before it is run, replacing all six history
+  trigger function bodies: after insert, after update and after delete on the note table, and the same three on the
+  folder table. Today each of the four that chain links the new history row by updating every row of that item that
   still has no link, with no order and no limit, so two unchained rows would both be pointed at the new row and the
   chain would become a fan. It has to touch the newest unchained row only. Measured on 2026-10-25 on all ten live
   notes: 4, 3, 4, 5, 4, 7, 4, 3, 2 and 3 history rows, each note holding exactly one unchained row, so nothing in the
   data is broken today and this piece rewrites no stored row. Folder history rows cannot be read through the app at
   all today, which is why the folder side was read from `setup/sql/createSchema.SQL` only. A mocked test cannot run a
   trigger, so the proof is running the file and reading the rows afterwards, and that run needs your word.
-  STATUS on 2026-10-25: written as `setup/sql/p5_13_historyChainOneTarget.SQL`, not applied. Its follow-up update
-  picks the unchained row with the newest date and nothing else, ties broken by the row identifier, which the file
-  names as arbitrary; four read-only counts run in the same transaction before and after the replacement and must read
-  0 all the way through. The proof is five edits to one note followed by readings of its history, so it writes data and
-  needs your word twice. Items 19 and 20 above are the rulings still missing.
+  STATUS on 2026-10-25: written as `setup/sql/p5_13_historyChainOneTarget.SQL`, not applied. It replaces all six
+  history trigger bodies - after insert, after update and after delete, on both tables. Each follow-up update picks the
+  unchained row with the newest date and nothing else, ties broken by the row identifier, which the file names as
+  arbitrary; for the first history row of an item the follow-up update finds nothing and touches nothing. Four
+  read-only counts run in the same transaction before and after the replacement and must read 0 all the way through.
+  The proof creates a scratch note, edits it five times and deletes it, then does the folder equivalent, so it writes
+  data and needs your word. Item 20 above is the ruling still missing.
 * **Piece B - read the folder history and show it.** A new address `GET /notenodesHistory/{nodeId}`, answering a list
   newest first with id, node id, name, parent id, date, active flag, operation and link: the folder twin of the note
   history address, an unknown id answering an empty list as the note history address does, failures in the one shared
