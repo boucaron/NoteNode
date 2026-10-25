@@ -12,6 +12,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.io.ByteArrayOutputStream;
@@ -34,6 +35,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import com.notenode.backend.service.AttachmentManagerService;
 import com.notenode.backend.service.NoteAttachmentService;
+import com.notenode.backend.web.ApiProblemAdvice;
 
 /*
  * RUNG P5.12, THE PERMANENT MOCKED TEST of the two refusals commit a7f3668 wrote (ask logs/p5_f455, answered in
@@ -45,8 +47,16 @@ import com.notenode.backend.service.NoteAttachmentService;
  * ReflectionTestUtils.setField - the two services, minioBucket, uploadTempDir and the new uploadMaxFileSize - which
  * is the shape P5.8's NoteControllerTest already uses (adding a constructor would be a main-code refactor, and a
  * refactor never rides a test, D18). NO database, NO MinIO, NO Keycloak, NO security filter chain, NO
- * @SpringBootTest, NO live stack - and no upload has ever been sent to the running backend (30112 has never
- * received one).
+ * @SpringBootTest, NO live stack - and ~~no upload has ever been sent to the running backend (30112 has never
+ * received one)~~.
+ *
+ * THAT STRUCK SENTENCE IS BEHIND THE FACTS AND IS MARKED HERE, NOT RETYPED (G40 / G50). It went false at
+ * 2026-10-24 14:26: the P5.12 live checks POSTed at the RESTARTED backend (3736, CreationDate 24/10/2026 14:17:31) -
+ * ten attempts, three never leaving the machine, seven answered refusals (three 415, four 413, zero 2xx) in
+ * logs/p5_f554 / logs/p5_f556c / logs/p5_f557 - and the user's own browser walk then SUCCEEDED three uploads
+ * (1 MB, 50 MB, ~500 MB), recorded in docs/P5-LOG.md sec 4d-8. What the sentence's harness half STILL says is true and
+ * is what this file depends on: NOTHING in this file reaches a running process - every request it makes is a MockMvc
+ * call inside a test JVM, which is also why the container guard at 1100MB / 1105MB cannot be pinned here.
  *
  * WHY THE CAP IN THIS FILE IS "1KB" AND NOT 1000MB. notenode.upload.max-file-size is a CONFIGURED number (default
  * 1000MB, and logs/p5_f467 measured that Spring's DataSize reads 1000MB as 1048576000 bytes). What a test can pin
@@ -115,7 +125,15 @@ class NoteAttachmentControllerTest {
         ReflectionTestUtils.setField(controller, "minioBucket", "notenodebucket-test");
         ReflectionTestUtils.setField(controller, "uploadTempDir", tempDir.toString());
         ReflectionTestUtils.setField(controller, "uploadMaxFileSize", configuredCap);
-        return MockMvcBuilders.standaloneSetup(controller).build();
+        // P5.9 commit C2: the advice is INSTALLED here too, for the same measured reason as on the two other controller
+        // files (standaloneSetup does NOT pick a @RestControllerAdvice up by itself - logs/p5_f649_gate6_c1_red.txt).
+        // Installing it must NOT change the two refusals this file exists to pin: they are RETURNED by the controller,
+        // not thrown, so no advice is ever asked about them and the 13 tests that were already here stay green on the
+        // shape they already pinned. What the advice changes in this file is the 500 half, which C2 turns into a throw
+        // and which the test below pins byte for byte.
+        return MockMvcBuilders.standaloneSetup(controller)
+                .setControllerAdvice(new ApiProblemAdvice())
+                .build();
     }
 
     /**
@@ -458,6 +476,38 @@ class NoteAttachmentControllerTest {
                 .perform(multipart(UPLOAD_URI).file(part))
                 .andExpect(status().isContentTooLarge())
                 .andExpect(content().string(SIZE_BODY));
+
+        assertNoBufferedUploadLeftBehind(tempDir);
+    }
+
+    /**
+     * NEW at P5.9 commit C2 - THE 500 SHAPE OF THE UPLOAD PATH, PINNED WHOLE. The controller's own catch no longer
+     * writes "Upload failed: " + e.getMessage() as a String body: it THROWS a ResponseStatusException carrying that same
+     * sentence as its reason and the cause, and ApiProblemAdvice answers it. THE STRING BELOW IS THIS WRITING'S
+     * PREDICTION, taken from what the C2 scratch probe measured for a ResponseStatusException at 500 under this advice
+     * (C:/msys64/tmp/p5_f658b_scratch_run2.txt, SCRATCH B: title "Internal Server Error", detail = the reason, instance
+     * = the path, no type property). If a run answers something else, the string is re-pointed to what the run PRINTED
+     * and the difference is named, not smoothed (G40).
+     *
+     * THE WORDING IS NOT REWRITTEN: no ruling covers this 500 - the two sentences this rung is ruled to rewrite are the
+     * two UPLOAD refusals, and they move in C3 - so the sentence in {@code detail} is the one the old body wrote.
+     * THE TEMP AREA IS PINNED ON THE SAME PASS: the finally still removes the buffered file on a failure path.
+     */
+    @Test
+    void uploadFailureAnswersTheWholeProblemDetailBodyMeasuredInC2(@TempDir Path tempDir) throws Exception {
+        when(storage.uploadAndRegisterAttachment(anyString(), anyString(), any(InputStream.class),
+                anyString(), anyString(), anyLong())).thenThrow(new IllegalStateException("boom"));
+
+        mvcWith(tempDir, CAP_CONFIGURED)
+                .perform(multipart(UPLOAD_URI).file(new MockMultipartFile("file", "broken.png", "image/png",
+                        filler(64))))
+                .andExpect(status().isInternalServerError())
+                .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
+                .andExpect(jsonPath("$.status").value(500))
+                .andExpect(jsonPath("$.detail").value("Upload failed: boom"))
+                .andExpect(jsonPath("$.type").doesNotExist())
+                .andExpect(content().string("{\"detail\":\"Upload failed: boom\",\"instance\":\"/attachments/upload\","
+                        + "\"status\":500,\"title\":\"Internal Server Error\"}"));
 
         assertNoBufferedUploadLeftBehind(tempDir);
     }

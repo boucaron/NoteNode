@@ -204,10 +204,12 @@ class NoteControllerTest {
     }
 
     /**
-     * NEW at P5.14 commit 2: a tree with no active root refuses a parentless note with 409 and this path's String
-     * body, and nothing is saved. In THIS harness the body is the exception's own text; what Boot writes for a real
-     * request is a browser fact and only the user can answer it (G46), same rule as the 400 body this phase already
-     * carries.
+     * NEW at P5.14 commit 2: a tree with no active root refuses a parentless note with 409, and nothing is saved.
+     * RE-POINTED at P5.9 commit C2 (same name, new assertions): the 409 is THROWN now and the advice answers it, so the
+     * body is the ProblemDetail and not this path's String body - while the SENTENCE in detail is character for
+     * character the one the service threw, which is what "a refusal that says why" means on this path. In THIS harness
+     * the body is the exception's own text carried through the throw; what Boot writes for a real request is a browser
+     * fact and only the user can answer it (G46), same rule as the 400 body this phase already carries.
      */
     @Test
     void createNoteRefusesWithA409WhenTheTreeHasNoRootToFillAParentWith() throws Exception {
@@ -218,7 +220,11 @@ class NoteControllerTest {
         mvcWith(service).perform(post(CREATE_URI).contentType("application/json")
                         .content("{\"title\":\"orphan at heart\"}"))
                 .andExpect(status().isConflict())
-                .andExpect(content().string(
+                .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
+                .andExpect(jsonPath("$.status").value(409))
+                .andExpect(jsonPath("$.title").value("Conflict"))
+                .andExpect(jsonPath("$.instance").value(CREATE_URI))
+                .andExpect(jsonPath("$.detail").value(
                         "No active root node exists to file this note under, so it cannot be created."));
 
         verify(service).saveNote(any(Note.class));
@@ -281,15 +287,27 @@ class NoteControllerTest {
         // A property the model does not have is ignored rather than rejected - measured, not assumed.
     }
 
-    /** The shipped shape of an invalid path variable on the rename path: 400 and a plain String body. */
+    /**
+     * RE-POINTED at P5.9 commit C2, name included (was renameNoteWithANonUuidIdAnswersFourHundredWithTheStringBody,
+     * which pinned 400 with the plain String body "Invalid UUID format: not-a-uuid"). THE CODE NOW THROWS this refusal
+     * and the advice answers it: 400, application/problem+json, detail carrying the SAME sentence the controller used to
+     * write by hand, instance naming the refused path, title the framework's own reason phrase, and no type property.
+     * The sentence is unchanged - C2 folds SHAPE and rewrites nothing (ruling A,
+     * logs/p5_f614_answer_item1_A_verbatim.txt).
+     */
     @Test
-    void renameNoteWithANonUuidIdAnswersFourHundredWithTheStringBody() throws Exception {
+    void renameNoteWithANonUuidIdAnswersFourHundredWithTheProblemDetailDetail() throws Exception {
         NoteService service = mock(NoteService.class);
 
         mvcWith(service).perform(patch("/notes/not-a-uuid/rename").contentType("application/json")
                         .content("{\"newTitle\":\"x\"}"))
                 .andExpect(status().isBadRequest())
-                .andExpect(content().string("Invalid UUID format: not-a-uuid"));
+                .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.title").value("Bad Request"))
+                .andExpect(jsonPath("$.instance").value("/notes/not-a-uuid/rename"))
+                .andExpect(jsonPath("$.detail").value("Invalid UUID format: not-a-uuid"))
+                .andExpect(jsonPath("$.type").doesNotExist());
 
         verify(service, never()).renameNoteTitle(any(UUID.class), anyString());
     }
@@ -336,9 +354,15 @@ class NoteControllerTest {
         verify(service, never()).renameNoteTitle(any(UUID.class), anyString());
     }
 
-    /** The shipped not-found shape of the rename path: 404 and a plain String body, not a ProblemDetail. */
+    /**
+     * RE-POINTED at P5.9 commit C2, name included (was renameNoteOnAnUnknownIdAnswersNotFoundWithTheStringBody, which
+     * pinned 404 with a plain String body, "not a ProblemDetail"). That phrase is now the other way round: this 404 IS
+     * a ProblemDetail, thrown by the controller and answered by the advice, and the sentence in detail is the one this
+     * path has always written. WHAT THIS PIN DOES NOT DECIDE: whether a null from the service means "no such row" -
+     * that is C4's swallowed-false question, and this commit changes SHAPE only.
+     */
     @Test
-    void renameNoteOnAnUnknownIdAnswersNotFoundWithTheStringBody() throws Exception {
+    void renameNoteOnAnUnknownIdAnswersNotFoundWithTheProblemDetailDetail() throws Exception {
         UUID noteId = UUID.fromString("33333333-3333-3333-3333-333333333333");
         NoteService service = mock(NoteService.class);
         when(service.renameNoteTitle(eq(noteId), anyString())).thenReturn(null);
@@ -346,10 +370,19 @@ class NoteControllerTest {
         mvcWith(service).perform(patch("/notes/" + noteId + "/rename").contentType("application/json")
                         .content("{\"newTitle\":\"kept\"}"))
                 .andExpect(status().isNotFound())
-                .andExpect(content().string("Note with ID " + noteId + " not found or could not be updated."));
+                .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
+                .andExpect(jsonPath("$.status").value(404))
+                .andExpect(jsonPath("$.title").value("Not Found"))
+                .andExpect(jsonPath("$.instance").value("/notes/" + noteId + "/rename"))
+                .andExpect(jsonPath("$.detail").value("Note with ID " + noteId + " not found or could not be updated."));
     }
 
-    /** The shipped delete shapes: two String bodies, one per branch. */
+    /**
+     * The shipped delete shapes: two String bodies, one per branch. UNTOUCHED by P5.9 commit C2, on purpose and named:
+     * the 200 half is a SUCCESS body ("... deleted successfully.") and this rung folds REFUSALS, and the 404 half is
+     * C4's commit (NoteService.deleteNoteById swallowing the false at :146 and :154). Only this path's 400 moved in C2,
+     * and this test does not pin a 400, which is why it stays green unchanged.
+     */
     @Test
     void deleteNoteAnswersBothBranchesWithAStringBody() throws Exception {
         UUID known = UUID.fromString("44444444-4444-4444-4444-444444444444");

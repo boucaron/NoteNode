@@ -141,15 +141,25 @@ class NoteNodeControllerTest {
         assertEquals("Folder", captured.getValue().getName());
     }
 
+    /**
+     * RE-POINTED at P5.9 commit C2, name included (was renameNodeWithANonUuidIdAnswersFourHundredWithTheStringBody,
+     * which pinned 400 with the plain String body "Invalid UUID format: not-a-uuid"). The controller THROWS this refusal
+     * now and ApiProblemAdvice answers it as application/problem+json - same sentence in {@code detail}, the refused path
+     * in {@code instance}, the framework's own phrase in {@code title}, no {@code type}. Same fold as the note side.
+     */
     @Test
-    void renameNodeWithANonUuidIdAnswersFourHundredWithTheStringBody() throws Exception {
+    void renameNodeWithANonUuidIdAnswersFourHundredWithTheProblemDetailDetail() throws Exception {
         NoteNodeService service = mock(NoteNodeService.class);
 
         mvcWith(service).perform(patch("/notenodes/not-a-uuid/rename").contentType("application/json")
                         .content("{\"newTitle\":\"x\"}"))
                 .andExpect(status().isBadRequest())
-                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.content()
-                        .string("Invalid UUID format: not-a-uuid"));
+                .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.status")
+                        .value(400))
+                .andExpect(jsonPath("$.title").value("Bad Request"))
+                .andExpect(jsonPath("$.instance").value("/notenodes/not-a-uuid/rename"))
+                .andExpect(jsonPath("$.detail").value("Invalid UUID format: not-a-uuid"));
 
         verify(service, never()).renameNodeTitle(any(UUID.class), anyString());
     }
@@ -184,8 +194,13 @@ class NoteNodeControllerTest {
         verify(service, never()).renameNodeTitle(any(UUID.class), anyString());
     }
 
+    /**
+     * RE-POINTED at P5.9 commit C2, name included (was renameNodeOnAnUnknownIdAnswersNotFoundWithTheStringBody):
+     * the folder rename's null result is THROWN now, and {@code detail} carries the sentence this path has always
+     * written. WHAT THIS PIN DOES NOT DECIDE: whether null means "no such row" - C5's swallowed-false question.
+     */
     @Test
-    void renameNodeOnAnUnknownIdAnswersNotFoundWithTheStringBody() throws Exception {
+    void renameNodeOnAnUnknownIdAnswersNotFoundWithTheProblemDetailDetail() throws Exception {
         UUID nodeId = UUID.fromString("88888888-8888-8888-8888-888888888888");
         NoteNodeService service = mock(NoteNodeService.class);
         when(service.renameNodeTitle(eq(nodeId), anyString())).thenReturn(null);
@@ -193,10 +208,19 @@ class NoteNodeControllerTest {
         mvcWith(service).perform(patch("/notenodes/" + nodeId + "/rename").contentType("application/json")
                         .content("{\"newTitle\":\"kept\"}"))
                 .andExpect(status().isNotFound())
-                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.content()
-                        .string("Node with ID " + nodeId + " not found or could not be updated."));
+                .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.status")
+                        .value(404))
+                .andExpect(jsonPath("$.title").value("Not Found"))
+                .andExpect(jsonPath("$.instance").value("/notenodes/" + nodeId + "/rename"))
+                .andExpect(jsonPath("$.detail").value("Node with ID " + nodeId + " not found or could not be updated."));
     }
 
+    /**
+     * UNTOUCHED by P5.9 commit C2, on purpose and named: the 200 half is a SUCCESS body and this rung folds REFUSALS,
+     * and the 404 half is C5's commit (NoteNodeService.deleteNodeById swallowing the false at :101 and :120). Only this
+     * path's 400 (bad UUID) moved in C2, and this test pins no 400 - which is why it stays green unchanged.
+     */
     @Test
     void deleteNodeAnswersBothBranchesWithAStringBody() throws Exception {
         UUID known = UUID.fromString("99999999-9999-9999-9999-999999999999");
@@ -218,9 +242,14 @@ class NoteNodeControllerTest {
 
     /**
      * NEW at P5.14 (THE PROTECTED ROOT, the user's ruling "we force always to have a least a root ... a root node
-     * that cannot be deleted"). The refusal is a THIRD channel next to the two pinned above: 409 with this path's own
-     * String-body shape, NOT the 404 above - a node the database has must not be reported as missing. The mock throws
-     * what the real service throws; the service's own side of the rule is pinned in NoteNodeServiceTest.
+     * that cannot be deleted"). The refusal is a THIRD channel next to the two pinned above: 409, NOT the 404 above - a
+     * node the database has must not be reported as missing. The mock throws what the real service throws; the
+     * service's own side of the rule is pinned in NoteNodeServiceTest.
+     *
+     * RE-POINTED at P5.9 commit C2 (same name, new assertions): the controller no longer writes the 409 body by hand,
+     * it THROWS the service's sentence as a ResponseStatusException and ApiProblemAdvice answers it - so the body is the
+     * ProblemDetail and the sentence now lives in {@code detail}, character for character. "Says why in body" is still
+     * the name of this test because the WHY is still in the body; only its SHAPE moved.
      */
     @Test
     void deleteRefusesTheLastRootWithA409AndSaysWhyInBody() throws Exception {
@@ -231,7 +260,12 @@ class NoteNodeControllerTest {
 
         mvcWith(service).perform(delete("/notenodes/" + rootId))
                 .andExpect(status().isConflict())
-                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.content()
-                        .string("Node with ID " + rootId + " is the last root of the tree and cannot be deleted."));
+                .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.status")
+                        .value(409))
+                .andExpect(jsonPath("$.title").value("Conflict"))
+                .andExpect(jsonPath("$.instance").value("/notenodes/" + rootId))
+                .andExpect(jsonPath("$.detail").value(
+                        "Node with ID " + rootId + " is the last root of the tree and cannot be deleted."));
     }
 }

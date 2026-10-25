@@ -1,14 +1,19 @@
 package com.notenode.backend.web;
 
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
+
+import com.notenode.backend.exception.UnauthorizedException;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -61,9 +66,33 @@ import java.util.Map;
  *    only come from this app's own configuration.
  *  - The upload wordings are NOT changed by this commit. They move in commit C3 to the ruled S1 / T1 sentences
  *    (logs/p5_f620_answer_pair_S1_T1_verbatim.txt), together with the title ruled in logs/p5_f637 ("Upload refused").
- *  - The hand-written 404 / 409 / 500 bodies and /check-auth's 401 Map are NOT touched here either: they are C2, on the
+ *  ~~The hand-written 404 / 409 / 500 bodies and /check-auth's 401 Map are NOT touched here either: they are C2, on the
  *    user's B1 ruling (logs/p5_f637_answer_A2_B1_verbatim.txt), and moving /check-auth moves a recorded probe line, which is
- *    DATA and owes the pair read.
+ *    DATA and owes the pair read.~~ **BEHIND THE FACTS at commit C2 of this rung and MARKED here, not retyped (G40 / G50):
+ *    C2 is exactly those lines, and the handler for {@link UnauthorizedException} now stands in this class. What still
+ *    stands as written: /check-auth's recorded probe line MOVES, that move IS DATA (G27 / G55 / G56), and it is proved off
+ *    SAVED BODIES and hashes - never off a probe line.**
+ *
+ * WHAT C2 ADDS TO THIS CLASS, and the measurement that decided its shape (not a preference): a scratch probe run with THIS
+ * advice installed showed that {@code UnauthorizedException} is mapped by NOTHING - an unmapped throw of it leaves the
+ * harness as {@code jakarta.servlet.ServletException: Request processing failed: ...UnauthorizedException} with NO body at
+ * all (C:/msys64/tmp/p5_f658b_scratch_run2.txt, the SCRATCH D and SCRATCH E lines) - which is the measured half of why
+ * ruling 4, "USE" (logs/p5_f616_answer_items2to5_verbatim.txt), needs a MAPPING and not only a call site. The same probe
+ * measured the shape the shipped framework produces for a {@code ResponseStatusException} under this advice: 404 /
+ * application/problem+json /
+ * {@code {"detail":"Note with ID 1f5c5d2c not found or could not be updated.","instance":"/scratch/rse","status":404,"title":"Not Found"}},
+ * and the same four fields at 400 / 409 / 401 / 500, with {@code title} taken from the framework's own reason phrase
+ * ("Bad Request", "Conflict", "Unauthorized", "Internal Server Error") and NO {@code type} property written
+ * (C:/msys64/tmp/p5_f658b_scratch_run2.txt, SCRATCH A to E). So this class does NOT hand-build a ProblemDetail for the
+ * paths C2 folds: it delegates to the inherited {@code handleErrorResponseException} with a shipped
+ * {@code ResponseStatusException} - javap: {@code ResponseStatusException extends
+ * org.springframework.web.ErrorResponseException} (C:/msys64/tmp/p5_f657c_rse.txt, javap exit 0; {@code
+ * ErrorResponseException} lives in {@code org.springframework.web} and NOT in {@code org.springframework.web.server} -
+ * the first take asked the wrong package and answered "Error: class not found" on its own exit 1, kept in
+ * C:/msys64/tmp/p5_f657d_eree.txt, G36 / G50) - because hand-building one would mean inventing {@code title} and
+ * {@code instance}, and {@code WebRequest} in 7.0.9 writes no {@code getPath()} (javap exit 0,
+ * C:/msys64/tmp/p5_f657e_webrequest.txt: the {@code getPath} pattern answers 0 on its own exit 1). The framework supplies
+ * both; inventing them is not this writing's call - the same rule that left title, status and instance alone in C1.
  */
 @RestControllerAdvice
 public class ApiProblemAdvice extends ResponseEntityExceptionHandler {
@@ -112,5 +141,72 @@ public class ApiProblemAdvice extends ResponseEntityExceptionHandler {
             problem.setProperty("errors", errors);
         }
         return response;
+    }
+
+    /**
+     * P5.9 commit C2 - the mapping ruling item 4 asked for ("4. USE", logs/p5_f616_answer_items2to5_verbatim.txt).
+     *
+     * {@link UnauthorizedException} has lived in this codebase with ZERO call sites and ZERO catches since P1 (its own
+     * header says so, and logs/p5_f611 sec 1 measured it: three grep hits, all of them the class itself plus one comment
+     * in RootNodeUndeletableException; "new UnauthorizedException" answers 0 lines on its own exit 1). Measured with this
+     * advice installed and NO mapping, a throw of it is answered by NOTHING - the harness gets
+     * {@code jakarta.servlet.ServletException: Request processing failed: ...UnauthorizedException} and no body
+     * (C:/msys64/tmp/p5_f658b_scratch_run2.txt, SCRATCH D). "USE" therefore needs TWO things: a call site (AuthController
+     * throws it now, on the user's B1 ruling, logs/p5_f637_answer_A2_B1_verbatim.txt) and this mapping.
+     *
+     * WHAT THE ANSWER LOOKS LIKE, measured before it was written and pinned by AuthControllerTest afterwards: 401 /
+     * application/problem+json / {@code {"detail":"User is not authenticated - no such auth","instance":"/check-auth",
+     * "status":401,"title":"Unauthorized"}} - {@code detail} carrying the SAME sentence this endpoint wrote by hand for
+     * the whole phase (no wording invented here: C2 folds SHAPE, it does not rewrite sentences; the two sentences C2 is
+     * allowed to leave alone are named in its message), {@code instance} the refused path, {@code title} the framework's
+     * own reason phrase, and no {@code type} property - byte for byte the shape SCRATCH E measured and the shape every
+     * other C2 path now answers.
+     *
+     * THE SIGNATURE BELOW IS A MEASUREMENT AND NOT A TASTE (G36 / G50). The FIRST take of this handler carried
+     * {@code HttpHeaders headers, HttpStatusCode status}, exactly like every handler of the base class, and the suite
+     * answered exit 1 with TWO errors: {@code ExceptionHandlerExceptionResolver} logged "Failure in @ExceptionHandler
+     * com.notenode.backend.web.ApiProblemAdvice#handleUnauthorizedRequest(UnauthorizedException, HttpHeaders,
+     * HttpStatusCode, WebRequest)" / {@code IllegalStateException: Could not resolve parameter [1] ... No suitable
+     * resolver}, and the throw escaped as {@code jakarta.servlet.ServletException: Request processing failed: ...
+     * UnauthorizedException} with NO body at all - byte for byte what an UNMAPPED throw does (C:/msys64/tmp/
+     * p5_f662c_test_run_c2_take2.txt, kept). A scratch probe then measured which side of the line that is (C:/msys64/tmp/
+     * p5_f665b_scratch_c2b_run2.txt, exit 0, two tests): a handler for THIS exception WITHOUT those two parameters,
+     * declared on its own {@code @RestControllerAdvice}, is invoked and answers 401 /
+     * {@code application/problem+json} / 116 B /
+     * {@code {"detail":"User is not authenticated - no such auth","instance":"/scratch/u401","status":401,"title":"Unauthorized"}},
+     * while the SAME handler WITH them, on a class of the probe's own, fails with the very same "Could not resolve
+     * parameter [1] ... No suitable resolver" (C:/msys64/tmp/p5_f665b_scratch_c2b_run2.txt line 35-36). What the
+     * harness supplies to an {@code @ExceptionHandler} it reaches on its own is the exception and its causes
+     * (javap over InvocableHandlerMethod, C:/msys64/tmp/p5_f664b_ihm.txt: {@code findProvidedArgument} first, then
+     * {@code resolvers.supportsParameter}, and if neither matches {@code "No suitable resolver"}), and the resolvers
+     * {@code ExceptionHandlerExceptionResolver.getDefaultArgumentResolvers()} builds - SessionAttribute,
+     * RequestAttribute, ServletRequest, ServletResponse, RedirectAttributes, ModelMethodProcessor, custom, Principal -
+     * reference {@code HttpHeaders} ZERO times in the four shipped ones (binary grep -c 0 on each extracted class,
+     * C:/msys64/tmp/p5_f664x). The inherited handlers of the base class DO take those two parameters and DO run green
+     * (C1's override, logs/p5_f652_gate6_c1_green.txt: "Failure in @ExceptionHandler" answers 0 on its own exit 1) - WHY
+     * those two paths are treated differently is NOT determined here, and this class does not explain it (measured,
+     * not explained: the same standing hole as the two container 413 shapes). What the measurements DO decide is the
+     * signature: this handler keeps {@code WebRequest} - measured as RESOLVABLE, because the probe's handler declared with
+     * exactly {@code (UnauthorizedException, WebRequest)} on its own annotated advice ran and answered 401 / 116 B - while
+     * WHICH resolver supplies it is NOT named here and naming one would be a guess: a reading over the same extracted
+     * shipped classes (logs/p5_f669f_eher_resolver_webrequest_binary_counts.txt) counts constant-pool references to
+     * {@code WebRequest} across the candidate resolvers (ServletRequestMethodArgumentResolver 6,
+     * ServletResponseMethodArgumentResolver 5, SessionAttributeMethodArgumentResolver 2,
+     * RequestAttributeMethodArgumentResolver 2, PrincipalMethodArgumentResolver 3, RedirectAttributesMethodArgumentResolver
+     * 3, ModelMethodProcessor 3, InvocableHandlerMethod 3) and every one of them answers {@code HttpHeaders} 0 - a
+     * constant-pool reference is a reading and not a resolution. What is supplied by hand instead of being asked for is the
+     * pair this method cannot be given: a FRESH empty {@code HttpHeaders} plus {@code HttpStatus.UNAUTHORIZED} - the two
+     * arguments it cannot be given, supplied by hand instead of being asked for.
+     */
+    @ExceptionHandler(UnauthorizedException.class)
+    protected ResponseEntity<Object> handleUnauthorizedRequest(UnauthorizedException ex, WebRequest request) {
+        // The 401 half of item 4, carried by the shipped framework's own route rather than by a hand-built body: a
+        // ResponseStatusException IS an ErrorResponseException in 7.0.9 (C:/msys64/tmp/p5_f657c_rse.txt), and the
+        // inherited handler below is what the measured probes went through. The cause is kept, so nothing about the
+        // refusal is lost between the throw site and the answer. headers / status are NOT parameters of this method -
+        // see the measurement above; a fresh empty HttpHeaders changes no byte of the body the probe printed.
+        return handleErrorResponseException(
+                new ResponseStatusException(HttpStatus.UNAUTHORIZED, ex.getMessage(), ex), new HttpHeaders(),
+                HttpStatus.UNAUTHORIZED, request);
     }
 }

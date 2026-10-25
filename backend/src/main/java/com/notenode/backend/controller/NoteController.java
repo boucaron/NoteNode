@@ -8,6 +8,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 
 import com.notenode.backend.dto.NoteWriteRequest;
 import com.notenode.backend.dto.RenameRequest;
@@ -72,8 +73,13 @@ public class NoteController {
      * walkable since that restart and answerable only by the user (G46).
      *
      * @param body the note body to be saved
-     * @return 200 with the saved note (its parent filled by NoteService if the body carried none), or 409 with this
-     *         path's String body when the tree has no active root to file a parentless note under
+     * @return 200 with the saved note (its parent filled by NoteService if the body carried none), or 409 ~~with this
+     *         path's String body~~ when the tree has no active root to file a parentless note under
+     *         **BEHIND THE FACTS at P5.9 commit C2 and MARKED here, not retyped (G40 / G50): the 409 is
+     *         now THROWN and {@code ApiProblemAdvice} answers it as the one RFC-9457 ProblemDetail this rung installs,
+     *         with {@code detail} carrying this method's own sentence verbatim. C2 folds SHAPE and rewrites no
+     *         sentence (ruling A, logs/p5_f614_answer_item1_A_verbatim.txt; the fold of THIS path is item 1's "on every
+     *         moved path").**
      */
     @PostMapping("/notes")
     public ResponseEntity<?> createNote(@Valid @RequestBody NoteWriteRequest body) {
@@ -82,14 +88,19 @@ public class NoteController {
             return ResponseEntity.ok(noteService.saveNote(toNoteEntity(body)));
         } catch (TreeHasNoRootException e) {
             // P5.14 commit 2: the tree has no active root to file a parentless note on, so the note is refused with
-            // 409 and this path's own String-body shape - the same shape its 404 answers use - rather than written
-            // with parent NULL. The request body itself is still valid: a body with no parent key is accepted today
-            // and stays accepted, which NoteControllerTest pins. An explicit body is written here instead of a
-            // ResponseStatusException because Boot's default error rendering does not carry the reason at all, and a
-            // refusal that says nothing is not a refusal. P5.9 (ruling D3 = B) replaces this with the one
-            // ProblemDetail every error answer shares.
+            // 409 rather than written with parent NULL. The request body itself is still valid: a body with no parent
+            // key is accepted today and stays accepted, which NoteControllerTest pins.
+            // ~~An explicit body is written here instead of a ResponseStatusException because Boot's default error
+            // rendering does not carry the reason at all, and a refusal that says nothing is not a refusal. P5.9
+            // (ruling D3 = B) replaces this with the one ProblemDetail every error answer shares.~~
+            // **BEHIND THE FACTS at P5.9 commit C2 and MARKED here, not retyped (G40 / G50): that promise is now the
+            // code. The advice EXISTS (C1, web/ApiProblemAdvice.java) and this refusal now rides it: the throw is a
+            // ResponseStatusException whose reason is its own argument and whose CAUSE is kept, and the advice answers
+            // it as application/problem+json with that same sentence in detail. The 409 and the sentence are untouched
+            // - C2 changes SHAPE only. The LOGGER.warn stays: the warning is for the server log and detail is for the
+            // client, and one does not replace the other.**
             LOGGER.warn("Refusing to create a note: {}", e.getMessage());
-            return ResponseEntity.status(HttpStatus.CONFLICT).body(e.getMessage());
+            throw new ResponseStatusException(HttpStatus.CONFLICT, e.getMessage(), e);
         }
     }
 
@@ -110,6 +121,18 @@ public class NoteController {
         return note;
     }
 
+    /**
+     * P5.9 commit C2: both refusals of this path are now THROWN instead of hand-written - the null-result 404 keeps the
+     * sentence it always wrote and the bad-UUID 400 keeps "Invalid UUID format: " plus the value the client sent, and
+     * {@code ApiProblemAdvice} answers each as the one RFC-9457 ProblemDetail (detail = that sentence verbatim, instance
+     * = the refused path, title = the framework's own reason phrase, no type property written). Measured before it was
+     * written and pinned afterwards by the two rename tests in NoteControllerTest, both RE-POINTED and neither deleted.
+     *
+     * THE ORDER OF THE TWO CATCHES IS NOT COSMETICS: the 404 this method now raises is a refusal about DATA, the 400 is
+     * about a malformed path variable, and a refusal raised by this method must never fall into the UUID catch - so the
+     * ResponseStatusException is re-raised untouched first. What is NOT touched here: nothing. Both halves of this path
+     * move and no sentence on it changes.
+     */
     @PatchMapping("/notes/{noteId}/rename")
     public ResponseEntity<?> renameNoteTitle(@PathVariable String noteId, @Valid @RequestBody RenameRequest body) {
         LOGGER.debug("Renaming note with ID: {} to new title: {}", noteId, body.getNewTitle());
@@ -118,14 +141,20 @@ public class NoteController {
             Note updatedNote = noteService.renameNoteTitle(noteUUID, body.getNewTitle());
 
             if (updatedNote == null) {
-                return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                        .body("Note with ID " + noteId + " not found or could not be updated.");
+                // C2: thrown, not returned. The sentence is the one this path has always written, verbatim, now in
+                // detail. The service returning null for a row it may or may not have is the swallow question C4 owns
+                // (ruling 5, "several") - this commit folds SHAPE only, it does not decide that.
+                throw new ResponseStatusException(HttpStatus.NOT_FOUND,
+                        "Note with ID " + noteId + " not found or could not be updated.");
             }
             return ResponseEntity.ok(updatedNote);
 
+        } catch (ResponseStatusException e) {
+            // A refusal this method raised itself is not a UUID failure: re-raised exactly as raised.
+            throw e;
         } catch (IllegalArgumentException e) {
             LOGGER.error("Invalid UUID format: {}", noteId);
-            return ResponseEntity.badRequest().body("Invalid UUID format: " + noteId);
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid UUID format: " + noteId, e);
         }
     }
 
@@ -140,12 +169,17 @@ public class NoteController {
             if (isDeleted) {
                 return ResponseEntity.ok("Note with ID " + noteId + " deleted successfully.");
             } else {
+                // LEFT EXACTLY AS IT IS by C2, on purpose and named: this 404 says "not found" about a row the
+                // database may well have - NoteService.deleteNoteById swallows the false at :146 and :154 - and that
+                // is the lying 404 C4 fixes in its own commit (ruling 5 "several" + item 3 of the ok in
+                // logs/p5_f627_answer_ok_adopt_all_four_verbatim.txt). Only the 400 half of this path moves in C2.
                 return ResponseEntity.status(HttpStatus.NOT_FOUND)
                         .body("Note with ID " + noteId + " not found.");
             }
         } catch (IllegalArgumentException e) {
             LOGGER.error("Invalid UUID format: {}", noteId);
-            return ResponseEntity.badRequest().body("Invalid UUID format: " + noteId);
+            // C2: the same fold as the rename path's 400 - same sentence, now carried in detail by the advice.
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid UUID format: " + noteId, e);
         }
     }
 
@@ -158,14 +192,20 @@ public class NoteController {
 
             Note movedNote = noteService.moveNote(noteId, newParentUUID);
             if (movedNote == null) {
-                return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                        .body("Note with ID " + noteId + " not found or parent not found " + newParentUUID);
+                // C2: thrown with this path's OWN sentence, unchanged - it names BOTH ids, which is the honest thing
+                // this particular 404 does and the reason the sentence is not simplified on the way through.
+                throw new ResponseStatusException(HttpStatus.NOT_FOUND,
+                        "Note with ID " + noteId + " not found or parent not found " + newParentUUID);
             }
             return ResponseEntity.ok(movedNote);
 
+        } catch (ResponseStatusException e) {
+            // Same rule as the rename path: a refusal about data is not a UUID failure.
+            throw e;
         } catch (IllegalArgumentException e) {
             LOGGER.error("Invalid UUID format: noteId = {}, newParentUUID = {}", noteId, newParentUUID);
-            return ResponseEntity.badRequest().body("Invalid noteId UUID format: " + noteId + " newParentUUID format: " + newParentUUID );
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Invalid noteId UUID format: " + noteId + " newParentUUID format: " + newParentUUID, e);
         }
     }
 }

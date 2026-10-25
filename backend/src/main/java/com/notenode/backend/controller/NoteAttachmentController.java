@@ -17,6 +17,7 @@ import org.springframework.http.ResponseEntity;
 
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.util.unit.DataSize;
 
 import java.io.IOException;
@@ -92,8 +93,13 @@ public class NoteAttachmentController {
                     + "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,"
                     + "audio/*,video/*";
 
-    /** The refusal bodies, as ruled (ask logs/p5_f455, parts 1A and 1B). Plain String, like every refusal this
-     *  backend writes today (the 500 at the end of this method): RFC-9457 ProblemDetail arrives with rung P5.9.
+    /** The refusal bodies, as ruled (ask logs/p5_f455, parts 1A and 1B). Plain String, ~~like every refusal this
+     *  backend writes today (the 500 at the end of this method): RFC-9457 ProblemDetail arrives with rung P5.9.~~
+     *  **BEHIND THE FACTS at P5.9 commit C2 and MARKED here, not retyped (G40 / G50): ProblemDetail ARRIVED - the 500 at
+     *  the end of this method is THROWN now and ApiProblemAdvice answers it, and so are the two "Attachment not found"
+     *  404s further down this file. What still stands exactly as written: THESE TWO refusals are still plain String
+     *  bodies, because they are RETURNED and not thrown, and C2 changes nothing on them - their WORDING moves in C3 to
+     *  the ruled S1 / T1 pair (logs/p5_f620_answer_pair_S1_T1_verbatim.txt) with the title ruled in logs/p5_f627.**
      *  Neither body names the limit or the received size - that is not this backend's to advertise, and mid-stream
      *  it has no reliable size to quote anyway. */
     private static final String UPLOAD_REFUSAL_SIZE_BODY =
@@ -187,8 +193,12 @@ public class NoteAttachmentController {
 
             return ResponseEntity.status(HttpStatus.CREATED).body(saved);
         } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body("Upload failed: " + e.getMessage());
+            // P5.9 commit C2: the 500 half of this path stops being a hand-written String body. THE WORDING IS NOT
+            // REWRITTEN - no ruling covers it (the two sentences this rung is ruled to rewrite are the two UPLOAD
+            // refusals, and they move in C3 to S1 / T1), so the sentence stays "Upload failed: " plus whatever the
+            // exception message is, and it moves from the body to detail unchanged. The throw keeps the cause, and the
+            // finally below still removes the buffered file before anything is written to the client.
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Upload failed: " + e.getMessage(), e);
         } finally {
             if (tempFile != null) {
                 try {
@@ -235,6 +245,11 @@ public class NoteAttachmentController {
 
      /**
      * Soft delete an attachment by marking it as deleted (no MinIO removal).
+     *
+     * P5.9 commit C2: the not-found half is THROWN with the same two words this path has always answered - "Attachment
+     * not found" - and the advice answers it as the ProblemDetail. The 200 half is a SUCCESS body and is untouched.
+     * NO test pinned this 404 before C2 and none is added here; that hole is named in the commit message rather than
+     * papered over.
      */
     @DeleteMapping("/softdelete/{sha256}")
     public ResponseEntity<?> softDeleteAttachment(@PathVariable("sha256") String sha256Signature) {
@@ -242,12 +257,14 @@ public class NoteAttachmentController {
         if (deleted) {
             return ResponseEntity.ok("Attachment soft deleted");
         } else {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Attachment not found");
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Attachment not found");
         }
     }
 
     /**
      * Restore a previously soft deleted attachment.
+     *
+     * P5.9 commit C2: the same fold as its soft-delete twin - the not-found half is THROWN with the sentence unchanged.
      */
     @PostMapping("/restore/{sha256}")
     public ResponseEntity<?> restoreAttachment(@PathVariable("sha256") String sha256Signature) {
@@ -255,7 +272,7 @@ public class NoteAttachmentController {
         if (restored) {
             return ResponseEntity.ok("Attachment restored");
         } else {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Attachment not found");
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Attachment not found");
         }
     }
 
