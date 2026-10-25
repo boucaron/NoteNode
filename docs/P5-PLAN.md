@@ -16,7 +16,8 @@ was the one added later). One is half finished - the standard error answer, belo
 ## 1. Finish this first: one standard answer for every error
 
 **What the job is.** Every error the backend returns should look the same: one standard "problem" body (RFC 9457), with
-the sentence the app used before kept inside the `detail` field. You chose this shape ("B").
+the sentence the app used before kept inside the `detail` field. I asked you which shape to use and your answer was "B":
+one shared format for everything.
 
 **What is already in place.** One class answers all of them:
 `backend/src/main/java/com/notenode/backend/web/ApiProblemAdvice.java` (deliberately written without filters on the
@@ -43,8 +44,8 @@ answers 500. One word from you changes either.
    and two parts of 590 000 000 bytes (just over the whole-request limit). Only a real upload can show whether the new
    error class is even reached when the server itself refuses an upload. Right now that part rests on reading compiled
    code and a log, not on a measurement.
-4. **Should this piece get its own saved snapshot commit?** The same question came up in the upload work and you
-   answered "leave it".
+4. **Should this piece get its own saved snapshot commit?** The same question came up in the upload work and your
+   answer there was to leave it uncommitted.
 5. **Your own check in the browser** (only you can do this one): what does the app show now that refusals arrive in
    the new format - the app never reads an error body anywhere in its own code - and what does the browser really see
    when you delete a folder and get 409.
