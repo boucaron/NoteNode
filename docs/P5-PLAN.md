@@ -105,7 +105,8 @@ left.
 **Questions still needing your answer: 2.** Item 20 in section 2: whether `setup/sql/createSchema.SQL`, the file a
 fresh database is built from, gets the same trigger bodies. Item 21 in section 2, which today's proof opened: what
 should a create answer when the body carries an identifier the database does not have - today it answers 500 in the
-old error shape, and what is actually happening is written in section 5.
+old error shape, and what is actually happening is written in section 5. Both were put to you on 2026-10-25 and
+neither is answered, so a new session asks them again, one at a time.
 
 **Still open in this phase:** item 20 and item 21 in section 2, then the two pieces named at the end of section 6 -
 the history chain fix, written and applied and proven and waiting on your word to close, then the folder history read
