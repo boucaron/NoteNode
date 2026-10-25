@@ -12,82 +12,61 @@ here is explained here.
 planned, and a fifteenth was added later on your own instruction. Five are finished, and they are not described here
 because the branch history holds them: the dates shown in the note tables, the note-title checks, the upload size and
 file-type limits, protecting the top of the folder tree (added out of order, on your own instruction), and the one
-standard answer for every error, which you closed on 2026-10-25. Ten have not started. The section numbers keep a
+standard answer for every error, which you closed on 2026-10-25. The history chain piece is written, applied and
+proven, and waits on your two rulings and on your word to close. Nine have not started. The section numbers keep a
 gap: the section that held the error-format work is removed now that the work is closed, so the sections run 0, 2, 3,
 4, 5, 6, 7.
 
-## 0. If a session stopped here - resume point (written 2026-10-25, rewritten at the end of that day)
+## 0. If a session stopped here - resume point (rewritten 2026-10-25, after the history chain proof)
 
-**State of the stack, read live, and this is the part that matters:** the backend on port 8085 is UP - process id
-31780, java, started 25/10/2026 13:25:09 - and it answers with the code committed on this branch. The proof, read
-without restarting anything: every compiled class in `backend/target/classes` is stamped 13:24:28, the newest source
-file is stamped 13:24:16, and the process started at 13:25:09, so it started after the last compile and carries it.
-PostgreSQL 5432 up (pid 7460), MinIO 9000 up (3916), Keycloak 8081 up (30996), the browser app on 5173 up (22496),
-and 8080 is still a foreign server (pid 22804) - never touch it. If 8085 is silent in a later session, bring the
-backend up with `scripts/stack.sh start backend`: Maven is always run offline here, which is what makes it start in
-seconds instead of hanging. When something already listens on 8085, do not start it again - that is a restart, it
-needs your word first, and a logged-in session cookie dies with it.
+**Read the running stack before trusting any number written anywhere in this file.** `scripts/stack.sh status`
+answers one line per part with its process id, and says plainly that port 8080 belongs to a foreign process - never
+touch it. The same reading comes from `netstat -ano -p tcp | grep 8085`. Whether the running backend carries the
+committed code is measured without restarting it: every compiled class under `backend/target/classes` must be
+stamped earlier than the start time of the java process holding 8085, read with
+`powershell -NoProfile -Command "Get-CimInstance Win32_Process -Filter 'ProcessId=<pid>' | Select ProcessId,Name,CreationDate"`.
+If 8085 is silent, bring the backend up with `scripts/stack.sh start backend`: Maven is always run offline here,
+which is what makes it start in seconds instead of hanging. When something already listens on 8085, starting it
+again is a restart - it needs your word first, and a logged-in session cookie dies with it.
 
 **The saved shape pair to compare against.** A shape pair is a saved text file holding, for a fixed list of addresses,
 the status code, the length of the answer body and a hash of that body with its timestamps replaced. Your ruling of
-2026-10-25 is that a comparison starts from a fresh pair, not from an older saved one, and the fresh pair is now
-saved: `docs/baseline/auth-shapes-20261025-p5.13pre.txt` (what a logged-in request answers) and
-`docs/baseline/smoke-20261025-p5.13pre-anonymous.txt` (what the same addresses answer with no login), both taken from
-the process above. The name means "taken before the history chain work". The three read-only reference numbers in
-them - 611 bytes with hash `24c27c4a4a2e5aec` for the folder list under node
-`c0b38e2c-b7fb-49f9-a55d-68e876a00d2a`, 963 bytes with `3333fe863490ae5d` for the history of note
-`dba2c8c7-367e-4f2e-89e0-5cadc7988825`, and 970 bytes with `9f4bc70fca0b73d0` for `/notenodes/active`. Read against
-the pair saved earlier the same day, this one moved on three lines of the logged-in half: the header line, the note
-list from 2738 to 2877 bytes (proved as one note's stored content growing from 512 to 649 bytes with its line breaks
-written as two characters each), and the attachment list from 1884 to 2338 bytes (proved as two rows added by
-uploads, 239 and 210 characters plus two commas, the last 3 bytes of the difference being a three-byte apostrophe and
-a two-byte accented letter inside one file name). The anonymous half moved on its header line only.
+2026-10-25 is that a comparison starts from a fresh pair, not from an older saved one. The pair the next comparison
+starts from is `docs/baseline/auth-shapes-20261025-p5.13proof.txt` (what a logged-in request answers) and
+`docs/baseline/smoke-20261025-p5.13proof-anonymous.txt` (what the same addresses answer with no login), both taken
+from the live backend after the history chain work. The three read-only reference numbers inside them - 611 bytes
+with hash `24c27c4a4a2e5aec` for the folder list under node `c0b38e2c-b7fb-49f9-a55d-68e876a00d2a`, 963 bytes with
+`3333fe863490ae5d` for the history of note `dba2c8c7-367e-4f2e-89e0-5cadc7988825`, and 970 bytes with
+`9f4bc70fca0b73d0` for `/notenodes/active` - are read, never written, and must not move.
 
-**The history chain piece, where it stands.**
+**What is left of the history chain piece.** The fix, its proof, the checks and the shape-pair comparison are no
+longer left to do - only you close a piece, and this one is not closed. What is left, in order:
 
-* Done. The fix is `setup/sql/p5_13_historyChainOneTarget.SQL` and it has been run against the local database by you.
-  All six function replacements and all six ownership statements succeeded, and every read-only count the file printed
-  answered 0 - four counts before the replacements and the same four after: notes holding anything other than exactly
-  one history row with no link, note history rows pointed at by more than one row, and the two folder equivalents.
-* Done. Verified afterwards with read-only queries, readings kept in `logs/p5_13_functions_live.txt`: all six history
-  trigger functions living in the database now contain the one-row pick, and not one of them still contains the old
-  condition that grabbed every unchained row.
-* Learned, so nobody re-learns it. The six history trigger functions belong to the database role `postgres`, and the
-  role the application connects as is not a super-user, so a file replacing those bodies cannot be run as the
-  application's role. This machine has no `.pgpass` file, no PostgreSQL password in the environment, and its
-  `pg_hba.conf` demands a password for every local connection.
-* NOT done: the proof, which failed at its first step. A scratch proof was attempted with a login token - create a
-  scratch folder under the leaf folder named "child" (id `563c8cf1-bf27-40c8-a525-1cd20934c96f`), create a scratch
-  note under it, save it six times, read its history, delete it, write the same note id back so the new after-insert
-  chaining is tested, then delete again. The folder create answered 500, every note save answered 500, and the history
-  reads answered 0 rows - so nothing was created and no scratch folder or scratch note exists in the data. The scratch
-  script itself was also wrong in a way worth naming: its helper dropped the request verb, so the delete calls reached
-  the application as GET and answered 405 "Method 'GET' is not supported". Those refusals are the script's fault, not
-  the application's.
-* First job of the next session: find the exception behind the 500s in `logs/backend.log` (14:22:02 for the folder,
-  14:22:04 through 14:22:28 for the note saves) and say why a create was refused. These were the first writes this
-  machine has ever done against the fixed triggers, so a replaced trigger body is the first thing to measure - not
-  assume - and the second thing to measure is whether a body written by a script is shaped like the bodies the browser
-  actually sends. The failed attempt changed nothing in the data.
-* Then finish the proof: a scratch folder and a scratch note under a parent that is not the protected node
-  `c0b38e2c-b7fb-49f9-a55d-68e876a00d2a` and not the protected note `dba2c8c7-367e-4f2e-89e0-5cadc7988825`; five
-  saves; a history reading expecting 6 rows with 5 links and one row carrying no link; a delete expecting 7 rows and 6
-  links; writing the same note id back expecting 8 rows and 7 links, which is what the after-insert chaining looks
-  like; then removing the scratch rows, re-taking the shape pair and expecting it to differ from the pair named above
-  on its header line only, with the three read-only numbers unmoved.
-* Still owed before the piece can close: the five front-end checks and the back-end test run on the committed trees,
-  and that shape-pair comparison. The folder history read address and its view have not started.
+* Item 20 in section 2: whether `setup/sql/createSchema.SQL`, the file a fresh database is built from, gets the same
+  trigger bodies.
+* Item 21 in section 2, which is new and came out of the proof of this piece: what a create that carries an
+  identifier the database does not have should answer.
+* Piece B at the end of section 6: reading the folder history through the application and showing it. There is no
+  folder-history address in the application today, which is why the folder side of the chain can only be read out of
+  the database.
+* Whether the opening lines of `setup/sql/p5_13_historyChainOneTarget.SQL` are corrected. The file still calls itself
+  "STATUS: written, NOT applied", and that is no longer true of the file this database now carries.
+* The leftovers named below, removed only when you say so.
 
-**Scratch on this machine, to delete when you say so:** in `C:/msys64/tmp` the sparse upload probe files `p5_a.bin`
+**Scratch on this machine, to delete when you say so:** in `C:/msys64/tmp` the history chain proof scripts
+`p5_13_proof.sh` (the first attempt, whose helper dropped the request verb so that its delete calls reached the
+application as GET and answered 405, and which put a client-made identifier into every create body),
+`p5_13_proof2.sh`, `p5_13_proof3.sh`, `p5_13_writeback.sql`, `p5_13_folder_and_clean.sql`, and the folder `p5_13_2`
+holding the answers those scripts read back; the sparse upload probe files `p5_a.bin`
 (1153433601 bytes), `p5_b1.bin` and `p5_b2.bin` (590000000 bytes each), the small accepted upload `p5_probe.png` (68
 bytes) and the refused `p5_small.txt` (27 bytes); the downloaded attachments `dl_*.bin` for eight signatures (about
 9 MB); the captured request answers `p5_hdr_A.txt`, `p5_hdr_B.txt`, `p5_resp_A.txt`, `p5_resp_B.txt`,
 `p5_up_resp.json`, `p5_up_resp2.json`; the attachment-list readings `p5_att_list.json` (1884 bytes, 8 rows) and
 `p5_att_list2.json` (2338 bytes, 10 rows); `p5_diff_shapes.txt`; the probe test outputs
 `p5_probe_handlerargs2.txt` to `p5_probe_handlerargs5.txt` and `p5_suite_after_probe.txt`; the login token file
-`access_token`; the scratch text files `p5_msg_*.txt` and `p5_phase_records_new.md`; and the chain proof script
-`p5_13_proof.sh` with its three history readings `p5_13_hist_after_edits.json`, `p5_13_hist_after_delete.json` and
-`p5_13_hist_after_reinsert.json` - that script has the dropped-verb bug described above.
+`access_token`; and the scratch text files `p5_msg_*.txt` and `p5_phase_records_new.md`. Outside `C:/msys64/tmp`, the
+folder `logs/` inside this repository holds the backend's own log and the readings taken while this piece was in
+hand; git does not track it, and cleaning it waits for your word too.
 
 **Learned today, so nobody re-learns it.** Maven is always run offline here, on your word. The OWASP scan is bound
 to the verify phase and `spring-boot:run` stops at the test-compile step, so that scan is NOT what hung - the hang
@@ -100,7 +79,15 @@ taken. An attachment row's stored upload time reads one hour behind this machine
 millisecond: the 68-byte probe upload row carries 2026-10-25T13:16:32.674046 while the file holding that upload's
 response, `C:/msys64/tmp/p5_up_resp2.json`, is stamped 14:16:32.676. So a stored upload time is not a reliable clock
 for telling when data changed - compare byte counts and hashes instead. A multipart upload field that also declares its content type works here ONLY with a Windows-style file path
-(`C:/msys64/tmp/...`): named as `/c/msys64/tmp/...` curl fails before sending anything, with curl error 26.
+(`C:/msys64/tmp/...`): named as `/c/msys64/tmp/...` curl fails before sending anything, with curl error 26. The
+backend writes its own log lines in this machine's local time and writes the timestamps inside the bodies it answers
+in Coordinated Universal Time, one hour behind, so the same refused request reads 15:22 in `logs/backend.log` and
+14:22 inside its own answer body. The six history trigger functions belong to the database role `postgres`, and the
+role the application connects as is not a super-user, so a file replacing those bodies cannot be run as the
+application's role; rows in the note and folder tables can be written by the application's own role, which holds
+read, insert, update and delete on every table of the schema. This machine has no `.pgpass` file and no PostgreSQL
+password in the environment, its `pg_hba.conf` asks for a password on every local connection, and `psql.exe` lives
+in `C:/Program Files/PostgreSQL/16/bin` rather than in the shell's path.
 
 **Rulings taken on 2026-10-25, binding on what follows.** The two sentences of the error work are kept as written: a
 failed download starts "Download failed: " and a storage failure answers 500. The shared error format piece is CLOSED.
@@ -115,14 +102,14 @@ a ceiling of 4194304 bytes, applied to new and newly changed content only. The `
 work is in hand, with the leftovers cleaned up afterwards on your word. The clashing label in two old documents is
 left.
 
-**Questions still needing your answer: 1.** Item 20 in section 2: whether `setup/sql/createSchema.SQL`, the file a
-fresh database is built from, gets the same trigger bodies. Items 17, 18 and 19 were answered on 2026-10-25: the fresh
-pair above is the reference; the tie between history rows carrying the same date is broken by a written rule the fix
-file names as arbitrary; and the after-insert history triggers chain too.
+**Questions still needing your answer: 2.** Item 20 in section 2: whether `setup/sql/createSchema.SQL`, the file a
+fresh database is built from, gets the same trigger bodies. Item 21 in section 2, which today's proof opened: what
+should a create answer when the body carries an identifier the database does not have - today it answers 500 in the
+old error shape, and what is actually happening is written in section 5.
 
-**Still open in this phase:** item 20 of section 2, then the two pieces named at the end of section 6 - the history
-chain fix, already written but not applied, then the folder history read side and its view. The rules and commands in
-sections 3 and 4 apply to all of it.
+**Still open in this phase:** item 20 and item 21 in section 2, then the two pieces named at the end of section 6 -
+the history chain fix, written and applied and proven and waiting on your word to close, then the folder history read
+side with its view, which has not started. The rules and commands in sections 3 and 4 apply to all of it.
 
 **Still open in the document cleanup:** `docs/MASTER_PLAN.md` (88 KB), `docs/PHASE_RECORDS.md` (91 KB),
 `docs/P4-PLAN.md` (151 KB, every step in it is finished), `docs/HANDOFF.md` (171 KB). Same treatment: finished work
@@ -140,7 +127,7 @@ Read docs/P5-PLAN.md, sections 0 to 3. Work on branch p5/data-api-correctness.
 First read what is listening on 8085 and the rest of the stack, before trusting any number. Start the backend only if
 8085 is silent: scripts/stack.sh start backend (Maven is always offline here). Never restart a running backend without
 my word.
-Ask me the open questions - the ones left in section 2 and the one in section 6. Ask, never answer, one at a time.
+Ask me the open questions - items 20 and 21 in section 2. Ask, never answer, one at a time.
 No code, no build, no test run, no restart, no SQL, no browser work, no deletions until I say so.
 Write plainly and self-contained: no shorthand, no codes that need another file, terms explained where used.
 Keep finished work out of the documents - git is the record. Documents stay plain ASCII.
@@ -151,8 +138,8 @@ Commit with short plain-English messages. Nothing pushed, no tag moved, no ./mvn
 
 **The item numbers keep gaps on purpose.** An item that has been answered is removed, because the answer and the
 measurements that led to it live in the branch history. A piece of an answered item stays where its number stood only
-when it names something still unfixed. The numbers you see now run 3, 4a, 5, 7, 10, 11, 16, 20, and only 20 still
-needs a word from you.
+when it names something still unfixed. The numbers you see now run 3, 4a, 5, 7, 10, 11, 16, 20 and 21, and 20 and 21
+are the two that need a word from you.
 
 **Uploads**
 
@@ -191,12 +178,22 @@ needs a word from you.
     2026-10-25. The proof would need a note created between midnight and 02:00 local time, and none was ever written,
     so the fix stands on its test plus "nothing else broke". No job opened.
 
-**The one question that still needs your answer**
+**The questions that still need your answer**
 
 20. `setup/sql/createSchema.SQL` is the file the bootstrap script feeds to a fresh database, and it still holds the
     six old trigger bodies. Should it be rewritten so a new database starts with the fixed triggers, or stay as the
     record of what this database was built from, with the fix living only in the newer file? If it stays, the two
     files describe different triggers and the difference has to be written down somewhere.
+
+21. A create request whose body names an identifier the database does not have is refused with 500 in the old error
+    shape, and nothing is written. Measured on 2026-10-25: the same body sent twice, once carrying an identifier made
+    up by the script and answered 500 with the backend log naming "Row was already updated or deleted by another
+    transaction", and once with the identifier left null and answered 200 with a row written. The reason is written in
+    section 5. What needs your ruling is what such a create should do: refuse with 400 and the shared error shape and
+    say the request must not name an identifier; or insert the row under the identifier the caller named; or ignore an
+    identifier in a create body altogether, since the browser never sends one. This is not only a history-chain
+    matter: the recycle-bin restore and the restore-an-old-version piece in section 6 both need a way to write a row
+    back under an identifier that already has history.
 
 ## 3. Rules to keep while working here
 
@@ -348,13 +345,20 @@ proved on the real running stack.
   `NoteController#getAllActiveNodes`. In fact it is `NoteNodeController#getActiveNoteNodes`
   (`NoteNodeController.java:59-61`), which calls `noteNodeService.getAllActiveNodesSortedByCreateDate()`.
 * **`MinioService.fileExists`** has no callers.
-* **A refused create answers in the old error shape.** On 2026-10-25 the scratch attempts described in section 0 were
-  refused with status 500 and a body carrying `timestamp`, `status`, `error` and `path` - the shape the phase that
-  unified the error answers left in place for failures it does not know about, not the shared shape with its own title
-  and detail. Named here, not investigated: the refusal itself is the live job, and what an unknown failure should
-  answer is a question for you once the cause is known.
+* **A create that names an identifier the database does not have is refused with 500, in the old error shape, and
+  writes nothing.** `POST /notenodes` and `POST /notes` copy the identifier carried in the body straight onto the
+  entity, and the write call updates an entity that already carries an identifier instead of inserting one: the
+  framework looks for a row with that identifier, finds none, and raises "Row was already updated or deleted by
+  another transaction", which this app's error class knows nothing about - so the answer falls through to the shape
+  kept for failures it does not know about: `timestamp`, `status`, `error` and `path`, with no title and no detail.
+  Measured on 2026-10-25, eight times in all. The browser never produces this request: the new-note dialog
+  (`src/features/note/useNoteNewAndDeleteDialogs.ts:87`) and the new-folder dialog
+  (`src/features/node/useNewNodeDialog.ts:76`) both send the identifier as null, and the row that gets written then
+  carries the identifier the write path supplied. The same merge-instead-of-insert behaviour is why a note that was
+  deleted cannot be written back with its own identifier through the application: it is refused, and the history
+  chain proof had to write that row straight into the table instead. Needs your ruling: item 21 in section 2.
 
-## 6. The ten pieces that have not started, in the order you agreed to
+## 6. The pieces that are not closed yet, in the order you agreed to
 
 Order agreed on 2026-10-23 ("I like your order, put it in the associated plan, we will follow it after"), with one
 change made by your choice of the single error format: it was moved earlier so the app follows one error shape once.
@@ -363,7 +367,7 @@ one was added out of order, on your own instruction).
 
 | Order | Piece | What it means in plain terms | What it needs from you first |
 |---|---|---|---|
-| 1 | **History trigger chain** (called `P5.13`) | when a note is edited, the history row links to the newest previous row only | a real change to a database trigger; the SQL is written into a file before it is run |
+| 1 | **History trigger chain** (called `P5.13`) | when a note is edited, the history row links to the newest previous row only | item 20 and item 21 in section 2, and your word to close the piece |
 | 2 | **Search** (`P5.5`) | stop treating `&`, `!`, `(` and `AND` typed into the search box as database operators | code and a test, then a SQL file |
 | 3 | **Paging** (`P5.10`) | long lists come back a page at a time instead of all at once | the answer changes shape, and the backend needs a restart to show it |
 | 4 | **Real verbs** (`P5.6`) | updating uses PUT and PATCH, moving a folder checks it cannot create a loop, the "all notes sorted" call is dropped or paged | the app and the backend must change together, plus a restart |
@@ -377,23 +381,15 @@ one was added out of order, on your own instruction).
 **Ruling of 2026-10-25 on the first piece: the history chain covers both tables, and folder history also gets a read
 side and a view.** It closes as two pieces, in this order.
 
-* **Piece A - make the chain hold.** One new file in `setup/sql/`, written before it is run, replacing all six history
-  trigger function bodies: after insert, after update and after delete on the note table, and the same three on the
-  folder table. Today each of the four that chain links the new history row by updating every row of that item that
-  still has no link, with no order and no limit, so two unchained rows would both be pointed at the new row and the
-  chain would become a fan. It has to touch the newest unchained row only. Measured on 2026-10-25 on all ten live
-  notes: 4, 3, 4, 5, 4, 7, 4, 3, 2 and 3 history rows, each note holding exactly one unchained row, so nothing in the
-  data is broken today and this piece rewrites no stored row. Folder history rows cannot be read through the app at
-  all today, which is why the folder side was read from `setup/sql/createSchema.SQL` only. A mocked test cannot run a
-  trigger, so the proof is running the file and reading the rows afterwards.
-  STATUS on 2026-10-25: written as `setup/sql/p5_13_historyChainOneTarget.SQL` and applied to the local database by
-  you. It replaces all six
-  history trigger bodies - after insert, after update and after delete, on both tables. Each follow-up update picks the
-  unchained row with the newest date and nothing else, ties broken by the row identifier, which the file names as
-  arbitrary; for the first history row of an item the follow-up update finds nothing and touches nothing. Four
-  read-only counts run in the same transaction before and after the replacement and must read 0 all the way through.
-  The proof has been attempted once and failed at its first step: both creates answered 500 and nothing was written.
-  What was measured and what to measure next is written in section 0. Item 20 above is the ruling still missing.
+* **Piece A - make the chain hold.** `setup/sql/p5_13_historyChainOneTarget.SQL`, applied to this database, holds the
+  six history trigger bodies that the database now runs: after insert, after update and after delete, on the note
+  table and on the folder table. Each follow-up update picks the unchained history row with the newest date and
+  nothing else, ties broken by the row identifier, which the file names as arbitrary; for the first history row of an
+  item the pick finds nothing and touches nothing. A mocked test cannot run a trigger, so proof means running the
+  file and reading the rows afterwards, and until Piece B gives the application a folder-history address the folder
+  side can only be read out of the database. What still needs your word: item 20 and item 21 in section 2, whether the
+  opening lines of that file are corrected (it still calls itself "STATUS: written, NOT applied", which is no longer
+  what the database carries), and the word that closes the piece.
 * **Piece B - read the folder history and show it.** A new address `GET /notenodesHistory/{nodeId}`, answering a list
   newest first with id, node id, name, parent id, date, active flag, operation and link: the folder twin of the note
   history address, an unknown id answering an empty list as the note history address does, failures in the one shared
