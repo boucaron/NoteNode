@@ -37,8 +37,8 @@ the status code, the length of the answer body and a hash of that body with its 
 starts from is `docs/baseline/auth-shapes-20261025-p5.17proof.txt` (what a logged-in request answers) and
 `docs/baseline/smoke-20261025-p5.17proof-anonymous.txt` (what the same addresses answer with no login), both taken
 from the live backend after the marking delete and the two restore addresses were deployed. The three read-only reference numbers inside
-them - 611 bytes with hash `24c27c4a4a2e5aec` for the folder list under node
-`c0b38e2c-b7fb-49f9-a55d-68e876a00d2a`, 963 bytes with `3333fe863490ae5d` for the history of note
+them - 611 bytes with hash `24c27c4a4a2e5aec` for what `GET /notes/parent/c0b38e2c-b7fb-49f9-a55d-68e876a00d2a`
+answers, 963 bytes with `3333fe863490ae5d` for the history of note
 `dba2c8c7-367e-4f2e-89e0-5cadc7988825`, and 970 bytes with `9f4bc70fca0b73d0` for `/notenodes/active` - are read,
 never written, and must not move. `/notes/sorted` at 2877 bytes is a fourth reading that must not move either: it is
 the one list whose content the new active filter could have changed, and it did not, because every live row is active.
@@ -88,12 +88,15 @@ is stamped 2026-10-25, so the label was a day ahead. It is corrected here and in
 said: a message is never rewritten.
 
 **What a session that stops here does next, in order.**
-1. Ask what item 19 of section 2 still lists as yours, and nothing else: whether refusing the service account of the
-   `notenode_backend` client out of the shape and smoke scripts counts as locking you out too. The other half of that
-   item is answered below - the first lever is a Keycloak role grant or removal in the console - and the realm export
-   file under `setup/` is skipped for now on your word and stays named.
-2. Take, or decline, the two browser readings named above - they are the only unfinished reading on this branch, and
-   they are yours.
+1. Take, or decline, the two browser readings named above - the new menu entry in the desktop bar and in the mobile
+   drawer, and where the browser lands after a completed logout. They are the only unfinished reading on this branch
+   and they are yours, never mine.
+2. Ask nothing item 19 of section 2 has already had answered on your word: the guard bounce ("(a)"), the first lever
+   when a role rule turns out wrong (a role grant or removal in the Keycloak admin console), the shape and smoke
+   scripts (nothing built for their protection, "Yes simplicity don't worry about it"), and the realm export file
+   under `setup/` (SKIPPED for now). What is still yours to SAY is a closing word - the logout affordance, the
+   permissions row of section 6, the recycle bin, any problem in section 5 - and which piece to open next, because
+   Piece B and the browser half of the recycle bin each need new backend code, a rebuild and a restart.
 3. Nothing waits on the live proof of the permission refusal: you read the 403 with the account that holds nothing,
    you read the login that works with the account that holds the role, you wrote out the body, the backend's own log
    names the same two refusals, and the four pinned readings were re-taken after the restart and did not move.
@@ -161,21 +164,23 @@ left. A deleted row is only ever marked inactive and nothing is physically remov
 schedule, no removal address; if a removal is ever built, the fate of the history rows that name a folder as their
 parent needs a fresh ruling (your words, 2026-10-25).
 
-**Questions still needing your answer in section 2: one, item 19** - the guard bounce is answered ("(a)", 2026-10-25),
-the realm export file under `setup/` is skipped for now on your word, the first lever of the escape hatch is answered
-on your word of 2026-10-25 (a Keycloak role grant or removal, pulled first), and what is left is one question:
-whether refusing the service account out of the shape and smoke scripts counts as locking you out too. Item 18 was
-the open question before it and you answered it on 2026-10-25: only soft delete, nothing physically removed for now.
+**Questions still needing your answer in section 2: none.** Item 19 is answered or skipped in every part, on your word
+of 2026-10-25: the guard bounce ("(a)"), the first lever when a role rule turns out wrong ("Lever first, keycloak role
+grant or removal"), the shape and smoke scripts ("Yes simplicity don't worry about it" - nothing built for their
+protection), the sentence, the number, the dialog shape, and the realm export file under `setup/` SKIPPED for now and
+staying named. Item 18 was the open question before it and you answered it on 2026-10-25: only soft delete, nothing
+physically removed for now. Removing item 19 from section 2, the way that section's own rule describes, is yours to
+call, not mine to do.
 
 **Still open in this phase:** Piece B at the end of section 6 - the folder history read side with its view - which has
 not started; the browser half of the recycle bin, since its backend half is built and nothing yet shows a trash or
 offers a restore. The permissions piece, row 9 of the order in section 6, is committed and running end to end - its
 role-arrival half, its gate, its frontend refusal dialog and the guard ruling that replaced the bounce; what is left of
-it is the one open half of item 19 - whether refusing the service account out of the shape and smoke scripts counts as
-locking you out too - and the realm export file you skipped for now. The logout affordance of 2026-10-25 is committed
-and waits only for your closing word and for the two browser readings named in this section. The history chain piece is
-closed on your word of 2026-10-25, and the purge question is ruled - only soft delete, nothing physically removed for
-now. The rules and commands in sections 3 and 4 apply to all of it.
+it is the realm export file under `setup/` you skipped for now, and the closing word only you give - every question
+item 19 asked has an answer on your word. The logout affordance of 2026-10-25 is committed and waits only for your
+closing word and for the two browser readings named in this section. The history chain piece is closed on your word of
+2026-10-25, and the purge question is ruled - only soft delete, nothing physically removed for now. The rules and
+commands in sections 3 and 4 apply to all of it.
 
 **Still open in the document cleanup:** `docs/MASTER_PLAN.md` (88 KB), `docs/PHASE_RECORDS.md` (91 KB),
 `docs/P4-PLAN.md` (151 KB, every step in it is finished), `docs/HANDOFF.md` (171 KB). Same treatment: finished work
@@ -190,12 +195,13 @@ done and tested is described in a working document: git is the record, the docum
 
 ```
 Read docs/P5-PLAN.md, sections 0 to 3. Work on branch p5/data-api-correctness.
-Ask me, alone and never answered by you, only what item 19 of section 2 still lists as mine: whether refusing the
-service account of the notenode_backend client out of the shape and smoke scripts counts as locking me out too. Ask
-nothing already answered: the guard bounce is answered "(a)" and built, the first lever of the escape hatch is answered
-(a Keycloak role grant or removal in the console, pulled first), the realm export file under setup/ is skipped for now,
-the history chain piece is closed, item 18 is answered, and the role, the 403, the sentence and the dialog shape are
-ruled.
+Ask me, alone and never answered by you, only what this file still names as mine to say: the two browser readings
+section 0 lists, and which piece to open next - Piece B, or the browser half of the recycle bin, since each needs new
+backend code, a rebuild and a restart. Ask nothing already answered: item 19 of section 2 is answered or skipped in
+every part - the guard bounce "(a)" and built, the first lever when a role rule turns out wrong (a role grant or
+removal in the Keycloak console), the shape and smoke scripts needing nothing built for their protection ("Yes
+simplicity don't worry about it"), the realm export file under setup/ skipped for now - and the history chain piece is
+closed, item 18 is answered, and the role, the 403, the sentence and the dialog shape are ruled.
 Nothing is in flight on this branch and the tree typechecks; the only readings left here are mine to take, not yours,
 and section 0 names them. Read them before offering anything.
 First read what is listening on 8085 and the rest of the stack before trusting any number. No backend file changed
@@ -214,7 +220,9 @@ of the documents - git is the record. Documents stay plain ASCII.
 measurements that led to it live in the branch history. A piece of an answered item stays where its number stood only
 when it names something still unfixed. The numbers you see now run 3, 4a, 5, 7, 10, 11, 16, 18 and 19. Every one of them
 names something you have already ruled and left, or a limit of a proof; 18 keeps its number only because it names the
-leftovers of a ruling you gave on 2026-10-25. Anything new that needs a word from you gets a number in this section.
+leftovers of a ruling you gave on 2026-10-25, and 19 keeps its number only because it names the realm export file under
+`setup/` that you skipped for now - every question 19 asked has an answer or a skip in your words. Anything new that
+needs a word from you gets a number in this section.
 
 **Uploads**
 
@@ -266,8 +274,8 @@ leftovers of a ruling you gave on 2026-10-25. Anything new that needs a word fro
 **Permissions, and what I need from you before a line of permissions code is written**
 
 19. Your word of 2026-10-25 asked what the permissions piece - row 9 of the table in section 6 - needs. The needs are
-    listed below. The decisions stay yours and none of them is answered here. Measured on the live stack on
-    2026-10-25, read-only, no restart, port 8080 never touched, no secret printed:
+    listed below, the decisions stayed yours, and every one of them is answered or skipped below in your words.
+    Measured on the live stack on 2026-10-25, read-only, no restart, port 8080 never touched, no secret printed:
 
     * The backend asks for nothing but a valid login today. `SecurityConfig.java` makes every address except
       `/login/**` require an authenticated caller and nothing more, and `grep` for `hasRole`, `hasAuthority`,
@@ -332,8 +340,8 @@ leftovers of a ruling you gave on 2026-10-25. Anything new that needs a word fro
       were all answered 200 at `/notenodes/active` with the same 970 bytes and hash `9f4bc70fca0b73d0`, and a request
       with no token at all was answered 401. Behind the facts since the gate went live, and re-read rather than
       remembered: with the gate running, the service account (which holds the role) is still answered 200 and all four
-      pinned readings did not move - `/notenodes/active` 970 bytes / `9f4bc70fca0b73d0`, the folder list under node
-      `c0b38e2c-b7fb-49f9-a55d-68e876a00d2a` 611 / `24c27c4a4a2e5aec`, the history of note
+      pinned readings did not move - `/notenodes/active` 970 bytes / `9f4bc70fca0b73d0`, the notes answered by
+      `/notes/parent/c0b38e2c-b7fb-49f9-a55d-68e876a00d2a` 611 / `24c27c4a4a2e5aec`, the history of note
       `dba2c8c7-367e-4f2e-89e0-5cadc7988825` 963 / `3333fe863490ae5d`, `/notes/sorted` 2877 - and every anonymous
       request is still answered 401, all eleven smoke addresses unchanged. What has still never been read off the wire
       is a 403 from an account that holds a valid login and no role.
@@ -342,8 +350,11 @@ leftovers of a ruling you gave on 2026-10-25. Anything new that needs a word fro
       role name to this server - the role-arrival rung holds on the flow the browser uses, and not only on the direct
       grant I can call. A browser sign-in as `notenodeinvalid` completes at Keycloak and is then refused, as intended.
 
-    Still yours to answer, and none of it answered here - the guard bounce is now answered (above), the realm export
-    file is skipped for now (above), and one is left:
+    What this item asked for, and where each piece stands now: the guard bounce is ANSWERED ("(a)"), the first lever
+    when a role rule turns out wrong is ANSWERED, whether the shape and smoke scripts need protection of their own is
+    ANSWERED, the realm export file under `setup/` is SKIPPED for now on your word and stays named below as named and
+    not answered. Nothing in item 19 waits on a word from you. Closing this item, and removing it from this section
+    the way the section's own rule describes, is yours to say and not mine to do.
 
     * ANSWERED on 2026-10-25, your word "(a)": the guard no longer bounces the permission refusal. A refused caller
       stays inside the SPA and the dialog with its two buttons is the answer; every other failure - anonymous, expired
@@ -372,14 +383,17 @@ leftovers of a ruling you gave on 2026-10-25. Anything new that needs a word fro
       revert of the commit that carries the rule, which is yours to ask for - and neither is what I reach for first, so
       a wrong role rule does not send me to the gate's code or to a revert before you have touched the console. The
       gate stays exactly as it runs today: this ruling builds nothing and changes no line of the application.
-    * STILL YOURS, and it is the last open piece of item 19: whether refusing the service account out of the shape and
-      smoke scripts counts as locking you out too. What it is about, measured on the live stack on 2026-10-25 and read
-      again since: those scripts sign in as the service account of the `notenode_backend` client, which holds
-      `default-roles-notenode` and so is answered 200 today; if that identity ever stops holding the role, or if a rule
-      keyed on a role nobody holds went in, the harness that proves this application's answers would itself be refused
-      by the thing under test - every address except `/login/**` answered 403 - and the readings this phase depends on
-      could not be taken. Nothing here is answered, and nothing is built for it: the scripts keep signing in the way
-      they sign in today, and that account keeps the role it holds today, until you say otherwise.
+    * ANSWERED on 2026-10-25, your words "Yes simplicity don't worry about it": the shape and smoke scripts get nothing
+      built for their own protection, and being refused by the gate is NOT counted as locking you out. What was measured
+      to put this in its place, read-only with the same machine identity those scripts use, no restart, port 8080 never
+      touched and no secret printed: the service account of the `notenode_backend` client is answered 200 today, and the
+      four readings this phase pins did not move - `/notenodes/active` 970 bytes / `9f4bc70fca0b73d0`, the notes
+      answered by `/notes/parent/c0b38e2c-b7fb-49f9-a55d-68e876a00d2a` 611 / `24c27c4a4a2e5aec`, the history of note
+      `dba2c8c7-367e-4f2e-89e0-5cadc7988825` 963 / `3333fe863490ae5d`, `/notes/sorted` 2877 - and the same address
+      without a token is still answered 401. So if that identity ever stops holding the role, the reading this phase
+      depends on is restored in the Keycloak console, which is the first lever you named, and not by a code change:
+      no exemption for the harness, no second role invented for it, no guard around the scripts. This ruling builds
+      nothing and changes no line of the application.
 
     * The frontend half of the refusal, your word of 2026-10-25: the SPA must answer it in some way. Read from the code
       as it stood that day, the SPA answered a failed request in two ways and neither fitted a refusal. `src/api/client.ts` carries no
@@ -398,7 +412,12 @@ leftovers of a ruling you gave on 2026-10-25. Anything new that needs a word fro
     Settled by your word, so nobody asks them again: the role is `default-roles-notenode`, existing and not new; no role
     means no access anywhere and the role means every action, with the finer split later; accounts are made by hand in
     the Keycloak admin console; role and account changes are yours, never mine; the refusal number is 403; the sentence
-    is "Not authorized".
+    is "Not authorized"; the first lever when a role rule turns out wrong is a role grant or removal in the Keycloak
+    admin console (your words of 2026-10-25, "Lever first, keycloak role grant or removal"); and the shape and smoke
+    scripts get nothing built for their own protection (your words of 2026-10-25, "Yes simplicity don't worry about
+    it") - they sign in as the service account of the `notenode_backend` client exactly as they sign in today, with no
+    exemption from the gate and no special role invented for them, and if that account ever stops holding the role it
+    is your work in the console to put it back, not a code question and not something I build.
 
 ## 3. Rules to keep while working here
 
@@ -529,10 +548,14 @@ scripts/stack.sh start backend           # then read the new process id and its 
 (Vite) 5173, and 8080 which belongs to something else entirely - never touch it. Always read the live state before
 trusting any number written in any document.
 
-**Numbers a snapshot must not move** (these are read, never written): the folder list under node
-`c0b38e2c-b7fb-49f9-a55d-68e876a00d2a` = 611 bytes / hash `24c27c4a4a2e5aec`; the history of note
+**Numbers a snapshot must not move** (these are read, never written): the notes that `GET` answers on
+`/notes/parent/c0b38e2c-b7fb-49f9-a55d-68e876a00d2a` = 611 bytes / hash `24c27c4a4a2e5aec`; the history of note
 `dba2c8c7-367e-4f2e-89e0-5cadc7988825` = 963 bytes / `3333fe863490ae5d` (3 rows); `/notenodes/active` = 970 bytes /
-`9f4bc70fca0b73d0`.
+`9f4bc70fca0b73d0`. That first one was labelled "the folder list under node" here, in the resume point and in item 19
+of section 2 until 2026-10-25; the label was wrong and the address replaces it. Measured on the live answer the same
+day, its rows carry
+the note fields `id`, `title`, `content`, `parentNotenodeId`, `createDate` and `active`, so it is the list of notes
+under that node and not a list of folders.
 
 **Things already learned about this machine, so nobody re-learns them:** `jq -c '.[]'` and `jq -r '.[].id'` crash this
 box (jq 1.8.2, `/c/msys64/usr/bin/jq`, exit 139, even on valid JSON). What works: `jq -Sc .`,
@@ -603,9 +626,7 @@ one was added out of order, on your own instruction).
 soft delete, nothing physically removed for now |
 | 7 | **Attachments belong to notes** (`P5.11`) | a table recording which attachment belongs to which note | a new table |
 | 8 | **Restore an old version** (`P5.4`) | bring back a saved version of a note, and record who changed it | a new table, two new columns, a restart |
-| 9 | **Permissions** (`P5.2`) | refuse requests from callers who are not allowed to make them | OPENED on your word of 2026-10-25: one gate on every address except `/login/**`, keyed on the realm role `default-roles-notenode`, 403 with "Not authorized", and the refused caller answered by an error dialog with a log-out button and a log-in-again button. The role half, the gate, that dialog and the guard ruling that replaced the login bounce for a refused caller are committed and running; what is left of this row is the escape-hatch question item 19 in section 2 - its lever half answered on your word of 2026-10-25 (a
-Keycloak role grant or removal, pulled first), its service-account half still yours - and the realm export file you
-skipped for now |
+| 9 | **Permissions** (`P5.2`) | refuse requests from callers who are not allowed to make them | OPENED on your word of 2026-10-25: one gate on every address except `/login/**`, keyed on the realm role `default-roles-notenode`, 403 with "Not authorized", and the refused caller answered by an error dialog with a log-out button and a log-in-again button. The role half, the gate, that dialog and the guard ruling that replaced the login bounce for a refused caller are committed and running; what is left of this row is the realm export file you skipped for now, plus the closing word only you give: every question item 19 in section 2 asked is answered on your word of 2026-10-25 |
 | 10 | **Every user's own data** (`P5.1`) | an owner on every note and folder, and every request filtered by owner | the biggest change in this repo; it waits for the login work planned in the next phase, so it goes last |
 
 **Ruling of 2026-10-25 on the first piece: the history chain covers both tables, and folder history also gets a read
@@ -634,9 +655,11 @@ side and a view.** It closes as two pieces, in this order.
   the frontend runs, with no pipes, the backend test run (no clean), a snapshot comparison against the previous piece's
   snapshot, and your own browser check wherever only the browser can prove it.
 * Only you close a piece or a problem.
-* The phase cannot be signed off while the Keycloak role question and the login dependency of the ownership work are
-  unanswered. The purge question is answered: only soft delete, nothing physically removed for now, and building a
-  removal path would need a fresh ruling from you.
+* The phase cannot be signed off while the login dependency of the ownership work is unmet. The Keycloak questions are
+  answered or skipped on your word - the role, the gate, the refusal dialog, the guard bounce, the first lever when a
+  role rule turns out wrong, and the shape and smoke scripts needing nothing built for their protection - and the realm
+  export file under `setup/` stays skipped for now, named. The purge question is answered: only soft delete, nothing
+  physically removed for now, and building a removal path would need a fresh ruling from you.
 * A tag at the end is asked for, never created in advance. Neither existing tag moves. There is no remote repository
   yet, so nothing can be pushed.
 * A closed piece leaves its leftover questions in section 2 of this file and nothing else: no story, no snapshot
