@@ -19,7 +19,7 @@ committed and its browser half not started.
 The section numbers keep a gap: the section that held the error-format work is removed now that the work is closed, so
 the sections run 0, 2, 3, 4, 5, 6, 7.
 
-## 0. If a session stopped here - resume point (rewritten 2026-10-26, after the menu logout entry was committed)
+## 0. If a session stopped here - resume point (rewritten 2026-10-25, after the menu logout entry was committed)
 
 **Read the running stack before trusting any number written anywhere in this file.** `scripts/stack.sh status`
 answers one line per part with its process id, and says plainly that port 8080 belongs to a foreign process - never
@@ -70,7 +70,7 @@ instead of bouncing the browser to a login. Git holds the detail. The refusal ha
 you named, and the body you were shown is written in item 19 of section 2.
 
 **THE LOGOUT AFFORDANCE YOU ASKED FOR IS COMMITTED; ONLY YOU CLOSE IT, AND ITS BROWSER READING IS YOURS.** Your word
-of 2026-10-26 - "let's add something to enable the already logged in user to logout, store it in the appropriate file"
+of 2026-10-25 - "let's add something to enable the already logged in user to logout, store it in the appropriate file"
 - is built, tested and committed, and git holds the detail, including why the menu reaches the session store directly
 instead of going through the caller that supplies every other menu command. Nothing is in flight on this branch and the
 tree typechecks. Two readings about this affordance are left and both are yours, never mine: what the new menu entry
@@ -80,10 +80,18 @@ post-logout address, which `src/stores/session.ts` already names, and not the ap
 `src/views/Home.vue` keeps its `Login` button exactly as it was, untouched by this work. No backend file changed for
 this piece: nothing was rebuilt, nothing was restarted, and no logged-in session cookie died.
 
+**A saved date that was wrong, corrected against the clock.** The uncommitted note left at the break - and the two
+code comments and the older test comment that copied it - dated your logout word 2026-10-26. This machine's clock reads
+2026-10-25 (measured 20:26 local), and every commit of this working day, including the last one made before the break,
+is stamped 2026-10-25, so the label was a day ahead. It is corrected here and in `src/features/ui/useMenu.ts`, in
+`src/features/ui/useMenu.test.ts` and in `src/router/index.test.ts`. Commit messages already written keep what they
+said: a message is never rewritten.
+
 **What a session that stops here does next, in order.**
-1. Ask what item 19 of section 2 still lists as yours, and nothing else: who undoes a wrong role rule, and whether
-   refusing the service account out of the shape and smoke scripts counts as locking you out too. The realm export file
-   under `setup/` is skipped for now on your word and stays named.
+1. Ask what item 19 of section 2 still lists as yours, and nothing else: whether refusing the service account of the
+   `notenode_backend` client out of the shape and smoke scripts counts as locking you out too. The other half of that
+   item is answered below - the first lever is a Keycloak role grant or removal in the console - and the realm export
+   file under `setup/` is skipped for now on your word and stays named.
 2. Take, or decline, the two browser readings named above - they are the only unfinished reading on this branch, and
    they are yours.
 3. Nothing waits on the live proof of the permission refusal: you read the 403 with the account that holds nothing,
@@ -154,8 +162,9 @@ schedule, no removal address; if a removal is ever built, the fate of the histor
 parent needs a fresh ruling (your words, 2026-10-25).
 
 **Questions still needing your answer in section 2: one, item 19** - the guard bounce is answered ("(a)", 2026-10-25),
-the realm export file under `setup/` is skipped for now on your word, and what is left is who undoes a wrong role rule
-and whether refusing the service account out of the shape scripts counts as locking you out too. Item 18 was
+the realm export file under `setup/` is skipped for now on your word, the first lever of the escape hatch is answered
+on your word of 2026-10-25 (a Keycloak role grant or removal, pulled first), and what is left is one question:
+whether refusing the service account out of the shape and smoke scripts counts as locking you out too. Item 18 was
 the open question before it and you answered it on 2026-10-25: only soft delete, nothing physically removed for now.
 
 **Still open in this phase:** Piece B at the end of section 6 - the folder history read side with its view - which has
@@ -163,7 +172,7 @@ not started; the browser half of the recycle bin, since its backend half is buil
 offers a restore. The permissions piece, row 9 of the order in section 6, is committed and running end to end - its
 role-arrival half, its gate, its frontend refusal dialog and the guard ruling that replaced the bounce; what is left of
 it is the escape-hatch decision item 19 names, and the realm export file you skipped for now. The logout affordance of
-2026-10-26 is committed and waits only for your closing word and for the two browser readings named in this section.
+2026-10-25 is committed and waits only for your closing word and for the two browser readings named in this section.
 The history chain piece is closed on your
 word of 2026-10-25, and the purge question is ruled - only soft delete, nothing physically removed for now. The rules and
 commands in sections 3 and 4 apply to all of it.
@@ -181,11 +190,12 @@ done and tested is described in a working document: git is the record, the docum
 
 ```
 Read docs/P5-PLAN.md, sections 0 to 3. Work on branch p5/data-api-correctness.
-Ask me, alone and never answered by you, only what item 19 of section 2 still lists as mine: who undoes a wrong role
-rule, and whether refusing the service account out of the shape and smoke scripts counts as locking me out too. Ask
-nothing already answered: the guard bounce is answered "(a)" and built, the realm export file under setup/ is skipped
-for now, the history chain piece is closed, item 18 is answered, and the role, the 403, the sentence and the dialog
-shape are ruled.
+Ask me, alone and never answered by you, only what item 19 of section 2 still lists as mine: whether refusing the
+service account of the notenode_backend client out of the shape and smoke scripts counts as locking me out too. Ask
+nothing already answered: the guard bounce is answered "(a)" and built, the first lever of the escape hatch is answered
+(a Keycloak role grant or removal in the console, pulled first), the realm export file under setup/ is skipped for now,
+the history chain piece is closed, item 18 is answered, and the role, the 403, the sentence and the dialog shape are
+ruled.
 Nothing is in flight on this branch and the tree typechecks; the only readings left here are mine to take, not yours,
 and section 0 names them. Read them before offering anything.
 First read what is listening on 8085 and the rest of the stack before trusting any number. No backend file changed
@@ -353,19 +363,23 @@ leftovers of a ruling you gave on 2026-10-25. Anything new that needs a word fro
       export from the console, or your admin credentials placed where they are never printed - and who keeps it in step.
       Named, not answered. Nothing has been written there: `setup/` still holds `docker/`, `dumps/`, `sql/` and
       `README.md`, and the archives in `setup/dumps/` are never moved, renamed or deleted by me.
-    * The escape hatch, still open, and restated because the first asking was not clear enough. The gate is one line of
-      this application's code asking for one authority string, and the role itself lives only inside Keycloak. Three
-      levers can undo a wrong role rule, and none of them is mine to pull on my own reading: (1) a Keycloak role grant
-      or removal in the admin console, which is your work and has never been mine; (2) a change to the rule in this
-      application's code, which needs your word to build and your word to rebuild and restart; (3) a git revert of the
-      commit that carries the rule, which is yours to ask for. What the question is really about is who pulls the right
-      lever when the rule turns out to be wrong - for a browser sign-in that should have been allowed, for an account
-      you use, or for this: the shape and smoke scripts sign in as the service account of the `notenode_backend` client,
-      which today holds `default-roles-notenode` and so keeps answering 200. If that identity ever stops holding the
-      role, or if a rule keyed on a role nobody holds went in, the harness that proves this application's answers would
-      itself be refused by the thing under test - every address except `/login/**` answered 403 - and the readings this
-      phase depends on could not be taken. Whether that counts as locking you out too, and which lever you would pull
-      first, is your call.
+    * ANSWERED on 2026-10-25, your words "Lever first, keycloak role grant or removal". The escape-hatch question -
+      who pulls which lever when the role rule turns out to be wrong - has its lever half answered, and that binds
+      what follows. When a sign-in that should have been allowed is refused, or an account you use is refused, the
+      first lever is (1): a Keycloak role grant or removal in the admin console, which is your work, has always been
+      your work and has never been mine. The other two levers keep the shape they had - (2) a change to the rule in
+      this application's code, which needs your word to build and your word to rebuild and restart, and (3) a git
+      revert of the commit that carries the rule, which is yours to ask for - and neither is what I reach for first, so
+      a wrong role rule does not send me to the gate's code or to a revert before you have touched the console. The
+      gate stays exactly as it runs today: this ruling builds nothing and changes no line of the application.
+    * STILL YOURS, and it is the last open piece of item 19: whether refusing the service account out of the shape and
+      smoke scripts counts as locking you out too. What it is about, measured on the live stack on 2026-10-25 and read
+      again since: those scripts sign in as the service account of the `notenode_backend` client, which holds
+      `default-roles-notenode` and so is answered 200 today; if that identity ever stops holding the role, or if a rule
+      keyed on a role nobody holds went in, the harness that proves this application's answers would itself be refused
+      by the thing under test - every address except `/login/**` answered 403 - and the readings this phase depends on
+      could not be taken. Nothing here is answered, and nothing is built for it: the scripts keep signing in the way
+      they sign in today, and that account keeps the role it holds today, until you say otherwise.
 
     * The frontend half of the refusal, your word of 2026-10-25: the SPA must answer it in some way. Read from the code
       as it stood that day, the SPA answered a failed request in two ways and neither fitted a refusal. `src/api/client.ts` carries no
@@ -589,7 +603,9 @@ one was added out of order, on your own instruction).
 soft delete, nothing physically removed for now |
 | 7 | **Attachments belong to notes** (`P5.11`) | a table recording which attachment belongs to which note | a new table |
 | 8 | **Restore an old version** (`P5.4`) | bring back a saved version of a note, and record who changed it | a new table, two new columns, a restart |
-| 9 | **Permissions** (`P5.2`) | refuse requests from callers who are not allowed to make them | OPENED on your word of 2026-10-25: one gate on every address except `/login/**`, keyed on the realm role `default-roles-notenode`, 403 with "Not authorized", and the refused caller answered by an error dialog with a log-out button and a log-in-again button. The role half, the gate, that dialog and the guard ruling that replaced the login bounce for a refused caller are committed and running; what is left of this row is the escape-hatch question item 19 in section 2 still lists as yours, and the realm export file you skipped for now |
+| 9 | **Permissions** (`P5.2`) | refuse requests from callers who are not allowed to make them | OPENED on your word of 2026-10-25: one gate on every address except `/login/**`, keyed on the realm role `default-roles-notenode`, 403 with "Not authorized", and the refused caller answered by an error dialog with a log-out button and a log-in-again button. The role half, the gate, that dialog and the guard ruling that replaced the login bounce for a refused caller are committed and running; what is left of this row is the escape-hatch question item 19 in section 2 - its lever half answered on your word of 2026-10-25 (a
+Keycloak role grant or removal, pulled first), its service-account half still yours - and the realm export file you
+skipped for now |
 | 10 | **Every user's own data** (`P5.1`) | an owner on every note and folder, and every request filtered by owner | the biggest change in this repo; it waits for the login work planned in the next phase, so it goes last |
 
 **Ruling of 2026-10-25 on the first piece: the history chain covers both tables, and folder history also gets a read
