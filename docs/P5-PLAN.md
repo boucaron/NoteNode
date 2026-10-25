@@ -12,8 +12,9 @@ here is explained here.
 planned, and a fifteenth was added later on your own instruction. Five are finished, and they are not described here
 because the branch history holds them: the dates shown in the note tables, the note-title checks, the upload size and
 file-type limits, protecting the top of the folder tree (added out of order, on your own instruction), and the one
-standard answer for every error, which you closed on 2026-10-25. The history chain piece is written, applied and
-proven, and waits on one ruling - item 21 in section 2 - and on your word to close. Nine have not started. The
+standard answer for every error, which you closed on 2026-10-25. The history chain piece - its history trigger fix
+and its create-identifier refusal - is written, applied, proven live and committed, and waits only on your word to
+close. Nine have not started. The
 section numbers keep a gap: the section that held the error-format work is removed now that the work is closed, so
 the sections run 0, 2, 3, 4, 5, 6, 7.
 
@@ -32,65 +33,21 @@ again is a restart - it needs your word first, and a logged-in session cookie di
 **The saved shape pair to compare against.** A shape pair is a saved text file holding, for a fixed list of addresses,
 the status code, the length of the answer body and a hash of that body with its timestamps replaced. Your ruling of
 2026-10-25 is that a comparison starts from a fresh pair, not from an older saved one. The pair the next comparison
-starts from is `docs/baseline/auth-shapes-20261025-p5.13proof.txt` (what a logged-in request answers) and
-`docs/baseline/smoke-20261025-p5.13proof-anonymous.txt` (what the same addresses answer with no login), both taken
-from the live backend after the history chain work. The three read-only reference numbers inside them - 611 bytes
-with hash `24c27c4a4a2e5aec` for the folder list under node `c0b38e2c-b7fb-49f9-a55d-68e876a00d2a`, 963 bytes with
-`3333fe863490ae5d` for the history of note `dba2c8c7-367e-4f2e-89e0-5cadc7988825`, and 970 bytes with
-`9f4bc70fca0b73d0` for `/notenodes/active` - are read, never written, and must not move.
+starts from is `docs/baseline/auth-shapes-20261025-p5.21proof.txt` (what a logged-in request answers) and
+`docs/baseline/smoke-20261025-p5.21proof-anonymous.txt` (what the same addresses answer with no login), both taken
+from the live backend after the create-identifier refusal was deployed. The three read-only reference numbers inside
+them - 611 bytes with hash `24c27c4a4a2e5aec` for the folder list under node
+`c0b38e2c-b7fb-49f9-a55d-68e876a00d2a`, 963 bytes with `3333fe863490ae5d` for the history of note
+`dba2c8c7-367e-4f2e-89e0-5cadc7988825`, and 970 bytes with `9f4bc70fca0b73d0` for `/notenodes/active` - are read,
+never written, and must not move.
 
 **What is left of the history chain piece.** Only you close a piece, and this one is not closed. What is left, in order:
 
-* The create-identifier refusal: ruled, measured and written, but not finished - the block below says exactly where it
-  stands and what is left to do on it.
+* Your word that closes the history chain piece. Its trigger fix, its create-identifier refusal, their tests, their
+  live proof and their shape pair are in the branch history; closing a piece is yours alone.
 * Piece B at the end of section 6: reading the folder history through the application and showing it. There is no
   folder-history address in the application today, which is why the folder side of the chain can only be read out of
   the database.
-
-**Work in hand, not committed, 2026-10-25: the create-identifier refusal.** Your ruling is the narrow reading - item 21
-answered A. A body naming an identifier the database does not have is refused with 400 in the shared error format and
-nothing is written; a body naming an identifier the database HAS is still written through as an update; a body naming no
-identifier is still an insert. The narrow reading is what keeps this app working, and it was measured on the live
-backend before any code was written, not assumed: the editor's Save button builds its body in
-`src/features/editor/useMarkdownEditor.ts` with the note's own identifier and posts it to `POST /notes`, and that
-request answered 200 with the row updated. A made-up identifier answered 500 in the old shape
-`{"timestamp":...,"status":500,"error":"Internal Server Error","path":"/notes"}`. `POST /notenodes` carrying an existing
-folder identifier answered 200 and renamed that folder, though no browser path does that today - the app renames a folder
-through `PATCH /notenodes/{id}/rename` and a note through `PATCH /notes/{id}/rename`.
-
-*Written, uncommitted, not compiled, not tested, not deployed:* the new file
-`backend/src/main/java/com/notenode/backend/exception/UnknownIdentifierException.java`; a guard at the front of
-`NoteService.saveNote` and of `NoteNodeService.insertNoteNode` that asks `existsById` before writing and refuses with
-the sentence "A create must not name an identifier the database does not have: no note with ID ..." and the folder twin
-of it; a handler in `backend/src/main/java/com/notenode/backend/web/ApiProblemAdvice.java` answering that exception as
-400 in this application's one error shape; new rows in `NoteServiceTest` (three), `NoteNodeServiceTest` (three) and
-`NoteNodeControllerTest` (one), plus three existing rows in `NoteServiceTest` re-pointed because the guard now asks
-first, and one comment corrected in `NoteNodeControllerTest`.
-
-*Left to do on it, in order:* (1) the note-side controller row in `NoteControllerTest` - a mocked service that throws
-this exception must answer 400, `application/problem+json`, `title` "Bad Request", `instance` `/notes` and the refusing
-sentence in `detail` - and the stale comment on `NoteControllerTest:275`, which still says a client-supplied identifier
-is carried through, corrected the way the folder-side one was; (2) `export JAVA_HOME="/c/Program Files/Eclipse
-Adoptium/jdk-17.0.14.7-hotspot"` then `cd backend && ./mvnw -q -DskipTests test-compile && ./mvnw -o test`, offline,
-never `clean`, and re-point any older row the new guard breaks; (3) rebuild and restart 8085 on your word, then prove it
-live: a made-up identifier answers 400 with that sentence, a null identifier still answers 200, and a POST carrying the
-new row's own identifier still answers 200 as an update; scratch rows created and removed again, never the note
-`dba2c8c7-367e-4f2e-89e0-5cadc7988825` or the node `c0b38e2c-b7fb-49f9-a55d-68e876a00d2a`; (4) re-take the shape pair and
-compare it with `docs/baseline/auth-shapes-20261025-p5.21pre.txt` and `docs/baseline/smoke-20261025-p5.21pre-anonymous.txt`
-- a good comparison ends exit 1 with exactly one difference, the header line; (5) the five frontend checks from
-`frontend/notenode-app`, exits read directly; (6) commit, then this piece waits only on your word to close.
-
-**Readings taken on 2026-10-25 while that work was in hand, so nobody re-takes them.** The live tables were left as they
-were found: 10 notes, 6 folders, no scratch row anywhere, and the three pinned numbers unmoved - `/notenodes/active` 970
-bytes `9f4bc70fca0b73d0`, the note list under node `c0b38e2c-b7fb-49f9-a55d-68e876a00d2a` 611 bytes `24c27c4a4a2e5aec`,
-the history of note `dba2c8c7-367e-4f2e-89e0-5cadc7988825` 963 bytes `3333fe863490ae5d`. History grew, as history does when rows are
-written and removed: 52 note-history rows (was 47) and 13 folder-history rows (was 8). A scratch note created, edited
-once and deleted left `INSERT -> UPDATE -> DELETE` with two links and exactly one unchained row, the newest - the applied
-chain fix holding, seen live. `jq -Sc '.[]'` crashes this box, like `jq -c '.[]'`. A helper that fires the same request
-twice writes the row twice: measuring a status and a content type in two calls created a second pair of scratch rows that
-had to be deleted as well - one call, and read the status, the type and the body from that call. A Keycloak login token
-lives minutes: a request made with a token about 45 minutes old answered 401 with 0 bytes, which was the token and not
-the request.
 
 **Scratch: cleaned on your word, 2026-10-25.** This work's hand-made scratch is gone: 103 entries out of
 `C:/msys64/tmp` - the proof scripts and the folder of answers they read back, the upload probe files (the largest was
@@ -127,7 +84,9 @@ in `C:/Program Files/PostgreSQL/16/bin` rather than in the shell's path. Run `ps
 without it a rejected or missing password turns into an interactive prompt and the call hangs forever. Reading
 `pg_proc.prosrc`, the text the database stores for a function body, works as the application's own role, which is how
 the six history trigger bodies were compared with the files that write them without touching the database. A request
-helper that forgets the verb sends a delete as a get, and this application answers 405 with no body written.
+helper that forgets the verb sends a delete as a get, and this application answers 405 with no body written. A
+helper that fires the same request twice writes the row twice: read the status, the content type and the body from
+one call. `jq -Sc '.[]'` crashes this box exactly like `jq -c '.[]'` does.
 
 **Rulings taken on 2026-10-25, binding on what follows.** The two sentences of the error work are kept as written: a
 failed download starts "Download failed: " and a storage failure answers 500. The shared error format piece is CLOSED.
@@ -148,9 +107,9 @@ Permissions row of the table in section 6; how long trashed things stay before t
 Recycle bin row of that table; what happens to the history rows that name a folder as their parent when that folder is
 deleted, at the end of section 5.
 
-**Still open in this phase:** the create-identifier refusal, written but not finished, as the block above says; then the
-two pieces named at the end of section 6 - the history chain fix, waiting on your word to close, and the folder history
-read side with its view, which has not started. The rules and commands in sections 3 and 4 apply to all of it.
+**Still open in this phase:** the history chain piece, whose code, tests, deployment, live proof and shape pair are
+committed and which now waits only on your word to close; then Piece B at the end of section 6 - the folder history read
+side with its view - which has not started. The rules and commands in sections 3 and 4 apply to all of it.
 
 **Still open in the document cleanup:** `docs/MASTER_PLAN.md` (88 KB), `docs/PHASE_RECORDS.md` (91 KB),
 `docs/P4-PLAN.md` (151 KB, every step in it is finished), `docs/HANDOFF.md` (171 KB). Same treatment: finished work
@@ -165,13 +124,12 @@ done and tested is described in a working document: git is the record, the docum
 
 ```
 Read docs/P5-PLAN.md, sections 0 to 3. Work on branch p5/data-api-correctness.
-Finish the work in hand named in section 0: the create-identifier refusal. Its code is written and uncommitted. Write
-the one missing test row, compile and test offline (JAVA_HOME set, ./mvnw -o test, never clean), then rebuild and
-restart 8085 - your word is already given for this piece - prove it live with scratch rows you create and remove
-again, re-take the shape pair and compare it with the p5.21pre pair, run the five frontend checks with each exit read
-directly, and commit. Nothing else, no side job.
+Ask me for the word that closes the history chain piece. Its trigger fix and its create-identifier refusal are
+committed, built, deployed and proven live, so closing it needs no build and no restart - only my word. Nothing else,
+no side job. If I then open the folder history read side (Piece B in section 6), say so before any restart: new backend
+code means a rebuild and a restart, and a restart is my word alone.
 First read what is listening on 8085 and the rest of the stack before trusting any number. Never restart the backend
-for any other piece without my word.
+without my word.
 Ask me only if the work opens a real question: it gets a number in section 2, I am asked alone, and you never answer it.
 No deletions of what you did not create, no installs, no tags, no pushing, no browser work, never port 8080.
 Write plainly and self-contained: no shorthand, no codes that need another file, terms explained where used.
@@ -379,30 +337,22 @@ proved on the real running stack.
   `NoteController#getAllActiveNodes`. In fact it is `NoteNodeController#getActiveNoteNodes`
   (`NoteNodeController.java:59-61`), which calls `noteNodeService.getAllActiveNodesSortedByCreateDate()`.
 * **`MinioService.fileExists`** has no callers.
-* **A create that names an identifier the database does not have is refused with 500, in the old error shape, and
-  writes nothing.** `POST /notenodes` and `POST /notes` copy the identifier carried in the body straight onto the
-  entity, and the write call updates an entity that already carries an identifier instead of inserting one: the
-  framework looks for a row with that identifier, finds none, and raises "Row was already updated or deleted by
-  another transaction", which this app's error class knows nothing about - so the answer falls through to the shape
-  kept for failures it does not know about: `timestamp`, `status`, `error` and `path`, with no title and no detail.
-  Measured on 2026-10-25, nine times in all: eight refusals in the first attempt at the chain proof, and one sent
-  on purpose today as the comparison, the same body answered 500 with an identifier made up by the script and 200
-  with the identifier left null. The browser never produces this request: the new-note dialog
+* **A row that was deleted cannot be written back through the application with the identifier it used to have.**
+  The create paths `POST /notes` and `POST /notenodes` now refuse a body that names an identifier the database does
+  not have, and putting a deleted row back by posting it with its old identifier is exactly such a body. The
+  recycle-bin restore (order 6 in section 6) and the restore-an-old-version piece (order 8) both need a route that
+  writes a row back under an identifier that already has history rows behind it, and that route does not exist yet;
+  until it is designed, those two restores cannot be built on the create paths. Nothing shipped depends on the
+  refusal: no browser path posts a create carrying an identifier - the new-note dialog
   (`src/features/note/useNoteNewAndDeleteDialogs.ts:87`) and the new-folder dialog
   (`src/features/node/useNewNodeDialog.ts:76`) both send the identifier as null, and the row that gets written then
-  carries the identifier the write path supplied. The same merge-instead-of-insert behaviour is why a note that was
-  deleted cannot be written back with its own identifier through the application: it is refused, and the history
-  chain proof had to write that row straight into the table instead. Ruled on 2026-10-25: such a create is refused
-  with 400 in the shared error format, saying the request must not name an identifier. That refusal is written but not
-  finished, and where it stands and what is left on it are written at the top of section 0. The write-back path stays
-  unfixed: the recycle-bin restore and the restore-an-old-version piece in
-  section 6 both need a way to write a row back under an identifier that already has history, and with this ruling
-  that route cannot be a create naming an identifier.
+  carries the identifier the write path supplied.
 * **A folder that any folder-history row names as its parent cannot be deleted.** `notenode_history.parent_id` is a
   foreign key to `notenode(id)` with nothing attached to it for the delete case, and every history row keeps the
   parent the folder had at the moment the row was written. Read on 2026-10-25 and read again the same evening: the root
-  `c0b38e2c-b7fb-49f9-a55d-68e876a00d2a` is named by 10 history rows - it was 5, and the count grew because the scratch
-  folders the create-identifier proof wrote left their history behind, which is what history does - and
+  `c0b38e2c-b7fb-49f9-a55d-68e876a00d2a` is named by 13 history rows - it was 5 before any proof scratch was
+  written, and every scratch folder created, changed and then removed under it leaves three history rows behind,
+  which is what history does - and
   `46e2e155-c5c5-4945-9323-e2334c144ecd`
   (the folder named P4WALK) by 1, so deleting P4WALK is refused - measured at 14:02:19 in `logs/backend.log`, where
   the refusal answered 500 carrying the database sentence "update or delete on table \"notenode\" violates foreign key
@@ -442,7 +392,9 @@ side and a view.** It closes as two pieces, in this order.
   nothing else, ties broken by the row identifier, which the file names as arbitrary; for the first history row of an
   item the pick finds nothing and touches nothing. A mocked test cannot run a trigger, so proof means running the
   file and reading the rows afterwards, and until Piece B gives the application a folder-history address the folder
-  side can only be read out of the database. What still needs your word is the word that closes the piece.
+  side can only be read out of the database. What still needs your word is the word that closes the piece - the
+  refusal of a create that names an identifier the database does not have is built and proven live and belongs to
+  this same piece.
 * **Piece B - read the folder history and show it.** A new address `GET /notenodesHistory/{nodeId}`, answering a list
   newest first with id, node id, name, parent id, date, active flag, operation and link: the folder twin of the note
   history address, an unknown id answering an empty list as the note history address does, failures in the one shared
