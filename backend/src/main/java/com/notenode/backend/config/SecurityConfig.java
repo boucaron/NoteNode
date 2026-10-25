@@ -53,7 +53,14 @@ public class SecurityConfig {
             .anyRequest().authenticated()
         )
         // OAuth2 Login
-        .oauth2Login(Customizer.withDefaults())
+        // 2026-10-25: the shipped default is replaced by RoleCarryingOidcUserService, which adds the Keycloak role
+        // names written in the ID token to the authorities the framework already grants (it already grants only the
+        // constant OIDC_USER - measured with javap over spring-security-oauth2-core-7.1.1.jar). This adds roles; it
+        // refuses nothing. See that class for the measurements. The hook is measured too: this version carries no
+        // oidcUserService on the login configurer itself (javap over spring-security-config-7.1.1.jar, class
+        // OAuth2LoginConfigurer, answers no such method and fails the first take), it carries userInfoEndpoint, and
+        // UserInfoEndpointConfig is where oidcUserService lives.
+        .oauth2Login(oauth2 -> oauth2.userInfoEndpoint(userInfo -> userInfo.oidcUserService(new RoleCarryingOidcUserService())))
         // OAuth2 Resource Server
         // .oauth2ResourceServer(oauth2 -> oauth2.jwt(Customizer.withDefaults()))                      
         .oauth2ResourceServer(oauth2 -> oauth2
