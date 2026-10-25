@@ -245,6 +245,15 @@ leftovers of a ruling you gave on 2026-10-25. Anything new that needs a word fro
       `http://localhost:8081/realms/notenode/.well-known/openid-configuration` answers 200 and names no role;
       `http://localhost:8081/realms/notenode/login` answers 404 on this Keycloak build, so whether self-registration
       is open is not something I measured.
+    * The role name you give is `default-roles-notenode`, corrected in the same turn from `default-roles-nodenode`, and
+      it is the name that appears in a live token: this realm is `notenode`, and a plain text search of the decoded
+      claims for `nodenode` returns nothing. On the only live identity I can read without your admin credentials, the
+      realm role names are `offline_access`, `uma_authorization` and `default-roles-notenode`; the first two are
+      Keycloak's own built-in names. Asking `http://localhost:8081/admin/realms/notenode/roles` without credentials
+      answers 401, so this realm's full role list is not something I can read, and whether `default-roles-notenode`
+      sits on every account here is not measured either - Keycloak's own behaviour is to add a realm's default role to
+      each account of that realm, and a permission rule keyed on a role every account holds separates nothing: the
+      machine identity the shape and smoke scripts use carries it today.
 
     What I need from you, each one a fact or a decision I do not supply:
 
