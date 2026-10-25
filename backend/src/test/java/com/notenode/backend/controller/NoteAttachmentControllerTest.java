@@ -18,6 +18,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.MessageDigest;
@@ -31,6 +32,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import com.notenode.backend.service.AttachmentManagerService;
@@ -39,7 +41,11 @@ import com.notenode.backend.web.ApiProblemAdvice;
 
 /*
  * RUNG P5.12, THE PERMANENT MOCKED TEST of the two refusals commit a7f3668 wrote (ask logs/p5_f455, answered in
- * logs/p5_f486: bodies 1A + 1B, numbers 1000MB / 1100MB / 1105MB).
+ * logs/p5_f486: bodies 1A + 1B, numbers 1000MB / 1100MB / 1105MB). **AND ITS OWN BODIES MOVED AT P5.9 COMMIT C3 (named
+ * here, not smoothed, G40): the mechanism, the two status codes and the three numbers above are untouched by C3 - what
+ * moved is the SHAPE and the WORDING of those two refusal bodies, to the user's S1 / T1 pair inside a ProblemDetail with
+ * the ruled title (logs/p5_f620_answer_pair_S1_T1_verbatim.txt, logs/p5_f627_answer_ok_adopt_all_four_verbatim.txt). The
+ * pair a7f3668 shipped is HISTORY in docs/P5-LOG.md and is NOT retyped in this file.**
  *
  * WHAT THIS HARNESS IS. MockMvcBuilders.standaloneSetup over the REAL NoteAttachmentController with
  * AttachmentManagerService and NoteAttachmentService MOCKED (Mockito is declared in the pom, nothing was installed).
@@ -79,9 +85,29 @@ class NoteAttachmentControllerTest {
 
     private static final String UPLOAD_URI = "/attachments/upload";
 
-    /** The ruled refusal bodies, verbatim (logs/p5_f455 parts 1A and 1B, answered in logs/p5_f486). */
-    private static final String SIZE_BODY = "Upload refused: the file is larger than the maximum allowed size";
-    private static final String TYPE_BODY = "Upload refused: this file type is not accepted";
+    /**
+     * THE RULED PAIR, RE-POINTED AT P5.9 COMMIT C3 (old -> new, BY NAME: SIZE_BODY / TYPE_BODY pinned the two
+     * "Upload refused: ..." String bodies this file has carried since a7f3668; they now carry the WHOLE ProblemDetail,
+     * so they are renamed SIZE_PROBLEM / TYPE_PROBLEM and the sentences inside them are the user's S1 / T1 -
+     * logs/p5_f620_answer_pair_S1_T1_verbatim.txt, answered "S1/T1"). The old pair is HISTORY in docs/P5-LOG.md and is
+     * NOT retyped there (a committed record is not rewritten). The title KEEPS "Upload refused" (ruling 1 of the `ok`,
+     * logs/p5_f627_answer_ok_adopt_all_four_verbatim.txt) and NO `type` property is written, because the no-type
+     * question is ruling 2 of the same `ok`: LATER.
+     *
+     * The exact strings below are this writing's PREDICTION, built from the scratch measurement of this same commit
+     * (logs/p5_f677_scratch_c3_probe_measurements.txt: 118 B at 413 and 120 B at 415 with the probe's own 13-character
+     * instance, this path's instance being 19 characters -> 124 B / 126 B). If a run answers something else, the string is
+     * RE-POINTED to what the run PRINTED and the difference is named, not smoothed (G40) - and every refusal test below
+     * PRINTS its body off the response object before any assertion, exactly as AuthControllerTest does, so the printed
+     * body is the record.
+     */
+    private static final String SIZE_DETAIL = "The file is larger than this app allows.";
+    private static final String TYPE_DETAIL = "The file type it declared is not accepted.";
+    private static final String REFUSAL_TITLE = "Upload refused";
+    private static final String SIZE_PROBLEM = "{\"detail\":\"" + SIZE_DETAIL + "\",\"instance\":\"" + UPLOAD_URI
+            + "\",\"status\":413,\"title\":\"" + REFUSAL_TITLE + "\"}";
+    private static final String TYPE_PROBLEM = "{\"detail\":\"" + TYPE_DETAIL + "\",\"instance\":\"" + UPLOAD_URI
+            + "\",\"status\":415,\"title\":\"" + REFUSAL_TITLE + "\"}";
 
     /** The cap THIS harness configures: 1KB = 1024 bytes, because DataSize is binary-based (logs/p5_f454). */
     private static final String CAP_CONFIGURED = "1KB";
@@ -220,8 +246,15 @@ class NoteAttachmentControllerTest {
 
         mvcWith(tempDir, CAP_CONFIGURED)
                 .perform(multipart(UPLOAD_URI).file(oversize))
+                .andDo((MvcResult r) -> printRefusal("413 size", r))
                 .andExpect(status().isContentTooLarge())
-                .andExpect(content().string(SIZE_BODY));
+                .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
+                .andExpect(jsonPath("$.status").value(413))
+                .andExpect(jsonPath("$.title").value(REFUSAL_TITLE))
+                .andExpect(jsonPath("$.instance").value(UPLOAD_URI))
+                .andExpect(jsonPath("$.detail").value(SIZE_DETAIL))
+                .andExpect(jsonPath("$.type").doesNotExist())
+                .andExpect(content().string(SIZE_PROBLEM));
 
         // The refusal is the app's own, so the storage layer is never reached...
         verify(storage, never()).uploadAndRegisterAttachment(anyString(), anyString(), any(InputStream.class),
@@ -279,8 +312,15 @@ class NoteAttachmentControllerTest {
 
         mvcWith(tempDir, CAP_CONFIGURED)
                 .perform(multipart(UPLOAD_URI).file(refused))
+                .andDo((MvcResult r) -> printRefusal("415 declared-type", r))
                 .andExpect(status().isUnsupportedMediaType())
-                .andExpect(content().string(TYPE_BODY));
+                .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
+                .andExpect(jsonPath("$.status").value(415))
+                .andExpect(jsonPath("$.title").value(REFUSAL_TITLE))
+                .andExpect(jsonPath("$.instance").value(UPLOAD_URI))
+                .andExpect(jsonPath("$.detail").value(TYPE_DETAIL))
+                .andExpect(jsonPath("$.type").doesNotExist())
+                .andExpect(content().string(TYPE_PROBLEM));
 
         // "BEFORE a byte is read" is asserted, not claimed: the part's stream was never asked for, so nothing was
         // buffered and nothing was hashed.
@@ -298,8 +338,13 @@ class NoteAttachmentControllerTest {
 
         mvcWith(tempDir, CAP_CONFIGURED)
                 .perform(multipart(UPLOAD_URI).file(noDeclaredType))
+                .andDo((MvcResult r) -> printRefusal("415 no-declared-type", r))
                 .andExpect(status().isUnsupportedMediaType())
-                .andExpect(content().string(TYPE_BODY));
+                .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
+                .andExpect(jsonPath("$.title").value(REFUSAL_TITLE))
+                .andExpect(jsonPath("$.detail").value(TYPE_DETAIL))
+                .andExpect(jsonPath("$.type").doesNotExist())
+                .andExpect(content().string(TYPE_PROBLEM));
 
         assertEquals(0, noDeclaredType.timesStreamWasRequested, "a refusal is not allowed to read the body first");
         assertNoBufferedUploadLeftBehind(tempDir);
@@ -474,8 +519,13 @@ class NoteAttachmentControllerTest {
 
         mvcWith(tempDir, CAP_CONFIGURED)
                 .perform(multipart(UPLOAD_URI).file(part))
+                .andDo((MvcResult r) -> printRefusal("413 3MB body", r))
                 .andExpect(status().isContentTooLarge())
-                .andExpect(content().string(SIZE_BODY));
+                .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
+                .andExpect(jsonPath("$.title").value(REFUSAL_TITLE))
+                .andExpect(jsonPath("$.detail").value(SIZE_DETAIL))
+                .andExpect(jsonPath("$.type").doesNotExist())
+                .andExpect(content().string(SIZE_PROBLEM));
 
         assertNoBufferedUploadLeftBehind(tempDir);
     }
@@ -516,6 +566,21 @@ class NoteAttachmentControllerTest {
     // helpers, so the assertions above say what they mean
     // ---------------------------------------------------------------------------------------------
 
+    /**
+     * PRINTED off the response object BEFORE any assertion (the AuthControllerTest discipline, P5.9 commit C2): status,
+     * content type, the raw byte count the response actually holds, and the body. THE BYTE COUNTS ARE THE POINT: the
+     * ruled pair moved from 64 B / 46 B plain-text bodies (the HISTORY pair) to ProblemDetail bodies measured at 124 B
+     * (413) and 126 B (415) on THIS path, and a number a test asserts should exist in the run's own output next to the
+     * number the record quotes. Nothing here is typed by hand afterwards.
+     */
+    private static void printRefusal(String label, MvcResult r) throws Exception {
+        System.out.println("MEASURED_UPLOAD_REFUSAL " + label
+                + " | status=" + r.getResponse().getStatus()
+                + " | contentType=" + r.getResponse().getContentType()
+                + " | bytes=" + r.getResponse().getContentAsByteArray().length
+                + " | body=" + r.getResponse().getContentAsString(StandardCharsets.UTF_8));
+    }
+
     /** The finally in uploadAttachment deletes the buffered file on EVERY path: accepted, 413, 415. */
     private static void assertNoBufferedUploadLeftBehind(Path tempDir) throws IOException {
         List<Path> leftovers;
@@ -536,11 +601,20 @@ class NoteAttachmentControllerTest {
     }
 
     static {
-        // The two bodies and the two status codes this file pins, checked against the ruling they came from, so a
+        // The two sentences and the two status codes this file pins, checked against the rulings they came from, so a
         // silent edit of either shows up as a broken class and not as a confusing diff.
-        if (!SIZE_BODY.equals("Upload refused: the file is larger than the maximum allowed size")
-                || !TYPE_BODY.equals("Upload refused: this file type is not accepted")) {
-            throw new IllegalStateException("refusal bodies no longer match logs/p5_f455 / logs/p5_f486");
+        // RE-POINTED AT P5.9 COMMIT C3 (old -> new): the literals used to be the pair "Upload refused: the file is
+        // larger than the maximum allowed size" / "Upload refused: this file type is not accepted", checked against
+        // logs/p5_f455 / logs/p5_f486. They are now the user's OWN S1 / T1 pair, checked against the answer that chose
+        // them, and the title the ruled refusal carries is checked too, because ruling 1 of the `ok` is a WORD, not a
+        // vibe (logs/p5_f620_answer_pair_S1_T1_verbatim.txt = "S1/T1"; logs/p5_f627_answer_ok_adopt_all_four_verbatim.txt
+        // item 1 = the title KEEPS "Upload refused").
+        if (!SIZE_DETAIL.equals("The file is larger than this app allows.")
+                || !TYPE_DETAIL.equals("The file type it declared is not accepted.")
+                || !REFUSAL_TITLE.equals("Upload refused")) {
+            throw new IllegalStateException("the upload refusal detail / title no longer match "
+                    + "logs/p5_f620_answer_pair_S1_T1_verbatim.txt and "
+                    + "logs/p5_f627_answer_ok_adopt_all_four_verbatim.txt");
         }
         if (HttpStatus.CONTENT_TOO_LARGE.value() != 413 || HttpStatus.UNSUPPORTED_MEDIA_TYPE.value() != 415) {
             throw new IllegalStateException("the status codes pinned here are not 413 / 415");

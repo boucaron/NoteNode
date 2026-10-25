@@ -13,6 +13,7 @@ import org.springframework.core.io.InputStreamResource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 
 import org.springframework.web.bind.annotation.*;
@@ -29,6 +30,7 @@ import java.security.MessageDigest;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Locale;
+import java.net.URI;
 
 @RestController
 @RequestMapping("/attachments")
@@ -93,19 +95,59 @@ public class NoteAttachmentController {
                     + "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,"
                     + "audio/*,video/*";
 
-    /** The refusal bodies, as ruled (ask logs/p5_f455, parts 1A and 1B). Plain String, ~~like every refusal this
+    /** ~~The refusal bodies, as ruled (ask logs/p5_f455, parts 1A and 1B). Plain String, like every refusal this
      *  backend writes today (the 500 at the end of this method): RFC-9457 ProblemDetail arrives with rung P5.9.~~
-     *  **BEHIND THE FACTS at P5.9 commit C2 and MARKED here, not retyped (G40 / G50): ProblemDetail ARRIVED - the 500 at
-     *  the end of this method is THROWN now and ApiProblemAdvice answers it, and so are the two "Attachment not found"
-     *  404s further down this file. What still stands exactly as written: THESE TWO refusals are still plain String
-     *  bodies, because they are RETURNED and not thrown, and C2 changes nothing on them - their WORDING moves in C3 to
-     *  the ruled S1 / T1 pair (logs/p5_f620_answer_pair_S1_T1_verbatim.txt) with the title ruled in logs/p5_f627.**
-     *  Neither body names the limit or the received size - that is not this backend's to advertise, and mid-stream
-     *  it has no reliable size to quote anyway. */
-    private static final String UPLOAD_REFUSAL_SIZE_BODY =
-            "Upload refused: the file is larger than the maximum allowed size";
-    private static final String UPLOAD_REFUSAL_TYPE_BODY =
-            "Upload refused: this file type is not accepted";
+     *  **RE-TAKEN AT P5.9 COMMIT C3, AND THE OLD WORDING IS KEPT STRUCK THROUGH AND MARKED, NOT RETYPED (G40 / G50):
+     *  ProblemDetail ARRIVED (C1 built the advice, C2 threw the 401 / 404 / 400 / 409 / 500 refusals into it), and these
+     *  two refusals - the only ones on this backend that are RETURNED and not thrown - now carry it too.**
+     *
+     *  WHAT C3 CHANGES AND WHAT IT DOES NOT. The WORDING is the user's own ruling: S1 = "The file is larger than this
+     *  app allows." (40 B) and T1 = "The file type it declared is not accepted." (42 B), answered VERBATIM as
+     *  "S1/T1" in logs/p5_f620_answer_pair_S1_T1_verbatim.txt, and the `title` KEEPS the words "Upload refused"
+     *  (ruling 1 of the `ok` in logs/p5_f627_answer_ok_adopt_all_four_verbatim.txt). The pair this file used to pin -
+     *  "Upload refused: ..." - is HISTORY in docs/P5-LOG.md and is NOT retyped there (a committed record is not
+     *  rewritten). WHAT C3 DOES NOT TOUCH: the two status codes (413 mid-stream on the bytes actually read, 415 on the
+     *  DECLARED type before a byte is read), the ordering rule that Boot's 1100MB / 1105MB stay ABOVE the app's 1000MB
+     *  cap, the no-type question (ruled LATER, logs/p5_f627 item 2), and the `type` property - which is still NOT
+     *  written anywhere on this rung.
+     *
+     *  Neither detail names the limit or the received size - that is not this backend's to advertise, mid-stream it has
+     *  no reliable size to quote anyway, and logs/p5_f634 sec 3a measured the stronger reason: the exception a container
+     *  refusal produces is built with the long argument -1, so no container number is available to put in a sentence. */
+    private static final String UPLOAD_REFUSAL_SIZE_DETAIL =
+            "The file is larger than this app allows.";
+    private static final String UPLOAD_REFUSAL_TYPE_DETAIL =
+            "The file type it declared is not accepted.";
+    /** The ruled title, kept from the front of the old sentences (logs/p5_f627_answer_ok_adopt_all_four_verbatim.txt,
+     *  ruling 1). MEASURED, not assumed: the scratch probe of this commit printed a THROWN ResponseStatusException at
+     *  413 answering title "Content Too Large" - the framework's own reason phrase - and a ProblemDetail carrying this
+     *  title answering "Upload refused" byte for byte (logs/p5_f677_scratch_c3_probe_measurements.txt, variants B and
+     *  A / C). The title travels on the ProblemDetail, so these two refusals stay RETURNED. */
+    private static final String UPLOAD_REFUSAL_TITLE = "Upload refused";
+    /** The refused path, written as the ProblemDetail `instance`. It is THIS class's own mapping, spelled here rather
+     *  than read off a request: WebRequest in 7.0.9 writes no getPath() (C:/msys64/tmp/p5_f657e_webrequest.txt). */
+    private static final String UPLOAD_REFUSAL_PATH = "/attachments/upload";
+
+    /**
+     * THE ONE FACTORY THAT WRITES BOTH UPLOAD REFUSALS, measured into shape by this commit's scratch probe
+     * (logs/p5_f677_scratch_c3_probe_measurements.txt, variants A / C / D / H / I of
+     * logs/p5_f676b_gate6_c3_scratchprobe_take2.txt): a ProblemDetail RETURNED from a handler - with NO contentType set
+     * anywhere on the response - answers application/problem+json with the ruled status, the ruled title and no `type`
+     * property (118 B at 413 and 120 B at 415 on the probe's own paths). So no contentType line is added here: the
+     * framework picks the media type on its own, measured as variant H.
+     *
+     * WHY A FACTORY AND NOT A SHARED CONSTANT: org.springframework.http.ProblemDetail is MUTABLE - javap over spring-web
+     * 7.0.9 shows public void setTitle / setDetail / setInstance / setStatus (C:/msys64/tmp/p5_f675b_javap_problemdetail
+     * .txt, javap exit 0) - and one instance shared by every refusal answer on a multi-threaded dispatcher is a hazard
+     * this writing will not create to save three lines. The STRINGS are constants; the ProblemDetail is built per refusal.
+     * It writes NO `type`, because the no-type question is ruled LATER.
+     */
+    private static ProblemDetail uploadRefusalProblem(HttpStatus status, String detail) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, detail);
+        problem.setTitle(UPLOAD_REFUSAL_TITLE);
+        problem.setInstance(URI.create(UPLOAD_REFUSAL_PATH));
+        return problem;
+    }
 
     private static final Logger logger = LoggerFactory.getLogger(NoteAttachmentController.class);
 
@@ -132,7 +174,11 @@ public class NoteAttachmentController {
         // (this backend enforces what the client says it sent; it does not guess).
         String declaredContentType = file.getContentType();
         if (!isDeclaredTypeAccepted(declaredContentType)) {
-            return ResponseEntity.status(HttpStatus.UNSUPPORTED_MEDIA_TYPE).body(UPLOAD_REFUSAL_TYPE_BODY);
+            // P5.9 commit C3: the SHAPE and the WORDING both move, the MECHANISM does not - still RETURNED, still
+            // decided on the DECLARED type before a byte is read. Measured: a returned ProblemDetail needs no contentType
+            // line (probe variant H). 415 and the ruled title "Upload refused" are pinned by this file's type tests.
+            return ResponseEntity.status(HttpStatus.UNSUPPORTED_MEDIA_TYPE)
+                    .body(uploadRefusalProblem(HttpStatus.UNSUPPORTED_MEDIA_TYPE, UPLOAD_REFUSAL_TYPE_DETAIL));
         }
 
         Path tempFile = null;
@@ -163,7 +209,12 @@ public class NoteAttachmentController {
                     // the finally below still removes the buffered file.
                     bytesBuffered += bytesRead;
                     if (bytesBuffered > maxUploadBytes) {
-                        return ResponseEntity.status(HttpStatus.CONTENT_TOO_LARGE).body(UPLOAD_REFUSAL_SIZE_BODY);
+                        // P5.9 commit C3: the same fold as the type refusal above - RETURNED, not thrown, mid-stream on
+                        // the bytes ACTUALLY READ, with the ruled S1 sentence in `detail` and the ruled title on the
+                        // ProblemDetail itself (a THROWN ResponseStatusException would have answered title
+                        // "Content Too Large": probe variant B, 121 B against variant A's 118 B).
+                        return ResponseEntity.status(HttpStatus.CONTENT_TOO_LARGE)
+                                .body(uploadRefusalProblem(HttpStatus.CONTENT_TOO_LARGE, UPLOAD_REFUSAL_SIZE_DETAIL));
                     }
                     digest.update(buffer, 0, bytesRead);
                     out.write(buffer, 0, bytesRead);
