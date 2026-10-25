@@ -77,3 +77,30 @@ export function closePermissionRefusal(): void {
   permissionRefusalVisible.value = false;
   permissionRefusalDetail.value = '';
 }
+
+/**
+ * The same question, asked of a CAUGHT error instead of of an answer, for the one caller that must decide before it
+ * shows anything: the router guard (`src/router/index.ts`), which has to know whether this failure is the refusal
+ * (stay in the app and let the dialog speak) or an ordinary auth failure (keep bouncing to the login path).
+ *
+ * WHY IT READS THE SHAPE INSTEAD OF THE FLAG. The interceptor already raised the flag by the time any `catch` runs,
+ * and reading `permissionRefusalVisible` would be one line shorter - but it would also let an unrelated refusal from
+ * a different, in-flight request answer this question for the guard. The guard is handed the error its own call
+ * failed on, so this reads the answer out of THAT error. Why it is written against plain structure and not the
+ * request library's error class: the axios gate (gotcha G36 / G54) counts which files under `src` reach axios, and
+ * the router is not one of them - `src/api/client.test.ts` pins the router as the only file outside `src/api` that
+ * reaches the shared client, and it reaches the client, not axios.
+ */
+export function isPermissionRefusalError(error: unknown): boolean {
+  if (typeof error !== 'object' || error === null) {
+    return false;
+  }
+
+  const response = (error as { response?: unknown }).response;
+  if (typeof response !== 'object' || response === null) {
+    return false;
+  }
+
+  const { status, data } = response as { status?: unknown; data?: unknown };
+  return isPermissionRefusal(status, data);
+}

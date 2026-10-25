@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router';
 import { apiClient } from '../api/client';
+import { isPermissionRefusalError } from '../api/permissionRefusal';
 
 import Home from '../views/Home.vue';
 import BrowseView from '../views/BrowseView.vue';
@@ -73,6 +74,26 @@ router.beforeEach(async (to, _from, next) => {
     await apiClient.get('/check-auth');
     return next();
   } catch (err) {
+    // RULING OF 2026-10-25, your answer to the open question in docs/P5-PLAN.md item 19, your word "(a)": the guard
+    // does NOT bounce the permission gate's refusal any more. The refusal was measured live on this stack - a browser
+    // navigation to `${BACKEND_URL}/check-auth?redirect=...` for a session that is signed in and holds no role is
+    // answered 403 by `NotAuthorizedAccessDeniedHandler`, and the backend's own log read it as "Permission gate refused
+    // /check-auth with 403" - so the bounce ended on the backend's JSON body, one hop short of the app, and the dialog
+    // ruled for that refusal could never be seen. Staying inside the app is what makes the dialog the answer.
+    //
+    // Why '/' and not `next(false)`: '/' is a public route (no `requiresAuth`, so this guard is never asked about it
+    // again and nothing loops), it renders the Welcome page, and the refusal dialog renders over it. `next(false)`
+    // aborts the navigation, which on a first navigation renders no page at all - a blank screen is not an answer
+    // either. Sending the refused caller somewhere else inside the app is this writing's choice INSIDE your ruling
+    // and one word from you moves it.
+    //
+    // Everything else keeps the behaviour it has always had: an anonymous caller, an expired session, a 401, a network
+    // failure - all of those still go to the login path below, because for them a login is the sensible next step.
+    if (isPermissionRefusalError(err)) {
+      console.warn('Permission gate refusal - staying in the app and showing the refusal dialog', err);
+      return next('/');
+    }
+
     console.error('Auth error — redirect to login', err);
     sessionStore.redirectToLogin(window.location.href);
   }

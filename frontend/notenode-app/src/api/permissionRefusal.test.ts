@@ -4,6 +4,7 @@ import {
   PERMISSION_REFUSAL_DETAIL,
   closePermissionRefusal,
   isPermissionRefusal,
+  isPermissionRefusalError,
   openPermissionRefusalFor,
   permissionRefusalDetail,
   permissionRefusalVisible,
@@ -103,6 +104,48 @@ describe('openPermissionRefusalFor - writes the two flags, or writes nothing', (
 
     expect(permissionRefusalVisible.value).toBe(false);
     expect(permissionRefusalDetail.value).toBe('');
+  });
+});
+
+describe('isPermissionRefusalError - the same question, asked of a caught error', () => {
+  /* The guard in src/router/index.ts is what calls this, and it calls it on whatever its own call threw. The shapes
+   * below are the ones an axios rejection actually carries (an error with a `response` holding `status` and `data`) and
+   * the ones it does not (a plain Error from a failed connection, an object with no response, an error whose response
+   * is a 401 or a 403 saying something else). Written as plain objects: this module reads structure, not the request
+   * library's class, and the axios gate (G36 / G54) is why. */
+  const shaped = (status: number, data: unknown) => ({
+    isAxiosError: true,
+    response: { status, data, headers: {}, config: {} },
+  });
+
+  it('says yes to a caught refusal, the body the gate was measured answering', () => {
+    expect(
+      isPermissionRefusalError(
+        shaped(403, { detail: 'Not authorized', instance: '/check-auth', status: 403, title: 'Forbidden' }),
+      ),
+    ).toBe(true);
+  });
+
+  it('says no to every other failed answer', () => {
+    expect(isPermissionRefusalError(shaped(403, { detail: 'Some other refusal', status: 403 }))).toBe(false);
+    expect(
+      isPermissionRefusalError(
+        shaped(401, {
+          detail: 'User is not authenticated',
+          instance: '/check-auth',
+          status: 401,
+          title: 'Unauthorized',
+        }),
+      ),
+    ).toBe(false);
+    expect(isPermissionRefusalError(shaped(500, { detail: 'A storage failure', status: 500 }))).toBe(false);
+  });
+
+  it('says no to shapes that carry no answer at all, and throws nothing', () => {
+    for (const shape of [undefined, null, 'a string', new Error('no connection'), {}, { response: null }]) {
+      expect(isPermissionRefusalError(shape), JSON.stringify(shape) ?? String(shape)).toBe(false);
+    }
+    expect(isPermissionRefusalError({ response: { status: 403 } })).toBe(false);
   });
 });
 
