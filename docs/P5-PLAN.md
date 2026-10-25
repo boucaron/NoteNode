@@ -129,10 +129,10 @@ schedule, no removal address; if a removal is ever built, the fate of the histor
 parent needs a fresh ruling (your words, 2026-10-25).
 
 **Questions still needing your answer in section 2: one, item 19** - what the permissions piece needs from you about
-the roles in Keycloak. Partly answered on 2026-10-25: the rule is keyed on the existing realm role
-`default-roles-notenode`, a caller whose token does not match it is answered an error, and accounts are made by hand in
-the admin console. Item 18 was the open question before it and you answered it on 2026-10-25: only soft delete,
-nothing physically removed for now.
+the roles in Keycloak. Partly answered on 2026-10-25: the gate is the single realm role `default-roles-notenode`, no
+role means no access anywhere and the role means everything is allowed for now, accounts are made by hand in the admin
+console, and the refusal itself is an error answer. Item 18 was the open question before it and you answered it on
+2026-10-25: only soft delete, nothing physically removed for now.
 
 **Still open in this phase:** Piece B at the end of section 6 - the folder history read side with its view - which has
 not started; the browser half of the recycle bin, since its backend half is built and nothing yet shows a trash or
@@ -273,12 +273,11 @@ leftovers of a ruling you gave on 2026-10-25. Anything new that needs a word fro
       the user should receive an error." Read against the code as it stands, that is a change and not a description of
       today: no address in `backend/src/main/java` names a role, `SecurityConfig.java` accepts any authenticated caller
       on everything except `/login/**`, and the account `notenodeinvalid` carries no role at all, so today that account
-      is accepted everywhere it is pointed. What your sentence leaves open, and none of it is mine to settle: whether
-      the error covers reads as well as the changes - reading a note, listing folders, reading history, downloading an
-      attachment, as well as create, update, mark inactive, restore and upload - and which status number the refusal
-      carries. This app answers every failure in the one shared error shape, and a refusal could be answered as the
-      you-are-known-but-not-allowed number, 403, or as the you-are-not-known number, 401. Not measured either, because
-      today the app asks no caller for any authority, so there is no refusal to read yet.
+      is accepted everywhere it is pointed. Where the gate is described below answers the scope question: one gate on
+      every address, reads with the changes. What stays yours is the number the refusal carries - 403, you are known but
+      not allowed, or 401, you are not known - inside the one shared error shape this app already uses for every
+      failure. Neither is measured, because today the app asks no caller for any authority, so there is no refusal to
+      read.
     * Who holds the role. Measured part: the machine identity the scripts use holds `default-roles-notenode`, and the
       account you made by hand holds nothing at all. Still yours: whether a browser user that signs in through the login
       flow should hold it, and whether accounts you make from now on are given it when they are created.
@@ -313,12 +312,13 @@ leftovers of a ruling you gave on 2026-10-25. Anything new that needs a word fro
       would need your admin credentials and is not something your rules let me do in a browser.
     * Whether a realm export file should live in `setup/` so that roles and clients can be read in a diff, and who
       keeps it in step with the running Keycloak.
-    * Which addresses the refusal covers. Partly answered by your sentence: a caller whose token does not match the named
-      role is answered an error. Which addresses that reaches is still yours - the changes (create, update, mark
-      inactive, restore, upload an attachment, delete) certainly, and whether the reads go with them (reading a note,
-      listing folders, reading a note's history, downloading an attachment) is not said. Decided by role alone is now
-      settled by your ruling: an owner-based rule waits for the ownership piece in row 10 of the same table, which
-      itself waits for the login work.
+    * What the gate covers: ANSWERED on 2026-10-25, your words - if `default-roles-notenode` is not there the caller has
+      no access at all, if it is there every action is allowed, and the finer split comes later. So this is one gate on
+      every address, reads with the changes, not a rule per verb. Read against the saved anonymous pair, the
+      unauthenticated answers are already 401 on all eleven probe addresses, so the new case your ruling creates is the
+      caller who is signed in and holds no role - which is exactly `notenodeinvalid`, accepted everywhere it is pointed
+      today. What your ruling does not say, and I do not decide: which number that signed-in-and-not-allowed caller
+      gets, 403 or 401, inside the one shared error shape this app already uses for every failure.
     * The escape hatch: who can undo a wrong role rule, and whether locking the machine identity out of the shape
       scripts counts as locking you out as well.
 
