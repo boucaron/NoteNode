@@ -48,22 +48,18 @@ longer left to do - only you close a piece, and this one is not closed. What is 
 * Piece B at the end of section 6: reading the folder history through the application and showing it. There is no
   folder-history address in the application today, which is why the folder side of the chain can only be read out of
   the database.
-* The leftovers named below, removed only when you say so.
 
-**Scratch on this machine, to delete when you say so:** in `C:/msys64/tmp` the history chain proof scripts
-`p5_13_proof.sh` (the first attempt, whose helper dropped the request verb so that its delete calls reached the
-application as GET and answered 405, and which put a client-made identifier into every create body),
-`p5_13_proof2.sh`, `p5_13_proof3.sh`, `p5_13_writeback.sql`, `p5_13_folder_and_clean.sql`, and the folder `p5_13_2`
-holding the answers those scripts read back; the sparse upload probe files `p5_a.bin`
-(1153433601 bytes), `p5_b1.bin` and `p5_b2.bin` (590000000 bytes each), the small accepted upload `p5_probe.png` (68
-bytes) and the refused `p5_small.txt` (27 bytes); the downloaded attachments `dl_*.bin` for eight signatures (about
-9 MB); the captured request answers `p5_hdr_A.txt`, `p5_hdr_B.txt`, `p5_resp_A.txt`, `p5_resp_B.txt`,
-`p5_up_resp.json`, `p5_up_resp2.json`; the attachment-list readings `p5_att_list.json` (1884 bytes, 8 rows) and
-`p5_att_list2.json` (2338 bytes, 10 rows); `p5_diff_shapes.txt`; the probe test outputs
-`p5_probe_handlerargs2.txt` to `p5_probe_handlerargs5.txt` and `p5_suite_after_probe.txt`; the login token file
-`access_token`; and the scratch text files `p5_msg_*.txt` and `p5_phase_records_new.md`. Outside `C:/msys64/tmp`, the
-folder `logs/` inside this repository holds the backend's own log and the readings taken while this piece was in
-hand; git does not track it, and cleaning it waits for your word too.
+**Scratch: cleaned on your word, 2026-10-25.** This work's hand-made scratch is gone: 103 entries out of
+`C:/msys64/tmp` - the proof scripts and the folder of answers they read back, the upload probe files (the largest was
+a sparse file of 1153433601 apparent bytes, which used only 65536 bytes of disk), the captured request answers, the
+attachment lists, the probe test outputs, the check outputs, 27 commit message drafts, the 89111-byte draft of the
+record file you had deleted, eight downloaded attachments totalling 9.8 MB, and the login token file `access_token` -
+plus the 23 readings this work had written into `logs/`. What is left is not this work's hand: in `C:/msys64/tmp` the
+`tomcat.8085.*` and `tomcat-docbase.8085.*` work folders of the backend process on 8085, its `uploads` spool folder,
+`vertx-cache`, `node-compile-cache`, `hsperfdata_admin`, two `spring-boot-*.argfile` launch files and eight
+`mockitoboot*.jar` files left by test runs; in `logs/` the backend's own `backend.log` (1167034 bytes, still growing)
+and `keycloak.log`. Taking the process-owned folders apart while the backend lives is a restart risk, so they stay,
+and `logs/` stays git-ignored.
 
 **Learned today, so nobody re-learns it.** Maven is always run offline here, on your word. The OWASP scan is bound
 to the verify phase and `spring-boot:run` stops at the test-compile step, so that scan is NOT what hung - the hang
@@ -84,7 +80,11 @@ role the application connects as is not a super-user, so a file replacing those 
 application's role; rows in the note and folder tables can be written by the application's own role, which holds
 read, insert, update and delete on every table of the schema. This machine has no `.pgpass` file and no PostgreSQL
 password in the environment, its `pg_hba.conf` asks for a password on every local connection, and `psql.exe` lives
-in `C:/Program Files/PostgreSQL/16/bin` rather than in the shell's path.
+in `C:/Program Files/PostgreSQL/16/bin` rather than in the shell's path. Run `psql.exe` with the never-prompt switch:
+without it a rejected or missing password turns into an interactive prompt and the call hangs forever. Reading
+`pg_proc.prosrc`, the text the database stores for a function body, works as the application's own role, which is how
+the six history trigger bodies were compared with the files that write them without touching the database. A request
+helper that forgets the verb sends a delete as a get, and this application answers 405 with no body written.
 
 **Rulings taken on 2026-10-25, binding on what follows.** The two sentences of the error work are kept as written: a
 failed download starts "Download failed: " and a storage failure answers 500. The shared error format piece is CLOSED.
@@ -103,7 +103,7 @@ left.
 questions that still have no answer are named where they bite: how the roles are set up in Keycloak, in the
 Permissions row of the table in section 6; how long trashed things stay before they are removed for good, in the
 Recycle bin row of that table; what happens to the history rows that name a folder as their parent when that folder is
-deleted, at the end of section 5; and the decision about the leftover scratch named in the list above.
+deleted, at the end of section 5.
 
 **Still open in this phase:** the 400 refusal ruled today for a create that names an identifier the database does
 not have, with nothing built for it yet; then the two pieces named at the end of section 6 - the history chain fix,
@@ -126,7 +126,8 @@ Read docs/P5-PLAN.md, sections 0 to 3. Work on branch p5/data-api-correctness.
 First read what is listening on 8085 and the rest of the stack, before trusting any number. Start the backend only if
 8085 is silent: scripts/stack.sh start backend (Maven is always offline here). Never restart a running backend without
 my word.
-Ask me the decision still waiting - what to do with the leftover scratch. Ask, never answer, one at a time.
+Nothing in this file waits on a word from you today. If a new question opens it gets a number in section 2 and I ask
+it alone, never answering it myself.
 No code, no build, no test run, no restart, no SQL, no browser work, no deletions until I say so.
 Write plainly and self-contained: no shorthand, no codes that need another file, terms explained where used.
 Keep finished work out of the documents - git is the record. Documents stay plain ASCII.
