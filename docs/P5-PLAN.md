@@ -13,6 +13,37 @@ planned, and a fifteenth was added later on your own instruction. Four are finis
 the note-title checks, the upload size and file-type limits, and protecting the top of the folder tree (that last one
 was the one added later). One is half finished - the standard error answer, below. Ten have not started.
 
+## 0. If a session stopped here - resume point (written 2026-10-25)
+
+**Done today:** the P5 documents were stripped of finished work and rewritten in plain English (`docs/P5-LOG.md` deleted,
+last version `git show 0e8c0d8:docs/P5-LOG.md`; `docs/P5-PLAN.md` rewritten twice). `docs/P4-LOG.md` was cut from
+42 316 bytes to 6 220 bytes (previous file `git show 619b615:docs/P4-LOG.md`). Commits: `bf1640f` `5043093` `619b615`
+`5096fe4`. Branch `p5/data-api-correctness`, tree clean, nothing pushed, no tag moved. No code, no test, no SQL, no
+build run, no restart - documents only.
+
+**Still open in this phase:** the parts listed in sections 1 to 3 below - finish the shared error answer, answer the
+decision questions, then choose the next piece of work.
+
+**Still open in the document cleanup:** `docs/MASTER_PLAN.md` (88 KB), `docs/PHASE_RECORDS.md` (91 KB),
+`docs/P4-PLAN.md` (151 KB, every step in it is finished), `docs/HANDOFF.md` (171 KB). Same treatment: finished work
+out of the working documents, plain English, git keeps the detail.
+
+**The rule for every document in this repo, on your word (2026-10-25):** plain English and self-content. No shorthand
+labels, no codes that only make sense in another file, no cross-references you have to chase to understand a sentence -
+every term explained where it is used, the commands and numbers inside the file that needs them. And nothing that is
+done and tested is described in a working document: git is the record, the documents hold only what is still to do.
+
+**The prompt to start the next session:**
+
+```
+Read docs/P5-PLAN.md, sections 0 to 3. Work on branch p5/data-api-correctness.
+First tell me the questions in section 1 and section 2 that need my answer - ask, never answer.
+No code, no build, no test run, no restart, no SQL until I say so.
+Write plainly and self-contained: no shorthand, no codes that need another file, terms explained where used.
+Keep finished work out of the documents - git is the record. Documents stay plain ASCII.
+Commit with short plain-English messages. Nothing pushed, no tag moved, no ./mvnw clean, never touch port 8080.
+```
+
 ## 1. Finish this first: one standard answer for every error
 
 **What the job is.** Every error the backend returns should look the same: one standard "problem" body (RFC 9457), with
@@ -141,6 +172,9 @@ answers 500. One word from you changes either.
   changed. Never touch port 8080: on
   this machine it is a foreign Python server, not this app.
 * Ask, do not answer. Closing a piece of work or a problem is your decision.
+* Write plainly and self-contained: no shorthand, no labels that need another file to decode, terms explained where they
+  are used, commands and numbers inside the file that needs them. Finished work does not get described in a working
+  document - git is the record.
 
 ## 4. Commands (copy and paste)
 
