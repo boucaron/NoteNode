@@ -19,7 +19,7 @@ committed and its browser half not started.
 The section numbers keep a gap: the section that held the error-format work is removed now that the work is closed, so
 the sections run 0, 2, 3, 4, 5, 6, 7.
 
-## 0. If a session stopped here - resume point (rewritten 2026-10-25, after the menu logout entry was committed)
+## 0. If a session stopped here - resume point (rewritten 2026-10-25, after the identity piece was committed)
 
 **Read the running stack before trusting any number written anywhere in this file.** `scripts/stack.sh status`
 answers one line per part with its process id, and says plainly that port 8080 belongs to a foreign process - never
@@ -34,9 +34,13 @@ again is a restart - it needs your word first, and a logged-in session cookie di
 **The saved shape pair to compare against.** A shape pair is a saved text file holding, for a fixed list of addresses,
 the status code, the length of the answer body and a hash of that body with its timestamps replaced. Your ruling of
 2026-10-25 is that a comparison starts from a fresh pair, not from an older saved one. The pair the next comparison
-starts from is `docs/baseline/auth-shapes-20261025-p5.17proof.txt` (what a logged-in request answers) and
-`docs/baseline/smoke-20261025-p5.17proof-anonymous.txt` (what the same addresses answer with no login), both taken
-from the live backend after the marking delete and the two restore addresses were deployed. The three read-only reference numbers inside
+starts from is `docs/baseline/auth-shapes-20261025-p5.23identity.txt` (what a logged-in request answers) and
+`docs/baseline/smoke-20261025-p5.23identity-anonymous.txt` (what the same addresses answer with no login), both taken
+from the live backend after the identity address was deployed. Compared with `git diff --no-index` against the pair
+they replace - `docs/baseline/auth-shapes-20261025-p5.17proof.txt` and
+`docs/baseline/smoke-20261025-p5.17proof-anonymous.txt` - each pair came out with ONE difference, exit 1, one hunk,
+and that difference is the header line naming the label and the clock of the run: neither the code (no probed address
+changed) nor the data (no row changed) moved a single body. The three read-only reference numbers inside
 them - 611 bytes with hash `24c27c4a4a2e5aec` for what `GET /notes/parent/c0b38e2c-b7fb-49f9-a55d-68e876a00d2a`
 answers, 963 bytes with `3333fe863490ae5d` for the history of note
 `dba2c8c7-367e-4f2e-89e0-5cadc7988825`, and 970 bytes with `9f4bc70fca0b73d0` for `/notenodes/active` - are read,
@@ -69,16 +73,46 @@ address except `/login/**`, answered 403 in the one shared error shape, and the 
 instead of bouncing the browser to a login. Git holds the detail. The refusal has been read live against both accounts
 you named, and the body you were shown is written in item 19 of section 2.
 
-**THE LOGOUT AFFORDANCE YOU ASKED FOR IS COMMITTED; ONLY YOU CLOSE IT, AND ITS BROWSER READING IS YOURS.** Your word
-of 2026-10-25 - "let's add something to enable the already logged in user to logout, store it in the appropriate file"
-- is built, tested and committed, and git holds the detail, including why the menu reaches the session store directly
-instead of going through the caller that supplies every other menu command. Nothing is in flight on this branch and the
-tree typechecks. Two readings about this affordance are left and both are yours, never mine: what the new menu entry
-looks like and does in the desktop bar and in the mobile drawer (no browser reading of it has been taken by me, and
-browser evidence is yours), and where the browser lands after a completed logout - the backend's own configured
-post-logout address, which `src/stores/session.ts` already names, and not the application on port 5173.
-`src/views/Home.vue` keeps its `Login` button exactly as it was, untouched by this work. No backend file changed for
-this piece: nothing was rebuilt, nothing was restarted, and no logged-in session cookie died.
+**THE LOGOUT AFFORDANCE IS COMMITTED AND YOU HAVE READ IT IN THE BROWSER ("Logout works", 2026-10-25), so it is not
+described here any further.** Closing it is still yours to say. `src/views/Home.vue` keeps its `Login` button exactly as
+it was, untouched by that work. No backend file changed for it: nothing was rebuilt, nothing was restarted, and no
+logged-in session cookie died.
+
+**THE IDENTITY PIECE IS COMMITTED, DEPLOYED ON THE RUNNING STACK AND PROVEN LIVE** - your word of 2026-10-25 ("can you
+add the missing part to fill it with what is provided by keycloak"), your ruling "1" that the address is a NEW one, your
+"OK rebuild, restart, you are already allowed for that". Git holds how it was built and every reading that was taken.
+What is left of it is the browser half, and only you can take it.
+
+WHAT IT DOES, in one line: `GET /auth/user` answers `login`, `email`, `firstname`, `lastname` out of the claims the
+caller arrived with - no call to Keycloak and no new token - and the router guard in `src/router/index.ts` writes those
+four into `src/stores/userStore.ts` after its own session read succeeds, in a `catch` of its own, so a failed identity
+read blocks no navigation and changes nothing a 401, a 403 or a network failure does today. `/check-auth` is untouched
+byte for byte and nothing was added to the security rules: the new address inherits the gate as shipped.
+
+WHAT IS STILL YOURS ON THIS PIECE, and only this:
+1. THE BROWSER READING. Sign in again first - the restart this piece needed died with the session cookie - then open the
+   About dialog and read its `User:` line, and say what it says or decline the reading. If the account you sign in with
+   carries no first and last name in Keycloak, the honest answer is two spaces and the login in parentheses: which
+   profile claims this realm hands a human account is not readable without your admin credentials, no tracked file
+   holds a Keycloak user password, and the one identity this work could measure live is the machine one, whose token
+   carries `sub`, `preferred_username`, `email_verified`, `realm_access`, `resource_access` and the timing claims and
+   carries NO `given_name`, NO `family_name`, NO `name` and NO `email`. Putting a name into an account is a console
+   change, which is the first lever you named, and it is your work.
+2. THE CLOSING WORD, which only you give.
+
+A LIMIT THIS PIECE NAMES AND DOES NOT FIX: nothing clears the user store. After a log out the four fields keep what the
+last signed-in navigation wrote until the next signed-in navigation writes them again, so a log out followed by the About
+dialog on a page that is already open can still show the previous name. Named rather than built: clearing the store
+belongs to the logout affordance, whose close is yours.
+
+`/auth/user` DOES NOT JOIN THE TWO PROBE LISTS (`scripts/shapes.sh` PATHS, `scripts/smoke.sh` ENTRIES), and that is a
+decision with a reason rather than an oversight. Both lists stay exactly as they are, so that a pair taken after this
+piece is comparable with the pair it has to be compared with: adding a line to either list changes the harness, and
+pairs are only comparable with the same harness. The address was proven live once - 200 with the harness identity, 401
+with no token - and its body is pinned in `backend/src/test/java/com/notenode/backend/controller/AuthControllerTest.java`
+while its reader is pinned in `src/api/client.test.ts` and its writer in `src/router/index.test.ts`. If you want it
+inside the probe lists, that is a harness change of its own commit: the commit that makes it re-takes both pairs, and
+every comparison after it starts from those.
 
 **A saved date that was wrong, corrected against the clock.** The uncommitted note left at the break - and the two
 code comments and the older test comment that copied it - dated your logout word 2026-10-26. This machine's clock reads
@@ -88,19 +122,20 @@ is stamped 2026-10-25, so the label was a day ahead. It is corrected here and in
 said: a message is never rewritten.
 
 **What a session that stops here does next, in order.**
-1. Take, or decline, the two browser readings named above - the new menu entry in the desktop bar and in the mobile
-   drawer, and where the browser lands after a completed logout. They are the only unfinished reading on this branch
-   and they are yours, never mine.
-2. Ask nothing item 19 of section 2 has already had answered on your word: the guard bounce ("(a)"), the first lever
-   when a role rule turns out wrong (a role grant or removal in the Keycloak admin console), the shape and smoke
-   scripts (nothing built for their protection, "Yes simplicity don't worry about it"), and the realm export file
-   under `setup/` (SKIPPED for now). What is still yours to SAY is a closing word - the logout affordance, the
-   permissions row of section 6, the recycle bin, any problem in section 5 - and which piece to open next, because
-   Piece B and the browser half of the recycle bin each need new backend code, a rebuild and a restart.
-3. Nothing waits on the live proof of the permission refusal: you read the 403 with the account that holds nothing,
+1. Take, or decline, the browser reading the identity piece needs - what the About dialog says about you after the
+   restart it needed and a fresh sign-in. It is yours, never mine, and the piece stays open until you say so.
+2. Give, or withhold, the closing word for the identity piece. Everything else about it is in the branch history.
+3. Ask nothing already answered: the guard bounce ("(a)"), the first lever when a role rule turns out wrong (a role grant
+   or removal in the Keycloak admin console), the shape and smoke scripts (nothing built for their protection, "Yes
+   simplicity don't worry about it"), the realm export file under `setup/` (SKIPPED for now), the history chain piece
+   (closed), item 18 (only soft delete), and the role, the 403, the sentence and the dialog shape (ruled). What is still
+   yours to SAY is a closing word - the logout affordance, the permissions row of section 6, the recycle bin, any problem
+   in section 5 - and which piece to open next, because Piece B and the browser half of the recycle bin each need new
+   backend code, a rebuild and a restart.
+4. Nothing waits on the live proof of the permission refusal: you read the 403 with the account that holds nothing,
    you read the login that works with the account that holds the role, you wrote out the body, the backend's own log
    names the same two refusals, and the four pinned readings were re-taken after the restart and did not move.
-4. The next piece to build needs your word before any new backend code, rebuild or restart: Piece B at the end of
+5. The next piece to build needs your word before any new backend code, rebuild or restart: Piece B at the end of
    section 6 (reading the folder history and showing it) or the browser half of the recycle bin.
 
 
@@ -121,6 +156,29 @@ it: 15 loose entries - `chk_type.txt`, `chk_lint.txt`, `chk_build.txt`, `chk_for
 `named_by_history.sql`, `runsql.sh`, `p5_dist_list.txt`, `badbody`, `p5_gap_proof.sh`, `p5_gap_proof_draft.sh`,
 `p5_gap_smoke.txt`, `p5_gap_test.txt`, `p5_gap_test2.txt`, `p5_gap_token` - plus the folder `p5_gap_live` with 71
 files holding captured request answers and the identifiers of the scratch rows the gap proof wrote, 126 kilobytes.
+
+**Scratch this session made, and what it left.** Six commit message drafts, one per commit that landed
+(`pi_msg1.txt` to `pi_msg6.txt`); the frontend check outputs of three five-check runs
+(`pi_typecheck_before.txt`, `pi_typecheck_after.txt`, `pi_lint_after.txt`, `pi_build_after.txt`, `pi_format_after.txt`,
+`pi_test_after.txt`, `pi_c1_typecheck.txt` to `pi_c5_test.txt`, `pi_d1_typecheck.txt` to `pi_d5_test.txt`,
+`pi_final_format.txt`) and two formatting comparisons of `docs/P5-PLAN.md` read from the frontend folder
+(`pi_fmt_doc.txt`, `pi_fmt_old.txt`); a dist asset list (`pi_dist_list.txt`); a test-file backup
+(`pi_useMenu.test.bak`); one deliberate-failure probe used to read a value out of an assertion message (`pi_dbg.txt`);
+a copy of this plan read for a formatting comparison (`pi_old_plan.md`). Two files that had held a login token were
+deleted by the session that made them (`pi_token`, `pi_tok_resp.json`). None of it is committed, and none of it is
+cleared until you call it. **What the identity session added to the same scratch:** the compile logs of the tree as it
+was found broken and as it was fixed (`pi_compile1.txt`, `pi_compile2.txt`, `pi_compile3.txt`), the backend test run
+that failed on one wrong pin and the one that passed (`pi_backend_test.txt`, `pi_backend_test2.txt`), the rebuild log
+(`pi_rebuild.txt`), the five frontend check outputs of the run the frontend commit carries (`pi_c1_typecheck.txt`,
+`pi_c2_lint.txt`, `pi_c3_build.txt`, `pi_c4_format.txt` and `pi_c5_test3.txt`, with the failing and re-failing test runs
+kept as `pi_c5_test.txt` and `pi_c5_test2.txt`), the two pair comparisons (`pi_shape_pair_diff.txt`,
+`pi_smoke_pair_diff.txt`), a dist asset list and its re-check (`pi_new_dist_list.txt`, `pi_dist_check.txt`), the two
+answers read off the new address (`pi_authuser_body.json`, `pi_authuser_anon.json`), the probe output files
+(`pi_shapes_run.txt`, `pi_smoke_run.txt`), the new section of this plan before it went in (`pi_plan_block.txt`) and one
+file holding a live login token (`pi_identity_token`) - the only entry here a later session should not keep.
+**One thing that session did that it should name:** the five check outputs above were written under five names the
+earlier session already used (`pi_c1_typecheck.txt` through `pi_c5_test.txt`), so that session's outputs of those five
+checks are gone from `C:/msys64/tmp`. Nothing else was touched.
 
 **Learned today, so nobody re-learns it.** Maven is always run offline here, on your word. The OWASP scan is bound
 to the verify phase and `spring-boot:run` stops at the test-compile step, so that scan is NOT what hung - the hang
@@ -172,7 +230,8 @@ staying named. Item 18 was the open question before it and you answered it on 20
 physically removed for now. Removing item 19 from section 2, the way that section's own rule describes, is yours to
 call, not mine to do.
 
-**Still open in this phase:** Piece B at the end of section 6 - the folder history read side with its view - which has
+**Still open in this phase:** the browser half of the identity piece, which is your reading of the About dialog after a
+fresh sign-in plus your closing word; Piece B at the end of section 6 - the folder history read side with its view - which has
 not started; the browser half of the recycle bin, since its backend half is built and nothing yet shows a trash or
 offers a restore. The permissions piece, row 9 of the order in section 6, is committed and running end to end - its
 role-arrival half, its gate, its frontend refusal dialog and the guard ruling that replaced the bounce; what is left of
@@ -195,21 +254,25 @@ done and tested is described in a working document: git is the record, the docum
 
 ```
 Read docs/P5-PLAN.md, sections 0 to 3. Work on branch p5/data-api-correctness.
-Ask me, alone and never answered by you, only what this file still names as mine to say: the two browser readings
-section 0 lists, and which piece to open next - Piece B, or the browser half of the recycle bin, since each needs new
-backend code, a rebuild and a restart. Ask nothing already answered: item 19 of section 2 is answered or skipped in
-every part - the guard bounce "(a)" and built, the first lever when a role rule turns out wrong (a role grant or
-removal in the Keycloak console), the shape and smoke scripts needing nothing built for their protection ("Yes
-simplicity don't worry about it"), the realm export file under setup/ skipped for now - and the history chain piece is
-closed, item 18 is answered, and the role, the 403, the sentence and the dialog shape are ruled.
-Nothing is in flight on this branch and the tree typechecks; the only readings left here are mine to take, not yours,
-and section 0 names them. Read them before offering anything.
-First read what is listening on 8085 and the rest of the stack before trusting any number. No backend file changed
-since the last restart, so nothing needs rebuilding and no session cookie has to die; a restart, a rebuild of new
-backend code, deletions of anything you did not create, installs, tags, pushing, browser work and `./mvnw clean` all
-need my word first, and never port 8080.
-Run the five frontend checks when a commit could change what the frontend runs, each exit read directly, no pipes; run
-the backend suite offline with no clean when a commit could change what the backend runs.
+The identity piece is committed, deployed and proven live, so nothing about it is yours to build: what is left is MINE
+to read in the browser - what the About dialog says about me after a fresh sign-in - and mine to close. Ask me for that
+reading and for its closing word; never take the reading yourself.
+Ask me, alone and never answered by you, which piece to open next: Piece B (reading the folder history and showing it,
+at the end of section 6), or the browser half of the recycle bin. Each needs my word before new backend code, a rebuild
+and a restart. Ask nothing already answered: item 19 of section 2 is answered or skipped in every part (the guard bounce
+"(a)", the first lever being a role grant or removal in the Keycloak console, the shape and smoke scripts needing
+nothing built for their protection, the realm export file under setup/ skipped for now), the history chain piece is
+closed, item 18 is answered (only soft delete, nothing physically removed), the logout affordance is committed and you
+have read it, and the role, the 403, the sentence and the dialog shape are ruled. What is still mine to say is a closing
+word - the identity piece, the logout affordance, the permissions row of section 6, the recycle bin, any problem in
+section 5.
+A comparison starts from the pair section 0 names: docs/baseline/auth-shapes-20261025-p5.23identity.txt and
+docs/baseline/smoke-20261025-p5.23identity-anonymous.txt. /auth/user is NOT in the two probe lists, and putting it
+there is a harness change that re-takes both pairs.
+Read what is listening on 8085 and the rest of the stack before trusting any number, and never touch port 8080. Run the
+backend suite offline with no clean, and the five frontend checks, each exit read directly, no pipes. Rebuild and
+restart are mine to give, piece by piece, announced before you take them, and a logged-in session cookie dies with them.
+No deletions of what you did not create, no installs, no tags, no pushing, no browser work, no ./mvnw clean.
 Commit with short plain-English messages written to a scratch file first, its first line checked. Keep finished work out
 of the documents - git is the record. Documents stay plain ASCII.
 ```
