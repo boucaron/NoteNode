@@ -59,13 +59,28 @@ history with its tests, its live proof against scratch rows that were created an
 What is left of the recycle bin piece is the browser half: a trash view and a restore action. That is the recycle-bin
 row of section 6, and it needs your word before any new backend code is built and before the backend is restarted.
 
-**What a session that stops here still owes, in order:** (1) ask nothing that is already answered - the history chain
-piece is closed and item 18 is answered - and ask anything genuinely open alone, never answered by you; (2) build or
-restart nothing without my word, and say so before any restart: new backend code for the browser half of the recycle
-bin or for the folder history read side means a rebuild and a restart, a restart is my word alone, and a logged-in
-session cookie dies with the process. The one question in this file still without an answer is item 19 in section 2,
-what the permissions piece needs from you about the roles in Keycloak, and it is asked before permissions code, not
-before other work.
+**What is committed and running now, in one line each, because git holds the detail.** The marking delete and the two
+restore addresses are committed, tested, deployed and proven live. The role-arrival half of the permissions piece is
+committed and running: the login path now reads the Keycloak role names from the ID token claims and from the payload of
+the access token the login itself delivered, and the pinned readings were re-read after each restart and did not move.
+Nothing refuses anything yet - the permission gate does not exist.
+
+**What a session that stops here does next, in order. It is all already ordered, on your word of 2026-10-25 ("Yes write
+it"), so it needs no new ruling to start.**
+1. Build the gate in the backend: refuse every caller whose token does not carry the realm role
+   `default-roles-notenode` on every address except `/login/**`, answered 403 in the one shared error shape, `detail`
+   carrying "Not authorized", and `title`, `status` and `instance` left to the framework as every other refusal leaves
+   them. Read the two named traps first, both written in item 19 of section 2: the authority string is
+   `ROLE_DEFAULT-ROLES-NOTENODE` and a check asking for the spelling Keycloak uses matches nothing, and a refusal at
+   this level is answered by a handler in the filter chain, not by `ApiProblemAdvice`.
+2. Prove it live with the two accounts you made - `notenodedemo` holds the role, `notenodeinvalid` holds nothing - and
+   with the four pinned readings. Rebuild and restart are already yours for this piece; every restart kills a logged-in
+   session cookie, so say so before one.
+3. Then the frontend half you ruled: an error dialog for the refusal carrying two buttons, one to log out and one to try
+   to log in again. Whether the router guard keeps bouncing a refused caller to the login page - which is a loop for a
+   caller who is signed in - or the dialog replaces it is the one piece of that picture still yours to say.
+4. Ask me, alone and never answered by you, only what item 19 of section 2 still lists as yours: the guard bounce, where
+   a realm export file under `setup/` gets its content and who keeps it in step, and who undoes a wrong role rule.
 
 
 **Scratch: cleaned on your word, 2026-10-25.** This work's hand-made scratch is gone: 103 entries out of
@@ -128,18 +143,17 @@ left. A deleted row is only ever marked inactive and nothing is physically remov
 schedule, no removal address; if a removal is ever built, the fate of the history rows that name a folder as their
 parent needs a fresh ruling (your words, 2026-10-25).
 
-**Questions still needing your answer in section 2: one, item 19** - what the permissions piece needs from you about
-the roles in Keycloak. Partly answered on 2026-10-25: the gate is the single realm role `default-roles-notenode`, no
-role means no access anywhere and the role means everything is allowed for now, accounts are made by hand in the admin
-console, and the refusal itself is an error answer. Item 18 was the open question before it and you answered it on
-2026-10-25: only soft delete, nothing physically removed for now.
+**Questions still needing your answer in section 2: one, item 19**, and it is now three decisions rather than a search
+for facts: whether the router guard keeps bouncing a refused caller to the login page or the dialog replaces it, where a
+realm export file under `setup/` gets its content and who keeps it in step, and who undoes a wrong role rule. Item 18 was
+the open question before it and you answered it on 2026-10-25: only soft delete, nothing physically removed for now.
 
 **Still open in this phase:** Piece B at the end of section 6 - the folder history read side with its view - which has
 not started; the browser half of the recycle bin, since its backend half is built and nothing yet shows a trash or
 offers a restore. The permissions piece, row 9 of the order in section 6, has its role-arrival half committed and
-running and its gate not built. The history chain piece is closed on your word of 2026-10-25, and the purge question is
-ruled - only soft delete, nothing physically removed for now. The rules and commands in sections 3 and 4 apply to all of
-it.
+running, and its gate ordered on your word of 2026-10-25 and not built yet. The history chain piece is closed on your
+word of 2026-10-25, and the purge question is ruled - only soft delete, nothing physically removed for now. The rules and
+commands in sections 3 and 4 apply to all of it.
 
 **Still open in the document cleanup:** `docs/MASTER_PLAN.md` (88 KB), `docs/PHASE_RECORDS.md` (91 KB),
 `docs/P4-PLAN.md` (151 KB, every step in it is finished), `docs/HANDOFF.md` (171 KB). Same treatment: finished work
@@ -154,18 +168,22 @@ done and tested is described in a working document: git is the record, the docum
 
 ```
 Read docs/P5-PLAN.md, sections 0 to 3. Work on branch p5/data-api-correctness.
-The history chain piece is CLOSED on my word of 2026-10-25 and item 18 in section 2 is answered - only soft delete,
-nothing removed for now - so do not ask either again. Ask me only what is genuinely still unanswered, alone, and never
-answer it yourself. Nothing else, no side job.
-If I open the folder history read side (Piece B in section 6) or the browser half of the recycle bin, say so before
-any restart: new backend code means a rebuild and a restart, and a restart is my word alone.
-First read what is listening on 8085 and the rest of the stack before trusting any number. Never restart the backend
-without my word.
-Ask me only if the work opens a real question: it gets a number in section 2, I am asked alone, and you never answer it.
+Build the permission gate in the backend, in the order section 0 names: refuse every caller whose token does not carry
+the realm role `default-roles-notenode` on every address except `/login/**`, answered 403 in the one shared error shape,
+`detail` carrying "Not authorized". Read the two traps written in item 19 of section 2 before writing the check: the
+authority string is `ROLE_DEFAULT-ROLES-NOTENODE`, and a refusal at this level is answered by a handler in the filter
+chain, not by `ApiProblemAdvice`. Prove it live with the accounts `notenodedemo` (holds the role) and `notenodeinvalid`
+(holds nothing), re-read the four pinned readings, then build the frontend refusal dialog with its two buttons.
+Rebuild and restart are mine to give and I gave them for this piece - say so before any restart, and a logged-in session
+cookie dies with it.
+First read what is listening on 8085 and the rest of the stack before trusting any number.
+Ask me, alone and never answered by you, only what item 19 still lists as mine. Ask nothing already answered: the history
+chain piece is closed, item 18 is answered, and the role, the 403, the sentence and the dialog shape are ruled.
 No deletions of what you did not create, no installs, no tags, no pushing, no browser work, never port 8080.
-Write plainly and self-contained: no shorthand, no codes that need another file, terms explained where used.
-Keep finished work out of the documents - git is the record. Documents stay plain ASCII.
-Commit with short plain-English messages. Nothing pushed, no tag moved, no ./mvnw clean, never touch port 8080.
+Run the backend suite offline with no clean. Run the five frontend checks when a commit could change the frontend, each
+exit read directly, no pipes.
+Commit with short plain-English messages written to a scratch file first, its first line checked. Keep finished work out
+of the documents - git is the record. Documents stay plain ASCII.
 ```
 
 ## 2. Open questions: things that need an answer, or a measurement, before they can be fixed
@@ -259,106 +277,53 @@ leftovers of a ruling you gave on 2026-10-25. Anything new that needs a word fro
       you made by hand, `notenodeinvalid`, carries no role at all, read below. A rule keyed on this role separates that
       account from the machine identity, which is the separation this piece needs.
 
-    What I need from you, each one a fact or a decision I do not supply:
+    Ordered now, your word of 2026-10-25 ("Yes write it"): build the gate. A caller whose token does not carry the realm
+    role `default-roles-notenode` is refused on every address except `/login/**`, answered 403 inside the one shared
+    error shape this app already uses for every failure, `detail` carrying the sentence "Not authorized" - your words,
+    confirmed the same turn - and `title`, `status` and `instance` left to whatever the framework produces, the way every
+    other refusal in this app leaves them. Measured already, so none of it is measured twice:
 
-    * The role a permission rule is keyed on: ANSWERED on 2026-10-25, your word - `default-roles-notenode`, an existing
-      realm role, not a new name. It is read from the `realm_access` claim, so this app's converter hands it over as
-      `ROLE_DEFAULT-ROLES-NOTENODE`. What your answer settles: an account that holds this role is not refused, and the
-      machine identity the shape and smoke scripts use holds it today, so those scripts keep working and the lock-out
-      you warned about is not what this rule creates. What your answer did not settle at the time was whether an account
-      exists that does not hold it - and you have since made one that does not: `notenodeinvalid`, measured below,
-      carries no roles at all, which is exactly what a live proof of a refusal needs. A trap named now, from reading the code rather than from running it: because the
-      converter capitalises, a check written as `hasRole("default-roles-notenode")` looks for `ROLE_default-roles-notenode`
-      and never matches what the converter produces, so the check must carry the capitalised form or the converter must
-      change.
-    * The shape of the refusal: ANSWERED on 2026-10-25, your words - "If the named role I provided you is not matched,
-      the user should receive an error." Read against the code as it stands, that is a change and not a description of
-      today: no address in `backend/src/main/java` names a role, `SecurityConfig.java` accepts any authenticated caller
-      on everything except `/login/**`, and the account `notenodeinvalid` carries no role at all, so today that account
-      is accepted everywhere it is pointed. Where the gate is described below answers the scope question: one gate on
-      every address, reads with the changes. What stays yours is the number the refusal carries - 403, you are known but
-      not allowed, or 401, you are not known - inside the one shared error shape this app already uses for every
-      failure. Neither is measured, because today the app asks no caller for any authority, so there is no refusal to
-      read.
-    * Who holds the role. Measured part: the machine identity the scripts use holds `default-roles-notenode`, and the
-      account you made by hand holds nothing at all. Still yours: whether a browser user that signs in through the login
-      flow should hold it, and whether accounts you make from now on are given it when they are created.
-    * Where users come from: ANSWERED on 2026-10-25, your word - accounts are made by hand in the Keycloak admin
-      console, not by self-registration.
-    * The live proof of a refusal, stated as a measurement of my own limits and not as a decision for you: it needs two
-      identities, one allowed and one refused. The allowed one I already have - the service account of the
-      `notenode_backend` client, taken through the client-credentials grant, which holds `default-roles-notenode`. The
-      refused one has to be an account that does not hold that role, and I cannot make one: making an account means the
-      admin console, which your rules keep out of my hands, or your admin credentials, which are not in this
-      repository. I cannot read the account list either, so whether such an account already exists is not something I
-      can tell you - the admin role list answers 401 without credentials. A proof also needs a token for that account,
-      and that is now measured, on your word of 2026-10-25: this client does answer the password grant, so an account
-      you make by hand gives a token with no browser involved. See the next bullet for the account you made and what
-      its token carries.
-    * The account you made by hand, name `notenodeinvalid`, tried on your word of 2026-10-25. The first three attempts
-      were refused: the password grant on client `notenode_backend` answered 400 with `invalid_grant` and the sentence
-      "Account is not fully set up", three times identically. That is what this Keycloak answers while an account still
-      has a required action open on it - the shape an account takes when an admin sets a password the account has not
-      accepted itself, and clearing it is yours alone, in the account's required actions or through one sign-in in the
-      browser. Those attempts also measured that this client does answer the password grant, since the refusal named the
-      account's state and not the client, and that the account exists in realm `notenode`. I sent no wrong-password
-      probe, so the account was never put at risk of the temporary lockout failed sign-ins can trigger. After you
-      cleared it, your retry answered 200 with a token good for 300 seconds, and the claims of that token carry no
-      roles at all: `realm_access` is null and `resource_access` is null. That settles the two identities a live proof
-      of a refusal needs - `notenodeinvalid` on the refused side, holding nothing, and the service account of
-      `notenode_backend` on the allowed side, holding `default-roles-notenode`. Nothing was written to this app and
-      nothing was read from it during any of this: with no token in hand, no request was made to port 8085, and the
-      pinned readings were not touched. Aiming the new token at this app is a separate thing, and it waits on your
-      word.
-    * Whether role changes are yours to make in the admin console or mine to make through the admin interface: ANSWERED
-      on 2026-10-25, your word - yours. Nothing here needs my admin credentials, and your rules give me no browser work.
-    * Whether a realm export file should live in `setup/` so that roles and clients can be read in a diff: ANSWERED on
-      2026-10-25, your word - yes, I may update or create it. What that answer does not supply is the content: the realm
-      lives only inside the running Keycloak, its admin role list answers 401 without credentials, and `setup/dumps/`
-      holds a Keycloak archive from an earlier date which I never move or delete. Measured on 2026-10-25, asked about
-      directly: I had created nothing there and changed nothing there - `setup/` still holds only `docker/`, `dumps/`,
-      `sql/` and `README.md`, and the archives inside `setup/dumps/` were never moved, renamed or deleted. So the file
-      can be written from your export or from your admin credentials - which one is yours to say - and who keeps it in
-      step is still open too.
-    * The browser half of the gate, measured before any of it is written. `SecurityConfig.java` carries two ways in. The
-      bearer token path runs this app's own `KeycloakGrantedAuthoritiesConverter`, which turns `realm_access.roles` into
-      `ROLE_<name in capitals>`. The other way is the OIDC login path, `oauth2Login`, the server-side session the SPA
-      actually uses today, and it reads no Keycloak role at all: measured with `javap` over the jar this build resolves
-      (`/c/Users/admin/.m2/repository/org/springframework/security/spring-security-oauth2-core/7.1.1/spring-security-oauth2-core-7.1.1.jar`,
-      class `org.springframework.security.oauth2.core.oidc.user.OidcUserAuthority`), the authority that path grants is
-      the constant string `OIDC_USER`, read in its constructor bytecode, and no role name is read there. A gate asking
-      for `ROLE_DEFAULT-ROLES-NOTENODE` therefore refused every browser session while that was the whole story.
+    * The authority a check has to ask for is `ROLE_DEFAULT-ROLES-NOTENODE`. This app capitalises role names, so a check
+      written for the spelling Keycloak uses - `hasRole("default-roles-notenode")`, which looks for
+      `ROLE_default-roles-notenode` - matches nothing. A test already pins that in `RoleCarryingOidcUserServiceTest`;
+      read it before writing the check.
+    * A refusal at this level never reaches `ApiProblemAdvice`: the filter chain answers before the dispatcher is
+      reached. The 403 body is written by an access-denied handler wired in `SecurityConfig`, and it has to produce the
+      same fields every refusal in this app answers with - `detail`, `status`, `instance`, `title` - as
+      `application/problem+json`.
+    * Two ways in, one gate. The bearer path has read the roles since `KeycloakGrantedAuthoritiesConverter` existed. The
+      OIDC login path read none: `javap` over `spring-security-oauth2-core-7.1.1.jar`, class
+      `org.springframework.security.oauth2.core.oidc.user.OidcUserAuthority`, shows that path grants the constant
+      authority `OIDC_USER` and no role name. That half is committed and running - the login path now reads the role
+      names from the ID token claims and from the payload of the access token the login itself delivered
+      (`OidcUserRequest` extends `OAuth2UserRequest`, read the same way), and the access token is where this realm
+      actually writes them: a direct token request for the account you named as holding the role answers with
+      `realm_access.roles` naming `offline_access`, `uma_authorization` and `default-roles-notenode`, and answers with
+      no `id_token` at all.
+    * Both identities a live proof needs already exist. `notenodedemo` holds `default-roles-notenode`;
+      `notenodeinvalid` holds nothing (`realm_access` null); this client answers the password grant, so either gives a
+      token with no browser involved. The service account the shape and smoke scripts use holds the role as well, so
+      those scripts keep answering. An account is made by hand in the admin console, which is your job, and an account
+      still carrying an open required action is answered `invalid_grant` with "Account is not fully set up" until that
+      action is cleared.
+    * Measured with the role-arrival code running and no gate: the service account, `notenodedemo` and `notenodeinvalid`
+      were all answered 200 at `/notenodes/active` with the same 970 bytes and hash `9f4bc70fca0b73d0`, and a request
+      with no token at all was answered 401. Nothing refuses anything yet.
+    * Never measured, and only your sign-in can measure it: what the BROWSER login hands this server - the login grant
+      is a different grant from the direct one I can call. If the gate refuses a browser session that should be allowed,
+      that is the first place to look, and that reading is yours, not mine.
 
-      The role-arrival half was then built on your word of 2026-10-25 - "check and to update the backend so the role from
-      keycloak is received" - together with the rebuild you had already allowed. The login path now reads
-      `realm_access` and `resource_access` out of the ID token with the same rule the bearer path has always used, adds
-      what it finds to the authorities the framework already grants, and adds nothing when the token names no roles. Six
-      tests pin it, including the one that pins the capitalisation trap: the authority written is
-      `ROLE_DEFAULT-ROLES-NOTENODE`, and a check asking for `ROLE_default-roles-notenode` matches nothing. The suite runs
-      green at 104 tests, 0 failures, offline, no clean. The backend was then stopped and started again on your word.
-      Read straight after each restart with the service account's token: `/notenodes/active` 970 bytes
-      `9f4bc70fca0b73d0`, `/notes/sorted` 2877 bytes, the history of the pinned note 963 bytes `3333fe863490ae5d`, the
-      folder list under the pinned node 611 bytes `24c27c4a4a2e5aec` - none of them moved. Read the same way on the
-      second restart, with three identities: the service account, the account you named as holding the role, and the
-      account that holds nothing - all three answered 200 with the same 970 bytes and the same hash, and a request with
-      no token at all still answered 401. That is the measured proof that these rungs add roles and refuse nothing. The
-      gate itself is not built and still waits on your word.
-    * The second source of the role names, and the measurement that chose it. `OidcUserRequest` extends
-      `OAuth2UserRequest`, so the access token Keycloak hands THIS server during the login is in hand as well as the ID
-      token - read out of `spring-security-oauth2-client-7.1.1.jar` with `javap`. And read live on this realm: a user
-      account answers a direct token request with an access token whose `realm_access.roles` names `offline_access`,
-      `uma_authorization` and `default-roles-notenode`, while that answer carries no `id_token` at all. The mapping now
-      reads both: the ID token when Keycloak writes roles into it, and the payload of the access token the login itself
-      delivered - a value that came from Keycloak's own answer to this server and not from a caller's request. What is
-      still NOT measured is what the browser login hands this server: the login grant is a different grant from the
-      direct one I can call, and only a real sign-in in the browser shows it. That reading is yours, not mine - no
-      browser work here, and browser evidence is yours by your own rule.
-    * Whether you still have to set anything in Keycloak: less than it looked. The account you sign in with must hold
-      `default-roles-notenode`, because your ruling is that this role is what grants access, and the account kept
-      roleless is the one a later refusal proof needs. A mapper that writes the role claim into the ID token is no
-      longer required for this backend to read the roles, since the access token already carries them - and I still
-      cannot see your console, because the admin role list answers 401 without credentials, so what is already set
-      there is not something I measured.
+    Still yours to answer, and none of it answered here:
+
+    * Whether the router guard keeps bouncing a signed-in-but-refused caller to the login page - which is a loop - or
+      the dialog you ruled replaces that bounce.
+    * Where a realm export file under `setup/` gets its content - your export from the console, or your admin
+      credentials placed where they are never printed - and who keeps it in step. Nothing has been written there:
+      `setup/` still holds `docker/`, `dumps/`, `sql/` and `README.md`, and the archives in `setup/dumps/` are never
+      moved, renamed or deleted by me.
+    * The escape hatch: who undoes a wrong role rule, and whether refusing the service account out of the shape scripts
+      counts as locking you out as well.
+
     * The frontend half of the refusal, your word of 2026-10-25: the SPA must answer it in some way. Read from the code
       as it stands, the SPA answers it today in two ways and neither fits a refusal. `src/api/client.ts` carries no
       interceptor at all - its own comment names a 401 handler as a later piece - so every call site handles the failed
@@ -369,29 +334,11 @@ leftovers of a ruling you gave on 2026-10-25. Anything new that needs a word fro
       signed in but holds no role would be sent to a login that succeeds and returns them to the same refusal, which is
       a loop. ANSWERED on 2026-10-25, your words: the sentence is "not authorized" - confirmed the same turn, the
       doubled word you typed was a typo - and the shape is an error dialog
-      carrying two buttons, one to log out and one to try to log in again. What is still open in that picture: whether
-      the router guard keeps bouncing to the login page on this number or the dialog replaces the bounce.
-    * Which side handles it, ANSWERED on 2026-10-25, your words: "I want the backend to handle it if possible." Whether
-      it is possible for the browser session is measured as far as it can be without a browser and without your admin
-      credentials, and the reading is a wall: asking this client for a token head-on for the account `notenodeinvalid`
-      returns no `id_token` at all - the answer's own top-level keys are `access_token`, `expires_in`,
-      `not-before-policy`, `refresh_expires_in`, `refresh_token`, `scope`, `session_state`, `token_type` - so there is no
-      login-token claim set for me to read from this client, and the claim set the browser session would carry stays
-      unmeasured. Two ways make the session carry the role, and both need you first: a Keycloak change so the token the
-      login flow gets carries the realm roles, or an account you make that DOES hold `default-roles-notenode`, which
-      would let me read whether a user token carries `realm_access` at all. Today the only two identities I can read are
-      the service account, which holds the role, and `notenodeinvalid`, which holds nothing - confirmed by your word of
-      2026-10-25: `notenodeinvalid` does not hold `default-roles-notenode`.
-    * What the gate covers: ANSWERED on 2026-10-25, your words - if `default-roles-notenode` is not there the caller has
-      no access at all, if it is there every action is allowed, and the finer split comes later. So this is one gate on
-      every address, reads with the changes, not a rule per verb. Read against the saved anonymous pair, the
-      unauthenticated answers are already 401 on all eleven probe addresses, so the new case your ruling creates is the
-      caller who is signed in and holds no role - which is exactly `notenodeinvalid`, accepted everywhere it is pointed
-      today. The number the refusal carries is ANSWERED on 2026-10-25, your word: 403, inside the one shared error shape
-      this app already uses for every failure. It is not measured yet, because there is no refusal to read until the gate
-      is built and the running backend carries it.
-    * The escape hatch: who can undo a wrong role rule, and whether locking the machine identity out of the shape
-      scripts counts as locking you out as well.
+      carrying two buttons, one to log out and one to try to log in again.
+    Settled by your word, so nobody asks them again: the role is `default-roles-notenode`, existing and not new; no role
+    means no access anywhere and the role means every action, with the finer split later; accounts are made by hand in
+    the Keycloak admin console; role and account changes are yours, never mine; the refusal number is 403; the sentence
+    is "Not authorized".
 
 ## 3. Rules to keep while working here
 
@@ -596,7 +543,7 @@ one was added out of order, on your own instruction).
 soft delete, nothing physically removed for now |
 | 7 | **Attachments belong to notes** (`P5.11`) | a table recording which attachment belongs to which note | a new table |
 | 8 | **Restore an old version** (`P5.4`) | bring back a saved version of a note, and record who changed it | a new table, two new columns, a restart |
-| 9 | **Permissions** (`P5.2`) | refuse destructive requests from users who are not allowed to make them | how roles are set up in Keycloak - this can lock YOU out, so it is asked before any code is written; the full list of what is needed is item 19 in section 2 |
+| 9 | **Permissions** (`P5.2`) | refuse requests from callers who are not allowed to make them | OPENED on your word of 2026-10-25: one gate on every address except `/login/**`, keyed on the realm role `default-roles-notenode`, 403 with "Not authorized", and the refused caller answered by an error dialog with a log-out button and a log-in-again button. The role half is committed and running; the gate and the dialog are what is left, and item 19 in section 2 holds the measurements and the three decisions still yours |
 | 10 | **Every user's own data** (`P5.1`) | an owner on every note and folder, and every request filtered by owner | the biggest change in this repo; it waits for the login work planned in the next phase, so it goes last |
 
 **Ruling of 2026-10-25 on the first piece: the history chain covers both tables, and folder history also gets a read
