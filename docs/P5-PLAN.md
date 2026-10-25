@@ -33,13 +33,14 @@ again is a restart - it needs your word first, and a logged-in session cookie di
 **The saved shape pair to compare against.** A shape pair is a saved text file holding, for a fixed list of addresses,
 the status code, the length of the answer body and a hash of that body with its timestamps replaced. Your ruling of
 2026-10-25 is that a comparison starts from a fresh pair, not from an older saved one. The pair the next comparison
-starts from is `docs/baseline/auth-shapes-20261025-p5.21proof.txt` (what a logged-in request answers) and
-`docs/baseline/smoke-20261025-p5.21proof-anonymous.txt` (what the same addresses answer with no login), both taken
-from the live backend after the create-identifier refusal was deployed. The three read-only reference numbers inside
+starts from is `docs/baseline/auth-shapes-20261025-p5.17proof.txt` (what a logged-in request answers) and
+`docs/baseline/smoke-20261025-p5.17proof-anonymous.txt` (what the same addresses answer with no login), both taken
+from the live backend after the marking delete and the two restore addresses were deployed. The three read-only reference numbers inside
 them - 611 bytes with hash `24c27c4a4a2e5aec` for the folder list under node
 `c0b38e2c-b7fb-49f9-a55d-68e876a00d2a`, 963 bytes with `3333fe863490ae5d` for the history of note
 `dba2c8c7-367e-4f2e-89e0-5cadc7988825`, and 970 bytes with `9f4bc70fca0b73d0` for `/notenodes/active` - are read,
-never written, and must not move.
+never written, and must not move. `/notes/sorted` at 2877 bytes is a fourth reading that must not move either: it is
+the one list whose content the new active filter could have changed, and it did not, because every live row is active.
 
 **What is left of the history chain piece.** Only you close a piece, and this one is not closed. What is left, in order:
 
@@ -48,6 +49,53 @@ never written, and must not move.
 * Piece B at the end of section 6: reading the folder history through the application and showing it. There is no
   folder-history address in the application today, which is why the folder side of the chain can only be read out of
   the database.
+
+**Work in hand, not committed, 2026-10-25: the marking delete and the two restore addresses.** Your ruling ("Ok fill
+the gap do it") took the shape proposed: a delete marks the row inactive instead of removing it, and a restore is an
+ordinary update marking it active again - so no route ever has to insert a row under an identifier the database does
+not have, and the two ON DELETE CASCADE keys (`note.parent_notenode_id`, `notenode.parent_id`) have nothing left to
+travel on.
+
+*Written, tested, deployed, proven live, NOT committed:* new exception
+`backend/src/main/java/com/notenode/backend/exception/ParentFolderMissingException.java`; `NoteService.deleteNoteById`
+and `NoteNodeService.deleteNodeById` write the flag instead of calling `deleteById`; new `restoreNoteById` and
+`restoreNodeById` (an absent row answers null, an already-active row is answered unchanged with nothing written, a
+marked row whose folder is absent or still marked is refused with the new exception, a note carrying no folder is filed
+on the oldest active root and refused with `TreeHasNoRootException` if there is none); new addresses
+`PATCH /notes/{noteId}/restore` and `PATCH /notenodes/{nodeId}/restore` answering 200 with the row, 404 with the
+existing absence sentence, 409 with the refusing sentence, 400 for a path that is not an identifier; the active filter
+added to `NoteRepository.findAllSortedByParentNotenodeId` and to the full-text `searchNote`. Test rows, all green:
+`NoteServiceTest` 24 (7 new; 2 re-pointed by name, `deleteNoteByIdDeletesAndReportsTrue` became
+`deleteNoteByIdMarksTheRowInactiveAndReportsTrue`), `NoteNodeServiceTest` 14 (5 new; 3 re-pointed by name,
+`aRootIsStillDeletedWhenAnotherActiveRootRemains` became `aRootIsStillMarkedInactiveWhenAnotherActiveRootRemains`,
+`aChildNodeIsDeletedWithTheRootCountNeverConsulted` became `aChildNodeIsMarkedInactiveWithTheRootCountNeverConsulted`,
+`deleteIsStillAHardDeleteAndThisRungDoesNotChangeThat` became `deleteMarksInactiveAndNeverIssuesTheHardDelete`),
+`NoteControllerTest` 22 (4 new), `NoteNodeControllerTest` 13 (2 new). Suite: 98 tests, 0 failures, offline, no clean.
+
+*Already done for it:* the backend was restarted on your word for this piece - java pid 26664 stopped, pid 30016
+started 2026-10-25 17:22 carrying the compiled classes, and the logged-in session cookie died with 26664. Proven live
+with scratch rows created and removed again (a folder, a folder under it, a note under that): the delete answers its
+old 200 sentence and the rows survive marked; while marked they are out of `GET /notenodes/active`, out of `GET
+/notes/sorted` and out of `GET /notes/search`; the cascade took nothing - the note under the marked folder stayed in
+the note table and active, where the old code destroyed it; restoring the note first answered 409 naming the folder it
+waits on, then folder, child folder and note answered 200 each, and a second restore of the same note answered 200 with
+nothing written behind it; a restore aimed at an identifier that is not there answered 404 and created nothing; a path
+that is not an identifier answered 400; the last root is still undeletable with its 409. The history a marking writes
+reads `INSERT -> UPDATE -> UPDATE`, one chained line, newest unchained: a delete no longer leaves a row saying DELETE,
+which is a consequence of the ruling and is written in the code comments. After cleanup the live tables read 10 notes,
+6 folders, all active, 55 note-history rows, 16 folder-history rows, nothing named GAP or GLIMIT anywhere, and the
+pinned readings are unmoved: 970, 611, 963 and `/notes/sorted` 2877.
+
+*Shape pair, both files untracked:* `docs/baseline/auth-shapes-20261025-p5.17proof.txt` and
+`docs/baseline/smoke-20261025-p5.17proof-anonymous.txt`, compared with the p5.21proof pair - each ends exit 1 with
+exactly one hunk, the header line. No GET answer moved, because every live row is active.
+
+*Left to do, in order:* (1) `git status --porcelain`, then three commits - the code and its tests; the two baseline
+files; this document - each with a short plain-English message written to a scratch file first, its first line checked,
+plain ASCII, documentation commit staging only its own paths; (2) from `frontend/notenode-app` run the five checks with
+each exit read directly, no pipes, after the commits - no frontend file is touched by this piece; (3) ask me, alone and
+never answered by you, the two things that wait on me: the word that closes the history chain piece, and item 18 in
+section 2.
 
 **Scratch: cleaned on your word, 2026-10-25.** This work's hand-made scratch is gone: 103 entries out of
 `C:/msys64/tmp` - the proof scripts and the folder of answers they read back, the upload probe files (the largest was
@@ -101,17 +149,17 @@ a ceiling of 4194304 bytes, applied to new and newly changed content only. The `
 work is in hand, with the leftovers cleaned up afterwards on your word. The clashing label in two old documents is
 left.
 
-**Questions still needing your answer in section 2: one, item 17** - what the route is for writing a row back with the
-identifier it used to have. The questions that still have no answer are named where they bite: how the roles are set up
-in Keycloak, in the Permissions row of the table in section 6; how long trashed things stay before they are removed for
-good, in the Recycle bin row of that table; what happens to the history rows that name a folder as their parent when
-that folder is deleted, at the end of section 5.
+**Questions still needing your answer in section 2: one, item 18** - how long a marked row stays before it may be
+removed for good, and what the history rows that name a folder as their parent do when that happens. The questions
+that still have no answer are named where they bite: how the roles are set up in Keycloak, in the Permissions row of
+the table in section 6; what happens to the history rows that name a folder as their parent when that folder is
+deleted, at the end of section 5.
 
 **Still open in this phase:** the history chain piece, whose code, tests, deployment, live proof and shape pair are
-committed and which now waits only on your word to close; then Piece B at the end of section 6 - the folder history read
-side with its view - which has not started; and the gap item 17 in section 2 names, that a row which no longer exists
-cannot be written back through the application, which waits on your answer before anything is built. The rules and
-commands in sections 3 and 4 apply to all of it.
+committed and which now waits only on your word to close; Piece B at the end of section 6 - the folder history read
+side with its view - which has not started; the browser half of the recycle bin, since its backend half is built and
+nothing yet shows a trash or offers a restore; and item 18 in section 2, how long a marked row stays before it may be
+removed for good. The rules and commands in sections 3 and 4 apply to all of it.
 
 **Still open in the document cleanup:** `docs/MASTER_PLAN.md` (88 KB), `docs/PHASE_RECORDS.md` (91 KB),
 `docs/P4-PLAN.md` (151 KB, every step in it is finished), `docs/HANDOFF.md` (171 KB). Same treatment: finished work
@@ -126,12 +174,12 @@ done and tested is described in a working document: git is the record, the docum
 
 ```
 Read docs/P5-PLAN.md, sections 0 to 3. Work on branch p5/data-api-correctness.
-Ask me for the word that closes the history chain piece, and for the answer to item 17 in section 2 - what the route is
-for writing a row back with the identifier it used to have. The chain piece's trigger fix and its create-identifier
-refusal are committed, built, deployed and proven live, so closing it needs no build and no restart - only my word. Ask
-me both alone, and do not answer either. Nothing else, no side job.
-If I then open the folder history read side (Piece B in section 6) or the write-back route, say so before any restart:
-new backend code means a rebuild and a restart, and a restart is my word alone.
+Ask me for the word that closes the history chain piece, and for the answer to item 18 in section 2 - how long a marked
+row stays before it may be removed for good, and what the history rows naming a folder as a parent do then. The chain
+piece's trigger fix and its create-identifier refusal are committed, built, deployed and proven live, so closing it
+needs no build and no restart - only my word. Ask me both alone, and do not answer either. Nothing else, no side job.
+If I then open the folder history read side (Piece B in section 6) or the browser half of the recycle bin, say so before
+any restart: new backend code means a rebuild and a restart, and a restart is my word alone.
 First read what is listening on 8085 and the rest of the stack before trusting any number. Never restart the backend
 without my word.
 Ask me only if the work opens a real question: it gets a number in section 2, I am asked alone, and you never answer it.
@@ -145,8 +193,8 @@ Commit with short plain-English messages. Nothing pushed, no tag moved, no ./mvn
 
 **The item numbers keep gaps on purpose.** An item that has been answered is removed, because the answer and the
 measurements that led to it live in the branch history. A piece of an answered item stays where its number stood only
-when it names something still unfixed. The numbers you see now run 3, 4a, 5, 7, 10, 11, 16 and 17. Every one of them
-except 17 names something you have already ruled and left, or a limit of a proof. Item 17 is a question waiting on your
+when it names something still unfixed. The numbers you see now run 3, 4a, 5, 7, 10, 11, 16 and 18. Every one of them
+names something you have already ruled and left, or a limit of a proof, except 18, which is a question waiting on your
 word. Anything new that needs a word from you gets a number in this section.
 
 **Uploads**
@@ -186,27 +234,20 @@ word. Anything new that needs a word from you gets a number in this section.
     2026-10-25. The proof would need a note created between midnight and 02:00 local time, and none was ever written,
     so the fix stands on its test plus "nothing else broke". No job opened.
 
-**Deleted things, and how they come back**
+**Deleted things, and how long they stay**
 
-17. A row that no longer exists can be read through the application but cannot be written back. Measured on the live
-    backend on 2026-10-25 with a scratch note this work created, edited and deleted: `GET /notesHistory/{its identifier}`
-    answers 200 with its three history rows - one chained line, newest first, and the newest row carries the title, the
-    content and the parent the note had when it was deleted - while `POST /notes` carrying that same identifier answers
-    400 with the refusal sentence and writes nothing. Read out of the database the same evening: 5 notes and 3 folders
-    exist only in history right now, and no item carries two unchained history rows, so every one of those histories is
-    a single readable line. Deleting a folder is wider than it looks: `note.parent_notenode_id` and
-    `notenode.parent_id` both carry ON DELETE CASCADE, so deleting one folder hard-deletes every folder under it and
-    every note under all of them, and history is the only trace left. The application has no restore path of any kind
-    today and no browser screen asks for one, so nothing shipped is broken by the gap.
-    Your word is needed here and I do not give the answer. Four things are undecided and they lean on each other: what
-    the route is called and which verb it answers - a request aimed at the address that names the row, or a restore
-    address of its own, where PUT and PATCH are what the real-verbs piece is agreed to bring; whether a restore puts
-    back the newest saved state or a version chosen from the chain, which is what the restore-an-old-version piece is
-    for; whether bringing a folder back also brings back the folders and the notes that the cascade took with it, or
-    whether cascade deletes stop being cascade first, which is what the recycle-bin ruling "deleting marks something
-    inactive" is for; and whether this route is built now, ahead of the agreed order, or as part of the recycle-bin
-    piece it is already listed under. Your ruling that a create must not name an identifier the database does not have
-    is what turns this from a small patch into a question: the obvious route is closed on purpose.
+18. How long a marked row stays before it may be removed for good, and what happens to the history rows that name a
+    folder as their parent when it is. The ruling of 2026-10-25 answers what a delete does and what a restore does - a
+    delete marks the row inactive, `PATCH /notes/{id}/restore` and `PATCH /notenodes/{id}/restore` mark it active
+    again - and it leaves this half open, which is what the recycle-bin row of section 6 has always said it would
+    leave open. It bites now because of what the ruling changed: the application no longer issues a real delete at
+    all, so from now on every delete leaves a row behind for good unless a removal path is built and ruled. Read in
+    the database on 2026-10-25: 5 notes and 3 folders exist only in history, from the hard deletes the old code did,
+    and no address of the application can bring those back. The two decisions are yours and I do not make them:
+    whether a marked row is ever physically removed, by whom, and after how long; and what happens to the history
+    rows naming a folder as their parent at that removal - `notenode_history.parent_id` points at `notenode(id)` with
+    no action attached for the delete case, 13 history rows name the root today, and that is why a physical folder
+    delete is refused by the database rather than by this application.
 
 ## 3. Rules to keep while working here
 
@@ -363,32 +404,22 @@ proved on the real running stack.
   `NoteController#getAllActiveNodes`. In fact it is `NoteNodeController#getActiveNoteNodes`
   (`NoteNodeController.java:59-61`), which calls `noteNodeService.getAllActiveNodesSortedByCreateDate()`.
 * **`MinioService.fileExists`** has no callers.
-* **A row that was deleted cannot be written back through the application with the identifier it used to have.**
-  The create paths `POST /notes` and `POST /notenodes` now refuse a body that names an identifier the database does
-  not have, and putting a deleted row back by posting it with its old identifier is exactly such a body. The
-  recycle-bin restore (order 6 in section 6) and the restore-an-old-version piece (order 8) both need a route that
-  writes a row back under an identifier that already has history rows behind it, and that route does not exist yet -
-  what it is is asked as item 17 in section 2. Until that is answered, those two restores cannot be built on the
-  create paths. Nothing shipped depends on the
-  refusal: no browser path posts a create carrying an identifier - the new-note dialog
-  (`src/features/note/useNoteNewAndDeleteDialogs.ts:87`) and the new-folder dialog
-  (`src/features/node/useNewNodeDialog.ts:76`) both send the identifier as null, and the row that gets written then
-  carries the identifier the write path supplied.
-* **A folder that any folder-history row names as its parent cannot be deleted.** `notenode_history.parent_id` is a
-  foreign key to `notenode(id)` with nothing attached to it for the delete case, and every history row keeps the
-  parent the folder had at the moment the row was written. Read on 2026-10-25 and read again the same evening: the root
-  `c0b38e2c-b7fb-49f9-a55d-68e876a00d2a` is named by 13 history rows - it was 5 before any proof scratch was
-  written, and every scratch folder created, changed and then removed under it leaves three history rows behind,
-  which is what history does - and
-  `46e2e155-c5c5-4945-9323-e2334c144ecd`
-  (the folder named P4WALK) by 1, so deleting P4WALK is refused - measured at 14:02:19 in `logs/backend.log`, where
-  the refusal answered 500 carrying the database sentence "update or delete on table \"notenode\" violates foreign key
-  constraint \"notenode_history_parent_id_fkey\" on table \"notenode_history\"". The four other live folders are named
-  by nothing and delete normally. Measured the other way on 2026-10-25 as well: while the proof's scratch folder hung
-  under the folder named child, that folder was named by one history row and was undeletable until the scratch rows
-  were removed. Notes are not affected, because no history table points at the note table. A ruling is needed for the
-  recycle-bin piece and for any folder delete: what happens to the history rows that name a folder as a parent when
-  that folder goes away.
+* **A note stays readable through its hidden parent's address.** Measured 2026-10-25 with a scratch folder and one
+  scratch note under it: marking the folder inactive takes the folder out of `GET /notenodes/active` and out of the
+  tree, and the note under it - still active, still whole - is answered by `GET /notes/parent/{the hidden folder's
+  identifier}`, because that query filters the note's own flag and says nothing about whether the folder above it is
+  reachable. No browser path asks a hidden folder for its notes today, so nothing shipped shows the inconsistency; the
+  trash view has to decide whether a hidden folder's notes belong to the trash too.
+* **A folder that any folder-history row names as its parent cannot be physically removed.** `notenode_history.parent_id`
+  is a foreign key to `notenode(id)` with nothing attached to it for the delete case, and every history row keeps the
+  parent the folder had at the moment the row was written. Since the marking delete was deployed this is a
+  database-level block waiting on the removal step item 18 in section 2 asks about, not something the application can
+  walk into: a delete marks, and marking leaves the row where the history rows point at it. Read 2026-10-25 after that
+  deploy: the root `c0b38e2c-b7fb-49f9-a55d-68e876a00d2a` is named by 13 history rows - it was 5 before any proof
+  scratch was written, and every scratch folder created, changed and then removed under it leaves history behind, which
+  is what history does - and `46e2e155-c5c5-4945-9323-e2334c144ecd` (the folder named P4WALK) by 1, so a physical
+  removal of P4WALK is refused by the database. Notes are not affected, because no history table points at the note
+  table. What happens to those history rows at a removal is part of item 18.
 
 ## 6. The pieces that are not closed yet, in the order you agreed to
 
@@ -404,7 +435,7 @@ one was added out of order, on your own instruction).
 | 3 | **Paging** (`P5.10`) | long lists come back a page at a time instead of all at once | the answer changes shape, and the backend needs a restart to show it |
 | 4 | **Real verbs** (`P5.6`) | updating uses PUT and PATCH, moving a folder checks it cannot create a loop, the "all notes sorted" call is dropped or paged | the app and the backend must change together, plus a restart |
 | 5 | **No silent overwrites** (`P5.7`) | two windows editing the same note: the second save is refused instead of winning | a new column |
-| 6 | **Recycle bin** (`P5.3`) | deleting marks something inactive, with a trash view and a restore | new addresses, a question never asked - how long before trashed things are removed for good - and a route for writing a restored row back with its own identifier, asked as item 17 in section 2 |
+| 6 | **Recycle bin** (`P5.3`) | deleting marks something inactive, with a trash view and a restore | its backend half is built (a delete marks, `PATCH /notes/{id}/restore` and `PATCH /notenodes/{id}/restore` mark back, `/notes/sorted` and `/notes/search` keep active rows only); what is left is the trash view and the restore action in the browser, and the purge question - item 18 in section 2 |
 | 7 | **Attachments belong to notes** (`P5.11`) | a table recording which attachment belongs to which note | a new table |
 | 8 | **Restore an old version** (`P5.4`) | bring back a saved version of a note, and record who changed it | a new table, two new columns, a restart |
 | 9 | **Permissions** (`P5.2`) | refuse destructive requests from users who are not allowed to make them | how roles are set up in Keycloak - this can lock YOU out, so it is asked before any code is written |
