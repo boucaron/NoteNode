@@ -172,6 +172,14 @@ needs a word from you.
   tables on an empty value, needs a fresh ruling from you.
 * Do not restart the backend on port 8085 without your word. Restarting is allowed, but only at the end of a piece of
   work, after telling you, and a logged-in session cookie dies with the process.
+* Ruling of 2026-10-25, on your word: applying a SQL file that this work has just written is part of the job, not a
+  question to ask. That covers running a file in `setup/sql/` against the local development database on port 5432,
+  reading credentials from the git-ignored `backend/src/main/resources/application-dev.yaml` or from the local
+  PostgreSQL install without ever printing them, and the scratch rows needed to prove what a changed trigger does -
+  created by this work, edited by this work, removed again by this work, never touching the note
+  `dba2c8c7-367e-4f2e-89e0-5cadc7988825` or the node `c0b38e2c-b7fb-49f9-a55d-68e876a00d2a`, which stay read-only.
+  Still needing a word: restarting the backend, deleting anything this work did not create, installing anything,
+  `./mvnw clean`, tags, and pushing.
 * Never run `./mvnw clean` while the backend is running: it serves straight out of `backend/target/`, so a clean
   deletes the classes a live process is using. `./mvnw -o test` and `test-compile` only. Never `./mvnw clean verify`
   without `NVD_API_KEY` (the security scan needs a key). If leftover compiled test files from a throwaway probe make a
@@ -335,7 +343,7 @@ side and a view.** It closes as two pieces, in this order.
   notes: 4, 3, 4, 5, 4, 7, 4, 3, 2 and 3 history rows, each note holding exactly one unchained row, so nothing in the
   data is broken today and this piece rewrites no stored row. Folder history rows cannot be read through the app at
   all today, which is why the folder side was read from `setup/sql/createSchema.SQL` only. A mocked test cannot run a
-  trigger, so the proof is running the file and reading the rows afterwards, and that run needs your word.
+  trigger, so the proof is running the file and reading the rows afterwards.
   STATUS on 2026-10-25: written as `setup/sql/p5_13_historyChainOneTarget.SQL`, not applied. It replaces all six
   history trigger bodies - after insert, after update and after delete, on both tables. Each follow-up update picks the
   unchained row with the newest date and nothing else, ties broken by the row identifier, which the file names as
