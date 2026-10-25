@@ -129,8 +129,9 @@ schedule, no removal address; if a removal is ever built, the fate of the histor
 parent needs a fresh ruling (your words, 2026-10-25).
 
 **Questions still needing your answer in section 2: one, item 19** - what the permissions piece needs from you about
-the roles in Keycloak, listed in full where the item stands. Item 18 was the open question before it and you answered
-it on 2026-10-25: only soft delete, nothing physically removed for now.
+the roles in Keycloak. Partly answered on 2026-10-25: the rule is keyed on the existing realm role
+`default-roles-notenode`. Item 18 was the open question before it and you answered it on 2026-10-25: only soft delete,
+nothing physically removed for now.
 
 **Still open in this phase:** Piece B at the end of section 6 - the folder history read side with its view - which has
 not started; the browser half of the recycle bin, since its backend half is built and nothing yet shows a trash or
@@ -257,8 +258,16 @@ leftovers of a ruling you gave on 2026-10-25. Anything new that needs a word fro
 
     What I need from you, each one a fact or a decision I do not supply:
 
-    * The role names you intend, and for each whether it is a realm role of `notenode` or a client role of the
-      `notenode_backend` client, knowing that the converter above flattens both into one list of capitals.
+    * The role a permission rule is keyed on: ANSWERED on 2026-10-25, your word - `default-roles-notenode`, an existing
+      realm role, not a new name. It is read from the `realm_access` claim, so this app's converter hands it over as
+      `ROLE_DEFAULT-ROLES-NOTENODE`. What your answer settles: an account that holds this role is not refused, and the
+      machine identity the shape and smoke scripts use holds it today, so those scripts keep working and the lock-out
+      you warned about is not what this rule creates. What your answer does not settle: whether any account exists that
+      does not hold it - Keycloak adds a realm's default role to each account of that realm - and that is exactly what
+      a live proof of a refusal needs. A trap named now, from reading the code rather than from running it: because the
+      converter capitalises, a check written as `hasRole("default-roles-notenode")` looks for `ROLE_default-roles-notenode`
+      and never matches what the converter produces, so the check must carry the capitalised form or the converter must
+      change.
     * Who holds them: the browser user that signs in through the login flow, the machine identity the scripts use, or
       both - and whether a new browser user is given a role at creation.
     * Where users come from, self-registration in the realm or accounts made by hand in the admin console, and which
