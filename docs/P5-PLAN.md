@@ -50,10 +50,11 @@ was Maven reaching for the network in some other step, and offline starts fix it
 there while the backend runs, and that is also where this app's own buffered copy lives. Restarting the backend is
 pre-authorized in this phase - say afterwards that it happened, and a logged-in session cookie dies with it.
 
-**Questions still needing your answer: 19.** Eighteen in section 2, counting the separate questions inside one item
-separately. One in section 6: whether the next piece of work is the history trigger chain (the change that makes a
-note's history row link to the newest previous row only) or paging (long lists coming back a page at a time instead
-of all at once).
+**Questions still needing your answer: 8.** Seven in section 2: whether the two large attachments are checked; the
+maximum length of note content; the exact text a History date cell shows; the `logs/` habit; the naming clash; the
+browser proof for the note-table dates; and which shape pair later comparisons start from. One in section 6: whether
+the next piece of work is the history trigger chain (the change that makes a note's history row link to the newest
+previous row only) or paging (long lists coming back a page at a time instead of all at once).
 
 **Still open in this phase:** the questions in section 2, then the choice in section 6 about which piece of work is
 next, then the not-started work listed there. The rules and commands in sections 3 and 4 apply to all of it.
@@ -82,57 +83,32 @@ Commit with short plain-English messages. Nothing pushed, no tag moved, no ./mvn
 
 ## 2. Open questions: things that need an answer, or a measurement, before they can be fixed
 
+**The item numbers keep gaps on purpose.** An item that has been answered is removed from this list, because the
+answer and the measurements that led to it live in the branch history. What remains is written where the old number
+stood, so the numbers you see run 3, 4a, 5, 7, 10, 11, 12, 13, 14, 15, 16, 17.
+
 **Uploads**
 
-1. Read against the live process on 2026-10-25: a refusal at the server's per-file limit (1100 MB per file) and a
-   refusal at its whole-request limit (1105 MB per request) now answer identically - 413, `application/problem+json`,
-   the same 115 bytes: `{"detail":"Maximum upload size exceeded","instance":"/attachments/upload","status":413,
-   "title":"Content Too Large"}`. The slower one took 4.044 seconds because the size of a single part is only known
-   while its bytes are read; the other took 0.0046 seconds because the whole-request size is read from the request's
-   length header before any body is read. Two questions here. First: an older measurement reported a refusal with no
-   content type and no body at all at 1100 MB, and a 447-byte HTML page from Tomcat at 1105 MB - neither is
-   reproducible against this process, and the only guesses on the table are an older process or differently built
-   requests. Worth chasing, or dropped? Second: is that 115-byte answer written by this app's own error class or by
-   the framework's built-in answer for an upload that is too large? They write the same four fields and neither logs
-   anything that tells them apart, so this is not settled.
-2. An older measurement says a refused 1 GB upload leaves about 2 GB of temporary files behind (the server spools any
-   part over 10 MB, then this app's own buffer grows in `C:/msys64/tmp`). Measured against the live process on
-   2026-10-25 at both limits: nothing was left behind - the `tomcat.8085.*` folders and the `uploads` folder in
-   `C:/msys64/tmp` were empty afterwards. Fix it, accept it, or call it closed?
-3. Should the size the server reports for a file ever be a reason to refuse it on its own? Answered on 2026-10-25:
-   yes - and it is used as a GATE, not as the check. A file whose claimed size is over this app's limit is now
-   refused before this app writes its own copy, and the byte-for-byte count inside the read loop stays the real
-   check, because a request that declares a small size and then sends more can only be caught by counting. Three
-   things are still open inside this item. The sentence used when a declared size and the counted bytes disagree is my
-   wording and you have not ruled on it: it reads "The size the request declared does not match the bytes received."
-   The disagreement refusal has only ever run in mocked tests - the server counts the bytes of a part it has already
-   received, so a request that claims less than it sends is caught before this app ever counts, and that refusal
-   cannot be provoked over the network. And the byte count now written into the attachment row has never been seen
-   through an upload that is accepted: seeing it needs one accepted upload, which writes a database row and a stored
-   object, so it needs your word. Not seen over the network either: this app's own refusal body, 124 bytes and titled
-   "Upload refused" - at both sizes tested the server answered first, at 115 bytes.
-4. One upload of about 500 MB finished, "very slowly", with only a spinning cursor and nothing in the console. Is that
-   a job to fix, a piece of work of its own, or nothing? No duration was ever measured.
-4a. Your own look in the browser on 2026-10-25: uploading a file over 1000 MB showed no message, nothing uploaded,
-   nothing in the console and no network activity at all, which suggests the browser never sent the request. Is that
-   the same job as item 4, a job of its own, or nothing?
-5. Four attachments existed before the upload work. Only their list was ever read - do they still download?
-6. The limits themselves: our app refuses files over 1000 MB (1 048 576 000 bytes, the same number the app itself
-   uses), the server is set to 1100 MB per file and 1105 MB per request, and "MB" always means 1 048 576 bytes here.
-   The server's numbers must stay above ours, otherwise our own refusal can never happen.
+3. The size rule is settled and built: a file whose declared size is over this app's limit is refused before this
+   app writes its own copy, and the byte-for-byte count taken while reading stays the real check, because a request
+   that declares a small size and then sends more can only be caught by counting. One limit of the proof remains:
+   the refusal raised when a declared size and the counted bytes disagree has only ever run in mocked tests, and it
+   cannot be provoked over the network, because the server counts the bytes of a part it has already received and
+   answers before this app ever counts. That is a named limit, not a question.
+4a. A file over 1000 MB offered in the browser: nothing on the screen, nothing uploaded, nothing in the browser
+   console, and no network activity at all, which suggests the browser never sends the request. Named and left, on
+   your word, with no job opened. If it is ever opened, the work is on the browser side: either the browser says the
+   file is too large before sending anything, or it sends and shows the refusal that comes back.
+5. Every attachment that existed before today's accepted upload downloads whole - status 200, the delivered byte
+   count equal to the length the list claims, and the content hashing to the signature the row claims. Two are still
+   unchecked because of their size: the video at 57700823 bytes and the file at 530875506 bytes. Check those two as
+   well, or leave them?
 
 **Errors**
 
 7. Renaming a note: the service answers "nothing" and the client is told "not found or could not be updated". Named,
-   not fixed - the error work was not told to touch it.
-8. `AttachmentManagerService.downloadAttachment` looks the row up twice and throws
-   `IllegalStateException("Attachment not found or has been deleted")`, which now answers 500 and a test pins it.
-   Read on 2026-10-25: the controller stops a row the database does not have before the service is ever reached, and
-   the live backend answers 404 for a missing attachment download - measured 404, 153 bytes, in the shared problem
-   format. The 500 belongs to that duplicate lookup inside the service, which a real request never reaches. Keep it
-   as 500, or make it 404?
-9. Why my own error handlers cannot take `HttpHeaders` / `HttpStatusCode` arguments while the ones I inherited from
-   Spring can (measured: "Could not resolve parameter [1]"). Measured, never explained.
+   not fixed, on your word. Because a plain "false" carries no reason, that one sentence covers every possible
+   failure - the note is missing, it was already deleted, the title is not allowed, or the database went wrong.
 
 **Dates and the folder tree**
 
@@ -142,8 +118,8 @@ Commit with short plain-English messages. Nothing pushed, no tag moved, no ./mvn
 11. Nothing can be unselected in the side bar (`no-selection-unset` in `DesktopLayout.vue:24` and `MobileLayout.vue:24`),
     so the "nothing selected means a new top-level item" path can never be reached. Your ruling: do nothing now, deal
     with it in the ownership job. Related danger: if a second top-level folder ever exists, both become deletable.
-12. Note content still has no maximum length. `content`'s maximum is one of your unanswered questions, along with the
-    exact text one History date cell shows.
+12. Note content still has no maximum length. Two answers are needed from you: the maximum length of note content,
+    as a number of characters, and the exact text one date cell in the History dialog should show.
 
 **Code that is dead or unclear**
 
@@ -162,9 +138,10 @@ Commit with short plain-English messages. Nothing pushed, no tag moved, no ./mvn
 
 16. The date fix in the note tables was closed without a positive check in the browser: the question asked for a note
     created before 02:00 and none was ever written, so that fix rests on its unit test plus "nothing else broke".
-17. A saved shape pair was said to describe an older process and to sit behind the attachment data that exists now. A
-   fresh pair is saved from the live process, named above, and the attachment list measures 1884 bytes in both pairs.
-   Is this item closed?
+17. The shape pair saved on 2026-10-25 is behind the data now: the attachment list answered 1884 bytes when it was
+    taken and 2338 bytes later the same day, because you uploaded a 2640655-byte file through the browser in between.
+    A comparison taken from now on has to say which pair it starts from. Take a fresh pair, or start from the saved
+    one and explain the difference when it shows?
 
 ## 3. Rules to keep while working here
 
@@ -176,6 +153,18 @@ Commit with short plain-English messages. Nothing pushed, no tag moved, no ./mvn
   test run look broken in a way that has nothing to do with your code, say so and measure again - do not clean.
 * Never install anything without asking, never `npm audit fix --force`, never approve an install script. Read the state
   of the running stack before any install.
+* The three upload size numbers are confirmed and stay as they are (ruled 2026-10-25): this app refuses a file over
+  1048576000 bytes, which is 1000 MB where MB means 1048576 bytes; the server behind it allows 1153433600 bytes for
+  one file and 1158656000 bytes for a whole request. The server's numbers must stay above this app's, otherwise this
+  app's own refusal - the one carrying its own sentence and its own title - can never be reached.
+* An error handler this app declares may be given the exception (twice, if it wants it twice), `WebRequest`, the
+  servlet request, the servlet response, the model, the principal, session and request attributes, and redirect
+  attributes. Never the response headers, never the status code - not even when the class extends the framework's own
+  error base class. The framework's own handlers take those two because that base class calls its per-exception
+  methods from Java, passing values read off the exception itself; the only method the framework hands arguments to is
+  its `handleException(exception, WebRequest)`. Getting this wrong answers with the right status code and no body at
+  all, or with nothing at all. The test that measured it is kept and asserts nothing: run it alone with
+  `./mvnw -o test -Dtest=HandlerArgsProbeTest`.
 * After every commit, from `frontend/notenode-app`, run the five checks: `typecheck`, `lint`, `build`, `format:check`,
   `test`. Measure each exit code directly - piping to `tail` reports `tail`'s result, not the check's. If `typecheck`
   fails, `dist/` still holds the previous build: never read a build number from a failed build.
