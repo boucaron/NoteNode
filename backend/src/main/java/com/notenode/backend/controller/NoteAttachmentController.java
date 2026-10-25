@@ -264,7 +264,11 @@ public class NoteAttachmentController {
             // a refusal is commit B" - is RE-POINTED, not quietly dropped (G36 / G50): commit B ships the two
             // refusals the user ruled, the CAP (413) and the DECLARED TYPE (415). A DISAGREE refusal was never
             // ruled, so it is not written here, and the consequence stays open and named: the size row in the DB is
-            // still the container's claim about the upload, not a count of the bytes that were buffered and stored.
+            // UPDATE, 2026-10-25, on the ruling "if both does not match, return an error too": the disagreement
+            // named above is now refused with 400 before anything is stored, so an accepted upload can no longer
+            // carry a claim and a count that differ. The number handed to the service, and therefore written into
+            // the attachment row, is now the BYTES COUNTED IN THIS METHOD - a measurement - rather than the
+            // container's claim about a stream this method cannot trust.
             NoteAttachmentDTO saved;
             try (InputStream toStore = Files.newInputStream(tempFile)) {
                 saved = attachmentManagerService.uploadAndRegisterAttachment(
@@ -273,7 +277,7 @@ public class NoteAttachmentController {
                         toStore,
                         file.getOriginalFilename(),
                         file.getContentType(),
-                        file.getSize()
+                        bytesBuffered
                 );
             }
 

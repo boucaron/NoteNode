@@ -635,6 +635,25 @@ class NoteAttachmentControllerTest {
         assertNoBufferedUploadLeftBehind(tempDir);
     }
 
+    @Test
+    void theSizeHandedToTheStorageLayerIsTheCountedBytesAndNotTheContainersClaim(@TempDir Path tempDir) throws Exception {
+        // RE-POINTED BY NAME together with the disagreement test above it. An accepted upload can no longer carry a
+        // claim and a count that differ, because a difference is refused first - so what this pins is the SOURCE of
+        // the number the service and the attachment row receive: the bytes counted in the read loop, 1000 of them.
+        final int carried = 1000;
+        CountingMultipartFile part = new CountingMultipartFile("file", "sized.bin", "image/png", filler(carried));
+
+        mvcWith(tempDir, "1MB")
+                .perform(multipart(UPLOAD_URI).file(part))
+                .andExpect(status().isCreated());
+
+        ArgumentCaptor<Long> sizeSent = ArgumentCaptor.forClass(Long.class);
+        verify(storage).uploadAndRegisterAttachment(anyString(), anyString(), any(InputStream.class),
+                anyString(), anyString(), sizeSent.capture());
+        assertEquals(Long.valueOf(carried), sizeSent.getValue(),
+                "the size on the call is the count made here, not the container's claim");
+    }
+
     // ---------------------------------------------------------------------------------------------
     // THE LIMIT, PROVED RATHER THAN ASSERTED: this harness has NO container guard to pin
     // ---------------------------------------------------------------------------------------------
