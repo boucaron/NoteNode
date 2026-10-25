@@ -308,17 +308,28 @@ leftovers of a ruling you gave on 2026-10-25. Anything new that needs a word fro
       nothing was read from it during any of this: with no token in hand, no request was made to port 8085, and the
       pinned readings were not touched. Aiming the new token at this app is a separate thing, and it waits on your
       word.
-    * Whether role changes are yours to make in the admin console or mine to make through the admin interface, which
-      would need your admin credentials and is not something your rules let me do in a browser.
+    * Whether role changes are yours to make in the admin console or mine to make through the admin interface: ANSWERED
+      on 2026-10-25, your word - yours. Nothing here needs my admin credentials, and your rules give me no browser work.
     * Whether a realm export file should live in `setup/` so that roles and clients can be read in a diff, and who
       keeps it in step with the running Keycloak.
+    * The browser half of the gate, measured before any of it is written. `SecurityConfig.java` carries two ways in. The
+      bearer token path runs this app's own `KeycloakGrantedAuthoritiesConverter`, which turns `realm_access.roles` into
+      `ROLE_<name in capitals>`. The other way is the OIDC login path, `oauth2Login`, the server-side session the SPA
+      actually uses today, and it reads no Keycloak role at all: measured with `javap` over the jar this build resolves
+      (`/c/Users/admin/.m2/repository/org/springframework/security/spring-security-oauth2-core/7.1.1/spring-security-oauth2-core-7.1.1.jar`,
+      class `org.springframework.security.oauth2.core.oidc.user.OidcUserAuthority`), the authority that path grants is
+      the constant string `OIDC_USER`, read in its constructor bytecode, and no role name is read there. So a gate that
+      asks for `ROLE_DEFAULT-ROLES-NOTENODE` refuses a browser session exactly as the code stands now - the browser app
+      would answer 403 everywhere, including the screens you use to check this app by eye. Nothing was rebuilt and the
+      backend on 8085 was not restarted, whatever your word allowed, because that fork is yours to call first.
     * What the gate covers: ANSWERED on 2026-10-25, your words - if `default-roles-notenode` is not there the caller has
       no access at all, if it is there every action is allowed, and the finer split comes later. So this is one gate on
       every address, reads with the changes, not a rule per verb. Read against the saved anonymous pair, the
       unauthenticated answers are already 401 on all eleven probe addresses, so the new case your ruling creates is the
       caller who is signed in and holds no role - which is exactly `notenodeinvalid`, accepted everywhere it is pointed
-      today. What your ruling does not say, and I do not decide: which number that signed-in-and-not-allowed caller
-      gets, 403 or 401, inside the one shared error shape this app already uses for every failure.
+      today. The number the refusal carries is ANSWERED on 2026-10-25, your word: 403, inside the one shared error shape
+      this app already uses for every failure. It is not measured yet, because there is no refusal to read until the gate
+      is built and the running backend carries it.
     * The escape hatch: who can undo a wrong role rule, and whether locking the machine identity out of the shape
       scripts counts as locking you out as well.
 
