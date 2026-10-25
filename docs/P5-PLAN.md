@@ -270,9 +270,18 @@ leftovers of a ruling you gave on 2026-10-25. Anything new that needs a word fro
       change.
     * Who holds them: the browser user that signs in through the login flow, the machine identity the scripts use, or
       both - and whether a new browser user is given a role at creation.
-    * Where users come from, self-registration in the realm or accounts made by hand in the admin console, and which
-      existing account I may use for a live proof, because proving a refusal needs one request that is allowed and one
-      that is refused.
+    * Where users come from: ANSWERED on 2026-10-25, your word - accounts are made by hand in the Keycloak admin
+      console, not by self-registration.
+    * The live proof of a refusal, stated as a measurement of my own limits and not as a decision for you: it needs two
+      identities, one allowed and one refused. The allowed one I already have - the service account of the
+      `notenode_backend` client, taken through the client-credentials grant, which holds `default-roles-notenode`. The
+      refused one has to be an account that does not hold that role, and I cannot make one: making an account means the
+      admin console, which your rules keep out of my hands, or your admin credentials, which are not in this
+      repository. I cannot read the account list either, so whether such an account already exists is not something I
+      can tell you - the admin role list answers 401 without credentials. A proof also needs a token for that account,
+      and today the only path I have to a user token is the browser login flow, unless you hand me a token for that
+      account or the client is allowed to answer the password grant - neither measured, and I would only measure it on
+      your word.
     * Whether role changes are yours to make in the admin console or mine to make through the admin interface, which
       would need your admin credentials and is not something your rules let me do in a browser.
     * Whether a realm export file should live in `setup/` so that roles and clients can be read in a diff, and who
