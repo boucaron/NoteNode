@@ -322,6 +322,15 @@ leftovers of a ruling you gave on 2026-10-25. Anything new that needs a word fro
       asks for `ROLE_DEFAULT-ROLES-NOTENODE` refuses a browser session exactly as the code stands now - the browser app
       would answer 403 everywhere, including the screens you use to check this app by eye. Nothing was rebuilt and the
       backend on 8085 was not restarted, whatever your word allowed, because that fork is yours to call first.
+    * The frontend half of the refusal, your word of 2026-10-25: the SPA must answer it in some way. Read from the code
+      as it stands, the SPA answers it today in two ways and neither fits a refusal. `src/api/client.ts` carries no
+      interceptor at all - its own comment names a 401 handler as a later piece - so every call site handles the failed
+      request on its own, and the dialog paths carry network sentences: "Failed to rename node (id=...)", "Error
+      deleting node: ...", "Failed to load notes for node ...". A permission refusal would be shown as one of those,
+      which is the wrong story. The router guard in `src/router/index.ts` is the sharper case: it asks `/check-auth` and
+      on any failure logs "Auth error - redirect to login" and sends the browser to the login page. A caller who IS
+      signed in but holds no role would be sent to a login that succeeds and returns them to the same refusal, which is
+      a loop. What the refusal says, where it says it, and whether that guard stops bouncing on this number are yours.
     * What the gate covers: ANSWERED on 2026-10-25, your words - if `default-roles-notenode` is not there the caller has
       no access at all, if it is there every action is allowed, and the finer split comes later. So this is one gate on
       every address, reads with the changes, not a rule per verb. Read against the saved anonymous pair, the
