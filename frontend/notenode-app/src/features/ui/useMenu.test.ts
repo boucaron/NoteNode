@@ -15,7 +15,7 @@ import { useMenu, type MenuHandlers } from './useMenu';
  *   - an entry re-wired to the wrong handler while the thunks were being rewritten.
  * Neither is visible to typecheck, lint or build.
  *
- * **Behind the facts as of 2026-10-26, corrected here rather than left standing:** the array is 20 entries in 6
+ * **Behind the facts as of 2026-10-25, corrected here rather than left standing:** the array is 20 entries in 6
  * groups, not 19 in 5. The added entry is the Session group's `Log out`, added on your word so a logged-in caller has
  * a way to end the session from inside the application; every number above that was written for 19 was re-pointed to
  * 20 in that commit, and nothing was softened.
@@ -132,7 +132,7 @@ const EXPECTED: ExpectedEntry[] = [
 ];
 
 /* The 20th entry, pinned outside the caller-thunk list because it has no `MenuHandlers` member to name: its command
-   is `() => sessionStore.logout()`, built inside `useMenu()` over `src/stores/session.ts`. 2026-10-26, added to the
+   is `() => sessionStore.logout()`, built inside `useMenu()` over `src/stores/session.ts`. 2026-10-25, added to the
    pinned set rather than exempted from it. */
 const SESSION_ENTRY = {
   group: 'Session',
@@ -262,7 +262,7 @@ describe('useMenu (P4.1)', () => {
 
     // The address is the one `src/stores/session.ts` builds - the backend base this app reads from the environment
     // (`VITE_BACKEND_URL`, the same read `redirectToLogin` uses), then `/logout` - and this file builds no address of
-    // its own. Read live in this harness on 2026-10-26, the recorded write is http://localhost:8085/logout.
+    // its own. Read live in this harness on 2026-10-25, the recorded write is http://localhost:8085/logout.
     expect(location.href).toBe(`${import.meta.env['VITE_BACKEND_URL']}/logout`);
     expect(location.href.endsWith('/logout'), `navigated to: ${location.href}`).toBe(true);
     // Nothing here asserts where the browser ENDS UP after that navigation: the post-logout address is the backend's

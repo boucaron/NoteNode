@@ -3,7 +3,9 @@ import { describe, expect, it } from 'vitest';
 import routerSource from './index?raw';
 
 /*
- * 2026-10-26 - the router guard's two ways out of a failed auth check, pinned from source text.
+ * 2026-10-25 - the router guard's two ways out of a failed auth check, pinned from source text. This line read
+ * 2026-10-26 when the file was committed on 2026-10-25; the label is corrected against this machine's clock, which
+ * reads 2026-10-25, and every commit of that working day is stamped 2026-10-25.
  *
  * YOUR RULING THIS FILE EXISTS FOR (docs/P5-PLAN.md item 19, your answer "(a)" on 2026-10-25): the permission gate's
  * refusal is no longer bounced to the login page. The ruling came out of a live reading you took and a log line this

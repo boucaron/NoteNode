@@ -12,7 +12,7 @@ import type { MenuGroup } from '../../models/MenuModel';
  * (P3.3, decision D15). Nothing here is new: the labels, icons, tooltips and the comments explaining
  * them are the ones `Browse.vue` carried, moved as a block.
  *
- * **2026-10-26: 20 entries, 6 groups.** One entry was added by your word ("let's add something to enable the
+ * **2026-10-25: 20 entries, 6 groups.** One entry was added by your word ("let's add something to enable the
  * already logged in user to logout") and it is named here rather than hidden in the array: a sixth group, `Session`,
  * carrying ONE item, `Log out`. It is the first entry this menu has that ends the session, and until this rung the
  * application had exactly one logout affordance in the browser - the log-out button of the permission-refusal dialog,
@@ -243,7 +243,7 @@ export function useMenu(handlers: MenuHandlers) {
       ],
     },
     {
-      // NEW 2026-10-26 - the sixth group, one entry. Appended last on purpose: `MenuList` renders groups in array
+      // NEW 2026-10-25 - the sixth group, one entry. Appended last on purpose: `MenuList` renders groups in array
       // order, so this sits at the right-hand end of the desktop toolbar and at the foot of the mobile drawer, away
       // from the actions a caller is in the middle of, and it cannot displace a group whose place a shortcut or an
       // older pin already fixes.
