@@ -14,11 +14,11 @@ because the branch history holds them: the dates shown in the note tables, the n
 file-type limits, protecting the top of the folder tree (added out of order, on your own instruction), and the one
 standard answer for every error, which you closed on 2026-10-25. The history chain piece - its history trigger fix
 and its create-identifier refusal - is written, applied, proven live and committed, and waits only on your word to
-close. Nine have not started. The
-section numbers keep a gap: the section that held the error-format work is removed now that the work is closed, so
+close. Nine have not started. The recycle bin piece has its backend half committed and its browser half not started.
+The section numbers keep a gap: the section that held the error-format work is removed now that the work is closed, so
 the sections run 0, 2, 3, 4, 5, 6, 7.
 
-## 0. If a session stopped here - resume point (rewritten 2026-10-25, after the history chain proof)
+## 0. If a session stopped here - resume point (rewritten 2026-10-25, after the marking delete was committed)
 
 **Read the running stack before trusting any number written anywhere in this file.** `scripts/stack.sh status`
 answers one line per part with its process id, and says plainly that port 8080 belongs to a foreign process - never
@@ -50,52 +50,19 @@ the one list whose content the new active filter could have changed, and it did 
   folder-history address in the application today, which is why the folder side of the chain can only be read out of
   the database.
 
-**Work in hand, not committed, 2026-10-25: the marking delete and the two restore addresses.** Your ruling ("Ok fill
-the gap do it") took the shape proposed: a delete marks the row inactive instead of removing it, and a restore is an
-ordinary update marking it active again - so no route ever has to insert a row under an identifier the database does
-not have, and the two ON DELETE CASCADE keys (`note.parent_notenode_id`, `notenode.parent_id`) have nothing left to
-travel on.
+**The marking delete and the two restore addresses are committed, so they are not described here.** Only you close a
+piece and this one is not closed. Its backend half - a delete marks the row inactive instead of removing it, a restore
+is an ordinary update marking it active again through `PATCH /notes/{noteId}/restore` and
+`PATCH /notenodes/{nodeId}/restore`, and `/notes/sorted` and `/notes/search` answer active rows only - is in the branch
+history with its tests, its live proof against scratch rows that were created and removed again, and its shape pair.
+What is left of the recycle bin piece is the browser half: a trash view and a restore action. That is the recycle-bin
+row of section 6, and it needs your word before any new backend code is built and before the backend is restarted.
 
-*Written, tested, deployed, proven live, NOT committed:* new exception
-`backend/src/main/java/com/notenode/backend/exception/ParentFolderMissingException.java`; `NoteService.deleteNoteById`
-and `NoteNodeService.deleteNodeById` write the flag instead of calling `deleteById`; new `restoreNoteById` and
-`restoreNodeById` (an absent row answers null, an already-active row is answered unchanged with nothing written, a
-marked row whose folder is absent or still marked is refused with the new exception, a note carrying no folder is filed
-on the oldest active root and refused with `TreeHasNoRootException` if there is none); new addresses
-`PATCH /notes/{noteId}/restore` and `PATCH /notenodes/{nodeId}/restore` answering 200 with the row, 404 with the
-existing absence sentence, 409 with the refusing sentence, 400 for a path that is not an identifier; the active filter
-added to `NoteRepository.findAllSortedByParentNotenodeId` and to the full-text `searchNote`. Test rows, all green:
-`NoteServiceTest` 24 (7 new; 2 re-pointed by name, `deleteNoteByIdDeletesAndReportsTrue` became
-`deleteNoteByIdMarksTheRowInactiveAndReportsTrue`), `NoteNodeServiceTest` 14 (5 new; 3 re-pointed by name,
-`aRootIsStillDeletedWhenAnotherActiveRootRemains` became `aRootIsStillMarkedInactiveWhenAnotherActiveRootRemains`,
-`aChildNodeIsDeletedWithTheRootCountNeverConsulted` became `aChildNodeIsMarkedInactiveWithTheRootCountNeverConsulted`,
-`deleteIsStillAHardDeleteAndThisRungDoesNotChangeThat` became `deleteMarksInactiveAndNeverIssuesTheHardDelete`),
-`NoteControllerTest` 22 (4 new), `NoteNodeControllerTest` 13 (2 new). Suite: 98 tests, 0 failures, offline, no clean.
+**What a session that stops here still owes, in order:** (1) ask me, alone and never answered by you, the word that
+closes the history chain piece - it is the only thing left waiting on me in this piece; (2) ask nothing else without my
+word, and say so before any restart: new backend code for the browser half means a rebuild and a restart, a restart is
+my word alone, and a logged-in session cookie dies with the process.
 
-*Already done for it:* the backend was restarted on your word for this piece - java pid 26664 stopped, pid 30016
-started 2026-10-25 17:22 carrying the compiled classes, and the logged-in session cookie died with 26664. Proven live
-with scratch rows created and removed again (a folder, a folder under it, a note under that): the delete answers its
-old 200 sentence and the rows survive marked; while marked they are out of `GET /notenodes/active`, out of `GET
-/notes/sorted` and out of `GET /notes/search`; the cascade took nothing - the note under the marked folder stayed in
-the note table and active, where the old code destroyed it; restoring the note first answered 409 naming the folder it
-waits on, then folder, child folder and note answered 200 each, and a second restore of the same note answered 200 with
-nothing written behind it; a restore aimed at an identifier that is not there answered 404 and created nothing; a path
-that is not an identifier answered 400; the last root is still undeletable with its 409. The history a marking writes
-reads `INSERT -> UPDATE -> UPDATE`, one chained line, newest unchained: a delete no longer leaves a row saying DELETE,
-which is a consequence of the ruling and is written in the code comments. After cleanup the live tables read 10 notes,
-6 folders, all active, 55 note-history rows, 16 folder-history rows, nothing named GAP or GLIMIT anywhere, and the
-pinned readings are unmoved: 970, 611, 963 and `/notes/sorted` 2877.
-
-*Shape pair, both files untracked:* `docs/baseline/auth-shapes-20261025-p5.17proof.txt` and
-`docs/baseline/smoke-20261025-p5.17proof-anonymous.txt`, compared with the p5.21proof pair - each ends exit 1 with
-exactly one hunk, the header line. No GET answer moved, because every live row is active.
-
-*Left to do, in order:* (1) `git status --porcelain`, then three commits - the code and its tests; the two baseline
-files; this document - each with a short plain-English message written to a scratch file first, its first line checked,
-plain ASCII, documentation commit staging only its own paths; (2) from `frontend/notenode-app` run the five checks with
-each exit read directly, no pipes, after the commits - no frontend file is touched by this piece; (3) ask me, alone and
-never answered by you, the two things that wait on me: the word that closes the history chain piece, and item 18 in
-section 2.
 
 **Scratch: cleaned on your word, 2026-10-25.** This work's hand-made scratch is gone: 103 entries out of
 `C:/msys64/tmp` - the proof scripts and the folder of answers they read back, the upload probe files (the largest was
@@ -107,7 +74,9 @@ plus the 23 readings this work had written into `logs/`. What is left is not thi
 `vertx-cache`, `node-compile-cache`, `hsperfdata_admin`, two `spring-boot-*.argfile` launch files and eight
 `mockitoboot*.jar` files left by test runs; in `logs/` the backend's own `backend.log` (1167034 bytes, still growing)
 and `keycloak.log`. Taking the process-owned folders apart while the backend lives is a restart risk, so they stay,
-and `logs/` stays git-ignored.
+and `logs/` stays git-ignored. A later session the same day left its own hand-made scratch in `C:/msys64/tmp` - its
+three commit message drafts and its five frontend check outputs - and left them there, because clearing scratch is
+yours to call.
 
 **Learned today, so nobody re-learns it.** Maven is always run offline here, on your word. The OWASP scan is bound
 to the verify phase and `spring-boot:run` stops at the test-compile step, so that scan is NOT what hung - the hang
