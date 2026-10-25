@@ -529,15 +529,18 @@ describe('every request P4 moved is proven moved - and src/api/** is now the onl
     expect(paths.filter((p) => p.startsWith('../api/'))).toEqual([]);
     expect(paths.filter((p) => p.includes('.test.'))).toEqual([]);
 
-    // The size of the sweep is the measurement, not a remembered number: 71 files on THIS tree (it read 69 through
+    // The size of the sweep is the measurement, not a remembered number: 74 files on THIS tree (it read 69 through
     // P4 and P5 until src/features/tree/rootRules.ts arrived at P5.14 commit 5, and 70 until
-    // src/components/NotAuthorizedDialog.vue arrived on 2026-10-25 with the permission gate's frontend half), re-taken
+    // src/components/NotAuthorizedDialog.vue arrived on 2026-10-25 with the permission gate's frontend half; three more
+    // joined the same day with the moves - src/features/ui/menuGroups.ts, src/features/browse/useBrowseRowWiring.ts and
+    // src/features/history/formatHistoryDate.ts - read out-of-band with `find src -name '*.ts' -o -name '*.vue'`
+    // through the same two exclusions), re-taken
     // out-of-band against the same file set (`logs/g2h_i_globset.txt`, `logs/p5_f188_c5_globset_recount.txt`, and
     // `find src -name '*.ts' -o -name '*.vue'` piped through the same two exclusions on 2026-10-25, and python
     // `os.walk` with the same two exclusions before that. The hand list it replaces named 24 files, grown
     // 16 -> 17 -> 18 -> 19 -> 22 -> 24 through the collapse, each entry added by a human remembering to add it.
     // A new file under src now moves this ONE number; it cannot be left out of a list, which was the old failure mode.
-    expect(paths).toHaveLength(71);
+    expect(paths).toHaveLength(74);
     expect(paths.length).toBeGreaterThanOrEqual(24);
     // ...both spellings the gate must reach are reached (`?raw` on a `.vue` and on a `.ts`), and every folder the
     // phase wrote into is present, so a folder that MOVES cannot hide from the glob either.

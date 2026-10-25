@@ -10,6 +10,7 @@ import {
   type HistoryPreview,
 } from './useHistoryPreview';
 import { useHistoryPanel } from './useHistoryPanel';
+import { formatDetailDate } from './formatHistoryDate';
 import { desktopToolbar } from '../editor/vditorConfig';
 import type { Note } from '../../models/Note';
 import type { NoteHistory } from '../../models/NodeHistory';
@@ -21,6 +22,8 @@ import type { NoteHistory } from '../../models/NodeHistory';
 import useHistorySource from './useHistory?raw';
 import historyPanelSource from './useHistoryPanel?raw';
 import historyPreviewSource from './useHistoryPreview?raw';
+import historyDateSource from './formatHistoryDate?raw';
+import dateUtilsSource from '../../utils/dateUtils?raw';
 import historyDialogSource from './HistoryDialog.vue?raw';
 import browseSource from '../../views/BrowseView.vue?raw'; // P4 collapse (D24): the view is BrowseView.vue now
 // Re-pointed by P4.collapse-2f (docs/P4-PLAN.md sec E.1, decision D-17): the History dialog's markup left
@@ -685,13 +688,24 @@ describe('D-18 (the history date cell): one line, date plus time to the second, 
        G50 (the G36 family). */
     const utcReader = ['to', 'ISO', 'String'].join('');
     expect(count(historyDialogSource, 'const formatShortDate =')).toBe(0);
-    expect(count(historyDialogSource, 'const formatDetailDate =')).toBe(1);
-    expect(count(historyDialogSource, 'formatDetailDate')).toBe(3); // declaration + return + the cell
+    /* RE-POINTED 2026-10-25 (Piece B), not deleted and not softened: the detailed formatter this pinned as DECLARED
+       in the dialog is no longer declared there - it moved, body and every printed value unchanged, to
+       ./formatHistoryDate.ts, so that the folder-history table and the folder row's plain-text pane can read the SAME
+       file instead of a second copy (a copy would have turned the already-named "two date formatters disagree" finding
+       of docs/P5-PLAN.md section 5 into three). The 0 below is the move; the name still reaches the cell exactly once,
+       through an import, and the body now lives in the file the four counts at the end of this test read. */
+    expect(count(historyDialogSource, 'const formatDetailDate =')).toBe(0);
+    expect(count(historyDialogSource, "import { formatDetailDate } from './formatHistoryDate';")).toBe(1);
+    expect(count(historyDialogSource, 'formatDetailDate')).toBe(3); // import + return + the cell
     expect(count(historyDialogSource, utcReader)).toBe(0);
     // the time half is a reading of the local clock, not a slice of the string: date AND time-to-the-second, spelled
-    expect(count(historyDialogSource, 'getHours')).toBe(1);
-    expect(count(historyDialogSource, 'getMinutes')).toBe(1);
-    expect(count(historyDialogSource, 'getSeconds')).toBe(1);
+    // once - and once now means in the file the cell imports, not in the dialog that used to own it
+    expect(count(historyDialogSource, 'getHours')).toBe(0);
+    expect(count(historyDialogSource, 'getMinutes')).toBe(0);
+    expect(count(historyDialogSource, 'getSeconds')).toBe(0);
+    expect(count(historyDateSource, 'getHours')).toBe(1);
+    expect(count(historyDateSource, 'getMinutes')).toBe(1);
+    expect(count(historyDateSource, 'getSeconds')).toBe(1);
     // and the shipped `deep: true` selection watcher is still the only one of its kind in this file
     expect(count(historyDialogSource, '{ deep: true }')).toBe(1);
   });
@@ -715,6 +729,10 @@ describe('D-18 (the history date cell): one line, date plus time to the second, 
     expect(count(desktopLayoutSource, 'formatDetailDate')).toBe(0);
     expect(count(mobileLayoutSource, 'formatDetailDate')).toBe(0);
     expect(count(historyPanelSource, 'formatDetailDate')).toBe(0);
+    /* RE-POINTED 2026-10-25 (Piece B), same claim, new shape: the formatter is EXPORTED from ./formatHistoryDate.ts
+       now (it has to be, the dialog reads it as an import), and the history panel - which owns no markup and prints no
+       date - still reads nothing of it, and neither notes table reads it either. */
+    expect(count(historyDateSource, 'export const formatDetailDate =')).toBe(1);
   });
 });
 
@@ -778,6 +796,7 @@ describe('the move, as source text (G48: counted with split, never new RegExp)',
     expect(count(useHistorySource, '/api/')).toBe(0);
     expect(count(historyPreviewSource, '/api/')).toBe(0);
     expect(count(historyDialogSource, '/api/')).toBe(0);
+    expect(count(historyDateSource, '/api/')).toBe(0);
   });
 
   it('the preview consumes editorTheme from features/editor/vditorConfig instead of re-declaring a theme', () => {
@@ -815,7 +834,14 @@ describe('the move, as source text (G48: counted with split, never new RegExp)',
   });
 
   it('no explicit `any` in the new history files, and none in the dialog either (lint now answers 0/0, rule at error)', () => {
-    for (const source of [useHistorySource, historyPanelSource, historyPreviewSource, historyDialogSource]) {
+    for (const source of [
+      useHistorySource,
+      historyPanelSource,
+      historyPreviewSource,
+      historyDialogSource,
+      // 2026-10-25 (Piece B): the moved formatter is a "new history file" too, as much as the four named above.
+      historyDateSource,
+    ]) {
       expect(source).not.toContain(EXPLICIT_ANY_TEXT);
     }
   });
@@ -824,5 +850,54 @@ describe('the move, as source text (G48: counted with split, never new RegExp)',
     expect(count(historyPanelSource, '}, 100);')).toBe(1);
     expect(count(historyPanelSource, '}, 300);')).toBe(1);
     expect(count(historyPanelSource, 'setTimeout(')).toBe(2);
+  });
+});
+
+/* ------------------------------------------------------------------ *
+ * 2026-10-25 (Piece B) - the dialog's own detailed date formatter, moved out of the dialog into
+ * ./formatHistoryDate.ts so that one file holds one formatter. The move changed no printed value; the pins below are
+ * the shipped D-18 pins re-pointed at the file the body now lives in, plus the one line the move did change - the
+ * parameter type - proved as "the same output for the same input".
+ * ------------------------------------------------------------------ */
+
+describe('formatHistoryDate.ts (the moved formatter, pinned as data): no clock shift, one formatter, shipped empty value', () => {
+  const naiveLocal = '2025-04-01T23:29:46.085548';
+
+  it('a naive local value reads back the digits it was written with, on any machine (the D-18 measurement)', () => {
+    expect(formatDetailDate(naiveLocal)).toBe('2025-04-01 23:29:46');
+    // the case that made a row's DAY move when the UTC round trip was removed (candidate D-29's record): a value
+    // written just after local midnight must not land on the previous day
+    expect(formatDetailDate('2025-04-01T00:30:00.085548')).toBe('2025-04-01 00:30:00');
+  });
+
+  it('the widened parameter changes no printed value: a Date and a string naming the same wall clock answer alike', () => {
+    // `Date` and `string` are the two things the callers really hand it (the history answers carry a string, the
+    // dialog's own slot hands a loosely typed row). The body is `new Date(x)` either way.
+    expect(formatDetailDate(new Date(naiveLocal))).toBe(formatDetailDate(naiveLocal));
+    expect(formatDetailDate('2026-10-18T10:00:00.000000')).toBe('2026-10-18 10:00:00');
+  });
+
+  it('the empty-value behaviour is the shipped one: nothing in the field reads as the epoch, padded to the same shape', () => {
+    // The shipped behaviour is `new Date(null)` - the epoch, printed on this machine's clock, which is why the
+    // expected value here is read off the epoch rather than hard-coded to one box's offset. Decision D18 and the
+    // ruling in docs/P5-PLAN.md section 3 both keep it; inventing a guard would be a behaviour change riding inside
+    // a display change, and candidate 5 of docs/P5-PLAN.md section 5 (this formatter versus src/utils/dateUtils.ts
+    // on an empty value) stays open and unfixed by this move.
+    expect(formatDetailDate(null as unknown as Date)).toBe(formatDetailDate(new Date(0)));
+    expect(formatDetailDate(new Date(0))).toMatch(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/);
+  });
+
+  it('it is ONE formatter, exported once, and the one cell that reads it reads it from this file', () => {
+    expect(count(historyDateSource, 'export const formatDetailDate =')).toBe(1);
+    expect(count(historyDateSource, 'getHours')).toBe(1);
+    expect(count(historyDateSource, 'getMinutes')).toBe(1);
+    expect(count(historyDateSource, 'getSeconds')).toBe(1);
+    // the dialog's cell imports it from here, and no file keeps a copy of its own
+    expect(count(historyDialogSource, "import { formatDetailDate } from './formatHistoryDate';")).toBe(1);
+    expect(count(historyDialogSource, 'const formatDetailDate =')).toBe(0);
+    // the two notes tables and the shared util gained nothing from this move (the D-18 history-only rule)
+    expect(count(desktopLayoutSource, 'formatDetailDate')).toBe(0);
+    expect(count(mobileLayoutSource, 'formatDetailDate')).toBe(0);
+    expect(count(dateUtilsSource, 'formatDetailDate')).toBe(0);
   });
 });

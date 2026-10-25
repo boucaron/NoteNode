@@ -83,6 +83,7 @@ import { defineComponent, toRef, PropType, watch } from 'vue';
 
 import NetworkErrorDialog from '../../components/NetworkErrorDialog.vue';
 import type { Note } from '../../models/Note';
+import { formatDetailDate } from './formatHistoryDate';
 import { useHistoryPanel } from './useHistoryPanel';
 import { useHistoryPreview } from './useHistoryPreview';
 
@@ -146,23 +147,13 @@ export default defineComponent({
        the last writer of the UTC reader in this file; the declaration and the return entry go TOGETHER, because deleting
        one and leaving the other is exactly the TS18004 failure gotcha G39 records. */
 
-    /* D-18 (docs/P4-LOG.md sec 4, 2026-10-22): the history cell's own DETAILED formatter, and after D-29 (2026-10-23)
-       the ONLY formatter this file has. It prints what the endpoint sent, on the clock this box is on: a naive
-       local date-time with no offset is parsed as LOCAL wall-clock time by the language itself (measured here, not
-       assumed: the value above reads back as 23:29:46 on a +0200 box, while reading the same instant as UTC puts it
-       2 h earlier), and the six parts are read back out of it instead of the instant being shifted to UTC and then
-       cut. Every part is padded to two digits so the one line stays readable and sorts by string the way the naive
-       value already does. Its falsy behaviour is the shipped one in kind: NO guard is added here either, so a row
-       with nothing in the field prints 1970-01-01 plus the local midnight offset exactly as it printed 1970-01-01
-       before - inventing a guard would be a behaviour change riding inside a display change (D18). It is not exported
-       and it is not src/utils/dateUtils.ts. */
-    const formatDetailDate = (createDate: Date) => {
-      const d = new Date(createDate);
-      const pad = (n: number) => String(n).padStart(2, '0');
-      const day = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
-      const time = pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
-      return day + ' ' + time;
-    };
+    /* THE ONE FORMATTER THIS FILE USED TO OWN, now in ./formatHistoryDate.ts and imported above, moved unchanged - the
+       folder-history table and the folder row's plain-text pane (Piece B, the next commit) print the same kind of value
+       this cell prints, and a second copy here would turn the "two date formatters disagree" finding of
+       docs/P5-PLAN.md section 5 into three of them. Decision D18 still forbids a behaviour change in a display change:
+       no guard, an empty value reads as the epoch on this box's clock. The cell and the setup return entry are
+       unchanged: the name reaches the cell exactly once, through the import (gotcha G39's TS18004 is what happens when
+       one half of the pair is deleted and the other is left). */
 
     const closeDialogHistory = () => {
       emit('update:modelValue', false);

@@ -34,6 +34,10 @@ const AXIOS_FROM = ['from', "'axios'"].join(' ');
 // what answers it. No `node:fs` - this project has no @types/node.
 import compositionSource from './useBrowseComposition?raw';
 import dialogViewsSource from './useBrowseDialogViews?raw';
+// Added 2026-10-25 (Piece B, the folder-history read side): the file the composition's row half moved into. This
+// pair measures each other's budgets, and the two calls this file used to pin IN the composition now live here -
+// re-pointed to the file that owns them, with the composition keeping the 0 that says the call left it.
+import rowWiringSource from './useBrowseRowWiring?raw';
 import browseSource from '../../views/BrowseView.vue?raw';
 
 /** `wc -l`'s number: `split('\n')` counts the empty element after the FINAL newline, so a 250-line file answers 251
@@ -161,12 +165,20 @@ const NOT_DECLARED = [
 const browseTemplate = templateBlock(browseSource);
 
 describe('useBrowseComposition.ts (P4.collapse-2h) - one function, inside the budget, owning nothing of its own', () => {
-  it('the file is inside the D20 budget, MEASURED (wc -l 250 = the budget itself, zero headroom left)', () => {
+  it('the file is inside the D20 budget, MEASURED (249 lines, 1 line of headroom left; the pair has 40)', () => {
+    /* RE-POINTED 2026-10-25 (Piece B), every number re-taken and none softened. The row half (the unsaved-changes
+       guard and the two notes-table paths) moved into `./useBrowseRowWiring.ts`, so the number below is what THIS tree
+       measures rather than the 250/zero-headroom this file pinned before the move - the rule for a file at the budget
+       is a smaller file, never an exception (D20). `useBrowseDialogViews.test.ts` measures the same two numbers from
+       its own side. */
     expect(lineCount(compositionSource)).toBeLessThanOrEqual(250);
-    expect(compositionSource.split('\n').length).toBeGreaterThan(250); // the 251 that `split` answers, named
+    expect(lineCount(compositionSource)).toBe(249);
+    expect(compositionSource.split('\n').length).toBe(250); // the +1 `split` answers on a file ending in a newline
     // its pair file, pinned from here too so the batch's budget claim is measured in both directions
     expect(lineCount(dialogViewsSource)).toBeLessThanOrEqual(250);
     expect(250 - lineCount(dialogViewsSource)).toBe(40);
+    // the file the row half moved into is inside the same budget, measured rather than assumed
+    expect(lineCount(rowWiringSource)).toBeLessThanOrEqual(250);
     // the target the whole collapse was aiming at (docs/P4-PLAN.md sec E.1 / E.2: BrowseView <= 200), measured
     expect(lineCount(browseSource)).toBeLessThanOrEqual(200);
     expect(200 - lineCount(browseSource)).toBe(27); // measured 173: template 72 + script 42 + style 57 + gaps
@@ -177,10 +189,13 @@ describe('useBrowseComposition.ts (P4.collapse-2h) - one function, inside the bu
     expect(count(compositionSource, 'function useBrowseComposition()')).toBe(1);
   });
 
-  it('the zero-state table answers 0 in the composition AND in the view it came from', () => {
+  it('the zero-state table answers 0 in the composition, in the view it came from, and in the wiring file the row half moved into', () => {
     for (const needle of NOT_DECLARED) {
       expect(count(compositionSource, needle), `composition: ${needle}`).toBe(0);
       expect(count(browseSource, needle), `view: ${needle}`).toBe(0);
+      // 2026-10-25 (Piece B): the same rule applies to the new owner of the row half - it wires the two owners the
+      // composition used to call, and it owns no state, no handler, no request and no notification either.
+      expect(count(rowWiringSource, needle), `row wiring: ${needle}`).toBe(0);
     }
   });
 
@@ -276,6 +291,10 @@ describe('the openers stay with the caller - one destructure line and one menu t
   });
 
   it('the menu block is 19 entries, one line each - the P4.1 idiom as the only indirection here', () => {
+    /* RE-POINTED 2026-10-25 (Piece B) in the OTHER direction from the menu model's own count, and not softened: the
+       model is 20 entries - 19 caller thunks plus `Session` / `Log out`, which `src/features/ui/useMenu.test.ts` pins -
+       and this file supplies those 19. `src/features/ui/useMenu.ts` holds the caller's contract at 19 members and the
+       array now lives in `./menuGroups.ts`, which `useMenu.test.ts` counts entry by entry through `useMenu()`. */
     const menu = block(compositionSource, 'useMenu({', '});', 'menu call');
     expect([...menu.matchAll(/^ {4}(\w+): \(\) => /gm)]).toHaveLength(19);
     expect(callArgs(compositionSource, 'useMenu')).toHaveLength(19);
@@ -313,15 +332,17 @@ describe('the mount order, pinned FROM this file (the composition holds it by ca
 });
 
 describe('the calls this file makes - each exactly once, none left in the view', () => {
-  it('twelve owner calls: 1 in the composition, 0 in the view it came from', () => {
+  it('twelve owner calls: 10 in the composition, 0 in the view it came from, 2 in the file the row half moved into', () => {
+    /* RE-POINTED 2026-10-25 by Piece B, not deleted and not softened: `useUnsavedChangesGuard` and
+       `useNoteRowSelection` left this file for `./useBrowseRowWiring.ts` (the folder menu entry took this file over
+       the 250-line budget and a file over budget gets split, never excused - D20). Both calls are still proven to
+         exist EXACTLY ONCE and to exist in exactly one file, and the composition keeps the 0 that says they left. */
     for (const call of [
       'useQuasar',
       'useRouter',
       'useLayoutPanels',
       'useMarkdownEditor',
       'useMenu',
-      'useUnsavedChangesGuard',
-      'useNoteRowSelection',
       'useSearch',
       'useBrowseModel',
       'useBrowseTreeWiring',
@@ -330,9 +351,23 @@ describe('the calls this file makes - each exactly once, none left in the view',
     ]) {
       expect(count(compositionSource, `${call}(`), call).toBe(1);
       expect(count(browseSource, `${call}(`), `view: ${call}`).toBe(0);
+      expect(count(rowWiringSource, `${call}(`), `row wiring: ${call}`).toBe(0);
     }
+    for (const call of ['useUnsavedChangesGuard', 'useNoteRowSelection']) {
+      expect(count(compositionSource, `${call}(`), `composition: ${call}`).toBe(0);
+      expect(count(browseSource, `${call}(`), `view: ${call}`).toBe(0);
+      // the call shape, not the name: the new file's own header QUOTES the call it moved (`useNoteRowSelection({
+      // notesStore, guard, editor })` is prose there), and a bare needle would count the quote (G50 / G36).
+      expect(count(rowWiringSource, `= ${call}(`), `row wiring: ${call}`).toBe(1);
+    }
+    // ...and the call that replaces them in the composition is counted once there and once only.
+    expect(count(compositionSource, 'useBrowseRowWiring(')).toBe(1);
+    expect(count(browseSource, 'useBrowseRowWiring(')).toBe(0);
+    // in its own file the name appears as the DECLARATION only - it calls nobody above itself
+    expect(rowWiringSource).toContain('export function useBrowseRowWiring(deps: BrowseRowWiringDeps) {');
     expect(count(compositionSource, 'storeToRefs(')).toBe(2);
     expect(count(browseSource, 'storeToRefs(')).toBe(0);
+    expect(count(rowWiringSource, 'storeToRefs(')).toBe(0);
   });
 
   it('the multi-line calls carry the MEASURED dep counts (1 / 5 / 19 / 7 / 10 / 7 / 16 / 4)', () => {
@@ -349,9 +384,14 @@ describe('the calls this file makes - each exactly once, none left in the view',
     for (const [call, expected] of deps) {
       expect(callArgs(compositionSource, call), call).toHaveLength(expected);
     }
-    // the two one-line calls, pinned as the lines they are (their args ride on the call line itself)
-    expect(compositionSource).toContain('useUnsavedChangesGuard({ $q, hasContentChanged });');
-    expect(compositionSource).toContain('useNoteRowSelection({ notesStore, guard, editor });');
+    // the two one-line calls, pinned as the lines they are (their args ride on the call line itself).
+    // RE-POINTED 2026-10-25 to the file that spells them now: the composition keeps the negatives, the new file
+    // carries the positives, and the two lines are pinned with the same exactness this file has always used.
+    expect(compositionSource).not.toContain('useUnsavedChangesGuard({ $q, hasContentChanged });');
+    expect(compositionSource).not.toContain('useNoteRowSelection({ notesStore, guard, editor });');
+    expect(rowWiringSource).toContain('useUnsavedChangesGuard({ $q, hasContentChanged });');
+    expect(rowWiringSource).toContain('useNoteRowSelection({ notesStore, guard, editor });');
+    expect(count(rowWiringSource, 'return { guard, onRowClick, onTableSelection };')).toBe(1);
     // the dialog half is called with exactly the 16 names it is typed for (measured order, spelled once here; its
     // own file pins the interface those 16 names must match, member for member)
     expect(callArgs(compositionSource, 'useBrowseDialogViews')).toEqual([

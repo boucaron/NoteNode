@@ -13,6 +13,13 @@ import mobileLayoutSource from '../components/MobileLayout.vue?raw';
    the view still owns the two TEMPLATE bindings this pin counts. */
 import compositionSource from '../features/browse/useBrowseComposition?raw';
 import dialogViewsSource from '../features/browse/useBrowseDialogViews?raw';
+/* RE-POINTED again 2026-10-25 (Piece B, the folder-history read side): the destructure left the composition too.
+   `useBrowseComposition.ts` was at the project's 250-line budget and the folder menu entry pushed it over, so the row
+   half - the unsaved-changes guard and the two notes-table paths - moved into `src/features/browse/useBrowseRowWiring.ts`
+   (the rule for a file over budget is to split it, never to excuse it, decision D20). The two names this pin counts
+   are still made by one destructure of `useNoteRowSelection`; they are just in that file now, and the composition
+   keeps the 0 that says the call left it. */
+import rowWiringSource from '../features/browse/useBrowseRowWiring?raw';
 
 /*
  * P4.4 (docs/P4-PLAN.md §E.1: "Half of D-5: the two `@update:selectedNote` bindings and `selectedNote` land
@@ -169,9 +176,15 @@ describe('the QTable selection', () => {
     /* RE-POINTED by `P4.collapse-2h`, not deleted and not softened: `2h` moved the destructure out of the view, so
        the SAME two spelling-specific needles (`const { ... } = useNoteRowSelection(` and the `} = ...({` tail) are
        counted on the composition - each answers exactly 1 - and the view and the dialog half answer 0 for both.
-       The view's own half of the chain stays where it always was: the two live bindings its template carries. */
-    expect(compositionSource).toContain('const { onRowClick, onTableSelection } = useNoteRowSelection(');
-    expect(occurrences(compositionSource, 'onTableSelection } = useNoteRowSelection({')).toBe(1);
+       The view's own half of the chain stays where it always was: the two live bindings its template carries.
+       RE-POINTED AGAIN 2026-10-25 (Piece B): those two needles now answer 1 on `useBrowseRowWiring.ts` and 0 on the
+       composition - the call moved, the claim (ONE destructure, in exactly one wiring file, and none in the view or
+       the dialog half) is the claim this test has made since `2h`. The needle is the whole destructure line, not the
+       bare name: the new file's own header quotes the call in prose, and prose is not counted (G50 / G36). */
+    expect(rowWiringSource).toContain('const { onRowClick, onTableSelection } = useNoteRowSelection(');
+    expect(occurrences(rowWiringSource, 'onTableSelection } = useNoteRowSelection({')).toBe(1);
+    expect(occurrences(compositionSource, 'onTableSelection } = useNoteRowSelection({')).toBe(0);
+    expect(occurrences(compositionSource, 'const { onRowClick, onTableSelection } = ')).toBe(0);
     for (const source of [browseSource, dialogViewsSource]) {
       expect(occurrences(source, 'useNoteRowSelection('), 'no row-selection call here').toBe(0);
       expect(occurrences(source, 'const { onRowClick, onTableSelection } = ')).toBe(0);

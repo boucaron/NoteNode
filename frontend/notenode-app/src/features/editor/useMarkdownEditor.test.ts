@@ -22,6 +22,11 @@ import attachmentsSource from '../attachments/useAttachments?raw';
    never dropped, never softened. */
 import compositionSource from '../browse/useBrowseComposition?raw';
 import dialogViewsSource from '../browse/useBrowseDialogViews?raw';
+// 2026-10-25 (Piece B, the folder-history read side): the composition's row half - this guard and the two
+// notes-table paths - moved one file further down, into `./useBrowseRowWiring.ts`, because the folder menu entry took
+// the composition over the 250-line budget and a file over budget is split, never excused (D20). The two call shapes
+// counted below are counted there now, with the composition keeping the 0 that says the calls left it.
+import rowWiringSource from '../browse/useBrowseRowWiring?raw';
 
 /*
  * P4.6 — what this file pins, and on which rung (gotcha **G46**).
@@ -190,13 +195,16 @@ describe('Browse.vue no longer owns the editor (the P4.6 move, as source text)',
     for (const source of [browseSource, compositionSource, dialogViewsSource]) {
       expect(source).not.toContain('editor: noteEditor');
     }
-    /* RE-POINTED by `P4.collapse-2g`, then by `P4.collapse-2h`, not deleted and not softened: these two call shapes
-       carried SIX leading spaces inside `setup()`, then FOUR after `<script setup>`. `2h` moved the two calls - one to
-       the composition, one to the dialog half - and prettier re-flowed the row-selection call onto ONE line (it fits
-       the 120-column D17 width there), so this pair of needles is re-typed AGAIN to the spelling the moved calls
-       really have. What is counted is unchanged: the call, its deps and their order, as one contiguous block (G50: a
-       call is not a comment), and each is counted in exactly the ONE file that makes it. */
-    expect(compositionSource).toContain('useNoteRowSelection({ notesStore, guard, editor });');
+    /* RE-POINTED by `P4.collapse-2g`, then by `P4.collapse-2h`, then by Piece B on 2026-10-25 - not deleted, not
+       softened. These two call shapes carried SIX leading spaces inside `setup()`, then FOUR after `<script setup>`.
+       `2h` moved the two calls - one to the composition, one to the dialog half - and prettier re-flowed the
+       row-selection call onto ONE line (it fits the 120-column D17 width there); on 2026-10-25 that one line moved
+       again, into `./useBrowseRowWiring.ts`, which spells it unchanged. What is counted is unchanged: the call, its
+       deps and their order, as one contiguous block (G50: a call is not a comment), and each is counted in exactly
+       the ONE file that makes it. */
+    expect(rowWiringSource).toContain('useNoteRowSelection({ notesStore, guard, editor });');
+    expect(compositionSource).not.toContain('useNoteRowSelection({ notesStore, guard, editor });');
+    expect(compositionSource).toContain('useBrowseRowWiring({ $q, hasContentChanged, notesStore, editor });');
     expect(dialogViewsSource).toContain(
       ['useNoteDialogs({', '    guard,', '    treeStore,', '    notesStore,', '    editor,'].join('\n'),
     );
@@ -204,15 +212,19 @@ describe('Browse.vue no longer owns the editor (the P4.6 move, as source text)',
       expect(count(source, 'useNoteDialogs({'), 'no note-composer call here').toBe(0);
     }
     expect(count(browseSource, 'useNoteRowSelection({'), 'no row-path call in the view').toBe(0);
+    expect(count(rowWiringSource, 'useNoteDialogs({'), 'no note-composer call in the row wiring').toBe(0);
   });
 
-  it('the guard wiring `P4.5` merged is untouched, and the composition is the one that builds it', () => {
-    /* RE-POINTED by `P4.collapse-2h`: ONE guard, ONE call site, spelled exactly as `P4.5` merged it - now in the
-       composition, because the guard is an input to the row path and to `useSearch` as well as to the note composers.
-       The view answers 0 for both needles, which is the point of the pin. */
-    expect(compositionSource).toContain('useUnsavedChangesGuard({ $q, hasContentChanged })');
-    expect(compositionSource).toContain('const { guard } = useUnsavedChangesGuard');
-    for (const source of [browseSource, dialogViewsSource]) {
+  it('the guard wiring `P4.5` merged is untouched, and the wiring file the row half moved into is the one that builds it', () => {
+    /* RE-POINTED by `P4.collapse-2h`, then by Piece B on 2026-10-25: ONE guard, ONE call site, spelled exactly as
+       `P4.5` merged it - first in the view, then in the composition, and since 2026-10-25 in `./useBrowseRowWiring.ts`,
+       because the guard is an input to the row path (and, unchanged, to `useSearch` and to the note composers, which
+       all still receive THIS very one). The view and the dialog half answer 0 for both needles, which is the point of
+       the pin; the composition now answers 0 too, and that 0 is what proves the build did not stay behind in two
+       files. The composition's own guard dep - `guard` handed to `useSearch` and to the dialog half - is unchanged. */
+    expect(rowWiringSource).toContain('useUnsavedChangesGuard({ $q, hasContentChanged })');
+    expect(rowWiringSource).toContain('const { guard } = useUnsavedChangesGuard');
+    for (const source of [browseSource, dialogViewsSource, compositionSource]) {
       expect(source).not.toContain('useUnsavedChangesGuard({ $q, hasContentChanged })');
       expect(source).not.toContain('const { guard } = useUnsavedChangesGuard');
     }

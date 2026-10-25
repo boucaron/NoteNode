@@ -32,6 +32,10 @@ const AXIOS_FROM = ['from', "'axios'"].join(' ');
 // Vite `?raw` (the `src/api/client.test.ts` pattern). No `node:fs` - this project has no @types/node.
 import dialogViewsSource from './useBrowseDialogViews?raw';
 import compositionSource from './useBrowseComposition?raw';
+// Added 2026-10-25 (Piece B): the file the composition's row half moved into. This pair measures the composition's
+// budget from its own side, and the two feature imports that left it landed here - so the count of what left is
+// measured here too.
+import rowWiringSource from './useBrowseRowWiring?raw';
 import browseSource from '../../views/BrowseView.vue?raw';
 
 /** `wc -l`'s number, not `split('\n').length` (which counts the element after the final newline: 251 for a 250-line
@@ -150,13 +154,13 @@ const NOT_DECLARED = [
 ];
 
 describe('useBrowseDialogViews.ts (P4.collapse-2h) - it composes, it does not own', () => {
-  it('inside the D20 budget, MEASURED (wc -l 210, 40 lines of headroom)', () => {
+  it('inside the D20 budget, MEASURED (wc -l 210, 40 lines of headroom; the pair has 1)', () => {
     expect(lineCount(dialogViewsSource)).toBeLessThanOrEqual(250);
     expect(250 - lineCount(dialogViewsSource)).toBe(40);
-    // the pair file, pinned from here too: it sits AT the budget (250), which is why it is re-measured after every
-    // edit rather than trusted to a note (G40 / D24: the answer to a 251 is a smaller file, never an exception)
+    // the pair file, pinned from here too: it is re-measured after every edit rather than trusted to a note
+    // (G40 / D24: the answer to a 251 is a smaller file, never an exception)
     expect(lineCount(compositionSource)).toBeLessThanOrEqual(250);
-    expect(250 - lineCount(compositionSource)).toBe(0);
+    expect(250 - lineCount(compositionSource)).toBe(1);
   });
 
   it('ONE exported function taking one typed deps object: no options-object component shape, no default export', () => {
@@ -242,9 +246,15 @@ describe('the four owners: called once each, and the two composers read whole', 
         expect(count(source, `from '${old}'`), `absent: ${old}`).toBe(0);
       }
     }
-    // exactly four value imports reach a feature folder here, and they are those four owners and nothing else
+    // exactly four value imports reach a feature folder here, and they are those four owners and nothing else.
+    // RE-POINTED 2026-10-25 (Piece B): the composition went 7 to 5 - it gave its two `../note/` value imports
+    // (`useUnsavedChangesGuard`, `useNoteRowSelection`) to `./useBrowseRowWiring.ts`, and the one import it gained in
+    // exchange is a SIBLING of its own folder (`'./useBrowseRowWiring'`), which this helper does not count by design:
+    // it counts imports that reach a DIFFERENT feature folder. `useBrowseComposition.test.ts` pins the moved calls
+    // where they now live.
     expect(featureValueImports(dialogViewsSource)).toHaveLength(4);
-    expect(featureValueImports(compositionSource)).toHaveLength(7);
+    expect(featureValueImports(compositionSource)).toHaveLength(5);
+    expect(featureValueImports(rowWiringSource)).toHaveLength(2); // ../note/ twice: the two owners it now calls
   });
 
   it('the note composer hands 16 names and the node composer 14, in the order their own test files pin', () => {
