@@ -9,44 +9,39 @@ This file is meant to be read on its own: the commands are inside it, the number
 here is explained here.
 
 **Where we are.** This phase fixes how the app stores data and how it answers requests. Fourteen pieces of work were
-planned, and a fifteenth was added later on your own instruction. Four are finished: the dates shown in the note tables,
-the note-title checks, the upload size and file-type limits, and protecting the top of the folder tree (that last one
-was the one added later). One is half finished - the standard error answer, below. Ten have not started.
+planned, and a fifteenth was added later on your own instruction. Five are finished, and they are not described here
+because the branch history holds them: the dates shown in the note tables, the note-title checks, the upload size and
+file-type limits, protecting the top of the folder tree (added out of order, on your own instruction), and the one
+standard answer for every error, which you closed on 2026-10-25. Ten have not started. The section numbers keep a
+gap: the section that held the error-format work is removed now that the work is closed, so the sections run 0, 2, 3,
+4, 5, 6, 7.
 
 ## 0. If a session stopped here - resume point (written 2026-10-25, later the same day)
 
-**State of the stack, read live, and this is the part that matters:** the backend on port 8085 is STOPPED and
-nothing listens there. It was stopped on purpose and the start that followed timed out. PostgreSQL 5432 is up
-(pid 7460), MinIO 9000 up (3916), Keycloak 8081 up (30996, started 12:56), the browser app on 5173 up (22496), and
-8080 is still a foreign server (pid 22804) - never touch it. Bring the backend up with `scripts/stack.sh start
-backend`: that script now runs Maven offline, which is what makes it start in seconds instead of hanging.
+**State of the stack, read live, and this is the part that matters:** the backend on port 8085 is UP - process id
+31780, java, started 25/10/2026 13:25:09 - and it answers with the code committed on this branch. The proof, read
+without restarting anything: every compiled class in `backend/target/classes` is stamped 13:24:28, the newest source
+file is stamped 13:24:16, and the process started at 13:25:09, so it started after the last compile and carries it.
+PostgreSQL 5432 up (pid 7460), MinIO 9000 up (3916), Keycloak 8081 up (30996), the browser app on 5173 up (22496),
+and 8080 is still a foreign server (pid 22804) - never touch it. If 8085 is silent in a later session, bring the
+backend up with `scripts/stack.sh start backend`: Maven is always run offline here, which is what makes it start in
+seconds instead of hanging. When something already listens on 8085, do not start it again - that is a restart, it
+needs your word first, and a logged-in session cookie dies with it.
 
-**What this session changed in code.** Four commits on the branch, in order: the upload size gate - the upload
-method compares the size the container claims for the file with this app's own limit BEFORE it writes its own
-buffered copy; the new refusal for a claimed size and a counted size that disagree, answering 400 in the same
-problem shape every other refusal uses; the attachment row now carrying the byte count this app made rather than
-the container's claim; the OWASP dependency scan parked in `backend/pom.xml` with its execution phase set to none
-(nothing was deleted, put the phase back to verify and the scan runs again) and `scripts/stack.sh` told to run
-Maven offline. Backend tests: 70 run, 0 failures, offline, no clean. The five frontend checks all exited 0 and the
-build hash from `frontend/notenode-app` is `0657c6d99c5355db`. Nothing pushed, no tag moved, tree clean.
+**The saved shape pair to compare against.** A shape pair is a saved text file holding, for a fixed list of addresses,
+the status code, the length of the answer body and a hash of that body with its timestamps replaced. The current pair
+is `docs/baseline/auth-shapes-20261025-p5.15b.txt` (what a logged-in request answers) and
+`docs/baseline/smoke-20261025-p5.15b-anonymous.txt` (what the same addresses answer with no login), both taken from
+the process above. Each compares with the older pair at exit 1 with exactly one difference, on line 1: the header line
+naming the label and the time. The three read-only reference numbers are unchanged in them - 611 bytes with hash
+`24c27c4a4a2e5aec` for the folder list under node `c0b38e2c-b7fb-49f9-a55d-68e876a00d2a`, 963 bytes with
+`3333fe863490ae5d` for the history of note `dba2c8c7-367e-4f2e-89e0-5cadc7988825`, and 970 bytes with
+`9f4bc70fca0b73d0` for `/notenodes/active`.
 
-**Measured, so nobody has to measure it again.** The gate is proved on the live backend: a file of 1048576001 bytes
-was refused with 413 and a 124-byte problem body in 4.06 seconds, and this app's own buffered copy never appeared
-at any sample, against 2088501249 bytes written and 11.43 seconds before the gate existed. Refusals the container
-makes itself arrive in the same shape: 413, `application/problem+json`, 115 bytes, byte-identical at the per-file
-limit and at the whole-request limit. A refused upload leaves no temporary file behind on every path measured.
-
-**What is NOT proved.** The two newest backend changes have never run against a live backend. The disagreement
-refusal cannot be provoked over the network, because the container counts the bytes of a part it has already
-received, so that one rests on mocked tests only. The stored byte count can only be seen through an upload that is
-accepted, and an accepted upload writes a row and a stored object - that needs my word before it happens. The
-snapshot pair labelled p5.15b was never taken: take it once the backend is up and compare it with
-`auth-shapes-20261025-p5.15a.txt` and `smoke-20261025-p5.15a-anonymous.txt`, expecting exit 1 with exactly one
-difference, on line 1, the header line.
-
-**Scratch I left on this machine, to delete when you say so:** `C:/msys64/tmp/p5_probe.bin`, a sparse file of
-1048576001 bytes; `C:/msys64/tmp/p5_probe_resp.txt` if it was written; the login token file
-`C:/msys64/tmp/access_token`; and the commit-message scratch files named `p5_msg_*.txt` in the same folder.
+**Scratch on this machine, to delete when you say so:** in `C:/msys64/tmp` the sparse upload probe files `p5_a.bin`
+(1153433601 bytes), `p5_b1.bin` and `p5_b2.bin` (590000000 bytes each); the captured request answers
+`p5_hdr_A.txt`, `p5_hdr_B.txt`, `p5_resp_A.txt`, `p5_resp_B.txt`; `p5_att_list.json`, `p5_diff_shapes.txt`; the login
+token file `access_token`; and the scratch text files `p5_msg_*.txt` and `p5_phase_records_new.md`.
 
 **Learned today, so nobody re-learns it.** Maven is always run offline here, on your word. The OWASP scan is bound
 to the verify phase and `spring-boot:run` stops at the test-compile step, so that scan is NOT what hung - the hang
@@ -55,15 +50,13 @@ was Maven reaching for the network in some other step, and offline starts fix it
 there while the backend runs, and that is also where this app's own buffered copy lives. Restarting the backend is
 pre-authorized in this phase - say afterwards that it happened, and a logged-in session cookie dies with it.
 
-**Questions still needing your answer: 20.** Four in section 1 - my wording of two sentences (a failed download
-starts "Download failed: ", a storage failure answers 500), your own look in the browser at what the app shows now
-that refusals arrive in the problem shape and what a folder delete answered 409 looks like, whether the shared error
-answer gets its own saved snapshot commit, and whether you close that piece. Sixteen in section 2, including two
-closing decisions for items that were measured and explained today and await only your word. Plus one in section 6:
-after this upload work, the agreed order resumes with the history trigger chain or with paging.
+**Questions still needing your answer: 19.** Eighteen in section 2, counting the separate questions inside one item
+separately. One in section 6: whether the next piece of work is the history trigger chain (the change that makes a
+note's history row link to the newest previous row only) or paging (long lists coming back a page at a time instead
+of all at once).
 
-**Still open in this phase:** the parts listed in sections 1 to 3 below - finish the shared error answer, answer the
-decision questions, then choose the next piece of work.
+**Still open in this phase:** the questions in section 2, then the choice in section 6 about which piece of work is
+next, then the not-started work listed there. The rules and commands in sections 3 and 4 apply to all of it.
 
 **Still open in the document cleanup:** `docs/MASTER_PLAN.md` (88 KB), `docs/PHASE_RECORDS.md` (91 KB),
 `docs/P4-PLAN.md` (151 KB, every step in it is finished), `docs/HANDOFF.md` (171 KB). Same treatment: finished work
@@ -80,71 +73,49 @@ done and tested is described in a working document: git is the record, the docum
 Read docs/P5-PLAN.md, sections 0 to 3. Work on branch p5/data-api-correctness.
 First bring the backend up: scripts/stack.sh start backend (Maven is always offline here), then read what is
 listening on 8085 before trusting any number.
-First tell me the questions in section 1 and section 2 that need my answer - ask, never answer, one at a time.
+First tell me the questions in section 2 that need my answer - ask, never answer, one at a time.
 No code, no build, no test run, no restart, no SQL until I say so.
 Write plainly and self-contained: no shorthand, no codes that need another file, terms explained where used.
 Keep finished work out of the documents - git is the record. Documents stay plain ASCII.
 Commit with short plain-English messages. Nothing pushed, no tag moved, no ./mvnw clean, never touch port 8080.
 ```
 
-## 1. Finish this first: one standard answer for every error
-
-**What the job is.** Every error the backend returns should look the same: one standard "problem" body (RFC 9457), with
-the sentence the app used before kept inside the `detail` field. I asked you which shape to use and your answer was "B":
-one shared format for everything.
-
-**What is already in place.** One class answers all of them:
-`backend/src/main/java/com/notenode/backend/web/ApiProblemAdvice.java` (deliberately written without filters on the
-annotation - measured: with filters it is skipped when the request never reached a controller, which is exactly what
-happens for an upload refused by the server itself). The four controllers (`AuthController`, `NoteController`,
-`NoteNodeController`, `NoteAttachmentController`) now throw their refusals instead of writing the text by hand, and a
-storage failure throws `.../exception/StorageFailureException.java` instead of quietly returning "false". The tests
-pass on the committed code.
-
-**Two sentences are my wording, not yours.** A failed download starts with "Download failed: ", and a storage failure
-answers 500. One word from you changes either.
-
-**What is still missing before this piece can be called finished:**
-
-1. **Is the running backend actually running this new code?** The process on port 8085 was last seen started on
-   25/10/2026 10:07, and nothing in this repo's history restarted it. Prove it with the "find out what is really
-   running" commands further down. If it is not running the new code, tell me I may restart it - I only do that at the
-   end of a piece of work, I tell you first, I never run `./mvnw clean`, and restarting kills every logged-in session
-   cookie.
-2. **Compare the API snapshot again**, once we know which process answers. Two addresses are expected to change under
-   this work: `/check-auth` and `/attachments/download/00000000-0000-0000-0000-000000000000`. Last time they did not
-   change - because the process that answered was older than the code, which is why nothing was claimed.
-3. **May I send the two too-large uploads again?** One file of 1 153 433 601 bytes (just over the server's own limit)
-   and two parts of 590 000 000 bytes (just over the whole-request limit). Only a real upload can show whether the new
-   error class is even reached when the server itself refuses an upload. Right now that part rests on reading compiled
-   code and a log, not on a measurement.
-4. **Should this piece get its own saved snapshot commit?** The same question came up in the upload work and your
-   answer there was to leave it uncommitted.
-5. **Your own check in the browser** (only you can do this one): what does the app show now that refusals arrive in
-   the new format - the app never reads an error body anywhere in its own code - and what does the browser really see
-   when you delete a folder and get 409.
-6. **Then you decide whether this piece is closed.** That decision is yours, never mine.
-
 ## 2. Open questions: things that need an answer, or a measurement, before they can be fixed
 
 **Uploads**
 
-1. A refusal at 1100 MB comes back with no content type and no body at all, while a refusal at 1105 MB comes back with
-   a 447-byte HTML page from Tomcat. Measured twice, never explained. This is a shape the error work has to absorb.
-2. A refused 1 GB upload leaves about 2 GB of temporary files behind (the server spools the whole part because it
-   spools anything over 10 MB, then our own buffer grows in `C:/msys64/tmp`). Fix it, or accept it - unanswered.
+1. Read against the live process on 2026-10-25: a refusal at the server's per-file limit (1100 MB per file) and a
+   refusal at its whole-request limit (1105 MB per request) now answer identically - 413, `application/problem+json`,
+   the same 115 bytes: `{"detail":"Maximum upload size exceeded","instance":"/attachments/upload","status":413,
+   "title":"Content Too Large"}`. The slower one took 4.044 seconds because the size of a single part is only known
+   while its bytes are read; the other took 0.0046 seconds because the whole-request size is read from the request's
+   length header before any body is read. Two questions here. First: an older measurement reported a refusal with no
+   content type and no body at all at 1100 MB, and a 447-byte HTML page from Tomcat at 1105 MB - neither is
+   reproducible against this process, and the only guesses on the table are an older process or differently built
+   requests. Worth chasing, or dropped? Second: is that 115-byte answer written by this app's own error class or by
+   the framework's built-in answer for an upload that is too large? They write the same four fields and neither logs
+   anything that tells them apart, so this is not settled.
+2. An older measurement says a refused 1 GB upload leaves about 2 GB of temporary files behind (the server spools any
+   part over 10 MB, then this app's own buffer grows in `C:/msys64/tmp`). Measured against the live process on
+   2026-10-25 at both limits: nothing was left behind - the `tomcat.8085.*` folders and the `uploads` folder in
+   `C:/msys64/tmp` were empty afterwards. Fix it, accept it, or call it closed?
 3. Should the size the server reports for a file ever be a reason to refuse it on its own? Answered on 2026-10-25:
    yes - and it is used as a GATE, not as the check. A file whose claimed size is over this app's limit is now
    refused before this app writes its own copy, and the byte-for-byte count inside the read loop stays the real
-   check, because a request that declares a small size and then sends more can only be caught by counting. What
-   the gate replaced, measured on the live stack the same day: a refused file of 1048576001 bytes cost 1048576001
-   bytes spooled by the container plus a copy of this app's own that reached 1039925248 bytes - 2088501249 bytes
-   written for a file this app always refuses - and 11.43 seconds before the 413 reached the client. Two things
-   are still open inside this item: the refusal for a claim and a byte count that DISAGREE (ruled on 2026-10-25,
-   not written yet), and the size written into the attachment row, which is still the container's claim about the
-   upload rather than a count of the bytes stored.
+   check, because a request that declares a small size and then sends more can only be caught by counting. Three
+   things are still open inside this item. The sentence used when a declared size and the counted bytes disagree is my
+   wording and you have not ruled on it: it reads "The size the request declared does not match the bytes received."
+   The disagreement refusal has only ever run in mocked tests - the server counts the bytes of a part it has already
+   received, so a request that claims less than it sends is caught before this app ever counts, and that refusal
+   cannot be provoked over the network. And the byte count now written into the attachment row has never been seen
+   through an upload that is accepted: seeing it needs one accepted upload, which writes a database row and a stored
+   object, so it needs your word. Not seen over the network either: this app's own refusal body, 124 bytes and titled
+   "Upload refused" - at both sizes tested the server answered first, at 115 bytes.
 4. One upload of about 500 MB finished, "very slowly", with only a spinning cursor and nothing in the console. Is that
    a job to fix, a piece of work of its own, or nothing? No duration was ever measured.
+4a. Your own look in the browser on 2026-10-25: uploading a file over 1000 MB showed no message, nothing uploaded,
+   nothing in the console and no network activity at all, which suggests the browser never sent the request. Is that
+   the same job as item 4, a job of its own, or nothing?
 5. Four attachments existed before the upload work. Only their list was ever read - do they still download?
 6. The limits themselves: our app refuses files over 1000 MB (1 048 576 000 bytes, the same number the app itself
    uses), the server is set to 1100 MB per file and 1105 MB per request, and "MB" always means 1 048 576 bytes here.
@@ -155,8 +126,11 @@ answers 500. One word from you changes either.
 7. Renaming a note: the service answers "nothing" and the client is told "not found or could not be updated". Named,
    not fixed - the error work was not told to touch it.
 8. `AttachmentManagerService.downloadAttachment` looks the row up twice and throws
-   `IllegalStateException("Attachment not found or has been deleted")`. Since the new error class landed, that answers
-   500, and a test now pins it. You may want it to answer 404 instead.
+   `IllegalStateException("Attachment not found or has been deleted")`, which now answers 500 and a test pins it.
+   Read on 2026-10-25: the controller stops a row the database does not have before the service is ever reached, and
+   the live backend answers 404 for a missing attachment download - measured 404, 153 bytes, in the shared problem
+   format. The 500 belongs to that duplicate lookup inside the service, which a real request never reaches. Keep it
+   as 500, or make it 404?
 9. Why my own error handlers cannot take `HttpHeaders` / `HttpStatusCode` arguments while the ones I inherited from
    Spring can (measured: "Could not resolve parameter [1]"). Measured, never explained.
 
@@ -188,7 +162,9 @@ answers 500. One word from you changes either.
 
 16. The date fix in the note tables was closed without a positive check in the browser: the question asked for a note
     created before 02:00 and none was ever written, so that fix rests on its unit test plus "nothing else broke".
-17. The saved upload snapshot still describes the older process and sits behind the attachment data that exists now.
+17. A saved shape pair was said to describe an older process and to sit behind the attachment data that exists now. A
+   fresh pair is saved from the live process, named above, and the attachment list measures 1884 bytes in both pairs.
+   Is this item closed?
 
 ## 3. Rules to keep while working here
 
