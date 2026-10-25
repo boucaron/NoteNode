@@ -63,7 +63,9 @@ row of section 6, and it needs your word before any new backend code is built an
 piece is closed and item 18 is answered - and ask anything genuinely open alone, never answered by you; (2) build or
 restart nothing without my word, and say so before any restart: new backend code for the browser half of the recycle
 bin or for the folder history read side means a rebuild and a restart, a restart is my word alone, and a logged-in
-session cookie dies with the process.
+session cookie dies with the process. The one question in this file still without an answer is item 19 in section 2,
+what the permissions piece needs from you about the roles in Keycloak, and it is asked before permissions code, not
+before other work.
 
 
 **Scratch: cleaned on your word, 2026-10-25.** This work's hand-made scratch is gone: 103 entries out of
@@ -76,9 +78,13 @@ plus the 23 readings this work had written into `logs/`. What is left is not thi
 `vertx-cache`, `node-compile-cache`, `hsperfdata_admin`, two `spring-boot-*.argfile` launch files and eight
 `mockitoboot*.jar` files left by test runs; in `logs/` the backend's own `backend.log` (1167034 bytes, still growing)
 and `keycloak.log`. Taking the process-owned folders apart while the backend lives is a restart risk, so they stay,
-and `logs/` stays git-ignored. A later session the same day left its own hand-made scratch in `C:/msys64/tmp` - its
-three commit message drafts and its five frontend check outputs - and left them there, because clearing scratch is
-yours to call.
+and `logs/` stays git-ignored. Your word of 2026-10-25 then cleared the scratch of the session that committed the
+marking delete: its seven commit message drafts and its ten frontend check output files were removed, `rm` exit 0,
+nothing else touched. What is still there from this phase and was not made by that session, so it stays until you call
+it: 15 loose entries - `chk_type.txt`, `chk_lint.txt`, `chk_build.txt`, `chk_format.txt`, `chk_test.txt`,
+`named_by_history.sql`, `runsql.sh`, `p5_dist_list.txt`, `badbody`, `p5_gap_proof.sh`, `p5_gap_proof_draft.sh`,
+`p5_gap_smoke.txt`, `p5_gap_test.txt`, `p5_gap_test2.txt`, `p5_gap_token` - plus the folder `p5_gap_live` with 71
+files holding captured request answers and the identifiers of the scratch rows the gap proof wrote, 126 kilobytes.
 
 **Learned today, so nobody re-learns it.** Maven is always run offline here, on your word. The OWASP scan is bound
 to the verify phase and `spring-boot:run` stops at the test-compile step, so that scan is NOT what hung - the hang
@@ -122,9 +128,9 @@ left. A deleted row is only ever marked inactive and nothing is physically remov
 schedule, no removal address; if a removal is ever built, the fate of the history rows that name a folder as their
 parent needs a fresh ruling (your words, 2026-10-25).
 
-**Questions still needing your answer in section 2: none.** Item 18 was the last open question there and you answered
-it on 2026-10-25: only soft delete, nothing physically removed for now. The question that still has no answer is named
-where it bites: how the roles are set up in Keycloak, in the Permissions row of the table in section 6.
+**Questions still needing your answer in section 2: one, item 19** - what the permissions piece needs from you about
+the roles in Keycloak, listed in full where the item stands. Item 18 was the open question before it and you answered
+it on 2026-10-25: only soft delete, nothing physically removed for now.
 
 **Still open in this phase:** Piece B at the end of section 6 - the folder history read side with its view - which has
 not started; the browser half of the recycle bin, since its backend half is built and nothing yet shows a trash or
@@ -162,7 +168,7 @@ Commit with short plain-English messages. Nothing pushed, no tag moved, no ./mvn
 
 **The item numbers keep gaps on purpose.** An item that has been answered is removed, because the answer and the
 measurements that led to it live in the branch history. A piece of an answered item stays where its number stood only
-when it names something still unfixed. The numbers you see now run 3, 4a, 5, 7, 10, 11, 16 and 18. Every one of them
+when it names something still unfixed. The numbers you see now run 3, 4a, 5, 7, 10, 11, 16, 18 and 19. Every one of them
 names something you have already ruled and left, or a limit of a proof; 18 keeps its number only because it names the
 leftovers of a ruling you gave on 2026-10-25. Anything new that needs a word from you gets a number in this section.
 
@@ -212,6 +218,52 @@ leftovers of a ruling you gave on 2026-10-25. Anything new that needs a word fro
     built, what happens to the history rows naming a folder as their parent needs a fresh ruling from you -
     `notenode_history.parent_id` points at `notenode(id)` with no action attached for the delete case, and 13 history
     rows name the root today. No job opened.
+
+**Permissions, and what I need from you before a line of permissions code is written**
+
+19. Your word of 2026-10-25 asked what the permissions piece - row 9 of the table in section 6 - needs. The needs are
+    listed below. The decisions stay yours and none of them is answered here. Measured on the live stack on
+    2026-10-25, read-only, no restart, port 8080 never touched, no secret printed:
+
+    * The backend asks for nothing but a valid login today. `SecurityConfig.java` makes every address except
+      `/login/**` require an authenticated caller and nothing more, and `grep` for `hasRole`, `hasAuthority`,
+      `hasAnyRole` and `PreAuthorize` across `backend/src/main/java` finds only
+      `KeycloakGrantedAuthoritiesConverter.java:41`, which rewrites every role name it reads from a token as `ROLE_`
+      plus that name in capitals. It reads role names from two token claims, `realm_access.roles` and
+      `resource_access.<client>.roles`, and merges them into one flat list, so a realm role and a client role carrying
+      the same name become one authority.
+    * The machine identity the shape and smoke scripts use - client `notenode_backend` through the client-credentials
+      grant, account name `service-account-notenode_backend` - carries the realm roles `offline_access`,
+      `uma_authorization` and `default-roles-notenode`, and the client roles `manage-account`, `manage-account-links`
+      and `view-profile` under `account`. Nothing consumes them today. A permission rule that asks for a named role
+      would refuse this identity unless you give it one, and the scripts that take shape pairs would stop answering.
+    * No realm definition is tracked in this repository: `setup/` holds `docker/`, `dumps/`, `sql/` and `README.md`,
+      and no realm export file exists in the tracked files. Realm `notenode`, its clients and its roles live only
+      inside the running Keycloak's own database on port 8081, so nothing in git shows which roles exist or who holds
+      them, and I cannot read them without your admin credentials - `docs/SECRETS.md` section 2 item 5 lists the
+      Keycloak admin credentials and the Keycloak database password rotation as still open. Reading
+      `http://localhost:8081/realms/notenode/.well-known/openid-configuration` answers 200 and names no role;
+      `http://localhost:8081/realms/notenode/login` answers 404 on this Keycloak build, so whether self-registration
+      is open is not something I measured.
+
+    What I need from you, each one a fact or a decision I do not supply:
+
+    * The role names you intend, and for each whether it is a realm role of `notenode` or a client role of the
+      `notenode_backend` client, knowing that the converter above flattens both into one list of capitals.
+    * Who holds them: the browser user that signs in through the login flow, the machine identity the scripts use, or
+      both - and whether a new browser user is given a role at creation.
+    * Where users come from, self-registration in the realm or accounts made by hand in the admin console, and which
+      existing account I may use for a live proof, because proving a refusal needs one request that is allowed and one
+      that is refused.
+    * Whether role changes are yours to make in the admin console or mine to make through the admin interface, which
+      would need your admin credentials and is not something your rules let me do in a browser.
+    * Whether a realm export file should live in `setup/` so that roles and clients can be read in a diff, and who
+      keeps it in step with the running Keycloak.
+    * Which verbs count as destructive for this piece - create, update, mark inactive, restore, upload an attachment,
+      delete - and whether a refusal is decided by role alone, since an owner-based rule waits for the ownership piece
+      in row 10 of the same table, which itself waits for the login work.
+    * The escape hatch: who can undo a wrong role rule, and whether locking the machine identity out of the shape
+      scripts counts as locking you out as well.
 
 ## 3. Rules to keep while working here
 
@@ -408,7 +460,7 @@ one was added out of order, on your own instruction).
 soft delete, nothing physically removed for now |
 | 7 | **Attachments belong to notes** (`P5.11`) | a table recording which attachment belongs to which note | a new table |
 | 8 | **Restore an old version** (`P5.4`) | bring back a saved version of a note, and record who changed it | a new table, two new columns, a restart |
-| 9 | **Permissions** (`P5.2`) | refuse destructive requests from users who are not allowed to make them | how roles are set up in Keycloak - this can lock YOU out, so it is asked before any code is written |
+| 9 | **Permissions** (`P5.2`) | refuse destructive requests from users who are not allowed to make them | how roles are set up in Keycloak - this can lock YOU out, so it is asked before any code is written; the full list of what is needed is item 19 in section 2 |
 | 10 | **Every user's own data** (`P5.1`) | an owner on every note and folder, and every request filtered by owner | the biggest change in this repo; it waits for the login work planned in the next phase, so it goes last |
 
 **Ruling of 2026-10-25 on the first piece: the history chain covers both tables, and folder history also gets a read
