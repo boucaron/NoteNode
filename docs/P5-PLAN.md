@@ -63,23 +63,19 @@ row of section 6, and it needs your word before any new backend code is built an
 restore addresses are committed, tested, deployed and proven live. The role-arrival half of the permissions piece is
 committed and running: the login path now reads the Keycloak role names from the ID token claims and from the payload of
 the access token the login itself delivered, and the pinned readings were re-read after each restart and did not move.
-Nothing refuses anything yet - the permission gate does not exist.
+The gate is committed, deployed and running as well, and so is the frontend half that shows its refusal: a signed-in
+caller whose token does not carry the role is refused on every address except `/login/**`, answered 403 in the one
+shared error shape. Git holds the detail of both. What is NOT proven live is the refusal against an account that holds
+nothing - see item 19 of section 2 for why I cannot read that one - and what a browser login carries.
 
-**What a session that stops here does next, in order. It is all already ordered, on your word of 2026-10-25 ("Yes write
-it"), so it needs no new ruling to start.**
-1. Build the gate in the backend: refuse every caller whose token does not carry the realm role
-   `default-roles-notenode` on every address except `/login/**`, answered 403 in the one shared error shape, `detail`
-   carrying "Not authorized", and `title`, `status` and `instance` left to the framework as every other refusal leaves
-   them. Read the two named traps first, both written in item 19 of section 2: the authority string is
-   `ROLE_DEFAULT-ROLES-NOTENODE` and a check asking for the spelling Keycloak uses matches nothing, and a refusal at
-   this level is answered by a handler in the filter chain, not by `ApiProblemAdvice`.
-2. Prove it live with the two accounts you made - `notenodedemo` holds the role, `notenodeinvalid` holds nothing - and
-   with the four pinned readings. Rebuild and restart are already yours for this piece; every restart kills a logged-in
-   session cookie, so say so before one.
-3. Then the frontend half you ruled: an error dialog for the refusal carrying two buttons, one to log out and one to try
-   to log in again. Whether the router guard keeps bouncing a refused caller to the login page - which is a loop for a
-   caller who is signed in - or the dialog replaces it is the one piece of that picture still yours to say.
-4. Ask me, alone and never answered by you, only what item 19 of section 2 still lists as yours: the guard bounce, where
+**What a session that stops here does next, in order.**
+1. Take the one live reading that is missing: a signed-in caller who holds nothing. `notenodeinvalid` either is answered
+   403 carrying the shaped body or it is not, and that reading needs the account password, which is nowhere in this
+   repository and nothing I can read. `scripts/shapes.sh` and `scripts/smoke.sh` are read-only, so they are safe to run
+   against the live stack, and rebuilding and restarting this piece were already yours.
+2. Read what a BROWSER login hands this server. If the gate refuses a signed-in browser session that should be allowed,
+   that is the first place it shows, and only your sign-in can measure it (item 19).
+3. Ask me, alone and never answered by you, only what item 19 of section 2 still lists as yours: the guard bounce, where
    a realm export file under `setup/` gets its content and who keeps it in step, and who undoes a wrong role rule.
 
 
@@ -150,8 +146,9 @@ the open question before it and you answered it on 2026-10-25: only soft delete,
 
 **Still open in this phase:** Piece B at the end of section 6 - the folder history read side with its view - which has
 not started; the browser half of the recycle bin, since its backend half is built and nothing yet shows a trash or
-offers a restore. The permissions piece, row 9 of the order in section 6, has its role-arrival half committed and
-running, and its gate ordered on your word of 2026-10-25 and not built yet. The history chain piece is closed on your
+offers a restore. The permissions piece, row 9 of the order in section 6, has its role-arrival half, its gate and its
+frontend refusal dialog committed and running; what is left of it is the live refusal reading against an account that
+holds nothing, the browser-login reading, and the three decisions item 19 lists. The history chain piece is closed on your
 word of 2026-10-25, and the purge question is ruled - only soft delete, nothing physically removed for now. The rules and
 commands in sections 3 and 4 apply to all of it.
 
@@ -308,7 +305,13 @@ leftovers of a ruling you gave on 2026-10-25. Anything new that needs a word fro
       action is cleared.
     * Measured with the role-arrival code running and no gate: the service account, `notenodedemo` and `notenodeinvalid`
       were all answered 200 at `/notenodes/active` with the same 970 bytes and hash `9f4bc70fca0b73d0`, and a request
-      with no token at all was answered 401. Nothing refuses anything yet.
+      with no token at all was answered 401. Behind the facts since the gate went live, and re-read rather than
+      remembered: with the gate running, the service account (which holds the role) is still answered 200 and all four
+      pinned readings did not move - `/notenodes/active` 970 bytes / `9f4bc70fca0b73d0`, the folder list under node
+      `c0b38e2c-b7fb-49f9-a55d-68e876a00d2a` 611 / `24c27c4a4a2e5aec`, the history of note
+      `dba2c8c7-367e-4f2e-89e0-5cadc7988825` 963 / `3333fe863490ae5d`, `/notes/sorted` 2877 - and every anonymous
+      request is still answered 401, all eleven smoke addresses unchanged. What has still never been read off the wire
+      is a 403 from an account that holds a valid login and no role.
     * Never measured, and only your sign-in can measure it: what the BROWSER login hands this server - the login grant
       is a different grant from the direct one I can call. If the gate refuses a browser session that should be allowed,
       that is the first place to look, and that reading is yours, not mine.
@@ -316,7 +319,16 @@ leftovers of a ruling you gave on 2026-10-25. Anything new that needs a word fro
     Still yours to answer, and none of it answered here:
 
     * Whether the router guard keeps bouncing a signed-in-but-refused caller to the login page - which is a loop - or
-      the dialog you ruled replaces that bounce.
+      the dialog you ruled replaces that bounce. Two readings that bear on it, taken live on 2026-10-25 with no login
+      and no session cookie, once before the gate went in and once after, identical on both sides: `GET /logout` is
+      answered 302 with no body and `Location: http://localhost:8085/`, `POST /logout` is answered 302, so the logout
+      address is answered by the framework's logout filter BEFORE the authorization rule is ever asked - a refused
+      caller can still log out, which is what the dialog's log-out button needs. `GET /oauth2/authorization/keycloak`
+      is answered 302 to the Keycloak sign-in page and `GET /login/oauth2/code/keycloak` 302 to `/login?error`, both for
+      a caller holding nothing, so the sign-in paths stay open. What was NOT measurable without an account password is
+      `GET /check-auth?redirect=...` for a caller who IS signed in and holds no role: the guard asks that address, and
+      the rule now answers it 403 instead of the 302 the login path relies on - that is the loop above, stated as a
+      consequence of the rule and never read off the wire.
     * Where a realm export file under `setup/` gets its content - your export from the console, or your admin
       credentials placed where they are never printed - and who keeps it in step. Nothing has been written there:
       `setup/` still holds `docker/`, `dumps/`, `sql/` and `README.md`, and the archives in `setup/dumps/` are never
@@ -325,7 +337,7 @@ leftovers of a ruling you gave on 2026-10-25. Anything new that needs a word fro
       counts as locking you out as well.
 
     * The frontend half of the refusal, your word of 2026-10-25: the SPA must answer it in some way. Read from the code
-      as it stands, the SPA answers it today in two ways and neither fits a refusal. `src/api/client.ts` carries no
+      as it stood that day, the SPA answered a failed request in two ways and neither fitted a refusal. `src/api/client.ts` carries no
       interceptor at all - its own comment names a 401 handler as a later piece - so every call site handles the failed
       request on its own, and the dialog paths carry network sentences: "Failed to rename node (id=...)", "Error
       deleting node: ...", "Failed to load notes for node ...". A permission refusal would be shown as one of those,
@@ -335,6 +347,9 @@ leftovers of a ruling you gave on 2026-10-25. Anything new that needs a word fro
       a loop. ANSWERED on 2026-10-25, your words: the sentence is "not authorized" - confirmed the same turn, the
       doubled word you typed was a typo - and the shape is an error dialog
       carrying two buttons, one to log out and one to try to log in again.
+    * Where that half stands now, committed (git holds the detail, nothing here repeats it): the refusal is recognised
+      in one place, the shared axios instance, and it is shown as a dialog carrying the two ruled buttons. The router
+      guard is untouched, and it is untouched because the bounce is yours to settle and not mine.
     Settled by your word, so nobody asks them again: the role is `default-roles-notenode`, existing and not new; no role
     means no access anywhere and the role means every action, with the finer split later; accounts are made by hand in
     the Keycloak admin console; role and account changes are yours, never mine; the refusal number is 403; the sentence
