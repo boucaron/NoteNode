@@ -6,6 +6,32 @@
 -- Dumped by pg_dump version 16.6
 
 -- Started on 2025-02-22 17:48:24
+-- ---------------------------------------------------------------------------
+-- HAND-EDITED AFTER THE DUMP (this block is not pg_dump output).
+-- The six history trigger function bodies below - after insert, after update and after delete, on the note table
+-- (note) and on the folder table (notenode) - were replaced by hand on 2026-10-25, on the owner's word, so that a
+-- fresh database built by setup/sql/script.bat starts with the fixed history chain instead of the old one.
+--
+-- WHAT THE OLD BODIES DID. The four bodies that follow a change to a row that already exists ran one follow-up
+-- update that named its target rows by condition only: same item, not the row just written, still unchained - no
+-- order and no limit. When an item had two or more unchained history rows at that moment, every one of them was
+-- pointed at the new row and the chain became a fan. The two after insert bodies wrote a row with no link and
+-- attached it to nothing, which is right for the first history row of an item and wrong when the item already
+-- has history.
+--
+-- WHAT THE NEW BODIES DO. Each of the six now attaches the new history row to exactly one row: the unchained
+-- history row of the same item with the newest date, ties broken by the larger row identifier. A history row's
+-- date is the start time of the transaction that wrote it, so one transaction that writes two history rows for
+-- the same item gives both rows the same date, and the tie break then decides. That identifier is random, so the
+-- second key decides nothing meaningful - it only makes the same run over the same rows always pick the same row.
+-- For the first history row of an item the pick finds nothing and touches nothing, which is what a first row is
+-- supposed to look like.
+--
+-- WHERE THE SAME BODIES LIVE. These six bodies are byte-for-byte the bodies in the file
+-- setup/sql/p5_13_historyChainOneTarget.SQL, the file this live database was fixed with on 2026-10-25. The
+-- triggers themselves are untouched here: same names, firing at the same moments, only the function bodies they
+-- call changed. Everything else in this file is still plain pg_dump output.
+-- ---------------------------------------------------------------------------
 
 SET statement_timeout = 0;
 SET lock_timeout = 0;
@@ -67,14 +93,17 @@ BEGIN
 
     INSERT INTO note_history (note_id, title, content, parent_notenode_id, operation, version_id)
     VALUES (OLD.id, OLD.title, OLD.content, OLD.parent_notenode_id, 'DELETE', NULL)
-    RETURNING id INTO new_history_id;  -- Capture the primary key of the inserted row into `new_history_id`
+    RETURNING id INTO new_history_id;
 
-     -- Update last record to create the chain
     UPDATE note_history
-    SET version_id = new_history_id 
-    WHERE note_id = OLD.id
-    AND id <> new_history_id 
-    AND version_id IS NULL; 
+       SET version_id = new_history_id
+     WHERE id = (SELECT candidate.id
+                   FROM note_history candidate
+                  WHERE candidate.note_id = OLD.id
+                    AND candidate.id <> new_history_id
+                    AND candidate.version_id IS NULL
+                  ORDER BY candidate.create_date DESC, candidate.id DESC
+                  LIMIT 1);
 
     RETURN NEW;
 END;
@@ -91,10 +120,24 @@ ALTER FUNCTION public.insert_note_history_on_delete() OWNER TO postgres;
 CREATE FUNCTION public.insert_note_history_on_insert() RETURNS trigger
     LANGUAGE plpgsql
     AS $$
+
+DECLARE
+      new_history_id UUID;
 BEGIN
-    -- Insert the note's current state into the history table
+
     INSERT INTO note_history (note_id, title, content, parent_notenode_id, operation, version_id)
-    VALUES (NEW.id, NEW.title, NEW.content, NEW.parent_notenode_id, 'INSERT', NULL);  -- First version has NULL for version_id
+    VALUES (NEW.id, NEW.title, NEW.content, NEW.parent_notenode_id, 'INSERT', NULL)
+    RETURNING id INTO new_history_id;
+
+    UPDATE note_history
+       SET version_id = new_history_id
+     WHERE id = (SELECT candidate.id
+                   FROM note_history candidate
+                  WHERE candidate.note_id = NEW.id
+                    AND candidate.id <> new_history_id
+                    AND candidate.version_id IS NULL
+                  ORDER BY candidate.create_date DESC, candidate.id DESC
+                  LIMIT 1);
 
     RETURN NEW;
 END;
@@ -115,21 +158,23 @@ CREATE FUNCTION public.insert_note_history_on_update() RETURNS trigger
 DECLARE
       new_history_id UUID;
 BEGIN
-  
 
-    
     INSERT INTO note_history (note_id, title, content, parent_notenode_id, operation, version_id)
-    VALUES (NEW.id, NEW.title, NEW.content, NEW.parent_notenode_id, 'UPDATE', NULL)  
-    RETURNING id INTO new_history_id;  -- Capture the primary key of the inserted row into `new_history_id`
+    VALUES (NEW.id, NEW.title, NEW.content, NEW.parent_notenode_id, 'UPDATE', NULL)
+    RETURNING id INTO new_history_id;
 
-    
-    -- Update last record to create the chain
+    -- One row only: the unchained row with the newest date. Ties are broken by the row identifier, and that second
+    -- key is arbitrary - see the header of this file.
     UPDATE note_history
-    SET version_id = new_history_id 
-    WHERE note_id = NEW.id
-    AND id <> new_history_id 
-    AND version_id IS NULL; 
-    
+       SET version_id = new_history_id
+     WHERE id = (SELECT candidate.id
+                   FROM note_history candidate
+                  WHERE candidate.note_id = NEW.id
+                    AND candidate.id <> new_history_id
+                    AND candidate.version_id IS NULL
+                  ORDER BY candidate.create_date DESC, candidate.id DESC
+                  LIMIT 1);
+
     RETURN NEW;
 END;
 $$;
@@ -152,14 +197,17 @@ BEGIN
 
     INSERT INTO notenode_history (notenode_id, name, parent_id, operation, version_id)
     VALUES (OLD.id, OLD.name, OLD.parent_id, 'DELETE', NULL)
-    RETURNING id INTO new_history_id;  -- Capture the primary key of the inserted row into `new_history_id`
+    RETURNING id INTO new_history_id;
 
-     -- Update last record to create the chain
     UPDATE notenode_history
-    SET version_id = new_history_id 
-    WHERE notenode_id = OLD.id
-    AND id <> new_history_id 
-    AND version_id IS NULL; 
+       SET version_id = new_history_id
+     WHERE id = (SELECT candidate.id
+                   FROM notenode_history candidate
+                  WHERE candidate.notenode_id = OLD.id
+                    AND candidate.id <> new_history_id
+                    AND candidate.version_id IS NULL
+                  ORDER BY candidate.create_date DESC, candidate.id DESC
+                  LIMIT 1);
 
     RETURN NEW;
 END;
@@ -176,10 +224,24 @@ ALTER FUNCTION public.insert_notenode_history_on_delete() OWNER TO postgres;
 CREATE FUNCTION public.insert_notenode_history_on_insert() RETURNS trigger
     LANGUAGE plpgsql
     AS $$
+
+DECLARE
+      new_history_id UUID;
 BEGIN
-    -- Insert the note's current state into the history table
+
     INSERT INTO notenode_history (notenode_id, name, parent_id, operation, version_id)
-    VALUES (NEW.id, NEW.name, NEW.parent_id, 'INSERT', NULL);  -- First version has NULL for version_id
+    VALUES (NEW.id, NEW.name, NEW.parent_id, 'INSERT', NULL)
+    RETURNING id INTO new_history_id;
+
+    UPDATE notenode_history
+       SET version_id = new_history_id
+     WHERE id = (SELECT candidate.id
+                   FROM notenode_history candidate
+                  WHERE candidate.notenode_id = NEW.id
+                    AND candidate.id <> new_history_id
+                    AND candidate.version_id IS NULL
+                  ORDER BY candidate.create_date DESC, candidate.id DESC
+                  LIMIT 1);
 
     RETURN NEW;
 END;
@@ -200,21 +262,21 @@ CREATE FUNCTION public.insert_notenode_history_on_update() RETURNS trigger
 DECLARE
       new_history_id UUID;
 BEGIN
-  
 
-    
     INSERT INTO notenode_history (notenode_id, name, parent_id, operation, version_id)
-    VALUES (NEW.id, NEW.name, NEW.parent_id, 'UPDATE', NULL)  
-    RETURNING id INTO new_history_id;  -- Capture the primary key of the inserted row into `new_history_id`
+    VALUES (NEW.id, NEW.name, NEW.parent_id, 'UPDATE', NULL)
+    RETURNING id INTO new_history_id;
 
-    
-    -- Update last record to create the chain
     UPDATE notenode_history
-    SET version_id = new_history_id 
-    WHERE notenode_id = NEW.id
-    AND id <> new_history_id 
-    AND version_id IS NULL; 
-    
+       SET version_id = new_history_id
+     WHERE id = (SELECT candidate.id
+                   FROM notenode_history candidate
+                  WHERE candidate.notenode_id = NEW.id
+                    AND candidate.id <> new_history_id
+                    AND candidate.version_id IS NULL
+                  ORDER BY candidate.create_date DESC, candidate.id DESC
+                  LIMIT 1);
+
     RETURN NEW;
 END;
 $$;
