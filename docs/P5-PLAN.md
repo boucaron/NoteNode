@@ -13,9 +13,9 @@ planned, and a fifteenth was added later on your own instruction. Five are finis
 because the branch history holds them: the dates shown in the note tables, the note-title checks, the upload size and
 file-type limits, protecting the top of the folder tree (added out of order, on your own instruction), and the one
 standard answer for every error, which you closed on 2026-10-25. The history chain piece is written, applied and
-proven, and waits on your two rulings and on your word to close. Nine have not started. The section numbers keep a
-gap: the section that held the error-format work is removed now that the work is closed, so the sections run 0, 2, 3,
-4, 5, 6, 7.
+proven, and waits on one ruling - item 21 in section 2 - and on your word to close. Nine have not started. The
+section numbers keep a gap: the section that held the error-format work is removed now that the work is closed, so
+the sections run 0, 2, 3, 4, 5, 6, 7.
 
 ## 0. If a session stopped here - resume point (rewritten 2026-10-25, after the history chain proof)
 
@@ -42,8 +42,6 @@ with hash `24c27c4a4a2e5aec` for the folder list under node `c0b38e2c-b7fb-49f9-
 **What is left of the history chain piece.** The fix, its proof, the checks and the shape-pair comparison are no
 longer left to do - only you close a piece, and this one is not closed. What is left, in order:
 
-* Item 20 in section 2: whether `setup/sql/createSchema.SQL`, the file a fresh database is built from, gets the same
-  trigger bodies.
 * Item 21 in section 2, which is new and came out of the proof of this piece: what a create that carries an
   identifier the database does not have should answer.
 * Piece B at the end of section 6: reading the folder history through the application and showing it. There is no
@@ -102,13 +100,12 @@ a ceiling of 4194304 bytes, applied to new and newly changed content only. The `
 work is in hand, with the leftovers cleaned up afterwards on your word. The clashing label in two old documents is
 left.
 
-**Questions still needing your answer: 2.** Item 20 in section 2: whether `setup/sql/createSchema.SQL`, the file a
-fresh database is built from, gets the same trigger bodies. Item 21 in section 2, which today's proof opened: what
-should a create answer when the body carries an identifier the database does not have - today it answers 500 in the
-old error shape, and what is actually happening is written in section 5. Both were put to you on 2026-10-25 and
-neither is answered, so a new session asks them again, one at a time.
+**Questions still needing your answer: 1.** Item 21 in section 2, which today's proof opened: what should a create
+answer when the body carries an identifier the database does not have - today it answers 500 in the old error shape,
+and what is actually happening is written in section 5. It was put to you on 2026-10-25 and is not answered, so a new
+session asks it again.
 
-**Still open in this phase:** item 20 and item 21 in section 2, then the two pieces named at the end of section 6 -
+**Still open in this phase:** item 21 in section 2, then the two pieces named at the end of section 6 -
 the history chain fix, written and applied and proven and waiting on your word to close, then the folder history read
 side with its view, which has not started. The rules and commands in sections 3 and 4 apply to all of it.
 
@@ -128,7 +125,7 @@ Read docs/P5-PLAN.md, sections 0 to 3. Work on branch p5/data-api-correctness.
 First read what is listening on 8085 and the rest of the stack, before trusting any number. Start the backend only if
 8085 is silent: scripts/stack.sh start backend (Maven is always offline here). Never restart a running backend without
 my word.
-Ask me the open questions - items 20 and 21 in section 2. Ask, never answer, one at a time.
+Ask me the open question - item 21 in section 2. Ask, never answer, one at a time.
 No code, no build, no test run, no restart, no SQL, no browser work, no deletions until I say so.
 Write plainly and self-contained: no shorthand, no codes that need another file, terms explained where used.
 Keep finished work out of the documents - git is the record. Documents stay plain ASCII.
@@ -139,8 +136,8 @@ Commit with short plain-English messages. Nothing pushed, no tag moved, no ./mvn
 
 **The item numbers keep gaps on purpose.** An item that has been answered is removed, because the answer and the
 measurements that led to it live in the branch history. A piece of an answered item stays where its number stood only
-when it names something still unfixed. The numbers you see now run 3, 4a, 5, 7, 10, 11, 16, 20 and 21, and 20 and 21
-are the two that need a word from you.
+when it names something still unfixed. The numbers you see now run 3, 4a, 5, 7, 10, 11, 16 and 21, and 21 is the one
+that needs a word from you.
 
 **Uploads**
 
@@ -180,11 +177,6 @@ are the two that need a word from you.
     so the fix stands on its test plus "nothing else broke". No job opened.
 
 **The questions that still need your answer**
-
-20. `setup/sql/createSchema.SQL` is the file the bootstrap script feeds to a fresh database, and it still holds the
-    six old trigger bodies. Should it be rewritten so a new database starts with the fixed triggers, or stay as the
-    record of what this database was built from, with the fix living only in the newer file? If it stays, the two
-    files describe different triggers and the difference has to be written down somewhere.
 
 21. A create request whose body names an identifier the database does not have is refused with 500 in the old error
     shape, and nothing is written. Measured on 2026-10-25: the same body sent twice, once carrying an identifier made
@@ -382,7 +374,7 @@ one was added out of order, on your own instruction).
 
 | Order | Piece | What it means in plain terms | What it needs from you first |
 |---|---|---|---|
-| 1 | **History trigger chain** (called `P5.13`) | when a note is edited, the history row links to the newest previous row only | item 20 and item 21 in section 2, and your word to close the piece |
+| 1 | **History trigger chain** (called `P5.13`) | when a note is edited, the history row links to the newest previous row only | item 21 in section 2, and your word to close the piece |
 | 2 | **Search** (`P5.5`) | stop treating `&`, `!`, `(` and `AND` typed into the search box as database operators | code and a test, then a SQL file |
 | 3 | **Paging** (`P5.10`) | long lists come back a page at a time instead of all at once | the answer changes shape, and the backend needs a restart to show it |
 | 4 | **Real verbs** (`P5.6`) | updating uses PUT and PATCH, moving a folder checks it cannot create a loop, the "all notes sorted" call is dropped or paged | the app and the backend must change together, plus a restart |
@@ -402,7 +394,7 @@ side and a view.** It closes as two pieces, in this order.
   nothing else, ties broken by the row identifier, which the file names as arbitrary; for the first history row of an
   item the pick finds nothing and touches nothing. A mocked test cannot run a trigger, so proof means running the
   file and reading the rows afterwards, and until Piece B gives the application a folder-history address the folder
-  side can only be read out of the database. What still needs your word: item 20 and item 21 in section 2, whether the
+  side can only be read out of the database. What still needs your word: item 21 in section 2, whether the
   opening lines of that file are corrected (it still calls itself "STATUS: written, NOT applied", which is no longer
   what the database carries), and the word that closes the piece.
 * **Piece B - read the folder history and show it.** A new address `GET /notenodesHistory/{nodeId}`, answering a list
