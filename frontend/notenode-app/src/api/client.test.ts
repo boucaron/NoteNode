@@ -6,6 +6,7 @@ import { closePermissionRefusal, permissionRefusalDetail, permissionRefusalVisib
 import { AttachmentService } from './endpoints/attachmentService';
 import { NodeService } from './endpoints/nodeService';
 import { NoteService } from './endpoints/noteService';
+import { UserIdentityService } from './endpoints/userIdentityService';
 import type { Note } from '../models/Note';
 import type { NoteNode } from '../models/NoteNode';
 // Vite `?raw` imports (typed by src/vite-env.d.ts -> vite/client): the sources P4.0e was not allowed to
@@ -13,6 +14,7 @@ import type { NoteNode } from '../models/NoteNode';
 // project has no @types/node and tsconfig.app.json is a DOM config.
 import apiClientSource from './client?raw';
 import noteServiceSource from './endpoints/noteService?raw';
+import userIdentitySource from './endpoints/userIdentityService?raw';
 import browseSource from '../views/BrowseView.vue?raw'; // P4 collapse (D24): the view is BrowseView.vue now
 // P4.collapse-2a (docs/P4-PLAN.md §E.1 "final, parts 2+"): the tree/notes join left the view - the five handlers
 // AND the mount hook that started them are src/features/browse/useBrowseTreeWiring.ts now. The one URL literal
@@ -260,6 +262,56 @@ describe('the 2026-10-25 response interceptor: it opens the refusal dialog for t
       expect(permissionRefusalVisible.value, `status ${status} with body ${JSON.stringify(data)}`).toBe(false);
       expect(permissionRefusalDetail.value).toBe('');
     }
+  });
+});
+
+/*
+ * 2026-10-25 - the identity read the router guard makes (docs/P5-PLAN.md section 0: the About dialog's user line).
+ *
+ * The same adapter seam the rest of this file uses: the request is composed by axios on the shared client, so what is
+ * measured below is the URI the browser would be handed. `src/api/endpoints/userIdentityService.ts` is the fourth
+ * module under `src/api/endpoints/` and the only request the guard reaches; the guard itself spells no address
+ * (`src/router/index.test.ts` pins that, 2026-10-25), which is exactly why the URI proof lives here.
+ */
+describe('the identity read (GET /auth/user): composed prefix-free, and shaped into four strings', () => {
+  const answeringWith =
+    (data: unknown): AxiosAdapter =>
+    (config) =>
+      Promise.resolve({ data, status: 200, statusText: 'OK', headers: {}, config });
+
+  it('is written WITHOUT the proxy prefix in the service and reaches the browser as /api/auth/user', async () => {
+    await UserIdentityService.getIdentity();
+
+    expect(recorded.map((entry) => entry.uri)).toEqual(['/api/auth/user']);
+    expect(recorded.map((entry) => entry.method)).toEqual(['get']);
+    expect(recorded.every((entry) => entry.withCredentials === true)).toBe(true);
+    // G36 / G44, the same two needles every other module is held to: the path is one prefix-free argument, and the
+    // module owns no `const url = ...;` literal of its own.
+    expect(userIdentitySource).toContain(["apiClient.get('", '/auth/user', "')"].join(''));
+    expect(urlLiterals(userIdentitySource)).toEqual([]);
+  });
+
+  it('names a field the answer does not name as an empty string, never as undefined', async () => {
+    // The store's four fields are strings, and a claim Keycloak does not write must not arrive as undefined.
+    apiClient.defaults.adapter = answeringWith({ login: 'notenodedemo', firstname: 'Demo' });
+
+    const identity = await UserIdentityService.getIdentity();
+
+    expect(identity).toEqual({ login: 'notenodedemo', email: '', firstname: 'Demo', lastname: '' });
+  });
+
+  it('keeps the empty strings of the one identity this work can read on the live stack (a machine account has no profile)', async () => {
+    apiClient.defaults.adapter = answeringWith({
+      login: 'service-account-notenode_backend',
+      email: '',
+      firstname: '',
+      lastname: '',
+    });
+
+    const identity = await UserIdentityService.getIdentity();
+
+    expect(identity.login).toBe('service-account-notenode_backend');
+    expect([identity.email, identity.firstname, identity.lastname]).toEqual(['', '', '']);
   });
 });
 

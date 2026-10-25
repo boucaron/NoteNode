@@ -25,6 +25,12 @@ import routerSource from './index?raw';
 
 const count = (source: string, needle: string) => source.split(needle).length - 1;
 
+/** The writer's own body only - its header names the same members the pins below count (G50), so it is sliced off. */
+const writerSlice = (source: string) => {
+  const start = source.indexOf('async function writeIdentityIntoUserStore');
+  return source.slice(start, source.indexOf('router.beforeEach', start));
+};
+
 describe('the guard: a permission refusal stays in the app', () => {
   it('asks the refusal question FIRST, before the bounce, and stays inside the app when the answer is yes', () => {
     expect(count(routerSource, 'isPermissionRefusalError(err)')).toBe(1);
@@ -49,11 +55,66 @@ describe('the guard: a permission refusal stays in the app', () => {
     expect(count(routerSource, 'await apiClient.get')).toBe(1);
   });
 
-  it('reaches the client and the refusal module, and reaches neither axios nor a store import it did not have', () => {
+  it('reaches the client, the refusal module and the two stores it reaches, and reaches no axios', () => {
     const axiosFrom = ['from', "'axios'"].join(' ');
     expect(routerSource.includes(axiosFrom)).toBe(false);
     expect(routerSource).toContain("import { apiClient } from '../api/client';");
     // The session store was already the guard's, before this ruling; it stays the one thing the bounce hands over.
     expect(routerSource).toContain("import { useSessionStore } from '../stores/session';");
+    // RE-POINTED 2026-10-25 (title too): this pin used to read "nor a store import it did not have". The identity
+    // piece (docs/P5-PLAN.md section 0) gave the guard a SECOND store on purpose - the one the About user line reads
+    // - so the claim is now the honest one: two stores, both named here, and still no request library.
+    expect(routerSource).toContain("import { useUserStore } from '../stores/userStore';");
+  });
+});
+
+/* ------------------------------------------------------------------ *
+ * 2026-10-25 - the identity piece (docs/P5-PLAN.md section 0): the About dialog's user line has a writer now.
+ *
+ * Same harness, same limits as the block above: nothing is mounted (vitest.config.ts runs environment: 'node'), so
+ * what this file proves is WHICH CALLS THE GUARD MAKES, IN WHICH ORDER, AND WHICH OF ITS OWN FAILURES IT KEEPS TO
+ * ITSELF. That the About dialog then shows a name is a browser reading, and it belongs to the user.
+ * ------------------------------------------------------------------ */
+describe('the guard writes the user store the About line reads (identity piece, 2026-10-25)', () => {
+  it('issues the identity request through the endpoint module, never by spelling the address here', () => {
+    expect(routerSource).toContain("import { UserIdentityService } from '../api/endpoints/userIdentityService';");
+    expect(count(routerSource, 'UserIdentityService.getIdentity()')).toBe(1);
+    // The path belongs to src/api/endpoints/ like every other request in this app (decision D16).
+    expect(count(routerSource, '/auth/user')).toBe(0);
+  });
+
+  it('writes the store through the store action, once, in one function that exists for that purpose', () => {
+    expect(count(routerSource, 'writeIdentityIntoUserStore')).toBe(2); // the declaration, and the one awaited call
+    expect(count(routerSource, 'useUserStore()')).toBe(1);
+    expect(count(routerSource, '.setUserMetadata(')).toBe(1);
+  });
+
+  it('writes it only AFTER the session read answers, so a navigation that fails the check writes nothing', () => {
+    const checkAt = routerSource.indexOf("await apiClient.get('/check-auth')");
+    const writeAt = routerSource.indexOf('await writeIdentityIntoUserStore()');
+    expect(checkAt).toBeGreaterThan(-1);
+    expect(writeAt).toBeGreaterThan(checkAt);
+    // Both sit inside the try whose catch is the guard's own - the write is not a third way out of a failed check.
+    expect(routerSource.indexOf('} catch (err) {')).toBeGreaterThan(writeAt);
+  });
+
+  it('swallows a failed identity read where it happens, and decides no navigation of its own', () => {
+    expect(routerSource.indexOf('async function writeIdentityIntoUserStore')).toBeGreaterThan(-1);
+    const writer = writerSlice(routerSource);
+    expect(count(writer, 'catch (identityErr)')).toBe(1);
+    expect(count(writer, 'console.warn')).toBe(1);
+    // It calls no navigation, reads no session store and hands nothing back out: a failed read changes neither the
+    // refusal branch nor the login bounce nor the pass-through, and nothing here can travel out unhandled.
+    expect(count(writer, 'next(')).toBe(0);
+    expect(count(writer, 'sessionStore')).toBe(0);
+    expect(count(routerSource, 'throw')).toBe(0);
+  });
+
+  it('leaves the two ways out of a failed session check exactly as the ruling of 2026-10-25 left them', () => {
+    // Restated here, not trusted from the block above: the identity writer must not have moved either of them.
+    expect(count(routerSource, 'isPermissionRefusalError(err)')).toBe(1);
+    expect(count(routerSource, "return next('/');")).toBe(1);
+    expect(count(routerSource, 'sessionStore.redirectToLogin(')).toBe(1);
+    expect(count(routerSource, 'await apiClient.get')).toBe(1);
   });
 });

@@ -37,10 +37,13 @@ import otherDialogsSource from '../../components/BrowseOtherDialogs.vue?raw';
  *
  * What moved, and which pin holds each one:
  *  - the About pair (`user` + the visibility ref + `showAboutDialog`), moved AS-IS. The copy renders
- *    `firstname lastname (login)` out of `src/stores/userStore.ts`, and no code on this branch writes that store -
- *    candidate **D-16**, recorded here rather than fixed (D18: a fix never rides inside a refactor commit), and
- *    ruled DEFERRED to the Keycloak retrieval work. The test below pins the rendering AS IT SHIPS, empty included,
- *    so that the day the user data arrives this file has to move with it.
+ *    `firstname lastname (login)` out of `src/stores/userStore.ts`. When this file was written NOTHING in `src` wrote
+ *    that store - candidate **D-16**, recorded here rather than fixed (D18: a fix never rides inside a refactor
+ *    commit), and named as waiting for the identity read. THE IDENTITY READ LANDED 2026-10-25 (docs/P5-PLAN.md
+ *    section 0) and it landed in `src/router/index.ts`, not here: the guard asks the backend who the session belongs
+ *    to and writes the store, which is the point of the pin further down that this file's own facade "owns no
+ *    lifecycle hook and no request". The test below still pins the rendering out of whatever the store holds, empty
+ *    included - which is what a failed identity read, or a backend answer of four empty strings, still looks like.
  *  - the network-error trio: the two refs `src/features/browse/useBrowseTreeWiring.ts` writes in its two `catch`
  *    blocks, plus the opener with its OPTIONAL argument - the shipped `onNodeSelect` catch writes the copy itself
  *    and then calls the opener with nothing, which is what shows the dialog without overwriting that copy.
@@ -145,7 +148,8 @@ afterEach(() => {
 });
 
 /* ------------------------------------------------------------------ *
- * 1. The About pair - moved AS-IS, empty user included (candidate D-16 recorded, not fixed).
+ * 1. The About pair - moved AS-IS, empty user included (candidate D-16, recorded here and answered elsewhere: the
+ *    store's writer landed 2026-10-25 in `src/router/index.ts`, and this file keeps measuring the rendering only).
  * ------------------------------------------------------------------ */
 
 describe('the About pair (user / aboutDialogVisible / showAboutDialog)', () => {
@@ -158,16 +162,21 @@ describe('the About pair (user / aboutDialogVisible / showAboutDialog)', () => {
     model.showAboutDialog();
 
     expect(log).toHaveBeenCalledWith('showAboutDialog');
-    // An untouched store renders as two spaces and a pair of parentheses. That IS what the browser answers today
-    // ("User:  ()"), which is candidate D-16: measured here so it is not silently invented and not silently fixed.
+    // A store this test never fills renders as two spaces and a pair of parentheses, and that is still a REAL case on
+    // 2026-10-25: the identity read the router guard makes may fail (no session, a refusal, a network failure) or may
+    // answer four empty strings (which is what an account with no profile gets - docs/P5-PLAN.md section 0 names the
+    // one identity this work could measure, and what its token does not carry). Whether a particular signed-in
+    // account shows a name here is a browser reading, and it belongs to the user, not to this file.
     expect(model.user.value).toBe('  ()');
     expect(model.aboutDialogVisible.value).toBe(true);
   });
 
   it('the copy is the store shape: fill the store through Pinia and the same line renders the name', () => {
     const userStore = useUserStore();
-    // Written as plain state on purpose. `setUserMetadata` has no call site on this branch, and a test that used it
-    // would move the measurement candidate D-16 rests on (D-16 stays DEFERRED to the Keycloak retrieval work).
+    // Written as plain state on purpose, and the reason for it is not the one this comment used to give. The action
+    // DOES have a call site now (2026-10-25: the router guard writes the store after its session read, pinned in
+    // `src/router/index.test.ts`) - calling it from here would measure the guard from a harness that mounts nothing
+    // (G46) and measures, in this file, only what the facade renders out of whatever the store holds.
     userStore.firstname = 'Ada';
     userStore.lastname = 'Lovelace';
     userStore.login = 'ada';

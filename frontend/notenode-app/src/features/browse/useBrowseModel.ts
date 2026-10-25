@@ -26,9 +26,16 @@ import type { SuggestionItem } from '../../models/SuggestionItem';
  *
  * Three groups land here in this step, the three the plan lists first:
  *  - the About pair - `user` + `aboutDialogVisible` + `showAboutDialog`, moved AS-IS, empty user included. The
- *    copy renders `${firstname} ${lastname} (${login})` and the store has no writer on this branch (`setUserMetadata`
- *    is declared and never called - candidate **D-16**, ruled DEFERRED to the Keycloak retrieval work), so the
- *    shipped rendering is two spaces and a pair of parentheses. A move, not a fix (D18).
+ *    copy renders `${firstname} ${lastname} (${login})` out of the user store, and when this file was written that
+ *    store had NO writer anywhere in `src` - candidate **D-16**, recorded here rather than fixed (D18: a fix never
+ *    rides inside a refactor commit) and named as waiting for the identity read. THAT READ LANDED 2026-10-25 (the
+ *    piece docs/P5-PLAN.md section 0 names) and it landed OUTSIDE this file: the router guard in `src/router/index.ts`
+ *    asks `src/api/endpoints/userIdentityService.ts` for the four names the backend reads off the session's own
+ *    credentials, and writes them into the store on the way into a signed-in page. This facade still owns no request
+ *    (its own test pins that, and the guard's test pins the writer instead), so what it renders is still whatever the
+ *    store holds: a filled store renders the name, and a failed read - or a backend answer of four empty strings,
+ *    which is what an account with no profile really gets - still renders as two spaces and a pair of parentheses.
+ *    What the line shows for one signed-in account in the browser is a browser reading and belongs to the user.
  *  - the network-error trio - the two refs plus `showNetworkErrorDialog`. `src/features/browse/useBrowseTreeWiring.ts`
  *    takes all three as deps and writes the refs directly in its `loadNodeNodes` catch, then calls the opener with
  *    NO argument in its `onNodeSelect` catch - which is the shipped shape of `if (msg)`: write the copy first, open
