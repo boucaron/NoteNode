@@ -2,7 +2,7 @@ import type { MenuGroup } from '../../models/MenuModel';
 import type { MenuHandlers } from './useMenu';
 
 /**
- * THE MENU MODEL: 20 entries in 6 groups (Node / Note / Edit / View / Help / Session), built as data.
+ * THE MENU MODEL: 21 entries in 6 groups (Node / Note / Edit / View / Help / Session), built as data.
  *
  * It lives in this file since 2026-10-25 because the composable that used to hold it inline went over this project's
  * 250-line budget for a non-test source file (decision **D20**) and the rule for a file over budget is to split it,
@@ -13,21 +13,24 @@ import type { MenuHandlers } from './useMenu';
  *
  * HOW THE SIZE GOT THERE, said plainly because it is the reason a split is owed at all: the array was 207 lines in
  * `useMenu.ts` at the close of phase P4 and 269 lines with the `Session` group's `Log out` entry added on 2026-10-25 -
- * so that file was already over the cap before the folder-history piece reached it, and adding an entry to an
- * over-budget file is the one thing the rule forbids. The split is the correction, and it travels alone: no entry
- * moves with it.
+ * so this file was already over the cap before the folder-history piece touched it, and adding an entry to an
+ * over-budget file is the one thing the rule forbids. Splitting it is the correction; the entry is the occasion.
  *
  * WHY THE ENTRY ORDER IS WHAT IT IS, kept from the header this array used to live under:
  *  - `MenuList` renders groups in array order, so a new group is APPENDED (`Session` sits at the right-hand end of the
  *    desktop toolbar and at the foot of the mobile drawer) rather than spliced into a place a shortcut or an older pin
  *    already fixes.
+ *  - the same rule placed the `Node` group's `History` entry (2026-10-25, Piece B: the folder history opens from the
+ *    folder menu, one folder per dialog, nothing selected means nothing opens) at the END of its group, and the guard
+ *    for it is not here: it is `src/features/history/useHistory.ts`'s `showFolderHistory`, which opens nothing when the
+ *    tree has no selection.
  *  - every entry keeps a `tooltip` (walk step 22 requires one in BOTH surfaces: `MenuList.vue` renders a tooltip only
- *    when the field is present), which is why `useMenu.test.ts` counts 20/20.
+ *    when the field is present), which is why `useMenu.test.ts` counts 21/21.
  *
  * `sessionLogout` is the one command this file is handed rather than read off `handlers`: the `Log out` entry is not a
- * caller thunk, and the two measured reasons for that - the caller that supplies the other 19 sits at its own
- * file-size budget, and ending a session belongs to `src/stores/session.ts` - are written in `useMenu.ts`, which is
- * where the store is reached.
+ * caller thunk, and the two measured reasons for that - the caller that supplies the other 20 sits at its own file-size
+ * budget, and ending a session belongs to `src/stores/session.ts` - are written in `useMenu.ts`, which is where the
+ * store is reached.
  */
 export function menuGroups(handlers: MenuHandlers, sessionLogout: () => void): MenuGroup[] {
   return [
@@ -61,6 +64,19 @@ export function menuGroups(handlers: MenuHandlers, sessionLogout: () => void): M
           icon: 'refresh',
           command: () => handlers.refreshTree(),
           tooltip: 'Refresh the Tree Node',
+        },
+        {
+          // NEW 2026-10-25 (Piece B, the folder-history read side): the folder half of the saved-versions dialog, and
+          // the same dialog the note route opens. Its guard lives with the owner of that dialog, not in this array:
+          // `useHistory.ts`'s `showFolderHistory` opens nothing when the tree has no selection, so clicking this entry
+          // with nothing picked does nothing at all - no dialog, no request, no error dialog, the same three nothing
+          // the note route has always answered for the same case.
+          // No shortcut on purpose, the same reason `Rename` and `Delete` have none: the global key handler owns the
+          // Alt+... combinations, and asking for a folder's history from a keystroke is not something to add unasked.
+          label: 'History',
+          icon: 'history',
+          command: () => handlers.nodeHistory(),
+          tooltip: 'Read the saved versions of a folder',
         },
       ],
     },

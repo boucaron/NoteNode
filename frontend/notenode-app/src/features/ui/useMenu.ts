@@ -17,19 +17,19 @@ import { menuGroups } from './menuGroups';
  * **THE ONE ENTRY THAT IS NOT A CALLER THUNK, AND WHY.** `Session` / `Log out` is the exception, named instead of
  * left for a reader to notice in the array: its command calls `useSessionStore()` reached inside THIS composable, and
  * `MenuHandlers` carries no session member. Two measured reasons, not a preference:
- *  - the caller that supplies the other thunks, `src/features/browse/useBrowseComposition.ts`, sat at EXACTLY 250
- *    lines - the whole of this project's file-size budget, zero headroom - when that entry was added, and the number
- *    is pinned in two places (`useBrowseComposition.test.ts` and `useBrowseDialogViews.test.ts`, which measure each
- *    other). The thunk plus the store line took it past the cap and both pins failed; the rule for a file over
- *    budget is a smaller file, never an exception, and this entry is not worth splitting that file for.
+ *  - the caller that supplies the other thunks, `src/features/browse/useBrowseComposition.ts`, sits at this project's
+ *    whole file-size budget with zero headroom, and the number is pinned in two places
+ *    (`useBrowseComposition.test.ts` and `useBrowseDialogViews.test.ts`, which measure each other). The thunk plus the
+ *    store line took it past the cap and both pins failed; the rule for a file over budget is a smaller file, never an
+ *    exception, and this entry is not worth splitting that file for.
  *  - a feature composable reaching the store its action belongs to is already the shape of this tree:
  *    `src/features/browse/useBrowseModel.ts` calls `useUserStore()`, `src/features/editor/useMarkdownEditor.ts` calls
  *    `useEditorStore()`, `src/features/navigation/useLayoutPanels.ts` calls `useUiStore()`. Ending the session is
  *    `src/stores/session.ts`'s action - the same one `src/App.vue` and `src/router/index.ts` already reach - and a
  *    menu is not the place to route it through a caller that does not own it.
- * So the caller keeps its thunks and its budget, and this file owns 1 of the 20 commands.
- * `src/features/ui/useMenu.test.ts` pins the (group, label, icon, tooltip) tuples, the order, and which handler each
- * command calls - so a later step cannot silently drop or re-wire a menu entry.
+ * So the caller keeps its thunks and its budget, and this file owns 1 of the 21 commands. `src/features/ui/useMenu.test.ts`
+ * pins the (group, label, icon, tooltip) tuples, the order, and which handler each command calls - so a later step
+ * cannot silently drop or re-wire a menu entry.
  *
  * Two things this extraction deliberately does NOT change (P4.1's note, still true): the shortcut handlers stay
  * global (`useShortcuts.ts` owns them since P4.8), and the commands are thunks because the menu is built near the top
@@ -42,6 +42,9 @@ export interface MenuHandlers {
   renameNode: () => void;
   deleteNode: () => void;
   refreshTree: () => void;
+  /** Piece B, 2026-10-25: the folder menu entry. Its guard is not here - `src/features/history/useHistory.ts`'s
+   *  `showFolderHistory` opens nothing when the tree has no folder picked. */
+  nodeHistory: () => void;
   // Note
   newNote: () => void;
   renameNote: () => void;
@@ -61,7 +64,7 @@ export interface MenuHandlers {
   // Help
   openHelp: () => void;
   showAbout: () => void;
-  // 19 members, and 19 caller thunks - the 20th menu entry (`Session` / `Log out`) is NOT listed here on purpose: its
+  // 20 members, and 20 caller thunks - the 21st menu entry (`Session` / `Log out`) is NOT listed here on purpose: its
   // command reaches `src/stores/session.ts` from inside this composable, for the two measured reasons above.
   // `MenuHandlers` stays exactly what its name says: the handlers the caller owns.
 }

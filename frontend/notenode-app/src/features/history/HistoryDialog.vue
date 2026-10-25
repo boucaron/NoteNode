@@ -4,7 +4,12 @@
     <q-card style="width: 90vw; max-width: 95vw">
       <q-card-section class="text-h6">History</q-card-section>
 
-      <div class="row">
+      <!-- THE FOLDER BODY: one dialog for both saved-version lists, only the body changes. The folder table and its
+           plain-text pane are in ./FolderHistoryPane.vue (that file's header writes the line-budget reason); which
+           body mounts is read off `historyTarget` below, and nothing selected means nothing ever opens. -->
+      <FolderHistoryPane v-if="isFolderHistory" :visible="historyDialogVisible" />
+
+      <div class="row" v-else>
         <div class="col-3">
           <q-table
             dense
@@ -79,11 +84,12 @@
    `onHistorySelected`), which is what keeps gotcha G39's `TS18004` from appearing here. The one `any` the lint
    gate still reported (`Browse.vue`'s attachment dialog) is cleared in the same commit, which is what lets
    `@typescript-eslint/no-explicit-any` become `error` (decision D9). */
-import { defineComponent, toRef, PropType, watch } from 'vue';
+import { defineComponent, computed, toRef, PropType, watch } from 'vue';
 
 import NetworkErrorDialog from '../../components/NetworkErrorDialog.vue';
 import type { Note } from '../../models/Note';
 import { formatDetailDate } from './formatHistoryDate';
+import FolderHistoryPane from './FolderHistoryPane.vue';
 import { useHistoryPanel } from './useHistoryPanel';
 import { useHistoryPreview } from './useHistoryPreview';
 
@@ -91,6 +97,7 @@ export default defineComponent({
   name: 'HistoryDialog',
   components: {
     NetworkErrorDialog,
+    FolderHistoryPane,
   },
 
   props: {
@@ -101,6 +108,14 @@ export default defineComponent({
     selectedNote: {
       type: Array as PropType<Note[]>,
       required: true,
+    },
+    /** WHAT THIS DIALOG WAS OPENED FOR - written by `src/features/history/useHistory.ts` at the moment it opens this
+     *  dialog, and the only thing that decides which body this shell mounts. It is a prop and not a guess from the
+     *  selections handed to this dialog, because both are live at once: a folder picked in the tree, then a note row's
+     *  history opened from the table that folder's rows filled, is note mode. */
+    historyTarget: {
+      type: String as PropType<'note' | 'node'>,
+      default: 'note',
     },
     isDark: { type: Boolean, required: true },
   },
@@ -148,22 +163,26 @@ export default defineComponent({
        one and leaving the other is exactly the TS18004 failure gotcha G39 records. */
 
     /* THE ONE FORMATTER THIS FILE USED TO OWN, now in ./formatHistoryDate.ts and imported above, moved unchanged - the
-       folder-history table and the folder row's plain-text pane (Piece B, the next commit) print the same kind of value
-       this cell prints, and a second copy here would turn the "two date formatters disagree" finding of
-       docs/P5-PLAN.md section 5 into three of them. Decision D18 still forbids a behaviour change in a display change:
-       no guard, an empty value reads as the epoch on this box's clock. The cell and the setup return entry are
-       unchanged: the name reaches the cell exactly once, through the import (gotcha G39's TS18004 is what happens when
-       one half of the pair is deleted and the other is left). */
+       folder table and its plain-text pane print the same kind of value this cell prints, and a second copy here would
+       turn the "two date formatters disagree" finding of docs/P5-PLAN.md section 5 into three of them. Decision D18 still
+       forbids a behaviour change in a display change: no guard, an empty value reads as the epoch on this box's clock. */
 
     const closeDialogHistory = () => {
       emit('update:modelValue', false);
     };
 
+    const isFolderHistory = computed(() => props.historyTarget === 'node');
+
     /* The dialog opens -> load the history (and rebuild the preview 100 ms later). `loadHistory` is
        `useHistoryPanel`'s; `Browse.vue`'s `useHistory().showHistory` is what decided this could happen at all
-       (nothing selected, or more than one row, and the dialog never opens). */
+       (nothing selected, or more than one row, and the dialog never opens).
+
+       THE BRANCH ADDED 2026-10-25, AND IT IS A FACT ABOUT THE PREVIEW: `loadHistory` asks for the note rows AND mounts
+       the Vditor preview 100 ms later (`useHistoryPanel.ts`'s own timer). A folder has nothing to preview - the ruling
+       on this piece answers its right pane as plain text and the folder pane loads its own rows when mounted - so on
+       the folder path this note request must not run, no editor is built, and the preview owner is untouched. */
     watch(historyDialogVisible, (visible) => {
-      if (visible) {
+      if (visible && !isFolderHistory.value) {
         loadHistory();
       }
     });
@@ -209,6 +228,7 @@ export default defineComponent({
       setVDitorHistoryContent,
       vditorHistoryContent,
       formatDetailDate,
+      isFolderHistory,
       selectedHistoryEntry,
       onRowHistorySelect,
       onHistorySelected,

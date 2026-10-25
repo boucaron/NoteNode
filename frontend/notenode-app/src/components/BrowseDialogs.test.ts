@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest';
 /*
  * P4.collapse-2d + 2e + 2f (docs/P4-PLAN.md sec E.1 "final, parts 2b+", the `2d`+`2e`+`2f` batch, decision D-17) -
  * the three dialog components, driven. ONE file, THREE describes: one per component, because the ruling this batch
- * exists to record is a claim about each component's OWN surface (15 / 11 / 14), not about "the dialogs" in general.
+ * exists to record is a claim about each component's OWN surface (15 / 11 / 15 as of 2026-10-25 - the third number
+ * was 14 until the folder-history piece added `:historyTarget`), not about "the dialogs" in general.
  * A fourth describe states the D-17 boundary once for all three. A FIFTH was added at rung `P5.8` (docs/P5-PLAN.md
  * sec C position 1) and pins the four LEAF dialogs' own markup - the 255 cap - which nothing in this project pinned
  * before that rung.
@@ -141,9 +142,13 @@ const otherTemplate = templateBlock(otherDialogsSource);
 
 /* The 40 binding sites measured on the committed 731-line tree (docs/P4-LOG.md sec 1's `2d`+`2e`+`2f` row names the
    ranges they came from): 15 in the four note dialogs (63-85), 11 in the three node dialogs (88-104), 14 in About /
-   NetworkError / History / Attachments (58, 60, 107, 110-118). Every pair below is (the spelling the view used to
-   carry, the spelling the component carries now): the left side is asserted GONE from the view's markup and the right
-   side PRESENT in the component's, which is the only way a MOVE is told apart from a rewrite. */
+   NetworkError / History / Attachments (58, 60, 107, 110-118). RE-POINTED 2026-10-25 by Piece B (the folder-history
+   read side): the History dialog's tag gained ONE attribute - `:historyTarget="model.historyTarget"`, the name that
+   says whether this opening was for a note row or for a folder - so the third group is 15 and the total is 41. The
+   40 measured on the committed tree stands as what it measured; the pairs below are re-taken against THIS tree.
+   Every pair below is (the spelling the view used to carry, the spelling the component carries now): the left side is
+   asserted GONE from the view's markup and the right side PRESENT in the component's, which is the only way a MOVE is
+   told apart from a rewrite. */
 const NOTE_BINDINGS: [string, string][] = [
   ['v-model="renameNoteDialogVisible"', 'v-model="model.renameNoteDialogVisible"'],
   [':title="renameInput"', ':title="model.renameNoteInput"'],
@@ -184,6 +189,11 @@ const OTHER_BINDINGS: [string, string][] = [
   ['v-model="historyDialogVisible"', 'v-model="model.historyDialogVisible"'],
   [':selectedNote="selectedNote"', ':selectedNote="model.selectedNote"'],
   [':isDark="isDark"', ':isDark="model.isDark"'],
+  /* NOT a moved binding - a NEW one, added 2026-10-25 by Piece B, and its left side is the spelling a moved binding
+     would have had and never had here: the view never carried `historyTarget`, because no folder history existed to
+     ask for it. The left half is still asserted 0 in the view's markup, which is what says the new name reached the
+     RENDERER and not the view. */
+  [':historyTarget="historyTarget"', ':historyTarget="model.historyTarget"'],
   ['v-model="attachmentDialogVisible"', 'v-model="model.attachmentDialogVisible"'],
   [':attachments="attachments"', ':attachments="model.attachments"'],
   [':attachments-columns="attachmentsColumns"', ':attachments-columns="model.attachmentsColumns"'],
@@ -381,7 +391,7 @@ describe('BrowseNodeDialogs.vue (2e) - three dialogs, 11 bindings, one owner beh
  * describe 3 - 2f, About / NetworkError / History / Attachments
  * ------------------------------------------------------------------ */
 
-describe('BrowseOtherDialogs.vue (2f) - four dialogs, 14 bindings, FOUR owners and no fifth', () => {
+describe('BrowseOtherDialogs.vue (2f) - four dialogs, 15 bindings, FOUR owners and no fifth', () => {
   it('the view imports no dialog component and renders exactly one tag for this group', () => {
     for (const dialog of ['AboutDialog', 'NetworkErrorDialog', 'HistoryDialog', 'AttachmentDialog']) {
       expect(count(browseSource, `import ${dialog} from`), dialog).toBe(0);
@@ -401,17 +411,21 @@ describe('BrowseOtherDialogs.vue (2f) - four dialogs, 14 bindings, FOUR owners a
     );
   });
 
-  it('ONE prop typed to the 14-member surface, and the 14 binding sites moved whole', () => {
+  it('ONE prop typed to the 15-member surface, and the 15 binding sites moved whole (15th added 2026-10-25)', () => {
     const props = propsBlock(otherDialogsSource);
     expect(props).toContain('model: {');
     expect(props).toContain('PropType<ReactiveBrowseOtherDialogModel>');
     expect(count(props, 'type: Object as PropType<')).toBe(1);
-    expect(OTHER_BINDINGS).toHaveLength(14);
+    expect(OTHER_BINDINGS).toHaveLength(15);
     for (const [oldSpelling, newSpelling] of OTHER_BINDINGS) {
       expect(count(browseTemplate, oldSpelling), oldSpelling).toBe(0);
       expect(count(otherTemplate, newSpelling), newSpelling).toBe(1);
     }
-    expect(count(otherTemplate, 'model.')).toBe(14);
+    // RE-POINTED 2026-10-25 (Piece B): 14 reads became 15 with `:historyTarget`, and prettier re-wrapped the tag at
+    // its 120-column width - one attribute per line, which is what the count above reads. The tag itself is still
+    // rendered once.
+    expect(count(otherTemplate, 'model.')).toBe(15);
+    expect(count(otherTemplate, '<HistoryDialog')).toBe(1);
   });
 
   it("the openers stay the VIEW'S: nothing in this renderer can open a dialog or write the error pair", () => {
@@ -441,13 +455,17 @@ describe('BrowseOtherDialogs.vue (2f) - four dialogs, 14 bindings, FOUR owners a
     expect(otherDialogsSource.split('\n').length).toBeLessThanOrEqual(250);
     const iface = interfaceMembers(modelsSource, 'BrowseOtherDialogModel');
     const literal = reactiveMembers(dialogViewsSource, 'otherDialogModel');
-    expect(iface).toHaveLength(14);
-    expect(literal).toHaveLength(14);
+    // RE-POINTED 2026-10-25 (Piece B): the boundary and the view agree at 15 - the interface member
+    // `historyTarget: Ref<'note' | 'node'>` and the `reactive` literal member of the same name are the same ref,
+    // owned by `src/features/history/useHistory.ts`, and they are counted as equal here exactly as the other 14 are.
+    expect(iface).toHaveLength(15);
+    expect(literal).toHaveLength(15);
     expect([...literal].sort()).toEqual([...iface].sort());
     expect(count(dialogViewsSource, 'const otherDialogModel = reactive({')).toBe(1);
     expect(count(browseSource, 'const otherDialogModel = reactive({')).toBe(0);
     expect(count(compositionSource, 'const otherDialogModel = reactive({')).toBe(0);
     expect(reactiveBlock(dialogViewsSource, 'otherDialogModel')).toContain('\n    historyDialogVisible,\n');
+    expect(reactiveBlock(dialogViewsSource, 'otherDialogModel')).toContain('\n    historyTarget,\n');
   });
 });
 
@@ -456,17 +474,20 @@ describe('BrowseOtherDialogs.vue (2f) - four dialogs, 14 bindings, FOUR owners a
  * ------------------------------------------------------------------ */
 
 describe('the D-17 boundary (ruled 2026-10-22): each prop is exactly as wide as the markup that reads it', () => {
-  it('15 / 11 / 14 = the 40 sites measured on the committed tree, and 40 `model.` reads in the three templates', () => {
-    expect([NOTE_BINDINGS.length, NODE_BINDINGS.length, OTHER_BINDINGS.length]).toEqual([15, 11, 14]);
-    expect(NOTE_BINDINGS.length + NODE_BINDINGS.length + OTHER_BINDINGS.length).toBe(40);
+  it('15 / 11 / 15 = the 41 sites measured on THIS tree (40 before 2026-10-25), and 41 `model.` reads in the three templates', () => {
+    /* RE-POINTED 2026-10-25 by Piece B (the folder-history read side), each number re-taken and none softened: the
+       other-dialog view went 14 to 15 with `:historyTarget`, and the sum went 40 to 41. The note and node views did
+       not move, and the check that they did not is the same arithmetic this test has always run. */
+    expect([NOTE_BINDINGS.length, NODE_BINDINGS.length, OTHER_BINDINGS.length]).toEqual([15, 11, 15]);
+    expect(NOTE_BINDINGS.length + NODE_BINDINGS.length + OTHER_BINDINGS.length).toBe(41);
     expect([count(noteTemplate, 'model.'), count(nodeTemplate, 'model.'), count(otherTemplate, 'model.')]).toEqual([
-      15, 11, 14,
+      15, 11, 15,
     ]);
     expect([
       interfaceMembers(modelsSource, 'BrowseNoteDialogModel').length,
       interfaceMembers(modelsSource, 'BrowseNodeDialogModel').length,
       interfaceMembers(modelsSource, 'BrowseOtherDialogModel').length,
-    ]).toEqual([15, 11, 14]);
+    ]).toEqual([15, 11, 15]);
   });
 
   it('`BrowseModel` is NOT grown to carry the dialogs: it stays the chrome view, and no dialog file imports it', () => {
@@ -480,7 +501,7 @@ describe('the D-17 boundary (ruled 2026-10-22): each prop is exactly as wide as 
       expect(count(source, 'ReactiveBrowseModel'), 'the chrome type').toBe(0);
       expect(count(source, 'browseModel'), 'the chrome facade').toBe(0);
     }
-    // the boundary file creates no state: 15 + 11 + 14 members, zero refs declared
+    // the boundary file creates no state: 15 + 11 + 15 members, zero refs declared
     expect(count(modelsSource, '= ref(')).toBe(0);
     expect(count(modelsSource, 'ref(')).toBe(0);
     expect(modelsSource.split('\n').length).toBeLessThanOrEqual(250);

@@ -28,7 +28,17 @@
   <NetworkErrorDialog v-model="model.networkErrorDialogVisible" :message="model.networkErrorDialogMessage" />
 
   <!-- HISTORY -->
-  <HistoryDialog v-model="model.historyDialogVisible" :selectedNote="model.selectedNote" :isDark="model.isDark" />
+  <!-- HISTORY - the one dialog, for a note's saved versions and for a folder's (Piece B, 2026-10-25). The tag grew
+       one attribute and prettier rewrapped it at its own 120-column width, which is why the binding count this file
+       answers is 15 and not 14: `:historyTarget` is the only name the folder side needs that was not already here,
+       and the folder body reads the tree's own selection from the store that owns it. Everything else in this tag is
+       the shipped four. -->
+  <HistoryDialog
+    v-model="model.historyDialogVisible"
+    :selectedNote="model.selectedNote"
+    :isDark="model.isDark"
+    :historyTarget="model.historyTarget"
+  />
 
   <!-- ATTACHMENTS -->
   <AttachmentDialog

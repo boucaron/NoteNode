@@ -118,8 +118,10 @@ const BUNDLE = [
   'otherDialogModel',
 ];
 
-/** The openers that stay with the CALLER: four for the notes, three for the nodes (measured: this file destructures
- *  each once, from the dialog half, and calls each once - inside a menu thunk). */
+/** The openers that stay with the CALLER: four for the notes, four for the nodes (measured: this file destructures
+ *  each once, from the dialog half, and calls each once - inside a menu thunk). The eighth is 2026-10-25's
+ *  `handleNodeHistory`, the folder-history menu entry; it is NOT in `BUNDLE` below, because no markup binds it - the
+ *  same rule the other seven follow (D-17: a renderer gets no opener). */
 const OPENERS = [
   'handleNewNote',
   'handleRenameNote',
@@ -128,6 +130,7 @@ const OPENERS = [
   'handleNewNode',
   'handleRenameNode',
   'handleDeleteNode',
+  'handleNodeHistory',
 ];
 
 /** What a file that owns no state, no handler, no listener, no request and no notification answers for every needle
@@ -165,18 +168,19 @@ const NOT_DECLARED = [
 const browseTemplate = templateBlock(browseSource);
 
 describe('useBrowseComposition.ts (P4.collapse-2h) - one function, inside the budget, owning nothing of its own', () => {
-  it('the file is inside the D20 budget, MEASURED (249 lines, 1 line of headroom left; the pair has 40)', () => {
-    /* RE-POINTED 2026-10-25 (Piece B), every number re-taken and none softened. The row half (the unsaved-changes
-       guard and the two notes-table paths) moved into `./useBrowseRowWiring.ts`, so the number below is what THIS tree
-       measures rather than the 250/zero-headroom this file pinned before the move - the rule for a file at the budget
-       is a smaller file, never an exception (D20). `useBrowseDialogViews.test.ts` measures the same two numbers from
-       its own side. */
+  it('the file is inside the D20 budget, MEASURED (249 lines, 1 line of headroom left; the pair has 26)', () => {
+    /* RE-POINTED 2026-10-25 by Piece B, every number re-taken and none softened. The folder menu entry needed two
+       lines here and the file was already AT the 250 budget with zero headroom, so the row half (the unsaved-changes
+       guard and the two notes-table paths) moved into `./useBrowseRowWiring.ts` - the rule for a file over budget is
+       a smaller file, never an exception (D20). That left 249 lines here, so the `split` answer this pin names is 250
+       rather than 251, and the pair file grew 210 to 224 with the eighth opener and the 15th model member: its
+       headroom went 40 to 26. `useBrowseDialogViews.test.ts` measures the same two numbers from its own side. */
     expect(lineCount(compositionSource)).toBeLessThanOrEqual(250);
     expect(lineCount(compositionSource)).toBe(249);
     expect(compositionSource.split('\n').length).toBe(250); // the +1 `split` answers on a file ending in a newline
     // its pair file, pinned from here too so the batch's budget claim is measured in both directions
     expect(lineCount(dialogViewsSource)).toBeLessThanOrEqual(250);
-    expect(250 - lineCount(dialogViewsSource)).toBe(40);
+    expect(250 - lineCount(dialogViewsSource)).toBe(26);
     // the file the row half moved into is inside the same budget, measured rather than assumed
     expect(lineCount(rowWiringSource)).toBeLessThanOrEqual(250);
     // the target the whole collapse was aiming at (docs/P4-PLAN.md sec E.1 / E.2: BrowseView <= 200), measured
@@ -283,21 +287,21 @@ describe('the return bundle vs what the view binds - 18 names, measured against 
 });
 
 describe('the openers stay with the caller - one destructure line and one menu thunk each', () => {
-  it('each of the seven is destructured once (four-space spelling) and called once, as a menu thunk', () => {
+  it('each of the eight is destructured once (four-space spelling) and called once, as a menu thunk', () => {
     for (const opener of OPENERS) {
       expect(count(compositionSource, memberLine(opener)), opener).toBe(1);
       expect(count(compositionSource, `() => ${opener}(),`), `${opener} thunk`).toBe(1);
     }
   });
 
-  it('the menu block is 19 entries, one line each - the P4.1 idiom as the only indirection here', () => {
-    /* RE-POINTED 2026-10-25 (Piece B) in the OTHER direction from the menu model's own count, and not softened: the
-       model is 20 entries - 19 caller thunks plus `Session` / `Log out`, which `src/features/ui/useMenu.test.ts` pins -
-       and this file supplies those 19. `src/features/ui/useMenu.ts` holds the caller's contract at 19 members and the
-       array now lives in `./menuGroups.ts`, which `useMenu.test.ts` counts entry by entry through `useMenu()`. */
+  it('the menu block is 20 entries, one line each - the P4.1 idiom as the only indirection here', () => {
+    /* RE-POINTED 2026-10-25 by Piece B, not softened: 19 caller thunks became 20 when the `Node` group gained its
+       `History` entry (the menu model itself is 21 entries - the 21st, `Session` / `Log out`, is not a caller thunk
+       and `src/features/ui/useMenu.test.ts` pins it). `src/features/ui/useMenu.ts` now holds the caller's contract at
+       20 members and the array moved out to `./menuGroups.ts`, which its own test counts entry by entry. */
     const menu = block(compositionSource, 'useMenu({', '});', 'menu call');
-    expect([...menu.matchAll(/^ {4}(\w+): \(\) => /gm)]).toHaveLength(19);
-    expect(callArgs(compositionSource, 'useMenu')).toHaveLength(19);
+    expect([...menu.matchAll(/^ {4}(\w+): \(\) => /gm)]).toHaveLength(20);
+    expect(callArgs(compositionSource, 'useMenu')).toHaveLength(20);
   });
 
   it('the three names the dialog half hands back for the caller are held at their measured counts', () => {
@@ -370,11 +374,12 @@ describe('the calls this file makes - each exactly once, none left in the view',
     expect(count(rowWiringSource, 'storeToRefs(')).toBe(0);
   });
 
-  it('the multi-line calls carry the MEASURED dep counts (1 / 5 / 19 / 7 / 10 / 7 / 16 / 4)', () => {
+  it('the multi-line calls carry the MEASURED dep counts (1 / 5 / 20 / 7 / 10 / 7 / 16 / 4)', () => {
     const deps: [string, number][] = [
       ['useLayoutPanels', 1],
       ['useMarkdownEditor', 5],
-      ['useMenu', 19],
+      // RE-POINTED 2026-10-25 (Piece B): 19 thunks became 20 with the folder `History` menu entry.
+      ['useMenu', 20],
       ['useSearch', 7],
       ['useBrowseModel', 10],
       ['useBrowseTreeWiring', 7],

@@ -34,6 +34,15 @@ import { useNodeDialogs } from '../node/useNodeDialogs';
  * handed to a child component (the `2d`+`2e`+`2f` rule this file inherits). They are the only names this file
  * hands back besides the three views, so the dead half `2g` recorded stays dead and un-fixed (D18).
  *
+ * **2026-10-25 (Piece B, the folder-history read side): the opener list is eight, and the eighth is
+ * `handleNodeHistory`.** The folder menu entry is an opener of exactly the same kind - it opens a dialog and is
+ * never markup a child may reach - so it follows the rule the other seven follow: declared by its owner
+ * (`../features/history/useHistory.ts`, which now owns both ways into this dialog), returned here, called from the
+ * caller's menu thunk. Nothing else about this half changed: the dialog it opens is the same `HistoryDialog.vue`, its
+ * visibility flag is the same `historyDialogVisible`, and the one new name this file hands to the markup is
+ * `historyTarget` - the single member `otherDialogModel` gained, 14 members to 15, because it is the only thing the
+ * dialog needs to know that its owner does not already hand it.
+ *
  * Call POSITION is load-bearing and the composition keeps it: this file is called after
  * `useBrowseTreeWiring` because the note composers' deps include `findAndSelectNode` (the move path re-opens the
  * moved note through the row path) and before `useShortcuts` because the shortcut deps are the openers below.
@@ -82,7 +91,10 @@ export function useBrowseDialogViews(deps: BrowseDialogViewsDeps) {
     networkErrorDialogMessage,
   } = deps;
 
-  const { historyDialogVisible, handleHistory } = useHistory({ selectedNote });
+  const { historyDialogVisible, historyTarget, handleHistory, handleNodeHistory } = useHistory({
+    selectedNote,
+    treeStore,
+  });
 
   const {
     attachments,
@@ -182,6 +194,7 @@ export function useBrowseDialogViews(deps: BrowseDialogViewsDeps) {
     networkErrorDialogVisible,
     networkErrorDialogMessage,
     historyDialogVisible,
+    historyTarget,
     selectedNote,
     isDark,
     attachmentDialogVisible,
@@ -198,6 +211,7 @@ export function useBrowseDialogViews(deps: BrowseDialogViewsDeps) {
     nodeDialogModel,
     otherDialogModel,
     handleHistory,
+    handleNodeHistory,
     showAttachmentDialog,
     handleNewNote,
     handleRenameNote,

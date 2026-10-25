@@ -41,10 +41,9 @@ import { useBrowseTreeWiring } from './useBrowseTreeWiring';
  *
  * What this file does NOT own: no state but the one `reactive` VIEW of the facade (D26 rule 2: `toRaw(model)` IS
  * the object `useBrowseModel` returned), no handler defined here, no request, no `Notify`. The dialog half - the
- * two composers, `useHistory`, `useAttachments` and the three model views D-17 types (15 / 11 / 14) - lives in
- * `./useBrowseDialogViews.ts`. **2026-10-25 (Piece B): the row half lives in `./useBrowseRowWiring.ts` - this file sat
- * at the 250-line budget with no room left for what Piece B asks for, and a file that needs room is SPLIT, not
- * excused (D20); that file's header measures it.**
+ * two composers, `useHistory`, `useAttachments` and the three model views D-17 types (15 / 11 / 15) - lives in
+ * `./useBrowseDialogViews.ts`. **2026-10-25 (Piece B): the row half lives in `./useBrowseRowWiring.ts` - the folder
+ * menu entry took this file over 250 lines and it was SPLIT, not excused (D20); that file's header measures it.**
  */
 export function useBrowseComposition() {
   const $q = useQuasar();
@@ -96,12 +95,13 @@ export function useBrowseComposition() {
       showAttachments: () => showAttachmentDialog(),
     });
 
-  /* P4.1: the 20 entries live in `./menuGroups.ts` since 2026-10-25; this supplies 19 of them, as thunks. */
+  /* P4.1: the 20 caller thunks of a 21-entry menu model live in `src/features/ui/useMenu.ts`; this supplies thunks. */
   const { modelItems } = useMenu({
     newNode: () => handleNewNode(),
     renameNode: () => handleRenameNode(),
     deleteNode: () => handleDeleteNode(),
     refreshTree: () => handleRefresh(),
+    nodeHistory: () => handleNodeHistory(),
     newNote: () => handleNewNote(),
     renameNote: () => handleRenameNote(),
     moveNote: () => handleMoveNote(),
@@ -119,8 +119,7 @@ export function useBrowseComposition() {
     showAbout: () => showAboutDialog(),
   });
 
-  /* P4.5's guard and P4.5a's two notes-table paths, wired by `./useBrowseRowWiring.ts` since 2026-10-25. `useSearch`
-     and the dialog half still receive this very `guard`. */
+  /* P4.5's guard and P4.5a's two notes-table paths, wired by `./useBrowseRowWiring.ts` since 2026-10-25. */
   const { guard, onRowClick, onTableSelection } = useBrowseRowWiring({ $q, hasContentChanged, notesStore, editor });
 
   /* P4.3: the search feature keeps its own `searchQuery`; this supplies the tree / notes it filters, the store's
@@ -177,9 +176,9 @@ export function useBrowseComposition() {
   });
 
   /* P4.collapse-2h: the dialog half - the two composers `P4.5` / `P4.5b` built, the two `P4.7` owners whose
-     dialogs sit in the third view, and the three narrowed model views (D-17: 15 / 11 / 14). What comes back is the
-     three views the template feeds plus the openers this file's menu thunks and `useShortcuts`' deps call:
-     `showAttachmentDialog` is the editor's thunk target and `handleHistory` is both layouts' `@history`. */
+     dialogs sit in the third view, and the three narrowed model views (D-17: 15 / 11 / 15, the 15th being
+     `historyTarget` since 2026-10-25). What comes back is the three views the template feeds plus the openers this
+     file's menu thunks and `useShortcuts`' deps call, `handleHistory` and `handleNodeHistory` among them. */
   const {
     noteDialogModel,
     nodeDialogModel,
@@ -193,6 +192,7 @@ export function useBrowseComposition() {
     handleNewNode,
     handleRenameNode,
     handleDeleteNode,
+    handleNodeHistory,
   } = useBrowseDialogViews({
     guard,
     treeStore,

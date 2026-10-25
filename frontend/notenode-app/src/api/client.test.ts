@@ -14,6 +14,10 @@ import type { NoteNode } from '../models/NoteNode';
 // project has no @types/node and tsconfig.app.json is a DOM config.
 import apiClientSource from './client?raw';
 import noteServiceSource from './endpoints/noteService?raw';
+// Added 2026-10-25 (Piece B): the module that owns the FOLDER history read, `GET /notenodesHistory/{nodeId}`. It is
+// counted here for the same two claims `noteServiceSource` is counted for: the path is spelled prefix-free, and the
+// module keeps no proxy-prefixed literal of its own.
+import nodeServiceSource from './endpoints/nodeService?raw';
 import userIdentitySource from './endpoints/userIdentityService?raw';
 import browseSource from '../views/BrowseView.vue?raw'; // P4 collapse (D24): the view is BrowseView.vue now
 // P4.collapse-2a (docs/P4-PLAN.md §E.1 "final, parts 2+"): the tree/notes join left the view - the five handlers
@@ -96,15 +100,19 @@ const nonApiSources = import.meta.glob(['../**/*.ts', '../**/*.vue', '!../api/**
 });
 
 // THE NAMED EXCEPTION LIST - named in the ruling itself, so it is re-taken here rather than remembered: the ONLY
-// files outside src/api that still spell the PROXY PREFIX in a `const url = ...;` line. Five files, six occurrences
-// re-measured on THIS tree. Not one of them is a request: each is the argument of the shipped network-error copy
+// files outside src/api that still spell the PROXY PREFIX in a `const url = ...;` line. RE-POINTED 2026-10-25 by
+// Piece B (the folder-history read side): SIX files, seven occurrences re-measured on THIS tree - the seventh is
+// `src/features/history/useFolderHistoryPanel.ts`, whose `const url = '/api/notenodesHistory/' + node.key` is the
+// argument of its own network-error copy, the same kind of literal its note twin `useHistoryPanel.ts` carries. Not
+// one of them is a request: each is the argument of the shipped network-error copy
 // ('URL was = ' + url + ' error = ...'), the distinction P4.4 / P4.5 / P4.6 / P4.7 recorded one literal at a time
 // (G27 / G44). The per-file pins below still name every literal where it lives; this list is what makes the sweep
-// say something stronger than "0": the literals that DO survive are exactly these, and a seventh cannot join
+// say something stronger than "0": the literals that DO survive are exactly these, and an eighth cannot join
 // unnamed.
 const dialogTextLiteralFiles = [
   '../features/browse/useBrowseTreeWiring.ts',
   '../features/editor/useMarkdownEditor.ts',
+  '../features/history/useFolderHistoryPanel.ts',
   '../features/history/useHistoryPanel.ts',
   '../features/note/useNoteNewAndDeleteDialogs.ts',
   '../features/note/useNoteRenameAndMoveDialogs.ts',
@@ -338,6 +346,10 @@ describe('the client-side request paths are byte-identical to the pre-client one
     // LAST request outside `src/api/**`. The path is prefix-free in the service (D16/G44) and the envelope is
     // unwrapped there, so the URI the browser is handed is the one `HistoryDialog` used to write out in full.
     await NoteService.notesHistory('note-1');
+    // 2026-10-25, Piece B (the folder-history read side): the FOLDER twin of that address, added to the inventory in
+    // the same shape - prefix-free in `NodeService.listNodeHistory`, unwrapped there, composed on this same client.
+    // It is the 14th entry; nothing was removed to make room for it, and the 13 measured before it are unchanged.
+    await NodeService.listNodeHistory('n1');
     // src/router/index.ts guard - moved onto the client by P4.0e, `/check-auth` with no prefix
     await apiClient.get('/check-auth');
 
@@ -354,6 +366,7 @@ describe('the client-side request paths are byte-identical to the pre-client one
       '/api/notes/note-1/move/parent-1',
       '/api/notes/search?query=documentation',
       '/api/notesHistory/note-1',
+      '/api/notenodesHistory/n1',
       '/api/check-auth',
     ]);
 
@@ -371,11 +384,12 @@ describe('the client-side request paths are byte-identical to the pre-client one
       'get',
       'get',
       'get',
+      'get',
     ]);
     // withCredentials must be ON because the client says so - the router guard used to pass it per call
     // and no longer does. (For a same-origin request it is a no-op either way; that is why P4 can make
     // it a default without changing behaviour.)
-    expect(recorded.map((entry) => entry.withCredentials)).toHaveLength(13);
+    expect(recorded.map((entry) => entry.withCredentials)).toHaveLength(14);
     expect(recorded.every((entry) => entry.withCredentials === true)).toBe(true);
   });
 });
@@ -503,6 +517,13 @@ describe('every request P4 moved is proven moved - and src/api/** is now the onl
 
     expect(serviceLiterals).toContain(['`', '/notesHistory/${noteId}', '`'].join(''));
     expect(serviceLiterals.filter((literal) => literal.includes('/' + 'api'))).toEqual([]);
+    // RE-POINTED 2026-10-25 as a SECOND claim on the sibling module (Piece B): the folder-history path lives in
+    // `src/api/endpoints/nodeService.ts`, spelled the same way - a prefix-free template literal, no proxy prefix
+    // anywhere in that file - because the client joins `baseURL: '/api'` (D16 / G44).
+    const nodeServiceLiterals = urlLiterals(nodeServiceSource);
+
+    expect(nodeServiceLiterals).toContain(['`', '/notenodesHistory/${nodeId}', '`'].join(''));
+    expect(nodeServiceLiterals.filter((literal) => literal.includes('/' + 'api'))).toEqual([]);
   });
 
   it('the history / attachments feature files import neither axios nor the client; the one /api string left is dialog text', () => {
@@ -529,18 +550,19 @@ describe('every request P4 moved is proven moved - and src/api/** is now the onl
     expect(paths.filter((p) => p.startsWith('../api/'))).toEqual([]);
     expect(paths.filter((p) => p.includes('.test.'))).toEqual([]);
 
-    // The size of the sweep is the measurement, not a remembered number: 74 files on THIS tree (it read 69 through
-    // P4 and P5 until src/features/tree/rootRules.ts arrived at P5.14 commit 5, and 70 until
-    // src/components/NotAuthorizedDialog.vue arrived on 2026-10-25 with the permission gate's frontend half; three more
-    // joined the same day with the moves - src/features/ui/menuGroups.ts, src/features/browse/useBrowseRowWiring.ts and
-    // src/features/history/formatHistoryDate.ts - read out-of-band with `find src -name '*.ts' -o -name '*.vue'`
-    // through the same two exclusions), re-taken
+    // The size of the sweep is the measurement, not a remembered number: 76 files on THIS tree (it read 69 through
+    // P4 and P5 until src/features/tree/rootRules.ts arrived at P5.14 commit 5, 70 until
+    // src/components/NotAuthorizedDialog.vue arrived on 2026-10-25 with the permission gate's frontend half, and 71
+    // until the folder-history read side's browser half was written the same day: five files joined -
+    // src/features/history/FolderHistoryPane.vue, useFolderHistoryPanel.ts and formatHistoryDate.ts,
+    // src/features/browse/useBrowseRowWiring.ts and src/features/ui/menuGroups.ts - read out-of-band with
+    // `find src -name '*.ts' -o -name '*.vue'` through the same two exclusions), re-taken
     // out-of-band against the same file set (`logs/g2h_i_globset.txt`, `logs/p5_f188_c5_globset_recount.txt`, and
     // `find src -name '*.ts' -o -name '*.vue'` piped through the same two exclusions on 2026-10-25, and python
     // `os.walk` with the same two exclusions before that. The hand list it replaces named 24 files, grown
     // 16 -> 17 -> 18 -> 19 -> 22 -> 24 through the collapse, each entry added by a human remembering to add it.
     // A new file under src now moves this ONE number; it cannot be left out of a list, which was the old failure mode.
-    expect(paths).toHaveLength(74);
+    expect(paths).toHaveLength(76);
     expect(paths.length).toBeGreaterThanOrEqual(24);
     // ...both spellings the gate must reach are reached (`?raw` on a `.vue` and on a `.ts`), and every folder the
     // phase wrote into is present, so a folder that MOVES cannot hide from the glob either.
@@ -582,19 +604,25 @@ describe('every request P4 moved is proven moved - and src/api/** is now the onl
     expect(paths.filter((p) => nonApiSources[p]!.includes(clientFrom))).toEqual(['../router/index.ts']);
   });
 
-  it('the proxy prefixes that DO survive outside src/api are the FIVE named dialog-text files - 6 occurrences, both ways', () => {
+  it('the proxy prefixes that DO survive outside src/api are the SIX named dialog-text files - 7 occurrences, both ways', () => {
     const axiosFrom = ['from', "'axios'"].join(' ');
     const found = Object.keys(nonApiSources)
       .filter((p) => urlLiterals(nonApiSources[p]!).length > 0)
       .sort();
 
     expect(found).toEqual([...dialogTextLiteralFiles].sort());
-    expect(found.reduce((total, p) => total + urlLiterals(nonApiSources[p]!).length, 0)).toBe(6);
+    expect(found.reduce((total, p) => total + urlLiterals(nonApiSources[p]!).length, 0)).toBe(7);
     // An exception that names a file the sweep does not actually read is not an exception, it is a hole; and every
-    // one of the five is inside the sweep, so the axios gate above covers them too.
+    // one of the six is inside the sweep, so the axios gate above covers them too.
     for (const path of dialogTextLiteralFiles) {
       expect(nonApiSources[path]).toBeTypeOf('string');
       expect(nonApiSources[path]!.includes(axiosFrom)).toBe(false);
     }
+    // RE-POINTED 2026-10-25 (Piece B), with the new file's own literal named where it lives: it is the folder panel's
+    // network-error copy, prefix kept because the browser never sends it (G27 / G44), and it is NOT the request -
+    // the request is composed above, through `NodeService.listNodeHistory`.
+    expect(urlLiterals(nonApiSources['../features/history/useFolderHistoryPanel.ts']!)).toEqual([
+      "'/api/notenodesHistory/' + node.key",
+    ]);
   });
 });

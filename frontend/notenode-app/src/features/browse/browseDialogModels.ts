@@ -99,6 +99,15 @@ export interface BrowseNodeDialogModel {
  * `src/stores/uiStore.ts` - a `ComputedRef`, declared as one here because that is the shape its owner hands out.
  * Seven are `src/features/attachments/useAttachments.ts`'s, `showAttachmentDialog` excepted for the same reason as
  * the node `handle*` names: the view uses it as a dep thunk and this component never opens the dialog itself.
+ *
+ * **THE FIFTEENTH MEMBER, ADDED 2026-10-25 by the folder-history piece (Piece B).** `historyTarget` is
+ * `useHistory.ts`'s own ref - the one name that says whether this dialog was opened for a note row or for a folder -
+ * and it is a member here because it is a binding the dialog's markup reads (`:historyTarget="model.historyTarget"`)
+ * and nothing else: it is not an opener, it is not a request, and no other component reads it. `selectedNote`,
+ * `historyDialogVisible` and `isDark` already crossed for the note side of the same dialog; the folder side reuses
+ * all three unchanged, and the folder itself is read by the folder body from the store that owns it
+ * (`src/stores/treeStore.ts`), for the measured reason that body's own header writes down. So 14 became 15 here, and
+ * the interface member and the `reactive` literal member are the same ref, which `BrowseDialogs.test.ts` counts.
  */
 export interface BrowseOtherDialogModel {
   user: Ref<string>;
@@ -107,6 +116,11 @@ export interface BrowseOtherDialogModel {
   networkErrorDialogMessage: Ref<string>;
 
   historyDialogVisible: Ref<boolean>;
+  /** Piece B, 2026-10-25: which saved-version list `HistoryDialog.vue` was opened for. Its owner spells the two
+   *  values as a union in `src/features/history/useHistory.ts`; the spelling is repeated here rather than imported
+   *  because this file is a boundary between owners and imports no feature module (the same reason it declares no
+   *  ref and calls no composable). */
+  historyTarget: Ref<'note' | 'node'>;
   selectedNote: Ref<Note[]>;
   isDark: ComputedRef<boolean>;
 

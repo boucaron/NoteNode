@@ -7,17 +7,15 @@ import type { NoteEditorPort } from '../note/noteEditorPort';
 
 /**
  * 2026-10-25 (Piece B, the folder-history read side): the unsaved-changes guard and the notes-table row path move
- * out of `./useBrowseComposition.ts` into this file, together, because that file sits at its line budget and the
- * folder menu entry Piece B brings would put it over - and the rule for a file at or over budget is to split it, never
- * to excuse it (decision **D20**, and the same answer **D23** and **D22** gave for `useNodeDialogs.ts` and
- * `treeOps.ts`).
+ * out of `./useBrowseComposition.ts` into this file, together, because that file went over its line budget the moment
+ * the folder menu entry was added and the rule for a file over budget is to split it, never to excuse it (decision
+ * **D20**, and the same answer **D23** and **D22** gave for `useNodeDialogs.ts` and `treeOps.ts`).
  *
  * MEASURED, both sides, because the numbers are the reason: `useBrowseComposition.ts` sat at exactly 250 lines with
- * zero headroom on the tree this file was split out of - a number pinned in two of its own tests, one of them pinning
- * the other file's headroom - and the folder entry needs two lines there: the menu thunk
- * `nodeHistory: () => handleNodeHistory(),` and the name it comes back from in the dialog half's destructure. 252 is
- * over the budget, so something had to leave FIRST, and it left with the numbers written down rather than by trimming
- * a comment or asking for an exception.
+ * zero headroom - a number pinned in two of its own tests, one of them pinning the other file's headroom - and the
+ * folder entry needs two lines there: the menu thunk `nodeHistory: () => handleNodeHistory(),` and the name it comes
+ * back from in the dialog half's destructure. 252 is over the budget, so something had to leave, and it left with the
+ * numbers written down rather than by trimming a comment or asking for an exception.
  *
  * WHY THESE TWO TRAVEL TOGETHER. They are already one mechanism in the shipped composition, and the comment that
  * introduced them says so: the guard is the thing the row path raises (`useNoteRowSelection({ notesStore, guard, editor })`
