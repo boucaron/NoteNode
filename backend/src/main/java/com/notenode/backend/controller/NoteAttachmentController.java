@@ -186,6 +186,21 @@ public class NoteAttachmentController {
         try {
             long maxUploadBytes = DataSize.parse(uploadMaxFileSize).toBytes();
 
+            // THE EARLY GATE (ruled 2026-10-25). The size the container CLAIMS for this part is compared with this
+            // app's own cap BEFORE this method creates its own buffered copy, so a file this app was always going
+            // to refuse no longer costs this app a second write to disk. Measured on the live stack the same day,
+            // without this gate: a refused file of 1048576001 bytes cost 1048576001 bytes spooled by the container
+            // PLUS a copy of this app's own that reached 1039925248 bytes, 11.43 seconds before the 413 arrived.
+            // THIS IS A GATE, NOT THE CHECK. The byte-for-byte count in the read loop below stays exactly as it
+            // was, because a request that DECLARES a small size and then sends more can only be caught by counting
+            // the bytes as they arrive - and the ruling of 2026-10-25 keeps that count as the real check.
+            // The answer shape does not change: 413, application/problem+json, the ruled title, the ruled size
+            // sentence, the same body the mid-stream refusal answers today.
+            if (file.getSize() > maxUploadBytes) {
+                return ResponseEntity.status(HttpStatus.CONTENT_TOO_LARGE)
+                        .body(uploadRefusalProblem(HttpStatus.CONTENT_TOO_LARGE, UPLOAD_REFUSAL_SIZE_DETAIL));
+            }
+
             // Robust temp naming, as ruled in logs/p5_f422: Files.createTempFile is an EXCLUSIVE create
             // (O_EXCL) - the name is unpredictable, cannot clobber an existing file, and two concurrent
             // uploads cannot collide. The prefix and suffix are constants written in this source: the

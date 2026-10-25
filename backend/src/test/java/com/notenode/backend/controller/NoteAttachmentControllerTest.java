@@ -247,14 +247,67 @@ class NoteAttachmentControllerTest {
         }
     }
 
+    /**
+     * A part that CLAIMS a size over the cap while the bytes it really holds are tiny - the witness for the early
+     * gate. Nothing dishonest happens on the network here: the container counts the bytes of a part it has received
+     * and cannot be made to lie about them on a live request, so the claim being too big is supplied here, in a
+     * mocked test, and only here.
+     */
+    private static class OverClaimingMultipartFile extends MockMultipartFile {
+        private int timesStreamWasRequested;
+
+        OverClaimingMultipartFile(String name, String filename, String contentType, byte[] content) {
+            super(name, filename, contentType, content);
+        }
+
+        @Override
+        public long getSize() {
+            return CAP_BYTES + 1;
+        }
+
+        @Override
+        public InputStream getInputStream() throws IOException {
+            timesStreamWasRequested++;
+            return super.getInputStream();
+        }
+    }
+
+    /**
+     * A part that DECLARES a size at the cap and then sends one byte more than the cap. This is the shape the count
+     * exists for: a request whose claim is not over the limit, so the early gate lets it through, and only the
+     * bytes actually read cross it. On a live request the container counts the bytes itself, so a claim this small
+     * is supplied here, in a mocked test.
+     */
+    private static class UnderClaimingMultipartFile extends MockMultipartFile {
+        private int timesStreamWasRequested;
+
+        UnderClaimingMultipartFile(String name, String filename, String contentType, byte[] content) {
+            super(name, filename, contentType, content);
+        }
+
+        @Override
+        public long getSize() {
+            return CAP_BYTES;
+        }
+
+        @Override
+        public InputStream getInputStream() throws IOException {
+            timesStreamWasRequested++;
+            return super.getInputStream();
+        }
+    }
+
     // ---------------------------------------------------------------------------------------------
     // THE 413: the cap is enforced INSIDE the read loop, on the bytes actually read
     // ---------------------------------------------------------------------------------------------
 
     @Test
-    void uploadRefusesAFileOneBytePastTheConfiguredCapWith413AndTheRuledBody(@TempDir Path tempDir) throws Exception {
-        CountingMultipartFile oversize =
-                new CountingMultipartFile("file", "oversize.bin", "image/png", filler(CAP_BYTES + 1));
+    void uploadRefusesOnTheBytesActuallyReadWhenTheDeclaredSizeIsSmallerWith413AndTheRuledBody(@TempDir Path tempDir) throws Exception {
+        // THE COUNT IS STILL THE REAL CHECK. The part declares a size AT the cap and then sends one byte more than
+        // the cap: the gate lets it through, because the claim is not over the cap, and the byte-for-byte count
+        // inside the read loop is what refuses it at the first byte past the limit.
+        UnderClaimingMultipartFile oversize =
+                new UnderClaimingMultipartFile("file", "oversize.bin", "image/png", filler(CAP_BYTES + 1));
 
         mvcWith(tempDir, CAP_CONFIGURED)
                 .perform(multipart(UPLOAD_URI).file(oversize))
@@ -274,6 +327,33 @@ class NoteAttachmentControllerTest {
         // ...and the cap was crossed by READING: the stream was asked for and read up to the first byte past the
         // limit, which is what "mid-stream" means.
         assertEquals(1, oversize.timesStreamWasRequested, "the refusal is mid-stream: the upload is read, then refused");
+        assertNoBufferedUploadLeftBehind(tempDir);
+    }
+
+    @Test
+    void uploadRefusesOnTheSizeTheContainerClaimsBeforeReadingTheFile(@TempDir Path tempDir) throws Exception {
+        // THE EARLY GATE. The claim is over the cap, the bytes are far under it. The refusal must land BEFORE this
+        // method asks for the stream at all: nothing read, no temporary file created, storage never reached, and the
+        // same 413 body the mid-stream refusal answers today.
+        OverClaimingMultipartFile claimTooBig =
+                new OverClaimingMultipartFile("file", "claim.bin", "image/png", filler(64));
+
+        mvcWith(tempDir, CAP_CONFIGURED)
+                .perform(multipart(UPLOAD_URI).file(claimTooBig))
+                .andDo((MvcResult r) -> printRefusal("413 gate", r))
+                .andExpect(status().isContentTooLarge())
+                .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
+                .andExpect(jsonPath("$.status").value(413))
+                .andExpect(jsonPath("$.title").value(REFUSAL_TITLE))
+                .andExpect(jsonPath("$.instance").value(UPLOAD_URI))
+                .andExpect(jsonPath("$.detail").value(SIZE_DETAIL))
+                .andExpect(jsonPath("$.type").doesNotExist())
+                .andExpect(content().string(SIZE_PROBLEM));
+
+        assertEquals(0, claimTooBig.timesStreamWasRequested,
+                "the gate answers before the upload is read: zero bytes read, no buffered copy");
+        verify(storage, never()).uploadAndRegisterAttachment(anyString(), anyString(), any(InputStream.class),
+                anyString(), anyString(), anyLong());
         assertNoBufferedUploadLeftBehind(tempDir);
     }
 
