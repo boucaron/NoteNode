@@ -351,12 +351,26 @@ proved on the real running stack.
   framework looks for a row with that identifier, finds none, and raises "Row was already updated or deleted by
   another transaction", which this app's error class knows nothing about - so the answer falls through to the shape
   kept for failures it does not know about: `timestamp`, `status`, `error` and `path`, with no title and no detail.
-  Measured on 2026-10-25, eight times in all. The browser never produces this request: the new-note dialog
+  Measured on 2026-10-25, nine times in all: eight refusals in the first attempt at the chain proof, and one sent
+  on purpose today as the comparison, the same body answered 500 with an identifier made up by the script and 200
+  with the identifier left null. The browser never produces this request: the new-note dialog
   (`src/features/note/useNoteNewAndDeleteDialogs.ts:87`) and the new-folder dialog
   (`src/features/node/useNewNodeDialog.ts:76`) both send the identifier as null, and the row that gets written then
   carries the identifier the write path supplied. The same merge-instead-of-insert behaviour is why a note that was
   deleted cannot be written back with its own identifier through the application: it is refused, and the history
   chain proof had to write that row straight into the table instead. Needs your ruling: item 21 in section 2.
+* **A folder that any folder-history row names as its parent cannot be deleted.** `notenode_history.parent_id` is a
+  foreign key to `notenode(id)` with nothing attached to it for the delete case, and every history row keeps the
+  parent the folder had at the moment the row was written. Read on 2026-10-25: the root
+  `c0b38e2c-b7fb-49f9-a55d-68e876a00d2a` is named by 5 history rows and `46e2e155-c5c5-4945-9323-e2334c144ecd`
+  (the folder named P4WALK) by 1, so deleting P4WALK is refused - measured at 14:02:19 in `logs/backend.log`, where
+  the refusal answered 500 carrying the database sentence "update or delete on table \"notenode\" violates foreign key
+  constraint \"notenode_history_parent_id_fkey\" on table \"notenode_history\"". The four other live folders are named
+  by nothing and delete normally. Measured the other way on 2026-10-25 as well: while the proof's scratch folder hung
+  under the folder named child, that folder was named by one history row and was undeletable until the scratch rows
+  were removed. Notes are not affected, because no history table points at the note table. A ruling is needed for the
+  recycle-bin piece and for any folder delete: what happens to the history rows that name a folder as a parent when
+  that folder goes away.
 
 ## 6. The pieces that are not closed yet, in the order you agreed to
 
