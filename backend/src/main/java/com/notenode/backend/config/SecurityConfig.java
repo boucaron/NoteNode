@@ -10,6 +10,8 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.config.Customizer;
 
+import com.notenode.backend.web.NotAuthorizedAccessDeniedHandler;
+
 import org.springframework.security.oauth2.client.oidc.web.logout.OidcClientInitiatedLogoutSuccessHandler;
 import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
 
@@ -45,13 +47,29 @@ public class SecurityConfig {
         .csrf(csrf -> csrf.disable()) // Disable CSRF for stateless REST APIs
         // Session Management
         .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED))
-        // Authorization Rules
+        // Authorization Rules - THE PERMISSION GATE, built 2026-10-25 (your word, docs/P5-PLAN.md item 19:
+        // "A caller whose token does not carry the realm role default-roles-notenode is refused on every address
+        // except /login/**, answered 403").
+        //
+        // hasAuthority, NOT hasRole. The authority this app writes on a caller is ROLE_ plus the Keycloak role name IN
+        // CAPITALS (KeycloakGrantedAuthoritiesConverter for a bearer token, RoleCarryingOidcUserService for a login
+        // session - RoleCarryingOidcUserServiceTest pins that capitalisation). hasRole("default-roles-notenode") looks
+        // for ROLE_default-roles-notenode and would match nothing at all.
+        //
+        // Anonymous stays anonymous. This line changes WHO IS REFUSED AMONG SIGNED-IN CALLERS only: an anonymous
+        // caller is still refused by this same rule, but ExceptionTranslationFilter sends an anonymous refusal to the
+        // authentication entry point, not to the access denied handler below (measured with javap over
+        // spring-security-web-7.1.1.jar: handleAccessDeniedException asks isAnonymous first). Every anonymous request
+        // therefore keeps answering 401 exactly as the saved smoke pair records.
         .authorizeHttpRequests(auth -> auth
             // '/unauthenticated' was permitAll() but no such endpoint exists - removed in P1
             // (docs/MASTER_PLAN.md 5.3). Everything below /login/** stays public for the OIDC flow.
             .requestMatchers("/login/**").permitAll()
-            .anyRequest().authenticated()
+            .anyRequest().hasAuthority(NotAuthorizedAccessDeniedHandler.REQUIRED_AUTHORITY)
         )
+        // The answer a signed-in-but-not-allowed caller gets. Written in the filter chain because a refusal here never
+        // reaches ApiProblemAdvice - see that handler's own header for the measurements behind every field.
+        .exceptionHandling(ex -> ex.accessDeniedHandler(new NotAuthorizedAccessDeniedHandler()))
         // OAuth2 Login
         // 2026-10-25: the shipped default is replaced by RoleCarryingOidcUserService, which adds the Keycloak role
         // names written in the ID token to the authorities the framework already grants (it already grants only the
