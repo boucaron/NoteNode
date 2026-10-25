@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import type { AxiosAdapter, AxiosResponse, InternalAxiosRequestConfig } from 'axios';
 
 import { apiClient } from './client';
+import { closePermissionRefusal, permissionRefusalDetail, permissionRefusalVisible } from './permissionRefusal';
 import { AttachmentService } from './endpoints/attachmentService';
 import { NodeService } from './endpoints/nodeService';
 import { NoteService } from './endpoints/noteService';
@@ -174,15 +175,91 @@ describe('apiClient (decision D16, approved as written)', () => {
     expect(apiClient.defaults.withCredentials).toBe(true);
   });
 
-  it('has NO interceptors - a 401 handler is P6/P7.6, not P4', () => {
+  it('has NO request interceptor and exactly one response interceptor', () => {
+    // P4.0e pinned this as "has NO interceptors - a 401 handler is P6/P7.6, not P4". That pin was re-pointed on
+    // 2026-10-25, in the commit that added the permission gate's frontend half, because the behaviour it pinned is the
+    // behaviour that ruling changed. It is re-pointed, not dropped: the request half is still empty, and the response
+    // half is now counted exactly - one handler, no more. The 401 half is still unowned, and the two tests below this
+    // describe block are what prove the new handler touches nothing but the refusal it was ruled to recognise.
     expect(apiClient.interceptors.request.handlers?.length ?? 0).toBe(0);
-    expect(apiClient.interceptors.response.handlers?.length ?? 0).toBe(0);
+    expect(apiClient.interceptors.response.handlers?.length ?? 0).toBe(1);
   });
 
   it('documents the trap the relative base creates: keeping the prefix doubles it', async () => {
     await apiClient.get('/api/notes/parent/parent-1');
 
     expect(recorded[0]!.uri).toBe('/api/api/notes/parent/parent-1');
+  });
+});
+
+/*
+ * 2026-10-25 - the response interceptor, driven.
+ *
+ * These two tests exist because the ruling this commit carries is a behaviour claim: a refused caller is shown the
+ * refusal dialog, and every other failed answer is shown what its own call site has always shown it. A count of
+ * handlers proves a handler exists; it does not prove what it does. So the handler is run here, through the same
+ * recording-adapter seam the rest of this file uses, on both sides of the line.
+ *
+ * WHY THE REJECTED VALUE IS AN OBJECT LITERAL AND NOT THE LIBRARY'S OWN ERROR CLASS. `axios.isAxiosError` (the check
+ * `src/api/client.ts` uses) reads the `isAxiosError` marker off the value, and this file deliberately does not import
+ * anything from the request library: the phase's axios gate counts which files in `src` reach axios (gotcha G36 /
+ * G54), and a test file adding a sixth import is exactly how that gate was broken once already. The literal below
+ * carries the marker and the answer the interceptor reads - nothing else.
+ */
+describe('the 2026-10-25 response interceptor: it opens the refusal dialog for the gate refusal and for nothing else', () => {
+  const rejectingAdapter =
+    (status: number, data: unknown): AxiosAdapter =>
+    (config) =>
+      Promise.reject({
+        isAxiosError: true,
+        config,
+        response: { status, data, headers: {}, config },
+      });
+
+  beforeEach(() => {
+    closePermissionRefusal();
+  });
+
+  afterEach(() => {
+    closePermissionRefusal();
+  });
+
+  it('opens the refusal for a 403 carrying the ruled sentence, and still rejects so the call site keeps its own catch', async () => {
+    apiClient.defaults.adapter = rejectingAdapter(403, {
+      detail: 'Not authorized',
+      instance: '/notenodes/active',
+      status: 403,
+      title: 'Forbidden',
+    });
+
+    let caught: unknown = null;
+    try {
+      await NodeService.listActiveNodes();
+    } catch (error) {
+      caught = error;
+    }
+
+    expect(permissionRefusalVisible.value).toBe(true);
+    expect(permissionRefusalDetail.value).toBe('Not authorized');
+    // The same failed answer still reaches the call site: nothing here swallows it.
+    expect(caught).not.toBeNull();
+    expect((caught as { response?: { status?: number } }).response?.status).toBe(403);
+  });
+
+  it('writes nothing for a 403 that says something else, nor for a 401 or a 500', async () => {
+    for (const [status, data] of [
+      [403, { detail: 'Some other refusal', status: 403 }],
+      [403, 'not a body at all'],
+      [401, { detail: 'User is not authenticated', instance: '/check-auth', status: 401, title: 'Unauthorized' }],
+      [500, { detail: 'An error occurred while deleting note', status: 500, title: 'Internal Server Error' }],
+    ] as const) {
+      apiClient.defaults.adapter = rejectingAdapter(status, data);
+
+      await NodeService.listActiveNodes().catch(() => undefined);
+
+      expect(permissionRefusalVisible.value, `status ${status} with body ${JSON.stringify(data)}`).toBe(false);
+      expect(permissionRefusalDetail.value).toBe('');
+    }
   });
 });
 
@@ -400,14 +477,15 @@ describe('every request P4 moved is proven moved - and src/api/** is now the onl
     expect(paths.filter((p) => p.startsWith('../api/'))).toEqual([]);
     expect(paths.filter((p) => p.includes('.test.'))).toEqual([]);
 
-    // The size of the sweep is the measurement, not a remembered number: 70 files on THIS tree (it read 69 through
-    // P4 and P5 until src/features/tree/rootRules.ts arrived at P5.14 commit 5, and the number was re-pointed rather
-    // than the new file hidden from the sweep), re-taken out-of-band against the same file set
-    // (`logs/g2h_i_globset.txt` and, for this tree, `logs/p5_f188_c5_globset_recount.txt` - python `os.walk` with the
-    // same two exclusions). The hand list it replaces named 24 files, grown
+    // The size of the sweep is the measurement, not a remembered number: 71 files on THIS tree (it read 69 through
+    // P4 and P5 until src/features/tree/rootRules.ts arrived at P5.14 commit 5, and 70 until
+    // src/components/NotAuthorizedDialog.vue arrived on 2026-10-25 with the permission gate's frontend half), re-taken
+    // out-of-band against the same file set (`logs/g2h_i_globset.txt`, `logs/p5_f188_c5_globset_recount.txt`, and
+    // `find src -name '*.ts' -o -name '*.vue'` piped through the same two exclusions on 2026-10-25, and python
+    // `os.walk` with the same two exclusions before that. The hand list it replaces named 24 files, grown
     // 16 -> 17 -> 18 -> 19 -> 22 -> 24 through the collapse, each entry added by a human remembering to add it.
     // A new file under src now moves this ONE number; it cannot be left out of a list, which was the old failure mode.
-    expect(paths).toHaveLength(70);
+    expect(paths).toHaveLength(71);
     expect(paths.length).toBeGreaterThanOrEqual(24);
     // ...both spellings the gate must reach are reached (`?raw` on a `.vue` and on a `.ts`), and every folder the
     // phase wrote into is present, so a folder that MOVES cannot hide from the glob either.

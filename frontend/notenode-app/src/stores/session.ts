@@ -46,7 +46,30 @@ export const useSessionStore = defineStore('session', () => {
     }
   };
 
+  // NEW 2026-10-25 - end the session: the second of the two buttons the refusal dialog was ruled to carry.
+  //
+  // A browser navigation to ${BACKEND_URL}/logout - the same base and the same kind of navigation redirectToLogin
+  // already uses. The session cookie is http-only (decision D3), so the SPA cannot clear it itself and cannot call
+  // logout with axios either: clearing it is the backend's own doing.
+  //
+  // Measured live on 2026-10-25 before and after the gate went in, with no login and no session cookie:
+  //   GET  /logout -> 302, no body, Location: http://localhost:8085/
+  //   POST /logout -> 302
+  // identical on both sides of the change. That is the reading which shows the logout address is answered before the
+  // authorization rule is reached - the rule that used to refuse every anonymous caller and now refuses every signed-in
+  // caller without the role is never asked about /logout. A caller refused everywhere else can therefore still log out
+  // here, which is what this button is for.
+  //
+  // Where the browser lands afterwards is the backend's own configured post-logout address (the OIDC-initiated logout
+  // ends the Keycloak session too), and today that is the backend root, not the SPA. Naming and moving that target is
+  // a configuration question for you, not a decision this file makes.
+  const logout = () => {
+    console.log('Logout: navigating to the backend logout address');
+    window.location.href = `${BACKEND_URL}/logout`;
+  };
+
   return {
     redirectToLogin,
+    logout,
   };
 });

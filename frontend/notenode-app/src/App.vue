@@ -6,6 +6,20 @@
       <router-view class="fit" />
     </q-page-container>
 
+    <!-- NEW 2026-10-25 - the refusal dialog, rendered here and not inside a view because the refusal it answers is
+         not a view's problem: every address of the backend except the login path now refuses a signed-in caller who
+         does not hold the role the gate asks for, whatever screen the caller was on when it happened. The open flag
+         is written by the one axios instance (`src/api/client.ts` -> `src/api/permissionRefusal.ts`) and read here.
+         The two buttons are your ruling of 2026-10-25, and this file is where they are handed to the session store:
+         log out, or try to log in again. -->
+    <NotAuthorizedDialog
+      :model-value="permissionRefusalVisible"
+      :detail="permissionRefusalDetail"
+      @update:model-value="closeWhenHidden"
+      @logout="logOutFromRefusal"
+      @log-in-again="logInAgainFromRefusal"
+    />
+
     <!-- P3.1 (decision D7): the footer is deleted, not restored.
          src/components/Footer.vue was unreferenced dead code (this template line was commented
          out, so its import was dead and eslint flagged it), and its GitHub button used
@@ -18,8 +32,38 @@
 <script lang="ts">
 import { defineComponent } from 'vue';
 
+import NotAuthorizedDialog from './components/NotAuthorizedDialog.vue';
+import { useSessionStore } from './stores/session';
+import { closePermissionRefusal, permissionRefusalDetail, permissionRefusalVisible } from './api/permissionRefusal';
+
 export default defineComponent({
   name: 'App',
+  components: { NotAuthorizedDialog },
+  setup() {
+    // The session store is kept as the one owner of both backend navigations a refused caller can take: it already
+    // holds the backend base read from the local env file, and it already holds the login path, so this file adds no
+    // URL of its own - which is what the test pin in NotAuthorizedDialog.test.ts checks by name.
+    const sessionStore = useSessionStore();
+
+    return {
+      permissionRefusalVisible,
+      permissionRefusalDetail,
+      // The dialog is persistent, so this is the only path that ever closes it: Quasar telling us it is gone.
+      closeWhenHidden: (visible: boolean) => {
+        if (!visible) {
+          closePermissionRefusal();
+        }
+      },
+      logOutFromRefusal: () => {
+        closePermissionRefusal();
+        sessionStore.logout();
+      },
+      logInAgainFromRefusal: () => {
+        closePermissionRefusal();
+        sessionStore.redirectToLogin(window.location.href);
+      },
+    };
+  },
 });
 </script>
 
