@@ -130,7 +130,8 @@ parent needs a fresh ruling (your words, 2026-10-25).
 
 **Questions still needing your answer in section 2: one, item 19** - what the permissions piece needs from you about
 the roles in Keycloak. Partly answered on 2026-10-25: the rule is keyed on the existing realm role
-`default-roles-notenode`. Item 18 was the open question before it and you answered it on 2026-10-25: only soft delete,
+`default-roles-notenode`, a caller whose token does not match it is answered an error, and accounts are made by hand in
+the admin console. Item 18 was the open question before it and you answered it on 2026-10-25: only soft delete,
 nothing physically removed for now.
 
 **Still open in this phase:** Piece B at the end of section 6 - the folder history read side with its view - which has
@@ -251,10 +252,10 @@ leftovers of a ruling you gave on 2026-10-25. Anything new that needs a word fro
       claims for `nodenode` returns nothing. On the only live identity I can read without your admin credentials, the
       realm role names are `offline_access`, `uma_authorization` and `default-roles-notenode`; the first two are
       Keycloak's own built-in names. Asking `http://localhost:8081/admin/realms/notenode/roles` without credentials
-      answers 401, so this realm's full role list is not something I can read, and whether `default-roles-notenode`
-      sits on every account here is not measured either - Keycloak's own behaviour is to add a realm's default role to
-      each account of that realm, and a permission rule keyed on a role every account holds separates nothing: the
-      machine identity the shape and smoke scripts use carries it today.
+      answers 401, so this realm's full role list is not something I can read. What is measured: `default-roles-notenode`
+      sits on the machine identity the shape and smoke scripts use, and it does not sit on every account - the account
+      you made by hand, `notenodeinvalid`, carries no role at all, read below. A rule keyed on this role separates that
+      account from the machine identity, which is the separation this piece needs.
 
     What I need from you, each one a fact or a decision I do not supply:
 
@@ -262,14 +263,25 @@ leftovers of a ruling you gave on 2026-10-25. Anything new that needs a word fro
       realm role, not a new name. It is read from the `realm_access` claim, so this app's converter hands it over as
       `ROLE_DEFAULT-ROLES-NOTENODE`. What your answer settles: an account that holds this role is not refused, and the
       machine identity the shape and smoke scripts use holds it today, so those scripts keep working and the lock-out
-      you warned about is not what this rule creates. What your answer does not settle: whether any account exists that
-      does not hold it - Keycloak adds a realm's default role to each account of that realm - and that is exactly what
-      a live proof of a refusal needs. A trap named now, from reading the code rather than from running it: because the
+      you warned about is not what this rule creates. What your answer did not settle at the time was whether an account
+      exists that does not hold it - and you have since made one that does not: `notenodeinvalid`, measured below,
+      carries no roles at all, which is exactly what a live proof of a refusal needs. A trap named now, from reading the code rather than from running it: because the
       converter capitalises, a check written as `hasRole("default-roles-notenode")` looks for `ROLE_default-roles-notenode`
       and never matches what the converter produces, so the check must carry the capitalised form or the converter must
       change.
-    * Who holds them: the browser user that signs in through the login flow, the machine identity the scripts use, or
-      both - and whether a new browser user is given a role at creation.
+    * The shape of the refusal: ANSWERED on 2026-10-25, your words - "If the named role I provided you is not matched,
+      the user should receive an error." Read against the code as it stands, that is a change and not a description of
+      today: no address in `backend/src/main/java` names a role, `SecurityConfig.java` accepts any authenticated caller
+      on everything except `/login/**`, and the account `notenodeinvalid` carries no role at all, so today that account
+      is accepted everywhere it is pointed. What your sentence leaves open, and none of it is mine to settle: whether
+      the error covers reads as well as the changes - reading a note, listing folders, reading history, downloading an
+      attachment, as well as create, update, mark inactive, restore and upload - and which status number the refusal
+      carries. This app answers every failure in the one shared error shape, and a refusal could be answered as the
+      you-are-known-but-not-allowed number, 403, or as the you-are-not-known number, 401. Not measured either, because
+      today the app asks no caller for any authority, so there is no refusal to read yet.
+    * Who holds the role. Measured part: the machine identity the scripts use holds `default-roles-notenode`, and the
+      account you made by hand holds nothing at all. Still yours: whether a browser user that signs in through the login
+      flow should hold it, and whether accounts you make from now on are given it when they are created.
     * Where users come from: ANSWERED on 2026-10-25, your word - accounts are made by hand in the Keycloak admin
       console, not by self-registration.
     * The live proof of a refusal, stated as a measurement of my own limits and not as a decision for you: it needs two
@@ -301,9 +313,12 @@ leftovers of a ruling you gave on 2026-10-25. Anything new that needs a word fro
       would need your admin credentials and is not something your rules let me do in a browser.
     * Whether a realm export file should live in `setup/` so that roles and clients can be read in a diff, and who
       keeps it in step with the running Keycloak.
-    * Which verbs count as destructive for this piece - create, update, mark inactive, restore, upload an attachment,
-      delete - and whether a refusal is decided by role alone, since an owner-based rule waits for the ownership piece
-      in row 10 of the same table, which itself waits for the login work.
+    * Which addresses the refusal covers. Partly answered by your sentence: a caller whose token does not match the named
+      role is answered an error. Which addresses that reaches is still yours - the changes (create, update, mark
+      inactive, restore, upload an attachment, delete) certainly, and whether the reads go with them (reading a note,
+      listing folders, reading a note's history, downloading an attachment) is not said. Decided by role alone is now
+      settled by your ruling: an owner-based rule waits for the ownership piece in row 10 of the same table, which
+      itself waits for the login work.
     * The escape hatch: who can undo a wrong role rule, and whether locking the machine identity out of the shape
       scripts counts as locking you out as well.
 
