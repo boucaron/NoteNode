@@ -39,15 +39,58 @@ with hash `24c27c4a4a2e5aec` for the folder list under node `c0b38e2c-b7fb-49f9-
 `3333fe863490ae5d` for the history of note `dba2c8c7-367e-4f2e-89e0-5cadc7988825`, and 970 bytes with
 `9f4bc70fca0b73d0` for `/notenodes/active` - are read, never written, and must not move.
 
-**What is left of the history chain piece.** The fix, its proof, the checks and the shape-pair comparison are no
-longer left to do - only you close a piece, and this one is not closed. What is left, in order:
+**What is left of the history chain piece.** Only you close a piece, and this one is not closed. What is left, in order:
 
-* The refusal ruled today for a create whose body names an identifier the database does not have: 400 in the shared
-  error format, saying the request must not name an identifier. Nothing is built for it yet, and building it means
-  backend code, a rebuild and a restart, which needs your word.
+* The create-identifier refusal: ruled, measured and written, but not finished - the block below says exactly where it
+  stands and what is left to do on it.
 * Piece B at the end of section 6: reading the folder history through the application and showing it. There is no
   folder-history address in the application today, which is why the folder side of the chain can only be read out of
   the database.
+
+**Work in hand, not committed, 2026-10-25: the create-identifier refusal.** Your ruling is the narrow reading - item 21
+answered A. A body naming an identifier the database does not have is refused with 400 in the shared error format and
+nothing is written; a body naming an identifier the database HAS is still written through as an update; a body naming no
+identifier is still an insert. The narrow reading is what keeps this app working, and it was measured on the live
+backend before any code was written, not assumed: the editor's Save button builds its body in
+`src/features/editor/useMarkdownEditor.ts` with the note's own identifier and posts it to `POST /notes`, and that
+request answered 200 with the row updated. A made-up identifier answered 500 in the old shape
+`{"timestamp":...,"status":500,"error":"Internal Server Error","path":"/notes"}`. `POST /notenodes` carrying an existing
+folder identifier answered 200 and renamed that folder, though no browser path does that today - the app renames a folder
+through `PATCH /notenodes/{id}/rename` and a note through `PATCH /notes/{id}/rename`.
+
+*Written, uncommitted, not compiled, not tested, not deployed:* the new file
+`backend/src/main/java/com/notenode/backend/exception/UnknownIdentifierException.java`; a guard at the front of
+`NoteService.saveNote` and of `NoteNodeService.insertNoteNode` that asks `existsById` before writing and refuses with
+the sentence "A create must not name an identifier the database does not have: no note with ID ..." and the folder twin
+of it; a handler in `backend/src/main/java/com/notenode/backend/web/ApiProblemAdvice.java` answering that exception as
+400 in this application's one error shape; new rows in `NoteServiceTest` (three), `NoteNodeServiceTest` (three) and
+`NoteNodeControllerTest` (one), plus three existing rows in `NoteServiceTest` re-pointed because the guard now asks
+first, and one comment corrected in `NoteNodeControllerTest`.
+
+*Left to do on it, in order:* (1) the note-side controller row in `NoteControllerTest` - a mocked service that throws
+this exception must answer 400, `application/problem+json`, `title` "Bad Request", `instance` `/notes` and the refusing
+sentence in `detail` - and the stale comment on `NoteControllerTest:275`, which still says a client-supplied identifier
+is carried through, corrected the way the folder-side one was; (2) `export JAVA_HOME="/c/Program Files/Eclipse
+Adoptium/jdk-17.0.14.7-hotspot"` then `cd backend && ./mvnw -q -DskipTests test-compile && ./mvnw -o test`, offline,
+never `clean`, and re-point any older row the new guard breaks; (3) rebuild and restart 8085 on your word, then prove it
+live: a made-up identifier answers 400 with that sentence, a null identifier still answers 200, and a POST carrying the
+new row's own identifier still answers 200 as an update; scratch rows created and removed again, never the note
+`dba2c8c7-367e-4f2e-89e0-5cadc7988825` or the node `c0b38e2c-b7fb-49f9-a55d-68e876a00d2a`; (4) re-take the shape pair and
+compare it with `docs/baseline/auth-shapes-20261025-p5.21pre.txt` and `docs/baseline/smoke-20261025-p5.21pre-anonymous.txt`
+- a good comparison ends exit 1 with exactly one difference, the header line; (5) the five frontend checks from
+`frontend/notenode-app`, exits read directly; (6) commit, then this piece waits only on your word to close.
+
+**Readings taken on 2026-10-25 while that work was in hand, so nobody re-takes them.** The live tables were left as they
+were found: 10 notes, 6 folders, no scratch row anywhere, and the three pinned numbers unmoved - `/notenodes/active` 970
+bytes `9f4bc70fca0b73d0`, the note list under node `c0b38e2c-b7fb-49f9-a55d-68e876a00d2a` 611 bytes `24c27c4a4a2e5aec`,
+the history of note `dba2c8c7-367e-4f2e-89e0-5cadc7988825` 963 bytes `3333fe863490ae5d`. History grew, as history does when rows are
+written and removed: 52 note-history rows (was 47) and 13 folder-history rows (was 8). A scratch note created, edited
+once and deleted left `INSERT -> UPDATE -> DELETE` with two links and exactly one unchained row, the newest - the applied
+chain fix holding, seen live. `jq -Sc '.[]'` crashes this box, like `jq -c '.[]'`. A helper that fires the same request
+twice writes the row twice: measuring a status and a content type in two calls created a second pair of scratch rows that
+had to be deleted as well - one call, and read the status, the type and the body from that call. A Keycloak login token
+lives minutes: a request made with a token about 45 minutes old answered 401 with 0 bytes, which was the token and not
+the request.
 
 **Scratch: cleaned on your word, 2026-10-25.** This work's hand-made scratch is gone: 103 entries out of
 `C:/msys64/tmp` - the proof scripts and the folder of answers they read back, the upload probe files (the largest was
@@ -105,10 +148,9 @@ Permissions row of the table in section 6; how long trashed things stay before t
 Recycle bin row of that table; what happens to the history rows that name a folder as their parent when that folder is
 deleted, at the end of section 5.
 
-**Still open in this phase:** the 400 refusal ruled today for a create that names an identifier the database does
-not have, with nothing built for it yet; then the two pieces named at the end of section 6 - the history chain fix,
-written and applied and proven and waiting on your word to close, then the folder history read side with its view,
-which has not started. The rules and commands in sections 3 and 4 apply to all of it.
+**Still open in this phase:** the create-identifier refusal, written but not finished, as the block above says; then the
+two pieces named at the end of section 6 - the history chain fix, waiting on your word to close, and the folder history
+read side with its view, which has not started. The rules and commands in sections 3 and 4 apply to all of it.
 
 **Still open in the document cleanup:** `docs/MASTER_PLAN.md` (88 KB), `docs/PHASE_RECORDS.md` (91 KB),
 `docs/P4-PLAN.md` (151 KB, every step in it is finished), `docs/HANDOFF.md` (171 KB). Same treatment: finished work
@@ -123,12 +165,15 @@ done and tested is described in a working document: git is the record, the docum
 
 ```
 Read docs/P5-PLAN.md, sections 0 to 3. Work on branch p5/data-api-correctness.
-First read what is listening on 8085 and the rest of the stack, before trusting any number. Start the backend only if
-8085 is silent: scripts/stack.sh start backend (Maven is always offline here). Never restart a running backend without
-my word.
-Nothing in this file waits on a word from you today. If a new question opens it gets a number in section 2 and I ask
-it alone, never answering it myself.
-No code, no build, no test run, no restart, no SQL, no browser work, no deletions until I say so.
+Finish the work in hand named in section 0: the create-identifier refusal. Its code is written and uncommitted. Write
+the one missing test row, compile and test offline (JAVA_HOME set, ./mvnw -o test, never clean), then rebuild and
+restart 8085 - your word is already given for this piece - prove it live with scratch rows you create and remove
+again, re-take the shape pair and compare it with the p5.21pre pair, run the five frontend checks with each exit read
+directly, and commit. Nothing else, no side job.
+First read what is listening on 8085 and the rest of the stack before trusting any number. Never restart the backend
+for any other piece without my word.
+Ask me only if the work opens a real question: it gets a number in section 2, I am asked alone, and you never answer it.
+No deletions of what you did not create, no installs, no tags, no pushing, no browser work, never port 8080.
 Write plainly and self-contained: no shorthand, no codes that need another file, terms explained where used.
 Keep finished work out of the documents - git is the record. Documents stay plain ASCII.
 Commit with short plain-English messages. Nothing pushed, no tag moved, no ./mvnw clean, never touch port 8080.
@@ -348,14 +393,17 @@ proved on the real running stack.
   carries the identifier the write path supplied. The same merge-instead-of-insert behaviour is why a note that was
   deleted cannot be written back with its own identifier through the application: it is refused, and the history
   chain proof had to write that row straight into the table instead. Ruled on 2026-10-25: such a create is refused
-  with 400 in the shared error format, saying the request must not name an identifier - nothing is built for that
-  refusal yet. The write-back path stays unfixed: the recycle-bin restore and the restore-an-old-version piece in
+  with 400 in the shared error format, saying the request must not name an identifier. That refusal is written but not
+  finished, and where it stands and what is left on it are written at the top of section 0. The write-back path stays
+  unfixed: the recycle-bin restore and the restore-an-old-version piece in
   section 6 both need a way to write a row back under an identifier that already has history, and with this ruling
   that route cannot be a create naming an identifier.
 * **A folder that any folder-history row names as its parent cannot be deleted.** `notenode_history.parent_id` is a
   foreign key to `notenode(id)` with nothing attached to it for the delete case, and every history row keeps the
-  parent the folder had at the moment the row was written. Read on 2026-10-25: the root
-  `c0b38e2c-b7fb-49f9-a55d-68e876a00d2a` is named by 5 history rows and `46e2e155-c5c5-4945-9323-e2334c144ecd`
+  parent the folder had at the moment the row was written. Read on 2026-10-25 and read again the same evening: the root
+  `c0b38e2c-b7fb-49f9-a55d-68e876a00d2a` is named by 10 history rows - it was 5, and the count grew because the scratch
+  folders the create-identifier proof wrote left their history behind, which is what history does - and
+  `46e2e155-c5c5-4945-9323-e2334c144ecd`
   (the folder named P4WALK) by 1, so deleting P4WALK is refused - measured at 14:02:19 in `logs/backend.log`, where
   the refusal answered 500 carrying the database sentence "update or delete on table \"notenode\" violates foreign key
   constraint \"notenode_history_parent_id_fkey\" on table \"notenode_history\"". The four other live folders are named
