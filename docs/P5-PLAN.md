@@ -569,6 +569,14 @@ proved on the real running stack.
   removal of P4WALK is refused by the database. Notes are not affected, because no history table points at the note
   table. What would happen to those history rows at a physical removal is a question for a fresh ruling, since no
   removal path exists today.
+* **A download loses its file name when the name is not plain ASCII.** Read out of the backend's own log on 2026-10-25,
+  at 19:08:49 and again at 19:08:52, after the newest restart: Tomcat answers WARN - "The HTTP response header
+  [Content-Disposition] with value [attachment; filename=...] has been removed from the response because it is invalid"
+  - and the cause line under it is `java.nio.charset.UnmappableCharacterException: Input length = 1`. The file name in
+  those two lines is a screenshot name carrying an accented letter, which I do not retype here because this file stays
+  plain ASCII; the raw lines are in `logs/backend.log`, git-ignored. What the browser loses is the name it would have
+  saved the download under. Not fixed, and written down here because the permissions piece is about to knock on the same
+  address.
 
 ## 6. The pieces that are not closed yet, in the order you agreed to
 
