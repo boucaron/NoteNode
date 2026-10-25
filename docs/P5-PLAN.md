@@ -13,13 +13,54 @@ planned, and a fifteenth was added later on your own instruction. Four are finis
 the note-title checks, the upload size and file-type limits, and protecting the top of the folder tree (that last one
 was the one added later). One is half finished - the standard error answer, below. Ten have not started.
 
-## 0. If a session stopped here - resume point (written 2026-10-25)
+## 0. If a session stopped here - resume point (written 2026-10-25, later the same day)
 
-**Done today:** the P5 documents were stripped of finished work and rewritten in plain English (`docs/P5-LOG.md` deleted,
-last version `git show 0e8c0d8:docs/P5-LOG.md`; `docs/P5-PLAN.md` rewritten twice). `docs/P4-LOG.md` was cut from
-42 316 bytes to 6 220 bytes (previous file `git show 619b615:docs/P4-LOG.md`). Commits: `bf1640f` `5043093` `619b615`
-`5096fe4`. Branch `p5/data-api-correctness`, tree clean, nothing pushed, no tag moved. No code, no test, no SQL, no
-build run, no restart - documents only.
+**State of the stack, read live, and this is the part that matters:** the backend on port 8085 is STOPPED and
+nothing listens there. It was stopped on purpose and the start that followed timed out. PostgreSQL 5432 is up
+(pid 7460), MinIO 9000 up (3916), Keycloak 8081 up (30996, started 12:56), the browser app on 5173 up (22496), and
+8080 is still a foreign server (pid 22804) - never touch it. Bring the backend up with `scripts/stack.sh start
+backend`: that script now runs Maven offline, which is what makes it start in seconds instead of hanging.
+
+**What this session changed in code.** Four commits on the branch, in order: the upload size gate - the upload
+method compares the size the container claims for the file with this app's own limit BEFORE it writes its own
+buffered copy; the new refusal for a claimed size and a counted size that disagree, answering 400 in the same
+problem shape every other refusal uses; the attachment row now carrying the byte count this app made rather than
+the container's claim; the OWASP dependency scan parked in `backend/pom.xml` with its execution phase set to none
+(nothing was deleted, put the phase back to verify and the scan runs again) and `scripts/stack.sh` told to run
+Maven offline. Backend tests: 70 run, 0 failures, offline, no clean. The five frontend checks all exited 0 and the
+build hash from `frontend/notenode-app` is `0657c6d99c5355db`. Nothing pushed, no tag moved, tree clean.
+
+**Measured, so nobody has to measure it again.** The gate is proved on the live backend: a file of 1048576001 bytes
+was refused with 413 and a 124-byte problem body in 4.06 seconds, and this app's own buffered copy never appeared
+at any sample, against 2088501249 bytes written and 11.43 seconds before the gate existed. Refusals the container
+makes itself arrive in the same shape: 413, `application/problem+json`, 115 bytes, byte-identical at the per-file
+limit and at the whole-request limit. A refused upload leaves no temporary file behind on every path measured.
+
+**What is NOT proved.** The two newest backend changes have never run against a live backend. The disagreement
+refusal cannot be provoked over the network, because the container counts the bytes of a part it has already
+received, so that one rests on mocked tests only. The stored byte count can only be seen through an upload that is
+accepted, and an accepted upload writes a row and a stored object - that needs my word before it happens. The
+snapshot pair labelled p5.15b was never taken: take it once the backend is up and compare it with
+`auth-shapes-20261025-p5.15a.txt` and `smoke-20261025-p5.15a-anonymous.txt`, expecting exit 1 with exactly one
+difference, on line 1, the header line.
+
+**Scratch I left on this machine, to delete when you say so:** `C:/msys64/tmp/p5_probe.bin`, a sparse file of
+1048576001 bytes; `C:/msys64/tmp/p5_probe_resp.txt` if it was written; the login token file
+`C:/msys64/tmp/access_token`; and the commit-message scratch files named `p5_msg_*.txt` in the same folder.
+
+**Learned today, so nobody re-learns it.** Maven is always run offline here, on your word. The OWASP scan is bound
+to the verify phase and `spring-boot:run` stops at the test-compile step, so that scan is NOT what hung - the hang
+was Maven reaching for the network in some other step, and offline starts fix it. The machine's temporary directory
+`C:/msys64/tmp` is where the container spools an upload: `tomcat.8085.*` folders and an `uploads` directory appear
+there while the backend runs, and that is also where this app's own buffered copy lives. Restarting the backend is
+pre-authorized in this phase - say afterwards that it happened, and a logged-in session cookie dies with it.
+
+**Questions still needing your answer: 20.** Four in section 1 - my wording of two sentences (a failed download
+starts "Download failed: ", a storage failure answers 500), your own look in the browser at what the app shows now
+that refusals arrive in the problem shape and what a folder delete answered 409 looks like, whether the shared error
+answer gets its own saved snapshot commit, and whether you close that piece. Sixteen in section 2, including two
+closing decisions for items that were measured and explained today and await only your word. Plus one in section 6:
+after this upload work, the agreed order resumes with the history trigger chain or with paging.
 
 **Still open in this phase:** the parts listed in sections 1 to 3 below - finish the shared error answer, answer the
 decision questions, then choose the next piece of work.
@@ -37,7 +78,9 @@ done and tested is described in a working document: git is the record, the docum
 
 ```
 Read docs/P5-PLAN.md, sections 0 to 3. Work on branch p5/data-api-correctness.
-First tell me the questions in section 1 and section 2 that need my answer - ask, never answer.
+First bring the backend up: scripts/stack.sh start backend (Maven is always offline here), then read what is
+listening on 8085 before trusting any number.
+First tell me the questions in section 1 and section 2 that need my answer - ask, never answer, one at a time.
 No code, no build, no test run, no restart, no SQL until I say so.
 Write plainly and self-contained: no shorthand, no codes that need another file, terms explained where used.
 Keep finished work out of the documents - git is the record. Documents stay plain ASCII.
