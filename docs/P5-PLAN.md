@@ -255,9 +255,12 @@ leftovers of a ruling you gave on 2026-10-25. Anything new that needs a word fro
   its `handleException(exception, WebRequest)`. Getting this wrong answers with the right status code and no body at
   all, or with nothing at all. The test that measured it is kept and asserts nothing: run it alone with
   `./mvnw -o test -Dtest=HandlerArgsProbeTest`.
-* After every commit, from `frontend/notenode-app`, run the five checks: `typecheck`, `lint`, `build`, `format:check`,
-  `test`. Measure each exit code directly - piping to `tail` reports `tail`'s result, not the check's. If `typecheck`
-  fails, `dist/` still holds the previous build: never read a build number from a failed build.
+* Run the five checks - `typecheck`, `lint`, `build`, `format:check`, `test` - from `frontend/notenode-app` when a
+  commit carries a potential change to what the frontend runs. Your ruling of 2026-10-25: "in general we check on the
+  frontend if there is a potential change". A commit that touches only documents, saved snapshots or a tag carries no
+  such change and owes no frontend run; whether a backend-only commit counts is yours to say when one comes up, and
+  nothing today needs that reading. Measure each exit code directly - piping to `tail` reports `tail`'s result, not the
+  check's. If `typecheck` fails, `dist/` still holds the previous build: never read a build number from a failed build.
 * Read the build hash only from `frontend/notenode-app`, and check the asset manifest with `sha256sum -c` from the
   folder that holds `dist/`. A renamed file means changed bytes.
 * A commit that only touches documents, a saved snapshot, a test file or a tag changes no code the app runs: it owes no
@@ -430,9 +433,9 @@ side and a view.** It closes as two pieces, in this order.
 
 ## 7. When this phase can be called finished
 
-* Each piece closes on its own: the checks re-run on every committed tree with no pipes, the backend test run (no
-  clean), a snapshot comparison against the previous piece's snapshot, and your own browser check wherever only the
-  browser can prove it.
+* Each piece closes on its own: the five checks re-run on every committed tree that carries a potential change to what
+  the frontend runs, with no pipes, the backend test run (no clean), a snapshot comparison against the previous piece's
+  snapshot, and your own browser check wherever only the browser can prove it.
 * Only you close a piece or a problem.
 * The phase cannot be signed off while the Keycloak role question and the login dependency of the ownership work are
   unanswered. The purge question is answered: only soft delete, nothing physically removed for now, and building a
