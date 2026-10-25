@@ -25,7 +25,7 @@
 --
 -- THE TIE RULE, and whose ruling it is. A history row's date is the start time of the transaction that wrote it, so
 -- one transaction that writes two history rows for the same item gives both the same date, and "newest" is then a
--- tie. The owner's ruling of 2026-10-25 (item 18 in section 2 of docs/P5-PLAN.md, answer "one") is to break the tie
+-- tie. The owner's ruling of 2026-10-25 is to break the tie
 -- by a written rule and to say plainly that the choice is arbitrary. The rule used here is: newest date first, and
 -- among equal dates the larger row identifier wins. The identifier is random, so the second half of that order
 -- decides nothing meaningful - it exists so that the same run over the same rows always picks the same row.
