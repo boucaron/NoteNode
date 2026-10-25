@@ -9,12 +9,13 @@ This file is meant to be read on its own: the commands are inside it, the number
 here is explained here.
 
 **Where we are.** This phase fixes how the app stores data and how it answers requests. Fourteen pieces of work were
-planned, and a fifteenth was added later on your own instruction. Five are finished, and they are not described here
-because the branch history holds them: the dates shown in the note tables, the note-title checks, the upload size and
+planned, and a fifteenth was added later on your own instruction. Five are closed and are not described here because
+the branch history holds them: the dates shown in the note tables, the note-title checks, the upload size and
 file-type limits, protecting the top of the folder tree (added out of order, on your own instruction), and the one
-standard answer for every error, which you closed on 2026-10-25. The history chain piece - its history trigger fix
-and its create-identifier refusal - is written, applied, proven live and committed, and waits only on your word to
-close. Nine have not started. The recycle bin piece has its backend half committed and its browser half not started.
+standard answer for every error, which you closed on 2026-10-25. The sixth is the history chain piece - its history
+trigger fix and its create-identifier refusal - which you closed on your word of 2026-10-25; its folder-history read
+side is a separate piece that has not started. Nine have not started. The recycle bin piece has its backend half
+committed and its browser half not started.
 The section numbers keep a gap: the section that held the error-format work is removed now that the work is closed, so
 the sections run 0, 2, 3, 4, 5, 6, 7.
 
@@ -42,26 +43,27 @@ them - 611 bytes with hash `24c27c4a4a2e5aec` for the folder list under node
 never written, and must not move. `/notes/sorted` at 2877 bytes is a fourth reading that must not move either: it is
 the one list whose content the new active filter could have changed, and it did not, because every live row is active.
 
-**What is left of the history chain piece.** Only you close a piece, and this one is not closed. What is left, in order:
+**The history chain piece is CLOSED, on your word of 2026-10-25.** Its chain-holding half - the trigger fix, the
+refusal of a create that names an identifier the database does not have, their tests, their live proof and their shape
+pair - is in the branch history, and closing a piece was yours alone. Nothing is left to build or restart for it. What
+is left of this line of work is one piece: Piece B at the end of section 6, reading the folder history through the
+application and showing it. There is no folder-history address in the application today, which is why the folder side
+of the chain can only be read out of the database.
 
-* Your word that closes the history chain piece. Its trigger fix, its create-identifier refusal, their tests, their
-  live proof and their shape pair are in the branch history; closing a piece is yours alone.
-* Piece B at the end of section 6: reading the folder history through the application and showing it. There is no
-  folder-history address in the application today, which is why the folder side of the chain can only be read out of
-  the database.
-
-**The marking delete and the two restore addresses are committed, so they are not described here.** Only you close a
-piece and this one is not closed. Its backend half - a delete marks the row inactive instead of removing it, a restore
+**The marking delete and the two restore addresses are committed, so they are not described here.** The recycle bin
+piece is not closed and only you close it. Its backend half - a delete marks the row inactive instead of removing it, a
+restore
 is an ordinary update marking it active again through `PATCH /notes/{noteId}/restore` and
 `PATCH /notenodes/{nodeId}/restore`, and `/notes/sorted` and `/notes/search` answer active rows only - is in the branch
 history with its tests, its live proof against scratch rows that were created and removed again, and its shape pair.
 What is left of the recycle bin piece is the browser half: a trash view and a restore action. That is the recycle-bin
 row of section 6, and it needs your word before any new backend code is built and before the backend is restarted.
 
-**What a session that stops here still owes, in order:** (1) ask me, alone and never answered by you, the word that
-closes the history chain piece - it is the only thing left waiting on me in this piece; (2) ask nothing else without my
-word, and say so before any restart: new backend code for the browser half means a rebuild and a restart, a restart is
-my word alone, and a logged-in session cookie dies with the process.
+**What a session that stops here still owes, in order:** (1) ask nothing that is already answered - the history chain
+piece is closed and item 18 is answered - and ask anything genuinely open alone, never answered by you; (2) build or
+restart nothing without my word, and say so before any restart: new backend code for the browser half of the recycle
+bin or for the folder history read side means a rebuild and a restart, a restart is my word alone, and a logged-in
+session cookie dies with the process.
 
 
 **Scratch: cleaned on your word, 2026-10-25.** This work's hand-made scratch is gone: 103 entries out of
@@ -124,11 +126,10 @@ parent needs a fresh ruling (your words, 2026-10-25).
 it on 2026-10-25: only soft delete, nothing physically removed for now. The question that still has no answer is named
 where it bites: how the roles are set up in Keycloak, in the Permissions row of the table in section 6.
 
-**Still open in this phase:** the history chain piece, whose code, tests, deployment, live proof and shape pair are
-committed and which now waits only on your word to close; Piece B at the end of section 6 - the folder history read
-side with its view - which has not started; the browser half of the recycle bin, since its backend half is built and
-nothing yet shows a trash or offers a restore. The purge question is no longer open: your ruling of 2026-10-25 says
-only soft delete, nothing physically removed for now. The rules and commands in sections 3 and 4 apply to all of it.
+**Still open in this phase:** Piece B at the end of section 6 - the folder history read side with its view - which has
+not started; the browser half of the recycle bin, since its backend half is built and nothing yet shows a trash or
+offers a restore. The history chain piece is closed on your word of 2026-10-25, and the purge question is ruled - only
+soft delete, nothing physically removed for now. The rules and commands in sections 3 and 4 apply to all of it.
 
 **Still open in the document cleanup:** `docs/MASTER_PLAN.md` (88 KB), `docs/PHASE_RECORDS.md` (91 KB),
 `docs/P4-PLAN.md` (151 KB, every step in it is finished), `docs/HANDOFF.md` (171 KB). Same treatment: finished work
@@ -143,11 +144,10 @@ done and tested is described in a working document: git is the record, the docum
 
 ```
 Read docs/P5-PLAN.md, sections 0 to 3. Work on branch p5/data-api-correctness.
-Ask me for the word that closes the history chain piece. The chain piece's trigger fix and its create-identifier
-refusal are committed, built, deployed and proven live, so closing it needs no build and no restart - only my word.
-Ask me, alone, and do not answer it. Item 18 in section 2 is answered - only soft delete, nothing removed for now - so
-do not ask it again. Nothing else, no side job.
-If I then open the folder history read side (Piece B in section 6) or the browser half of the recycle bin, say so before
+The history chain piece is CLOSED on my word of 2026-10-25 and item 18 in section 2 is answered - only soft delete,
+nothing removed for now - so do not ask either again. Ask me only what is genuinely still unanswered, alone, and never
+answer it yourself. Nothing else, no side job.
+If I open the folder history read side (Piece B in section 6) or the browser half of the recycle bin, say so before
 any restart: new backend code means a rebuild and a restart, and a restart is my word alone.
 First read what is listening on 8085 and the rest of the stack before trusting any number. Never restart the backend
 without my word.
@@ -396,7 +396,7 @@ one was added out of order, on your own instruction).
 
 | Order | Piece | What it means in plain terms | What it needs from you first |
 |---|---|---|---|
-| 1 | **History trigger chain** (called `P5.13`) | when a note is edited, the history row links to the newest previous row only | your word to close the piece |
+| 1 | **History trigger chain** (called `P5.13`) | when a note is edited, the history row links to the newest previous row only | CLOSED on your word of 2026-10-25; what is left of it is Piece B below, and Piece B needs your word before a rebuild and a restart |
 | 2 | **Search** (`P5.5`) | stop treating `&`, `!`, `(` and `AND` typed into the search box as database operators | code and a test, then a SQL file |
 | 3 | **Paging** (`P5.10`) | long lists come back a page at a time instead of all at once | the answer changes shape, and the backend needs a restart to show it |
 | 4 | **Real verbs** (`P5.6`) | updating uses PUT and PATCH, moving a folder checks it cannot create a loop, the "all notes sorted" call is dropped or paged | the app and the backend must change together, plus a restart |
@@ -417,9 +417,8 @@ side and a view.** It closes as two pieces, in this order.
   nothing else, ties broken by the row identifier, which the file names as arbitrary; for the first history row of an
   item the pick finds nothing and touches nothing. A mocked test cannot run a trigger, so proof means running the
   file and reading the rows afterwards, and until Piece B gives the application a folder-history address the folder
-  side can only be read out of the database. What still needs your word is the word that closes the piece - the
-  refusal of a create that names an identifier the database does not have is built and proven live and belongs to
-  this same piece.
+  side can only be read out of the database. CLOSED on your word of 2026-10-25 - the refusal of a create that names an
+  identifier the database does not have belongs to this same piece and was proven live before the close.
 * **Piece B - read the folder history and show it.** A new address `GET /notenodesHistory/{nodeId}`, answering a list
   newest first with id, node id, name, parent id, date, active flag, operation and link: the folder twin of the note
   history address, an unknown id answering an empty list as the note history address does, failures in the one shared
