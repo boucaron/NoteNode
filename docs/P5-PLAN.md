@@ -43,6 +43,41 @@ written as two characters each), and the attachment list from 1884 to 2338 bytes
 uploads, 239 and 210 characters plus two commas, the last 3 bytes of the difference being a three-byte apostrophe and
 a two-byte accented letter inside one file name). The anonymous half moved on its header line only.
 
+**The history chain piece, where it stands.**
+
+* Done. The fix is `setup/sql/p5_13_historyChainOneTarget.SQL` and it has been run against the local database by you.
+  All six function replacements and all six ownership statements succeeded, and every read-only count the file printed
+  answered 0 - four counts before the replacements and the same four after: notes holding anything other than exactly
+  one history row with no link, note history rows pointed at by more than one row, and the two folder equivalents.
+* Done. Verified afterwards with read-only queries, readings kept in `logs/p5_13_functions_live.txt`: all six history
+  trigger functions living in the database now contain the one-row pick, and not one of them still contains the old
+  condition that grabbed every unchained row.
+* Learned, so nobody re-learns it. The six history trigger functions belong to the database role `postgres`, and the
+  role the application connects as is not a super-user, so a file replacing those bodies cannot be run as the
+  application's role. This machine has no `.pgpass` file, no PostgreSQL password in the environment, and its
+  `pg_hba.conf` demands a password for every local connection.
+* NOT done: the proof, which failed at its first step. A scratch proof was attempted with a login token - create a
+  scratch folder under the leaf folder named "child" (id `563c8cf1-bf27-40c8-a525-1cd20934c96f`), create a scratch
+  note under it, save it six times, read its history, delete it, write the same note id back so the new after-insert
+  chaining is tested, then delete again. The folder create answered 500, every note save answered 500, and the history
+  reads answered 0 rows - so nothing was created and no scratch folder or scratch note exists in the data. The scratch
+  script itself was also wrong in a way worth naming: its helper dropped the request verb, so the delete calls reached
+  the application as GET and answered 405 "Method 'GET' is not supported". Those refusals are the script's fault, not
+  the application's.
+* First job of the next session: find the exception behind the 500s in `logs/backend.log` (14:22:02 for the folder,
+  14:22:04 through 14:22:28 for the note saves) and say why a create was refused. These were the first writes this
+  machine has ever done against the fixed triggers, so a replaced trigger body is the first thing to measure - not
+  assume - and the second thing to measure is whether a body written by a script is shaped like the bodies the browser
+  actually sends. The failed attempt changed nothing in the data.
+* Then finish the proof: a scratch folder and a scratch note under a parent that is not the protected node
+  `c0b38e2c-b7fb-49f9-a55d-68e876a00d2a` and not the protected note `dba2c8c7-367e-4f2e-89e0-5cadc7988825`; five
+  saves; a history reading expecting 6 rows with 5 links and one row carrying no link; a delete expecting 7 rows and 6
+  links; writing the same note id back expecting 8 rows and 7 links, which is what the after-insert chaining looks
+  like; then removing the scratch rows, re-taking the shape pair and expecting it to differ from the pair named above
+  on its header line only, with the three read-only numbers unmoved.
+* Still owed before the piece can close: the five front-end checks and the back-end test run on the committed trees,
+  and that shape-pair comparison. The folder history read address and its view have not started.
+
 **Scratch on this machine, to delete when you say so:** in `C:/msys64/tmp` the sparse upload probe files `p5_a.bin`
 (1153433601 bytes), `p5_b1.bin` and `p5_b2.bin` (590000000 bytes each), the small accepted upload `p5_probe.png` (68
 bytes) and the refused `p5_small.txt` (27 bytes); the downloaded attachments `dl_*.bin` for eight signatures (about
@@ -50,7 +85,9 @@ bytes) and the refused `p5_small.txt` (27 bytes); the downloaded attachments `dl
 `p5_up_resp.json`, `p5_up_resp2.json`; the attachment-list readings `p5_att_list.json` (1884 bytes, 8 rows) and
 `p5_att_list2.json` (2338 bytes, 10 rows); `p5_diff_shapes.txt`; the probe test outputs
 `p5_probe_handlerargs2.txt` to `p5_probe_handlerargs5.txt` and `p5_suite_after_probe.txt`; the login token file
-`access_token`; and the scratch text files `p5_msg_*.txt` and `p5_phase_records_new.md`.
+`access_token`; the scratch text files `p5_msg_*.txt` and `p5_phase_records_new.md`; and the chain proof script
+`p5_13_proof.sh` with its three history readings `p5_13_hist_after_edits.json`, `p5_13_hist_after_delete.json` and
+`p5_13_hist_after_reinsert.json` - that script has the dropped-verb bug described above.
 
 **Learned today, so nobody re-learns it.** Maven is always run offline here, on your word. The OWASP scan is bound
 to the verify phase and `spring-boot:run` stops at the test-compile step, so that scan is NOT what hung - the hang
@@ -311,6 +348,11 @@ proved on the real running stack.
   `NoteController#getAllActiveNodes`. In fact it is `NoteNodeController#getActiveNoteNodes`
   (`NoteNodeController.java:59-61`), which calls `noteNodeService.getAllActiveNodesSortedByCreateDate()`.
 * **`MinioService.fileExists`** has no callers.
+* **A refused create answers in the old error shape.** On 2026-10-25 the scratch attempts described in section 0 were
+  refused with status 500 and a body carrying `timestamp`, `status`, `error` and `path` - the shape the phase that
+  unified the error answers left in place for failures it does not know about, not the shared shape with its own title
+  and detail. Named here, not investigated: the refusal itself is the live job, and what an unknown failure should
+  answer is a question for you once the cause is known.
 
 ## 6. The ten pieces that have not started, in the order you agreed to
 
@@ -344,13 +386,14 @@ side and a view.** It closes as two pieces, in this order.
   data is broken today and this piece rewrites no stored row. Folder history rows cannot be read through the app at
   all today, which is why the folder side was read from `setup/sql/createSchema.SQL` only. A mocked test cannot run a
   trigger, so the proof is running the file and reading the rows afterwards.
-  STATUS on 2026-10-25: written as `setup/sql/p5_13_historyChainOneTarget.SQL`, not applied. It replaces all six
+  STATUS on 2026-10-25: written as `setup/sql/p5_13_historyChainOneTarget.SQL` and applied to the local database by
+  you. It replaces all six
   history trigger bodies - after insert, after update and after delete, on both tables. Each follow-up update picks the
   unchained row with the newest date and nothing else, ties broken by the row identifier, which the file names as
   arbitrary; for the first history row of an item the follow-up update finds nothing and touches nothing. Four
   read-only counts run in the same transaction before and after the replacement and must read 0 all the way through.
-  The proof creates a scratch note, edits it five times and deletes it, then does the folder equivalent, so it writes
-  data and needs your word. Item 20 above is the ruling still missing.
+  The proof has been attempted once and failed at its first step: both creates answered 500 and nothing was written.
+  What was measured and what to measure next is written in section 0. Item 20 above is the ruling still missing.
 * **Piece B - read the folder history and show it.** A new address `GET /notenodesHistory/{nodeId}`, answering a list
   newest first with id, node id, name, parent id, date, active flag, operation and link: the folder twin of the note
   history address, an unknown id answering an empty list as the note history address does, failures in the one shared
