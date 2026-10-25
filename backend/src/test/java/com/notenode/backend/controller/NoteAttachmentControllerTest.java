@@ -10,6 +10,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -22,8 +23,10 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.MessageDigest;
+import java.time.OffsetDateTime;
 import java.util.HexFormat;
 import java.util.List;
+import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -35,6 +38,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
+import com.notenode.backend.model.NoteAttachment;
 import com.notenode.backend.service.AttachmentManagerService;
 import com.notenode.backend.service.NoteAttachmentService;
 import com.notenode.backend.web.ApiProblemAdvice;
@@ -114,6 +118,14 @@ class NoteAttachmentControllerTest {
     private static final int CAP_BYTES = 1024;
 
     /**
+     * The bucket name the harness injects (P5.9 commit C6: pulled out of the {@code mvcWith} literal into a named
+     * constant, because the download pins below have to stub the storage call BY its arguments, and a stub that names
+     * the bucket is only honest if it names the bucket the harness actually injects. TEST-ONLY constant: the shipped
+     * bucket comes from {@code minio.bucket} in the configuration and is never written here.
+     */
+    private static final String TEST_BUCKET = "notenodebucket-test";
+
+    /**
      * The declared types the backend accepts, spelled out as test data so a refusal of any of them is a red test and
      * not a rumour. These are the entries of the SPA's UPLOAD_ACCEPT
      * (frontend/notenode-app/src/features/editor/vditorConfig.ts:176-177), which NoteAttachmentController.UPLOAD_ACCEPT
@@ -148,7 +160,7 @@ class NoteAttachmentControllerTest {
         NoteAttachmentController controller = new NoteAttachmentController();
         ReflectionTestUtils.setField(controller, "attachmentManagerService", storage);
         ReflectionTestUtils.setField(controller, "noteAttachmentService", noteAttachments);
-        ReflectionTestUtils.setField(controller, "minioBucket", "notenodebucket-test");
+        ReflectionTestUtils.setField(controller, "minioBucket", TEST_BUCKET);
         ReflectionTestUtils.setField(controller, "uploadTempDir", tempDir.toString());
         ReflectionTestUtils.setField(controller, "uploadMaxFileSize", configuredCap);
         // P5.9 commit C2: the advice is INSTALLED here too, for the same measured reason as on the two other controller
@@ -563,6 +575,147 @@ class NoteAttachmentControllerTest {
     }
 
     // ---------------------------------------------------------------------------------------------
+    // THE DOWNLOAD PATH - P5.9 COMMIT C6, the THIRD lying 404 the user named (logs/p5_f627 item 3)
+    // ---------------------------------------------------------------------------------------------
+
+    /**
+     * THE SENTENCE THIS PATH HAS ALWAYS WRITTEN, KEPT VERBATIM. It is not this writing's wording and it is not a
+     * ruling: it is the string {@code downloadAttachment} has put in its own body since before P5 existed (read off
+     * NoteAttachmentController at 9fc4b12, the {@code catch (Exception e)} answering 404 with the String body). C6
+     * moves its SHAPE only - from a hand-written String body to {@code detail} in the one ProblemDetail every other
+     * refusal of this rung now rides - exactly as C2 folded every other hand-written sentence.
+     */
+    private static final String DOWNLOAD_ABSENT_DETAIL = "File not found or has been deleted.";
+
+    /**
+     * THE ONE NEW CLIENT SENTENCE IN THIS RUNG, AND IT IS THIS WRITING'S WORDING CHOICE, NOT A RULING. No ruling
+     * covers a download failure the way rulings covered the two upload refusals (S1 / T1) and the four hand-written
+     * sentences C2 folded. It mirrors the sentence this same file already answers its upload 500 with - "Upload
+     * failed: " plus the exception's own message, kept unchanged by C2 - so a storage failure says what failed and
+     * why, in the client's body. ONE WORD FROM THE USER REPLACES IT and the two pins below move with it.
+     */
+    private static final String DOWNLOAD_FAILURE_PREFIX = "Download failed: ";
+
+    /** The three sha256-shaped keys the download pins use. They are harness keys: no request leaves the test JVM. */
+    private static final String DOWNLOAD_ABSENT_SHA =
+            "0000000000000000000000000000000000000000000000000000000000000001";
+    private static final String DOWNLOAD_STORAGE_FAIL_SHA =
+            "0000000000000000000000000000000000000000000000000000000000000002";
+    private static final String DOWNLOAD_SECOND_LOOKUP_SHA =
+            "0000000000000000000000000000000000000000000000000000000000000003";
+
+    /**
+     * C6 TEST 1 OF TWO - AN ABSENT ROW IS AN ABSENCE, SAID AS 404 AND THROWN RATHER THAN WRITTEN.
+     *
+     * WRITTEN BEFORE THE MAIN CODE OF ITS OWN COMMIT and measured RED first, the same discipline C4 and C5 followed.
+     * BOTH RUNS ARE ON THE RECORD in logs/p5_f709c_c6_red_green_record.txt, and the two runs themselves are saved as
+     * logs/p5_f709a_gate6_c6_red.txt (exit 1) and logs/p5_f709b_gate6_c6_green.txt (exit 0).
+     *
+     *   RED   - Tests run 67, Failures 2, Errors 0: this test on "Content type [text/plain;charset=ISO-8859-1] is not
+     *           compatible with [application/problem+json]" and its twin below on "Status expected:<500> but was:<404>".
+     *           What the OLD code printed for BOTH downloads, byte for byte identical: 404 /
+     *           text/plain;charset=ISO-8859-1 / 35 B / "File not found or has been deleted." - the lying 404 MEASURED
+     *           rather than argued, and the same 35 B the rung's capture pair records for the anonymous download probe.
+     *   GREEN - this path answers 404 / application/problem+json / 181 B / {"detail":"File not found or has been
+     *           deleted.","instance":"/attachments/download/...","status":404,"title":"Not Found"} - the byte count is
+     *           PRINTED by this test off the response object before any assertion, so the number here is the run's own
+     *           and not arithmetic (G40), and nothing had to be re-pointed.
+     *
+     * WHAT THE OLD CODE ANSWERS HERE, read off the file at 9fc4b12 rather than argued: the lookup finds nothing, the
+     * {@code orElseThrow} raises {@code IllegalStateException("Attachment not found or deleted")}, the blanket
+     * {@code catch (Exception e)} swallows it and writes 404 with a text/plain String body. The STATUS happens to be
+     * right for this case - which is exactly what makes the path dangerous: the same catch answers a storage failure
+     * with the same 404 and the same sentence, and the test below cannot tell the two apart.
+     */
+    @Test
+    void downloadOfAnAbsentRowAnswers404AsTheOneProblemDetailWithItsOwnSentenceVerbatim(@TempDir Path tempDir)
+            throws Exception {
+        when(noteAttachments.findById(DOWNLOAD_ABSENT_SHA)).thenReturn(Optional.empty());
+
+        mvcWith(tempDir, CAP_CONFIGURED)
+                .perform(get("/attachments/download/" + DOWNLOAD_ABSENT_SHA))
+                .andDo((MvcResult r) -> printProblem("download-absent-row", r))
+                .andExpect(status().isNotFound())
+                .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
+                .andExpect(jsonPath("$.status").value(404))
+                .andExpect(jsonPath("$.title").value("Not Found"))
+                .andExpect(jsonPath("$.instance").value("/attachments/download/" + DOWNLOAD_ABSENT_SHA))
+                .andExpect(jsonPath("$.detail").value(DOWNLOAD_ABSENT_DETAIL))
+                .andExpect(jsonPath("$.type").doesNotExist())
+                .andExpect(content().string("{\"detail\":\"" + DOWNLOAD_ABSENT_DETAIL + "\",\"instance\":\"/attachments"
+                        + "/download/" + DOWNLOAD_ABSENT_SHA + "\",\"status\":404,\"title\":\"Not Found\"}"));
+
+        // An absence is decided before the storage is asked for anything - the shape of the answer is not what this
+        // line pins, the ABSENCE of the call is.
+        verify(storage, never()).downloadAttachment(anyString(), anyString());
+    }
+
+    /**
+     * C6 TEST 2 OF TWO - A FAILURE IS NOT AN ABSENCE, AND IT IS NO LONGER ANSWERED AS ONE. TWO failure paths are
+     * pinned in one test, because the blanket catch collapsed BOTH into the same lying 404.
+     *
+     * (a) THE STORAGE CALL ITSELF - the mock refuses to hand the stream over.
+     *
+     * (b) THE SECOND LOOKUP, THE ONE THIS WRITING DID NOT TOUCH AND NAMES INSTEAD: {@code
+     * AttachmentManagerService.downloadAttachment} (:80-86 at 9fc4b12) repeats the SAME row lookup the controller
+     * just did and raises {@code IllegalStateException("Attachment not found or has been deleted")}. That duplicate
+     * lookup is a named leftover of this rung, left alone. The nuance, written plainly instead of coded around: after
+     * C6 a row that the DB HAS but that the service's own second read refuses reaches the client as 500, not 404 -
+     * because by the time the controller is told, the only thing it can honestly say is "the server could not carry
+     * this out". A row the DB does not have never gets here: test 1 stops it at the controller's own lookup.
+     *
+     * WHY 500 AND NOT 404 is the same choice C4 made for the note delete and C5 for the folder delete (named in
+     * StorageFailureException's own header): nothing about the REQUEST was wrong, the server could not do it.
+     *
+     * GREEN MEASURES BOTH HALVES: 500 / application/problem+json / 215 B each, detail "Download failed: the storage
+     * would not hand the file over" and "Download failed: Attachment not found or has been deleted", printed by this
+     * test before any assertion (logs/p5_f709b_gate6_c6_green.txt). Before the main code of this commit existed both
+     * answered 404 / text/plain;charset=ISO-8859-1 / 35 B - the RED take is logs/p5_f709a_gate6_c6_red.txt.
+     */
+    @Test
+    void aDownloadTheServerCannotCarryOutAnswers500AndNot404OnBothFailurePaths(@TempDir Path tempDir) throws Exception {
+        NoteAttachment rowTheDatabaseHas =
+                new NoteAttachment(DOWNLOAD_STORAGE_FAIL_SHA, "photo.png", 12L, "image/png", OffsetDateTime.now(),
+                        false);
+        NoteAttachment rowTheServiceRefuses =
+                new NoteAttachment(DOWNLOAD_SECOND_LOOKUP_SHA, "photo.png", 12L, "image/png", OffsetDateTime.now(),
+                        false);
+        when(noteAttachments.findById(DOWNLOAD_STORAGE_FAIL_SHA)).thenReturn(Optional.of(rowTheDatabaseHas));
+        when(noteAttachments.findById(DOWNLOAD_SECOND_LOOKUP_SHA)).thenReturn(Optional.of(rowTheServiceRefuses));
+        when(storage.downloadAttachment(TEST_BUCKET, DOWNLOAD_STORAGE_FAIL_SHA))
+                .thenThrow(new IOException("the storage would not hand the file over"));
+        when(storage.downloadAttachment(TEST_BUCKET, DOWNLOAD_SECOND_LOOKUP_SHA))
+                .thenThrow(new IllegalStateException("Attachment not found or has been deleted"));
+
+        MockMvc mvc = mvcWith(tempDir, CAP_CONFIGURED);
+
+        mvc.perform(get("/attachments/download/" + DOWNLOAD_STORAGE_FAIL_SHA))
+                .andDo((MvcResult r) -> printProblem("download-storage-failure", r))
+                .andExpect(status().isInternalServerError())
+                .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
+                .andExpect(jsonPath("$.status").value(500))
+                .andExpect(jsonPath("$.detail")
+                        .value(DOWNLOAD_FAILURE_PREFIX + "the storage would not hand the file over"))
+                .andExpect(jsonPath("$.instance").value("/attachments/download/" + DOWNLOAD_STORAGE_FAIL_SHA))
+                .andExpect(jsonPath("$.type").doesNotExist());
+
+        mvc.perform(get("/attachments/download/" + DOWNLOAD_SECOND_LOOKUP_SHA))
+                .andDo((MvcResult r) -> printProblem("download-service-second-lookup", r))
+                .andExpect(status().isInternalServerError())
+                .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
+                .andExpect(jsonPath("$.status").value(500))
+                .andExpect(jsonPath("$.detail")
+                        .value(DOWNLOAD_FAILURE_PREFIX + "Attachment not found or has been deleted"))
+                .andExpect(jsonPath("$.instance").value("/attachments/download/" + DOWNLOAD_SECOND_LOOKUP_SHA))
+                .andExpect(jsonPath("$.type").doesNotExist());
+
+        // Both calls DID reach the storage layer - which is what separates this test from test 1, where the answer is
+        // an absence and the storage is never asked.
+        verify(storage).downloadAttachment(TEST_BUCKET, DOWNLOAD_STORAGE_FAIL_SHA);
+        verify(storage).downloadAttachment(TEST_BUCKET, DOWNLOAD_SECOND_LOOKUP_SHA);
+    }
+
+    // ---------------------------------------------------------------------------------------------
     // helpers, so the assertions above say what they mean
     // ---------------------------------------------------------------------------------------------
 
@@ -575,6 +728,19 @@ class NoteAttachmentControllerTest {
      */
     private static void printRefusal(String label, MvcResult r) throws Exception {
         System.out.println("MEASURED_UPLOAD_REFUSAL " + label
+                + " | status=" + r.getResponse().getStatus()
+                + " | contentType=" + r.getResponse().getContentType()
+                + " | bytes=" + r.getResponse().getContentAsByteArray().length
+                + " | body=" + r.getResponse().getContentAsString(StandardCharsets.UTF_8));
+    }
+
+    /**
+     * P5.9 commit C6 - the same PRINT-BEFORE-ASSERTION discipline as {@code printRefusal} above, with a label that
+     * does not call a download an upload. Status, content type, the raw byte count the response actually holds, body.
+     * Every number the C6 record quotes is printed here off the response object, not typed afterwards.
+     */
+    private static void printProblem(String label, MvcResult r) throws Exception {
+        System.out.println("MEASURED_ERROR_SHAPE " + label
                 + " | status=" + r.getResponse().getStatus()
                 + " | contentType=" + r.getResponse().getContentType()
                 + " | bytes=" + r.getResponse().getContentAsByteArray().length
@@ -618,6 +784,16 @@ class NoteAttachmentControllerTest {
         }
         if (HttpStatus.CONTENT_TOO_LARGE.value() != 413 || HttpStatus.UNSUPPORTED_MEDIA_TYPE.value() != 415) {
             throw new IllegalStateException("the status codes pinned here are not 413 / 415");
+        }
+        // P5.9 COMMIT C6: the sentence the download path has always written, checked against the string read off
+        // NoteAttachmentController at 9fc4b12 (the hand-written 404 body C6 folds into detail). It is KEPT VERBATIM - a
+        // silent edit of it, here or in the controller, breaks this class instead of passing quietly. The prefix beside
+        // it is NOT a ruled sentence: it is this writing's wording for a storage failure, named as that in its own
+        // comment above and in the C6 message, and one word from the user replaces it.
+        if (!DOWNLOAD_ABSENT_DETAIL.equals("File not found or has been deleted.")
+                || !DOWNLOAD_FAILURE_PREFIX.equals("Download failed: ")) {
+            throw new IllegalStateException("the download detail no longer matches the sentence read off "
+                    + "NoteAttachmentController.downloadAttachment at 9fc4b12 / the named wording choice of commit C6");
         }
     }
 }

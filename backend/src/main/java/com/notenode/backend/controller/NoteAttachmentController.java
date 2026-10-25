@@ -1,6 +1,7 @@
 package com.notenode.backend.controller;
 
 import com.notenode.backend.dto.NoteAttachmentDTO;
+import com.notenode.backend.exception.StorageFailureException;
 import com.notenode.backend.model.NoteAttachment;
 import com.notenode.backend.service.AttachmentManagerService;
 import com.notenode.backend.service.NoteAttachmentService;
@@ -264,24 +265,65 @@ public class NoteAttachmentController {
 
     /**
      * Download a file by SHA256 signature.
+     *
+     * P5.9 commit C6 - THE THIRD LYING 404 IS GONE (item 3 of the `ok` in
+     * logs/p5_f627_answer_ok_adopt_all_four_verbatim.txt, after C4 took the note delete and C5 took the folder delete).
+     *
+     * WHAT CHANGED: the blanket {@code catch (Exception e)} that answered 404 with the hand-written String body "File
+     * not found or has been deleted." for EVERYTHING that went wrong is gone. The two ways this path can fail are now
+     * told apart, exactly as C4 and C5 told them apart on the two delete paths:
+     *  - the row is ABSENT or soft-deleted -> a 404 is THROWN with this path's own sentence, kept VERBATIM, so the
+     *    advice answers it as the one RFC-9457 ProblemDetail like every other refusal of this rung (the status was
+     *    already right here; what was wrong is that the answer was written by hand and could be reused for a failure);
+     *  - the storage call FAILS -> {@link StorageFailureException}, which {@code ApiProblemAdvice} answers as 500.
+     *
+     * THE ONE NEW CLIENT SENTENCE IN THIS RUNG, SAID OUT LOUD AND NOT SNEAKED IN: {@code detail} becomes "Download
+     * failed: " plus the exception's own message. No ruling covers a download failure the way the S1 / T1 ruling covers
+     * the two upload refusals; this wording is THIS WRITING'S CHOICE, chosen to mirror the sentence this same file has
+     * always used for its upload 500 ("Upload failed: " plus the message, kept unchanged by C2). ONE WORD FROM THE USER
+     * REPLACES IT and the two pins in NoteAttachmentControllerTest move with it.
+     *
+     * THE CATCH ORDER IS THE SAME RULE AS EVERYWHERE ELSE IN THIS RUNG: a refusal this method raises is re-raised
+     * untouched ahead of the generic catch, so a 404 about DATA is never re-described as a storage failure.
+     *
+     * WHAT IS NAMED AND LEFT ALONE (a standing leftover of this rung, not this commit's to fix):
+     * {@code AttachmentManagerService.downloadAttachment} (:80-86) repeats the SAME row lookup this method just did and
+     * raises {@code IllegalStateException("Attachment not found or has been deleted").} After C6 that second lookup is
+     * answered as 500, not 404 - by then the only thing this controller can honestly say is that the server could not
+     * carry the request out. A row the database does not have never reaches it: the lookup above stops it. The duplicate
+     * lookup itself is untouched, and the change in ITS answer is pinned by a test rather than left as prose.
+     *
+     * WHAT IS NOT touched here: the 200 half - the stream, its content type and the Content-Disposition header - is a
+     * SUCCESS body and this rung folds refusals only.
      */
     @GetMapping("/download/{sha256}")
     public ResponseEntity<?> downloadAttachment(@PathVariable("sha256") String sha256Signature) {
+        // C6: an absence is stated, and it is stated with the words this path has always used, now carried in
+        // `detail` by the advice instead of written here as a body of its own.
+        NoteAttachment attachment = noteAttachmentService.findById(sha256Signature)
+                .filter(a -> !a.getIsDeleted())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+                        "File not found or has been deleted."));
+
+        InputStream fileStream;
         try {
-            NoteAttachment attachment = noteAttachmentService.findById(sha256Signature)
-                    .filter(a -> !a.getIsDeleted())
-                    .orElseThrow(() -> new IllegalStateException("Attachment not found or deleted"));
-
-            InputStream fileStream = attachmentManagerService.downloadAttachment(minioBucket, sha256Signature);
-
-            return ResponseEntity.ok()
-                    .contentType(MediaType.parseMediaType(attachment.getMimeType()))
-                    .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + attachment.getFilename() + "\"")
-                    .body(new InputStreamResource(fileStream));
+            fileStream = attachmentManagerService.downloadAttachment(minioBucket, sha256Signature);
+        } catch (ResponseStatusException e) {
+            // Same rule as the note delete, the folder delete and the rename / move paths: a refusal raised below is
+            // not a storage failure and must not fall into the catch underneath it.
+            throw e;
         } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                    .body("File not found or has been deleted.");
+            // C6: THE SWALLOW IS GONE. "The row is there and the storage could not hand the file over" can no longer be
+            // answered as "this file does not exist". The cause travels with the failure, so nothing is lost between
+            // the storage and the answer.
+            logger.error("Could not download attachment {}: {}", sha256Signature, e.getMessage());
+            throw new StorageFailureException("Download failed: " + e.getMessage(), e);
         }
+
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(attachment.getMimeType()))
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + attachment.getFilename() + "\"")
+                .body(new InputStreamResource(fileStream));
     }
 
     /**
