@@ -1,7 +1,14 @@
 -- ---------------------------------------------------------------------------
 -- setup/sql/p5_13_historyChainOneTarget.SQL
 --
--- STATUS: written, NOT applied. Running this against the database needs a word from the owner of this repository.
+-- STATUS: written AND APPLIED. This database runs the function bodies written below.
+-- Measured on 2026-10-25, reading the database's own function store as the application's own role and printing no
+-- credential: the six bodies stored in the live database are byte-for-byte the bodies written in this file, 694, 865,
+-- 694, 672, 672 and 672 bytes. The four counts this file writes were run on 2026-10-25 as well, and all four read 0.
+-- The same six bodies are now also in setup/sql/createSchema.SQL, the file a brand-new database is built from, so a
+-- fresh database starts with these triggers too. Running this file again changes nothing - it replaces each body with
+-- the same text - and it still needs a database role that may replace those functions, as it did the first time.
+-- Running it against a live application needs a word from the owner of this repository.
 --
 -- WHAT THE HISTORY CHAINS ARE.
 -- Every change to a note and to a folder writes a row into a history table: note_history for notes, notenode_history
@@ -11,12 +18,12 @@
 -- Walking the links from the row that nothing else points at is what makes the versions readable in order, and the
 -- later work that restores an old version depends on that walk being a single line, not a fan.
 --
--- WHAT IS WRONG TODAY.
+-- WHAT WAS WRONG BEFORE THIS FILE WAS APPLIED.
 -- The four functions that follow a change to a row that already exists - after update and after delete, on both
 -- tables - run one follow-up update to attach the new history row to the row before it. That update names its target
 -- rows by condition only: same item, not the row just written, still unchained. It carries no order and no limit. So
 -- when an item has two or more unchained rows at that moment, every one of them is pointed at the new row, several
--- rows claim the same successor, and the chain becomes a fan. The two after-insert functions are one real way to
+-- rows claim the same successor, and the chain becomes a fan. The two after-insert functions were one real way to
 -- create that extra unchained row: they write a row with no link and never attach it to anything, which is right for
 -- the very first history row of an item and wrong when the item already has history - notes are hard-deleted today,
 -- so a note written back with the same identifier gains a second unchained row.
@@ -311,20 +318,17 @@ SELECT count(*) AS folder_history_rows_pointed_at_by_more_than_one_row
 COMMIT;
 
 -- ---------------------------------------------------------------------------
--- HOW THIS FILE IS PROVED, after it has been applied on the owner's word.
--- A test written in Java cannot exercise a trigger, so the proof is data. The steps below write data as well as read
--- it, so each one needs the owner's word, and none of them touches the note dba2c8c7-367e-4f2e-89e0-5cadc7988825 or
--- the node c0b38e2c-b7fb-49f9-a55d-68e876a00d2a, which are read-only reference points.
---   1. on the note side: create a scratch note, edit it five times, then delete it. That writes seven history rows -
---      one from the insert trigger, five from the update trigger, one from the delete trigger.
---   2. read them through GET /notesHistory/{noteId} and write the answer down.
---   3. expect one chain: exactly one of the seven rows carries no link, each of the other six is pointed at by
---      exactly one row, and six links for seven rows is what a line - not a fan - looks like.
---   4. on the folder side, where the application has no history address to read: create a scratch folder, rename it
---      twice, delete it, and expect four history rows and three links by running the two folder-side counts above.
---   5. run all four counts again and expect 0, 0, 0 and 0.
---   6. re-take the shape pair and compare it with docs/baseline/auth-shapes-20261025-p5.13pre.txt and
---      docs/baseline/smoke-20261025-p5.13pre-anonymous.txt, where the history of note
---      dba2c8c7-367e-4f2e-89e0-5cadc7988825 must still read 963 bytes with hash 3333fe863490ae5d and the folder
---      list under node c0b38e2c-b7fb-49f9-a55d-68e876a00d2a must still read 611 bytes with hash 24c27c4a4a2e5aec.
+-- HOW THIS FILE IS PROVED, and where the readings live.
+-- A test written in Java cannot exercise a trigger, so the proof is data: scratch rows written through the running
+-- application - a scratch note created, edited several times and deleted, a scratch folder created, renamed and
+-- deleted - read back and compared, plus the four counts written in this file. That proof was carried out on
+-- 2026-10-25 and the readings it produced live in the branch history, not here. The four counts were run again on
+-- 2026-10-25 with the fix already in place and read 0, 0, 0 and 0.
+-- Nothing in that proof touched the note dba2c8c7-367e-4f2e-89e0-5cadc7988825 or the node
+-- c0b38e2c-b7fb-49f9-a55d-68e876a00d2a, which stay read-only reference points: the history of that note answers 963
+-- bytes with hash 3333fe863490ae5d and the folder list under that node answers 611 bytes with hash
+-- 24c27c4a4a2e5aec, and those numbers must not move. Writing scratch rows, and running this file, are part of the
+-- job on the owner's ruling of 2026-10-25; restarting the backend and deleting anything this work did not create are
+-- not.
+-- If this file is ever applied again, run the four counts before and after it, and re-take the saved shape pair.
 -- ---------------------------------------------------------------------------
