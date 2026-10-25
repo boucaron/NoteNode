@@ -1,5 +1,7 @@
 import { ref } from 'vue';
 
+import { useSessionStore } from '../../stores/session';
+
 import type { MenuGroup } from '../../models/MenuModel';
 
 /**
@@ -10,14 +12,45 @@ import type { MenuGroup } from '../../models/MenuModel';
  * (P3.3, decision D15). Nothing here is new: the labels, icons, tooltips and the comments explaining
  * them are the ones `Browse.vue` carried, moved as a block.
  *
+ * **2026-10-26: 20 entries, 6 groups.** One entry was added by your word ("let's add something to enable the
+ * already logged in user to logout") and it is named here rather than hidden in the array: a sixth group, `Session`,
+ * carrying ONE item, `Log out`. It is the first entry this menu has that ends the session, and until this rung the
+ * application had exactly one logout affordance in the browser - the log-out button of the permission-refusal dialog,
+ * which only a refused caller ever sees. A signed-in caller who is NOT refused had no way out of the session from the
+ * SPA at all.
+ *
+ * Why a group of its own and not an entry bolted onto an existing one: the five groups this menu already has are
+ * Node / Note / Edit / View / Help, and none of them is what ending a session is. And why the menu at all: `MenuList`
+ * renders this one array in BOTH surfaces (decision D15), so one entry here is a logout on the desktop toolbar AND in
+ * the mobile drawer, with the tooltip, the icon and the label the menu model already carries - no new markup anywhere.
+ * The other thing that decides the place: this menu lives in `/browse`, and `/browse` is the one route this SPA guards
+ * with the backend (`src/router/index.ts` asks `/check-auth`), so every caller who can see this item has a session the
+ * backend has just validated.
+ *
  * Two things this extraction deliberately does NOT change:
  *  - **the shortcut handlers stay global** (`Browse.vue`'s `handleKeyDown`), they move in P4.8;
- *  - **the commands are supplied by the caller as thunks**, which is how it already worked: the menu is
+ *  - **19 of the 20 commands are supplied by the caller as thunks**, which is how it already worked: the menu is
  *    built near the top of `setup()` while the handlers are declared further down, so the indirection
  *    defers the lookup. Passing the functions directly would hit them before they are initialised.
  *
- * Every entry keeps its `tooltip` (walk step 22 requires 19/19 in BOTH surfaces), and
- * `src/features/ui/useMenu.test.ts` pins the 19 (group, label, icon, tooltip) tuples plus which handler
+ * **THE ONE ENTRY THAT IS NOT A CALLER THUNK, AND WHY.** `Session` / `Log out` is the exception, named here instead
+ * of left for a reader to notice in the array: its command calls `useSessionStore()` reached inside THIS composable,
+ * and `MenuHandlers` carries no `logout` member. Two measured reasons, not a preference:
+ *  - the caller that supplies the other 19 thunks, `src/features/browse/useBrowseComposition.ts`, sits at EXACTLY 250
+ *    lines - the whole of this project's file-size budget, zero headroom - and that number is pinned in two places
+ *    (`src/features/browse/useBrowseComposition.test.ts` and `src/features/browse/useBrowseDialogViews.test.ts`, which
+ *    measure each other). The thunk plus the store line took it to 257 and both pins failed; the rule for a file over
+ *    budget is a smaller file, never an exception, and this entry is not worth splitting that file for.
+ *  - a feature composable reaching the store its action belongs to is already the shape of this tree:
+ *    `src/features/browse/useBrowseModel.ts` calls `useUserStore()`, `src/features/editor/useMarkdownEditor.ts`
+ *    calls `useEditorStore()`, `src/features/navigation/useLayoutPanels.ts` calls `useUiStore()`. Ending the session
+ *    is `src/stores/session.ts`'s action - the same one `src/App.vue` and `src/router/index.ts` already reach - and a
+ *    menu is not the place to route it through a caller that does not own it.
+ * So `useBrowseComposition.ts` keeps its 19 thunks and its 250 lines, and this file owns 1 of the 20 commands.
+ *
+ * Every entry keeps its `tooltip` (walk step 22 requires 19/19 in BOTH surfaces; the added entry keeps one too, so
+ * the count this file's own test now answers is 20/20), and
+ * `src/features/ui/useMenu.test.ts` pins the (group, label, icon, tooltip) tuples plus which handler
  * each command calls — so a later step cannot silently drop or re-wire a menu entry.
  */
 export interface MenuHandlers {
@@ -45,9 +78,17 @@ export interface MenuHandlers {
   // Help
   openHelp: () => void;
   showAbout: () => void;
+  // 19 members, and 19 caller thunks - the 20th menu entry (`Session` / `Log out`) is NOT listed here on purpose:
+  // its command reaches `src/stores/session.ts` from inside this composable, for the two measured reasons at the
+  // top of this comment. `MenuHandlers` stays exactly what its name says: the handlers the caller owns.
 }
 
 export function useMenu(handlers: MenuHandlers) {
+  /* Not a caller handler: the session store is the one owner of "end this session", and this menu reaches it the way
+     useBrowseModel reaches the user store. `src/stores/session.ts` navigates the browser to the backend logout
+     address; this file only offers the command. See this file's header for why it is not a caller thunk. */
+  const sessionStore = useSessionStore();
+
   const modelItems = ref<MenuGroup[]>([
     {
       label: 'Node',
@@ -198,6 +239,27 @@ export function useMenu(handlers: MenuHandlers) {
           icon: 'info',
           command: () => handlers.showAbout(),
           tooltip: 'About the application',
+        },
+      ],
+    },
+    {
+      // NEW 2026-10-26 - the sixth group, one entry. Appended last on purpose: `MenuList` renders groups in array
+      // order, so this sits at the right-hand end of the desktop toolbar and at the foot of the mobile drawer, away
+      // from the actions a caller is in the middle of, and it cannot displace a group whose place a shortcut or an
+      // older pin already fixes.
+      label: 'Session',
+      icon: 'account_circle',
+      items: [
+        {
+          label: 'Log out',
+          // 'exit_to_app' and 'account_circle' are long-standing Material Icons ligatures - the set `main.ts` imports.
+          // No shortcut on purpose, the same reason `Rename` and `Delete` have none: the global key handler is the
+          // owner of Alt+... combinations and ending a session from a keystroke is not something to add unasked.
+          icon: 'exit_to_app',
+          command: () => sessionStore.logout(),
+          // Says what it does and promises nothing about where the browser lands afterwards: the address the backend
+          // sends a completed logout to is the backend's own configured post-logout address, not this file's call.
+          tooltip: 'Sign out of this session',
         },
       ],
     },
