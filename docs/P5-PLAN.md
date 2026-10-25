@@ -279,22 +279,24 @@ leftovers of a ruling you gave on 2026-10-25. Anything new that needs a word fro
       admin console, which your rules keep out of my hands, or your admin credentials, which are not in this
       repository. I cannot read the account list either, so whether such an account already exists is not something I
       can tell you - the admin role list answers 401 without credentials. A proof also needs a token for that account,
-      and today the only path I have to a user token is the browser login flow, unless you hand me a token for that
-      account or the client is allowed to answer the password grant - neither measured, and I would only measure it on
-      your word.
-    * Tried on your word of 2026-10-25, with the account you made by hand, name `notenodeinvalid`: the password grant on
-      client `notenode_backend` answers 400 with `invalid_grant` and the sentence "Account is not fully set up", read
-      three times with the identical answer - twice at the first attempt and once on your retry - so the open required
-      action on that account was still open when the retry ran. What that measures: this client does answer the
-      password grant - the refusal names the account's state, not the client - and the account exists in realm `notenode`. What it does not measure: whether the
-      password itself is right, because I sent no wrong-password probe on purpose, to keep the account out of any
-      temporary lockout that failed attempts can trigger. "Account is not fully set up" is the answer this Keycloak
-      gives when an account still has a required action open on it, which is the shape an account takes when an admin
-      sets a password the account has not yet accepted itself. Clearing that is yours alone: the account's required
-      actions in the admin console, or one sign-in in the browser. During the whole attempt nothing was written to this
-      app and nothing was read from it - with no token, no request was made to port 8085, and the pinned readings were
-      not touched. Three attempts is where I stopped rather than going on: failed sign-ins are what this Keycloak
-      counts, and an account locked for too many of them hides the very thing being measured.
+      and that is now measured, on your word of 2026-10-25: this client does answer the password grant, so an account
+      you make by hand gives a token with no browser involved. See the next bullet for the account you made and what
+      its token carries.
+    * The account you made by hand, name `notenodeinvalid`, tried on your word of 2026-10-25. The first three attempts
+      were refused: the password grant on client `notenode_backend` answered 400 with `invalid_grant` and the sentence
+      "Account is not fully set up", three times identically. That is what this Keycloak answers while an account still
+      has a required action open on it - the shape an account takes when an admin sets a password the account has not
+      accepted itself, and clearing it is yours alone, in the account's required actions or through one sign-in in the
+      browser. Those attempts also measured that this client does answer the password grant, since the refusal named the
+      account's state and not the client, and that the account exists in realm `notenode`. I sent no wrong-password
+      probe, so the account was never put at risk of the temporary lockout failed sign-ins can trigger. After you
+      cleared it, your retry answered 200 with a token good for 300 seconds, and the claims of that token carry no
+      roles at all: `realm_access` is null and `resource_access` is null. That settles the two identities a live proof
+      of a refusal needs - `notenodeinvalid` on the refused side, holding nothing, and the service account of
+      `notenode_backend` on the allowed side, holding `default-roles-notenode`. Nothing was written to this app and
+      nothing was read from it during any of this: with no token in hand, no request was made to port 8085, and the
+      pinned readings were not touched. Aiming the new token at this app is a separate thing, and it waits on your
+      word.
     * Whether role changes are yours to make in the admin console or mine to make through the admin interface, which
       would need your admin credentials and is not something your rules let me do in a browser.
     * Whether a realm export file should live in `setup/` so that roles and clients can be read in a diff, and who
