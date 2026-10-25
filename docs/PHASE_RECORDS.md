@@ -641,3 +641,47 @@ it was never created** -- `git tag -l` answers 10 with `v0.2.1` newest, and the 
   `any` breakdowns, the axios `:NNN` call-site inventory, the D20 budget breakdown) — every number there describes a tree
   that no longer exists, and **G40**'s answer to a stale number is to re-measure it. Those files are the ones a re-read
   should NOT spend context on: the live measurement lives in `P4-PLAN` §A / §E.2 and in `baseline/`.
+
+### 2.17 The `P5-LOG.md` deletion and the `P5-PLAN.md` second trim (2026-10-25, docs-only) - DONE work out of the live docs
+
+* **The ruling this follows:** the user's own words, 2026-10-25: "remove anything that is done, I don't want any bloat".
+  It hardens the ruling the same day's previous pass wrote into `P5-LOG.md` ("once something is done, tested ok, we don't
+  want any bloat - only the current set of things to do now and in the future, plus what a task needs to be done", whole
+  text `git show 0e8c0d8:docs/P5-LOG.md` lines 3-8). That pass cut 1 397 lines / 243 KB down to 109 lines and STILL kept
+  a one-line row per closed rung; this pass removes those rows, the closed-half commit table, the pair readings, the
+  live-facts snapshots and the dist-chain narration as well.
+* **Deleted:** `docs/P5-LOG.md` - 109 lines / 14 755 B as it stood at `0e8c0d8` (`grep -c ''` and `wc -c` on
+  `git show 0e8c0d8:docs/P5-LOG.md`). It was the record of DONE work: one row per closed rung (`P5.0` `P5.8` `P5.12`
+  `P5.14`), the `P5.9` commit-by-commit table (C1-C6 with its test counts), a pair reading, a live-facts table, the
+  `P5.0` dist chain with its A/B readings.
+* **Moved into `docs/P5-PLAN.md`, because it is still binding or still open:** the rulings that outlive their rung
+  (D3 = B, live SQL, the restart rule, the upload numbers and their ORDER, MIME, `F11`, `D-31` / `F10`, the root
+  invariant, protected things, the commit-message ruling, D18, `P5-D1`, `P5-D2`); what closed rungs left open on purpose
+  (`P5.0`'s missing browser witness, `P5.12`'s pair sitting behind the live attachment data); and the process facts a new
+  session must not re-derive (the `jq` SEGFAULT and its working recipes, `spring-boot:run`'s one-line classpath,
+  `spring-boot-starter-validation` being a POM aggregator, `/api` as the Vite proxy prefix, `StandaloneMockMvcBuilder`
+  needing `setControllerAdvice` and having no multipart-resolver hook). Now sec 3, sec 4 and sec 8 of the plan.
+* **Dropped as not useful forward, not moved:** every pid, dist tip, manifest byte count, rev-list count, test count and
+  line count the two files quoted - all of them measurements of a tree that had already moved (G40), and the plan now
+  says out loud that it quotes none of them (sec 7).
+* **`docs/P5-PLAN.md`: 218 lines / 20 367 B -> 212 lines / 21 385 B.** It grew slightly because the still-live content of
+  `P5-LOG.md` moved into it. Measured across the two P5 files the pass is 35 122 B -> 21 385 B (-39 %) and 327 lines ->
+  212 lines: one P5 doc instead of two, and nothing in it describes finished work. `docs/README.md` 7 877 B -> 7 359 B,
+  its two P5 rows replaced by one live-work-sheet row plus one row naming the deletion (the old P5-PLAN row described
+  sec A-F of a version that no longer exists). Sizes measured with `grep -c ''` and `wc -c` on the working files.
+* **Two corrections this pass made while moving text, both forward-looking:** the restart recipe's `javap` named
+  `com.notenode.notenode.web.ApiProblemAdvice`, a package that does not exist - the file is
+  `backend/src/main/java/com/notenode/backend/web/ApiProblemAdvice.java`, package `com.notenode.backend.web` (and
+  `StorageFailureException` is `com.notenode.backend.exception`), so the recipe as written could not run; and the pair
+  pass-condition carried `/notes/parent/c0b38e2c...` at 217 B / `219af245476f2fe0`, a P4-era value, where the rung's own
+  committed pair `docs/baseline/auth-shapes-20261024-p5.12.txt` answers 611 B / `24c27c4a4a2e5aec`.
+* **One defect named, not fixed:** `G44` means two different rules in this docs set - `HANDOFF.md` sec 1 (the authority,
+  per `docs/README.md`) uses it for "`/api` is the Vite proxy's prefix", `P4-LOG.md` sec 5 uses it for "a docs commit, a
+  capture pair, a test file or a tag reaches no request path and owes no chain link", and every P5 record cites the
+  second. It is written as row 17 of `P5-PLAN.md` sec 3; renumbering a gotcha is the user's call, so none was renumbered
+  here.
+* **What this pass did NOT do:** no code, no test, no SQL, no capture pair, no baseline file, no chain link, no A/B, no
+  browser check, no restart, no `clean`, no gate run and no build run (docs-only: a docs commit reaches no request path
+  and no bundled file). No tag created or moved, nothing pushed, nothing merged (`git remote -v` answers 0 lines), no
+  amend of any existing commit (G43), nothing in `setup/dumps/` touched, no process started or stopped, no install, no
+  secret printed, and no gotcha issued (**G1-G61 stands**).
