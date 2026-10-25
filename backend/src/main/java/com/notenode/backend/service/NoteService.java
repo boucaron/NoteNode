@@ -12,6 +12,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 
+import com.notenode.backend.exception.ParentFolderMissingException;
 import com.notenode.backend.exception.StorageFailureException;
 import com.notenode.backend.exception.TreeHasNoRootException;
 import com.notenode.backend.exception.UnknownIdentifierException;
@@ -149,7 +150,20 @@ public class NoteService {
 
 
      /**
-     * Deletes a note by its ID.
+     * Deletes a note by its ID - and since 2026-10-25 "delete" means MARK, not REMOVE.
+     *
+     * THE RULING THIS CARRIES (the owner's, 2026-10-25, answering the open question about writing a deleted row back
+     * with the identifier it used to have): deleting marks the row inactive. The row stays in the table with its
+     * identifier, its title, its content and its parent intact, and only the active flag changes. Nothing here removes
+     * a row any more, so nothing later has to put one back: the restore path writes an ordinary update of a row the
+     * database has, which is the case the create rule already says must keep working. It also stops the cascades from
+     * firing - `note.parent_notenode_id` and `notenode.parent_id` both carry ON DELETE CASCADE, and a cascade only
+     * travels on a real delete, so marking a folder inactive no longer destroys the notes and folders beneath it.
+     *
+     * ONE HONEST CONSEQUENCE, stated rather than discovered later: the history row this write leaves behind says
+     * UPDATE, not DELETE. The six history triggers fire on what happens to the row, and what happens now is an update
+     * of the flag. Nothing is lost - the title, the content and the parent are all in the row and in the history row -
+     * but the history no longer carries a word that says "this one was deleted", because no delete happens.
      *
      * P5.9 commit C4 - THE SWALLOW IS GONE ON THIS PATH (ruling 5 "several", logs/p5_f616_answer_items2to5_verbatim.txt,
      * and item 3 of the `ok` in logs/p5_f627_answer_ok_adopt_all_four_verbatim.txt, which named THIS path as one of the
@@ -169,8 +183,8 @@ public class NoteService {
      * asked for is not this commit's to make (docs/P5-LOG.md carries it as a leftover of this rung).
      *
      * @param noteId the ID of the note to delete
-     * @return true if the note was deleted, false ONLY when the row is absent
-     * @throws StorageFailureException if the row was there and the storage could not delete it (NOT a false return:
+     * @return true if the note was marked inactive, false ONLY when the row is absent
+     * @throws StorageFailureException if the row was there and the storage could not mark it (NOT a false return:
      *         a failure must not reach the controller dressed as absence)
      */
     @Transactional
@@ -182,8 +196,10 @@ public class NoteService {
                 return false;
             }
 
-            noteRepository.deleteById(noteId);
-            LOGGER.debug("Successfully deleted note with ID {}", noteId);
+            Note marked = existingNote.get();
+            marked.setActive(Boolean.FALSE);
+            noteRepository.save(marked);
+            LOGGER.debug("Note with ID {} marked inactive.", noteId);
             return true;
         } catch (StorageFailureException e) {
             // Deliberately re-raised, not re-wrapped: this method raises the failure itself below, and a failure must not
@@ -195,6 +211,84 @@ public class NoteService {
             // ApiProblemAdvice as the one ProblemDetail. C4 changes WHO is told, not WHAT is said - no new wording is
             // invented here (the ruling on wording, item 2 "REWRITE" of logs/p5_f616, belongs to the upload sentences).
             throw new StorageFailureException("An error occurred while deleting note with ID " + noteId
+                    + ": " + e.getMessage(), e);
+        }
+    }
+
+    /**
+     * Brings a marked note back: the other half of the ruling that deleting marks instead of removing.
+     *
+     * WHAT IT DOES to a row the database has and that is marked inactive: it sets the active flag back to true and
+     * writes that one update. It does not insert, it does not name an identifier the database does not have, and it
+     * does not restore the title, the content or the parent - a delete never changed those, so a restore has nothing
+     * to put back.
+     *
+     * THE THREE OTHER ANSWERS, each with its own meaning and none of them an invention:
+     *  - a row that is not in the database at all answers null, which the controller answers with its existing honest
+     *    404. A restore cannot create, and it does not pretend to: creating a row under an identifier the database
+     *    does not have is the thing this application refuses by ruling.
+     *  - a row that is already active answers the row itself, unchanged, with NOTHING written. Restoring twice is not
+     *    a second change and must not leave a second history row behind.
+     *  - a marked row whose folder is gone - absent, or still marked inactive - is refused with
+     *    {@link ParentFolderMissingException}. Marking the note active inside a hidden folder would put it back where
+     *    no request can reach it, because the folder walk keeps only active rows. The folder above comes back first.
+     *  - a marked row that carries no folder at all is filed on the oldest active root, which is the ruling this
+     *    application already applies when a note is written with no parent, and if the tree has no active root it is
+     *    refused with {@link TreeHasNoRootException} for the same reason saveNote refuses it. Measured 2026-10-25:
+     *    no note in this database carries a null parent today, so this half is pinned by test and not walked live.
+     *
+     * @param noteId the ID of the note to bring back
+     * @return the restored note, or null when no such row exists
+     * @throws ParentFolderMissingException if the folder this note hung under is absent or still marked inactive
+     * @throws TreeHasNoRootException if the note carries no folder and the tree has no active root to take it
+     * @throws StorageFailureException if the row was there and the storage could not write the mark back
+     */
+    @Transactional
+    public Note restoreNoteById(UUID noteId) {
+        try {
+            Optional<Note> existingNote = noteRepository.findById(noteId);
+            if (existingNote.isEmpty()) {
+                LOGGER.warn("Note with ID {} not found. Restore aborted.", noteId);
+                return null;
+            }
+
+            Note toRestore = existingNote.get();
+            if (Boolean.TRUE.equals(toRestore.getActive())) {
+                LOGGER.debug("Note with ID {} is already active. Nothing written.", noteId);
+                return toRestore;
+            }
+
+            UUID parentId = toRestore.getParentNotenodeId();
+            if (parentId == null) {
+                List<NoteNode> roots = noteNodeRepository.findActiveRootsByCreateDate();
+                if (roots.isEmpty()) {
+                    LOGGER.warn("Note {} has no folder of its own and the tree has no active root. Restore refused.",
+                            noteId);
+                    throw new TreeHasNoRootException(
+                            "No active root node exists to bring this note back under, so it cannot be restored.");
+                }
+                toRestore.setParentNotenodeId(roots.get(0).getId());
+            } else {
+                Optional<NoteNode> parent = noteNodeRepository.findById(parentId);
+                if (parent.isEmpty() || !Boolean.TRUE.equals(parent.get().getActive())) {
+                    LOGGER.warn("Restore refused for note {}: the folder {} it hung under is absent or still inactive.",
+                            noteId, parentId);
+                    throw new ParentFolderMissingException("The folder this note hung under is gone: restore the folder"
+                            + " with ID " + parentId + " before restoring the note.");
+                }
+            }
+
+            toRestore.setActive(Boolean.TRUE);
+            Note restored = noteRepository.save(toRestore);
+            LOGGER.debug("Note with ID {} marked active again.", noteId);
+            return restored;
+        } catch (ParentFolderMissingException | TreeHasNoRootException | StorageFailureException e) {
+            // Refusals about the state of the data are the answer, not an error, and they must not fall into the catch
+            // underneath and be re-described as a storage failure. Same rule as deleteNodeById's root refusal.
+            throw e;
+        } catch (Exception e) {
+            LOGGER.error("An error occurred while restoring note with ID {}: {}", noteId, e.getMessage());
+            throw new StorageFailureException("An error occurred while restoring note with ID " + noteId
                     + ": " + e.getMessage(), e);
         }
     }

@@ -12,6 +12,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import com.notenode.backend.dto.NoteWriteRequest;
 import com.notenode.backend.dto.RenameRequest;
+import com.notenode.backend.exception.ParentFolderMissingException;
 import com.notenode.backend.exception.TreeHasNoRootException;
 import com.notenode.backend.model.Note;
 import com.notenode.backend.service.NoteService;
@@ -193,6 +194,46 @@ public class NoteController {
         } catch (IllegalArgumentException e) {
             LOGGER.error("Invalid UUID format: {}", noteId);
             // C2: the same fold as the rename path's 400 - same sentence, now carried in detail by the advice.
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid UUID format: " + noteId, e);
+        }
+    }
+
+    /**
+     * NEW 2026-10-25, the restore half of the ruling that deleting marks a row inactive instead of removing it.
+     * `PATCH /notes/{noteId}/restore` brings one marked note back, and it is an update of a row the database has -
+     * never an insert, and never a create naming an identifier, which this application refuses by ruling.
+     *
+     * ITS FOUR ANSWERS, each in the one error shape this application already shares except the 200:
+     *  - 200 with the restored note, keys alphabetical like every other body of this controller. A note that was
+     *    already active is answered the same way, with nothing written behind it.
+     *  - 404 with this path's own sentence, "Note with ID ... not found.", when no such row exists. Restore does not
+     *    create, so a row that is physically gone cannot be brought back here - the gap this ruling closes by making
+     *    sure no row ever becomes physically gone.
+     *  - 409 with the sentence the service wrote, when the folder the note hung under is absent or still marked
+     *    inactive. The folder above comes back first, and the refusal names it.
+     *  - 400 "Invalid UUID format: ..." for a path that is not an identifier, same as its neighbours.
+     */
+    @PatchMapping("/notes/{noteId}/restore")
+    public ResponseEntity<?> restoreNoteById(@PathVariable String noteId) {
+        LOGGER.info("Request received to restore note with ID: {}", noteId);
+        try {
+            UUID noteUUID = UUID.fromString(noteId);
+            Note restored = noteService.restoreNoteById(noteUUID);
+            if (restored == null) {
+                throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Note with ID " + noteId + " not found.");
+            }
+            return ResponseEntity.ok(restored);
+        } catch (ResponseStatusException e) {
+            // A refusal this method raised is not a UUID failure and must not be re-described by one.
+            throw e;
+        } catch (ParentFolderMissingException e) {
+            LOGGER.warn("Restore refused for note {}: {}", noteId, e.getMessage());
+            throw new ResponseStatusException(HttpStatus.CONFLICT, e.getMessage(), e);
+        } catch (TreeHasNoRootException e) {
+            LOGGER.warn("Restore refused for note {} with no folder of its own: {}", noteId, e.getMessage());
+            throw new ResponseStatusException(HttpStatus.CONFLICT, e.getMessage(), e);
+        } catch (IllegalArgumentException e) {
+            LOGGER.error("Invalid UUID format: {}", noteId);
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid UUID format: " + noteId, e);
         }
     }

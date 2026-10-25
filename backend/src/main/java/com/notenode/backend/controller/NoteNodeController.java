@@ -12,6 +12,7 @@ import java.util.UUID;
 
 import com.notenode.backend.dto.NodeWriteRequest;
 import com.notenode.backend.dto.RenameRequest;
+import com.notenode.backend.exception.ParentFolderMissingException;
 import com.notenode.backend.exception.RootNodeUndeletableException;
 import com.notenode.backend.model.NoteNode;
 import com.notenode.backend.service.NoteNodeService;
@@ -148,6 +149,38 @@ public class NoteNodeController {
             LOGGER.warn("Deletion refused for the last root: {}", nodeId);
             // C2: the refusal is THROWN now, carrying the service's own sentence as the reason and keeping the cause.
             // The warn stays - it names the node server-side, detail names the reason client-side.
+            throw new ResponseStatusException(HttpStatus.CONFLICT, e.getMessage(), e);
+        } catch (IllegalArgumentException e) {
+            LOGGER.error("Invalid UUID format: {}", nodeId);
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid UUID format: " + nodeId, e);
+        }
+    }
+    /**
+     * NEW 2026-10-25, the folder half of the restore that goes with the ruling that deleting marks a folder inactive
+     * instead of removing it. `PATCH /notenodes/{nodeId}/restore` marks one folder active again, and marking it active
+     * is what makes everything under it reachable again: the tree walk reaches a child only through an active parent,
+     * so one call brings a subtree back and this method has no subtree work of its own.
+     *
+     * ITS FOUR ANSWERS, same shapes as the note side and as this controller's neighbours:
+     *  - 200 with the restored folder, or with the folder unchanged and nothing written if it was already active.
+     *  - 404 "Node with ID ... not found." when no such row exists - restore does not create.
+     *  - 409 with the service's own sentence when the folder above is absent or still marked inactive.
+     *  - 400 "Invalid UUID format: ..." for a path that is not an identifier.
+     */
+    @PatchMapping("/{nodeId}/restore")
+    public ResponseEntity<?> restoreNodeById(@PathVariable String nodeId) {
+        LOGGER.info("Request received to restore node with ID: {}", nodeId);
+        try {
+            UUID nodeUUID = UUID.fromString(nodeId);
+            NoteNode restored = noteNodeService.restoreNodeById(nodeUUID);
+            if (restored == null) {
+                throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Node with ID " + nodeId + " not found.");
+            }
+            return ResponseEntity.ok(restored);
+        } catch (ResponseStatusException e) {
+            throw e;
+        } catch (ParentFolderMissingException e) {
+            LOGGER.warn("Restore refused for node {}: {}", nodeId, e.getMessage());
             throw new ResponseStatusException(HttpStatus.CONFLICT, e.getMessage(), e);
         } catch (IllegalArgumentException e) {
             LOGGER.error("Invalid UUID format: {}", nodeId);

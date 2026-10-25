@@ -20,6 +20,7 @@ import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
 
+import com.notenode.backend.exception.ParentFolderMissingException;
 import com.notenode.backend.exception.StorageFailureException;
 import com.notenode.backend.exception.TreeHasNoRootException;
 import com.notenode.backend.exception.UnknownIdentifierException;
@@ -229,12 +230,22 @@ class NoteServiceTest {
         assertNull(service.renameNoteTitle(NOTE_ID, "New"));
     }
 
+    /**
+     * RE-POINTED 2026-10-25, name included (was deleteNoteByIdDeletesAndReportsTrue, which pinned the call to
+     * deleteById). The ruling this branch carries is that a delete MARKS: the row keeps its identifier, its title, its
+     * content and its parent, and only the active flag changes. The true return and the honest 404 behind the false are
+     * untouched by the change - only what "deleted" means moved.
+     */
     @Test
-    void deleteNoteByIdDeletesAndReportsTrue() {
-        when(notes.findById(NOTE_ID)).thenReturn(Optional.of(note()));
+    void deleteNoteByIdMarksTheRowInactiveAndReportsTrue() {
+        Note stored = note();
+        when(notes.findById(NOTE_ID)).thenReturn(Optional.of(stored));
 
         assertTrue(service.deleteNoteById(NOTE_ID));
-        verify(notes).deleteById(NOTE_ID);
+
+        assertEquals(Boolean.FALSE, stored.getActive(), "the flag is what a delete changes");
+        verify(notes).save(stored);
+        verify(notes, never()).deleteById(NOTE_ID);
     }
 
     @Test
@@ -243,6 +254,123 @@ class NoteServiceTest {
 
         assertFalse(service.deleteNoteById(NOTE_ID));
         verify(notes, never()).deleteById(NOTE_ID);
+        verify(notes, never()).save(any(Note.class));
+    }
+
+    /**
+     * NEW 2026-10-25, the restore half of the same ruling: a marked row comes back by an ordinary update of a row the
+     * database has. No insert, no identifier named, nothing else on the row touched.
+     */
+    @Test
+    void restoreNoteByIdMarksAMarkedNoteActiveAgainAndTouchesNothingElse() {
+        Note marked = note();
+        marked.setParentNotenodeId(NODE_ID);
+        marked.setActive(Boolean.FALSE);
+        NoteNode parent = node();
+        when(notes.findById(NOTE_ID)).thenReturn(Optional.of(marked));
+        when(nodes.findById(NODE_ID)).thenReturn(Optional.of(parent));
+        when(notes.save(marked)).thenReturn(marked);
+
+        Note restored = service.restoreNoteById(NOTE_ID);
+
+        assertEquals(Boolean.TRUE, restored.getActive());
+        assertEquals(NODE_ID, restored.getParentNotenodeId(), "restore does not move the note");
+        assertEquals("Title", restored.getTitle(), "restore does not rewrite the title");
+        verify(notes).save(marked);
+    }
+
+    /** ANOTHER RESTORE OF THE SAME ROW writes nothing: a row already active is answered as it is. */
+    @Test
+    void restoreNoteByIdWritesNothingWhenTheNoteIsAlreadyActive() {
+        Note live = note();
+        live.setParentNotenodeId(NODE_ID);
+        when(notes.findById(NOTE_ID)).thenReturn(Optional.of(live));
+
+        assertSame(live, service.restoreNoteById(NOTE_ID));
+
+        verify(notes, never()).save(any(Note.class));
+        verify(nodes, never()).findById(any(UUID.class));
+    }
+
+    /** A ROW THAT IS NOT THERE answers null, which the controller answers with its honest 404. Restore does not create. */
+    @Test
+    void restoreNoteByIdReportsNullWhenTheRowIsAbsent() {
+        when(notes.findById(NOTE_ID)).thenReturn(Optional.empty());
+
+        assertNull(service.restoreNoteById(NOTE_ID));
+
+        verify(notes, never()).save(any(Note.class));
+    }
+
+    /**
+     * THE ORDER IS TOP DOWN. A note whose folder is absent, or still marked inactive, is refused: marking the note
+     * active inside a hidden folder would put it where no request can reach it, because the folder walk keeps active
+     * rows only. The refusal names the folder that has to come back first.
+     */
+    @Test
+    void restoreNoteByIdRefusesWhileTheFolderItHungUnderIsStillInactive() {
+        Note marked = note();
+        marked.setParentNotenodeId(NODE_ID);
+        marked.setActive(Boolean.FALSE);
+        NoteNode hiddenParent = node();
+        hiddenParent.setActive(Boolean.FALSE);
+        when(notes.findById(NOTE_ID)).thenReturn(Optional.of(marked));
+        when(nodes.findById(NODE_ID)).thenReturn(Optional.of(hiddenParent));
+
+        ParentFolderMissingException refused = assertThrows(ParentFolderMissingException.class,
+                () -> service.restoreNoteById(NOTE_ID));
+
+        assertTrue(refused.getMessage().contains(NODE_ID.toString()), "the refusal names the folder it waits on");
+        verify(notes, never()).save(any(Note.class));
+    }
+
+    /** THE SAME REFUSAL when the folder row itself is gone, not merely marked. */
+    @Test
+    void restoreNoteByIdRefusesWhenTheFolderItHungUnderIsAbsent() {
+        Note marked = note();
+        marked.setParentNotenodeId(NODE_ID);
+        marked.setActive(Boolean.FALSE);
+        when(notes.findById(NOTE_ID)).thenReturn(Optional.of(marked));
+        when(nodes.findById(NODE_ID)).thenReturn(Optional.empty());
+
+        assertThrows(ParentFolderMissingException.class, () -> service.restoreNoteById(NOTE_ID));
+
+        verify(notes, never()).save(any(Note.class));
+    }
+
+    /**
+     * A NOTE THAT CARRIES NO FOLDER AT ALL is filed on the oldest active root, which is the ruling this application
+     * already applies when it writes a note with no parent. Measured 2026-10-25: no note in this database carries a null
+     * parent today, so this half is pinned by test and not walked live.
+     */
+    @Test
+    void restoreNoteByIdFilesAParentlessMarkedNoteOnTheOldestActiveRoot() {
+        Note marked = note();
+        marked.setActive(Boolean.FALSE);
+        NoteNode olderRoot = node();
+        NoteNode newerRoot = node();
+        newerRoot.setId(UUID.fromString("dddddddd-dddd-dddd-dddd-dddddddddddd"));
+        when(notes.findById(NOTE_ID)).thenReturn(Optional.of(marked));
+        when(nodes.findActiveRootsByCreateDate()).thenReturn(List.of(olderRoot, newerRoot));
+        when(notes.save(marked)).thenReturn(marked);
+
+        Note restored = service.restoreNoteById(NOTE_ID);
+
+        assertEquals(olderRoot.getId(), restored.getParentNotenodeId(), "the same root the write path would pick");
+        assertEquals(Boolean.TRUE, restored.getActive());
+    }
+
+    /** AND THE SAME REFUSAL AS THE WRITE PATH when there is no root to file it on. */
+    @Test
+    void restoreNoteByIdRefusesAParentlessNoteWhenTheTreeHasNoActiveRoot() {
+        Note marked = note();
+        marked.setActive(Boolean.FALSE);
+        when(notes.findById(NOTE_ID)).thenReturn(Optional.of(marked));
+        when(nodes.findActiveRootsByCreateDate()).thenReturn(List.of());
+
+        assertThrows(TreeHasNoRootException.class, () -> service.restoreNoteById(NOTE_ID));
+
+        verify(notes, never()).save(any(Note.class));
     }
 
     /**

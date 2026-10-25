@@ -3,6 +3,7 @@ package com.notenode.backend.service;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
@@ -17,6 +18,7 @@ import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
 
+import com.notenode.backend.exception.ParentFolderMissingException;
 import com.notenode.backend.exception.RootNodeUndeletableException;
 import com.notenode.backend.exception.StorageFailureException;
 import com.notenode.backend.exception.UnknownIdentifierException;
@@ -70,30 +72,37 @@ class NoteNodeServiceTest {
         assertEquals("Node with ID " + NODE_ID + " is the last root of the tree and cannot be deleted.",
                 refused.getMessage());
         verify(nodes, never()).deleteById(any(UUID.class));
+        verify(nodes, never()).save(any(NoteNode.class));
     }
 
-    /** THE RULE IS NOT "ROOTS ARE UNDELETABLE": with a second active root alive, this one goes. */
+    /** THE RULE IS NOT "ROOTS ARE UNDELETABLE": with a second active root alive, this one is marked. */
     @Test
-    void aRootIsStillDeletedWhenAnotherActiveRootRemains() {
-        when(nodes.findById(NODE_ID)).thenReturn(Optional.of(node(NODE_ID, null)));
+    void aRootIsStillMarkedInactiveWhenAnotherActiveRootRemains() {
+        NoteNode root = node(NODE_ID, null);
+        when(nodes.findById(NODE_ID)).thenReturn(Optional.of(root));
         when(nodes.countActiveRoots()).thenReturn(2L);
 
         assertEquals(true, service.deleteNodeById(NODE_ID));
 
-        verify(nodes).deleteById(NODE_ID);
+        assertEquals(Boolean.FALSE, root.getActive());
+        verify(nodes).save(root);
+        verify(nodes, never()).deleteById(NODE_ID);
     }
 
     /**
      * NO-REGRESSION, MEASURED NOT ARGUED: a non-root node is unaffected by the rule, and the proof is stronger than a
      * green return - countActiveRoots is never even called, so the guard cannot be silently deciding ordinary deletes.
+     * RE-POINTED 2026-10-25 like its neighbours: the ordinary delete it pins is a mark now.
      */
     @Test
-    void aChildNodeIsDeletedWithTheRootCountNeverConsulted() {
-        when(nodes.findById(NODE_ID)).thenReturn(Optional.of(node(NODE_ID, PARENT_ID)));
+    void aChildNodeIsMarkedInactiveWithTheRootCountNeverConsulted() {
+        NoteNode child = node(NODE_ID, PARENT_ID);
+        when(nodes.findById(NODE_ID)).thenReturn(Optional.of(child));
 
         assertEquals(true, service.deleteNodeById(NODE_ID));
 
-        verify(nodes).deleteById(NODE_ID);
+        verify(nodes).save(child);
+        verify(nodes, never()).deleteById(NODE_ID);
         verify(nodes, never()).countActiveRoots();
     }
 
@@ -138,18 +147,98 @@ class NoteNodeServiceTest {
     }
 
     /**
-     * PINNED, NOT FIXED (docs/P5-PLAN.md D18: a rung does not smuggle a shipped-behaviour change it was not given):
-     * a delete is a HARD delete today. Nothing here trashes, nothing here restores, and the cascades that take a
-     * node's notes and subtree with it are P5.3's decision (trash + restore), recorded in this phase and not touched
-     * by it. The pin is that deleteById is the call the shipped code makes.
+     * THE PIN THAT USED TO SAY "a delete is a HARD delete today, and this rung does not change that" - RE-POINTED
+     * 2026-10-25, because the owner's ruling answered the question that pin was waiting on. Deleting now marks the row
+     * inactive on both sides of the application: the row keeps its identifier, its name and its parent, and the two
+     * ON DELETE CASCADE foreign keys - note.parent_notenode_id and notenode.parent_id - have nothing left to travel
+     * on, because the application no longer issues a real delete. What is PINNED here is the absence: deleteById is
+     * never called, and the flag write is what happens instead.
      */
     @Test
-    void deleteIsStillAHardDeleteAndThisRungDoesNotChangeThat() {
-        when(nodes.findById(NODE_ID)).thenReturn(Optional.of(node(NODE_ID, PARENT_ID)));
+    void deleteMarksInactiveAndNeverIssuesTheHardDelete() {
+        NoteNode child = node(NODE_ID, PARENT_ID);
+        when(nodes.findById(NODE_ID)).thenReturn(Optional.of(child));
 
         service.deleteNodeById(NODE_ID);
 
-        verify(nodes).deleteById(NODE_ID);
+        verify(nodes, never()).deleteById(NODE_ID);
+        verify(nodes).save(child);
+    }
+
+    /**
+     * NEW 2026-10-25, the folder half of the restore. Marking a folder active again is the whole restore, and it is
+     * what makes the subtree reachable again: the tree walk reaches a child only through an active parent. The guard
+     * that protects the last root is deliberately absent here - a restore can only add an active root, never remove one.
+     */
+    @Test
+    void restoreNodeByIdMarksAMarkedFolderActiveAgain() {
+        NoteNode marked = node(NODE_ID, PARENT_ID);
+        marked.setActive(Boolean.FALSE);
+        NoteNode parent = node(PARENT_ID, null);
+        when(nodes.findById(NODE_ID)).thenReturn(Optional.of(marked));
+        when(nodes.findById(PARENT_ID)).thenReturn(Optional.of(parent));
+        when(nodes.save(marked)).thenReturn(marked);
+
+        NoteNode restored = service.restoreNodeById(NODE_ID);
+
+        assertEquals(Boolean.TRUE, restored.getActive());
+        assertEquals(PARENT_ID, restored.getParentId(), "restore does not move the folder");
+        verify(nodes).save(marked);
+        verify(nodes, never()).deleteById(any(UUID.class));
+    }
+
+    /** A FOLDER WITH NO PARENT is a root, and a root has nothing above it to wait for. */
+    @Test
+    void restoreNodeByIdBringsARootBackWithoutAskingAboutAParent() {
+        NoteNode markedRoot = node(NODE_ID, null);
+        markedRoot.setActive(Boolean.FALSE);
+        when(nodes.findById(NODE_ID)).thenReturn(Optional.of(markedRoot));
+        when(nodes.save(markedRoot)).thenReturn(markedRoot);
+
+        assertEquals(Boolean.TRUE, service.restoreNodeById(NODE_ID).getActive());
+
+        verify(nodes, never()).findById(PARENT_ID);
+    }
+
+    /** TWICE IN A ROW writes nothing: a folder that is already active is answered as it is. */
+    @Test
+    void restoreNodeByIdWritesNothingWhenTheFolderIsAlreadyActive() {
+        NoteNode live = node(NODE_ID, PARENT_ID);
+        when(nodes.findById(NODE_ID)).thenReturn(Optional.of(live));
+
+        assertSame(live, service.restoreNodeById(NODE_ID));
+
+        verify(nodes, never()).save(any(NoteNode.class));
+    }
+
+    /** A FOLDER THAT IS NOT THERE answers null, which the controller answers with its honest 404. Restore does not create. */
+    @Test
+    void restoreNodeByIdReportsNullWhenTheRowIsAbsent() {
+        when(nodes.findById(NODE_ID)).thenReturn(Optional.empty());
+
+        assertNull(service.restoreNodeById(NODE_ID));
+
+        verify(nodes, never()).save(any(NoteNode.class));
+    }
+
+    /**
+     * THE ORDER IS TOP DOWN, folder side: a folder whose own parent is absent or still hidden is refused, naming the
+     * parent. Reviving a child into a hidden folder would hide it again.
+     */
+    @Test
+    void restoreNodeByIdRefusesWhileItsParentFolderIsStillHidden() {
+        NoteNode marked = node(NODE_ID, PARENT_ID);
+        marked.setActive(Boolean.FALSE);
+        NoteNode hiddenParent = node(PARENT_ID, null);
+        hiddenParent.setActive(Boolean.FALSE);
+        when(nodes.findById(NODE_ID)).thenReturn(Optional.of(marked));
+        when(nodes.findById(PARENT_ID)).thenReturn(Optional.of(hiddenParent));
+
+        ParentFolderMissingException refused = assertThrows(ParentFolderMissingException.class,
+                () -> service.restoreNodeById(NODE_ID));
+
+        assertTrue(refused.getMessage().contains(PARENT_ID.toString()), "the refusal names the folder it waits on");
+        verify(nodes, never()).save(any(NoteNode.class));
     }
 
     /**

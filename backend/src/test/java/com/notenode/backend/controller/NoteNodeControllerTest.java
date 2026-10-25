@@ -25,6 +25,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
+import com.notenode.backend.exception.ParentFolderMissingException;
 import com.notenode.backend.exception.RootNodeUndeletableException;
 import com.notenode.backend.exception.StorageFailureException;
 import com.notenode.backend.exception.UnknownIdentifierException;
@@ -333,5 +334,70 @@ class NoteNodeControllerTest {
                 .andExpect(jsonPath("$.instance").value("/notenodes/" + rootId))
                 .andExpect(jsonPath("$.detail").value(
                         "Node with ID " + rootId + " is the last root of the tree and cannot be deleted."));
+    }
+
+    /**
+     * NEW 2026-10-25, the folder side of the restore address `PATCH /notenodes/{id}/restore`, and the three answers it
+     * gives. Mocked service throughout: what is pinned is the shape of each answer - 200 with the folder and its active
+     * flag true, 404 with this controller's own absence sentence for a row that is not there, 409 with the service's own
+     * sentence for a folder whose parent is still hidden - and the last-root guard is pinned as UNTOUCHED by the rows
+     * above. Which folder may be restored, and which is refused, is decided in NoteNodeServiceTest.
+     */
+    @Test
+    void restoreNodeAnswersTheRestoredFolderAnHonestNotFoundAndTheParentRefusal() throws Exception {
+        UUID restoredId = UUID.fromString("77777777-1111-1111-1111-111111111111");
+        UUID unknownId = UUID.fromString("77777777-2222-2222-2222-222222222222");
+        UUID blockedId = UUID.fromString("77777777-3333-3333-3333-333333333333");
+        UUID hiddenParent = UUID.fromString("77777777-4444-4444-4444-444444444444");
+        String sentence = "The folder this folder hung under is gone: restore the folder with ID " + hiddenParent
+                + " before restoring this one.";
+
+        NoteNode restored = new NoteNode();
+        restored.setId(restoredId);
+        restored.setName("Folder");
+        restored.setParentId(hiddenParent);
+        restored.setActive(Boolean.TRUE);
+
+        NoteNodeService service = mock(NoteNodeService.class);
+        when(service.restoreNodeById(restoredId)).thenReturn(restored);
+        when(service.restoreNodeById(unknownId)).thenReturn(null);
+        when(service.restoreNodeById(blockedId)).thenThrow(new ParentFolderMissingException(sentence));
+
+        mvcWith(service).perform(patch("/notenodes/" + restoredId + "/restore"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(restoredId.toString()))
+                .andExpect(jsonPath("$.name").value("Folder"))
+                .andExpect(jsonPath("$.active").value(true));
+
+        mvcWith(service).perform(patch("/notenodes/" + unknownId + "/restore"))
+                .andExpect(status().isNotFound())
+                .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
+                .andExpect(jsonPath("$.status").value(404))
+                .andExpect(jsonPath("$.title").value("Not Found"))
+                .andExpect(jsonPath("$.instance").value("/notenodes/" + unknownId + "/restore"))
+                .andExpect(jsonPath("$.detail").value("Node with ID " + unknownId + " not found."));
+
+        mvcWith(service).perform(patch("/notenodes/" + blockedId + "/restore"))
+                .andExpect(status().isConflict())
+                .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
+                .andExpect(jsonPath("$.status").value(409))
+                .andExpect(jsonPath("$.title").value("Conflict"))
+                .andExpect(jsonPath("$.instance").value("/notenodes/" + blockedId + "/restore"))
+                .andExpect(jsonPath("$.detail").value(sentence));
+    }
+
+    /** A FOLDER PATH THAT IS NOT AN IDENTIFIER answers 400 with this application's own sentence and never reaches the
+     * service. */
+    @Test
+    void restoreNodeWithANonUuidIdAnswersFourHundredAndNeverReachesTheService() throws Exception {
+        NoteNodeService service = mock(NoteNodeService.class);
+
+        mvcWith(service).perform(patch("/notenodes/not-a-uuid/restore"))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
+                .andExpect(jsonPath("$.instance").value("/notenodes/not-a-uuid/restore"))
+                .andExpect(jsonPath("$.detail").value("Invalid UUID format: not-a-uuid"));
+
+        verify(service, never()).restoreNodeById(any(UUID.class));
     }
 }

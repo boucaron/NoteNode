@@ -25,6 +25,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
+import com.notenode.backend.exception.ParentFolderMissingException;
 import com.notenode.backend.exception.StorageFailureException;
 import com.notenode.backend.exception.TreeHasNoRootException;
 import com.notenode.backend.exception.UnknownIdentifierException;
@@ -474,6 +475,92 @@ class NoteControllerTest {
                 .andExpect(jsonPath("$.title").value("Internal Server Error"))
                 .andExpect(jsonPath("$.instance").value("/notes/" + noteId))
                 .andExpect(jsonPath("$.detail").value("An error occurred while deleting note with ID " + noteId));
+    }
+
+    /**
+     * NEW 2026-10-25, the answer of the restore address `PATCH /notes/{id}/restore`: 200 with the note, its active flag
+     * back to true, in the same JSON shape this controller writes for every other successful note body. The service is
+     * mocked, so this row pins the ANSWER the path gives; whether a row is restored at all is decided in
+     * NoteServiceTest, and what the running backend answers is a separate live reading that no mock can claim.
+     */
+    @Test
+    void restoreNoteAnswersTheRestoredNoteWithTheActiveFlagBackToTrue() throws Exception {
+        UUID noteId = UUID.fromString("77777777-7777-7777-7777-777777777777");
+        Note restored = new Note();
+        restored.setId(noteId);
+        restored.setTitle("Kept");
+        restored.setContent("body");
+        restored.setParentNotenodeId(UUID.fromString("88888888-8888-8888-8888-888888888888"));
+        restored.setActive(Boolean.TRUE);
+        NoteService service = mock(NoteService.class);
+        when(service.restoreNoteById(noteId)).thenReturn(restored);
+
+        mvcWith(service).perform(patch("/notes/" + noteId + "/restore"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(noteId.toString()))
+                .andExpect(jsonPath("$.title").value("Kept"))
+                .andExpect(jsonPath("$.active").value(true));
+
+        verify(service).restoreNoteById(noteId);
+    }
+
+    /**
+     * A ROW THAT IS NOT THERE is answered this path's own honest 404 - the same sentence the delete path writes for
+     * absence, in the one error shape. Restore does not create: a row that is physically absent cannot be brought back
+     * here, and it is not pretended otherwise.
+     */
+    @Test
+    void restoreNoteAnswersAnHonestNotFoundWhenNoRowIsThere() throws Exception {
+        UUID unknown = UUID.fromString("99999999-9999-9999-9999-999999999999");
+        NoteService service = mock(NoteService.class);
+        when(service.restoreNoteById(unknown)).thenReturn(null);
+
+        mvcWith(service).perform(patch("/notes/" + unknown + "/restore"))
+                .andExpect(status().isNotFound())
+                .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
+                .andExpect(jsonPath("$.status").value(404))
+                .andExpect(jsonPath("$.title").value("Not Found"))
+                .andExpect(jsonPath("$.instance").value("/notes/" + unknown + "/restore"))
+                .andExpect(jsonPath("$.detail").value("Note with ID " + unknown + " not found."));
+    }
+
+    /**
+     * THE TOP-DOWN RULE, pinned as an answer: while the folder the note hung under is absent or still marked inactive,
+     * the restore is refused with 409 and the service's own sentence in detail, naming the folder that has to come
+     * back first. Nothing is written and the note stays hidden.
+     */
+    @Test
+    void restoreNoteRefusesWith409WhileTheFolderItHungUnderIsStillHidden() throws Exception {
+        UUID noteId = UUID.fromString("aaaaaaaa-1111-1111-1111-111111111111");
+        UUID parentId = UUID.fromString("bbbbbbbb-2222-2222-2222-222222222222");
+        String sentence = "The folder this note hung under is gone: restore the folder with ID " + parentId
+                + " before restoring the note.";
+        NoteService service = mock(NoteService.class);
+        when(service.restoreNoteById(noteId)).thenThrow(new ParentFolderMissingException(sentence));
+
+        mvcWith(service).perform(patch("/notes/" + noteId + "/restore"))
+                .andExpect(status().isConflict())
+                .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
+                .andExpect(jsonPath("$.status").value(409))
+                .andExpect(jsonPath("$.title").value("Conflict"))
+                .andExpect(jsonPath("$.instance").value("/notes/" + noteId + "/restore"))
+                .andExpect(jsonPath("$.detail").value(sentence));
+    }
+
+    /** A PATH THAT IS NOT AN IDENTIFIER answers 400 with the sentence this application uses everywhere, and the
+     * service is never reached. */
+    @Test
+    void restoreNoteWithANonUuidIdAnswersFourHundredAndNeverReachesTheService() throws Exception {
+        NoteService service = mock(NoteService.class);
+
+        mvcWith(service).perform(patch("/notes/not-a-uuid/restore"))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.instance").value("/notes/not-a-uuid/restore"))
+                .andExpect(jsonPath("$.detail").value("Invalid UUID format: not-a-uuid"));
+
+        verify(service, never()).restoreNoteById(any(UUID.class));
     }
 
     /**
