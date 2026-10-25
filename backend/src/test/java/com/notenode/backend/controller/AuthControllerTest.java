@@ -7,7 +7,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.nio.charset.StandardCharsets;
+import java.time.Instant;
 import java.util.Collection;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -15,11 +17,17 @@ import org.junit.jupiter.api.Test;
 import org.springframework.security.authentication.TestingAuthenticationToken;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.oauth2.client.authentication.OAuth2AuthenticationToken;
+import org.springframework.security.oauth2.core.oidc.OidcIdToken;
+import org.springframework.security.oauth2.core.oidc.OidcUserInfo;
+import org.springframework.security.oauth2.core.oidc.user.DefaultOidcUser;
 import org.springframework.security.oauth2.core.user.DefaultOAuth2User;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
+import com.notenode.backend.dto.UserIdentityResponse;
 import com.notenode.backend.web.ApiProblemAdvice;
 
 /*
@@ -178,5 +186,214 @@ class AuthControllerTest {
     private static OAuth2AuthenticationToken oauth2Principal() {
         DefaultOAuth2User user = new DefaultOAuth2User(List.of(), Map.of("sub", "test"), "sub");
         return new OAuth2AuthenticationToken(user, List.of(), "notenode");
+    }
+
+    /*
+     * ==========================================================================================
+     * GET /auth/user - the identity half, built 2026-10-25 on the user's word (docs/P5-PLAN.md
+     * section 0 names the piece; the address was chosen as option "1", a NEW address, so that no
+     * saved reading moves).
+     *
+     * SAME HARNESS, SAME LIMITS (G46). standaloneSetup over the real AuthController with
+     * ApiProblemAdvice installed through setControllerAdvice; NO filter chain runs here, so the gate itself -
+     * 401 for an anonymous caller, 403 for a signed-in caller without the role - is NOT evidenced in this room and is
+     * NOT claimed here. What is in the room is the MVC layer: which principal fills the parameter, which claims this
+     * class reads off it, and what it answers when a claim is not there. The live proof of the security half of THIS
+     * address is a direct reading taken off the running stack on 2026-10-25 (200 and 84 bytes with the harness identity
+     * of the shape and smoke scripts, 401 with an empty body with no token); the shape pair and the smoke pair re-taken
+     * in the same session prove that nothing ELSE moved, and they do not contain this address - adding a line to either
+     * probe list changes the harness, and pairs are only comparable with the same harness.
+     *
+     * THE PRINTS follow the same rule as the /check-auth tests above: status, content type, byte count and the raw body
+     * printed off the response object BEFORE any assertion, so a failing pin cannot lose the measurement.
+     * ==========================================================================================
+     */
+
+    private static final String AUTH_USER = "/auth/user";
+
+    private static void measureIdentity(String label, MvcResult r) throws java.io.UnsupportedEncodingException {
+        System.out.println("MEASURED_AUTHUSER " + label
+                + " | status=" + r.getResponse().getStatus()
+                + " | contentType=" + r.getResponse().getContentType()
+                + " | bytes=" + r.getResponse().getContentAsByteArray().length
+                + " | body=" + r.getResponse().getContentAsString(StandardCharsets.UTF_8));
+    }
+
+    private static final Instant NOW = Instant.parse("2026-10-25T18:00:00.00Z");
+    private static final Instant LATER = Instant.parse("2026-10-25T18:05:00.00Z");
+
+    /** An OidcUser built the way the login path builds one: an ID token, and optionally the userinfo the login fetched. */
+    private static DefaultOidcUser oidcUser(Map<String, Object> idTokenClaims, Map<String, Object> userInfoClaims) {
+        OidcIdToken idToken = new OidcIdToken("id-token-value-not-parsed-here", NOW, LATER, idTokenClaims);
+        if (userInfoClaims == null) {
+            return new DefaultOidcUser(List.of(), idToken);
+        }
+        return new DefaultOidcUser(List.of(), idToken, new OidcUserInfo(userInfoClaims));
+    }
+
+    private static OAuth2AuthenticationToken oidcPrincipal(Map<String, Object> idTokenClaims, Map<String, Object> userInfoClaims) {
+        return new OAuth2AuthenticationToken(oidcUser(idTokenClaims, userInfoClaims), List.of(), "keycloak");
+    }
+
+    /**
+     * THE BROWSER-LOGIN HALF, read off an OidcUser that carries the four claim names this class looks for. THE CLAIM
+     * NAMES ARE NOT INVENTED: preferred_username, given_name, family_name and email are the OIDC profile claims this
+     * provider writes; which of them THIS realm fills for a human account is written in UserIdentityResponse, together
+     * with the one identity this work could measure without the Keycloak admin credentials.
+     */
+    @Test
+    void authUserWithAnOidcSessionPrincipalAnswersTheFourFieldsTheLoginCarried() throws Exception {
+        Map<String, Object> claims = new LinkedHashMap<>();
+        claims.put("sub", "3f2a-identifier-of-the-account");
+        claims.put("preferred_username", "notenodedemo");
+        claims.put("given_name", "Demo");
+        claims.put("family_name", "NoteNode");
+        claims.put("email", "demo@example.invalid");
+        claims.put("realm_access", Map.of("roles", List.of("default-roles-notenode")));
+
+        mvc().perform(get(AUTH_USER).principal(oidcPrincipal(claims, null)))
+                .andDo((MvcResult r) -> measureIdentity("oidc-id-token-claims", r))
+                .andExpect(status().isOk())
+                .andExpect(content().contentTypeCompatibleWith("application/json"))
+                .andExpect(jsonPath("$.login").value("notenodedemo"))
+                .andExpect(jsonPath("$.firstname").value("Demo"))
+                .andExpect(jsonPath("$.lastname").value("NoteNode"))
+                .andExpect(jsonPath("$.email").value("demo@example.invalid"));
+    }
+
+    /**
+     * THE SECOND SOURCE, and the one the shipped login half builds: RoleCarryingOidcUserService carries a userinfo
+     * when the login fetched one, and this class reads the ID token first and the userinfo second, so a profile claim
+     * Keycloak writes into userinfo wins over the same claim in the token. Pinned because the order is a decision and
+     * not an accident.
+     */
+    @Test
+    void authUserReadsTheUserinfoClaimsOverTheIdTokenClaimsAndKeepsWhatOnlyTheTokenCarries() throws Exception {
+        Map<String, Object> idTokenClaims = new LinkedHashMap<>();
+        idTokenClaims.put("sub", "3f2a-identifier");
+        idTokenClaims.put("preferred_username", "from-the-token");
+        idTokenClaims.put("family_name", "TokenSurname");
+
+        Map<String, Object> userInfoClaims = new LinkedHashMap<>();
+        userInfoClaims.put("preferred_username", "from-the-userinfo");
+        userInfoClaims.put("given_name", "UserinfoName");
+        userInfoClaims.put("email", "userinfo@example.invalid");
+
+        mvc().perform(get(AUTH_USER).principal(oidcPrincipal(idTokenClaims, userInfoClaims)))
+                .andDo((MvcResult r) -> measureIdentity("oidc-id-token-then-userinfo", r))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.login").value("from-the-userinfo"))
+                .andExpect(jsonPath("$.firstname").value("UserinfoName"))
+                .andExpect(jsonPath("$.lastname").value("TokenSurname"))
+                .andExpect(jsonPath("$.email").value("userinfo@example.invalid"));
+    }
+
+    /**
+     * THE BEARER HALF, which is the half the shape and smoke harness arrives through. Built on the JWT claims the same
+     * way the resource-server path fills them, and measured against what this realm really hands the machine identity
+     * the scripts use: preferred_username and sub present, no given_name, no family_name, no email.
+     */
+    @Test
+    void authUserWithABearerJwtPrincipalAnswersTheUsernameItCarriesAndEmptyStringsForWhatItDoesNot() throws Exception {
+        Map<String, Object> claims = new LinkedHashMap<>();
+        claims.put("sub", "6b1c-identifier-of-the-service-account");
+        claims.put("preferred_username", "service-account-notenode_backend");
+        claims.put("email_verified", Boolean.TRUE);
+        claims.put("realm_access", Map.of("roles", List.of("default-roles-notenode")));
+        // MEASURED signature, read with javap -p -c -l over spring-security-oauth2-jose-7.1.1.jar (constructor
+        // LocalVariableTable, Jwt.java lines 74-79):
+        //   Jwt(String tokenValue, Instant issuedAt, Instant expiresAt, Map headers, Map claims)
+        // FIVE arguments, and in this order: the HEADERS map comes BEFORE the claims map, not after it. The constructor
+        // also refuses either map empty (Assert.notEmpty, "headers cannot be empty" on line 75,
+        // "claims cannot be empty" on line 76), so a real-looking header set is not optional here.
+        // This writing first passed six arguments (encoded header and encoded payload named apart), which is why the
+        // first test-compile of this piece failed; then, having fixed the count but not the order, the first test run
+        // failed on "claims cannot be empty" because the empty header map had landed in the claims slot.
+        Map<String, Object> headers = new LinkedHashMap<>();
+        headers.put("alg", "RS256");
+        headers.put("kid", "test-key-id");
+        headers.put("typ", "JWT");
+        Jwt jwt = new Jwt("encoded-token-value-not-parsed-here", NOW, LATER, headers, claims);
+
+        mvc().perform(get(AUTH_USER)
+                .principal(new JwtAuthenticationToken(jwt, List.of())))
+                .andDo((MvcResult r) -> measureIdentity("bearer-jwt-claims", r))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.login").value("service-account-notenode_backend"))
+                .andExpect(jsonPath("$.firstname").value(""))
+                .andExpect(jsonPath("$.lastname").value(""))
+                .andExpect(jsonPath("$.email").value(""));
+    }
+
+    /**
+     * AN AUTHENTICATED CALLER WHOSE PRINCIPAL CARRIES NO READABLE CLAIMS: four empty strings, and 200, not a refusal.
+     * A caller is who the gate let through; a missing claim is not a failure of the caller. The principal below is the
+     * DefaultOAuth2User shape this class's own /check-auth test already uses - neither an OidcUser nor a Jwt - which is
+     * what an OIDC login whose claims this class cannot read would look like.
+     */
+    @Test
+    void authUserWithAPrincipalThatCarriesNoReadableClaimsAnswersFourEmptyStringsAndNoRefusal() throws Exception {
+        mvc().perform(get(AUTH_USER).principal(oauth2Principal()))
+                .andDo((MvcResult r) -> measureIdentity("claims-this-class-cannot-read", r))
+                .andExpect(status().isOk())
+                .andExpect(content().string("{\"login\":\"\",\"email\":\"\",\"firstname\":\"\",\"lastname\":\"\"}"));
+    }
+
+    /**
+     * THE UNAUTHENTICATED HALF OF THIS ADDRESS, pinned for the shape it answers in - and named as NOT the live proof.
+     * On the running stack an anonymous caller never reaches this method: SecurityConfig asks for an authenticated
+     * caller holding the role on every address except /login/**, and ExceptionTranslationFilter sends an anonymous
+     * refusal to the authentication entry point, which is why every anonymous request keeps answering 401 exactly as
+     * the saved smoke pair records. WHAT IS PINED HERE IS THE MVC LAYER ONLY: if an unauthenticated principal ever
+     * reached this handler, it would be refused in the one shared error shape, carrying the sentence this class already
+     * writes for that case.
+     */
+    @Test
+    void authUserWithNoPrincipalAtAllIsRefusedInTheSharedErrorShape() throws Exception {
+        mvc().perform(get(AUTH_USER))
+                .andDo((MvcResult r) -> measureIdentity("null-principal", r))
+                .andExpect(status().isUnauthorized())
+                .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
+                .andExpect(jsonPath("$.status").value(401))
+                .andExpect(jsonPath("$.title").value("Unauthorized"))
+                .andExpect(jsonPath("$.instance").value(AUTH_USER))
+                .andExpect(jsonPath("$.detail").value("User is not authenticated"))
+                .andExpect(jsonPath("$.type").doesNotExist());
+    }
+
+    /**
+     * THE MAPPING, read on its own without a request: claim present, claim absent, claim that is not a string, and the
+     * sub fallback. These three assertions are why a missing claim can never become a made-up name.
+     */
+    @Test
+    void theMappingTakesOnlyWhatTheClaimsNameAndFallsBackToSubForTheLogin() {
+
+        Map<String, Object> complete = new LinkedHashMap<>();
+        complete.put("preferred_username", "notenodedemo");
+        complete.put("sub", "3f2a-identifier");
+        complete.put("email", "demo@example.invalid");
+        complete.put("given_name", "Demo");
+        complete.put("family_name", "NoteNode");
+        UserIdentityResponse filled = AuthController.identityFrom(complete);
+        org.junit.jupiter.api.Assertions.assertEquals("notenodedemo", filled.login());
+        org.junit.jupiter.api.Assertions.assertEquals("demo@example.invalid", filled.email());
+        org.junit.jupiter.api.Assertions.assertEquals("Demo", filled.firstname());
+        org.junit.jupiter.api.Assertions.assertEquals("NoteNode", filled.lastname());
+
+        Map<String, Object> nameless = new LinkedHashMap<>();
+        nameless.put("sub", "3f2a-identifier");
+        nameless.put("email_verified", Boolean.TRUE);
+        nameless.put("given_name", null);
+        UserIdentityResponse fallback = AuthController.identityFrom(nameless);
+        org.junit.jupiter.api.Assertions.assertEquals("3f2a-identifier", fallback.login());
+        org.junit.jupiter.api.Assertions.assertEquals("", fallback.email());
+        org.junit.jupiter.api.Assertions.assertEquals("", fallback.firstname());
+        org.junit.jupiter.api.Assertions.assertEquals("", fallback.lastname());
+
+        UserIdentityResponse nothing = AuthController.identityFrom(Map.of());
+        org.junit.jupiter.api.Assertions.assertEquals("", nothing.login());
+        org.junit.jupiter.api.Assertions.assertEquals("", nothing.email());
+        org.junit.jupiter.api.Assertions.assertEquals("", nothing.firstname());
+        org.junit.jupiter.api.Assertions.assertEquals("", nothing.lastname());
     }
 }
