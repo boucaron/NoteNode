@@ -136,8 +136,10 @@ console, and the refusal itself is an error answer. Item 18 was the open questio
 
 **Still open in this phase:** Piece B at the end of section 6 - the folder history read side with its view - which has
 not started; the browser half of the recycle bin, since its backend half is built and nothing yet shows a trash or
-offers a restore. The history chain piece is closed on your word of 2026-10-25, and the purge question is ruled - only
-soft delete, nothing physically removed for now. The rules and commands in sections 3 and 4 apply to all of it.
+offers a restore. The permissions piece, row 9 of the order in section 6, has its role-arrival half committed and
+running and its gate not built. The history chain piece is closed on your word of 2026-10-25, and the purge question is
+ruled - only soft delete, nothing physically removed for now. The rules and commands in sections 3 and 4 apply to all of
+it.
 
 **Still open in the document cleanup:** `docs/MASTER_PLAN.md` (88 KB), `docs/PHASE_RECORDS.md` (91 KB),
 `docs/P4-PLAN.md` (151 KB, every step in it is finished), `docs/HANDOFF.md` (171 KB). Same treatment: finished work
@@ -324,10 +326,29 @@ leftovers of a ruling you gave on 2026-10-25. Anything new that needs a word fro
       actually uses today, and it reads no Keycloak role at all: measured with `javap` over the jar this build resolves
       (`/c/Users/admin/.m2/repository/org/springframework/security/spring-security-oauth2-core/7.1.1/spring-security-oauth2-core-7.1.1.jar`,
       class `org.springframework.security.oauth2.core.oidc.user.OidcUserAuthority`), the authority that path grants is
-      the constant string `OIDC_USER`, read in its constructor bytecode, and no role name is read there. So a gate that
-      asks for `ROLE_DEFAULT-ROLES-NOTENODE` refuses a browser session exactly as the code stands now - the browser app
-      would answer 403 everywhere, including the screens you use to check this app by eye. Nothing was rebuilt and the
-      backend on 8085 was not restarted, whatever your word allowed, because that fork is yours to call first.
+      the constant string `OIDC_USER`, read in its constructor bytecode, and no role name is read there. A gate asking
+      for `ROLE_DEFAULT-ROLES-NOTENODE` therefore refused every browser session while that was the whole story.
+
+      The role-arrival half was then built on your word of 2026-10-25 - "check and to update the backend so the role from
+      keycloak is received" - together with the rebuild you had already allowed. The login path now reads
+      `realm_access` and `resource_access` out of the ID token with the same rule the bearer path has always used, adds
+      what it finds to the authorities the framework already grants, and adds nothing when the token names no roles. Six
+      tests pin it, including the one that pins the capitalisation trap: the authority written is
+      `ROLE_DEFAULT-ROLES-NOTENODE`, and a check asking for `ROLE_default-roles-notenode` matches nothing. The suite runs
+      green at 104 tests, 0 failures, offline, no clean. The backend was then stopped and started again on your word.
+      Read straight after the restart with the service account's token: `/notenodes/active` 970 bytes
+      `9f4bc70fca0b73d0`, `/notes/sorted` 2877 bytes, the history of the pinned note 963 bytes `3333fe863490ae5d`, the
+      folder list under the pinned node 611 bytes `24c27c4a4a2e5aec` - none of them moved. The roleless account's token
+      is still answered 200 and a request with no token at all is still answered 401, which is the measured proof that
+      this rung adds roles and refuses nothing. The gate itself is not built, and the browser half of this is not proved
+      either - a login session is something only you can create, and browser evidence is yours.
+    * What you may have to set in Keycloak for the login path to have anything to read. The new mapping takes the role
+      names from the ID token, and whether this Keycloak writes them there is a client setting I cannot see: the admin
+      role list answers 401 without credentials, so what follows names Keycloak's usual controls and is not a reading of
+      your console. The client `notenode_backend` carries role names through the built-in client scope named `roles`,
+      whose realm-roles mapper has a switch for putting the claim into the ID token as well as into the access token.
+      And the account you sign in with has to hold `default-roles-notenode`, since your ruling is that this role is what
+      grants access. Whether either is already set on your realm is not something I measured.
     * The frontend half of the refusal, your word of 2026-10-25: the SPA must answer it in some way. Read from the code
       as it stands, the SPA answers it today in two ways and neither fits a refusal. `src/api/client.ts` carries no
       interceptor at all - its own comment names a 401 handler as a later piece - so every call site handles the failed
