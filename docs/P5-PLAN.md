@@ -336,19 +336,29 @@ leftovers of a ruling you gave on 2026-10-25. Anything new that needs a word fro
       tests pin it, including the one that pins the capitalisation trap: the authority written is
       `ROLE_DEFAULT-ROLES-NOTENODE`, and a check asking for `ROLE_default-roles-notenode` matches nothing. The suite runs
       green at 104 tests, 0 failures, offline, no clean. The backend was then stopped and started again on your word.
-      Read straight after the restart with the service account's token: `/notenodes/active` 970 bytes
+      Read straight after each restart with the service account's token: `/notenodes/active` 970 bytes
       `9f4bc70fca0b73d0`, `/notes/sorted` 2877 bytes, the history of the pinned note 963 bytes `3333fe863490ae5d`, the
-      folder list under the pinned node 611 bytes `24c27c4a4a2e5aec` - none of them moved. The roleless account's token
-      is still answered 200 and a request with no token at all is still answered 401, which is the measured proof that
-      this rung adds roles and refuses nothing. The gate itself is not built, and the browser half of this is not proved
-      either - a login session is something only you can create, and browser evidence is yours.
-    * What you may have to set in Keycloak for the login path to have anything to read. The new mapping takes the role
-      names from the ID token, and whether this Keycloak writes them there is a client setting I cannot see: the admin
-      role list answers 401 without credentials, so what follows names Keycloak's usual controls and is not a reading of
-      your console. The client `notenode_backend` carries role names through the built-in client scope named `roles`,
-      whose realm-roles mapper has a switch for putting the claim into the ID token as well as into the access token.
-      And the account you sign in with has to hold `default-roles-notenode`, since your ruling is that this role is what
-      grants access. Whether either is already set on your realm is not something I measured.
+      folder list under the pinned node 611 bytes `24c27c4a4a2e5aec` - none of them moved. Read the same way on the
+      second restart, with three identities: the service account, the account you named as holding the role, and the
+      account that holds nothing - all three answered 200 with the same 970 bytes and the same hash, and a request with
+      no token at all still answered 401. That is the measured proof that these rungs add roles and refuse nothing. The
+      gate itself is not built and still waits on your word.
+    * The second source of the role names, and the measurement that chose it. `OidcUserRequest` extends
+      `OAuth2UserRequest`, so the access token Keycloak hands THIS server during the login is in hand as well as the ID
+      token - read out of `spring-security-oauth2-client-7.1.1.jar` with `javap`. And read live on this realm: a user
+      account answers a direct token request with an access token whose `realm_access.roles` names `offline_access`,
+      `uma_authorization` and `default-roles-notenode`, while that answer carries no `id_token` at all. The mapping now
+      reads both: the ID token when Keycloak writes roles into it, and the payload of the access token the login itself
+      delivered - a value that came from Keycloak's own answer to this server and not from a caller's request. What is
+      still NOT measured is what the browser login hands this server: the login grant is a different grant from the
+      direct one I can call, and only a real sign-in in the browser shows it. That reading is yours, not mine - no
+      browser work here, and browser evidence is yours by your own rule.
+    * Whether you still have to set anything in Keycloak: less than it looked. The account you sign in with must hold
+      `default-roles-notenode`, because your ruling is that this role is what grants access, and the account kept
+      roleless is the one a later refusal proof needs. A mapper that writes the role claim into the ID token is no
+      longer required for this backend to read the roles, since the access token already carries them - and I still
+      cannot see your console, because the admin role list answers 401 without credentials, so what is already set
+      there is not something I measured.
     * The frontend half of the refusal, your word of 2026-10-25: the SPA must answer it in some way. Read from the code
       as it stands, the SPA answers it today in two ways and neither fits a refusal. `src/api/client.ts` carries no
       interceptor at all - its own comment names a 401 handler as a later piece - so every call site handles the failed
