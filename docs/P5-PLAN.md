@@ -284,15 +284,17 @@ leftovers of a ruling you gave on 2026-10-25. Anything new that needs a word fro
       your word.
     * Tried on your word of 2026-10-25, with the account you made by hand, name `notenodeinvalid`: the password grant on
       client `notenode_backend` answers 400 with `invalid_grant` and the sentence "Account is not fully set up", read
-      twice with the same answer. What that measures: this client does answer the password grant - the refusal names the
-      account's state, not the client - and the account exists in realm `notenode`. What it does not measure: whether the
+      three times with the identical answer - twice at the first attempt and once on your retry - so the open required
+      action on that account was still open when the retry ran. What that measures: this client does answer the
+      password grant - the refusal names the account's state, not the client - and the account exists in realm `notenode`. What it does not measure: whether the
       password itself is right, because I sent no wrong-password probe on purpose, to keep the account out of any
       temporary lockout that failed attempts can trigger. "Account is not fully set up" is the answer this Keycloak
       gives when an account still has a required action open on it, which is the shape an account takes when an admin
       sets a password the account has not yet accepted itself. Clearing that is yours alone: the account's required
       actions in the admin console, or one sign-in in the browser. During the whole attempt nothing was written to this
       app and nothing was read from it - with no token, no request was made to port 8085, and the pinned readings were
-      not touched.
+      not touched. Three attempts is where I stopped rather than going on: failed sign-ins are what this Keycloak
+      counts, and an account locked for too many of them hides the very thing being measured.
     * Whether role changes are yours to make in the admin console or mine to make through the admin interface, which
       would need your admin credentials and is not something your rules let me do in a browser.
     * Whether a realm export file should live in `setup/` so that roles and clients can be read in a diff, and who
