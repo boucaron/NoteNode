@@ -70,13 +70,13 @@ a ceiling of 4194304 bytes, applied to new and newly changed content only. The `
 work is in hand, with the leftovers cleaned up afterwards on your word. The clashing label in two old documents is
 left.
 
-**Questions still needing your answer: 3.** Two in section 2: item 16, whether the note-table date fix gets a browser
-proof or is accepted on its unit test alone; and item 17, which saved shape pair later comparisons start from. One in
-section 6: whether the next piece of work is the history trigger chain (the change that makes a note's history row
-link to the newest previous row only) or paging (long lists coming back a page at a time instead of all at once).
+**Questions still needing your answer: 1.** Item 17 in section 2: which saved shape pair later comparisons start
+from. The other two were answered the same day and are written where they belong: item 16 of section 2 (the note-table
+date fix rests on its unit test alone, no browser proof) and the closing line of section 6 (the next piece of work is
+the history trigger chain, in the agreed order).
 
-**Still open in this phase:** those three questions, then the choice in section 6 about which piece of work is next,
-then the not-started work listed there. The rules and commands in sections 3 and 4 apply to all of it.
+**Still open in this phase:** item 17 of section 2, then the not-started work listed in section 6, starting with the
+history trigger chain. The rules and commands in sections 3 and 4 apply to all of it.
 
 **Still open in the document cleanup:** `docs/MASTER_PLAN.md` (88 KB), `docs/PHASE_RECORDS.md` (91 KB),
 `docs/P4-PLAN.md` (151 KB, every step in it is finished), `docs/HANDOFF.md` (171 KB). Same treatment: finished work
@@ -105,8 +105,8 @@ Commit with short plain-English messages. Nothing pushed, no tag moved, no ./mvn
 
 **The item numbers keep gaps on purpose.** An item that has been answered is removed, because the answer and the
 measurements that led to it live in the branch history. A piece of an answered item stays where its number stood only
-when it names something still unfixed. The numbers you see now run 3, 4a, 5, 7, 10, 11, 16, 17, and only 16 and 17
-still need a word from you.
+when it names something still unfixed. The numbers you see now run 3, 4a, 5, 7, 10, 11, 16, 17, and only 17 still
+needs a word from you.
 
 **Uploads**
 
@@ -139,10 +139,14 @@ still need a word from you.
     so the "nothing selected means a new top-level item" path can never be reached. Your ruling: do nothing now, deal
     with it in the ownership job. Related danger: if a second top-level folder ever exists, both become deletable.
 
-**Two holes that were left open deliberately (not mistakes)**
+**A limit named and left on purpose, not a mistake**
 
-16. The date fix in the note tables was closed without a positive check in the browser: the question asked for a note
-    created before 02:00 and none was ever written, so that fix rests on its unit test plus "nothing else broke".
+16. The date fix in the note tables rests on its unit test alone and gets no proof in the browser. Ruled on
+    2026-10-25. The proof would need a note created between midnight and 02:00 local time, and none was ever written,
+    so the fix stands on its test plus "nothing else broke". No job opened.
+
+**The one question that still needs your answer**
+
 17. The shape pair saved on 2026-10-25 is behind the data now: the attachment list answered 1884 bytes when it was
     taken and 2338 bytes later the same day, because you uploaded a 2640655-byte file through the browser in between.
     A comparison taken from now on has to say which pair it starts from. Take a fresh pair, or start from the saved
@@ -311,9 +315,11 @@ one was added out of order, on your own instruction).
 | 9 | **Permissions** (`P5.2`) | refuse destructive requests from users who are not allowed to make them | how roles are set up in Keycloak - this can lock YOU out, so it is asked before any code is written |
 | 10 | **Every user's own data** (`P5.1`) | an owner on every note and folder, and every request filtered by owner | the biggest change in this repo; it waits for the login work planned in the next phase, so it goes last |
 
-**One thing to ask before anything starts: which piece is next - the history trigger chain, or paging?** The agreed
-order puts the trigger chain first; the last two records both wrote "paging is next". Until you say otherwise the
-agreed order stands.
+**Which piece is next: the history trigger chain**, in the agreed order, ruled on 2026-10-25. When a note is edited,
+the history row written for that edit is to link to the newest previous row only. Fixing it means a real change to a
+database trigger - a rule the database runs by itself when a row is written - and the SQL, the database commands, is
+written into a file before any of it is run. Paging, long lists coming back a page at a time instead of all at once,
+keeps its third place in the table above.
 
 ## 7. When this phase can be called finished
 
