@@ -42,8 +42,9 @@ with hash `24c27c4a4a2e5aec` for the folder list under node `c0b38e2c-b7fb-49f9-
 **What is left of the history chain piece.** The fix, its proof, the checks and the shape-pair comparison are no
 longer left to do - only you close a piece, and this one is not closed. What is left, in order:
 
-* Item 21 in section 2, which is new and came out of the proof of this piece: what a create that carries an
-  identifier the database does not have should answer.
+* The refusal ruled today for a create whose body names an identifier the database does not have: 400 in the shared
+  error format, saying the request must not name an identifier. Nothing is built for it yet, and building it means
+  backend code, a rebuild and a restart, which needs your word.
 * Piece B at the end of section 6: reading the folder history through the application and showing it. There is no
   folder-history address in the application today, which is why the folder side of the chain can only be read out of
   the database.
@@ -100,14 +101,17 @@ a ceiling of 4194304 bytes, applied to new and newly changed content only. The `
 work is in hand, with the leftovers cleaned up afterwards on your word. The clashing label in two old documents is
 left.
 
-**Questions still needing your answer: 1.** Item 21 in section 2, which today's proof opened: what should a create
-answer when the body carries an identifier the database does not have - today it answers 500 in the old error shape,
-and what is actually happening is written in section 5. It was put to you on 2026-10-25 and is not answered, so a new
-session asks it again.
+**Questions still needing your answer in section 2: none.** Both items that were waiting there are answered. The
+questions that still have no answer are named where they bite: how the roles are set up in Keycloak, in the
+Permissions row of the table in section 6; how long trashed things stay before they are removed for good, in the
+Recycle bin row of that table; what happens to the history rows that name a folder as their parent when that folder is
+deleted, at the end of section 5; and the two decisions named in the list above - the opening lines of the history
+chain fix file, and the leftover scratch.
 
-**Still open in this phase:** item 21 in section 2, then the two pieces named at the end of section 6 -
-the history chain fix, written and applied and proven and waiting on your word to close, then the folder history read
-side with its view, which has not started. The rules and commands in sections 3 and 4 apply to all of it.
+**Still open in this phase:** the 400 refusal ruled today for a create that names an identifier the database does
+not have, with nothing built for it yet; then the two pieces named at the end of section 6 - the history chain fix,
+written and applied and proven and waiting on your word to close, then the folder history read side with its view,
+which has not started. The rules and commands in sections 3 and 4 apply to all of it.
 
 **Still open in the document cleanup:** `docs/MASTER_PLAN.md` (88 KB), `docs/PHASE_RECORDS.md` (91 KB),
 `docs/P4-PLAN.md` (151 KB, every step in it is finished), `docs/HANDOFF.md` (171 KB). Same treatment: finished work
@@ -125,7 +129,8 @@ Read docs/P5-PLAN.md, sections 0 to 3. Work on branch p5/data-api-correctness.
 First read what is listening on 8085 and the rest of the stack, before trusting any number. Start the backend only if
 8085 is silent: scripts/stack.sh start backend (Maven is always offline here). Never restart a running backend without
 my word.
-Ask me the open question - item 21 in section 2. Ask, never answer, one at a time.
+Ask me the decisions still waiting - whether the opening lines of the history chain fix file are corrected, and what
+to do with the leftover scratch. Ask, never answer, one at a time.
 No code, no build, no test run, no restart, no SQL, no browser work, no deletions until I say so.
 Write plainly and self-contained: no shorthand, no codes that need another file, terms explained where used.
 Keep finished work out of the documents - git is the record. Documents stay plain ASCII.
@@ -136,8 +141,9 @@ Commit with short plain-English messages. Nothing pushed, no tag moved, no ./mvn
 
 **The item numbers keep gaps on purpose.** An item that has been answered is removed, because the answer and the
 measurements that led to it live in the branch history. A piece of an answered item stays where its number stood only
-when it names something still unfixed. The numbers you see now run 3, 4a, 5, 7, 10, 11, 16 and 21, and 21 is the one
-that needs a word from you.
+when it names something still unfixed. The numbers you see now run 3, 4a, 5, 7, 10, 11 and 16. None of them is a
+question waiting on you: each one names something you have already ruled and left, or a limit of a proof. Anything new
+that needs a word from you gets a number in this section.
 
 **Uploads**
 
@@ -175,18 +181,6 @@ that needs a word from you.
 16. The date fix in the note tables rests on its unit test alone and gets no proof in the browser. Ruled on
     2026-10-25. The proof would need a note created between midnight and 02:00 local time, and none was ever written,
     so the fix stands on its test plus "nothing else broke". No job opened.
-
-**The questions that still need your answer**
-
-21. A create request whose body names an identifier the database does not have is refused with 500 in the old error
-    shape, and nothing is written. Measured on 2026-10-25: the same body sent twice, once carrying an identifier made
-    up by the script and answered 500 with the backend log naming "Row was already updated or deleted by another
-    transaction", and once with the identifier left null and answered 200 with a row written. The reason is written in
-    section 5. What needs your ruling is what such a create should do: refuse with 400 and the shared error shape and
-    say the request must not name an identifier; or insert the row under the identifier the caller named; or ignore an
-    identifier in a create body altogether, since the browser never sends one. This is not only a history-chain
-    matter: the recycle-bin restore and the restore-an-old-version piece in section 6 both need a way to write a row
-    back under an identifier that already has history.
 
 ## 3. Rules to keep while working here
 
@@ -351,7 +345,11 @@ proved on the real running stack.
   (`src/features/node/useNewNodeDialog.ts:76`) both send the identifier as null, and the row that gets written then
   carries the identifier the write path supplied. The same merge-instead-of-insert behaviour is why a note that was
   deleted cannot be written back with its own identifier through the application: it is refused, and the history
-  chain proof had to write that row straight into the table instead. Needs your ruling: item 21 in section 2.
+  chain proof had to write that row straight into the table instead. Ruled on 2026-10-25: such a create is refused
+  with 400 in the shared error format, saying the request must not name an identifier - nothing is built for that
+  refusal yet. The write-back path stays unfixed: the recycle-bin restore and the restore-an-old-version piece in
+  section 6 both need a way to write a row back under an identifier that already has history, and with this ruling
+  that route cannot be a create naming an identifier.
 * **A folder that any folder-history row names as its parent cannot be deleted.** `notenode_history.parent_id` is a
   foreign key to `notenode(id)` with nothing attached to it for the delete case, and every history row keeps the
   parent the folder had at the moment the row was written. Read on 2026-10-25: the root
@@ -374,12 +372,12 @@ one was added out of order, on your own instruction).
 
 | Order | Piece | What it means in plain terms | What it needs from you first |
 |---|---|---|---|
-| 1 | **History trigger chain** (called `P5.13`) | when a note is edited, the history row links to the newest previous row only | item 21 in section 2, and your word to close the piece |
+| 1 | **History trigger chain** (called `P5.13`) | when a note is edited, the history row links to the newest previous row only | your word to close the piece |
 | 2 | **Search** (`P5.5`) | stop treating `&`, `!`, `(` and `AND` typed into the search box as database operators | code and a test, then a SQL file |
 | 3 | **Paging** (`P5.10`) | long lists come back a page at a time instead of all at once | the answer changes shape, and the backend needs a restart to show it |
 | 4 | **Real verbs** (`P5.6`) | updating uses PUT and PATCH, moving a folder checks it cannot create a loop, the "all notes sorted" call is dropped or paged | the app and the backend must change together, plus a restart |
 | 5 | **No silent overwrites** (`P5.7`) | two windows editing the same note: the second save is refused instead of winning | a new column |
-| 6 | **Recycle bin** (`P5.3`) | deleting marks something inactive, with a trash view and a restore | new addresses, and one question never asked: how long before trashed things are removed for good |
+| 6 | **Recycle bin** (`P5.3`) | deleting marks something inactive, with a trash view and a restore | new addresses, a question never asked - how long before trashed things are removed for good - and a route for writing a restored row back with its own identifier |
 | 7 | **Attachments belong to notes** (`P5.11`) | a table recording which attachment belongs to which note | a new table |
 | 8 | **Restore an old version** (`P5.4`) | bring back a saved version of a note, and record who changed it | a new table, two new columns, a restart |
 | 9 | **Permissions** (`P5.2`) | refuse destructive requests from users who are not allowed to make them | how roles are set up in Keycloak - this can lock YOU out, so it is asked before any code is written |
@@ -394,7 +392,7 @@ side and a view.** It closes as two pieces, in this order.
   nothing else, ties broken by the row identifier, which the file names as arbitrary; for the first history row of an
   item the pick finds nothing and touches nothing. A mocked test cannot run a trigger, so proof means running the
   file and reading the rows afterwards, and until Piece B gives the application a folder-history address the folder
-  side can only be read out of the database. What still needs your word: item 21 in section 2, whether the
+  side can only be read out of the database. What still needs your word: whether the
   opening lines of that file are corrected (it still calls itself "STATUS: written, NOT applied", which is no longer
   what the database carries), and the word that closes the piece.
 * **Piece B - read the folder history and show it.** A new address `GET /notenodesHistory/{nodeId}`, answering a list
