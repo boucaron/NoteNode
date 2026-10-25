@@ -126,7 +126,15 @@
                 <version>13.0.0</version>
                 <executions>
                     <execution>
-                        <phase>verify</phase> 
+                        <!-- PARKED on 2026-10-25, on your word: "we should disable it in the pom for the moment".
+                             The phase is set to none, so no build lifecycle runs the scan. Nothing is deleted and
+                             no configuration is lost - put the phase back to verify and the scan runs again
+                             exactly as before. While it is parked the plan's rule still stands: never run
+                             'mvnw clean verify' without NVD_API_KEY, because the scan needs that key.
+                             Note measured today rather than assumed: this execution is bound to the verify phase,
+                             and 'spring-boot:run' stops at test-compile, so this scan was NOT the step that
+                             hung when the backend was started through scripts/stack.sh. -->
+                        <phase>none</phase>
                         <goals>
                             <goal>check</goal>
                         </goals>
