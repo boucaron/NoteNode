@@ -14,12 +14,124 @@ the branch history holds them: the dates shown in the note tables, the note-titl
 file-type limits, protecting the top of the folder tree (added out of order, on your own instruction), and the one
 standard answer for every error, which you closed on 2026-10-25. The sixth is the history chain piece - its history
 trigger fix and its create-identifier refusal - which you closed on your word of 2026-10-25; its folder-history read
-side is a separate piece that has not started. Nine have not started. The recycle bin piece has its backend half
-committed and its browser half not started.
+side is a separate piece whose server half and browser half are both committed and tested (2026-10-25) and which waits
+only for your browser reading of the folder-history dialog and your closing word. Nine have not started. The recycle bin
+piece has its backend half committed and its browser half not started.
 The section numbers keep a gap: the section that held the error-format work is removed now that the work is closed, so
 the sections run 0, 2, 3, 4, 5, 6, 7.
 
-## 0. If a session stopped here - resume point (rewritten 2026-10-25, after the identity piece was committed)
+## 0. If a session stopped here - resume point (rewritten 2026-10-25, after the folder-history piece was committed)
+
+### THE COMMIT SPLIT IS FINISHED AND THE BROWSER HALF IS COMMITTED (written 2026-10-25, by the session that finished
+### the split)
+
+**The text further down this section that says the folder-history read side has its live proof and its browser half
+unwritten is out of date from here on: the split went in as three commits and the browser half is in the branch. Read
+this block instead.**
+
+**The three commits, in the order the previous session wrote them.** Git holds what each one contains; every number
+below was read off a check run on the tree it names, none of it carried over from a note.
+
+1. `1aabd1f` - the refactor, no behaviour change. Three moves: the menu model array out of `src/features/ui/useMenu.ts`
+   into `src/features/ui/menuGroups.ts` (that file measured 269 lines against the 250 budget for a source file), the
+   composition's unsaved-changes guard and its two notes-table paths out of `src/features/browse/useBrowseComposition.ts`
+   into `src/features/browse/useBrowseRowWiring.ts` (the composition sat at exactly 250 lines with zero headroom), and
+   the History dialog's own detailed date formatter out of `src/features/history/HistoryDialog.vue` into
+   `src/features/history/formatHistoryDate.ts`. The commit's tree was BUILT, as this section required, because the menu
+   array as written already held the `History` entry and an entry is behaviour: `menuGroups.ts` carrying exactly the 20
+   entries the shipped array held, `useMenu.ts` with no `nodeHistory` member and its numbers still 20 entries and 19
+   caller thunks, `useBrowseComposition.ts` at 19 thunks with the 12 names it destructures from the dialog half
+   unchanged, `HistoryDialog.vue` importing `formatDetailDate` and mounting nothing new, and `useHistory.ts`,
+   `useBrowseDialogViews.ts`, `browseDialogModels.ts`, `BrowseOtherDialogs.vue`, `src/api/endpoints/nodeService.ts`,
+   `src/models/NodeHistory.ts`, `FolderHistoryPane.vue` and `useFolderHistoryPanel.ts` at their committed content or
+   absent. `src/components/BrowseDialogs.test.ts` and `src/features/ui/useMenu.test.ts` stayed at their committed
+   content, which is where they already were. The named fallback - the menu-array move travelling with the browser half
+   instead - was NOT needed. Measured on that tree: `npm run typecheck` 0, `npm run lint` 0, `npm run build` 0,
+   `npm run format:check` 0, `npm test` 0 (33 test files, 597 tests, 0 failed); the client sweep measured 74 files; the
+   composition measured 249 lines (1 line of headroom) and its pair 210 (40 lines), and both budget pins were re-taken
+   from those measurements rather than guessed; `find dist -type f | sort | xargs sha256sum | sha256sum` =
+   4bca6f479423931db21621fe28538f5c1ad568df534881f6ba85c3bfaf1d983a, read from `frontend/notenode-app`.
+2. `d70331b` - the browser half. The finished files were restored from `/c/msys64/tmp/pi_fh_wt/` (23 files, and each one
+   compared byte for byte against its copy after the restore) and the five checks were run again on that tree, each exit
+   read directly with no pipe: typecheck 0, lint 0, build 0, format:check 0, test 0 (33 test files, 618 tests, 0
+   failed); the build hash came back
+   `c4f834ed81c41488bede25bb50defc69ddadbfd0adb054e5937e481661a2cf81` and `sha256sum -c` on the list written in that
+   same folder answered exit 0. The backend suite was run on the same tree - offline, no clean, no rebuild, no restart,
+   `JAVA_HOME` pointing at the Adoptium jdk 17 - and answered `./mvnw -o test` exit 0 with 125 tests and 0 failures. No
+   backend file was changed by any of this work, and the process on 8085 (pid 32556) was not touched.
+3. This plan text, as its own commit.
+
+**What was NOT rebuilt, restarted or re-proved here, because it is committed and proven:** `520f87b` (the server half -
+`GET /notenodesHistory/{nodeId}` and the four files behind it, seven new tests), `d232b06`, `a6f3dfb` (the shape pair and
+the smoke pair), the rebuild and the restart that put the new address on the running stack, and the live proof of that
+address. The pair the next comparison starts from stays `docs/baseline/auth-shapes-20261025-p5.24folderhist.txt` with
+`docs/baseline/smoke-20261025-p5.24folderhist-anonymous.txt`, and neither probe list gained the new address - that was
+the answer given for both lists, and only you can overturn it. Port 8080 (pid 13020, foreign) was never touched.
+
+ONE THOSE READINGS LEAVES OUT OF git, and it is named rather than quietly dropped: the numbers of that live proof - the
+status, the byte count and the row count the new address answered for a folder that has rows, for the read-only root, for
+an identifier that names no folder, for a path that is not an identifier, and with no token - were written only in the
+plan block of the session that took them and in its scratch answers (`/c/msys64/tmp/pi_fh_live_ANON.json`,
+`pi_fh_live_FOLDER_ROWS.json`, `pi_fh_live_NO_ROWS_ZERO.json`, `pi_fh_live_NOT_AN_ID.json`, `pi_fh_live_ROOT.json`,
+`pi_fh_nohist.txt`, `pi_fh_folders.txt`). This document does not repeat finished measurements, and no tracked file holds
+those bodies. If you want them in the record, say so before the scratch is cleared.
+
+**What is left of this phase, in order - and every item of it is yours to say, not mine to do:**
+
+1. **THE TWO BROWSER READINGS.** The About dialog's `User:` line, after a fresh sign-in (the identity piece). And the
+   folder-history dialog, which now exists: pick a folder in the tree, take the `Node` group's `History` entry, and say
+   what the five columns and the plain-text pane show - or decline the reading. A fresh sign-in is needed for both: the
+   restart that deployed the new address died with the session cookie.
+2. **THE CLOSING WORDS.** The identity piece, the folder-history piece (Piece B at the end of section 6), the logout
+   affordance, the permissions row of section 6, the recycle bin, and any problem in section 5 that you mean to close.
+3. **REMOVING THE ANSWERED ITEMS from section 2** - item 19 and now item 20 - the way that section's own rule
+   describes. Item 20 was answered by your ruling, option (1), and its text is corrected below rather than deleted.
+4. **THE NEXT PIECE TO BUILD**, which needs your word before any new backend code, any rebuild and any restart: the
+   browser half of the recycle bin, whose backend half is committed while nothing yet shows a trash or offers a restore.
+   Nothing of Piece B needs new backend code or a restart - only the two readings and your word.
+5. **THE SCRATCH**, named below, cleared only on your word.
+
+**Scratch: named, and the live token is gone.** `/c/msys64/tmp/pi_fh_token`, which held a live login token, is deleted
+by this session (`rm`, exit 0), the way earlier sessions deleted their own token files. What is left of this line of
+work's scratch is 67 entries, named here in full so nothing has to be rediscovered:
+
+- 35 entries from the two sessions that wrote the server half and the browser half: `pi_fh_backend_test.txt`,
+  `pi_fh_backend_test2.txt`, `pi_fh_build1.txt`, `pi_fh_counts.txt`, `pi_fh_dist_check.txt`, `pi_fh_dist_list.txt`,
+  `pi_fh_folders.txt`, `pi_fh_format1.txt`, `pi_fh_format2.txt`, `pi_fh_lint1.txt`, `pi_fh_live_ANON.json`,
+  `pi_fh_live_FOLDER_ROWS.json`, `pi_fh_live_NO_ROWS_ZERO.json`, `pi_fh_live_NOT_AN_ID.json`, `pi_fh_live_ROOT.json`,
+  `pi_fh_msg1.txt`, `pi_fh_newblock.md`, `pi_fh_newblock.txt`, `pi_fh_nohist.txt`, `pi_fh_rebuild.txt`,
+  `pi_fh_runsql.sh`, `pi_fh_shape_diff.txt`, `pi_fh_shapes_run.txt`, `pi_fh_smoke_diff.txt`, `pi_fh_smoke_run.txt`,
+  `pi_fh_test1.txt` to `pi_fh_test3.txt`, `pi_fh_typecheck1.txt` to `pi_fh_typecheck6.txt`, and the folder `pi_fh_wt/`
+  (492 KB, 24 files, the working-tree backup this split restored from). **One number in the previous block was wrong:
+  it named 30 entries and named `pi_fh_newblock.md` but not `pi_fh_newblock.txt`, and its own list actually adds to 35,
+  which is what the folder held.**
+- 32 entries this session made: the backup folder `/c/msys64/tmp/pi_fh_pre_split/` (452 KB, 22 files - the working tree
+  as this session found it, copied before any file was restored), the three commit-message drafts `pi_fh_c1_msg.txt`,
+  `pi_fh_c2_msg.txt` and `pi_fh_c3_msg.txt`, the check outputs `pi_fh_c1_typecheck.txt`, `pi_fh_c1_typecheck2.txt`, `pi_fh_c1_lint.txt`,
+  `pi_fh_c1_lint2.txt`, `pi_fh_c1_format.txt`, `pi_fh_c1_format2.txt`, `pi_fh_c1_test1.txt`, `pi_fh_c1_test2.txt`,
+  `pi_fh_c1_test3.txt`, `pi_fh_c1_build.txt`, `pi_fh_c1_build2.txt`, `pi_fh_c1_dist_list.txt`,
+  `pi_fh_c1_dist_check.txt`, `pi_fh_c2_typecheck.txt`, `pi_fh_c2_lint.txt`, `pi_fh_c2_build.txt`, `pi_fh_c2_format.txt`,
+  `pi_fh_c2_test.txt`, `pi_fh_c2_backend_test.txt`, `pi_fh_c2_dist_list.txt`, `pi_fh_c2_dist_check.txt`, the new text of
+  this section written before it went in (`pi_fh_c3_planblock.txt`), the file the plan was rebuilt from around it
+  (`pi_fh_c3_plan_assembled.md`) and the diff of this document read back to check the rewrite (`pi_fh_c3_plan_diff.txt`),
+  and four reading aids: `pi_fh_diff1.txt` and
+  `pi_fh_diff2.txt` and `pi_fh_diff3.txt` (the diffs of the working tree as found, read to work out which hunk belongs
+  to which commit) and `pi_fh_useMenu_HEAD.ts` (the committed copy of `useMenu.ts`, read to rebuild the 20-entry
+  contract).
+
+Nothing outside `pi_fh_*` was touched by this session, and nothing it did not create was deleted: the four reading aids
+it first wrote under `pn_` names were renamed into the `pi_fh_` family, along with the one duplicate of them it had
+made, so that one name prefix holds all of it.
+
+**Rules that bound the next session, restated so nobody re-looks them up:** never touch port 8080 (a foreign Python
+server; this app's backend is 8085, and none of these commits needs it restarted); no installs, no tags, no pushing, no
+browser work, no `./mvnw clean`, no deleting anything this work did not create; `git status --porcelain` read before
+every commit so each commit carries exactly what it is meant to carry; commit messages short, plain English, written to
+a scratch file with the first line checked; documents plain ASCII; finished work stays out of the documents - git is the
+record.
+
+### The older resume point, kept for the pieces it still speaks about
+
 
 **Read the running stack before trusting any number written anywhere in this file.** `scripts/stack.sh status`
 answers one line per part with its process id, and says plainly that port 8080 belongs to a foreign process - never
@@ -114,43 +226,28 @@ while its reader is pinned in `src/api/client.test.ts` and its writer in `src/ro
 inside the probe lists, that is a harness change of its own commit: the commit that makes it re-takes both pairs, and
 every comparison after it starts from those.
 
-**THE FOLDER-HISTORY READ SIDE IS OPENED, on your word of 2026-10-25 ("let's do the folder-history read side"), and its
-SERVER HALF IS COMMITTED AND TESTED (commit 520f87b). Git holds what was built; what is left is named here in order.**
-The server half is four new files that are the twin of the four the note side already has - the saved row, the read
-query, the service, the address - answering `GET /notenodesHistory/{nodeId}` with every saved state of one folder,
-newest first, each row carrying its own identifier, the folder the row is about, its name, its parent, its date, its
-active flag, the operation that wrote it and the link naming the state that replaced it (spelled `versionId`, the
-column's own name and the name the note answer already uses; renaming it is one word from you). A folder with no history
-row answers an empty list at 200. A path that is not an identifier answers 400 in this app's one error shape. Seven new
-tests, backend suite 125 tests, no failures, offline, no clean. THE ONE THING THE MOCKED TESTS CANNOT PROVE WAS PROVEN
-ANOTHER WAY AND IS ALREADY IN HAND: the query text itself was run against the live database and printed one scratch
-folder's three rows newest-first (16:40:08.446463, then 16:39:49.130526, then 16:39:49.034872), and the same reading
-found NO timestamp ties today - the tie-break by row identifier is a guard for a case today's data does not have. That
-reading also fixed the direction of the link, which this writing had first written backwards: the NEWEST row carries no
-link and every older row names the row that replaced it.
+**THE FOLDER-HISTORY READ SIDE IS COMMITTED AT BOTH ENDS.** Your word of 2026-10-25 ("let's do the folder-history read
+side") opened it, your ruling answered what the reused dialog shows for a folder (option (1) of item 20 in section 2),
+and the rebuild and the restart that put the new address on the running stack were given ("You can always rebuild and
+restart the stack") and taken. Git holds what was built, what was proven live, what the pair comparison answered and
+what the checks measured: `git log --oneline 520f87b~1..HEAD`. What is left of this piece is two things, and both are
+yours: THE BROWSER READING of the folder-history dialog - section 0 names the two clicks that reach it - and YOUR
+CLOSING WORD for the piece.
 
-WHAT IS LEFT OF THIS PIECE, in order, none of it started:
-1. THE REBUILD AND THE RESTART, which are yours to give and have not been given for this piece. Until the backend is
-   rebuilt and restarted the new address is not served at all: measured today on the running stack it answers 404 "No
-   static resource", and an anonymous request answers 401 like every other address. Say the word, announced before it is
-   taken, and a logged-in session cookie dies with it.
-2. THE LIVE PROOF OF THE NEW ADDRESS after that restart: the address with the harness identity's token, the same address
-   with no token, a folder that has rows and a folder that has none, and a fresh shape pair and smoke pair compared with
-   `git diff --no-index` against the pair this section names (`docs/baseline/auth-shapes-20261025-p5.23identity.txt` and
-   `docs/baseline/smoke-20261025-p5.23identity-anonymous.txt`), every difference explained as the code changing it or the
-   data changing it, and the new pair recorded as the one the next comparison starts from. Whether the new address joins
-   the two probe lists is the same decision the identity address met today and it was NOT added there: adding an address
-   changes the harness, and pairs are only comparable with the same harness. Say whether you want it in, for both.
-3. THE BROWSER HALF, which waits on item 20 of section 2 - what the reused history dialog shows for a folder, since a
-   folder has no content to preview. Nothing of that half is written yet.
-4. YOUR CLOSING WORD for the piece, which only you give.
+ONE DECISION ON THIS PIECE was answered by a session rather than by you and stays open until you say otherwise: the new
+address is in NEITHER probe list (`scripts/shapes.sh` PATHS, `scripts/smoke.sh` ENTRIES), for the recorded reason that
+adding an address changes the harness and pairs are only comparable under the same harness. Putting it in is a harness
+commit of its own that re-takes both pairs.
 
-**A second decision this piece will meet and does not need from you yet, recorded so it is not rediscovered:** the
-composition file `src/features/browse/useBrowseComposition.ts` sits at exactly 250 lines with zero headroom, pinned at
-that number in two test files, and `src/features/browse/useBrowseDialogViews.ts` is pinned with exactly 40 lines of room
-left in two test files. A new menu entry and a new dialog opening cannot be added to the first file without making one
-of them smaller - the rule being that a file over the budget gets split, never excused. The menu file carries 20 entries
-and its own test pins 20; a folder-history entry makes it 21 and those pins move with it.
+**The line budgets this piece had to meet, recorded with the numbers they measured.** Before the moves,
+`src/features/browse/useBrowseComposition.ts` sat at exactly 250 lines with zero headroom - pinned at that number in two
+test files that measure each other - and `src/features/browse/useBrowseDialogViews.ts` had 40 lines of room; in
+`src/features/ui/useMenu.ts` the menu array rode inline, making that file 269 lines, over the 250 budget for a source
+file. Nothing was excused: three files were split, and section 0 names the commits that did it. After them the
+composition measures 249 lines (1 line of headroom) and its pair 224 (26 lines), `useMenu.ts` measures 81 and
+`menuGroups.ts` 226, `useBrowseRowWiring.ts` 58 and `formatHistoryDate.ts` 45, and `src/features/ui/useMenu.test.ts`
+pins 21 entries where it pinned 20. The rule those splits answered is unchanged for the next file that needs room: a
+file over budget gets split, never excused.
 
 **A saved date that was wrong, corrected against the clock.** The uncommitted note left at the break - and the two
 code comments and the older test comment that copied it - dated your logout word 2026-10-26. This machine's clock reads
@@ -160,21 +257,21 @@ is stamped 2026-10-25, so the label was a day ahead. It is corrected here and in
 said: a message is never rewritten.
 
 **What a session that stops here does next, in order.**
-1. Take, or decline, the browser reading the identity piece needs - what the About dialog says about you after the
-   restart it needed and a fresh sign-in. It is yours, never mine, and the piece stays open until you say so.
-2. Give, or withhold, the closing word for the identity piece. Everything else about it is in the branch history.
+1. Take, or decline, the two browser readings. What the About dialog says about you after a fresh sign-in, and what the
+   folder-history dialog shows for a folder you have picked. Both are yours, never mine, and each piece stays open until
+   you say so.
+2. Give, or withhold, the closing words: the identity piece, the folder-history piece, the logout affordance,
+   the permissions row of section 6, the recycle bin, any problem in section 5 you mean to close.
 3. Ask nothing already answered: the guard bounce ("(a)"), the first lever when a role rule turns out wrong (a role grant
    or removal in the Keycloak admin console), the shape and smoke scripts (nothing built for their protection, "Yes
    simplicity don't worry about it"), the realm export file under `setup/` (SKIPPED for now), the history chain piece
-   (closed), item 18 (only soft delete), and the role, the 403, the sentence and the dialog shape (ruled). What is still
-   yours to SAY is a closing word - the logout affordance, the permissions row of section 6, the recycle bin, any problem
-   in section 5 - and which piece to open next, because Piece B and the browser half of the recycle bin each need new
-   backend code, a rebuild and a restart.
+   (closed), item 18 (only soft delete), item 20 (option (1)), the role, the 403, the sentence and the dialog shape
+   (ruled), and the rebuild and restart the folder-history address needed (given and taken).
 4. Nothing waits on the live proof of the permission refusal: you read the 403 with the account that holds nothing,
    you read the login that works with the account that holds the role, you wrote out the body, the backend's own log
    names the same two refusals, and the four pinned readings were re-taken after the restart and did not move.
-5. The next piece to build needs your word before any new backend code, rebuild or restart: Piece B at the end of
-   section 6 (reading the folder history and showing it) or the browser half of the recycle bin.
+5. The next piece to build needs your word before any new backend code, rebuild or restart: the browser half of the
+   recycle bin. Piece B needs no new backend code, no rebuild and no restart - only the two readings and your word.
 
 
 **Scratch: cleaned on your word, 2026-10-25.** This work's hand-made scratch is gone: 103 entries out of
@@ -275,12 +372,13 @@ of 2026-10-25: the guard bounce ("(a)"), the first lever when a role rule turns 
 grant or removal"), the shape and smoke scripts ("Yes simplicity don't worry about it" - nothing built for their
 protection), the sentence, the number, the dialog shape, and the realm export file under `setup/` SKIPPED for now and
 staying named. Item 18 was the open question before it and you answered it on 2026-10-25: only soft delete, nothing
-physically removed for now. Removing item 19 from section 2, the way that section's own rule describes, is yours to
-call, not mine to do.
+physically removed for now. Item 20 is answered too, on your ruling of 2026-10-25: option (1). Removing item 19 and item
+20 from section 2, the way that section's own rule describes, is yours to call, not mine to do.
 
 **Still open in this phase:** the browser half of the identity piece, which is your reading of the About dialog after a
-fresh sign-in plus your closing word; Piece B at the end of section 6 - the folder history read side with its view - which has
-not started; the browser half of the recycle bin, since its backend half is built and nothing yet shows a trash or
+fresh sign-in plus your closing word; Piece B at the end of section 6 - the folder history read side with its view -
+committed at both ends and waiting only for your browser reading of that dialog and your closing word; the browser half
+of the recycle bin, since its backend half is built and nothing yet shows a trash or
 offers a restore. The permissions piece, row 9 of the order in section 6, is committed and running end to end - its
 role-arrival half, its gate, its frontend refusal dialog and the guard ruling that replaced the bounce; what is left of
 it is the realm export file under `setup/` you skipped for now, and the closing word only you give - every question
@@ -302,27 +400,19 @@ done and tested is described in a working document: git is the record, the docum
 
 ```
 Read docs/P5-PLAN.md, sections 0 to 3. Work on branch p5/data-api-correctness.
-The folder-history read side is opened and its server half is committed and tested, so nothing of that half is yours to
-rebuild. Ask me first, and build nothing until both are answered: (a) the rebuild and restart word for the new address,
-and (b) which of the three options in item 20 of section 2 fills the reused history dialog for a folder - (1), (2) or (3).
-Then, in that order: take the restart with the word given and announced before it; prove the new address live (the
-harness identity's token, the same address with no token, a folder that has history rows and a folder that has none, and
-the refusal for a path that is not an identifier); take a fresh shape pair and a fresh smoke pair and compare each with
-git diff --no-index against docs/baseline/auth-shapes-20261025-p5.23identity.txt and
-docs/baseline/smoke-20261025-p5.23identity-anonymous.txt, explaining every difference as the code changing it or the data
-changing it, and record the new pair as the one the next comparison starts from; say whether the new address joins the
-two probe lists, for both lists. Then write the browser half the way item 20 was answered: the folder-history call in
-src/api/endpoints/nodeService.ts, the folder interface in src/models/NodeHistory.ts, the reused
-src/features/history/HistoryDialog.vue, the folder menu entry, nothing selected means nothing opens - and honour the
-line budgets section 0 names by splitting a file, never by excusing one.
-Run the backend suite offline with no clean, and the five frontend checks, each exit read directly, no pipes. Read what
-is listening on 8085 and the rest of the stack before trusting any number, and never touch port 8080. Ask nothing already
-answered: /auth/user is not in the two probe lists and the reason is recorded, item 19 is answered or skipped in every
-part, item 18 is answered, the chain-holding half of the history line is closed, the logout affordance is committed and
-you have read it, the identity piece is committed and proven live, and the role, the 403, the sentence and the dialog
-shape are ruled. What is still mine to say is a closing word - the identity piece, the folder-history piece, the logout
-affordance, the permissions row, the recycle bin, any problem in section 5 - plus the two browser readings: the About
-dialog, and the folder-history dialog once it exists.
+The folder-history read side is committed at both ends - server half, live proof, shape pair, browser half - so nothing
+of that piece is yours to build, rebuild or restart, and nothing of it needs the backend on 8085 touched.
+Nothing is left to code in this phase except the browser half of the recycle bin, and that needs my word before any new
+backend code, any rebuild and any restart: ask me first and build nothing until it is answered. Run the backend suite
+offline with no clean, and the five frontend checks, each exit read directly, no pipes. Read what is listening on 8085
+and the rest of the stack before trusting any number, and never touch port 8080. Ask nothing already answered: /auth/user
+is not in the two probe lists and the reason is recorded, and the same answer was given for the folder-history address;
+item 19 is answered or skipped in every part; item 18 is answered, only soft delete; item 20 is answered, option (1);
+the chain-holding half of the history line is closed; the logout affordance is committed and you have read it; the
+identity piece is committed and proven live; the folder-history address is committed, deployed and proven live; and the
+role, the 403, the sentence and the dialog shape are ruled. What is still mine to say is a closing word - the identity
+piece, the folder-history piece, the logout affordance, the permissions row, the recycle bin, any problem in section 5 -
+plus the two browser readings: the About dialog, and the folder-history dialog, both needing a fresh sign-in.
 No deletions of what you did not create, no installs, no tags, no pushing, no browser work, no ./mvnw clean.
 Commit with short plain-English messages written to a scratch file first, its first line checked. Keep finished work out
 of the documents - git is the record. Documents stay plain ASCII.
@@ -332,10 +422,12 @@ of the documents - git is the record. Documents stay plain ASCII.
 
 **The item numbers keep gaps on purpose.** An item that has been answered is removed, because the answer and the
 measurements that led to it live in the branch history. A piece of an answered item stays where its number stood only
-when it names something still unfixed. The numbers you see now run 3, 4a, 5, 7, 10, 11, 16, 18 and 19. Every one of them
-names something you have already ruled and left, or a limit of a proof; 18 keeps its number only because it names the
-leftovers of a ruling you gave on 2026-10-25, and 19 keeps its number only because it names the realm export file under
-`setup/` that you skipped for now - every question 19 asked has an answer or a skip in your words. Anything new that
+when it names something still unfixed. The numbers you see now run 3, 4a, 5, 7, 10, 11, 16, 18, 19 and 20. Every one of
+them names something you have already ruled and left, or a limit of a proof, or an answered question that is not yet
+closed; 18 keeps its number only because it names the leftovers of a ruling you gave on 2026-10-25, 19 keeps its number
+only because it names the realm export file under `setup/` that you skipped for now - every question 19 asked has an
+answer or a skip in your words - and 20 keeps its number only because your reading of the folder-history dialog has not
+been taken and the piece is not closed. Anything new that
 needs a word from you gets a number in this section.
 
 **Uploads**
@@ -535,27 +627,23 @@ needs a word from you gets a number in this section.
 
 **The folder history in the browser: what the reused dialog shows for a folder**
 
-20. Needs your answer before the browser half of the folder-history piece is written. The ruling you gave is that the
-    existing history dialog is reused rather than a second dialog built, that it opens from the folder menu, one folder
-    per dialog, and nothing selected means nothing opens. What the ruling does not say is what the dialog SHOWS, and the
-    reason it matters is that the note dialog's right-hand pane exists to preview the saved text of a note version, and a
-    folder has no text. Measured from the code today: `src/features/history/HistoryDialog.vue` (238 lines) renders a left
-    pane that is a `q-table` with exactly ONE column, "Created At", single selection, and a right pane that is a markdown
-    preview editor built by `src/features/history/useHistoryPreview.ts`; `src/features/history/useHistoryPanel.ts` (211
-    lines) owns the rows, that one column, the selection, the request and the network-error copy. The folder rows the new
-    address answers carry no text at all: name, parent, date, active flag, operation and the link. Three ways to reuse
-    that dialog, and the choice is yours, not mine:
-    * (1) The left table gains the folder's own columns (name, operation, active flag, parent) beside the date, and the
-      right pane shows the selected row's stored values as plain text. No preview editor is built for a folder.
-    * (2) No right pane at all: the table takes the whole width with every folder column in it, and the preview editor is
-      neither built nor mounted while the dialog is showing a folder.
-    * (3) The preview editor is kept and fed a plain-text summary of the selected row (name, parent, active, operation).
-    What the choice costs, measured so it is not a guess: (1) and (3) both touch the preview owner and the dialog's
-    watcher that builds the preview when the dialog opens; (2) is the only one that leaves the preview owner untouched.
-    All three touch `src/api/endpoints/nodeService.ts` (40 lines, room free), `src/models/NodeHistory.ts` (26 lines, the
-    file named for folder history that today holds only the note interface), the dialog renderer, the dialog model view,
-    `src/features/ui/useMenu.ts` (its test pins 20 entries today; one entry makes 21) and the two wiring files whose line
-    budgets section 0 names.
+20. ANSWERED, on your ruling of 2026-10-25: option (1) - the left table gains the folder's own columns (name,
+    operation, active flag, parent) beside the date and the right pane shows the selected row's stored values as plain
+    text, with no preview editor built or mounted for a folder. The browser half is written, tested and committed to that
+    ruling, so what is left of this item is yours: your reading of that dialog in the browser, and removing the item from
+    this section the way the section's own rule describes - yours to call, not mine to do. The numbers this item carried
+    as "today" are re-taken here on the committed tree, so that none of them is read as a measurement of the code as it
+    stood before the piece: `src/features/history/HistoryDialog.vue` measures 249 lines and mounts ONE of two bodies -
+    the note table with its preview editor, or `src/features/history/FolderHistoryPane.vue` (152 lines) with its
+    plain-text pane - and the note side's rows, its one column, its selection, its request and its network-error copy are
+    still `src/features/history/useHistoryPanel.ts`'s (211 lines, untouched by this piece), while the folder side has its
+    own owner, `src/features/history/useFolderHistoryPanel.ts` (237 lines). `src/models/NodeHistory.ts` measures 45 lines
+    and holds both row interfaces, not 26 lines holding only the note one; `src/api/endpoints/nodeService.ts` measures 65
+    lines; `src/features/ui/useMenu.ts` measures 81 lines and its own test pins 21 menu entries, not 20; and the wiring
+    files whose budgets section 0 names are `src/features/browse/useBrowseRowWiring.ts` (58 lines) and
+    `src/features/browse/useBrowseComposition.ts` (249 lines, one line of headroom). One measurement written here before
+    the answer - that options (1) and (3) would touch `src/features/history/useHistoryPreview.ts` - turned out wrong in
+    the harmless direction: that file needed no change at all.
 
 ## 3. Rules to keep while working here
 
@@ -763,7 +851,7 @@ one was added out of order, on your own instruction).
 
 | Order | Piece | What it means in plain terms | What it needs from you first |
 |---|---|---|---|
-| 1 | **History trigger chain** (called `P5.13`) | when a note is edited, the history row links to the newest previous row only | its chain-holding half CLOSED on your word of 2026-10-25; Piece B below OPENED on your word of 2026-10-25, its server half committed and tested, its live proof waiting on a rebuild and a restart that are yours to give, and its browser half waiting on item 20 |
+| 1 | **History trigger chain** (called `P5.13`) | when a note is edited, the history row links to the newest previous row only | its chain-holding half CLOSED on your word of 2026-10-25; Piece B below OPENED on your word of 2026-10-25 and committed at both ends - server half, live proof, shape pair and browser half - so what it needs from you now is your browser reading of the folder-history dialog and your closing word, nothing else |
 | 2 | **Search** (`P5.5`) | stop treating `&`, `!`, `(` and `AND` typed into the search box as database operators | code and a test, then a SQL file |
 | 3 | **Paging** (`P5.10`) | long lists come back a page at a time instead of all at once | the answer changes shape, and the backend needs a restart to show it |
 | 4 | **Real verbs** (`P5.6`) | updating uses PUT and PATCH, moving a folder checks it cannot create a loop, the "all notes sorted" call is dropped or paged | the app and the backend must change together, plus a restart |
@@ -783,21 +871,20 @@ side and a view.** It closes as two pieces, in this order.
   table and on the folder table. Each follow-up update picks the unchained history row with the newest date and
   nothing else, ties broken by the row identifier, which the file names as arbitrary; for the first history row of an
   item the pick finds nothing and touches nothing. A mocked test cannot run a trigger, so proof means running the
-  file and reading the rows afterwards, and until Piece B gives the application a folder-history address the folder
-  side can only be read out of the database. CLOSED on your word of 2026-10-25 - the refusal of a create that names an
+  file and reading the rows afterwards, and until Piece B gave the application a folder-history address the folder side
+could only be read out of the database. CLOSED on your word of 2026-10-25 - the refusal of a create that names an
   identifier the database does not have belongs to this same piece and was proven live before the close.
 * **Piece B - read the folder history and show it.** A new address `GET /notenodesHistory/{nodeId}`, answering a list
   newest first with id, node id, name, parent id, date, active flag, operation and link: the folder twin of the note
   history address, an unknown id answering an empty list as the note history address does, failures in the one shared
-  error format. New back-end code means a rebuild and a restart before it shows, which needs your word, then a re-taken
-  shape pair. On the browser side: a folder-history call in the node service, and the existing history dialog reused
+  error format. On the browser side: a folder-history call in the node service, and the existing history dialog reused
   rather than a second dialog built, opened from the folder menu, one folder per dialog, nothing selected means nothing
-  opens. `src/models/NodeHistory.ts` is named for folder history but holds the note history interface today, so a
-  folder-history interface is added to it. The date text keeps the ruling already written in section 3.
-  STATUS today, on your word of 2026-10-25 opening the piece: the address and the four server files behind it are
-  committed and tested (commit 520f87b, seven new tests, suite 125 tests green offline with no clean) and are NOT
-  served yet - a rebuild and a restart, which are yours to give, come first. What is unwritten is the browser half,
-  and it waits on item 20 of section 2. Section 0 names the order the rest of this piece goes in.
+  opens. `src/models/NodeHistory.ts` is named for folder history and holds both interfaces now. The date text keeps the
+  ruling already written in section 3.
+  STATUS today: both halves are committed and tested, the address is served by the running backend, and its live proof
+  and its shape pair are in the branch - git holds what was built and every number that was read, and section 0 names the
+  commits. What is left of this piece is your reading of the folder-history dialog in the browser and your closing word.
+  Option (1) of item 20 of section 2, your ruling, is what the dialog was built to.
 
 ## 7. When this phase can be called finished
 
