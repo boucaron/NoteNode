@@ -2,6 +2,7 @@ package com.notenode.backend.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -19,6 +20,7 @@ import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
 
+import com.notenode.backend.exception.StorageFailureException;
 import com.notenode.backend.exception.TreeHasNoRootException;
 import com.notenode.backend.model.Note;
 import com.notenode.backend.model.NoteNode;
@@ -188,12 +190,30 @@ class NoteServiceTest {
         verify(notes, never()).deleteById(NOTE_ID);
     }
 
-    /** SHIPPED SHAPE PIN, owed to P5.9: the same swallow on the delete path. */
+    /**
+     * RE-POINTED at P5.9 commit C4, name included (was deleteNoteByIdSwallowsAFailureAndReportsFalse, which pinned the
+     * swallow itself: a repository failure became {@code false}, and the controller turned that {@code false} into 404
+     * "Note with ID ... not found." for a row the database HAS). That pin was owed to P5.9 by this file's own header since
+     * 11b8532 and it is re-pointed here rather than deleted.
+     *
+     * WHAT IS STILL PINNED GREEN AND UNTOUCHED, because C4 does not change it: the honest half. The row test above
+     * (deleteNoteByIdReportsFalseWhenTheRowIsMissing) still answers false for a row that is genuinely absent - a false now
+     * means ONE thing instead of two, which is the whole point of the commit.
+     *
+     * WHAT THIS PIN DOES NOT DECIDE: the rename swallow (renameNoteTitleSwallowsARepositoryFailureAndReturnsNull, still
+     * green, still a lie about the same shape) is NOT one of the three paths the user ruled in logs/p5_f627 item 3 and is
+     * named as left undone, not fixed on the way.
+     */
     @Test
-    void deleteNoteByIdSwallowsAFailureAndReportsFalse() {
+    void deleteNoteByIdLetsARepositoryFailureEscapeInsteadOfReportingFalse() {
         when(notes.findById(NOTE_ID)).thenThrow(new IllegalStateException("repository said no"));
 
-        assertFalse(service.deleteNoteById(NOTE_ID));
+        StorageFailureException thrown = assertThrows(StorageFailureException.class,
+                () -> service.deleteNoteById(NOTE_ID));
+        // The cause is kept and the sentence is the one the service already wrote to the server log - C4 changes WHO is
+        // told, not WHAT is said.
+        assertTrue(thrown.getMessage().contains("repository said no"));
+        assertInstanceOf(IllegalStateException.class, thrown.getCause());
     }
 
     @Test

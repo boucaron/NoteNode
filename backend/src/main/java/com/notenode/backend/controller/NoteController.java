@@ -159,6 +159,20 @@ public class NoteController {
     }
 
 
+    /**
+     * P5.9 commit C4 - THE 404 ON THIS PATH IS NOW HONEST, AND IT IS THROWN RATHER THAN WRITTEN.
+     *
+     * ~~LEFT EXACTLY AS IT IS by C2, on purpose and named: this 404 says "not found" about a row the database may well
+     * have - NoteService.deleteNoteById swallows the false at :146 and :154 - and that is the lying 404 C4 fixes in its own
+     * commit. Only the 400 half of this path moves in C2.~~ **BEHIND THE FACTS at commit C4 and MARKED here, not retyped
+     * (G40 / G50): C4 is that commit. The service no longer converts a storage failure into a false (it throws
+     * StorageFailureException, which ApiProblemAdvice answers as 500 - a failure is no longer reported as absence), so the
+     * false this method still turns into 404 now means ONE thing: the row is absent. The sentence is kept verbatim and only
+     * its SHAPE moves, as on every other C2/C4 path.**
+     *
+     * WHAT IS NOT touched here: the 200 body ("... deleted successfully.") is a SUCCESS body and this rung folds refusals,
+     * and the 400 half stayed folded from C2.
+     */
     @DeleteMapping("/notes/{noteId}")
     public ResponseEntity<?> deleteNoteById(@PathVariable String noteId) {
         LOGGER.info("Request received to delete note with ID: {}", noteId);
@@ -169,13 +183,13 @@ public class NoteController {
             if (isDeleted) {
                 return ResponseEntity.ok("Note with ID " + noteId + " deleted successfully.");
             } else {
-                // LEFT EXACTLY AS IT IS by C2, on purpose and named: this 404 says "not found" about a row the
-                // database may well have - NoteService.deleteNoteById swallows the false at :146 and :154 - and that
-                // is the lying 404 C4 fixes in its own commit (ruling 5 "several" + item 3 of the ok in
-                // logs/p5_f627_answer_ok_adopt_all_four_verbatim.txt). Only the 400 half of this path moves in C2.
-                return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                        .body("Note with ID " + noteId + " not found.");
+                // C4: thrown, not written. "not found" is now a statement this method can back up, because the other way
+                // this call can fail is a throw, not a false.
+                throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Note with ID " + noteId + " not found.");
             }
+        } catch (ResponseStatusException e) {
+            // Same rule as the rename and move paths: a refusal this method raised is not a UUID failure.
+            throw e;
         } catch (IllegalArgumentException e) {
             LOGGER.error("Invalid UUID format: {}", noteId);
             // C2: the same fold as the rename path's 400 - same sentence, now carried in detail by the advice.

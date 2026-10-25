@@ -13,6 +13,7 @@ import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
+import com.notenode.backend.exception.StorageFailureException;
 import com.notenode.backend.exception.UnauthorizedException;
 
 import java.util.ArrayList;
@@ -208,5 +209,33 @@ public class ApiProblemAdvice extends ResponseEntityExceptionHandler {
         return handleErrorResponseException(
                 new ResponseStatusException(HttpStatus.UNAUTHORIZED, ex.getMessage(), ex), new HttpHeaders(),
                 HttpStatus.UNAUTHORIZED, request);
+    }
+
+    /**
+     * P5.9 commit C4 - the mapping that stops a storage failure being answered as absence.
+     *
+     * MEASURED BEFORE IT WAS WRITTEN, and it is the same measurement C2 made for {@link UnauthorizedException}: with this
+     * advice installed and NO mapping for {@link StorageFailureException}, the harness answered {@code jakarta.servlet.
+     * ServletException: Request processing failed: ...StorageFailureException: An error occurred while deleting note with ID
+     * 66666666-...} with NO body at all (logs/p5_f692_gate6_c4_red.txt, the error line of the first run of the new pin).
+     * An unmapped throw is not a 500, it is a crash with no answer.
+     *
+     * THE SIGNATURE IS THE ONE C2 MEASURED, not a copy of the base class's: a handler the resolver reaches on its own is
+     * given the exception and its causes and NOT {@code HttpHeaders} / {@code HttpStatusCode} (C2's "Could not resolve
+     * parameter [1] ... No suitable resolver" run, logs/p5_f662c_test_run_c2_take2.txt, and the probe that isolated it,
+     * C:/msys64/tmp/p5_f665b_scratch_c2b_run2.txt). So those two arguments are supplied by hand here, exactly as the 401
+     * handler above supplies them, and {@code WebRequest} - measured resolvable - is the only framework argument taken.
+     *
+     * WHAT THIS HANDLER DOES NOT DO: it does not invent a sentence. {@code detail} carries the message the throwing site
+     * wrote, byte for byte, and the cause is kept in the {@code ResponseStatusException} so nothing is lost between the
+     * storage and the answer. WHY 500 and not 404 is argued in StorageFailureException's own header: nothing about the
+     * request was wrong, the server could not carry it out. That status is this writing's choice inside ruling A's shape
+     * and it is openable by the user with one word.
+     */
+    @ExceptionHandler(StorageFailureException.class)
+    protected ResponseEntity<Object> handleStorageFailure(StorageFailureException ex, WebRequest request) {
+        return handleErrorResponseException(
+                new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, ex.getMessage(), ex), new HttpHeaders(),
+                HttpStatus.INTERNAL_SERVER_ERROR, request);
     }
 }

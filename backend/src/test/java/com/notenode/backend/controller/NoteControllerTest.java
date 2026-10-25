@@ -25,6 +25,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
+import com.notenode.backend.exception.StorageFailureException;
 import com.notenode.backend.exception.TreeHasNoRootException;
 import com.notenode.backend.model.Note;
 import com.notenode.backend.service.NoteService;
@@ -378,13 +379,18 @@ class NoteControllerTest {
     }
 
     /**
-     * The shipped delete shapes: two String bodies, one per branch. UNTOUCHED by P5.9 commit C2, on purpose and named:
-     * the 200 half is a SUCCESS body ("... deleted successfully.") and this rung folds REFUSALS, and the 404 half is
-     * C4's commit (NoteService.deleteNoteById swallowing the false at :146 and :154). Only this path's 400 moved in C2,
-     * and this test does not pin a 400, which is why it stays green unchanged.
+     * RE-POINTED at P5.9 commit C4, name included (was deleteNoteAnswersBothBranchesWithAStringBody, which pinned TWO
+     * String bodies, one per branch). The 200 half is UNTOUCHED and stays a String body: "... deleted successfully." is a
+     * SUCCESS body and this rung folds REFUSALS only (the same rule C2 stated for this path). The 404 half moves: it is
+     * thrown now and answered by the advice as the one ProblemDetail, carrying the sentence this path has always written.
+     *
+     * WHY THAT 404 IS STILL HONEST AND WHY IT MOVED ANYWAY: with C4's service behind it, a false from
+     * NoteService.deleteNoteById now means exactly one thing - the row is absent - so the sentence matches the fact. The
+     * shape moved because ruling A (logs/p5_f614_answer_item1_A_verbatim.txt) rules ONE shape for every error on every
+     * moved path, and this path is moved by this commit.
      */
     @Test
-    void deleteNoteAnswersBothBranchesWithAStringBody() throws Exception {
+    void deleteNoteAnswersASuccessStringBodyAndAnHonestNotFoundAsTheProblemDetail() throws Exception {
         UUID known = UUID.fromString("44444444-4444-4444-4444-444444444444");
         UUID unknown = UUID.fromString("55555555-5555-5555-5555-555555555555");
         NoteService service = mock(NoteService.class);
@@ -399,7 +405,38 @@ class NoteControllerTest {
         mvcWith(service).perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
                         .delete("/notes/" + unknown))
                 .andExpect(status().isNotFound())
-                .andExpect(content().string("Note with ID " + unknown + " not found."));
+                .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
+                .andExpect(jsonPath("$.status").value(404))
+                .andExpect(jsonPath("$.title").value("Not Found"))
+                .andExpect(jsonPath("$.instance").value("/notes/" + unknown))
+                .andExpect(jsonPath("$.detail").value("Note with ID " + unknown + " not found."));
+    }
+
+    /**
+     * NEW at P5.9 commit C4 - THE POINT OF THE COMMIT, pinned. The shipped behaviour was: the service caught the failure,
+     * returned false, and the client was told 404 "Note with ID ... not found." about a row the database has. The mock below
+     * is the failure itself (the same shape as the service test's pin: a storage layer saying no), and the answer this
+     * commit owes is 500 with the service's own sentence in detail - NOT a 404.
+     *
+     * WHAT IS MOCKED AND WHAT IS LIVE (the P5.12 lesson, applied): everything here is the harness. No database is
+     * involved, no process is restarted, and the shipped backend 3736 still serves the classes it loaded at 14:17:31, so
+     * nothing in this pin is a live measurement.
+     */
+    @Test
+    void deleteNoteWhereTheStorageRefusedAnswersInternalServerErrorAndNotNotFound() throws Exception {
+        UUID noteId = UUID.fromString("66666666-6666-6666-6666-666666666666");
+        NoteService service = mock(NoteService.class);
+        when(service.deleteNoteById(noteId))
+                .thenThrow(new StorageFailureException("An error occurred while deleting note with ID " + noteId, null));
+
+        mvcWith(service).perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                        .delete("/notes/" + noteId))
+                .andExpect(status().isInternalServerError())
+                .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
+                .andExpect(jsonPath("$.status").value(500))
+                .andExpect(jsonPath("$.title").value("Internal Server Error"))
+                .andExpect(jsonPath("$.instance").value("/notes/" + noteId))
+                .andExpect(jsonPath("$.detail").value("An error occurred while deleting note with ID " + noteId));
     }
 
     /**

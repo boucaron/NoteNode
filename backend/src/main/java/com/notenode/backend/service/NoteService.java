@@ -12,6 +12,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 
+import com.notenode.backend.exception.StorageFailureException;
 import com.notenode.backend.exception.TreeHasNoRootException;
 import com.notenode.backend.model.Note;
 import com.notenode.backend.model.NoteNode;
@@ -134,8 +135,27 @@ public class NoteService {
      /**
      * Deletes a note by its ID.
      *
+     * P5.9 commit C4 - THE SWALLOW IS GONE ON THIS PATH (ruling 5 "several", logs/p5_f616_answer_items2to5_verbatim.txt,
+     * and item 3 of the `ok` in logs/p5_f627_answer_ok_adopt_all_four_verbatim.txt, which named THIS path as one of the
+     * three lying 404s this rung fixes).
+     *
+     * WHAT CHANGED: the catch no longer converts a failure into {@code false}. It keeps the log line it always wrote, then
+     * throws {@link StorageFailureException} with its own sentence and the cause intact. Before this commit the client got
+     * 404 "Note with ID ... not found." for a row the database had, because a boolean cannot tell "absent" from "the
+     * storage said no" - the information was destroyed at :154 and no controller downstream could recover it.
+     *
+     * WHAT DID NOT CHANGE, and it is the half that keeps the method honest: {@code false} still means ONE thing, the row is
+     * genuinely absent, and that is still an honest 404 in NoteController. A refusal about the STATE of the data is not this
+     * method's business either (RootNodeUndeletableException / TreeHasNoRootException are node-side and stay node-side).
+     *
+     * THE NEIGHBOURING SWALLOW IS NAMED AND NOT FIXED: renameNoteTitle directly above catches the same way and answers
+     * null, and its 404 therefore lies in the same shape. It is NOT one of the three paths the user ruled, and a fix nobody
+     * asked for is not this commit's to make (docs/P5-LOG.md carries it as a leftover of this rung).
+     *
      * @param noteId the ID of the note to delete
-     * @return true if the note was deleted, false if the note was not found
+     * @return true if the note was deleted, false ONLY when the row is absent
+     * @throws StorageFailureException if the row was there and the storage could not delete it (NOT a false return:
+     *         a failure must not reach the controller dressed as absence)
      */
     @Transactional
     public boolean deleteNoteById(UUID noteId) {
@@ -149,9 +169,17 @@ public class NoteService {
             noteRepository.deleteById(noteId);
             LOGGER.debug("Successfully deleted note with ID {}", noteId);
             return true;
+        } catch (StorageFailureException e) {
+            // Deliberately re-raised, not re-wrapped: this method raises the failure itself below, and a failure must not
+            // fall into the catch underneath it and be described a second time.
+            throw e;
         } catch (Exception e) {
             LOGGER.error("An error occurred while deleting note with ID {}: {}", noteId, e.getMessage());
-            return false;
+            // C4: the sentence this method has always written to the server log is now ALSO the client's, carried by
+            // ApiProblemAdvice as the one ProblemDetail. C4 changes WHO is told, not WHAT is said - no new wording is
+            // invented here (the ruling on wording, item 2 "REWRITE" of logs/p5_f616, belongs to the upload sentences).
+            throw new StorageFailureException("An error occurred while deleting note with ID " + noteId
+                    + ": " + e.getMessage(), e);
         }
     }
 
