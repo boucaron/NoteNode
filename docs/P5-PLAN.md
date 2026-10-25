@@ -157,28 +157,34 @@ it: 15 loose entries - `chk_type.txt`, `chk_lint.txt`, `chk_build.txt`, `chk_for
 `p5_gap_smoke.txt`, `p5_gap_test.txt`, `p5_gap_test2.txt`, `p5_gap_token` - plus the folder `p5_gap_live` with 71
 files holding captured request answers and the identifiers of the scratch rows the gap proof wrote, 126 kilobytes.
 
-**Scratch this session made, and what it left.** Six commit message drafts, one per commit that landed
-(`pi_msg1.txt` to `pi_msg6.txt`); the frontend check outputs of three five-check runs
-(`pi_typecheck_before.txt`, `pi_typecheck_after.txt`, `pi_lint_after.txt`, `pi_build_after.txt`, `pi_format_after.txt`,
-`pi_test_after.txt`, `pi_c1_typecheck.txt` to `pi_c5_test.txt`, `pi_d1_typecheck.txt` to `pi_d5_test.txt`,
-`pi_final_format.txt`) and two formatting comparisons of `docs/P5-PLAN.md` read from the frontend folder
-(`pi_fmt_doc.txt`, `pi_fmt_old.txt`); a dist asset list (`pi_dist_list.txt`); a test-file backup
-(`pi_useMenu.test.bak`); one deliberate-failure probe used to read a value out of an assertion message (`pi_dbg.txt`);
-a copy of this plan read for a formatting comparison (`pi_old_plan.md`). Two files that had held a login token were
-deleted by the session that made them (`pi_token`, `pi_tok_resp.json`). None of it is committed, and none of it is
-cleared until you call it. **What the identity session added to the same scratch:** the compile logs of the tree as it
-was found broken and as it was fixed (`pi_compile1.txt`, `pi_compile2.txt`, `pi_compile3.txt`), the backend test run
-that failed on one wrong pin and the one that passed (`pi_backend_test.txt`, `pi_backend_test2.txt`), the rebuild log
-(`pi_rebuild.txt`), the five frontend check outputs of the run the frontend commit carries (`pi_c1_typecheck.txt`,
-`pi_c2_lint.txt`, `pi_c3_build.txt`, `pi_c4_format.txt` and `pi_c5_test3.txt`, with the failing and re-failing test runs
-kept as `pi_c5_test.txt` and `pi_c5_test2.txt`), the two pair comparisons (`pi_shape_pair_diff.txt`,
-`pi_smoke_pair_diff.txt`), a dist asset list and its re-check (`pi_new_dist_list.txt`, `pi_dist_check.txt`), the two
-answers read off the new address (`pi_authuser_body.json`, `pi_authuser_anon.json`), the probe output files
-(`pi_shapes_run.txt`, `pi_smoke_run.txt`), the new section of this plan before it went in (`pi_plan_block.txt`) and one
-file holding a live login token (`pi_identity_token`) - the only entry here a later session should not keep.
-**One thing that session did that it should name:** the five check outputs above were written under five names the
-earlier session already used (`pi_c1_typecheck.txt` through `pi_c5_test.txt`), so that session's outputs of those five
-checks are gone from `C:/msys64/tmp`. Nothing else was touched.
+**Scratch the sessions made, and what it left.** The guard-and-logout session left six commit message drafts
+(`pi_msg1.txt` to `pi_msg6.txt`); check outputs of three five-check runs (`pi_typecheck_before.txt`,
+`pi_typecheck_after.txt`, `pi_lint_after.txt`, `pi_build_after.txt`, `pi_format_after.txt`, `pi_test_after.txt`,
+`pi_c1_typecheck.txt` to `pi_c5_test.txt`, `pi_d1_typecheck.txt` to `pi_d5_test.txt`, `pi_final_format.txt`); two
+formatting comparisons of this plan read from the frontend folder (`pi_fmt_doc.txt`, `pi_fmt_old.txt`); a dist asset
+list (`pi_dist_list.txt`); a test-file backup (`pi_useMenu.test.bak`); a deliberate-failure probe used to read a value
+out of an assertion message (`pi_dbg.txt`); a copy of this plan read for a formatting comparison (`pi_old_plan.md`).
+Two files that had held a login token (`pi_token`, `pi_tok_resp.json`) were deleted by the session that made them.
+None of it is committed, and none of it is cleared until you call it.
+
+**What the identity session added, and the one thing it has to name.** Three commit message drafts (`pi_msg1.txt`,
+`pi_msg2.txt`, `pi_msg3.txt`); the compile log of the tree as it was found broken and the logs of it as it was fixed
+(`pi_compile1.txt` to `pi_compile4.txt`); the backend test runs - the one that failed on a pin the plan had wrong, the
+one that passed, and the one taken after the comment corrections (`pi_backend_test.txt`, `pi_backend_test2.txt`,
+`pi_backend_test3.txt`); the rebuild log (`pi_rebuild.txt`); the five frontend checks as they ran before the commits and
+as they ran again on the landed tree (`pi_c1_typecheck.txt`, `pi_c2_lint.txt`, `pi_c3_build.txt`, `pi_c4_format.txt`,
+`pi_c5_test.txt`, `pi_c5_test2.txt`, `pi_c5_test3.txt`, `pi_land_typecheck.txt`, `pi_land_lint.txt`,
+`pi_land_build.txt`, `pi_land_format.txt`, `pi_land_test.txt`); the two pair comparisons (`pi_shape_pair_diff.txt`,
+`pi_smoke_pair_diff.txt`); a dist asset list and its re-check (`pi_new_dist_list.txt`, `pi_dist_check.txt`); the
+answers read off the new address and off the four pinned readings (`pi_authuser_body.json`, `pi_authuser_body2.json`,
+`pi_authuser_anon.json`, `pi_authuser_anon2.json`, `pi_reread_body.json`); the two probe runs (`pi_shapes_run.txt`,
+`pi_smoke_run.txt`); two sections of this plan written before they went in (`pi_plan_block.txt`,
+`pi_plan_prompt.txt`) and the plan's formatting comparison (`pi_plan_old.md`, `pi_plan_old_fmt.md`,
+`pi_plan_new_fmt.md`, `pi_fmt_old.txt`, `pi_fmt_new.txt`). **The thing it has to name: six of its outputs were written
+under names the earlier session already used - `pi_c1_typecheck.txt` through `pi_c5_test.txt` and `pi_fmt_old.txt` - so
+that session's outputs of those checks are gone from `C:/msys64/tmp`.** Nothing else of that session's scratch was
+touched. The one file this session made that held a live login token (`pi_identity_token`) was deleted by this session,
+the way the earlier session deleted its own two token files.
 
 **Learned today, so nobody re-learns it.** Maven is always run offline here, on your word. The OWASP scan is bound
 to the verify phase and `spring-boot:run` stops at the test-compile step, so that scan is NOT what hung - the hang
@@ -205,7 +211,11 @@ without it a rejected or missing password turns into an interactive prompt and t
 the six history trigger bodies were compared with the files that write them without touching the database. A request
 helper that forgets the verb sends a delete as a get, and this application answers 405 with no body written. A
 helper that fires the same request twice writes the row twice: read the status, the content type and the body from
-one call. `jq -Sc '.[]'` crashes this box exactly like `jq -c '.[]'` does.
+one call. `jq -Sc '.[]'` crashes this box exactly like `jq -c '.[]'` does. This plan is also not prettier-clean, and
+never was: `prettier --check` run from `frontend/notenode-app` would rewrap 88 lines of the version committed before the
+identity piece and 81 lines of the version that piece wrote, so the wrapping of this file is not a gate - the
+`format:check` check covers what `frontend/notenode-app` holds, and `docs/` is not inside it. Nobody should reformat this
+document with prettier.
 
 **Rulings taken on 2026-10-25, binding on what follows.** The two sentences of the error work are kept as written: a
 failed download starts "Download failed: " and a storage failure answers 500. The shared error format piece is CLOSED.
