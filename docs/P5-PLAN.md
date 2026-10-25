@@ -90,8 +90,16 @@ answers 500. One word from you changes either.
    a 447-byte HTML page from Tomcat. Measured twice, never explained. This is a shape the error work has to absorb.
 2. A refused 1 GB upload leaves about 2 GB of temporary files behind (the server spools the whole part because it
    spools anything over 10 MB, then our own buffer grows in `C:/msys64/tmp`). Fix it, or accept it - unanswered.
-3. Should the size the server reports for a file ever be a reason to refuse it on its own? A test written in the upload
-   work asked this. Nobody answered.
+3. Should the size the server reports for a file ever be a reason to refuse it on its own? Answered on 2026-10-25:
+   yes - and it is used as a GATE, not as the check. A file whose claimed size is over this app's limit is now
+   refused before this app writes its own copy, and the byte-for-byte count inside the read loop stays the real
+   check, because a request that declares a small size and then sends more can only be caught by counting. What
+   the gate replaced, measured on the live stack the same day: a refused file of 1048576001 bytes cost 1048576001
+   bytes spooled by the container plus a copy of this app's own that reached 1039925248 bytes - 2088501249 bytes
+   written for a file this app always refuses - and 11.43 seconds before the 413 reached the client. Two things
+   are still open inside this item: the refusal for a claim and a byte count that DISAGREE (ruled on 2026-10-25,
+   not written yet), and the size written into the attachment row, which is still the container's claim about the
+   upload rather than a count of the bytes stored.
 4. One upload of about 500 MB finished, "very slowly", with only a spinning cursor and nothing in the console. Is that
    a job to fix, a piece of work of its own, or nothing? No duration was ever measured.
 5. Four attachments existed before the upload work. Only their list was ever read - do they still download?
