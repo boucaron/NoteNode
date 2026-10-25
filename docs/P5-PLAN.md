@@ -3,10 +3,12 @@
 > **Live work sheet for P5. Read the SELF-CONTEXT BLOCK below first - it is the short version of the state; the long
 > `RESUME-HERE` block follows it; the record of every closed rung is [`P5-LOG.md`](P5-LOG.md).** (This line used to say
 > "Read the RESUME-HERE block below first - there is only one" - re-pointed because the block above it exists now, and
-> re-pointing it one commit late is named in the commit message rather than smoothed over: G36 / G50.) **AS OF 2026-10-24
+> re-pointing it one commit late is named in the commit message rather than smoothed over: G36 / G50.) ~~**AS OF 2026-10-24
 > THERE ARE STILL TWO SELF-CONTEXT BLOCKS BELOW: read the one headed "RE-TAKEN 2026-10-24 A SIXTH TIME" - that is the
-> live one - and treat the block headed "A SECOND TIME" as a dated record of what was known on 2026-10-23, kept and marked,
-> not deleted (G36 / G50). **THE FOURTH version of the live block was re-taken IN PLACE into the FIFTH one and NOT left
+> live one**~~ **BEHIND THE FACTS AS OF 2026-10-25, MARKED here and not retyped (G40 / G50): there are now THREE self-context
+> blocks below and the live one is headed "RE-TAKEN 2026-10-25 A SEVENTH TIME". The SIXTH stays exactly as it was written, with its
+> own heading marked stale where it is stale, and the block headed "A SECOND TIME" stays a dated record of what was known on
+> 2026-10-23 (kept and marked, not deleted, G36 / G50).** **THE FOURTH version of the live block was re-taken IN PLACE into the FIFTH one and NOT left
 > standing as a stale block (same rule that retired the THIRD version, which is what the paragraph above this one names): what
 > moved between `cc06229` and `c697dd8` - HEAD, each rev-list, `1f59048..HEAD`, `master..HEAD` - and what moved in THAT
 > block's own sentences (the browser half, ask item L4, the attachments side of the data, the pair question the user answered
@@ -25,10 +27,99 @@
 > P4's record: [`P4-LOG.md`](P4-LOG.md); P4's rulebook and gate recipes: [`P4-PLAN.md`](P4-PLAN.md) sec F / sec R
 > (reproduced below so a P5 session never has to read a closed phase).
 
-**SELF-CONTEXT BLOCK - RE-TAKEN 2026-10-24 A SIXTH TIME, IN PLACE, ON THE TREE `90c6cd2` (rung `P5.12` CLOSED 24/10/2026
+**SELF-CONTEXT BLOCK - RE-TAKEN 2026-10-25 A SEVENTH TIME, IN PLACE, ON THE TREE `87618dd` (rung `P5.9` - one error shape for
+every API error - HAS ITS SIX PLANNED CODE COMMITS LANDED AND IS **NOT CLOSED**). THIS IS THE LIVE BLOCK. Everything in it was
+re-taken by this writing on 2026-10-25; nothing in it is inherited and nothing in it is predicted (G40).**
+
+**THE NUMBERS, re-taken twice in this turn.** Straight before the rung's commit `C6`, on `9fc4b12` with a clean tree
+(`logs/p5_f708a_state_before_c6.txt`, 09:29:27): `git ls-files` **360**, `docs/baseline` **159**, rev-lists `v0.2.1` /
+`v0.3.0-frontend-split` / `v0.3.1-typescript7-strict` ..HEAD = **205 / 86 / 54**, `1f59048..HEAD` **29**, `master..HEAD` **45**,
+`HEAD..master` **0**, 12 tags, `git remote -v` 0 lines. Straight after `C6` landed, on `87618dd` (`logs/p5_f715b_state_after_c6.txt`,
+09:38:36): **360 / 159 / 206 / 87 / 55 / 30 / 46 / 0 / 12 tags / 0 remote lines**, neither P4 tag moved (`git rev-list -n 1` answering
+`bb0e4c3cbcf67b8079b12d56a2f25f061c658130` and `81c5abbe9277f91d3054b08f4aa3dd6e62b6c534`). NOTHING MERGED, NOTHING PUSHED, NO TAG
+MOVED (G25). **THE TRAP, NAMED (G40): the session prompt this turn started from quoted 360 files, 205 / 86 / 54, 29, 45 and gate 6 =
+65, and those were the honest numbers of the tree after `C5`. `C6` landed between that prompt and this block, so what a re-take
+answers now is 360 files (unchanged - `C6` added no tracked file) and 206 / 87 / 55, 30, 46, gate 6 = 67. The re-take wins over the
+prompt and that is said here instead of copying the older set. The docs commit carrying this re-take adds no tracked file either and
+moves those five counts by exactly one more; its own post-commit re-take is measured after it lands and is NOT predicted here.**
+
+**WHAT IS TRUE NOW.** Rungs `P5.0`, `P5.8`, `P5.14` and `P5.12` are CLOSED (`P5-LOG.md` sec 1, sec 4b, sec 4c, sec 4d) and so are the
+candidates the user closed by their own words. **Rung `P5.9` is OPEN with its six code commits landed**: `6a76703` = `C1`, the advice
+class with NO selectors (a measurement, not a taste); `db3a300` = `C2`, the hand-written 401 / 404 / 400 / 409 / 500 of four
+controllers thrown and answered by one advice, `AuthControllerTest` born, the handler signature decided by a measured failure
+("Could not resolve parameter [1]"); `0168593` = `C3`, the two upload refusals say the user's own S1 / T1 with the title kept;
+`03d1fd6` = `C4`, the note-delete swallow gone, so a storage failure can no longer be answered as absence; `9fc4b12` = `C5`, the
+folder swallow gone the same way; `87618dd` = `C6`, the download catch gone - an absent row throws 404 with "File not found or has
+been deleted." kept verbatim, a storage failure answers 500. The rung's detail is `P5-LOG.md` **sec 4e**, its status rows are in
+**sec 1**, its live facts are **sec 0g**.
+
+**NOT ONE BYTE OF IT IS LIVE.** Backend pid **3736** (`CreationDate 24/10/2026 14:17:31`) has NOT been restarted: it answers with the
+classes it loaded before `ApiProblemAdvice` existed. postgres 7460 - minio 3916 - keycloak 17300 - backend 3736 - `:8080` foreign
+22804 untouched (G3). **vite moved 21552 -> 22496** between this turn's two stack readings - the user's own dev server, not this
+writing's doing. `logs/backend.log` **43 365 B**, last written 2026-10-25 08:27:17 - unchanged before and after this turn's read-only
+probes, so those probes added 0 bytes to it. Every test number below is a HARNESS number.
+
+**GATES re-taken by this writing with NO pipes** - five frontend gates `FROM frontend/notenode-app` plus gate 6 (`logs/p5_f708b..g`
+and the collected `logs/p5_f708l`, before `C6`; `logs/p5_f713b..g`, after it): **0 / 0 / 0 / 0 / 0** = **30 test files / 557 frontend
+tests**, lint output **39 B** = the npm header only, and gate 6 `./mvnw -o test` (JAVA_HOME exported, NO `clean`) **exit 0**, which is
+**65 tests** before `C6` and **67** after it, in 4 / 16 / 17 / 10 / 6 / 14. **The FRONTEND suite did not move at all in this rung -
+30 files / 557 tests, exactly as it stood at the close of `P5.12`.** The backend suite across the rung: **55 -> 57 -> 62 -> 62 -> 63
+-> 65 -> 67** (read off the saved runs `logs/p5_f652`, `logs/p5_f673`, `logs/p5_f679b` / `logs/p5_f685`, `logs/p5_f693`,
+`logs/p5_f701`, `logs/p5_f709b` - and one of those is a run that RECOMPILED rather than saying "Nothing to compile", named in
+`P5-LOG.md` sec 0g rather than smoothed). The dist tip, read FROM `frontend/notenode-app`, is **UNCHANGED** at
+`0657c6d99c5355db88908f2a9f987b47f8e9e72a4bf1ee29e0b6b4ea44eb408c`, 7 assets, 1 315 940 B, manifest 7/7 OK with `sha256sum -c` FROM
+the directory holding `dist/`, and the manifests taken before and after `C6` differ by **0 BYTES**
+(`logs/p5_f714c_postc6_manifest_compare.txt`) - so no commit of this rung claims a chain link or owes an A/B (G44 / G42 / G51).
+
+**THE RUNG'S PAIR READ of 2026-10-25** (full reading `logs/p5_f719a_pairread_record_20261025.txt`, summary in `P5-LOG.md` sec 4e-7):
+read-only, **NO `--save`**, no baseline file, `docs/baseline` still **159** tracked files. The token was expired (1 344 B written
+2026-10-24 20:19:58, `expires_in 300`) and a fresh one was minted with recipe E.3 - a live credential request to Keycloak on `:8081`,
+1 344 B after the mint, never printed. Shapes half: `git diff --no-index` against the rung's committed pair
+`docs/baseline/auth-shapes-20261024-p5.12.txt` answers exit 1 with THREE hunks; the probe lines alone answer exit 1 with **TWO**.
+**`/check-auth` (401 / 52 B / `d2e8196e8cd1a875`) and `/attachments/download/0000...0000` (404 / 35 B / `cd7c75629e13e4ff`) - the two
+lines this rung is ruled to move once the process is restarted - read UNMOVED, and NO move is claimed.** Two lines DID move and both
+are proved as already-recorded data off SAVED bodies, never off a probe line: `/attachments/list` 916 -> 1 652 B /
+`dfb908da0492237d` (byte-identical to the body `P5-LOG.md` sec 4d-8 saved on 2026-10-24, its own diff 0 BYTES) and `/notes/sorted`
+2 358 B / `e9b8c6063fa670e6` -> 2 611 B / `6b04dbdd00044155`, **10 rows both sides with ONE row replaced and none added or removed** -
+the note titled "test" (`1f5c5d2c-2814-4b88-bb3c-e33fc4fe255c`) carries two more attachment links than it did. The notes side that
+sec 4d-8 left unmeasured is measured now: `/notes/sorted` moved, and `/notenodes/active` (970 B / `9f4bc70fca0b73d0`),
+`/notes/parent/c0b38e2c...` (611 B / `24c27c4a4a2e5aec`) and the protected `/notesHistory/dba2c8c7...` (963 B / `3333fe863490ae5d`)
+did not. The anonymous half: 11 `METHOD PATH STATUS` lines both sides, exit 0, ZERO hunks, eleven `401` both sides.
+
+**WHAT THE RUNG CHANGED IN THE CLIENT'S EYES - once a restart makes it real.** A validation 400 now says WHY (the field reasons in
+`detail` plus an `errors` array). The two upload refusals say the user's sentences with `title` "Upload refused". The 401 / 404 / 400
+/ 409 of four controllers are one RFC-9457 shape with the old sentences kept verbatim in `detail`. A storage failure is a 500 and not
+a 404 on three paths - note delete, node delete, download. And **the rung's ONE new client sentence is "Download failed: " plus the
+exception's own message: this writing's wording choice, not a ruling, replaceable by one word from the user.** What this rung does NOT
+change: the 200 bodies, the container's own two 413 shapes, and anything the user has not ruled.
+
+**WHAT `P5.9` OWES, in the order it will be asked - each ask written into a `logs/` file BEFORE it is put, each answer saved verbatim:
+(1)** the word to RESTART the backend (told first, never with `./mvnw clean`, because 3736 serves out of `backend/target/`) - the only
+thing that makes any of the above live; **(2)** the word to re-send the `1100MB` / `1105MB` oversize probes, a real upload, the only way
+to find out whether an advice is reached at all for a container refusal; **(3)** whether the rung gets its own SAVED pair commit (the
+same question in `P5.12` was answered `leave it`; nobody has answered it for `P5.9`); **(4)** the browser half - what the SPA shows now
+that refusals arrive as `ProblemDetail` (it reads NO error body anywhere in its non-test source today) and the 409 on
+`DELETE /notenodes/{id}` as the browser really sees it, owed since 2026-10-23. Browser evidence is the user's, never this writing's
+(G46). **Then this writing stops and asks one thing at a time.**
+
+**STILL NAMED, STILL NOT FIXED** (each one a ruling somebody else owns): the rename swallow on both ends (service answers null, "not
+found or could not be updated"); `MinioService.fileExists` (dead, zero callers, ruled untouched); the duplicate attachment lookup whose
+answer `C6` moves to 500; the 500 choice for a storage failure; "Download failed: " as wording; the ~2 GB of temp disk a REFUSED 1 GB
+upload costs; the `file.getSize()` DISAGREE question; whether the slow ~500 MB upload is a candidate, a rung or nothing; whether the 4
+pre-existing attachments still download; `P5.8` item 8's exact History date-cell text; `content`'s maximum; finding `F8`; the eleven
+standing asks of `logs/p5_f69_ask_followup.txt`; `P5.2` `D6`, `P5.3`'s never-asked purge schedule, `P6`'s Bearer dependency inside
+`P5.1`; and why the base class's handlers get `HttpHeaders` / `HttpStatusCode` and this subclass's do not - measured, never explained.
+**The adopted 13-position order in sec C below puts `P5.10` next, and that order stands until the USER re-rules it. Anything opened
+starts as a measurement, not a fix. NO tag, NO merge, NO push, NO install, NO SQL, NO upload, NO DELETE, NO `clean`, NO restart and NO
+browser check were done by this writing (G1-G61 stands, no gotcha issued).**
+
+**SELF-CONTEXT BLOCK - THE SIXTH, RE-TAKEN 2026-10-24 IN PLACE, ON THE TREE `90c6cd2` (rung `P5.12` CLOSED 24/10/2026
 21:14 ON THE USER'S OWN WORD `3`: its three commits and its first pair landed, THE RESTART IS DONE on the user's own word, ITS
 LIVE UPLOAD CHECKS ANSWERED, ITS BROWSER HALF ANSWERED AS A BATCH THE USER THEN CORRECTED THEMSELVES, ITS ATTACHMENTS DATA
-MOVED BY THE USER'S OWN WALK, AND ITS CLOSE ROW AND SEC 4d-9 ARE IN [`P5-LOG.md`](P5-LOG.md)). THIS IS THE LIVE BLOCK.
+MOVED BY THE USER'S OWN WALK, AND ITS CLOSE ROW AND SEC 4d-9 ARE IN [`P5-LOG.md`](P5-LOG.md)). ~~THIS IS THE LIVE BLOCK.~~ **NO
+LONGER THE LIVE ONE, as of 2026-10-25 - the SEVENTH block above it is (G40 / G50). EVERY number below is the number of `90c6cd2`
+(357 tracked files, rev-lists 199 / 80 / 48, `1f59048..HEAD` 23, `master..HEAD` 39, gate 6 = 55) and is NOT the number of this tree;
+this block knows NOTHING about rung `P5.9`, which is why the block above it exists.**
 Everything in it was re-taken, none of it inherited (G40), and the
 tree numbers below were measured ON `90c6cd2` - the commit THIS close lands AFTER - in
 `logs/p5_f605b_state_after_commit.txt` (24/10/2026 21:01:08 - 21:01:17, `git status --porcelain` answering **0 lines** with its
