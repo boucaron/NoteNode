@@ -16,7 +16,7 @@ standard answer for every error, which you closed on 2026-10-25. Ten have not st
 gap: the section that held the error-format work is removed now that the work is closed, so the sections run 0, 2, 3,
 4, 5, 6, 7.
 
-## 0. If a session stopped here - resume point (written 2026-10-25, later the same day)
+## 0. If a session stopped here - resume point (written 2026-10-25, rewritten at the end of that day)
 
 **State of the stack, read live, and this is the part that matters:** the backend on port 8085 is UP - process id
 31780, java, started 25/10/2026 13:25:09 - and it answers with the code committed on this branch. The proof, read
@@ -39,25 +39,44 @@ naming the label and the time. The three read-only reference numbers are unchang
 `9f4bc70fca0b73d0` for `/notenodes/active`.
 
 **Scratch on this machine, to delete when you say so:** in `C:/msys64/tmp` the sparse upload probe files `p5_a.bin`
-(1153433601 bytes), `p5_b1.bin` and `p5_b2.bin` (590000000 bytes each); the captured request answers
-`p5_hdr_A.txt`, `p5_hdr_B.txt`, `p5_resp_A.txt`, `p5_resp_B.txt`; `p5_att_list.json`, `p5_diff_shapes.txt`; the login
-token file `access_token`; and the scratch text files `p5_msg_*.txt` and `p5_phase_records_new.md`.
+(1153433601 bytes), `p5_b1.bin` and `p5_b2.bin` (590000000 bytes each), the small accepted upload `p5_probe.png` (68
+bytes) and the refused `p5_small.txt` (27 bytes); the downloaded attachments `dl_*.bin` for eight signatures (about
+9 MB); the captured request answers `p5_hdr_A.txt`, `p5_hdr_B.txt`, `p5_resp_A.txt`, `p5_resp_B.txt`,
+`p5_up_resp.json`, `p5_up_resp2.json`; the attachment-list readings `p5_att_list.json` (1884 bytes, 8 rows) and
+`p5_att_list2.json` (2338 bytes, 10 rows); `p5_diff_shapes.txt`; the probe test outputs
+`p5_probe_handlerargs2.txt` to `p5_probe_handlerargs5.txt` and `p5_suite_after_probe.txt`; the login token file
+`access_token`; and the scratch text files `p5_msg_*.txt` and `p5_phase_records_new.md`.
 
 **Learned today, so nobody re-learns it.** Maven is always run offline here, on your word. The OWASP scan is bound
 to the verify phase and `spring-boot:run` stops at the test-compile step, so that scan is NOT what hung - the hang
 was Maven reaching for the network in some other step, and offline starts fix it. The machine's temporary directory
 `C:/msys64/tmp` is where the container spools an upload: `tomcat.8085.*` folders and an `uploads` directory appear
-there while the backend runs, and that is also where this app's own buffered copy lives. Restarting the backend is
-pre-authorized in this phase - say afterwards that it happened, and a logged-in session cookie dies with it.
+there while the backend runs, and that is also where this app's own buffered copy lives. Restarting the backend needs
+your word, as section 3 says; a logged-in session cookie dies with the process. A login token from Keycloak lives only
+a few minutes: a request answered 401 with an empty body at 14:12 was answered fine seconds after a fresh token was
+taken. A multipart upload field that also declares its content type works here ONLY with a Windows-style file path
+(`C:/msys64/tmp/...`): named as `/c/msys64/tmp/...` curl fails before sending anything, with curl error 26.
 
-**Questions still needing your answer: 8.** Seven in section 2: whether the two large attachments are checked; the
-maximum length of note content; the exact text a History date cell shows; the `logs/` habit; the naming clash; the
-browser proof for the note-table dates; and which shape pair later comparisons start from. One in section 6: whether
-the next piece of work is the history trigger chain (the change that makes a note's history row link to the newest
-previous row only) or paging (long lists coming back a page at a time instead of all at once).
+**Rulings taken on 2026-10-25, binding on what follows.** The two sentences of the error work are kept as written: a
+failed download starts "Download failed: " and a storage failure answers 500. The shared error format piece is CLOSED.
+The unreproducible older upload shapes are dropped. The temporary-file leftover on a refused upload is accepted as it
+is. The refusal sentence "The size the request declared does not match the bytes received." is kept. A 500 MB upload
+that finishes slowly is accepted. The gap where a file over 1000 MB is never sent by the browser is named and left for
+the moment. The two attachments of 57700823 bytes and 530875506 bytes are left unchecked and stay named. Renaming a
+note with its one vague sentence is named and left. The duplicate row lookup in the attachment download service is
+left alone, 500 and all. The date text in the History dialog stays exactly as it is, including `1970-01-01 00:00:00`
+for an empty value, and the disagreement with the note tables on an empty value is named, not fixed. Note content gets
+a ceiling of 4194304 bytes, applied to new and newly changed content only. The `logs/` habit is kept while a piece of
+work is in hand, with the leftovers cleaned up afterwards on your word. The clashing label in two old documents is
+left.
 
-**Still open in this phase:** the questions in section 2, then the choice in section 6 about which piece of work is
-next, then the not-started work listed there. The rules and commands in sections 3 and 4 apply to all of it.
+**Questions still needing your answer: 3.** Two in section 2: item 16, whether the note-table date fix gets a browser
+proof or is accepted on its unit test alone; and item 17, which saved shape pair later comparisons start from. One in
+section 6: whether the next piece of work is the history trigger chain (the change that makes a note's history row
+link to the newest previous row only) or paging (long lists coming back a page at a time instead of all at once).
+
+**Still open in this phase:** those three questions, then the choice in section 6 about which piece of work is next,
+then the not-started work listed there. The rules and commands in sections 3 and 4 apply to all of it.
 
 **Still open in the document cleanup:** `docs/MASTER_PLAN.md` (88 KB), `docs/PHASE_RECORDS.md` (91 KB),
 `docs/P4-PLAN.md` (151 KB, every step in it is finished), `docs/HANDOFF.md` (171 KB). Same treatment: finished work
@@ -72,10 +91,11 @@ done and tested is described in a working document: git is the record, the docum
 
 ```
 Read docs/P5-PLAN.md, sections 0 to 3. Work on branch p5/data-api-correctness.
-First bring the backend up: scripts/stack.sh start backend (Maven is always offline here), then read what is
-listening on 8085 before trusting any number.
-First tell me the questions in section 2 that need my answer - ask, never answer, one at a time.
-No code, no build, no test run, no restart, no SQL until I say so.
+First read what is listening on 8085 and the rest of the stack, before trusting any number. Start the backend only if
+8085 is silent: scripts/stack.sh start backend (Maven is always offline here). Never restart a running backend without
+my word.
+Ask me the open questions - the ones left in section 2 and the one in section 6. Ask, never answer, one at a time.
+No code, no build, no test run, no restart, no SQL, no browser work, no deletions until I say so.
 Write plainly and self-contained: no shorthand, no codes that need another file, terms explained where used.
 Keep finished work out of the documents - git is the record. Documents stay plain ASCII.
 Commit with short plain-English messages. Nothing pushed, no tag moved, no ./mvnw clean, never touch port 8080.
@@ -83,9 +103,10 @@ Commit with short plain-English messages. Nothing pushed, no tag moved, no ./mvn
 
 ## 2. Open questions: things that need an answer, or a measurement, before they can be fixed
 
-**The item numbers keep gaps on purpose.** An item that has been answered is removed from this list, because the
-answer and the measurements that led to it live in the branch history. What remains is written where the old number
-stood, so the numbers you see run 3, 4a, 5, 7, 10, 11, 12, 13, 14, 15, 16, 17.
+**The item numbers keep gaps on purpose.** An item that has been answered is removed, because the answer and the
+measurements that led to it live in the branch history. A piece of an answered item stays where its number stood only
+when it names something still unfixed. The numbers you see now run 3, 4a, 5, 7, 10, 11, 16, 17, and only 16 and 17
+still need a word from you.
 
 **Uploads**
 
@@ -99,10 +120,9 @@ stood, so the numbers you see run 3, 4a, 5, 7, 10, 11, 12, 13, 14, 15, 16, 17.
    console, and no network activity at all, which suggests the browser never sends the request. Named and left, on
    your word, with no job opened. If it is ever opened, the work is on the browser side: either the browser says the
    file is too large before sending anything, or it sends and shows the refusal that comes back.
-5. Every attachment that existed before today's accepted upload downloads whole - status 200, the delivered byte
-   count equal to the length the list claims, and the content hashing to the signature the row claims. Two are still
-   unchecked because of their size: the video at 57700823 bytes and the file at 530875506 bytes. Check those two as
-   well, or leave them?
+5. Every attachment that existed before the accepted upload of 2026-10-25 downloads whole - status 200, the delivered
+   byte count equal to the length the list claims, and the content hashing to the signature the row claims. Two are
+   left unchecked because of their size: the video at 57700823 bytes and the file at 530875506 bytes.
 
 **Errors**
 
@@ -118,21 +138,6 @@ stood, so the numbers you see run 3, 4a, 5, 7, 10, 11, 12, 13, 14, 15, 16, 17.
 11. Nothing can be unselected in the side bar (`no-selection-unset` in `DesktopLayout.vue:24` and `MobileLayout.vue:24`),
     so the "nothing selected means a new top-level item" path can never be reached. Your ruling: do nothing now, deal
     with it in the ownership job. Related danger: if a second top-level folder ever exists, both become deletable.
-12. Note content still has no maximum length. Two answers are needed from you: the maximum length of note content,
-    as a number of characters, and the exact text one date cell in the History dialog should show.
-
-**Code that is dead or unclear**
-
-13. `MinioService.fileExists` - nothing calls it. Left alone, by your word.
-
-**How we keep records**
-
-14. `logs/` is gitignored and is now empty, while the older documents quote hundreds of evidence files that no longer
-    exist. Keep a `logs/` habit, or stop naming files that will not survive. Your call. (Scratch files also live in
-    `C:/msys64/tmp` under names starting `p5_`.)
-15. Two documents give the number "G44" two different meanings: `HANDOFF.md` means "the `/api` prefix belongs to the
-    Vite dev server, not to the backend", `P4-LOG.md` means "a documentation-only commit owes no test snapshot and no
-    build comparison". Naming the same thing twice is a fault in the documents, not in the code. Naming it is all I do.
 
 **Two holes that were left open deliberately (not mistakes)**
 
@@ -145,6 +150,13 @@ stood, so the numbers you see run 3, 4a, 5, 7, 10, 11, 12, 13, 14, 15, 16, 17.
 
 ## 3. Rules to keep while working here
 
+* Note content gets a ceiling of 4194304 bytes (4 MB where MB means 1048576 bytes), ruled 2026-10-25, applied to new
+  content and to content that is newly changed: a note already longer than the ceiling stays editable. Nothing has
+  been built for it yet - no backend refusal, no browser guard - and when it is built the refusal answers 400 in the
+  shared error format.
+* The date text in the History dialog is fixed as it now stands: a day, a space, a clock time to the second, read on
+  this machine's clock, and `1970-01-01 00:00:00` for an empty value. Changing it, or making it agree with the note
+  tables on an empty value, needs a fresh ruling from you.
 * Do not restart the backend on port 8085 without your word. Restarting is allowed, but only at the end of a piece of
   work, after telling you, and a logged-in session cookie dies with the process.
 * Never run `./mvnw clean` while the backend is running: it serves straight out of `backend/target/`, so a clean
