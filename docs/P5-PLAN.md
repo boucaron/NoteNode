@@ -310,8 +310,11 @@ leftovers of a ruling you gave on 2026-10-25. Anything new that needs a word fro
       word.
     * Whether role changes are yours to make in the admin console or mine to make through the admin interface: ANSWERED
       on 2026-10-25, your word - yours. Nothing here needs my admin credentials, and your rules give me no browser work.
-    * Whether a realm export file should live in `setup/` so that roles and clients can be read in a diff, and who
-      keeps it in step with the running Keycloak.
+    * Whether a realm export file should live in `setup/` so that roles and clients can be read in a diff: ANSWERED on
+      2026-10-25, your word - yes, I may update or create it. What that answer does not supply is the content: the realm
+      lives only inside the running Keycloak, its admin role list answers 401 without credentials, and `setup/dumps/`
+      holds a Keycloak archive from an earlier date which I never move or delete. So the file can be written from your
+      export or from your admin credentials - which one is yours to say - and who keeps it in step is still open too.
     * The browser half of the gate, measured before any of it is written. `SecurityConfig.java` carries two ways in. The
       bearer token path runs this app's own `KeycloakGrantedAuthoritiesConverter`, which turns `realm_access.roles` into
       `ROLE_<name in capitals>`. The other way is the OIDC login path, `oauth2Login`, the server-side session the SPA
@@ -330,7 +333,20 @@ leftovers of a ruling you gave on 2026-10-25. Anything new that needs a word fro
       which is the wrong story. The router guard in `src/router/index.ts` is the sharper case: it asks `/check-auth` and
       on any failure logs "Auth error - redirect to login" and sends the browser to the login page. A caller who IS
       signed in but holds no role would be sent to a login that succeeds and returns them to the same refusal, which is
-      a loop. What the refusal says, where it says it, and whether that guard stops bouncing on this number are yours.
+      a loop. ANSWERED on 2026-10-25, your words: the sentence is "not authorized" - you wrote "put not not
+      authorized", and one word from you corrects it if I read the doubled word wrong - and the shape is an error dialog
+      carrying two buttons, one to log out and one to try to log in again. What is still open in that picture: whether
+      the router guard keeps bouncing to the login page on this number or the dialog replaces the bounce.
+    * Which side handles it, ANSWERED on 2026-10-25, your words: "I want the backend to handle it if possible." Whether
+      it is possible for the browser session is measured as far as it can be without a browser and without your admin
+      credentials, and the reading is a wall: asking this client for a token head-on for the account `notenodeinvalid`
+      returns no `id_token` at all - the answer's own top-level keys are `access_token`, `expires_in`,
+      `not-before-policy`, `refresh_expires_in`, `refresh_token`, `scope`, `session_state`, `token_type` - so there is no
+      login-token claim set for me to read from this client, and the claim set the browser session would carry stays
+      unmeasured. Two ways make the session carry the role, and both need you first: a Keycloak change so the token the
+      login flow gets carries the realm roles, or an account you make that DOES hold `default-roles-notenode`, which
+      would let me read whether a user token carries `realm_access` at all. Today the only two identities I can read are
+      the service account, which holds the role, and `notenodeinvalid`, which holds nothing.
     * What the gate covers: ANSWERED on 2026-10-25, your words - if `default-roles-notenode` is not there the caller has
       no access at all, if it is there every action is allowed, and the finer split comes later. So this is one gate on
       every address, reads with the changes, not a rule per verb. Read against the saved anonymous pair, the
