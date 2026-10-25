@@ -147,19 +147,19 @@ left alone, 500 and all. The date text in the History dialog stays exactly as it
 for an empty value, and the disagreement with the note tables on an empty value is named, not fixed. Note content gets
 a ceiling of 4194304 bytes, applied to new and newly changed content only. The `logs/` habit is kept while a piece of
 work is in hand, with the leftovers cleaned up afterwards on your word. The clashing label in two old documents is
-left.
+left. A deleted row is only ever marked inactive and nothing is physically removed for now - no purge path, no
+schedule, no removal address; if a removal is ever built, the fate of the history rows that name a folder as their
+parent needs a fresh ruling (your words, 2026-10-25).
 
-**Questions still needing your answer in section 2: one, item 18** - how long a marked row stays before it may be
-removed for good, and what the history rows that name a folder as their parent do when that happens. The questions
-that still have no answer are named where they bite: how the roles are set up in Keycloak, in the Permissions row of
-the table in section 6; what happens to the history rows that name a folder as their parent when that folder is
-deleted, at the end of section 5.
+**Questions still needing your answer in section 2: none.** Item 18 was the last open question there and you answered
+it on 2026-10-25: only soft delete, nothing physically removed for now. The question that still has no answer is named
+where it bites: how the roles are set up in Keycloak, in the Permissions row of the table in section 6.
 
 **Still open in this phase:** the history chain piece, whose code, tests, deployment, live proof and shape pair are
 committed and which now waits only on your word to close; Piece B at the end of section 6 - the folder history read
 side with its view - which has not started; the browser half of the recycle bin, since its backend half is built and
-nothing yet shows a trash or offers a restore; and item 18 in section 2, how long a marked row stays before it may be
-removed for good. The rules and commands in sections 3 and 4 apply to all of it.
+nothing yet shows a trash or offers a restore. The purge question is no longer open: your ruling of 2026-10-25 says
+only soft delete, nothing physically removed for now. The rules and commands in sections 3 and 4 apply to all of it.
 
 **Still open in the document cleanup:** `docs/MASTER_PLAN.md` (88 KB), `docs/PHASE_RECORDS.md` (91 KB),
 `docs/P4-PLAN.md` (151 KB, every step in it is finished), `docs/HANDOFF.md` (171 KB). Same treatment: finished work
@@ -174,10 +174,10 @@ done and tested is described in a working document: git is the record, the docum
 
 ```
 Read docs/P5-PLAN.md, sections 0 to 3. Work on branch p5/data-api-correctness.
-Ask me for the word that closes the history chain piece, and for the answer to item 18 in section 2 - how long a marked
-row stays before it may be removed for good, and what the history rows naming a folder as a parent do then. The chain
-piece's trigger fix and its create-identifier refusal are committed, built, deployed and proven live, so closing it
-needs no build and no restart - only my word. Ask me both alone, and do not answer either. Nothing else, no side job.
+Ask me for the word that closes the history chain piece. The chain piece's trigger fix and its create-identifier
+refusal are committed, built, deployed and proven live, so closing it needs no build and no restart - only my word.
+Ask me, alone, and do not answer it. Item 18 in section 2 is answered - only soft delete, nothing removed for now - so
+do not ask it again. Nothing else, no side job.
 If I then open the folder history read side (Piece B in section 6) or the browser half of the recycle bin, say so before
 any restart: new backend code means a rebuild and a restart, and a restart is my word alone.
 First read what is listening on 8085 and the rest of the stack before trusting any number. Never restart the backend
@@ -194,8 +194,8 @@ Commit with short plain-English messages. Nothing pushed, no tag moved, no ./mvn
 **The item numbers keep gaps on purpose.** An item that has been answered is removed, because the answer and the
 measurements that led to it live in the branch history. A piece of an answered item stays where its number stood only
 when it names something still unfixed. The numbers you see now run 3, 4a, 5, 7, 10, 11, 16 and 18. Every one of them
-names something you have already ruled and left, or a limit of a proof, except 18, which is a question waiting on your
-word. Anything new that needs a word from you gets a number in this section.
+names something you have already ruled and left, or a limit of a proof; 18 keeps its number only because it names the
+leftovers of a ruling you gave on 2026-10-25. Anything new that needs a word from you gets a number in this section.
 
 **Uploads**
 
@@ -236,18 +236,13 @@ word. Anything new that needs a word from you gets a number in this section.
 
 **Deleted things, and how long they stay**
 
-18. How long a marked row stays before it may be removed for good, and what happens to the history rows that name a
-    folder as their parent when it is. The ruling of 2026-10-25 answers what a delete does and what a restore does - a
-    delete marks the row inactive, `PATCH /notes/{id}/restore` and `PATCH /notenodes/{id}/restore` mark it active
-    again - and it leaves this half open, which is what the recycle-bin row of section 6 has always said it would
-    leave open. It bites now because of what the ruling changed: the application no longer issues a real delete at
-    all, so from now on every delete leaves a row behind for good unless a removal path is built and ruled. Read in
-    the database on 2026-10-25: 5 notes and 3 folders exist only in history, from the hard deletes the old code did,
-    and no address of the application can bring those back. The two decisions are yours and I do not make them:
-    whether a marked row is ever physically removed, by whom, and after how long; and what happens to the history
-    rows naming a folder as their parent at that removal - `notenode_history.parent_id` points at `notenode(id)` with
-    no action attached for the delete case, 13 history rows name the root today, and that is why a physical folder
-    delete is refused by the database rather than by this application.
+18. ANSWERED on 2026-10-25, on your word: only soft delete - a marked row stays where it is and is never physically
+    removed for now. No purge path, no schedule, no removal address is built, and none is planned. The item keeps its
+    number because a piece of it is still unfixed and named here: 5 notes and 3 folders exist only in history, from the
+    hard deletes the old code did, and no address of the application can bring those back. If a removal path is ever
+    built, what happens to the history rows naming a folder as their parent needs a fresh ruling from you -
+    `notenode_history.parent_id` points at `notenode(id)` with no action attached for the delete case, and 13 history
+    rows name the root today. No job opened.
 
 ## 3. Rules to keep while working here
 
@@ -413,13 +408,15 @@ proved on the real running stack.
 * **A folder that any folder-history row names as its parent cannot be physically removed.** `notenode_history.parent_id`
   is a foreign key to `notenode(id)` with nothing attached to it for the delete case, and every history row keeps the
   parent the folder had at the moment the row was written. Since the marking delete was deployed this is a
-  database-level block waiting on the removal step item 18 in section 2 asks about, not something the application can
-  walk into: a delete marks, and marking leaves the row where the history rows point at it. Read 2026-10-25 after that
+  database-level block and not something the application can walk into: a delete marks, and marking leaves the row
+  where the history rows point at it. Your ruling of 2026-10-25 is that nothing is physically removed for now, so no
+  removal step exists here to wait on. Read 2026-10-25 after that
   deploy: the root `c0b38e2c-b7fb-49f9-a55d-68e876a00d2a` is named by 13 history rows - it was 5 before any proof
   scratch was written, and every scratch folder created, changed and then removed under it leaves history behind, which
   is what history does - and `46e2e155-c5c5-4945-9323-e2334c144ecd` (the folder named P4WALK) by 1, so a physical
   removal of P4WALK is refused by the database. Notes are not affected, because no history table points at the note
-  table. What happens to those history rows at a removal is part of item 18.
+  table. What would happen to those history rows at a physical removal is a question for a fresh ruling, since no
+  removal path exists today.
 
 ## 6. The pieces that are not closed yet, in the order you agreed to
 
@@ -435,7 +432,8 @@ one was added out of order, on your own instruction).
 | 3 | **Paging** (`P5.10`) | long lists come back a page at a time instead of all at once | the answer changes shape, and the backend needs a restart to show it |
 | 4 | **Real verbs** (`P5.6`) | updating uses PUT and PATCH, moving a folder checks it cannot create a loop, the "all notes sorted" call is dropped or paged | the app and the backend must change together, plus a restart |
 | 5 | **No silent overwrites** (`P5.7`) | two windows editing the same note: the second save is refused instead of winning | a new column |
-| 6 | **Recycle bin** (`P5.3`) | deleting marks something inactive, with a trash view and a restore | its backend half is built (a delete marks, `PATCH /notes/{id}/restore` and `PATCH /notenodes/{id}/restore` mark back, `/notes/sorted` and `/notes/search` keep active rows only); what is left is the trash view and the restore action in the browser, and the purge question - item 18 in section 2 |
+| 6 | **Recycle bin** (`P5.3`) | deleting marks something inactive, with a trash view and a restore | its backend half is built (a delete marks, `PATCH /notes/{id}/restore` and `PATCH /notenodes/{id}/restore` mark back, `/notes/sorted` and `/notes/search` keep active rows only); what is left is the trash view and the restore action in the browser. The purge question is ruled on 2026-10-25: only
+soft delete, nothing physically removed for now |
 | 7 | **Attachments belong to notes** (`P5.11`) | a table recording which attachment belongs to which note | a new table |
 | 8 | **Restore an old version** (`P5.4`) | bring back a saved version of a note, and record who changed it | a new table, two new columns, a restart |
 | 9 | **Permissions** (`P5.2`) | refuse destructive requests from users who are not allowed to make them | how roles are set up in Keycloak - this can lock YOU out, so it is asked before any code is written |
@@ -468,8 +466,9 @@ side and a view.** It closes as two pieces, in this order.
   clean), a snapshot comparison against the previous piece's snapshot, and your own browser check wherever only the
   browser can prove it.
 * Only you close a piece or a problem.
-* The phase cannot be signed off while the Keycloak role question, the purge-schedule question and the login
-  dependency of the ownership work are unanswered.
+* The phase cannot be signed off while the Keycloak role question and the login dependency of the ownership work are
+  unanswered. The purge question is answered: only soft delete, nothing physically removed for now, and building a
+  removal path would need a fresh ruling from you.
 * A tag at the end is asked for, never created in advance. Neither existing tag moves. There is no remote repository
   yet, so nothing can be pushed.
 * A closed piece leaves its leftover questions in section 2 of this file and nothing else: no story, no snapshot
