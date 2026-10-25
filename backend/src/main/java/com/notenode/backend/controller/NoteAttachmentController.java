@@ -124,6 +124,10 @@ public class NoteAttachmentController {
      *  413 answering title "Content Too Large" - the framework's own reason phrase - and a ProblemDetail carrying this
      *  title answering "Upload refused" byte for byte (logs/p5_f677_scratch_c3_probe_measurements.txt, variants B and
      *  A / C). The title travels on the ProblemDetail, so these two refusals stay RETURNED. */
+    /** The disagreement sentence. This wording is mine, offered for you to rename in one word. */
+    private static final String UPLOAD_REFUSAL_MISMATCH_DETAIL =
+            "The size the request declared does not match the bytes received.";
+
     private static final String UPLOAD_REFUSAL_TITLE = "Upload refused";
     /** The refused path, written as the ProblemDetail `instance`. It is THIS class's own mapping, spelled here rather
      *  than read off a request: WebRequest in 7.0.9 writes no getPath() (C:/msys64/tmp/p5_f657e_webrequest.txt). */
@@ -211,11 +215,13 @@ public class NoteAttachmentController {
             tempFile = Files.createTempFile(tempDir, UPLOAD_TEMP_PREFIX, UPLOAD_TEMP_SUFFIX);
 
             MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            // Counted OUTSIDE the loop block on purpose: the count is needed after the loop ends, both for the
+            // disagreement check below and, from the next commit onward, as the size written into the attachment row.
+            long bytesBuffered = 0;
             try (InputStream in = file.getInputStream();
                  OutputStream out = Files.newOutputStream(tempFile)) {
                 byte[] buffer = new byte[8192];
                 int bytesRead;
-                long bytesBuffered = 0;
                 while ((bytesRead = in.read(buffer)) != -1) {
                     // P5.12 commit B - THE SIZE REFUSAL, MID-STREAM (ask logs/p5_f455, part 1A). The cap is
                     // enforced on the BYTES ACTUALLY READ, not on file.getSize(): getSize() is the container's
@@ -236,6 +242,19 @@ public class NoteAttachmentController {
                     out.write(buffer, 0, bytesRead);
                 }
             }
+
+            // THE DISAGREEMENT REFUSAL (ruled 2026-10-25: "if both does not match, return an error too"). The size
+            // the container CLAIMS for this part and the bytes this method actually COUNTED must be the same number.
+            // If they are not, the request is refused with 400 - the number meaning this request does not add up -
+            // BEFORE a single byte reaches storage and before any row is written, and the finally block below still
+            // removes the buffered file. On a live request the container counts the bytes of a part it has already
+            // received, so a disagreement here means the request is not what it claimed to be.
+            long claimedBytes = file.getSize();
+            if (claimedBytes != bytesBuffered) {
+                return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                        .body(uploadRefusalProblem(HttpStatus.BAD_REQUEST, UPLOAD_REFUSAL_MISMATCH_DETAIL));
+            }
+
             String sha256Signature = HexFormat.of().formatHex(digest.digest());
 
             // Use AttachmentManagerService to handle upload + DB register - from the buffered file, so the

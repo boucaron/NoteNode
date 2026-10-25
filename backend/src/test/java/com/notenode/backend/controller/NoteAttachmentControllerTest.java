@@ -297,6 +297,32 @@ class NoteAttachmentControllerTest {
         }
     }
 
+    /**
+     * A part that CLAIMS one byte more than it really holds, with both numbers well under the cap, so the early
+     * gate lets it through and the file is read in full. This is the shape the disagreement refusal exists for:
+     * a claim and a count that are not the same number.
+     */
+    private static class DisagreeingMultipartFile extends MockMultipartFile {
+        private final long claim;
+        private int timesStreamWasRequested;
+
+        DisagreeingMultipartFile(String name, String filename, String contentType, byte[] content) {
+            super(name, filename, contentType, content);
+            this.claim = content.length + 1L;
+        }
+
+        @Override
+        public long getSize() {
+            return claim;
+        }
+
+        @Override
+        public InputStream getInputStream() throws IOException {
+            timesStreamWasRequested++;
+            return super.getInputStream();
+        }
+    }
+
     // ---------------------------------------------------------------------------------------------
     // THE 413: the cap is enforced INSIDE the read loop, on the bytes actually read
     // ---------------------------------------------------------------------------------------------
@@ -327,6 +353,36 @@ class NoteAttachmentControllerTest {
         // ...and the cap was crossed by READING: the stream was asked for and read up to the first byte past the
         // limit, which is what "mid-stream" means.
         assertEquals(1, oversize.timesStreamWasRequested, "the refusal is mid-stream: the upload is read, then refused");
+        assertNoBufferedUploadLeftBehind(tempDir);
+    }
+
+    @Test
+    void uploadRefusesWhenTheClaimedSizeAndTheCountedBytesDisagree(@TempDir Path tempDir) throws Exception {
+        // THE DISAGREEMENT REFUSAL. The claim is one byte over what the part really holds, and both numbers are
+        // under the cap: the gate lets it through, the file is read in full, the two numbers are compared, and they
+        // do not match - so the request is refused with 400 BEFORE a single byte reaches storage.
+        final String mismatchDetail = "The size the request declared does not match the bytes received.";
+        final String mismatchProblem = "{\"detail\":\"" + mismatchDetail + "\",\"instance\":\"" + UPLOAD_URI
+                + "\",\"status\":400,\"title\":\"" + REFUSAL_TITLE + "\"}";
+
+        DisagreeingMultipartFile disagreeing =
+                new DisagreeingMultipartFile("file", "disagree.bin", "image/png", filler(CAP_BYTES - 24));
+
+        mvcWith(tempDir, CAP_CONFIGURED)
+                .perform(multipart(UPLOAD_URI).file(disagreeing))
+                .andDo((MvcResult r) -> printRefusal("400 disagreement", r))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.title").value(REFUSAL_TITLE))
+                .andExpect(jsonPath("$.instance").value(UPLOAD_URI))
+                .andExpect(jsonPath("$.detail").value(mismatchDetail))
+                .andExpect(content().string(mismatchProblem));
+
+        assertEquals(1, disagreeing.timesStreamWasRequested,
+                "the part is read in full first, and only then are the two numbers compared");
+        verify(storage, never()).uploadAndRegisterAttachment(anyString(), anyString(), any(InputStream.class),
+                anyString(), anyString(), anyLong());
         assertNoBufferedUploadLeftBehind(tempDir);
     }
 
@@ -547,13 +603,15 @@ class NoteAttachmentControllerTest {
     }
 
     @Test
-    void theSizeHandedToTheStorageLayerIsTheContainersClaimAboutThePartNotACountOfTheBufferedBytes(
+    void theDisagreementBetweenTheClaimedSizeAndTheBufferedBytesIsRefusedBeforeTheFileReachesStorage(
             @TempDir Path tempDir) throws Exception {
-        // A DEFECT PIN, named as one (finding F4's precedent: a green test may pin a defect only when it says so and
-        // a later fix re-points it by name). Commit B refuses a part OVER the cap. It does NOT refuse a part whose
-        // buffered byte count disagrees with file.getSize(), because a DISAGREE refusal was never ruled - named in
-        // the code comment it re-points and in commit a7f3668's message. So the size that reaches the service, and
-        // the size a DB row would carry, is a CLAIM about the request, while the body is what was buffered.
+        // RE-POINTED BY NAME from the defect pin "theSizeHandedToTheStorageLayerIsTheContainersClaimAboutThePart
+        // NotACountOfTheBufferedBytes". That test pinned a disagreement that nothing refused and said out loud
+        // that a later fix would re-point it. The disagreement refusal was ruled on 2026-10-25 and is now written,
+        // so the pin moves. The claim here is wildly bigger than the body - 123456 claimed against 64 bytes
+        // carried - and the configured cap is 1MB, so the early gate lets the request through and it is the
+        // comparison that refuses it: 400, and the storage layer is never reached, so nothing is written anywhere.
+        final String mismatchDetail = "The size the request declared does not match the bytes received.";
         byte[] content = filler(64);
         MockMultipartFile part = new MockMultipartFile("file", "small.bin", "image/png", content) {
             @Override
@@ -561,21 +619,20 @@ class NoteAttachmentControllerTest {
                 return 123456L; // a claim that disagrees with the 64 bytes this part actually carries
             }
         };
-        byte[][] sink = storageThatRecordsWhatItIsGiven();
 
         mvcWith(tempDir, "1MB")
                 .perform(multipart(UPLOAD_URI).file(part))
-                .andExpect(status().isCreated());
+                .andDo((MvcResult r) -> printRefusal("400 disagreement, wide gap", r))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.detail").value(mismatchDetail))
+                .andExpect(jsonPath("$.title").value(REFUSAL_TITLE))
+                .andExpect(jsonPath("$.instance").value(UPLOAD_URI));
 
-        ArgumentCaptor<Long> sizeSent = ArgumentCaptor.forClass(Long.class);
-        verify(storage).uploadAndRegisterAttachment(anyString(), anyString(), any(InputStream.class),
-                anyString(), anyString(), sizeSent.capture());
-
-        byte[] handedOver = sink[0]; // witnessed INSIDE the call - see storageThatRecordsWhatItIsGiven
-        assertEquals(64, handedOver.length, "the body actually carried is 64 bytes");
-        assertEquals(123456L, sizeSent.getValue(), "the size sent on is getSize(), the container's claim");
-        // The two numbers above DISAGREE on purpose and nothing refuses the disagreement: that is the hole commit B
-        // deliberately did not close, and re-pointing this pair is what a ruled DISAGREE refusal will do.
+        verify(storage, never()).uploadAndRegisterAttachment(anyString(), anyString(), any(InputStream.class),
+                anyString(), anyString(), anyLong());
+        assertNoBufferedUploadLeftBehind(tempDir);
     }
 
     // ---------------------------------------------------------------------------------------------
