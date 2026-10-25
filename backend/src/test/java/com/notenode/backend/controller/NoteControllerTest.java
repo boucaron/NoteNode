@@ -27,6 +27,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import com.notenode.backend.exception.StorageFailureException;
 import com.notenode.backend.exception.TreeHasNoRootException;
+import com.notenode.backend.exception.UnknownIdentifierException;
 import com.notenode.backend.model.Note;
 import com.notenode.backend.service.NoteService;
 import com.notenode.backend.web.ApiProblemAdvice;
@@ -268,8 +269,13 @@ class NoteControllerTest {
     }
 
     /**
-     * Pinned, NOT fixed (D18, and it belongs to P5.6's verbs): today the create body carries id, createDate and
-     * active from the client and they are bound into the entity that goes straight to the repository.
+     * Pinned, NOT fixed as to the request shape (it belongs to P5.6's verbs): the create body still BINDS id,
+     * createDate and active from the client into the entity handed to the service.
+     * **Corrected 2026-10-25, because the sentence this row used to carry is now only half the story:** it said those
+     * values "go straight to the repository". Binding is not the same as writing. What the service does with a bound
+     * identifier is now decided by the data - a row the database has is updated, a body with no identifier is an
+     * insert, and a body naming an identifier the database does not have is refused with 400 before anything is
+     * written, which the row below pins. The verbs themselves stay P5.6's piece.
      */
     @Test
     void postNotesBindsAClientSuppliedIdAndActiveToday() throws Exception {
@@ -286,6 +292,37 @@ class NoteControllerTest {
         assertEquals(UUID.fromString("11111111-1111-1111-1111-111111111111"), captured.getValue().getId());
         assertEquals(Boolean.FALSE, captured.getValue().getActive());
         // A property the model does not have is ignored rather than rejected - measured, not assumed.
+    }
+
+    /**
+     * NEW 2026-10-25, the note side of the ruling on a create that names an identifier the database does not have:
+     * 400 in this application's one error shape, the refusing site's own sentence in detail, the refused path in
+     * instance, and nothing written. Before it the same request reached the framework's own "Row was already updated
+     * or deleted by another transaction" failure - unmapped here, so the answer fell through to the shape kept for
+     * failures this application does not know about, 500 with timestamp, status, error and path, no title and no
+     * detail - which is what the live backend answered for a made-up identifier before any of this code existed.
+     * The service is mocked here, so what this row pins is the ANSWER the advice draws for that throw; the decision
+     * to throw is pinned in NoteServiceTest, and what the running backend answers is a separate live reading that no
+     * mock can claim.
+     */
+    @Test
+    void postNotesRefusesWithA400WhenTheBodyNamesAnIdentifierTheDatabaseDoesNotHave() throws Exception {
+        String refusedId = "66666666-2222-3333-4444-555555555555";
+        NoteService service = mock(NoteService.class);
+        when(service.saveNote(any(Note.class))).thenThrow(new UnknownIdentifierException(
+                "A create must not name an identifier the database does not have: no note with ID " + refusedId));
+
+        mvcWith(service).perform(post(CREATE_URI).contentType("application/json")
+                        .content("{\"id\":\"" + refusedId + "\",\"title\":\"named identifier\",\"content\":\"body\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.title").value("Bad Request"))
+                .andExpect(jsonPath("$.instance").value(CREATE_URI))
+                .andExpect(jsonPath("$.detail").value(
+                        "A create must not name an identifier the database does not have: no note with ID " + refusedId));
+
+        verify(service).saveNote(any(Note.class));
     }
 
     /**

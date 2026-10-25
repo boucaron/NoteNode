@@ -22,6 +22,7 @@ import org.junit.jupiter.api.Test;
 
 import com.notenode.backend.exception.StorageFailureException;
 import com.notenode.backend.exception.TreeHasNoRootException;
+import com.notenode.backend.exception.UnknownIdentifierException;
 import com.notenode.backend.model.Note;
 import com.notenode.backend.model.NoteNode;
 import com.notenode.backend.repository.NoteNodeRepository;
@@ -78,11 +79,61 @@ class NoteServiceTest {
         Note toSave = note();
         toSave.setParentNotenodeId(NODE_ID);
         Note saved = note();
+        // RE-POINTED 2026-10-25: the guard that refuses a body naming an identifier the database does not have asks
+        // before it writes, so this harness now has to say the row is there. That is the case the browser's editor
+        // sends when it saves the note already on screen, and it is ruled to keep working.
+        when(notes.existsById(NOTE_ID)).thenReturn(true);
         when(notes.save(toSave)).thenReturn(saved);
 
         assertSame(saved, service.saveNote(toSave));
         verify(notes).save(toSave);
         verify(nodes, never()).findActiveRootsByCreateDate();
+    }
+
+    /**
+     * NEW 2026-10-25, the ruling on a create that names an identifier the database does not have. The body carries an
+     * identifier, no row holds it, so the write is refused BEFORE anything is written and the refusal names the
+     * identifier it refused. Before this row the same call reached the framework's own "Row was already updated or
+     * deleted by another transaction" failure, which nothing in this application maps, so the request answered 500 in
+     * the shape kept for failures this app does not know about - and nothing was written.
+     */
+    @Test
+    void saveNoteRefusesABodyThatNamesAnIdentifierTheDatabaseDoesNotHave() {
+        Note toSave = note();
+        when(notes.existsById(NOTE_ID)).thenReturn(false);
+
+        UnknownIdentifierException refused = assertThrows(UnknownIdentifierException.class, () -> service.saveNote(toSave));
+
+        assertTrue(refused.getMessage().contains(NOTE_ID.toString()), "the refusal names the identifier it refused");
+        verify(notes, never()).save(any(Note.class));
+        verify(nodes, never()).findActiveRootsByCreateDate();
+    }
+
+    /** THE CASE THE BROWSER SENDS TODAY, pinned so the refusal above cannot swallow it: the editor posts the note it
+     * already has on screen, identifier included, and the row is there. That write updates the row and keeps working -
+     * only an identifier the database does not have is refused. */
+    @Test
+    void saveNoteWritesTheRowTheBodyNamesWhenTheDatabaseHasIt() {
+        Note toSave = note();
+        toSave.setParentNotenodeId(NODE_ID);
+        Note stored = note();
+        when(notes.existsById(NOTE_ID)).thenReturn(true);
+        when(notes.save(toSave)).thenReturn(stored);
+
+        assertSame(stored, service.saveNote(toSave));
+        verify(notes).save(toSave);
+    }
+
+    /** THE OTHER HONEST CASE: a body with no identifier is an insert, and the guard asks nothing of the database for it. */
+    @Test
+    void saveNoteAcceptsABodyThatNamesNoIdentifierWithoutAskingFirst() {
+        Note toSave = note();
+        toSave.setId(null);
+        toSave.setParentNotenodeId(NODE_ID);
+        when(notes.save(toSave)).thenAnswer(invocation -> invocation.getArgument(0));
+
+        assertNull(service.saveNote(toSave).getId());
+        verify(notes, never()).existsById(any());
     }
 
     /**
@@ -96,6 +147,7 @@ class NoteServiceTest {
         toSave.setParentNotenodeId(null);
         NoteNode root = node();
         root.setParentId(null);
+        when(notes.existsById(NOTE_ID)).thenReturn(true); // RE-POINTED 2026-10-25, same reason as the row above
         when(nodes.findActiveRootsByCreateDate()).thenReturn(List.of(root));
         when(notes.save(any(Note.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -117,6 +169,7 @@ class NoteServiceTest {
         NoteNode newer = node();
         newer.setId(secondRoot);
         newer.setParentId(null);
+        when(notes.existsById(NOTE_ID)).thenReturn(true); // RE-POINTED 2026-10-25, same reason as the row above
         when(nodes.findActiveRootsByCreateDate()).thenReturn(List.of(oldest, newer));
         when(notes.save(any(Note.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -131,6 +184,8 @@ class NoteServiceTest {
     @Test
     void aParentlessNoteIsRefusedWhenTheTreeHasNoActiveRoot() {
         Note toSave = note();
+        when(notes.existsById(NOTE_ID)).thenReturn(true); // RE-POINTED 2026-10-25: this row is about the tree, so the
+        // identifier guard has to be answered before it - the row it refuses is refused for having no root, not for its id
         when(nodes.findActiveRootsByCreateDate()).thenReturn(List.of());
 
         TreeHasNoRootException refused = assertThrows(TreeHasNoRootException.class, () -> service.saveNote(toSave));

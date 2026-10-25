@@ -2,6 +2,7 @@ package com.notenode.backend.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
@@ -18,6 +19,7 @@ import org.junit.jupiter.api.Test;
 
 import com.notenode.backend.exception.RootNodeUndeletableException;
 import com.notenode.backend.exception.StorageFailureException;
+import com.notenode.backend.exception.UnknownIdentifierException;
 import com.notenode.backend.model.NoteNode;
 import com.notenode.backend.repository.NoteNodeRepository;
 
@@ -148,5 +150,45 @@ class NoteNodeServiceTest {
         service.deleteNodeById(NODE_ID);
 
         verify(nodes).deleteById(NODE_ID);
+    }
+
+    /**
+     * NEW 2026-10-25, the folder side of the ruling on a create that names an identifier the database does not have.
+     * The body carries an identifier, no row holds it, so the write is refused BEFORE anything is written and the
+     * refusal names the identifier it refused. Before this row the same call reached the framework's own "Row was
+     * already updated or deleted by another transaction" failure - unmapped here, so the request answered 500 in the
+     * shape kept for failures this application does not know about - and nothing was written.
+     */
+    @Test
+    void insertNoteNodeRefusesABodyThatNamesAnIdentifierTheDatabaseDoesNotHave() {
+        when(nodes.existsById(NODE_ID)).thenReturn(false);
+
+        UnknownIdentifierException refused = assertThrows(UnknownIdentifierException.class,
+                () -> service.insertNoteNode(node(NODE_ID, PARENT_ID)));
+
+        assertTrue(refused.getMessage().contains(NODE_ID.toString()), "the refusal names the identifier it refused");
+        verify(nodes, never()).save(any(NoteNode.class));
+    }
+
+    /** THE OTHER OUTCOME OF THE SAME CALL: an identifier the database HAS is written through, because that write is an
+     * update of the row the caller named. Ruled to keep working, so it is pinned next to the refusal above. */
+    @Test
+    void insertNoteNodeWritesTheRowTheBodyNamesWhenTheDatabaseHasIt() {
+        NoteNode given = node(NODE_ID, PARENT_ID);
+        when(nodes.existsById(NODE_ID)).thenReturn(true);
+        when(nodes.save(given)).thenReturn(given);
+
+        assertEquals(NODE_ID, service.insertNoteNode(given).getId());
+        verify(nodes).save(given);
+    }
+
+    /** AND THE THIRD: a body with no identifier at all is an insert, and the guard asks nothing of the database for it. */
+    @Test
+    void insertNoteNodeAcceptsABodyThatNamesNoIdentifierWithoutAskingFirst() {
+        NoteNode given = node(null, PARENT_ID);
+        when(nodes.save(given)).thenReturn(given);
+
+        assertNull(service.insertNoteNode(given).getId());
+        verify(nodes, never()).existsById(any());
     }
 }

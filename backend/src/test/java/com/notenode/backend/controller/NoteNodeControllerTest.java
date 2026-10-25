@@ -27,6 +27,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import com.notenode.backend.exception.RootNodeUndeletableException;
 import com.notenode.backend.exception.StorageFailureException;
+import com.notenode.backend.exception.UnknownIdentifierException;
 import com.notenode.backend.model.NoteNode;
 import com.notenode.backend.service.NoteNodeService;
 import com.notenode.backend.web.ApiProblemAdvice;
@@ -126,7 +127,13 @@ class NoteNodeControllerTest {
         assertEquals("Folder", captured.getValue().getName());
     }
 
-    /** Pinned, not fixed: the node create body carries id and createDate from the client today (P5.6 territory). */
+    /**
+     * Pinned, not fixed: the node create body still BINDS id and createDate from the client (the DTO is untouched).
+     * **Corrected 2026-10-25, because the sentence above is now only half the story:** binding is not the same as
+     * writing. What the service does with a bound identifier is now decided by the data - a row the database has is
+     * updated, a body with no identifier is an insert, and a body naming an identifier the database does not have is
+     * refused with 400 before anything is written, which the row below pins. The verbs themselves stay P5.6's piece.
+     */
     @Test
     void postNotenodesBindsAClientSuppliedIdToday() throws Exception {
         NoteNodeService service = mock(NoteNodeService.class);
@@ -140,6 +147,34 @@ class NoteNodeControllerTest {
         verify(service).insertNoteNode(captured.capture());
         assertEquals(UUID.fromString("66666666-6666-6666-6666-666666666666"), captured.getValue().getId());
         assertEquals("Folder", captured.getValue().getName());
+    }
+
+    /**
+     * NEW 2026-10-25, the node side of the ruling on a create that names an identifier the database does not have: 400
+     * in this application's one error shape, the refusing site's own sentence in detail, the refused path in instance,
+     * and nothing written. Before it the same request reached the framework's stale-state failure and answered 500 in
+     * the shape kept for failures this application does not know about. The service is mocked here, so what this row
+     * pins is the ANSWER the advice draws for that throw; the decision to throw is pinned in NoteNodeServiceTest, and
+     * what the running backend answers is a separate live reading, which no mock can claim.
+     */
+    @Test
+    void postNotenodesRefusesWithA400WhenTheBodyNamesAnIdentifierTheDatabaseDoesNotHave() throws Exception {
+        String refusedId = "77777777-2222-3333-4444-555555555555";
+        NoteNodeService service = mock(NoteNodeService.class);
+        when(service.insertNoteNode(any(NoteNode.class))).thenThrow(new UnknownIdentifierException(
+                "A create must not name an identifier the database does not have: no folder with ID " + refusedId));
+
+        mvcWith(service).perform(post("/notenodes").contentType("application/json")
+                        .content("{\"id\":\"" + refusedId + "\",\"name\":\"named identifier\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.title").value("Bad Request"))
+                .andExpect(jsonPath("$.instance").value("/notenodes"))
+                .andExpect(jsonPath("$.detail").value(
+                        "A create must not name an identifier the database does not have: no folder with ID " + refusedId));
+
+        verify(service).insertNoteNode(any(NoteNode.class));
     }
 
     /**

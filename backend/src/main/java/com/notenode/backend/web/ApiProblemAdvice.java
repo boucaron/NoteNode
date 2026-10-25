@@ -14,6 +14,7 @@ import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
 import com.notenode.backend.exception.StorageFailureException;
+import com.notenode.backend.exception.UnknownIdentifierException;
 import com.notenode.backend.exception.UnauthorizedException;
 
 import java.util.ArrayList;
@@ -237,5 +238,23 @@ public class ApiProblemAdvice extends ResponseEntityExceptionHandler {
         return handleErrorResponseException(
                 new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, ex.getMessage(), ex), new HttpHeaders(),
                 HttpStatus.INTERNAL_SERVER_ERROR, request);
+    }
+
+    /**
+     * NEW 2026-10-25 - the mapping for a create that names an identifier the database does not have, so that the refusal
+     * answers 400 in this application's one error shape instead of falling through to the shape kept for failures this
+     * app does not know about.
+     *
+     * The signature is the one the two handlers above already use for a handler this resolver reaches on its own: the
+     * exception and {@code WebRequest} are taken as arguments, and the two the framework does not supply to such a
+     * handler - the headers and the status - are handed over by hand. {@code detail} carries the refusing site's own
+     * sentence verbatim; nothing is invented here, and the status lives on the throw site's choice, named in
+     * {@link UnknownIdentifierException}.
+     */
+    @ExceptionHandler(UnknownIdentifierException.class)
+    protected ResponseEntity<Object> handleUnknownIdentifier(UnknownIdentifierException ex, WebRequest request) {
+        return handleErrorResponseException(
+                new ResponseStatusException(HttpStatus.BAD_REQUEST, ex.getMessage(), ex), new HttpHeaders(),
+                HttpStatus.BAD_REQUEST, request);
     }
 }

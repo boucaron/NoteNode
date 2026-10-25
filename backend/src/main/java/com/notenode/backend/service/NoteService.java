@@ -14,6 +14,7 @@ import org.slf4j.LoggerFactory;
 
 import com.notenode.backend.exception.StorageFailureException;
 import com.notenode.backend.exception.TreeHasNoRootException;
+import com.notenode.backend.exception.UnknownIdentifierException;
 import com.notenode.backend.model.Note;
 import com.notenode.backend.model.NoteNode;
 import com.notenode.backend.repository.NoteNodeRepository;
@@ -81,9 +82,24 @@ public class NoteService {
      * @param toSave the note to save
      * @return the saved note, its parent filled if the body did not carry one
      * @throws TreeHasNoRootException if a parentless note cannot be filed because no active root exists
+     * @throws UnknownIdentifierException if the body names a note identifier the database does not have
      */
     @Transactional
     public Note saveNote(Note toSave) {
+        // A body that names an identifier has two honest outcomes and one dishonest one. If a row with that identifier
+        // exists, save updates it - that is how the browser's editor saves the note it already has on screen, and it is
+        // ruled to keep working. If the body names no identifier at all, save inserts a row and the write path supplies
+        // the identifier. If the body names an identifier this database does not have, save is neither: the framework
+        // looks for the row, finds none and raises its own stale-state failure, which nothing here maps, so the request
+        // answered 500 in the shape kept for unknown failures. Asking first turns that into a refusal that says what it
+        // means, before anything is written.
+        if (toSave.getId() != null && !noteRepository.existsById(toSave.getId())) {
+            LOGGER.warn("Refusing to create a note: the body names identifier {} and no note with that identifier exists.",
+                    toSave.getId());
+            throw new UnknownIdentifierException(
+                    "A create must not name an identifier the database does not have: no note with ID " + toSave.getId());
+        }
+
         if (toSave.getParentNotenodeId() == null) {
             List<NoteNode> roots = noteNodeRepository.findActiveRootsByCreateDate();
             if (roots.isEmpty()) {

@@ -14,6 +14,7 @@ import org.slf4j.LoggerFactory;
 
 import com.notenode.backend.exception.RootNodeUndeletableException;
 import com.notenode.backend.exception.StorageFailureException;
+import com.notenode.backend.exception.UnknownIdentifierException;
 import com.notenode.backend.model.NoteNode;
 import com.notenode.backend.repository.NoteNodeRepository;
 
@@ -33,6 +34,18 @@ public class NoteNodeService {
 
     
     public NoteNode insertNoteNode(NoteNode noteNode) {
+        // The same rule the note write carries, spelled once per side. A body naming no identifier is an insert and the
+        // write path supplies the identifier. A body naming an identifier this database already has is an update of that
+        // row. A body naming an identifier the database does not have is neither, and asking first is what turns the
+        // framework's own stale-state failure - which nothing here maps, so it used to answer 500 - into a refusal that
+        // says what it means, before anything is written.
+        if (noteNode.getId() != null && !noteNodeRepository.existsById(noteNode.getId())) {
+            LOGGER.warn("Refusing to create a folder: the body names identifier {} and no folder with that identifier exists.",
+                    noteNode.getId());
+            throw new UnknownIdentifierException(
+                    "A create must not name an identifier the database does not have: no folder with ID " + noteNode.getId());
+        }
+
         return noteNodeRepository.save(noteNode);
     }
 
