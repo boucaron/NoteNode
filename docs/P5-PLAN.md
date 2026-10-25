@@ -48,8 +48,6 @@ longer left to do - only you close a piece, and this one is not closed. What is 
 * Piece B at the end of section 6: reading the folder history through the application and showing it. There is no
   folder-history address in the application today, which is why the folder side of the chain can only be read out of
   the database.
-* Whether the opening lines of `setup/sql/p5_13_historyChainOneTarget.SQL` are corrected. The file still calls itself
-  "STATUS: written, NOT applied", and that is no longer true of the file this database now carries.
 * The leftovers named below, removed only when you say so.
 
 **Scratch on this machine, to delete when you say so:** in `C:/msys64/tmp` the history chain proof scripts
@@ -105,8 +103,7 @@ left.
 questions that still have no answer are named where they bite: how the roles are set up in Keycloak, in the
 Permissions row of the table in section 6; how long trashed things stay before they are removed for good, in the
 Recycle bin row of that table; what happens to the history rows that name a folder as their parent when that folder is
-deleted, at the end of section 5; and the two decisions named in the list above - the opening lines of the history
-chain fix file, and the leftover scratch.
+deleted, at the end of section 5; and the decision about the leftover scratch named in the list above.
 
 **Still open in this phase:** the 400 refusal ruled today for a create that names an identifier the database does
 not have, with nothing built for it yet; then the two pieces named at the end of section 6 - the history chain fix,
@@ -129,8 +126,7 @@ Read docs/P5-PLAN.md, sections 0 to 3. Work on branch p5/data-api-correctness.
 First read what is listening on 8085 and the rest of the stack, before trusting any number. Start the backend only if
 8085 is silent: scripts/stack.sh start backend (Maven is always offline here). Never restart a running backend without
 my word.
-Ask me the decisions still waiting - whether the opening lines of the history chain fix file are corrected, and what
-to do with the leftover scratch. Ask, never answer, one at a time.
+Ask me the decision still waiting - what to do with the leftover scratch. Ask, never answer, one at a time.
 No code, no build, no test run, no restart, no SQL, no browser work, no deletions until I say so.
 Write plainly and self-contained: no shorthand, no codes that need another file, terms explained where used.
 Keep finished work out of the documents - git is the record. Documents stay plain ASCII.
@@ -201,6 +197,11 @@ that needs a word from you gets a number in this section.
   `dba2c8c7-367e-4f2e-89e0-5cadc7988825` or the node `c0b38e2c-b7fb-49f9-a55d-68e876a00d2a`, which stay read-only.
   Still needing a word: restarting the backend, deleting anything this work did not create, installing anything,
   `./mvnw clean`, tags, and pushing.
+* Ruling of 2026-10-25, on your word: when something already written turns out to be wrong against a measurement or a
+  check - a status line, a saved number, a sentence in this plan, a comment in a SQL file - correct it as you go,
+  without asking. That covers the words and the readings. It lifts nothing that still needs your word: restarting the
+  backend, deleting anything this work did not create, installing anything, `./mvnw clean`, tags, pushing, and
+  building or testing a piece you have not been told to build.
 * Never run `./mvnw clean` while the backend is running: it serves straight out of `backend/target/`, so a clean
   deletes the classes a live process is using. `./mvnw -o test` and `test-compile` only. Never `./mvnw clean verify`
   without `NVD_API_KEY` (the security scan needs a key). If leftover compiled test files from a throwaway probe make a
@@ -392,9 +393,7 @@ side and a view.** It closes as two pieces, in this order.
   nothing else, ties broken by the row identifier, which the file names as arbitrary; for the first history row of an
   item the pick finds nothing and touches nothing. A mocked test cannot run a trigger, so proof means running the
   file and reading the rows afterwards, and until Piece B gives the application a folder-history address the folder
-  side can only be read out of the database. What still needs your word: whether the
-  opening lines of that file are corrected (it still calls itself "STATUS: written, NOT applied", which is no longer
-  what the database carries), and the word that closes the piece.
+  side can only be read out of the database. What still needs your word is the word that closes the piece.
 * **Piece B - read the folder history and show it.** A new address `GET /notenodesHistory/{nodeId}`, answering a list
   newest first with id, node id, name, parent id, date, active flag, operation and link: the folder twin of the note
   history address, an unknown id answering an empty list as the note history address does, failures in the one shared
