@@ -62,4 +62,44 @@ export class NodeService {
 
     return res.data ?? [];
   }
+
+  /**
+   * THE TRASH LIST OF FOLDERS (`NoteController#getInactiveNoteNodes`, `@GetMapping("/notenodes/inactive")`), added
+   * 2026-10-26 on ruling (c)1 of docs/P5-PLAN.md item 21: the twin of `listActiveNodes` for the folders the marking
+   * delete took out of the tree, newest first, every row carrying `active = false`, `[]` when nothing is marked.
+   *
+   * WHY IT IS NOT A SECOND WAY TO BUILD THE SIDEBAR: the tree is built from the ACTIVE list and only from it
+   * (`listActiveNodes`, shaped by `src/features/tree/treeOps.ts`). A marked folder is invisible there by design, and
+   * this list is only the account of what was taken away. It names the marked folders, never what each one hides - the
+   * notes under them are answered by `NoteService.listTrashNotes`, on ruling (d)1.
+   */
+  static async listTrashNodes(): Promise<NoteNode[]> {
+    const res = await apiClient.get<NoteNode[]>('/notenodes/inactive');
+
+    return res.data ?? [];
+  }
+
+  /**
+   * BRING ONE FOLDER BACK (`NoteNodeController#restoreNodeById`, `@PatchMapping("/notenodes/{nodeId}/restore")`), in the
+   * browser from 2026-10-26 although the address itself has existed since the marking-delete ruling of 2026-10-25.
+   *
+   * ONE ROW, AND THE WHOLE SUBTREE WITH IT: marking a folder active again is what lets the recursive walk reach under
+   * it again, so this call has no subtree work of its own. The order it has to happen in is the order the refusal
+   * names - a folder whose own folder above it is still marked answers 409 with the sentence that says which folder to
+   * restore first, and that answer is shown, not worked around (ruling (e)1). 404 for an identifier the database does
+   * not have and 400 for a path that is not an identifier, like its neighbours.
+   *
+   * No `catch` here, for the reason `NoteService.restoreNote` writes down: the refusal sentence belongs to the backend
+   * and the trash owner shows it as it arrives.
+   *
+   * `nodeId` is `string | null` for the same reason the note side's is: `src/models/NoteNode.ts` types the identifier
+   * that way, and a folder on screen always has a real one. Writing the path the way the model allows
+   * keeps the shipped behaviour - a `null` identifier becomes `/notenodes/null/restore` and the backend answers it 400
+   * "Invalid UUID format: null" - instead of making the call site pretend the case cannot happen.
+   */
+  static async restoreNode(nodeId: string | null): Promise<NoteNode> {
+    const res = await apiClient.patch<NoteNode>(`/notenodes/${nodeId}/restore`);
+
+    return res.data;
+  }
 }

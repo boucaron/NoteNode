@@ -131,6 +131,22 @@ export interface BrowseOtherDialogModel {
   onRowAttachmentClick: (evt: Event, row: NoteAttachment, index: number) => void;
   insertDialogAttachment: (attachments: NoteAttachment[]) => void;
   closeDialogAttachment: () => void;
+
+  /**
+   * THE SIXTEENTH AND SEVENTEENTH MEMBERS, ADDED 2026-10-26 by the trash (docs/P5-PLAN.md item 21, rulings (b)4 and
+   * (f)). `src/features/trash/TrashDialog.vue` is the fifth dialog this surface renders and these are the only two
+   * names its markup reads: the flag that opens it and the name that says whether the `Node` entry or the `Note` entry
+   * asked for it. Both are `src/features/trash/useTrash.ts`'s own refs, written into the literal as shorthands like the
+   * 15 above (D26 rule 2). Everything else a trash is - its rows, its columns, its two list requests, the restore and
+   * the sentence a refused restore answers - is `src/features/trash/useTrashPanel.ts`'s and is called by that dialog
+   * itself, which is why it is not a member here: the two openers go UP to the menu like every other opener, and a
+   * panel a component calls for itself is not a name a parent should carry.
+   */
+  trashDialogVisible: Ref<boolean>;
+  /** Its owner spells the two kinds as a union in `src/features/trash/useTrash.ts`; the spelling is repeated here for
+   *  the same measured reason `historyTarget` above has - this file is a boundary between owners and imports no feature
+   *  module, only models and Quasar types. */
+  trashTarget: Ref<'note' | 'node'>;
 }
 
 /* The three `reactive` views the view builds and hands, exactly as `2c` hands `ReactiveBrowseModel`: the member

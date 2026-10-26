@@ -11,12 +11,15 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.time.LocalDateTime;
+import java.util.List;
 import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
@@ -399,5 +402,80 @@ class NoteNodeControllerTest {
                 .andExpect(jsonPath("$.detail").value("Invalid UUID format: not-a-uuid"));
 
         verify(service, never()).restoreNodeById(any(UUID.class));
+    }
+
+    /*
+     * ==========================================================================================
+     * NEW 2026-10-26 (docs/P5-PLAN.md item 21, ruling (c)1, the user's own word): THE TRASH LIST OF FOLDERS,
+     * `GET /notenodes/inactive`, the twin of `/notenodes/active` for the folders the marking delete took out of the
+     * tree. Same harness, same limits: the service is MOCKED, so these rows pin the ANSWER OF THE PATH - the route, the
+     * list shape, the empty list, the verb - and never the SQL that picks the rows. What the live query returns is
+     * proven against the running application and the live database, and the plan names that proof.
+     * ==========================================================================================
+     */
+
+    private static NoteNode markedNode(UUID id, UUID parentId, String name) {
+        NoteNode noteNode = new NoteNode();
+        noteNode.setId(id);
+        noteNode.setName(name);
+        noteNode.setParentId(parentId);
+        noteNode.setActive(Boolean.FALSE);
+        noteNode.setCreateDate(LocalDateTime.of(2026, 10, 26, 12, 0, 0));
+        return noteNode;
+    }
+
+    /** EVERY ROW OF THIS LIST CARRIES `active = false`, including a marked ROOT, which has no parent to name and nothing
+     * above it to wait for. A marked root is trash too, and restoring it is what makes its whole subtree reachable
+     * again - the reason the list keeps the parent identifier of the rows that have one. */
+    @Test
+    void getNotenodesInactiveAnswersTheMarkedFoldersWithTheirParentAndAMarkedRootWithNone() throws Exception {
+        UUID childId = UUID.fromString("ee000001-0000-0000-0000-000000000001");
+        UUID parentId = UUID.fromString("ee000002-0000-0000-0000-000000000002");
+        UUID rootId = UUID.fromString("ee000003-0000-0000-0000-000000000003");
+
+        NoteNodeService service = mock(NoteNodeService.class);
+        when(service.getInactiveNodesSortedByCreateDate()).thenReturn(List.of(
+                markedNode(childId, parentId, "A marked folder under a marked folder"),
+                markedNode(rootId, null, "A marked root")));
+
+        mvcWith(service).perform(get("/notenodes/inactive"))
+                .andExpect(status().isOk())
+                .andExpect(content().contentTypeCompatibleWith("application/json"))
+                .andExpect(jsonPath("$[0].id").value(childId.toString()))
+                .andExpect(jsonPath("$[0].name").value("A marked folder under a marked folder"))
+                .andExpect(jsonPath("$[0].parentId").value(parentId.toString()))
+                .andExpect(jsonPath("$[0].active").value(false))
+                .andExpect(jsonPath("$[1].id").value(rootId.toString()))
+                .andExpect(jsonPath("$[1].parentId").value(nullValue()))
+                .andExpect(jsonPath("$[1].active").value(false));
+
+        verify(service).getInactiveNodesSortedByCreateDate();
+    }
+
+    /** NOTHING MARKED IS AN ANSWER, NOT A FAILURE: 200 with `[]`. Measured on the live database 2026-10-26 - 6 folders,
+     * all active, 0 marked - so this is what the shipped data answers today. */
+    @Test
+    void getNotenodesInactiveAnswersAnEmptyListWhenNothingIsMarked() throws Exception {
+        NoteNodeService service = mock(NoteNodeService.class);
+        when(service.getInactiveNodesSortedByCreateDate()).thenReturn(List.of());
+
+        mvcWith(service).perform(get("/notenodes/inactive"))
+                .andExpect(status().isOk())
+                .andExpect(content().contentTypeCompatibleWith("application/json"))
+                .andExpect(content().string("[]"));
+
+        verify(service).getInactiveNodesSortedByCreateDate();
+    }
+
+    /** THE TRASH ADDRESS IS A READ: a verb that changes data on this path is not a route this controller answers, and a
+     * folder is brought back by `PATCH /notenodes/{nodeId}/restore`, which is its own address and its own 409. */
+    @Test
+    void getNotenodesInactiveAnswersNoVerbThatChangesData() throws Exception {
+        NoteNodeService service = mock(NoteNodeService.class);
+
+        mvcWith(service).perform(post("/notenodes/inactive"))
+                .andExpect(status().isMethodNotAllowed());
+
+        verify(service, never()).getInactiveNodesSortedByCreateDate();
     }
 }

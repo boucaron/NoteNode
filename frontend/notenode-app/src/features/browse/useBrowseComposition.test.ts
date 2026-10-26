@@ -175,22 +175,23 @@ const NOT_DECLARED = [
 const browseTemplate = templateBlock(browseSource);
 
 describe('useBrowseComposition.ts (P4.collapse-2h) - one function, inside the budget, owning nothing of its own', () => {
-  it('the file is inside the D20 budget, MEASURED (245 lines, 5 lines of headroom left; the pair has 26)', () => {
-    /* RE-POINTED 2026-10-26, every number re-taken off this tree and none softened. The Note group's `History` entry
-       needed one menu-thunk line here and the folder-history icon needed one bundle line, which put the file at 251 -
-       over the 250 budget its own two pins enforce (D20: a file over budget gets a smaller file, never an exception).
-       The seam that paid for them is `./useBrowseChromeWiring.ts`: the chrome half (`useSearch`, the facade call, the
-       one `reactive` view and the seven names read off it) left with it, 38 lines out and 27 back in, because a moved
-       call sheds nothing until a NAME stops travelling - and here the five search names stop travelling, since only
-       the facade consumes them. 249 became 245, so the headroom went 1 to 5 and the `split` answer this pin names is
-       246 rather than 250. `useBrowseDialogViews.test.ts` measures the same two numbers from its own side, and the
-       view grew 173 to 176 with the bundle name and the two bindings it binds. */
+  it('the file is inside the D20 budget, MEASURED (249 lines, 1 line of headroom left; the pair has 12)', () => {
+    /* RE-POINTED 2026-10-26 A SECOND TIME, every number re-taken off this tree and none softened. The first re-point is
+       the one this comment already tells: the chrome seam moved the chrome half out and 251 became 245. The second is
+       the trash (docs/P5-PLAN.md item 21): two menu-thunk lines - `nodeTrash` and `noteTrash`, ruling (f), one entry in
+       each of the two groups - and the two openers they call, destructured from the dialog half, put the file at 249.
+       That is ONE line of headroom, and it is named here rather than left for the next piece to discover: the next
+       thing this file needs has to pay for itself the way the chrome seam paid for the last two entries, by moving a
+       call out of here into a wiring file whose budget has room. Nothing crossed 250 and no exception was taken.
+       `useBrowseDialogViews.test.ts` measures the same two numbers from its own side, and the view file did not move at
+       all this time: a trash dialog that calls its own panel needs no binding in the view, so BrowseView.vue is still
+       176 lines with 24 of headroom under its 200 target. */
     expect(lineCount(compositionSource)).toBeLessThanOrEqual(250);
-    expect(lineCount(compositionSource)).toBe(245);
-    expect(compositionSource.split('\n').length).toBe(246); // the +1 `split` answers on a file ending in a newline
+    expect(lineCount(compositionSource)).toBe(249);
+    expect(compositionSource.split('\n').length).toBe(250); // the +1 `split` answers on a file ending in a newline
     // its pair file, pinned from here too so the batch's budget claim is measured in both directions
     expect(lineCount(dialogViewsSource)).toBeLessThanOrEqual(250);
-    expect(250 - lineCount(dialogViewsSource)).toBe(26);
+    expect(250 - lineCount(dialogViewsSource)).toBe(12);
     // the file the row half moved into is inside the same budget, measured rather than assumed
     expect(lineCount(rowWiringSource)).toBeLessThanOrEqual(250);
     // ...and so is the file the chrome half moved into (2026-10-26): 142 lines, 108 of headroom
@@ -351,14 +352,18 @@ describe('the openers stay with the caller - one destructure line and one menu t
     expect(count(compositionSource, 'noteHistory: () => handleHistory(),')).toBe(1);
   });
 
-  it('the menu block is 21 entries, one line each - the P4.1 idiom as the only indirection here', () => {
-    /* RE-POINTED 2026-10-26, not softened: 20 caller thunks became 21 when the `Note` group gained its own `History`
-       entry (the menu model itself is 22 entries - the 22nd, `Session` / `Log out`, is not a caller thunk and
-       `src/features/ui/useMenu.test.ts` pins it). `src/features/ui/useMenu.ts` holds the caller's contract at 21
-       members and the array lives in `./menuGroups.ts`, which its own test counts entry by entry. */
+  it('the menu block is 23 entries, one line each - the P4.1 idiom as the only indirection here', () => {
+    /* RE-POINTED 2026-10-26 A SECOND TIME, not softened: 20 caller thunks became 21 with the `Note` group's `History`
+       entry and 23 with the two `Trash` entries (one per group, ruling (f) of docs/P5-PLAN.md item 21). The menu model
+       itself is 24 entries - the 24th, `Session` / `Log out`, is not a caller thunk and
+       `src/features/ui/useMenu.test.ts` pins it. `src/features/ui/useMenu.ts` holds the caller's contract at 23
+       members, and the array now lives in TWO files - `./menuGroups.ts` (the `Node` and `Note` groups, the two that
+       grew) and `./menuGroupsScreenAndSession.ts` (the four that did not), which is the split D20 asked for when 241
+       lines with 9 to spare met two entries that needed more than 9 - and `useMenu.test.ts` counts all 24 entry by
+       entry across both. */
     const menu = block(compositionSource, 'useMenu({', '});', 'menu call');
-    expect([...menu.matchAll(/^ {4}(\w+): \(\) => /gm)]).toHaveLength(21);
-    expect(callArgs(compositionSource, 'useMenu')).toHaveLength(21);
+    expect([...menu.matchAll(/^ {4}(\w+): \(\) => /gm)]).toHaveLength(23);
+    expect(callArgs(compositionSource, 'useMenu')).toHaveLength(23);
   });
 
   it('the three names the dialog half hands back for the caller are held at their measured counts', () => {
@@ -441,12 +446,13 @@ describe('the calls this file makes - each exactly once, none left in the view',
     expect(count(chromeWiringSource, 'storeToRefs(')).toBe(0); // the refs arrive as deps, exactly as they arrived here
   });
 
-  it('the multi-line calls carry the MEASURED dep counts (1 / 5 / 21 / 12 / 7 / 16 / 4)', () => {
+  it('the multi-line calls carry the MEASURED dep counts (1 / 5 / 23 / 12 / 7 / 16 / 4)', () => {
     const deps: [string, number][] = [
       ['useLayoutPanels', 1],
       ['useMarkdownEditor', 5],
-      // RE-POINTED 2026-10-26: 20 thunks became 21 with the `Note` group's `History` entry.
-      ['useMenu', 21],
+      // RE-POINTED 2026-10-26 twice: 20 thunks became 21 with the `Note` group's `History` entry and 23 with the two
+      // `Trash` entries.
+      ['useMenu', 23],
       // RE-POINTED 2026-10-26: the chrome wiring call is the composition's one door to search and the facade.
       ['useBrowseChromeWiring', 12],
       ['useBrowseTreeWiring', 7],

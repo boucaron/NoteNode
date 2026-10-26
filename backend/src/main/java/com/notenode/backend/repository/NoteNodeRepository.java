@@ -30,6 +30,16 @@ public interface NoteNodeRepository extends JpaRepository<NoteNode, UUID> {
     List<NoteNode> findAllActiveNodesSortedByCreateDate();
 
     /**
+     * NEW 2026-10-26, THE TRASH LIST OF FOLDERS (docs/P5-PLAN.md item 21, ruling (c)1): every folder the marking delete
+     * took out of the tree, newest first, created_date the same way the active walk orders it. Only marked rows are
+     * here - a folder that is active is in the tree walk above, and a folder that is marked is exactly what the sidebar
+     * lost. A marked root is on this list too: it has nothing above it to wait for, and restoring it is what makes its
+     * whole subtree reachable again.
+     */
+    @Query("SELECT n FROM NoteNode n WHERE n.active = FALSE ORDER BY n.createDate DESC")
+    List<NoteNode> findInactiveNodesSortedByCreateDate();
+
+    /**
      * NEW at P5.14 (the protected-root ruling). "Root" is spelled here as data, never as a constant: parent_id IS
      * NULL and active = TRUE - the same condition the recursive tree query above already starts from
      * (findAllActiveNodesSortedByCreateDate's anchor row). Counting active roots is what makes "the last one cannot

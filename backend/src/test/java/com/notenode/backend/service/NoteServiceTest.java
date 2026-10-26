@@ -430,4 +430,27 @@ class NoteServiceTest {
         assertSame(moved, result);
         verify(notes).saveAndFlush(any(Note.class));
     }
+
+    /**
+     * NEW 2026-10-26 (docs/P5-PLAN.md item 21, rulings (c)1 and (d)1): the trash list of notes hands through exactly what
+     * the repository answers, and asks for nothing else. Pinned because the whole of ruling (d)1 - a note marked by the
+     * delete itself AND a note still active under a folder that is marked or gone - lives in ONE query in
+     * NoteRepository.findTrashNotes, and a service that filtered a second time here would be a second account of the
+     * same rule. What the query returns from the live database is proven on the running stack, not here: this harness
+     * mocks the repository, so no SQL runs in this file.
+     */
+    @Test
+    void getTrashNotesHandsThroughExactlyWhatTheTrashQueryAnswers() {
+        Note marked = note();
+        marked.setActive(Boolean.FALSE);
+        Note hiddenUnderAMarkedFolder = note();
+        hiddenUnderAMarkedFolder.setId(UUID.fromString("dddddddd-dddd-dddd-dddd-dddddddddddd"));
+        List<Note> rows = List.of(marked, hiddenUnderAMarkedFolder);
+        when(notes.findTrashNotes()).thenReturn(rows);
+
+        assertSame(rows, service.getTrashNotes());
+        verify(notes).findTrashNotes();
+        verify(notes, never()).findAllSortedByParentNotenodeId();
+        verify(notes, never()).findAll();
+    }
 }

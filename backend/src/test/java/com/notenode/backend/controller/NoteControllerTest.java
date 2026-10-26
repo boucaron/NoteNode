@@ -10,6 +10,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -17,6 +18,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
@@ -609,5 +611,90 @@ class NoteControllerTest {
                 .andExpect(jsonPath("$.errors").doesNotExist());
 
         verify(service, never()).saveNote(any(Note.class));
+    }
+
+    /*
+     * ==========================================================================================
+     * NEW 2026-10-26 (docs/P5-PLAN.md item 21, rulings (c)1 and (d)1, both the user's own word): THE TRASH LIST OF
+     * NOTES, `GET /notes/inactive`.
+     *
+     * WHAT THESE ROWS PIN and what they cannot, said before any of them is read. The service is MOCKED, exactly as in
+     * every row above, so these are pins about the ANSWER OF THE PATH - that the route exists, that it answers a list
+     * of whole note rows, that an empty trash is an empty list and not a failure, and that no verb that changes data is
+     * answered here. WHICH ROWS a trash is - a note the marking delete marked itself, and a note that is still active
+     * and still whole but hangs under a folder that is marked or gone - is decided by one query in NoteRepository and
+     * no SQL runs in this harness. That half is proven against the running application and the live database, and the
+     * plan names that proof; nothing here claims it.
+     * ==========================================================================================
+     */
+
+    private static Note trashNote(UUID id, String title, Boolean active, UUID parentId) {
+        Note note = new Note();
+        note.setId(id);
+        note.setTitle(title);
+        note.setContent("body");
+        note.setParentNotenodeId(parentId);
+        note.setActive(active);
+        note.setCreateDate(LocalDateTime.of(2026, 10, 26, 12, 0, 0));
+        return note;
+    }
+
+    /**
+     * THE SHAPE RULING (d)1 ASKS FOR: two rows in one list, and the row's OWN active flag the only thing that tells
+     * them apart. `false` here means the note was marked by the delete; `true` means the note is whole but the folder
+     * above it is marked or gone. The flag is already a key of every note body this controller answers, so a trash that
+     * shows both kinds invents no field.
+     */
+    @Test
+    void getNotesInactiveAnswersBothKindsOfTrashRowAndTheFlagTellsThemApart() throws Exception {
+        UUID markedId = UUID.fromString("dd000001-0000-0000-0000-000000000001");
+        UUID hiddenId = UUID.fromString("dd000002-0000-0000-0000-000000000002");
+        UUID folderId = UUID.fromString("dd000003-0000-0000-0000-000000000003");
+
+        NoteService service = mock(NoteService.class);
+        when(service.getTrashNotes()).thenReturn(List.of(
+                trashNote(markedId, "A note the delete marked", Boolean.FALSE, folderId),
+                trashNote(hiddenId, "A note still active under a marked folder", Boolean.TRUE, folderId)));
+
+        mvcWith(service).perform(get("/notes/inactive"))
+                .andExpect(status().isOk())
+                .andExpect(content().contentTypeCompatibleWith("application/json"))
+                .andExpect(jsonPath("$[0].id").value(markedId.toString()))
+                .andExpect(jsonPath("$[0].title").value("A note the delete marked"))
+                .andExpect(jsonPath("$[0].parentNotenodeId").value(folderId.toString()))
+                .andExpect(jsonPath("$[0].active").value(false))
+                .andExpect(jsonPath("$[1].id").value(hiddenId.toString()))
+                .andExpect(jsonPath("$[1].active").value(true))
+                .andExpect(jsonPath("$[1].parentNotenodeId").value(folderId.toString()));
+
+        verify(service).getTrashNotes();
+    }
+
+    /** NOTHING IN THE TRASH IS AN ANSWER, NOT A FAILURE: 200 with `[]`. Measured on the live database 2026-10-26 - 10
+     * notes, all active, 0 marked - so this is the answer the shipped data gives today, and the pair of rows above is
+     * the answer a delete makes possible. */
+    @Test
+    void getNotesInactiveAnswersAnEmptyListWhenNothingIsMarked() throws Exception {
+        NoteService service = mock(NoteService.class);
+        when(service.getTrashNotes()).thenReturn(List.of());
+
+        mvcWith(service).perform(get("/notes/inactive"))
+                .andExpect(status().isOk())
+                .andExpect(content().contentTypeCompatibleWith("application/json"))
+                .andExpect(content().string("[]"));
+
+        verify(service).getTrashNotes();
+    }
+
+    /** THE TRASH ADDRESS IS A READ. It writes nothing and marks nothing: the restore is a different address, and a verb
+     * that changes data on this path is not a route this controller answers. */
+    @Test
+    void getNotesInactiveAnswersNoVerbThatChangesData() throws Exception {
+        NoteService service = mock(NoteService.class);
+
+        mvcWith(service).perform(post("/notes/inactive"))
+                .andExpect(status().isMethodNotAllowed());
+
+        verify(service, never()).getTrashNotes();
     }
 }

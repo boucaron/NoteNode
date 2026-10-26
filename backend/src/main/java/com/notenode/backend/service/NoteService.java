@@ -50,6 +50,20 @@ public class NoteService {
         return noteRepository.searchNote(query);
     }
 
+    /**
+     * NEW 2026-10-26, THE TRASH LIST OF NOTES (docs/P5-PLAN.md item 21, rulings (c)1 and (d)1): the notes a delete took
+     * out of sight, newest first. It is one repository read and this method adds no filter of its own, so the two kinds
+     * ruling (d)1 named - a note marked by the delete itself, and a note still active under a folder that is marked or
+     * gone - are spelled once, in the query, and not again here.
+     *
+     * What it is NOT: a list of everything ever deleted. The rows that exist only in history (5 notes and 3 folders,
+     * item 18 of the plan) came from hard deletes the old code did and no address of this application can bring them
+     * back, so this list cannot name them. There is no purge and no delete-for-good path, on the ruling of 2026-10-25.
+     */
+    public List<Note> getTrashNotes() {
+        return noteRepository.findTrashNotes();
+    }
+
     
     /**
      * Saves a note.

@@ -54,6 +54,19 @@ public class NoteNodeService {
         return noteNodeRepository.findAllActiveNodesSortedByCreateDate();
     }
 
+    /**
+     * NEW 2026-10-26, THE TRASH LIST OF FOLDERS (docs/P5-PLAN.md item 21, ruling (c)1): the folders the marking delete
+     * took out of the tree, newest first. One repository read, no filter added here.
+     *
+     * WHY IT NEEDS NO SUBTREE WORK: marking a folder inactive is what takes everything under it out of the sidebar -
+     * the recursive walk reaches a child only through an active parent - while the rows underneath keep their own flags
+     * and stay where they are. So this list names the marked folders only, and it does not try to list what each one
+     * hides.
+     */
+    public List<NoteNode> getInactiveNodesSortedByCreateDate() {
+        return noteNodeRepository.findInactiveNodesSortedByCreateDate();
+    }
+
 
     /**
      * Renames the title of a note.

@@ -13,6 +13,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -279,5 +280,25 @@ class NoteNodeServiceTest {
 
         assertNull(service.insertNoteNode(given).getId());
         verify(nodes, never()).existsById(any());
+    }
+
+    /**
+     * NEW 2026-10-26 (docs/P5-PLAN.md item 21, ruling (c)1): the trash list of folders hands through exactly what the
+     * marked-folders query answers, and it asks the ACTIVE walk for nothing. That second half is the point of the row:
+     * the recursive walk in NoteNodeRepository is the thing a marked folder drops out of, so a service that built a
+     * trash out of it could never see one. What the query returns from the live database is proven on the running stack
+     * and read with psql, not here - this harness mocks the repository, so no SQL runs in this file.
+     */
+    @Test
+    void getInactiveNodesSortedByCreateDateHandsThroughTheMarkedFoldersQueryAndNeverTheActiveWalk() {
+        NoteNode marked = node(NODE_ID, PARENT_ID);
+        marked.setActive(Boolean.FALSE);
+        List<NoteNode> rows = List.of(marked);
+        when(nodes.findInactiveNodesSortedByCreateDate()).thenReturn(rows);
+
+        assertSame(rows, service.getInactiveNodesSortedByCreateDate());
+        verify(nodes).findInactiveNodesSortedByCreateDate();
+        verify(nodes, never()).findAllActiveNodesSortedByCreateDate();
+        verify(nodes, never()).findAll();
     }
 }

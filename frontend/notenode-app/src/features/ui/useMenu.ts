@@ -27,7 +27,7 @@ import { menuGroups } from './menuGroups';
  *    `useEditorStore()`, `src/features/navigation/useLayoutPanels.ts` calls `useUiStore()`. Ending the session is
  *    `src/stores/session.ts`'s action - the same one `src/App.vue` and `src/router/index.ts` already reach - and a
  *    menu is not the place to route it through a caller that does not own it.
- * So the caller keeps its thunks and its budget, and this file owns 1 of the 22 commands. `src/features/ui/useMenu.test.ts`
+ * So the caller keeps its thunks and its budget, and this file owns 1 of the 24 commands. `src/features/ui/useMenu.test.ts`
  * pins the (group, label, icon, tooltip) tuples, the order, and which handler each command calls - so a later step
  * cannot silently drop or re-wire a menu entry.
  *
@@ -45,6 +45,11 @@ export interface MenuHandlers {
   /** Piece B, 2026-10-25: the folder menu entry. Its guard is not here - `src/features/history/useHistory.ts`'s
    *  `showFolderHistory` opens nothing when the tree has no folder picked. */
   nodeHistory: () => void;
+  /** 2026-10-26 (docs/P5-PLAN.md item 21, ruling (f)): the `Node` group's `Trash` entry. It is `nodeTrash` rather than a
+   *  `node`-selection action because a trash is not about the folder you picked - a marked folder is not in the tree at
+   *  all, so it can never be the selection. The guard the two `History` entries have is deliberately absent here, and
+   *  `src/features/trash/useTrash.ts` writes down the measured reason. */
+  nodeTrash: () => void;
   // Note
   newNote: () => void;
   renameNote: () => void;
@@ -54,6 +59,9 @@ export interface MenuHandlers {
   /** 2026-10-26: the `Note` group's `History` entry. It is `src/features/history/useHistory.ts`'s `handleHistory` -
    *  the same opener the `History` button under the notes table calls - so no new owner and no new guard here. */
   noteHistory: () => void;
+  /** 2026-10-26: the `Note` group's twin of that entry, and the same owner behind it (`src/features/trash/useTrash.ts`,
+   *  through `src/features/browse/useBrowseComposition.ts`). Two entries, one dialog: ruling (b)4 of item 21. */
+  noteTrash: () => void;
   // Edit (stubs that only log to the console today - unchanged by P4)
   cutNote: () => void;
   copyNote: () => void;
@@ -67,7 +75,7 @@ export interface MenuHandlers {
   // Help
   openHelp: () => void;
   showAbout: () => void;
-  // 21 members, and 21 caller thunks - the 22nd menu entry (`Session` / `Log out`) is NOT listed here on purpose: its
+  // 23 members, and 23 caller thunks - the 24th menu entry (`Session` / `Log out`) is NOT listed here on purpose: its
   // command reaches `src/stores/session.ts` from inside this composable, for the two measured reasons above.
   // `MenuHandlers` stays exactly what its name says: the handlers the caller owns.
 }

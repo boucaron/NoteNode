@@ -64,6 +64,24 @@ public class NoteNodeController {
         return noteNodeService.getAllActiveNodesSortedByCreateDate();
     }
 
+    /**
+     * NEW 2026-10-26, THE TRASH LIST OF FOLDERS (`GET /notenodes/inactive`), the twin of `/notenodes/active` for the
+     * folders the marking delete took out of the tree (docs/P5-PLAN.md item 21, ruling (c)1, the user's word).
+     *
+     * ITS ANSWERS: 200 with a list of whole `NoteNode` rows, newest first, `[]` when nothing is marked - which is what
+     * this database holds today (measured 2026-10-26: 6 folders, all active). Every row on this list carries
+     * `active = false`, because a folder that is active is in the active list and in the tree.
+     *
+     * WHAT IT DOES NOT DO: it does not list what a marked folder hides. Marking one folder inactive is what takes its
+     * whole subtree out of the sidebar while the rows underneath keep their own flags, and the notes among them are
+     * answered by the note side of this pair, on ruling (d)1.
+     */
+    @GetMapping("/inactive")
+    public List<NoteNode> getInactiveNoteNodes() {
+        LOGGER.debug("getInactiveNoteNodes called");
+        return noteNodeService.getInactiveNodesSortedByCreateDate();
+    }
+
 
     /**
      * P5.9 commit C2: both refusals of this path are now THROWN instead of hand-written, exactly as the note-side

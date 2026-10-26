@@ -118,4 +118,40 @@ export class NoteService {
 
     return res.data || [];
   }
+
+  /**
+   * THE TRASH LIST OF NOTES (`NoteController#getTrashNotes`, `@GetMapping("/notes/inactive")`), added 2026-10-26 on the
+   * rulings of docs/P5-PLAN.md item 21, options (c)1 and (d)1.
+   *
+   * WHAT IT ANSWERS, and what makes it NOT the twin of `/notes/sorted` in a plain way: newest first, whole `Note` rows,
+   * `[]` when nothing is in the trash - and TWO kinds of row inside one list, because ruling (d)1 decided that a note
+   * which is still ACTIVE belongs here when the folder it hung under is marked inactive or gone. The row's own `active`
+   * flag is what tells the kinds apart (`false`: this note was marked by the delete; `true`: the folder above it was),
+   * and that key is already in every note body this application answers, so nothing here reads a field that does not
+   * ship. The filter itself lives in one query in `NoteRepository.findTrashNotes`, not in this module and not in the
+   * caller.
+   */
+  static async listTrashNotes(): Promise<Note[]> {
+    const res = await apiClient.get<Note[]>('/notes/inactive');
+
+    return res.data ?? [];
+  }
+
+  /**
+   * BRING ONE NOTE BACK (`NoteController#restoreNoteById`, `@PatchMapping("/notes/{noteId}/restore")`), the address this
+   * application has had since the marking-delete ruling of 2026-10-25 and which nothing in the browser called until
+   * 2026-10-26. It is an update of a row the database has - never a create - and it answers four ways, all proven by
+   * `backend/src/test/.../NoteControllerTest` and named in the plan: 200 with the restored note (and 200 with nothing
+   * written for a note that was already active), 404 for an identifier there is no row for, 400 for a path that is not
+   * an identifier, and 409 with the service's own sentence in `detail` while the folder above is absent or still marked.
+   *
+   * WHY NO `try` AND NO `catch` HERE: the refusal has to reach the trash owner intact. The sentence is the backend's -
+   * ruling of 2026-10-25 kept every refusal sentence verbatim in `detail` - and a module that swallows the answer into
+   * its own message would be a second copy of it. The caller reads `detail` off the failed answer and shows that.
+   */
+  static async restoreNote(noteId: string | null): Promise<Note> {
+    const res = await apiClient.patch<Note>(`/notes/${noteId}/restore`);
+
+    return res.data;
+  }
 }

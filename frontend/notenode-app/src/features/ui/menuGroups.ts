@@ -1,20 +1,26 @@
 import type { MenuGroup } from '../../models/MenuModel';
 import type { MenuHandlers } from './useMenu';
 
+import { menuGroupsScreenAndSession } from './menuGroupsScreenAndSession';
+
 /**
- * THE MENU MODEL: 22 entries in 6 groups (Node / Note / Edit / View / Help / Session), built as data.
+ * THE MENU MODEL: 24 entries in 6 groups (Node / Note / Edit / View / Help / Session), built as data. This file carries
+ * the composer and the two groups that act on a folder or on a note; the other four groups left for
+ * `./menuGroupsScreenAndSession.ts` on 2026-10-26 and every one of their entries, labels, icons, tooltips, commands,
+ * order and attached comments came across unchanged.
  *
- * It lives in this file since 2026-10-25 because the composable that used to hold it inline went over this project's
- * 250-line budget for a non-test source file (decision **D20**) and the rule for a file over budget is to split it,
- * never to excuse it (the same answer **D22** / **D23** / **D24** gave every earlier time). `useMenu.ts` is the
- * composable and the caller's contract; this file is the array, and the split moves no entry, no label, no icon, no
- * tooltip, no command and no order: the entries are the ones `useMenu.test.ts` pins, tuple for tuple, and its numbers
- * are re-pointed here rather than re-decided.
+ * It has lived in this folder since 2026-10-25, when the composable that used to hold the array inline went over this
+ * project's 250-line budget for a non-test source file (decision **D20**) and the rule for a file over budget is a
+ * smaller file, never to excuse it (the same answer **D22** / **D23** / **D24** gave every earlier time). It was split
+ * a second time on 2026-10-26 for the same reason and by the same measurement: the file stood at 241 lines with 9 to
+ * spare, the recycle bin's browser half needed an entry in EACH of its two groups under ruling (f) of
+ * `docs/P5-PLAN.md` item 21, two entries of 7 to 9 lines each do not fit in 9, and the answer to a 251 has never been
+ * an exception here. The groups that grew stayed; the four that did not moved.
  *
- * HOW THE SIZE GOT THERE, said plainly because it is the reason a split is owed at all: the array was 207 lines in
- * `useMenu.ts` at the close of phase P4 and 269 lines with the `Session` group's `Log out` entry added on 2026-10-25 -
- * so this file was already over the cap before the folder-history piece touched it, and adding an entry to an
- * over-budget file is the one thing the rule forbids. Splitting it is the correction; the entry is the occasion.
+ * HOW THE SIZE GOT THERE, kept from the header this array used to live under because it is the reason a second split
+ * was owed before any entry was added: the array was 207 lines in `useMenu.ts` at the close of phase P4 and 269 lines
+ * with the `Session` group's `Log out` entry added on 2026-10-25 - so the file was already over the cap before the
+ * folder-history piece touched it, and adding an entry to an over-budget file is the one thing the rule forbids.
  *
  * WHY THE ENTRY ORDER IS WHAT IT IS, kept from the header this array used to live under:
  *  - `MenuList` renders groups in array order, so a new group is APPENDED (`Session` sits at the right-hand end of the
@@ -28,11 +34,17 @@ import type { MenuHandlers } from './useMenu';
  *    group - so the two saved-version dialogs are reached from the same place in both groups. It is NOT a new opener:
  *    it calls `handleHistory`, the very handler the Notes panel's own `History` button under the notes table calls, and
  *    its guard is that owner's too (`src/features/history/useHistory.ts`, one note picked or nothing opens).
+ *  - the two `Trash` entries (2026-10-26, ruling (f), your words "I would put it a link in the node and note menus")
+ *    follow the same rule again - last in their group, one in each - and they are the first entries in either group
+ *    that do NOT act on what the user picked. Every other entry of these two groups works on the selected folder or the
+ *    selected note. A trash cannot: a marked folder is not in the tree at all, so it can never be the selection, and a
+ *    guard for "nothing picked, nothing opens" would make the entry unreachable from the very things it lists. The
+ *    measured reason is written in `src/features/trash/useTrash.ts`, which owns the opening and invents no guard.
  *  - every entry keeps a `tooltip` (walk step 22 requires one in BOTH surfaces: `MenuList.vue` renders a tooltip only
- *    when the field is present), which is why `useMenu.test.ts` counts 22/22.
+ *    when the field is present), which is why `useMenu.test.ts` counts 24/24.
  *
  * `sessionLogout` is the one command this file is handed rather than read off `handlers`: the `Log out` entry is not a
- * caller thunk, and the two measured reasons for that - the caller that supplies the other 21 sits at its own file-size
+ * caller thunk, and the two measured reasons for that - the caller that supplies the other 23 sits at its own file-size
  * budget, and ending a session belongs to `src/stores/session.ts` - are written in `useMenu.ts`, which is where the
  * store is reached.
  */
@@ -82,6 +94,20 @@ export function menuGroups(handlers: MenuHandlers, sessionLogout: () => void): M
           command: () => handlers.nodeHistory(),
           tooltip: 'Read the saved versions of a folder',
         },
+        {
+          // NEW 2026-10-26 (docs/P5-PLAN.md item 21, rulings (b)4, (d)1, (e)1 and (f), all your word): the folder half
+          // of the trash. It opens `src/features/trash/TrashDialog.vue` for folders, and it is deliberately WITHOUT the
+          // guard its `History` neighbour above has: a folder that was deleted is not in the tree, cannot be selected,
+          // and an entry that waited for a selection would never be able to list what this one lists. The icon is the
+          // same `delete` ligature the `Delete` entry uses because it is a name this application already renders, and
+          // the two are told apart by the label - `Delete` marks the folder you picked, `Trash` shows the folders a
+          // marking delete already took away and offers the restore nothing else in this app offers.
+          // No shortcut, for the standing reason: the global key handler owns the Alt+... combinations.
+          label: 'Trash',
+          icon: 'delete',
+          command: () => handlers.nodeTrash(),
+          tooltip: 'Show the folders you deleted',
+        },
       ],
     },
     {
@@ -129,113 +155,24 @@ export function menuGroups(handlers: MenuHandlers, sessionLogout: () => void): M
           command: () => handlers.noteHistory(),
           tooltip: 'Read the saved versions of a note',
         },
-      ],
-    },
-    {
-      label: 'Edit',
-      icon: 'edit',
-      items: [
         {
-          label: 'Cut Note',
-          icon: 'content_cut',
-          command: () => handlers.cutNote(),
-          // Alt-only on purpose (P3.3): Cmd+X / Ctrl+X belong to the editor. The stub
-          // status is unchanged - these entries still only log to the console.
-          tooltip: 'Cut a note (Alt+X) - not implemented yet',
-        },
-        {
-          label: 'Copy Note',
-          icon: 'content_copy',
-          command: () => handlers.copyNote(),
-          tooltip: 'Copy a note (Alt+C) - not implemented yet',
-        },
-        {
-          label: 'Paste Note',
-          icon: 'content_paste',
-          command: () => handlers.pasteNote(),
-          tooltip: 'Paste a note (Alt+V) - not implemented yet',
+          // NEW 2026-10-26, the note twin of the entry above and the other half of ruling (f): one dialog, two entries,
+          // one in each of the two groups this file keeps. Same lack of guard and the same measured reason for it. What
+          // this list shows is decided by the backend's query, not here: a note the delete marked, and a note that is
+          // whole and still active under a folder that is marked or gone (ruling (d)1), which is why the table says
+          // which of the two a row is.
+          label: 'Trash',
+          icon: 'delete',
+          command: () => handlers.noteTrash(),
+          tooltip: 'Show the notes you deleted',
         },
       ],
     },
-    {
-      label: 'View',
-      icon: 'visibility',
-      items: [
-        {
-          label: 'Font Increase',
-          icon: 'add',
-          command: () => handlers.fontIncrease(),
-          tooltip: 'Increase the font size',
-        },
-        {
-          label: 'Font Decrease',
-          icon: 'remove',
-          command: () => handlers.fontDecrease(),
-          tooltip: 'Decrease the font size',
-        },
-        {
-          label: 'Font Defaults',
-          icon: 'tune',
-          command: () => handlers.fontDefaults(),
-          tooltip: 'Reset the font size',
-        },
-        {
-          label: 'Day Mode',
-          icon: 'light_mode',
-          command: () => handlers.dayMode(),
-          tooltip: 'Day Mode Display',
-        },
-        {
-          label: 'Night Mode',
-          icon: 'dark_mode',
-          command: () => handlers.nightMode(),
-          tooltip: 'Night Mode Display',
-        },
-      ],
-    },
-    {
-      label: 'Help',
-      icon: 'help',
-      items: [
-        {
-          label: 'Documentation',
-          icon: 'menu_book',
-          // P3.2: this item used to have a label, an icon and a tooltip and no command at
-          // all - clicking it did nothing. /help is a real page now (src/views/HelpPage.vue)
-          // and ?redirect is what its "Back" button uses to return here.
-          command: () => handlers.openHelp(),
-          tooltip: 'Open Documentation',
-        },
-        {
-          label: 'About',
-          icon: 'info',
-          command: () => handlers.showAbout(),
-          tooltip: 'About the application',
-        },
-      ],
-    },
-    {
-      // NEW 2026-10-25 - the sixth group, one entry, added on your word ("let's add something to enable the already
-      // logged in user to logout"). Appended last on purpose, for the reason this file's header names: `MenuList`
-      // renders groups in array order, so this sits away from the actions a caller is in the middle of and cannot
-      // displace a group whose place an older pin already fixes. It is the first entry this menu has that ends the
-      // session, and until that rung the application had exactly one logout affordance in the browser - the log-out
-      // button of the permission-refusal dialog, which only a refused caller ever sees.
-      label: 'Session',
-      icon: 'account_circle',
-      items: [
-        {
-          label: 'Log out',
-          // 'exit_to_app' and 'account_circle' are long-standing Material Icons ligatures - the set `main.ts` imports.
-          // No shortcut on purpose, the same reason `Rename` and `Delete` have none: the global key handler is the
-          // owner of Alt+... combinations and ending a session from a keystroke is not something to add unasked.
-          icon: 'exit_to_app',
-          command: () => sessionLogout(),
-          // Says what it does and promises nothing about where the browser lands afterwards: the address the backend
-          // sends a completed logout to is the backend's own configured post-logout address, not this file's call.
-          tooltip: 'Sign out of this session',
-        },
-      ],
-    },
+    // The four groups that no new entry touches, moved whole to `./menuGroupsScreenAndSession.ts` on 2026-10-26 so the
+    // two groups above had room for the entries ruling (f) named. The spread is the move: the order is the order the
+    // single array had, `MenuList` still renders it as six groups, and nothing in these four groups is a copy of a
+    // name another owner already owns (D26 rule 2 - the entries are data, and the handlers they call stay in
+    // `useMenu.ts`'s `MenuHandlers` contract).
+    ...menuGroupsScreenAndSession(handlers, sessionLogout),
   ];
 }

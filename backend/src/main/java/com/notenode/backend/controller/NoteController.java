@@ -59,6 +59,27 @@ public class NoteController {
         return noteService.searchNotes(query);
     }
 
+    /**
+     * NEW 2026-10-26, THE TRASH LIST OF NOTES (`GET /notes/inactive`), the twin of `/notes/sorted` for the rows a delete
+     * took out of sight (docs/P5-PLAN.md item 21, rulings (c)1 and (d)1, both the user's word).
+     *
+     * THE NAME SAYS `inactive` AND THE ANSWER IS THE TRASH, named here because ruling (d)1 decides that a note which is
+     * itself still ACTIVE belongs on this list when the folder it hung under is marked or gone. A reader who expects
+     * only rows with `active = false` has to be told: the row's own flag tells the two kinds apart - false means this
+     * note was marked, true means the folder above it was - and that flag is already a key of every note body this
+     * controller answers, so no new field is invented here.
+     *
+     * ITS ANSWERS: 200 with a list of whole `Note` rows, newest first, `[]` when nothing is in the trash (measured on
+     * the live database 2026-10-26: nothing is marked today, so `[]` is today's honest answer). It is a read, so it has
+     * no refusal of its own and writes nothing - the restore is what writes, and it is a different address.
+     */
+    @GetMapping("/notes/inactive")
+    public List<Note> getTrashNotes() {
+        // Hot path like /notes/sorted: the trash dialog asks for this list every time it opens and after every restore.
+        LOGGER.debug("getTrashNotes called");
+        return noteService.getTrashNotes();
+    }
+
      /**
      * Save a new note in the system.
      *

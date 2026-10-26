@@ -10,6 +10,7 @@ import type { NoteEditorPort } from '../note/noteEditorPort';
 import type { UnsavedChangesGuard } from '../note/useUnsavedChangesGuard';
 import { useNoteDialogs } from '../note/useNoteDialogs';
 import { useNodeDialogs } from '../node/useNodeDialogs';
+import { useTrash } from '../trash/useTrash';
 
 /**
  * P4.collapse-2h (docs/P4-PLAN.md sec E.1)  -  the DIALOG HALF leaves `src/views/BrowseView.vue`.
@@ -156,6 +157,15 @@ export function useBrowseDialogViews(deps: BrowseDialogViewsDeps) {
     showNetworkError: showNetworkErrorDialog,
   });
 
+  /* THE TRASH OPENING (2026-10-26, docs/P5-PLAN.md item 21, rulings (b)4 and (f)): the fifth owner this half calls,
+     and the fourth whose dialog lives in the third view. Only the two names its markup reads come out of it - the flag
+     and the target - because everything else the trash has (its rows, its columns, its two requests, the sentence a
+     refused restore writes) belongs to `../trash/useTrashPanel.ts`, which `../trash/TrashDialog.vue` calls itself, the
+     way `../history/FolderHistoryPane.vue` calls its own panel. That is D-17 doing its job rather than being worked
+     around: this surface grew 15 members to 17, one per binding the markup actually reads, not into a bundle the
+     dialog could see and never did. */
+  const { trashDialogVisible, trashTarget, handleNoteTrash, handleNodeTrash } = useTrash();
+
   const noteDialogModel = reactive({
     renameNoteDialogVisible,
     renameNoteInput,
@@ -204,6 +214,8 @@ export function useBrowseDialogViews(deps: BrowseDialogViewsDeps) {
     onRowAttachmentClick,
     insertDialogAttachment,
     closeDialogAttachment,
+    trashDialogVisible,
+    trashTarget,
   });
 
   return {
@@ -220,5 +232,7 @@ export function useBrowseDialogViews(deps: BrowseDialogViewsDeps) {
     handleNewNode,
     handleRenameNode,
     handleDeleteNode,
+    handleNoteTrash,
+    handleNodeTrash,
   };
 }
