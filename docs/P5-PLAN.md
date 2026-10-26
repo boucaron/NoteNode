@@ -16,46 +16,53 @@ standard answer for every error, which you closed on 2026-10-25. The sixth is th
 trigger fix and its create-identifier refusal - which you closed on your word of 2026-10-25; its folder-history read
 side is a separate piece whose server half and browser half are both committed and tested (2026-10-25) and which waits
 only for your browser reading of the folder-history dialog and your closing word. Nine have not started. The recycle bin
-piece has its backend half committed, and its browser half built, pinned, green on all five checks, running on 8085 and
-proven live on 2026-10-26 - UNCOMMITTED, and not browser-read yet; section 0 and item 21 hold every number of it.
+piece is committed (`142c9b3`, 2026-10-26) at both ends - two new list addresses with their live proof, and a browser
+half - and your word of the same day reshapes that browser half: no trash dialog, a checkbox in each of the two panels,
+deleted rows restored by clicking them and from the menu. Item 21 holds every number of the committed shape and every
+part of the new instruction.
 The section numbers keep a gap: the section that held the error-format work is removed now that the work is closed, so
 the sections run 0, 2, 3, 4, 5, 6, 7.
 
-**The working tree is NOT clean as of the close on 2026-10-26: the whole recycle bin piece is in it, uncommitted.** The
-frontend work of 2026-10-25 and 2026-10-26 landed in `58f9037` and this document's own re-pointing in `ddd1498`; what is
-in the tree now is one piece of work you have not asked to commit, plus two new saved snapshots, plus this document.
-What still waits is your word, never a line of code - section 0 and item 21 list it.
+**The working tree is CLEAN as of this close: the recycle bin's first shape is committed and this document is the only
+thing left dirty in it - which is wrong the moment it is committed, and that commit is the next session's first small
+job.** `58f9037` holds the frontend work of 2026-10-25 and 2026-10-26, `ddd1498` this document's earlier re-pointing,
+`142c9b3` the recycle bin. What still waits is your word, never a line of code - section 0 and item 21 list it.
 
-## 0. If a session stopped here - resume point (rewritten 2026-10-26, at the close of the piece: the recycle bin is
-BUILT, UNCOMMITTED, PINNED, GREEN ON ALL FIVE CHECKS, RUNNING ON 8085 AND PROVEN LIVE)
+## 0. If a session stopped here - resume point (rewritten 2026-10-26, at the close after the commit: the recycle bin's
+first shape is COMMITTED at `142c9b3`, and your new word reshapes its browser half - nothing of the reshape is started)
 
-**Branch `p5/data-api-correctness`, HEAD `ddd1498` ("the plan says the 2026-10-26 work is committed and lists only what
-waits on you"), on top of `58f9037`. NOTHING OF THE RECYCLE BIN IS COMMITTED.** The working tree is dirty with 23
-tracked paths modified (`docs/P5-PLAN.md` among them), 6 new untracked files under `frontend/notenode-app/src/` and 2
-new untracked snapshot files under `docs/baseline/`. The backend half of the trash (two repository queries, two service
-methods, two `@GetMapping`s, 8 new tests) and the frontend half (`src/features/trash/` with four new files plus
-`useTrash.test.ts`, two new list-and-restore calls in each of `src/api/endpoints/noteService.ts` and
-`nodeService.ts`, two `Trash` menu entries, the pure move of four menu groups into
-`src/features/ui/menuGroupsScreenAndSession.ts`) are all in the tree, uncommitted. Every number, every path and every
-measurement of it - the six rulings (a) to (f) in your words, the line counts, the backend run, the five frontend
-checks, the build hash and the asset list, the restart, the live proof, the three things the proof measured and what
-still waits on your word - is in **item 21 of section 2**, which is the one place to read before touching anything.
+**Branch `p5/data-api-correctness`, HEAD `142c9b3` ("the recycle bin's browser half: two trash addresses, two Trash
+entries, restore, live proof"), on top of `ddd1498`, on top of `58f9037`. THE WORKING TREE HOLDS ONLY THIS DOCUMENT**
+(one paragraph stale about which commit is HEAD and which file is dirty, waiting for a docs-only commit). The commit
+landed as ONE commit on your word - 32 files, 2822 insertions and 284 deletions - so the commit-split question is
+answered and closed: the pure move of the four menu groups travelled with the two new `Trash` entries, no interim
+commit. Nothing is pushed (no remote), no tag, nothing deleted.
 
-**WHERE THE PIECE STOPS: nothing is left to build, nothing fails, and everything that waits is yours.** The 15 failing
-pins are re-pointed (the last two files were `src/features/browse/useBrowseDialogViews.test.ts` and
-`src/api/client.test.ts`); `src/features/trash/useTrash.test.ts` is written and brings 47 new tests; the five checks
-read typecheck 0 / lint 0 / build 0 / format:check 0 / test 0 with **670 of 670 passing over 34 files**; the build hash
-and the `sha256sum -c` asset list are green (7 files under `dist/`). The rebuild and the restart happened, on ruling
-(a) - **the process on 8085 is now pid 5180, started 2026-10-26 21:42:16, and it serves both new addresses; the
-sign-in died with pid 32556 and has to be done again in the browser**. The live proof ran: both new addresses answered
-200 with `[]` while nothing was written, then the scratch folder and two scratch notes went through the application's
-own addresses and were removed again with psql, and the four pinned readings came back byte-for-byte and hash-for-hash
-where they were. The shape and smoke pair were re-taken with both scripts UNCHANGED - the two new addresses are in
-neither probe list - and each comparison ends with exit 1 and exactly ONE hunk, the header line. Three things wait:
-your browser reading of the two `Trash` entries, your answers to the two open questions at the end of item 21 (the two
-probe lists, and whether the proof bodies are recorded), and your choice about the commit split. Two measurements the
-proof produced are written in item 21 and NOT acted on: what the folder table prints for a marked folder whose folder
-above it is alive, and what a restore of a note that is already active really answers.
+**WHAT THAT COMMIT HOLDS, in one line each, all of it measured before it was committed:** `GET /notes/inactive` and
+`GET /notenodes/inactive` with their repositories, services, controllers and 8 backend tests (133 backend tests, exit
+0); `src/features/trash/` - `useTrash.ts` 71 lines, `useTrashPanel.ts` 205, `trashColumns.ts` 139, `TrashDialog.vue`
+183, and `useTrash.test.ts` 855 lines / 47 tests; the four new endpoint calls in `src/api/endpoints/noteService.ts`
+(157) and `nodeService.ts` (105); the two `Trash` menu entries and the pure move of four menu groups into
+`src/features/ui/menuGroupsScreenAndSession.ts` (139); five frontend checks reading 0 / 0 / 0 / 0 / 0 with **670 tests
+over 34 files**; build hash `66c3f68871ecbc40b4e77d052cba0409760f8f8733abb3b37bc0d6f30803dafb`; the restart on ruling
+(a) - **the backend is pid 5180, started 2026-10-26 21:42:16, and the sign-in died with pid 32556**; the live proof
+(two empty lists with nothing written, then one scratch folder under the ACTIVE folder `test` plus two scratch notes,
+both marked, ruling (d)1's whole note answered by the live query, the 409 in `detail`, the folder-then-note order, then
+psql cleanup), the four pinned readings back byte-for-byte, and the pair re-taken with both scripts UNCHANGED: the two
+new files `docs/baseline/auth-shapes-20261026-p5.25trash.txt` and
+`docs/baseline/smoke-20261026-p5.25trash-anonymous.txt`, each comparison exit 1 with one hunk, the header line only.
+Item 21 of section 2 is still the one place to read every number, and it now also holds the three measurements the
+proof produced (one fixed, two not).
+
+**WHERE THE NEXT PIECE STARTS: your word of 2026-10-26, in your words.** "I want to make a drastic change, I want to
+add a checkbox for both the node panel and the note panel to show deleted item, and you can click on it and restore
+(also in the menu) and you remove me the dialog for the trash, I don't like that at all." It is written out in full in
+item 21, with what of the committed shape stays, what goes and what has to be built. Nothing of it is started: no
+branch, no file opened, no measurement taken for it yet. Ruling (d)1 (a whole note under a marked folder is trash and
+is labelled so), ruling (c)1 (the two addresses), ruling (e)1 (the 409 is allowed to come back and its own sentence is
+shown) and the ruling of 2026-10-25 (no purge, nothing physically removed) all still stand - only their host changes.
+The ruling (f) pair of `Trash` menu entries is now questionable in a way only you can settle: the menu stays in your
+sentence ("also in the menu"), the dialog it opens does not.
 
 **THE RULES THIS PIECE RAN UNDER, unchanged:** no `./mvnw clean` while the backend runs; the restart only at the end,
 on your word (ruling (a), USED on 2026-10-26: one stop, one `test-compile`, one start, no clean, and the session cookie
@@ -973,30 +980,65 @@ the running code, not only in the source. No `clean`, port 8080 untouched.
    BEFORE it looks at the folder above it, so the 409 arrives only for a note that was itself marked. The proof marks
    the note as well as the folder, and both answers are recorded above. Nothing was changed in `backend/` for this.
 
-**WHAT IS LEFT, in order, and every item of it is yours to say, not mine to do.**
+**WHAT IS LEFT, in order. The commit question is ANSWERED, and your new word replaced the rest.**
 
-1. **THE BROWSER READING, yours alone.** The stack serves this now (pid 5180), and you are signed out: sign in again at
-   http://localhost:5173. The `Node` group's `Trash` entry and the `Note` group's `Trash` entry, with nothing selected
-   (they open anyway, by ruling (f)); what each table shows; whether the Close button closes; whether the refusal card
-   prints the backend's sentence in full. Today both trash addresses answer `[]` - the scratch rows were cleaned as
-   item 5 used to require - so a table with rows in it, a State column reading `Deleted` / `Under a deleted folder`, and
-   a refusal card all need a delete done in the browser first. Say the word if you would rather I put a scratch pair
-   back (one folder and two notes, created and marked through the application's own addresses, the same shape as the
-   proof) so the reading has rows to look at.
-2. **THE TWO QUESTIONS ALREADY OPEN.** Whether the two new addresses join the two probe lists (today they do not:
-   `scripts/shapes.sh` and `scripts/smoke.sh` were used unchanged and neither names `/notes/inactive` or
-   `/notenodes/inactive`), and whether the live proof bodies above are recorded into a tracked file or let go with the
-   scratch (today they live only in this document and in `C:/msys64/tmp` scratch files).
-3. **THE SENTENCE OF FINDING 2**, which needs a ruling before it can be fixed: what the folder table should say about a
-   marked folder whose folder above it is active.
-4. **THE COMMIT SPLIT, yours to choose if you ask for commits.** The pure move of the four menu groups and the two new
-   `Trash` entries landed in the same working tree, so they are one diff in `menuGroups.ts`; the rule that a refactor
-   never travels with a fix means you may want them apart, and separating them needs an interim commit. Nothing is
-   committed, nothing is pushed (no remote), no tag, nothing deleted.
-5. **THEN YOUR CLOSING WORDS**: this piece, and the older ones still waiting on a word (the identity piece, the
-   folder-history piece, the logout affordance, the permissions row, items 19 and 20 out of section 2 or left standing,
-   the `useMenu.ts` headroom sentence section 5 names - which is now further from the truth again, since its caller
-   measures 249 with one line, not zero).
+**COMMITTED on your word of 2026-10-26, as one commit, no split: `142c9b3`**, 32 files, 2822 insertions and 284
+deletions. Nothing pushed (no remote), no tag, nothing deleted.
+
+**YOUR NEW WORD OF 2026-10-26, in your words: "I want to make a drastic change, I want to add a checkbox for both the
+node panel and the note panel to show deleted item, and you can click on it and restore (also in the menu) and you
+remove me the dialog for the trash, I don't like that at all."** The trash stops being a dialog somebody opens. It
+becomes the two tables that already exist, with deleted rows in them when a checkbox is ticked, a restore reached by
+clicking a deleted row and by a menu entry, and `TrashDialog.vue` gone. Nothing of it is started: no measurement has
+been taken for it yet, and the three findings above still stand against the committed shape.
+
+* **WHAT STAYS, and it is most of the committed piece.** The backend whole: `GET /notes/inactive` answering ruling
+  (d)1's two kinds in one list (proven live), `GET /notenodes/inactive`, both restore addresses, the 8 new tests.
+  The browser's four calls: `NoteService.listTrashNotes` / `restoreNote` and `NodeService.listTrashNodes` /
+  `restoreNode`, none of them with a `catch`, so a refusal arrives intact. `src/features/trash/useTrashPanel.ts`
+  (205 lines: both lists, the restore of one row, the re-read after it, `restoreRefusal`, its own network pair) - it
+  only needs a host that is not a dialog. `src/features/trash/trashColumns.ts` (139) or what is left of its ideas: the
+  labels `Deleted` / `Under a deleted folder` and the fact that the `active` flag is the only thing that tells the two
+  kinds apart. The order the 409 names, proven live.
+* **WHAT GOES, and where it is wired in.** `src/features/trash/TrashDialog.vue` (183 lines) plus everything that
+  exists only to mount it: the `<TrashDialog ...>` line and its two `model.` reads in
+  `src/components/BrowseOtherDialogs.vue` (90 lines, five dialogs back to four), `trashDialogVisible` and
+  `trashTarget` out of `otherDialogModel` in `src/features/browse/useBrowseDialogViews.ts` (17 members back to 15) and
+  out of the interface in `src/features/browse/browseDialogModels.ts`, the pins that count those two names in
+  `src/components/BrowseDialogs.test.ts` and `src/features/browse/useBrowseDialogViews.test.ts`, and the dialog half
+  of `src/features/trash/useTrash.test.ts`. `src/features/trash/useTrash.ts` (71 lines: one dialog flag and one dialog
+  target) is very likely part of what goes as well - measure it before deleting it, do not guess.
+* **WHAT HAS TO BE BUILT.** A checkbox in the tree panel (`src/components/TreePanel.vue`, 95 lines) and one for the
+  notes table, both saying they show deleted things; the tree built out of BOTH walks when it is ticked - today the
+  sidebar comes only from `GET /notenodes/active` through `src/features/tree/treeOps.ts` and `src/stores/treeStore.ts`,
+  and a marked folder is in none of that data, which is the measured reason the two menu entries had no guard; the
+  notes table fed by the trash list when it is ticked; deleted rows told apart from live ones on screen; a restore
+  reached by clicking a deleted row and by a menu entry; the 409's own sentence shown wherever the click lands -
+  ruling (e)1 does not change, only its host does, and the two dialogs this app already has are still the wrong two
+  (the 403 gate and the Network Error pair). The cost of anything new in either panel is known: `DesktopLayout.vue`
+  249 lines with 1 spare and `MobileLayout.vue` 218, each relaying its panel's emits - that is where a split under
+  decision D20 would come from, and `src/features/browse/useBrowseComposition.ts` has 1 line of headroom left.
+  Nothing in `backend/` needs to change for this shape, which is what building the addresses first bought.
+* **STILL OPEN, none of it mine to close.** The two menu entries: your sentence keeps the menu ("also in the menu") and
+  throws away the dialog they open, so what the `Node` and `Note` groups now hold is your word, and 22 / 24 entries is
+  a number `src/features/ui/useMenu.test.ts` pins. Finding 2 (the folder cell calling a live parent "gone") - with the
+  dialog gone, where that sentence appears at all is part of the same question. Finding 3 (a note that is already
+  active is never refused, so the 409 belongs to a marked note). Whether the two new addresses join the probe lists
+  (`scripts/shapes.sh` and `scripts/smoke.sh` unchanged today: they do not). Whether the live proof bodies are recorded
+  into a tracked file or let go (today they are in this document and in `C:/msys64/tmp`). Your browser reading of the
+  committed shape, if you still want it before it is reshaped - the trash addresses answer `[]` today, nothing is
+  marked in the database, and the stack is pid 5180 with you signed out. Your closing words for this piece and the
+  older ones still waiting on a word (the identity piece, the folder-history piece, the logout affordance, the
+  permissions row, items 19 and 20 out of section 2 or left standing, the `src/features/ui/useMenu.ts` headroom
+  sentence section 5 names, three steps behind a caller that measures 249 lines with one line).
+* **THE RULES THE NEXT PIECE RUNS UNDER, unchanged:** no `./mvnw clean` while the backend runs; no restart without your
+  word (the one restart of 2026-10-26 used ruling (a) and its pid 32556 -> 5180 sign-in cost is already paid); the
+  scratch rows this work creates may be written, marked, restored and removed by this work, never the read-only note
+  `dba2c8c7-367e-4f2e-89e0-5cadc7988825` or node `c0b38e2c-b7fb-49f9-a55d-68e876a00d2a`; the four pinned readings back
+  where they were before a pair is taken; the two probe scripts untouched unless you say otherwise; the five frontend
+  checks re-run with the exits read directly, no pipes; documents plain ASCII; finished work out of them, git is the
+  record; no commit, no tag, no push, no install, no `clean`, no deleting what this work did not create, without your
+  word; a delete in this application stays a mark, never a purge.
 
 **SCRATCH of this piece, named, nothing cleared**, all in `C:/msys64/tmp`: `pi_t1_compile.txt`, `pi_t1_test.txt`
 (backend compile and test), `pi_t2_typecheck.txt`, `pi_t2_lint.txt`, `pi_t2_fmt.txt`, `pi_t2_fmt2.txt`,
@@ -1247,7 +1289,7 @@ one was added out of order, on your own instruction).
 | 3 | **Paging** (`P5.10`) | long lists come back a page at a time instead of all at once | the answer changes shape, and the backend needs a restart to show it |
 | 4 | **Real verbs** (`P5.6`) | updating uses PUT and PATCH, moving a folder checks it cannot create a loop, the "all notes sorted" call is dropped or paged | the app and the backend must change together, plus a restart |
 | 5 | **No silent overwrites** (`P5.7`) | two windows editing the same note: the second save is refused instead of winning | a new column |
-| 6 | **Recycle bin** (`P5.3`) | deleting marks something inactive, with a trash view and a restore | its backend half is committed (a delete marks, `PATCH /notes/{id}/restore` and `PATCH /notenodes/{id}/restore` mark back, `/notes/sorted` and `/notes/search` keep active rows only) and its browser half is BUILT, UNCOMMITTED (2026-10-26: `GET /notes/inactive` and `GET /notenodes/inactive`, `src/features/trash/` with four files and their test, two `Trash` menu entries, a Restore button per row, the refusal shown inside the dialog), green on all five checks, running on 8085 and proven live - what it needs from you is your browser reading of the two entries, the answers item 21 still asks for and your closing word. The purge question is ruled on 2026-10-25: only
+| 6 | **Recycle bin** (`P5.3`) | deleting marks something inactive, with deleted things shown and a restore | committed at both ends on your word of 2026-10-26 (`142c9b3`): `GET /notes/inactive` and `GET /notenodes/inactive`, `PATCH /notes/{id}/restore` and `PATCH /notenodes/{id}/restore`, `src/features/trash/` with four files and their test, two `Trash` menu entries, a Restore button per row, the refusal shown inside the dialog - green on all five checks, running on 8085, proven live. **And reshaped by your word of the same day: no trash dialog at all, a checkbox in the node panel and in the note panel to show deleted things, restore by clicking a deleted row and from the menu.** Item 21 names what stays, what goes and what has to be built. The purge question is ruled on 2026-10-25: only
 soft delete, nothing physically removed for now |
 | 7 | **Attachments belong to notes** (`P5.11`) | a table recording which attachment belongs to which note | a new table |
 | 8 | **Restore an old version** (`P5.4`) | bring back a saved version of a note, and record who changed it | a new table, two new columns, a restart |
