@@ -3,35 +3,24 @@
   <div class="row q-pa-none q-ma-none gt-sm">
     <!-- Sidebar -->
     <div v-show="showSidebar" class="col-3 q-pa-sm scroll" style="height: calc(-128px + 100vh); overflow-y: auto">
-      <q-expansion-item
-        dense
-        dense-toggle
+      <!-- THE TREE PANEL (`TreePanel.vue`, 2026-10-26): this panel and the mobile one were two copies that differed in
+           one attribute, so they are one file now - that file's header carries the move, the class each surface passes
+           it and why. A tree selection still emits TWO events onward here: `update:selectedKey` and `node-select`. -->
+      <TreePanel
+        :tree-data="treeData"
+        :selected-key="selectedKey"
+        :expanded-keys="expandedKeys"
         class="q-pa-sm text-caption scroll"
-        expand-separator
-        default-opened
-        icon="folder"
-        label="Tree Nodes"
-        size="xs"
-      >
-        <q-tree
-          ref="treeRef"
-          :nodes="treeData"
-          node-key="key"
-          :selected="selectedKey"
-          @update:selected="onTreeSelected"
-          :expanded="expandedKeys"
-          @update:expanded="onTreeExpanded"
-          no-selection-unset
-          selected-color="primary"
-          dense
-        />
-      </q-expansion-item>
+        @update:selected="onTreeSelected"
+        @update:expanded="onTreeExpanded"
+        @node-history="handleNodeHistory"
+      />
 
+      <!-- Notes panel: no `expand-separator` here either (your word, 2026-10-26) - TreePanel.vue names why. -->
       <q-expansion-item
         dense
         dense-toggle
         class="q-pa-sm text-caption scroll"
-        expand-separator
         default-opened
         icon="description"
         label="Notes"
@@ -142,10 +131,12 @@ import type { Note } from '../models/Note';
 // the Move-note dialog renders. `QTreeNode` is still what `<q-tree>` reads - `AppTreeNode` is assignable
 // to it - but it is no longer the name the app stores things under.
 import type { AppTreeNode } from '../models/TreeNode';
+import TreePanel from './TreePanel.vue';
 import { formatShortDate } from '../utils/dateUtils';
 
 export default defineComponent({
   name: 'DesktopLayout',
+  components: { TreePanel },
 
   props: {
     showSidebar: Boolean,
@@ -188,7 +179,15 @@ export default defineComponent({
     // (the col-* classes below), so they were two names for a hook that did not exist.
   },
 
-  emits: ['update:selectedKey', 'update:expandedKeys', 'update:selectedNote', 'node-select', 'row-click', 'history'],
+  emits: [
+    'update:selectedKey',
+    'update:expandedKeys',
+    'update:selectedNote',
+    'node-select',
+    'row-click',
+    'history',
+    'node-history',
+  ],
 
   setup(_, { emit }) {
     /* The key is passed through unwrapped. `no-selection-unset` on the q-tree is what keeps this
@@ -231,6 +230,11 @@ export default defineComponent({
       emit('history');
     };
 
+    /* 2026-10-26: the tree panel's folder-history entry, passed on - the guard is `useHistory.ts`'s own. */
+    const handleNodeHistory = () => {
+      emit('node-history');
+    };
+
     return {
       formatShortDate,
       onTreeSelected,
@@ -238,6 +242,7 @@ export default defineComponent({
       onNoteSelected,
       onRowClick,
       handleHistory,
+      handleNodeHistory,
     };
   },
 });

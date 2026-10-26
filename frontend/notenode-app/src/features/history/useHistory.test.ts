@@ -48,6 +48,9 @@ import dialogViewsSource from '../browse/useBrowseDialogViews?raw';
 // and show they are the SAME numbers they had before this step. They are read here for those counts and nothing else.
 import desktopLayoutSource from '../../components/DesktopLayout.vue?raw';
 import mobileLayoutSource from '../../components/MobileLayout.vue?raw';
+// 2026-10-26: the sidebar tree left both layouts for one panel file, and the folder-history entry lives IN that
+// panel - so the route from a click to this owner's `showFolderHistory` is one hop longer and is pinned hop by hop.
+import treePanelSource from '../../components/TreePanel.vue?raw';
 
 /*
  * P4.7 — why this file exists, and on which rung each claim stands (gotcha **G46**).
@@ -528,15 +531,40 @@ describe('the folder route (Piece B): the guard the ruling asked for, and the na
     expect(useHistorySource).toContain("historyTarget.value = 'node';\n    historyDialogVisible.value = true;");
   });
 
-  it('the wiring: the menu thunk and the opener name exist once each, in the two files that carry them (G54 shapes)', () => {
-    // the composition supplies the 20th caller thunk and destructures the name it defers to, one line each
+  it('the wiring: the menu thunk, the panel entry and the opener name exist once each, in the files that carry them (G54 shapes)', () => {
+    /* RE-POINTED 2026-10-26, nothing softened. The folder opener used to reach this owner by one road only - the
+       `Node` group's menu entry - and no markup bound its name. Now a second road exists: the small entry under the
+       tree panel. Same owner, same guard, one more hop, so the counts move and the rule behind them does not: no
+       renderer DECIDES anything here, every surface only emits, and `showFolderHistory` is still the single place
+       that opens or opens nothing. */
+    // the composition supplies the caller thunk and destructures the name it defers to - and hands the name UP, which
+    // is the second line its four-space spelling now answers
     expect(count(compositionSource, 'nodeHistory: () => handleNodeHistory(),')).toBe(1);
-    expect(count(compositionSource, '\n    handleNodeHistory,')).toBe(1);
+    expect(count(compositionSource, '\n    handleNodeHistory,')).toBe(2);
     // the dialog half returns it to the caller and takes it from its owner, one line each
     expect(count(dialogViewsSource, '\n    handleNodeHistory,')).toBe(1);
     expect(count(dialogViewsSource, ', handleNodeHistory } = useHistory({')).toBe(1);
-    // and it is not markup: no renderer of this view binds an opener (D-17), and the view binds only @history
-    expect(count(browseSource, 'handleNodeHistory')).toBe(0);
+    // the view destructures it once and binds it twice, once per layout surface
+    expect(count(browseSource, '\n  handleNodeHistory,'), 'view destructure').toBe(1);
+    expect(count(browseSource, '@node-history="handleNodeHistory"'), 'view bindings').toBe(2);
+    // the panel carries the entry itself - one button, labeled as the Notes panel's own entry is, one emit, one
+    // declared event, once for both surfaces (`round` is gone with the label: it is Quasar's icon-only circle shape)
+    expect(count(treePanelSource, 'flat dense size="xs" icon="history" label="History"'), 'the panel label').toBe(1);
+    expect(count(treePanelSource, 'icon="history"'), 'the panel icon button').toBe(1);
+    expect(count(treePanelSource, '@click="handleNodeHistory"'), 'the panel click').toBe(1);
+    expect(count(treePanelSource, "emit('node-history')"), 'the panel emit').toBe(1);
+    expect(count(treePanelSource, ", 'node-history'],"), 'the panel declares the event').toBe(1);
+    expect(count(treePanelSource, 'Read the saved versions of a folder'), 'the tooltip').toBe(1);
+    // each layout forwards it and decides nothing
+    for (const [name, source] of [
+      ['DesktopLayout', desktopLayoutSource],
+      ['MobileLayout', mobileLayoutSource],
+    ] as const) {
+      expect(count(source, '@node-history="handleNodeHistory"'), `${name} binds the panel`).toBe(1);
+      expect(count(source, "emit('node-history')"), `${name} emits onward`).toBe(1);
+      expect(count(source, "\n    'node-history',"), `${name} declares the event`).toBe(1);
+    }
+    // the dialog renderer still gets no opener (D-17): the history dialog is opened by this owner, not by a renderer
     expect(count(otherDialogsSource, 'handleNodeHistory')).toBe(0);
   });
 
@@ -738,6 +766,39 @@ describe('useHistoryPanel (the dialog’s own state + its request): the two time
     expect(preview.setPreviewContent).toHaveBeenCalledTimes(1);
     expect(preview.setPreviewContent).toHaveBeenCalledWith('newest body');
     expect(preview.updateDarkMode).toHaveBeenCalledTimes(1);
+  });
+
+  it('the opening TICKS the row whose text it prints: the newest answer row becomes the selection (your word, 2026-10-26)', async () => {
+    const { preview, historyEntries, selectedHistoryEntry, loadHistory } = panelHarness([note('note-1')]);
+
+    loadHistory();
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(historyEntries.value).toHaveLength(2);
+    expect(selectedHistoryEntry.value).toHaveLength(1);
+    // the ticked row IS the answer's first row as this panel holds it (the fake service builds fresh row objects, so
+    // identity is read off the panel's own array, not off the fixture that seeded the answer)
+    expect(toRaw(selectedHistoryEntry.value[0])).toBe(toRaw(historyEntries.value[0]));
+    expect(selectedHistoryEntry.value[0]!.id).toBe('h-new');
+
+    // one row, not two neighbours: the row the table ticks is the row whose content reaches the preview 300 ms later
+    await vi.advanceTimersByTimeAsync(300);
+    expect(preview.setPreviewContent).toHaveBeenCalledWith(selectedHistoryEntry.value[0]!.content);
+  });
+
+  it('a new load drops the tick the previous load left behind, so an answer with no rows ticks nothing (same word)', async () => {
+    const { historyEntries, selectedHistoryEntry, loadHistory } = panelHarness([note('note-1')]);
+
+    loadHistory();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(selectedHistoryEntry.value).toHaveLength(1);
+
+    historyAnswer = [];
+    loadHistory();
+    await vi.advanceTimersByTimeAsync(300);
+
+    expect(historyEntries.value).toEqual([]);
+    expect(selectedHistoryEntry.value).toEqual([]);
   });
 
   it('an empty history writes NOTHING to the preview (but still mounts it, as shipped)', async () => {
@@ -1157,6 +1218,15 @@ describe('the move, as source text (G48: counted with split, never new RegExp)',
     // because the folder body loads its rows when it is mounted and has no preview to build 100 ms later.
     expect(count(folderPanelSource, 'setTimeout(')).toBe(0);
   });
+
+  it('both panels write the newest answer row as the selection where the answer lands (2026-10-26, source text)', () => {
+    // one clear and one tick per panel, each written where the answer is handled - the note twin in its `then`, the
+    // folder twin in its own
+    expect(count(historyPanelSource, 'selectedHistoryEntry.value = [lastEntry];')).toBe(1);
+    expect(count(historyPanelSource, 'selectedHistoryEntry.value = [];')).toBe(1);
+    expect(count(folderPanelSource, 'selectedFolderHistoryEntry.value = [newest];')).toBe(1);
+    expect(count(folderPanelSource, 'selectedFolderHistoryEntry.value = [];')).toBe(1);
+  });
 });
 
 /* ------------------------------------------------------------------ *
@@ -1224,6 +1294,36 @@ describe("useFolderHistoryPanel (the dialog's folder half): its rows, its guard 
     expect(folderHistoryEntries.value[0]!.notenodeId).toBe('f-1');
   });
 
+  it('the opening TICKS the newest row - the very row the plain-text pane prints (your word, 2026-10-26)', async () => {
+    const { folderHistoryEntries, selectedFolderHistoryEntry, selectedFolderHistoryText, loadFolderHistory } =
+      folderPanelHarness(pickedFolder());
+
+    loadFolderHistory();
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(folderHistoryEntries.value).toHaveLength(2);
+    expect(selectedFolderHistoryEntry.value).toHaveLength(1);
+    // one row, three reads: the array's first element, the table's tick and the pane's `Row:` line are the same row
+    expect(toRaw(selectedFolderHistoryEntry.value[0])).toBe(toRaw(folderHistoryEntries.value[0]));
+    expect(selectedFolderHistoryText.value).toContain('Row:       fh-new');
+  });
+
+  it('a new load drops the tick the previous load left behind; no saved state ticks nothing (same word)', async () => {
+    const { selectedFolderHistoryText, selectedFolderHistoryEntry, loadFolderHistory } =
+      folderPanelHarness(pickedFolder());
+
+    loadFolderHistory();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(selectedFolderHistoryEntry.value).toHaveLength(1);
+
+    folderAnswer = [];
+    loadFolderHistory();
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(selectedFolderHistoryEntry.value).toEqual([]);
+    expect(selectedFolderHistoryText.value).toBe('This folder has no saved state to read.');
+  });
+
   it("the folder table's columns are the FIVE the ruling named, in order, pinned as data", () => {
     const { folderHistoryColumns } = folderPanelHarness(pickedFolder());
     const columns = folderHistoryColumns.value;
@@ -1277,7 +1377,7 @@ describe("useFolderHistoryPanel (the dialog's folder half): its rows, its guard 
     expect(errorSpy).toHaveBeenCalledWith('Error Error: boom');
   });
 
-  it('the right-hand pane is PLAIN TEXT: eight labelled lines for the newest row, with nothing picked', async () => {
+  it('the right-hand pane is PLAIN TEXT: eight labelled lines for the newest row, the row the opening ticks', async () => {
     const { selectedFolderHistoryText, loadFolderHistory } = folderPanelHarness(pickedFolder());
 
     loadFolderHistory();
@@ -1335,8 +1435,8 @@ describe("useFolderHistoryPanel (the dialog's folder half): its rows, its guard 
       folderNode('root-1', 'The root folder'),
     );
 
-    // the pane reads the newest row of the answer even before a click, so the row the answer brings back is what
-    // this line has to describe - and its `parentId` is null, which is a fact about the top of the tree
+    // the opening ticks the newest row of the answer (your word, 2026-10-26), so the row the answer brings back is
+    // what this line has to describe - and its `parentId` is null, which is a fact about the top of the tree
     folderAnswer = [rowWithoutParent('rh-new', 'The root folder')];
     loadFolderHistory();
     await vi.advanceTimersByTimeAsync(0);

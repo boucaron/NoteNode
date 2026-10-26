@@ -3,35 +3,24 @@
     <div v-show="mobileMode === 'tree'">
       <!-- Sidebar -->
       <div v-show="showSidebar" class="q-pa-sm scroll" style="height: calc(-128px + 100vh); overflow-y: auto">
-        <q-expansion-item
-          dense
-          dense-toggle
+        <!-- THE TREE PANEL (`TreePanel.vue`, 2026-10-26): the same one `DesktopLayout.vue` renders. This surface's own
+             decision is the class - the mobile panel does not scroll the way the desktop one does - and the handlers
+             below are still this layout's, because a tree selection here emits TWO events onward. -->
+        <TreePanel
+          :tree-data="treeData"
+          :selected-key="selectedKey"
+          :expanded-keys="expandedKeys"
           class="q-pa-sm text-caption"
-          expand-separator
-          default-opened
-          icon="folder"
-          label="Tree Nodes"
-          size="xs"
-        >
-          <q-tree
-            ref="treeRef"
-            :nodes="treeData"
-            node-key="key"
-            :selected="selectedKey"
-            @update:selected="onTreeSelected"
-            :expanded="expandedKeys"
-            @update:expanded="onTreeExpanded"
-            no-selection-unset
-            selected-color="primary"
-            dense
-          />
-        </q-expansion-item>
+          @update:selected="onTreeSelected"
+          @update:expanded="onTreeExpanded"
+          @node-history="handleNodeHistory"
+        />
 
+        <!-- Notes panel: no `expand-separator` here either (your word, 2026-10-26) - TreePanel.vue names why. -->
         <q-expansion-item
           dense
           dense-toggle
           class="q-pa-sm text-caption"
-          expand-separator
           default-opened
           icon="description"
           label="Notes"
@@ -114,10 +103,13 @@ import type { QTableColumn } from 'quasar';
 import type { Note } from '../models/Note';
 // P4.4: see the same change in DesktopLayout.vue - the app's own tree model, assignable to `QTreeNode`.
 import type { AppTreeNode } from '../models/TreeNode';
+import TreePanel from './TreePanel.vue';
 import { formatShortDate } from '../utils/dateUtils';
 
 export default defineComponent({
   name: 'MobileLayout',
+
+  components: { TreePanel },
 
   props: {
     mobileMode: {
@@ -162,7 +154,15 @@ export default defineComponent({
     // read them (same change as in DesktopLayout.vue).
   },
 
-  emits: ['update:selectedKey', 'update:expandedKeys', 'update:selectedNote', 'node-select', 'row-click', 'history'],
+  emits: [
+    'update:selectedKey',
+    'update:expandedKeys',
+    'update:selectedNote',
+    'node-select',
+    'row-click',
+    'history',
+    'node-history',
+  ],
 
   setup(_, { emit }) {
     /* See the same comment in DesktopLayout.vue: `no-selection-unset` is what keeps a second click on the
@@ -181,8 +181,9 @@ export default defineComponent({
 
     /* See the same comment in DesktopLayout.vue: QTree has already computed the new list, this layout only
        hands it over - as a copy, because the event payload is typed readonly and the store owns its own array.
-       `treeRef` stays unused by this component: it is the handle a later step would use for
-       expandAll()/collapseAll(), which is not what D-10 needed. */
+       The `treeRef` that used to sit on this layout's own `q-tree` now sits on `TreePanel.vue`, still unused by
+       any component: it is the handle a later step would use for expandAll() / collapseAll(), which is not what
+       D-10 needed. */
     const onTreeExpanded = (expanded: readonly string[]) => {
       emit('update:expandedKeys', [...expanded]);
     };
@@ -197,6 +198,12 @@ export default defineComponent({
       emit('history');
     };
 
+    /* 2026-10-26: the tree panel's folder-history entry, passed on and decided nowhere here - the guard and the
+       dialog belong to `src/features/history/useHistory.ts`, one folder picked or nothing opens. */
+    const handleNodeHistory = () => {
+      emit('node-history');
+    };
+
     return {
       formatShortDate,
       onTreeSelected,
@@ -204,6 +211,7 @@ export default defineComponent({
       onNoteSelected,
       onRowClick,
       handleHistory,
+      handleNodeHistory,
     };
   },
 });

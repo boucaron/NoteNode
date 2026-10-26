@@ -27,7 +27,7 @@ import { menuGroups } from './menuGroups';
  *    `useEditorStore()`, `src/features/navigation/useLayoutPanels.ts` calls `useUiStore()`. Ending the session is
  *    `src/stores/session.ts`'s action - the same one `src/App.vue` and `src/router/index.ts` already reach - and a
  *    menu is not the place to route it through a caller that does not own it.
- * So the caller keeps its thunks and its budget, and this file owns 1 of the 21 commands. `src/features/ui/useMenu.test.ts`
+ * So the caller keeps its thunks and its budget, and this file owns 1 of the 22 commands. `src/features/ui/useMenu.test.ts`
  * pins the (group, label, icon, tooltip) tuples, the order, and which handler each command calls - so a later step
  * cannot silently drop or re-wire a menu entry.
  *
@@ -51,6 +51,9 @@ export interface MenuHandlers {
   moveNote: () => void;
   saveNote: () => void;
   deleteNote: () => void;
+  /** 2026-10-26: the `Note` group's `History` entry. It is `src/features/history/useHistory.ts`'s `handleHistory` -
+   *  the same opener the `History` button under the notes table calls - so no new owner and no new guard here. */
+  noteHistory: () => void;
   // Edit (stubs that only log to the console today - unchanged by P4)
   cutNote: () => void;
   copyNote: () => void;
@@ -64,7 +67,7 @@ export interface MenuHandlers {
   // Help
   openHelp: () => void;
   showAbout: () => void;
-  // 20 members, and 20 caller thunks - the 21st menu entry (`Session` / `Log out`) is NOT listed here on purpose: its
+  // 21 members, and 21 caller thunks - the 22nd menu entry (`Session` / `Log out`) is NOT listed here on purpose: its
   // command reaches `src/stores/session.ts` from inside this composable, for the two measured reasons above.
   // `MenuHandlers` stays exactly what its name says: the handlers the caller owns.
 }

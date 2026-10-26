@@ -35,6 +35,8 @@ import compositionSource from './useBrowseComposition?raw';
 // Added 2026-10-25 (Piece B): the file the composition's row half moved into. This pair measures the composition's
 // budget from its own side, and the two calls that left it landed here - so the count of what left is measured here too.
 import rowWiringSource from './useBrowseRowWiring?raw';
+// 2026-10-26 (the chrome seam): the file the composition's chrome half moved into, measured from here too.
+import chromeWiringSource from './useBrowseChromeWiring?raw';
 import browseSource from '../../views/BrowseView.vue?raw';
 
 /** `wc -l`'s number, not `split('\n').length` (which counts the element after the final newline: 251 for a 250-line
@@ -158,19 +160,23 @@ const NOT_DECLARED = [
 ];
 
 describe('useBrowseDialogViews.ts (P4.collapse-2h) - it composes, it does not own', () => {
-  it('inside the D20 budget, MEASURED (wc -l 224, 26 lines of headroom; the pair has 1)', () => {
-    /* RE-POINTED 2026-10-25 by Piece B (the folder-history read side), every number re-taken. This file grew 210 to
-       224 - the eighth opener `handleNodeHistory` (one line in the call, one in the bundle), the `historyTarget` name
-       it hands to the markup (one line in the call's destructure, one in the `otherDialogModel` literal), the
-       `treeStore` dep line and the header that writes all of it - so its headroom went 40 to 26. The pair file went
-       the other way: it was AT the budget (250, zero headroom), and the row half moved out of it to
-       `./useBrowseRowWiring.ts`, leaving 249 and 1 line of headroom. G40 / D24 still hold: the answer to a 251 is a
+  it('inside the D20 budget, MEASURED (wc -l 224, 26 lines of headroom; the pair has 5)', () => {
+    /* RE-POINTED 2026-10-26 by the chrome seam, every number re-taken. This file did not move at all: still 224 with
+       26 lines of headroom, exactly as Piece B left it (the eighth opener, the `historyTarget` name, the `treeStore`
+       dep line and the header that writes all of it). The pair file went the other way again: the two lines the
+       folder icon and the note menu entry needed put it at 251 - over the cap both files' tests enforce - and the
+       chrome half (`useSearch`, the facade call, the one `reactive` view and the seven names read off it) left for
+       `./useBrowseChromeWiring.ts`, which took 38 lines and gave 27 back. A moved call sheds nothing until a NAME
+       stops travelling, and here five names stop travelling: the facade consumes the search output inside that file
+       now. 249 became 245, so the pair's headroom went 1 to 5. G40 / D24 still hold: the answer to a 251 is a
        smaller file, never an exception - which is exactly what happened here. */
     expect(lineCount(dialogViewsSource)).toBeLessThanOrEqual(250);
     expect(250 - lineCount(dialogViewsSource)).toBe(26);
     // the pair file, pinned from here too: it is re-measured after every edit rather than trusted to a note
     expect(lineCount(compositionSource)).toBeLessThanOrEqual(250);
-    expect(250 - lineCount(compositionSource)).toBe(1);
+    expect(250 - lineCount(compositionSource)).toBe(5);
+    // and the file the seam moved into is inside the same budget, measured rather than assumed
+    expect(lineCount(chromeWiringSource)).toBeLessThanOrEqual(250);
   });
 
   it('ONE exported function taking one typed deps object: no options-object component shape, no default export', () => {
@@ -266,14 +272,14 @@ describe('the four owners: called once each, and the two composers read whole', 
       }
     }
     // exactly four value imports reach a feature folder here, and they are those four owners and nothing else.
-    // RE-POINTED 2026-10-25 (Piece B): the composition went 7 to 5 - it gave its two `../note/` value imports
-    // (`useUnsavedChangesGuard`, `useNoteRowSelection`) to `./useBrowseRowWiring.ts`, and the one import it gained in
-    // exchange is a SIBLING of its own folder (`'./useBrowseRowWiring'`), which this helper does not count by design:
-    // it counts imports that reach a DIFFERENT feature folder. `useBrowseComposition.test.ts` pins the moved calls
-    // where they now live.
+    /* RE-POINTED 2026-10-26 by the chrome seam: the composition went 5 to 4. It gave its `../search/` value import to
+       `./useBrowseChromeWiring.ts`, and the import it gained in exchange is a SIBLING of its own folder
+       (`'./useBrowseChromeWiring'`), which this helper does not count by design: it counts imports that reach a
+       DIFFERENT feature folder. `useBrowseComposition.test.ts` pins the moved calls where they now live. */
     expect(featureValueImports(dialogViewsSource)).toHaveLength(4);
-    expect(featureValueImports(compositionSource)).toHaveLength(5);
+    expect(featureValueImports(compositionSource)).toHaveLength(4);
     expect(featureValueImports(rowWiringSource)).toHaveLength(2); // ../note/ twice: the two owners it now calls
+    expect(featureValueImports(chromeWiringSource)).toHaveLength(1); // ../search/ - the one owner it calls
   });
 
   it('the note composer hands 16 names and the node composer 14, in the order their own test files pin', () => {
@@ -415,7 +421,10 @@ describe('what this half hands back: exactly 13 names, and the openers go UP, no
     // the caller's destructure, and NONE in the view.
     expect(count(dialogViewsSource, '\n    handleHistory,')).toBe(1); // the bundle entry, and nothing else now
     expect(count(dialogViewsSource, '\n    handleNodeHistory,')).toBe(1);
-    expect(count(compositionSource, '\n    handleNodeHistory,')).toBe(1);
+    /* RE-POINTED 2026-10-26: the folder opener is handed UP now, because the tree panel's own entry binds it in the
+       view's markup - so its four-space spelling answers 2 in the caller (its owner destructure and its bundle line)
+       where the seven openers that stay with the caller answer 1. */
+    expect(count(compositionSource, '\n    handleNodeHistory,')).toBe(2);
     expect(count(browseSource, '\n    handleNodeHistory,')).toBe(0);
     expect(
       count(

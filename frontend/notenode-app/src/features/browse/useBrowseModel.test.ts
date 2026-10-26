@@ -21,6 +21,9 @@ import modelSource from './useBrowseModel?raw';
    empty of it too. */
 import compositionSource from './useBrowseComposition?raw';
 import dialogViewsSource from './useBrowseDialogViews?raw';
+// 2026-10-26 (the chrome seam): the file the facade CALL and the seven-name destructure of its raw return moved
+// into. The slices below follow the code, exactly as they followed it from the view to the composition in `2h`.
+import chromeWiringSource from './useBrowseChromeWiring?raw';
 // Re-pointed by P4.collapse-2f (docs/P4-PLAN.md sec E.1, decision D-17): the About pair and the network-error pair
 // are bound in src/components/BrowseOtherDialogs.vue now - that component is fed a 14-member view of its OWN, not
 // this facade's 17 (the ruling D-17 answers), so the two dialog bindings below are counted there with the `model.`
@@ -86,18 +89,18 @@ const browseTemplate = browseSource.slice(
 /** The CALL, sliced out of the file that makes it (the comments in both files name the same members, G50). Since
  *  `P4.collapse-2c` the call takes an argument, so it is sliced from its own opening line to its own closing
  *  `});`. `P4.collapse-2h` moved the call - and with it this slice - from the view to the composition. */
-const modelCall = compositionSource.slice(
-  compositionSource.indexOf('const browseModel = useBrowseModel({'),
-  compositionSource.indexOf('});', compositionSource.indexOf('const browseModel = useBrowseModel({')),
+const modelCall = chromeWiringSource.slice(
+  chromeWiringSource.indexOf('const browseModel = useBrowseModel({'),
+  chromeWiringSource.indexOf('});', chromeWiringSource.indexOf('const browseModel = useBrowseModel({')),
 );
 
 /** The destructuring of the seven names - read out of the raw facade, not out of the `reactive` view (destructuring
  *  a reactive object hands out unwrapped values). `P4.collapse-2h`: it is the composition's destructure now, and
  *  prettier indents it four spaces (it sits inside a function body), so the start needle carries that indentation -
  *  a two-space spelling answers -1 here and `slice(-1, ...)` is the G52 trap this file already records. */
-const modelDestructure = compositionSource.slice(
-  compositionSource.indexOf('const {\n    user,\n'),
-  compositionSource.indexOf('} = browseModel;', compositionSource.indexOf('const {\n    user,\n')),
+const modelDestructure = chromeWiringSource.slice(
+  chromeWiringSource.indexOf('const {\n    user,\n'),
+  chromeWiringSource.indexOf('} = browseModel;', chromeWiringSource.indexOf('const {\n    user,\n')),
 );
 
 /** The renderer's markup only, for the same reason (G50). */
@@ -289,22 +292,26 @@ describe('noteColumns (the notes table the two layouts render)', () => {
  * ------------------------------------------------------------------ */
 
 describe('the shape of the move (G50: declaration-shaped and import-shaped needles)', () => {
-  it('the composition imports the model exactly once and calls it exactly once; the view does neither (2h)', () => {
+  it('the chrome wiring imports the model exactly once and calls it exactly once; the composition and the view do neither', () => {
     /* RE-POINTED by `P4.collapse-2h`: the import moved one directory DOWN (`2h` created the file in the same folder
        as the facade), so the import-shaped needle re-spells itself to the new relative path - the claim it counts
        (exactly one import, exactly one call, one `reactive` view, one prop handed to the chrome) is unchanged and
        every one of the view's own answers is now 0. */
-    expect(count(compositionSource, "from './useBrowseModel'")).toBe(1);
-    for (const source of [browseSource, dialogViewsSource]) {
+    expect(count(chromeWiringSource, "from './useBrowseModel'")).toBe(1);
+    expect(count(compositionSource, "from './useBrowseModel'")).toBe(0);
+    for (const source of [browseSource, dialogViewsSource, compositionSource]) {
       expect(count(source, "from '../features/browse/useBrowseModel'"), 'the old spelling').toBe(0);
       expect(count(source, "from './useBrowseModel'"), 'the new spelling').toBe(0);
     }
     // `P4.collapse-2c`: the call has an argument now. One call, one view of it, one prop handed to the chrome.
-    expect(count(compositionSource, 'const browseModel = useBrowseModel({')).toBe(1);
+    // 2026-10-26: the call and its view live in `./useBrowseChromeWiring.ts`; the composition answers 0 for both.
+    expect(count(chromeWiringSource, 'const browseModel = useBrowseModel({')).toBe(1);
+    expect(count(compositionSource, 'const browseModel = useBrowseModel({')).toBe(0);
     expect(count(browseSource, 'const browseModel = useBrowseModel({')).toBe(0);
     expect(count(compositionSource, '} = useBrowseModel();')).toBe(0);
     expect(count(browseSource, '} = useBrowseModel();')).toBe(0);
-    expect(count(compositionSource, 'const model = reactive(browseModel);')).toBe(1);
+    expect(count(chromeWiringSource, 'const model = reactive(browseModel);')).toBe(1);
+    expect(count(compositionSource, 'const model = reactive(browseModel);')).toBe(0);
     expect(count(browseSource, 'const model = reactive(browseModel);')).toBe(0);
     expect(count(browseSource, '<BrowseChrome :model="model" />')).toBe(1);
   });
@@ -392,8 +399,9 @@ describe('the shape of the move (G50: declaration-shaped and import-shaped needl
 
     // The seven come out of `browseModel`, the RAW facade - never out of the `reactive` view, whose property access
     // unwraps and would hand the `return {...}` block a plain value instead of a ref. `P4.collapse-2h`: the
-    // destructuring is the composition's, and it names all seven exactly once each.
-    expect(count(compositionSource, '} = browseModel;')).toBe(1);
+    // destructuring is the chrome wiring's now (2026-10-26), and it names all seven exactly once each.
+    expect(count(chromeWiringSource, '} = browseModel;')).toBe(1);
+    expect(count(compositionSource, '} = browseModel;')).toBe(0);
     expect(count(browseSource, '} = browseModel;')).toBe(0);
     for (const source of [browseSource, compositionSource, dialogViewsSource]) {
       expect(count(source, '} = model;'), 'the reactive view is never destructured').toBe(0);
@@ -522,7 +530,8 @@ describe('the ten chrome names (D26 rule 2: the facade passes them on, it does n
       expect(count(modelCall, `\n    ${name},`), name).toBe(1);
     }
     expect(count(modelCall, ',')).toBe(10);
-    expect(count(compositionSource, 'const browseModel = useBrowseModel({')).toBe(1);
+    expect(count(compositionSource, 'const browseModel = useBrowseModel({')).toBe(0);
+    expect(count(chromeWiringSource, 'const browseModel = useBrowseModel({')).toBe(1);
   });
 
   it('the four layout names and the five search names are still declared by their OWNERS, once each', () => {
@@ -550,11 +559,15 @@ describe('the ten chrome names (D26 rule 2: the facade passes them on, it does n
        them. The dialog half names the FOUR owners it does call, once each, on the pins below. */
     for (const owner of [
       ['../navigation/useLayoutPanels', 1],
-      ['../search/useSearch', 1],
       ['../ui/useMenu', 1],
     ] as const) {
       expect(count(compositionSource, `from '${owner[0]}'`), owner[0]).toBe(owner[1]);
     }
+    // RE-POINTED 2026-10-26 by the chrome seam: `useSearch` is no longer the composition's import. The claim is
+    // unchanged - the owner is imported EXACTLY ONCE app-wide by the browse wiring - it is just imported by
+    // `./useBrowseChromeWiring.ts` now, the one file that calls it.
+    expect(count(compositionSource, "from '../search/useSearch'")).toBe(0);
+    expect(count(chromeWiringSource, "from '../search/useSearch'")).toBe(1);
     for (const owner of [
       '../features/navigation/useLayoutPanels',
       '../features/search/useSearch',
@@ -594,7 +607,8 @@ describe('the ten chrome names (D26 rule 2: the facade passes them on, it does n
     // ... and they are not gone from the app: they reach the chrome through the ONE model prop, which the
     // composition builds (re-pointed by `P4.collapse-2h`, the view answers 0 for the view-building needle).
     expect(count(browseTemplate, '<BrowseChrome :model="model" />'), 'the chrome tag').toBe(1);
-    expect(count(compositionSource, 'const model = reactive(browseModel);'), 'the reactive view').toBe(1);
+    expect(count(compositionSource, 'const model = reactive(browseModel);'), 'the reactive view').toBe(0);
+    expect(count(chromeWiringSource, 'const model = reactive(browseModel);'), 'the reactive view').toBe(1);
     expect(count(browseSource, 'const model = reactive(browseModel);'), 'the reactive view').toBe(0);
   });
 });

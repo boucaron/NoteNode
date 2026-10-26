@@ -44,6 +44,9 @@ import browseSource from '../views/BrowseView.vue?raw';
 // P4.collapse-2h: the view's setup body - the model facade call and the one `reactive` view of it - lives in
 // src/features/browse/useBrowseComposition.ts now. The two pins below follow it (RE-POINTED, not dropped).
 import compositionSource from '../features/browse/useBrowseComposition?raw';
+// 2026-10-26 (the chrome seam): the composition's chrome half - the facade call and the one `reactive` view - moved
+// into this file, so the two counts below follow it, exactly as they followed it from the view in `2h`.
+import chromeWiringSource from '../features/browse/useBrowseChromeWiring?raw';
 import chromeSource from './BrowseChrome.vue?raw';
 // The chrome's OWN D-17 half (docs/P4-PLAN.md sec B's D-17 row + sec E.1's "the chrome's D-17 narrowing" row, landed
 // as its own commit per D18): the file that spells the surface this child is fed. Read here for the same reason
@@ -155,12 +158,14 @@ describe('the view hands the chrome ONE prop (decision D25 shape B + decision D2
        with a bare `model` - the three new ones read `noteDialogModel` / `nodeDialogModel` / `otherDialogModel`. */
     expect(count(browseTemplate, ':model="')).toBe(4);
     expect(count(browseTemplate, ':model="model"')).toBe(1);
-    /* RE-POINTED by `P4.collapse-2h`, not dropped and not softened: `2h` moved the setup that BUILDS the model view
-       out of the view, so the two declaration-shaped counts read the composition now - one call, one `reactive`
-       view, and the view itself answers 0 for both because it hands on what it was handed. The claim is the same
-       one `2c` made: the chrome is fed ONE model view, not ten explicit props. */
-    expect(count(compositionSource, 'const browseModel = useBrowseModel({')).toBe(1);
-    expect(count(compositionSource, 'const model = reactive(browseModel);')).toBe(1);
+    /* RE-POINTED 2026-10-26 by the chrome seam on top of `2h`'s re-point, not dropped and not softened: the one call
+       and the one `reactive` view are still exactly one each app-wide, and they are `./useBrowseChromeWiring.ts`'s
+       now. The composition keeps the 0 that says they left, and the view keeps the 0 `2h` gave it. The claim is the
+       same one `2c` made: the chrome is fed ONE model view, not ten explicit props. */
+    expect(count(chromeWiringSource, 'const browseModel = useBrowseModel({')).toBe(1);
+    expect(count(chromeWiringSource, 'const model = reactive(browseModel);')).toBe(1);
+    expect(count(compositionSource, 'const browseModel = useBrowseModel({')).toBe(0);
+    expect(count(compositionSource, 'const model = reactive(browseModel);')).toBe(0);
     expect(count(browseSource, 'useBrowseModel(')).toBe(0);
     expect(count(browseSource, 'const model = reactive(browseModel);')).toBe(0);
     // ...and the ten names are NOT handed one by one - the alternative D26 rejected (forty explicit props).

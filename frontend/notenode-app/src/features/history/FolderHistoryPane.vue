@@ -111,7 +111,9 @@ export default defineComponent({
        body only once it is open, so `visible` is already true at mount and a watch without it would never fire. The
        state is not carried from one folder to the next: the panel's own `loadFolderHistory` clears the rows, and the
        selection is cleared here for the same reason - a tick left over from the folder read before would otherwise
-       print that folder's values in the pane beside this folder's table. */
+       print that folder's values in the pane beside this folder's table. What replaces it is a tick of this folder's
+       own newest saved row, written by the panel when its answer lands (your word of 2026-10-26, the same change the
+       note side took). */
     watch(
       () => props.visible,
       (visible) => {

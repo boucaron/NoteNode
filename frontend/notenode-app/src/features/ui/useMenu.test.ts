@@ -15,15 +15,17 @@ import { useMenu, type MenuHandlers } from './useMenu';
  *   - an entry re-wired to the wrong handler while the thunks were being rewritten.
  * Neither is visible to typecheck, lint or build.
  *
- * **Behind the facts as of 2026-10-25, corrected here rather than left standing:** the array is 21 entries in 6
- * groups, not 19 in 5 and not the 20 the `Log out` entry made it that day. Two entries arrived on 2026-10-25: the
- * Session group's `Log out` (added on your word so a logged-in caller has a way to end the session from inside the
- * application) and the `Node` group's `History` (the folder-history read side, Piece B). Every number that was written
- * for 19 was re-pointed to 20 in the first commit and is re-pointed to 21 here; nothing was softened.
+ * **Behind the facts as of 2026-10-26, corrected here rather than left standing:** the array is 22 entries in 6
+ * groups, not 19 in 5, not the 20 the `Log out` entry made it and not the 21 the `Node` group's `History` entry made
+ * it. Three entries arrived in two working days: the Session group's `Log out` (added on your word so a logged-in
+ * caller has a way to end the session from inside the application), the `Node` group's `History` (the folder-history
+ * read side, Piece B) and the `Note` group's `History` (2026-10-26, the same read side's other half, added on your
+ * word so the two panels are reached the same way). Every number that was written for 19 was re-pointed to 20, then
+ * to 21, and is re-pointed to 22 here; nothing was softened.
  *
- * HOW THE SESSION ENTRY IS PINED, and why it is not pinned like the other 20: `EXPECTED` below stays the list of
- * CALLER THUNKS - 20 entries, each naming a `MenuHandlers` member - because `useMenu(handlers)` receives exactly
- * those 20. The 21st entry is pinned in its own constant, because its command is not a caller thunk at all: it reaches
+ * HOW THE SESSION ENTRY IS PINED, and why it is not pinned like the other 21: `EXPECTED` below stays the list of
+ * CALLER THUNKS - 21 entries, each naming a `MenuHandlers` member - because `useMenu(handlers)` receives exactly
+ * those 21. The 22nd entry is pinned in its own constant, because its command is not a caller thunk at all: it reaches
  * `useSessionStore()` inside `useMenu()` (the reasons are written in `useMenu.ts`'s header - the caller that would
  * have supplied it sits at its file-size budget, and the action belongs to the session store). So this file pins the
  * entry the same way it pins every other one - group, label, icon, tooltip, and its position in the order - plus the
@@ -96,6 +98,16 @@ const EXPECTED: ExpectedEntry[] = [
     handler: 'deleteNote',
   },
   {
+    // 2026-10-26: the `Note` group's twin of the `Node` group's `History` entry, last in its group like that one is
+    // last in its own. Its handler is `handleHistory` under a name the menu can address - the same opener the
+    // `History` button under the notes table calls, not a new opener and not a new guard.
+    group: 'Note',
+    label: 'History',
+    icon: 'history',
+    tooltip: 'Read the saved versions of a note',
+    handler: 'noteHistory',
+  },
+  {
     group: 'Edit',
     label: 'Cut Note',
     icon: 'content_cut',
@@ -149,7 +161,7 @@ const EXPECTED: ExpectedEntry[] = [
   { group: 'Help', label: 'About', icon: 'info', tooltip: 'About the application', handler: 'showAbout' },
 ];
 
-/* The 21st entry, pinned outside the caller-thunk list because it has no `MenuHandlers` member to name: its command
+/* The 22nd entry, pinned outside the caller-thunk list because it has no `MenuHandlers` member to name: its command
    is `() => sessionStore.logout()`, built inside `useMenu()` over `src/stores/session.ts`. 2026-10-25, added to the
    pinned set rather than exempted from it. */
 const SESSION_ENTRY = {
@@ -222,29 +234,29 @@ describe('useMenu (P4.1)', () => {
     expect(groups).toEqual(['Node', 'Note', 'Edit', 'View', 'Help', 'Session']);
   });
 
-  it('keeps all 21 entries, each with its label, icon and tooltip, in order', () => {
+  it('keeps all 22 entries, each with its label, icon and tooltip, in order', () => {
     const { flat } = flatten();
 
-    expect(flat.length).toBe(21);
+    expect(flat.length).toBe(22);
     expect(flat.map(({ group, label, icon, tooltip }) => ({ group, label, icon, tooltip }))).toEqual([
       ...EXPECTED.map(({ group, label, icon, tooltip }) => ({ group, label, icon, tooltip })),
       SESSION_ENTRY,
     ]);
   });
 
-  it('every entry carries a non-empty tooltip (walk step 22: 21 / 21, bar AND drawer)', () => {
+  it('every entry carries a non-empty tooltip (walk step 22: 22 / 22, bar AND drawer)', () => {
     const { flat } = flatten();
 
     expect(flat.filter((entry) => entry.tooltip.length === 0)).toEqual([]);
   });
 
-  it('every entry has a command, and the 20 caller thunks each call exactly their own handler, once', () => {
+  it('every entry has a command, and the 21 caller thunks each call exactly their own handler, once', () => {
     const { calls, flat } = flatten();
 
     expect(flat.filter((entry) => entry.command === undefined)).toEqual([]);
 
-    // The 20 caller entries only: their commands are the thunks the caller supplies, and they are the first 20 of
-    // the flattened array because `Session` is appended last. The 21st is proved by its own two tests below.
+    // The 21 caller entries only: their commands are the thunks the caller supplies, and they are the first 21 of
+    // the flattened array because `Session` is appended last. The 22nd is proved by its own two tests below.
     EXPECTED.forEach((expected, index) => {
       expect(flat[index]?.group, `entry ${index} group`).toBe(expected.group);
       flat[index]?.command?.();
@@ -252,7 +264,7 @@ describe('useMenu (P4.1)', () => {
       expect(calls[index]).toBe(expected.handler);
     });
 
-    expect(calls.length).toBe(20);
+    expect(calls.length).toBe(21);
     expect([...calls].sort()).toEqual([...HANDLER_NAMES].sort());
   });
 

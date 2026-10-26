@@ -30,6 +30,7 @@
       @node-select="onNodeSelect"
       @row-click="onRowClick"
       @history="handleHistory"
+      @node-history="handleNodeHistory"
     />
 
     <!-- MOBILE  Main Layout -->
@@ -50,6 +51,7 @@
       @node-select="onNodeSelect"
       @row-click="onRowClick"
       @history="handleHistory"
+      @node-history="handleNodeHistory"
     />
   </div>
 
@@ -108,6 +110,7 @@ const {
   onRowClick,
   onTableSelection,
   handleHistory,
+  handleNodeHistory,
   noteDialogModel,
   nodeDialogModel,
   otherDialogModel,

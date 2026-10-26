@@ -14,6 +14,16 @@ import type { HistoryPreview } from './useHistoryPreview';
  * `{ deep: true }` selection watcher that closed D-2. Nothing was redesigned: same `console` lines, same order
  * of writes, same two `setTimeout` delays (100 ms for the preview build, 300 ms for "show the last entry").
  *
+ * **THE OPENING NOW TICKS THE ROW IT SHOWS (your word of 2026-10-26: "when each history dialog is open, the last
+ * item should be selected by default").** What the opening always did was put the newest saved version's TEXT into
+ * the preview; what it never did was make that row the table's selection - so the dialog opened with one version
+ * printed on the right and nothing ticked on the left, and a tick left over from the note read before it stayed in
+ * this table until the new answer arrived. Two writes close it: `loadHistory` clears the selection where it already
+ * clears the rows, and the first element of the answer - the newest, the very row the 300 ms timer prints - becomes
+ * the selection. `./useFolderHistoryPanel.ts` does the identical thing on the folder body, on the same word. D-13 is
+ * untouched: still ONE selection state, still both click routes writing it, still one tick. What changed is that the
+ * opening uses that state instead of leaving it empty, so the row on show and the row marked are the same row.
+ *
  * **The one request change (the reason this step is the axios gate's last one).** The call used to be
  * `axios.get('/api/notesHistory/' + selectedNote.value[0].id)`. It is now
  * `NoteService.notesHistory(selectedNote.value[0].id)` on the shared `src/api/client.ts` (decision D16, G44):
@@ -89,6 +99,10 @@ export function useHistoryPanel(deps: HistoryPanelDeps) {
 
     console.log('selectedNote = ' + JSON.stringify(row));
     historyEntries.value = [];
+    // 2026-10-26, your word: the rows and the tick leave together. A tick from the note read before would otherwise
+    // sit in this table - and in the preview, through the dialog's own selection watcher - until this answer landed,
+    // and an answer with no rows at all would leave it pointing at another note's saved version.
+    selectedHistoryEntry.value = [];
 
     // Not a request: the text of the network-error dialog (`client.test.ts` counts it as the one non-request
     // URL in this feature). The request itself is `/notesHistory/{id}` on the shared client (P4.0e, D16/G44).
@@ -107,6 +121,12 @@ export function useHistoryPanel(deps: HistoryPanelDeps) {
           // Select the first entry and update the vditor history instance
           const lastEntry = historyEntries.value.length > 0 ? historyEntries.value[0] : undefined;
           if (lastEntry !== undefined) {
+            // 2026-10-26, your word: the row whose text the timer below prints is now ALSO the tick, written here
+            // rather than inside the timer because the selection is Quasar's own state and needs no mounted editor.
+            // The shipped preview write keeps its delays - 100 ms mount, 300 ms content - untouched, and
+            // `setPreviewContent` is a no-op until the editor exists, so nothing about what the user sees first moves.
+            selectedHistoryEntry.value = [lastEntry];
+
             setTimeout(() => {
               if (lastEntry) {
                 console.log('Set content of the history on the last instance');

@@ -121,6 +121,9 @@ import browseSource from '../views/BrowseView.vue?raw';
    owners they are read through). Every literal / count / opener pin below follows them - RE-POINTED, never dropped
    and never softened, and the view-side pins stay as extra evidence that the move left nothing behind. */
 import compositionSource from '../features/browse/useBrowseComposition?raw';
+// 2026-10-26 (the chrome seam): the `reactive` VIEW of the facade is built in this file now - the same claim,
+// followed one file further, exactly as `2h` followed it out of the view.
+import chromeWiringSource from '../features/browse/useBrowseChromeWiring?raw';
 import dialogViewsSource from '../features/browse/useBrowseDialogViews?raw';
 import modelsSource from '../features/browse/browseDialogModels?raw';
 import browseModelSource from '../features/browse/useBrowseModel?raw';
@@ -492,9 +495,11 @@ describe('the D-17 boundary (ruled 2026-10-22): each prop is exactly as wide as 
 
   it('`BrowseModel` is NOT grown to carry the dialogs: it stays the chrome view, and no dialog file imports it', () => {
     expect(count(browseModelSource, 'export interface BrowseModel {')).toBe(1);
-    /* `2h`: the chrome's `reactive` VIEW is built by the composition now - one call, one view - and the view file
-       itself builds none. `BrowseModel` is still 17 members and still not a dialog carrier. */
-    expect(count(compositionSource, 'const model = reactive(browseModel);')).toBe(1);
+    /* 2h built the chrome's `reactive` VIEW in the composition; 2026-10-26 moved it to `./useBrowseChromeWiring.ts`.
+       One call, one view, and both the composition and the view file answer 0 for it. `BrowseModel` is still 17
+       members and still not a dialog carrier - the seam moved the call, it did not widen the facade. */
+    expect(count(chromeWiringSource, 'const model = reactive(browseModel);')).toBe(1);
+    expect(count(compositionSource, 'const model = reactive(browseModel);')).toBe(0);
     expect(count(browseSource, 'const model = reactive(browseModel);')).toBe(0);
     expect(count(browseTemplate, '<BrowseChrome :model="model" />')).toBe(1);
     for (const source of [noteDialogsSource, nodeDialogsSource, otherDialogsSource]) {

@@ -32,8 +32,10 @@ import { formatDetailDate } from './formatHistoryDate';
  * THE ORDER OF THE ANSWER IS THE BACKEND'S, NOT THIS FILE'S. The address answers newest-first, tie broken by the row
  * identifier (the reason that tie-break exists is written in
  * `backend/src/main/java/com/notenode/backend/repository/NoteNodeHistoryRepository.java`). Like its twin, this panel
- * shows the FIRST element of the answer when the dialog opens and nothing else - which row that is is a claim about
- * the backend, proven live on 2026-10-25 and pinned here only as "which element of the answer the dialog reads".
+ * shows AND TICKS the FIRST element of the answer when the dialog opens - your word of 2026-10-26, "when each history
+ * dialog is open, the last item should be selected by default", the same change the note side took on the same word.
+ * Which row that first element is remains a claim about the backend, proven live on 2026-10-25 and pinned here only as
+ * "which element of the answer the dialog reads and ticks".
  *
  * THE GUARD IS THIS PANEL'S OWN. The note panel reads `selectedNote.value[0]` and returns when there is no row,
  * because `./useHistory.ts` is what decides the dialog may open at all. This panel keeps the same shape for the same
@@ -126,9 +128,10 @@ export function useFolderHistoryPanel(deps: FolderHistoryPanelDeps) {
     return lines.join('\n');
   };
 
-  /** The right-hand pane's text. With nothing picked it shows the newest row, which is the same thing the note side
-   *  does when its dialog opens; with a row picked it shows that row; with no rows at all it says there are none,
-   *  because an empty answer is a fact about the data and not a failure. */
+  /** The right-hand pane's text. Since 2026-10-26 the opening ticks the newest row, so the normal reading is "the
+   *  picked row"; the fallback to the newest row stays for the moment before the answer arrives, and it is the path
+   *  that answers with the no-saved-state sentence when the answer carries no rows or the request failed - an empty
+   *  answer is a fact about the data and not a failure. */
   const selectedFolderHistoryText: ComputedRef<string> = computed(() => {
     const picked = selectedFolderHistoryEntry.value[selectedFolderHistoryEntry.value.length - 1];
     const row = picked ?? folderHistoryEntries.value[0];
@@ -165,6 +168,11 @@ export function useFolderHistoryPanel(deps: FolderHistoryPanelDeps) {
 
     console.log('selectedFolderNode = ' + JSON.stringify(node));
     folderHistoryEntries.value = [];
+    // 2026-10-26, your word: the rows and the tick clear together. `FolderHistoryPane.vue` already clears the
+    // selection when it mounts; clearing it here too is what keeps this panel coherent on its own - a tick left from
+    // the folder read before must not print that folder's values beside this folder's table, and a load that answers
+    // with nothing must leave nothing ticked.
+    selectedFolderHistoryEntry.value = [];
 
     const url = '/api/notenodesHistory/' + node.key;
 
@@ -176,12 +184,15 @@ export function useFolderHistoryPanel(deps: FolderHistoryPanelDeps) {
         if (response !== null && response !== undefined) {
           folderHistoryEntries.value = response;
 
-          // The newest saved state is what the pane shows first, and it is NOT a selection: no row is ticked until a
-          // click ticks one. The note twin writes the newest entry into its preview at the same point.
+          // RE-POINTED 2026-10-26 on your word: this IS a selection now. The newest saved state is what the pane
+          // prints AND what the table ticks, so from the opening the row on show and the row marked are one row; a
+          // click still moves both, exactly as D-13 installed it, and the note twin writes its preview at the same
+          // point in its own answer.
           const newest = folderHistoryEntries.value[0];
 
           if (newest !== undefined) {
             console.log('Folder history newest state: ' + newest.id);
+            selectedFolderHistoryEntry.value = [newest];
           }
         }
       })

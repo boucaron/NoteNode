@@ -2,7 +2,7 @@ import type { MenuGroup } from '../../models/MenuModel';
 import type { MenuHandlers } from './useMenu';
 
 /**
- * THE MENU MODEL: 21 entries in 6 groups (Node / Note / Edit / View / Help / Session), built as data.
+ * THE MENU MODEL: 22 entries in 6 groups (Node / Note / Edit / View / Help / Session), built as data.
  *
  * It lives in this file since 2026-10-25 because the composable that used to hold it inline went over this project's
  * 250-line budget for a non-test source file (decision **D20**) and the rule for a file over budget is to split it,
@@ -24,11 +24,15 @@ import type { MenuHandlers } from './useMenu';
  *    folder menu, one folder per dialog, nothing selected means nothing opens) at the END of its group, and the guard
  *    for it is not here: it is `src/features/history/useHistory.ts`'s `showFolderHistory`, which opens nothing when the
  *    tree has no selection.
+ *  - the `Note` group's `History` entry (2026-10-26) is that entry's twin and is placed the same way - last in its
+ *    group - so the two saved-version dialogs are reached from the same place in both groups. It is NOT a new opener:
+ *    it calls `handleHistory`, the very handler the Notes panel's own `History` button under the notes table calls, and
+ *    its guard is that owner's too (`src/features/history/useHistory.ts`, one note picked or nothing opens).
  *  - every entry keeps a `tooltip` (walk step 22 requires one in BOTH surfaces: `MenuList.vue` renders a tooltip only
- *    when the field is present), which is why `useMenu.test.ts` counts 21/21.
+ *    when the field is present), which is why `useMenu.test.ts` counts 22/22.
  *
  * `sessionLogout` is the one command this file is handed rather than read off `handlers`: the `Log out` entry is not a
- * caller thunk, and the two measured reasons for that - the caller that supplies the other 20 sits at its own file-size
+ * caller thunk, and the two measured reasons for that - the caller that supplies the other 21 sits at its own file-size
  * budget, and ending a session belongs to `src/stores/session.ts` - are written in `useMenu.ts`, which is where the
  * store is reached.
  */
@@ -113,6 +117,17 @@ export function menuGroups(handlers: MenuHandlers, sessionLogout: () => void): M
           icon: 'delete',
           command: () => handlers.deleteNote(),
           tooltip: 'Delete a note (Alt+D/Cmd+D)',
+        },
+        {
+          // NEW 2026-10-26: the `Note` group's twin of the `Node` group's `History` entry, added on your word so the
+          // two panels line up. Same position (last in its group), same icon, no shortcut for the same reason the
+          // `Rename` / `Delete` entries have none. The opener is not new and nothing here guards it: the handler is
+          // `src/features/history/useHistory.ts`'s own `handleHistory` - the button under the notes table's handler -
+          // handed through the composition as `noteHistory`, and it keeps that owner's "no note picked, nothing opens".
+          label: 'History',
+          icon: 'history',
+          command: () => handlers.noteHistory(),
+          tooltip: 'Read the saved versions of a note',
         },
       ],
     },

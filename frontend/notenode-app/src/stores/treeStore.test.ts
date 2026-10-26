@@ -22,6 +22,10 @@ import renameNodeDialogSource from '../features/node/RenameNodeDialog.vue?raw';
 import nodeDialogsSource from '../features/node/useNodeRenameAndDeleteDialogs?raw';
 import desktopLayoutSource from '../components/DesktopLayout.vue?raw';
 import mobileLayoutSource from '../components/MobileLayout.vue?raw';
+// 2026-10-26: the sidebar `q-tree` left both layouts for one panel file both layouts render, so D-10's two-way
+// binding is read one hop further down - the panel binds QTree, the layouts bind the panel and still emit the
+// store-shaped pair onward. Re-pointed, not dropped: every needle still answers, in the file that now carries it.
+import treePanelSource from '../components/TreePanel.vue?raw';
 // P4.collapse-2a (docs/P4-PLAN.md §E.1 "final, parts 2+"): the tree/notes join - `onNodeSelect` first of all -
 // left the view for src/features/browse/useBrowseTreeWiring.ts, so the `revealNode` call this file pins for
 // D-10 is read from that file now. Re-pointed, not dropped: the view keeps only the two layout bindings.
@@ -80,6 +84,11 @@ const childrenOfRoot1 = (): AppTreeNode[] => store.roots.filter((node) => node.k
  *  `2f` header writes about the markup it moved (G50). Same helper `BrowseChrome.test.ts` and
  *  `BrowseDialogs.test.ts` use. */
 const templateBlock = (source: string) => source.slice(source.indexOf('<template>'), source.indexOf('</template>'));
+
+/** `templateBlock` with its HTML comments removed. A comment can NAME an attribute - `TreePanel.vue` writes
+ *  `expand-separator` to explain why it is GONE - without drawing anything, and G50's rule is that a markup pin
+ *  reads the markup, not the prose about it. */
+const templateMarkup = (source: string) => templateBlock(source).replace(/<!--[\s\S]*?-->/g, '');
 
 /** G48: plain `split` counting, never `new RegExp` - the needles here carry `$` `(` `)`. */
 const count = (source: string, needle: string) => source.split(needle).length - 1;
@@ -394,13 +403,28 @@ describe('the expansion binding is two-way (a one-way :expanded freezes the arro
     it(`${name} binds both halves`, () => {
       const layoutSource = source();
 
-      expect(layoutSource).toContain(':expanded="expandedKeys"');
+      // The layout's own half, unchanged by the move: the panel pair it binds, and the store-shaped pair it emits.
+      expect(layoutSource).toContain(':expanded-keys="expandedKeys"');
       expect(layoutSource).toContain('@update:expanded="onTreeExpanded"');
       expect(layoutSource).toContain("emit('update:expandedKeys', [...expanded])");
       expect(layoutSource).toContain('type: Array as PropType<string[]>');
       expect(layoutSource).toContain("'update:expandedKeys'");
       // an array prop needs a factory default, or Vue warns on every render and the tree starts undefined
       expect(layoutSource).toContain('default: () => []');
+      // ...and each layout renders the ONE panel that carries the QTree half of the pair
+      expect(count(layoutSource, '<TreePanel'), `${name} renders TreePanel once`).toBe(1);
+      expect(count(treePanelSource, ':expanded="expandedKeys"'), 'the panel prop').toBe(1);
+      expect(count(treePanelSource, '@update:expanded="onTreeExpanded"'), 'the panel binding').toBe(1);
+      expect(count(treePanelSource, "emit('update:expanded', [...expanded])"), 'the panel emit').toBe(1);
+      expect(count(treePanelSource, 'type: Array as PropType<string[]>'), 'the panel prop type').toBe(1);
+      expect(count(treePanelSource, 'default: () => []'), 'the panel factory default').toBe(1);
+      // 2026-10-26, your word: the sidebar draws NO rule between the two panels. Quasar hides those borders only by
+      // position (QExpansionItem.sass 66-73) and draws the one between the panels from the item BEFORE it, so both
+      // items had to stop asking for one - a pin on one file alone would let the line come back on the other.
+      expect(count(templateMarkup(treePanelSource), 'expand-separator'), 'the tree panel asks for no separator').toBe(
+        0,
+      );
+      expect(count(templateMarkup(layoutSource), 'expand-separator'), `${name} asks for no separator`).toBe(0);
     });
   }
 

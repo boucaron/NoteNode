@@ -34,6 +34,8 @@ import browseWiringSource from '../features/browse/useBrowseTreeWiring?raw';
 // what some OTHER pin below reads - `2h`'s two files included, read here for the two negatives in the first pin.
 import compositionSource from '../features/browse/useBrowseComposition?raw';
 import dialogViewsSource from '../features/browse/useBrowseDialogViews?raw';
+// 2026-10-26 (the chrome seam): the one place `useSearch` is imported and called moved here.
+import chromeWiringSource from '../features/browse/useBrowseChromeWiring?raw';
 // P4.7 (docs/P4-PLAN.md §E.1's `P4.7` row): both dialogs are `git mv`-ed into the feature folders they now
 // belong to, and the state / request / preview `HistoryDialog.vue` and `Browse.vue` owned became four
 // composables. Re-pointed (never softened): the path changed because the FILES moved, and the axios pin below
@@ -460,16 +462,18 @@ describe('every request P4 moved is proven moved - and src/api/** is now the onl
     }
   });
 
-  /* RE-POINTED by `P4.collapse-2h`, not softened: the same three assertions, on the file that owns the call now.
-     The view's own two negatives stay, and a THIRD 0 is added for the import this step removed from the view: since
-     `2h` the view imports NO feature composable at all, so the one place `useSearch` is called is the composition
-     (1) and the dialog half answers 0 for both spellings of the import (it owns dialogs, not search). */
+  /* RE-POINTED 2026-10-26 by the chrome seam on top of `2h`'s re-point, not softened: the search call left the
+     composition for `./useBrowseChromeWiring.ts`, so the positive import count moves with it and the composition now
+     keeps one more 0. The claim is the one P4.3 made and `2h` carried: the request itself lives in
+     `NoteService.searchNotes()` behind the shared client, and exactly one file imports the search composable. */
   it('P4.3 removed the search request from Browse.vue and gave it to the client-backed NoteService', () => {
     expect(browseSource).not.toContain("const searchUrl = '/api/notes/search';");
     expect(browseSource).not.toContain('axios.get(searchUrl');
     expect(browseSource).not.toContain("import { useSearch } from '../features/search/useSearch';");
     expect(browseSource).not.toContain("import { useSearch } from '../search/useSearch';");
-    expect(compositionSource).toContain("import { useSearch } from '../search/useSearch';");
+    expect(compositionSource).not.toContain("import { useSearch } from '../search/useSearch';");
+    expect(chromeWiringSource).toContain("import { useSearch } from '../search/useSearch';");
+    expect(chromeWiringSource).not.toContain("import { useSearch } from '../features/search/useSearch';");
     expect(compositionSource).not.toContain("import { useSearch } from '../features/search/useSearch';");
     expect(dialogViewsSource).not.toContain("import { useSearch } from '../features/search/useSearch';");
     expect(dialogViewsSource).not.toContain("import { useSearch } from '../search/useSearch';");
@@ -550,19 +554,21 @@ describe('every request P4 moved is proven moved - and src/api/** is now the onl
     expect(paths.filter((p) => p.startsWith('../api/'))).toEqual([]);
     expect(paths.filter((p) => p.includes('.test.'))).toEqual([]);
 
-    // The size of the sweep is the measurement, not a remembered number: 76 files on THIS tree (it read 69 through
+    // The size of the sweep is the measurement, not a remembered number: 78 files on THIS tree (it read 69 through
     // P4 and P5 until src/features/tree/rootRules.ts arrived at P5.14 commit 5, 70 until
-    // src/components/NotAuthorizedDialog.vue arrived on 2026-10-25 with the permission gate's frontend half, and 71
-    // until the folder-history read side's browser half was written the same day: five files joined -
+    // src/components/NotAuthorizedDialog.vue arrived on 2026-10-25 with the permission gate's frontend half, 76 after
+    // the folder-history read side's browser half was written the same day - five files joined:
     // src/features/history/FolderHistoryPane.vue, useFolderHistoryPanel.ts and formatHistoryDate.ts,
-    // src/features/browse/useBrowseRowWiring.ts and src/features/ui/menuGroups.ts - read out-of-band with
+    // src/features/browse/useBrowseRowWiring.ts and src/features/ui/menuGroups.ts - and 78 here, two more:
+    // src/features/browse/useBrowseChromeWiring.ts (the chrome seam) and src/components/TreePanel.vue (the tree panel
+    // both layouts now render). Read out-of-band with
     // `find src -name '*.ts' -o -name '*.vue'` through the same two exclusions), re-taken
     // out-of-band against the same file set (`logs/g2h_i_globset.txt`, `logs/p5_f188_c5_globset_recount.txt`, and
     // `find src -name '*.ts' -o -name '*.vue'` piped through the same two exclusions on 2026-10-25, and python
     // `os.walk` with the same two exclusions before that. The hand list it replaces named 24 files, grown
     // 16 -> 17 -> 18 -> 19 -> 22 -> 24 through the collapse, each entry added by a human remembering to add it.
     // A new file under src now moves this ONE number; it cannot be left out of a list, which was the old failure mode.
-    expect(paths).toHaveLength(76);
+    expect(paths).toHaveLength(78);
     expect(paths.length).toBeGreaterThanOrEqual(24);
     // ...both spellings the gate must reach are reached (`?raw` on a `.vue` and on a `.ts`), and every folder the
     // phase wrote into is present, so a folder that MOVES cannot hide from the glob either.
