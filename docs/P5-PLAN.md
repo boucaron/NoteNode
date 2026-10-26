@@ -20,117 +20,119 @@ piece has its backend half committed and its browser half not started.
 The section numbers keep a gap: the section that held the error-format work is removed now that the work is closed, so
 the sections run 0, 2, 3, 4, 5, 6, 7.
 
-## 0. If a session stopped here - resume point (rewritten 2026-10-25, after the folder-history piece was committed)
+**Nothing in the working tree is left uncommitted as of 2026-10-26.** The frontend work of 2026-10-25 and 2026-10-26
+landed in `58f9037`, this document's own re-pointing lands in the commit right after it, and what still waits is a word
+from you, never a line of code - section 0 lists it.
 
-### THE COMMIT SPLIT IS FINISHED, ALL THREE COMMITS ARE IN THE BRANCH AND THE TREE IS CLEAN (written 2026-10-25, by
-### the session that finished the split)
+## 0. If a session stopped here - resume point (rewritten 2026-10-26, after the commit landed)
 
-**Nothing of this line of work is left to code, build, commit, rebuild or restart.** `1aabd1f` (the three moves),
-`d70331b` (the browser half) and `f6bbb80` (this document) are committed; `git status --porcelain` reads empty; the
-stack was never touched (backend pid 32556, port 8080 pid 13020 foreign). The text further down this section that says
-the folder-history read side has its live proof or its browser half unwritten is out of date from here on: read this
-block instead. **A session starting here has nothing to build - it waits for the words and the readings listed below.**
+### THE 2026-10-26 WORK IS COMMITTED IN 58f9037: NOTHING IS LEFT TO CODE, ONLY YOUR WORD
 
-**The three commits, in the order the previous session wrote them.** Git holds what each one contains; every number
-below was read off a check run on the tree it names, none of it carried over from a note.
+**Branch `p5/data-api-correctness`, HEAD `58f9037` - "tree panel shared by both layouts, History entries, newest row
+ticked": 21 frontend paths, 790 insertions, 242 deletions, two new files
+(`frontend/notenode-app/src/components/TreePanel.vue` and
+`frontend/notenode-app/src/features/browse/useBrowseChromeWiring.ts`).** It carries the chrome seam that freed the
+composition's line budget, the tree panel the two layouts used to write twice, the `History` button under the tree and
+the label on it, the `Note` menu group's `History` entry (the menu model is 22 entries in 6 groups), the rule Quasar
+drew between the two sidebar panels being taken out of both panels, and both history dialogs opening with their newest
+saved row ticked while a new load drops the tick the previous load left behind. Three of those six landed on your word
+of 2026-10-26 in three short instructions - "update it", "Fix that", "it is better, you can commit this part" - and the
+seam, the panel and the two entries came from the session of 2026-10-25 that was waiting on that same word. `git show
+58f9037 --stat` and `git show 58f9037` hold every detail of all of it, including the ten test files re-pointed and the
+five tests added, and this file does not repeat it: that is what "git is the record" means here. `git show
+d6dec56:docs/P5-PLAN.md` reads back the resume point this block replaces.
 
-1. `1aabd1f` - the refactor, no behaviour change. Three moves: the menu model array out of `src/features/ui/useMenu.ts`
-   into `src/features/ui/menuGroups.ts` (that file measured 269 lines against the 250 budget for a source file), the
-   composition's unsaved-changes guard and its two notes-table paths out of `src/features/browse/useBrowseComposition.ts`
-   into `src/features/browse/useBrowseRowWiring.ts` (the composition sat at exactly 250 lines with zero headroom), and
-   the History dialog's own detailed date formatter out of `src/features/history/HistoryDialog.vue` into
-   `src/features/history/formatHistoryDate.ts`. The commit's tree was BUILT, as this section required, because the menu
-   array as written already held the `History` entry and an entry is behaviour: `menuGroups.ts` carrying exactly the 20
-   entries the shipped array held, `useMenu.ts` with no `nodeHistory` member and its numbers still 20 entries and 19
-   caller thunks, `useBrowseComposition.ts` at 19 thunks with the 12 names it destructures from the dialog half
-   unchanged, `HistoryDialog.vue` importing `formatDetailDate` and mounting nothing new, and `useHistory.ts`,
-   `useBrowseDialogViews.ts`, `browseDialogModels.ts`, `BrowseOtherDialogs.vue`, `src/api/endpoints/nodeService.ts`,
-   `src/models/NodeHistory.ts`, `FolderHistoryPane.vue` and `useFolderHistoryPanel.ts` at their committed content or
-   absent. `src/components/BrowseDialogs.test.ts` and `src/features/ui/useMenu.test.ts` stayed at their committed
-   content, which is where they already were. The named fallback - the menu-array move travelling with the browser half
-   instead - was NOT needed. Measured on that tree: `npm run typecheck` 0, `npm run lint` 0, `npm run build` 0,
-   `npm run format:check` 0, `npm test` 0 (33 test files, 597 tests, 0 failed); the client sweep measured 74 files; the
-   composition measured 249 lines (1 line of headroom) and its pair 210 (40 lines), and both budget pins were re-taken
-   from those measurements rather than guessed; `find dist -type f | sort | xargs sha256sum | sha256sum` =
-   4bca6f479423931db21621fe28538f5c1ad568df534881f6ba85c3bfaf1d983a, read from `frontend/notenode-app`.
-2. `d70331b` - the browser half. The finished files were restored from `/c/msys64/tmp/pi_fh_wt/` (23 files, and each one
-   compared byte for byte against its copy after the restore) and the five checks were run again on that tree, each exit
-   read directly with no pipe: typecheck 0, lint 0, build 0, format:check 0, test 0 (33 test files, 618 tests, 0
-   failed); the build hash came back
-   `c4f834ed81c41488bede25bb50defc69ddadbfd0adb054e5937e481661a2cf81` and `sha256sum -c` on the list written in that
-   same folder answered exit 0. The backend suite was run on the same tree - offline, no clean, no rebuild, no restart,
-   `JAVA_HOME` pointing at the Adoptium jdk 17 - and answered `./mvnw -o test` exit 0 with 125 tests and 0 failures. No
-   backend file was changed by any of this work, and the process on 8085 (pid 32556) was not touched.
-3. This plan text, as its own commit.
+**NOTHING WAS BUILT INTO THE STACK for any of it.** No backend file changed, no backend test ran, no `./mvnw`, no
+install, no tag, no push (this repo has no remote), nothing was deleted that this work did not create, and port 8080 -
+a foreign process - was never touched. The backend on 8085 (pid 32556) and the dev server on 5173 were never
+restarted, so no logged-in session cookie died, and the dev server reads these committed files from disk: a hard
+browser refresh (Ctrl+Shift+R) shows them with no rebuild of the stack and no restart.
 
-**What was NOT rebuilt, restarted or re-proved here, because it is committed and proven:** `520f87b` (the server half -
-`GET /notenodesHistory/{nodeId}` and the four files behind it, seven new tests), `d232b06`, `a6f3dfb` (the shape pair and
-the smoke pair), the rebuild and the restart that put the new address on the running stack, and the live proof of that
-address. The pair the next comparison starts from stays `docs/baseline/auth-shapes-20261025-p5.24folderhist.txt` with
-`docs/baseline/smoke-20261025-p5.24folderhist-anonymous.txt`, and neither probe list gained the new address - that was
-the answer given for both lists, and only you can overturn it. Port 8080 (pid 13020, foreign) was never touched.
+**MEASURED ON THE COMMITTED TREE**, because these are the numbers the next change has to live with - each read back,
+none carried over: `useBrowseComposition.ts` 245 lines (5 of headroom), `useBrowseChromeWiring.ts` 142,
+`TreePanel.vue` 95, `DesktopLayout.vue` 249 (ONE line of headroom, so the next thing added there owes a split),
+`MobileLayout.vue` 218, `BrowseView.vue` 176, `menuGroups.ts` 241 (9), `useMenu.ts` 84, `useBrowseDialogViews.ts` 224
+(26), `useBrowseRowWiring.ts` 58, `useBrowseTreeWiring.ts` 218, `useHistoryPanel.ts` 231 (19),
+`useFolderHistoryPanel.ts` 248 (TWO), `FolderHistoryPane.vue` 154, `HistoryDialog.vue` 249 (1). Four of them sit within
+two lines of this project's 250-line budget for a source file, and the rule for a file over budget is a smaller file,
+never an exception (decision D20).
 
-ONE THOSE READINGS LEAVES OUT OF git, and it is named rather than quietly dropped: the numbers of that live proof - the
-status, the byte count and the row count the new address answered for a folder that has rows, for the read-only root, for
-an identifier that names no folder, for a path that is not an identifier, and with no token - were written only in the
-plan block of the session that took them and in its scratch answers (`/c/msys64/tmp/pi_fh_live_ANON.json`,
-`pi_fh_live_FOLDER_ROWS.json`, `pi_fh_live_NO_ROWS_ZERO.json`, `pi_fh_live_NOT_AN_ID.json`, `pi_fh_live_ROOT.json`,
-`pi_fh_nohist.txt`, `pi_fh_folders.txt`). This document does not repeat finished measurements, and no tracked file holds
-those bodies. If you want them in the record, say so before the scratch is cleared.
+**THE FIVE CHECKS RAN ON THIS COMMITTED TREE** from `frontend/notenode-app`, each exit read directly with no pipe:
+`npm run typecheck` 0, `npm run lint` 0, `npm run format:check` 0, `npm run test` 0 (33 test files, 623 tests, 0
+failed), `npm run build` 0, and `find dist -type f | sort | xargs sha256sum | sha256sum` =
+a152fce675dc359ed0cb6f62b56b20d1cddb000ea255135f3f193858af1efeea read from `frontend/notenode-app`, with its asset list
+and its `sha256sum -c` (exit 0) in `/c/msys64/tmp/pi_cm2_dist_list.txt` and `pi_cm2_dist_check.txt`. That hash is what
+four separate changes of bytes look like: the tree before this commit measured
+1bbccfd662a1333abb9bd56f16c19fe868f004404d72d20dc8af1670fd322727, and before the seam it measured
+c4f834ed81c41488bede25bb50defc69ddadbfd0adb054e5937e481661a2cf81. A commit that carries
+only documents owes no such run (section 3).
 
-**What is left of this phase, in order - and every item of it is yours to say, not mine to do:**
+**WHAT IS LEFT, in order, and every item of it is the user's to say, not mine to do:**
 
-1. **THE TWO BROWSER READINGS.** The About dialog's `User:` line, after a fresh sign-in (the identity piece). And the
-   folder-history dialog, which now exists: pick a folder in the tree, take the `Node` group's `History` entry, and say
-   what the five columns and the plain-text pane show - or decline the reading. A fresh sign-in is needed for both: the
-   restart that deployed the new address died with the session cookie.
-2. **THE CLOSING WORDS.** The identity piece, the folder-history piece (Piece B at the end of section 6), the logout
-   affordance, the permissions row of section 6, the recycle bin, and any problem in section 5 that you mean to close.
-3. **REMOVING THE ANSWERED ITEMS from section 2** - item 19 and now item 20 - the way that section's own rule
-   describes. Item 20 was answered by your ruling, option (1), and its text is corrected below rather than deleted.
-4. **THE NEXT PIECE TO BUILD**, which needs your word before any new backend code, any rebuild and any restart: the
-   browser half of the recycle bin, whose backend half is committed while nothing yet shows a trash or offers a restore.
-   Nothing of Piece B needs new backend code or a restart - only the two readings and your word.
-5. **THE SCRATCH**, named below, cleared only on your word.
+1. **THE BROWSER READINGS, yours alone.** The About dialog's `User:` line was given on 2026-10-26 ("About dialog user
+   line OK") and is received. The folder-history dialog has never been read: open it one of three ways - the labeled
+   `History` button under the tree, `Node` -> `History`, or `Note` -> `History` for a note - and say what the five
+   columns (name, operation, active flag, parent, date) and the plain-text pane show, or decline. Pick a folder first:
+   with no selection the entry opens nothing. The same reading can also say whether the newest row is TICKED when a
+   history dialog opens - the behaviour your word of 2026-10-26 asked for, committed now, and readable in both dialogs,
+   the note one included. Whether the sidebar still looks right with its rule gone is yours as well.
+2. **THE CLOSING WORDS, yours alone:** the identity piece, the folder-history piece (Piece B at the end of section 6),
+   the logout affordance, the permissions row of section 6, the recycle bin, and any problem in section 5 you mean to
+   close.
+3. **ITEMS 19 AND 20** out of section 2 or left standing, the way that section's own rule describes.
+4. **THE LIVE PROOF of `GET /notenodesHistory/{nodeId}`** recorded into a tracked file before the scratch is cleared,
+   or let go with the scratch. No tracked file holds those bodies. They are `/c/msys64/tmp/pi_fh_live_ANON.json` (0
+   bytes), `pi_fh_live_FOLDER_ROWS.json` (552), `pi_fh_live_NO_ROWS_ZERO.json` (2), `pi_fh_live_NOT_AN_ID.json` (121),
+   `pi_fh_live_ROOT.json` (515), `pi_fh_nohist.txt` and `pi_fh_folders.txt`.
+5. **THE TWO PROBE LISTS** - `scripts/shapes.sh` PATHS and `scripts/smoke.sh` ENTRIES - stay exactly as they are (the
+   answer already given for both `/auth/user` and the folder-history address, so that pairs stay comparable under the
+   same harness), or you make it a harness commit that re-takes both pairs.
+6. **THE SENTENCE in `src/features/ui/useMenu.ts`** that section 5 leaves for your word. It is now further from the
+   truth and it is now COMMITTED: the comment still says the caller `useBrowseComposition.ts` "sits at this project's
+   whole file-size budget with zero headroom", and that caller measures 245 with 5 spare. Untouched, as instructed, and
+   58f9037 carried it as it stood, so re-pointing it is a small change to a shipped comment and needs your word. The
+   counts in the same comment that this work moved (21 members / 21 thunks / 22 commands) WERE re-pointed, because
+   leaving them would have made the file lie about the change inside it; the older past-tense "19-entry model array"
+   sentence there describes P4.1 and was left alone.
+7. **THE NEXT PIECE TO BUILD** needs your word before any new backend code, any rebuild and any restart: the browser
+   half of the recycle bin (section 6 row 6), whose backend half is committed while nothing yet shows a trash or offers
+   a restore. Expect it to hit `DesktopLayout.vue` (1 line of headroom), `HistoryDialog.vue` (1),
+   `useFolderHistoryPanel.ts` (2) and `menuGroups.ts` (9) again.
+8. **THE SCRATCH**, named below, cleared only on your word.
+9. **RE-SPLITTING `58f9037`, if you ever want it in smaller commits.** It is one commit, nothing was pushed and there
+   is no remote, so `git reset --soft HEAD~1` would put all 21 paths back in the index for a different split; the split
+   this file sketched is not free, because `TreePanel.vue` and `useHistory.test.ts` each carry work from two of the
+   groups. Nothing here rewrites a landed commit - a message is never rewritten.
 
-**Scratch: named, and the live token is gone.** `/c/msys64/tmp/pi_fh_token`, which held a live login token, is deleted
-by this session (`rm`, exit 0), the way earlier sessions deleted their own token files. What is left of this line of
-work's scratch is 67 entries, named here in full so nothing has to be rediscovered:
+**ASK NOTHING ALREADY ANSWERED:** item 18 (only soft delete); item 20 (option (1), your ruling); item 19 in every part
+(the guard bounce "(a)", the first lever - a Keycloak role grant or removal in the admin console, which is your work,
+the shape and smoke scripts getting nothing built for their protection, the sentence "Not authorized", the two-button
+error dialog, the realm export file under `setup/` SKIPPED for now); the role `default-roles-notenode`; the 403; the
+history chain piece (closed); the logout affordance (committed, and you read it in the browser); the identity piece
+(committed, deployed, proven live); the folder-history address (committed, deployed, proven live, its shape pair
+saved); `/auth/user` and the folder-history address being in NEITHER probe list; the shape and smoke scripts; the
+rebuild and restart the folder-history address needed (given and taken). And now also settled by your own words of
+2026-10-26: the label on the tree panel's History button, the rule taken out between the two sidebar panels, the
+newest row ticked when a history dialog opens, and committing them - all four are built, tested and committed, and
+nothing about them is a question.
 
-- 35 entries from the two sessions that wrote the server half and the browser half: `pi_fh_backend_test.txt`,
-  `pi_fh_backend_test2.txt`, `pi_fh_build1.txt`, `pi_fh_counts.txt`, `pi_fh_dist_check.txt`, `pi_fh_dist_list.txt`,
-  `pi_fh_folders.txt`, `pi_fh_format1.txt`, `pi_fh_format2.txt`, `pi_fh_lint1.txt`, `pi_fh_live_ANON.json`,
-  `pi_fh_live_FOLDER_ROWS.json`, `pi_fh_live_NO_ROWS_ZERO.json`, `pi_fh_live_NOT_AN_ID.json`, `pi_fh_live_ROOT.json`,
-  `pi_fh_msg1.txt`, `pi_fh_newblock.md`, `pi_fh_newblock.txt`, `pi_fh_nohist.txt`, `pi_fh_rebuild.txt`,
-  `pi_fh_runsql.sh`, `pi_fh_shape_diff.txt`, `pi_fh_shapes_run.txt`, `pi_fh_smoke_diff.txt`, `pi_fh_smoke_run.txt`,
-  `pi_fh_test1.txt` to `pi_fh_test3.txt`, `pi_fh_typecheck1.txt` to `pi_fh_typecheck6.txt`, and the folder `pi_fh_wt/`
-  (492 KB, 24 files, the working-tree backup this split restored from). **One number in the previous block was wrong:
-  it named 30 entries and named `pi_fh_newblock.md` but not `pi_fh_newblock.txt`, and its own list actually adds to 35,
-  which is what the folder held.**
-- 32 entries this session made: the backup folder `/c/msys64/tmp/pi_fh_pre_split/` (452 KB, 22 files - the working tree
-  as this session found it, copied before any file was restored), the three commit-message drafts `pi_fh_c1_msg.txt`,
-  `pi_fh_c2_msg.txt` and `pi_fh_c3_msg.txt`, the check outputs `pi_fh_c1_typecheck.txt`, `pi_fh_c1_typecheck2.txt`, `pi_fh_c1_lint.txt`,
-  `pi_fh_c1_lint2.txt`, `pi_fh_c1_format.txt`, `pi_fh_c1_format2.txt`, `pi_fh_c1_test1.txt`, `pi_fh_c1_test2.txt`,
-  `pi_fh_c1_test3.txt`, `pi_fh_c1_build.txt`, `pi_fh_c1_build2.txt`, `pi_fh_c1_dist_list.txt`,
-  `pi_fh_c1_dist_check.txt`, `pi_fh_c2_typecheck.txt`, `pi_fh_c2_lint.txt`, `pi_fh_c2_build.txt`, `pi_fh_c2_format.txt`,
-  `pi_fh_c2_test.txt`, `pi_fh_c2_backend_test.txt`, `pi_fh_c2_dist_list.txt`, `pi_fh_c2_dist_check.txt`, the new text of
-  this section written before it went in (`pi_fh_c3_planblock.txt`), the file the plan was rebuilt from around it
-  (`pi_fh_c3_plan_assembled.md`) and the diff of this document read back to check the rewrite (`pi_fh_c3_plan_diff.txt`),
-  and four reading aids: `pi_fh_diff1.txt` and
-  `pi_fh_diff2.txt` and `pi_fh_diff3.txt` (the diffs of the working tree as found, read to work out which hunk belongs
-  to which commit) and `pi_fh_useMenu_HEAD.ts` (the committed copy of `useMenu.ts`, read to rebuild the 20-entry
-  contract).
+**SCRATCH: named, nothing of it cleared.** This phase's runs left their check outputs, commit-message drafts and
+dist lists in `C:/msys64/tmp` under prefixes that name the run: `pi_c*` and `pi_c2_*` (the seam and panel run),
+`pi_lab1_*` (the button label), `pi_hr1_*` to `pi_hr5_build.txt` (the sidebar rule and its re-runs), `pi_sel*` (the
+default tick), and `pi_cm1.txt`, `pi_cm1_paths.txt`, `pi_cm1_staged.txt`, `pi_cm2_*` (this commit: its message draft,
+the path list, the staged list, the five checks and the dist list on the committed tree). None holds a token or a
+credential and no file of another session was overwritten - except the recorded collision the identity session wrote
+about below, where `pi_c1_typecheck.txt` to `pi_c5_test.txt` and `pi_fmt_old.txt` are gone from `C:/msys64/tmp`. The
+folder-history work's own family, 67 `pi_fh_*` entries including the two working-tree backup folders `pi_fh_wt/` and
+`pi_fh_pre_split/`, stands untouched; the one live token this line of work ever wrote, `pi_fh_token`, was deleted by
+the session that wrote it.
 
-Nothing outside `pi_fh_*` was touched by this session, and nothing it did not create was deleted: the four reading aids
-it first wrote under `pn_` names were renamed into the `pi_fh_` family, along with the one duplicate of them it had
-made, so that one name prefix holds all of it.
-
-**Rules that bound the next session, restated so nobody re-looks them up:** never touch port 8080 (a foreign Python
-server; this app's backend is 8085, and none of these commits needs it restarted); no installs, no tags, no pushing, no
-browser work, no `./mvnw clean`, no deleting anything this work did not create; `git status --porcelain` read before
-every commit so each commit carries exactly what it is meant to carry; commit messages short, plain English, written to
-a scratch file with the first line checked; documents plain ASCII; finished work stays out of the documents - git is the
-record.
+**THE SAVED SHAPE PAIR to compare against, unchanged by any of this:**
+`docs/baseline/auth-shapes-20261025-p5.24folderhist.txt` with
+`docs/baseline/smoke-20261025-p5.24folderhist-anonymous.txt`. The four read-only reference numbers inside them must not
+move: `/notes/parent/c0b38e2c-b7fb-49f9-a55d-68e876a00d2a` 611 bytes / `24c27c4a4a2e5aec`, the history of note
+`dba2c8c7-367e-4f2e-89e0-5cadc7988825` 963 / `3333fe863490ae5d`, `/notenodes/active` 970 / `9f4bc70fca0b73d0`, and
+`/notes/sorted` 2877. No backend address, row or probe list was touched by this work, so no pair was taken.
 
 ### The older resume point, kept for the pieces it still speaks about
 
@@ -241,15 +243,11 @@ address is in NEITHER probe list (`scripts/shapes.sh` PATHS, `scripts/smoke.sh` 
 adding an address changes the harness and pairs are only comparable under the same harness. Putting it in is a harness
 commit of its own that re-takes both pairs.
 
-**The line budgets this piece had to meet, recorded with the numbers they measured.** Before the moves,
-`src/features/browse/useBrowseComposition.ts` sat at exactly 250 lines with zero headroom - pinned at that number in two
-test files that measure each other - and `src/features/browse/useBrowseDialogViews.ts` had 40 lines of room; in
-`src/features/ui/useMenu.ts` the menu array rode inline, making that file 269 lines, over the 250 budget for a source
-file. Nothing was excused: three files were split, and section 0 names the commits that did it. After them the
-composition measures 249 lines (1 line of headroom) and its pair 224 (26 lines), `useMenu.ts` measures 81 and
-`menuGroups.ts` 226, `useBrowseRowWiring.ts` 58 and `formatHistoryDate.ts` 45, and `src/features/ui/useMenu.test.ts`
-pins 21 entries where it pinned 20. The rule those splits answered is unchanged for the next file that needs room: a
-file over budget gets split, never excused.
+**THE LINE BUDGET, and the rule it answers.** Three files were split rather than excused when they went over this
+project's 250-line budget for a source file - `src/features/browse/useBrowseComposition.ts`, its dialog half and
+`src/features/ui/useMenu.ts` - and the rule those splits answered is unchanged for the next file that needs room: a
+file over budget gets a smaller file, never an exception (decision D20). The measurements that hold today are read off
+the committed tree and named in section 0; four of the files listed there sit within two lines of the cap.
 
 **A saved date that was wrong, corrected against the clock.** The uncommitted note left at the break - and the two
 code comments and the older test comment that copied it - dated your logout word 2026-10-26. This machine's clock reads
@@ -377,17 +375,16 @@ staying named. Item 18 was the open question before it and you answered it on 20
 physically removed for now. Item 20 is answered too, on your ruling of 2026-10-25: option (1). Removing item 19 and item
 20 from section 2, the way that section's own rule describes, is yours to call, not mine to do.
 
-**Still open in this phase:** the browser half of the identity piece, which is your reading of the About dialog after a
-fresh sign-in plus your closing word; Piece B at the end of section 6 - the folder history read side with its view -
-committed at both ends and waiting only for your browser reading of that dialog and your closing word; the browser half
-of the recycle bin, since its backend half is built and nothing yet shows a trash or
-offers a restore. The permissions piece, row 9 of the order in section 6, is committed and running end to end - its
-role-arrival half, its gate, its frontend refusal dialog and the guard ruling that replaced the bounce; what is left of
-it is the realm export file under `setup/` you skipped for now, and the closing word only you give - every question
-item 19 asked has an answer on your word. The logout affordance of 2026-10-25 is committed and waits only for your
-closing word and for the two browser readings named in this section. The history chain piece is closed on your word of
-2026-10-25, and the purge question is ruled - only soft delete, nothing physically removed for now. The rules and
-commands in sections 3 and 4 apply to all of it.
+**Still open in this phase, re-pointed 2026-10-26 after the commit:** nothing is left uncommitted in the working tree.
+The About dialog reading is given; the folder-history dialog reading is still yours, and so is the look of the sidebar
+with its rule gone and the look of a history dialog opening on its newest row ticked. Piece B at the end of section 6
+is committed at both ends and waits for your browser reading of that dialog and your closing word; the browser half of
+the recycle bin waits for your word before any new backend code, rebuild or restart. The permissions piece, row 9 of
+section 6, is committed and running end to end; what is left of it is the realm export file under `setup/` you skipped
+for now, and the closing word only you give. The logout affordance is committed and waits only for your closing word.
+The identity piece is committed, deployed and proven live, and its browser half - the About line - is read. The history
+chain piece is closed on your word, and the purge question is ruled: only soft delete, nothing physically removed for
+now. The rules and commands in sections 3 and 4 apply to all of it.
 
 **Still open in the document cleanup:** `docs/MASTER_PLAN.md` (88 KB), `docs/PHASE_RECORDS.md` (91 KB),
 `docs/P4-PLAN.md` (151 KB, every step in it is finished), `docs/HANDOFF.md` (171 KB). Same treatment: finished work
@@ -401,23 +398,25 @@ done and tested is described in a working document: git is the record, the docum
 **The prompt to start the next session:**
 
 ```
-Read docs/P5-PLAN.md, sections 0 to 3. Work on branch p5/data-api-correctness.
-The folder-history read side is committed at both ends - server half, live proof, shape pair, browser half - so nothing
-of that piece is yours to build, rebuild or restart, and nothing of it needs the backend on 8085 touched.
-Nothing is left to code in this phase except the browser half of the recycle bin, and that needs my word before any new
-backend code, any rebuild and any restart: ask me first and build nothing until it is answered. Run the backend suite
-offline with no clean, and the five frontend checks, each exit read directly, no pipes. Read what is listening on 8085
-and the rest of the stack before trusting any number, and never touch port 8080. Ask nothing already answered: /auth/user
-is not in the two probe lists and the reason is recorded, and the same answer was given for the folder-history address;
-item 19 is answered or skipped in every part; item 18 is answered, only soft delete; item 20 is answered, option (1);
-the chain-holding half of the history line is closed; the logout affordance is committed and you have read it; the
-identity piece is committed and proven live; the folder-history address is committed, deployed and proven live; and the
-role, the 403, the sentence and the dialog shape are ruled. What is still mine to say is a closing word - the identity
-piece, the folder-history piece, the logout affordance, the permissions row, the recycle bin, any problem in section 5 -
-plus the two browser readings: the About dialog, and the folder-history dialog, both needing a fresh sign-in.
-No deletions of what you did not create, no installs, no tags, no pushing, no browser work, no ./mvnw clean.
-Commit with short plain-English messages written to a scratch file first, its first line checked. Keep finished work out
-of the documents - git is the record. Documents stay plain ASCII.
+Read docs/P5-PLAN.md, sections 0 to 3, and read section 0's 2026-10-26 block first. Work on branch
+p5/data-api-correctness. THE 2026-10-26 WORK IS COMMITTED: HEAD is 58f9037 "tree panel shared by both layouts,
+History entries, newest row ticked" and only this plan file is left to land. That commit carries the chrome seam
+src/features/browse/useBrowseChromeWiring.ts, the shared src/components/TreePanel.vue, the tree panel's labeled History
+button, the Note group's History entry, no rule between the two sidebar panels, and both history dialogs opening with
+their newest row ticked - built and CHECKED on the committed tree (typecheck 0, lint 0, format:check 0, test 0 with 33
+files and 623 tests, build 0, build hash a152fce675dc359ed0cb6f62b56b20d1cddb000ea255135f3f193858af1efeea), so nothing
+is left to code, build, rebuild or restart: touch no backend file, no ./mvnw, no restart of 8085, never port 8080, no
+installs, no tags, no pushing, no browser work, no deleting what you did not create, no commit unless I ask.
+What is mine to say: my browser reading of the folder-history dialog (open it from the labeled History button under the
+tree, or Node -> History, or Note -> History for a note, after picking a folder) and of what a history dialog has
+ticked when it opens; whether the sidebar looks right with its rule gone; the closing words - the identity piece, the
+folder-history piece, the logout affordance, the permissions row, the recycle bin, any problem in section 5; whether
+items 19 and 20 come out of section 2; whether the /notenodesHistory live proof gets recorded before the scratch is
+cleared; whether the new addresses join the two probe lists; whether the stale headroom sentence in
+src/features/ui/useMenu.ts is re-pointed now that it is committed; and which piece to build next. Ask nothing already
+answered - section 0 lists the rulings. If I ask for a commit: short plain-English message written to a scratch file,
+its first line checked, staging only the paths that commit carries. Documents stay plain ASCII; finished work goes out
+of them - git is the record.
 ```
 
 ## 2. Open questions: things that need an answer, or a measurement, before they can be fixed
@@ -636,14 +635,18 @@ needs a word from you gets a number in this section.
     this section the way the section's own rule describes - yours to call, not mine to do. The numbers this item carried
     as "today" are re-taken here on the committed tree, so that none of them is read as a measurement of the code as it
     stood before the piece: `src/features/history/HistoryDialog.vue` measures 249 lines and mounts ONE of two bodies -
-    the note table with its preview editor, or `src/features/history/FolderHistoryPane.vue` (152 lines) with its
-    plain-text pane - and the note side's rows, its one column, its selection, its request and its network-error copy are
-    still `src/features/history/useHistoryPanel.ts`'s (211 lines, untouched by this piece), while the folder side has its
-    own owner, `src/features/history/useFolderHistoryPanel.ts` (237 lines). `src/models/NodeHistory.ts` measures 45 lines
+    the note table with its preview editor, or `src/features/history/FolderHistoryPane.vue` (154 lines; 152 at the
+    piece's commit) with its
+    plain-text pane - and the note side's rows, its one column, its selection, its request and its network-error copy
+    are still `src/features/history/useHistoryPanel.ts`'s (231 lines; 211 at that commit, the 20 added since being the
+    uncommitted default tick of 2026-10-26, committed in 58f9037), while the folder side has its
+    own owner, `src/features/history/useFolderHistoryPanel.ts` (248 lines, 237 at that commit - 2 lines of headroom).
+    `src/models/NodeHistory.ts` measures 45 lines
     and holds both row interfaces, not 26 lines holding only the note one; `src/api/endpoints/nodeService.ts` measures 65
-    lines; `src/features/ui/useMenu.ts` measures 81 lines and its own test pins 21 menu entries, not 20; and the wiring
-    files whose budgets section 0 names are `src/features/browse/useBrowseRowWiring.ts` (58 lines) and
-    `src/features/browse/useBrowseComposition.ts` (249 lines, one line of headroom). One measurement written here before
+    lines; `src/features/ui/useMenu.ts` measures 84 lines and its own test pins 22 menu entries (re-taken 2026-10-26,
+    when the `Note` group gained its `History` entry; it measured 81 and pinned 21 before that); and the wiring files
+    whose budgets section 0 names are `src/features/browse/useBrowseRowWiring.ts` (58 lines) and
+    `src/features/browse/useBrowseComposition.ts` (245 lines, 5 lines of headroom after the chrome seam). One measurement written here before
     the answer - that options (1) and (3) would touch `src/features/history/useHistoryPreview.ts` - turned out wrong in
     the harmless direction: that file needed no change at all.
 
@@ -846,11 +849,13 @@ proved on the real running stack.
 
 * **A shipped comment reads one line of headroom too few.** `src/features/ui/useMenu.ts` still says the caller that
   supplies the menu thunks, `src/features/browse/useBrowseComposition.ts`, sits at this project's whole file-size budget
-  with zero headroom. That file measures 249 lines with one line of headroom, pinned at 249 in
-  `src/features/browse/useBrowseComposition.test.ts` and in `src/features/browse/useBrowseDialogViews.test.ts`. The
-  sentence records the measurement taken when the `Session` / `Log out` entry was placed, and it came across unchanged
-  with the finished files. It is left exactly as it is because rewriting a finished shipped comment is yours to call;
-  one word from you re-points it.
+  with zero headroom. That file measures 245 lines with 5 lines of headroom as of 2026-10-26 (it measured 249 with one
+  line before the chrome seam moved the search call, the facade call and the one `reactive` view into
+  `src/features/browse/useBrowseChromeWiring.ts`), pinned at 245 in `src/features/browse/useBrowseComposition.test.ts`
+  and in `src/features/browse/useBrowseDialogViews.test.ts`. The sentence records the measurement taken when the
+  `Session` / `Log out` entry was placed, it came across unchanged with the finished files, and the seam made it two
+  steps behind. It is left exactly as it is because rewriting a finished shipped comment is yours to call; one word
+  from you re-points it.
 
 ## 6. The pieces that are not closed yet, in the order you agreed to
 
