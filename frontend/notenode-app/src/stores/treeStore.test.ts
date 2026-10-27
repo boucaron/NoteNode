@@ -53,7 +53,9 @@ import browseNodeDialogsSource from '../components/BrowseNodeDialogs.vue?raw';
  *  - `selectedNode` / `moveTargetNode` are getters over the index, so they cannot be the stale objects
  *    `nodeSelected` used to be after a `Node → Refresh`;
  *  - a delete takes the selection with it — a `moveTargetKey` left pointing at a node the tree no longer has
- *    is the same class of bug as D-1;
+ *    is the same class of bug as D-1. Since 2026-10-27 a delete has TWO answers and only one of them is a splice:
+ *    `removeNode` for an unticked tree, `markNodeInactive` (the flag a marking-delete writes, patched in place) for
+ *    the tree the show-deleted tick keeps — which keeps the selection, the children and the row itself;
  *  - `loadTree` does NOT clear the selection, because `Node → Refresh` never used to clear what the user had
  *    open. That is a pinned decision, not an accident: it is what lets a refresh followed by a delete still
  *    find the node the user had open.
@@ -299,6 +301,59 @@ describe('node CRUD, on the one model', () => {
     expect(store.removeNode('nope')).toBe(false);
     expect(store.selectedKey).toBe('root-1');
     expect(store.roots).toHaveLength(2);
+  });
+
+  /** NEW 2026-10-27, your word: "if 'Show deleted' is selected and you delete a note or a node, it is not shown while
+   *  it should be shown". `markNodeInactive` is the marking-twin of `removeNode` — the write `confirmDeleteNode` uses
+   *  while `src/components/TreePanel.vue`'s tick is on, because a ticked tree HAS the marked folder in it. */
+  it('markNodeInactive patches the flag on the node the rendered tree holds, and patches nothing else', () => {
+    expect(store.markNodeInactive('child-1')).toBe(true);
+
+    const rendered = childrenOfRoot1()[0]!;
+
+    expect(rendered.data.active).toBe(false);
+    expect(store.index['child-1']).toBe(rendered);
+    expect(rendered.label).toBe('Reports');
+    // a flag, not a splice: the node keeps its place under its parent and its subtree stays reachable through it
+    // (compare the `removeNode` pins above, which strand `grandchild-1` keyed-but-unreachable)
+    expect(store.roots.map((candidate) => candidate.key)).toEqual(['root-1', 'root-2']);
+    expect(store.index['child-1']!.children.map((candidate) => candidate.key)).toEqual(['grandchild-1']);
+    expect(store.index['grandchild-1']!.data.active).toBe(true);
+  });
+
+  it('markNodeInactive leaves both selections and the open list alone — a marked folder is still in the tree', () => {
+    store.selectNodeKey('child-1');
+    store.selectMoveTarget('child-1');
+    store.setExpandedKeys(['root-1']);
+
+    store.markNodeInactive('child-1');
+
+    // the opposite of `removeNode`'s three clearings above, and on purpose: your ruling of 2026-10-27 says a soft
+    // deleted folder is a selection that writes nothing, and it is that selection the `Restore` entry then acts on
+    expect(store.selectedKey).toBe('child-1');
+    expect(store.selectedNode).toBe(store.index['child-1']);
+    expect(store.moveTargetKey).toBe('child-1');
+    expect(store.moveTargetNode).toBe(store.index['child-1']);
+    expect(store.expandedKeys).toEqual(['root-1']);
+  });
+
+  it('markNodeInactive answers false for a key the index does not have, and removes nothing', () => {
+    store.selectNodeKey('root-1');
+
+    expect(store.markNodeInactive('nope')).toBe(false);
+    expect(store.roots).toHaveLength(2);
+    expect(store.index['root-1']!.data.active).toBe(true);
+  });
+
+  it('and the two answers are genuinely different operations: marking keeps the index entry, splicing drops it', () => {
+    store.markNodeInactive('child-1');
+
+    expect(store.index['child-1']).toBeDefined();
+
+    store.removeNode('child-1');
+
+    expect(store.index['child-1']).toBeUndefined();
+    expect(childrenOfRoot1()).toEqual([]);
   });
 });
 

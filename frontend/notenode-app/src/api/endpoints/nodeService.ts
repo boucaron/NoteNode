@@ -70,8 +70,9 @@ export class NodeService {
    *
    * WHY IT IS NOT A SECOND WAY TO BUILD THE SIDEBAR: the tree is built from the ACTIVE list and only from it
    * (`listActiveNodes`, shaped by `src/features/tree/treeOps.ts`). A marked folder is invisible there by design, and
-   * this list is only the account of what was taken away. It names the marked folders, never what each one hides - the
-   * notes under them are answered by `NoteService.listTrashNotes`, on ruling (d)1.
+   * this list is only the account of what was taken away. It names the marked folders, never what each one hides - and
+   * marking a folder marks NOTHING ELSE: the notes under it keep their own `active` flag and their own parent, so they
+   * are reached by selecting that folder (`src/features/trash/useTrashPanel.ts`).
    */
   static async listTrashNodes(): Promise<NoteNode[]> {
     const res = await apiClient.get<NoteNode[]>('/notenodes/inactive');

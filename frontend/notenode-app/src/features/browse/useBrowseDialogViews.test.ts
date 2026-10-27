@@ -94,11 +94,13 @@ const featureValueImports = (source: string) =>
     .split('\n')
     .filter((line) => line.startsWith('import {') && line.includes("from '../") && !line.includes("from '../."));
 
-/** The names this half hands back (measured order): the three views, the two history openers (the one both layouts
- *  bind, and since 2026-10-25 the folder menu's), the attachment opener the editor's thunk calls, the seven dialog
- *  openers the caller's menu thunks call, and - since 2026-10-26, `docs/P5-PLAN.md` item 21 ruling (f) - the two
- *  trash openers those same thunks call. Fifteen names, and every one of them is still a view or an opener: this half
- *  hands back no state of its own, and the only two names the trash markup reads go DOWN, as members of a view. */
+/** The names this half hands back (measured order, re-taken 2026-10-27): the three views, the two history openers
+ *  (the one both layouts bind, and since 2026-10-25 the folder menu's), the attachment opener the editor's thunk
+ *  calls, and the seven dialog openers the caller's menu thunks call. Thirteen names, and every one of them is still a
+ *  view or an opener. The two trash openers this list carried since 2026-10-26 left with the dialog they opened
+ *  (docs/P5-PLAN.md item 22), and the two names the trash markup used to read left with them: a panel that the two
+ *  wiring files call needs no view member, which is what `useTrashPanel.test.ts` and `useBrowseTreeWiring.test.ts` now
+ *  pin where those calls live. */
 const RETURNS = [
   'noteDialogModel',
   'nodeDialogModel',
@@ -113,8 +115,6 @@ const RETURNS = [
   'handleNewNode',
   'handleRenameNode',
   'handleDeleteNode',
-  'handleNoteTrash',
-  'handleNodeTrash',
 ];
 
 /** The seven openers of the two note-and-node dialog groups, spelled once: what travels UP to the caller rather than
@@ -131,12 +131,12 @@ const OPENERS = [
   'handleDeleteNode',
 ];
 
-/** The two trash openers, kept OUT of the list above for the same measured reason the two history openers are kept
- *  out of it, and pinned by name in the test that uses them: the arithmetic that list feeds (TWICE in this file -
- *  its owner's destructure plus the bundle line - ONCE in the caller) fits an owner whose names each ride their own
- *  four-space line, and these two are destructured on ONE line of their owner's call. Their own counts are taken
- *  there, and they are not the counts above: saying so is the pin, hiding it would be the softening. */
-const TRASH_OPENERS = ['handleNoteTrash', 'handleNodeTrash'];
+/** The two names that LEFT this half on 2026-10-27, kept as a list and pinned as ABSENT rather than deleted from the
+ *  file: the plan's rule is that a re-pointed test says what it stopped asserting. They are not openers of this half
+ *  any more - the openers that bring a row back are `src/features/trash/useTrashPanel.ts`'s own two menu guards,
+ *  handed up by `./useBrowseRowWiring.ts`, which `useBrowseComposition.test.ts` counts. */
+const TRASH_OPENERS_GONE = ['handleNoteTrash', 'handleNodeTrash'];
+const TRASH_VIEW_MEMBERS_GONE = ['trashDialogVisible', 'trashTarget'];
 
 /** What a composing file that owns nothing answers for every needle below. */
 const NOT_DECLARED = [
@@ -172,7 +172,7 @@ const NOT_DECLARED = [
 ];
 
 describe('useBrowseDialogViews.ts (P4.collapse-2h) - it composes, it does not own', () => {
-  it('inside the D20 budget, MEASURED (wc -l 238, 12 lines of headroom; the pair has 1)', () => {
+  it('inside the budget the owners agreed to, MEASURED (wc -l 238 with 12 lines of headroom; the pair measures 249)', () => {
     /* RE-POINTED 2026-10-26 by the chrome seam, every number re-taken. This file did not move at all: still 224 with
        26 lines of headroom, exactly as Piece B left it (the eighth opener, the `historyTarget` name, the `treeStore`
        dep line and the header that writes all of it). The pair file went the other way again: the two lines the
@@ -195,8 +195,17 @@ describe('useBrowseDialogViews.ts (P4.collapse-2h) - it composes, it does not ow
        here. */
     expect(lineCount(dialogViewsSource)).toBeLessThanOrEqual(250);
     expect(250 - lineCount(dialogViewsSource)).toBe(12);
-    // the pair file, pinned from here too: it is re-measured after every edit rather than trusted to a note
-    expect(lineCount(compositionSource)).toBeLessThanOrEqual(250);
+    /* MEASURED TWICE ON 2026-10-27 (docs/P5-PLAN.md item 22), the pair re-taken off this tree both times. In the
+       morning run it measured 257 - 7 OVER the 250 both files' tests enforce - and your word on the budget itself
+       ("250 lines is not an absolute limit") is what that number was reported against, with the three ways the plan
+       had measured written where the number is asserted, in `useBrowseComposition.test.ts`. Later the same day the
+       `Restore`-button reshape brought it back under the cap the way the first of those three ways said it could be:
+       ten lines of finished-work comment shed from the pair file, 257 -> 249, so the pair now has ONE line of
+       headroom - the same reading these pins carried before item 22 grew them. Nothing about this half moved: it is
+       still 238 with the 12 lines pinned above, still the file the seam left in place, and the row half is still 92.
+       The claim these two pins carry is unchanged in kind - both halves measured, both halves inside the budget - and
+       the 257/258 reading of the morning stays in the git-ignored logs, not in a pin here. */
+    expect(lineCount(compositionSource)).toBe(249);
     expect(250 - lineCount(compositionSource)).toBe(1);
     // and the file the seam moved into is inside the same budget, measured rather than assumed
     expect(lineCount(chromeWiringSource)).toBeLessThanOrEqual(250);
@@ -262,25 +271,29 @@ describe('the deps it is handed: 16 named by the interface, all 16 destructured,
 
 describe('the five owners: called once each, and the two composers read whole', () => {
   it('the calls: 1 in this file, 0 in the composition, 0 in the view (the view called none of them either)', () => {
-    /* The five owners, each paired with the ARITY its call site spells. Four of them take a deps object. The fifth
-       joined 2026-10-26 (`docs/P5-PLAN.md` item 21, rulings (b)4 and (f)): the trash opening takes NOTHING at all -
-       no selection, no store, no dep, and the reason is measured and written in that feature's own header, a marked
-       folder is not in the tree so an entry that waited for a selection could never list the folders it lists - and
-       the two names its dialog reads travel back OUT of the call rather than in to it. Each call spelling is built
-       from three pieces so that no complete call spelling is written anywhere in this file (G36: a comment must not
-       spell a needle the tests count). */
+    /* RE-POINTED 2026-10-27 (docs/P5-PLAN.md item 22): the fifth entry this list carried - the trash opening, which
+       took no dep at all - left when the dialog it opened was deleted on your word. What replaced it is NOT a fifth
+       call in this file: `../trash/useTrashPanel.ts` is called by the two wiring files that own the two panels it feeds
+       (`./useBrowseTreeWiring.ts` and `./useBrowseRowWiring.ts`), and those calls are pinned in
+       `useTrashPanel.test.ts` and `useBrowseTreeWiring.test.ts`. The claim this test keeps is the one it was written
+       for: this half composes its owners and calls nothing else. Each call spelling is built from three pieces so that
+       no complete call spelling is written anywhere in this file (G36: a comment must not spell a needle the tests
+       count). */
     const CALLS: [string, string, string][] = [
       ['useHistory', '(', '{'],
       ['useAttachments', '(', '{'],
       ['useNoteDialogs', '(', '{'],
       ['useNodeDialogs', '(', '{'],
-      ['useTrash', '(', ')'],
     ];
     for (const [call, open, close] of CALLS) {
       expect(count(dialogViewsSource, `${call}${open}${close}`), call).toBe(1);
       expect(count(compositionSource, `${call}${open}${close}`), `composition: ${call}`).toBe(0);
       expect(count(browseSource, `${call}${open}${close}`), `view: ${call}`).toBe(0);
     }
+    // and the owner that left is absent from both browse halves and from the view, as a call shape
+    expect(count(dialogViewsSource, 'useTrash(')).toBe(0);
+    expect(count(compositionSource, 'useTrash(')).toBe(0);
+    expect(count(browseSource, 'useTrash(')).toBe(0);
     /* RE-POINTED 2026-10-25 by Piece B, not deleted and not softened: this call is no longer one line. `useHistory`
        owns both ways into the History dialog now and the folder route's guard reads the tree's own selection, whose
        one owner is `src/stores/treeStore.ts` (D26 rule 2) - so the call gained that dep, and prettier wrote the two
@@ -295,15 +308,12 @@ describe('the five owners: called once each, and the two composers read whole', 
 
   /* The imports. `2h` wrote the new files at the SHORTER relative depth ('../history/useHistory') and left the old
      one ('../features/history/useHistory') nowhere - both spellings counted in every browse file (measured). */
-  it('the five owners are imported once each, at one depth, and no other feature file is imported at all', () => {
+  it('the four owners are imported once each, at one depth, and no other feature file is imported at all', () => {
     const depths: [string, string][] = [
       ['../history/useHistory', '../features/history/useHistory'],
       ['../attachments/useAttachments', '../features/attachments/useAttachments'],
       ['../note/useNoteDialogs', '../features/note/useNoteDialogs'],
       ['../node/useNodeDialogs', '../features/node/useNodeDialogs'],
-      // 2026-10-26 (item 21): the fifth owner, written at the same SHORTER depth as the other four, so the older
-      // spelling of it is the one that has to answer 0 in every file this pair measures.
-      ['../trash/useTrash', '../features/trash/useTrash'],
     ];
     for (const [used, old] of depths) {
       expect(count(dialogViewsSource, `from '${used}'`), used).toBe(1);
@@ -311,20 +321,21 @@ describe('the five owners: called once each, and the two composers read whole', 
         expect(count(source, `from '${old}'`), `absent: ${old}`).toBe(0);
       }
     }
-    // exactly five value imports reach a feature folder here, and they are those five owners and nothing else.
-    /* RE-POINTED 2026-10-26 by the chrome seam: the composition went 5 to 4. It gave its `../search/` value import to
-       `./useBrowseChromeWiring.ts`, and the import it gained in exchange is a SIBLING of its own folder
-       (`'./useBrowseChromeWiring'`), which this helper does not count by design: it counts imports that reach a
-       DIFFERENT feature folder. `useBrowseComposition.test.ts` pins the moved calls where they now live.
-
-       RE-POINTED the same day by the recycle bin's browser half, and only on the side that moved: THIS file went 4 to
-       5 - the fifth value import is the trash owner named by the depths list above - while the pair held at 4, which
-       is the half of this pin that says something: the caller calls that owner's two OPENERS (its menu thunks) and
-       imports nothing from that feature folder, because it never calls the owner itself. One call site, here and
-       nowhere else. */
-    expect(featureValueImports(dialogViewsSource)).toHaveLength(5);
+    // RE-POINTED 2026-10-27: the fifth import this file carried (`../trash/useTrash`) is gone from all three files, and
+    // the pair's answer goes back to what it was before the dialog existed.
+    for (const source of [dialogViewsSource, compositionSource, browseSource]) {
+      expect(count(source, "from '../trash/useTrash'"), 'absent: the opening half').toBe(0);
+      expect(count(source, "from '../features/trash/useTrash'"), 'absent: the old depth').toBe(0);
+    }
+    /* exactly four value imports reach a feature folder here, and they are those four owners and nothing else.
+       RE-POINTED 2026-10-25 by the chrome seam (the composition went 5 to 4, giving its `../search/` value import to
+       `./useBrowseChromeWiring.ts`) and RE-POINTED again 2026-10-27 by item 22, which took this file back from 5 to 4
+       and moved the row half from 2 to 3: `../note/` twice (the guard and the row path) and `../trash/` once (the panel
+       whose two MENU openers it hands up). `useTrashPanel.test.ts` pins the calls this import now makes nowhere near
+       this file. */
+    expect(featureValueImports(dialogViewsSource)).toHaveLength(4);
     expect(featureValueImports(compositionSource)).toHaveLength(4);
-    expect(featureValueImports(rowWiringSource)).toHaveLength(2); // ../note/ twice: the two owners it now calls
+    expect(featureValueImports(rowWiringSource)).toHaveLength(3);
     expect(featureValueImports(chromeWiringSource)).toHaveLength(1); // ../search/ - the one owner it calls
   });
 
@@ -369,7 +380,7 @@ describe('the five owners: called once each, and the two composers read whole', 
   });
 });
 
-describe('the three model views: 15 / 11 / 17, built here and nowhere else', () => {
+describe('the three model views: 15 / 11 / 15, built here and nowhere else', () => {
   it('each literal is a list of shorthands, at the measured count, and names no opener', () => {
     /* RE-POINTED 2026-10-25 by Piece B: `otherDialogModel` went 14 members to 15 with `historyTarget`, the ref
        `src/features/history/useHistory.ts` owns and the History dialog's markup reads. It is a SHORTHAND like the
@@ -385,7 +396,7 @@ describe('the three model views: 15 / 11 / 17, built here and nowhere else', () 
     const counts: [string, number, string, string][] = [
       ['noteDialogModel', 15, 'renameNoteDialogVisible', 'renameNoteDialogVisible'],
       ['nodeDialogModel', 11, 'newNodeDialogVisible', 'newNodeDialogVisible'],
-      ['otherDialogModel', 17, 'user', 'historyDialogVisible'],
+      ['otherDialogModel', 15, 'user', 'historyDialogVisible'],
     ];
     for (const [name, expected, first, pinned] of counts) {
       const members = literalMembers(dialogViewsSource, name);
@@ -397,7 +408,7 @@ describe('the three model views: 15 / 11 / 17, built here and nowhere else', () 
       expect(count(body, '=>'), `${name} has no inline function`).toBe(0);
       for (const opener of [
         ...OPENERS,
-        ...TRASH_OPENERS,
+        ...TRASH_OPENERS_GONE,
         'showAttachmentDialog',
         'showAboutDialog',
         'showNetworkErrorDialog',
@@ -409,11 +420,15 @@ describe('the three model views: 15 / 11 / 17, built here and nowhere else', () 
       expect(body).toContain(`\n    ${pinned},`);
     }
     expect(literalBody(dialogViewsSource, 'otherDialogModel')).toContain('\n    historyTarget,');
-    /* The two names 2026-10-26 added to the same view, pinned exactly the way the name above is pinned: SHORTHANDS of
-       refs this half does not own and cannot own (`src/features/trash/useTrash.ts` declares both), spelled with their
-       four-space indent and their newline anchor (G54), read out of the literal rather than out of the file. */
-    expect(literalBody(dialogViewsSource, 'otherDialogModel')).toContain('\n    trashDialogVisible,');
-    expect(literalBody(dialogViewsSource, 'otherDialogModel')).toContain('\n    trashTarget,');
+    /* The two names 2026-10-26 added to this view are pinned the other way round now: SHORTHANDS of refs a component
+       that no longer exists used to read (G54 - four-space spelling, newline anchor, read out of the literal rather
+       than out of the file), spelled here so a reader can see which two of the 17 became the 15. */
+    for (const member of TRASH_VIEW_MEMBERS_GONE) {
+      expect(literalBody(dialogViewsSource, 'otherDialogModel'), `absent from the view: ${member}`).not.toContain(
+        `\n    ${member},`,
+      );
+      expect(count(dialogViewsSource, `\n    ${member},`), `absent from the file: ${member}`).toBe(0);
+    }
   });
 
   it('the three live in this file only: 3 here, 0 in the composition, 0 in the view', () => {
@@ -428,17 +443,18 @@ describe('the three model views: 15 / 11 / 17, built here and nowhere else', () 
   });
 });
 
-describe('what this half hands back: exactly 15 names, and the openers go UP, not down', () => {
-  it('the bundle is the 15 names, in the order the file returns them', () => {
+describe('what this half hands back: exactly 13 names, and the openers go UP, not down', () => {
+  it('the bundle is the 13 names, in the order the file returns them', () => {
     /* RE-POINTED 2026-10-25 by Piece B: the 12th name is `handleNodeHistory`, the folder menu's opener. It follows the
        rule the seven dialog openers follow (declared by its owner, returned here, called from the caller's menu
        thunk) and it is NOT a member `BrowseOtherDialogs.vue` could reach - an opener goes UP, never down (D-17).
-       RE-POINTED 2026-10-26 by item 21: the 14th and 15th are the two trash openers, the two menu entries ruling (f)
-       put at the end of the `Node` group and at the end of the `Note` group. Same rule, same direction - declared by
-       their owner, handed UP through this bundle, called by the caller's own menu thunks - and not members of any
-       model view either, which the model-views test now checks for them by name. */
+       RE-POINTED 2026-10-26 by item 21 to 15 (the two trash openers ruling (f) put at the end of the `Node` group and
+       at the end of the `Note` group) and RE-POINTED 2026-10-27 back to 13: the two openers left with the dialog they
+       opened, and the two openers that bring a row back since then are handed up by `./useBrowseRowWiring.ts`, which
+       `useBrowseComposition.test.ts` counts and `useTrashPanel.test.ts` drives. Same rule, same direction - declared
+       by an owner, handed UP, called by the caller's own menu thunks - a different owner. */
     expect(returnNames(dialogViewsSource)).toEqual(RETURNS);
-    expect(returnNames(dialogViewsSource)).toHaveLength(15);
+    expect(returnNames(dialogViewsSource)).toHaveLength(13);
   });
 
   it('the composition destructures exactly those 15, in the order the caller writes them, once', () => {
@@ -465,8 +481,6 @@ describe('what this half hands back: exactly 15 names, and the openers go UP, no
       'handleRenameNode',
       'handleDeleteNode',
       'handleNodeHistory',
-      'handleNoteTrash',
-      'handleNodeTrash',
     ];
 
     expect(destructureNames(compositionSource, '} = useBrowseDialogViews({')).toEqual(CALLER_ORDER);
@@ -505,25 +519,45 @@ describe('what this half hands back: exactly 15 names, and the openers go UP, no
     ).toBe(0); // the one-line shape Piece B replaced, pinned as gone
     expect(count(dialogViewsSource, '\n    showAttachmentDialog,')).toBe(2);
     expect(count(dialogViewsSource, '\n    noteDialogModel,')).toBe(1);
-    /* THE TWO TRASH OPENERS (2026-10-26, item 21), measured the way the two names above are measured and for the same
-       reason they are kept out of the loop: ONE four-space spelling in this file - the bundle entry, because their
-       destructure rides on their owner's one-line call - and NONE in the view. The caller answers ONE, and that ONE
-       is a measured difference from `handleNodeHistory`'s two rather than a fourth spelling of the same claim: these
-       two names STOP in the caller's destructure, because the caller's own menu thunks are the only thing that calls
-       them and the caller's return bundle hands views to the markup, which reads no opener (D-17). */
-    for (const opener of TRASH_OPENERS) {
-      expect(count(dialogViewsSource, `\n    ${opener},`), `dialog half: ${opener}`).toBe(1);
-      expect(count(compositionSource, `\n    ${opener},`), `composition: ${opener}`).toBe(1);
+    /* THE TWO TRASH OPENERS, measured the other way round since 2026-10-27 (item 22). What this test used to pin -
+       ONE four-space spelling in this file (the bundle entry, their destructure riding on their owner's one-line call),
+       ONE in the caller's destructure, NONE in the view - is re-pointed to the ABSENCE of all three, which is what the
+       ruling bought: the dialog they opened is deleted, and the two openers that answer the two `Restore` menu entries
+       since then belong to `../trash/useTrashPanel.ts` and travel up through `./useBrowseRowWiring.ts`. Saying which
+       three counts stopped being 1 is the pin; dropping the loop would be the softening. */
+    for (const opener of TRASH_OPENERS_GONE) {
+      expect(count(dialogViewsSource, `\n    ${opener},`), `dialog half: ${opener}`).toBe(0);
+      expect(count(compositionSource, `\n    ${opener},`), `composition: ${opener}`).toBe(0);
       expect(count(browseSource, `\n    ${opener},`), `view: ${opener}`).toBe(0);
+      expect(count(compositionSource, opener), `composition, anywhere: ${opener}`).toBe(0);
     }
     expect(
       count(dialogViewsSource, 'const { trashDialogVisible, trashTarget, handleNoteTrash, handleNodeTrash } ='),
-    ).toBe(1);
-    for (const source of [compositionSource, browseSource]) {
+      'the one-line destructure this file used to carry',
+    ).toBe(0);
+    for (const source of [compositionSource, browseSource, rowWiringSource, chromeWiringSource]) {
       expect(
         count(source, 'const { trashDialogVisible, trashTarget, handleNoteTrash, handleNodeTrash } ='),
-        'that one-line destructure is not here',
+        'that one-line destructure is nowhere',
       ).toBe(0);
     }
+    /* the two openers that replaced them, pinned where they now travel: the row half hands them up, and since
+       2026-10-27 the caller calls them in the plain `() => handleX()` idiom again. RE-POINTED the same day, nothing
+       softened: the `rowWiring.` spelling these two pins used to carry is GONE, and the two thunks it stood for are
+       pinned at 1 in the spelling the file uses now. The spelling disappeared because the reshape made all five names
+       the row half returns worth destructuring once - each panel gained a `Restore` button, the view binds both, and
+       the price of NOT destructuring was those two qualified calls (ASK 14, closed on measurement). */
+    expect(count(rowWiringSource, 'const { handleNodeRestore, handleNoteRestore } = useTrashPanel({')).toBe(1);
+    expect(count(compositionSource, 'nodeRestore: () => handleNodeRestore(),'), 'the Node group thunk').toBe(1);
+    expect(count(compositionSource, 'noteRestore: () => handleNoteRestore(),'), 'the Note group thunk').toBe(1);
+    expect(count(compositionSource, '() => rowWiring.handleNodeRestore(),'), 'the old spelling is gone').toBe(0);
+    expect(count(compositionSource, '() => rowWiring.handleNoteRestore(),'), 'the old spelling is gone').toBe(0);
+    expect(count(compositionSource, '() => rowWiring.'), 'no qualified call of the row half left').toBe(0);
+    expect(count(compositionSource, '\n    handleNodeRestore,'), 'the pair: bundle entry only').toBe(1);
+    expect(count(compositionSource, '\n    handleNoteRestore,'), 'the pair: bundle entry only').toBe(1);
+    expect(count(browseSource, '\n  handleNodeRestore,')).toBe(1); // the view's two-space destructure spell
+    expect(count(browseSource, '\n  handleNoteRestore,')).toBe(1);
+    expect(count(dialogViewsSource, 'handleNodeRestore')).toBe(0);
+    expect(count(dialogViewsSource, 'handleNoteRestore')).toBe(0);
   });
 });

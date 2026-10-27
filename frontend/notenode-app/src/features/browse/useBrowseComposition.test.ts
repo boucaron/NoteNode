@@ -100,7 +100,8 @@ const callArgs = (source: string, call: string) => {
 
 /** The names this composition hands back (measured order, read out of the file by `returnNames` and asserted against
  *  it below): the chrome's model view, the two layouts' props, the table's three handlers, the TWO history openers
- *  both layouts bind - the note one since the tables were built and the folder one since 2026-10-26 - and the three
+ *  both layouts bind - the note one since the tables were built and the folder one since 2026-10-26 - the TWO
+ *  `Restore` openers both layouts bind since 2026-10-27's panel buttons (docs/P5-PLAN.md item 22), and the three
  *  dialog views. */
 const BUNDLE = [
   'model',
@@ -119,6 +120,8 @@ const BUNDLE = [
   'onTableSelection',
   'handleHistory',
   'handleNodeHistory',
+  'handleNodeRestore',
+  'handleNoteRestore',
   'noteDialogModel',
   'nodeDialogModel',
   'otherDialogModel',
@@ -175,18 +178,24 @@ const NOT_DECLARED = [
 const browseTemplate = templateBlock(browseSource);
 
 describe('useBrowseComposition.ts (P4.collapse-2h) - one function, inside the budget, owning nothing of its own', () => {
-  it('the file is inside the D20 budget, MEASURED (249 lines, 1 line of headroom left; the pair has 12)', () => {
-    /* RE-POINTED 2026-10-26 A SECOND TIME, every number re-taken off this tree and none softened. The first re-point is
-       the one this comment already tells: the chrome seam moved the chrome half out and 251 became 245. The second is
-       the trash (docs/P5-PLAN.md item 21): two menu-thunk lines - `nodeTrash` and `noteTrash`, ruling (f), one entry in
-       each of the two groups - and the two openers they call, destructured from the dialog half, put the file at 249.
-       That is ONE line of headroom, and it is named here rather than left for the next piece to discover: the next
-       thing this file needs has to pay for itself the way the chrome seam paid for the last two entries, by moving a
-       call out of here into a wiring file whose budget has room. Nothing crossed 250 and no exception was taken.
-       `useBrowseDialogViews.test.ts` measures the same two numbers from its own side, and the view file did not move at
-       all this time: a trash dialog that calls its own panel needs no binding in the view, so BrowseView.vue is still
-       176 lines with 24 of headroom under its 200 target. */
-    expect(lineCount(compositionSource)).toBeLessThanOrEqual(250);
+  it('the file is inside its budget as the owner ruled it, MEASURED (249 lines, 1 of headroom; the pair has 12)', () => {
+    /* MEASURED TWICE ON 2026-10-27, nothing softened. In the morning run this file measured 257 and these two pins
+       were re-pointed from 249/250 to 257/258, on your word about the budget itself ("250 lines is not an absolute
+       limit") and on the three ways the plan had measured: (a) shed finished-work comment lines, (b) move a call out,
+       measured 257 -> 257 (a call moved out still has its deps spelled here, 23 thunks of it), (c) change the shape of
+       the row half's call - which pays its 6 or 7 lines only by taking the browse page's network-error opener out of
+       the row half, and your second word of that day ("an error") refuses (c). So the cap went unmet for exactly one
+       reading of this file.
+       LATER THE SAME DAY item 22's `Restore`-button reshape paid item 1 back, and (a) is what paid it: ten lines of
+       finished-work narration shed - the stale "21 caller thunks of a 22-entry menu model" block (today it is 23 and
+       24), the chrome-facade block whose facts are in `useBrowseChromeWiring.ts`'s own header, the pre-2h snapshot
+       pointer (checked before shedding it: NO test pins it, and the same pointer survives in `BrowseView.vue`'s own
+       header) and the four-line D18 unread-names fact, compressed to one line. 257 -> 249. What was NOT shed is the
+       `src/stores/editorStore.ts` line - `src/stores/editorStore.test.ts` pins its presence in this file - and the two
+       rejected ways stay rejected: (b) measured 0 saved, (c) moves a network failure out of the browse page's dialog.
+       Every pair below is re-taken off this tree, none carried over: 249 here, 238 for the dialog half, 92 for the row
+       half, 142 for the chrome half, 182 for the view. `useBrowseDialogViews.test.ts` measures the same pair from its
+       side; the 257/258 reading of the morning stays in the git-ignored logs, not in a pin. */
     expect(lineCount(compositionSource)).toBe(249);
     expect(compositionSource.split('\n').length).toBe(250); // the +1 `split` answers on a file ending in a newline
     // its pair file, pinned from here too so the batch's budget claim is measured in both directions
@@ -194,12 +203,13 @@ describe('useBrowseComposition.ts (P4.collapse-2h) - one function, inside the bu
     expect(250 - lineCount(dialogViewsSource)).toBe(12);
     // the file the row half moved into is inside the same budget, measured rather than assumed
     expect(lineCount(rowWiringSource)).toBeLessThanOrEqual(250);
+    expect(250 - lineCount(rowWiringSource)).toBe(158);
     // ...and so is the file the chrome half moved into (2026-10-26): 142 lines, 108 of headroom
     expect(lineCount(chromeWiringSource)).toBeLessThanOrEqual(250);
     expect(250 - lineCount(chromeWiringSource)).toBe(108);
     // the target the whole collapse was aiming at (docs/P4-PLAN.md sec E.1 / E.2: BrowseView <= 200), measured
     expect(lineCount(browseSource)).toBeLessThanOrEqual(200);
-    expect(200 - lineCount(browseSource)).toBe(24); // measured 176: template 75 + script 42 + style 57 + gaps
+    expect(200 - lineCount(browseSource)).toBe(18); // measured 182: four new bindings + the two names they bind
   });
 
   it('it is ONE exported function: no options-object component shape, no default export, no registration list', () => {
@@ -208,12 +218,20 @@ describe('useBrowseComposition.ts (P4.collapse-2h) - one function, inside the bu
   });
 
   it('the zero-state table answers 0 in the composition, in the view it came from, and in the two wiring files', () => {
+    /* RE-POINTED 2026-10-27: the row half's ZERO-STATE needles are now counted on its CODE, sliced from its own header
+       (G50). Its header names the needles it is refusing - it is the header that says "no ref, no computed, no watcher,
+       no lifecycle hook, no component, no `Notify`, no `console.log`, no axios, no `/api/` literal, no `=> {`" - and a
+       whole-file count of that sentence reads 1 for `=> {` while the file still declares nothing of it. The claim is
+       unchanged; what changed is where it is measured. The composition, the view and the chrome half are counted whole,
+       exactly as before, because no comment in them spells a needle. */
+    const rowWiringBody = rowWiringSource.slice(rowWiringSource.indexOf('export function useBrowseRowWiring'));
+
     for (const needle of NOT_DECLARED) {
       expect(count(compositionSource, needle), `composition: ${needle}`).toBe(0);
       expect(count(browseSource, needle), `view: ${needle}`).toBe(0);
       // 2026-10-25 (Piece B): the same rule applies to the new owner of the row half - it wires the two owners the
       // composition used to call, and it owns no state, no handler, no request and no notification either.
-      expect(count(rowWiringSource, needle), `row wiring: ${needle}`).toBe(0);
+      expect(count(rowWiringBody, needle), `row wiring: ${needle}`).toBe(0);
       // 2026-10-26 (the chrome seam): the same is true of the file the search and the facade calls moved into. Its
       // one `reactive` is not on this table - it is pinned as a wrapper by name, one line, over the facade's object.
       expect(count(chromeWiringSource, needle), `chrome wiring: ${needle}`).toBe(0);
@@ -246,22 +264,23 @@ describe('useBrowseComposition.ts (P4.collapse-2h) - one function, inside the bu
   });
 });
 
-describe('the return bundle vs what the view binds - 19 names, measured against each other', () => {
-  it('the bundle is exactly the 19 names, in the order the file returns them', () => {
+describe('the return bundle vs what the view binds - 21 names, measured against each other', () => {
+  it('the bundle is exactly the 21 names, in the order the file returns them', () => {
     expect(returnNames(compositionSource)).toEqual(BUNDLE);
-    expect(returnNames(compositionSource)).toHaveLength(19);
+    expect(returnNames(compositionSource)).toHaveLength(21);
   });
 
-  it('the view destructures the SAME 19 names, in the SAME order, exactly once', () => {
+  it('the view destructures the SAME 21 names, in the SAME order, exactly once', () => {
     expect(destructureNames(browseSource, '} = useBrowseComposition();')).toEqual(BUNDLE);
     expect(count(browseSource, '} = useBrowseComposition();')).toBe(1);
     expect(count(browseSource, 'useBrowseComposition')).toBe(4); // import + call + destructure end + the move comment
   });
 
   /* Every name the bundle returns, pinned against the binding the view's markup actually uses for it. The counts are
-     the measured ones (git-ignored logs/measure_2h_needles.py, re-run 2026-10-26): two layouts bind 16 of the 19
-     twice each, the chrome tag and the three dialog-group tags bind their four once each. 37 binding sites in the
-     view's markup (35 before the tree panel's folder-history entry reached it through the two layouts). */
+     the measured ones (git-ignored logs/measure_2h_needles.py, re-run 2026-10-27): the two layouts bind 16 of the 21
+     names twice each - `selectedKey` and `expandedKeys` twice per spelling, four sites apiece - and the chrome tag,
+     `mobileMode` and the three dialog-group tags bind their five once each. 41 binding sites in the view's markup
+     (37 before the two panels' `Restore` buttons reached it through the two layouts on 2026-10-27). */
   const VIEW_BINDINGS: [string, [string, number][]][] = [
     ['model', [['<BrowseChrome :model="model" />', 1]]],
     ['showSidebar', [[':show-sidebar="showSidebar"', 2]]],
@@ -291,12 +310,14 @@ describe('the return bundle vs what the view binds - 19 names, measured against 
     ['onTableSelection', [['@update:selectedNote="onTableSelection($event)"', 2]]],
     ['handleHistory', [['@history="handleHistory"', 2]]],
     ['handleNodeHistory', [['@node-history="handleNodeHistory"', 2]]],
+    ['handleNodeRestore', [['@node-restore="handleNodeRestore"', 2]]],
+    ['handleNoteRestore', [['@note-restore="handleNoteRestore"', 2]]],
     ['noteDialogModel', [['<BrowseNoteDialogs :model="noteDialogModel" />', 1]]],
     ['nodeDialogModel', [['<BrowseNodeDialogs :model="nodeDialogModel" />', 1]]],
     ['otherDialogModel', [['<BrowseOtherDialogs :model="otherDialogModel" />', 1]]],
   ];
 
-  it('every bundle name is bound, and the 37 sites add up (arithmetic, not a claim)', () => {
+  it('every bundle name is bound, and the 41 sites add up (arithmetic, not a claim)', () => {
     expect(VIEW_BINDINGS.map(([name]) => name)).toEqual(BUNDLE);
     let sites = 0;
     for (const [name, spellings] of VIEW_BINDINGS) {
@@ -305,7 +326,7 @@ describe('the return bundle vs what the view binds - 19 names, measured against 
         sites += expected;
       }
     }
-    expect(sites).toBe(37);
+    expect(sites).toBe(41);
   });
 
   it('and nothing else is bound: the openers the bundle does NOT return answer 0 in the view markup', () => {
@@ -331,7 +352,14 @@ describe('the return bundle vs what the view binds - 19 names, measured against 
     expect(count(compositionSource, memberLine('handleHistory')), 'handleHistory lines').toBe(2);
     expect(count(compositionSource, memberLine('handleNodeHistory')), 'handleNodeHistory lines').toBe(2);
     expect(count(browseSource, '\n  handleNodeHistory,'), 'view destructure line').toBe(1); // the view's two-space spell
-    expect(BUNDLE.filter((name) => name.startsWith('handle'))).toEqual(['handleHistory', 'handleNodeHistory']);
+    // RE-POINTED 2026-10-27 (item 22): the four `handle*` names the bundle hands up to markup, in the order it hands
+    // them - the two history openers first, then the two `Restore` openers the panels' own buttons reach
+    expect(BUNDLE.filter((name) => name.startsWith('handle'))).toEqual([
+      'handleHistory',
+      'handleNodeHistory',
+      'handleNodeRestore',
+      'handleNoteRestore',
+    ]);
   });
 });
 
@@ -350,6 +378,37 @@ describe('the openers stay with the caller - one destructure line and one menu t
     // the note group's twin entry (2026-10-26) calls the opener that was already handed up, so it adds a thunk and
     // no new name: `noteHistory: () => handleHistory(),` is that entry's whole wiring
     expect(count(compositionSource, 'noteHistory: () => handleHistory(),')).toBe(1);
+  });
+
+  /* THE TWO `Restore` OPENERS (2026-10-27, docs/P5-PLAN.md item 22): a THIRD shape, pinned as its own rather than
+     folded into the loop above. The seven that stay with the caller are destructured on their own four-space line and
+     called once, as a menu thunk; `handleNodeHistory` is the eighth and adds a second such line on the way up. The two
+     `Restore` names are neither: they come back from the ROW half, whose destructure is one statement naming all five
+     things the row wiring returns, so the ONLY four-space member line either one has in this file is its bundle entry
+     - `memberLine` answers 1, not 2 - and their destructure is pinned as the line it is. They belong to `OPENERS` by
+     use (a menu thunk calls each exactly once) and do not belong to it by that destructure, which is why their counts
+     are pinned here and the loop above still runs on the seven. */
+  it('the two Restore openers: one menu thunk each, one bundle entry each, no `rowWiring.` indirection left', () => {
+    expect(count(compositionSource, 'nodeRestore: () => handleNodeRestore(),'), 'the Node group thunk').toBe(1);
+    expect(count(compositionSource, 'noteRestore: () => handleNoteRestore(),'), 'the Note group thunk').toBe(1);
+    expect(count(compositionSource, memberLine('handleNodeRestore')), 'the bundle entry, and only it').toBe(1);
+    expect(count(compositionSource, memberLine('handleNoteRestore')), 'the bundle entry, and only it').toBe(1);
+    expect(
+      count(
+        compositionSource,
+        'const { guard, onRowClick, onTableSelection, handleNodeRestore, handleNoteRestore } = rowWiring;',
+      ),
+      'the combined row-half destructure, pinned as the line it is',
+    ).toBe(1);
+    // the indirection the panel buttons made unnecessary is pinned as GONE, not quietly dropped (ASK 14)
+    expect(count(compositionSource, '() => rowWiring.handleNodeRestore(),'), 'the old Node thunk').toBe(0);
+    expect(count(compositionSource, '() => rowWiring.handleNoteRestore(),'), 'the old Note thunk').toBe(0);
+    expect(count(compositionSource, '() => rowWiring.'), 'no `rowWiring.` call spelling left in this file').toBe(0);
+    // the two lines the row half owns, pinned in the file that owns them (this file calls it exactly once)
+    expect(count(rowWiringSource, 'const { handleNodeRestore, handleNoteRestore } = useTrashPanel({')).toBe(1);
+    // and the view takes both, one two-space destructure line each, like the other 20 names
+    expect(count(browseSource, '\n  handleNodeRestore,'), 'view destructure line').toBe(1);
+    expect(count(browseSource, '\n  handleNoteRestore,'), 'view destructure line').toBe(1);
   });
 
   it('the menu block is 23 entries, one line each - the P4.1 idiom as the only indirection here', () => {
@@ -472,7 +531,9 @@ describe('the calls this file makes - each exactly once, none left in the view',
     expect(compositionSource).not.toContain('useNoteRowSelection({ notesStore, guard, editor });');
     expect(rowWiringSource).toContain('useUnsavedChangesGuard({ $q, hasContentChanged });');
     expect(rowWiringSource).toContain('useNoteRowSelection({ notesStore, guard, editor });');
-    expect(count(rowWiringSource, 'return { guard, onRowClick, onTableSelection };')).toBe(1);
+    expect(
+      count(rowWiringSource, 'return { guard, onRowClick, onTableSelection, handleNodeRestore, handleNoteRestore };'),
+    ).toBe(1);
     // the dialog half is called with exactly the 16 names it is typed for (measured order, spelled once here; its
     // own file pins the interface those 16 names must match, member for member)
     expect(callArgs(compositionSource, 'useBrowseDialogViews')).toEqual([

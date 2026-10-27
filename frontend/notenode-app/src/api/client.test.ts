@@ -419,11 +419,24 @@ describe('every request P4 moved is proven moved - and src/api/** is now the onl
       // not a request: this one is the text of the "tree could not load" dialog
       "'/api/notenodes/active'",
     ]);
-    // ...and the new file reaches its requests the way every other feature does: through the endpoint modules.
+    /* ...and the file that reaches those requests RE-POINTED 2026-10-27 (docs/P5-PLAN.md item 22): the tree wiring no
+       longer imports either endpoint module, because the two feeds it uses are `../trash/useTrashPanel.ts`'s (both
+       walks of the tree, both lists of notes) and the panel is the file that holds the two imports. The claim this pin
+       carries is unchanged - no feature file calls the shared client or axios directly, every request goes through the
+       two endpoint modules - and it now lands on the file that really holds them. `src/api/client.test.ts` reads that
+       file through the same sweep it uses for everything else below. */
     expect(browseWiringSource).not.toContain(axiosFrom);
     expect(browseWiringSource).not.toContain('../api/client');
-    expect(browseWiringSource).toContain("from '../../api/endpoints/nodeService'");
-    expect(browseWiringSource).toContain("from '../../api/endpoints/noteService'");
+    expect(browseWiringSource).not.toContain("from '../../api/endpoints/nodeService'");
+    expect(browseWiringSource).not.toContain("from '../../api/endpoints/noteService'");
+    expect(browseWiringSource).toContain("from '../trash/useTrashPanel'");
+    const trashPanelSource = nonApiSources['../features/trash/useTrashPanel.ts']!;
+
+    expect(trashPanelSource).toContain("from '../../api/endpoints/nodeService'");
+    expect(trashPanelSource).toContain("from '../../api/endpoints/noteService'");
+    expect(trashPanelSource).not.toContain(axiosFrom);
+    expect(trashPanelSource).not.toContain('../api/client');
+    expect(urlLiterals(trashPanelSource)).toEqual([]);
   });
 
   it('P4.5 took the three note-dialog writes out of Browse.vue, so those literals are gone from it', () => {
@@ -572,6 +585,13 @@ describe('every request P4 moved is proven moved - and src/api/** is now the onl
     // `os.walk` with the same two exclusions before that). The hand list it replaces named 24 files, grown
     // 16 -> 17 -> 18 -> 19 -> 22 -> 24 through the collapse, each entry added by a human remembering to add it.
     // A new file under src now moves this ONE number; it cannot be left out of a list, which was the old failure mode.
+    /* RE-POINTED 2026-10-27 (docs/P5-PLAN.md item 22): the number holds at 83 while the set behind it moved by six
+       files. `src/features/trash/useTrash.ts`, `src/features/trash/trashColumns.ts` and
+       `src/features/trash/TrashDialog.vue` are deleted and `src/features/trash/useTrashPanel.ts` stayed; three joined
+       in their place - `src/stores/trashStore.ts` (the two ticks and the two sentences a refused restore answers),
+       `src/features/trash/trashLabels.ts` (the words that replaced the two column arrays) and
+       `src/components/NotesPanel.vue` (the notes table that left both layouts). Re-taken out-of-band the same way,
+       `find src -name '*.ts' -o -name '*.vue'` through the same two exclusions, on 2026-10-27: 83. */
     expect(paths).toHaveLength(83);
     expect(paths.length).toBeGreaterThanOrEqual(24);
     // ...both spellings the gate must reach are reached (`?raw` on a `.vue` and on a `.ts`), and every folder the

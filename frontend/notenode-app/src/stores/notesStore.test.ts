@@ -20,6 +20,10 @@ import dialogViewsSource from '../features/browse/useBrowseDialogViews?raw';
    are still made by one destructure of `useNoteRowSelection`; they are just in that file now, and the composition
    keeps the 0 that says the call left it. */
 import rowWiringSource from '../features/browse/useBrowseRowWiring?raw';
+/* RE-POINTED 2026-10-27 (docs/P5-PLAN.md item 22): the notes table left both layouts into `src/components/NotesPanel.vue`,
+   so the `<q-table>` whose bindings this file counts - the two D-5 landed - is read there, and the two layouts are read
+   for the relay they added. */
+import notesPanelSource from '../components/NotesPanel.vue?raw';
 
 /*
  * P4.4 (docs/P4-PLAN.md §E.1: "Half of D-5: the two `@update:selectedNote` bindings and `selectedNote` land
@@ -140,21 +144,41 @@ describe('the QTable selection', () => {
     const tableSelectedProp = ':sel' + 'ected="selectedNote"';
     const tickHandlerBinding = '@update:selectedNote="onTable' + 'Selection($event)"';
     const oldDirectWrite = '@update:selectedNote="selectedNote' + ' = $event"';
-    const layoutReEmit = "emit('update:selectedNote', [...se" + 'lection])';
+    const layoutReEmit = "emit('update:selectedNote', select" + 'ion)';
+    const panelReEmit = "emit('update:selectedNote', [...se" + 'lection])';
+    const panelEmitBinding = '@update:selectedNote="onNote' + 'Selected"';
+
+    /* RE-POINTED 2026-10-27, nothing softened: the chain D-5 was about has three links now instead of two. QTable's
+       `@update:selected` is bound in `src/components/NotesPanel.vue`, which is the one table both layouts used to
+       duplicate; the panel emits `update:selectedNote` with the copy Quasar handed it; each layout's own
+       `onNoteSelected` relays that payload untouched; and the view's two `@update:selectedNote = onTableSelection($event)`
+       bindings - the pair D-5a landed, counted below exactly as they have always been counted - still answer 2. Each
+       link is pinned in the file that carries it. */
+    const panelTableTag = notesPanelSource.match(/<q-table[\s\S]*?>/)![0];
+
+    // the table draws a tick column at all (selection is set) and renders it from the store's selection
+    expect(panelTableTag).toContain('selection="single"');
+    expect(panelTableTag).toContain(tableSelectedProp);
+    // ...and the emit that used to be dropped on the floor is bound to the panel's own handler
+    expect(panelTableTag).toContain(tableEmitBinding);
+    // the row path is untouched by P4.5a and untouched by item 22
+    expect(panelTableTag).toContain('@row-click="onRowClick"');
+    // the panel hands its own emit out, with the copy of the array Quasar proposed
+    expect(notesPanelSource).toContain(panelReEmit);
+    // the panel does not relay to a layout, it emits: the layout-shaped spelling is absent from it
+    expect(notesPanelSource.split(layoutReEmit).length - 1).toBe(0);
 
     for (const [which, layoutSource] of [
       ['Desktop', desktopLayoutSource],
       ['Mobile', mobileLayoutSource],
     ] as const) {
-      const tableTag = layoutSource.match(/<q-table[\s\S]*?>/)![0];
+      const panelTag = layoutSource.match(/<NotesPanel[\s\S]*?\/>/)![0];
 
-      // the table draws a tick column at all (selection is set) and renders it from the store's selection
-      expect(tableTag).toContain('selection="single"');
-      expect(tableTag).toContain(tableSelectedProp);
-      // ...and the emit that used to be dropped on the floor is bound to the layout's own handler
-      expect(tableTag).toContain(tableEmitBinding);
-      // the row path is untouched by P4.5a
-      expect(tableTag).toContain('@row-click="onRowClick"');
+      // the layout hands the store's selection down and hands the panel's emit back up, untouched
+      expect(panelTag).toContain(':selected-note="selectedNote"');
+      expect(panelTag).toContain(panelEmitBinding);
+      expect(panelTag).toContain('@row-click="onRowClick"');
+      expect(panelTag).not.toContain('selection="single"'); // the table itself is not a layout's markup any more
 
       // the layout hands the payload up untouched, as the mutable array the store owns
       expect(layoutSource).toContain(layoutReEmit);

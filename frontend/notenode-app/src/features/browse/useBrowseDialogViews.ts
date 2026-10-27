@@ -10,7 +10,6 @@ import type { NoteEditorPort } from '../note/noteEditorPort';
 import type { UnsavedChangesGuard } from '../note/useUnsavedChangesGuard';
 import { useNoteDialogs } from '../note/useNoteDialogs';
 import { useNodeDialogs } from '../node/useNodeDialogs';
-import { useTrash } from '../trash/useTrash';
 
 /**
  * P4.collapse-2h (docs/P4-PLAN.md sec E.1)  -  the DIALOG HALF leaves `src/views/BrowseView.vue`.
@@ -50,6 +49,14 @@ import { useTrash } from '../trash/useTrash';
  * None of the four owners here registers a lifecycle hook  -  `useHistory` / `useAttachments` / `useNoteDialogs` /
  * `useNodeDialogs` create state and handlers only  -  which is why moving their calls one file down cannot change
  * the mounted-hook order the shipped page depends on.
+ *
+ * **2026-10-26, the trash stopped being a dialog (docs/P5-PLAN.md item 22, your word "you remove me the dialog for the
+ * trash, I don't like that at all").** `useTrash.ts` was the fifth owner this file called and `otherDialogModel` had
+ * grown to 17 members for the two bindings that dialog read; both are gone - four owners back, 15 members, and the
+ * `handle*` opener pair it handed up (`handleNoteTrash` / `handleNodeTrash`) gone with it. Nothing else about this half
+ * moved: the trash's requests and its restoring live in `src/features/trash/useTrashPanel.ts`, which the two panel
+ * wiring files call (`./useBrowseTreeWiring.ts`, `./useBrowseRowWiring.ts`) and no component calls, so no name of its
+ * own crosses this boundary at all. `otherDialogModel` is 15 members for the 15 reads its markup writes again.
  */
 
 /** The names this half needs from the composition, each typed to the owner that already holds it. */
@@ -157,14 +164,11 @@ export function useBrowseDialogViews(deps: BrowseDialogViewsDeps) {
     showNetworkError: showNetworkErrorDialog,
   });
 
-  /* THE TRASH OPENING (2026-10-26, docs/P5-PLAN.md item 21, rulings (b)4 and (f)): the fifth owner this half calls,
-     and the fourth whose dialog lives in the third view. Only the two names its markup reads come out of it - the flag
-     and the target - because everything else the trash has (its rows, its columns, its two requests, the sentence a
-     refused restore writes) belongs to `../trash/useTrashPanel.ts`, which `../trash/TrashDialog.vue` calls itself, the
-     way `../history/FolderHistoryPane.vue` calls its own panel. That is D-17 doing its job rather than being worked
-     around: this surface grew 15 members to 17, one per binding the markup actually reads, not into a bundle the
-     dialog could see and never did. */
-  const { trashDialogVisible, trashTarget, handleNoteTrash, handleNodeTrash } = useTrash();
+  /* THE TRASH IS NOT HERE ANY MORE (2026-10-26, docs/P5-PLAN.md item 22). Until this file went back to four owners it
+     called `../trash/useTrash.ts` for a dialog flag and a target and handed `handleNoteTrash` / `handleNodeTrash` up to
+     the menu. The trash is two ticked panels now, its reading and its restoring belong to `../trash/useTrashPanel.ts`,
+     and the two openers the menu calls are RESTORE openers handed back by `./useBrowseRowWiring.ts` - they open no
+     dialog, so they are not part of this half's business. */
 
   const noteDialogModel = reactive({
     renameNoteDialogVisible,
@@ -214,8 +218,6 @@ export function useBrowseDialogViews(deps: BrowseDialogViewsDeps) {
     onRowAttachmentClick,
     insertDialogAttachment,
     closeDialogAttachment,
-    trashDialogVisible,
-    trashTarget,
   });
 
   return {
@@ -232,7 +234,5 @@ export function useBrowseDialogViews(deps: BrowseDialogViewsDeps) {
     handleNewNode,
     handleRenameNode,
     handleDeleteNode,
-    handleNoteTrash,
-    handleNodeTrash,
   };
 }

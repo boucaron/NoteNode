@@ -14,61 +14,25 @@
           @update:selected="onTreeSelected"
           @update:expanded="onTreeExpanded"
           @node-history="handleNodeHistory"
+          @node-restore="handleNodeRestore"
         />
 
-        <!-- Notes panel: no `expand-separator` here either (your word, 2026-10-26) - TreePanel.vue names why. -->
-        <q-expansion-item
-          dense
-          dense-toggle
+        <!-- THE NOTES PANEL (`NotesPanel.vue`, 2026-10-26): the same one `DesktopLayout.vue` renders, for the same
+             reason - this table and its two custom cells used to be written twice. The table, its attributes, both
+             cells, the four selection/row bindings (D-5's layout half, the half `MobileLayout` is the 768 px walk
+             uses) and the History button moved with it; this surface decides the class and relays the panel's four
+             emits (the `Restore` entry is 2026-10-27's, item 22), and the show-deleted tick is the panel's own
+             markup, decided nowhere here. -->
+        <NotesPanel
+          :notes-data="notesData"
+          :note-columns="noteColumns"
+          :selected-note="selectedNote"
           class="q-pa-sm text-caption"
-          default-opened
-          icon="description"
-          label="Notes"
-        >
-          <!-- Notes Table -->
-          <!-- P4.5a (D-5): the same unbound emit as on the desktop table - see the comment in
-               DesktopLayout.vue. Both layouts declare the tick column (selection="single"), both were silent
-               about what ticking it emits, and MobileLayout is the one the 768 px walk uses. -->
-          <q-table
-            :rows="notesData"
-            :columns="noteColumns"
-            row-key="id"
-            dense
-            selection="single"
-            :selected="selectedNote"
-            @update:selected="onNoteSelected"
-            @row-click="onRowClick"
-          >
-            <!-- Custom cell for createDate -->
-            <template v-slot:body-cell-createDate="props">
-              <q-td>
-                <span :title="props.row.createDate">
-                  {{ formatShortDate(props.row.createDate) }}
-                </span>
-              </q-td>
-            </template>
-
-            <!-- Custom cell for name -->
-            <template v-slot:body-cell-title="props">
-              <q-td>
-                <span>
-                  {{ props.row.title }}
-
-                  <q-tooltip>
-                    {{ formatShortDate(props.row.createDate) }}
-                    {{ props.row.active }}
-                  </q-tooltip>
-                </span>
-              </q-td>
-            </template>
-          </q-table>
-
-          <div class="q-mt-sm">
-            <q-btn flat icon="history" label="History" @click="handleHistory" dense size="sm">
-              <q-tooltip>History of the note</q-tooltip>
-            </q-btn>
-          </div>
-        </q-expansion-item>
+          @update:selectedNote="onNoteSelected"
+          @row-click="onRowClick"
+          @history="handleHistory"
+          @note-restore="handleNoteRestore"
+        />
       </div>
     </div>
 
@@ -104,12 +68,12 @@ import type { Note } from '../models/Note';
 // P4.4: see the same change in DesktopLayout.vue - the app's own tree model, assignable to `QTreeNode`.
 import type { AppTreeNode } from '../models/TreeNode';
 import TreePanel from './TreePanel.vue';
-import { formatShortDate } from '../utils/dateUtils';
+import NotesPanel from './NotesPanel.vue';
 
 export default defineComponent({
   name: 'MobileLayout',
 
-  components: { TreePanel },
+  components: { TreePanel, NotesPanel },
 
   props: {
     mobileMode: {
@@ -162,6 +126,8 @@ export default defineComponent({
     'row-click',
     'history',
     'node-history',
+    'node-restore',
+    'note-restore',
   ],
 
   setup(_, { emit }) {
@@ -173,10 +139,10 @@ export default defineComponent({
     };
 
     const onNoteSelected = (selection: readonly Note[]) => {
-      // P4.5a (D-5): bound on the q-table above now (it was dead code here too). QTable's own payload
-      // (table-row-selection.js:54-62), typed `readonly` exactly like QTree's expanded payload, copied into
-      // the mutable array `notesStore` owns - same row objects, new array.
-      emit('update:selectedNote', [...selection]);
+      // P4.5a (D-5): bound on the notes panel above now (it used to be dead code here). QTable's own payload
+      // (table-row-selection.js:54-62), typed `readonly` exactly like QTree's expanded payload, and `NotesPanel.vue`
+      // already handed up a fresh array of the shared row objects, so this relay decides nothing about selection.
+      emit('update:selectedNote', selection);
     };
 
     /* See the same comment in DesktopLayout.vue: QTree has already computed the new list, this layout only
@@ -204,14 +170,27 @@ export default defineComponent({
       emit('node-history');
     };
 
+    /* 2026-10-27 (docs/P5-PLAN.md item 22): the mobile relay of the two entries the panels added, decided nowhere
+       here either. The Firefox reading of the same day is what says this relay is not decorative: at `innerWidth 884`
+       the mobile host is the visible one and its tick and its marking are its own, so an entry that lived only in the
+       bar's menu would be two clicks deeper on this surface than on the desktop one. */
+    const handleNodeRestore = () => {
+      emit('node-restore');
+    };
+
+    const handleNoteRestore = () => {
+      emit('note-restore');
+    };
+
     return {
-      formatShortDate,
       onTreeSelected,
       onTreeExpanded,
       onNoteSelected,
       onRowClick,
       handleHistory,
       handleNodeHistory,
+      handleNodeRestore,
+      handleNoteRestore,
     };
   },
 });

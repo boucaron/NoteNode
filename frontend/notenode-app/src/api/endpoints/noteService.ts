@@ -124,12 +124,13 @@ export class NoteService {
    * rulings of docs/P5-PLAN.md item 21, options (c)1 and (d)1.
    *
    * WHAT IT ANSWERS, and what makes it NOT the twin of `/notes/sorted` in a plain way: newest first, whole `Note` rows,
-   * `[]` when nothing is in the trash - and TWO kinds of row inside one list, because ruling (d)1 decided that a note
-   * which is still ACTIVE belongs here when the folder it hung under is marked inactive or gone. The row's own `active`
-   * flag is what tells the kinds apart (`false`: this note was marked by the delete; `true`: the folder above it was),
-   * and that key is already in every note body this application answers, so nothing here reads a field that does not
-   * ship. The filter itself lives in one query in `NoteRepository.findTrashNotes`, not in this module and not in the
-   * caller.
+   * `[]` when nothing is in the trash - and, as the query stands today, TWO kinds of row in one list, because item 21's
+   * ruling (d)1 put a still-ACTIVE note here when the folder it hung under is marked inactive or gone. Your word of
+   * 2026-10-27 re-ruled what a deleted row is: `active = true` is not deleted, `active = false` is soft deleted, and
+   * that is the whole test - so `src/features/trash/useTrashPanel.ts` keeps only the rows the flag calls soft deleted,
+   * and whether `NoteRepository.findTrashNotes` should say the same thing is open in item 22. The flag key is already
+   * in every note body this application answers, so nothing here reads a field that does not ship; the filter itself
+   * lives in that one query, not in this module and not in the caller.
    */
   static async listTrashNotes(): Promise<Note[]> {
     const res = await apiClient.get<Note[]>('/notes/inactive');

@@ -1,6 +1,12 @@
 import { defineStore } from 'pinia';
 
-import { buildTree, insertNodeIntoTree, removeNodeFromTree, renameNodeInTree } from '../features/tree/treeOps';
+import {
+  buildTree,
+  insertNodeIntoTree,
+  markNodeInactiveInTree,
+  removeNodeFromTree,
+  renameNodeInTree,
+} from '../features/tree/treeOps';
 import { ancestorKeys, mergeKeys } from '../features/tree/expandKeys';
 import { toTreeNode } from '../mappers/nodeMapper';
 import type { NoteNode } from '../models/NoteNode';
@@ -133,6 +139,18 @@ export const useTreeStore = defineStore('tree', {
 
     renameNodeLabel(key: string, label: string): boolean {
       return renameNodeInTree(this.index, key, label);
+    },
+
+    /** THE MARKING-TWIN OF `removeNode` (2026-10-27, your word: "if 'Show deleted' is selected and you delete a note or
+     *  a node, it is not shown while it should be shown"). Patch the flag `DELETE /notenodes/{id}` wrote onto the node
+     *  the index and the rendered tree share, so a folder the delete marked keeps its place under its own parent,
+     *  keeps its children under it, keeps the selection that was on it, and gains only the word `Deleted` and the
+     *  strike `../components/TreePanel.vue` draws (`../features/trash/trashLabels.ts` reads the flag this line wrote).
+     *  `removeNode` stays the OTHER answer, unchanged: with the tree tick off a marked folder is not in this model at
+     *  all, because a tick decides what the two walks hand this store before the records reach it. Which of the two a
+     *  delete uses is `../features/node/useNodeRenameAndDeleteDialogs.ts`'s, reading `src/stores/trashStore.ts`. */
+    markNodeInactive(key: string): boolean {
+      return markNodeInactiveInTree(this.index, key);
     },
 
     /** Remove a node from the tree and the index. When it is the selected node (or the move target) the

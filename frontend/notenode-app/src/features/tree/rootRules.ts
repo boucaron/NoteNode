@@ -19,17 +19,32 @@ import type { TreeModel } from '../../models/TreeNode';
  * Refusing the delete at the menu is the same courtesy, and any surface that wants to grey the action out (the desktop
  * toolbar and the mobile drawer both render the same 19-entry menu, `src/features/ui/useMenu.ts`) asks this one
  * function rather than re-deriving it from `roots.length` in two places.
+ *
+ * **THE COUNT IS OF ACTIVE ROOTS, re-pointed 2026-10-27 (docs/P5-PLAN.md item 22) so the sentence above about
+ * matching the backend is true again on a ticked tree.** The guard is `WHERE n.parent_id IS NULL AND n.active = TRUE`,
+ * and since `src/stores/trashStore.ts`'s tree tick can be on, `model.roots` now holds the soft deleted roots too -
+ * `folderRecords()` in `src/features/trash/useTrashPanel.ts` hands `treeStore.loadTree` both walks, and a delete of a
+ * root that happens while the tick is on LEAVES the marked root in the list (your word: "if 'Show deleted' is selected
+ * and you delete a note or a node, it is not shown while it should be shown"). Counting the whole list would then say
+ * "two roots" and let the handler ask for the last live root, which is the 409 this file exists to prevent the user
+ * from ever seeing. What the predicate reads is now the backend's own two halves: the key names a root of this model,
+ * and no more than one root of it is still active. With the tick off nothing in the list is marked, so the two
+ * spellings answer the same thing and every pin below is unchanged.
  */
 export function isLastRootNode(model: TreeModel, key: string | null | undefined): boolean {
   if (key === null || key === undefined) {
     return false;
   }
 
-  if (model.roots.length !== 1) {
+  // The backend's `countActiveRoots()`: a root the delete marked is not a root the tree can hold notes on.
+  const liveRoots = model.roots.filter((root) => root.data.active);
+
+  if (liveRoots.length > 1) {
     return false;
   }
 
-  const only = model.roots[0];
-
-  return only !== undefined && only.key === key;
+  // …and the key is one of the roots of this model, marked or not - which is `marked.getParentId() == null`, the
+  // other half of the same backend guard: the last live root cannot go, and neither can a marked one while a single
+  // live root is all the tree has left.
+  return model.roots.some((root) => root.key === key);
 }

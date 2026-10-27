@@ -2,6 +2,7 @@ import { ref } from 'vue';
 
 import { NodeService } from '../../api/endpoints/nodeService';
 import { isLastRootNode } from '../tree/rootRules';
+import { useTrashStore } from '../../stores/trashStore';
 import { useTreeStore } from '../../stores/treeStore';
 
 /**
@@ -27,11 +28,24 @@ import { useTreeStore } from '../../stores/treeStore';
  * left without a root, because a note needs a node to hang under (the backend's own guard is the authority, backend
  * commit 606e77e, and its answer is a 409 a user would otherwise see as the generic network-error dialog). The check
  * is one call to `../tree/rootRules.ts`, which spells the rule off the tree model and not off a uuid.
+ *
+ * **2026-10-27, THE DELETE NOW LEAVES THE FOLDER ON SCREEN WHEN THE TREE TICK ASKS IT (your word: "if 'Show deleted'
+ * is selected and you delete a note or a node, it is not shown while it should be shown"). `confirmDeleteNode` had one
+ * answer for every delete - `treeStore.removeNode(key)` - and that answer is right only for a tree built out of the
+ * active walk alone. While `src/components/TreePanel.vue`'s tick is on, the folder IS in the model: `folderRecords()`
+ * in `../trash/useTrashPanel.ts` hands the tree both walks, so removing it hid a row the tick had just asked for and
+ * stranded every live folder under it. The handler now reads the tick from its one owner, `src/stores/trashStore.ts`
+ * - read the way `../trash/useTrashPanel.ts` and `../ui/useMenu.ts` read a store from inside a composable, so the
+ * deps of this half stay EXACTLY the tree and the error dialog - and picks between the two model answers the stores
+ * already own: `treeStore.markNodeInactive(key)`, which patches the flag the backend just wrote and keeps the row, or
+ * the shipped `treeStore.removeNode(key)`. Neither is a second request and neither re-derives a flag: the marking is
+ * the ONE field `NoteNodeService.deleteNodeById` changes, and `../trash/trashLabels.ts` prints what the store holds.
  */
 
 export interface NodeRenameAndDeleteDeps {
-  /** The one tree (`P4.4`): `selectedNode` is what both handlers act on, `renameNodeLabel` / `removeNode` are
-   *  the writes, and the Move-note dialog reads the same array — which is what closed **D-1**. */
+  /** The one tree (`P4.4`): `selectedNode` is what both handlers act on, `renameNodeLabel` /
+   *  `removeNode` / `markNodeInactive` are the writes, and the Move-note dialog reads the same array — which is
+   *  what closed **D-1**. */
   treeStore: ReturnType<typeof useTreeStore>;
   /** The "a request failed" dialog, still owned by `Browse.vue`: `networkErrorDialogMessage` +
    *  `networkErrorDialogVisible`, via `showNetworkErrorDialog(message)`. */
@@ -40,6 +54,12 @@ export interface NodeRenameAndDeleteDeps {
 
 export function useNodeRenameAndDeleteDialogs(deps: NodeRenameAndDeleteDeps) {
   const { treeStore, showNetworkError } = deps;
+
+  /* THE TREE PANEL'S SHOW-DELETED TICK, read from its one owner at the moment the delete lands, not handed in as a
+     dep (D26 rule 2: this file already reads the store that owns the tree; `../trash/useTrashPanel.ts` and
+     `../ui/useMenu.ts` reach a store from inside a composable the same way, and `useNodeDialogs.test.ts` pins that
+     this half's deps stay exactly `treeStore` + `showNetworkError`). */
+  const trash = useTrashStore();
 
   const renameNodeDialogVisible = ref(false);
   const renameNodeInput = ref('');
@@ -175,12 +195,25 @@ export function useNodeRenameAndDeleteDialogs(deps: NodeRenameAndDeleteDeps) {
 
       console.log('Node deleted successfully');
 
-      // P4.4: one call replaces `TreeService.removeNode({ key, parentId, treeData, nodeMap })` plus
-      // `nodeMap.delete(key)` plus `nodeSelected.value = null`. treeOps splices the node out of its
-      // parent's children (or out of the root list) and out of the index; treeStore clears the selection
-      // when the node that disappears IS the selected one — and the move target too, which is the D-1
-      // bug the Move-note dialog used to be able to keep.
-      treeStore.removeNode(key);
+      /* WHICH OF THE TWO MODEL ANSWERS a marking-delete gets is the tree panel's tick, not a rule this handler
+         invents. TICK OFF - the shipped answer, unchanged: the tree is built out of the active walk alone, a marked
+         folder is absent from it, and splicing is what makes the row leave. `treeStore.removeNode` is still one call
+         replacing `TreeService.removeNode({ key, parentId, treeData, nodeMap })` plus `nodeMap.delete(key)` plus
+         `nodeSelected.value = null`; treeOps splices the node out of its parent's children (or out of the root list)
+         and out of the index, and the store clears the selection - and the move target too, the D-1 bug the Move-note
+         dialog used to be able to keep.
+
+         TICK ON - the folder stays where it hung, marked: `treeStore.markNodeInactive` patches the one flag the
+         backend wrote, so the row gains the `Deleted` badge and the strike instead of disappearing, the live folders
+         under it stay reachable through it (they are NOT marked: `NoteNodeService.deleteNodeById` marks nothing
+         else), and the selection stays on it - which is what lets the `Restore` menu entry reach it without a second
+         click anywhere. Your word, 2026-10-27: "if 'Show deleted' is selected and you delete a note or a node, it is
+         not shown while it should be shown". */
+      if (trash.showDeletedFolders) {
+        treeStore.markNodeInactive(key);
+      } else {
+        treeStore.removeNode(key);
+      }
     } catch (error) {
       console.error('Delete error:', error);
 

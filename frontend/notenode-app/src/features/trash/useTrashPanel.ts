@@ -1,205 +1,241 @@
-import { ref, type Ref } from 'vue';
-import type { QTableColumn } from 'quasar';
-
-import { NoteService } from '../../api/endpoints/noteService';
 import { NodeService } from '../../api/endpoints/nodeService';
+import { NoteService } from '../../api/endpoints/noteService';
+import { useTrashStore } from '../../stores/trashStore';
+import { useTreeStore } from '../../stores/treeStore';
+import type { useNotesStore } from '../../stores/notesStore';
 import type { Note } from '../../models/Note';
 import type { NoteNode } from '../../models/NoteNode';
 
-import { buildFolderTrashColumns, buildNoteTrashColumns } from './trashColumns';
-import type { TrashTarget } from './useTrash';
-
 /**
- * THE READING AND THE RESTORING HALF OF THE TRASH DIALOG (2026-10-26, `docs/P5-PLAN.md` item 21, rulings (c)1, (d)1 and
- * (e)1 - all the user's word). It owns the two lists, the two requests that fill them, the restore of one row, and the
- * one sentence a refused restore writes. `./useTrash.ts` owns the opening, `./TrashDialog.vue` owns the markup, and
- * `./trashColumns.ts` owns the shape of the two tables - a split this file owed rather than chose: with its columns
- * inside it it measured 277 lines against the 250-line budget for a non-test source file (decision **D20**), and the
- * answer this project has given that measurement every time is a smaller file.
+ * THE READING AND THE RESTORING HALF OF THE TRASH, re-hosted 2026-10-26 on your word ("I want to make a drastic
+ * change, I want to add a checkbox for both the node panel and the note panel to show deleted item, and you can click
+ * on it and restore (also in the menu) and you remove me the dialog for the trash, I don't like that at all"). What the
+ * re-hosting changed is its host - the two wiring files that own the two panels it feeds call it - and that it owns NO
+ * STATE AT ALL: every name it used to hold (the two lists, the refusal sentence, its own network pair) moved to the
+ * owner that already had it (`src/stores/notesStore.ts`, `src/stores/treeStore.ts`, `src/stores/trashStore.ts`) or went
+ * away with the dialog, that network pair included: a trash living inside the browse page fails into the browse page's
+ * own network dialog exactly as `../node/useNodeDialogs.ts` and `../note/useNoteDialogs.ts` do.
  *
- * WHY BOTH LISTS ARE LOADED EVEN THOUGH ONE TABLE IS SHOWN - said plainly because it looks like a waste and is not. The
- * two rulings this file exists to draw cannot be drawn from one list. A note shown as "under a deleted folder" (ruling
- * (d)1) can only be labelled honestly by the folder list: the note's row carries an identifier and a flag, and the name
- * of the folder that hides it is on the OTHER address. And the order a restore has to happen in - the one the 409 names,
- * ruling (e)1 - is a fact about which folders are marked, which is again the folder list. Two GET requests when the
- * dialog opens, both small (the whole trash today is `[]` plus whatever has been deleted), for a table that can name
- * what it is talking about.
+ * WHY THAT IS NOT A SECOND OWNER OF ANYTHING (decision D26 rule 2): this file declares no `ref`, no `computed`, no
+ * state. It reaches the stores its actions belong to (`useTreeStore()`, `useTrashStore()`) the way `../ui/useMenu.ts`
+ * reaches `useSessionStore()`, which is already the shape of this tree. Two hosts call it and each takes only what it
+ * asks - `./useBrowseTreeWiring.ts` the two READS, `./useBrowseRowWiring.ts` the two MENU openers - and two uses of one
+ * set of functions is not two copies of a name, because there is nothing here that could be copied.
  *
- * WHAT `active` MEANS ON EACH LIST, because the two lists answer different questions:
- *  - every row of `GET /notenodes/inactive` carries `active = false`. A folder that is active is in the tree walk, not
- *    here, and the sidebar keeps coming from `GET /notenodes/active` exactly as it always did - this list is not a
- *    second way to draw a tree and nothing in `src/features/tree/` reads it.
- *  - `GET /notes/inactive` answers two kinds in one list and the flag is the only thing that separates them: `false` is
- *    a note the delete marked, `true` is a note that is whole and still active but hangs under a folder that is marked
- *    or gone and can therefore be reached by no list of the tree. Ruling (d)1 put the second kind there; the query that
- *    picks both is `NoteRepository.findTrashNotes` in `backend/`, and this file filters nothing of its own and adds no
- *    second account of the rule.
+ * WHICH ADDRESSES, unchanged (item 21, ruling (c)1): `GET /notenodes/inactive`, `GET /notes/inactive`,
+ * `PATCH /notenodes/{id}/restore`, `PATCH /notes/{id}/restore` - no shipped address changed, no new backend code.
  *
- * WHY NO SELECTION AND NO ROW PICKING: this table's action is one button per row. Nothing here needs Quasar's
- * `selection` prop, and a restore takes one row at a time because that is what the two restore addresses do.
+ * WHAT `active` MEANS ON A ROW, re-ruled 2026-10-27 by your word (item 22): "it is not a problem active = true, the
+ * note or the node is not deleted, if active = false it is soft deleted and that's it". The flag is the row's own state
+ * and the only thing this file reads about a row. It replaces item 21's ruling (d)1, so `Under a deleted folder` left
+ * `./trashLabels.ts`; and `NoteRepository.findTrashNotes` as it stands answers `active = TRUE` rows too, which is why
+ * this file keeps only the rows the flag calls soft deleted - whether that query should say the same thing is open.
  *
- * WHAT IT CANNOT PROMISE: this is not everything ever deleted. The rows that exist only in history - 5 notes and 3
- * folders, item 18 of the plan, left by the hard deletes the old code did - are named by no address this application
- * has, and there is no purge and no delete-for-good path on the ruling of 2026-10-25.
+ * WHAT DELETING A FOLDER DOES TO ITS NOTES, measured not assumed: marking a folder marks NOTHING ELSE
+ * (`NoteNodeService.deleteNodeById` keeps the row's identifier, name and parent), so a note under a marked folder keeps
+ * `active = true` - not deleted on this ruling - reached by selecting that folder, no subtree work on a restore.
+ *
+ * WHAT IT CANNOT PROMISE, unchanged: this is not everything ever deleted. The rows that exist only in history - 5
+ * notes and 3 folders, item 18, left by the hard deletes the old code did - are named by no address this application
+ * has, there is no purge and no delete-for-good path on your ruling of 2026-10-25, and a restore marks a row active.
  */
 
-/** What the panel needs from the component that mounts it: which kind was asked for, read from its owner
- *  (`./useTrash.ts`) rather than copied. */
+/** What this half needs from its host, both names of which both hosts already have: the notes model (written after a
+ *  restore, so the row that stopped being trash leaves the screen) and the browse page's own network-error opener,
+ *  handed exactly as the two dialog composers are handed it - optional argument on purpose, because the shipped
+ *  `onNodeSelect` catch writes its own copy first and then calls this with nothing. */
 export interface TrashPanelDeps {
-  target: Ref<TrashTarget>;
+  notesStore: ReturnType<typeof useNotesStore>;
+  showNetworkError: (msg?: string) => void;
 }
 
 /** The `detail` of a refused answer, read out of a caught error without naming the request library. `detail` is where
- *  this application puts the sentence it means (the ruling of 2026-10-25 that folded every failure into one error
- *  shape), and reading it as plain unknown values is the same trick `src/api/permissionRefusal.ts` uses to stay out of
- *  the axios count this project gates (`src/api/client.ts` and `src/api/endpoints/` only). */
+ *  this application puts the sentence it means (the ruling of 2026-10-25 that folded every failure into one shape), and
+ *  reading it as plain unknown values is how `src/api/permissionRefusal.ts` stays out of the axios count. */
 function readRefusalDetail(error: unknown): string {
   if (typeof error !== 'object' || error === null) {
     return '';
   }
 
   const response = (error as { response?: unknown }).response;
+
   if (typeof response !== 'object' || response === null) {
     return '';
   }
 
   const data = (response as { data?: unknown }).data;
+
   if (typeof data !== 'object' || data === null) {
     return '';
   }
 
   const detail = (data as { detail?: unknown }).detail;
+
   return typeof detail === 'string' ? detail : '';
 }
 
 export function useTrashPanel(deps: TrashPanelDeps) {
-  const { target } = deps;
+  const { notesStore, showNetworkError } = deps;
+  const treeStore = useTreeStore();
+  const trash = useTrashStore();
 
-  const trashNotes = ref<Note[]>([]);
-  const trashFolders = ref<NoteNode[]>([]);
+  /** THE TREE'S RECORDS: BOTH walks, every time (your word 2026-10-27: "you retrieve all and you just show or hide") -
+   *  `GET /notenodes/active`, which the sidebar has always been built out of, and `GET /notenodes/inactive`. The tick
+   *  decides what is SHOWN, and it decides BEFORE the records reach the store: a hidden soft deleted folder is absent
+   *  from the ONE tree model rather than merely un-rendered - which keeps it out of the Move-note dialog that renders
+   *  that same array (D-1). `buildTree` needs no change: a record with a missing parent becomes a root. */
+  const folderRecords = async (): Promise<NoteNode[]> => {
+    const active = await NodeService.listActiveNodes();
+    const deleted = await NodeService.listTrashNodes();
 
-  /** The sentence the last refused restore answered with, shown by `./TrashDialog.vue`. It is cleared when a new
-   *  restore is asked for and every time the lists are re-read, so a refusal cannot outlive the attempt that wrote it
-   *  or the opening that showed it. */
-  const restoreRefusal = ref('');
-
-  /** The panel's own network pair, the same private pair `../history/useFolderHistoryPanel.ts` keeps for the
-   *  folder-history table: a request that got no answer is this dialog's failure and it is not routed through the
-   *  browse page's shared dialog. A refusal that DID get an answer never comes here - it goes to `restoreRefusal`. */
-  const networkErrorDialogVisible = ref(false);
-  const networkErrorDialogMessage = ref('');
-
-  const showNetworkErrorDialog = (msg?: string) => {
-    if (msg) networkErrorDialogMessage.value = msg;
-    networkErrorDialogVisible.value = true;
+    return trash.showDeletedFolders ? [...active, ...deleted] : active;
   };
 
-  /** A folder named by a row, said as plainly as the data allows: its own name when it is on this list, and the truth
-   *  about it when it is not - which for the rows ruling (d)1 put on the note list means the folder is gone entirely,
-   *  the hard delete the old code did, and no address of this application can bring that back. `null` is the other case
-   *  the data genuinely carries: a row with nothing above it. */
-  const trashFolderLabel = (nodeId: string | null): string => {
-    if (nodeId === null) {
-      return 'none';
+  /** THE NOTES TABLE'S ROWS: the node's own live rows as the tree/notes join has always answered them, plus - only
+   *  while the notes tick is on - that SAME node's soft deleted rows (your word 2026-10-27: "you retrieve all and you
+   *  just show or hide", and the row's own flag decides, not the folder above it). `GET /notes/inactive` answers the
+   *  whole application's trash, so what is kept from it is a flag test and a `parentNotenodeId` test, both on fields
+   *  every note body already carries. `getNotesByParent` answers active rows and this half inactive ones, so the two
+   *  halves cannot overlap. The cost of scoping per node, said plainly: a soft deleted note whose folder is out of the
+   *  tree is reachable from no selection, while the tree shows every soft deleted folder. */
+  const noteRows = async (key: string | null): Promise<Note[]> => {
+    if (key === null) {
+      return [];
     }
 
-    const folder = trashFolders.value.find((candidate) => candidate.id === nodeId);
-    if (folder) {
-      return folder.name;
-    }
+    const own = await NoteService.getNotesByParent(key);
+    const trashRows = await NoteService.listTrashNotes();
+    const marked = trashRows.filter((row) => !row.active && row.parentNotenodeId === key);
 
-    return 'a folder that is gone: no row of it exists to restore';
+    return trash.showDeletedNotes ? [...own, ...marked] : own;
   };
 
-  /** The two tables, built once by `./trashColumns.ts` and held here as the arrays `./TrashDialog.vue` renders. The
-   *  panel hands its own resolver down rather than letting the columns file read the lists (D26 rule 2: one owner for
-   *  the data, and the shape of a cell is not ownership of it). */
-  const noteTrashColumns = ref<QTableColumn[]>(buildNoteTrashColumns(trashFolderLabel));
-  const folderTrashColumns = ref<QTableColumn[]>(buildFolderTrashColumns(trashFolderLabel));
+  /** Is this tree key a folder the delete marked? Read off the row the backend answered (`AppTreeNode.data`): a marked
+   *  folder is in the tree only while the tick is on, and the store answers `null` for a key the tree does not have. */
+  const isDeletedFolder = (key: string): boolean => {
+    const node = treeStore.index[key];
 
-  /** BOTH LISTS, every time, newest first because that is the order both addresses answer with. A failed load leaves
-   *  the previous lists in place - the same choice `useAttachments`' load makes - and raises this panel's own network
-   *  pair with one short copy. */
-  const loadTrash = async () => {
-    restoreRefusal.value = '';
+    return node !== undefined && node.data.active === false;
+  };
+
+  /** THE REFUSAL, ruling (e)1 (your option 1), unchanged in substance and moved in place: the 409 is allowed to come
+   *  back and its own sentence is shown where the click landed. It is not worked around, not reordered here and not
+   *  answered by a disabled button. It is also NOT a network failure: `src/components/NetworkErrorDialog.vue` is for a
+   *  request that got no answer and `src/components/NotAuthorizedDialog.vue` opens only for 403 plus "Not authorized"
+   *  (`src/api/permissionRefusal.ts`) - a restore refusal is neither, so it lands in the trash store. */
+  const restoreFolder = async (key: string): Promise<boolean> => {
+    trash.setFolderRestoreRefusal('');
 
     try {
-      const [notes, folders] = await Promise.all([NoteService.listTrashNotes(), NodeService.listTrashNodes()]);
+      await NodeService.restoreNode(key);
 
-      trashNotes.value = notes;
-      trashFolders.value = folders;
+      return true;
     } catch (error) {
-      console.error('Error loading the trash:', error);
-      showNetworkErrorDialog('Failed to load the trash');
+      console.error('Error restoring folder:', error);
+
+      const detail = readRefusalDetail(error);
+
+      if (detail) {
+        trash.setFolderRestoreRefusal(detail);
+
+        return false;
+      }
+
+      showNetworkError(`Failed to restore folder (id=${key})`);
+
+      return false;
     }
   };
 
-  /**
-   * BRING ONE NOTE BACK, then re-read. The re-read is the point: the row leaves the list because the row is no longer
-   * trash, and a list that kept showing it would be this file keeping its own account of a flag the database owns.
-   *
-   * RULING (e)1, and it is the whole shape of the `catch`: a refusal is not worked around. The 409 comes back and its
-   * own sentence - "The folder this note hung under is gone: restore the folder with ID ... before restoring the
-   * note." - is shown in the dialog as the backend wrote it, which is why it is read out of `detail` and not replaced
-   * with a copy of this file's. The other thing this `catch` can meet is no answer at all, a request that never got a
-   * reply, and that one goes to the panel's own network pair.
-   */
-  const restoreTrashNote = async (row: Note) => {
-    restoreRefusal.value = '';
+  const restoreNote = async (row: Note): Promise<boolean> => {
+    trash.setNoteRestoreRefusal('');
 
     try {
       await NoteService.restoreNote(row.id);
-      await loadTrash();
+
+      return true;
     } catch (error) {
       console.error('Error restoring note:', error);
+
       const detail = readRefusalDetail(error);
 
       if (detail) {
-        restoreRefusal.value = detail;
-        return;
+        trash.setNoteRestoreRefusal(detail);
+
+        return false;
       }
 
-      showNetworkErrorDialog(`Failed to restore note (id=${row.id})`);
+      showNetworkError(`Failed to restore note (id=${row.id})`);
+
+      return false;
     }
   };
 
-  /** BRING ONE FOLDER BACK. Marking one folder active again is what lets the tree walk reach under it again, so the
-   *  subtree comes back with it and this call has no subtree work of its own - and a child still waiting underneath is
-   *  exactly what the same 409 says, in the folder side's own sentence, which is shown the same way. */
-  const restoreTrashFolder = async (row: NoteNode) => {
-    restoreRefusal.value = '';
+  /** Bring one folder back, then re-read. The re-read is the point: the row stops being marked, so the tree has to be
+   *  walked again and the row that was clicked has to be reached - which is also what makes its children reachable,
+   *  because the walk only goes through a folder that is active. A failed re-read is reported and NOT swallowed: the
+   *  restore happened, and a tree that still shows the folder as deleted would be a lie either way. */
+  const restoreFolderAndReload = async (key: string): Promise<void> => {
+    if (!(await restoreFolder(key))) {
+      return;
+    }
 
     try {
-      await NodeService.restoreNode(row.id);
-      await loadTrash();
+      treeStore.loadTree(await folderRecords());
+
+      notesStore.applyLoadedNotes(await noteRows(key));
     } catch (error) {
-      console.error('Error restoring folder:', error);
-      const detail = readRefusalDetail(error);
+      console.error('Error re-reading after restoring a folder:', error);
 
-      if (detail) {
-        restoreRefusal.value = detail;
-        return;
-      }
-
-      showNetworkErrorDialog(`Failed to restore folder (id=${row.id})`);
+      showNetworkError('Failed to re-read after restoring a folder');
     }
   };
 
-  /** Which table `./TrashDialog.vue` mounts for this opening, read off the owner's ref every time so an opening of the
-   *  other kind cannot see a leftover of the one before. */
-  const isNoteTrash = (): boolean => target.value === 'note';
+  /** Bring one note back, then re-read the rows. The row leaves the table because the row is no longer trash, and a
+   *  list that kept showing it would be this file keeping its own account of a flag the database owns. */
+  const restoreNoteAndReload = async (row: Note): Promise<void> => {
+    if (!(await restoreNote(row))) {
+      return;
+    }
 
-  return {
-    trashNotes,
-    trashFolders,
-    noteTrashColumns,
-    folderTrashColumns,
-    restoreRefusal,
-    networkErrorDialogVisible,
-    networkErrorDialogMessage,
-    loadTrash,
-    restoreTrashNote,
-    restoreTrashFolder,
-    isNoteTrash,
+    try {
+      notesStore.applyLoadedNotes(await noteRows(treeStore.selectedKey));
+    } catch (error) {
+      console.error('Error re-reading after restoring a note:', error);
+
+      showNetworkError('Failed to re-read after restoring a note');
+    }
   };
+
+  /** THE `Node` MENU ENTRY (your words "and you can click on it and restore (also in the menu)", read together with
+   *  your word of 2026-10-27 that selecting a soft deleted folder is a SELECTION that writes nothing, so this entry is
+   *  the one place a folder comes back). Guarded the way the two `History` entries are, which is what the checkbox
+   *  bought: a soft deleted folder used to be unreachable from a selection, which is why the committed `Trash` entries
+   *  carried no guard. With the tick on it IS selectable; nothing picked, or a live one picked, answers nothing. */
+  const handleNodeRestore = () => {
+    console.log('Node Restore');
+
+    const key = treeStore.selectedKey;
+
+    if (key === null || !isDeletedFolder(key)) {
+      return;
+    }
+
+    void restoreFolderAndReload(key);
+  };
+
+  /** THE `Note` MENU ENTRY, its twin: the notes table's own selection, deleted row or nothing. */
+  const handleNoteRestore = () => {
+    console.log('Note Restore');
+
+    const row = notesStore.selected[0];
+
+    if (!row || row.active) {
+      return;
+    }
+
+    void restoreNoteAndReload(row);
+  };
+
+  return { folderRecords, noteRows, handleNodeRestore, handleNoteRestore };
 }

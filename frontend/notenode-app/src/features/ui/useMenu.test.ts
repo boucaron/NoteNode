@@ -22,7 +22,9 @@ import { useMenu, type MenuHandlers } from './useMenu';
  * from inside the application), the `Node` group's `History` (the folder-history read side, Piece B), the `Note`
  * group's `History` (the same read side's other half, added on your word so the two panels are reached the same way),
  * and the two `Trash` entries (2026-10-26, one per group, ruling (f) of `docs/P5-PLAN.md` item 21 - your words "I would
- * put it a link in the node and note menus"). Every number that was written for 19 was re-pointed to 20, then to 21,
+ * put it a link in the node and note menus"), which item 22 changed on your word of 2026-10-27 into the two `Restore`
+ * entries pinned below - same 24 entries, same two positions, different label, different icon, different handler and a
+ * guard they were not allowed to have while the dialog they opened listed everything itself. Every number that was written for 19 was re-pointed to 20, then to 21,
  * then to 22, and is re-pointed to 24 here; nothing was softened.
  *
  * HOW THE SESSION ENTRY IS PINED, and why it is not pinned like the other 23: `EXPECTED` below stays the list of
@@ -70,17 +72,19 @@ const EXPECTED: ExpectedEntry[] = [
     tooltip: 'Read the saved versions of a folder',
     handler: 'nodeHistory',
   },
-  // Added 2026-10-26 (ruling (f) of docs/P5-PLAN.md item 21): the Node group's trash entry, last in its group like the
-  // History before it. Its icon is the same `delete` ligature the Delete entry uses - a name this application already
-  // renders - and the label is what tells the two apart. It is the first entry of this group with NO guard, and
-  // src/features/trash/useTrash.ts writes the measured reason: a deleted folder is not in the tree, so an entry that
-  // waited for a selection could never list the folders it lists.
+  // CHANGED 2026-10-27 (docs/P5-PLAN.md item 22): this entry was the Node group's `Trash`, and it is its `Restore`.
+  // Same position - last in the group - and the shape change is the ruling, not a re-labelling: it no longer opens a
+  // dialog that lists the folders, it acts on the folder the tree has picked, like every other entry of this group. Its
+  // guard is not in the menu and not in the caller: `src/features/trash/useTrashPanel.ts`'s `handleNodeRestore` answers
+  // nothing when nothing is picked or the picked folder is not a soft deleted one, which the show-deleted tick is what
+  // makes reachable (a marked folder is in the tree only while the tick is on). The icon is `restore`, measured against
+  // `@quasar/extras/exports/material-icons/icons.json` (`matRestore`) - the glyph list the ligature font is built from.
   {
     group: 'Node',
-    label: 'Trash',
-    icon: 'delete',
-    tooltip: 'Show the folders you deleted',
-    handler: 'nodeTrash',
+    label: 'Restore',
+    icon: 'restore',
+    tooltip: 'Bring back the folder you deleted',
+    handler: 'nodeRestore',
   },
   {
     group: 'Note',
@@ -121,15 +125,16 @@ const EXPECTED: ExpectedEntry[] = [
     tooltip: 'Read the saved versions of a note',
     handler: 'noteHistory',
   },
-  // 2026-10-26: the Note group's twin of that entry, and the other half of the same ruling - one dialog, two menu
-  // entries, one at the end of each of the two groups. Same icon, same absence of a guard, one opener behind both
-  // (`src/features/trash/useTrash.ts`), which is what "two entries" costs and what it does NOT cost: no second dialog.
+  // 2026-10-27, the same change in the `Note` group: `Trash` -> `Restore`, same position, one entry per group as ruling
+  // (f) asked for and as item 22 left it. Its handler is `src/features/trash/useTrashPanel.ts`'s `handleNoteRestore`,
+  // reached through the row half (`src/features/browse/useBrowseRowWiring.ts`), which hands it up without owning it. The
+  // guard is the panel's: no picked row, or a picked row whose own flag is not `active = false`, answers nothing at all.
   {
     group: 'Note',
-    label: 'Trash',
-    icon: 'delete',
-    tooltip: 'Show the notes you deleted',
-    handler: 'noteTrash',
+    label: 'Restore',
+    icon: 'restore',
+    tooltip: 'Bring back the note you deleted',
+    handler: 'noteRestore',
   },
   {
     group: 'Edit',

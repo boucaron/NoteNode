@@ -10,7 +10,8 @@ import type { Note } from '../models/Note';
  * written down as the risk of this pass:
  *  - `notesData` — the rows of the node that is open. Written by `onNodeSelect` (a fetch), by
  *    `confirmNewNote` (prepend), by `handleSaveNote` / `confirmNoteRename` / `confirmMoveNote` (patch one
- *    row in place) and by `confirmDeleteNote` (splice).
+ *    row in place) and by `confirmDeleteNote` — which patches the row it marked when the notes panel's
+ *    show-deleted tick is on and splices it out when the tick is off (2026-10-27, docs/P5-PLAN.md item 22).
  *  - `selectedNote` — the QTable selection. Written by `onNodeSelect` (cleared), by `onRowClick`, by
  *    `confirmNewNote`, by the search feature, and — since `P4.5a` — by the two `@update:selectedNote` bindings
  *    in the layouts, which hand the table's own payload to `Browse.vue`'s `onTableSelection`; that path defect
@@ -64,7 +65,9 @@ export const useNotesStore = defineStore('notes', {
     },
 
     /** Merge a patch into the row with this id, the way `handleSaveNote` and `confirmNoteRename` did with
-     *  `Object.assign`. `true` when the row was found; both callers logged when it was not. */
+     *  `Object.assign`. `true` when the row was found; both callers logged when it was not. Since 2026-10-27 it is
+     *  also the write `confirmDeleteNote` uses when the notes tick is on: a note the delete marked keeps its place in
+     *  the table with `{ active: false }` on it, which is the flag `../trash/trashLabels.ts` turns into `Deleted`. */
     patchRow(id: string | null, patch: Partial<Note>): boolean {
       const row = this.rows.find((candidate) => candidate.id === id);
 
@@ -76,7 +79,8 @@ export const useNotesStore = defineStore('notes', {
       return true;
     },
 
-    /** `confirmDeleteNote`'s splice, with the "not found in the local list" answer the caller logged. */
+    /** `confirmDeleteNote`'s splice — the answer for an UNTICKED table, where a marked row is neither in the list nor
+     *  in the address it came from — with the "not found in the local list" answer the caller logged. */
     removeRow(id: string | null): boolean {
       const index = this.rows.findIndex((candidate) => candidate.id === id);
 

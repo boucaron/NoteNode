@@ -14,64 +14,25 @@
         @update:selected="onTreeSelected"
         @update:expanded="onTreeExpanded"
         @node-history="handleNodeHistory"
+        @node-restore="handleNodeRestore"
       />
 
-      <!-- Notes panel: no `expand-separator` here either (your word, 2026-10-26) - TreePanel.vue names why. -->
-      <q-expansion-item
-        dense
-        dense-toggle
+      <!-- THE NOTES PANEL (`NotesPanel.vue`, 2026-10-26): the same move `TreePanel.vue` was, for the same defect -
+           this table and its two custom cells were written twice, once here and once in `MobileLayout.vue`. The table,
+           its attributes, both cells, the four selection/row bindings (D-5's layout half), the History button and the
+           comments that named them moved with it; this surface decides the class and relays the panel's four emits
+           (the `Restore` entry is 2026-10-27's, item 22), and the show-deleted tick is the panel's own markup,
+           decided nowhere here. -->
+      <NotesPanel
+        :notes-data="notesData"
+        :note-columns="noteColumns"
+        :selected-note="selectedNote"
         class="q-pa-sm text-caption scroll"
-        default-opened
-        icon="description"
-        label="Notes"
-      >
-        <!-- Notes Table -->
-        <!-- P4.5a (D-5): the tick column this table draws exists only because `selection` is set (render probe
-             case F), and ticking it makes QTable emit its own proposed selection. Until now that emit went
-             nowhere: `onNoteSelected` below was declared, returned from setup and never bound - dead code
-             since a265e6e - so a checkbox tick changed nothing on screen, raised no unsaved-changes guard and
-             loaded nothing. Binding the emit is the half of D-5 the layouts own; the decision itself is
-             Browse.vue's `onTableSelection` (src/features/note/useNoteRowSelection.ts). -->
-        <q-table
-          :rows="notesData"
-          :columns="noteColumns"
-          row-key="id"
-          dense
-          selection="single"
-          :selected="selectedNote"
-          @update:selected="onNoteSelected"
-          @row-click="onRowClick"
-        >
-          <!-- Custom cell for createDate -->
-          <template v-slot:body-cell-createDate="props">
-            <q-td>
-              <span :title="props.row.createDate">
-                {{ formatShortDate(props.row.createDate) }}
-              </span>
-            </q-td>
-          </template>
-
-          <!-- Custom cell for name -->
-          <template v-slot:body-cell-title="props">
-            <q-td>
-              <span>
-                {{ props.row.title }}
-
-                <q-tooltip>
-                  {{ formatShortDate(props.row.createDate) }}
-                  {{ props.row.active }}
-                </q-tooltip>
-              </span>
-            </q-td>
-          </template>
-        </q-table>
-
-        <div class="q-mt-sm">
-          <q-btn flat icon="history" label="History" @click="handleHistory" dense size="sm">
-            <q-tooltip>History of the note</q-tooltip>
-          </q-btn>
-        </div>
-      </q-expansion-item>
+        @update:selectedNote="onNoteSelected"
+        @row-click="onRowClick"
+        @history="handleHistory"
+        @note-restore="handleNoteRestore"
+      />
     </div>
 
     <!-- Editor -->
@@ -132,11 +93,11 @@ import type { Note } from '../models/Note';
 // to it - but it is no longer the name the app stores things under.
 import type { AppTreeNode } from '../models/TreeNode';
 import TreePanel from './TreePanel.vue';
-import { formatShortDate } from '../utils/dateUtils';
+import NotesPanel from './NotesPanel.vue';
 
 export default defineComponent({
   name: 'DesktopLayout',
-  components: { TreePanel },
+  components: { TreePanel, NotesPanel },
 
   props: {
     showSidebar: Boolean,
@@ -187,6 +148,8 @@ export default defineComponent({
     'row-click',
     'history',
     'node-history',
+    'node-restore',
+    'note-restore',
   ],
 
   setup(_, { emit }) {
@@ -201,13 +164,12 @@ export default defineComponent({
     };
 
     const onNoteSelected = (selection: readonly Note[]) => {
-      // P4.5a (D-5): the pass-through Browse.vue's `onTableSelection` needs. It is now bound on the
-      // q-table above; the payload is QTable's own (table-row-selection.js:54-62) and is handed up untouched -
-      // this layout decides nothing about selection, which is what keeps notesStore its only owner.
-      // `readonly Note[]` because that is how QTable types the emit (`quasar/dist/types/index.d.ts:14280,
-      // (newSelected: readonly any[]) => void` - the same shape as the `readonly string[]` QTree hands `onTreeExpanded` below); the copy is what `notesStore` owns as
-      // its own state - the row OBJECTS are shared, only the array is new.
-      emit('update:selectedNote', [...selection]);
+      // P4.5a (D-5): the pass-through Browse.vue's `onTableSelection` needs. It is bound on the notes panel above;
+      // the payload is QTable's own (table-row-selection.js:54-62) and `NotesPanel.vue` already handed up a fresh
+      // array of the shared row objects, so this relay changes nothing about the selection - which is what keeps
+      // `notesStore` its only owner. `readonly Note[]` because that is how QTable types the emit
+      // (`quasar/dist/types/index.d.ts:14280, (newSelected: readonly any[]) => void`).
+      emit('update:selectedNote', selection);
     };
 
     /* QTree has already computed the new list (the toggle, the dedup, the accordion collapse if `accordion`
@@ -235,14 +197,26 @@ export default defineComponent({
       emit('node-history');
     };
 
+    /* 2026-10-27 (docs/P5-PLAN.md item 22): the same relay for the two entries the panels added. Neither layout
+       decides anything here - no guard, no selection read, no request. `handleNodeRestore` / `handleNoteRestore` are
+       `src/features/trash/useTrashPanel.ts`'s, and the view below is what binds them. */
+    const handleNodeRestore = () => {
+      emit('node-restore');
+    };
+
+    const handleNoteRestore = () => {
+      emit('note-restore');
+    };
+
     return {
-      formatShortDate,
       onTreeSelected,
       onTreeExpanded,
       onNoteSelected,
       onRowClick,
       handleHistory,
       handleNodeHistory,
+      handleNodeRestore,
+      handleNoteRestore,
     };
   },
 });

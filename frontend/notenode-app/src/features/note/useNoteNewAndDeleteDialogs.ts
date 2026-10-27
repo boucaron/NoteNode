@@ -3,6 +3,7 @@ import { ref } from 'vue';
 import { NoteService } from '../../api/endpoints/noteService';
 import type { Note } from '../../models/Note';
 import { useNotesStore } from '../../stores/notesStore';
+import { useTrashStore } from '../../stores/trashStore';
 import { useTreeStore } from '../../stores/treeStore';
 import type { NoteEditorPort } from './noteEditorPort';
 
@@ -38,6 +39,18 @@ import type { NoteEditorPort } from './noteEditorPort';
  * D-30 - the hole was that a note with no parent was unreachable, and the fix is that the app can no longer create
  * one it cannot show. The empty-title path is untouched, and so is every case where a node IS selected: that body
  * still names the parent, which the pinned test below holds.
+ *
+ * **2026-10-27, A DELETED NOTE NOW STAYS IN THE TABLE WHEN THE NOTES TICK ASKS IT (your word: "if 'Show deleted' is
+ * selected and you delete a note or a node, it is not shown while it should be shown"). `confirmDeleteNote` had one
+ * answer - `notesStore.removeRow(noteId)` - which is right only for an unticked table. While the tick
+ * `src/components/NotesPanel.vue` draws is on, that node's soft deleted rows ARE the table: `noteRows()` in
+ * `../trash/useTrashPanel.ts` joins the node's live rows with its soft deleted ones, so splicing hid the row the
+ * delete had just marked. The handler reads the tick from its one owner the way `../trash/useTrashPanel.ts` reads a
+ * store from inside a composable - the deps of this half stay the four names `useNoteDialogs.test.ts` pins - and
+ * picks between the two row writes `src/stores/notesStore.ts` already owns: `patchRow(id, { active: false })`, the
+ * same in-place patch the save and rename paths use, or the shipped `removeRow(id)`. No second request, no new name:
+ * the flag this line writes is the one flag `NoteService.deleteNoteById` changes, and `../trash/trashLabels.ts`
+ * prints it.
  */
 
 export interface NoteNewAndDeleteDeps {
@@ -56,6 +69,11 @@ export interface NoteNewAndDeleteDeps {
 
 export function useNoteNewAndDeleteDialogs(deps: NoteNewAndDeleteDeps) {
   const { treeStore, notesStore, editor, showNetworkError } = deps;
+
+  /* THE NOTES PANEL'S SHOW-DELETED TICK, read from its one owner at the moment the delete lands rather than handed in
+     as a dep - `../trash/useTrashPanel.ts` reaches `useTrashStore()` and `useTreeStore()` from inside a composable the
+     same way, and `useNoteDialogs.test.ts` pins that this half's deps are exactly the four names below. */
+  const trash = useTrashStore();
 
   const newNoteDialogVisible = ref(false);
   const newNoteInput = ref('');
@@ -175,8 +193,19 @@ export function useNoteNewAndDeleteDialogs(deps: NoteNewAndDeleteDeps) {
 
       console.log('Note deleted successfully!');
 
-      // remove from list (P4.4: notesStore.removeRow — the same "not found in local list" warning)
-      if (!notesStore.removeRow(noteId)) {
+      /* WHICH OF THE TWO ROW WRITES a marking-delete gets is the notes panel's tick, not a rule this handler invents.
+         TICK OFF - the shipped splice, unchanged: an unticked table is the node's live rows and a marked row belongs to
+         neither the list nor the address it came from.
+         TICK ON - the row keeps its place in the table and gains the flag the backend just wrote, by the same
+         in-place `patchRow` the save and rename paths use: `noteStateLabel` turns it into the word `Deleted`,
+         `noteRowClass` into the strike, and the row stays inside `notesStore.selected`, which is what lets the
+         `Restore` menu entry bring it back without a second click anywhere. Your word, 2026-10-27: "if 'Show deleted'
+         is selected and you delete a note or a node, it is not shown while it should be shown". */
+      const kept = trash.showDeletedNotes
+        ? notesStore.patchRow(noteId, { active: false })
+        : notesStore.removeRow(noteId);
+
+      if (!kept) {
         console.warn('Note not found in local list');
       }
 

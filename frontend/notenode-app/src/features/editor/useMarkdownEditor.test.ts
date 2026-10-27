@@ -204,7 +204,26 @@ describe('Browse.vue no longer owns the editor (the P4.6 move, as source text)',
        the ONE file that makes it. */
     expect(rowWiringSource).toContain('useNoteRowSelection({ notesStore, guard, editor });');
     expect(compositionSource).not.toContain('useNoteRowSelection({ notesStore, guard, editor });');
-    expect(compositionSource).toContain('useBrowseRowWiring({ $q, hasContentChanged, notesStore, editor });');
+    /* RE-POINTED 2026-10-27 (docs/P5-PLAN.md item 22). The string this pin used to carry -
+       `useBrowseRowWiring({ $q, hasContentChanged, notesStore, editor });` - was written when the row half took four
+       deps, and it has been red ever since the trash openers arrived in that call and prettier broke it
+       one-property-per-line (148 characters written collapsed, measured against the project's own prettier at
+       `printWidth: 120`, which never fits). It is re-pointed to the spelling the composition really has, with the fifth
+       dep named rather than the pin softened to a name-only count: that dep is the browse page's own network-error
+       opener, and your word of 2026-10-27 (your second word of the day, "an error") is what keeps it there - a restore that gets no answer at all
+       still opens the browse page's dialog. */
+    expect(compositionSource).toContain(
+      [
+        'useBrowseRowWiring({',
+        '    $q,',
+        '    hasContentChanged,',
+        '    notesStore,',
+        '    editor,',
+        '    showNetworkErrorDialog: (msg) => showNetworkErrorDialog(msg),',
+        '  });',
+      ].join('\n'),
+    );
+    expect(count(compositionSource, 'useBrowseRowWiring(')).toBe(1);
     expect(dialogViewsSource).toContain(
       ['useNoteDialogs({', '    guard,', '    treeStore,', '    notesStore,', '    editor,'].join('\n'),
     );

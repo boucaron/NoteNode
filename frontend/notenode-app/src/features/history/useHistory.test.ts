@@ -43,6 +43,9 @@ import otherDialogsSource from '../../components/BrowseOtherDialogs.vue?raw';
 // lifecycle hook. RE-POINTED, never dropped, never softened - the view keeps a 0 for what left it.
 import compositionSource from '../browse/useBrowseComposition?raw';
 import dialogViewsSource from '../browse/useBrowseDialogViews?raw';
+// Added 2026-10-27 (docs/P5-PLAN.md item 22, the `Restore` buttons): the last hop of the panel-button route - the row
+// half is where the two `Restore` openers are taken from `src/features/trash/useTrashPanel.ts` and handed up.
+import rowWiringSource from '../browse/useBrowseRowWiring?raw';
 // Added by `D-18` (docs/P4-LOG.md sec 4, 2026-10-22): the history date is asked as HISTORY-only, and the way to prove
 // "only" is to count the two notes tables' own wrapped date cells, their own popups and their own hover attributes
 // and show they are the SAME numbers they had before this step. They are read here for those counts and nothing else.
@@ -51,6 +54,9 @@ import mobileLayoutSource from '../../components/MobileLayout.vue?raw';
 // 2026-10-26: the sidebar tree left both layouts for one panel file, and the folder-history entry lives IN that
 // panel - so the route from a click to this owner's `showFolderHistory` is one hop longer and is pinned hop by hop.
 import treePanelSource from '../../components/TreePanel.vue?raw';
+// Added 2026-10-27 (docs/P5-PLAN.md item 22): the notes table - its two date cells and their tooltips - lives in
+// `src/components/NotesPanel.vue` now, one component both layouts share, and the pins below read it there.
+import notesPanelSource from '../../components/NotesPanel.vue?raw';
 
 /*
  * P4.7 — why this file exists, and on which rung each claim stands (gotcha **G46**).
@@ -553,7 +559,14 @@ describe('the folder route (Piece B): the guard the ruling asked for, and the na
     expect(count(treePanelSource, 'icon="history"'), 'the panel icon button').toBe(1);
     expect(count(treePanelSource, '@click="handleNodeHistory"'), 'the panel click').toBe(1);
     expect(count(treePanelSource, "emit('node-history')"), 'the panel emit').toBe(1);
-    expect(count(treePanelSource, ", 'node-history'],"), 'the panel declares the event').toBe(1);
+    /* RE-POINTED 2026-10-27 (docs/P5-PLAN.md item 22), nothing softened. `'node-history'],` no longer closes the
+       panel's event list - the panel's own `Restore` button added a fourth name after it - so the declaration is
+       pinned as the whole line it is, and the event name is pinned where it now sits rather than as the last entry. */
+    expect(
+      count(treePanelSource, "  emits: ['update:selected', 'update:expanded', 'node-history', 'node-restore'],"),
+      'the panel declares the event',
+    ).toBe(1);
+    expect(count(treePanelSource, "'node-history',"), 'the event name, wherever it sits').toBe(1);
     expect(count(treePanelSource, 'Read the saved versions of a folder'), 'the tooltip').toBe(1);
     // each layout forwards it and decides nothing
     for (const [name, source] of [
@@ -584,6 +597,95 @@ describe('the folder route (Piece B): the guard the ruling asked for, and the na
     // the note body is still there unchanged: one preview container, one table, one Close button
     expect(count(historyDialogSource, 'id="vditorHistory"')).toBe(1);
     expect(count(historyDialogSource, '<q-table')).toBe(1);
+  });
+});
+
+/* ------------------------------------------------------------------ *
+ * The two panel `Restore` buttons (docs/P5-PLAN.md item 22, 2026-10-27) — the chain, hop by hop.
+ * ------------------------------------------------------------------ */
+
+describe('the two panel Restore buttons (item 22, 2026-10-27): the chain, pinned hop by hop (G54 shapes)', () => {
+  /* The same rung the folder-history wiring test above stands on, one hop longer. What the ruling bought is one
+     `Restore` button per panel, beside each `History` button, never disabled, owning NO guard and opening NOTHING of
+     its own: the panel EMITS the click, the two layouts relay it, `src/views/BrowseView.vue` binds it, and the opener
+     - `src/features/trash/useTrashPanel.ts`'s, handed up through `src/features/browse/useBrowseRowWiring.ts` -
+     answers nothing when the selection is not a marked one. The two menu entries that call the same two openers were
+     read live in Firefox on 2026-10-27 (0 requests, no refusal line on a live selection); the buttons are pinned here
+     as the source-shape they are, and their own live reading is a separate claim. Every needle below is a DECLARATION
+     or a CALL shape with its own indent and punctuation (G50 / G54), every number re-taken off this tree that day. */
+  it('the folder half: one button, one handler, one emit, one declared event, one tooltip, no guard', () => {
+    expect(count(treePanelSource, 'icon="restore"'), 'the glyph, and only the new button carries it').toBe(1);
+    expect(
+      count(
+        treePanelSource,
+        'flat dense size="xs" icon="restore" label="Restore" class="q-ml-xs" @click="handleNodeRestore"',
+      ),
+      "the whole line: labeled as the History button is labeled, no 'round'",
+    ).toBe(1);
+    expect(count(treePanelSource, '@click="handleNodeRestore"'), 'the click').toBe(1);
+    expect(count(treePanelSource, 'const handleNodeRestore = () => {'), 'the handler declaration').toBe(1);
+    expect(count(treePanelSource, "emit('node-restore');"), 'all the handler does').toBe(1);
+    expect(count(treePanelSource, '\n      handleNodeRestore,'), 'the setup return').toBe(1);
+    expect(count(treePanelSource, 'Bring back the folder you deleted'), 'the tooltip').toBe(1);
+    expect(count(treePanelSource, 'useTrashPanel('), 'the panel calls no owner').toBe(0);
+  });
+
+  it('the note half: one button, one handler, one emit, one declared event, one tooltip, no guard', () => {
+    expect(count(notesPanelSource, 'icon="restore"'), 'the glyph, and only the new button carries it').toBe(1);
+    expect(
+      count(
+        notesPanelSource,
+        'flat icon="restore" label="Restore" class="q-ml-xs" @click="handleNoteRestore" dense size="sm"',
+      ),
+      "the whole line: this panel's own attribute order, the History button's order",
+    ).toBe(1);
+    expect(count(notesPanelSource, '@click="handleNoteRestore"'), 'the click').toBe(1);
+    expect(count(notesPanelSource, 'const handleNoteRestore = () => {'), 'the handler declaration').toBe(1);
+    expect(count(notesPanelSource, "emit('note-restore');"), 'all the handler does').toBe(1);
+    expect(count(notesPanelSource, '\n      handleNoteRestore,'), 'the setup return').toBe(1);
+    expect(count(notesPanelSource, 'Bring back the note you deleted'), 'the tooltip').toBe(1);
+    expect(
+      count(notesPanelSource, "  emits: ['update:selectedNote', 'row-click', 'history', 'note-restore'],"),
+      'the event list',
+    ).toBe(1);
+    expect(count(notesPanelSource, 'useTrashPanel('), 'the panel calls no owner').toBe(0);
+  });
+
+  it('the two layouts relay both and decide nothing: one binding, one handler, one emit, one event each', () => {
+    for (const [name, source] of [
+      ['DesktopLayout', desktopLayoutSource],
+      ['MobileLayout', mobileLayoutSource],
+    ] as const) {
+      expect(count(source, '@node-restore="handleNodeRestore"'), `${name} binds the tree panel`).toBe(1);
+      expect(count(source, '@note-restore="handleNoteRestore"'), `${name} binds the notes panel`).toBe(1);
+      expect(count(source, 'const handleNodeRestore = () => {'), `${name} declares the relay`).toBe(1);
+      expect(count(source, 'const handleNoteRestore = () => {'), `${name} declares the relay`).toBe(1);
+      expect(count(source, "emit('node-restore');"), `${name} emits onward`).toBe(1);
+      expect(count(source, "emit('note-restore');"), `${name} emits onward`).toBe(1);
+      expect(count(source, "\n    'node-restore',"), `${name} declares the event`).toBe(1);
+      expect(count(source, "\n    'note-restore',"), `${name} declares the event`).toBe(1);
+      expect(count(source, '\n      handleNodeRestore,'), `${name} returns the relay`).toBe(1);
+      expect(count(source, '\n      handleNoteRestore,'), `${name} returns the relay`).toBe(1);
+      // a relay that decided something would have to read a selection or call an owner: neither is here
+      expect(count(source, 'useTrashPanel('), `${name} calls no owner`).toBe(0);
+    }
+  });
+
+  it('the view binds each name twice (one binding per layout surface) and the row half hands both up once', () => {
+    expect(count(browseSource, '@node-restore="handleNodeRestore"'), 'the view, desktop + mobile').toBe(2);
+    expect(count(browseSource, '@note-restore="handleNoteRestore"'), 'the view, desktop + mobile').toBe(2);
+    expect(count(browseSource, '\n  handleNodeRestore,'), 'the view destructure line').toBe(1);
+    expect(count(browseSource, '\n  handleNoteRestore,'), 'the view destructure line').toBe(1);
+    // the hop the buttons share with the two menu entries: ONE owner call, ONE hand-off, in the row half
+    expect(count(rowWiringSource, 'const { handleNodeRestore, handleNoteRestore } = useTrashPanel({')).toBe(1);
+    expect(
+      count(rowWiringSource, 'return { guard, onRowClick, onTableSelection, handleNodeRestore, handleNoteRestore };'),
+      'the row half hands all five names back on one line',
+    ).toBe(1);
+    // a BUTTON added a binding, not a second opener: the two menu thunks are still one line each
+    expect(count(compositionSource, 'nodeRestore: () => handleNodeRestore(),'), 'the Node group entry').toBe(1);
+    expect(count(compositionSource, 'noteRestore: () => handleNoteRestore(),'), 'the Note group entry').toBe(1);
+    expect(count(compositionSource, 'const { handleNodeRestore, handleNoteRestore } = useTrashPanel({')).toBe(0);
   });
 });
 
@@ -1053,24 +1155,40 @@ describe('D-18 (the history date cell): one line, date plus time to the second, 
     expect(count(historyDialogSource, '{ deep: true }')).toBe(1);
   });
 
-  it('history-only: the panel, the dialog host and the two notes tables gained nothing from this', () => {
+  it('history-only: the panel, the dialog host and the notes table gained nothing from this', () => {
     // the panel owns no markup at all, so it could not have gained a cell, a popup or a hover attribute
     expect(count(historyPanelSource, '<q-')).toBe(0);
     // BrowseOtherDialogs.vue is the ONE component that renders this dialog -- it renders the tag, not the cell
     expect(count(otherDialogsSource, '<q-tooltip')).toBe(0);
     expect(count(otherDialogsSource, '<q-td>')).toBe(0);
     expect(count(otherDialogsSource, ':title=')).toBe(0);
-    // the two notes tables keep the two wrapped date cells, the three / two popups and the ONE hover attribute each
-    // they already had (D25: nothing is pushed into the layouts, and this was asked as history-only), and the new
-    // formatter is the dialog's own - it is not exported and it reached neither table
-    expect(count(desktopLayoutSource, '<q-td>')).toBe(2);
-    expect(count(mobileLayoutSource, '<q-td>')).toBe(2);
-    expect(count(desktopLayoutSource, '<q-tooltip')).toBe(3);
-    expect(count(mobileLayoutSource, '<q-tooltip')).toBe(2);
-    expect(count(desktopLayoutSource, ':title="props.row.createDate"')).toBe(1);
-    expect(count(mobileLayoutSource, ':title="props.row.createDate"')).toBe(1);
+    /* RE-POINTED 2026-10-27 (docs/P5-PLAN.md item 22), same claim, new shape: the two notes tables became ONE table,
+       `src/components/NotesPanel.vue`, so the two wrapped date cells, the three popups and the ONE hover attribute
+       that belong to the notes table are pinned there - 2 / 3 / 1, measured - and neither layout gained a cell, a
+       popup or a hover attribute from this (D25: nothing is pushed into the layouts, and this was asked as
+       history-only). The desktop layout's ONE remaining `<q-tooltip` is its own Save button's, and the mobile layout
+       has none; `formatShortDate` travelled with the table (4 reads in the panel, 0 in either layout), and the new
+       formatter is the dialog's own - it reached no table, in either shape of this file.
+       RE-POINTED A SECOND TIME THE SAME DAY (item 22's `Restore` button): the panel's popups went 3 -> 4 because the
+       panel gained a BUTTON, and `MenuList.vue`'s rule that every entry carries a tooltip was carried to the panels -
+       the fourth is the new button's own, `Bring back the note you deleted`, pinned by its text below. The date cells
+       and their tooltips are untouched at 2 / 3 and the hover attribute is still the one it was; saying the tooltip
+       count moved, and why, is the pin - dropping it would be the softening. */
+    expect(count(notesPanelSource, '<q-td>')).toBe(2);
+    expect(count(notesPanelSource, '<q-tooltip')).toBe(4);
+    expect(count(notesPanelSource, ':title="props.row.createDate"')).toBe(1);
+    expect(count(notesPanelSource, 'formatShortDate')).toBe(4);
+    expect(count(desktopLayoutSource, '<q-td>')).toBe(0);
+    expect(count(mobileLayoutSource, '<q-td>')).toBe(0);
+    expect(count(desktopLayoutSource, '<q-tooltip')).toBe(1); // its own Save button's, not the table's
+    expect(count(mobileLayoutSource, '<q-tooltip')).toBe(0);
+    expect(count(desktopLayoutSource, ':title="props.row.createDate"')).toBe(0);
+    expect(count(mobileLayoutSource, ':title="props.row.createDate"')).toBe(0);
+    expect(count(desktopLayoutSource, 'formatShortDate')).toBe(0);
+    expect(count(mobileLayoutSource, 'formatShortDate')).toBe(0);
     expect(count(desktopLayoutSource, 'formatDetailDate')).toBe(0);
     expect(count(mobileLayoutSource, 'formatDetailDate')).toBe(0);
+    expect(count(notesPanelSource, 'formatDetailDate')).toBe(0);
     expect(count(historyPanelSource, 'formatDetailDate')).toBe(0);
     /* RE-POINTED 2026-10-25 (Piece B), same claim, new shape: the formatter is EXPORTED from ./formatHistoryDate.ts
        now (it has to be, two files read it), and the history panel - which owns no markup and prints no date - still

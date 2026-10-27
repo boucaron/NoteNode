@@ -18,34 +18,34 @@ import { useBrowseTreeWiring } from './useBrowseTreeWiring';
 /**
  * P4.collapse-2h (docs/P4-PLAN.md sec E.1, the last row of the view collapse) - the setup BODY leaves
  * `src/views/BrowseView.vue`: every composable call it held, its deps spelled as they were, in the order it called
- * them. A MOVE, not a rewrite - no handler body, no dialog copy, no `console` line, no order of store writes
- * changed - and the pre-move file with every narration comment it carried is kept verbatim in the git-ignored
- * `logs/p4_2h_snap/BrowseView.pre2h-20261021.vue` rather than paraphrased here.
+ * them. A MOVE, not a rewrite - no handler body, no dialog copy, no `console` line, no order of store writes changed
+ * (the pre-move file, with every narration comment it carried, is named in the view's own header).
  *
  * THE ORDER IS THE POINT. Three composables in this chain register a mounted hook and Vue runs mounted hooks in
  * registration order: `useMarkdownEditor` (builds Vditor), `useBrowseTreeWiring` (`handleRefresh` starts the tree
- * load), `useShortcuts` (attaches the keydown listener). Call position holds that order, so
- * `src/features/navigation/useShortcuts.test.ts` now pins it from THIS file's source text; `useLayoutPanels`
- * registers an `onUnmounted` (its resize listeners) and keeps its position. Four more positions are forced by
- * dependencies, unchanged: the chrome wiring after `useMenu` and the row half (it is handed `modelItems` and the
- * `guard`, and it is where `useSearch` and the facade are now called), the tree wiring after the chrome wiring (its
- * two `catch` blocks write the facade's network-error pair), the dialog half after the wiring (its deps include
- * `findAndSelectNode`) and `useShortcuts` last (its deps are the openers it returns).
+ * load), `useShortcuts` (attaches the keydown listener); `src/features/navigation/useShortcuts.test.ts` pins that
+ * order from THIS file's source text. `useLayoutPanels` registers an `onUnmounted` (its resize listeners) and keeps
+ * its position. Four more positions are forced by dependencies: the chrome wiring after `useMenu` and the row half
+ * (it is handed `modelItems` and the `guard`), the tree wiring after the chrome wiring (its two `catch` blocks write
+ * the facade's network-error pair), the dialog half after the wiring (its deps include `findAndSelectNode`) and
+ * `useShortcuts` last (its deps are the openers it returns).
  *
- * THE THUNK IDIOM (P4.1) breaks the one cycle in that chain: the menu is built while the handlers it calls are
- * still below it, so every entry is `() => handleX()` and nothing is looked up until an item is clicked - and
- * `showNetworkError` / `showAttachments` (editor deps) plus `onNodeSelect` / `selectNodeKey` (handed on to the chrome
- * wiring, which hands them to `useSearch`) are the same idiom for the same reason. They are the only indirection
- * here, and the view already had exactly these.
+ * THE THUNK IDIOM (P4.1) breaks the one cycle in that chain: the menu is built while the handlers it calls are still
+ * below it, so every entry is `() => handleX()` and nothing is looked up until an item is clicked. `showNetworkError`
+ * / `showAttachments` (editor deps), `onNodeSelect` / `selectNodeKey` (chrome deps) and the 2026-10-26
+ * `showNetworkErrorDialog` (the row-wiring dep) are the same idiom for the same measured reason: the value is declared
+ * further down the file, so what travels is a thunk over it - handing the value itself is TS2448.
  *
  * What this file does NOT own: NO state at all - not even the `reactive` VIEW of the chrome facade, which travels in
- * `./useBrowseChromeWiring.ts` since 2026-10-26 (D26 rule 2 holds there: `toRaw(model)` IS the object `useBrowseModel`
- * returned, and `useSearch` still owns every search name) - no handler defined here, no request, no `Notify`. The
- * dialog half - the two composers, `useHistory`, `useAttachments` and the three model views D-17 types (15 / 11 / 15)
- * - lives in `./useBrowseDialogViews.ts`. **2026-10-25 (Piece B): the row half lives in `./useBrowseRowWiring.ts` -
- * the folder menu entry took this file over 250 lines and it was SPLIT, not excused (D20); that file's header
- * measures it. 2026-10-26: the chrome half left for the same reason, and that file's header measures why the shed
- * was 11 lines where a moved call alone would have shed none.**
+ * `./useBrowseChromeWiring.ts` (D26 rule 2: `toRaw(model)` IS the object `useBrowseModel` returned, and `useSearch`
+ * still owns every search name) - no handler defined here, no request, no `Notify`. The dialog half, the row half and
+ * the chrome half live in `./useBrowseDialogViews.ts`, `./useBrowseRowWiring.ts` and `./useBrowseChromeWiring.ts`,
+ * each one a SPLIT rather than an exception to this project's 250-line budget for a non-test source file (decision
+ * D20): Piece B paid for the folder `History` entry, the chrome seam paid for the two `History` entries, and item 22
+ * (2026-10-26, "you remove me the dialog for the trash, I don't like that at all") paid for the two `Restore` entries
+ * the same way - the two `*Trash` openers left this file with the owner that declared them, and the two openers the
+ * menu thunks call now come back from the row half. That file's own header carries the prettier and TS2448
+ * measurements that shaped the two statements below, because it has the room to hold them and this file does not.
  */
 export function useBrowseComposition() {
   const $q = useQuasar();
@@ -97,22 +97,20 @@ export function useBrowseComposition() {
       showAttachments: () => showAttachmentDialog(),
     });
 
-  /* P4.1: the 21 caller thunks of a 22-entry menu model live in `src/features/ui/menuGroups.ts` (the array moved out
-     of `useMenu.ts` on 2026-10-25, D20); this supplies thunks. */
   const { modelItems } = useMenu({
     newNode: () => handleNewNode(),
     renameNode: () => handleRenameNode(),
     deleteNode: () => handleDeleteNode(),
     refreshTree: () => handleRefresh(),
     nodeHistory: () => handleNodeHistory(),
-    nodeTrash: () => handleNodeTrash(),
+    nodeRestore: () => handleNodeRestore(),
     newNote: () => handleNewNote(),
     renameNote: () => handleRenameNote(),
     moveNote: () => handleMoveNote(),
     saveNote: () => handleSaveNote(),
     deleteNote: () => handleDeleteNote(),
     noteHistory: () => handleHistory(),
-    noteTrash: () => handleNoteTrash(),
+    noteRestore: () => handleNoteRestore(),
     cutNote: () => handleCut(),
     copyNote: () => handleCopy(),
     pasteNote: () => handlePaste(),
@@ -125,15 +123,20 @@ export function useBrowseComposition() {
     showAbout: () => showAboutDialog(),
   });
 
-  /* P4.5's guard and P4.5a's two notes-table paths, wired by `./useBrowseRowWiring.ts` since 2026-10-25. */
-  const { guard, onRowClick, onTableSelection } = useBrowseRowWiring({ $q, hasContentChanged, notesStore, editor });
+  /* P4.5's guard and P4.5a's two notes-table paths, wired by `./useBrowseRowWiring.ts` since 2026-10-25, and the two
+     `Restore` openers since 2026-10-26 (item 22); that file's header holds the prettier and TS2448 measurements. Since
+     2026-10-27 all six names are destructured once here: each panel gained a `Restore` entry, the view binds them, and
+     the menu thunks went back to the plain `() => handleX()` idiom - the `rowWiring.` spelling was the price of not
+     destructuring, and that price is gone. */
+  const rowWiring = useBrowseRowWiring({
+    $q,
+    hasContentChanged,
+    notesStore,
+    editor,
+    showNetworkErrorDialog: (msg) => showNetworkErrorDialog(msg),
+  });
+  const { guard, onRowClick, onTableSelection, handleNodeRestore, handleNoteRestore } = rowWiring;
 
-  /* P4.3's search and P4.collapse-2b's chrome facade left this file on 2026-10-26 to `./useBrowseChromeWiring.ts`,
-     which calls them in the order they were called here and hands back the eight names this file reads: the chrome's
-     `model`, and the seven the tree wiring and the dialog half are fed. The five search names are gone from this
-     file because the facade consumes them inside that one - `model.searchQuery` is still the very ref `useSearch`
-     owns, and D-17's 15 / 11 / 15 dialog views are untouched. `isDark` still arrives from `src/stores/uiStore.ts`
-     through `useLayoutPanels`, as below. */
   const {
     model,
     user,
@@ -158,10 +161,7 @@ export function useBrowseComposition() {
     loadRowContent,
   });
 
-  /* P4.2's own note travels with the wiring it describes: `sidebarWidth` / `startResize` / `onResize` / `stopResize`
-     answer 0 in `DesktopLayout.vue`, `MobileLayout.vue` and `BrowseChrome.vue` - no binding in either surface ever
-     read them, `2g` left them declared by `useLayoutPanels` and fixed nothing (D18), and they are not destructured
-     here either; the composable still wires its own mousemove / mouseup pair and removes it on unmount. */
+  /* P4.2's unread names - `sidebarWidth` / `startResize` / `onResize` / `stopResize` - are not destructured here (D18). */
   const { handleRefresh, onNodeSelect, onMoveNoteSelect, findAndSelectNode } = useBrowseTreeWiring({
     treeStore,
     treeData,
@@ -190,8 +190,6 @@ export function useBrowseComposition() {
     handleRenameNode,
     handleDeleteNode,
     handleNodeHistory,
-    handleNoteTrash,
-    handleNodeTrash,
   } = useBrowseDialogViews({
     guard,
     treeStore,
@@ -242,6 +240,8 @@ export function useBrowseComposition() {
     onTableSelection,
     handleHistory,
     handleNodeHistory,
+    handleNodeRestore,
+    handleNoteRestore,
     noteDialogModel,
     nodeDialogModel,
     otherDialogModel,

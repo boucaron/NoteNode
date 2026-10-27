@@ -2,7 +2,9 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
 
 import { useNodeRenameAndDeleteDialogs } from './useNodeRenameAndDeleteDialogs';
+import { useTrashStore } from '../../stores/trashStore';
 import { useTreeStore } from '../../stores/treeStore';
+import { folderStateLabel } from '../trash/trashLabels';
 import type { NoteNode } from '../../models/NoteNode';
 
 /*
@@ -33,6 +35,16 @@ import type { NoteNode } from '../../models/NoteNode';
  * index share, so the prefill is the NEW name the next time the dialog opens. That is the rung gotcha **G46**
  * says this class of claim needs — a unit test that composes the real model and the real expression — and the
  * browser check `P4.4`'s record already stands behind it.
+ *
+ * **2026-10-27, WHAT THE DELETE HALF NOW HAS TO PINS: which of the two model answers a marking-delete gets.**
+ * `confirmDeleteNode` had one answer for every delete (`treeStore.removeNode`) and it is right only for a tree built
+ * out of the active walk alone; while `src/components/TreePanel.vue`'s show-deleted tick is on the marked folder is in
+ * the model and must stay there, marked (your word: "if 'Show deleted' is selected and you delete a note or a node, it
+ * is not shown while it should be shown"). So the harness below can raise that tick — through the tick's own owner,
+ * `src/stores/trashStore.ts`, the only writer it has — and the new `it`s under "the Delete node dialog" hold both
+ * sides: the shipped splice with the tick off, the marking with it on, and the fact that the REQUEST is identical on
+ * both sides. No existing pin moved: every `makeHarness()` call that does not name `showDeletedFolders` writes that
+ * tick off through the store's own action, and `beforeEach` installs a fresh pinia for every test.
  */
 
 /* ------------------------------------------------------------------ *
@@ -59,17 +71,28 @@ let alertsRecorded: string[] = [];
 interface Harness {
   dialogs: ReturnType<typeof useNodeRenameAndDeleteDialogs>;
   treeStore: ReturnType<typeof useTreeStore>;
+  /** The tick's one owner, handed back so a test can read the flag the handler read rather than assume it. */
+  trash: ReturnType<typeof useTrashStore>;
   networkErrors: string[];
   alerts: string[];
   /** The node dialogs are all `async` (unlike three of the note ones), so a plain `await` reaches the end of
    *  each of their bodies — no microtask flush needed. */
 }
 
-const makeHarness = (options: { selectNode?: string | null; records?: NoteNode[] } = {}): Harness => {
+const makeHarness = (
+  options: { selectNode?: string | null; records?: NoteNode[]; showDeletedFolders?: boolean } = {},
+): Harness => {
   const treeStore = useTreeStore();
+  const trash = useTrashStore();
 
   treeStore.loadTree(options.records ?? nodeRecords());
   treeStore.selectNodeKey(options.selectNode === undefined ? 'root-1' : options.selectNode);
+
+  // The tick is raised through the store that owns it (`TreePanel.vue`'s own write path), never by writing a flag on
+  // the harness: a handler that read a copy of the tick instead of the store would pass this and fail in the page.
+  // It is written on EVERY harness - off spelled as an action too - because the two harnesses of one test share one
+  // pinia and one trash store, and a tick left raised by the first would silently raise the second's.
+  trash.setShowDeletedFolders(options.showDeletedFolders === true);
 
   const networkErrors: string[] = [];
 
@@ -80,7 +103,7 @@ const makeHarness = (options: { selectNode?: string | null; records?: NoteNode[]
     },
   });
 
-  return { dialogs, treeStore, networkErrors, alerts: alertsRecorded };
+  return { dialogs, treeStore, trash, networkErrors, alerts: alertsRecorded };
 };
 
 beforeEach(() => {
@@ -343,6 +366,110 @@ describe('the Delete node dialog', () => {
 
     expect(h.treeStore.moveTargetKey).toBe(null);
     expect(h.treeStore.moveTargetNode).toBe(null);
+  });
+
+  /** NEW 2026-10-27, your word: "if 'Show deleted' is selected and you delete a note or a node, it is not shown while
+   *  it should be shown". THE OTHER ANSWER, for the other tree: while the tree panel's tick is on the folder the
+   *  delete marked IS in the model - `folderRecords()` in `../trash/useTrashPanel.ts` hands `treeStore.loadTree` the
+   *  active walk AND `GET /notenodes/inactive` - so every `removeNode` pin above is the answer for an UNTICKED tree
+   *  only. Splicing a ticked one hid the row the tick had just asked for. */
+  it('with the tree tick on it MARKS the folder and keeps it, marked soft deleted in the rendered tree', async () => {
+    const h = makeHarness({ selectNode: 'child-1', showDeletedFolders: true });
+
+    await h.dialogs.confirmDeleteNode();
+
+    expect(nodeServiceMock.deleteNode).toHaveBeenCalledWith('child-1');
+
+    const marked = h.treeStore.index['child-1']!;
+
+    expect(marked.data.active).toBe(false);
+    // still hanging where it hung, which is what keeps `<q-tree>` drawing it at all - and `folderStateLabel` is the
+    // word `TreePanel.vue` prints, read off the very flag this handler wrote through `treeStore.markNodeInactive`
+    expect(h.treeStore.index['root-1']!.children.map((child) => child.key)).toEqual(['child-1']);
+    expect(folderStateLabel(marked.data)).toBe('Deleted');
+    // and it is still the selection: your ruling of 2026-10-27 says a soft deleted folder is selected and writes
+    // nothing, and this one is now selected AND marked, which is the state the `Restore` entry reads
+    expect(h.treeStore.selectedKey).toBe('child-1');
+    expect(h.treeStore.selectedNode).toBe(marked);
+    expect(h.dialogs.deleteNodeDialogVisible.value).toBe(false);
+  });
+
+  /** THE TICK IS THE ONLY DIFFERENCE. The delete itself is one `DELETE /notenodes/{id}` whichever way the checkbox
+   *  sits; only what the model does with the row that stopped being live changes. Pinned on ONE harness, walking the
+   *  real sequence - tick on, delete, tick off, the tree re-loaded the way the watcher in
+   *  `src/features/browse/useBrowseTreeWiring.ts` re-loads it on a tick, delete again - so the pair says something
+   *  about the same handler on the same page and not about two fixtures. */
+  it('the request is identical on both sides of the tick, and only the model answer differs', async () => {
+    const h = makeHarness({ selectNode: 'child-1', showDeletedFolders: true });
+
+    await h.dialogs.confirmDeleteNode();
+
+    expect(h.trash.showDeletedFolders).toBe(true);
+    expect(h.treeStore.index['child-1']!.data.active).toBe(false);
+
+    // A tick, in the page, means both walks are asked again - `loadNodeNodes()` -> `treeStore.loadTree` over a fresh
+    // set of records - so the folder is live in the model again and the ONLY other difference is the flag
+    h.trash.setShowDeletedFolders(false);
+    h.treeStore.loadTree(nodeRecords());
+    h.treeStore.selectNodeKey('child-1');
+
+    await h.dialogs.confirmDeleteNode();
+
+    expect(nodeServiceMock.deleteNode).toHaveBeenCalledTimes(2);
+    expect(h.treeStore.index['child-1']).toBeUndefined();
+    expect(h.treeStore.index['root-1']!.children).toEqual([]);
+  });
+
+  /** Measured in `backend/`, not assumed (`NoteNodeService.deleteNodeById` marks one row and saves): a folder the
+   *  delete marked is the only route to the live folders under it, and they are NOT marked. The splice above strands
+   *  them keyed-and-unreachable - the quirk `treeOps.test.ts` pins - which on a ticked tree means losing them from
+   *  the screen for as long as the folder stays deleted. */
+  it('the live folders under a marked one stay under it and stay live', async () => {
+    const h = makeHarness({
+      selectNode: 'child-1',
+      showDeletedFolders: true,
+      records: [
+        { id: 'root-1', name: 'Documentation', parentId: null, createDate: null, active: true },
+        { id: 'child-1', name: 'Deep reports', parentId: 'root-1', createDate: null, active: true },
+        { id: 'grandchild-1', name: 'Deeper still', parentId: 'child-1', createDate: null, active: true },
+      ],
+    });
+
+    await h.dialogs.confirmDeleteNode();
+
+    expect(h.treeStore.index['child-1']!.data.active).toBe(false);
+    expect(h.treeStore.index['child-1']!.children.map((child) => child.key)).toEqual(['grandchild-1']);
+    expect(h.treeStore.index['grandchild-1']!.data.active).toBe(true);
+    expect(folderStateLabel(h.treeStore.index['grandchild-1']!.data)).toBe(null);
+  });
+
+  /** THE INTERACTION THE NEW ANSWER CREATES, pinned so it cannot be a surprise: a marked root the tick left in the
+   *  tree is a row of `treeStore.roots`, and the backend's guard counts ACTIVE roots
+   *  (`WHERE n.parent_id IS NULL AND n.active = TRUE`). `../tree/rootRules.ts` now counts the same half, so the last
+   *  LIVE root is still refused in the browser instead of walking into the 409 - which is why that file exists. */
+  it('still refuses the last live root when the tick left a marked root in the tree beside it', async () => {
+    const h = makeHarness({
+      selectNode: 'root-1',
+      showDeletedFolders: true,
+      records: [
+        { id: 'root-1', name: 'Documentation', parentId: null, createDate: null, active: true },
+        { id: 'root-2', name: 'Second root', parentId: null, createDate: null, active: true },
+        { id: 'child-1', name: 'Deep reports', parentId: 'root-1', createDate: null, active: true },
+      ],
+    });
+
+    await h.dialogs.confirmDeleteNode();
+
+    expect(h.treeStore.index['root-1']!.data.active).toBe(false);
+    expect(h.treeStore.roots.map((root) => root.key)).toEqual(['root-1', 'root-2']);
+
+    h.treeStore.selectNodeKey('root-2');
+    h.dialogs.handleDeleteNode();
+
+    expect(h.alerts).toEqual(['The root node cannot be deleted: the tree needs a root.']);
+    expect(h.dialogs.deleteNodeDialogVisible.value).toBe(false);
+    expect(nodeServiceMock.deleteNode).toHaveBeenCalledTimes(1);
+    expect(h.treeStore.index['root-2']!.data.active).toBe(true);
   });
 
   it('with nothing selected it sends nothing and leaves the dialog open', async () => {

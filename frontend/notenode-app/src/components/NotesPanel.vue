@@ -1,0 +1,224 @@
+<template>
+  <!-- THE NOTES PANEL, in one file since 2026-10-26 (docs/P5-PLAN.md item 22, your word: "I want to make a drastic
+       change, I want to add a checkbox for both the node panel and the note panel to show deleted item"). Until then
+       this markup was written TWICE - `DesktopLayout.vue` and `MobileLayout.vue` - the same defect `TreePanel.vue`
+       removed for the tree on the same day. A MOVE, not a rewrite: the table and its attributes, both custom cells
+       (`body-cell-createDate`, `body-cell-title`), the `selection="single"` / `:selected` / `@update:selected` /
+       `@row-click` binding four (decision D-5's layout half), the tick column that only exists because `selection` is
+       set, and the History button under the table are the shipped ones, kept in the shipped order. The panel class is
+       the one thing each surface still decides for itself - the desktop panel scrolls and the mobile one does not - so
+       it is passed on the component tag, where Vue lands it on this component's root element, exactly as both layouts
+       already pass it to `TreePanel.vue`.
+
+       WHAT IS NEW HERE, all three of them yours by name: the show-deleted tick, the sentence a refused restore
+       answered, and the marking of the deleted rows. Nothing new is a state owner: the tick and the sentence live in
+       `src/stores/trashStore.ts`, which is read here the way `src/features/history/FolderHistoryPane.vue` reads
+       `src/stores/treeStore.ts` - threading four names through both layouts (each one prop, each one emit, twice) is
+       what the two 249-line files cannot pay for, and that file's own header writes the measured reason down. -->
+  <q-expansion-item dense dense-toggle default-opened icon="description" label="Notes">
+    <!-- THE SHOW-DELETED TICK (your "a checkbox for both the node panel and the note panel to show deleted item").
+         It writes the store through that store's own action - the panel holds no private copy of the flag - and the
+         re-read it causes happens in `src/features/browse/useBrowseTreeWiring.ts`, which watches both ticks and asks
+         both feeds again. Both note lists are asked on every load (your word 2026-10-27: "you retrieve all and you
+         just show or hide") and the tick only decides what the table SHOWS: the selected folder's own live rows are
+         always there (`GET /notes/parent/{key}`), and while the tick is on that same folder's soft deleted rows are
+         there too - the rows `GET /notes/inactive` answers whose own `active` flag says soft deleted and whose
+         `parentNotenodeId` names the folder picked. Where that joining and that showing happen:
+         `../features/trash/useTrashPanel.ts`. -->
+    <div class="q-mb-xs">
+      <q-checkbox
+        :model-value="showDeletedNotes"
+        dense
+        size="xs"
+        label="Show deleted"
+        @update:model-value="onShowDeletedNotes"
+      >
+        <q-tooltip>Show the notes you deleted</q-tooltip>
+      </q-checkbox>
+    </div>
+
+    <!-- Notes Table -->
+    <!-- P4.5a (D-5): the tick column this table draws exists only because `selection` is set (render probe
+         case F), and ticking it makes QTable emit its own proposed selection. The emit goes to `onNoteSelected`
+         below, which hands QTable's own payload up untouched - this panel decides nothing about selection, which is
+         what keeps `src/stores/notesStore.ts` its only owner. CLICKING A ROW - deleted or not - is the shipped row
+         path and this file decides nothing about it: your word of 2026-10-27 ("no change on the selection, only if the
+         user click on restore") left the restoring to the `Restore` entry, guarded in
+         `src/features/trash/useTrashPanel.ts`.
+         `:table-row-class-fn` is Quasar's own row-marking hook (typed `quasar/dist/types/index.d.ts:14046`,
+         `(row) => string`, added in v2.18): it answers a class for every row and this panel answers one name for a
+         trash row and nothing for a live one. -->
+    <q-table
+      :rows="notesData"
+      :columns="noteColumns"
+      row-key="id"
+      dense
+      selection="single"
+      :selected="selectedNote"
+      @update:selected="onNoteSelected"
+      @row-click="onRowClick"
+      :table-row-class-fn="noteRowClass"
+    >
+      <!-- Custom cell for createDate -->
+      <template v-slot:body-cell-createDate="props">
+        <q-td>
+          <span :title="props.row.createDate">
+            {{ formatShortDate(props.row.createDate) }}
+          </span>
+        </q-td>
+      </template>
+
+      <!-- Custom cell for name. The shipped cell - title, tooltip, date - moved unchanged; the badge is the new half
+           and it says the one thing there is to say about a row (your word 2026-10-27: `active: true` is not deleted,
+           `active: false` is soft deleted, and that is the whole of it): a soft deleted row gets `Deleted` and every
+           other row gets nothing. The old second badge - "Under a deleted folder", item 21's ruling (d)1 - left with
+           that ruling. The tooltip keeps `props.row.active`, the shipped word. -->
+      <template v-slot:body-cell-title="props">
+        <q-td>
+          <span>
+            {{ props.row.title }}
+
+            <q-badge v-if="rowLabel(props.row)" color="grey-7" class="q-ml-xs vertical-middle">
+              {{ rowLabel(props.row) }}
+            </q-badge>
+
+            <q-tooltip>
+              {{ formatShortDate(props.row.createDate) }}
+              {{ props.row.active }}
+            </q-tooltip>
+          </span>
+        </q-td>
+      </template>
+    </q-table>
+
+    <!-- THE SENTENCE A REFUSED RESTORE ANSWERED (ruling (e)1, your option 1: the 409 is allowed to come back and its
+         own sentence is shown). It is the backend's words, read out of `detail` verbatim by
+         `src/features/trash/useTrashPanel.ts` and landed in the store - not a network error and not the 403 pair, and
+         `src/components/NetworkErrorDialog.vue` stays out of it. Empty while nothing has been refused, which is what
+         keeps it from being a permanent line under the table. -->
+    <div v-if="noteRestoreRefusal" class="q-mt-xs text-caption text-negative">{{ noteRestoreRefusal }}</div>
+
+    <!-- THE TWO ENTRIES UNDER THE TABLE. `History` is the shipped one; `Restore` is 2026-10-27's (docs/P5-PLAN.md
+         item 22), the note twin of the folder entry `TreePanel.vue` carries: your ruling of the same day left a marked
+         note SELECTED in this table and visible, so the shortest way back is one click here. Like `History` it declares
+         NO guard and calls nothing: the click is emitted, the two layouts relay it, `src/views/BrowseView.vue` binds it
+         to the opener `src/features/trash/useTrashPanel.ts` owns, and that opener answers nothing when the table has no
+         picked row or the picked row is not one the delete marked - restoring an already active note is the 200-answers-
+         and-writes-nothing case item 22 closed as Finding 3, and this entry never reaches it. Same `restore` glyph the
+         `Note` group's menu entry draws. -->
+    <div class="q-mt-sm">
+      <q-btn flat icon="history" label="History" @click="handleHistory" dense size="sm">
+        <q-tooltip>History of the note</q-tooltip>
+      </q-btn>
+      <q-btn flat icon="restore" label="Restore" class="q-ml-xs" @click="handleNoteRestore" dense size="sm">
+        <q-tooltip>Bring back the note you deleted</q-tooltip>
+      </q-btn>
+    </div>
+  </q-expansion-item>
+</template>
+
+<script lang="ts">
+import { defineComponent, PropType } from 'vue';
+import { storeToRefs } from 'pinia';
+import type { QTableColumn } from 'quasar';
+
+import type { Note } from '../models/Note';
+import { useTrashStore } from '../stores/trashStore';
+import { noteStateLabel } from '../features/trash/trashLabels';
+import { formatShortDate } from '../utils/dateUtils';
+
+export default defineComponent({
+  name: 'NotesPanel',
+
+  props: {
+    /** The one notes model (`P4.4`): `src/stores/notesStore.ts`'s `rows`, arrived through `storeToRefs`. */
+    notesData: { type: Array as PropType<Note[]>, required: true },
+    /** The shipped column array (`src/features/browse/useBrowseModel.ts`). No second table shape is built for the
+     *  tick: the same four columns render a trash row and a live row, and the difference is printed, not reshaped. */
+    noteColumns: { type: Array as PropType<QTableColumn[]>, required: true },
+    /** The table's own selection, the same array `src/stores/notesStore.ts` owns and `onTableSelection` writes.
+     *  `Note[] | undefined` is the shape BOTH layouts hand it: their own `selectedNote` prop is optional
+     *  (`Array as PropType<Note[]>`, which under `exactOptionalPropertyTypes` reads as `Note[] | undefined`), the same
+     *  shape the shipped `<q-table :selected>` binding accepted. A panel prop typed `Note[]` refused that binding with
+     *  TS2379 on both layout tags - measured on the first mount of this file. */
+    selectedNote: Array as PropType<Note[] | undefined>,
+  },
+
+  /* The three events both layouts already relayed, spelled as they spelled them. A tick is NOT one of them: the tick
+     writes its own store, and the composition re-reads both feeds from it (see the watch in
+     `src/features/browse/useBrowseTreeWiring.ts`). */
+  emits: ['update:selectedNote', 'row-click', 'history', 'note-restore'],
+
+  setup(_, { emit }) {
+    const trashStore = useTrashStore();
+
+    /* `storeToRefs` so the two store names this markup reads stay reactive without a copy of their own (D26 rule 2:
+       this panel reads owners, it never re-declares a name one of them already owns) - the same reach
+       `src/features/history/FolderHistoryPane.vue` uses on `src/stores/treeStore.ts`. The rows and the columns are
+       props, not a store read: this panel renders the model its parent hands it and owns no list of its own. */
+    const { showDeletedNotes, noteRestoreRefusal } = storeToRefs(trashStore);
+
+    /** THE LABEL AND THE MARKING, read off the row's own flag and nothing else, on your word of 2026-10-27 ("active =
+     *  true, the note or the node is not deleted, if active = false it is soft deleted and that's it"). The tick plays
+     *  no part in this: an unticked table holds no soft deleted row at all, so asking the flag every time is the same
+     *  answer with one condition fewer - and it is the answer `./trashLabels.ts` gives without reasoning about a row's
+     *  folder. */
+    const rowLabel = (row: Note): string => noteStateLabel(row);
+
+    const noteRowClass = (row: Note): string => (rowLabel(row) === '' ? '' : 'note-deleted');
+
+    const onShowDeletedNotes = (value: boolean) => {
+      // The ONE write path of this tick, spelled once: `:model-value` + this handler rather than `v-model`, so the
+      // store's own action is the only line in this file that changes the flag (`trashStore.setShowDeletedNotes`).
+      trashStore.setShowDeletedNotes(value);
+    };
+
+    const onNoteSelected = (selection: readonly Note[]) => {
+      // P4.5a (D-5): the pass-through the layouts relayed and Browse.vue's `onTableSelection` needs. QTable's own
+      // payload (table-row-selection.js:54-62), typed `readonly` by `quasar/dist/types/index.d.ts` and handed up
+      // untouched; the copy is what `notesStore` owns as its own state - the row OBJECTS are shared, only the array
+      // is new.
+      emit('update:selectedNote', [...selection]);
+    };
+
+    /* QTable's `@row-click` hands over (event, row, index); the row is typed by the notes list's one owner (P4.4's
+       `notesStore`). Whether this row is a restore is decided one file up, in the row wiring. */
+    const onRowClick = (event: Event, row: Note, index: number) => {
+      emit('row-click', event, row, index);
+    };
+
+    const handleHistory = () => {
+      emit('history');
+    };
+
+    /* 2026-10-27: the panel half of the opener the `Note` group's `Restore` entry already calls. Which row is decided
+       one file up (`notesStore.selected`), and whether this note is a restore is decided there too. */
+    const handleNoteRestore = () => {
+      emit('note-restore');
+    };
+
+    return {
+      formatShortDate,
+      showDeletedNotes,
+      noteRestoreRefusal,
+      rowLabel,
+      noteRowClass,
+      onShowDeletedNotes,
+      onNoteSelected,
+      onRowClick,
+      handleHistory,
+      handleNoteRestore,
+    };
+  },
+});
+</script>
+
+<style scoped>
+/* Scoped CSS reaches this component's own elements and a child component's ROOT - and a QTable row is neither: the
+   `<tr>` is QTable's own element, so the name `noteRowClass` hands it needs `:deep()` to reach it at all. Without the
+   wrapper this rule matches nothing and the marking is invisible while the badge is not. */
+:deep(tr.note-deleted) {
+  text-decoration: line-through;
+  opacity: 0.65;
+}
+</style>

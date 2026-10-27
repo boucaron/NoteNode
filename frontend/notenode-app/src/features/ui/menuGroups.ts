@@ -35,11 +35,14 @@ import { menuGroupsScreenAndSession } from './menuGroupsScreenAndSession';
  *    it calls `handleHistory`, the very handler the Notes panel's own `History` button under the notes table calls, and
  *    its guard is that owner's too (`src/features/history/useHistory.ts`, one note picked or nothing opens).
  *  - the two `Trash` entries (2026-10-26, ruling (f), your words "I would put it a link in the node and note menus")
- *    follow the same rule again - last in their group, one in each - and they are the first entries in either group
- *    that do NOT act on what the user picked. Every other entry of these two groups works on the selected folder or the
- *    selected note. A trash cannot: a marked folder is not in the tree at all, so it can never be the selection, and a
- *    guard for "nothing picked, nothing opens" would make the entry unreachable from the very things it lists. The
- *    measured reason is written in `src/features/trash/useTrash.ts`, which owns the opening and invents no guard.
+ *    followed the same rule - last in their group, one in each - and they were the first entries in either group that
+ *    did NOT act on what the user picked. That is the shape item 22 replaced on your word ("you remove me the dialog for
+ *    the trash"): the two entries are `Restore` entries now, one at the end of each group again, and they are back to
+ *    acting on the selection like every other entry of these two groups. The guard they could not have had before is
+ *    reachable now precisely because the show-deleted tick puts a marked folder INTO the tree, where it can be picked;
+ *    nothing picked, or a picked row that is not deleted, answers nothing at all. The guard itself is not here: it is
+ *    `src/features/trash/useTrashPanel.ts`'s `handleNodeRestore` / `handleNoteRestore`, the same way the two `History`
+ *    entries' guard is `src/features/history/useHistory.ts`'s.
  *  - every entry keeps a `tooltip` (walk step 22 requires one in BOTH surfaces: `MenuList.vue` renders a tooltip only
  *    when the field is present), which is why `useMenu.test.ts` counts 24/24.
  *
@@ -95,18 +98,22 @@ export function menuGroups(handlers: MenuHandlers, sessionLogout: () => void): M
           tooltip: 'Read the saved versions of a folder',
         },
         {
-          // NEW 2026-10-26 (docs/P5-PLAN.md item 21, rulings (b)4, (d)1, (e)1 and (f), all your word): the folder half
-          // of the trash. It opens `src/features/trash/TrashDialog.vue` for folders, and it is deliberately WITHOUT the
-          // guard its `History` neighbour above has: a folder that was deleted is not in the tree, cannot be selected,
-          // and an entry that waited for a selection would never be able to list what this one lists. The icon is the
-          // same `delete` ligature the `Delete` entry uses because it is a name this application already renders, and
-          // the two are told apart by the label - `Delete` marks the folder you picked, `Trash` shows the folders a
-          // marking delete already took away and offers the restore nothing else in this app offers.
+          // CHANGED 2026-10-26 (docs/P5-PLAN.md item 22, your word "I want to add a checkbox for both the node panel and
+          // the note panel to show deleted item, and you can click on it and restore (also in the menu)"): this entry was
+          // `Trash` and opened a dialog for folders. It is `Restore` now and it acts on the picked folder, like every
+          // other entry of this group. Position is unchanged - last in the group - and so is the rule that the guard is
+          // NOT here: `src/features/trash/useTrashPanel.ts`'s `handleNodeRestore` answers nothing when the tree has
+          // nothing picked or the picked folder is not deleted, which is what the tick makes possible (a marked folder is
+          // in the tree only while the tick is on). The icon is `restore` - measured against
+          // `@quasar/extras/exports/material-icons/icons.json` (`matRestore`), which is the glyph list the
+          // `material-icons.css` ligature font is built from - so it is a name this application can actually draw, and
+          // it says the opposite of the `Delete` entry above in one word: `Delete` marks the folder you picked,
+          // `Restore` brings back the folder you picked while the tick shows it as deleted.
           // No shortcut, for the standing reason: the global key handler owns the Alt+... combinations.
-          label: 'Trash',
-          icon: 'delete',
-          command: () => handlers.nodeTrash(),
-          tooltip: 'Show the folders you deleted',
+          label: 'Restore',
+          icon: 'restore',
+          command: () => handlers.nodeRestore(),
+          tooltip: 'Bring back the folder you deleted',
         },
       ],
     },
@@ -156,15 +163,15 @@ export function menuGroups(handlers: MenuHandlers, sessionLogout: () => void): M
           tooltip: 'Read the saved versions of a note',
         },
         {
-          // NEW 2026-10-26, the note twin of the entry above and the other half of ruling (f): one dialog, two entries,
-          // one in each of the two groups this file keeps. Same lack of guard and the same measured reason for it. What
-          // this list shows is decided by the backend's query, not here: a note the delete marked, and a note that is
-          // whole and still active under a folder that is marked or gone (ruling (d)1), which is why the table says
-          // which of the two a row is.
-          label: 'Trash',
-          icon: 'delete',
-          command: () => handlers.noteTrash(),
-          tooltip: 'Show the notes you deleted',
+          // CHANGED 2026-10-26 by the same word: the `Note` group's twin, `Trash` -> `Restore`, same position, same
+          // handler-owner rule (`useTrashPanel.ts`'s `handleNoteRestore`, which answers nothing when the notes table has
+          // no picked row or the picked row is not a row the delete marked - a whole note that only the folder above it
+          // hides is NOT restored by this entry, for the measured reason item 21's live proof gives: restoring an already
+          // active note answers 200 with the row and nothing written).
+          label: 'Restore',
+          icon: 'restore',
+          command: () => handlers.noteRestore(),
+          tooltip: 'Bring back the note you deleted',
         },
       ],
     },

@@ -45,11 +45,12 @@ export interface MenuHandlers {
   /** Piece B, 2026-10-25: the folder menu entry. Its guard is not here - `src/features/history/useHistory.ts`'s
    *  `showFolderHistory` opens nothing when the tree has no folder picked. */
   nodeHistory: () => void;
-  /** 2026-10-26 (docs/P5-PLAN.md item 21, ruling (f)): the `Node` group's `Trash` entry. It is `nodeTrash` rather than a
-   *  `node`-selection action because a trash is not about the folder you picked - a marked folder is not in the tree at
-   *  all, so it can never be the selection. The guard the two `History` entries have is deliberately absent here, and
-   *  `src/features/trash/useTrash.ts` writes down the measured reason. */
-  nodeTrash: () => void;
+  /** 2026-10-26, changed by docs/P5-PLAN.md item 22 (your word "you can click on it and restore (also in the menu)").
+   *  This member was `nodeTrash`, the opener of the folder half of the trash dialog, and the dialog is gone. It is
+   *  `nodeRestore`: the `Node` group's entry that brings the PICKED folder back, guarded by
+   *  `src/features/trash/useTrashPanel.ts` (`handleNodeRestore` answers nothing when the tree has nothing picked or the
+   *  picked folder is not a marked one) exactly as `nodeHistory` above is guarded by `useHistory.ts`. */
+  nodeRestore: () => void;
   // Note
   newNote: () => void;
   renameNote: () => void;
@@ -59,9 +60,11 @@ export interface MenuHandlers {
   /** 2026-10-26: the `Note` group's `History` entry. It is `src/features/history/useHistory.ts`'s `handleHistory` -
    *  the same opener the `History` button under the notes table calls - so no new owner and no new guard here. */
   noteHistory: () => void;
-  /** 2026-10-26: the `Note` group's twin of that entry, and the same owner behind it (`src/features/trash/useTrash.ts`,
-   *  through `src/features/browse/useBrowseComposition.ts`). Two entries, one dialog: ruling (b)4 of item 21. */
-  noteTrash: () => void;
+  /** 2026-10-26, the same change in the `Note` group: `noteTrash` -> `noteRestore`, the same owner behind it
+   *  (`useTrashPanel.ts`'s `handleNoteRestore`, through `src/features/browse/useBrowseComposition.ts` and the row half
+   *  `src/features/browse/useBrowseRowWiring.ts` hands it from). Guarded the same way: no picked row, or a picked row
+   *  that is not a row the delete marked, answers nothing at all. */
+  noteRestore: () => void;
   // Edit (stubs that only log to the console today - unchanged by P4)
   cutNote: () => void;
   copyNote: () => void;

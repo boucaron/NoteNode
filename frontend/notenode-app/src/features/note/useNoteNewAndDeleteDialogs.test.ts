@@ -5,7 +5,9 @@ import { ref } from 'vue';
 import { useNoteNewAndDeleteDialogs, type NoteNewAndDeleteDeps } from './useNoteNewAndDeleteDialogs';
 import type { NoteEditorPort } from './noteEditorPort';
 import { useNotesStore } from '../../stores/notesStore';
+import { useTrashStore } from '../../stores/trashStore';
 import { useTreeStore } from '../../stores/treeStore';
+import { noteStateLabel } from '../trash/trashLabels';
 import type { Note } from '../../models/Note';
 import type { NoteNode } from '../../models/NoteNode';
 
@@ -35,6 +37,15 @@ import type { NoteNode } from '../../models/NoteNode';
  * The rung (gotcha **G46**): a unit test that composes the real stores and the real expressions. The request
  * itself is proven by `src/api/client.test.ts`, which composes the three new `NoteService` URIs; `vi.mock`
  * stands in for it here so this file never pulls axios into a test outside `src/api` (gotcha **G36**).
+ *
+ * **2026-10-27, WHAT THE DELETE HALF NOW PINS: the two answers a marking-delete gets from the notes tick.**
+ * `confirmDeleteNote` had one - `notesStore.removeRow` - and it is right only for an unticked table; while
+ * `src/components/NotesPanel.vue`'s "Show deleted" is on, that node's soft deleted rows ARE the table, so splicing hid
+ * the row the delete had just marked (your word: "if 'Show deleted' is selected and you delete a note or a node, it is
+ * not shown while it should be shown"). The harness can now raise that tick through its owner,
+ * `src/stores/trashStore.ts`, and the new `it`s under "the Delete note dialog" hold both sides plus the fact that the
+ * request is the same on both. Every existing `it` still walks the shipped side: `makeHarness` writes the tick off
+ * unless `showDeletedNotes` names it, through the store's own action.
  */
 
 /* ------------------------------------------------------------------ *
@@ -137,6 +148,8 @@ interface Harness {
   editor: EditorSpy;
   treeStore: ReturnType<typeof useTreeStore>;
   notesStore: ReturnType<typeof useNotesStore>;
+  /** The notes tick's one owner, handed back so a test can read the flag the handler read instead of assuming it. */
+  trash: ReturnType<typeof useTrashStore>;
   networkErrors: string[];
   alerts: string[];
   /** Drain the `.then/.catch` chain the moved handlers build but do not return: `confirmNewNote` is NOT
@@ -147,9 +160,16 @@ interface Harness {
   settle: () => Promise<void>;
 }
 
-const makeHarness = (options: { selectNode?: string | null; rows?: Note[]; currentNote?: Note } = {}): Harness => {
+const makeHarness = (
+  options: { selectNode?: string | null; rows?: Note[]; currentNote?: Note; showDeletedNotes?: boolean } = {},
+): Harness => {
   const treeStore = useTreeStore();
   const notesStore = useNotesStore();
+  const trash = useTrashStore();
+
+  // Raised through the store that owns it (`NotesPanel.vue`'s own write path), and written on EVERY harness - the off
+  // spelling is an action too - because two harnesses of one test share one pinia and one trash store.
+  trash.setShowDeletedNotes(options.showDeletedNotes === true);
 
   treeStore.loadTree(nodeRecords());
 
@@ -184,6 +204,7 @@ const makeHarness = (options: { selectNode?: string | null; rows?: Note[]; curre
     editor,
     treeStore,
     notesStore,
+    trash,
     networkErrors,
     alerts: alertsRecorded,
     settle: () => new Promise((resolve) => setTimeout(resolve, 0)),
@@ -373,6 +394,91 @@ describe('the Delete note dialog', () => {
     await h.settle();
 
     expect(warn).toHaveBeenCalledWith('Note not found in local list');
+    expect(h.editor.written).toEqual(['']);
+    expect(h.editor.port.currentNote.value).toBe(null);
+  });
+
+  /** NEW 2026-10-27, your word: "if 'Show deleted' is selected and you delete a note or a node, it is not shown while
+   *  it should be shown". THE OTHER ANSWER, for a ticked table: while `NotesPanel.vue`'s tick is on, the selected
+   *  folder's soft deleted rows ARE the table (`noteRows()` in `../trash/useTrashPanel.ts` joins the node's live rows
+   *  with its soft deleted ones), so the splice above hid the row the delete had just marked. The row keeps its place
+   *  and gains the one flag the backend wrote, through the same in-place `patchRow` the save and rename paths use. */
+  it('with the notes tick on it MARKS the row and keeps it in the table, marked soft deleted', async () => {
+    const h = makeHarness({ showDeletedNotes: true });
+
+    await h.dialogs.confirmDeleteNote();
+    await h.settle();
+
+    expect(noteServiceMock.deleteNote).toHaveBeenCalledWith('n-1');
+    expect(h.notesStore.rows.map((row) => row.id)).toEqual(['n-1', 'n-2']);
+
+    const marked = h.notesStore.findRow('n-1')!;
+
+    expect(marked.active).toBe(false);
+    // the word `NotesPanel.vue` prints - and `noteRowClass` draws its strike - off the very flag this handler wrote
+    expect(noteStateLabel(marked)).toBe('Deleted');
+    // the editor is cleared exactly as on the shipped path: the row is on screen, its text is not being edited
+    expect(h.editor.written).toEqual(['']);
+    expect(h.editor.port.currentNote.value).toBe(null);
+    expect(h.dialogs.deleteNoteDialogVisible.value).toBe(false);
+  });
+
+  /** Why the row is not merely VISIBLE but reachable: the table's selection keeps the row object it was holding, and
+   *  `patchRow` mutates the object the array and the selection share. That is the state
+   *  `../trash/useTrashPanel.ts`'s `handleNoteRestore` guard reads - a soft deleted row picked out of `selected` - so
+   *  deleting a note and bringing it back is two menu clicks, not a reload and a hunt. */
+  it('the marked row stays inside the table selection, which is what the Restore entry reads', async () => {
+    const h = makeHarness({ showDeletedNotes: true });
+
+    h.notesStore.selectRow(h.notesStore.findRow('n-1')!);
+    await h.dialogs.confirmDeleteNote();
+    await h.settle();
+
+    expect(h.notesStore.selected.map((row) => row.id)).toEqual(['n-1']);
+    expect(h.notesStore.selected[0]).toBe(h.notesStore.findRow('n-1'));
+    expect(h.notesStore.selected[0]!.active).toBe(false);
+  });
+
+  /** THE TICK IS THE ONLY DIFFERENCE: one `DELETE /notes/{id}` whichever way the checkbox sits, two table answers.
+   *  Walked on ONE harness, in the order the page walks it - tick on, delete, tick off, the table re-loaded the way
+   *  the watcher in `src/features/browse/useBrowseTreeWiring.ts` re-loads it - because the re-read hands the table
+   *  FRESH row objects for the same ids while the editor has been cleared, and that is the state a real tick lands
+   *  the page in. */
+  it('the request is identical on both sides of the tick, and only the table answer differs', async () => {
+    const h = makeHarness({ showDeletedNotes: true });
+
+    await h.dialogs.confirmDeleteNote();
+    await h.settle();
+
+    expect(h.trash.showDeletedNotes).toBe(true);
+    expect(h.notesStore.findRow('n-1')!.active).toBe(false);
+
+    h.trash.setShowDeletedNotes(false);
+    h.notesStore.applyLoadedNotes([note('n-1'), note('n-2')]);
+    // the row path opens a row afresh - `editor.currentNote` is what `confirmDeleteNote` acts on, and its own tail
+    // cleared it on the first leg
+    h.editor.port.loadRowContent(h.notesStore.findRow('n-1')!);
+
+    await h.dialogs.confirmDeleteNote();
+    await h.settle();
+
+    expect(noteServiceMock.deleteNote).toHaveBeenCalledTimes(2);
+    expect(h.notesStore.rows.map((row) => row.id)).toEqual(['n-2']);
+  });
+
+  /** The ticked side of the shipped "not found in the local list" answer: a row this table never held is not invented
+   *  here either - the handler patches a row it has or says it has nothing to patch, and the table keeps exactly the
+   *  rows it had. */
+  it('with the tick on and the row not in the local list it warns, and adds no row of its own', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const h = makeHarness({ rows: [note('other')], showDeletedNotes: true });
+
+    await h.dialogs.confirmDeleteNote();
+    await h.settle();
+
+    expect(noteServiceMock.deleteNote).toHaveBeenCalledWith('n-1');
+    expect(warn).toHaveBeenCalledWith('Note not found in local list');
+    expect(h.notesStore.rows.map((row) => row.id)).toEqual(['other']);
     expect(h.editor.written).toEqual(['']);
     expect(h.editor.port.currentNote.value).toBe(null);
   });
