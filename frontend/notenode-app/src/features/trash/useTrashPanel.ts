@@ -30,8 +30,7 @@ import { folderRowIsDeleted, noteRowIsDeleted } from './deletedSelection';
  * note or the node is not deleted, if active = false it is soft deleted and that's it". The flag is the row's own state
  * and the only thing this file reads about a row. It replaces item 21's ruling (d)1, so `Under a deleted folder` left
  * `./trashLabels.ts`, and since 2026-10-27 the backend agrees: `NoteRepository.findTrashNotes` reads
- * `WHERE n.active = FALSE`, so `GET /notes/inactive` answers soft deleted rows only. The flag test this file runs on
- * what an answer holds is a check on its shape, not the thing that discards a live row (open item 19).
+ * `WHERE n.active = FALSE`, so `GET /notes/inactive` answers soft deleted rows only.
  *
  * WHAT DELETING A FOLDER DOES TO ITS NOTES, measured not assumed: marking a folder marks NOTHING ELSE
  * (`NoteNodeService.deleteNodeById` keeps the row's identifier, name and parent), so a note under a marked folder keeps
@@ -95,11 +94,13 @@ export function useTrashPanel(deps: TrashPanelDeps) {
 
   /** THE NOTES TABLE'S ROWS: the node's own live rows as the tree/notes join has always answered them, plus - only
    *  while the notes tick is on - that SAME node's soft deleted rows (your word 2026-10-27: "you retrieve all and you
-   *  just show or hide", and the row's own flag decides, not the folder above it). `GET /notes/inactive` answers the
-   *  whole application's trash, so what is kept from it is a flag test and a `parentNotenodeId` test, both on fields
-   *  every note body already carries. `getNotesByParent` answers active rows and this half inactive ones, so the two
-   *  halves cannot overlap. The cost of scoping per node, said plainly: a soft deleted note whose folder is out of the
-   *  tree is reachable from no selection, while the tree shows every soft deleted folder. */
+   *  just show or hide", and the row's own flag decides, not the folder above it). Narrowing that whole-application
+   *  answer to this node is ONE test, on `parentNotenodeId`: ASK 19 (2026-10-28, your word) took the flag term out of
+   *  the filter, because the query behind `GET /notes/inactive` reads `WHERE n.active = FALSE` since 2026-10-27 and a
+   *  whole row is therefore a row this address cannot answer - nothing was left for a second term to throw away. The
+   *  two halves still cannot overlap: `getNotesByParent` answers active rows, this half inactive ones. The cost of
+   *  scoping per node, said plainly: a soft deleted note whose folder is out of the tree is reachable from no
+   *  selection, while the tree shows every soft deleted folder. */
   const noteRows = async (key: string | null): Promise<Note[]> => {
     if (key === null) {
       return [];
@@ -107,7 +108,7 @@ export function useTrashPanel(deps: TrashPanelDeps) {
 
     const own = await NoteService.getNotesByParent(key);
     const trashRows = await NoteService.listTrashNotes();
-    const marked = trashRows.filter((row) => !row.active && row.parentNotenodeId === key);
+    const marked = trashRows.filter((row) => row.parentNotenodeId === key);
 
     return trash.showDeletedNotes ? [...own, ...marked] : own;
   };

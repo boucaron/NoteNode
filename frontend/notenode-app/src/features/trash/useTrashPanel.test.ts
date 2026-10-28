@@ -165,10 +165,9 @@ const markedNoteOfAnotherNode = (): Note => ({
 });
 
 /** A note that is WHOLE (`active: true`) under a folder that is marked. Item 21's ruling (d)1 put this row in the
- *  trash and labelled it; the ruling of 2026-10-27 says it is not deleted. No live answer contains it any more - the
- *  query behind `GET /notes/inactive` reads `WHERE n.active = FALSE` since 2026-10-27, so that address would not
- *  return this row. It stays a MOCK for that reason: it proves the panel's own flag test keeps such a row out of the
- *  table even if an answer ever carried one. */
+ *  trash and labelled it; the ruling of 2026-10-27 says it is not deleted. No answer this application makes contains
+ *  it - the query behind `GET /notes/inactive` reads `WHERE n.active = FALSE` since 2026-10-27 - so it is asked here
+ *  directly, by the label test in Rung F, and it is NOT part of the mocked trash answer below. */
 const wholeNoteUnderAMarkedFolder = (): Note => ({
   id: 'note-4',
   title: 'Whole, and hidden by a marked folder',
@@ -266,15 +265,19 @@ beforeEach(() => {
   panelMocks.restoreNote.mockReset();
   panelMocks.listActiveNodes.mockResolvedValue(activeFolders());
   panelMocks.listTrashNodes.mockResolvedValue(markedFolders());
-  // The parent test in the panel is `row.parentNotenodeId === key`, so the mock answers per parent: `node-1` has a
-  // live row, `node-2` (the marked folder) has none of its own, and no other key is ever asked for.
+  // The one test left in the panel is `row.parentNotenodeId === key` (ask 19, 2026-10-28), so the mock answers per
+  // parent: `node-1` has a live row, `node-2` (the marked folder) has no live row of its own, and no other key is
+  // ever asked for.
   panelMocks.getNotesByParent.mockImplementation((key: string) =>
     Promise.resolve(key === 'node-1' ? [liveNote()] : []),
   );
+  // THE TRASH ANSWER IS MOCKED THE WAY THE SHIPPED QUERY ANSWERS IT - `WHERE n.active = FALSE`, so every row here is
+  // one the delete marked: the node on screen's own (`note-2`), another folder's (`note-3`, the narrowing's proof),
+  // one hanging under the marked folder itself (`note-6`) and one with no folder at all (`note-5`).
   panelMocks.listTrashNotes.mockResolvedValue([
     markedNote(),
     markedNoteOfAnotherNode(),
-    wholeNoteUnderAMarkedFolder(),
+    markedNote({ id: 'note-6', title: 'Marked, under the marked folder', parentNotenodeId: 'node-2' }),
     parentlessMarkedNote(),
   ]);
   panelMocks.restoreNode.mockResolvedValue(markedFolders()[0]!);
@@ -391,11 +394,14 @@ describe("the notes table's rows (your word: 'I should see also the existing ent
     const rows = await h.panel.noteRows('node-1');
 
     expect(rows.map((row) => row.id)).toEqual(['note-1', 'note-2']);
-    // `note-3` is soft deleted but hangs under another folder: narrowing is a parent test, not a flag test alone.
+    // `note-3` is soft deleted but hangs under another folder: the parent test is now the whole of the narrowing.
     expect(rows.map((row) => row.id)).not.toContain('note-3');
-    // `note-4` is hidden by a marked folder but its OWN flag says alive: on the 2026-10-27 ruling it is not deleted,
-    // and the panel keeps it out of a table it could otherwise have taken from the trash answer.
+    // `note-4` was the whole note hidden by a marked folder. No answer carries it (the query marks rows only) and it
+    // is not a row of `node-1` either, so it belongs to this table in no way at all.
     expect(rows.map((row) => row.id)).not.toContain('note-4');
+    // `note-6` is marked but belongs to `node-2`: it is the other direction of the same test, and it is dropped here
+    // for the same reason `note-3` is.
+    expect(rows.map((row) => row.id)).not.toContain('note-6');
     // ...and a note with no folder of its own is no kind of trash either.
     expect(rows.map((row) => row.id)).not.toContain('note-5');
   });
@@ -413,15 +419,15 @@ describe("the notes table's rows (your word: 'I should see also the existing ent
     expect(rows.filter((row) => !row.active).map((row) => row.id)).toEqual(['note-2']);
   });
 
-  it('the flag decides, not the folder above: the same row on a ticked and an unticked table', async () => {
+  it('the tick decides, not the folder above: a marked row of the marked folder appears only when the tick is on', async () => {
     const unticked = makeHarness();
     const ticked = makeHarness();
     ticked.trashStore.setShowDeletedNotes(true);
 
     expect((await unticked.panel.noteRows('node-2')).map((row) => row.id)).toEqual([]);
-    // `node-2` is the marked folder itself: ticked, its own soft deleted rows are what comes back - and a note under
-    // it that is still whole is NOT one of them.
-    expect((await ticked.panel.noteRows('node-2')).map((row) => row.id)).toEqual([]);
+    // `node-2` IS the marked folder. It has no live row in the mock, so ticked, the only thing that can come back is
+    // `note-6` - a row the delete marked, hanging under it - and that is what the parent test keeps for it.
+    expect((await ticked.panel.noteRows('node-2')).map((row) => row.id)).toEqual(['note-6']);
   });
 
   it('every notes load asks both note addresses, whatever the tick says', async () => {
@@ -764,7 +770,7 @@ describe('the two labels (your word: "active = false it is soft deleted and that
  * ------------------------------------------------------------------ */
 
 describe('the two files as source text, re-pointed (G48: counted with split, never new RegExp)', () => {
-  it('both are inside the 250-line non-test budget, MEASURED (243 / 33)', () => {
+  it('both are inside the 250-line non-test budget, MEASURED (244 / 33)', () => {
     /* RE-POINTED from the four numbers this file used to carry (71 / 205 / 139 / 183 - the opening half, the panel,
        the column builders and the dialog), three of which name files that no longer exist. The panel grew from 205
        to 241 lines by taking over what the dialog and `useTrash.ts` used to own (the two feeds, the two
@@ -775,10 +781,12 @@ describe('the two files as source text, re-pointed (G48: counted with split, nev
        grey-outs), which turned a three-line body into one. RE-POINTED A THIRD TIME 2026-10-28, ask 18: 240 -> 243,
        three lines of COMMENT and nothing else - the header sentence about this query and the sentence about where a
        refused restore reaches the user were re-pointed to what ships now (marked rows only; a dialog, not a caption
-       line). The measurement moved because the file moved, not because anything this file does moved. */
-    expect(lineCount(panelSource)).toBe(243);
+       line). RE-POINTED A FOURTH TIME on the same evening, ask 19: 243 -> 244, one line, and this one is a real change
+       - the filter `!row.active && row.parentNotenodeId === key` became `row.parentNotenodeId === key`, the flag term
+       going because the query cannot answer a row it would have thrown away. */
+    expect(lineCount(panelSource)).toBe(244);
     expect(lineCount(labelsSource)).toBe(33);
-    expect(250 - lineCount(panelSource)).toBe(7);
+    expect(250 - lineCount(panelSource)).toBe(6);
   });
 
   it('no file of this feature imports axios or the shared client: every request goes through the two endpoint modules', () => {

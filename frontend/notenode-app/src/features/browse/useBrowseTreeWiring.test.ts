@@ -477,7 +477,10 @@ describe('the two ticks and the soft deleted rows (item 22, your word 2026-10-27
     noteServiceMock.listTrashNotes.mockResolvedValue([
       markedRow('note-marked', 'root-1'), // the node on screen: kept
       markedRow('note-other', 'child-1'), // another node's trash: dropped
-      noteRow('note-whole', 'root-1'), // active under a marked folder, which is not a deletion since 2026-10-27
+      // ASK 19 (2026-10-28, your word) took the panel's `!row.active` term out, so this answer is mocked as the
+      // shipped query answers it - `NoteRepository.findTrashNotes` reads `WHERE n.active = FALSE`, and a whole note
+      // hidden by a marked folder is a row `GET /notes/inactive` cannot send. It used to be mocked here, to be
+      // thrown away by that term.
     ]);
     trash.setShowDeletedNotes(true);
     await settled();
