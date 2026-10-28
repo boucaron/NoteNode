@@ -9,144 +9,154 @@ This file is meant to be read on its own: the commands are inside it, the number
 here is explained here.
 
 **Where we are.** This phase fixes how the app stores data and how it answers requests. Fourteen pieces of work were
-planned, and a fifteenth was added later on your own instruction. Five are closed and are not described here because
-the branch history holds them: the dates shown in the note tables, the note-title checks, the upload size and
-file-type limits, protecting the top of the folder tree (added out of order, on your own instruction), and the one
-standard answer for every error, which you closed on 2026-10-25. The sixth is the history chain piece - its history
-trigger fix and its create-identifier refusal - which you closed on your word of 2026-10-25; its folder-history read
-side is a separate piece whose server half and browser half are both committed and tested (2026-10-25) and which waits
-only for your browser reading of the folder-history dialog and your closing word. Nine have not started. The recycle bin
-piece is committed (`142c9b3`, 2026-10-26) at both ends - two new list addresses with their live proof, and a browser
-half - and your word of the same day reshapes that browser half: no trash dialog, a checkbox in each of the two panels,
-deleted rows restored by clicking them and from the menu. Item 21 holds every number of the committed shape and every
-part of the new instruction. **THAT LAST SENTENCE IS NOW TWO STEPS BEHIND, and it is corrected at this close
-(2026-10-27): the reshape is no longer an instruction, it is committed at `4129d3f` ("the trash dialog is gone and each
-panel gets its own Restore button: 700 tests, 133 backend, the buttons read live in both hosts"), and a correctness
-round ran across the backend, the browser and the database on 2026-10-27 and closed six asks. Item 22 holds the reshape
-and the numbers as they were measured on 2026-10-26/27; item 23 holds the correctness round; section 0 is the current
-resume point.**
+planned and a fifteenth was added on your own instruction. The pieces that are closed and tested are not described
+here, because the branch history holds them: the dates in the note tables, the note-title checks, the upload size and
+file-type limits, protecting the top of the folder tree, the one standard answer for every error, the history chain
+piece, the folder-history read side, the logout button, the sign-in piece, and the recycle bin at both ends. What is
+left is written in section 0, ask by ask, and every item of it waits for your word.
+
+**What ran on 2026-10-28.** The recycle bin's browser half was reshaped and then corrected for colour. The trash dialog
+went out and each panel got its own `Restore` button (`4129d3f`). A row that is already deleted cannot be deleted again:
+eight menu entries go dark, the keyboard shortcut refuses, and the "is this row deleted" flag has one owner (`d35209d`).
+The two panel `Restore` buttons then came out - the menu entries are enough - the two "show deleted" checkboxes moved
+beside their `History` button, and a selected folder in the tree got colours you could bear (`1732eaf`). Then, at this
+close, the tree's selection was re-done against the framework's real structure and given the notes list's own highlight
+(`fb5e8f8`). Four commits, one evening.
+
+**THE WORKING TREE.** `git status --porcelain` = **1 path: this document**, which is the pattern section 7 names: a
+document describing a dirty tree dirties it. Everything else this round touched is committed. **12 tags**,
+`git remote -v` = **0 lines**, nothing pushed because there is nowhere to push. `logs/` and `dist/` are git-ignored.
+
 The section numbers keep a gap: the section that held the error-format work is removed now that the work is closed, so
 the sections run 0, 2, 3, 4, 5, 6, 7.
 
-**THE WORKING TREE IS NOT CLEAN, and the sentence that used to stand here - "CLEAN as of this close ... this document
-is the only thing left dirty in it" - is false from 2026-10-26 onward and is replaced rather than corrected in place.**
-Read at the 2026-10-27 close **before this retype**: `git status --porcelain` = **20 modified + 5 untracked paths**.
-**As of this retype it is 21 modified + 5 untracked = 26 paths**, this document being the path that joined - the same
-pattern section 7 names: a document describing a dirty tree dirties it. HEAD **`4129d3f`**, **12 tags**, no remote,
-**nothing pushed**. The commits this phase holds on top
-of each other are `58f9037` (the frontend work of 2026-10-25/26), `ddd1498` (this document re-pointed), `142c9b3` (the
-recycle bin's first shape), `deae4c8` (this document again) and **`4129d3f`** (the reshape: the trash dialog gone, one
-`Restore` button in each panel). What still waits is your word, never a line of code - section 0 lists it ask by ask.
+## 0. If a session stopped here - resume point (retyped 2026-10-28 22:5x local, at the close of the colour round: four
+asks closed, one dead style rule found and fixed, your own live round closed the two oldest open readings, and the tree
+clean apart from this document)
 
-## 0. If a session stopped here - resume point (rewritten 2026-10-27 23:5x local, at the close of the correctness
-round: six asks closed, two SQL files applied by your hand, one purge run, the working tree 21 + 5 and uncommitted)
+**Branch `p5/data-api-correctness`, HEAD `fb5e8f8`** - "the selected tree node borrows the notes table's highlight: the
+wash selector is fixed so it paints at last, the blue bar on the left is out, and the day label is the app's own
+primary" - sitting on `1732eaf`, `d35209d` and `4129d3f`. **One dirty path: this document.** No commit beyond the four
+named, no tag, no push, no install, no restart, no `./mvnw clean`, no `setup/sql` apply, no scratch row, and no database
+write of any kind by this work - then or since.
 
-**Branch `p5/data-api-correctness`, HEAD `4129d3f`, on top of `deae4c8`. 21 modified + 5 untracked paths (20 before
-this document was retyped). No commit,
-no tag, no push, no install, no restart, no `./mvnw clean`, and no scratch row made by any of this work.** The five
-untracked paths are `backend/.../service/RestoreOutcome.java`, `frontend/.../features/editor/noteReadOnly.ts`,
-`frontend/.../features/editor/noteReadOnly.test.ts`, `setup/sql/p5_15_historyCarriesItsRowsOwnActive.SQL` and
-`setup/sql/p5_16_purgeOrphanedHistory.SQL`. Every number below was either re-taken at this close off this tree or is
-named by an evidence file, and the ones NOT re-taken at this close say so - re-running a suite is a word away, and
-nothing those suites cover has changed since they last ran.
+**RE-READ THE CLOCK AND THE PROCESS IDS; DO NOT CARRY ONE.** This file's last retype was stamped 2026-10-27 23:5x and
+the next act happened at 2026-10-28 19:13 - about twenty hours later, with no sleep and no scheduler involved. The clock
+jumps. The numbers below were taken at **2026-10-28 22:45**.
 
-**THE STACK, read at the fourth restart (2026-10-28 19:13), not carried over - and note the clock jumped about 20 hours
-between this document's retype and this restart, so re-read the clock and the pids rather than trusting either here.**
-postgres pid 7460 (:5432), minio 3916 (:9000), keycloak 30996
-(:8081), **backend 13408** (:8085, started 19:13:42, `Started CoreApplication in 4.14 seconds`, 0 `ERROR` lines after
-that mark; its maven launcher is 25276, and the pair it replaced was 30480 + 20632), **vite 14580** (:5173, answers 200
-- the pids earlier items name, 24088 and then 14480, are gone),
-Firefox 2472 holding the only 127.0.0.1:9223 listener, window `4,4,1300,1052` (1296 x 1048), never driven by this work.
-`logs/backend.log` 2514 lines, git-ignored like all of `logs/`. Your browser sign-in died with the old backend, so the
-next session starts by logging in again at http://localhost:5173.
+**THE STACK, read at this close with `netstat` plus a process-name check of each pid.** Backend **13408** `java` on
+:8085 (started 19:13:38, `Started CoreApplication in 4.14 seconds`), its Maven launcher **25276** `java`, which has no
+port of its own (the pair it replaced was 30480 + 20632). **Vite is `11608` `node` on :5173, started 21:53:46 - the pid
+this document used to name, 14580, is gone** - and nothing was restarted by this work to make that true: only the owner
+of the socket was read. Keycloak **30996** `java` :8081, postgres **7460** :5432, minio **3916** :9000, Firefox **2472**
+holding the only 127.0.0.1:9223 listener and never driven by this work. A `python` process **22484** holds
+127.0.0.1:8080; it is not part of this stack and is not touched. If your sign-in died with an older backend, the next
+session starts by logging in again at http://localhost:5173.
 
-**THE FRONTEND AND THE BACKEND AS THEY STAND.** `npm test` **712 tests over 35 files**, exit 0, and the five checks each
-exit 0 - **not re-run at this close**: those numbers come from `C:/msys64/tmp/p28_c19_…` through `p28_c23_build.txt`
-(`p28_c22_test.txt` = 712 / 35), re-taken 2026-10-27 after the last frontend file changed. The test count travelled 670
-(the `142c9b3` baseline) -> 695 (the reshape) -> 701 -> **712**. Backend `./mvnw -o test` = **135 tests, exit 0**, no
-`clean` - from `C:/msys64/tmp/p28_c18_backend.txt`, up from 133 with the two `204` tests. Re-taken FRESH at this close:
-`find dist -type f | sort | xargs sha256sum | sha256sum` in `frontend/notenode-app` =
-**`4ee6eebc813ad6cfede77447a685a0492491a271d1c92e500beb91a8ccb25eea`** over 7 files; `sha256sum -c
-C:/msys64/tmp/p28_dist_list3.txt` in that folder = **7 x OK**; `find src -name '*.test.ts' | wc -l` = **35**; the swept
-non-test set = **84** (was 83: `noteReadOnly.ts` joined); and the over-250 non-test sweep now reads `useSearch.ts`
-**321**, `useLayoutPanels.ts` **266**, **`useMarkdownEditor.ts` 266 - 16 lines over the 250 budget with nothing shed to
-pay for it** (ask 17, open), while `useBrowseComposition.ts` is back to **249** - so the **257** items 21 and 22 name as
-"LEFT TO DO 1" is paid off. Line numbers re-taken here: `TreePanel.vue` **190**, `NotesPanel.vue` **224**,
-`DesktopLayout.vue` **223**, `MobileLayout.vue` **197**, `views/BrowseView.vue` **182**, `useBrowseComposition.ts`
-**249**, `useBrowseTreeWiring.ts` 249, `useTrashPanel.ts` 241, `api/endpoints/noteService.ts` **165**,
-`nodeService.ts` 106, `treeStore.ts` 181, `treeOps.ts` 241, `rootRules.ts` 50, `useMenu.ts` 95, `menuGroups.ts` 185,
-`useNoteNewAndDeleteDialogs.ts` 242, `useNodeRenameAndDeleteDialogs.ts` 238, `useMarkdownEditor.ts` **266**,
-`noteReadOnly.ts` **91** (new), `vditorConfig.ts` 249.
+**THE FRONTEND, all of it re-taken at 22:36, after the last file changed.** `npm run typecheck`, `npm run lint`,
+`npm run format:check`, `npm test` and `npm run build` each answer **exit 0**, read directly with no pipe, from
+`frontend/notenode-app`, into `C:/msys64/tmp/p39_c1_typecheck.txt`, `p39_c2_lint.txt`, `p39_c3_format.txt`,
+`p39_c5_test.txt` and `p39_c6_build.txt`. The suite is **747 tests over 37 files**;
+`find src -name '*.test.ts' | wc -l` = **37**; the non-test set is **63 `.ts` files plus 29 `.vue` files = 92**. The
+build hash, taken from `frontend/notenode-app` only (`find dist -type f | sort | xargs sha256sum | sha256sum`), is
+**`cfbcf55963a594c252c962e23488c304c633a0e7763bd51bc3903a034b19d487`** (`p39_build_hash.txt`), and the asset list
+`p39_dist_list.txt`, written and read back with `sha256sum -c` in that same folder, is **7 files, 7 x OK, exit 0** - the
+two that rebuilt are `index-CnHb_1ZM.js` and `index-DOr6K6Cf.css`. The over-250-line non-test sweep reads
+`useSearch.ts` **321**, `useLayoutPanels.ts` **266** and `useMarkdownEditor.ts` **266** - that last one 16 lines over the
+250-line budget with nothing shed to pay for it, which is open item 17 below. `App.vue` is **228**. Sizes of the files
+this round touched: `TreePanel.vue` 190, `NotesPanel.vue` 234, `DesktopLayout.vue` 207, `MobileLayout.vue` 184,
+`views/BrowseView.vue` 176, `useBrowseComposition.ts` 249, `useTrashPanel.ts` 240, `BrowseOtherDialogs.vue` 128,
+`RestoreRefusalDialog.vue` 101, `api/endpoints/noteService.ts` 165.
 
-**THE DATABASE, read-only all session; this work has never written a row of it.** `note` **11 rows / 1 marked**
-(`to be delete` `aaa7d0bf-…`), `notenode` **7 / 1 marked** (`deletedchild` `547107a4-…`), history now **61 note rows +
-20 folder rows = 81**, every one still reading `active = true`, **0** reading false. Two SQL fixes went in, **both by
-your hand**. (1) `setup/sql/p5_15_historyCarriesItsRowsOwnActive.SQL`: each of the six history trigger bodies now
-carries the subject row's OWN `active` flag (`NEW.active` in the four insert/update bodies, `OLD.active` in the two
-delete bodies), so a history row finally describes the row it was written from - Finding 4 - and it rewrites no stored
-row. `setup/sql/createSchema.SQL` was re-pointed in the same pass (673 -> **685** lines) so a brand-new database does
-not start with the defect. The check is three-way and byte-for-byte: the six bodies the database runs, the six in
-`p5_15` and the six in `createSchema.SQL` hash identically, at **714 / 714 / 885 / 692 / 692 / 692** bytes, where
-before the apply all six read 694 / 694 / 865 / 672 / 672 / 672 - each body gained exactly 20. (2)
-`setup/sql/p5_16_purgeOrphanedHistory.SQL`, 226 lines: **36 history rows removed** - the 17 naming the five `p24-…`
-scratch folders, plus the whole 12-row `deletedchild` chain and the whole 7-row `to be delete` chain, taken WHOLE
-because `version_id` is a **FOREIGN KEY with NO ACTION** (`fk_version` on both history tables): a chain goes whole or it
-stays, and the tail of a chain is pinned by the row before it. 49 -> 20 folder rows, 68 -> 61 note rows, **0** dangling
-links, `note` and `notenode` untouched, no trigger, index, table or constraint touched. Item 23 carries both files and
-their readings.
+**THE BACKEND STANDS UNRUN AND SAYS SO.** `./mvnw -o test` = **135 tests, exit 0**, read from
+`C:/msys64/tmp/p28_c18_backend.txt`, taken 2026-10-27 23:03. It was not re-run and the reason is measured rather than
+assumed: `find backend/src -newermt "2026-10-27 23:04"` answers **no file**. Nothing that suite covers has changed.
 
-**WHAT THE CORRECTNESS ROUND CLOSED - six asks, each on its own word.** (5) `NoteRepository.findTrashNotes` answers
-`active = FALSE` rows only: the half that also answered a live note under a marked or missing folder is gone, and on
-today's data the old query and the new one each answered 1 row, so no shipped answer changed. (6) **A note the delete
-marked opens READ-ONLY**: `src/features/editor/noteReadOnly.ts` (91 lines) is a switch over the `vditor` instance
-(`applyFor` / `rebuilt` / `isOn`) so no fourth `vditor` import site is created; `disabled()` / `enable()` are `vditor`
-3.11.3's own pair; the two insert paths refuse while the switch is on (its `insertValue` writes through a DOM `Range`,
-which `contenteditable="false"` does not stop); and `handleSaveNote` refuses before any payload or request - which
-covers the toolbar `save` button **and** `Alt+W` / `Cmd+W`, the same function. Proven live by your own Firefox reading.
-(7) The two 409 sentences now say **"is deleted or missing"** - `NoteService.java:301` and `NoteNodeService.java:232` -
-which names the two branches the code really checks. (8) **A restore of a row that is already active answers 204 with
-no body**: `RestoreOutcome` (40 lines) carries `row` + `written` out of the service so no controller re-reads the row
-and no second account of the rule exists, both controllers branch on `!outcome.written()`, and the two services answer
-`alreadyActive(…)` on the early return. **No class has been read answering a 204 live yet** - that needs an
-authenticated write verb. (9) Finding 4 fixed forward and applied as above; **its behaviour proof is still owed**: no
-mark or restore has run since, so not one of the 81 history rows reads `false` yet. (10) the purge, as above.
+**THE DATABASE, read-only all session through `C:/msys64/tmp/p24_psql.sh`; this work has never written one row of it.**
+With the two protected rows excluded from every aggregate - node `c0b38e2c-b7fb-49f9-a55d-68e876a00d2a` ("NoteNode
+Documentation") and note `dba2c8c7-367e-4f2e-89e0-5cadc7988825` ("Quick Tutorial") - the counts are: `note` **11 rows
+raw / 10 aggregate / 1 marked inactive** (`aaa7d0bf-…`, "to be delete") and `notenode` **7 / 6 / 1** (`547107a4-…`,
+"deletedchild"). History is now **63 note rows plus 24 folder rows = 87**, and **3 of them read `active = false`** - one
+note row and two folder rows. All six of today's rows were written by **your own hand, in your own browser, between
+22:43:27 and 22:44:24 this evening**, and they are the first rows in either history table that have ever read false. The
+newest history stamp is **2026-10-28 22:44:24.887887**; before your round, nothing in either table had been written since
+2026-10-26 21:45:41. `note` and `notenode` themselves came back to the shape they had: one marked note, one marked
+folder. The two rows this work may never restore - `deletedchild` `547107a4-…` and `to be delete` `aaa7d0bf-…` - are the
+two your round exercised, and both are still marked.
 
-**STILL OPEN, one word at a time, in this order.** **27 IS THE NEXT SESSION'S JOB, given by your word on 2026-10-28:**
-when a restore is refused because the note's folder is itself deleted - a deleted note inside a deleted folder, restored
-from the **Note menu** - **the message must come up as a dialog, not as the small caption line it is today** ("I want a
-dialog with the message, I don't want that under the history"). Today the refusal sentence lands in `trashStore` and is
-printed as a caption `<div>` at the bottom of the panel: `NotesPanel.vue:99` for the note side and `TreePanel.vue:77`
-for the folder twin, filled by `useTrashPanel.ts:139` / `:163`. The questions to ask before writing a line - does the
-panel's own `Restore` button get the same dialog, does the caption go away entirely (which empties two `trashStore`
-fields and re-points pins in the 904-line `useTrashPanel.test.ts`), which dialog shape the app already owns, and does
-the folder twin follow - are written out in `logs/p25_record_20261027.md` sec 19, which is the resume point.
-**9's tail** - seeing (9) actually work needs one real delete and
-restore: your hand (as at 21:34-21:35) or a ruling that lifts the no-scratch-row rule; `deletedchild` and `to be
-delete` stay protected either way, and both are now protected **and** history-less. 12 the two menu `Restore` entries,
-stay or drop. 13 the `Restore` words and glyph. 14 taking the probe pair for the now-13-entry lists (`--save` writes a
-tracked file under `docs/baseline/`). 15 which control you used at 21:34-21:35. 16 `useMenu.ts`'s stale headroom
-comment. 17 the 266 = 16-over budget. 18 three frontend comment sentences still describing the pre-(5) query
-(`useTrashPanel.ts:31`, `api/endpoints/noteService.ts:131`, `useTrashPanel.test.ts:169` - all three still there).
-19 `useTrashPanel.ts:106-108`'s `!row.active` filter, now a safety net rather than the thing that discards a row. 20
-where (6)'s read-only stops: Rename / Move / Delete still open for a marked note and still write
-(`useNoteRenameAndMoveDialogs.ts:76 / :95 / :158`, `useNoteNewAndDeleteDialogs.ts:177`). 21 the re-worded 409 in the
-*missing* branch, which orders a restore that nothing in this application can perform. 22 `noteService.restoreNote`
-types `Promise<Note>` and `nodeService.ts:101` types its twin `Promise<NoteNode>`, while a 204 carries no body -
-unreachable from today's UI, named rather than hidden. 23 whether the two history tables need their `active` columns at
-all (81 rows, no read of this application filters on them, four indexes still built over them). 24 **Finding 5** - the
-folder-history panel prints `Active:  true` for a folder the sidebar marks *Deleted*; since (10) it has **no live
-example left** (`deletedchild` now answers an empty history list), so it is a paper finding pinned only by a mock
-(`src/features/history/useHistory.test.ts:1509`). 25 the download that loses a non-ASCII file name (**30**
-`UnmappableCharacterException` occurrences in `logs/backend.log`; the entry has been in section 5 since 2026-10-25).
-26 how a 25-path tree gets committed, and whether the two `setup/sql` files ride in the same commit as the code.
+**`logs/backend.log`, read-only, git-ignored, 4056 lines** (it was 3354 at the last close; the 702 new lines are not
+this work's). **47** `Request received` lines, **8 of them today**: three delete-note requests and two refused note
+restores before 20:05, then your round - restore folder, delete folder, two refused note restores, restore folder,
+restore note, delete note, delete folder. **18** `Restore refused` lines, 4 today, always a pair (the service line then
+the controller line). **0** `ERROR`. **52** `UnmappableCharacterException` lines - open item 25 - and those are
+continuation lines, so they cannot be tied to a timestamp. Two traps stay true: while the backend runs this file cannot
+be amended (`sed -i` and `printf >>` both answer `Device or resource busy`), and the repo's own
+`scripts/stack.sh start backend` opens it with `>`, which truncates it - `C:/msys64/tmp/p28_start_backend.cmd` is the
+append form that preserves it.
 
-**IF A FRONTEND FILE CHANGES NEXT:** re-take the five checks from `frontend/notenode-app`, each exit read directly with
-no pipe, then the build hash from that folder only, then a new asset list read back with `sha256sum -c` there. Run
-`./mvnw -o test` only when a `backend/` file changed. Firefox stays visible on pid 2472 / port 9223, window back to
-`4,4,1296×1048` after any narrow reading, a driver using a NEW step prefix, `window.__p24` reset, `getClientRects()`
-only, never headless, never Chrome. The full record of the sessions that did this work is `logs/p25_record_20261027.md`
-(git-ignored), sec 9 through sec 16 - that file is where the evidence names above come from, and it holds the readings
-this document deliberately does not duplicate.
+**WHAT CLOSED TODAY, in plain words.**
+
+- **The two panel `Restore` buttons came out** (your words: "I want you to remove the 'Restore' buttons under the Tree
+  Nodes panel and the Notes Panels, it does not bring anything, the menu entries are enough"). Every hop of those
+  buttons is pinned as gone in the tests, and the menu route is pinned as the one route that still stands.
+- **Both "show deleted" checkboxes moved** into the row under their tree and under their notes table, beside the
+  `History` button, in each panel.
+- **The selected folder's colours were re-decided twice and then re-founded.** Night mode keeps the lighter blue you
+  accepted: label `#90caf9`, wash `rgba(144, 202, 249, 0.14)`. Day mode now borrows the notes list: the wash is that
+  list's own selected-row colour, `rgba(0, 0, 0, 0.06)`, and the label is this app's own blue `#1976d2` - the colour of
+  the tick box in that list - written out as `color: var(--q-primary) !important`. **The thin blue bar down the left of
+  the row is out of both modes** ("Remove the blue selector on the left when the element is selected in the tree, it is
+  ugly"). A selected folder and a selected note now paint the same two things: a wash, and for the tree a label colour.
+- **A style rule that had never worked was found and fixed.** For the whole of its life the wash was written
+  `.q-tree__node--selected > .q-tree__node-header` - "find the selected element, then paint the header inside it" - but
+  in this framework **the selected element IS the header**: `quasar/src/components/tree/QTree.js:1234-1238` builds one
+  class list that puts `q-tree__node--selected` on the header div, that class appears exactly once in the whole file,
+  and the wrapper above it (`QTree.js:1399-1408`) carries only `q-tree__node q-tree__node--parent|child`. The rule
+  matched nothing, in either mode, so only the label colour ever reached the screen. It is now
+  `.q-tree__node-header.q-tree__node--selected` - the one element that carries both classes - in both modes. Proof from
+  the new build, read back verbatim: `body:not(.body--dark) .q-tree__node-header.q-tree__node--selected{background:#0000000f}`,
+  the same colour value the notes table's selected overlay uses, and `grep -c "inset 3px"` over the whole bundle answers
+  **0**, so no trace of the bar survives anywhere in it. **The trap, named so it is not re-learned:** a built file
+  contains every rule that *compiled*, so reading a rule out of `dist/assets/index-*.css` proves compilation and nothing
+  else - and this document already recorded the correct structure on 2026-10-27 from a live reading (sec 23:
+  "`q-tree__node--selected` is on the **header**, not on an ancestor `.q-tree__node`") without anyone re-checking the
+  style rule against it. Source first, then the bundle, then the screen.
+- **Your two open readings are closed.** You read the restore-refusal dialog - one dialog carrying the server's own
+  sentence, closed by its `Close` button - and answered "It is ok"; and you ran the delete-and-restore round yourself and
+  answered "Retried ok". That round is the 22:43-22:44 traffic above, and its six history rows are what close open
+  item 9's tail on data rather than on argument.
+
+**STILL OPEN, one word at a time, in this order.** 12 the two menu `Restore` entries - keep or drop, sharper now that the
+menu is the only route to a restore · 13 the `Restore` word and glyph, for the same reason · 14 taking the probe pair for
+the 13-entry menu lists, which writes a tracked file under `docs/baseline/` · 15 which control you used at 21:34-21:35 on
+2026-10-27 · 16 `useMenu.ts`'s stale headroom comment · 17 the 266-line file that is 16 lines over budget · 18 four stale
+comment sentences (`useTrashPanel.ts:31`, `api/endpoints/noteService.ts:131`, `useTrashPanel.test.ts:169`, and
+`useTrashPanel.ts`'s own header, which still describes the refusal sentence as something the panels print) ·
+19 `useTrashPanel.ts:106-108`'s `!row.active` safety net · 20 where the read-only rule for a marked note stops: Rename,
+Move and Delete still write for one · 21 the 409 sentence in the *missing-folder* branch, which orders a restore that
+nothing in this application can perform · 22 `noteService.ts` typing a restore as `Promise<Note>` and `nodeService.ts:101`
+typing its twin, against a 204 that carries no body · 23 whether the two history tables need their `active` columns at
+all - **changed today**: those columns now hold rows that say something, so the live question is whether anything should
+*read* them, and nothing does · 24 **Finding 5**, the folder-history panel printing `Active: true` for a folder the
+sidebar marks *Deleted*: it had been paper-only since the purge, and your round gave it live rows again, so what that
+panel now prints for them has not been read · 25 the download that loses a non-ASCII file name (**52** occurrences) ·
+26 how a commit is shaped - half-settled by `d35209d`, `1732eaf` and `fb5e8f8`, still reopenable. **Newer small ones:**
+the `Alt+W` asymmetry (the `Save` menu entry darkens over either note while the save refusal follows the read-only
+switch) · a dark menu row's tooltip and its ripple, never separately read in a browser · the notes panel pairs an `xs`
+checkbox with an `sm` button while the tree panel has both at `xs` · and whether the day wash is strong enough now the bar
+is gone, where the dial is `rgba(0, 0, 0, 0.10)` or the same 6% in the blue's own hue.
+
+**IF A FRONTEND FILE CHANGES NEXT:** re-take the five checks from `frontend/notenode-app`, each exit read directly with no
+pipe, then the build hash from that folder only, then a new asset list written and read back with `sha256sum -c` there.
+Run `./mvnw -o test` only when a file under `backend/` changed. Never headless, never Chrome, and this work drives
+nothing in the browser: Firefox stays visible on pid 2472 / port 9223. The full session record is
+`logs/p25_record_20261027.md` (git-ignored); its sec 23 and sec 24 hold the readings this document deliberately does not
+duplicate.
+
+**WHAT THE LATER SECTIONS OF THIS DOCUMENT NO LONGER DESCRIBE.** The demoted closes kept under section 0, and sections
+21, 22 and 23, were written while each panel still carried its own `Restore` button and while a refused restore printed a
+line of text under the tables. Both have changed. Those sections are kept as history rather than corrected in place; the
+four paragraphs above are what to trust instead.
 
 ### The 2026-10-26 close, kept for the committed shape it names and the rulings it still carries (demoted
 2026-10-27: the resume point above is the current one, and every number below is dated 2026-10-26 / 27 morning)
