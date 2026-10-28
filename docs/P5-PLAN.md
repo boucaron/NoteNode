@@ -40,7 +40,8 @@ the sections run 0, 2, 3, 4, 5, 6, 7.
 evening: the open list 12-26 is finished apart from one memory you do not have, the backend has been restarted, and the
 tree is clean)
 
-**Branch `p5/data-api-correctness`. HEAD is this document's own commit** - the one carrying this re-type - sitting on
+**Branch `p5/data-api-correctness`. HEAD is this document's own commit** - the one carrying this re-type, sitting on its
+own earlier commit at the same close **`e2ce663`** ("the plan's opening is re-typed to the close ..."), which sits on
 **`0a4a42f`** (a download keeps its file name), **`27c9efc`** (the history row's own deleted-or-live flag is read),
 **`db2360b`** (the two restore calls stop promising a body), **`4c28962`** (the refusal sentence re-worded),
 **`cdce1a5`** (the deleted-notes safety net taken out), **`2100de0`** (four stale comments), **`dd13349`**
@@ -68,7 +69,8 @@ saying a word). The build hash, taken from `frontend/notenode-app` only
 (`find dist -type f | sort | xargs sha256sum | sha256sum`), is
 **`708537108a810fcdcd6630f84ea633e9a77e3e5441dbcdf5f6aaed97ed43673a`** (`p46_build_hash.txt`), and the asset list
 `p46_dist_list.txt`, written and read back with `sha256sum -c` in that same folder (`p46_dist_check.txt`), is **7 files,
-7 x OK, exit 0**: `index-CgsbiyXk.js` is the current script, `index-DOr6K6Cf.css` has not changed since 22:37.
+7 x OK, exit 0**: `index-BBmTM0nK.js` and `index-Dn3bkp3n.css` are the current pair - the CSS re-hashed today because a
+component's scoped style attribution moved when the history pane's markup changed.
 
 **THE FILE-SIZE RULE CHANGED THIS EVENING, on your word.** Measured now: `useSearch.ts` **321**,
 `useFolderHistoryPanel.ts` **267** (it grew by 19 lines today and is over), `useLayoutPanels.ts` **266**,
