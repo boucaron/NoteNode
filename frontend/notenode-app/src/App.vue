@@ -134,80 +134,94 @@ body.body--dark .assistant-panel {
   color: #f5f5f5;
 }
 
-/* 7️⃣ A selected tree node (D-9, reported by the user as "the selection is no more visible").
-   The root cause was the prop shape (see the comment on `selectedKey` in Browse.vue), and fixing that makes
-   Quasar mark the node selected again - but Quasar's own cue for a selected QTree node is only a label
-   colour change (`.text-primary` on the header content), which is a mid-blue on a dark panel and nothing
-   at all on a leaf row you are scanning for. So the row itself gets a marker here: the same reason the
-   assistant panel is declared once and unscoped - both layouts render this tree, and two scoped copies
-   would be two rules that drift. `box-shadow` is used instead of `outline` because Quasar sets `outline:0`
-   on `.q-tree__node-header` and owns the focus ring through `.q-focus-helper`.
-   CSS is invisible to typecheck / lint / build / format and to the backend capture pair, so the proof this
-   landed is the two rule pairs verbatim in dist/assets/index-*.css, plus the user's browser check.
+/* 7️⃣ A selected tree node.
+   WHY THIS BLOCK EXISTS (D-9, reported by you as "the selection is no more visible"): Quasar's own cue for a selected
+   QTree node is a LABEL colour and nothing else (`QTree.sass:84`, `.q-tree__node--selected .q-tree__node-header-content
+   { color: $grey }`), which is too little in a tree you are scanning. So this block adds the row's own WASH. It
+   is unscoped for the same reason block 6️⃣ is: both layouts render this tree, and two scoped copies are two rules that
+   drift - and being unscoped is also what lets every rule here key on the class Quasar's Dark plugin puts on <body>
+   (`Dark.js:38-39`: `body--dark` or `body--light`).
 
-   ASK 32 (2026-10-28), NIGHT MODE: your words were "For the night mode, the selected color for the selected node is
-   blue ... I don't want something that hurt my [eyes], the blue used hurts"; my first answer - neutrals, no hue at all -
-   was rejected outright ("Revert it is crap, use a lighter blue instead"), so the blue stayed and moved LIGHTER on
-   Quasar's own blue ramp: label `#90caf9` (`text-blue-3`), bar `#64b5f6` (`text-blue-4`), wash that label's hue at 14%.
-   ASK 33 (2026-10-28), DAY MODE: "use a darker blue and keep the blue you put for the night mode", then one more turn
-   of the same dial - "Make it a bit darker" - so the night half below is STILL untouched and the day half moved DOWN the
-   ramp twice: this app's blue is `--q-primary: #1976d2` (`text-blue-8`); the day marker first went to `#1565c0`
-   (`text-blue-9`) / `#0d47a1` (`text-blue-10`) and now sits at **`#0d47a1` for the label and `#08306b` for the bar**, with
-   the wash in the label's hue at 14%. Two steps below the primary on the label, three on the bar, and the bar is still
-   the deeper of the two - the same relationship night mode uses (`#64b5f6` deeper than the `#90caf9` it marks). Night
-   keeps its lighter pair. Symmetry by hue, not by value: the day pair sits BELOW the app's blue, the night pair above it.
-   WHY ALL THREE HAD TO MOVE TOGETHER - the blue was in three places, not one:
-   (1) The label: `TreePanel.vue`'s `selected-color="primary"` reaches `QTree.js:1342-1348`, which puts the colour class
-   on the header content of the SELECTED node alone, spelled in the built CSS as `.text-primary { color: var(--q-primary)
-   !important }`. In night mode every other label is white (`QTree.js:276` puts `q-tree--dark` on the tree, `.q-tree--dark
-   .q-tree__node-header-content { color: #fff }`), so the mid-blue was the only coloured text in that tree.
-   (2) and (3), THE WASH AND THE BAR: they are THIS FILE'S OWN, not the framework's. `node_modules/quasar/src/components/
-   tree/QTree.sass` (Quasar 2.35.1) carries no `background` and no `box-shadow` anywhere in it - the framework's whole
-   contribution to a selected tree row is three label colours (`#000` for the light tree, `$grey` = `#9e9e9e` for a selected
-   node's content, `#fff` when `q-tree--dark` is on the tree) plus the `text-primary` class the `selected-color` prop brings.
-   The wash and the inset bar were invented in THIS block, for D-9, which is why moving them needs nothing but this file.
-   OWNED SLIP, THIS ASK: an earlier reading of this block told you the day pair and the dark override restated rules Quasar
-   ships. They do not. What the built CSS actually held was `#1976d224` and `box-shadow:inset 3px 0 0 var(--q-primary)`
-   exactly ONCE, plus a line reading `.body--dark … { background: #7dc8ff29 }` - and every one of those was THIS file's own
-   text, seen after the bundler: `#1976d224` IS `rgba(25, 118, 210, 0.14)`, `#7dc8ff29` IS `rgba(125, 200, 255, 0.16)`, the
-   declaration pair gets reordered and `inset 3px 0 0` becomes `inset 3px 0`. No file under `node_modules/quasar/` contains
-   `7dc8ff` at all - measured with a recursive grep, 0 files. The count of ONE was this app's own copy, minified into a form
-   that looked borrowed, and a framework rule was inferred from it. Nothing about the visual result changed - the day wash,
-   the day bar and the night wash have been this app's markers since D-9 - but the claim about where they came from was wrong
-   and is corrected here rather than left in the record.
-   `body:not(.body--dark)` on the day pair and `body.body--dark` on the night pair is what keeps this block's own two label
-   rules from ever competing with each other: each matches in exactly one mode. `!important` is needed on both labels for a
-   different reason - `.text-primary` carries one (put there by `selected-color`), and Quasar's two label rules
-   (`.q-tree__node--selected .q-tree__node-header-content { color: #9e9e9e }` and `.q-tree--dark
-   .q-tree__node-header-content { color: #fff }`) do not; answering an `!important` takes an `!important`. The unkeyed pair
-   this block used to open with is GONE rather than left behind: `body:not(.body--dark)` matches whenever `body--dark` is
-   absent, including the moment before the Dark plugin (`Dark.js:38-39`) puts a mode class on `<body>`, so no fallback rule
-   is needed. */
+   THE DOM, READ OUT OF QUASAR 2.35.1 RATHER THAN INFERRED FROM THE BUNDLE - this is what the selectors must match:
+   `q-tree__node--selected` goes on THE HEADER ELEMENT ITSELF - `QTree.js:1234-1238` builds one class list,
+   'q-tree__node-header relative-position row no-wrap items-center q-focusable' + (m.link ? …) + (m.selected
+   ? ' q-tree__node--selected' : '') + (m.disabled ? …) - and the wrapper above it (`QTree.js:1399-1408`) carries only
+   `q-tree__node q-tree__node--parent|child`. `q-tree__node--selected` occurs ONCE in the whole of `QTree.js`. The label
+   div is a CHILD of that header (`QTree.js:1343-1347`), and a parent's children are NOT inside its header at all - they
+   hang in `.q-tree__node-collapsible > .q-tree__children` (`QTree.js:1413-1432`), siblings of it.
 
-/* THE DAY PAIR (ask 33, then "Make it a bit darker"): one more step down, label and bar keeping their one-step
-   gap. Label = Quasar `text-blue-10` #0d47a1; the bar is a step past the end of Quasar's blue ramp (its blue-11 to
-   blue-14 are LIGHTER blues, not darker), so it is the widely used blue-1000 #08306b - named here rather than
-   hidden: it is the one value in this block that is not Quasar's own. `#0d47a1` on a light panel is about 8.6:1, the
-   bar about 12.8:1. */
-body:not(.body--dark) .q-tree__node--selected > .q-tree__node-header {
-  background: rgba(13, 71, 161, 0.14);
-  box-shadow: inset 3px 0 0 #08306b;
+   THE ERROR THIS ASK FOUND IN THIS APP'S OWN CSS, NAMED IN FULL: the wash was written
+   `.q-tree__node--selected > .q-tree__node-header` - a HEADER INSIDE a selected element - and the selected element IS
+   the header. That declaration matched NOTHING, in either mode, from D-9 to now. It sat in `dist` the whole time,
+   and an earlier session read it back out of the minified bundle and took its PRESENCE for proof that it painted;
+   presence in a bundle proves only that a rule was compiled. So the only thing this block has ever changed on screen is
+   the label - which is exactly what you kept describing: ask 32's "the selected color for the selected node is blue",
+   ask 33's "use a darker blue", and this ask's "the selected item in a list is having a nice highlight". The notes
+   table's highlight has worked all along, because QTable paints its wash on the row's own cells. THE FIX: the wash is
+   keyed `.q-tree__node-header.q-tree__node--selected` now - the one element that carries both classes - in both modes.
+   ASK 35 (2026-10-28), your words: "Remove the blue selector on the left when the element is selected in the tree, it is
+   ugly" - THE INSET BAR IS OUT, in both modes. It was written for D-9 on the assumption that a wash alone was not
+   enough, and it had never painted, so nobody had ever seen it; seen now, you rejected it. The wash is the marker, which
+   is what the notes table has always done, and the label colour is what D-9 actually needed. A live reading is still
+   owed: the wash is new to the eye as well as to the file.
+
+   WHERE THE COLOURS COME FROM (ask 34, your words: "The selected item in a list is having a nice highlight and color,
+   can you replace the blue used for the tree selection and use that instead ?" then "I mean for the day variant !" -
+   and, on the rule itself, "body:not(.body--dark) .q-tree__node--selected .q-tree__node-header-content --> this one to
+   update"). THE LIST IS THE NOTES TABLE, measured: Quasar puts an overlay in every body cell (`QTable.sass`: `td:before`
+   hover, `td:after` selected) and switches the selected row's on with `q-table tbody tr.selected td:after { content: '' }`;
+   the day colour is `$table-selected-background` = `rgba(0, 0, 0, 0.06)` (built CSS: `q-table tbody td:after{background:
+   #0000000f}`), the night colour is `$table-dark-selected-background` = `rgba(255, 255, 255, 0.10)` (reached because
+   `QTable.js:173` follows the Dark plugin when `dark` is unset). Its ONE colour is the tick: `selection="single"` makes
+   QTable draw a `QCheckbox` (`QTable.js:532`) and `.q-checkbox__inner--truthy { color: var(--q-primary) }` = #1976d2.
+   The row's text is never recoloured and it has no bar. So a selected note row is a hue-free 6% wash plus this app's own
+   blue, and the day half of the tree is now painted with those two and no more.
+
+   THE HISTORY OF THE BLUE, kept because it is the reason the values are what they are: ASK 32 (night) moved the label
+   lighter on Quasar's ramp after rejecting neutrals outright ("Revert it is crap, use a lighter blue instead") -
+   `#90caf9` label over a 14% wash in that label's hue, `#64b5f6` bar since OUT by ask 35. ASK 33 (day) moved it
+   darker, twice, to `#0d47a1` / `#08306b` - ask 34 reversed that back onto the app's blue, so the day wash is hue-free
+   while the night wash keeps its hue, and #1976d2 on a light panel is about 4.6:1 where ask 33's label was 8.6:1. The
+   day label rule is WRITTEN OUT, in your spelling (`color: var(--q-primary) !important`) rather than left to
+   `.text-primary { color: var(--q-primary) !important }`, which `TreePanel.vue`'s `selected-color="primary"` hands the
+   selected node's label (`QTree.js:184` gives `color` no default, `:302-305` turns it into the class).
+
+   HOW THE TWO LABEL RULES WIN: an `!important` against an `!important` falls to specificity - three classes plus an
+   element here against `.text-primary`'s one - and both outrank Quasar's non-`!important` label colours (`#000` light
+   tree, `$grey` = #9e9e9e for a selected node's content, `#fff` under `q-tree--dark`, `QTree.js:276`). Day and night
+   never compete: `body:not(.body--dark)` matches in exactly one mode, `body.body--dark` in the other, including the
+   moment before the Dark plugin puts a mode class on <body>, so no fallback rule is needed.
+
+   WHAT ELSE THIS REACHES, because the block is unscoped: every `q-tree` in the app. `TreePanel.vue`'s is the one you
+   look at. `src/features/note/MoveNoteDialog.vue:13` carries neither `selected-color` nor `color`, so until ask 34 its
+   selected label was Quasar's grey and its wash had never painted at all; it now gets the same wash and the same label
+   rule as the browse tree.
+
+   CSS IS INVISIBLE to typecheck / lint / format / test / build and to the backend capture pair. What proves this landed:
+   the rules verbatim in `dist/assets/index-*.css` AND your reading of the tree in the browser - and, after this ask, the
+   distinction between those two. */
+
+/* THE DAY PAIR (ask 34, then ask 35 took the bar out): the notes table's own selected-row colour, byte for byte, for the
+   wash, and the notes table's own selection colour - `var(--q-primary)` = #1976d2, the blue its tick carries - for the
+   label. "Remove the blue selector on the left when the element is selected in the tree, it is ugly" - the 3px inset bar
+   is GONE here and in night mode. A selected note row and a selected tree node now paint the same two things. */
+body:not(.body--dark) .q-tree__node-header.q-tree__node--selected {
+  background: rgba(0, 0, 0, 0.06);
 }
 
 body:not(.body--dark) .q-tree__node--selected .q-tree__node-header-content {
-  color: #0d47a1 !important;
+  color: var(--q-primary) !important;
 }
 
-/* THE NIGHT PAIR (ask 32), kept exactly as ask 32 left it. */
-body.body--dark .q-tree__node--selected > .q-tree__node-header {
+/* THE NIGHT PAIR (ask 32's colours, kept; its selector fixed and its bar taken out by ask 35, same as day). */
+body.body--dark .q-tree__node-header.q-tree__node--selected {
   background: rgba(144, 202, 249, 0.14);
-  box-shadow: inset 3px 0 0 #64b5f6;
 }
 
 /* The label. `!important` here is not a styling choice: it is what it takes to answer an `!important`
    (`.text-primary { color: var(--q-primary) !important }`), and Quasar puts that class on the selected node's
-   header content because of the `selected-color` prop this app hands the tree. Blue-200 rather than the
-   blue-500 the day mode uses. */
+   header content because of the `selected-color` prop this app hands the tree. Blue-3 (`#90caf9`) rather than the
+   `var(--q-primary)` = #1976d2 the day mode uses since ask 34 - ask 32's lighter pair, kept. */
 body.body--dark .q-tree__node--selected .q-tree__node-header-content {
   color: #90caf9 !important;
 }
