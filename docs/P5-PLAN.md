@@ -21,10 +21,12 @@ eight menu entries go dark, the keyboard shortcut refuses, and the "is this row 
 The two panel `Restore` buttons then came out - the menu entries are enough - the two "show deleted" checkboxes moved
 beside their `History` button, and a selected folder in the tree got colours you could bear (`1732eaf`). Then, at this
 close, the tree's selection was re-done against the framework's real structure and given the notes list's own highlight
-(`fb5e8f8`). Four commits, one evening.
+(`fb5e8f8`). Then this document was retyped (`1c759e0`), and it is being corrected again now. Six commits, one evening,
+and the last two of them carry this file and nothing else.
 
-**THE WORKING TREE.** `git status --porcelain` = **1 path: this document**, which is the pattern section 7 names: a
-document describing a dirty tree dirties it. Everything else this round touched is committed. **12 tags**,
+**THE WORKING TREE.** `git status --porcelain` = **0 paths**, and it stays 0 after this file is committed, because this
+file names its own parents instead of its own hash - which is how the pattern section 7 names (a document describing a
+dirty tree dirties it) gets closed instead of carried from close to close. **12 tags**,
 `git remote -v` = **0 lines**, nothing pushed because there is nowhere to push. `logs/` and `dist/` are git-ignored.
 
 The section numbers keep a gap: the section that held the error-format work is removed now that the work is closed, so
@@ -32,23 +34,31 @@ the sections run 0, 2, 3, 4, 5, 6, 7.
 
 ## 0. If a session stopped here - resume point (retyped 2026-10-28 22:5x local, at the close of the colour round: four
 asks closed, one dead style rule found and fixed, your own live round closed the two oldest open readings, and the tree
-clean apart from this document)
+clean apart from this document; corrected at 23:0x, when the standing build hash and vite's pid were re-taken)
 
-**Branch `p5/data-api-correctness`, HEAD `fb5e8f8`** - "the selected tree node borrows the notes table's highlight: the
-wash selector is fixed so it paints at last, the blue bar on the left is out, and the day label is the app's own
-primary" - sitting on `1732eaf`, `d35209d` and `4129d3f`. **One dirty path: this document.** No commit beyond the four
-named, no tag, no push, no install, no restart, no `./mvnw clean`, no `setup/sql` apply, no scratch row, and no database
-write of any kind by this work - then or since.
+**Branch `p5/data-api-correctness`. HEAD is this document's own commit** - the one carrying the two corrections named in
+the heading above - sitting on **`1c759e0`** ("the plan's opening is retyped to this evening: the tree's selected row,
+the first history rows that say deleted, and the open list re-ordered"), then `fb5e8f8`, `1732eaf`, `d35209d` and
+`4129d3f`. `git rev-parse HEAD` answers it in one line; it is not written here, because writing it is what kept this
+file dirty. **0 dirty paths**, and no commit beyond the five named plus this one, no tag, no push, no install, no restart,
+no
+`./mvnw clean`, no `setup/sql` apply, no scratch row, and no database write of any kind by this work - then or since. No
+check, no test and no build was run for `1c759e0` or for this commit: neither carries a line of code. What was re-taken
+here is two *numbers*, each by the read named where it stands.
 
 **RE-READ THE CLOCK AND THE PROCESS IDS; DO NOT CARRY ONE.** This file's last retype was stamped 2026-10-27 23:5x and
 the next act happened at 2026-10-28 19:13 - about twenty hours later, with no sleep and no scheduler involved. The clock
-jumps. The numbers below were taken at **2026-10-28 22:45**.
+jumps. The numbers below were taken at **2026-10-28 22:45**, and every one of them was re-read at **22:59** by the
+session that wrote these corrections: all held but two - vite's pid and the build hash, each corrected where it stands.
 
 **THE STACK, read at this close with `netstat` plus a process-name check of each pid.** Backend **13408** `java` on
 :8085 (started 19:13:38, `Started CoreApplication in 4.14 seconds`), its Maven launcher **25276** `java`, which has no
-port of its own (the pair it replaced was 30480 + 20632). **Vite is `11608` `node` on :5173, started 21:53:46 - the pid
-this document used to name, 14580, is gone** - and nothing was restarted by this work to make that true: only the owner
-of the socket was read. Keycloak **30996** `java` :8081, postgres **7460** :5432, minio **3916** :9000, Firefox **2472**
+port of its own (the pair it replaced was 30480 + 20632). **Vite is `21732` `node` on :5173, created 22:30:21 - and the
+pid this document named twenty minutes ago, `11608`, itself the replacement for `14580`, answers no row in
+`Win32_Process`: it is gone** - nothing was restarted by this work to make that true, only the owner of the socket was
+read, twice in two hours. That vite's pid moved twice in one evening while the backend's never moved is vite's own
+doing, and no check or build of the five involves it, so the frontend numbers below are unaffected. Keycloak **30996**
+`java` :8081, postgres **7460** :5432, minio **3916** :9000, Firefox **2472**
 holding the only 127.0.0.1:9223 listener and never driven by this work. A `python` process **22484** holds
 127.0.0.1:8080; it is not part of this stack and is not touched. If your sign-in died with an older backend, the next
 session starts by logging in again at http://localhost:5173.
@@ -59,9 +69,22 @@ session starts by logging in again at http://localhost:5173.
 `p39_c5_test.txt` and `p39_c6_build.txt`. The suite is **747 tests over 37 files**;
 `find src -name '*.test.ts' | wc -l` = **37**; the non-test set is **63 `.ts` files plus 29 `.vue` files = 92**. The
 build hash, taken from `frontend/notenode-app` only (`find dist -type f | sort | xargs sha256sum | sha256sum`), is
-**`cfbcf55963a594c252c962e23488c304c633a0e7763bd51bc3903a034b19d487`** (`p39_build_hash.txt`), and the asset list
-`p39_dist_list.txt`, written and read back with `sha256sum -c` in that same folder, is **7 files, 7 x OK, exit 0** - the
-two that rebuilt are `index-CnHb_1ZM.js` and `index-DOr6K6Cf.css`. The over-250-line non-test sweep reads
+**`6969eed4f62193bad65cdcb07f2d91915144f7b75937c106be95ea5b3d7aa37f`** (`C:/msys64/tmp/p40_build_hash.txt`), and the
+asset list `p40_dist_list.txt`, read back with `sha256sum -c` in that same folder (`p40_dist_check.txt`), is **7 files,
+7 x OK, exit 0** - identical, byte for byte, to last close's `p39_dist_list.txt`, so nothing has been rebuilt since;
+`index-CnHb_1ZM.js` and `index-DOr6K6Cf.css` are still the two newest of the seven.
+
+**AND THE SLIP THAT NUMBER CARRIED, named because your resume prompt repeated it.** Until this retype this file said the
+hash was `cfbcf55963a594c252c962e23488c304c633a0e7763bd51bc3903a034b19d487` (`p39_build_hash.txt`), and that number
+cannot be produced from this tree. Read at 22:59: the seven individual asset hashes match `dist/` exactly and read back
+7 x OK, and `dist` holds no file newer than 22:37 - the same minute `p39_build_hash.txt` was written - yet the named
+pipeline answers `6969eed4…` and hashing the recorded list file's own content answers the same. The pipeline is not at
+fault: it reproduces every earlier recorded hash, `p37_dist_list.txt` → `c9664eae…` and `p23`/`p24` → `871df010…`. Tried
+and none answered `cfbcf559…`: hashes-only, unsorted `find`, `LC_ALL=C sort`, Windows `sort.exe` with and without the CR
+stripped, `sha256sum --tag`, hashing from the repo root, hashing `dist/assets` only. What is wrong is one aggregate
+number in a record, not the build - `dist/` has been provable throughout. **The trap, so it is not re-learned: a number
+that has been written down is not a number that has been measured, and the one worth re-taking is the one a resume point
+or a commit message leans on.** The over-250-line non-test sweep reads
 `useSearch.ts` **321**, `useLayoutPanels.ts` **266** and `useMarkdownEditor.ts` **266** - that last one 16 lines over the
 250-line budget with nothing shed to pay for it, which is open item 17 below. `App.vue` is **228**. Sizes of the files
 this round touched: `TreePanel.vue` 190, `NotesPanel.vue` 234, `DesktopLayout.vue` 207, `MobileLayout.vue` 184,
