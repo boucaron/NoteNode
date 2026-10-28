@@ -13,9 +13,11 @@ import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -31,6 +33,7 @@ import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.mockito.ArgumentCaptor;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -759,6 +762,9 @@ class NoteAttachmentControllerTest {
             "0000000000000000000000000000000000000000000000000000000000000002";
     private static final String DOWNLOAD_SECOND_LOOKUP_SHA =
             "0000000000000000000000000000000000000000000000000000000000000003";
+    /** Ask 25's key, same shape as the three above: a harness key, no request leaves the test JVM. */
+    private static final String DOWNLOAD_NON_ASCII_NAME_SHA =
+            "0000000000000000000000000000000000000000000000000000000000000004";
 
     /**
      * C6 TEST 1 OF TWO - AN ABSENT ROW IS AN ABSENCE, SAID AS 404 AND THROWN RATHER THAN WRITTEN.
@@ -869,6 +875,46 @@ class NoteAttachmentControllerTest {
         // an absence and the storage is never asked.
         verify(storage).downloadAttachment(TEST_BUCKET, DOWNLOAD_STORAGE_FAIL_SHA);
         verify(storage).downloadAttachment(TEST_BUCKET, DOWNLOAD_SECOND_LOOKUP_SHA);
+    }
+
+    /**
+     * ASK 25 (2026-10-28, your word "fix it and restart"): the NAME a download carries, pinned.
+     *
+     * THE FAILURE, read off the log rather than described. Tomcat writes response headers in ISO-8859-1 and this
+     * database holds a file name ISO-8859-1 cannot write ({@code Capture d<00e9>cran 2023-08-29 193755.png} - the
+     * accented letter is what the log prints as two broken characters). Tomcat logged {@code The HTTP response header
+     * [Content-Disposition] with value [attachment; filename=...] has been removed from the response because it is
+     * invalid} over a {@code java.nio.charset.UnmappableCharacterException} and sent the file WITH NO NAME. 52 of
+     * those lines are in {@code logs/backend.log}, and they are the whole of open item 25.
+     *
+     * THE PIN: one header, the name spelled TWICE the way RFC 5987 / RFC 6266 say - an ASCII-only fallback in
+     * {@code filename="..."} and the real name percent-encoded from its UTF-8 bytes in {@code filename*=UTF-8''...}
+     * - and the header text itself pure ASCII, which is what makes the removal above impossible now.
+     */
+    @Test
+    void aDownloadOfAFileWhoseNameIsNotAsciiCarriesTheNameInBothSpellingsOfOneHeader(@TempDir Path tempDir)
+            throws Exception {
+        String storedName = "Capture d\u00e9cran 2023-08-29 193755.png";
+        NoteAttachment row = new NoteAttachment(DOWNLOAD_NON_ASCII_NAME_SHA, storedName, 4L, "image/png",
+                OffsetDateTime.now(), false);
+        when(noteAttachments.findById(DOWNLOAD_NON_ASCII_NAME_SHA)).thenReturn(Optional.of(row));
+        when(storage.downloadAttachment(TEST_BUCKET, DOWNLOAD_NON_ASCII_NAME_SHA))
+                .thenReturn(new ByteArrayInputStream(new byte[] {1, 2, 3, 4}));
+
+        MockMvc mvc = mvcWith(tempDir, CAP_CONFIGURED);
+
+        MvcResult result = mvc.perform(get("/attachments/download/" + DOWNLOAD_NON_ASCII_NAME_SHA))
+                .andExpect(status().isOk())
+                .andExpect(header().string(HttpHeaders.CONTENT_DISPOSITION,
+                        "attachment; filename=\"Capture d_cran 2023-08-29 193755.png\"; "
+                                + "filename*=UTF-8''Capture%20d%C3%A9cran%202023-08-29%20193755.png"))
+                .andReturn();
+
+        // printed before anything else reads it (the discipline every rung of this file follows): the header the
+        // response actually carries, and the bytes that came with it
+        System.out.println("MEASURED_DOWNLOAD_NAME header=" + result.getResponse().getHeader(
+                HttpHeaders.CONTENT_DISPOSITION) + " | bytes=" + result.getResponse().getContentAsByteArray().length);
+        assertArrayEquals(new byte[] {1, 2, 3, 4}, result.getResponse().getContentAsByteArray());
     }
 
     // ---------------------------------------------------------------------------------------------

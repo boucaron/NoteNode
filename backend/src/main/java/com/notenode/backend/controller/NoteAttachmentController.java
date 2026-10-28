@@ -32,6 +32,8 @@ import java.util.HexFormat;
 import java.util.List;
 import java.util.Locale;
 import java.net.URI;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 
 @RestController
 @RequestMapping("/attachments")
@@ -331,8 +333,9 @@ public class NoteAttachmentController {
      * carry the request out. A row the database does not have never reaches it: the lookup above stops it. The duplicate
      * lookup itself is untouched, and the change in ITS answer is pinned by a test rather than left as prose.
      *
-     * WHAT IS NOT touched here: the 200 half - the stream, its content type and the Content-Disposition header - is a
-     * SUCCESS body and this rung folds refusals only.
+     * WHAT IS NOT touched here: the 200 half - the stream and its content type - is a
+     * SUCCESS body and this rung folds refusals only. (Its third part, the Content-Disposition header, was re-pointed
+     * later and separately, by ask 25 on 2026-10-28; see {@code contentDispositionFor} below.)
      */
     @GetMapping("/download/{sha256}")
     public ResponseEntity<?> downloadAttachment(@PathVariable("sha256") String sha256Signature) {
@@ -360,8 +363,36 @@ public class NoteAttachmentController {
 
         return ResponseEntity.ok()
                 .contentType(MediaType.parseMediaType(attachment.getMimeType()))
-                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + attachment.getFilename() + "\"")
+                .header(HttpHeaders.CONTENT_DISPOSITION, contentDispositionFor(attachment.getFilename()))
                 .body(new InputStreamResource(fileStream));
+    }
+
+    /**
+     * THE NAME OF THE FILE, CARRIED OUT OF THE SERVER IN A WAY THE SERVER CAN ACTUALLY WRITE (ask 25, 2026-10-28,
+     * your word "fix it and restart").
+     *
+     * WHAT IT USED TO DO: write the stored name straight into the header - {@code attachment; filename="<name>"} -
+     * and Tomcat encodes response headers in ISO-8859-1. A name with anything ISO-8859-1 cannot hold (this database's
+     * own example is {@code Capture d'écran 2023-08-29 193755.png}) made the header invalid on the way out: Tomcat
+     * logged {@code The HTTP response header [Content-Disposition] ... has been removed from the response because it
+     * is invalid} above a {@code java.nio.charset.UnmappableCharacterException} and SENT THE FILE WITH NO NAME AT ALL.
+     * 52 such lines sit in {@code logs/backend.log} and they are the whole of open item 25.
+     *
+     * WHAT IT DOES INSTEAD, the way RFC 5987 / RFC 6266 say a non-ASCII name travels: two spellings of the same name
+     * in one header. {@code filename="..."} carries an ASCII-only fallback (every character ISO-8859-1 could not take
+     * becomes {@code _}, and a quote or a backslash is replaced so a stored name cannot write a second header), and
+     * {@code filename*=UTF-8''...} carries the real name, percent-encoded from its UTF-8 bytes, which is what Firefox
+     * and every other browser this app can reach uses when both spellings are present. The header itself is pure
+     * ASCII either way, so the failure that started this cannot recur.
+     *
+     * A null or empty name becomes {@code file}: the header is required by this path and an empty name is not a name.
+     */
+    private static String contentDispositionFor(String filename) {
+        String name = (filename == null || filename.isEmpty()) ? "file" : filename;
+        String asciiFallback = name.replaceAll("[^\\x20-\\x7E]", "_").replace('"', '_').replace('\\', '_');
+        String utf8Name = URLEncoder.encode(name, StandardCharsets.UTF_8).replace("+", "%20");
+
+        return "attachment; filename=\"" + asciiFallback + "\"; filename*=UTF-8''" + utf8Name;
     }
 
     /**
