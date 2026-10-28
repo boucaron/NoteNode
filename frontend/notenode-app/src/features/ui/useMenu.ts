@@ -23,7 +23,8 @@ import { menuGroups } from './menuGroups';
  * left for a reader to notice in the array: its command calls `useSessionStore()` reached inside THIS composable, and
  * `MenuHandlers` carries no session member. Two measured reasons, not a preference:
  *  - the caller that supplies the other thunks, `src/features/browse/useBrowseComposition.ts`, sits at this project's
- *    whole file-size budget with zero headroom, and the number is pinned in two places
+ *    whole file-size budget with ONE line of headroom (249 against the 250-line budget, the same reading the ASK 29 note
+ *    below gives), and the number is pinned in two places
  *    (`useBrowseComposition.test.ts` and `useBrowseDialogViews.test.ts`, which measure each other). The thunk plus the
  *    store line took it past the cap and both pins failed; the rule for a file over budget is a smaller file, never an
  *    exception, and this entry is not worth splitting that file for.
