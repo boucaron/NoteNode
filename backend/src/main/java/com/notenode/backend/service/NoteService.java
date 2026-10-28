@@ -298,8 +298,14 @@ public class NoteService {
                     // showed (logs/backend.log:812 refused a note over folder 547107a4-... at 21:35:12, and restored
                     // that folder at 21:35:22). "deleted or missing" is the two branches this check actually covers,
                     // and "deleted" is the word the application prints on such a folder in the browser.
-                    throw new ParentFolderMissingException("The folder this note hung under is deleted or missing:"
-                            + " restore the folder with ID " + parentId + " before restoring the note.");
+                    // ASK 21 (2026-10-28, your word "reword it"): the sentence used to ORDER the caller - "restore the
+                    // folder with ID ... before restoring the note" - and in the missing branch nothing in this
+                    // application can obey it, because a folder that is not in the tree cannot be picked and no
+                    // address of this application restores a row that is gone. It now says what was refused, names
+                    // the folder that blocks it, and stops there. The two branches it covers are unchanged:
+                    // `parent.isEmpty()` and a parent still marked inactive.
+                    throw new ParentFolderMissingException("This note cannot be restored: the folder it hung under is"
+                            + " deleted or missing (folder ID " + parentId + ").");
                 }
             }
 

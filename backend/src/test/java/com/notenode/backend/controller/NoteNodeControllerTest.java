@@ -353,8 +353,8 @@ class NoteNodeControllerTest {
         UUID unknownId = UUID.fromString("77777777-2222-2222-2222-222222222222");
         UUID blockedId = UUID.fromString("77777777-3333-3333-3333-333333333333");
         UUID hiddenParent = UUID.fromString("77777777-4444-4444-4444-444444444444");
-        String sentence = "The folder this folder hung under is deleted or missing: restore the folder with ID "
-                + hiddenParent + " before restoring this one."; // ask 7 (b) 2026-10-27: it used to say "is gone"
+        String sentence = "This folder cannot be restored: the folder it hung under is deleted or missing (folder ID "
+                + hiddenParent + ")."; // ask 21 (2026-10-28), and before it ask 7 (b) 2026-10-27: it used to say "is gone"
 
         NoteNode restored = new NoteNode();
         restored.setId(restoredId);

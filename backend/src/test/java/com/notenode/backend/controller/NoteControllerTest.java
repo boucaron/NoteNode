@@ -559,15 +559,16 @@ class NoteControllerTest {
 
     /**
      * THE TOP-DOWN RULE, pinned as an answer: while the folder the note hung under is absent or still marked inactive,
-     * the restore is refused with 409 and the service's own sentence in detail, naming the folder that has to come
-     * back first. Nothing is written and the note stays hidden.
+     * the restore is refused with 409 and the service's own sentence in detail, naming the folder that blocks it.
+     * Nothing is written and the note stays hidden. RE-POINTED 2026-10-28 (ask 21, your word "reword it"): the
+     * sentence names the blocker and no longer orders a restore no caller of this application could carry out.
      */
     @Test
     void restoreNoteRefusesWith409WhileTheFolderItHungUnderIsStillHidden() throws Exception {
         UUID noteId = UUID.fromString("aaaaaaaa-1111-1111-1111-111111111111");
         UUID parentId = UUID.fromString("bbbbbbbb-2222-2222-2222-222222222222");
-        String sentence = "The folder this note hung under is deleted or missing: restore the folder with ID "
-                + parentId + " before restoring the note."; // ask 7 (b) 2026-10-27: it used to say "is gone"
+        String sentence = "This note cannot be restored: the folder it hung under is deleted or missing (folder ID "
+                + parentId + ")."; // ask 21 (2026-10-28), and before it ask 7 (b) 2026-10-27: it used to say "is gone"
         NoteService service = mock(NoteService.class);
         when(service.restoreNoteById(noteId)).thenThrow(new ParentFolderMissingException(sentence));
 

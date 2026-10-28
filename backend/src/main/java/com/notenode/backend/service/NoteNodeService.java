@@ -229,8 +229,12 @@ public class NoteNodeService {
                             nodeId, parentId);
                     // ASK 7 ANSWER (b), 2026-10-27: the folder side of the same re-worded sentence (see NoteService
                     // .restoreNoteById for the ruling and the proof behind it).
-                    throw new ParentFolderMissingException("The folder this folder hung under is deleted or missing:"
-                            + " restore the folder with ID " + parentId + " before restoring this one.");
+                    // ASK 21 (2026-10-28, your word "reword it"): the instruction came out. "Restore the folder with
+                    // ID ... before restoring this one" is a command no caller of this application can carry out when
+                    // the parent is gone rather than merely marked - it is not in the tree, so nothing can select it,
+                    // and no address of this application brings back a row that does not exist.
+                    throw new ParentFolderMissingException("This folder cannot be restored: the folder it hung under"
+                            + " is deleted or missing (folder ID " + parentId + ").");
                 }
             }
 

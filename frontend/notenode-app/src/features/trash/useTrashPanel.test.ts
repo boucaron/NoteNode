@@ -213,15 +213,15 @@ const answeredWithoutDetail = () => {
   return error;
 };
 
-/* THE TWO REFUSAL SENTENCES, re-pointed 2026-10-27 (ask 7 answer (b)): the backend used to say the folder "is gone",
-   which is false for the case a person actually meets - a folder the delete MARKED, which restores fine a moment
-   later (logs/backend.log:812 refused a note over 547107a4-... at 21:35:12 and 21:35:22 restored that folder). These
-   two bodies are what `NoteService` / `NoteNodeService` answer today, byte for byte, so the panel is shown the sentence
-   it will really be shown. */
-const NOTE_REFUSAL =
-  'The folder this note hung under is deleted or missing: restore the folder with ID node-2 before restoring the note.';
+/* THE TWO REFUSAL SENTENCES, re-pointed 2026-10-27 (ask 7 answer (b)) and again 2026-10-28 (ask 21, your word "reword
+   it"): the backend used to say the folder "is gone", which is false for the case a person actually meets - a folder
+   the delete MARKED, which restores fine a moment later (logs/backend.log:812 refused a note over 547107a4-... at
+   21:35:12 and 21:35:22 restored that folder). And it used to order the caller to restore that folder first, which no
+   caller can do when the folder is missing rather than marked. These two bodies are what `NoteService` /
+   `NoteNodeService` answer today, byte for byte, so the panel is shown the sentence it will really be shown. */
+const NOTE_REFUSAL = 'This note cannot be restored: the folder it hung under is deleted or missing (folder ID node-2).';
 const FOLDER_REFUSAL =
-  'The folder this folder hung under is deleted or missing: restore the folder with ID node-0 before restoring this one.';
+  'This folder cannot be restored: the folder it hung under is deleted or missing (folder ID node-0).';
 
 interface Harness {
   treeStore: ReturnType<typeof useTreeStore>;
