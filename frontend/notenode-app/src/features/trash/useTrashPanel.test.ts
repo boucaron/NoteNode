@@ -165,9 +165,10 @@ const markedNoteOfAnotherNode = (): Note => ({
 });
 
 /** A note that is WHOLE (`active: true`) under a folder that is marked. Item 21's ruling (d)1 put this row in the
- *  trash and labelled it; the ruling of 2026-10-27 says it is not deleted, and this fixture is where the panel is
- *  shown to agree - `GET /notes/inactive` still answers it today (the query is the plan's open backend item), and the
- *  flag test is what keeps it out of the table. */
+ *  trash and labelled it; the ruling of 2026-10-27 says it is not deleted. No live answer contains it any more - the
+ *  query behind `GET /notes/inactive` reads `WHERE n.active = FALSE` since 2026-10-27, so that address would not
+ *  return this row. It stays a MOCK for that reason: it proves the panel's own flag test keeps such a row out of the
+ *  table even if an answer ever carried one. */
 const wholeNoteUnderAMarkedFolder = (): Note => ({
   id: 'note-4',
   title: 'Whole, and hidden by a marked folder',
@@ -763,7 +764,7 @@ describe('the two labels (your word: "active = false it is soft deleted and that
  * ------------------------------------------------------------------ */
 
 describe('the two files as source text, re-pointed (G48: counted with split, never new RegExp)', () => {
-  it('both are inside the 250-line non-test budget, MEASURED (240 / 33)', () => {
+  it('both are inside the 250-line non-test budget, MEASURED (243 / 33)', () => {
     /* RE-POINTED from the four numbers this file used to carry (71 / 205 / 139 / 183 - the opening half, the panel,
        the column builders and the dialog), three of which name files that no longer exist. The panel grew from 205
        to 241 lines by taking over what the dialog and `useTrash.ts` used to own (the two feeds, the two
@@ -771,10 +772,13 @@ describe('the two files as source text, re-pointed (G48: counted with split, nev
        2026-10-27. RE-POINTED AGAIN 2026-10-28, ask 29: 241 -> 240, one line, and it is a SHED rather than a move -
        `isDeletedFolder` no longer spells the flag itself, it calls `folderRowIsDeleted` in `./deletedSelection.ts`
        (D26 rule 2: one account of what a deleted row is, now read by this file's guard AND by the `Node` group's
-       grey-outs), which turned a three-line body into one. The numbers are the measurement, not a remembered one. */
-    expect(lineCount(panelSource)).toBe(240);
+       grey-outs), which turned a three-line body into one. RE-POINTED A THIRD TIME 2026-10-28, ask 18: 240 -> 243,
+       three lines of COMMENT and nothing else - the header sentence about this query and the sentence about where a
+       refused restore reaches the user were re-pointed to what ships now (marked rows only; a dialog, not a caption
+       line). The measurement moved because the file moved, not because anything this file does moved. */
+    expect(lineCount(panelSource)).toBe(243);
     expect(lineCount(labelsSource)).toBe(33);
-    expect(250 - lineCount(panelSource)).toBe(10);
+    expect(250 - lineCount(panelSource)).toBe(7);
   });
 
   it('no file of this feature imports axios or the shared client: every request goes through the two endpoint modules', () => {

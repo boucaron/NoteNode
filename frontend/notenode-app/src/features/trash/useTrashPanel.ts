@@ -29,8 +29,9 @@ import { folderRowIsDeleted, noteRowIsDeleted } from './deletedSelection';
  * WHAT `active` MEANS ON A ROW, re-ruled 2026-10-27 by your word (item 22): "it is not a problem active = true, the
  * note or the node is not deleted, if active = false it is soft deleted and that's it". The flag is the row's own state
  * and the only thing this file reads about a row. It replaces item 21's ruling (d)1, so `Under a deleted folder` left
- * `./trashLabels.ts`; and `NoteRepository.findTrashNotes` as it stands answers `active = TRUE` rows too, which is why
- * this file keeps only the rows the flag calls soft deleted - whether that query should say the same thing is open.
+ * `./trashLabels.ts`, and since 2026-10-27 the backend agrees: `NoteRepository.findTrashNotes` reads
+ * `WHERE n.active = FALSE`, so `GET /notes/inactive` answers soft deleted rows only. The flag test this file runs on
+ * what an answer holds is a check on its shape, not the thing that discards a live row (open item 19).
  *
  * WHAT DELETING A FOLDER DOES TO ITS NOTES, measured not assumed: marking a folder marks NOTHING ELSE
  * (`NoteNodeService.deleteNodeById` keeps the row's identifier, name and parent), so a note under a marked folder keeps
@@ -117,11 +118,13 @@ export function useTrashPanel(deps: TrashPanelDeps) {
    *  guard and the `Node` group's grey-outs ask. */
   const isDeletedFolder = (key: string): boolean => folderRowIsDeleted(treeStore.index[key]);
 
-  /** THE REFUSAL, ruling (e)1 (your option 1), unchanged in substance and moved in place: the 409 is allowed to come
-   *  back and its own sentence is shown where the click landed. It is not worked around, not reordered here and not
-   *  answered by a disabled button. It is also NOT a network failure: `src/components/NetworkErrorDialog.vue` is for a
-   *  request that got no answer and `src/components/NotAuthorizedDialog.vue` opens only for 403 plus "Not authorized"
-   *  (`src/api/permissionRefusal.ts`) - a restore refusal is neither, so it lands in the trash store. */
+  /** THE REFUSAL, ruling (e)1 (your option 1), unchanged in substance, moved in place since: the 409 is allowed to
+   *  come back and its own sentence reaches the user as a dialog (`src/components/RestoreRefusalDialog.vue`, mounted
+   *  once in `src/components/BrowseOtherDialogs.vue` - ask 27, 2026-10-28) where it used to print as a caption line
+   *  under the panel. Not worked around, not reordered here, not answered by a disabled button, and NOT a network
+   *  failure: `src/components/NetworkErrorDialog.vue` is for a request that got no answer and
+   *  `src/components/NotAuthorizedDialog.vue` opens only for 403 plus "Not authorized" (`src/api/permissionRefusal.ts`)
+   *  - a restore refusal is neither, so it lands in the trash store. */
   const restoreFolder = async (key: string): Promise<boolean> => {
     trash.setFolderRestoreRefusal('');
 
