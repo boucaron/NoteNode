@@ -13,6 +13,12 @@
         @update:selected="onFolderHistorySelected"
         @row-click="onRowFolderHistorySelect"
       >
+        <template v-slot:body-cell-active="props">
+          <!-- THE FLAG, SAYING A WORD INSTEAD OF `true` / `false` (ask 23 and ask 24, 2026-10-28): the helper this
+               panel's own state file exports, the same two words the tree and the notes table print. The column's
+               `field` still hands over the boolean, so the sort stays a sort on a flag. -->
+          <q-td>{{ folderHistoryActiveWords(props.row.active) }}</q-td>
+        </template>
         <template v-slot:body-cell-createDate="props">
           <q-td>
             <!-- The SAME formatter the note table's own cell calls, in the file both cells read
@@ -74,7 +80,7 @@ import { storeToRefs } from 'pinia';
 import NetworkErrorDialog from '../../components/NetworkErrorDialog.vue';
 import { useTreeStore } from '../../stores/treeStore';
 import { formatDetailDate } from './formatHistoryDate';
-import { useFolderHistoryPanel } from './useFolderHistoryPanel';
+import { folderHistoryActiveWords, useFolderHistoryPanel } from './useFolderHistoryPanel';
 
 export default defineComponent({
   name: 'FolderHistoryPane',
@@ -135,6 +141,7 @@ export default defineComponent({
       onRowFolderHistorySelect,
       onFolderHistorySelected,
       formatDetailDate,
+      folderHistoryActiveWords,
     };
   },
 });

@@ -11,7 +11,7 @@ import {
 } from './useHistoryPreview';
 import { useHistoryPanel } from './useHistoryPanel';
 import { formatDetailDate } from './formatHistoryDate';
-import { useFolderHistoryPanel } from './useFolderHistoryPanel';
+import { folderHistoryActiveWords, useFolderHistoryPanel } from './useFolderHistoryPanel';
 import { desktopToolbar } from '../editor/vditorConfig';
 import type { Note } from '../../models/Note';
 import type { NoteHistory, NoteNodeHistory } from '../../models/NodeHistory';
@@ -1526,6 +1526,28 @@ describe("useFolderHistoryPanel (the dialog's folder half): its rows, its guard 
     expect(errorSpy).toHaveBeenCalledWith('Error Error: boom');
   });
 
+  it('the flag says a WORD, in the column and in the pane (ask 23 and ask 24, 2026-10-28)', async () => {
+    // the two words are the ones the tree and the notes table already print for a live row and a deleted one
+    expect(folderHistoryActiveWords(true)).toBe('Live');
+    expect(folderHistoryActiveWords(false)).toBe('Deleted');
+
+    const { folderHistoryColumns, selectedFolderHistoryText, loadFolderHistory } = folderPanelHarness(pickedFolder());
+    const column = folderHistoryColumns.value.find((entry) => entry.name === 'active')!;
+    const read = column.field as (row: NoteNodeHistory) => unknown;
+    // the column still hands over the raw flag - only the cell says a word, so the sort stays a sort on a flag
+    expect(read(folderRow('r', 'x'))).toBe(true);
+    expect(read(folderRow('r', 'x', { active: false }))).toBe(false);
+
+    // a row the trigger wrote while the folder was marked inactive (the shape your own round produced at 22:43:33 and
+    // 22:44:24, and the shape `setup/sql/p5_15` makes possible): the pane has to say when it was written, not imply
+    // the folder is deleted now
+    folderAnswer = [folderRow('fh-deleted', 'saved while deleted', { active: false })];
+    loadFolderHistory();
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(selectedFolderHistoryText.value).toContain('Active:    no - the folder was deleted when this row was saved');
+  });
+
   it('the right-hand pane is PLAIN TEXT: eight labelled lines for the newest row, the row the opening ticks', async () => {
     const { selectedFolderHistoryText, loadFolderHistory } = folderPanelHarness(pickedFolder());
 
@@ -1537,7 +1559,7 @@ describe("useFolderHistoryPanel (the dialog's folder half): its rows, its guard 
         'Name:      Renamed folder',
         'Folder:    My folder',
         'Parent:    The root folder',
-        'Active:    true',
+        'Active:    yes - the folder was live when this row was saved',
         'Operation: UPDATE',
         'Created:   2026-10-18 11:00:00',
         'Row:       fh-new',
