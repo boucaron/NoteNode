@@ -31,8 +31,6 @@
       @row-click="onRowClick"
       @history="handleHistory"
       @node-history="handleNodeHistory"
-      @node-restore="handleNodeRestore"
-      @note-restore="handleNoteRestore"
     />
 
     <!-- MOBILE  Main Layout -->
@@ -54,8 +52,6 @@
       @row-click="onRowClick"
       @history="handleHistory"
       @node-history="handleNodeHistory"
-      @node-restore="handleNodeRestore"
-      @note-restore="handleNoteRestore"
     />
   </div>
 
@@ -115,8 +111,6 @@ const {
   onTableSelection,
   handleHistory,
   handleNodeHistory,
-  handleNodeRestore,
-  handleNoteRestore,
   noteDialogModel,
   nodeDialogModel,
   otherDialogModel,

@@ -16,28 +16,6 @@
        the panels was drawn by THIS panel's bottom border, and dropping it from one item only would have moved the
        same line onto the Notes panel whenever the tree is collapsed. Both dropped, so the sidebar has no rule at all. -->
   <q-expansion-item dense dense-toggle default-opened icon="folder" label="Tree Nodes" size="xs">
-    <!-- THE SHOW-DELETED TICK (2026-10-26, your word: "I want to add a checkbox for both the node panel and the note
-         panel to show deleted item"). It writes `src/stores/trashStore.ts` through that store's own action and holds
-         no private copy; `src/features/browse/useBrowseTreeWiring.ts` watches the flag and re-loads the tree out of
-         BOTH walks (`GET /notenodes/active` plus `GET /notenodes/inactive`, ruling (c)1). `treeOps.buildTree` needs no
-         change for that: a marked folder whose folder above it is marked too arrives with both records, so it nests
-         under its own parent instead of floating to the top. THE MOVE-NOTE DIALOG MARKS IT TOO since 2026-10-27
-         (docs/P5-PLAN.md item 22, the bullet that read "measured and not fixed"): the dialog renders the SAME array
-         (D-1), so while this tick is on it offers a soft deleted folder as a move target - and it now strikes and
-         badges it exactly as this panel does (`src/features/note/MoveNoteDialog.vue`) - your word of 2026-10-27
-         (ask 2, answer (a)): the marking is enough, a marked folder stays offered and pickable. -->
-    <div class="q-mb-xs">
-      <q-checkbox
-        :model-value="showDeletedFolders"
-        dense
-        size="xs"
-        label="Show deleted"
-        @update:model-value="onShowDeletedFolders"
-      >
-        <q-tooltip>Show the folders you deleted</q-tooltip>
-      </q-checkbox>
-    </div>
-
     <q-tree
       ref="treeRef"
       :nodes="treeData"
@@ -70,7 +48,7 @@
     </q-tree>
 
     <!-- THE SENTENCE A REFUSED FOLDER RESTORE ANSWERED IS NOT PRINTED HERE ANY MORE (ask 27, 2026-10-28, your answer
-         to 27d: "A", the folder twin follows the note side). The restore is still the `Restore` entries' - your word of
+         to 27d: "A", the folder twin follows the note side). The restore is still the two `Restore` MENU entries' - your word of
          2026-10-27, selecting a soft deleted folder selects it and writes nothing - and a folder whose folder above it
          is still marked still comes back 409 with the backend's own words, read out of `detail` verbatim by
          `src/features/trash/useTrashPanel.ts` and landed in `src/stores/trashStore.ts`. What changed is where you read
@@ -84,28 +62,53 @@
          the same entry the Notes panel has under its table, on the panel that owns the folder, now reading the same
          way that one does - icon AND the label "History", at the size this caption-sized panel is read at. `round`
          went with the label: it is Quasar's circle shape for an icon-only button, and the Notes panel's own button
-         (`DesktopLayout.vue` / `MobileLayout.vue`) has never carried it. The tooltip stays, because `MenuList.vue`
+         (`NotesPanel.vue`, in one file since 2026-10-26) has never carried it. The tooltip stays, because `MenuList.vue`
          requires one of every menu entry (walk step 22). It opens NOTHING on its own and declares no guard of its own: the click is emitted, the two
          layouts pass it on, and the owner - `src/features/history/useHistory.ts`'s `showFolderHistory` - opens nothing
          when the tree has no selection, exactly as the `Node` group's `History` entry in
          `src/features/ui/menuGroups.ts` has done since 2026-10-25. One folder per dialog, because QTree holds exactly
          one selected key (decision D-9). -->
-    <!-- THE TWO ENTRIES THIS PANEL OFFERS. `History` is 2026-10-26's (`docs/P5-PLAN.md` sec 6, Piece B) and
-         `Restore` is 2026-10-27's (docs/P5-PLAN.md item 22): the delete ruling left the marked folder SELECTED and
-         visible in this very panel, so the way back from a mistake you can see is one click here where the menu's
-         `Node` group takes two. Like `History` it declares NO guard and opens NOTHING itself: the click is emitted,
-         the two layouts pass it on, `src/views/BrowseView.vue` binds it, and the owner -
-         `src/features/trash/useTrashPanel.ts`'s `handleNodeRestore` - answers nothing when the tree has nothing
-         picked or the picked folder is not a marked one (measured in Firefox the same day: `Node -> Restore` on a
-         LIVE selection sent 0 requests and printed no refusal line). The icon is `restore` because
-         `@quasar/extras/exports/material-icons/icons.json` lists `matRestore`, and the ligature was read drawing
-         16x16 in the desktop bar's `q-menu` and 18x18 in the mobile drawer's `MenuList`. -->
+    <!-- THE ROW UNDER THE TREE: the show-deleted TICK and the ONE entry (`History`). `History` is 2026-10-26's
+         (`docs/P5-PLAN.md` sec 6, Piece B), kept in the
+         shipped order. `Restore` was 2026-10-27's (docs/P5-PLAN.md item 22) - the delete ruling left the marked folder
+         SELECTED and visible in this very panel, so the way back from a mistake you could see was one click here where
+         the menu's `Node` group takes two - and it came OUT on 2026-10-28 (ask 30, your word: "it does not bring
+         anything, the menu entries are enough"; ruling 30a (A) kept the row it shared with `History`, so the row stays
+         and holds one button). Like `History` it declared NO guard and opened NOTHING itself: the click was emitted,
+         the two layouts passed it on, `src/views/BrowseView.vue` bound it, and the owner -
+         `src/features/trash/useTrashPanel.ts`'s `handleNodeRestore` - answered nothing when the tree had nothing picked
+         or the picked folder was not a marked one (measured in Firefox the same day: `Node -> Restore` on a LIVE
+         selection sent 0 requests and printed no refusal line). That opener is still what the `Node` group's menu entry
+         calls, drawn with the `restore` glyph because `@quasar/extras/exports/material-icons/icons.json` lists
+         `matRestore`, a ligature read drawing 16x16 in the desktop bar's `q-menu` and 18x18 in the mobile drawer's
+         `MenuList`.
+
+         THE SHOW-DELETED TICK MOVED INTO THIS ROW on 2026-10-28 (ask 31, your word: "I don't like the placement of the
+         Show deleted checkboxes, put thoses next to the 'history' button, do it for both of those"). It used to open
+         this panel, in its own `q-mb-xs` row above the tree; ONLY its place in the markup changed (2026-10-26, your
+         word: "I want to add a checkbox for both the node panel and the note panel to show deleted item"). It still
+         writes `src/stores/trashStore.ts` through that store's own action and holds no private copy;
+         `src/features/browse/useBrowseTreeWiring.ts` still watches the flag and re-loads the tree out of BOTH walks
+         (`GET /notenodes/active` plus `GET /notenodes/inactive`, ruling (c)1). `treeOps.buildTree` needs no change for
+         that: a marked folder whose folder above it is marked too arrives with both records, so it nests under its own
+         parent instead of floating to the top. THE MOVE-NOTE DIALOG MARKS IT TOO since 2026-10-27 (docs/P5-PLAN.md item
+         22, the bullet that read "measured and not fixed"): the dialog renders the SAME array (D-1), so while this tick
+         is on it offers a soft deleted folder as a move target - and it now strikes and badges it exactly as this panel
+         does (`src/features/note/MoveNoteDialog.vue`) - your word of 2026-10-27 (ask 2, answer (a)): the marking is
+         enough, a marked folder stays offered and pickable. `q-ml-xs` travelled from the removed `Restore` button to
+         `History`, so the gap inside this row is the gap that was already there. -->
     <div class="q-mt-xs">
-      <q-btn flat dense size="xs" icon="history" label="History" @click="handleNodeHistory">
+      <q-checkbox
+        :model-value="showDeletedFolders"
+        dense
+        size="xs"
+        label="Show deleted"
+        @update:model-value="onShowDeletedFolders"
+      >
+        <q-tooltip>Show the folders you deleted</q-tooltip>
+      </q-checkbox>
+      <q-btn flat dense size="xs" icon="history" label="History" class="q-ml-xs" @click="handleNodeHistory">
         <q-tooltip>Read the saved versions of a folder</q-tooltip>
-      </q-btn>
-      <q-btn flat dense size="xs" icon="restore" label="Restore" class="q-ml-xs" @click="handleNodeRestore">
-        <q-tooltip>Bring back the folder you deleted</q-tooltip>
       </q-btn>
     </div>
   </q-expansion-item>
@@ -138,7 +141,7 @@ export default defineComponent({
 
   /* The first two are QTree's own emits, spelled as the layouts spelled them so the handlers each layout already
      owns (`onTreeSelected` / `onTreeExpanded`) are unchanged. The third is this panel's own entry. */
-  emits: ['update:selected', 'update:expanded', 'node-history', 'node-restore'],
+  emits: ['update:selected', 'update:expanded', 'node-history'],
 
   setup(_, { emit }) {
     const trashStore = useTrashStore();
@@ -174,18 +177,10 @@ export default defineComponent({
       emit('node-history');
     };
 
-    /* 2026-10-27: the same opener the `Node` group's `Restore` entry calls, reached from the panel instead of the
-       menu. Nothing is decided here - not the guard, not the request, not which folder (QTree's one selected key,
-       D-9, is what the owner reads). */
-    const handleNodeRestore = () => {
-      emit('node-restore');
-    };
-
     return {
       onTreeSelected,
       onTreeExpanded,
       handleNodeHistory,
-      handleNodeRestore,
       showDeletedFolders,
       folderLabel,
       onShowDeletedFolders,

@@ -125,9 +125,11 @@ export function useBrowseComposition() {
 
   /* P4.5's guard and P4.5a's two notes-table paths, wired by `./useBrowseRowWiring.ts` since 2026-10-25, and the two
      `Restore` openers since 2026-10-26 (item 22); that file's header holds the prettier and TS2448 measurements. Since
-     2026-10-27 all six names are destructured once here: each panel gained a `Restore` entry, the view binds them, and
-     the menu thunks went back to the plain `() => handleX()` idiom - the `rowWiring.` spelling was the price of not
-     destructuring, and that price is gone. */
+     2026-10-27 all five names this line destructures are destructured once here, and the menu thunks went back to the
+     plain `() => handleX()` idiom - the `rowWiring.` spelling was the price of not destructuring, and that price is
+     gone. ASK 30 (2026-10-28) took the two panels' own `Restore` BUTTONS out, and with them the two names this file
+     used to return for `src/views/BrowseView.vue` to bind: the five stay, because the two MENU thunks above
+     (`nodeRestore`, `noteRestore`) are now the only callers these two names have. */
   const rowWiring = useBrowseRowWiring({
     $q,
     hasContentChanged,
@@ -240,8 +242,6 @@ export function useBrowseComposition() {
     onTableSelection,
     handleHistory,
     handleNodeHistory,
-    handleNodeRestore,
-    handleNoteRestore,
     noteDialogModel,
     nodeDialogModel,
     otherDialogModel,

@@ -545,18 +545,28 @@ describe('what this half hands back: exactly 13 names, and the openers go UP, no
        2026-10-27 the caller calls them in the plain `() => handleX()` idiom again. RE-POINTED the same day, nothing
        softened: the `rowWiring.` spelling these two pins used to carry is GONE, and the two thunks it stood for are
        pinned at 1 in the spelling the file uses now. The spelling disappeared because the reshape made all five names
-       the row half returns worth destructuring once - each panel gained a `Restore` button, the view binds both, and
-       the price of NOT destructuring was those two qualified calls (ASK 14, closed on measurement). */
+       the row half returns worth destructuring once (ASK 14, closed on measurement). RE-POINTED A SECOND TIME
+       2026-10-28 (ASK 30): the two panels' own `Restore` BUTTONS and the view's bindings of them are out, so the
+       composition's BUNDLE ENTRIES for these two names are out too - 1 -> 0 below, not deleted - and so are the view's
+       two destructure lines. What neither ask touched is the row half's own hand-off and the two menu thunks, still 1. */
     expect(count(rowWiringSource, 'const { handleNodeRestore, handleNoteRestore } = useTrashPanel({')).toBe(1);
     expect(count(compositionSource, 'nodeRestore: () => handleNodeRestore(),'), 'the Node group thunk').toBe(1);
     expect(count(compositionSource, 'noteRestore: () => handleNoteRestore(),'), 'the Note group thunk').toBe(1);
     expect(count(compositionSource, '() => rowWiring.handleNodeRestore(),'), 'the old spelling is gone').toBe(0);
     expect(count(compositionSource, '() => rowWiring.handleNoteRestore(),'), 'the old spelling is gone').toBe(0);
     expect(count(compositionSource, '() => rowWiring.'), 'no qualified call of the row half left').toBe(0);
-    expect(count(compositionSource, '\n    handleNodeRestore,'), 'the pair: bundle entry only').toBe(1);
-    expect(count(compositionSource, '\n    handleNoteRestore,'), 'the pair: bundle entry only').toBe(1);
-    expect(count(browseSource, '\n  handleNodeRestore,')).toBe(1); // the view's two-space destructure spell
-    expect(count(browseSource, '\n  handleNoteRestore,')).toBe(1);
+    expect(
+      count(compositionSource, '\n    handleNodeRestore,'),
+      'the pair: no bundle entry left since ask 30 took the markup that needed it out',
+    ).toBe(0);
+    expect(
+      count(compositionSource, '\n    handleNoteRestore,'),
+      'the pair: no bundle entry left since ask 30 took the markup that needed it out',
+    ).toBe(0);
+    expect(count(browseSource, '\n  handleNodeRestore,')).toBe(0); // the view's two-space spell, gone with its bindings
+    expect(count(browseSource, '\n  handleNoteRestore,')).toBe(0);
+    expect(count(browseSource, '@node-restore="handleNodeRestore"'), 'the view binds neither').toBe(0);
+    expect(count(browseSource, '@note-restore="handleNoteRestore"'), 'the view binds neither').toBe(0);
     expect(count(dialogViewsSource, 'handleNodeRestore')).toBe(0);
     expect(count(dialogViewsSource, 'handleNoteRestore')).toBe(0);
   });

@@ -54,9 +54,11 @@
  * `BrowseView.vue` renders exactly once (counted by `BrowseDialogs.test.ts`) and which is this app's home for the
  * dialogs that are neither a note one nor a node one. Ask 27's own question - does the panel's own `Restore` button
  * get the dialog the menu entry gets - has no separate answer because there is no separate path: the `Note` group's
- * entry in `src/features/ui/menuGroups.ts` and the button under the notes table both land on
+ * entry in `src/features/ui/menuGroups.ts` and the button that used to sit under the notes table both landed on
  * `src/features/trash/useTrashPanel.ts`'s `handleNoteRestore` (the folder pair on `handleNodeRestore`), through
- * `src/features/browse/useBrowseComposition.ts`. One writer, one reader, no flag about which one was clicked.
+ * `src/features/browse/useBrowseComposition.ts`. One writer, one reader, no flag about which one was clicked - and
+ * ASK 30 (2026-10-28) took that second landing place out, leaving the menu entry as the only route to an opener that
+ * is unchanged in every other respect.
  *
  * HOW IT OPENS, and why it owns no store. `useTrashPanel.ts` is the only writer of the two sentences
  * (`setNoteRestoreRefusal` / `setFolderRestoreRefusal` in `src/stores/trashStore.ts`) and it clears its own name BEFORE

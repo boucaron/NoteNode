@@ -14,14 +14,18 @@
           @update:selected="onTreeSelected"
           @update:expanded="onTreeExpanded"
           @node-history="handleNodeHistory"
-          @node-restore="handleNodeRestore"
         />
 
         <!-- THE NOTES PANEL (`NotesPanel.vue`, 2026-10-26): the same one `DesktopLayout.vue` renders, for the same
              reason - this table and its two custom cells used to be written twice. The table, its attributes, both
              cells, the four selection/row bindings (D-5's layout half, the half `MobileLayout` is the 768 px walk
-             uses) and the History button moved with it; this surface decides the class and relays the panel's four
-             emits (the `Restore` entry is 2026-10-27's, item 22), and the show-deleted tick is the panel's own
+             uses) and the History button moved with it; this surface decides the class and relays the panel's THREE
+             emits - the fourth name, `note-restore`, was the panel's own `Restore` BUTTON's relay, added 2026-10-27
+             (item 22) and removed 2026-10-28 on ask 30, because the two menu `Restore` entries are enough. The reason
+             that relay was worth having on THIS surface - the Firefox reading of 2026-10-27 at `innerWidth 884`, where
+             the mobile host is the visible one and an entry living only in the drawer's menu sits one click deeper than
+             the desktop bar's - is a measurement about the mobile layout, not a reason to keep a button: the mobile
+             drawer's `MenuList` is what a restore is reached through now. The show-deleted tick is the panel's own
              markup, decided nowhere here. -->
         <NotesPanel
           :notes-data="notesData"
@@ -31,7 +35,6 @@
           @update:selectedNote="onNoteSelected"
           @row-click="onRowClick"
           @history="handleHistory"
-          @note-restore="handleNoteRestore"
         />
       </div>
     </div>
@@ -126,8 +129,6 @@ export default defineComponent({
     'row-click',
     'history',
     'node-history',
-    'node-restore',
-    'note-restore',
   ],
 
   setup(_, { emit }) {
@@ -170,18 +171,6 @@ export default defineComponent({
       emit('node-history');
     };
 
-    /* 2026-10-27 (docs/P5-PLAN.md item 22): the mobile relay of the two entries the panels added, decided nowhere
-       here either. The Firefox reading of the same day is what says this relay is not decorative: at `innerWidth 884`
-       the mobile host is the visible one and its tick and its marking are its own, so an entry that lived only in the
-       bar's menu would be two clicks deeper on this surface than on the desktop one. */
-    const handleNodeRestore = () => {
-      emit('node-restore');
-    };
-
-    const handleNoteRestore = () => {
-      emit('note-restore');
-    };
-
     return {
       onTreeSelected,
       onTreeExpanded,
@@ -189,8 +178,6 @@ export default defineComponent({
       onRowClick,
       handleHistory,
       handleNodeHistory,
-      handleNodeRestore,
-      handleNoteRestore,
     };
   },
 });

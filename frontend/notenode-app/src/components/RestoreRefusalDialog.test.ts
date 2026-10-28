@@ -13,7 +13,9 @@ import trashStoreSource from '../stores/trashStore?raw';
 /*
  * ASK 27 (given 2026-10-28, docs/P5-PLAN.md sec 0 item 27) - the refused restore read out of a caption line and into a
  * dialog. Four rulings, all yours: 27a ONE dialog for both surfaces (the menu `Restore` entry and the panel's own
- * button), 27b the two caption lines under the two panels GONE while the two `trashStore` names stay as what feeds the
+ * button - the second of those two came OUT the same day in ASK 30, so the route a refusal travels now is the menu
+ * entry alone, and 27a's ruling about ONE dialog stands unchanged by that removal), 27b the two caption lines under
+ * the two panels GONE while the two `trashStore` names stay as what feeds the
  * dialog, 27c option A - the shipped message dialog's shape, a dedicated component rather than the network-error one,
  * a toast or a `Dialog.create`, and 27d the folder refusal follows the note side.
  *

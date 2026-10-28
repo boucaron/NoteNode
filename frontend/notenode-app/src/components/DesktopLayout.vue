@@ -14,15 +14,15 @@
         @update:selected="onTreeSelected"
         @update:expanded="onTreeExpanded"
         @node-history="handleNodeHistory"
-        @node-restore="handleNodeRestore"
       />
 
       <!-- THE NOTES PANEL (`NotesPanel.vue`, 2026-10-26): the same move `TreePanel.vue` was, for the same defect -
            this table and its two custom cells were written twice, once here and once in `MobileLayout.vue`. The table,
            its attributes, both cells, the four selection/row bindings (D-5's layout half), the History button and the
-           comments that named them moved with it; this surface decides the class and relays the panel's four emits
-           (the `Restore` entry is 2026-10-27's, item 22), and the show-deleted tick is the panel's own markup,
-           decided nowhere here. -->
+           comments that named them moved with it; this surface decides the class and relays the panel's THREE emits -
+           the fourth name, `note-restore`, was the panel's own `Restore` BUTTON's relay, added 2026-10-27 (item 22) and
+           removed 2026-10-28 on ask 30, because the two menu `Restore` entries are enough - and the show-deleted tick is
+           the panel's own markup, decided nowhere here. -->
       <NotesPanel
         :notes-data="notesData"
         :note-columns="noteColumns"
@@ -31,7 +31,6 @@
         @update:selectedNote="onNoteSelected"
         @row-click="onRowClick"
         @history="handleHistory"
-        @note-restore="handleNoteRestore"
       />
     </div>
 
@@ -148,8 +147,6 @@ export default defineComponent({
     'row-click',
     'history',
     'node-history',
-    'node-restore',
-    'note-restore',
   ],
 
   setup(_, { emit }) {
@@ -197,17 +194,6 @@ export default defineComponent({
       emit('node-history');
     };
 
-    /* 2026-10-27 (docs/P5-PLAN.md item 22): the same relay for the two entries the panels added. Neither layout
-       decides anything here - no guard, no selection read, no request. `handleNodeRestore` / `handleNoteRestore` are
-       `src/features/trash/useTrashPanel.ts`'s, and the view below is what binds them. */
-    const handleNodeRestore = () => {
-      emit('node-restore');
-    };
-
-    const handleNoteRestore = () => {
-      emit('note-restore');
-    };
-
     return {
       onTreeSelected,
       onTreeExpanded,
@@ -215,8 +201,6 @@ export default defineComponent({
       onRowClick,
       handleHistory,
       handleNodeHistory,
-      handleNodeRestore,
-      handleNoteRestore,
     };
   },
 });

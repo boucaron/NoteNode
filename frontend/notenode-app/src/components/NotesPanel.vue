@@ -10,8 +10,12 @@
        it is passed on the component tag, where Vue lands it on this component's root element, exactly as both layouts
        already pass it to `TreePanel.vue`.
 
-       WHAT IS NEW HERE, all three of them yours by name: the show-deleted tick, the marking of the deleted rows, and
-       the `Restore` entry under the table. Nothing new is a state owner: the tick lives in
+       WHAT IS NEW HERE, both of them yours by name: the show-deleted tick and the marking of the deleted rows. A third
+       thing was new here between 2026-10-27 and 2026-10-28 - the `Restore` BUTTON under this table - and it is OUT on
+       your word of 2026-10-28 (ask 30: "it does not bring anything, the menu entries are enough"); the ruling of that
+       ask, 30a (A), kept the row this button shared with `History`, so the row stays and holds one button. A restore is
+       now reached from this panel by ONE route only, the `Note` group's `Restore` MENU entry, and ask 29 darkens that
+       entry whenever a deleted note is in play. Nothing new is a state owner: the tick lives in
        `src/stores/trashStore.ts`, which is read here the way `src/features/history/FolderHistoryPane.vue` reads
        `src/stores/treeStore.ts` - threading the names through both layouts (each one prop, each one emit, twice) is
        what the two 249-line files cannot pay for, and that file's own header writes the measured reason down. The
@@ -19,34 +23,14 @@
        mounted once in `src/components/BrowseOtherDialogs.vue`, and the reason that dialog is not mounted here is
        written in `src/components/RestoreRefusalDialog.vue`'s own header. -->
   <q-expansion-item dense dense-toggle default-opened icon="description" label="Notes">
-    <!-- THE SHOW-DELETED TICK (your "a checkbox for both the node panel and the note panel to show deleted item").
-         It writes the store through that store's own action - the panel holds no private copy of the flag - and the
-         re-read it causes happens in `src/features/browse/useBrowseTreeWiring.ts`, which watches both ticks and asks
-         both feeds again. Both note lists are asked on every load (your word 2026-10-27: "you retrieve all and you
-         just show or hide") and the tick only decides what the table SHOWS: the selected folder's own live rows are
-         always there (`GET /notes/parent/{key}`), and while the tick is on that same folder's soft deleted rows are
-         there too - the rows `GET /notes/inactive` answers whose own `active` flag says soft deleted and whose
-         `parentNotenodeId` names the folder picked. Where that joining and that showing happen:
-         `../features/trash/useTrashPanel.ts`. -->
-    <div class="q-mb-xs">
-      <q-checkbox
-        :model-value="showDeletedNotes"
-        dense
-        size="xs"
-        label="Show deleted"
-        @update:model-value="onShowDeletedNotes"
-      >
-        <q-tooltip>Show the notes you deleted</q-tooltip>
-      </q-checkbox>
-    </div>
-
     <!-- Notes Table -->
     <!-- P4.5a (D-5): the tick column this table draws exists only because `selection` is set (render probe
          case F), and ticking it makes QTable emit its own proposed selection. The emit goes to `onNoteSelected`
          below, which hands QTable's own payload up untouched - this panel decides nothing about selection, which is
          what keeps `src/stores/notesStore.ts` its only owner. CLICKING A ROW - deleted or not - is the shipped row
          path and this file decides nothing about it: your word of 2026-10-27 ("no change on the selection, only if the
-         user click on restore") left the restoring to the `Restore` entry, guarded in
+         user click on restore") left the restoring to the `Note` group's `Restore` MENU entry (the panel's own twin of
+         that button came out on 2026-10-28, ask 30), guarded in
          `src/features/trash/useTrashPanel.ts`.
          `:table-row-class-fn` is Quasar's own row-marking hook (typed `quasar/dist/types/index.d.ts:14046`,
          `(row) => string`, added in v2.18): it answers a class for every row and this panel answers one name for a
@@ -106,20 +90,43 @@
          `NotAuthorizedDialog.vue` stay out of it. Nothing is decided here about a refusal, and since this ask this file
          no longer even reads the name one. -->
 
-    <!-- THE TWO ENTRIES UNDER THE TABLE. `History` is the shipped one; `Restore` is 2026-10-27's (docs/P5-PLAN.md
-         item 22), the note twin of the folder entry `TreePanel.vue` carries: your ruling of the same day left a marked
-         note SELECTED in this table and visible, so the shortest way back is one click here. Like `History` it declares
-         NO guard and calls nothing: the click is emitted, the two layouts relay it, `src/views/BrowseView.vue` binds it
-         to the opener `src/features/trash/useTrashPanel.ts` owns, and that opener answers nothing when the table has no
-         picked row or the picked row is not one the delete marked - restoring an already active note is the 200-answers-
-         and-writes-nothing case item 22 closed as Finding 3, and this entry never reaches it. Same `restore` glyph the
-         `Note` group's menu entry draws. -->
+    <!-- THE ROW UNDER THE TABLE: the show-deleted TICK and the ONE entry (`History`). `History` is the shipped one,
+         kept in the shipped order. `Restore` was added
+         here on 2026-10-27 (docs/P5-PLAN.md item 22) as the note twin of the folder entry `TreePanel.vue` carried -
+         your ruling of that day left a marked note SELECTED in this table and visible, so the shortest way back was one
+         click here - and it came OUT on 2026-10-28 (ask 30, your word quoted in this file's header). It declared NO
+         guard and called nothing: the click was emitted, the two layouts relayed it, `src/views/BrowseView.vue` bound
+         it, and the opener `src/features/trash/useTrashPanel.ts` owns answered nothing when the table had no picked row
+         or the picked row was not one the delete marked - restoring an already active note being the 200-answers-and-
+         writes-nothing case item 22 closed as Finding 3, which this button never reached. What still reaches that opener
+         is the `Note` group's menu entry alone: `useMenu.ts`'s entry, thumbed by
+         `src/features/browse/useBrowseComposition.ts`'s `noteRestore` thunk, drawn with the same `restore` glyph.
+
+         THE SHOW-DELETED TICK MOVED INTO THIS ROW on 2026-10-28 (ask 31, your word: "I don't like the placement of the
+         Show deleted checkboxes, put thoses next to the 'history' button, do it for both of those"). It used to open
+         this panel, in its own `q-mb-xs` row above the table; ONLY its place in the markup changed. It still writes
+         `src/stores/trashStore.ts` through that store's own action (`setShowDeletedNotes`, the one line in this file
+         that touches the flag, `:model-value` + handler rather than `v-model`), the re-read it causes still happens in
+         `src/features/browse/useBrowseTreeWiring.ts`, which watches both ticks and asks both feeds again, and both
+         note lists are still asked on every load (your word 2026-10-27: "you retrieve all and you just show or hide"):
+         the tick only decides what this table SHOWS - the selected folder's own live rows are always there
+         (`GET /notes/parent/{key}`) and while the tick is on that same folder's soft deleted rows are there too, the
+         rows `GET /notes/inactive` answers whose own `active` flag says soft deleted and whose `parentNotenodeId`
+         names the folder picked. Where that joining and that showing happen: `../features/trash/useTrashPanel.ts`.
+         `q-ml-xs` travelled from the removed `Restore` button to `History`, so the gap inside this row is the gap that
+         was already there. -->
     <div class="q-mt-sm">
-      <q-btn flat icon="history" label="History" @click="handleHistory" dense size="sm">
+      <q-checkbox
+        :model-value="showDeletedNotes"
+        dense
+        size="xs"
+        label="Show deleted"
+        @update:model-value="onShowDeletedNotes"
+      >
+        <q-tooltip>Show the notes you deleted</q-tooltip>
+      </q-checkbox>
+      <q-btn flat icon="history" label="History" class="q-ml-xs" @click="handleHistory" dense size="sm">
         <q-tooltip>History of the note</q-tooltip>
-      </q-btn>
-      <q-btn flat icon="restore" label="Restore" class="q-ml-xs" @click="handleNoteRestore" dense size="sm">
-        <q-tooltip>Bring back the note you deleted</q-tooltip>
       </q-btn>
     </div>
   </q-expansion-item>
@@ -155,7 +162,7 @@ export default defineComponent({
   /* The three events both layouts already relayed, spelled as they spelled them. A tick is NOT one of them: the tick
      writes its own store, and the composition re-reads both feeds from it (see the watch in
      `src/features/browse/useBrowseTreeWiring.ts`). */
-  emits: ['update:selectedNote', 'row-click', 'history', 'note-restore'],
+  emits: ['update:selectedNote', 'row-click', 'history'],
 
   setup(_, { emit }) {
     const trashStore = useTrashStore();
@@ -202,12 +209,6 @@ export default defineComponent({
       emit('history');
     };
 
-    /* 2026-10-27: the panel half of the opener the `Note` group's `Restore` entry already calls. Which row is decided
-       one file up (`notesStore.selected`), and whether this note is a restore is decided there too. */
-    const handleNoteRestore = () => {
-      emit('note-restore');
-    };
-
     return {
       formatShortDate,
       showDeletedNotes,
@@ -217,7 +218,6 @@ export default defineComponent({
       onNoteSelected,
       onRowClick,
       handleHistory,
-      handleNoteRestore,
     };
   },
 });
