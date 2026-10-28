@@ -97,10 +97,12 @@ export class NodeService {
    * that way, and a folder on screen always has a real one. Writing the path the way the model allows
    * keeps the shipped behaviour - a `null` identifier becomes `/notenodes/null/restore` and the backend answers it 400
    * "Invalid UUID format: null" - instead of making the call site pretend the case cannot happen.
+   *
+   * WHAT THE SIGNATURE PROMISES (ask 22, 2026-10-28, your word "fix it"): the twin of `NoteService.restoreNote`.
+   * `Promise<NoteNode>` was a lie for the 204 half of the answer and the row the 200 half carries is read by nobody -
+   * `useTrashPanel.ts` awaits this call and re-reads the tree - so it promises nothing.
    */
-  static async restoreNode(nodeId: string | null): Promise<NoteNode> {
-    const res = await apiClient.patch<NoteNode>(`/notenodes/${nodeId}/restore`);
-
-    return res.data;
+  static async restoreNode(nodeId: string | null): Promise<void> {
+    await apiClient.patch(`/notenodes/${nodeId}/restore`);
   }
 }

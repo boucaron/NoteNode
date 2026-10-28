@@ -148,18 +148,16 @@ export class NoteService {
    * there is no row for, 400 for a path that is not an identifier, and 409 with the service's own sentence in `detail`
    * while the folder above is absent or still marked.
    *
-   * ONE HONEST LOOSE END, named rather than papered over: this signature says `Promise<Note>` and the body of a 204 is
-   * empty. The browser cannot cause that answer today - `useTrashPanel.ts` refuses the call locally unless the row's
-   * own `active` is false - so nothing ships a broken value; but the day a caller asks for a live row's restore, the
-   * type is a lie and `res.data` is not a `Note`.
+   * WHAT THE SIGNATURE PROMISES (ask 22, 2026-10-28, your word "fix it"): it used to say `Promise<Note>`, which was a
+   * lie for one of those five answers - a 204 carries no body - and the row a 200 does carry is read by nobody here:
+   * `useTrashPanel.ts` awaits this call and then re-reads the table. It promises nothing now, so there is no value a
+   * 204 can fail to supply.
    *
    * WHY NO `try` AND NO `catch` HERE: the refusal has to reach the trash owner intact. The sentence is the backend's -
    * ruling of 2026-10-25 kept every refusal sentence verbatim in `detail` - and a module that swallows the answer into
    * its own message would be a second copy of it. The caller reads `detail` off the failed answer and shows that.
    */
-  static async restoreNote(noteId: string | null): Promise<Note> {
-    const res = await apiClient.patch<Note>(`/notes/${noteId}/restore`);
-
-    return res.data;
+  static async restoreNote(noteId: string | null): Promise<void> {
+    await apiClient.patch(`/notes/${noteId}/restore`);
   }
 }
