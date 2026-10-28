@@ -409,15 +409,24 @@ describe('BrowseNodeDialogs.vue (2e) - three dialogs, 11 bindings, one owner beh
  * describe 3 - 2f, About / NetworkError / History / Attachments / Trash
  * ------------------------------------------------------------------ */
 
-describe('BrowseOtherDialogs.vue (2f) - four dialogs, 15 bindings, FOUR owners and no fifth', () => {
+describe('BrowseOtherDialogs.vue (2f) - six dialogs (ask 27 added two), 15 `model.` reads, FIVE owners', () => {
   it('the view imports no dialog component and renders exactly one tag for this group', () => {
-    for (const dialog of ['AboutDialog', 'NetworkErrorDialog', 'HistoryDialog', 'AttachmentDialog', 'TrashDialog']) {
+    for (const dialog of [
+      'AboutDialog',
+      'NetworkErrorDialog',
+      'HistoryDialog',
+      'AttachmentDialog',
+      'TrashDialog',
+      // ask 27 (2026-10-28): the refusal dialog is mounted by THIS group, never by the view.
+      'RestoreRefusalDialog',
+    ]) {
       expect(count(browseSource, `import ${dialog} from`), dialog).toBe(0);
+      expect(count(browseTemplate, `<${dialog}`), dialog).toBe(0);
     }
     expect(count(browseTemplate, '<BrowseOtherDialogs :model="otherDialogModel" />')).toBe(1);
   });
 
-  it('the four dialogs are imported once each, from the folders P4.5 / P4.7 and P5 gave them, and registered whole', () => {
+  it('the six dialogs are imported once each, from the folders P4.5 / P4.7 and P5 gave them, and registered whole', () => {
     expect(count(otherDialogsSource, "import AboutDialog from './AboutDialog.vue'")).toBe(1);
     expect(count(otherDialogsSource, "import NetworkErrorDialog from './NetworkErrorDialog.vue'")).toBe(1);
     expect(count(otherDialogsSource, "import HistoryDialog from '../features/history/HistoryDialog.vue'")).toBe(1);
@@ -429,9 +438,32 @@ describe('BrowseOtherDialogs.vue (2f) - four dialogs, 15 bindings, FOUR owners a
        the import line and the name inside the registration line, and the file that held the component is deleted -
        `src/features/trash/TrashDialog.vue` answers nothing to any `?raw` import in this suite any more. */
     expect(count(otherDialogsSource, "import TrashDialog from '../features/trash/TrashDialog.vue'")).toBe(0);
+    /* ASK 27, 2026-10-28 (docs/P5-PLAN.md sec 0 item 27): the sixth import, in the same folder the two message dialogs
+       it copies the shape of live in. */
+    expect(count(otherDialogsSource, "import RestoreRefusalDialog from './RestoreRefusalDialog.vue'")).toBe(1);
     expect(componentsLine(otherDialogsSource)).toBe(
-      'components: { AboutDialog, NetworkErrorDialog, HistoryDialog, AttachmentDialog },',
+      'components: { AboutDialog, NetworkErrorDialog, HistoryDialog, AttachmentDialog, RestoreRefusalDialog },',
     );
+  });
+
+  it('ask 27: the refusal sentence is mounted TWICE here, once per name, read out of the store', () => {
+    /* The two tags this file mounts for one refusal each - `:detail` fed by one of the two names
+       `src/stores/trashStore.ts` owns. No `model.` read in either of them (the 15 reads below are unchanged), no
+       `v-model` either: nothing in this file opens anything, and the dialog opens on the ARRIVAL of a sentence the
+       restore attempt wrote. Which name is which is pinned by the binding, not by the tag order. */
+    expect(count(otherTemplate, '<RestoreRefusalDialog :detail="noteRestoreRefusal" />')).toBe(1);
+    expect(count(otherTemplate, '<RestoreRefusalDialog :detail="folderRestoreRefusal" />')).toBe(1);
+    expect(count(otherTemplate, '<RestoreRefusalDialog')).toBe(2);
+    // Once per name, and no third way in: each name appears FOUR times in this file and the four are named - the
+    // header paragraph that says which tag is fed by which store name, the tag above, the destructure and the return
+    // of the one setup body. Nothing else in this file says either name at all.
+    expect(count(otherDialogsSource, 'noteRestoreRefusal')).toBe(4);
+    expect(count(otherDialogsSource, 'folderRestoreRefusal')).toBe(4);
+    expect(count(otherTemplate, 'noteRestoreRefusal')).toBe(1);
+    expect(count(otherTemplate, 'folderRestoreRefusal')).toBe(1);
+    // The two panels that used to print the sentence are pinned in `RestoreRefusalDialog.test.ts`; here the claim is
+    // only that THIS is where a refusal is mounted, once.
+    expect(count(otherDialogsSource, 'useTrashStore(')).toBe(1);
   });
 
   it('ONE prop typed to the 15-member surface, and the 15 binding sites in place (15th added 2026-10-25, 16th and 17th added 2026-10-26 and removed 2026-10-27)', () => {
@@ -453,8 +485,10 @@ describe('BrowseOtherDialogs.vue (2f) - four dialogs, 15 bindings, FOUR owners a
        became 17 on 2026-10-26 with the trash's two bindings, and that tag stayed on one line because two attributes of
        those names fit inside 120 columns. 17 became 15 on 2026-10-27 when the tag they belonged to went: the count is
        `model.` reads, attributes the markup reads off the one prop and nothing else, and the trash stopped being one
-       of them because a tick and a refusal sentence are read out of `src/stores/trashStore.ts` by the two panels -
-       `src/components/TreePanel.vue` and `src/components/NotesPanel.vue` - the way `FolderHistoryPane.vue` already
+       of them because a tick and a refusal sentence are read out of `src/stores/trashStore.ts` by whoever needs them -
+       the two ticks by `src/components/TreePanel.vue` and `src/components/NotesPanel.vue` since 2026-10-27, and the two
+       refusal sentences by `src/components/BrowseOtherDialogs.vue` itself since ask 27 (2026-10-28), the way
+       `FolderHistoryPane.vue` already
        reads `src/stores/treeStore.ts`. */
     expect(count(otherTemplate, 'model.')).toBe(15);
     expect(count(otherTemplate, '<HistoryDialog')).toBe(1);
@@ -469,14 +503,22 @@ describe('BrowseOtherDialogs.vue (2f) - four dialogs, 15 bindings, FOUR owners a
     expect(count(browseTemplate, '@history="handleHistory"')).toBe(2);
   });
 
-  it('the component creates nothing, and four owners are named by the boundary it is typed to', () => {
+  it('the component creates nothing but the one read ask 27 gave it, and five owners are named by it', () => {
+    /* ASK 27, 2026-10-28 - the one needle that left this zero-list, and why it left. `setup(` answered 0 for the whole
+       P4 collapse because the moved markup needed no body: every name it rendered arrived through the one `model`
+       prop. Ask 27 added two dialogs fed by two names the boundary was DELIBERATELY not grown for - `model` is still
+       15 members and the markup still reads 15 of them, pinned above and below - so this file now has ONE setup body,
+       and its whole content is a `storeToRefs` on `src/stores/trashStore.ts`, the reach `NotesPanel.vue` and
+       `TreePanel.vue` already use on that very store. What it creates is still nothing: every needle below stays 0,
+       and the two names of the new body are pinned to 1 each rather than dropped from the list.
+       `useTrash(` and `useTrashPanel(` stay 0 and stay meaningful: ask 27 added a store read, not a second opening
+       half - the one writer of both sentences is still `src/features/trash/useTrashPanel.ts`. */
     for (const needle of [
       '= ref(',
       'ref(',
       'computed(',
       'reactive(',
       'watch(',
-      'setup(',
       'useHistory(',
       'useAttachments(',
       // 2026-10-26, unchanged by 2026-10-27: the trash's owners stay in the feature folder. This renderer mounts no
@@ -489,6 +531,9 @@ describe('BrowseOtherDialogs.vue (2f) - four dialogs, 15 bindings, FOUR owners a
     ]) {
       expect(count(otherDialogsSource, needle), needle).toBe(0);
     }
+    expect(count(otherDialogsSource, 'setup('), 'the ONE setup body ask 27 asked for').toBe(1);
+    expect(count(otherDialogsSource, 'storeToRefs('), 'and all it does is read that store').toBe(1);
+
     for (const needle of [AXIOS_FROM, QUASAR_FROM, '/api/', 'api/client', 'Notify']) {
       expect(count(otherDialogsSource, needle), needle).toBe(0);
     }

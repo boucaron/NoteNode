@@ -1,5 +1,5 @@
 import type { MenuGroup } from '../../models/MenuModel';
-import type { MenuHandlers } from './useMenu';
+import type { MenuAvailability, MenuHandlers } from './useMenu';
 
 import { menuGroupsScreenAndSession } from './menuGroupsScreenAndSession';
 
@@ -50,8 +50,33 @@ import { menuGroupsScreenAndSession } from './menuGroupsScreenAndSession';
  * caller thunk, and the two measured reasons for that - the caller that supplies the other 23 sits at its own file-size
  * budget, and ending a session belongs to `src/stores/session.ts` - are written in `useMenu.ts`, which is where the
  * store is reached.
+ *
+ * THE GREY-OUTS (ask 29, your word of 2026-10-28: "If a note is deleted, click on delete should not raise the
+ * confirmation dialog ... just disable the menu entry, and same job for the node delete menu entry", with your answers
+ * 29a choice C, 29b A, 29c A, 29d B and 29e A). Eight entries of these two groups now carry a `disable` thunk, and
+ * this file only says WHICH entries ask WHICH question - the rule a thunk answers lives in
+ * `src/features/trash/deletedSelection.ts` and the four questions are named in `useMenu.ts`'s `MenuAvailability`:
+ *  - `Rename` / `Move` / `Save` / `Delete` in the `Note` group and `Rename` / `Delete` in the `Node` group go dark over
+ *    a deleted selection (29d B, the whole set, not only `Delete`); `New` and `Refresh` stay live in both groups
+ *    because they do not act on a row, and the two `History` entries stay live because reading a deleted row's saved
+ *    versions is what the tick is for - a marked folder's history is the only account of what it held.
+ *  - the two `Restore` entries are the mirror (29e A): dark over a live selection, which is honest, because what each
+ *    of them answers today for a live selection is NOTHING - `src/features/trash/useTrashPanel.ts`'s two guards
+ *    already refuse it. An entry that looks live and does nothing is the thing this ask removes.
+ *  - the entries stay in the list, named, with their icon and their tooltip (`MenuList.vue` renders them through
+ *    Quasar's own `q-item` disable), which is 29c A.
+ * Three of them have a SECOND opener that a menu cannot grey out - `Alt+D` on `handleDeleteNote`, `Alt+R` and `F2` on
+ * `handleRenameNote` (`src/features/navigation/useShortcuts.ts`) - and those two handlers refuse on the same one
+ * account, which is 29b A. `Save` needed nothing: `handleSaveNote` already refuses a marked note (ask 6, the read-only
+ * switch in `src/features/editor/noteReadOnly.ts`). `Move` and the two node entries have no other opener in this
+ * application - measured, `handleMoveNote` / `handleRenameNode` / `handleDeleteNode` are reached from the menu thunks
+ * only - so the dark entry IS the refusal for them and no second guard was written.
  */
-export function menuGroups(handlers: MenuHandlers, sessionLogout: () => void): MenuGroup[] {
+export function menuGroups(
+  handlers: MenuHandlers,
+  sessionLogout: () => void,
+  availability: MenuAvailability,
+): MenuGroup[] {
   return [
     {
       label: 'Node',
@@ -70,6 +95,8 @@ export function menuGroups(handlers: MenuHandlers, sessionLogout: () => void): M
           // No shortcut on purpose: Alt+R belongs to notes (see handleKeyDown, which wires
           // only note actions). Same style as "Create a new node" / "Refresh the Tree Node".
           tooltip: 'Rename a node',
+          // ASK 29 (29d B): dark over a folder the delete marked.
+          disable: availability.folderActionBlocked,
         },
         {
           label: 'Delete',
@@ -77,6 +104,9 @@ export function menuGroups(handlers: MenuHandlers, sessionLogout: () => void): M
           command: () => handlers.deleteNode(),
           // Alt+D belongs to notes as well - deleting a node has no hotkey.
           tooltip: 'Delete a node',
+          // ASK 29 (your sentence's second half, 29c A): a marked folder is not marked again. No hotkey reaches this
+          // handler and no panel button calls it, so the dark entry is the whole refusal for this entry.
+          disable: availability.folderActionBlocked,
         },
         {
           label: 'Refresh',
@@ -114,6 +144,9 @@ export function menuGroups(handlers: MenuHandlers, sessionLogout: () => void): M
           icon: 'restore',
           command: () => handlers.nodeRestore(),
           tooltip: 'Bring back the folder you deleted',
+          // ASK 29 (29e A): the mirror. Dark over a live folder, which says out loud what `handleNodeRestore` already
+          // answers for one - nothing.
+          disable: availability.folderRestoreBlocked,
         },
       ],
     },
@@ -132,24 +165,37 @@ export function menuGroups(handlers: MenuHandlers, sessionLogout: () => void): M
           icon: 'edit',
           command: () => handlers.renameNote(),
           tooltip: 'Rename a note (Alt+R/Cmd+R, F2)',
+          // ASK 29 (29a C + 29d B): dark over a deleted note, and `handleRenameNote` refuses too, because this entry's
+          // own tooltip advertises the two keys a grey-out cannot grey out.
+          disable: availability.noteActionBlocked,
         },
         {
           label: 'Move',
           icon: 'move',
           command: () => handlers.moveNote(),
           tooltip: 'Move a note',
+          // ASK 29 (29d B): a deleted note does not move. The menu is this handler's only opener, measured.
+          disable: availability.noteActionBlocked,
         },
         {
           label: 'Save',
           icon: 'save',
           command: () => handlers.saveNote(),
           tooltip: 'Save a note (Alt+W/Cmd+W)',
+          // ASK 29 (29d B): dark over a deleted note. Nothing was added behind it - a marked note's editor is already
+          // read-only and `handleSaveNote` already refuses (ask 6, `src/features/editor/noteReadOnly.ts`), so this
+          // entry is the only half of that rule a user could not see.
+          disable: availability.noteActionBlocked,
         },
         {
           label: 'Delete',
           icon: 'delete',
           command: () => handlers.deleteNote(),
           tooltip: 'Delete a note (Alt+D/Cmd+D)',
+          // ASK 29 (29a C + 29b A + 29c A): your sentence's first half. Dark here, and refused in `handleDeleteNote`
+          // for the same reason `Rename` is: `Alt+D` / `Cmd+D` reach that handler straight from
+          // `src/features/navigation/useShortcuts.ts`, past any menu.
+          disable: availability.noteActionBlocked,
         },
         {
           // NEW 2026-10-26: the `Note` group's twin of the `Node` group's `History` entry, added on your word so the
@@ -172,6 +218,8 @@ export function menuGroups(handlers: MenuHandlers, sessionLogout: () => void): M
           icon: 'restore',
           command: () => handlers.noteRestore(),
           tooltip: 'Bring back the note you deleted',
+          // ASK 29 (29e A): its twin's mirror, on the one handle it acts on - the picked row.
+          disable: availability.noteRestoreBlocked,
         },
       ],
     },

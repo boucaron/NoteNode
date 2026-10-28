@@ -33,6 +33,7 @@ import com.notenode.backend.exception.TreeHasNoRootException;
 import com.notenode.backend.exception.UnknownIdentifierException;
 import com.notenode.backend.model.Note;
 import com.notenode.backend.service.NoteService;
+import com.notenode.backend.service.RestoreOutcome;
 import com.notenode.backend.web.ApiProblemAdvice;
 
 /*
@@ -480,10 +481,13 @@ class NoteControllerTest {
     }
 
     /**
-     * NEW 2026-10-25, the answer of the restore address `PATCH /notes/{id}/restore`: 200 with the note, its active flag
-     * back to true, in the same JSON shape this controller writes for every other successful note body. The service is
-     * mocked, so this row pins the ANSWER the path gives; whether a row is restored at all is decided in
-     * NoteServiceTest, and what the running backend answers is a separate live reading that no mock can claim.
+     * NEW 2026-10-25, RE-POINTED 2026-10-27 (ask 8 answer (c1)): the 200 of the restore address
+     * `PATCH /notes/{id}/restore` is now ONLY the case this call actually wrote - 200 with the note, its active flag
+     * back to true, in the same JSON shape this controller writes for every other successful note body. The half that
+     * used to share this answer (a note that was already active) is answered 204 and pinned in the row below it. The
+     * service is mocked, so these rows pin the ANSWER the path gives; whether a row is restored at all, and which
+     * outcome a call is, is decided in NoteServiceTest, and what the running backend answers is a separate live
+     * reading that no mock can claim.
      */
     @Test
     void restoreNoteAnswersTheRestoredNoteWithTheActiveFlagBackToTrue() throws Exception {
@@ -495,7 +499,7 @@ class NoteControllerTest {
         restored.setParentNotenodeId(UUID.fromString("88888888-8888-8888-8888-888888888888"));
         restored.setActive(Boolean.TRUE);
         NoteService service = mock(NoteService.class);
-        when(service.restoreNoteById(noteId)).thenReturn(restored);
+        when(service.restoreNoteById(noteId)).thenReturn(RestoreOutcome.restored(restored));
 
         mvcWith(service).perform(patch("/notes/" + noteId + "/restore"))
                 .andExpect(status().isOk())
@@ -504,6 +508,33 @@ class NoteControllerTest {
                 .andExpect(jsonPath("$.active").value(true));
 
         verify(service).restoreNoteById(noteId);
+    }
+
+    /**
+     * ASK 8 ANSWER (c1), 2026-10-27, Finding 3 closed by re-shaping the answer: a restore of a note that was already
+     * active answers 204 with NO body at all. It used to answer 200 with the whole row, which made "this call changed
+     * something" and "this call wrote nothing" the SAME answer - and `active = true` is the value both cases carry, so
+     * no reader of the body could tell them apart. Nothing is written behind a 204: no save, no trigger, no history
+     * row, and the service half is pinned in `NoteServiceTest.restoreNoteByIdReportsAlreadyActiveWhenTheNoteIsAlreadyActive`.
+     */
+    @Test
+    void restoreNoteOfANoteThatIsAlreadyActiveAnswers204WithNoBody() throws Exception {
+        UUID liveId = UUID.fromString("aaaaaa01-0000-0000-0000-000000000001");
+        Note live = new Note();
+        live.setId(liveId);
+        live.setTitle("Already live");
+        live.setContent("body");
+        live.setParentNotenodeId(UUID.fromString("88888888-8888-8888-8888-888888888888"));
+        live.setActive(Boolean.TRUE);
+
+        NoteService service = mock(NoteService.class);
+        when(service.restoreNoteById(liveId)).thenReturn(RestoreOutcome.alreadyActive(live));
+
+        mvcWith(service).perform(patch("/notes/" + liveId + "/restore"))
+                .andExpect(status().isNoContent())
+                .andExpect(content().string(""));
+
+        verify(service).restoreNoteById(liveId);
     }
 
     /**
@@ -535,8 +566,8 @@ class NoteControllerTest {
     void restoreNoteRefusesWith409WhileTheFolderItHungUnderIsStillHidden() throws Exception {
         UUID noteId = UUID.fromString("aaaaaaaa-1111-1111-1111-111111111111");
         UUID parentId = UUID.fromString("bbbbbbbb-2222-2222-2222-222222222222");
-        String sentence = "The folder this note hung under is gone: restore the folder with ID " + parentId
-                + " before restoring the note.";
+        String sentence = "The folder this note hung under is deleted or missing: restore the folder with ID "
+                + parentId + " before restoring the note."; // ask 7 (b) 2026-10-27: it used to say "is gone"
         NoteService service = mock(NoteService.class);
         when(service.restoreNoteById(noteId)).thenThrow(new ParentFolderMissingException(sentence));
 
@@ -621,10 +652,11 @@ class NoteControllerTest {
      * WHAT THESE ROWS PIN and what they cannot, said before any of them is read. The service is MOCKED, exactly as in
      * every row above, so these are pins about the ANSWER OF THE PATH - that the route exists, that it answers a list
      * of whole note rows, that an empty trash is an empty list and not a failure, and that no verb that changes data is
-     * answered here. WHICH ROWS a trash is - a note the marking delete marked itself, and a note that is still active
-     * and still whole but hangs under a folder that is marked or gone - is decided by one query in NoteRepository and
-     * no SQL runs in this harness. That half is proven against the running application and the live database, and the
-     * plan names that proof; nothing here claims it.
+     * answered here. WHICH ROWS a trash is - since 2026-10-27, only a note the marking delete marked itself; the row a
+     * still-active note under a marked folder used to get here was dropped on ask 5 answer (b) - is decided by one
+     * query in NoteRepository and no SQL runs in this harness. That half is proven against the running application and
+     * the live database (logs/p25_record_20261027.md sec 13.1 item 8 and the read-only count of 2026-10-27); nothing
+     * here claims it.
      * ==========================================================================================
      */
 
@@ -640,39 +672,40 @@ class NoteControllerTest {
     }
 
     /**
-     * THE SHAPE RULING (d)1 ASKS FOR: two rows in one list, and the row's OWN active flag the only thing that tells
-     * them apart. `false` here means the note was marked by the delete; `true` means the note is whole but the folder
-     * above it is marked or gone. The flag is already a key of every note body this controller answers, so a trash that
-     * shows both kinds invents no field.
+     * THE TRASH ANSWERS ROWS THE DELETE MARKED, each carrying its own `active` flag. Since 2026-10-27 (ask 5 answer
+     * (b)) a row whose own flag is TRUE is no longer answered by this path at all, so what is pinned here is the shape
+     * the path promises: a list of whole note rows, newest first, id / title / parentNotenodeId / active each a key of
+     * the body, and no invented field. The harness mocks the service, so the flag of a REAL answer is proven against
+     * the running stack, not here.
      */
     @Test
-    void getNotesInactiveAnswersBothKindsOfTrashRowAndTheFlagTellsThemApart() throws Exception {
-        UUID markedId = UUID.fromString("dd000001-0000-0000-0000-000000000001");
-        UUID hiddenId = UUID.fromString("dd000002-0000-0000-0000-000000000002");
+    void getNotesInactiveAnswersTheRowsTheDeleteMarkedAndCarriesTheirOwnFlag() throws Exception {
+        UUID firstMarkedId = UUID.fromString("dd000001-0000-0000-0000-000000000001");
+        UUID secondMarkedId = UUID.fromString("dd000002-0000-0000-0000-000000000002");
         UUID folderId = UUID.fromString("dd000003-0000-0000-0000-000000000003");
 
         NoteService service = mock(NoteService.class);
         when(service.getTrashNotes()).thenReturn(List.of(
-                trashNote(markedId, "A note the delete marked", Boolean.FALSE, folderId),
-                trashNote(hiddenId, "A note still active under a marked folder", Boolean.TRUE, folderId)));
+                trashNote(firstMarkedId, "A note the delete marked", Boolean.FALSE, folderId),
+                trashNote(secondMarkedId, "Another note the delete marked", Boolean.FALSE, folderId)));
 
         mvcWith(service).perform(get("/notes/inactive"))
                 .andExpect(status().isOk())
                 .andExpect(content().contentTypeCompatibleWith("application/json"))
-                .andExpect(jsonPath("$[0].id").value(markedId.toString()))
+                .andExpect(jsonPath("$[0].id").value(firstMarkedId.toString()))
                 .andExpect(jsonPath("$[0].title").value("A note the delete marked"))
                 .andExpect(jsonPath("$[0].parentNotenodeId").value(folderId.toString()))
                 .andExpect(jsonPath("$[0].active").value(false))
-                .andExpect(jsonPath("$[1].id").value(hiddenId.toString()))
-                .andExpect(jsonPath("$[1].active").value(true))
+                .andExpect(jsonPath("$[1].id").value(secondMarkedId.toString()))
+                .andExpect(jsonPath("$[1].active").value(false))
                 .andExpect(jsonPath("$[1].parentNotenodeId").value(folderId.toString()));
 
         verify(service).getTrashNotes();
     }
 
-    /** NOTHING IN THE TRASH IS AN ANSWER, NOT A FAILURE: 200 with `[]`. Measured on the live database 2026-10-26 - 10
-     * notes, all active, 0 marked - so this is the answer the shipped data gives today, and the pair of rows above is
-     * the answer a delete makes possible. */
+    /** NOTHING IN THE TRASH IS AN ANSWER, NOT A FAILURE: 200 with `[]`. This is the answer a database with no marked
+     *  note gives - the harness mocks the service, so it pins the ANSWER OF THE PATH, not the live data. Measured
+     *  read-only on the live database 2026-10-27: 11 notes, 1 marked, so today's live answer is a one-row list. */
     @Test
     void getNotesInactiveAnswersAnEmptyListWhenNothingIsMarked() throws Exception {
         NoteService service = mock(NoteService.class);

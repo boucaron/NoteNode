@@ -2,6 +2,12 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 import { createPinia, setActivePinia } from 'pinia';
 
+import { useEditorStore } from '../../stores/editorStore';
+import { useNotesStore } from '../../stores/notesStore';
+import { useTreeStore } from '../../stores/treeStore';
+import type { Note } from '../../models/Note';
+import type { NoteNode } from '../../models/NoteNode';
+
 import { useMenu, type MenuHandlers } from './useMenu';
 
 /*
@@ -47,6 +53,15 @@ import { useMenu, type MenuHandlers } from './useMenu';
  * installs a Pinia first, and the one thing that store touches - `window.location.href` - is replaced by a hand-written
  * STUB object on `globalThis`. It is a stub, not a browser: `vitest.config.ts` runs `environment: 'node'`, there is no
  * window here, nothing is navigated, no page is loaded and no browser evidence is claimed or produced.
+ *
+ * **ASK 29 (your word of 2026-10-28) adds a SECOND thing the stores are asked for, and the last describe block below
+ * pins it.** `useMenu()` now also reads `treeStore`, `notesStore` and `editorStore` to answer four grey-out questions,
+ * and eight entries of the 24 carry a `disable` thunk that answers them ("...click on delete should not raise the
+ * confirmation dialog ... just disable the menu entry, and same job for the node delete menu entry"). The 24 entries,
+ * their order, their labels, their icons, their tooltips and the handler each one calls are UNCHANGED by that - which
+ * is what the four tests above this new block are for, and why they were not softened: a grey-out is an added field on
+ * an entry, not a change to what the entry is or to where it sits. What the greying LOOKS like on a screen is a browser
+ * reading, and none has been taken.
  */
 
 interface ExpectedEntry {
@@ -225,6 +240,7 @@ const flatten = () => {
       icon: item.icon,
       tooltip: item.tooltip ?? '',
       command: item.command,
+      disable: item.disable,
     })),
   );
 
@@ -327,5 +343,226 @@ describe('useMenu (P4.1)', () => {
     // Nothing here asserts where the browser ENDS UP after that navigation: the post-logout address is the backend's
     // own configured target, which this menu does not decide, `src/stores/session.ts` already names what it measured
     // to be, and this harness cannot read.
+  });
+});
+
+/* ------------------------------------------------------------------ *
+ * ASK 29 (your word of 2026-10-28): the grey-outs. Your sentence was "If a note is deleted, click on delete should
+ * not raise the confirmation dialog ... just disable the menu entry, and same job for the node delete menu entry", and
+ * your five rulings are what these tests read: 29a (C) either note handle, 29b (A) the hotkey follows, 29c (A) dark
+ * and still present, 29d (B) the whole set of note entries, 29e (A) the two `Restore` entries are the mirror.
+ *
+ * WHAT IS PINED HERE and what is not: WHICH entries carry a `disable` thunk, and WHAT each thunk answers over a seeded
+ * selection - all of it read through the same `useMenu()` the app calls, over the same three stores, in the same
+ * `environment: 'node'` harness. What is NOT pinned here is the drawing: `MenuList.vue`'s two `:disable` bindings are
+ * counted in `src/components/BrowseChrome.test.ts`, and the visible result - a greyed row, its label, its icon and its
+ * tooltip still there - is `q-item`'s own `disable` (`QItem.js:76, :110, :196-199`) and belongs to your browser
+ * reading, which has not been taken.
+ * ------------------------------------------------------------------ */
+
+const liveNote = (): Note => ({ id: 'note-live', title: 'Live note', content: 'body', createDate: null, active: true });
+const markedNote = (): Note => ({
+  id: 'note-marked',
+  title: 'Marked note',
+  content: 'body',
+  createDate: null,
+  active: false,
+});
+
+/** Two folders, one live root and one child the delete marked - the shape the show-deleted tick puts in the tree. */
+const twoFolders = (): NoteNode[] => [
+  { id: 'root-1', name: 'Documentation', parentId: null, createDate: null, active: true },
+  { id: 'folder-marked', name: 'Deleted folder', parentId: 'root-1', createDate: null, active: false },
+];
+
+/** The eight entries ask 29 touches, in the order the two groups hold them. */
+const GREYED_ENTRIES = [
+  'Node/Rename',
+  'Node/Delete',
+  'Node/Restore',
+  'Note/Rename',
+  'Note/Move',
+  'Note/Save',
+  'Note/Delete',
+  'Note/Restore',
+];
+
+describe('the ask 29 grey-outs (2026-10-28)', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia());
+    installWindowStub();
+  });
+
+  /** Seed the three stores the grey-outs read, exactly as the app writes them: `loadTree` + `selectNodeKey` for the
+   *  folder, the notes table's own `selectRow` for the picked row, and `editorStore.currentNote` for the note on
+   *  screen. `null` / `null` / `null` is the empty-selection case. */
+  const seed = (pickedFolder: string | null, pickedRow: Note | null, onScreen: Note | null) => {
+    useTreeStore().loadTree(twoFolders());
+    useTreeStore().selectNodeKey(pickedFolder);
+
+    if (pickedRow === null) {
+      useNotesStore().clearSelected();
+    } else {
+      useNotesStore().selectRow(pickedRow);
+    }
+
+    useEditorStore().currentNote = onScreen;
+  };
+
+  /** Ask the eight thunks of a model that has ALREADY been built. The order matters and is the point: `flatten()`
+   *  calls `useMenu()` once, the way `src/features/browse/useBrowseComposition.ts` does, and the answers below come
+   *  from that same built model after a selection was seeded - because a `disable` field is a thunk that
+   *  `MenuList.vue` asks inside its own render. */
+  const readAnswers = (flat: ReturnType<typeof flatten>['flat']): Record<string, boolean | undefined> => {
+    const answers: Record<string, boolean | undefined> = {};
+
+    for (const name of GREYED_ENTRIES) {
+      const [group, label] = name.split('/');
+
+      answers[name] = flat.find((item) => item.group === group && item.label === label)?.disable?.();
+    }
+
+    return answers;
+  };
+
+  const answersAfter = (
+    pickedFolder: string | null,
+    pickedRow: Note | null,
+    onScreen: Note | null,
+  ): Record<string, boolean | undefined> => {
+    seed(pickedFolder, pickedRow, onScreen);
+
+    return readAnswers(flatten().flat);
+  };
+
+  it('exactly eight of the 24 entries carry a `disable` thunk, and they are the eight ask 29 named', () => {
+    const greyed = flatten()
+      .flat.filter((entry) => entry.disable !== undefined)
+      .map((entry) => `${entry.group}/${entry.label}`);
+
+    expect(greyed.length).toBe(8);
+    expect(greyed).toEqual(GREYED_ENTRIES);
+  });
+
+  it('the other sixteen carry no grey-out: New, Refresh, the two History and the eleven screen entries', () => {
+    // 29d (B) reached the entries that ACT on a row. `New` creates a row rather than acting on one, `Refresh` re-reads
+    // the tree, and the two `History` entries read a deleted row's saved versions - which is what the show-deleted tick
+    // exists for, and the reason a marked folder is reachable at all. A field that is absent means "never dark", and it
+    // is pinned here as the absence rather than as a thunk that happens to answer false.
+    const plain = flatten()
+      .flat.filter((entry) => entry.disable === undefined)
+      .map((entry) => `${entry.group}/${entry.label}`);
+
+    expect(plain.length).toBe(16);
+    expect(plain).toEqual([
+      'Node/New',
+      'Node/Refresh',
+      'Node/History',
+      'Note/New',
+      'Note/History',
+      'Edit/Cut Note',
+      'Edit/Copy Note',
+      'Edit/Paste Note',
+      'View/Font Increase',
+      'View/Font Decrease',
+      'View/Font Defaults',
+      'View/Day Mode',
+      'View/Night Mode',
+      'Help/Documentation',
+      'Help/About',
+      'Session/Log out',
+    ]);
+  });
+
+  it('with nothing picked the six ACTION entries stay live and the two `Restore` entries are dark', () => {
+    // An empty selection is not a deleted row - `noteRowIsDeleted(undefined)` and `folderRowIsDeleted(null)` answer
+    // false, which is the standing case the handlers already answer by opening nothing. The two `Restore` entries are
+    // the mirror (29e A): with nothing picked they have nothing to bring back, and today they answer a silent nothing.
+    const answers = answersAfter(null, null, null);
+
+    for (const name of GREYED_ENTRIES) {
+      if (name.endsWith('/Restore')) {
+        expect(answers[name], name).toBe(true);
+      } else {
+        expect(answers[name], name).toBe(false);
+      }
+    }
+  });
+
+  it('a folder the delete marked: its `Rename` and `Delete` go dark and its `Restore` goes live', () => {
+    const answers = answersAfter('folder-marked', null, null);
+
+    expect(answers['Node/Rename']).toBe(true);
+    expect(answers['Node/Delete']).toBe(true);
+    expect(answers['Node/Restore']).toBe(false);
+    // The tree's state cannot darken a NOTE entry - the two groups ask their own question.
+    expect(answers['Note/Delete']).toBe(false);
+  });
+
+  it('a live folder: the opposite, which is what makes the node `Restore` honest', () => {
+    const answers = answersAfter('root-1', null, null);
+
+    expect(answers['Node/Rename']).toBe(false);
+    expect(answers['Node/Delete']).toBe(false);
+    // Dark, because `handleNodeRestore` answers NOTHING for a folder that is not marked - the silent nothing that
+    // 29e (A) removes rather than describes.
+    expect(answers['Node/Restore']).toBe(true);
+  });
+
+  it('29a (C), both directions: EITHER note handle being deleted darkens all four note ACTION entries', () => {
+    const markedRowPicked = answersAfter('root-1', markedNote(), liveNote());
+
+    for (const label of ['Rename', 'Move', 'Save', 'Delete']) {
+      expect(markedRowPicked[`Note/${label}`], `picked marked, live on screen: ${label}`).toBe(true);
+    }
+
+    const markedOnScreen = answersAfter('root-1', liveNote(), markedNote());
+
+    for (const label of ['Rename', 'Move', 'Save', 'Delete']) {
+      expect(markedOnScreen[`Note/${label}`], `picked live, marked on screen: ${label}`).toBe(true);
+    }
+  });
+
+  it('29a (C) at rest: a live picked row AND a live note on screen leave all four live', () => {
+    const answers = answersAfter('root-1', liveNote(), liveNote());
+
+    for (const label of ['Rename', 'Move', 'Save', 'Delete']) {
+      expect(answers[`Note/${label}`], label).toBe(false);
+    }
+
+    expect(answers['Note/Restore']).toBe(true);
+  });
+
+  it('29e (A): the note `Restore` follows the picked row ALONE, not the pair the action entries use', () => {
+    // The pair (`noteActionIsBlocked`) is the rule for an action that can act on either handle. A `Restore` acts on the
+    // picked row and on nothing else, so its grey-out asks about that row alone: a `Restore` drawn live over a live
+    // picked row would be the silent nothing this ask exists to remove, even when a deleted note happens to be on
+    // screen in the editor.
+    const markedRow = answersAfter('root-1', markedNote(), liveNote());
+
+    expect(markedRow['Note/Restore']).toBe(false);
+    expect(markedRow['Note/Delete']).toBe(true);
+
+    const liveRowMarkedOnScreen = answersAfter('root-1', liveNote(), markedNote());
+
+    expect(liveRowMarkedOnScreen['Note/Restore']).toBe(true);
+    expect(liveRowMarkedOnScreen['Note/Delete']).toBe(true);
+  });
+
+  it('a `disable` is asked when the entry is rendered, not when the model is built - one model, two answers', () => {
+    // `useMenu()` builds the 24 entries ONCE (`useMenu.ts`), and a `disable` field is a thunk: the SAME built model
+    // answers differently before and after a selection changes, which is why `modelItems` is still a `ref` built from
+    // `menuGroups(...)` rather than a computed over the stores. `live` and `dark` below read the same `flat`.
+    seed('root-1', liveNote(), liveNote());
+
+    const { flat } = flatten();
+
+    expect(readAnswers(flat)['Note/Delete']).toBe(false);
+    expect(readAnswers(flat)['Note/Restore']).toBe(true);
+
+    seed('root-1', markedNote(), liveNote());
+
+    expect(readAnswers(flat)['Note/Delete']).toBe(true);
+    expect(readAnswers(flat)['Note/Restore']).toBe(false);
   });
 });

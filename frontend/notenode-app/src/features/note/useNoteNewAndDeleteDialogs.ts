@@ -5,6 +5,7 @@ import type { Note } from '../../models/Note';
 import { useNotesStore } from '../../stores/notesStore';
 import { useTrashStore } from '../../stores/trashStore';
 import { useTreeStore } from '../../stores/treeStore';
+import { noteActionIsBlocked } from '../trash/deletedSelection';
 import type { NoteEditorPort } from './noteEditorPort';
 
 /**
@@ -173,6 +174,12 @@ export function useNoteNewAndDeleteDialogs(deps: NoteNewAndDeleteDeps) {
 
   const handleDeleteNote = () => {
     console.log('Delete action triggered!');
+
+    // ASK 29 (29a C + 29b A): a marked note is not marked again - refused BEFORE the confirmation dialog, because the
+    // `Delete` entry is dark over one and `useShortcuts.ts` brings `Alt+D` / `Cmd+D` here, past any menu.
+    if (noteActionIsBlocked(notesStore.selected[0], editor.currentNote.value)) {
+      return;
+    }
 
     if (editor.openNote()) {
       deleteNoteDialogVisible.value = true;

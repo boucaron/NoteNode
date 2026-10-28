@@ -19,17 +19,137 @@ only for your browser reading of the folder-history dialog and your closing word
 piece is committed (`142c9b3`, 2026-10-26) at both ends - two new list addresses with their live proof, and a browser
 half - and your word of the same day reshapes that browser half: no trash dialog, a checkbox in each of the two panels,
 deleted rows restored by clicking them and from the menu. Item 21 holds every number of the committed shape and every
-part of the new instruction.
+part of the new instruction. **THAT LAST SENTENCE IS NOW TWO STEPS BEHIND, and it is corrected at this close
+(2026-10-27): the reshape is no longer an instruction, it is committed at `4129d3f` ("the trash dialog is gone and each
+panel gets its own Restore button: 700 tests, 133 backend, the buttons read live in both hosts"), and a correctness
+round ran across the backend, the browser and the database on 2026-10-27 and closed six asks. Item 22 holds the reshape
+and the numbers as they were measured on 2026-10-26/27; item 23 holds the correctness round; section 0 is the current
+resume point.**
 The section numbers keep a gap: the section that held the error-format work is removed now that the work is closed, so
 the sections run 0, 2, 3, 4, 5, 6, 7.
 
-**The working tree is CLEAN as of this close: the recycle bin's first shape is committed and this document is the only
-thing left dirty in it - which is wrong the moment it is committed, and that commit is the next session's first small
-job.** `58f9037` holds the frontend work of 2026-10-25 and 2026-10-26, `ddd1498` this document's earlier re-pointing,
-`142c9b3` the recycle bin. What still waits is your word, never a line of code - section 0 and item 21 list it.
+**THE WORKING TREE IS NOT CLEAN, and the sentence that used to stand here - "CLEAN as of this close ... this document
+is the only thing left dirty in it" - is false from 2026-10-26 onward and is replaced rather than corrected in place.**
+Read at the 2026-10-27 close **before this retype**: `git status --porcelain` = **20 modified + 5 untracked paths**.
+**As of this retype it is 21 modified + 5 untracked = 26 paths**, this document being the path that joined - the same
+pattern section 7 names: a document describing a dirty tree dirties it. HEAD **`4129d3f`**, **12 tags**, no remote,
+**nothing pushed**. The commits this phase holds on top
+of each other are `58f9037` (the frontend work of 2026-10-25/26), `ddd1498` (this document re-pointed), `142c9b3` (the
+recycle bin's first shape), `deae4c8` (this document again) and **`4129d3f`** (the reshape: the trash dialog gone, one
+`Restore` button in each panel). What still waits is your word, never a line of code - section 0 lists it ask by ask.
 
-## 0. If a session stopped here - resume point (rewritten 2026-10-26, at the close after the commit: the recycle bin's
-first shape is COMMITTED at `142c9b3`, and your new word reshapes its browser half - nothing of the reshape is started)
+## 0. If a session stopped here - resume point (rewritten 2026-10-27 23:5x local, at the close of the correctness
+round: six asks closed, two SQL files applied by your hand, one purge run, the working tree 21 + 5 and uncommitted)
+
+**Branch `p5/data-api-correctness`, HEAD `4129d3f`, on top of `deae4c8`. 21 modified + 5 untracked paths (20 before
+this document was retyped). No commit,
+no tag, no push, no install, no restart, no `./mvnw clean`, and no scratch row made by any of this work.** The five
+untracked paths are `backend/.../service/RestoreOutcome.java`, `frontend/.../features/editor/noteReadOnly.ts`,
+`frontend/.../features/editor/noteReadOnly.test.ts`, `setup/sql/p5_15_historyCarriesItsRowsOwnActive.SQL` and
+`setup/sql/p5_16_purgeOrphanedHistory.SQL`. Every number below was either re-taken at this close off this tree or is
+named by an evidence file, and the ones NOT re-taken at this close say so - re-running a suite is a word away, and
+nothing those suites cover has changed since they last ran.
+
+**THE STACK, read at the fourth restart (2026-10-28 19:13), not carried over - and note the clock jumped about 20 hours
+between this document's retype and this restart, so re-read the clock and the pids rather than trusting either here.**
+postgres pid 7460 (:5432), minio 3916 (:9000), keycloak 30996
+(:8081), **backend 13408** (:8085, started 19:13:42, `Started CoreApplication in 4.14 seconds`, 0 `ERROR` lines after
+that mark; its maven launcher is 25276, and the pair it replaced was 30480 + 20632), **vite 14580** (:5173, answers 200
+- the pids earlier items name, 24088 and then 14480, are gone),
+Firefox 2472 holding the only 127.0.0.1:9223 listener, window `4,4,1300,1052` (1296 x 1048), never driven by this work.
+`logs/backend.log` 2514 lines, git-ignored like all of `logs/`. Your browser sign-in died with the old backend, so the
+next session starts by logging in again at http://localhost:5173.
+
+**THE FRONTEND AND THE BACKEND AS THEY STAND.** `npm test` **712 tests over 35 files**, exit 0, and the five checks each
+exit 0 - **not re-run at this close**: those numbers come from `C:/msys64/tmp/p28_c19_…` through `p28_c23_build.txt`
+(`p28_c22_test.txt` = 712 / 35), re-taken 2026-10-27 after the last frontend file changed. The test count travelled 670
+(the `142c9b3` baseline) -> 695 (the reshape) -> 701 -> **712**. Backend `./mvnw -o test` = **135 tests, exit 0**, no
+`clean` - from `C:/msys64/tmp/p28_c18_backend.txt`, up from 133 with the two `204` tests. Re-taken FRESH at this close:
+`find dist -type f | sort | xargs sha256sum | sha256sum` in `frontend/notenode-app` =
+**`4ee6eebc813ad6cfede77447a685a0492491a271d1c92e500beb91a8ccb25eea`** over 7 files; `sha256sum -c
+C:/msys64/tmp/p28_dist_list3.txt` in that folder = **7 x OK**; `find src -name '*.test.ts' | wc -l` = **35**; the swept
+non-test set = **84** (was 83: `noteReadOnly.ts` joined); and the over-250 non-test sweep now reads `useSearch.ts`
+**321**, `useLayoutPanels.ts` **266**, **`useMarkdownEditor.ts` 266 - 16 lines over the 250 budget with nothing shed to
+pay for it** (ask 17, open), while `useBrowseComposition.ts` is back to **249** - so the **257** items 21 and 22 name as
+"LEFT TO DO 1" is paid off. Line numbers re-taken here: `TreePanel.vue` **190**, `NotesPanel.vue` **224**,
+`DesktopLayout.vue` **223**, `MobileLayout.vue` **197**, `views/BrowseView.vue` **182**, `useBrowseComposition.ts`
+**249**, `useBrowseTreeWiring.ts` 249, `useTrashPanel.ts` 241, `api/endpoints/noteService.ts` **165**,
+`nodeService.ts` 106, `treeStore.ts` 181, `treeOps.ts` 241, `rootRules.ts` 50, `useMenu.ts` 95, `menuGroups.ts` 185,
+`useNoteNewAndDeleteDialogs.ts` 242, `useNodeRenameAndDeleteDialogs.ts` 238, `useMarkdownEditor.ts` **266**,
+`noteReadOnly.ts` **91** (new), `vditorConfig.ts` 249.
+
+**THE DATABASE, read-only all session; this work has never written a row of it.** `note` **11 rows / 1 marked**
+(`to be delete` `aaa7d0bf-…`), `notenode` **7 / 1 marked** (`deletedchild` `547107a4-…`), history now **61 note rows +
+20 folder rows = 81**, every one still reading `active = true`, **0** reading false. Two SQL fixes went in, **both by
+your hand**. (1) `setup/sql/p5_15_historyCarriesItsRowsOwnActive.SQL`: each of the six history trigger bodies now
+carries the subject row's OWN `active` flag (`NEW.active` in the four insert/update bodies, `OLD.active` in the two
+delete bodies), so a history row finally describes the row it was written from - Finding 4 - and it rewrites no stored
+row. `setup/sql/createSchema.SQL` was re-pointed in the same pass (673 -> **685** lines) so a brand-new database does
+not start with the defect. The check is three-way and byte-for-byte: the six bodies the database runs, the six in
+`p5_15` and the six in `createSchema.SQL` hash identically, at **714 / 714 / 885 / 692 / 692 / 692** bytes, where
+before the apply all six read 694 / 694 / 865 / 672 / 672 / 672 - each body gained exactly 20. (2)
+`setup/sql/p5_16_purgeOrphanedHistory.SQL`, 226 lines: **36 history rows removed** - the 17 naming the five `p24-…`
+scratch folders, plus the whole 12-row `deletedchild` chain and the whole 7-row `to be delete` chain, taken WHOLE
+because `version_id` is a **FOREIGN KEY with NO ACTION** (`fk_version` on both history tables): a chain goes whole or it
+stays, and the tail of a chain is pinned by the row before it. 49 -> 20 folder rows, 68 -> 61 note rows, **0** dangling
+links, `note` and `notenode` untouched, no trigger, index, table or constraint touched. Item 23 carries both files and
+their readings.
+
+**WHAT THE CORRECTNESS ROUND CLOSED - six asks, each on its own word.** (5) `NoteRepository.findTrashNotes` answers
+`active = FALSE` rows only: the half that also answered a live note under a marked or missing folder is gone, and on
+today's data the old query and the new one each answered 1 row, so no shipped answer changed. (6) **A note the delete
+marked opens READ-ONLY**: `src/features/editor/noteReadOnly.ts` (91 lines) is a switch over the `vditor` instance
+(`applyFor` / `rebuilt` / `isOn`) so no fourth `vditor` import site is created; `disabled()` / `enable()` are `vditor`
+3.11.3's own pair; the two insert paths refuse while the switch is on (its `insertValue` writes through a DOM `Range`,
+which `contenteditable="false"` does not stop); and `handleSaveNote` refuses before any payload or request - which
+covers the toolbar `save` button **and** `Alt+W` / `Cmd+W`, the same function. Proven live by your own Firefox reading.
+(7) The two 409 sentences now say **"is deleted or missing"** - `NoteService.java:301` and `NoteNodeService.java:232` -
+which names the two branches the code really checks. (8) **A restore of a row that is already active answers 204 with
+no body**: `RestoreOutcome` (40 lines) carries `row` + `written` out of the service so no controller re-reads the row
+and no second account of the rule exists, both controllers branch on `!outcome.written()`, and the two services answer
+`alreadyActive(…)` on the early return. **No class has been read answering a 204 live yet** - that needs an
+authenticated write verb. (9) Finding 4 fixed forward and applied as above; **its behaviour proof is still owed**: no
+mark or restore has run since, so not one of the 81 history rows reads `false` yet. (10) the purge, as above.
+
+**STILL OPEN, one word at a time, in this order.** **27 IS THE NEXT SESSION'S JOB, given by your word on 2026-10-28:**
+when a restore is refused because the note's folder is itself deleted - a deleted note inside a deleted folder, restored
+from the **Note menu** - **the message must come up as a dialog, not as the small caption line it is today** ("I want a
+dialog with the message, I don't want that under the history"). Today the refusal sentence lands in `trashStore` and is
+printed as a caption `<div>` at the bottom of the panel: `NotesPanel.vue:99` for the note side and `TreePanel.vue:77`
+for the folder twin, filled by `useTrashPanel.ts:139` / `:163`. The questions to ask before writing a line - does the
+panel's own `Restore` button get the same dialog, does the caption go away entirely (which empties two `trashStore`
+fields and re-points pins in the 904-line `useTrashPanel.test.ts`), which dialog shape the app already owns, and does
+the folder twin follow - are written out in `logs/p25_record_20261027.md` sec 19, which is the resume point.
+**9's tail** - seeing (9) actually work needs one real delete and
+restore: your hand (as at 21:34-21:35) or a ruling that lifts the no-scratch-row rule; `deletedchild` and `to be
+delete` stay protected either way, and both are now protected **and** history-less. 12 the two menu `Restore` entries,
+stay or drop. 13 the `Restore` words and glyph. 14 taking the probe pair for the now-13-entry lists (`--save` writes a
+tracked file under `docs/baseline/`). 15 which control you used at 21:34-21:35. 16 `useMenu.ts`'s stale headroom
+comment. 17 the 266 = 16-over budget. 18 three frontend comment sentences still describing the pre-(5) query
+(`useTrashPanel.ts:31`, `api/endpoints/noteService.ts:131`, `useTrashPanel.test.ts:169` - all three still there).
+19 `useTrashPanel.ts:106-108`'s `!row.active` filter, now a safety net rather than the thing that discards a row. 20
+where (6)'s read-only stops: Rename / Move / Delete still open for a marked note and still write
+(`useNoteRenameAndMoveDialogs.ts:76 / :95 / :158`, `useNoteNewAndDeleteDialogs.ts:177`). 21 the re-worded 409 in the
+*missing* branch, which orders a restore that nothing in this application can perform. 22 `noteService.restoreNote`
+types `Promise<Note>` and `nodeService.ts:101` types its twin `Promise<NoteNode>`, while a 204 carries no body -
+unreachable from today's UI, named rather than hidden. 23 whether the two history tables need their `active` columns at
+all (81 rows, no read of this application filters on them, four indexes still built over them). 24 **Finding 5** - the
+folder-history panel prints `Active:  true` for a folder the sidebar marks *Deleted*; since (10) it has **no live
+example left** (`deletedchild` now answers an empty history list), so it is a paper finding pinned only by a mock
+(`src/features/history/useHistory.test.ts:1509`). 25 the download that loses a non-ASCII file name (**30**
+`UnmappableCharacterException` occurrences in `logs/backend.log`; the entry has been in section 5 since 2026-10-25).
+26 how a 25-path tree gets committed, and whether the two `setup/sql` files ride in the same commit as the code.
+
+**IF A FRONTEND FILE CHANGES NEXT:** re-take the five checks from `frontend/notenode-app`, each exit read directly with
+no pipe, then the build hash from that folder only, then a new asset list read back with `sha256sum -c` there. Run
+`./mvnw -o test` only when a `backend/` file changed. Firefox stays visible on pid 2472 / port 9223, window back to
+`4,4,1296×1048` after any narrow reading, a driver using a NEW step prefix, `window.__p24` reset, `getClientRects()`
+only, never headless, never Chrome. The full record of the sessions that did this work is `logs/p25_record_20261027.md`
+(git-ignored), sec 9 through sec 16 - that file is where the evidence names above come from, and it holds the readings
+this document deliberately does not duplicate.
+
+### The 2026-10-26 close, kept for the committed shape it names and the rulings it still carries (demoted
+2026-10-27: the resume point above is the current one, and every number below is dated 2026-10-26 / 27 morning)
 
 **Branch `p5/data-api-correctness`, HEAD `142c9b3` ("the recycle bin's browser half: two trash addresses, two Trash
 entries, restore, live proof"), on top of `ddd1498`, on top of `58f9037`. THE WORKING TREE HOLDS ONLY THIS DOCUMENT**
@@ -74,7 +194,7 @@ were; `scripts/shapes.sh` and `scripts/smoke.sh` stayed as they are, untouched, 
 list; no commit unless you ask; documents plain ASCII; finished work out of them, git is the record. Nothing was
 committed, pushed or tagged; nothing was installed; port 8080 was never touched.
 
-### The resume point of the PREVIOUS session (the `58f9037` close), kept for the rulings, the scratch and the saved pair it still names
+### The 2026-10-25/26 close (the `58f9037` tree), kept for the rulings, the scratch and the saved pair it still names
 
 **Branch `p5/data-api-correctness`, HEAD `58f9037` - "tree panel shared by both layouts, History entries, newest row
 ticked": 21 frontend paths, 790 insertions, 242 deletions, two new files
@@ -1057,6 +1177,24 @@ this piece.
 ## 22. THE TRASH STOPS BEING A DIALOG - resume point (opened 2026-10-26 by your word; the five rulings of 2026-10-27
 are built, the five checks are green, nothing of it is committed)
 
+**DATED, READ THIS BEFORE ANY NUMBER BELOW.** Everything in this item is the state of 2026-10-26 / 27 morning and is
+kept as it was measured then. What has happened since is in section 0 and item 23. The corrections that matter for
+anyone reading this item as history, all re-taken at the 2026-10-27 close:
+
+| what this item says | what the tree says now |
+|---|---|
+| "nothing of it is committed", HEAD `deae4c8`, 43 dirty paths | committed at **`4129d3f`**; the tree is now 21 modified + 5 untracked, this document included |
+| **695 tests over 34 files** (three places below) | **712 tests over 35 files** - `noteReadOnly.test.ts` added, 11 cases joined |
+| backend **133 tests** | **135** - the two "already active answers 204" tests |
+| build hash `871df010…` (two places below) | **`4ee6eebc813ad6cfede77447a685a0492491a271d1c92e500beb91a8ccb25eea`**, still 7 files |
+| swept set **83** | **84** (`noteReadOnly.ts` joined the sweep) |
+| `useBrowseComposition.ts` **257**, "7 over budget - LEFT TO DO 1" | **249**, paid off; the over-budget file is now **`useMarkdownEditor.ts` 266**, 16 over, nothing shed (ask 17) |
+| `TreePanel.vue` 167, `NotesPanel.vue` 206, `DesktopLayout.vue` 205, `MobileLayout.vue` 178, `views/BrowseView.vue` 176 | **190 / 224 / 223 / 197 / 182** |
+| `noteService.ts` 158 | **165** - the restore signature now names the fifth answer |
+| "`findTrashNotes` answers `active = TRUE` rows too", open ask | **closed 2026-10-27**: the query is `WHERE n.active = FALSE ORDER BY createDate DESC`, measured 1 row before and 1 row after on live data |
+| Finding 2 (a live folder labelled "gone") / Finding 3 (a restore of an already-active row answers 200 and writes nothing) | both **closed as findings**, and (8) changed the answer itself: an already-active row now answers **204 with no body** |
+| "the tree's tick HAS something to show / nothing to show", `notenode_history` 49 rows, 17 of them naming `p24%` | still 11 notes / 1 marked, 7 folders / 1 marked; history is now **61 note + 20 folder rows**, the 17 `p24%` rows and the two whole chains of the marked rows **purged** by `setup/sql/p5_16_purgeOrphanedHistory.SQL` on your word |
+
 **Branch `p5/data-api-correctness`, HEAD `deae4c8` ("the plan says 142c9b3 landed as one commit and your new word
 reshapes the browser half"), on top of `142c9b3`. NOTHING OF THIS PIECE IS COMMITTED - no commit, no push, no tag, no
 install, no restart, no scratch row, no snapshot. THE FIVE CHECKS HAVE NOW BEEN RUN AS A SET, TWICE, AND BOTH SETS ENDED
@@ -1441,7 +1579,11 @@ notes tick is on or off**; a tick toggle costs **4** (both feeds re-read); a fol
 throws away is one row today; it is not free forever.
 
 **THE TWO PROBE LISTS, re-read:** `scripts/shapes.sh --list` answers 11 paths and `scripts/smoke.sh` its own list, and
-**neither contains `/notenodes/inactive` or `/notes/inactive`** - the ask stands as written.
+**neither contains `/notenodes/inactive` or `/notes/inactive`** - the ask stands as written. **CORRECTED AT THE
+2026-10-27 CLOSE: it no longer stands.** Both lists are **13** entries today - `bash scripts/shapes.sh --list | wc -l` =
+13 and the `ENTRIES` block of `scripts/smoke.sh` = 13 - and **both now carry the two inactive addresses**. What is
+still open is only whether the pair is re-taken with `--save`, which writes a tracked file under `docs/baseline/` and
+needs a live cookie or token (ask 14).
 
 **THE FIVE CHECKS RE-TAKEN AFTER THE PROOF, each exit read directly with no pipe, from `frontend/notenode-app`:**
 `typecheck` **0**, `lint` **0** (its whole output is 39 bytes, the npm header), `build` **0**, `format:check` **0**,
@@ -1490,6 +1632,15 @@ two extra requests, whether the soft deleted note row opening in the editor is w
 Finding 2, the two probe lists, and the `() => rowWiring.handleNodeRestore()` indirection. (b) Whether to purge the 14
 scratch history rows. (c) Item 1 (257 -> <= 249) is still your word. (d) Item 5 still holds: nothing of this piece is
 committed (HEAD `deae4c8`, 43 dirty paths, 12 tags, no push, no install, no restart, no `clean`).
+
+**EVERY LETTER IN THAT PARAGRAPH IS NOW ANSWERED, and it is left in place as the state it was written in.** (a) the
+`findTrashNotes` query was fixed (ask 5 (b), `WHERE n.active = FALSE`), the soft deleted note row opening in the editor
+was answered by making it open **read-only** (ask 6 (b)), Finding 2 closed as a finding, the two probe lists both carry
+the inactive addresses at 13 entries. (b) purged: not 14 rows but **36** - the 17 `p24%` rows by then, plus the whole
+12-row `deletedchild` chain and the whole 7-row `to be delete` chain - on your answers (c) then (c1), through
+`setup/sql/p5_16_purgeOrphanedHistory.SQL`. (c) paid off: `useBrowseComposition.ts` is 249; the file over budget now is
+`useMarkdownEditor.ts` at **266**, 16 over, nothing shed (ask 17). (d) false: the reshape landed at **`4129d3f`** and the
+tree at this close is 21 modified + 5 untracked, this document's own retype included.
 
 **ASK BEFORE DECIDING (open ones first; CLOSED ones are said as closed so nobody re-opens them).**
 
@@ -1549,6 +1700,130 @@ committed (HEAD `deae4c8`, 43 dirty paths, 12 tags, no push, no install, no rest
   test measures yet that both hosts agree about what a tick means.
 * Nothing in this reshape is proven: no typecheck, no lint, no build, no `format:check`, no test run, no backend run, no
   browser look, no live request against a soft deleted folder or note.
+
+## 23. THE CORRECTNESS ROUND OF 2026-10-27: six asks closed, two SQL files applied, one purge run - and what each one
+left behind (opened ask by ask on your word; nothing of it is committed)
+
+**WHAT THIS PIECE WAS.** Item 22's reshaped trash raised nine questions at once (the ask list of `logs/p25_record_20261027.md`
+sec 13.2 / sec 14.5) and four measured findings. Six asks were answered one at a time - 5, 6, 7, 8, 9, 10 - and each
+answer was written, checked and re-measured before the next was asked. Numbers, line numbers and evidence names live in
+that log; this item says what each ruling changed in the code, in the database and in what this application answers.
+
+**ASK 5 (b) - THE TRASH QUERY.** `backend/.../repository/NoteRepository.java` `findTrashNotes` is now
+`SELECT n FROM Note n WHERE n.active = FALSE ORDER BY n.createDate DESC`. The `OR (active = TRUE AND NOT EXISTS (…))`
+half - the one that answered a live note because its folder was marked - is gone, because your ruling of 2026-10-27
+says that row is not deleted. Measured read-only on the live database before and after: 11 notes, 1 marked, **0** live
+notes under a marked or missing folder, so the old query answered 1 row and the new one answers 1 row - **nothing this
+application answers today changed; only an answer a delete could have created.** Three comments that had already gone
+stale were re-pointed with it (`NoteService.java:54-59`, `NoteController.java:63-79`,
+`NoteNodeController.java:70-81`), and two mock pins were re-pointed without being weakened (`NoteControllerTest`'s
+`…AnswersBothKindsOfTrashRow…` became `…AnswersTheRowsTheDeleteMarkedAndCarriesTheirOwnFlag`, pinning
+`$[1].active = false`; `NoteServiceTest`'s `hiddenUnderAMarkedFolder` became `secondMarked` with `active = FALSE`).
+Both files mock the repository, so the query itself is proven against the database, not against a mock. Still open:
+three frontend comments that still describe the old query (ask 18) and `useTrashPanel.ts:106-108`'s `!row.active`
+filter, which is now a safety net rather than the thing that discards a row (ask 19).
+
+**ASK 6 (b) - A MARKED NOTE OPENS READ-ONLY.** New `frontend/.../features/editor/noteReadOnly.ts` (91 lines):
+`isMarkedByTheDelete(row)` reads the row's own flag and nothing else, `MARKED_NOTE_SAVE_COPY` is the one sentence a
+refused save prints, and `createMarkedNoteReadOnly(getTarget)` is a switch with `applyFor` / `rebuilt` / `isOn` that
+takes the editor **structurally** (`{ disabled(), enable() }`) so the piece adds no fourth `vditor` import site.
+Measured in the installed `vditor` 3.11.3 rather than assumed: `disabled()` (`dist/index.js:16173-16177`) hides the
+sub-toolbar, hint and popover, greys `Constants.EDIT_TOOLBARS` - **that list includes `upload`** - plus undo, redo,
+fullscreen and edit-mode, and sets `contenteditable="false"`; `enable()` is its inverse; but `insertValue`
+(`:16257-16266`) writes through a DOM `Range.insertNode`, **which `contenteditable="false"` does not stop** - so the
+refusals are in code, not in the DOM. `useMarkdownEditor.ts` 249 -> **266**: the switch is built off the instance ref,
+`applyFor(rowData)` runs in `loadRowContent`, `rebuilt(currentNote.value)` runs whenever the editor is rebuilt (the
+mount and the 768 px crossing both hand over an EDITABLE instance, so the mode is re-applied), both insert paths return
+early while the switch is on, and `handleSaveNote` refuses **before any payload or request** - which covers the toolbar
+`save` button and `Alt+W` / `Cmd+W` because `useShortcuts.ts` calls the same function. Tests: `noteReadOnly.test.ts`
+(149 lines, **10 `it`s**, driven through a fake editor that counts `disabled` / `enable` calls) and one new case in
+`useMarkdownEditor.test.ts` (377 -> 417) pinning the seams and the negatives (no axios, no `Vditor`, no CSS import, no
+`NoteService` in the new file). **Proven live by your own Firefox reading** - the one rung of this ask that no test can
+close. Still open: where the read-only stops (ask 20 - Rename / Move / Delete still open for a marked note and still
+write), and that `useMarkdownEditor.ts` is now **16 lines over** the 250 budget with nothing shed to pay for it
+(ask 17).
+
+**ASK 7 (b) - THE TWO 409 SENTENCES.** `NoteService.java:301` and `NoteNodeService.java:232` now read "… is deleted or
+missing: restore the folder with ID … before restoring the note / this one", which names the two branches the code
+really checks (`parent.isEmpty()` against `!active`) and matches the badge the browser prints (`Deleted`). The proof
+that made the old word "is gone" false is written into the comment beside each site: `logs/backend.log:812` refused a
+note over folder `547107a4-…` at 21:35:12 and **that folder was restored at 21:35:22** - it was marked, not gone.
+Pins re-pointed with the wording in `NoteControllerTest`, `NoteNodeControllerTest` and the two frontend fixtures
+`NOTE_REFUSAL` / `FOLDER_REFUSAL` in `useTrashPanel.test.ts` (900 -> 904), which are the bodies the panel is shown and
+must say what the services answer. **Recorded, not fixed:** in the *missing* branch the new sentence still orders the
+caller to "restore the folder with ID …" when there is no row and no address in this application that can make one -
+honest about the state, impossible to obey in that one case (ask 21).
+
+**ASK 8 (c1) - A RESTORE OF A ROW THAT IS ALREADY ACTIVE ANSWERS 204 WITH NO BODY.** It used to answer 200 with the row
+and write nothing, which is Finding 3. New `backend/.../service/RestoreOutcome.java` (40 lines):
+`record RestoreOutcome<T>(T row, boolean written)` with `restored(row)` and `alreadyActive(row)`; a plain `null` from
+the service still means "no such row" and still becomes the controller's 404. A type rather than a second look in the
+controller, because a controller that re-reads the row is a **second account of the one rule the service owns** - the
+same reason `getTrashNotes` adds no filter over `findTrashNotes`. `NoteService` 351 -> 355 and `NoteNodeService` 247 ->
+251 (signature, `alreadyActive(…)` on the early return, `restored(…)` after the save, the javadocs); both controllers
+went from FOUR ANSWERS to **FIVE** and branch on `!outcome.written()` into `ResponseEntity.noContent().build()` with a
+log line saying nothing was written. Tests: the two no-op pins were **renamed, not softened** -
+`restoreNoteByIdReportsAlreadyActiveWhenTheNoteIsAlreadyActive` and its folder twin, each pinning `assertSame(live,
+outcome.row())` **and** `assertFalse(outcome.written())` - plus `restoreNoteOfANoteThatIsAlreadyActiveAnswers204WithNoBody`
+and its twin, `status().isNoContent()` and `content().string("")`. Backend suite **133 -> 135**. One frontend file was
+re-pointed because leaving it would have been a comment lying about the code it describes: `api/endpoints/noteService.ts`
+161 -> **165**, four answers -> five. **The loose end is named, not hidden**: that signature still says `Promise<Note>`
+while a 204 body is empty, and nothing ships a broken value only because `useTrashPanel.ts:215-224` / `:227-236` refuse
+the call locally unless the row's own flag is false (ask 22). **No class has been read answering a 204 live** - that
+needs an authenticated `PATCH …/restore`, and this work fires no write verb.
+
+**ASK 9 (a) - FINDING 4 FIXED FORWARD, AND APPLIED.** A history row's `active` was a column with `DEFAULT true` that
+no trigger ever wrote: `note_history` 68 rows and `notenode_history` 49 rows, **all 117 reading `active = true`**,
+including every row written for a row that is marked Deleted right now. `setup/sql/p5_15_historyCarriesItsRowsOwnActive.SQL`
+gives each of the six trigger bodies one thing - the subject row's own flag, `NEW.active` in the four insert/update
+bodies and `OLD.active` in the two delete bodies - and carries the `version_id` chain statement across unchanged in all
+six. It rewrites no stored row, changes no table, column, constraint or index, moves no row out of any panel (both
+history reads filter on nothing but the row's own identifier) and touches no application file. It needed the `postgres`
+role - the six functions are owned by `postgres`, and the role this work reads with has USAGE on `public` and **no
+CREATE** - and **you ran it**. The check that it landed whole: `octet_length(prosrc)` went 694 / 694 / 865 / 672 / 672 /
+672 to **714 / 714 / 885 / 692 / 692 / 692**, each body exactly +20 bytes as predicted before the apply, and the md5 of
+each live body equals the body in `p5_15` equals the body in `setup/sql/createSchema.SQL`, six for six - which is why
+`createSchema.SQL` was re-pointed in the same pass (673 -> 685 lines): the two accounts, the live database and the file
+a brand-new database is built from, kept equal. **Still owed: the behaviour proof.** Nothing has been marked or restored
+since, so 0 of the 81 history rows read `false`.
+
+**ASK 10 (c1) - THE PURGE, AND THE THING IT FOUND FIRST.** Ask 10 was "purge the 17 `notenode_history` rows naming
+`p24%`, and/or the 4 + 2 rows of the 21:34-21:35 proof, watching the `version_id` chain". The read-only listing found
+that the chain is enforced by a **FOREIGN KEY**: `note_history.fk_version` and `notenode_history.fk_version`, both
+`FOREIGN KEY (version_id) REFERENCES <history>(id)` with no `ON DELETE` clause, so NO ACTION, checked at the end of a
+statement. `version_id` points FORWARD - a row names the row that replaced it - and the newest row of a chain carries
+NULL; 0 cross-subject links measured on either side. **A chain goes whole or it stays**, and purging the tail of one is
+refused by the database: `70c9a217…` names `a6943354…`, `c57e8b6f…` names `4bbfac64…`. There is no foreign key on
+`note_id` / `notenode_id`, which is why a scratch subject's history outlives the scratch subject. You answered (c) -
+the named rows **and** the two whole chains the proof rows sit inside - then (c1) - only the 17 named rows, not the 34
+other orphan rows. `setup/sql/p5_16_purgeOrphanedHistory.SQL` (226 lines) removes **36**: the five `p24-…` chains whose
+folders have no home row at all (so no selection can ever list them: history is read only as
+`GET /notenodesHistory/{nodeId}` / `GET /notesHistory/{noteId}`), the whole 12-row `deletedchild` chain and the whole
+7-row `to be delete` chain. Its guard and its three DELETEs share one `DO` body on purpose - a `RAISE EXCEPTION` in its
+own statement does not stop the statements after it unless the runner carries `-v ON_ERROR_STOP=1` - and it refuses to
+run unless the before-counts are exactly 49 / 68 / 17 / 12 / 7, then aborts unless the after-counts are exactly 20 / 61
+with no dangling link. Applied on your word; read back: **49 -> 20 folder rows, 68 -> 61 note rows, 0 dangling,
+`note` 11 / 1 marked and `notenode` 7 / 1 marked, no trigger, index, table or constraint touched, the six trigger bodies
+still byte-for-byte `p5_15` and `createSchema.SQL`.** What it cost: History on `deletedchild` - the only marked folder
+a person can select - now answers nothing, so **Finding 5 (the panel printing `Active:  true` for a folder the sidebar
+calls *Deleted*) has no live example left** and stands pinned only by a mock; and the database-side account of your
+21:34-21:35 proof is gone, while `logs/backend.log` and the session record keep the proof.
+
+**THE THREE FINDINGS THIS ROUND CLOSED, and the four it named.** Closed: Finding 2 (a live folder labelled "gone" - the
+resolver died with the dialog, and ask 7 re-worded the sentences that mattered), Finding 3 (a restore of an
+already-active row - ask 8 changed the answer, not just the wording), Finding 4 (a history row's `active` was the
+column default - fixed and applied). Named and NOT fixed, in section 5 and in the open list of section 0: **Finding 5**
+(paper-only now), the missing-branch 409 (21), the `Promise<Note>` against a bodyless 204 (22), the history `active`
+columns and the four indexes built over them (23), the read-only boundary (20), the safety net (19), the three stale
+comments (18), the 16-line budget overrun (17), and the download that loses a non-ASCII file name (25, measured **30**
+times in `logs/backend.log`).
+
+**WHAT THIS ROUND DID NOT NEED, and did not do.** No backend restart beyond the three you ordered (each one's word is
+in `logs/backend.log`), no `./mvnw clean`, no frontend check / build / hash / asset-list run after the last frontend
+file changed at 23:03, no Firefox driving, no grant, no ownership change, no snapshot, no scratch row, no commit. The
+database was written twice today and **both times by your hand**: `p5_15` and `p5_16`. This work ran one write attempt
+against the database - `p5_15` through its own read-with role - and it was **refused** (`permission denied for schema
+public`, exit 3), which is how the role boundary got measured instead of assumed.
 
 ## 3. Rules to keep while working here
 
@@ -1621,6 +1896,13 @@ committed (HEAD `deae4c8`, 43 dirty paths, 12 tags, no push, no install, no rest
 * Write plainly and self-contained: no shorthand, no labels that need another file to decode, terms explained where they
   are used, commands and numbers inside the file that needs them. Finished work does not get described in a working
   document - git is the record.
+* **That rule covers what I say to you, not only what I write in files (added 2026-10-27, on your word: "plain english
+  and self content").** Every answer, ask and summary is plain English and stands on its own: it says what the thing
+  IS (`docs/P5-PLAN.md` is the plan notebook a new session reads first; `p5_15` is the SQL file that fixes how history
+  rows are written), what changed, what it costs, and what it needs from you - without assuming you have read the log,
+  without numbers you have to go and decode somewhere else, and without an internal label ("ask 7 (b)", "Finding 4",
+  "D20", "the seam") unless the same sentence says what that label means. A short answer a tired reader can act on
+  beats a complete one they have to work through: the detail belongs in the record file, not in the reply.
 
 ## 4. Commands (copy and paste)
 
@@ -1750,7 +2032,9 @@ proved on the real running stack.
   those two lines is a screenshot name carrying an accented letter, which I do not retype here because this file stays
   plain ASCII; the raw lines are in `logs/backend.log`, git-ignored. What the browser loses is the name it would have
   saved the download under. Not fixed, and written down here because the permissions piece is about to knock on the same
-  address.
+  address. **Re-counted 2026-10-27: 30 occurrences of `UnmappableCharacterException` across `logs/backend.log` - `:1783`,
+  `:1921` and `:2137` among them - and the pattern is identical each time: Tomcat removes the `Content-Disposition`
+  header, so the download lands with no name. Ask 25 in section 0's open list: fix, record or ignore is your word.**
 
 * **The note history address answers a bad identifier in the shape this phase replaced.** Measured on the running stack
   on 2026-10-25: `GET /notesHistory/not-a-uuid` answers 500 with the old body - 119 bytes,
@@ -1771,6 +2055,46 @@ proved on the real running stack.
   behind. It is left exactly as it is because rewriting a finished shipped comment is yours to call; one word
   from you re-points it.
 
+* **Two 409 sentences that are honest about the state and impossible to obey in one case.** As of 2026-10-27 both read
+  "The folder this note / this folder hung under is **deleted or missing**: restore the folder with ID … before
+  restoring …", which is true of the common case - a folder that is only marked and can be restored. It is not obeyable
+  in the other case the same check covers: when the parent row is absent outright, there is no row and no address in
+  this application that can make one, and the sentence still orders the caller to restore it. Split the two branches
+  into two sentences, or keep one that is honest about both? (ask 21, named at ask 7's tail.)
+* **Two restore signatures promise a body that a 204 does not carry.** `src/api/endpoints/noteService.ts:160` types
+  `restoreNote(…): Promise<Note>` and `src/api/endpoints/nodeService.ts:101` types `restoreNode(…): Promise<NoteNode>`,
+  and as of 2026-10-27 a restore of a row that is already active answers **204 with no body**. Nothing ships a broken
+  value today only because `src/features/trash/useTrashPanel.ts:215-224` and `:227-236` refuse the call locally unless
+  the row's own flag is false - the lie is unreachable from the UI, and it is named here rather than papered over.
+  Fixing it moves `useTrashPanel.ts` and its tests (ask 22).
+* **A history row's `active` column now says something, and nothing reads it.** Since
+  `setup/sql/p5_15_historyCarriesItsRowsOwnActive.SQL` was applied, a new history row carries the flag of the row it
+  was written from - but the application's two history reads (`NoteHistoryRepository:33 findAllByNoteId`,
+  `NoteNodeHistoryRepository:49 findAllByNoteNodeId`) filter on nothing but the subject's own identifier, the panel
+  prints the column straight from the row (`useFolderHistoryPanel.ts:88-90` and `:121`), and **four indexes are built
+  over it** (`createSchema.SQL:420-487`). 81 rows today, 0 of them reading `false`. Is the column wanted, or is it
+  dead weight with four indexes on it? (ask 23.) Finding 5 - that column printing `Active:  true` for a folder the
+  sidebar marks *Deleted* - lost its only live example at the purge, so today it survives as a mocked expectation
+  pinned at `src/features/history/useHistory.test.ts:1509` (ask 24).
+* **Read-only stops at the editor.** A note the delete marked opens read-only and refuses a save (item 23, ask 6), but
+  `openNote()` still hands it to everything else: **Rename, Move and Delete still open for a marked note and still
+  write** (`useNoteRenameAndMoveDialogs.ts:76 / :95 / :158`, `useNoteNewAndDeleteDialogs.ts:177`), and the panel
+  `Restore` buttons are untouched. That boundary was confirmed as designed rather than assumed; making it narrower is a
+  ruling (ask 20).
+* **Three frontend comments still describe the query that was fixed on 2026-10-27, and one filter is now a safety net.**
+  `src/features/trash/useTrashPanel.ts:31` ("`NoteRepository.findTrashNotes` as it stands answers `active = TRUE` rows
+  too"), `src/api/endpoints/noteService.ts:131` ("whether `findTrashNotes` should say the same thing is open in item
+  22") and `src/features/trash/useTrashPanel.test.ts:169` ("`GET /notes/inactive` still answers it today") are all
+  false against the query as it now ships - all three re-checked present at this close.
+  `useTrashPanel.ts:106-108`'s `!row.active && row.parentNotenodeId === key` can no longer be the thing that discards a
+  row, since the query answers marked rows only: keep the net or take it out? Both are comments and one filter, and
+  re-pointing them costs the five checks, a build, a new hash and a new asset list (asks 18 and 19).
+* **One file is over its size budget and nothing was shed to pay for it.** `src/features/editor/useMarkdownEditor.ts`
+  went 249 -> **266** for the read-only switch: 17 lines added, 0 removed, **16 over** the 250-line rule of D20, and the
+  budget pin in `useMarkdownEditor.test.ts` was re-pointed to 266 rather than the overrun being hidden. Pay it back by
+  shedding finished-work narration out of that file's own header - the idiom that took `useBrowseComposition.ts` 257 ->
+  249 - or accept 266 with the measurement on the record (ask 17).
+
 ## 6. The pieces that are not closed yet, in the order you agreed to
 
 Order agreed on 2026-10-23 ("I like your order, put it in the associated plan, we will follow it after"), with one
@@ -1780,13 +2104,12 @@ one was added out of order, on your own instruction).
 
 | Order | Piece | What it means in plain terms | What it needs from you first |
 |---|---|---|---|
-| 1 | **History trigger chain** (called `P5.13`) | when a note is edited, the history row links to the newest previous row only | its chain-holding half CLOSED on your word of 2026-10-25; Piece B below OPENED on your word of 2026-10-25 and committed at both ends - server half, live proof, shape pair and browser half - so what it needs from you now is your browser reading of the folder-history dialog and your closing word, nothing else |
+| 1 | **History trigger chain** (called `P5.13`) | when a note is edited, the history row links to the newest previous row only | its chain-holding half CLOSED on your word of 2026-10-25; Piece B below OPENED on your word of 2026-10-25 and committed at both ends - server half, live proof, shape pair and browser half - so what it needs from you now is your browser reading of the folder-history dialog and your closing word, nothing else. **A third pass on the same piece ran 2026-10-27: `setup/sql/p5_15_historyCarriesItsRowsOwnActive.SQL` was applied by your hand so each history row carries the flag of the row it was written from (Finding 4), `setup/sql/createSchema.SQL` was re-pointed in the same pass, and `setup/sql/p5_16_purgeOrphanedHistory.SQL` purged 36 history rows - item 23. The behaviour proof of the first of those three is still owed: no mark or restore has run since, so no history row has yet been seen reading `false`.** |
 | 2 | **Search** (`P5.5`) | stop treating `&`, `!`, `(` and `AND` typed into the search box as database operators | code and a test, then a SQL file |
 | 3 | **Paging** (`P5.10`) | long lists come back a page at a time instead of all at once | the answer changes shape, and the backend needs a restart to show it |
 | 4 | **Real verbs** (`P5.6`) | updating uses PUT and PATCH, moving a folder checks it cannot create a loop, the "all notes sorted" call is dropped or paged | the app and the backend must change together, plus a restart |
 | 5 | **No silent overwrites** (`P5.7`) | two windows editing the same note: the second save is refused instead of winning | a new column |
-| 6 | **Recycle bin** (`P5.3`) | deleting marks something inactive, with deleted things shown and a restore | committed at both ends on your word of 2026-10-26 (`142c9b3`): `GET /notes/inactive` and `GET /notenodes/inactive`, `PATCH /notes/{id}/restore` and `PATCH /notenodes/{id}/restore`, `src/features/trash/` with four files and their test, two `Trash` menu entries, a Restore button per row, the refusal shown inside the dialog - green on all five checks, running on 8085, proven live. **And reshaped by your word of the same day: no trash dialog at all, a checkbox in the node panel and in the note panel to show deleted things, restore by clicking a deleted row and from the menu.** Item 21 names what stays, what goes and what has to be built. The purge question is ruled on 2026-10-25: only
-soft delete, nothing physically removed for now |
+| 6 | **Recycle bin** (`P5.3`) | deleting marks something inactive, with deleted things shown and a restore | committed at both ends on your word of 2026-10-26 (`142c9b3`): `GET /notes/inactive` and `GET /notenodes/inactive`, `PATCH /notes/{id}/restore` and `PATCH /notenodes/{id}/restore`, `src/features/trash/` with four files and their test, two `Trash` menu entries, a Restore button per row, the refusal shown inside the dialog - green on all five checks, running on 8085, proven live. **And reshaped by your word of the same day, and that reshape is now COMMITTED at `4129d3f`: no trash dialog at all, a checkbox in the node panel and in the note panel to show deleted things, one `Restore` button in each panel and a menu entry. The correctness round of 2026-10-27 (item 23) closed six more asks on both sides of it: the trash query answers marked rows only, a marked note opens read-only, the two 409 sentences were re-worded, a restore of an already-active row answers 204 with no body, the history-row flag fix was applied, and 36 history rows were purged.** Item 21 names the committed shape, item 22 the reshape as measured on 2026-10-26/27, item 23 the round. The purge question is ruled on 2026-10-25: only soft delete, nothing physically removed for now - and the purge that ran on 2026-10-27 was a purge of **history rows**, never of a subject row |
 | 7 | **Attachments belong to notes** (`P5.11`) | a table recording which attachment belongs to which note | a new table |
 | 8 | **Restore an old version** (`P5.4`) | bring back a saved version of a note, and record who changed it | a new table, two new columns, a restart |
 | 9 | **Permissions** (`P5.2`) | refuse requests from callers who are not allowed to make them | OPENED on your word of 2026-10-25: one gate on every address except `/login/**`, keyed on the realm role `default-roles-notenode`, 403 with "Not authorized", and the refused caller answered by an error dialog with a log-out button and a log-in-again button. The role half, the gate, that dialog and the guard ruling that replaced the login bounce for a refused caller are committed and running; what is left of this row is the realm export file you skipped for now, plus the closing word only you give: every question item 19 in section 2 asked is answered on your word of 2026-10-25 |

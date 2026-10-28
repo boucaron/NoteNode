@@ -372,6 +372,39 @@ describe('the Delete note dialog', () => {
     expect(h.dialogs.deleteNoteDialogVisible.value).toBe(false);
   });
 
+  /* ASK 29 (your word of 2026-10-28): "If a note is deleted, click on delete should not raise the confirmation
+     dialog". The `Delete` menu entry is dark over a deleted note (`src/features/ui/menuGroups.ts`), and these two
+     tests pin the OTHER half - the refusal this handler gives the `Alt+D` / `Cmd+D` hotkey, which reaches it past any
+     menu (`src/features/navigation/useShortcuts.ts`). Both directions of your 29a (C) ruling are pinned: the note on
+     screen, and the row picked in the table. */
+  it('ASK 29 (29a C): a MARKED note on screen raises no confirmation dialog and sends no request', () => {
+    const h = makeHarness({ currentNote: note('n-1', { active: false }) });
+
+    h.dialogs.handleDeleteNote();
+
+    expect(h.dialogs.deleteNoteDialogVisible.value).toBe(false);
+    expect(noteServiceMock.deleteNote).not.toHaveBeenCalled();
+  });
+
+  it('ASK 29 (29a C): a MARKED row picked in the table blocks it too, while a live note is on screen', () => {
+    const h = makeHarness();
+    h.notesStore.selectRow(note('n-1', { active: false }));
+
+    h.dialogs.handleDeleteNote();
+
+    expect(h.dialogs.deleteNoteDialogVisible.value).toBe(false);
+    expect(noteServiceMock.deleteNote).not.toHaveBeenCalled();
+  });
+
+  it('ASK 29 at rest: two live handles still open it, so nothing was lost to the guard', () => {
+    const h = makeHarness();
+    h.notesStore.selectRow(note('n-1'));
+
+    h.dialogs.handleDeleteNote();
+
+    expect(h.dialogs.deleteNoteDialogVisible.value).toBe(true);
+  });
+
   it('deletes through NoteService, splices the row, clears the editor and drops currentNote', async () => {
     const h = makeHarness();
 

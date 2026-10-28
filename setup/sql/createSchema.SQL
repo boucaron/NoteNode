@@ -27,10 +27,22 @@
 -- For the first history row of an item the pick finds nothing and touches nothing, which is what a first row is
 -- supposed to look like.
 --
--- WHERE THE SAME BODIES LIVE. These six bodies are byte-for-byte the bodies in the file
--- setup/sql/p5_13_historyChainOneTarget.SQL, the file this live database was fixed with on 2026-10-25. The
--- triggers themselves are untouched here: same names, firing at the same moments, only the function bodies they
--- call changed. Everything else in this file is still plain pg_dump output.
+-- WHAT THE SAME SIX BODIES GAINED A SECOND TIME, ON 2026-10-27. One entry per body, no more: the subject row's
+-- OWN `active` flag - `NEW.active` in the four bodies that follow an insert or an update, `OLD.active` in the two
+-- that follow a delete, because a delete copy describes the row as it was when it went. Before this, `active` in
+-- the two history tables was a column with `DEFAULT true` that no trigger ever wrote, so every history row read
+-- `active = true` - including every row written for a row that is marked Deleted today, and the folder history
+-- panel prints that column. This was applied to the live database on the owner's word on 2026-10-27 with
+-- setup/sql/p5_15_historyCarriesItsRowsOwnActive.SQL, and it is carried into this file in the same pass, so a
+-- fresh database does not start with the defect the live one has just been cleared of. No stored history row was
+-- rewritten by that apply: the rows written before it keep the value the column default gave them.
+--
+-- WHERE THE SAME BODIES LIVE. These six bodies are byte-for-byte the bodies in
+-- setup/sql/p5_15_historyCarriesItsRowsOwnActive.SQL, the file this live database was fixed with on 2026-10-27 -
+-- and those six are the six of setup/sql/p5_13_historyChainOneTarget.SQL (the 2026-10-25 fix, still in force)
+-- plus the `active` entry and nothing else: each body is 20 bytes longer than its p5_13 twin, 8 in the column
+-- list and 12 in the VALUES line. The triggers themselves are untouched here: same names, firing at the same
+-- moments, only the function bodies they call changed. Everything else in this file is still plain pg_dump output.
 -- ---------------------------------------------------------------------------
 
 SET statement_timeout = 0;
@@ -91,8 +103,8 @@ DECLARE
       new_history_id UUID;
 BEGIN
 
-    INSERT INTO note_history (note_id, title, content, parent_notenode_id, operation, version_id)
-    VALUES (OLD.id, OLD.title, OLD.content, OLD.parent_notenode_id, 'DELETE', NULL)
+    INSERT INTO note_history (note_id, title, content, parent_notenode_id, active, operation, version_id)
+    VALUES (OLD.id, OLD.title, OLD.content, OLD.parent_notenode_id, OLD.active, 'DELETE', NULL)
     RETURNING id INTO new_history_id;
 
     UPDATE note_history
@@ -125,8 +137,8 @@ DECLARE
       new_history_id UUID;
 BEGIN
 
-    INSERT INTO note_history (note_id, title, content, parent_notenode_id, operation, version_id)
-    VALUES (NEW.id, NEW.title, NEW.content, NEW.parent_notenode_id, 'INSERT', NULL)
+    INSERT INTO note_history (note_id, title, content, parent_notenode_id, active, operation, version_id)
+    VALUES (NEW.id, NEW.title, NEW.content, NEW.parent_notenode_id, NEW.active, 'INSERT', NULL)
     RETURNING id INTO new_history_id;
 
     UPDATE note_history
@@ -159,8 +171,8 @@ DECLARE
       new_history_id UUID;
 BEGIN
 
-    INSERT INTO note_history (note_id, title, content, parent_notenode_id, operation, version_id)
-    VALUES (NEW.id, NEW.title, NEW.content, NEW.parent_notenode_id, 'UPDATE', NULL)
+    INSERT INTO note_history (note_id, title, content, parent_notenode_id, active, operation, version_id)
+    VALUES (NEW.id, NEW.title, NEW.content, NEW.parent_notenode_id, NEW.active, 'UPDATE', NULL)
     RETURNING id INTO new_history_id;
 
     -- One row only: the unchained row with the newest date. Ties are broken by the row identifier, and that second
@@ -195,8 +207,8 @@ DECLARE
       new_history_id UUID;
 BEGIN
 
-    INSERT INTO notenode_history (notenode_id, name, parent_id, operation, version_id)
-    VALUES (OLD.id, OLD.name, OLD.parent_id, 'DELETE', NULL)
+    INSERT INTO notenode_history (notenode_id, name, parent_id, active, operation, version_id)
+    VALUES (OLD.id, OLD.name, OLD.parent_id, OLD.active, 'DELETE', NULL)
     RETURNING id INTO new_history_id;
 
     UPDATE notenode_history
@@ -229,8 +241,8 @@ DECLARE
       new_history_id UUID;
 BEGIN
 
-    INSERT INTO notenode_history (notenode_id, name, parent_id, operation, version_id)
-    VALUES (NEW.id, NEW.name, NEW.parent_id, 'INSERT', NULL)
+    INSERT INTO notenode_history (notenode_id, name, parent_id, active, operation, version_id)
+    VALUES (NEW.id, NEW.name, NEW.parent_id, NEW.active, 'INSERT', NULL)
     RETURNING id INTO new_history_id;
 
     UPDATE notenode_history
@@ -263,8 +275,8 @@ DECLARE
       new_history_id UUID;
 BEGIN
 
-    INSERT INTO notenode_history (notenode_id, name, parent_id, operation, version_id)
-    VALUES (NEW.id, NEW.name, NEW.parent_id, 'UPDATE', NULL)
+    INSERT INTO notenode_history (notenode_id, name, parent_id, active, operation, version_id)
+    VALUES (NEW.id, NEW.name, NEW.parent_id, NEW.active, 'UPDATE', NULL)
     RETURNING id INTO new_history_id;
 
     UPDATE notenode_history

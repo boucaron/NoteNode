@@ -5,6 +5,7 @@ import { useTreeStore } from '../../stores/treeStore';
 import type { useNotesStore } from '../../stores/notesStore';
 import type { Note } from '../../models/Note';
 import type { NoteNode } from '../../models/NoteNode';
+import { folderRowIsDeleted, noteRowIsDeleted } from './deletedSelection';
 
 /**
  * THE READING AND THE RESTORING HALF OF THE TRASH, re-hosted 2026-10-26 on your word ("I want to make a drastic
@@ -111,12 +112,10 @@ export function useTrashPanel(deps: TrashPanelDeps) {
   };
 
   /** Is this tree key a folder the delete marked? Read off the row the backend answered (`AppTreeNode.data`): a marked
-   *  folder is in the tree only while the tick is on, and the store answers `null` for a key the tree does not have. */
-  const isDeletedFolder = (key: string): boolean => {
-    const node = treeStore.index[key];
-
-    return node !== undefined && node.data.active === false;
-  };
+   *  folder is in the tree only while the tick is on, and the store answers `null` for a key the tree does not have.
+   *  ASK 29 (2026-10-28) moved the flag read itself to `./deletedSelection.ts`, which is now the ONE account both this
+   *  guard and the `Node` group's grey-outs ask. */
+  const isDeletedFolder = (key: string): boolean => folderRowIsDeleted(treeStore.index[key]);
 
   /** THE REFUSAL, ruling (e)1 (your option 1), unchanged in substance and moved in place: the 409 is allowed to come
    *  back and its own sentence is shown where the click landed. It is not worked around, not reordered here and not
@@ -230,7 +229,7 @@ export function useTrashPanel(deps: TrashPanelDeps) {
 
     const row = notesStore.selected[0];
 
-    if (!row || row.active) {
+    if (!noteRowIsDeleted(row)) {
       return;
     }
 

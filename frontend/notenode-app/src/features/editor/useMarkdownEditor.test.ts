@@ -27,6 +27,9 @@ import dialogViewsSource from '../browse/useBrowseDialogViews?raw';
 // the composition over the 250-line budget and a file over budget is split, never excused (D20). The two call shapes
 // counted below are counted there now, with the composition keeping the 0 that says the calls left it.
 import rowWiringSource from '../browse/useBrowseRowWiring?raw';
+// ASK 6 (b), 2026-10-27: the read-only switch moved OUT of this file into `./noteReadOnly.ts` (D20's answer to a full
+// file is a smaller file). The wiring stays here - the instance lives here - and is pinned from both sides below.
+import noteReadOnlySource from './noteReadOnly?raw';
 
 /*
  * P4.6 — what this file pins, and on which rung (gotcha **G46**).
@@ -332,6 +335,36 @@ describe('what the composable now owns (the same lines, read where they live)', 
     expect(markdownEditorSource).toContain("console.warn('handleSave() - still the same content - skipping');");
   });
 
+  it('a row the delete marked opens READ-ONLY, and its save is refused (ask 6 (b), 2026-10-27)', () => {
+    /* The user's word was "b open as read only": the editor is SHOWN for a marked row and every write is refused.
+       The WHY - which flag decides, what Vditor's `disabled()` really switches off, and why the two project-owned
+       toolbar buttons and Vditor's DOM-Range insert have to be refused in code - is written once, in
+       `./noteReadOnly.ts`. Pinned here: the SEAMS, so the composable cannot lose one without a red test. */
+    expect(markdownEditorSource).toContain(
+      "import { createMarkedNoteReadOnly, isMarkedByTheDelete, MARKED_NOTE_SAVE_COPY } from './noteReadOnly';",
+    );
+    // one switch, built off the instance ref, and it is the ONLY source of the mode in this file
+    expect(markdownEditorSource).toContain(
+      'const readOnlyNote = createMarkedNoteReadOnly(() => vditorInstance.value);',
+    );
+    expect(count(markdownEditorSource, 'readOnlyNote.')).toBe(4); // 2 insert hooks + `rebuilt` + `applyFor`
+    // opening a row applies the mode; every build (the mount, and the D-3 rebuild) re-applies it
+    expect(markdownEditorSource).toContain('readOnlyNote.applyFor(rowData);');
+    expect(markdownEditorSource).toContain('readOnlyNote.rebuilt(currentNote.value);');
+    // the two insert hooks refuse: Vditor's `insertValue` writes through a DOM Range, which contenteditable="false"
+    // does not stop, so a read-only note would otherwise gain text it could never save
+    expect(count(markdownEditorSource, 'if (readOnlyNote.isOn()) return;')).toBe(2);
+    // the save refuses BEFORE any payload or request: one `NoteService` site in the whole file, still the same one
+    expect(markdownEditorSource).toContain('if (isMarkedByTheDelete(note)) {');
+    expect(markdownEditorSource).toContain('message: MARKED_NOTE_SAVE_COPY');
+    expect(count(markdownEditorSource, 'NoteService.saveNote(')).toBe(1);
+    // and the new file issues nothing of its own: no request, no axios, no second vditor import site (G32)
+    expect(noteReadOnlySource).not.toContain(AXIOS_IMPORT_TEXT);
+    expect(noteReadOnlySource).not.toContain(VDITOR_IMPORT_TEXT);
+    expect(noteReadOnlySource).not.toContain(VDITOR_CSS_IMPORT_TEXT);
+    expect(noteReadOnlySource).not.toContain('NoteService');
+  });
+
   it('the toolbars and the upload hooks come from vditorConfig, and the insert keeps the render flag', () => {
     expect(markdownEditorSource).toContain(
       'toolbar: isMobile ? mobileToolbar(toolbarHandlers) : desktopToolbar(toolbarHandlers)',
@@ -369,9 +402,16 @@ describe('the vditor stylesheet still reaches the page (G32, same three import s
 });
 
 describe('the new files respect the <= 250 non-test budget (decision D20)', () => {
-  it('useMarkdownEditor.ts 249, vditorConfig.ts 249, editorStore.ts 53', () => {
-    expect(lines(markdownEditorSource)).toBe(249);
+  it('useMarkdownEditor.ts 266 (16 OVER the budget - measured, not softened), vditorConfig.ts 249, editorStore.ts 53, noteReadOnly.ts 91', () => {
+    /* MEASURED 2026-10-27 on this tree, ask 6 answer (b). `useMarkdownEditor.ts` went 249 -> 266: 17 lines added, 0
+       shed. The user's ruling of the same day stands ("250 lines is not an absolute limit", recorded in
+       `useBrowseComposition.test.ts`), and the two ways to pay it back are OWED AS QUESTIONS, not taken here: (a) shed
+       finished-work narration out of this file's own `P4.6` header - the idiom that took 257 -> 249 at item 22 - or
+       (b) move a call out (measured 0 saved on the composition). The new file is 91 lines, inside the budget.
+       `client.test.ts` carries the same measurement on the file SET: 83 -> 84 with `noteReadOnly.ts` added. */
+    expect(lines(markdownEditorSource)).toBe(266);
     expect(lines(vditorConfigSource)).toBe(249);
     expect(lines(editorStoreSource)).toBe(53);
+    expect(lines(noteReadOnlySource)).toBe(91);
   });
 });

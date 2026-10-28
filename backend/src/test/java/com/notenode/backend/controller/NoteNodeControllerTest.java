@@ -34,6 +34,7 @@ import com.notenode.backend.exception.StorageFailureException;
 import com.notenode.backend.exception.UnknownIdentifierException;
 import com.notenode.backend.model.NoteNode;
 import com.notenode.backend.service.NoteNodeService;
+import com.notenode.backend.service.RestoreOutcome;
 import com.notenode.backend.web.ApiProblemAdvice;
 
 /*
@@ -352,8 +353,8 @@ class NoteNodeControllerTest {
         UUID unknownId = UUID.fromString("77777777-2222-2222-2222-222222222222");
         UUID blockedId = UUID.fromString("77777777-3333-3333-3333-333333333333");
         UUID hiddenParent = UUID.fromString("77777777-4444-4444-4444-444444444444");
-        String sentence = "The folder this folder hung under is gone: restore the folder with ID " + hiddenParent
-                + " before restoring this one.";
+        String sentence = "The folder this folder hung under is deleted or missing: restore the folder with ID "
+                + hiddenParent + " before restoring this one."; // ask 7 (b) 2026-10-27: it used to say "is gone"
 
         NoteNode restored = new NoteNode();
         restored.setId(restoredId);
@@ -362,7 +363,7 @@ class NoteNodeControllerTest {
         restored.setActive(Boolean.TRUE);
 
         NoteNodeService service = mock(NoteNodeService.class);
-        when(service.restoreNodeById(restoredId)).thenReturn(restored);
+        when(service.restoreNodeById(restoredId)).thenReturn(RestoreOutcome.restored(restored));
         when(service.restoreNodeById(unknownId)).thenReturn(null);
         when(service.restoreNodeById(blockedId)).thenThrow(new ParentFolderMissingException(sentence));
 
@@ -387,6 +388,31 @@ class NoteNodeControllerTest {
                 .andExpect(jsonPath("$.title").value("Conflict"))
                 .andExpect(jsonPath("$.instance").value("/notenodes/" + blockedId + "/restore"))
                 .andExpect(jsonPath("$.detail").value(sentence));
+    }
+
+    /**
+     * ASK 8 ANSWER (c1), 2026-10-27, the folder twin of the note side's re-shaped answer: a restore of a folder that
+     * was already active answers 204 with no body, where it used to answer 200 with the whole folder. Nothing is
+     * written behind it - no save, no trigger, no history row - and the service half is pinned in
+     * `NoteNodeServiceTest.restoreNodeByIdReportsAlreadyActiveWhenTheFolderIsAlreadyActive`.
+     */
+    @Test
+    void restoreNodeOfAFolderThatIsAlreadyActiveAnswers204WithNoBody() throws Exception {
+        UUID liveId = UUID.fromString("bbbbbb01-0000-0000-0000-000000000001");
+        NoteNode live = new NoteNode();
+        live.setId(liveId);
+        live.setName("Already live");
+        live.setParentId(null);
+        live.setActive(Boolean.TRUE);
+
+        NoteNodeService service = mock(NoteNodeService.class);
+        when(service.restoreNodeById(liveId)).thenReturn(RestoreOutcome.alreadyActive(live));
+
+        mvcWith(service).perform(patch("/notenodes/" + liveId + "/restore"))
+                .andExpect(status().isNoContent())
+                .andExpect(content().string(""));
+
+        verify(service).restoreNodeById(liveId);
     }
 
     /** A FOLDER PATH THAT IS NOT AN IDENTIFIER answers 400 with this application's own sentence and never reaches the

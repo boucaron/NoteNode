@@ -188,7 +188,9 @@ public class NoteNodeService {
      * THE THREE OTHER ANSWERS, same meanings as the note side:
      *  - a folder that is not in the database at all answers null, which the controller answers with its existing
      *    honest 404. This method does not insert and does not name an identifier the database does not have.
-     *  - a folder already active answers the folder itself, unchanged, with nothing written.
+     *  - a folder already active answers {@link RestoreOutcome#alreadyActive(Object)} - the folder itself, unchanged,
+     *    with nothing written - and the controller turns that into 204 with no body (ask 8 answer (c1), 2026-10-27,
+     *    the folder twin of the note side's re-shaped answer).
      *  - a marked folder whose own parent folder is absent or still marked inactive is refused with
      *    {@link ParentFolderMissingException}: bringing a child back into a hidden folder would hide it again, so the
      *    parent comes back first and the refusal names it. A folder with no parent is a root, and a root has nothing
@@ -198,12 +200,14 @@ public class NoteNodeService {
      * restore can only ever ADD an active root, never take one away.
      *
      * @param nodeId the ID of the folder to bring back
-     * @return the restored folder, or null when no such row exists
+     * @return {@link RestoreOutcome#restored(Object)} for a folder this call marked active,
+     *         {@link RestoreOutcome#alreadyActive(Object)} for one that was already active and was written nothing, or
+     *         null when no such row exists
      * @throws ParentFolderMissingException if the folder above it is absent or still marked inactive
      * @throws StorageFailureException if the row was there and the storage could not write the mark back
      */
     @Transactional
-    public NoteNode restoreNodeById(UUID nodeId) {
+    public RestoreOutcome<NoteNode> restoreNodeById(UUID nodeId) {
         try {
             Optional<NoteNode> existingNode = noteNodeRepository.findById(nodeId);
             if (existingNode.isEmpty()) {
@@ -214,7 +218,7 @@ public class NoteNodeService {
             NoteNode toRestore = existingNode.get();
             if (Boolean.TRUE.equals(toRestore.getActive())) {
                 LOGGER.debug("Node with ID {} is already active. Nothing written.", nodeId);
-                return toRestore;
+                return RestoreOutcome.alreadyActive(toRestore);
             }
 
             UUID parentId = toRestore.getParentId();
@@ -223,15 +227,17 @@ public class NoteNodeService {
                 if (parent.isEmpty() || !Boolean.TRUE.equals(parent.get().getActive())) {
                     LOGGER.warn("Restore refused for node {}: the folder {} it hung under is absent or still inactive.",
                             nodeId, parentId);
-                    throw new ParentFolderMissingException("The folder this folder hung under is gone: restore the"
-                            + " folder with ID " + parentId + " before restoring this one.");
+                    // ASK 7 ANSWER (b), 2026-10-27: the folder side of the same re-worded sentence (see NoteService
+                    // .restoreNoteById for the ruling and the proof behind it).
+                    throw new ParentFolderMissingException("The folder this folder hung under is deleted or missing:"
+                            + " restore the folder with ID " + parentId + " before restoring this one.");
                 }
             }
 
             toRestore.setActive(Boolean.TRUE);
             NoteNode restored = noteNodeRepository.save(toRestore);
             LOGGER.debug("Node with ID {} marked active again.", nodeId);
-            return restored;
+            return RestoreOutcome.restored(restored);
         } catch (ParentFolderMissingException | StorageFailureException e) {
             // A refusal about the state of the tree is the answer, not an error, and must not fall into the catch
             // underneath and be re-described as a storage failure. Same rule as the root refusal on the delete side.

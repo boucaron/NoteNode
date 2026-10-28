@@ -180,8 +180,10 @@ class NoteNodeServiceTest {
         when(nodes.findById(PARENT_ID)).thenReturn(Optional.of(parent));
         when(nodes.save(marked)).thenReturn(marked);
 
-        NoteNode restored = service.restoreNodeById(NODE_ID);
+        RestoreOutcome<NoteNode> outcome = service.restoreNodeById(NODE_ID);
+        NoteNode restored = outcome.row();
 
+        assertTrue(outcome.written(), "ask 8 (c1): a folder this call marked active is the WRITTEN case, 200");
         assertEquals(Boolean.TRUE, restored.getActive());
         assertEquals(PARENT_ID, restored.getParentId(), "restore does not move the folder");
         verify(nodes).save(marked);
@@ -196,18 +198,27 @@ class NoteNodeServiceTest {
         when(nodes.findById(NODE_ID)).thenReturn(Optional.of(markedRoot));
         when(nodes.save(markedRoot)).thenReturn(markedRoot);
 
-        assertEquals(Boolean.TRUE, service.restoreNodeById(NODE_ID).getActive());
+        RestoreOutcome<NoteNode> rootOutcome = service.restoreNodeById(NODE_ID);
+
+        assertEquals(Boolean.TRUE, rootOutcome.row().getActive());
+        assertTrue(rootOutcome.written(), "a root that was marked IS a write");
 
         verify(nodes, never()).findById(PARENT_ID);
     }
 
-    /** TWICE IN A ROW writes nothing: a folder that is already active is answered as it is. */
+    /**
+     * TWICE IN A ROW writes nothing, and since ask 8 answer (c1), 2026-10-27, it says so: the folder is handed back
+     * unchanged AND the outcome is `alreadyActive`, the case the controller answers 204. Folder twin of the note side.
+     */
     @Test
-    void restoreNodeByIdWritesNothingWhenTheFolderIsAlreadyActive() {
+    void restoreNodeByIdReportsAlreadyActiveWhenTheFolderIsAlreadyActive() {
         NoteNode live = node(NODE_ID, PARENT_ID);
         when(nodes.findById(NODE_ID)).thenReturn(Optional.of(live));
 
-        assertSame(live, service.restoreNodeById(NODE_ID));
+        RestoreOutcome<NoteNode> outcome = service.restoreNodeById(NODE_ID);
+
+        assertSame(live, outcome.row());
+        assertFalse(outcome.written(), "nothing was written, so the answer must not claim it was");
 
         verify(nodes, never()).save(any(NoteNode.class));
     }

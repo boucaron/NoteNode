@@ -21,9 +21,11 @@
          no private copy; `src/features/browse/useBrowseTreeWiring.ts` watches the flag and re-loads the tree out of
          BOTH walks (`GET /notenodes/active` plus `GET /notenodes/inactive`, ruling (c)1). `treeOps.buildTree` needs no
          change for that: a marked folder whose folder above it is marked too arrives with both records, so it nests
-         under its own parent instead of floating to the top. Measured and not fixed (docs/P5-PLAN.md item 22): the
-         Move-note dialog renders the SAME array (D-1), so while this tick is on it can offer a deleted folder as a
-         move target. -->
+         under its own parent instead of floating to the top. THE MOVE-NOTE DIALOG MARKS IT TOO since 2026-10-27
+         (docs/P5-PLAN.md item 22, the bullet that read "measured and not fixed"): the dialog renders the SAME array
+         (D-1), so while this tick is on it offers a soft deleted folder as a move target - and it now strikes and
+         badges it exactly as this panel does (`src/features/note/MoveNoteDialog.vue`) - your word of 2026-10-27
+         (ask 2, answer (a)): the marking is enough, a marked folder stays offered and pickable. -->
     <div class="q-mb-xs">
       <q-checkbox
         :model-value="showDeletedFolders"
@@ -67,12 +69,16 @@
       </template>
     </q-tree>
 
-    <!-- THE SENTENCE A REFUSED FOLDER RESTORE ANSWERED (ruling (e)1, your option 1). The restore is the `Restore` menu
-         entry's - your word of 2026-10-27, selecting a soft deleted folder selects it and writes nothing - and a folder
-         whose folder above it is still marked comes back 409 with the backend's own words, read out of `detail`
-         verbatim by `src/features/trash/useTrashPanel.ts` and landed in the store. Not a network failure, not the 403
-         pair, so neither dialog is mounted here. Empty while nothing has been refused. -->
-    <div v-if="folderRestoreRefusal" class="q-mt-xs text-caption text-negative">{{ folderRestoreRefusal }}</div>
+    <!-- THE SENTENCE A REFUSED FOLDER RESTORE ANSWERED IS NOT PRINTED HERE ANY MORE (ask 27, 2026-10-28, your answer
+         to 27d: "A", the folder twin follows the note side). The restore is still the `Restore` entries' - your word of
+         2026-10-27, selecting a soft deleted folder selects it and writes nothing - and a folder whose folder above it
+         is still marked still comes back 409 with the backend's own words, read out of `detail` verbatim by
+         `src/features/trash/useTrashPanel.ts` and landed in `src/stores/trashStore.ts`. What changed is where you read
+         it: not a caption-sized line under this panel but the dialog `src/components/RestoreRefusalDialog.vue`, mounted
+         once in `src/components/BrowseOtherDialogs.vue` and fed this panel's own store name - the same ruling as the
+         note side, and the same reason it is not mounted here (this panel is mounted twice, by `DesktopLayout` and by
+         `MobileLayout`, and a Quasar dialog leaves its parent for a node beside `body`). Still not a network failure
+         and still not the 403 pair, so neither of those two dialogs is mounted here. -->
 
     <!-- THE FOLDER-HISTORY ENTRY, 2026-10-26 (docs/P5-PLAN.md sec 6, Piece B), LABELED ON YOUR WORD OF 2026-10-26:
          the same entry the Notes panel has under its table, on the panel that owns the folder, now reading the same
@@ -138,9 +144,11 @@ export default defineComponent({
     const trashStore = useTrashStore();
 
     /* Read from the owner, never copied (D26 rule 2) - the reach `src/features/history/FolderHistoryPane.vue` uses on
-       `src/stores/treeStore.ts`, for the same measured reason: four names across two 249-line layouts is a cost
-       neither can pay. */
-    const { showDeletedFolders, folderRestoreRefusal } = storeToRefs(trashStore);
+       `src/stores/treeStore.ts`, for the same measured reason: the names both panels need are more than two 249-line
+       files can hand each other. Ask 27 (2026-10-28) left ONE name here: the sentence a refused restore answered is no
+       longer read by a panel at all, because it is printed by the dialog
+       `src/components/BrowseOtherDialogs.vue` mounts, and that mount reads the same store. */
+    const { showDeletedFolders } = storeToRefs(trashStore);
 
     /** THE TREE'S WORD FOR ONE FOLDER, read off the backend row the tree node carries. `./trashLabels.ts` answers
      *  `null` for a folder of the active walk, which is why an unmarked row prints no badge at all. */
@@ -179,7 +187,6 @@ export default defineComponent({
       handleNodeHistory,
       handleNodeRestore,
       showDeletedFolders,
-      folderRestoreRefusal,
       folderLabel,
       onShowDeletedFolders,
     };

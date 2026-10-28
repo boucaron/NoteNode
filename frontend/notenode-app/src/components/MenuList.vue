@@ -5,6 +5,9 @@
        the only call site passed mode="mobile". Both took the same shape of data and both ignored
        `item.tooltip`; this one renders it. -->
 
+  <!-- ASK 29 (your word of 2026-10-28): an entry whose `disable` thunk answers true is drawn greyed and marked, in
+       both surfaces, by Quasar's own `q-item` disable - it is not removed from its group. `runItem` below refuses the
+       same entry, for the measured reason written in the script block. -->
   <!-- variant="bar": the desktop toolbar, one dropdown per group (was <AppMenuBar>) -->
   <div v-if="variant === 'bar'" class="row q-gutter-sm items-center">
     <q-btn-dropdown
@@ -25,6 +28,7 @@
           v-ripple
           dense
           clickable
+          :disable="isDisabled(item)"
           class="q-pa-xs"
           @click="runItem(item)"
         >
@@ -50,7 +54,14 @@
   <q-list v-else padding>
     <q-expansion-item v-for="menu in menus" :key="menu.label" :icon="menu.icon" :label="menu.label" expand-separator>
       <q-list dense>
-        <q-item v-for="item in menu.items" :key="item.label" v-ripple clickable @click="runItem(item)">
+        <q-item
+          v-for="item in menu.items"
+          :key="item.label"
+          v-ripple
+          clickable
+          :disable="isDisabled(item)"
+          @click="runItem(item)"
+        >
           <q-item-section avatar>
             <q-icon :name="item.icon" />
           </q-item-section>
@@ -86,11 +97,32 @@ export default defineComponent({
   },
 
   setup() {
+    /* THE GREY-OUT, in two parts, both reading the entry's own thunk and nothing else.
+     *
+     * `:disable` is Quasar's own prop and it does the visible half by itself, measured in
+     * `node_modules/quasar/src/components/item/QItem.js`: `:76` `isClickable = computed(() => !props.disable &&
+     * isActionable.value)`, `:110` adds the `disabled` class and drops the clickable / cursor-pointer classes, `:196-199`
+     * binds no click handler at all and sets `aria-disabled="true"` instead. `getContent()` renders the slot children
+     * either way, so a greyed entry keeps its label, its icon and its `q-tooltip` - which is what your answer 29c asks
+     * for: disabled, still there, still named.
+     *
+     * `runItem` refuses too, and that is not a second rule - it is the same thunk, asked twice for two different jobs.
+     * The reason it has to be asked here is measured rather than assumed: this file's `@click="runItem(item)"` is not a
+     * Quasar prop, it is a fall-through attribute, and Vue attaches fall-through attributes to the child's root element
+     * (`QItem.js` declares no `inheritAttrs: false` and never reads `useAttrs()`), so the handler this template writes
+     * survives `disable` on the element even though Quasar has stopped binding its own. Dropping the guard would leave
+     * a greyed row that still opens its dialog. */
+    const isDisabled = (item: MenuItem) => item.disable?.() === true;
+
     const runItem = (item: MenuItem) => {
+      if (isDisabled(item)) {
+        return;
+      }
+
       item.command?.();
     };
 
-    return { runItem };
+    return { isDisabled, runItem };
   },
 });
 </script>

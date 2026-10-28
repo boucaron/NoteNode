@@ -4,6 +4,7 @@ import { NoteService } from '../../api/endpoints/noteService';
 import type { Note } from '../../models/Note';
 import { useNotesStore } from '../../stores/notesStore';
 import { useTreeStore } from '../../stores/treeStore';
+import { noteActionIsBlocked } from '../trash/deletedSelection';
 import type { NoteEditorPort } from './noteEditorPort';
 import type { UnsavedChangesGuard } from './useUnsavedChangesGuard';
 
@@ -72,6 +73,13 @@ export function useNoteRenameAndMoveDialogs(deps: NoteRenameAndMoveDeps) {
 
   const handleRenameNote = () => {
     console.log('Rename action triggered!');
+
+    /* ASK 29 (29a C, 29b A, 29d B): the `Rename` entry is dark over a deleted note, and this handler refuses on the
+       same one account because its own tooltip advertises two openers a menu cannot grey out - `Alt+R` / `Cmd+R` and
+       `F2`, both wired in `src/features/navigation/useShortcuts.ts`. */
+    if (noteActionIsBlocked(notesStore.selected[0], editor.currentNote.value)) {
+      return;
+    }
 
     const note = editor.openNote();
 

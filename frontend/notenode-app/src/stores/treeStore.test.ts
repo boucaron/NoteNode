@@ -566,6 +566,33 @@ describe('D-1: the Move-note dialog renders the sidebar tree, not a copy of it',
     expect(nested.label).toBe('Renamed');
     expect(store.index['child-1']!.label).toBe('Renamed');
   });
+
+  /* 2026-10-27 (docs/P5-PLAN.md item 22, the bullet written "MEASURED AND NOT FIXED"): one array means one kind of row
+     on BOTH trees. The sidebar struck a soft deleted folder and badged it `Deleted`; this dialog printed the plain
+     label, so the very same row looked LIVE where it could be picked and MARKED where it could only be looked at.
+     Pinned as markup, in both files, because QTree has no row hook but its header slot
+     (`getNodeMedia` + `h('div', node[props.labelKey])` when no slot is given, quasar QTree.js:1350-1355), and pinned
+     as the SAME reader, so neither tree can invent its own words for the flag. */
+  it('both trees mark a soft deleted folder: the same slot, the same words, the same flag', () => {
+    for (const [name, source] of [
+      ['the sidebar', treePanelSource],
+      ['the Move dialog', moveNoteDialogSource],
+    ] as [string, string][]) {
+      expect(count(source, 'v-slot:default-header'), `${name}: one header slot, the only way to mark a row`).toBe(1);
+      expect(count(source, "trashLabels';"), `${name}: one import of the shared words`).toBe(1);
+      expect(count(source, 'folderStateLabel(node)'), `${name}: the one-line reader`).toBe(1);
+      expect(count(source, 'folderLabel(scope.node.data)'), `${name}: strike + v-if + badge body`).toBe(3);
+      expect(count(source, 'text-strike'), `${name}: struck, once`).toBe(1);
+      expect(count(source, '<q-badge'), `${name}: badged, once`).toBe(1);
+      expect(count(source, 'color="grey-7"'), `${name}: the badge colour the sidebar uses`).toBe(1);
+      expect(count(source, '\n      folderLabel,'), `${name}: handed to the template`).toBe(1);
+    }
+    /* What the fix does NOT do: the dialog neither reads the flag itself nor refuses a marked target. Marking what is
+       already offered is one half; your word of 2026-10-27 (ask 2, answer (a)) closes the other half - the marking is
+       enough, a marked folder stays offered and pickable - and these two zeroes are that ruling pinned as markup. */
+    expect(count(moveNoteDialogSource, '.active'), 'the dialog reasons about no flag of its own').toBe(0);
+    expect(count(moveNoteDialogSource, 'disable'), 'no guard was added to the pick').toBe(0);
+  });
 });
 
 /* ------------------------------------------------------------------ *

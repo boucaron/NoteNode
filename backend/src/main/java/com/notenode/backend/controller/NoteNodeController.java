@@ -16,6 +16,7 @@ import com.notenode.backend.exception.ParentFolderMissingException;
 import com.notenode.backend.exception.RootNodeUndeletableException;
 import com.notenode.backend.model.NoteNode;
 import com.notenode.backend.service.NoteNodeService;
+import com.notenode.backend.service.RestoreOutcome;
 
 import jakarta.validation.Valid;
 
@@ -68,13 +69,16 @@ public class NoteNodeController {
      * NEW 2026-10-26, THE TRASH LIST OF FOLDERS (`GET /notenodes/inactive`), the twin of `/notenodes/active` for the
      * folders the marking delete took out of the tree (docs/P5-PLAN.md item 21, ruling (c)1, the user's word).
      *
-     * ITS ANSWERS: 200 with a list of whole `NoteNode` rows, newest first, `[]` when nothing is marked - which is what
-     * this database holds today (measured 2026-10-26: 6 folders, all active). Every row on this list carries
-     * `active = false`, because a folder that is active is in the active list and in the tree.
+     * ITS ANSWERS: 200 with a list of whole `NoteNode` rows, newest first, `[]` when nothing is marked. Re-measured
+     * 2026-10-27 read-only, because the 2026-10-26 sentence below this line had gone stale on the live data: this
+     * database holds 7 folders, 1 of them marked (`deletedchild`), so today's honest answer is a ONE-row list. Every
+     * row on this list carries `active = false`, because a folder that is active is in the active list and in the tree.
      *
      * WHAT IT DOES NOT DO: it does not list what a marked folder hides. Marking one folder inactive is what takes its
      * whole subtree out of the sidebar while the rows underneath keep their own flags, and the notes among them are
-     * answered by the note side of this pair, on ruling (d)1.
+     * answered as the LIVE rows they are by `GET /notes/parent/{id}` when the marked folder is selected - they are NOT
+     * answered here and not on the note trash list either, since 2026-10-27 (ask 5 answer (b): the note twin of this
+     * pair answers marked rows only, which is what the browser already kept from it).
      */
     @GetMapping("/inactive")
     public List<NoteNode> getInactiveNoteNodes() {
@@ -179,8 +183,11 @@ public class NoteNodeController {
      * is what makes everything under it reachable again: the tree walk reaches a child only through an active parent,
      * so one call brings a subtree back and this method has no subtree work of its own.
      *
-     * ITS FOUR ANSWERS, same shapes as the note side and as this controller's neighbours:
-     *  - 200 with the restored folder, or with the folder unchanged and nothing written if it was already active.
+     * ITS FIVE ANSWERS, same shapes as the note side and as this controller's neighbours:
+     *  - 200 with the folder this call actually marked active.
+     *  - 204 with NO body for a folder that was already active (ask 8 answer (c1), 2026-10-27, the twin of the note
+     *    side): it used to be answered 200 with the whole folder, indistinguishable from a restore that wrote. Nothing
+     *    is written behind a 204: no save, no trigger, no history row.
      *  - 404 "Node with ID ... not found." when no such row exists - restore does not create.
      *  - 409 with the service's own sentence when the folder above is absent or still marked inactive.
      *  - 400 "Invalid UUID format: ..." for a path that is not an identifier.
@@ -190,11 +197,15 @@ public class NoteNodeController {
         LOGGER.info("Request received to restore node with ID: {}", nodeId);
         try {
             UUID nodeUUID = UUID.fromString(nodeId);
-            NoteNode restored = noteNodeService.restoreNodeById(nodeUUID);
-            if (restored == null) {
+            RestoreOutcome<NoteNode> outcome = noteNodeService.restoreNodeById(nodeUUID);
+            if (outcome == null) {
                 throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Node with ID " + nodeId + " not found.");
             }
-            return ResponseEntity.ok(restored);
+            if (!outcome.written()) {
+                LOGGER.info("Node with ID {} is already active: nothing written, answered 204.", nodeId);
+                return ResponseEntity.noContent().build();
+            }
+            return ResponseEntity.ok(outcome.row());
         } catch (ResponseStatusException e) {
             throw e;
         } catch (ParentFolderMissingException e) {

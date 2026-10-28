@@ -1,6 +1,11 @@
 import { ref } from 'vue';
 
 import { useSessionStore } from '../../stores/session';
+import { useEditorStore } from '../../stores/editorStore';
+import { useNotesStore } from '../../stores/notesStore';
+import { useTreeStore } from '../../stores/treeStore';
+
+import { folderRowIsDeleted, noteActionIsBlocked, noteRowIsDeleted } from '../trash/deletedSelection';
 
 import type { MenuGroup } from '../../models/MenuModel';
 import { menuGroups } from './menuGroups';
@@ -83,13 +88,55 @@ export interface MenuHandlers {
   // `MenuHandlers` stays exactly what its name says: the handlers the caller owns.
 }
 
+/** THE FOUR GREY-OUT ANSWERS ask 29 (2026-10-28) asks for, spelled ONCE here and read by `./menuGroups.ts` as
+ *  `disable` thunks. Two pairs because two jobs: the entries that ACT on a row, and the `Restore` entries that are
+ *  their mirror and answer the opposite. None of them owns a rule - every one calls
+ *  `src/features/trash/deletedSelection.ts`, which is the one account of what a deleted row is. */
+export interface MenuAvailability {
+  /** `Rename` / `Move` / `Save` / `Delete` in the `Note` group (29a choice C, 29d choice B). */
+  noteActionBlocked: () => boolean;
+  /** the `Note` group's `Restore` (29e choice A): dark unless the picked row is one the delete marked. */
+  noteRestoreBlocked: () => boolean;
+  /** `Rename` / `Delete` in the `Node` group (your sentence names the node side too). */
+  folderActionBlocked: () => boolean;
+  /** the `Node` group's `Restore`, the same mirror. */
+  folderRestoreBlocked: () => boolean;
+}
+
 export function useMenu(handlers: MenuHandlers) {
   /* Not a caller handler: the session store is the one owner of "end this session", and this menu reaches it the way
      useBrowseModel reaches the user store. `src/stores/session.ts` navigates the browser to the backend logout
      address; this file only offers the command, and `./menuGroups.ts` only ever calls the thunk handed to it. */
   const sessionStore = useSessionStore();
 
-  const modelItems = ref<MenuGroup[]>(menuGroups(handlers, () => sessionStore.logout()));
+  /* ASK 29 (your word of 2026-10-28), the same reasoning as `Log out` above and one step further: the four grey-outs
+     this ask adds are answers about a SELECTION, and the selection lives in the three stores that own it -
+     `src/stores/treeStore.ts` (the picked folder), `src/stores/notesStore.ts` (the picked note row) and
+     `src/stores/editorStore.ts` (the note on screen). They are read here, in thunks, instead of being handed in by
+     `src/features/browse/useBrowseComposition.ts`, for two measured reasons: that caller sits at this project's whole
+     file-size budget with ONE line of headroom (249, pinned in `useBrowseComposition.test.ts` and re-measured by
+     `useBrowseDialogViews.test.ts`), and D20's rule for a file that cannot hold something is a smaller file, never an
+     exception; and a composable reaching the store a rule belongs to is already the shape of this tree -
+     `useBrowseModel.ts` reaches `useUserStore()`, `useMarkdownEditor.ts` reaches `useEditorStore()`,
+     `useLayoutPanels.ts` reaches `useUiStore()`, and `Log out` above reaches `useSessionStore()`. */
+  const treeStore = useTreeStore();
+  const notesStore = useNotesStore();
+  const editorStore = useEditorStore();
+
+  const availability: MenuAvailability = {
+    // 29a (C) + 29d (B): the picked row OR the note on screen, for every note entry that acts ON a note.
+    noteActionBlocked: () => noteActionIsBlocked(notesStore.selected[0], editorStore.currentNote),
+    // 29e (A): the mirror, on the handle this entry actually acts on - the picked row, nothing else.
+    noteRestoreBlocked: () => !noteRowIsDeleted(notesStore.selected[0]),
+    // The tree has one handle for its selection, and `selectedNode` is a getter over the index.
+    folderActionBlocked: () => folderRowIsDeleted(treeStore.selectedNode),
+    folderRestoreBlocked: () => !folderRowIsDeleted(treeStore.selectedNode),
+  };
+
+  /* The model is still built ONCE, and that is not a contradiction of a grey-out that follows the selection: a
+     `disable` field is a thunk, and the moment it is asked is the moment `MenuList.vue` renders the entry - which Vue
+     re-runs whenever any store these thunks read changes, because the read happens inside its render. */
+  const modelItems = ref<MenuGroup[]>(menuGroups(handlers, () => sessionStore.logout(), availability));
 
   return { modelItems };
 }

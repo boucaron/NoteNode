@@ -213,10 +213,15 @@ const answeredWithoutDetail = () => {
   return error;
 };
 
+/* THE TWO REFUSAL SENTENCES, re-pointed 2026-10-27 (ask 7 answer (b)): the backend used to say the folder "is gone",
+   which is false for the case a person actually meets - a folder the delete MARKED, which restores fine a moment
+   later (logs/backend.log:812 refused a note over 547107a4-... at 21:35:12 and 21:35:22 restored that folder). These
+   two bodies are what `NoteService` / `NoteNodeService` answer today, byte for byte, so the panel is shown the sentence
+   it will really be shown. */
 const NOTE_REFUSAL =
-  'The folder this note hung under is gone: restore the folder with ID node-2 before restoring the note.';
+  'The folder this note hung under is deleted or missing: restore the folder with ID node-2 before restoring the note.';
 const FOLDER_REFUSAL =
-  'The folder this folder hung under is gone: restore the folder with ID node-0 before restoring this one.';
+  'The folder this folder hung under is deleted or missing: restore the folder with ID node-0 before restoring this one.';
 
 interface Harness {
   treeStore: ReturnType<typeof useTreeStore>;
@@ -758,15 +763,18 @@ describe('the two labels (your word: "active = false it is soft deleted and that
  * ------------------------------------------------------------------ */
 
 describe('the two files as source text, re-pointed (G48: counted with split, never new RegExp)', () => {
-  it('both are inside the 250-line non-test budget, MEASURED (241 / 33)', () => {
+  it('both are inside the 250-line non-test budget, MEASURED (240 / 33)', () => {
     /* RE-POINTED from the four numbers this file used to carry (71 / 205 / 139 / 183 - the opening half, the panel,
        the column builders and the dialog), three of which name files that no longer exist. The panel grew from 205
-       to these 241 lines by taking over what the dialog and `useTrash.ts` used to own (the two feeds, the two
+       to 241 lines by taking over what the dialog and `useTrash.ts` used to own (the two feeds, the two
        guarded menu openers) and shrank again by 8 when the three names no host asks for left its return block on
-       2026-10-27. The numbers are the measurement, not a remembered one. */
-    expect(lineCount(panelSource)).toBe(241);
+       2026-10-27. RE-POINTED AGAIN 2026-10-28, ask 29: 241 -> 240, one line, and it is a SHED rather than a move -
+       `isDeletedFolder` no longer spells the flag itself, it calls `folderRowIsDeleted` in `./deletedSelection.ts`
+       (D26 rule 2: one account of what a deleted row is, now read by this file's guard AND by the `Node` group's
+       grey-outs), which turned a three-line body into one. The numbers are the measurement, not a remembered one. */
+    expect(lineCount(panelSource)).toBe(240);
     expect(lineCount(labelsSource)).toBe(33);
-    expect(250 - lineCount(panelSource)).toBe(9);
+    expect(250 - lineCount(panelSource)).toBe(10);
   });
 
   it('no file of this feature imports axios or the shared client: every request goes through the two endpoint modules', () => {

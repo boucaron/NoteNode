@@ -285,6 +285,39 @@ describe('the Rename note dialog', () => {
     expect(h.dialogs.renameNoteDialogVisible.value).toBe(false);
   });
 
+  /* ASK 29 (29d B reached this entry too: your answer was the whole set of note entries, not `Delete` alone). The
+     `Rename` entry is dark over a deleted note in both surfaces, and this handler refuses on the same one account
+     because its own tooltip advertises the two openers a grey-out cannot grey out - `Alt+R` / `Cmd+R` and `F2`, both
+     wired in `src/features/navigation/useShortcuts.ts`. */
+  it('ASK 29 (29a C): a MARKED note on screen raises no rename dialog and sends no request', () => {
+    const h = makeHarness({ currentNote: note('n-1', { active: false }) });
+
+    h.dialogs.handleRenameNote();
+
+    expect(h.dialogs.renameNoteDialogVisible.value).toBe(false);
+    expect(noteServiceMock.renameNote).not.toHaveBeenCalled();
+  });
+
+  it('ASK 29 (29a C): a MARKED row picked in the table blocks it while a live note is on screen', () => {
+    const h = makeHarness();
+    h.notesStore.selectRow(note('n-1', { active: false }));
+
+    h.dialogs.handleRenameNote();
+
+    expect(h.dialogs.renameNoteDialogVisible.value).toBe(false);
+    expect(noteServiceMock.renameNote).not.toHaveBeenCalled();
+  });
+
+  it('ASK 29 at rest: two live handles still open it, prefilled as before', () => {
+    const h = makeHarness();
+    h.notesStore.selectRow(note('n-1'));
+
+    h.dialogs.handleRenameNote();
+
+    expect(h.dialogs.renameNoteDialogVisible.value).toBe(true);
+    expect(h.dialogs.renameNoteInput.value).toBe('Note n-1');
+  });
+
   it('an empty title alerts, closes the dialog and sends no request', async () => {
     const h = makeHarness();
 

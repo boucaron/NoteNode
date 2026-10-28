@@ -141,10 +141,17 @@ export class NoteService {
   /**
    * BRING ONE NOTE BACK (`NoteController#restoreNoteById`, `@PatchMapping("/notes/{noteId}/restore")`), the address this
    * application has had since the marking-delete ruling of 2026-10-25 and which nothing in the browser called until
-   * 2026-10-26. It is an update of a row the database has - never a create - and it answers four ways, all proven by
-   * `backend/src/test/.../NoteControllerTest` and named in the plan: 200 with the restored note (and 200 with nothing
-   * written for a note that was already active), 404 for an identifier there is no row for, 400 for a path that is not
-   * an identifier, and 409 with the service's own sentence in `detail` while the folder above is absent or still marked.
+   * 2026-10-26. It is an update of a row the database has - never a create - and it answers FIVE ways, all proven by
+   * `backend/src/test/.../NoteControllerTest` and named in the plan: 200 with the note this call actually marked
+   * active, **204 with no body for a note that was already active** (re-pointed 2026-10-27, ask 8 answer (c1): it used
+   * to be 200 with the row and nothing written, which was indistinguishable from a real restore), 404 for an identifier
+   * there is no row for, 400 for a path that is not an identifier, and 409 with the service's own sentence in `detail`
+   * while the folder above is absent or still marked.
+   *
+   * ONE HONEST LOOSE END, named rather than papered over: this signature says `Promise<Note>` and the body of a 204 is
+   * empty. The browser cannot cause that answer today - `useTrashPanel.ts` refuses the call locally unless the row's
+   * own `active` is false - so nothing ships a broken value; but the day a caller asks for a live row's restore, the
+   * type is a lie and `res.data` is not a `Note`.
    *
    * WHY NO `try` AND NO `catch` HERE: the refusal has to reach the trash owner intact. The sentence is the backend's -
    * ruling of 2026-10-25 kept every refusal sentence verbatim in `detail` - and a module that swallows the answer into

@@ -51,10 +51,12 @@ public class NoteService {
     }
 
     /**
-     * NEW 2026-10-26, THE TRASH LIST OF NOTES (docs/P5-PLAN.md item 21, rulings (c)1 and (d)1): the notes a delete took
-     * out of sight, newest first. It is one repository read and this method adds no filter of its own, so the two kinds
-     * ruling (d)1 named - a note marked by the delete itself, and a note still active under a folder that is marked or
-     * gone - are spelled once, in the query, and not again here.
+     * NEW 2026-10-26, THE TRASH LIST OF NOTES (docs/P5-PLAN.md item 21, ruling (c)1): the notes a delete took out of
+     * sight, newest first. It is one repository read and this method adds no filter of its own, so the ONE kind this
+     * list answers - a note the delete marked - is spelled once, in the query, and not again here. The second kind
+     * ruling (d)1 used to name (a note still active under a folder that is marked or gone) was dropped from that query
+     * on 2026-10-27, ask 5 answer (b); NoteRepository.findTrashNotes carries the record, including what such a note
+     * still gets from GET /notes/parent/{id}.
      *
      * What it is NOT: a list of everything ever deleted. The rows that exist only in history (5 notes and 3 folders,
      * item 18 of the plan) came from hard deletes the old code did and no address of this application can bring them
@@ -241,8 +243,10 @@ public class NoteService {
      *  - a row that is not in the database at all answers null, which the controller answers with its existing honest
      *    404. A restore cannot create, and it does not pretend to: creating a row under an identifier the database
      *    does not have is the thing this application refuses by ruling.
-     *  - a row that is already active answers the row itself, unchanged, with NOTHING written. Restoring twice is not
-     *    a second change and must not leave a second history row behind.
+     *  - a row that is already active answers {@link RestoreOutcome#alreadyActive(Object)} - the row itself, unchanged,
+     *    with NOTHING written: no save, no trigger, no history row - and the controller turns that into 204 with no
+     *    body (ask 8 answer (c1), 2026-10-27: it used to be answered 200 with the body, indistinguishable from a real
+     *    restore). Restoring twice is not a second change and must not leave a second history row behind.
      *  - a marked row whose folder is gone - absent, or still marked inactive - is refused with
      *    {@link ParentFolderMissingException}. Marking the note active inside a hidden folder would put it back where
      *    no request can reach it, because the folder walk keeps only active rows. The folder above comes back first.
@@ -252,13 +256,15 @@ public class NoteService {
      *    no note in this database carries a null parent today, so this half is pinned by test and not walked live.
      *
      * @param noteId the ID of the note to bring back
-     * @return the restored note, or null when no such row exists
+     * @return {@link RestoreOutcome#restored(Object)} for a note this call marked active,
+     *         {@link RestoreOutcome#alreadyActive(Object)} for one that was already active and was written nothing, or
+     *         null when no such row exists
      * @throws ParentFolderMissingException if the folder this note hung under is absent or still marked inactive
      * @throws TreeHasNoRootException if the note carries no folder and the tree has no active root to take it
      * @throws StorageFailureException if the row was there and the storage could not write the mark back
      */
     @Transactional
-    public Note restoreNoteById(UUID noteId) {
+    public RestoreOutcome<Note> restoreNoteById(UUID noteId) {
         try {
             Optional<Note> existingNote = noteRepository.findById(noteId);
             if (existingNote.isEmpty()) {
@@ -269,7 +275,7 @@ public class NoteService {
             Note toRestore = existingNote.get();
             if (Boolean.TRUE.equals(toRestore.getActive())) {
                 LOGGER.debug("Note with ID {} is already active. Nothing written.", noteId);
-                return toRestore;
+                return RestoreOutcome.alreadyActive(toRestore);
             }
 
             UUID parentId = toRestore.getParentNotenodeId();
@@ -287,15 +293,20 @@ public class NoteService {
                 if (parent.isEmpty() || !Boolean.TRUE.equals(parent.get().getActive())) {
                     LOGGER.warn("Restore refused for note {}: the folder {} it hung under is absent or still inactive.",
                             noteId, parentId);
-                    throw new ParentFolderMissingException("The folder this note hung under is gone: restore the folder"
-                            + " with ID " + parentId + " before restoring the note.");
+                    // ASK 7 ANSWER (b), 2026-10-27: the sentence used to say "is gone", which is false half the time -
+                    // the common case is a folder that is only MARKED and can be restored, as the owner's own proof
+                    // showed (logs/backend.log:812 refused a note over folder 547107a4-... at 21:35:12, and restored
+                    // that folder at 21:35:22). "deleted or missing" is the two branches this check actually covers,
+                    // and "deleted" is the word the application prints on such a folder in the browser.
+                    throw new ParentFolderMissingException("The folder this note hung under is deleted or missing:"
+                            + " restore the folder with ID " + parentId + " before restoring the note.");
                 }
             }
 
             toRestore.setActive(Boolean.TRUE);
             Note restored = noteRepository.save(toRestore);
             LOGGER.debug("Note with ID {} marked active again.", noteId);
-            return restored;
+            return RestoreOutcome.restored(restored);
         } catch (ParentFolderMissingException | TreeHasNoRootException | StorageFailureException e) {
             // Refusals about the state of the data are the answer, not an error, and they must not fall into the catch
             // underneath and be re-described as a storage failure. Same rule as deleteNodeById's root refusal.

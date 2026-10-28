@@ -364,6 +364,22 @@ describe('the ten chrome names (the same ten, spelled `model.x`)', () => {
     expect(count(searchBarSource, 'useBrowseModel')).toBe(0);
     expect(count(menuListSource, 'useBrowseModel')).toBe(0);
   });
+
+  it('ASK 29 (2026-10-28): the grey-out is bound in BOTH variants and refused in `runItem` - entries darkened, not removed', () => {
+    // Your answer 29c (A) was "disable it", not "take it out of the menu". `MenuList.vue` is the only renderer of a
+    // menu entry (decision D15: one component, drawn twice - `variant="bar"` in the desktop toolbar, `variant="drawer"`
+    // in the mobile drawer), so the grey-out has to be bound twice to be true in both surfaces, exactly as the tooltip
+    // rule is. `:disable` is Quasar's own `q-item` prop (`QItem.js:76` drops its clickability, `:110` adds the
+    // `disabled` class, `:196-199` binds no click and sets `aria-disabled`); `isDisabled` is the one call site of the
+    // entry's own thunk, and `runItem` refuses on it because this file's `@click` is a fall-through attribute that
+    // Vue keeps binding to the child's root element even when Quasar has stopped binding its own handler.
+    expect(count(menuListSource, ':disable="isDisabled(item)"')).toBe(2);
+    expect(count(menuListSource, 'const isDisabled =')).toBe(1);
+    expect(count(menuListSource, 'if (isDisabled(item)) {')).toBe(1);
+    // Still two loops over `menu.items` and one entry tag per variant - nothing was filtered out of the list.
+    expect(count(menuListSource, 'v-for="item in menu.items"')).toBe(2);
+    expect(count(menuListSource, ':key="item.label"')).toBe(2);
+  });
 });
 
 /* ------------------------------------------------------------------ *

@@ -271,22 +271,30 @@ class NoteServiceTest {
         when(nodes.findById(NODE_ID)).thenReturn(Optional.of(parent));
         when(notes.save(marked)).thenReturn(marked);
 
-        Note restored = service.restoreNoteById(NOTE_ID);
+        RestoreOutcome<Note> outcome = service.restoreNoteById(NOTE_ID);
+        Note restored = outcome.row();
 
+        assertTrue(outcome.written(), "ask 8 (c1): a note this call marked active is the WRITTEN case, 200");
         assertEquals(Boolean.TRUE, restored.getActive());
         assertEquals(NODE_ID, restored.getParentNotenodeId(), "restore does not move the note");
         assertEquals("Title", restored.getTitle(), "restore does not rewrite the title");
         verify(notes).save(marked);
     }
 
-    /** ANOTHER RESTORE OF THE SAME ROW writes nothing: a row already active is answered as it is. */
+    /**
+     * ANOTHER RESTORE OF THE SAME ROW writes nothing, and since ask 8 answer (c1), 2026-10-27, it says so: the row is
+     * handed back unchanged AND the outcome is `alreadyActive`, which is the case the controller answers 204.
+     */
     @Test
-    void restoreNoteByIdWritesNothingWhenTheNoteIsAlreadyActive() {
+    void restoreNoteByIdReportsAlreadyActiveWhenTheNoteIsAlreadyActive() {
         Note live = note();
         live.setParentNotenodeId(NODE_ID);
         when(notes.findById(NOTE_ID)).thenReturn(Optional.of(live));
 
-        assertSame(live, service.restoreNoteById(NOTE_ID));
+        RestoreOutcome<Note> outcome = service.restoreNoteById(NOTE_ID);
+
+        assertSame(live, outcome.row());
+        assertFalse(outcome.written(), "nothing was written, so the answer must not claim it was");
 
         verify(notes, never()).save(any(Note.class));
         verify(nodes, never()).findById(any(UUID.class));
@@ -354,10 +362,11 @@ class NoteServiceTest {
         when(nodes.findActiveRootsByCreateDate()).thenReturn(List.of(olderRoot, newerRoot));
         when(notes.save(marked)).thenReturn(marked);
 
-        Note restored = service.restoreNoteById(NOTE_ID);
+        RestoreOutcome<Note> outcome = service.restoreNoteById(NOTE_ID);
 
-        assertEquals(olderRoot.getId(), restored.getParentNotenodeId(), "the same root the write path would pick");
-        assertEquals(Boolean.TRUE, restored.getActive());
+        assertEquals(olderRoot.getId(), outcome.row().getParentNotenodeId(), "the same root the write path would pick");
+        assertEquals(Boolean.TRUE, outcome.row().getActive());
+        assertTrue(outcome.written(), "a parentless note filed on a root IS a write");
     }
 
     /** AND THE SAME REFUSAL AS THE WRITE PATH when there is no root to file it on. */
@@ -432,20 +441,21 @@ class NoteServiceTest {
     }
 
     /**
-     * NEW 2026-10-26 (docs/P5-PLAN.md item 21, rulings (c)1 and (d)1): the trash list of notes hands through exactly what
-     * the repository answers, and asks for nothing else. Pinned because the whole of ruling (d)1 - a note marked by the
-     * delete itself AND a note still active under a folder that is marked or gone - lives in ONE query in
+     * NEW 2026-10-26 (docs/P5-PLAN.md item 21, ruling (c)1): the trash list of notes hands through exactly what the
+     * repository answers, and asks for nothing else. Pinned because which rows a trash is lives in ONE query in
      * NoteRepository.findTrashNotes, and a service that filtered a second time here would be a second account of the
-     * same rule. What the query returns from the live database is proven on the running stack, not here: this harness
-     * mocks the repository, so no SQL runs in this file.
+     * same rule - and because since 2026-10-27 (ask 5 answer (b)) that query answers only rows the delete marked, so a
+     * filter here would have nothing left to filter. What the query returns from the live database is proven on the
+     * running stack, not here: this harness mocks the repository, so no SQL runs in this file.
      */
     @Test
     void getTrashNotesHandsThroughExactlyWhatTheTrashQueryAnswers() {
         Note marked = note();
         marked.setActive(Boolean.FALSE);
-        Note hiddenUnderAMarkedFolder = note();
-        hiddenUnderAMarkedFolder.setId(UUID.fromString("dddddddd-dddd-dddd-dddd-dddddddddddd"));
-        List<Note> rows = List.of(marked, hiddenUnderAMarkedFolder);
+        Note secondMarked = note();
+        secondMarked.setId(UUID.fromString("dddddddd-dddd-dddd-dddd-dddddddddddd"));
+        secondMarked.setActive(Boolean.FALSE);
+        List<Note> rows = List.of(marked, secondMarked);
         when(notes.findTrashNotes()).thenReturn(rows);
 
         assertSame(rows, service.getTrashNotes());

@@ -39,10 +39,16 @@ ZERO_UUID="00000000-0000-0000-0000-000000000000"
 
 # method|path|expect (expect = the status we consider "correct" for this probe)
 # 302 = Spring redirects to Keycloak because the probe is not authenticated.
+# THE TWO INACTIVE TWINS JOINED THIS LIST on 2026-10-27 (docs/P5-PLAN.md item 22: "the two probe lists"), for the
+# same reason `scripts/shapes.sh` added them: the app asks both on every tree load and every notes load, so an
+# inventory that omits them cannot catch one of them going missing. Both anonymous answers stay 302 or 401 - the
+# addresses exist and are behind the same filter as their active twins.
 ENTRIES=(
   "GET|/check-auth|302 or 401"
   "GET|/notenodes/active|302 or 401"
+  "GET|/notenodes/inactive|302 or 401"
   "GET|/notes/sorted|302 or 401"
+  "GET|/notes/inactive|302 or 401"
   "GET|/notes/search?query=smoke|302 or 401"
   "GET|/notes/parent/$ZERO_UUID|302 or 401"
   "GET|/notesHistory/$ZERO_UUID|302 or 401"

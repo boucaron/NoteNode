@@ -10,11 +10,14 @@
        it is passed on the component tag, where Vue lands it on this component's root element, exactly as both layouts
        already pass it to `TreePanel.vue`.
 
-       WHAT IS NEW HERE, all three of them yours by name: the show-deleted tick, the sentence a refused restore
-       answered, and the marking of the deleted rows. Nothing new is a state owner: the tick and the sentence live in
+       WHAT IS NEW HERE, all three of them yours by name: the show-deleted tick, the marking of the deleted rows, and
+       the `Restore` entry under the table. Nothing new is a state owner: the tick lives in
        `src/stores/trashStore.ts`, which is read here the way `src/features/history/FolderHistoryPane.vue` reads
-       `src/stores/treeStore.ts` - threading four names through both layouts (each one prop, each one emit, twice) is
-       what the two 249-line files cannot pay for, and that file's own header writes the measured reason down. -->
+       `src/stores/treeStore.ts` - threading the names through both layouts (each one prop, each one emit, twice) is
+       what the two 249-line files cannot pay for, and that file's own header writes the measured reason down. The
+       sentence a refused restore answered is no longer read here at all (ask 27, 2026-10-28): it reaches a dialog
+       mounted once in `src/components/BrowseOtherDialogs.vue`, and the reason that dialog is not mounted here is
+       written in `src/components/RestoreRefusalDialog.vue`'s own header. -->
   <q-expansion-item dense dense-toggle default-opened icon="description" label="Notes">
     <!-- THE SHOW-DELETED TICK (your "a checkbox for both the node panel and the note panel to show deleted item").
          It writes the store through that store's own action - the panel holds no private copy of the flag - and the
@@ -91,12 +94,17 @@
       </template>
     </q-table>
 
-    <!-- THE SENTENCE A REFUSED RESTORE ANSWERED (ruling (e)1, your option 1: the 409 is allowed to come back and its
-         own sentence is shown). It is the backend's words, read out of `detail` verbatim by
-         `src/features/trash/useTrashPanel.ts` and landed in the store - not a network error and not the 403 pair, and
-         `src/components/NetworkErrorDialog.vue` stays out of it. Empty while nothing has been refused, which is what
-         keeps it from being a permanent line under the table. -->
-    <div v-if="noteRestoreRefusal" class="q-mt-xs text-caption text-negative">{{ noteRestoreRefusal }}</div>
+    <!-- THE SENTENCE A REFUSED RESTORE ANSWERED IS NOT PRINTED HERE ANY MORE (ask 27, 2026-10-28, your words "I want a
+         dialog with the message, I don't want that under the history" and your answer to 27b, "Yes both"). Until this
+         ask the 409's own sentence - ruling (e)1's, read out of `detail` verbatim by
+         `src/features/trash/useTrashPanel.ts` and landed in `src/stores/trashStore.ts` - rendered as a caption-sized
+         line under this table. It is a dialog now: `src/components/RestoreRefusalDialog.vue`, mounted once in
+         `src/components/BrowseOtherDialogs.vue` and fed this panel's own store name, because the two panels are each
+         mounted twice (`DesktopLayout` and `MobileLayout`, hidden from each other by CSS only) while a Quasar dialog is
+         teleported out of its parent to a node beside `body` - one dialog written per panel would answer one refusal
+         with two. Not a network error and not the 403 pair, which is still true: `NetworkErrorDialog.vue` and
+         `NotAuthorizedDialog.vue` stay out of it. Nothing is decided here about a refusal, and since this ask this file
+         no longer even reads the name one. -->
 
     <!-- THE TWO ENTRIES UNDER THE TABLE. `History` is the shipped one; `Restore` is 2026-10-27's (docs/P5-PLAN.md
          item 22), the note twin of the folder entry `TreePanel.vue` carries: your ruling of the same day left a marked
@@ -152,11 +160,14 @@ export default defineComponent({
   setup(_, { emit }) {
     const trashStore = useTrashStore();
 
-    /* `storeToRefs` so the two store names this markup reads stay reactive without a copy of their own (D26 rule 2:
-       this panel reads owners, it never re-declares a name one of them already owns) - the same reach
+    /* `storeToRefs` so the one store name this markup reads stays reactive without a copy of its own (D26 rule 2: this
+       panel reads owners, it never re-declares a name one of them already owns) - the same reach
        `src/features/history/FolderHistoryPane.vue` uses on `src/stores/treeStore.ts`. The rows and the columns are
-       props, not a store read: this panel renders the model its parent hands it and owns no list of its own. */
-    const { showDeletedNotes, noteRestoreRefusal } = storeToRefs(trashStore);
+       props, not a store read: this panel renders the model its parent hands it and owns no list of its own. The second
+       name this file used to read, the sentence a refused restore answered, left with the caption line ask 27 removed
+       (2026-10-28) - the dialog that prints it reads it from the same store, in
+       `src/components/BrowseOtherDialogs.vue`. */
+    const { showDeletedNotes } = storeToRefs(trashStore);
 
     /** THE LABEL AND THE MARKING, read off the row's own flag and nothing else, on your word of 2026-10-27 ("active =
      *  true, the note or the node is not deleted, if active = false it is soft deleted and that's it"). The tick plays
@@ -200,7 +211,6 @@ export default defineComponent({
     return {
       formatShortDate,
       showDeletedNotes,
-      noteRestoreRefusal,
       rowLabel,
       noteRowClass,
       onShowDeletedNotes,

@@ -38,10 +38,17 @@ NOTE="${SHAPE_NOTE_UUID:-dba2c8c7-367e-4f2e-89e0-5cadc7988825}"
 ZERO="00000000-0000-0000-0000-000000000000"
 RUN_LABEL="${SHAPE_LABEL:-session}"
 
+# THE TWO INACTIVE TWINS JOINED THIS LIST on 2026-10-27 (docs/P5-PLAN.md item 22's open question "the two probe
+# lists", answered yes): /notenodes/inactive and /notes/inactive are read by the app on every tree load and every
+# notes load (src/features/trash/useTrashPanel.ts), so a shape probe that skips them proves nothing about what the
+# app actually asks for. Both are GET, both are read-only, neither is a write probe. A report made with THIS list is
+# diffed only against another report made with this list (13 paths, not the 11 of the 2026-10-26 pair).
 PATHS=(
   "/check-auth"
   "/notenodes/active"
+  "/notenodes/inactive"
   "/notes/sorted"
+  "/notes/inactive"
   "/notes/search?query=documentation"
   "/notes/parent/$NODE"
   "/notes/parent/$ZERO"

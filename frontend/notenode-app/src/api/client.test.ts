@@ -592,7 +592,25 @@ describe('every request P4 moved is proven moved - and src/api/** is now the onl
        `src/features/trash/trashLabels.ts` (the words that replaced the two column arrays) and
        `src/components/NotesPanel.vue` (the notes table that left both layouts). Re-taken out-of-band the same way,
        `find src -name '*.ts' -o -name '*.vue'` through the same two exclusions, on 2026-10-27: 83. */
-    expect(paths).toHaveLength(83);
+    /* RE-POINTED 2026-10-27 again, ask 6 answer (b) of docs/P5-PLAN.md item 22's ask list: 83 -> 84, one file, and it
+       is a MOVE as much as a new feature - `src/features/editor/noteReadOnly.ts` holds the read-only switch that
+       `useMarkdownEditor.ts` could not hold inside its own budget (D20 again, and the same file's `249 -> 266` is
+       measured in `useMarkdownEditor.test.ts`). It issues no request, imports neither `axios` nor `vditor`, and
+       carries no `/api` literal, so neither negative below moved. Re-taken out-of-band the same way as the paragraph
+       above does it, `find src -name '*.ts' -o -name '*.vue'` through the same two exclusions: 84. */
+    /* RE-POINTED 2026-10-27 a THIRD time, ask 27: 84 -> 85, one file, and it is the refusal dialog -
+       `src/components/RestoreRefusalDialog.vue`, which asks 27 wrote to answer "I want a dialog with the message, I
+       don't want that under the history". Nothing left the set in this ask; the two caption lines that went were markup
+       inside two files that stay counted. Re-taken out-of-band the same way as every re-point above did it:
+       `find src -name '*.ts' -o -name '*.vue'` through the same two exclusions. */
+    /* RE-POINTED 2026-10-28, ask 29: 85 -> 86, one file, and it is the one account of a deleted row -
+       `src/features/trash/deletedSelection.ts`, written so the two `Delete` menu entries, the other note and node
+       entries ask 29d darkened, the two `Restore` mirrors and the `Alt+D` / `Alt+R` / `F2` refusal all answer the SAME
+       question rather than each spelling the flag again (D26 rule 2). It imports two model TYPES and nothing else: no
+       `axios`, no client, no request, no `/api` literal, no store - so neither negative pattern below moved and the six
+       `dialogTextLiteralFiles` below are unchanged. Re-taken out-of-band the same way every re-point above did it:
+       `find src -name '*.ts' -o -name '*.vue'` through the same two exclusions. */
+    expect(paths).toHaveLength(86);
     expect(paths.length).toBeGreaterThanOrEqual(24);
     // ...both spellings the gate must reach are reached (`?raw` on a `.vue` and on a `.ts`), and every folder the
     // phase wrote into is present, so a folder that MOVES cannot hide from the glob either.

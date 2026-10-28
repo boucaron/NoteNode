@@ -31,25 +31,33 @@ public interface NoteRepository extends JpaRepository<Note, UUID> {
     List<Note> findAllByParentNoteNodeId(@Param("parentNoteNode") UUID parentNoteNode);
 
     /**
-     * NEW 2026-10-26, THE TRASH LIST OF NOTES (docs/P5-PLAN.md item 21, rulings (c)1 and (d)1). Every other list of
-     * this application filters active rows only; this one is the list of the notes a delete took out of sight, newest
-     * first, and it answers TWO kinds of row because ruling (d)1 says so:
-     *  - a note the marking delete marked itself (active = false), and
-     *  - a note that is still active and still whole but hangs under a folder that is marked inactive or is gone, so
-     *    no list of the tree can ever reach it - the difference section 5 of the plan named on 2026-10-25, and the
-     *    reason the plan says the trash view cannot dodge it.
+     * NEW 2026-10-26, THE TRASH LIST OF NOTES (docs/P5-PLAN.md item 21, ruling (c)1); READ 2026-10-27 to answer ONE
+     * kind of row, on the user's word "b" to ask 5 of logs/p25_record_20261027.md sec 13.2. Every list of this
+     * application - the active ones and this inactive one alike - now answers rows whose OWN flag says what it is:
+     * a note this delete marked (active = FALSE), newest first, and nothing else.
      *
-     * A note with no folder of its own is NOT included here: nothing marked it and no marked folder hides it, and this
-     * query invents no third kind. Measured 2026-10-26 on the live database, zero notes are parentless today.
+     * WHAT CHANGED ON 2026-10-27 22:28, and what was overruled. Until today this query also answered a note that was
+     * still active and still whole but hung under a folder that is marked inactive or gone - the second kind ruling
+     * (d)1 named on 2026-10-26, because no active tree list could reach it. The user's ruling of 2026-10-27 taken in
+     * sec 12.9 of the record had already decided the other half: those rows are NOT deleted, the row's own flag decides,
+     * and the browser filter in
+     * src/features/trash/useTrashPanel.ts (noteRows: !row.active && row.parentNotenodeId === key) threw every one of
+     * them away before drawing. So the answer carried rows no view of this application could ever show. The filter is
+     * now active = FALSE alone, which says the same thing the browser already said.
      *
-     * The row's own active flag is what tells the two kinds apart - false means the note was marked, true means the
-     * folder above it was - and the flag is already in every body this application answers for a note, so no new field
-     * is needed and no shipped answer changes shape.
+     * WHAT A LIVE NOTE UNDER A MARKED FOLDER STILL GETS. It is not deleted, not restored, not hidden by this change:
+     * GET /notes/parent/{id} (findAllByParentNoteNodeId, active rows only, no check on the parent's flag) answers it as
+     * the live row it is when its marked folder is selected in a tree that shows deleted folders, and GET /notes/sorted
+     * and GET /notes/search answer it too. What it no longer gets is a place on the TRASH list of some other selection
+     * - a list it was reading and then discarding.
+     *
+     * MEASURED 2026-10-27 on the live database, read-only (C:/msys64/tmp/p24_psql.sh, no write): 11 notes, 1 marked,
+     * 0 live notes under a marked or missing folder - so the OLD query answered 1 row and this one answers 1 row. No
+     * answer this application gives today changes; only an answer a delete could have created. No note row and no
+     * history row is written by this change, and a note with no folder of its own is still not included here (measured
+     * 2026-10-26: zero notes are parentless today).
      */
-    @Query("SELECT n FROM Note n WHERE n.active = FALSE"
-            + " OR (n.active = TRUE AND n.parentNotenodeId IS NOT NULL"
-            + " AND NOT EXISTS (SELECT p.id FROM NoteNode p WHERE p.id = n.parentNotenodeId AND p.active = TRUE))"
-            + " ORDER BY n.createDate DESC")
+    @Query("SELECT n FROM Note n WHERE n.active = FALSE ORDER BY n.createDate DESC")
     List<Note> findTrashNotes();
 
 

@@ -16,6 +16,7 @@ import com.notenode.backend.exception.ParentFolderMissingException;
 import com.notenode.backend.exception.TreeHasNoRootException;
 import com.notenode.backend.model.Note;
 import com.notenode.backend.service.NoteService;
+import com.notenode.backend.service.RestoreOutcome;
 
 import jakarta.validation.Valid;
 
@@ -61,17 +62,21 @@ public class NoteController {
 
     /**
      * NEW 2026-10-26, THE TRASH LIST OF NOTES (`GET /notes/inactive`), the twin of `/notes/sorted` for the rows a delete
-     * took out of sight (docs/P5-PLAN.md item 21, rulings (c)1 and (d)1, both the user's word).
+     * took out of sight (docs/P5-PLAN.md item 21, ruling (c)1, the user's word).
      *
-     * THE NAME SAYS `inactive` AND THE ANSWER IS THE TRASH, named here because ruling (d)1 decides that a note which is
-     * itself still ACTIVE belongs on this list when the folder it hung under is marked or gone. A reader who expects
-     * only rows with `active = false` has to be told: the row's own flag tells the two kinds apart - false means this
-     * note was marked, true means the folder above it was - and that flag is already a key of every note body this
-     * controller answers, so no new field is invented here.
+     * THE NAME SAYS `inactive` AND THE ANSWER NOW MEETS IT (2026-10-27, ask 5 answer (b), logs/p25_record_20261027.md
+     * sec 13.2): every row this path answers carries `active = false`, because the query in
+     * NoteRepository.findTrashNotes asks for nothing else. A reader used to the 2026-10-26 wording - which put a still
+     * ACTIVE note on this list when the folder above it was marked or gone, on ruling (d)1 - should read that ruling's
+     * record in the repository: the browser already discarded those rows, and such a note is still answered live by
+     * `GET /notes/parent/{id}` when its marked folder is selected. The flag stays a key of every note body this
+     * controller answers, so no new field is invented here and no shipped answer changes shape.
      *
-     * ITS ANSWERS: 200 with a list of whole `Note` rows, newest first, `[]` when nothing is in the trash (measured on
-     * the live database 2026-10-26: nothing is marked today, so `[]` is today's honest answer). It is a read, so it has
-     * no refusal of its own and writes nothing - the restore is what writes, and it is a different address.
+     * ITS ANSWERS: 200 with a list of whole `Note` rows, newest first, `[]` when nothing is in the trash. Re-measured
+     * 2026-10-27 read-only, because the 2026-10-26 sentence below this line had gone stale on the live data: the
+     * database holds 11 notes, 1 of them marked (`to be delete`), so today's honest answer is a ONE-row list, not `[]`.
+     * It is a read, so it has no refusal of its own and writes nothing - the restore is what writes, and it is a
+     * different address.
      */
     @GetMapping("/notes/inactive")
     public List<Note> getTrashNotes() {
@@ -224,9 +229,13 @@ public class NoteController {
      * `PATCH /notes/{noteId}/restore` brings one marked note back, and it is an update of a row the database has -
      * never an insert, and never a create naming an identifier, which this application refuses by ruling.
      *
-     * ITS FOUR ANSWERS, each in the one error shape this application already shares except the 200:
-     *  - 200 with the restored note, keys alphabetical like every other body of this controller. A note that was
-     *    already active is answered the same way, with nothing written behind it.
+     * ITS FIVE ANSWERS, each in the one error shape this application already shares except the 200 and the 204:
+     *  - 200 with the restored note, keys alphabetical like every other body of this controller - and ONLY for a note
+     *    this call actually marked active.
+     *  - 204 with NO body for a note that was already active (ask 8 answer (c1), 2026-10-27). It used to be answered
+     *    200 with the whole row, which made "something changed" and "nothing was written" the same answer; the service
+     *    now hands the distinction over as RestoreOutcome and this path says it out loud. Nothing is written behind a
+     *    204: no save, no trigger, no history row.
      *  - 404 with this path's own sentence, "Note with ID ... not found.", when no such row exists. Restore does not
      *    create, so a row that is physically gone cannot be brought back here - the gap this ruling closes by making
      *    sure no row ever becomes physically gone.
@@ -239,11 +248,15 @@ public class NoteController {
         LOGGER.info("Request received to restore note with ID: {}", noteId);
         try {
             UUID noteUUID = UUID.fromString(noteId);
-            Note restored = noteService.restoreNoteById(noteUUID);
-            if (restored == null) {
+            RestoreOutcome<Note> outcome = noteService.restoreNoteById(noteUUID);
+            if (outcome == null) {
                 throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Note with ID " + noteId + " not found.");
             }
-            return ResponseEntity.ok(restored);
+            if (!outcome.written()) {
+                LOGGER.info("Note with ID {} is already active: nothing written, answered 204.", noteId);
+                return ResponseEntity.noContent().build();
+            }
+            return ResponseEntity.ok(outcome.row());
         } catch (ResponseStatusException e) {
             // A refusal this method raised is not a UUID failure and must not be re-described by one.
             throw e;

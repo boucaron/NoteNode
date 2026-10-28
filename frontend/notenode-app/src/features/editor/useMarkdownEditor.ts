@@ -23,6 +23,7 @@ import {
   UPLOAD_URL,
   type VditorToolbarHandlers,
 } from './vditorConfig';
+import { createMarkedNoteReadOnly, isMarkedByTheDelete, MARKED_NOTE_SAVE_COPY } from './noteReadOnly';
 
 /**
  * P4.6 (docs/P4-PLAN.md §E.1, MASTER_PLAN.md §8.1/§8.2) — the editor `Browse.vue` owned since before P4: the
@@ -89,6 +90,9 @@ export function useMarkdownEditor(deps: MarkdownEditorDeps) {
 
   // The instance lives here, not in the store (`uiStore.ts`'s rule): a store holding it would hold an editor.
   const vditorInstance = ref<Vditor | null>(null);
+  // ASK 6 (b) 2026-10-27: a marked row opens READ-ONLY. `./noteReadOnly.ts` carries the ruling, the measured Vditor
+  // facts and both refusals; the switch sits here because the instance is what carries the mode.
+  const readOnlyNote = createMarkedNoteReadOnly(() => vditorInstance.value);
   // Thunks on purpose: the toolbars are built at mount, the handlers are declared below.
   const toolbarHandlers: VditorToolbarHandlers = {
     onSave: () => handleSaveNote(),
@@ -96,10 +100,12 @@ export function useMarkdownEditor(deps: MarkdownEditorDeps) {
   };
   /** `insertDialogAttachment`'s path: Vditor's `insertValue(value, render)` with the flag the dialog passed. */
   const insertValue = (markdown: string, render: boolean) => {
+    if (readOnlyNote.isOn()) return; // ask 6 (b): Vditor's insert writes through a DOM Range
     vditorInstance.value?.insertValue(markdown, render);
   };
   /** The upload `success` insert: one argument, because `render` defaults to `true`, as the original did. */
   const insertMarkdown = (markdown: string) => {
+    if (readOnlyNote.isOn()) return; // ask 6 (b)
     vditorInstance.value?.insertValue(markdown);
   };
   /** `useLayoutPanels`'s `setEditorTheme` hook: day and night re-theme whichever instance is live. */
@@ -132,6 +138,7 @@ export function useMarkdownEditor(deps: MarkdownEditorDeps) {
         if (resetContentBaseline) {
           contentBaseline.value = vditorInstance.value?.getValue() ?? '';
         }
+        readOnlyNote.rebuilt(currentNote.value); // every build is an EDITABLE instance: re-apply the mode (D-3)
       },
     });
   };
@@ -167,6 +174,7 @@ export function useMarkdownEditor(deps: MarkdownEditorDeps) {
     vditorInstance.value?.setValue(content); // Set the editor content
     editorStore.setContentBaseline(vditorInstance.value?.getValue() || ''); // Update reactive content value
     editorStore.setCurrentNote(rowData); // Store current note
+    readOnlyNote.applyFor(rowData); // ask 6 (b): a marked row opens read-only, a live row editable
   };
 
   /* The four-part editor check, spelled out once (`noteEditorPort.ts` names it): `vditorInstance` live AND
@@ -194,6 +202,15 @@ export function useMarkdownEditor(deps: MarkdownEditorDeps) {
     if (note === null || instance === null) {
       return;
     }
+
+    // ASK 6 (b) 2026-10-27: a marked note is read-only, so this write is refused - no payload, no request, and
+    // `Alt+W` / `Cmd+W` (`useShortcuts.ts`) lands here for the same reason the toolbar's `save` button does.
+    if (isMarkedByTheDelete(note)) {
+      console.warn('handleSaveNote - the note on screen is marked deleted, nothing is sent');
+      Notify.create({ type: 'negative', message: MARKED_NOTE_SAVE_COPY, timeout: 5000 });
+      return;
+    }
+
     const liveValue = instance.getValue();
 
     // Prevent to save the same content
