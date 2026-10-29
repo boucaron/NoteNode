@@ -4,6 +4,7 @@ import { NoteService } from '../../api/endpoints/noteService';
 import type { UnsavedChangesGuard } from '../note/useUnsavedChangesGuard';
 import { findNodeByKey } from '../tree/treeOps';
 import type { Note } from '../../models/Note';
+import type { NoteSearchResult } from '../../models/NoteSearchResult';
 import type { SuggestionItem } from '../../models/SuggestionItem';
 import type { AppTreeNode } from '../../models/TreeNode';
 
@@ -124,12 +125,27 @@ export function matchNotesByTitle(notes: Note[], query: string): Note[] {
  * The mapping the dropdown renders, in the order `Browse.vue` built it: tree hits first, then the notes
  * that are already loaded (green rows, `loaded: true`), then the backend FTS hits (`loaded: false`, the
  * rows that still have to load their owning node).
+ *
+ * P5.5 (2026-10-29): the third group now carries what the search address answers, which is a note plus the window of
+ * the note's own text around the words typed. `snippet` travels with it, on those rows only - a tree row and a note
+ * that is already on screen have no such window, and they are left with none rather than with an empty string, so a
+ * renderer can tell "not a search hit" from "a search hit with nothing to show".
  */
-export function buildSuggestions(params: { tree: AppTreeNode[]; notes: Note[]; fts: Note[] }): SuggestionItem[] {
+export function buildSuggestions(params: {
+  tree: AppTreeNode[];
+  notes: Note[];
+  fts: NoteSearchResult[];
+}): SuggestionItem[] {
   return [
     ...params.tree.map((item) => ({ label: item.label ?? '', type: 'tree' as const, item: item, loaded: true })),
     ...params.notes.map((item) => ({ label: item.title, type: 'note' as const, item: item, loaded: true })),
-    ...params.fts.map((item) => ({ label: item.title, type: 'note' as const, item: item, loaded: false })),
+    ...params.fts.map((item) => ({
+      label: item.title,
+      type: 'note' as const,
+      item: item,
+      loaded: false,
+      snippet: item.snippet,
+    })),
   ];
 }
 
@@ -172,8 +188,9 @@ export function useSearch(deps: SearchDeps) {
 
   /** `Browse.vue`'s `searchQuery` — the search box's model value. */
   const searchQuery = ref('');
-  /** What the backend FTS endpoint answered last (see `fetchSearchResults` for why "last" matters). */
-  const filteredNotesSearch = ref<Note[]>([]);
+  /** What the backend FTS endpoint answered last (see `fetchSearchResults` for why "last" matters). P5.5 (2026-10-29):
+   *  these rows are a note plus the search window, which is why the type is `NoteSearchResult` and not `Note`. */
+  const filteredNotesSearch = ref<NoteSearchResult[]>([]);
   /** Filtered suggestions for autocomplete */
   const filteredSuggestions = ref<SuggestionItem[]>([]);
 

@@ -610,7 +610,14 @@ describe('every request P4 moved is proven moved - and src/api/** is now the onl
        `axios`, no client, no request, no `/api` literal, no store - so neither negative pattern below moved and the six
        `dialogTextLiteralFiles` below are unchanged. Re-taken out-of-band the same way every re-point above did it:
        `find src -name '*.ts' -o -name '*.vue'` through the same two exclusions. */
-    expect(paths).toHaveLength(86);
+    /* RE-POINTED 2026-10-29, P5.5 (docs/P5-PLAN.md section 6 row 2, the search piece): 86 -> 88, two files, and
+       neither one issues a request. `src/features/search/snippet.ts` cuts the search window the backend now answers
+       into the plain parts `SearchBar.vue` prints, and `src/models/NoteSearchResult.ts` is the model of one such row
+       (a note plus the window). No `axios`, no client import, no request, no `/api` literal, no store in either - so
+       neither negative pattern below moved and the `dialogTextLiteralFiles` below are unchanged. Re-taken out-of-band
+       the same way every re-point above did it, `find src -name '*.ts' -o -name '*.vue'` through the same two
+       exclusions, on 2026-10-29: 88. */
+    expect(paths).toHaveLength(88);
     expect(paths.length).toBeGreaterThanOrEqual(24);
     // ...both spellings the gate must reach are reached (`?raw` on a `.vue` and on a `.ts`), and every folder the
     // phase wrote into is present, so a folder that MOVES cannot hide from the glob either.

@@ -1,5 +1,7 @@
 package com.notenode.backend.service;
 
+import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -16,6 +18,7 @@ import com.notenode.backend.exception.ParentFolderMissingException;
 import com.notenode.backend.exception.StorageFailureException;
 import com.notenode.backend.exception.TreeHasNoRootException;
 import com.notenode.backend.exception.UnknownIdentifierException;
+import com.notenode.backend.dto.NoteSearchResult;
 import com.notenode.backend.model.Note;
 import com.notenode.backend.model.NoteNode;
 import com.notenode.backend.repository.NoteNodeRepository;
@@ -46,8 +49,61 @@ public class NoteService {
         return noteRepository.findAllByParentNoteNodeId(parentNoteNode);
     }   
 
-    public List<Note> searchNotes(String query) {
-        return noteRepository.searchNote(query);
+    /**
+     * P5.5 (2026-10-29). The full-text search read, and the ONLY place that turns the rows `NoteRepository.searchNote`
+     * answers into the shape this address sends.
+     *
+     * WHAT TRAVELS UNTOUCHED, and that is the point of the fix rather than a side effect of it: the text the caller
+     * typed. It goes to the repository exactly as it arrived - not split, not quoted, not escaped, not screened for
+     * characters here. The old failure came from the DATABASE being asked to read that text as an expression of its own
+     * query language, and the fix is the parser the repository asks that language with, not a filter written in Java:
+     * a filter here would be a second place that has to know what Postgres counts as an operator, and a second place
+     * that can be forgotten.
+     *
+     * WHAT THIS METHOD DOES NOT DO: it does not sort (the order is the database's, hardest-matching first) and it adds
+     * no row and drops none. One exception: a row whose snippet came back NULL is answered as an empty string, so the
+     * caller always gets a string it can print.
+     */
+    public List<NoteSearchResult> searchNotes(String query) {
+        final List<Object[]> rows = noteRepository.searchNote(query);
+        final List<NoteSearchResult> results = new ArrayList<>(rows.size());
+
+        for (Object[] row : rows) {
+            results.add(new NoteSearchResult(
+                    (UUID) row[0],
+                    (String) row[1],
+                    (String) row[2],
+                    (UUID) row[3],
+                    asLocalDateTime(row[4]),
+                    (Boolean) row[5],
+                    row[6] == null ? "" : (String) row[6]));
+        }
+
+        return results;
+    }
+
+    /**
+     * The one column of the search read that is not a plain Java type. `note.create_date` is `timestamp without time
+     * zone`, and what a native read hands back for it depends on the driver and the Hibernate version, not on this
+     * file. The entity path never had to look at it because JPA mapped it into the entity's own field. Here it is read
+     * by hand, so the three spellings this stack can produce are named, and the value that comes out is the SAME Java
+     * type the entity carries - the answer of this address therefore prints its timestamps the way every other note
+     * answer prints them.
+     */
+    private static LocalDateTime asLocalDateTime(Object value) {
+        if (value instanceof LocalDateTime when) {
+            return when;
+        }
+
+        if (value instanceof java.sql.Timestamp stamp) {
+            return stamp.toLocalDateTime();
+        }
+
+        if (value instanceof java.time.OffsetDateTime offset) {
+            return offset.toLocalDateTime();
+        }
+
+        return null;
     }
 
     /**

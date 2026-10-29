@@ -36,9 +36,72 @@ dirty tree dirties it) gets closed instead of carried from close to close. **12 
 The section numbers keep a gap: the section that held the error-format work is removed now that the work is closed, so
 the sections run 0, 2, 3, 4, 5, 6, 7.
 
-## 0. If a session stopped here - resume point (retyped 2026-10-28 23:5x local, at the close of the correctness
-evening: the open list 12-26 is finished apart from one memory you do not have, the backend has been restarted, and the
-tree is clean)
+## 0. If a session stopped here - resume point (retyped 2026-10-29, after the search piece was built, proven live on
+the restarted backend, read by you in the browser and CLOSED)
+
+**WHERE THE WORK STANDS.** Branch `p5/data-api-correctness`. The search piece (the box no longer feeds `&`, `!`, `(`,
+`AND` and plain phrases to Postgres' query language; a hit now carries a snippet of the note's own text) is COMMITTED,
+deployed on the running backend, read by you ("it working ok") and CLOSED. Its full evidence - what failed before, what
+answers now, the checks, the probe pairs, why the accent part was skipped - is in `logs/p5_r1_search_20261029.md`
+(git-ignored) and in the commit. Nothing of it is described here any further.
+
+**CLOSED ON YOUR WORD, 2026-10-29:** the search piece. **SKIPPED ON YOUR WORD:** the accent-folding half of it - the
+reason is measured and written in that record file; it needs a hand-applied SQL file plus a rebuild of the stored search
+windows, and that rebuild would invent history rows. Say the word if you ever want it back.
+
+**THE STACK AS RE-READ AT THIS CLOSE - re-read it yourself before trusting any of it, and never inherit a pid.**
+`scripts/stack.sh status`: postgres 7460 - minio 3916 - keycloak 30996 - **backend 14228 :8085** (started 2026-10-29
+07:33:13, carrying the committed code) - **vite 936 :5173** - 127.0.0.1:8080 held by a foreign process, never touched.
+**Sign in again at http://localhost:5173**: the restart this piece needed killed the session. Restarting the backend is
+your word only, and a start through `scripts/stack.sh start backend` truncates `logs/backend.log` - the append form
+`C:/msys64/tmp/p28_start_backend.cmd` is what preserves it.
+
+**WHAT IS OPEN, in short.**
+
+1. **The next pieces, in the agreed order** (section 6): paging, then real HTTP verbs, then refusing a second save of
+   the same note, then a table saying which attachment belongs to which note, then restoring an old version, then
+   per-user ownership last. None of them is started. Each needs your go-ahead; paging, the verbs and the old-version
+   piece need a backend restart.
+2. **Closing words only you can give:** the identity address `GET /auth/user`, the permissions row of section 6, the
+   recycle bin.
+3. **Problems written down in section 5 and not called** - the raw dates in the mouse-over text, the two date
+   formatters disagreeing, a comment naming the wrong controller, `MinioService.fileExists` with no callers, a note
+   readable through its deleted parent's address, the trash calling a live parent "gone",
+   `GET /notesHistory/not-a-uuid` answering 500 where its neighbours answer 400, a folder with history rows that can
+   never be physically removed.
+4. **Housekeeping owed:** `docs/SECRETS.md` section 2 (rotate the real credentials - they are also in git history);
+   `npm audit` full scope still answers 6 high, `--force` never run; the scratch in `C:/msys64/tmp` (`p5_s1*` to
+   `p5_s4*`, `p46_*`, `pi_*`, `p2*_*`) cleared only on your word; the Keycloak realm export under `setup/` skipped;
+   a tag at the very end, asked for, never made early; there is no remote, so nothing can be pushed.
+5. **Standing leftovers this phase named and did not fix:** a download whose saved name reaches a plain-header reader as
+   underscores; the history tables' `active` column carries four indexes and only started being read on 2026-10-28.
+
+**CLOSED ON YOUR WORD, 2026-10-29 - one ask withdrawn and three closing words given. No code was written, no check was
+run, nothing was built, restarted or measured for this close.**
+
+* **Ask 15 is CLOSED, not answered.** Which control was pressed at 21:34-21:35 on 2026-10-27 is no longer wanted - your
+  word was that we do not care - so it leaves the open list, it stays named as unknown wherever it was already written,
+  and no code depends on it.
+* **The history chain piece** - section 6 order 1, Piece A: the trigger fix that makes each saved row of the note and
+  folder history tables link to the newest previous row, with its live proof and its shape pair, plus the 2026-10-27
+  pass that gave every history row the flag of the row it was written from and purged the orphaned rows. CLOSED. The
+  one reading it still owed - a history row seen answering `false` - is WAIVED, not taken.
+* **The folder-history view** - section 6 order 1, Piece B: the address `GET /notenodesHistory/{nodeId}` and the reused
+  history dialog opened from the folder menu, committed at both ends, served by the running backend, proven live.
+  CLOSED. The browser reading it was waiting on is WAIVED, not taken.
+* **The logout affordance** - the `Log out` entry and its dialog, committed 2026-10-25 after you had read it in the
+  browser ("Logout works"). CLOSED.
+
+All three closing words are the same kind of word: "tested ok" - read on the tests, not on the screen.
+
+**What those three closings do NOT cover, and stays open:** the **identity piece** (`GET /auth/user`: built, deployed,
+proven live, closing word still yours), the **permissions row** of section 6 (built and running, the realm export file
+under `setup/` skipped on your word, closing word still yours), the **recycle bin** (committed at both ends and reshaped
+on your word, closing word still yours), and every problem section 5 writes down that you have not called.
+
+**Named rather than rewritten:** the older blocks under this section, and the "STILL OPEN" list of section 21, still
+print the folder-history piece and the logout affordance as waiting on a word, and still print ask 15 as open. Those are
+history; they are left exactly as written and they are now stale. The paragraphs above are what to trust.
 
 **Branch `p5/data-api-correctness`. HEAD is this document's own commit** - the one carrying this re-type, sitting on its
 own earlier commit at the same close **`e2ce663`** ("the plan's opening is re-typed to the close ..."), which sits on
@@ -148,7 +211,8 @@ not live** - proving 21 live would need a refused restore, and the two rows that
 exercise, not this work's. Your closing word on the screen half - "Tests ok for me" - closes 24's reading and the four
 small screen questions below without any code.
 
-**STILL OPEN, which is now a short list.** **15**, the one memory. The four small screen readings (the `Alt+W`
+**STILL OPEN, which is now a shorter list.** **15 is CLOSED on your word of 2026-10-29** - see the block at the head of
+this section - so nothing left on this list is something only you can supply. The four small screen readings (the `Alt+W`
 asymmetry, a dark menu row's tooltip and ripple, the notes panel pairing an `xs` tick with an `sm` button, whether the
 day-mode highlight is strong enough now the bar on the left is gone) - **answered by you on the tests rather than on the
 screen, "Tests ok for me", nothing written for them**, and they are named here so nobody reads them as findings. One
@@ -2126,8 +2190,8 @@ one was added out of order, on your own instruction).
 
 | Order | Piece | What it means in plain terms | What it needs from you first |
 |---|---|---|---|
-| 1 | **History trigger chain** (called `P5.13`) | when a note is edited, the history row links to the newest previous row only | its chain-holding half CLOSED on your word of 2026-10-25; Piece B below OPENED on your word of 2026-10-25 and committed at both ends - server half, live proof, shape pair and browser half - so what it needs from you now is your browser reading of the folder-history dialog and your closing word, nothing else. **A third pass on the same piece ran 2026-10-27: `setup/sql/p5_15_historyCarriesItsRowsOwnActive.SQL` was applied by your hand so each history row carries the flag of the row it was written from (Finding 4), `setup/sql/createSchema.SQL` was re-pointed in the same pass, and `setup/sql/p5_16_purgeOrphanedHistory.SQL` purged 36 history rows - item 23. The behaviour proof of the first of those three is still owed: no mark or restore has run since, so no history row has yet been seen reading `false`.** |
-| 2 | **Search** (`P5.5`) | stop treating `&`, `!`, `(` and `AND` typed into the search box as database operators | code and a test, then a SQL file |
+| 1 | **History trigger chain** (called `P5.13`) | when a note is edited, the history row links to the newest previous row only | its chain-holding half CLOSED on your word of 2026-10-25; Piece B below OPENED on your word of 2026-10-25 and committed at both ends - server half, live proof, shape pair and browser half - so what it needed from you was your browser reading of the folder-history dialog and your closing word - **both GIVEN on your word of 2026-10-29 ("tested ok"), so this whole row is CLOSED and the proof it still owed is waived, not taken**, nothing else. **A third pass on the same piece ran 2026-10-27: `setup/sql/p5_15_historyCarriesItsRowsOwnActive.SQL` was applied by your hand so each history row carries the flag of the row it was written from (Finding 4), `setup/sql/createSchema.SQL` was re-pointed in the same pass, and `setup/sql/p5_16_purgeOrphanedHistory.SQL` purged 36 history rows - item 23. The behaviour proof of the first of those three is still owed: no mark or restore has run since, so no history row has yet been seen reading `false`.** |
+| 2 | **Search** (`P5.5`) | stop treating `&`, `!`, `(` and `AND` typed into the search box as database operators | **CLOSED on your word 2026-10-29** ("it working ok"): built, tested, deployed on the restarted backend, proven live, read by you in the browser. The accent-folding half of what `MASTER_PLAN` named for it is SKIPPED on your word, with the measured reason recorded in `logs/p5_r1_search_20261029.md`. |
 | 3 | **Paging** (`P5.10`) | long lists come back a page at a time instead of all at once | the answer changes shape, and the backend needs a restart to show it |
 | 4 | **Real verbs** (`P5.6`) | updating uses PUT and PATCH, moving a folder checks it cannot create a loop, the "all notes sorted" call is dropped or paged | the app and the backend must change together, plus a restart |
 | 5 | **No silent overwrites** (`P5.7`) | two windows editing the same note: the second save is refused instead of winning | a new column |
@@ -2157,7 +2221,9 @@ could only be read out of the database. CLOSED on your word of 2026-10-25 - the 
   ruling already written in section 3.
   STATUS today: both halves are committed and tested, the address is served by the running backend, and its live proof
   and its shape pair are in the branch - git holds what was built and every number that was read, and section 0 names the
-  commits. What is left of this piece is your reading of the folder-history dialog in the browser and your closing word.
+  commits. What was left of this piece - your reading of the folder-history dialog in the browser and your closing word -
+  is GIVEN: the view is CLOSED on your word of 2026-10-29 ("tested ok", read on the tests rather than on the screen) and
+  the browser reading is waived, not taken.
   Option (1) of item 20 of section 2, your ruling, is what the dialog was built to.
 
 ## 7. When this phase can be called finished

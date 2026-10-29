@@ -1,5 +1,6 @@
 import { apiClient } from '../client';
 import type { Note } from '../../models/Note';
+import type { NoteSearchResult } from '../../models/NoteSearchResult';
 
 export class NoteService {
   static async getNotesByParent(parentId: string) {
@@ -113,7 +114,15 @@ export class NoteService {
     return res.data || [];
   }
 
-  static async searchNotes(query: string) {
+  /**
+   * FULL-TEXT SEARCH over the notes of this app (`NoteController#searchNotes`, `@RequestParam String query`).
+   *
+   * P5.5 (2026-10-29): the return type is `NoteSearchResult[]`, not `Note[]`, because the answer gained the `snippet`
+   * member - the window of the note's own text around the words that were typed. The six note members are unchanged,
+   * so every caller that treated a hit as a note still can. What the typed text does on its way through this file did
+   * not change: it travels to the address verbatim, and nothing here screens it.
+   */
+  static async searchNotes(query: string): Promise<NoteSearchResult[]> {
     const res = await apiClient.get('/notes/search', { params: { query } });
 
     return res.data || [];

@@ -35,6 +35,20 @@
 
           <q-item-section>
             {{ scope.label }}
+
+            <!-- P5.5 (2026-10-29): the search window, on the rows the search endpoint answered. `snippetParts` is
+                 `useSearch.splitSnippet`, which cuts the window into plain parts and says which of them matched - so
+                 what lands here is TEXT, styled by a Quasar class, never HTML from the note's own content. A row with
+                 no window (a tree row, or a note already on screen) answers no parts, and the v-for renders nothing.
+                 What the row looks like is a browser question, as always: this file is not rendered by any test. -->
+            <span class="text-caption text-grey-7">
+              <span
+                v-for="(part, index) in snippetParts(asSuggestion(scope.opt).snippet)"
+                :key="index"
+                :class="part.matched ? 'text-weight-bold' : ''"
+                >{{ part.text }}</span
+              >
+            </span>
           </q-item-section>
         </q-item>
       </template>
@@ -110,6 +124,7 @@ import { defineComponent, PropType, nextTick, ref } from 'vue';
    pick looks like, and what Tab does with no highlight are browser questions, and the browser pass is the rung
    this step closes on. */
 import type { SuggestionItem } from '../models/SuggestionItem';
+import { splitSnippet } from '../features/search/snippet';
 
 /** The half of QSelect's public API this component calls. `updateInputValue` is exposed on the component
  *  proxy at QSelect.js:1857-1873 and defined at :1261-1273; its SECOND argument is the one that matters here
@@ -202,6 +217,8 @@ export default defineComponent({
       onFilter,
       onPick,
       onBlur,
+      /** The template renders a snippet as plain parts; the one that reads the markers is `useSearch`'s (see above). */
+      snippetParts: splitSnippet,
     };
   },
 });

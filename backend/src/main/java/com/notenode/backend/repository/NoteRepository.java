@@ -65,8 +65,52 @@ public interface NoteRepository extends JpaRepository<Note, UUID> {
     @Query("UPDATE Note n SET n.title = :newTitle WHERE n.id = :noteId")
     int renameNoteTitle(UUID noteId, String newTitle);
 
-    // FULL TEXT SEARCH - active rows only, for the same reason as the list above
-    @Query(value = "SELECT * FROM note WHERE search_vector @@ to_tsquery(lang, :query) AND active = true", nativeQuery = true)
-    List<Note> searchNote(@Param("query") String query);
+    /**
+     * FULL TEXT SEARCH (`GET /notes/search`), active rows only, for the same reason as the list above.
+     *
+     * P5.5 (2026-10-29, docs/P5-PLAN.md section 6 row 2): this query used to hand the typed text straight to the
+     * Postgres query parser. That parser reads `&`, `!`, `(`, `|`, `AND`, `OR`, `<>` and `<->` as ITS OWN operators,
+     * so anything typed into the search box that is not a well-formed expression of that language failed. Measured
+     * read-only against this database before the change (`C:/msys64/tmp/p24_psql.sh`, no write): the four strings the
+     * gate names - `&`, `!`, `(`, `a AND b` - answer `ERROR: syntax error in tsquery` / `ERROR: no operand in tsquery`,
+     * and so does a plain two-word phrase like `quick tutorial`, because a space is not an operator in that language
+     * either. An error inside a repository read is what the user saw as a 500.
+     *
+     * WHAT IT DOES NOW. `websearch_to_tsquery` is Postgres' own "this is text a human typed" parser: it never raises
+     * for junk, it treats an unquoted run of words as words to find, and it keeps the quoted-phrase and the OR and NOT
+     * conveniences a search box can use. Same measured set, same read-only runner: `&`, `!`, `(` answer an EMPTY query
+     * (no lexeme, so no row, so a 200 with `[]` instead of a 500), `a AND b` and `a b` answer `'b'` because `a` is a
+     * stop word of the english configuration, `"quick brown"` answers `'quick' <-> 'brown'`, and `quick tutorial`
+     * answers the row titled "Quick Tutorial". Measured 2026-10-29, in this file's own words.
+     *
+     * THE TWO THINGS THAT CAME WITH IT, both named rather than slipped in.
+     *  1. ORDER BY relevance. `ts_rank` puts the row that matches hardest first, then the newest first for a tie.
+     *     Before this there was NO ORDER BY at all, so the answer came back in whatever order the scan produced.
+     *  2. A SNIPPET. `ts_headline` returns a short window of `title || ' ' || content` around the match with the matched
+     *     words wrapped in `<b>` / `</b>`. The window is data for the caller to PRINT, never to inject: the frontend
+     *     splits on those two markers and renders plain text, so a note whose own content contains markup cannot put
+     *     markup into the page. One fragment only (`MaxFragments=1`), 25 words, at least 3.
+     *
+     * WHY THIS METHOD ANSWERS ROWS INSTEAD OF NOTES. The snippet is not a column of `note`, and an entity mapping
+     * cannot carry a value that is not a column. The columns are therefore named one by one - `id`, `title`,
+     * `content`, `parent_notenode_id`, `create_date`, `active`, then the snippet - in that order, and
+     * `NoteService.searchNotes` is the one place that reads those seven slots and hands them to
+     * `com.notenode.backend.dto.NoteSearchResult`. The first six are the six keys this address has answered since
+     * before P1; the seventh is new. Nothing about the six changed, so the saved shape pair for
+     * `/notes/search?query=documentation` (2 bytes, `[]`, the answer today because NO note in this database contains
+     * that word - the match of that name is a FOLDER, and folders are not searched) does not move.
+     *
+     * WHAT `lang` MEANS HERE. It is a column, not a constant: every row of this database carries `english`, and the
+     * same configuration is what the `notes_search_update` trigger used to build `search_vector`. A row whose `lang`
+     * were NULL would answer nothing here, exactly as it did before this change.
+     */
+    @Query(value = "SELECT n.id, n.title, n.content, n.parent_notenode_id, n.create_date, n.active, "
+            + "ts_headline(n.lang, n.title || ' ' || n.content, websearch_to_tsquery(n.lang, :query), "
+            + "'StartSel=<b>,StopSel=</b>,MaxWords=25,MinWords=3,MaxFragments=1') "
+            + "FROM note n "
+            + "WHERE n.search_vector @@ websearch_to_tsquery(n.lang, :query) AND n.active = TRUE "
+            + "ORDER BY ts_rank(n.search_vector, websearch_to_tsquery(n.lang, :query)) DESC, n.create_date DESC",
+            nativeQuery = true)
+    List<Object[]> searchNote(@Param("query") String query);
 
 }

@@ -344,6 +344,26 @@ describe('buildSuggestions (the mapping the dropdown renders)', () => {
     expect(buildSuggestions({ tree: [], notes: [], fts: [] })).toEqual([]);
   });
 
+  /**
+   * P5.5 (2026-10-29, docs/P5-PLAN.md section 6 row 2): the search window travels with the rows the search endpoint
+   * answered, and with no other row. `snippet` is left UNSET - not an empty string - on a tree row and on a note that
+   * is already on screen, so the renderer can tell "not a search hit" from "a search hit with nothing to show".
+   */
+  it('carries the search window on the FTS rows and on no other row', () => {
+    const withWindow = { ...ftsNote, snippet: '<b>Deep</b> documentation' };
+    const noWindow = { ...ftsNote, id: 'note-fts-no-window', snippet: '' };
+    const suggestions = buildSuggestions({
+      tree: [treeFixture()[0]!],
+      notes: [loadedNote],
+      fts: [withWindow, noWindow],
+    });
+
+    expect(suggestions[0]!.snippet).toBeUndefined();
+    expect(suggestions[1]!.snippet).toBeUndefined();
+    expect(suggestions[2]!.snippet).toBe('<b>Deep</b> documentation');
+    expect(suggestions[3]!.snippet).toBe('');
+  });
+
   it('labels a tree row with the node label, and a note row with the note title', () => {
     // The cast is the finding: `AppTreeNode.label` is a required string, so a label-less node is not
     // representable in the app model any more - which is exactly what the typed model is for (D-7/D-12 are

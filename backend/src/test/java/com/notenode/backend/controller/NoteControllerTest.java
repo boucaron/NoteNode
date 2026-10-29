@@ -27,6 +27,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
+import com.notenode.backend.dto.NoteSearchResult;
 import com.notenode.backend.exception.ParentFolderMissingException;
 import com.notenode.backend.exception.StorageFailureException;
 import com.notenode.backend.exception.TreeHasNoRootException;
@@ -730,5 +731,76 @@ class NoteControllerTest {
                 .andExpect(status().isMethodNotAllowed());
 
         verify(service, never()).getTrashNotes();
+    }
+
+    /*
+     * P5.5 (2026-10-29, docs/P5-PLAN.md section 6 row 2): the shape of GET /notes/search. The harness mocks the
+     * service, so what these three carry is what this layer writes and what it passes on. They are NOT the proof that
+     * Postgres stopped reading the typed text as its own query language - no SQL runs here, and the old 500 came from
+     * the database. That half is proven against the running database and, once the running backend carries this code,
+     * against the live address.
+     */
+
+    /** The answer keeps the six keys it has answered since before P1 and adds one: the snippet. */
+    @Test
+    void searchNotesAnswersTheNoteKeysItAlwaysAnsweredPlusTheSnippet() throws Exception {
+        UUID noteId = UUID.fromString("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb");
+        UUID folderId = UUID.fromString("cccccccc-cccc-cccc-cccc-cccccccccccc");
+        NoteSearchResult row = new NoteSearchResult(
+                noteId, "Quick Tutorial", "# NoteNode Tutorial", folderId,
+                java.time.LocalDateTime.of(2026, 10, 28, 22, 44, 24), Boolean.TRUE,
+                "<b>Quick</b> <b>Tutorial</b> # NoteNode <b>Tutorial</b>");
+        NoteService service = mock(NoteService.class);
+        when(service.searchNotes("tutorial")).thenReturn(List.of(row));
+
+        mvcWith(service).perform(get("/notes/search").param("query", "tutorial"))
+                .andExpect(status().isOk())
+                .andExpect(content().contentTypeCompatibleWith("application/json"))
+                .andExpect(jsonPath("$[0].id").value(noteId.toString()))
+                .andExpect(jsonPath("$[0].title").value("Quick Tutorial"))
+                .andExpect(jsonPath("$[0].content").value("# NoteNode Tutorial"))
+                .andExpect(jsonPath("$[0].parentNotenodeId").value(folderId.toString()))
+                .andExpect(jsonPath("$[0].active").value(true))
+                .andExpect(jsonPath("$[0].createDate").exists())
+                .andExpect(jsonPath("$[0].snippet").value("<b>Quick</b> <b>Tutorial</b> # NoteNode <b>Tutorial</b>"));
+
+        verify(service).searchNotes("tutorial");
+    }
+
+    /**
+     * The five strings the P5.5 gate names, plus a plain two-word phrase, each reaching the service exactly as typed.
+     * Each answer is 200 with an empty list, which is what a search with no match in it is. What this test rules out is
+     * this layer rewriting, splitting or refusing any of them - and it says so out loud, because the failure it is
+     * about was never this layer's.
+     */
+    @Test
+    void searchNotesPassesTheTypedTextToStraightToTheService() throws Exception {
+        NoteService service = mock(NoteService.class);
+        when(service.searchNotes(anyString())).thenReturn(List.of());
+
+        for (String typed : List.of("&", "!", "(", "a AND b", "quick tutorial")) {
+            mvcWith(service).perform(get("/notes/search").param("query", typed))
+                    .andExpect(status().isOk())
+                    .andExpect(content().string("[]"));
+        }
+
+        verify(service).searchNotes("&");
+        verify(service).searchNotes("!");
+        verify(service).searchNotes("(");
+        verify(service).searchNotes("a AND b");
+        verify(service).searchNotes("quick tutorial");
+    }
+
+    /** A search with nothing in it is a search with no word in it: 200 with `[]`, not a failure of its own. */
+    @Test
+    void searchNotesAnswersAnEmptyListForAnEmptyQuery() throws Exception {
+        NoteService service = mock(NoteService.class);
+        when(service.searchNotes("")).thenReturn(List.of());
+
+        mvcWith(service).perform(get("/notes/search").param("query", ""))
+                .andExpect(status().isOk())
+                .andExpect(content().string("[]"));
+
+        verify(service).searchNotes("");
     }
 }

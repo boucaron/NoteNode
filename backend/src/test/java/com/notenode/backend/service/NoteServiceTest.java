@@ -14,12 +14,17 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 
+import com.notenode.backend.dto.NoteSearchResult;
 import com.notenode.backend.exception.ParentFolderMissingException;
 import com.notenode.backend.exception.StorageFailureException;
 import com.notenode.backend.exception.TreeHasNoRootException;
@@ -462,5 +467,105 @@ class NoteServiceTest {
         verify(notes).findTrashNotes();
         verify(notes, never()).findAllSortedByParentNotenodeId();
         verify(notes, never()).findAll();
+    }
+
+    /*
+     * P5.5 (2026-10-29, docs/P5-PLAN.md section 6 row 2): the four tests below are the search read. They mock the
+     * repository, so no SQL runs in this file - which says plainly what these tests can and cannot carry. What they
+     * carry is the Java half of the fix: the typed text reaching the repository untouched, the seven slots of the row
+     * landing in the right member of the answer, the database's order surviving the trip, and the timestamp arriving as
+     * the same Java type the note entity carries. What they cannot carry is that Postgres now reads the typed text as
+     * text instead of as its own query language - that is proven against the running database (the record names the
+     * readings), not here.
+     */
+
+    /**
+     * The gate of P5.5, from the Java side: four strings that used to fail, and a two-word phrase, each handed to the
+     * repository byte for byte as it was typed. Nothing in the service screens them, because a screen here would be a
+     * second account of what Postgres counts as an operator.
+     */
+    @Test
+    void searchNotesHandsTheTypedTextToTheRepositoryUntouched() {
+        when(notes.searchNote(any())).thenReturn(List.of());
+
+        List<String> typed = List.of("&", "!", "(", "a AND b", "quick tutorial", "a | b", "50%", "");
+
+        for (String query : typed) {
+            service.searchNotes(query);
+        }
+
+        ArgumentCaptor<String> sent = ArgumentCaptor.forClass(String.class);
+        verify(notes, times(typed.size())).searchNote(sent.capture());
+        assertEquals(typed, sent.getAllValues());
+    }
+
+    /** One row of the read, in the order the query names its columns, landing in the right member of the answer. */
+    @Test
+    void searchNotesMapsOneRowIntoTheAnswerShape() {
+        LocalDateTime when = LocalDateTime.of(2026, 10, 28, 22, 44, 24);
+        when(notes.searchNote("tutorial")).thenReturn(List.<Object[]>of(new Object[] {
+                NOTE_ID, "Quick Tutorial", "# NoteNode Tutorial", NODE_ID, when, Boolean.TRUE,
+                "<b>Quick</b> <b>Tutorial</b> # NoteNode <b>Tutorial</b>" }));
+
+        List<NoteSearchResult> result = service.searchNotes("tutorial");
+
+        assertEquals(1, result.size());
+        NoteSearchResult row = result.get(0);
+        assertEquals(NOTE_ID, row.getId());
+        assertEquals("Quick Tutorial", row.getTitle());
+        assertEquals("# NoteNode Tutorial", row.getContent());
+        assertEquals(NODE_ID, row.getParentNotenodeId());
+        assertEquals(when, row.getCreateDate());
+        assertEquals(Boolean.TRUE, row.getActive());
+        assertEquals("<b>Quick</b> <b>Tutorial</b> # NoteNode <b>Tutorial</b>", row.getSnippet());
+    }
+
+    /**
+     * The timestamp column, in each of the three Java spellings a native read can hand back. The answer must be the
+     * SAME type the note entity carries, because this address prints its timestamps the way every other note answer
+     * prints them.
+     */
+    @Test
+    void searchNotesAcceptsAnyTimestampShapeTheReadHandsBack() {
+        LocalDateTime when = LocalDateTime.of(2026, 10, 28, 22, 44, 24, 887887000);
+
+        java.sql.Timestamp asStamp = java.sql.Timestamp.valueOf(when);
+        OffsetDateTime asOffset = when.atOffset(ZoneOffset.UTC);
+
+        when(notes.searchNote(any())).thenReturn(List.<Object[]>of(
+                new Object[] { NOTE_ID, "t", "c", null, asStamp, Boolean.TRUE, "s" },
+                new Object[] { NOTE_ID, "t", "c", null, when, Boolean.TRUE, "s" },
+                new Object[] { NOTE_ID, "t", "c", null, asOffset, Boolean.TRUE, "s" }));
+
+        List<NoteSearchResult> result = service.searchNotes("t");
+
+        assertEquals(3, result.size());
+        assertEquals(when, result.get(0).getCreateDate());
+        assertEquals(when, result.get(1).getCreateDate());
+        assertEquals(when, result.get(2).getCreateDate());
+    }
+
+    /** A note with no folder of its own, and a snippet the database did not build, are both answerable. */
+    @Test
+    void searchNotesAnswersAnEmptySnippetAndANullParentInsteadOfFailing() {
+        when(notes.searchNote(any())).thenReturn(List.<Object[]>of(new Object[] {
+                NOTE_ID, "Orphan", "body", null, LocalDateTime.now(), Boolean.TRUE, null }));
+
+        NoteSearchResult row = service.searchNotes("orphan").get(0);
+
+        assertNull(row.getParentNotenodeId());
+        assertEquals("", row.getSnippet());
+    }
+
+    /** The order of the answer is the database's (relevance, then newest). The service does not re-sort it. */
+    @Test
+    void searchNotesKeepsTheOrderTheDatabaseAnswered() {
+        when(notes.searchNote(any())).thenReturn(List.<Object[]>of(
+                new Object[] { NOTE_ID, "Hardest match", "c", null, LocalDateTime.now(), Boolean.TRUE, "s" },
+                new Object[] { NODE_ID, "Weaker match", "c", null, LocalDateTime.now(), Boolean.TRUE, "s" }));
+
+        List<NoteSearchResult> result = service.searchNotes("match");
+
+        assertEquals(List.of(NOTE_ID, NODE_ID), result.stream().map(r -> r.getId()).toList());
     }
 }

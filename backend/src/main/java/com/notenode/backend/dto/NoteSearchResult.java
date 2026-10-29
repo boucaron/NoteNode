@@ -1,0 +1,78 @@
+package com.notenode.backend.dto;
+
+import java.time.LocalDateTime;
+import java.util.UUID;
+
+/*
+ * P5.5 (2026-10-29): one row of GET /notes/search.
+ *
+ * WHY A SEPARATE READ MODEL EXISTS. The answer of this address was, until today, the JPA entity itself. The entity can
+ * carry only what the note table has, and a search answer now carries one thing the table does not have: a short
+ * window of the note's own text around the words that were typed, built by Postgres. A value that is not a column
+ * cannot ride an entity mapping, so the search read has its own shape.
+ *
+ * WHAT IT IS NOT: a new kind of note, a new table, a new column. The first six members are the six keys this address
+ * has answered since before P1 - same names, same Java types, same JSON (the timestamp is the entity's own
+ * java.time.LocalDateTime, not a new one). The seventh, snippet, is the addition, and it is the ONLY difference a
+ * reader of this address sees. Other addresses - /notes/sorted, /notes/parent/{id}, /notes/inactive - still answer the
+ * entity and are untouched by this file.
+ *
+ * snippet is plain data, and it contains the two markers Postgres was asked to put around each matched word. The
+ * caller prints them; nothing here builds HTML and nothing here trusts them to be safe HTML, because the text between
+ * them is whatever the user typed into the note editor.
+ */
+public class NoteSearchResult {
+
+    private final UUID id;
+    private final String title;
+    private final String content;
+    private final UUID parentNotenodeId;
+    private final LocalDateTime createDate;
+    private final Boolean active;
+    private final String snippet;
+
+    public NoteSearchResult(UUID id,
+            String title,
+            String content,
+            UUID parentNotenodeId,
+            LocalDateTime createDate,
+            Boolean active,
+            String snippet) {
+        this.id = id;
+        this.title = title;
+        this.content = content;
+        this.parentNotenodeId = parentNotenodeId;
+        this.createDate = createDate;
+        this.active = active;
+        this.snippet = snippet;
+    }
+
+    public UUID getId() {
+        return id;
+    }
+
+    public String getTitle() {
+        return title;
+    }
+
+    public String getContent() {
+        return content;
+    }
+
+    public UUID getParentNotenodeId() {
+        return parentNotenodeId;
+    }
+
+    public LocalDateTime getCreateDate() {
+        return createDate;
+    }
+
+    public Boolean getActive() {
+        return active;
+    }
+
+    public String getSnippet() {
+        return snippet;
+    }
+
+}

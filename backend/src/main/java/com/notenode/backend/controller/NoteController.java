@@ -10,6 +10,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.notenode.backend.dto.NoteSearchResult;
 import com.notenode.backend.dto.NoteWriteRequest;
 import com.notenode.backend.dto.RenameRequest;
 import com.notenode.backend.exception.ParentFolderMissingException;
@@ -55,8 +56,17 @@ public class NoteController {
         }
     }
 
+    /**
+     * Full-text search over the NOTES of this app (`GET /notes/search?query=...`).
+     *
+     * P5.5 (2026-10-29): the shape of the answer gained one key and lost no key. Before, this method answered the note
+     * entity; now it answers `NoteSearchResult`, which is the same six keys plus `snippet`. The text a caller typed is
+     * passed to the service exactly as it arrived - this layer screens nothing, because the fix for the old 500s is the
+     * parser the database reads the text with (see `NoteRepository.searchNote`), not a filter written here. An empty
+     * query is not special either: it is a search with no word in it, and it answers `[]`.
+     */
     @GetMapping("/notes/search")
-    public List<Note> searchNotes(@RequestParam String query) {
+    public List<NoteSearchResult> searchNotes(@RequestParam String query) {
         return noteService.searchNotes(query);
     }
 
