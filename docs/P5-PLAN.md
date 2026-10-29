@@ -39,9 +39,75 @@ are git-ignored.
 The section numbers keep a gap: the section that held the error-format work is removed now that the work is closed, so
 the sections run 0, 2, 3, 4, 5, 6, 7.
 
-## 0. If a session stopped here - resume point (retyped 2026-10-29 three times: at the close of the paging piece, at the
-close of the verbs piece, and at your closing word for the verbs piece - **both pieces are CLOSED**, and the next job in
-the agreed order is `P5.7`, which is not opened)
+## 0. If a session stopped here - resume point (retyped 2026-10-29 four times: at the close of the paging piece, at the
+close of the verbs piece, at your closing word for it, and at this session's stop. **Both pieces are CLOSED**; the next
+job in the agreed order is `P5.7`, unopened.)
+
+**WHAT THIS SESSION DID, in the order it did it.** Read item 24 and the old resume block; re-read the stack and the
+sign-in before touching anything; asked for four words and got them (**"commit"**, **"it should be on the tree root"**,
+**"refuse"**, **"restart"**); built both rulings; ran the checks; committed the whole verbs piece as ONE commit
+(**`736f567`**: code, harness, the two probe entries, this document); restarted the backend on your word; read five
+refusals live; took the fresh probe pair and compared it; then, on your word and in the Firefox you had signed in,
+drove the app itself and closed the piece on your word **"ok done"**. The commit that carries this re-type records the
+close (item 24's header, section 6 row 4, the walk, `P5.7` named as next).
+
+**CLOSED, on your words of 2026-10-29:** `P5.10` paging (`8bd382b`, your word "Paging work finished") and `P5.6` the
+verbs (`736f567` + the commit carrying this re-type, your word "ok done"). Item 24 holds the verbs piece in full: the four
+answers, the two rulings, the built shape, what is proven live, what is proven by tests, and the browser walk.
+
+**MEASURED ON THE VERBS TREE, and the last readings a session should trust:** `./mvnw -o test` **173 tests, 0 failures, 0
+errors, exit 0**, no `clean`; the five frontend checks exit 0, **755 tests over 38 files**; `dist` 7 files, `sha256sum -c`
+7 of 7 OK, pair **`index-D51HIDRb.js`** + `index-DUKkGf-L.css`, hash over the seven sha256 lines
+`c5c30dc883816d95932fede5656cc999d89dc7f4df452f228ffa93b3ecbb7a42`. Nothing after `736f567` has touched a file the app
+runs, so those numbers still stand on the current tree.
+
+**LIVE, on the restarted backend (pid 23736, booted 16:36) and in the browser (16:52-16:58):** `POST /notes` naming an
+existing identifier **409**; `PATCH /notes/{absent id}` **404**; `PATCH /notes/not-a-uuid` **400**; a POST to the
+attachment restore path **405**; the dropped `GET /notes/sorted` **405** (because `PATCH /notes/{noteId}` now maps that
+path - an unmapped path still answers 404). In the browser, through the app's own Save and New: **`POST /api/notes` 200**
+with `"id": null`, and **`PATCH /api/notes/{id}` 200**, and ruling (a) read live - an edit whose body names no folder
+filed the note on the tree root, and the next edit carried it home. **Ruling (b) is tests-only and cannot be read live**
+(no path in this app opens a note without an identifier). The recheck probe after the walk compares against
+`docs/baseline/auth-shapes-20261029-p5.29verbs.txt` with **one hunk, the header line only**.
+
+**WHAT IT LEFT BEHIND, on your word "leave it":** the note `eb9d0032-19f0-45f7-b9ab-6e6f33cd9fb3` "P56 verbs probe
+20261029", live, in the folder `P4WALK`, with **four `note_history` rows**. This app's delete only marks a row inactive
+(`NoteService.deleteNoteById`), so deleting it would move the residue into your trash - it was not deleted.
+
+**THE STACK AND THE SIGN-IN AS LAST READ (2026-10-29 16:58) - re-read them yourself, never inherit a pid:** postgres
+**7480** · minio **6648** · keycloak **22696** · **backend 23736** :8085 (`java.exe`, created 16:36:22, append form
+`C:/msys64/tmp/p28_start_backend.cmd`, `logs/backend.log` preserved at 764,689 bytes) · **vite 4820** :5173 ·
+`127.0.0.1:8080` held by **20428**, foreign, never touched · `127.0.0.1:9223` held by **`firefox.exe` 17204**, its BiDi
+door `ws://127.0.0.1:9223/session`. `/api/check-auth` from inside the page read **200 `{"ok":"User is authenticated"}`** -
+your sign-in was alive at this stop; a sign-in is your hand's work, and a backend restart ends one.
+
+**WHAT REMAINS.** Next in the agreed order, unopened and needing your go-ahead: **`P5.7`** - refusing a second save of
+the same note, section 6 row 5, needing a column this database does not have (item 24 names the difference: `736f567`
+stops a CREATE from taking over an existing row; two windows editing the same note through `PATCH /notes/{noteId}` is
+still open). Then `P5.11`, `P5.4` (needs a restart), `P5.1` last. **Owed and not opened: item 26**, the folder move you
+named as needed, with its four decisions written there. **Closing words only you can give:** `GET /auth/user`, the
+permissions row, the recycle bin. **Housekeeping:** `docs/SECRETS.md` section 2 (rotate the real credentials, they are in
+the git history too), `npm audit` 6 high with `--force` never run, and the scratch in `C:/msys64/tmp` cleared only on
+your word - this session's own `p5_v2_*`, `p5_b1_bidi.mjs`, `p5_b2_console.mjs`, `p5_b1_shapes_now.txt` with it; every
+token this line of work wrote has been deleted, none printed.
+
+**FACTS THIS PIECE LEFT, because they bind the next one.** (a) `PATCH /notes/{noteId}` swallows the path
+`/notes/{noteId}`-shaped addresses for GET: that is why the dropped `/notes/sorted` answers 405 and not 404. (b) An edit
+whose body omits `parentNotenodeId` moves the note to the tree's root - ruled so by you, measured live, and a caller can
+hit it by accident. (c) `src/features/editor/useMarkdownEditor.ts` measures **282** (32 over the 250 budget, pinned at
+that number by its own test); with it the files over budget are **eight**, the seven this section named plus that one.
+(d) Firefox facts on this machine, measured 2026-10-29: BiDi `input.performAction` answers "unknown command" and
+`session.subscribe` answers "invalid argument", so keystrokes cannot be injected and console lines cannot be subscribed -
+record `XMLHttpRequest` and `console.*` inside the page instead; Vditor here runs in the **`ir`** mode, so typing into the
+hidden `.vditor-wysiwyg` element changes nothing the app can see; `document.execCommand('insertText')` needs a caret put
+there by a Range first, and Quasar steals focus to `q-focus-helper`. (e) `scripts/shapes.sh` run WITHOUT `--save` exits 1
+by its own shape (`[ "$SAVE" = 1 ] && echo ...`) - "not saved", never a red result. (f) No reader in this app calls
+`/attachments/restore/{sha256}` at all, so that verb has no browser path to test.
+
+**THE TREE AT THIS STOP:** `git status --porcelain` = **1 path, this file**, awaiting your word to commit it; branch
+`p5/data-api-correctness`; **12 tags**, `git remote -v` = **0 lines**, nothing pushed because there is nowhere to push.
+The session record is `logs/p5_r4_verbs_20261029.md` (git-ignored): the rulings, the checks, the restart, the five
+refusals, the pair, the browser walk and your three closing words.
 
 **P5.10 PAGING IS CLOSED, ON YOUR WORD OF 2026-10-29 ("Paging work finished").** It is committed: `8bd382b` carries both
 halves (the backend's nine paging addresses, `web/Paging.java`, `application.yaml`'s two page numbers, seven re-pointed
