@@ -133,7 +133,8 @@ what preserves it. `logs/backend.log` stood at 755,187 bytes at this close.
 4. **Housekeeping owed:** `docs/SECRETS.md` section 2 (rotate the real credentials - they are also in git history);
    `npm audit` full scope still answers 6 high, `--force` never run; the scratch in `C:/msys64/tmp` (`p5_s1*` to
    `p5_s4*`, `p46_*`, `pi_*`, `p2*_*`) cleared only on your word - the paging piece's own scratch (`p5_r2_*`, `p5_r3_*`,
-   `p5_r4_*`, 40 entries) was cleared on your word of 2026-10-29 at this close, and one thing was found while clearing
+   `p5_r4_*`, 41 entries counting the file this very note was written into) was cleared on your word of 2026-10-29 at
+   this close, and one thing was found while clearing
    it: `C:/msys64/tmp/p5_r2_token`, the live harness token the backend half of this piece wrote, was still on disk with
    1,344 bytes in it even though that session's record says it deleted it - it is deleted now, and its contents were
    never printed by any session of this line of work. The other live tokens this line wrote (`p5_r1_token`, `pi_fh_token`)
