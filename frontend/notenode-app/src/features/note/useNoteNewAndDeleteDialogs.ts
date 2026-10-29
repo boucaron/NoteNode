@@ -1,6 +1,7 @@
 import { ref } from 'vue';
 
 import { NoteService } from '../../api/endpoints/noteService';
+import { carriedRevision } from '../../api/revisionAdoption';
 import type { Note } from '../../models/Note';
 import { useNotesStore } from '../../stores/notesStore';
 import { useTrashStore } from '../../stores/trashStore';
@@ -109,6 +110,10 @@ export function useNoteNewAndDeleteDialogs(deps: NoteNewAndDeleteDeps) {
       content: '',
       createDate: new Date().toISOString(),
       active: true,
+      // P5.7 (your answer "start at zero"): a create does not name a counter the backend has to judge - there is no
+      // earlier state of this row - and `NoteService.createNote` writes 0 whatever the body says. The key is here
+      // because `Note` requires it, and the answer's own 0 is adopted below, off the row the backend sent back.
+      revision: 0,
     };
 
     if (selectedNodeId !== undefined) {
@@ -138,6 +143,9 @@ export function useNoteNewAndDeleteDialogs(deps: NoteNewAndDeleteDeps) {
             createDate: data.createDate,
             parentNotenodeId: data.parentNotenodeId,
             active: data.active,
+            // P5.7: the counter is read off the ANSWER, not kept from the body - the row's first counter is the
+            // backend's 0, and the note this dialog selects is the note the editor saves next.
+            revision: carriedRevision(data, 0),
           };
 
           // Add the created note to the notes list and select it (P4.4: two notesStore actions instead of
@@ -196,7 +204,7 @@ export function useNoteNewAndDeleteDialogs(deps: NoteNewAndDeleteDeps) {
     const noteId = currentNote.id;
 
     try {
-      await NoteService.deleteNote(noteId);
+      await NoteService.deleteNote(noteId, currentNote.revision);
 
       console.log('Note deleted successfully!');
 

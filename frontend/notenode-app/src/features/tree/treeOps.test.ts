@@ -56,6 +56,7 @@ const record = (id: string | null, name: string, parentId: string | null = null)
   parentId,
   createDate: null,
   active: true,
+  revision: 0,
 });
 
 /** A small forest with the shape the real data has: two roots, one of them nested two levels deep. */

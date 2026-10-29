@@ -37,8 +37,18 @@ export class NoteService {
     return readListPage<Note>(res.data, page, size);
   }
 
-  static async deleteNote(noteId: string | null) {
-    const res = await apiClient.delete(`/notes/${noteId}`);
+  /**
+   * P5.7 (2026-10-29/30, docs/P5-PLAN.md section 6 row 5, your answer "all of them" and your word "json"): a delete is
+   * a WRITE on the note row, so it names the counter the caller read that row at. The address used to be path-only and
+   * now carries a body; axios sends a DELETE body through its `data` option, which is the one spelling that puts a body
+   * on a DELETE without inventing a second verb.
+   *
+   * WHAT THE CALLER IS ANSWERED when the row has moved since it was read: 409 with "This note has been changed by
+   * someone else since it was last seen: the delete was refused." in `detail`, and this module does not swallow it -
+   * `confirmDeleteNote` shows what arrives, the same rule the restore refusal above follows.
+   */
+  static async deleteNote(noteId: string | null, revision: number) {
+    const res = await apiClient.delete(`/notes/${noteId}`, { data: { revision } });
     return res.data;
   }
 
@@ -82,6 +92,17 @@ export class NoteService {
    * `NoteControllerTest.patchNotesEditsTheNoteThePathNamesAndHandsTheBodyToTheService` pins with a path and a body that
    * name different notes. No such note answers 404 ("Note with ID ... not found.").
    *
+   * P5.7 (2026-10-29/30): the body now also names the counter the editor read this row at, because `NoteWriteRequest`
+   * carries `revision` and `NoteController#toNoteEntity` copies it onto the row the service judges. There is nothing
+   * new to pass here - the counter travels on the `Note` this method is handed - which is exactly why the caller MUST
+   * hand a row that carries a real one, and why every successful write adopts the number the ANSWER carries (the
+   * save path in `src/features/editor/useMarkdownEditor.ts` spells that out: a client that kept its own old number
+   * would refuse its OWN next save).
+   *
+   * The two refusals of this piece reach the caller unchanged: 400 "A note save must name the revision it writes from:
+   * this request carries none." and 409 "This note has been changed by someone else since it was last seen: the save
+   * was refused."
+   *
    * WHY `noteId` IS TYPED `string` AND NOT `string | null` (ruling (b) of 2026-10-29, your word "refuse"): the row a
    * save edits is the row the editor holds, and `handleSaveNote` refuses a row with no identifier before it asks for
    * anything. The type carries that ruling - this client cannot compose `/notes/null` at all, and a caller that tries
@@ -96,13 +117,19 @@ export class NoteService {
   /**
    * Rename a note (`NoteController#renameNoteTitle`, `@PatchMapping("/notes/{noteId}/rename")`, body
    * `{ newTitle }` — `RenameRequest`, the `backend/.../dto/` class that replaced the old rename body wrapper at
-   * P5.8 commit 3; the body the SPA writes here is unchanged). `P4.5` moved it from `Browse.vue`'s `confirmNoteRename`.
+   * P5.8 commit 3; the body the SPA writes here is unchanged).
+   *
+   * P5.7 (2026-10-29/30): `RenameRequest` gained `revision`, so the counter rides in the body this address already had
+   * - no new shape, no new address. A rename from a window holding an old view of the note is refused 409 with the
+   * rename's own sentence, and the row on screen keeps the title it already shows rather than silently taking the one
+   * somebody else wrote.
    */
-  static async renameNote(noteId: string | null, newTitle: string) {
+  static async renameNote(noteId: string | null, newTitle: string, revision: number) {
     const url = `/notes/${noteId}/rename`;
 
     const res = await apiClient.patch(url, {
       newTitle,
+      revision,
     });
 
     return res.data;
@@ -110,13 +137,17 @@ export class NoteService {
 
   /**
    * Move a note to another node (`NoteController#moveNote`,
-   * `@PatchMapping("/notes/{noteId}/move/{newParentUUID}")` — a path-only PATCH, no body, exactly as
-   * `axios.patch(url)` wrote it in `Browse.vue`'s `confirmMoveNote`). `P4.5` owns it for the Move dialog.
+   * `@PatchMapping("/notes/{noteId}/move/{newParentUUID}")`). `P4.5` owns it for the Move dialog.
+   *
+   * P5.7 (2026-10-29/30): this address used to be path-only - `axios.patch(url)`, no body - and a guard needs one more
+   * thing to compare, so it now carries a `{ revision }` body (`dto/RevisionRequest`). The counter is the NOTE row's:
+   * this path writes the note's parent, and the folder it moves INTO is not written here and is not claimed here. The
+   * folder MOVE this application does not have is docs/P5-PLAN.md item 26, owed and unopened.
    */
-  static async moveNote(noteId: string | null, newParentId: string) {
+  static async moveNote(noteId: string | null, newParentId: string, revision: number) {
     const url = `/notes/${noteId}/move/${newParentId}`;
 
-    const res = await apiClient.patch(url);
+    const res = await apiClient.patch(url, { revision });
 
     return res.data;
   }
@@ -220,11 +251,16 @@ export class NoteService {
    * `useTrashPanel.ts` awaits this call and then re-reads the table. It promises nothing now, so there is no value a
    * 204 can fail to supply.
    *
+   * P5.7 (2026-10-29/30): the restore is a write on this table, so it names the counter the trash row was read at -
+   * which is why the trash reads (`GET /notes/inactive`) carry `revision` too, and why reaching the 204 "already
+   * active, nothing written" now REQUIRES a named counter: a caller holding an old view of the row is refused before it
+   * can be told there is nothing to do. The 204 itself is untouched.
+   *
    * WHY NO `try` AND NO `catch` HERE: the refusal has to reach the trash owner intact. The sentence is the backend's -
    * ruling of 2026-10-25 kept every refusal sentence verbatim in `detail` - and a module that swallows the answer into
    * its own message would be a second copy of it. The caller reads `detail` off the failed answer and shows that.
    */
-  static async restoreNote(noteId: string | null): Promise<void> {
-    await apiClient.patch(`/notes/${noteId}/restore`);
+  static async restoreNote(noteId: string | null, revision: number): Promise<void> {
+    await apiClient.patch(`/notes/${noteId}/restore`, { revision });
   }
 }

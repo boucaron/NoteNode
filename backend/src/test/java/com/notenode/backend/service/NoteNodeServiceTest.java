@@ -8,8 +8,10 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -19,8 +21,10 @@ import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
 
+import com.notenode.backend.exception.MissingRevisionException;
 import com.notenode.backend.exception.ParentFolderMissingException;
 import com.notenode.backend.exception.RootNodeUndeletableException;
+import com.notenode.backend.exception.StaleRevisionException;
 import com.notenode.backend.exception.StorageFailureException;
 import com.notenode.backend.exception.UnknownIdentifierException;
 import com.notenode.backend.model.NoteNode;
@@ -72,12 +76,13 @@ class NoteNodeServiceTest {
         when(nodes.countActiveRoots()).thenReturn(1L);
 
         RootNodeUndeletableException refused = assertThrows(RootNodeUndeletableException.class,
-                () -> service.deleteNodeById(NODE_ID));
+                () -> service.deleteNodeById(NODE_ID, 0L));
 
         assertEquals("Node with ID " + NODE_ID + " is the last root of the tree and cannot be deleted.",
                 refused.getMessage());
         verify(nodes, never()).deleteById(any(UUID.class));
         verify(nodes, never()).save(any(NoteNode.class));
+        verify(nodes, never()).markNodeInactive(any(UUID.class), anyLong(), anyLong());
     }
 
     /** THE RULE IS NOT "ROOTS ARE UNDELETABLE": with a second active root alive, this one is marked. */
@@ -86,11 +91,15 @@ class NoteNodeServiceTest {
         NoteNode root = node(NODE_ID, null);
         when(nodes.findById(NODE_ID)).thenReturn(Optional.of(root));
         when(nodes.countActiveRoots()).thenReturn(2L);
+        when(nodes.markNodeInactive(NODE_ID, 0L, 1L)).thenReturn(1);
 
-        assertEquals(true, service.deleteNodeById(NODE_ID));
+        assertEquals(true, service.deleteNodeById(NODE_ID, 0L));
 
-        assertEquals(Boolean.FALSE, root.getActive());
-        verify(nodes).save(root);
+        // RE-POINTED at P5.7 (2026-10-29/30): what the mark IS has moved. It is no longer `save(the row this method
+        // loaded)` with its flag flipped in memory - it is one guarded statement naming the flag, the counter one higher,
+        // and the counter the caller named in its WHERE. `never()).save` pins that the old shape is gone.
+        verify(nodes).markNodeInactive(NODE_ID, 0L, 1L);
+        verify(nodes, never()).save(any(NoteNode.class));
         verify(nodes, never()).deleteById(NODE_ID);
     }
 
@@ -103,10 +112,12 @@ class NoteNodeServiceTest {
     void aChildNodeIsMarkedInactiveWithTheRootCountNeverConsulted() {
         NoteNode child = node(NODE_ID, PARENT_ID);
         when(nodes.findById(NODE_ID)).thenReturn(Optional.of(child));
+        when(nodes.markNodeInactive(NODE_ID, 0L, 1L)).thenReturn(1);
 
-        assertEquals(true, service.deleteNodeById(NODE_ID));
+        assertEquals(true, service.deleteNodeById(NODE_ID, 0L));
 
-        verify(nodes).save(child);
+        verify(nodes).markNodeInactive(NODE_ID, 0L, 1L);
+        verify(nodes, never()).save(any(NoteNode.class));
         verify(nodes, never()).deleteById(NODE_ID);
         verify(nodes, never()).countActiveRoots();
     }
@@ -121,12 +132,13 @@ class NoteNodeServiceTest {
         when(nodes.findById(NODE_ID)).thenReturn(Optional.empty());
 
         try {
-            assertFalse(service.deleteNodeById(NODE_ID));
+            assertFalse(service.deleteNodeById(NODE_ID, 0L));
         } catch (RootNodeUndeletableException e) {
             fail("a missing node must answer false (404), not throw the root refusal");
         }
 
         verify(nodes, never()).deleteById(any(UUID.class));
+        verify(nodes, never()).markNodeInactive(any(UUID.class), anyLong(), anyLong());
         verify(nodes, never()).countActiveRoots();
     }
 
@@ -147,7 +159,7 @@ class NoteNodeServiceTest {
         when(nodes.findById(NODE_ID)).thenThrow(new IllegalStateException("repository said no"));
 
         StorageFailureException thrown = assertThrows(StorageFailureException.class,
-                () -> service.deleteNodeById(NODE_ID));
+                () -> service.deleteNodeById(NODE_ID, 0L));
         assertTrue(thrown.getMessage().contains("repository said no"));
     }
 
@@ -163,11 +175,137 @@ class NoteNodeServiceTest {
     void deleteMarksInactiveAndNeverIssuesTheHardDelete() {
         NoteNode child = node(NODE_ID, PARENT_ID);
         when(nodes.findById(NODE_ID)).thenReturn(Optional.of(child));
+        when(nodes.markNodeInactive(NODE_ID, 0L, 1L)).thenReturn(1);
 
-        service.deleteNodeById(NODE_ID);
+        service.deleteNodeById(NODE_ID, 0L);
 
         verify(nodes, never()).deleteById(NODE_ID);
-        verify(nodes).save(child);
+        verify(nodes).markNodeInactive(NODE_ID, 0L, 1L);
+        verify(nodes, never()).save(any(NoteNode.class));
+    }
+
+    /*
+     * NEW at P5.7 (docs/P5-PLAN.md section 6 row 5, your answers "Both" and "all of them"). THE FOLDER RENAME HAD NO
+     * PIN IN THIS FILE BEFORE THIS PIECE - the rule it now carries was pinned only on the note side, which is how a
+     * guarded write on one table and an unguarded one on its twin could sit side by side unnoticed. Five rows: the
+     * guarded write, a counter that does not match, a request that names no counter at all, a guarded statement that
+     * answered zero rows, and the absence that is still an answer and not a refusal. This harness mocks the repository,
+     * so what `AND revision = :expected` really does to a racing write is a live reading and not a claim of this file.
+     */
+    @Test
+    void renameNodeTitleWritesTheNewNameWithTheCounterItNamedRaisedByOne() {
+        NoteNode stored = node(NODE_ID, PARENT_ID);
+        stored.setRevision(4L);
+        NoteNode readBack = node(NODE_ID, PARENT_ID);
+        readBack.setName("Renamed");
+        readBack.setRevision(5L);
+        when(nodes.findById(NODE_ID)).thenReturn(Optional.of(stored), Optional.of(readBack));
+        when(nodes.renameNodeTitle(NODE_ID, "Renamed", 4L, 5L)).thenReturn(1);
+
+        NoteNode renamed = service.renameNodeTitle(NODE_ID, "Renamed", 4L);
+
+        assertSame(readBack, renamed,
+                "the answer is the row read back after the guarded write, not the copy loaded before it");
+        assertEquals("Renamed", renamed.getName(), "the 200 body carries the name the rename wrote");
+        verify(nodes).renameNodeTitle(NODE_ID, "Renamed", 4L, 5L);
+        verify(nodes, times(2)).findById(NODE_ID);
+    }
+
+    @Test
+    void renameNodeTitleIsRefusedWhenTheRowCarriesADifferentCounter() {
+        NoteNode stored = node(NODE_ID, PARENT_ID);
+        stored.setRevision(9L);
+        when(nodes.findById(NODE_ID)).thenReturn(Optional.of(stored));
+
+        StaleRevisionException refused = assertThrows(StaleRevisionException.class,
+                () -> service.renameNodeTitle(NODE_ID, "Renamed", 8L));
+
+        assertEquals("This folder has been changed by someone else since it was last seen: the rename was refused.",
+                refused.getMessage());
+        verify(nodes, never()).renameNodeTitle(any(UUID.class), any(), anyLong(), anyLong());
+    }
+
+    /** The refusal is raised BEFORE the row is read: a folder rename that names no counter cannot be judged at all. */
+    @Test
+    void renameNodeTitleIsRefusedWhenTheBodyNamesNoCounter() {
+        assertThrows(MissingRevisionException.class, () -> service.renameNodeTitle(NODE_ID, "Renamed", null));
+
+        verify(nodes, never()).findById(any(UUID.class));
+        verify(nodes, never()).renameNodeTitle(any(UUID.class), any(), anyLong(), anyLong());
+    }
+
+    /** Zero rows on a row this method loaded with its counter matching means the row moved, and it is a 409, not a 404. */
+    @Test
+    void renameNodeTitleRefusesWhenTheGuardedStatementWroteNothing() {
+        when(nodes.findById(NODE_ID)).thenReturn(Optional.of(node(NODE_ID, PARENT_ID)));
+        when(nodes.renameNodeTitle(NODE_ID, "Renamed", 0L, 1L)).thenReturn(0);
+
+        StaleRevisionException refused = assertThrows(StaleRevisionException.class,
+                () -> service.renameNodeTitle(NODE_ID, "Renamed", 0L));
+
+        assertEquals("This folder has been changed by someone else since it was last seen: the rename was refused.",
+                refused.getMessage());
+    }
+
+    /** ABSENCE IS STILL AN ANSWER on this path, claim or no claim: no row, no write, the controller's 404 behind the null. */
+    @Test
+    void renameNodeTitleStillAnswersNullForARowThatIsNotThere() {
+        when(nodes.findById(NODE_ID)).thenReturn(Optional.empty());
+
+        assertNull(service.renameNodeTitle(NODE_ID, "Renamed", 0L));
+        verify(nodes, never()).renameNodeTitle(any(UUID.class), any(), anyLong(), anyLong());
+    }
+
+    /** P5.7 on the folder delete: an old view of the row is refused, and the mark never happens. */
+    @Test
+    void deleteNodeByIdIsRefusedWhenTheRowCarriesADifferentCounter() {
+        NoteNode child = node(NODE_ID, PARENT_ID);
+        child.setRevision(2L);
+        when(nodes.findById(NODE_ID)).thenReturn(Optional.of(child));
+
+        StaleRevisionException refused = assertThrows(StaleRevisionException.class,
+                () -> service.deleteNodeById(NODE_ID, 1L));
+
+        assertEquals("This folder has been changed by someone else since it was last seen: the delete was refused.",
+                refused.getMessage());
+        verify(nodes, never()).markNodeInactive(any(UUID.class), anyLong(), anyLong());
+        verify(nodes, never()).save(any(NoteNode.class));
+    }
+
+    @Test
+    void deleteNodeByIdIsRefusedWhenTheRequestNamesNoCounter() {
+        assertThrows(MissingRevisionException.class, () -> service.deleteNodeById(NODE_ID, null));
+
+        verify(nodes, never()).findById(any(UUID.class));
+        verify(nodes, never()).markNodeInactive(any(UUID.class), anyLong(), anyLong());
+    }
+
+    /** THE ORDER OF THE TWO FOLDER REFUSALS on a delete, pinned because the order is the built rule: the tree's root
+     * rule is judged first, and a caller whose counter is out of date is refused a moment later. Both refuse; neither
+     * marks anything. */
+    @Test
+    void aStaleDeleteOfTheLastRootTakesTheRootRefusalRatherThanTheCounterRefusal() {
+        NoteNode root = node(NODE_ID, null);
+        root.setRevision(6L);
+        when(nodes.findById(NODE_ID)).thenReturn(Optional.of(root));
+        when(nodes.countActiveRoots()).thenReturn(1L);
+
+        assertThrows(RootNodeUndeletableException.class, () -> service.deleteNodeById(NODE_ID, 5L));
+
+        verify(nodes, never()).markNodeInactive(any(UUID.class), anyLong(), anyLong());
+    }
+
+    /** NEW at P5.7, the folder twin of `createNoteIgnoresAnyRevisionTheBodyNames`: a create ANSWERS a claim with 0,
+     * it does not judge one - there is no earlier state of this row to be out of date against. */
+    @Test
+    void insertNoteNodeWritesZeroWhateverCounterTheBodyNames() {
+        NoteNode given = node(null, PARENT_ID);
+        given.setRevision(11L);
+        when(nodes.save(given)).thenReturn(given);
+
+        assertEquals(Long.valueOf(0L), service.insertNoteNode(given).getRevision());
+        assertEquals(Long.valueOf(0L), given.getRevision(),
+                "the row that reaches the repository already carries the 0 the ruling names");
     }
 
     /**
@@ -179,18 +317,23 @@ class NoteNodeServiceTest {
     void restoreNodeByIdMarksAMarkedFolderActiveAgain() {
         NoteNode marked = node(NODE_ID, PARENT_ID);
         marked.setActive(Boolean.FALSE);
+        NoteNode readBack = node(NODE_ID, PARENT_ID);
+        readBack.setRevision(1L);
         NoteNode parent = node(PARENT_ID, null);
-        when(nodes.findById(NODE_ID)).thenReturn(Optional.of(marked));
+        // RE-POINTED at P5.7: two reads (one to judge the claim, one to answer the caller) and one guarded statement in
+        // between, instead of a loaded entity written back with `save`.
+        when(nodes.findById(NODE_ID)).thenReturn(Optional.of(marked), Optional.of(readBack));
         when(nodes.findById(PARENT_ID)).thenReturn(Optional.of(parent));
-        when(nodes.save(marked)).thenReturn(marked);
+        when(nodes.markNodeActive(NODE_ID, 0L, 1L)).thenReturn(1);
 
-        RestoreOutcome<NoteNode> outcome = service.restoreNodeById(NODE_ID);
+        RestoreOutcome<NoteNode> outcome = service.restoreNodeById(NODE_ID, 0L);
         NoteNode restored = outcome.row();
 
         assertTrue(outcome.written(), "ask 8 (c1): a folder this call marked active is the WRITTEN case, 200");
         assertEquals(Boolean.TRUE, restored.getActive());
         assertEquals(PARENT_ID, restored.getParentId(), "restore does not move the folder");
-        verify(nodes).save(marked);
+        verify(nodes).markNodeActive(NODE_ID, 0L, 1L);
+        verify(nodes, never()).save(any(NoteNode.class));
         verify(nodes, never()).deleteById(any(UUID.class));
     }
 
@@ -199,14 +342,18 @@ class NoteNodeServiceTest {
     void restoreNodeByIdBringsARootBackWithoutAskingAboutAParent() {
         NoteNode markedRoot = node(NODE_ID, null);
         markedRoot.setActive(Boolean.FALSE);
-        when(nodes.findById(NODE_ID)).thenReturn(Optional.of(markedRoot));
-        when(nodes.save(markedRoot)).thenReturn(markedRoot);
+        NoteNode readBackRoot = node(NODE_ID, null);
+        readBackRoot.setRevision(1L);
+        when(nodes.findById(NODE_ID)).thenReturn(Optional.of(markedRoot), Optional.of(readBackRoot));
+        when(nodes.markNodeActive(NODE_ID, 0L, 1L)).thenReturn(1);
 
-        RestoreOutcome<NoteNode> rootOutcome = service.restoreNodeById(NODE_ID);
+        RestoreOutcome<NoteNode> rootOutcome = service.restoreNodeById(NODE_ID, 0L);
 
         assertEquals(Boolean.TRUE, rootOutcome.row().getActive());
         assertTrue(rootOutcome.written(), "a root that was marked IS a write");
 
+        verify(nodes).markNodeActive(NODE_ID, 0L, 1L);
+        verify(nodes, never()).save(any(NoteNode.class));
         verify(nodes, never()).findById(PARENT_ID);
     }
 
@@ -219,12 +366,67 @@ class NoteNodeServiceTest {
         NoteNode live = node(NODE_ID, PARENT_ID);
         when(nodes.findById(NODE_ID)).thenReturn(Optional.of(live));
 
-        RestoreOutcome<NoteNode> outcome = service.restoreNodeById(NODE_ID);
+        RestoreOutcome<NoteNode> outcome = service.restoreNodeById(NODE_ID, 0L);
 
         assertSame(live, outcome.row());
         assertFalse(outcome.written(), "nothing was written, so the answer must not claim it was");
 
         verify(nodes, never()).save(any(NoteNode.class));
+        verify(nodes, never()).markNodeActive(any(UUID.class), anyLong(), anyLong());
+    }
+
+    /**
+     * P5.7, THE ORDER THE GUARD JUDGES IN, folder twin of the note side's pin and pinned for the same reason: staleness
+     * is judged BEFORE the "already active, nothing to do" answer, because telling a caller their view is out of date is
+     * truer than answering 204 about a state they never saw.
+     */
+    @Test
+    void restoreNodeByIdRefusesAFolderThatIsAlreadyActiveButHasMoved() {
+        NoteNode liveButMoved = node(NODE_ID, PARENT_ID);
+        when(nodes.findById(NODE_ID)).thenReturn(Optional.of(liveButMoved));
+
+        assertThrows(StaleRevisionException.class, () -> service.restoreNodeById(NODE_ID, 1L));
+
+        verify(nodes, never()).markNodeActive(any(UUID.class), anyLong(), anyLong());
+    }
+
+    /** P5.7 on the folder restore: an old view of the row is refused, and the mark never happens. */
+    @Test
+    void restoreNodeByIdIsRefusedWhenTheRowCarriesADifferentCounter() {
+        NoteNode marked = node(NODE_ID, PARENT_ID);
+        marked.setActive(Boolean.FALSE);
+        marked.setRevision(7L);
+        when(nodes.findById(NODE_ID)).thenReturn(Optional.of(marked));
+
+        StaleRevisionException refused = assertThrows(StaleRevisionException.class,
+                () -> service.restoreNodeById(NODE_ID, 6L));
+
+        assertEquals("This folder has been changed by someone else since it was last seen: the restore was refused.",
+                refused.getMessage());
+        verify(nodes, never()).markNodeActive(any(UUID.class), anyLong(), anyLong());
+    }
+
+    @Test
+    void restoreNodeByIdIsRefusedWhenTheRequestNamesNoCounter() {
+        assertThrows(MissingRevisionException.class, () -> service.restoreNodeById(NODE_ID, null));
+
+        verify(nodes, never()).findById(any(UUID.class));
+        verify(nodes, never()).markNodeActive(any(UUID.class), anyLong(), anyLong());
+    }
+
+    /** P5.7, the guard inside the statement: the comparison agreed and the UPDATE found the folder had moved. */
+    @Test
+    void restoreNodeByIdIsRefusedWhenTheGuardedWriteFoundNoRowToWrite() {
+        NoteNode marked = node(NODE_ID, null);
+        marked.setActive(Boolean.FALSE);
+        when(nodes.findById(NODE_ID)).thenReturn(Optional.of(marked));
+        when(nodes.markNodeActive(NODE_ID, 0L, 1L)).thenReturn(0);
+
+        StaleRevisionException refused = assertThrows(StaleRevisionException.class,
+                () -> service.restoreNodeById(NODE_ID, 0L));
+
+        assertTrue(refused.getMessage().contains("the restore was refused"));
+        verify(nodes, times(1)).findById(NODE_ID);
     }
 
     /** A FOLDER THAT IS NOT THERE answers null, which the controller answers with its honest 404. Restore does not create. */
@@ -232,9 +434,10 @@ class NoteNodeServiceTest {
     void restoreNodeByIdReportsNullWhenTheRowIsAbsent() {
         when(nodes.findById(NODE_ID)).thenReturn(Optional.empty());
 
-        assertNull(service.restoreNodeById(NODE_ID));
+        assertNull(service.restoreNodeById(NODE_ID, 0L));
 
         verify(nodes, never()).save(any(NoteNode.class));
+        verify(nodes, never()).markNodeActive(any(UUID.class), anyLong(), anyLong());
     }
 
     /**
@@ -251,7 +454,7 @@ class NoteNodeServiceTest {
         when(nodes.findById(PARENT_ID)).thenReturn(Optional.of(hiddenParent));
 
         ParentFolderMissingException refused = assertThrows(ParentFolderMissingException.class,
-                () -> service.restoreNodeById(NODE_ID));
+                () -> service.restoreNodeById(NODE_ID, 0L));
 
         assertTrue(refused.getMessage().contains(PARENT_ID.toString()), "the refusal names the folder it waits on");
         verify(nodes, never()).save(any(NoteNode.class));

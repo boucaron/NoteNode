@@ -66,8 +66,8 @@ vi.mock('../../api/endpoints/noteService', () => ({ NoteService: noteServiceMock
  * ------------------------------------------------------------------ */
 
 const nodeRecords = (): NoteNode[] => [
-  { id: 'root-1', name: 'Documentation', parentId: null, createDate: null, active: true },
-  { id: 'child-1', name: 'Deep reports', parentId: 'root-1', createDate: null, active: true },
+  { id: 'root-1', name: 'Documentation', parentId: null, createDate: null, active: true, revision: 0 },
+  { id: 'child-1', name: 'Deep reports', parentId: 'root-1', createDate: null, active: true, revision: 0 },
 ];
 
 const note = (id: string, overrides: Partial<Note> = {}): Note => ({
@@ -77,6 +77,7 @@ const note = (id: string, overrides: Partial<Note> = {}): Note => ({
   parentNotenodeId: 'root-1',
   createDate: '2026-10-18T00:00:00.000Z',
   active: true,
+  revision: 0,
   ...overrides,
 });
 
@@ -323,6 +324,31 @@ describe('the New note dialog', () => {
     expect(h.dialogs.newNoteDialogVisible.value).toBe(false);
   });
 
+  /** P5.7 (docs/P5-PLAN.md section 6 row 5): the counter of a created note is read off the ANSWER, not kept from the
+   *  body. The body names 0 because a create names no claim - `NoteService.createNote` writes 0 whatever it says - and
+   *  the row this dialog prepends, selects and hands to the editor has to carry whatever the ANSWER carries: that is
+   *  the number the editor's next save names. The answer below deliberately names something other than 0, so the pin
+   *  reads the answer rather than a constant this file wrote twice. */
+  it('adopts the counter the answer carries into the row it prepends, selects and hands the editor', async () => {
+    noteServiceMock.createNote.mockResolvedValue({
+      id: 'created-1',
+      title: 'Fresh',
+      content: 'body as stored by the backend',
+      createDate: null,
+      parentNotenodeId: 'root-1',
+      active: true,
+      revision: 2,
+    });
+    const h = makeHarness();
+
+    await h.dialogs.confirmNewNote('Fresh');
+    await h.settle();
+
+    expect(h.notesStore.rows[0]!.revision).toBe(2);
+    expect(h.notesStore.selected[0]!.revision).toBe(2);
+    expect(h.editor.port.currentNote.value!.revision).toBe(2);
+  });
+
   it('an answer of nothing still closes the dialog and changes no state', async () => {
     noteServiceMock.createNote.mockResolvedValue(null);
     const h = makeHarness();
@@ -411,7 +437,8 @@ describe('the Delete note dialog', () => {
     await h.dialogs.confirmDeleteNote();
     await h.settle();
 
-    expect(noteServiceMock.deleteNote).toHaveBeenCalledWith('n-1');
+    // P5.7: the delete names the counter the editor's open note carries (the fixture's 0).
+    expect(noteServiceMock.deleteNote).toHaveBeenCalledWith('n-1', 0);
     expect(h.notesStore.rows.map((row) => row.id)).toEqual(['n-2']);
     // the `setValue('')` the handler wrote by hand is now the port's writeContent('')
     expect(h.editor.written).toEqual(['']);
@@ -442,10 +469,16 @@ describe('the Delete note dialog', () => {
     await h.dialogs.confirmDeleteNote();
     await h.settle();
 
-    expect(noteServiceMock.deleteNote).toHaveBeenCalledWith('n-1');
+    expect(noteServiceMock.deleteNote).toHaveBeenCalledWith('n-1', 0);
     expect(h.notesStore.rows.map((row) => row.id)).toEqual(['n-1', 'n-2']);
 
     const marked = h.notesStore.findRow('n-1')!;
+    /* NAMED, NOT PINNED, and NOT fixed here (docs/P5-PLAN.md section 2, the question this piece leaves open): a note
+       delete IS a write - `NoteRepository.markNoteInactive` sets `revision = :next` - and this handler adopts nothing,
+       because the row it keeps is marked, not written. `useTrashPanel.ts` reads a restore's claim off this very row
+       (`row.revision`), so a delete-then-restore in one session claims the number from BEFORE the delete and the
+       backend answers 409. No pin is written on the stale number, so a fix (adopt here, or re-read after the marking)
+       lands without a re-point. Same shape on the folder side, `useNodeRenameAndDeleteDialogs.test.ts`. */
 
     expect(marked.active).toBe(false);
     // the word `NotesPanel.vue` prints - and `noteRowClass` draws its strike - off the very flag this handler wrote
@@ -509,7 +542,7 @@ describe('the Delete note dialog', () => {
     await h.dialogs.confirmDeleteNote();
     await h.settle();
 
-    expect(noteServiceMock.deleteNote).toHaveBeenCalledWith('n-1');
+    expect(noteServiceMock.deleteNote).toHaveBeenCalledWith('n-1', 0);
     expect(warn).toHaveBeenCalledWith('Note not found in local list');
     expect(h.notesStore.rows.map((row) => row.id)).toEqual(['other']);
     expect(h.editor.written).toEqual(['']);

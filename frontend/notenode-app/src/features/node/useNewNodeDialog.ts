@@ -1,6 +1,7 @@
 import { ref } from 'vue';
 
 import { NodeService } from '../../api/endpoints/nodeService';
+import { carriedRevision } from '../../api/revisionAdoption';
 import type { NoteNode } from '../../models/NoteNode';
 import { useTreeStore } from '../../stores/treeStore';
 
@@ -80,6 +81,10 @@ export function useNewNodeDialog(deps: NewNodeDialogDeps) {
       parentId: parent,
       createDate: new Date().toISOString(),
       active: true,
+      // P5.7 (your answer "start at zero"): a create names no counter the backend has to judge - a folder row has no
+      // earlier state to be out of date against - and `NoteNodeService.insertNoteNode` writes 0 whatever the body
+      // names. The key is here because `NoteNode` requires it; the folder this dialog inserts takes the answer's 0.
+      revision: 0,
     };
 
     try {
@@ -88,6 +93,9 @@ export function useNewNodeDialog(deps: NewNodeDialogDeps) {
       if (!created?.id) return;
 
       node.id = created.id;
+      // P5.7: the counter is adopted from the ANSWER, the folder twin of the note create's rule - the row the tree now
+      // holds is the row the next rename, delete or restore has to name.
+      node.revision = carriedRevision(created, node.revision);
 
       treeStore.insertNode(node, parent);
     } catch (error) {

@@ -71,6 +71,7 @@ const note = (overrides: Partial<Note> = {}): Note => ({
   parentNotenodeId: 'parent-1',
   createDate: '2026-10-18T10:00:00.000Z',
   active: true,
+  revision: 0,
   ...overrides,
 });
 
@@ -104,8 +105,11 @@ const destructureNames = (source: string, callName: string) => {
     .filter((entry) => entry.length > 0);
 };
 
-describe('savePayloadFor (the body of the POST that P4.6 moved onto NoteService)', () => {
-  it('carries the six fields in the order Browse.vue built them', () => {
+describe('savePayloadFor (the body of the PATCH that P5.6 moved onto NoteService, and the counter P5.7 added)', () => {
+  /* RE-POINTED at P5.7 (2026-10-29/30, docs/P5-PLAN.md section 6 row 5): six fields became seven. `revision` is the
+     last one, and it is not decoration - it is the number the backend compares before it lets the write through, and a
+     payload without it is a save this application refuses with 400 before it ever looks at the row. */
+  it('carries the seven fields in the order Browse.vue built them, the counter last', () => {
     expect(Object.keys(savePayloadFor(note(), 'new body'))).toEqual([
       'id',
       'title',
@@ -113,7 +117,17 @@ describe('savePayloadFor (the body of the POST that P4.6 moved onto NoteService)
       'createDate',
       'parentNotenodeId',
       'active',
+      'revision',
     ]);
+  });
+
+  /** P5.7: the claim the ROW carries is the claim the BODY carries. A row read off `/notes/parent/{id}` at counter 4 saves
+   *  naming 4 - which is what makes it a save of the state the user is looking at and not a save of whatever the row
+   *  became after they looked. */
+  it('carries the counter the row it was built from carries', () => {
+    const row = note({ id: 'note-1', revision: 4 });
+
+    expect(savePayloadFor(row, 'new body').revision).toBe(4);
   });
 
   it('replaces ONLY the content — the row `patchRow` merges must keep the rest of the note', () => {
@@ -127,6 +141,7 @@ describe('savePayloadFor (the body of the POST that P4.6 moved onto NoteService)
       createDate: null,
       parentNotenodeId: 'p-9',
       active: false,
+      revision: 0,
     });
   });
 
@@ -426,8 +441,37 @@ describe('the vditor stylesheet still reaches the page (G32, same three import s
   });
 });
 
+describe('the save path ADOPTS the counter the answer carries (P5.7, the load-bearing half of row 5)', () => {
+  /* Source-text pins, the idiom this file uses for the half of the composable a mocked Vditor cannot run (G48: counted
+     with `split`, never with `new RegExp`). The behaviour itself - `carriedRevision` and `refusalSentence` - is pinned
+     as data in `src/api/revisionAdoption.test.ts`, the file that owns them. What is pinned here is that the save path
+     CALLS them, in both places it holds a row: the table row `patchRow` patches in place, and the editor's own
+     `currentNote`, which is what the next save reads through `editor.openNote()`.
+
+     WHY THIS IS A PIN AND NOT A SENTENCE: a client that patches its row with the payload it sent keeps the OLD counter,
+     and the next save of the same note is then refused by its own server - a 409 about a race that never happened.
+     That is this piece's own failure mode, and the plan names it as the load-bearing part of it. */
+  it('writes the adopted counter, and not the payload it sent, into both rows it holds', () => {
+    expect(markdownEditorSource).toContain(
+      'const written: Note = { ...payload, revision: carriedRevision(response, payload.revision) };',
+    );
+    expect(count(markdownEditorSource, 'notesStore.patchRow(written.id, written)')).toBe(1);
+    expect(count(markdownEditorSource, 'editorStore.setCurrentNote(written)')).toBe(1);
+    // The old shape - patching the row with the payload, which carries the counter the client already had - is gone, and
+    // naming its absence is what keeps it gone.
+    expect(count(markdownEditorSource, 'notesStore.patchRow(payload.id, payload)')).toBe(0);
+  });
+
+  it('shows the sentence the backend wrote when a save is refused, and the shipped copy when there is no sentence', () => {
+    expect(count(markdownEditorSource, 'const sentence = refusalSentence(error);')).toBe(1);
+    expect(markdownEditorSource).toContain('message: sentence || error?.message ||');
+    // The shipped fallback copy is untouched, because a failure with no `detail` is the case this piece did not change.
+    expect(count(markdownEditorSource, ["'An error occurred while saving.'"].join(''))).toBe(1);
+  });
+});
+
 describe('the new files respect the <= 250 non-test budget (decision D20)', () => {
-  it('useMarkdownEditor.ts 282 (32 OVER the budget - measured, not softened), vditorConfig.ts 249, editorStore.ts 53, noteReadOnly.ts 91', () => {
+  it('useMarkdownEditor.ts 304 (54 OVER the budget - measured, not softened), vditorConfig.ts 249, editorStore.ts 53, noteReadOnly.ts 91', () => {
     /* MEASURED 2026-10-27 on this tree, ask 6 answer (b). `useMarkdownEditor.ts` went 249 -> 266: 17 lines added, 0
        shed. The user's ruling of the same day stands ("250 lines is not an absolute limit", recorded in
        `useBrowseComposition.test.ts`), and the two ways to pay it back are OWED AS QUESTIONS, not taken here: (a) shed
@@ -437,8 +481,14 @@ describe('the new files respect the <= 250 non-test budget (decision D20)', () =
        MEASURED AGAIN 2026-10-29 at P5.6 (docs/P5-PLAN.md item 24): the save split moved this file 266 -> 266 - the two
        `NoteService` names and the dialog text that now names the note added nothing net - and ruling (b) of the same
        day, the no-identifier refusal and its copy, added 16 (the guard, its copy, and the local `noteId` the ruling
-       made the type carry), so 282: 32 over, accepted on the same ruling. */
-    expect(lines(markdownEditorSource)).toBe(282);
+       made the type carry), so 282: 32 over, accepted on the same ruling.
+       MEASURED AGAIN at P5.7 (2026-10-29/30, your permission 2_8: "`useMarkdownEditor.ts` may move off its pinned 282").
+       282 -> 304: 22 lines added, 0 shed - `revision` in `savePayloadFor` and its note, the counter adoption on the
+       success half (and the two writes it reaches, the table row and `currentNote`), the refusal sentence on the failure
+       half, and two names on the import line. The `carriedRevision` / `refusalSentence` RULES themselves did NOT land
+       here: they are one file, `src/api/revisionAdoption.ts`, called from five write sites - the reason this file grows
+       22 and not 22 times 5. The two ways to pay the budget back are still the same two owed questions, unchanged. */
+    expect(lines(markdownEditorSource)).toBe(304);
     expect(lines(vditorConfigSource)).toBe(249);
     expect(lines(editorStoreSource)).toBe(53);
     expect(lines(noteReadOnlySource)).toBe(91);

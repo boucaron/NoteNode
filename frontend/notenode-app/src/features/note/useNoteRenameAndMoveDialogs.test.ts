@@ -55,8 +55,8 @@ vi.mock('../../api/endpoints/noteService', () => ({ NoteService: noteServiceMock
  * ------------------------------------------------------------------ */
 
 const nodeRecords = (): NoteNode[] => [
-  { id: 'root-1', name: 'Documentation', parentId: null, createDate: null, active: true },
-  { id: 'child-1', name: 'Deep reports', parentId: 'root-1', createDate: null, active: true },
+  { id: 'root-1', name: 'Documentation', parentId: null, createDate: null, active: true, revision: 0 },
+  { id: 'child-1', name: 'Deep reports', parentId: 'root-1', createDate: null, active: true, revision: 0 },
 ];
 
 const note = (id: string, overrides: Partial<Note> = {}): Note => ({
@@ -66,6 +66,7 @@ const note = (id: string, overrides: Partial<Note> = {}): Note => ({
   parentNotenodeId: 'root-1',
   createDate: '2026-10-18T00:00:00.000Z',
   active: true,
+  revision: 0,
   ...overrides,
 });
 
@@ -335,9 +336,15 @@ describe('the Rename note dialog', () => {
     await h.dialogs.confirmNoteRename('Renamed on screen');
     await h.settle();
 
-    expect(noteServiceMock.renameNote).toHaveBeenCalledWith('n-1', 'Renamed on screen');
+    // P5.7: the rename names the counter the editor's open note carries (the fixture's 0).
+    expect(noteServiceMock.renameNote).toHaveBeenCalledWith('n-1', 'Renamed on screen', 0);
     expect(h.dialogs.renameNoteDialogVisible.value).toBe(false);
     expect(h.networkErrors).toEqual([]);
+    /* THE ADOPTION PIN, read on BOTH rows this handler writes (docs/P5-PLAN.md section 6 row 5): the table row and the
+       editor's own note. The answer here names no counter, so the guarded write's own rule applies - one above the
+       claim. A row left holding 0 is refused by its own next save / rename / move / delete. */
+    expect(h.notesStore.rows[0]!.revision).toBe(1);
+    expect(h.editor.port.openNote()!.revision).toBe(1);
   });
 
   it('patches the row with the EDITOR baseline, not the stored one — the shipped "we can rename before saving"', async () => {
@@ -452,8 +459,11 @@ describe('the Move note dialog', () => {
     await h.dialogs.confirmMoveNote();
     await h.settle();
 
-    expect(noteServiceMock.moveNote).toHaveBeenCalledWith('n-1', 'child-1');
+    expect(noteServiceMock.moveNote).toHaveBeenCalledWith('n-1', 'child-1', 0);
     expect(h.notesStore.rows[0]!.parentNotenodeId).toBe('child-1');
+    // P5.7: the moved row carries the counter the ANSWER carries (no counter named -> one above the claim), the same
+    // adoption the rename above pins. A moved row left on its old number cannot be saved without a 409 about itself.
+    expect(h.notesStore.rows[0]!.revision).toBe(1);
     expect(h.nodeLookups).toEqual(['child-1/n-1']);
     expect(h.dialogs.moveNoteDialogVisible.value).toBe(false);
   });
@@ -493,8 +503,8 @@ describe('the Move note dialog', () => {
     await h.dialogs.confirmMoveNote();
     await h.settle();
 
-    // …and the move still goes ahead, exactly as `Browse.vue` wrote it
-    expect(noteServiceMock.moveNote).toHaveBeenCalledWith('n-1', 'child-1');
+    // …and the move still goes ahead, exactly as `Browse.vue` wrote it - claim and all (`currentNote.revision`).
+    expect(noteServiceMock.moveNote).toHaveBeenCalledWith('n-1', 'child-1', 0);
   });
 
   it('cancel closes it and moves nothing', () => {

@@ -4,6 +4,7 @@ import static org.hamcrest.Matchers.nullValue;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
@@ -28,8 +29,10 @@ import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
+import com.notenode.backend.exception.MissingRevisionException;
 import com.notenode.backend.exception.ParentFolderMissingException;
 import com.notenode.backend.exception.RootNodeUndeletableException;
+import com.notenode.backend.exception.StaleRevisionException;
 import com.notenode.backend.exception.StorageFailureException;
 import com.notenode.backend.exception.UnknownIdentifierException;
 import com.notenode.backend.model.NoteNode;
@@ -205,7 +208,9 @@ class NoteNodeControllerTest {
                 .andExpect(jsonPath("$.instance").value("/notenodes/not-a-uuid/rename"))
                 .andExpect(jsonPath("$.detail").value("Invalid UUID format: not-a-uuid"));
 
-        verify(service, never()).renameNodeTitle(any(UUID.class), anyString());
+        // P5.7: the folder rename's service call gained the counter the body names, so this "never reached" pin gained
+        // a third argument. A path that is not an identifier never reaches the service, claim included.
+        verify(service, never()).renameNodeTitle(any(UUID.class), anyString(), anyLong());
     }
 
     /**
@@ -235,7 +240,7 @@ class NoteNodeControllerTest {
                 .andExpect(jsonPath("$.detail").value("newTitle: must not be blank"))
                 .andExpect(jsonPath("$.errors[0].rejected").value(nullValue()));
 
-        verify(service, never()).renameNodeTitle(any(UUID.class), anyString());
+        verify(service, never()).renameNodeTitle(any(UUID.class), anyString(), anyLong());
     }
 
     /**
@@ -247,10 +252,10 @@ class NoteNodeControllerTest {
     void renameNodeOnAnUnknownIdAnswersNotFoundWithTheProblemDetailDetail() throws Exception {
         UUID nodeId = UUID.fromString("88888888-8888-8888-8888-888888888888");
         NoteNodeService service = mock(NoteNodeService.class);
-        when(service.renameNodeTitle(eq(nodeId), anyString())).thenReturn(null);
+        when(service.renameNodeTitle(nodeId, "kept", 4L)).thenReturn(null);
 
         mvcWith(service).perform(patch("/notenodes/" + nodeId + "/rename").contentType("application/json")
-                        .content("{\"newTitle\":\"kept\"}"))
+                        .content("{\"newTitle\":\"kept\",\"revision\":4}"))
                 .andExpect(status().isNotFound())
                 .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
                 .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.status")
@@ -276,14 +281,18 @@ class NoteNodeControllerTest {
         UUID known = UUID.fromString("99999999-9999-9999-9999-999999999999");
         UUID unknown = UUID.fromString("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
         NoteNodeService service = mock(NoteNodeService.class);
-        when(service.deleteNodeById(known)).thenReturn(true);
-        when(service.deleteNodeById(unknown)).thenReturn(false);
+        // P5.7 (your answers "Both" and "all of them"): the folder delete used to have no body. It has one now, and the
+        // counter the caller read this row at travels in it - so the pin is on the exact three-argument call.
+        when(service.deleteNodeById(known, 0L)).thenReturn(true);
+        when(service.deleteNodeById(unknown, 0L)).thenReturn(false);
 
-        mvcWith(service).perform(delete("/notenodes/" + known))
+        mvcWith(service).perform(delete("/notenodes/" + known)
+                        .contentType("application/json").content("{\"revision\":0}"))
                 .andExpect(status().isOk())
                 .andExpect(content().string("Node with ID " + known + " deleted successfully."));
 
-        mvcWith(service).perform(delete("/notenodes/" + unknown))
+        mvcWith(service).perform(delete("/notenodes/" + unknown)
+                        .contentType("application/json").content("{\"revision\":0}"))
                 .andExpect(status().isNotFound())
                 .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
                 .andExpect(jsonPath("$.status").value(404))
@@ -302,10 +311,11 @@ class NoteNodeControllerTest {
     void deleteNodeWhereTheStorageRefusedAnswersInternalServerErrorAndNotNotFound() throws Exception {
         UUID nodeId = UUID.fromString("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb");
         NoteNodeService service = mock(NoteNodeService.class);
-        when(service.deleteNodeById(nodeId)).thenThrow(new StorageFailureException(
+        when(service.deleteNodeById(nodeId, 0L)).thenThrow(new StorageFailureException(
                 "An error occurred while deleting node with ID " + nodeId, null));
 
-        mvcWith(service).perform(delete("/notenodes/" + nodeId))
+        mvcWith(service).perform(delete("/notenodes/" + nodeId)
+                        .contentType("application/json").content("{\"revision\":0}"))
                 .andExpect(status().isInternalServerError())
                 .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
                 .andExpect(jsonPath("$.status").value(500))
@@ -329,10 +339,11 @@ class NoteNodeControllerTest {
     void deleteRefusesTheLastRootWithA409AndSaysWhyInBody() throws Exception {
         UUID rootId = UUID.fromString("dddddddd-dddd-dddd-dddd-dddddddddddd");
         NoteNodeService service = mock(NoteNodeService.class);
-        when(service.deleteNodeById(rootId)).thenThrow(new RootNodeUndeletableException(
+        when(service.deleteNodeById(rootId, 0L)).thenThrow(new RootNodeUndeletableException(
                 "Node with ID " + rootId + " is the last root of the tree and cannot be deleted."));
 
-        mvcWith(service).perform(delete("/notenodes/" + rootId))
+        mvcWith(service).perform(delete("/notenodes/" + rootId)
+                        .contentType("application/json").content("{\"revision\":0}"))
                 .andExpect(status().isConflict())
                 .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
                 .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.status")
@@ -341,6 +352,52 @@ class NoteNodeControllerTest {
                 .andExpect(jsonPath("$.instance").value("/notenodes/" + rootId))
                 .andExpect(jsonPath("$.detail").value(
                         "Node with ID " + rootId + " is the last root of the tree and cannot be deleted."));
+    }
+
+    /**
+     * NEW at P5.7, folder twin of the note side's pin: the second writer's refusal, answered as this piece's own
+     * sentence in the one ProblemDetail. `subject` reads "folder" here, and the sentence is built in ONE place
+     * (`service/RevisionGuard`), which is the whole reason eight addresses cannot grow eight slightly different
+     * sentences. A mocked service proves the answer of the path; it cannot prove the guarded statement, and no such
+     * claim is made here.
+     */
+    @Test
+    void renameFolderRefusedAsStaleAnswers409WithTheFolderSentenceInTheProblemDetail() throws Exception {
+        UUID nodeId = UUID.fromString("77777777-5555-5555-5555-555555555555");
+        String sentence = "This folder has been changed by someone else since it was last seen: the rename was refused.";
+        NoteNodeService service = mock(NoteNodeService.class);
+        when(service.renameNodeTitle(nodeId, "Renamed", 8L)).thenThrow(new StaleRevisionException(sentence));
+
+        mvcWith(service).perform(patch("/notenodes/" + nodeId + "/rename").contentType("application/json")
+                        .content("{\"newTitle\":\"Renamed\",\"revision\":8}"))
+                .andExpect(status().isConflict())
+                .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
+                .andExpect(jsonPath("$.status").value(409))
+                .andExpect(jsonPath("$.title").value("Conflict"))
+                .andExpect(jsonPath("$.instance").value("/notenodes/" + nodeId + "/rename"))
+                .andExpect(jsonPath("$.detail").value(sentence));
+
+        verify(service).renameNodeTitle(nodeId, "Renamed", 8L);
+    }
+
+    /** THE OTHER REFUSAL, folder side: no counter named, 400, this application's own sentence rather than a framework
+     * complaint - which is why the five formerly bodyless addresses take `@RequestBody(required = false)`. */
+    @Test
+    void restoreFolderThatNamesNoCounterAnswersFourHundredWithThisApplicationsOwnSentence() throws Exception {
+        UUID nodeId = UUID.fromString("77777777-6666-6666-6666-666666666666");
+        String sentence = "A folder restore must name the revision it writes from: this request carries none.";
+        NoteNodeService service = mock(NoteNodeService.class);
+        when(service.restoreNodeById(nodeId, null)).thenThrow(new MissingRevisionException(sentence));
+
+        mvcWith(service).perform(patch("/notenodes/" + nodeId + "/restore"))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.title").value("Bad Request"))
+                .andExpect(jsonPath("$.instance").value("/notenodes/" + nodeId + "/restore"))
+                .andExpect(jsonPath("$.detail").value(sentence));
+
+        verify(service).restoreNodeById(nodeId, null);
     }
 
     /**
@@ -366,17 +423,19 @@ class NoteNodeControllerTest {
         restored.setActive(Boolean.TRUE);
 
         NoteNodeService service = mock(NoteNodeService.class);
-        when(service.restoreNodeById(restoredId)).thenReturn(RestoreOutcome.restored(restored));
-        when(service.restoreNodeById(unknownId)).thenReturn(null);
-        when(service.restoreNodeById(blockedId)).thenThrow(new ParentFolderMissingException(sentence));
+        when(service.restoreNodeById(restoredId, 0L)).thenReturn(RestoreOutcome.restored(restored));
+        when(service.restoreNodeById(unknownId, 0L)).thenReturn(null);
+        when(service.restoreNodeById(blockedId, 0L)).thenThrow(new ParentFolderMissingException(sentence));
 
-        mvcWith(service).perform(patch("/notenodes/" + restoredId + "/restore"))
+        mvcWith(service).perform(patch("/notenodes/" + restoredId + "/restore")
+                        .contentType("application/json").content("{\"revision\":0}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(restoredId.toString()))
                 .andExpect(jsonPath("$.name").value("Folder"))
                 .andExpect(jsonPath("$.active").value(true));
 
-        mvcWith(service).perform(patch("/notenodes/" + unknownId + "/restore"))
+        mvcWith(service).perform(patch("/notenodes/" + unknownId + "/restore")
+                        .contentType("application/json").content("{\"revision\":0}"))
                 .andExpect(status().isNotFound())
                 .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
                 .andExpect(jsonPath("$.status").value(404))
@@ -384,7 +443,8 @@ class NoteNodeControllerTest {
                 .andExpect(jsonPath("$.instance").value("/notenodes/" + unknownId + "/restore"))
                 .andExpect(jsonPath("$.detail").value("Node with ID " + unknownId + " not found."));
 
-        mvcWith(service).perform(patch("/notenodes/" + blockedId + "/restore"))
+        mvcWith(service).perform(patch("/notenodes/" + blockedId + "/restore")
+                        .contentType("application/json").content("{\"revision\":0}"))
                 .andExpect(status().isConflict())
                 .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
                 .andExpect(jsonPath("$.status").value(409))
@@ -409,13 +469,16 @@ class NoteNodeControllerTest {
         live.setActive(Boolean.TRUE);
 
         NoteNodeService service = mock(NoteNodeService.class);
-        when(service.restoreNodeById(liveId)).thenReturn(RestoreOutcome.alreadyActive(live));
+        when(service.restoreNodeById(liveId, 0L)).thenReturn(RestoreOutcome.alreadyActive(live));
 
-        mvcWith(service).perform(patch("/notenodes/" + liveId + "/restore"))
+        mvcWith(service).perform(patch("/notenodes/" + liveId + "/restore")
+                        .contentType("application/json").content("{\"revision\":0}"))
                 .andExpect(status().isNoContent())
                 .andExpect(content().string(""));
 
-        verify(service).restoreNodeById(liveId);
+        // P5.7: a 204 now has to be ASKED FOR with a counter - the claim is judged before the already-active answer -
+        // and the 204 itself, and the fact that it writes nothing, are untouched.
+        verify(service).restoreNodeById(liveId, 0L);
     }
 
     /** A FOLDER PATH THAT IS NOT AN IDENTIFIER answers 400 with this application's own sentence and never reaches the
@@ -430,7 +493,7 @@ class NoteNodeControllerTest {
                 .andExpect(jsonPath("$.instance").value("/notenodes/not-a-uuid/restore"))
                 .andExpect(jsonPath("$.detail").value("Invalid UUID format: not-a-uuid"));
 
-        verify(service, never()).restoreNodeById(any(UUID.class));
+        verify(service, never()).restoreNodeById(any(UUID.class), anyLong());
     }
 
     /*

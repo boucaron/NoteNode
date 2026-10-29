@@ -13,8 +13,10 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 
+import com.notenode.backend.exception.MissingRevisionException;
 import com.notenode.backend.exception.ParentFolderMissingException;
 import com.notenode.backend.exception.RootNodeUndeletableException;
+import com.notenode.backend.exception.StaleRevisionException;
 import com.notenode.backend.exception.StorageFailureException;
 import com.notenode.backend.exception.UnknownIdentifierException;
 import com.notenode.backend.model.NoteNode;
@@ -47,6 +49,11 @@ public class NoteNodeService {
             throw new UnknownIdentifierException(
                     "A create must not name an identifier the database does not have: no folder with ID " + noteNode.getId());
         }
+
+        // P5.7 (2026-10-30, your answer "start at zero"): a new folder's first counter is 0, whatever the body named -
+        // the folder twin of `NoteService.createNote`, same ruling, same reason: a create has no earlier state of the
+        // row to be out of date against, so a claim on a create is answered (0) rather than judged.
+        noteNode.setRevision(0L);
 
         return noteNodeRepository.save(noteNode);
     }
@@ -84,10 +91,16 @@ public class NoteNodeService {
      *
      * @param nodeId   the ID of the node to rename
      * @param newTitle the new title for the node
+     * @param claimedRevision the counter the caller read this folder row at, or null when the request named none (P5.7)
      * @return the updated NoteNode object if successful, or null if the note was not found or an error occurred
      */
     @Transactional
-    public NoteNode renameNodeTitle(UUID nodeId, String newTitle) {
+    public NoteNode renameNodeTitle(UUID nodeId, String newTitle, Long claimedRevision) {
+        // P5.7 (2026-10-30, docs/P5-PLAN.md section 6 row 5, your answer "Both" and "all of them"): the folder half of
+        // the pair. A folder rename from a window holding an old view of the row is refused 409 instead of winning, and
+        // a request naming no counter is refused 400 - both named BEFORE the try below, because this method answers
+        // everything it catches with `null` and a refusal must not be dressed as "not found or could not be updated".
+        long expected = RevisionGuard.required(claimedRevision, "folder", "rename");
         try {
             // Fetch the existing note
             Optional<NoteNode> existingNode = noteNodeRepository.findById(nodeId);
@@ -96,15 +109,23 @@ public class NoteNodeService {
                 return null;
             }
 
+            RevisionGuard.matches(expected, existingNode.get().getRevision(), "folder", "rename");
+
             // Update the note title
-            int updatedRows = noteNodeRepository.renameNodeTitle(nodeId, newTitle);
+            int updatedRows = noteNodeRepository.renameNodeTitle(nodeId, newTitle, expected, expected + 1);
             if (updatedRows > 0) {
                 LOGGER.debug("Successfully renamed note title for ID {}: {}", nodeId, newTitle);
+                // Re-read, not the copy this transaction loaded before its own bulk statement: `clearAutomatically` on
+                // the query is what makes that copy stale, and the 200 body now carries the name the rename wrote.
                 return noteNodeRepository.findById(nodeId).orElse(null); // Return the updated Node
             } else {
-                LOGGER.warn("Failed to update node title for ID {}. No rows affected.", nodeId);
-                return null;
+                // Zero rows on a row loaded a moment ago with its counter matching: the row moved between the read and
+                // the statement. Not "no rows affected" dressed up as a 404.
+                throw RevisionGuard.wroteNothing("folder", "rename");
             }
+        } catch (MissingRevisionException | StaleRevisionException e) {
+            // Refusals of this piece, re-raised as themselves rather than swallowed into the `null` below.
+            throw e;
         } catch (Exception e) {
             LOGGER.error("An error occurred while renaming the node title for ID {}: {}", nodeId, e.getMessage());
             return null;
@@ -143,6 +164,7 @@ public class NoteNodeService {
      * mistaken top-level node is not permanently stuck. Non-root nodes are untouched by this commit.
      *
      * @param nodeId the ID of the node to delete
+     * @param claimedRevision the counter the caller read this folder row at, or null when the request named none (P5.7)
      * @return true if the node was marked inactive, false ONLY when the row is absent
      * @throws RootNodeUndeletableException if the node is the last active root (NOT a false return: false already
      *         means "no such node" and the controller answers 404 with it - a refusal must not be dressed as absence)
@@ -152,7 +174,11 @@ public class NoteNodeService {
      *         of the three lying 404s named in logs/p5_f627_answer_ok_adopt_all_four_verbatim.txt item 3)
      */
     @Transactional
-    public boolean deleteNodeById(UUID nodeId) {
+    public boolean deleteNodeById(UUID nodeId, Long claimedRevision) {
+        // P5.7: a folder delete is a write on the folder row, so it names the state it writes from. Named before the
+        // try, because the catch underneath answers failures with `StorageFailureException` and a refusal is not a
+        // failure - the same reason the last-root refusal underneath it is re-raised rather than converted.
+        long expected = RevisionGuard.required(claimedRevision, "folder", "delete");
         try {
             Optional<NoteNode> existingNode = noteNodeRepository.findById(nodeId);
             if (existingNode.isEmpty()) {
@@ -167,10 +193,21 @@ public class NoteNodeService {
                         "Node with ID " + nodeId + " is the last root of the tree and cannot be deleted.");
             }
 
-            marked.setActive(Boolean.FALSE);
-            noteNodeRepository.save(marked);
-            LOGGER.debug("Node with ID {} marked inactive.", nodeId);
+            // Staleness after the root rule, and the order is a choice worth stating: the root rule is about the TREE
+            // and it is the older refusal, and a caller whose counter is out of date is refused a moment later. What
+            // neither order does is mark a folder this application is not allowed to mark.
+            RevisionGuard.matches(expected, marked.getRevision(), "folder", "delete");
+
+            int written = noteNodeRepository.markNodeInactive(nodeId, expected, expected + 1);
+            if (written == 0) {
+                throw RevisionGuard.wroteNothing("folder", "delete");
+            }
+            LOGGER.debug("Node with ID {} marked inactive, its counter moved {} -> {}.", nodeId, expected,
+                    expected + 1);
             return true;
+        } catch (MissingRevisionException | StaleRevisionException e) {
+            // Refusals of this piece, re-raised as themselves.
+            throw e;
         } catch (RootNodeUndeletableException e) {
             // Deliberately re-thrown, not swallowed: the catch below answers "something went wrong" with false, which
             // would reach the controller as a 404 for a node that exists. The refusal is the answer, not an error.
@@ -211,6 +248,7 @@ public class NoteNodeService {
      * restore can only ever ADD an active root, never take one away.
      *
      * @param nodeId the ID of the folder to bring back
+     * @param claimedRevision the counter the caller read this folder row at, or null when the request named none (P5.7)
      * @return {@link RestoreOutcome#restored(Object)} for a folder this call marked active,
      *         {@link RestoreOutcome#alreadyActive(Object)} for one that was already active and was written nothing, or
      *         null when no such row exists
@@ -218,7 +256,9 @@ public class NoteNodeService {
      * @throws StorageFailureException if the row was there and the storage could not write the mark back
      */
     @Transactional
-    public RestoreOutcome<NoteNode> restoreNodeById(UUID nodeId) {
+    public RestoreOutcome<NoteNode> restoreNodeById(UUID nodeId, Long claimedRevision) {
+        // P5.7: named before the try, for the same reason as the delete above.
+        long expected = RevisionGuard.required(claimedRevision, "folder", "restore");
         try {
             Optional<NoteNode> existingNode = noteNodeRepository.findById(nodeId);
             if (existingNode.isEmpty()) {
@@ -227,6 +267,11 @@ public class NoteNodeService {
             }
 
             NoteNode toRestore = existingNode.get();
+
+            // Before the already-active answer, as on the note side: a folder that is active AND has moved since the
+            // caller read it is a caller looking at an old screen, and the honest answer is the refusal.
+            RevisionGuard.matches(expected, toRestore.getRevision(), "folder", "restore");
+
             if (Boolean.TRUE.equals(toRestore.getActive())) {
                 LOGGER.debug("Node with ID {} is already active. Nothing written.", nodeId);
                 return RestoreOutcome.alreadyActive(toRestore);
@@ -249,11 +294,25 @@ public class NoteNodeService {
                 }
             }
 
-            toRestore.setActive(Boolean.TRUE);
-            NoteNode restored = noteNodeRepository.save(toRestore);
-            LOGGER.debug("Node with ID {} marked active again.", nodeId);
+            int written = noteNodeRepository.markNodeActive(nodeId, expected, expected + 1);
+            if (written == 0) {
+                throw RevisionGuard.wroteNothing("folder", "restore");
+            }
+            NoteNode restored = noteNodeRepository.findById(nodeId).orElse(null);
+            if (restored == null) {
+                // The guarded statement just wrote this row, so a read answering nothing is a storage failure and not
+                // a 404 about a folder the database has. The note side spells the same case in
+                // `NoteService#readBackAfterGuardedWrite`; this table has one row per answer, so the check is here.
+                LOGGER.error("Node with ID {} was written by the restore guard and could not be read back.", nodeId);
+                throw new StorageFailureException("Node with ID " + nodeId + " was written and could not be read back.",
+                        new IllegalStateException("the guarded restore write on folder " + nodeId
+                                + " reported one row written and the read back of that same id answered nothing"));
+            }
+            LOGGER.debug("Node with ID {} marked active again, its counter moved {} -> {}.", nodeId, expected,
+                    expected + 1);
             return RestoreOutcome.restored(restored);
-        } catch (ParentFolderMissingException | StorageFailureException e) {
+        } catch (MissingRevisionException | StaleRevisionException | ParentFolderMissingException
+                | StorageFailureException e) {
             // A refusal about the state of the tree is the answer, not an error, and must not fall into the catch
             // underneath and be re-described as a storage failure. Same rule as the root refusal on the delete side.
             throw e;

@@ -15,8 +15,10 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 
+import com.notenode.backend.exception.MissingRevisionException;
 import com.notenode.backend.exception.NoteAlreadyExistsException;
 import com.notenode.backend.exception.ParentFolderMissingException;
+import com.notenode.backend.exception.StaleRevisionException;
 import com.notenode.backend.exception.StorageFailureException;
 import com.notenode.backend.exception.TreeHasNoRootException;
 import com.notenode.backend.exception.UnknownIdentifierException;
@@ -88,6 +90,10 @@ public class NoteService {
      * caller always gets a string it can print.
      */
     private static NoteSearchResult toSearchResult(Object[] row) {
+        // P5.7 (2026-10-30): the native read answers EIGHT slots now, not seven - `n.revision` was put between the six
+        // note columns and the snippet, so the order here is the order the query names them, and the snippet moved from
+        // index 6 to index 7. `NoteSearchResult` carries the eighth value so a note opened from a search hit can be
+        // saved: a hit that could not name its row's counter would be a note this application refuses to edit.
         return new NoteSearchResult(
                 (UUID) row[0],
                 (String) row[1],
@@ -95,7 +101,8 @@ public class NoteService {
                 (UUID) row[3],
                 asLocalDateTime(row[4]),
                 (Boolean) row[5],
-                row[6] == null ? "" : (String) row[6]);
+                (Long) row[6],
+                row[7] == null ? "" : (String) row[7]);
     }
 
     /**
@@ -204,6 +211,11 @@ public class NoteService {
         }
 
         fileParentlessOnRoot(toCreate);
+        // P5.7 (2026-10-30, your answer "start at zero"): a new row's first counter is 0, whatever the body named. A
+        // create has nothing to conflict with - there is no earlier state of this row to be out of date against - so a
+        // claim on a create is not judged, it is answered: the row starts at 0 and the answer the client gets carries 0.
+        // Ignoring it rather than refusing it is a choice, and `createNoteIgnoresAnyRevisionTheBodyNames` pins it.
+        toCreate.setRevision(0L);
         return noteRepository.save(toCreate);
     }
 
@@ -229,37 +241,89 @@ public class NoteService {
      * has one), so no answer this application gives today moves a note - the ruled answer is the one a caller could ask
      * for, not one it asks for.
      *
-     * `title`, `content`, `createDate` and `active` are written from the body as they were before - a whole-row save,
-     * not a field-by-field merge - because that is what the shipped editor sends and what the shipped answer carried.
+     * `title`, `content`, `parentNotenodeId` and `active` are written from the body as they were before - a whole-row
+     * write, not a field-by-field merge - because that is what the shipped editor sends and what the shipped answer
+     * carried. WHAT IS NOT WRITTEN, and was not written before this piece either: `createDate`. The entity maps it
+     * `updatable = false`, Hibernate leaves a non-updatable column out of the UPDATE its `save` used to issue, and the
+     * guarded statement `editNoteRow` names the same four columns and no date - so an edit has never moved a note's
+     * creation date, whatever the body named, and it still does not. `revision` is the fifth column this write sets.
      *
      * WHAT IT ANSWERS WHEN THERE IS NO SUCH NOTE: `null`, which its controller answers 404 with the same sentence the
      * rename and move paths use. The create's two refusals are exceptions; this one is a value, because "no note with
      * that identifier" is not a contradiction in the request - it is the ordinary answer of a read for an absent row,
      * and `PATCH /notes/{noteId}/rename` has always answered it that way.
      *
+     * P5.7 (2026-10-30, docs/P5-PLAN.md section 6 row 5, your answers "all of them" and "json"): THE BODY NOW NAMES THE
+     * COUNTER IT EDITED FROM, and this method is what judges it. The claimed number arrives on the entity the
+     * controller built from the body (`NoteWriteRequest.revision`, copied by `NoteController#toNoteEntity` like every
+     * other key of that body), it is compared with the number the stored row carries, and one of three things happens:
+     * the request named nothing -> 400 through `RevisionGuard`; the number does not match -> 409, nothing written; the
+     * number matches -> the write goes through `NoteRepository#editNoteRow`, which names the same number in its own
+     * WHERE and answers zero rows - the same 409 - if a concurrent writer moved the row between this read and that
+     * statement. A successful edit comes back with the counter one higher than the caller named.
+     *
+     * WHY THE ROW IS NO LONGER LOADED, MUTATED AND SAVED: `save(stored)` writes what is in memory, which is the state
+     * THIS transaction read a moment ago. The guarded statement writes what the database has now, and refuses if that
+     * has moved. Same fields, same rule about the parent, and the race closes in the database instead of being hoped
+     * away by a comparison.
+     *
      * @param noteId   the identifier from the path - the note this edit is about
-     * @param incoming what the body carries
-     * @return the saved note, or null when no note carries that identifier
+     * @param incoming what the body carries, including the counter the caller read the row at
+     * @return the saved note with its counter raised by one, or null when no note carries that identifier
+     * @throws MissingRevisionException if the body named no counter at all (400)
+     * @throws StaleRevisionException if the counter the body names is not the one the row carries (409), or if a
+     *         concurrent write moved the row between this method's read and its own guarded statement
      */
     @Transactional
     public Note updateNote(UUID noteId, Note incoming) {
+        long expected = RevisionGuard.required(incoming.getRevision(), "note", "save");
+
         Note stored = noteRepository.findById(noteId).orElse(null);
         if (stored == null) {
             LOGGER.warn("Refusing to edit a note: no note with identifier {}.", noteId);
             return null;
         }
 
-        stored.setTitle(incoming.getTitle());
-        stored.setContent(incoming.getContent());
-        stored.setCreateDate(incoming.getCreateDate());
-        stored.setActive(incoming.getActive());
-        stored.setParentNotenodeId(incoming.getParentNotenodeId());
-        // Ruling (a) of 2026-10-29: the parent the body names, or the tree's root when it names none - the old POST's
-        // rule, kept, not softened. `fileParentlessOnRoot` answers 409 through TreeHasNoRootException when the tree has
-        // no active root to file it under.
-        fileParentlessOnRoot(stored);
+        // Staleness is judged before anything else on this path is judged, including the parent-filing rule: a caller
+        // looking at an old view of the row is not in a position to ask anything else of it.
+        RevisionGuard.matches(expected, stored.getRevision(), "note", "save");
 
-        return noteRepository.save(stored);
+        // Ruling (a) of 2026-10-29: the parent the body names, or the tree's root when it names none - the old POST's
+        // rule, kept, not softened. It runs on the DETACHED row the body made, never on the managed row the guard just
+        // read, so nothing here leaves a dirty entity for the transaction to flush behind the guarded statement's back.
+        fileParentlessOnRoot(incoming);
+
+        int written = noteRepository.editNoteRow(noteId, incoming.getTitle(), incoming.getContent(),
+                incoming.getParentNotenodeId(), incoming.getActive(), expected, expected + 1);
+        if (written == 0) {
+            throw RevisionGuard.wroteNothing("note", "save");
+        }
+
+        LOGGER.debug("Edited note {} with the counter it named ({}) - the row now carries {}.", noteId, expected,
+                expected + 1);
+        return readBackAfterGuardedWrite(noteId, "save");
+    }
+
+    /**
+     * P5.7 (2026-10-30): the row a guarded write just wrote, read back so the ANSWER can carry the counter the row now
+     * carries - which is what lets the browser save the same note twice without refusing its own second save.
+     *
+     * WHY A FAILURE AND NOT A `null`: a guarded statement has just confirmed it wrote this very row, so a read that
+     * answers nothing is a contradiction in the storage rather than an honest answer about the data. Returning null
+     * here would reach a controller that answers 404 "Note with ID ... not found." about a row the database has -
+     * exactly the lying 404 P5.9 commit C4 removed from the delete path, and this piece does not put one back. So it is
+     * {@link StorageFailureException}, 500, in the shape C4 established: the row was there and the storage could not
+     * carry the request out.
+     */
+    private Note readBackAfterGuardedWrite(UUID noteId, String action) {
+        Note written = noteRepository.findById(noteId).orElse(null);
+        if (written == null) {
+            LOGGER.error("Note with ID {} was written by the {} guard and could not be read back.", noteId, action);
+            throw new StorageFailureException("Note with ID " + noteId + " was written and could not be read back.",
+                    new IllegalStateException("the guarded " + action + " write on note " + noteId
+                            + " reported one row written and the read back of that same id answered nothing"));
+        }
+        return written;
     }
 
     /**
@@ -284,12 +348,34 @@ public class NoteService {
     /**
      * Renames the title of a note.
      *
+     * P5.7 (2026-10-30, docs/P5-PLAN.md section 6 row 5, your answer "all of them"): a rename is a write like any other
+     * and it is guarded like any other. The caller names the counter its row carried, and a rename from a window holding
+     * an old view of the note is refused 409 instead of overwriting a title someone else wrote after that window read the
+     * row. The counter travels in the body this address already had (`RenameRequest`), because your answer to how the
+     * number travels was "json" and there was already a body to put it in.
+     *
+     * WHAT IS NOT FIXED HERE, and is named rather than slipped in: section 2 item 7 of the plan - this method catches
+     * everything and answers `null`, so its 404 sentence "not found or could not be updated" covers every failure at
+     * once. That swallow is open and it stays open; what this commit does is keep THIS piece's two refusals out of it.
+     *
+     * ONE LATENT LIE THIS COMMIT ENDS, on the same path: the read that follows a successful rename used to hand back the
+     * copy this transaction loaded BEFORE its own bulk statement, so the 200 body of a rename carried the title the
+     * rename had just replaced - invisible only because the browser patches its own row with its own text. The guarded
+     * query's `clearAutomatically` is what makes the answer carry the title that is in the row now.
+     *
      * @param noteId   the ID of the note to rename
      * @param newTitle the new title for the note
+     * @param claimedRevision the counter the caller read this row at, or null when the request named none
      * @return the updated Note object if successful, or null if the note was not found or an error occurred
+     * @throws MissingRevisionException if the body named no counter at all (400)
+     * @throws StaleRevisionException if the counter named is not the one the row carries (409), including the case the
+     *         guarded query answered zero rows because the row moved between this method's read and that statement
      */
     @Transactional
-    public Note renameNoteTitle(UUID noteId, String newTitle) {
+    public Note renameNoteTitle(UUID noteId, String newTitle, Long claimedRevision) {
+        // Named BEFORE the try, on purpose: a request that named no counter is refused with its own sentence, and the
+        // catch below answers everything it catches with `null` - which is item 7's swallow, named above.
+        long expected = RevisionGuard.required(claimedRevision, "note", "rename");
         try {
             // Fetch the existing note
             Optional<Note> existingNote = noteRepository.findById(noteId);
@@ -298,15 +384,23 @@ public class NoteService {
                 return null;
             }
 
-            // Update the note title
-            int updatedRows = noteRepository.renameNoteTitle(noteId, newTitle);
+            RevisionGuard.matches(expected, existingNote.get().getRevision(), "note", "rename");
+
+            // Update the note title, guarded: the row is written only if it still carries the number named here,
+            // and the number written is the one the caller saw, raised by one.
+            int updatedRows = noteRepository.renameNoteTitle(noteId, newTitle, expected, expected + 1);
             if (updatedRows > 0) {
                 LOGGER.debug("Successfully renamed note title for ID {}: {}", noteId, newTitle);
                 return noteRepository.findById(noteId).orElse(null); // Return the updated Note
             } else {
-                LOGGER.warn("Failed to update note title for ID {}. No rows affected.", noteId);
-                return null;
+                // Zero rows on a row this method loaded a moment ago with its counter matching has ONE meaning: the row
+                // moved between that read and this statement. It is not "no rows affected" dressed up as a 404.
+                throw RevisionGuard.wroteNothing("note", "rename");
             }
+        } catch (MissingRevisionException | StaleRevisionException e) {
+            // The two refusals of this piece are answers, not errors, and the catch underneath would dress them as
+            // "could not be updated". That is section 2 item 7's swallow, and this commit does not extend it.
+            throw e;
         } catch (Exception e) {
             LOGGER.error("An error occurred while renaming the note title for ID {}: {}", noteId, e.getMessage());
             return null;
@@ -348,12 +442,17 @@ public class NoteService {
      * asked for is not this commit's to make (docs/P5-LOG.md carries it as a leftover of this rung).
      *
      * @param noteId the ID of the note to delete
+     * @param claimedRevision the counter the caller read this row at, or null when the request named none (P5.7)
      * @return true if the note was marked inactive, false ONLY when the row is absent
      * @throws StorageFailureException if the row was there and the storage could not mark it (NOT a false return:
      *         a failure must not reach the controller dressed as absence)
      */
     @Transactional
-    public boolean deleteNoteById(UUID noteId) {
+    public boolean deleteNoteById(UUID noteId, Long claimedRevision) {
+        // P5.7 (2026-10-30, your answer "all of them"): a delete is a write, so it names the state it is writing from.
+        // Named before the try for the same reason the rename names it there: this catch answers everything it catches
+        // with a failure, and "you named no counter" is not a failure, it is the refusal.
+        long expected = RevisionGuard.required(claimedRevision, "note", "delete");
         try {
             Optional<Note> existingNote = noteRepository.findById(noteId);
             if (existingNote.isEmpty()) {
@@ -361,11 +460,19 @@ public class NoteService {
                 return false;
             }
 
-            Note marked = existingNote.get();
-            marked.setActive(Boolean.FALSE);
-            noteRepository.save(marked);
-            LOGGER.debug("Note with ID {} marked inactive.", noteId);
+            // Staleness first, before the mark is decided: a window looking at an old view of this row is refused, and
+            // nothing in the database changes. What a matching counter means is the rest of this method, unchanged.
+            RevisionGuard.matches(expected, existingNote.get().getRevision(), "note", "delete");
+
+            int written = noteRepository.markNoteInactive(noteId, expected, expected + 1);
+            if (written == 0) {
+                throw RevisionGuard.wroteNothing("note", "delete");
+            }
+            LOGGER.debug("Note with ID {} marked inactive, its counter moved {} -> {}.", noteId, expected, expected + 1);
             return true;
+        } catch (MissingRevisionException | StaleRevisionException e) {
+            // Refusals of this piece, re-raised as themselves rather than dressed as a storage failure below.
+            throw e;
         } catch (StorageFailureException e) {
             // Deliberately re-raised, not re-wrapped: this method raises the failure itself below, and a failure must not
             // fall into the catch underneath it and be described a second time.
@@ -405,6 +512,9 @@ public class NoteService {
      *    no note in this database carries a null parent today, so this half is pinned by test and not walked live.
      *
      * @param noteId the ID of the note to bring back
+     * @param claimedRevision the counter the caller read this row at, or null when the request named none (P5.7,
+     *        2026-10-30: a restore is a write like any other on this table, so it names the state it writes from and a
+     *        restore asked from an old view of the row is refused 409 with this piece's own sentence)
      * @return {@link RestoreOutcome#restored(Object)} for a note this call marked active,
      *         {@link RestoreOutcome#alreadyActive(Object)} for one that was already active and was written nothing, or
      *         null when no such row exists
@@ -413,7 +523,10 @@ public class NoteService {
      * @throws StorageFailureException if the row was there and the storage could not write the mark back
      */
     @Transactional
-    public RestoreOutcome<Note> restoreNoteById(UUID noteId) {
+    public RestoreOutcome<Note> restoreNoteById(UUID noteId, Long claimedRevision) {
+        // P5.7: named before the try, as on the delete above - a request that named no counter is a refusal with its own
+        // sentence, not something the catch underneath should turn into a storage failure.
+        long expected = RevisionGuard.required(claimedRevision, "note", "restore");
         try {
             Optional<Note> existingNote = noteRepository.findById(noteId);
             if (existingNote.isEmpty()) {
@@ -422,12 +535,23 @@ public class NoteService {
             }
 
             Note toRestore = existingNote.get();
+
+            // The staleness judgement comes before the already-active answer, on purpose. A row that is active AND has
+            // moved since the caller read it is a row whose caller is looking at an old screen, and telling them that
+            // is more true than answering 204 "nothing to do" about a state they never saw.
+            RevisionGuard.matches(expected, toRestore.getRevision(), "note", "restore");
+
             if (Boolean.TRUE.equals(toRestore.getActive())) {
                 LOGGER.debug("Note with ID {} is already active. Nothing written.", noteId);
                 return RestoreOutcome.alreadyActive(toRestore);
             }
 
+            // WHICH PARENT THE WRITE CARRIES, spelled out rather than set on a loaded entity (which is what the old
+            // save did): a marked note that HAS a folder is written with the folder it already has - a restore never
+            // moves a note - and a marked note that carries no folder at all is filed on the oldest active root, the
+            // ruling `fileParentlessOnRoot` carries. The value is decided here and the guarded statement writes it.
             UUID parentId = toRestore.getParentNotenodeId();
+            UUID parentToWrite = parentId;
             if (parentId == null) {
                 List<NoteNode> roots = noteNodeRepository.findActiveRootsByCreateDate();
                 if (roots.isEmpty()) {
@@ -436,7 +560,7 @@ public class NoteService {
                     throw new TreeHasNoRootException(
                             "No active root node exists to bring this note back under, so it cannot be restored.");
                 }
-                toRestore.setParentNotenodeId(roots.get(0).getId());
+                parentToWrite = roots.get(0).getId();
             } else {
                 Optional<NoteNode> parent = noteNodeRepository.findById(parentId);
                 if (parent.isEmpty() || !Boolean.TRUE.equals(parent.get().getActive())) {
@@ -458,11 +582,16 @@ public class NoteService {
                 }
             }
 
-            toRestore.setActive(Boolean.TRUE);
-            Note restored = noteRepository.save(toRestore);
-            LOGGER.debug("Note with ID {} marked active again.", noteId);
+            int written = noteRepository.restoreNoteRow(noteId, parentToWrite, expected, expected + 1);
+            if (written == 0) {
+                throw RevisionGuard.wroteNothing("note", "restore");
+            }
+            LOGGER.debug("Note with ID {} marked active again, its counter moved {} -> {}.", noteId, expected,
+                    expected + 1);
+            Note restored = readBackAfterGuardedWrite(noteId, "restore");
             return RestoreOutcome.restored(restored);
-        } catch (ParentFolderMissingException | TreeHasNoRootException | StorageFailureException e) {
+        } catch (MissingRevisionException | StaleRevisionException | ParentFolderMissingException
+                | TreeHasNoRootException | StorageFailureException e) {
             // Refusals about the state of the data are the answer, not an error, and they must not fall into the catch
             // underneath and be re-described as a storage failure. Same rule as deleteNodeById's root refusal.
             throw e;
@@ -474,35 +603,46 @@ public class NoteService {
     }
 
     /**
-     * 
      * @param noteUUID the ID of the note to be moved
      * @param newParentUUID the ID of the notenode where the note is moved
+     * @param claimedRevision the counter the caller read this row at, or null when the request named none (P5.7,
+     *        2026-10-30 - your answer "all of them": the move is a write on the note row, so the note row's counter
+     *        guards it. The FOLDER it moves into is not written by this path and carries no counter claim here; the
+     *        folder move this application does not have is docs/P5-PLAN.md item 26, owed and unopened.)
      * @return updated Node or null in case of failure
+     * @throws MissingRevisionException if the request named no counter at all (400)
+     * @throws StaleRevisionException if the counter named is not the one the row carries (409)
      */
     @Transactional
-    public Note moveNote(UUID noteUUID, UUID newParentUUID ) {
+    public Note moveNote(UUID noteUUID, UUID newParentUUID, Long claimedRevision) {
 
         Objects.requireNonNull(noteUUID);
         Objects.requireNonNull(newParentUUID);
+
+        long expected = RevisionGuard.required(claimedRevision, "note", "move");
 
         Optional<Note> existingNote = noteRepository.findById(noteUUID);
         if (existingNote.isEmpty()) {
             LOGGER.warn("Note with ID {} not found. Cannot move it.", noteUUID);
             return null;
         }
+
+        RevisionGuard.matches(expected, existingNote.get().getRevision(), "note", "move");
+
         Optional<NoteNode> newParent = noteNodeRepository.findById(newParentUUID);
         if (newParent.isEmpty()) {
             LOGGER.warn("Node with ID {} not found. Cannot move it.", newParentUUID);
             return null;
         } 
 
-        Note toUpdate = existingNote.get();
         NoteNode newP = newParent.get();
 
-        toUpdate.setParentNotenodeId(newP.getId());
-        Note updated = this.noteRepository.saveAndFlush(toUpdate);
+        int written = noteRepository.moveNoteToParent(noteUUID, newP.getId(), expected, expected + 1);
+        if (written == 0) {
+            throw RevisionGuard.wroteNothing("note", "move");
+        }
         LOGGER.debug("Successfully moved note with ID {} to Node with ID = {}", noteUUID, newParentUUID);
-        return updated;
+        return readBackAfterGuardedWrite(noteUUID, "move");
     }
 
 

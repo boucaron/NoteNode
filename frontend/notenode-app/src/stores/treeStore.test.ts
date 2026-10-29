@@ -66,10 +66,10 @@ import browseNodeDialogsSource from '../components/BrowseNodeDialogs.vue?raw';
  */
 
 const records = (): NoteNode[] => [
-  { id: 'root-1', name: 'NoteNode Documentation', parentId: null, createDate: null, active: true },
-  { id: 'child-1', name: 'Reports', parentId: 'root-1', createDate: null, active: true },
-  { id: 'grandchild-1', name: 'Deep reports', parentId: 'child-1', createDate: null, active: true },
-  { id: 'root-2', name: 'Recipes', parentId: null, createDate: null, active: true },
+  { id: 'root-1', name: 'NoteNode Documentation', parentId: null, createDate: null, active: true, revision: 0 },
+  { id: 'child-1', name: 'Reports', parentId: 'root-1', createDate: null, active: true, revision: 0 },
+  { id: 'grandchild-1', name: 'Deep reports', parentId: 'child-1', createDate: null, active: true, revision: 0 },
+  { id: 'root-2', name: 'Recipes', parentId: null, createDate: null, active: true, revision: 0 },
 ];
 
 let store: ReturnType<typeof useTreeStore>;
@@ -130,7 +130,9 @@ describe('treeStore state', () => {
 
   it('a selection whose node is gone from the tree reads as null (a getter cannot be stale)', () => {
     store.selectNodeKey('child-1');
-    store.loadTree([{ id: 'only-root', name: 'Only root', parentId: null, createDate: null, active: true }]);
+    store.loadTree([
+      { id: 'only-root', name: 'Only root', parentId: null, createDate: null, active: true, revision: 0 },
+    ]);
 
     expect(store.selectedKey).toBe('child-1');
     expect(store.selectedNode).toBe(null);
@@ -225,7 +227,14 @@ describe('selection: ONE key each (the P4.fix-4 / D-9 shape QTree reads)', () =>
 
 describe('node CRUD, on the one model', () => {
   it('insertNode maps a created NoteNode and puts it at the front of its parent', () => {
-    const created: NoteNode = { id: 'new-1', name: 'Created', parentId: 'root-1', createDate: null, active: true };
+    const created: NoteNode = {
+      id: 'new-1',
+      name: 'Created',
+      parentId: 'root-1',
+      createDate: null,
+      active: true,
+      revision: 0,
+    };
 
     const node = store.insertNode(created, 'root-1');
 
@@ -237,7 +246,7 @@ describe('node CRUD, on the one model', () => {
 
   it('insertNode with no parent makes a new root, at the front of the root list', () => {
     const node = store.insertNode(
-      { id: 'new-root', name: 'New root', parentId: null, createDate: null, active: true },
+      { id: 'new-root', name: 'New root', parentId: null, createDate: null, active: true, revision: 0 },
       null,
     );
 

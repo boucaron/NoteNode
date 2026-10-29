@@ -17,6 +17,18 @@ import com.notenode.backend.model.Note;
 public interface NoteRepository extends JpaRepository<Note, UUID> {
 
     /**
+     * P5.7 (2026-10-30, docs/P5-PLAN.md section 6 row 5) - the five guarded note writes sit under this comment, and one
+     * fact about them belongs here rather than repeated five times: a declared query is PARSED WHEN THE APPLICATION
+     * BOOTS, not when a test runs. The suite of this repository mocks its repositories (`service/NoteServiceTest`) and
+     * its controller tests stand up the web layer alone (`@WebMvcTest`), so nothing in `./mvnw -o test` reads one of
+     * these statements. What does read them is the boot: Spring Data builds and validates every declared query while the
+     * repositories are created, and `spring.jpa.hibernate.ddl-auto: validate` (application.yaml) checks the mapping
+     * against the database in the same pass. That is why this piece cannot be seen on the running app without the SQL
+     * file applied first AND a restart: without the column the boot stops at the mapping, and without the boot the
+     * statements are unread.
+     */
+
+    /**
      * THE NOTE LIST THE BROWSER'S NOTES PANEL READS (`GET /notes/parent/{id}`), one page of it.
      *
      * P5.6 (2026-10-29, docs/P5-PLAN.md item 24, your word "drop"): this is the only whole-table note read this file
@@ -84,8 +96,79 @@ public interface NoteRepository extends JpaRepository<Note, UUID> {
 
 
     @Modifying   
-    @Query("UPDATE Note n SET n.title = :newTitle WHERE n.id = :noteId")
-    int renameNoteTitle(UUID noteId, String newTitle);
+    @Query("UPDATE Note n SET n.title = :newTitle, n.revision = :next WHERE n.id = :noteId AND n.revision = :expected")
+    int renameNoteTitle(UUID noteId, String newTitle, long expected, long next);
+
+    /**
+     * P5.7 (2026-10-30, docs/P5-PLAN.md section 6 row 5, your answer "all of them"): the whole-row EDIT, the write the
+     * editor's Save lands on, spelled as ONE guarded statement instead of a read-then-save pair.
+     *
+     * WHY A STATEMENT AND NOT `save(...)`: `service/RevisionGuard` compares the claimed counter with the stored one a
+     * moment before this runs, and a comparison inside one transaction is a judgement about a row another caller can
+     * still be writing. Carrying the expected number into the WHERE is what makes the refusal hold in the database
+     * itself: Postgres re-checks the predicate after it waits for a concurrent writer's lock, so the write that raced
+     * answers zero rows and this application answers 409. `save(...)` cannot say that, and it is why none of the five
+     * guarded note writes below writes through an entity any more.
+     *
+     * WHY `n.revision = :next` AND NOT `n.revision = :expected + 1`: arithmetic in a SET clause parses in HQL, and both
+     * spellings mean the same thing; the number is added in Java so the value written is one the caller of this method
+     * can read in its own test. It is a plain statement, and this repository's statements are only parsed when the
+     * application boots - see the header of this file's P5.7 block.
+     *
+     * WHY `create_date` IS NOT IN THE SET LIST, which is behaviour preserved rather than changed: the entity maps it
+     * `updatable = false` (`model/Note.java`), and Hibernate leaves a non-updatable column out of the UPDATE its `save`
+     * used to issue - so an edit has never been able to move a note's creation date, whatever the body named. A bulk
+     * statement is not bound by that mapping flag, so leaving the column out here is what keeps the shipped behaviour
+     * instead of silently adding a new ability to rewrite a stored date.
+     *
+     * `clearAutomatically` is not cosmetics. Every guarded write here loads the row first, and after a bulk statement
+     * the loaded instance is a copy of the PAST: without clearing, the `findById` that follows a successful write hands
+     * back that old copy - the row with the title it used to have and the revision it used to have. The rename paths
+     * of both tables had that quirk before this piece (their 200 body carried the value the write had just replaced,
+     * invisible only because the browser patched its own row with its own text) and clearing is what removes it here.
+     */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("UPDATE Note n SET n.title = :title, n.content = :content, n.parentNotenodeId = :parentNotenodeId, "
+            + "n.active = :active, n.revision = :next WHERE n.id = :noteId AND n.revision = :expected")
+    int editNoteRow(@Param("noteId") UUID noteId,
+            @Param("title") String title,
+            @Param("content") String content,
+            @Param("parentNotenodeId") UUID parentNotenodeId,
+            @Param("active") Boolean active,
+            @Param("expected") long expected,
+            @Param("next") long next);
+
+    /** P5.7: the mark-inactive write of a delete (docs/P5-PLAN.md section 6 row 5) - the one flag, the counter, one
+     *  statement, and the expected number in the WHERE. Guarded so a delete from a window looking at an old view of the
+     *  row refuses instead of marking a row someone else has since changed. */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("UPDATE Note n SET n.active = FALSE, n.revision = :next WHERE n.id = :noteId AND n.revision = :expected")
+    int markNoteInactive(@Param("noteId") UUID noteId, @Param("expected") long expected, @Param("next") long next);
+
+    /** P5.7: the write a restore makes, guarded like its neighbours, and it carries the PARENT as well as the flag -
+     *  which is what the old `save(...)` did in one flush. A marked note that carries no folder at all is filed on the
+     *  oldest active root (the ruling `fileParentlessOnRoot` carries), and a note that HAS a folder is written with the
+     *  folder it already has: this statement never moves a note that was not parentless. Reached only for a row this
+     *  application has judged marked - a row already active is answered 204 with NOTHING written here or before this
+     *  piece (ask 8 answer (c1), 2026-10-27), and a 204 does not move a counter. */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("UPDATE Note n SET n.active = TRUE, n.parentNotenodeId = :parentNotenodeId, n.revision = :next "
+            + "WHERE n.id = :noteId AND n.revision = :expected")
+    int restoreNoteRow(@Param("noteId") UUID noteId,
+            @Param("parentNotenodeId") UUID parentNotenodeId,
+            @Param("expected") long expected,
+            @Param("next") long next);
+
+    /** P5.7: the parent move, guarded like its neighbours. The parent the caller names is checked for existing by the
+     *  service before this runs, and that check is unchanged: this statement decides nothing about the new parent, it
+     *  decides whether THIS row is still the one the caller was looking at. */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("UPDATE Note n SET n.parentNotenodeId = :newParentNotenodeId, n.revision = :next "
+            + "WHERE n.id = :noteId AND n.revision = :expected")
+    int moveNoteToParent(@Param("noteId") UUID noteId,
+            @Param("newParentNotenodeId") UUID newParentNotenodeId,
+            @Param("expected") long expected,
+            @Param("next") long next);
 
     /**
      * FULL TEXT SEARCH (`GET /notes/search`), active rows only, for the same reason as the list above.
@@ -132,7 +215,7 @@ public interface NoteRepository extends JpaRepository<Note, UUID> {
      * same configuration is what the `notes_search_update` trigger used to build `search_vector`. A row whose `lang`
      * were NULL would answer nothing here, exactly as it did before this change.
      */
-    @Query(value = "SELECT n.id, n.title, n.content, n.parent_notenode_id, n.create_date, n.active, "
+    @Query(value = "SELECT n.id, n.title, n.content, n.parent_notenode_id, n.create_date, n.active, n.revision, "
             + "ts_headline(n.lang, n.title || ' ' || n.content, websearch_to_tsquery(n.lang, :query), "
             + "'StartSel=<b>,StopSel=</b>,MaxWords=25,MinWords=3,MaxFragments=1') "
             + "FROM note n "

@@ -62,6 +62,7 @@ const note = (id: string, overrides: Partial<Note> = {}): Note => ({
   parentNotenodeId: 'root-1',
   createDate: null,
   active: true,
+  revision: 0,
   ...overrides,
 });
 

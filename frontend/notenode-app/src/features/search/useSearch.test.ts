@@ -73,7 +73,7 @@ import type { AppTreeNode } from '../../models/TreeNode';
 const treeNode = (key: string, label: string, parentId: string | null, children: AppTreeNode[] = []): AppTreeNode => ({
   key,
   label,
-  data: { id: key, name: label, parentId, createDate: null, active: true },
+  data: { id: key, name: label, parentId, createDate: null, active: true, revision: 0 },
   parentId,
   children,
 });
@@ -92,6 +92,7 @@ const loadedNote: Note = {
   parentNotenodeId: 'root-1',
   createDate: null,
   active: true,
+  revision: 0,
 };
 
 const ftsNote: Note = {
@@ -101,6 +102,7 @@ const ftsNote: Note = {
   parentNotenodeId: 'child-1',
   createDate: null,
   active: true,
+  revision: 0,
 };
 
 /** The same note as the table row of its owning node - a different object, the same id, which is all
@@ -621,7 +623,7 @@ describe('useSearch: onAutocompleteSelect - ONE function, three branches', () =>
     } = makeDeps();
     const search = useSearch(deps);
 
-    selectedNote.value = [{ id: 'stale', title: 'stale', content: '', createDate: null, active: true }];
+    selectedNote.value = [{ id: 'stale', title: 'stale', content: '', createDate: null, active: true, revision: 0 }];
     await search.onAutocompleteSelect(loadedRow);
 
     expect(selectedNote.value.map((note) => note.id)).toEqual(['note-loaded']);

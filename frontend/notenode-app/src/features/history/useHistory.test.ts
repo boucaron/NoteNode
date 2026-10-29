@@ -185,6 +185,7 @@ const note = (id: string, overrides: Partial<Note> = {}): Note => ({
   parentNotenodeId: 'root-1',
   createDate: '2026-10-18T00:00:00.000Z',
   active: true,
+  revision: 0,
   ...overrides,
 });
 
@@ -216,7 +217,7 @@ const twoEntries = () => [historyEntry('h-new', 'newest body'), historyEntry('h-
 const folderNode = (key: string, label = `Folder ${key}`, parentId: string | null = null): AppTreeNode => ({
   key,
   label,
-  data: { id: key, name: label, parentId, createDate: null, active: true },
+  data: { id: key, name: label, parentId, createDate: null, active: true, revision: 0 },
   parentId,
   children: [],
 });

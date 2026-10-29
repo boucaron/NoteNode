@@ -146,8 +146,16 @@ export function useTrashPanel(deps: TrashPanelDeps) {
   const restoreFolder = async (key: string): Promise<boolean> => {
     trash.setFolderRestoreRefusal('');
 
+    // P5.7 (docs/P5-PLAN.md section 6 row 5, your words "Both" and "all of them"): the restore names the counter this
+    // client read the folder at, and the folder the tree holds IS the row it read - `treeStore.index[key].data` is the
+    // same `NoteNode` the sidebar renders and the trash list was built from. A key the tree no longer has has no
+    // counter to name, and the number sent then can only ever REFUSE something: a wrong claim is a 409 or a 404 on this
+    // application, never an overwrite. That is the whole safety of this piece, and it is why guessing a counter is the
+    // one mistake this design cannot make.
+    const claimed = treeStore.index[key]?.data?.revision ?? 0;
+
     try {
-      await NodeService.restoreNode(key);
+      await NodeService.restoreNode(key, claimed);
 
       return true;
     } catch (error) {
@@ -171,7 +179,7 @@ export function useTrashPanel(deps: TrashPanelDeps) {
     trash.setNoteRestoreRefusal('');
 
     try {
-      await NoteService.restoreNote(row.id);
+      await NoteService.restoreNote(row.id, row.revision);
 
       return true;
     } catch (error) {

@@ -62,8 +62,8 @@ vi.mock('../../api/endpoints/nodeService', () => ({ NodeService: nodeServiceMock
  * ------------------------------------------------------------------ */
 
 const nodeRecords = (): NoteNode[] => [
-  { id: 'root-1', name: 'Documentation', parentId: null, createDate: null, active: true },
-  { id: 'child-1', name: 'Deep reports', parentId: 'root-1', createDate: null, active: true },
+  { id: 'root-1', name: 'Documentation', parentId: null, createDate: null, active: true, revision: 0 },
+  { id: 'child-1', name: 'Deep reports', parentId: 'root-1', createDate: null, active: true, revision: 0 },
 ];
 
 let alertsRecorded: string[] = [];
@@ -185,16 +185,36 @@ describe('the Rename node dialog', () => {
 
   it('renames through NoteService and rewrites the ONE tree both views read', async () => {
     const h = makeHarness({ selectNode: 'child-1' });
+    // P5.7: THIS ANSWER NAMES its counter (7), so the tree row has to end up holding the server's number and not the
+    // one the request named (0). That is the branch `carriedRevision` takes when a write answers.
+    nodeServiceMock.renameNode.mockImplementation(async () => ({ id: 'child-1', revision: 7 }));
 
     await h.dialogs.confirmNodeRename('Renamed reports');
 
-    expect(nodeServiceMock.renameNode).toHaveBeenCalledWith('child-1', 'Renamed reports');
+    expect(nodeServiceMock.renameNode).toHaveBeenCalledWith('child-1', 'Renamed reports', 0);
 
     const node = h.treeStore.index['child-1']!;
 
     expect(node.label).toBe('Renamed reports');
     expect(node.data.name).toBe('Renamed reports');
+    /* THE ADOPTION PIN (docs/P5-PLAN.md section 6 row 5, the load-bearing half of the piece): `data` is the SAME object
+       the index, the rendered tree and the Move-note dialog share, so the counter written here is the counter the NEXT
+       folder write on this node names. A row left holding 0 - the number this very request claimed - is refused by its
+       own next rename / delete / restore with a 409 about a race that never happened. */
+    expect(node.data.revision).toBe(7);
     expect(h.dialogs.renameNodeDialogVisible.value).toBe(false);
+  });
+
+  /** THE OTHER BRANCH, pinned because the fallback is the one that keeps a save working when the answer says nothing:
+   *  an answer with no `revision` key adopts the guarded write's own rule - one higher than the claim - and the tree row
+   *  carries THAT, not the stale number it started with. */
+  it("adopts one above the claim when the answer names no counter (the guarded write's own rule)", async () => {
+    const h = makeHarness({ selectNode: 'child-1' });
+
+    await h.dialogs.confirmNodeRename('Renamed reports');
+
+    expect(nodeServiceMock.renameNode).toHaveBeenCalledWith('child-1', 'Renamed reports', 0);
+    expect(h.treeStore.index['child-1']!.data.revision).toBe(1);
   });
 
   it('after a rename the dialog prefills the NEW name — the half that made D-12 a defect and not a one-liner', async () => {
@@ -287,9 +307,9 @@ describe('the Delete node dialog', () => {
     const h = makeHarness({
       selectNode: 'root-1',
       records: [
-        { id: 'root-1', name: 'Documentation', parentId: null, createDate: null, active: true },
-        { id: 'root-2', name: 'Second root', parentId: null, createDate: null, active: true },
-        { id: 'child-1', name: 'Deep reports', parentId: 'root-1', createDate: null, active: true },
+        { id: 'root-1', name: 'Documentation', parentId: null, createDate: null, active: true, revision: 0 },
+        { id: 'root-2', name: 'Second root', parentId: null, createDate: null, active: true, revision: 0 },
+        { id: 'child-1', name: 'Deep reports', parentId: 'root-1', createDate: null, active: true, revision: 0 },
       ],
     });
 
@@ -297,7 +317,8 @@ describe('the Delete node dialog', () => {
     await h.dialogs.confirmDeleteNode();
 
     expect(h.alerts).toEqual([]);
-    expect(nodeServiceMock.deleteNode).toHaveBeenCalledWith('root-1');
+    // P5.7: the claim a folder delete names is the counter the tree row carries (0 - `nodeRecords()` writes it).
+    expect(nodeServiceMock.deleteNode).toHaveBeenCalledWith('root-1', 0);
     expect(h.treeStore.index['root-1']).toBeUndefined();
     expect(h.treeStore.roots.map((node) => node.key)).toEqual(['root-2']);
   });
@@ -311,9 +332,9 @@ describe('the Delete node dialog', () => {
     const h = makeHarness({
       selectNode: 'child-1',
       records: [
-        { id: 'root-1', name: 'Documentation', parentId: null, createDate: null, active: true },
-        { id: 'root-2', name: 'Second root', parentId: null, createDate: null, active: true },
-        { id: 'child-1', name: 'Deep reports', parentId: 'root-1', createDate: null, active: true },
+        { id: 'root-1', name: 'Documentation', parentId: null, createDate: null, active: true, revision: 0 },
+        { id: 'root-2', name: 'Second root', parentId: null, createDate: null, active: true, revision: 0 },
+        { id: 'child-1', name: 'Deep reports', parentId: 'root-1', createDate: null, active: true, revision: 0 },
       ],
     });
 
@@ -328,7 +349,7 @@ describe('the Delete node dialog', () => {
 
     await h.dialogs.confirmDeleteNode();
 
-    expect(nodeServiceMock.deleteNode).toHaveBeenCalledWith('child-1');
+    expect(nodeServiceMock.deleteNode).toHaveBeenCalledWith('child-1', 0);
     expect(h.treeStore.index['child-1']).toBeUndefined();
     expect(h.treeStore.index['root-1']!.children).toEqual([]);
     expect(h.dialogs.deleteNodeDialogVisible.value).toBe(false);
@@ -345,9 +366,9 @@ describe('the Delete node dialog', () => {
     const h = makeHarness({
       selectNode: 'root-1',
       records: [
-        { id: 'root-1', name: 'Documentation', parentId: null, createDate: null, active: true },
-        { id: 'root-2', name: 'Second root', parentId: null, createDate: null, active: true },
-        { id: 'child-1', name: 'Deep reports', parentId: 'root-1', createDate: null, active: true },
+        { id: 'root-1', name: 'Documentation', parentId: null, createDate: null, active: true, revision: 0 },
+        { id: 'root-2', name: 'Second root', parentId: null, createDate: null, active: true, revision: 0 },
+        { id: 'child-1', name: 'Deep reports', parentId: 'root-1', createDate: null, active: true, revision: 0 },
       ],
     });
 
@@ -378,9 +399,16 @@ describe('the Delete node dialog', () => {
 
     await h.dialogs.confirmDeleteNode();
 
-    expect(nodeServiceMock.deleteNode).toHaveBeenCalledWith('child-1');
+    expect(nodeServiceMock.deleteNode).toHaveBeenCalledWith('child-1', 0);
 
     const marked = h.treeStore.index['child-1']!;
+    /* NAMED, NOT PINNED, and NOT fixed here (docs/P5-PLAN.md section 2, the question this piece leaves open): a folder
+       delete IS a write - `NoteNodeRepository.markNodeInactive` sets `revision = :next` - and this handler adopts
+       nothing, because the row it keeps is marked, not written. `useTrashPanel.ts` reads a restore's claim off this
+       very row (`treeStore.index[key]?.data?.revision`), so the delete-then-restore pair in one session claims the
+       number from BEFORE the delete and the backend answers 409. The tick-OFF deletes above are safe (the row leaves
+       the model); this is the one that stays. No pin is written on the stale number, so the fix can land without a
+       re-point: the fix is an adoption here or a re-read after the marking. */
 
     expect(marked.data.active).toBe(false);
     // still hanging where it hung, which is what keeps `<q-tree>` drawing it at all - and `folderStateLabel` is the
@@ -429,9 +457,9 @@ describe('the Delete node dialog', () => {
       selectNode: 'child-1',
       showDeletedFolders: true,
       records: [
-        { id: 'root-1', name: 'Documentation', parentId: null, createDate: null, active: true },
-        { id: 'child-1', name: 'Deep reports', parentId: 'root-1', createDate: null, active: true },
-        { id: 'grandchild-1', name: 'Deeper still', parentId: 'child-1', createDate: null, active: true },
+        { id: 'root-1', name: 'Documentation', parentId: null, createDate: null, active: true, revision: 0 },
+        { id: 'child-1', name: 'Deep reports', parentId: 'root-1', createDate: null, active: true, revision: 0 },
+        { id: 'grandchild-1', name: 'Deeper still', parentId: 'child-1', createDate: null, active: true, revision: 0 },
       ],
     });
 
@@ -452,9 +480,9 @@ describe('the Delete node dialog', () => {
       selectNode: 'root-1',
       showDeletedFolders: true,
       records: [
-        { id: 'root-1', name: 'Documentation', parentId: null, createDate: null, active: true },
-        { id: 'root-2', name: 'Second root', parentId: null, createDate: null, active: true },
-        { id: 'child-1', name: 'Deep reports', parentId: 'root-1', createDate: null, active: true },
+        { id: 'root-1', name: 'Documentation', parentId: null, createDate: null, active: true, revision: 0 },
+        { id: 'root-2', name: 'Second root', parentId: null, createDate: null, active: true, revision: 0 },
+        { id: 'child-1', name: 'Deep reports', parentId: 'root-1', createDate: null, active: true, revision: 0 },
       ],
     });
 

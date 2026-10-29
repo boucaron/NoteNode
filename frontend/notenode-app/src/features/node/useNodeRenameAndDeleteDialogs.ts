@@ -1,6 +1,7 @@
 import { ref } from 'vue';
 
 import { NodeService } from '../../api/endpoints/nodeService';
+import { carriedRevision } from '../../api/revisionAdoption';
 import { isLastRootNode } from '../tree/rootRules';
 import { useTrashStore } from '../../stores/trashStore';
 import { useTreeStore } from '../../stores/treeStore';
@@ -123,12 +124,18 @@ export function useNodeRenameAndDeleteDialogs(deps: NodeRenameAndDeleteDeps) {
     console.log('Rename confirmed:', newTitle);
 
     try {
-      await NodeService.renameNode(nodeId, newTitle);
+      const answered = await NodeService.renameNode(nodeId, newTitle, node.data.revision);
 
       console.log('Rename success');
 
       // update the one tree — the sidebar and the Move-note dialog read the same object
       treeStore.renameNodeLabel(nodeId, newTitle);
+
+      // P5.7 (docs/P5-PLAN.md section 6 row 5, your word "all of them"): the rename raised the row's counter, and the
+      // tree holds THE row the next folder write names (`data` is the same object the index and the rendered tree
+      // share, `src/models/TreeNode.ts`). A tree row left holding the counter this request named would be refused by
+      // its own next rename, delete or restore.
+      node.data.revision = carriedRevision(answered, node.data.revision);
     } catch (error) {
       console.error('Rename error:', error);
 
@@ -191,7 +198,7 @@ export function useNodeRenameAndDeleteDialogs(deps: NodeRenameAndDeleteDeps) {
     }
 
     try {
-      await NodeService.deleteNode(key);
+      await NodeService.deleteNode(key, node.data.revision);
 
       console.log('Node deleted successfully');
 

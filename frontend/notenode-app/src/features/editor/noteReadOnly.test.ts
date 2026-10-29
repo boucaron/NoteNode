@@ -27,6 +27,7 @@ const note = (overrides: Partial<Note> = {}): Note => ({
   parentNotenodeId: 'parent-1',
   createDate: '2026-10-27T10:00:00.000Z',
   active: true,
+  revision: 0,
   ...overrides,
 });
 

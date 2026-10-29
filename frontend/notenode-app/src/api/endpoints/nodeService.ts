@@ -34,19 +34,30 @@ export class NodeService {
     return res.data;
   }
 
-  static async renameNode(nodeId: string, title: string) {
+  /**
+   * P5.7 (2026-10-29/30, docs/P5-PLAN.md section 6 row 5, your words "Both" and "all of them"): the folder rename names
+   * the counter the row was read at, in the body this address already had. A rename from a window holding an old view of
+   * the folder is refused 409 ("This folder has been changed by someone else since it was last seen: the rename was
+   * refused.") - and `subject` says FOLDER because both tables' eight refusals are built in ONE place
+   * (`backend/.../service/RevisionGuard.java`), which is what keeps eight addresses from growing eight sentences.
+   */
+  static async renameNode(nodeId: string, title: string, revision: number) {
     const url = `/notenodes/${nodeId}/rename`;
 
     const res = await apiClient.patch(url, {
       newTitle: title,
+      revision,
     });
 
     return res.data;
   }
 
-  static async deleteNode(nodeId: string) {
+  /** P5.7: a folder delete is a write on the folder row, so it names the state it writes from - a body on a DELETE,
+   *  through axios's `data` option. The last-root refusal (409, "... is the last root of the tree and cannot be
+   *  deleted.") is untouched by this piece and still reaches `confirmDeleteNode` as its own sentence. */
+  static async deleteNode(nodeId: string, revision: number) {
     const url = `/notenodes/${nodeId}`;
-    const res = await apiClient.delete(url);
+    const res = await apiClient.delete(url, { data: { revision } });
     return res.data;
   }
 
@@ -115,8 +126,12 @@ export class NodeService {
    * WHAT THE SIGNATURE PROMISES (ask 22, 2026-10-28, your word "fix it"): the twin of `NoteService.restoreNote`.
    * `Promise<NoteNode>` was a lie for the 204 half of the answer and the row the 200 half carries is read by nobody -
    * `useTrashPanel.ts` awaits this call and re-reads the tree - so it promises nothing.
+   *
+   * P5.7 (2026-10-29/30): the folder twin of `NoteService.restoreNote` - the counter the trash row was read at travels
+   * in a `{ revision }` body, the claim is judged before the "already active, nothing written" answer, and the 204 and
+   * the fact that it writes nothing are untouched.
    */
-  static async restoreNode(nodeId: string | null): Promise<void> {
-    await apiClient.patch(`/notenodes/${nodeId}/restore`);
+  static async restoreNode(nodeId: string | null, revision: number): Promise<void> {
+    await apiClient.patch(`/notenodes/${nodeId}/restore`, { revision });
   }
 }

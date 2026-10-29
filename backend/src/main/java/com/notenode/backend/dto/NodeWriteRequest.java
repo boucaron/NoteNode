@@ -34,6 +34,14 @@ public class NodeWriteRequest {
     private LocalDateTime createDate;
     private Boolean active = true; // mirrors NoteNode.active's initializer, see the header
 
+    /**
+     * P5.7 (2026-10-30): the folder twin of `NoteWriteRequest.revision`, and on this side it is only read by the CREATE -
+     * which ignores it and writes 0, exactly as the note create does. A folder has no edit body: its three writes
+     * (rename, delete, restore) carry their counter in `RenameRequest` and in `RevisionRequest`, the two bodies those
+     * addresses actually take. `Long`, not `long`, for the same reason written at length on the note side.
+     */
+    private Long revision; // P5.7: named by the create for nothing, and written as 0 whatever it says
+
     public UUID getId() {
         return id;
     }
@@ -72,6 +80,14 @@ public class NodeWriteRequest {
 
     public void setActive(Boolean active) {
         this.active = active;
+    }
+
+    public Long getRevision() {
+        return revision;
+    }
+
+    public void setRevision(Long revision) {
+        this.revision = revision;
     }
 
 }

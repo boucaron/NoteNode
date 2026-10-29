@@ -360,8 +360,10 @@ class PagedListsWiringTest {
     }
 
     private static NoteSearchResult searchHit() {
+        // P5.7: the eighth member, `revision`, sits before `snippet` - the search answer carries the counter so a hit can
+        // be opened AND saved. The history shapes do not carry one (your answer 2_7).
         return new NoteSearchResult(NOTE_ID, "Quick Tutorial", "body", FOLDER_ID,
-                LocalDateTime.of(2026, 10, 29, 9, 0, 0), true, "<b>Quick</b>");
+                LocalDateTime.of(2026, 10, 29, 9, 0, 0), true, 0L, "<b>Quick</b>");
     }
 
     private static NoteNodeHistory folderHistoryRow() {

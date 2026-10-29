@@ -124,6 +124,9 @@ interface RecordedRequest {
   method: string | undefined;
   uri: string;
   withCredentials: boolean | undefined;
+  /** P5.7 (2026-10-29/30): what the request CARRIES, recorded alongside which URI it went to. The URI inventory below is
+   *  this file's old claim and it is unchanged by this piece - five addresses gained a BODY and none gained a path. */
+  data: unknown;
 }
 
 let recorded: RecordedRequest[] = [];
@@ -137,6 +140,7 @@ const recordingAdapter: AxiosAdapter = (config: InternalAxiosRequestConfig) => {
     method: config.method,
     uri: apiClient.getUri(config),
     withCredentials: config.withCredentials,
+    data: config.data,
   });
 
   const response: AxiosResponse<unknown> = {
@@ -161,6 +165,7 @@ const testNode: NoteNode = {
   parentId: null,
   createDate: null,
   active: true,
+  revision: 0,
 };
 
 const testNote: Note = {
@@ -170,6 +175,7 @@ const testNote: Note = {
   parentNotenodeId: 'parent-1',
   createDate: null,
   active: true,
+  revision: 0,
 };
 
 beforeEach(() => {
@@ -329,14 +335,14 @@ describe('the client-side request paths are byte-identical to the pre-client one
   it('composes the same URIs the endpoint modules and the router guard used to write out in full', async () => {
     await AttachmentService.listAttachments();
     await NodeService.createNode(testNode);
-    await NodeService.renameNode('n1', 'P40E renamed');
-    await NodeService.deleteNode('n1');
+    await NodeService.renameNode('n1', 'P40E renamed', 0);
+    await NodeService.deleteNode('n1', 0);
     // P4.4 moved this request from `nodeTreeService.fetchNodeTrees()` (deleted) to `NodeService` — the
     // module that owns every other node request. What it used to do on the side (build TWO trees out of the
     // answer) is `src/features/tree/treeOps.ts`'s `buildTree` now, and a pure function needs no adapter.
     await NodeService.listActiveNodes();
     await NoteService.getNotesByParent('parent-1');
-    await NoteService.deleteNote('note-1');
+    await NoteService.deleteNote('note-1', 0);
     // P4.5 moved these three out of Browse.vue's raw axios calls (the New / Rename / Move note dialogs).
     // They are the same three requests, prefix dropped because the client supplies it (D16/G44).
     await NoteService.createNote(testNote);
@@ -344,8 +350,8 @@ describe('the client-side request paths are byte-identical to the pre-client one
     // line existed the save was the POST above - one address, creating or overwriting - and it is PATCH to the note the
     // path names.
     await NoteService.updateNote('note-1', testNote);
-    await NoteService.renameNote('note-1', 'P45 renamed');
-    await NoteService.moveNote('note-1', 'parent-1');
+    await NoteService.renameNote('note-1', 'P45 renamed', 3);
+    await NoteService.moveNote('note-1', 'parent-1', 3);
     // moved here by P4.3 from Browse.vue's raw axios call, which spelled the prefix out in full
     await NoteService.searchNotes('documentation');
     // P4.7 moved this one out of `HistoryDialog.vue`'s raw `axios.get('/api/notesHistory/' + …)` - the app's
@@ -404,6 +410,36 @@ describe('the client-side request paths are byte-identical to the pre-client one
     // it a default without changing behaviour.)
     expect(recorded.map((entry) => entry.withCredentials)).toHaveLength(15);
     expect(recorded.every((entry) => entry.withCredentials === true)).toBe(true);
+
+    /* P5.7 (2026-10-29/30, docs/P5-PLAN.md section 6 row 5, your word "json"): the counter travels in a BODY, not in an
+       `ETag` / `If-Match` pair - no such header exists anywhere in this application, and this file is the one place that
+       reads what axios was actually handed. The URIs above are UNCHANGED, character for character, by this piece: five
+       addresses gained a body and none gained a path. Read in the order of the inventory above, entries 4, 7, 10 and 11
+       are the folder delete, the note delete, the note rename and the note move; the rename bodies carry their title
+       alongside the claim, because the claim rode in a body that already existed.
+
+       MEASURED 2026-10-29/30 off the vitest diff, and the reason three of these entries are wrapped: axios TRANSFORMS
+       a request body before the adapter sees it, so what this recorder holds is a STRING, never the object the service
+       was handed. The two bodies this piece added no claim to (the folder create, the note create and the note save)
+       are read the same way as the eleven that were already strings - `JSON.stringify(fixture)` is what axios built out
+       of the fixture, key for key in the order the fixture spells it. */
+    expect(recorded.map((entry) => entry.data)).toEqual([
+      undefined, // GET /attachments/list
+      JSON.stringify(testNode), // POST /notenodes (a create names no claim the backend has to judge)
+      JSON.stringify({ newTitle: 'P40E renamed', revision: 0 }),
+      JSON.stringify({ revision: 0 }),
+      undefined, // GET /notenodes/active
+      undefined, // GET /notes/parent/{id}
+      JSON.stringify({ revision: 0 }),
+      JSON.stringify(testNote), // POST /notes
+      JSON.stringify(testNote), // PATCH /notes/{id} - the claim rides on the row the editor holds (`savePayloadFor`)
+      JSON.stringify({ newTitle: 'P45 renamed', revision: 3 }),
+      JSON.stringify({ revision: 3 }),
+      undefined, // GET /notes/search
+      undefined, // GET /notesHistory/{id}
+      undefined, // GET /notenodesHistory/{id}
+      undefined, // GET /check-auth
+    ]);
   });
 });
 

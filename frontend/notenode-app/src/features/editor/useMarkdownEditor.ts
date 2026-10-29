@@ -5,6 +5,7 @@ import Vditor from 'vditor';
 import 'vditor/dist/index.css';
 
 import { NoteService } from '../../api/endpoints/noteService';
+import { carriedRevision, refusalSentence } from '../../api/revisionAdoption';
 import { useEditorStore } from '../../stores/editorStore';
 import { useNotesStore } from '../../stores/notesStore';
 import type { Note } from '../../models/Note';
@@ -65,7 +66,10 @@ export interface BuildEditorInit {
   resetContentBaseline: boolean;
 }
 
-/** The six fields `POST /notes` carries, in the order `Browse.vue` built them (the payload `patchRow` merges). */
+/** The seven fields `PATCH /notes/{id}` carries, in the order `Browse.vue` built them (the payload `patchRow` merges).
+ *  P5.7 (2026-10-29/30): `revision` is the seventh, the counter the row on screen was read at - the number the backend
+ *  compares before it lets the write through. A payload without it is a save the app refuses with 400 before it looks
+ *  at the row, which is the honest answer about a request that cannot be judged. */
 export function savePayloadFor(note: Note, content: string): Note {
   return {
     id: note.id,
@@ -74,6 +78,7 @@ export function savePayloadFor(note: Note, content: string): Note {
     createDate: note.createDate,
     ...(note.parentNotenodeId === undefined ? {} : { parentNotenodeId: note.parentNotenodeId }),
     active: note.active,
+    revision: note.revision,
   };
 }
 
@@ -254,21 +259,38 @@ export function useMarkdownEditor(deps: MarkdownEditorDeps) {
         });
 
         if (response !== null && response !== undefined) {
-          // P4.4: `patchRow` is the `Object.assign` this call site used to do by hand on the row it found in
-          // its own array. The keyed-on-id lookup `P4.5` recorded (the id the request carried) still applies.
-          if (!notesStore.patchRow(payload.id, payload)) {
+          // P5.7 (docs/P5-PLAN.md section 6 row 5): the counter the ANSWER carries becomes the counter this client
+          // holds, in both places it holds a row - the table row `patchRow` patches in place and the editor's own
+          // `currentNote`, which is what the next save reads. Without this, the save that just succeeded would make
+          // the next save of the same note refuse itself.
+          const written: Note = { ...payload, revision: carriedRevision(response, payload.revision) };
+
+          if (!notesStore.patchRow(written.id, written)) {
             console.error('After save - cannot find the row in the list to update...');
           }
+
+          editorStore.setCurrentNote(written);
         }
       })
       .catch(function (error) {
         // handle error
         console.error('Error ' + error);
+
+        // P5.7 (2026-10-29/30, docs/P5-PLAN.md section 6 row 5): the copy the user sees is the SENTENCE the backend
+        // wrote - the 409 "This note has been changed by someone else since it was last seen: the save was refused."
+        // and its 400 twin, "A note save must name the revision it writes from: this request carries none." - because a
+        // refusal that reaches the screen as the request library's "Request failed with status code 409" says nothing
+        // about the note on screen. `detail` is where this application puts what it means (the ruling of 2026-10-25),
+        // and this is the same reading `../trash/useTrashPanel.ts` has done for the restore refusal since 2026-10-26.
+        // With nothing to read - no body, a 500 with no `detail` - the shipped copy below is untouched.
+        const sentence = refusalSentence(error);
+
         Notify.create({
           type: 'negative',
-          message: error?.message || 'An error occurred while saving.',
+          message: sentence || error?.message || 'An error occurred while saving.',
           timeout: 5000,
         });
+
         // the same message text `Browse.vue` built (deviation 2: one call sets it and opens the dialog)
         deps.showNetworkError('URL was = ' + url + ' error = ' + error);
       })

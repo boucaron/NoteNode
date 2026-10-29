@@ -30,6 +30,7 @@ const record = (id: string, parentId: string | null, active = true): NoteNode =>
   parentId,
   createDate: null,
   active,
+  revision: 0,
 });
 
 describe('the last root of the tree', () => {

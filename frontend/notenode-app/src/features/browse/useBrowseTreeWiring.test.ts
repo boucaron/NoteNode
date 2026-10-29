@@ -98,14 +98,21 @@ vi.mock('vue', async (importOriginal) => {
  * ------------------------------------------------------------------ */
 
 const nodeRecords = (): NoteNode[] => [
-  { id: 'root-1', name: 'Documentation', parentId: null, createDate: null, active: true },
-  { id: 'child-1', name: 'Deep reports', parentId: 'root-1', createDate: null, active: true },
+  { id: 'root-1', name: 'Documentation', parentId: null, createDate: null, active: true, revision: 0 },
+  { id: 'child-1', name: 'Deep reports', parentId: 'root-1', createDate: null, active: true, revision: 0 },
 ];
 
 /** The second walk's answer: a folder the delete marked, hung under a root the first walk answers. It is only in the
  *  tree while the folders tick is on - `../trash/useTrashPanel.ts` decides that, not this file. */
 const markedNodeRecord = (): NoteNode[] => [
-  { id: 'node-marked', name: 'A folder the delete marked', parentId: 'root-1', createDate: null, active: false },
+  {
+    id: 'node-marked',
+    name: 'A folder the delete marked',
+    parentId: 'root-1',
+    createDate: null,
+    active: false,
+    revision: 0,
+  },
 ];
 
 const noteRow = (id: string, parentNotenodeId = 'root-1'): Note => ({
@@ -115,6 +122,7 @@ const noteRow = (id: string, parentNotenodeId = 'root-1'): Note => ({
   parentNotenodeId,
   createDate: '2026-10-20T00:00:00.000Z',
   active: true,
+  revision: 0,
 });
 
 /** A row `GET /notes/inactive` answers that belongs to the node on screen: the only kind of trash row the table
@@ -126,6 +134,7 @@ const markedRow = (id = 'note-marked', parentNotenodeId = 'root-1'): Note => ({
   parentNotenodeId,
   createDate: '2026-10-19T00:00:00.000Z',
   active: false,
+  revision: 0,
 });
 
 /** P5.10 (2026-10-29) RE-POINTS every stub in this file: the four list addresses it stubs answer a PAGE now - the

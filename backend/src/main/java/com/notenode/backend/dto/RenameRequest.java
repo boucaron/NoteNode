@@ -26,12 +26,32 @@ public class RenameRequest {
     @Size(max = 255) // the column the rename writes: note.title / notenode.name, both varchar(255) NOT NULL
     private String newTitle;
 
+    /**
+     * P5.7 (2026-10-30, docs/P5-PLAN.md section 6 row 5, your answer "all of them"): the counter the caller read this row
+     * at, on the body BOTH rename paths already carry. A rename is a write like any other, and this is the one place
+     * the two rename addresses share - which is why one field here guards two addresses and why the refusal sentence is
+     * built from a subject and an action rather than written twice.
+     *
+     * WHY NO `@NotNull` on it, when both rename paths require it: the requirement is enforced where it is judged, in the
+     * two service halves, so "you named no counter" (400) and "what you named is out of date" (409) are answered by the
+     * same class in the same voice. See the longer version of this argument on `NoteWriteRequest.revision`.
+     */
+    private Long revision; // P5.7: required by both rename paths, refused with its own sentence when absent
+
     public String getNewTitle() {
         return newTitle;
     }
 
     public void setNewTitle(String newTitle) {
         this.newTitle = newTitle;
+    }
+
+    public Long getRevision() {
+        return revision;
+    }
+
+    public void setRevision(Long revision) {
+        this.revision = revision;
     }
 
 }

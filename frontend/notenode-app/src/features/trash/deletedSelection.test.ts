@@ -23,11 +23,11 @@ import { folderRowIsDeleted, noteActionIsBlocked, noteRowIsDeleted } from './del
  */
 
 function note(id: string, active: boolean): Note {
-  return { id, title: `Note ${id}`, content: `body of ${id}`, createDate: null, active };
+  return { id, title: `Note ${id}`, content: `body of ${id}`, createDate: null, active, revision: 0 };
 }
 
 function folder(key: string, active: boolean): AppTreeNode {
-  const data: NoteNode = { id: key, name: `Folder ${key}`, parentId: null, createDate: null, active };
+  const data: NoteNode = { id: key, name: `Folder ${key}`, parentId: null, createDate: null, active, revision: 0 };
 
   return { key, label: `Folder ${key}`, data, parentId: null, children: [] };
 }
@@ -49,8 +49,8 @@ describe('noteRowIsDeleted - the flag, read once, and nothing else', () => {
     // Your word of 2026-10-27, unchanged: "it is not a problem active = true, the note or the node is not deleted, if
     // active = false it is soft deleted and that's it". A row with no parent id at all answers the same way.
     const orphans: Note[] = [
-      { id: 'orphan-live', title: 'No parent', content: '', createDate: null, active: true },
-      { id: 'orphan-marked', title: 'No parent', content: '', createDate: null, active: false },
+      { id: 'orphan-live', title: 'No parent', content: '', createDate: null, active: true, revision: 0 },
+      { id: 'orphan-marked', title: 'No parent', content: '', createDate: null, active: false, revision: 0 },
     ];
 
     expect(noteRowIsDeleted(orphans[0])).toBe(false);

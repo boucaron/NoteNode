@@ -51,8 +51,8 @@ vi.mock('../../api/endpoints/nodeService', () => ({ NodeService: nodeServiceMock
  * ------------------------------------------------------------------ */
 
 const nodeRecords = (): NoteNode[] => [
-  { id: 'root-1', name: 'Documentation', parentId: null, createDate: null, active: true },
-  { id: 'child-1', name: 'Deep reports', parentId: 'root-1', createDate: null, active: true },
+  { id: 'root-1', name: 'Documentation', parentId: null, createDate: null, active: true, revision: 0 },
+  { id: 'child-1', name: 'Deep reports', parentId: 'root-1', createDate: null, active: true, revision: 0 },
 ];
 
 let alertsRecorded: string[] = [];
@@ -187,6 +187,26 @@ describe('the New node dialog', () => {
     // the tree and the index hold the SAME object, which is what a later rename patches through
     expect(parent.children[0]).toBe(h.treeStore.index['created-1']);
     expect(h.dialogs.newNodeDialogVisible.value).toBe(false);
+  });
+
+  /** P5.7 (docs/P5-PLAN.md section 6 row 5), the folder twin of the note create's rule: the row the tree GAINS has to
+   *  carry the counter the ANSWER names, because that row is what the next folder rename, delete and restore names.
+   *  The posted body carries 0 (a create names no claim, `NoteNodeService.insertNoteNode` writes 0 whatever it names);
+   *  the answer below names a different number on purpose, so the pin reads the answer and not a constant. */
+  it('adopts the counter the answer carries into the row the tree gains', async () => {
+    nodeServiceMock.createNode.mockImplementation(async (record: NoteNode) => {
+      // The snapshot is taken inside the stub because the handler ADOPTS INTO THE OBJECT IT POSTED (`node.revision =
+      // …` after the request), so the body as sent is only readable before that write - the same reason this file's
+      // stub copies the record into `postedRecords` at all.
+      postedRecords.push({ ...record });
+      return { ...record, id: 'created-1', revision: 4 };
+    });
+    const h = makeHarness();
+
+    await h.dialogs.confirmNewNode('New branch');
+
+    expect(postedRecords[0]!.revision).toBe(0);
+    expect(h.treeStore.index['created-1']!.data.revision).toBe(4);
   });
 
   it('with nothing selected the new node is a ROOT (parentId null is the shipped meaning of "no selection")', async () => {

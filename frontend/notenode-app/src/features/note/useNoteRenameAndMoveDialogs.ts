@@ -1,6 +1,7 @@
 import { ref } from 'vue';
 
 import { NoteService } from '../../api/endpoints/noteService';
+import { carriedRevision } from '../../api/revisionAdoption';
 import type { Note } from '../../models/Note';
 import { useNotesStore } from '../../stores/notesStore';
 import { useTreeStore } from '../../stores/treeStore';
@@ -107,7 +108,7 @@ export function useNoteRenameAndMoveDialogs(deps: NoteRenameAndMoveDeps) {
       // below, on the shared client, which writes the same path without the prefix (G44).
       const url = '/api/notes/' + note.id + '/rename'; // /notes/{noteId}/rename
 
-      NoteService.renameNote(note.id, renameNoteInput.value)
+      NoteService.renameNote(note.id, renameNoteInput.value, note.revision)
         .then(function (response) {
           // handle success
           console.log(response);
@@ -124,10 +125,19 @@ export function useNoteRenameAndMoveDialogs(deps: NoteRenameAndMoveDeps) {
               // its position; a row with no parent now simply has no key.
               ...(note.parentNotenodeId === undefined ? {} : { parentNotenodeId: note.parentNotenodeId }),
               active: note.active,
+              // P5.7 (docs/P5-PLAN.md section 6 row 5): the rename raised the row's counter, and the row this client
+              // keeps has to carry the number the ANSWER carries. A row left holding the counter this request named
+              // would be refused by its own next save, on either table.
+              revision: carriedRevision(response, note.revision),
             };
 
             if (!notesStore.patchRow(note.id, patched)) {
               console.error('After save - cannot find the row in the list to update...');
+            }
+
+            // The editor's own row is what the next save reads (`editor.openNote()`), so it takes the same number.
+            if (editor.currentNote.value === note) {
+              editor.currentNote.value = patched;
             }
           }
         })
@@ -190,7 +200,7 @@ export function useNoteRenameAndMoveDialogs(deps: NoteRenameAndMoveDeps) {
       // Not a request: dialog text, as in `confirmNoteRename` above.
       const url = '/api/notes/' + currentNote.id + '/move/' + newParentId;
 
-      NoteService.moveNote(currentNote.id, newParentId)
+      NoteService.moveNote(currentNote.id, newParentId, currentNote.revision)
         .then(function (response) {
           console.log('Move success:', response);
 
@@ -202,6 +212,10 @@ export function useNoteRenameAndMoveDialogs(deps: NoteRenameAndMoveDeps) {
 
             if (note) {
               note.parentNotenodeId = newParentId;
+              // P5.7: the move is a guarded write on the note row, so the row this client keeps carries the counter the
+              // answer carries - otherwise the note this app just moved cannot be saved, renamed or deleted without a
+              // refusal about its own counter.
+              note.revision = carriedRevision(response, currentNote.revision);
 
               if (note.id !== null) {
                 // Select the parentNode in the UI and the moved note

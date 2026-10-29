@@ -146,13 +146,21 @@ function singlePage<T>(rows: T[], pageNumber = 0, pageSize = TABLE_PAGE_SIZE): P
  * ------------------------------------------------------------------ */
 
 const activeFolders = (): NoteNode[] => [
-  { id: 'node-0', name: 'The top of the tree', parentId: null, createDate: '2026-10-18T09:00:00.000Z', active: true },
+  {
+    id: 'node-0',
+    name: 'The top of the tree',
+    parentId: null,
+    createDate: '2026-10-18T09:00:00.000Z',
+    active: true,
+    revision: 0,
+  },
   {
     id: 'node-1',
     name: 'A folder that is alive',
     parentId: 'node-0',
     createDate: '2026-10-19T09:00:00.000Z',
     active: true,
+    revision: 0,
   },
 ];
 
@@ -163,6 +171,7 @@ const markedFolders = (): NoteNode[] => [
     parentId: 'node-0',
     createDate: '2026-10-20T09:00:00.000Z',
     active: false,
+    revision: 0,
   },
 ];
 
@@ -173,6 +182,7 @@ const liveNote = (): Note => ({
   parentNotenodeId: 'node-1',
   createDate: '2026-10-21T10:00:00.000Z',
   active: true,
+  revision: 0,
 });
 
 /** A note the delete MARKED, hanging under the node every notes test selects (`node-1`): the only kind the flag
@@ -184,6 +194,7 @@ const markedNote = (overrides: Partial<Note> = {}): Note => ({
   parentNotenodeId: 'node-1',
   createDate: '2026-10-20T10:00:00.000Z',
   active: false,
+  revision: 0,
   ...overrides,
 });
 
@@ -196,6 +207,7 @@ const markedNoteOfAnotherNode = (): Note => ({
   parentNotenodeId: 'node-9',
   createDate: '2026-10-19T10:00:00.000Z',
   active: false,
+  revision: 0,
 });
 
 /** A note that is WHOLE (`active: true`) under a folder that is marked. Item 21's ruling (d)1 put this row in the
@@ -209,6 +221,7 @@ const wholeNoteUnderAMarkedFolder = (): Note => ({
   parentNotenodeId: 'node-2',
   createDate: '2026-10-17T10:00:00.000Z',
   active: true,
+  revision: 0,
 });
 
 /** A marked note with NOTHING above it - the model spells a missing parent as an ABSENT key (`parentNotenodeId?:`
@@ -219,6 +232,7 @@ const parentlessMarkedNote = (): Note => ({
   content: 'body',
   createDate: '2026-10-16T10:00:00.000Z',
   active: false,
+  revision: 0,
 });
 
 /** The refusal, shaped as this application answers every failure: the sentence the backend means, in `detail` of the
@@ -519,7 +533,9 @@ describe('the two Restore openers (your word: "only if I click on restore it is 
     const h = makeHarness();
 
     h.trashStore.setShowDeletedFolders(true);
-    loadTreeWith(h, ...activeFolders(), ...markedFolders());
+    // P5.7: the row carries a counter that is NOT the fallback (6), so the pin under this test proves the claim a
+    // restore names is read off the tree's own row (`treeStore.index[key]?.data?.revision`) and not invented here.
+    loadTreeWith(h, ...activeFolders(), { ...markedFolders()[0]!, revision: 6 });
     h.treeStore.selectNodeKey('node-2');
     panelMocks.listTrashNodes.mockResolvedValue(singlePage([])); // the row is no longer trash after the restore
 
@@ -527,7 +543,7 @@ describe('the two Restore openers (your word: "only if I click on restore it is 
     await settled();
 
     expect(panelMocks.restoreNode).toHaveBeenCalledTimes(1);
-    expect(panelMocks.restoreNode).toHaveBeenCalledWith('node-2');
+    expect(panelMocks.restoreNode).toHaveBeenCalledWith('node-2', 6);
     // The re-read is the point: the row stops being marked, so the tree has to be walked again.
     expect(panelMocks.listActiveNodes).toHaveBeenCalledTimes(1);
     expect(panelMocks.listTrashNodes).toHaveBeenCalledTimes(1);
@@ -578,14 +594,15 @@ describe('the two Restore openers (your word: "only if I click on restore it is 
 
     h.trashStore.setShowDeletedNotes(true);
     h.treeStore.selectNodeKey('node-1');
-    h.notesStore.selectRow(markedNote());
+    h.notesStore.selectRow(markedNote({ revision: 4 }));
     panelMocks.listTrashNotes.mockResolvedValue(singlePage([]));
 
     h.panel.handleNoteRestore();
     await settled();
 
     expect(panelMocks.restoreNote).toHaveBeenCalledTimes(1);
-    expect(panelMocks.restoreNote).toHaveBeenCalledWith('note-2');
+    // P5.7: the claim is the selected row's OWN counter (4), read from the row the table holds - `row.revision`.
+    expect(panelMocks.restoreNote).toHaveBeenCalledWith('note-2', 4);
     expect(panelMocks.getNotesByParent).toHaveBeenCalledTimes(1);
     expect(panelMocks.listTrashNotes).toHaveBeenCalledTimes(1);
     // `applyLoadedNotes` also clears the selection: the row left the table because the re-read said so, and this file
@@ -815,7 +832,7 @@ describe('the two labels (your word: "active = false it is soft deleted and that
  * ------------------------------------------------------------------ */
 
 describe('the two files as source text, re-pointed (G48: counted with split, never new RegExp)', () => {
-  it('both measured against the 250-line non-test budget, MEASURED (261 - 11 OVER - / 33)', () => {
+  it('both measured against the 250-line non-test budget, MEASURED (269 - 19 OVER - / 33)', () => {
     /* RE-POINTED from the four numbers this file used to carry (71 / 205 / 139 / 183 - the opening half, the panel,
        the column builders and the dialog), three of which name files that no longer exist. The panel grew from 205
        to 241 lines by taking over what the dialog and `useTrash.ts` used to own (the two feeds, the two
@@ -829,7 +846,7 @@ describe('the two files as source text, re-pointed (G48: counted with split, nev
        line). RE-POINTED A FOURTH TIME on the same evening, ask 19: 243 -> 244, one line, and this one is a real change
        - the filter `!row.active && row.parentNotenodeId === key` became `row.parentNotenodeId === key`, the flag term
        going because the query cannot answer a row it would have thrown away. */
-    expect(lineCount(panelSource)).toBe(261);
+    expect(lineCount(panelSource)).toBe(269);
     expect(lineCount(labelsSource)).toBe(33);
     /* RE-POINTED A FIFTH TIME 2026-10-29 (P5.10): 244 -> 261, and the 17 lines are this piece's own - both folder walks
        read page by page through `collectAllPages` in `../../api/paging.ts`, the whole-application trash answer read to
@@ -837,8 +854,15 @@ describe('the two files as source text, re-pointed (G48: counted with split, nev
        arithmetic that moved out to `./notesWindow.ts` (65 lines, inside the budget on its own). THE PANEL IS 11 LINES
        OVER the 250 D20 measures against; the number is written as a number, it was put to you on 2026-10-29 together
        with the six other files this piece left over 250, and the answer was "Ok all" - the measurements stand, nothing
-       shed, nothing split. */
-    expect(lineCount(panelSource) - 250).toBe(11);
+       shed, nothing split.
+       RE-POINTED A SIXTH TIME at P5.7 (2026-10-29/30, docs/P5-PLAN.md section 6 row 5): 261 -> 269, 8 lines and all of
+       them this piece's - both restores now name the counter the row they restore carries, the folder claim read off
+       `treeStore.index[key]?.data?.revision` and the note claim off `row.revision`, and the header sentence that says
+       why a claim read off a row can only ever REFUSE and never overwrite. THE PANEL IS NOW 19 LINES OVER; the number
+       is written as a number, nothing shed and nothing split, and it was put to you with the two line-count pins of
+       this piece on 2026-10-29/30 and accepted on your word "Go do it" - the same ruling as the seven files of P5.10,
+       and it is NOT covered by your permission 2_8, which named `useMarkdownEditor.ts` alone. */
+    expect(lineCount(panelSource) - 250).toBe(19);
   });
 
   it('no file of this feature imports axios or the shared client: every request goes through the two endpoint modules', () => {

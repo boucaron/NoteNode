@@ -8,6 +8,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.repository.query.Param;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
@@ -31,22 +32,22 @@ public interface NoteNodeRepository extends JpaRepository<NoteNode, UUID> {
      * the walk, which is why a page of this list is a page of the whole reachable tree and not a page of one branch.
      */
     @Query(value = "WITH RECURSIVE tree AS ( " +
-    "    SELECT id, name, parent_id, create_date, active " +
+    "    SELECT id, name, parent_id, create_date, active, revision " +
     "    FROM notenode " +
     "    WHERE active = TRUE AND parent_id IS NULL " +
     "    UNION ALL " +
-    "    SELECT n.id, n.name, n.parent_id, n.create_date, n.active " +
+    "    SELECT n.id, n.name, n.parent_id, n.create_date, n.active, n.revision " +
     "    FROM notenode n " +
     "    INNER JOIN tree t ON n.parent_id = t.id " +
     "    WHERE n.active = TRUE " +
     ") " +
     "SELECT * FROM tree " +
     "ORDER BY create_date DESC, id", countQuery = "WITH RECURSIVE tree AS ( " +
-    "    SELECT id, name, parent_id, create_date, active " +
+    "    SELECT id, name, parent_id, create_date, active, revision " +
     "    FROM notenode " +
     "    WHERE active = TRUE AND parent_id IS NULL " +
     "    UNION ALL " +
-    "    SELECT n.id, n.name, n.parent_id, n.create_date, n.active " +
+    "    SELECT n.id, n.name, n.parent_id, n.create_date, n.active, n.revision " +
     "    FROM notenode n " +
     "    INNER JOIN tree t ON n.parent_id = t.id " +
     "    WHERE n.active = TRUE " +
@@ -92,7 +93,32 @@ public interface NoteNodeRepository extends JpaRepository<NoteNode, UUID> {
     NoteNode save(NoteNode noteNode); // This is used to insert a new NoteNode or update an existing one.
 
 
-    @Modifying   
-    @Query("UPDATE NoteNode n SET n.name = :newTitle WHERE n.id = :nodeId")
-    int renameNodeTitle(UUID nodeId, String newTitle);
+    /**
+     * P5.7 (2026-10-30, docs/P5-PLAN.md section 6 row 5, your answer "all of them"): the folder rename, guarded the same
+     * way its note twin is - the new name and the new counter in one statement, the counter the caller named in the
+     * WHERE. A folder rename from a window holding an old view of the row is refused instead of winning.
+     *
+     * WHY `revision` IS IN THE SET LIST AND `create_date` IS NOT: this statement never wrote a creation date before
+     * this piece either, and it does not start now. The `next` / `expected` pair and `clearAutomatically` are the same
+     * two decisions spelled out on `NoteRepository#editNoteRow`, and the reason this pair is not left to Hibernate's
+     * `@Version` is written on `model/NoteNode#revision`.
+     */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("UPDATE NoteNode n SET n.name = :newTitle, n.revision = :next WHERE n.id = :nodeId AND n.revision = :expected")
+    int renameNodeTitle(@Param("nodeId") UUID nodeId,
+            @Param("newTitle") String newTitle,
+            @Param("expected") long expected,
+            @Param("next") long next);
+
+    /** P5.7: the mark-inactive write of a folder delete, guarded like the note twin. The last-root refusal is decided
+     *  BEFORE this runs, in `NoteNodeService.deleteNodeById`, and is untouched by this piece. */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("UPDATE NoteNode n SET n.active = FALSE, n.revision = :next WHERE n.id = :nodeId AND n.revision = :expected")
+    int markNodeInactive(@Param("nodeId") UUID nodeId, @Param("expected") long expected, @Param("next") long next);
+
+    /** P5.7: the mark-active write of a folder restore. Reached only for a folder this application has judged marked -
+     *  a folder already active is answered 204 with nothing written, and a 204 does not move a counter. */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("UPDATE NoteNode n SET n.active = TRUE, n.revision = :next WHERE n.id = :nodeId AND n.revision = :expected")
+    int markNodeActive(@Param("nodeId") UUID nodeId, @Param("expected") long expected, @Param("next") long next);
 }

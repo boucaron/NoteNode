@@ -59,6 +59,21 @@ public class NoteWriteRequest {
     private LocalDateTime createDate; // naive LocalDateTime, exactly as the entity field: no offset is converted
     private Boolean active = true; // mirrors Note.active's initializer, see the header
 
+    /**
+     * P5.7 (2026-10-30, docs/P5-PLAN.md section 6 row 5, your answers "all of them" and "json"): the counter the caller
+     * read this row at, on the body of BOTH note writes - the create (`POST /notes`) and the edit (`PATCH /notes/{id}`).
+     *
+     * WHY IT IS NOT `@NotNull` here although the edit REQUIRES it: this class is the body of two addresses with two
+     * different answers. A create has no earlier state to name, so it is not judged and its service half writes 0
+     * whatever the body carried; an edit that names nothing is refused 400 with this application's own sentence, through
+     * `service/RevisionGuard`, in the same voice as its twin refusal at 409. An annotation would answer the missing case
+     * with the framework's message instead, and the pair of refusals this piece answers with would say the same thing in
+     * two voices. `Long` and not `long` so "named nothing" stays the fact it is instead of becoming a 0 the server made
+     * up - and a 0 is exactly the number a real row carries after the migration file, so inventing one would be the
+     * silent overwrite this piece exists to refuse.
+     */
+    private Long revision; // P5.7: the state the caller read the row at; required on the edit, ignored on the create
+
     public UUID getId() {
         return id;
     }
@@ -105,6 +120,14 @@ public class NoteWriteRequest {
 
     public void setActive(Boolean active) {
         this.active = active;
+    }
+
+    public Long getRevision() {
+        return revision;
+    }
+
+    public void setRevision(Long revision) {
+        this.revision = revision;
     }
 
 }

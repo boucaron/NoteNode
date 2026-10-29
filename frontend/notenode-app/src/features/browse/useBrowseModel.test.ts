@@ -116,6 +116,7 @@ const noteRow = (id = 'n-1'): Note => ({
   parentNotenodeId: 'root-1',
   createDate: '2026-10-20T00:00:00.000Z',
   active: true,
+  revision: 0,
 });
 
 let log: Mock;

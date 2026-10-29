@@ -360,19 +360,27 @@ describe('useMenu (P4.1)', () => {
  * reading, which has not been taken.
  * ------------------------------------------------------------------ */
 
-const liveNote = (): Note => ({ id: 'note-live', title: 'Live note', content: 'body', createDate: null, active: true });
+const liveNote = (): Note => ({
+  id: 'note-live',
+  title: 'Live note',
+  content: 'body',
+  createDate: null,
+  active: true,
+  revision: 0,
+});
 const markedNote = (): Note => ({
   id: 'note-marked',
   title: 'Marked note',
   content: 'body',
   createDate: null,
   active: false,
+  revision: 0,
 });
 
 /** Two folders, one live root and one child the delete marked - the shape the show-deleted tick puts in the tree. */
 const twoFolders = (): NoteNode[] => [
-  { id: 'root-1', name: 'Documentation', parentId: null, createDate: null, active: true },
-  { id: 'folder-marked', name: 'Deleted folder', parentId: 'root-1', createDate: null, active: false },
+  { id: 'root-1', name: 'Documentation', parentId: null, createDate: null, active: true, revision: 0 },
+  { id: 'folder-marked', name: 'Deleted folder', parentId: 'root-1', createDate: null, active: false, revision: 0 },
 ];
 
 /** The eight entries ask 29 touches, in the order the two groups hold them. */

@@ -25,6 +25,17 @@ public class NoteNode {
     @Column(nullable = false)
     private Boolean active = true; // Active flag
 
+    /**
+     * P5.7 (2026-10-30, docs/P5-PLAN.md section 6 row 5, your answer "Both"): the folder twin of `Note.revision`, the
+     * same counter on the same terms - 0 at the start, one more on every write that is allowed, and a write naming any
+     * other number refused. It is here because a folder has the same silent overwrite a note has: two windows renaming
+     * or marking the same folder, and the second one used to win with no answer.
+     *
+     * WHY NO `@Version`, and what is used instead, is written once on `Note.revision` and it is the same reason here.
+     */
+    @Column(name = "revision", nullable = false)
+    private Long revision = 0L; // P5.7 write counter, counting from 0
+
     // Getters and Setters
     public UUID getId() {
         return id;
@@ -66,6 +77,14 @@ public class NoteNode {
         this.active = active;
     }
 
+    public Long getRevision() {
+        return revision;
+    }
+
+    public void setRevision(Long revision) {
+        this.revision = revision;
+    }
+
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;
@@ -75,12 +94,13 @@ public class NoteNode {
             name.equals(noteNode.name) &&
             Objects.equals(parentId, noteNode.parentId) &&
             createDate.equals(noteNode.createDate) &&
-            active.equals(noteNode.active);
+            active.equals(noteNode.active) &&
+            Objects.equals(revision, noteNode.revision);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(id, name, parentId, createDate, active);
+        return Objects.hash(id, name, parentId, createDate, active, revision);
     }
 
 }

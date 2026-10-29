@@ -13,7 +13,9 @@ import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
+import com.notenode.backend.exception.MissingRevisionException;
 import com.notenode.backend.exception.NoteAlreadyExistsException;
+import com.notenode.backend.exception.StaleRevisionException;
 import com.notenode.backend.exception.StorageFailureException;
 import com.notenode.backend.exception.UnknownIdentifierException;
 import com.notenode.backend.exception.UnauthorizedException;
@@ -275,5 +277,36 @@ public class ApiProblemAdvice extends ResponseEntityExceptionHandler {
         return handleErrorResponseException(
                 new ResponseStatusException(HttpStatus.CONFLICT, ex.getMessage(), ex), new HttpHeaders(),
                 HttpStatus.CONFLICT, request);
+    }
+
+    /**
+     * NEW 2026-10-30 at P5.7 (docs/P5-PLAN.md section 6 row 5, your word "ok" on the refusal and your answer "all of
+     * them" on which writes carry it): the mapping of the second writer. A write named a counter, the counter is not the
+     * one the row carries, and nothing was written. 409 is the status the piece's twin refusal already uses, and the
+     * sentence in `detail` is the refusing site's own, built in one place by {@code service/RevisionGuard} - this handler
+     * invents nothing, exactly as the four above it invent nothing.
+     *
+     * The signature is the one this class has used for a handler the resolver reaches on its own since C2: the exception
+     * and {@code WebRequest} as arguments, the headers and the status supplied by hand.
+     */
+    @ExceptionHandler(StaleRevisionException.class)
+    protected ResponseEntity<Object> handleStaleRevision(StaleRevisionException ex, WebRequest request) {
+        return handleErrorResponseException(
+                new ResponseStatusException(HttpStatus.CONFLICT, ex.getMessage(), ex), new HttpHeaders(),
+                HttpStatus.CONFLICT, request);
+    }
+
+    /**
+     * NEW 2026-10-30 at P5.7: the mapping of the OTHER refusal of the same piece - a guarded write that named no counter
+     * at all. 400, because nothing about the data is in conflict and the request itself is the thing that cannot be
+     * judged; the twin at 409 above is the one that says the data moved. The pair is spelled out on
+     * {@code exception/MissingRevisionException} and on {@code service/RevisionGuard}, and this file's job is only to put
+     * both in the one {@code application/problem+json} shape every failure of this application already answers with.
+     */
+    @ExceptionHandler(MissingRevisionException.class)
+    protected ResponseEntity<Object> handleMissingRevision(MissingRevisionException ex, WebRequest request) {
+        return handleErrorResponseException(
+                new ResponseStatusException(HttpStatus.BAD_REQUEST, ex.getMessage(), ex), new HttpHeaders(),
+                HttpStatus.BAD_REQUEST, request);
     }
 }
