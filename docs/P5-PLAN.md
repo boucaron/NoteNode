@@ -39,9 +39,9 @@ are git-ignored.
 The section numbers keep a gap: the section that held the error-format work is removed now that the work is closed, so
 the sections run 0, 2, 3, 4, 5, 6, 7.
 
-## 0. If a session stopped here - resume point (retyped 2026-10-29 twice: at the close of the paging piece, which is
-CLOSED, and at the close of the verbs piece, which is built, committed, live on the restarted backend, and waits only on
-your browser reading and your closing word)
+## 0. If a session stopped here - resume point (retyped 2026-10-29 three times: at the close of the paging piece, at the
+close of the verbs piece, and at your closing word for the verbs piece - **both pieces are CLOSED**, and the next job in
+the agreed order is `P5.7`, which is not opened)
 
 **P5.10 PAGING IS CLOSED, ON YOUR WORD OF 2026-10-29 ("Paging work finished").** It is committed: `8bd382b` carries both
 halves (the backend's nine paging addresses, `web/Paging.java`, `application.yaml`'s two page numbers, seven re-pointed
@@ -132,8 +132,15 @@ is the place to read; this is the order to finish it in.**
   the code changing it, not the data. Every shared line came back with the same bytes and the same body hash, including
   the four numbers section 4 pins: `/notenodes/active` 1284 / `f4468fee02707eca`, `/notes/parent/c0b38e2c-...` 925 /
   `de955fb76fb888f2`, the history of note `dba2c8c7-...` 1277 / `869831088752487d` - so the readings above wrote nothing.
-* **STILL OWED FROM YOU:** your browser reading of the piece and your closing word. The piece is not closed and no
-  session may close it.
+* **DRIVEN IN THE BROWSER ON YOUR WORD, 16:52-16:58, in the visible Firefox you had signed in:** the create's POST 200,
+  the edit's PATCH 200, the four refusals through the app's own proxy and your session, and ruling (a) read live on a
+  scratch note that is now left in `P4WALK` with four history rows - item 24 carries the whole walk, including the
+  Firefox facts it measured and the recheck probe that moved nothing.
+* **CLOSED ON YOUR WORD OF 2026-10-29 - "ok done"**, after the browser walk of 16:52-16:58 that you asked for and signed
+  in for. Your word on the scratch note the walk left was **"leave it"**: the note `eb9d0032-19f0-45f7-b9ab-6e6f33cd9fb3`
+  "P56 verbs probe 20261029" stays live in the folder `P4WALK` with its four `note_history` rows, and nothing of this
+  piece was deleted - this app's delete only marks a row inactive, so deleting it would have moved the residue into your
+  trash instead of leaving it in a scratch folder.
 * **STILL OPEN AND NOT STARTED:** item 26 (the folder move you named as needed), `P5.7` (the refusal of a second writer,
   needs a new column), and rows 7, 8, 9, 10 of the section 6 table.
 * **SCRATCH this piece wrote and did not delete** (cleared only on your word): `C:/msys64/tmp/p5_v1_typecheck.txt`,
@@ -217,13 +224,12 @@ and again at 14:58, unmoved all three times.
 
 **WHAT IS OPEN, in short.**
 
-1. **The next pieces, in the agreed order** (section 6): paging is CLOSED on your word of 2026-10-29; then real HTTP
-   verbs (`P5.6`, item 24 of section 2) **OPENED on your word of 2026-10-29**, its four answers recorded there; then
-   refusing a second save of the same note (`P5.7`), then a table saying which attachment belongs to which note
-   (`P5.11`), then restoring an old version (`P5.4`), then per-user ownership last (`P5.1`). Of those five only the verbs
-   piece is started. Each of the other four needs your go-ahead; the verbs and the old-version piece need a backend
-   restart to be seen on the running app. The folder move you named as needed is not one of these five - it is item 26 of
-   section 2, owed and not yet opened.
+1. **The next pieces, in the agreed order** (section 6): paging is CLOSED on your word of 2026-10-29, and so is real
+   HTTP verbs (`P5.6`, item 24 of section 2) on your word "ok done" of the same day; next is refusing a second save of
+   the same note (`P5.7`), then a table saying which attachment belongs to which note (`P5.11`), then restoring an old
+   version (`P5.4`), then per-user ownership last (`P5.1`). None of those four is opened, and each needs your go-ahead;
+   the old-version piece needs a backend restart to be seen on the running app. The folder move you named as needed is
+   not one of these four - it is item 26 of section 2, owed and not yet opened.
 2. **Closing words only you can give:** the identity address `GET /auth/user`, the permissions row of section 6, the
    recycle bin.
 3. **Problems written down in section 5 and not called** - the raw dates in the mouse-over text, the two date
@@ -1078,7 +1084,8 @@ needs a word from you gets a number in this section.
     the answer - that options (1) and (3) would touch `src/features/history/useHistoryPreview.ts` - turned out wrong in
     the harmless direction: that file needed no change at all.
 
-24. **OPENED ON YOUR WORD OF 2026-10-29, BUILT ON THE WORKING TREE, UNCOMMITTED, NOT LIVE, NOT CLOSED - the job the
+24. **CLOSED ON YOUR WORD OF 2026-10-29 ("ok done"), AFTER BEING OPENED, BUILT, RULED, COMMITTED, RESTARTED AND DRIVEN IN
+    THE BROWSER ON YOUR WORDS OF THE SAME DAY - the job the
     plan's own order puts next: the verbs the app writes with (`P5.6`, row 4 of the table in section 6).** Your four
     answers are written out at the end of this item. Everything
     under "as they stand" below was read off the committed tree during the paging close of 2026-10-29, with no build, no
@@ -1166,6 +1173,33 @@ needs a word from you gets a number in this section.
     reading above wrote nothing: the fresh pair that was taken afterwards reads the pinned numbers unchanged (section 0
     names them), and the saved pair's comparison shows the header line plus the lost `/notes/sorted` entry and nothing
     else.
+
+    **DRIVEN IN THE BROWSER ON YOUR WORD, 2026-10-29 16:52-16:58 - the visible Firefox (pid 17204), one BiDi session at a
+    time, signed in by your hand.** The app's own requests were recorded by patching `XMLHttpRequest` inside the page and
+    its own console lines by wrapping `console.log / warn / error` there, then reading both back; the page was never
+    reloaded. `/api/check-auth` from inside the page reads **200 `{"ok":"User is authenticated"}`** - the sign-in you
+    made. **Create:** the notes panel's `New` dialog with the folder `P4WALK` selected and the title
+    "P56 verbs probe 20261029" -> **`POST /api/notes` 200**, the body carrying `"id": null` and the folder key, the answer
+    carrying the new id `eb9d0032-19f0-45f7-b9ab-6e6f33cd9fb3`. **Edit:** that row opened in the editor, one line written
+    into Vditor's live `ir` contenteditable, the panel's `Save` clicked -> **`PATCH
+    /api/notes/eb9d0032-...` 200** with the body carrying the parent its row has. The same click made earlier, when
+    nothing had been written, logged `handleSave() - still the same content - skipping` and sent nothing - the clean-editor
+    skip, seen live. **The four refusals, asked from inside the page through the app's own proxy on your session cookie:**
+    409 (a create naming `eb9d0032-...`), 404 (an identifier the database does not have), 400 (`not-a-uuid`), 405 (a POST
+    to the attachment restore path) - each in the one error shape. **Ruling (a), live:** a `PATCH` on the scratch note whose
+    body names NO folder answered 200 and filed it on the root `c0b38e2c-...` beside the three root notes; the next `PATCH`,
+    carrying the folder key, moved it back to `P4WALK`. **Ruling (b) is not proven live and cannot be: no path in this app
+    opens a note that carries no identifier** - it stands on its test and on the `noteId: string` type. **Firefox facts,
+    measured today:** this build's BiDi answers `input.performAction` with "unknown command" and `session.subscribe` with
+    "invalid argument", so no keystroke was injected and no console subscription was possible - the text reached Vditor by
+    `document.execCommand('insertText')` after a real caret was placed in the live `ir` element (typing into the hidden
+    `wysiwyg` element does nothing: `getValue()` reads the mode the editor is in, and this editor runs in `ir`), and the
+    console was recorded from inside the page. **What the walk left behind:** the note `eb9d0032-...`, live, in `P4WALK`,
+    content "typed line by the driver", and **four `note_history` rows** for it - your call what to do with them. A re-run
+    of `scripts/shapes.sh` after the walk (no `--save`) compares against the committed pair with **exactly one hunk, the
+    header line**: all 12 addresses answer the same code, byte count and body hash, so the walk moved nothing the probe
+    watches. And one harness fact worth knowing: `scripts/shapes.sh` ends with `[ "$SAVE" = 1 ] && echo ...`, so a run
+    WITHOUT `--save` exits 1 by its own shape - read that as "not saved", never as a red result.
 
 26. **OWED, NAMED ON YOUR WORD OF 2026-10-29, NOT OPENED - a folder move, and the refusal of a move that would put a
     folder inside its own descendants.** Your answer to decision (4) of item 24 was "out for the moment, but add it in the
@@ -2499,7 +2533,7 @@ one was added out of order, on your own instruction).
 | 2 | **Search** (`P5.5`) | stop treating `&`, `!`, `(` and `AND` typed into the search box as database operators | **CLOSED on your word 2026-10-29** ("it working ok"): built, tested, deployed on the restarted backend, proven live, read by you in the browser. The accent-folding half of what `MASTER_PLAN` named for it is SKIPPED on your word, with the measured reason recorded in `logs/p5_r1_search_20261029.md`. |
 | 3 | **Paging** (`P5.10`) | long lists come back a page at a time instead of all at once | **BUILT AT BOTH ENDS AND COMMITTED at `8bd382b` on 2026-10-29**: nine backend addresses take a page number and a size (`web/Paging.java` refuses a caller's sort and caps a page at 200), the browser half reads the eleven keys a page answers, the tree walks pages of 200 to their end, the notes table / the History dialog / the folder-history pane / the attachment list are paged by the server at 50, the search dropdown asks one page of 20. 162 backend tests and 754 frontend tests, all five frontend checks exit 0, its shape pair saved with it. The four shapes it stands on were the assistant's recommendations and became the built shape on your word of 2026-10-29 ("Ok all"), as did the seven files this piece left over the 250-line budget (measured, neither shed nor split). Your browser reading is DONE ("Check Done") and **the row is CLOSED on your word of 2026-10-29 ("Paging work
 finished") - no restart was needed for it and none was asked for** |
-| 4 | **Real verbs** (`P5.6`) | updating uses PATCH instead of a create that overwrites, and the "all notes sorted" call is dropped | **OPENED, BUILT, RULED AND COMMITTED ON YOUR WORD OF 2026-10-29** - item 24 carries the four answers (`POST /notes` creates only and a new `PATCH` edits, `GET /notes/sorted` dropped with its three harness lines, the folder move out of this row and held as item 26, the attachment restore spelled "ok patch") and the two rulings it assumed ("it should be on the tree root", "refuse"). One commit carries it with its fresh probe pair. **Live on the restarted backend (pid 23736, 16:36): the create's 409, the edit's 404 and 400, the attachment's 405 and the dropped address's 405 are read live; the two successful halves are pinned by tests only, because reading them live would write a row.** 173 backend tests and 755 frontend tests, all five frontend checks exit 0. **What is left is your browser reading and your closing word** |
+| 4 | **Real verbs** (`P5.6`) | updating uses PATCH instead of a create that overwrites, and the "all notes sorted" call is dropped | **OPENED, BUILT, RULED, COMMITTED, RESTARTED, DRIVEN IN THE BROWSER AND CLOSED ON YOUR WORD OF 2026-10-29 ("ok done")** - item 24 carries the four answers (`POST /notes` creates only and a new `PATCH` edits, `GET /notes/sorted` dropped with its three harness lines, the folder move out of this row and held as item 26, the attachment restore spelled "ok patch") and the two rulings it assumed ("it should be on the tree root", "refuse"). One commit carries it with its fresh probe pair. **Live on the restarted backend (pid 23736, 16:36): the create's 409, the edit's 404 and 400, the attachment's 405 and the dropped address's 405 are read as refusals; and driven in the browser at 16:52-16:58 the successful halves were read too - `POST /api/notes` 200 with `"id": null` and `PATCH /api/notes/{id}` 200 on a scratch note, which is what ruling (a)'s live reading cost (the scratch note and its four history rows, left on your word "leave it").** Ruling (b) stays tests-only: no path in this app opens a note with no identifier. 173 backend tests and 755 frontend tests, all five frontend checks exit 0. **CLOSED on your word** |
 | 5 | **No silent overwrites** (`P5.7`) | two windows editing the same note: the second save is refused instead of winning | a new column |
 | 6 | **Recycle bin** (`P5.3`) | deleting marks something inactive, with deleted things shown and a restore | committed at both ends on your word of 2026-10-26 (`142c9b3`): `GET /notes/inactive` and `GET /notenodes/inactive`, `PATCH /notes/{id}/restore` and `PATCH /notenodes/{id}/restore`, `src/features/trash/` with four files and their test, two `Trash` menu entries, a Restore button per row, the refusal shown inside the dialog - green on all five checks, running on 8085, proven live. **And reshaped by your word of the same day, and that reshape is now COMMITTED at `4129d3f`: no trash dialog at all, a checkbox in the node panel and in the note panel to show deleted things, one `Restore` button in each panel and a menu entry. The correctness round of 2026-10-27 (item 23) closed six more asks on both sides of it: the trash query answers marked rows only, a marked note opens read-only, the two 409 sentences were re-worded, a restore of an already-active row answers 204 with no body, the history-row flag fix was applied, and 36 history rows were purged.** Item 21 names the committed shape, item 22 the reshape as measured on 2026-10-26/27, item 23 the round. The purge question is ruled on 2026-10-25: only soft delete, nothing physically removed for now - and the purge that ran on 2026-10-27 was a purge of **history rows**, never of a subject row |
 | 7 | **Attachments belong to notes** (`P5.11`) | a table recording which attachment belongs to which note | a new table |
