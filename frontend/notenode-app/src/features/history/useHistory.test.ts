@@ -12,6 +12,8 @@ import {
 import { useHistoryPanel } from './useHistoryPanel';
 import { formatDetailDate } from './formatHistoryDate';
 import { folderHistoryActiveWords, useFolderHistoryPanel } from './useFolderHistoryPanel';
+import { TABLE_PAGE_SIZE } from '../../api/paging';
+import { UNSORTED, type Page } from '../../models/Page';
 import { desktopToolbar } from '../editor/vditorConfig';
 import type { Note } from '../../models/Note';
 import type { NoteHistory, NoteNodeHistory } from '../../models/NodeHistory';
@@ -107,12 +109,14 @@ noteServiceMock.notesHistory.mockImplementation((noteId: string | null) => {
     return Promise.reject(error);
   }
 
-  // `NoteService.notesHistory` is the module this stands in for, and its contract is the unwrapped array
-  // (`res.data || []`), so the fake answers the same shape, not an envelope.
+  // `NoteService.notesHistory` is the module this stands in for, and from P5.10 (2026-10-29) its contract is a PAGE -
+  // the eleven keys `src/models/Page.ts` writes out from the live reading of that day. The fake answers the same shape,
+  // one page holding everything (`last: true`, `totalPages: 1`), which is also what keeps "one request per row" meaning
+  // one request: the panel's page walk stops at the answer's own word.
   const answer = historyAnswer.map((entry) => ({ ...entry, noteId: String(noteId) }));
   historyAnswer = [];
 
-  return Promise.resolve(answer);
+  return Promise.resolve(pageOf(answer));
 });
 
 nodeServiceMock.listNodeHistory.mockImplementation((nodeId: string) => {
@@ -129,8 +133,26 @@ nodeServiceMock.listNodeHistory.mockImplementation((nodeId: string) => {
   const answer = folderAnswer.map((entry) => ({ ...entry, notenodeId: String(nodeId) }));
   folderAnswer = [];
 
-  return Promise.resolve(answer);
+  return Promise.resolve(pageOf(answer));
 });
+
+/** P5.10 (2026-10-29): the page shape both fakes answer with - `content` plus the ten keys beside it, read off the
+ *  running backend the same day and written out in `src/models/Page.ts`. */
+function pageOf<T>(rows: T[], pageNumber = 0, pageSize = TABLE_PAGE_SIZE): Page<T> {
+  return {
+    content: rows,
+    empty: rows.length === 0,
+    first: pageNumber === 0,
+    last: true,
+    number: pageNumber,
+    numberOfElements: rows.length,
+    pageable: { offset: pageNumber * pageSize, pageNumber, pageSize, paged: true, unpaged: false, sort: UNSORTED },
+    size: pageSize,
+    sort: UNSORTED,
+    totalElements: rows.length,
+    totalPages: 1,
+  };
+}
 
 /** The ids the feature actually asked for — "one request for the selected row" is read off the calls. */
 const requestedIds = () => noteServiceMock.notesHistory.mock.calls.map((call) => call[0]);
@@ -656,8 +678,8 @@ describe('ask 30 (2026-10-28): the two panel Restore buttons are out - every hop
     expect(count(notesPanelSource, '\n      handleNoteRestore,'), 'the setup return').toBe(0);
     expect(count(notesPanelSource, 'Bring back the note you deleted'), 'the tooltip').toBe(0);
     expect(
-      count(notesPanelSource, "  emits: ['update:selectedNote', 'row-click', 'history'],"),
-      'the event list, back to the three names it had before item 22',
+      count(notesPanelSource, "  emits: ['update:selectedNote', 'row-click', 'history', 'pagination'],"),
+      'the event list: the three names item 22 left, plus the pager P5.10 added',
     ).toBe(1);
     expect(count(notesPanelSource, 'class="q-mt-sm"'), '30a (A): the row itself, still there').toBe(1);
     expect(count(notesPanelSource, '<q-btn'), 'one button tag left under the table').toBe(1);
@@ -989,7 +1011,15 @@ describe('useHistoryPanel (the dialog’s own state + its request): the two time
     const column = noteHistoryColumns.value[0]!;
 
     expect(noteHistoryColumns.value).toHaveLength(1);
-    expect(column).toMatchObject({ name: 'createDate', label: 'Created At', align: 'left', sortable: true });
+    // RE-POINTED 2026-10-29 (P5.10): `sortable` is GONE from this column, not renamed - the history table is
+    // paginated by the server (`:rows-number` tells Quasar the rows it is handed are one page, so it sorts nothing
+    // itself) and the backend's paging rule drops a caller's sort (`backend/.../web/Paging.java`). QTable's column
+    // type leaves the key out, so the read is `undefined`.
+    expect(column).toMatchObject({ name: 'createDate', label: 'Created At', align: 'left' });
+    // RE-POINTED 2026-10-29 (P5.10), the same measurement as `src/features/browse/useBrowseModel.test.ts` makes for the
+    // notes column: `toMatchObject` cannot pin an ABSENT key (`sortable: undefined` matches a row that has no such
+    // property either way), so the absence is asserted on its own.
+    expect(column.sortable).toBeUndefined();
     // the cell itself is rendered by the dialog's own `body-cell-createDate` slot (the dialog's DETAILED formatter -
     // D-29 deleted the short formatter this comment used to name), and the
     // field reads `createDate` — the pair that slot depends on. QTable types `field` as `string | ((row) => any)`
@@ -1274,7 +1304,7 @@ describe('the move, as source text (G48: counted with split, never new RegExp)',
     // `const row` and returns early when there is none, because under noUncheckedIndexedAccess `selectedNote.value[0]`
     // is `Note | undefined`. The claim this assertion carries - the request is a `NoteService.notesHistory(...)` call
     // whose next line is `.then(` at the same indentation - is unchanged; only the argument's spelling moved.
-    expect(historyPanelSource).toContain('NoteService.notesHistory(row.id)\n      .then(');
+    expect(historyPanelSource).toContain('NoteService.notesHistory(row.id, pageNumber, TABLE_PAGE_SIZE)\n      .then(');
     expect(historyPanelSource).toContain("import { NoteService } from '../../api/endpoints/noteService';");
 
     for (const source of [

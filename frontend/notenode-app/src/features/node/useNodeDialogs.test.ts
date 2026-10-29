@@ -188,7 +188,10 @@ describe('the node half is the half that never touches the editor (why it is a s
     // The bare name as a MEMBER line: 3 in the composition (the facade destructure + the wiring call's dep + the
     // dialog-half call's dep), 1 in the dialog half (its own deps destructure - its two composer calls spell the
     // dep the direct way above, which is why the unanchored count there is 3 and this one is 1), 0 in the view.
-    expect(count(compositionSource, '\n    showNetworkErrorDialog,')).toBe(3);
+    // RE-POINTED 2026-10-29 (P5.10): the composition's three lines sit at two indents now, because Prettier re-broke
+    // the wiring call so its arguments are six deep. Both spellings are counted; the claim (3) is unchanged.
+    expect(count(compositionSource, '\n    showNetworkErrorDialog,')).toBe(2);
+    expect(count(compositionSource, '\n      showNetworkErrorDialog,')).toBe(1);
     expect(count(dialogViewsSource, '\n    showNetworkErrorDialog,')).toBe(1);
     expect(count(browseSource, 'showNetworkErrorDialog,')).toBe(0);
     // The declaration left the view for src/features/browse/useBrowseModel.ts in `2b` and has not moved since:

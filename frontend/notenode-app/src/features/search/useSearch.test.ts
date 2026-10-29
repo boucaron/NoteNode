@@ -13,6 +13,9 @@ import {
 // shared `guard`. The fake `$q` below therefore feeds a REAL `useUnsavedChangesGuard`, so this file drives
 // the real guard inside the real search flow instead of a copy of it.
 import { useUnsavedChangesGuard, type QuasarApi } from '../note/useUnsavedChangesGuard';
+import { SUGGESTION_PAGE_SIZE } from '../../api/paging';
+import { UNSORTED, type Page } from '../../models/Page';
+import type { NoteSearchResult } from '../../models/NoteSearchResult';
 // Vite `?raw` imports (the pattern `src/api/client.test.ts` and `useLayoutPanels.test.ts` established):
 // the source text of the file P4.3 emptied IS the evidence. No `node:fs` - no @types/node in this project.
 import browseSource from '../../views/BrowseView.vue?raw'; // P4 collapse (D24): the view is BrowseView.vue now
@@ -238,7 +241,26 @@ const makeDeps = (
  * ------------------------------------------------------------------ */
 
 const ftsCalls: string[] = [];
+/** P5.10 (2026-10-29): which page and which size the dropdown asked for, on every call. */
+const ftsPages: [number, number][] = [];
 let ftsPayload: Note[] = [];
+
+/** The page shape the stub answers with - the eleven keys of `src/models/Page.ts`, one page holding everything. */
+function ftsPage(rows: Note[]): Page<NoteSearchResult> {
+  return {
+    content: rows as NoteSearchResult[],
+    empty: rows.length === 0,
+    first: true,
+    last: true,
+    number: 0,
+    numberOfElements: rows.length,
+    pageable: { offset: 0, pageNumber: 0, pageSize: SUGGESTION_PAGE_SIZE, paged: true, unpaged: false, sort: UNSORTED },
+    size: SUGGESTION_PAGE_SIZE,
+    sort: UNSORTED,
+    totalElements: rows.length,
+    totalPages: 1,
+  };
+}
 
 /** Built from pieces on purpose (G36): the Stage-6 axios gate greps `src` for the axios import statement
  *  and has to find it in `src/api/**` only. An assertion that spells the whole literal out matches its own
@@ -247,16 +269,18 @@ const AXIOS_IMPORT_TEXT = 'import axios from ' + "'axios';";
 
 vi.mock('../../api/endpoints/noteService', () => ({
   NoteService: class NoteServiceStub {
-    static async searchNotes(query: string) {
+    static async searchNotes(query: string, page = 0, size = SUGGESTION_PAGE_SIZE) {
       ftsCalls.push(query);
+      ftsPages.push([page, size]);
 
-      return ftsPayload;
+      return ftsPage(ftsPayload);
     }
   },
 }));
 
 beforeEach(() => {
   ftsCalls.length = 0;
+  ftsPages.length = 0;
   ftsPayload = [];
 });
 
@@ -410,6 +434,8 @@ describe('useSearch: the search that filters the tree and the notes table live',
     // the query reaches the api layer lowercased, exactly as `searchItems` passed it to the raw axios call;
     // the URI itself (prefix-free path + the client's /api base) is pinned in src/api/client.test.ts
     expect(ftsCalls).toEqual(['documentation']);
+    // P5.10: the dropdown asks for ONE page, of 20 rows, and never for a second one.
+    expect(ftsPages).toEqual([[0, SUGGESTION_PAGE_SIZE]]);
 
     expect(search.filteredSuggestions.value.map((s) => s.label)).toEqual([
       'Documentation',
@@ -866,7 +892,7 @@ describe('what P4.3 moved is gone from the caller files, and what the template b
 
   it('the feature file reaches the backend only through src/api', () => {
     expect(useSearchSource).not.toContain(AXIOS_IMPORT_TEXT);
-    expect(useSearchSource).toContain('NoteService.searchNotes(query)');
+    expect(useSearchSource).toContain('NoteService.searchNotes(query, 0, SUGGESTION_PAGE_SIZE)');
     // prefix-free on the shared client, so axios composes /api/notes/search - client.test.ts proves it
     expect(noteServiceSource).toContain("apiClient.get('/notes/search'");
   });

@@ -2,9 +2,11 @@ import { ref, type Ref } from 'vue';
 import type { QTableColumn } from 'quasar';
 
 import { NoteService } from '../../api/endpoints/noteService';
+import { TABLE_PAGE_SIZE } from '../../api/paging';
 import type { Note } from '../../models/Note';
 import type { NoteHistory } from '../../models/NodeHistory';
 import type { HistoryPreview } from './useHistoryPreview';
+import { useServerPage } from '../table/useServerPage';
 
 /**
  * P4.7 (docs/P4-PLAN.md §E.1's `P4.7` row) — the state and the request `HistoryDialog.vue` owned in its own
@@ -60,7 +62,11 @@ export function useHistoryPanel(deps: HistoryPanelDeps) {
       label: 'Created At',
       field: (row: NoteHistory) => row.createDate,
       align: 'left',
-      sortable: true,
+      // P5.10: `sortable: true` is GONE, and it is not a style choice. This table is paginated by the server now, so
+      // Quasar is told (by `:rows-number`) that the rows it is handed are one page and it must neither slice nor sort
+      // them; a sort arrow that sorts nothing is a lie, and the backend's own paging rule refuses a caller's sort
+      // outright (`backend/.../web/Paging.java`). Which column a history list may be ordered by is an unmade ruling
+      // this file does not invent; the order is the one the query writes - newest saved state first.
     },
   ]);
 
@@ -70,6 +76,10 @@ export function useHistoryPanel(deps: HistoryPanelDeps) {
    *  place both click routes write. */
   const selectedHistoryEntry = ref<NoteHistory[]>([]); // Object to store selected note history key
   const historyEntries = ref<NoteHistory[]>([]);
+
+  /* P5.10 (server-driven pagination): the count of this note's saved states and which page of them is on screen, held
+   *  by the one helper the three paged tables of this app share (`./useServerPage.ts`). */
+  const tablePage = useServerPage();
 
   const networkErrorDialogVisible = ref(false);
   const networkErrorDialogMessage = ref('');
@@ -86,7 +96,7 @@ export function useHistoryPanel(deps: HistoryPanelDeps) {
    * preview is rebuilt 100 ms after the request starts (the dialog needs to be mounted for Vditor to find its
    * container) and the newest entry is put in the preview 300 ms later, which is the reading the user sees.
    */
-  const loadHistory = () => {
+  const loadHistory = (pageNumber = 0) => {
     const row = selectedNote.value[0];
 
     if (!row) {
@@ -99,6 +109,8 @@ export function useHistoryPanel(deps: HistoryPanelDeps) {
 
     console.log('selectedNote = ' + JSON.stringify(row));
     historyEntries.value = [];
+    // P5.10: the count leaves with the rows, so a pager never draws pages for a list this table is no longer showing.
+    tablePage.clear();
     // 2026-10-26, your word: the rows and the tick leave together. A tick from the note read before would otherwise
     // sit in this table - and in the preview, through the dialog's own selection watcher - until this answer landed,
     // and an answer with no rows at all would leave it pointing at another note's saved version.
@@ -108,17 +120,20 @@ export function useHistoryPanel(deps: HistoryPanelDeps) {
     // URL in this feature). The request itself is `/notesHistory/{id}` on the shared client (P4.0e, D16/G44).
     const url = '/api/notesHistory/' + row.id;
 
-    NoteService.notesHistory(row.id)
+    NoteService.notesHistory(row.id, pageNumber, TABLE_PAGE_SIZE)
       .then(function (response) {
         // handle success
         console.log(response);
         console.log('Success');
         if (response !== null && response !== undefined) {
-          // Update note history data — `NoteService.notesHistory` already unwrapped the envelope (P4.5's pair of
-          // changes), and it answers `[]` for an id with no history, which is what axios' `response.data` did.
-          historyEntries.value = response;
+          // Update note history data - `NoteService.notesHistory` answers a PAGE now (P5.10), so the rows are
+          // `response.content` and the count the pager is drawn from is `response.totalElements`. An id with no
+          // history answers an empty page, which is still a fact about the data and not a failure.
+          historyEntries.value = response.content;
+          tablePage.loaded(pageNumber, response.totalElements);
 
-          // Select the first entry and update the vditor history instance
+          // Select the first entry and update the vditor history instance - on a paged table "the first entry" is the
+          // first row OF THIS PAGE, which for page 0 is the newest saved state the shipped 300 ms timer prints.
           const lastEntry = historyEntries.value.length > 0 ? historyEntries.value[0] : undefined;
           if (lastEntry !== undefined) {
             // 2026-10-26, your word: the row whose text the timer below prints is now ALSO the tick, written here
@@ -173,6 +188,13 @@ export function useHistoryPanel(deps: HistoryPanelDeps) {
    * What the probe cannot show is a click causing the write — that is a unit test (below) plus the browser check.
    * ------------------------------------------------------------------ */
 
+  /** THE TABLE'S OWN PAGER (P5.10). Quasar emits its pagination object when the page button is pressed; the number is
+   *  in Quasar's counting, so this converts and asks the same `loadHistory` every other path uses - nothing else in
+   *  this feature changes a page. */
+  const onHistoryPagination = (payload: { page?: number }) => {
+    loadHistory(tablePage.requestedPage(payload));
+  };
+
   /** The ONE write both click routes converge on. The selection write is the new half; the preview write is the
    *  shipped one, kept in place so a row click still updates the preview synchronously instead of depending on
    *  the dialog's watcher flush. That watcher then fires on this very write and applies the same content again
@@ -222,9 +244,12 @@ export function useHistoryPanel(deps: HistoryPanelDeps) {
     networkErrorDialogVisible,
     networkErrorDialogMessage,
     historyEntries,
+    historyTotal: tablePage.total,
+    historyPagination: tablePage.pagination,
     noteHistoryColumns,
     selectedHistoryEntry,
     loadHistory,
+    onHistoryPagination,
     onRowHistorySelect,
     onHistorySelected,
   };

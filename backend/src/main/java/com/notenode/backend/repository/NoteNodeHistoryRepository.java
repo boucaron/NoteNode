@@ -1,11 +1,12 @@
 package com.notenode.backend.repository;
 
-import java.util.List;
 import java.util.UUID;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Repository;
 
 import com.notenode.backend.model.NoteNodeHistory;
@@ -25,6 +26,13 @@ import com.notenode.backend.model.NoteNodeHistory;
  * by the row identifier is the same tie-break Piece A's chain update uses, and Piece A names that tie-break arbitrary;
  * here it is not arbitrary in the useful sense - it is the thing that makes a repeat reading repeat.
  *
+ * RE-POINTED AT P5.10 (2026-10-29, docs/P5-PLAN.md section 6 row 3), on the section 3 rule that a written reading a
+ * measurement disproves is corrected as you go. Two sentences above this one are no longer true. The twin no longer
+ * "orders by the date alone": it breaks its ties by the row identifier too, because a paged read asks for rows 0-49 and
+ * then 50-99 and an order that is not total lets one row answer on both pages or on neither - so the difference this
+ * paragraph names is closed. And "ONE QUERY" is now two statements: the page below, and an explicit count over the same
+ * filter, so the number of saved states is written in this file instead of being produced by a rewrite of the page.
+ *
  * WHAT THIS INTERFACE ALSO CARRIES, SAID OUT LOUD: it extends the framework's ordinary repository, so it inherits save
  * and delete methods even though nothing in this application calls them and nothing should. The history rows belong to
  * the database's own triggers, and a piece that let this application write them would be writing a second, competing
@@ -34,6 +42,10 @@ import com.notenode.backend.model.NoteNodeHistory;
 @Repository
 public interface NoteNodeHistoryRepository extends JpaRepository<NoteNodeHistory, UUID> {
 
+    /**
+     * P5.10 (2026-10-29): a PAGE of one folder's saved states, newest first, with the number of saved states carried
+     * beside them. The count query repeats this filter and asks it for one number.
+     */
     @Query(value = "SELECT "
             + "    id, "
             + "    notenode_id, "
@@ -45,6 +57,8 @@ public interface NoteNodeHistoryRepository extends JpaRepository<NoteNodeHistory
             + "    version_id "
             + "FROM notenode_history "
             + "WHERE notenode_id = :notenode_id "
-            + "ORDER BY create_date DESC, id", nativeQuery = true)
-    List<NoteNodeHistory> findAllByNoteNodeId(@Param("notenode_id") UUID notenodeId);
+            + "ORDER BY create_date DESC, id",
+            countQuery = "SELECT count(*) FROM notenode_history WHERE notenode_id = :notenode_id",
+            nativeQuery = true)
+    Page<NoteNodeHistory> findAllByNoteNodeId(@Param("notenode_id") UUID notenodeId, Pageable pageable);
 }

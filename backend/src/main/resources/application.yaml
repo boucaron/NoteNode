@@ -20,6 +20,27 @@ spring:
   profiles:
     active: ${SPRING_PROFILES_ACTIVE:dev}
 
+  data:
+    web:
+      # P5.10 (2026-10-29, docs/P5-PLAN.md section 6 row 3): the paging numbers every list address of this application
+      # reads, in ONE place so nine addresses cannot drift apart. They apply to the request layer - a handler receives
+      # the page and the size already resolved, and a caller cannot ask past the cap.
+      pageable:
+        # A request with no `page` gets the first page; `page` counts from 0 (0-based is the framework's own default,
+        # written here so the next reader does not have to look it up or guess it from a browser request).
+        one-indexed-parameters: false
+        # The size a list answer has when the caller says nothing. 50 rows is a number this app can send for a folder
+        # full of notes without a caller noticing, and small enough that the 10k-notes case MASTER_PLAN P5.10 names
+        # stops being one response.
+        default-page-size: 50
+        # The ceiling. A caller asking for 100000 is answered 200 rows, not 100000 and not an error - the cap is a
+        # limit on what one response may carry, and refusing it would be a different decision that nobody ruled.
+        max-page-size: 200
+        # 'direct' is the framework's own word for "answer the Page object itself": content, totalElements, totalPages,
+        # size, number and the rest, with no extra envelope around it. Named here rather than inherited silently,
+        # because the other mode wraps the page in a HATEOAS object this application has no use for.
+        serialization-mode: direct
+
   servlet: # large uploads (attachments)
     multipart:
       # P5.12 commit B: these two are the CONTAINER guards, not the app's cap. They are deliberately ABOVE

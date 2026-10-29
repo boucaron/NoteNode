@@ -27,10 +27,13 @@
         :notes-data="notesData"
         :note-columns="noteColumns"
         :selected-note="selectedNote"
+        :notes-total="notesTotal"
+        :notes-page="notesPage"
         class="q-pa-sm text-caption scroll"
         @update:selectedNote="onNoteSelected"
         @row-click="onRowClick"
         @history="handleHistory"
+        @pagination="onNotesPagination"
       />
     </div>
 
@@ -126,6 +129,12 @@ export default defineComponent({
     },
     selectedNote: Array as PropType<Note[]>,
 
+    /* P5.10 (server-driven pager): the two names the notes panel needs to draw its pager, passed through and decided
+       nowhere here - the count and the page are `src/stores/notesStore.ts`'s and the request that follows a page click
+       is `../features/browse/useBrowseTreeWiring.ts`'s. */
+    notesTotal: { type: Number, required: true },
+    notesPage: { type: Number, required: true },
+
     /* P4.5: was a loose `Object` (Quasar's `Record<string, any>`), which accepted anything. `Browse` now
        types its `currentNote` ref as `Note | null`, and a plain `Object` prop cannot express `null` -
        typecheck refused the binding. Same retype in MobileLayout.vue. */
@@ -147,6 +156,7 @@ export default defineComponent({
     'row-click',
     'history',
     'node-history',
+    'pagination',
   ],
 
   setup(_, { emit }) {
@@ -194,6 +204,12 @@ export default defineComponent({
       emit('node-history');
     };
 
+    /* P5.10: QTable's own pagination payload, handed up untouched - which page is wanted is decided by
+       `useBrowseTreeWiring.ts`, the file that already owns the notes request. */
+    const onNotesPagination = (pagination: { page?: number }) => {
+      emit('pagination', pagination);
+    };
+
     return {
       onTreeSelected,
       onTreeExpanded,
@@ -201,6 +217,7 @@ export default defineComponent({
       onRowClick,
       handleHistory,
       handleNodeHistory,
+      onNotesPagination,
     };
   },
 });

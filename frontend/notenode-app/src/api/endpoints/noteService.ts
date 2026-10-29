@@ -1,14 +1,40 @@
 import { apiClient } from '../client';
+import { readListPage, TABLE_PAGE_SIZE } from '../paging';
+import type { Page } from '../../models/Page';
 import type { Note } from '../../models/Note';
+import type { NoteHistory } from '../../models/NodeHistory';
 import type { NoteSearchResult } from '../../models/NoteSearchResult';
 
+/**
+ * P5.10 (2026-10-29, docs/P5-PLAN.md section 6 row 3): the four LIST reads of this module answer a `Page` now, not an
+ * array. The backend half is `NoteController` / `NoteHistoryController` taking a `Pageable` and the numbers in
+ * `application.yaml` (default 50, ceiling 200). What changed here is the unwrap - `res.data || []` became
+ * `readListPage(res.data, page, size)`, because a page answer carries no `[]` to fall back to - and the two arguments
+ * each read takes. `page` counts from 0, the counting the backend uses (`one-indexed-parameters: false`); a table that
+ * counts from 1 (Quasar's own pager) converts at its own boundary, not here.
+ *
+ * THE ORDER IS THE BACKEND'S and nothing here changes it: `backend/.../web/Paging.java` drops a `sort=` a caller
+ * sends, and each address keeps the ORDER BY its own query carries. So no reader here sorts a list, and the columns of
+ * the paged tables stopped claiming they could.
+ *
+ * THE OLDER COMMENTS IN THIS FILE THAT DESCRIBE AN ARRAY ANSWER are kept where they were written and dated by what
+ * they say, not rewritten: each of the four methods below carries its own P5.10 line saying what the answer is today.
+ * One of those paragraphs carries non-ASCII characters (a long dash and an ellipsis) and is named rather than retyped,
+ * on the plan's rule about such lines.
+ */
 export class NoteService {
-  static async getNotesByParent(parentId: string) {
+  /**
+   * The notes under one folder (`GET /notes/parent/{id}`), one page of them (P5.10).
+   *
+   * `page` is which page of THIS folder's notes is wanted, `size` how many a page carries, and the answer's own
+   * `totalElements` is how many notes the folder has in total - which is what the notes table's pager is drawn from.
+   */
+  static async getNotesByParent(parentId: string, page = 0, size = TABLE_PAGE_SIZE): Promise<Page<Note>> {
     const url = `/notes/parent/${parentId}`;
 
-    const res = await apiClient.get(url);
+    const res = await apiClient.get(url, { params: { page, size } });
 
-    return res.data || [];
+    return readListPage<Note>(res.data, page, size);
   }
 
   static async deleteNote(noteId: string | null) {
@@ -106,12 +132,14 @@ export class NoteService {
    * turns a `null` id into `/api/notesHistory/null`. A template literal keeps that behaviour exactly; making the
    * parameter `string` would have made the call site lie about a case the model says can happen.
    */
-  static async notesHistory(noteId: string | null) {
+  /** P5.10: one PAGE of that history, newest first, `page` counting from 0. The `[]` the paragraph above names is now
+   *  an empty page - `content: []` with `totalElements: 0` - which is still a fact about the data and not a failure. */
+  static async notesHistory(noteId: string | null, page = 0, size = TABLE_PAGE_SIZE): Promise<Page<NoteHistory>> {
     const url = `/notesHistory/${noteId}`;
 
-    const res = await apiClient.get(url);
+    const res = await apiClient.get(url, { params: { page, size } });
 
-    return res.data || [];
+    return readListPage<NoteHistory>(res.data, page, size);
   }
 
   /**
@@ -122,10 +150,12 @@ export class NoteService {
    * so every caller that treated a hit as a note still can. What the typed text does on its way through this file did
    * not change: it travels to the address verbatim, and nothing here screens it.
    */
-  static async searchNotes(query: string): Promise<NoteSearchResult[]> {
-    const res = await apiClient.get('/notes/search', { params: { query } });
+  /** P5.10: a page of hits, ranked, and the paragraph above this line describes the array this used to answer. The
+   *  suggestion dropdown asks for one page of `SUGGESTION_PAGE_SIZE` and never asks for a second one. */
+  static async searchNotes(query: string, page = 0, size = TABLE_PAGE_SIZE): Promise<Page<NoteSearchResult>> {
+    const res = await apiClient.get('/notes/search', { params: { query, page, size } });
 
-    return res.data || [];
+    return readListPage<NoteSearchResult>(res.data, page, size);
   }
 
   /**
@@ -141,10 +171,13 @@ export class NoteService {
    * so nothing here reads a field that does not ship; the filter itself lives in that one query, not in this module
    * and not in the caller.
    */
-  static async listTrashNotes(): Promise<Note[]> {
-    const res = await apiClient.get<Note[]>('/notes/inactive');
+  /** P5.10: a page of that whole-application trash list, newest first, `totalElements` counting every deleted note of
+   *  every folder - which is why the panel that shows ONE folder's deleted rows reads it page by page to the end
+   *  before it can count them (`src/features/trash/useTrashPanel.ts`). */
+  static async listTrashNotes(page = 0, size = TABLE_PAGE_SIZE): Promise<Page<Note>> {
+    const res = await apiClient.get('/notes/inactive', { params: { page, size } });
 
-    return res.data ?? [];
+    return readListPage<Note>(res.data, page, size);
   }
 
   /**

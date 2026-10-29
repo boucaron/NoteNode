@@ -1,21 +1,32 @@
 import { apiClient } from '../client';
+import { MAX_PAGE_SIZE, readListPage, TABLE_PAGE_SIZE } from '../paging';
+import type { Page } from '../../models/Page';
 import { NoteNode } from '../../models/NoteNode';
 import type { NoteNodeHistory } from '../../models/NodeHistory';
 
+/**
+ * P5.10 (2026-10-29, docs/P5-PLAN.md section 6 row 3): the three list reads of this module answer a `Page` now, and
+ * every one of them is asked with a page number and a size (`page` counting from 0, the counting the backend uses).
+ * `listActiveNodes` and `listTrashNodes` default to `MAX_PAGE_SIZE` 200 because the ONLY reader of the two walks wants
+ * a whole list at once - the sidebar tree is one model built from every folder (`src/stores/treeStore.ts`), and
+ * `src/api/paging.ts`'s `collectAllPages` is what walks it page by page until the answer says it has ended. The
+ * history read defaults to `TABLE_PAGE_SIZE` 50 because its reader is a table with a pager.
+ */
 export class NodeService {
   /**
-   * The active-node list (`NoteController#getAllActiveNodes`, `/notenodes/active`).
+   * One page of the active-node list (`NoteController#getAllActiveNodes`, `/notenodes/active`).
    *
-   * `P4.4` moved it here from `src/api/endpoints/nodeTreeService.ts`, which was doing two jobs: this
-   * request **and** building the tree out of the answer — twice (`mainTree`/`mainMap` plus a second copy
-   * `moveTree`/`moveMap` that node CRUD never patched, defect **D-1**). The request belongs to this
-   * module; the shaping belongs to `src/features/tree/treeOps.ts` (`buildTree`), which is where the
-   * sidebar tree and the Move-note dialog's tree now come from the same single build.
+   * `P4.4` moved it here from `src/api/endpoints/nodeTreeService.ts`, which was doing two jobs: this request **and**
+   * building the tree out of the answer - twice (`mainTree`/`mainMap` plus a second copy `moveTree`/`moveMap` that
+   * node CRUD never patched, defect **D-1**). The request belongs to this module; the shaping belongs to
+   * `src/features/tree/treeOps.ts` (`buildTree`), which is where the sidebar tree and the Move-note dialog's tree now
+   * come from the same single build. `buildTree` is unchanged by P5.10 and still takes an array of records: what hands
+   * it that array is `collectAllPages`, not this method's answer straight through.
    */
-  static async listActiveNodes(): Promise<NoteNode[]> {
-    const response = await apiClient.get('/notenodes/active');
+  static async listActiveNodes(page = 0, size = MAX_PAGE_SIZE): Promise<Page<NoteNode>> {
+    const response = await apiClient.get('/notenodes/active', { params: { page, size } });
 
-    return response?.data ?? [];
+    return readListPage<NoteNode>(response?.data, page, size);
   }
 
   static async createNode(node: NoteNode) {
@@ -55,12 +66,13 @@ export class NodeService {
    * is the folder twin of the note address, and `NoteNodeController` / its history twin own it. The module that owns
    * every other node request owns this one.
    */
-  static async listNodeHistory(nodeId: string): Promise<NoteNodeHistory[]> {
+  /** P5.10: one page of that history, newest first; the `[]` the paragraph above names is now an empty page. */
+  static async listNodeHistory(nodeId: string, page = 0, size = TABLE_PAGE_SIZE): Promise<Page<NoteNodeHistory>> {
     const url = `/notenodesHistory/${nodeId}`;
 
-    const res = await apiClient.get<NoteNodeHistory[]>(url);
+    const res = await apiClient.get(url, { params: { page, size } });
 
-    return res.data ?? [];
+    return readListPage<NoteNodeHistory>(res.data, page, size);
   }
 
   /**
@@ -74,10 +86,12 @@ export class NodeService {
    * marking a folder marks NOTHING ELSE: the notes under it keep their own `active` flag and their own parent, so they
    * are reached by selecting that folder (`src/features/trash/useTrashPanel.ts`).
    */
-  static async listTrashNodes(): Promise<NoteNode[]> {
-    const res = await apiClient.get<NoteNode[]>('/notenodes/inactive');
+  /** P5.10: a page of the marked folders, newest first. Asked with `MAX_PAGE_SIZE` for the same reason its twin is:
+   *  the tree shows every marked folder while its tick is on, so the reader walks this answer to its end. */
+  static async listTrashNodes(page = 0, size = MAX_PAGE_SIZE): Promise<Page<NoteNode>> {
+    const res = await apiClient.get('/notenodes/inactive', { params: { page, size } });
 
-    return res.data ?? [];
+    return readListPage<NoteNode>(res.data, page, size);
   }
 
   /**

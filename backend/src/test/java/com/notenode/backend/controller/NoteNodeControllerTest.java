@@ -60,6 +60,9 @@ class NoteNodeControllerTest {
         // P5.9 commit C1: the advice must be INSTALLED to be seen - see the measured note in NoteControllerTest.mvcWith.
         return MockMvcBuilders.standaloneSetup(controller)
                 .setControllerAdvice(new ApiProblemAdvice())
+                // P5.10: the `page` / `size` resolver must be put in by hand in a standalone harness - see
+                // com.notenode.backend.HarnessPageable.
+                .setCustomArgumentResolvers(com.notenode.backend.HarnessPageable.resolver())
                 .build();
     }
 
@@ -460,37 +463,43 @@ class NoteNodeControllerTest {
         UUID rootId = UUID.fromString("ee000003-0000-0000-0000-000000000003");
 
         NoteNodeService service = mock(NoteNodeService.class);
-        when(service.getInactiveNodesSortedByCreateDate()).thenReturn(List.of(
-                markedNode(childId, parentId, "A marked folder under a marked folder"),
-                markedNode(rootId, null, "A marked root")));
+        when(service.getInactiveNodesSortedByCreateDate(any())).thenReturn(new org.springframework.data.domain.PageImpl<>(
+                List.of(
+                        markedNode(childId, parentId, "A marked folder under a marked folder"),
+                        markedNode(rootId, null, "A marked root")),
+                org.springframework.data.domain.PageRequest.of(0, 50), 2));
 
         mvcWith(service).perform(get("/notenodes/inactive"))
                 .andExpect(status().isOk())
                 .andExpect(content().contentTypeCompatibleWith("application/json"))
-                .andExpect(jsonPath("$[0].id").value(childId.toString()))
-                .andExpect(jsonPath("$[0].name").value("A marked folder under a marked folder"))
-                .andExpect(jsonPath("$[0].parentId").value(parentId.toString()))
-                .andExpect(jsonPath("$[0].active").value(false))
-                .andExpect(jsonPath("$[1].id").value(rootId.toString()))
-                .andExpect(jsonPath("$[1].parentId").value(nullValue()))
-                .andExpect(jsonPath("$[1].active").value(false));
+                .andExpect(jsonPath("$.content[0].id").value(childId.toString()))
+                .andExpect(jsonPath("$.content[0].name").value("A marked folder under a marked folder"))
+                .andExpect(jsonPath("$.content[0].parentId").value(parentId.toString()))
+                .andExpect(jsonPath("$.content[0].active").value(false))
+                .andExpect(jsonPath("$.content[1].id").value(rootId.toString()))
+                .andExpect(jsonPath("$.content[1].parentId").value(nullValue()))
+                .andExpect(jsonPath("$.content[1].active").value(false))
+                .andExpect(jsonPath("$.totalElements").value(2));
 
-        verify(service).getInactiveNodesSortedByCreateDate();
+        verify(service).getInactiveNodesSortedByCreateDate(any());
     }
 
-    /** NOTHING MARKED IS AN ANSWER, NOT A FAILURE: 200 with `[]`. Measured on the live database 2026-10-26 - 6 folders,
-     * all active, 0 marked - so this is what the shipped data answers today. */
+    /** NOTHING MARKED IS AN ANSWER, NOT A FAILURE: 200 with an empty page (P5.10, 2026-10-29: it used to be `[]`, which
+     *  said the same thing). Measured on the live database 2026-10-26 - 6 folders, all active, 0 marked - and 2026-10-27
+     *  and 2026-10-29 - 7 folders, 1 marked - so the shipped data answers one marked folder today. */
     @Test
-    void getNotenodesInactiveAnswersAnEmptyListWhenNothingIsMarked() throws Exception {
+    void getNotenodesInactiveAnswersAnEmptyPageWhenNothingIsMarked() throws Exception {
         NoteNodeService service = mock(NoteNodeService.class);
-        when(service.getInactiveNodesSortedByCreateDate()).thenReturn(List.of());
+        when(service.getInactiveNodesSortedByCreateDate(any())).thenReturn(new org.springframework.data.domain.PageImpl<>(
+                List.of(), org.springframework.data.domain.PageRequest.of(0, 50), 0));
 
         mvcWith(service).perform(get("/notenodes/inactive"))
                 .andExpect(status().isOk())
                 .andExpect(content().contentTypeCompatibleWith("application/json"))
-                .andExpect(content().string("[]"));
+                .andExpect(jsonPath("$.content.length()").value(0))
+                .andExpect(jsonPath("$.totalElements").value(0));
 
-        verify(service).getInactiveNodesSortedByCreateDate();
+        verify(service).getInactiveNodesSortedByCreateDate(any());
     }
 
     /** THE TRASH ADDRESS IS A READ: a verb that changes data on this path is not a route this controller answers, and a
@@ -502,6 +511,6 @@ class NoteNodeControllerTest {
         mvcWith(service).perform(post("/notenodes/inactive"))
                 .andExpect(status().isMethodNotAllowed());
 
-        verify(service, never()).getInactiveNodesSortedByCreateDate();
+        verify(service, never()).getInactiveNodesSortedByCreateDate(any());
     }
 }

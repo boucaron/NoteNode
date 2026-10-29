@@ -1,11 +1,13 @@
 package com.notenode.backend.controller;
 
-import java.util.List;
 import java.util.UUID;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -14,6 +16,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import com.notenode.backend.model.NoteNodeHistory;
 import com.notenode.backend.service.NoteNodeHistoryService;
+import com.notenode.backend.web.Paging;
 
 /**
  * The folder-history read address (Piece B, opened 2026-10-25 by the user's word: "let's do the folder-history read
@@ -44,9 +47,10 @@ import com.notenode.backend.service.NoteNodeHistoryService;
  * its two neighbours, and the twin's 500 is left standing and NAMED in docs/P5-PLAN.md instead of being silently
  * carried forward or silently fixed here - a fix of an existing address is its own change, on the user's word.
  *
- * WHAT AN UNKNOWN FOLDER ANSWERS: an empty list, 200. The database has rows for some folders and none for others, and a
- * folder with no history row is a folder nobody has changed since the triggers existed - that is a fact about the data,
- * not a failure of the request.
+ * WHAT AN UNKNOWN FOLDER ANSWERS: an empty page, 200 - `content` empty, `totalElements` 0, since P5.10 (2026-10-29);
+ * before that piece it was an empty list, `[]`, and both say the same thing. The database has rows for some folders and
+ * none for others, and a folder with no history row is a folder nobody has changed since the triggers existed - that is
+ * a fact about the data, not a failure of the request.
  */
 @RestController
 public class NoteNodeHistoryController {
@@ -56,10 +60,19 @@ public class NoteNodeHistoryController {
     @Autowired
     private NoteNodeHistoryService noteNodeHistoryService;
 
+    /**
+     * P5.10 (2026-10-29, docs/P5-PLAN.md section 6 row 3): the read is paged. `page` counts from 0, the default size is
+     * 50, the cap is the configuration number in `application.yaml`, and `sort` is refused for the reason written in
+     * {@link Paging#orderedByTheQuery}. A request for a page past the last one is answered the way Spring Data answers
+     * it: 200, an empty `content`, and the totals saying how many rows really exist.
+     */
     @GetMapping("/notenodesHistory/{nodeId}")
-    public List<NoteNodeHistory> getNoteNodeHistory(@PathVariable String nodeId) {
+    public Page<NoteNodeHistory> getNoteNodeHistory(@PathVariable String nodeId,
+            @PageableDefault(size = 50) Pageable pageable) {
+        // Read BEFORE the identifier is parsed, so a refusal about a page can never be reported as "Invalid UUID format".
+        final Pageable ordered = Paging.orderedByTheQuery(pageable);
         try {
-            return noteNodeHistoryService.getNoteNodeHistory(UUID.fromString(nodeId));
+            return noteNodeHistoryService.getNoteNodeHistory(UUID.fromString(nodeId), ordered);
         } catch (IllegalArgumentException notAnIdentifier) {
             LOGGER.error("Invalid UUID format: {}", nodeId);
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid UUID format: " + nodeId, notAnIdentifier);

@@ -2,8 +2,9 @@ package com.notenode.backend.service;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 
-import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -50,8 +51,18 @@ public class NoteNodeService {
         return noteNodeRepository.save(noteNode);
     }
 
-    public List<NoteNode> getAllActiveNodesSortedByCreateDate() {
-        return noteNodeRepository.findAllActiveNodesSortedByCreateDate();
+    /**
+     * P5.10 (2026-10-29, docs/P5-PLAN.md section 6 row 3): a PAGE of the reachable folders, newest first, with the total
+     * beside them. The page is what the repository's walk produces - this class adds no filter and no ordering, as before.
+     *
+     * THE ONE CONSUMER THAT ASKS FOR EVERY PAGE, named here because it is the reason this address is paged in the shape
+     * it is: the sidebar tree builds a parent-and-child structure, and it can only do that from every reachable folder at
+     * once. The browser therefore walks this address page by page until a page tells it there is no next one. That is a
+     * property of the tree, not of this read: the read still answers one page at a time, and a caller that wants the whole
+     * tree asks for it in pages of the cap.
+     */
+    public Page<NoteNode> getAllActiveNodesSortedByCreateDate(Pageable pageable) {
+        return noteNodeRepository.findAllActiveNodesSortedByCreateDate(pageable);
     }
 
     /**
@@ -63,8 +74,8 @@ public class NoteNodeService {
      * and stay where they are. So this list names the marked folders only, and it does not try to list what each one
      * hides.
      */
-    public List<NoteNode> getInactiveNodesSortedByCreateDate() {
-        return noteNodeRepository.findInactiveNodesSortedByCreateDate();
+    public Page<NoteNode> getInactiveNodesSortedByCreateDate(Pageable pageable) {
+        return noteNodeRepository.findInactiveNodesSortedByCreateDate(pageable);
     }
 
 

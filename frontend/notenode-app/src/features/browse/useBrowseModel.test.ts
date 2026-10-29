@@ -271,13 +271,16 @@ describe('noteColumns (the notes table the two layouts render)', () => {
     expect(count(browseSource, "name: 'createDate',")).toBe(0);
   });
 
-  it('the one column, as data: name, label, align literal, sortable, and field reading the row title', () => {
+  it('the one column, as data: name, label, align literal, NO sortable key, and field reading the row title', () => {
     const column = model.noteColumns.value[0]!;
 
     expect(column.name).toBe('title');
     expect(column.label).toBe('Title');
     expect(column.align).toBe('left');
-    expect(column.sortable).toBe(true);
+    // RE-POINTED 2026-10-29 (P5.10): `sortable: true` left this column when the notes table began asking the backend
+    // for one page at a time - with `:rows-number` set Quasar neither slices nor sorts what it is handed, and
+    // `backend/.../web/Paging.java` drops a caller's sort, so an arrow would change nothing on the way to the database.
+    expect(column.sortable).toBeUndefined();
     expect(typeof column.field).toBe('function');
     expect((column.field as (row: Note) => string)(noteRow())).toBe('Title of n-1');
   });

@@ -2,11 +2,13 @@ package com.notenode.backend.controller;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 
-import java.util.List;
 import java.util.UUID;
 
 
@@ -17,6 +19,7 @@ import com.notenode.backend.exception.RootNodeUndeletableException;
 import com.notenode.backend.model.NoteNode;
 import com.notenode.backend.service.NoteNodeService;
 import com.notenode.backend.service.RestoreOutcome;
+import com.notenode.backend.web.Paging;
 
 import jakarta.validation.Valid;
 
@@ -60,16 +63,25 @@ public class NoteNodeController {
         return noteNode;
     }
 
+    /**
+     * P5.10 (2026-10-29, docs/P5-PLAN.md section 6 row 3): this list is paged - `page` from 0, default size 50, the cap
+     * from `application.yaml`, `sort` refused for the reason written in {@link Paging#orderedByTheQuery}. The rows are the
+     * same rows this address has always answered, in the same order; what changed is that they arrive a page at a time
+     * and the answer now says how many there are. The browser half that builds the tree asks for this address page by
+     * page until it is told there is no next page, so the sidebar still shows the whole folder tree - see
+     * NoteNodeService#getAllActiveNodesSortedByCreateDate.
+     */
     @GetMapping("/active")
-    public List<NoteNode> getActiveNoteNodes() {
-        return noteNodeService.getAllActiveNodesSortedByCreateDate();
+    public Page<NoteNode> getActiveNoteNodes(@PageableDefault(size = 50) Pageable pageable) {
+        return noteNodeService.getAllActiveNodesSortedByCreateDate(Paging.orderedByTheQuery(pageable));
     }
 
     /**
      * NEW 2026-10-26, THE TRASH LIST OF FOLDERS (`GET /notenodes/inactive`), the twin of `/notenodes/active` for the
      * folders the marking delete took out of the tree (docs/P5-PLAN.md item 21, ruling (c)1, the user's word).
      *
-     * ITS ANSWERS: 200 with a list of whole `NoteNode` rows, newest first, `[]` when nothing is marked. Re-measured
+     * ITS ANSWERS: 200 with a list of whole `NoteNode` rows, newest first, `[]` when nothing is marked - an empty PAGE
+     * with `totalElements` 0 since P5.10 (2026-10-29), see the block below this one. Re-measured
      * 2026-10-27 read-only, because the 2026-10-26 sentence below this line had gone stale on the live data: this
      * database holds 7 folders, 1 of them marked (`deletedchild`), so today's honest answer is a ONE-row list. Every
      * row on this list carries `active = false`, because a folder that is active is in the active list and in the tree.
@@ -80,10 +92,16 @@ public class NoteNodeController {
      * answered here and not on the note trash list either, since 2026-10-27 (ask 5 answer (b): the note twin of this
      * pair answers marked rows only, which is what the browser already kept from it).
      */
+    /**
+     * P5.10 (2026-10-29): paged the same way its twin `/notenodes/active` is paged - `page` from 0, default size 50, the
+     * cap from `application.yaml`, `sort` refused for the reason written in {@link Paging#orderedByTheQuery}. It answers
+     * 200 with one PAGE of whole `NoteNode` rows, newest first, the totals beside them, and an empty `content` when
+     * nothing is marked.
+     */
     @GetMapping("/inactive")
-    public List<NoteNode> getInactiveNoteNodes() {
+    public Page<NoteNode> getInactiveNoteNodes(@PageableDefault(size = 50) Pageable pageable) {
         LOGGER.debug("getInactiveNoteNodes called");
-        return noteNodeService.getInactiveNodesSortedByCreateDate();
+        return noteNodeService.getInactiveNodesSortedByCreateDate(Paging.orderedByTheQuery(pageable));
     }
 
 

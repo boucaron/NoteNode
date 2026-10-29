@@ -2,6 +2,7 @@ package com.notenode.backend.controller;
 
 import static org.hamcrest.Matchers.nullValue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -66,6 +67,9 @@ class NoteNodeHistoryControllerTest {
         ReflectionTestUtils.setField(controller, "noteNodeHistoryService", service);
         return MockMvcBuilders.standaloneSetup(controller)
                 .setControllerAdvice(new ApiProblemAdvice())
+                // P5.10: the `page` / `size` resolver must be put in by hand in a standalone harness - see
+                // com.notenode.backend.HarnessPageable.
+                .setCustomArgumentResolvers(com.notenode.backend.HarnessPageable.resolver())
                 .build();
     }
 
@@ -104,53 +108,63 @@ class NoteNodeHistoryControllerTest {
         // replaced it and the newest row naming nothing. The identifiers and the dates are this test's own; the SHAPE and
         // the LINK DIRECTION are the live reading, taken with psql over the same table on the same day.
         NoteNodeHistoryService service = mock(NoteNodeHistoryService.class);
-        when(service.getNoteNodeHistory(FOLDER)).thenReturn(List.of(
-                row(HISTORY_ROW_TWO, FOLDER, ROOT, "Folder renamed by the marking delete", "DELETE", null, true,
-                        LocalDateTime.of(2026, 10, 25, 16, 40, 8, 446463000)),
-                row(HISTORY_ROW_ONE, FOLDER, ROOT, "Folder after a rename", "UPDATE", HISTORY_ROW_TWO, true,
-                        LocalDateTime.of(2026, 10, 25, 16, 39, 49, 130526000)),
-                row(UUID.fromString("aaaaaa03-0000-0000-0000-000000000000"), FOLDER, ROOT, "Folder at creation",
-                        "INSERT", HISTORY_ROW_ONE, true,
-                        LocalDateTime.of(2026, 10, 25, 16, 39, 49, 34872000))));
+        when(service.getNoteNodeHistory(eq(FOLDER), any())).thenReturn(new org.springframework.data.domain.PageImpl<>(
+                List.of(
+                        row(HISTORY_ROW_TWO, FOLDER, ROOT, "Folder renamed by the marking delete", "DELETE", null, true,
+                                LocalDateTime.of(2026, 10, 25, 16, 40, 8, 446463000)),
+                        row(HISTORY_ROW_ONE, FOLDER, ROOT, "Folder after a rename", "UPDATE", HISTORY_ROW_TWO, true,
+                                LocalDateTime.of(2026, 10, 25, 16, 39, 49, 130526000)),
+                        row(UUID.fromString("aaaaaa03-0000-0000-0000-000000000000"), FOLDER, ROOT, "Folder at creation",
+                                "INSERT", HISTORY_ROW_ONE, true,
+                                LocalDateTime.of(2026, 10, 25, 16, 39, 49, 34872000))),
+                org.springframework.data.domain.PageRequest.of(0, 50), 3));
 
         mvcWith(service).perform(get(ADDRESS + FOLDER))
                 .andDo((MvcResult result) -> measureFolderHistory("one folder, three states", result))
                 .andExpect(status().isOk())
                 .andExpect(content().contentTypeCompatibleWith("application/json"))
-                .andExpect(jsonPath("$[0].id").value(HISTORY_ROW_TWO.toString()))
-                .andExpect(jsonPath("$[0].notenodeId").value(FOLDER.toString()))
-                .andExpect(jsonPath("$[0].name").value("Folder renamed by the marking delete"))
-                .andExpect(jsonPath("$[0].parentId").value(ROOT.toString()))
-                .andExpect(jsonPath("$[0].createDate").value("2026-10-25T16:40:08.446463"))
-                .andExpect(jsonPath("$[0].active").value(true))
-                .andExpect(jsonPath("$[0].operation").value("DELETE"))
+                .andExpect(jsonPath("$.content[0].id").value(HISTORY_ROW_TWO.toString()))
+                .andExpect(jsonPath("$.content[0].notenodeId").value(FOLDER.toString()))
+                .andExpect(jsonPath("$.content[0].name").value("Folder renamed by the marking delete"))
+                .andExpect(jsonPath("$.content[0].parentId").value(ROOT.toString()))
+                .andExpect(jsonPath("$.content[0].createDate").value("2026-10-25T16:40:08.446463"))
+                .andExpect(jsonPath("$.content[0].active").value(true))
+                .andExpect(jsonPath("$.content[0].operation").value("DELETE"))
                 // MEASURED, not assumed: it is the NEWEST row whose link is empty, because a link names the state that
                 // replaced the row it is written on. An empty link is written as null - not a guess, not a refusal.
-                .andExpect(jsonPath("$[0].versionId").value(nullValue()))
+                .andExpect(jsonPath("$.content[0].versionId").value(nullValue()))
                 // ...and every older row names the row that replaced it, which is what makes the rows a chain.
-                .andExpect(jsonPath("$[1].versionId").value(HISTORY_ROW_TWO.toString()))
-                .andExpect(jsonPath("$[1].operation").value("UPDATE"))
-                .andExpect(jsonPath("$[2].versionId").value(HISTORY_ROW_ONE.toString()))
-                .andExpect(jsonPath("$[2].operation").value("INSERT"));
+                .andExpect(jsonPath("$.content[1].versionId").value(HISTORY_ROW_TWO.toString()))
+                .andExpect(jsonPath("$.content[1].operation").value("UPDATE"))
+                .andExpect(jsonPath("$.content[2].versionId").value(HISTORY_ROW_ONE.toString()))
+                .andExpect(jsonPath("$.content[2].operation").value("INSERT"))
+                // P5.10 (2026-10-29): the three states above are one PAGE of them, and the body says how many exist.
+                .andExpect(jsonPath("$.totalElements").value(3))
+                .andExpect(jsonPath("$.number").value(0));
 
-        verify(service).getNoteNodeHistory(FOLDER);
+        verify(service).getNoteNodeHistory(eq(FOLDER), any());
     }
 
     /**
-     * A FOLDER THE DATABASE KNOWS NOTHING ABOUT: 200 with an empty list. The note twin does exactly this and the saved
-     * shape pair records it - {@code GET /notesHistory/00000000-0000-0000-0000-000000000000} answers 200, 2 bytes,
-     * {@code []}. "Nothing written yet" is an answer.
+     * A FOLDER THE DATABASE KNOWS NOTHING ABOUT: 200 with an empty page - `content` with nothing in it and
+     * `totalElements` 0. P5.10 (2026-10-29) re-pointed this from the empty list `[]`, 2 bytes, it answered until then;
+     * the fact about the data is the one the saved shape pair records for
+     * {@code GET /notesHistory/00000000-0000-0000-0000-000000000000}, said in a body that carries the totals too.
+     * "Nothing written yet" is still an answer.
      */
     @Test
-    void aFolderWithNoHistoryRowIsAnsweredAnEmptyListAndNotAFailure() throws Exception {
+    void aFolderWithNoHistoryRowIsAnsweredAnEmptyPageAndNotAFailure() throws Exception {
         NoteNodeHistoryService service = mock(NoteNodeHistoryService.class);
-        when(service.getNoteNodeHistory(any(UUID.class))).thenReturn(List.of());
+        when(service.getNoteNodeHistory(any(UUID.class), any())).thenReturn(
+                new org.springframework.data.domain.PageImpl<>(List.of(),
+                        org.springframework.data.domain.PageRequest.of(0, 50), 0));
 
         mvcWith(service).perform(get(ADDRESS + ROOT))
                 .andDo((MvcResult result) -> measureFolderHistory("no rows", result))
                 .andExpect(status().isOk())
                 .andExpect(content().contentTypeCompatibleWith("application/json"))
-                .andExpect(content().string("[]"));
+                .andExpect(jsonPath("$.content.length()").value(0))
+                .andExpect(jsonPath("$.totalElements").value(0));
     }
 
     /**
@@ -179,7 +193,7 @@ class NoteNodeHistoryControllerTest {
                 .andExpect(jsonPath("$.type").doesNotExist());
 
         // Nothing is asked of the data when the identifier cannot be one: the refusal happens before the read.
-        verify(service, never()).getNoteNodeHistory(any(UUID.class));
+        verify(service, never()).getNoteNodeHistory(any(UUID.class), any());
     }
 
     /**
@@ -191,12 +205,11 @@ class NoteNodeHistoryControllerTest {
     @Test
     void theAddressAnswersNoVerbThatChangesData() throws Exception {
         NoteNodeHistoryService service = mock(NoteNodeHistoryService.class);
-        when(service.getNoteNodeHistory(any(UUID.class))).thenReturn(List.of());
 
         mvcWith(service).perform(post(ADDRESS + FOLDER))
                 .andDo((MvcResult result) -> measureFolderHistory("post to the read address", result))
                 .andExpect(status().isMethodNotAllowed());
 
-        verify(service, never()).getNoteNodeHistory(any(UUID.class));
+        verify(service, never()).getNoteNodeHistory(any(UUID.class), any());
     }
 }

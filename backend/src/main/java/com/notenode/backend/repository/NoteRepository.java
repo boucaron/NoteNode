@@ -1,7 +1,6 @@
 package com.notenode.backend.repository;
 
 
-import java.util.List;
 import java.util.UUID;
 
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -9,6 +8,8 @@ import org.springframework.stereotype.Repository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 
 import com.notenode.backend.model.Note;
 
@@ -24,11 +25,30 @@ public interface NoteRepository extends JpaRepository<Note, UUID> {
      * before the filter went in: every note and every folder in this database is active, so the filter changes no
      * answer that exists today - it changes only answers that a delete would otherwise have created.
      */
-    @Query("SELECT n FROM Note n WHERE n.active = true ORDER BY n.parentNotenodeId")
-    List<Note> findAllSortedByParentNotenodeId();
+    /**
+     * P5.10 (2026-10-29, P5-PLAN section 6 row 3): this read is paged, so it answers a page and not a whole list, and it
+     * carries a second ORDER BY key. Both are needed and neither is decoration.
+     *
+     * THE SECOND ORDER BY KEY. Paging means the database is asked for rows 0-49 once and rows 50-99 next time. An ORDER BY
+     * that is not a total order - here, parent id alone - leaves the database free to answer rows of one parent in any
+     * order it likes from one request to the next, so a note can appear on both pages or on neither. The row identifier
+     * makes the order total, which is the same tie-break the folder-history read already uses and names arbitrary.
+     *
+     * THE countQuery. A paged read needs two statements: the page of rows, and the number of rows behind it. Left to
+     * itself the framework rewrites the first into the second, and an explicit count over the same filter is what this
+     * file would rather be read for - the total is then a sentence about the data, not a side effect of a rewrite.
+     */
+    @Query(value = "SELECT n FROM Note n WHERE n.active = true ORDER BY n.parentNotenodeId, n.id",
+            countQuery = "SELECT count(n) FROM Note n WHERE n.active = true")
+    Page<Note> findAllSortedByParentNotenodeId(Pageable pageable);
 
-    @Query("SELECT n FROM Note n WHERE n.parentNotenodeId = :parentNoteNode and n.active = true ORDER BY n.createDate DESC")
-    List<Note> findAllByParentNoteNodeId(@Param("parentNoteNode") UUID parentNoteNode);
+    /**
+     * P5.10: paged, for the reason written above, and this is the list the notes panel of the browser reads.
+     */
+    @Query(value = "SELECT n FROM Note n WHERE n.parentNotenodeId = :parentNoteNode and n.active = true "
+            + "ORDER BY n.createDate DESC, n.id",
+            countQuery = "SELECT count(n) FROM Note n WHERE n.parentNotenodeId = :parentNoteNode and n.active = true")
+    Page<Note> findAllByParentNoteNodeId(@Param("parentNoteNode") UUID parentNoteNode, Pageable pageable);
 
     /**
      * NEW 2026-10-26, THE TRASH LIST OF NOTES (docs/P5-PLAN.md item 21, ruling (c)1); READ 2026-10-27 to answer ONE
@@ -57,8 +77,13 @@ public interface NoteRepository extends JpaRepository<Note, UUID> {
      * history row is written by this change, and a note with no folder of its own is still not included here (measured
      * 2026-10-26: zero notes are parentless today).
      */
-    @Query("SELECT n FROM Note n WHERE n.active = FALSE ORDER BY n.createDate DESC")
-    List<Note> findTrashNotes();
+    /**
+     * P5.10: paged, with the identifier tie-break and the explicit count described on
+     * {@link #findAllSortedByParentNotenodeId} above.
+     */
+    @Query(value = "SELECT n FROM Note n WHERE n.active = FALSE ORDER BY n.createDate DESC, n.id",
+            countQuery = "SELECT count(n) FROM Note n WHERE n.active = FALSE")
+    Page<Note> findTrashNotes(Pageable pageable);
 
 
     @Modifying   
@@ -86,6 +111,8 @@ public interface NoteRepository extends JpaRepository<Note, UUID> {
      * THE TWO THINGS THAT CAME WITH IT, both named rather than slipped in.
      *  1. ORDER BY relevance. `ts_rank` puts the row that matches hardest first, then the newest first for a tie.
      *     Before this there was NO ORDER BY at all, so the answer came back in whatever order the scan produced.
+     *     P5.10 (2026-10-29) added a third key, `n.id`: a paged read asks for rows 0-49 and then 50-99, and an order
+     *     that is not total lets the database put the same row on both pages or on neither.
      *  2. A SNIPPET. `ts_headline` returns a short window of `title || ' ' || content` around the match with the matched
      *     words wrapped in `<b>` / `</b>`. The window is data for the caller to PRINT, never to inject: the frontend
      *     splits on those two markers and renders plain text, so a note whose own content contains markup cannot put
@@ -96,9 +123,13 @@ public interface NoteRepository extends JpaRepository<Note, UUID> {
      * `content`, `parent_notenode_id`, `create_date`, `active`, then the snippet - in that order, and
      * `NoteService.searchNotes` is the one place that reads those seven slots and hands them to
      * `com.notenode.backend.dto.NoteSearchResult`. The first six are the six keys this address has answered since
-     * before P1; the seventh is new. Nothing about the six changed, so the saved shape pair for
-     * `/notes/search?query=documentation` (2 bytes, `[]`, the answer today because NO note in this database contains
-     * that word - the match of that name is a FOLDER, and folders are not searched) does not move.
+     * before P1; the seventh is new. Nothing about the six changed.
+     *
+     * RE-POINTED AT P5.10 (2026-10-29), because P5-PLAN section 3 says a written reading that a measurement disproves is
+     * corrected as you go. The sentence that used to sit at the end of the paragraph above claimed the saved shape pair
+     * for `/notes/search?query=documentation` - 2 bytes, `[]` - does not move. It moved: this read is paged, so the body
+     * is a page object whose `content` is `[]` and whose `totalElements` is 0, and the pair the next comparison starts
+     * from is the one that piece took.
      *
      * WHAT `lang` MEANS HERE. It is a column, not a constant: every row of this database carries `english`, and the
      * same configuration is what the `notes_search_update` trigger used to build `search_vector`. A row whose `lang`
@@ -109,8 +140,10 @@ public interface NoteRepository extends JpaRepository<Note, UUID> {
             + "'StartSel=<b>,StopSel=</b>,MaxWords=25,MinWords=3,MaxFragments=1') "
             + "FROM note n "
             + "WHERE n.search_vector @@ websearch_to_tsquery(n.lang, :query) AND n.active = TRUE "
-            + "ORDER BY ts_rank(n.search_vector, websearch_to_tsquery(n.lang, :query)) DESC, n.create_date DESC",
+            + "ORDER BY ts_rank(n.search_vector, websearch_to_tsquery(n.lang, :query)) DESC, n.create_date DESC, n.id",
+            countQuery = "SELECT count(*) FROM note n "
+            + "WHERE n.search_vector @@ websearch_to_tsquery(n.lang, :query) AND n.active = TRUE",
             nativeQuery = true)
-    List<Object[]> searchNote(@Param("query") String query);
+    Page<Object[]> searchNote(@Param("query") String query, Pageable pageable);
 
 }

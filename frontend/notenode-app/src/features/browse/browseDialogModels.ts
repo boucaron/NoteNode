@@ -105,6 +105,12 @@ export interface BrowseNodeDialogModel {
  * Seven are `src/features/attachments/useAttachments.ts`'s, `showAttachmentDialog` excepted for the same reason as
  * the node `handle*` names: the view uses it as a dep thunk and this component never opens the dialog itself.
  *
+ * **P5.10 (2026-10-29) added three more, and 15 became 18.** The attachment table is paginated by the server now, so
+ * its renderer needs the count of the whole list (`attachmentsTotal`), the page Quasar is shown
+ * (`attachmentsPagination`) and one route for the page the table asks for (`onAttachmentPagination`). All three are
+ * `useAttachments.ts`'s own names - two of them refs the shared `../table/useServerPage.ts` declares - and this file
+ * is where they cross, because `AttachmentDialog.vue` is a renderer that owns no state and no request.
+ *
  * **THE FIFTEENTH MEMBER, ADDED 2026-10-25 by the folder-history piece (Piece B).** `historyTarget` is
  * `useHistory.ts`'s own ref - the one name that says whether this dialog was opened for a note row or for a folder -
  * and it is a member here because it is a binding the dialog's markup reads (`:historyTarget="model.historyTarget"`)
@@ -136,6 +142,10 @@ export interface BrowseOtherDialogModel {
   onRowAttachmentClick: (evt: Event, row: NoteAttachment, index: number) => void;
   insertDialogAttachment: (attachments: NoteAttachment[]) => void;
   closeDialogAttachment: () => void;
+  // P5.10: the three names the attachment table's server-driven pager is drawn from.
+  attachmentsTotal: Ref<number>;
+  attachmentsPagination: ComputedRef<{ page: number; rowsPerPage: number }>;
+  onAttachmentPagination: (payload: { page?: number }) => void | Promise<void>;
 }
 
 /* The three `reactive` views the view builds and hands, exactly as `2c` hands `ReactiveBrowseModel`: the member

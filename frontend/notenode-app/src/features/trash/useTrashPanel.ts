@@ -1,11 +1,13 @@
 import { NodeService } from '../../api/endpoints/nodeService';
 import { NoteService } from '../../api/endpoints/noteService';
+import { collectAllPages, MAX_PAGE_SIZE, TABLE_PAGE_SIZE } from '../../api/paging';
 import { useTrashStore } from '../../stores/trashStore';
 import { useTreeStore } from '../../stores/treeStore';
 import type { useNotesStore } from '../../stores/notesStore';
 import type { Note } from '../../models/Note';
 import type { NoteNode } from '../../models/NoteNode';
 import { folderRowIsDeleted, noteRowIsDeleted } from './deletedSelection';
+import { joinNotesPage, type NotesWindow } from './notesWindow';
 
 /**
  * THE READING AND THE RESTORING HALF OF THE TRASH, re-hosted 2026-10-26 on your word ("I want to make a drastic
@@ -75,42 +77,57 @@ function readRefusalDetail(error: unknown): string {
   return typeof detail === 'string' ? detail : '';
 }
 
+/** A `NotesWindow` handed to `notesStore.applyLoadedNotes` in the order that action wants them (rows, total, page).
+ *  A three-dot call rather than three names repeated in the two reloads below, so the two reads cannot drift. */
+function toStoreArgs(window: NotesWindow): [Note[], number, number] {
+  return [window.rows, window.total, window.pageNumber];
+}
+
 export function useTrashPanel(deps: TrashPanelDeps) {
   const { notesStore, showNetworkError } = deps;
   const treeStore = useTreeStore();
   const trash = useTrashStore();
 
-  /** THE TREE'S RECORDS: BOTH walks, every time (your word 2026-10-27: "you retrieve all and you just show or hide") -
-   *  `GET /notenodes/active`, which the sidebar has always been built out of, and `GET /notenodes/inactive`. The tick
-   *  decides what is SHOWN, and it decides BEFORE the records reach the store: a hidden soft deleted folder is absent
-   *  from the ONE tree model rather than merely un-rendered - which keeps it out of the Move-note dialog that renders
-   *  that same array (D-1). `buildTree` needs no change: a record with a missing parent becomes a root. */
+  /** THE TREE'S RECORDS: BOTH walks, every time, EVERY PAGE of both (your word 2026-10-27: "you retrieve all and you
+   *  just show or hide"; P5.10 adds "and every page of both"). `GET /notenodes/active` and `GET /notenodes/inactive`
+   *  answer pages now, so each walk is read page by page with `collectAllPages` until the answer says it has ended -
+   *  the sidebar tree is ONE model built from every folder (`src/stores/treeStore.ts`) and cannot be drawn a page of
+   *  folders at a time. The tick decides what is SHOWN, and it decides BEFORE the records reach the store: a hidden soft
+   *  deleted folder is absent from the ONE tree model rather than merely un-rendered - which keeps it out of the
+   *  Move-note dialog that renders that same array (D-1). `buildTree` needs no change: it still takes an array, and
+   *  `collectAllPages` is what hands it one. */
   const folderRecords = async (): Promise<NoteNode[]> => {
-    const active = await NodeService.listActiveNodes();
-    const deleted = await NodeService.listTrashNodes();
+    const active = await collectAllPages((pageNumber) => NodeService.listActiveNodes(pageNumber, MAX_PAGE_SIZE));
+    const deleted = await collectAllPages((pageNumber) => NodeService.listTrashNodes(pageNumber, MAX_PAGE_SIZE));
 
     return trash.showDeletedFolders ? [...active, ...deleted] : active;
   };
 
-  /** THE NOTES TABLE'S ROWS: the node's own live rows as the tree/notes join has always answered them, plus - only
-   *  while the notes tick is on - that SAME node's soft deleted rows (your word 2026-10-27: "you retrieve all and you
-   *  just show or hide", and the row's own flag decides, not the folder above it). Narrowing that whole-application
-   *  answer to this node is ONE test, on `parentNotenodeId`: ASK 19 (2026-10-28, your word) took the flag term out of
-   *  the filter, because the query behind `GET /notes/inactive` reads `WHERE n.active = FALSE` since 2026-10-27 and a
-   *  whole row is therefore a row this address cannot answer - nothing was left for a second term to throw away. The
-   *  two halves still cannot overlap: `getNotesByParent` answers active rows, this half inactive ones. The cost of
-   *  scoping per node, said plainly: a soft deleted note whose folder is out of the tree is reachable from no
-   *  selection, while the tree shows every soft deleted folder. */
-  const noteRows = async (key: string | null): Promise<Note[]> => {
+  /** THE NOTES TABLE'S ROWS: ONE PAGE of the selected folder's live rows, plus - only while the notes tick is on -
+   *  that SAME folder's deleted rows, in one continuous list (`joinNotesPage` says the arithmetic and the ruling it
+   *  implements). `pageNumber` is the page the table is on and the answer is a `NotesWindow`: the rows of that page and
+   *  the size of the whole list, which is what the table's pager is drawn from.
+   *
+   *  Narrowing the whole-application trash answer to this folder is ONE test, on `parentNotenodeId`: ASK 19 (2026-10-28,
+   *  your word) took the flag term out of the filter, because the query behind `GET /notes/inactive` reads
+   *  `WHERE n.active = FALSE` since 2026-10-27 and a whole row is therefore a row this address cannot answer. The two
+   *  halves still cannot overlap: `getNotesByParent` answers active rows, this half inactive ones. THE COST P5.10
+   *  ADDED, named rather than smoothed: to know how many deleted rows this folder has, the trash answer is read to its
+   *  end - that address answers for the whole application and nothing about a row names its folder until the rows are
+   *  read. The cost of scoping per node, unchanged from before: a soft deleted note whose folder is out of the tree is
+   *  reachable from no selection, while the tree shows every soft deleted folder. */
+  const noteRows = async (key: string | null, pageNumber = 0): Promise<NotesWindow> => {
     if (key === null) {
-      return [];
+      return { rows: [], total: 0, pageNumber };
     }
 
-    const own = await NoteService.getNotesByParent(key);
-    const trashRows = await NoteService.listTrashNotes();
+    const live = await NoteService.getNotesByParent(key, pageNumber, TABLE_PAGE_SIZE);
+    const trashRows = await collectAllPages((trashPage) => NoteService.listTrashNotes(trashPage, MAX_PAGE_SIZE));
     const marked = trashRows.filter((row) => row.parentNotenodeId === key);
 
-    return trash.showDeletedNotes ? [...own, ...marked] : own;
+    return trash.showDeletedNotes
+      ? joinNotesPage(live, marked, pageNumber, TABLE_PAGE_SIZE)
+      : { rows: live.content, total: live.totalElements, pageNumber };
   };
 
   /** Is this tree key a folder the delete marked? Read off the row the backend answered (`AppTreeNode.data`): a marked
@@ -186,7 +203,7 @@ export function useTrashPanel(deps: TrashPanelDeps) {
     try {
       treeStore.loadTree(await folderRecords());
 
-      notesStore.applyLoadedNotes(await noteRows(key));
+      notesStore.applyLoadedNotes(...toStoreArgs(await noteRows(key, notesStore.pageNumber)));
     } catch (error) {
       console.error('Error re-reading after restoring a folder:', error);
 
@@ -202,7 +219,7 @@ export function useTrashPanel(deps: TrashPanelDeps) {
     }
 
     try {
-      notesStore.applyLoadedNotes(await noteRows(treeStore.selectedKey));
+      notesStore.applyLoadedNotes(...toStoreArgs(await noteRows(treeStore.selectedKey, notesStore.pageNumber)));
     } catch (error) {
       console.error('Error re-reading after restoring a note:', error);
 

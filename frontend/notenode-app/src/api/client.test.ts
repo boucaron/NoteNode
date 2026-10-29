@@ -356,19 +356,23 @@ describe('the client-side request paths are byte-identical to the pre-client one
     await apiClient.get('/check-auth');
 
     expect(recorded.map((entry) => entry.uri)).toEqual([
-      '/api/attachments/list',
+      // P5.10 (2026-10-29): six of these fourteen addresses are paged now, and a page request says which page and how
+      // big it is. The paths themselves are unchanged - what moved is the query the client composes for them - so this
+      // inventory still answers the question it was written for (which URI does axios build out of `baseURL` + the
+      // module's prefix-free path) with the paging numbers read off each service's own defaults.
+      '/api/attachments/list?page=0&size=50',
       '/api/notenodes',
       '/api/notenodes/n1/rename',
       '/api/notenodes/n1',
-      '/api/notenodes/active',
-      '/api/notes/parent/parent-1',
+      '/api/notenodes/active?page=0&size=200',
+      '/api/notes/parent/parent-1?page=0&size=50',
       '/api/notes/note-1',
       '/api/notes',
       '/api/notes/note-1/rename',
       '/api/notes/note-1/move/parent-1',
-      '/api/notes/search?query=documentation',
-      '/api/notesHistory/note-1',
-      '/api/notenodesHistory/n1',
+      '/api/notes/search?query=documentation&page=0&size=50',
+      '/api/notesHistory/note-1?page=0&size=50',
+      '/api/notenodesHistory/n1?page=0&size=50',
       '/api/check-auth',
     ]);
 
@@ -524,7 +528,9 @@ describe('every request P4 moved is proven moved - and src/api/** is now the onl
     // The request travelled to the service that already owns every other note request. RE-POINTED at P4.9 Stage 8
     // (cluster 6): the panel reads the selection into `const row` first, so the argument is `row.id` - the claim
     // (the call is `NoteService.notesHistory(...)`, no axios, no client import) is the same one this made before.
-    expect(historyPanelSource).toContain('NoteService.notesHistory(row.id)');
+    // RE-POINTED AGAIN at P5.10 (2026-10-29): the call grew its page and size, which is what a paged answer costs a
+    // call site; the claim (one call, on the service, no axios, no client import) is unchanged.
+    expect(historyPanelSource).toContain('NoteService.notesHistory(row.id, pageNumber, TABLE_PAGE_SIZE)');
     expect(historyPanelSource).not.toContain(axiosFrom);
     expect(historyPanelSource).not.toContain('../api/client');
     // `src/api/endpoints/noteService.ts` is where the path now lives - prefix-free, because the client joins
@@ -617,7 +623,17 @@ describe('every request P4 moved is proven moved - and src/api/** is now the onl
        neither negative pattern below moved and the `dialogTextLiteralFiles` below are unchanged. Re-taken out-of-band
        the same way every re-point above did it, `find src -name '*.ts' -o -name '*.vue'` through the same two
        exclusions, on 2026-10-29: 88. */
-    expect(paths).toHaveLength(88);
+    /* RE-POINTED 2026-10-29, P5.10 (docs/P5-PLAN.md section 6 row 3, the paging piece): 88 -> 91, three files, and
+       none of them issues a request. `src/models/Page.ts` is the shape every paged list answer carries (the eleven
+       keys, read off the running backend the same day), `src/features/table/useServerPage.ts` is the page state the
+       three server-driven tables share, and `src/features/trash/notesWindow.ts` is the arithmetic that cuts one page
+       out of the notes table's two answers. A fourth file of this piece - `src/api/paging.ts`, the three sizes and the
+       page loop - is NOT counted here at all: this sweep excludes `src/api/**` by design, which is the first
+       exclusion two lines above pins. No `axios`, no client import, no request, no `/api` literal, no store in any of
+       the three - so neither negative pattern below moved and the `dialogTextLiteralFiles` below are unchanged.
+       Re-taken out-of-band the same way every re-point above did it, `find src -name '*.ts' -o -name '*.vue'` through
+       the same two exclusions, on 2026-10-29: 91. */
+    expect(paths).toHaveLength(91);
     expect(paths.length).toBeGreaterThanOrEqual(24);
     // ...both spellings the gate must reach are reached (`?raw` on a `.vue` and on a `.ts`), and every folder the
     // phase wrote into is present, so a folder that MOVES cannot hide from the glob either.

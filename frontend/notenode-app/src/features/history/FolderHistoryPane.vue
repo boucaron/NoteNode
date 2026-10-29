@@ -12,11 +12,16 @@
         :selected="selectedFolderHistoryEntry"
         @update:selected="onFolderHistorySelected"
         @row-click="onRowFolderHistorySelect"
+        :rows-number="folderHistoryTotal"
+        :pagination="folderHistoryPagination"
+        :rows-per-page-options="[folderHistoryPagination.rowsPerPage]"
+        @update:pagination="onFolderHistoryPagination"
       >
         <template v-slot:body-cell-active="props">
           <!-- THE FLAG, SAYING A WORD INSTEAD OF `true` / `false` (ask 23 and ask 24, 2026-10-28): the helper this
                panel's own state file exports, the same two words the tree and the notes table print. The column's
-               `field` still hands over the boolean, so the sort stays a sort on a flag. -->
+               `field` still hands over the boolean; what changed at P5.10 is that no column of this table is sortable
+               any more (the reason is written in ./useFolderHistoryPanel.ts's header). -->
           <q-td>{{ folderHistoryActiveWords(props.row.active) }}</q-td>
         </template>
         <template v-slot:body-cell-createDate="props">
@@ -98,6 +103,9 @@ export default defineComponent({
 
     const {
       folderHistoryEntries,
+      folderHistoryTotal,
+      folderHistoryPagination,
+      onFolderHistoryPagination,
       folderHistoryColumns,
       selectedFolderHistoryEntry,
       selectedFolderHistoryText,
@@ -133,6 +141,9 @@ export default defineComponent({
 
     return {
       folderHistoryEntries,
+      folderHistoryTotal,
+      folderHistoryPagination,
+      onFolderHistoryPagination,
       folderHistoryColumns,
       selectedFolderHistoryEntry,
       selectedFolderHistoryText,

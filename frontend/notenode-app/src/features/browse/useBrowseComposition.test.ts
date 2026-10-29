@@ -117,8 +117,11 @@ const BUNDLE = [
   'notesData',
   'noteColumns',
   'selectedNote',
+  'notesTotal',
+  'notesPage',
   'currentNote',
   'onNodeSelect',
+  'onNotesPagination',
   'onRowClick',
   'onTableSelection',
   'handleHistory',
@@ -178,8 +181,8 @@ const NOT_DECLARED = [
 
 const browseTemplate = templateBlock(browseSource);
 
-describe('useBrowseComposition.ts (P4.collapse-2h) - one function, inside the budget, owning nothing of its own', () => {
-  it('the file is inside its budget as the owner ruled it, MEASURED (249 lines, 1 of headroom; the pair has 12)', () => {
+describe('useBrowseComposition.ts (P4.collapse-2h) - one function, 3 lines OVER its budget as measured, owning nothing of its own', () => {
+  it('the pair is measured both ways: this file 3 OVER the 250 cap, its pair 6 of headroom - MEASURED (253 / 244)', () => {
     /* MEASURED TWICE ON 2026-10-27, nothing softened. In the morning run this file measured 257 and these two pins
        were re-pointed from 249/250 to 257/258, on your word about the budget itself ("250 lines is not an absolute
        limit") and on the three ways the plan had measured: (a) shed finished-work comment lines, (b) move a call out,
@@ -194,15 +197,27 @@ describe('useBrowseComposition.ts (P4.collapse-2h) - one function, inside the bu
        header) and the four-line D18 unread-names fact, compressed to one line. 257 -> 249. What was NOT shed is the
        `src/stores/editorStore.ts` line - `src/stores/editorStore.test.ts` pins its presence in this file - and the two
        rejected ways stay rejected: (b) measured 0 saved, (c) moves a network failure out of the browse page's dialog.
-       Every pair below is re-taken off this tree, none carried over: 249 here, 238 for the dialog half, 92 for the row
-       half, 142 for the chrome half, 176 for the view (182 until ask 30 took the four panel-`Restore` bindings out of
-       it on 2026-10-28). `useBrowseDialogViews.test.ts` measures the same pair from its
+       Every pair below is re-taken off this tree, none carried over. THE 2026-10-27 READING WAS 249 here, 238 for the
+       dialog half, 92 for the row half, 142 for the chrome half, 176 for the view (182 until ask 30 took the four
+       panel-`Restore` bindings out of it on 2026-10-28); the numbers P5.10 left are written with the pins below.
+       `useBrowseDialogViews.test.ts` measures the same pair from its
        side; the 257/258 reading of the morning stays in the git-ignored logs, not in a pin. */
-    expect(lineCount(compositionSource)).toBe(249);
-    expect(compositionSource.split('\n').length).toBe(250); // the +1 `split` answers on a file ending in a newline
+    expect(lineCount(compositionSource)).toBe(253);
+    expect(compositionSource.split('\n').length).toBe(254); // the +1 `split` answers on a file ending in a newline
+    /* P5.10 (2026-10-29), your word "Ok all" on the over-budget list of this piece: 249 -> 259 while the piece was
+       written, 253 after `prettier --write` re-broke the long destructuring lines (six lines it saved, none of them
+       meaning). The 9 lines the paging piece added are the wiring destructure's two new names, the dialog-half call's
+       three new deps and the notes page's own computed line. THIS FILE IS 3 LINES OVER the 250 D20 asks for, the
+       number is written as a number, and the same reading is pinned from the other side in
+       `useBrowseDialogViews.test.ts`. The precedent is already in this tree (`src/features/editor/useMarkdownEditor.ts`
+       is pinned as 266, 16 OVER, "measured, not softened"). The seven files this piece left over budget were put to
+       you on 2026-10-29 with their measured lengths and the answer was "Ok all" - the numbers stand as measured,
+       nothing was shed here and nothing was split.
+       Every pair below is re-taken off this tree, none carried over: 253 here, 244 for the dialog half, 92 for the row
+       half, 142 for the chrome half, 185 for the view. */
     // its pair file, pinned from here too so the batch's budget claim is measured in both directions
     expect(lineCount(dialogViewsSource)).toBeLessThanOrEqual(250);
-    expect(250 - lineCount(dialogViewsSource)).toBe(12);
+    expect(250 - lineCount(dialogViewsSource)).toBe(6);
     // the file the row half moved into is inside the same budget, measured rather than assumed
     expect(lineCount(rowWiringSource)).toBeLessThanOrEqual(250);
     expect(250 - lineCount(rowWiringSource)).toBe(158);
@@ -211,7 +226,9 @@ describe('useBrowseComposition.ts (P4.collapse-2h) - one function, inside the bu
     expect(250 - lineCount(chromeWiringSource)).toBe(108);
     // the target the whole collapse was aiming at (docs/P4-PLAN.md sec E.1 / E.2: BrowseView <= 200), measured
     expect(lineCount(browseSource)).toBeLessThanOrEqual(200);
-    expect(200 - lineCount(browseSource)).toBe(24); // measured 176: ask 30 took out 4 bindings + the 2 names they bound
+    // measured 185 (176 before P5.10: the view grew by its three new markup bindings x 2 layouts, plus the three
+    // names it destructures to feed them)
+    expect(200 - lineCount(browseSource)).toBe(15);
   });
 
   it('it is ONE exported function: no options-object component shape, no default export, no registration list', () => {
@@ -266,15 +283,19 @@ describe('useBrowseComposition.ts (P4.collapse-2h) - one function, inside the bu
   });
 });
 
-describe('the return bundle vs what the view binds - 19 names, measured against each other', () => {
+describe('the return bundle vs what the view binds - 22 names, measured against each other', () => {
   /* RE-POINTED 2026-10-28 (ask 30, ruling 30b B1): 21 became 19. The two `Restore` openers left the bundle with the
-     four markup bindings their buttons used, in the same ask, in the same tree. */
-  it('the bundle is exactly the 19 names, in the order the file returns them', () => {
+     four markup bindings their buttons used, in the same ask, in the same tree.
+     RE-POINTED 2026-10-29 (P5.10 paging): 19 became 22. Three names joined it - `notesTotal` and `notesPage`, the
+     two numbers the notes table needs to draw a SERVER-driven pager, and `onNotesPagination`, the handler that pager
+     calls back. All three are bound in the view's markup (two sites each, in both layouts), which is what the binding
+     count below re-measures. */
+  it('the bundle is exactly the 22 names, in the order the file returns them', () => {
     expect(returnNames(compositionSource)).toEqual(BUNDLE);
-    expect(returnNames(compositionSource)).toHaveLength(19);
+    expect(returnNames(compositionSource)).toHaveLength(22);
   });
 
-  it('the view destructures the SAME 19 names, in the SAME order, exactly once', () => {
+  it('the view destructures the SAME 22 names, in the SAME order, exactly once', () => {
     expect(destructureNames(browseSource, '} = useBrowseComposition();')).toEqual(BUNDLE);
     expect(count(browseSource, '} = useBrowseComposition();')).toBe(1);
     expect(count(browseSource, 'useBrowseComposition')).toBe(4); // import + call + destructure end + the move comment
@@ -282,11 +303,12 @@ describe('the return bundle vs what the view binds - 19 names, measured against 
 
   /* Every name the bundle returns, pinned against the binding the view's markup actually uses for it. The counts are
      the measured ones (git-ignored logs/measure_2h_needles.py, re-run 2026-10-27 and re-taken off this tree on
-     2026-10-28): the two layout tags carry 33 sites between them - 14 of the 19 names bound twice each, `selectedKey`
-     and `expandedKeys` twice PER SPELLING at four sites apiece, and `:mobile-mode` once because only the mobile layout
-     declares it - and the chrome tag plus the three dialog-group tags bind their four names once each. 37 binding sites
-     in the view's markup: 37 before item 22 reached it, 41 while the two panels' own `Restore` buttons were bound
-     through the two layouts, 37 again since ask 30 took those four bindings out on 2026-10-28. */
+     2026-10-28, again off this tree 2026-10-29 for P5.10): the two layout tags carry 39 sites between them - 17 of
+     the 22 names bound twice each, `selectedKey` and `expandedKeys` twice PER SPELLING at four sites apiece, and
+     `:mobile-mode` once because only the mobile layout declares it - and the chrome tag plus the three dialog-group
+     tags bind their four names once each. 43 binding sites in the view's markup: 37 before P5.10 reached it (41 while
+     the two panels' own `Restore` buttons were bound through the two layouts, 37 again since ask 30 took those four
+     bindings out on 2026-10-28), 43 now that the notes pager's three names are bound in both layouts. */
   const VIEW_BINDINGS: [string, [string, number][]][] = [
     ['model', [['<BrowseChrome :model="model" />', 1]]],
     ['showSidebar', [[':show-sidebar="showSidebar"', 2]]],
@@ -310,8 +332,11 @@ describe('the return bundle vs what the view binds - 19 names, measured against 
     ['notesData', [[':notes-data="notesData"', 2]]],
     ['noteColumns', [[':note-columns="noteColumns"', 2]]],
     ['selectedNote', [[':selected-note="selectedNote"', 2]]],
+    ['notesTotal', [[':notes-total="notesTotal"', 2]]],
+    ['notesPage', [[':notes-page="notesPage"', 2]]],
     ['currentNote', [[':current-note="currentNote"', 2]]],
     ['onNodeSelect', [['@node-select="onNodeSelect"', 2]]],
+    ['onNotesPagination', [['@pagination="onNotesPagination"', 2]]],
     ['onRowClick', [['@row-click="onRowClick"', 2]]],
     ['onTableSelection', [['@update:selectedNote="onTableSelection($event)"', 2]]],
     ['handleHistory', [['@history="handleHistory"', 2]]],
@@ -321,7 +346,7 @@ describe('the return bundle vs what the view binds - 19 names, measured against 
     ['otherDialogModel', [['<BrowseOtherDialogs :model="otherDialogModel" />', 1]]],
   ];
 
-  it('every bundle name is bound, and the 37 sites add up (arithmetic, not a claim)', () => {
+  it('every bundle name is bound, and the 43 sites add up (arithmetic, not a claim)', () => {
     expect(VIEW_BINDINGS.map(([name]) => name)).toEqual(BUNDLE);
     let sites = 0;
     for (const [name, spellings] of VIEW_BINDINGS) {
@@ -330,7 +355,7 @@ describe('the return bundle vs what the view binds - 19 names, measured against 
         sites += expected;
       }
     }
-    expect(sites).toBe(37);
+    expect(sites).toBe(43);
   });
 
   it('and nothing else is bound: the openers the bundle does NOT return answer 0 in the view markup', () => {
@@ -435,8 +460,12 @@ describe('the openers stay with the caller - one destructure line and one menu t
     expect(count(compositionSource, '() => showAttachmentDialog(),')).toBe(1); // the editor dep that opens it
     expect(count(compositionSource, memberLine('showAboutDialog'))).toBe(1);
     expect(count(compositionSource, '() => showAboutDialog(),')).toBe(1);
-    // three lines: the facade destructure, the wiring call's dep, the dialog-half call's dep
-    expect(count(compositionSource, memberLine('showNetworkErrorDialog'))).toBe(3);
+    // three lines: the facade destructure, the wiring call's dep, the dialog-half call's dep.
+    // RE-POINTED 2026-10-29 (P5.10) as a MEASUREMENT, not a softening: Prettier re-broke the wiring call (its `} =`
+    // now ends one line and `useBrowseTreeWiring({` starts the next), so that dep's line is indented six deep. The
+    // three lines are still three, spelled at two indents, and both spellings are counted.
+    expect(count(compositionSource, memberLine('showNetworkErrorDialog'))).toBe(2);
+    expect(count(compositionSource, '\n      showNetworkErrorDialog,')).toBe(1);
     expect(count(compositionSource, 'showNetworkError: (msg) => showNetworkErrorDialog(msg),')).toBe(1);
   });
 });

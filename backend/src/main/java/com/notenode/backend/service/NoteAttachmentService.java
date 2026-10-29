@@ -1,6 +1,8 @@
 package com.notenode.backend.service;
 
 import jakarta.transaction.Transactional;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -35,9 +37,10 @@ public class NoteAttachmentService {
         return repository.findAll();
     }
     
-     // New method: get only active (not deleted) attachments
-    public List<NoteAttachment> findAllActive() {
-        return repository.findByIsDeletedFalse();
+     // New method: get only active (not deleted) attachments, ONE PAGE OF THEM (P5.10, 2026-10-29). The order and the
+     // count belong to the query in NoteAttachmentRepository.findAllActive; this class hands the page through unchanged.
+    public Page<NoteAttachment> findAllActive(Pageable pageable) {
+        return repository.findAllActive(pageable);
     }
 
     

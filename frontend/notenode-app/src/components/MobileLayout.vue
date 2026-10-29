@@ -31,10 +31,13 @@
           :notes-data="notesData"
           :note-columns="noteColumns"
           :selected-note="selectedNote"
+          :notes-total="notesTotal"
+          :notes-page="notesPage"
           class="q-pa-sm text-caption"
           @update:selectedNote="onNoteSelected"
           @row-click="onRowClick"
           @history="handleHistory"
+          @pagination="onNotesPagination"
         />
       </div>
     </div>
@@ -109,6 +112,12 @@ export default defineComponent({
     },
     selectedNote: Array as PropType<Note[]>,
 
+    /* P5.10 (server-driven pager): the same two names `DesktopLayout.vue` passes on, for the same reason - the count
+       and the page belong to `src/stores/notesStore.ts` and the request belongs to
+       `../features/browse/useBrowseTreeWiring.ts`. */
+    notesTotal: { type: Number, required: true },
+    notesPage: { type: Number, required: true },
+
     /* P4.5: `Object` -> `Object as PropType<Note | null>` (the same retype as in DesktopLayout.vue): a
        loose Object prop widens to `Record<string, any> | undefined`, which `Note | null` is not
        assignable to. */
@@ -129,6 +138,7 @@ export default defineComponent({
     'row-click',
     'history',
     'node-history',
+    'pagination',
   ],
 
   setup(_, { emit }) {
@@ -171,6 +181,11 @@ export default defineComponent({
       emit('node-history');
     };
 
+    /* P5.10: QTable's pagination payload, handed up untouched, same relay as `DesktopLayout.vue`. */
+    const onNotesPagination = (pagination: { page?: number }) => {
+      emit('pagination', pagination);
+    };
+
     return {
       onTreeSelected,
       onTreeExpanded,
@@ -178,6 +193,7 @@ export default defineComponent({
       onRowClick,
       handleHistory,
       handleNodeHistory,
+      onNotesPagination,
     };
   },
 });

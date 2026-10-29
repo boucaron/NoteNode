@@ -52,6 +52,10 @@ class NoteServiceTest {
     private static final UUID NOTE_ID = UUID.fromString("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb");
     private static final UUID NODE_ID = UUID.fromString("cccccccc-cccc-cccc-cccc-cccccccccccc");
 
+    /** The first page, in the shape a controller hands this service (P5.10, 2026-10-29). */
+    private static final org.springframework.data.domain.Pageable PAGE =
+            org.springframework.data.domain.PageRequest.of(0, 50);
+
     private final NoteRepository notes = mock(NoteRepository.class);
     private final NoteNodeRepository nodes = mock(NoteNodeRepository.class);
     private final NoteService service = new NoteService(notes, nodes);
@@ -460,13 +464,42 @@ class NoteServiceTest {
         Note secondMarked = note();
         secondMarked.setId(UUID.fromString("dddddddd-dddd-dddd-dddd-dddddddddddd"));
         secondMarked.setActive(Boolean.FALSE);
-        List<Note> rows = List.of(marked, secondMarked);
-        when(notes.findTrashNotes()).thenReturn(rows);
+        org.springframework.data.domain.Pageable oneRowPerPage = org.springframework.data.domain.PageRequest.of(0, 1);
+        org.springframework.data.domain.Page<Note> rows = new org.springframework.data.domain.PageImpl<>(
+                List.of(marked, secondMarked), org.springframework.data.domain.PageRequest.of(0, 2), 2);
+        when(notes.findTrashNotes(any())).thenReturn(rows);
 
-        assertSame(rows, service.getTrashNotes());
-        verify(notes).findTrashNotes();
-        verify(notes, never()).findAllSortedByParentNotenodeId();
+        assertSame(rows, service.getTrashNotes(oneRowPerPage));
+        verify(notes).findTrashNotes(oneRowPerPage);
+        verify(notes, never()).findAllSortedByParentNotenodeId(any());
         verify(notes, never()).findAll();
+    }
+
+    /**
+     * P5.10 (2026-10-29): the two note lists this service answers are pages now, and the page the controller asked for
+     * is the page the query is asked for - no default of its own, no re-paging, no order added on the way through. What
+     * a page of notes really holds is a reading of the running stack, not of this file: no SQL runs here.
+     */
+    @Test
+    void theTwoNoteListsHandThePageTheyWereGivenStraightToTheirQuery() {
+        // A FULL page: one row asked for, one row answered, and a count that says more exist behind it. A short page
+        // would be its own proof that there is nothing behind it, and Spring Data 4.1.1 reads the content before it reads
+        // the number - measured 2026-10-29, recorded in this piece's record file - so a fixture that hands a number its
+        // own rows contradict gets corrected, and a test built that way would be arguing with the framework.
+        org.springframework.data.domain.Pageable oneRowPerPage =
+                org.springframework.data.domain.PageRequest.of(0, 1);
+        when(notes.findAllSortedByParentNotenodeId(any())).thenReturn(
+                new org.springframework.data.domain.PageImpl<>(List.of(note()), oneRowPerPage, 11));
+        when(notes.findAllByParentNoteNodeId(any(), any())).thenReturn(
+                new org.springframework.data.domain.PageImpl<>(List.of(note()), oneRowPerPage, 4));
+
+        org.springframework.data.domain.Page<Note> sorted = service.getAllNotesSortedByParent(oneRowPerPage);
+        org.springframework.data.domain.Page<Note> underFolder = service.getAllNotesFromParent(NODE_ID, oneRowPerPage);
+
+        assertEquals(11, sorted.getTotalElements());
+        assertEquals(4, underFolder.getTotalElements());
+        verify(notes).findAllSortedByParentNotenodeId(oneRowPerPage);
+        verify(notes).findAllByParentNoteNodeId(NODE_ID, oneRowPerPage);
     }
 
     /*
@@ -486,16 +519,17 @@ class NoteServiceTest {
      */
     @Test
     void searchNotesHandsTheTypedTextToTheRepositoryUntouched() {
-        when(notes.searchNote(any())).thenReturn(List.of());
+        when(notes.searchNote(any(), any())).thenReturn(
+                new org.springframework.data.domain.PageImpl<>(List.<Object[]>of(), PAGE, 0));
 
         List<String> typed = List.of("&", "!", "(", "a AND b", "quick tutorial", "a | b", "50%", "");
 
         for (String query : typed) {
-            service.searchNotes(query);
+            service.searchNotes(query, PAGE);
         }
 
         ArgumentCaptor<String> sent = ArgumentCaptor.forClass(String.class);
-        verify(notes, times(typed.size())).searchNote(sent.capture());
+        verify(notes, times(typed.size())).searchNote(sent.capture(), any());
         assertEquals(typed, sent.getAllValues());
     }
 
@@ -503,14 +537,17 @@ class NoteServiceTest {
     @Test
     void searchNotesMapsOneRowIntoTheAnswerShape() {
         LocalDateTime when = LocalDateTime.of(2026, 10, 28, 22, 44, 24);
-        when(notes.searchNote("tutorial")).thenReturn(List.<Object[]>of(new Object[] {
-                NOTE_ID, "Quick Tutorial", "# NoteNode Tutorial", NODE_ID, when, Boolean.TRUE,
-                "<b>Quick</b> <b>Tutorial</b> # NoteNode <b>Tutorial</b>" }));
+        when(notes.searchNote(any(), any())).thenReturn(new org.springframework.data.domain.PageImpl<>(
+                List.<Object[]>of(new Object[] {
+                        NOTE_ID, "Quick Tutorial", "# NoteNode Tutorial", NODE_ID, when, Boolean.TRUE,
+                        "<b>Quick</b> <b>Tutorial</b> # NoteNode <b>Tutorial</b>" }),
+                PAGE, 1));
 
-        List<NoteSearchResult> result = service.searchNotes("tutorial");
+        org.springframework.data.domain.Page<NoteSearchResult> result = service.searchNotes("tutorial", PAGE);
 
-        assertEquals(1, result.size());
-        NoteSearchResult row = result.get(0);
+        assertEquals(1, result.getContent().size());
+        assertEquals(1, result.getTotalElements());
+        NoteSearchResult row = result.getContent().get(0);
         assertEquals(NOTE_ID, row.getId());
         assertEquals("Quick Tutorial", row.getTitle());
         assertEquals("# NoteNode Tutorial", row.getContent());
@@ -532,40 +569,48 @@ class NoteServiceTest {
         java.sql.Timestamp asStamp = java.sql.Timestamp.valueOf(when);
         OffsetDateTime asOffset = when.atOffset(ZoneOffset.UTC);
 
-        when(notes.searchNote(any())).thenReturn(List.<Object[]>of(
-                new Object[] { NOTE_ID, "t", "c", null, asStamp, Boolean.TRUE, "s" },
-                new Object[] { NOTE_ID, "t", "c", null, when, Boolean.TRUE, "s" },
-                new Object[] { NOTE_ID, "t", "c", null, asOffset, Boolean.TRUE, "s" }));
+        when(notes.searchNote(any(), any())).thenReturn(new org.springframework.data.domain.PageImpl<>(
+                List.<Object[]>of(
+                        new Object[] { NOTE_ID, "t", "c", null, asStamp, Boolean.TRUE, "s" },
+                        new Object[] { NOTE_ID, "t", "c", null, when, Boolean.TRUE, "s" },
+                        new Object[] { NOTE_ID, "t", "c", null, asOffset, Boolean.TRUE, "s" }),
+                PAGE, 3));
 
-        List<NoteSearchResult> result = service.searchNotes("t");
+        org.springframework.data.domain.Page<NoteSearchResult> result = service.searchNotes("t", PAGE);
 
-        assertEquals(3, result.size());
-        assertEquals(when, result.get(0).getCreateDate());
-        assertEquals(when, result.get(1).getCreateDate());
-        assertEquals(when, result.get(2).getCreateDate());
+        assertEquals(3, result.getContent().size());
+        assertEquals(when, result.getContent().get(0).getCreateDate());
+        assertEquals(when, result.getContent().get(1).getCreateDate());
+        assertEquals(when, result.getContent().get(2).getCreateDate());
     }
 
     /** A note with no folder of its own, and a snippet the database did not build, are both answerable. */
     @Test
     void searchNotesAnswersAnEmptySnippetAndANullParentInsteadOfFailing() {
-        when(notes.searchNote(any())).thenReturn(List.<Object[]>of(new Object[] {
-                NOTE_ID, "Orphan", "body", null, LocalDateTime.now(), Boolean.TRUE, null }));
+        when(notes.searchNote(any(), any())).thenReturn(new org.springframework.data.domain.PageImpl<>(
+                List.<Object[]>of(new Object[] {
+                        NOTE_ID, "Orphan", "body", null, LocalDateTime.now(), Boolean.TRUE, null }),
+                PAGE, 1));
 
-        NoteSearchResult row = service.searchNotes("orphan").get(0);
+        NoteSearchResult row = service.searchNotes("orphan", PAGE).getContent().get(0);
 
         assertNull(row.getParentNotenodeId());
         assertEquals("", row.getSnippet());
     }
 
-    /** The order of the answer is the database's (relevance, then newest). The service does not re-sort it. */
+    /** The order of the answer is the database's (relevance, then newest, then the row identifier). The service does not
+     *  re-sort it, and it does not re-page it: the page it is given is the page it asks the query for. */
     @Test
     void searchNotesKeepsTheOrderTheDatabaseAnswered() {
-        when(notes.searchNote(any())).thenReturn(List.<Object[]>of(
-                new Object[] { NOTE_ID, "Hardest match", "c", null, LocalDateTime.now(), Boolean.TRUE, "s" },
-                new Object[] { NODE_ID, "Weaker match", "c", null, LocalDateTime.now(), Boolean.TRUE, "s" }));
+        when(notes.searchNote(any(), any())).thenReturn(new org.springframework.data.domain.PageImpl<>(
+                List.<Object[]>of(
+                        new Object[] { NOTE_ID, "Hardest match", "c", null, LocalDateTime.now(), Boolean.TRUE, "s" },
+                        new Object[] { NODE_ID, "Weaker match", "c", null, LocalDateTime.now(), Boolean.TRUE, "s" }),
+                PAGE, 2));
 
-        List<NoteSearchResult> result = service.searchNotes("match");
+        org.springframework.data.domain.Page<NoteSearchResult> result = service.searchNotes("match", PAGE);
 
-        assertEquals(List.of(NOTE_ID, NODE_ID), result.stream().map(r -> r.getId()).toList());
+        assertEquals(List.of(NOTE_ID, NODE_ID), result.getContent().stream().map(r -> r.getId()).toList());
+        verify(notes).searchNote("match", PAGE);
     }
 }

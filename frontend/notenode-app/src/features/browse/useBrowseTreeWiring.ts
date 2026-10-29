@@ -1,13 +1,21 @@
-import { onMounted, watch, type Ref } from 'vue';
+import { computed, onMounted, watch, type Ref } from 'vue';
 
 import { Notify } from 'quasar';
 
 import { useTrashPanel } from '../trash/useTrashPanel';
 import { useTrashStore } from '../../stores/trashStore';
+import { TABLE_PAGE_SIZE } from '../../api/paging';
 import type { AppTreeNode } from '../../models/TreeNode';
 import type { Note } from '../../models/Note';
 import type { useNotesStore } from '../../stores/notesStore';
 import type { useTreeStore } from '../../stores/treeStore';
+
+/** Quasar's own pager counts pages from 1; the backend and `src/stores/notesStore.ts` count them from 0. The two
+ *  numberings meet at this file's table boundary and nowhere else. */
+export interface NotesPagination {
+  page?: number;
+  rowsPerPage?: number;
+}
 
 /**
  * P4.collapse-2a (docs/P4-PLAN.md §E.1 "final, parts 2+") - the tree/notes JOIN leaves `BrowseView.vue`.
@@ -127,18 +135,17 @@ export function useBrowseTreeWiring(deps: BrowseTreeWiringDeps) {
     }
   };
 
-  /** THE NOTES REQUEST, one function so the join and the two ticks below share one request path, one copy and one
-   *  dialog. Both lists are asked every time - the shipped `NoteService.getNotesByParent` call and its copy verbatim,
-   *  plus `GET /notes/inactive`. `../trash/useTrashPanel.ts` builds the table out of them: the node's own live rows
-   *  always, and its soft deleted rows only while the notes tick is on - the row's own flag deciding which is which
-   *  (your word 2026-10-27). The tail is `notesStore.applyLoadedNotes`: rows replaced, selection cleared (D-8). */
-  const loadNotesFor = async (key: string | null) => {
+  /** THE NOTES REQUEST, one function so the join, the two ticks and the table's own pager below share one request path,
+   *  one copy and one dialog. P5.10: `pageNumber` is which page of this folder's rows is wanted (0 is the first, the
+   *  counting the backend uses) and the tail is `notesStore.applyLoadedNotes(rows, total, page)` - rows replaced,
+   *  selection cleared (D-8), and the count the pager is drawn from landed with them. */
+  const loadNotesFor = async (key: string | null, pageNumber = 0) => {
     try {
-      console.log('Fetching notes for node:', key);
+      console.log('Fetching notes for node:', key, 'page:', pageNumber);
 
-      const notes = await noteRows(key);
+      const window = await noteRows(key, pageNumber);
 
-      notesStore.applyLoadedNotes(notes);
+      notesStore.applyLoadedNotes(window.rows, window.total, window.pageNumber);
     } catch (error) {
       console.error(error);
 
@@ -148,12 +155,21 @@ export function useBrowseTreeWiring(deps: BrowseTreeWiringDeps) {
     }
   };
 
+  /** THE NOTES TABLE'S OWN PAGER (P5.10). Quasar emits its pagination object when the page changes; the number it
+   *  emits counts from 1, so this is the one place that converts, and the request then goes through the same
+   *  `loadNotesFor` every other path uses. */
+  const onNotesPagination = async (pagination: NotesPagination) => {
+    const page = Math.max(1, pagination.page ?? 1);
+
+    await loadNotesFor(treeStore.selectedKey, page - 1);
+  };
+
   const onNodeSelect = async (key: string | null) => {
     console.log('onNodeSelect key:', key);
 
     if (!key) {
       treeStore.selectNodeKey(null);
-      await loadNotesFor(null);
+      await loadNotesFor(null, 0);
       return;
     }
 
@@ -178,7 +194,9 @@ export function useBrowseTreeWiring(deps: BrowseTreeWiringDeps) {
     // non-virtual-scroll tree (QTree.js:1579), so expansion is the only thing that makes it visible.
     treeStore.revealNode(key);
 
-    await loadNotesFor(key);
+    // P5.10: a node the user picks starts on its first page - the page the table was on belongs to the folder that
+    // was open before, and carrying it over would land the new folder on a page it may not have.
+    await loadNotesFor(key, 0);
   };
 
   /**
@@ -207,8 +225,16 @@ export function useBrowseTreeWiring(deps: BrowseTreeWiringDeps) {
     // 1. load node + notes (WAIT for it)
     await onNodeSelect(nodeKey);
     treeStore.selectNodeKey(nodeKey);
-    // 2. now data is guaranteed ready
-    const row = notesStore.findRow(noteKey);
+    // 2. now data is guaranteed ready - for the page it loads, which is the first one. P5.10's cost, named: a note that
+    //    is not on the first page is looked for by walking this folder's pages, one at a time, up to the count the
+    //    answer gave. The walk stops at the last page the answer names, so it cannot run on.
+    let row = notesStore.findRow(noteKey);
+
+    for (let page = 1; row === undefined && (page - 1) * TABLE_PAGE_SIZE < notesStore.totalRows; page += 1) {
+      await loadNotesFor(nodeKey, page);
+      row = notesStore.findRow(noteKey);
+    }
+
     if (!row) {
       console.warn('Note not found after node load:', noteKey);
       return;
@@ -227,7 +253,7 @@ export function useBrowseTreeWiring(deps: BrowseTreeWiringDeps) {
     () => [trash.showDeletedFolders, trash.showDeletedNotes],
     async () => {
       await loadNodeNodes();
-      await loadNotesFor(treeStore.selectedKey);
+      await loadNotesFor(treeStore.selectedKey, notesStore.pageNumber);
     },
   );
 
@@ -239,9 +265,17 @@ export function useBrowseTreeWiring(deps: BrowseTreeWiringDeps) {
     handleRefresh();
   });
 
+  /* P5.10: the notes table's page, in QUASAR's counting (its pager starts at 1) while the store and the backend both
+   * count from 0. The +1 is written here and nowhere else, and `onNotesPagination` above converts in the other
+   * direction - two conversions, one in each direction, no third one anywhere in the browse page. */
+  const notesPage = computed(() => notesStore.pageNumber + 1);
+
   return {
     handleRefresh,
     loadNodeNodes,
+    loadNotesFor,
+    notesPage,
+    onNotesPagination,
     onNodeSelect,
     onMoveNoteSelect,
     findAndSelectNode,

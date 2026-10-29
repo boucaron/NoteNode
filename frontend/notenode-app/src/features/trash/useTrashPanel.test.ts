@@ -3,6 +3,8 @@ import { createPinia, setActivePinia } from 'pinia';
 
 import { useTrashPanel } from './useTrashPanel';
 import { folderStateLabel, noteStateLabel } from './trashLabels';
+import { MAX_PAGE_SIZE, TABLE_PAGE_SIZE } from '../../api/paging';
+import { UNSORTED, type Page } from '../../models/Page';
 import { useNotesStore } from '../../stores/notesStore';
 import { useTrashStore } from '../../stores/trashStore';
 import { useTreeStore } from '../../stores/treeStore';
@@ -106,6 +108,38 @@ const settled = () => new Promise((resolve) => setTimeout(resolve, 0));
 /** The panel's CODE only. Its header quotes the words these needles look for (`ref`, `computed`, the two log lines),
  *  so counting the whole file would be counting prose (gotcha G50). */
 const panelBody = panelSource.slice(panelSource.indexOf('export function useTrashPanel'));
+
+/* ------------------------------------------------------------------ *
+ * P5.10 (2026-10-29): every stubbed list read answers a PAGE now, so the stubs answer the eleven keys the running
+ * backend answers (they were re-read live from `GET /notenodes/active` on 2026-10-29 and are written out in
+ * `src/models/Page.ts`). `singlePage` builds the shape one page holding everything, which is what these stubs are:
+ * `last: true` and `totalPages: 1`, because every fixture list here fits in one page and the panel's page loop must
+ * stop after the first call for the call-count rungs below to mean what they always meant.
+ * ------------------------------------------------------------------ */
+function singlePage<T>(rows: T[], pageNumber = 0, pageSize = TABLE_PAGE_SIZE): Page<T> {
+  const size = rows.length > pageSize ? pageSize : Math.max(pageSize, rows.length);
+
+  return {
+    content: rows,
+    empty: rows.length === 0,
+    first: pageNumber === 0,
+    last: true,
+    number: pageNumber,
+    numberOfElements: rows.length,
+    pageable: {
+      offset: pageNumber * size,
+      pageNumber,
+      pageSize: size,
+      paged: true,
+      unpaged: false,
+      sort: UNSORTED,
+    },
+    size,
+    sort: UNSORTED,
+    totalElements: rows.length,
+    totalPages: 1,
+  };
+}
 
 /* ------------------------------------------------------------------ *
  * Fixtures - the tree's two walks, and the four kinds of note row the 2026-10-27 ruling separates.
@@ -263,23 +297,25 @@ beforeEach(() => {
   panelMocks.listTrashNotes.mockReset();
   panelMocks.restoreNode.mockReset();
   panelMocks.restoreNote.mockReset();
-  panelMocks.listActiveNodes.mockResolvedValue(activeFolders());
-  panelMocks.listTrashNodes.mockResolvedValue(markedFolders());
+  panelMocks.listActiveNodes.mockResolvedValue(singlePage(activeFolders(), 0, MAX_PAGE_SIZE));
+  panelMocks.listTrashNodes.mockResolvedValue(singlePage(markedFolders(), 0, MAX_PAGE_SIZE));
   // The one test left in the panel is `row.parentNotenodeId === key` (ask 19, 2026-10-28), so the mock answers per
   // parent: `node-1` has a live row, `node-2` (the marked folder) has no live row of its own, and no other key is
   // ever asked for.
   panelMocks.getNotesByParent.mockImplementation((key: string) =>
-    Promise.resolve(key === 'node-1' ? [liveNote()] : []),
+    Promise.resolve(singlePage(key === 'node-1' ? [liveNote()] : [])),
   );
   // THE TRASH ANSWER IS MOCKED THE WAY THE SHIPPED QUERY ANSWERS IT - `WHERE n.active = FALSE`, so every row here is
   // one the delete marked: the node on screen's own (`note-2`), another folder's (`note-3`, the narrowing's proof),
   // one hanging under the marked folder itself (`note-6`) and one with no folder at all (`note-5`).
-  panelMocks.listTrashNotes.mockResolvedValue([
-    markedNote(),
-    markedNoteOfAnotherNode(),
-    markedNote({ id: 'note-6', title: 'Marked, under the marked folder', parentNotenodeId: 'node-2' }),
-    parentlessMarkedNote(),
-  ]);
+  panelMocks.listTrashNotes.mockResolvedValue(
+    singlePage([
+      markedNote(),
+      markedNoteOfAnotherNode(),
+      markedNote({ id: 'note-6', title: 'Marked, under the marked folder', parentNotenodeId: 'node-2' }),
+      parentlessMarkedNote(),
+    ]),
+  );
   panelMocks.restoreNode.mockResolvedValue(markedFolders()[0]!);
   panelMocks.restoreNote.mockResolvedValue(markedNote());
   vi.spyOn(console, 'error').mockImplementation((...args: unknown[]) => {
@@ -306,6 +342,10 @@ describe("the tree's records (your word: 'you retrieves all and you just show or
 
     expect(panelMocks.listActiveNodes).toHaveBeenCalledTimes(1);
     expect(panelMocks.listTrashNodes).toHaveBeenCalledTimes(1);
+    expect(
+      panelMocks.listActiveNodes,
+      'the tree walk asks with the ceiling, the biggest page the backend answers',
+    ).toHaveBeenCalledWith(0, MAX_PAGE_SIZE);
     // ...and the tick is what decides what comes back: off, the active walk alone, exactly as the sidebar was built
     // before this piece.
     expect(records.map((row) => row.id)).toEqual(['node-0', 'node-1']);
@@ -370,7 +410,7 @@ describe("the notes table's rows (your word: 'I should see also the existing ent
 
     h.trashStore.setShowDeletedNotes(true);
 
-    expect(await h.panel.noteRows(null)).toEqual([]);
+    expect(await h.panel.noteRows(null)).toEqual({ rows: [], total: 0, pageNumber: 0 });
     expect(panelMocks.getNotesByParent).not.toHaveBeenCalled();
     expect(panelMocks.listTrashNotes).not.toHaveBeenCalled();
   });
@@ -381,9 +421,12 @@ describe("the notes table's rows (your word: 'I should see also the existing ent
     const rows = await h.panel.noteRows('node-1');
 
     expect(panelMocks.getNotesByParent).toHaveBeenCalledTimes(1);
-    expect(panelMocks.getNotesByParent).toHaveBeenCalledWith('node-1');
+    expect(panelMocks.getNotesByParent).toHaveBeenCalledWith('node-1', 0, TABLE_PAGE_SIZE);
     expect(panelMocks.listTrashNotes).toHaveBeenCalledTimes(1); // the measured cost of "retrieve all", pinned honestly
-    expect(rows.map((row) => row.id)).toEqual(['note-1']);
+    expect(panelMocks.listTrashNotes).toHaveBeenCalledWith(0, MAX_PAGE_SIZE);
+    expect(rows.rows.map((row: Note) => row.id)).toEqual(['note-1']);
+    // P5.10: a load hands the table the page AND the count of the whole list, because the pager is drawn from the count.
+    expect(rows.total).toBe(1);
   });
 
   it("the tick on is the node's live rows PLUS that node's soft deleted rows - and nothing else of the trash", async () => {
@@ -393,17 +436,19 @@ describe("the notes table's rows (your word: 'I should see also the existing ent
 
     const rows = await h.panel.noteRows('node-1');
 
-    expect(rows.map((row) => row.id)).toEqual(['note-1', 'note-2']);
+    expect(rows.rows.map((row: Note) => row.id)).toEqual(['note-1', 'note-2']);
+    // P5.10: one continuous list over the sum of the two answers, so the count the pager is drawn from is the sum.
+    expect(rows.total).toBe(2);
     // `note-3` is soft deleted but hangs under another folder: the parent test is now the whole of the narrowing.
-    expect(rows.map((row) => row.id)).not.toContain('note-3');
+    expect(rows.rows.map((row: Note) => row.id)).not.toContain('note-3');
     // `note-4` was the whole note hidden by a marked folder. No answer carries it (the query marks rows only) and it
     // is not a row of `node-1` either, so it belongs to this table in no way at all.
-    expect(rows.map((row) => row.id)).not.toContain('note-4');
+    expect(rows.rows.map((row: Note) => row.id)).not.toContain('note-4');
     // `note-6` is marked but belongs to `node-2`: it is the other direction of the same test, and it is dropped here
     // for the same reason `note-3` is.
-    expect(rows.map((row) => row.id)).not.toContain('note-6');
+    expect(rows.rows.map((row: Note) => row.id)).not.toContain('note-6');
     // ...and a note with no folder of its own is no kind of trash either.
-    expect(rows.map((row) => row.id)).not.toContain('note-5');
+    expect(rows.rows.map((row: Note) => row.id)).not.toContain('note-5');
   });
 
   it('the two halves cannot overlap: one answers `active = true`, the other keeps only `active = false`', async () => {
@@ -412,11 +457,11 @@ describe("the notes table's rows (your word: 'I should see also the existing ent
     h.trashStore.setShowDeletedNotes(true);
 
     const rows = await h.panel.noteRows('node-1');
-    const ids = rows.map((row) => row.id);
+    const ids = rows.rows.map((row: Note) => row.id);
 
     expect(ids).toEqual([...new Set(ids)]);
-    expect(rows.filter((row) => row.active).map((row) => row.id)).toEqual(['note-1']);
-    expect(rows.filter((row) => !row.active).map((row) => row.id)).toEqual(['note-2']);
+    expect(rows.rows.filter((row: Note) => row.active).map((row: Note) => row.id)).toEqual(['note-1']);
+    expect(rows.rows.filter((row: Note) => !row.active).map((row: Note) => row.id)).toEqual(['note-2']);
   });
 
   it('the tick decides, not the folder above: a marked row of the marked folder appears only when the tick is on', async () => {
@@ -424,10 +469,10 @@ describe("the notes table's rows (your word: 'I should see also the existing ent
     const ticked = makeHarness();
     ticked.trashStore.setShowDeletedNotes(true);
 
-    expect((await unticked.panel.noteRows('node-2')).map((row) => row.id)).toEqual([]);
+    expect((await unticked.panel.noteRows('node-2')).rows.map((row: Note) => row.id)).toEqual([]);
     // `node-2` IS the marked folder. It has no live row in the mock, so ticked, the only thing that can come back is
     // `note-6` - a row the delete marked, hanging under it - and that is what the parent test keeps for it.
-    expect((await ticked.panel.noteRows('node-2')).map((row) => row.id)).toEqual(['note-6']);
+    expect((await ticked.panel.noteRows('node-2')).rows.map((row: Note) => row.id)).toEqual(['note-6']);
   });
 
   it('every notes load asks both note addresses, whatever the tick says', async () => {
@@ -476,7 +521,7 @@ describe('the two Restore openers (your word: "only if I click on restore it is 
     h.trashStore.setShowDeletedFolders(true);
     loadTreeWith(h, ...activeFolders(), ...markedFolders());
     h.treeStore.selectNodeKey('node-2');
-    panelMocks.listTrashNodes.mockResolvedValue([]); // the row is no longer trash after the restore
+    panelMocks.listTrashNodes.mockResolvedValue(singlePage([])); // the row is no longer trash after the restore
 
     h.panel.handleNodeRestore();
     await settled();
@@ -486,7 +531,7 @@ describe('the two Restore openers (your word: "only if I click on restore it is 
     // The re-read is the point: the row stops being marked, so the tree has to be walked again.
     expect(panelMocks.listActiveNodes).toHaveBeenCalledTimes(1);
     expect(panelMocks.listTrashNodes).toHaveBeenCalledTimes(1);
-    expect(panelMocks.getNotesByParent).toHaveBeenCalledWith('node-2');
+    expect(panelMocks.getNotesByParent).toHaveBeenCalledWith('node-2', 0, TABLE_PAGE_SIZE);
     expect(
       h.treeStore.index['node-2'],
       'the re-read replaced the model with an answer that has no marked row',
@@ -534,7 +579,7 @@ describe('the two Restore openers (your word: "only if I click on restore it is 
     h.trashStore.setShowDeletedNotes(true);
     h.treeStore.selectNodeKey('node-1');
     h.notesStore.selectRow(markedNote());
-    panelMocks.listTrashNotes.mockResolvedValue([]);
+    panelMocks.listTrashNotes.mockResolvedValue(singlePage([]));
 
     h.panel.handleNoteRestore();
     await settled();
@@ -770,7 +815,7 @@ describe('the two labels (your word: "active = false it is soft deleted and that
  * ------------------------------------------------------------------ */
 
 describe('the two files as source text, re-pointed (G48: counted with split, never new RegExp)', () => {
-  it('both are inside the 250-line non-test budget, MEASURED (244 / 33)', () => {
+  it('both measured against the 250-line non-test budget, MEASURED (261 - 11 OVER - / 33)', () => {
     /* RE-POINTED from the four numbers this file used to carry (71 / 205 / 139 / 183 - the opening half, the panel,
        the column builders and the dialog), three of which name files that no longer exist. The panel grew from 205
        to 241 lines by taking over what the dialog and `useTrash.ts` used to own (the two feeds, the two
@@ -784,9 +829,16 @@ describe('the two files as source text, re-pointed (G48: counted with split, nev
        line). RE-POINTED A FOURTH TIME on the same evening, ask 19: 243 -> 244, one line, and this one is a real change
        - the filter `!row.active && row.parentNotenodeId === key` became `row.parentNotenodeId === key`, the flag term
        going because the query cannot answer a row it would have thrown away. */
-    expect(lineCount(panelSource)).toBe(244);
+    expect(lineCount(panelSource)).toBe(261);
     expect(lineCount(labelsSource)).toBe(33);
-    expect(250 - lineCount(panelSource)).toBe(6);
+    /* RE-POINTED A FIFTH TIME 2026-10-29 (P5.10): 244 -> 261, and the 17 lines are this piece's own - both folder walks
+       read page by page through `collectAllPages` in `../../api/paging.ts`, the whole-application trash answer read to
+       its end before this folder's deleted rows can be counted, the page argument on the notes list, and the window
+       arithmetic that moved out to `./notesWindow.ts` (65 lines, inside the budget on its own). THE PANEL IS 11 LINES
+       OVER the 250 D20 measures against; the number is written as a number, it was put to you on 2026-10-29 together
+       with the six other files this piece left over 250, and the answer was "Ok all" - the measurements stand, nothing
+       shed, nothing split. */
+    expect(lineCount(panelSource) - 250).toBe(11);
   });
 
   it('no file of this feature imports axios or the shared client: every request goes through the two endpoint modules', () => {

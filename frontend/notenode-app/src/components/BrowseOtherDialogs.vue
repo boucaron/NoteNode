@@ -84,10 +84,13 @@
     v-model="model.attachmentDialogVisible"
     :attachments="model.attachments"
     :attachments-columns="model.attachmentsColumns"
+    :attachments-total="model.attachmentsTotal"
+    :attachments-pagination="model.attachmentsPagination"
     v-model:selectedAttachment="model.selectedAttachment"
     @row-click="model.onRowAttachmentClick"
     @insert="model.insertDialogAttachment"
     @close="model.closeDialogAttachment"
+    @pagination="model.onAttachmentPagination"
   />
 </template>
 

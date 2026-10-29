@@ -152,7 +152,14 @@ export function useBrowseModel(deps: BrowseModelDeps): BrowseModel {
       label: 'Title',
       field: (row: Note) => row.title,
       align: 'left',
-      sortable: true,
+      /* P5.10 (2026-10-29): `sortable: true` is GONE from the one live column of the notes table, and it is not a
+         style choice. The table is paginated by the server - `src/components/NotesPanel.vue` hands QTable a
+         `rows-number`, which is what tells Quasar the rows it is given are ONE page and that it must neither slice nor
+         sort them - and the backend's own paging rule drops a caller's sort outright
+         (`backend/src/main/java/com/notenode/backend/web/Paging.java`). An arrow that changes nothing on the way to the
+         database is a lie about what the user is looking at. Which column a note list may be ordered by is a ruling
+         this phase has not made (it is named as an open decision in that file's own comment), so the order stays the
+         one each address's query writes. */
     },
     /*  {
           name: 'createDate',

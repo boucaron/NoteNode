@@ -2,9 +2,11 @@ import { computed, ref, type ComputedRef, type Ref } from 'vue';
 import type { QTableColumn } from 'quasar';
 
 import { NodeService } from '../../api/endpoints/nodeService';
+import { TABLE_PAGE_SIZE } from '../../api/paging';
 import type { NoteNodeHistory } from '../../models/NodeHistory';
 import type { AppTreeNode } from '../../models/TreeNode';
 import { formatDetailDate } from './formatHistoryDate';
+import { useServerPage } from '../table/useServerPage';
 
 /** WHAT A HISTORY ROW'S `active` FLAG SOUNDS LIKE, in the words this application already uses (ask 23 and ask 24,
  *  2026-10-28, your word "it should be read"). The database trigger has always written the flag into every history
@@ -59,6 +61,13 @@ export function folderHistoryActiveLine(active: boolean): string {
  * THE GUARD IS THIS PANEL'S OWN. The note panel reads `selectedNote.value[0]` and returns when there is no row,
  * because `./useHistory.ts` is what decides the dialog may open at all. This panel keeps the same shape for the same
  * reason and adds nothing: no folder, no request, no error dialog.
+ *
+ * P5.10 (2026-10-29, the paging piece): the answer is a PAGE, this panel asks for one page at a time with
+ * `TABLE_PAGE_SIZE` and holds the page state in `./useServerPage.ts`. The consequence for the columns below is not
+ * cosmetic: the `sortable: true` each of the five carried is GONE, because Quasar is told by `:rows-number` that the
+ * rows it is handed are one page and must not be sliced or sorted by itself, and the backend's own paging rule refuses
+ * a caller's sort (`backend/.../web/Paging.java`). Which column a folder-history list may be ordered by is an unmade
+ * ruling this file does not invent; the order is the one the query writes - newest saved state first.
  */
 
 /** What the caller hands this panel, and the whole of what it needs. */
@@ -74,8 +83,11 @@ export interface FolderHistoryPanelDeps {
 export function useFolderHistoryPanel(deps: FolderHistoryPanelDeps) {
   const { folder, folderLabelFor } = deps;
 
-  /** The rows, in the order the answer gives them. */
+  /** The rows, in the order the answer gives them - ONE PAGE of them (P5.10). */
   const folderHistoryEntries = ref<NoteNodeHistory[]>([]);
+
+  /** P5.10: the count of this folder's saved states and the page of them on screen. */
+  const tablePage = useServerPage();
 
   /** The single selection, the same shape `useHistoryPanel`'s is: an array Quasar's QTable is handed through
    *  `:selected` + `@update:selected`, holding one row or none (decision D-13, docs/P4-LOG.md sec 4). */
@@ -87,28 +99,27 @@ export function useFolderHistoryPanel(deps: FolderHistoryPanelDeps) {
   /** The folder's own columns, the five the ruling named - its name, the operation that wrote the row, its active
    *  flag, the folder that held it, and the date - beside the one date column the note table already has. The date
    *  column keeps the note table's shape: a `field` that reads the raw value and a cell that prints the dialog's own
-   *  detailed formatter (the ruling in `docs/P5-PLAN.md` section 3 fixes that text, folder included). */
+   *  detailed formatter (the ruling in `docs/P5-PLAN.md` section 3 fixes that text, folder included). Every `field`
+   *  still reads the raw value - the active flag stays a boolean read even though the cell prints a word - but none of
+   *  them is `sortable` any more, for the reason spelled in this file's header. */
   const folderHistoryColumns = ref<QTableColumn[]>([
     {
       name: 'name',
       label: 'Name',
       field: (row: NoteNodeHistory) => row.name,
       align: 'left',
-      sortable: true,
     },
     {
       name: 'operation',
       label: 'Operation',
       field: (row: NoteNodeHistory) => row.operation,
       align: 'left',
-      sortable: true,
     },
     {
       name: 'active',
       label: 'Active',
       field: (row: NoteNodeHistory) => row.active,
       align: 'left',
-      sortable: true,
     },
     {
       name: 'parent',
@@ -117,14 +128,12 @@ export function useFolderHistoryPanel(deps: FolderHistoryPanelDeps) {
       // missing value rather than as the top of the tree, so the one case the data genuinely has says what it is.
       field: (row: NoteNodeHistory) => (row.parentId ? folderLabelFor(row.parentId) : 'top of the tree'),
       align: 'left',
-      sortable: true,
     },
     {
       name: 'createDate',
       label: 'Created At',
       field: (row: NoteNodeHistory) => row.createDate,
       align: 'left',
-      sortable: true,
     },
   ]);
 
@@ -176,7 +185,7 @@ export function useFolderHistoryPanel(deps: FolderHistoryPanelDeps) {
    * `'URL was = ' + url + ' error = ' + error`, which keeps the `/api` prefix because it is the sentence the user
    * reads (gotchas G27 / G44). `src/api/client.test.ts` counts it as one of the named non-request literals.
    */
-  const loadFolderHistory = () => {
+  const loadFolderHistory = (pageNumber = 0) => {
     const node = folder.value;
 
     if (!node) {
@@ -187,6 +196,8 @@ export function useFolderHistoryPanel(deps: FolderHistoryPanelDeps) {
 
     console.log('selectedFolderNode = ' + JSON.stringify(node));
     folderHistoryEntries.value = [];
+    // P5.10: the count and the page leave with the rows, for the same reason the note twin does it.
+    tablePage.clear();
     // 2026-10-26, your word: the rows and the tick clear together. `FolderHistoryPane.vue` already clears the
     // selection when it mounts; clearing it here too is what keeps this panel coherent on its own - a tick left from
     // the folder read before must not print that folder's values beside this folder's table, and a load that answers
@@ -195,18 +206,20 @@ export function useFolderHistoryPanel(deps: FolderHistoryPanelDeps) {
 
     const url = '/api/notenodesHistory/' + node.key;
 
-    NodeService.listNodeHistory(node.key)
+    NodeService.listNodeHistory(node.key, pageNumber, TABLE_PAGE_SIZE)
       .then(function (response) {
         console.log(response);
         console.log('Success');
 
         if (response !== null && response !== undefined) {
-          folderHistoryEntries.value = response;
+          folderHistoryEntries.value = response.content;
+          tablePage.loaded(pageNumber, response.totalElements);
 
           // RE-POINTED 2026-10-26 on your word: this IS a selection now. The newest saved state is what the pane
           // prints AND what the table ticks, so from the opening the row on show and the row marked are one row; a
           // click still moves both, exactly as D-13 installed it, and the note twin writes its preview at the same
-          // point in its own answer.
+          // point in its own answer. On a paged table (P5.10) "the newest" is the FIRST ROW OF THE PAGE, which is the
+          // newest saved state on page 0 - the page the dialog opens on.
           const newest = folderHistoryEntries.value[0];
 
           if (newest !== undefined) {
@@ -220,6 +233,12 @@ export function useFolderHistoryPanel(deps: FolderHistoryPanelDeps) {
         networkErrorDialogMessage.value = 'URL was = ' + url + ' error = ' + error;
         showNetworkErrorDialog();
       });
+  };
+
+  /** P5.10: the table's own pager. Quasar's payload is converted by the shared helper and the request then goes
+   *  through the same `loadFolderHistory` every other path uses. */
+  const onFolderHistoryPagination = (payload: { page?: number }) => {
+    loadFolderHistory(tablePage.requestedPage(payload));
   };
 
   /** The ONE write both click routes converge on, the rule D-13 installed for the note table and carried here
@@ -255,6 +274,9 @@ export function useFolderHistoryPanel(deps: FolderHistoryPanelDeps) {
 
   return {
     folderHistoryEntries,
+    folderHistoryTotal: tablePage.total,
+    folderHistoryPagination: tablePage.pagination,
+    onFolderHistoryPagination,
     folderHistoryColumns,
     selectedFolderHistoryEntry,
     selectedFolderHistoryText,

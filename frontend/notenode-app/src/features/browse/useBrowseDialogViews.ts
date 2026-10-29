@@ -106,6 +106,9 @@ export function useBrowseDialogViews(deps: BrowseDialogViewsDeps) {
 
   const {
     attachments,
+    attachmentsTotal,
+    attachmentsPagination,
+    onAttachmentPagination,
     selectedAttachment,
     attachmentsColumns,
     attachmentDialogVisible,
@@ -214,6 +217,9 @@ export function useBrowseDialogViews(deps: BrowseDialogViewsDeps) {
     attachmentDialogVisible,
     attachments,
     attachmentsColumns,
+    attachmentsTotal,
+    attachmentsPagination,
+    onAttachmentPagination,
     selectedAttachment,
     onRowAttachmentClick,
     insertDialogAttachment,

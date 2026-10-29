@@ -7,7 +7,10 @@
         :rows="attachments"
         :columns="attachmentsColumns"
         row-key="sha256Signature"
-        :rows-per-page-options="[10]"
+        :rows-per-page-options="[attachmentsPagination.rowsPerPage]"
+        :rows-number="attachmentsTotal"
+        :pagination="attachmentsPagination"
+        @update:pagination="onPagination"
         selection="single"
         v-model:selected="selected"
         @row-click="onRowClick"
@@ -56,9 +59,19 @@ export default defineComponent({
       type: Array as PropType<NoteAttachment[]>,
       required: true,
     },
+
+    /* P5.10 (server-driven pagination): the count of the whole list and the page Quasar is shown, both handed up by
+     * the owner that asks for the page (`../useAttachments.ts` via `model`). The `[10]` this table pinned its size
+     * selector to is gone: a one-entry `rows-per-page-options` is Quasar's own way of drawing a pager with no size
+     * selector, and the entry is the owner's number, not one written here. */
+    attachmentsTotal: { type: Number, required: true },
+    attachmentsPagination: {
+      type: Object as PropType<{ page: number; rowsPerPage: number }>,
+      required: true,
+    },
   },
 
-  emits: ['update:modelValue', 'update:selectedAttachment', 'row-click', 'close', 'insert'],
+  emits: ['update:modelValue', 'update:selectedAttachment', 'row-click', 'close', 'insert', 'pagination'],
 
   setup(props, { emit }) {
     const model = computed({
@@ -85,12 +98,19 @@ export default defineComponent({
       emit('update:modelValue', false);
     };
 
+    /* P5.10: Quasar's own pagination payload, handed up untouched - which page is wanted is decided by the owner that
+     * asks for the page, exactly as this dialog decides nothing about the selection it relays. */
+    const onPagination = (payload: { page?: number }) => {
+      emit('pagination', payload);
+    };
+
     return {
       model,
       selected,
       onRowClick,
       onClose,
       onInsert,
+      onPagination,
     };
   },
 });

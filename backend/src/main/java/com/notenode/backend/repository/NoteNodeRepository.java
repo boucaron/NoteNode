@@ -8,6 +8,8 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 
 import com.notenode.backend.model.NoteNode;
 
@@ -15,6 +17,19 @@ import com.notenode.backend.model.NoteNode;
 public interface NoteNodeRepository extends JpaRepository<NoteNode, UUID> {
 
 
+    /**
+     * P5.10 (2026-10-29): this read is paged. Two things travel with paging a recursive walk.
+     *
+     * THE COUNT QUERY IS WRITTEN OUT, NOT DERIVED. A paged read needs the number of rows behind the page. The framework
+     * can try to build that count out of the statement it was given, and over a `WITH RECURSIVE` walk that is a rewrite
+     * of the very query the tree depends on. The count below repeats the same walk and asks it for one number, so what
+     * "how many folders are reachable" means is written here in the same words as the page above it.
+     *
+     * THE ORDER IS NOT TOTAL, AND PAGING CARES. `create_date DESC` alone leaves folders that share a timestamp free to
+     * move between pages, so `id` is appended as the tie-break. The walk itself is unchanged: the anchor, the recursion
+     * and the two `active = TRUE` filters are what they were, and `limit` / `offset` are added by the framework AFTER
+     * the walk, which is why a page of this list is a page of the whole reachable tree and not a page of one branch.
+     */
     @Query(value = "WITH RECURSIVE tree AS ( " +
     "    SELECT id, name, parent_id, create_date, active " +
     "    FROM notenode " +
@@ -26,8 +41,18 @@ public interface NoteNodeRepository extends JpaRepository<NoteNode, UUID> {
     "    WHERE n.active = TRUE " +
     ") " +
     "SELECT * FROM tree " +
-    "ORDER BY create_date DESC", nativeQuery = true)
-    List<NoteNode> findAllActiveNodesSortedByCreateDate();
+    "ORDER BY create_date DESC, id", countQuery = "WITH RECURSIVE tree AS ( " +
+    "    SELECT id, name, parent_id, create_date, active " +
+    "    FROM notenode " +
+    "    WHERE active = TRUE AND parent_id IS NULL " +
+    "    UNION ALL " +
+    "    SELECT n.id, n.name, n.parent_id, n.create_date, n.active " +
+    "    FROM notenode n " +
+    "    INNER JOIN tree t ON n.parent_id = t.id " +
+    "    WHERE n.active = TRUE " +
+    ") " +
+    "SELECT count(*) FROM tree", nativeQuery = true)
+    Page<NoteNode> findAllActiveNodesSortedByCreateDate(Pageable pageable);
 
     /**
      * NEW 2026-10-26, THE TRASH LIST OF FOLDERS (docs/P5-PLAN.md item 21, ruling (c)1): every folder the marking delete
@@ -36,8 +61,13 @@ public interface NoteNodeRepository extends JpaRepository<NoteNode, UUID> {
      * lost. A marked root is on this list too: it has nothing above it to wait for, and restoring it is what makes its
      * whole subtree reachable again.
      */
-    @Query("SELECT n FROM NoteNode n WHERE n.active = FALSE ORDER BY n.createDate DESC")
-    List<NoteNode> findInactiveNodesSortedByCreateDate();
+    /**
+     * P5.10 (2026-10-29): paged, with the same two things as the active walk above - the identifier tie-break on the
+     * order, and a count written out over the same filter instead of derived from the page.
+     */
+    @Query(value = "SELECT n FROM NoteNode n WHERE n.active = FALSE ORDER BY n.createDate DESC, n.id",
+            countQuery = "SELECT count(n) FROM NoteNode n WHERE n.active = FALSE")
+    Page<NoteNode> findInactiveNodesSortedByCreateDate(Pageable pageable);
 
     /**
      * NEW at P5.14 (the protected-root ruling). "Root" is spelled here as data, never as a constant: parent_id IS

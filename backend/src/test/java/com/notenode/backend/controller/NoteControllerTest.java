@@ -96,6 +96,10 @@ class NoteControllerTest {
         // C:/msys64/tmp/p5_f622b_standalone.txt), and it is what makes the pins below describe the app and not the harness.
         return MockMvcBuilders.standaloneSetup(controller)
                 .setControllerAdvice(new ApiProblemAdvice())
+                // P5.10: the `page` / `size` resolver is NOT in a standalone harness by itself - it comes from Boot's
+                // auto-configuration in the shipped app. See com.notenode.backend.HarnessPageable for why it is put in
+                // by hand here and where its two numbers come from.
+                .setCustomArgumentResolvers(com.notenode.backend.HarnessPageable.resolver())
                 .build();
     }
 
@@ -676,9 +680,10 @@ class NoteControllerTest {
     /**
      * THE TRASH ANSWERS ROWS THE DELETE MARKED, each carrying its own `active` flag. Since 2026-10-27 (ask 5 answer
      * (b)) a row whose own flag is TRUE is no longer answered by this path at all, so what is pinned here is the shape
-     * the path promises: a list of whole note rows, newest first, id / title / parentNotenodeId / active each a key of
-     * the body, and no invented field. The harness mocks the service, so the flag of a REAL answer is proven against
-     * the running stack, not here.
+     * the path promises: whole note rows, newest first, id / title / parentNotenodeId / active each a key of the body,
+     * and no invented field. RE-POINTED AT P5.10 (2026-10-29): those rows are now one PAGE of rows, so the keys above
+     * sit under `content` and the totals beside them are pinned too. The harness mocks the service, so the flag of a REAL
+     * answer is proven against the running stack, not here.
      */
     @Test
     void getNotesInactiveAnswersTheRowsTheDeleteMarkedAndCarriesTheirOwnFlag() throws Exception {
@@ -687,38 +692,43 @@ class NoteControllerTest {
         UUID folderId = UUID.fromString("dd000003-0000-0000-0000-000000000003");
 
         NoteService service = mock(NoteService.class);
-        when(service.getTrashNotes()).thenReturn(List.of(
+        when(service.getTrashNotes(any())).thenReturn(new org.springframework.data.domain.PageImpl<>(List.of(
                 trashNote(firstMarkedId, "A note the delete marked", Boolean.FALSE, folderId),
-                trashNote(secondMarkedId, "Another note the delete marked", Boolean.FALSE, folderId)));
+                trashNote(secondMarkedId, "Another note the delete marked", Boolean.FALSE, folderId)),
+                org.springframework.data.domain.PageRequest.of(0, 50), 2));
 
         mvcWith(service).perform(get("/notes/inactive"))
                 .andExpect(status().isOk())
                 .andExpect(content().contentTypeCompatibleWith("application/json"))
-                .andExpect(jsonPath("$[0].id").value(firstMarkedId.toString()))
-                .andExpect(jsonPath("$[0].title").value("A note the delete marked"))
-                .andExpect(jsonPath("$[0].parentNotenodeId").value(folderId.toString()))
-                .andExpect(jsonPath("$[0].active").value(false))
-                .andExpect(jsonPath("$[1].id").value(secondMarkedId.toString()))
-                .andExpect(jsonPath("$[1].active").value(false))
-                .andExpect(jsonPath("$[1].parentNotenodeId").value(folderId.toString()));
+                .andExpect(jsonPath("$.content[0].id").value(firstMarkedId.toString()))
+                .andExpect(jsonPath("$.content[0].title").value("A note the delete marked"))
+                .andExpect(jsonPath("$.content[0].parentNotenodeId").value(folderId.toString()))
+                .andExpect(jsonPath("$.content[0].active").value(false))
+                .andExpect(jsonPath("$.content[1].id").value(secondMarkedId.toString()))
+                .andExpect(jsonPath("$.content[1].active").value(false))
+                .andExpect(jsonPath("$.content[1].parentNotenodeId").value(folderId.toString()))
+                .andExpect(jsonPath("$.totalElements").value(2));
 
-        verify(service).getTrashNotes();
+        verify(service).getTrashNotes(any());
     }
 
-    /** NOTHING IN THE TRASH IS AN ANSWER, NOT A FAILURE: 200 with `[]`. This is the answer a database with no marked
-     *  note gives - the harness mocks the service, so it pins the ANSWER OF THE PATH, not the live data. Measured
-     *  read-only on the live database 2026-10-27: 11 notes, 1 marked, so today's live answer is a one-row list. */
+    /** NOTHING IN THE TRASH IS AN ANSWER, NOT A FAILURE: 200 with an empty page. This is the answer a database with no
+     *  marked note gives - the harness mocks the service, so it pins the ANSWER OF THE PATH, not the live data. Measured
+     *  read-only on the live database 2026-10-27: 11 notes, 1 marked, so the live answer of the day was a one-row list;
+     *  since P5.10 the same data answers a one-row PAGE (that half is this piece's live reading, not this test's). */
     @Test
-    void getNotesInactiveAnswersAnEmptyListWhenNothingIsMarked() throws Exception {
+    void getNotesInactiveAnswersAnEmptyPageWhenNothingIsMarked() throws Exception {
         NoteService service = mock(NoteService.class);
-        when(service.getTrashNotes()).thenReturn(List.of());
+        when(service.getTrashNotes(any())).thenReturn(new org.springframework.data.domain.PageImpl<>(List.of(),
+                org.springframework.data.domain.PageRequest.of(0, 50), 0));
 
         mvcWith(service).perform(get("/notes/inactive"))
                 .andExpect(status().isOk())
                 .andExpect(content().contentTypeCompatibleWith("application/json"))
-                .andExpect(content().string("[]"));
+                .andExpect(jsonPath("$.content.length()").value(0))
+                .andExpect(jsonPath("$.totalElements").value(0));
 
-        verify(service).getTrashNotes();
+        verify(service).getTrashNotes(any());
     }
 
     /** THE TRASH ADDRESS IS A READ. It writes nothing and marks nothing: the restore is a different address, and a verb
@@ -730,7 +740,7 @@ class NoteControllerTest {
         mvcWith(service).perform(post("/notes/inactive"))
                 .andExpect(status().isMethodNotAllowed());
 
-        verify(service, never()).getTrashNotes();
+        verify(service, never()).getTrashNotes(any());
     }
 
     /*
@@ -741,7 +751,8 @@ class NoteControllerTest {
      * against the live address.
      */
 
-    /** The answer keeps the six keys it has answered since before P1 and adds one: the snippet. */
+    /** The answer keeps the six keys it has answered since before P1 and adds one: the snippet. Since P5.10 (2026-10-29)
+     *  they sit under `content`, because a search answer is a page of hits. */
     @Test
     void searchNotesAnswersTheNoteKeysItAlwaysAnsweredPlusTheSnippet() throws Exception {
         UUID noteId = UUID.fromString("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb");
@@ -751,56 +762,63 @@ class NoteControllerTest {
                 java.time.LocalDateTime.of(2026, 10, 28, 22, 44, 24), Boolean.TRUE,
                 "<b>Quick</b> <b>Tutorial</b> # NoteNode <b>Tutorial</b>");
         NoteService service = mock(NoteService.class);
-        when(service.searchNotes("tutorial")).thenReturn(List.of(row));
+        when(service.searchNotes(eq("tutorial"), any())).thenReturn(
+                new org.springframework.data.domain.PageImpl<>(List.of(row),
+                        org.springframework.data.domain.PageRequest.of(0, 50), 1));
 
         mvcWith(service).perform(get("/notes/search").param("query", "tutorial"))
                 .andExpect(status().isOk())
                 .andExpect(content().contentTypeCompatibleWith("application/json"))
-                .andExpect(jsonPath("$[0].id").value(noteId.toString()))
-                .andExpect(jsonPath("$[0].title").value("Quick Tutorial"))
-                .andExpect(jsonPath("$[0].content").value("# NoteNode Tutorial"))
-                .andExpect(jsonPath("$[0].parentNotenodeId").value(folderId.toString()))
-                .andExpect(jsonPath("$[0].active").value(true))
-                .andExpect(jsonPath("$[0].createDate").exists())
-                .andExpect(jsonPath("$[0].snippet").value("<b>Quick</b> <b>Tutorial</b> # NoteNode <b>Tutorial</b>"));
+                .andExpect(jsonPath("$.content[0].id").value(noteId.toString()))
+                .andExpect(jsonPath("$.content[0].title").value("Quick Tutorial"))
+                .andExpect(jsonPath("$.content[0].content").value("# NoteNode Tutorial"))
+                .andExpect(jsonPath("$.content[0].parentNotenodeId").value(folderId.toString()))
+                .andExpect(jsonPath("$.content[0].active").value(true))
+                .andExpect(jsonPath("$.content[0].createDate").exists())
+                .andExpect(jsonPath("$.content[0].snippet").value("<b>Quick</b> <b>Tutorial</b> # NoteNode <b>Tutorial</b>"))
+                .andExpect(jsonPath("$.totalElements").value(1));
 
-        verify(service).searchNotes("tutorial");
+        verify(service).searchNotes(eq("tutorial"), any());
     }
 
     /**
      * The five strings the P5.5 gate names, plus a plain two-word phrase, each reaching the service exactly as typed.
-     * Each answer is 200 with an empty list, which is what a search with no match in it is. What this test rules out is
-     * this layer rewriting, splitting or refusing any of them - and it says so out loud, because the failure it is
+     * Each answer is 200 with an empty page of hits, which is what a search with no match in it is. What this test rules
+     * out is this layer rewriting, splitting or refusing any of them - and it says so out loud, because the failure it is
      * about was never this layer's.
      */
     @Test
     void searchNotesPassesTheTypedTextToStraightToTheService() throws Exception {
         NoteService service = mock(NoteService.class);
-        when(service.searchNotes(anyString())).thenReturn(List.of());
+        when(service.searchNotes(anyString(), any())).thenReturn(new org.springframework.data.domain.PageImpl<>(
+                List.of(), org.springframework.data.domain.PageRequest.of(0, 50), 0));
 
         for (String typed : List.of("&", "!", "(", "a AND b", "quick tutorial")) {
             mvcWith(service).perform(get("/notes/search").param("query", typed))
                     .andExpect(status().isOk())
-                    .andExpect(content().string("[]"));
+                    .andExpect(jsonPath("$.content.length()").value(0))
+                    .andExpect(jsonPath("$.totalElements").value(0));
         }
 
-        verify(service).searchNotes("&");
-        verify(service).searchNotes("!");
-        verify(service).searchNotes("(");
-        verify(service).searchNotes("a AND b");
-        verify(service).searchNotes("quick tutorial");
+        verify(service).searchNotes(eq("&"), any());
+        verify(service).searchNotes(eq("!"), any());
+        verify(service).searchNotes(eq("("), any());
+        verify(service).searchNotes(eq("a AND b"), any());
+        verify(service).searchNotes(eq("quick tutorial"), any());
     }
 
-    /** A search with nothing in it is a search with no word in it: 200 with `[]`, not a failure of its own. */
+    /** A search with nothing in it is a search with no word in it: 200 with an empty page of hits, not a failure. */
     @Test
-    void searchNotesAnswersAnEmptyListForAnEmptyQuery() throws Exception {
+    void searchNotesAnswersAnEmptyPageForAnEmptyQuery() throws Exception {
         NoteService service = mock(NoteService.class);
-        when(service.searchNotes("")).thenReturn(List.of());
+        when(service.searchNotes(eq(""), any())).thenReturn(new org.springframework.data.domain.PageImpl<>(
+                List.of(), org.springframework.data.domain.PageRequest.of(0, 50), 0));
 
         mvcWith(service).perform(get("/notes/search").param("query", ""))
                 .andExpect(status().isOk())
-                .andExpect(content().string("[]"));
+                .andExpect(jsonPath("$.content.length()").value(0))
+                .andExpect(jsonPath("$.totalElements").value(0));
 
-        verify(service).searchNotes("");
+        verify(service).searchNotes(eq(""), any());
     }
 }

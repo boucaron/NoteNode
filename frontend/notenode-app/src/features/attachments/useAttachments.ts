@@ -2,6 +2,8 @@ import { ref } from 'vue';
 import type { QTableColumn } from 'quasar';
 
 import { AttachmentService } from '../../api/endpoints/attachmentService';
+import { TABLE_PAGE_SIZE } from '../../api/paging';
+import { useServerPage } from '../table/useServerPage';
 import type { NoteAttachment } from '../../models/NoteAttachment';
 
 /**
@@ -44,6 +46,10 @@ export function useAttachments(deps: AttachmentsDeps) {
   const attachments = ref<NoteAttachment[]>([]);
   const selectedAttachment = ref<NoteAttachment[]>([]);
 
+  /* P5.10 (server-driven pagination): the count of the whole attachment list and the page of it on screen, held by the
+   * one helper the three paged tables of this app share (`../table/useServerPage.ts`). */
+  const tablePage = useServerPage();
+
   // Attachments table
   const attachmentsColumns = ref<QTableColumn[]>([
     /* {
@@ -58,21 +64,18 @@ export function useAttachments(deps: AttachmentsDeps) {
       label: 'Filename',
       field: (row: NoteAttachment) => row.filename,
       align: 'left',
-      sortable: true,
     },
     {
       name: 'mimeType',
       label: 'Type',
       field: (row: NoteAttachment) => row.mimeType,
       align: 'left',
-      sortable: true,
     },
     {
       name: 'createDate',
       label: 'Created At',
       field: (row: NoteAttachment) => row.createdAt,
       align: 'left',
-      sortable: true,
     },
   ]);
 
@@ -85,10 +88,7 @@ export function useAttachments(deps: AttachmentsDeps) {
     console.log('showAttachmentDialog');
 
     try {
-      const data = await AttachmentService.listAttachments();
-
-      attachments.value = data;
-      selectedAttachment.value = [];
+      await loadAttachmentPage(0);
 
       attachmentDialogVisible.value = true;
     } catch (error) {
@@ -97,6 +97,29 @@ export function useAttachments(deps: AttachmentsDeps) {
       // The shipped two statements (`networkErrorDialogMessage.value = \`Failed to load attachments\`` then
       // `showNetworkErrorDialog()`) collapse to the `P4.5` idiom: one call that sets the message and opens the
       // dialog, in that order. The copy itself is verbatim (`useAttachments.test.ts` pins it).
+      showNetworkError('Failed to load attachments');
+    }
+  };
+
+  /** P5.10: ONE page of the list, the shipped order kept (rows replaced, selection cleared) and the count the pager is
+   *  drawn from taken from the same answer. The failure half is left to the caller that owns the dialog copy, which is
+   *  why the shipped `catch` above still reads as it always did. */
+  const loadAttachmentPage = async (pageNumber: number) => {
+    const answer = await AttachmentService.listAttachments(pageNumber, TABLE_PAGE_SIZE);
+
+    attachments.value = answer.content;
+    tablePage.loaded(pageNumber, answer.totalElements);
+    selectedAttachment.value = [];
+  };
+
+  /** P5.10: the table's own pager. A page of a list the user is already looking at does not re-open the dialog, so
+   *  this path loads and leaves `attachmentDialogVisible` alone. */
+  const onAttachmentPagination = async (payload: { page?: number }) => {
+    try {
+      await loadAttachmentPage(tablePage.requestedPage(payload));
+    } catch (error) {
+      console.error('Error loading attachments:', error);
+
       showNetworkError('Failed to load attachments');
     }
   };
@@ -150,6 +173,9 @@ export function useAttachments(deps: AttachmentsDeps) {
 
   return {
     attachments,
+    attachmentsTotal: tablePage.total,
+    attachmentsPagination: tablePage.pagination,
+    onAttachmentPagination,
     selectedAttachment,
     attachmentsColumns,
     attachmentDialogVisible,

@@ -3,6 +3,7 @@ package com.notenode.backend.service;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -12,6 +13,10 @@ import java.util.List;
 import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 
 import com.notenode.backend.model.NoteNodeHistory;
 import com.notenode.backend.repository.NoteNodeHistoryRepository;
@@ -21,14 +26,18 @@ import com.notenode.backend.repository.NoteNodeHistoryRepository;
  * the same shape NoteNodeServiceTest and NoteServiceTest use: no Spring context, no database, no live stack.
  *
  * WHAT THIS FILE IS FOR. The service decides almost nothing, and that is the point of pinning it: the folder filter,
- * the newest-first order and the column list all live in the query text in NoteNodeHistoryRepository, so the service's
- * whole job is to hand the identifier over and carry the rows back untouched. The two claims worth holding are
- * therefore the two a refactor could quietly break - the identifier is passed through unchanged, and an answer with no
- * rows stays an empty list instead of becoming null or an error.
+ * the newest-first order, the count and the column list all live in the query text in NoteNodeHistoryRepository, so the
+ * service's whole job is to hand the identifier and the page over and carry the answer back untouched. The claims worth
+ * holding are therefore the ones a refactor could quietly break - the identifier is passed through unchanged, the page
+ * asked for is the page requested, and an answer with no rows stays an empty page instead of becoming null or an error
+ * (P5.10, 2026-10-29: it used to be an empty list, and the same claim held).
  *
  * WHAT IT CANNOT PROVE, AND SAYS SO. A mocked repository runs no SQL, so the newest-first order is NOT proven here. It
  * is proven by two readings taken outside this file: the query text run against the live database, and the running
- * application's own answer, both recorded in this piece's proof.
+ * application's own answer, both recorded in this piece's proof. P5.10 (2026-10-29) adds the same limit for the same
+ * reason: that the count beside the page is the one the query answers, and that the database really stops at the page
+ * boundary, belong to those readings and not to this file. What IS pinned here is that the page and its page request
+ * travel through this class unchanged.
  *
  * WHY THE "NEVER WRITES" PIN IS HERE AT ALL. The repository this service is built on extends the framework's ordinary
  * repository, so save and delete exist on it. The history rows belong to the six database triggers that wrote them; an
@@ -50,36 +59,58 @@ class NoteNodeHistoryServiceTest {
         return noteNodeHistory;
     }
 
-    @Test
-    void theFolderIdentifierIsHandedToStraightThroughAndTheRowsComeBackUntouched() {
-        List<NoteNodeHistory> rows = List.of(row(UUID.randomUUID(), "Newest"), row(UUID.randomUUID(), "Oldest"));
-        when(history.findAllByNoteNodeId(FOLDER)).thenReturn(rows);
+    private static final Pageable FIRST_PAGE = PageRequest.of(0, 50);
 
-        List<NoteNodeHistory> answered = service.getNoteNodeHistory(FOLDER);
+    @Test
+    void theFolderIdentifierAndThePageRequestAreHandedToStraightThroughAndThePageComesBackUntouched() {
+        Page<NoteNodeHistory> rows = new PageImpl<>(List.of(row(UUID.randomUUID(), "Newest"),
+                row(UUID.randomUUID(), "Oldest")), FIRST_PAGE, 2);
+        when(history.findAllByNoteNodeId(eq(FOLDER), any(Pageable.class))).thenReturn(rows);
+
+        Page<NoteNodeHistory> answered = service.getNoteNodeHistory(FOLDER, FIRST_PAGE);
 
         assertSame(rows, answered);
-        assertEquals(2, answered.size());
-        assertEquals("Newest", answered.get(0).getName());
-        verify(history).findAllByNoteNodeId(FOLDER);
+        assertEquals(2, answered.getContent().size());
+        assertEquals("Newest", answered.getContent().get(0).getName());
+        assertEquals(2, answered.getTotalElements());
+        verify(history).findAllByNoteNodeId(FOLDER, FIRST_PAGE);
     }
 
     @Test
-    void aFolderWithNoHistoryRowAnswersAnEmptyListAndNotANullAndNotAFailure() {
-        when(history.findAllByNoteNodeId(OTHER)).thenReturn(List.of());
+    void aFolderWithNoHistoryRowAnswersAnEmptyPageAndNotANullAndNotAFailure() {
+        when(history.findAllByNoteNodeId(eq(OTHER), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(), FIRST_PAGE, 0));
 
-        List<NoteNodeHistory> answered = service.getNoteNodeHistory(OTHER);
+        Page<NoteNodeHistory> answered = service.getNoteNodeHistory(OTHER, FIRST_PAGE);
 
-        assertEquals(0, answered.size());
-        verify(history).findAllByNoteNodeId(OTHER);
+        assertEquals(0, answered.getContent().size());
+        assertEquals(0, answered.getTotalElements());
+        verify(history).findAllByNoteNodeId(OTHER, FIRST_PAGE);
+    }
+
+    /**
+     * The page this class is handed is the page it asks the repository for: no re-paging, no default of its own, no
+     * ordering added on the way through (P5.10, 2026-10-29).
+     */
+    @Test
+    void thePageTheCallerAskedForIsThePageTheRepositoryIsAskedForAndItCarriesNoSortOfItsOwn() {
+        Pageable thirdPageOfTwelve = PageRequest.of(2, 12);
+        when(history.findAllByNoteNodeId(any(UUID.class), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(), thirdPageOfTwelve, 0));
+
+        service.getNoteNodeHistory(FOLDER, thirdPageOfTwelve);
+
+        verify(history).findAllByNoteNodeId(FOLDER, thirdPageOfTwelve);
     }
 
     @Test
     void theReadAsksTheOneQuestionItOwnsAndUsesNoWriteMethodAtAll() {
-        when(history.findAllByNoteNodeId(any(UUID.class))).thenReturn(List.of());
+        when(history.findAllByNoteNodeId(any(UUID.class), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(), FIRST_PAGE, 0));
 
-        service.getNoteNodeHistory(FOLDER);
+        service.getNoteNodeHistory(FOLDER, FIRST_PAGE);
 
-        verify(history).findAllByNoteNodeId(FOLDER);
+        verify(history).findAllByNoteNodeId(FOLDER, FIRST_PAGE);
         verify(history, never()).save(any(NoteNodeHistory.class));
         verify(history, never()).saveAll(any());
         verify(history, never()).delete(any(NoteNodeHistory.class));

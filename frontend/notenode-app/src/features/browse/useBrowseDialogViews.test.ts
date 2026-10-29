@@ -172,7 +172,7 @@ const NOT_DECLARED = [
 ];
 
 describe('useBrowseDialogViews.ts (P4.collapse-2h) - it composes, it does not own', () => {
-  it('inside the budget the owners agreed to, MEASURED (wc -l 238 with 12 lines of headroom; the pair measures 249)', () => {
+  it('inside the budget the owners agreed to, MEASURED (this file 244 with 6 of headroom; the pair 3 OVER at 253)', () => {
     /* RE-POINTED 2026-10-26 by the chrome seam, every number re-taken. This file did not move at all: still 224 with
        26 lines of headroom, exactly as Piece B left it (the eighth opener, the `historyTarget` name, the `treeStore`
        dep line and the header that writes all of it). The pair file went the other way again: the two lines the
@@ -194,19 +194,21 @@ describe('useBrowseDialogViews.ts (P4.collapse-2h) - it composes, it does not ow
        four new files, its columns moved out of that panel at 277 measured lines), and no exception was asked for
        here. */
     expect(lineCount(dialogViewsSource)).toBeLessThanOrEqual(250);
-    expect(250 - lineCount(dialogViewsSource)).toBe(12);
-    /* MEASURED TWICE ON 2026-10-27 (docs/P5-PLAN.md item 22), the pair re-taken off this tree both times. In the
-       morning run it measured 257 - 7 OVER the 250 both files' tests enforce - and your word on the budget itself
-       ("250 lines is not an absolute limit") is what that number was reported against, with the three ways the plan
-       had measured written where the number is asserted, in `useBrowseComposition.test.ts`. Later the same day the
-       `Restore`-button reshape brought it back under the cap the way the first of those three ways said it could be:
-       ten lines of finished-work comment shed from the pair file, 257 -> 249, so the pair now has ONE line of
-       headroom - the same reading these pins carried before item 22 grew them. Nothing about this half moved: it is
-       still 238 with the 12 lines pinned above, still the file the seam left in place, and the row half is still 92.
-       The claim these two pins carry is unchanged in kind - both halves measured, both halves inside the budget - and
-       the 257/258 reading of the morning stays in the git-ignored logs, not in a pin here. */
-    expect(lineCount(compositionSource)).toBe(249);
-    expect(250 - lineCount(compositionSource)).toBe(1);
+    expect(250 - lineCount(dialogViewsSource)).toBe(6);
+    /* MEASURED TWICE ON 2026-10-27 (docs/P5-PLAN.md item 22), and again on 2026-10-29 (P5.10), each time off this tree.
+       The 2026-10-27 reading: 238 here with 12 lines of headroom, the pair 249 with one - after a morning run measured
+       the pair at 257 (7 OVER) and item 22's `Restore`-button reshape paid it back by shedding ten lines of
+       finished-work comment from the pair file. THE 2026-10-29 READING, both halves re-taken: this half 238 -> 244 -
+       the three members the attachment pager carries across the D-17 boundary (`attachmentsTotal`,
+       `attachmentsPagination`, `onAttachmentPagination`) plus the lines that hand them to the composer - and the pair
+       249 -> 259 while the piece was written, 253 after `prettier --write` re-broke its long destructuring lines.
+       THE PAIR IS 3 LINES OVER the 250 both files' tests measure against; the overshoot is written as a number rather
+       than smoothed, it was put to you on 2026-10-29 together with the six other files this piece left over 250, and
+       the answer was "Ok all" - the measurements stand, nothing shed, nothing split. `useBrowseComposition.test.ts`
+       pins the same pair from its side with the same numbers. The row half (92) and the chrome half (142) did not
+       move; the 257/258 reading of 2026-10-27's morning stays in the git-ignored logs, not in a pin here. */
+    expect(lineCount(compositionSource)).toBe(253);
+    expect(lineCount(compositionSource) - 250).toBe(3);
     // and the file the seam moved into is inside the same budget, measured rather than assumed
     expect(lineCount(chromeWiringSource)).toBeLessThanOrEqual(250);
   });
@@ -380,7 +382,7 @@ describe('the five owners: called once each, and the two composers read whole', 
   });
 });
 
-describe('the three model views: 15 / 11 / 15, built here and nowhere else', () => {
+describe('the three model views: 15 / 11 / 18, built here and nowhere else', () => {
   it('each literal is a list of shorthands, at the measured count, and names no opener', () => {
     /* RE-POINTED 2026-10-25 by Piece B: `otherDialogModel` went 14 members to 15 with `historyTarget`, the ref
        `src/features/history/useHistory.ts` owns and the History dialog's markup reads. It is a SHORTHAND like the
@@ -392,11 +394,18 @@ describe('the three model views: 15 / 11 / 15, built here and nowhere else', () 
        child's model prop to what that child's own markup reads, and `src/features/trash/TrashDialog.vue` reads a
        visibility flag and a target. Its rows, its columns, its two requests and the sentence a refused restore writes
        belong to the panel that dialog calls itself, exactly as the folder-history body's do. `BrowseDialogs.test.ts`
-       counts these same two members on the interface side, the way it counts the 2026-10-25 addition. */
+       counts these same two members on the interface side, the way it counts the 2026-10-25 addition.
+
+       RE-POINTED 2026-10-29 by P5.10 (the paging piece), 15 to 18, and the way it grew is again the claim worth
+       holding: the attachment list's server-driven pager needed THREE members and nothing else - `attachmentsTotal`
+       (how many rows the address holds), `attachmentsPagination` (which page of them the dialog is showing) and
+       `onAttachmentPagination` (the handler that asks for the next one). They are SHORTHANDS of refs and a handler
+       `src/features/attachments/useAttachments.ts` owns, exactly as the 2026-10-26 trash pair was; `BrowseDialogs.test.ts`
+       counts the same three on the interface side of the boundary. */
     const counts: [string, number, string, string][] = [
       ['noteDialogModel', 15, 'renameNoteDialogVisible', 'renameNoteDialogVisible'],
       ['nodeDialogModel', 11, 'newNodeDialogVisible', 'newNodeDialogVisible'],
-      ['otherDialogModel', 15, 'user', 'historyDialogVisible'],
+      ['otherDialogModel', 18, 'user', 'historyDialogVisible'],
     ];
     for (const [name, expected, first, pinned] of counts) {
       const members = literalMembers(dialogViewsSource, name);

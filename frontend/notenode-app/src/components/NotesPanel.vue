@@ -45,6 +45,10 @@
       @update:selected="onNoteSelected"
       @row-click="onRowClick"
       :table-row-class-fn="noteRowClass"
+      :rows-number="notesTotal"
+      :pagination="notesPagination"
+      :rows-per-page-options="[TABLE_PAGE_SIZE]"
+      @update:pagination="onNotesPagination"
     >
       <!-- Custom cell for createDate -->
       <template v-slot:body-cell-createDate="props">
@@ -133,10 +137,11 @@
 </template>
 
 <script lang="ts">
-import { defineComponent, PropType } from 'vue';
+import { defineComponent, PropType, computed } from 'vue';
 import { storeToRefs } from 'pinia';
 import type { QTableColumn } from 'quasar';
 
+import { TABLE_PAGE_SIZE } from '../api/paging';
 import type { Note } from '../models/Note';
 import { useTrashStore } from '../stores/trashStore';
 import { noteStateLabel } from '../features/trash/trashLabels';
@@ -157,14 +162,22 @@ export default defineComponent({
      *  shape the shipped `<q-table :selected>` binding accepted. A panel prop typed `Note[]` refused that binding with
      *  TS2379 on both layout tags - measured on the first mount of this file. */
     selectedNote: Array as PropType<Note[] | undefined>,
+    /** P5.10 (server-driven pager). `notesTotal` is how many rows this folder's whole list has - the number Quasar
+     *  draws the pager from, because `:rows-number` is also what tells QTable the rows it is handed are ONE PAGE and
+     *  not the list (with it set, QTable neither slices nor sorts the rows itself, which is the only honest reading
+     *  now that the backend refuses a caller's sort). `notesPage` is which page is on screen, in QUASAR's counting,
+     *  which starts at 1; the store and the backend count from 0 and `../features/browse/useBrowseTreeWiring.ts` is
+     *  the one place that converts. */
+    notesTotal: { type: Number, required: true },
+    notesPage: { type: Number, required: true },
   },
 
   /* The three events both layouts already relayed, spelled as they spelled them. A tick is NOT one of them: the tick
      writes its own store, and the composition re-reads both feeds from it (see the watch in
      `src/features/browse/useBrowseTreeWiring.ts`). */
-  emits: ['update:selectedNote', 'row-click', 'history'],
+  emits: ['update:selectedNote', 'row-click', 'history', 'pagination'],
 
-  setup(_, { emit }) {
+  setup(props, { emit }) {
     const trashStore = useTrashStore();
 
     /* `storeToRefs` so the one store name this markup reads stays reactive without a copy of its own (D26 rule 2: this
@@ -209,6 +222,15 @@ export default defineComponent({
       emit('history');
     };
 
+    /* The pagination object QTable is shown (its own prop, rebuilt from the two P5.10 props), and the emit that carries
+       QTable's own payload up to the owner that asks for the page (`useBrowseTreeWiring.ts`). This panel decides
+       nothing about which page is wanted - the same rule the selection binding follows (D-5). */
+    const notesPagination = computed(() => ({ page: props.notesPage, rowsPerPage: TABLE_PAGE_SIZE }));
+
+    const onNotesPagination = (pagination: { page?: number }) => {
+      emit('pagination', pagination);
+    };
+
     return {
       formatShortDate,
       showDeletedNotes,
@@ -218,6 +240,9 @@ export default defineComponent({
       onNoteSelected,
       onRowClick,
       handleHistory,
+      TABLE_PAGE_SIZE,
+      notesPagination,
+      onNotesPagination,
     };
   },
 });

@@ -174,6 +174,9 @@ class NoteAttachmentControllerTest {
         // and which the test below pins byte for byte.
         return MockMvcBuilders.standaloneSetup(controller)
                 .setControllerAdvice(new ApiProblemAdvice())
+                // P5.10: the `page` / `size` resolver must be put in by hand in a standalone harness - see
+                // com.notenode.backend.HarnessPageable.
+                .setCustomArgumentResolvers(com.notenode.backend.HarnessPageable.resolver())
                 .build();
     }
 

@@ -21,6 +21,10 @@
             :selected="selectedHistoryEntry"
             @update:selected="onHistorySelected"
             @row-click="onRowHistorySelect"
+            :rows-number="historyTotal"
+            :pagination="historyPagination"
+            :rows-per-page-options="[historyPagination.rowsPerPage]"
+            @update:pagination="onHistoryPagination"
           >
             <template v-slot:body-cell-createDate="props">
               <q-td>
@@ -142,9 +146,12 @@ export default defineComponent({
       networkErrorDialogVisible,
       networkErrorDialogMessage,
       historyEntries,
+      historyTotal,
+      historyPagination,
       noteHistoryColumns,
       selectedHistoryEntry,
       loadHistory,
+      onHistoryPagination,
       onRowHistorySelect,
       onHistorySelected,
     } = useHistoryPanel({ selectedNote, preview });
@@ -232,6 +239,9 @@ export default defineComponent({
       selectedHistoryEntry,
       onRowHistorySelect,
       onHistorySelected,
+      historyTotal,
+      historyPagination,
+      onHistoryPagination,
       closeDialogHistory,
       historyDialogVisible,
       updateDarkMode,

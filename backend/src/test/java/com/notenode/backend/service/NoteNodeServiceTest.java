@@ -44,6 +44,10 @@ class NoteNodeServiceTest {
     private static final UUID NODE_ID = UUID.fromString("11111111-1111-1111-1111-111111111111");
     private static final UUID PARENT_ID = UUID.fromString("22222222-2222-2222-2222-222222222222");
 
+    /** The first page, in the shape a controller hands this service (P5.10, 2026-10-29). */
+    private static final org.springframework.data.domain.Pageable PAGE =
+            org.springframework.data.domain.PageRequest.of(0, 50);
+
     private final NoteNodeRepository nodes = mock(NoteNodeRepository.class);
     private final NoteNodeService service = new NoteNodeService(nodes);
 
@@ -304,12 +308,37 @@ class NoteNodeServiceTest {
     void getInactiveNodesSortedByCreateDateHandsThroughTheMarkedFoldersQueryAndNeverTheActiveWalk() {
         NoteNode marked = node(NODE_ID, PARENT_ID);
         marked.setActive(Boolean.FALSE);
-        List<NoteNode> rows = List.of(marked);
-        when(nodes.findInactiveNodesSortedByCreateDate()).thenReturn(rows);
+        org.springframework.data.domain.Page<NoteNode> rows = new org.springframework.data.domain.PageImpl<>(
+                List.of(marked), org.springframework.data.domain.PageRequest.of(0, 50), 1);
+        when(nodes.findInactiveNodesSortedByCreateDate(any())).thenReturn(rows);
 
-        assertSame(rows, service.getInactiveNodesSortedByCreateDate());
-        verify(nodes).findInactiveNodesSortedByCreateDate();
-        verify(nodes, never()).findAllActiveNodesSortedByCreateDate();
+        assertSame(rows, service.getInactiveNodesSortedByCreateDate(PAGE));
+        verify(nodes).findInactiveNodesSortedByCreateDate(PAGE);
+        verify(nodes, never()).findAllActiveNodesSortedByCreateDate(any());
         verify(nodes, never()).findAll();
+    }
+
+    /**
+     * P5.10 (2026-10-29): the active walk is a page too, and this service adds nothing to it - no re-paging, no default
+     * size of its own, no order. What a page of the recursive walk really contains is proven on the running stack and
+     * read with psql, not here: this harness mocks the repository, so no SQL runs in this file.
+     */
+    @Test
+    void getAllActiveNodesSortedByCreateDateHandsThePageItWasGivenStraightToTheTreeWalk() {
+        // A FULL page - one row asked for, one row answered, seven folders behind it. See the note on the same shape in
+        // NoteServiceTest: Spring Data 4.1.1 reads a page's own content before it reads any number handed to it.
+        org.springframework.data.domain.Pageable oneFolderPerPage =
+                org.springframework.data.domain.PageRequest.of(0, 1);
+        org.springframework.data.domain.Page<NoteNode> rows = new org.springframework.data.domain.PageImpl<>(
+                List.of(node(NODE_ID, PARENT_ID)), oneFolderPerPage, 7);
+        when(nodes.findAllActiveNodesSortedByCreateDate(any())).thenReturn(rows);
+
+        org.springframework.data.domain.Page<NoteNode> answered =
+                service.getAllActiveNodesSortedByCreateDate(oneFolderPerPage);
+
+        assertSame(rows, answered);
+        assertEquals(7, answered.getTotalElements());
+        assertEquals(7, answered.getTotalPages());
+        verify(nodes).findAllActiveNodesSortedByCreateDate(oneFolderPerPage);
     }
 }

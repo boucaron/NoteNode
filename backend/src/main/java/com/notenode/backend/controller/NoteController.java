@@ -1,11 +1,13 @@
 package com.notenode.backend.controller;
 
 
-import java.util.List;
 import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
@@ -18,6 +20,7 @@ import com.notenode.backend.exception.TreeHasNoRootException;
 import com.notenode.backend.model.Note;
 import com.notenode.backend.service.NoteService;
 import com.notenode.backend.service.RestoreOutcome;
+import com.notenode.backend.web.Paging;
 
 import jakarta.validation.Valid;
 
@@ -33,24 +36,34 @@ public class NoteController {
     @Autowired
     private NoteService noteService;
 
+    /**
+     * P5.10 (2026-10-29, docs/P5-PLAN.md section 6 row 3): this list is paged - `page` from 0, default size 50, the cap
+     * from `application.yaml`, `sort` refused for the reason written in {@link Paging#orderedByTheQuery}. It answers the
+     * same rows in the same order, a page at a time, with the total beside them.
+     */
     @GetMapping("/notes/sorted")
-    public List<Note> getSortedNotes() {
+    public Page<Note> getSortedNotes(@PageableDefault(size = 50) Pageable pageable) {
         // Hot path: called on every tree load - DEBUG, not INFO (docs/MASTER_PLAN.md 5.3)
         LOGGER.debug("getSortedNotes called");
-        return noteService.getAllNotesSortedByParent();
+        return noteService.getAllNotesSortedByParent(Paging.orderedByTheQuery(pageable));
     }
 
       /**
-     * Fetch all notes associated with a given parent node.
+     * Fetch the notes of one parent node, ONE PAGE OF THEM (P5.10, 2026-10-29: `page` from 0, default size 50, the cap
+     * from `application.yaml`, `sort` refused - see {@link Paging#orderedByTheQuery}).
      *
      * @param parentNoteNodeId the parent node ID as a string
-     * @return list of notes associated with the parent node
+     * @param pageable the page asked for, ordered by the query and not by the request
+     * @return one page of notes with the total number of notes under that parent beside them
      */
     @GetMapping("/notes/parent/{parentNoteNodeId}")
-    public List<Note> getAllNotesFromParent(@PathVariable String parentNoteNodeId) {
+    public Page<Note> getAllNotesFromParent(@PathVariable String parentNoteNodeId,
+            @PageableDefault(size = 50) Pageable pageable) {
+        // Read BEFORE the identifier is parsed, so a refusal about a page can never be reported as "Invalid UUID format".
+        final Pageable ordered = Paging.orderedByTheQuery(pageable);
         try {
             UUID parentNoteNodeUUID = UUID.fromString(parentNoteNodeId); // Convert String to UUID
-            return noteService.getAllNotesFromParent(parentNoteNodeUUID);
+            return noteService.getAllNotesFromParent(parentNoteNodeUUID, ordered);
         } catch (IllegalArgumentException e) {
             throw new IllegalArgumentException("Invalid UUID format: " + parentNoteNodeId);
         }
@@ -63,11 +76,19 @@ public class NoteController {
      * entity; now it answers `NoteSearchResult`, which is the same six keys plus `snippet`. The text a caller typed is
      * passed to the service exactly as it arrived - this layer screens nothing, because the fix for the old 500s is the
      * parser the database reads the text with (see `NoteRepository.searchNote`), not a filter written here. An empty
-     * query is not special either: it is a search with no word in it, and it answers `[]`.
+     * query is not special either: it is a search with no word in it. It answered `[]` until P5.10 (2026-10-29) made
+     * this read paged; it now answers an empty page - `content` empty, `totalElements` 0 - which is the same fact about
+     * the data.
+     *
+     * P5.10 (2026-10-29, docs/P5-PLAN.md section 6 row 3): `page` from 0, default size 50, the cap from
+     * `application.yaml`, `sort` refused for the reason in {@link Paging#orderedByTheQuery}. A search that matches more
+     * than one page is now answered a page at a time, hardest-matching first, and `totalElements` says how many matches
+     * exist - which is the thing a bare list could not say.
      */
     @GetMapping("/notes/search")
-    public List<NoteSearchResult> searchNotes(@RequestParam String query) {
-        return noteService.searchNotes(query);
+    public Page<NoteSearchResult> searchNotes(@RequestParam String query,
+            @PageableDefault(size = 50) Pageable pageable) {
+        return noteService.searchNotes(query, Paging.orderedByTheQuery(pageable));
     }
 
     /**
@@ -80,19 +101,25 @@ public class NoteController {
      * ACTIVE note on this list when the folder above it was marked or gone, on ruling (d)1 - should read that ruling's
      * record in the repository: the browser already discarded those rows, and such a note is still answered live by
      * `GET /notes/parent/{id}` when its marked folder is selected. The flag stays a key of every note body this
-     * controller answers, so no new field is invented here and no shipped answer changes shape.
+     * controller answers, so no new field is invented here and no shipped answer changes shape. (P5.10, 2026-10-29, is
+     * the change that paragraph cannot speak for: this answer became a page, see the block below.)
      *
-     * ITS ANSWERS: 200 with a list of whole `Note` rows, newest first, `[]` when nothing is in the trash. Re-measured
+     * ITS ANSWERS: 200 with a list of whole `Note` rows, newest first, `[]` when nothing is in the trash - a PAGE since
+     * P5.10 (2026-10-29), so an empty trash is an empty `content` with `totalElements` 0. Re-measured
      * 2026-10-27 read-only, because the 2026-10-26 sentence below this line had gone stale on the live data: the
      * database holds 11 notes, 1 of them marked (`to be delete`), so today's honest answer is a ONE-row list, not `[]`.
      * It is a read, so it has no refusal of its own and writes nothing - the restore is what writes, and it is a
      * different address.
      */
+    /**
+     * P5.10 (2026-10-29): paged the way `/notes/sorted` is paged - `page` from 0, default size 50, the cap from
+     * `application.yaml`, `sort` refused.
+     */
     @GetMapping("/notes/inactive")
-    public List<Note> getTrashNotes() {
-        // Hot path like /notes/sorted: the trash dialog asks for this list every time it opens and after every restore.
+    public Page<Note> getTrashNotes(@PageableDefault(size = 50) Pageable pageable) {
+        // Hot path like /notes/sorted: the trash panel asks for this list every time it opens and after every restore.
         LOGGER.debug("getTrashNotes called");
-        return noteService.getTrashNotes();
+        return noteService.getTrashNotes(Paging.orderedByTheQuery(pageable));
     }
 
      /**

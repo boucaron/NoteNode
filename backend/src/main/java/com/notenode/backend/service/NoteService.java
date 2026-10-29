@@ -1,7 +1,6 @@
 package com.notenode.backend.service;
 
 import java.time.LocalDateTime;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -9,6 +8,8 @@ import java.util.UUID;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -40,14 +41,21 @@ public class NoteService {
         this.noteNodeRepository = noteNodeRepository;
     }
 
-    public List<Note> getAllNotesSortedByParent() {
+    /**
+     * P5.10 (2026-10-29, docs/P5-PLAN.md section 6 row 3): a PAGE of notes, and the total beside them. Nothing is
+     * filtered or ordered here, as before - the filter, the order and the count are in the query.
+     */
+    public Page<Note> getAllNotesSortedByParent(Pageable pageable) {
         // You can use either of the methods defined in the repository
-        return noteRepository.findAllSortedByParentNotenodeId(); // Or use findAllByOrderByParentNotenodeIdAsc()
+        return noteRepository.findAllSortedByParentNotenodeId(pageable); // Or use findAllByOrderByParentNotenodeIdAsc()
     }
 
-    public List<Note> getAllNotesFromParent(UUID parentNoteNode) {
-        return noteRepository.findAllByParentNoteNodeId(parentNoteNode);
-    }   
+    /**
+     * P5.10 (2026-10-29): a PAGE of the notes under one folder - the list the notes panel of the browser reads.
+     */
+    public Page<Note> getAllNotesFromParent(UUID parentNoteNode, Pageable pageable) {
+        return noteRepository.findAllByParentNoteNodeId(parentNoteNode, pageable);
+    }
 
     /**
      * P5.5 (2026-10-29). The full-text search read, and the ONLY place that turns the rows `NoteRepository.searchNote`
@@ -60,26 +68,34 @@ public class NoteService {
      * a filter here would be a second place that has to know what Postgres counts as an operator, and a second place
      * that can be forgotten.
      *
-     * WHAT THIS METHOD DOES NOT DO: it does not sort (the order is the database's, hardest-matching first) and it adds
-     * no row and drops none. One exception: a row whose snippet came back NULL is answered as an empty string, so the
+     * WHAT THIS METHOD DOES NOT DO: it does not sort (the order is the database's, hardest-matching first, then newest,
+     * then the row identifier) and it adds no row of its own. Since P5.10 (2026-10-29) one honest exception has to be
+     * named out loud: the answer is a PAGE, so the rows past the page this request asks for are not in this answer -
+     * `totalElements` says how many there are, and the next page is the same request with `page` one higher. The one
+     * other exception is unchanged: a row whose snippet came back NULL is answered as an empty string, so the caller
+     * always gets a string it can print.
+     */
+    public Page<NoteSearchResult> searchNotes(String query, Pageable pageable) {
+        final Page<Object[]> rows = noteRepository.searchNote(query, pageable);
+
+        return rows.map(NoteService::toSearchResult);
+    }
+
+    /**
+     * P5.10 (2026-10-29): the row-to-shape hand-off that used to sit inside `searchNotes` is its own method now, because
+     * the page maps each of its rows through it. It says the same thing it said before this piece: the seven slots the
+     * native read answers, in the order the query names them, and an empty string when the snippet came back NULL so the
      * caller always gets a string it can print.
      */
-    public List<NoteSearchResult> searchNotes(String query) {
-        final List<Object[]> rows = noteRepository.searchNote(query);
-        final List<NoteSearchResult> results = new ArrayList<>(rows.size());
-
-        for (Object[] row : rows) {
-            results.add(new NoteSearchResult(
-                    (UUID) row[0],
-                    (String) row[1],
-                    (String) row[2],
-                    (UUID) row[3],
-                    asLocalDateTime(row[4]),
-                    (Boolean) row[5],
-                    row[6] == null ? "" : (String) row[6]));
-        }
-
-        return results;
+    private static NoteSearchResult toSearchResult(Object[] row) {
+        return new NoteSearchResult(
+                (UUID) row[0],
+                (String) row[1],
+                (String) row[2],
+                (UUID) row[3],
+                asLocalDateTime(row[4]),
+                (Boolean) row[5],
+                row[6] == null ? "" : (String) row[6]);
     }
 
     /**
@@ -118,8 +134,8 @@ public class NoteService {
      * item 18 of the plan) came from hard deletes the old code did and no address of this application can bring them
      * back, so this list cannot name them. There is no purge and no delete-for-good path, on the ruling of 2026-10-25.
      */
-    public List<Note> getTrashNotes() {
-        return noteRepository.findTrashNotes();
+    public Page<Note> getTrashNotes(Pageable pageable) {
+        return noteRepository.findTrashNotes(pageable);
     }
 
     

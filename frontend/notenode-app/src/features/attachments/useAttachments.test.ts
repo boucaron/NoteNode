@@ -2,6 +2,8 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { watch } from 'vue';
 
 import { useAttachments } from './useAttachments';
+import { TABLE_PAGE_SIZE } from '../../api/paging';
+import { UNSORTED, type Page } from '../../models/Page';
 import type { NoteAttachment } from '../../models/NoteAttachment';
 // Vite `?raw` imports (the `src/api/client.test.ts` pattern, no `node:fs` — this project has no @types/node):
 // `P4.7` moved the whole attachment half out of `Browse.vue`, and a move like that is invisible to typecheck,
@@ -81,6 +83,25 @@ const attachment = (overrides: Partial<NoteAttachment> = {}): NoteAttachment => 
 
 const pdf = attachment({ sha256Signature: 'sig-2', filename: 'manual.pdf', mimeType: 'application/pdf' });
 
+/** P5.10 (2026-10-29): the stubbed list read answers a PAGE now - the eleven keys `src/models/Page.ts` writes out from
+ *  the live reading of 2026-10-29 - and `last: true` / `totalPages: 1` is what keeps "asks once" meaning one call: the
+ *  feature's page walk stops at the answer's own word. */
+function pageOf(rows: NoteAttachment[], pageNumber = 0, pageSize = TABLE_PAGE_SIZE): Page<NoteAttachment> {
+  return {
+    content: rows,
+    empty: rows.length === 0,
+    first: pageNumber === 0,
+    last: true,
+    number: pageNumber,
+    numberOfElements: rows.length,
+    pageable: { offset: pageNumber * pageSize, pageNumber, pageSize, paged: true, unpaged: false, sort: UNSORTED },
+    size: pageSize,
+    sort: UNSORTED,
+    totalElements: rows.length,
+    totalPages: 1,
+  };
+}
+
 let logs: string[];
 let logSpy: ReturnType<typeof vi.spyOn>;
 let errorSpy: ReturnType<typeof vi.spyOn>;
@@ -88,7 +109,7 @@ let errorSpy: ReturnType<typeof vi.spyOn>;
 beforeEach(() => {
   logs = [];
   attachmentServiceMock.listAttachments.mockReset();
-  attachmentServiceMock.listAttachments.mockResolvedValue([attachment(), pdf]);
+  attachmentServiceMock.listAttachments.mockResolvedValue(pageOf([attachment(), pdf]));
   logSpy = vi.spyOn(console, 'log').mockImplementation((...args: unknown[]) => {
     logs.push(args.map((arg) => String(arg)).join(' '));
   });
@@ -131,7 +152,11 @@ describe('showAttachmentDialog (the one request this feature makes)', () => {
     await h.showAttachmentDialog();
 
     expect(attachmentServiceMock.listAttachments).toHaveBeenCalledTimes(1);
+    expect(attachmentServiceMock.listAttachments).toHaveBeenCalledWith(0, TABLE_PAGE_SIZE);
     expect(h.attachments.value).toEqual([attachment(), pdf]);
+    // P5.10: the count of the whole list travels with the page, because the table's pager is drawn from it.
+    expect(h.attachmentsTotal.value).toBe(2);
+    expect(h.attachmentsPagination.value).toEqual({ page: 1, rowsPerPage: TABLE_PAGE_SIZE });
   });
 
   it('writes in the shipped order: list first, previous pick cleared, dialog opened last', async () => {
@@ -300,12 +325,16 @@ describe('onRowAttachmentClick and the three columns (pinned as data)', () => {
     expect(h.selectedAttachment.value).toEqual([]);
   });
 
-  it('THREE columns, in the shipped order, all sortable and left-aligned', () => {
+  it('THREE columns, in the shipped order, left-aligned, and NONE sortable any more (P5.10)', () => {
     const h = harness();
 
     expect(h.attachmentsColumns.value.map((column) => column.name)).toEqual(['filename', 'mimeType', 'createDate']);
     expect(h.attachmentsColumns.value.map((column) => column.label)).toEqual(['Filename', 'Type', 'Created At']);
-    expect(h.attachmentsColumns.value.map((column) => column.sortable)).toEqual([true, true, true]);
+    // RE-POINTED 2026-10-29 (P5.10): the three `sortable: true` are gone, not renamed. A server-driven table hands
+    // Quasar a `rows-number`, which is what stops Quasar sorting those rows itself, and the backend's own paging rule
+    // drops a caller's sort (`backend/.../web/Paging.java`). QTable's column type leaves the key out, so the read is
+    // `undefined` for all three.
+    expect(h.attachmentsColumns.value.map((column) => column.sortable)).toEqual([undefined, undefined, undefined]);
     expect(h.attachmentsColumns.value.map((column) => column.align)).toEqual(['left', 'left', 'left']);
   });
 
@@ -336,7 +365,9 @@ describe('onRowAttachmentClick and the three columns (pinned as data)', () => {
 
 describe('the move, as source text (G48: counted with split, never new RegExp)', () => {
   it('the app’s last explicit `any` is gone from the code — the one spelling left is the one explaining it (D9)', () => {
-    expect(count(attachmentsSource, '} catch (error) {')).toBe(1);
+    // RE-POINTED 2026-10-29 (P5.10): 1 -> 2, because the page a user changes is a second load, and a load that fails
+    // needs the same copy. The explicit-`any` claim below is untouched: neither catch carries one.
+    expect(count(attachmentsSource, '} catch (error) {')).toBe(2);
     // `catch (error: any)` still appears in this file — exactly once, and it is the header comment that records
     // the removal (G36: an acceptance assertion must not be defeated by the text written to explain itself). The
     // code half is the line above; the gate half is `npm run lint` answering 0 errors / 0 warnings with the rule
@@ -348,7 +379,7 @@ describe('the move, as source text (G48: counted with split, never new RegExp)',
   it('the feature imports no axios and no client: the list goes through AttachmentService', () => {
     expect(attachmentsSource).not.toContain(AXIOS_IMPORT_TEXT);
     expect(attachmentsSource).not.toContain(CLIENT_IMPORT_TEXT);
-    expect(attachmentsSource).toContain('AttachmentService.listAttachments()');
+    expect(attachmentsSource).toContain('AttachmentService.listAttachments(pageNumber, TABLE_PAGE_SIZE)');
     expect(attachmentsSource).toContain("import { AttachmentService } from '../../api/endpoints/attachmentService';");
   });
 
@@ -459,7 +490,12 @@ describe('the move, as source text (G48: counted with split, never new RegExp)',
     // 153 -> 161: RE-POINTED, not deleted, at P4.9 Stage 8's noUncheckedIndexedAccess fix of `insertDialogAttachment`
     // (the guard that replaced the `const response: NoteAttachment` annotation). The budget this pin protects is the
     // one below it; the number moved because the fix wrote down WHY the arm is unreachable instead of asserting it.
-    expect(lines(attachmentsSource)).toBe(161);
-    expect(lines(attachmentDialogSource)).toBe(97);
+    // RE-POINTED AGAIN 2026-10-29 (P5.10), as a measurement rather than a remembered pair of numbers: both files are
+    // inside 250 and the headroom is written here. The growth is the paging piece's own lines - the page load, the
+    // pager's route, its second `catch`, and the two props the renderer is now fed.
+    expect(lines(attachmentsSource)).toBeLessThanOrEqual(250);
+    expect(lines(attachmentDialogSource)).toBeLessThanOrEqual(250);
+    expect(250 - lines(attachmentsSource)).toBe(63);
+    expect(250 - lines(attachmentDialogSource)).toBe(133);
   });
 });

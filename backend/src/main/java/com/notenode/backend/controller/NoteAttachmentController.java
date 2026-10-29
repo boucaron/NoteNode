@@ -5,6 +5,10 @@ import com.notenode.backend.exception.StorageFailureException;
 import com.notenode.backend.model.NoteAttachment;
 import com.notenode.backend.service.AttachmentManagerService;
 import com.notenode.backend.service.NoteAttachmentService;
+import com.notenode.backend.web.Paging;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -29,7 +33,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.util.HexFormat;
-import java.util.List;
 import java.util.Locale;
 import java.net.URI;
 import java.net.URLEncoder;
@@ -396,11 +399,15 @@ public class NoteAttachmentController {
     }
 
     /**
-     * List all active (not deleted) attachments.
+     * List the active (not deleted) attachments - ONE PAGE OF THEM (P5.10, 2026-10-29, docs/P5-PLAN.md section 6 row 3):
+     * `page` from 0, default size 50, the cap from `application.yaml`, `sort` refused for the reason written in
+     * {@link Paging#orderedByTheQuery}. The answer is the page of rows plus the total number of active attachments, and
+     * the order is the repository's - signature ascending, which is written out there because a paged read cannot leave
+     * its sequence to whatever the scan happens to produce.
      */
     @GetMapping("/list")
-    public ResponseEntity<List<NoteAttachment>> listActiveAttachments() {
-        List<NoteAttachment> attachments = noteAttachmentService.findAllActive();
+    public ResponseEntity<Page<NoteAttachment>> listActiveAttachments(@PageableDefault(size = 50) Pageable pageable) {
+        Page<NoteAttachment> attachments = noteAttachmentService.findAllActive(Paging.orderedByTheQuery(pageable));
         return ResponseEntity.ok(attachments);
     }
 

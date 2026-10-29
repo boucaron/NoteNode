@@ -28,24 +28,40 @@ import type { Note } from '../models/Note';
  * the history preview (`{ deep: true }` in `HistoryDialog.vue`, D-2).
  */
 export interface NotesState {
-  /** The rows of the open node (`Browse.vue`'s `notesData`). */
+  /** The rows of the open node (`Browse.vue`'s `notesData`). P5.10: this is ONE PAGE of the node's rows, not the whole
+   *  node - which is what `totalRows` is for, and the reason the table's pager is drawn from it. */
   rows: Note[];
   /** The QTable selection, kept as an array because `selection="single"` still hands Quasar a list. */
   selected: Note[];
+  /** How many rows this table's whole list has - live rows plus, while the notes tick is on, this folder's deleted
+   *  rows (the sum `../features/trash/notesWindow.ts` pages over). 0 until a load answers. */
+  totalRows: number;
+  /** Which page of that list is on screen, counting the way the backend counts: 0 is the first page. Quasar's own
+   *  pager counts from 1 and converts at the table's boundary (`src/features/browse/useBrowseTreeWiring.ts`). */
+  pageNumber: number;
 }
 
 export const useNotesStore = defineStore('notes', {
   state: (): NotesState => ({
     rows: [],
     selected: [],
+    totalRows: 0,
+    pageNumber: 0,
   }),
 
   actions: {
-    /** `onNodeSelect`'s tail, as one action: a node's notes replace the rows and the selection is cleared.
-     *  The clearing is load-bearing — it is the write `useSearch` had to await (`P4.3b`, D-8). */
-    applyLoadedNotes(rows: Note[]) {
+    /** `onNodeSelect`'s tail, as one action: a node's rows replace the table's and the selection is cleared.
+     *  The clearing is load-bearing - it is the write `useSearch` had to await (`P4.3b`, D-8).
+     *
+     *  P5.10 grew two arguments, both needed to draw a pager: `totalRows` (how many the whole list has) and
+     *  `pageNumber` (which page of it is being applied). Both default to the single-page reading - a caller that hands
+     *  a page and says nothing gets that page's own count - so the callers that do not page yet keep working, and the
+     *  notes table's owner passes both. */
+    applyLoadedNotes(rows: Note[], totalRows = rows.length, pageNumber = 0) {
       this.rows = rows;
       this.selected = [];
+      this.totalRows = totalRows;
+      this.pageNumber = pageNumber;
     },
 
     setSelected(selection: Note[]) {
@@ -62,6 +78,9 @@ export const useNotesStore = defineStore('notes', {
 
     prependRow(note: Note) {
       this.rows = [note, ...this.rows];
+      // P5.10: a row the app created is a row the list now has, and the pager has to know it or the count the user
+      // reads stops matching what the table holds.
+      this.totalRows += 1;
     },
 
     /** Merge a patch into the row with this id, the way `handleSaveNote` and `confirmNoteRename` did with
@@ -89,6 +108,9 @@ export const useNotesStore = defineStore('notes', {
       }
 
       this.rows.splice(index, 1);
+      // The twin of `prependRow`'s line, for the same reason (`../note/useNoteNewAndDeleteDialogs.ts` splices here when
+      // the notes tick is OFF, so the row is gone from the list and from the count).
+      this.totalRows = Math.max(0, this.totalRows - 1);
       return true;
     },
 

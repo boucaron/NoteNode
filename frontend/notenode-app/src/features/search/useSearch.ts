@@ -1,6 +1,7 @@
 import { ref, type Ref } from 'vue';
 
 import { NoteService } from '../../api/endpoints/noteService';
+import { SUGGESTION_PAGE_SIZE } from '../../api/paging';
 import type { UnsavedChangesGuard } from '../note/useUnsavedChangesGuard';
 import { findNodeByKey } from '../tree/treeOps';
 import type { Note } from '../../models/Note';
@@ -200,13 +201,19 @@ export function useSearch(deps: SearchDeps) {
    * why the `catch` leaves the previous answer in place: a failed request keeps the last FTS rows in the
    * suggestion list instead of emptying it. Recorded as-is, not fixed (a behaviour change is not what an
    * extraction PR is for).
+   *
+   * P5.10 (2026-10-29): the answer is a page and this feature reads its `content`. It asks for ONE page of
+   * `SUGGESTION_PAGE_SIZE` 20 and never asks for a second one — a dropdown is not a table and a pager inside one is a
+   * second control nobody asked for (the recommendation this file follows while the user's answer to that question is
+   * open; changing the number changes this one call). What the previous paragraph records about a failed request is
+   * unchanged: the last FTS rows stay.
    */
   const fetchSearchResults = async (query: string) => {
     try {
-      const data = await NoteService.searchNotes(query);
+      const data = await NoteService.searchNotes(query, 0, SUGGESTION_PAGE_SIZE);
 
       if (data) {
-        filteredNotesSearch.value = data;
+        filteredNotesSearch.value = data.content;
       }
     } catch (error) {
       console.error('Error fetching search results:', error);

@@ -59,7 +59,7 @@ export function useBrowseComposition() {
      dialog's confirm asks `treeStore.moveTargetNode` (`P4.5`). `moveTargetKey` is handed down because the dialog's
      tree binds it; `selectedKey` stays the ONE node key QTree reads (D-9, `P4.fix-4`). */
   const { roots: treeData, selectedKey, expandedKeys, moveTargetKey } = storeToRefs(treeStore);
-  const { rows: notesData, selected: selectedNote } = storeToRefs(notesStore);
+  const { rows: notesData, selected: selectedNote, totalRows: notesTotal } = storeToRefs(notesStore);
 
   /* P4.2's composable owns the sidebar / AI panel / mobile drawer / mode label / font scale / day-night names (D26
      rule 2: the one place a name is declared stays there). Four are chrome deps the facade passes on, two are
@@ -164,15 +164,16 @@ export function useBrowseComposition() {
   });
 
   /* P4.2's unread names - `sidebarWidth` / `startResize` / `onResize` / `stopResize` - are not destructured here (D18). */
-  const { handleRefresh, onNodeSelect, onMoveNoteSelect, findAndSelectNode } = useBrowseTreeWiring({
-    treeStore,
-    treeData,
-    notesStore,
-    networkErrorDialogMessage,
-    networkErrorDialogVisible,
-    showNetworkErrorDialog,
-    onRowClick,
-  });
+  const { handleRefresh, onNodeSelect, onNotesPagination, notesPage, onMoveNoteSelect, findAndSelectNode } =
+    useBrowseTreeWiring({
+      treeStore,
+      treeData,
+      notesStore,
+      networkErrorDialogMessage,
+      networkErrorDialogVisible,
+      showNetworkErrorDialog,
+      onRowClick,
+    });
 
   /* P4.collapse-2h: the dialog half - the two composers `P4.5` / `P4.5b` built, the two `P4.7` owners whose
      dialogs sit in the third view, and the three narrowed model views (D-17: 15 / 11 / 15, the 15th being
@@ -236,8 +237,11 @@ export function useBrowseComposition() {
     notesData,
     noteColumns,
     selectedNote,
+    notesTotal,
+    notesPage,
     currentNote,
     onNodeSelect,
+    onNotesPagination,
     onRowClick,
     onTableSelection,
     handleHistory,
