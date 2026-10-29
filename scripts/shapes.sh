@@ -42,12 +42,15 @@ RUN_LABEL="${SHAPE_LABEL:-session}"
 # lists", answered yes): /notenodes/inactive and /notes/inactive are read by the app on every tree load and every
 # notes load (src/features/trash/useTrashPanel.ts), so a shape probe that skips them proves nothing about what the
 # app actually asks for. Both are GET, both are read-only, neither is a write probe. A report made with THIS list is
-# diffed only against another report made with this list (13 paths, not the 11 of the 2026-10-26 pair).
+# diffed only against another report made with this list (12 paths now: the 11 of the 2026-10-26 pair plus the two
+# inactive twins, minus GET /notes/sorted, which left on your word "drop" at P5.6 on 2026-10-29 because nothing of this
+# application reads it - docs/P5-PLAN.md item 24. A report made with this list is therefore NOT comparable with a
+# report made before that day, and every saved pair under docs/baseline/ keeps its /notes/sorted line as the number it
+# was when it was taken).
 PATHS=(
   "/check-auth"
   "/notenodes/active"
   "/notenodes/inactive"
-  "/notes/sorted"
   "/notes/inactive"
   "/notes/search?query=documentation"
   "/notes/parent/$NODE"

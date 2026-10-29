@@ -37,16 +37,19 @@ public class NoteController {
     private NoteService noteService;
 
     /**
-     * P5.10 (2026-10-29, docs/P5-PLAN.md section 6 row 3): this list is paged - `page` from 0, default size 50, the cap
-     * from `application.yaml`, `sort` refused for the reason written in {@link Paging#orderedByTheQuery}. It answers the
-     * same rows in the same order, a page at a time, with the total beside them.
+     * P5.6 (2026-10-29, docs/P5-PLAN.md item 24, your word "drop"): `GET /notes/sorted` WAS this method, and it is
+     * gone - address, `NoteService.getAllNotesSortedByParent` and `NoteRepository.findAllSortedByParentNotenodeId`
+     * together with it. It answered every note of every folder, a page at a time, and nothing in this application ever
+     * asked it: measured 2026-10-29 by name in `src/api/endpoints/noteService.ts`,
+     * `src/api/endpoints/nodeService.ts` and `src/api/endpoints/attachmentService.ts`, and its only reader was the
+     * probe lists of `scripts/shapes.sh` and `scripts/smoke.sh`, which lost their line for it at the same time. What
+     * asks for notes is `GET /notes/parent/{id}` (the notes panel), `GET /notes/inactive` (the trash), and
+     * `GET /notes/search`. Dropping this one moves no other answer and changes no body: the address is simply no
+     * longer answered, and a caller that still asks GET is answered 405 "Method 'GET' is not supported." - MEASURED on
+     * the live backend 2026-10-29, because `PATCH /notes/{noteId}` now maps that very path, so the path exists for a
+     * verb and not for GET. An unmapped path is answered otherwise: the probe's own `/this-route-does-not-exist` answers
+     * 404 in the same shape.
      */
-    @GetMapping("/notes/sorted")
-    public Page<Note> getSortedNotes(@PageableDefault(size = 50) Pageable pageable) {
-        // Hot path: called on every tree load - DEBUG, not INFO (docs/MASTER_PLAN.md 5.3)
-        LOGGER.debug("getSortedNotes called");
-        return noteService.getAllNotesSortedByParent(Paging.orderedByTheQuery(pageable));
-    }
 
       /**
      * Fetch the notes of one parent node, ONE PAGE OF THEM (P5.10, 2026-10-29: `page` from 0, default size 50, the cap
@@ -92,8 +95,8 @@ public class NoteController {
     }
 
     /**
-     * NEW 2026-10-26, THE TRASH LIST OF NOTES (`GET /notes/inactive`), the twin of `/notes/sorted` for the rows a delete
-     * took out of sight (docs/P5-PLAN.md item 21, ruling (c)1, the user's word).
+     * NEW 2026-10-26, THE TRASH LIST OF NOTES (`GET /notes/inactive`), the inactive twin of the note list the browser's
+     * notes panel reads, for the rows a delete took out of sight (docs/P5-PLAN.md item 21, ruling (c)1, the user's word).
      *
      * THE NAME SAYS `inactive` AND THE ANSWER NOW MEETS IT (2026-10-27, ask 5 answer (b), logs/p25_record_20261027.md
      * sec 13.2): every row this path answers carries `active = false`, because the query in
@@ -112,12 +115,12 @@ public class NoteController {
      * different address.
      */
     /**
-     * P5.10 (2026-10-29): paged the way `/notes/sorted` is paged - `page` from 0, default size 50, the cap from
-     * `application.yaml`, `sort` refused.
+     * P5.10 (2026-10-29): paged the way every list this controller answers is paged - `page` from 0, default size 50,
+     * the cap from `application.yaml`, `sort` refused.
      */
     @GetMapping("/notes/inactive")
     public Page<Note> getTrashNotes(@PageableDefault(size = 50) Pageable pageable) {
-        // Hot path like /notes/sorted: the trash panel asks for this list every time it opens and after every restore.
+        // Hot path: the trash panel asks for this list every time it opens and after every restore.
         LOGGER.debug("getTrashNotes called");
         return noteService.getTrashNotes(Paging.orderedByTheQuery(pageable));
     }
@@ -137,6 +140,13 @@ public class NoteController {
      * walkable since that restart and answerable only by the user (G46).
      *
      * @param body the note body to be saved
+     * P5.6 (2026-10-29, docs/P5-PLAN.md item 24, your words "b" and "ii"): this path CREATES now. The half that used to
+     * overwrite the note a body named is off this path: a body naming an identifier the database already has is refused
+     * 409 with "A create must not name an identifier the database already has: a note with ID &lt;id&gt; already
+     * exists.", and an edit of an existing note goes to `PATCH /notes/{noteId}` below. What is NOT here is the refusal of
+     * a second writer over the same note - that is section 6 row 5 (`P5.7`), it needs a column this database does not
+     * have, and your word of 2026-10-29 left it in its own row.
+     *
      * @return 200 with the saved note (its parent filled by NoteService if the body carried none), or 409 ~~with this
      *         path's String body~~ when the tree has no active root to file a parentless note under
      *         **BEHIND THE FACTS at P5.9 commit C2 and MARKED here, not retyped (G40 / G50): the 409 is
@@ -149,7 +159,7 @@ public class NoteController {
     public ResponseEntity<?> createNote(@Valid @RequestBody NoteWriteRequest body) {
         LOGGER.info("Creating a new note with title: {}", body.getTitle());
         try {
-            return ResponseEntity.ok(noteService.saveNote(toNoteEntity(body)));
+            return ResponseEntity.ok(noteService.createNote(toNoteEntity(body)));
         } catch (TreeHasNoRootException e) {
             // P5.14 commit 2: the tree has no active root to file a parentless note on, so the note is refused with
             // 409 rather than written with parent NULL. The request body itself is still valid: a body with no parent
@@ -165,6 +175,52 @@ public class NoteController {
             // client, and one does not replace the other.**
             LOGGER.warn("Refusing to create a note: {}", e.getMessage());
             throw new ResponseStatusException(HttpStatus.CONFLICT, e.getMessage(), e);
+        }
+    }
+
+    /**
+     * EDIT ONE NOTE (`PATCH /notes/{noteId}`) - the other half of the pair your word "b" of 2026-10-29 split out of
+     * `POST /notes` (docs/P5-PLAN.md item 24). Until this path existed, the editor's Save went to `POST /notes` whether
+     * the note was new or already stored, and the stored one was replaced in silence.
+     *
+     * WHAT IT TAKES: the same body the create takes (`NoteWriteRequest` - title, content, parent, create date, active),
+     * which is what the browser already builds for a save (`savePayloadFor` in
+     * `frontend/notenode-app/src/features/editor/useMarkdownEditor.ts`). `PATCH` and not `PUT` because `PUT` means
+     * "replace the whole document, absent fields mean absent" and nothing here asks for that; rename, move and restore
+     * are already PATCH, so this application now has one spelling for an update.
+     *
+     * WHICH NOTE: the one in the path. The `id` key inside the body is not consulted - `NoteService.updateNote` writes
+     * that choice down, including the fact that a path and a body naming different notes is answered by the path.
+     *
+     * ITS REFUSALS, each in the one error shape this app uses for every failure: 404 "Note with ID &lt;path&gt; not
+     * found." when no note carries that identifier - the sentence the move and restore paths of this controller write,
+     * chosen over rename's "not found or could not be updated." because this service half answers absence honestly
+     * (it looks the row up and returns null only when the row is not there); and 400 "Invalid UUID format: &lt;path&gt;"
+     * for a path that is not an identifier, the same pair rename answers. A tree with no active root answers 409 here
+     * through the parent-filing rule, exactly as it does on the create.
+     *
+     * THE PARENT, ruled 2026-10-29 (item 24's ruling (a), your words "it should be on the tree root"): the folder the
+     * body names wins, and a body that names NO folder files the note on the tree's root - the old whole-row `POST`'s
+     * rule, kept rather than softened. See `NoteService#updateNote`, which carries it.
+     */
+    @PatchMapping("/notes/{noteId}")
+    public ResponseEntity<?> updateNote(@PathVariable String noteId, @Valid @RequestBody NoteWriteRequest body) {
+        LOGGER.debug("Editing note with ID: {} to content of {} characters", noteId,
+                body.getContent() == null ? 0 : body.getContent().length());
+        try {
+            UUID noteUUID = UUID.fromString(noteId);
+            Note edited = noteService.updateNote(noteUUID, toNoteEntity(body));
+
+            if (edited == null) {
+                throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Note with ID " + noteId + " not found.");
+            }
+            return ResponseEntity.ok(edited);
+        } catch (ResponseStatusException e) {
+            // A refusal this method raised itself is not a UUID failure: re-raised exactly as raised.
+            throw e;
+        } catch (IllegalArgumentException e) {
+            LOGGER.error("Invalid UUID format: {}", noteId);
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid UUID format: " + noteId, e);
         }
     }
 

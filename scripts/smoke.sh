@@ -43,11 +43,14 @@ ZERO_UUID="00000000-0000-0000-0000-000000000000"
 # same reason `scripts/shapes.sh` added them: the app asks both on every tree load and every notes load, so an
 # inventory that omits them cannot catch one of them going missing. Both anonymous answers stay 302 or 401 - the
 # addresses exist and are behind the same filter as their active twins.
+# GET /notes/sorted LEFT THIS LIST on 2026-10-29 at P5.6 (docs/P5-PLAN.md item 24, your word "drop"): no reader in the
+# browser asks it, so an inventory that keeps it proves nothing about what the application does and its anonymous
+# answer was one line of noise. The inventory below counts what is mapped today: 22 handlers - the 22 REPO_ANALYSIS.md
+# section 3 counted, less GET /notes/sorted, plus the new PATCH /notes/{noteId}.
 ENTRIES=(
   "GET|/check-auth|302 or 401"
   "GET|/notenodes/active|302 or 401"
   "GET|/notenodes/inactive|302 or 401"
-  "GET|/notes/sorted|302 or 401"
   "GET|/notes/inactive|302 or 401"
   "GET|/notes/search?query=smoke|302 or 401"
   "GET|/notes/parent/$ZERO_UUID|302 or 401"
@@ -68,9 +71,9 @@ NoteNode backend endpoint inventory (22 mapped handlers, from REPO_ANALYSIS.md Â
   POST   /notenodes                               create node
   PATCH  /notenodes/{id}/rename                   rename node
   DELETE /notenodes/{id}                          delete node  (hard delete + cascade!)
-  GET    /notes/sorted                            all notes by parent (unused by the SPA)
   GET    /notes/parent/{parentNoteNodeId}         notes of one node
-  POST   /notes                                   create OR update note (JPA merge)
+  POST   /notes                                   create note (refused 409 if the body names a note that exists)
+  PATCH  /notes/{noteId}                          edit note
   PATCH  /notes/{noteId}/rename                   rename note
   PATCH  /notes/{noteId}/move/{newParentUUID}     reparent note
   DELETE /notes/{noteId}                          delete note (hard delete)
@@ -80,7 +83,7 @@ NoteNode backend endpoint inventory (22 mapped handlers, from REPO_ANALYSIS.md Â
   GET    /attachments/download/{sha256}           stream attachment
   GET    /attachments/list                        active attachments
   DELETE /attachments/softdelete/{sha256}         mark deleted
-  POST   /attachments/restore/{sha256}            restore
+  PATCH  /attachments/restore/{sha256}            restore
   POST   /minio/upload                            raw MinIO upload  (demo)
   GET    /minio/download/{fileName}               raw MinIO download (demo)
   GET    /minio/exists/{fileName}                 existence probe   (demo)

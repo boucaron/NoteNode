@@ -25,6 +25,7 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
 import com.notenode.backend.dto.NoteSearchResult;
+import com.notenode.backend.exception.NoteAlreadyExistsException;
 import com.notenode.backend.exception.ParentFolderMissingException;
 import com.notenode.backend.exception.StorageFailureException;
 import com.notenode.backend.exception.TreeHasNoRootException;
@@ -80,23 +81,26 @@ class NoteServiceTest {
     /**
      * RE-POINTED at P5.14 commit 2 (was saveNoteDelegatesToRepositorySave, measured red first: this is the ONE row of
      * the 38 the new rule breaks, logs/p5_f133_c2_red_first.txt - it built a note with NO parent, which is precisely
-     * the shape that is no longer written through). The delegation it pinned is still pinned, on the case the rule
-     * does not touch: a note that already names a parent goes straight to save and the root query is never even
-     * consulted, so the new rule cannot silently re-home a note that knows where it lives.
+     * the shape that is no longer written through). The delegation it pinned is still pinned, on the case the rule does
+     * not touch: a note that already names a parent goes straight to save and the root query is never even consulted,
+     * so the new rule cannot silently re-home a note that knows where it lives.
+     *
+     * RE-POINTED AGAIN at P5.6 (2026-10-29, docs/P5-PLAN.md item 24, your word "b"): a CREATE no longer names an
+     * identifier at all - `NoteService.createNote` refuses a body that does, whether or not the row is there - so this
+     * fixture carries no identifier and the `existsById` stub this row used to carry is gone. What the row claims did
+     * not move.
      */
     @Test
-    void saveNotePassesANoteThatAlreadyNamesAParentStraightThrough() {
+    void createNotePassesANoteThatAlreadyNamesAParentStraightThrough() {
         Note toSave = note();
+        toSave.setId(null);
         toSave.setParentNotenodeId(NODE_ID);
         Note saved = note();
-        // RE-POINTED 2026-10-25: the guard that refuses a body naming an identifier the database does not have asks
-        // before it writes, so this harness now has to say the row is there. That is the case the browser's editor
-        // sends when it saves the note already on screen, and it is ruled to keep working.
-        when(notes.existsById(NOTE_ID)).thenReturn(true);
         when(notes.save(toSave)).thenReturn(saved);
 
-        assertSame(saved, service.saveNote(toSave));
+        assertSame(saved, service.createNote(toSave));
         verify(notes).save(toSave);
+        verify(notes, never()).existsById(any());
         verify(nodes, never()).findActiveRootsByCreateDate();
     }
 
@@ -108,41 +112,152 @@ class NoteServiceTest {
      * the shape kept for failures this app does not know about - and nothing was written.
      */
     @Test
-    void saveNoteRefusesABodyThatNamesAnIdentifierTheDatabaseDoesNotHave() {
+    void createNoteRefusesABodyThatNamesAnIdentifierTheDatabaseDoesNotHave() {
         Note toSave = note();
         when(notes.existsById(NOTE_ID)).thenReturn(false);
 
-        UnknownIdentifierException refused = assertThrows(UnknownIdentifierException.class, () -> service.saveNote(toSave));
+        UnknownIdentifierException refused =
+                assertThrows(UnknownIdentifierException.class, () -> service.createNote(toSave));
 
         assertTrue(refused.getMessage().contains(NOTE_ID.toString()), "the refusal names the identifier it refused");
         verify(notes, never()).save(any(Note.class));
         verify(nodes, never()).findActiveRootsByCreateDate();
     }
 
-    /** THE CASE THE BROWSER SENDS TODAY, pinned so the refusal above cannot swallow it: the editor posts the note it
-     * already has on screen, identifier included, and the row is there. That write updates the row and keeps working -
-     * only an identifier the database does not have is refused. */
+    /** THE CASE THAT USED TO BE AN ANSWER AND IS NOW A REFUSAL (P5.6, 2026-10-29, docs/P5-PLAN.md item 24, your words
+     * "b" and "ii"): a create body naming an identifier the database ALREADY has used to overwrite that row in silence -
+     * it is how the browser's editor saved the note on screen. A create may not take an identifier that is spoken for,
+     * so it is refused before anything is written, with the sentence your word chose and the 409 your word chose (the
+     * status is mapped in web/ApiProblemAdvice, not here). The write this case used to do is pinned on the edit address
+     * below, where it belongs now. */
     @Test
-    void saveNoteWritesTheRowTheBodyNamesWhenTheDatabaseHasIt() {
-        Note toSave = note();
-        toSave.setParentNotenodeId(NODE_ID);
-        Note stored = note();
+    void createNoteRefusesABodyThatNamesAnIdentifierTheDatabaseAlreadyHas() {
+        Note toCreate = note();
+        toCreate.setParentNotenodeId(NODE_ID);
         when(notes.existsById(NOTE_ID)).thenReturn(true);
-        when(notes.save(toSave)).thenReturn(stored);
 
-        assertSame(stored, service.saveNote(toSave));
-        verify(notes).save(toSave);
+        NoteAlreadyExistsException refused =
+                assertThrows(NoteAlreadyExistsException.class, () -> service.createNote(toCreate));
+
+        assertEquals("A create must not name an identifier the database already has: a note with ID "
+                + NOTE_ID + " already exists.", refused.getMessage());
+        verify(notes, never()).save(any(Note.class));
+        verify(nodes, never()).findActiveRootsByCreateDate();
+    }
+
+    /**
+     * NEW at P5.6 - THE EDIT ITSELF (`PATCH /notes/{noteId}`'s service half). The row is read first, so the note that is
+     * written is the note the database holds, not a detached copy of whatever the body carried: a whole-row save of
+     * title, content, create date and active, exactly what the shipped editor sends.
+     */
+    @Test
+    void updateNoteWritesTheRowThePathNamesOntoTheRowTheDatabaseHolds() {
+        Note stored = note();
+        stored.setParentNotenodeId(NODE_ID);
+        stored.setTitle("Old title");
+        Note incoming = note();
+        incoming.setId(null); // the body's own identifier is not what decides anything, and this fixture says so
+        incoming.setTitle("New title");
+        incoming.setContent("new body");
+        incoming.setParentNotenodeId(NODE_ID);
+        when(notes.findById(NOTE_ID)).thenReturn(Optional.of(stored));
+        when(notes.save(any(Note.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        Note edited = service.updateNote(NOTE_ID, incoming);
+
+        assertEquals("New title", edited.getTitle());
+        assertEquals("new body", edited.getContent());
+        assertSame(stored, edited, "the row the database held is the row that was written");
+        verify(notes).save(stored);
+    }
+
+    /** ABSENCE IS AN ANSWER, NOT A CONTRADICTION: no row, no write, and a null the controller turns into 404. */
+    @Test
+    void updateNoteAnswersNullAndWritesNothingWhenNoNoteCarriesThatIdentifier() {
+        Note incoming = note();
+        when(notes.findById(NOTE_ID)).thenReturn(Optional.empty());
+
+        assertNull(service.updateNote(NOTE_ID, incoming));
+        verify(notes, never()).save(any(Note.class));
+        verify(nodes, never()).findActiveRootsByCreateDate();
+    }
+
+    /**
+     * RULING (a) OF 2026-10-29, YOUR WORDS "it should be on the tree root" (docs/P5-PLAN.md item 24): what this build
+     * had assumed instead - that an edit says nothing about the folder when the body carries no parent key and the
+     * stored folder is left alone - is refused. A body with NO parent key is filed on the tree's root EVEN WHEN the
+     * stored row already had a folder, which is what the old whole-row `POST` did and what this path does again: the
+     * create and the edit carry one rule, `fileParentlessOnRoot`. Measured on the live database 2026-10-25 and 2026-10-26:
+     * no note here is parentless, and the browser's save always carries the parent its row has, so no answer this
+     * application gives today moves a note - the ruled answer is one a caller could ask for, not one it asks for.
+     */
+    @Test
+    void updateNoteFilesTheNoteOnTheTreeRootWhenTheBodyCarriesNoFolderKey() {
+        Note storedWithFolder = note();
+        storedWithFolder.setParentNotenodeId(NODE_ID);
+        Note bodyWithoutParent = note();
+        bodyWithoutParent.setParentNotenodeId(null);
+        NoteNode root = node();
+        root.setParentId(null);
+        when(notes.findById(NOTE_ID)).thenReturn(Optional.of(storedWithFolder));
+        when(nodes.findActiveRootsByCreateDate()).thenReturn(List.of(root));
+        when(notes.save(any(Note.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        assertEquals(NODE_ID, service.updateNote(NOTE_ID, bodyWithoutParent).getParentNotenodeId(),
+                "an edit whose body names no folder files the note on the root, as the old POST did");
+        verify(nodes).findActiveRootsByCreateDate();
+
+        Note storedWithoutFolder = note();
+        storedWithoutFolder.setParentNotenodeId(null);
+        when(notes.findById(NOTE_ID)).thenReturn(Optional.of(storedWithoutFolder));
+
+        assertEquals(NODE_ID, service.updateNote(NOTE_ID, bodyWithoutParent).getParentNotenodeId(),
+                "a row with no folder and a body with no folder are filed on the root, as a create files them");
+    }
+
+    /** THE ONE CASE AN EDIT REFUSES rather than files, the twin of the create's refusal: a body with no folder key and
+     * a tree with no active root to file it on. The stored row had a folder, and that folder is NOT kept instead. */
+    @Test
+    void updateNoteIsRefusedWhenTheBodyCarriesNoFolderKeyAndTheTreeHasNoActiveRoot() {
+        Note stored = note();
+        stored.setParentNotenodeId(NODE_ID);
+        Note bodyWithoutParent = note();
+        bodyWithoutParent.setParentNotenodeId(null);
+        when(notes.findById(NOTE_ID)).thenReturn(Optional.of(stored));
+        when(nodes.findActiveRootsByCreateDate()).thenReturn(List.of());
+
+        TreeHasNoRootException refused = assertThrows(TreeHasNoRootException.class,
+                () -> service.updateNote(NOTE_ID, bodyWithoutParent));
+
+        assertEquals("No active root node exists to file this note under, so it cannot be created.",
+                refused.getMessage());
+        verify(notes, never()).save(any(Note.class));
+    }
+
+    /** A body that DOES name a folder moves the note there, which is what the shipped move address does and what an
+     * editor save carrying its own folder has always done. */
+    @Test
+    void updateNoteMovesTheNoteToTheFolderTheBodyNames() {
+        UUID otherFolder = UUID.fromString("44444444-4444-4444-4444-444444444444");
+        Note stored = note();
+        stored.setParentNotenodeId(NODE_ID);
+        Note incoming = note();
+        incoming.setParentNotenodeId(otherFolder);
+        when(notes.findById(NOTE_ID)).thenReturn(Optional.of(stored));
+        when(notes.save(any(Note.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        assertEquals(otherFolder, service.updateNote(NOTE_ID, incoming).getParentNotenodeId());
     }
 
     /** THE OTHER HONEST CASE: a body with no identifier is an insert, and the guard asks nothing of the database for it. */
     @Test
-    void saveNoteAcceptsABodyThatNamesNoIdentifierWithoutAskingFirst() {
+    void createNoteAcceptsABodyThatNamesNoIdentifierWithoutAskingFirst() {
         Note toSave = note();
         toSave.setId(null);
         toSave.setParentNotenodeId(NODE_ID);
         when(notes.save(toSave)).thenAnswer(invocation -> invocation.getArgument(0));
 
-        assertNull(service.saveNote(toSave).getId());
+        assertNull(service.createNote(toSave).getId());
         verify(notes, never()).existsById(any());
     }
 
@@ -154,14 +269,14 @@ class NoteServiceTest {
     @Test
     void aNoteSavedWithoutAParentIsFiledOnTheActiveRoot() {
         Note toSave = note();
+        toSave.setId(null);
         toSave.setParentNotenodeId(null);
         NoteNode root = node();
         root.setParentId(null);
-        when(notes.existsById(NOTE_ID)).thenReturn(true); // RE-POINTED 2026-10-25, same reason as the row above
         when(nodes.findActiveRootsByCreateDate()).thenReturn(List.of(root));
         when(notes.save(any(Note.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        Note saved = service.saveNote(toSave);
+        Note saved = service.createNote(toSave);
 
         assertEquals(NODE_ID, saved.getParentNotenodeId(),
                 "the note lands on the root node, it is not written with a NULL parent");
@@ -173,17 +288,17 @@ class NoteServiceTest {
     @Test
     void aParentlessNoteIsFiledOnTheOldestActiveRootWhenSeveralRootsExist() {
         Note toSave = note();
+        toSave.setId(null); // RE-POINTED at P5.6, 2026-10-29: a create names no identifier now
         UUID secondRoot = UUID.fromString("33333333-3333-3333-3333-333333333333");
         NoteNode oldest = node();
         oldest.setParentId(null);
         NoteNode newer = node();
         newer.setId(secondRoot);
         newer.setParentId(null);
-        when(notes.existsById(NOTE_ID)).thenReturn(true); // RE-POINTED 2026-10-25, same reason as the row above
         when(nodes.findActiveRootsByCreateDate()).thenReturn(List.of(oldest, newer));
         when(notes.save(any(Note.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        assertEquals(NODE_ID, service.saveNote(toSave).getParentNotenodeId());
+        assertEquals(NODE_ID, service.createNote(toSave).getParentNotenodeId());
     }
 
     /**
@@ -194,11 +309,11 @@ class NoteServiceTest {
     @Test
     void aParentlessNoteIsRefusedWhenTheTreeHasNoActiveRoot() {
         Note toSave = note();
-        when(notes.existsById(NOTE_ID)).thenReturn(true); // RE-POINTED 2026-10-25: this row is about the tree, so the
-        // identifier guard has to be answered before it - the row it refuses is refused for having no root, not for its id
+        toSave.setId(null); // RE-POINTED at P5.6, 2026-10-29: this row is about the tree, and a create names no
+        // identifier at all any more - so the `existsById` stub this row used to carry is gone with the guard it answered
         when(nodes.findActiveRootsByCreateDate()).thenReturn(List.of());
 
-        TreeHasNoRootException refused = assertThrows(TreeHasNoRootException.class, () -> service.saveNote(toSave));
+        TreeHasNoRootException refused = assertThrows(TreeHasNoRootException.class, () -> service.createNote(toSave));
 
         assertEquals("No active root node exists to file this note under, so it cannot be created.",
                 refused.getMessage());
@@ -471,34 +586,34 @@ class NoteServiceTest {
 
         assertSame(rows, service.getTrashNotes(oneRowPerPage));
         verify(notes).findTrashNotes(oneRowPerPage);
-        verify(notes, never()).findAllSortedByParentNotenodeId(any());
+        verify(notes, never()).findAllByParentNoteNodeId(any(), any());
         verify(notes, never()).findAll();
     }
 
     /**
-     * P5.10 (2026-10-29): the two note lists this service answers are pages now, and the page the controller asked for
-     * is the page the query is asked for - no default of its own, no re-paging, no order added on the way through. What
-     * a page of notes really holds is a reading of the running stack, not of this file: no SQL runs here.
+     * P5.10 (2026-10-29): the note lists this service answers are pages, and the page the controller asked for is the
+     * page the query is asked for - no default of its own, no re-paging, no order added on the way through. What a page
+     * of notes really holds is a reading of the running stack, not of this file: no SQL runs here.
+     *
+     * P5.6 (2026-10-29, docs/P5-PLAN.md item 24, your word "drop"): this test used to carry TWO lists, and the half
+     * about `getAllNotesSortedByParent` went with that method and with `GET /notes/sorted`. What the test claims is not
+     * a claim about a particular list - it is "the Pageable handed in is the Pageable handed on" - and one list proves
+     * that as well as two did. Nothing else in this file changed, and no assertion was softened.
      */
     @Test
-    void theTwoNoteListsHandThePageTheyWereGivenStraightToTheirQuery() {
+    void theNoteListHandsThePageItWasGivenStraightToItsQuery() {
         // A FULL page: one row asked for, one row answered, and a count that says more exist behind it. A short page
         // would be its own proof that there is nothing behind it, and Spring Data 4.1.1 reads the content before it reads
         // the number - measured 2026-10-29, recorded in this piece's record file - so a fixture that hands a number its
         // own rows contradict gets corrected, and a test built that way would be arguing with the framework.
         org.springframework.data.domain.Pageable oneRowPerPage =
                 org.springframework.data.domain.PageRequest.of(0, 1);
-        when(notes.findAllSortedByParentNotenodeId(any())).thenReturn(
-                new org.springframework.data.domain.PageImpl<>(List.of(note()), oneRowPerPage, 11));
         when(notes.findAllByParentNoteNodeId(any(), any())).thenReturn(
                 new org.springframework.data.domain.PageImpl<>(List.of(note()), oneRowPerPage, 4));
 
-        org.springframework.data.domain.Page<Note> sorted = service.getAllNotesSortedByParent(oneRowPerPage);
         org.springframework.data.domain.Page<Note> underFolder = service.getAllNotesFromParent(NODE_ID, oneRowPerPage);
 
-        assertEquals(11, sorted.getTotalElements());
         assertEquals(4, underFolder.getTotalElements());
-        verify(notes).findAllSortedByParentNotenodeId(oneRowPerPage);
         verify(notes).findAllByParentNoteNodeId(NODE_ID, oneRowPerPage);
     }
 

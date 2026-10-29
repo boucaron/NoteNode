@@ -28,16 +28,20 @@ the refusal sentence (`4c28962`), the two restore call types (`db2360b`), the hi
 (`27c9efc`) and the download that used to lose its file name (`0a4a42f`) - which needed the backend restarted.
 Thirteen commits, one evening.
 
-**THE WORKING TREE.** `git status --porcelain` = **0 paths**, and it stays 0 after this file is committed, because this
-file names its own parents instead of its own hash - which is how the pattern section 7 names (a document describing a
-dirty tree dirties it) gets closed instead of carried from close to close. **12 tags**,
-`git remote -v` = **0 lines**, nothing pushed because there is nowhere to push. `logs/` and `dist/` are git-ignored.
+**THE WORKING TREE, re-typed 2026-10-29 at the verbs close (item 24): `git status --porcelain` = 25 paths before the
+commit that closes it** - 22 modified and 3 new files (`exception/NoteAlreadyExistsException.java` and the two probe
+entries `docs/baseline/auth-shapes-20261029-p5.29verbs.txt` and
+`docs/baseline/smoke-20261029-p5.29verbs-anonymous.txt`), the whole of that piece. **It returns to 0 paths in the one
+commit your word of 2026-10-29 gave for it** - one commit, not a split. Before it, the tree was 0 paths at the paging
+close. **12 tags**, `git remote -v` = **0 lines**, nothing pushed because there is nowhere to push. `logs/` and `dist/`
+are git-ignored.
 
 The section numbers keep a gap: the section that held the error-format work is removed now that the work is closed, so
 the sections run 0, 2, 3, 4, 5, 6, 7.
 
-## 0. If a session stopped here - resume point (retyped 2026-10-29, at the close of the paging piece: it is CLOSED, and
-the next job is prepared but not started)
+## 0. If a session stopped here - resume point (retyped 2026-10-29 twice: at the close of the paging piece, which is
+CLOSED, and at the close of the verbs piece, which is built, committed, live on the restarted backend, and waits only on
+your browser reading and your closing word)
 
 **P5.10 PAGING IS CLOSED, ON YOUR WORD OF 2026-10-29 ("Paging work finished").** It is committed: `8bd382b` carries both
 halves (the backend's nine paging addresses, `web/Paging.java`, `application.yaml`'s two page numbers, seven re-pointed
@@ -50,19 +54,110 @@ word. Git holds what was built and every number read, and the two session record
 `logs/p5_r3_paging_frontend_20261029.md`, both git-ignored - hold what was measured along the way. Section 6 row 3 reads
 CLOSED. Nothing of the piece is described here further.
 
-**THE NEXT JOB IS PREPARED, NOT STARTED: item 24 of section 2** - the verbs the app writes with (`P5.6` in
-`docs/MASTER_PLAN.md`). Item 24 is written off the code as it stands today: every write address the server answers, the
+**THE NEXT JOB IS OPENED, ON YOUR WORD OF 2026-10-29: item 24 of section 2** - the verbs the app writes with (`P5.6` in
+`docs/MASTER_PLAN.md`). Your four answers of 2026-10-29 are written out in full in item 24 and they are: **(1) open it.
+(2) split the note save** - `POST /notes` for a note that does not exist yet, a new `PATCH` for an edit - and leave the
+refusal of a second writer for its own row (`P5.7`, order unchanged). **(3) DROP `GET /notes/sorted`**, its two lines in
+the probe lists of `scripts/shapes.sh` and `scripts/smoke.sh` with it, and take a fresh probe pair with this piece.
+**(4) the folder-move address is OUT of this job but it is OWED** - you said it is needed, so it is item 26 of section 2
+now and it is no longer a thing this phase simply does not have. No line of it is written as this block is typed. Item 24
+is written off the code as it stands today: every write address the server answers, the
 fact that one address `POST /notes` both creates and overwrites a note, the fact that `GET /notes/sorted` is answered but
 no reader in the app asks it, the fact that an attachment's restore is a POST while a note's and a folder's restore are
-PATCH, and the fact that there is no folder-move address at all - so there is nothing today that could create a folder
-loop. It names the four decisions that need your word before a line is written. It needs your go-ahead to open, and it
-will need a backend restart at its end (your word, never taken in advance).
+PATCH, and the fact that there is no folder-move address of any kind - so nothing today could put a folder inside itself.
+**This paragraph is that job as the paging close saw it; the verbs close block further down this section is what to trust
+now.**
 
 **MEASURED AT THIS CLOSE.** Backend: `./mvnw -o test` 162 tests, 0 failures, 0 errors, exit 0, no `clean` run. Frontend,
 from `frontend/notenode-app`, each exit read directly with no pipe: `typecheck` 0, `lint` 0, `build` 0, `format:check` 0,
 `test` 0 - 754 tests over 38 files. `dist` holds 7 files and `sha256sum -c` reads 7 of 7 OK; the pair the app runs is
 `index-Bcy-U7lw.js` with `index-DUKkGf-L.css`, and the hash over those seven files' sha256 lines is
 `e95aaba6977a79eb3a7026548d7e0311519cb3d57d1edd5ce5263b5e1a20e56d`.
+
+**MEASURED ON THE VERBS PIECE'S TREE AT ITS CLOSE, 2026-10-29 16:40 - this replaces the 15:40 reading, which the two
+rulings superseded (172 backend tests and `index-6GrmLISJ.js` before them).** Backend: `./mvnw -o test` **173 tests, 0
+failures, 0 errors, exit 0**, no `clean` run (162 at the paging close, 163 after this piece's first two runs, 172 when it
+was built, 173 with the refusal ruling (a) added). Frontend, from `frontend/notenode-app`, each exit read directly with no
+pipe: `typecheck` 0, `lint` 0, `build` 0, `format:check` 0, `test` 0 - **755 tests over 38 files** (754 at the paging
+close; the one new test pins ruling (b)'s refusal). `dist` holds **7 files**, `sha256sum -c` reads **7 of 7 OK**; the pair
+the app runs moved to **`index-D51HIDRb.js`** with `index-DUKkGf-L.css` unchanged, and the hash over those seven files'
+sha256 lines is `c5c30dc883816d95932fede5656cc999d89dc7f4df452f228ffa93b3ecbb7a42`.
+
+**WHERE THE VERBS PIECE STANDS AND WHAT REMAINS - written 2026-10-29 15:45, when that session ran out of context. Item 24
+is the place to read; this is the order to finish it in.**
+
+* **COMMITTED AS ONE COMMIT, ON YOUR WORD ("commit"), 2026-10-29.** The commit that carries this re-type carries the
+  whole piece - code, harness, the two probe entries and this document. Four changes at both ends. Backend: `POST /notes`
+  calls `NoteService.createNote` and refuses a body naming an identifier the database already has (new class
+  `exception/NoteAlreadyExistsException`, mapped to 409 in `web/ApiProblemAdvice`, sentence written out in item 24); a
+  new `PATCH /notes/{noteId}` handler calling `NoteService.updateNote` (404 "Note with ID ... not found.", 400 for a
+  malformed path identifier, the 255 title line, all in the one error shape); `GET /notes/sorted` removed together with
+  `NoteService.getAllNotesSortedByParent` and `NoteRepository.findAllSortedByParentNotenodeId`, with the six tests that
+  were pinned on it re-pinned on `GET /notes/parent/{id}`, the gate test refusing `/notes/inactive` instead, and the
+  comments that compared other reads to it re-worded; `PATCH /attachments/restore/{sha256}` with a new test pair pinning
+  the 200 and the 405. Frontend: `NoteService.createNote` and `NoteService.updateNote` replace `saveNote`, the editor's
+  Save calls the edit address, the New-note dialog calls the create, and the save's network-error dialog text names the
+  note it tried to save (`'/api/notes/' + noteId`). Harness: `scripts/shapes.sh` 12 paths, `scripts/smoke.sh` 22 handlers
+  with the create/edit pair spelled out.
+* **THE TWO RULINGS THE BUILD HAD ASSUMED - BOTH ANSWERED ON YOUR WORD OF 2026-10-29, both built before the commit.**
+  **(a) your words "it should be on the tree root":** an edit whose body carries no folder key files the note on the
+  tree's root, which is what the old whole-row `POST` did. What this build had first done instead - leave the stored
+  folder alone - is undone in `NoteService.updateNote`, and the parent rule is now ONE rule (`fileParentlessOnRoot`)
+  carried by both note writes; pinned by `updateNoteFilesTheNoteOnTheTreeRootWhenTheBodyCarriesNoFolderKey`, and by
+  `updateNoteIsRefusedWhenTheBodyCarriesNoFolderKeyAndTheTreeHasNoActiveRoot` for the case with no root to file it on.
+  **(b) your word "refuse":** the editor's Save refuses a row that carries no identifier inside `handleSaveNote`, before
+  any baseline move, any payload build and any request; and `NoteService.updateNote` is typed `noteId: string` rather
+  than `string | null`, so `PATCH /notes/null` is not a request this client can compose at all - the type stops it, not
+  a server's 400.
+* **THE BACKEND RESTART, ON YOUR WORD, AT 16:36.** `scripts/stack.sh stop backend` stopped `java.exe` 9244; `./mvnw -o -q
+  -DskipTests test-compile` compiled (no `clean`); the append form `C:/msys64/tmp/p28_start_backend.cmd` started it, so
+  `logs/backend.log` was preserved rather than truncated - 755,187 bytes before the stop, 764,689 after the boot and the
+  five refusals below. The sign-in this restart would have ended was already 401 at 16:24.
+* **THE LIVE READINGS, TAKEN 16:37:15 AGAINST THE RESTARTED BACKEND - REFUSALS ONLY, NO ROW WRITTEN.** `POST /notes`
+  naming the identifier of the note "RootNote" answered **409, 195 bytes**, "A create must not name an identifier the
+  database already has: a note with ID 05def414-8418-409a-b5c7-67e8a7d970ef already exists."; `PATCH
+  /notes/77777777-7777-7777-7777-777777777777` (an identifier this database does not have) answered **404, 163 bytes**,
+  "Note with ID ... not found."; `PATCH /notes/not-a-uuid` answered **400, 110 bytes**, "Invalid UUID format:
+  not-a-uuid"; `POST /attachments/restore/<64 zeros>` answered **405, 185 bytes**, "Method 'POST' is not supported.";
+  and `GET /notes/sorted`, the dropped address, answered **405, 112 bytes** - not the 404 an unmapped path gets, because
+  `PATCH /notes/{noteId}` now maps that very path (the probe's own `/this-route-does-not-exist` answers 404 in the same
+  shape). NO successful edit and NO successful attachment restore were read live: either would write a row and write a
+  history row with it, and nothing of this work writes your data on its own word. Both are pinned by tests only, named
+  rather than smoothed over - say the word if you want either one read live.
+* **THE FRESH PAIR, TAKEN 16:37 AND COMPARED.** `SHAPE_LABEL=p5.29verbs scripts/shapes.sh --token ... --save` and
+  `scripts/smoke.sh --save` wrote `docs/baseline/auth-shapes-20261029-p5.29verbs.txt` and
+  `docs/baseline/smoke-20261029-p5.29verbs-anonymous.txt`. Compared with `git diff --no-index` against the paging pair,
+  each comparison ends exit 1 with exactly the two differences this piece was expected to make: the header line (label
+  and time) and the lost `/notes/sorted` entry - the address is gone from the harness list AND from the server, which is
+  the code changing it, not the data. Every shared line came back with the same bytes and the same body hash, including
+  the four numbers section 4 pins: `/notenodes/active` 1284 / `f4468fee02707eca`, `/notes/parent/c0b38e2c-...` 925 /
+  `de955fb76fb888f2`, the history of note `dba2c8c7-...` 1277 / `869831088752487d` - so the readings above wrote nothing.
+* **STILL OWED FROM YOU:** your browser reading of the piece and your closing word. The piece is not closed and no
+  session may close it.
+* **STILL OPEN AND NOT STARTED:** item 26 (the folder move you named as needed), `P5.7` (the refusal of a second writer,
+  needs a new column), and rows 7, 8, 9, 10 of the section 6 table.
+* **SCRATCH this piece wrote and did not delete** (cleared only on your word): `C:/msys64/tmp/p5_v1_typecheck.txt`,
+  `p5_v1_lint.txt`, `p5_v1_build.txt`, `p5_v1_format:check.txt`, `p5_v1_test.txt`, `p5_v1_backend_test.txt`,
+  `p5_v1_dist_list.txt`, `p5_d1_checkauth.mjs` (the one BiDi read that measures `/api/check-auth`; it was re-used,
+  unchanged, at 16:24 today and read 401), and this close's own `p5_v2_typecheck.txt`, `p5_v2_lint.txt`,
+  `p5_v2_format.txt`, `p5_v2_test.txt`, `p5_v2_build.txt`, `p5_v2_dist_list.txt`, `p5_v2_backend_test.txt`,
+  `p5_v2_testcompile.txt`, `p5_v2_r1.json` to `p5_v2_r5.json` (the five refusal bodies, no credential in them).
+  `p5_v2_access_token` - the live harness token this close wrote, 1,344 bytes - is **deleted**, and no token, cookie or
+  credential was printed by any session of this line of work.
+
+**THE STACK AND THE SIGN-IN, RE-READ AT THE VERBS CLOSE (2026-10-29 16:23 and 16:40) - re-read it yourself and never
+inherit a pid.** `scripts/stack.sh status` at 16:23, before any restart: postgres **7480** - minio **6648** - keycloak
+**22696** - backend **9244** :8085 (`java`, created 11:51:03, verified by name and creation time rather than inherited)
+- vite **4820** :5173 - `127.0.0.1:8080` held by **20428**, foreign, untouched. After your restart word: **backend 23736
+`java.exe`, created 16:36:22, `Started CoreApplication in 3.418 seconds` at 16:36:26**, the other five numbers unmoved,
+8080 still 20428. `127.0.0.1:9223` is held by **`firefox.exe` pid 17204** (2472 is gone), its `/json/version`,
+`/json/list`, `/jsonversion` and `/jsonlist` all answering 404, so the door is still the WebDriver BiDi websocket
+`ws://127.0.0.1:9223/session`: one `session.new`, `browsingContext.getTree` reads one context,
+`http://localhost:5173/browse`, and from inside that page one read-only `GET /api/check-auth` answered **401, empty body**
+at 16:24. The sign-in was dead before the restart and is dead after it; signing in again in that visible window is your
+hand's work, never this work's. Nothing was clicked, reloaded or navigated and `session.end` ran. The stack paragraph
+further down this section - the paging close's reading, with backend 9244 and the 14:58 sign-in - is kept as it was
+written and is now history: 9244 is stopped.
 
 **STANDING FACTS THIS PIECE LEFT, because they bind the next one.** (a) The page sizes the app asks its lists with are in
 `frontend/notenode-app/src/api/paging.ts`: `TABLE_PAGE_SIZE` 50 (notes table, History dialog, folder-history pane,
@@ -75,6 +170,10 @@ the 250-line budget (decision D20) by your word, neither shed nor split: `src/fe
 `src/features/history/HistoryDialog.vue` 259, `src/components/NotesPanel.vue` 259,
 `src/features/browse/useBrowseComposition.ts` 253, `src/features/history/useHistoryPanel.ts` 256. Four of them are pinned
 at those lengths by their own tests; three carry no length pin at all. A piece that wants lines in any of them asks first.
+(Eight files, in fact, measured today: `src/features/editor/useMarkdownEditor.ts` stands at **282**, 32 over, and is not
+in the seven this block named - it was 249 before ask 6 (b) of 2026-10-27, 266 at the paging close, and the verbs piece
+moved it 266 -> 282: 0 lines for the save split and 16 for ruling (b)'s refusal, its copy and the local `noteId`. Its own
+test pins the number.)
 (c) `backend/src/main/java/com/notenode/backend/web/Paging.java` caps a page at 200 and drops a caller's sort, which is
 why the four tables that piece paged have no sort arrows.
 
@@ -91,29 +190,40 @@ reason is measured and written in that record file; it needs a hand-applied SQL 
 windows, and that rebuild would invent history rows. Say the word if you ever want it back.
 
 **THE STACK AS RE-READ AT THIS CLOSE - re-read it yourself before trusting any of it, and never inherit a pid.**
-`scripts/stack.sh status`, read again 2026-10-29 at 14:37: postgres 7480 - minio 6648 - keycloak 22696 - **backend 9244
+`scripts/stack.sh status`, read at 14:37 and again at 14:58 on 2026-10-29, six numbers unmoved between them: postgres 7480
+- minio 6648 - keycloak 22696 - **backend 9244
 :8085** (java.exe, process created 2026-10-29 11:51:03, `Started CoreApplication in 3.955 seconds`, carrying the
 committed paging code: nothing under `backend/target/classes` is stamped later than 10:00:55 and no `clean` has been run)
 - **vite 4820 :5173** (node.exe, created 14:00:15) - **127.0.0.1:8080 held by pid 20428**, foreign, never touched. Four
 different process ids for the dev server alone were written in this file on 2026-10-29 (936 in the morning, 15264 when the
 stack was brought back up, 4820 by this close), and 8080 was held by 13288 and then by 20428 - which is the proof a pid is
-never inherited. **THE SIGN-IN IS ALIVE AT THIS CLOSE**: the Firefox window launched for remote debugging (profile
-`C:\msys64\tmp\p24_ff_profile`, `--remote-debugging-port=9223`) still holds one tab at `http://localhost:5173/browse`, and
-one read-only `GET /api/check-auth` made from inside that page answered **200** with `{"ok":"User is authenticated"}` -
-no click, no reload, no navigation, nothing written. That reading was taken at 12:42, and the dev server restarted at
-14:00:15 under that tab, so **RE-CHECK the sign-in before driving the app** - one read-only `GET /api/check-auth` from
-inside the open page is enough, and it is the only honest way to know. Restarting the backend is your word only, and a
+never inherited. **THE SIGN-IN IS NOT ALIVE - RE-READ 2026-10-29 at 14:58, and the reading below replaces the one this
+file carried.** The remote-debugging window is still up, but under a different process id than the one this file named:
+`127.0.0.1:9223` was held by 2472 and 2472 is gone; it is now held by **`firefox.exe` pid 17204**, launched `--profile
+C:\msys64\tmp\p24_ff_profile --new-instance --remote-debugging-port=9223 --remote-allow-origins=* --new-window
+http://localhost:5173`. Its HTTP tab-list endpoints all answer 404 (`/json/version`, `/json/list`, `/jsonversion`,
+`/jsonlist`) and `/` answers an `httpd.js` landing page, so the only door that works is the WebDriver BiDi websocket
+`ws://127.0.0.1:9223/session` (the way section 21 names): one `session.new`, `browsingContext.getTree` reads **one
+context, `http://localhost:5173/browse`**, and that pid holds one live connection to vite 4820. From inside that page one
+read-only `GET /api/check-auth` answered **401 with an empty body** - and the same address asked with no cookie at all,
+direct on 8085 and through the Vite proxy, answers **401, 0 bytes**, so the page carries no live session: the 200 this
+file recorded at 12:42 is stale. No click, no reload, no navigation, nothing written; `session.end` ran. A 401 at
+`/check-auth` is not written to `logs/backend.log`, so a quiet log proves nothing either way - the read is the only honest
+way to know, and **a sign-in in that visible window is your hand's work, never mine**. Restarting the backend is your
+word only, and a
 start through `scripts/stack.sh start backend` truncates `logs/backend.log` - the append form
-`C:/msys64/tmp/p28_start_backend.cmd` is what preserves it. `logs/backend.log` stood at 755,187 bytes at 12:42 and had
-not grown by 14:37.
+`C:/msys64/tmp/p28_start_backend.cmd` is what preserves it. `logs/backend.log` stood at 755,187 bytes at 12:42, at 14:37
+and again at 14:58, unmoved all three times.
 
 **WHAT IS OPEN, in short.**
 
 1. **The next pieces, in the agreed order** (section 6): paging is CLOSED on your word of 2026-10-29; then real HTTP
-   verbs (`P5.6`, prepared as item 24 of section 2, NOT started), then refusing a second save of the same note (`P5.7`),
-   then a table saying which attachment belongs to which note (`P5.11`), then restoring an old version (`P5.4`), then
-   per-user ownership last (`P5.1`). None of those five is started. Each needs your go-ahead; the verbs and the
-   old-version piece need a backend restart to be seen on the running app.
+   verbs (`P5.6`, item 24 of section 2) **OPENED on your word of 2026-10-29**, its four answers recorded there; then
+   refusing a second save of the same note (`P5.7`), then a table saying which attachment belongs to which note
+   (`P5.11`), then restoring an old version (`P5.4`), then per-user ownership last (`P5.1`). Of those five only the verbs
+   piece is started. Each of the other four needs your go-ahead; the verbs and the old-version piece need a backend
+   restart to be seen on the running app. The folder move you named as needed is not one of these five - it is item 26 of
+   section 2, owed and not yet opened.
 2. **Closing words only you can give:** the identity address `GET /auth/user`, the permissions row of section 6, the
    recycle bin.
 3. **Problems written down in section 5 and not called** - the raw dates in the mouse-over text, the two date
@@ -741,7 +851,7 @@ git is the record.
 
 **The item numbers keep gaps on purpose.** An item that has been answered is removed, because the answer and the
 measurements that led to it live in the branch history. A piece of an answered item stays where its number stood only
-when it names something still unfixed. The numbers you see now run 3, 4a, 5, 7, 10, 11, 16, 18, 19, 20 and 24. Every one of
+when it names something still unfixed. The numbers you see now run 3, 4a, 5, 7, 10, 11, 16, 18, 19, 20, 24 and 26. Every one of
 them names something you have already ruled and left, or a limit of a proof, or an answered question that is not yet
 closed; 18 keeps its number only because it names the leftovers of a ruling you gave on 2026-10-25, 19 keeps its number
 only because it names the realm export file under `setup/` that you skipped for now - every question 19 asked has an
@@ -968,10 +1078,11 @@ needs a word from you gets a number in this section.
     the answer - that options (1) and (3) would touch `src/features/history/useHistoryPreview.ts` - turned out wrong in
     the harmless direction: that file needed no change at all.
 
-24. **PREPARED ON 2026-10-29, NOT STARTED - the job the plan's own order puts next: the verbs the app writes with
-    (`P5.6`, row 4 of the table in section 6).** Every sentence below was read off the committed tree during the paging
-    close of 2026-10-29, with no build, no test run, no restart, no row touched and port 8080 never touched. It is the
-    measurement a new session should start from, and the four decisions at its end are yours, not mine.
+24. **OPENED ON YOUR WORD OF 2026-10-29, BUILT ON THE WORKING TREE, UNCOMMITTED, NOT LIVE, NOT CLOSED - the job the
+    plan's own order puts next: the verbs the app writes with (`P5.6`, row 4 of the table in section 6).** Your four
+    answers are written out at the end of this item. Everything
+    under "as they stand" below was read off the committed tree during the paging close of 2026-10-29, with no build, no
+    test run, no restart, no row touched and port 8080 never touched, and it is the measurement this job starts from.
 
     * **The server's write addresses as they stand.** Notes: `POST /notes`, `PATCH /notes/{noteId}/rename`,
       `DELETE /notes/{noteId}`, `PATCH /notes/{noteId}/restore`, `PATCH /notes/{noteId}/move/{newParentUUID}`. Folders:
@@ -980,28 +1091,107 @@ needs a word from you gets a number in this section.
       `DELETE /attachments/softdelete/{sha256}`, `POST /attachments/restore/{sha256}`. **No PUT exists anywhere in this
       app**, and **there is no folder-move address at all** - the app has no folder-move path either, so nothing shipped
       today can put a folder inside itself. The loop refusal `docs/MASTER_PLAN.md` asks this row for therefore has
-      nothing to guard: it is either a NEW address built with its own refusal, or it is out of this job.
+      nothing to guard. **Your word of 2026-10-29: it is out of this job and it is needed**, so it lives as item 26 of
+      this section - named, owed, not built, and not this job's business.
     * **One address both creates a note and overwrites one.** `POST /notes` (`NoteController#createNote` calling
       `NoteService.saveNote`) is what the editor's Save calls whether the note is new or already stored
       (`src/features/editor/useMarkdownEditor.ts` line 229, through `NoteService.saveNote`), while the title travels on
       its own `PATCH /notes/{id}/rename`. That is the same question row 5 of section 6 (no silent overwrites) asks, so
       these two rows are answered together or in that order - not one and then the other with the shape changed twice.
+      **ANSWERED 2026-10-29, your word "b":** `POST /notes` keeps creating and stops overwriting, and an edit goes to a
+      new `PATCH` address - `PATCH` and not `PUT`, because rename, move and restore are already `PATCH` and nothing here
+      wants a whole-note replacement. The refusal of a second writer is NOT brought forward: it stays as section 6 row 5
+      (`P5.7`), after this row, with its new column.
     * **`GET /notes/sorted` is answered and never read.** Live reading 2026-10-29: 200, 10 notes, at the page size of 50
       the paging piece set. No reader in `src/api/endpoints/noteService.ts`, `src/api/endpoints/nodeService.ts` or
       `src/api/endpoints/attachmentService.ts` asks it - measured by name, not by inference. It survives only in the
       probe address list, where its body is one of the numbers a snapshot comparison watches (section 4).
+      **ANSWERED 2026-10-29, your word "drop":** the address goes, and with it its three lines in the harness -
+      `scripts/shapes.sh` `"/notes/sorted"` in `PATHS` (which takes the probe list from 13 paths to 12, and the comment
+      above `PATHS` names 13, so that comment moves too) and `scripts/smoke.sh` `"GET|/notes/sorted|302 or 401"` in
+      `ENTRIES` plus its inventory line `GET /notes/sorted all notes by parent (unused by the SPA)`. **What does not
+      move:** every `docs/baseline/` pair already saved keeps its `/notes/sorted` line exactly as it was written, because
+      a saved pair is never rewritten; the pair saved with THIS piece simply has one address less, and that is named in
+      the comparison rather than smoothed over.
     * **One action, spelled two ways.** Bringing an attachment back is `POST /attachments/restore/{sha256}`; bringing a
       note or a folder back is `PATCH /notes/{noteId}/restore` and `PATCH /notenodes/{nodeId}/restore`. A verbs job that
-      does not settle that pair leaves the app with two shapes for one meaning.
+      does not settle that pair leaves the app with two shapes for one meaning. **ANSWERED the same day, your words "ok
+      patch":** an attachment's restore is `PATCH` now, like a note's and a folder's, so this application spells one
+      action one way. Built, and pinned by a test pair that had no predecessor - no test of any kind named this address
+      before.
 
-    **WHAT THIS JOB NEEDS FROM YOU BEFORE A LINE IS WRITTEN.** (1) Your go-ahead to open it. (2) Whether saving a note
-    becomes a real create-then-edit pair (`POST` for a new note, `PATCH` or `PUT` for an edit) or stays the single
-    `POST /notes` it is today - and if it changes, whether the refusal of a second writer (section 6 row 5) comes with it
-    or waits for its own row. (3) What `GET /notes/sorted` becomes: dropped - which also removes it from the probe address
-    list and so changes what every later comparison measures - or kept and paged like the other lists. (4) Whether a
-    folder-move address is built now, with its refusal of a move that would put a folder inside its own subtree, or is
-    left out of this job. And at the end of the job: **your word for the backend restart** - without it none of this can
-    be seen on the running app, and that restart ends your sign-in.
+    **YOUR FOUR ANSWERS OF 2026-10-29, in your words.** **(1) "open it"** - this item is opened. **(2) "b"** - split the
+    note save: `POST` creates, `PATCH` edits, and the refusal of a second writer waits for its own row. **(3) "drop"** -
+    `GET /notes/sorted` is removed, harness lines included, fresh probe pair taken with this piece. **(4) "out for the
+    moment, but add it in the plan if not present, it is needed"** - the folder-move address is out of this job and is
+    held as item 26 of this section. The pair above was answered in the same exchange, your words "ok patch", and it is
+    built. And at the end of the job: **your word for the backend restart** - without it none of this can
+    be seen on the running app, and that restart ends a sign-in that is already dead at this close (section 0). Taken on
+    your word the same day, in this order: **the two rulings ("it should be on the tree root", "refuse"), built first;**
+    then **"commit" - one commit, not a split**; then **the restart**, run at 16:36 through the append form so
+    `logs/backend.log` is preserved; then the five live readings and the fresh probe pair, both below.
+
+    **TWO RULINGS THE BUILD ASSUMED AND YOU HAVE NOT GIVEN - BOTH ANSWERED 2026-10-29, IN YOUR WORDS, BOTH BUILT BEFORE
+    THE COMMIT.** (a) An edit whose body carries no folder key: the build had made it leave the stored folder alone.
+    Your words **"it should be on the tree root"** - so it files the note on the tree's root, which is what the old
+    `POST` did, and the parent rule is now one rule (`NoteService.fileParentlessOnRoot`) carried by the create and the
+    edit alike; a tree with no active root answers 409 on the edit path as it does on the create. Pinned by
+    `updateNoteFilesTheNoteOnTheTreeRootWhenTheBodyCarriesNoFolderKey` and
+    `updateNoteIsRefusedWhenTheBodyCarriesNoFolderKeyAndTheTreeHasNoActiveRoot`. (b) A save of a row that carries no
+    identifier at all: the build had let it request `PATCH /notes/null` and take the 400. Your word **"refuse"** - so
+    `handleSaveNote` refuses there and then, before the baseline is touched, before `savePayloadFor` runs and before any
+    request, with its own `Notify` copy, and `NoteService.updateNote` is typed `noteId: string` rather than
+    `string | null` so `/notes/null` is a request this client cannot compose.
+
+    **THE BUILT SHAPE, four sentences, so a session that stops here knows where it stands.** (1) `POST /notes` creates
+    only: a body naming an identifier the database already has is refused 409 with "A create must not name an identifier
+    the database already has: a note with ID ... already exists.", and a body naming one the database does not have keeps
+    the 400 refusal it already had. (2) `PATCH /notes/{noteId}` edits, with the note in the path deciding and the body's
+    own `id` key not consulted; no such note answers 404 "Note with ID ... not found.", and the browser's editor Save now
+    calls `NoteService.updateNote` where it used to call `NoteService.saveNote`, which is `createNote` now. (3) A note
+    edit whose body carries no parent key files the note on the tree's root - ruled so on your word 2026-10-29, and it is
+    what the old whole-row `POST` did; no note in this database is parentless and the browser always sends the parent its
+    row has, so no answer this application gives today moves a note. (4) Bringing an attachment back is
+    `PATCH /attachments/restore/{sha256}`, and a POST to that path is refused 405 in the one error shape this app uses.
+
+    **WHAT IS PROVEN LIVE AND WHAT IS PROVEN BY TESTS, read off the restarted backend on 2026-10-29 at 16:37:15.** Live:
+    `POST /notes` naming an identifier the database already has - **409, 195 bytes**, the sentence verbatim; `PATCH
+    /notes/77777777-7777-7777-7777-777777777777` - **404, 163 bytes**, "Note with ID ... not found."; `PATCH
+    /notes/not-a-uuid` - **400, 110 bytes**; `POST /attachments/restore/<64 zeros>` - **405, 185 bytes**, "Method 'POST'
+    is not supported."; `GET /notes/sorted`, the dropped address - **405, 112 bytes**, because `PATCH /notes/{noteId}`
+    now maps that path for a verb and not for GET (an unmapped path still answers 404: the probe's
+    `/this-route-does-not-exist` does). **NOT live, pinned by tests only: the successful `PATCH /notes/{noteId}` 200 and
+    the successful `PATCH /attachments/restore/{sha256}` 200.** Either one writes a row - and a history row with it - and
+    nothing of this work writes your data on its own word. Say the word for either reading and it is taken. Every live
+    reading above wrote nothing: the fresh pair that was taken afterwards reads the pinned numbers unchanged (section 0
+    names them), and the saved pair's comparison shows the header line plus the lost `/notes/sorted` entry and nothing
+    else.
+
+26. **OWED, NAMED ON YOUR WORD OF 2026-10-29, NOT OPENED - a folder move, and the refusal of a move that would put a
+    folder inside its own descendants.** Your answer to decision (4) of item 24 was "out for the moment, but add it in the
+    plan if not present, it is needed". So this item exists to hold it: nothing is built, nothing is measured, and the
+    verbs job does not carry it.
+
+    * **What is missing, read off the committed tree.** A folder has four addresses - create (`POST /notenodes`), rename
+      (`PATCH /notenodes/{nodeId}/rename`), delete (`DELETE /notenodes/{nodeId}`), restore
+      (`PATCH /notenodes/{nodeId}/restore`) - and no move. A note does have one: `PATCH /notes/{noteId}/move/
+      {newParentUUID}` (`NoteController#moveNote`), read by the browser through `NoteService.moveNote`
+      (`src/api/endpoints/noteService.ts`), and the note menu carries a `Move` entry (`src/features/ui/useMenu.ts`).
+      Folders have no twin of either. `docs/MASTER_PLAN.md` puts the loop check inside `P5.6`; this item is where that
+      half of the row now lives, split off from the verbs job on your word.
+    * **What "needed" costs, in plain terms.** Today a folder put in the wrong place cannot be relocated: the only way to
+      move one is delete it and everything under it and build it again. A move also needs a rule this app has never
+      needed before - a folder may not be moved into itself or into one of its own descendants, because that closes a
+      loop the tree reader walks forever.
+    * **What it will need from you when it is opened** - asked then, not now, and not decided here: the address spelling
+      (`PATCH /notenodes/{nodeId}/move/{newParentId}` is the twin of the note's); the refusal's status and sentence (the
+      nearest twins are the two 409 sentences item 21's round re-worded, and every refusal of this app answers in the one
+      shared error format); whether the guard walks the moved folder's own descendants in the database or trusts a stored
+      path; and whether a browser path is built with it - a `Move` entry in the folder menu, which is a decision about the
+      screens and about the 250-line budget named in section 0, not about the server.
+    * **Why it cannot ride along quietly with another job.** A guard needs a folder's whole subtree, and nothing reads one
+      server-side today: the tree is walked by the browser a page of 200 at a time (`MAX_PAGE_SIZE` in
+      `src/api/paging.ts`). A database-side cycle check is its own piece of work.
 
 ## 21. The recycle bin's browser half: what it needed before a line of it was written, and what was built
 
@@ -2309,7 +2499,7 @@ one was added out of order, on your own instruction).
 | 2 | **Search** (`P5.5`) | stop treating `&`, `!`, `(` and `AND` typed into the search box as database operators | **CLOSED on your word 2026-10-29** ("it working ok"): built, tested, deployed on the restarted backend, proven live, read by you in the browser. The accent-folding half of what `MASTER_PLAN` named for it is SKIPPED on your word, with the measured reason recorded in `logs/p5_r1_search_20261029.md`. |
 | 3 | **Paging** (`P5.10`) | long lists come back a page at a time instead of all at once | **BUILT AT BOTH ENDS AND COMMITTED at `8bd382b` on 2026-10-29**: nine backend addresses take a page number and a size (`web/Paging.java` refuses a caller's sort and caps a page at 200), the browser half reads the eleven keys a page answers, the tree walks pages of 200 to their end, the notes table / the History dialog / the folder-history pane / the attachment list are paged by the server at 50, the search dropdown asks one page of 20. 162 backend tests and 754 frontend tests, all five frontend checks exit 0, its shape pair saved with it. The four shapes it stands on were the assistant's recommendations and became the built shape on your word of 2026-10-29 ("Ok all"), as did the seven files this piece left over the 250-line budget (measured, neither shed nor split). Your browser reading is DONE ("Check Done") and **the row is CLOSED on your word of 2026-10-29 ("Paging work
 finished") - no restart was needed for it and none was asked for** |
-| 4 | **Real verbs** (`P5.6`) | updating uses PUT and PATCH, moving a folder checks it cannot create a loop, the "all notes sorted" call is dropped or paged | the app and the backend must change together, plus a restart |
+| 4 | **Real verbs** (`P5.6`) | updating uses PATCH instead of a create that overwrites, and the "all notes sorted" call is dropped | **OPENED, BUILT, RULED AND COMMITTED ON YOUR WORD OF 2026-10-29** - item 24 carries the four answers (`POST /notes` creates only and a new `PATCH` edits, `GET /notes/sorted` dropped with its three harness lines, the folder move out of this row and held as item 26, the attachment restore spelled "ok patch") and the two rulings it assumed ("it should be on the tree root", "refuse"). One commit carries it with its fresh probe pair. **Live on the restarted backend (pid 23736, 16:36): the create's 409, the edit's 404 and 400, the attachment's 405 and the dropped address's 405 are read live; the two successful halves are pinned by tests only, because reading them live would write a row.** 173 backend tests and 755 frontend tests, all five frontend checks exit 0. **What is left is your browser reading and your closing word** |
 | 5 | **No silent overwrites** (`P5.7`) | two windows editing the same note: the second save is refused instead of winning | a new column |
 | 6 | **Recycle bin** (`P5.3`) | deleting marks something inactive, with deleted things shown and a restore | committed at both ends on your word of 2026-10-26 (`142c9b3`): `GET /notes/inactive` and `GET /notenodes/inactive`, `PATCH /notes/{id}/restore` and `PATCH /notenodes/{id}/restore`, `src/features/trash/` with four files and their test, two `Trash` menu entries, a Restore button per row, the refusal shown inside the dialog - green on all five checks, running on 8085, proven live. **And reshaped by your word of the same day, and that reshape is now COMMITTED at `4129d3f`: no trash dialog at all, a checkbox in the node panel and in the note panel to show deleted things, one `Restore` button in each panel and a menu entry. The correctness round of 2026-10-27 (item 23) closed six more asks on both sides of it: the trash query answers marked rows only, a marked note opens read-only, the two 409 sentences were re-worded, a restore of an already-active row answers 204 with no body, the history-row flag fix was applied, and 36 history rows were purged.** Item 21 names the committed shape, item 22 the reshape as measured on 2026-10-26/27, item 23 the round. The purge question is ruled on 2026-10-25: only soft delete, nothing physically removed for now - and the purge that ran on 2026-10-27 was a purge of **history rows**, never of a subject row |
 | 7 | **Attachments belong to notes** (`P5.11`) | a table recording which attachment belongs to which note | a new table |

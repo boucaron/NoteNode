@@ -13,6 +13,7 @@ import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
+import com.notenode.backend.exception.NoteAlreadyExistsException;
 import com.notenode.backend.exception.StorageFailureException;
 import com.notenode.backend.exception.UnknownIdentifierException;
 import com.notenode.backend.exception.UnauthorizedException;
@@ -256,5 +257,23 @@ public class ApiProblemAdvice extends ResponseEntityExceptionHandler {
         return handleErrorResponseException(
                 new ResponseStatusException(HttpStatus.BAD_REQUEST, ex.getMessage(), ex), new HttpHeaders(),
                 HttpStatus.BAD_REQUEST, request);
+    }
+
+    /**
+     * NEW 2026-10-29 at P5.6 (docs/P5-PLAN.md item 24, your word "ii"): the mapping for a CREATE that names an
+     * identifier the database already has - the half of `POST /notes` that used to be a silent overwrite and is now a
+     * refusal. 409 is your choice, named in {@link NoteAlreadyExistsException}; the sentence in `detail` is the
+     * refusing site's own, carried verbatim, exactly as the handler above carries the sentence of its twin.
+     *
+     * The signature is the same one this class already uses for a handler the resolver reaches on its own: the exception
+     * and {@code WebRequest} as arguments, and the two values the framework does not hand to such a handler - the headers
+     * and the status - supplied by hand. Section 3 of docs/P5-PLAN.md names why no handler of this class may ask for a
+     * response header or a status code, and nothing here does.
+     */
+    @ExceptionHandler(NoteAlreadyExistsException.class)
+    protected ResponseEntity<Object> handleNoteAlreadyExists(NoteAlreadyExistsException ex, WebRequest request) {
+        return handleErrorResponseException(
+                new ResponseStatusException(HttpStatus.CONFLICT, ex.getMessage(), ex), new HttpHeaders(),
+                HttpStatus.CONFLICT, request);
     }
 }

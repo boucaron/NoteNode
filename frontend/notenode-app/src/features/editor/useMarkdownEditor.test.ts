@@ -326,10 +326,13 @@ describe('what the composable now owns (the same lines, read where they live)', 
   });
 
   it('the save is a NoteService call on the shared client; the /api string left in this file is dialog text', () => {
-    expect(markdownEditorSource).toContain('NoteService.saveNote(payload)');
+    // P5.6 (2026-10-29, docs/P5-PLAN.md item 24, your word "b"): the save is `PATCH /notes/{noteId}` now - the note is
+    // named in the path, so the dialog text names it too, the way the Rename and Move dialogs already did.
+    expect(markdownEditorSource).toContain('NoteService.updateNote(noteId, payload)');
+    expect(markdownEditorSource).not.toContain('NoteService.saveNote('); // the method is gone from the client too
     expect(markdownEditorSource).not.toContain(AXIOS_IMPORT_TEXT);
     expect(markdownEditorSource).not.toContain(AXIOS_CALL_TEXT);
-    expect(markdownEditorSource).toContain("const url = '/api/notes';");
+    expect(markdownEditorSource).toContain("const url = '/api/notes/' + noteId;");
     expect(markdownEditorSource).toContain("deps.showNetworkError('URL was = ' + url + ' error = ' + error);");
     expect(markdownEditorSource).toContain("message: 'Note saved successfully!'");
     expect(markdownEditorSource).toContain("console.warn('handleSave() - still the same content - skipping');");
@@ -357,12 +360,34 @@ describe('what the composable now owns (the same lines, read where they live)', 
     // the save refuses BEFORE any payload or request: one `NoteService` site in the whole file, still the same one
     expect(markdownEditorSource).toContain('if (isMarkedByTheDelete(note)) {');
     expect(markdownEditorSource).toContain('message: MARKED_NOTE_SAVE_COPY');
-    expect(count(markdownEditorSource, 'NoteService.saveNote(')).toBe(1);
+    expect(count(markdownEditorSource, 'NoteService.updateNote(')).toBe(1);
     // and the new file issues nothing of its own: no request, no axios, no second vditor import site (G32)
     expect(noteReadOnlySource).not.toContain(AXIOS_IMPORT_TEXT);
     expect(noteReadOnlySource).not.toContain(VDITOR_IMPORT_TEXT);
     expect(noteReadOnlySource).not.toContain(VDITOR_CSS_IMPORT_TEXT);
     expect(noteReadOnlySource).not.toContain('NoteService');
+  });
+
+  it('a save whose row carries no identifier is refused in the composable, not sent (ruling (b), 2026-10-29)', () => {
+    /* What the build had assumed instead: `PATCH /notes/null`, answered 400. Ruled "refuse" - the refusal is here,
+       before a payload is built and before a request is sent. Pinned the way this file pins the marked-row refusal,
+       on the seams: no live reading has ever shown a row without an id, so the seam is the honest proof. */
+    expect(markdownEditorSource).toContain('if (noteId === null) {');
+    expect(markdownEditorSource).toContain('const noteId = note.id;');
+    expect(markdownEditorSource).toContain('const NO_IDENTIFIER_SAVE_COPY =');
+    expect(markdownEditorSource).toContain('message: NO_IDENTIFIER_SAVE_COPY');
+    expect(markdownEditorSource).toContain(
+      "console.warn('handleSaveNote - the note on screen carries no identifier, nothing is sent');",
+    );
+    // the refusal sits where the marked one sits: after the note and the instance are read, before the payload builder
+    expect(markdownEditorSource.indexOf('if (noteId === null) {')).toBeGreaterThan(
+      markdownEditorSource.indexOf('if (isMarkedByTheDelete(note)) {'),
+    );
+    expect(markdownEditorSource.indexOf('if (noteId === null) {')).toBeLessThan(
+      markdownEditorSource.indexOf('savePayloadFor(note, contentBaseline.value)'),
+    );
+    // and it costs no second call site: still exactly one request in the whole file
+    expect(count(markdownEditorSource, 'NoteService.updateNote(')).toBe(1);
   });
 
   it('the toolbars and the upload hooks come from vditorConfig, and the insert keeps the render flag', () => {
@@ -402,14 +427,18 @@ describe('the vditor stylesheet still reaches the page (G32, same three import s
 });
 
 describe('the new files respect the <= 250 non-test budget (decision D20)', () => {
-  it('useMarkdownEditor.ts 266 (16 OVER the budget - measured, not softened), vditorConfig.ts 249, editorStore.ts 53, noteReadOnly.ts 91', () => {
+  it('useMarkdownEditor.ts 282 (32 OVER the budget - measured, not softened), vditorConfig.ts 249, editorStore.ts 53, noteReadOnly.ts 91', () => {
     /* MEASURED 2026-10-27 on this tree, ask 6 answer (b). `useMarkdownEditor.ts` went 249 -> 266: 17 lines added, 0
        shed. The user's ruling of the same day stands ("250 lines is not an absolute limit", recorded in
        `useBrowseComposition.test.ts`), and the two ways to pay it back are OWED AS QUESTIONS, not taken here: (a) shed
        finished-work narration out of this file's own `P4.6` header - the idiom that took 257 -> 249 at item 22 - or
        (b) move a call out (measured 0 saved on the composition). The new file is 91 lines, inside the budget.
-       `client.test.ts` carries the same measurement on the file SET: 83 -> 84 with `noteReadOnly.ts` added. */
-    expect(lines(markdownEditorSource)).toBe(266);
+       `client.test.ts` carries the same measurement on the file SET: 83 -> 84 with `noteReadOnly.ts` added.
+       MEASURED AGAIN 2026-10-29 at P5.6 (docs/P5-PLAN.md item 24): the save split moved this file 266 -> 266 - the two
+       `NoteService` names and the dialog text that now names the note added nothing net - and ruling (b) of the same
+       day, the no-identifier refusal and its copy, added 16 (the guard, its copy, and the local `noteId` the ruling
+       made the type carry), so 282: 32 over, accepted on the same ruling. */
+    expect(lines(markdownEditorSource)).toBe(282);
     expect(lines(vditorConfigSource)).toBe(249);
     expect(lines(editorStoreSource)).toBe(53);
     expect(lines(noteReadOnlySource)).toBe(91);

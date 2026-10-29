@@ -43,8 +43,14 @@ export class NoteService {
   }
 
   /**
-   * Save a note (`NoteController#createNote`, `@PostMapping("/notes")`, `@RequestBody Note` -> the saved
+   * Create one note (`NoteController#createNote`, `@PostMapping("/notes")`, `@RequestBody NoteWriteRequest` -> the saved
    * `Note`).
+   *
+   * P5.6 (2026-10-29, docs/P5-PLAN.md item 24, your word "b"): this method was `saveNote`, and one method served two
+   * jobs - making a note that did not exist, and overwriting the note already on screen. They are two methods now,
+   * `createNote` here and `updateNote` below, one per verb. A create whose body names an identifier the database already
+   * has is refused 409 with "A create must not name an identifier the database already has: a note with ID ... already
+   * exists.", and the editor's save cannot reach that refusal any more because it no longer posts here.
    *
    * `P4.5` moved it here from `Browse.vue`'s raw axios `POST` (the New-note dialog's write; `docs/P4-PLAN.md`
    * §A assigns the OTHER `POST /notes` site — the editor's save path — to `P4.6`, which is why
@@ -57,13 +63,32 @@ export class NoteService {
    * in full; no gate and no backend capture pair can see which module issues it (G27/G44), so that test is
    * the rung this claim stands on.
    *
-   * The id parameters of the three writes below are `string | null`, mirroring `Note.id` — the same reason
-   * `notesStore.patchRow` / `removeRow` / `findRow` take a `string | null`. A note that is on screen always has
-   * a real id; the `null` type is what the model says, and writing the request the way `Browse.vue` wrote it is
-   * the behaviour-preserving side of the move.
+   * The id parameters of `renameNote` / `moveNote` / `deleteNote` below are `string | null`, mirroring `Note.id` — the
+   * same reason `notesStore.patchRow` / `removeRow` / `findRow` take a `string | null`. A note that is on screen always
+   * has a real id; the `null` type is what the model says, and writing the request the way `Browse.vue` wrote it is the
+   * behaviour-preserving side of the move. `updateNote` is the one exception, since 2026-10-29: its own block names why.
    */
-  static async saveNote(note: Note) {
+  static async createNote(note: Note) {
     const res = await apiClient.post('/notes', note);
+
+    return res.data;
+  }
+
+  /**
+   * EDIT one note (`NoteController#updateNote`, `@PatchMapping("/notes/{noteId}")`, body `NoteWriteRequest` -> the saved
+   * `Note`). P5.6, 2026-10-29, your word "b": this is where the editor's Save goes now, where it used to post the whole
+   * row to `/notes` and have it replaced in silence. The note edited is the one in the PATH - the `id` key inside the
+   * body travels as the row the browser holds and the backend does not read it, which
+   * `NoteControllerTest.patchNotesEditsTheNoteThePathNamesAndHandsTheBodyToTheService` pins with a path and a body that
+   * name different notes. No such note answers 404 ("Note with ID ... not found.").
+   *
+   * WHY `noteId` IS TYPED `string` AND NOT `string | null` (ruling (b) of 2026-10-29, your word "refuse"): the row a
+   * save edits is the row the editor holds, and `handleSaveNote` refuses a row with no identifier before it asks for
+   * anything. The type carries that ruling - this client cannot compose `/notes/null` at all, and a caller that tries
+   * is stopped by the typechecker rather than by a server's 400.
+   */
+  static async updateNote(noteId: string, note: Note) {
+    const res = await apiClient.patch(`/notes/${noteId}`, note);
 
     return res.data;
   }

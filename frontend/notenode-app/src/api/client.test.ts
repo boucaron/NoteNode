@@ -339,7 +339,11 @@ describe('the client-side request paths are byte-identical to the pre-client one
     await NoteService.deleteNote('note-1');
     // P4.5 moved these three out of Browse.vue's raw axios calls (the New / Rename / Move note dialogs).
     // They are the same three requests, prefix dropped because the client supplies it (D16/G44).
-    await NoteService.saveNote(testNote);
+    await NoteService.createNote(testNote);
+    // P5.6 (2026-10-29, docs/P5-PLAN.md item 24, your word "b"): the editor's save, on its own address now. Until this
+    // line existed the save was the POST above - one address, creating or overwriting - and it is PATCH to the note the
+    // path names.
+    await NoteService.updateNote('note-1', testNote);
     await NoteService.renameNote('note-1', 'P45 renamed');
     await NoteService.moveNote('note-1', 'parent-1');
     // moved here by P4.3 from Browse.vue's raw axios call, which spelled the prefix out in full
@@ -351,12 +355,13 @@ describe('the client-side request paths are byte-identical to the pre-client one
     // 2026-10-25, Piece B (the folder-history read side): the FOLDER twin of that address, added to the inventory in
     // the same shape - prefix-free in `NodeService.listNodeHistory`, unwrapped there, composed on this same client.
     // It is the 14th entry; nothing was removed to make room for it, and the 13 measured before it are unchanged.
+    // P5.6 (2026-10-29) put a 15th in front of it: `PATCH /notes/{noteId}`, the editor's save split off the create.
     await NodeService.listNodeHistory('n1');
     // src/router/index.ts guard - moved onto the client by P4.0e, `/check-auth` with no prefix
     await apiClient.get('/check-auth');
 
     expect(recorded.map((entry) => entry.uri)).toEqual([
-      // P5.10 (2026-10-29): six of these fourteen addresses are paged now, and a page request says which page and how
+      // P5.10 (2026-10-29): six of these fifteen addresses are paged now, and a page request says which page and how
       // big it is. The paths themselves are unchanged - what moved is the query the client composes for them - so this
       // inventory still answers the question it was written for (which URI does axios build out of `baseURL` + the
       // module's prefix-free path) with the paging numbers read off each service's own defaults.
@@ -368,6 +373,7 @@ describe('the client-side request paths are byte-identical to the pre-client one
       '/api/notes/parent/parent-1?page=0&size=50',
       '/api/notes/note-1',
       '/api/notes',
+      '/api/notes/note-1',
       '/api/notes/note-1/rename',
       '/api/notes/note-1/move/parent-1',
       '/api/notes/search?query=documentation&page=0&size=50',
@@ -387,6 +393,7 @@ describe('the client-side request paths are byte-identical to the pre-client one
       'post',
       'patch',
       'patch',
+      'patch',
       'get',
       'get',
       'get',
@@ -395,7 +402,7 @@ describe('the client-side request paths are byte-identical to the pre-client one
     // withCredentials must be ON because the client says so - the router guard used to pass it per call
     // and no longer does. (For a same-origin request it is a no-op either way; that is why P4 can make
     // it a default without changing behaviour.)
-    expect(recorded.map((entry) => entry.withCredentials)).toHaveLength(14);
+    expect(recorded.map((entry) => entry.withCredentials)).toHaveLength(15);
     expect(recorded.every((entry) => entry.withCredentials === true)).toBe(true);
   });
 });
@@ -506,9 +513,12 @@ describe('every request P4 moved is proven moved - and src/api/** is now the onl
 
     // The request itself is composed above (`POST /notes` on the shared client, D16/G44). What stays here is the
     // network-error dialog TEXT, which keeps the proxy prefix because the browser never sends it (G27/G44).
-    expect(markdownEditorSource).toContain("const url = '/api/notes';");
-    expect(markdownEditorSource).toContain('NoteService.saveNote(payload)');
-    expect(urlLiterals(markdownEditorSource)).toEqual(["'/api/notes'"]);
+    // P5.6 (2026-10-29, docs/P5-PLAN.md item 24, your word "b"): the editor's save is `PATCH /notes/{id}` now, so the
+    // dialog text names the note it tried to save - the same spelling the Rename and Move dialogs already used. The id
+    // in that text is the local `noteId`, the one ruling (b) of the same day refuses on when it is `null`.
+    expect(markdownEditorSource).toContain("const url = '/api/notes/' + noteId;");
+    expect(markdownEditorSource).toContain('NoteService.updateNote(noteId, payload)');
+    expect(urlLiterals(markdownEditorSource)).toEqual(["'/api/notes/' + noteId"]);
     expect(urlLiterals(vditorConfigSource)).toEqual([]);
     expect(urlLiterals(editorStoreSource)).toEqual([]);
   });

@@ -15,6 +15,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 
+import com.notenode.backend.exception.NoteAlreadyExistsException;
 import com.notenode.backend.exception.ParentFolderMissingException;
 import com.notenode.backend.exception.StorageFailureException;
 import com.notenode.backend.exception.TreeHasNoRootException;
@@ -42,13 +43,12 @@ public class NoteService {
     }
 
     /**
-     * P5.10 (2026-10-29, docs/P5-PLAN.md section 6 row 3): a PAGE of notes, and the total beside them. Nothing is
-     * filtered or ordered here, as before - the filter, the order and the count are in the query.
+     * P5.6 (2026-10-29, docs/P5-PLAN.md item 24, your word "drop"): the method that used to sit under this comment -
+     * `getAllNotesSortedByParent`, the service half of `GET /notes/sorted` - is gone with the address it served and
+     * with its repository query. Nothing else called it: grep over backend/src/main/java and backend/src/test/java for
+     * `getAllNotesSortedByParent` and for `findAllSortedByParentNotenodeId` answered only these three places before
+     * they were removed.
      */
-    public Page<Note> getAllNotesSortedByParent(Pageable pageable) {
-        // You can use either of the methods defined in the repository
-        return noteRepository.findAllSortedByParentNotenodeId(pageable); // Or use findAllByOrderByParentNotenodeIdAsc()
-    }
 
     /**
      * P5.10 (2026-10-29): a PAGE of the notes under one folder - the list the notes panel of the browser reads.
@@ -168,40 +168,117 @@ public class NoteService {
      * logs/p5_f122_data_before_nodes.tsv). Closing that is a second behaviour and its own commit, not a passenger on
      * this one (D18).
      *
-     * @param toSave the note to save
-     * @return the saved note, its parent filled if the body did not carry one
+     * P5.6 (2026-10-29, docs/P5-PLAN.md item 24, your answers "b" and "ii"): what used to sit under this comment was
+     * ONE method, `saveNote`, doing two jobs - it inserted when the body carried no identifier and it OVERWROTE the row
+     * it found when the body carried one, which is how the browser's editor saved the note already on screen. The two
+     * jobs are `createNote` and `updateNote` now, one per verb, and the overwrite half of the create is a refusal.
+     * Everything above this paragraph describes the parent-filing rule, and both methods below carry it unchanged.
+     *
+     * @param toCreate the note to create. A body that names an identifier is refused: no such row is
+     *                 {@link UnknownIdentifierException} (400), a row already there is
+     *                 {@link NoteAlreadyExistsException} (409, your word "ii").
+     * @return the created note, its parent filed on the tree's root when the body carried none
      * @throws TreeHasNoRootException if a parentless note cannot be filed because no active root exists
      * @throws UnknownIdentifierException if the body names a note identifier the database does not have
+     * @throws NoteAlreadyExistsException if the body names a note identifier the database already has
      */
     @Transactional
-    public Note saveNote(Note toSave) {
-        // A body that names an identifier has two honest outcomes and one dishonest one. If a row with that identifier
-        // exists, save updates it - that is how the browser's editor saves the note it already has on screen, and it is
-        // ruled to keep working. If the body names no identifier at all, save inserts a row and the write path supplies
-        // the identifier. If the body names an identifier this database does not have, save is neither: the framework
-        // looks for the row, finds none and raises its own stale-state failure, which nothing here maps, so the request
-        // answered 500 in the shape kept for unknown failures. Asking first turns that into a refusal that says what it
-        // means, before anything is written.
-        if (toSave.getId() != null && !noteRepository.existsById(toSave.getId())) {
-            LOGGER.warn("Refusing to create a note: the body names identifier {} and no note with that identifier exists.",
-                    toSave.getId());
-            throw new UnknownIdentifierException(
-                    "A create must not name an identifier the database does not have: no note with ID " + toSave.getId());
-        }
-
-        if (toSave.getParentNotenodeId() == null) {
-            List<NoteNode> roots = noteNodeRepository.findActiveRootsByCreateDate();
-            if (roots.isEmpty()) {
-                LOGGER.warn("Note has no parent and the tree has no active root. Refusing to write an orphan.");
-                throw new TreeHasNoRootException(
-                        "No active root node exists to file this note under, so it cannot be created.");
+    public Note createNote(Note toCreate) {
+        // A create body has three honest outcomes and one dishonest one, and the dishonest one is what used to be the
+        // answer. A body naming no identifier inserts a row and this write path supplies the identifier. A body naming
+        // an identifier the database does not have used to let the framework fail with its own stale-state error - 500,
+        // nothing written - and is refused since 2026-10-25. A body naming an identifier the database ALREADY has used
+        // to overwrite that row in silence; since your word "b" it is refused, and the refusal's own sentence is below.
+        if (toCreate.getId() != null) {
+            if (noteRepository.existsById(toCreate.getId())) {
+                LOGGER.warn("Refusing to create a note: the body names identifier {} and a note with that identifier "
+                        + "already exists.", toCreate.getId());
+                throw new NoteAlreadyExistsException("A create must not name an identifier the database already has: "
+                        + "a note with ID " + toCreate.getId() + " already exists.");
             }
-            NoteNode root = roots.get(0);
-            LOGGER.debug("Note has no parent: filing it on root node {}", root.getId());
-            toSave.setParentNotenodeId(root.getId());
+            LOGGER.warn("Refusing to create a note: the body names identifier {} and no note with that identifier exists.",
+                    toCreate.getId());
+            throw new UnknownIdentifierException(
+                    "A create must not name an identifier the database does not have: no note with ID "
+                            + toCreate.getId());
         }
 
-        return noteRepository.save(toSave);
+        fileParentlessOnRoot(toCreate);
+        return noteRepository.save(toCreate);
+    }
+
+    /**
+     * P5.6 (2026-10-29, docs/P5-PLAN.md item 24): the edit half, the service side of `PATCH /notes/{noteId}`.
+     *
+     * WHICH NOTE IS MEANT: the one in the path. The body this address takes is the same shape the create takes - the
+     * SPA sends the row it has on screen, `savePayloadFor` in `src/features/editor/useMarkdownEditor.ts` - and the
+     * `id` key inside that body is NOT consulted here. A path and a body that name different notes is the caller
+     * contradicting itself, and the answer this application gives is the path, because the address is what the client
+     * chose. That is a choice, and it is named: the alternative was a refusal, and no ruling asks for one.
+     *
+     * WHAT AN ABSENT KEY MEANS, ruled 2026-10-29 (docs/P5-PLAN.md item 24's ruling (a), your words "it should be on the
+     * tree root"): this path files a note on the tree's root when the body carries no `parentNotenodeId`, EXACTLY as the
+     * old whole-row `POST` did - including the case the build initially changed, where the stored row already had a
+     * folder and the body said nothing about one. That case moved the note to the top of the tree before, it moves the
+     * note to the top of the tree now, and the edit carries the same rule as the create: `fileParentlessOnRoot`, one
+     * rule written once, and a tree with no active root refuses rather than writing a parent-NULL row.
+     *
+     * WHAT THAT MEANS FOR A CALLER, kept in view: an edit whose body happens to omit the folder key files the note on
+     * the root. Measured on the live database 2026-10-25 and again 2026-10-26, no note in this database is parentless,
+     * and the browser's editor save always carries the parent its row has (`savePayloadFor` copies it whenever the row
+     * has one), so no answer this application gives today moves a note - the ruled answer is the one a caller could ask
+     * for, not one it asks for.
+     *
+     * `title`, `content`, `createDate` and `active` are written from the body as they were before - a whole-row save,
+     * not a field-by-field merge - because that is what the shipped editor sends and what the shipped answer carried.
+     *
+     * WHAT IT ANSWERS WHEN THERE IS NO SUCH NOTE: `null`, which its controller answers 404 with the same sentence the
+     * rename and move paths use. The create's two refusals are exceptions; this one is a value, because "no note with
+     * that identifier" is not a contradiction in the request - it is the ordinary answer of a read for an absent row,
+     * and `PATCH /notes/{noteId}/rename` has always answered it that way.
+     *
+     * @param noteId   the identifier from the path - the note this edit is about
+     * @param incoming what the body carries
+     * @return the saved note, or null when no note carries that identifier
+     */
+    @Transactional
+    public Note updateNote(UUID noteId, Note incoming) {
+        Note stored = noteRepository.findById(noteId).orElse(null);
+        if (stored == null) {
+            LOGGER.warn("Refusing to edit a note: no note with identifier {}.", noteId);
+            return null;
+        }
+
+        stored.setTitle(incoming.getTitle());
+        stored.setContent(incoming.getContent());
+        stored.setCreateDate(incoming.getCreateDate());
+        stored.setActive(incoming.getActive());
+        stored.setParentNotenodeId(incoming.getParentNotenodeId());
+        // Ruling (a) of 2026-10-29: the parent the body names, or the tree's root when it names none - the old POST's
+        // rule, kept, not softened. `fileParentlessOnRoot` answers 409 through TreeHasNoRootException when the tree has
+        // no active root to file it under.
+        fileParentlessOnRoot(stored);
+
+        return noteRepository.save(stored);
+    }
+
+    /**
+     * The parent-filing rule both note writes share, written once: a note with no parent is filed on the oldest active
+     * root, and a tree with no active root is a refusal rather than a row with a NULL parent.
+     */
+    private void fileParentlessOnRoot(Note note) {
+        if (note.getParentNotenodeId() != null) {
+            return;
+        }
+        List<NoteNode> roots = noteNodeRepository.findActiveRootsByCreateDate();
+        if (roots.isEmpty()) {
+            LOGGER.warn("Note has no parent and the tree has no active root. Refusing to write an orphan.");
+            throw new TreeHasNoRootException(
+                    "No active root node exists to file this note under, so it cannot be created.");
+        }
+        NoteNode root = roots.get(0);
+        LOGGER.debug("Note has no parent: filing it on root node {}", root.getId());
+        note.setParentNotenodeId(root.getId());
     }
 
     /**

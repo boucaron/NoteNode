@@ -434,8 +434,17 @@ public class NoteAttachmentController {
      * Restore a previously soft deleted attachment.
      *
      * P5.9 commit C2: the same fold as its soft-delete twin - the not-found half is THROWN with the sentence unchanged.
+     *
+     * P5.6 (2026-10-29, docs/P5-PLAN.md item 24 "one action, spelled two ways", on your word "ok patch"): the verb is
+     * PATCH now, the way a note's restore (PATCH /notes/{noteId}/restore) and a folder's restore
+     * (PATCH /notenodes/{nodeId}/restore) already were, so one action has one spelling in this application. Path,
+     * 200 body "Attachment restored", the 404 sentence and the advice that answers it are untouched. The old verb is
+     * refused because no handler answers a POST on this path any more, and that refusal is answered by the one shared
+     * error shape this application uses (this class's advice base carries the framework's own handler for a method
+     * that matches nothing). No test of any kind touched this address before the pair written in
+     * NoteAttachmentControllerTest, so nothing is re-pointed here and one claim is added.
      */
-    @PostMapping("/restore/{sha256}")
+    @PatchMapping("/restore/{sha256}")
     public ResponseEntity<?> restoreAttachment(@PathVariable("sha256") String sha256Signature) {
         boolean restored = noteAttachmentService.restore(sha256Signature);
         if (restored) {

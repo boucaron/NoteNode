@@ -3,6 +3,7 @@ package com.notenode.backend.controller;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -12,6 +13,8 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -178,6 +181,47 @@ class NoteAttachmentControllerTest {
                 // com.notenode.backend.HarnessPageable.
                 .setCustomArgumentResolvers(com.notenode.backend.HarnessPageable.resolver())
                 .build();
+    }
+
+    /**
+     * P5.6 (2026-10-29, docs/P5-PLAN.md item 24 "one action, spelled two ways", on your word "ok patch"): bringing an
+     * attachment back is PATCH now, the way a note's restore (PATCH /notes/{noteId}/restore) and a folder's restore
+     * (PATCH /notenodes/{nodeId}/restore) already were, so this application spells one action one way.
+     *
+     * NOTHING WAS RE-POINTED HERE, and that is a fact worth keeping: before this pair no test of any kind named this
+     * address (grep for "attachments/restore" across backend/src/test/java answered nothing), so the verb had never
+     * been pinned by anything. Both halves below were MEASURED before they were asserted, on the run that wrote them:
+     * PATCH answers 200, text/plain, 19 bytes, "Attachment restored" - the same answer this path gave as a POST, body
+     * and status untouched by the change. A POST to the same path answers 405, application/problem+json, 185 bytes,
+     * {"detail":"Method 'POST' is not supported.","instance":"<this path>","status":405,"title":"Method Not
+     * Allowed"} - the one shared error shape every other refusal of this application uses, reached here because
+     * ApiProblemAdvice's own base class carries the framework's handler for a method no handler answers. The detail
+     * sentence is the framework's wording, not one this application wrote and not one you ruled; it is pinned as
+     * measured so a change of framework shows up as a broken class rather than as a silent new body.
+     */
+    @Test
+    void restoringAnAttachmentIsPatchAndTheOldPostIsRefusedInOneErrorShape(@TempDir Path tempDir) throws Exception {
+        String sig = "aaaabbbbccccddddeeeeffff0000111122223333444455556666777788889999";
+        String path = "/attachments/restore/" + sig;
+        when(noteAttachments.restore(sig)).thenReturn(true);
+        MockMvc mvc = mvcWith(tempDir, CAP_CONFIGURED);
+
+        MvcResult restored = mvc.perform(patch(path))
+                .andExpect(status().isOk())
+                .andExpect(content().string("Attachment restored"))
+                .andReturn();
+        assertEquals(19, restored.getResponse().getContentAsByteArray().length);
+
+        MvcResult refused = mvc.perform(post(path)).andExpect(status().isMethodNotAllowed()).andReturn();
+        assertTrue(String.valueOf(refused.getResponse().getContentType()).contains("application/problem+json"),
+                "the refusal must travel in this application's one error media type, got "
+                        + refused.getResponse().getContentType());
+        assertEquals("{\"detail\":\"Method 'POST' is not supported.\",\"instance\":\"" + path
+                + "\",\"status\":405,\"title\":\"Method Not Allowed\"}", refused.getResponse().getContentAsString());
+        assertEquals(185, refused.getResponse().getContentAsByteArray().length);
+
+        verify(noteAttachments).restore(sig);
+        verify(noteAttachments, never()).softDelete(anyString());
     }
 
     /**

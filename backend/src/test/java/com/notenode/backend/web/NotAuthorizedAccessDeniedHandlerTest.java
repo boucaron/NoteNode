@@ -123,8 +123,8 @@ class NotAuthorizedAccessDeniedHandlerTest {
         // status it was built with - the same route ApiProblemAdvice's "Unauthorized", "Not Found" and "Internal Server
         // Error" titles come by (measured over spring-web-7.0.9.jar: getTitle() answers
         // HttpStatus.resolve(status).getReasonPhrase() while the title field is null).
-        String body = refuse("/notes/sorted").getContentAsString();
-        assertThat(body).contains("\"title\":\"Forbidden\"").contains("\"instance\":\"/notes/sorted\"");
+        String body = refuse("/notes/inactive").getContentAsString();
+        assertThat(body).contains("\"title\":\"Forbidden\"").contains("\"instance\":\"/notes/inactive\"");
     }
 
     @Test

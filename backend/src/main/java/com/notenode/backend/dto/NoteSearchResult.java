@@ -14,8 +14,9 @@ import java.util.UUID;
  * WHAT IT IS NOT: a new kind of note, a new table, a new column. The first six members are the six keys this address
  * has answered since before P1 - same names, same Java types, same JSON (the timestamp is the entity's own
  * java.time.LocalDateTime, not a new one). The seventh, snippet, is the addition, and it is the ONLY difference a
- * reader of this address sees. Other addresses - /notes/sorted, /notes/parent/{id}, /notes/inactive - still answer the
- * entity and are untouched by this file.
+ * reader of this address sees. The other note lists of this application - /notes/parent/{id} and /notes/inactive -
+ * still answer the entity and are untouched by this file. `/notes/sorted` used to be named in that pair and is gone
+ * (P5.6, 2026-10-29, docs/P5-PLAN.md item 24), which is why this sentence now names two addresses and not three.
  *
  * snippet is plain data, and it contains the two markers Postgres was asked to put around each matched word. The
  * caller prints them; nothing here builds HTML and nothing here trusts them to be safe HTML, because the text between

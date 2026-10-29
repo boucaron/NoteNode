@@ -53,7 +53,7 @@ import type { NoteNode } from '../../models/NoteNode';
  * ------------------------------------------------------------------ */
 
 const noteServiceMock = vi.hoisted(() => ({
-  saveNote: vi.fn(),
+  createNote: vi.fn(),
   renameNote: vi.fn(),
   moveNote: vi.fn(),
   deleteNote: vi.fn(),
@@ -219,7 +219,7 @@ beforeEach(() => {
     alertsRecorded.push(message);
   });
 
-  noteServiceMock.saveNote.mockReset();
+  noteServiceMock.createNote.mockReset();
   noteServiceMock.renameNote.mockReset();
   noteServiceMock.moveNote.mockReset();
   noteServiceMock.deleteNote.mockReset();
@@ -230,10 +230,10 @@ beforeEach(() => {
   vi.spyOn(console, 'warn').mockImplementation(() => {});
   vi.spyOn(console, 'error').mockImplementation(() => {});
 
-  // defaults: every write answers with the row it was given, and `saveNote` answers the id + the stored body
+  // defaults: every write answers with the row it was given, and `createNote` answers the id + the stored body
   // the BACKEND would have produced, so "what the dialog posts" and "what the editor is re-loaded with" stay
   // two different values a test can tell apart.
-  noteServiceMock.saveNote.mockImplementation(async (payload: Note) => ({
+  noteServiceMock.createNote.mockImplementation(async (payload: Note) => ({
     ...payload,
     id: 'created-1',
     content: 'body as stored by the backend',
@@ -260,7 +260,7 @@ describe('the New note dialog', () => {
 
     expect(h.alerts).toEqual(['The title cannot be empty!']);
     expect(h.dialogs.newNoteDialogVisible.value).toBe(false);
-    expect(noteServiceMock.saveNote).not.toHaveBeenCalled();
+    expect(noteServiceMock.createNote).not.toHaveBeenCalled();
   });
 
   /**
@@ -269,7 +269,7 @@ describe('the New note dialog', () => {
    * fixed' and pinned an alert that is no longer written. Measured red first, the one row of 548 the change broke
    * (logs/p5_f162_c4_red_first.txt), then re-pointed rather than deleted: the case is still walked the same way
    * (New from the menu, nothing selected) and what is pinned now is the shipped answer - no alert, ONE post, and the
-   * body carries NO parent key at all, which is the shape NoteService.saveNote on the backend files on the tree's
+   * body carries NO parent key at all, which is the shape NoteService.createNote on the backend files on the tree's
    * root (backend commit e0d2d06). The dialog also CLOSES now: the refusal used to `return` before the then/catch
    * that closes it, and that asymmetry went away with the refusal instead of being preserved.
    */
@@ -282,9 +282,9 @@ describe('the New note dialog', () => {
     await h.settle();
 
     expect(h.alerts).toEqual([]);
-    expect(noteServiceMock.saveNote).toHaveBeenCalledTimes(1);
+    expect(noteServiceMock.createNote).toHaveBeenCalledTimes(1);
 
-    const payload = noteServiceMock.saveNote.mock.calls[0]![0] as Note;
+    const payload = noteServiceMock.createNote.mock.calls[0]![0] as Note;
 
     expect('parentNotenodeId' in payload).toBe(false);
     expect(payload.parentNotenodeId).toBeUndefined();
@@ -298,7 +298,7 @@ describe('the New note dialog', () => {
     await h.dialogs.confirmNewNote('A new note');
     await h.settle();
 
-    const payload = noteServiceMock.saveNote.mock.calls[0]![0] as Note;
+    const payload = noteServiceMock.createNote.mock.calls[0]![0] as Note;
 
     expect(payload.id).toBe(null);
     expect(payload.title).toBe('A new note');
@@ -324,7 +324,7 @@ describe('the New note dialog', () => {
   });
 
   it('an answer of nothing still closes the dialog and changes no state', async () => {
-    noteServiceMock.saveNote.mockResolvedValue(null);
+    noteServiceMock.createNote.mockResolvedValue(null);
     const h = makeHarness();
 
     await h.dialogs.confirmNewNote('Fresh');
@@ -336,7 +336,7 @@ describe('the New note dialog', () => {
   });
 
   it('a failed request closes the dialog and names the URL in the network-error dialog', async () => {
-    noteServiceMock.saveNote.mockRejectedValue(new Error('boom'));
+    noteServiceMock.createNote.mockRejectedValue(new Error('boom'));
     const h = makeHarness();
 
     await h.dialogs.confirmNewNote('Fresh');
@@ -354,7 +354,7 @@ describe('the New note dialog', () => {
     h.dialogs.cancelNewNote();
 
     expect(h.dialogs.newNoteDialogVisible.value).toBe(false);
-    expect(noteServiceMock.saveNote).not.toHaveBeenCalled();
+    expect(noteServiceMock.createNote).not.toHaveBeenCalled();
   });
 });
 

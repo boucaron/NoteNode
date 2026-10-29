@@ -58,7 +58,7 @@ import dialogViewsSource from '../browse/useBrowseDialogViews?raw';
  * ------------------------------------------------------------------ */
 
 const noteServiceMock = vi.hoisted(() => ({
-  saveNote: vi.fn(),
+  createNote: vi.fn(),
   renameNote: vi.fn(),
   moveNote: vi.fn(),
   deleteNote: vi.fn(),
@@ -129,7 +129,7 @@ const makeComposerHarness = () => {
 beforeEach(() => {
   setActivePinia(createPinia());
 
-  noteServiceMock.saveNote.mockReset();
+  noteServiceMock.createNote.mockReset();
   noteServiceMock.renameNote.mockReset();
   noteServiceMock.moveNote.mockReset();
   noteServiceMock.deleteNote.mockReset();
@@ -203,12 +203,14 @@ describe('the note dialogs live in two halves, and the composer is still their o
     expect(noteRowSetHalfSource).toContain(NOTE_SERVICE_IMPORT_TEXT);
 
     const callsIn = (source: string) =>
-      ['NoteService.renameNote(', 'NoteService.moveNote(', 'NoteService.saveNote(', 'NoteService.deleteNote(']
+      ['NoteService.renameNote(', 'NoteService.moveNote(', 'NoteService.createNote(', 'NoteService.deleteNote(']
         .filter((call) => source.includes(call))
         .map((call) => call.replace('NoteService.', '').replace('(', ''));
 
     expect(callsIn(noteEditHalfSource)).toEqual(['renameNote', 'moveNote']);
-    expect(callsIn(noteRowSetHalfSource)).toEqual(['saveNote', 'deleteNote']);
+    // P5.6 (2026-10-29, docs/P5-PLAN.md item 24, your word "b"): `saveNote` is `createNote` in this half and
+    // `updateNote` in the editor half. This half is the New / Delete pair, so it creates and deletes and nothing else.
+    expect(callsIn(noteRowSetHalfSource)).toEqual(['createNote', 'deleteNote']);
     expect(callsIn(noteDialogsSource)).toEqual([]);
   });
 

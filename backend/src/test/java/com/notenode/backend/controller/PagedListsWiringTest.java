@@ -41,9 +41,13 @@ import com.notenode.backend.service.NoteService;
  * the framework's own page shape, default 50, ceiling 200, paging wired everywhere).
  *
  * WHAT THIS FILE IS FOR. Nine addresses used to answer a whole list in one body. Each one now answers a PAGE, and hands
- * the page it was asked for to its service. This file pins the two things the MVC layer is answerable for, on all nine:
- * what travels to the service, and what the body looks like. One file rather than nine edits, because the nine are the
- * same claim nine times and a claim written in one place is a claim one reader can check.
+ * the page it was asked for to its service. This file pins the two things the MVC layer is answerable for, on all eight
+ * that are still answered: `GET /notes/sorted` was the ninth and it is gone (P5.6, 2026-10-29,
+ * docs/P5-PLAN.md item 24, your word "drop"), and the six tests that were written on it are written on
+ * `GET /notes/parent/{id}` now - the claim each one makes is about what the MVC layer hands to the service and what the
+ * body looks like, not about which list carries it, so deleting those six along with the address would have quietly
+ * un-pinned paging on the note list the browser really reads. One file rather than many edits, because the lists are
+ * the same claim repeated, and a claim written in one place is a claim one reader can check.
  *
  * WHAT IT DOES NOT PROVE, said before any number in it is read (G46). No SQL runs in a mocked harness, so the count a
  * count-query answers, the `limit` / `offset` the framework adds to a statement, and the ORDER BY with the row-identifier
@@ -86,10 +90,10 @@ class PagedListsWiringTest {
     @Test
     void aPageAnswerCarriesTheseElevenKeysAndNoOthers() throws Exception {
         NoteService service = mock(NoteService.class);
-        when(service.getAllNotesSortedByParent(any())).thenReturn(HarnessPageable.measuredPage(
+        when(service.getAllNotesFromParent(any(), any())).thenReturn(HarnessPageable.measuredPage(
                 List.of(note("one note")), 0, 1, 7));
 
-        String body = HarnessPageable.noteMvc(service).perform(get("/notes/sorted").param("size", "1"))
+        String body = HarnessPageable.noteMvc(service).perform(get("/notes/parent/" + FOLDER_ID).param("size", "1"))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
 
@@ -103,12 +107,12 @@ class PagedListsWiringTest {
 
     /** A full first page carries the count behind it: two rows of a list of seven, four pages in all. */
     @Test
-    void notesSortedAnswersAPageWithItsTotalsInsteadOfABareList() throws Exception {
+    void notesUnderAFolderAnswerAPageWithTheirTotalsInsteadOfABareList() throws Exception {
         NoteService service = mock(NoteService.class);
-        when(service.getAllNotesSortedByParent(any())).thenReturn(HarnessPageable.measuredPage(
+        when(service.getAllNotesFromParent(any(), any())).thenReturn(HarnessPageable.measuredPage(
                 List.of(note("first note"), note("second note")), 0, 2, 7));
 
-        HarnessPageable.noteMvc(service).perform(get("/notes/sorted").param("size", "2"))
+        HarnessPageable.noteMvc(service).perform(get("/notes/parent/" + FOLDER_ID).param("size", "2"))
                 .andExpect(status().isOk())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$.content.length()").value(2))
@@ -120,36 +124,36 @@ class PagedListsWiringTest {
     }
 
     @Test
-    void notesSortedAskTheServiceForTheFirstPageOfTheShippedSizeAndForNoOrderOfTheirOwn() throws Exception {
+    void aNoteListAsksTheServiceForTheFirstPageOfTheShippedSizeAndForNoOrderOfItsOwn() throws Exception {
         NoteService service = mock(NoteService.class);
-        when(service.getAllNotesSortedByParent(any())).thenReturn(HarnessPageable.measuredEmptyPage(0, DEFAULT_SIZE, 0));
+        when(service.getAllNotesFromParent(any(), any())).thenReturn(HarnessPageable.measuredEmptyPage(0, DEFAULT_SIZE, 0));
 
-        HarnessPageable.noteMvc(service).perform(get("/notes/sorted")).andExpect(status().isOk());
+        HarnessPageable.noteMvc(service).perform(get("/notes/parent/" + FOLDER_ID)).andExpect(status().isOk());
 
-        assertThat(notePageSentToTheService(service, "sorted")).isEqualTo(PageRequest.of(0, DEFAULT_SIZE));
+        assertThat(notePageSentToTheService(service, "folder")).isEqualTo(PageRequest.of(0, DEFAULT_SIZE));
     }
 
     @Test
-    void notesSortedHandOnThePageAndTheSizeTheCallerNamed() throws Exception {
+    void aNoteListHandsOnThePageAndTheSizeTheCallerNamed() throws Exception {
         NoteService service = mock(NoteService.class);
-        when(service.getAllNotesSortedByParent(any())).thenReturn(HarnessPageable.measuredEmptyPage(2, 10, 0));
+        when(service.getAllNotesFromParent(any(), any())).thenReturn(HarnessPageable.measuredEmptyPage(2, 10, 0));
 
-        HarnessPageable.noteMvc(service).perform(get("/notes/sorted").param("page", "2").param("size", "10"))
+        HarnessPageable.noteMvc(service).perform(get("/notes/parent/" + FOLDER_ID).param("page", "2").param("size", "10"))
                 .andExpect(status().isOk());
 
-        assertThat(notePageSentToTheService(service, "sorted")).isEqualTo(PageRequest.of(2, 10));
+        assertThat(notePageSentToTheService(service, "folder")).isEqualTo(PageRequest.of(2, 10));
     }
 
     /** A caller asking for more than one response may carry is answered at the ceiling - not more, and not a refusal. */
     @Test
     void aSizePastTheCeilingIsAnsweredAtTheCeiling() throws Exception {
         NoteService service = mock(NoteService.class);
-        when(service.getAllNotesSortedByParent(any())).thenReturn(HarnessPageable.measuredEmptyPage(0, CEILING, 0));
+        when(service.getAllNotesFromParent(any(), any())).thenReturn(HarnessPageable.measuredEmptyPage(0, CEILING, 0));
 
-        HarnessPageable.noteMvc(service).perform(get("/notes/sorted").param("size", "100000"))
+        HarnessPageable.noteMvc(service).perform(get("/notes/parent/" + FOLDER_ID).param("size", "100000"))
                 .andExpect(status().isOk());
 
-        assertThat(notePageSentToTheService(service, "sorted").getPageSize()).isEqualTo(CEILING);
+        assertThat(notePageSentToTheService(service, "folder").getPageSize()).isEqualTo(CEILING);
     }
 
     /**
@@ -160,12 +164,12 @@ class PagedListsWiringTest {
     @Test
     void aCallerSuppliedSortReachesTheServiceAsNoSortAtAll() throws Exception {
         NoteService service = mock(NoteService.class);
-        when(service.getAllNotesSortedByParent(any())).thenReturn(HarnessPageable.measuredEmptyPage(0, DEFAULT_SIZE, 0));
+        when(service.getAllNotesFromParent(any(), any())).thenReturn(HarnessPageable.measuredEmptyPage(0, DEFAULT_SIZE, 0));
 
-        HarnessPageable.noteMvc(service).perform(get("/notes/sorted").param("sort", "title,asc"))
+        HarnessPageable.noteMvc(service).perform(get("/notes/parent/" + FOLDER_ID).param("sort", "title,asc"))
                 .andExpect(status().isOk());
 
-        assertThat(notePageSentToTheService(service, "sorted").getSort().isSorted()).isFalse();
+        assertThat(notePageSentToTheService(service, "folder").getSort().isSorted()).isFalse();
     }
 
     @Test
@@ -316,7 +320,7 @@ class PagedListsWiringTest {
         if ("trash".equals(whichList)) {
             verify(service).getTrashNotes(sent.capture());
         } else {
-            verify(service).getAllNotesSortedByParent(sent.capture());
+            verify(service).getAllNotesFromParent(eq(FOLDER_ID), sent.capture());
         }
         return sent.getValue();
     }

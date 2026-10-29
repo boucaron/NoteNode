@@ -17,33 +17,30 @@ import com.notenode.backend.model.Note;
 public interface NoteRepository extends JpaRepository<Note, UUID> {
 
     /**
-     * NEW FILTER 2026-10-25, carried by the ruling that deleting marks a row inactive. Every list this application
-     * answers with a note already kept active rows only - getAllNotesFromParent filters active, the folder tree query
-     * filters active, the attachment list filters its own deleted flag - except THIS one and the full-text search
-     * below. Without the filter here, a marked note would keep showing up in GET /notes/sorted and in GET
-     * /notes/search while being invisible everywhere else, which is a difference nobody ruled. Measured 2026-10-25
-     * before the filter went in: every note and every folder in this database is active, so the filter changes no
-     * answer that exists today - it changes only answers that a delete would otherwise have created.
-     */
-    /**
-     * P5.10 (2026-10-29, P5-PLAN section 6 row 3): this read is paged, so it answers a page and not a whole list, and it
-     * carries a second ORDER BY key. Both are needed and neither is decoration.
+     * THE NOTE LIST THE BROWSER'S NOTES PANEL READS (`GET /notes/parent/{id}`), one page of it.
+     *
+     * P5.6 (2026-10-29, docs/P5-PLAN.md item 24, your word "drop"): this is the only whole-table note read this file
+     * answers now. `GET /notes/sorted` - the read that asked for every note of every folder, a page at a time - is
+     * gone, address and service method and query together, because nothing of this application ever asked it: measured
+     * 2026-10-29 by name in the three endpoint files of the browser, and it survived only as a line of the two probe
+     * lists. The two rules below were written about that read first and about this one since, and they are kept here
+     * because both queries carried them.
      *
      * THE SECOND ORDER BY KEY. Paging means the database is asked for rows 0-49 once and rows 50-99 next time. An ORDER BY
-     * that is not a total order - here, parent id alone - leaves the database free to answer rows of one parent in any
+     * that is not a total order - here, create date alone - leaves the database free to answer rows of one folder in any
      * order it likes from one request to the next, so a note can appear on both pages or on neither. The row identifier
      * makes the order total, which is the same tie-break the folder-history read already uses and names arbitrary.
      *
      * THE countQuery. A paged read needs two statements: the page of rows, and the number of rows behind it. Left to
      * itself the framework rewrites the first into the second, and an explicit count over the same filter is what this
      * file would rather be read for - the total is then a sentence about the data, not a side effect of a rewrite.
-     */
-    @Query(value = "SELECT n FROM Note n WHERE n.active = true ORDER BY n.parentNotenodeId, n.id",
-            countQuery = "SELECT count(n) FROM Note n WHERE n.active = true")
-    Page<Note> findAllSortedByParentNotenodeId(Pageable pageable);
-
-    /**
-     * P5.10: paged, for the reason written above, and this is the list the notes panel of the browser reads.
+     *
+     * THE ACTIVE FILTER, and where its 2026-10-25 story lives now. That ruling - a marked row is invisible to every list
+     * except the trash one - was written into this file as a filter on the sorted read and on the search read, because
+     * every other note query already filtered; the sentence that named the sorted read names this one now. Measured
+     * 2026-10-25 before any of those filters went in: every note and every folder in this database is active, so a
+     * filter of that kind changes no answer this application gives today - only answers a delete would otherwise have
+     * created. The search read further down this file still carries the same filter.
      */
     @Query(value = "SELECT n FROM Note n WHERE n.parentNotenodeId = :parentNoteNode and n.active = true "
             + "ORDER BY n.createDate DESC, n.id",
@@ -67,8 +64,8 @@ public interface NoteRepository extends JpaRepository<Note, UUID> {
      *
      * WHAT A LIVE NOTE UNDER A MARKED FOLDER STILL GETS. It is not deleted, not restored, not hidden by this change:
      * GET /notes/parent/{id} (findAllByParentNoteNodeId, active rows only, no check on the parent's flag) answers it as
-     * the live row it is when its marked folder is selected in a tree that shows deleted folders, and GET /notes/sorted
-     * and GET /notes/search answer it too. What it no longer gets is a place on the TRASH list of some other selection
+     * the live row it is when its marked folder is selected in a tree that shows deleted folders, and GET /notes/search
+     * answers it too. What it no longer gets is a place on the TRASH list of some other selection
      * - a list it was reading and then discarding.
      *
      * MEASURED 2026-10-27 on the live database, read-only (C:/msys64/tmp/p24_psql.sh, no write): 11 notes, 1 marked,
@@ -79,7 +76,7 @@ public interface NoteRepository extends JpaRepository<Note, UUID> {
      */
     /**
      * P5.10: paged, with the identifier tie-break and the explicit count described on
-     * {@link #findAllSortedByParentNotenodeId} above.
+     * {@link #findAllByParentNoteNodeId} above.
      */
     @Query(value = "SELECT n FROM Note n WHERE n.active = FALSE ORDER BY n.createDate DESC, n.id",
             countQuery = "SELECT count(n) FROM Note n WHERE n.active = FALSE")

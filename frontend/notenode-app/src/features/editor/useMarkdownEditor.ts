@@ -33,7 +33,7 @@ import { createMarkedNoteReadOnly, isMarkedByTheDelete, MARKED_NOTE_SAVE_COPY } 
  * `noteEditorPort.ts` was declared for (`P4.5`): a move, not a redesign — every literal, `console` line,
  * `Notify` copy, option value and check order came across as it was; no note-handler body changed. Deviations
  * (named again in the commit message, full rationale in `docs/P4-LOG.md` §1):
- *  1. the save goes onto `NoteService.saveNote` (D16/G44): the path is prefix-free, while the `'URL was = …
+ *  1. the save goes onto `NoteService.updateNote` (D16/G44: the path is prefix-free, while the `'URL was = …
  *     error = …'` string keeps the prefix because it is dialog text, not a request (G27/G44).
  *  2. the dialog is opened with the message (`P4.5`'s idiom); the negative `Notify` still fires first, so the
  *     toast-then-dialog order the user sees is unchanged.
@@ -82,6 +82,10 @@ export function savePayloadFor(note: Note, content: string): Note {
 export function isEditorDirty(baseline: string, liveValue: string | undefined): boolean {
   return baseline !== liveValue;
 }
+
+/** RULING (b) OF 2026-10-29 (docs/P5-PLAN.md item 24, your word "refuse"): the copy a save whose row carries no
+ * identifier answers with. The refusal happens in `handleSaveNote`, before any payload and before any request. */
+const NO_IDENTIFIER_SAVE_COPY = 'This note has no identifier - there is no note to edit, and nothing was saved.';
 
 export function useMarkdownEditor(deps: MarkdownEditorDeps) {
   const editorStore = useEditorStore();
@@ -211,6 +215,18 @@ export function useMarkdownEditor(deps: MarkdownEditorDeps) {
       return;
     }
 
+    // RULING (b) OF 2026-10-29, your word "refuse": a row with no identifier has nothing to edit, so this refuses HERE
+    // instead of asking `PATCH /notes/null` and taking its 400. `src/models/Note.ts` types an absent identifier as
+    // `null`, so `null` is the only spelling a row of this app can carry - and `NoteService.updateNote` is typed
+    // `string` (not `string | null`) so no caller of it can even name that request. No baseline moved, no payload
+    // built, no request sent.
+    const noteId = note.id;
+    if (noteId === null) {
+      console.warn('handleSaveNote - the note on screen carries no identifier, nothing is sent');
+      Notify.create({ type: 'negative', message: NO_IDENTIFIER_SAVE_COPY, timeout: 5000 });
+      return;
+    }
+
     const liveValue = instance.getValue();
 
     // Prevent to save the same content
@@ -223,10 +239,10 @@ export function useMarkdownEditor(deps: MarkdownEditorDeps) {
     const payload = savePayloadFor(note, contentBaseline.value);
 
     // Not a request: the text of the network-error dialog (`client.test.ts` counts it); the request itself is
-    // `/notes` on the shared client — the prefix is the client's, not this file's (G44).
-    const url = '/api/notes';
+    // `/notes/{id}` on the shared client — the prefix is the client's, not this file's (G44). P5.6, 2026-10-29.
+    const url = '/api/notes/' + noteId;
 
-    NoteService.saveNote(payload)
+    NoteService.updateNote(noteId, payload)
       .then(function (response) {
         // handle success
         console.log(response);

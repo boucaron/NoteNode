@@ -42,7 +42,7 @@ import type { NoteNode } from '../../models/NoteNode';
  * ------------------------------------------------------------------ */
 
 const noteServiceMock = vi.hoisted(() => ({
-  saveNote: vi.fn(),
+  createNote: vi.fn(),
   renameNote: vi.fn(),
   moveNote: vi.fn(),
   deleteNote: vi.fn(),
@@ -234,7 +234,7 @@ beforeEach(() => {
     alertsRecorded.push(message);
   });
 
-  noteServiceMock.saveNote.mockReset();
+  noteServiceMock.createNote.mockReset();
   noteServiceMock.renameNote.mockReset();
   noteServiceMock.moveNote.mockReset();
   noteServiceMock.deleteNote.mockReset();
@@ -245,10 +245,10 @@ beforeEach(() => {
   vi.spyOn(console, 'warn').mockImplementation(() => {});
   vi.spyOn(console, 'error').mockImplementation(() => {});
 
-  // defaults: every write answers with the row it was given, and `saveNote` answers the id + the stored body
+  // defaults: every write answers with the row it was given, and `createNote` answers the id + the stored body
   // the BACKEND would have produced, so "what the dialog posts" and "what the editor is re-loaded with" stay
   // two different values a test can tell apart.
-  noteServiceMock.saveNote.mockImplementation(async (payload: Note) => ({
+  noteServiceMock.createNote.mockImplementation(async (payload: Note) => ({
     ...payload,
     id: 'created-1',
     content: 'body as stored by the backend',

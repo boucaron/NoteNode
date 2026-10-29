@@ -35,8 +35,8 @@ import type { NoteEditorPort } from './noteEditorPort';
  *
  * ONE QUIRK THAT IS NO LONGER A QUIRK, re-pointed at P5.14 (candidate D-30, the protected root, logs/p5_f112_answer_d30_ruling.txt):
  * `confirmNewNote` with no node selected used to alert "Please select a node before" and leave its dialog OPEN. It no
- * longer refuses: the body it posts simply carries NO parent key, and `NoteService.saveNote` on the backend files the
- * note on the tree's root (backend commit e0d2d06, NoteService.saveNote). This is the user-facing half of closing
+ * longer refuses: the body it posts simply carries NO parent key, and `NoteService.createNote` on the backend files the
+ * note on the tree's root (e0d2d06 wrote it as `saveNote`, renamed at P5.6). This is the user-facing half of closing
  * D-30 - the hole was that a note with no parent was unreachable, and the fix is that the app can no longer create
  * one it cannot show. The empty-title path is untouched, and so is every case where a node IS selected: that body
  * still names the parent, which the pinned test below holds.
@@ -116,15 +116,15 @@ export function useNoteNewAndDeleteDialogs(deps: NoteNewAndDeleteDeps) {
       note.parentNotenodeId = selectedNodeId;
     }
     // P5.14 (D-30): nothing selected is not a refusal any more. The key is simply ABSENT from the body and
-    // NoteService.saveNote files the note on the tree's root, so the note the user just made is one the app can
+    // NoteService.createNote files the note on the tree's root, so the note the user just made is one the app can
     // list. Deliberately NOT guessed here: the SPA does not name a root of its own, the backend's rule is the one
     // that says which node the root is (the active parent-NULL node with the earliest create_date).
 
-    // Not a request: dialog text. The request is `NoteService.saveNote` — the same `POST /notes` the editor
-    // save path uses, and `client.test.ts` composes the URI.
+    // Not a request: dialog text. The request is `NoteService.createNote` — the POST that creates a note, and
+    // `client.test.ts` composes the URI. Since P5.6 (2026-10-29) this is the only POST to `/notes` left in this app.
     const url = '/api/notes';
 
-    NoteService.saveNote(note)
+    NoteService.createNote(note)
       .then(function (data) {
         // handle success
         console.log(data);
