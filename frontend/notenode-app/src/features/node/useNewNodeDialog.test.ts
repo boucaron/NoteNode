@@ -3,6 +3,7 @@ import { createPinia, setActivePinia } from 'pinia';
 import { toRaw } from 'vue';
 
 import { useNewNodeDialog } from './useNewNodeDialog';
+import nodeDialogSource from './useNewNodeDialog?raw';
 import { useTreeStore } from '../../stores/treeStore';
 import type { NoteNode } from '../../models/NoteNode';
 
@@ -239,5 +240,16 @@ describe('the New node dialog', () => {
     expect(h.networkErrors).toEqual(['Failed to create node']);
     expect(Object.keys(h.treeStore.index)).toEqual(['root-1', 'child-1']);
     expect(h.dialogs.newNodeDialogVisible.value).toBe(false);
+  });
+
+  /** Rung 3 (G48: counted with `split`, never `new RegExp`), and why this site has NO behaviour test of its own: a create
+   *  names no counter the backend has to judge, so no `RevisionGuard` refusal can land here today. What is pinned is the
+   *  READING - the failure half asks `refusalSentence` first and keeps the shipped copy as the fallback - because the
+   *  refusals this address CAN answer (a create naming an identifier the database has or has not, a tree with no root) all
+   *  speak in `detail`, and since 2026-10-30 the dialog shows what they say instead of "Failed to create node".
+   *  Your word of that close: "On the delete I just had a network error but not the message". */
+  it('the create half reads `detail` first and keeps the shipped copy as the fallback (G48)', () => {
+    expect(nodeDialogSource.split('refusalSentence(error) ||').length - 1).toBe(1);
+    expect(nodeDialogSource.split('Failed to create node').length - 1).toBe(1);
   });
 });

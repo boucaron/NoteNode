@@ -1,7 +1,7 @@
 import { ref } from 'vue';
 
 import { NoteService } from '../../api/endpoints/noteService';
-import { carriedRevision } from '../../api/revisionAdoption';
+import { carriedRevision, refusalSentence } from '../../api/revisionAdoption';
 import type { Note } from '../../models/Note';
 import { useNotesStore } from '../../stores/notesStore';
 import { useTrashStore } from '../../stores/trashStore';
@@ -164,7 +164,11 @@ export function useNoteNewAndDeleteDialogs(deps: NoteNewAndDeleteDeps) {
         newNoteDialogVisible.value = false;
         // handle error
         console.error('Error ' + error);
-        showNetworkError('URL was = ' + url + ' error = ' + error);
+        /* P5.7, the half this file had WRONG (your word 2026-10-30, "a network error but not the message"): a refusal is
+           not a network failure. This application says why in the body - `detail`, in the one `application/problem+json`
+           shape (the ruling of 2026-10-25) - and the shipped copy below is now the FALLBACK, so a failure with no
+           sentence still reads exactly as it always did while a 409 reads as what the server wrote. */
+        showNetworkError(refusalSentence(error) || 'URL was = ' + url + ' error = ' + error);
       })
       .finally(function () {
         // always executed
@@ -231,7 +235,7 @@ export function useNoteNewAndDeleteDialogs(deps: NoteNewAndDeleteDeps) {
     } catch (error) {
       console.error('Error deleting note:', error);
 
-      showNetworkError(`Error deleting note (id=${noteId})`);
+      showNetworkError(refusalSentence(error) || `Error deleting note (id=${noteId})`);
     } finally {
       deleteNoteDialogVisible.value = false;
     }

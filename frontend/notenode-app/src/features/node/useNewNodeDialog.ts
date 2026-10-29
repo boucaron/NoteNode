@@ -1,7 +1,7 @@
 import { ref } from 'vue';
 
 import { NodeService } from '../../api/endpoints/nodeService';
-import { carriedRevision } from '../../api/revisionAdoption';
+import { carriedRevision, refusalSentence } from '../../api/revisionAdoption';
 import type { NoteNode } from '../../models/NoteNode';
 import { useTreeStore } from '../../stores/treeStore';
 
@@ -101,7 +101,9 @@ export function useNewNodeDialog(deps: NewNodeDialogDeps) {
     } catch (error) {
       console.error('Error creating node:', error);
 
-      showNetworkError(`Failed to create node`);
+      // P5.7 (your word 2026-10-30): a refusal the server WROTE is not a network failure - read `detail` first, and keep
+      // the shipped copy for the case where there is no sentence to read.
+      showNetworkError(refusalSentence(error) || `Failed to create node`);
     } finally {
       newNodeDialogVisible.value = false;
     }

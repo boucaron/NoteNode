@@ -1,7 +1,7 @@
 import { ref } from 'vue';
 
 import { NoteService } from '../../api/endpoints/noteService';
-import { carriedRevision } from '../../api/revisionAdoption';
+import { carriedRevision, refusalSentence } from '../../api/revisionAdoption';
 import type { Note } from '../../models/Note';
 import { useNotesStore } from '../../stores/notesStore';
 import { useTreeStore } from '../../stores/treeStore';
@@ -145,7 +145,11 @@ export function useNoteRenameAndMoveDialogs(deps: NoteRenameAndMoveDeps) {
           renameNoteDialogVisible.value = false;
           // handle error
           console.error('Error ' + error);
-          showNetworkError('URL was = ' + url + ' error = ' + error);
+          /* P5.7, the half this file had WRONG (your word 2026-10-30, "a network error but not the message"): a refusal is
+             not a network failure, and this application says why in the body - `detail`, in the one
+             `application/problem+json` shape (the ruling of 2026-10-25). The URL text below is now the fallback, so a real
+             network failure still reads as it always did; `console.error` keeps the URL and the error either way. */
+          showNetworkError(refusalSentence(error) || 'URL was = ' + url + ' error = ' + error);
         })
         .finally(function () {
           // always executed
@@ -233,7 +237,7 @@ export function useNoteRenameAndMoveDialogs(deps: NoteRenameAndMoveDeps) {
 
           console.error('Move error:', error);
 
-          showNetworkError('URL was = ' + url + ' error = ' + error);
+          showNetworkError(refusalSentence(error) || 'URL was = ' + url + ' error = ' + error);
         })
         .finally(function () {
           // optional cleanup

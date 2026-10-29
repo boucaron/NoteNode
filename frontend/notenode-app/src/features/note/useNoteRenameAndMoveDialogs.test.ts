@@ -385,6 +385,23 @@ describe('the Rename note dialog', () => {
     expect(h.notesStore.rows[0]!.title).toBe('Note n-1');
   });
 
+  /** NEW 2026-10-30, your word after the live two-tab walk ("a network error but not the message"): the shipped URL text is
+   *  now the FALLBACK, and a refusal shows what the server wrote instead. The sentence is `RevisionGuard.stale("note",
+   *  "rename")`'s own, character for character; the URL text is not lost, it stays in `console.error`. */
+  it('a rename refused as stale shows the sentence the server wrote and patches no row', async () => {
+    const sentence = 'This note has been changed by someone else since it was last seen: the rename was refused.';
+    noteServiceMock.renameNote.mockRejectedValue({ response: { data: { detail: sentence } } });
+    const h = makeHarness();
+
+    await h.dialogs.confirmNoteRename('Renamed over a race');
+    await h.settle();
+
+    expect(h.networkErrors).toEqual([sentence]);
+    expect(h.notesStore.rows[0]!.title).toBe('Note n-1');
+    expect(h.notesStore.rows[0]!.revision).toBe(0);
+    expect(h.dialogs.renameNoteDialogVisible.value).toBe(false);
+  });
+
   it('cancel closes it and writes nothing', () => {
     const h = makeHarness();
 
@@ -492,6 +509,24 @@ describe('the Move note dialog', () => {
     expect(h.networkErrors).toEqual(['URL was = /api/notes/n-1/move/child-1 error = Error: boom']);
     expect(h.notesStore.rows[0]!.parentNotenodeId).toBe('root-1');
     expect(h.nodeLookups).toEqual([]);
+  });
+
+  /** THE MOVE TWIN OF THE SAME RULE (2026-10-30, your word): `RevisionGuard.stale("note", "move")`'s own sentence, and the
+   *  row keeps both its parent and its counter because nothing was written. */
+  it('a move refused as stale shows the move sentence and leaves the row where it hung', async () => {
+    const sentence = 'This note has been changed by someone else since it was last seen: the move was refused.';
+    noteServiceMock.moveNote.mockRejectedValue({ response: { data: { detail: sentence } } });
+    const h = makeHarness();
+
+    h.treeStore.selectMoveTarget('child-1');
+    await h.dialogs.confirmMoveNote();
+    await h.settle();
+
+    expect(h.networkErrors).toEqual([sentence]);
+    expect(h.notesStore.rows[0]!.parentNotenodeId).toBe('root-1');
+    expect(h.notesStore.rows[0]!.revision).toBe(0);
+    expect(h.nodeLookups).toEqual([]);
+    expect(h.dialogs.moveNoteDialogVisible.value).toBe(false);
   });
 
   it('the move path checks the NOTE only — no editor check (the deviation the port header names)', async () => {

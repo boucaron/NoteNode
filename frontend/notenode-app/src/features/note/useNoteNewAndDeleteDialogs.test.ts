@@ -8,6 +8,7 @@ import { useNotesStore } from '../../stores/notesStore';
 import { useTrashStore } from '../../stores/trashStore';
 import { useTreeStore } from '../../stores/treeStore';
 import { noteStateLabel } from '../trash/trashLabels';
+import dialogSource from './useNoteNewAndDeleteDialogs?raw';
 import type { Note } from '../../models/Note';
 import type { NoteNode } from '../../models/NoteNode';
 
@@ -561,6 +562,38 @@ describe('the Delete note dialog', () => {
     expect(h.editor.written).toEqual([]);
     // the `finally` closes it on the failure path too
     expect(h.dialogs.deleteNoteDialogVisible.value).toBe(false);
+  });
+
+  /** NEW 2026-10-30, your word after the live two-tab walk ("On the delete I just had a network error but not the
+   *  message" - the note delete is the address you walked). A REFUSAL is not a network failure: this application says why
+   *  in the body, `detail` in the one `application/problem+json` shape (the ruling of 2026-10-25), and `refusalSentence`
+   *  reads it. The test above stays as the FALLBACK half - a plain `Error` names no sentence, so the shipped copy shows.
+   *  The sentence below is `RevisionGuard.stale("note", "delete")`'s own, character for character. */
+  it('a delete refused as stale shows THE SENTENCE THE SERVER WROTE, not "Error deleting note"', async () => {
+    const sentence = 'This note has been changed by someone else since it was last seen: the delete was refused.';
+    noteServiceMock.deleteNote.mockRejectedValue({ response: { data: { detail: sentence } } });
+    const h = makeHarness();
+
+    await h.dialogs.confirmDeleteNote();
+    await h.settle();
+
+    expect(h.networkErrors).toEqual([sentence]);
+    // nothing was written, so the table keeps the row and the editor keeps its state
+    expect(h.notesStore.rows.map((row) => row.id)).toEqual(['n-1', 'n-2']);
+    expect(h.notesStore.findRow('n-1')!.revision).toBe(0);
+    expect(h.dialogs.deleteNoteDialogVisible.value).toBe(false);
+  });
+
+  /** Rung 3 (G48: counted with `split`, never `new RegExp`): the FIFTH site is the note CREATE, and a create names no
+   *  counter the backend has to judge - so no guard refusal can ever land at this call site today. Its reading of `detail`
+   *  is therefore pinned as text (the other refusals on this address - a create naming an identifier the database has or
+   *  has not - do speak in `detail`, and the site now shows what they say). The two uses counted here are this file's
+   *  create half and its delete half. */
+  it('both failure halves of this file read `detail` (G48: counted with split, never new RegExp)', () => {
+    expect(dialogSource.split('refusalSentence(error) ||').length - 1).toBe(2);
+    // the shipped copies are still there, as the fallback - not replaced
+    expect(dialogSource.split("'URL was = ' + url + ' error = ' + error").length - 1).toBe(1);
+    expect(dialogSource.split('Error deleting note (id=${noteId})').length - 1).toBe(1);
   });
 
   it('with nothing on screen it sends nothing at all', async () => {

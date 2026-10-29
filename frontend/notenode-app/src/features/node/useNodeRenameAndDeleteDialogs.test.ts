@@ -244,6 +244,26 @@ describe('the Rename node dialog', () => {
     expect(h.dialogs.renameNodeDialogVisible.value).toBe(false);
   });
 
+  /** NEW 2026-10-30, your word after the live two-tab walk ("On the delete I just had a network error but not the
+   *  message"): a REFUSAL is not a network failure. This application says why in the body - `detail`, in the one
+   *  `application/problem+json` shape (the ruling of 2026-10-25) - and `refusalSentence` reads that key. The test above is
+   *  the FALLBACK half (a plain `Error` names no sentence, so the shipped copy still shows); this one is the refusal half,
+   *  and the sentence below is the one `RevisionGuard.stale("folder", "rename")` builds, character for character. */
+  it('a rename refused as stale shows THE SENTENCE THE SERVER WROTE, and writes nothing locally', async () => {
+    const sentence = 'This folder has been changed by someone else since it was last seen: the rename was refused.';
+    nodeServiceMock.renameNode.mockRejectedValue({ response: { data: { detail: sentence } } });
+    const h = makeHarness({ selectNode: 'child-1' });
+
+    await h.dialogs.confirmNodeRename('Renamed over a race');
+
+    expect(h.networkErrors).toEqual([sentence]);
+    expect(h.treeStore.index['child-1']!.label).toBe('Deep reports');
+    expect(h.treeStore.index['child-1']!.data.name).toBe('Deep reports');
+    // the counter is NOT adopted on a refusal either: the row this client keeps still names what it named before
+    expect(h.treeStore.index['child-1']!.data.revision).toBe(0);
+    expect(h.dialogs.renameNodeDialogVisible.value).toBe(false);
+  });
+
   it('cancel closes it and renames nothing', () => {
     const h = makeHarness();
 
@@ -518,6 +538,22 @@ describe('the Delete node dialog', () => {
 
     expect(h.networkErrors).toEqual(['Error deleting node: Error: boom']);
     expect(h.treeStore.index['child-1']).toBeDefined();
+    expect(h.dialogs.deleteNodeDialogVisible.value).toBe(false);
+  });
+
+  /** THE OTHER HALF OF THE SAME RULE, and the exact case you hit in the browser: a delete refused by the counter reads as
+   *  the server's sentence, not as "Error deleting node: …". The sentence is `RevisionGuard.stale("folder", "delete")`'s
+   *  own, and the row stays where it hung because nothing was written. */
+  it('a delete refused as stale shows the folder sentence and keeps the folder', async () => {
+    const sentence = 'This folder has been changed by someone else since it was last seen: the delete was refused.';
+    nodeServiceMock.deleteNode.mockRejectedValue({ response: { data: { detail: sentence } } });
+    const h = makeHarness({ selectNode: 'child-1' });
+
+    await h.dialogs.confirmDeleteNode();
+
+    expect(h.networkErrors).toEqual([sentence]);
+    expect(h.treeStore.index['child-1']).toBeDefined();
+    expect(h.treeStore.index['root-1']!.children.map((child) => child.key)).toEqual(['child-1']);
     expect(h.dialogs.deleteNodeDialogVisible.value).toBe(false);
   });
 

@@ -1,7 +1,7 @@
 import { ref } from 'vue';
 
 import { NodeService } from '../../api/endpoints/nodeService';
-import { carriedRevision } from '../../api/revisionAdoption';
+import { carriedRevision, refusalSentence } from '../../api/revisionAdoption';
 import { isLastRootNode } from '../tree/rootRules';
 import { useTrashStore } from '../../stores/trashStore';
 import { useTreeStore } from '../../stores/treeStore';
@@ -139,7 +139,11 @@ export function useNodeRenameAndDeleteDialogs(deps: NodeRenameAndDeleteDeps) {
     } catch (error) {
       console.error('Rename error:', error);
 
-      showNetworkError(`Failed to rename node (id=${nodeId})`);
+      /* P5.7, the half this file had WRONG (your word 2026-10-30, "a network error but not the message"): a refusal is not
+         a network failure, and this application says why in the body - `detail` in the one `application/problem+json`
+         shape (the ruling of 2026-10-25). Read it, and show the shipped copy only when there is no sentence to read, so a
+         real network failure still reads as it always did. `console.error` keeps the URL and the error for the reader. */
+      showNetworkError(refusalSentence(error) || `Failed to rename node (id=${nodeId})`);
     } finally {
       renameNodeDialogVisible.value = false;
     }
@@ -224,7 +228,7 @@ export function useNodeRenameAndDeleteDialogs(deps: NodeRenameAndDeleteDeps) {
     } catch (error) {
       console.error('Delete error:', error);
 
-      showNetworkError(`Error deleting node: ${String(error)}`);
+      showNetworkError(refusalSentence(error) || `Error deleting node: ${String(error)}`);
     } finally {
       deleteNodeDialogVisible.value = false;
     }
