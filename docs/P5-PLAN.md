@@ -39,13 +39,17 @@ are git-ignored.
 The section numbers keep a gap: the section that held the error-format work is removed now that the work is closed, so
 the sections run 0, 2, 3, 4, 5, 6, 7.
 
-## 0. If a session stopped here - resume point (retyped 2026-10-30 at 21:20, an eighteenth time, at the CLOSE of the
-piece "EVERY WRITE NAMES ITS CALLER" (section 2 item 28), which this re-type commits: **THE PIECE IS COMMITTED AS ONE
-COMMIT OF 63 PATHS (46 modified carrying +3098 / -509, 17 new), THIS FILE RE-TYPED INSIDE IT, THE TWO NEW SNAPSHOT FILES
-WITH IT, ON YOUR WORDS "1. Tests are ok. 2 ok fine. Commit the whole thing." HEAD BEFORE IT WAS `0613328` (row 8's
-commit); `git log -1` NAMES THIS ONE, AND THE TREE RETURNS TO 0 PATHS IN IT.** Row 8 (`P5.4`) is committed at `0613328`
-and owes ONLY your closing word - section 7 keeps that for you alone. What this piece still owes is under "THE WORDS
-STILL OWED AFTER THIS COMMIT" in the block below.
+## 0. If a session stopped here - resume point (retyped 2026-10-30 at 21:35, a nineteenth time, at the word that CLOSED
+it all: **"Close it"** - your closing word for **row 8 (`P5.4`)**, the one thing that row owed (section 7 keeps a closing
+word for you alone). **ROW 8 IS NOW CLOSED AND NOTHING OF IT IS OWED.** The piece it closed the work for - "EVERY WRITE
+NAMES ITS CALLER" (section 2 item 28) - is COMMITTED as **`4d022db`, 63 paths, +5348 / -520**, this file re-typed inside
+it and the two new snapshot files with it, on your words "1. Tests are ok. 2 ok fine. Commit the whole thing." That
+commit's own first line names 63 paths, and it is right; **what this re-type corrects is the number inside the previous
+re-type: it printed "46 modified carrying +3098 / -509", which was the reading taken BEFORE its own re-typing added
++783 / -30 to this file - the commit as it landed carries +5348 / -520 over its 63 paths.** The tree is 0 paths again.
+Row 8 (`P5.4`) sits closed at `0613328` + `4d022db`. What is still open - the ruling over the creation date, the scratch
+note, the two dev-server holders, the automation port, and whether your screen walk was taken - is under "THE OPEN
+QUESTIONS AFTER THE CLOSE" in the block below.
 
 **AND AN EIGHTEENTH TIME, at the close that follows the LATE NIGHT stop - read THE BLOCK BELOW FIRST. It is the only
 block that says this piece's BUILD HASH EXISTS (`3198bba67689fe1af9780066efd8476ade9ee8755782b81c609717e59fcc2216`, its
@@ -65,10 +69,11 @@ with one error (it has been exit 0 since the late-night stop), the menu as havin
 reads `44 / 853 / 0`), and both of its questions as open. The LATE-EVENING one prints the test sources as not compiling
 and `./mvnw -o test` as never run (both are false since 18:44).
 
-**RESUME HERE - THE STOP OF 2026-10-30 (THE CLOSE): THE PIECE "EVERY WRITE NAMES ITS CALLER" (section 2 item 28) IS
-BUILT AT BOTH ENDS, GREEN AT BOTH ENDS, HASHED, RESTARTED ONTO, PAIRED, ANSWERED ON YOUR WORD AND COMMITTED AS ONE
-COMMIT. NOTHING IS LEFT OF IT EXCEPT YOUR OWN WALK OF THE SCREEN IN YOUR OWN BROWSER, IF THAT IS WHAT YOUR WORDS MEANT -
-see "THE WORDS STILL OWED AFTER THIS COMMIT" - and the open questions listed there.**
+**RESUME HERE - THE STOP OF 2026-10-30 (THE CLOSE, CLOSED BY YOUR WORD "Close it"): THE PIECE "EVERY WRITE NAMES ITS
+CALLER" (section 2 item 28) IS BUILT AT BOTH ENDS, GREEN AT BOTH ENDS, HASHED, RESTARTED ONTO, PAIRED, ANSWERED ON YOUR
+WORD AND COMMITTED AS ONE COMMIT (`4d022db`), AND ROW 8 (`P5.4`) IS CLOSED ON YOUR CLOSING WORD. NOTHING OF EITHER IS
+OWED ANY MORE. WHAT IS OPEN IS LISTED UNDER "THE OPEN QUESTIONS AFTER THE CLOSE" - four rulings and one clarification,
+none of them a build.**
 
 **YOUR WORDS AT THIS CLOSE, in the order they came.** "Ok restart" - the restart. "Ok do it" - the pair. "1. Tests are
 ok. 2 ok fine. Commit the whole thing." - your reading given, the read-only look at the new address's non-empty answer
@@ -76,6 +81,15 @@ granted, and the commit granted. Read here as your reading of this piece being G
 the new address; WHAT EACH SCREEN SHOWED is yours and is not written here (section 3: browser evidence is yours, never
 mine). **If you meant the tests and not the screen, say so and the screen walk goes back on the owed list - it is the
 one rung of this piece that was never mine to take.**
+
+**AND THEN "Close it" - the closing word, taken as yours and only yours (section 7).** It closes **row 8 (`P5.4`, restore
+an old version of a note)**: that row owed your closing word alone and nothing else, and this re-type records it as
+GIVEN. **What the word is NOT read as:** not the closing of the creation-date half of section 2 item 28 (no ruling was
+given for it and nothing was built for it - it stays open in section 5); not a ruling on `p5row8scratch` (kept or
+deleted - the note is still in the database, untouched by this close); not a ruling on which dev-server holder stays or
+on the automation port; and not a statement about what your screen showed, which stays yours (section 3). **If "Close
+it" was meant for the piece "EVERY WRITE NAMES ITS CALLER" rather than for row 8, say so and this paragraph is re-typed
+to say that instead - the piece is committed either way, so nothing else in the file moves.**
 
 **WHAT THIS CLOSE TOOK, in the order the late-night block listed it, every number read at this close.**
 1. **THE BUILD HASH AND THE ASSET LIST - this piece's FIRST hash ever.** From `frontend/notenode-app`:
@@ -156,11 +170,16 @@ one rung of this piece that was never mine to take.**
    that can change what the frontend runs owes the five checks (section 3). From `frontend/notenode-app`, each exit read
    directly with no pipe: **typecheck 0, lint 0, format:check 0, build 0, test 0** with **`Test Files 44 passed (44) /
    Tests 853 passed (853)`**. The late-night stop read the same six numbers; they were read again here and did not move.
-7. **`git status --porcelain -uall` = 63 paths** re-taken before the commit: 46 modified (**+3098 / -509**) and 17 new -
-   the three new backend sources, `NativeReadProjectionTest`, the five new frontend sources plus
-   `changeAttribution/changeLabels.ts`, `setup/sql/p5_20_everyWriteNamesItsCaller.SQL` and the two new snapshot files.
-   `git rev-parse --short HEAD` = `0613328`, **12 tags**, `git remote -v` = **0 lines**, nothing pushed because there is
-   nowhere to push. No tag moved, nothing pushed, nothing installed.
+7. **`git status --porcelain -uall` = 63 paths** re-taken before the commit: **46 modified and 17 new**. The 17 new are
+   the five new backend sources (`NoteRestoreHistoryController`, `NoteRestoreHistoryService`,
+   `NoteRestoreHistoryControllerTest`, `NoteRestoreHistoryServiceTest`, `NativeReadProjectionTest`), the nine new
+   frontend sources (`api/endpoints/noteRestoreHistoryService.ts`, `PropertiesDialog.vue` and its test,
+   `propertiesStore.ts` and its test, `useRestoreRecord.ts` and its test, `changeAttribution/changeLabels.ts` and its
+test), `setup/sql/p5_20_everyWriteNamesItsCaller.SQL` and the two new snapshot files. **The number the previous
+   re-type printed for the 46 modified, `+3098 / -509`, was that reading taken before its own re-typing; the commit as
+   it landed carries `+5348 / -520` over all 63 paths (`git show --stat 4d022db`), +783 / -30 of it in this file.**
+   `git rev-parse --short HEAD` before it was `0613328`, **12 tags**, `git remote -v` = **0 lines**, nothing pushed
+   because there is nowhere to push. No tag moved, nothing pushed, nothing installed, no `clean`.
 
 **THIS RE-TYPE ALSO CORRECTS THREE SENTENCES THAT THE COMMIT IT TRAVELS IN MADE WRONG**, on your ruling of 2026-10-30
 that a wrong reading gets corrected as it goes rather than left: section 2 item 28's "THE BROWSER HALF IS BUILT IN PART
@@ -169,11 +188,12 @@ asked and you have not answered" (your answer (b) answered it) and its "the vers
 longer true of the built code), and section 5's opening entry (its who-column half is closed by this commit; its
 creation-date half is not, and this commit changed nothing for it).
 
-**THE WORDS STILL OWED AFTER THIS COMMIT - none of them mine to give.** Your closing word for **row 8** (`P5.4`,
-committed at `0613328`) - section 7 keeps that for you alone, and "Tests are ok" is not read here as that word. **Your
-own walk of the screen**, if that is what your words meant: the who-and-when after a save, a rename, a move, a delete,
-an un-delete and a version restore; the folder row's hover text; the note row's hover text; both `Properties` dialogs,
-one from the `Node` group and one from the `Note` group; and the History window's restore line - on `p5row8scratch`
+**THE OPEN QUESTIONS AFTER THE CLOSE - four rulings and one clarification, none of them mine to answer and none of them
+a build.** (Your closing word for **row 8** (`P5.4`) is NOT one of them any more: it is GIVEN, as "Close it" - see the
+paragraph above.) **Your own walk of the screen**, if that is what "Tests are ok" meant: the who-and-when after a save, a
+rename, a move, a delete, an un-delete and a version restore; the folder row's hover text; the note row's hover text;
+both `Properties` dialogs, one from the `Node` group and one from the `Note` group; and the History window's restore
+line - on `p5row8scratch`
 (`b84e27e5-5270-4020-ac8a-4c7673d631c9`), never on `Quick Tutorial` /
 `dba2c8c7-367e-4f2e-89e0-5cadc7988825` or the node `c0b38e2c-b7fb-49f9-a55d-68e876a00d2a`. `p5row8scratch` kept or
 deleted. **The creation-date half of item 28** - this commit moved no create path and no SQL for it, so it is exactly as
@@ -4544,7 +4564,8 @@ two live readings stay yours, and are not invented here.** |
 | 8 | **Restore an old version** (`P5.4`) | bring back a saved version of a note, and record who changed it | **OPENED on your word of 2026-10-30 ("Start 8 in the next session"), THE SEVEN ANSWERS GIVEN THE SAME DAY, BUILT AT BOTH ENDS, GREEN AT BOTH ENDS, DEPLOYED ON THE RESTARTED BACKEND, PROVED LIVE AND READ IN YOUR OWN BROWSER ON YOUR WORD "Test ok", AND COMMITTED AS ONE COMMIT. WHAT IT OWES IS YOUR CLOSING WORD ALONE (section 7).** The seven answers, in short: a restore **rewrites** the note row; the who is read out of the caller's own credentials as `login` and is **not** ownership; the verb is a **new address with its own word**, your word "B", `PATCH /notes/{noteId}/restoreVersion/{savedVersionId}`; **no new counter**, the note row's own `revision` guarded and risen by one, and the attachment re-pair CONFIRMED because a version restore changes content; the trigger chain **accepted** (an UPDATE, so `after_note_update` answers one history row, no trigger touched, `note_history` never written directly) with the who held in its own table `note_restore` plus `note.last_changed_by` / `last_changed_at` rather than stamped onto a row a trigger wrote; the browser half is a **`Restore` button in the History dialog you already have** ("button is enough I think") with the three dark rules you "accepted"; and the proof is your own browser reading on a scratch note. `setup/sql/p5_19_restoreVersionWhoAndWhen.SQL` - **applied by your hand**, read back as `note_restore` present with 3 indexes, 2 foreign keys `NO ACTION`, the grants to `notenode`, both new `note` columns, the 6 trigger bodies intact and 0 restore rows at the finish. **Readings:** backend **269 tests / 0 failures / exit 0**, frontend **all five checks exit 0, 40 files / 810 tests / 0 failed**, build hash `6acb8bdc318ee5c1019ea0c35b99f62c7b7f71e57ef9ef17ec1ebd58f3b9a6d1`, 7 assets `sha256sum -c` **7 of 7 OK**. **Restart:** pid 11292 stopped, **pid 32480 `java.exe` created 30/10/2026 14:03:23**, **7 JPA repositories found**, no `HHH000035`, `Started CoreApplication in 3.405 seconds` - the boot coming up at all under `ddl-auto: validate` is the proof the new mapping is accepted. **Pair:** `p5.32restoreversion` against `p5.31attachlinks` - smoke half the header line alone, shapes half two blocks, both CODE (the two new keys joining every note body: `/notes/inactive` 539 -> 581, `/notes/parent/c0b38e2c-...` 982 -> 1108), the probe note `dba2c8c7-...` untouched at revision 4 with both new columns NULL. **Live:** 14:04:58-59 the success, the repeat, and the refusals (a version the database does not have, a `not-a-uuid` on either half of the path, a note that is not there); 14:10:52 / 14:10:59 the mark and the un-mark that prove the button's second dark rule; **14:11:25 your own restore, signed in as `notenodedemo`**, which is `note_restore` row 2 and the note row's `last_changed_by = notenodedemo` at revision 7. **The scratch note `p5row8scratch` was left in the database** and is named in section 0 and item 28. **ITS FOLLOW-UP IS SEPARATE AND IS DONE:** the piece "EVERY WRITE NAMES ITS
 CALLER" (section 2 item 28), which puts the who-and-when on EVERY write of both tables, was built, hashed, restarted
 onto (pid 3184), paired as `p5.33writecaller` and committed as one commit on your words of the same evening - see
-section 0's newest block. None of that is part of what THIS row owes: this row owes your closing word alone |
+section 0's newest block. None of that is part of what THIS row owes: this row owed your closing word alone, **AND IT IS
+GIVEN - "Close it", 2026-10-30, and `P5.4` IS CLOSED** |
 | 9 | **Permissions** (`P5.2`) | refuse requests from callers who are not allowed to make them | OPENED on your word of 2026-10-25: one gate on every address except `/login/**`, keyed on the realm role `default-roles-notenode`, 403 with "Not authorized", and the refused caller answered by an error dialog with a log-out button and a log-in-again button. The role half, the gate, that dialog and the guard ruling that replaced the login bounce for a refused caller are committed and running; what is left of this row is the realm export file you skipped for now, plus the closing word only you give: every question item 19 in section 2 asked is answered on your word of 2026-10-25 |
 | 10 | **Every user's own data** (`P5.1`) | an owner on every note and folder, and every request filtered by owner | the biggest change in this repo; it waits for the login work planned in the next phase, so it goes last |
 
