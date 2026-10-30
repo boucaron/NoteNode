@@ -39,16 +39,69 @@ are git-ignored.
 The section numbers keep a gap: the section that held the error-format work is removed now that the work is closed, so
 the sections run 0, 2, 3, 4, 5, 6, 7.
 
-## 0. If a session stopped here - resume point (retyped 2026-10-30 at 12:05, an eleventh time, at the stop that CLOSED
-row 7 (`P5.11`, attachments belong to notes): the SQL applied BY YOUR HAND, the restart taken, the probe pair re-taken
-and diffed, your own live reading given ("working fine"), a driven browser reading taken and measured, the commit word
-given and taken as ONE commit of 29 paths (`2ea92d9`), the line-length ruling re-made (aim under 250 lines, allowed up
-to 500, a file that reaches 500 is redesigned), and your closing word - "Ok it is done", which is the word only you can
-give (section 7). **ROW 7 IS CLOSED. NOTHING IS OWED TO IT.** The block to read is the one that starts "RESUME HERE -
-THE STOP OF 2026-10-30 (NOON)", just below. The tenth retyping (this section's 11:20 block, kept below) is true of the
-tree it read and stale on one point: it prints row 7 as waiting for your closing word, and the closing word was given.
-The ninth (the LATE-MORNING block) and the eighth (its 07:38 block) are older history and are stale further back - each
-prints row 7 as not deployed with nothing committed.)
+## 0. If a session stopped here - resume point (retyped 2026-10-30 at 12:20, a twelfth time, at the stop that CLOSED row
+7 (`P5.11`) on your word, quieted the machine, and was told: **"Start 8 in the next session"**. **ROW 7 IS CLOSED AND
+NOTHING IS OWED TO IT. ROW 8 (`P5.4`, bring back an old version of a note) IS NEXT AND NOTHING OF IT IS BUILT OR OPENED
+YET.** The block to read is the one that starts "RESUME HERE - THE STOP OF 2026-10-30 (AFTERNOON)", just below. The
+eleventh retyping (this section's 12:05 NOON block, kept below as history) is true of the tree it read and stale on one
+point: it prints row 7 as still waiting for your closing word, and the closing word was given.)
+
+**RESUME HERE - THE STOP OF 2026-10-30 (AFTERNOON): ROW 7 IS CLOSED, THE MACHINE IS QUIET, AND THE NEXT PIECE IS ROW 8 -
+`P5.4`, bring back an old version of a note and record who changed it. Your instruction of this stop: "Start 8 in the
+next session".**
+
+**WHAT IS DONE, every number read directly and none inherited.** **(1) Row 7 is CLOSED on your word "Ok it is done"** -
+written into section 6's row 7 and into this section. **(2) Two commits, and a clean tree.** `2ea92d9` carries the whole
+piece (29 paths: 4 new backend source files, 2 new backend test files, 4 modified backend source files, `NoteServiceTest`,
+8 frontend paths, 3 `setup/sql` paths, this plan, 2 snapshot files); `675d6fb` carries the writing (+37/-12, this file
+only, no code moved, so no test run is owed). `git status --porcelain` reads **0**. **(3) Row 7 is live.** The table
+`public.note_attachment` exists - applied by YOUR hand as `postgres`, because the role I can reach (`notenode`,
+`rolsuper = f`, no CREATE in `public`, every table owned by `postgres`) could not - and its own check answered **7 pairs /
+3 notes holding a pair / 7 distinct files paired / 3 files linked by no note / 0 links naming a hash with no attachment
+row**. The backend runs it: **pid 11292 `java.exe` created 30/10/2026 10:56:00** on 8085, `Found 6 JPA repository
+interfaces`, no schema-validation error, `Started CoreApplication in 3.718 seconds`. **(4) The pair is re-taken and
+diffed**: `docs/baseline/auth-shapes-20261030-p5.31attachlinks.txt` and `docs/baseline/smoke-20261030-p5.31attachlinks-anonymous.txt` against `p5.30revision`
+- smoke half differs on the header line ALONE, shapes half on two blocks, both blocks DATA (the probe note "Quick
+Tutorial" saved three times at 00:13:21 / 00:18:33 / 00:18:44: its history 10 rows -> 13, its content 31 octets -> 32 with
+5 newlines -> 7, which is the +3 bytes the folder list reads), and `/attachments/list` unchanged at 2654 bytes /
+`faab3c23612aa524`. **(5) The readings stand**: `./mvnw -o test` **232 tests / 0 failures / exit 0** against the restarted
+backend; the five frontend checks each **exit 0**, **39 files / 791 tests / 0 failed**; build hash
+`d602186796b74026ad1ed90c21cf4bf1ce3db49b443b6f92837e4a7298d2046d`, 7 asset lines every one `OK`. **(6) The file-length
+ruling you made this day is written in section 3 and pinned in the three tests that measure it** - aim under 250 lines,
+allowed up to 500, a file that REACHES 500 is redesigned; `useAttachments.ts` 252 (248 of room), `useBrowseDialogViews.ts`
+254 (246), `useBrowseComposition.ts` 257 (243). **(7) The browser readings are on the record**: yours ("working fine")
+and the driven one (note `test` -> 5 rows / `1-5 of 5` / button `ALL ATTACHMENTS`; one click -> 10 rows / `1-10 of 10` /
+`THIS NOTE`; click back -> 5; `testRenamed` 1 row, `p4walk` 1 row; 156 recorded requests, every one a GET answering 200;
+nothing written). **(8) The machine is quiet**: both Firefox windows closed on your word and re-read (**0** `firefox.exe`
+processes, nothing listening on the two automation ports 9222 / 9223), the driving harness deleted, and the stack read
+again as postgres 7480, minio 6648, keycloak 22696, **backend 11292**, vite 10568, `127.0.0.1:8080` still the foreign
+python 20428.
+
+**WHAT REMAINS, and what row 8 needs before a line of it is written.** Row 8 is **not opened**: no table, no column, no
+address, no dialog, no question asked yet. Its shape as the plan names it is a new table plus two new columns plus a
+restart, and these are the questions it will have to ask you first, in this order: **(a)** what a restore DOES to the note
+row - rewrite it in place, or write the old text as a new row and keep the current one; **(b)** what "record who changed
+it" means while NOTHING in these tables has an owner (row 10, `P5.1`, is where ownership arrives for every table at once),
+so which name is written and where it comes from; **(c)** which verb answers it - a new address, or a verb on the existing
+note address - remembering your ruling of 2026-10-29 that writes use PATCH and that no new address arrived in row 7; **(d)**
+what the write counter (`RevisionGuard`, one for the note, one for the folder) says when a restore brings back text the
+caller never read, since a row 7 link row is derived data and a history row is not; **(e)** how it sits with the existing
+history tables and their trigger chain (row 1) - a restore is a write, so the chain will answer a history row for it;
+**(f)** what the browser half is - the History dialog already lists versions, so whether the restore is a button there or
+a dialog of its own; **(g)** what it costs to prove, which for this row means your own browser reading and possibly a
+scratch note, as `P5.6` needed one. And the rules still hold for all of it: nothing is built, committed, restarted,
+installed, cleaned or written to the database without your word; a SQL file that this work writes is applied as `postgres`
+by YOUR hand while the role I can reach has no CREATE in `public`; the five frontend checks are run with each exit read
+directly, no pipes; a snapshot is diffed with `git diff --no-index` against `p5.31attachlinks`, the newest saved pair;
+never write note `dba2c8c7-367e-4f2e-89e0-5cadc7988825` - the probe note "Quick Tutorial" - or node
+`c0b38e2c-b7fb-49f9-a55d-68e876a00d2a`, which are read-only reference points, and never touch port 8080.
+
+**WHAT ELSE IS LOOSE, unchanged by this stop:** row 1 still owes one behaviour proof (no history row has ever been read
+answering `false`, because nothing has been marked or restored since `p5_15` was applied); section 5 names **18** problems
+written down and not fixed, and now also the measured cost this stop found - opening one note's attachment list asks the
+server the same question **8** times and each press of the note-or-everything switch asks it **4** times, cause suspected
+(each panel mounted once per layout) and NOT verified; and the phase cannot be signed off while the login dependency of
+the ownership work is unmet. A tag is asked for and never made in advance; there is no remote, so nothing is pushed.
 
 **RESUME HERE - THE STOP OF 2026-10-30 (NOON): ROW 7 (`P5.11`) IS BUILT, GREEN AT BOTH ENDS, DEPLOYED AND COMMITTED.
 EVERY ASK THE LAST STOP NAMED IS ANSWERED. WHAT IS LEFT IS YOUR CLOSING WORD FOR THE ROW AND NOTHING ELSE.**
@@ -144,8 +197,8 @@ commit before it was `5992f41` (item 27 and the `P5.7` close). **YOUR CLOSING WO
 
 **RESUME HERE - THE STOP OF 2026-10-30 (LATE MORNING): ROW 7 (`P5.11`) IS BUILT AT BOTH ENDS, GREEN AT BOTH ENDS, AND
 NOT DEPLOYED. THE SQL FILE WAITS FOR YOUR HAND, THEN A RESTART, THEN THE PAIR, THEN YOUR LIVE READING, THEN THE COMMIT.**
-*(KEPT AS HISTORY: true of the tree it read; stale on exactly the point its own header names - the SQL not run, no
-restart, no pair, nothing committed. All four were done at the NOON stop above.)*
+*(KEPT AS HISTORY from here to the end of this NOON block: true of the tree it read; stale on the point its own last
+paragraph names - the closing word still owed - which was given at the AFTERNOON stop above.)*
 
 **WHAT YOUR WORDS OF THIS STOP WERE, and what they settled.** Four answers in your own words: 1 - the link is
 MANY-to-MANY ("the link is still available because it can be reused in other notes"), read off your instruction to look
@@ -3579,7 +3632,7 @@ stale and is still refused, which is the piece working as ruled. **AND THE CLOSI
 two live readings stay yours, and are not invented here.** |
 | 6 | **Recycle bin** (`P5.3`) | deleting marks something inactive, with deleted things shown and a restore | committed at both ends on your word of 2026-10-26 (`142c9b3`): `GET /notes/inactive` and `GET /notenodes/inactive`, `PATCH /notes/{id}/restore` and `PATCH /notenodes/{id}/restore`, `src/features/trash/` with four files and their test, two `Trash` menu entries, a Restore button per row, the refusal shown inside the dialog - green on all five checks, running on 8085, proven live. **And reshaped by your word of the same day, and that reshape is now COMMITTED at `4129d3f`: no trash dialog at all, a checkbox in the node panel and in the note panel to show deleted things, one `Restore` button in each panel and a menu entry. The correctness round of 2026-10-27 (item 23) closed six more asks on both sides of it: the trash query answers marked rows only, a marked note opens read-only, the two 409 sentences were re-worded, a restore of an already-active row answers 204 with no body, the history-row flag fix was applied, and 36 history rows were purged.** Item 21 names the committed shape, item 22 the reshape as measured on 2026-10-26/27, item 23 the round. The purge question is ruled on 2026-10-25: only soft delete, nothing physically removed for now - and the purge that ran on 2026-10-27 was a purge of **history rows**, never of a subject row |
 | 7 | **Attachments belong to notes** (`P5.11`) | a table recording which attachment belongs to which note | **OPENED on your word of 2026-10-30 ("Ok great, now let's start Row 7"), THE SIX ANSWERS TAKEN THE SAME DAY, AND BUILT AT BOTH ENDS - GREEN AT BOTH ENDS - AND NOT DEPLOYED.** The ruling, in your words: the link is MANY-to-MANY ("the link is still available because it can be reused in other notes"); a note delete touches neither the link nor the file, answer 3 (a); NO new address - `GET /attachments/list` grew an optional `noteId` filter and 4b was (a), the unfiltered list as it always was, no filename search; **"So no purge"** - no scheduled job, MinIO untouched, `NoteAttachmentService.deleteById` still uncalled; answer 6a **no** - link rows carry no counter, they are derived data written inside the note's own guarded save; 6b - attachments keep today's shape. The link is made by the SERVER from the note's own content at create and at edit (answer 2, read out of the code: Vditor posts the upload with no note in it, a new note has no row at upload time, and a link is copy-pasteable text). `setup/sql/p5_18_attachmentLinksOnNotes.SQL` creates `public.note_attachment (note_id, sha256_signature, created_at)`, PK on the pair, both FKs `NO ACTION`, an index on `sha256_signature`, no counter / no soft-delete flag / no owner, plus a backfill of the 7 pairs the stored text already names. READINGS at that stop: `./mvnw -o test` **232 tests / 0 failures / exit 0**, the FIVE frontend checks **all exit 0, 39 files / 791 tests / 0 failed**, build hash `d6021867…`, its asset list every line `OK`. **ALL SIX OF THOSE ARE DONE - and the row is DEPLOYED and COMMITTED.** The SQL was applied **by your hand** (your words on the rights wall, measured: `notenode` is `rolsuper = f` and holds no CREATE in `public`, every table of this schema is owned by `postgres`): its own answer read `INSERT 0 7` and the five measurements **7 / 3 / 7 / 3 / 0**, the pair list 7 rows over the notes `p4walk`, `test` and `testRenamed`. The restart was then taken on your word: pid 6744 stopped, `./mvnw -o -DskipTests test-compile` exit 0, new backend **pid 11292 `java.exe` created 30/10/2026 10:56:00** on 8085, and the boot coming up at all - 6 JPA repositories found, no `HHH000035`, no schema-validation error, `Started CoreApplication in 3.718 seconds` - is the proof the mapping and the native filtered query are accepted. The pair was re-taken and diffed as `p5.31attachlinks`: the smoke half differs from `p5.30revision` **on the header line alone**, the shapes half on **two blocks, both DATA and both the same note** (`Quick Tutorial`, the probe note, saved three times at 00:13:21 / 00:18:33 / 00:18:44 in its history and its revision 1 -> 4), with `/attachments/list` unchanged at 2654 bytes / `faab3c23612aa524`. **Your live reading is GIVEN ("working fine"); its codes and sentences are yours and are not written here.** The commit word was GIVEN and taken as **one commit of all 29 paths**, this file re-typed inside it, the two new snapshot files with it. The line ruling was GIVEN and is written in section 3: **aim under 250, allowed up to 500, redesign a file at 500**, with the three files measured against both numbers (252 / 254 / 257, and 248 / 246 / 243 lines of room left). READINGS OF THIS CLOSE, re-taken: backend **232 / 0 / exit 0**, frontend **all five checks exit 0, 39 files / 791 tests / 0 failed**, build hash `d6021867…` unchanged and its asset list 7 lines every one `OK`. **CLOSED ON YOUR WORD OF 2026-10-30 - "Ok it is done" - AND NOTHING IN THIS ROW IS OWED ANY MORE.** Section 0's 2026-10-30 NOON block carries every number, the driven browser reading (5 rows on the note `test`, 10 after the switch, 5 back; 1 row each on `testRenamed` and `p4walk`; every request a GET answering 200) and the full file list; section 5 names the one measurement that reading produced and did not fix. |
-| 8 | **Restore an old version** (`P5.4`) | bring back a saved version of a note, and record who changed it | a new table, two new columns, a restart |
+| 8 | **Restore an old version** (`P5.4`) | bring back a saved version of a note, and record who changed it | **INSTRUCTED OPEN on your word of 2026-10-30 ("Start 8 in the next session") and NOTHING OF IT IS BUILT**: no table, no column, no address, no dialog, no question asked yet. Section 0's 2026-10-30 AFTERNOON block names the seven questions it must answer before a line is written (what a restore does to the note row, who is named when no table has an owner yet, which verb answers it, what the write counter says about a restore, how it sits with the history tables and their trigger chain, what the browser half is, what it costs to prove). A new table, two new columns, a restart |
 | 9 | **Permissions** (`P5.2`) | refuse requests from callers who are not allowed to make them | OPENED on your word of 2026-10-25: one gate on every address except `/login/**`, keyed on the realm role `default-roles-notenode`, 403 with "Not authorized", and the refused caller answered by an error dialog with a log-out button and a log-in-again button. The role half, the gate, that dialog and the guard ruling that replaced the login bounce for a refused caller are committed and running; what is left of this row is the realm export file you skipped for now, plus the closing word only you give: every question item 19 in section 2 asked is answered on your word of 2026-10-25 |
 | 10 | **Every user's own data** (`P5.1`) | an owner on every note and folder, and every request filtered by owner | the biggest change in this repo; it waits for the login work planned in the next phase, so it goes last |
 
