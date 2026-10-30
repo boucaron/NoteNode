@@ -1,7 +1,7 @@
 import { ref } from 'vue';
 
 import { NoteService } from '../../api/endpoints/noteService';
-import { carriedRevision, refusalSentence } from '../../api/revisionAdoption';
+import { adoptStamp, carriedRevision, refusalSentence } from '../../api/revisionAdoption';
 import type { Note } from '../../models/Note';
 import { useNotesStore } from '../../stores/notesStore';
 import { useTrashStore } from '../../stores/trashStore';
@@ -157,6 +157,13 @@ export function useNoteNewAndDeleteDialogs(deps: NoteNewAndDeleteDeps) {
             // backend's 0, and the note this dialog selects is the note the editor saves next.
             revision: carriedRevision(data, 0),
           };
+
+          // Item 28 (2026-10-30, your word "3 (a)"): the same answer also names who wrote this row and when, and this
+          // file builds the row FIELD BY FIELD out of the answer - which is exactly how the stamp used to be lost. A note
+          // created at 19:20 by `notenodedemo` reached the tree, the editor and the table carrying no author at all, while
+          // the row in the database carried one. `adoptStamp` reads the two keys off the same answer this block already
+          // reads the counter off, so the row this dialog selects is the row the next save reads.
+          adoptStamp(createdNote, data);
 
           // Add the created note to the notes list and select it (P4.4: two notesStore actions instead of
           // rebuilding the array here)

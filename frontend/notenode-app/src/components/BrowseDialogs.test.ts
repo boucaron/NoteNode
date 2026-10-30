@@ -48,11 +48,24 @@ const QUASAR_FROM = ['from', "'quasar'"].join(' ');
 /** A file's `<template> ... </template>` block only: a binding count is markup, not prose about markup (G50). */
 const templateBlock = (source: string) => source.slice(source.indexOf('<template>'), source.indexOf('</template>'));
 
-/** A `props: { ... }` block read whole - one prop or many, the block answers, not a wish. */
-const propsBlock = (source: string) => source.slice(source.indexOf('props: {'), source.indexOf('\n  },'));
+/** A `props: { ... }` block read whole - one prop or many, the block answers, not a wish.
+ *  RE-POINTED 2026-10-30: the end needle used to be the FIRST `\n  },` in the file, which happened to be the end of the
+ *  `props` block only while the `components:` registration above it fitted on ONE line. Six registered names no longer
+ *  fit prettier's 120 columns (the one-line spelling measures 123), so prettier wraps that block - and its closing
+ *  `\n  },` now comes BEFORE `props: {`, which made the slice empty. The claim is unchanged; the needle is anchored to
+ *  start after the block it is meant to read. */
+const propsBlock = (source: string) => {
+  const start = source.indexOf('props: {');
 
-/** A `components: { ... }` registration line read whole: nothing registered extra, nothing dropped. */
+  return source.slice(start, source.indexOf('\n  },', start));
+};
+
+/** A `components: { ... }` registration read whole: nothing registered extra, nothing dropped. */
 const componentsLine = (source: string) => source.slice(source.indexOf('components: {'), source.indexOf('},') + 2);
+
+/** The names inside it, in the order the file writes them - the claim `componentsLine` was pinned for, spelled so it
+ *  survives prettier wrapping one name per line (which is what it did on 2026-10-30, see `propsBlock` above). */
+const componentsNames = (source: string) => [...componentsLine(source).matchAll(/(\w+),/g)].map((match) => match[1]!);
 
 /** The names that OPEN something: the seven the caller destructures (four note, three node) plus the four the rest
  *  of the page opens with. They are wiring, not markup, and the rule this batch rules - inherited by `2h` - is that
@@ -423,7 +436,7 @@ describe('BrowseNodeDialogs.vue (2e) - three dialogs, 11 bindings, one owner beh
  * describe 3 - 2f, About / NetworkError / History / Attachments / Trash
  * ------------------------------------------------------------------ */
 
-describe('BrowseOtherDialogs.vue (2f) - six dialogs (ask 27 added two), 15 `model.` reads, FIVE owners', () => {
+describe('BrowseOtherDialogs.vue (2f) - seven dialogs (ask 27 added two, item 28 added one), 20 `model.` reads, SIX owners', () => {
   it('the view imports no dialog component and renders exactly one tag for this group', () => {
     for (const dialog of [
       'AboutDialog',
@@ -433,6 +446,8 @@ describe('BrowseOtherDialogs.vue (2f) - six dialogs (ask 27 added two), 15 `mode
       'TrashDialog',
       // ask 27 (2026-10-28): the refusal dialog is mounted by THIS group, never by the view.
       'RestoreRefusalDialog',
+      // 2026-10-30, item 28 (your word "1 both"): the same ruling for the same measured reason - one mount, not two.
+      'PropertiesDialog',
     ]) {
       expect(count(browseSource, `import ${dialog} from`), dialog).toBe(0);
       expect(count(browseTemplate, `<${dialog}`), dialog).toBe(0);
@@ -440,7 +455,7 @@ describe('BrowseOtherDialogs.vue (2f) - six dialogs (ask 27 added two), 15 `mode
     expect(count(browseTemplate, '<BrowseOtherDialogs :model="otherDialogModel" />')).toBe(1);
   });
 
-  it('the six dialogs are imported once each, from the folders P4.5 / P4.7 and P5 gave them, and registered whole', () => {
+  it('the seven dialogs are imported once each, from the folders P4.5 / P4.7 and P5 gave them, and registered whole', () => {
     expect(count(otherDialogsSource, "import AboutDialog from './AboutDialog.vue'")).toBe(1);
     expect(count(otherDialogsSource, "import NetworkErrorDialog from './NetworkErrorDialog.vue'")).toBe(1);
     expect(count(otherDialogsSource, "import HistoryDialog from '../features/history/HistoryDialog.vue'")).toBe(1);
@@ -455,9 +470,23 @@ describe('BrowseOtherDialogs.vue (2f) - six dialogs (ask 27 added two), 15 `mode
     /* ASK 27, 2026-10-28 (docs/P5-PLAN.md sec 0 item 27): the sixth import, in the same folder the two message dialogs
        it copies the shape of live in. */
     expect(count(otherDialogsSource, "import RestoreRefusalDialog from './RestoreRefusalDialog.vue'")).toBe(1);
-    expect(componentsLine(otherDialogsSource)).toBe(
-      'components: { AboutDialog, NetworkErrorDialog, HistoryDialog, AttachmentDialog, RestoreRefusalDialog },',
-    );
+    /* 2026-10-30, docs/P5-PLAN.md section 2 item 28 (your word "1 both"): the seventh import, in the same folder as the
+       two message dialogs and this file, because it is mounted by this file and by nothing else. */
+    expect(count(otherDialogsSource, "import PropertiesDialog from './PropertiesDialog.vue'")).toBe(1);
+    /* RE-POINTED 2026-10-30, and the reason is a measurement: this registration was pinned as ONE line because it WAS
+       one line. Six names do not fit prettier's 120 columns any more - the one-line spelling measures 123 characters -
+       so prettier wraps it, one name per line. The claim is the same one this row has always made, read the way the
+       file now spells it: six components registered, seven tags mounted (the refusal dialog is mounted TWICE, one per
+       store name - pinned in its own row below) and no seventh component - `TrashDialog` is still pinned absent. */
+    expect(componentsLine(otherDialogsSource)).toContain('PropertiesDialog');
+    expect(componentsNames(otherDialogsSource)).toEqual([
+      'AboutDialog',
+      'NetworkErrorDialog',
+      'HistoryDialog',
+      'AttachmentDialog',
+      'RestoreRefusalDialog',
+      'PropertiesDialog',
+    ]);
   });
 
   it('ask 27: the refusal sentence is mounted TWICE here, once per name, read out of the store', () => {
@@ -513,6 +542,24 @@ describe('BrowseOtherDialogs.vue (2f) - six dialogs (ask 27 added two), 15 `mode
     expect(count(otherTemplate, '<TrashDialog')).toBe(0);
   });
 
+  it('item 28 (2026-10-30): the `Properties` dialog is mounted ONCE here, and it takes no prop, no v-model and no store read', () => {
+    /* ONE tag, for the same measured reason the two refusal tags above have: both layout halves are in the DOM and a
+       Quasar dialog is teleported out to a node beside `body`, so a dialog written inside a panel answers one menu click
+       with two dialogs. This component is rendered exactly once - the `<BrowseOtherDialogs :model="otherDialogModel" />`
+       count in the first row of this describe is that proof - which is what makes one tag one dialog.
+       What differs from the refusal pair: this tag carries NOTHING. No `v-model`, no prop, no `model.` read. The two
+       `Properties` menu thunks in `src/features/browse/useBrowseComposition.ts` write the subject into
+       `src/stores/propertiesStore.ts` and `PropertiesDialog.vue` reads it there, so the 20 `model.` reads pinned above
+       are unchanged by the seventh tag and this file gains no second store read - `usePropertiesStore(` is 0 here and 1
+       in the dialog's own file, which is pinned in `src/components/PropertiesDialog.test.ts`. */
+    expect(count(otherTemplate, '<PropertiesDialog')).toBe(1);
+    expect(count(otherTemplate, '<PropertiesDialog />')).toBe(1);
+    expect(count(otherTemplate, 'model.')).toBe(20);
+    expect(count(otherDialogsSource, 'usePropertiesStore(')).toBe(0);
+    // Still the ONE setup body ask 27 asked for - the seventh tag did not add a second read.
+    expect(count(otherDialogsSource, 'storeToRefs(')).toBe(1);
+  });
+
   it("the openers stay the VIEW'S: nothing in this renderer can open a dialog or write the error pair", () => {
     for (const opener of ['show', 'handle', 'const networkError']) {
       expect(count(otherTemplate, opener), opener).toBe(0);
@@ -521,7 +568,11 @@ describe('BrowseOtherDialogs.vue (2f) - six dialogs (ask 27 added two), 15 `mode
     expect(count(browseTemplate, '@history="handleHistory"')).toBe(2);
   });
 
-  it('the component creates nothing but the one read ask 27 gave it, and five owners are named by it', () => {
+  it('the component creates nothing but the one read ask 27 gave it, and six owners are named by it', () => {
+    /* RE-POINTED 2026-10-30 (item 28): SIX owners, not five - the seventh dialog belongs to a sixth owner, and this file
+       still reaches only ONE store. `PropertiesDialog` is the one of the seven this file neither opens nor feeds: its
+       subject is written by the two menu thunks and read inside the dialog, so this file's own reads are still the two
+       refusal names of ask 27 and nothing else (the row above pins `usePropertiesStore(` at 0 here). */
     /* ASK 27, 2026-10-28 - the one needle that left this zero-list, and why it left. `setup(` answered 0 for the whole
        P4 collapse because the moved markup needed no body: every name it rendered arrived through the one `model`
        prop. Ask 27 added two dialogs fed by two names the boundary was DELIBERATELY not grown for - `model` is still

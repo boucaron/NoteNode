@@ -21,7 +21,15 @@
        what the two 249-line files cannot pay for, and that file's own header writes the measured reason down. The
        sentence a refused restore answered is no longer read here at all (ask 27, 2026-10-28): it reaches a dialog
        mounted once in `src/components/BrowseOtherDialogs.vue`, and the reason that dialog is not mounted here is
-       written in `src/components/RestoreRefusalDialog.vue`'s own header. -->
+       written in `src/components/RestoreRefusalDialog.vue`'s own header.
+
+       WHAT IS NEW HERE NOW, 2026-10-30 (docs/P5-PLAN.md section 2 item 28, your answer (b) of that stop's question - the
+       note list gets "the same TOOLTIP shape it now has on the tree row, plus its `Properties` entry"): a THIRD thing,
+       and it is one line of hover text, inside the title cell's existing `q-tooltip` - the who-and-when of the row.
+       NO column joined `noteColumns` and no new cell slot, which is what your answer decided against item 28's older
+       ruling (3) ("a column in the note list showing the date with the name in its mouse-over"), and the dead
+       `createDate` column and its unused `body-cell-createDate` slot stayed dead exactly as they were. The new line
+       issues no request and owns no state: it prints the two names the row already carries. -->
   <q-expansion-item dense dense-toggle default-opened icon="description" label="Notes">
     <!-- Notes Table -->
     <!-- P4.5a (D-5): the tick column this table draws exists only because `selection` is set (render probe
@@ -73,9 +81,17 @@
               {{ rowLabel(props.row) }}
             </q-badge>
 
+            <!-- THE WHO-AND-WHEN OF A NOTE ROW, added to this hover text on 2026-10-30 (docs/P5-PLAN.md section 2
+                 item 28, your answer (b) of that stop's question, the shape named in this file's header). The words are
+                 `../features/changeAttribution/changeLabels.ts`'s - `nobody` for a name the row does not carry, `never`
+                 for a moment it does not - the same words the tree row's hover text, the `Properties` dialog and the
+                 History window's restore line print, so no two of them can spell the pair differently. Nothing here asks
+                 a request: the pair is what the row already carries, landed by `src/api/revisionAdoption.ts` out of the
+                 answer that wrote it. The two shipped lines above it are untouched, the date and the shipped word. -->
             <q-tooltip>
               {{ formatShortDate(props.row.createDate) }}
               {{ props.row.active }}
+              {{ noteChangedLine(props.row) }}
             </q-tooltip>
           </span>
         </q-td>
@@ -145,6 +161,7 @@ import { TABLE_PAGE_SIZE } from '../api/paging';
 import type { Note } from '../models/Note';
 import { useTrashStore } from '../stores/trashStore';
 import { noteStateLabel } from '../features/trash/trashLabels';
+import { changedLine } from '../features/changeAttribution/changeLabels';
 import { formatShortDate } from '../utils/dateUtils';
 
 export default defineComponent({
@@ -198,6 +215,11 @@ export default defineComponent({
 
     const noteRowClass = (row: Note): string => (rowLabel(row) === '' ? '' : 'note-deleted');
 
+    /** THE HOVER LINE OF A NOTE ROW (2026-10-30, item 28's answer (b)), the twin of `TreePanel.vue`'s
+     *  `folderChangedLine`: both are one call to `changeLabels.ts`'s `changedLine`, so the tree row, this table's row,
+     *  the `Properties` dialog and the History window's restore line all read the same two names off the same row. */
+    const noteChangedLine = (row: Note): string => changedLine(row);
+
     const onShowDeletedNotes = (value: boolean) => {
       // The ONE write path of this tick, spelled once: `:model-value` + this handler rather than `v-model`, so the
       // store's own action is the only line in this file that changes the flag (`trashStore.setShowDeletedNotes`).
@@ -236,6 +258,7 @@ export default defineComponent({
       showDeletedNotes,
       rowLabel,
       noteRowClass,
+      noteChangedLine,
       onShowDeletedNotes,
       onNoteSelected,
       onRowClick,

@@ -172,7 +172,7 @@ const NOT_DECLARED = [
 ];
 
 describe('useBrowseDialogViews.ts (P4.collapse-2h) - it composes, it does not own', () => {
-  it('inside the budget the owners agreed to, MEASURED 2026-10-30 (this file 4 OVER at 254; the pair 7 OVER at 257)', () => {
+  it('inside the budget the owners agreed to, MEASURED 2026-10-30 (this file 4 OVER at 254; the pair 20 OVER at 270)', () => {
     /* RE-POINTED 2026-10-26 by the chrome seam, every number re-taken. This file did not move at all: still 224 with
        26 lines of headroom, exactly as Piece B left it (the eighth opener, the `historyTarget` name, the `treeStore`
        dep line and the header that writes all of it). The pair file went the other way again: the two lines the
@@ -202,9 +202,9 @@ describe('useBrowseDialogViews.ts (P4.collapse-2h) - it composes, it does not ow
     expect(lineCount(dialogViewsSource)).toBe(254);
     expect(lineCount(dialogViewsSource) - 250).toBe(4);
     // the 500-line redesign line your ruling of 2026-10-30 sets (docs/P5-PLAN.md section 3), measured for both halves
-    // of the pair: 246 lines of room in this file, 243 in its pair. Neither is anywhere near it.
+    // of the pair: 246 lines of room in this file, 230 in its pair. Neither is anywhere near it.
     expect(500 - lineCount(dialogViewsSource)).toBe(246);
-    expect(500 - lineCount(compositionSource)).toBe(243);
+    expect(500 - lineCount(compositionSource)).toBe(230);
     /* MEASURED TWICE ON 2026-10-27 (docs/P5-PLAN.md item 22), and again on 2026-10-29 (P5.10), each time off this tree.
        The 2026-10-27 reading: 238 here with 12 lines of headroom, the pair 249 with one - after a morning run measured
        the pair at 257 (7 OVER) and item 22's `Restore`-button reshape paid it back by shedding ten lines of
@@ -216,11 +216,18 @@ describe('useBrowseDialogViews.ts (P4.collapse-2h) - it composes, it does not ow
        than smoothed, it was put to you on 2026-10-29 together with the six other files this piece left over 250, and
        the answer was "Ok all" - the measurements stand, nothing shed, nothing split. `useBrowseComposition.test.ts`
        pins the same pair from its side with the same numbers. The row half (92) and the chrome half (142) did not
-       move; the 257/258 reading of 2026-10-27's morning stays in the git-ignored logs, not in a pin here. */
-    expect(lineCount(compositionSource)).toBe(257);
-    expect(lineCount(compositionSource) - 250).toBe(7);
+       move; the 257/258 reading of 2026-10-27's morning stays in the git-ignored logs, not in a pin here.
+       RE-POINTED 2026-10-30 A SECOND TIME IN THE SAME DAY (docs/P5-PLAN.md section 2 item 28, "EVERY WRITE NAMES ITS
+       CALLER"): THIS file did not move at all - 254 -> 254, measured, no line of this piece is in it - while its pair
+       went 257 -> 270. The 13 lines are counted one by one against `git diff HEAD --numstat` for that file (13
+       insertions, 0 deletions): the `usePropertiesStore` import, the store call with its five-line "why this file
+       reaches it" block, and the two new menu thunks with the five-line block naming which row each one reads. THE PAIR
+       IS NOW 20 OVER the 250 aim and 230 short of the redesign line; the overshoot is written as a number, not smoothed,
+       and `useBrowseComposition.test.ts` pins the same pair from its side with the same numbers. */
+    expect(lineCount(compositionSource)).toBe(270);
+    expect(lineCount(compositionSource) - 250).toBe(20);
     // the same allowance read from this side, so the pair's budget claim is measured in both directions: this half is
-    // 7 OVER the 250 aim and has 243 lines before the redesign line, its pair 4 OVER with 246.
+    // 4 OVER the 250 aim and has 246 lines before the redesign line, its pair 20 OVER with 230.
     // and the file the seam moved into is inside the same budget, measured rather than assumed
     expect(lineCount(chromeWiringSource)).toBeLessThanOrEqual(250);
   });

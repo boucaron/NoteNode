@@ -1,7 +1,7 @@
 import { ref } from 'vue';
 
 import { NoteService } from '../../api/endpoints/noteService';
-import { carriedRevision, refusalSentence } from '../../api/revisionAdoption';
+import { adoptStamp, carriedRevision, carriedStamp, refusalSentence } from '../../api/revisionAdoption';
 import type { Note } from '../../models/Note';
 import { useNotesStore } from '../../stores/notesStore';
 import { useTreeStore } from '../../stores/treeStore';
@@ -129,6 +129,10 @@ export function useNoteRenameAndMoveDialogs(deps: NoteRenameAndMoveDeps) {
               // keeps has to carry the number the ANSWER carries. A row left holding the counter this request named
               // would be refused by its own next save, on either table.
               revision: carriedRevision(response, note.revision),
+              // Item 28 (2026-10-30, your word "3 (a)"): and the same answer's WHO and WHEN, adopted beside the counter.
+              // Held value is `note` itself - the row the table is rendering - so an answer that named nothing cannot turn
+              // a known author into "nobody"; a rename that did answer lands on the row the reader is looking at.
+              ...carriedStamp(response, note),
             };
 
             if (!notesStore.patchRow(note.id, patched)) {
@@ -220,6 +224,9 @@ export function useNoteRenameAndMoveDialogs(deps: NoteRenameAndMoveDeps) {
               // answer carries - otherwise the note this app just moved cannot be saved, renamed or deleted without a
               // refusal about its own counter.
               note.revision = carriedRevision(response, currentNote.revision);
+              // Item 28 (2026-10-30): the move is a write of the note row on both tables' rule - it stamps who moved it -
+              // and the row in the list is the object the table renders, so the stamp is written onto it in place.
+              adoptStamp(note, response);
 
               if (note.id !== null) {
                 // Select the parentNode in the UI and the moved note

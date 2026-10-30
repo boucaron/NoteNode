@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router';
 import { storeToRefs } from 'pinia';
 import { useNotesStore } from '../../stores/notesStore';
 import { useTreeStore } from '../../stores/treeStore';
+import { usePropertiesStore } from '../../stores/propertiesStore';
 
 import { useMarkdownEditor } from '../editor/useMarkdownEditor';
 import { useLayoutPanels } from '../navigation/useLayoutPanels';
@@ -54,6 +55,11 @@ export function useBrowseComposition() {
 
   const treeStore = useTreeStore();
   const notesStore = useNotesStore();
+  /* Item 28 (2026-10-30, your word "1 both"): the subject of the two `Properties` menu entries. Reached here rather than
+     threaded through a model because it is wiring - a menu entry's command, the same kind of name `nodeRestore` and
+     `noteRestore` are - and because the dialog that reads it is mounted once in `src/components/BrowseOtherDialogs.vue`
+     while the panels that would otherwise hold it are mounted twice. */
+  const propertiesStore = usePropertiesStore();
 
   /* `selectedNode` / `moveTargetNode` are not read here: the node dialogs ask `treeStore.selectedNode` and the Move
      dialog's confirm asks `treeStore.moveTargetNode` (`P4.5`). `moveTargetKey` is handed down because the dialog's
@@ -104,6 +110,12 @@ export function useBrowseComposition() {
     refreshTree: () => handleRefresh(),
     nodeHistory: () => handleNodeHistory(),
     nodeRestore: () => handleNodeRestore(),
+    // Item 28 (2026-10-30, your word "1 both"): the two `Properties` entries. The note one follows the same reading the
+    // grey-outs of `../ui/useMenu.ts` use - the picked row, or the note on screen when the table has no picked row - and
+    // the folder one follows the tree's single handle (`selectedNode` is a getter over the index, and its `data` IS the
+    // backend row the sidebar renders - `src/models/TreeNode.ts`, so the tree and the dialog read the same object).
+    // Both are openers and nothing else: this file writes a subject into the store and never a word.
+    nodeProperties: () => propertiesStore.openFolderProperties(treeStore.selectedNode?.data),
     newNote: () => handleNewNote(),
     renameNote: () => handleRenameNote(),
     moveNote: () => handleMoveNote(),
@@ -111,6 +123,7 @@ export function useBrowseComposition() {
     deleteNote: () => handleDeleteNote(),
     noteHistory: () => handleHistory(),
     noteRestore: () => handleNoteRestore(),
+    noteProperties: () => propertiesStore.openNoteProperties(notesStore.selected[0] ?? currentNote.value ?? undefined),
     cutNote: () => handleCut(),
     copyNote: () => handleCopy(),
     pasteNote: () => handlePaste(),

@@ -451,10 +451,31 @@ describe('the save path ADOPTS the counter the answer carries (P5.7, the load-be
      WHY THIS IS A PIN AND NOT A SENTENCE: a client that patches its row with the payload it sent keeps the OLD counter,
      and the next save of the same note is then refused by its own server - a 409 about a race that never happened.
      That is this piece's own failure mode, and the plan names it as the load-bearing part of it. */
-  it('writes the adopted counter, and not the payload it sent, into both rows it holds', () => {
-    expect(markdownEditorSource).toContain(
-      'const written: Note = { ...payload, revision: carriedRevision(response, payload.revision) };',
+  it('writes the adopted counter AND the adopted stamp, and not the payload it sent, into both rows it holds', () => {
+    // RE-POINTED 2026-10-30 (docs/P5-PLAN.md section 2 item 28, your answer 3 (a): "adopt the answer's name and moment at
+    // every write, in the one file that already adopts the counter"). The single-line spelling this row used to pin -
+    // `const written: Note = { ...payload, revision: … };` - is GONE, and the reason is prettier's 120-column width, not
+    // a change of meaning: the stamp spread made the object literal too long for one line, so it is now one property per
+    // line. Every claim this row carries is re-taken in the shape the file has now.
+    expect(count(markdownEditorSource, 'const written: Note = {')).toBe(1);
+    expect(count(markdownEditorSource, '...payload,')).toBe(1); // the payload is spread FIRST, unchanged
+    expect(count(markdownEditorSource, 'revision: carriedRevision(response, payload.revision),')).toBe(1);
+    expect(
+      count(
+        markdownEditorSource,
+        'const written: Note = { ...payload, revision: carriedRevision(response, payload.revision) };',
+      ),
+    ).toBe(0);
+    /* THE NEW HALF, pinned as the line it is and as the rule it reads: the stamp is adopted from the ANSWER, and the
+       value it falls back on is the row the TABLE is showing (`notesStore.findRow`), never the payload. A payload is the
+       body this client sent, and a body carries no name - the server reads the who out of the credentials - so a client
+       that adopted from its own request would be inventing an author. `carriedStamp` lives in the one file the counter
+       adoption already lived in (`src/api/revisionAdoption.ts`), which is why this file grows 10 lines and not ten times
+       the number of write sites. */
+    expect(count(markdownEditorSource, '...carriedStamp(response, notesStore.findRow(payload.id) ?? payload),')).toBe(
+      1,
     );
+    expect(count(markdownEditorSource, 'carriedStamp(')).toBe(1);
     expect(count(markdownEditorSource, 'notesStore.patchRow(written.id, written)')).toBe(1);
     expect(count(markdownEditorSource, 'editorStore.setCurrentNote(written)')).toBe(1);
     // The old shape - patching the row with the payload, which carries the counter the client already had - is gone, and
@@ -471,7 +492,7 @@ describe('the save path ADOPTS the counter the answer carries (P5.7, the load-be
 });
 
 describe('the new files respect the <= 250 non-test budget (decision D20)', () => {
-  it('useMarkdownEditor.ts 304 (54 OVER the budget - measured, not softened), vditorConfig.ts 249, editorStore.ts 53, noteReadOnly.ts 91', () => {
+  it('useMarkdownEditor.ts 314 (64 OVER the budget - measured, not softened), vditorConfig.ts 249, editorStore.ts 53, noteReadOnly.ts 91', () => {
     /* MEASURED 2026-10-27 on this tree, ask 6 answer (b). `useMarkdownEditor.ts` went 249 -> 266: 17 lines added, 0
        shed. The user's ruling of the same day stands ("250 lines is not an absolute limit", recorded in
        `useBrowseComposition.test.ts`), and the two ways to pay it back are OWED AS QUESTIONS, not taken here: (a) shed
@@ -487,8 +508,14 @@ describe('the new files respect the <= 250 non-test budget (decision D20)', () =
        success half (and the two writes it reaches, the table row and `currentNote`), the refusal sentence on the failure
        half, and two names on the import line. The `carriedRevision` / `refusalSentence` RULES themselves did NOT land
        here: they are one file, `src/api/revisionAdoption.ts`, called from five write sites - the reason this file grows
-       22 and not 22 times 5. The two ways to pay the budget back are still the same two owed questions, unchanged. */
-    expect(lines(markdownEditorSource)).toBe(304);
+       22 and not 22 times 5. The two ways to pay the budget back are still the same two owed questions, unchanged.
+       MEASURED AGAIN 2026-10-30 (docs/P5-PLAN.md section 2 item 28, your answer 3 (a)): 304 -> 314, +12 lines added and 2
+       taken out (the one-line `written` literal and the one-line import both re-broke), and the ten net lines are the
+       save's new half - the `carriedStamp` spread and the six comment lines naming why the held value is the row the
+       table shows rather than the body this client sent - plus the one name the import line gained. NOTHING else moved
+       in this file: `git diff HEAD --numstat` for it reads 12 insertions and 2 deletions, and `src/api/revisionAdoption.ts`
+       still holds the rule itself, called from seven write sites now instead of five. */
+    expect(lines(markdownEditorSource)).toBe(314);
     expect(lines(vditorConfigSource)).toBe(249);
     expect(lines(editorStoreSource)).toBe(53);
     expect(lines(noteReadOnlySource)).toBe(91);

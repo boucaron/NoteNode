@@ -37,5 +37,12 @@ REM public.note and public.note_history, so it comes after createSchema.SQL, and
 REM after user.SQL. Read its own header before running it.
 psql -U postgres -h localhost -p 5432 -d notenode -f p5_19_restoreVersionWhoAndWhen.SQL
 
+REM P5.4 follow-up (2026-10-30, docs/P5-PLAN.md section 2 item 28, ruled "C"): public.notenode gains the two columns
+REM public.note already has (notenode.last_changed_by, notenode.last_changed_at) so "who last changed this row, and when"
+REM means the same thing on both tables of the tree - model/NoteNode.java maps both, and ddl-auto: validate refuses a
+REM boot over mapped columns the database does not have. It ALTERs public.notenode, so it comes after createSchema.SQL;
+REM it touches no note column, no note_restore row and no trigger. Read its own header before running it.
+psql -U postgres -h localhost -p 5432 -d notenode -f p5_20_everyWriteNamesItsCaller.SQL
+
 REM Finally connect with the correct user on the database
 psql -U notenode -h localhost -p 5432 -d notenode

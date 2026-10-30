@@ -5,6 +5,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
+import java.time.OffsetDateTime;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -37,7 +38,12 @@ public class NoteNodeService {
     }
 
     
-    public NoteNode insertNoteNode(NoteNode noteNode) {
+    public NoteNode insertNoteNode(NoteNode noteNode, String callerLogin) {
+        // P5.4 follow-up (2026-10-30, docs/P5-PLAN.md section 2 item 28, your answer "C" - both tables - and your
+        // answer 4 - every write case): the folder create names its caller too, refused 401 when the credentials name
+        // no user, before anything about the body is judged.
+        CallerLogin.requireName(callerLogin, "folder", "create");
+
         // The same rule the note write carries, spelled once per side. A body naming no identifier is an insert and the
         // write path supplies the identifier. A body naming an identifier this database already has is an update of that
         // row. A body naming an identifier the database does not have is neither, and asking first is what turns the
@@ -54,6 +60,9 @@ public class NoteNodeService {
         // the folder twin of `NoteService.createNote`, same ruling, same reason: a create has no earlier state of the
         // row to be out of date against, so a claim on a create is answered (0) rather than judged.
         noteNode.setRevision(0L);
+        // WHO WROTE THIS ROW, on the row itself, the folder twin of `NoteService.createNote`'s two stamps.
+        noteNode.setLastChangedBy(callerLogin);
+        noteNode.setLastChangedAt(OffsetDateTime.now());
 
         return noteNodeRepository.save(noteNode);
     }
@@ -95,7 +104,11 @@ public class NoteNodeService {
      * @return the updated NoteNode object if successful, or null if the note was not found or an error occurred
      */
     @Transactional
-    public NoteNode renameNodeTitle(UUID nodeId, String newTitle, Long claimedRevision) {
+    public NoteNode renameNodeTitle(UUID nodeId, String newTitle, Long claimedRevision, String callerLogin) {
+        // Named BEFORE the try for the same reason the counter is named there: this method answers everything it
+        // catches with `null`, and "your credentials name no user" is a refusal with its own sentence.
+        CallerLogin.requireName(callerLogin, "folder", "rename");
+
         // P5.7 (2026-10-30, docs/P5-PLAN.md section 6 row 5, your answer "Both" and "all of them"): the folder half of
         // the pair. A folder rename from a window holding an old view of the row is refused 409 instead of winning, and
         // a request naming no counter is refused 400 - both named BEFORE the try below, because this method answers
@@ -112,7 +125,8 @@ public class NoteNodeService {
             RevisionGuard.matches(expected, existingNode.get().getRevision(), "folder", "rename");
 
             // Update the note title
-            int updatedRows = noteNodeRepository.renameNodeTitle(nodeId, newTitle, expected, expected + 1);
+            int updatedRows = noteNodeRepository.renameNodeTitle(nodeId, newTitle, callerLogin, OffsetDateTime.now(),
+                    expected, expected + 1);
             if (updatedRows > 0) {
                 LOGGER.debug("Successfully renamed note title for ID {}: {}", nodeId, newTitle);
                 // Re-read, not the copy this transaction loaded before its own bulk statement: `clearAutomatically` on
@@ -174,7 +188,11 @@ public class NoteNodeService {
      *         of the three lying 404s named in logs/p5_f627_answer_ok_adopt_all_four_verbatim.txt item 3)
      */
     @Transactional
-    public boolean deleteNodeById(UUID nodeId, Long claimedRevision) {
+    public boolean deleteNodeById(UUID nodeId, Long claimedRevision, String callerLogin) {
+        // Named before the try, like the counter below it: marking a folder is a write on it, so it names its caller,
+        // and a refusal about a missing name must not be caught below and answered as "something went wrong".
+        CallerLogin.requireName(callerLogin, "folder", "delete");
+
         // P5.7: a folder delete is a write on the folder row, so it names the state it writes from. Named before the
         // try, because the catch underneath answers failures with `StorageFailureException` and a refusal is not a
         // failure - the same reason the last-root refusal underneath it is re-raised rather than converted.
@@ -198,7 +216,8 @@ public class NoteNodeService {
             // neither order does is mark a folder this application is not allowed to mark.
             RevisionGuard.matches(expected, marked.getRevision(), "folder", "delete");
 
-            int written = noteNodeRepository.markNodeInactive(nodeId, expected, expected + 1);
+            int written = noteNodeRepository.markNodeInactive(nodeId, callerLogin, OffsetDateTime.now(),
+                    expected, expected + 1);
             if (written == 0) {
                 throw RevisionGuard.wroteNothing("folder", "delete");
             }
@@ -256,7 +275,11 @@ public class NoteNodeService {
      * @throws StorageFailureException if the row was there and the storage could not write the mark back
      */
     @Transactional
-    public RestoreOutcome<NoteNode> restoreNodeById(UUID nodeId, Long claimedRevision) {
+    public RestoreOutcome<NoteNode> restoreNodeById(UUID nodeId, Long claimedRevision, String callerLogin) {
+        // The who first, as on every write of both tables now: an un-marking restore of a folder raises its counter, so
+        // it records who did it or it is refused.
+        CallerLogin.requireName(callerLogin, "folder", "restore");
+
         // P5.7: named before the try, for the same reason as the delete above.
         long expected = RevisionGuard.required(claimedRevision, "folder", "restore");
         try {
@@ -294,7 +317,8 @@ public class NoteNodeService {
                 }
             }
 
-            int written = noteNodeRepository.markNodeActive(nodeId, expected, expected + 1);
+            int written = noteNodeRepository.markNodeActive(nodeId, callerLogin, OffsetDateTime.now(),
+                    expected, expected + 1);
             if (written == 0) {
                 throw RevisionGuard.wroteNothing("folder", "restore");
             }

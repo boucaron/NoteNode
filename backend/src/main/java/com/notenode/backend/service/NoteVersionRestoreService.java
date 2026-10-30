@@ -117,12 +117,10 @@ public class NoteVersionRestoreService {
      */
     @Transactional
     public RestoreOutcome<Note> restoreVersion(UUID noteId, UUID savedVersionId, Long claimedRevision, String changedBy) {
-        if (changedBy == null || changedBy.isBlank()) {
-            LOGGER.warn("Refusing a version restore on note {}: the credentials this request arrived with name no "
-                    + "user, and a restore record with no name is not a record.", noteId);
-            throw new UnauthorizedException("A version restore records who made it: the credentials this request "
-                    + "arrived with name no user.");
-        }
+        // The one refusal half of this path, and it lives in `CallerLogin` now - the same sentence this class has
+        // answered since `P5.4` (subject "version", action "restore"), built in the same place every other write of
+        // both tables builds it (2026-10-30, docs/P5-PLAN.md section 2 item 28, your answer 4).
+        CallerLogin.requireName(changedBy, "version", "restore");
 
         long expected = RevisionGuard.required(claimedRevision, "note", "version restore");
 

@@ -45,6 +45,13 @@
   sentences and writes nothing: the one writer stays `src/features/trash/useTrashPanel.ts`, and the dialog opens when a
   sentence ARRIVES, which no line of this file causes.
 
+  **2026-10-30, item 28 (your word "1 both"): this file renders SEVEN dialogs, not six, and it reaches six owners -
+  four through `model`, one through `trashStore` and one through `propertiesStore`. The seventh tag is
+  `PropertiesDialog`, mounted here for the very reason the two refusal tags are mounted here (the paragraph inside the
+  template below names it), and it is the only one of the seven that takes NEITHER a prop NOR a `v-model`: its subject
+  is written by the two `Properties` menu thunks into `src/stores/propertiesStore.ts` and read there by the dialog
+  itself. The 15 `model.` reads below are unchanged by it, and so is every `const url = ...` sweep this file is in.
+
   `NetworkErrorDialog` stays silent here exactly as it was in the view - nothing in this
   file raises it, only the owners' `catch` blocks do, and since 2026-10-26 that includes the trash panel's restore and
   re-read failures, which land on this pair exactly as `../node/useNodeDialogs.ts` and `../note/useNoteDialogs.ts`
@@ -79,6 +86,20 @@
   <RestoreRefusalDialog :detail="noteRestoreRefusal" />
   <RestoreRefusalDialog :detail="folderRestoreRefusal" />
 
+  <!-- THE `Properties` DIALOG OF BOTH MENU GROUPS (2026-10-30, docs/P5-PLAN.md section 2 item 28, your word "1 both":
+       the folder list carries the who-and-when in its hover text AND in a `Properties` menu entry, and the `Note` group
+       gets the entry too). ONE tag, for the same measured reason the two refusal tags above have: this page renders BOTH
+       layout halves (`DesktopLayout.vue` `gt-sm` and `MobileLayout.vue` `lt-md`, both in the DOM, hidden from each other
+       by CSS only) and each half mounts its own tree panel and its own notes panel, while a Quasar dialog is teleported
+       out to a node beside `body` - so a dialog written inside a panel answers one menu click with two dialogs. This
+       component is rendered exactly once, counted by `BrowseDialogs.test.ts`.
+
+       NO prop and no `v-model` on this tag, which is the half that differs from the two refusal tags: the two menu
+       thunks in `src/features/browse/useBrowseComposition.ts` write the subject into
+       `src/stores/propertiesStore.ts`, and `src/components/PropertiesDialog.vue` reads it there - so this file neither
+       opens it nor carries a name for it, exactly as it opens nothing else. -->
+  <PropertiesDialog />
+
   <!-- ATTACHMENTS -->
   <AttachmentDialog
     v-model="model.attachmentDialogVisible"
@@ -107,10 +128,18 @@ import HistoryDialog from '../features/history/HistoryDialog.vue';
 import AboutDialog from './AboutDialog.vue';
 import NetworkErrorDialog from './NetworkErrorDialog.vue';
 import RestoreRefusalDialog from './RestoreRefusalDialog.vue';
+import PropertiesDialog from './PropertiesDialog.vue';
 
 export default defineComponent({
   name: 'BrowseOtherDialogs',
-  components: { AboutDialog, NetworkErrorDialog, HistoryDialog, AttachmentDialog, RestoreRefusalDialog },
+  components: {
+    AboutDialog,
+    NetworkErrorDialog,
+    HistoryDialog,
+    AttachmentDialog,
+    RestoreRefusalDialog,
+    PropertiesDialog,
+  },
   props: {
     /** D25/D26: ONE prop, typed to THIS surface (D-17) - 15 members for 15 reads, four owners behind them, none of
      *  them this file. */

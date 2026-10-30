@@ -43,3 +43,35 @@ export interface NoteNodeHistory {
   operation: string; // The database operation that wrote the row: INSERT, UPDATE or DELETE
   versionId?: string; // The row that replaced this one, empty on the newest row
 }
+
+/**
+ * THE THIRD SHAPE THIS FILE HOLDS, and the one this application had no way to ask for until 2026-10-30: one entry of
+ * `public.note_restore`, answered by `GET /notesVersionRestores/{noteId}` (backend
+ * `controller/NoteRestoreHistoryController`, opened on your word "4b", docs/P5-PLAN.md section 2 item 28).
+ *
+ * WHY IT IS A SHAPE OF ITS OWN AND NOT A FIELD ADDED TO `NoteHistory`. A saved version and the act of bringing one back
+ * are two different facts written by two different mechanisms: the saved copies are written by six postgres triggers,
+ * which never see an HTTP caller and therefore carry NO AUTHOR, while a restore event is written by the application
+ * itself out of the credentials of the request that did it (`backend/.../service/CallerLogin`). Your ruling 4 of
+ * 2026-10-30 - "the two facts stay visibly different" - is what this interface exists to keep visible: folding a restore
+ * into a history row would either invent an author for a trigger-written row or lose the one the record names.
+ *
+ * THE FIVE KEYS ARE THE FIVE COLUMNS OF THE TABLE, read out of `backend/.../model/NoteRestore.java` and the live
+ * statement in `backend/.../repository/NoteRestoreRepository.java`, not typed from memory. No `title` and no `content`:
+ * the text that was brought back is the saved version's own, and it is readable from `NoteHistory` by
+ * `noteHistoryId`. Nothing here is optional except where the backend really answers null - which, for these five, is
+ * nowhere: every column of `note_restore` is NOT NULL (`setup/sql/p5_19_restoreVersionWhoAndWhen.SQL`), and a restore
+ * whose credentials named no user is refused before the row exists.
+ *
+ * `restoredAt` is a `timestamptz`, so it arrives WITH AN OFFSET (`2026-10-30T13:11:25.00086Z` on the live answer of
+ * 2026-10-30), where the two history interfaces above answer naive local values with no offset. Which spelling arrived
+ * is a fact about the column, and `features/history/formatHistoryDate.ts` reads the clock correctly on both - a naive
+ * value as the wall clock it spells, an offset value as the local reading of that instant.
+ */
+export interface NoteRestoreEvent {
+  id: string; // The restore event's own identifier (`note_restore.id`)
+  noteId: string; // The note whose row was rewritten
+  noteHistoryId: string; // The saved state that was chosen (`note_history.id`) - the SOURCE of the text brought back
+  restoredBy: string; // Whose credentials made it happen: `preferred_username`, falling back to the token's `sub`
+  restoredAt: string; // The moment the old text was written back, as the database stored it (offset carried)
+}

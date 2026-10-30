@@ -181,8 +181,8 @@ const NOT_DECLARED = [
 
 const browseTemplate = templateBlock(browseSource);
 
-describe('useBrowseComposition.ts (P4.collapse-2h) - one function, 7 lines OVER its budget as measured, owning nothing of its own', () => {
-  it('the pair is measured both ways: this file 7 OVER the 250 aim and its pair 4 OVER too - MEASURED (257 / 254), both well inside 500)', () => {
+describe('useBrowseComposition.ts (P4.collapse-2h) - one function, 20 lines OVER its budget as measured, owning nothing of its own', () => {
+  it('the pair is measured both ways: this file 20 OVER the 250 aim and its pair 4 OVER too - MEASURED (270 / 254), both well inside 500)', () => {
     /* MEASURED TWICE ON 2026-10-27, nothing softened. In the morning run this file measured 257 and these two pins
        were re-pointed from 249/250 to 257/258, on your word about the budget itself ("250 lines is not an absolute
        limit") and on the three ways the plan had measured: (a) shed finished-work comment lines, (b) move a call out,
@@ -202,8 +202,8 @@ describe('useBrowseComposition.ts (P4.collapse-2h) - one function, 7 lines OVER 
        panel-`Restore` bindings out of it on 2026-10-28); the numbers P5.10 left are written with the pins below.
        `useBrowseDialogViews.test.ts` measures the same pair from its
        side; the 257/258 reading of the morning stays in the git-ignored logs, not in a pin. */
-    expect(lineCount(compositionSource)).toBe(257);
-    expect(compositionSource.split('\n').length).toBe(258); // the +1 `split` answers on a file ending in a newline
+    expect(lineCount(compositionSource)).toBe(270);
+    expect(compositionSource.split('\n').length).toBe(271); // the +1 `split` answers on a file ending in a newline
     /* P5.10 (2026-10-29), your word "Ok all" on the over-budget list of this piece: 249 -> 259 while the piece was
        written, 253 after `prettier --write` re-broke the long destructuring lines (six lines it saved, none of them
        meaning). The 9 lines the paging piece added are the wiring destructure's two new names, the dialog-half call's
@@ -216,10 +216,16 @@ describe('useBrowseComposition.ts (P4.collapse-2h) - one function, 7 lines OVER 
        nothing was shed here and nothing was split.
        YOUR RULING OF 2026-10-30 (docs/P5-PLAN.md section 3) sets the budget itself: AIM under 250 lines, ALLOWED up to
        500, and a file that reaches 500 is REDESIGNED rather than let keep growing. Measured against the allowance this
-       file has 243 lines of room left and its dialog half 246 - nobody near the redesign line, so no split is owed
+       file has 230 lines of room left and its dialog half 246 - nobody near the redesign line, so no split is owed
        here and nothing was shaved to look tidy.
-       Every pair below is re-taken off this tree, none carried over: 257 here, 254 for the dialog half, 92 for the row
-       half, 142 for the chrome half, 185 for the view. */
+       EVERY PAIR BELOW IS RE-TAKEN OFF THIS TREE, none carried over: 270 here, 254 for the dialog half, 92 for the row
+       half, 142 for the chrome half, 185 for the view.
+       RE-POINTED 2026-10-30 A SECOND TIME IN THE SAME DAY (docs/P5-PLAN.md section 2 item 28, "EVERY WRITE NAMES ITS
+       CALLER"): 257 -> 270, +13 lines, and the 13 are counted one by one against `git diff HEAD --numstat` for this file
+       (13 insertions, 0 deletions, measured): ONE import line (`usePropertiesStore`), the store call and the five-line
+       block naming why the store is reached here rather than threaded through a model (6), the two new menu thunks
+       (`nodeProperties`, `noteProperties`) and the five-line block naming which row each one reads (7). Nothing else
+       moved. The pair file did not move at all: 254 -> 254. */
     // its pair file, pinned from here too so the batch's budget claim is measured in both directions.
     // RE-POINTED 2026-10-30 (P5.11, docs/P5-PLAN.md section 6 row 7): 244 -> 254, and it crossed the cap on the way -
     // the claim of this line is now the same claim the line above carries, MEASURED AND NAMED rather than met. What the
@@ -229,8 +235,10 @@ describe('useBrowseComposition.ts (P4.collapse-2h) - one function, 7 lines OVER 
     expect(lineCount(dialogViewsSource)).toBe(254);
     expect(lineCount(dialogViewsSource) - 250).toBe(4);
     // the redesign line the ruling of 2026-10-30 names, measured for both halves of the pair off this tree
-    expect(500 - lineCount(compositionSource)).toBe(243);
+    expect(500 - lineCount(compositionSource)).toBe(230);
     expect(500 - lineCount(dialogViewsSource)).toBe(246);
+    // and the overshoot itself, as the ruling measures it: 20 OVER the aim here, 4 OVER in the pair
+    expect(lineCount(compositionSource) - 250).toBe(20);
     // the file the row half moved into is inside the same budget, measured rather than assumed
     expect(lineCount(rowWiringSource)).toBeLessThanOrEqual(250);
     expect(250 - lineCount(rowWiringSource)).toBe(158);
@@ -454,18 +462,19 @@ describe('the openers stay with the caller - one destructure line and one menu t
     expect(count(browseSource, '\n  handleNoteRestore,'), 'view destructure line, gone').toBe(0);
   });
 
-  it('the menu block is 23 entries, one line each - the P4.1 idiom as the only indirection here', () => {
+  it('the menu block is 25 entries, one line each - the P4.1 idiom as the only indirection here', () => {
     /* RE-POINTED 2026-10-26 A SECOND TIME, not softened: 20 caller thunks became 21 with the `Note` group's `History`
-       entry and 23 with the two `Trash` entries (one per group, ruling (f) of docs/P5-PLAN.md item 21). The menu model
-       itself is 24 entries - the 24th, `Session` / `Log out`, is not a caller thunk and
-       `src/features/ui/useMenu.test.ts` pins it. `src/features/ui/useMenu.ts` holds the caller's contract at 23
-       members, and the array now lives in TWO files - `./menuGroups.ts` (the `Node` and `Note` groups, the two that
-       grew) and `./menuGroupsScreenAndSession.ts` (the four that did not), which is the split D20 asked for when 241
-       lines with 9 to spare met two entries that needed more than 9 - and `useMenu.test.ts` counts all 24 entry by
-       entry across both. */
+       entry and 23 with the two `Trash` entries (one per group, ruling (f) of docs/P5-PLAN.md item 21). RE-POINTED A
+       THIRD TIME 2026-10-30 (docs/P5-PLAN.md section 2 item 28, your word "1 both"): 23 -> 25, the two `Properties`
+       thunks this piece added. The menu MODEL itself is 26 entries - the 26th, `Session` / `Log out`, is not a caller
+       thunk and `src/features/ui/useMenu.test.ts` pins it. `src/features/ui/useMenu.ts` holds the caller's contract at
+       25 members, and the array now lives in TWO files - `./menuGroups.ts` (the `Node` and `Note` groups, the two that
+       grew, to 256 lines: that file's own measurement is pinned in `useMenu.test.ts`) and `./menuGroupsScreenAndSession.ts`
+       (the four that did not), which is the split D20 asked for when 241 lines with 9 to spare met two entries that
+       needed more than 9 - and `useMenu.test.ts` counts all 26 entry by entry across both. */
     const menu = block(compositionSource, 'useMenu({', '});', 'menu call');
-    expect([...menu.matchAll(/^ {4}(\w+): \(\) => /gm)]).toHaveLength(23);
-    expect(callArgs(compositionSource, 'useMenu')).toHaveLength(23);
+    expect([...menu.matchAll(/^ {4}(\w+): \(\) => /gm)]).toHaveLength(25);
+    expect(callArgs(compositionSource, 'useMenu')).toHaveLength(25);
   });
 
   it('the three names the dialog half hands back for the caller are held at their measured counts', () => {
@@ -552,13 +561,14 @@ describe('the calls this file makes - each exactly once, none left in the view',
     expect(count(chromeWiringSource, 'storeToRefs(')).toBe(0); // the refs arrive as deps, exactly as they arrived here
   });
 
-  it('the multi-line calls carry the MEASURED dep counts (1 / 5 / 23 / 12 / 7 / 17 / 4)', () => {
+  it('the multi-line calls carry the MEASURED dep counts (1 / 5 / 25 / 12 / 7 / 17 / 4)', () => {
     const deps: [string, number][] = [
       ['useLayoutPanels', 1],
       ['useMarkdownEditor', 5],
       // RE-POINTED 2026-10-26 twice: 20 thunks became 21 with the `Note` group's `History` entry and 23 with the two
-      // `Trash` entries.
-      ['useMenu', 23],
+      // `Trash` entries. RE-POINTED A THIRD TIME 2026-10-30 (docs/P5-PLAN.md section 2 item 28, your word "1 both"):
+      // 23 -> 25, the `nodeProperties` and `noteProperties` thunks of the two new `Properties` menu entries.
+      ['useMenu', 25],
       // RE-POINTED 2026-10-26: the chrome wiring call is the composition's one door to search and the facade.
       ['useBrowseChromeWiring', 12],
       ['useBrowseTreeWiring', 7],

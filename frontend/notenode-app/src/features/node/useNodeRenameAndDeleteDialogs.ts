@@ -1,7 +1,7 @@
 import { ref } from 'vue';
 
 import { NodeService } from '../../api/endpoints/nodeService';
-import { carriedRevision, refusalSentence } from '../../api/revisionAdoption';
+import { adoptStamp, carriedRevision, refusalSentence } from '../../api/revisionAdoption';
 import { isLastRootNode } from '../tree/rootRules';
 import { useTrashStore } from '../../stores/trashStore';
 import { useTreeStore } from '../../stores/treeStore';
@@ -146,6 +146,11 @@ export function useNodeRenameAndDeleteDialogs(deps: NodeRenameAndDeleteDeps) {
       // share, `src/models/TreeNode.ts`). A tree row left holding the counter this request named would be refused by
       // its own next rename, delete or restore.
       node.data.revision = carriedRevision(answered, node.data.revision);
+      // Item 28 (2026-10-30, your word "3 (a)"): the folder twin of the note rename's rule. `data` is the very `NoteNode`
+      // the tree and the index share (`src/models/TreeNode.ts`), so writing the answer's stamp onto it is what makes the
+      // row that was just renamed say who renamed it - in its hover text and in the `Properties` dialog - instead of
+      // going on showing the stamp the tree read when it was loaded, or "nobody, never" on a folder renamed a second ago.
+      adoptStamp(node.data, answered);
     } catch (error) {
       console.error('Rename error:', error);
 

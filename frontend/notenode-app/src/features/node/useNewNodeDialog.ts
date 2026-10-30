@@ -1,7 +1,7 @@
 import { ref } from 'vue';
 
 import { NodeService } from '../../api/endpoints/nodeService';
-import { carriedRevision, refusalSentence } from '../../api/revisionAdoption';
+import { adoptStamp, carriedRevision, refusalSentence } from '../../api/revisionAdoption';
 import type { NoteNode } from '../../models/NoteNode';
 import { useTreeStore } from '../../stores/treeStore';
 
@@ -96,6 +96,11 @@ export function useNewNodeDialog(deps: NewNodeDialogDeps) {
       // P5.7: the counter is adopted from the ANSWER, the folder twin of the note create's rule - the row the tree now
       // holds is the row the next rename, delete or restore has to name.
       node.revision = carriedRevision(created, node.revision);
+      // Item 28 (2026-10-30, your word "3 (a)"): and the same answer's WHO and WHEN. The folder table carries the two
+      // columns since `setup/sql/p5_20_everyWriteNamesItsCaller.SQL`, this answer names them, and the tree row is the
+      // object the hover text and the `Properties` dialog read - so a folder this dialog just created has to arrive
+      // carrying the stamp the server wrote for it instead of answering "nobody, never".
+      adoptStamp(node, created);
 
       treeStore.insertNode(node, parent);
     } catch (error) {

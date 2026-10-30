@@ -19,6 +19,7 @@ import com.notenode.backend.dto.RevisionRequest;
 import com.notenode.backend.exception.ParentFolderMissingException;
 import com.notenode.backend.exception.TreeHasNoRootException;
 import com.notenode.backend.model.Note;
+import com.notenode.backend.service.CallerLogin;
 import com.notenode.backend.service.NoteService;
 import com.notenode.backend.service.RestoreOutcome;
 import com.notenode.backend.web.Paging;
@@ -27,6 +28,7 @@ import jakarta.validation.Valid;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.security.core.Authentication;
 
 @RestController
 public class NoteController {
@@ -157,10 +159,14 @@ public class NoteController {
      *         moved path").**
      */
     @PostMapping("/notes")
-    public ResponseEntity<?> createNote(@Valid @RequestBody NoteWriteRequest body) {
+    public ResponseEntity<?> createNote(@Valid @RequestBody NoteWriteRequest body, Authentication authentication) {
         LOGGER.info("Creating a new note with title: {}", body.getTitle());
         try {
-            return ResponseEntity.ok(noteService.createNote(toNoteEntity(body)));
+            // WHO MADE IT, read here and handed down (2026-10-30, docs/P5-PLAN.md section 2 item 28, your answer 2 -
+            // the login name - and your answer 4 - every write case): the name comes out of the credentials this
+            // request arrived with (`CallerLogin`, the one place it is read) and never out of the body, so a caller
+            // cannot stamp its own choice of who it was. The service refuses with 401 when the name is absent.
+            return ResponseEntity.ok(noteService.createNote(toNoteEntity(body), CallerLogin.loginOf(authentication)));
         } catch (TreeHasNoRootException e) {
             // P5.14 commit 2: the tree has no active root to file a parentless note on, so the note is refused with
             // 409 rather than written with parent NULL. The request body itself is still valid: a body with no parent
@@ -205,12 +211,13 @@ public class NoteController {
      * rule, kept rather than softened. See `NoteService#updateNote`, which carries it.
      */
     @PatchMapping("/notes/{noteId}")
-    public ResponseEntity<?> updateNote(@PathVariable String noteId, @Valid @RequestBody NoteWriteRequest body) {
+    public ResponseEntity<?> updateNote(@PathVariable String noteId, @Valid @RequestBody NoteWriteRequest body,
+            Authentication authentication) {
         LOGGER.debug("Editing note with ID: {} to content of {} characters", noteId,
                 body.getContent() == null ? 0 : body.getContent().length());
         try {
             UUID noteUUID = UUID.fromString(noteId);
-            Note edited = noteService.updateNote(noteUUID, toNoteEntity(body));
+            Note edited = noteService.updateNote(noteUUID, toNoteEntity(body), CallerLogin.loginOf(authentication));
 
             if (edited == null) {
                 throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Note with ID " + noteId + " not found.");
@@ -259,11 +266,13 @@ public class NoteController {
      * move and no sentence on it changes.
      */
     @PatchMapping("/notes/{noteId}/rename")
-    public ResponseEntity<?> renameNoteTitle(@PathVariable String noteId, @Valid @RequestBody RenameRequest body) {
+    public ResponseEntity<?> renameNoteTitle(@PathVariable String noteId, @Valid @RequestBody RenameRequest body,
+            Authentication authentication) {
         LOGGER.debug("Renaming note with ID: {} to new title: {}", noteId, body.getNewTitle());
         try {
             UUID noteUUID = UUID.fromString(noteId);
-            Note updatedNote = noteService.renameNoteTitle(noteUUID, body.getNewTitle(), body.getRevision());
+            Note updatedNote = noteService.renameNoteTitle(noteUUID, body.getNewTitle(), body.getRevision(),
+                    CallerLogin.loginOf(authentication));
 
             if (updatedNote == null) {
                 // C2: thrown, not returned. The sentence is the one this path has always written, verbatim, now in
@@ -300,7 +309,8 @@ public class NoteController {
      */
     @DeleteMapping("/notes/{noteId}")
     public ResponseEntity<?> deleteNoteById(@PathVariable String noteId,
-            @RequestBody(required = false) RevisionRequest body) {
+            @RequestBody(required = false) RevisionRequest body,
+            Authentication authentication) {
         LOGGER.info("Request received to delete note with ID: {}", noteId);
         try {
             UUID noteUUID = UUID.fromString(noteId);
@@ -308,7 +318,8 @@ public class NoteController {
             // to name travels in the body this address used not to have. `required = false` is not slack: a caller that
             // sends no body at all lands on this application's own sentence about the counter it did not name, rather
             // than on a framework complaint about a body it never asked for.
-            boolean isDeleted = noteService.deleteNoteById(noteUUID, body == null ? null : body.getRevision());
+            boolean isDeleted = noteService.deleteNoteById(noteUUID, body == null ? null : body.getRevision(),
+                    CallerLogin.loginOf(authentication));
 
             if (isDeleted) {
                 return ResponseEntity.ok("Note with ID " + noteId + " deleted successfully.");
@@ -348,14 +359,16 @@ public class NoteController {
      */
     @PatchMapping("/notes/{noteId}/restore")
     public ResponseEntity<?> restoreNoteById(@PathVariable String noteId,
-            @RequestBody(required = false) RevisionRequest body) {
+            @RequestBody(required = false) RevisionRequest body,
+            Authentication authentication) {
         LOGGER.info("Request received to restore note with ID: {}", noteId);
         try {
             UUID noteUUID = UUID.fromString(noteId);
             // P5.7 (2026-10-30): the restore names the state it writes from, for the same reason the delete above does,
             // and with the same optional body. A restore that writes nothing - the row already active, answered 204 -
             // still had to name a counter to get to that answer, and a row that moved since the caller read it is refused.
-            RestoreOutcome<Note> outcome = noteService.restoreNoteById(noteUUID, body == null ? null : body.getRevision());
+            RestoreOutcome<Note> outcome = noteService.restoreNoteById(noteUUID,
+                    body == null ? null : body.getRevision(), CallerLogin.loginOf(authentication));
             if (outcome == null) {
                 throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Note with ID " + noteId + " not found.");
             }
@@ -383,14 +396,16 @@ public class NoteController {
      public ResponseEntity<?> moveNote( 
         @PathVariable("noteId") UUID noteId,
         @PathVariable("newParentUUID") UUID newParentUUID,
-        @RequestBody(required = false) RevisionRequest body) {
+        @RequestBody(required = false) RevisionRequest body,
+        Authentication authentication) {
         LOGGER.debug("Move note with ID: {} to new parent: {}", noteId, newParentUUID);
         try {
 
             // P5.7 (2026-10-30): the move is a write on the NOTE row, so the note row's counter guards it. The folder it
             // moves into is not written by this path and is not claimed here; the folder MOVE this application does not
             // have is docs/P5-PLAN.md item 26, owed and unopened.
-            Note movedNote = noteService.moveNote(noteId, newParentUUID, body == null ? null : body.getRevision());
+            Note movedNote = noteService.moveNote(noteId, newParentUUID,
+                    body == null ? null : body.getRevision(), CallerLogin.loginOf(authentication));
             if (movedNote == null) {
                 // C2: thrown with this path's OWN sentence, unchanged - it names BOTH ids, which is the honest thing
                 // this particular 404 does and the reason the sentence is not simplified on the way through.

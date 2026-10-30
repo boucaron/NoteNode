@@ -1,7 +1,7 @@
 import { ref, type Ref } from 'vue';
 
 import { NoteService } from '../../api/endpoints/noteService';
-import { carriedRevision, refusalSentence } from '../../api/revisionAdoption';
+import { adoptStamp, carriedRevision, refusalSentence } from '../../api/revisionAdoption';
 import type { Note } from '../../models/Note';
 import type { NoteHistory } from '../../models/NodeHistory';
 
@@ -44,9 +44,14 @@ import type { NoteHistory } from '../../models/NodeHistory';
  * the counter the row now carries, `lastChangedBy` and `lastChangedAt`. Adopting a number the answer itself carries is
  * what the six other write sites of this app already do (`../../api/revisionAdoption.ts`, and the `carriedRevision` call
  * below is that one rule, not a copy of it); inventing a re-read here would be two requests to discover a number this
- * response already names. WHAT IS PATCHED onto the row the table is showing is three keys - title, text, counter - and
- * what is not, is named: `lastChangedBy` / `lastChangedAt` travel in the answer and no screen of this feature prints
- * them today, so they are left out of the patch rather than carried into a model nothing reads.
+ * response already names. WHAT IS PATCHED onto the row the table is showing used to be three keys - title, text, counter
+ * - and the fourth and fifth were named as left out: `lastChangedBy` / `lastChangedAt` travelled in the answer and no
+ * screen of this feature printed them. THAT SENTENCE IS NO LONGER TRUE (item 28, 2026-10-30, your word "3 (a)"): every
+ * write of both tables stamps those two keys, this file adopts them through `adoptStamp` below, and the History window
+ * prints a stamp. What is still NOT patched here is the restore RECORD itself - who brought an old version back is kept
+ * in `note_restore`, is answered by `GET /notesVersionRestores/{noteId}` and is read beside this file by
+ * `./useRestoreRecord.ts`, because the note row's own stamp is overwritten by the next ordinary save and cannot be made
+ * to carry two facts at once (your ruling 4: the two stay visibly different).
  *
  * WHAT A REFUSAL SAYS, and whose words they are: the backend's, read out of `detail` by
  * `../../api/revisionAdoption.ts` BEFORE this file's own fallback - the idiom the six other failure halves of this app
@@ -73,6 +78,15 @@ export interface VersionRestoreDeps {
   /** Ask the panel to read ITS saved versions again, on the page it is already showing. Owned by the panel, which is the
    *  only place that knows which page is on screen. */
   reloadHistory: () => void;
+  /**
+   * Ask for the RESTORE RECORD again, added 2026-10-30 with `./useRestoreRecord.ts` (your word "4b"). Optional, and the
+   * reason it is optional is the difference between the two reads this dialog now makes: the saved-version list is what
+   * this file has always made stale by writing, and it is re-asked through `reloadHistory`; the record of who brought a
+   * version back is a second read with its own address, and a caller that does not have one (`useVersionRestore.test.ts`
+   * drives this file on its own) still drives it exactly as before. A write that succeeded and did not re-ask the record
+   * would leave the History window naming the PREVIOUS restore as the last one.
+   */
+  refreshRestoreRecord?: () => void;
 }
 
 export interface VersionRestore {
@@ -85,7 +99,7 @@ export interface VersionRestore {
 }
 
 export function useVersionRestore(deps: VersionRestoreDeps): VersionRestore {
-  const { selectedNote, showNetworkError, reloadHistory } = deps;
+  const { selectedNote, showNetworkError, reloadHistory, refreshRestoreRecord } = deps;
 
   const restoringSavedVersion = ref(false);
 
@@ -175,10 +189,19 @@ export function useVersionRestore(deps: VersionRestoreDeps): VersionRestore {
       note.title = restored.title;
       note.content = restored.content;
       note.revision = carriedRevision(restored, claimed);
+      // Item 28 (2026-10-30, your word "3 (a)") plus the ruling that the two facts stay DIFFERENT: the note row now says
+      // who wrote it last (`adoptStamp`, from this very answer), and who brought an old saved version back is a separate
+      // record, read beside this file by `./useRestoreRecord.ts` off `GET /notesVersionRestores/{noteId}`. Patching the
+      // stamp here is what stops the row on screen going on claiming the author of some earlier write.
+      adoptStamp(note, restored);
 
       // The saved-version list is out of date the moment a restore writes: the restored text is the newest row now,
       // written by the after_note_update trigger. The page on screen is asked for again, not page 0.
       reloadHistory();
+      // Item 28 (2026-10-30, your word "4b"): the record of who brought a version back has a new newest entry the
+      // moment this write lands, and the History window reads that record from its own address. Re-asked, not appended
+      // by hand - the event's identifier and its moment are the server's to choose.
+      refreshRestoreRecord?.();
     } catch (error) {
       console.error('Error restoring a saved version:', error);
 

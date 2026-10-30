@@ -5,7 +5,7 @@ import Vditor from 'vditor';
 import 'vditor/dist/index.css';
 
 import { NoteService } from '../../api/endpoints/noteService';
-import { carriedRevision, refusalSentence } from '../../api/revisionAdoption';
+import { carriedRevision, carriedStamp, refusalSentence } from '../../api/revisionAdoption';
 import { useEditorStore } from '../../stores/editorStore';
 import { useNotesStore } from '../../stores/notesStore';
 import type { Note } from '../../models/Note';
@@ -263,7 +263,17 @@ export function useMarkdownEditor(deps: MarkdownEditorDeps) {
           // holds, in both places it holds a row - the table row `patchRow` patches in place and the editor's own
           // `currentNote`, which is what the next save reads. Without this, the save that just succeeded would make
           // the next save of the same note refuse itself.
-          const written: Note = { ...payload, revision: carriedRevision(response, payload.revision) };
+          const written: Note = {
+            ...payload,
+            revision: carriedRevision(response, payload.revision),
+            // Item 28 (2026-10-30, your word "3 (a)"): the save is a write of the row, and every write of this table now
+            // stamps who wrote it and when - so the row this client keeps after a save carries the stamp the ANSWER
+            // carries instead of the one it read when the list was loaded. The held value is the row the TABLE is showing
+            // (`findRow`), not the payload: a payload is the body this client sent, and a body carries no name - the
+            // server reads the who out of the credentials. Without this line the last-changed text goes stale on the
+            // very action that just happened.
+            ...carriedStamp(response, notesStore.findRow(payload.id) ?? payload),
+          };
 
           if (!notesStore.patchRow(written.id, written)) {
             console.error('After save - cannot find the row in the list to update...');

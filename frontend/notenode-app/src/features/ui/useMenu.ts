@@ -57,6 +57,11 @@ export interface MenuHandlers {
    *  `src/features/trash/useTrashPanel.ts` (`handleNodeRestore` answers nothing when the tree has nothing picked or the
    *  picked folder is not a marked one) exactly as `nodeHistory` above is guarded by `useHistory.ts`. */
   nodeRestore: () => void;
+  /** 2026-10-30, item 28 (your word "1 both"): the `Node` group's `Properties` entry, the folder row's who-and-when in one
+   *  dialog. Its subject is the tree's own selection and the guard is in the store it writes
+   *  (`src/stores/propertiesStore.ts`'s `openFolderProperties` answers a row with no identifier by writing nothing, which
+   *  is the same nothing `useHistory.ts`'s `showFolderHistory` answers for a tree with nothing picked). */
+  nodeProperties: () => void;
   // Note
   newNote: () => void;
   renameNote: () => void;
@@ -71,6 +76,9 @@ export interface MenuHandlers {
    *  `src/features/browse/useBrowseRowWiring.ts` hands it from). Guarded the same way: no picked row, or a picked row
    *  that is not a row the delete marked, answers nothing at all. */
   noteRestore: () => void;
+  /** 2026-10-30, item 28 (your word "1 both"): the `Note` group's twin of the folder entry, the same dialog and the same
+   *  store, over the picked note row or - when the table has no picked row - the note the editor is showing. */
+  noteProperties: () => void;
   // Edit (stubs that only log to the console today - unchanged by P4)
   cutNote: () => void;
   copyNote: () => void;
@@ -84,7 +92,7 @@ export interface MenuHandlers {
   // Help
   openHelp: () => void;
   showAbout: () => void;
-  // 23 members, and 23 caller thunks - the 24th menu entry (`Session` / `Log out`) is NOT listed here on purpose: its
+  // 25 members, and 25 caller thunks - the 26th menu entry (`Session` / `Log out`) is NOT listed here on purpose: its
   // command reaches `src/stores/session.ts` from inside this composable, for the two measured reasons above.
   // `MenuHandlers` stays exactly what its name says: the handlers the caller owns.
 }

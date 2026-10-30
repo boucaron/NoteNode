@@ -45,8 +45,11 @@ ZERO_UUID="00000000-0000-0000-0000-000000000000"
 # addresses exist and are behind the same filter as their active twins.
 # GET /notes/sorted LEFT THIS LIST on 2026-10-29 at P5.6 (docs/P5-PLAN.md item 24, your word "drop"): no reader in the
 # browser asks it, so an inventory that keeps it proves nothing about what the application does and its anonymous
-# answer was one line of noise. The inventory below counts what is mapped today: 22 handlers - the 22 REPO_ANALYSIS.md
-# section 3 counted, less GET /notes/sorted, plus the new PATCH /notes/{noteId}.
+# answer was one line of noise. The inventory `--list` prints was re-typed on 2026-10-30 to the 26 handlers the source
+# actually maps (counted with grep over the controller package, written out in that list); the 22 it used to claim came
+# from REPO_ANALYSIS.md section 3 and counted four demo routes that P3 removed. What THIS probe list holds is not that
+# inventory: it is the read-only half of it, the nine GETs the application itself asks for or refuses, plus the route
+# that does not exist.
 ENTRIES=(
   "GET|/check-auth|302 or 401"
   "GET|/notenodes/active|302 or 401"
@@ -55,6 +58,7 @@ ENTRIES=(
   "GET|/notes/search?query=smoke|302 or 401"
   "GET|/notes/parent/$ZERO_UUID|302 or 401"
   "GET|/notesHistory/$ZERO_UUID|302 or 401"
+  "GET|/notesVersionRestores/$ZERO_UUID|302 or 401"
   "GET|/attachments/list|302 or 401"
   "GET|/attachments/download/$ZERO_UUID|302 or 401"
   "GET|/minio/exists/smoke.txt|302 or 401 (demo endpoint, removed in P3)"
@@ -64,30 +68,39 @@ ENTRIES=(
 
 list_inventory() {
   cat <<'EOF'
-NoteNode backend endpoint inventory (22 mapped handlers, from REPO_ANALYSIS.md §3)
+NoteNode backend endpoint inventory (26 mapped handlers, counted from the source on 2026-10-30:
+`grep -cE "@(Get|Post|Put|Patch|Delete)Mapping" backend/src/main/java/com/notenode/backend/controller/*.java`,
+summed - 26, and no demo endpoint among them: /minio/upload, /minio/download, /minio/exists and /log were removed
+in P3 and are NOT mapped today, which is what this list used to claim. The four demo lines that used to be printed
+below were the reason the old count of 22 could not be reconciled with the code. Re-typed as part of the piece that
+added GET /notesVersionRestores/{noteId} (docs/P5-PLAN.md section 2 item 28, your word "4b").
 
   GET    /check-auth                              auth probe + OAuth2 login bootstrap
+  GET    /auth/user                               the signed-in identity the app prints in the Session menu
   GET    /notenodes/active                        active node tree (recursive CTE)
+  GET    /notenodes/inactive                      soft-deleted folders (the trash read)
   POST   /notenodes                               create node
   PATCH  /notenodes/{id}/rename                   rename node
-  DELETE /notenodes/{id}                          delete node  (hard delete + cascade!)
+  DELETE /notenodes/{id}                          delete node (MARKS it inactive - not a hard delete)
+  PATCH  /notenodes/{id}/restore                  bring the folder back (un-marking)
+  GET    /notenodesHistory/{nodeId}               the folder's saved versions
   GET    /notes/parent/{parentNoteNodeId}         notes of one node
-  POST   /notes                                   create note (refused 409 if the body names a note that exists)
+  GET    /notes/inactive                          soft-deleted notes (the trash read)
+  POST   /notes                                   create note only (refused 409 if the body names a note that exists)
   PATCH  /notes/{noteId}                          edit note
   PATCH  /notes/{noteId}/rename                   rename note
   PATCH  /notes/{noteId}/move/{newParentUUID}     reparent note
-  DELETE /notes/{noteId}                          delete note (hard delete)
+  DELETE /notes/{noteId}                          delete note (MARKS it inactive - not a hard delete)
+  PATCH  /notes/{noteId}/restore                  bring the note back (un-marking)
+  PATCH  /notes/{noteId}/restoreVersion/{savedId} bring a saved version of the note back (row 8)
   GET    /notes/search?query=                     PostgreSQL full-text search
-  GET    /notesHistory/{noteId}                   note version list
+  GET    /notesHistory/{noteId}                   the note's saved versions (no author: trigger-written)
+  GET    /notesVersionRestores/{noteId}           the note's version-restore EVENTS (who, when, which saved state)
   POST   /attachments/upload                      upload -> SHA-256 -> MinIO + metadata
   GET    /attachments/download/{sha256}           stream attachment
-  GET    /attachments/list                        active attachments
+  GET    /attachments/list                        active attachments (optional noteId filter since row 7)
   DELETE /attachments/softdelete/{sha256}         mark deleted
   PATCH  /attachments/restore/{sha256}            restore
-  POST   /minio/upload                            raw MinIO upload  (demo)
-  GET    /minio/download/{fileName}               raw MinIO download (demo)
-  GET    /minio/exists/{fileName}                 existence probe   (demo)
-  GET    /log                                     log-level demo    (demo)
 
 Write probes are intentionally NOT part of this script: they mutate data.
 A write round-trip probe (create/save/delete) is planned for P1 as scripts/smoke-write.sh.

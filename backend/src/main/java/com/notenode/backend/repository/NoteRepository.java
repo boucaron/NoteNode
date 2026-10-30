@@ -96,9 +96,23 @@ public interface NoteRepository extends JpaRepository<Note, UUID> {
     Page<Note> findTrashNotes(Pageable pageable);
 
 
+    /**
+     * EVERY GUARDED WRITE OF BOTH TABLES NAMES ITS CALLER NOW (2026-10-30, docs/P5-PLAN.md section 2 item 28, your
+     * answer "C" - BOTH TABLES in one pass, and your answer 4 - EVERY WRITE CASE). The two columns
+     * `p5_19_restoreVersionWhoAndWhen.SQL` gave to `note` are given to `notenode` by
+     * `p5_20_everyWriteNamesItsCaller.SQL`, and every guarded statement here (the rename, the whole-row edit, the
+     * version restore, the marking delete, the un-marking restore, the parent move) writes them beside the values it
+     * already wrote. WHY BOTH TABLES: a folder is renamed, moved, marked inactive and brought back by the same family
+     * of writes a note is, and the same words meaning two things in one schema is the mistake this schema has already
+     * been caught making (`revision` on a row beside `version_id` in the history chain). `create_date` stays out of
+     * every one of these lists, for the reason `editNoteRow` carries.
+     */
     @Modifying   
-    @Query("UPDATE Note n SET n.title = :newTitle, n.revision = :next WHERE n.id = :noteId AND n.revision = :expected")
-    int renameNoteTitle(UUID noteId, String newTitle, long expected, long next);
+    @Query("UPDATE Note n SET n.title = :newTitle, n.lastChangedBy = :changedBy, n.lastChangedAt = :changedAt, "
+            + "n.revision = :next WHERE n.id = :noteId AND n.revision = :expected")
+    int renameNoteTitle(@Param("noteId") UUID noteId, @Param("newTitle") String newTitle,
+            @Param("changedBy") String changedBy, @Param("changedAt") OffsetDateTime changedAt,
+            @Param("expected") long expected, @Param("next") long next);
 
     /**
      * P5.7 (2026-10-30, docs/P5-PLAN.md section 6 row 5, your answer "all of them"): the whole-row EDIT, the write the
@@ -130,12 +144,15 @@ public interface NoteRepository extends JpaRepository<Note, UUID> {
      */
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("UPDATE Note n SET n.title = :title, n.content = :content, n.parentNotenodeId = :parentNotenodeId, "
-            + "n.active = :active, n.revision = :next WHERE n.id = :noteId AND n.revision = :expected")
+            + "n.active = :active, n.lastChangedBy = :changedBy, n.lastChangedAt = :changedAt, "
+            + "n.revision = :next WHERE n.id = :noteId AND n.revision = :expected")
     int editNoteRow(@Param("noteId") UUID noteId,
             @Param("title") String title,
             @Param("content") String content,
             @Param("parentNotenodeId") UUID parentNotenodeId,
             @Param("active") Boolean active,
+            @Param("changedBy") String changedBy,
+            @Param("changedAt") OffsetDateTime changedAt,
             @Param("expected") long expected,
             @Param("next") long next);
 
@@ -174,10 +191,20 @@ public interface NoteRepository extends JpaRepository<Note, UUID> {
 
     /** P5.7: the mark-inactive write of a delete (docs/P5-PLAN.md section 6 row 5) - the one flag, the counter, one
      *  statement, and the expected number in the WHERE. Guarded so a delete from a window looking at an old view of the
-     *  row refuses instead of marking a row someone else has since changed. */
+     *  row refuses instead of marking a row someone else has since changed.
+     *
+     *  THE WHO ARRIVES HERE TOO (2026-10-30, docs/P5-PLAN.md section 2 item 28, your answer "C" and your answer 4
+     *  "every write case"): marking a row inactive IS a write on that row - it raises the counter - so it names its
+     *  caller and its moment beside the flag. A delete nobody is named for is refused before this statement is reached
+     *  (`service/CallerLogin`), not written with an empty name. */
     @Modifying(flushAutomatically = true, clearAutomatically = true)
-    @Query("UPDATE Note n SET n.active = FALSE, n.revision = :next WHERE n.id = :noteId AND n.revision = :expected")
-    int markNoteInactive(@Param("noteId") UUID noteId, @Param("expected") long expected, @Param("next") long next);
+    @Query("UPDATE Note n SET n.active = FALSE, n.lastChangedBy = :changedBy, n.lastChangedAt = :changedAt, "
+            + "n.revision = :next WHERE n.id = :noteId AND n.revision = :expected")
+    int markNoteInactive(@Param("noteId") UUID noteId,
+            @Param("changedBy") String changedBy,
+            @Param("changedAt") OffsetDateTime changedAt,
+            @Param("expected") long expected,
+            @Param("next") long next);
 
     /** P5.7: the write a restore makes, guarded like its neighbours, and it carries the PARENT as well as the flag -
      *  which is what the old `save(...)` did in one flush. A marked note that carries no folder at all is filed on the
@@ -186,10 +213,13 @@ public interface NoteRepository extends JpaRepository<Note, UUID> {
      *  application has judged marked - a row already active is answered 204 with NOTHING written here or before this
      *  piece (ask 8 answer (c1), 2026-10-27), and a 204 does not move a counter. */
     @Modifying(flushAutomatically = true, clearAutomatically = true)
-    @Query("UPDATE Note n SET n.active = TRUE, n.parentNotenodeId = :parentNotenodeId, n.revision = :next "
+    @Query("UPDATE Note n SET n.active = TRUE, n.parentNotenodeId = :parentNotenodeId, "
+            + "n.lastChangedBy = :changedBy, n.lastChangedAt = :changedAt, n.revision = :next "
             + "WHERE n.id = :noteId AND n.revision = :expected")
     int restoreNoteRow(@Param("noteId") UUID noteId,
             @Param("parentNotenodeId") UUID parentNotenodeId,
+            @Param("changedBy") String changedBy,
+            @Param("changedAt") OffsetDateTime changedAt,
             @Param("expected") long expected,
             @Param("next") long next);
 
@@ -197,10 +227,13 @@ public interface NoteRepository extends JpaRepository<Note, UUID> {
      *  service before this runs, and that check is unchanged: this statement decides nothing about the new parent, it
      *  decides whether THIS row is still the one the caller was looking at. */
     @Modifying(flushAutomatically = true, clearAutomatically = true)
-    @Query("UPDATE Note n SET n.parentNotenodeId = :newParentNotenodeId, n.revision = :next "
+    @Query("UPDATE Note n SET n.parentNotenodeId = :newParentNotenodeId, n.lastChangedBy = :changedBy, "
+            + "n.lastChangedAt = :changedAt, n.revision = :next "
             + "WHERE n.id = :noteId AND n.revision = :expected")
     int moveNoteToParent(@Param("noteId") UUID noteId,
             @Param("newParentNotenodeId") UUID newParentNotenodeId,
+            @Param("changedBy") String changedBy,
+            @Param("changedAt") OffsetDateTime changedAt,
             @Param("expected") long expected,
             @Param("next") long next);
 

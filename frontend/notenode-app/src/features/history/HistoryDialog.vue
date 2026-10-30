@@ -10,6 +10,26 @@
       <FolderHistoryPane v-if="isFolderHistory" :visible="historyDialogVisible" />
 
       <div class="row" v-else>
+        <!-- THE LINE YOUR RULING 4 ASKED FOR (2026-10-30, docs/P5-PLAN.md section 2 item 28: "one line at the top of the
+             History window naming the last text brought back from an old version, with its name and its moment", answered
+             "4b"). It is a SECOND read, from `GET /notesVersionRestores/{noteId}` (`../features/history/useRestoreRecord.ts`
+             beside this file), and it has to be one: the rows in the table under it are written by six postgres triggers,
+             which never see an HTTP caller, so no saved-version row of this application has ever carried an author. The
+             words are `../features/changeAttribution/changeLabels.ts`'s - `nobody` for a name that is not there, `never`
+             for a moment that is not there - the same two words the note list, a folder row's hover text and the
+             `Properties` dialog print, so this page cannot drift into a third spelling.
+
+             PRINTED IN THE OPEN AND NOT IN A TOOLTIP, which is a measurement and not a taste: this dialog's tooltips were
+             rejected twice by your own browser pass of 2026-10-22 ("the dialog is shrinking and growing very quickly when
+             the tooltip is selected", then "a scroll that is shown on the right of the dialog nearly on the outside", then
+             "This is worse actually, so we will have to revert back"), and the plain `title` attribute was rejected by the
+             same pass ("It does not work"). What that pass committed is a moment printed in the cell, to the second, and
+             this line follows it. The count beside the line is the ANSWER's own `totalElements`, shown only when more than
+             one event exists; no page of the record is paged in this UI today, which is named here rather than hidden. -->
+        <div class="col-12 text-caption q-mb-sm">
+          Brought back from an old saved version: {{ restoreRecordLine }}
+          <span v-if="restoreTotal > 1">({{ restoreTotal }} recorded)</span>
+        </div>
         <div class="col-3">
           <q-table
             dense
@@ -181,6 +201,8 @@ export default defineComponent({
       canRestoreSavedVersion,
       restoreSavedVersion,
       restoringSavedVersion,
+      restoreRecordLine,
+      restoreTotal,
     } = useHistoryPanel({ selectedNote, preview });
 
     /* D-29 (candidate recorded by P4 at its tag close; phase P5; rung P5.0b, 2026-10-23): the dialog's OWN short
@@ -272,6 +294,10 @@ export default defineComponent({
       canRestoreSavedVersion,
       restoreSavedVersion,
       restoringSavedVersion,
+      // Item 28 (2026-10-30, your word "4b"): the record line this dialog prints above its saved-version table, and the
+      // count beside it. Both are read out of `useHistoryPanel`, which asks the read; this file renders and asks nothing.
+      restoreRecordLine,
+      restoreTotal,
       closeDialogHistory,
       historyDialogVisible,
       updateDarkMode,

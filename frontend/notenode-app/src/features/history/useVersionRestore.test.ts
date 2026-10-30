@@ -358,23 +358,42 @@ describe('the button, the panel that hands it over, and what neither of them hol
 describe('the line budget of row 8, measured against both numbers of the ruling', () => {
   const lines = (source: string) => source.replace(/\n$/, '').split('\n').length;
 
-  it('the new file is inside the aim; the two files this row grew are over it and nowhere near the redesign line', () => {
-    // 196: 54 lines of room LEFT under the 250 aim. The write, its three dark rules, its one request and what it adopts
-    // all fit under the aim, which is why this row added a file instead of growing the two it touched.
-    expect(lines(versionRestoreSource)).toBe(196);
-    expect(250 - lines(versionRestoreSource)).toBe(54);
+  it('the new file is inside the aim (219, 31 of room); the two files this piece grew are 65 OVER it - all three inside 500', () => {
+    // RE-POINTED 2026-10-30 (docs/P5-PLAN.md section 2 item 28, your words "3 (a)" and "4b"). Row 8 left these three
+    // measured as 196 / 288 / 289. This piece moved all three, and every number below is re-taken off this tree:
+    // 219 / 315 / 315. The new file is still INSIDE the 250 aim - it grew 23 lines and had 54 of room - and the two
+    // files this piece grew are 65 OVER the aim, both named rather than shaved.
+    /* 196 -> 219 (+23: `git diff HEAD --numstat` for this file reads 28 added, 5 removed). The lines are the write half
+       of item 28: the `adoptStamp` call that lands the answer's name and moment on the note row this window is showing,
+       the new OPTIONAL `refreshRestoreRecord` dep (optional because a caller that has no History window - and there is
+       one: the dialog is the only place this write is reached today - hands nothing), its destructure line, the call that
+       re-asks the restore record after the write lands, and the comment blocks naming both rulings. Optional on purpose:
+       the alternative was making every caller invent a no-op. 31 lines of room LEFT under the aim, 281 short of the
+       redesign line. */
+    expect(lines(versionRestoreSource)).toBe(219);
+    expect(250 - lines(versionRestoreSource)).toBe(31);
+    expect(500 - lines(versionRestoreSource)).toBe(281);
 
-    // 256 -> 288 (+32): the second column of the table, the call that builds the write half, and the three names handed
-    // up. 38 over the aim, 212 short of the 500 line that would oblige a redesign - measured, named, not shaved.
-    expect(lines(historyPanelSource)).toBe(288);
-    expect(lines(historyPanelSource) - 250).toBe(38);
-    expect(500 - lines(historyPanelSource)).toBe(212);
+    /* 288 -> 315 (+27, 0 removed): the SECOND READ this dialog makes, which is what ruling 4b owed - the saved-version
+       rows are written by six postgres triggers and a trigger never sees an HTTP caller, so no row of `note_history`
+       has ever carried an author. The lines are the `useRestoreRecord` import, its call and the `showNetworkError` dep
+       handed to it rather than copied (D26 rule 2 - the dialog's owner owns that pair), the `void loadRestoreRecord`
+       line inside `loadHistory`, the `refreshRestoreRecord` thunk this file builds for the write half, the four names
+       picked up and handed to the dialog, and the comments naming which ruling each comes from. `./useRestoreRecord.ts`
+       itself is 118 lines - inside the aim - because the read is a file of its own rather than growth of this one.
+       65 OVER the aim, 185 short of the redesign line. */
+    expect(lines(historyPanelSource)).toBe(315);
+    expect(lines(historyPanelSource) - 250).toBe(65);
+    expect(500 - lines(historyPanelSource)).toBe(185);
 
-    // 259 -> 289 (+30): one slot, one cell, one button, and the three names picked up and returned. 39 over the aim,
-    // 211 short of the redesign line. `FolderHistoryPane.vue` is the precedent for what happens if this dialog ever
-    // reaches 500: a body splits out into a file of its own.
-    expect(lines(historyDialogSource)).toBe(289);
-    expect(lines(historyDialogSource) - 250).toBe(39);
-    expect(500 - lines(historyDialogSource)).toBe(211);
+    /* 289 -> 315 (+26, 0 removed): one line of markup at the top of the note body - the restore record printed IN THE
+       OPEN, because your own browser pass of 2026-10-22 rejected this dialog's tooltip family twice and then rejected
+       the plain hover attribute too - its count span, shown only when more than one event exists, the three names it
+       reads off the panel, and the comment block that records all of that. `FolderHistoryPane.vue` is still the
+       precedent for what happens if this dialog ever reaches 500: a body splits out into a file of its own. 65 OVER the
+       aim, 185 short of the redesign line. */
+    expect(lines(historyDialogSource)).toBe(315);
+    expect(lines(historyDialogSource) - 250).toBe(65);
+    expect(500 - lines(historyDialogSource)).toBe(185);
   });
 });

@@ -702,7 +702,20 @@ describe('every request P4 moved is proven moved - and src/api/** is now the onl
        `/api` literal; its import specifiers are not `const url = …` lines either, so the 7-occurrence sweep below and
        `dialogTextLiteralFiles` are both UNCHANGED by it. Re-taken out-of-band the same way every re-point above did it,
        `find src -name '*.ts' -o -name '*.vue'` through the same two exclusions, on 2026-10-30: 93. */
-    expect(paths).toHaveLength(93);
+    /* RE-POINTED 2026-10-30 a THIRD time (docs/P5-PLAN.md section 2 item 28, "EVERY WRITE NAMES ITS CALLER"): 93 -> 97,
+       FOUR files, and they are the four this piece wrote outside `src/api`:
+       `src/features/changeAttribution/changeLabels.ts` (the one spelling of `nobody` / `never` the four surfaces share),
+       `src/stores/propertiesStore.ts` (the one subject the `Properties` dialog shows),
+       `src/components/PropertiesDialog.vue` (the dialog, mounted once by `src/components/BrowseOtherDialogs.vue`) and
+       `src/features/history/useRestoreRecord.ts` (the History window's second read, `GET /notesVersionRestores/{noteId}`).
+       THREE of the four issue no request at all. The fourth issues ONE, and it issues it through
+       `src/api/endpoints/noteRestoreHistoryService.ts` like every other request of this app, so it imports no `axios`,
+       no client and no `/api` literal - which is why neither negative pattern below moved, why the six
+       `dialogTextLiteralFiles` and their 7 occurrences are UNCHANGED, and why the axios gate itself still answers 0 for
+       every file outside `src/api`. Its test sibling (`changeLabels.test.ts`) is excluded by the second negative, the
+       same one that excludes every other `*.test.ts`. Re-taken out-of-band the same way every re-point above did it,
+       `find src -name '*.ts' -o -name '*.vue'` through the same two exclusions, on 2026-10-30: 97. */
+    expect(paths).toHaveLength(97);
     expect(paths.length).toBeGreaterThanOrEqual(24);
     // ...both spellings the gate must reach are reached (`?raw` on a `.vue` and on a `.ts`), and every folder the
     // phase wrote into is present, so a folder that MOVES cannot hide from the glob either.

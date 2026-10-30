@@ -3,6 +3,8 @@ package com.notenode.backend.service;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
+import com.notenode.backend.exception.UnauthorizedException;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.security.core.Authentication;
@@ -81,6 +83,37 @@ public final class CallerLogin {
             return withinColumn(preferred);
         }
         return withinColumn(textClaim(claims, SUBJECT));
+    }
+
+    /**
+     * The refusal half, in the same one place: a write that cannot name its caller does not happen.
+     *
+     * WHY IT LIVES HERE AND NOT IN EACH SERVICE. Every write of both tables now stores a name
+     * (`note.last_changed_by`, `notenode.last_changed_by`, `note_restore.restored_by`), and a name that cannot be read
+     * must be refused the same way every time rather than sentence by sentence - the way
+     * {@code service/RevisionGuard} says "no counter" once for eight writes instead of eight times. It throws
+     * {@link UnauthorizedException}, which {@code web/ApiProblemAdvice} maps to 401 in this application's one error
+     * shape, so the caller reads a refusal with a sentence rather than an empty write with an empty name.
+     *
+     * THE SENTENCE, spelled because it is what a user sees: "A note save records who made it: the credentials this
+     * request arrived with name no user." - the same shape {@code RevisionGuard.required} writes for a missing counter,
+     * and the same one {@code NoteVersionRestoreService} has answered since `P5.4` (its subject is "version" and its
+     * action "restore", which lands on the sentence its own tests pin).
+     *
+     * @param name    what {@link #loginOf(Authentication)} read, or {@code null} when it read nothing usable
+     * @param subject "note" or "folder" - the thing being written
+     * @param action  "create", "save", "rename", "move", "delete", "restore" or "version restore"
+     * @return the name, when there is one
+     * @throws UnauthorizedException when there is none (401)
+     */
+    public static String requireName(String name, String subject, String action) {
+        if (name == null || name.isBlank()) {
+            LOGGER.warn("Refusing a {} {}: the credentials this request arrived with name no user, and a write of "
+                    + "this application records who made it.", subject, action);
+            throw new UnauthorizedException("A " + subject + " " + action + " records who made it: the credentials "
+                    + "this request arrived with name no user.");
+        }
+        return name;
     }
 
     /**

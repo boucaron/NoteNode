@@ -1,6 +1,7 @@
 package com.notenode.backend.repository;
 
 
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;
 
@@ -30,13 +31,27 @@ public interface NoteNodeRepository extends JpaRepository<NoteNode, UUID> {
      * move between pages, so `id` is appended as the tie-break. The walk itself is unchanged: the anchor, the recursion
      * and the two `active = TRUE` filters are what they were, and `limit` / `offset` are added by the framework AFTER
      * the walk, which is why a page of this list is a page of the whole reachable tree and not a page of one branch.
+     *
+     * **THE PROJECTION CARRIES EVERY COLUMN `NoteNode` MAPS, and that is not a style point (measured live on 2026-10-30
+     * by the piece "EVERY WRITE NAMES ITS CALLER"). This is the one read of this application that lists its columns BY
+     * HAND and then has the framework build a `NoteNode` out of the answer - so this column list and the model's mapped
+     * columns are one list, or the read dies. Giving the model `last_changed_by` and `last_changed_at` without giving
+     * them here broke `GET /notenodes/active` on the live stack with
+     * `org.postgresql.util.PSQLException: The column name last_changed_at was not found in this ResultSet` - logged
+     * three times at 18:36:33 in `logs/backend.log`, at `NoteNodeService#getAllActiveNodesSortedByCreateDate` under
+     * `NoteNodeController#getActiveNoteNodes` - while the whole mocked suite stayed green, because a mocked repository
+     * never runs a statement and no database test exists in this suite. Both legs of the walk carry the two columns
+     * now; the count half below carries neither, because it asks the walk for one number and never maps a row out of
+     * it. What keeps the mismatch from coming back is `repository/NativeReadProjectionTest`, which reads this
+     * statement's own text beside the model's own annotations and answers red instead of waiting for a browser to find
+     * it.**
      */
     @Query(value = "WITH RECURSIVE tree AS ( " +
-    "    SELECT id, name, parent_id, create_date, active, revision " +
+    "    SELECT id, name, parent_id, create_date, active, revision, last_changed_by, last_changed_at " +
     "    FROM notenode " +
     "    WHERE active = TRUE AND parent_id IS NULL " +
     "    UNION ALL " +
-    "    SELECT n.id, n.name, n.parent_id, n.create_date, n.active, n.revision " +
+    "    SELECT n.id, n.name, n.parent_id, n.create_date, n.active, n.revision, n.last_changed_by, n.last_changed_at " +
     "    FROM notenode n " +
     "    INNER JOIN tree t ON n.parent_id = t.id " +
     "    WHERE n.active = TRUE " +
@@ -104,21 +119,34 @@ public interface NoteNodeRepository extends JpaRepository<NoteNode, UUID> {
      * `@Version` is written on `model/NoteNode#revision`.
      */
     @Modifying(flushAutomatically = true, clearAutomatically = true)
-    @Query("UPDATE NoteNode n SET n.name = :newTitle, n.revision = :next WHERE n.id = :nodeId AND n.revision = :expected")
+    @Query("UPDATE NoteNode n SET n.name = :newTitle, n.lastChangedBy = :changedBy, n.lastChangedAt = :changedAt, "
+            + "n.revision = :next WHERE n.id = :nodeId AND n.revision = :expected")
     int renameNodeTitle(@Param("nodeId") UUID nodeId,
             @Param("newTitle") String newTitle,
+            @Param("changedBy") String changedBy,
+            @Param("changedAt") OffsetDateTime changedAt,
             @Param("expected") long expected,
             @Param("next") long next);
 
     /** P5.7: the mark-inactive write of a folder delete, guarded like the note twin. The last-root refusal is decided
      *  BEFORE this runs, in `NoteNodeService.deleteNodeById`, and is untouched by this piece. */
     @Modifying(flushAutomatically = true, clearAutomatically = true)
-    @Query("UPDATE NoteNode n SET n.active = FALSE, n.revision = :next WHERE n.id = :nodeId AND n.revision = :expected")
-    int markNodeInactive(@Param("nodeId") UUID nodeId, @Param("expected") long expected, @Param("next") long next);
+    @Query("UPDATE NoteNode n SET n.active = FALSE, n.lastChangedBy = :changedBy, n.lastChangedAt = :changedAt, "
+            + "n.revision = :next WHERE n.id = :nodeId AND n.revision = :expected")
+    int markNodeInactive(@Param("nodeId") UUID nodeId,
+            @Param("changedBy") String changedBy,
+            @Param("changedAt") OffsetDateTime changedAt,
+            @Param("expected") long expected,
+            @Param("next") long next);
 
     /** P5.7: the mark-active write of a folder restore. Reached only for a folder this application has judged marked -
      *  a folder already active is answered 204 with nothing written, and a 204 does not move a counter. */
     @Modifying(flushAutomatically = true, clearAutomatically = true)
-    @Query("UPDATE NoteNode n SET n.active = TRUE, n.revision = :next WHERE n.id = :nodeId AND n.revision = :expected")
-    int markNodeActive(@Param("nodeId") UUID nodeId, @Param("expected") long expected, @Param("next") long next);
+    @Query("UPDATE NoteNode n SET n.active = TRUE, n.lastChangedBy = :changedBy, n.lastChangedAt = :changedAt, "
+            + "n.revision = :next WHERE n.id = :nodeId AND n.revision = :expected")
+    int markNodeActive(@Param("nodeId") UUID nodeId,
+            @Param("changedBy") String changedBy,
+            @Param("changedAt") OffsetDateTime changedAt,
+            @Param("expected") long expected,
+            @Param("next") long next);
 }

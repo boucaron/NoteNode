@@ -55,27 +55,32 @@ public class Note {
 
     /**
      * P5.4 row 8 (2026-10-30, docs/P5-PLAN.md section 6 row 8, your answer 2 of this row's seven opening questions -
-     * the who recorded "to see when we handle multi user case"): who last rewrote this row's TEXT from a saved version,
-     * and when. Together with {@code note_restore}, which holds every such event instead of only the last one.
+     * the who recorded "to see when we handle multi user case"): who last wrote this row, and when. Together with
+     * {@code note_restore}, which holds every text-brought-back-from-an-old-version event instead of only the last one.
      *
-     * NULL MEANS SOMETHING, and it is the common case: no version restore has ever written this row. Both columns are
-     * nullable in {@code setup/sql/p5_19_restoreVersionWhoAndWhen.SQL} for that reason - a note edited only by the
-     * ordinary save is an ordinary note, and a NOT NULL here would be a column five other write paths of this
-     * application would each have to invent a value for.
+     * WHAT STAMPS IT NOW - ALL OF THEM, which is the change the ruling of section 2 item 28 made the same day (your
+     * answer "C", and your answer 4, "every write case"): the create, the whole-row save ({@code editNoteRow}), the
+     * rename, the parent move, the marking delete, the un-marking restore and the version restore. On 2026-10-30 at the
+     * {@code P5.4} close only the version-restore path stamped them, and the field name said more than the code did;
+     * that gap is closed here rather than left to row 10. `notenode` carries the same two columns for the same
+     * reasons - your answer 1, both tables in one pass.
      *
-     * WHAT DOES NOT STAMP IT, said because the field name says more than today's code does: the version-restore path
-     * ({@code service/NoteVersionRestoreService}, {@code repository/NoteRepository#restoreVersionRow}) is the ONLY
-     * writer. The save ({@code editNoteRow}), the rename, the move, the marking delete and the un-marking restore leave
-     * both columns as they were. So {@code lastChangedBy} reads "who last rewrote this text out of a saved version",
-     * and closing the rest of the gap is row 10 ({@code P5.1}, ownership arriving for every table at once), which is
-     * where a who stops being information and starts carrying a decision. Named in the plan rather than settled here.
+     * NULL STILL MEANS SOMETHING, and it is the common case today: every row of both tables that this application
+     * created before this code existed answers empty for both, because nothing invented a name for them -
+     * `setup/sql/p5_19_restoreVersionWhoAndWhen.SQL` and `p5_20_everyWriteNamesItsCaller.SQL` default nothing and
+     * backfill nothing. A row nobody has written since is a row whose writer is not recorded, and saying so is the
+     * honest answer.
+     *
+     * IT IS NOT OWNERSHIP and is not read by any address as a filter. Ownership is row 10 ({@code P5.1}), where a name
+     * stops being information and starts deciding who may see what.
      */
     @Column(name = "last_changed_by", length = 255)
-    private String lastChangedBy; // who restored a saved version into this row, or null
+    private String lastChangedBy; // who last wrote this row - ANY write, not only a version restore - or null
 
-    /** The moment that restore wrote. NOT {@code createDate} (the moment the row was created) and not a counter. */
+    /** The moment that write landed, in the server's clock with its zone. NOT {@code createDate} (the moment the row
+     *  was created) and not a counter. */
     @Column(name = "last_changed_at", columnDefinition = "TIMESTAMPTZ")
-    private OffsetDateTime lastChangedAt; // when that restore wrote, or null
+    private OffsetDateTime lastChangedAt; // when the write that named the caller above landed, or null
 
     // NOT MAPPED 
     // @Column(columnDefinition = "regconfig")

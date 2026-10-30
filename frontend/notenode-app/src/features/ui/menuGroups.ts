@@ -4,7 +4,7 @@ import type { MenuAvailability, MenuHandlers } from './useMenu';
 import { menuGroupsScreenAndSession } from './menuGroupsScreenAndSession';
 
 /**
- * THE MENU MODEL: 24 entries in 6 groups (Node / Note / Edit / View / Help / Session), built as data. This file carries
+ * THE MENU MODEL: 26 entries in 6 groups (Node / Note / Edit / View / Help / Session), built as data. This file carries
  * the composer and the two groups that act on a folder or on a note; the other four groups left for
  * `./menuGroupsScreenAndSession.ts` on 2026-10-26 and every one of their entries, labels, icons, tooltips, commands,
  * order and attached comments came across unchanged.
@@ -43,8 +43,11 @@ import { menuGroupsScreenAndSession } from './menuGroupsScreenAndSession';
  *    nothing picked, or a picked row that is not deleted, answers nothing at all. The guard itself is not here: it is
  *    `src/features/trash/useTrashPanel.ts`'s `handleNodeRestore` / `handleNoteRestore`, the same way the two `History`
  *    entries' guard is `src/features/history/useHistory.ts`'s.
+ *  - the two `Properties` entries (2026-10-30, docs/P5-PLAN.md item 28, your word "1 both") followed the same rule -
+ *    one per group, last in each - and they are READERS: each hands the picked row to
+ *    `src/stores/propertiesStore.ts`, and the dialog that reads it is mounted once by `src/components/BrowseOtherDialogs.vue`.
  *  - every entry keeps a `tooltip` (walk step 22 requires one in BOTH surfaces: `MenuList.vue` renders a tooltip only
- *    when the field is present), which is why `useMenu.test.ts` counts 24/24.
+ *    when the field is present), which is why `useMenu.test.ts` counts 26/26.
  *
  * `sessionLogout` is the one command this file is handed rather than read off `handlers`: the `Log out` entry is not a
  * caller thunk, and the two measured reasons for that - the caller that supplies the other 23 sits at its own file-size
@@ -58,8 +61,9 @@ import { menuGroupsScreenAndSession } from './menuGroupsScreenAndSession';
  * `src/features/trash/deletedSelection.ts` and the four questions are named in `useMenu.ts`'s `MenuAvailability`:
  *  - `Rename` / `Move` / `Save` / `Delete` in the `Note` group and `Rename` / `Delete` in the `Node` group go dark over
  *    a deleted selection (29d B, the whole set, not only `Delete`); `New` and `Refresh` stay live in both groups
- *    because they do not act on a row, and the two `History` entries stay live because reading a deleted row's saved
- *    versions is what the tick is for - a marked folder's history is the only account of what it held.
+ *    because they do not act on a row, the two `History` entries stay live because reading a deleted row's saved
+ *    versions is what the tick is for - a marked folder's history is the only account of what it held - and the two
+ *    `Properties` entries carry no grey-out either (your answer (a) of 2026-10-30: every dark entry here guards a WRITE).
  *  - the two `Restore` entries are the mirror (29e A): dark over a live selection, which is honest, because what each
  *    of them answers today for a live selection is NOTHING - `src/features/trash/useTrashPanel.ts`'s two guards
  *    already refuse it. An entry that looks live and does nothing is the thing this ask removes.
@@ -148,6 +152,17 @@ export function menuGroups(
           // answers for one - nothing.
           disable: availability.folderRestoreBlocked,
         },
+        {
+          // NEW 2026-10-30, item 28 (your word "1 both"): the who-and-when of the picked folder, last in the group like
+          // every new entry before it. Its guard is the store its thunk writes (`src/stores/propertiesStore.ts` writes
+          // nothing for a row with no identifier) and its account is `src/components/PropertiesDialog.vue`'s, not this
+          // array's. No shortcut, the standing reason; no grey-out, your answer (a) above; `info` is `matInfo` in
+          // `@quasar/extras/exports/material-icons/icons.json`, the glyph list this ligature font is built from.
+          label: 'Properties',
+          icon: 'info',
+          command: () => handlers.nodeProperties(),
+          tooltip: 'Read who last wrote a folder and when',
+        },
       ],
     },
     {
@@ -220,6 +235,14 @@ export function menuGroups(
           tooltip: 'Bring back the note you deleted',
           // ASK 29 (29e A): its twin's mirror, on the one handle it acts on - the picked row.
           disable: availability.noteRestoreBlocked,
+        },
+        {
+          // 2026-10-30, item 28 (your word "1 both"): the twin above, same position, same dialog, same store as guard,
+          // no grey-out - except that its subject is the picked note row, or the note on screen when the table has none.
+          label: 'Properties',
+          icon: 'info',
+          command: () => handlers.noteProperties(),
+          tooltip: 'Read who last wrote a note and when',
         },
       ],
     },

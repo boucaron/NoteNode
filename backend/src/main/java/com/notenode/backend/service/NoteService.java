@@ -1,6 +1,7 @@
 package com.notenode.backend.service;
 
 import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -217,7 +218,13 @@ public class NoteService {
      * @throws NoteAlreadyExistsException if the body names a note identifier the database already has
      */
     @Transactional
-    public Note createNote(Note toCreate) {
+    public Note createNote(Note toCreate, String callerLogin) {
+        // P5.4 follow-up (2026-10-30, docs/P5-PLAN.md section 2 item 28, your answer "every write case"): a create is a
+        // write, so it names its caller before anything about the body is judged - the order the version restore states
+        // and every write of both tables now keeps. A create whose credentials name no user is refused 401 with the
+        // sentence `CallerLogin.requireName` builds, and nothing is inserted.
+        CallerLogin.requireName(callerLogin, "note", "create");
+
         // A create body has three honest outcomes and one dishonest one, and the dishonest one is what used to be the
         // answer. A body naming no identifier inserts a row and this write path supplies the identifier. A body naming
         // an identifier the database does not have used to let the framework fail with its own stale-state error - 500,
@@ -243,6 +250,12 @@ public class NoteService {
         // claim on a create is not judged, it is answered: the row starts at 0 and the answer the client gets carries 0.
         // Ignoring it rather than refusing it is a choice, and `createNoteIgnoresAnyRevisionTheBodyNames` pins it.
         toCreate.setRevision(0L);
+        // WHO WROTE THIS ROW, stored on the row itself (item 28, your answer 4): the name read out of the credentials
+        // by `CallerLogin` in the controller, and the server's own moment. `create_date` is a different fact - the
+        // moment the row was made, supplied by the body today and named as item 28's open half - and this stamp does
+        // not touch it.
+        toCreate.setLastChangedBy(callerLogin);
+        toCreate.setLastChangedAt(OffsetDateTime.now());
         Note created = noteRepository.save(toCreate);
 
         // P5.11 (2026-10-30, docs/P5-PLAN.md section 6 row 7): the pairing is written AFTER the note row exists, not
@@ -312,7 +325,11 @@ public class NoteService {
      *         concurrent write moved the row between this method's read and its own guarded statement
      */
     @Transactional
-    public Note updateNote(UUID noteId, Note incoming) {
+    public Note updateNote(UUID noteId, Note incoming, String callerLogin) {
+        // The who is judged first, on the order `NoteVersionRestoreService` states and every write of both tables now
+        // keeps: a write that cannot name its caller is refused before it is asked whether the row is stale.
+        CallerLogin.requireName(callerLogin, "note", "save");
+
         long expected = RevisionGuard.required(incoming.getRevision(), "note", "save");
 
         Note stored = noteRepository.findById(noteId).orElse(null);
@@ -331,7 +348,8 @@ public class NoteService {
         fileParentlessOnRoot(incoming);
 
         int written = noteRepository.editNoteRow(noteId, incoming.getTitle(), incoming.getContent(),
-                incoming.getParentNotenodeId(), incoming.getActive(), expected, expected + 1);
+                incoming.getParentNotenodeId(), incoming.getActive(), callerLogin, OffsetDateTime.now(),
+                expected, expected + 1);
         if (written == 0) {
             throw RevisionGuard.wroteNothing("note", "save");
         }
@@ -420,8 +438,12 @@ public class NoteService {
      *         guarded query answered zero rows because the row moved between this method's read and that statement
      */
     @Transactional
-    public Note renameNoteTitle(UUID noteId, String newTitle, Long claimedRevision) {
-        // Named BEFORE the try, on purpose: a request that named no counter is refused with its own sentence, and the
+    public Note renameNoteTitle(UUID noteId, String newTitle, Long claimedRevision, String callerLogin) {
+        // Named BEFORE the try, for the same reason the counter is named there: the catch below answers everything it
+        // catches with `null`, and "your credentials name no user" is a refusal with its own sentence, not a failure.
+        CallerLogin.requireName(callerLogin, "note", "rename");
+
+        // Named before the try, on purpose: a request that named no counter is refused with its own sentence, and the
         // catch below answers everything it catches with `null` - which is item 7's swallow, named above.
         long expected = RevisionGuard.required(claimedRevision, "note", "rename");
         try {
@@ -436,7 +458,8 @@ public class NoteService {
 
             // Update the note title, guarded: the row is written only if it still carries the number named here,
             // and the number written is the one the caller saw, raised by one.
-            int updatedRows = noteRepository.renameNoteTitle(noteId, newTitle, expected, expected + 1);
+            int updatedRows = noteRepository.renameNoteTitle(noteId, newTitle, callerLogin, OffsetDateTime.now(),
+                    expected, expected + 1);
             if (updatedRows > 0) {
                 LOGGER.debug("Successfully renamed note title for ID {}: {}", noteId, newTitle);
                 return noteRepository.findById(noteId).orElse(null); // Return the updated Note
@@ -496,7 +519,12 @@ public class NoteService {
      *         a failure must not reach the controller dressed as absence)
      */
     @Transactional
-    public boolean deleteNoteById(UUID noteId, Long claimedRevision) {
+    public boolean deleteNoteById(UUID noteId, Long claimedRevision, String callerLogin) {
+        // Named before the try, like the counter below it: a marking delete IS a write on the row (it raises the
+        // counter), so it names its caller - and a refusal about a missing name must not be caught below and answered
+        // as a storage failure.
+        CallerLogin.requireName(callerLogin, "note", "delete");
+
         // P5.7 (2026-10-30, your answer "all of them"): a delete is a write, so it names the state it is writing from.
         // Named before the try for the same reason the rename names it there: this catch answers everything it catches
         // with a failure, and "you named no counter" is not a failure, it is the refusal.
@@ -512,7 +540,8 @@ public class NoteService {
             // nothing in the database changes. What a matching counter means is the rest of this method, unchanged.
             RevisionGuard.matches(expected, existingNote.get().getRevision(), "note", "delete");
 
-            int written = noteRepository.markNoteInactive(noteId, expected, expected + 1);
+            int written = noteRepository.markNoteInactive(noteId, callerLogin, OffsetDateTime.now(),
+                    expected, expected + 1);
             if (written == 0) {
                 throw RevisionGuard.wroteNothing("note", "delete");
             }
@@ -571,7 +600,11 @@ public class NoteService {
      * @throws StorageFailureException if the row was there and the storage could not write the mark back
      */
     @Transactional
-    public RestoreOutcome<Note> restoreNoteById(UUID noteId, Long claimedRevision) {
+    public RestoreOutcome<Note> restoreNoteById(UUID noteId, Long claimedRevision, String callerLogin) {
+        // The who first, as on every other write of both tables: an un-marking restore is a write on the row - it
+        // raises the counter and it changes the flag - so it records who did it, or it is refused.
+        CallerLogin.requireName(callerLogin, "note", "restore");
+
         // P5.7: named before the try, as on the delete above - a request that named no counter is a refusal with its own
         // sentence, not something the catch underneath should turn into a storage failure.
         long expected = RevisionGuard.required(claimedRevision, "note", "restore");
@@ -630,7 +663,8 @@ public class NoteService {
                 }
             }
 
-            int written = noteRepository.restoreNoteRow(noteId, parentToWrite, expected, expected + 1);
+            int written = noteRepository.restoreNoteRow(noteId, parentToWrite, callerLogin, OffsetDateTime.now(),
+                    expected, expected + 1);
             if (written == 0) {
                 throw RevisionGuard.wroteNothing("note", "restore");
             }
@@ -662,7 +696,9 @@ public class NoteService {
      * @throws StaleRevisionException if the counter named is not the one the row carries (409)
      */
     @Transactional
-    public Note moveNote(UUID noteUUID, UUID newParentUUID, Long claimedRevision) {
+    public Note moveNote(UUID noteUUID, UUID newParentUUID, Long claimedRevision, String callerLogin) {
+        // The who first, on the order every write of both tables keeps now (item 28, your answer 4).
+        CallerLogin.requireName(callerLogin, "note", "move");
 
         Objects.requireNonNull(noteUUID);
         Objects.requireNonNull(newParentUUID);
@@ -685,7 +721,8 @@ public class NoteService {
 
         NoteNode newP = newParent.get();
 
-        int written = noteRepository.moveNoteToParent(noteUUID, newP.getId(), expected, expected + 1);
+        int written = noteRepository.moveNoteToParent(noteUUID, newP.getId(), callerLogin, OffsetDateTime.now(),
+                expected, expected + 1);
         if (written == 0) {
             throw RevisionGuard.wroteNothing("note", "move");
         }

@@ -7,6 +7,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -18,12 +19,18 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.time.Instant;
 import java.time.LocalDateTime;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.springframework.security.authentication.TestingAuthenticationToken;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -35,8 +42,10 @@ import com.notenode.backend.exception.ParentFolderMissingException;
 import com.notenode.backend.exception.StaleRevisionException;
 import com.notenode.backend.exception.StorageFailureException;
 import com.notenode.backend.exception.TreeHasNoRootException;
+import com.notenode.backend.exception.UnauthorizedException;
 import com.notenode.backend.exception.UnknownIdentifierException;
 import com.notenode.backend.model.Note;
+import com.notenode.backend.service.CallerLogin;
 import com.notenode.backend.service.NoteService;
 import com.notenode.backend.service.RestoreOutcome;
 import com.notenode.backend.web.ApiProblemAdvice;
@@ -79,14 +88,50 @@ import com.notenode.backend.web.ApiProblemAdvice;
  * THE SHIPPED BODY OF A 400 is still NOT claimed live: the shipped process (3736, booted 24/10/2026 14:17:31) serves the
  * classes it loaded BEFORE this advice existed, and a restart is the user's word alone. What is pinned here is the MVC layer
  * plus the service never being called - which is what this harness can see.
+ *
+ * RE-POINTED 2026-10-30 by the piece "EVERY WRITE NAMES ITS CALLER" (docs/P5-PLAN.md section 2 item 28, your answers 2
+ * and 4): every write handler of `NoteController` gained an `Authentication` parameter and hands the name
+ * `CallerLogin` reads out of it down to the service as the LAST argument. Every write request built below therefore
+ * carries a principal - without one the harness would hand the service a name of nobody and every row would be a row
+ * about a caller this application refuses. The seven rows at the end are the ones this piece owns here: one hand-down
+ * over all six note write addresses, and one refusal per address.
  */
 class NoteControllerTest {
 
     private static final String CREATE_URI = "/notes";
 
+    /**
+     * NEW 2026-10-30 (docs/P5-PLAN.md section 2 item 28, your answer 2 - the login name, your answer 4 - every write
+     * case): the caller every write request of this file now arrives with, as its credentials. The name is read out of
+     * them by `service/CallerLogin` in the CONTROLLER and handed down to the service as the last argument, so every
+     * write stub and verify below names it - and a verify that reads {@code CALLER} is only green if the controller
+     * really read the name off the principal this file put on the request.
+     */
+    private static final String CALLER = "notenodedemo";
+
+    /** A bearer call, the way the shape and smoke scripts make one: a Jwt principal carrying a preferred_username. The
+     *  same principal `NoteVersionRestoreControllerTest` builds, so both halves of this harness read one caller the
+     *  same way. */
+    private static JwtAuthenticationToken caller(String preferredUsername) {
+        Map<String, Object> tokenClaims = new LinkedHashMap<>();
+        tokenClaims.put("sub", "11111111-1111-1111-1111-111111111111");
+        if (preferredUsername != null) {
+            tokenClaims.put("preferred_username", preferredUsername);
+        }
+        return new JwtAuthenticationToken(new Jwt("signed-value-not-parsed-here",
+                Instant.parse("2026-10-30T13:00:00Z"), Instant.parse("2026-10-30T14:00:00Z"),
+                Map.of("alg", "RS256", "typ", "JWT"), tokenClaims), List.of());
+    }
+
+    /** Credentials that authenticate somebody and name nobody - what `CallerLogin` answers null for, and what every
+     *  write of this application answers as a 401 with its own sentence. */
+    private static TestingAuthenticationToken noNameAtAll() {
+        return new TestingAuthenticationToken("no-claims-principal", "credentials-not-used", List.of());
+    }
+
     private NoteService serviceSavingWhatItIsGiven(Note saved) {
         NoteService service = mock(NoteService.class);
-        when(service.createNote(any(Note.class))).thenReturn(saved);
+        when(service.createNote(any(Note.class), any())).thenReturn(saved);
         return service;
     }
 
@@ -112,7 +157,7 @@ class NoteControllerTest {
     void postNotesRefusesABlankTitle() throws Exception {
         NoteService service = mock(NoteService.class);
 
-        mvcWith(service).perform(post(CREATE_URI).contentType("application/json")
+        mvcWith(service).perform(post(CREATE_URI).principal(caller(CALLER)).contentType("application/json")
                         .content("{\"title\":\"\",\"content\":\"body\"}"))
                 // RE-POINTED at P5.9 commit C1 (was 400 with no content type and a 0-byte body, logs/p5_f33_probe_400_shapes.txt):
                 // the reason is now IN the body, which is what ruling 1b asked for.
@@ -125,7 +170,7 @@ class NoteControllerTest {
                 .andExpect(jsonPath("$.errors[0].field").value("title"))
                 .andExpect(jsonPath("$.errors[0].reason").value("must not be blank"));
 
-        verify(service, never()).createNote(any(Note.class));
+        verify(service, never()).createNote(any(Note.class), any());
     }
 
     /** RE-POINTED at P5.8 commit 4 (was postNotesAcceptsABodyWithNoTitleToday, pinned 200 and a null title). */
@@ -133,7 +178,7 @@ class NoteControllerTest {
     void postNotesRefusesAMissingTitle() throws Exception {
         NoteService service = mock(NoteService.class);
 
-        mvcWith(service).perform(post(CREATE_URI).contentType("application/json").content("{\"content\":\"body\"}"))
+        mvcWith(service).perform(post(CREATE_URI).principal(caller(CALLER)).contentType("application/json").content("{\"content\":\"body\"}"))
                 // RE-POINTED at P5.9 commit C1: a missing key is refused with the reason in the body (rejected reads as null).
                 .andExpect(status().isBadRequest())
                 .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
@@ -141,7 +186,7 @@ class NoteControllerTest {
                 .andExpect(jsonPath("$.errors[0].field").value("title"))
                 .andExpect(jsonPath("$.errors[0].rejected").value(nullValue()));
 
-        verify(service, never()).createNote(any(Note.class));
+        verify(service, never()).createNote(any(Note.class), any());
     }
 
     /** NEW at P5.8 commit 4: @NotBlank covers whitespace, not only the empty string. */
@@ -149,7 +194,7 @@ class NoteControllerTest {
     void postNotesRefusesAWhitespaceOnlyTitle() throws Exception {
         NoteService service = mock(NoteService.class);
 
-        mvcWith(service).perform(post(CREATE_URI).contentType("application/json")
+        mvcWith(service).perform(post(CREATE_URI).principal(caller(CALLER)).contentType("application/json")
                         .content("{\"title\":\"   \",\"content\":\"body\"}"))
                 // RE-POINTED at P5.9 commit C1: whitespace is refused WITH the reason, and the rejected value is the blank
                 // string the client actually sent - the body tells the client WHICH field and WHY.
@@ -158,7 +203,7 @@ class NoteControllerTest {
                 .andExpect(jsonPath("$.detail").value("title: must not be blank"))
                 .andExpect(jsonPath("$.errors[0].rejected").value("   "));
 
-        verify(service, never()).createNote(any(Note.class));
+        verify(service, never()).createNote(any(Note.class), any());
     }
 
     /**
@@ -169,19 +214,19 @@ class NoteControllerTest {
     @Test
     void postNotesDrawsTheTitleLineAtExactly255Characters() throws Exception {
         NoteService saving = mock(NoteService.class);
-        when(saving.createNote(any(Note.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(saving.createNote(any(Note.class), any())).thenAnswer(invocation -> invocation.getArgument(0));
         ArgumentCaptor<Note> captured = ArgumentCaptor.forClass(Note.class);
         String title255 = "x".repeat(255);
 
-        mvcWith(saving).perform(post(CREATE_URI).contentType("application/json")
+        mvcWith(saving).perform(post(CREATE_URI).principal(caller(CALLER)).contentType("application/json")
                         .content("{\"title\":\"" + title255 + "\",\"content\":\"body\"}"))
                 .andExpect(status().isOk());
 
-        verify(saving).createNote(captured.capture());
+        verify(saving).createNote(captured.capture(), any());
         assertEquals(255, captured.getValue().getTitle().length(), "255 characters is legal: it is the column width");
 
         NoteService refusing = mock(NoteService.class);
-        mvcWith(refusing).perform(post(CREATE_URI).contentType("application/json")
+        mvcWith(refusing).perform(post(CREATE_URI).principal(caller(CALLER)).contentType("application/json")
                         .content("{\"title\":\"" + title255 + "x\",\"content\":\"body\"}"))
                 // RE-POINTED at P5.9 commit C1: the 255 boundary is refused with the constraint sentence the client can read.
                 .andExpect(status().isBadRequest())
@@ -189,7 +234,7 @@ class NoteControllerTest {
                 .andExpect(jsonPath("$.detail").value("title: size must be between 0 and 255"))
                 .andExpect(jsonPath("$.errors[0].field").value("title"));
 
-        verify(refusing, never()).createNote(any(Note.class));
+        verify(refusing, never()).createNote(any(Note.class), any());
     }
 
     /**
@@ -204,14 +249,14 @@ class NoteControllerTest {
     @Test
     void postNotesStillAcceptsUnboundedContentAndABodyWithNoParentKey() throws Exception {
         NoteService service = mock(NoteService.class);
-        when(service.createNote(any(Note.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(service.createNote(any(Note.class), any())).thenAnswer(invocation -> invocation.getArgument(0));
         ArgumentCaptor<Note> captured = ArgumentCaptor.forClass(Note.class);
 
-        mvcWith(service).perform(post(CREATE_URI).contentType("application/json")
+        mvcWith(service).perform(post(CREATE_URI).principal(caller(CALLER)).contentType("application/json")
                         .content("{\"title\":\"ok\",\"content\":\"" + "y".repeat(100000) + "\"}"))
                 .andExpect(status().isOk());
 
-        verify(service).createNote(captured.capture());
+        verify(service).createNote(captured.capture(), any());
         assertEquals(100000, captured.getValue().getContent().length(),
                 "content is still unbounded - the content max is an ASK, not a ruling");
         assertNull(captured.getValue().getParentNotenodeId(),
@@ -229,10 +274,10 @@ class NoteControllerTest {
     @Test
     void createNoteRefusesWithA409WhenTheTreeHasNoRootToFillAParentWith() throws Exception {
         NoteService service = mock(NoteService.class);
-        when(service.createNote(any(Note.class))).thenThrow(new TreeHasNoRootException(
+        when(service.createNote(any(Note.class), any())).thenThrow(new TreeHasNoRootException(
                 "No active root node exists to file this note under, so it cannot be created."));
 
-        mvcWith(service).perform(post(CREATE_URI).contentType("application/json")
+        mvcWith(service).perform(post(CREATE_URI).principal(caller(CALLER)).contentType("application/json")
                         .content("{\"title\":\"orphan at heart\"}"))
                 .andExpect(status().isConflict())
                 .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
@@ -242,7 +287,7 @@ class NoteControllerTest {
                 .andExpect(jsonPath("$.detail").value(
                         "No active root node exists to file this note under, so it cannot be created."));
 
-        verify(service).createNote(any(Note.class));
+        verify(service).createNote(any(Note.class), any());
     }
 
     /** The response the create path writes: the saved entity, keys alphabetical (Jackson 3, gotcha G21). */
@@ -254,7 +299,7 @@ class NoteControllerTest {
         saved.setContent("body");
         saved.setActive(Boolean.TRUE);
 
-        mvcWith(serviceSavingWhatItIsGiven(saved)).perform(post(CREATE_URI).contentType("application/json")
+        mvcWith(serviceSavingWhatItIsGiven(saved)).perform(post(CREATE_URI).principal(caller(CALLER)).contentType("application/json")
                         .content("{\"title\":\"Sent\",\"content\":\"body\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.title").value("Kept"))
@@ -269,14 +314,14 @@ class NoteControllerTest {
     @Test
     void postNotesReadsAZSuffixedCreateDateWithoutShiftingIt() throws Exception {
         NoteService service = mock(NoteService.class);
-        when(service.createNote(any(Note.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(service.createNote(any(Note.class), any())).thenAnswer(invocation -> invocation.getArgument(0));
         ArgumentCaptor<Note> captured = ArgumentCaptor.forClass(Note.class);
 
-        mvcWith(service).perform(post(CREATE_URI).contentType("application/json")
+        mvcWith(service).perform(post(CREATE_URI).principal(caller(CALLER)).contentType("application/json")
                         .content("{\"title\":\"t\",\"content\":\"c\",\"createDate\":\"2026-10-17T23:30:00.000Z\"}"))
                 .andExpect(status().isOk());
 
-        verify(service).createNote(captured.capture());
+        verify(service).createNote(captured.capture(), any());
         assertEquals(LocalDateTime.parse("2026-10-17T23:30"), captured.getValue().getCreateDate(),
                 "the offset is dropped, not converted: the shipped reading on this box");
     }
@@ -293,15 +338,15 @@ class NoteControllerTest {
     @Test
     void postNotesBindsAClientSuppliedIdAndActiveToday() throws Exception {
         NoteService service = mock(NoteService.class);
-        when(service.createNote(any(Note.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(service.createNote(any(Note.class), any())).thenAnswer(invocation -> invocation.getArgument(0));
         ArgumentCaptor<Note> captured = ArgumentCaptor.forClass(Note.class);
 
-        mvcWith(service).perform(post(CREATE_URI).contentType("application/json")
+        mvcWith(service).perform(post(CREATE_URI).principal(caller(CALLER)).contentType("application/json")
                         .content("{\"id\":\"11111111-1111-1111-1111-111111111111\",\"title\":\"t\",\"content\":\"c\","
                                 + "\"active\":false,\"bogus\":1}"))
                 .andExpect(status().isOk());
 
-        verify(service).createNote(captured.capture());
+        verify(service).createNote(captured.capture(), any());
         assertEquals(UUID.fromString("11111111-1111-1111-1111-111111111111"), captured.getValue().getId());
         assertEquals(Boolean.FALSE, captured.getValue().getActive());
         // A property the model does not have is ignored rather than rejected - measured, not assumed.
@@ -322,10 +367,10 @@ class NoteControllerTest {
     void postNotesRefusesWithA400WhenTheBodyNamesAnIdentifierTheDatabaseDoesNotHave() throws Exception {
         String refusedId = "66666666-2222-3333-4444-555555555555";
         NoteService service = mock(NoteService.class);
-        when(service.createNote(any(Note.class))).thenThrow(new UnknownIdentifierException(
+        when(service.createNote(any(Note.class), any())).thenThrow(new UnknownIdentifierException(
                 "A create must not name an identifier the database does not have: no note with ID " + refusedId));
 
-        mvcWith(service).perform(post(CREATE_URI).contentType("application/json")
+        mvcWith(service).perform(post(CREATE_URI).principal(caller(CALLER)).contentType("application/json")
                         .content("{\"id\":\"" + refusedId + "\",\"title\":\"named identifier\",\"content\":\"body\"}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
@@ -335,7 +380,7 @@ class NoteControllerTest {
                 .andExpect(jsonPath("$.detail").value(
                         "A create must not name an identifier the database does not have: no note with ID " + refusedId));
 
-        verify(service).createNote(any(Note.class));
+        verify(service).createNote(any(Note.class), any());
     }
 
     /**
@@ -357,9 +402,9 @@ class NoteControllerTest {
         String sentence = "A create must not name an identifier the database already has: a note with ID "
                 + takenId + " already exists.";
         NoteService service = mock(NoteService.class);
-        when(service.createNote(any(Note.class))).thenThrow(new NoteAlreadyExistsException(sentence));
+        when(service.createNote(any(Note.class), any())).thenThrow(new NoteAlreadyExistsException(sentence));
 
-        mvcWith(service).perform(post(CREATE_URI).contentType("application/json")
+        mvcWith(service).perform(post(CREATE_URI).principal(caller(CALLER)).contentType("application/json")
                         .content("{\"id\":\"" + takenId + "\",\"title\":\"taken identifier\",\"content\":\"body\"}"))
                 .andExpect(status().isConflict())
                 .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
@@ -368,7 +413,7 @@ class NoteControllerTest {
                 .andExpect(jsonPath("$.instance").value(CREATE_URI))
                 .andExpect(jsonPath("$.detail").value(sentence));
 
-        verify(service).createNote(any(Note.class));
+        verify(service).createNote(any(Note.class), any());
     }
 
     /**
@@ -386,11 +431,11 @@ class NoteControllerTest {
         edited.setContent("edited body");
         edited.setParentNotenodeId(editPathId());
         NoteService service = mock(NoteService.class);
-        when(service.updateNote(any(UUID.class), any(Note.class))).thenReturn(edited);
+        when(service.updateNote(any(UUID.class), any(Note.class), any())).thenReturn(edited);
         ArgumentCaptor<UUID> pathId = ArgumentCaptor.forClass(UUID.class);
         ArgumentCaptor<Note> body = ArgumentCaptor.forClass(Note.class);
 
-        mvcWith(service).perform(patch("/notes/" + editPathId()).contentType("application/json")
+        mvcWith(service).perform(patch("/notes/" + editPathId()).principal(caller(CALLER)).contentType("application/json")
                         .content("{\"id\":\"88888888-2222-3333-4444-555555555555\","
                                 + "\"title\":\"Edited title\",\"content\":\"edited body\"}"))
                 .andExpect(status().isOk())
@@ -398,7 +443,7 @@ class NoteControllerTest {
                 .andExpect(jsonPath("$.title").value("Edited title"))
                 .andExpect(jsonPath("$.content").value("edited body"));
 
-        verify(service).updateNote(pathId.capture(), body.capture());
+        verify(service).updateNote(pathId.capture(), body.capture(), any());
         assertEquals(editPathId(), pathId.getValue(), "the note in the path is the note this address edits");
         assertEquals("88888888-2222-3333-4444-555555555555", body.getValue().getId().toString(),
                 "the body travels as it arrived; the service is the place that decides not to read it");
@@ -410,9 +455,9 @@ class NoteControllerTest {
     void patchNotesAnswers404WithTheSentenceItWritesWhenNoNoteCarriesThatIdentifier() throws Exception {
         String missing = "99999999-2222-3333-4444-555555555555";
         NoteService service = mock(NoteService.class);
-        when(service.updateNote(any(UUID.class), any(Note.class))).thenReturn(null);
+        when(service.updateNote(any(UUID.class), any(Note.class), any())).thenReturn(null);
 
-        mvcWith(service).perform(patch("/notes/" + missing).contentType("application/json")
+        mvcWith(service).perform(patch("/notes/" + missing).principal(caller(CALLER)).contentType("application/json")
                         .content("{\"title\":\"nobody home\",\"content\":\"body\"}"))
                 .andExpect(status().isNotFound())
                 .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
@@ -421,7 +466,7 @@ class NoteControllerTest {
                 .andExpect(jsonPath("$.instance").value("/notes/" + missing))
                 .andExpect(jsonPath("$.detail").value("Note with ID " + missing + " not found."));
 
-        verify(service).updateNote(any(UUID.class), any(Note.class));
+        verify(service).updateNote(any(UUID.class), any(Note.class), any());
     }
 
     /** A PATH THAT IS NOT AN IDENTIFIER never reaches the edit: 400, the same sentence the rename path writes. */
@@ -429,7 +474,7 @@ class NoteControllerTest {
     void patchNotesRefusesAMalformedIdentifierBeforeAskingTheService() throws Exception {
         NoteService service = mock(NoteService.class);
 
-        mvcWith(service).perform(patch("/notes/not-a-uuid").contentType("application/json")
+        mvcWith(service).perform(patch("/notes/not-a-uuid").principal(caller(CALLER)).contentType("application/json")
                         .content("{\"title\":\"x\",\"content\":\"body\"}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
@@ -437,33 +482,33 @@ class NoteControllerTest {
                 .andExpect(jsonPath("$.detail").value("Invalid UUID format: not-a-uuid"))
                 .andExpect(jsonPath("$.instance").value("/notes/not-a-uuid"));
 
-        verify(service, never()).updateNote(any(UUID.class), any(Note.class));
+        verify(service, never()).updateNote(any(UUID.class), any(Note.class), any());
     }
 
     /** THE SAME TITLE RULE ON THE EDIT PATH as on the create: 255 is legal, 256 is refused, in one error shape. */
     @Test
     void patchNotesDrawsTheSameTitleLineAtExactly255Characters() throws Exception {
         NoteService saving = mock(NoteService.class);
-        when(saving.updateNote(any(UUID.class), any(Note.class)))
+        when(saving.updateNote(any(UUID.class), any(Note.class), any()))
                 .thenAnswer(invocation -> invocation.getArgument(1));
         ArgumentCaptor<Note> body = ArgumentCaptor.forClass(Note.class);
         String title255 = "x".repeat(255);
 
-        mvcWith(saving).perform(patch("/notes/" + editPathId()).contentType("application/json")
+        mvcWith(saving).perform(patch("/notes/" + editPathId()).principal(caller(CALLER)).contentType("application/json")
                         .content("{\"title\":\"" + title255 + "\",\"content\":\"body\"}"))
                 .andExpect(status().isOk());
 
-        verify(saving).updateNote(any(UUID.class), body.capture());
+        verify(saving).updateNote(any(UUID.class), body.capture(), any());
         assertEquals(255, body.getValue().getTitle().length());
 
         NoteService refusing = mock(NoteService.class);
-        mvcWith(refusing).perform(patch("/notes/" + editPathId()).contentType("application/json")
+        mvcWith(refusing).perform(patch("/notes/" + editPathId()).principal(caller(CALLER)).contentType("application/json")
                         .content("{\"title\":\"" + title255 + "x\",\"content\":\"body\"}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
                 .andExpect(jsonPath("$.detail").value("title: size must be between 0 and 255"));
 
-        verify(refusing, never()).updateNote(any(UUID.class), any(Note.class));
+        verify(refusing, never()).updateNote(any(UUID.class), any(Note.class), any());
     }
 
     private static UUID editPathId() {
@@ -482,7 +527,7 @@ class NoteControllerTest {
     void renameNoteWithANonUuidIdAnswersFourHundredWithTheProblemDetailDetail() throws Exception {
         NoteService service = mock(NoteService.class);
 
-        mvcWith(service).perform(patch("/notes/not-a-uuid/rename").contentType("application/json")
+        mvcWith(service).perform(patch("/notes/not-a-uuid/rename").principal(caller(CALLER)).contentType("application/json")
                         .content("{\"newTitle\":\"x\"}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
@@ -494,7 +539,7 @@ class NoteControllerTest {
 
         // P5.7: the rename's service call gained the counter the body names, so the "never reached" pin gained a third
         // argument. Refused here for a bad path, the service is called with NOTHING, claim included.
-        verify(service, never()).renameNoteTitle(any(UUID.class), anyString(), anyLong());
+        verify(service, never()).renameNoteTitle(any(UUID.class), anyString(), anyLong(), any());
     }
 
     /**
@@ -506,7 +551,7 @@ class NoteControllerTest {
         UUID noteId = UUID.fromString("22222222-2222-2222-2222-222222222222");
         NoteService service = mock(NoteService.class);
 
-        mvcWith(service).perform(patch("/notes/" + noteId + "/rename").contentType("application/json")
+        mvcWith(service).perform(patch("/notes/" + noteId + "/rename").principal(caller(CALLER)).contentType("application/json")
                         .content("{\"newTitle\":\"\"}"))
                 // RE-POINTED at P5.9 commit C1: the instance names the path that was refused, the detail names the field.
                 .andExpect(status().isBadRequest())
@@ -514,7 +559,7 @@ class NoteControllerTest {
                 .andExpect(jsonPath("$.instance").value("/notes/" + noteId + "/rename"))
                 .andExpect(jsonPath("$.detail").value("newTitle: must not be blank"));
 
-        verify(service, never()).renameNoteTitle(any(UUID.class), anyString(), anyLong());
+        verify(service, never()).renameNoteTitle(any(UUID.class), anyString(), anyLong(), any());
     }
 
     /**
@@ -527,7 +572,7 @@ class NoteControllerTest {
     void renameNoteAnswersTheValidationFourHundredRatherThanTheUuidTextWhenBothAreWrong() throws Exception {
         NoteService service = mock(NoteService.class);
 
-        mvcWith(service).perform(patch("/notes/not-a-uuid/rename").contentType("application/json")
+        mvcWith(service).perform(patch("/notes/not-a-uuid/rename").principal(caller(CALLER)).contentType("application/json")
                         .content("{\"newTitle\":\"\"}"))
                 // RE-POINTED at P5.9 commit C1: validation still runs BEFORE the handler, so this is STILL not the
                 // "Invalid UUID format: not-a-uuid" text/plain body - but it is now a ProblemDetail instead of nothing.
@@ -536,7 +581,7 @@ class NoteControllerTest {
                 .andExpect(jsonPath("$.instance").value("/notes/not-a-uuid/rename"))
                 .andExpect(jsonPath("$.detail").value("newTitle: must not be blank"));
 
-        verify(service, never()).renameNoteTitle(any(UUID.class), anyString(), anyLong());
+        verify(service, never()).renameNoteTitle(any(UUID.class), anyString(), anyLong(), any());
     }
 
     /**
@@ -552,9 +597,9 @@ class NoteControllerTest {
         NoteService service = mock(NoteService.class);
         // P5.7: the rename's claim travels in the body this address already had (`RenameRequest`), and the pin is now on
         // the exact call the controller makes with it - the counter the body named, handed straight to the service.
-        when(service.renameNoteTitle(noteId, "kept", 4L)).thenReturn(null);
+        when(service.renameNoteTitle(noteId, "kept", 4L, CALLER)).thenReturn(null);
 
-        mvcWith(service).perform(patch("/notes/" + noteId + "/rename").contentType("application/json")
+        mvcWith(service).perform(patch("/notes/" + noteId + "/rename").principal(caller(CALLER)).contentType("application/json")
                         .content("{\"newTitle\":\"kept\",\"revision\":4}"))
                 .andExpect(status().isNotFound())
                 .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
@@ -582,16 +627,16 @@ class NoteControllerTest {
         NoteService service = mock(NoteService.class);
         // P5.7 (your answer "all of them"): this address used to have no body at all. It has one now, and what it
         // carries is the counter the caller read this row at - which is what a guard needs to compare against.
-        when(service.deleteNoteById(known, 0L)).thenReturn(true);
-        when(service.deleteNoteById(unknown, 0L)).thenReturn(false);
+        when(service.deleteNoteById(known, 0L, CALLER)).thenReturn(true);
+        when(service.deleteNoteById(unknown, 0L, CALLER)).thenReturn(false);
 
         mvcWith(service).perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
-                        .delete("/notes/" + known).contentType("application/json").content("{\"revision\":0}"))
+                        .delete("/notes/" + known).principal(caller(CALLER)).contentType("application/json").content("{\"revision\":0}"))
                 .andExpect(status().isOk())
                 .andExpect(content().string("Note with ID " + known + " deleted successfully."));
 
         mvcWith(service).perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
-                        .delete("/notes/" + unknown).contentType("application/json").content("{\"revision\":0}"))
+                        .delete("/notes/" + unknown).principal(caller(CALLER)).contentType("application/json").content("{\"revision\":0}"))
                 .andExpect(status().isNotFound())
                 .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
                 .andExpect(jsonPath("$.status").value(404))
@@ -614,11 +659,11 @@ class NoteControllerTest {
     void deleteNoteWhereTheStorageRefusedAnswersInternalServerErrorAndNotNotFound() throws Exception {
         UUID noteId = UUID.fromString("66666666-6666-6666-6666-666666666666");
         NoteService service = mock(NoteService.class);
-        when(service.deleteNoteById(noteId, 0L))
+        when(service.deleteNoteById(noteId, 0L, CALLER))
                 .thenThrow(new StorageFailureException("An error occurred while deleting note with ID " + noteId, null));
 
         mvcWith(service).perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
-                        .delete("/notes/" + noteId).contentType("application/json").content("{\"revision\":0}"))
+                        .delete("/notes/" + noteId).principal(caller(CALLER)).contentType("application/json").content("{\"revision\":0}"))
                 .andExpect(status().isInternalServerError())
                 .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
                 .andExpect(jsonPath("$.status").value(500))
@@ -643,10 +688,10 @@ class NoteControllerTest {
         UUID noteId = UUID.fromString("66666666-7777-7777-7777-777777777777");
         String sentence = "This note has been changed by someone else since it was last seen: the delete was refused.";
         NoteService service = mock(NoteService.class);
-        when(service.deleteNoteById(noteId, 3L)).thenThrow(new StaleRevisionException(sentence));
+        when(service.deleteNoteById(noteId, 3L, CALLER)).thenThrow(new StaleRevisionException(sentence));
 
         mvcWith(service).perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
-                        .delete("/notes/" + noteId).contentType("application/json").content("{\"revision\":3}"))
+                        .delete("/notes/" + noteId).principal(caller(CALLER)).contentType("application/json").content("{\"revision\":3}"))
                 .andExpect(status().isConflict())
                 .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
                 .andExpect(jsonPath("$.status").value(409))
@@ -654,7 +699,7 @@ class NoteControllerTest {
                 .andExpect(jsonPath("$.instance").value("/notes/" + noteId))
                 .andExpect(jsonPath("$.detail").value(sentence));
 
-        verify(service).deleteNoteById(noteId, 3L);
+        verify(service).deleteNoteById(noteId, 3L, CALLER);
     }
 
     /** THE OTHER REFUSAL OF THE SAME PIECE at the same address, and the other status: a caller that sends no body gets
@@ -664,10 +709,10 @@ class NoteControllerTest {
         UUID noteId = UUID.fromString("66666666-8888-8888-8888-888888888888");
         String sentence = "A note delete must name the revision it writes from: this request carries none.";
         NoteService service = mock(NoteService.class);
-        when(service.deleteNoteById(noteId, null)).thenThrow(new MissingRevisionException(sentence));
+        when(service.deleteNoteById(noteId, null, CALLER)).thenThrow(new MissingRevisionException(sentence));
 
         mvcWith(service).perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
-                        .delete("/notes/" + noteId))
+                        .delete("/notes/" + noteId).principal(caller(CALLER)))
                 .andExpect(status().isBadRequest())
                 .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
                 .andExpect(jsonPath("$.status").value(400))
@@ -675,7 +720,7 @@ class NoteControllerTest {
                 .andExpect(jsonPath("$.instance").value("/notes/" + noteId))
                 .andExpect(jsonPath("$.detail").value(sentence));
 
-        verify(service).deleteNoteById(noteId, null);
+        verify(service).deleteNoteById(noteId, null, CALLER);
     }
 
     /**
@@ -694,16 +739,16 @@ class NoteControllerTest {
         edited.setActive(Boolean.TRUE);
         edited.setRevision(6L);
         NoteService service = mock(NoteService.class);
-        when(service.updateNote(eq(noteId), any(Note.class))).thenReturn(edited);
+        when(service.updateNote(eq(noteId), any(Note.class), any())).thenReturn(edited);
 
-        mvcWith(service).perform(patch("/notes/" + noteId).contentType("application/json")
+        mvcWith(service).perform(patch("/notes/" + noteId).principal(caller(CALLER)).contentType("application/json")
                         .content("{\"title\":\"Saved\",\"content\":\"body\",\"revision\":5}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(noteId.toString()))
                 .andExpect(jsonPath("$.revision").value(6));
 
         ArgumentCaptor<Note> handed = ArgumentCaptor.forClass(Note.class);
-        verify(service).updateNote(eq(noteId), handed.capture());
+        verify(service).updateNote(eq(noteId), handed.capture(), any());
         assertEquals(Long.valueOf(5L), handed.getValue().getRevision());
     }
 
@@ -728,16 +773,16 @@ class NoteControllerTest {
         NoteService service = mock(NoteService.class);
         // P5.7: the restore is a write, so it names the state it writes from, and this address gained an optional body
         // for it. The pin is on the exact call the controller makes with that claim.
-        when(service.restoreNoteById(noteId, 0L)).thenReturn(RestoreOutcome.restored(restored));
+        when(service.restoreNoteById(noteId, 0L, CALLER)).thenReturn(RestoreOutcome.restored(restored));
 
-        mvcWith(service).perform(patch("/notes/" + noteId + "/restore")
+        mvcWith(service).perform(patch("/notes/" + noteId + "/restore").principal(caller(CALLER))
                         .contentType("application/json").content("{\"revision\":0}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(noteId.toString()))
                 .andExpect(jsonPath("$.title").value("Kept"))
                 .andExpect(jsonPath("$.active").value(true));
 
-        verify(service).restoreNoteById(noteId, 0L);
+        verify(service).restoreNoteById(noteId, 0L, CALLER);
     }
 
     /**
@@ -758,9 +803,9 @@ class NoteControllerTest {
         live.setActive(Boolean.TRUE);
 
         NoteService service = mock(NoteService.class);
-        when(service.restoreNoteById(liveId, 0L)).thenReturn(RestoreOutcome.alreadyActive(live));
+        when(service.restoreNoteById(liveId, 0L, CALLER)).thenReturn(RestoreOutcome.alreadyActive(live));
 
-        mvcWith(service).perform(patch("/notes/" + liveId + "/restore")
+        mvcWith(service).perform(patch("/notes/" + liveId + "/restore").principal(caller(CALLER))
                         .contentType("application/json").content("{\"revision\":0}"))
                 .andExpect(status().isNoContent())
                 .andExpect(content().string(""));
@@ -768,7 +813,7 @@ class NoteControllerTest {
         // P5.7: reaching the 204 "already active, nothing written" now REQUIRES a named counter - the claim is judged
         // before the already-active answer, so a caller holding an old view of the row is refused instead of told 204.
         // The 204 itself, and the fact that it writes nothing, are untouched.
-        verify(service).restoreNoteById(liveId, 0L);
+        verify(service).restoreNoteById(liveId, 0L, CALLER);
     }
 
     /**
@@ -780,9 +825,9 @@ class NoteControllerTest {
     void restoreNoteAnswersAnHonestNotFoundWhenNoRowIsThere() throws Exception {
         UUID unknown = UUID.fromString("99999999-9999-9999-9999-999999999999");
         NoteService service = mock(NoteService.class);
-        when(service.restoreNoteById(unknown, 0L)).thenReturn(null);
+        when(service.restoreNoteById(unknown, 0L, CALLER)).thenReturn(null);
 
-        mvcWith(service).perform(patch("/notes/" + unknown + "/restore")
+        mvcWith(service).perform(patch("/notes/" + unknown + "/restore").principal(caller(CALLER))
                         .contentType("application/json").content("{\"revision\":0}"))
                 .andExpect(status().isNotFound())
                 .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
@@ -805,9 +850,9 @@ class NoteControllerTest {
         String sentence = "This note cannot be restored: the folder it hung under is deleted or missing (folder ID "
                 + parentId + ")."; // ask 21 (2026-10-28), and before it ask 7 (b) 2026-10-27: it used to say "is gone"
         NoteService service = mock(NoteService.class);
-        when(service.restoreNoteById(noteId, 0L)).thenThrow(new ParentFolderMissingException(sentence));
+        when(service.restoreNoteById(noteId, 0L, CALLER)).thenThrow(new ParentFolderMissingException(sentence));
 
-        mvcWith(service).perform(patch("/notes/" + noteId + "/restore")
+        mvcWith(service).perform(patch("/notes/" + noteId + "/restore").principal(caller(CALLER))
                         .contentType("application/json").content("{\"revision\":0}"))
                 .andExpect(status().isConflict())
                 .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
@@ -823,14 +868,14 @@ class NoteControllerTest {
     void restoreNoteWithANonUuidIdAnswersFourHundredAndNeverReachesTheService() throws Exception {
         NoteService service = mock(NoteService.class);
 
-        mvcWith(service).perform(patch("/notes/not-a-uuid/restore"))
+        mvcWith(service).perform(patch("/notes/not-a-uuid/restore").principal(caller(CALLER)))
                 .andExpect(status().isBadRequest())
                 .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
                 .andExpect(jsonPath("$.status").value(400))
                 .andExpect(jsonPath("$.instance").value("/notes/not-a-uuid/restore"))
                 .andExpect(jsonPath("$.detail").value("Invalid UUID format: not-a-uuid"));
 
-        verify(service, never()).restoreNoteById(any(UUID.class), anyLong());
+        verify(service, never()).restoreNoteById(any(UUID.class), anyLong(), any());
     }
 
     /**
@@ -850,7 +895,7 @@ class NoteControllerTest {
     void postNotesRefusingABlankTitleAnswersTheWholeProblemDetailBodyMeasuredInC1() throws Exception {
         NoteService service = mock(NoteService.class);
 
-        mvcWith(service).perform(post(CREATE_URI).contentType("application/json")
+        mvcWith(service).perform(post(CREATE_URI).principal(caller(CALLER)).contentType("application/json")
                         .content("{\"title\":\"\",\"content\":\"body\"}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
@@ -858,7 +903,7 @@ class NoteControllerTest {
                         + "\"title\":\"Bad Request\",\"errors\":[{\"field\":\"title\",\"rejected\":\"\","
                         + "\"reason\":\"must not be blank\"}]}"));
 
-        verify(service, never()).createNote(any(Note.class));
+        verify(service, never()).createNote(any(Note.class), any());
     }
 
     /**
@@ -871,14 +916,14 @@ class NoteControllerTest {
     void postNotesWithAnUnreadableBodyAnswersAProblemDetailWithoutTheErrorsProperty() throws Exception {
         NoteService service = mock(NoteService.class);
 
-        mvcWith(service).perform(post(CREATE_URI).contentType("application/json").content("{\"title\":"))
+        mvcWith(service).perform(post(CREATE_URI).principal(caller(CALLER)).contentType("application/json").content("{\"title\":"))
                 .andExpect(status().isBadRequest())
                 .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
                 .andExpect(jsonPath("$.detail").value("Failed to read request"))
                 .andExpect(jsonPath("$.instance").value("/notes"))
                 .andExpect(jsonPath("$.errors").doesNotExist());
 
-        verify(service, never()).createNote(any(Note.class));
+        verify(service, never()).createNote(any(Note.class), any());
     }
 
     /*
@@ -928,7 +973,7 @@ class NoteControllerTest {
                 trashNote(secondMarkedId, "Another note the delete marked", Boolean.FALSE, folderId)),
                 org.springframework.data.domain.PageRequest.of(0, 50), 2));
 
-        mvcWith(service).perform(get("/notes/inactive"))
+        mvcWith(service).perform(get("/notes/inactive").principal(caller(CALLER)))
                 .andExpect(status().isOk())
                 .andExpect(content().contentTypeCompatibleWith("application/json"))
                 .andExpect(jsonPath("$.content[0].id").value(firstMarkedId.toString()))
@@ -953,7 +998,7 @@ class NoteControllerTest {
         when(service.getTrashNotes(any())).thenReturn(new org.springframework.data.domain.PageImpl<>(List.of(),
                 org.springframework.data.domain.PageRequest.of(0, 50), 0));
 
-        mvcWith(service).perform(get("/notes/inactive"))
+        mvcWith(service).perform(get("/notes/inactive").principal(caller(CALLER)))
                 .andExpect(status().isOk())
                 .andExpect(content().contentTypeCompatibleWith("application/json"))
                 .andExpect(jsonPath("$.content.length()").value(0))
@@ -968,7 +1013,7 @@ class NoteControllerTest {
     void getNotesInactiveAnswersNoVerbThatChangesData() throws Exception {
         NoteService service = mock(NoteService.class);
 
-        mvcWith(service).perform(post("/notes/inactive"))
+        mvcWith(service).perform(post("/notes/inactive").principal(caller(CALLER)))
                 .andExpect(status().isMethodNotAllowed());
 
         verify(service, never()).getTrashNotes(any());
@@ -1000,7 +1045,7 @@ class NoteControllerTest {
                 new org.springframework.data.domain.PageImpl<>(List.of(row),
                         org.springframework.data.domain.PageRequest.of(0, 50), 1));
 
-        mvcWith(service).perform(get("/notes/search").param("query", "tutorial"))
+        mvcWith(service).perform(get("/notes/search").principal(caller(CALLER)).param("query", "tutorial"))
                 .andExpect(status().isOk())
                 .andExpect(content().contentTypeCompatibleWith("application/json"))
                 .andExpect(jsonPath("$.content[0].id").value(noteId.toString()))
@@ -1029,7 +1074,7 @@ class NoteControllerTest {
                 List.of(), org.springframework.data.domain.PageRequest.of(0, 50), 0));
 
         for (String typed : List.of("&", "!", "(", "a AND b", "quick tutorial")) {
-            mvcWith(service).perform(get("/notes/search").param("query", typed))
+            mvcWith(service).perform(get("/notes/search").principal(caller(CALLER)).param("query", typed))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.content.length()").value(0))
                     .andExpect(jsonPath("$.totalElements").value(0));
@@ -1049,11 +1094,193 @@ class NoteControllerTest {
         when(service.searchNotes(eq(""), any())).thenReturn(new org.springframework.data.domain.PageImpl<>(
                 List.of(), org.springframework.data.domain.PageRequest.of(0, 50), 0));
 
-        mvcWith(service).perform(get("/notes/search").param("query", ""))
+        mvcWith(service).perform(get("/notes/search").principal(caller(CALLER)).param("query", ""))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content.length()").value(0))
                 .andExpect(jsonPath("$.totalElements").value(0));
 
         verify(service).searchNotes(eq(""), any());
+    }
+
+    /*
+     * ==========================================================================================
+     * P5.4 follow-up (2026-10-30, docs/P5-PLAN.md section 2 item 28, your answer 2 - THE LOGIN NAME, your answer 4 -
+     * EVERY WRITE CASE): EVERY NOTE WRITE ADDRESS READS ITS CALLER OUT OF THE CREDENTIALS AND HANDS IT DOWN.
+     *
+     * WHAT THESE SEVEN ROWS PIN at the MVC layer, and what they cannot (the same three limits every other row of this
+     * file states): the service is MOCKED, so no row, no counter, no trigger and no column is proven here. What is
+     * pinned is that the name handed to the service is the name the CREDENTIALS carry and never a value the body could
+     * supply; that a credential naming nobody reaches the service as null; and that the 401 `CallerLogin.requireName`
+     * raises for that null is answered in this application's one error shape with CallerLogin's own sentence - built by
+     * the stub CALLING `CallerLogin`, not by a copy of its wording typed into this file. The refusal itself, and the
+     * order it runs in inside the service, are pinned in `NoteServiceTest`; what the running backend answers is a live
+     * reading no mock can claim.
+     *
+     * WHY EACH 401 ROW ALSO NAMES NO COUNTER: the six addresses below are all guarded writes, and a body that names no
+     * counter would be refused 400 "must name the revision it writes from" one step later. Reading 401 with the WHO
+     * sentence instead is the pin that the who is judged FIRST - the order the ruling names and `CallerLogin`'s position
+     * as the first line of every write method carries.
+     * ==========================================================================================
+     */
+
+    @Test
+    void everyNoteWriteAddressHandsDownTheNameItReadOffTheCallersOwnCredentials() throws Exception {
+        UUID noteId = UUID.fromString("f0000001-0000-0000-0000-000000000001");
+        UUID folderId = UUID.fromString("f0000002-0000-0000-0000-000000000002");
+        NoteService service = mock(NoteService.class);
+        when(service.createNote(any(Note.class), any())).thenReturn(new Note());
+        when(service.updateNote(any(UUID.class), any(Note.class), any())).thenReturn(new Note());
+        when(service.renameNoteTitle(any(UUID.class), anyString(), any(), any())).thenReturn(new Note());
+        when(service.deleteNoteById(any(UUID.class), any(), any())).thenReturn(true);
+        when(service.restoreNoteById(any(UUID.class), any(), any())).thenReturn(RestoreOutcome.restored(new Note()));
+        when(service.moveNote(any(UUID.class), any(UUID.class), any(), any())).thenReturn(new Note());
+
+        mvcWith(service).perform(post(CREATE_URI).principal(caller(CALLER)).contentType("application/json")
+                        .content("{\"title\":\"t\",\"content\":\"c\",\"revision\":5}"))
+                .andExpect(status().isOk());
+        mvcWith(service).perform(patch("/notes/" + noteId).principal(caller(CALLER)).contentType("application/json")
+                        .content("{\"title\":\"t\",\"content\":\"c\",\"revision\":5}"))
+                .andExpect(status().isOk());
+        mvcWith(service).perform(patch("/notes/" + noteId + "/rename").principal(caller(CALLER))
+                        .contentType("application/json").content("{\"newTitle\":\"t\",\"revision\":5}"))
+                .andExpect(status().isOk());
+        mvcWith(service).perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                        .delete("/notes/" + noteId).principal(caller(CALLER)).contentType("application/json")
+                        .content("{\"revision\":5}"))
+                .andExpect(status().isOk());
+        mvcWith(service).perform(patch("/notes/" + noteId + "/restore").principal(caller(CALLER))
+                        .contentType("application/json").content("{\"revision\":5}"))
+                .andExpect(status().isOk());
+        mvcWith(service).perform(patch("/notes/" + noteId + "/move/" + folderId).principal(caller(CALLER))
+                        .contentType("application/json").content("{\"revision\":5}"))
+                .andExpect(status().isOk());
+
+        ArgumentCaptor<String> who = ArgumentCaptor.forClass(String.class);
+        verify(service).createNote(any(Note.class), who.capture());
+        verify(service).updateNote(any(UUID.class), any(Note.class), who.capture());
+        verify(service).renameNoteTitle(any(UUID.class), anyString(), any(), who.capture());
+        verify(service).deleteNoteById(any(UUID.class), any(), who.capture());
+        verify(service).restoreNoteById(any(UUID.class), any(), who.capture());
+        verify(service).moveNote(any(UUID.class), any(UUID.class), any(), who.capture());
+        assertEquals(List.of(CALLER, CALLER, CALLER, CALLER, CALLER, CALLER), who.getAllValues(),
+                "all six note write addresses hand down the name their credentials carry, read in the one place "
+                        + "(`CallerLogin`) that reads it");
+    }
+
+    @Test
+    void postNotesWithCredentialsThatNameNoUserAnswer401WithCallerLoginsOwnSentence() throws Exception {
+        NoteService service = mock(NoteService.class);
+        // The refusal is BUILT by the one place that builds it, exactly as the missing-counter rows above let
+        // `RevisionGuard` write its own sentence: no copy of the wording is typed into this file.
+        when(service.createNote(any(Note.class), any()))
+                .thenAnswer(invocation -> CallerLogin.requireName(invocation.getArgument(1), "note", "create"));
+
+        mvcWith(service).perform(post(CREATE_URI).principal(noNameAtAll()).contentType("application/json")
+                        .content("{\"title\":\"nameless\",\"content\":\"body\"}"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
+                .andExpect(jsonPath("$.status").value(401))
+                .andExpect(jsonPath("$.title").value("Unauthorized"))
+                .andExpect(jsonPath("$.instance").value(CREATE_URI))
+                .andExpect(jsonPath("$.detail").value("A note create records who made it: the credentials this request "
+                        + "arrived with name no user."));
+
+        ArgumentCaptor<String> who = ArgumentCaptor.forClass(String.class);
+        verify(service).createNote(any(Note.class), who.capture());
+        assertNull(who.getValue(), "the controller hands down what the credentials say, and these say nothing");
+    }
+
+    @Test
+    void patchNoteWithCredentialsThatNameNoUserIsRefused401BeforeItsMissingCounterIsRefused400() throws Exception {
+        UUID noteId = UUID.fromString("f0000003-0000-0000-0000-000000000003");
+        NoteService service = mock(NoteService.class);
+        when(service.updateNote(any(UUID.class), any(Note.class), any()))
+                .thenAnswer(invocation -> CallerLogin.requireName(invocation.getArgument(2), "note", "save"));
+
+        // The body names no counter either: 401 with the WHO sentence, and not 400 "A note save must name the revision
+        // it writes from", is what pins the order.
+        mvcWith(service).perform(patch("/notes/" + noteId).principal(noNameAtAll()).contentType("application/json")
+                        .content("{\"title\":\"t\",\"content\":\"c\"}"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
+                .andExpect(jsonPath("$.instance").value("/notes/" + noteId))
+                .andExpect(jsonPath("$.detail").value("A note save records who made it: the credentials this request "
+                        + "arrived with name no user."));
+
+        verify(service).updateNote(any(UUID.class), any(Note.class), isNull());
+    }
+
+    @Test
+    void renameNoteWithCredentialsThatNameNoUserIsRefused401BeforeItsMissingCounterIsRefused400() throws Exception {
+        UUID noteId = UUID.fromString("f0000004-0000-0000-0000-000000000004");
+        NoteService service = mock(NoteService.class);
+        when(service.renameNoteTitle(any(UUID.class), anyString(), any(), any()))
+                .thenAnswer(invocation -> CallerLogin.requireName(invocation.getArgument(3), "note", "rename"));
+
+        mvcWith(service).perform(patch("/notes/" + noteId + "/rename").principal(noNameAtAll())
+                        .contentType("application/json").content("{\"newTitle\":\"t\"}"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
+                .andExpect(jsonPath("$.instance").value("/notes/" + noteId + "/rename"))
+                .andExpect(jsonPath("$.detail").value("A note rename records who made it: the credentials this request "
+                        + "arrived with name no user."));
+
+        verify(service).renameNoteTitle(any(UUID.class), anyString(), any(), isNull());
+    }
+
+    @Test
+    void deleteNoteWithCredentialsThatNameNoUserIsRefused401BeforeItsMissingCounterIsRefused400() throws Exception {
+        UUID noteId = UUID.fromString("f0000005-0000-0000-0000-000000000005");
+        NoteService service = mock(NoteService.class);
+        when(service.deleteNoteById(any(UUID.class), any(), any()))
+                .thenAnswer(invocation -> CallerLogin.requireName(invocation.getArgument(2), "note", "delete"));
+
+        mvcWith(service).perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                        .delete("/notes/" + noteId).principal(noNameAtAll()).contentType("application/json")
+                        .content("{}"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
+                .andExpect(jsonPath("$.instance").value("/notes/" + noteId))
+                .andExpect(jsonPath("$.detail").value("A note delete records who made it: the credentials this request "
+                        + "arrived with name no user."));
+
+        verify(service).deleteNoteById(any(UUID.class), any(), isNull());
+    }
+
+    @Test
+    void restoreNoteWithCredentialsThatNameNoUserIsRefused401BeforeItsMissingCounterIsRefused400() throws Exception {
+        UUID noteId = UUID.fromString("f0000006-0000-0000-0000-000000000006");
+        NoteService service = mock(NoteService.class);
+        when(service.restoreNoteById(any(UUID.class), any(), any()))
+                .thenAnswer(invocation -> CallerLogin.requireName(invocation.getArgument(2), "note", "restore"));
+
+        mvcWith(service).perform(patch("/notes/" + noteId + "/restore").principal(noNameAtAll())
+                        .contentType("application/json").content("{}"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
+                .andExpect(jsonPath("$.instance").value("/notes/" + noteId + "/restore"))
+                .andExpect(jsonPath("$.detail").value("A note restore records who made it: the credentials this request "
+                        + "arrived with name no user."));
+
+        verify(service).restoreNoteById(any(UUID.class), any(), isNull());
+    }
+
+    @Test
+    void moveNoteWithCredentialsThatNameNoUserIsRefused401BeforeItsMissingCounterIsRefused400() throws Exception {
+        UUID noteId = UUID.fromString("f0000007-0000-0000-0000-000000000007");
+        UUID folderId = UUID.fromString("f0000008-0000-0000-0000-000000000008");
+        NoteService service = mock(NoteService.class);
+        when(service.moveNote(any(UUID.class), any(UUID.class), any(), any()))
+                .thenAnswer(invocation -> CallerLogin.requireName(invocation.getArgument(3), "note", "move"));
+
+        mvcWith(service).perform(patch("/notes/" + noteId + "/move/" + folderId).principal(noNameAtAll())
+                        .contentType("application/json").content("{}"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
+                .andExpect(jsonPath("$.instance").value("/notes/" + noteId + "/move/" + folderId))
+                .andExpect(jsonPath("$.detail").value("A note move records who made it: the credentials this request "
+                        + "arrived with name no user."));
+
+        verify(service).moveNote(any(UUID.class), any(UUID.class), any(), isNull());
     }
 }

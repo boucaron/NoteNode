@@ -12,7 +12,9 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 import java.lang.reflect.Method;
@@ -33,6 +35,7 @@ import com.notenode.backend.model.Note;
 import com.notenode.backend.model.NoteHistory;
 import com.notenode.backend.model.NoteRestore;
 import com.notenode.backend.repository.NoteHistoryRepository;
+import com.notenode.backend.repository.NoteNodeRepository;
 import com.notenode.backend.repository.NoteRepository;
 import com.notenode.backend.repository.NoteRestoreRepository;
 
@@ -61,6 +64,14 @@ import com.notenode.backend.repository.NoteRestoreRepository;
  *  6. the attachment re-pair runs on the text the ROW carries, after a successful write and not at all after a refused
  *     one (your answer 4 of those same five asks);
  *  7. "nothing to bring back" answers as nothing written, the twin of the 204 ruling of 2026-10-27.
+ *
+ * ADDED 2026-10-30 by the piece "EVERY WRITE NAMES ITS CALLER" (docs/P5-PLAN.md section 2 item 28, your answer 4 -
+ * ALL THE CASES, with the two facts kept visibly DIFFERENT): the last row of this file puts BOTH services of this pair
+ * on ONE repository mock and pins that a save after a version restore leaves `note_restore` exactly as the restore
+ * left it and stamps the SAVER on the row, not the restorer. It is the only place this suite can pin that ruling, for
+ * a reason measured rather than assumed: this suite holds no database test at all (no `@SpringBootTest`, no
+ * `@DataJpaTest` - grep over src/test reads none), so "the restore record is left alone" can only be read as what one
+ * service does to the `NoteRestoreRepository` mock while a different service writes the same note row.
  */
 class NoteVersionRestoreServiceTest {
 
@@ -70,6 +81,8 @@ class NoteVersionRestoreServiceTest {
     private static final UUID PARENT = UUID.fromString("88888888-8888-8888-8888-888888888888");
 
     private static final String WHO = "notenodedemo";
+    /** A DIFFERENT name, for the one row of this file that needs two of them (see the last section). */
+    private static final String SAVER = "secondcaller";
 
     private final NoteRepository notes = mock(NoteRepository.class);
     private final NoteHistoryRepository history = mock(NoteHistoryRepository.class);
@@ -395,5 +408,89 @@ class NoteVersionRestoreServiceTest {
         Note note = restoredRow();
         note.setContent(content);
         return note;
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // 6. THE TWO FACTS KEPT DIFFERENT (2026-10-30, docs/P5-PLAN.md section 2 item 28, your answer 4).
+    // ---------------------------------------------------------------------------------------------
+
+    /**
+     * "LAST CHANGED BY" and "TEXT BROUGHT BACK FROM AN OLD VERSION BY" are two facts and this row pins that they stay
+     * two facts, in the only place this suite can: no database test exists in this suite, so the pair stands on ONE
+     * mocked `NoteRepository` - the version-restore service first, then an ordinary `NoteService#updateNote` by a
+     * DIFFERENT name.
+     *
+     * WHAT IT PINS, in the order the row reads it: (a) the restore writes ONE `note_restore` row and the save writes no
+     * second one - `verifyNoMoreInteractions` on that mock is the whole claim that `note_restore` and its rows are left
+     * alone, and it is the pin that the save path never learns to write a restore record; (b) the ordinary save's own
+     * guarded statement (`NoteRepository#editNoteRow`, the write a browser save makes) carries the SAVER's name and not
+     * the restorer's, at a moment taken by that save and not the restore's moment; (c) the restore record still names
+     * the restorer. Two names in one row, each attached to the write it belongs to - which is exactly the difference the
+     * ruling asked to keep visible on the screen, and the reason one column cannot stand in for the other.
+     *
+     * WHAT IT DOES NOT PIN: that the row the database holds carries either name (a mock cannot), that the trigger chain
+     * wrote a history row for either write, or that the note list and the History window show the difference - the
+     * browser half of this piece is unbuilt and is the owner's word to start.
+     */
+    @Test
+    void anOrdinarySaveAfterAVersionRestoreLeavesTheRestoreRecordAloneAndNamesItsSaver() {
+        // (1) A version restore, by WHO: the old text goes back into the live row and one restore record is written.
+        when(notes.findById(NOTE_ID)).thenReturn(Optional.of(liveRow()), Optional.of(restoredRow()));
+        when(history.findById(VERSION_ID)).thenReturn(Optional.of(savedState(NOTE_ID, "Old", "OLD text")));
+        theGuardedStatementWritesOneRow();
+
+        service.restoreVersion(NOTE_ID, VERSION_ID, 3L, WHO);
+
+        ArgumentCaptor<NoteRestore> record = ArgumentCaptor.forClass(NoteRestore.class);
+        verify(restores, times(1)).save(record.capture());
+        final NoteRestore writtenRecord = record.getValue();
+        assertEquals(WHO, writtenRecord.getRestoredBy());
+        // (2) An ordinary save of that SAME row, by a DIFFERENT name, standing on the SAME repository mock - the two
+        // services meeting on the row one of them has just restored. Its own two collaborators are fresh mocks, so
+        // nothing this save touches can be mistaken for something the restore touched.
+        NoteService saver = new NoteService(notes, mock(NoteNodeRepository.class),
+                mock(NoteAttachmentLinkService.class));
+
+        Note incoming = new Note();
+        incoming.setId(NOTE_ID);
+        incoming.setTitle("Saved again");
+        incoming.setContent("NEW text");
+        incoming.setParentNotenodeId(PARENT);
+        incoming.setActive(Boolean.TRUE);
+        // The counter the restore left on the row (3 became 4), named back by the caller that read the row after it -
+        // a save after a restore is an ordinary guarded save, not a second restore.
+        incoming.setRevision(4L);
+        when(notes.editNoteRow(eq(NOTE_ID), any(), any(), any(), any(), any(), any(OffsetDateTime.class),
+                anyLong(), anyLong())).thenReturn(1);
+
+        OffsetDateTime beforeSave = OffsetDateTime.now();
+        saver.updateNote(NOTE_ID, incoming, SAVER);
+        OffsetDateTime afterSave = OffsetDateTime.now();
+
+        // (3) `note_restore` untouched: the ONE row the restore wrote, and nothing since - no second save, no update,
+        // no delete, no read this save decided to make.
+        verifyNoMoreInteractions(restores);
+
+        // (4) The save's own guarded statement names the SAVER, at the SAVE's moment.
+        ArgumentCaptor<String> stampedBy = ArgumentCaptor.forClass(String.class);
+        ArgumentCaptor<OffsetDateTime> stampedAt = ArgumentCaptor.forClass(OffsetDateTime.class);
+        verify(notes).editNoteRow(eq(NOTE_ID), eq("Saved again"), eq("NEW text"), eq(PARENT), eq(Boolean.TRUE),
+                stampedBy.capture(), stampedAt.capture(), eq(4L), eq(5L));
+
+        assertEquals(SAVER, stampedBy.getValue(),
+                "an ordinary save stamps its own caller on the row - the name the restore carried does not travel into "
+                        + "a write it was not part of");
+        assertFalse(WHO.equals(stampedBy.getValue()),
+                "the restorer's name is not the saver's name: `last_changed_by` does not remember the restore, it "
+                        + "remembers this write");
+        assertNotNull(stampedAt.getValue(), "no moment on the statement means nothing was stamped");
+        assertFalse(stampedAt.getValue().isBefore(beforeSave), "a moment taken from before the save");
+        assertFalse(stampedAt.getValue().isAfter(afterSave), "a moment taken from after the save");
+
+        // (5) And the two facts read apart, side by side: the row names the saver, the restore record still names the
+        // restorer, and the row the save wrote carries the counter the save moved (4 -> 5), which is what the restore's
+        // own record has nothing to do with.
+        assertEquals(WHO, writtenRecord.getRestoredBy(),
+                "the restore record keeps its own name while the row carries the saver's");
     }
 }

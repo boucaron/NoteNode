@@ -9,6 +9,9 @@ import type { Note } from '../../models/Note';
 import type { NoteNode } from '../../models/NoteNode';
 
 import { useMenu, type MenuHandlers } from './useMenu';
+// 2026-10-30 (docs/P5-PLAN.md section 2 item 28): the two `Properties` entries this piece added live in the array file,
+// and the last row of this file measures THAT file's length - which is what the aim of 250 lines is pinned against.
+import menuGroupsSource from './menuGroups?raw';
 
 /*
  * P4.1 — the menu model moved out of Browse.vue into src/features/ui/useMenu.ts.
@@ -20,6 +23,14 @@ import { useMenu, type MenuHandlers } from './useMenu';
  *     AND in the mobile drawer, and `MenuList.vue` renders a tooltip only when the field is present);
  *   - an entry re-wired to the wrong handler while the thunks were being rewritten.
  * Neither is visible to typecheck, lint or build.
+ *
+ * **Behind the facts as of 2026-10-30 (fourth re-point): the array is 26 entries in 6 groups now.** The 24 the next
+ * paragraph counts are joined by the two `Properties` entries docs/P5-PLAN.md section 2 item 28 asked for on your word
+ * "1 both" - one in the `Node` group, one in the `Note` group, each LAST in its group (the standing position rule this
+ * file has followed since `Log out`), each calling its own thunk of `MenuHandlers` (25 members now), each with a
+ * tooltip and no shortcut, and NEITHER carrying a grey-out: your answer to this stop's question was (a), "always live",
+ * because every dark entry of these two groups guards a WRITE and reading a row is not one. That ruling is pinned in
+ * its own describe at the end of this file, not left to this paragraph.
  *
  * **Behind the facts as of 2026-10-26 (second re-point, the trash), corrected here rather than left standing:** the
  * array is 24 entries in 6 groups, not 19 in 5, not the 20 the `Log out` entry made it, not the 21 the `Node` group's
@@ -101,6 +112,18 @@ const EXPECTED: ExpectedEntry[] = [
     tooltip: 'Bring back the folder you deleted',
     handler: 'nodeRestore',
   },
+  // NEW 2026-10-30, docs/P5-PLAN.md section 2 item 28 (your word "1 both"): the `Node` group's last entry. Its icon is
+  // `info`, measured against `@quasar/extras/exports/material-icons/icons.json` (`matInfo`), the glyph list the ligature
+  // font `material-icons.css` is built from - the same measurement `restore` was checked against on 2026-10-26. Its
+  // guard is not here and not in the caller: `src/stores/propertiesStore.ts` writes NOTHING for a row with no
+  // identifier, which is the same nothing `useHistory.ts`'s `showFolderHistory` answers for a tree with nothing picked.
+  {
+    group: 'Node',
+    label: 'Properties',
+    icon: 'info',
+    tooltip: 'Read who last wrote a folder and when',
+    handler: 'nodeProperties',
+  },
   {
     group: 'Note',
     label: 'New',
@@ -150,6 +173,17 @@ const EXPECTED: ExpectedEntry[] = [
     icon: 'restore',
     tooltip: 'Bring back the note you deleted',
     handler: 'noteRestore',
+  },
+  // 2026-10-30, item 28 again: the twin, same position in its own group, same dialog behind it, the same store as guard.
+  // Its subject is the picked note row, or the note on screen when the table has no picked row - the pair
+  // `src/features/trash/deletedSelection.ts` reads for the note ACTION entries, used here to choose a row rather than to
+  // darken one.
+  {
+    group: 'Note',
+    label: 'Properties',
+    icon: 'info',
+    tooltip: 'Read who last wrote a note and when',
+    handler: 'noteProperties',
   },
   {
     group: 'Edit',
@@ -279,29 +313,29 @@ describe('useMenu (P4.1)', () => {
     expect(groups).toEqual(['Node', 'Note', 'Edit', 'View', 'Help', 'Session']);
   });
 
-  it('keeps all 24 entries, each with its label, icon and tooltip, in order', () => {
+  it('keeps all 26 entries, each with its label, icon and tooltip, in order', () => {
     const { flat } = flatten();
 
-    expect(flat.length).toBe(24);
+    expect(flat.length).toBe(26);
     expect(flat.map(({ group, label, icon, tooltip }) => ({ group, label, icon, tooltip }))).toEqual([
       ...EXPECTED.map(({ group, label, icon, tooltip }) => ({ group, label, icon, tooltip })),
       SESSION_ENTRY,
     ]);
   });
 
-  it('every entry carries a non-empty tooltip (walk step 22: 24 / 24, bar AND drawer)', () => {
+  it('every entry carries a non-empty tooltip (walk step 22: 26 / 26, bar AND drawer)', () => {
     const { flat } = flatten();
 
     expect(flat.filter((entry) => entry.tooltip.length === 0)).toEqual([]);
   });
 
-  it('every entry has a command, and the 23 caller thunks each call exactly their own handler, once', () => {
+  it('every entry has a command, and the 25 caller thunks each call exactly their own handler, once', () => {
     const { calls, flat } = flatten();
 
     expect(flat.filter((entry) => entry.command === undefined)).toEqual([]);
 
-    // The 23 caller entries only: their commands are the thunks the caller supplies, and they are the first 23 of
-    // the flattened array because `Session` is appended last. The 24th is proved by its own two tests below.
+    // The 25 caller entries only: their commands are the thunks the caller supplies, and they are the first 25 of
+    // the flattened array because `Session` is appended last. The 26th is proved by its own two tests below.
     EXPECTED.forEach((expected, index) => {
       expect(flat[index]?.group, `entry ${index} group`).toBe(expected.group);
       flat[index]?.command?.();
@@ -309,7 +343,7 @@ describe('useMenu (P4.1)', () => {
       expect(calls[index]).toBe(expected.handler);
     });
 
-    expect(calls.length).toBe(23);
+    expect(calls.length).toBe(25);
     expect([...calls].sort()).toEqual([...HANDLER_NAMES].sort());
   });
 
@@ -324,8 +358,8 @@ describe('useMenu (P4.1)', () => {
 
     sessionEntries[0]?.command?.();
 
-    // Nothing reached the caller: `MenuHandlers` carries no session member, so this command cannot be one of the 20
-    // thunks, and no other entry in the menu ends a session (the caller-thunk test above accounts for all 20).
+    // Nothing reached the caller: `MenuHandlers` carries no session member, so this command cannot be one of the 25
+    // thunks, and no other entry in the menu ends a session (the caller-thunk test above accounts for all 25).
     expect(calls).toEqual([]);
   });
 
@@ -443,7 +477,7 @@ describe('the ask 29 grey-outs (2026-10-28)', () => {
     return readAnswers(flatten().flat);
   };
 
-  it('exactly eight of the 24 entries carry a `disable` thunk, and they are the eight ask 29 named', () => {
+  it('exactly eight of the 26 entries carry a `disable` thunk, and they are the eight ask 29 named', () => {
     const greyed = flatten()
       .flat.filter((entry) => entry.disable !== undefined)
       .map((entry) => `${entry.group}/${entry.label}`);
@@ -452,22 +486,25 @@ describe('the ask 29 grey-outs (2026-10-28)', () => {
     expect(greyed).toEqual(GREYED_ENTRIES);
   });
 
-  it('the other sixteen carry no grey-out: New, Refresh, the two History and the eleven screen entries', () => {
+  it('the other eighteen carry no grey-out: New, Refresh, the two History, the two Properties and the eleven screen entries', () => {
     // 29d (B) reached the entries that ACT on a row. `New` creates a row rather than acting on one, `Refresh` re-reads
     // the tree, and the two `History` entries read a deleted row's saved versions - which is what the show-deleted tick
-    // exists for, and the reason a marked folder is reachable at all. A field that is absent means "never dark", and it
-    // is pinned here as the absence rather than as a thunk that happens to answer false.
+    // exists for, and the reason a marked folder is reachable at all. The two `Properties` entries joined this list on
+    // 2026-10-30 by your answer (a) to item 28's question: a reader is not a write. A field that is absent means "never
+    // dark", and it is pinned here as the absence rather than as a thunk that happens to answer false.
     const plain = flatten()
       .flat.filter((entry) => entry.disable === undefined)
       .map((entry) => `${entry.group}/${entry.label}`);
 
-    expect(plain.length).toBe(16);
+    expect(plain.length).toBe(18);
     expect(plain).toEqual([
       'Node/New',
       'Node/Refresh',
       'Node/History',
+      'Node/Properties',
       'Note/New',
       'Note/History',
+      'Note/Properties',
       'Edit/Cut Note',
       'Edit/Copy Note',
       'Edit/Paste Note',
@@ -558,7 +595,7 @@ describe('the ask 29 grey-outs (2026-10-28)', () => {
   });
 
   it('a `disable` is asked when the entry is rendered, not when the model is built - one model, two answers', () => {
-    // `useMenu()` builds the 24 entries ONCE (`useMenu.ts`), and a `disable` field is a thunk: the SAME built model
+    // `useMenu()` builds the 26 entries ONCE (`useMenu.ts`), and a `disable` field is a thunk: the SAME built model
     // answers differently before and after a selection changes, which is why `modelItems` is still a `ref` built from
     // `menuGroups(...)` rather than a computed over the stores. `live` and `dark` below read the same `flat`.
     seed('root-1', liveNote(), liveNote());
@@ -572,5 +609,99 @@ describe('the ask 29 grey-outs (2026-10-28)', () => {
 
     expect(readAnswers(flat)['Note/Delete']).toBe(true);
     expect(readAnswers(flat)['Note/Restore']).toBe(false);
+  });
+});
+
+/* ------------------------------------------------------------------ *
+ * ITEM 28 (2026-10-30, docs/P5-PLAN.md section 2): the two `Properties` entries, and your answer (a) to the grey-out
+ * question this stop asked - "is `Properties` dark over a deleted selection, following ask 29's grey-out family in
+ * `src/features/trash/deletedSelection.ts`, or is it always live because reading a row is not an action on it?" Your
+ * word: (a), always live.
+ *
+ * WHAT THAT MEANS IN CODE is an ABSENT `disable` field on both entries - the first row pins it in the very seeded state
+ * that darkens all eight ask 29 thunks, so the answer is "these two are not dark", measured against "these eight are".
+ * The second row pins the wiring: each entry calls its OWN thunk and nothing else, which is what keeps the `Node` half
+ * reading the tree's handle and the `Note` half reading the note pair (`src/features/browse/useBrowseComposition.ts`
+ * supplies both). The third row measures the file the two entries were added to.
+ *
+ * What is NOT pinned here is the drawing (`MenuList.vue`'s `:disable` bindings are counted in
+ * `src/components/BrowseChrome.test.ts`) and what a `Properties` dialog shows - that is `src/components/PropertiesDialog.vue`'s
+ * own test file and, for the screen, your browser reading, which has not been taken.
+ * ------------------------------------------------------------------ */
+
+describe('the two `Properties` entries (2026-10-30, item 28: your word "1 both", your answer (a) on the grey-out)', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia());
+    installWindowStub();
+  });
+
+  /** The same seeding the ask 29 block above uses, re-declared here rather than shared between two describes. */
+  const seedSelection = (pickedFolder: string | null, pickedRow: Note | null, onScreen: Note | null) => {
+    useTreeStore().loadTree(twoFolders());
+    useTreeStore().selectNodeKey(pickedFolder);
+
+    if (pickedRow === null) {
+      useNotesStore().clearSelected();
+    } else {
+      useNotesStore().selectRow(pickedRow);
+    }
+
+    useEditorStore().currentNote = onScreen;
+  };
+
+  it('neither entry carries a grey-out, in the very state that darkens all eight ask 29 entries', () => {
+    // A marked folder picked in the tree, a marked note picked in the table AND a marked note on screen: every handle
+    // ask 29 (C) and (D) reads is deleted at once.
+    seedSelection('folder-marked', markedNote(), markedNote());
+
+    const { flat } = flatten();
+
+    const dark = flat.filter((entry) => entry.disable !== undefined).map((entry) => `${entry.group}/${entry.label}`);
+
+    // The eight are dark - so the two below are not dark because they were left out, not because nothing is.
+    expect(dark).toEqual(GREYED_ENTRIES);
+
+    for (const [group, label] of [
+      ['Node', 'Properties'],
+      ['Note', 'Properties'],
+    ]) {
+      const entry = flat.find((item) => item.group === group && item.label === label)!;
+
+      expect(entry, `${group}/${label} exists`).toBeDefined();
+      expect(entry.disable, `${group}/${label} carries no disable field`).toBeUndefined();
+      expect(entry.command, `${group}/${label} keeps its command`).not.toBeUndefined();
+      expect(entry.icon, `${group}/${label} keeps its icon`).toBe('info');
+      // A dark entry is still drawn with its tooltip (29c A); a live one is drawn with its tooltip for the same reason
+      // walk step 22 asks: `MenuList.vue` renders one only when the field is present.
+      expect(entry.tooltip.length, `${group}/${label} keeps a tooltip`).toBeGreaterThan(0);
+    }
+  });
+
+  it('each entry calls its OWN thunk, once, and nothing else - the two are not one thunk wearing two labels', () => {
+    for (const [group, label, handler] of [
+      ['Node', 'Properties', 'nodeProperties'],
+      ['Note', 'Properties', 'noteProperties'],
+    ] as const) {
+      const { calls, flat } = flatten();
+      const entry = flat.find((item) => item.group === group && item.label === label)!;
+
+      entry.command?.();
+
+      expect(calls, `${group}/${label}`).toEqual([handler]);
+    }
+  });
+
+  it('the file the two entries were added to is MEASURED: 256 lines, 6 OVER the 250 aim, 244 short of 500', () => {
+    /* The ruling of 2026-10-30 (docs/P5-PLAN.md section 3): aim under 250, allowed up to 500, a file that REACHES 500 is
+       redesigned. `menuGroups.ts` crossed the aim on this piece - it read 233 before the two entries joined - and the
+       number is written as a number rather than excused: an 11-line entry and an 8-line twin into a 233-line file,
+       plus four lines of re-typed header naming them, lands at 256. The count below uses `wc -l`'s convention (the split answers one MORE than `wc -l` because a final newline
+       leaves an empty element), the same convention `useBrowseComposition.test.ts` names. The answer to a full file is
+       still a smaller file (D20): the next entry that does not fit is a THIRD split, not an exception. */
+    const lines = (source: string) => source.split('\n').length - 1;
+
+    expect(lines(menuGroupsSource)).toBe(256);
+    expect(lines(menuGroupsSource) - 250).toBe(6);
+    expect(500 - lines(menuGroupsSource)).toBe(244);
   });
 });

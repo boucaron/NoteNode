@@ -39,14 +39,680 @@ are git-ignored.
 The section numbers keep a gap: the section that held the error-format work is removed now that the work is closed, so
 the sections run 0, 2, 3, 4, 5, 6, 7.
 
-## 0. If a session stopped here - resume point (retyped 2026-10-30 at 14:24, a thirteenth time, at the stop that BUILT,
-DEPLOYED, PROVED AND COMMITTED row 8 (`P5.4`, restore an old version of a note) on your word, and left row 8 WAITING FOR
-YOUR CLOSING WORD - section 7 keeps that for you alone. **ROW 8 IS BUILT AT BOTH ENDS, LIVE ON THE RESTARTED BACKEND
-(pid 32480), READ IN YOUR OWN BROWSER ON YOUR WORD "Test ok", AND COMMITTED AS ONE COMMIT. NOTHING OF IT IS OWED EXCEPT
-YOUR CLOSING WORD AND THE THREE THINGS NAMED IN "WHAT REMAINS" BELOW.** The block to read is the one that starts
-"RESUME HERE - THE STOP OF 2026-10-30 (LATE AFTERNOON)", just below. The two blocks of this day kept under it as history
-(AFTERNOON and NOON, the row 7 closes) are stale in one point each: **both print row 8 as not yet built, and it is
-built.**)
+## 0. If a session stopped here - resume point (retyped 2026-10-30 at 21:20, an eighteenth time, at the CLOSE of the
+piece "EVERY WRITE NAMES ITS CALLER" (section 2 item 28), which this re-type commits: **THE PIECE IS COMMITTED AS ONE
+COMMIT OF 63 PATHS (46 modified carrying +3098 / -509, 17 new), THIS FILE RE-TYPED INSIDE IT, THE TWO NEW SNAPSHOT FILES
+WITH IT, ON YOUR WORDS "1. Tests are ok. 2 ok fine. Commit the whole thing." HEAD BEFORE IT WAS `0613328` (row 8's
+commit); `git log -1` NAMES THIS ONE, AND THE TREE RETURNS TO 0 PATHS IN IT.** Row 8 (`P5.4`) is committed at `0613328`
+and owes ONLY your closing word - section 7 keeps that for you alone. What this piece still owes is under "THE WORDS
+STILL OWED AFTER THIS COMMIT" in the block below.
+
+**AND AN EIGHTEENTH TIME, at the close that follows the LATE NIGHT stop - read THE BLOCK BELOW FIRST. It is the only
+block that says this piece's BUILD HASH EXISTS (`3198bba67689fe1af9780066efd8476ade9ee8755782b81c609717e59fcc2216`, its
+first ever; the `92347df3...` the previous block carried on the record is ROW 8's close, not this piece's), that
+`./mvnw -o test` was RE-RUN at 318 / 0 / exit 0 rather than inherited, that the backend was RESTARTED (pid 27200
+stopped, pid 3184 `java.exe` from 30/10/2026 21:10:59), that `GET /notesVersionRestores/{noteId}` REACHED A RUNNING STACK
+FOR THE FIRST TIME and answers an empty page for both probe identifiers and TWO rows for the scratch note, that the
+fresh pair `p5.33writecaller` was taken against `p5.32restoreversion` with every moved block explained as code or as
+data, that the five frontend checks were re-taken at this close (0 / 0 / 0 / 0 / 0, `44 files / 853 tests / 0 failed`),
+and that everything of it is COMMITTED. THE BLOCKS UNDER IT ARE HISTORY, stale in these points and only these: the
+SEVENTEENTH one (LATE NIGHT) prints the piece as UNCOMMITTED, UNPAIRED, UNHASHED, UNRESTARTED AND UNREAD IN A BROWSER,
+prints pid 27200 as the backend that serves the piece (it is stopped), prints 318 as "the sixteenth stop's reading" (it
+was re-taken here), prints `92347df3...` as the last hash on the record (it is row 8's), and lists the hash, the backend
+re-run, the restart, the pair and the commit as owed - all five are taken. The SIXTEENTH one prints typecheck as RED
+with one error (it has been exit 0 since the late-night stop), the menu as having no `Properties` entry,
+`PropertiesDialog` as unreached, the note list as printing nothing yet, `41 files / 817 tests / 11 failed` (this close
+reads `44 / 853 / 0`), and both of its questions as open. The LATE-EVENING one prints the test sources as not compiling
+and `./mvnw -o test` as never run (both are false since 18:44).
+
+**RESUME HERE - THE STOP OF 2026-10-30 (THE CLOSE): THE PIECE "EVERY WRITE NAMES ITS CALLER" (section 2 item 28) IS
+BUILT AT BOTH ENDS, GREEN AT BOTH ENDS, HASHED, RESTARTED ONTO, PAIRED, ANSWERED ON YOUR WORD AND COMMITTED AS ONE
+COMMIT. NOTHING IS LEFT OF IT EXCEPT YOUR OWN WALK OF THE SCREEN IN YOUR OWN BROWSER, IF THAT IS WHAT YOUR WORDS MEANT -
+see "THE WORDS STILL OWED AFTER THIS COMMIT" - and the open questions listed there.**
+
+**YOUR WORDS AT THIS CLOSE, in the order they came.** "Ok restart" - the restart. "Ok do it" - the pair. "1. Tests are
+ok. 2 ok fine. Commit the whole thing." - your reading given, the read-only look at the new address's non-empty answer
+granted, and the commit granted. Read here as your reading of this piece being GIVEN for the tests, for the pair and for
+the new address; WHAT EACH SCREEN SHOWED is yours and is not written here (section 3: browser evidence is yours, never
+mine). **If you meant the tests and not the screen, say so and the screen walk goes back on the owed list - it is the
+one rung of this piece that was never mine to take.**
+
+**WHAT THIS CLOSE TOOK, in the order the late-night block listed it, every number read at this close.**
+1. **THE BUILD HASH AND THE ASSET LIST - this piece's FIRST hash ever.** From `frontend/notenode-app`:
+   `find dist -type f | sort | xargs sha256sum | sha256sum` =
+   **`3198bba67689fe1af9780066efd8476ade9ee8755782b81c609717e59fcc2216`**, **7 files**, exit 0. The list was written and
+   re-checked in that same folder (`sha256sum -c`, **7 of 7 OK**, exit 0, `C:/msys64/tmp/p5_r17_dist_list.txt`). The
+   hash the previous block carried on the record, `92347df36c2e3a51f465086b1c2f21f546a63c44755699a911446a963559e91c`, is
+   **row 8's close**. `dist/` was this tree's build before a line of this close moved: every file of it was stamped
+   30/10/2026 21:01 and **no file** of `src/`, `setup/sql/`, `scripts/` or `backend/src` was newer - measured, not
+   assumed. It was hashed a SECOND time after the build re-ran at 21:20 (item 6) and read **UNCHANGED**, same 7 files,
+   same 7 x OK: a rebuild of an unchanged source tree answers the same bytes.
+2. **THE BACKEND RE-RUN: `Tests run: 318, Failures: 0, Errors: 0, Skipped: 0`, BUILD SUCCESS, exit 0** at 21:08:26
+   (`JAVA_HOME` exported first, `./mvnw -o test`, no `clean`, 7.266 s). So 318 is RE-TAKEN here, not inherited. Read
+   beside it: no `.class` under `target/classes` or `target/test-classes` carries a timestamp after 21:05, which is the
+   late-night block's claim "nothing of the server half moved" measured instead of quoted.
+3. **THE RESTART, on your word.** `scripts/stack.sh stop backend` answered `backend stopped java.exe (pid 27200)`, exit
+   0. `( cd backend && ./mvnw -o -DskipTests test-compile )` exit 0, `BUILD SUCCESS`, 1.055 s, `Nothing to compile -
+   all classes are up to date` twice - read with this file's own warning that the line proves nothing, so the disk was
+   read beside it: `target/classes` stamped **19:18:44**, `NoteRestoreHistoryController.class` present at 3188 bytes.
+   `scripts/stack.sh start backend` exit 0 - **pid 3184 `java.exe`, StartTime 30/10/2026 21:10:59**, LISTENING on
+   `0.0.0.0:8085` and `[::]:8085`. `logs/backend.log`: **`Found 7 JPA repository interfaces`**, **no `HHH000035`**, **no
+   schema-validation error** (the proof your `p5_20` columns are where `model/NoteNode` maps them - the file was applied
+   by your hand earlier in the day, so this close owed no apply), `Tomcat started on port 8085 (http) with context path
+   '/'`, `Started CoreApplication in 3.92 seconds (process running for 4.171)`, **0 `ERROR` lines**, 2 `WARN` lines -
+   `HHH90000025` (the explicit dialect) and `spring.jpa.open-in-view`, both boilerplate. `grep -c
+   notesVersionRestores logs/backend.log` = **0**: Spring logs no mappings at INFO, so the boot proves a boot and not an
+   answer - item 4 is the answer.
+4. **THE FRESH PAIR, on your word: `p5.33writecaller`.** Shapes half (`docs/baseline/auth-shapes-20261030-p5.33writecaller.txt`,
+   21:13:03, bearer token) against `p5.32restoreversion`: `git diff --no-index` **exit 1, five differences**.
+   * The header line - the harness naming its label and its time.
+   * `/notenodes/active` **1362 -> 1614 bytes**, key set GAINS `lastChangedAt` and `lastChangedBy`: **CODE**. The bytes
+     say so rather than being argued: the pair `,"lastChangedAt":null,"lastChangedBy":null` measures **42** bytes and
+     the answer carries **6** folder rows, 6 x 42 = **252** = the whole difference. The rows now measure 218 / 219 / 221
+     / 217 / 217 / 201 (`child`, `P4WALK`, `test2Ren`, `test`, `move`, `NoteNode Documentation`); the row count is 6
+     before and after, the page envelope is 316 bytes before and after, and every row answers NULL / NULL. No data
+     moved.
+   * `/notenodes/inactive` **500 -> 542 bytes**: **CODE**, one row (`deletedchild`, revision 0, NULL) at 226 bytes =
+     184 + 42.
+   * `/notes/parent/c0b38e2c-b7fb-49f9-a55d-68e876a00d2a` **1108 -> 1390 bytes**, key set UNCHANGED (the note side has
+     carried both keys since `p5_19` added the columns): **DATA**. Exactly one row joins - `p5row8scratch`
+     (`b84e27e5-...`) at **281 bytes + 1 comma = 282**, reading `revision 8`, `lastChangedBy = notenodedemo`,
+     `lastChangedAt = 2026-10-30T13:11:25.00086Z` - your own row-8 restore, made after 14:03:53, the moment the older
+     pair was taken. The three rows already present measure 247 / 288 / 255, and `Quick Tutorial` is still revision 4
+     with both columns NULL: the probe note untouched, exactly as row 8's pair recorded it.
+   * **TWO NEW BLOCKS**: `/notesVersionRestores/dba2c8c7-367e-4f2e-89e0-5cadc7988825` and
+     `/notesVersionRestores/00000000-0000-0000-0000-000000000000` - **CODE**: the probe list grew 12 -> 14 at the
+     late-night stop and both addresses now answer a running stack. Each reads **200 / 315 bytes / canonical
+     `0475b9b63142f960`**, byte-identical to the other empty pages of the same report (`/notes/parent/$ZERO`,
+     `/notesHistory/$ZERO`, `/notes/search?query=documentation`): a well-formed identifier with no restore events and an
+     identifier the database has never heard of answer THE SAME empty page, and **neither answers 404** - the shape your
+     answer "4b" asked for, read live for the first time.
+   Everything else unchanged, byte for byte and hash for hash: `/check-auth` 401 / 114, `/notes/inactive` 581 /
+   `5bb868ef2656518f` (it already carried both keys - the note table's came from `p5_19`),
+   `/notes/search?query=documentation` 315, `/notes/parent/$ZERO` 315, `/notesHistory/dba2c8c7-...` 4811 /
+   `459c1b8c54e70ad6`, `/notesHistory/$ZERO` 315, `/attachments/list` 2654 / `faab3c23612aa524`,
+   `/attachments/download/$ZERO` 404 / 153, `/this-route-does-not-exist` 404 / 131.
+   Smoke half (`docs/baseline/smoke-20261030-p5.33writecaller-anonymous.txt`, 21:13:06, anonymous) against
+   `p5.32restoreversion`: `git diff --no-index` **exit 1, two differences** - the header line, and one new line `GET
+   /notesVersionRestores/00000000-... 401`, **CODE** because the anonymous probe list grew with the shapes list. Every
+   other status is unchanged: 401 on the eleven GETs, 401 on `/this-route-does-not-exist`, 401 on the two demo paths P3
+   removed. `RESULT: probe completed`. The inventory re-read from both sides: `scripts/smoke.sh --list` prints **26**
+   handlers and `grep -cE "@(Get|Post|Put|Patch|Delete)Mapping"
+   backend/src/main/java/com/notenode/backend/controller/*.java` sums **26**.
+   **What the pair does NOT prove**, said plainly: no NON-empty restore page appears in either half - both probe
+   identifiers answer empty pages, because the two `note_restore` rows belong to `p5row8scratch` - and every folder row
+   still reads NULL / NULL, which is the truth and not a failure: no folder of this application has been written since
+   `p5_20` landed. Item 5 is where a non-empty answer was read.
+5. **THE NEW ADDRESS ANSWERED A NON-EMPTY PAGE, on your word "2 ok fine"**: one read-only `GET
+   /notesVersionRestores/b84e27e5-5270-4020-ac8a-4c7673d631c9` (`p5row8scratch`) - **774 bytes, `totalElements = 2`**,
+   newest first, each row naming the `noteHistoryId` of the saved state it brought back: `restoredBy = notenodedemo` at
+   `2026-10-30T13:11:25.00086Z` (14:11:25 here, the restore your own browser made) and `restoredBy =
+   service-account-notenode_backend` at `2026-10-30T13:04:58.815875Z` (14:04:58 here, row 8's harness probe - the client
+   the shape harness signs in as). `id`, `noteId`, `noteHistoryId`, `restoredBy`, `restoredAt` - the five names of
+   `model/NoteRestore`, on the wire. The token was taken by section 4's recipe into `C:/msys64/tmp/p5_r17_access_token`
+   (1344 bytes, contents never printed) and **deleted** - once after the pair, once again after this read - and the
+   three probe bodies fetched to explain the moved blocks were deleted with it.
+6. **THE FRONTEND RE-TAKEN AT THIS CLOSE, not inherited**, because this commit carries 40 frontend paths and a commit
+   that can change what the frontend runs owes the five checks (section 3). From `frontend/notenode-app`, each exit read
+   directly with no pipe: **typecheck 0, lint 0, format:check 0, build 0, test 0** with **`Test Files 44 passed (44) /
+   Tests 853 passed (853)`**. The late-night stop read the same six numbers; they were read again here and did not move.
+7. **`git status --porcelain -uall` = 63 paths** re-taken before the commit: 46 modified (**+3098 / -509**) and 17 new -
+   the three new backend sources, `NativeReadProjectionTest`, the five new frontend sources plus
+   `changeAttribution/changeLabels.ts`, `setup/sql/p5_20_everyWriteNamesItsCaller.SQL` and the two new snapshot files.
+   `git rev-parse --short HEAD` = `0613328`, **12 tags**, `git remote -v` = **0 lines**, nothing pushed because there is
+   nowhere to push. No tag moved, nothing pushed, nothing installed.
+
+**THIS RE-TYPE ALSO CORRECTS THREE SENTENCES THAT THE COMMIT IT TRAVELS IN MADE WRONG**, on your ruling of 2026-10-30
+that a wrong reading gets corrected as it goes rather than left: section 2 item 28's "THE BROWSER HALF IS BUILT IN PART
+AND RED" (it is built and green), the same item's "'Last changed' on the note list is still the question the last stop
+asked and you have not answered" (your answer (b) answered it) and its "the version-restore path is the only writer" (no
+longer true of the built code), and section 5's opening entry (its who-column half is closed by this commit; its
+creation-date half is not, and this commit changed nothing for it).
+
+**THE WORDS STILL OWED AFTER THIS COMMIT - none of them mine to give.** Your closing word for **row 8** (`P5.4`,
+committed at `0613328`) - section 7 keeps that for you alone, and "Tests are ok" is not read here as that word. **Your
+own walk of the screen**, if that is what your words meant: the who-and-when after a save, a rename, a move, a delete,
+an un-delete and a version restore; the folder row's hover text; the note row's hover text; both `Properties` dialogs,
+one from the `Node` group and one from the `Note` group; and the History window's restore line - on `p5row8scratch`
+(`b84e27e5-5270-4020-ac8a-4c7673d631c9`), never on `Quick Tutorial` /
+`dba2c8c7-367e-4f2e-89e0-5cadc7988825` or the node `c0b38e2c-b7fb-49f9-a55d-68e876a00d2a`. `p5row8scratch` kept or
+deleted. **The creation-date half of item 28** - this commit moved no create path and no SQL for it, so it is exactly as
+open as it was, and answer (b) made it sharper rather than smaller: the commented-out `createDate` column and its unused
+`body-cell-createDate` slot are still carried as dead markup in `useBrowseModel.ts` and `NotesPanel.vue` (D18 / G41:
+moved, not cleaned). **Which of the two 5173 holders stays** - pid 24688 on `[::1]`, pid 7692 on `0.0.0.0` and `[::]`,
+the LAN-exposed one - and whether that dev-server measurement goes into section 5. **pid 27148 holding 127.0.0.1:9223**,
+still running: it was left alone because your browser reading is what this close was answered on and a browser you are
+using is yours to close, not mine (kill the pid, never `firefox.exe` by image name). **What was deleted at this close**,
+it being this work's own scratch: `C:/msys64/tmp/p5_r13_ff_read.mjs`, `p5_ff_error_read.mjs`, `p5_ff_probe.mjs`,
+`p5_ff_probe2.mjs`, `p5_ff_probe3.mjs`, `p5_ff_quickcheck.mjs`, `p5_ff_quickcheck2.mjs`, `C:/tmp/fix_tests.py`,
+`C:/tmp/bk/`, the token file and the three probe bodies. What was NOT deleted: `C:/msys64/tmp/p5_r17_dist_list.txt`
+(the asset list this close read) and the run outputs `p5_r17_typecheck.txt`, `p5_r17_lint.txt`, `p5_r17_format.txt`,
+`p5_r17_build.txt`, `p5_r17_test.txt`, which hold the checks whose numbers are quoted above.
+
+**THE SEVENTEENTH BLOCK, KEPT AS HISTORY (the 2026-10-30 LATE-NIGHT stop) - true of the tree it read, stale in every
+point named at the head of this file and in one more it could not have known: the hash, the backend re-run, the restart,
+the pair, your reading of the new address and the commit are all taken since, and pid 27200 is stopped.** Its
+"WHERE THIS STOP ACTUALLY STOPPED" list is kept below because it is the order this close followed, item by item.
+
+**THE TWO ANSWERS THIS STOP WAS ASKED, and what each one decided (they are what the screen half was built on).**
+* **Q1, the `Properties` grey-out - your word (a): ALWAYS LIVE.** Neither entry carries a `disable` thunk. The reason is
+  the one this file gave when it recommended it: every dark entry of the `Node` / `Note` groups guards a WRITE (ask 29's
+  eight), and reading a row is not an action on it - the two `History` entries have never been dark for the same reason.
+  Pinned as data in `src/features/ui/useMenu.test.ts`: in the state that darkens all eight (a marked folder picked, a
+  marked note picked AND a marked note on screen) the eight are dark and the two `Properties` entries carry no `disable`
+  field at all - measured against each other, not left to a comment.
+* **Q2, the note list - your word (b): THE TREE ROW'S HOVER SHAPE, NOT A COLUMN.** So item 28's ruling (3) ("a column in
+  the note list showing the date with the name in its mouse-over") is NOT taken on the note side either: `noteColumns`
+  still holds the ONE live column (`Title`) beside the commented-out `createDate`, the unused `body-cell-createDate` slot
+  stays unused, and the who-and-when joined the `body-cell-title` cell's EXISTING `q-tooltip` as a third line.
+
+**WHAT THIS STOP BUILT, in the order it built it, every number read at this stop.**
+1. **THE ONE TYPECHECK ERROR, fixed exactly as the block below named it.** `src/features/browse/useBrowseComposition.ts:117`
+   now hands `treeStore.selectedNode?.data` - `data` IS the backend row the tree and its index share
+   (`src/models/TreeNode.ts`), so the hover text, the dialog and the table read the SAME object. The comment above it
+   re-typed to name `data`, which added ONE line to that file. `npm run typecheck` read **exit 0**, and it had read
+   exit 2 with exactly that one error and nothing else.
+2. **TWO `Properties` MENU ENTRIES, in `src/features/ui/menuGroups.ts` - one per group, last in each group, no shortcut,
+   no grey-out, a tooltip each** (`Read who last wrote a folder / a note and when`). The icon is `info`, measured against
+   `node_modules/@quasar/extras/exports/material-icons/icons.json` as `matInfo` (the same measurement `restore` was
+   checked against on 2026-10-26; the same list `main.ts`'s `material-icons.css` ligature font is built from). The array
+   is now **26 entries in 6 groups** and the caller's contract **25 thunks**. `menuGroups.ts` went **233 -> 256** - 6 OVER
+   the 250 aim, 244 short of the 500 redesign line - so its length is now PINNED, measured, in `useMenu.test.ts` with
+   both numbers of the ruling spelled out; the next entry that does not fit is a THIRD split (D20), not an exception.
+3. **THE NOTE ROW'S HOVER TEXT, in `src/components/NotesPanel.vue`** - `noteChangedLine(row)`, the twin of
+   `TreePanel.vue`'s `folderChangedLine`, one call to `changeLabels.ts`'s `changedLine`, added INSIDE the existing
+   tooltip (so the panel's tooltip count stayed 3, which is pinned). The file went **259 -> 282** and carries no
+   line-count pin of its own.
+4. **`<PropertiesDialog />` MOUNTED ONCE** in `src/components/BrowseOtherDialogs.vue` - the SEVENTH dialog tag of that
+   file, for the measured reason the two `RestoreRefusalDialog` tags have (both layout halves in the DOM, a Quasar dialog
+   teleported beside `body`). It is the only one of the seven that carries NEITHER a prop NOR a `v-model`: the two menu
+   thunks write the subject into `src/stores/propertiesStore.ts` and the dialog reads it there, so the 20 `model.` reads
+   and `BrowseOtherDialogModel`'s 20 members are unchanged and this file gains no second store read. **133 -> 162**
+   lines, inside its `<= 250` pin.
+5. **FIVE FILES PRETTIER FOUND UNFORMATTED from the previous stop** and reformatted, formatting only, each diff read
+   first: `src/api/revisionAdoption.ts` (nested-ternary parens, the generic signature re-broken),
+   `src/features/changeAttribution/changeLabels.test.ts` and `src/features/history/useRestoreRecord.ts` (long lines
+   wrapped), plus two of this stop's own (`BrowseOtherDialogs.vue`'s `components:` registration - the one-line spelling
+   measures **123** characters against `printWidth` 120 - and `useBrowseComposition.ts`'s `noteProperties` thunk, which
+   fits on one line at 120).
+6. **EVERY RED RE-POINTED WITH ITS OWN MEASUREMENT** - 11 reds at the previous stop, 16 after the new markup joined, **0
+   now**. `src/api/client.test.ts` 93 -> **97** (four files named, and the axios gate itself still answers 0 outside
+   `src/api`: `changeLabels.ts`, `propertiesStore.ts`, `PropertiesDialog.vue`, `useRestoreRecord.ts`); 257 -> **270** for
+   `useBrowseComposition.ts` (20 OVER the aim, 230 short of 500, the +13 counted one by one against `git diff HEAD
+   --numstat`) and **254** unchanged for `useBrowseDialogViews.ts` (4 OVER, 246 short), pinned from BOTH files;
+   `useMenu` dep count 23 -> **25** and the composition's menu block 23 -> **25**; `useMarkdownEditor.ts` 304 -> **314**
+   (64 OVER) and its save pin re-taken in the shape prettier now forces (the single-line `written` literal pinned GONE,
+   `...carriedStamp(response, notesStore.findRow(payload.id) ?? payload)` pinned present); 196 / 288 / 289 -> **219 /
+   315 / 315** in `useVersionRestore.test.ts` (31 of room / 65 OVER / 65 OVER, 281 / 185 / 185 short of the redesign
+   line); `useHistory.test.ts`'s tree-row tooltip 2 -> **3** and the History dialog's `<span` 0 -> **1** (the restore
+   count span, pinned by its own needle as well as by the count); `useMenu.test.ts` 24 -> **26** entries, 23 -> **25**
+   caller thunks, sixteen plain -> **eighteen** plain.
+7. **ONE OF THOSE REDS WAS NOT A NUMBER AND WAS NOT RE-POINTED - IT WAS A HARNESS DEFECT, found and fixed.**
+   `useHistory.test.ts`'s "failed request answers the shipped `URL was = …` copy" had begun answering
+   `Could not read who brought a saved version back (note id=note-1)`. The cause: the panel's SECOND read was the only
+   read in that file with no stub, so it reached the REAL endpoint module, the REAL client and **axios in a test outside
+   `src/api`** - gotcha G36, broken - and the failure it then raised overwrote the history read's copy in the one
+   network-error pair both reads share. Fixed by a THIRD mock in that file (`noteRestoreHistoryService`, answering an
+   empty page by default, with the reason written beside it), after which the shipped copy reads UNCHANGED; a new row
+   pins the second read itself (one ask, the same note id, `requestedRestoreIds()` read off the recorded calls).
+8. **THREE TEST FILES WRITTEN AND DRIVEN, 30 rows between them** (the suite went 41 files / 817 tests -> **44 files /
+   853 tests**): `src/features/history/useRestoreRecord.test.ts` (12 - empty answer prints `nobody · never`; a row with no
+   identifier asks nothing; the newest event is what prints; the count is the answer's own `totalElements` with a page of
+   ONE row and a total of 15; **a failed read keeps the line it last read and raises the backend's own `detail`**, and
+   only when the answer carried no body does this file's copy appear; a write re-asks rather than inserting the event it
+   caused), `src/stores/propertiesStore.test.ts` (11 - a row with no identifier writes nothing on either side; close
+   writes `null`; **the subject is the row itself, pinned by identity and by a write made to the row after the subject was
+   taken**; no second `visible` flag; no sentences, no request, no second store),
+   `src/components/PropertiesDialog.test.ts` (7 - one popup of the borrowed 600px shape, six labels as data, the pair
+   printed in the open with NO tooltip / hover attribute / anchor, the words imported from the one file that owns them,
+   no props and no state of its own, mounted once here and ZERO times in either panel that is mounted twice, and
+   `BrowseOtherDialogModel` grew nothing for it). One type/lint error of my own was caught and fixed on the way (an unused
+   `noteId` parameter in the new mock).
+9. **THE FIVE CHECKS, each read with its own exit, from `frontend/notenode-app`, no pipes: typecheck 0, lint 0,
+   format:check 0, build 0, test 0** (`44 passed / 853 passed / 0 failed`). The build ran, so `dist/` is this tree's,
+   but **no build hash and no asset list were taken at this stop** - see what remains.
+
+**WHERE THIS STOP ACTUALLY STOPPED - what is owed, in this order, none of it mine to take without your word.**
+1. **THE BUILD HASH AND THE ASSET LIST, not taken at this stop.** From the folder that holds `dist/`:
+   `find dist -type f | sort | xargs sha256sum | sha256sum`, then write and check the list in that same folder. The last
+   hash on the record (`92347df36c2e3a51f465086b1c2f21f546a63c44755699a911446a963559e91c`) is ROW 8's close, NOT this
+   piece's reading - this piece has never been hashed.
+2. **THE BACKEND RE-RUN, then the RESTART.** Nothing of the server half was touched at this stop and nothing of it was
+   re-run here: 318 tests / 0 failures is the SIXTEENTH stop's reading. Re-take it (`export
+   JAVA_HOME="/c/Program Files/Eclipse Adoptium/jdk-17.0.14.7-hotspot"`, `./mvnw -o test`). Then the restart - **the new
+   address is still not live**: pid 27200 (created 30/10/2026 18:56:01) serves the classes compiled at 18:44, and no
+   request of this piece has reached the running stack at all. A restart kills the session cookie, so it is your call,
+   at the end of the piece.
+3. **THE FRESH PAIR** (`scripts/shapes.sh`, `scripts/smoke.sh`) against `p5.32restoreversion`, which this piece has now
+   moved by four blocks and two address lines (`/notesVersionRestores/{noteId}` and its `/$ZERO` twin); every moved block
+   has to be explained as CODE or as DATA before going on, and the harnesses were re-pointed at the previous stop
+   (PATHS 12 -> 14, ENTRIES +1, the `--list` inventory re-typed to 26).
+4. **YOUR OWN BROWSER READING**, which is the only rung that can prove what this piece was for: the who-and-when after a
+   save, a rename, a move, a delete, an un-delete and a version restore; the FOLDER row's hover text; the NOTE row's
+   hover text (new at this stop, never yet seen on a screen); both `Properties` dialogs, from the `Node` group and from
+   the `Note` group; the History window's restore line. On `p5row8scratch` (`b84e27e5-…`), NEVER on `Quick Tutorial` /
+   `dba2c8c7-367e-4f2e-89e0-5cadc7988825` or the node `c0b38e2c-b7fb-49f9-a55d-68e876a00d2a`.
+5. **ONE COMMIT ON YOUR WORD**, this file re-typed inside it. `git status --porcelain` has NOT been re-taken at this
+   stop - the last reading (46 paths) is the sixteenth stop's, and this stop added three test files and reformatted five
+   more, so re-take it before the commit rather than quoting the old number.
+
+**THE WORDS STILL OWED, none of them mine to give:** your closing word for row 8 (`P5.4`, committed at `0613328`);
+`p5row8scratch` kept or deleted; the creation-date half of item 28 - and your answer (b) made it sharper rather than
+smaller, because the commented-out `createDate` column and its unused `body-cell-createDate` slot are still carried as
+dead markup in `useBrowseModel.ts` / `NotesPanel.vue` (D18 / G41: moved, not cleaned); which of the two 5173 holders
+stays (pid 24688 on `::1`, pid 7692 on `0.0.0.0` and `::`, the LAN-exposed one) and whether that dev-server measurement
+goes into section 5; and the scratch left on disk - `C:/msys64/tmp/p5_r13_ff_read.mjs`, `p5_ff_error_read.mjs`,
+`p5_ff_probe.mjs`, `p5_ff_probe2.mjs`, `p5_ff_probe3.mjs`, `p5_ff_quickcheck.mjs`, `p5_ff_quickcheck2.mjs`,
+`C:/tmp/fix_tests.py`, `C:/tmp/bk/` - to delete at the close, and **pid 27148** holding 127.0.0.1:9223 (kill the pid,
+never `firefox.exe` by image name).
+
+**THE SIXTEENTH BLOCK, KEPT AS HISTORY - true of the tree it read, stale in the seven points named at the head of this
+file and in one more it did not know it would leave: the axios-free claim of `useHistory.test.ts` had already been
+broken by its own new read, and this stop found that and closed it (item 7 of "WHAT THIS STOP BUILT" above).**
+
+**AND A SIXTEENTH TIME, at the stop that follows both - read THE BLOCK BELOW FIRST. It is the only block that says the
+server half of this piece is BUILT AND GREEN (318 backend tests), that the browser half is BUILT IN PART AND RED (11 rows
+in 6 files), and that four more rulings were taken on the screen half. The two blocks under it are stale in these points
+and only these: the LATE-EVENING one prints the test sources as not compiling and `./mvnw -o test` as never run (both are
+false since 18:44, and 311 was read at 18:52, 318 at this stop); the EVENING one prints `notenode`'s two columns as not
+yet applied (they were applied by your hand the same evening) and says nothing about the live folder-tree failure that
+the new columns caused at 18:36, its fix, the new guard test, or the restart that followed.**
+
+**RESUME HERE - THE STOP OF 2026-10-30 (NIGHT): THE PIECE "EVERY WRITE NAMES ITS CALLER" (section 2 item 28) IS RULED IN
+FULL ON YOUR WORDS, ITS SERVER HALF IS BUILT AND GREEN, ITS BROWSER HALF IS BUILT IN PART AND RED. NOTHING OF THIS PIECE
+IS COMMITTED; NOTHING WAS APPLIED TO THE DATABASE OR RESTARTED AT THIS STOP; NO PAIR, NO BROWSER READING, NO COMMIT WORD.
+HEAD IS STILL `0613328` AND THE WORKING TREE IS 46 PATHS (35 modified, 11 new). THE SIX THINGS NAMED UNDER "WHERE THIS
+STOP ACTUALLY STOPPED" ARE THE NEXT SESSION'S FIRST JOB, AND TWO OF THEM ARE QUESTIONS ONLY YOU CAN ANSWER.**
+
+**THE FOUR ANSWERS THIS STOP WAS BUILT ON, in the order they were asked (they re-typed the shape of the screen half; the
+server half was already built on the older ruling "C"). Your review questions were five, your answers these.**
+* **1 - the folder list**: "On the folder list I want the detailed info on **tooltip** and **properties entry in the
+  menu**", and later "1 both" - so the `Properties` entry goes in the `Node` group AND the `Note` group. This REPLACES
+  item 28's ruling (3) for the folder side (that ruling said a column in the folder list; a `QTree` row has no column,
+  and the block comment in `components/TreePanel.vue` now says so in the open).
+* **2 - the empty spelling**: "if null put 'nobody'", "2 never ok" - `nobody` for no name, `never` for no moment.
+* **3 - how a row learns its new stamp**: you answered "ambiguous", it was re-asked with three concrete shapes and you
+  chose **(a)**: adopt the answer's name and moment at every write, in the one file that already adopts the counter.
+* **4 - the History window**: "in the history definitively needed at least in tooltip", then **4b** - read the record:
+  a NEW backend address, because a saved version has NO author (six postgres triggers write `note_history` and a trigger
+  never sees an HTTP caller) and the note row's own `lastChangedBy` says "last written", not "last restored".
+* **5**: re-type the stale comments. **Done for `model/Note.java` (previous stop) and for `src/models/Note.ts` and
+  `src/features/history/useVersionRestore.ts` at this stop.**
+
+**WHAT IS BUILT - THE SERVER HALF, every number read at this stop.**
+* NEW `GET /notesVersionRestores/{noteId}` in NEW `controller/NoteRestoreHistoryController.java`, answering a PAGE of
+  `model/NoteRestore` (the five names `id`, `noteId`, `noteHistoryId`, `restoredBy`, `restoredAt`). Why the name spells
+  the version half: this application already uses "restore" for un-marking on both tables, and row 8's ruling named that
+  collision - `/notesRestores` would read as "the un-marked notes". Paged like every other list (`web/Paging.orderedByTheQuery`
+  drops a caller's `sort`), an identifier the database has never heard of answers an EMPTY page and not a 404, and a
+  malformed identifier answers **400 in `web/ApiProblemAdvice`'s one shape** - built on the `NoteNodeHistoryController`
+  shape (`ResponseStatusException`), NOT on `NoteHistoryController`, which still answers a raw 500 for that case and is
+  named open in section 5. It was NOT built on the raw rethrow: the first take rethrew `IllegalArgumentException` and the
+  run answered `jakarta.servlet.ServletException: Request processing failed`, which is what the pin caught.
+* NEW `service/NoteRestoreHistoryService.java`, a hand-off and nothing more, over `repository/NoteRestoreRepository
+  #findRestoresOfNote` - the read that has existed since `p5_19` and that NO address of this application called until now
+  (its own javadoc said so out loud). Its native projection was ALREADY covered by `repository/NativeReadProjectionTest`
+  (six hand-written native statements, five of them answering an entity, that one among them) - **no change was needed
+  there, and none was made.**
+* Harnesses re-pointed: `scripts/shapes.sh` PATHS 12 -> **14** (`/notesVersionRestores/$NOTE` and `/$ZERO`, the pair for
+  the same reason the history pair exists); `scripts/smoke.sh` ENTRIES +1. The `--list` inventory was RE-TYPED from the
+  "22 mapped handlers, from REPO_ANALYSIS.md §3" it had claimed to **26**, counted at this stop with
+  `grep -cE "@(Get|Post|Put|Patch|Delete)Mapping" backend/.../controller/*.java` - the 22 counted four demo routes P3
+  removed and missed the addresses rows 5-8 added. That stale inventory is fixed for these two files only; it is NOT a
+  full audit of `REPO_ANALYSIS.md`.
+* Readings: `./mvnw -o test` **318 tests / 0 failures / 0 errors / exit 0** in **20 test classes** (18 before this piece,
+  two of it new; 7 rows new: 5 in the new controller test, 2 in the new service test; the reading at the previous stop of
+  this evening was 311 / 0 / exit 0 in 18 classes). MEASURED AND PINNED, because it was guessed
+  wrong first: in a mocked harness the moment prints **with the offset the value carries**
+  (`2026-10-30T14:11:25.000086+02:00`), while the LIVE answer of 2026-10-30 printed the `Z` spelling
+  (`2026-10-30T13:11:25.00086Z`) - which spelling arrives is a fact about the value the reader hands the driver, and the
+  browser formatter has to be right on both. A second guess caught the same way: a `Page` built for page 2 carrying one row
+  answers total 15 (offset plus rows), so that fixture was rebuilt consistent (`HarnessPageable` records this).
+
+**WHAT IS BUILT - THE BROWSER HALF, and it is part-built.**
+* Models: `src/models/NoteNode.ts` GAINS `lastChangedBy` / `lastChangedAt` (optional; the answer carries them, the typed
+  row could not name them before, which is why nothing could print them); `src/models/Note.ts` comment re-typed to say
+  EVERY write stamps them and that the restore record is a separate account; `NoteRestoreEvent` added as the THIRD
+  interface of `src/models/NodeHistory.ts` (no new file).
+* `src/api/revisionAdoption.ts`: `carriedStamp(answered, held)` and `adoptStamp(row, answered)` - the 3(a) rule, in the one
+  place `carriedRevision` already lives. What it refuses to invent: a name is read out of the credentials and never out of
+  a body, so an answer that NAMES a key decides, and an answer that does not name one leaves the row's held value alone
+  (a failed read cannot turn a known author into `nobody`).
+* Adopted at **seven write paths**: the save (`useMarkdownEditor.ts`, held value read from `notesStore.findRow`, not from
+  the payload - a body carries no name), the note create (`useNoteNewAndDeleteDialogs.ts`, which builds its row FIELD BY
+  FIELD out of the answer - exactly how the stamp used to vanish), the note rename and the note move
+  (`useNoteRenameAndMoveDialogs.ts`), the version restore (`useVersionRestore.ts`), the folder create (`useNewNodeDialog.ts`)
+  and the folder rename (`useNodeRenameAndDeleteDialogs.ts`). The two MARKING writes (note/folder delete and restore) stay
+  covered the way item 27 ruled - `features/trash/useReReadAfterMarking.ts` re-reads the page, and a re-read carries fresh
+  values.
+* `src/features/changeAttribution/changeLabels.ts` + `changeLabels.test.ts`: `nobody`, `never`, `changedLine` (one ` · `
+  between them), built on `features/history/formatHistoryDate.ts` and NOT on `utils/dateUtils.ts` - the short one prints a
+  DAY ONLY. `nobody` and `never` are pinned as data there, so the four surfaces that print the pair cannot drift.
+* `src/api/endpoints/noteRestoreHistoryService.ts` (inside `src/api`, so it is OUTSIDE the file-count sweep and outside the
+  proxy-prefix sweep `src/api/client.test.ts` runs). `src/features/history/useRestoreRecord.ts` asks it, page 0, once per
+  history load, and REFRESHES after a version restore through the new optional `refreshRestoreRecord` dep of
+  `useVersionRestore`; a failure keeps the line it last read and shows the backend's own sentence first.
+* `HistoryDialog.vue` prints the line at the top of the note body, **IN THE OPEN and not in a tooltip**: your own browser
+  pass of 2026-10-22 rejected `q-tooltip` in that dialog twice ("the dialog is shrinking and growing very quickly", "a
+  scroll that is shown on the right of the dialog nearly on the outside", "This is worse actually, so we will have to
+  revert back") and then rejected the plain `title` attribute too ("It does not work"). The count beside the line is the
+  answer's own `totalElements`, shown only when more than one event exists.
+* `components/TreePanel.vue`: a `q-tooltip` on every tree row, through `folderChangedLine(scope.node.data)` - your word 1.
+* `src/stores/propertiesStore.ts` and `components/PropertiesDialog.vue` are WRITTEN and NOT YET REACHED by anything (see
+  item 2 and 3 below). The store holds a REFERENCE to the row, not a copy, because those objects are the ones the table
+  and the tree render and patch in place.
+
+**WHERE THIS STOP ACTUALLY STOPPED - read in this order.**
+1. **Typecheck is RED, exit 2, ONE error, and its fix is known:**
+   `src/features/browse/useBrowseComposition.ts:117` passes `treeStore.selectedNode` (an `AppTreeNode | null`) into
+   `openFolderProperties`, which wants the `NoteNode`. Hand it `treeStore.selectedNode?.data` - `data` IS the backend row
+   the tree renders (`src/models/TreeNode.ts`). Nothing else is red in typecheck.
+2. **`features/ui/menuGroups.ts` has NO `Properties` ENTRY YET - zero hits for the word.** The handlers exist
+   (`useMenu.ts`'s `MenuHandlers` is now **25 members** with `nodeProperties` and `noteProperties` added, and
+   `useBrowseComposition.ts` supplies both thunks and reaches `usePropertiesStore()`), but nothing renders them, so the
+   menu offers nothing. Two entries to add - one in the `Node` group, one in the `Note` group - with a tooltip each, no
+   shortcut (the standing reason), and ONE decision asked of you first: **is `Properties` dark over a deleted selection,
+   following ask 29's grey-out family in `features/trash/deletedSelection.ts`, or is it always live because reading a row
+   is not an action on it?** My recommendation: always live - every dark entry so far guards a WRITE.
+3. **`<PropertiesDialog />` IS NOT MOUNTED - zero hits in `components/BrowseOtherDialogs.vue`.** Mount it ONCE there, for
+   the measured reason `components/RestoreRefusalDialog.vue` records at length (both layout halves are in the DOM, each
+   mounts its own panels, and a Quasar dialog teleports beside `body`).
+4. **THE NOTE LIST PRINTS NOTHING YET, and its shape is a QUESTION FOR YOU.** `features/browse/useBrowseModel.ts`
+   `noteColumns` is still ONE live column (`Title`) beside a commented-out `createDate`, and `components/NotesPanel.vue`
+   has no last-changed cell (its `body-cell-createDate` slot is markup no column asks for). Item 28's ruling (3) said "a
+   column in the note list showing the date with the name in its mouse-over"; your word 1 of this stop re-specified the
+   FOLDER side only. **Ask answered: does the note list get that COLUMN (the original ruling), or the same TOOLTIP shape it
+   now has on the tree row, plus its `Properties` entry?** Until you answer, no line goes in that file.
+5. **Frontend tests are RED: 6 files / 11 rows failed, 806 passed (41 files / 817 tests).** Every one is a re-point of a
+   measured number or a shape, none is a behaviour defect found:
+   * `src/api/client.test.ts` 1 - the axios sweep moved (new files outside `src/api` import something they did not
+     before, or the sweep's expectation moved); and the file-count gate at **93** must be RE-TAKEN by hand, not predicted:
+     four counted files joined so far (`features/changeAttribution/changeLabels.ts`, `stores/propertiesStore.ts`,
+     `components/PropertiesDialog.vue`, `features/history/useRestoreRecord.ts`) - read `find src -name '*.ts' -o -name
+     '*.vue'` through the same two exclusions (`src/api/**`, `*.test.ts`) and write what it answers.
+   * `src/features/browse/useBrowseComposition.test.ts` 3 - "the menu block is 23 entries" -> 25; the measured dep counts
+     1 / 5 / 23 / 12 / 7 / 17 / 4; the pair budget "257 / 254".
+   * `src/features/browse/useBrowseDialogViews.test.ts` 1 - the same pair budget, measured the other way.
+   * `src/features/editor/useMarkdownEditor.test.ts` 2 - the save now writes the STAMP beside the counter, and the file's
+     measured line count (304 at the last reading) moved.
+   * `src/features/history/useHistory.test.ts` 3 - the panel now asks A SECOND READ; the history date cell's shape; ask
+     30's G54 shape sweep.
+   * `src/features/history/useVersionRestore.test.ts` 1 - the new optional dep grew the file; its line-budget row.
+   **Each number is re-measured off this tree and re-pointed with its own measurement written beside it - none of these
+   numbers is carried over or guessed from the list above.**
+6. **New tests owed before any check is called green:** `useRestoreRecord` (an empty answer gives `nobody · never`; a
+   failed read KEEPS the line it last read and raises the backend's sentence, not this file's; a row with no identifier
+   asks nothing; a write re-asks), `propertiesStore` (a row with no identifier writes nothing; close writes `null`; a
+   subject is a reference to the same object, not a copy), `PropertiesDialog`'s shape, and rows in the menu tests for the
+   two new entries. `changeLabels.test.ts` is already written - its clock rows depend on this box being UTC+01:00, read
+   off the running backend's own log timestamps (`2026-10-30T18:56:03.330+01:00`), and it pins one unfixed thing on
+   purpose: an unparseable moment prints `NaN-NaN-NaN NaN:NaN:NaN` because `formatHistoryDate.ts` has no guard by ruling
+   (section 5's "the two date formatters disagree" stays open).
+
+**WHAT HAS TO HAPPEN AFTER THAT, in this order, with nothing taken without your word:** the FIVE frontend checks each read
+with its own exit, then the build hash and the asset list; a RESTART - **the new address is NOT live**: pid 27200 (created
+30/10/2026 18:56:01) serves the classes compiled at 18:44, and `NoteRestoreHistoryController` / `NoteRestoreHistoryService`
+were written and compiled after that, so no request of this piece has reached the running stack at all; a FRESH pair against
+`p5.32restoreversion` (it now carries four new blocks and two new address lines - every moved block explained as code or as
+data before going on); YOUR OWN BROWSER READING of the pair after a save, a rename, a move, a delete, an un-delete and a
+version restore, plus the folder hover text and both `Properties` dialogs - on `p5row8scratch`
+(`b84e27e5-...`), never on `Quick Tutorial` / `dba2c8c7-367e-4f2e-89e0-5cadc7988825` or the node
+`c0b38e2c-b7fb-49f9-a55d-68e876a00d2a`; and ONE COMMIT on your word with this file re-typed inside it.
+
+**MEASURED EARLIER THIS EVENING, on your word "Recompile, run tests, restart the backend if ok" - kept here because no
+other block holds it:** a from-scratch `javac` over **59 main + 19 test sources answered 0 errors** (outside Maven, with
+`-Xmaxerrs 3000`, because Maven's "Nothing to compile" proves nothing and its own error cap hides the rest); `./mvnw -o
+test-compile` exit 0; `./mvnw -o test` **311 / 0 / exit 0** at that point; `stack.sh stop backend` killed `java.exe`
+**pid 7068**, `stack.sh start backend` gave **pid 27200, created 30/10/2026 18:56:01**, `Found 7 JPA repository
+interfaces`, no `HHH000035`, no schema-validation error (which is the proof your `p5_20` columns are where the mapping
+expects them), `Tomcat started on port 8085`, `Started CoreApplication in 3.411 seconds`, 0 ERROR lines. Live readings
+taken after it: `GET /notenodes/active` **200, 1614 bytes, 6 folders, both new keys present and every one NULL** - the
+18:36 failure (`PSQLException: The column name last_changed_at was not found in this ResultSet`, three lines, found by
+YOUR browser and not by the suite) is gone where only a browser can see it; `GET /notes/parent/c0b38e2c-...` answers
+`p5row8scratch` at revision 8 with **`notenodedemo`** and **`2026-10-30T13:11:25.00086Z`**, and `rootNote`, `Quick
+Tutorial`, `RootNote` and `to be delete` all answer NULL / NULL. A read-only BiDi reading of your own tab
+(`http://localhost:5173/browse`, pid 27148 holding 127.0.0.1:9223) read `/api/check-auth` 200, `/api/auth/user` 200,
+`/api/notenodes/active?page=0&size=200` 200, `/api/notenodes/inactive` 200, no dialog, no notifier, **0 console entries**,
+**0** occurrences of `lastChangedBy` on the screen, one root in the tree twice, and both notes tables with 0 rows and the
+headers `["", "Title"]` - your sign-in survived that restart, which is the opposite of what this file warns about.
+
+**THE WORDS STILL OWED, none of them mine to give:** your closing word for row 8 (`P5.4`, committed at `0613328`);
+`p5row8scratch` kept or deleted; the creation-date half of item 28 (two ways to pay it back, neither chosen); which of the
+two 5173 holders stays (pid 24688 on `::1`, pid 7692 on `0.0.0.0` and `::`, the LAN-exposed one) and whether that
+dev-server measurement goes into section 5; the two questions this stop asks (the note list's shape, the `Properties`
+grey-out); and the scratch left on disk - `C:/msys64/tmp/p5_r13_ff_read.mjs`, `p5_ff_error_read.mjs`,
+`p5_ff_probe.mjs`, `p5_ff_probe2.mjs`, `p5_ff_probe3.mjs`, `p5_ff_quickcheck.mjs`, `p5_ff_quickcheck2.mjs`,
+`C:/tmp/fix_tests.py`, `C:/tmp/bk/` - to delete at the close, and **pid 27148** holding 127.0.0.1:9223 (kill the pid,
+never `firefox.exe` by image name).
+
+**RESUME HERE - THE STOP OF 2026-10-30 (LATE EVENING): THE SAME PIECE CONTINUED - THE TEST SOURCES ARE BEING FIXED AND
+THE TESTS THIS PIECE OWNS ARE BEING WRITTEN. NO COMMIT, NO SQL APPLY, NO RESTART, NO PAIR, NO FRONTEND HALF, NO BROWSER
+READING. NOTHING IS COMMITTED, APPLIED OR RESTARTED WITHOUT YOUR WORD - AND THIS STOP OWES YOU SIX QUESTIONS BEFORE ANY
+OF THAT HAPPENS ("WHAT REMAINS" BELOW).**
+
+**WHAT WAS READ BEFORE A SINGLE LINE WAS EDITED, as the block below demanded.** `JAVA_HOME` is unset in a fresh shell
+here and `./mvnw` answers "The JAVA_HOME environment variable is not defined correctly" until
+`export JAVA_HOME="/c/Program Files/Eclipse Adoptium/jdk-17.0.14.7-hotspot"`. Then `./mvnw -o test-compile` answered
+**`[INFO] 100 errors` and stopped listing** - javac's own cap, so the error list it prints is NOT the whole error list.
+The full list was read outside Maven instead: `./mvnw -o -q dependency:build-classpath -Dmdep.outputFile=target/cp.txt
+-Dmdep.includeScope=test` (writes `backend/target/cp.txt`, inside the git-ignored `target/`), then
+`javac -d /tmp/tcout -cp "target/classes;$(cat target/cp.txt) -Xmaxerrs 3000` over every file of `src/test/java`. That
+answers **260 errors in FOUR files, and in no other**: `service/NoteServiceTest.java` 117,
+`service/NoteNodeServiceTest.java` 67, `controller/NoteControllerTest.java` 49,
+`controller/NoteNodeControllerTest.java` 27. **`controller/NoteAttachmentListFilterTest.java` and
+controller/PagedListsWiringTest.java are NOT among them** - the guess in the block below that they would be is wrong,
+measured. Every one of the 260 is an arity or type complaint about one of the ten writes or their guarded statements;
+no test's CLAIM had to be re-thought.
+
+**WHAT MOVED MECHANICALLY, and how (a throwaway script, `C:/tmp/fix_tests.py`, run once per file after backing the four
+files up to `C:/tmp/bk/`):** every call site of the six note writes, the four folder writes and their ten guarded
+statements. **99 sites in `NoteServiceTest`, 54 in `NoteNodeServiceTest`, 49 in `NoteControllerTest`, 27 in
+`NoteNodeControllerTest`.** The rule the script applied, and the only rule it applied:
+* every WRITE METHOD of a service gained the caller as its LAST argument - `CALLER` where the call was the
+  exact-argument form, `any()` where it was already the matcher form (Mockito forbids mixing the two);
+* every GUARDED STATEMENT of `NoteRepository` / `NoteNodeRepository` gained `changedBy` and `changedAt` in the same
+  slots the main code gave them - `eq(CALLER), any(OffsetDateTime.class)` in a `when(...)` stub, and
+  `any(), any(OffsetDateTime.class)` in a `verify(..., never())` pin. THE MOMENT CANNOT BE PREDICTED BY A FIXTURE - the
+  service calls `OffsetDateTime.now()` itself - so the exact-argument form of those pins is gone and the matcher form
+  replaced it. WHAT EACH PIN CLAIMS did not move; each of the four files now says so in its own header comment.
+* In the two controller files every request built by the harness carries `.principal(caller(CALLER))` - **40 requests in
+  `NoteControllerTest`, 24 in `NoteNodeControllerTest`** - because a write handler now reads `Authentication` and a
+  request built without a principal hands the service a name of nobody.
+
+**THE TESTS THIS PIECE OWNS, as far as this stop got.** New rows written, and their counts read with
+`grep -c @Test` on the file (not from a run - this stop has NOT run the suite yet):
+* `NoteServiceTest` **68 rows, 12 of them new**: six pinning the name AND the server's own moment on every write of the
+  note table (create stamps the row that reaches `save`; save, rename, marking delete, un-marking restore and move stamp
+  `changedBy` / `changedAt` INSIDE their guarded statement, captured with `ArgumentCaptor` and bounded by a window read
+  before and after the call - `assertStampedNow`, a private helper); six pinning the 401 sentence per write, each handed
+  **no name AND no counter** so the sentence read must be the WHO sentence and not "must name the revision it writes
+  from", each with `verifyNoInteractions(notes, nodes, links)` - nothing read, nothing written, nothing paired. The
+  create row also pins that the stamp is NOT the creation date, which item 28's open half depends on.
+* `NoteNodeServiceTest` **37 rows, 8 of them new**: the folder twin - create, rename, marking delete, un-marking restore
+  stamped, and the four refusals. The delete row's `verifyNoInteractions(nodes)` carries the extra claim this side has:
+  the tree's last-root rule ASKS the repository a question (`countActiveRoots`) and a write that cannot name its caller
+  never gets that far.
+* `NoteControllerTest` **44 rows, 7 of them new**: one row handing all six note write addresses the same caller and
+  capturing the name each one passes down (six captors, one `List.of(CALLER, CALLER, ...)`), and one 401 row per
+  address - the stub answering by **CALLING `CallerLogin.requireName`** (the same technique the missing-counter rows
+  already use with `RevisionGuard`, so no wording is copied into a test file), the body naming no counter as well, the
+  answer read as 401 / `application/problem+json` / the refusing site's sentence in `detail` / the refused path in
+  `instance`, and a captor pinning that the name that reached the service was `null`.
+* `CallerLoginTest` (10 rows, none new yet) and `NoteVersionRestoreServiceTest` (17 rows, none new yet) are UNTOUCHED.
+
+**WHERE THIS STOP ACTUALLY STOPPED - read these as the next session's first job.**
+1. **`NoteControllerTest` does not compile yet, and the reason is known:** its new rows use `isNull()` and the file has
+   no `import static org.mockito.ArgumentMatchers.isNull;`. Add it, then re-run the javac reading above.
+2. **`NoteNodeControllerTest` has had the mechanical pass ONLY** (27 call sites, 24 principals). It still needs what its
+   note-side twin now has: the `CALLER` constant, the `caller(String)` / `noNameAtAll()` principals (a
+   `JwtAuthenticationToken` over a hand-built `Jwt`, and a `TestingAuthenticationToken` carrying no claims), the imports
+   (`Instant`, `LinkedHashMap`, `Map`, `isNull`, `TestingAuthenticationToken`, `Jwt`, `JwtAuthenticationToken`,
+   `CallerLogin`), a header paragraph saying what was re-pointed, and **five new rows**: one handing the four folder
+   write addresses the same caller and capturing the name each hands down (`POST /notenodes`,
+   `PATCH /notenodes/{id}/rename`, `DELETE /notenodes/{id}`, `PATCH /notenodes/{id}/restore`), and one 401 per address
+   with the folder sentence - "A folder create / rename / delete / restore records who made it: ...".
+3. **`CallerLoginTest` owes the `requireName` half of its own file** - `requireName` has existed since the block below
+   wrote it and NO row of this file has ever called it. Rows owed: the name is returned unchanged when the credentials
+   name one; null is refused; a blank name is refused exactly as null is; and the 11 sentences written out in full -
+   note create / save / rename / move / delete / restore, folder create / rename / delete / restore, and
+   **"A version restore records who made it: the credentials this request arrived with name no user."** - which is the
+   pin that the version restore's refusal moved to this one place WITHOUT moving its wording (`NoteVersionRestoreServiceTest`  
+   and `NoteVersionRestoreControllerTest` already read that exact sentence and were not edited for this piece).
+4. **The two-facts-kept-different row is unwritten:** "an ordinary save after a version restore leaves `note_restore`
+   and its rows alone". There is no database test in this suite (no `@SpringBootTest`, no `@DataJpaTest` - measured by
+   grep), so it can only be pinned where both services stand on the same mocked `NoteRepository`: in
+   `NoteVersionRestoreServiceTest`, which already holds the `NoteRestoreRepository` mock. Shape: one version restore
+   (writes the restore record, stamps the restorer), then one ordinary `NoteService#updateNote` by a DIFFERENT name,
+   then `verify(restores, times(1)).save(...)` + `verifyNoMoreInteractions(restores)` and the save's guarded statement
+   naming the SAVER and not the restorer. That row is the plan's ruling that "last changed by" and "text brought back
+   from an old version by" stay visibly different.
+5. **`./mvnw -o test-compile` has NOT been read since the edits, and `./mvnw -o test` has NOT been run at all.** Read
+   both with their own exit, and read the numbers from the run, not from a `grep` count. Before this piece the suite
+   answered **232 tests** (the row 7 and row 8 closes), so a green run here should read above that by the rows this
+   piece adds; if it reads lower, something was deleted rather than re-pointed, and that is a bug to find, not a number
+   to accept.
+6. **One stale line in main code this piece made false and did not fix:** `model/Note.java` still carries the trailing
+   comment `// who restored a saved version into this row, or null` on `lastChangedBy`, two lines under a javadoc this
+   piece re-typed to say ALL writes stamp it. Ask before touching it - main code is this piece's other half, and the
+   main half is finished and compiling.
+
+**WHAT STILL WAITS FOR YOUR HAND, in the order it has to happen, and the six things this stop asks you about BEFORE it
+moves anything:** **(1)** apply `setup/sql/p5_20_everyWriteNamesItsCaller.SQL` as `postgres` - its ABSOLUTE path is
+`C:\msys64\home\admin\github\boucaron\NoteNode\setup\sql\p5_20_everyWriteNamesItsCaller.SQL` (8330 bytes, read from the
+tree at this stop), which is `/c/msys64/home/admin/github/boucaron/NoteNode/setup/sql/p5_20_everyWriteNamesItsCaller.SQL`
+from an msys shell - so the command runs from ANY directory: `psql -U postgres -h
+localhost -p 5432 -d notenode -f C:\msys64\home\admin\github\boucaron\NoteNode\setup\sql\p5_20_everyWriteNamesItsCaller.SQL`
+- and read its own measurements back
+(2 folder columns, every folder row still NULL, the two note columns still present, **1** named note row - the label in
+that file said 2, the apply read 1, and the file's own header had measured 1, so the label was re-typed; re-read by my
+own hand later the same evening it still reads **1**, the named row being `p5row8scratch` stamped `notenodedemo` at
+14:11:25 by the `P5.4` version restore your browser made, 2 `note_restore`
+rows, 6 trigger bodies, the `notenode` grants listed); **(2)** restart 8085, which ends your logged-in session and which
+`ddl-auto: validate` makes impossible before the columns exist; **(3)** the FRONTEND half, unbuilt (the folder model has
+no `lastChangedBy` / `lastChangedAt`, the two list columns, the History window's line, `useVersionRestore.ts` patching
+the name and the moment, `client.test.ts`'s file-count gate off 93 if a file is added, its tests, the five frontend
+checks, the build fingerprint and the asset list); **(4)** a FRESH pair diffed with `git diff --no-index` against
+`p5.32restoreversion`, every moved block explained as code or as data; **(5)** YOUR OWN BROWSER READING of the name and
+the moment after a save, a rename, a move, a delete, an un-delete and a version restore - on `p5row8scratch`, never on
+`Quick Tutorial` / `dba2c8c7-367e-4f2e-89e0-5cadc7988825` or the node `c0b38e2c-b7fb-49f9-a55d-68e876a00d2a`; **(6) ONE
+COMMIT on your word**, this file re-typed inside it and the pair saved with it. **And the words already owed:** your
+closing word for row 8 (`P5.4`, committed at `0613328`); `p5row8scratch` kept or deleted; the creation-date half of item
+28; whether today's dev-server measurement goes into section 5, and which of the two 5173 holders stays (pid 24688 on
+`::1`, pid 7692 on `::` the LAN-exposed one). Your Firefox window is still open with the remote door: **pid 22116 holds
+127.0.0.1:9223** - kill only that pid, never `firefox.exe` by image name. The read-only BiDi reader
+`C:/msys64/tmp/p5_r13_ff_read.mjs` is still on disk, still to be deleted at the close.
+
+**THE TREE at this stop, read with `git status --porcelain`: 17 paths - 12 modified (the ten main files of the block
+below, plus `docs/P5-PLAN.md`, `setup/sql/script.bat`) and, new since this stop, the four test files
+`service/NoteServiceTest.java`, `service/NoteNodeServiceTest.java`, `controller/NoteControllerTest.java`,
+`controller/NoteNodeControllerTest.java` - all four MODIFIED, none of them new, and the one new file of the piece,
+`setup/sql/p5_20_everyWriteNamesItsCaller.SQL` (untracked, unapplied). HEAD is `0613328` and nothing of this piece is
+committed.**
+
+**RESUME HERE - THE STOP OF 2026-10-30 (EVENING): A NEW PIECE IS OPENED AND RULED - "EVERY WRITE NAMES ITS CALLER"
+(docs/P5-PLAN.md section 2 item 28, your answer "C"). THE MAIN CODE IS BUILT AND COMPILES; THE TESTS DO NOT COMPILE; THE
+SQL FILE IS NOT APPLIED; NO RESTART, NO PAIR, NO FRONTEND HALF, NO COMMIT, NO BROWSER READING. NOTHING IS COMMITTED,
+APPLIED OR RESTARTED WITHOUT YOUR WORD.** **STALE IN ONE POINT, and only that one: its items (1), (2) and (3) - the
+test sources, the tests this piece owns, and `./mvnw -o test` - are being DONE by the block above, which also corrects
+its guess that `NoteAttachmentListFilterTest` would need fixing. Its (4) to (9) all still stand, and its ruling,
+"WHAT IS BUILT" list and its two warnings (`target/test-classes` deleted, `JAVA_HOME` unset) are the ground the block
+above stands on.**
+
+**THE RULING THAT OPENED IT, yours, in the order asked.** Row 8 (`P5.4`, committed at `0613328`) is BUILT, DEPLOYED,
+PROVED AND COMMITTED and its closing word is STILL OWED. Reading it in your own browser you said the feature works, but
+**"we don't see who restored or modified the last time the note"**. Three measured reasons, all true at this stop: no
+screen reads `lastChangedBy` / `lastChangedAt` although every note answer carries them (that is what moved in the
+`p5.32restoreversion` pair: 539 -> 581 and 982 -> 1108 bytes); only the version-restore path stamps them (13 note rows,
+**1** named and 12 empty; **0** folder rows named); and the saved copies in `note_history` carry no author at all,
+because six `postgres` triggers write them and a trigger never sees an HTTP caller. Your answers: **"C"** (both halves,
+the server first), **BOTH TABLES** in one pass, **THE LOGIN NAME** (`preferred_username`, falling back to `sub`), **YES**
+to both places on the screen (a note-list column showing the date with the name in its mouse-over, the same on the folder
+list, and one line at the top of the History window naming the last text brought back from an old version), and **ALL THE
+CASES** for the writes - with "last changed by" and "text brought back from an old version by" kept visibly DIFFERENT.
+All of it is written in section 2 item 28; **the creation-date half of item 28 stays OPEN and was not touched.**
+
+**WHAT IS BUILT (main code only; `JAVA_HOME` set, `./mvnw -o compile` answers BUILD SUCCESS / exit 0).**
+* NEW `setup/sql/p5_20_everyWriteNamesItsCaller.SQL`: adds `notenode.last_changed_by varchar(255)` and
+  `notenode.last_changed_at timestamptz`, nullable, no default, no backfill, with its own SELECT-only measurements (the
+  two columns present, every `notenode` row still NULL, `note`'s two columns still present, **1** named note row (the
+  number this bullet printed as 2 was re-typed on 2026-10-30: the apply read 1 and the file's own header had measured 1),
+  2
+  `note_restore` rows, 6 trigger bodies, the `notenode` grants read out rather than assumed). **APPLIED BY THE OWNER'S
+  OWN HAND ON 2026-10-30** (see the LATE-EVENING block above for the numbers that read back). Its
+  line is added to `setup/sql/script.bat` after `p5_19`.
+* `repository/NoteRepository`: `renameNoteTitle`, `editNoteRow`, `markNoteInactive`, `restoreNoteRow`,
+  `moveNoteToParent` all gained `:changedBy` / `:changedAt` in their SET lists and as parameters (`restoreVersionRow`
+  already carried them); `renameNoteTitle` also gained its `@Param` names, and one javadoc block above it names the
+  ruling. `repository/NoteNodeRepository`: `renameNodeTitle`, `markNodeInactive`, `markNodeActive` the same, plus the
+  `java.time.OffsetDateTime` import the compile needed.
+* `model/NoteNode`: both columns mapped (`length = 255`, `columnDefinition = "TIMESTAMPTZ"`), both accessors, `equals`
+  and `hashCode` extended, javadoc naming WHICH writes stamp them (all of them) and why NULL is the truth today.
+  `model/Note`: its javadoc RE-TYPED - it used to say the version restore was the only writer, which is no longer what
+  the code does.
+* `service/CallerLogin`: NEW `requireName(String name, String subject, String action)` throwing
+  `exception/UnauthorizedException` (mapped to 401 by `web/ApiProblemAdvice`) with **"A <subject> <action> records who
+  made it: the credentials this request arrived with name no user."** - the refusal half in ONE place, the way
+  `RevisionGuard` says "no counter" once for eight writes.
+* `service/NoteService`: `createNote`, `updateNote`, `renameNoteTitle`, `deleteNoteById`, `restoreNoteById`, `moveNote`
+  each take `String callerLogin` as the LAST parameter, call `CallerLogin.requireName` FIRST - before the counter and
+  before any `try`, because those methods answer `null`/`false` for everything they catch and a refusal must not be
+  swallowed - and stamp the name with `OffsetDateTime.now()` (on the entity for a create, inside the guarded statement
+  for the five others).
+* `service/NoteNodeService`: `insertNoteNode`, `renameNodeTitle`, `deleteNodeById`, `restoreNodeById` the same four
+  things.
+* `controller/NoteController` (6 write handlers) and `controller/NoteNodeController` (4): each takes an extra
+  `Authentication authentication` and passes `CallerLogin.loginOf(authentication)` down. The name is read in the one
+  place it is read and never out of a body, so a caller cannot stamp its own choice of who it was.
+* `service/NoteVersionRestoreService`: its own four-line 401 block replaced by
+  `CallerLogin.requireName(changedBy, "version", "restore")`, which lands on the SAME sentence its tests already pin ("A
+  version restore records who made it: ...") - one refusal half for ten writes rather than two ways of refusing.
+
+**THE TREE, read directly: 13 paths, all of them this piece.** Modified `controller/NoteController.java`,
+`controller/NoteNodeController.java`, `model/Note.java`, `model/NoteNode.java`, `repository/NoteRepository.java`,
+`repository/NoteNodeRepository.java`, `service/CallerLogin.java`, `service/NoteService.java`,
+`service/NoteNodeService.java`, `service/NoteVersionRestoreService.java`, `setup/sql/script.bat`, `docs/P5-PLAN.md`; new
+file `setup/sql/p5_20_everyWriteNamesItsCaller.SQL`. HEAD is `0613328` and the tree was clean before this piece began.
+
+**TWO THINGS THIS STOP DID THAT THE NEXT ONE MUST KNOW.** (1) **`backend/target/test-classes` was deleted**, because
+Maven kept answering "Nothing to compile - all classes are up to date" and hiding every arity error; `target/classes`
+(the classes the running backend uses) was NOT touched. (2) **`JAVA_HOME` is unset in a fresh shell here**: `./mvnw`
+fails with "The JAVA_HOME environment variable is not defined correctly" until
+`export JAVA_HOME="/c/Program Files/Eclipse Adoptium/jdk-17.0.14.7-hotspot"`. Your Firefox window is still open with the
+remote door: **pid 22116 holds 127.0.0.1:9223** - kill only that pid, never `firefox.exe` by image name. The read-only BiDi reader is `C:/msys64/tmp/p5_r13_ff_read.mjs` (delete it at the close, as usual); the timing token it needed was read as a length (1344 bytes) and deleted.
+
+**WHAT REMAINS, in the order it has to happen.** **(1) THE TEST SOURCES DO NOT COMPILE - that is where this stop ran
+out.** `./mvnw -o test-compile` answers errors in `controller/NoteControllerTest.java` (every `createNote`, `updateNote`,
+`renameNoteTitle`, `deleteNoteById`, `restoreNoteById`, `moveNote` call and mock stub),
+`controller/NoteNodeControllerTest.java` (`insertNoteNode`, `renameNodeTitle`, `deleteNodeById`, `restoreNodeById`),
+`service/NoteServiceTest.java` and `service/NoteNodeServiceTest.java` - calls AND repository mock stubs such as
+`markNodeInactive(id, expected, next)`, which now need the name and the moment between the id and the counter pair (one
+such stub already answers `long cannot be converted to java.lang.String`) - and `controller/NoteAttachmentListFilterTest.java`
+is likely among them too. **Re-read the whole error list yourself before editing a single line.**
+**(2) THE TESTS THIS PIECE OWNS:** the name and the moment pinned on EVERY write of both tables (create, save, rename,
+move, marking delete, un-marking restore on `note`; create, rename, marking delete, un-marking restore on `notenode`);
+the 401 with its exact sentence per address when the credentials name no user, pinned as happening BEFORE the counter is
+judged; the version restore's sentence still pinned after its move to `CallerLogin`; and the two facts kept different - a
+save after a version restore leaves `note_restore` and its rows alone.
+**(3)** `./mvnw -o test`, its numbers read directly. **(4) YOUR HAND, NOT MINE:** apply
+`setup/sql/p5_20_everyWriteNamesItsCaller.SQL` as `postgres` (the role this work can reach, `notenode`, holds no CREATE
+in `public`), read its own measurements back, and only then the **restart** of 8085 - which ends your logged-in session,
+and which `ddl-auto: validate` makes impossible before the columns exist. **(5) A FRESH PAIR**, diffed with
+`git diff --no-index` against `p5.32restoreversion`, every moved block explained as code or as data before going on.
+**(6) THE FRONTEND HALF, unbuilt:** the folder model has no `lastChangedBy` / `lastChangedAt` (`src/models/Note.ts`
+already declares them optional); a "last changed" column in the note list and in the folder list with the name in the
+mouse-over text; the line at the top of the History window; `src/features/history/useVersionRestore.ts` patching the name
+and the moment onto the row the table shows (today it patches title, text and counter only); `src/api/client.test.ts`'s
+file-count gate re-pointed from **93** if a file is added; their tests; then the FIVE frontend checks, each read with its
+own exit, plus the build fingerprint and the asset list. **(7) YOUR OWN BROWSER READING** of the name and the moment
+after a save, a rename, a move, a delete, an un-delete and a version restore - on the scratch note `p5row8scratch`,
+never on `Quick Tutorial` / `dba2c8c7-367e-4f2e-89e0-5cadc7988825` or the node `c0b38e2c-b7fb-49f9-a55d-68e876a00d2a`.
+**(8) ONE COMMIT on your word**, this file re-typed inside it and the pair saved with it.
+**(9) THE WORDS ALREADY OWED:** your closing word for row 8; `p5row8scratch` kept or deleted; the creation-date half of
+item 28; and whether today's dev-server measurement goes into section 5 (it is not in the plan yet: `127.0.0.1:5173`
+used to cost **2.0328 s and never connected** while `[::1]:5173` answered in 2.4 ms; your own page's slowest call read
+2053 ms of which **2040 ms was the connect and 7 ms the server**; the SQL itself answered in 0.041 ms. You fixed it by
+starting a dev server that answers IPv4 too, and **two** now hold 5173 - pid 24688 on `::1` and pid 7692 on `::`, the
+LAN-exposed one - which one stays is yours.)
 
 **RESUME HERE - THE STOP OF 2026-10-30 (LATE AFTERNOON): ROW 8 (`P5.4`, bring back a saved version of a note and record
 who changed it) IS BUILT AT BOTH ENDS, GREEN AT BOTH ENDS, DEPLOYED ON THE RESTARTED BACKEND, PROVED LIVE AND READ IN
@@ -2419,24 +3085,52 @@ needs a word from you gets a number in this section.
       what closed the defect instead, and the tests beside them pin the fresh number - a row that carries the counter the
       ANSWER named, which is the opposite of a pin on a stale one.
 
-28. **NAMED 2026-10-30 AT THE ROW 8 CLOSE, NOT OPENED - the two things `P5.4` left standing, both needing your word
-    before a line of either is written.**
-    * **(a) The who is stamped by ONE write path, and the column's name says more than that.**
-      `note.last_changed_by` / `note.last_changed_at` are written by `NoteRepository#restoreVersionRow` and by nothing
-      else: the save (`editNoteRow`), the rename, the move, the marking delete and the un-marking restore all leave both
-      columns exactly as they were, so today the column means "who last rewrote this row's TEXT out of a SAVED VERSION",
-      not "who last touched this row". Measured on the live database at this close: 13 note rows, **1** carrying a name
-      (`notenodedemo`, the version restore row 8 proved) and 12 carrying NULL - which is the truth, because no other
-      write path of this application knows who its caller was. Closing the gap means the same two values on the five
-      other statements on `note` (and the same on `notenode`, if you want the two tables to agree): four more statements,
-      their tests, no new table, and `service/CallerLogin` being reachable from those paths. It touches row 10
-      (`P5.1`, ownership arriving for every table at once) - the place where a name stops being information and starts
-      filtering reads - so the honest question is whether to stamp five more writes now and let row 10 inherit it, or
-      hold row 8's columns as restore-only and let row 10 do the whole job once. **Asked, not answered.**
-    * **(b) A row this application CREATES answers `create_date` NULL.** Measured, not assumed, and the scratch note is
-      the measurement: `p5row8scratch` (`b84e27e5-...`), created 2026-10-30 14:04:57 through `POST /notes`, carries
-      `create_date = NULL` while the history row its own INSERT trigger wrote for that same note carries the instant it
-      was made, `2026-10-30 14:04:57.382676`. The column's own database default IS `CURRENT_TIMESTAMP` and
+28. **RULED ON YOUR WORD OF 2026-10-30 - ANSWER "C", BOTH TABLES, THE LOGIN NAME, EVERY WRITE CASE - AND RULED AGAIN THE
+    SAME EVENING ON THE SCREEN HALF (your words "1 tooltip + properties entry in the menu", "2 never ok", "3 (a)", "4b",
+    "1 both"). THE SERVER HALF IS BUILT AND GREEN AND **SO IS THE BROWSER HALF: THE WHOLE PIECE IS COMMITTED AS ONE COMMIT AT THE CLOSE
+    OF 2026-10-30** (318 backend tests / 0 failures / exit 0 RE-TAKEN at that close, and 44 files / 853 tests / 0 failed
+    with all five frontend checks exit 0 re-taken there too). THE CURRENT STATE AND WHAT IS STILL OWED ARE IN SECTION 0'S
+    NEWEST BLOCK, WHICH IS THE ONLY BLOCK TO READ; the four answers below are what the server half was built on. **AND THE TWO QUESTIONS THE NIGHT STOP ASKED ARE
+    ANSWERED, AT THE LATE-NIGHT STOP (section 0's eighteenth re-type is now the block to read, and the late-night block
+    under it is where these two answers were taken): (a) the two
+    `Properties` menu entries are ALWAYS LIVE - no grey-out, because every dark entry of those two groups guards a WRITE
+    and reading a row is not one; (b) the note list gets THE TREE ROW'S HOVER SHAPE, not a column - so ruling (3) below is
+    superseded on BOTH sides (the folder side by answer 1 of the night stop, the note side by (b)) - and a `Properties`
+    entry joined EACH of the two menu groups, mounted dialog included, all green.** The screen half's shape is now the SECOND
+    paragraph of "WHAT IS BEING BUILT" further down, re-typed 2026-10-30 (night), and the sentence "both places on the
+    screen" below it is the FIRST ruling, superseded for the folder side.** The four answers, in the order they were
+    asked, and what each one settles.
+    * **(1) BOTH TABLES, in one pass.** `notenode` gains the same two columns `note` already has
+      (`last_changed_by varchar(255)`, `last_changed_at timestamptz`, both nullable), because folders are renamed,
+      moved, deleted and un-deleted by the same family of guarded writes, and two tables meaning different things by
+      the same column names is the mistake this schema has already been caught making once (`revision` on a row beside
+      `version_id` in the history chain). Attachments stay as they are, on row 7's ruling.
+    * **(2) THE LOGIN NAME.** `preferred_username`, falling back to the token's `sub` when no login name is spelled -
+      the one reading `service/CallerLogin` already performs for a version restore, used for every write now, in that
+      one place and nowhere else. What you read on the screen is what the row carries in the database.
+    * **(3) BOTH PLACES ON THE SCREEN.** A column in the note list showing the date with the name in its mouse-over
+      text, the same on the folder list; and one line at the top of the History window naming the last text brought
+      back from an old version, with its name and its moment.
+    * **(4) EVERY WRITE CASE, and the two facts stay visibly different.** "Last changed by X at Y" is stamped by the
+      create, the save, the rename, the move, the marking delete and the un-marking restore, on both tables. "Text
+      brought back from an old version by X at Y" stays its own separate record and its own separate line, so an
+      ordinary save after a restore does not hide the restore. A write whose credentials name no user is refused with
+      401 and its own sentence rather than storing an empty name - the rule `note_restore.restored_by` carries, now
+      applied to every write of both tables.
+    * **What was measured here, and where that measurement stands now.** 13 note rows, **1** carrying a name
+      (`notenodedemo`, the version restore row 8 proved) and 12 NULL; `note_restore` 2 rows; and the version-restore
+      path was the ONLY writer of `note.last_changed_by` / `last_changed_at` - **which is exactly what this ruling ends,
+      and the code that ends it is committed**: every write of both tables stamps the name and the moment now, and a
+      write whose credentials name nobody answers 401 instead of storing an empty name. Re-read at the 2026-10-30 close
+      through the pair and one read-only `GET /notes/parent/c0b38e2c-...`: the 6 active folders and the 1 inactive
+      folder answer NULL / NULL, and of the 4 notes under that node 1 carries `notenodedemo` (row 8's restore) and 3
+      answer NULL. Those are the rows BEFORE any write of this piece has run on them, which is the truth the `p5_20`
+      header argues for: no default, no backfill, "nobody, never" until a row is written again.
+    * **The creation-date half of this item is NOT covered by that ruling and is still open.** A note or folder this
+      application CREATES answers `create_date` NULL: `p5row8scratch` (`b84e27e5-...`), created 2026-10-30 14:04:57
+      through `POST /notes`, carries `create_date = NULL` while the history row its own INSERT trigger wrote for that
+      same note carries the instant it was made, `2026-10-30 14:04:57.382676`. The column's own database default IS
+      `CURRENT_TIMESTAMP` and
       `is_nullable` reads YES - the NULL arrives because `model/Note` maps the column and the INSERT Hibernate sends
       carries the null the entity holds, which overruns the default; `NoteController#toNoteEntity` copies a
       `createDate` from the body when the body names one, and this application's own editor does name one (it copies the
@@ -2448,6 +3142,57 @@ needs a word from you gets a number in this section.
       the date in the create path on the backend's own clock (which is what your ruling of item 10 points at), or let the
       mapping stop sending a value so the database default answers. Nothing of row 8 changed for it: no column, no
       statement, no test and no SQL file moved for this item.
+    * **WHAT IS BEING BUILT TO THE RULING ABOVE, written before the first line of it.**
+      **Half one, the server.** One SQL file, `setup/sql/p5_20_everyWriteNamesItsCaller.SQL`, adding the two columns to
+      `notenode` (`note` already has them), nullable, no default, no backfill - a row nobody has ever touched through
+      this application keeps answering "nobody, never", which is the truth - with its own measurements at the end and a
+      line in `setup/sql/script.bat`; **applied by your hand as `postgres`**, the role the application can reach holds
+      no CREATE in `public`. `model/NoteNode` maps both columns exactly as `model/Note` does. Every guarded UPDATE of
+      both tables names the name and the moment beside the columns it already writes: five on `note`
+      (`editNoteRow`, `renameNoteTitle`, `markNoteInactive`, `markNoteActive`, `moveNoteToParent`) and three on
+      `notenode` (rename, mark inactive, mark active), and both CREATE paths stamp them on the row they insert. The
+      version-restore statement keeps its own three values, so `note_restore` and the restore record stay separate from
+      "last changed". The name is read in the one place it is read now (`service/CallerLogin`) and handed down by the
+      ten write addresses that need it, the way `NoteVersionRestoreController` already hands it; no thread-local, no
+      filter inventing a caller. A write whose credentials name no user answers **401** in this application's one error
+      shape, with a sentence naming the action it refused.
+      **Half two, the screen - RE-TYPED THE SAME EVENING ON YOUR FOUR FURTHER WORDS, and this paragraph is the shape being
+      built now.** A folder row carries the who and the when **in its hover text** (a `q-tooltip` on the tree row, through
+      `components/TreePanel.vue`'s own `default-header` slot - a `QTree` row has no column and no cell slot, which is what
+      superseded the "column in the folder list" sentence below), AND both menu groups get a **`Properties` entry**
+      (your word "1 both") opening one dialog - `components/PropertiesDialog.vue`, fed by `src/stores/propertiesStore.ts`,
+      mounted ONCE in `src/components/BrowseOtherDialogs.vue` because both layout halves mount their own panels and a
+      Quasar dialog teleports beside `body`. "Last changed" on the note list took your answer **(b) of the late-night
+      stop: THE SAME HOVER SHAPE THE TREE ROW HAS, NOT A COLUMN** - so `noteColumns` still holds the one live column
+      (`Title`), the commented-out `createDate` column and its unused `body-cell-createDate` slot stay carried as dead
+      markup, and the name and the moment joined the `body-cell-title` cell's EXISTING `q-tooltip` as a third line.
+      `nobody` / `never` are the two words for a name and a moment that are not there (your word "2 never ok"), spelled in
+      `src/features/changeAttribution/changeLabels.ts` and used by every surface that prints the pair. The History window's
+      line is answered **4b**: it READS THE RECORD - the new `GET /notesVersionRestores/{noteId}` - and prints it **in the
+      open** in that dialog, not in a tooltip, because your own browser pass of 2026-10-22 rejected both tooltip families
+      in that dialog (quoted in `components/HistoryDialog.vue`). A restore patches the name and the moment onto the row the
+      table shows (your word "3 (a)"), beside the three keys it patched before, through
+      `src/api/revisionAdoption.ts`'s `adoptStamp` - the same one place `carriedRevision` lives - at seven write paths,
+      with the two marking writes staying covered by the re-read item 27 ruled.
+      **Superseded wording, kept where it was written rather than quietly rewritten:** "a 'last changed' column in the note
+      list and in the folder list - the date shown, the name in the mouse-over text it already carries" - the folder half
+      of that is replaced by the two sentences above, and the note half is replaced too, on your answer (b) of the
+      late-night stop: the hover shape, not a column.
+      **What it will cost to prove, named before it is done:** the backend test run; a **restart** of 8085, which ends
+      your logged-in session, and it can only come after the SQL file has landed because `ddl-auto: validate` refuses a
+      boot over columns the entities map; a fresh shape-and-smoke pair compared against `p5.32restoreversion`; the five
+      frontend checks each read with its own exit, a new build fingerprint and asset list; and your own reading in your
+      own browser of the name and the moment appearing after a save, after a rename, after a move, after a delete, after
+      an un-delete and after a version restore.
+      **EVERY ONE OF THOSE COSTS IS PAID** (2026-10-30 close, section 0's newest block): the backend run 318 / 0 / exit
+      0, the restart (pid 27200 stopped, **pid 3184 `java.exe` from 30/10/2026 21:10:59**, `Found 7 JPA repository
+      interfaces`, no schema-validation error), the pair **`p5.33writecaller`** against `p5.32restoreversion` with its
+      moved blocks explained, the five frontend checks each read with its own exit (0 / 0 / 0 / 0 / 0, 44 files /
+      853 tests / 0 failed), the build hash **`3198bba67689fe1af9780066efd8476ade9ee8755782b81c609717e59fcc2216`** over
+      7 files with its asset list 7 x OK, and one read-only live read of `GET /notesVersionRestores/{the scratch note}`
+      answering 2 rows. **One rung was never mine to take and is listed as owed in section 0: your own walk of a save,
+      a rename, a move, a delete, an un-delete and a version restore in your own browser, plus the two hover texts, the
+      two `Properties` dialogs and the History window's line.**
 
 ## 21. The recycle bin's browser half: what it needed before a line of it was written, and what was built
 
@@ -3636,9 +4381,14 @@ proved on the real running stack.
 
 ## 5. Problems written down but not fixed
 
-* **A row this application creates has no creation date, and the who-column of `note` is stamped by one write path only.
-  Measured 2026-10-30 at the row 8 close, nothing changed for either.** Both facts, both numbers, the two ways each could
-  be paid back and the ruling each one needs are written as **item 28 of section 2** and are not repeated here.
+* **A row this application creates has no creation date.** Measured 2026-10-30 at the row 8 close. **The other half of
+  this entry - "the who-column of `note` is stamped by one write path only" - IS CLOSED by the commit this file was
+  re-typed inside on 2026-10-30 (section 2 item 28, "EVERY WRITE NAMES ITS CALLER"): every write of `note` and of
+  `notenode` now stamps the name and the moment, and a write whose credentials name nobody answers 401 instead of
+  storing an empty name.** The creation-date half stays OPEN and that commit changed nothing for it - no create path
+  moved, no SQL for it moved, and the dead `createDate` column slot in the note table markup is still carried. Both
+  facts, both numbers, the two ways each could be paid back and the ruling each one needs are written as **item 28 of
+  section 2** and are not repeated here.
 
 * **The attachment list is asked several times for one action. Measured 2026-10-30, nothing changed.** Driving the live
   page: selecting a note and opening its Attachments dialog produced **8 identical** `GET /api/attachments/list?page=0&
@@ -3791,7 +4541,10 @@ stale and is still refused, which is the piece working as ruled. **AND THE CLOSI
 two live readings stay yours, and are not invented here.** |
 | 6 | **Recycle bin** (`P5.3`) | deleting marks something inactive, with deleted things shown and a restore | committed at both ends on your word of 2026-10-26 (`142c9b3`): `GET /notes/inactive` and `GET /notenodes/inactive`, `PATCH /notes/{id}/restore` and `PATCH /notenodes/{id}/restore`, `src/features/trash/` with four files and their test, two `Trash` menu entries, a Restore button per row, the refusal shown inside the dialog - green on all five checks, running on 8085, proven live. **And reshaped by your word of the same day, and that reshape is now COMMITTED at `4129d3f`: no trash dialog at all, a checkbox in the node panel and in the note panel to show deleted things, one `Restore` button in each panel and a menu entry. The correctness round of 2026-10-27 (item 23) closed six more asks on both sides of it: the trash query answers marked rows only, a marked note opens read-only, the two 409 sentences were re-worded, a restore of an already-active row answers 204 with no body, the history-row flag fix was applied, and 36 history rows were purged.** Item 21 names the committed shape, item 22 the reshape as measured on 2026-10-26/27, item 23 the round. The purge question is ruled on 2026-10-25: only soft delete, nothing physically removed for now - and the purge that ran on 2026-10-27 was a purge of **history rows**, never of a subject row |
 | 7 | **Attachments belong to notes** (`P5.11`) | a table recording which attachment belongs to which note | **OPENED on your word of 2026-10-30 ("Ok great, now let's start Row 7"), THE SIX ANSWERS TAKEN THE SAME DAY, AND BUILT AT BOTH ENDS - GREEN AT BOTH ENDS - AND NOT DEPLOYED.** The ruling, in your words: the link is MANY-to-MANY ("the link is still available because it can be reused in other notes"); a note delete touches neither the link nor the file, answer 3 (a); NO new address - `GET /attachments/list` grew an optional `noteId` filter and 4b was (a), the unfiltered list as it always was, no filename search; **"So no purge"** - no scheduled job, MinIO untouched, `NoteAttachmentService.deleteById` still uncalled; answer 6a **no** - link rows carry no counter, they are derived data written inside the note's own guarded save; 6b - attachments keep today's shape. The link is made by the SERVER from the note's own content at create and at edit (answer 2, read out of the code: Vditor posts the upload with no note in it, a new note has no row at upload time, and a link is copy-pasteable text). `setup/sql/p5_18_attachmentLinksOnNotes.SQL` creates `public.note_attachment (note_id, sha256_signature, created_at)`, PK on the pair, both FKs `NO ACTION`, an index on `sha256_signature`, no counter / no soft-delete flag / no owner, plus a backfill of the 7 pairs the stored text already names. READINGS at that stop: `./mvnw -o test` **232 tests / 0 failures / exit 0**, the FIVE frontend checks **all exit 0, 39 files / 791 tests / 0 failed**, build hash `d6021867…`, its asset list every line `OK`. **ALL SIX OF THOSE ARE DONE - and the row is DEPLOYED and COMMITTED.** The SQL was applied **by your hand** (your words on the rights wall, measured: `notenode` is `rolsuper = f` and holds no CREATE in `public`, every table of this schema is owned by `postgres`): its own answer read `INSERT 0 7` and the five measurements **7 / 3 / 7 / 3 / 0**, the pair list 7 rows over the notes `p4walk`, `test` and `testRenamed`. The restart was then taken on your word: pid 6744 stopped, `./mvnw -o -DskipTests test-compile` exit 0, new backend **pid 11292 `java.exe` created 30/10/2026 10:56:00** on 8085, and the boot coming up at all - 6 JPA repositories found, no `HHH000035`, no schema-validation error, `Started CoreApplication in 3.718 seconds` - is the proof the mapping and the native filtered query are accepted. The pair was re-taken and diffed as `p5.31attachlinks`: the smoke half differs from `p5.30revision` **on the header line alone**, the shapes half on **two blocks, both DATA and both the same note** (`Quick Tutorial`, the probe note, saved three times at 00:13:21 / 00:18:33 / 00:18:44 in its history and its revision 1 -> 4), with `/attachments/list` unchanged at 2654 bytes / `faab3c23612aa524`. **Your live reading is GIVEN ("working fine"); its codes and sentences are yours and are not written here.** The commit word was GIVEN and taken as **one commit of all 29 paths**, this file re-typed inside it, the two new snapshot files with it. The line ruling was GIVEN and is written in section 3: **aim under 250, allowed up to 500, redesign a file at 500**, with the three files measured against both numbers (252 / 254 / 257, and 248 / 246 / 243 lines of room left). READINGS OF THIS CLOSE, re-taken: backend **232 / 0 / exit 0**, frontend **all five checks exit 0, 39 files / 791 tests / 0 failed**, build hash `d6021867…` unchanged and its asset list 7 lines every one `OK`. **CLOSED ON YOUR WORD OF 2026-10-30 - "Ok it is done" - AND NOTHING IN THIS ROW IS OWED ANY MORE.** Section 0's 2026-10-30 NOON block carries every number, the driven browser reading (5 rows on the note `test`, 10 after the switch, 5 back; 1 row each on `testRenamed` and `p4walk`; every request a GET answering 200) and the full file list; section 5 names the one measurement that reading produced and did not fix. |
-| 8 | **Restore an old version** (`P5.4`) | bring back a saved version of a note, and record who changed it | **OPENED on your word of 2026-10-30 ("Start 8 in the next session"), THE SEVEN ANSWERS GIVEN THE SAME DAY, BUILT AT BOTH ENDS, GREEN AT BOTH ENDS, DEPLOYED ON THE RESTARTED BACKEND, PROVED LIVE AND READ IN YOUR OWN BROWSER ON YOUR WORD "Test ok", AND COMMITTED AS ONE COMMIT. WHAT IT OWES IS YOUR CLOSING WORD ALONE (section 7).** The seven answers, in short: a restore **rewrites** the note row; the who is read out of the caller's own credentials as `login` and is **not** ownership; the verb is a **new address with its own word**, your word "B", `PATCH /notes/{noteId}/restoreVersion/{savedVersionId}`; **no new counter**, the note row's own `revision` guarded and risen by one, and the attachment re-pair CONFIRMED because a version restore changes content; the trigger chain **accepted** (an UPDATE, so `after_note_update` answers one history row, no trigger touched, `note_history` never written directly) with the who held in its own table `note_restore` plus `note.last_changed_by` / `last_changed_at` rather than stamped onto a row a trigger wrote; the browser half is a **`Restore` button in the History dialog you already have** ("button is enough I think") with the three dark rules you "accepted"; and the proof is your own browser reading on a scratch note. `setup/sql/p5_19_restoreVersionWhoAndWhen.SQL` - **applied by your hand**, read back as `note_restore` present with 3 indexes, 2 foreign keys `NO ACTION`, the grants to `notenode`, both new `note` columns, the 6 trigger bodies intact and 0 restore rows at the finish. **Readings:** backend **269 tests / 0 failures / exit 0**, frontend **all five checks exit 0, 40 files / 810 tests / 0 failed**, build hash `6acb8bdc318ee5c1019ea0c35b99f62c7b7f71e57ef9ef17ec1ebd58f3b9a6d1`, 7 assets `sha256sum -c` **7 of 7 OK**. **Restart:** pid 11292 stopped, **pid 32480 `java.exe` created 30/10/2026 14:03:23**, **7 JPA repositories found**, no `HHH000035`, `Started CoreApplication in 3.405 seconds` - the boot coming up at all under `ddl-auto: validate` is the proof the new mapping is accepted. **Pair:** `p5.32restoreversion` against `p5.31attachlinks` - smoke half the header line alone, shapes half two blocks, both CODE (the two new keys joining every note body: `/notes/inactive` 539 -> 581, `/notes/parent/c0b38e2c-...` 982 -> 1108), the probe note `dba2c8c7-...` untouched at revision 4 with both new columns NULL. **Live:** 14:04:58-59 the success, the repeat, and the refusals (a version the database does not have, a `not-a-uuid` on either half of the path, a note that is not there); 14:10:52 / 14:10:59 the mark and the un-mark that prove the button's second dark rule; **14:11:25 your own restore, signed in as `notenodedemo`**, which is `note_restore` row 2 and the note row's `last_changed_by = notenodedemo` at revision 7. **The scratch note `p5row8scratch` was left in the database** and is named in section 0 and item 28 |
+| 8 | **Restore an old version** (`P5.4`) | bring back a saved version of a note, and record who changed it | **OPENED on your word of 2026-10-30 ("Start 8 in the next session"), THE SEVEN ANSWERS GIVEN THE SAME DAY, BUILT AT BOTH ENDS, GREEN AT BOTH ENDS, DEPLOYED ON THE RESTARTED BACKEND, PROVED LIVE AND READ IN YOUR OWN BROWSER ON YOUR WORD "Test ok", AND COMMITTED AS ONE COMMIT. WHAT IT OWES IS YOUR CLOSING WORD ALONE (section 7).** The seven answers, in short: a restore **rewrites** the note row; the who is read out of the caller's own credentials as `login` and is **not** ownership; the verb is a **new address with its own word**, your word "B", `PATCH /notes/{noteId}/restoreVersion/{savedVersionId}`; **no new counter**, the note row's own `revision` guarded and risen by one, and the attachment re-pair CONFIRMED because a version restore changes content; the trigger chain **accepted** (an UPDATE, so `after_note_update` answers one history row, no trigger touched, `note_history` never written directly) with the who held in its own table `note_restore` plus `note.last_changed_by` / `last_changed_at` rather than stamped onto a row a trigger wrote; the browser half is a **`Restore` button in the History dialog you already have** ("button is enough I think") with the three dark rules you "accepted"; and the proof is your own browser reading on a scratch note. `setup/sql/p5_19_restoreVersionWhoAndWhen.SQL` - **applied by your hand**, read back as `note_restore` present with 3 indexes, 2 foreign keys `NO ACTION`, the grants to `notenode`, both new `note` columns, the 6 trigger bodies intact and 0 restore rows at the finish. **Readings:** backend **269 tests / 0 failures / exit 0**, frontend **all five checks exit 0, 40 files / 810 tests / 0 failed**, build hash `6acb8bdc318ee5c1019ea0c35b99f62c7b7f71e57ef9ef17ec1ebd58f3b9a6d1`, 7 assets `sha256sum -c` **7 of 7 OK**. **Restart:** pid 11292 stopped, **pid 32480 `java.exe` created 30/10/2026 14:03:23**, **7 JPA repositories found**, no `HHH000035`, `Started CoreApplication in 3.405 seconds` - the boot coming up at all under `ddl-auto: validate` is the proof the new mapping is accepted. **Pair:** `p5.32restoreversion` against `p5.31attachlinks` - smoke half the header line alone, shapes half two blocks, both CODE (the two new keys joining every note body: `/notes/inactive` 539 -> 581, `/notes/parent/c0b38e2c-...` 982 -> 1108), the probe note `dba2c8c7-...` untouched at revision 4 with both new columns NULL. **Live:** 14:04:58-59 the success, the repeat, and the refusals (a version the database does not have, a `not-a-uuid` on either half of the path, a note that is not there); 14:10:52 / 14:10:59 the mark and the un-mark that prove the button's second dark rule; **14:11:25 your own restore, signed in as `notenodedemo`**, which is `note_restore` row 2 and the note row's `last_changed_by = notenodedemo` at revision 7. **The scratch note `p5row8scratch` was left in the database** and is named in section 0 and item 28. **ITS FOLLOW-UP IS SEPARATE AND IS DONE:** the piece "EVERY WRITE NAMES ITS
+CALLER" (section 2 item 28), which puts the who-and-when on EVERY write of both tables, was built, hashed, restarted
+onto (pid 3184), paired as `p5.33writecaller` and committed as one commit on your words of the same evening - see
+section 0's newest block. None of that is part of what THIS row owes: this row owes your closing word alone |
 | 9 | **Permissions** (`P5.2`) | refuse requests from callers who are not allowed to make them | OPENED on your word of 2026-10-25: one gate on every address except `/login/**`, keyed on the realm role `default-roles-notenode`, 403 with "Not authorized", and the refused caller answered by an error dialog with a log-out button and a log-in-again button. The role half, the gate, that dialog and the guard ruling that replaced the login bounce for a refused caller are committed and running; what is left of this row is the realm export file you skipped for now, plus the closing word only you give: every question item 19 in section 2 asked is answered on your word of 2026-10-25 |
 | 10 | **Every user's own data** (`P5.1`) | an owner on every note and folder, and every request filtered by owner | the biggest change in this repo; it waits for the login work planned in the next phase, so it goes last |
 

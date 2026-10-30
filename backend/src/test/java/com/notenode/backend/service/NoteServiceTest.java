@@ -3,12 +3,14 @@ package com.notenode.backend.service;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -33,6 +35,7 @@ import com.notenode.backend.exception.ParentFolderMissingException;
 import com.notenode.backend.exception.StaleRevisionException;
 import com.notenode.backend.exception.StorageFailureException;
 import com.notenode.backend.exception.TreeHasNoRootException;
+import com.notenode.backend.exception.UnauthorizedException;
 import com.notenode.backend.exception.UnknownIdentifierException;
 import com.notenode.backend.model.Note;
 import com.notenode.backend.model.NoteNode;
@@ -51,11 +54,28 @@ import com.notenode.backend.repository.NoteRepository;
  * Three rows below pin the SWALLOW-AND-RETURN shape of this service. They are not wishes: they are what the shipped
  * code does today, and they are the rows docs/MASTER_PLAN.md sec 9 item P5.9 ("delete the swallow-and-return-false
  * services") has to re-point. Pinned here so that change lands against a measured baseline, not against a guess.
+ *
+ * RE-POINTED 2026-10-30 by the piece "EVERY WRITE NAMES ITS CALLER" (docs/P5-PLAN.md section 2 item 28, your answer
+ * "C" - both tables in one pass - and your answer 4 - every write case). EVERY note write method of this service
+ * gained a last parameter, the login name `service/CallerLogin` read off the credentials the request arrived with, and
+ * EVERY guarded statement of `repository/NoteRepository` gained `:changedBy` and `:changedAt` between the row it names
+ * and the counter pair it guards. That changed the SHAPE of every stub and verify of those statements in this file -
+ * they now carry the name and a moment, and the moment is the server's own `OffsetDateTime.now()`, which no fixture
+ * can predict, so the exact-argument form of those pins became the matcher form with `eq(CALLER)` and
+ * `any(OffsetDateTime.class)` in it. WHAT EACH PIN CLAIMS did not move; the rows at the end of this file are the ones
+ * THIS piece owns: the name and the moment on all six writes, and the 401 refusal of each of them.
  */
 class NoteServiceTest {
 
     private static final UUID NOTE_ID = UUID.fromString("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb");
     private static final UUID NODE_ID = UUID.fromString("cccccccc-cccc-cccc-cccc-cccccccccccc");
+
+    /**
+     * The caller every row of this file hands the service - the login name `CallerLogin` reads out of a token
+     * (`preferred_username`), the same value the browser's own session carries. The name a write is STAMPED with is
+     * what the rows at the end of this file pin, so it is written here once rather than spelled forty times.
+     */
+    private static final String CALLER = "notenodedemo";
 
     /** P5.11: a synthetic SHA-256 hex string, 64 characters, the width this application stores. */
     private static final String SHA_A =
@@ -111,7 +131,7 @@ class NoteServiceTest {
         Note saved = note();
         when(notes.save(toSave)).thenReturn(saved);
 
-        assertSame(saved, service.createNote(toSave));
+        assertSame(saved, service.createNote(toSave, CALLER));
         verify(notes).save(toSave);
         verify(notes, never()).existsById(any());
         verify(nodes, never()).findActiveRootsByCreateDate();
@@ -130,7 +150,7 @@ class NoteServiceTest {
         when(notes.existsById(NOTE_ID)).thenReturn(false);
 
         UnknownIdentifierException refused =
-                assertThrows(UnknownIdentifierException.class, () -> service.createNote(toSave));
+                assertThrows(UnknownIdentifierException.class, () -> service.createNote(toSave, CALLER));
 
         assertTrue(refused.getMessage().contains(NOTE_ID.toString()), "the refusal names the identifier it refused");
         verify(notes, never()).save(any(Note.class));
@@ -150,7 +170,7 @@ class NoteServiceTest {
         when(notes.existsById(NOTE_ID)).thenReturn(true);
 
         NoteAlreadyExistsException refused =
-                assertThrows(NoteAlreadyExistsException.class, () -> service.createNote(toCreate));
+                assertThrows(NoteAlreadyExistsException.class, () -> service.createNote(toCreate, CALLER));
 
         assertEquals("A create must not name an identifier the database already has: a note with ID "
                 + NOTE_ID + " already exists.", refused.getMessage());
@@ -187,12 +207,12 @@ class NoteServiceTest {
         incoming.setParentNotenodeId(NODE_ID);
         incoming.setRevision(7L);
         when(notes.findById(NOTE_ID)).thenReturn(Optional.of(stored));
-        when(notes.editNoteRow(NOTE_ID, "New title", "new body", NODE_ID, Boolean.TRUE, 7L, 8L)).thenReturn(1);
+        when(notes.editNoteRow(eq(NOTE_ID), eq("New title"), eq("new body"), eq(NODE_ID), eq(Boolean.TRUE), eq(CALLER), any(OffsetDateTime.class), eq(7L), eq(8L))).thenReturn(1);
 
-        Note edited = service.updateNote(NOTE_ID, incoming);
+        Note edited = service.updateNote(NOTE_ID, incoming, CALLER);
 
         assertSame(stored, edited, "the answer is the row read back after the guarded write");
-        verify(notes).editNoteRow(NOTE_ID, "New title", "new body", NODE_ID, Boolean.TRUE, 7L, 8L);
+        verify(notes).editNoteRow(eq(NOTE_ID), eq("New title"), eq("new body"), eq(NODE_ID), eq(Boolean.TRUE), eq(CALLER), any(OffsetDateTime.class), eq(7L), eq(8L));
         verify(notes, never()).save(any(Note.class));
         verify(notes, times(2)).findById(NOTE_ID);
     }
@@ -218,11 +238,11 @@ class NoteServiceTest {
         when(notes.findById(NOTE_ID)).thenReturn(Optional.of(stored));
 
         StaleRevisionException refused = assertThrows(StaleRevisionException.class,
-                () -> service.updateNote(NOTE_ID, staleBody));
+                () -> service.updateNote(NOTE_ID, staleBody, CALLER));
 
         assertEquals("This note has been changed by someone else since it was last seen: the save was refused.",
                 refused.getMessage());
-        verify(notes, never()).editNoteRow(any(UUID.class), any(), any(), any(), any(), anyLong(), anyLong());
+        verify(notes, never()).editNoteRow(any(UUID.class), any(), any(), any(), any(), any(), any(OffsetDateTime.class), anyLong(), anyLong());
         verify(notes, never()).save(any(Note.class));
     }
 
@@ -238,13 +258,13 @@ class NoteServiceTest {
         when(notes.findById(NOTE_ID)).thenReturn(Optional.of(stored));
 
         MissingRevisionException refused = assertThrows(MissingRevisionException.class,
-                () -> service.updateNote(NOTE_ID, bodyWithoutRevision));
+                () -> service.updateNote(NOTE_ID, bodyWithoutRevision, CALLER));
 
         assertEquals("A note save must name the revision it writes from: this request carries none.",
                 refused.getMessage());
         // The refusal is raised before the row is even looked at: a request that cannot be judged is not worth a read.
         verify(notes, never()).findById(any(UUID.class));
-        verify(notes, never()).editNoteRow(any(UUID.class), any(), any(), any(), any(), anyLong(), anyLong());
+        verify(notes, never()).editNoteRow(any(UUID.class), any(), any(), any(), any(), any(), any(OffsetDateTime.class), anyLong(), anyLong());
     }
 
     /** THE GUARD IN THE STATEMENT ITSELF: the service's own comparison agreed a moment ago, and the UPDATE answered
@@ -259,10 +279,10 @@ class NoteServiceTest {
         incoming.setParentNotenodeId(NODE_ID);
         incoming.setRevision(4L);
         when(notes.findById(NOTE_ID)).thenReturn(Optional.of(stored));
-        when(notes.editNoteRow(NOTE_ID, "Title", "body", NODE_ID, Boolean.TRUE, 4L, 5L)).thenReturn(0);
+        when(notes.editNoteRow(eq(NOTE_ID), eq("Title"), eq("body"), eq(NODE_ID), eq(Boolean.TRUE), eq(CALLER), any(OffsetDateTime.class), eq(4L), eq(5L))).thenReturn(0);
 
         StaleRevisionException refused = assertThrows(StaleRevisionException.class,
-                () -> service.updateNote(NOTE_ID, incoming));
+                () -> service.updateNote(NOTE_ID, incoming, CALLER));
 
         assertTrue(refused.getMessage().contains("the save was refused"));
         verify(notes, times(1)).findById(NOTE_ID);
@@ -274,8 +294,8 @@ class NoteServiceTest {
         Note incoming = note();
         when(notes.findById(NOTE_ID)).thenReturn(Optional.empty());
 
-        assertNull(service.updateNote(NOTE_ID, incoming));
-        verify(notes, never()).editNoteRow(any(UUID.class), any(), any(), any(), any(), anyLong(), anyLong());
+        assertNull(service.updateNote(NOTE_ID, incoming, CALLER));
+        verify(notes, never()).editNoteRow(any(UUID.class), any(), any(), any(), any(), any(), any(OffsetDateTime.class), anyLong(), anyLong());
         verify(notes, never()).save(any(Note.class));
         verify(nodes, never()).findActiveRootsByCreateDate();
     }
@@ -299,23 +319,23 @@ class NoteServiceTest {
         root.setParentId(null);
         when(notes.findById(NOTE_ID)).thenReturn(Optional.of(storedWithFolder));
         when(nodes.findActiveRootsByCreateDate()).thenReturn(List.of(root));
-        when(notes.editNoteRow(NOTE_ID, "Title", "body", NODE_ID, Boolean.TRUE, 0L, 1L)).thenReturn(1);
+        when(notes.editNoteRow(eq(NOTE_ID), eq("Title"), eq("body"), eq(NODE_ID), eq(Boolean.TRUE), eq(CALLER), any(OffsetDateTime.class), eq(0L), eq(1L))).thenReturn(1);
 
-        service.updateNote(NOTE_ID, bodyWithoutParent);
+        service.updateNote(NOTE_ID, bodyWithoutParent, CALLER);
 
         // Pinned on the ARGUMENT of the guarded write, not on the row the mock answers with: the parent that reaches
         // the database is the ROOT's id, which is what the rule says and what the old whole-row POST did.
-        verify(notes).editNoteRow(NOTE_ID, "Title", "body", NODE_ID, Boolean.TRUE, 0L, 1L);
+        verify(notes).editNoteRow(eq(NOTE_ID), eq("Title"), eq("body"), eq(NODE_ID), eq(Boolean.TRUE), eq(CALLER), any(OffsetDateTime.class), eq(0L), eq(1L));
         verify(nodes).findActiveRootsByCreateDate();
 
         Note storedWithoutFolder = note();
         storedWithoutFolder.setParentNotenodeId(null);
         when(notes.findById(NOTE_ID)).thenReturn(Optional.of(storedWithoutFolder));
-        when(notes.editNoteRow(NOTE_ID, "Title", "body", NODE_ID, Boolean.TRUE, 0L, 1L)).thenReturn(1);
+        when(notes.editNoteRow(eq(NOTE_ID), eq("Title"), eq("body"), eq(NODE_ID), eq(Boolean.TRUE), eq(CALLER), any(OffsetDateTime.class), eq(0L), eq(1L))).thenReturn(1);
 
-        service.updateNote(NOTE_ID, bodyWithoutParent);
+        service.updateNote(NOTE_ID, bodyWithoutParent, CALLER);
 
-        verify(notes, times(2)).editNoteRow(NOTE_ID, "Title", "body", NODE_ID, Boolean.TRUE, 0L, 1L);
+        verify(notes, times(2)).editNoteRow(eq(NOTE_ID), eq("Title"), eq("body"), eq(NODE_ID), eq(Boolean.TRUE), eq(CALLER), any(OffsetDateTime.class), eq(0L), eq(1L));
     }
 
     /** THE ONE CASE AN EDIT REFUSES rather than files, the twin of the create's refusal: a body with no folder key and
@@ -330,11 +350,11 @@ class NoteServiceTest {
         when(nodes.findActiveRootsByCreateDate()).thenReturn(List.of());
 
         TreeHasNoRootException refused = assertThrows(TreeHasNoRootException.class,
-                () -> service.updateNote(NOTE_ID, bodyWithoutParent));
+                () -> service.updateNote(NOTE_ID, bodyWithoutParent, CALLER));
 
         assertEquals("No active root node exists to file this note under, so it cannot be created.",
                 refused.getMessage());
-        verify(notes, never()).editNoteRow(any(UUID.class), any(), any(), any(), any(), anyLong(), anyLong());
+        verify(notes, never()).editNoteRow(any(UUID.class), any(), any(), any(), any(), any(), any(OffsetDateTime.class), anyLong(), anyLong());
         verify(notes, never()).save(any(Note.class));
     }
 
@@ -348,11 +368,11 @@ class NoteServiceTest {
         Note incoming = note();
         incoming.setParentNotenodeId(otherFolder);
         when(notes.findById(NOTE_ID)).thenReturn(Optional.of(stored));
-        when(notes.editNoteRow(NOTE_ID, "Title", "body", otherFolder, Boolean.TRUE, 0L, 1L)).thenReturn(1);
+        when(notes.editNoteRow(eq(NOTE_ID), eq("Title"), eq("body"), eq(otherFolder), eq(Boolean.TRUE), eq(CALLER), any(OffsetDateTime.class), eq(0L), eq(1L))).thenReturn(1);
 
-        service.updateNote(NOTE_ID, incoming);
+        service.updateNote(NOTE_ID, incoming, CALLER);
 
-        verify(notes).editNoteRow(NOTE_ID, "Title", "body", otherFolder, Boolean.TRUE, 0L, 1L);
+        verify(notes).editNoteRow(eq(NOTE_ID), eq("Title"), eq("body"), eq(otherFolder), eq(Boolean.TRUE), eq(CALLER), any(OffsetDateTime.class), eq(0L), eq(1L));
         verify(nodes, never()).findActiveRootsByCreateDate();
     }
 
@@ -364,7 +384,7 @@ class NoteServiceTest {
         toSave.setParentNotenodeId(NODE_ID);
         when(notes.save(toSave)).thenAnswer(invocation -> invocation.getArgument(0));
 
-        assertNull(service.createNote(toSave).getId());
+        assertNull(service.createNote(toSave, CALLER).getId());
         verify(notes, never()).existsById(any());
     }
 
@@ -383,7 +403,7 @@ class NoteServiceTest {
         toCreate.setRevision(9L);
         when(notes.save(any(Note.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        assertEquals(Long.valueOf(0L), service.createNote(toCreate).getRevision());
+        assertEquals(Long.valueOf(0L), service.createNote(toCreate, CALLER).getRevision());
         assertEquals(Long.valueOf(0L), toCreate.getRevision(),
                 "the claim is answered with 0 rather than judged, so the row that reaches the repository already carries it");
     }
@@ -403,7 +423,7 @@ class NoteServiceTest {
         when(nodes.findActiveRootsByCreateDate()).thenReturn(List.of(root));
         when(notes.save(any(Note.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        Note saved = service.createNote(toSave);
+        Note saved = service.createNote(toSave, CALLER);
 
         assertEquals(NODE_ID, saved.getParentNotenodeId(),
                 "the note lands on the root node, it is not written with a NULL parent");
@@ -425,7 +445,7 @@ class NoteServiceTest {
         when(nodes.findActiveRootsByCreateDate()).thenReturn(List.of(oldest, newer));
         when(notes.save(any(Note.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        assertEquals(NODE_ID, service.createNote(toSave).getParentNotenodeId());
+        assertEquals(NODE_ID, service.createNote(toSave, CALLER).getParentNotenodeId());
     }
 
     /**
@@ -440,7 +460,7 @@ class NoteServiceTest {
         // identifier at all any more - so the `existsById` stub this row used to carry is gone with the guard it answered
         when(nodes.findActiveRootsByCreateDate()).thenReturn(List.of());
 
-        TreeHasNoRootException refused = assertThrows(TreeHasNoRootException.class, () -> service.createNote(toSave));
+        TreeHasNoRootException refused = assertThrows(TreeHasNoRootException.class, () -> service.createNote(toSave, CALLER));
 
         assertEquals("No active root node exists to file this note under, so it cannot be created.",
                 refused.getMessage());
@@ -451,8 +471,8 @@ class NoteServiceTest {
     void renameNoteTitleReturnsNullWhenTheRowIsMissing() {
         when(notes.findById(NOTE_ID)).thenReturn(Optional.empty());
 
-        assertNull(service.renameNoteTitle(NOTE_ID, "New", 0L));
-        verify(notes, never()).renameNoteTitle(any(UUID.class), any(), anyLong(), anyLong());
+        assertNull(service.renameNoteTitle(NOTE_ID, "New", 0L, CALLER));
+        verify(notes, never()).renameNoteTitle(any(UUID.class), any(), any(), any(OffsetDateTime.class), anyLong(), anyLong());
     }
 
     /**
@@ -464,10 +484,10 @@ class NoteServiceTest {
     @Test
     void renameNoteTitleRefusesWhenTheGuardedStatementWroteNothing() {
         when(notes.findById(NOTE_ID)).thenReturn(Optional.of(note()));
-        when(notes.renameNoteTitle(NOTE_ID, "New", 0L, 1L)).thenReturn(0);
+        when(notes.renameNoteTitle(eq(NOTE_ID), eq("New"), eq(CALLER), any(OffsetDateTime.class), eq(0L), eq(1L))).thenReturn(0);
 
         StaleRevisionException refused = assertThrows(StaleRevisionException.class,
-                () -> service.renameNoteTitle(NOTE_ID, "New", 0L));
+                () -> service.renameNoteTitle(NOTE_ID, "New", 0L, CALLER));
 
         assertEquals("This note has been changed by someone else since it was last seen: the rename was refused.",
                 refused.getMessage());
@@ -480,27 +500,27 @@ class NoteServiceTest {
         stored.setRevision(3L);
         when(notes.findById(NOTE_ID)).thenReturn(Optional.of(stored));
 
-        assertThrows(StaleRevisionException.class, () -> service.renameNoteTitle(NOTE_ID, "New", 2L));
+        assertThrows(StaleRevisionException.class, () -> service.renameNoteTitle(NOTE_ID, "New", 2L, CALLER));
 
-        verify(notes, never()).renameNoteTitle(any(UUID.class), any(), anyLong(), anyLong());
+        verify(notes, never()).renameNoteTitle(any(UUID.class), any(), any(), any(OffsetDateTime.class), anyLong(), anyLong());
     }
 
     /** P5.7, and the refusal is raised BEFORE the row is read: a rename naming no counter cannot be judged at all. */
     @Test
     void renameNoteTitleIsRefusedWhenTheBodyNamesNoCounter() {
-        assertThrows(MissingRevisionException.class, () -> service.renameNoteTitle(NOTE_ID, "New", null));
+        assertThrows(MissingRevisionException.class, () -> service.renameNoteTitle(NOTE_ID, "New", null, CALLER));
 
         verify(notes, never()).findById(any(UUID.class));
-        verify(notes, never()).renameNoteTitle(any(UUID.class), any(), anyLong(), anyLong());
+        verify(notes, never()).renameNoteTitle(any(UUID.class), any(), any(), any(OffsetDateTime.class), anyLong(), anyLong());
     }
 
     @Test
     void renameNoteTitleRereadsTheRowAfterASuccessfulUpdate() {
         Note afterUpdate = note();
         when(notes.findById(NOTE_ID)).thenReturn(Optional.of(note()), Optional.of(afterUpdate));
-        when(notes.renameNoteTitle(NOTE_ID, "New", 0L, 1L)).thenReturn(1);
+        when(notes.renameNoteTitle(eq(NOTE_ID), eq("New"), eq(CALLER), any(OffsetDateTime.class), eq(0L), eq(1L))).thenReturn(1);
 
-        assertSame(afterUpdate, service.renameNoteTitle(NOTE_ID, "New", 0L));
+        assertSame(afterUpdate, service.renameNoteTitle(NOTE_ID, "New", 0L, CALLER));
         verify(notes, times(2)).findById(NOTE_ID);
     }
 
@@ -510,7 +530,7 @@ class NoteServiceTest {
     void renameNoteTitleSwallowsARepositoryFailureAndReturnsNull() {
         when(notes.findById(NOTE_ID)).thenThrow(new IllegalStateException("repository said no"));
 
-        assertNull(service.renameNoteTitle(NOTE_ID, "New", 0L));
+        assertNull(service.renameNoteTitle(NOTE_ID, "New", 0L, CALLER));
     }
 
     /**
@@ -522,14 +542,14 @@ class NoteServiceTest {
     @Test
     void deleteNoteByIdMarksTheRowInactiveAndReportsTrue() {
         when(notes.findById(NOTE_ID)).thenReturn(Optional.of(note()));
-        when(notes.markNoteInactive(NOTE_ID, 0L, 1L)).thenReturn(1);
+        when(notes.markNoteInactive(eq(NOTE_ID), eq(CALLER), any(OffsetDateTime.class), eq(0L), eq(1L))).thenReturn(1);
 
-        assertTrue(service.deleteNoteById(NOTE_ID, 0L));
+        assertTrue(service.deleteNoteById(NOTE_ID, 0L, CALLER));
 
         // RE-POINTED at P5.7: the flag is still the only thing a delete changes, and it is no longer changed by writing
         // an entity back. It is one guarded statement - the mark, the counter, and the counter the caller named in the
         // WHERE - and pinning its arguments is what pins both halves.
-        verify(notes).markNoteInactive(NOTE_ID, 0L, 1L);
+        verify(notes).markNoteInactive(eq(NOTE_ID), eq(CALLER), any(OffsetDateTime.class), eq(0L), eq(1L));
         verify(notes, never()).save(any(Note.class));
         verify(notes, never()).deleteById(NOTE_ID);
     }
@@ -542,11 +562,11 @@ class NoteServiceTest {
         when(notes.findById(NOTE_ID)).thenReturn(Optional.of(stored));
 
         StaleRevisionException refused = assertThrows(StaleRevisionException.class,
-                () -> service.deleteNoteById(NOTE_ID, 4L));
+                () -> service.deleteNoteById(NOTE_ID, 4L, CALLER));
 
         assertEquals("This note has been changed by someone else since it was last seen: the delete was refused.",
                 refused.getMessage());
-        verify(notes, never()).markNoteInactive(any(UUID.class), anyLong(), anyLong());
+        verify(notes, never()).markNoteInactive(any(UUID.class), any(), any(OffsetDateTime.class), anyLong(), anyLong());
         verify(notes, never()).save(any(Note.class));
     }
 
@@ -554,9 +574,9 @@ class NoteServiceTest {
     void deleteNoteByIdReportsFalseWhenTheRowIsMissing() {
         when(notes.findById(NOTE_ID)).thenReturn(Optional.empty());
 
-        assertFalse(service.deleteNoteById(NOTE_ID, 0L));
+        assertFalse(service.deleteNoteById(NOTE_ID, 0L, CALLER));
         verify(notes, never()).deleteById(NOTE_ID);
-        verify(notes, never()).markNoteInactive(any(UUID.class), anyLong(), anyLong());
+        verify(notes, never()).markNoteInactive(any(UUID.class), any(), any(OffsetDateTime.class), anyLong(), anyLong());
         verify(notes, never()).save(any(Note.class));
     }
 
@@ -576,16 +596,16 @@ class NoteServiceTest {
         // and the write is one guarded statement rather than an entity written back.
         when(notes.findById(NOTE_ID)).thenReturn(Optional.of(marked), Optional.of(restoredRow));
         when(nodes.findById(NODE_ID)).thenReturn(Optional.of(parent));
-        when(notes.restoreNoteRow(NOTE_ID, NODE_ID, 0L, 1L)).thenReturn(1);
+        when(notes.restoreNoteRow(eq(NOTE_ID), eq(NODE_ID), eq(CALLER), any(OffsetDateTime.class), eq(0L), eq(1L))).thenReturn(1);
 
-        RestoreOutcome<Note> outcome = service.restoreNoteById(NOTE_ID, 0L);
+        RestoreOutcome<Note> outcome = service.restoreNoteById(NOTE_ID, 0L, CALLER);
         Note restored = outcome.row();
 
         assertTrue(outcome.written(), "ask 8 (c1): a note this call marked active is the WRITTEN case, 200");
         assertEquals(Boolean.TRUE, restored.getActive());
         assertEquals(NODE_ID, restored.getParentNotenodeId(), "restore does not move the note");
         assertEquals("Title", restored.getTitle(), "restore does not rewrite the title");
-        verify(notes).restoreNoteRow(NOTE_ID, NODE_ID, 0L, 1L);
+        verify(notes).restoreNoteRow(eq(NOTE_ID), eq(NODE_ID), eq(CALLER), any(OffsetDateTime.class), eq(0L), eq(1L));
         verify(notes, never()).save(any(Note.class));
     }
 
@@ -599,12 +619,12 @@ class NoteServiceTest {
         live.setParentNotenodeId(NODE_ID);
         when(notes.findById(NOTE_ID)).thenReturn(Optional.of(live));
 
-        RestoreOutcome<Note> outcome = service.restoreNoteById(NOTE_ID, 0L);
+        RestoreOutcome<Note> outcome = service.restoreNoteById(NOTE_ID, 0L, CALLER);
 
         assertSame(live, outcome.row());
         assertFalse(outcome.written(), "nothing was written, so the answer must not claim it was");
 
-        verify(notes, never()).restoreNoteRow(any(UUID.class), any(), anyLong(), anyLong());
+        verify(notes, never()).restoreNoteRow(any(UUID.class), any(), any(), any(OffsetDateTime.class), anyLong(), anyLong());
         verify(notes, never()).save(any(Note.class));
         verify(nodes, never()).findById(any(UUID.class));
     }
@@ -614,9 +634,9 @@ class NoteServiceTest {
     void restoreNoteByIdReportsNullWhenTheRowIsAbsent() {
         when(notes.findById(NOTE_ID)).thenReturn(Optional.empty());
 
-        assertNull(service.restoreNoteById(NOTE_ID, 0L));
+        assertNull(service.restoreNoteById(NOTE_ID, 0L, CALLER));
 
-        verify(notes, never()).restoreNoteRow(any(UUID.class), any(), anyLong(), anyLong());
+        verify(notes, never()).restoreNoteRow(any(UUID.class), any(), any(), any(OffsetDateTime.class), anyLong(), anyLong());
         verify(notes, never()).save(any(Note.class));
     }
 
@@ -636,7 +656,7 @@ class NoteServiceTest {
         when(nodes.findById(NODE_ID)).thenReturn(Optional.of(hiddenParent));
 
         ParentFolderMissingException refused = assertThrows(ParentFolderMissingException.class,
-                () -> service.restoreNoteById(NOTE_ID, 0L));
+                () -> service.restoreNoteById(NOTE_ID, 0L, CALLER));
 
         assertTrue(refused.getMessage().contains(NODE_ID.toString()), "the refusal names the folder it waits on");
         verify(notes, never()).save(any(Note.class));
@@ -651,7 +671,7 @@ class NoteServiceTest {
         when(notes.findById(NOTE_ID)).thenReturn(Optional.of(marked));
         when(nodes.findById(NODE_ID)).thenReturn(Optional.empty());
 
-        assertThrows(ParentFolderMissingException.class, () -> service.restoreNoteById(NOTE_ID, 0L));
+        assertThrows(ParentFolderMissingException.class, () -> service.restoreNoteById(NOTE_ID, 0L, CALLER));
 
         verify(notes, never()).save(any(Note.class));
     }
@@ -678,14 +698,14 @@ class NoteServiceTest {
         newerRoot.setId(UUID.fromString("dddddddd-dddd-dddd-dddd-dddddddddddd"));
         when(notes.findById(NOTE_ID)).thenReturn(Optional.of(marked), Optional.of(readBack));
         when(nodes.findActiveRootsByCreateDate()).thenReturn(List.of(olderRoot, newerRoot));
-        when(notes.restoreNoteRow(NOTE_ID, NODE_ID, 0L, 1L)).thenReturn(1);
+        when(notes.restoreNoteRow(eq(NOTE_ID), eq(NODE_ID), eq(CALLER), any(OffsetDateTime.class), eq(0L), eq(1L))).thenReturn(1);
 
-        RestoreOutcome<Note> outcome = service.restoreNoteById(NOTE_ID, 0L);
+        RestoreOutcome<Note> outcome = service.restoreNoteById(NOTE_ID, 0L, CALLER);
 
         assertEquals(olderRoot.getId(), outcome.row().getParentNotenodeId(), "the same root the write path would pick");
         assertEquals(Boolean.TRUE, outcome.row().getActive());
         assertTrue(outcome.written(), "a parentless note filed on a root IS a write");
-        verify(notes).restoreNoteRow(NOTE_ID, NODE_ID, 0L, 1L);
+        verify(notes).restoreNoteRow(eq(NOTE_ID), eq(NODE_ID), eq(CALLER), any(OffsetDateTime.class), eq(0L), eq(1L));
         verify(notes, never()).save(any(Note.class));
     }
 
@@ -697,10 +717,10 @@ class NoteServiceTest {
         when(notes.findById(NOTE_ID)).thenReturn(Optional.of(marked));
         when(nodes.findActiveRootsByCreateDate()).thenReturn(List.of());
 
-        assertThrows(TreeHasNoRootException.class, () -> service.restoreNoteById(NOTE_ID, 0L));
+        assertThrows(TreeHasNoRootException.class, () -> service.restoreNoteById(NOTE_ID, 0L, CALLER));
 
         verify(notes, never()).save(any(Note.class));
-        verify(notes, never()).restoreNoteRow(any(UUID.class), any(), anyLong(), anyLong());
+        verify(notes, never()).restoreNoteRow(any(UUID.class), any(), any(), any(OffsetDateTime.class), anyLong(), anyLong());
     }
 
     /** P5.7: a restore asked from a window whose view of the row is old is refused, and the mark never happens. */
@@ -713,21 +733,21 @@ class NoteServiceTest {
         when(notes.findById(NOTE_ID)).thenReturn(Optional.of(marked));
 
         StaleRevisionException refused = assertThrows(StaleRevisionException.class,
-                () -> service.restoreNoteById(NOTE_ID, 5L));
+                () -> service.restoreNoteById(NOTE_ID, 5L, CALLER));
 
         assertEquals("This note has been changed by someone else since it was last seen: the restore was refused.",
                 refused.getMessage());
-        verify(notes, never()).restoreNoteRow(any(UUID.class), any(), anyLong(), anyLong());
+        verify(notes, never()).restoreNoteRow(any(UUID.class), any(), any(), any(OffsetDateTime.class), anyLong(), anyLong());
         verify(notes, never()).save(any(Note.class));
     }
 
     /** P5.7: the refusal is raised before the row is read - a restore naming no counter cannot be judged at all. */
     @Test
     void restoreNoteByIdIsRefusedWhenTheRequestNamesNoCounter() {
-        assertThrows(MissingRevisionException.class, () -> service.restoreNoteById(NOTE_ID, null));
+        assertThrows(MissingRevisionException.class, () -> service.restoreNoteById(NOTE_ID, null, CALLER));
 
         verify(notes, never()).findById(any(UUID.class));
-        verify(notes, never()).restoreNoteRow(any(UUID.class), any(), anyLong(), anyLong());
+        verify(notes, never()).restoreNoteRow(any(UUID.class), any(), any(), any(OffsetDateTime.class), anyLong(), anyLong());
     }
 
     /** P5.7, the guard inside the statement: the comparison agreed, the UPDATE found the row had moved. */
@@ -739,10 +759,10 @@ class NoteServiceTest {
         NoteNode parent = node();
         when(notes.findById(NOTE_ID)).thenReturn(Optional.of(marked));
         when(nodes.findById(NODE_ID)).thenReturn(Optional.of(parent));
-        when(notes.restoreNoteRow(NOTE_ID, NODE_ID, 0L, 1L)).thenReturn(0);
+        when(notes.restoreNoteRow(eq(NOTE_ID), eq(NODE_ID), eq(CALLER), any(OffsetDateTime.class), eq(0L), eq(1L))).thenReturn(0);
 
         StaleRevisionException refused = assertThrows(StaleRevisionException.class,
-                () -> service.restoreNoteById(NOTE_ID, 0L));
+                () -> service.restoreNoteById(NOTE_ID, 0L, CALLER));
 
         assertTrue(refused.getMessage().contains("the restore was refused"));
         verify(notes, times(1)).findById(NOTE_ID);
@@ -759,9 +779,9 @@ class NoteServiceTest {
         liveButMoved.setParentNotenodeId(NODE_ID);
         when(notes.findById(NOTE_ID)).thenReturn(Optional.of(liveButMoved));
 
-        assertThrows(StaleRevisionException.class, () -> service.restoreNoteById(NOTE_ID, 1L));
+        assertThrows(StaleRevisionException.class, () -> service.restoreNoteById(NOTE_ID, 1L, CALLER));
 
-        verify(notes, never()).restoreNoteRow(any(UUID.class), any(), anyLong(), anyLong());
+        verify(notes, never()).restoreNoteRow(any(UUID.class), any(), any(), any(OffsetDateTime.class), anyLong(), anyLong());
     }
 
     /**
@@ -783,7 +803,7 @@ class NoteServiceTest {
         when(notes.findById(NOTE_ID)).thenThrow(new IllegalStateException("repository said no"));
 
         StorageFailureException thrown = assertThrows(StorageFailureException.class,
-                () -> service.deleteNoteById(NOTE_ID, 0L));
+                () -> service.deleteNoteById(NOTE_ID, 0L, CALLER));
         // The cause is kept and the sentence is the one the service already wrote to the server log - C4 changes WHO is
         // told, not WHAT is said.
         assertTrue(thrown.getMessage().contains("repository said no"));
@@ -794,21 +814,21 @@ class NoteServiceTest {
      * request that names no row is not a request a counter could judge. P5.7 added the claim to the call, not to this order. */
     @Test
     void moveNoteRejectsANullIdBeforeTouchingTheRepository() {
-        assertThrows(NullPointerException.class, () -> service.moveNote(null, NODE_ID, 0L));
-        assertThrows(NullPointerException.class, () -> service.moveNote(NOTE_ID, null, 0L));
+        assertThrows(NullPointerException.class, () -> service.moveNote(null, NODE_ID, 0L, CALLER));
+        assertThrows(NullPointerException.class, () -> service.moveNote(NOTE_ID, null, 0L, CALLER));
         verify(notes, never()).findById(any(UUID.class));
     }
 
     @Test
     void moveNoteReturnsNullWhenTheNoteOrTheNewParentIsMissing() {
         when(notes.findById(NOTE_ID)).thenReturn(Optional.empty());
-        assertNull(service.moveNote(NOTE_ID, NODE_ID, 0L));
+        assertNull(service.moveNote(NOTE_ID, NODE_ID, 0L, CALLER));
 
         when(notes.findById(NOTE_ID)).thenReturn(Optional.of(note()));
         when(nodes.findById(NODE_ID)).thenReturn(Optional.empty());
-        assertNull(service.moveNote(NOTE_ID, NODE_ID, 0L));
+        assertNull(service.moveNote(NOTE_ID, NODE_ID, 0L, CALLER));
         verify(notes, never()).saveAndFlush(any(Note.class));
-        verify(notes, never()).moveNoteToParent(any(UUID.class), any(), anyLong(), anyLong());
+        verify(notes, never()).moveNoteToParent(any(UUID.class), any(), any(), any(OffsetDateTime.class), anyLong(), anyLong());
     }
 
     /**
@@ -826,12 +846,12 @@ class NoteServiceTest {
         readBack.setRevision(4L);
         when(notes.findById(NOTE_ID)).thenReturn(Optional.of(stored), Optional.of(readBack));
         when(nodes.findById(NODE_ID)).thenReturn(Optional.of(node()));
-        when(notes.moveNoteToParent(NOTE_ID, NODE_ID, 3L, 4L)).thenReturn(1);
+        when(notes.moveNoteToParent(eq(NOTE_ID), eq(NODE_ID), eq(CALLER), any(OffsetDateTime.class), eq(3L), eq(4L))).thenReturn(1);
 
-        Note result = service.moveNote(NOTE_ID, NODE_ID, 3L);
+        Note result = service.moveNote(NOTE_ID, NODE_ID, 3L, CALLER);
 
         assertSame(readBack, result, "the answer is the row read back after the guarded write");
-        verify(notes).moveNoteToParent(NOTE_ID, NODE_ID, 3L, 4L);
+        verify(notes).moveNoteToParent(eq(NOTE_ID), eq(NODE_ID), eq(CALLER), any(OffsetDateTime.class), eq(3L), eq(4L));
         verify(notes, never()).saveAndFlush(any(Note.class));
         verify(notes, never()).save(any(Note.class));
     }
@@ -844,11 +864,11 @@ class NoteServiceTest {
         when(notes.findById(NOTE_ID)).thenReturn(Optional.of(stored));
 
         StaleRevisionException refused = assertThrows(StaleRevisionException.class,
-                () -> service.moveNote(NOTE_ID, NODE_ID, 9L));
+                () -> service.moveNote(NOTE_ID, NODE_ID, 9L, CALLER));
 
         assertEquals("This note has been changed by someone else since it was last seen: the move was refused.",
                 refused.getMessage());
-        verify(notes, never()).moveNoteToParent(any(UUID.class), any(), anyLong(), anyLong());
+        verify(notes, never()).moveNoteToParent(any(UUID.class), any(), any(), any(OffsetDateTime.class), anyLong(), anyLong());
         verify(notes, never()).saveAndFlush(any(Note.class));
     }
 
@@ -859,11 +879,11 @@ class NoteServiceTest {
         when(nodes.findById(NODE_ID)).thenReturn(Optional.of(node()));
 
         MissingRevisionException refused = assertThrows(MissingRevisionException.class,
-                () -> service.moveNote(NOTE_ID, NODE_ID, null));
+                () -> service.moveNote(NOTE_ID, NODE_ID, null, CALLER));
 
         assertEquals("A note move must name the revision it writes from: this request carries none.",
                 refused.getMessage());
-        verify(notes, never()).moveNoteToParent(any(UUID.class), any(), anyLong(), anyLong());
+        verify(notes, never()).moveNoteToParent(any(UUID.class), any(), any(), any(OffsetDateTime.class), anyLong(), anyLong());
     }
 
     /** P5.7, the guard inside the statement: the comparison agreed, the UPDATE found the row had moved. */
@@ -871,10 +891,10 @@ class NoteServiceTest {
     void moveNoteIsRefusedWhenTheGuardedWriteFoundNoRowToWrite() {
         when(notes.findById(NOTE_ID)).thenReturn(Optional.of(note()));
         when(nodes.findById(NODE_ID)).thenReturn(Optional.of(node()));
-        when(notes.moveNoteToParent(NOTE_ID, NODE_ID, 0L, 1L)).thenReturn(0);
+        when(notes.moveNoteToParent(eq(NOTE_ID), eq(NODE_ID), eq(CALLER), any(OffsetDateTime.class), eq(0L), eq(1L))).thenReturn(0);
 
         StaleRevisionException refused = assertThrows(StaleRevisionException.class,
-                () -> service.moveNote(NOTE_ID, NODE_ID, 0L));
+                () -> service.moveNote(NOTE_ID, NODE_ID, 0L, CALLER));
 
         assertTrue(refused.getMessage().contains("the move was refused"));
         verify(notes, times(1)).findById(NOTE_ID);
@@ -1075,7 +1095,7 @@ class NoteServiceTest {
         created.setContent("![a](/api/attachments/download/" + SHA_A + ")");
         when(notes.save(toSave)).thenReturn(created);
 
-        service.createNote(toSave);
+        service.createNote(toSave, CALLER);
 
         verify(links).syncNote(NOTE_ID, "![a](/api/attachments/download/" + SHA_A + ")");
     }
@@ -1088,7 +1108,7 @@ class NoteServiceTest {
         toCreate.setParentNotenodeId(NODE_ID);
         when(notes.existsById(NOTE_ID)).thenReturn(true);
 
-        assertThrows(NoteAlreadyExistsException.class, () -> service.createNote(toCreate));
+        assertThrows(NoteAlreadyExistsException.class, () -> service.createNote(toCreate, CALLER));
 
         verifyNoInteractions(links);
     }
@@ -1110,10 +1130,10 @@ class NoteServiceTest {
         incoming.setParentNotenodeId(NODE_ID);
         incoming.setRevision(3L);
         when(notes.findById(NOTE_ID)).thenReturn(Optional.of(stored));
-        when(notes.editNoteRow(NOTE_ID, "Title", "the content the body carried", NODE_ID, Boolean.TRUE, 3L, 4L))
+        when(notes.editNoteRow(eq(NOTE_ID), eq("Title"), eq("the content the body carried"), eq(NODE_ID), eq(Boolean.TRUE), eq(CALLER), any(OffsetDateTime.class), eq(3L), eq(4L)))
                 .thenReturn(1);
 
-        service.updateNote(NOTE_ID, incoming);
+        service.updateNote(NOTE_ID, incoming, CALLER);
 
         verify(links).syncNote(NOTE_ID, "the content the row carries");
         verify(links, never()).syncNote(NOTE_ID, "the content the body carried");
@@ -1132,7 +1152,7 @@ class NoteServiceTest {
         incoming.setRevision(8L);
         when(notes.findById(NOTE_ID)).thenReturn(Optional.of(stored));
 
-        assertThrows(StaleRevisionException.class, () -> service.updateNote(NOTE_ID, incoming));
+        assertThrows(StaleRevisionException.class, () -> service.updateNote(NOTE_ID, incoming, CALLER));
 
         verifyNoInteractions(links);
     }
@@ -1143,7 +1163,7 @@ class NoteServiceTest {
         incoming.setParentNotenodeId(NODE_ID);
         incoming.setRevision(null);
 
-        assertThrows(MissingRevisionException.class, () -> service.updateNote(NOTE_ID, incoming));
+        assertThrows(MissingRevisionException.class, () -> service.updateNote(NOTE_ID, incoming, CALLER));
 
         verifyNoInteractions(links);
     }
@@ -1156,23 +1176,247 @@ class NoteServiceTest {
         Note stored = note();
         stored.setParentNotenodeId(NODE_ID);
         when(notes.findById(NOTE_ID)).thenReturn(Optional.of(stored));
-        when(notes.renameNoteTitle(NOTE_ID, "New title", 0L, 1L)).thenReturn(1);
-        service.renameNoteTitle(NOTE_ID, "New title", 0L);
+        when(notes.renameNoteTitle(eq(NOTE_ID), eq("New title"), eq(CALLER), any(OffsetDateTime.class), eq(0L), eq(1L))).thenReturn(1);
+        service.renameNoteTitle(NOTE_ID, "New title", 0L, CALLER);
 
-        when(notes.markNoteInactive(NOTE_ID, 0L, 1L)).thenReturn(1);
-        service.deleteNoteById(NOTE_ID, 0L);
+        when(notes.markNoteInactive(eq(NOTE_ID), eq(CALLER), any(OffsetDateTime.class), eq(0L), eq(1L))).thenReturn(1);
+        service.deleteNoteById(NOTE_ID, 0L, CALLER);
 
         Note marked = note();
         marked.setParentNotenodeId(NODE_ID);
         marked.setActive(Boolean.FALSE);
         when(notes.findById(NOTE_ID)).thenReturn(Optional.of(marked), Optional.of(stored));
         when(nodes.findById(NODE_ID)).thenReturn(Optional.of(node()));
-        when(notes.restoreNoteRow(NOTE_ID, NODE_ID, 0L, 1L)).thenReturn(1);
-        service.restoreNoteById(NOTE_ID, 0L);
+        when(notes.restoreNoteRow(eq(NOTE_ID), eq(NODE_ID), eq(CALLER), any(OffsetDateTime.class), eq(0L), eq(1L))).thenReturn(1);
+        service.restoreNoteById(NOTE_ID, 0L, CALLER);
 
-        when(notes.moveNoteToParent(NOTE_ID, NODE_ID, 0L, 1L)).thenReturn(1);
-        service.moveNote(NOTE_ID, NODE_ID, 0L);
+        when(notes.moveNoteToParent(eq(NOTE_ID), eq(NODE_ID), eq(CALLER), any(OffsetDateTime.class), eq(0L), eq(1L))).thenReturn(1);
+        service.moveNote(NOTE_ID, NODE_ID, 0L, CALLER);
 
         verifyNoInteractions(links);
+    }
+
+    /*
+     * ==========================================================================================
+     * P5.4 follow-up (2026-10-30, docs/P5-PLAN.md section 2 item 28 - your answer "C", BOTH TABLES in one pass, your
+     * answer 2, the LOGIN NAME, your answer 4, EVERY WRITE CASE): EVERY WRITE OF THIS TABLE NAMES ITS CALLER.
+     *
+     * WHAT THE TWELVE ROWS BELOW PIN, and what they cannot, in the words this file already uses for every row of it:
+     * the repositories are MOCKED, so no SQL runs here. They pin WHICH values this service hands WHICH statement - the
+     * name it was given and the moment it stamped - and that a request whose credentials name no user is refused. They
+     * do NOT pin that `note.last_changed_by` and `note.last_changed_at` exist in the database (that is
+     * `setup/sql/p5_19_restoreVersionWhoAndWhen.SQL`, and `p5_20_everyWriteNamesItsCaller.SQL` for the folder table,
+     * both applied by your hand), nor that a row carries the name after the statement ran, nor what the running
+     * backend answers. No mock can say any of that.
+     *
+     * THE ORDER, which is the ruling and not an accident: every refusal below is raised BEFORE
+     * `RevisionGuard.required` runs, because `CallerLogin.requireName` is the first line of every write method of this
+     * class. Each refusal row therefore hands the write a name of nothing AND a counter of nothing, and the answer must
+     * be the WHO sentence. Had the counter been judged first, all six would read "must name the revision it writes
+     * from" instead - which is the whole difference between a 401 and a 400 on these six addresses.
+     *
+     * WHY THE NAME IS A CONSTANT HERE AND NOT AN ARGUMENT: `service/CallerLogin` reads one name out of one request, and
+     * these rows ask what the service DOES with the name it is handed. The name arriving is pinned one layer up, in
+     * `CallerLoginTest` and in `NoteControllerTest` / `NoteNodeControllerTest`.
+     * ==========================================================================================
+     */
+
+    /**
+     * "The server's own moment", pinned as a window rather than as a date a fixture invented: `OffsetDateTime.now()` is
+     * called inside the service, so the only honest claim available is that the stamp landed between the instant read
+     * just before the call and the instant read just after it.
+     */
+    private static void assertStampedNow(OffsetDateTime stamped, OffsetDateTime notBefore, OffsetDateTime notAfter) {
+        assertNotNull(stamped, "no moment on the statement means nothing was stamped");
+        assertFalse(stamped.isBefore(notBefore), "a moment taken from before the write: " + stamped);
+        assertFalse(stamped.isAfter(notAfter), "a moment taken from after the write: " + stamped);
+    }
+
+    // ---- 1. THE NAME AND THE MOMENT, on all six writes of the note table. --------------------
+
+    @Test
+    void createNoteStampsTheCallerAndTheServersOwnMomentOnTheRowItInserts() {
+        Note toCreate = note();
+        toCreate.setId(null);
+        toCreate.setParentNotenodeId(NODE_ID);
+        toCreate.setCreateDate(LocalDateTime.of(2026, 10, 30, 12, 0, 0));
+        when(notes.save(any(Note.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        OffsetDateTime before = OffsetDateTime.now();
+        Note created = service.createNote(toCreate, CALLER);
+        OffsetDateTime after = OffsetDateTime.now();
+
+        ArgumentCaptor<Note> saved = ArgumentCaptor.forClass(Note.class);
+        verify(notes).save(saved.capture());
+        assertEquals(CALLER, saved.getValue().getLastChangedBy(),
+                "a create is a write, so the row that reaches the repository already names its caller");
+        assertStampedNow(saved.getValue().getLastChangedAt(), before, after);
+        assertEquals(LocalDateTime.of(2026, 10, 30, 12, 0, 0), created.getCreateDate(),
+                "the who-stamp is not the creation date: item 28's creation-date half stays open, and this piece does "
+                        + "not close it by writing one moment under two names");
+    }
+
+    @Test
+    void saveStampsTheCallerAndTheServersOwnMomentInsideItsGuardedStatement() {
+        Note stored = note();
+        stored.setParentNotenodeId(NODE_ID);
+        stored.setRevision(2L);
+        Note incoming = note();
+        incoming.setParentNotenodeId(NODE_ID);
+        incoming.setRevision(2L);
+        when(notes.findById(NOTE_ID)).thenReturn(Optional.of(stored));
+        when(notes.editNoteRow(any(UUID.class), any(), any(), any(), any(), any(), any(OffsetDateTime.class),
+                anyLong(), anyLong())).thenReturn(1);
+
+        OffsetDateTime before = OffsetDateTime.now();
+        service.updateNote(NOTE_ID, incoming, CALLER);
+        OffsetDateTime after = OffsetDateTime.now();
+
+        ArgumentCaptor<String> who = ArgumentCaptor.forClass(String.class);
+        ArgumentCaptor<OffsetDateTime> stamped = ArgumentCaptor.forClass(OffsetDateTime.class);
+        verify(notes).editNoteRow(eq(NOTE_ID), eq("Title"), eq("body"), eq(NODE_ID), eq(Boolean.TRUE),
+                who.capture(), stamped.capture(), eq(2L), eq(3L));
+        assertEquals(CALLER, who.getValue(), "the name travels IN the statement that writes the row, not beside it");
+        assertStampedNow(stamped.getValue(), before, after);
+    }
+
+    @Test
+    void renameStampsTheCallerAndTheServersOwnMomentInsideItsGuardedStatement() {
+        Note stored = note();
+        stored.setParentNotenodeId(NODE_ID);
+        when(notes.findById(NOTE_ID)).thenReturn(Optional.of(stored));
+        when(notes.renameNoteTitle(any(UUID.class), any(), any(), any(OffsetDateTime.class), anyLong(), anyLong()))
+                .thenReturn(1);
+
+        OffsetDateTime before = OffsetDateTime.now();
+        service.renameNoteTitle(NOTE_ID, "Renamed", 0L, CALLER);
+        OffsetDateTime after = OffsetDateTime.now();
+
+        ArgumentCaptor<String> who = ArgumentCaptor.forClass(String.class);
+        ArgumentCaptor<OffsetDateTime> stamped = ArgumentCaptor.forClass(OffsetDateTime.class);
+        verify(notes).renameNoteTitle(eq(NOTE_ID), eq("Renamed"), who.capture(), stamped.capture(), eq(0L), eq(1L));
+        assertEquals(CALLER, who.getValue(), "a title change is a write on the row, and a write names its caller");
+        assertStampedNow(stamped.getValue(), before, after);
+    }
+
+    @Test
+    void markingDeleteStampsTheCallerAndTheServersOwnMomentInsideItsGuardedStatement() {
+        when(notes.findById(NOTE_ID)).thenReturn(Optional.of(note()));
+        when(notes.markNoteInactive(any(UUID.class), any(), any(OffsetDateTime.class), anyLong(), anyLong()))
+                .thenReturn(1);
+
+        OffsetDateTime before = OffsetDateTime.now();
+        assertTrue(service.deleteNoteById(NOTE_ID, 0L, CALLER));
+        OffsetDateTime after = OffsetDateTime.now();
+
+        ArgumentCaptor<String> who = ArgumentCaptor.forClass(String.class);
+        ArgumentCaptor<OffsetDateTime> stamped = ArgumentCaptor.forClass(OffsetDateTime.class);
+        verify(notes).markNoteInactive(eq(NOTE_ID), who.capture(), stamped.capture(), eq(0L), eq(1L));
+        assertEquals(CALLER, who.getValue(), "hiding a row is a write on it, so it names who hid it");
+        assertStampedNow(stamped.getValue(), before, after);
+    }
+
+    @Test
+    void unMarkingRestoreStampsTheCallerAndTheServersOwnMomentInsideItsGuardedStatement() {
+        Note marked = note();
+        marked.setParentNotenodeId(NODE_ID);
+        marked.setActive(Boolean.FALSE);
+        when(notes.findById(NOTE_ID)).thenReturn(Optional.of(marked), Optional.of(note()));
+        when(nodes.findById(NODE_ID)).thenReturn(Optional.of(node()));
+        when(notes.restoreNoteRow(any(UUID.class), any(), any(), any(OffsetDateTime.class), anyLong(), anyLong()))
+                .thenReturn(1);
+
+        OffsetDateTime before = OffsetDateTime.now();
+        service.restoreNoteById(NOTE_ID, 0L, CALLER);
+        OffsetDateTime after = OffsetDateTime.now();
+
+        ArgumentCaptor<String> who = ArgumentCaptor.forClass(String.class);
+        ArgumentCaptor<OffsetDateTime> stamped = ArgumentCaptor.forClass(OffsetDateTime.class);
+        verify(notes).restoreNoteRow(eq(NOTE_ID), eq(NODE_ID), who.capture(), stamped.capture(), eq(0L), eq(1L));
+        assertEquals(CALLER, who.getValue(), "bringing a row back is a write on it, so it names who brought it back");
+        assertStampedNow(stamped.getValue(), before, after);
+    }
+
+    @Test
+    void moveStampsTheCallerAndTheServersOwnMomentInsideItsGuardedStatement() {
+        when(notes.findById(NOTE_ID)).thenReturn(Optional.of(note()), Optional.of(note()));
+        when(nodes.findById(NODE_ID)).thenReturn(Optional.of(node()));
+        when(notes.moveNoteToParent(any(UUID.class), any(), any(), any(OffsetDateTime.class), anyLong(), anyLong()))
+                .thenReturn(1);
+
+        OffsetDateTime before = OffsetDateTime.now();
+        service.moveNote(NOTE_ID, NODE_ID, 0L, CALLER);
+        OffsetDateTime after = OffsetDateTime.now();
+
+        ArgumentCaptor<String> who = ArgumentCaptor.forClass(String.class);
+        ArgumentCaptor<OffsetDateTime> stamped = ArgumentCaptor.forClass(OffsetDateTime.class);
+        verify(notes).moveNoteToParent(eq(NOTE_ID), eq(NODE_ID), who.capture(), stamped.capture(), eq(0L), eq(1L));
+        assertEquals(CALLER, who.getValue(), "a move is a write on the moved row, so it names who moved it");
+        assertStampedNow(stamped.getValue(), before, after);
+    }
+
+    // ---- 2. THE REFUSAL OF A WRITE THAT CANNOT NAME ITS CALLER, one per write. ---------------
+
+    @Test
+    void createNoteWithNoNameToRecordIsRefusedWithItsOwnSentenceBeforeTheCounterOrTheBodyIsJudged() {
+        UnauthorizedException refusal = assertThrows(UnauthorizedException.class,
+                () -> service.createNote(note(), null));
+
+        assertEquals("A note create records who made it: the credentials this request arrived with name no "
+                + "user.", refusal.getMessage());
+        verifyNoInteractions(notes, nodes, links);
+    }
+
+    @Test
+    void saveWithNoNameToRecordIsRefusedWithItsOwnSentenceNotWithTheMissingCounterSentence() {
+        Note bodyNamingNoCounter = note();
+        bodyNamingNoCounter.setRevision(null);
+
+        UnauthorizedException refusal = assertThrows(UnauthorizedException.class,
+                () -> service.updateNote(NOTE_ID, bodyNamingNoCounter, null));
+
+        assertEquals("A note save records who made it: the credentials this request arrived with name no "
+                + "user.", refusal.getMessage());
+        verifyNoInteractions(notes, nodes, links);
+    }
+
+    @Test
+    void renameWithNoNameToRecordIsRefusedWithItsOwnSentenceNotWithTheMissingCounterSentence() {
+        UnauthorizedException refusal = assertThrows(UnauthorizedException.class,
+                () -> service.renameNoteTitle(NOTE_ID, "Renamed", null, null));
+
+        assertEquals("A note rename records who made it: the credentials this request arrived with name no "
+                + "user.", refusal.getMessage());
+        verifyNoInteractions(notes, nodes, links);
+    }
+
+    @Test
+    void markingDeleteWithNoNameToRecordIsRefusedWithItsOwnSentenceNotWithTheMissingCounterSentence() {
+        UnauthorizedException refusal = assertThrows(UnauthorizedException.class,
+                () -> service.deleteNoteById(NOTE_ID, null, null));
+
+        assertEquals("A note delete records who made it: the credentials this request arrived with name no "
+                + "user.", refusal.getMessage());
+        verifyNoInteractions(notes, nodes, links);
+    }
+
+    @Test
+    void unMarkingRestoreWithNoNameToRecordIsRefusedWithItsOwnSentenceNotWithTheMissingCounterSentence() {
+        UnauthorizedException refusal = assertThrows(UnauthorizedException.class,
+                () -> service.restoreNoteById(NOTE_ID, null, null));
+
+        assertEquals("A note restore records who made it: the credentials this request arrived with name no "
+                + "user.", refusal.getMessage());
+        verifyNoInteractions(notes, nodes, links);
+    }
+
+    @Test
+    void moveWithNoNameToRecordIsRefusedWithItsOwnSentenceNotWithTheMissingCounterSentence() {
+        UnauthorizedException refusal = assertThrows(UnauthorizedException.class,
+                () -> service.moveNote(NOTE_ID, NODE_ID, null, null));
+
+        assertEquals("A note move records who made it: the credentials this request arrived with name no "
+                + "user.", refusal.getMessage());
+        verifyNoInteractions(notes, nodes, links);
     }
 }

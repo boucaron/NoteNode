@@ -8,6 +8,7 @@ import type { NoteHistory } from '../../models/NodeHistory';
 import type { HistoryPreview } from './useHistoryPreview';
 import { useServerPage } from '../table/useServerPage';
 import { useVersionRestore } from './useVersionRestore';
+import { useRestoreRecord } from './useRestoreRecord';
 
 /**
  * P4.7 (docs/P4-PLAN.md §E.1's `P4.7` row) — the state and the request `HistoryDialog.vue` owned in its own
@@ -103,6 +104,14 @@ export function useHistoryPanel(deps: HistoryPanelDeps) {
     networkErrorDialogVisible.value = true;
   };
 
+  /* THE SECOND READ THIS DIALOG MAKES (item 28, 2026-10-30, your word "4b"): who last brought a saved version of this
+     note back, and when. It is its own file (`./useRestoreRecord.ts`) with its own address
+     (`../../api/endpoints/noteRestoreHistoryService.ts`) because it is a different subject from the rows above: the
+     saved states versus the act of bringing one back. Declared before `loadHistory` because that is what asks for it. */
+  const { latestRestoreEvent, restoreRecordLine, restoreTotal, loadRestoreRecord } = useRestoreRecord({
+    showNetworkError: showNetworkErrorDialog,
+  });
+
   /**
    * `HistoryDialog`'s `showHistory()`, renamed here to `loadHistory()` because `./useHistory.ts` owns the other
    * `showHistory` — the one that decides whether the dialog may open at all. Same body, same two timers: the
@@ -128,6 +137,12 @@ export function useHistoryPanel(deps: HistoryPanelDeps) {
     // sit in this table - and in the preview, through the dialog's own selection watcher - until this answer landed,
     // and an answer with no rows at all would leave it pointing at another note's saved version.
     selectedHistoryEntry.value = [];
+
+    // Item 28 (2026-10-30, your word "4b"): the OTHER read this dialog makes, asked in the same breath as the saved
+    // versions. The saved-version rows carry no author (six postgres triggers write them and a trigger never sees an
+    // HTTP caller), so the line that names who last brought one back can only come from `note_restore` - asked here so
+    // the two reads start together, and `void` because `loadHistory` has always answered nothing to its caller.
+    void loadRestoreRecord(row.id);
 
     // Not a request: the text of the network-error dialog (`client.test.ts` counts it as the one non-request
     // URL in this feature). The request itself is `/notesHistory/{id}` on the shared client (P4.0e, D16/G44).
@@ -195,6 +210,11 @@ export function useHistoryPanel(deps: HistoryPanelDeps) {
     selectedNote,
     showNetworkError: showNetworkErrorDialog,
     reloadHistory: () => loadHistory(tablePage.page.value),
+    // Item 28 (2026-10-30, your word "4b"): a version restore writes a NEW event into the record this dialog prints, so
+    // the record is re-asked beside the saved-version page. Re-asked and not appended locally: the event's identifier
+    // and its moment belong to the server (`backend/.../service/NoteVersionRestoreService.java`), and a client copy of
+    // one would be a second account of a fact the record already owns.
+    refreshRestoreRecord: () => void loadRestoreRecord(selectedNote.value[0]?.id ?? null),
   });
 
   /* ------------------------------------------------------------------ *
@@ -284,5 +304,12 @@ export function useHistoryPanel(deps: HistoryPanelDeps) {
     canRestoreSavedVersion,
     restoreSavedVersion,
     restoringSavedVersion,
+    // Item 28 (2026-10-30): what the dialog prints above its saved-version table, plus the two facts behind it. The
+    // dialog renders `restoreRecordLine`; `latestRestoreEvent` and `restoreTotal` travel with it so the line a reader
+    // sees can be checked against what the read answered (`restoreTotal` is the answer's own count, not a length this
+    // file worked out) - no page of the record is paged in the UI today, and that is named rather than hidden.
+    restoreRecordLine,
+    latestRestoreEvent,
+    restoreTotal,
   };
 }

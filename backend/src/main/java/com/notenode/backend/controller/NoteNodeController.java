@@ -18,6 +18,7 @@ import com.notenode.backend.dto.RevisionRequest;
 import com.notenode.backend.exception.ParentFolderMissingException;
 import com.notenode.backend.exception.RootNodeUndeletableException;
 import com.notenode.backend.model.NoteNode;
+import com.notenode.backend.service.CallerLogin;
 import com.notenode.backend.service.NoteNodeService;
 import com.notenode.backend.service.RestoreOutcome;
 import com.notenode.backend.web.Paging;
@@ -26,6 +27,7 @@ import jakarta.validation.Valid;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.security.core.Authentication;
 
 @RestController
 @RequestMapping("/notenodes")
@@ -45,8 +47,11 @@ public class NoteNodeController {
      * about the code it describes (G36 / G50). Not evidenced in the browser until the rung's restart at its END.
      */
     @PostMapping
-    public NoteNode insertNoteNode(@Valid @RequestBody NodeWriteRequest body) {
-        return noteNodeService.insertNoteNode(toNoteNodeEntity(body));
+    public NoteNode insertNoteNode(@Valid @RequestBody NodeWriteRequest body, Authentication authentication) {
+        // WHO MADE IT, read here and handed down - the folder twin of `NoteController.createNote`, same one place
+        // (`CallerLogin`), same refusal (401 through `CallerLogin.requireName`, in the service) when the credentials
+        // name no user. 2026-10-30, docs/P5-PLAN.md section 2 item 28, your answers 2 and 4.
+        return noteNodeService.insertNoteNode(toNoteNodeEntity(body), CallerLogin.loginOf(authentication));
     }
 
     /**
@@ -121,11 +126,13 @@ public class NoteNodeController {
      * fall into the UUID catch, so the ResponseStatusException is re-raised untouched first.
      */
     @PatchMapping("/{nodeId}/rename")
-    public ResponseEntity<?> renameNodeTitle(@PathVariable String nodeId, @Valid @RequestBody RenameRequest body) {
+    public ResponseEntity<?> renameNodeTitle(@PathVariable String nodeId, @Valid @RequestBody RenameRequest body,
+            Authentication authentication) {
         LOGGER.debug("Renaming node with ID: {} to new title: {}", nodeId, body.getNewTitle());
         try {
             UUID nodeUUID = UUID.fromString(nodeId);
-            NoteNode updatedNode = noteNodeService.renameNodeTitle(nodeUUID, body.getNewTitle(), body.getRevision());
+            NoteNode updatedNode = noteNodeService.renameNodeTitle(nodeUUID, body.getNewTitle(), body.getRevision(),
+                    CallerLogin.loginOf(authentication));
 
             if (updatedNode == null) {
                 // C2: thrown, not returned, same sentence. Whether a null here means "no such row" is the swallow
@@ -171,7 +178,8 @@ public class NoteNodeController {
      */
     @DeleteMapping("/{nodeId}")
     public ResponseEntity<?> deleteNodeById(@PathVariable String nodeId,
-            @RequestBody(required = false) RevisionRequest body) {
+            @RequestBody(required = false) RevisionRequest body,
+            Authentication authentication) {
         LOGGER.info("Request received to delete node with ID: {}", nodeId);
         try {
             UUID nodeUUID = UUID.fromString(nodeId);
@@ -179,7 +187,8 @@ public class NoteNodeController {
             // where there was none, carrying the counter the caller read this row at, and the same optional-at-the-
             // handler choice for the same reason: no body at all gets this application's own sentence about the counter
             // it did not name.
-            boolean isDeleted = noteNodeService.deleteNodeById(nodeUUID, body == null ? null : body.getRevision());
+            boolean isDeleted = noteNodeService.deleteNodeById(nodeUUID, body == null ? null : body.getRevision(),
+                    CallerLogin.loginOf(authentication));
 
             if (isDeleted) {
                 return ResponseEntity.ok("Node with ID " + nodeId + " deleted successfully.");
@@ -229,12 +238,13 @@ public class NoteNodeController {
      */
     @PatchMapping("/{nodeId}/restore")
     public ResponseEntity<?> restoreNodeById(@PathVariable String nodeId,
-            @RequestBody(required = false) RevisionRequest body) {
+            @RequestBody(required = false) RevisionRequest body,
+            Authentication authentication) {
         LOGGER.info("Request received to restore node with ID: {}", nodeId);
         try {
             UUID nodeUUID = UUID.fromString(nodeId);
             RestoreOutcome<NoteNode> outcome = noteNodeService.restoreNodeById(nodeUUID,
-                    body == null ? null : body.getRevision());
+                    body == null ? null : body.getRevision(), CallerLogin.loginOf(authentication));
             if (outcome == null) {
                 throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Node with ID " + nodeId + " not found.");
             }

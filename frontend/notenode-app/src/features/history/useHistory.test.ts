@@ -16,7 +16,7 @@ import { TABLE_PAGE_SIZE } from '../../api/paging';
 import { UNSORTED, type Page } from '../../models/Page';
 import { desktopToolbar } from '../editor/vditorConfig';
 import type { Note } from '../../models/Note';
-import type { NoteHistory, NoteNodeHistory } from '../../models/NodeHistory';
+import type { NoteHistory, NoteNodeHistory, NoteRestoreEvent } from '../../models/NodeHistory';
 import type { AppTreeNode } from '../../models/TreeNode';
 import type { useTreeStore } from '../../stores/treeStore';
 // Vite `?raw` imports (the `src/api/client.test.ts` pattern, no `node:fs` — this project has no @types/node):
@@ -90,9 +90,17 @@ const noteServiceMock = vi.hoisted(() => ({ notesHistory: vi.fn() }));
 // through: a fake service module standing in for the real one, answering the real one's contract (an unwrapped
 // array of rows), and the folder tests below read the calls it recorded.
 const nodeServiceMock = vi.hoisted(() => ({ listNodeHistory: vi.fn() }));
+// 2026-10-30 (docs/P5-PLAN.md section 2 item 28, your word "4b"): the History panel now asks a SECOND read - the record
+// of who brought a saved version back - through `src/api/endpoints/noteRestoreHistoryService.ts`, which imports the same
+// shared client. The rule that made the two mocks above exist is unchanged and is the reason this third one exists: no
+// axios may enter a test outside `src/api` (G36). Without this mock the panel's second read reaches the REAL module, the
+// real client and axios, and the failure it then answers is an artefact of the harness rather than a behaviour - which is
+// exactly what it did before this line existed.
+const restoreHistoryMock = vi.hoisted(() => ({ getRestoresOfNote: vi.fn() }));
 
 vi.mock('../../api/endpoints/noteService', () => ({ NoteService: noteServiceMock }));
 vi.mock('../../api/endpoints/nodeService', () => ({ NodeService: nodeServiceMock }));
+vi.mock('../../api/endpoints/noteRestoreHistoryService', () => ({ NoteRestoreHistoryService: restoreHistoryMock }));
 
 /** Two fixtures the mock answers with, chosen by the test that runs (reset after each read). */
 let historyAnswer: NoteHistory[] = [];
@@ -118,6 +126,13 @@ noteServiceMock.notesHistory.mockImplementation((noteId: string | null) => {
 
   return Promise.resolve(pageOf(answer));
 });
+
+/* The SECOND read's fake, and the default it answers with: an EMPTY page. That is the honest default for this suite - the
+   fixture notes here are notes no version of was ever brought back in this harness, which is what the real address
+   answers for such a note (and for an identifier the database has never heard of). It is NOT a claim that no restore has
+   ever happened: what the line prints when events DO exist, and what a failure of this read does, are pinned in
+   `./useRestoreRecord.test.ts`, which drives that file directly. */
+restoreHistoryMock.getRestoresOfNote.mockImplementation(() => Promise.resolve(pageOf<NoteRestoreEvent>([])));
 
 nodeServiceMock.listNodeHistory.mockImplementation((nodeId: string) => {
   if (folderFailure) {
@@ -158,6 +173,8 @@ function pageOf<T>(rows: T[], pageNumber = 0, pageSize = TABLE_PAGE_SIZE): Page<
 const requestedIds = () => noteServiceMock.notesHistory.mock.calls.map((call) => call[0]);
 /** The folder ids the folder panel asked for, read the same way (one request per folder, pinned below). */
 const requestedFolderIds = () => nodeServiceMock.listNodeHistory.mock.calls.map((call) => call[0]);
+/** The ids the SECOND read (item 28, ruling 4b) was asked for - read off the calls the same way. */
+const requestedRestoreIds = () => restoreHistoryMock.getRestoresOfNote.mock.calls.map((call) => call[0]);
 
 /* ------------------------------------------------------------------ *
  * Fixtures + harness.
@@ -298,6 +315,7 @@ beforeEach(() => {
   folderFailure = null;
   noteServiceMock.notesHistory.mockClear();
   nodeServiceMock.listNodeHistory.mockClear();
+  restoreHistoryMock.getRestoresOfNote.mockClear();
   logSpy = vi.spyOn(console, 'log').mockImplementation((...args: unknown[]) => {
     logs.push(args.map((arg) => String(arg)).join(' '));
   });
@@ -665,7 +683,16 @@ describe('ask 30 (2026-10-28): the two panel Restore buttons are out - every hop
     ).toBe(1);
     expect(count(treePanelSource, 'class="q-mb-xs"'), 'the row the tick used to open is gone').toBe(0);
     expect(count(treePanelSource, '<q-checkbox'), 'the tick itself, pinned once').toBe(1);
-    expect(count(treePanelSource, '<q-tooltip'), "its tooltip plus the tick's, and no third").toBe(2);
+    /* RE-POINTED 2026-10-30 (docs/P5-PLAN.md section 2 item 28, your word 1: "On the folder list I want the detailed info
+       on tooltip and properties entry in the menu"): 2 -> 3, and the third is the who-and-when line this piece added to
+       the hover text of every tree row (`folderChangedLine(scope.node.data)`). A `QTree` row has no column and no cell
+       slot of its own, so a hover text is the only place a tree row can carry a detail - the same file's header writes
+       that measurement down. Saying the tooltip count moved, and why, is the pin; dropping it would be the softening.
+       The tick's, the History button's and this one are the three. */
+    expect(
+      count(treePanelSource, '<q-tooltip'),
+      "its tooltip, the tick's, the History button's - and the who-and-when: 3",
+    ).toBe(3);
     expect(count(treePanelSource, 'useTrashPanel('), 'the panel still calls no owner').toBe(0);
   });
 
@@ -886,6 +913,23 @@ describe('useHistoryPanel (the dialog’s own state + its request): the two time
     loadHistory();
 
     expect(requestedIds()).toEqual(['note-1']);
+  });
+
+  it('and ONE version-restore request for the SAME note id, asked in the same breath (item 28, ruling 4b)', () => {
+    /* The second read is a different subject on a different address (`GET /notesVersionRestores/{noteId}`), and it is
+       asked by the same `loadHistory` that asks the saved versions - asked in the same breath so the line the dialog
+       prints is not stale by the time the table is. `void` because `loadHistory` has always answered nothing to its
+       caller; the read that failed raises its own sentence through this panel's own network-error pair, which is the
+       pair `./useRestoreRecord.ts` is handed rather than a copy of (D26 rule 2). The id is pinned off the recorded
+       call, the same way the first read's id is pinned in the row above, and - as there - no axios is in this file. */
+    const { loadHistory } = panelHarness([note('note-1')]);
+
+    loadHistory();
+
+    expect(requestedRestoreIds()).toEqual(['note-1']);
+    // Two reads, one per address, and not one read asked twice.
+    expect(requestedIds()).toHaveLength(1);
+    expect(requestedRestoreIds()).toHaveLength(1);
   });
 
   it('the entries land from the UNWRAPPED array — the service already unwrapped the envelope', async () => {
@@ -1191,7 +1235,14 @@ describe('D-18 (the history date cell): one line, date plus time to the second, 
     expect(count(historyDialogSource, '<template v-slot:body-cell-restore="props">')).toBe(1);
     // what the cell prints is the formatter's output, and it is the ONLY thing the cell prints
     expect(count(historyDialogSource, '{{ formatDetailDate(props.row.createDate) }}')).toBe(1);
-    expect(count(historyDialogSource, '<span')).toBe(0);
+    /* RE-POINTED 2026-10-30 (docs/P5-PLAN.md section 2 item 28, ruling 4b): 0 -> 1, and the ONE `<span` is NOT a date
+       cell. It is the count beside the restore-record line - `<span v-if="restoreTotal > 1">`, shown only when more than
+       one event exists - which sits ABOVE the table, outside every body-cell slot. What this pin exists to hold is
+       unchanged and is pinned by the two needles around it: the date cell's visible text is the formatter's output and
+       the ONLY thing that cell prints, with no wrapper span of its own inside the slot. The new span is pinned by its own
+       spelling below so a later change to the count cannot hide behind this count. */
+    expect(count(historyDialogSource, '<span')).toBe(1);
+    expect(count(historyDialogSource, '<span v-if="restoreTotal > 1">')).toBe(1);
     // the two shapes this step built and its own browser pass rejected are absent as counts, not as explanations
     expect(count(historyDialogSource, '<q-tooltip')).toBe(0);
     expect(count(historyDialogSource, 'anchor=')).toBe(0);

@@ -43,6 +43,22 @@
           <q-badge v-if="folderLabel(scope.node.data)" color="grey-7" class="q-ml-xs vertical-middle">
             {{ folderLabel(scope.node.data) }}
           </q-badge>
+
+          <!-- THE WHO-AND-WHEN OF A FOLDER ROW, on the hover text - your word of 2026-10-30 for the folder half of item
+               28: "On the folder list I want the detailed info on tooltip and properties entry in the menu". A QTree row
+               has no columns and no cell slots (`QTree` has no row-class hook of its own; the `default-header` slot above
+               REPLACES the whole header content), so a hover text is the only place a tree row can carry a detail, and
+               `q-tooltip` works in this app where it is not inside the History dialog - the two rejected tooltip cases are
+               recorded in `./HistoryDialog.vue` and in `docs/P4-LOG.md`, and both are about that dialog's layout, not the
+               tree.
+
+               The words are `../features/changeAttribution/changeLabels.ts`'s: `nobody` when no name is carried, `never`
+               when no moment is - which is every folder row this database holds today, because `setup/sql/
+               p5_20_everyWriteNamesItsCaller.SQL` added the two columns nullable with no backfill on purpose, so a folder
+               this application has never written really does answer "nobody, never". The row this reads is the backend row
+               itself (`scope.node.data` is the `NoteNode` the tree and the index share), and it is the SAME object the
+               `Properties` dialog opens on, so the hover text and the dialog cannot disagree. -->
+          <q-tooltip>{{ folderChangedLine(scope.node.data) }}</q-tooltip>
         </div>
       </template>
     </q-tree>
@@ -121,6 +137,7 @@ import { storeToRefs } from 'pinia';
 import type { AppTreeNode } from '../models/TreeNode';
 import { useTrashStore } from '../stores/trashStore';
 import { folderStateLabel } from '../features/trash/trashLabels';
+import { changedLine } from '../features/changeAttribution/changeLabels';
 
 export default defineComponent({
   name: 'TreePanel',
@@ -157,6 +174,11 @@ export default defineComponent({
      *  `null` for a folder of the active walk, which is why an unmarked row prints no badge at all. */
     const folderLabel = (node: AppTreeNode['data']) => folderStateLabel(node);
 
+    /** Item 28 (2026-10-30): a folder row's hover text - who last wrote this folder through this app and when, or the two
+     *  words that say nobody ever did. One call to `changedLine`, which is the same call the note list's cell, the
+     *  `Properties` dialog and the History window's line make. */
+    const folderChangedLine = (node: AppTreeNode['data']) => changedLine(node);
+
     const onShowDeletedFolders = (value: boolean) => {
       // The ONE write path of this tick: `:model-value` plus the store's own action, so the flag has one owner.
       trashStore.setShowDeletedFolders(value);
@@ -183,6 +205,7 @@ export default defineComponent({
       handleNodeHistory,
       showDeletedFolders,
       folderLabel,
+      folderChangedLine,
       onShowDeletedFolders,
     };
   },
