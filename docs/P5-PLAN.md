@@ -39,12 +39,137 @@ are git-ignored.
 The section numbers keep a gap: the section that held the error-format work is removed now that the work is closed, so
 the sections run 0, 2, 3, 4, 5, 6, 7.
 
-## 0. If a session stopped here - resume point (retyped 2026-10-30 at 12:20, a twelfth time, at the stop that CLOSED row
-7 (`P5.11`) on your word, quieted the machine, and was told: **"Start 8 in the next session"**. **ROW 7 IS CLOSED AND
-NOTHING IS OWED TO IT. ROW 8 (`P5.4`, bring back an old version of a note) IS NEXT AND NOTHING OF IT IS BUILT OR OPENED
-YET.** The block to read is the one that starts "RESUME HERE - THE STOP OF 2026-10-30 (AFTERNOON)", just below. The
-eleventh retyping (this section's 12:05 NOON block, kept below as history) is true of the tree it read and stale on one
-point: it prints row 7 as still waiting for your closing word, and the closing word was given.)
+## 0. If a session stopped here - resume point (retyped 2026-10-30 at 14:24, a thirteenth time, at the stop that BUILT,
+DEPLOYED, PROVED AND COMMITTED row 8 (`P5.4`, restore an old version of a note) on your word, and left row 8 WAITING FOR
+YOUR CLOSING WORD - section 7 keeps that for you alone. **ROW 8 IS BUILT AT BOTH ENDS, LIVE ON THE RESTARTED BACKEND
+(pid 32480), READ IN YOUR OWN BROWSER ON YOUR WORD "Test ok", AND COMMITTED AS ONE COMMIT. NOTHING OF IT IS OWED EXCEPT
+YOUR CLOSING WORD AND THE THREE THINGS NAMED IN "WHAT REMAINS" BELOW.** The block to read is the one that starts
+"RESUME HERE - THE STOP OF 2026-10-30 (LATE AFTERNOON)", just below. The two blocks of this day kept under it as history
+(AFTERNOON and NOON, the row 7 closes) are stale in one point each: **both print row 8 as not yet built, and it is
+built.**)
+
+**RESUME HERE - THE STOP OF 2026-10-30 (LATE AFTERNOON): ROW 8 (`P5.4`, bring back a saved version of a note and record
+who changed it) IS BUILT AT BOTH ENDS, GREEN AT BOTH ENDS, DEPLOYED ON THE RESTARTED BACKEND, PROVED LIVE AND READ IN
+YOUR OWN BROWSER, AND COMMITTED AS ONE COMMIT. THE ONE THING IT OWES IS YOUR CLOSING WORD (section 7).**
+
+**THE SEVEN ANSWERS THIS WAS BUILT ON, all yours on 2026-10-30, in the order section 6 row 8 asked them.** **(a) a
+restore REWRITES the note row** - your word "rewrite": an UPDATE of the row the database has, in the family
+`NoteService#restoreNoteById` already belongs to, never an insert of a new row; the state being replaced is already in
+`note_history` (the six triggers of `p5_13`), so the restore is itself undoable from the same list.
+**(b) the who is recorded NOW, and it is read out of the credentials the request arrives with** - your word "Ok great
+login" for the shape and `login` for the value: `preferred_username`, falling back to `sub`, read by the new
+`service/CallerLogin`. It is NOT ownership and nothing filters on it - `model/NoteRestore` and `model/Note` both carry
+your answer that it is recorded now so that it is there when the multi-user case is handled, and row 10 (`P5.1`) is where
+a name starts carrying a decision.
+**(c) a NEW address, and a word of its own** - your word **"B"**: `PATCH /notes/{noteId}/restoreVersion/{savedVersionId}`
+in its own file `controller/NoteVersionRestoreController`, rather than a second meaning hung off `PATCH /notes/{id}/restore`
+(this application already uses "restore" for un-marking, on both tables, and `src/models/Note.ts` and
+`p5_17_revisionOnNoteAndNode.SQL` both carry this schema's warning about one word meaning two things). PATCH because your
+ruling of 2026-10-29 says writes are PATCH.
+**(d) NO NEW COUNTER** - the one question you asked back: the note row's own `revision`, named by the body, judged by
+`service/RevisionGuard`, risen by one, and written into the statement's own WHERE (`NoteRepository#restoreVersionRow`)
+exactly as the eight other guarded UPDATE statements of these two repositories do (five more on `note` beside this one,
+three on `notenode`). The new `note_restore` table carries no counter and no deleted flag, on row
+7's ruling. And the attachment re-pair was **confirmed rather than assumed**: a version restore changes content, so
+`NoteAttachmentLinkService#syncNote` runs on the text the row now carries - which is what makes your "So no purge" of
+2026-10-25 load-bearing here, because the picture an old version names still has its `notenode_attachments` row and its
+MinIO object, so the restored link pairs to a file that is really there.
+**(e) the history chain is ACCEPTED, not edited**: a version restore is an UPDATE, so `after_note_update` answers one
+history row carrying the restored text and the subject row's own active flag; nothing here writes `note_history` and no
+trigger body was touched (the six bodies were re-read as 6 after the SQL ran). Your word took the SHAPE this file wrote
+(its "Shape A": one row per restore event, plus the last one stamped on the note row) over the alternative of a who-column
+stamped onto `note_history` after the fact - the saved states there are written by six triggers owned by `postgres`, a
+trigger never sees an HTTP caller, and such a stamp would first have to GUESS which row the trigger had just made.
+**(f) the browser half is the History dialog's OWN button** - your word "button is enough I think": no second dialog, one
+new column and one `Restore` button per saved version, with the three rules you "accepted" deciding when it is dark - no
+button on the text the note already carries (that answer is 204 with no body), no button on a marked note (a marked note
+opens read-only and un-marking is the menu entry's job alone), and one restore at a time so one double click cannot ask
+for the same write twice.
+**(g) what it cost to prove**: your own browser reading - a scratch note created, edited, marked, un-marked and restored -
+and your word **"Test ok"** on it. The scratch is named below and left where it stands.
+
+**WHAT IS DONE, every number read directly and none inherited.** **(1) Built at both ends, 23 paths, and they are in the
+done commit.** Backend: five new source files (`controller/NoteVersionRestoreController.java` 138 lines,
+`model/NoteRestore.java` 154, `repository/NoteRestoreRepository.java` 49, `service/CallerLogin.java` 143,
+`service/NoteVersionRestoreService.java` 211), three new test files (`NoteVersionRestoreControllerTest` 268 lines / 10
+tests, `CallerLoginTest` 135 / 10, `NoteVersionRestoreServiceTest` 399 / 17), and three modified files (`model/Note.java`
+the two new fields, `repository/NoteRepository.java` `restoreVersionRow`, `service/RestoreOutcome.java` the new third
+case `alreadyCurrent`). Frontend: new `src/features/history/useVersionRestore.ts` (196) with its test (380), and six
+modified paths (`src/api/endpoints/noteService.ts` `restoreVersion`, `src/models/Note.ts` the two optional keys,
+`src/features/history/HistoryDialog.vue` the button cell, `useHistoryPanel.ts` the column and the three names it hands
+up, `useHistory.test.ts`, `src/api/client.test.ts` whose file-count gate moved **92 -> 93** for the one new file).
+**(2) The SQL, applied by YOUR hand as `postgres`** - `setup/sql/p5_19_restoreVersionWhoAndWhen.SQL` (196 lines), added
+to `setup/sql/script.bat` after `p5_18` and after `createSchema.SQL`. Read back through the read-only runner afterwards:
+`public.note_restore` exists, **3 indexes** (its primary key plus the two reads), **2 foreign keys** with
+`confdeltype = 'a'` (NO ACTION, the ruling row 7's `p5_18` carries), `notenode` holding SELECT / INSERT / UPDATE /
+DELETE, `note.last_changed_by` and `note.last_changed_at` both present, the **6 trigger bodies still there**, and
+`note_restore` holding **0 rows** at the moment the file finished. Nothing was applied by the wrong role and no trigger
+was edited.
+**(3) The restart, in the named order.** `scripts/stack.sh stop backend` stopped pid **11292** after reading its process
+name; `./mvnw -o -DskipTests test-compile` answered **BUILD SUCCESS, exit 0, 14:03:18** (no `clean`, no `install`);
+`scripts/stack.sh start backend` brought it back. The new pid read from the process table, not inherited: **32480
+`java.exe` created 30/10/2026 14:03:23** on 8085, and the boot is the reading this restart was for - `logs/backend.log`
+answers **"Found 7 JPA repository interfaces"** (the 7 repository files `src/main` holds, so the new one joined the
+bootstrap), Tomcat on 8085, **`Started CoreApplication in 3.405 seconds`**, no `HHH000035` and no schema-validation error
+anywhere in the log - which is the proof `model/NoteRestore` maps a table the database really has and
+`restoreVersionRow` is accepted.
+**(4) The pair: `p5.32restoreversion`, diffed against `p5.31attachlinks`.**
+`docs/baseline/auth-shapes-20261030-p5.32restoreversion.txt` (14:03:48) and
+`docs/baseline/smoke-20261030-p5.32restoreversion-anonymous.txt` (14:03:53). **Smoke half: ONE difference, the header
+line** - all twelve anonymous statuses unchanged, every one 401. **Shapes half: the header plus TWO blocks, both CODE and
+both the same fact - the two new keys joining every note body**: `/notes/inactive` 539 -> **581** bytes and
+`/notes/parent/c0b38e2c-...` 982 -> **1108**, each key set now carrying `lastChangedAt` and `lastChangedBy`, every other
+block byte-for-byte and hash-for-hash identical. The probe note `dba2c8c7-...` ("Quick Tutorial") is untouched - its
+revision still reads 4 and both new columns read NULL on it - and the probe node `c0b38e2c-...` was only read.
+**(5) The live proof, read on the restarted backend.** `logs/backend.log` 14:04:58 - 14:04:59, all on the scratch note:
+the success, the same version asked four times, then the refusals - a version identifier the database does not have
+(`00000000-...` and a foreign one, both answered by the service's own WARN), a path half that is not an identifier
+(`not-a-uuid` on either half), and a note that does not exist. The mark and the un-mark of the same row were run through
+their own addresses (14:10:52, 14:10:59) to prove rule (f)'s second dark rule on live data, and a version of the same
+note was brought back through the new one.
+**(6) Your own browser reading, on your word "Test ok"**: Firefox (one window, pid 20176, opened 14:09:55) signed in as
+**`notenodedemo`**, and `logs/backend.log` 14:11:24.998 records the request. The database answers the pair of it:
+`note_restore` **2 rows** - `service-account-notenode_backend` at 14:04:58.815875 and **`notenodedemo` at
+14:11:25.00086** - and the note row carries `last_changed_by = notenodedemo`, `last_changed_at = 2026-10-30
+14:11:25.00086+01`, revision **7**. Its codes and sentences stay yours and are not written here.
+**(7) The readings, re-taken at this close and covering every file this row moved.** `./mvnw -o test` **269 tests / 0
+failures / 0 errors / BUILD SUCCESS** (read twice, 13:49 and 14:05; +37 on row 7's 232, and the 37 are 10 + 10 + 17 from
+the three new test files). The FIVE frontend checks each **exit 0, read directly with no pipe**: typecheck, lint,
+format:check ("All matched files use Prettier code style!"), build, test - **40 files / 810 tests / 0 failed** (+19 on
+row 7's 39 files / 791). Build hash **`6acb8bdc318ee5c1019ea0c35b99f62c7b7f71e57ef9ef17ec1ebd58f3b9a6d1`** over the 7
+files of `dist/`, its asset list written and re-checked with `sha256sum -c` from the folder that holds `dist/`: **7 of 7
+OK** (`C:/msys64/tmp/p5_r12_dist_list.txt`). Nothing in the tree moved after those runs (last frontend edit 13:48, last
+backend edit 13:36), so the readings cover what was committed.
+**(8) The line ruling of 2026-10-30, measured not shaved: aim 250, allowed 500, redesign at 500.** Every NEW file is
+inside the aim - 138 / 154 / 49 / 143 / 211 backend, 196 frontend. Four touched files sit between 250 and 500 and are
+named here rather than shaved: `src/api/endpoints/noteService.ts` **303** (197 lines of room),
+`src/features/history/HistoryDialog.vue` **289** (211), `src/features/history/useHistoryPanel.ts` **288** (212),
+`backend/.../repository/NoteRepository.java` **263** (237). The new test files are 380 and 399. Nothing reached 500.
+**(9) The proof section 6 row 1 owed since 2026-10-27 is READ AT LAST, and it cost nothing but a read:** `note_history`
+answers **2 rows reading `active = false`** - `2ef34644-...` written 2026-10-30 14:10:52.224208 for the scratch note when
+row 8's own live proof marked it, and `d78bbb93-...` written 2026-10-28 22:44:19.645618 for the note "to be delete".
+**(10) The machine was quieted on your word and re-read.** Firefox closed (pid 20176 and its children) and re-read as
+**0 `firefox.exe` processes**. The SECOND vite that the last session had started - pid **15204** (`vite --host`) with its
+npm parent **26852**, both created 30/10 14:18, listening on `::` - was stopped, and 5173 is answered now by **24688 on
+`::1`** alone, the one `scripts/stack.sh` has been reading. Nothing listens on **9222 or 9223**. The token file
+`C:/msys64/tmp/access_token` (1344 bytes) is **deleted**, as section 4's recipe requires. `scripts/stack.sh status`
+**exit 0**: postgres 7480, minio 6648, keycloak 22696, **backend 32480**, vite 24688, `127.0.0.1:8080` still the foreign
+python 20428.
+
+**THE DATA THIS ROW LEFT ON PURPOSE, named because it is in the database.** The scratch note **`p5row8scratch`**
+(`b84e27e5-5270-4020-ac8a-4c7673d631c9`): created 14:04:57 through `POST /notes`, eight `note_history` rows (1 INSERT, 7
+UPDATE), marked and un-marked, **two `note_restore` rows**, revision 7, `last_changed_by = notenodedemo`, and
+**`create_date` NULL** - the gap item 28 of section 2 names. It was **left where it stands**, on this stop's instruction
+to do the work rather than clean it; deleting it is a write to the database and yours to ask for.
+
+**WHAT REMAINS, and nothing else.** **(1) YOUR CLOSING WORD FOR ROW 8** - section 7 keeps it for you alone; "Test ok" is
+your reading and "Ok do all that" is your word for the commit, the re-typing, the token, the machine and the record, not
+the closing of the row. **(2) Item 28 of section 2**, written at this close: the who that only ONE write path stamps, and
+the creation date this application does not stamp. Both need a word from you before a line is written. **(3) The scratch
+note above**, kept or deleted, is yours. And what was already loose: section 5's problems (the 8 identical attachment
+reads for one dialog and 4 for one press of the switch, the raw dates in the tables, the two date formatters that
+disagree, and the new one named above), section 6 row 9 (the realm export file you skipped for now), row 10 waiting on the
+login work, no tag made in advance, and no remote to push to.
 
 **RESUME HERE - THE STOP OF 2026-10-30 (AFTERNOON): ROW 7 IS CLOSED, THE MACHINE IS QUIET, AND THE NEXT PIECE IS ROW 8 -
 `P5.4`, bring back an old version of a note and record who changed it. Your instruction of this stop: "Start 8 in the
@@ -1818,7 +1943,7 @@ git is the record.
 
 **The item numbers keep gaps on purpose.** An item that has been answered is removed, because the answer and the
 measurements that led to it live in the branch history. A piece of an answered item stays where its number stood only
-when it names something still unfixed. The numbers you see now run 3, 4a, 5, 7, 10, 11, 16, 18, 19, 20, 24 and 26. Every one of
+when it names something still unfixed. The numbers you see now run 3, 4a, 5, 7, 10, 11, 16, 18, 19, 20, 24, 26 and 28. Every one of
 them names something you have already ruled and left, or a limit of a proof, or an answered question that is not yet
 closed; 18 keeps its number only because it names the leftovers of a ruling you gave on 2026-10-25, 19 keeps its number
 only because it names the realm export file under `setup/` that you skipped for now - every question 19 asked has an
@@ -2293,6 +2418,36 @@ needs a word from you gets a number in this section.
       the number is deliberately NOT pinned. A pin on a defect is a defect with a guard on it. Those two comments now say
       what closed the defect instead, and the tests beside them pin the fresh number - a row that carries the counter the
       ANSWER named, which is the opposite of a pin on a stale one.
+
+28. **NAMED 2026-10-30 AT THE ROW 8 CLOSE, NOT OPENED - the two things `P5.4` left standing, both needing your word
+    before a line of either is written.**
+    * **(a) The who is stamped by ONE write path, and the column's name says more than that.**
+      `note.last_changed_by` / `note.last_changed_at` are written by `NoteRepository#restoreVersionRow` and by nothing
+      else: the save (`editNoteRow`), the rename, the move, the marking delete and the un-marking restore all leave both
+      columns exactly as they were, so today the column means "who last rewrote this row's TEXT out of a SAVED VERSION",
+      not "who last touched this row". Measured on the live database at this close: 13 note rows, **1** carrying a name
+      (`notenodedemo`, the version restore row 8 proved) and 12 carrying NULL - which is the truth, because no other
+      write path of this application knows who its caller was. Closing the gap means the same two values on the five
+      other statements on `note` (and the same on `notenode`, if you want the two tables to agree): four more statements,
+      their tests, no new table, and `service/CallerLogin` being reachable from those paths. It touches row 10
+      (`P5.1`, ownership arriving for every table at once) - the place where a name stops being information and starts
+      filtering reads - so the honest question is whether to stamp five more writes now and let row 10 inherit it, or
+      hold row 8's columns as restore-only and let row 10 do the whole job once. **Asked, not answered.**
+    * **(b) A row this application CREATES answers `create_date` NULL.** Measured, not assumed, and the scratch note is
+      the measurement: `p5row8scratch` (`b84e27e5-...`), created 2026-10-30 14:04:57 through `POST /notes`, carries
+      `create_date = NULL` while the history row its own INSERT trigger wrote for that same note carries the instant it
+      was made, `2026-10-30 14:04:57.382676`. The column's own database default IS `CURRENT_TIMESTAMP` and
+      `is_nullable` reads YES - the NULL arrives because `model/Note` maps the column and the INSERT Hibernate sends
+      carries the null the entity holds, which overruns the default; `NoteController#toNoteEntity` copies a
+      `createDate` from the body when the body names one, and this application's own editor does name one (it copies the
+      row it read), which is why most rows in this database have a date at all - and item 10 of this section already
+      ruled that date comes from the browser's clock and the backend owns the time. The same NULL was measured for a
+      folder created through `POST /notenodes` in the 2026-10-27 record. **What it costs today:** a row with no creation
+      date sorts oddly wherever the lists order by it (`ORDER BY n.createDate DESC` puts a NULL at the wrong end), and
+      the screens print an empty date for it. **Two ways to pay it back, asked - neither chosen, neither built:** stamp
+      the date in the create path on the backend's own clock (which is what your ruling of item 10 points at), or let the
+      mapping stop sending a value so the database default answers. Nothing of row 8 changed for it: no column, no
+      statement, no test and no SQL file moved for this item.
 
 ## 21. The recycle bin's browser half: what it needed before a line of it was written, and what was built
 
@@ -3481,6 +3636,10 @@ proved on the real running stack.
 
 ## 5. Problems written down but not fixed
 
+* **A row this application creates has no creation date, and the who-column of `note` is stamped by one write path only.
+  Measured 2026-10-30 at the row 8 close, nothing changed for either.** Both facts, both numbers, the two ways each could
+  be paid back and the ruling each one needs are written as **item 28 of section 2** and are not repeated here.
+
 * **The attachment list is asked several times for one action. Measured 2026-10-30, nothing changed.** Driving the live
   page: selecting a note and opening its Attachments dialog produced **8 identical** `GET /api/attachments/list?page=0&
   size=50&noteId=<identifier>` calls, and each press of the note-or-everything switch produced **4 identical** calls (4
@@ -3612,7 +3771,7 @@ one was added out of order, on your own instruction).
 
 | Order | Piece | What it means in plain terms | What it needs from you first |
 |---|---|---|---|
-| 1 | **History trigger chain** (called `P5.13`) | when a note is edited, the history row links to the newest previous row only | its chain-holding half CLOSED on your word of 2026-10-25; Piece B below OPENED on your word of 2026-10-25 and committed at both ends - server half, live proof, shape pair and browser half - so what it needed from you was your browser reading of the folder-history dialog and your closing word - **both GIVEN on your word of 2026-10-29 ("tested ok"), so this whole row is CLOSED and the proof it still owed is waived, not taken**, nothing else. **A third pass on the same piece ran 2026-10-27: `setup/sql/p5_15_historyCarriesItsRowsOwnActive.SQL` was applied by your hand so each history row carries the flag of the row it was written from (Finding 4), `setup/sql/createSchema.SQL` was re-pointed in the same pass, and `setup/sql/p5_16_purgeOrphanedHistory.SQL` purged 36 history rows - item 23. The behaviour proof of the first of those three is still owed: no mark or restore has run since, so no history row has yet been seen reading `false`.** |
+| 1 | **History trigger chain** (called `P5.13`) | when a note is edited, the history row links to the newest previous row only | its chain-holding half CLOSED on your word of 2026-10-25; Piece B below OPENED on your word of 2026-10-25 and committed at both ends - server half, live proof, shape pair and browser half - so what it needed from you was your browser reading of the folder-history dialog and your closing word - **both GIVEN on your word of 2026-10-29 ("tested ok"), so this whole row is CLOSED and the proof it still owed is waived, not taken**, nothing else. **A third pass on the same piece ran 2026-10-27: `setup/sql/p5_15_historyCarriesItsRowsOwnActive.SQL` was applied by your hand so each history row carries the flag of the row it was written from (Finding 4), `setup/sql/createSchema.SQL` was re-pointed in the same pass, and `setup/sql/p5_16_purgeOrphanedHistory.SQL` purged 36 history rows - item 23. The behaviour proof of the first of those three IS READ AT LAST, 2026-10-30, at the row 8 close: `note_history` answers 2 rows reading `active = false` - `2ef34644-...` written 2026-10-30 14:10:52.224208 for the scratch note `p5row8scratch` when row 8's own live proof marked it, and `d78bbb93-...` written 2026-10-28 22:44:19.645618 for the note "to be delete". The flag arrives through the chain `p5_15` installed, and this owed proof was a read, not a build - `SELECT` only, 6 trigger bodies still counted, nothing written.** |
 | 2 | **Search** (`P5.5`) | stop treating `&`, `!`, `(` and `AND` typed into the search box as database operators | **CLOSED on your word 2026-10-29** ("it working ok"): built, tested, deployed on the restarted backend, proven live, read by you in the browser. The accent-folding half of what `MASTER_PLAN` named for it is SKIPPED on your word, with the measured reason recorded in `logs/p5_r1_search_20261029.md`. |
 | 3 | **Paging** (`P5.10`) | long lists come back a page at a time instead of all at once | **BUILT AT BOTH ENDS AND COMMITTED at `8bd382b` on 2026-10-29**: nine backend addresses take a page number and a size (`web/Paging.java` refuses a caller's sort and caps a page at 200), the browser half reads the eleven keys a page answers, the tree walks pages of 200 to their end, the notes table / the History dialog / the folder-history pane / the attachment list are paged by the server at 50, the search dropdown asks one page of 20. 162 backend tests and 754 frontend tests, all five frontend checks exit 0, its shape pair saved with it. The four shapes it stands on were the assistant's recommendations and became the built shape on your word of 2026-10-29 ("Ok all"), as did the seven files this piece left over the 250-line budget (measured, neither shed nor split). Your browser reading is DONE ("Check Done") and **the row is CLOSED on your word of 2026-10-29 ("Paging work
 finished") - no restart was needed for it and none was asked for** |
@@ -3632,7 +3791,7 @@ stale and is still refused, which is the piece working as ruled. **AND THE CLOSI
 two live readings stay yours, and are not invented here.** |
 | 6 | **Recycle bin** (`P5.3`) | deleting marks something inactive, with deleted things shown and a restore | committed at both ends on your word of 2026-10-26 (`142c9b3`): `GET /notes/inactive` and `GET /notenodes/inactive`, `PATCH /notes/{id}/restore` and `PATCH /notenodes/{id}/restore`, `src/features/trash/` with four files and their test, two `Trash` menu entries, a Restore button per row, the refusal shown inside the dialog - green on all five checks, running on 8085, proven live. **And reshaped by your word of the same day, and that reshape is now COMMITTED at `4129d3f`: no trash dialog at all, a checkbox in the node panel and in the note panel to show deleted things, one `Restore` button in each panel and a menu entry. The correctness round of 2026-10-27 (item 23) closed six more asks on both sides of it: the trash query answers marked rows only, a marked note opens read-only, the two 409 sentences were re-worded, a restore of an already-active row answers 204 with no body, the history-row flag fix was applied, and 36 history rows were purged.** Item 21 names the committed shape, item 22 the reshape as measured on 2026-10-26/27, item 23 the round. The purge question is ruled on 2026-10-25: only soft delete, nothing physically removed for now - and the purge that ran on 2026-10-27 was a purge of **history rows**, never of a subject row |
 | 7 | **Attachments belong to notes** (`P5.11`) | a table recording which attachment belongs to which note | **OPENED on your word of 2026-10-30 ("Ok great, now let's start Row 7"), THE SIX ANSWERS TAKEN THE SAME DAY, AND BUILT AT BOTH ENDS - GREEN AT BOTH ENDS - AND NOT DEPLOYED.** The ruling, in your words: the link is MANY-to-MANY ("the link is still available because it can be reused in other notes"); a note delete touches neither the link nor the file, answer 3 (a); NO new address - `GET /attachments/list` grew an optional `noteId` filter and 4b was (a), the unfiltered list as it always was, no filename search; **"So no purge"** - no scheduled job, MinIO untouched, `NoteAttachmentService.deleteById` still uncalled; answer 6a **no** - link rows carry no counter, they are derived data written inside the note's own guarded save; 6b - attachments keep today's shape. The link is made by the SERVER from the note's own content at create and at edit (answer 2, read out of the code: Vditor posts the upload with no note in it, a new note has no row at upload time, and a link is copy-pasteable text). `setup/sql/p5_18_attachmentLinksOnNotes.SQL` creates `public.note_attachment (note_id, sha256_signature, created_at)`, PK on the pair, both FKs `NO ACTION`, an index on `sha256_signature`, no counter / no soft-delete flag / no owner, plus a backfill of the 7 pairs the stored text already names. READINGS at that stop: `./mvnw -o test` **232 tests / 0 failures / exit 0**, the FIVE frontend checks **all exit 0, 39 files / 791 tests / 0 failed**, build hash `d6021867…`, its asset list every line `OK`. **ALL SIX OF THOSE ARE DONE - and the row is DEPLOYED and COMMITTED.** The SQL was applied **by your hand** (your words on the rights wall, measured: `notenode` is `rolsuper = f` and holds no CREATE in `public`, every table of this schema is owned by `postgres`): its own answer read `INSERT 0 7` and the five measurements **7 / 3 / 7 / 3 / 0**, the pair list 7 rows over the notes `p4walk`, `test` and `testRenamed`. The restart was then taken on your word: pid 6744 stopped, `./mvnw -o -DskipTests test-compile` exit 0, new backend **pid 11292 `java.exe` created 30/10/2026 10:56:00** on 8085, and the boot coming up at all - 6 JPA repositories found, no `HHH000035`, no schema-validation error, `Started CoreApplication in 3.718 seconds` - is the proof the mapping and the native filtered query are accepted. The pair was re-taken and diffed as `p5.31attachlinks`: the smoke half differs from `p5.30revision` **on the header line alone**, the shapes half on **two blocks, both DATA and both the same note** (`Quick Tutorial`, the probe note, saved three times at 00:13:21 / 00:18:33 / 00:18:44 in its history and its revision 1 -> 4), with `/attachments/list` unchanged at 2654 bytes / `faab3c23612aa524`. **Your live reading is GIVEN ("working fine"); its codes and sentences are yours and are not written here.** The commit word was GIVEN and taken as **one commit of all 29 paths**, this file re-typed inside it, the two new snapshot files with it. The line ruling was GIVEN and is written in section 3: **aim under 250, allowed up to 500, redesign a file at 500**, with the three files measured against both numbers (252 / 254 / 257, and 248 / 246 / 243 lines of room left). READINGS OF THIS CLOSE, re-taken: backend **232 / 0 / exit 0**, frontend **all five checks exit 0, 39 files / 791 tests / 0 failed**, build hash `d6021867…` unchanged and its asset list 7 lines every one `OK`. **CLOSED ON YOUR WORD OF 2026-10-30 - "Ok it is done" - AND NOTHING IN THIS ROW IS OWED ANY MORE.** Section 0's 2026-10-30 NOON block carries every number, the driven browser reading (5 rows on the note `test`, 10 after the switch, 5 back; 1 row each on `testRenamed` and `p4walk`; every request a GET answering 200) and the full file list; section 5 names the one measurement that reading produced and did not fix. |
-| 8 | **Restore an old version** (`P5.4`) | bring back a saved version of a note, and record who changed it | **INSTRUCTED OPEN on your word of 2026-10-30 ("Start 8 in the next session") and NOTHING OF IT IS BUILT**: no table, no column, no address, no dialog, no question asked yet. Section 0's 2026-10-30 AFTERNOON block names the seven questions it must answer before a line is written (what a restore does to the note row, who is named when no table has an owner yet, which verb answers it, what the write counter says about a restore, how it sits with the history tables and their trigger chain, what the browser half is, what it costs to prove). A new table, two new columns, a restart |
+| 8 | **Restore an old version** (`P5.4`) | bring back a saved version of a note, and record who changed it | **OPENED on your word of 2026-10-30 ("Start 8 in the next session"), THE SEVEN ANSWERS GIVEN THE SAME DAY, BUILT AT BOTH ENDS, GREEN AT BOTH ENDS, DEPLOYED ON THE RESTARTED BACKEND, PROVED LIVE AND READ IN YOUR OWN BROWSER ON YOUR WORD "Test ok", AND COMMITTED AS ONE COMMIT. WHAT IT OWES IS YOUR CLOSING WORD ALONE (section 7).** The seven answers, in short: a restore **rewrites** the note row; the who is read out of the caller's own credentials as `login` and is **not** ownership; the verb is a **new address with its own word**, your word "B", `PATCH /notes/{noteId}/restoreVersion/{savedVersionId}`; **no new counter**, the note row's own `revision` guarded and risen by one, and the attachment re-pair CONFIRMED because a version restore changes content; the trigger chain **accepted** (an UPDATE, so `after_note_update` answers one history row, no trigger touched, `note_history` never written directly) with the who held in its own table `note_restore` plus `note.last_changed_by` / `last_changed_at` rather than stamped onto a row a trigger wrote; the browser half is a **`Restore` button in the History dialog you already have** ("button is enough I think") with the three dark rules you "accepted"; and the proof is your own browser reading on a scratch note. `setup/sql/p5_19_restoreVersionWhoAndWhen.SQL` - **applied by your hand**, read back as `note_restore` present with 3 indexes, 2 foreign keys `NO ACTION`, the grants to `notenode`, both new `note` columns, the 6 trigger bodies intact and 0 restore rows at the finish. **Readings:** backend **269 tests / 0 failures / exit 0**, frontend **all five checks exit 0, 40 files / 810 tests / 0 failed**, build hash `6acb8bdc318ee5c1019ea0c35b99f62c7b7f71e57ef9ef17ec1ebd58f3b9a6d1`, 7 assets `sha256sum -c` **7 of 7 OK**. **Restart:** pid 11292 stopped, **pid 32480 `java.exe` created 30/10/2026 14:03:23**, **7 JPA repositories found**, no `HHH000035`, `Started CoreApplication in 3.405 seconds` - the boot coming up at all under `ddl-auto: validate` is the proof the new mapping is accepted. **Pair:** `p5.32restoreversion` against `p5.31attachlinks` - smoke half the header line alone, shapes half two blocks, both CODE (the two new keys joining every note body: `/notes/inactive` 539 -> 581, `/notes/parent/c0b38e2c-...` 982 -> 1108), the probe note `dba2c8c7-...` untouched at revision 4 with both new columns NULL. **Live:** 14:04:58-59 the success, the repeat, and the refusals (a version the database does not have, a `not-a-uuid` on either half of the path, a note that is not there); 14:10:52 / 14:10:59 the mark and the un-mark that prove the button's second dark rule; **14:11:25 your own restore, signed in as `notenodedemo`**, which is `note_restore` row 2 and the note row's `last_changed_by = notenodedemo` at revision 7. **The scratch note `p5row8scratch` was left in the database** and is named in section 0 and item 28 |
 | 9 | **Permissions** (`P5.2`) | refuse requests from callers who are not allowed to make them | OPENED on your word of 2026-10-25: one gate on every address except `/login/**`, keyed on the realm role `default-roles-notenode`, 403 with "Not authorized", and the refused caller answered by an error dialog with a log-out button and a log-in-again button. The role half, the gate, that dialog and the guard ruling that replaced the login bounce for a refused caller are committed and running; what is left of this row is the realm export file you skipped for now, plus the closing word only you give: every question item 19 in section 2 asked is answered on your word of 2026-10-25 |
 | 10 | **Every user's own data** (`P5.1`) | an owner on every note and folder, and every request filtered by owner | the biggest change in this repo; it waits for the login work planned in the next phase, so it goes last |
 

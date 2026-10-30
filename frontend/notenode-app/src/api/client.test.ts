@@ -695,7 +695,14 @@ describe('every request P4 moved is proven moved - and src/api/** is now the onl
        no client, no endpoint module and no `/api` literal: neither negative pattern below moved, and
        `dialogTextLiteralFiles` is unchanged. Re-taken out-of-band the same way every re-point above did it,
        `find src -name '*.ts' -o -name '*.vue'` through the same two exclusions, on 2026-10-30: 92. */
-    expect(paths).toHaveLength(92);
+    /* RE-POINTED 2026-10-30 again (docs/P5-PLAN.md section 6 row 8, `P5.4` - restore an old version of a note): 92 -> 93,
+       one file, `src/features/history/useVersionRestore.ts`, the browser half of that write - the button's three dark
+       rules, the one request it makes, and what the answer is adopted into. It issues its request through
+       `src/api/endpoints/noteService.ts` like every other write of this app, so it imports no `axios`, no client and no
+       `/api` literal; its import specifiers are not `const url = …` lines either, so the 7-occurrence sweep below and
+       `dialogTextLiteralFiles` are both UNCHANGED by it. Re-taken out-of-band the same way every re-point above did it,
+       `find src -name '*.ts' -o -name '*.vue'` through the same two exclusions, on 2026-10-30: 93. */
+    expect(paths).toHaveLength(93);
     expect(paths.length).toBeGreaterThanOrEqual(24);
     // ...both spellings the gate must reach are reached (`?raw` on a `.vue` and on a `.ts`), and every folder the
     // phase wrote into is present, so a folder that MOVES cannot hide from the glob either.

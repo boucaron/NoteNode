@@ -29,5 +29,13 @@ REM (its foreign key points at notenode_attachments) and after createSchema.SQL 
 REM writes the pairs the stored note text already carries - read that file's own header before running it.
 psql -U postgres -h localhost -p 5432 -d notenode -f p5_18_attachmentLinksOnNotes.SQL
 
+REM P5.4 row 8 (2026-10-30, docs/P5-PLAN.md section 6 row 8): public.note_restore - WHO brought an old saved version of
+REM a note back, and when - is part of the app schema for the same reason model/NoteRestore.java maps it and
+REM ddl-auto: validate refuses a boot over a missing table. It also adds the two columns model/Note.java maps
+REM (note.last_changed_by, note.last_changed_at). Order matters: it ALTERs public.note and its two foreign keys point at
+REM public.note and public.note_history, so it comes after createSchema.SQL, and it GRANTs to notenode, so it comes
+REM after user.SQL. Read its own header before running it.
+psql -U postgres -h localhost -p 5432 -d notenode -f p5_19_restoreVersionWhoAndWhen.SQL
+
 REM Finally connect with the correct user on the database
 psql -U notenode -h localhost -p 5432 -d notenode

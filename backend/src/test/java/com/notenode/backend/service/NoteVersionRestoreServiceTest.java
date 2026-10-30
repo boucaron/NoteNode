@@ -1,0 +1,399 @@
+package com.notenode.backend.service;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import java.lang.reflect.Method;
+import java.time.OffsetDateTime;
+import java.util.Optional;
+import java.util.UUID;
+
+import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import org.springframework.data.jpa.repository.Query;
+
+import com.notenode.backend.exception.MissingRevisionException;
+import com.notenode.backend.exception.StaleRevisionException;
+import com.notenode.backend.exception.StorageFailureException;
+import com.notenode.backend.exception.UnauthorizedException;
+import com.notenode.backend.exception.UnknownIdentifierException;
+import com.notenode.backend.model.Note;
+import com.notenode.backend.model.NoteHistory;
+import com.notenode.backend.model.NoteRestore;
+import com.notenode.backend.repository.NoteHistoryRepository;
+import com.notenode.backend.repository.NoteRepository;
+import com.notenode.backend.repository.NoteRestoreRepository;
+
+/*
+ * P5.4 row 8 (2026-10-30, docs/P5-PLAN.md section 6 row 8 - "bring back a saved version of a note, and record who
+ * changed it"): the rules of the version restore, pinned where they are written. Plain Mockito over the real service
+ * with its four collaborators mocked - the same harness `service/NoteServiceTest` and
+ * `service/NoteAttachmentLinkServiceTest` run: no Spring context, no database, no live stack, nothing installed.
+ *
+ * WHAT A MOCK CANNOT CARRY, said before any of it is read, and they are the same three facts row 7 named. These rows do
+ * NOT prove: that `public.note_restore` exists, that `note.last_changed_by` and `note.last_changed_at` exist, or that
+ * the after_note_update trigger answers a history row for a restore. A mocked repository pins WHICH statements the
+ * service asks for and with WHAT values; the history row a restore leaves behind is written by a database trigger no
+ * mock can run (`setup/sql/p5_13_historyChainOneTarget.SQL`); and the existence of the table is a live reading this
+ * file does not invent - `setup/sql/p5_19_restoreVersionWhoAndWhen.SQL` is applied by the owner's own hand.
+ *
+ * WHAT IS PINNED, and that each one is a ruling of this row rather than a preference of this file:
+ *  1. a rewrite of the row, not a new row (your answer 1);
+ *  2. the name read off the caller's own credentials, and a refusal instead of an empty name (your answer 2);
+ *  3. the row's OWN counter, up by one, judged by the same guard as every other write - no new counter beside it
+ *     (your answer 4, the one you asked back);
+ *  4. a restore is an ordinary UPDATE as far as history goes, so this service never writes `note_history` and never
+ *     touches a trigger (your answer 5);
+ *  5. the mark and the folder are NOT touched, pinned as a fact about the write's own column list (your answer 5 of
+ *     the five asks this row then needed);
+ *  6. the attachment re-pair runs on the text the ROW carries, after a successful write and not at all after a refused
+ *     one (your answer 4 of those same five asks);
+ *  7. "nothing to bring back" answers as nothing written, the twin of the 204 ruling of 2026-10-27.
+ */
+class NoteVersionRestoreServiceTest {
+
+    private static final UUID NOTE_ID = UUID.fromString("aaaaaa08-0000-0000-0000-000000000008");
+    private static final UUID VERSION_ID = UUID.fromString("eeeeeeee-0000-0000-0000-000000000001");
+    private static final UUID OTHER_NOTE = UUID.fromString("dddddddd-0000-0000-0000-000000000002");
+    private static final UUID PARENT = UUID.fromString("88888888-8888-8888-8888-888888888888");
+
+    private static final String WHO = "notenodedemo";
+
+    private final NoteRepository notes = mock(NoteRepository.class);
+    private final NoteHistoryRepository history = mock(NoteHistoryRepository.class);
+    private final NoteRestoreRepository restores = mock(NoteRestoreRepository.class);
+    private final NoteAttachmentLinkService links = mock(NoteAttachmentLinkService.class);
+
+    private final NoteVersionRestoreService service =
+            new NoteVersionRestoreService(notes, history, restores, links);
+
+    /** A live row: title "Now", text "CURRENT text", counter 3, filed under a folder, active, never restored. */
+    private static Note liveRow() {
+        Note note = new Note();
+        note.setId(NOTE_ID);
+        note.setTitle("Now");
+        note.setContent("CURRENT text");
+        note.setParentNotenodeId(PARENT);
+        note.setActive(Boolean.TRUE);
+        note.setRevision(3L);
+        return note;
+    }
+
+    /** The row as the storage describes it AFTER one restore: the saved text, the counter one higher, the who named. */
+    private static Note restoredRow() {
+        Note note = liveRow();
+        note.setTitle("Old");
+        note.setContent("OLD text");
+        note.setRevision(4L);
+        note.setLastChangedBy(WHO);
+        note.setLastChangedAt(OffsetDateTime.parse("2026-10-30T14:20:00+01:00"));
+        return note;
+    }
+
+    /** A saved state of one note: an older title and an older text. */
+    private static NoteHistory savedState(UUID ofNote, String title, String content) {
+        NoteHistory saved = new NoteHistory();
+        saved.setId(VERSION_ID);
+        saved.setNoteId(ofNote);
+        saved.setTitle(title);
+        saved.setContent(content);
+        saved.setParentNoteNodeId(PARENT);
+        saved.setActive(Boolean.TRUE);
+        saved.setOperation("UPDATE");
+        return saved;
+    }
+
+    /** The write the guard is about to make, stubbed to answer "one row written". */
+    private void theGuardedStatementWritesOneRow() {
+        when(notes.restoreVersionRow(eq(NOTE_ID), any(), any(), any(), any(OffsetDateTime.class), anyLong(), anyLong()))
+                .thenReturn(1);
+    }
+
+    /** The refusal of a write this service must not make, spelled once so no pin here depends on how long it is. */
+    private void verifyNoVersionWriteAtAll() {
+        verify(notes, never()).restoreVersionRow(any(), any(), any(), any(), any(OffsetDateTime.class), anyLong(),
+                anyLong());
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // 1. THE COUNTER: the row's own, judged like every other write, and no second one beside it.
+    // ---------------------------------------------------------------------------------------------
+
+    @Test
+    void aRestoreThatNamesNoCounterIsRefusedBeforeTheNoteIsEvenRead() {
+        MissingRevisionException refusal = assertThrows(MissingRevisionException.class,
+                () -> service.restoreVersion(NOTE_ID, VERSION_ID, null, WHO));
+
+        assertEquals("A note version restore must name the revision it writes from: this request carries none.",
+                refusal.getMessage());
+        verify(notes, never()).findById(any());
+        verifyNoVersionWriteAtAll();
+    }
+
+    @Test
+    void aRestoreFromACounterTheRowDoesNotCarryIsRefusedAndWritesNothing() {
+        when(notes.findById(NOTE_ID)).thenReturn(Optional.of(liveRow()));
+
+        StaleRevisionException refusal = assertThrows(StaleRevisionException.class,
+                () -> service.restoreVersion(NOTE_ID, VERSION_ID, 2L, WHO));
+
+        // The sentence is the guard's own, built in one place for every guarded write of this application - this file
+        // did not write a version-restore copy of it.
+        assertEquals("This note has been changed by someone else since it was last seen: the version restore was "
+                + "refused.", refusal.getMessage());
+        verifyNoVersionWriteAtAll();
+        verify(links, never()).syncNote(any(), anyString());
+        verify(restores, never()).save(any(NoteRestore.class));
+    }
+
+    @Test
+    void aGuardedStatementThatAnswersZeroRowsIsTheSameRefusalAsAStaleClaim() {
+        when(notes.findById(NOTE_ID)).thenReturn(Optional.of(liveRow()));
+        when(history.findById(VERSION_ID)).thenReturn(Optional.of(savedState(NOTE_ID, "Old", "OLD text")));
+        when(notes.restoreVersionRow(eq(NOTE_ID), any(), any(), any(), any(OffsetDateTime.class), anyLong(), anyLong()))
+                .thenReturn(0);
+
+        StaleRevisionException refusal = assertThrows(StaleRevisionException.class,
+                () -> service.restoreVersion(NOTE_ID, VERSION_ID, 3L, WHO));
+
+        assertTrue(refusal.getMessage().endsWith("the version restore was refused."));
+        verify(links, never()).syncNote(any(), anyString());
+        verify(restores, never()).save(any(NoteRestore.class));
+    }
+
+    @Test
+    void theRowsOwnCounterGoesUpByOneAndNoSecondCounterIsInvolved() {
+        when(notes.findById(NOTE_ID)).thenReturn(Optional.of(liveRow()), Optional.of(restoredRow()));
+        when(history.findById(VERSION_ID)).thenReturn(Optional.of(savedState(NOTE_ID, "Old", "OLD text")));
+        theGuardedStatementWritesOneRow();
+
+        RestoreOutcome<Note> outcome = service.restoreVersion(NOTE_ID, VERSION_ID, 3L, WHO);
+
+        ArgumentCaptor<Long> claimed = ArgumentCaptor.forClass(Long.class);
+        ArgumentCaptor<Long> next = ArgumentCaptor.forClass(Long.class);
+        verify(notes).restoreVersionRow(eq(NOTE_ID), eq("Old"), eq("OLD text"), eq(WHO),
+                any(OffsetDateTime.class), claimed.capture(), next.capture());
+
+        assertEquals(3L, claimed.getValue().longValue());
+        assertEquals(4L, next.getValue().longValue());
+        assertTrue(outcome.written());
+        // The answer is the row read back, so what the caller is handed is the counter the ROW carries - the number its
+        // next write has to name. One counter, the note's own: no second number is asked for or answered anywhere here.
+        assertEquals(4L, outcome.row().getRevision().longValue());
+        assertEquals(WHO, outcome.row().getLastChangedBy());
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // 2. THE WHO: read off these credentials, and a refusal rather than an empty name.
+    // ---------------------------------------------------------------------------------------------
+
+    @Test
+    void aCallerWithNoNameToRecordIsRefusedBeforeAnythingAboutTheDataIsJudged() {
+        UnauthorizedException refusal = assertThrows(UnauthorizedException.class,
+                () -> service.restoreVersion(NOTE_ID, VERSION_ID, 3L, null));
+
+        assertEquals("A version restore records who made it: the credentials this request arrived with name no user.",
+                refusal.getMessage());
+        verify(notes, never()).findById(any());
+    }
+
+    @Test
+    void aBlankNameIsNoNameAtAll() {
+        assertThrows(UnauthorizedException.class, () -> service.restoreVersion(NOTE_ID, VERSION_ID, 3L, "   "));
+        verify(notes, never()).findById(any());
+    }
+
+    @Test
+    void theRecordNamesTheNoteTheSavedStateTheWhoAndTheMomentTheStatementWrote() {
+        when(notes.findById(NOTE_ID)).thenReturn(Optional.of(liveRow()), Optional.of(restoredRow()));
+        when(history.findById(VERSION_ID)).thenReturn(Optional.of(savedState(NOTE_ID, "Old", "OLD text")));
+        theGuardedStatementWritesOneRow();
+
+        service.restoreVersion(NOTE_ID, VERSION_ID, 3L, WHO);
+
+        ArgumentCaptor<NoteRestore> record = ArgumentCaptor.forClass(NoteRestore.class);
+        ArgumentCaptor<OffsetDateTime> stamped = ArgumentCaptor.forClass(OffsetDateTime.class);
+        verify(restores).save(record.capture());
+        verify(notes).restoreVersionRow(eq(NOTE_ID), eq("Old"), eq("OLD text"), eq(WHO), stamped.capture(),
+                eq(3L), eq(4L));
+
+        NoteRestore written = record.getValue();
+        assertEquals(NOTE_ID, written.getNoteId());
+        assertEquals(VERSION_ID, written.getNoteHistoryId());
+        assertEquals(WHO, written.getRestoredBy());
+        assertNotNull(written.getId());
+        // ONE MOMENT FOR BOTH HALVES: the instant stamped on the note row and the one on the record are the same, so no
+        // reader is ever shown a restore record at a moment the row itself does not agree with.
+        assertEquals(stamped.getValue(), written.getRestoredAt());
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // 3. WHICH ROW, WHICH SAVED STATE, and what each absence answers.
+    // ---------------------------------------------------------------------------------------------
+
+    @Test
+    void aNoteTheDatabaseDoesNotHaveAnswersNullWhichItsControllerTurnsIntoItsHonest404() {
+        when(notes.findById(NOTE_ID)).thenReturn(Optional.empty());
+
+        assertNull(service.restoreVersion(NOTE_ID, VERSION_ID, 3L, WHO));
+        verify(history, never()).findById(any());
+        verify(restores, never()).save(any(NoteRestore.class));
+    }
+
+    @Test
+    void aSavedVersionTheDatabaseDoesNotHaveIsRefusedWithItsOwnSentence() {
+        when(notes.findById(NOTE_ID)).thenReturn(Optional.of(liveRow()));
+        when(history.findById(VERSION_ID)).thenReturn(Optional.empty());
+
+        UnknownIdentifierException refusal = assertThrows(UnknownIdentifierException.class,
+                () -> service.restoreVersion(NOTE_ID, VERSION_ID, 3L, WHO));
+
+        assertEquals("A version restore must name a saved version of the note it writes: no saved version with ID "
+                + VERSION_ID + " for note with ID " + NOTE_ID + ".", refusal.getMessage());
+        verifyNoVersionWriteAtAll();
+    }
+
+    @Test
+    void aSavedVersionOfANoteOtherThanTheOneBeingWrittenIsTheSameRefusal() {
+        when(notes.findById(NOTE_ID)).thenReturn(Optional.of(liveRow()));
+        when(history.findById(VERSION_ID)).thenReturn(Optional.of(savedState(OTHER_NOTE, "Old", "OLD text")));
+
+        UnknownIdentifierException refusal = assertThrows(UnknownIdentifierException.class,
+                () -> service.restoreVersion(NOTE_ID, VERSION_ID, 3L, WHO));
+
+        assertTrue(refusal.getMessage().contains("for note with ID " + NOTE_ID));
+        verifyNoVersionWriteAtAll();
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // 4. NOTHING TO BRING BACK: the saved state IS the text the row already carries.
+    // ---------------------------------------------------------------------------------------------
+
+    @Test
+    void restoringTheTextTheRowAlreadyCarriesWritesNothingAndSaysSoAsNothingWritten() {
+        when(notes.findById(NOTE_ID)).thenReturn(Optional.of(liveRow()));
+        when(history.findById(VERSION_ID)).thenReturn(Optional.of(savedState(NOTE_ID, "Now", "CURRENT text")));
+
+        RestoreOutcome<Note> outcome = service.restoreVersion(NOTE_ID, VERSION_ID, 3L, WHO);
+
+        assertFalse(outcome.written());
+        assertEquals(NOTE_ID, outcome.row().getId());
+        verifyNoVersionWriteAtAll();
+        verify(links, never()).syncNote(any(), anyString());
+        verify(restores, never()).save(any(NoteRestore.class));
+    }
+
+    @Test
+    void theSameTextUnderADifferentTitleIsStillSomethingToWriteBecauseTheWriteSetsBoth() {
+        when(notes.findById(NOTE_ID)).thenReturn(Optional.of(liveRow()), Optional.of(restoredRow()));
+        when(history.findById(VERSION_ID)).thenReturn(Optional.of(savedState(NOTE_ID, "Old", "CURRENT text")));
+        theGuardedStatementWritesOneRow();
+
+        RestoreOutcome<Note> outcome = service.restoreVersion(NOTE_ID, VERSION_ID, 3L, WHO);
+
+        assertTrue(outcome.written());
+        verify(notes).restoreVersionRow(eq(NOTE_ID), eq("Old"), eq("CURRENT text"), eq(WHO),
+                any(OffsetDateTime.class), eq(3L), eq(4L));
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // 5. THE TEXT, THE MARK, THE FOLDER, THE HISTORY TABLE, THE FILES.
+    // ---------------------------------------------------------------------------------------------
+
+    @Test
+    void theWriteSetsFiveColumnsAndNothingThatBelongsToTheMarkTheFolderOrTheCreationDate() throws Exception {
+        Method statement = NoteRepository.class.getMethod("restoreVersionRow", UUID.class, String.class,
+                String.class, String.class, OffsetDateTime.class, long.class, long.class);
+        String query = statement.getAnnotation(Query.class).value();
+
+        String setPart = query.substring(query.indexOf(" SET ") + 5, query.indexOf(" WHERE "));
+        String[] columns = setPart.split(",");
+
+        // FIVE and only five: the two pieces of text, the who, the when, the counter.
+        assertEquals(5, columns.length);
+        for (String column : columns) {
+            assertTrue(column.contains("n.title") || column.contains("n.content") || column.contains("n.lastChangedBy")
+                            || column.contains("n.lastChangedAt") || column.contains("n.revision"),
+                    "a column this write has no business setting: " + column);
+        }
+        assertFalse(query.contains("n.active"), "a version restore does not clear a mark");
+        assertFalse(query.contains("parentNotenodeId"), "a version restore does not move a note");
+        assertFalse(query.contains("createDate"), "a version restore does not move a creation date");
+        assertTrue(query.contains("n.revision = :expected"), "the race is refused in the database, not hoped away");
+    }
+
+    @Test
+    void thisServiceNeverWritesTheHistoryTableAndLeavesTheTriggerChainAlone() {
+        when(notes.findById(NOTE_ID)).thenReturn(Optional.of(liveRow()), Optional.of(restoredRow()));
+        when(history.findById(VERSION_ID)).thenReturn(Optional.of(savedState(NOTE_ID, "Old", "OLD text")));
+        theGuardedStatementWritesOneRow();
+
+        service.restoreVersion(NOTE_ID, VERSION_ID, 3L, WHO);
+
+        // The history row a restore leaves behind is written by the after_note_update trigger, carrying the restored
+        // text and the subject row's own active flag (p5_15). The only thing this service ever does to that table is
+        // READ the saved state it was asked to bring back.
+        verify(history).findById(VERSION_ID);
+        verify(history, never()).save(any(NoteHistory.class));
+        verify(history, never()).saveAndFlush(any(NoteHistory.class));
+        verify(history, never()).delete(any(NoteHistory.class));
+    }
+
+    @Test
+    void theAttachmentPairingIsBuiltFromTheTextTheRowCarriesAndOnlyAfterAWriteSucceeded() {
+        when(notes.findById(NOTE_ID))
+                .thenReturn(Optional.of(liveRow()), Optional.of(restoredRowWith("OLD text, read back from the row")));
+        when(history.findById(VERSION_ID)).thenReturn(Optional.of(savedState(NOTE_ID, "Old", "OLD text")));
+        theGuardedStatementWritesOneRow();
+
+        service.restoreVersion(NOTE_ID, VERSION_ID, 3L, WHO);
+
+        // Not the saved copy, not a body, not what the row used to carry: the text the row NOW carries - the same text
+        // the answer is built from, which is what keeps the pairing and the answer from disagreeing.
+        verify(links).syncNote(NOTE_ID, "OLD text, read back from the row");
+    }
+
+    @Test
+    void aRefusedWritePairsNoAttachmentRowEither() {
+        when(notes.findById(NOTE_ID)).thenReturn(Optional.of(liveRow()));
+        when(history.findById(VERSION_ID)).thenReturn(Optional.of(savedState(NOTE_ID, "Old", "OLD text")));
+        when(notes.restoreVersionRow(eq(NOTE_ID), any(), any(), any(), any(OffsetDateTime.class), anyLong(), anyLong()))
+                .thenReturn(0);
+
+        assertThrows(StaleRevisionException.class, () -> service.restoreVersion(NOTE_ID, VERSION_ID, 3L, WHO));
+
+        verify(links, never()).syncNote(any(), anyString());
+    }
+
+    @Test
+    void aRowWrittenByTheGuardThatCannotBeReadBackIsAStorageFailureAndNotALying404() {
+        when(notes.findById(NOTE_ID)).thenReturn(Optional.of(liveRow()), Optional.empty());
+        when(history.findById(VERSION_ID)).thenReturn(Optional.of(savedState(NOTE_ID, "Old", "OLD text")));
+        theGuardedStatementWritesOneRow();
+
+        StorageFailureException failure = assertThrows(StorageFailureException.class,
+                () -> service.restoreVersion(NOTE_ID, VERSION_ID, 3L, WHO));
+
+        assertTrue(failure.getMessage().contains("could not be read back"));
+        verify(links, never()).syncNote(any(), anyString());
+        verify(restores, never()).save(any(NoteRestore.class));
+    }
+
+    private static Note restoredRowWith(String content) {
+        Note note = restoredRow();
+        note.setContent(content);
+        return note;
+    }
+}

@@ -24,4 +24,18 @@ export interface Note {
    * spells the difference out).
    */
   revision: number; // P5.7 write counter, counting from 0
+
+  /**
+   * P5.4 row 8 (2026-10-30, docs/P5-PLAN.md section 6 row 8): who last rewrote this row's TEXT from a saved version, and
+   * when - the two keys `GET`-and-`PATCH` note bodies carry since that piece (`note.last_changed_by` and
+   * `note.last_changed_at`, `setup/sql/p5_19_restoreVersionWhoAndWhen.SQL`).
+   *
+   * WHY OPTIONAL AND NOT REQUIRED, where `revision` above is required. `revision` is a member a write must carry or the
+   * write is refused; these two are members no write of this app carries at all - the server reads the who out of the
+   * credentials, never out of a body - and a note nobody has ever restored answers them as null. Nothing on the screen
+   * prints them today, so they are declared for what the ANSWER carries and not pretend to be something a caller must
+   * bring.
+   */
+  lastChangedBy?: string | null; // who last restored a saved version into this row, null when none ever has
+  lastChangedAt?: string | null; // when that restore wrote, null when none ever has
 }

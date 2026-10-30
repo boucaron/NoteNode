@@ -7,6 +7,7 @@ import type { Note } from '../../models/Note';
 import type { NoteHistory } from '../../models/NodeHistory';
 import type { HistoryPreview } from './useHistoryPreview';
 import { useServerPage } from '../table/useServerPage';
+import { useVersionRestore } from './useVersionRestore';
 
 /**
  * P4.7 (docs/P4-PLAN.md §E.1's `P4.7` row) — the state and the request `HistoryDialog.vue` owned in its own
@@ -67,6 +68,18 @@ export function useHistoryPanel(deps: HistoryPanelDeps) {
       // them; a sort arrow that sorts nothing is a lie, and the backend's own paging rule refuses a caller's sort
       // outright (`backend/.../web/Paging.java`). Which column a history list may be ordered by is an unmade ruling
       // this file does not invent; the order is the one the query writes - newest saved state first.
+    },
+    // P5.4 row 8 (2026-10-30, docs/P5-PLAN.md section 6 row 8, your answer 6 of this row's seven opening questions -
+    // "button is enough", and your word "accepted" on the three rules that darken it): the SECOND column of this table,
+    // and the only cell in this dialog that writes anything. It names nothing of its own (`field: 'id'` is the row key,
+    // which is what `row-key` already uses), it is not sortable for the same reason the date column is not, and the
+    // button it holds is rendered by the dialog's own `body-cell-restore` slot, whose dark rules live in
+    // `./useVersionRestore.ts` - this file holds the column, not the decision.
+    {
+      name: 'restore',
+      label: 'Restore',
+      field: 'id',
+      align: 'center',
     },
   ]);
 
@@ -169,6 +182,22 @@ export function useHistoryPanel(deps: HistoryPanelDeps) {
   };
 
   /* ------------------------------------------------------------------ *
+   * P5.4 row 8 (2026-10-30): THE WRITE THIS FEATURE NEVER USED TO MAKE. Built here because this file owns the three
+   * things a version restore needs and no one else owns them - the note the dialog was opened for, the dialog's own
+   * network-error pair, and which page of saved versions is on screen. The rules about WHEN the button is dark, what the
+   * request names and what the answer is adopted into are in `./useVersionRestore.ts`; nothing is decided here.
+   *
+   * `reloadHistory` re-asks the page that is already showing (`tablePage.page` is `useServerPage`'s own 0-based number),
+   * because a restore writes a new newest saved row: the list on screen is out of date the moment a restore succeeds,
+   * and jumping the user back to page 0 would be this file deciding to lose their place.
+   */
+  const { canRestoreSavedVersion, restoreSavedVersion, restoringSavedVersion } = useVersionRestore({
+    selectedNote,
+    showNetworkError: showNetworkErrorDialog,
+    reloadHistory: () => loadHistory(tablePage.page.value),
+  });
+
+  /* ------------------------------------------------------------------ *
    * D-13 (docs/P4-LOG.md §4's defect list, user report 2026-10-19): a row click in the HISTORY table used to
    * write the preview only. QTable emits `rowClick` and never touches the selection of its own (measured twice:
    * `QTable.js:553-557` is an emit only, and the §F.6 probe case G — `onRowClick` supplied -> `cursor-pointer`
@@ -252,5 +281,8 @@ export function useHistoryPanel(deps: HistoryPanelDeps) {
     onHistoryPagination,
     onRowHistorySelect,
     onHistorySelected,
+    canRestoreSavedVersion,
+    restoreSavedVersion,
+    restoringSavedVersion,
   };
 }

@@ -1,6 +1,7 @@
 package com.notenode.backend.repository;
 
 
+import java.time.OffsetDateTime;
 import java.util.UUID;
 
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -135,6 +136,39 @@ public interface NoteRepository extends JpaRepository<Note, UUID> {
             @Param("content") String content,
             @Param("parentNotenodeId") UUID parentNotenodeId,
             @Param("active") Boolean active,
+            @Param("expected") long expected,
+            @Param("next") long next);
+
+    /**
+     * P5.4 row 8 (2026-10-30, docs/P5-PLAN.md section 6 row 8, your answers 1, 4 and 5 of this row's seven opening
+     * questions): the write a VERSION RESTORE makes - the text of one saved version written back into the live note
+     * row, guarded exactly like every other write of this table, and carrying the who and the when the row records.
+     *
+     * WHICH COLUMNS IT SETS, and that list IS the ruling. {@code title} and {@code content} come from the saved state
+     * that was picked (your answer 1: a restore REWRITES the note row in place rather than adding a row and keeping the
+     * current one). The who and the moment join the text, and the counter moves by the one the guard already computed
+     * (your answer 4: no new counter, the row's own, up by one). What is NOT in the list is the whole of your answer 5:
+     * NO {@code parent_notenode_id} and NO {@code active}. A version restore does not un-mark a marked row and does not
+     * move a note to another folder - the mark and the folder have their own addresses and their own meanings, and one
+     * write carrying one meaning is how row 7 phrased the same rule ("a note delete touches neither the link nor the
+     * file"). {@code create_date} is out for the reason {@link #editNoteRow} carries: an edit has never moved a note's
+     * creation date and this write does not start.
+     *
+     * WHY THE EXPECTED NUMBER IS IN THE WHERE, like its five neighbours: the service has already compared the claim
+     * with the stored row a moment before this runs, and a comparison inside one transaction is a judgement about a row
+     * another caller can still be writing. Postgres re-checks the predicate after it waits for a concurrent writer's
+     * lock, so the restore that raced answers zero rows and the caller is refused with the same 409 as a save that
+     * raced. {@code clearAutomatically} for the same reason as its neighbours: the row the service loaded first is a
+     * copy of the PAST, and the read back after a successful write has to answer the row this statement wrote.
+     */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("UPDATE Note n SET n.title = :title, n.content = :content, n.lastChangedBy = :changedBy, "
+            + "n.lastChangedAt = :changedAt, n.revision = :next WHERE n.id = :noteId AND n.revision = :expected")
+    int restoreVersionRow(@Param("noteId") UUID noteId,
+            @Param("title") String title,
+            @Param("content") String content,
+            @Param("changedBy") String changedBy,
+            @Param("changedAt") OffsetDateTime changedAt,
             @Param("expected") long expected,
             @Param("next") long next);
 

@@ -1007,11 +1007,16 @@ describe('useHistoryPanel (the dialog’s own state + its request): the two time
     expect(toRaw(selectedHistoryEntry.value[0])).toBe(row);
   });
 
-  it('the history table’s column is the one shipped column, pinned as data', () => {
+  it('the history table has TWO columns since row 8: the shipped date column and the Restore one', () => {
     const { noteHistoryColumns } = panelHarness([note('note-1')]);
     const column = noteHistoryColumns.value[0]!;
 
-    expect(noteHistoryColumns.value).toHaveLength(1);
+    // RE-POINTED 2026-10-30 (docs/P5-PLAN.md section 6 row 8, `P5.4`, your answer 6 of that row's seven opening
+    // questions - "button is enough I think"): 1 -> 2. The shipped date column is UNTOUCHED at index 0 and every pin
+    // below still reads it there; the new one is the Restore cell, and it is the only control in this dialog that ever
+    // writes anything. Its rules are not decided here - they are in ./useVersionRestore.ts and pinned in
+    // ./useVersionRestore.test.ts.
+    expect(noteHistoryColumns.value).toHaveLength(2);
     // RE-POINTED 2026-10-29 (P5.10): `sortable` is GONE from this column, not renamed - the history table is
     // paginated by the server (`:rows-number` tells Quasar the rows it is handed are one page, so it sorts nothing
     // itself) and the backend's paging rule drops a caller's sort (`backend/.../web/Paging.java`). QTable's column
@@ -1026,6 +1031,15 @@ describe('useHistoryPanel (the dialog’s own state + its request): the two time
     // field reads `createDate` — the pair that slot depends on. QTable types `field` as `string | ((row) => any)`
     // (both spellings are legal), so the call is made through the function half.
     expect((column.field as (row: NoteHistory) => string)(historyEntry('h-1', 'x'))).toBe('2026-10-18T10:00:00.000Z');
+
+    // THE SECOND COLUMN, pinned the same way the first one is: it names nothing of its own (`field: 'id'` is the key
+    // `row-key` already uses), and it is not sortable for the same measured reason the date column is not - this table
+    // is paginated by the server and `backend/.../web/Paging.java` drops a caller's sort.
+    const restoreColumn = noteHistoryColumns.value[1]!;
+
+    expect(restoreColumn).toMatchObject({ name: 'restore', label: 'Restore', align: 'center' });
+    expect(restoreColumn.field).toBe('id');
+    expect(restoreColumn.sortable).toBeUndefined();
   });
 });
 
@@ -1170,7 +1184,11 @@ describe('D-18 (the history date cell): one line, date plus time to the second, 
     // QTable puts a body-cell slot's OWN nodes straight into the row (quasar QTable.js:500-513), so this is the shape
     // that makes the slot's content a real table cell -- the shape candidate D-14 measured and left unfixed
     expect(count(historyDialogSource, '<template v-slot:body-cell-createDate="props">')).toBe(1);
-    expect(count(historyDialogSource, '<q-td>')).toBe(1);
+    // RE-POINTED 2026-10-30 (docs/P5-PLAN.md section 6 row 8): 1 -> 2, and the second one is the new Restore cell's
+    // wrapper - the same shape this pin exists to hold (a body-cell slot's nodes land straight in the row, so each cell
+    // needs a real `q-td`), not a change to what the DATE cell prints. The two cells are counted apart below.
+    expect(count(historyDialogSource, '<q-td>')).toBe(2);
+    expect(count(historyDialogSource, '<template v-slot:body-cell-restore="props">')).toBe(1);
     // what the cell prints is the formatter's output, and it is the ONLY thing the cell prints
     expect(count(historyDialogSource, '{{ formatDetailDate(props.row.createDate) }}')).toBe(1);
     expect(count(historyDialogSource, '<span')).toBe(0);

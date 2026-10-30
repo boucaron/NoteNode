@@ -263,4 +263,41 @@ export class NoteService {
   static async restoreNote(noteId: string | null, revision: number): Promise<void> {
     await apiClient.patch(`/notes/${noteId}/restore`, { revision });
   }
+
+  /**
+   * P5.4 row 8 (2026-10-30, docs/P5-PLAN.md section 6 row 8, your answer 3 of this row's seven opening questions -
+   * "new address", and your word "B" on its word): bring ONE SAVED VERSION of a note back into the note row.
+   * `PATCH /notes/{noteId}/restoreVersion/{savedVersionId}` on `NoteVersionRestoreController`.
+   *
+   * WHY ITS OWN WORD. This application already spells "restore" for un-marking a row - the method directly above, and
+   * its folder twin - and this schema has already been caught once by one word meaning two things (`revision` on a row
+   * beside `version_id` in the history chain, named in `src/models/Note.ts`). So a version restore has its own verb and
+   * its own address, and nothing here is re-used to mean both.
+   *
+   * WHY THE BODY IS `{ revision }` AND NOTHING ELSE. Every write of both tables names the counter it writes from
+   * (your answer "all of them" of 2026-10-29), and this is one of them: the number the caller read the NOTE row at, the
+   * one its own `Note.revision` carries - not a number belonging to the saved version, which has none (your answer 4:
+   * no new counter). The text comes from the saved state named in the path, so the body carries no title, no content,
+   * and - unlike every other body of this module - no name either: the who a restore records is read by the server out
+   * of the credentials this request arrives with, and a caller cannot stamp its own choice of who it was.
+   *
+   * WHAT THE CALLER GETS BACK, and why the return is `unknown` rather than a `Note`:
+   *  - 200 with the note the row has become - title, text, the counter the row NOW carries, `lastChangedBy` and
+   *    `lastChangedAt` - which is what keeps the client's next write from refusing itself;
+   *  - 204 with no body at all when the saved version IS the text the row already carries (nothing written, the twin of
+   *    the 204 ruling the recycle-bin restore carries since 2026-10-27);
+   *  - a refusal in this application's one `application/problem+json` shape, which this module does not swallow -
+   *    `src/features/history/useVersionRestore.ts` reads `detail` through `src/api/revisionAdoption.ts` and shows the
+   *    server's own sentence, exactly as `src/features/trash/useTrashPanel.ts` has done for a refused restore since
+   *    2026-10-26.
+   */
+  static async restoreVersion(
+    noteId: string | null,
+    savedVersionId: string | null,
+    revision: number,
+  ): Promise<unknown> {
+    const res = await apiClient.patch(`/notes/${noteId}/restoreVersion/${savedVersionId}`, { revision });
+
+    return res.data;
+  }
 }

@@ -55,6 +55,30 @@
                 {{ formatDetailDate(props.row.createDate) }}
               </q-td>
             </template>
+
+            <!-- P5.4 row 8 (2026-10-30, docs/P5-PLAN.md section 6 row 8, your answer 6 of this row's seven opening
+                 questions - "button is enough I think", on the History dialog that already lists the saved versions, so
+                 no second dialog was built): the ONE write this dialog has ever held. The cell asks nothing of its own -
+                 `canRestoreSavedVersion` answers whether this row may be brought back right now (the text the note already
+                 carries, a marked note, or a restore already in flight all darken it: your word "accepted" of the three
+                 rules), and `restoreSavedVersion` asks for the write, adopts what the answer carries and asks the panel for
+                 its rows again. Every rule behind both names lives in ./useVersionRestore.ts, and the request itself is
+                 `NoteService.restoreVersion` in the note endpoint module under src - this markup decides nothing and holds
+                 no URL of its own, which is what the URI sweep in `src` counts as a fact about this feature. -->
+            <template v-slot:body-cell-restore="props">
+              <q-td>
+                <q-btn
+                  dense
+                  flat
+                  size="xs"
+                  color="primary"
+                  icon="restore"
+                  label="Restore"
+                  :disable="!canRestoreSavedVersion(props.row)"
+                  @click="restoreSavedVersion(props.row)"
+                />
+              </q-td>
+            </template>
           </q-table>
         </div>
 
@@ -154,6 +178,9 @@ export default defineComponent({
       onHistoryPagination,
       onRowHistorySelect,
       onHistorySelected,
+      canRestoreSavedVersion,
+      restoreSavedVersion,
+      restoringSavedVersion,
     } = useHistoryPanel({ selectedNote, preview });
 
     /* D-29 (candidate recorded by P4 at its tag close; phase P5; rung P5.0b, 2026-10-23): the dialog's OWN short
@@ -242,6 +269,9 @@ export default defineComponent({
       historyTotal,
       historyPagination,
       onHistoryPagination,
+      canRestoreSavedVersion,
+      restoreSavedVersion,
+      restoringSavedVersion,
       closeDialogHistory,
       historyDialogVisible,
       updateDarkMode,
