@@ -39,25 +39,94 @@ are git-ignored.
 The section numbers keep a gap: the section that held the error-format work is removed now that the work is closed, so
 the sections run 0, 2, 3, 4, 5, 6, 7.
 
-## 0. If a session stopped here - resume point (retyped 2026-10-30 at 21:40, a twentieth time, at THREE closing words:
-**"Close it"** - your closing word for **row 8 (`P5.4`)** - and, minutes later, **"Ok close Row 9 - P5.2, Row 6 - P5.3"**,
-your closing words for the permissions row and the recycle bin. **ROWS 8, 9 AND 6 ARE CLOSED AND NOTHING OF THEM IS OWED.**
-The piece row 8's word closed the work for - "EVERY WRITE
-NAMES ITS CALLER" (section 2 item 28) - is COMMITTED as **`4d022db`, 63 paths, +5348 / -520**, this file re-typed inside
-it and the two new snapshot files with it, on your words "1. Tests are ok. 2 ok fine. Commit the whole thing." That
-commit's own first line names 63 paths, and it is right; **what this re-type corrects is the number inside the previous
-re-type: it printed "46 modified carrying +3098 / -509", which was the reading taken BEFORE its own re-typing added
-+783 / -30 to this file - the commit as it landed carries +5348 / -520 over its 63 paths.** The tree returned to 0 paths
-in that commit, and again in the documents-only commit `f8a60be` that recorded row 8's closing word (1 path, +43 / -22).
-Row 8 (`P5.4`) sits closed at `0613328` + `4d022db`, and so do **row 9 (`P5.2`, permissions)** and **row 6 (`P5.3`, the
-recycle bin)**, CLOSED on your word of the same evening - see the close block. What is still open - the ruling over the
-creation date, the scratch note, the two dev-server holders, the automation port, whether your screen walk was taken, and
-the identity piece `GET /auth/user` which still waits for its closing word - is under "THE OPEN QUESTIONS AFTER THE
-CLOSE" in the block below.
+## 0. If a session stopped here - resume point (retyped 2026-10-30 at 21:42, a twenty-first time, as two plain lists:
+what this evening DID and what REMAINS. HEAD `e1cc7b8` when this re-typing was taken; **your word of 2026-10-30 21:56
+granted the commit this re-typing travels in, and the tree returns to 0 paths under it**; 12 tags, 0 remotes, nothing
+pushed, no tag moved.)
 
-**AND AN EIGHTEENTH TIME, at the close that follows the LATE NIGHT stop - read THE BLOCK BELOW FIRST, and read it through
-the nineteenth and twentieth re-types too: the same block carries the closing word for row 8 and then the two for rows 9
-and 6. It is the only
+**DONE - every reading re-taken at this close, none inherited.**
+* **The piece "EVERY WRITE NAMES ITS CALLER" (section 2 item 28) is committed as `4d022db`: 63 paths, +5348 / -520**
+  (46 modified, 17 new: 5 backend sources, 9 frontend sources, `setup/sql/p5_20_everyWriteNamesItsCaller.SQL`, 2
+  snapshot files). Your words that carried it: "1. Tests are ok. 2 ok fine. Commit the whole thing."
+* **Backend: `./mvnw -o test` = 318 tests / 0 failures / 0 errors / exit 0**, no `clean`; nothing under `target/` was
+  recompiled by it, which is the measurement beside "nothing of the server half moved".
+* **Frontend, each exit read directly with no pipe: typecheck 0, lint 0, format:check 0, build 0, test 0 - 44 files /
+  853 tests / 0 failed.**
+* **Build hash `3198bba67689fe1af9780066efd8476ade9ee8755782b81c609717e59fcc2216`, 7 assets, `sha256sum -c` 7 of 7 OK** -
+  this piece's first hash ever, hashed twice (once over the 21:01 build, once over the 21:20 rebuild) and unchanged. The
+  `92347df3...` older blocks quote is ROW 8's, not this piece's.
+* **Restart, on your word "Ok restart": pid 27200 stopped, pid 3184 `java.exe` created 30/10/2026 21:10:59** on 8085 -
+  `Found 7 JPA repository interfaces`, no `HHH000035`, no schema-validation error, `Started CoreApplication in 3.92
+  seconds`, 0 ERROR lines, 2 boilerplate WARN lines.
+* **The pair, on your word "Ok do it": `p5.33writecaller`** (`docs/baseline/auth-shapes-20261030-p5.33writecaller.txt`,
+  `docs/baseline/smoke-20261030-p5.33writecaller-anonymous.txt`) against `p5.32restoreversion`: shapes `git diff
+  --no-index` exit 1 with FIVE differences (header; `/notenodes/active` 1362 -> 1614 and `/notenodes/inactive` 500 ->
+  542, both CODE - the two new keys joining each folder row at 42 bytes, row counts and page envelope unchanged, every
+  folder row NULL / NULL; `/notes/parent/c0b38e2c-...` 1108 -> 1390, DATA - `p5row8scratch` joins at 281 bytes plus one
+  comma, revision 8, `notenodedemo`, and `Quick Tutorial` still revision 4 with both columns NULL; the two new
+  `/notesVersionRestores` blocks, CODE, each 200 / 315 bytes / an empty page and NOT a 404). Smoke exit 1 with TWO
+  (header, the new anonymous line). Everything else unchanged byte for byte and hash for hash. Inventory read from both
+  sides: `scripts/smoke.sh --list` 26 handlers, `grep -cE "@(Get|Post|Put|Patch|Delete)Mapping"` over the controllers 26.
+* **`GET /notesVersionRestores/{noteId}` answered a running stack for the first time, and answered it non-empty**: on
+  your word "2 ok fine", one read-only `GET /notesVersionRestores/b84e27e5-5270-4020-ac8a-4c7673d631c9` = **774 bytes,
+  `totalElements = 2`**, newest first - `notenodedemo` at `2026-10-30T13:11:25.00086Z` (your own restore) and
+  `service-account-notenode_backend` at `2026-10-30T13:04:58.815875Z` (row 8's harness probe). No non-empty answer exists
+  anywhere else: both probe fixtures answer empty pages, because both `note_restore` rows belong to the scratch note.
+* **Three rows CLOSED on your words:** row 8 `P5.4` ("Close it"), row 9 `P5.2` permissions and row 6 `P5.3` recycle bin
+  ("Ok close Row 9 - P5.2, Row 6 - P5.3"). **Rows 1 to 9 of section 6 are CLOSED; row 10 `P5.1` is the only open row in
+  the table.** Closing a row cost no code, no check, no restart and no pair.
+* **Two documents-only commits:** `f8a60be` (1 path, +43 / -22, row 8's closing word) and `e1cc7b8` (1 path, +48 / -14,
+  rows 9 and 6). `4d022db` sits under them.
+* **The stale sentences this close made wrong were corrected in place**, on your standing ruling: section 2 item 28's
+  "the browser half is built in part and red", its unanswered note-list question (your answer (b) answered it), its
+  "the version-restore path is the only writer"; section 5's opening entry, split so the closed half reads closed; the
+  `+3098 / -509` number a previous re-type printed before its own re-typing; the 17 new paths now listed exactly; and,
+  on your word at 21:56, the two sentences that named the 5173 holders - both in the list above and in the open-questions
+  paragraph of the detail block - re-taken against `netstat` (pid 21500 the only listener, created 30/10/2026 21:16:12;
+  pid 7692 gone; pid 24688 alive holding no port).
+* **Scratch deleted (this work's own):** `C:/msys64/tmp/p5_r13_ff_read.mjs`, the five `p5_ff_probe*/quickcheck*/
+  error_read.mjs`, `C:/tmp/fix_tests.py`, `C:/tmp/bk/`, both Keycloak token files (1344 bytes each, contents never
+  printed), the three probe bodies. Kept: `C:/msys64/tmp/p5_r17_dist_list.txt` (the asset list) and the five check
+  outputs `p5_r17_{typecheck,lint,format,build,test}.txt`.
+
+**REMAINS - none of it mine to start, all of it yours to open.**
+1. **Item 26 of section 2 - the folder move** (`PATCH /notenodes/{id}/move/{newParentId}` and the refusal of a move into
+   a folder's own descendants or into itself). Named on your word of 2026-10-29, never opened, the only unbuilt backend
+   work in this phase. Four rulings first: the address spelling, the refusal's status and sentence, whether the guard
+   walks the subtree in the database or trusts a stored path (nothing reads a subtree server-side today - the browser
+   walks it a page of 200 at a time), and whether a `Move` entry goes in the folder menu.
+2. **Row 10 - `P5.1`, an owner on every note and folder.** Open on purpose: it waits on the login work of the next phase,
+   and section 7 says the phase cannot be signed off while that dependency is unmet.
+3. **The identity piece - `GET /auth/user` and the About line**: built, deployed, proven live, its browser half read.
+   It owes your closing word and nothing else. It is the ONLY closing word left owed among this phase's own pieces.
+4. **Rulings with no code behind them:** the creation date (item 28's open half - (a) stamp it in the create path on the
+   backend's clock, (b) `insertable = false` so the database's `CURRENT_TIMESTAMP` default answers, or leave it marked
+   left-on-purpose, which is what "not a big deal" points at and which nobody has written yet); `p5row8scratch` kept or
+   deleted (it is the only row proving a non-empty restore answer); which 5173 holder stays - **re-measured 2026-10-30 at
+   21:53 and the question changed shape**: the only 5173 listener now is pid 21500 `node.exe`, created 30/10/2026
+   21:16:12, holding `0.0.0.0:5173` and `[::]:5173` (the LAN-exposed kind); pid 7692 is gone; and pid 24688 (`node.exe`,
+   created 29/10/2026 11:51:58) is alive but holds no port at all. So the ruling is now "keep 21500 or stop it", not
+   "which of two stays"; and whether that measurement goes into section 5; whether your own
+   browser walk of this piece (the pair after a save, a rename, a move, a delete, an un-delete and a version restore, the
+   two hover texts, both `Properties` dialogs, the History window's restore line, on `p5row8scratch`) was given by
+   "Tests are ok" or is still owed.
+5. **Section 5's twenty written-down problems**, each open until you call it - including `GET /notesHistory/not-a-uuid`
+   answering a raw 500 where its new neighbour `/notesVersionRestores/{id}` answers 400 in the shared shape, the attachment
+   list asked 8 times for one dialog, the two date formatters disagreeing, and `useMarkdownEditor.ts` at 314 lines.
+6. **Housekeeping:** **pid 27148 holding 127.0.0.1:9223**, still running - kill the pid on your word, never `firefox.exe`
+   by image name; the tag at the very end, asked for and never made early; the Keycloak realm export file under `setup/`
+   stays SKIPPED, named, not owed by row 9 any more.
+7. **The order any next piece runs in:** your word to open it; build it; `./mvnw -o test` (never `clean`, `JAVA_HOME
+   ="/c/Program Files/Eclipse Adoptium/jdk-17.0.14.7-hotspot"` exported first) and the five frontend checks each read with
+   its own exit from `frontend/notenode-app`; the build hash and the asset list from the folder that holds `dist/`; the
+   restart, the pair (now against **`p5.33writecaller`**) and the commit **yours to grant**; your own browser reading
+   where only the browser can prove it; and one commit with this file re-typed inside it.
+
+**THE DETAIL OF THIS CLOSE IS KEPT BELOW - every number, the pair's moved blocks, the words as they were typed - and the
+blocks under THAT are history, marked where each one is stale.**
+
+**AND AN EIGHTEENTH TIME, at the close that follows the LATE NIGHT stop - read THE DETAIL BLOCK BELOW for the numbers (it
+was re-typed at the close, then carried through the closing words: row 8's, then the two for rows 9 and 6). It is the only
 block that says this piece's BUILD HASH EXISTS (`3198bba67689fe1af9780066efd8476ade9ee8755782b81c609717e59fcc2216`, its
 first ever; the `92347df3...` the previous block carried on the record is ROW 8's close, not this piece's), that
 `./mvnw -o test` was RE-RUN at 318 / 0 / exit 0 rather than inherited, that the backend was RESTARTED (pid 27200
@@ -75,11 +144,11 @@ with one error (it has been exit 0 since the late-night stop), the menu as havin
 reads `44 / 853 / 0`), and both of its questions as open. The LATE-EVENING one prints the test sources as not compiling
 and `./mvnw -o test` as never run (both are false since 18:44).
 
-**RESUME HERE - THE STOP OF 2026-10-30 (THE CLOSE, CLOSED BY YOUR WORD "Close it"): THE PIECE "EVERY WRITE NAMES ITS
-CALLER" (section 2 item 28) IS BUILT AT BOTH ENDS, GREEN AT BOTH ENDS, HASHED, RESTARTED ONTO, PAIRED, ANSWERED ON YOUR
-WORD AND COMMITTED AS ONE COMMIT (`4d022db`), AND ROW 8 (`P5.4`) IS CLOSED ON YOUR CLOSING WORD. NOTHING OF EITHER IS
-OWED ANY MORE. WHAT IS OPEN IS LISTED UNDER "THE OPEN QUESTIONS AFTER THE CLOSE" - four rulings and one clarification,
-none of them a build.**
+**THE DETAIL BLOCK (2026-10-30, THE CLOSE AND ITS THREE CLOSING WORDS): THE PIECE "EVERY WRITE NAMES ITS CALLER"
+(section 2 item 28) WAS BUILT AT BOTH ENDS, GREEN AT BOTH ENDS, HASHED, RESTARTED ONTO, PAIRED, ANSWERED ON YOUR WORD AND
+COMMITTED AS ONE COMMIT (`4d022db`), AND ROW 8 (`P5.4`) WAS CLOSED ON YOUR CLOSING WORD. NOTHING OF EITHER IS OWED. WHAT
+IS OPEN IS IN THE LISTS AT THE HEAD OF THIS SECTION AND, IN fuller words, UNDER "THE OPEN QUESTIONS AFTER THE CLOSE"
+further below.**
 
 **YOUR WORDS AT THIS CLOSE, in the order they came.** "Ok restart" - the restart. "Ok do it" - the pair. "1. Tests are
 ok. 2 ok fine. Commit the whole thing." - your reading given, the read-only look at the new address's non-empty answer
@@ -217,8 +286,11 @@ line - on `p5row8scratch`
 deleted. **The creation-date half of item 28** - this commit moved no create path and no SQL for it, so it is exactly as
 open as it was, and answer (b) made it sharper rather than smaller: the commented-out `createDate` column and its unused
 `body-cell-createDate` slot are still carried as dead markup in `useBrowseModel.ts` and `NotesPanel.vue` (D18 / G41:
-moved, not cleaned). **Which of the two 5173 holders stays** - pid 24688 on `[::1]`, pid 7692 on `0.0.0.0` and `[::]`,
-the LAN-exposed one - and whether that dev-server measurement goes into section 5. **pid 27148 holding 127.0.0.1:9223**,
+moved, not cleaned). **Which 5173 holder stays** - written here first as pid 24688 on `[::1]` and pid 7692 on `0.0.0.0` and `[::]`,
+the LAN-exposed one; **re-measured 2026-10-30 at 21:53 and that shape is gone**: pid 7692 is no longer running, pid 24688
+is alive but holds no port, and the only 5173 listener is pid 21500 `node.exe`, created 30/10/2026 21:16:12, on
+`0.0.0.0:5173` and `[::]:5173`. The ruling is therefore "keep 21500 or stop it" - and whether that dev-server
+measurement goes into section 5. **pid 27148 holding 127.0.0.1:9223**,
 still running: it was left alone because your browser reading is what this close was answered on and a browser you are
 using is yours to close, not mine (kill the pid, never `firefox.exe` by image name). **What was deleted at this close**,
 it being this work's own scratch: `C:/msys64/tmp/p5_r13_ff_read.mjs`, `p5_ff_error_read.mjs`, `p5_ff_probe.mjs`,
