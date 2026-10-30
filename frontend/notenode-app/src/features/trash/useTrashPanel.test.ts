@@ -13,6 +13,7 @@ import type { NoteNode } from '../../models/NoteNode';
 // Vite `?raw` imports (the pattern `src/api/client.test.ts` set): the ownership claims below are claims about source
 // text, and only source text answers them.
 import panelSource from './useTrashPanel?raw';
+import reReadSource from './useReReadAfterMarking?raw';
 import labelsSource from './trashLabels?raw';
 import treeWiringSource from '../browse/useBrowseTreeWiring?raw';
 import rowWiringSource from '../browse/useBrowseRowWiring?raw';
@@ -866,7 +867,9 @@ describe('the two files as source text, re-pointed (G48: counted with split, nev
   });
 
   it('no file of this feature imports axios or the shared client: every request goes through the two endpoint modules', () => {
-    for (const source of [panelSource, labelsSource]) {
+    // 2026-10-30, item 27: the re-read file joins the sweep. It issues no request of its own - it asks the panel's two
+    // reads - so it imports no endpoint module either, and the claim is the same one the panel and the labels file hold.
+    for (const source of [panelSource, labelsSource, reReadSource]) {
       expect(source, 'axios import').not.toContain(AXIOS_IMPORT_TEXT);
       expect(source, 'axios from').not.toContain(AXIOS_FROM);
       expect(source, 'client import').not.toContain(CLIENT_IMPORT_TEXT);
@@ -874,6 +877,7 @@ describe('the two files as source text, re-pointed (G48: counted with split, nev
 
     expect(panelSource).toContain("from '../../api/endpoints/noteService'");
     expect(panelSource).toContain("from '../../api/endpoints/nodeService'");
+    expect(reReadSource).not.toContain("from '../../api/endpoints/");
     // It reaches no wiring file at all: the two hosts call IT, never the other way round.
     expect(count(panelSource, "from '../browse/")).toBe(0);
   });
@@ -944,10 +948,16 @@ describe('the two files as source text, re-pointed (G48: counted with split, nev
     expect(deps).toEqual(['notesStore', 'showNetworkError']);
   });
 
-  it('the two hosts ask exactly what they destructure, and neither reaches a private name', () => {
+  it('the three hosts ask exactly what they destructure, and none reaches a private name', () => {
+    /* RE-POINTED 2026-10-30 (docs/P5-PLAN.md section 2 item 27, your word "b is the maintanable way to do it"): the panel
+       gained a THIRD host, `./useReReadAfterMarking.ts`, which asks the two READS and nothing else - the same two
+       `../browse/useBrowseTreeWiring.ts` already asks. A third caller is a third use of one set of functions, not a
+       second owner of a name (the rule this folder already lives by), and the rung grows to cover it rather than being
+       left to mean two of three. */
     expect(treeWiringSource).toContain('const { folderRecords, noteRows } = useTrashPanel({');
     expect(rowWiringSource).toContain('const { handleNodeRestore, handleNoteRestore } = useTrashPanel({');
-    for (const source of [treeWiringSource, rowWiringSource]) {
+    expect(reReadSource).toContain('const { folderRecords, noteRows } = useTrashPanel({');
+    for (const source of [treeWiringSource, rowWiringSource, reReadSource]) {
       expect(count(source, 'useTrashPanel(')).toBe(1);
       for (const name of ['isDeletedFolder', 'restoreFolderAndReload', 'restoreNoteAndReload']) {
         expect(count(source, name), name).toBe(0);

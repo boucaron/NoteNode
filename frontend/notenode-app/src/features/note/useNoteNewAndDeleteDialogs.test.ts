@@ -8,6 +8,8 @@ import { useNotesStore } from '../../stores/notesStore';
 import { useTrashStore } from '../../stores/trashStore';
 import { useTreeStore } from '../../stores/treeStore';
 import { noteStateLabel } from '../trash/trashLabels';
+import { MAX_PAGE_SIZE, TABLE_PAGE_SIZE } from '../../api/paging';
+import { UNSORTED, type Page } from '../../models/Page';
 import dialogSource from './useNoteNewAndDeleteDialogs?raw';
 import type { Note } from '../../models/Note';
 import type { NoteNode } from '../../models/NoteNode';
@@ -47,6 +49,17 @@ import type { NoteNode } from '../../models/NoteNode';
  * `src/stores/trashStore.ts`, and the new `it`s under "the Delete note dialog" hold both sides plus the fact that the
  * request is the same on both. Every existing `it` still walks the shipped side: `makeHarness` writes the tick off
  * unless `showDeletedNotes` names it, through the store's own action.
+ *
+ * **2026-10-30, WHAT THE TICKED SIDE NOW PINS: the re-read docs/P5-PLAN.md section 2 item 27 rules.** A note delete is a
+ * write on the row (`NoteRepository.markNoteInactive` reads `SET active = FALSE, revision = :next`), and the tick kept
+ * that row on the table carrying the counter it had BEFORE the delete - which is the number `../trash/useTrashPanel.ts`
+ * then handed to the user's own `Restore`, so the app refused its own write with a 409. What ships is the ruled fix,
+ * option (b): the handler asks the table's rows again through `../trash/useReReadAfterMarking.ts`, and the counter the
+ * ANSWER names is the one the row carries. That is why the stubs below are now a small stand for the notes TABLE rather
+ * than four flat answers: a delete marks a row and raises its counter there, and every list read answers a COPY of what
+ * that table holds now, never the objects the client is holding. The copy is the point - it is what makes "the row on
+ * screen carries the number the answer named" a claim a test can tell apart from "the handler patched the number itself",
+ * which is the answer your ruling rejected.
  */
 
 /* ------------------------------------------------------------------ *
@@ -58,9 +71,50 @@ const noteServiceMock = vi.hoisted(() => ({
   renameNote: vi.fn(),
   moveNote: vi.fn(),
   deleteNote: vi.fn(),
+  // The two reads the re-read makes (item 27). `noteRows()` in `../trash/useTrashPanel.ts` is their only reader here.
+  getNotesByParent: vi.fn(),
+  listTrashNotes: vi.fn(),
+}));
+
+const nodeServiceMock = vi.hoisted(() => ({
+  listActiveNodes: vi.fn(),
+  listTrashNodes: vi.fn(),
 }));
 
 vi.mock('../../api/endpoints/noteService', () => ({ NoteService: noteServiceMock }));
+
+/* The re-read reaches the table through `../trash/useTrashPanel.ts`, which imports BOTH endpoint modules, so the folder
+   walks are faked here too - otherwise a live one enters a test outside `src/api` (gotcha G36). They are never asked:
+   the note side's re-read is the notes half alone, and `nodeServiceMock` being asked nothing is pinned below. */
+vi.mock('../../api/endpoints/nodeService', () => ({ NodeService: nodeServiceMock }));
+
+/* One page, the shape every list answer carries (`../../models/Page.ts`), spelled the way
+   `../trash/useTrashPanel.test.ts` spells it: `last: true` and `totalPages: 1`, because every fixture list here fits in
+   one page and the page loop has to stop after the first call for the request counts below to mean anything. */
+function singlePage<T>(rows: T[], pageNumber = 0, pageSize = TABLE_PAGE_SIZE): Page<T> {
+  const size = rows.length > pageSize ? pageSize : Math.max(pageSize, rows.length);
+
+  return {
+    content: rows,
+    empty: rows.length === 0,
+    first: pageNumber === 0,
+    last: true,
+    number: pageNumber,
+    numberOfElements: rows.length,
+    pageable: {
+      offset: pageNumber * size,
+      pageNumber,
+      pageSize: size,
+      paged: true,
+      unpaged: false,
+      sort: UNSORTED,
+    },
+    size,
+    sort: UNSORTED,
+    totalElements: rows.length,
+    totalPages: 1,
+  };
+}
 
 /* ------------------------------------------------------------------ *
  * Fixtures.
@@ -90,6 +144,11 @@ const openNoteFixture = () => note('n-1');
 /** Every `alert()` the moved handlers raise is recorded here instead of reaching a console the harness has
  *  none of (`vitest.config.ts` runs in a `node` environment, where `alert` does not exist at all). */
 let alertsRecorded: string[] = [];
+
+/* The stand for the notes TABLE, item 27: the rows the SERVER holds, as opposed to the rows `notesStore` holds. It is
+   written by `makeHarness` from the very rows that harness puts on the table, and the two list stubs below answer a COPY
+   of it - so a counter this table raises can only reach the client through a read, never through a patch. */
+let serverTable: Note[] = [];
 
 /* ------------------------------------------------------------------ *
  * The fake editor port + the fake guard, and the real stores.
@@ -182,7 +241,12 @@ const makeHarness = (
   }
 
   const current = options.currentNote ?? openNoteFixture();
-  notesStore.applyLoadedNotes(options.rows ?? [current, note('n-2')]);
+  const rows = options.rows ?? [current, note('n-2')];
+
+  notesStore.applyLoadedNotes(rows);
+
+  // The server's copy of the same starting state - a separate object per row, because that is what a client copy is.
+  serverTable = rows.map((row) => ({ ...row }));
 
   const editor = makeEditor(current);
   const networkErrors: string[] = [];
@@ -225,6 +289,10 @@ beforeEach(() => {
   noteServiceMock.renameNote.mockReset();
   noteServiceMock.moveNote.mockReset();
   noteServiceMock.deleteNote.mockReset();
+  noteServiceMock.getNotesByParent.mockReset();
+  noteServiceMock.listTrashNotes.mockReset();
+  nodeServiceMock.listActiveNodes.mockReset();
+  nodeServiceMock.listTrashNodes.mockReset();
 
   // The moved handlers log the way `Browse.vue` did; silence it so the run output stays readable. Tests that
   // assert a diagnostic re-spy the same method.
@@ -242,7 +310,38 @@ beforeEach(() => {
   }));
   noteServiceMock.renameNote.mockImplementation(async () => ({ ok: true }));
   noteServiceMock.moveNote.mockImplementation(async () => ({ ok: true }));
-  noteServiceMock.deleteNote.mockImplementation(async () => ({ ok: true }));
+  /* The table stand, item 27. A delete is a WRITE on the row it marks - `NoteRepository.markNoteInactive` reads
+     `SET active = FALSE, revision = :next` - so the stand marks the row AND raises its counter. The two reads then answer
+     a COPY of what the stand holds at the moment they are asked: `GET /notes/parent/{id}` answers one folder's live rows
+     and `GET /notes/inactive` answers every marked row of the whole application, which is why the panel narrows that one
+     to a folder and this stand does not. The folder walks are answered empty: the note side never asks them, and the
+     test below pins that it does not. */
+  noteServiceMock.deleteNote.mockImplementation(async (id: string) => {
+    const row = serverTable.find((candidate) => candidate.id === id);
+
+    if (row) {
+      row.active = false;
+      row.revision += 1;
+    }
+
+    return { ok: true };
+  });
+  noteServiceMock.getNotesByParent.mockImplementation(async (parentId: string, page = 0, size = TABLE_PAGE_SIZE) =>
+    singlePage(
+      serverTable.filter((row) => row.parentNotenodeId === parentId && row.active).map((row) => ({ ...row })),
+      page,
+      size,
+    ),
+  );
+  noteServiceMock.listTrashNotes.mockImplementation(async (page = 0, size = MAX_PAGE_SIZE) =>
+    singlePage(
+      serverTable.filter((row) => !row.active).map((row) => ({ ...row })),
+      page,
+      size,
+    ),
+  );
+  nodeServiceMock.listActiveNodes.mockImplementation(async () => singlePage<NoteNode>([]));
+  nodeServiceMock.listTrashNodes.mockImplementation(async () => singlePage<NoteNode>([]));
 });
 
 afterEach(() => {
@@ -462,8 +561,13 @@ describe('the Delete note dialog', () => {
   /** NEW 2026-10-27, your word: "if 'Show deleted' is selected and you delete a note or a node, it is not shown while
    *  it should be shown". THE OTHER ANSWER, for a ticked table: while `NotesPanel.vue`'s tick is on, the selected
    *  folder's soft deleted rows ARE the table (`noteRows()` in `../trash/useTrashPanel.ts` joins the node's live rows
-   *  with its soft deleted ones), so the splice above hid the row the delete had just marked. The row keeps its place
-   *  and gains the one flag the backend wrote, through the same in-place `patchRow` the save and rename paths use. */
+   *  with its soft deleted ones), so the splice above hid the row the delete had just marked. The handler still patches
+   *  the flag in place - that is what the table holds if the re-read that follows fails - and then asks for the rows
+   *  again, so what the table ends up showing is what the server says.
+   *  RE-POINTED 2026-10-30 on the re-read item 27 rules: the row no longer keeps THE PLACE it had. A re-read hands the
+   *  table what `../trash/notesWindow.ts` pages, and that file's own rule is the folder's live rows FIRST and its marked
+   *  rows after them - the order a `Restore` already obeys. `n-1` moves after `n-2` because it is now a marked row, and
+   *  the selection moves with it (pinned below). */
   it('with the notes tick on it MARKS the row and keeps it in the table, marked soft deleted', async () => {
     const h = makeHarness({ showDeletedNotes: true });
 
@@ -471,15 +575,17 @@ describe('the Delete note dialog', () => {
     await h.settle();
 
     expect(noteServiceMock.deleteNote).toHaveBeenCalledWith('n-1', 0);
-    expect(h.notesStore.rows.map((row) => row.id)).toEqual(['n-1', 'n-2']);
+    expect(h.notesStore.rows.map((row) => row.id)).toEqual(['n-2', 'n-1']);
 
     const marked = h.notesStore.findRow('n-1')!;
-    /* NAMED, NOT PINNED, and NOT fixed here (docs/P5-PLAN.md section 2, the question this piece leaves open): a note
-       delete IS a write - `NoteRepository.markNoteInactive` sets `revision = :next` - and this handler adopts nothing,
-       because the row it keeps is marked, not written. `useTrashPanel.ts` reads a restore's claim off this very row
-       (`row.revision`), so a delete-then-restore in one session claims the number from BEFORE the delete and the
-       backend answers 409. No pin is written on the stale number, so a fix (adopt here, or re-read after the marking)
-       lands without a re-point. Same shape on the folder side, `useNodeRenameAndDeleteDialogs.test.ts`. */
+    /* THE STALE NUMBER IS NO LONGER WHAT THIS ROW CARRIES, and the pin is in the next `it`. What used to sit here is the
+       account that item 27 of docs/P5-PLAN.md section 2 was written to close: a note delete IS a write -
+       `NoteRepository.markNoteInactive` sets `revision = :next` - and this handler adopted nothing, so the row the tick
+       kept carried the counter from BEFORE its own delete, `useTrashPanel.ts` read the next `Restore`'s claim off that
+       row, and the backend answered 409 to the user's own write. No test was written on the stale number, on the rule
+       that a test on a defect is a defect with a guard on it. Your word of 2026-10-30 ruled the fix - option (b), read
+       the row again - and `../trash/useReReadAfterMarking.ts` is that read. The patch this line still means is the
+       picture the table keeps when the read fails, and the next `it` pins that nothing invented rides on top of it. */
 
     expect(marked.active).toBe(false);
     // the word `NotesPanel.vue` prints - and `noteRowClass` draws its strike - off the very flag this handler wrote
@@ -490,11 +596,87 @@ describe('the Delete note dialog', () => {
     expect(h.dialogs.deleteNoteDialogVisible.value).toBe(false);
   });
 
-  /** Why the row is not merely VISIBLE but reachable: the table's selection keeps the row object it was holding, and
-   *  `patchRow` mutates the object the array and the selection share. That is the state
-   *  `../trash/useTrashPanel.ts`'s `handleNoteRestore` guard reads - a soft deleted row picked out of `selected` - so
-   *  deleting a note and bringing it back is two menu clicks, not a reload and a hunt. */
-  it('the marked row stays inside the table selection, which is what the Restore entry reads', async () => {
+  /** THE PIN ITEM 27 OWES, note table. Two requests, both ones the application already makes: `noteRows()` asks the
+   *  selected folder's page through `GET /notes/parent/{key}` and its marked rows through `GET /notes/inactive` - no new
+   *  address, because this application has no `GET /notes/{id}` to invent. The counter is the point: the stand for the
+   *  table raised `n-1` to 1 when the delete marked it, the client's own copy of that row is still sitting in this
+   *  test's hand at 0, and the row the TABLE now holds is the answer's copy at 1. Adopting the number here - the answer
+   *  your ruling rejected - would pass this test too on the number alone, which is why the row is pinned as a different
+   *  OBJECT: only a read can bring one. The folder walks are not asked, and the note half of the tree is left alone. */
+  it('the re-read ran, and the kept row carries the counter THE ANSWER named - not 0, not a patched 0', async () => {
+    const h = makeHarness({ showDeletedNotes: true });
+    const clientCopyBefore = h.notesStore.findRow('n-1')!;
+
+    await h.dialogs.confirmDeleteNote();
+    await h.settle();
+
+    expect(noteServiceMock.getNotesByParent).toHaveBeenCalledWith('root-1', 0, TABLE_PAGE_SIZE);
+    expect(noteServiceMock.listTrashNotes).toHaveBeenCalledWith(0, MAX_PAGE_SIZE);
+    // THE COST, COUNTED: two list reads on a note marking-delete - the page, and the marked-note list read to its end.
+    expect(noteServiceMock.getNotesByParent).toHaveBeenCalledTimes(1);
+    expect(noteServiceMock.listTrashNotes).toHaveBeenCalledTimes(1);
+    expect(nodeServiceMock.listActiveNodes).not.toHaveBeenCalled();
+    expect(nodeServiceMock.listTrashNodes).not.toHaveBeenCalled();
+
+    const kept = h.notesStore.findRow('n-1')!;
+
+    expect(kept).not.toBe(clientCopyBefore);
+    expect(kept.revision).toBe(1);
+    expect(kept.active).toBe(false);
+    // the row the client was holding is untouched at its old number, which is what makes the line above mean a read
+    expect(clientCopyBefore.revision).toBe(0);
+    // a row the delete did not write keeps the counter the answer gave it, and the pager is rebuilt from the same read
+    expect(h.notesStore.findRow('n-2')!.revision).toBe(0);
+    expect(h.notesStore.totalRows).toBe(2);
+    expect(h.notesStore.pageNumber).toBe(0);
+  });
+
+  /** THE TICK-OFF HALF OWES ITS OWN PIN: a delete with the checkbox off asks NOTHING beyond the delete. The row leaves
+   *  the list, the count goes with it, and the next read of it is the one the page already does - so there is nothing
+   *  here to re-read and no request to pay for. */
+  it('with the tick off the delete asks no list read of its own, and nothing is re-read', async () => {
+    const h = makeHarness();
+
+    await h.dialogs.confirmDeleteNote();
+    await h.settle();
+
+    expect(noteServiceMock.deleteNote).toHaveBeenCalledWith('n-1', 0);
+    expect(noteServiceMock.getNotesByParent).not.toHaveBeenCalled();
+    expect(noteServiceMock.listTrashNotes).not.toHaveBeenCalled();
+    expect(nodeServiceMock.listActiveNodes).not.toHaveBeenCalled();
+    expect(nodeServiceMock.listTrashNodes).not.toHaveBeenCalled();
+    expect(h.notesStore.rows.map((row) => row.id)).toEqual(['n-2']);
+  });
+
+  /** THE STATE A FAILED RE-READ LANDS IN, pinned so it cannot become a surprise. The delete SUCCEEDED, so the copy names
+   *  the re-read and not the delete - a `Failed to re-read after deleting a note` in the browse page's dialog, never an
+   *  `Error deleting note` - and what the table keeps is the marking the handler already made, with the number it
+   *  already had. Nothing is invented on top of a read that did not come back. */
+  it('a re-read that fails says so as a re-read, keeps the marking, and invents no counter', async () => {
+    const h = makeHarness({ showDeletedNotes: true });
+
+    noteServiceMock.getNotesByParent.mockRejectedValue(new Error('no answer'));
+
+    await h.dialogs.confirmDeleteNote();
+    await h.settle();
+
+    expect(h.networkErrors).toEqual(['Failed to re-read after deleting a note']);
+    expect(h.notesStore.rows.map((row) => row.id)).toEqual(['n-1', 'n-2']);
+
+    const kept = h.notesStore.findRow('n-1')!;
+
+    expect(kept.active).toBe(false);
+    expect(kept.revision).toBe(0);
+    expect(h.dialogs.deleteNoteDialogVisible.value).toBe(false);
+  });
+
+  /** Why the row is not merely VISIBLE but reachable: the table's selection keeps a row carrying the flag, and the
+   *  re-read moves that selection onto the FRESH row it just got - the same id, the row that carries the counter the
+   *  answer named. That is the state `../trash/useTrashPanel.ts`'s `handleNoteRestore` guard reads, so deleting a note
+   *  and bringing it back stays two menu clicks with no reload and no hunt - your word of 2026-10-27, "only if the user
+   *  click on restore" - and it is now two clicks on a row that names a number the delete did not make old.
+   *  RE-POINTED 2026-10-30: `selected[0]` is the ANSWER's row, not the one `patchRow` marked. */
+  it('the selection follows the re-read row, which is what the Restore entry reads - and it carries the fresh counter', async () => {
     const h = makeHarness({ showDeletedNotes: true });
 
     h.notesStore.selectRow(h.notesStore.findRow('n-1')!);
@@ -504,6 +686,8 @@ describe('the Delete note dialog', () => {
     expect(h.notesStore.selected.map((row) => row.id)).toEqual(['n-1']);
     expect(h.notesStore.selected[0]).toBe(h.notesStore.findRow('n-1'));
     expect(h.notesStore.selected[0]!.active).toBe(false);
+    // the claim `useTrashPanel.ts` reads off this very row (`row.revision`) is the one the delete raised
+    expect(h.notesStore.selected[0]!.revision).toBe(1);
   });
 
   /** THE TICK IS THE ONLY DIFFERENCE: one `DELETE /notes/{id}` whichever way the checkbox sits, two table answers.

@@ -679,7 +679,14 @@ describe('every request P4 moved is proven moved - and src/api/** is now the onl
        the three - so neither negative pattern below moved and the `dialogTextLiteralFiles` below are unchanged.
        Re-taken out-of-band the same way every re-point above did it, `find src -name '*.ts' -o -name '*.vue'` through
        the same two exclusions, on 2026-10-29: 91. */
-    expect(paths).toHaveLength(91);
+    /* RE-POINTED 2026-10-30 (docs/P5-PLAN.md section 2 item 27, your word "b is the maintanable way to do it"): 91 -> 92,
+       one file, `src/features/trash/useReReadAfterMarking.ts`, the re-read a marking delete owes so that the row kept on
+       the screen carries the counter the database wrote instead of the one its own delete made old. IT ISSUES NO REQUEST
+       OF ITS OWN - it asks the two reads `src/features/trash/useTrashPanel.ts` already owns - so it imports no `axios`,
+       no client, no endpoint module and no `/api` literal: neither negative pattern below moved, and
+       `dialogTextLiteralFiles` is unchanged. Re-taken out-of-band the same way every re-point above did it,
+       `find src -name '*.ts' -o -name '*.vue'` through the same two exclusions, on 2026-10-30: 92. */
+    expect(paths).toHaveLength(92);
     expect(paths.length).toBeGreaterThanOrEqual(24);
     // ...both spellings the gate must reach are reached (`?raw` on a `.vue` and on a `.ts`), and every folder the
     // phase wrote into is present, so a folder that MOVES cannot hide from the glob either.

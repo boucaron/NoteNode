@@ -39,15 +39,96 @@ are git-ignored.
 The section numbers keep a gap: the section that held the error-format work is removed now that the work is closed, so
 the sections run 0, 2, 3, 4, 5, 6, 7.
 
-## 0. If a session stopped here - resume point (retyped 2026-10-30 at 00:09, a seventh time, at the stop of the session that
-FINISHED the `P5.7` frontend half, re-ran the FIVE FRONTEND CHECKS from a tree that had two reds in it, RESTARTED the backend
-onto this code, drove nothing itself in the browser, and took the fresh probe pair. **`P5.7` is BUILT, GREEN AND RUNNING at
-both ends and its tree is committed as ONE commit at this close; what it does NOT have is your closing word - only you close a
-piece (section 7) - and it leaves ONE finding open, as item 27 of section 2.** The sixth block, below this one, is history:
-it prints the frontend as not re-pointed, the checks as not re-run, the backend as unrestarted and the tree as uncommitted, and
-all four of those are stale. This block is what to trust.)
+## 0. If a session stopped here - resume point (retyped 2026-10-30 at 07:38, an eighth time, at the stop that BUILT
+item 27 of section 2 - the re-read a marking delete owes, ruled on your word of the same day - re-ran the FIVE FRONTEND
+CHECKS with every exit read directly, re-read the running stack before a line was written, moved no backend file, took no
+restart, and CLOSED `P5.7` on your closing word. **`P5.7` is now CLOSED, and item 27 of section 2 is BUILT.** The block to
+read is the one that starts "RESUME HERE - THE STOP OF 2026-10-30 (MORNING)", just below. The seventh retyping - this
+section's 00:09 block, marked below as kept as history - prints item 27 as unbuilt, the frontend as 768 and 775 tests and
+vite as pid 4820, and all three of those are stale; everything else in it stands.)
 
-**WHERE THIS STOP LEAVES THE WORK, in one line.** The column is in the database (your hand: `note` 12 rows and `notenode` 7
+**RESUME HERE - THE STOP OF 2026-10-30 (MORNING): ITEM 27 OF SECTION 2 IS BUILT, AND `P5.7` IS CLOSED ON YOUR WORD.**
+
+**YOUR FOUR WORDS OF THIS STOP, in your words, in order.** **(1) "Yes do it"** - permission to write the re-read and its
+tests, on the shape I recommended and you accepted: ONE new file the two delete handlers call, rather than moving the two
+list reads out of the trash panel. **(2) "Yes agreed"** - the five frontend checks from `frontend/notenode-app`, each exit
+read directly with no pipe, plus the build hash and the asset list from the folder that holds `dist/`. **(3) "Agreed"** - one commit at the close, this file re-typed inside it, **and it is taken at this close**. **(4) "We can close"** - the closing word of section 6 row 5, the
+thing section 7 keeps for you alone. Row 5 is CLOSED on it, and nothing in that row is owed any more.
+
+**WHAT WAS BUILT, frontend only.** Item 27 of section 2, the way your word ruled it: after a delete that keeps the row on
+screen - the "Show deleted" checkbox on, on either table - the application reads that row's place again from the server,
+so the row on the screen carries the counter the database wrote instead of the counter its own delete made old.
+NEW FILE `src/features/trash/useReReadAfterMarking.ts`, 121 lines, inside the 250-line budget. It issues NO request of its
+own: it asks the two reads `src/features/trash/useTrashPanel.ts` already owns (`folderRecords()`, the two folder walks,
+and `noteRows()`, the selected folder's rows), reaches the tree store and the notes store the way that file already
+reaches its own stores, and handles its own failure with its own sentence - `Failed to re-read after deleting a folder /
+a note` - so a re-read that gets no answer never reads as a failed delete. Both delete handlers call it ONCE, inside
+their checkbox-on branch only: a folder delete re-reads the tree AND the selected folder's rows, the two halves a
+`Restore` already does; a note delete re-reads the rows. **Nothing is adopted, no counter is patched, nothing retries** -
+option (a), adopting the new counter into the kept row, stays rejected on your word. No new address (the four list reads
+are `GET /notenodes/active`, `GET /notenodes/inactive`, `GET /notes/parent/{id}` and `GET /notes/inactive`, all four
+already in use; this application still has no `GET /notes/{id}` or `GET /notenodes/{id}`), no backend file moved, no
+restart, no `./mvnw`, no install, no live reading, no browser driving, and NO fresh shape-and-smoke pair - no answer body
+changed, which is the only thing that pair was ever owed for.
+
+**WHAT IT COSTS, MEASURED IN THE TESTS AND NOT ESTIMATED.** Four list reads per folder marking-delete - the two walks
+that rebuild the tree, and the two that re-read that folder's rows - and two per note marking-delete: its page and the
+whole-application marked-note list that has to be read to its end before one folder's share can be counted. Item 27's own
+cost line counted two and one; it now carries four and two, because the folder half your ruling names re-reads the note
+rows too. The tests count the calls, so the number cannot drift.
+
+**WHAT THE SCREEN DOES DIFFERENTLY NOW - named, not slid in.** (1) A marked note keeps its counter, and the marked row IS
+the row the server described: the tests pin it as a DIFFERENT OBJECT from the one the client held, which is what tells a
+re-read apart from the rejected patch. (2) The marked note moves AFTER the folder's live rows: `src/features/trash/notesWindow.ts`
+pages a folder's live rows first and its marked rows after them, and a re-read hands the table that order - the order a
+`Restore` already obeys. Two existing tests were re-pointed for it rather than deleted, with the reason written where the
+number is: `['n-1', 'n-2']` became `['n-2', 'n-1']`, and in the protected-root test `['root-1', 'root-2']` became
+`['root-2', 'root-1']` for the same reason on the tree side (the live walk, then the marked walk - the order
+`folderRecords()` hands them to `treeStore.loadTree`). (3) The table's selection moves onto the fresh row, so `Restore` is
+still ONE click after a delete - your word of 2026-10-27, "only if the user click on restore", and the test that fixes
+that state, both kept. On the folder side there was nothing to carry: `loadTree` leaves the selection where it was.
+(4) A row in ANOTHER window is still genuinely stale and is still refused - that half is the piece working, untouched.
+
+**THE PINS ITEM 27 OWES, all of them written.** Per table, a checkbox-on test that the re-read ran (the list reads called,
+each exactly once) and that the kept row carries the counter the ANSWER named - `1`, not `0` and not a patched `0` - read
+off the very place a restore's claim is read from (`treeStore.index[key].data.revision` for a folder, the table's row for
+a note); per table, a test that the checkbox-off path asks no list read at all; per table, a test of the state a failed
+re-read lands in; and the three request pins item 27 named are untouched - `('n-1', 0)`, `('child-1', 0)`, `('root-1', 0)`.
+Two tests name the extra halves: the folder re-read asks the selected folder's rows too, and the note re-read asks NO
+folder walk.
+
+**THE READINGS OF THIS STOP, each taken here and none inherited.** The stack re-read FIRST, `scripts/stack.sh status`
+exit 0: postgres **7480** - minio **6648** - keycloak **22696** - backend **6744**, confirmed by name and start time as
+`java.exe` created 30/10/2026 00:00:56 (the `P5.7` classes; no restart was needed by this piece and none was taken) -
+vite **10568**, which SUPERSEDS the 4820 this file printed at the last stop - `127.0.0.1:8080` held by foreign
+**python 20428**, untouched. Then the five checks, each exit read directly: **typecheck 0, lint 0, build 0, format:check
+0, test 0** - **39 files / 782 tests / 0 failed** (775 at the last stop, +7, the new pins; nothing was deleted and no
+existing test number moved except the two row-order re-points named above). Build hash
+**`6c3481bb073b5b49b7a57cfd8ddf3a2abe2fdbde99ab11623602a897c8b34e61`** over the 7 files of `dist/`, and its asset list
+re-checked with `sha256sum -c` from the folder that holds `dist/`: every line `OK`. Backend tests NOT re-run, because no
+backend file moved (205 tests / 0 failures / exit 0 stands from the last stop). No `./mvnw clean`, no install, no
+token, no live reading, no browser driven, no tag, nothing deleted.
+
+**THE FILES OVER THE 250-LINE BUDGET AFTER THIS STOP, measured and not softened.**
+`src/features/note/useNoteNewAndDeleteDialogs.ts` **261 -> 279** (29 over),
+`src/features/node/useNodeRenameAndDeleteDialogs.ts` **249 -> 262** (12 over), `src/features/trash/useTrashPanel.ts`
+**269** unchanged (19 over, accepted on your word "Go do it" at the last stop), and the new file **121**, inside the
+budget. What each delete handler gained is an import, one call built once, one awaited call inside its checkbox-on
+branch, and the comment that says why - the growth is not hidden and it is not excused. The way to shed it is the
+alternative I put to you and you did not pick: move the two list reads out of `useTrashPanel.ts` into a file of their
+own, which brings that file back inside 250 and re-points about fifteen tests that read it as text. Say the word and it
+is a job for a stop of its own.
+
+**WHAT REMAINS AT THIS STOP, in order.** (1) Your look at the screen, which only you can take: a delete with "Show
+deleted" on, then its `Restore` - the refusal your own two windows used to walk into should no longer happen, and the
+row that moves after the live rows is the visible cost of the read. (2) Section 6 row 7 (`P5.11`, attachments belong to
+notes - a new table) waits for your word to OPEN. (3) Item 26 of section 2 (a folder move) is still named and still
+never opened. (4) Nothing else of `P5.7` is owed: the row is CLOSED on your word.
+
+**WHERE THIS STOP LEAVES THE WORK, in one line.** (2026-10-30 00:09, KEPT AS HISTORY from here to the end of this block:
+item 27 is BUILT now, the frontend reads 782 tests not 768, and vite is pid 10568 not 4820. Every measurement in it was
+read at the stop it names and stands as that stop's record.) The column is in the database (your hand: `note` 12 rows and
+`notenode` 7
 rows, every one reading 0, both `NOT NULL DEFAULT 0`). The backend suite reads **205 tests / 0 failures / exit 0** and no
 backend file of this piece changed after that reading. The frontend suite reads **39 files / 768 tests / 0 failed / exit 0** and
 **all five frontend checks exit 0** - the last full frontend reading (755 / 17 failed) and the last typecheck reading (exit 0,
@@ -236,6 +317,23 @@ IN THIS BLOCK: 768 tests -> 775, build hash `30ef15ea…` -> `92347df36c2e3a51f4
   there is NO `GET /notes/{id}` and no `GET /notenodes/{id}` (both controllers read: `/notes/parent/{id}`, `/notes/search`,
   `/notes/inactive`, `/notenodes/active`, `/notenodes/inactive`), so a re-read is a list read the app already makes and not
   a new address.
+
+**THE 2026-10-30 00:1x RESUME POINT, KEPT AS HISTORY - STALE ABOUT THREE THINGS: item 27 of section 2 is BUILT (the
+account at the top of this section is that build), the frontend count is 782 tests not 775, and vite is pid 10568 not
+4820. Everything else in it stands, including the ruling it records.** Your ruling of 2026-10-30 on item 27
+was **"b is the maintanable way to do it"**: option (b), **RE-READ AFTER A DELETE**, option (a) rejected. Item 27 of section 2
+carries the ruling with the exact re-read to build, its cost, the budget warning and the pins it owes. **What is DONE:** the
+whole of `P5.7` - the column applied by your hand, 205 backend tests / 0 failures / exit 0, 39 frontend files / 775 tests / 0
+failed with all five frontend checks exit 0, the build hash and asset list, the backend restarted onto this code (pid 6744,
+30/10 00:00:56, and no restart is owed by anything below), the probe pair saved as `p5.30revision`, the refusal sentence
+reaching six write sites (commit `94aa74f`), and your own live readings in your two Firefox tabs. **What REMAINS, in order:**
+(1) build item 27 the ruled way - frontend only, no new address, no restart, then the five frontend checks re-run with each
+exit read directly, plus a fresh probe pair ONLY if any answer body changes (it should not: no new address, no new key);
+(2) your closing word on section 6 row 5 - your "ok nothing special" is recorded as the end of a working session and is NOT
+read as that word, because section 7 keeps it for you alone; (3) after that, section 6 row 7 (`P5.11`, attachments belong to
+notes - a new table, waits for your word to open), with item 26 (a folder move) still named and never opened. **This file is
+the ONLY change in the tree at this stop and it is UNCOMMITTED - `git status --porcelain` reads 1 path, and the commit of it
+needs your word like everything else.**
 
 **THE SIXTH BLOCK OF 2026-10-29, KEPT AS HISTORY - stale about four things: it prints the frontend test re-points as owed (they
 are done, plus three new tests), the five checks as not re-run (they are, and two of them read RED before they went green), the
@@ -1749,9 +1847,77 @@ needs a word from you gets a number in this section.
       server-side today: the tree is walked by the browser a page of 200 at a time (`MAX_PAGE_SIZE` in
       `src/api/paging.ts`). A database-side cycle check is its own piece of work.
 
-27. **OPENED AND LEFT OPEN BY `P5.7` AT ITS CLOSE ON 2026-10-30 - a delete-then-restore in one session refuses its OWN
-    restore, on both tables.** Named by this session, measured off the code, NOT fixed, and NOT pinned: no source file
-    changed, and no test asserts the stale number, so a fix lands without a re-point.
+27. **RULED ON YOUR WORD OF 2026-10-30 - option (b), RE-READ AFTER A DELETE - AND BUILT ON YOUR WORD OF THE SAME DAY
+    ("Yes do it"), COMMITTED WITH IT. The job is closed; the only thing left on it is your own look at the screen, which
+    only you can take.** Your words were "b is the maintanable way to do it".
+    Option (a) - adopt the new counter into the row the delete keeps - is REJECTED on that word; the two delete sites stay
+    as they are and the fix is a re-read, the way `restoreFolderAndReload` / `restoreNoteAndReload` already work after a
+    restore.
+
+    * **WHAT WAS BUILT, the same day, in one new file.** `src/features/trash/useReReadAfterMarking.ts`, 121 lines, inside
+      the 250-line budget: `reReadAfterFolderMarking()` and `reReadAfterNoteMarking()`. It issues no request of its own -
+      it destructures `folderRecords` and `noteRows` out of `./useTrashPanel.ts`, the same two reads
+      `../browse/useBrowseTreeWiring.ts` already asks, so there is no second copy of either and nothing to drift - and it
+      reaches `useTreeStore()` / `useNotesStore()` from inside, the reach that file and `../ui/useMenu.ts` already use.
+      It catches its own failure and names it as a re-read (`Failed to re-read after deleting a folder` / `… a note`),
+      never as a failed delete. A folder delete with its checkbox on re-reads BOTH halves the ruling names - the tree from
+      both walks, then the selected folder's rows - the same two halves `restoreFolderAndReload` does; a note delete
+      re-reads the rows. Each handler gained one import, one call built once, one awaited call inside its checkbox-on
+      branch. `../browse/useBrowseRowWiring.ts` and `../browse/useBrowseTreeWiring.ts` are untouched, and no dependency
+      list of either delete handler changed - which is why the tests that fix those lists stayed green. Section 0's
+      resume point of 2026-10-30 carries the readings, the build hash and the file sizes.
+
+    * **What to build, in the words this file can be trusted on.** After a marking delete that KEEPS the row (the
+      show-deleted tick on, on either table), re-read what that row belongs to, through the reads the app already makes -
+      for a note: `noteRows(selectedKey, page)` then `notesStore.applyLoadedNotes(...toStoreArgs(...))`; for a folder:
+      `treeStore.loadTree(await folderRecords())` and the selected folder's note rows - the two halves of
+      `restoreFolderAndReload` in `src/features/trash/useTrashPanel.ts`, which is the pattern this ruling copies. The point
+      of the re-read is that the row on screen then carries the counter the DATABASE wrote, so the next `Restore` names a
+      number that is not stale and the self-refusal stops happening.
+    * **What it costs, measured, named before the fact - AND MEASURED AFTER IT, WHICH MOVED THE NUMBER.** The estimate
+      written here before the build said "two extra requests per marking delete on the folder half (the active walk and the
+      inactive walk, both paged at 200 for the tree), one per marking delete on the note half plus its page". The built
+      shape answers FOUR on a folder marking-delete - the two walks, plus `GET /notes/parent/{key}` for the selected
+      folder's page, plus the whole-application `GET /notes/inactive` read to its end - and TWO on a note marking-delete:
+      that page and that same marked-note list. The second half is what the extra pair pays for, and the ruling names it,
+      so the built shape is the ruled one and the number here is the measured one. Both are counted in the tests, so
+      neither can drift. No new address - `GET /notes/parent/{id}`, `GET /notes/inactive`, `GET /notenodes/active`,
+      `GET /notenodes/inactive` already exist, and there is no `GET /notes/{id}` or `GET /notenodes/{id}` to invent. No
+      backend change, so no restart and no re-run of `./mvnw -o test`: none was needed and none was taken.
+
+    * **The budget it had to land in or beside, measured after the build (decision D20 / D23: a full file is answered by a
+      smaller file, never by an excuse).** Where it had to fit, as this item was written: `useNoteNewAndDeleteDialogs.ts`
+      261, `useNoteRenameAndMoveDialogs.ts` 267, `useTrashPanel.ts` 269 - all three already over 250. Where it landed:
+      the re-read into ONE new file of its own, `useReReadAfterMarking.ts` at **121 lines, inside the budget**, and
+      **12 lines at each delete site** (an import, one call built once, one awaited call inside the checkbox-on branch,
+      and the comment that says why). That made `useNoteNewAndDeleteDialogs.ts` **279** (29 over) and
+      `useNodeRenameAndDeleteDialogs.ts` **262** (12 over); `useTrashPanel.ts` stayed **269** and `useNoteRenameAndMoveDialogs.ts`
+      is untouched at 267 - this job never reached the rename or the move. The growth is named, not excused. Shedding it is
+      a separate job, and yours to ask for: move `folderRecords()` and `noteRows()` out of `useTrashPanel.ts` into a file
+      of their own, which brings that file back inside 250 and re-points about fifteen tests that read it as text. You
+      were offered that choice at this stop and picked the thin file; the offer stands.
+    * **What stays true either way.** The row in the other tab is still genuinely stale and MUST still be refused - that is
+      the piece working. Only the self-inflicted staleness (one session, its own delete) is what the re-read removes. The
+      tick-OFF deletes are untouched: the row leaves the model and the next read comes from the server anyway.
+    * **The pins this job owed, and all of them written with it.** A delete-with-the-tick-on test per table showing that
+      the re-read ran (the feed mock called, each read exactly once) and that the kept row now carries the counter the
+      answer named, not 0 - pinned as a DIFFERENT OBJECT from the row the client held, because the rejected option (a)
+      would pass a number-only test and cannot pass that one; a test that the tick-OFF path still issues no extra request;
+      a test per table of the state a failed re-read lands in (its own sentence, the marking kept, no counter invented);
+      a test that the folder re-read asks the selected folder's rows too, and one that the note re-read asks no folder walk
+      at all; and the existing pins that the request itself is unchanged (`('n-1', 0)`, `('child-1', 0)`, `('root-1', 0)`),
+      which did not move. **THE TWO TESTS THAT MOVED, and why they moved honestly:** the note table's row order after a
+      tick-on delete (`['n-1', 'n-2']` -> `['n-2', 'n-1']`) and the root order in the protected-root test
+      (`['root-1', 'root-2']` -> `['root-2', 'root-1']`). A re-read hands a model what the walks answer, in the order the
+      application's own paging rules lay them out - live rows first, marked rows after, in both tables - so a row the
+      delete marked takes its place after the live ones instead of the place it had. Both re-points say the reason where
+      the number is.
+    * **What this file keeps from the measurement round.** The facts under this item were read off the code and stand
+      untouched: `NoteRepository.markNoteInactive` / `NoteNodeRepository.markNodeInactive` set `revision = :next` (a delete
+      raises the counter), `markNodeActive` does the same on a restore, `useTrashPanel.ts` reads a restore's claim off
+      `row.revision` and `treeStore.index[key]?.data?.revision ?? 0`, and no test pinned the stale number - deliberately,
+      on the rule that a pin on a defect is a defect with a guard on it. That is what the build replaced: the two tick-on
+      delete tests now pin the FRESH number, on a row a read brought back rather than a number a patch invented.
 
     * **The fact it rests on.** A delete is a WRITE on the row. `NoteRepository.markNoteInactive` and
       `NoteNodeRepository.markNodeInactive` both read `UPDATE … SET active = FALSE, revision = :next WHERE … AND
@@ -1765,21 +1931,27 @@ needs a word from you gets a number in this section.
       folder). The user's own `Restore` therefore names the counter from BEFORE their own delete, and `markActive` refuses it:
       a 409 in the one shared error format, on a race nobody else caused. With the tick OFF nothing breaks - the row leaves
       the model, and the next read of it comes from the server.
-    * **WHAT CHANGED FOR IT ON 2026-10-30 (the message addendum of section 0):** this refusal now reaches the screen in the
-      server's own sentence - the folder delete site reads `refusalSentence(error) ||` before its shipped copy - so the user
-      SEES "This folder has been changed by someone else since it was last seen: the delete was refused" instead of "Error
-      deleting node". Legible, not fixed: the claim is still the stale one, and the ruling asked above is still unasked.
+    * **WHAT CHANGED FOR IT ON 2026-10-30 (the message addendum of section 0), and what closed it the same day:** this
+      refusal now reaches the screen in the server's own sentence - the folder delete site reads `refusalSentence(error)`
+      before its shipped copy - so the user SEES "This folder has been changed by someone else since it was last seen:
+      the delete was refused" instead of "Error deleting node". That made it legible. The code that makes it stop
+      happening is `src/features/trash/useReReadAfterMarking.ts`, built on your word "Yes do it" of 2026-10-30: option
+      (b), re-read after a marking delete.
     * **What is safe and what is not, stated plainly.** Every claim this piece writes is safe by construction - a wrong claim
       can only ever REFUSE on this design, never overwrite - so this is not a data-loss defect. It is a refusal the user
       walks into themselves, on the app's own happy path (delete a folder with the tick on, click `Restore`).
-    * **The two ways to pay it back, asked not chosen.** (a) ADOPT at the two delete sites, the way the save, rename and move
-      already do - `carriedRevision(answered, claimed)` written into the kept row (`node.data.revision`, the notes-store row),
-      two lines and two call sites. (b) RE-READ after a marking delete, which is what `useTrashPanel.ts` already does after a
-      RESTORE (`treeStore.loadTree(await folderRecords())` and the notes re-read): the re-read carries every counter from the
-      server, at the cost of two requests per delete.
-    * **Why no test was written on the stale number.** `useNodeRenameAndDeleteDialogs.test.ts` and
-      `useNoteNewAndDeleteDialogs.test.ts` each carry a comment at their tick-on delete test naming this item and saying the
-      number is deliberately NOT pinned. A pin on a defect is a defect with a guard on it.
+    * **The two ways to pay it back, asked - and (b) chosen, on your word of 2026-10-30.** (a) ADOPT at the two delete
+      sites, the way the save, rename and move already do - `carriedRevision(answered, claimed)` written into the kept row
+      (`node.data.revision`, the notes-store row), two lines and two call sites. REJECTED on your word. (b) RE-READ after a
+      marking delete, which is what `useTrashPanel.ts` already does after a RESTORE
+      (`treeStore.loadTree(await folderRecords())` and the notes re-read): the re-read carries every counter from the
+      server. Its measured price is four list reads on a folder marking-delete and two on a note one - not the two this
+      file estimated - and it is what was built.
+    * **Why no test was written on the stale number, and what replaced it.** `useNodeRenameAndDeleteDialogs.test.ts` and
+      `useNoteNewAndDeleteDialogs.test.ts` each carried a comment at their tick-on delete test naming this item and saying
+      the number is deliberately NOT pinned. A pin on a defect is a defect with a guard on it. Those two comments now say
+      what closed the defect instead, and the tests beside them pin the fresh number - a row that carries the counter the
+      ANSWER named, which is the opposite of a pin on a stale one.
 
 ## 21. The recycle bin's browser half: what it needed before a line of it was written, and what was built
 
@@ -3088,7 +3260,19 @@ one was added out of order, on your own instruction).
 | 3 | **Paging** (`P5.10`) | long lists come back a page at a time instead of all at once | **BUILT AT BOTH ENDS AND COMMITTED at `8bd382b` on 2026-10-29**: nine backend addresses take a page number and a size (`web/Paging.java` refuses a caller's sort and caps a page at 200), the browser half reads the eleven keys a page answers, the tree walks pages of 200 to their end, the notes table / the History dialog / the folder-history pane / the attachment list are paged by the server at 50, the search dropdown asks one page of 20. 162 backend tests and 754 frontend tests, all five frontend checks exit 0, its shape pair saved with it. The four shapes it stands on were the assistant's recommendations and became the built shape on your word of 2026-10-29 ("Ok all"), as did the seven files this piece left over the 250-line budget (measured, neither shed nor split). Your browser reading is DONE ("Check Done") and **the row is CLOSED on your word of 2026-10-29 ("Paging work
 finished") - no restart was needed for it and none was asked for** |
 | 4 | **Real verbs** (`P5.6`) | updating uses PATCH instead of a create that overwrites, and the "all notes sorted" call is dropped | **OPENED, BUILT, RULED, COMMITTED, RESTARTED, DRIVEN IN THE BROWSER AND CLOSED ON YOUR WORD OF 2026-10-29 ("ok done")** - item 24 carries the four answers (`POST /notes` creates only and a new `PATCH` edits, `GET /notes/sorted` dropped with its three harness lines, the folder move out of this row and held as item 26, the attachment restore spelled "ok patch") and the two rulings it assumed ("it should be on the tree root", "refuse"). One commit carries it with its fresh probe pair. **Live on the restarted backend (pid 23736, 16:36): the create's 409, the edit's 404 and 400, the attachment's 405 and the dropped address's 405 are read as refusals; and driven in the browser at 16:52-16:58 the successful halves were read too - `POST /api/notes` 200 with `"id": null` and `PATCH /api/notes/{id}` 200 on a scratch note, which is what ruling (a)'s live reading cost (the scratch note and its four history rows, left on your word "leave it").** Ruling (b) stays tests-only: no path in this app opens a note with no identifier. 173 backend tests and 755 frontend tests, all five frontend checks exit 0. **CLOSED on your word** |
-| 5 | **No silent overwrites** (`P5.7`) | two windows editing the same note: the second save is refused instead of winning | **OPENED on your words of 2026-10-29, BUILT AT BOTH ENDS, GREEN AT BOTH ENDS, COMMITTED AS ONE COMMIT AT THE CLOSE OF 2026-10-29/30, RESTARTED ONTO THIS CODE AND DRIVEN IN THE BROWSER BY YOU - and the closing word is STILL OWED, because only you close a row (section 7). Your words, in order: the column APPLIED BY YOUR HAND (`note` 12 rows and `notenode` 7 rows, every one reading 0, both `NOT NULL DEFAULT 0`); "changed" KEPT in the 409 sentence; "commit" GRANTED as one commit at the close, and taken, with this file re-typed inside it; the restart GRANTED ("Restart fully backend"), held until the frontend half was proven, then TAKEN at 00:00 on your word "Restart"; "Go do it" for the frontend re-points, and with it `useTrashPanel.ts` accepted at 269 lines - 19 over the 250 budget, and NOT covered by your permission 2_8, which named `useMarkdownEditor.ts` alone; "Ok it works" for the refusal seen in your own two Firefox tabs; "Do the check and other stuff". READINGS: backend **205 tests / 0 failures / exit 0**, unchanged since it was taken because no backend file moved after it; frontend **39 files / 768 tests / 0 failed / exit 0** with **all five checks exit 0** (typecheck, lint, build, format:check, test) - and the two readings the previous block carried are both superseded, because the tree it left contained a file that had never been type-checked, linted, formatted or run: `src/api/revisionAdoption.test.ts` (written 23:42:30, after the 23:39 typecheck reading) read **typecheck exit 2** on 14 parse errors and **lint exit 1** on the same apostrophe, and `useMarkdownEditor.test.ts` read **format:check exit 1**. Build hash `30ef15ea1ba8f61e5e09633fac5fe39af08168b43812174ba97eafb468c5a0c1` over the 7 files of `dist/`, its asset list re-checked with every line `OK`. Backend restarted: pid 23736 (16:36:22, the pre-`P5.7` classes) stopped, **pid 6744 `java.exe` created 30/10/2026 00:00:56** answering 8085, and a boot that comes up at all under `spring.jpa.hibernate.ddl-auto: validate` is the proof the column is where the mapping expects it. Your first two-tab walk answered NOTHING, for a measured reason: the process then running booted at 16:36:22, before `RevisionGuard.java` (18:00:33) and before `target/classes` (18:11:56), and a JVM does not pick up classes rewritten after it started. The fresh pair is saved as `p5.30revision`: the smoke half differs from its previous pair on **the header line alone**, the shapes half on 5 blocks - four of them the counter joining every note and folder body with no address added, one of them DATA (`/notesHistory/{id}` 1277 -> 3750 bytes, key set UNCHANGED, exactly ruling 2_7). **STILL OWED ON THIS ROW:** your closing word; a ruling on **item 27 of section 2**, left open by this piece - a delete-then-restore in one session answers 409 to the user's OWN restore, on both tables; and the codes and sentences of your two live readings, which are yours and are not invented here. **ADDED AT 00:17 ON YOUR WORD "Fix it" AND VERIFIED BY YOU AT 00:2x ("ok working"):** the refusal's SENTENCE now reaches the screen at **six write sites** (4 source files; each failure half now asks `refusalSentence(error)` BEFORE its shipped copy, so every fallback pin is untouched) with **7 tests more - 39 files / 775 tests / 0 failed, all five frontend checks exit 0**, build hash `92347df36c2e3a51f465086b1c2f21f546a63c44755699a911446a963559e91c`, no backend file moved and no further restart. Your word of this close, "ok nothing special", is recorded as the end of the working session; it is NOT read here as the closing word of this row - section 7 keeps that for you alone, so the closing word and the ruling on item 27 are the only two things this row still owes.** |
+| 5 | **No silent overwrites** (`P5.7`) | two windows editing the same note: the second save is refused instead of winning | **OPENED on your words of 2026-10-29, BUILT AT BOTH ENDS, GREEN AT BOTH ENDS, COMMITTED AS ONE COMMIT AT THE CLOSE OF 2026-10-29/30, RESTARTED ONTO THIS CODE AND DRIVEN IN THE BROWSER BY YOU - and the closing word was STILL OWED at that point, because only you close a row (section 7). **IT IS GIVEN: your word of 2026-10-30, "We can close", is that closing word, and `P5.7` IS CLOSED.** Your words, in order: the column APPLIED BY YOUR HAND (`note` 12 rows and `notenode` 7 rows, every one reading 0, both `NOT NULL DEFAULT 0`); "changed" KEPT in the 409 sentence; "commit" GRANTED as one commit at the close, and taken, with this file re-typed inside it; the restart GRANTED ("Restart fully backend"), held until the frontend half was proven, then TAKEN at 00:00 on your word "Restart"; "Go do it" for the frontend re-points, and with it `useTrashPanel.ts` accepted at 269 lines - 19 over the 250 budget, and NOT covered by your permission 2_8, which named `useMarkdownEditor.ts` alone; "Ok it works" for the refusal seen in your own two Firefox tabs; "Do the check and other stuff". READINGS: backend **205 tests / 0 failures / exit 0**, unchanged since it was taken because no backend file moved after it; frontend **39 files / 768 tests / 0 failed / exit 0** with **all five checks exit 0** (typecheck, lint, build, format:check, test) - and the two readings the previous block carried are both superseded, because the tree it left contained a file that had never been type-checked, linted, formatted or run: `src/api/revisionAdoption.test.ts` (written 23:42:30, after the 23:39 typecheck reading) read **typecheck exit 2** on 14 parse errors and **lint exit 1** on the same apostrophe, and `useMarkdownEditor.test.ts` read **format:check exit 1**. Build hash `30ef15ea1ba8f61e5e09633fac5fe39af08168b43812174ba97eafb468c5a0c1` over the 7 files of `dist/`, its asset list re-checked with every line `OK`. Backend restarted: pid 23736 (16:36:22, the pre-`P5.7` classes) stopped, **pid 6744 `java.exe` created 30/10/2026 00:00:56** answering 8085, and a boot that comes up at all under `spring.jpa.hibernate.ddl-auto: validate` is the proof the column is where the mapping expects it. Your first two-tab walk answered NOTHING, for a measured reason: the process then running booted at 16:36:22, before `RevisionGuard.java` (18:00:33) and before `target/classes` (18:11:56), and a JVM does not pick up classes rewritten after it started. The fresh pair is saved as `p5.30revision`: the smoke half differs from its previous pair on **the header line alone**, the shapes half on 5 blocks - four of them the counter joining every note and folder body with no address added, one of them DATA (`/notesHistory/{id}` 1277 -> 3750 bytes, key set UNCHANGED, exactly ruling 2_7). **OWED ON THIS ROW AT THAT POINT** (both of the first two were settled on your word of 2026-10-30, and the row CLOSED with them): your closing word; a ruling on **item 27 of section 2**, left open by this piece - a delete-then-restore in one session answers 409 to the user's OWN restore, on both tables; and the codes and sentences of your two live readings, which are yours and are not invented here. **ADDED AT 00:17 ON YOUR WORD "Fix it" AND VERIFIED BY YOU AT 00:2x ("ok working"):** the refusal's SENTENCE now reaches the screen at **six write sites** (4 source files; each failure half now asks `refusalSentence(error)` BEFORE its shipped copy, so every fallback pin is untouched) with **7 tests more - 39 files / 775 tests / 0 failed, all five frontend checks exit 0**, build hash `92347df36c2e3a51f465086b1c2f21f546a63c44755699a911446a963559e91c`, no backend file moved and no further restart. Your word of this close, "ok nothing special", is recorded as the end of the working session; it is NOT read here as the closing word of this row - section 7 keeps that for you alone, so the closing word (yours alone, section 7) and the building of **item 27 of section 2 - RULED on your word of 2026-10-30 as
+option (b), re-read after a marking delete, option (a) rejected) **ARE THE ONLY TWO THINGS THIS ROW OWED, AND BOTH ARE DONE.**
+The ruling was given 2026-10-30 ("b is the maintanable way to do it") and the building on your word "Yes do it" of the
+same day: `src/features/trash/useReReadAfterMarking.ts`, 121 lines and inside the 250-line budget, called once by each of
+the two delete handlers inside its "Show deleted" branch, asking only the reads `src/features/trash/useTrashPanel.ts`
+already owns - no new address, no backend file moved, no restart, no fresh snapshot pair, nothing adopted and no counter
+patched. **7 tests more: 39 files / 782 tests / 0 failed / exit 0, all five frontend checks exit 0** (typecheck, lint,
+build, format:check, test, each exit read directly), build hash
+`6c3481bb073b5b49b7a57cfd8ddf3a2abe2fdbde99ab11623602a897c8b34e61` over the 7 files of `dist/` with every asset line
+reading `OK`. A delete-then-`Restore` in ONE window no longer refuses its own write; a row in ANOTHER window is still
+stale and is still refused, which is the piece working as ruled. **AND THE CLOSING WORD IS GIVEN - your word of
+2026-10-30, "We can close". `P5.7` IS CLOSED and nothing in this row is owed any more.** The codes and sentences of your
+two live readings stay yours, and are not invented here.** |
 | 6 | **Recycle bin** (`P5.3`) | deleting marks something inactive, with deleted things shown and a restore | committed at both ends on your word of 2026-10-26 (`142c9b3`): `GET /notes/inactive` and `GET /notenodes/inactive`, `PATCH /notes/{id}/restore` and `PATCH /notenodes/{id}/restore`, `src/features/trash/` with four files and their test, two `Trash` menu entries, a Restore button per row, the refusal shown inside the dialog - green on all five checks, running on 8085, proven live. **And reshaped by your word of the same day, and that reshape is now COMMITTED at `4129d3f`: no trash dialog at all, a checkbox in the node panel and in the note panel to show deleted things, one `Restore` button in each panel and a menu entry. The correctness round of 2026-10-27 (item 23) closed six more asks on both sides of it: the trash query answers marked rows only, a marked note opens read-only, the two 409 sentences were re-worded, a restore of an already-active row answers 204 with no body, the history-row flag fix was applied, and 36 history rows were purged.** Item 21 names the committed shape, item 22 the reshape as measured on 2026-10-26/27, item 23 the round. The purge question is ruled on 2026-10-25: only soft delete, nothing physically removed for now - and the purge that ran on 2026-10-27 was a purge of **history rows**, never of a subject row |
 | 7 | **Attachments belong to notes** (`P5.11`) | a table recording which attachment belongs to which note | a new table |
 | 8 | **Restore an old version** (`P5.4`) | bring back a saved version of a note, and record who changed it | a new table, two new columns, a restart |

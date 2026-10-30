@@ -7,6 +7,7 @@ import { useNotesStore } from '../../stores/notesStore';
 import { useTrashStore } from '../../stores/trashStore';
 import { useTreeStore } from '../../stores/treeStore';
 import { noteActionIsBlocked } from '../trash/deletedSelection';
+import { useReReadAfterMarking } from '../trash/useReReadAfterMarking';
 import type { NoteEditorPort } from './noteEditorPort';
 
 /**
@@ -76,6 +77,15 @@ export function useNoteNewAndDeleteDialogs(deps: NoteNewAndDeleteDeps) {
      as a dep - `../trash/useTrashPanel.ts` reaches `useTrashStore()` and `useTreeStore()` from inside a composable the
      same way, and `useNoteDialogs.test.ts` pins that this half's deps are exactly the four names below. */
   const trash = useTrashStore();
+
+  /* THE RE-READ A MARKING DELETE OWES (docs/P5-PLAN.md section 2 item 27, your word "b is the maintanable way to do it").
+     The row this handler keeps in the table is a row the delete RAISED the counter of - `NoteRepository.markNoteInactive`
+     reads `SET active = FALSE, revision = :next` - and `../trash/useTrashPanel.ts` reads a restore's claim off that very
+     row (`row.revision`), so a delete-then-restore in one window named the number from BEFORE its own delete and took a
+     409 from its own write. Rejected on your word was adopting a counter here; what ships is the read: ask the selected
+     folder's rows again, through the read `../trash/useTrashPanel.ts` already owns. One call, no new dep, nothing
+     adopted - and the table's selection follows the fresh row onto the `Restore` entry reads. */
+  const reRead = useReReadAfterMarking({ showNetworkError });
 
   const newNoteDialogVisible = ref(false);
   const newNoteInput = ref('');
@@ -226,6 +236,14 @@ export function useNoteNewAndDeleteDialogs(deps: NoteNewAndDeleteDeps) {
 
       if (!kept) {
         console.warn('Note not found in local list');
+      }
+
+      /* Only the ticked half re-reads, and it re-reads AFTER the patch, so the patch is what the screen keeps if the
+         read fails and the read is what replaces it with what the server says - including the counter the delete just
+         raised, which is the whole point of the item. A tick-off delete needs no read of its own: the row left the
+         list and the next read of it comes from the server anyway. */
+      if (trash.showDeletedNotes) {
+        await reRead.reReadAfterNoteMarking();
       }
 
       // reset editor state

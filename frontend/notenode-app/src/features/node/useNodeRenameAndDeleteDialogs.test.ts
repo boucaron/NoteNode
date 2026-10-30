@@ -5,6 +5,9 @@ import { useNodeRenameAndDeleteDialogs } from './useNodeRenameAndDeleteDialogs';
 import { useTrashStore } from '../../stores/trashStore';
 import { useTreeStore } from '../../stores/treeStore';
 import { folderStateLabel } from '../trash/trashLabels';
+import { MAX_PAGE_SIZE, TABLE_PAGE_SIZE } from '../../api/paging';
+import { UNSORTED, type Page } from '../../models/Page';
+import type { Note } from '../../models/Note';
 import type { NoteNode } from '../../models/NoteNode';
 
 /*
@@ -45,17 +48,68 @@ import type { NoteNode } from '../../models/NoteNode';
  * sides: the shipped splice with the tick off, the marking with it on, and the fact that the REQUEST is identical on
  * both sides. No existing pin moved: every `makeHarness()` call that does not name `showDeletedFolders` writes that
  * tick off through the store's own action, and `beforeEach` installs a fresh pinia for every test.
+ *
+ * **2026-10-30, WHAT THE TICKED SIDE NOW PINS: the re-read docs/P5-PLAN.md section 2 item 27 rules.** A folder delete is
+ * a write on the row (`NoteNodeRepository.markNodeInactive` reads `SET active = FALSE, revision = :next`), and the tick
+ * kept that folder in the tree carrying the counter it had BEFORE the delete - the counter `../trash/useTrashPanel.ts`
+ * then read off `treeStore.index[key].data.revision` for the user's own `Restore`, so the app refused its own write with
+ * a 409. What ships is the ruled fix, option (b): `../trash/useReReadAfterMarking.ts` asks both folder walks and the
+ * selected folder's note rows again, the two halves a `Restore` already does. The stubs below are therefore a stand for
+ * the FOLDER TABLE, not four flat answers: a delete marks a row and raises its counter there, every walk answers a COPY
+ * of what it holds now, and the marked walk answers the marked rows - which is how the tree ends up holding a folder the
+ * server itself calls deleted, at the number the server wrote.
  */
 
+/* One page, the shape every list answer carries (`../../models/Page.ts`), spelled the way
+   `../trash/useTrashPanel.test.ts` spells it: `last: true` and `totalPages: 1`, because every fixture list here fits in
+   one page and the page loop has to stop after the first call for the request counts below to mean anything. */
+function singlePage<T>(rows: T[], pageNumber = 0, pageSize = TABLE_PAGE_SIZE): Page<T> {
+  const size = rows.length > pageSize ? pageSize : Math.max(pageSize, rows.length);
+
+  return {
+    content: rows,
+    empty: rows.length === 0,
+    first: pageNumber === 0,
+    last: true,
+    number: pageNumber,
+    numberOfElements: rows.length,
+    pageable: {
+      offset: pageNumber * size,
+      pageNumber,
+      pageSize: size,
+      paged: true,
+      unpaged: false,
+      sort: UNSORTED,
+    },
+    size,
+    sort: UNSORTED,
+    totalElements: rows.length,
+    totalPages: 1,
+  };
+}
+
 /* ------------------------------------------------------------------ *
- * The request, stubbed (never axios — gotcha G36).
+ * The requests, stubbed (never axios - see the header).
  * ------------------------------------------------------------------ */
 
 const nodeServiceMock = vi.hoisted(() => ({
   renameNode: vi.fn(),
   deleteNode: vi.fn(),
+  // The two folder walks the re-read asks (item 27). `folderRecords()` in `../trash/useTrashPanel.ts` is their reader.
+  listActiveNodes: vi.fn(),
+  listTrashNodes: vi.fn(),
 }));
+
+const noteServiceMock = vi.hoisted(() => ({
+  getNotesByParent: vi.fn(),
+  listTrashNotes: vi.fn(),
+}));
+
 vi.mock('../../api/endpoints/nodeService', () => ({ NodeService: nodeServiceMock }));
+/* The re-read reaches the tree through `../trash/useTrashPanel.ts`, which imports BOTH endpoint modules, so the notes
+   reads are faked here too - otherwise a live one enters a test outside `src/api` (gotcha G36). They are the second
+   half of what a folder re-read asks, and one test below pins that they are asked. */
+vi.mock('../../api/endpoints/noteService', () => ({ NoteService: noteServiceMock }));
 
 /* ------------------------------------------------------------------ *
  * Fixtures + harness.
@@ -67,6 +121,18 @@ const nodeRecords = (): NoteNode[] => [
 ];
 
 let alertsRecorded: string[] = [];
+
+/* The stands for what the SERVER holds, item 27: the folders and the notes, as separate objects from the ones the
+   stores hold. `makeHarness` writes both from the very fixtures a test puts on screen, and the five list stubs answer a
+   COPY of them - so a counter a delete raises on a row can only reach the client through a read, never a patch. */
+let serverFolders: NoteNode[] = [];
+let serverNotes: Note[] = [];
+
+/** The folder stand narrowed to one walk, the way the backend's own two addresses narrow it: `GET /notenodes/active`
+ *  answers the live folders and `GET /notenodes/inactive` answers the marked ones, newest first, and neither names what
+ *  a marked folder hides. */
+const foldersInWalk = (marked: boolean): NoteNode[] =>
+  serverFolders.filter((row) => row.active === !marked).map((row) => ({ ...row }));
 
 interface Harness {
   dialogs: ReturnType<typeof useNodeRenameAndDeleteDialogs>;
@@ -85,7 +151,12 @@ const makeHarness = (
   const treeStore = useTreeStore();
   const trash = useTrashStore();
 
-  treeStore.loadTree(options.records ?? nodeRecords());
+  const records = options.records ?? nodeRecords();
+
+  serverFolders = records.map((row) => ({ ...row }));
+  serverNotes = [];
+
+  treeStore.loadTree(records);
   treeStore.selectNodeKey(options.selectNode === undefined ? 'root-1' : options.selectNode);
 
   // The tick is raised through the store that owns it (`TreePanel.vue`'s own write path), never by writing a flag on
@@ -120,9 +191,48 @@ beforeEach(() => {
 
   nodeServiceMock.renameNode.mockReset();
   nodeServiceMock.deleteNode.mockReset();
+  nodeServiceMock.listActiveNodes.mockReset();
+  nodeServiceMock.listTrashNodes.mockReset();
+  noteServiceMock.getNotesByParent.mockReset();
+  noteServiceMock.listTrashNotes.mockReset();
 
   nodeServiceMock.renameNode.mockImplementation(async () => ({ ok: true }));
-  nodeServiceMock.deleteNode.mockImplementation(async () => ({ ok: true }));
+  /* The folder stand, item 27. A delete is a WRITE on the row it marks - `NoteNodeRepository.markNodeInactive` reads
+     `SET active = FALSE, revision = :next` - so the stand marks the folder AND raises its counter, and the two walks then
+     answer a copy of what it holds: the marked folder leaves the active walk and joins the marked walk, which is exactly
+     what `folderRecords()` concatenates when the tree tick is on. */
+  nodeServiceMock.deleteNode.mockImplementation(async (id: string) => {
+    const row = serverFolders.find((candidate) => candidate.id === id);
+
+    if (row) {
+      row.active = false;
+      row.revision += 1;
+    }
+
+    return { ok: true };
+  });
+  nodeServiceMock.listActiveNodes.mockImplementation(async (page = 0, size = MAX_PAGE_SIZE) =>
+    singlePage(foldersInWalk(false), page, size),
+  );
+  nodeServiceMock.listTrashNodes.mockImplementation(async (page = 0, size = MAX_PAGE_SIZE) =>
+    singlePage(foldersInWalk(true), page, size),
+  );
+  /* The notes half of a folder re-read. The stand starts empty - this file is about the tree - and one test below fills
+     it to pin that a folder re-read really does ask the selected folder's rows too. */
+  noteServiceMock.getNotesByParent.mockImplementation(async (parentId: string, page = 0, size = TABLE_PAGE_SIZE) =>
+    singlePage(
+      serverNotes.filter((row) => row.parentNotenodeId === parentId && row.active).map((row) => ({ ...row })),
+      page,
+      size,
+    ),
+  );
+  noteServiceMock.listTrashNotes.mockImplementation(async (page = 0, size = MAX_PAGE_SIZE) =>
+    singlePage(
+      serverNotes.filter((row) => !row.active).map((row) => ({ ...row })),
+      page,
+      size,
+    ),
+  );
 });
 
 afterEach(() => {
@@ -422,13 +532,14 @@ describe('the Delete node dialog', () => {
     expect(nodeServiceMock.deleteNode).toHaveBeenCalledWith('child-1', 0);
 
     const marked = h.treeStore.index['child-1']!;
-    /* NAMED, NOT PINNED, and NOT fixed here (docs/P5-PLAN.md section 2, the question this piece leaves open): a folder
-       delete IS a write - `NoteNodeRepository.markNodeInactive` sets `revision = :next` - and this handler adopts
-       nothing, because the row it keeps is marked, not written. `useTrashPanel.ts` reads a restore's claim off this
-       very row (`treeStore.index[key]?.data?.revision`), so the delete-then-restore pair in one session claims the
-       number from BEFORE the delete and the backend answers 409. The tick-OFF deletes above are safe (the row leaves
-       the model); this is the one that stays. No pin is written on the stale number, so the fix can land without a
-       re-point: the fix is an adoption here or a re-read after the marking. */
+    /* THE STALE NUMBER IS NO LONGER WHAT THIS ROW CARRIES, and the pin is in the next `it`. What used to sit here is the
+       account item 27 of docs/P5-PLAN.md section 2 was written to close: a folder delete IS a write -
+       `NoteNodeRepository.markNodeInactive` sets `revision = :next` - and this handler adopted nothing, so the folder the
+       tick kept in the tree carried the number from BEFORE its own delete, `useTrashPanel.ts` read the next `Restore`'s
+       claim off `treeStore.index[key]?.data?.revision`, and the backend answered 409 to the user's own write. No test was
+       written on the stale number, on the rule that a test on a defect is a defect with a guard on it. Your word of
+       2026-10-30 ruled the fix - option (b), read it again - and `../trash/useReReadAfterMarking.ts` is that read. The
+       marking this handler still does is what the tree keeps when that read fails. */
 
     expect(marked.data.active).toBe(false);
     // still hanging where it hung, which is what keeps `<q-tree>` drawing it at all - and `folderStateLabel` is the
@@ -491,6 +602,104 @@ describe('the Delete node dialog', () => {
     expect(folderStateLabel(h.treeStore.index['grandchild-1']!.data)).toBe(null);
   });
 
+  /** THE PIN ITEM 27 OWES, folder table. Four requests, every one of them a read this application already makes:
+   *  `folderRecords()` asks `GET /notenodes/active` and `GET /notenodes/inactive`, and the second half asks the selected
+   *  folder's rows through `GET /notes/parent/{key}` plus the whole-application marked-note list that has to be read to
+   *  its end before one folder's share can be counted. MEASURED - and it is four where the plan's cost line counted two,
+   *  because the ruling's folder half re-reads the note rows too. The numbers are written in both places, not smoothed.
+   *  There is no new address: this application has no `GET /notenodes/{id}` to invent. The counter is the point - the
+   *  stand raised `child-1` to 1 when the delete marked it, the client's own tree row is still in this test's hand at 0,
+   *  and the folder the TREE now holds is the answer's row at 1, so the claim `useTrashPanel.ts` reads for the next
+   *  `Restore` is the number the database wrote. Adopting it here - the answer your ruling rejected - would pass the
+   *  counter line alone, which is why the row is pinned as a different OBJECT: only a read brings one. */
+  it('the re-read ran, and the kept folder carries the counter THE ANSWER named - not 0, not a patched 0', async () => {
+    const h = makeHarness({ selectNode: 'child-1', showDeletedFolders: true });
+    const clientRowBefore = h.treeStore.index['child-1']!;
+
+    await h.dialogs.confirmDeleteNode();
+
+    expect(nodeServiceMock.deleteNode).toHaveBeenCalledWith('child-1', 0);
+    expect(nodeServiceMock.listActiveNodes).toHaveBeenCalledWith(0, MAX_PAGE_SIZE);
+    expect(nodeServiceMock.listTrashNodes).toHaveBeenCalledWith(0, MAX_PAGE_SIZE);
+    /* THE COST, COUNTED AND NOT ESTIMATED: four list reads on a folder marking-delete - the two walks that rebuild the
+       tree and the two that re-read its rows. The plan's cost line counted two; the plan now carries four, and the extra
+       pair is what the ruling's second half pays for. */
+    expect(nodeServiceMock.listActiveNodes).toHaveBeenCalledTimes(1);
+    expect(nodeServiceMock.listTrashNodes).toHaveBeenCalledTimes(1);
+    expect(noteServiceMock.getNotesByParent).toHaveBeenCalledTimes(1);
+    expect(noteServiceMock.listTrashNotes).toHaveBeenCalledTimes(1);
+
+    const kept = h.treeStore.index['child-1']!;
+
+    expect(kept).not.toBe(clientRowBefore);
+    expect(kept.data.revision).toBe(1);
+    expect(kept.data.active).toBe(false);
+    // the row the client was holding keeps its old number, which is what makes the line above mean a read
+    expect(clientRowBefore.data.revision).toBe(0);
+    // a folder the delete did not write keeps the counter the answer gave it
+    expect(h.treeStore.index['root-1']!.data.revision).toBe(0);
+    // the selection survived the rebuild, which is what keeps `Restore` one click on the row that now names 1
+    expect(h.treeStore.selectedKey).toBe('child-1');
+    expect(h.treeStore.selectedNode).toBe(kept);
+  });
+
+  /** THE SECOND HALF OF A FOLDER RE-READ, pinned because the ruling names it: `restoreFolderAndReload` re-reads the tree
+   *  AND the selected folder's rows, and a marking delete now asks the same two halves. The folder stand is filled with
+   *  one live note of `child-1` so the read has an answer to bring back. */
+  it("a folder re-read asks the selected folder's note rows too, the way a restore does", async () => {
+    const h = makeHarness({ selectNode: 'child-1', showDeletedFolders: true });
+
+    serverNotes = [
+      {
+        id: 'n-under-child-1',
+        title: 'A note under the folder being deleted',
+        content: 'stored body',
+        parentNotenodeId: 'child-1',
+        createDate: '2026-10-18T00:00:00.000Z',
+        active: true,
+        revision: 0,
+      },
+    ];
+
+    await h.dialogs.confirmDeleteNode();
+
+    expect(noteServiceMock.getNotesByParent).toHaveBeenCalledWith('child-1', 0, TABLE_PAGE_SIZE);
+    expect(noteServiceMock.listTrashNotes).toHaveBeenCalledWith(0, MAX_PAGE_SIZE);
+  });
+
+  /** THE TICK-OFF HALF OWES ITS OWN PIN: a folder delete with the checkbox off asks NOTHING beyond the delete. The
+   *  splice is the whole answer there - the folder leaves the model, the selection and the Move target go with it, and
+   *  the next read of it is the one the page already does. */
+  it('with the checkbox off the delete asks no list read of its own, and nothing is re-read', async () => {
+    const h = makeHarness({ selectNode: 'child-1' });
+
+    await h.dialogs.confirmDeleteNode();
+
+    expect(nodeServiceMock.deleteNode).toHaveBeenCalledWith('child-1', 0);
+    expect(nodeServiceMock.listActiveNodes).not.toHaveBeenCalled();
+    expect(nodeServiceMock.listTrashNodes).not.toHaveBeenCalled();
+    expect(noteServiceMock.getNotesByParent).not.toHaveBeenCalled();
+    expect(noteServiceMock.listTrashNotes).not.toHaveBeenCalled();
+    expect(h.treeStore.index['child-1']).toBeUndefined();
+  });
+
+  /** THE STATE A FAILED RE-READ LANDS IN, pinned so it cannot become a surprise. The delete SUCCEEDED, so the copy names
+   *  the re-read and not the delete - `Failed to re-read after deleting a folder`, never an `Error deleting node` - and
+   *  what the tree keeps is the marking the handler already made, at the number it already had. Nothing is invented on
+   *  top of a read that did not come back. */
+  it('a re-read that fails says so as a re-read, keeps the marking, and invents no counter', async () => {
+    const h = makeHarness({ selectNode: 'child-1', showDeletedFolders: true });
+
+    nodeServiceMock.listActiveNodes.mockRejectedValue(new Error('no answer'));
+
+    await h.dialogs.confirmDeleteNode();
+
+    expect(h.networkErrors).toEqual(['Failed to re-read after deleting a folder']);
+    expect(h.treeStore.index['child-1']!.data.active).toBe(false);
+    expect(h.treeStore.index['child-1']!.data.revision).toBe(0);
+    expect(h.dialogs.deleteNodeDialogVisible.value).toBe(false);
+  });
+
   /** THE INTERACTION THE NEW ANSWER CREATES, pinned so it cannot be a surprise: a marked root the tick left in the
    *  tree is a row of `treeStore.roots`, and the backend's guard counts ACTIVE roots
    *  (`WHERE n.parent_id IS NULL AND n.active = TRUE`). `../tree/rootRules.ts` now counts the same half, so the last
@@ -509,7 +718,12 @@ describe('the Delete node dialog', () => {
     await h.dialogs.confirmDeleteNode();
 
     expect(h.treeStore.index['root-1']!.data.active).toBe(false);
-    expect(h.treeStore.roots.map((root) => root.key)).toEqual(['root-1', 'root-2']);
+    /* RE-POINTED 2026-10-30 on the re-read: the tree this handler ends with is the tree the two walks answer, and
+       `folderRecords()` hands them to `treeStore.loadTree` in ITS order - the live walk first, the marked walk after it.
+       `root-1` is a marked row now, so it comes back last instead of keeping the place the pre-rebuild tree had it in.
+       What this test was written for is untouched: a marked root is still a row of `roots`, the live `root-2` is still the
+       last live root, and deleting it is still refused in the browser. */
+    expect(h.treeStore.roots.map((root) => root.key)).toEqual(['root-2', 'root-1']);
 
     h.treeStore.selectNodeKey('root-2');
     h.dialogs.handleDeleteNode();

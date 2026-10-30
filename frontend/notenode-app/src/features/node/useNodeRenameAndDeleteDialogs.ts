@@ -5,6 +5,7 @@ import { carriedRevision, refusalSentence } from '../../api/revisionAdoption';
 import { isLastRootNode } from '../tree/rootRules';
 import { useTrashStore } from '../../stores/trashStore';
 import { useTreeStore } from '../../stores/treeStore';
+import { useReReadAfterMarking } from '../trash/useReReadAfterMarking';
 
 /**
  * P4.5b (decision **D23**, docs/P4-PLAN.md §B) — the Rename node dialog and the Delete node dialog, split out of
@@ -61,6 +62,15 @@ export function useNodeRenameAndDeleteDialogs(deps: NodeRenameAndDeleteDeps) {
      `../ui/useMenu.ts` reach a store from inside a composable the same way, and `useNodeDialogs.test.ts` pins that
      this half's deps stay exactly `treeStore` + `showNetworkError`). */
   const trash = useTrashStore();
+
+  /* THE RE-READ A MARKING DELETE OWES (docs/P5-PLAN.md section 2 item 27, your word "b is the maintanable way to do it").
+     The folder this handler keeps on screen is a folder the delete RAISED the counter of - the backend's own statement
+     reads `SET active = FALSE, revision = :next` - and `../trash/useTrashPanel.ts` reads a restore's claim off this very
+     row (`treeStore.index[key]?.data?.revision`), so a delete-then-restore in one window used to name the number from
+     BEFORE its own delete and take a 409 from its own write. Rejected on your word was adopting a counter here; what
+     ships is the read: ask the two folder walks and the selected folder's rows again, through the reads
+     `../trash/useTrashPanel.ts` already owns. One call, no new dep, nothing adopted. */
+  const reRead = useReReadAfterMarking({ showNetworkError });
 
   const renameNodeDialogVisible = ref(false);
   const renameNodeInput = ref('');
@@ -222,6 +232,9 @@ export function useNodeRenameAndDeleteDialogs(deps: NodeRenameAndDeleteDeps) {
          not shown while it should be shown". */
       if (trash.showDeletedFolders) {
         treeStore.markNodeInactive(key);
+        // The flag patch above is the picture the screen keeps if the read fails; the read is what makes the kept row
+        // carry the counter the database wrote, so the `Restore` entry names a number that is not this delete's own.
+        await reRead.reReadAfterFolderMarking();
       } else {
         treeStore.removeNode(key);
       }
