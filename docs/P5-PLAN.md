@@ -39,10 +39,10 @@ are git-ignored.
 The section numbers keep a gap: the section that held the error-format work is removed now that the work is closed, so
 the sections run 0, 2, 3, 4, 5, 6, 7.
 
-## 0. If a session stopped here - resume point (retyped 2026-10-30 at 21:42, a twenty-first time, as two plain lists:
-what this evening DID and what REMAINS. HEAD `e1cc7b8` when this re-typing was taken; **your word of 2026-10-30 21:56
-granted the commit this re-typing travels in, and the tree returns to 0 paths under it**; 12 tags, 0 remotes, nothing
-pushed, no tag moved.)
+## 0. If a session stopped here - resume point (retyped 2026-10-30 at 22:01, a twenty-second time, as two plain lists:
+what this evening DID and what REMAINS. HEAD `ea3e036` when this re-typing was taken; **your word of 2026-10-30 22:00,
+"Ok do it", granted the killing of the automation browser pid AND the commit this re-typing travels in, and the tree
+returns to 0 paths under that commit**; 12 tags, 0 remotes, nothing pushed, no tag moved.)
 
 **DONE - every reading re-taken at this close, none inherited.**
 * **The piece "EVERY WRITE NAMES ITS CALLER" (section 2 item 28) is committed as `4d022db`: 63 paths, +5348 / -520**
@@ -75,8 +75,12 @@ pushed, no tag moved.)
 * **Three rows CLOSED on your words:** row 8 `P5.4` ("Close it"), row 9 `P5.2` permissions and row 6 `P5.3` recycle bin
   ("Ok close Row 9 - P5.2, Row 6 - P5.3"). **Rows 1 to 9 of section 6 are CLOSED; row 10 `P5.1` is the only open row in
   the table.** Closing a row cost no code, no check, no restart and no pair.
-* **Two documents-only commits:** `f8a60be` (1 path, +43 / -22, row 8's closing word) and `e1cc7b8` (1 path, +48 / -14,
-  rows 9 and 6). `4d022db` sits under them.
+* **Two documents-only commits taken at the 21:42 close itself:** `f8a60be` (1 path, +43 / -22, row 8's closing word)
+  and `e1cc7b8` (1 path, +48 / -14, rows 9 and 6). `4d022db` sits under them.
+* **The 21:42 re-typing was itself committed, as `ea3e036`: 1 path (`docs/P5-PLAN.md` staged alone), +98 / -26**,
+  carrying the two sentences about the dev-server holders re-taken on your word of 21:56. Before that commit,
+  `git status --porcelain` was re-taken and answered ONE path - `docs/P5-PLAN.md`, three hunks, every one of them inside
+  section 0 - which is the reading the block it replaced had printed.
 * **The stale sentences this close made wrong were corrected in place**, on your standing ruling: section 2 item 28's
   "the browser half is built in part and red", its unanswered note-list question (your answer (b) answered it), its
   "the version-restore path is the only writer"; section 5's opening entry, split so the closed half reads closed; the
@@ -84,10 +88,27 @@ pushed, no tag moved.)
   on your word at 21:56, the two sentences that named the 5173 holders - both in the list above and in the open-questions
   paragraph of the detail block - re-taken against `netstat` (pid 21500 the only listener, created 30/10/2026 21:16:12;
   pid 7692 gone; pid 24688 alive holding no port).
+* **The live stack was re-read at 21:53 and again at 22:00, not inherited from this file:** the backend on 8085 is still
+  **pid 3184 `java.exe`, created 30/10/2026 21:10:59**, with ten live connections to PostgreSQL on 5432; the build hash
+  is still **`3198bba67689fe1af9780066efd8476ade9ee8755782b81c609717e59fcc2216`** over **7** files under `dist/`,
+  `sha256sum -c` **7 of 7 OK** with the check itself answering exit 0, the asset list written to
+  `C:/msys64/tmp/p5_r21_dist_list.txt`; and the dev-server port 5173 is answered by ONE listener - **pid 21500
+  `node.exe`, created 30/10/2026 21:16:12**, on `0.0.0.0:5173` and `[::]:5173`. **No test was run for `ea3e036`**: a
+  commit that moves only a document owes no frontend run and no backend run (your rule of 2026-10-25) and none was asked
+  for, so 318 and 44 files / 853 tests stay the 21:42 close's readings, re-taken there and not re-taken here.
+* **On your word "Ok do it" at 22:00 the automation browser was stopped BY PID - `taskkill //PID 27148 //F`, exit 0** -
+  never `firefox.exe` by image name. The pid was read before it was killed, so it was known: `firefox.exe` created
+  30/10/2026 18:47:11, parent 11956, whose command line carries `--profile C:\msys64\tmp\p24_ff_profile`,
+  `--new-instance`, `--remote-debugging-port=9223` and `--new-window http://localhost:5173/browse`, and whose eleven
+  child processes were the only `firefox.exe` processes on the box. **Read after the kill: 127.0.0.1:9223 answers
+  nothing at all and 0 `firefox.exe` processes are running.** The profile folder `C:/msys64/tmp/p24_ff_profile` was left
+  on disk - deleting it is yours to ask for, and it is not this work's own scratch.
 * **Scratch deleted (this work's own):** `C:/msys64/tmp/p5_r13_ff_read.mjs`, the five `p5_ff_probe*/quickcheck*/
   error_read.mjs`, `C:/tmp/fix_tests.py`, `C:/tmp/bk/`, both Keycloak token files (1344 bytes each, contents never
-  printed), the three probe bodies. Kept: `C:/msys64/tmp/p5_r17_dist_list.txt` (the asset list) and the five check
-  outputs `p5_r17_{typecheck,lint,format,build,test}.txt`.
+  printed), the three probe bodies. Kept: `C:/msys64/tmp/p5_r17_dist_list.txt` (the 21:42 asset list), the five check
+  outputs `p5_r17_{typecheck,lint,format,build,test}.txt`, and this stop's own readings `C:/msys64/tmp/
+  p5_r21_dist_list.txt` (the 21:53 asset list, `sha256sum -c` over it answering 7 of 7 OK) plus the two commit-message
+  files the last two commits were written from.
 
 **REMAINS - none of it mine to start, all of it yours to open.**
 1. **Item 26 of section 2 - the folder move** (`PATCH /notenodes/{id}/move/{newParentId}` and the refusal of a move into
@@ -113,9 +134,12 @@ pushed, no tag moved.)
 5. **Section 5's twenty written-down problems**, each open until you call it - including `GET /notesHistory/not-a-uuid`
    answering a raw 500 where its new neighbour `/notesVersionRestores/{id}` answers 400 in the shared shape, the attachment
    list asked 8 times for one dialog, the two date formatters disagreeing, and `useMarkdownEditor.ts` at 314 lines.
-6. **Housekeeping:** **pid 27148 holding 127.0.0.1:9223**, still running - kill the pid on your word, never `firefox.exe`
-   by image name; the tag at the very end, asked for and never made early; the Keycloak realm export file under `setup/`
-   stays SKIPPED, named, not owed by row 9 any more.
+6. **Housekeeping:** **the automation port is closed** - pid 27148 was killed by pid on your word at 22:00 (read it in
+   the DONE list), 127.0.0.1:9223 answers nothing and 0 `firefox.exe` processes remain; the profile folder it used,
+   `C:/msys64/tmp/p24_ff_profile`, is still on disk and its deletion is yours to order. **The dev-server holder is
+   running**: pid 21500, the only listener on 5173 and the LAN-exposed kind - keep it or stop it is your ruling, and it
+   is the one port decision left live on this machine. **The tag at the very end**, asked for and never made early; the
+   Keycloak realm export file under `setup/` stays SKIPPED, named, not owed by row 9 any more.
 7. **The order any next piece runs in:** your word to open it; build it; `./mvnw -o test` (never `clean`, `JAVA_HOME
    ="/c/Program Files/Eclipse Adoptium/jdk-17.0.14.7-hotspot"` exported first) and the five frontend checks each read with
    its own exit from `frontend/notenode-app`; the build hash and the asset list from the folder that holds `dist/`; the
@@ -290,9 +314,11 @@ moved, not cleaned). **Which 5173 holder stays** - written here first as pid 246
 the LAN-exposed one; **re-measured 2026-10-30 at 21:53 and that shape is gone**: pid 7692 is no longer running, pid 24688
 is alive but holds no port, and the only 5173 listener is pid 21500 `node.exe`, created 30/10/2026 21:16:12, on
 `0.0.0.0:5173` and `[::]:5173`. The ruling is therefore "keep 21500 or stop it" - and whether that dev-server
-measurement goes into section 5. **pid 27148 holding 127.0.0.1:9223**,
-still running: it was left alone because your browser reading is what this close was answered on and a browser you are
-using is yours to close, not mine (kill the pid, never `firefox.exe` by image name). **What was deleted at this close**,
+measurement goes into section 5. **pid 27148 holding 127.0.0.1:9223**:
+it was left running at that close because your browser reading is what this close was answered on and a browser you are
+using is yours to close, not mine (kill the pid, never `firefox.exe` by image name). **Updated on your word "Ok do it" at
+2026-10-30 22:00: that pid was killed, 127.0.0.1:9223 now answers nothing, and 0 `firefox.exe` processes are running -
+see the DONE list at the head of this section.** **What was deleted at this close**,
 it being this work's own scratch: `C:/msys64/tmp/p5_r13_ff_read.mjs`, `p5_ff_error_read.mjs`, `p5_ff_probe.mjs`,
 `p5_ff_probe2.mjs`, `p5_ff_probe3.mjs`, `p5_ff_quickcheck.mjs`, `p5_ff_quickcheck2.mjs`, `C:/tmp/fix_tests.py`,
 `C:/tmp/bk/`, the token file and the three probe bodies. What was NOT deleted: `C:/msys64/tmp/p5_r17_dist_list.txt`
