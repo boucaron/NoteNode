@@ -365,6 +365,11 @@ describe('the client-side request paths are byte-identical to the pre-client one
     await NodeService.listNodeHistory('n1');
     // src/router/index.ts guard - moved onto the client by P4.0e, `/check-auth` with no prefix
     await apiClient.get('/check-auth');
+    // P5.11 (2026-10-30, docs/P5-PLAN.md section 6 row 7, your answer 4): the SAME address, asked for ONE note. It is
+    // appended last - not put beside the unfiltered call above it - so the fifteen URIs measured before this piece keep
+    // the positions every pin in this file reads them by, and only a sixteenth entry is added. Entry 1 above stays
+    // `/api/attachments/list?page=0&size=50`, character for character: no key, no note, the whole list.
+    await AttachmentService.listAttachments(0, 50, 'note-1');
 
     expect(recorded.map((entry) => entry.uri)).toEqual([
       // P5.10 (2026-10-29): six of these fifteen addresses are paged now, and a page request says which page and how
@@ -386,6 +391,8 @@ describe('the client-side request paths are byte-identical to the pre-client one
       '/api/notesHistory/note-1?page=0&size=50',
       '/api/notenodesHistory/n1?page=0&size=50',
       '/api/check-auth',
+      // P5.11: the sixteenth. One query key added to the first entry's URI and nothing else - no new path, no new verb.
+      '/api/attachments/list?page=0&size=50&noteId=note-1',
     ]);
 
     expect(recorded.map((entry) => entry.method)).toEqual([
@@ -404,11 +411,12 @@ describe('the client-side request paths are byte-identical to the pre-client one
       'get',
       'get',
       'get',
+      'get',
     ]);
     // withCredentials must be ON because the client says so - the router guard used to pass it per call
     // and no longer does. (For a same-origin request it is a no-op either way; that is why P4 can make
     // it a default without changing behaviour.)
-    expect(recorded.map((entry) => entry.withCredentials)).toHaveLength(15);
+    expect(recorded.map((entry) => entry.withCredentials)).toHaveLength(16);
     expect(recorded.every((entry) => entry.withCredentials === true)).toBe(true);
 
     /* P5.7 (2026-10-29/30, docs/P5-PLAN.md section 6 row 5, your word "json"): the counter travels in a BODY, not in an
@@ -439,6 +447,7 @@ describe('the client-side request paths are byte-identical to the pre-client one
       undefined, // GET /notesHistory/{id}
       undefined, // GET /notenodesHistory/{id}
       undefined, // GET /check-auth
+      undefined, // GET /attachments/list?noteId=... - a filter is a query key, never a body (P5.11)
     ]);
   });
 });

@@ -13,6 +13,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.time.LocalDateTime;
@@ -56,13 +57,22 @@ class NoteServiceTest {
     private static final UUID NOTE_ID = UUID.fromString("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb");
     private static final UUID NODE_ID = UUID.fromString("cccccccc-cccc-cccc-cccc-cccccccccccc");
 
+    /** P5.11: a synthetic SHA-256 hex string, 64 characters, the width this application stores. */
+    private static final String SHA_A =
+            "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+
     /** The first page, in the shape a controller hands this service (P5.10, 2026-10-29). */
     private static final org.springframework.data.domain.Pageable PAGE =
             org.springframework.data.domain.PageRequest.of(0, 50);
 
     private final NoteRepository notes = mock(NoteRepository.class);
     private final NoteNodeRepository nodes = mock(NoteNodeRepository.class);
-    private final NoteService service = new NoteService(notes, nodes);
+    /** P5.11 (2026-10-30, docs/P5-PLAN.md section 6 row 7): the pairing service, mocked like the two repositories -
+     *  what these rows can pin is WHICH writes ask for a pairing and which do not, and with what content. Whether a
+     *  pair is really written to Postgres is not a thing a mock can say; `NoteAttachmentLinkServiceTest` pins the rule
+     *  the real service applies, and the boot of the restarted backend is where the statements themselves are read. */
+    private final NoteAttachmentLinkService links = mock(NoteAttachmentLinkService.class);
+    private final NoteService service = new NoteService(notes, nodes, links);
 
     private static Note note() {
         Note note = new Note();
@@ -1034,5 +1044,135 @@ class NoteServiceTest {
 
         assertEquals(List.of(NOTE_ID, NODE_ID), result.getContent().stream().map(r -> r.getId()).toList());
         verify(notes).searchNote("match", PAGE);
+    }
+
+    /* ==========================================================================================
+     * P5.11 (2026-10-30, docs/P5-PLAN.md section 6 row 7): the pairing of a note with the files its OWN text names.
+     *
+     * What these rows can pin and what they cannot. A mocked `NoteAttachmentLinkService` says which note writes ask for
+     * a pairing, which ones do not, and which content the pairing is built from. It says nothing about pairs existing
+     * in a database - `NoteAttachmentLinkServiceTest` pins the rule the real service applies to a note's text, and the
+     * boot is where the table, its two foreign keys and its statements are read (row 7 needs the SQL file applied by
+     * your hand and a restart, and this suite claims neither).
+     *
+     * Why the two writes that carry content pair, and the four that do not pair nothing: `createNote` and `updateNote`
+     * are the only paths in this class that write `note.content`. Rename changes a title, delete changes a flag,
+     * restore changes a flag and a parent, move changes a parent - none of them changes which files the text names, and
+     * your answer 3 (a) is that a marked note KEEPS its links. A pairing call on those four would be this application
+     * rewriting a note's links from a content it never wrote.
+     * ========================================================================================== */
+
+    /** A NEW note created from pasted markdown is paired at the moment it is created, from the content the created row
+     *  carries, with no second request from the browser: the pairing runs after the row exists, because
+     *  `note_attachment.note_id` carries a foreign key to it. */
+    @Test
+    void createNotePairsTheNewNoteWithTheContentTheCreatedRowCarries() {
+        Note toSave = note();
+        toSave.setId(null);
+        toSave.setParentNotenodeId(NODE_ID);
+        toSave.setContent("![a](/api/attachments/download/" + SHA_A + ")");
+        Note created = note();
+        created.setContent("![a](/api/attachments/download/" + SHA_A + ")");
+        when(notes.save(toSave)).thenReturn(created);
+
+        service.createNote(toSave);
+
+        verify(links).syncNote(NOTE_ID, "![a](/api/attachments/download/" + SHA_A + ")");
+    }
+
+    /** THE ORDER THE PAIRING RUNS IN, pinned where it matters: a create that is refused pairs nothing, because the row
+     *  it would have paired was never written. */
+    @Test
+    void aRefusedCreatePairsNothing() {
+        Note toCreate = note();
+        toCreate.setParentNotenodeId(NODE_ID);
+        when(notes.existsById(NOTE_ID)).thenReturn(true);
+
+        assertThrows(NoteAlreadyExistsException.class, () -> service.createNote(toCreate));
+
+        verifyNoInteractions(links);
+    }
+
+    /** THE EDIT. The content the pairing is built from is the content the ROW handed back after the guarded write - the
+     *  same read the ANSWER is built from - and not the content the body carried, so the pairing and the answer the
+     *  caller gets cannot disagree. (What the mock answers here is a row whose content differs from the body's on
+     *  purpose; which content the guarded statement was asked to write is pinned by the arguments of `editNoteRow` in
+     *  the row named `updateNoteWritesTheBodyValuesWithTheCounterItNamedRaisedByOne` above.) */
+    @Test
+    void updateNotePairsTheNoteWithTheContentTheRowHandedBackAndNotWithTheContentTheBodyCarried() {
+        Note stored = note();
+        stored.setParentNotenodeId(NODE_ID);
+        stored.setContent("the content the row carries");
+        stored.setRevision(3L);
+        Note incoming = note();
+        incoming.setId(null);
+        incoming.setContent("the content the body carried");
+        incoming.setParentNotenodeId(NODE_ID);
+        incoming.setRevision(3L);
+        when(notes.findById(NOTE_ID)).thenReturn(Optional.of(stored));
+        when(notes.editNoteRow(NOTE_ID, "Title", "the content the body carried", NODE_ID, Boolean.TRUE, 3L, 4L))
+                .thenReturn(1);
+
+        service.updateNote(NOTE_ID, incoming);
+
+        verify(links).syncNote(NOTE_ID, "the content the row carries");
+        verify(links, never()).syncNote(NOTE_ID, "the content the body carried");
+    }
+
+    /** A save that REFUSED writes no link row either - the 409 of a row that moved and the 400 of a body that named no
+     *  counter. This is the whole design of row 7 in one row of tests: the pairing hangs off a write that already
+     *  passed its guard, so a refusal changes nothing, links included. */
+    @Test
+    void aRefusedEditPairsNothing() {
+        Note stored = note();
+        stored.setParentNotenodeId(NODE_ID);
+        stored.setRevision(9L);
+        Note incoming = note();
+        incoming.setParentNotenodeId(NODE_ID);
+        incoming.setRevision(8L);
+        when(notes.findById(NOTE_ID)).thenReturn(Optional.of(stored));
+
+        assertThrows(StaleRevisionException.class, () -> service.updateNote(NOTE_ID, incoming));
+
+        verifyNoInteractions(links);
+    }
+
+    @Test
+    void anEditThatNamedNoCounterPairsNothing() {
+        Note incoming = note();
+        incoming.setParentNotenodeId(NODE_ID);
+        incoming.setRevision(null);
+
+        assertThrows(MissingRevisionException.class, () -> service.updateNote(NOTE_ID, incoming));
+
+        verifyNoInteractions(links);
+    }
+
+    /** THE FOUR WRITES THAT CARRY NO CONTENT PAIR NOTHING - rename (a title), delete (a flag), restore (a flag and a
+     *  parent), move (a parent). A marked note keeps its link rows on your word of 2026-10-30, and these four paths
+     *  are where that word would have been broken if the pairing had been hung off a delete. */
+    @Test
+    void theRenameTheDeleteTheRestoreAndTheMovePairNothing() {
+        Note stored = note();
+        stored.setParentNotenodeId(NODE_ID);
+        when(notes.findById(NOTE_ID)).thenReturn(Optional.of(stored));
+        when(notes.renameNoteTitle(NOTE_ID, "New title", 0L, 1L)).thenReturn(1);
+        service.renameNoteTitle(NOTE_ID, "New title", 0L);
+
+        when(notes.markNoteInactive(NOTE_ID, 0L, 1L)).thenReturn(1);
+        service.deleteNoteById(NOTE_ID, 0L);
+
+        Note marked = note();
+        marked.setParentNotenodeId(NODE_ID);
+        marked.setActive(Boolean.FALSE);
+        when(notes.findById(NOTE_ID)).thenReturn(Optional.of(marked), Optional.of(stored));
+        when(nodes.findById(NODE_ID)).thenReturn(Optional.of(node()));
+        when(notes.restoreNoteRow(NOTE_ID, NODE_ID, 0L, 1L)).thenReturn(1);
+        service.restoreNoteById(NOTE_ID, 0L);
+
+        when(notes.moveNoteToParent(NOTE_ID, NODE_ID, 0L, 1L)).thenReturn(1);
+        service.moveNote(NOTE_ID, NODE_ID, 0L);
+
+        verifyNoInteractions(links);
     }
 }

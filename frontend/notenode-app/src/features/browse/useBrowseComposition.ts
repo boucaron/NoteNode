@@ -206,6 +206,10 @@ export function useBrowseComposition() {
     selectedNote,
     isDark,
     insertValue,
+    /* P5.11 (2026-10-30, docs/P5-PLAN.md section 6 row 7, your answer 4): which note the Attachments dialog lists the
+     * attachments OF - a THUNK over `currentNote`, because this call runs once at setup and the note to open for is the
+     * one on screen when the user opens the dialog. No note open answers null, and null is the whole list. */
+    attachmentNoteId: () => currentNote.value?.id ?? null,
     user,
     aboutDialogVisible,
     networkErrorDialogVisible,

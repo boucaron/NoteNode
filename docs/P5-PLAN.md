@@ -39,13 +39,232 @@ are git-ignored.
 The section numbers keep a gap: the section that held the error-format work is removed now that the work is closed, so
 the sections run 0, 2, 3, 4, 5, 6, 7.
 
-## 0. If a session stopped here - resume point (retyped 2026-10-30 at 07:38, an eighth time, at the stop that BUILT
-item 27 of section 2 - the re-read a marking delete owes, ruled on your word of the same day - re-ran the FIVE FRONTEND
-CHECKS with every exit read directly, re-read the running stack before a line was written, moved no backend file, took no
-restart, and CLOSED `P5.7` on your closing word. **`P5.7` is now CLOSED, and item 27 of section 2 is BUILT.** The block to
-read is the one that starts "RESUME HERE - THE STOP OF 2026-10-30 (MORNING)", just below. The seventh retyping - this
-section's 00:09 block, marked below as kept as history - prints item 27 as unbuilt, the frontend as 768 and 775 tests and
-vite as pid 4820, and all three of those are stale; everything else in it stands.)
+## 0. If a session stopped here - resume point (retyped 2026-10-30 at 11:20, a tenth time, at the stop that DEPLOYED
+row 7 (`P5.11`, attachments belong to notes): the SQL applied BY YOUR HAND, the restart taken, the probe pair re-taken
+and diffed, your own live reading given ("working fine"), the commit word given and taken as ONE commit of 29 paths,
+and the line-length ruling re-made (aim under 250, allowed up to 500, redesign at 500). **ROW 7 IS BUILT, GREEN AT BOTH
+ENDS, LIVE ON THE RESTARTED BACKEND (pid 11292, 30/10 10:56:00) AND COMMITTED. THE ONLY THING THIS ROW STILL WAITS FOR
+IS YOUR CLOSING WORD - section 7 keeps that for you alone.** The block to read is the one that starts
+"RESUME HERE - THE STOP OF 2026-10-30 (NOON)", just below. The ninth retyping (this section's LATE-MORNING block) and
+the eighth (its 07:38 block) are kept below as history: both are true of the tree they read and stale on one point for
+the tree they left - each prints row 7 as NOT DEPLOYED with nothing committed, and row 7 is now deployed and committed.)
+
+**RESUME HERE - THE STOP OF 2026-10-30 (NOON): ROW 7 (`P5.11`) IS BUILT, GREEN AT BOTH ENDS, DEPLOYED AND COMMITTED.
+EVERY ASK THE LAST STOP NAMED IS ANSWERED. WHAT IS LEFT IS YOUR CLOSING WORD FOR THE ROW AND NOTHING ELSE.**
+
+**YOUR SIX WORDS OF THIS STOP, in your order, and what each settled.** **(1) The SQL, applied by YOUR hand, not mine** -
+your words "I think I will have to run the sql script manually due to a rights", and the reason is measured, not
+assumed: the only role I can reach with credentials I am allowed to read answers `current_user = notenode`,
+`rolsuper = f`, `has_schema_privilege('notenode','public','CREATE') = f` while `pg_tables` shows every table of this
+schema owned by `postgres` - so `CREATE TABLE` in `public` through the application's own role is a refusal at the first
+statement, the same wall `p5_15` and `p5_17` recorded. Before your hand I read `note_attachment` as ABSENT
+(`information_schema.tables` answered 5 tables) and I did not attempt the file as the wrong role. **(2) your word for
+the restart**, held until the table existed because `spring.jpa.hibernate.ddl-auto: validate` (`application.yaml:70`)
+refuses to boot over a table the entity maps. **(3) "Run it"** for the probe pair. **(4) "working fine"** - your own
+live reading, in your own tabs; its codes and sentences stay yours and are not written here. **(5) "Commit"** - taken
+as ONE commit carrying all 29 paths, this file re-typed inside it, the two new snapshot files with it. **(6) the new
+line ruling**, written into section 3 below and into the three tests that measure it.
+
+**WHAT YOUR HAND WROTE, and what I read back read-only afterwards.** Your run answered `CREATE TABLE`, four `COMMENT`,
+`CREATE INDEX`, `GRANT`, **`INSERT 0 7`**, then the file's own five measurements as expected: **7 pairs / 3 notes holding
+a pair / 7 distinct files paired / 3 attachment rows linked by no note / 0 links naming a hash with no attachment row**,
+then the pair list of 7 rows - `p4walk` with 1 pair, `test` with 5, `testRenamed` with 1, every `note_active` reading
+`t` and every `is_deleted` reading `f`. My own verification, `SELECT` only through `C:/msys64/tmp/p24_psql.sh`: the table
+exists (`to_regclass`), 7 pairs, 2 indexes (the primary key plus `idx_note_attachment_signature`), 3 constraints with
+`confdeltype` **`a`** on both foreign keys - NO ACTION, as ruled - and `notenode` holding SELECT, INSERT, UPDATE, DELETE.
+The counts a backfill could not have moved are where they were the same morning: `note` **12**, `notenode_attachments`
+**10**, `note_history` 78, `note_attachment` **7**.
+
+**THE RESTART, in the named order.** `scripts/stack.sh stop backend` stopped **pid 6744** after reading its process
+name (`java.exe`) rather than trusting the number; `./mvnw -o -DskipTests test-compile` answered **BUILD SUCCESS, exit 0,
+"Nothing to compile - all classes are up to date"** (no `clean`, no `install`); `scripts/stack.sh start backend` answered
+**backend up on 8085**. The new pid read from the process table, not inherited: **11292 `java.exe` created 30/10/2026
+10:56:00**. `scripts/stack.sh status` exit 0 with postgres 7480, minio 6648, keycloak 22696, vite 10568 unchanged and
+`127.0.0.1:8080` still python 20428. **The boot is the reading this restart was for**: `logs/backend.log` answers `Found
+6 JPA repository interfaces` - the 6 repository files `src/main` holds, so the new one joined the bootstrap -
+`Initialized JPA EntityManagerFactory`, **no `HHH000035` and no schema-validation error anywhere in the log**, `Tomcat
+started on port 8085`, `Started CoreApplication in 3.718 seconds`. The mapping, the `@IdClass`, `deleteAllForNote` and
+the native filtered query are accepted. Nothing was edited under pressure because nothing failed.
+
+**THE PAIR: `p5.31attachlinks`, diffed against `p5.30revision` rather than named fresh.** Token taken by the recipe in
+section 4, read as a length (1344 bytes) and its file deleted after the run; neither saved report holds a credential.
+`docs/baseline/auth-shapes-20261030-p5.31attachlinks.txt` and `docs/baseline/smoke-20261030-p5.31attachlinks-anonymous.txt`.
+**Smoke half: `git diff --no-index` exit 1 with exactly ONE difference, line 1, the header line** - all twelve anonymous
+statuses unchanged, every one 401. **Shapes half: exit 1 with TWO blocks**, both explained as DATA and neither as code,
+and both the same note: `/notes/parent/c0b38e2c-...` 979 -> **982** bytes and `/notesHistory/dba2c8c7-...` 3750 -> **4811**
+bytes, each with its key set UNCHANGED and every other block byte-for-byte and hash-for-hash identical. The probe note
+IS `dba2c8c7-...` = "Quick Tutorial", and it lives under the probe node `c0b38e2c-...`; read read-only, it carries **10
+history rows written at or before the previous pair's own timestamp (00:06:08) and 3 written after it** - 00:13:21,
+00:18:33, 00:18:44, all `UPDATE` - which is 13 rows inside the one page of 50, and those three saves are the `P5.7`
+live readings of this morning, not row 7. The same three writes moved that note's `revision` 1 -> 4 and its content from
+31 octets (`...test` plus 5 newlines) to 32 octets (`...test` plus 7 newlines); each newline escapes as `\n`, so 36 JSON bytes ->
+**39**, which is the +3 the folder list reads. **`/attachments/list` is unchanged: 2654 bytes / `faab3c23612aa524`, keys
+identical** - the address that grew the optional `noteId` answers the unfiltered list as exactly the same bytes it always
+did, which is ruling 4b (a) read off the live answer, and the proof that no address was added and no body changed shape.
+
+**THE RULING ON FILE LENGTH, re-made on your word of this stop (section 3 carries it as a rule).** AIM under 250 lines,
+ALLOWED up to 500, and a file that REACHES 500 is redesigned - split into files of its own, the way
+`src/features/table/useServerPage.ts` and `src/features/trash/` were split - instead of let keep growing. The three
+files `P5.11` left over the aim are measured against BOTH numbers and re-pointed in the tests that read them:
+`useAttachments.ts` **252** (2 over the aim, 248 short of the redesign line), `useBrowseDialogViews.ts` **254** (4 / 246),
+`useBrowseComposition.ts` **257** (7 / 243). The split the last stop proposed - a file of its own for the attachment
+scope - is now what a file AT 500 pays, not what 252 pays, and nothing was shaved to look tidy.
+
+**THE READINGS OF THIS CLOSE, every one re-taken off this tree and every exit read directly, none inherited.** Backend
+`./mvnw -o test` (no `clean`, no `install`, `JAVA_HOME=/c/Program Files/Eclipse Adoptium/jdk-17.0.14.7-hotspot`) gave
+**232 tests / 0 failures / exit 0**, run against the RESTARTED backend. Frontend, from `frontend/notenode-app`:
+**typecheck 0, lint 0, build 0, format:check 0, test 0 - 39 files / 791 tests / 0 failed**. Build hash
+**`d602186796b74026ad1ed90c21cf4bf1ce3db49b443b6f92837e4a7298d2046d`** - UNCHANGED from the last stop, which is the
+reading that says only test files and documents moved this time - and its asset list re-checked with `sha256sum -c`,
+**7 lines, every one `OK`** (`C:/msys64/tmp/p5_r12_dist_list.txt`).
+
+**THE TREE AT THIS CLOSE.** `git status --porcelain` read **29 paths** before the commit: the 27 of row 7 (4 new backend
+source files, 2 new backend test files, 4 modified backend source files, `NoteServiceTest`, 8 frontend paths of which 5
+source and 3 test - the three budget tests re-pointed here - and 3 `setup/sql` paths), this plan, and the 2 new
+`docs/baseline` snapshot files (195 files under `docs/baseline/` are already tracked, and the pair committed with a
+piece is the practice, so they ride). The commit taken on your word carries all 29 in ONE commit; the last commit before
+it was `5992f41` (item 27 and the `P5.7` close). **What this row still waits for: your closing word (section 7), and
+nothing else.**
+
+**RESUME HERE - THE STOP OF 2026-10-30 (LATE MORNING): ROW 7 (`P5.11`) IS BUILT AT BOTH ENDS, GREEN AT BOTH ENDS, AND
+NOT DEPLOYED. THE SQL FILE WAITS FOR YOUR HAND, THEN A RESTART, THEN THE PAIR, THEN YOUR LIVE READING, THEN THE COMMIT.**
+*(KEPT AS HISTORY: true of the tree it read; stale on exactly the point its own header names - the SQL not run, no
+restart, no pair, nothing committed. All four were done at the NOON stop above.)*
+
+**WHAT YOUR WORDS OF THIS STOP WERE, and what they settled.** Four answers in your own words: 1 - the link is
+MANY-to-MANY ("the link is still available because it can be reused in other notes"), read off your instruction to look
+at the stored notes and dig the code; 3 - **(a)**, a note delete marks nothing else, links and files untouched; 4 - **no
+new address**, "we will had a filter for the attachments used in the given note, and the user can search all his
+attachments too", and 4b was **(a)**: the unfiltered list exactly as it is today, NO filename search and NO search box;
+5 - **"So no purge"**, no scheduled job, MinIO untouched; 6a - **no** counter on link rows (they are derived data, written
+inside the note's own guarded save, and `RevisionGuard` stays a two-table thing); 6b - attachments **keep today's shape**
+(dialog list, soft delete, `PATCH /attachments/restore/{sha256}`, no "Show deleted" tick, no per-row `Restore`). Answer 2 -
+**the SERVER derives the links from the note's own content at create and at edit** - was read out of the code as the only
+possible answer (the editor's upload is Vditor's own POST with no note in it; a new note has no row at upload time; a link
+is text the user can copy - your own "of course this is not that simple, because the user can copy/paste the markdown").
+Then **"Go and do all steps"**, which took the SIX SMALL rulings exactly as recommended, and they are recorded here as
+accepted on that word rather than as my decisions: a FULL RE-SYNC of one note's link set at every save (links present are
+written, links the text dropped are removed, no file row is touched); a link naming a hash the database has never heard of
+is SKIPPED and logged and the save goes through; the link spelling accepts `/attachments/download/<64 hex>` with or without
+the `api/` proxy prefix and nothing else; a MARKED note keeps its link rows and the filter answers them; `?noteId=` naming
+no note answers **404 "Note with ID ... not found."**; and the table shape as sketched (`public.note_attachment`, both FKs
+`NO ACTION`, `created_at`, no counter, no soft-delete flag, no owner). **No SQL file was run, no restart was taken, no
+commit was made, no live reading was taken beyond read-only `SELECT`s, and no browser was driven.**
+
+**THE DATA THIS PIECE WAS BUILT ON, every number a read-only `SELECT` through `C:/msys64/tmp/p24_psql.sh` on 2026-10-30,
+no write taken.** `note` **12 rows, 1 marked**; `notenode_attachments` **10 rows, 0 marked**, six columns, no foreign key
+of its own, only the `is_deleted` index; **3 notes carry attachment links, 7 distinct links, every one spelled
+`/api/attachments/download/<64 hex>`** inside `![name](...)` or `[name](...)`, each used by exactly 1 note - so the data
+does not decide the shape, your word does; and **3 of the 10 files are referenced by no note today**
+(`CC3D_ToolpathHierarchyNew.png` 626503 B, `www.Torrent9.NZ - Chernobyl.S01E03…` 530875506 B, `p5_probe.png` 68 B, the last
+the 68-byte probe upload of the upload piece) - the orphan state already exists and, with no purge, stays. Constraint
+style read from `pg_constraint`: `confdeltype` 'c' on the two parent keys, 'a' on the three history ones. The backfill
+expression, run as a plain SELECT, answers **7 pairs / 3 notes / 7 distinct files**; the repository's filtered statement,
+run against the live database with a `WITH` clause standing in for the table that does not exist yet, answers **5 rows and
+count 5** for note `1f5c5d2c-2814-4b88-bb3c-e33fc4fe255c` ("test").
+
+**WHAT WAS BUILT - 4 NEW backend files, 4 modified, 2 new test files, 8 frontend paths, 3 `setup/sql` paths.** Backend:
+`setup/sql/p5_18_attachmentLinksOnNotes.SQL` (NEW, **NOT RUN**) - the table, the `sha256_signature` index, the grants, and
+a BACKFILL that writes the 7 pairs the stored text already names (`INSERT … ON CONFLICT DO NOTHING`, `lower(…)`, the
+unknown-hash skip written as the join); `setup/sql/script.bat` applies it after `attachmentsSchema.SQL` so a fresh database
+has it, and `attachmentsSchema.SQL` gained a comment naming where the pairing lives. `model/NoteAttachmentLink.java` +
+`model/NoteAttachmentLinkKey.java` (`@IdClass`, both `@Id` columns `updatable = false`: a pair is written or deleted, never
+edited); `repository/NoteAttachmentLinkRepository.java` (ONE statement, `deleteAllForNote`, `flushAutomatically` +
+`clearAutomatically`, and no library of methods nothing calls); `service/NoteAttachmentLinkService.java` (the ONLY writer
+of these rows: `signaturesOf` + `syncNote`, returning `SyncResult(removed, written, skipped)` so a test can read the counts
+a mocked repository is able to prove); `NoteService` gained the pairing in `createNote` (AFTER the row exists - the foreign
+key needs it) and in `updateNote` (AFTER the guarded statement answered one row written, built from the READ-BACK content,
+the same read the answer is built from) plus `noteExists`, and the four writes that carry no content - rename, delete,
+restore, move - call nothing; `NoteAttachmentRepository.findAllActiveForNote` (NATIVE, `WHERE … IN (SELECT l.sha256_signature
+FROM public.note_attachment l WHERE l.note_id = CAST(:noteId AS uuid))`, signature ascending, its own count query - native
+because it joins two entity types with no mapped association, and because a native statement can be READ AGAINST THE LIVE
+DATABASE before a boot, which a JPQL one cannot); `NoteAttachmentService.findExistingSignatures` (one `findAllById` for the
+whole set, no filter on `is_deleted`, the empty collection answered before a query is composed) and
+`findAllActiveForNote`; `NoteAttachmentController#listActiveAttachments` takes `@RequestParam(name = "noteId",
+required = false) UUID noteId` - no key or an empty key answers `findAllActive` unchanged, a note that exists is answered
+by the filtered read, a note that does not is a 404 with the sentence the note paths already use, and a value that is not a
+UUID never reaches the class.
+
+**THE FRONTEND HALF - the same address, and a switch.** `attachmentService.listAttachments(page, size, noteId?)` - the key
+is OMITTED when there is no note, because the backend says an absent key and an empty one mean the same thing and this
+module refuses to send a key that names nothing. `useAttachments` gained the `attachmentNoteId` thunk dep, the
+`AttachmentsScope` type (`'note' | 'all' | 'none'`), the two refs (`scopeNoteId`, fixed when the dialog opens, so a note
+clicked into behind an open dialog cannot silently re-filter a table someone is reading; and `attachmentsScope`, the
+user's choice), `onAttachmentScopeToggle` (re-reads PAGE nought, its own `catch`, the same copy) and the filter on its one
+read. `AttachmentDialog.vue` renders ONE button whose label names the change it makes, drawn only when a note is open, and
+reads the scope through a `computed` - it declares none. The two names cross `useBrowseDialogViews.ts` (17 deps where there
+were 16) into `otherDialogModel` (18 members to 20) and `BrowseOtherDialogs.vue` (44 binding sites to 46), and
+`useBrowseComposition.ts` supplies `attachmentNoteId: () => currentNote.value?.id ?? null`. `client.test.ts` gained a 16th
+URI, `/api/attachments/list?page=0&size=50&noteId=note-1`, appended LAST so the fifteen measured before it keep the
+positions every pin reads them by; entry 1 stays `/api/attachments/list?page=0&size=50` character for character.
+
+**THE READINGS OF THIS STOP, none inherited.** `scripts/stack.sh status` exit 0 TWICE, each pid confirmed by process name
+and creation time: postgres **7480** · minio **6648** (29/10 11:50:44) · keycloak **22696** `java` (29/10 11:50:51) ·
+backend **6744** `java.exe` created **30/10/2026 00:00:56** - the `P5.7` boot, NOT restarted, so it runs none of the code
+above - · vite **10568** `node` (29/10 23:58:05) · `127.0.0.1:8080` foreign `python 20428`, untouched. Backend
+`./mvnw -o test` (no clean, no install, `JAVA_HOME=/c/Program Files/Eclipse Adoptium/jdk-17.0.14.7-hotspot`) →
+**232 tests / 0 failures / exit 0**: 205 at the last stop, +14 `service/NoteAttachmentLinkServiceTest`, +7
+`controller/NoteAttachmentListFilterTest`, +6 in `service/NoteServiceTest`. The five frontend checks from
+`frontend/notenode-app`, each exit read directly with no pipe: **typecheck 0 · lint 0 · build 0 · format:check 0 · test 0,
+39 files / 791 tests / 0 failed** (782 at the last stop, +9, all nine in the new scope block). Build hash over the 7 files
+of `dist/`: **`d602186796b74026ad1ed90c21cf4bf1ce3db49b443b6f92837e4a7298d2046d`**, its asset list written and re-checked
+with `sha256sum -c` from the folder that holds `dist/` - every line `OK` (`C:/msys64/tmp/p5_r11_dist_list.txt`).
+
+**TWO REDS THAT WROTE RULES rather than numbers, kept because they are the reason two files look the way they do.** (1)
+The FIRST link pattern matched `](./attachments/download/<64 hex>)` AND `https://example.com/attachments/download/<64 hex>`
+- a slash in the middle of a path is still a slash. `LINK_PATTERN` now requires the slash to START a path
+(`(?<![0-9A-Za-z._/-])`), and `p5_18_attachmentLinksOnNotes.SQL` carries the identical expression rather than a looser one;
+re-measured read-only, the tightened expression still finds the same **7 pairs / 3 notes / 7 files**, so nothing that was
+really a link was removed. (2) A paged test fixture that handed ONE row while claiming 12 total had its
+`$.totalElements` answered **11**, not 12 - Spring Data reads the content before the number and corrects a fixture that
+contradicts itself (the same fact `PagedListsWiringTest` already writes down); the fixture now hands page 2 of 5 with 12
+total as **two** rows, which is what twelve at five a page means.
+
+**THE PINS THAT MOVED, and nothing else moved with them.** `BrowseDialogs.test.ts`: `OTHER_BINDINGS` 18 → 20 (the two
+bindings the switch is drawn from), `model.` reads in the other-dialog template 18 → 20, the D-17 boundary 15 / 11 / 18 and
+44 → 15 / 11 / 20 and 46, interface and literal lengths 18 → 20. `useBrowseDialogViews.test.ts`: the deps list 16 → 17
+(`attachmentNoteId`, 13th of 17, between `insertValue` and `user`), `otherDialogModel` 18 → 20, and the budget claim -
+see the paragraph below. `useBrowseComposition.test.ts`: the call-arg list to 17 names, and the pair's two line-count pins.
+`useAttachments.test.ts`: the unfiltered-read pin now carries its third argument as an explicit `null`, the source-text pin
+reads `AttachmentService.listAttachments(pageNumber, TABLE_PAGE_SIZE, noteId)`, `} catch (error) {` counts 2 → 3 (the
+toggle's own failure half), and the budget test's claim CHANGED rather than its number.
+
+**THE FILES OVER THE 250-LINE BUDGET AFTER THIS STOP, measured and not shaved.** `useAttachments.ts` **252 (2 OVER)**,
+`useBrowseDialogViews.ts` **254 (4 OVER)**, `useBrowseComposition.ts` **257 (7 OVER)** - each pinned as a number, in the
+test that used to assert the cap, with the reason written where the number is. `AttachmentDialog.vue` is 158 (92 of
+headroom) and `browseDialogModels.ts` 164. What the growth is, in one line each: the scope type and its three states, the
+two refs, the toggle handler with its own failure half, the note filter on the one read, one dep, two names passed through,
+two model members, one button, one prop, one computed read, one emit, and the comments naming which ruling each comes from.
+**The way back inside 250 is a file of its own for the scope - the move `../table/useServerPage.ts` made for the same
+problem - and that is your ruling for its own stop, not a decision of this one.**
+
+**WHAT REMAINS, in your order, with the risk named.** **(1) YOUR HAND ON THE SQL** - read `setup/sql/p5_18_attachment…`
+FIRST because it WRITES ROWS, then: `psql -U postgres -h localhost -p 5432 -d notenode -f setup\sql\p5_18_attachmentLinksOnNotes.SQL`.
+Its own check should answer **7 pairs / 3 notes holding a pair / 7 distinct files paired / 3 files linked by no note / 0
+links naming a hash with no attachment row**, then the pair list. It is safe to run twice. **(2) THE RESTART** - and this
+is the order the stop could not take on its own word: `validate` would REFUSE to boot over a missing `note_attachment`
+while `NoteAttachmentLink.java` maps it, so a restart before the SQL lands would stop your backend with nothing applied.
+After your hand: `scripts/stack.sh stop backend`, `JAVA_HOME="/c/Program Files/Eclipse Adoptium/jdk-17.0.14.7-hotspot"`,
+`cd backend && ./mvnw -o -DskipTests test-compile`, `scripts/stack.sh start backend`, then read the new pid and its
+creation time and leave `127.0.0.1:8080` alone. A boot that comes up at all is the FIRST reading that the new mapping,
+the `@IdClass`, the `deleteAllForNote` statement and the native filtered query are accepted - nothing in `./mvnw -o test`
+parses any of them (both repository headers say so). If that boot fails, STOP and report: do not edit the SQL or the
+mapping under pressure. **(3) THE PAIR** - my recommendation stands: re-take `scripts/shapes.sh` and `scripts/smoke.sh` and
+DIFF them against `p5.30revision` rather than name a new pair, because no address was added and no existing body changed
+shape. **(4) YOUR LIVE READING, yours alone** - a note that carries a picture, its Attachments dialog opening on THAT note,
+the switch showing all of them, and an upload into a note pairing it; your tabs, not a driven browser. **(5) THE COMMIT
+WORD**, and with it whether `docs/P5-PLAN.md` - the ONE path already uncommitted when this stop began (+54/−3, the row-7
+opening) - rides inside one commit carrying all of it or is split. **(6) YOUR RULING on the three files now over 250.**
+
+**THE TREE AT THIS CLOSE, and it is NOT committed.** `git status --porcelain` reads **27 paths** - 20 modified, 7 new -
+and those 27 are the whole of row 7: the 4 new backend source files, the 2 new backend test files, the 4 modified backend
+source files, `NoteServiceTest`, the 8 frontend paths (5 source, 3 test), the 3 `setup/sql` paths, and this plan. Nothing
+was committed, because the commit word is yours. The last commit of this branch is `5992f41` (item 27 and the `P5.7` close).
+
+**KEPT AS HISTORY FROM HERE TO THE END OF THIS FILE BLOCK: the 2026-10-30 07:38 resume point below.** (The LATE-MORNING
+block above is kept as history too, and the paragraph just inside it says what went stale in it.) It stands for the
+stop it names - item 27 built, `P5.7` closed, 39 files / 782 tests, vite 10568, backend 6744 - and it is stale on one
+point for the tree it left: it prints section 6 row 7 as OPENED and not built.
 
 **RESUME HERE - THE STOP OF 2026-10-30 (MORNING): ITEM 27 OF SECTION 2 IS BUILT, AND `P5.7` IS CLOSED ON YOUR WORD.**
 
@@ -122,8 +341,61 @@ is a job for a stop of its own.
 **WHAT REMAINS AT THIS STOP, in order.** (1) Your look at the screen, which only you can take: a delete with "Show
 deleted" on, then its `Restore` - the refusal your own two windows used to walk into should no longer happen, and the
 row that moves after the live rows is the visible cost of the read. (2) Section 6 row 7 (`P5.11`, attachments belong to
-notes - a new table) waits for your word to OPEN. (3) Item 26 of section 2 (a folder move) is still named and still
-never opened. (4) Nothing else of `P5.7` is owed: the row is CLOSED on your word.
+notes) is **OPENED on your word of the same day, "Ok great, now let's start Row 7"** - the block below is what it needs
+before a line of it is written. (3) Item 26 of section 2 (a folder move) is still named and still never opened.
+(4) Nothing else of `P5.7` is owed: the row is CLOSED on your word.
+
+**ROW 7 OPENED - `P5.11`, ATTACHMENTS BELONG TO NOTES. What is DONE: nothing but this reading. What remains: six answers
+from you, then the build.** *(SUPERSEDED THE SAME DAY, and kept unread as the record of what the piece asked before a line
+of it was written: the six answers came, the build landed at both ends, and the block that names it is section 0's
+2026-10-30 LATE-MORNING one, above.)*
+
+* **What the piece is for, in plain terms.** Today an uploaded file is described by ONE table and that table names no
+  note. `setup/sql/attachmentsSchema.SQL` creates `public.notenode_attachments` with six columns - `sha256_signature` (the
+  primary key, and the name the file is stored under in MinIO), `filename`, `size_bytes`, `mime_type`, `created_at`,
+  `is_deleted` - and no column of it says which note a file belongs to. So no answer this application gives can say "these
+  are the attachments of this note", and nothing can tell a file some note still uses from a file nothing uses. Row 7 is
+  the table that says which attachment belongs to which note.
+* **What already exists, read off these files at this stop (read-only, nothing run, nothing live).** Backend:
+  `model/NoteAttachment.java` mapped to that table (six fields, the same six), `repository/NoteAttachmentRepository.java`,
+  `service/NoteAttachmentService.java` (save, find by hash, find all, find the active ones as ONE page since the paging
+  piece, mark deleted, bring back), `service/AttachmentManagerService.java`, `dto/NoteAttachmentDTO.java`,
+  `controller/NoteAttachmentController.java`. Frontend: `src/api/endpoints/attachmentService.ts`,
+  `src/models/NoteAttachment.ts`, `src/features/attachments/useAttachments.ts` (161 lines), `AttachmentDialog.vue` and
+  `useAttachments.test.ts`. The addresses shipped: `POST /attachments/upload`, `GET /attachments/list` (one page of 50
+  since the paging piece), `GET /attachments/download/{sha256}`, `DELETE /attachments/softdelete/{sha256}` and
+  `PATCH /attachments/restore/{sha256}` (that verb fixed by the verbs piece, item 24). **None of them takes a note.**
+* **The sketch in the other document is NOT a ruling and must not be built from.** `docs/MASTER_PLAN.md` line 603 sketches
+  this piece as a join table `note_attachment(note_id, sha256_signature)`, a count raised when Markdown inserts a file and
+  lowered when a note is deleted, a scheduled purge of files nothing references any more, and `/attachments/list` filtered
+  by note. Four decisions, none of them yours yet.
+* **THE SIX ANSWERS THIS PIECE NEEDS FROM YOU BEFORE ANYTHING IS WRITTEN.** (1) The shape of the link: a table of pairs, one
+  row per note-and-file - and can one file belong to several notes? Read today, one file IS one row keyed by its content
+  hash, so two notes holding the same picture are the same row, and that decides whether the link is many-to-many or one.
+  (2) WHEN a link is made: at upload, when the note's text is saved and its links are read out of it, or at paste time -
+  and who computes it, the browser or the server. (3) What a note delete does to a link: does the link go, does the file
+  stay (the measured fact from item 22 is that marking a note or a folder marks NOTHING ELSE), and does a restore bring the
+  link back. (4) Whether `GET /attachments/list` grows a note filter or whether a new address is written - a new address
+  moves the address list and owes a fresh shape-and-smoke pair. (5) Whether anything is ever PURGED: your ruling of
+  2026-10-25 is that nothing is physically removed and that a removal path needs a fresh ruling, so the scheduled purge in
+  the sketch is yours to accept or refuse, and a scheduled job is a new kind of thing in this application - nothing in it
+  runs on a clock today. (6) Whether the link rows join the write counter of the no-silent-overwrites piece (that counter
+  sits on `note` and `notenode` only today), and whether attachments join the "Show deleted" and `Restore` shape the two
+  tables have.
+* **What it will cost, said before the fact.** A new SQL file, applied **by your hand** as the two counter columns were;
+  a **backend restart**, because a new table under `spring.jpa.hibernate.ddl-auto: validate` cannot be mapped without one
+  and a restart kills your signed-in session; a fresh **shape-and-smoke pair**, because bodies or the address list change;
+  the five frontend checks; backend tests re-run (`./mvnw -o test`, no clean). And it is a piece of BOTH ends, so it is
+  not a small edit to the attachment dialog: the upload path, the note save path and the note delete path all touch it.
+* **What was NOT done at this stop, named so the next session does not mistake it for progress.** No code, no SQL file,
+  no ruling taken, no live reading - not even the row count of `notenode_attachments`, which was not read. The attachment
+  table's contents are unknown to this file except through the code above and the measurements the upload ruling of
+  2026-10-25 recorded.
+* **THE TREE AT THIS CLOSE.** Commit **`5992f41`** carries everything that was built at this stop (8 paths: the new
+  re-read file, the two delete handlers, their two test files, the trash panel's test, `src/api/client.test.ts`'s file
+  count and this plan), and `git status --porcelain` read **0 paths** right after it landed. Opening row 7 re-typed this
+  file again, so at this close the tree carries **one uncommitted path - `docs/P5-PLAN.md`** - and committing it needs
+  your word like everything else.
 
 **WHERE THIS STOP LEAVES THE WORK, in one line.** (2026-10-30 00:09, KEPT AS HISTORY from here to the end of this block:
 item 27 is BUILT now, the frontend reads 782 tests not 768, and vite is pid 10568 not 4820. Every measurement in it was
@@ -3029,6 +3301,13 @@ public`, exit 3), which is how the role boundary got measured instead of assumed
   `dba2c8c7-367e-4f2e-89e0-5cadc7988825` - they are read only, as fixed reference points for the snapshot checks, never
   changed. Never touch port 8080: on
   this machine it is a foreign Python server, not this app.
+* **The line budget of a source file, ruled 2026-10-30 on your word: AIM under 250 lines, ALLOWED up to 500, and a file
+  that REACHES 500 is REDESIGNED** - split into files of its own, the way `src/features/table/useServerPage.ts` and
+  `src/features/trash/` were split - rather than let keep growing. Between 250 and 500 a file is measured and named in
+  the test that reads it and nothing else is owed; it is not shaved to pass a number. This replaces the flat `<= 250`
+  cap that decision **D20** - the length rule the P4 phase wrote, named here because the tests still quote the label -
+  carried, and it is the ruling the `P5.11` tests now pin: `useAttachments.ts` 252 (248 lines of room to the redesign
+  line), `useBrowseDialogViews.ts` 254 (246), `useBrowseComposition.ts` 257 (243).
 * Ask, do not answer. Closing a piece of work or a problem is your decision.
 * Write plainly and self-contained: no shorthand, no labels that need another file to decode, terms explained where they
   are used, commands and numbers inside the file that needs them. Finished work does not get described in a working
@@ -3274,7 +3553,7 @@ stale and is still refused, which is the piece working as ruled. **AND THE CLOSI
 2026-10-30, "We can close". `P5.7` IS CLOSED and nothing in this row is owed any more.** The codes and sentences of your
 two live readings stay yours, and are not invented here.** |
 | 6 | **Recycle bin** (`P5.3`) | deleting marks something inactive, with deleted things shown and a restore | committed at both ends on your word of 2026-10-26 (`142c9b3`): `GET /notes/inactive` and `GET /notenodes/inactive`, `PATCH /notes/{id}/restore` and `PATCH /notenodes/{id}/restore`, `src/features/trash/` with four files and their test, two `Trash` menu entries, a Restore button per row, the refusal shown inside the dialog - green on all five checks, running on 8085, proven live. **And reshaped by your word of the same day, and that reshape is now COMMITTED at `4129d3f`: no trash dialog at all, a checkbox in the node panel and in the note panel to show deleted things, one `Restore` button in each panel and a menu entry. The correctness round of 2026-10-27 (item 23) closed six more asks on both sides of it: the trash query answers marked rows only, a marked note opens read-only, the two 409 sentences were re-worded, a restore of an already-active row answers 204 with no body, the history-row flag fix was applied, and 36 history rows were purged.** Item 21 names the committed shape, item 22 the reshape as measured on 2026-10-26/27, item 23 the round. The purge question is ruled on 2026-10-25: only soft delete, nothing physically removed for now - and the purge that ran on 2026-10-27 was a purge of **history rows**, never of a subject row |
-| 7 | **Attachments belong to notes** (`P5.11`) | a table recording which attachment belongs to which note | a new table |
+| 7 | **Attachments belong to notes** (`P5.11`) | a table recording which attachment belongs to which note | **OPENED on your word of 2026-10-30 ("Ok great, now let's start Row 7"), THE SIX ANSWERS TAKEN THE SAME DAY, AND BUILT AT BOTH ENDS - GREEN AT BOTH ENDS - AND NOT DEPLOYED.** The ruling, in your words: the link is MANY-to-MANY ("the link is still available because it can be reused in other notes"); a note delete touches neither the link nor the file, answer 3 (a); NO new address - `GET /attachments/list` grew an optional `noteId` filter and 4b was (a), the unfiltered list as it always was, no filename search; **"So no purge"** - no scheduled job, MinIO untouched, `NoteAttachmentService.deleteById` still uncalled; answer 6a **no** - link rows carry no counter, they are derived data written inside the note's own guarded save; 6b - attachments keep today's shape. The link is made by the SERVER from the note's own content at create and at edit (answer 2, read out of the code: Vditor posts the upload with no note in it, a new note has no row at upload time, and a link is copy-pasteable text). `setup/sql/p5_18_attachmentLinksOnNotes.SQL` creates `public.note_attachment (note_id, sha256_signature, created_at)`, PK on the pair, both FKs `NO ACTION`, an index on `sha256_signature`, no counter / no soft-delete flag / no owner, plus a backfill of the 7 pairs the stored text already names. READINGS at that stop: `./mvnw -o test` **232 tests / 0 failures / exit 0**, the FIVE frontend checks **all exit 0, 39 files / 791 tests / 0 failed**, build hash `d6021867…`, its asset list every line `OK`. **ALL SIX OF THOSE ARE DONE - and the row is DEPLOYED and COMMITTED.** The SQL was applied **by your hand** (your words on the rights wall, measured: `notenode` is `rolsuper = f` and holds no CREATE in `public`, every table of this schema is owned by `postgres`): its own answer read `INSERT 0 7` and the five measurements **7 / 3 / 7 / 3 / 0**, the pair list 7 rows over the notes `p4walk`, `test` and `testRenamed`. The restart was then taken on your word: pid 6744 stopped, `./mvnw -o -DskipTests test-compile` exit 0, new backend **pid 11292 `java.exe` created 30/10/2026 10:56:00** on 8085, and the boot coming up at all - 6 JPA repositories found, no `HHH000035`, no schema-validation error, `Started CoreApplication in 3.718 seconds` - is the proof the mapping and the native filtered query are accepted. The pair was re-taken and diffed as `p5.31attachlinks`: the smoke half differs from `p5.30revision` **on the header line alone**, the shapes half on **two blocks, both DATA and both the same note** (`Quick Tutorial`, the probe note, saved three times at 00:13:21 / 00:18:33 / 00:18:44 in its history and its revision 1 -> 4), with `/attachments/list` unchanged at 2654 bytes / `faab3c23612aa524`. **Your live reading is GIVEN ("working fine"); its codes and sentences are yours and are not written here.** The commit word was GIVEN and taken as **one commit of all 29 paths**, this file re-typed inside it, the two new snapshot files with it. The line ruling was GIVEN and is written in section 3: **aim under 250, allowed up to 500, redesign a file at 500**, with the three files measured against both numbers (252 / 254 / 257, and 248 / 246 / 243 lines of room left). READINGS OF THIS CLOSE, re-taken: backend **232 / 0 / exit 0**, frontend **all five checks exit 0, 39 files / 791 tests / 0 failed**, build hash `d6021867…` unchanged and its asset list 7 lines every one `OK`. **WHAT IS LEFT OF THIS ROW: your closing word only (section 7 - only you close a row), and nothing else.** Section 0's 2026-10-30 NOON block carries every number and the full file list. |
 | 8 | **Restore an old version** (`P5.4`) | bring back a saved version of a note, and record who changed it | a new table, two new columns, a restart |
 | 9 | **Permissions** (`P5.2`) | refuse requests from callers who are not allowed to make them | OPENED on your word of 2026-10-25: one gate on every address except `/login/**`, keyed on the realm role `default-roles-notenode`, 403 with "Not authorized", and the refused caller answered by an error dialog with a log-out button and a log-in-again button. The role half, the gate, that dialog and the guard ruling that replaced the login bounce for a refused caller are committed and running; what is left of this row is the realm export file you skipped for now, plus the closing word only you give: every question item 19 in section 2 asked is answered on your word of 2026-10-25 |
 | 10 | **Every user's own data** (`P5.1`) | an owner on every note and folder, and every request filtered by owner | the biggest change in this repo; it waits for the login work planned in the next phase, so it goes last |

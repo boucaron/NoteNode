@@ -73,6 +73,10 @@ export interface BrowseDialogViewsDeps {
   selectedNote: Ref<Note[]>;
   isDark: ComputedRef<boolean>;
   insertValue: (markdown: string, render: boolean) => void;
+  /** P5.11 (2026-10-30, docs/P5-PLAN.md section 6 row 7, your answer 4): which note the Attachments dialog is opened
+   *  for - a thunk handed down from `useBrowseComposition.ts`, over `currentNote`, the shape every other cross-owner
+   *  dep of this half already has. */
+  attachmentNoteId: () => string | null;
   user: Ref<string>;
   aboutDialogVisible: Ref<boolean>;
   networkErrorDialogVisible: Ref<boolean>;
@@ -93,6 +97,7 @@ export function useBrowseDialogViews(deps: BrowseDialogViewsDeps) {
     selectedNote,
     isDark,
     insertValue,
+    attachmentNoteId,
     user,
     aboutDialogVisible,
     networkErrorDialogVisible,
@@ -109,6 +114,8 @@ export function useBrowseDialogViews(deps: BrowseDialogViewsDeps) {
     attachmentsTotal,
     attachmentsPagination,
     onAttachmentPagination,
+    attachmentsScope,
+    onAttachmentScopeToggle,
     selectedAttachment,
     attachmentsColumns,
     attachmentDialogVisible,
@@ -119,6 +126,7 @@ export function useBrowseDialogViews(deps: BrowseDialogViewsDeps) {
   } = useAttachments({
     showNetworkError: (msg) => showNetworkErrorDialog(msg),
     insertValue,
+    attachmentNoteId,
   });
 
   const {
@@ -220,6 +228,8 @@ export function useBrowseDialogViews(deps: BrowseDialogViewsDeps) {
     attachmentsTotal,
     attachmentsPagination,
     onAttachmentPagination,
+    attachmentsScope,
+    onAttachmentScopeToggle,
     selectedAttachment,
     onRowAttachmentClick,
     insertDialogAttachment,

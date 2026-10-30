@@ -146,6 +146,14 @@ export interface BrowseOtherDialogModel {
   attachmentsTotal: Ref<number>;
   attachmentsPagination: ComputedRef<{ page: number; rowsPerPage: number }>;
   onAttachmentPagination: (payload: { page?: number }) => void | Promise<void>;
+  /* P5.11 (2026-10-30, docs/P5-PLAN.md section 6 row 7) added TWO more, and 18 became 20: the switch between the note on
+   * screen's attachments and every attachment this application holds. `attachmentsScope` is the state
+   * `src/features/attachments/useAttachments.ts` declares ('note' | 'all' | 'none' - the spelling is repeated here for
+   * the same reason `historyTarget`'s union is: this file is a boundary between owners and imports no feature module),
+   * and `onAttachmentScopeToggle` is the one handler its dialog may ask for it. Both are the owner's own names, and
+   * neither is an opener: the dialog reads one and emits the other. */
+  attachmentsScope: Ref<'note' | 'all' | 'none'>;
+  onAttachmentScopeToggle: () => void | Promise<void>;
 }
 
 /* The three `reactive` views the view builds and hands, exactly as `2c` hands `ReactiveBrowseModel`: the member

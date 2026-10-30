@@ -214,6 +214,13 @@ const OTHER_BINDINGS: [string, string][] = [
   [':attachments-total="attachmentsTotal"', ':attachments-total="model.attachmentsTotal"'],
   [':attachments-pagination="attachmentsPagination"', ':attachments-pagination="model.attachmentsPagination"'],
   ['@pagination="onAttachmentPagination"', '@pagination="model.onAttachmentPagination"'],
+  /* NOT moved bindings - the two P5.11 (2026-10-30, docs/P5-PLAN.md section 6 row 7) added, kept separately for the same
+     reason as the three above: the view never carried either name, because no note filter existed to ask for one. The
+     Attachments dialog can now be switched between the note on screen's attachments and every attachment the application
+     holds, so its renderer is fed WHICH list it is showing and is handed the one route that changes it - and this is
+     what took the boundary from 18 to 20. */
+  [':attachments-scope="attachmentsScope"', ':attachments-scope="model.attachmentsScope"'],
+  ['@scope-toggle="onAttachmentScopeToggle"', '@scope-toggle="model.onAttachmentScopeToggle"'],
   /* NOT moved bindings - the two that ARRIVED on 2026-10-26 and LEFT on 2026-10-27. Their left halves are the
      spellings a moved binding would have had and never had, exactly as `historyTarget`'s left half above: the view
      never carried a trash name because no trash existed to ask for one. They are kept here as a separate list, pinned
@@ -473,12 +480,13 @@ describe('BrowseOtherDialogs.vue (2f) - six dialogs (ask 27 added two), 15 `mode
     expect(count(otherDialogsSource, 'useTrashStore(')).toBe(1);
   });
 
-  it('ONE prop typed to the 18-member surface, and the 18 binding sites in place (15th added 2026-10-25, 16th and 17th added 2026-10-26 and removed 2026-10-27, 18th to 20th added 2026-10-29 by P5.10)', () => {
+  it('ONE prop typed to the 20-member surface, and the 20 binding sites in place (15th added 2026-10-25, 16th and 17th added 2026-10-26 and removed 2026-10-27, 18th to 20th added 2026-10-29 by P5.10, 19th and 20th added 2026-10-30 by P5.11)', () => {
     const props = propsBlock(otherDialogsSource);
     expect(props).toContain('model: {');
     expect(props).toContain('PropType<ReactiveBrowseOtherDialogModel>');
     expect(count(props, 'type: Object as PropType<')).toBe(1);
-    expect(OTHER_BINDINGS).toHaveLength(18);
+    // RE-POINTED 2026-10-30 (P5.11): 18 -> 20, the two bindings the attachment scope switch is drawn from.
+    expect(OTHER_BINDINGS).toHaveLength(20);
     for (const [oldSpelling, newSpelling] of OTHER_BINDINGS) {
       expect(count(browseTemplate, oldSpelling), oldSpelling).toBe(0);
       expect(count(otherTemplate, newSpelling), newSpelling).toBe(1);
@@ -496,8 +504,11 @@ describe('BrowseOtherDialogs.vue (2f) - six dialogs (ask 27 added two), 15 `mode
        the two ticks by `src/components/TreePanel.vue` and `src/components/NotesPanel.vue` since 2026-10-27, and the two
        refusal sentences by `src/components/BrowseOtherDialogs.vue` itself since ask 27 (2026-10-28), the way
        `FolderHistoryPane.vue` already
-       reads `src/stores/treeStore.ts`. */
-    expect(count(otherTemplate, 'model.')).toBe(18);
+       reads `src/stores/treeStore.ts`. RE-POINTED A FOURTH TIME 2026-10-30 (P5.11): 18 -> 20, one attribute for the
+       scope the table is drawn from and one route for the user's switch. Same rule as every read counted here - an
+       attribute the markup reads off the one prop and nothing else - and the switch is drawn only when a note is open,
+       which is a `v-if` inside the tag and not a read of the prop. */
+    expect(count(otherTemplate, 'model.')).toBe(20);
     expect(count(otherTemplate, '<HistoryDialog')).toBe(1);
     expect(count(otherTemplate, '<TrashDialog')).toBe(0);
   });
@@ -547,16 +558,18 @@ describe('BrowseOtherDialogs.vue (2f) - six dialogs (ask 27 added two), 15 `mode
     expect(otherDialogsSource.split('\n').length).toBeLessThanOrEqual(250);
     const iface = interfaceMembers(modelsSource, 'BrowseOtherDialogModel');
     const literal = reactiveMembers(dialogViewsSource, 'otherDialogModel');
-    /* RE-POINTED THREE TIMES, nothing softened. 14 became 15 on 2026-10-25 (`historyTarget`,
+    /* RE-POINTED FOUR TIMES, nothing softened. 14 became 15 on 2026-10-25 (`historyTarget`,
        `src/features/history/useHistory.ts`'s ref) and 15 became 17 on 2026-10-26 (`trashDialogVisible` and
        `trashTarget`, `src/features/trash/useTrash.ts`'s refs), and 17 became 15 on 2026-10-27 when the component that
        read them was deleted. P5.10 (2026-10-29) made it 18: the three names the attachment table's server-driven
        pager is fed (`attachmentsTotal`, `attachmentsPagination`, `onAttachmentPagination`), all three owned by
-       `src/features/attachments/useAttachments.ts`. The interface members and the `reactive` literal members are the
+       `src/features/attachments/useAttachments.ts`. P5.11 (2026-10-30, docs/P5-PLAN.md section 6 row 7) made it 20:
+       `attachmentsScope` and `onAttachmentScopeToggle`, the two names the same owner declares for the switch between
+       the note's attachments and all of them. The interface members and the `reactive` literal members are the
        same refs, counted as equal here exactly as every other member is, which is the claim this test has always
        carried. */
-    expect(iface).toHaveLength(18);
-    expect(literal).toHaveLength(18);
+    expect(iface).toHaveLength(20);
+    expect(literal).toHaveLength(20);
     expect([...literal].sort()).toEqual([...iface].sort());
     for (const member of ['trashDialogVisible', 'trashTarget']) {
       expect(reactiveBlock(dialogViewsSource, 'otherDialogModel'), `gone from the literal: ${member}`).not.toContain(
@@ -580,24 +593,25 @@ describe('BrowseOtherDialogs.vue (2f) - six dialogs (ask 27 added two), 15 `mode
  * ------------------------------------------------------------------ */
 
 describe('the D-17 boundary (ruled 2026-10-22): each prop is exactly as wide as the markup that reads it', () => {
-  it('15 / 11 / 18 = the 44 sites measured on THIS tree (40 at the 2d+2e+2f batch, 41 after 2026-10-25, 43 after 2026-10-26, back to 41 after 2026-10-27, 44 after P5.10 on 2026-10-29), and 44 `model.` reads in the three templates', () => {
-    /* RE-POINTED four times, each number re-taken and none softened: the other-dialog view went 14 to 15 with
+  it('15 / 11 / 20 = the 46 sites measured on THIS tree (40 at the 2d+2e+2f batch, 41 after 2026-10-25, 43 after 2026-10-26, back to 41 after 2026-10-27, 44 after P5.10 on 2026-10-29, 46 after P5.11 on 2026-10-30), and 46 `model.` reads in the three templates', () => {
+    /* RE-POINTED five times, each number re-taken and none softened: the other-dialog view went 14 to 15 with
        `:historyTarget` and the sum 40 to 41 (2026-10-25), 15 to 17 with the trash's two bindings and the sum 41 to 43
        (2026-10-26), and back to 15 / 41 when the dialog those two bindings fed was deleted (2026-10-27, item 22), then
        to 18 / 44 with the three names the attachment table's server-driven pager is fed (2026-10-29, P5.10 -
        `attachmentsTotal`, `attachmentsPagination`, `onAttachmentPagination`, all three owned by
-       `src/features/attachments/useAttachments.ts`). The note and node views did not move any time, and the check that
-       they did not is the same arithmetic this test has always run. */
-    expect([NOTE_BINDINGS.length, NODE_BINDINGS.length, OTHER_BINDINGS.length]).toEqual([15, 11, 18]);
-    expect(NOTE_BINDINGS.length + NODE_BINDINGS.length + OTHER_BINDINGS.length).toBe(44);
+       `src/features/attachments/useAttachments.ts`), then to 20 / 46 with the two the same owner feeds the attachment
+       scope switch (2026-10-30, P5.11 - `attachmentsScope`, `onAttachmentScopeToggle`). The note and node views did not
+       move any time, and the check that they did not is the same arithmetic this test has always run. */
+    expect([NOTE_BINDINGS.length, NODE_BINDINGS.length, OTHER_BINDINGS.length]).toEqual([15, 11, 20]);
+    expect(NOTE_BINDINGS.length + NODE_BINDINGS.length + OTHER_BINDINGS.length).toBe(46);
     expect([count(noteTemplate, 'model.'), count(nodeTemplate, 'model.'), count(otherTemplate, 'model.')]).toEqual([
-      15, 11, 18,
+      15, 11, 20,
     ]);
     expect([
       interfaceMembers(modelsSource, 'BrowseNoteDialogModel').length,
       interfaceMembers(modelsSource, 'BrowseNodeDialogModel').length,
       interfaceMembers(modelsSource, 'BrowseOtherDialogModel').length,
-    ]).toEqual([15, 11, 18]);
+    ]).toEqual([15, 11, 20]);
   });
 
   it('`BrowseModel` is NOT grown to carry the dialogs: it stays the chrome view, and no dialog file imports it', () => {

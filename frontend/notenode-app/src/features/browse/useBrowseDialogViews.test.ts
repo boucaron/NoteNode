@@ -172,7 +172,7 @@ const NOT_DECLARED = [
 ];
 
 describe('useBrowseDialogViews.ts (P4.collapse-2h) - it composes, it does not own', () => {
-  it('inside the budget the owners agreed to, MEASURED (this file 244 with 6 of headroom; the pair 3 OVER at 253)', () => {
+  it('inside the budget the owners agreed to, MEASURED 2026-10-30 (this file 4 OVER at 254; the pair 7 OVER at 257)', () => {
     /* RE-POINTED 2026-10-26 by the chrome seam, every number re-taken. This file did not move at all: still 224 with
        26 lines of headroom, exactly as Piece B left it (the eighth opener, the `historyTarget` name, the `treeStore`
        dep line and the header that writes all of it). The pair file went the other way again: the two lines the
@@ -193,8 +193,18 @@ describe('useBrowseDialogViews.ts (P4.collapse-2h) - it composes, it does not ow
        proof of them rather than an exception to them: what the trash owed a split it split (`src/features/trash/` is
        four new files, its columns moved out of that panel at 277 measured lines), and no exception was asked for
        here. */
-    expect(lineCount(dialogViewsSource)).toBeLessThanOrEqual(250);
-    expect(250 - lineCount(dialogViewsSource)).toBe(6);
+    // RE-POINTED 2026-10-30 (P5.11, docs/P5-PLAN.md section 6 row 7): 244 -> 254, and this file crossed the 250 cap on
+    // the way. The claim of this pair is now the claim its neighbour's pin carries: BOTH measured, both OVER, both named
+    // rather than shaved. What the ten lines are: one dep named by the interface and destructured, the thunk handed to
+    // `useAttachments`, the two names that file returns and this one passes through, the two members `otherDialogModel`
+    // grew, and the comments naming the ruling each comes from. Nothing here re-declares a ref or a handler (D26), which
+    // is what the rest of this file checks.
+    expect(lineCount(dialogViewsSource)).toBe(254);
+    expect(lineCount(dialogViewsSource) - 250).toBe(4);
+    // the 500-line redesign line your ruling of 2026-10-30 sets (docs/P5-PLAN.md section 3), measured for both halves
+    // of the pair: 246 lines of room in this file, 243 in its pair. Neither is anywhere near it.
+    expect(500 - lineCount(dialogViewsSource)).toBe(246);
+    expect(500 - lineCount(compositionSource)).toBe(243);
     /* MEASURED TWICE ON 2026-10-27 (docs/P5-PLAN.md item 22), and again on 2026-10-29 (P5.10), each time off this tree.
        The 2026-10-27 reading: 238 here with 12 lines of headroom, the pair 249 with one - after a morning run measured
        the pair at 257 (7 OVER) and item 22's `Restore`-button reshape paid it back by shedding ten lines of
@@ -207,8 +217,10 @@ describe('useBrowseDialogViews.ts (P4.collapse-2h) - it composes, it does not ow
        the answer was "Ok all" - the measurements stand, nothing shed, nothing split. `useBrowseComposition.test.ts`
        pins the same pair from its side with the same numbers. The row half (92) and the chrome half (142) did not
        move; the 257/258 reading of 2026-10-27's morning stays in the git-ignored logs, not in a pin here. */
-    expect(lineCount(compositionSource)).toBe(253);
-    expect(lineCount(compositionSource) - 250).toBe(3);
+    expect(lineCount(compositionSource)).toBe(257);
+    expect(lineCount(compositionSource) - 250).toBe(7);
+    // the same allowance read from this side, so the pair's budget claim is measured in both directions: this half is
+    // 7 OVER the 250 aim and has 243 lines before the redesign line, its pair 4 OVER with 246.
     // and the file the seam moved into is inside the same budget, measured rather than assumed
     expect(lineCount(chromeWiringSource)).toBeLessThanOrEqual(250);
   });
@@ -234,7 +246,7 @@ describe('useBrowseDialogViews.ts (P4.collapse-2h) - it composes, it does not ow
   });
 });
 
-describe('the deps it is handed: 16 named by the interface, all 16 destructured, none re-declared', () => {
+describe('the deps it is handed: 17 named by the interface, all 17 destructured, none re-declared', () => {
   const DEPS = [
     'guard',
     'treeStore',
@@ -248,19 +260,23 @@ describe('the deps it is handed: 16 named by the interface, all 16 destructured,
     'selectedNote',
     'isDark',
     'insertValue',
+    // P5.11 (2026-10-30, docs/P5-PLAN.md section 6 row 7, your answer 4): the 17th, and the only one of the seventeen
+    // that is a THUNK over another owner's state rather than a ref or a handler - which note the Attachments dialog is
+    // opened for is decided by `useBrowseComposition.ts`, which is the file that holds `currentNote`.
+    'attachmentNoteId',
     'user',
     'aboutDialogVisible',
     'networkErrorDialogVisible',
     'networkErrorDialogMessage',
   ];
 
-  it('the interface lists 16 (measured) and the destructure takes all 16, in the same order', () => {
+  it('the interface lists 17 (measured) and the destructure takes all 17, in the same order', () => {
     expect(interfaceMembers(dialogViewsSource, 'BrowseDialogViewsDeps')).toEqual(DEPS);
     expect(destructureNames(dialogViewsSource, '} = deps;')).toEqual(DEPS);
     expect(count(dialogViewsSource, '} = deps;')).toBe(1);
   });
 
-  it('none of the 16 is re-declared here: every one arrives through that one destructure', () => {
+  it('none of the 17 is re-declared here: every one arrives through that one destructure', () => {
     for (const dep of DEPS) {
       expect(count(dialogViewsSource, `  ${dep}: `), `typed dep ${dep}`).toBe(1);
       expect(count(dialogViewsSource, `const ${dep} =`), `no local ${dep}`).toBe(0);
@@ -405,7 +421,7 @@ describe('the three model views: 15 / 11 / 18, built here and nowhere else', () 
     const counts: [string, number, string, string][] = [
       ['noteDialogModel', 15, 'renameNoteDialogVisible', 'renameNoteDialogVisible'],
       ['nodeDialogModel', 11, 'newNodeDialogVisible', 'newNodeDialogVisible'],
-      ['otherDialogModel', 18, 'user', 'historyDialogVisible'],
+      ['otherDialogModel', 20, 'user', 'historyDialogVisible'],
     ];
     for (const [name, expected, first, pinned] of counts) {
       const members = literalMembers(dialogViewsSource, name);

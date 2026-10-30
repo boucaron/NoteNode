@@ -91,6 +91,8 @@
     @insert="model.insertDialogAttachment"
     @close="model.closeDialogAttachment"
     @pagination="model.onAttachmentPagination"
+    :attachments-scope="model.attachmentsScope"
+    @scope-toggle="model.onAttachmentScopeToggle"
   />
 </template>
 

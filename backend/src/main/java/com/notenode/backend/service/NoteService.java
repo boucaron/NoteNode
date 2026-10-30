@@ -36,12 +36,24 @@ public class NoteService {
 
     private final NoteRepository noteRepository;
     private final NoteNodeRepository noteNodeRepository;
+    /**
+     * P5.11 (2026-10-30, docs/P5-PLAN.md section 6 row 7, your answer 2): the note's OWN text is what says which files
+     * belong to it, and this is the one moment that text is known to the server for every note - so this is where the
+     * pairing happens. `NoteAttachmentLinkService`'s own header carries the three measured facts that made the choice
+     * (the editor's upload names no note, a new note has no row at upload time, and a link is text the user can copy);
+     * what belongs here is only why it hangs off THESE two methods and no others: `createNote` and `updateNote` are the
+     * two writes that carry content, and the four other writes of this class - rename, delete, restore, move - change
+     * no content, so they change no link set and do not call it.
+     */
+    private final NoteAttachmentLinkService attachmentLinkService;
 
     public NoteService(NoteRepository noteRepository,
-        NoteNodeRepository noteNodeRepository
+        NoteNodeRepository noteNodeRepository,
+        NoteAttachmentLinkService attachmentLinkService
     ) {
         this.noteRepository = noteRepository;
         this.noteNodeRepository = noteNodeRepository;
+        this.attachmentLinkService = attachmentLinkService;
     }
 
     /**
@@ -145,6 +157,21 @@ public class NoteService {
         return noteRepository.findTrashNotes(pageable);
     }
 
+    /**
+     * P5.11 (2026-10-30, docs/P5-PLAN.md section 6 row 7, your answer 5 as recommended): does a note with this
+     * identifier exist. It exists so that `GET /attachments/list?noteId=...` can say "no such note" instead of answering
+     * an empty page about a note the caller asked for by name - an absent note is stated, and this application has
+     * never been read as answering "nothing here" when what it means is "nothing with that identifier exists".
+     *
+     * A plain existence read, on a row no caller is writing, so it names no counter and guards nothing: the question is
+     * whether a row exists, not whether this caller is allowed to overwrite it. Marked notes INCLUDED, deliberately -
+     * a marked note exists, it keeps its links (your answer 3 (a)), and its attachments list is exactly what a user
+     * looking at that note wants to see before restoring it.
+     */
+    public boolean noteExists(UUID noteId) {
+        return noteRepository.existsById(noteId);
+    }
+
     
     /**
      * Saves a note.
@@ -216,7 +243,17 @@ public class NoteService {
         // claim on a create is not judged, it is answered: the row starts at 0 and the answer the client gets carries 0.
         // Ignoring it rather than refusing it is a choice, and `createNoteIgnoresAnyRevisionTheBodyNames` pins it.
         toCreate.setRevision(0L);
-        return noteRepository.save(toCreate);
+        Note created = noteRepository.save(toCreate);
+
+        // P5.11 (2026-10-30, docs/P5-PLAN.md section 6 row 7): the pairing is written AFTER the note row exists, not
+        // before. `note_attachment.note_id` carries a foreign key to this row, so a link written first would be a link
+        // naming a note the database does not have; and the row this create supplies its own identifier for, so the
+        // identifier a link can point at only exists after this save. Same transaction, one call, and the create's
+        // content is exactly what a save carries - which is why a note created from pasted markdown is paired at the
+        // moment it is created, with no second request from the browser.
+        attachmentLinkService.syncNote(created.getId(), created.getContent());
+
+        return created;
     }
 
     /**
@@ -301,7 +338,18 @@ public class NoteService {
 
         LOGGER.debug("Edited note {} with the counter it named ({}) - the row now carries {}.", noteId, expected,
                 expected + 1);
-        return readBackAfterGuardedWrite(noteId, "save");
+
+        Note writtenRow = readBackAfterGuardedWrite(noteId, "save");
+
+        // P5.11 (2026-10-30, docs/P5-PLAN.md section 6 row 7, your answer 2 and your word on the full re-sync): the
+        // link set of this note is rewritten from the content this save wrote. It runs AFTER the guarded statement has
+        // answered one row written, and that ordering is the whole design: a save that refused (400 for naming no
+        // counter, 409 for a row that moved) changes no link row either, because this line is never reached. The
+        // content read here is the content the row now carries, read back from the row rather than taken on trust from
+        // the body - the same read the ANSWER is built from, so the pairing and the answer cannot disagree.
+        attachmentLinkService.syncNote(noteId, writtenRow.getContent());
+
+        return writtenRow;
     }
 
     /**

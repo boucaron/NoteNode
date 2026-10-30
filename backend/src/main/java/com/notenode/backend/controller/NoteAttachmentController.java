@@ -5,6 +5,7 @@ import com.notenode.backend.exception.StorageFailureException;
 import com.notenode.backend.model.NoteAttachment;
 import com.notenode.backend.service.AttachmentManagerService;
 import com.notenode.backend.service.NoteAttachmentService;
+import com.notenode.backend.service.NoteService;
 import com.notenode.backend.web.Paging;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -34,6 +35,7 @@ import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.util.HexFormat;
 import java.util.Locale;
+import java.util.UUID;
 import java.net.URI;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
@@ -46,6 +48,15 @@ public class NoteAttachmentController {
     private AttachmentManagerService attachmentManagerService;
     @Autowired
     private NoteAttachmentService noteAttachmentService;
+
+    /**
+     * P5.11 (2026-10-30, docs/P5-PLAN.md section 6 row 7): this class needs ONE fact about the note side of the new
+     * table - whether the note a caller named exists - and it asks the note service for it rather than reaching into a
+     * note repository from an attachment controller. Nothing else of the note half is used here, and no note write goes
+     * through this class.
+     */
+    @Autowired
+    private NoteService noteService;
 
     @Value("${minio.bucket}")
     private String minioBucket;
@@ -404,10 +415,43 @@ public class NoteAttachmentController {
      * {@link Paging#orderedByTheQuery}. The answer is the page of rows plus the total number of active attachments, and
      * the order is the repository's - signature ascending, which is written out there because a paged read cannot leave
      * its sequence to whatever the scan happens to produce.
+     *
+     * P5.11 (2026-10-30, docs/P5-PLAN.md section 6 row 7, your answer 4: "No change, i would say we will had a filter
+     * for the attachments used in the given note, and the user can search all his attachments too"): the SAME read,
+     * filtered by ONE NOTE when the caller names one. No new address arrived, the verb is unchanged, the body is the
+     * same page object with the same keys and the same order, and a request that names no `noteId` is answered by the
+     * same query it has been answered by since the paging piece - which is what "the user can search all his attachments
+     * too" costs on this address: nothing.
+     *
+     * THREE ANSWERS, all of them stated rather than implied.
+     *  - no `noteId` key at all, or an empty one: {@code findAllActive}, unchanged, every active attachment of this
+     *    application. An EMPTY `noteId=` answers the same as no key, because a query parameter with no value is the
+     *    absence of a choice and not a choice to look at nothing - and the alternative, 400 about an empty parameter,
+     *    would refuse the ordinary request a pager makes when it carries its page keys.
+     *  - a `noteId` no note has: 404 with the sentence the note paths of this backend already use, "Note with ID ... not
+     *    found." (your answer 5 as recommended). An empty page would be the other honest answer about a note that has
+     *    no links, and the two are told apart by whether the note EXISTS: no such note is a refusal about an identifier,
+     *    an existing note with no links is an empty page, and both read differently on the screen.
+     *  - a `noteId` that is not a UUID at all: the framework's own 400, because Spring cannot build a UUID from the text
+     *    and this class never gets the value. It is not a refusal this class wrote and it is not renamed here.
      */
     @GetMapping("/list")
-    public ResponseEntity<Page<NoteAttachment>> listActiveAttachments(@PageableDefault(size = 50) Pageable pageable) {
-        Page<NoteAttachment> attachments = noteAttachmentService.findAllActive(Paging.orderedByTheQuery(pageable));
+    public ResponseEntity<Page<NoteAttachment>> listActiveAttachments(
+            @RequestParam(name = "noteId", required = false) UUID noteId,
+            @PageableDefault(size = 50) Pageable pageable) {
+        // Read BEFORE anything about the identifier is judged, for the same reason every other address of this
+        // application reads the page first: a refusal about a page must never be reported as a refusal about an id.
+        final Pageable ordered = Paging.orderedByTheQuery(pageable);
+
+        if (noteId == null) {
+            return ResponseEntity.ok(noteAttachmentService.findAllActive(ordered));
+        }
+
+        if (!noteService.noteExists(noteId)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Note with ID " + noteId + " not found.");
+        }
+
+        Page<NoteAttachment> attachments = noteAttachmentService.findAllActiveForNote(noteId, ordered);
         return ResponseEntity.ok(attachments);
     }
 

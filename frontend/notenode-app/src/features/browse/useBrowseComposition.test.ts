@@ -181,8 +181,8 @@ const NOT_DECLARED = [
 
 const browseTemplate = templateBlock(browseSource);
 
-describe('useBrowseComposition.ts (P4.collapse-2h) - one function, 3 lines OVER its budget as measured, owning nothing of its own', () => {
-  it('the pair is measured both ways: this file 3 OVER the 250 cap, its pair 6 of headroom - MEASURED (253 / 244)', () => {
+describe('useBrowseComposition.ts (P4.collapse-2h) - one function, 7 lines OVER its budget as measured, owning nothing of its own', () => {
+  it('the pair is measured both ways: this file 7 OVER the 250 aim and its pair 4 OVER too - MEASURED (257 / 254), both well inside 500)', () => {
     /* MEASURED TWICE ON 2026-10-27, nothing softened. In the morning run this file measured 257 and these two pins
        were re-pointed from 249/250 to 257/258, on your word about the budget itself ("250 lines is not an absolute
        limit") and on the three ways the plan had measured: (a) shed finished-work comment lines, (b) move a call out,
@@ -202,22 +202,35 @@ describe('useBrowseComposition.ts (P4.collapse-2h) - one function, 3 lines OVER 
        panel-`Restore` bindings out of it on 2026-10-28); the numbers P5.10 left are written with the pins below.
        `useBrowseDialogViews.test.ts` measures the same pair from its
        side; the 257/258 reading of the morning stays in the git-ignored logs, not in a pin. */
-    expect(lineCount(compositionSource)).toBe(253);
-    expect(compositionSource.split('\n').length).toBe(254); // the +1 `split` answers on a file ending in a newline
+    expect(lineCount(compositionSource)).toBe(257);
+    expect(compositionSource.split('\n').length).toBe(258); // the +1 `split` answers on a file ending in a newline
     /* P5.10 (2026-10-29), your word "Ok all" on the over-budget list of this piece: 249 -> 259 while the piece was
        written, 253 after `prettier --write` re-broke the long destructuring lines (six lines it saved, none of them
        meaning). The 9 lines the paging piece added are the wiring destructure's two new names, the dialog-half call's
-       three new deps and the notes page's own computed line. THIS FILE IS 3 LINES OVER the 250 D20 asks for, the
-       number is written as a number, and the same reading is pinned from the other side in
+       three new deps and the notes page's own computed line. THIS FILE IS 7 LINES OVER the 250 D20 asks for (257),
+       P5.11 adding 4 of them on 2026-10-30 (one dep of the dialog-half call, three comment lines), and its pair is 4
+       OVER too at 254 - the number is written as a number, and the same reading is pinned from the other side in
        `useBrowseDialogViews.test.ts`. The precedent is already in this tree (`src/features/editor/useMarkdownEditor.ts`
        is pinned as 266, 16 OVER, "measured, not softened"). The seven files this piece left over budget were put to
        you on 2026-10-29 with their measured lengths and the answer was "Ok all" - the numbers stand as measured,
        nothing was shed here and nothing was split.
-       Every pair below is re-taken off this tree, none carried over: 253 here, 244 for the dialog half, 92 for the row
+       YOUR RULING OF 2026-10-30 (docs/P5-PLAN.md section 3) sets the budget itself: AIM under 250 lines, ALLOWED up to
+       500, and a file that reaches 500 is REDESIGNED rather than let keep growing. Measured against the allowance this
+       file has 243 lines of room left and its dialog half 246 - nobody near the redesign line, so no split is owed
+       here and nothing was shaved to look tidy.
+       Every pair below is re-taken off this tree, none carried over: 257 here, 254 for the dialog half, 92 for the row
        half, 142 for the chrome half, 185 for the view. */
-    // its pair file, pinned from here too so the batch's budget claim is measured in both directions
-    expect(lineCount(dialogViewsSource)).toBeLessThanOrEqual(250);
-    expect(250 - lineCount(dialogViewsSource)).toBe(6);
+    // its pair file, pinned from here too so the batch's budget claim is measured in both directions.
+    // RE-POINTED 2026-10-30 (P5.11, docs/P5-PLAN.md section 6 row 7): 244 -> 254, and it crossed the cap on the way -
+    // the claim of this line is now the same claim the line above carries, MEASURED AND NAMED rather than met. What the
+    // ten lines are: one dep named by the interface and destructured, the thunk handed to `useAttachments`, the two
+    // names that file returns and this one passes through, the two members `otherDialogModel` grew, and the comments
+    // naming the ruling each of them comes from. `useBrowseDialogViews.test.ts` pins the same reading from its side.
+    expect(lineCount(dialogViewsSource)).toBe(254);
+    expect(lineCount(dialogViewsSource) - 250).toBe(4);
+    // the redesign line the ruling of 2026-10-30 names, measured for both halves of the pair off this tree
+    expect(500 - lineCount(compositionSource)).toBe(243);
+    expect(500 - lineCount(dialogViewsSource)).toBe(246);
     // the file the row half moved into is inside the same budget, measured rather than assumed
     expect(lineCount(rowWiringSource)).toBeLessThanOrEqual(250);
     expect(250 - lineCount(rowWiringSource)).toBe(158);
@@ -539,7 +552,7 @@ describe('the calls this file makes - each exactly once, none left in the view',
     expect(count(chromeWiringSource, 'storeToRefs(')).toBe(0); // the refs arrive as deps, exactly as they arrived here
   });
 
-  it('the multi-line calls carry the MEASURED dep counts (1 / 5 / 23 / 12 / 7 / 16 / 4)', () => {
+  it('the multi-line calls carry the MEASURED dep counts (1 / 5 / 23 / 12 / 7 / 17 / 4)', () => {
     const deps: [string, number][] = [
       ['useLayoutPanels', 1],
       ['useMarkdownEditor', 5],
@@ -549,7 +562,7 @@ describe('the calls this file makes - each exactly once, none left in the view',
       // RE-POINTED 2026-10-26: the chrome wiring call is the composition's one door to search and the facade.
       ['useBrowseChromeWiring', 12],
       ['useBrowseTreeWiring', 7],
-      ['useBrowseDialogViews', 16],
+      ['useBrowseDialogViews', 17],
       ['useShortcuts', 4],
     ];
     for (const [call, expected] of deps) {
@@ -568,8 +581,9 @@ describe('the calls this file makes - each exactly once, none left in the view',
     expect(
       count(rowWiringSource, 'return { guard, onRowClick, onTableSelection, handleNodeRestore, handleNoteRestore };'),
     ).toBe(1);
-    // the dialog half is called with exactly the 16 names it is typed for (measured order, spelled once here; its
-    // own file pins the interface those 16 names must match, member for member)
+    // the dialog half is called with exactly the 17 names it is typed for (measured order, spelled once here; its
+    // own file pins the interface those 17 names must match, member for member). RE-POINTED 2026-10-30 (P5.11): the
+    // 17th is `attachmentNoteId`, the thunk that says which note the Attachments dialog lists the attachments of.
     expect(callArgs(compositionSource, 'useBrowseDialogViews')).toEqual([
       'guard',
       'treeStore',
@@ -583,6 +597,7 @@ describe('the calls this file makes - each exactly once, none left in the view',
       'selectedNote',
       'isDark',
       'insertValue',
+      'attachmentNoteId',
       'user',
       'aboutDialogVisible',
       'networkErrorDialogVisible',
