@@ -28,9 +28,9 @@ import menuGroupsSource from './menuGroups?raw';
  * is 27 entries in 6 groups now, and `MenuHandlers` carries 26 members.** The 27th entry is the `Node` group's `Move`,
  * LAST in its group for the same standing reason as every entry before it, the folder twin of the `Note` group's `Move`
  * entry, same icon (`move`), same grey-out family (`folderActionBlocked` - your answer 6: a folder the delete marked
- * does not MOVE), no shortcut, no tooltip missing. It is a CALLER THUNK like the 26 above it: `handleMoveFolder` lives
- * in a new file (`src/features/move/useMoveFolderDialog.ts`, your answer 4) and reaches it from this menu only, which
- * is what makes the dark entry the refusal. Its grey-out joins `GREYED_ENTRIES` below, as the NINTH.
+ * does not MOVE), no shortcut, no tooltip missing. It is a CALLER THUNK like the 26 above it: `handleMoveFolder` lives,
+ * new, at `src/features/move/useMoveFolderDialog.ts` (your answer 4), reached from this menu only; its grey-out joins
+ * `GREYED_ENTRIES` below as the NINTH, and 2026-10-31 scopes it: the dark entry is the refusal THIS file writes.
  *
  * **Behind the facts as of 2026-10-30 (fourth re-point): the array was 26 entries in 6 groups at that stop.** The 24 the next
  * paragraph counts are joined by the two `Properties` entries docs/P5-PLAN.md section 2 item 28 asked for on your word

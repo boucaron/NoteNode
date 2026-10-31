@@ -39,13 +39,77 @@ are git-ignored.
 The section numbers keep a gap: the section that held the error-format work is removed now that the work is closed, so
 the sections run 0, 2, 3, 4, 5, 6, 7.
 
-## 0. If a session stopped here - resume point (retyped 2026-10-30 at 22:06, a twenty-third time, the same two lists
-with one ruling answered: **the scratch note is KEPT and that question is CLOSED**. HEAD `ebaa5fe` - the commit the
-previous re-typing travelled in - with a tree of 0 paths when this ruling was written in; 12 tags, 0 remotes, nothing
-pushed, no tag moved, and no commit of this ruling until you grant it.)
+## 0. If a session stopped here - resume point (retyped 2026-10-31 at 13:50, a twenty-fourth time, item 26 closed down
+to its last named small things: **the frame a refusal is shown under is FIXED and its word is `Refused`, the probe pair
+is taken as `p5.34guardfixed`, the tag is made, and the scratch note stays KEPT - that question stays CLOSED**. HEAD is
+`ecfeace` - the commit the refusal-frame half travelled in - with a tree of 1 modified path (`docs/P5-PLAN.md`, this
+re-typing) plus 1 untracked foreign path (`frontend/notenode-app/pi_count.py`) when it was written; 12 tags before this
+close and 13 after it, because `v0.3.2-item26-move` is made on the commit this re-typing travels in; 0 remotes, nothing
+pushed, and no restart - 8085 is still pid 30536.)
 
-**SUPERSEDED IN PART — 2026-10-31, the item 26 batch (this block is the newest reading on this page; everything under it
-is the 2026-10-30 22:06 close kept as it was written, and it is stale in these points and only these).**
+**SUPERSEDED IN PART — 2026-10-31 13:50, the item 26 CLOSE (this block is the newest reading on this page; the 11:05
+block under it held that place until this close, and everything under THAT is the 2026-10-30 22:06 close kept as it was
+written). What is stale below this block, and only this: the HEAD and the tree state, the frontend count and the build
+hash (45 files / 886 tests and `ffe8a2ee…` are superseded), what the two blocks under it say is still owed, and every
+reading of what a refusal looks like on screen.**
+
+* **HEAD is `ecfeace`** ("variant B closed without variant B's threading", 9 paths, 652 insertions / 13 deletions) and
+  the item-26 batch has **three commits**, all made on your word: `7ca9b35` (the note half + the two stale comments),
+  `36dc446` (the `p5.34guardfixed` pair + the four write-shaped browser tests + `useMenu.test.ts` l.745-746) and
+  `ecfeace` (the frame). The tree when this block was written: `docs/P5-PLAN.md` modified, `pi_count.py` untracked and
+  foreign, nothing else.
+* **The frame a refusal is shown under is CLOSED, and the word is `Refused`.** Your two words were "For the Ask 1 make
+  the message customizable no ? what do you think ?" (answered from the code: the sentence was already customisable, the
+  welded part was the heading) and "Allowed to do variant B go !". What shipped decides the kind of a failure **once,
+  from the answer, before any `catch` runs**: `src/api/revisionAdoption.ts` (127 -> 189 lines) owns
+  `FailureFrame = 'refusal' | 'noAnswer'` and the shared ref, `src/api/client.ts` (51 -> 61) raises it from the ONE
+  response interceptor it already had, and `src/components/NetworkErrorDialog.vue` (40 -> 86) only READS it - `Refused`
+  over the service's sentence, one paragraph, nothing added under it, or the shipped `Network Error` /
+  `A network error occurred` wording byte for byte when no answer came. The threading variant was not built because it
+  hits four rulings this repository already wrote down (BrowseModel's 17 members, `showNetworkErrorDialog`'s counted
+  spelling in five test files, two `toHaveBeenCalledWith` pins, `src/api/permissionRefusal.ts`'s one-module-two-refs
+  pattern). Read live in the browser after the change: the same 409 that produced the defect's proof at 10:5x now draws
+  **`Refused` / "This folder is a root of the tree and cannot be moved: a root stays at the top level (folder ID
+  c0b38e2c-…)" / `Close`**, with `Network Error` gone from that screen, and the 204 still draws nothing.
+* **Frontend, re-run 13:48 for the tree this close commits: typecheck 0, lint 0, build 0, format:check 0, test 0 — 46
+  files / 903 tests / 0 failed.** Build hash **`e6f402d85eedac6040e0dd4d0ee31adf17067d064f3a7145e94a9e9f6965ea47`**, 7
+  assets, `sha256sum -c` 7 of 7 (`p5_r80_*`). It moved from `ffe8a2ee…` at `ecfeace` because a component changed and
+  ships inside the bundle - an unchanged hash there would have meant the edit did not build - and it is UNCHANGED at
+  this close because the only `src/` path touched here is a comment inside `useMenu.test.ts`, which is not in the bundle.
+  45 files / 886 tests is history.
+* **Backend: not touched and not re-run at this close.** The 357 rows remain the 09:36 stop's reading, and ruling (b)
+  was answered at this close as **keep the order as it is** - the nothing-written 204 stays BELOW the loop walk, so no
+  backend file moved and 8085 did not need restarting.
+* **The pair is taken** (`docs/baseline/auth-shapes-20261031-p5.34guardfixed.txt`,
+  `…smoke-20261031-p5.34guardfixed-anonymous.txt`): against `p5.33writecaller` the shapes side differs by DATA only -
+  `/notenodes/active` 1614 -> 1649 bytes (`+25` for the stamp instant, `+10` for the stamp name, `0` for the counter),
+  proved by rebuilding the live body with `child`'s stamp removed and reading both through the probe's own
+  canonicalisation - and the smoke side differs by its header line only, because `--save` writes 13 status lines.
+* **Database, corrected forward in this file's own idiom**: `notenode_history` answers **26 rows** (the 09:36 note's
+  "25" was read before the second move's row landed) and the newest `notenode.last_changed_at` is
+  **`2026-10-31 09:36:27.708704+01`** (the 09:36 batch's *second* move, not 09:36:03). **Nothing was written to the
+  database in any of the day's four batches after 09:36** - the before-snapshot and the last after-snapshot diff empty.
+* **Two numbers of a committed note corrected forward** (committed notes are not rewritten in this project): the new
+  `NetworkErrorDialog.test.ts` answers **108** lines, not the 117 `…-1335.md` writes, and the headline `'Refused'` is
+  counted by **ONE** needle in the whole suite (`NetworkErrorDialog.test.ts` l.40), not by two rows.
+* **Section 5 grew by five lines at this close** (your word "D. fix what you can"): the four item-26 browser findings
+  and the 10-pairs read cost. Three of the four are **already ruled behaviour** and the entries say so with the ruling
+  quoted - the two `alert()` sentences (`useMoveFolderDialog.ts` keeps it as "THE QUIRK KEPT … this file is its mirror,
+  not its redesign"), `Move` live over a ROOT (`NoteNodeMoveService`: "Not a menu half either - the `Move` entry stays
+  live over a picked root"), and the struck-row-clears-a-pick (its handler names its own reason) - and the fourth is how
+  the two trash reads divide the work. **Nothing was "fixed" in code at this close, because the evidence says these four
+  are rulings rather than sloppiness**; what was fixed is a stale claim in a test comment - `useMenu.test.ts` l.31-33
+  said the dark `Move` entry "is what makes … the refusal", and it now says the refusal THIS file writes, re-typed
+  inside that file's own 757 lines.
+* **The tag is made at this close**, asked for since 2026-10-30 and never made until now: **`v0.3.2-item26-move`**,
+  annotated, on the commit this re-typing travels in. 12 tags before it, 13 after, 0 remotes, nothing pushed.
+* **What item 26 still owes, in one line**: `useMenu.test.ts` at 757 lines (257 past the redesign line), the backend's
+  357 rows unmeasured since 09:36, the sticky-message defect pinned as shipped at `useBrowseModel.test.ts` l.228-229,
+  and the `noAnswer` frame - pinned by unit rows, never once drawn in a browser because nothing in this session could be
+  made to fail without an answer.
+
+**SUPERSEDED IN PART — 2026-10-31, the item 26 batch (it was the newest reading on this page until the close above; it
+is stale in these points and only these, and the block above is what supersedes them).**
 
 * **HEAD is `b1ef9fa` and the tree is NOT clean: 27 modified + 15 untracked paths, nothing staged, no commit taken,
   12 tags, 0 remotes, nothing pushed, no tag moved.** `frontend/notenode-app/pi_count.py` is untracked and foreign to
@@ -91,15 +155,19 @@ is the 2026-10-30 22:06 close kept as it was written, and it is stale in these p
   is on (tick off: 6 folders, no marked row; on: 7 with it); the marking is rendered the same way in BOTH move dialogs;
   clicking the marked row in either dialog leaves **zero** rows selected and drops a pick that was already good; a folder
   move over a ROOT closes with the service's own sentence shown under the heading **"Network Error — A network error
-  occurred"** (the sentence is verbatim, the frame is a ruling still owed); a note move naming the note's own parent
+  occurred"** (the sentence is verbatim; **the frame was a ruling still owed at that reading and it is CLOSED since
+  `ecfeace` - the same call, re-read the same day, draws `Refused` over that sentence alone, see the close above**); a
+  note move naming the note's own parent
   closes with no dialog at all and the row unchanged in the database; over a deleted note `Rename`/`Move`/`Save`/`Delete`
   are dark, over a marked folder `Rename`/`Delete`/**`Move`** are dark, and over a root `Move` stays live — so all three
   marked refusals are invisible in the menus and only answer a stale screen or a direct call. The folder-move round trip
   your word "Do it" cost: `child` up to the root and back, sidebar re-read showing the subtree travelling with it and the
   marked row still nested under it, `revision 0 → 2`, `last_changed_by notenodedemo`, two `UPDATE` rows written into
   `notenode_history` by the trigger chain, tree shape left as found.
-* **What this batch still owes, in order: the commit, the fresh pair against `p5.33writecaller`, and the tag.** Nothing
-  below this block is re-typed here; the two STOP notes under `docs/` carry the batch's detail.
+* **What this batch still owed, in order: the commit, the fresh pair against `p5.33writecaller`, and the tag - all three
+  are ANSWERED by the close above** (`7ca9b35` + `36dc446` + `ecfeace`; `p5.34guardfixed`; `v0.3.2-item26-move`). Nothing
+  below this block is re-typed here; the STOP notes under `docs/` carry the batch's detail - eight of them now, from
+  `…20261030-2230.md` to `…20261031-1350.md`.
 
 **DONE - every reading re-taken at this close, none inherited.**
 * **The piece "EVERY WRITE NAMES ITS CALLER" (section 2 item 28) is committed as `4d022db`: 63 paths, +5348 / -520**
@@ -1611,7 +1679,9 @@ owed as questions. (3) The comments: 36 lines of the new backend code and the SQ
 named, not blind-fixed. (4) The numbers of your two live readings, which are yours and were never mine to take. (5) Where a
 refusal is SHOWN - see the addendum below: since 00:17 a write refusal's sentence reaches the screen at six sites, but it
 reaches it through `NetworkErrorDialog.vue`, whose own name (and the header of `RestoreRefusalDialog.vue`) says that dialog
-means "a request got no answer" while a 409 IS an answer. Named, not moved. (6) The re-read prompt you asked about and then
+means "a request got no answer" while a 409 IS an answer. Named, not moved - **and moved on 2026-10-31 by `ecfeace`,
+which re-points this line, the addendum's line about it, and section 0's browser reading: the dialog now chooses its
+frame from the answer.** (6) The re-read prompt you asked about and then
 set aside: asked at 00:2x, closed by your word "Ok forget about it now", NOTHING built, nothing opened, and it is deliberately
 NOT written as an item of section 2 - the five questions it would have needed are in the addendum, and there they are.
 
@@ -1660,7 +1730,11 @@ IN THIS BLOCK: 768 tests -> 775, build hash `30ef15ea…` -> `92347df36c2e3a51f4
   the wrong home: "`NetworkErrorDialog` means 'a request got no answer', and a 409 is an answer". The minimum that put the
   server's words on screen is what shipped; giving a write refusal its own dialog (the `RestoreRefusalDialog` shape, mounted
   once in `BrowseOtherDialogs.vue`, fed by a store name the way `trashStore` feeds the two restore refusals) is a decision
-  for you, not a detail for me.
+  for you, not a detail for me. **CLOSED 2026-10-31 on your word "Allowed to do variant B go !", and NOT by that shape:**
+  no second dialog, no new store, no second reader of the answer - `src/api/revisionAdoption.ts` owns the kind
+  (`'refusal' | 'noAnswer'`), the one interceptor `src/api/client.ts` already had writes it, and
+  `NetworkErrorDialog.vue` reads it and decides nothing. A refusal that carries a sentence is now headed **`Refused`**
+  over that sentence alone; a failure that got no answer keeps the shipped wording byte for byte.
 * **THE RE-READ PROMPT, asked and set aside (your words: "it will be nice to propose to the user to reload it or not, what do
   you think ?" … "Ok forget about it now").** Nothing built, nothing opened, no item written. My answer, so a later session does
   not have to re-derive it: **yes to a prompt, but the button has to be RE-READ and never RETRY** - offering the write again
@@ -3180,11 +3254,13 @@ needs a word from you gets a number in this section.
     WITHOUT `--save` exits 1 by its own shape - read that as "not saved", never as a red result.
 
 26. **OPENED ON YOUR WORD OF 2026-10-30 ("Start the folder move"), BUILT, RULED SEVEN WAYS THAT DAY, RULED TWICE MORE
-    ON 2026-10-31, LIVE-PROVEN AND READ IN THE BROWSER ON 2026-10-31 — NOT YET COMMITTED.** What it took: a new service
+    ON 2026-10-31, LIVE-PROVEN AND READ IN THE BROWSER ON 2026-10-31, COMMITTED ON 2026-10-31 IN `7ca9b35`, `36dc446`
+    AND `ecfeace`, PROBED BY THE `p5.34guardfixed` PAIR AND TAGGED `v0.3.2-item26-move`.** What it took: a new service
     and controller (`NoteNodeMoveService` / `NoteNodeMoveController`), a new record for one answer (`MoveOutcome`), five
     new exception types, a native guard whose direction was measured wrong and fixed on your word, and the SAME JOB
     arriving on the note move. The working notes carry the detail: `docs/P5-ITEM26-STOP-20261030-2230.md`,
-    `…-2255.md`, `…-2330.md`, `…-20261031-0015.md`.
+    `…-2255.md`, `…-2330.md`, `…-20261031-0015.md`, `…-0936.md`, `…-1049.md`, `…-1105.md`, `…-1335.md` and
+    `…-1350.md`.
 
     * **The address, spelled as the twin.** `PATCH /notenodes/{nodeId}/move/{newParentId}`, its own controller file
       because `NoteNodeService` (349 lines) and `NoteNodeController` (267) are inside the band section 3 measures. The
@@ -3228,9 +3304,16 @@ needs a word from you gets a number in this section.
       refusal's sentence arriving under a "Network Error" heading, the note 204 closing quietly, the menu grey-out states,
       and the folder-move round trip (`child` up to the root and back — `revision 0 → 2`, `last_changed_by notenodedemo`,
       two `UPDATE` rows in `notenode_history`, tree shape left as found).
-    * **What is still open on it, and only this:** the commit and the fresh pair it owes; the tag; and one framing
-      question the browser reading raised — a refusal reaching the user under **"Network Error / A network error
-      occurred / Error Message: …"**, where the sentence is the service's and the frame is not.
+    * **What is still open on it, and only this** (re-typed 2026-10-31 at the close - the version this replaced named a
+      commit, a pair, a tag and the frame question, and all four are answered): **`useMenu.test.ts` at 757 lines** (257
+      past the 500-line redesign line this project rules with; its folder-`Move` scoping was re-typed inside that count
+      rather than grown); **the backend's 357 rows**, last measured at 09:36 and re-typed since without being re-measured;
+      **the sticky-message defect** (`showNetworkErrorDialog()` with no argument re-displays the previous failure's
+      sentence - measured in the source, pinned as shipped behaviour at `useBrowseModel.test.ts` l.228-229, deliberately
+      untouched); and **the `noAnswer` frame**, pinned by unit rows and never once drawn in a browser, because nothing in
+      this session could be made to fail without an answer and faking one would be a change to the stack. The framing
+      question the browser reading raised is CLOSED: since `ecfeace` a refusal that carries a sentence is headed
+      `Refused` and a failure that got no answer keeps the shipped wording.
 
 27. **RULED ON YOUR WORD OF 2026-10-30 - option (b), RE-READ AFTER A DELETE - AND BUILT ON YOUR WORD OF THE SAME DAY
     ("Yes do it"), COMMITTED WITH IT. The job is closed; the only thing left on it is your own look at the screen, which
@@ -4771,6 +4854,54 @@ proved on the real running stack.
   shedding finished-work narration out of that file's own header - the idiom that took `useBrowseComposition.ts` 257 ->
   249 - or accept 266 with the measurement on the record (ask 17).
 
+* **Confirm with nothing picked raises a native browser `alert()`, the two move dialogs say it in two different
+  sentences, and the dialog closes anyway.** Measured in the live page 2026-10-31 (item 26's four write-shaped browser
+  tests, `docs/P5-ITEM26-STOP-20261031-1105.md` T2): the folder dialog alerts `Please select a folder to move into !`
+  (`src/features/move/useMoveFolderDialog.ts:145`) and the note dialog `Please select a node on which to move !`
+  (`src/features/note/useNoteRenameAndMoveDialogs.ts:211`) - two sentences for one mistake, each with a space before the
+  `!` - and in both the dialog closes at the tail of the handler whatever the alert said, with no request sent. Both
+  halves SAY the shape is kept on purpose: `useMoveFolderDialog.ts`'s own header carries "THE QUIRK KEPT, because it is
+  the shipped behaviour of the note twin and this file is its mirror, not its redesign", and the note twin has answered
+  that way since before item 26 existed. The two sentences are the inconsistency; the `alert` and the close are shipped
+  behaviour this repository has already ruled kept, so changing them is a redesign of the note half too - a ruling, not
+  a wording edit. Named at the 2026-10-31 13:50 close, nothing changed.
+
+* **`Move` stays live over a picked ROOT, so the root ruling has no menu half - and that IS the ruling, on the record.**
+  Measured twice in the browser on 2026-10-31 (`moveMove` answers `disabled: false` over a root: `…STOP-20261031-1105.md`
+  T1 and `…-1335.md` T1'.1), and it is a ruling rather than a gap: `backend/…/service/NoteNodeMoveService.java` carries
+  "Not a menu half either - the `Move` entry stays live over a picked root, exactly as it stays live over a folder this
+  file's own marked and loop rules refuse, and the refusal the user reads is this one's sentence", and it asks the root
+  fact BEFORE the loop walk on purpose, because a refusal that needs no database statement should not ask for one. Only
+  the frame changed since: the 409 that follows the Confirm now arrives under `Refused` (`ecfeace`) and not under
+  `Network Error`. A grey-out was considered at the 13:50 close and NOT done, because greying that entry widens a ruling
+  the service states as "nothing more". Named, unchanged.
+
+* **Tapping a struck (deleted) row inside a move dialog clears a target that was already picked.** Measured 2026-10-31:
+  pick a live folder, tap the struck one, and the dialog answers ZERO selected - the good pick goes with it, and Confirm
+  then alerts and sends nothing. The clear is the handler's design, not a side effect:
+  `src/features/browse/useBrowseTreeWiring.ts`'s `onMoveNoteSelect` refuses a marked destination with
+  `treeStore.selectMoveTarget(null)` and names its own reason - "refusing here un-marks the row instead of leaving a
+  highlight the confirm would then ignore" - because `treeStore.moveTargetKey` is the value the dialogs' `q-tree` is
+  driven by. Leaving the good pick standing would light up the struck row while Confirm used a different folder, which
+  is the lie that line exists to avoid. The honest variants are a redesign of the two dialogs' selection - own
+  `q-tree`'s own selection state, or do not offer a marked row as a target at all - which is a ruling, not an edit.
+  Named, unchanged.
+
+* **A folder the delete marked answers an EMPTY note list for itself, and its marked note's row is painted anyway - from
+  the whole-trash read.** Measured 2026-10-31: `GET /api/notes/parent/547107a4-…` answers
+  `{"content":[],"empty":true,…}` while `GET /api/notes/inactive` answers the row the table then paints, struck and
+  badged `Deleted`. It is recorded because it is the reason the entry above is reachable at all - a struck row IS on
+  screen inside those dialogs - and because it is how the two reads divide the work the "show deleted" tick was asked
+  for, not as a defect: nothing measured here shows a note missing, doubled or wrongly selectable. Named, unchanged.
+
+* **A measured cost with its cause NOT verified: every "notes of this folder" read came with a whole-trash read.** The
+  2026-10-31 browser batch counted, in one window, **10 pairs** of `GET /api/notes/parent/{uuid}` 200 with
+  `GET /api/notes/inactive` 200, plus that tree's own active+inactive pair re-run 4 times (the census in
+  `…STOP-20261031-1105.md`, read off the page's own `XMLHttpRequest` and unwrapped again). The suspected reason is the
+  one the attachment-list entry above already suspects - `DesktopLayout.vue` and `MobileLayout.vue` mount the panel and
+  its half twice, hidden from each other by CSS only - and my own repeated taps plus two tick changes sat in the same
+  window, so the count is recorded and the cause is named unverified, not charged to a file.
+
 ## 6. The pieces that are not closed yet, in the order you agreed to
 
 Order agreed on 2026-10-23 ("I like your order, put it in the associated plan, we will follow it after"), with one
@@ -4857,7 +4988,9 @@ could only be read out of the database. CLOSED on your word of 2026-10-25 - the 
   role rule turns out wrong, and the shape and smoke scripts needing nothing built for their protection - and the realm
   export file under `setup/` stays skipped for now, named. The purge question is answered: only soft delete, nothing
   physically removed for now, and building a removal path would need a fresh ruling from you.
-* A tag at the end is asked for, never created in advance. Neither existing tag moves. There is no remote repository
+* A tag at the end is asked for, never created in advance - **and your word of 2026-10-31 made the one this phase owed
+  since 2026-10-30: `v0.3.2-item26-move`, annotated, on the commit the 13:50 re-typing travels in. 12 tags before it, 13
+  after.** No existing tag moved. There is no remote repository
   yet, so nothing can be pushed.
 * A closed piece leaves its leftover questions in section 2 of this file and nothing else: no story, no snapshot
   reading, no measurement list. The history is the record.
