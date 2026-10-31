@@ -742,8 +742,9 @@ describe('the two `Properties` entries (2026-10-30, item 28: your word "1 both",
        RE-POINTED the same day by item 26 (the folder move): 256 -> 287, read off `git diff HEAD --numstat` as 34
        insertions / 3 deletions - a 22-line entry (the `Move` block with its 11 comment lines), and 15 re-typed header
        lines: the model count 26 -> 27, the bullet naming where the new entry's rules live, the caller-thunk count 23 ->
-       26, and the paragraph that names the entries with no other opener (`handleMoveFolder` joined that family, which
-       is why the dark entry IS the refusal for it). 37 OVER the aim, 213 short of the redesign line - and the answer to
+       26, and the paragraph that names the entries with no other opener (`handleMoveFolder` joined that family, and for
+       it the dark entry IS the whole refusal THIS file writes - the wording of 2026-10-31, which scopes it: the note
+       move is refused below `menuGroups.ts` too). 37 OVER the aim, 213 short of the redesign line - and the answer to
        a full file is still a smaller file (D20): the next entry that does not fit is a THIRD split, not an exception.
        The count below uses `wc -l`'s convention (the split answers one MORE than `wc -l` because a final newline
        leaves an empty element), the same convention `useBrowseComposition.test.ts` names. */
