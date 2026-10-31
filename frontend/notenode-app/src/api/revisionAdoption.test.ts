@@ -1,6 +1,13 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, afterEach } from 'vitest';
 
-import { carriedRevision, refusalSentence } from './revisionAdoption';
+import {
+  carriedRevision,
+  failureFrameFor,
+  raiseFailureFrame,
+  refusalSentence,
+  resetFailureFrame,
+  failureFrameKind,
+} from './revisionAdoption';
 
 /*
  * P5.7 (2026-10-29/30, docs/P5-PLAN.md section 6 row 5, "no silent overwrites") — the two rules this piece's browser
@@ -86,5 +93,108 @@ describe('refusalSentence — the sentence the backend wrote, read off a failed 
     expect(refusalSentence({ response: { data: 'Internal Server Error' } })).toBe('');
     expect(refusalSentence(null)).toBe('');
     expect(refusalSentence('a string')).toBe('');
+  });
+});
+
+/*
+ * 2026-10-31, item 26 (your word "Allowed to do variant B") - the frame a failure deserves.
+ *
+ * The failure this replaces was measured, not imagined: a ROOT folder move answered 409 with the root sentence in the
+ * body and the screen drew `Network Error` / "A network error occurred" over it (docs/P5-ITEM26-STOP-2026-10-31-1105.md,
+ * reading T1). So the question pinned here is the one that decides that screen: did an answer arrive and say why not?
+ *
+ * WHAT THESE ROWS DO NOT PIN: the WORDS each frame draws. That is `src/components/NetworkErrorDialog.vue`'s, and it is
+ * pinned in `src/components/NetworkErrorDialog.test.ts`. What is pinned here is the decision, and that it is one
+ * reading of `detail` - `failureFrameFor` calls `refusalSentence` above rather than walking the body a second way.
+ */
+describe('failureFrameFor / raiseFailureFrame - the two kinds, and no third (2026-10-31, item 26)', () => {
+  afterEach(() => {
+    resetFailureFrame();
+  });
+
+  it("answers refusal for item 26's own refusals, the ones that reached the screen under the wrong frame", () => {
+    expect(
+      failureFrameFor({
+        response: {
+          status: 409,
+          data: {
+            detail:
+              'This folder is a root of the tree and cannot be moved: a root stays at the top level (folder ID c0b38e2c).',
+            status: 409,
+            title: 'Conflict',
+            instance: '/notenodes/c0b38e2c/move/563c8cf1',
+          },
+        },
+      }),
+    ).toBe('refusal');
+
+    expect(
+      failureFrameFor({
+        response: {
+          status: 409,
+          data: { detail: 'This note is deleted and cannot be moved: restore it first (note ID aaa7d0bf).' },
+        },
+      }),
+    ).toBe('refusal');
+
+    expect(
+      failureFrameFor({
+        response: {
+          status: 409,
+          data: {
+            detail:
+              'This note cannot be moved into a deleted folder (folder ID 547107a4): restore that folder first, or choose another one.',
+          },
+        },
+      }),
+    ).toBe('refusal');
+  });
+
+  it('answers refusal for the 400 twin as well, because a refusal that names no counter is still an answer', () => {
+    expect(
+      failureFrameFor({
+        response: {
+          status: 400,
+          data: { detail: 'A note save must name the revision it writes from: this request carries none.' },
+        },
+      }),
+    ).toBe('refusal');
+  });
+
+  it('answers noAnswer for the case the shipped wording was written for, and for every non-answer', () => {
+    // A transport failure has no `response` at all; a 500 with no `detail` is an answer that says nothing; a body that
+    // is a bare string or null is the same non-sentence. All of them keep the frame this dialog has always drawn.
+    expect(failureFrameFor({ message: 'Network Error' })).toBe('noAnswer');
+    expect(failureFrameFor({ response: { status: 500, data: { status: 500 } } })).toBe('noAnswer');
+    expect(failureFrameFor({ response: { status: 500, data: 'Internal Server Error' } })).toBe('noAnswer');
+    expect(failureFrameFor({ response: { status: 502, data: { detail: '' } } })).toBe('noAnswer');
+    expect(failureFrameFor(null)).toBe('noAnswer');
+    expect(failureFrameFor('a string')).toBe('noAnswer');
+  });
+
+  it('reads the kind through `refusalSentence`, so `detail` is walked in one place and not twice in two ways', () => {
+    // The same body answers both questions, and a refusal with a sentence is a refusal whether or not its status is a
+    // number this application has met before - the kind asks the sentence question, never the status question.
+    const error = { response: { status: 418, data: { detail: 'Some refusal this app has never seen.' } } };
+
+    expect(refusalSentence(error)).toBe('Some refusal this app has never seen.');
+    expect(failureFrameFor(error)).toBe('refusal');
+  });
+
+  it('raises the kind, answers what it wrote, and the LAST failure wins - which is what the dialog reads', () => {
+    expect(raiseFailureFrame({ response: { status: 409, data: { detail: 'restore it first' } } })).toBe('refusal');
+    expect(failureFrameKind.value).toBe('refusal');
+
+    // A genuine network failure right after a refusal re-writes the kind: the frame belongs to the failure that opened
+    // the dialog, not to the last frame the screen drew.
+    expect(raiseFailureFrame({ message: 'Network Error' })).toBe('noAnswer');
+    expect(failureFrameKind.value).toBe('noAnswer');
+  });
+
+  it('resets to the shipped frame, the way `closePermissionRefusal` clears its two flags', () => {
+    raiseFailureFrame({ response: { status: 409, data: { detail: 'a refusal' } } });
+    resetFailureFrame();
+
+    expect(failureFrameKind.value).toBe('noAnswer');
   });
 });

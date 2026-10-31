@@ -1,3 +1,5 @@
+import { ref } from 'vue';
+
 /**
  * P5.7 (2026-10-29/30, docs/P5-PLAN.md section 6 row 5) — the ONE place that says what counter this client keeps after
  * a write succeeded.
@@ -124,4 +126,64 @@ export function refusalSentence(error: unknown): string {
   const detail = (response?.data as { detail?: unknown } | null | undefined)?.detail;
 
   return typeof detail === 'string' ? detail : '';
+}
+
+/**
+ * THE THIRD HALF OF THE SAME RULE, added 2026-10-31 (docs/P5-PLAN.md section 2 item 26, your word "Allowed to do variant
+ * B"): WHICH FRAME a failed request deserves — the words drawn AROUND the sentence, not the sentence itself.
+ *
+ * WHY IT IS ASKED HERE AND NOT AT EACH CALL SITE. `refusalSentence` above already reads the one question this decision
+ * needs — did the answer carry a sentence — and every one of the write sites already calls it and then hands the result
+ * to the host's failure dialog. Since 2026-10-31 that dialog drew ONE headline for both cases, `Network Error` with the
+ * line "A network error occurred" under it, and five move refusals (loop, both marked-folder sides, root, marked note,
+ * marked destination) plus the save/rename/delete refusals reached a user under a frame asserting a transport failure
+ * that did not happen. Measured live on 2026-10-31 with a real 409: ROOT move → `409` carrying the root sentence →
+ * `Network Error` / `A network error occurred` / `Error Message: This folder is a root of the tree…`. A refusal IS an
+ * answer, and `src/features/trash/useTrashPanel.ts` has said since 2026-10-26 that this dialog "is for a request that
+ * got no answer" — the claim was written down, named in docs/P5-PLAN.md as "not moved", and this is the move.
+ *
+ * WHY THE ANSWER IS A KIND AND NOT A SENTENCE. This file names two kinds and no copy: `refusal` means an answer arrived
+ * and said why not, `noAnswer` means nothing arrived. Which WORDS each kind draws is the dialog's (`src/components/
+ * NetworkErrorDialog.vue`), and the sentence a refusal carries stays the backend's, character for character — the
+ * 2026-10-25 ruling and your word of 2026-10-28 ("what the fuck is this sentence in the dialog, remove this crap"). A
+ * frontend that invented refusal sentences is a second account of a rule the service owns, which is what this whole
+ * file exists to avoid.
+ *
+ * WHY THE KIND IS A SHARED REF AND NOT A NAME THREADED THROUGH THE COMPOSITION. `showNetworkErrorDialog` is handed to
+ * nine composables and its shape is pinned in five test files; growing its signature to carry a frame would re-point
+ * all of them to carry a value that is decided from the answer, not chosen by the caller. `src/api/permissionRefusal.ts`
+ * already solved the same problem the same way on 2026-10-25: one module owns the pair of refs, the ONE axios instance
+ * writes them in its response interceptor, and one component reads them. The same shape fits here — every request of
+ * this application already passes through `src/api/client.ts`, so the interceptor sees every failure before any `catch`
+ * does, and the kind is read out of the very error the call site is about to catch. `noAnswer` is the initial value AND
+ * the value a failure with no answer gets, so the shipped wording of every genuine network failure is untouched.
+ *
+ * WHAT IT DOES NOT DECIDE: whether the call site shows anything at all, or which fallback copy a call site shows when
+ * there is no sentence to read. Every `catch` keeps its own `refusalSentence(error) || its own fallback` line, so a
+ * failure with no body behaves exactly as it behaved before this section.
+ */
+export type FailureFrame = 'refusal' | 'noAnswer';
+
+/** The kind of the LAST failure this application's axios instance saw. Written by `src/api/client.ts`, read by the
+ *  dialog. Initialised to `noAnswer`, which is what the shipped dialog has always drawn. */
+export const failureFrameKind = ref<FailureFrame>('noAnswer');
+
+/** The question, asked of an error and answered without writing anything: did this answer carry a sentence? The reading
+ *  is `refusalSentence` itself, so the key path `detail` is read in ONE place and not twice in two ways. */
+export function failureFrameFor(error: unknown): FailureFrame {
+  return refusalSentence(error) === '' ? 'noAnswer' : 'refusal';
+}
+
+/** Write the kind and answer it, for the interceptor that sees every failure first. Returns what it wrote so a caller
+ *  (or a test) can read the same value the dialog is about to read. */
+export function raiseFailureFrame(error: unknown): FailureFrame {
+  failureFrameKind.value = failureFrameFor(error);
+
+  return failureFrameKind.value;
+}
+
+/** Back to the shipped default. Called between test cases, for the same reason `closePermissionRefusal` clears its own
+ *  two flags: a closed dialog holding a stale value is a second owner of a value this file owns once. */
+export function resetFailureFrame(): void {
+  failureFrameKind.value = 'noAnswer';
 }

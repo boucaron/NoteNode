@@ -33,11 +33,11 @@
  * shape (27c, option A - the shipped message dialog's), and the folder refusal following the same ruling (27d).
  *
  * THE SHAPE IS `NetworkErrorDialog.vue`'s, and that file is still not used for this. Same card size, same
- * headline / body / single-Close structure, the message handed in as a prop and never rewritten. What the borrowed
- * shape does not change is the reason a refusal was never sent to that dialog: `NetworkErrorDialog` means "a request
- * got no answer", and a 409 is an answer - which is what `src/features/trash/useTrashPanel.ts`'s own header has said
- * about a refusal since ruling (e)1 of 2026-10-26. `NotAuthorizedDialog.vue` is out for the same reason (it is the
- * 403 pair), and a toast is not a dialog.
+ * headline / body / single-Close structure, the message handed in as a prop and never rewritten. WHY THIS FILE STILL
+ * EXISTS BESIDE IT: since 2026-10-31 `NetworkErrorDialog` draws `Refused` for an answer that carried a sentence and
+ * the shipped network wording for one that did not - the kind is decided by `revisionAdoption` and recorded by the one
+ * response interceptor, never by a call site - so the frame is no longer the reason. What is left is the ARRIVAL: this
+ * dialog opens when the trash store receives a restore sentence, and a toast is not a dialog.
  *
  * THE DIALOG CARRIES THE REFUSED REQUEST'S SENTENCE AND NOTHING ELSE. The first shape of this file added a
  * plain-English paragraph under it - what did not happen, which panel to use, which tick to raise - and you rejected it

@@ -140,9 +140,9 @@ export function useTrashPanel(deps: TrashPanelDeps) {
    *  come back and its own sentence reaches the user as a dialog (`src/components/RestoreRefusalDialog.vue`, mounted
    *  once in `src/components/BrowseOtherDialogs.vue` - ask 27, 2026-10-28) where it used to print as a caption line
    *  under the panel. Not worked around, not reordered here, not answered by a disabled button, and NOT a network
-   *  failure: `src/components/NetworkErrorDialog.vue` is for a request that got no answer and
-   *  `src/components/NotAuthorizedDialog.vue` opens only for 403 plus "Not authorized" (`src/api/permissionRefusal.ts`)
-   *  - a restore refusal is neither, so it lands in the trash store. */
+   *  failure: since 2026-10-31 `src/components/NetworkErrorDialog.vue` draws `Refused` when an answer carried a sentence
+   *  and the network wording when none arrived (`src/api/revisionAdoption.ts` decides, `src/api/client.ts` records),
+   *  and `src/components/NotAuthorizedDialog.vue` is still the 403 pair only - a restore refusal is neither. */
   const restoreFolder = async (key: string): Promise<boolean> => {
     trash.setFolderRestoreRefusal('');
 

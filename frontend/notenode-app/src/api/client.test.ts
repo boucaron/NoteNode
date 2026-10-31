@@ -3,6 +3,7 @@ import type { AxiosAdapter, AxiosResponse, InternalAxiosRequestConfig } from 'ax
 
 import { apiClient } from './client';
 import { closePermissionRefusal, permissionRefusalDetail, permissionRefusalVisible } from './permissionRefusal';
+import { failureFrameKind, resetFailureFrame } from './revisionAdoption';
 import { AttachmentService } from './endpoints/attachmentService';
 import { NodeService } from './endpoints/nodeService';
 import { NoteService } from './endpoints/noteService';
@@ -278,6 +279,86 @@ describe('the 2026-10-25 response interceptor: it opens the refusal dialog for t
       expect(permissionRefusalVisible.value, `status ${status} with body ${JSON.stringify(data)}`).toBe(false);
       expect(permissionRefusalDetail.value).toBe('');
     }
+  });
+});
+
+/*
+ * 2026-10-31 - the same interceptor, the second thing it now does (item 26, your word "Allowed to do variant B").
+ *
+ * The rejection half already read one answer well enough to open one dialog. What it now also does is RECORD which kind
+ * of failure this was, so `src/components/NetworkErrorDialog.vue` can stop asserting `Network Error` for answers that
+ * arrived. The reason it is asked here and not in a feature file is this file's own subject: `apiClient` is the one
+ * axios instance the SPA has, so every failure every composable catches has already passed through these four lines -
+ * which is why nine `showNetworkErrorDialog` hand-offs and the five test files that pin their shape did not move.
+ *
+ * Driven the same way as the 2026-10-25 half above: an object literal carrying the `isAxiosError` marker (this file
+ * imports nothing from the request library beyond the types it already imports, G36 / G54), through the adapter seam,
+ * and the claim measured is what the dialog reads afterwards plus what the call site still catches.
+ */
+describe('the 2026-10-31 half of the response interceptor: it records the frame of every failure, and nothing else', () => {
+  const refusingWith =
+    (status: number, data: unknown): AxiosAdapter =>
+    (config) =>
+      Promise.reject({
+        isAxiosError: true,
+        config,
+        response: { status, data, headers: {}, config },
+      });
+
+  const transportFailure =
+    (message: string): AxiosAdapter =>
+    (config) =>
+      Promise.reject({ isAxiosError: true, config, message });
+
+  beforeEach(() => {
+    resetFailureFrame();
+  });
+
+  afterEach(() => {
+    resetFailureFrame();
+  });
+
+  it('records refusal for the note move item 26 refused on screen, and hands the call site the same error it always got', async () => {
+    apiClient.defaults.adapter = refusingWith(409, {
+      detail: 'This note is deleted and cannot be moved: restore it first (note ID aaa7d0bf).',
+      instance: '/notes/aaa7d0bf/move/467e81f7',
+      status: 409,
+      title: 'Conflict',
+    });
+
+    let caught: unknown = null;
+    try {
+      await NoteService.moveNote('aaa7d0bf', '467e81f7', 0);
+    } catch (error) {
+      caught = error;
+    }
+
+    expect(failureFrameKind.value).toBe('refusal');
+    expect(caught).not.toBeNull();
+    expect((caught as { response?: { status?: number } }).response?.status).toBe(409);
+  });
+
+  it('records noAnswer for the failure with no answer at all, which is the case the shipped wording was written for', async () => {
+    apiClient.defaults.adapter = transportFailure('Network Error');
+
+    await NodeService.listActiveNodes().catch(() => undefined);
+
+    expect(failureFrameKind.value).toBe('noAnswer');
+  });
+
+  it("records noAnswer for an answer that says nothing either, so a 500 with no `detail` keeps its call site's copy", async () => {
+    apiClient.defaults.adapter = refusingWith(500, { status: 500, title: 'Internal Server Error' });
+
+    await NodeService.listActiveNodes().catch(() => undefined);
+
+    expect(failureFrameKind.value).toBe('noAnswer');
+  });
+
+  it('is the ONE writer of the frame, and it writes it exactly once per failed answer', () => {
+    // Written from pieces (G36 / G54): what is counted is the call in the rejection half, not the word for it.
+    const call = ['rai', 'seFailureFrame('].join('');
+
+    expect(apiClientSource.split(call).length - 1).toBe(1);
   });
 });
 

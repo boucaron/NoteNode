@@ -1,6 +1,7 @@
 import axios from 'axios';
 
 import { openPermissionRefusalFor } from './permissionRefusal';
+import { raiseFailureFrame } from './revisionAdoption';
 
 /**
  * The one axios instance of the SPA (decision D16, executed in P4.0e).
@@ -40,9 +41,18 @@ export const apiClient = axios.create({
 // re-throws the SAME error object. Re-throwing is what keeps every existing call site working exactly as it works
 // today - a `catch` that shows "Failed to load notes for node ..." still catches the same error - which is why this
 // half can exist without editing a single feature file.
+//
+// ADDED 2026-10-31 (item 26, your word "Allowed to do variant B") - the same half now also records WHICH FRAME the
+// failure deserves, for every failure, before it re-throws. It is asked here and not in a feature file because this is
+// the one axios instance the SPA has (`src/api/permissionRefusal.ts` already writes its two flags here for the same
+// reason), so no `catch` and no `showNetworkErrorDialog` signature had to change for the dialog to know whether an
+// answer arrived. It changes no behaviour a call site can see: the value it writes is read by
+// `src/components/NetworkErrorDialog.vue` alone, the error re-thrown is the same object, and a failure with no answer
+// writes the value the dialog has always drawn. `src/api/revisionAdoption.ts` owns the question.
 apiClient.interceptors.response.use(
   (response) => response,
   (error: unknown) => {
+    raiseFailureFrame(error);
     if (axios.isAxiosError(error)) {
       openPermissionRefusalFor(error.response?.status, error.response?.data);
     }
