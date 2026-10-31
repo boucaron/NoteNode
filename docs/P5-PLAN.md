@@ -39,17 +39,23 @@ are git-ignored.
 The section numbers keep a gap: the section that held the error-format work is removed now that the work is closed, so
 the sections run 0, 2, 3, 4, 5, 6, 7.
 
-## 0. If a session stopped here - resume point (retyped 2026-10-31 at ~17:50, a twenty-sixth time, item 26 read through
+## 0. If a session stopped here - resume point (retyped 2026-10-31 at ~17:58, a twenty-seventh time - the twenty-sixth is
+committed as `8f49e8f` and is what the new tag stands on, this one corrects the tag line and nothing else - item 26 read
+through
 in the browser down to its last named small things - **all four write-shaped tests are DONE, item 27 is FIXED ON BOTH
 SIDES, the `noAnswer` frame has been DRAWN in a browser at last, the note rename that answered with the row as it was
 before that rename is now FIXED, DEPLOYED ON A RESTART AND PROVED LIVE TWICE, one new defect is still named and NOT
 fixed - there is no title-uniqueness rule anywhere in this application - and **ITEM 26 IS CLOSED ON YOUR WORD "Close item
-26" of 17:46**. **HEAD is `967ed7c` - the rename repair committed on your word "a" at 17:50 (3 paths, 135 insertions /
-1 deletion: `NoteRepository.java`, the new `GuardedWriteClearingTest.java`, the comment re-typed in
-`NoteServiceTest.java`) - which sits on top of `afdcaa4` (the two stop notes, 2 paths, 514 insertions) and on top of
-`11429a1`, the commit the tag `v0.3.2-item26-move` stands on. 13 tags, 0 remotes, nothing pushed, no tag moved.** The
-tree when this re-typing was written: **this file alone modified**, plus the foreign `pi_count.py` untracked - and this
-file travels in the commit your next word makes, whose hash it therefore cannot name from inside itself. **8085 is pid
+26" of 17:46**. **HEAD is `8f49e8f` - `docs/P5-PLAN.md` re-typed a twenty-sixth time, 361 insertions / 31 deletions -
+and HEAD IS TAGGED: `v0.3.3-item26-renameclearing`, annotated, made on your word "b" at ~17:55 on that commit, 13 tags
+before it and 14 after, its own message naming the defect, the two flags, the guard that was watched failing, the 357 →
+360 suite, the two live proofs and what the tag does NOT sign off. Below it sit `967ed7c` (the rename repair, 3 paths,
+135 insertions / 1 deletion: `NoteRepository.java`, the new `GuardedWriteClearingTest.java`, the comment re-typed in
+`NoteServiceTest.java`), `afdcaa4` (the two stop notes, 2 paths, 514 insertions) and `11429a1`, which
+`v0.3.2-item26-move` still stands on: **no tag moved, 14 tags, 0 remotes, nothing pushed.** The tree when this re-typing
+was written: **this file alone modified**, plus the foreign `pi_count.py` untracked; it travels in the small docs commit
+your word "yes" made, which sits ABOVE the tag, as it must - a tag names what it names, it does not follow what comes
+after. **8085 is pid
 8072** - pid 31640 stopped at 17:35 and restarted onto the fix - `Tomcat started on port 8085 (http) with context path
 '/'` 17:35:55.811+01; **the backend suite answers 360 tests / 0 failures / 0 errors / 0 skipped / exit 0**, re-run on the
 tree this commit carries at 17:49:19; the frontend is untouched, so its five checks and its build hash `e6f402d8…` stand
@@ -3474,7 +3480,9 @@ needs a word from you gets a number in this section.
       2026-10-31 with the backend stopped, its card read word by word, and its wording named in section 5**, the rename
       defect of this item's own tests (fixed, deployed, proved live twice, guarded by a test that was watched failing
       once), and the backend count (measured today, twice, not inherited). **AND YOUR CLOSING WORD IS GIVEN: "Close item
-      26", 2026-10-31 17:46, which closes this item and nothing else.** What the close does NOT buy back, named before
+      26", 2026-10-31 17:46, which closes this item and nothing else - **and the close is TAGGED: your word "b" made
+      `v0.3.3-item26-renameclearing`, annotated, on `8f49e8f` (the commit carrying this item's re-typing and the rename
+      repair), 13 tags before it and 14 after, `v0.3.2-item26-move` left unmoved on `11429a1`.** What the close does NOT buy back, named before
       the word rather than after it: the absence of a title-uniqueness rule, which is this item's one remaining finding
       and still needs your ruling; the sticky error message, which you ruled RECORDED rather than repaired; a refused
       write adopting nothing, which is item 27's ruling standing as designed; `useMenu.test.ts` at 757 lines; and the
@@ -5321,6 +5329,10 @@ could only be read out of the database. CLOSED on your word of 2026-10-25 - the 
 * A tag at the end is asked for, never created in advance - **and your word of 2026-10-31 made the one this phase owed
   since 2026-10-30: `v0.3.2-item26-move`, annotated, on the commit the 13:50 re-typing travels in. 12 tags before it, 13
   after.** No existing tag moved. There is no remote repository
-  yet, so nothing can be pushed.
+  yet, so nothing can be pushed. **And the same rule asked again at the close of the same piece, on your word "b" of
+  2026-10-31: `v0.3.3-item26-renameclearing`, annotated, on `8f49e8f` - the commit that carries item 26's closing word,
+  its twenty-sixth re-typing and the rename repair its own tests found. 13 tags before it, 14 after, `v0.3.2-item26-move`
+  not moved, nothing pushed.** The rule is unchanged: a tag is asked for and never made in advance, and no tag already
+  made is ever moved.
 * A closed piece leaves its leftover questions in section 2 of this file and nothing else: no story, no snapshot
   reading, no measurement list. The history is the record.
