@@ -39,19 +39,162 @@ are git-ignored.
 The section numbers keep a gap: the section that held the error-format work is removed now that the work is closed, so
 the sections run 0, 2, 3, 4, 5, 6, 7.
 
-## 0. If a session stopped here - resume point (retyped 2026-10-31 at 13:50, a twenty-fourth time, item 26 closed down
-to its last named small things: **the frame a refusal is shown under is FIXED and its word is `Refused`, the probe pair
-is taken as `p5.34guardfixed`, the tag is made, and the scratch note stays KEPT - that question stays CLOSED**. HEAD is
-`ecfeace` - the commit the refusal-frame half travelled in - with a tree of 1 modified path (`docs/P5-PLAN.md`, this
-re-typing) plus 1 untracked foreign path (`frontend/notenode-app/pi_count.py`) when it was written; 12 tags before this
-close and 13 after it, because `v0.3.2-item26-move` is made on the commit this re-typing travels in; 0 remotes, nothing
-pushed, and no restart - 8085 is still pid 30536.)
+## 0. If a session stopped here - resume point (retyped 2026-10-31 at ~17:50, a twenty-sixth time, item 26 read through
+in the browser down to its last named small things - **all four write-shaped tests are DONE, item 27 is FIXED ON BOTH
+SIDES, the `noAnswer` frame has been DRAWN in a browser at last, the note rename that answered with the row as it was
+before that rename is now FIXED, DEPLOYED ON A RESTART AND PROVED LIVE TWICE, one new defect is still named and NOT
+fixed - there is no title-uniqueness rule anywhere in this application - and **ITEM 26 IS CLOSED ON YOUR WORD "Close item
+26" of 17:46**. **HEAD is `967ed7c` - the rename repair committed on your word "a" at 17:50 (3 paths, 135 insertions /
+1 deletion: `NoteRepository.java`, the new `GuardedWriteClearingTest.java`, the comment re-typed in
+`NoteServiceTest.java`) - which sits on top of `afdcaa4` (the two stop notes, 2 paths, 514 insertions) and on top of
+`11429a1`, the commit the tag `v0.3.2-item26-move` stands on. 13 tags, 0 remotes, nothing pushed, no tag moved.** The
+tree when this re-typing was written: **this file alone modified**, plus the foreign `pi_count.py` untracked - and this
+file travels in the commit your next word makes, whose hash it therefore cannot name from inside itself. **8085 is pid
+8072** - pid 31640 stopped at 17:35 and restarted onto the fix - `Tomcat started on port 8085 (http) with context path
+'/'` 17:35:55.811+01; **the backend suite answers 360 tests / 0 failures / 0 errors / 0 skipped / exit 0**, re-run on the
+tree this commit carries at 17:49:19; the frontend is untouched, so its five checks and its build hash `e6f402d8…` stand
+as read for `11429a1` and were not re-run.)
 
-**SUPERSEDED IN PART — 2026-10-31 13:50, the item 26 CLOSE (this block is the newest reading on this page; the 11:05
-block under it held that place until this close, and everything under THAT is the 2026-10-30 22:06 close kept as it was
-written). What is stale below this block, and only this: the HEAD and the tree state, the frontend count and the build
-hash (45 files / 886 tests and `ffe8a2ee…` are superseded), what the two blocks under it say is still owed, and every
-reading of what a refusal looks like on screen.**
+**SUPERSEDED IN PART — 2026-10-31 ~17:15, THE FOUR WRITE-SHAPED TESTS AND WHAT THEY READ (this block is the newest
+reading on this page; the 13:50 close under it held that place, and everything under THAT is the 2026-10-30 22:06 close
+kept as it was written). What is stale below this block, and only this: the HEAD and the tree state, the 8085 pid, the
+database counts, the sentence "the `noAnswer` frame - pinned by unit rows, never once drawn in a browser", and every
+"what item 26 still owes" list under it.**
+
+* **HEAD `11429a1` UNCHANGED. No commit taken at this stop.** Tag `v0.3.2-item26-move` annotated on it, 13 tags, 0
+  remotes, nothing pushed, no tag moved. The tree this re-typing was written into: **3 untracked paths**
+  (`docs/P5-ITEM26-STOP-20261031-1640.md`, `docs/P5-ITEM26-STOP-20261031-1705.md` and `frontend/notenode-app/pi_count.py`
+  - still foreign to this application and still left out), nothing modified, nothing staged. Eleven stop notes now carry
+  this batch's detail, from `…20261030-2230.md` to `…20261031-1705.md`. **UPDATE AT THE 17:47-17:50 CLOSES, on your word
+  "Commit the 2 stop notes" and then "a": those two notes ARE COMMITTED as `afdcaa4` (2 paths, 514 insertions) and the
+  rename repair as `967ed7c` (3 paths, 135 insertions / 1 deletion), which moves HEAD past the tagged commit `11429a1`
+  without moving the tag itself; this file - the re-typing above - is what is committed next, on your word.**
+* **8085 is pid 31640** - `java.exe`, `Tomcat started on port 8085 (http) with context path '/'` at
+  `2026-10-31T17:02:54.254+01`, `Started CoreApplication in 3.439 seconds`. It was stopped and started again on your
+  word, for test 3 alone, and read out of `backend/target/classes` as carrying the committed code: 1 for
+  `n.id = g.parent_id` and 0 for the superseded `n.parent_id = g.id`; both note-move refusal sentences in
+  `NoteService.class`; "a root stays at the top level" in `NoteNodeMoveService.class`; "has been changed by someone
+  else since it was last seen" in `RevisionGuard.class`; and the four move-refusal exception classes named as the files
+  really are - `FolderMoveLoopException`, `MarkedFolderMoveRefusalException`, `MarkedNoteMoveRefusalException`,
+  `RootFolderMoveRefusalException`. **The suite was re-run at 17:28 on your word: `./mvnw -o test` offline, no clean,**
+  **Tests run: 357, Failures: 0, Errors: 0, Skipped: 0, `BUILD SUCCESS`, total time 7.470 s, finished**
+  **2026-10-31T17:28:13+01:00** (`C:/msys64/tmp/p5_r116_backend.txt`) - `NoteServiceTest` 74, `NoteControllerTest` 47,
+  `NoteNodeMoveServiceTest` 17, `NoteNodeMoveControllerTest` 12, `NativeReadProjectionTest` 4, each class the same count
+  the 09:36 reading named. **So 357 is measured again after three re-typings that inherited it, and it is confirmed,**
+  not moved. The run touched nothing: 8085 stayed pid 31640 (same process, `java.exe`, never stopped), and the database
+  is byte-identical to the last saved snapshot (`p5_r115_db_after_leaveclean.txt` vs
+  `p5_r117_db_after_backendrun.txt`, `diff` exit 0). pid 30536 and pid 30076 are history. `scripts/stack.sh status`: postgres
+  7480 · minio 6648 · keycloak 22696 · backend 31640 · vite 29832 (+ 24688) · 8080 pid 20428 (foreign, untouched).
+* **A WebDriver session and your 16:0x login were destroyed on the way and rebuilt, and that is the honest cost of this
+  series** (`…STOP-20261031-1705.md`, THE DAMAGE FIRST). geckodriver 0.37.1 here has **no W3C New Window**: `POST
+  /session/<sid>/window` answers `400 invalid argument: missing field 'handle'` for `{"type":"tab"}`, for
+  `{"type":"window"}` and for `{}` - it implements only the legacy *Switch To Window* at that path. A probe that asked
+  for a tab that way opened none, re-loaded the only tab through its own `POST /url`, and its `DELETE /window` closed
+  **the last window of session `ec3948dc-ba65-4642-9e00-c343972f0188`**: Firefox exited, the session died, the login
+  died with it, and the temporary profile geckodriver deletes on exit (`C:\msys64\tmp\rust_mozprofileXXXXXX`) was
+  searched for and not found. **What works here instead, and made the rest of the series possible: `POST
+  /session/<sid>/window/new {"type":"tab"}` - an extension, answering `{"value":{"handle":…,"type":"tab"}}`, that does
+  NOT switch to the tab it opened - then `POST /session/<sid>/window {"handle":…}` to switch, and `GET /window` read
+  back before any `DELETE /window`, because `DELETE /window` answers the list of windows that remain and a session with
+  no second window is a session that ends.** `GET /window_handles` and `GET /windows` are 405 here. Replacement
+  session **`28abf32f-b963-4631-ae90-101407c76aff`** (Firefox pid 29736, tab handle
+  `e3bbb231-1d0c-4fb3-bcae-32acf4324d58`), logged in by you - the Keycloak user's password is nowhere in this
+  repository (`docs/baseline/README.md:201`) - and `/api/check-auth` answering 200 again after the 17:02 restart was
+  the browser's own OIDC cookie completing the round trip, not this harness typing anything.
+* **Item 27 is FIXED ON BOTH SIDES, proved off the wire** - the folder half reached the same way its note half was.
+  `DELETE /api/notenodes/857348a5-702c-4608-a5a0-6f4ff75e01d8` request `{"revision":0}` → 200, the row kept standing as
+  `move Deleted` with the model's own copy read out of the `q-tree` Vue props answering `{active:false, revision:1}`,
+  then `PATCH …/restore` request **`{"revision":1}`** → **200**, `active:true`, `revision:2`, no 409 anywhere. The
+  counter a `Restore` claims is the one its own delete RAISED. Written in item 27's entry.
+* **A stale refusal is read live across two tabs, under `Refused` - and a refusal adopts nothing.** Tab B renamed a
+  note (200, row 1 → 2), tab A asked nothing in between, tab A deleted it claiming `{"revision":1}` and got **409**
+  "This note has been changed by someone else since it was last seen: the delete was refused.", drawn as `Refused` /
+  that sentence / `Close` with no Notify - and the row stayed `active:true`, not struck, **still holding the counter
+  that had just been refused**, until the folder was re-read. Item 27's ruling working as ruled, and now measured:
+  nothing re-reads after a REFUSED write. Section 5 carries the half that is not fixed.
+* **THE RENAME-ANSWERS-WITH-THE-PRE-RENAME-ROW DEFECT IS FIXED ON YOUR WORD "i", DEPLOYED, AND PROVED LIVE TWICE.**
+  The defect: read three times (13 D9, 12b K4.15, 13b R9 + E14) and named in the code - `NoteService#renameNoteTitle`
+  l.443-478 does `findById`, then the guarded bulk `UPDATE` of `NoteRepository#renameNoteTitle` l.110-113, then
+  `findById` again and answers the managed entity, which is the copy of the past the bulk statement leaves behind. What
+  the 17:15 close read out of the same file: l.110 was the ONE guarded bulk write of the two repositories carrying a
+  bare `@Modifying` - the five note siblings (l.145, 181, 200, 215, 229) and all four folder writes
+  (`NoteNodeRepository` l.121, 133, 144, 215, the folder rename twin among them) already carry
+  `flushAutomatically = true, clearAutomatically = true`, and l.139-144 says so in so many words: "after a bulk
+  statement the loaded instance is a copy of the PAST … and clearing is what removes it here". **THE CHANGE:** those two
+  flags on l.110, with the reason written beside them naming the three readings and this repository's own cure that was
+  never put on this statement. **THE GUARD THAT CANNOT DRIFT:** `backend/…/repository/GuardedWriteClearingTest.java`,
+  3 rows, reading the annotation off the shipped interfaces by reflection - every `@Modifying` of all seven
+  repositories carries both flags, the family is ELEVEN statements wide (`NoteRepository` 6, `NoteNodeRepository` 4,
+  `NoteAttachmentLinkRepository` 1) so a twelfth must move a number on purpose, and `renameNoteTitle` is named out. Its
+  own header says what it cannot prove: the answer body on the wire, which is a live reading. **THE GUARD WAS WATCHED
+  BITING**, which is the only way to know a guard is not decoration: for ONE run the two flags were taken back off l.110
+  and `./mvnw -o test -Dtest=GuardedWriteClearingTest` answered **3 tests / 2 failures / exit 1, BUILD FAILURE**, naming
+  the offender word for word - "a guarded bulk write that does not clear what it loaded answers the row as it was BEFORE
+  the write: [NoteRepository#renameNoteTitle(flushAutomatically=false, clearAutomatically=false)]"
+  (`p5_r125_guard_bites.txt`); the flags went back on the same file, the whole suite re-ran **360 / 0 / 0 / exit 0** in
+  12.367 s (`p5_r126_backend_restored.txt`), and every `@Modifying` of `NoteRepository` now reads with both flags
+  (l.123, 158, 194, 213, 228, 242). Said plainly because it matters to the reading: pid 8072 loaded its classes at
+  17:35, before that experiment, and a JVM does not pick up classes rewritten under it - and both live proofs below were
+  taken at 17:39 and 17:40, before it too. **SUITE:** 357 → **360
+  tests / 0 failures / 0 errors / 0 skipped, exit 0**, 13.979 s (`p5_r116b_backend_afterfix.txt`). **DEPLOYED:**
+  `scripts/stack.sh stop backend` → pid 31640 stopped, `nohup ./scripts/stack.sh start backend` → **pid 8072**, `Tomcat
+  started on port 8085 (http) with context path '/'` at 17:35:55.811+01, `Started CoreApplication in 3.393 seconds`, and
+  `javap -v -p -cp backend/target/classes com.notenode.backend.repository.NoteRepository` reads
+  `Modifying(flushAutomatically=true, clearAutomatically=true)` off the deployed class. **PROOF 1, the application's own
+  path** (`p5_r120_renameanswer2.py`, one tab, NO folder re-read and NO tick touched between the two writes): rename 1
+  claims `{"newTitle":"p5r120 A 20261031","revision":2}` → **200** and the `q-table`'s own props then read that row at
+  **revision 3**; rename 2, claimed off that model, sends **`{"revision":3}`** → **200** - **the pair pass 13 D15 read
+  as 409 "…the rename was refused." now answers 200 with nothing re-read** - and the model ends at revision 4.
+  **PROOF 2, the answer body read whole from the page** (`p5_r122_directrename.py`; 15b's recorder slices bodies just
+  before the `revision` / `title` keys, so this one asks the same address same-origin with the page's own credentials):
+  the answer to `{"newTitle":"p5r122 A 20261031","revision":4}` is **`title "p5r122 A 20261031", revision 5,
+  lastChangedAt 2026-10-31T16:40:56.677653Z, lastChangedBy notenodedemo`** - the NEW title, the counter the write
+  raised, THIS write's stamp - and a next rename claiming that answer's 5 answers **200** with `revision 6` and a fresh
+  stamp. **COST, named:** the restart cost this session's login again and you signed in; the scratch row is left titled
+  `qsdf ren` at **revision 6**, `active:true`, `notenodedemo`, `2026-10-31 17:40:59.333442+01`, and `note_history` went
+  98 → 102 across the four renames this repair needed (p5_r119 → p5_r121 → p5_r124); the frontend was not touched, so
+  no frontend check was re-run and no build hash moved.
+* **There is no title-uniqueness rule** - `findByTitle` / `existsByTitle` answer nothing across `backend/src/main/java`,
+  a duplicate-title `POST /api/notes` answered **200** and a rename onto an existing title answered **200**. What
+  `NoteAlreadyExistsException` really is is an IDENTIFIER collision: `POST /api/notes` naming
+  `05def414-8418-409a-b5c7-67e8a7d970ef` answered 409 "A create must not name an identifier the database already has:
+  a note with ID 05def414-8418-409a-b5c7-67e8a7d970ef already exists.", writing nothing. The four
+  `MissingRevisionException` 400s are as the plan words them (delete, rename and restore with no body or with `{}` -
+  `NoteController` takes `@RequestBody(required = false)` on all three, which is why an empty request reaches the guard
+  instead of Spring's own 400). Section 5.
+* **The marked note's `Save` refusal is live**: over `aaa7d0bf-…` with `Rename`/`Move`/`Save`/`Delete` dark, **Alt+W** -
+  the opener a grey-out cannot grey out - drew the Notify "This note is deleted - it opens read-only, and nothing typed
+  here can be saved." with no dialog, no request and no row moved. Item 23's boundary confirmed, section 5.
+* **The `noAnswer` frame has been drawn in a browser at last**, with the backend stopped for it and nothing faked: what
+  this page actually gets from the Vite dev proxy is **502 with an empty body**, which `src/api/revisionAdoption.ts`
+  calls `noAnswer`, and the card read `Network Error` / `A network error occurred` / `Error Message: URL was =
+  /api/notes/cf40ce8f-…/rename error = AxiosError: Request failed with status code 502` / `Close` with `Refused` absent.
+  **The two lines in this file that said it had never been drawn are CLOSED**, and the wording itself - which describes
+  a transport failure that did not happen - is in section 5. The sticky pin at `useBrowseModel.test.ts` l.218 and l.227
+  is **not** contradicted: the one opener called with no argument (`useBrowseTreeWiring.ts` `onNodeSelect`'s catch)
+  writes its own copy first and drew **its own** sentence.
+* **The 1640 note's four findings are written into section 5 at this close** - a marked folder painted only when its
+  parent is expanded, the two ticks owning two halves (which scopes the entry the 13:50 close put there), **a selection
+  surviving its row being hidden**, and the Move Folder dialog's three spellings of one refusal (which extends the
+  `alert()` entry rather than joining it as a second one).
+* **DATABASE, corrected forward in this file's own idiom** (committed notes are not rewritten here): `notenode_history`
+  answers **28** rows (26 at the 13:50 close, +2 for pass 11's mark and restore), `note_history` answers **102** (92
+  after the 1640 note's pass 10b, 93 at pass 12, 94 at 12b, 95 at 13, 98 at 13b, 100 at pass 15b's two renames, **102 at
+  pass 15c's two renames**), 7 folder rows,
+  **14 note rows** (13 → 14: the duplicate-title test wrote `p5r110 dup 20261031` / `cf40ce8f-2261-4a0e-a5b3-c40ee30e0c50`
+  and it was left in place), newest `note.last_changed_at` **`2026-10-31 17:00:06.982694+01`**, newest
+  `notenode.last_changed_at` `2026-10-31 16:34:38.481044+01`, both stamped `notenodedemo`. Every write-shaped pass has
+  its before/after pair (`p5_r96`/`p5_r97`, `p5_r100`/`p5_r102`, `p5_r103`/`p5_r104`, `p5_r105`/`p5_r110`/`p5_r111`,
+  `p5_r112`/`p5_r113`, `p5_r113`/`p5_r115`) and the last two diff **empty**: test 3 wrote nothing and the tidy-up wrote
+  nothing. Snapshot runner `C:/msys64/tmp/p5_r95_snapshot.sh` reads its credentials out of the git-ignored
+  `application-dev.yaml` and unsets them; no credential is printed anywhere in this session.
+
+**SUPERSEDED IN PART — 2026-10-31 13:50, the item 26 CLOSE (it was the newest reading on this page until the block
+above, which supersedes its HEAD, its tree state, its 8085 pid, its database counts and its `noAnswer` sentence; the
+11:05 block under it held that place until this close, and everything under THAT is the 2026-10-30 22:06 close kept as
+it was written). What is stale below this block, and only this: the HEAD and the tree state, the frontend count and the
+build hash (45 files / 886 tests and `ffe8a2ee…` are superseded), what the two blocks under it say is still owed, and
+every reading of what a refusal looks like on screen.**
 
 * **HEAD is `ecfeace`** ("variant B closed without variant B's threading", 9 paths, 652 insertions / 13 deletions) and
   the item-26 batch has **three commits**, all made on your word: `7ca9b35` (the note half + the two stale comments),
@@ -106,7 +249,10 @@ reading of what a refusal looks like on screen.**
 * **What item 26 still owes, in one line**: `useMenu.test.ts` at 757 lines (257 past the redesign line), the backend's
   357 rows unmeasured since 09:36, the sticky-message defect pinned as shipped at `useBrowseModel.test.ts` l.228-229,
   and the `noAnswer` frame - pinned by unit rows, never once drawn in a browser because nothing in this session could be
-  made to fail without an answer.
+  made to fail without an answer. **RE-TYPED at the ~17:15 close below: of that list, the `noAnswer` half is ANSWERED
+  - it was drawn live at 17:0x with the backend stopped - and the sticky half is still open but with a reading attached
+  that weakens the fix. What replaced the frame half on the list is a new pair of defects the same tests found: the
+  rename answering with the pre-rename row, and the absence of any title-uniqueness rule.**
 
 **SUPERSEDED IN PART — 2026-10-31, the item 26 batch (it was the newest reading on this page until the close above; it
 is stale in these points and only these, and the block above is what supersedes them).**
@@ -3255,12 +3401,13 @@ needs a word from you gets a number in this section.
 
 26. **OPENED ON YOUR WORD OF 2026-10-30 ("Start the folder move"), BUILT, RULED SEVEN WAYS THAT DAY, RULED TWICE MORE
     ON 2026-10-31, LIVE-PROVEN AND READ IN THE BROWSER ON 2026-10-31, COMMITTED ON 2026-10-31 IN `7ca9b35`, `36dc446`
-    AND `ecfeace`, PROBED BY THE `p5.34guardfixed` PAIR AND TAGGED `v0.3.2-item26-move`.** What it took: a new service
+    AND `ecfeace`, PROBED BY THE `p5.34guardfixed` PAIR AND TAGGED `v0.3.2-item26-move`,** **AND CLOSED ON YOUR WORD OF
+    2026-10-31 AT 17:46 - "Close item 26" (section 7: only you close a piece).** What it took: a new service
     and controller (`NoteNodeMoveService` / `NoteNodeMoveController`), a new record for one answer (`MoveOutcome`), five
     new exception types, a native guard whose direction was measured wrong and fixed on your word, and the SAME JOB
     arriving on the note move. The working notes carry the detail: `docs/P5-ITEM26-STOP-20261030-2230.md`,
-    `…-2255.md`, `…-2330.md`, `…-20261031-0015.md`, `…-0936.md`, `…-1049.md`, `…-1105.md`, `…-1335.md` and
-    `…-1350.md`.
+    `…-2255.md`, `…-2330.md`, `…-20261031-0015.md`, `…-0936.md`, `…-1049.md`, `…-1105.md`, `…-1335.md`,
+    `…-1350.md`, `…-1640.md` and `…-1705.md` (eleven of them).
 
     * **The address, spelled as the twin.** `PATCH /notenodes/{nodeId}/move/{newParentId}`, its own controller file
       because `NoteNodeService` (349 lines) and `NoteNodeController` (267) are inside the band section 3 measures. The
@@ -3304,23 +3451,76 @@ needs a word from you gets a number in this section.
       refusal's sentence arriving under a "Network Error" heading, the note 204 closing quietly, the menu grey-out states,
       and the folder-move round trip (`child` up to the root and back — `revision 0 → 2`, `last_changed_by notenodedemo`,
       two `UPDATE` rows in `notenode_history`, tree shape left as found).
-    * **What is still open on it, and only this** (re-typed 2026-10-31 at the close - the version this replaced named a
-      commit, a pair, a tag and the frame question, and all four are answered): **`useMenu.test.ts` at 757 lines** (257
-      past the 500-line redesign line this project rules with; its folder-`Move` scoping was re-typed inside that count
-      rather than grown); **the backend's 357 rows**, last measured at 09:36 and re-typed since without being re-measured;
+    * **What is still open on it, and only this** (re-typed 2026-10-31 at the ~17:15 close - the version this replaced
+      named a commit, a pair, a tag and the frame question, and all four are answered; the version before that named the
+      `noAnswer` frame as never drawn, and it has been drawn): **`useMenu.test.ts` at 757 lines** (257 past the 500-line
+      redesign line this project rules with; its folder-`Move` scoping was re-typed inside that count rather than grown);
+      **the backend's test count**, re-typed for three stops as "357, measured at 09:36" without ever being
+      re-measured - **RE-MEASURED TWICE today on your word: 357 / 0 / 0 / 0 skipped / exit 0 at 17:28**
+      (`C:/msys64/tmp/p5_r116_backend.txt`), and **360 / 0 / 0 / 0 skipped / exit 0** after the rename repair and its new
+      guard, read again at 17:44 after the guard was watched failing on purpose (`p5_r116b_backend_afterfix.txt`,
+      `p5_r125_guard_bites.txt`, `p5_r126_backend_restored.txt`);
       **the sticky-message defect** (`showNetworkErrorDialog()` with no argument re-displays the previous failure's
-      sentence - measured in the source, pinned as shipped behaviour at `useBrowseModel.test.ts` l.228-229, deliberately
-      untouched); and **the `noAnswer` frame**, pinned by unit rows and never once drawn in a browser, because nothing in
-      this session could be made to fail without an answer and faking one would be a change to the stack. The framing
-      question the browser reading raised is CLOSED: since `ecfeace` a refusal that carries a sentence is headed
-      `Refused` and a failure that got no answer keeps the shipped wording.
+      sentence - measured in the source, pinned as shipped behaviour at `useBrowseModel.test.ts` l.218 and l.227,
+      deliberately untouched, and now carrying a live reading that WEAKENS the case for changing it: the one opener
+      called with no argument wrote its own copy first and displayed its own sentence, so no browser has ever produced
+      the failure the offered fix answers); **the rename answering with the row as it was before that rename** - **FIXED on your word "i" of 2026-10-31: one pair of
+      flags on `NoteRepository#renameNoteTitle`, a new test file guarding it so the shape cannot drift again, deployed on
+      the pid 8072 restart and proved live twice** - and **the absence of a title-uniqueness rule**, in section 5 and
+      needing your ruling rather than an edit; and the older opens of sections 2 and 5 this item did not touch. **What is CLOSED on it, so that it is not
+      asked again:** the framing question (`Refused`, since `ecfeace`), the probe pair (`p5.34guardfixed`), the tag
+      (`v0.3.2-item26-move`), the four write-shaped browser tests, item 27 on BOTH sides, the marked note's `Save`
+      refusal, the identifier-collision 409, the four `MissingRevision` 400s, and **the `noAnswer` frame - drawn live on
+      2026-10-31 with the backend stopped, its card read word by word, and its wording named in section 5**, the rename
+      defect of this item's own tests (fixed, deployed, proved live twice, guarded by a test that was watched failing
+      once), and the backend count (measured today, twice, not inherited). **AND YOUR CLOSING WORD IS GIVEN: "Close item
+      26", 2026-10-31 17:46, which closes this item and nothing else.** What the close does NOT buy back, named before
+      the word rather than after it: the absence of a title-uniqueness rule, which is this item's one remaining finding
+      and still needs your ruling; the sticky error message, which you ruled RECORDED rather than repaired; a refused
+      write adopting nothing, which is item 27's ruling standing as designed; `useMenu.test.ts` at 757 lines; and the
+      older opens of sections 2 and 5 - the creation date, the attachment list's 8+4 reads, the two impossible-to-obey
+      409 sentences, the two restore signatures, the history `active` column, the three stale trash comments and
+      `useMarkdownEditor.ts` at 266, 16 over.
 
 27. **RULED ON YOUR WORD OF 2026-10-30 - option (b), RE-READ AFTER A DELETE - AND BUILT ON YOUR WORD OF THE SAME DAY
-    ("Yes do it"), COMMITTED WITH IT. The job is closed; the only thing left on it is your own look at the screen, which
-    only you can take.** Your words were "b is the maintanable way to do it".
+    ("Yes do it"), COMMITTED WITH IT, AND NOW READ LIVE IN THE BROWSER ON BOTH SIDES AND FOUND FIXED (2026-10-31, the
+    bullet below). The job is closed; the only thing left on it is your own look at the screen, which only you can
+    take.** Your words were "b is the maintanable way to do it".
     Option (a) - adopt the new counter into the row the delete keeps - is REJECTED on that word; the two delete sites stay
     as they are and the fix is a re-read, the way `restoreFolderAndReload` / `restoreNoteAndReload` already work after a
     restore.
+
+    * **FIXED ON BOTH SIDES, PROVED OFF THE WIRE 2026-10-31, in the live page, on your word "Run 1-4".** Note half
+      (pass 10b `p5_r92_item27b.py`, the note panel's Show-deleted tick ON): the marked row was restored (`PATCH
+      /api/notes/afdef08b-…/restore` request `{"revision":1}` → 200), then the live row was deleted (`DELETE` request
+      `{"revision":2}` → 200, the struck row staying standing in the table), then restored AGAIN - `PATCH …/restore`
+      request **`{"revision":3}`** → **200**. No 409 anywhere. Folder half (pass 11 `p5_r94_item27folder.py`, the tree
+      tick ON): `DELETE /api/notenodes/857348a5-702c-4608-a5a0-6f4ff75e01d8` request `{"revision":0}` → 200 "Node with
+      ID … deleted successfully.", the row kept standing as `move Deleted` - struck and badged - with the model's own
+      copy read out of the `q-tree` Vue props answering `{active:false, revision:1}`, then `Restore` live in its menu and
+      `PATCH …/restore` request **`{"revision":1}`** → **200**, `active:true`, `revision:2`,
+      `lastChangedAt 2026-10-31T15:34:38.481044Z`. No 409 anywhere there either. **In both halves the counter the
+      `Restore` claims is the one its own DELETE RAISED, not the one the row held before it** - which is
+      `src/features/trash/useReReadAfterMarking.ts`, option (b) of 2026-10-30, doing the job it was built for, proved on
+      the wire rather than argued. This is the first browser proof this file has of it and it is why the entry above it
+      no longer needs "your own look at the screen" to know the fix works on the happy path. What it cost: note
+      `afdef08b-…` revision 0 → 4, notenode `857348a5-…` revision 0 → 2 both still `active:true` stamped
+      `notenodedemo`, `notenode_history` 26 → 28, `note_history` 92 at that point. Readings
+      `C:/msys64/tmp/p5_r91_item27_readings.txt`, `p5_r92_item27b_readings.txt`, `p5_r94_item27folder_readings.txt` (and
+      `p5_r94_item27folder_readings_FAILED_attempt.txt`, kept because that run failed for a named harness reason and
+      wrote nothing), snapshots `p5_r91_db_before.txt` … `p5_r97_db_after_item27folder.txt`.
+    * **AND THE HALF OPTION (a) WAS REJECTED FOR IS ALSO READ LIVE NOW, unchanged as ruled.** A row in ANOTHER window is
+      genuinely stale and MUST still be refused. Pass 12b `p5_r103_twotab2.py` opened a second tab in the same session
+      (`POST /session/<sid>/window/new {"type":"tab"}`, then `POST /session/<sid>/window {"handle":…}`): tab B renamed
+      the note (200, row 1 → 2), tab A in between asked **nothing** (`newRequestsInA: []`) and still read 1, tab A then
+      deleted it claiming `{"revision":1}` and got **409** "This note has been changed by someone else since it was last
+      seen: the delete was refused.", drawn under **`Refused`** with that one sentence and `Close` and no Notify. **A
+      refusal adopts nothing**: the refused row stayed `active:true`, not struck, still holding the counter that had
+      just been refused, and its next write fails the same way until the folder is re-read (measured way out: select
+      another folder and back, and the row reads 2). `useReReadAfterMarking.ts` re-reads after a marking DELETE; nothing
+      re-reads after a REFUSED write - which is what your rejection of option (a) means in practice, now stated as
+      measured behaviour and not as an inference. The unexplained half of that is written in section 5 and is yours to
+      rule on, not to fix.
 
     * **WHAT WAS BUILT, the same day, in one new file.** `src/features/trash/useReReadAfterMarking.ts`, 121 lines, inside
       the 250-line budget: `reReadAfterFolderMarking()` and `reReadAfterNoteMarking()`. It issues no request of its own -
@@ -4839,7 +5039,13 @@ proved on the real running stack.
   `openNote()` still hands it to everything else: **Rename, Move and Delete still open for a marked note and still
   write** (`useNoteRenameAndMoveDialogs.ts:76 / :95 / :158`, `useNoteNewAndDeleteDialogs.ts:177`), and the panel
   `Restore` buttons are untouched. That boundary was confirmed as designed rather than assumed; making it narrower is a
-  ruling (ask 20).
+  ruling (ask 20). **The refusal half of that boundary is READ LIVE 2026-10-31** (pass 13b `p5_r110_finish4.py` C10, on
+  the marked note `aaa7d0bf-…` under the marked folder `deletedchild`, both ticks ON): the menu census answers
+  `Rename`/`Move`/`Save`/`Delete` **dark** and `New`/`History`/`Restore`/`Properties` live, and **Alt+W** - the opener a
+  grey-out cannot grey out - drew the Quasar Notify "This note is deleted - it opens read-only, and nothing typed here
+  can be saved." with **no dialog, no request (`new: []`) and no row moved**; tapping the dark `Save` entry opens
+  nothing and sends nothing. The boundary is therefore enforced on the one path a grey-out cannot reach, and the entry
+  above it - what `openNote()` still hands to a marked note - is the half that is a ruling.
 * **Three frontend comments still describe the query that was fixed on 2026-10-27, and one filter is now a safety net.**
   `src/features/trash/useTrashPanel.ts:31` ("`NoteRepository.findTrashNotes` as it stands answers `active = TRUE` rows
   too"), `src/api/endpoints/noteService.ts:131` ("whether `findTrashNotes` should say the same thing is open in item
@@ -4864,7 +5070,13 @@ proved on the real running stack.
   the shipped behaviour of the note twin and this file is its mirror, not its redesign", and the note twin has answered
   that way since before item 26 existed. The two sentences are the inconsistency; the `alert` and the close are shipped
   behaviour this repository has already ruled kept, so changing them is a redesign of the note half too - a ruling, not
-  a wording edit. Named at the 2026-10-31 13:50 close, nothing changed.
+  a wording edit. Named at the 2026-10-31 13:50 close, nothing changed. **Its THIRD spelling was named at the ~17:15
+  close** (the 1640 note's finding 4), and it belongs to this entry rather than standing beside it, because it is one
+  refusal in one dialog said three ways: the inline hint `Please select the folder to move this folder into.`, the
+  native `alert` `Please select a folder to move into !`, and the dialog closing regardless - the note twin answering
+  `Please select the Node where you want to move this note.` against `Please select a node on which to move !`. Two
+  sentences for one mistake in each dialog, one of them a hint the user can only read while the dialog is open, and the
+  third state is what actually happens.
 
 * **`Move` stays live over a picked ROOT, so the root ruling has no menu half - and that IS the ruling, on the record.**
   Measured twice in the browser on 2026-10-31 (`moveMove` answers `disabled: false` over a root: `…STOP-20261031-1105.md`
@@ -4892,7 +5104,11 @@ proved on the real running stack.
   `{"content":[],"empty":true,…}` while `GET /api/notes/inactive` answers the row the table then paints, struck and
   badged `Deleted`. It is recorded because it is the reason the entry above is reachable at all - a struck row IS on
   screen inside those dialogs - and because it is how the two reads divide the work the "show deleted" tick was asked
-  for, not as a defect: nothing measured here shows a note missing, doubled or wrongly selectable. Named, unchanged.
+  for, not as a defect: nothing measured here shows a note missing, doubled or wrongly selectable. **Scoped at the
+  ~17:15 close with the second half of the measurement** (the 1640 note's finding 2): the two ticks own two different
+  halves - the marked folder's OWN notes table answers empty with the TREE panel's Show-deleted on, and that folder's
+  marked note's row appears only with the **note panel's** tick on. A census that changes one tick and not the other
+  reads the wrong half, which is the reason this pair of entries is written together. Named, unchanged.
 
 * **A measured cost with its cause NOT verified: every "notes of this folder" read came with a whole-trash read.** The
   2026-10-31 browser batch counted, in one window, **10 pairs** of `GET /api/notes/parent/{uuid}` 200 with
@@ -4901,6 +5117,120 @@ proved on the real running stack.
   one the attachment-list entry above already suspects - `DesktopLayout.vue` and `MobileLayout.vue` mount the panel and
   its half twice, hidden from each other by CSS only - and my own repeated taps plus two tick changes sat in the same
   window, so the count is recorded and the cause is named unverified, not charged to a file.
+
+* **A successful note rename used to ANSWER with the row as it was BEFORE that rename - old title, old counter, the
+  previous write's stamps - and the application then refused its own next write on that row. FIXED ON YOUR WORD "i" OF
+  2026-10-31; the entry stays because it is the record of a defect this repository had already named and cured on every
+  guarded write EXCEPT this one.** Measured three times in the live page on 2026-10-31 and read out of the code. The
+  readings (`docs/P5-ITEM26-STOP-20261031-1705.md`): pass 13 D9, the answer to `{"newTitle":"empty","revision":0}` names
+  `"title":"qsdf ren"` - the title the request had just replaced - with `"revision":0`, `lastChangedAt:null`,
+  `lastChangedBy:null`; pass 12b K4.15, a rename that took the row 1 → 2 answers `lastChangedAt
+  2026-10-31T15:51:07.583279Z`, which is the PREVIOUS write's stamp; pass 13b R9 and E14, the same shape twice more.
+  The mechanism: `backend/…/service/NoteService.java#renameNoteTitle` (l.443-478) does `findById`, then the guarded bulk
+  `UPDATE` of `NoteRepository#renameNoteTitle` (l.110-113), then `findById` again and answers that managed entity. Its
+  consequence, measured live at 13 D15: the application's own NEXT write on that row claimed the counter that answer had
+  left in the model and was refused **409 "…the rename was refused."** by its own earlier rename; re-reading the folder
+  fixed the claim and the same rename then answered 200 (13b R9, claim `{"revision":1}`). **What the 17:15 close read out
+  of the same file:** `NoteRepository.java` l.139-144 already names both the quirk and its cure - "after a bulk statement
+  the loaded instance is a copy of the PAST: without clearing, the `findById` that follows a successful write hands back
+  that old copy - the row with the title it used to have and the revision it used to have. The rename paths of both
+  tables had that quirk before this piece … and clearing is what removes it here" - and **l.110 was the only guarded bulk
+  write of the two repositories still carrying a bare `@Modifying`**: the five note siblings (l.145, 181, 200, 215, 229)
+  and all four folder writes (`NoteNodeRepository` l.121, 133, 144, 215 - the folder rename twin `renameNodeTitle` among
+  them) already carried `flushAutomatically = true, clearAutomatically = true`. So this was the fix this repository says
+  it made, on the one statement it was not put on. **YOUR WORD WAS "i" - the one-line alignment - and this is what was
+  done with it:** the two flags are on l.110 with the reason written beside them; `GuardedWriteClearingTest` (3 rows,
+  reflection over all seven repositories) pins that every `@Modifying` carries both flags, that the family is ELEVEN
+  statements wide, and that `renameNoteTitle` is inside the rule it was missing from - the guard this suite could have
+  run and did not, in the same idiom `NativeReadProjectionTest` names for a projection a mock cannot catch - and it was
+  watched failing once on purpose, with the flags taken back off for a single run, answering 2 failures naming
+  `NoteRepository#renameNoteTitle(flushAutomatically=false, clearAutomatically=false)` before they went back and the suite
+  re-ran green at 360 (`p5_r125_guard_bites.txt`, `p5_r126_backend_restored.txt`); the suite
+  went 357 → 360, 0 failures, exit 0; the backend was restarted onto it (pid 31640 stopped, **pid 8072**, `javap -v`
+  reading both flags off the deployed class), which cost this session's login and your signing in again; and the fix was
+  read live two ways - `p5_r120_renameanswer2.py` drove the application's own menu rename twice in one tab with **no
+  folder re-read between them** and the second write, the one pass 13 D15 saw refused 409, claimed `{"revision":3}` and
+  answered **200**; and `p5_r122_directrename.py` read the answer body whole, which the recorder had been slicing before
+  the `revision` / `title` keys: `title "p5r122 A 20261031", revision 5, lastChangedAt 2026-10-31T16:40:56.677653Z,
+  lastChangedBy notenodedemo` - the new title, the raised counter, this write's stamp. What is STILL open in this
+  entry's neighbourhood is the next one: a REFUSED write adopts nothing, and nothing re-reads after a refusal.
+
+* **There is no title-uniqueness rule anywhere in this application, in create or in rename, and both paths that the test
+  wording assumed were refusals answered 200.** Read out of the code before running (`findByTitle` / `existsByTitle` do
+  not exist anywhere in `backend/src/main/java`) and read live 2026-10-31: `POST /api/notes` naming a title the target
+  folder already had answered **200** and the folder `test` then held two rows titled `noteMovedFromP4WALK` (the new one
+  `cf40ce8f-2261-4a0e-a5b3-c40ee30e0c50` at revision 0, since renamed `p5r110 dup 20261031` so the panel keeps one row
+  per title); `PATCH /api/notes/5986ccb9-…/rename {"newTitle":"empty","revision":0}` answered **200** and the table then
+  held two rows titled `empty`. **What `NoteAlreadyExistsException` actually is** - `NoteService.createNote` throwing on
+  an IDENTIFIER, read by a direct same-origin request from the page: a create naming `05def414-8418-409a-b5c7-67e8a7d970ef`
+  answered 409 "A create must not name an identifier the database already has: a note with ID
+  05def414-8418-409a-b5c7-67e8a7d970ef already exists.", writing nothing. **The four `MissingRevisionException` 400s are
+  as the plan words them** and were pinned with no write: `DELETE /api/notes/{id}` with no body at all and with `{}` →
+  400 "A note delete must name the revision it writes from: this request carries none."; `PATCH …/rename` with no
+  counter → 400 "A note rename must name the revision it writes from…"; `PATCH …/restore` with no body → 400 "A note
+  restore must name the revision it writes from…" - `NoteController` takes `@RequestBody(required = false)
+  RevisionRequest` on all three, which is why an empty request reaches the guard instead of Spring's own 400. Either the
+  title rule is added (create and rename both, or the asymmetry is worse than the duplicate) or this file records that
+  duplicate titles are allowed. Not touched.
+
+* **A refused write leaves the screen holding a number that is already wrong, and nothing re-reads it.** Measured across
+  two tabs on 2026-10-31 (`…STOP-20261031-1705.md` pass 12b A2.8 / K5.7): after the 409 the row in the stale tab was
+  not struck, `active:true`, and **still carried the counter that had just been refused** - so its next write fails the
+  same way until the folder is re-read, and the measured way out is to select another folder and back. This is item 27's
+  ruling standing exactly as ruled - option (a) rejected, a refusal adopting nothing - and it is written here because it
+  is SAFE without being EXPLAINED: nothing on that screen says "the number in this row is old", and the user's next
+  attempt fails for a reason they cannot see. Making a refusal re-read (or telling the user the row is stale) is a
+  decision about item 27, not a bug report. Named, unchanged, and asked.
+
+* **A folder the delete marked is not painted in the sidebar until its own parent folder is expanded.** Measured
+  2026-10-31 (the 1640 note's finding 1, written here at the ~17:15 close): the tree tick ON does make the app ask
+  `GET /api/notenodes/inactive`, but the struck `deletedchild` row appeared only once `child` was opened, while the two
+  Move dialogs paint it at once because they auto-expand their own tree. Recorded because it is what makes a menu census
+  read the wrong thing when the walk is not expanded first - the same class of miss as pass 13b C2, which tapped a tree
+  arrow that already read OPEN, closed the root instead, and so never reached the marked note the test was about.
+  Named, unchanged.
+
+* **A selection survives its own row being hidden - written as a candidate DEFECT, and your word decides whether it is
+  one.** Measured 2026-10-31 (the 1640 note's finding 3): with the tree tick turned off and back on, the struck
+  `deletedchild` folder came back in the sidebar **already selected** without being tapped again, with its menu live on
+  that selection. A menu can therefore act on a row that was not on screen when the pick is read. Nothing rules this
+  either way today: the two shapes are "a row that leaves the DOM unselects itself" (a rule `useTreeStore` would have to
+  own, and it would collide with the `moveTargetKey` behaviour the entry above about a struck row clearing a pick was
+  written to protect) or "the pick is kept and the row counts as still selected", which is what happens now. This is the
+  one of the 1640 note's four findings I would call a defect rather than a ruling, which is exactly why it is written
+  here for your word and not fixed.
+
+* **The words on the "no answer" frame describe a transport failure that did not happen.** The frame itself is right - an
+  answer that carries no sentence is `noAnswer` in `src/api/revisionAdoption.ts` - and it was drawn in a real browser
+  for the first time on this project on 2026-10-31, with the backend stopped on your word and nothing faked to get it
+  (`…STOP-20261031-1705.md` pass 14): headline `Network Error`, then `A network error occurred`, then `Error Message:
+  URL was = /api/notes/cf40ce8f-…/rename error = AxiosError: Request failed with status code 502`, then `Close`, with
+  the word `Refused` absent from the card. What actually happened is that the Vite **dev proxy answered 502 with an
+  empty body** - `/api/check-auth` 502, `GET /api/notes/parent/…` 502, and the write itself 502 - which is not a
+  transport failure and not an Axios `Network Error` in the sense the sentence means. From this page "the backend is
+  down" reads as a proxy status, so the copy is honest about the kind of failure and inaccurate about its cause.
+  Cosmetic, not touched. Its unit-only status is CLOSED: `useBrowseModel.test.ts` l.218 and l.227 pin the shipped
+  sticky shape and the browser half of this series does NOT contradict them - the one opener called with no argument
+  (`useBrowseTreeWiring.ts` `onNodeSelect`'s catch) writes `Failed to load notes for node <key>` into the message ref
+  first and displayed **its own** copy.
+
+* **The sticky error message - RULED 2026-10-31 at the 17:31 close as RECORDED AND LEFT, your word "i" for the record
+  rather than the fix.** The shipped shape is `src/features/browse/useBrowseModel.ts` l.184-187, `if (msg)
+  networkErrorDialogMessage.value = msg;` - the dialog has ONE shared message ref, so opening it with no sentence keeps
+  the sentence an earlier failure left behind, and an old sentence could sit over a new failure. It is pinned
+  deliberately, at `useBrowseModel.test.ts` l.218 ("NO argument opens without overwriting a copy the caller wrote first
+  - the shipped onNodeSelect catch") and l.227 ("the guard is truthiness, not presence: an empty argument leaves the
+  copy alone"). What weakened the offer to change it is the browser reading of 2026-10-31: the ONE call site in `src/`
+  that opens the dialog with no argument - `useBrowseTreeWiring.ts` `onNodeSelect`'s catch, which writes `Failed to load
+  notes for node <key>` into that ref first - drew **its own** copy (pass 14 N3.1 / N3.2), every other
+  `showNetworkError(…)` call site names a non-empty message, and the one adapter that could pass an empty one
+  (`useReReadAfterMarking.ts` l.77, `(message) => showNetworkError(message ?? '')`) is fed by four call sites that all
+  name one. The defect is therefore real in the source, pinned as shipped, and has never once been produced in a
+  browser - which is why it is now recorded rather than repaired. The two alternatives stay on the file for a future
+  word: **(ii)** the unconditional clear, which re-points both pins, costs the five frontend checks with a moved build
+  hash and a new asset list, and would first need an answer to what the card shows under `Refused` when there is no
+  sentence at all; **(iii)** dropping the optional argument so every caller must name its sentence, which reaches nine
+  `showNetworkErrorDialog` hand-offs and the five test files that pin their shape. Named, unchanged.
 
 ## 6. The pieces that are not closed yet, in the order you agreed to
 
