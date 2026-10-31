@@ -107,7 +107,20 @@ public interface NoteRepository extends JpaRepository<Note, UUID> {
      * been caught making (`revision` on a row beside `version_id` in the history chain). `create_date` stays out of
      * every one of these lists, for the reason `editNoteRow` carries.
      */
-    @Modifying   
+    /**
+     * `flushAutomatically` / `clearAutomatically` are on this statement NOW, on your word of 2026-10-31 (docs/P5-PLAN.md
+     * section 5, "A successful note rename ANSWERS with the row as it was BEFORE that rename"). THE DEFECT WAS READ LIVE
+     * three times in the browser that day and its consequence once: the 200 body carried the title the request had just
+     * replaced, the counter from before the write and the previous write's stamps, and the application's NEXT write on
+     * that row then claimed that stale counter and was refused 409 by its own earlier rename. WHY THIS STATEMENT WAS THE
+     * ONE LEFT OUT: the comment under `editNoteRow` below already names both the quirk and this cure ("after a bulk
+     * statement the loaded instance is a copy of the PAST … and clearing is what removes it here"), and every other
+     * guarded write of both repositories - the five note statements below and the four of `NoteNodeRepository`, the
+     * folder rename twin `renameNodeTitle` among them - already carried both flags. This file had the fix and did not
+     * put it on the rename. `clearAutomatically` is what makes the `findById` that follows a successful write answer the
+     * ROW THE STATEMENT WROTE instead of the copy of the past the persistence context still holds.
+     */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("UPDATE Note n SET n.title = :newTitle, n.lastChangedBy = :changedBy, n.lastChangedAt = :changedAt, "
             + "n.revision = :next WHERE n.id = :noteId AND n.revision = :expected")
     int renameNoteTitle(@Param("noteId") UUID noteId, @Param("newTitle") String newTitle,

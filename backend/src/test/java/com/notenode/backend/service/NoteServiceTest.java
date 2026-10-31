@@ -520,6 +520,11 @@ class NoteServiceTest {
         verify(notes, never()).renameNoteTitle(any(UUID.class), any(), any(), any(OffsetDateTime.class), anyLong(), anyLong());
     }
 
+    /** THE SERVICE HALF OF THE 2026-10-31 RENAME DEFECT (docs/P5-PLAN.md section 5). This row pins the ORDER - the answer
+     *  is what the SECOND findById returns, not the row the method started with - and a mock cannot pin more than that:
+     *  against a real persistence context the second findById handed back the SAME stale instance until
+     *  `NoteRepository#renameNoteTitle` gained `clearAutomatically`. The annotation is pinned in
+     *  `GuardedWriteClearingTest`; the answer on the wire is a live reading, named in section 0. */
     @Test
     void renameNoteTitleRereadsTheRowAfterASuccessfulUpdate() {
         Note afterUpdate = note();
