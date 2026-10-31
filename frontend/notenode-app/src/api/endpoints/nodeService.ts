@@ -134,4 +134,48 @@ export class NodeService {
   static async restoreNode(nodeId: string | null, revision: number): Promise<void> {
     await apiClient.patch(`/notenodes/${nodeId}/restore`, { revision });
   }
+
+  /**
+   * MOVE ONE FOLDER (`NoteNodeMoveController#moveFolder`, `@PatchMapping("/notenodes/{nodeId}/move/{newParentId}")`),
+   * the address item 26 of docs/P5-PLAN.md section 2 was written to hold and your answer 1 spelled - the folder twin of
+   * `NoteService.moveNote`, which this application has had since P4 while a folder had no way to be relocated at all.
+   *
+   * ONE ROW IS WRITTEN AND THE WHOLE SUBTREE TRAVELS WITH IT. Every note and every folder under the moved one hangs off
+   * its identifier, and an identifier does not change, so this call has no subtree work and asks for no subtree read -
+   * unlike the guard behind it, which walks the parents ABOVE the target and nothing below the moved folder
+   * (`NoteNodeRepository#countMovedFolderOnTheParentsAbove`, your ruling 3, option b).
+   *
+   * THE REFUSALS IT CAN ANSWER, each in the one `application/problem+json` shape with the refusing site's own sentence
+   * in `detail`, and none of them caught or re-worded here (the ruling of 2026-10-25, kept the way `restoreNode` keeps
+   * it): 409 "A folder cannot be moved into itself or into one of its own folders: that move would close a loop the tree
+   * cannot be read past." (your ruling 2), 409 for either marked refusal (your answers 5 and 6), 409 "This folder is a
+   * root of the tree and cannot be moved: a root stays at the top level (folder ID ...)" (your word of 2026-10-30,
+   * "you cannot move the root", the whole of it - and the reason this address answers it rather than the browser: no
+   * half of that ruling was written about the browser, so `Move` stays live over a picked root and this sentence is what
+   * the person who confirms reads), 409 for a counter that
+   * is out of date and 400 for a body that names none (your answer 7, both built by `service/RevisionGuard`), 404
+   * naming BOTH identifiers when either half of the path names no row, 400 for a path half that is not an identifier,
+   * 401 for a caller whose credentials name nobody and 500 for a storage failure.
+   *
+   * THE ANSWER WITH NOTHING TO WRITE (your word of 2026-10-30, answer (b) of item 26's last open question):
+   * **204 with no body** when the folder named is the one this folder ALREADY hangs under. Nothing was saved, so the
+   * row's counter did not move, nobody was stamped and no history row was written - and this method hands back no body
+   * to adopt a counter from, which is why the return is `unknown` and not a `NoteNode`: the same reason
+   * `NoteService.restoreVersion` and `restoreNode` promise nothing for the half of an answer that carries nothing
+   * (`src/api/client.test.ts` ask 22's lesson: a signature that promises a row a 204 cannot supply is a lie).
+   *
+   * WHAT THE CALLER MUST SEND: the counter the row was read at (P5.7, your word "all of them" - a move is a write on
+   * the folder row like a rename, a delete and a restore are), and nothing else. The who is read off the caller's own
+   * credentials by the backend (item 28, your word "every write names its caller") and can never be supplied here.
+   *
+   * WHAT COMES BACK is either the folder as it now stands - its identifier, its new parent, its counter one higher,
+   * its who and its when - and `../features/move/useMoveFolderDialog.ts` adopts the counter and the stamp from it before
+   * it re-reads the tree; or nothing at all, which is that file's signal that the move wrote nothing and the tree needs
+   * no re-read.
+   */
+  static async moveFolder(nodeId: string, newParentId: string, revision: number): Promise<unknown> {
+    const res = await apiClient.patch(`/notenodes/${nodeId}/move/${newParentId}`, { revision });
+
+    return res.data;
+  }
 }

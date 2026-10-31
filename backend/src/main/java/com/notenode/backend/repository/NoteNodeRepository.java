@@ -149,4 +149,76 @@ public interface NoteNodeRepository extends JpaRepository<NoteNode, UUID> {
             @Param("changedAt") OffsetDateTime changedAt,
             @Param("expected") long expected,
             @Param("next") long next);
+
+    /**
+     * ITEM 26 (2026-10-30, docs/P5-PLAN.md section 2, your ruling "b Recommended" for the guard): the folder move's
+     * loop check, written as ONE statement that walks UP from the folder the move would land in.
+     *
+     * WHY UPWARD AND NOT DOWNWARD. The refusal this answers is "a folder may not be placed inside its own descendants".
+     * That is the same fact read from either end, and the two ends are not the same size: walking down from the moved
+     * folder visits every folder under it - a subtree this application has never read server-side, the browser walks
+     * it a page of 200 at a time (`MAX_PAGE_SIZE` in `src/api/paging.ts`) - while walking up from the target visits one
+     * chain, the chain of parents that folder hangs in. The moved folder appearing anywhere on that chain is exactly
+     * the loop, and it is the whole answer.
+     *
+     * THE JOIN CARRIES THE DIRECTION, AND IT IS THE WHOLE STATEMENT'S SENSITIVITY: `ON n.id = g.parent_id` adds the row
+     * whose IDENTIFIER is the current row's PARENT, which is the chain upward. `ON n.parent_id = g.id` - the shape this
+     * file shipped until 2026-10-31 - adds the rows whose PARENT is the current row, which is the target's SUBTREE, and
+     * it answers the mirror-image question ("is the moved folder a descendant of the target?") while looking identical
+     * beside a javadoc that says upward. THE MEASURED COST OF THAT SHAPE, read off the running stack on 2026-10-31: a
+     * no-op move (`child` named into `P4WALK`, the folder it already hangs under) answered 409 with the LOOP sentence and
+     * never reached {@code MoveOutcome#alreadyUnderParent}, every move up the tree was refused for the same reason, and
+     * the one case this guard exists for - naming a folder's own descendant as its new parent - answered ZERO and would
+     * have been written. Both directions were read as pure `SELECT count(*)` against the live database (target/moved in
+     * both orders, shipped join then corrected join: 1-and-0, then 0-and-1), and the same pair was read through the
+     * running address. No test of this suite could have caught it: the 17 rows of `NoteNodeMoveServiceTest` STUB this
+     * method, so they prove the service obeys the number and say nothing about whether the number is right - which is
+     * why this file's own claim that a real loop is proven only on the running stack is the rule, and why the sentence
+     * above is pinned statement-by-statement in `repository/NativeReadProjectionTest`.
+     *
+     * THE TARGET ITSELF IS THE FIRST ROW OF THE WALK (`depth = 0`), and that is why "move a folder into itself" needs
+     * no separate rule and no second statement: the folder being moved is the target, the walk starts on it, and the
+     * count answers one.
+     *
+     * THE `active` FLAG IS NOT A FILTER HERE, and that is deliberate. A marked folder is a folder the delete hid, not
+     * one the tree forgot: `notenode.parent_id` still points at it. Whether a move is ALLOWED across a hidden row is
+     * decided by the service (your rulings 5 and 6, both refused); whether a loop EXISTS is a fact about the rows,
+     * hidden or not, and a loop that only exists through hidden rows is still a loop the day one of them is restored.
+     *
+     * THE DEPTH CAP EXISTS SO THAT THIS GUARD CANNOT RUN FOR EVER. A `WITH RECURSIVE` walk has no cycle detection of
+     * its own in PostgreSQL 16, and a cycle that some other path had already written would send this one round the
+     * same rows without end. `:maxDepth` bounds it. A bounded walk answers "no loop" for a chain deeper than the cap
+     * and that answer is named in `service/NoteNodeMoveService`, which is the only caller and states the number.
+     *
+     * WHAT THIS STATEMENT ANSWERS IS A NUMBER, NOT AN ENTITY - `count(*)`, one row, one column. That is what puts it
+     * OUTSIDE the projection rule `repository/NativeReadProjectionTest` holds over the hand-written reads that build a
+     * `NoteNode` out of a ResultSet: no column list of the model is repeated here, and the test names this statement as
+     * outside its own claim rather than leaving a reader to assume it is inside.
+     */
+    @Query(value = "WITH RECURSIVE move_guard (id, parent_id, depth) AS ( "
+            + "SELECT id, parent_id, 0 FROM notenode WHERE id = :targetId "
+            + "UNION ALL "
+            + "SELECT n.id, n.parent_id, g.depth + 1 FROM notenode n "
+            + "INNER JOIN move_guard g ON n.id = g.parent_id "
+            + "WHERE g.depth < :maxDepth "
+            + ") SELECT count(*) FROM move_guard WHERE id = :movedId", nativeQuery = true)
+    long countMovedFolderOnTheParentsAbove(@Param("targetId") UUID targetId,
+            @Param("movedId") UUID movedId,
+            @Param("maxDepth") int maxDepth);
+
+    /** ITEM 26: the write itself, guarded the way every other write of this table is guarded since your word "all of
+     *  them" of 2026-10-30 - the new parent, the who, the when and the new counter in one statement, the counter the
+     *  caller named in the WHERE. The loop refusal and the two marked refusals are decided BEFORE this runs, in
+     *  `service/NoteNodeMoveService`, and are untouched by it. Nothing under the moved folder is rewritten here: every
+     *  note and folder below it hangs off THIS row's identifier, which does not change, so a move reparents one row and
+     *  the subtree comes with it. */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("UPDATE NoteNode n SET n.parentId = :newParentId, n.lastChangedBy = :changedBy, "
+            + "n.lastChangedAt = :changedAt, n.revision = :next WHERE n.id = :nodeId AND n.revision = :expected")
+    int moveFolderToParent(@Param("nodeId") UUID nodeId,
+            @Param("newParentId") UUID newParentId,
+            @Param("changedBy") String changedBy,
+            @Param("changedAt") OffsetDateTime changedAt,
+            @Param("expected") long expected,
+            @Param("next") long next);
 }

@@ -86,6 +86,8 @@ const OPENERS = [
   'showAttachmentDialog',
   'showAboutDialog',
   'showNetworkErrorDialog',
+  // 2026-10-30, item 26 (docs/P5-PLAN.md section 2): the folder move's opener, the eighth of the dialog openers.
+  'handleMoveFolder',
 ];
 
 /** A member line of a multi-line destructure or return bundle, spelled WITH its four-space indent and its newline
@@ -198,6 +200,20 @@ const NODE_BINDINGS: [string, string][] = [
   [':title="renameNodeInput"', ':title="model.renameNodeInput"'],
   ['@confirm="confirmNodeRename"', '@confirm="model.confirmNodeRename"'],
   ['@cancel="cancelNodeRename"', '@cancel="model.cancelNodeRename"'],
+  /* NOT moved bindings - the SIX that item 26 of docs/P5-PLAN.md section 2 added on 2026-10-30 (the folder move, opened
+     on your word "Start the folder move"), kept in the same list for the same reason `historyTarget` is kept apart in the
+     other group's list: the view never carried any of these names, because no folder move existed to ask for one. Their
+     left halves are the spellings a moved binding would have had and never had. ONE of the six is the exception and it is
+     pinned as a measurement rather than smoothed: `:tree-data="treeData"` is still bound TWICE in the view's markup - the
+     two layouts - because the layouts render the tree itself, and this component reads the very same array as
+     `model.treeData`. Three renderers now read that one array (both layouts' trees and both move dialogs), which is D-1
+     holding rather than a second tree being built. */
+  ['v-model="moveFolderDialogVisible"', 'v-model="model.moveFolderDialogVisible"'],
+  [':tree-data="treeData"', ':tree-data="model.treeData"'],
+  [':move-target-key="moveFolderTargetKey"', ':move-target-key="model.moveFolderTargetKey"'],
+  ['@selected="onMoveFolderTargetSelect"', '@selected="model.onMoveFolderTargetSelect"'],
+  ['@confirm="confirmMoveFolder"', '@confirm="model.confirmMoveFolder"'],
+  ['@cancel="cancelMoveFolder"', '@cancel="model.cancelMoveFolder"'],
 ];
 
 const OTHER_BINDINGS: [string, string][] = [
@@ -334,45 +350,62 @@ describe('BrowseNoteDialogs.vue (2d) - four dialogs, 15 bindings, ONE prop typed
 });
 
 /* ------------------------------------------------------------------ *
- * describe 2 - 2e, the three NODE dialogs
+ * describe 2 - 2e, the NODE dialogs (three since `2e`, four since item 26 of docs/P5-PLAN.md section 2)
  * ------------------------------------------------------------------ */
 
-describe('BrowseNodeDialogs.vue (2e) - three dialogs, 11 bindings, one owner behind all eleven', () => {
+describe('BrowseNodeDialogs.vue (2e) - four dialogs, 17 bindings, two owners behind all seventeen', () => {
   it('the view imports no dialog component and renders exactly one tag for this group', () => {
-    for (const dialog of ['NewNodeDialog', 'DeleteNodeDialog', 'RenameNodeDialog']) {
+    for (const dialog of ['NewNodeDialog', 'DeleteNodeDialog', 'RenameNodeDialog', 'MoveFolderDialog']) {
       expect(count(browseSource, `import ${dialog} from`), dialog).toBe(0);
+      expect(count(browseTemplate, `<${dialog}`), dialog).toBe(0);
     }
     expect(count(browseTemplate, '<BrowseNodeDialogs :model="nodeDialogModel" />')).toBe(1);
   });
 
-  it('the component imports the three dialogs and registers exactly those three', () => {
+  it('the component imports the four dialogs and registers exactly those four', () => {
     for (const [dialog, path] of [
       ['NewNodeDialog', '../features/node/NewNodeDialog.vue'],
       ['DeleteNodeDialog', '../features/node/DeleteNodeDialog.vue'],
       ['RenameNodeDialog', '../features/node/RenameNodeDialog.vue'],
+      // 2026-10-30, item 26 (your answer 4): the folder move's dialog lives in the folder its owner lives in.
+      ['MoveFolderDialog', '../features/move/MoveFolderDialog.vue'],
     ] as [string, string][]) {
       expect(count(nodeDialogsSource, `import ${dialog} from '${path}'`), dialog).toBe(1);
     }
+    /* The one-line spelling, pinned as the line it is. `componentsNames` (the matchAll reading this file uses for the
+       SIX-name registration of `BrowseOtherDialogs.vue`, which prettier wraps one name per line because it measures 123
+       columns) is NOT used here: four names fit this file's registration inside 120 columns, and a wrapped list is what
+       `componentsNames` was written for. Measured: this line is 88 characters with its indent. */
     expect(componentsLine(nodeDialogsSource)).toBe(
-      'components: { NewNodeDialog, DeleteNodeDialog, RenameNodeDialog },',
+      'components: { NewNodeDialog, DeleteNodeDialog, RenameNodeDialog, MoveFolderDialog },',
     );
   });
 
-  it('ONE prop typed to this 11-member surface, and the 11 binding sites moved whole', () => {
+  it('ONE prop typed to this 17-member surface, and the 17 binding sites in place (11 moved by `2e`, 6 added by item 26)', () => {
     const props = propsBlock(nodeDialogsSource);
     expect(props).toContain('model: {');
     expect(props).toContain('PropType<ReactiveBrowseNodeDialogModel>');
     expect(count(props, 'type: Object as PropType<')).toBe(1);
-    expect(NODE_BINDINGS).toHaveLength(11);
+    // RE-POINTED 2026-10-30 (item 26): 11 -> 17, the six the Move Folder dialog is drawn from. None of them is a
+    // re-declaration: five belong to `src/features/move/useMoveFolderDialog.ts` and `treeData` belongs to
+    // `src/stores/treeStore.ts`, the same ref the note group's move dialog already carries.
+    expect(NODE_BINDINGS).toHaveLength(17);
     for (const [oldSpelling, newSpelling] of NODE_BINDINGS) {
-      expect(count(browseTemplate, oldSpelling), oldSpelling).toBe(0);
+      // The one left half the view STILL binds: both layouts bind the tree array itself.
+      if (oldSpelling === ':tree-data="treeData"') {
+        expect(count(browseTemplate, oldSpelling), oldSpelling).toBe(2);
+      } else {
+        expect(count(browseTemplate, oldSpelling), oldSpelling).toBe(0);
+      }
       expect(count(nodeTemplate, newSpelling), newSpelling).toBe(1);
     }
-    expect(count(nodeTemplate, 'model.')).toBe(11);
+    // 17 reads, every one of them off the one prop, and no bare name left in this markup.
+    expect(count(nodeTemplate, 'model.')).toBe(17);
+    expect(count(nodeTemplate, '<MoveFolderDialog')).toBe(1);
   });
 
   it(
-    "the seven openers stay the CALLER'S (menu thunks, and the composer test reads them there) - none is handed " +
+    "the eight openers stay the CALLER'S (menu thunks, and the composer test reads them there) - none is handed " +
       'down to a renderer',
     () => {
       /* RE-POINTED by `P4.collapse-2h`, MEASURED (git-ignored logs/measure_2h_needles.py) and RE-STATED rather than
@@ -383,8 +416,12 @@ describe('BrowseNodeDialogs.vue (2e) - three dialogs, 11 bindings, one owner beh
        before was written with a two-space needle (`  handleNewNode,`) that answers 2 in the dialog half for one
        honest reason: it is a SUBSTRING of a four-space line (G54). Its 0 never measured what this test means. So
        the indent is spelled, the counts are the measured ones, and the point - NO OPENER REACHES A RENDERER - is
-       pinned where it is actually claimed: the three components' markup and the three model literals. All seven
-       openers, not this group's three, because the claim is about the whole opener set. */
+       pinned where it is actually claimed: the four components' markup and the three model literals. All eight
+       openers, not this group's three, because the claim is about the whole opener set. RE-POINTED 2026-10-30 (item 26,
+       docs/P5-PLAN.md section 2): seven became EIGHT with `handleMoveFolder`, and it follows the rule the other seven
+       follow rather than bringing a new shape - declared by its owner (`src/features/move/useMoveFolderDialog.ts`),
+       handed UP through the dialog half, called from the caller's own menu thunk, and counted 1 / 1 / 2 / 0 exactly as
+       every one of the others is counted below. */
       for (const opener of [
         'handleNewNote',
         'handleRenameNote',
@@ -393,6 +430,7 @@ describe('BrowseNodeDialogs.vue (2e) - three dialogs, 11 bindings, one owner beh
         'handleNewNode',
         'handleRenameNode',
         'handleDeleteNode',
+        'handleMoveFolder',
       ]) {
         expect(count(compositionSource, memberLine(opener)), opener).toBe(1); // its destructure of the dialog half
         expect(count(compositionSource, `() => ${opener}(),`), opener).toBe(1); // the P4.1 menu thunk that calls it
@@ -412,18 +450,20 @@ describe('BrowseNodeDialogs.vue (2e) - three dialogs, 11 bindings, one owner beh
     },
   );
 
-  it('the component creates nothing, and the boundary lists exactly the 11 the view hands it', () => {
+  it('the component creates nothing, and the boundary lists exactly the 17 the view hands it', () => {
     for (const needle of ['= ref(', 'ref(', 'computed(', 'reactive(', 'watch(', 'setup(', 'useNodeDialogs(']) {
       expect(count(nodeDialogsSource, needle), needle).toBe(0);
     }
     for (const needle of [AXIOS_FROM, QUASAR_FROM, '/api/', 'api/client', 'Notify']) {
       expect(count(nodeDialogsSource, needle), needle).toBe(0);
     }
+    // The fourth dialog is IMPORTED and rendered, never called or built here: this file reaches no composable and
+    // owns no state, which is what every needle above answers 0 for. RE-POINTED 2026-10-30: 11 -> 17 members.
     expect(nodeDialogsSource.split('\n').length).toBeLessThanOrEqual(250);
     const iface = interfaceMembers(modelsSource, 'BrowseNodeDialogModel');
     const literal = reactiveMembers(dialogViewsSource, 'nodeDialogModel');
-    expect(iface).toHaveLength(11);
-    expect(literal).toHaveLength(11);
+    expect(iface).toHaveLength(17);
+    expect(literal).toHaveLength(17);
     expect([...literal].sort()).toEqual([...iface].sort());
     expect(count(dialogViewsSource, 'const nodeDialogModel = reactive({')).toBe(1);
     expect(count(browseSource, 'const nodeDialogModel = reactive({')).toBe(0);
@@ -644,25 +684,27 @@ describe('BrowseOtherDialogs.vue (2f) - seven dialogs (ask 27 added two, item 28
  * ------------------------------------------------------------------ */
 
 describe('the D-17 boundary (ruled 2026-10-22): each prop is exactly as wide as the markup that reads it', () => {
-  it('15 / 11 / 20 = the 46 sites measured on THIS tree (40 at the 2d+2e+2f batch, 41 after 2026-10-25, 43 after 2026-10-26, back to 41 after 2026-10-27, 44 after P5.10 on 2026-10-29, 46 after P5.11 on 2026-10-30), and 46 `model.` reads in the three templates', () => {
-    /* RE-POINTED five times, each number re-taken and none softened: the other-dialog view went 14 to 15 with
+  it('15 / 17 / 20 = the 52 sites measured on THIS tree (40 at the 2d+2e+2f batch, 41 after 2026-10-25, 43 after 2026-10-26, back to 41 after 2026-10-27, 44 after P5.10 on 2026-10-29, 46 after P5.11 on 2026-10-30, 52 after item 26 on 2026-10-30), and 52 `model.` reads in the three templates', () => {
+    /* RE-POINTED six times, each number re-taken and none softened: the other-dialog view went 14 to 15 with
        `:historyTarget` and the sum 40 to 41 (2026-10-25), 15 to 17 with the trash's two bindings and the sum 41 to 43
        (2026-10-26), and back to 15 / 41 when the dialog those two bindings fed was deleted (2026-10-27, item 22), then
        to 18 / 44 with the three names the attachment table's server-driven pager is fed (2026-10-29, P5.10 -
        `attachmentsTotal`, `attachmentsPagination`, `onAttachmentPagination`, all three owned by
        `src/features/attachments/useAttachments.ts`), then to 20 / 46 with the two the same owner feeds the attachment
-       scope switch (2026-10-30, P5.11 - `attachmentsScope`, `onAttachmentScopeToggle`). The note and node views did not
-       move any time, and the check that they did not is the same arithmetic this test has always run. */
-    expect([NOTE_BINDINGS.length, NODE_BINDINGS.length, OTHER_BINDINGS.length]).toEqual([15, 11, 20]);
-    expect(NOTE_BINDINGS.length + NODE_BINDINGS.length + OTHER_BINDINGS.length).toBe(46);
+       scope switch (2026-10-30, P5.11 - `attachmentsScope`, `onAttachmentScopeToggle`). The NOTE view has not moved any
+       time. The NODE view moved once, today: 11 -> 17 with the six the folder move's dialog is drawn from (item 26 of
+       docs/P5-PLAN.md section 2, your answer 4), and the sum 46 -> 52. The check that nothing ELSE moved is the same
+       arithmetic this test has always run. */
+    expect([NOTE_BINDINGS.length, NODE_BINDINGS.length, OTHER_BINDINGS.length]).toEqual([15, 17, 20]);
+    expect(NOTE_BINDINGS.length + NODE_BINDINGS.length + OTHER_BINDINGS.length).toBe(52);
     expect([count(noteTemplate, 'model.'), count(nodeTemplate, 'model.'), count(otherTemplate, 'model.')]).toEqual([
-      15, 11, 20,
+      15, 17, 20,
     ]);
     expect([
       interfaceMembers(modelsSource, 'BrowseNoteDialogModel').length,
       interfaceMembers(modelsSource, 'BrowseNodeDialogModel').length,
       interfaceMembers(modelsSource, 'BrowseOtherDialogModel').length,
-    ]).toEqual([15, 11, 20]);
+    ]).toEqual([15, 17, 20]);
   });
 
   it('`BrowseModel` is NOT grown to carry the dialogs: it stays the chrome view, and no dialog file imports it', () => {
@@ -678,7 +720,7 @@ describe('the D-17 boundary (ruled 2026-10-22): each prop is exactly as wide as 
       expect(count(source, 'ReactiveBrowseModel'), 'the chrome type').toBe(0);
       expect(count(source, 'browseModel'), 'the chrome facade').toBe(0);
     }
-    // the boundary file creates no state: 15 + 11 + 17 members, zero refs declared
+    // the boundary file creates no state: 15 + 17 + 20 members, zero refs declared
     expect(count(modelsSource, '= ref(')).toBe(0);
     expect(count(modelsSource, 'ref(')).toBe(0);
     expect(modelsSource.split('\n').length).toBeLessThanOrEqual(250);
@@ -691,6 +733,8 @@ describe('the D-17 boundary (ruled 2026-10-22): each prop is exactly as wide as 
       '<DeleteNoteDialog',
       '<MoveNoteDialog',
       '<NewNodeDialog',
+      // 2026-10-30, item 26: the fourth node-group dialog joins the list of tags the view keeps NO markup of.
+      '<MoveFolderDialog',
     ]) {
       expect(count(browseTemplate, tag), tag).toBe(0);
     }

@@ -16,6 +16,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 
+import com.notenode.backend.exception.MarkedFolderMoveRefusalException;
+import com.notenode.backend.exception.MarkedNoteMoveRefusalException;
 import com.notenode.backend.exception.MissingRevisionException;
 import com.notenode.backend.exception.NoteAlreadyExistsException;
 import com.notenode.backend.exception.ParentFolderMissingException;
@@ -689,14 +691,24 @@ public class NoteService {
      * @param newParentUUID the ID of the notenode where the note is moved
      * @param claimedRevision the counter the caller read this row at, or null when the request named none (P5.7,
      *        2026-10-30 - your answer "all of them": the move is a write on the note row, so the note row's counter
-     *        guards it. The FOLDER it moves into is not written by this path and carries no counter claim here; the
-     *        folder move this application does not have is docs/P5-PLAN.md item 26, owed and unopened.)
-     * @return updated Node or null in case of failure
+     *        guards it. The FOLDER it moves into is not written by this path and carries no counter claim here.)
+     * @return {@link MoveOutcome#moved(Object)} for a note this call re-hung under a different folder (the controller's
+     *         200 with the row read back), {@link MoveOutcome#alreadyUnderParent(Object)} for a note that already hung
+     *         under the folder named and was written nothing (the controller's 204 with no body), or null when either
+     *         identifier names no row (the controller's honest 404 naming BOTH)
+     * @throws MarkedNoteMoveRefusalException if the NOTE being moved is marked inactive (409) - your word of 2026-10-31,
+     *         "A deleted note should not be movable, you should restore it first just like for the node". Asked after the
+     *         row is read and BEFORE the counter claim below, the order `NoteNodeMoveService` gives its own marked refusal.
+     * @throws MarkedFolderMoveRefusalException if the folder the note is being moved INTO is marked inactive (409) -
+     *         your word of 2026-10-31, "same story, the node is deleted you cannot move the note": the note move now
+     *         refuses a deleted destination the way the folder move has refused one since your answers 5 and 6 of
+     *         2026-10-30. Asked BEFORE the nothing-written answer below, so a no-op move onto a hidden folder is a
+     *         refusal and not a 204 about a change nobody could keep.
      * @throws MissingRevisionException if the request named no counter at all (400)
      * @throws StaleRevisionException if the counter named is not the one the row carries (409)
      */
     @Transactional
-    public Note moveNote(UUID noteUUID, UUID newParentUUID, Long claimedRevision, String callerLogin) {
+    public MoveOutcome<Note> moveNote(UUID noteUUID, UUID newParentUUID, Long claimedRevision, String callerLogin) {
         // The who first, on the order every write of both tables keeps now (item 28, your answer 4).
         CallerLogin.requireName(callerLogin, "note", "move");
 
@@ -711,6 +723,20 @@ public class NoteService {
             return null;
         }
 
+        // YOUR WORD OF 2026-10-31, the second half of the same ruling: "A deleted note should not be movable, you should
+        // restore it first just like for the node." The folder move has refused its own marked row since your answer 5 of
+        // 2026-10-30; this path had NEITHER marked refusal until this batch. Asked here - the row is already in hand, and
+        // a refusal that needs no extra statement asks for none - and ABOVE the counter claim, the order the folder twin
+        // states and the reason it states it: the older refusal is about the shape of the row, and a caller whose number
+        // is out of date is refused a moment later. What this refusal also stops is the shape a soft delete leaves
+        // behind: a hidden note re-hung under a live folder is a row no read of the tree or of the trash offers, moved
+        // by a click nobody can make again.
+        if (!Boolean.TRUE.equals(existingNote.get().getActive())) {
+            LOGGER.warn("Move refused: note {} is marked inactive.", noteUUID);
+            throw new MarkedNoteMoveRefusalException("This note is deleted and cannot be moved: restore it first (note"
+                    + " ID " + noteUUID + ").");
+        }
+
         RevisionGuard.matches(expected, existingNote.get().getRevision(), "note", "move");
 
         Optional<NoteNode> newParent = noteNodeRepository.findById(newParentUUID);
@@ -721,13 +747,41 @@ public class NoteService {
 
         NoteNode newP = newParent.get();
 
+        // YOUR WORD OF 2026-10-31, "same story, the node is deleted you cannot move the note": the note move gets the
+        // marked-DESTINATION refusal the folder move has had since your answers 5 and 6 of 2026-10-30. What this path
+        // lacked was the half the browser cannot see: the tree's own pick refusal (`useBrowseTreeWiring#onMoveNoteSelect`)
+        // refuses a click on a row the delete has marked, but a folder that was live at the pick and deleted before this
+        // request arrived re-hung a live note under a hidden folder - and the folder walk keeps only active rows, so that
+        // note and everything under it dropped out of every read of the tree while still carrying active = TRUE. Same
+        // sentence shape the folder move's second marked refusal carries, one type for one fact (see
+        // {@link MarkedFolderMoveRefusalException}), and 409 for the same reason: nothing about the request is malformed,
+        // it conflicts with the state of the tree.
+        if (!Boolean.TRUE.equals(newP.getActive())) {
+            LOGGER.warn("Move refused: target folder {} is marked inactive.", newParentUUID);
+            throw new MarkedFolderMoveRefusalException("This note cannot be moved into a deleted folder (folder ID "
+                    + newParentUUID + "): restore that folder first, or choose another one.");
+        }
+
+        // THE SAME JOB, on your word of 2026-10-31: item 26's answer (b) of its last open question, given to the FOLDER
+        // move on 2026-10-30 and then - "Yes same job" - to this one. A note move that names the folder the note
+        // ALREADY hangs under has nothing to do, and running the guarded statement anyway spent the note's counter,
+        // stamped who-and-when nobody changed and left a row in the note history table for a change that never happened -
+        // and a counter spent by a click is a counter that then refuses somebody else's REAL write on this note. So:
+        // no statement, no counter moved, no stamp, no trigger, no history row, and the answer is 204 with no body. The
+        // claim above it is judged first, the way both restore twins and the folder twin judge it - a caller looking at
+        // an old screen is refused, not told there is nothing to do.
+        if (newP.getId().equals(existingNote.get().getParentNotenodeId())) {
+            LOGGER.debug("Note {} already hangs under {}: nothing written.", noteUUID, newParentUUID);
+            return MoveOutcome.alreadyUnderParent(existingNote.get());
+        }
+
         int written = noteRepository.moveNoteToParent(noteUUID, newP.getId(), callerLogin, OffsetDateTime.now(),
                 expected, expected + 1);
         if (written == 0) {
             throw RevisionGuard.wroteNothing("note", "move");
         }
         LOGGER.debug("Successfully moved note with ID {} to Node with ID = {}", noteUUID, newParentUUID);
-        return readBackAfterGuardedWrite(noteUUID, "move");
+        return MoveOutcome.moved(readBackAfterGuardedWrite(noteUUID, "move"));
     }
 
 

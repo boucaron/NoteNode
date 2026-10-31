@@ -715,7 +715,19 @@ describe('every request P4 moved is proven moved - and src/api/** is now the onl
        every file outside `src/api`. Its test sibling (`changeLabels.test.ts`) is excluded by the second negative, the
        same one that excludes every other `*.test.ts`. Re-taken out-of-band the same way every re-point above did it,
        `find src -name '*.ts' -o -name '*.vue'` through the same two exclusions, on 2026-10-30: 97. */
-    expect(paths).toHaveLength(97);
+    /* RE-POINTED 2026-10-30 a FOURTH time (docs/P5-PLAN.md section 2 item 26, the folder move, opened on your word
+       "Start the folder move"; your answer 4 chose exactly this shape): 97 -> 99, TWO files, and they are the browser
+       half of that move - `src/features/move/useMoveFolderDialog.ts` (the owner: the opener, the dialog's own target
+       pick, the one guarded write and the tree re-read it awaits) and `src/features/move/MoveFolderDialog.vue` (the
+       renderer, the folder twin of `MoveNoteDialog.vue`, which owns no state at all). ONE of the two issues a request,
+       and it issues it through `src/api/endpoints/nodeService.ts` like every other write of this app: neither file
+       imports `axios`, neither imports the shared client, and neither carries a `/api` literal or any other URL string,
+       so neither negative pattern below moved, the six `dialogTextLiteralFiles` and their 7 occurrences are UNCHANGED,
+       and the axios gate itself still answers 0 for every file outside `src/api`. `src/features/move/` is a NEW folder
+       of this phase, so it joins the folder-presence list below rather than being left for the glob to find by luck.
+       Re-taken out-of-band the same way every re-point above did it,
+       `find src -name '*.ts' -o -name '*.vue'` through the same two exclusions, on 2026-10-30: 99. */
+    expect(paths).toHaveLength(99);
     expect(paths.length).toBeGreaterThanOrEqual(24);
     // ...both spellings the gate must reach are reached (`?raw` on a `.vue` and on a `.ts`), and every folder the
     // phase wrote into is present, so a folder that MOVES cannot hide from the glob either.
@@ -727,6 +739,7 @@ describe('every request P4 moved is proven moved - and src/api/** is now the onl
       '../features/browse/',
       '../features/editor/',
       '../features/history/',
+      '../features/move/',
       '../features/navigation/',
       '../features/node/',
       '../features/note/',

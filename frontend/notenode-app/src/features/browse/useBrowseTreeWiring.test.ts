@@ -424,6 +424,22 @@ describe('the Move dialog pick and the note jump', () => {
     expect(h.treeStore.moveTargetKey).toBe(null);
   });
 
+  /* YOUR WORD OF 2026-10-30 ON THE DESTINATION, AND "YES SAME JOB" OF 2026-10-31 FOR THIS DIALOG TOO: a folder the delete
+   * has marked is not a destination the Move-note dialog takes either. The refusal is the pick and it lands as no pick at
+   * all, which is what keeps the dialog's own tree honest - `q-tree` is driven by `treeStore.moveTargetKey`. */
+  it('onMoveNoteSelect refuses a folder the delete has marked as the destination, and drops a pick that was good', () => {
+    const h = makeHarness();
+    h.treeStore.loadTree([...nodeRecords(), ...markedNodeRecord()]);
+
+    h.wiring.onMoveNoteSelect('child-1');
+    expect(h.treeStore.moveTargetKey).toBe('child-1');
+
+    h.wiring.onMoveNoteSelect('node-marked');
+
+    expect(h.treeStore.moveTargetKey).toBe(null);
+    expect(h.treeStore.moveTargetNode).toBe(null);
+  });
+
   it('findAndSelectNode loads first, then hands the STORE row to the row path with its index', async () => {
     const h = makeHarness();
     // The node has to be in the tree for the load to run at all - `onNodeSelect` looks the key up on the store's

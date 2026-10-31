@@ -44,6 +44,63 @@ with one ruling answered: **the scratch note is KEPT and that question is CLOSED
 previous re-typing travelled in - with a tree of 0 paths when this ruling was written in; 12 tags, 0 remotes, nothing
 pushed, no tag moved, and no commit of this ruling until you grant it.)
 
+**SUPERSEDED IN PART — 2026-10-31, the item 26 batch (this block is the newest reading on this page; everything under it
+is the 2026-10-30 22:06 close kept as it was written, and it is stale in these points and only these).**
+
+* **HEAD is `b1ef9fa` and the tree is NOT clean: 27 modified + 15 untracked paths, nothing staged, no commit taken,
+  12 tags, 0 remotes, nothing pushed, no tag moved.** `frontend/notenode-app/pi_count.py` is untracked and foreign to
+  this application (a session counter, created 2026-10-30 23:39 by something else); it is named here so that it does not
+  ride along in the commit this batch owes.
+* **Item 26 is OPENED, BUILT, RULED, LIVE-PROVEN AND READ IN THE BROWSER.** Its own entry in section 2 was re-typed
+  2026-10-31 and carries the rulings and the readings. **REMAINS item 1 below — "named on your word of 2026-10-29,
+  never opened, the only unbuilt backend work in this phase", with "four rulings first" — is FALSE** since your word
+  "Start the folder move" of 2026-10-30: the four rulings it asks for were answered that day (answers 1, 2, 3-b, 4, 5,
+  6, 7), and two more rulings have been given since — the root ruling of 2026-10-30 and your two words of 2026-10-31
+  that gave the NOTE move both of its marked refusals.
+* **Backend: `./mvnw -o test` read three times as the batch landed — 351 → 354 → 357 tests, 0 failures, 0 errors,
+  exit 0** (`C:/msys64/tmp/p5_r35_backend.txt`, `p5_r38_backend.txt`, `p5_r39_backend.txt`). `NoteServiceTest` 74 rows,
+  `NoteControllerTest` 47, `NoteNodeMoveServiceTest` 17, `NoteNodeMoveControllerTest` 12, `NativeReadProjectionTest` 4
+  with its SEVEN native statements still read. 318 and 346 are history.
+* **Frontend: typecheck 0, lint 0, build 0, format:check 0, test 0 — 45 files / 886 tests / 0 failed — and the build hash
+  did NOT move: `ffe8a2eea564922c36e9ea6b41a2018ba714749e025fc53a4df93ca91913fa73`, 7 assets, `sha256sum -c` 7 of 7 OK**
+  (`p5_r40_typecheck.txt`, `p5_r40_lint.txt`, `p5_r40_build.txt`, `p5_r40_format:check.txt`, `p5_r40_test.txt`,
+  `p5_r40_dist_list.txt`, `p5_r40_dist_verify.txt`). The comment-only edits of this batch produced a byte-identical
+  bundle, and that is the reading, not an assumption. 44 files / 853 tests is history.
+* **Restart, on your word: pid 13064 stopped, pid 30536 `java.exe` on 8085** — `Tomcat started on port 8085 (http)`,
+  `Started CoreApplication in 3.651 seconds`, 07:40:29 (`logs/backend.log`). That the running process carries the new
+  code was read out of the compiled classes, not assumed: `backend/target/classes/.../NoteNodeRepository.class` answers
+  1 for the fixed guard join and 0 for the old one, and `NoteService.class` carries both new refusal sentences.
+  pid 3184 / 10852 / 20736 / 27200 are history. 5173 is still pid 24688.
+* **THE LOOP GUARD WAS MEASURED WRONG, AND YOU RULED THE FIX (your word "a", 2026-10-31).** Its javadoc says the
+  statement walks UP from the target; the join it shipped (`n.parent_id = g.id`) walked DOWN into the target's subtree,
+  so it refused legal moves — including every move naming the folder the row already hangs under, which is the case
+  answer (b) exists to answer 204 — and it ANSWERED ZERO for a move into a folder's own descendant, which is the ring
+  the guard exists to stop. Both directions were read as pure `SELECT count(*)` against the live table (shipped 1-and-0,
+  corrected 0-and-1), and the shipped shape was read through the running address as a 409 carrying the loop sentence.
+  The join is now `n.id = g.parent_id`, `NativeReadProjectionTest`'s pinned text was re-taken (that row had been pinning
+  the down-walking join while its own message asserted upward — a green suite on a wrong guard), and the live no-op
+  folder move now answers **204** where it answered 409.
+* **Live proof, five calls, nothing written** (`p5_r45_*`): folder move naming its own parent → **204**; root → **409**
+  with the root sentence; note move naming its own parent → **204**; note move naming the MARKED folder
+  `547107a4-…` → **409** "This note cannot be moved into a deleted folder (folder ID …): restore that folder first, or
+  choose another one."; move of the MARKED note `aaa7d0bf-…` → **409** "This note is deleted and cannot be moved: restore
+  it first (note ID …)." Folder and note rows read back identical before and after. The token was taken by section 4's
+  recipe, used and deleted (1344 bytes, contents never printed).
+* **Browser readings taken on your word** — Firefox 159 driven over geckodriver on 127.0.0.1:9223 (driver pid 7908), your
+  login, a throwaway profile: the struck `Deleted` folder row appears only while the tree panel's **Show deleted** tick
+  is on (tick off: 6 folders, no marked row; on: 7 with it); the marking is rendered the same way in BOTH move dialogs;
+  clicking the marked row in either dialog leaves **zero** rows selected and drops a pick that was already good; a folder
+  move over a ROOT closes with the service's own sentence shown under the heading **"Network Error — A network error
+  occurred"** (the sentence is verbatim, the frame is a ruling still owed); a note move naming the note's own parent
+  closes with no dialog at all and the row unchanged in the database; over a deleted note `Rename`/`Move`/`Save`/`Delete`
+  are dark, over a marked folder `Rename`/`Delete`/**`Move`** are dark, and over a root `Move` stays live — so all three
+  marked refusals are invisible in the menus and only answer a stale screen or a direct call. The folder-move round trip
+  your word "Do it" cost: `child` up to the root and back, sidebar re-read showing the subtree travelling with it and the
+  marked row still nested under it, `revision 0 → 2`, `last_changed_by notenodedemo`, two `UPDATE` rows written into
+  `notenode_history` by the trigger chain, tree shape left as found.
+* **What this batch still owes, in order: the commit, the fresh pair against `p5.33writecaller`, and the tag.** Nothing
+  below this block is re-typed here; the two STOP notes under `docs/` carry the batch's detail.
+
 **DONE - every reading re-taken at this close, none inherited.**
 * **The piece "EVERY WRITE NAMES ITS CALLER" (section 2 item 28) is committed as `4d022db`: 63 paths, +5348 / -520**
   (46 modified, 17 new: 5 backend sources, 9 frontend sources, `setup/sql/p5_20_everyWriteNamesItsCaller.SQL`, 2
@@ -3122,31 +3179,58 @@ needs a word from you gets a number in this section.
     watches. And one harness fact worth knowing: `scripts/shapes.sh` ends with `[ "$SAVE" = 1 ] && echo ...`, so a run
     WITHOUT `--save` exits 1 by its own shape - read that as "not saved", never as a red result.
 
-26. **OWED, NAMED ON YOUR WORD OF 2026-10-29, NOT OPENED - a folder move, and the refusal of a move that would put a
-    folder inside its own descendants.** Your answer to decision (4) of item 24 was "out for the moment, but add it in the
-    plan if not present, it is needed". So this item exists to hold it: nothing is built, nothing is measured, and the
-    verbs job does not carry it.
+26. **OPENED ON YOUR WORD OF 2026-10-30 ("Start the folder move"), BUILT, RULED SEVEN WAYS THAT DAY, RULED TWICE MORE
+    ON 2026-10-31, LIVE-PROVEN AND READ IN THE BROWSER ON 2026-10-31 — NOT YET COMMITTED.** What it took: a new service
+    and controller (`NoteNodeMoveService` / `NoteNodeMoveController`), a new record for one answer (`MoveOutcome`), five
+    new exception types, a native guard whose direction was measured wrong and fixed on your word, and the SAME JOB
+    arriving on the note move. The working notes carry the detail: `docs/P5-ITEM26-STOP-20261030-2230.md`,
+    `…-2255.md`, `…-2330.md`, `…-20261031-0015.md`.
 
-    * **What is missing, read off the committed tree.** A folder has four addresses - create (`POST /notenodes`), rename
-      (`PATCH /notenodes/{nodeId}/rename`), delete (`DELETE /notenodes/{nodeId}`), restore
-      (`PATCH /notenodes/{nodeId}/restore`) - and no move. A note does have one: `PATCH /notes/{noteId}/move/
-      {newParentUUID}` (`NoteController#moveNote`), read by the browser through `NoteService.moveNote`
-      (`src/api/endpoints/noteService.ts`), and the note menu carries a `Move` entry (`src/features/ui/useMenu.ts`).
-      Folders have no twin of either. `docs/MASTER_PLAN.md` puts the loop check inside `P5.6`; this item is where that
-      half of the row now lives, split off from the verbs job on your word.
-    * **What "needed" costs, in plain terms.** Today a folder put in the wrong place cannot be relocated: the only way to
-      move one is delete it and everything under it and build it again. A move also needs a rule this app has never
-      needed before - a folder may not be moved into itself or into one of its own descendants, because that closes a
-      loop the tree reader walks forever.
-    * **What it will need from you when it is opened** - asked then, not now, and not decided here: the address spelling
-      (`PATCH /notenodes/{nodeId}/move/{newParentId}` is the twin of the note's); the refusal's status and sentence (the
-      nearest twins are the two 409 sentences item 21's round re-worded, and every refusal of this app answers in the one
-      shared error format); whether the guard walks the moved folder's own descendants in the database or trusts a stored
-      path; and whether a browser path is built with it - a `Move` entry in the folder menu, which is a decision about the
-      screens and about the 250-line budget named in section 0, not about the server.
-    * **Why it cannot ride along quietly with another job.** A guard needs a folder's whole subtree, and nothing reads one
-      server-side today: the tree is walked by the browser a page of 200 at a time (`MAX_PAGE_SIZE` in
-      `src/api/paging.ts`). A database-side cycle check is its own piece of work.
+    * **The address, spelled as the twin.** `PATCH /notenodes/{nodeId}/move/{newParentId}`, its own controller file
+      because `NoteNodeService` (349 lines) and `NoteNodeController` (267) are inside the band section 3 measures. The
+      note's own address (`PATCH /notes/{noteId}/move/{newParentUUID}`) is unchanged in shape and gained the two refusals
+      below.
+    * **The ordered refusals of the folder move, in the order they are asked** (your answers 5, 6 and the root ruling):
+      the caller's name, the counter claim, both rows read (absence answers the controller's 404 naming BOTH), the moved
+      row marked, the destination marked, **the ROOT** (your word: "you cannot move the root nothing more" — every root,
+      active or marked, no last-active carve-out, **no browser half**: the `Move` entry stays live over a picked root and
+      the service's sentence is what the user reads), the loop walk, the counter comparison, the nothing-written answer,
+      the guarded write, the read back.
+    * **Answer (b) of its last open question** (2026-10-30): a move naming the folder the row ALREADY hangs under writes
+      nothing and answers `MoveOutcome#alreadyUnderParent` — 204, no body, no counter spent, no stamp, no trigger, no
+      history row. Your word of 2026-10-31, "Yes same job", gave the same answer to the note move.
+    * **Your two words of 2026-10-31 closed the asymmetry this batch named and did not fix on its own:** "same story,
+      the node is deleted you cannot move the note", then "A deleted note should not be movable, you should restore it
+      first just like for the node". `NoteService#moveNote` now refuses BOTH marked sides — the note being moved
+      (`MarkedNoteMoveRefusalException`, asked after the row is read and BEFORE the counter claim) and the folder it is
+      moved into (`MarkedFolderMoveRefusalException`, asked before the nothing-written answer, so a no-op onto a hidden
+      folder is a refusal and not a 204). Both answer 409 in `NoteController` with the service's sentence, character for
+      character. Two types and not one, because they name WHICH row carries the mark — `notenode.active` or `notes.active`.
+    * **THE GUARD'S DIRECTION WAS MEASURED WRONG, AND YOUR WORD "a" FIXED IT (2026-10-31).** The statement said it
+      walked up from the target and shipped `INNER JOIN move_guard g ON n.parent_id = g.id`, which walks down into the
+      target's subtree. Read live: a move naming the folder it already hangs under answered **409 with the loop
+      sentence** — so the 204 of answer (b) was unreachable in the running application for a folder — and a move naming
+      a folder's own descendant answered **zero** and would have written the ring the tree can never be read past.
+      Both directions were read as pure `SELECT count(*)` against the live table (shipped 1-and-0, corrected 0-and-1),
+      then the corrected join was read through the running address (no-op → 204). `NativeReadProjectionTest` had been
+      pinning the down-walking join with a message asserting it walks up: its needle and its comment were re-taken, and
+      its "WHAT THIS ROW CANNOT PROVE" paragraph now names which half has been read live and which half has not — a
+      cycle reaching the depth cap (no cycle exists in the dev tree: 7 folder rows, a rooted walk reaches 7 of 7, no move
+      ever stamped), and a true loop sent through the address as a write, which would put a ring in the dev database to
+      prove a guard.
+    * **What no mocked row could see.** All 17 rows of `NoteNodeMoveServiceTest` STUB the guard's number, so they pin
+      obedience and not correctness — which is why the service and the repository both say, in their own words, that the
+      guard's proof is the statement text plus a live call. The live call is what caught it.
+    * **Readings.** Backend `./mvnw -o test` 351 → 354 → 357, exit 0 (`NoteServiceTest` 74, `NoteControllerTest` 47,
+      `NoteNodeMoveServiceTest` 17, `NoteNodeMoveControllerTest` 12, `NativeReadProjectionTest` 4). Frontend five checks
+      0/0/0/0/0, 45 files / 886 tests, build hash `ffe8a2ee…` unchanged (comment-only edits). Five live calls, four of
+      them writing nothing, listed in section 0's superseding block. Browser: the marking, both pick refusals, the root
+      refusal's sentence arriving under a "Network Error" heading, the note 204 closing quietly, the menu grey-out states,
+      and the folder-move round trip (`child` up to the root and back — `revision 0 → 2`, `last_changed_by notenodedemo`,
+      two `UPDATE` rows in `notenode_history`, tree shape left as found).
+    * **What is still open on it, and only this:** the commit and the fresh pair it owes; the tag; and one framing
+      question the browser reading raised — a refusal reaching the user under **"Network Error / A network error
+      occurred / Error Message: …"**, where the sentence is the service's and the frame is not.
 
 27. **RULED ON YOUR WORD OF 2026-10-30 - option (b), RE-READ AFTER A DELETE - AND BUILT ON YOUR WORD OF THE SAME DAY
     ("Yes do it"), COMMITTED WITH IT. The job is closed; the only thing left on it is your own look at the screen, which

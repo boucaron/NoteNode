@@ -232,14 +232,18 @@ describe('the network-error trio (the two refs + the opener)', () => {
     expect(model.networkErrorDialogVisible.value).toBe(true);
   });
 
-  it('the opener is passed as the handler it is: a thunk twice, the name itself twice', () => {
+  it('the opener is passed as the handler it is: a thunk twice, the name itself three times', () => {
     /* Two composers are handed the opener DIRECTLY (`showNetworkError: showNetworkErrorDialog`), the editor and the
        attachments half take the deferred thunk spelling - both forms existed before this step and neither moved.
        RE-POINTED by `P4.collapse-2h`, the TOTALS unchanged: the two DIRECT hand-offs are the dialog half's (its two
        composer calls) and the two THUNKS split 1 + 1 across the two files `2h` created - one per owner of a deferred
        dep: the editor dep is spelled in the composition, the attachments dep in the dialog half. The view, which
-       called none of these composables any more, answers 0 for all three needles. */
-    expect(count(dialogViewsSource, 'showNetworkError: showNetworkErrorDialog')).toBe(2);
+       called none of these composables any more, answers 0 for all three needles.
+       RE-POINTED 2026-10-30 by docs/P5-PLAN.md section 2 item 26: 2 -> 3, because the FOLDER MOVE's owner
+       (`src/features/move/useMoveFolderDialog.ts`) is the THIRD owner this alias is handed to - the same direct
+       spelling, on its own line, in the same dialog half. The count was re-pointed; the call was not reformatted to
+       dodge it, and the thunk count is untouched because the new owner needs no deferred read. */
+    expect(count(dialogViewsSource, 'showNetworkError: showNetworkErrorDialog')).toBe(3);
     expect(count(compositionSource, 'showNetworkError: (msg) => showNetworkErrorDialog(msg),')).toBe(1);
     expect(count(dialogViewsSource, 'showNetworkError: (msg) => showNetworkErrorDialog(msg),')).toBe(1);
     expect(

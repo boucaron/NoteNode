@@ -187,6 +187,16 @@ export function useNoteRenameAndMoveDialogs(deps: NoteRenameAndMoveDeps) {
     });
   };
 
+  /**
+   * Did this answer describe a note that moved? The 200 half carries the row; the 204 half carries no body at all, and a
+   * body that is not an object is not a row (`undefined`, an empty string, an array - none of them a row). "Nothing was
+   * written" is read off the ANSWER rather than guessed from a missing field, the same reading
+   * `../features/history/useVersionRestore.ts` gives `restoreVersion`'s 204 and `../features/move/useMoveFolderDialog.ts`
+   * gives `moveFolder`'s.
+   */
+  const movedNoteWasWritten = (answered: unknown): boolean =>
+    answered !== null && answered !== undefined && typeof answered === 'object' && !Array.isArray(answered);
+
   const confirmMoveNote = () => {
     console.log('ConfirmMoveNote triggered !');
 
@@ -210,6 +220,17 @@ export function useNoteRenameAndMoveDialogs(deps: NoteRenameAndMoveDeps) {
 
       NoteService.moveNote(currentNote.id, newParentId, currentNote.revision)
         .then(function (response) {
+          /* THE NOTHING-WRITTEN ANSWER (your word of 2026-10-31, "Yes same job": item 26's answer (b), which this
+             application first gave to the FOLDER move on 2026-10-30). The 204 half carries no body, and a body that is not an object is
+             not a row - the same reading `../features/history/useVersionRestore.ts` and `../features/move/useMoveFolderDialog.ts`
+             give their own 204s. So NOTHING is adopted: no counter (nothing moved it), no stamp (nobody stamped it), the
+             note is not re-hung in the list (it is where it already was) and `findAndSelectNode` is not asked (no tree
+             re-read for a tree that already agrees with the server). The dialog closes at the tail all the same. */
+          if (!movedNoteWasWritten(response)) {
+            console.log('Nothing written: this note is already under the folder that was picked.');
+            return;
+          }
+
           console.log('Move success:', response);
 
           moveNoteDialogVisible.value = false;

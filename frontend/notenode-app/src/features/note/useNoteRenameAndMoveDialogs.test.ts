@@ -485,6 +485,48 @@ describe('the Move note dialog', () => {
     expect(h.dialogs.moveNoteDialogVisible.value).toBe(false);
   });
 
+  /* THE SAME JOB ON THE NOTE TWIN (your word of 2026-10-31: item 26's answer (b), given to the FOLDER move on
+   * 2026-10-30 first). The
+   * pick here is `root-1`, the folder `n-1` ALREADY hangs under on this file's own fixture, so the backend has nothing to
+   * write and answers 204 with no body. What this half must not do is adopt a row that was never described. */
+  it('a move to the folder the note already hangs under writes nothing: no counter, no stamp, no re-open', async () => {
+    noteServiceMock.moveNote.mockResolvedValue(undefined); // the 204 half carries no body
+    const h = makeHarness();
+
+    h.treeStore.selectMoveTarget('root-1');
+    h.notesStore.rows[0]!.lastChangedBy = 'known-author';
+    h.notesStore.rows[0]!.lastChangedAt = '2026-10-30T20:00:00.000Z';
+
+    await h.dialogs.confirmMoveNote();
+    await h.settle();
+
+    expect(noteServiceMock.moveNote).toHaveBeenCalledWith('n-1', 'root-1', 0);
+    // The row keeps everything it had: the parent it already had, the counter it already had - so the next save, rename,
+    // delete or move of this note is still writable - and the stamp nobody wrote.
+    expect(h.notesStore.rows[0]!.parentNotenodeId).toBe('root-1');
+    expect(h.notesStore.rows[0]!.revision).toBe(0);
+    expect(h.notesStore.rows[0]!.lastChangedBy).toBe('known-author');
+    expect(h.notesStore.rows[0]!.lastChangedAt).toBe('2026-10-30T20:00:00.000Z');
+    // No tree re-read and no note re-open for a note that never moved, and no refusal dialog - nothing went wrong.
+    expect(h.nodeLookups).toEqual([]);
+    expect(h.networkErrors).toEqual([]);
+    expect(h.dialogs.moveNoteDialogVisible.value).toBe(false);
+  });
+
+  it('a 204 that arrives as an empty string is the same answer - no row, so nothing is written on this side', async () => {
+    noteServiceMock.moveNote.mockResolvedValue('');
+    const h = makeHarness();
+
+    h.treeStore.selectMoveTarget('root-1');
+    await h.dialogs.confirmMoveNote();
+    await h.settle();
+
+    expect(h.notesStore.rows[0]!.parentNotenodeId).toBe('root-1');
+    expect(h.notesStore.rows[0]!.revision).toBe(0);
+    expect(h.nodeLookups).toEqual([]);
+    expect(h.networkErrors).toEqual([]);
+  });
+
   it('a moved note that is not in the list is reported and re-opens nothing', async () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
     const h = makeHarness({ rows: [note('different-table')] });

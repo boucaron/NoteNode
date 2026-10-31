@@ -9,6 +9,7 @@ import type { AppTreeNode } from '../../models/TreeNode';
 import type { Note } from '../../models/Note';
 import type { useNotesStore } from '../../stores/notesStore';
 import type { useTreeStore } from '../../stores/treeStore';
+import { folderStateLabel } from '../trash/trashLabels';
 
 /** Quasar's own pager counts pages from 1; the backend and `src/stores/notesStore.ts` count them from 0. The two
  *  numberings meet at this file's table boundary and nowhere else. */
@@ -203,11 +204,29 @@ export function useBrowseTreeWiring(deps: BrowseTreeWiringDeps) {
    * The Move-note dialog's pick. `moveNoteNodeMap` - the copy of the tree the dialog used to own - is
    * gone, so the key lands on the same index the sidebar uses: a node the dialog can offer is a node the
    * tree has (D-1).
+   *
+   * AND ONE PICK IT REFUSES, your word of 2026-10-30 on item 26's third open question and "Yes same job" of 2026-10-31,
+   * so the note
+   * dialog and the folder dialog treat a destination the same way): a folder the delete has marked is not pickable as
+   * the destination a note moves into. The row stays on screen struck through with its `Deleted` badge - the refusal is
+   * the pick, not a message, and `treeStore.moveTargetKey` is what `MoveNoteDialog.vue`'s `q-tree` is driven by, so
+   * refusing here un-marks the row instead of leaving a highlight the confirm would then ignore.
    */
   const onMoveNoteSelect = (key: string | null) => {
     console.log('onMoveNoteSelect key:', key);
 
     if (!key) {
+      treeStore.selectMoveTarget(null);
+      return;
+    }
+
+    // `../trash/trashLabels.ts`'s one reading of the row's own `active` - the same one the sidebar, the badges of both
+    // move dialogs and `useMoveFolderDialog.ts`'s refusal of a marked folder read, so no second account of "is this row
+    // deleted" is written here.
+    const picked = treeStore.index[key]?.data;
+
+    if (picked !== undefined && folderStateLabel(picked) !== null) {
+      console.log('Target refused: this folder is deleted and cannot receive a move. key:', key);
       treeStore.selectMoveTarget(null);
       return;
     }

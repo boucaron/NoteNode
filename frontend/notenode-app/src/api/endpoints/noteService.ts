@@ -142,9 +142,35 @@ export class NoteService {
    * P5.7 (2026-10-29/30): this address used to be path-only - `axios.patch(url)`, no body - and a guard needs one more
    * thing to compare, so it now carries a `{ revision }` body (`dto/RevisionRequest`). The counter is the NOTE row's:
    * this path writes the note's parent, and the folder it moves INTO is not written here and is not claimed here. The
-   * folder MOVE this application does not have is docs/P5-PLAN.md item 26, owed and unopened.
+   * folder move this address is the twin of is docs/P5-PLAN.md item 26, opened and ruled on 2026-10-30
+   * (`NoteNodeMoveController`).
+   *
+   * THE ANSWER WITH NOTHING TO WRITE, on your word of 2026-10-31 ("Yes same job": item 26's answer (b), given to the
+   * FOLDER move on 2026-10-30 and then to this one). **204 with no body** when the note named already hangs under the folder
+   * named: nothing saved, no counter moved, nobody stamped, no trigger, no history row. And this method hands back no
+   * body to adopt a counter from, which is why the return is `unknown` and not a `Note` - the same reason
+   * `restoreVersion` and `restoreNode` promise nothing for the half of an answer that carries nothing (`src/api/client.test.ts`
+   * ask 22's lesson), and the same reason `NodeService.moveFolder` says it.
+   *
+   * THE REFUSED DESTINATION, on your word of 2026-10-31 ("same story, the node is deleted you cannot move the note"): a
+   * folder the delete has MARKED does not receive a note, and this address answers **409** with the service's own sentence
+   * - "This note cannot be moved into a deleted folder (folder ID …): restore that folder first, or choose another one."
+   * It is the asymmetry this project had and did not fix on its own (docs/P5-ITEM26-STOP-20261031-0015.md item 2): the
+   * tree's own pick refusal (`src/features/browse/useBrowseTreeWiring.ts`'s `onMoveNoteSelect`) refuses a click on a row
+   * the delete has marked, but a folder that was live when it was clicked and marked before this request arrived would
+   * have re-hung a live note under a hidden folder, and the folder walk keeps only active rows - so that note and
+   * everything under it left every reading of the tree while still carrying active = TRUE. Only the service can refuse
+   * that, and since this ruling it does. The dialog shows the sentence it is given (`confirmMoveNote` shows what arrives),
+   * so no browser-side half was added for it.
+   *
+   * THE SAME RULING'S OTHER SIDE, said here because this file is where the address is described (your word of 2026-10-31,
+   * "A deleted note should not be movable, you should restore it first just like for the node"): a note the delete has
+   * marked is refused too, 409 with "This note is deleted and cannot be moved: restore it first (note ID …)". What the
+   * browser already did about that row is the menu, not a guard - `src/features/ui/menuGroups.ts` measures the `Move`
+   * entry dark over a deleted note and has no other opener, so the dark entry was the whole refusal and this sentence is
+   * the half for a screen that drew the menu before the delete happened.
    */
-  static async moveNote(noteId: string | null, newParentId: string, revision: number) {
+  static async moveNote(noteId: string | null, newParentId: string, revision: number): Promise<unknown> {
     const url = `/notes/${noteId}/move/${newParentId}`;
 
     const res = await apiClient.patch(url, { revision });

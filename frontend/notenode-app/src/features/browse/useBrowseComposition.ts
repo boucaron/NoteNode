@@ -116,6 +116,10 @@ export function useBrowseComposition() {
     // backend row the sidebar renders - `src/models/TreeNode.ts`, so the tree and the dialog read the same object).
     // Both are openers and nothing else: this file writes a subject into the store and never a word.
     nodeProperties: () => propertiesStore.openFolderProperties(treeStore.selectedNode?.data),
+    // Item 26 (2026-10-30, docs/P5-PLAN.md section 2, your answer 4): the folder `Move` entry calls the opener of the new
+    // owner in `src/features/move/`, handed up by the dialog half below. This file owns no part of that move - no dialog
+    // state, no request, no tree patch - which is the whole point of your answer 4.
+    moveFolder: () => handleMoveFolder(),
     newNote: () => handleNewNote(),
     renameNote: () => handleRenameNote(),
     moveNote: () => handleMoveNote(),
@@ -205,6 +209,7 @@ export function useBrowseComposition() {
     handleNewNode,
     handleRenameNode,
     handleDeleteNode,
+    handleMoveFolder,
     handleNodeHistory,
   } = useBrowseDialogViews({
     guard,
@@ -216,6 +221,10 @@ export function useBrowseComposition() {
     treeData,
     moveTargetKey,
     onMoveNoteSelect,
+    /* Item 26 (2026-10-30): the tree's own re-read, handed to the folder move's owner as a THUNK (`handleRefresh` is
+       destructured above, but the chain's idiom is a thunk and a thunk is what `./useBrowseDialogViews.ts` is typed for).
+       `handleRefresh` is the same call the `Refresh` menu entry makes two blocks above: both walks, one build of the model. */
+    reloadTree: () => handleRefresh(),
     selectedNote,
     isDark,
     insertValue,

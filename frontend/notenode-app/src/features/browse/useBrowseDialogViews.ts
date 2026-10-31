@@ -6,6 +6,7 @@ import type { useNotesStore } from '../../stores/notesStore';
 import type { useTreeStore } from '../../stores/treeStore';
 import { useAttachments } from '../attachments/useAttachments';
 import { useHistory } from '../history/useHistory';
+import { useMoveFolderDialog } from '../move/useMoveFolderDialog';
 import type { NoteEditorPort } from '../note/noteEditorPort';
 import type { UnsavedChangesGuard } from '../note/useUnsavedChangesGuard';
 import { useNoteDialogs } from '../note/useNoteDialogs';
@@ -57,6 +58,22 @@ import { useNodeDialogs } from '../node/useNodeDialogs';
  * moved: the trash's requests and its restoring live in `src/features/trash/useTrashPanel.ts`, which the two panel
  * wiring files call (`./useBrowseTreeWiring.ts`, `./useBrowseRowWiring.ts`) and no component calls, so no name of its
  * own crosses this boundary at all. `otherDialogModel` is 15 members for the 15 reads its markup writes again.
+ *
+ * **2026-10-30, item 26 of docs/P5-PLAN.md section 2 (the folder move, opened on your word "Start the folder move"): the
+ * FIFTH owner this half calls is `../move/useMoveFolderDialog.ts`, and `nodeDialogModel` grows from 11 members to 17 for
+ * the dialog it feeds.** Your answer 4 to that item put the browser half in a file of its own so the two band files
+ * (`./useBrowseComposition.ts`, `./useBrowseTreeWiring.ts`) would not grow, and this half is the file that composes owners:
+ * it calls the owner, hands its dialog names plus the tree array DOWN to `src/components/BrowseNodeDialogs.vue`, and hands
+ * its opener `handleMoveFolder` back UP to the caller's menu thunk - the direction every other opener of this file travels
+ * (D-17: an opener goes up, never down). Nothing is declared here. `moveFolderTargetKey` belongs to the new owner; `treeData`
+ * belongs to `src/stores/treeStore.ts` and is the very ref `noteDialogModel` already carries, crossing this boundary a second
+ * time because a second component reads the same one tree (D-1). The 18th dep below, `reloadTree`, is the tree's own re-read
+ * (`./useBrowseTreeWiring.ts`'s `handleRefresh`), handed by the caller as a thunk.
+ *
+ * **THE THREE VIEW COUNTS, re-measured at this stop** (the numbers quoted above are what `2h` measured on the 731-line view
+ * it split, and the trash paragraph above is what 2026-10-26 measured): 15 / 17 / 20 today - the third grew with P5.10 and
+ * P5.11 on 2026-10-30, the middle one grows now with item 26. `src/components/BrowseDialogs.test.ts` pins the three numbers
+ * against this file and against `./browseDialogModels.ts`.
  */
 
 /** The names this half needs from the composition, each typed to the owner that already holds it. */
@@ -70,6 +87,10 @@ export interface BrowseDialogViewsDeps {
   treeData: Ref<AppTreeNode[]>;
   moveTargetKey: Ref<string | null>;
   onMoveNoteSelect: (key: string | null) => void;
+  /** 2026-10-30, item 26: the tree's own re-read - `./useBrowseTreeWiring.ts`'s `handleRefresh`, handed by the caller as a
+   *  THUNK for the same TS2448 reason every other dep of this chain is one. A folder move changes which parent the tree
+   *  build hangs the row under, so the model is RE-BUILT from the answer rather than spliced (D-1: one build, one model). */
+  reloadTree: () => void | Promise<void>;
   selectedNote: Ref<Note[]>;
   isDark: ComputedRef<boolean>;
   insertValue: (markdown: string, render: boolean) => void;
@@ -94,6 +115,7 @@ export function useBrowseDialogViews(deps: BrowseDialogViewsDeps) {
     treeData,
     moveTargetKey,
     onMoveNoteSelect,
+    reloadTree,
     selectedNote,
     isDark,
     insertValue,
@@ -175,6 +197,24 @@ export function useBrowseDialogViews(deps: BrowseDialogViewsDeps) {
     showNetworkError: showNetworkErrorDialog,
   });
 
+  /* ITEM 26 (2026-10-30): the folder move's owner, the fifth one this half calls. It reaches the tree through the dep this
+     file is already typed for - the same reach `../node/useNodeDialogs.ts` above uses - and it is handed the tree's re-read
+     instead of doing one of its own: the whole design of `../move/useMoveFolderDialog.ts` is one guarded write, then the
+     re-read the tree's own owner already has. It declares no lifecycle hook, so it cannot change the mounted-hook order the
+     header above this file keeps. */
+  const {
+    moveFolderDialogVisible,
+    moveFolderTargetKey,
+    handleMoveFolder,
+    onMoveFolderTargetSelect,
+    confirmMoveFolder,
+    cancelMoveFolder,
+  } = useMoveFolderDialog({
+    treeStore,
+    showNetworkError: showNetworkErrorDialog,
+    reloadTree,
+  });
+
   /* THE TRASH IS NOT HERE ANY MORE (2026-10-26, docs/P5-PLAN.md item 22). Until this file went back to four owners it
      called `../trash/useTrash.ts` for a dialog flag and a target and handed `handleNoteTrash` / `handleNodeTrash` up to
      the menu. The trash is two ticked panels now, its reading and its restoring belong to `../trash/useTrashPanel.ts`,
@@ -211,6 +251,14 @@ export function useBrowseDialogViews(deps: BrowseDialogViewsDeps) {
     deleteNodeDialogVisible,
     confirmDeleteNode,
     cancelDeleteNode,
+    // 2026-10-30, item 26: the six the Move Folder dialog reads. Five are `../move/useMoveFolderDialog.ts`'s own refs and
+    // handlers; `treeData` is `src/stores/treeStore.ts`'s array - the same ref `noteDialogModel` above carries.
+    moveFolderDialogVisible,
+    confirmMoveFolder,
+    cancelMoveFolder,
+    moveFolderTargetKey,
+    onMoveFolderTargetSelect,
+    treeData,
   });
 
   const otherDialogModel = reactive({
@@ -250,5 +298,6 @@ export function useBrowseDialogViews(deps: BrowseDialogViewsDeps) {
     handleNewNode,
     handleRenameNode,
     handleDeleteNode,
+    handleMoveFolder,
   };
 }

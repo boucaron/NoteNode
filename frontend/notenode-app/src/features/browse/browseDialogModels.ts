@@ -17,7 +17,9 @@ import type { AppTreeNode } from '../../models/TreeNode';
  * `model.` read of a name the interface does not list is a typecheck error, and typecheck is gate 1.
  *
  * Three types, sized to what each component's markup actually binds - 15 / 11 / 14, the counts measured on the
- * committed 731-line `BrowseView.vue` (docs/P4-LOG.md sec 1's row names the ranges). This file declares NO ref and
+ * committed 731-line `BrowseView.vue` (docs/P4-LOG.md sec 1's row names the ranges). Re-measured 2026-10-30: 15 / 17 / 20 -
+ * the third number moved with P5.10 and P5.11, the middle one with item 26's folder move today - and
+ * `src/components/BrowseDialogs.test.ts` pins all three numbers against this file. This file declares NO ref and
  * NO handler: it is the boundary between owners, not an owner, and `BrowseDialogs.test.ts` counts the ref
  * declarations made in it as evidence of exactly that. The names are the
  * owners' own keys with the owners' own types, and `Reactive*` is the same `UnwrapNestedRefs` act `2c` used for
@@ -66,11 +68,21 @@ export interface BrowseNoteDialogModel {
 }
 
 /**
- * `2e` - `src/components/BrowseNodeDialogs.vue` renders three dialogs (New / Delete / Rename node).
+ * `2e` - `src/components/BrowseNodeDialogs.vue` renders four dialogs (New / Delete / Rename node, and since 2026-10-30,
+ * docs/P5-PLAN.md section 2 item 26, Move folder).
  *
- * All eleven members are `src/features/node/useNodeDialogs.ts`'s: it answers 14 and the view keeps the three
- * `handle*` openers for the menu thunks that name them (`BrowseView.vue`'s `useMenu` call, `P4.1`'s thunk idiom).
- * The three `confirm*` handlers are `async` in the source that owns them - the shape here is theirs, not invented.
+ * Eleven members are `src/features/node/useNodeDialogs.ts`'s: it answers 14 and the view keeps the three `handle*` openers
+ * for the menu thunks that name them (`BrowseView.vue`'s `useMenu` call, `P4.1`'s thunk idiom). The three `confirm*`
+ * handlers are `async` in the source that owns them - the shape here is theirs, not invented.
+ *
+ * **THE SIX THAT ITEM 26 ADDED ON 2026-10-30, and 11 became 17.** The folder move's dialog is fed the same five names the
+ * note move's dialog is fed one group up - a visibility flag, the picked target key, the select route, Confirm and Cancel -
+ * plus the tree array. All six belong to `src/features/move/useMoveFolderDialog.ts`, the owner your answer 4 to item 26
+ * named, with ONE exception that is not a new name at all: `treeData` is `src/stores/treeStore.ts`'s own array, the very
+ * ref `BrowseNoteDialogModel` above already carries (`MoveNoteDialog.vue` and `MoveFolderDialog.vue` render the ONE tree the
+ * sidebar draws - D-1), crossing this boundary a second time because a second component reads it. What is deliberately NOT
+ * shared with the note half is the PICK: `moveTargetKey` is the note move's and `moveFolderTargetKey` is the folder move's,
+ * because one ref held between two dialogs is how a stale pick survives from one into the other.
  */
 export interface BrowseNodeDialogModel {
   newNodeDialogVisible: Ref<boolean>;
@@ -86,6 +98,17 @@ export interface BrowseNodeDialogModel {
   deleteNodeDialogVisible: Ref<boolean>;
   confirmDeleteNode: () => Promise<void>;
   cancelDeleteNode: () => void;
+
+  /** 2026-10-30, item 26: the flag `src/features/move/useMoveFolderDialog.ts` declares. */
+  moveFolderDialogVisible: Ref<boolean>;
+  /** `async` in the owner that owns it - the shape is the owner's, as the three above are theirs. */
+  confirmMoveFolder: () => Promise<void>;
+  cancelMoveFolder: () => void;
+  /** One QTree node key, `null` when nothing is picked yet - THIS dialog's own pick, not `treeStore.moveTargetKey`. */
+  moveFolderTargetKey: Ref<string | null>;
+  onMoveFolderTargetSelect: (key: string | null) => void;
+  /** The SAME array the sidebar renders, not a copy of it (`treeStore.roots`, D-1) - the ref the note half carries too. */
+  treeData: Ref<AppTreeNode[]>;
 }
 
 /**

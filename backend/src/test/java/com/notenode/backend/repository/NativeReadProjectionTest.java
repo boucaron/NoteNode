@@ -45,11 +45,16 @@ import org.springframework.data.jpa.repository.Query;
  * the rows the tree shows, or what any address answers - all of that is a live reading, which this piece reads against
  * the running stack. It is a guard against drift, not a substitute for the live reading that found this.
  *
- * WHICH READS ARE INSIDE THE RULE, read out rather than assumed. Six `@Query(nativeQuery = true)` statements exist in
- * this application's repositories. FIVE of them answer entities and are covered below. The SIXTH,
- * `NoteRepository#searchNote`, answers `Page<Object[]>` - no entity is built from its ResultSet, which is why its
- * hand-written column list (it carries `ts_headline(...)`, which no entity could map) needs no `last_changed_*` and is
- * pinned as OUTSIDE the rule in its own row, so nobody reads this file as a wider guarantee than it gives.
+ * WHICH READS ARE INSIDE THE RULE, read out rather than assumed. SEVEN `@Query(nativeQuery = true)` statements exist in
+ * this application's repositories (re-counted 2026-10-30 when the folder move of docs/P5-PLAN.md item 26 added one). FIVE
+ * of them answer entities and are covered below. The SIXTH, `NoteRepository#searchNote`, answers `Page<Object[]>` - no
+ * entity is built from its ResultSet, which is why its hand-written column list (it carries `ts_headline(...)`, which no
+ * entity could map) needs no `last_changed_*` and is pinned as OUTSIDE the rule in its own row. The SEVENTH,
+ * `NoteNodeRepository#countMovedFolderOnTheParentsAbove`, added the same day by your ruling 3 (option b) on the folder
+ * move, answers `long` - one `count(*)` over a `WITH RECURSIVE` walk of the parents above a target - and is pinned as
+ * OUTSIDE the rule in its own test below for the same reason: nothing here builds an entity out of its ResultSet, so
+ * there is no column list of `NoteNode` for it to drift from. So nobody reads this file as a wider guarantee than it
+ * gives: the rule reaches a hand-written projection that builds a row, and it is checked statement by statement.
  */
 class NativeReadProjectionTest {
 
@@ -228,5 +233,64 @@ class NativeReadProjectionTest {
         Set<String> noteMapped = mappedColumns(Note.class);
         assertTrue(noteMapped.contains("last_changed_by") && noteMapped.contains("last_changed_at"),
                 "Note maps the who and the when - measured from its own annotations, not from this file");
+    }
+
+    /**
+     * THE SEVENTH NATIVE STATEMENT, pinned the way `searchNote` is pinned: OUTSIDE the projection rule, and named as
+     * outside rather than left to a reader to work out. It is the loop guard of the folder move (docs/P5-PLAN.md item
+     * 26, your ruling 3, answer b - "one native `WITH RECURSIVE` statement walking the target's ancestors"), and this
+     * file can read its TEXT and nothing else: that it is native, that it walks parents rather than a subtree, that it
+     * bounds its own depth, and that what it answers is one number.
+     *
+     * WHAT THIS ROW CANNOT PROVE, said in the same words `service/NoteNodeMoveServiceTest` says it: no statement runs
+     * here and no database is in the room. What the direction is ANSWERED by is a reading of the running stack, and on
+     * 2026-10-31 it was read that way - and it is what found the direction wrong (see the paragraph this row pins, and
+     * `repository/NoteNodeRepository`'s own account of it): the same `WITH RECURSIVE` body read as a pure
+     * `SELECT count(*)` against the live `notenode` table, target and moved named in both orders, gave 1-and-0 with the
+     * join this file used to pin and 0-and-1 with the join it pins now; and the shipped shape was read through the live
+     * address too, where a move of `child` into the folder it already hangs under answered 409 with the LOOP sentence.
+     * What is STILL unread anywhere in this suite: a cycle already in the data reaching the depth bound (no cycle exists
+     * in the dev tree - read 2026-10-31: 7 folder rows, a rooted walk reaches 7 of 7, no move ever stamped), and the
+     * true-loop case sent through the address as a WRITE, which would put a ring in the dev tree to prove a guard - the
+     * count readings above show which side the statement answers without writing one.
+     */
+    @Test
+    void theFolderMoveGuardIsTheSeventhNativeStatementAnswersANumberAndIsOutsideTheProjectionRule() throws Exception {
+        Method guard = NoteNodeRepository.class.getMethod("countMovedFolderOnTheParentsAbove",
+                java.util.UUID.class, java.util.UUID.class, int.class);
+
+        String value = valueOf(guard);
+
+        assertTrue(guard.getGenericReturnType().toString().contains("long"),
+                "the guard answers " + guard.getGenericReturnType() + ", not an entity - which is why the column list "
+                        + "above does not reach it and why this row exists instead of a `checkCovers` call");
+        assertTrue(value.contains("WITH RECURSIVE"),
+                "your ruling 3 chose ONE native recursive statement for this guard; a JPQL read could not walk a parent "
+                        + "chain at all, and the statement below is the ruling");
+        // THE DIRECTION, pinned as the ruling's own word - and RE-TAKEN 2026-10-31 because the text this row used to pin
+        // contradicted the sentence attached to it. It pinned `ON n.parent_id = g.id`, which adds rows whose PARENT is the
+        // current row: a walk DOWN into the target's subtree, the mirror-image question, while its own message claimed
+        // the walk goes up. The join below adds the row whose IDENTIFIER is the current row's PARENT, which is the chain
+        // upward the ruling names. Both directions were then read against the live table (1-and-0 shipped, 0-and-1
+        // corrected); see `repository/NoteNodeRepository` for what the shipped shape cost and for why no mocked row of
+        // this suite could have seen it.
+        assertTrue(value.contains("INNER JOIN move_guard g ON n.id = g.parent_id"),
+                "the walk goes UP from the target - if it ever changes to walking down, this row fails and the cost is "
+                        + "re-read, not assumed (which is exactly what happened on 2026-10-31)");
+        assertTrue(value.contains("WHERE id = :targetId"),
+                "the walk starts ON the folder the move would land in, which is why 'move a folder into itself' needs no "
+                        + "statement of its own: it is the first row of this walk");
+        assertTrue(value.contains("g.depth < :maxDepth"),
+                "the walk is bounded: PostgreSQL 16 gives a recursive walk no cycle detection of its own, so an existing "
+                        + "cycle would send this guard round the same rows for ever without this clause");
+        assertTrue(value.endsWith("SELECT count(*) FROM move_guard WHERE id = :movedId"),
+                "what comes back is one number - the moved folder, found or not found on the chain above the target");
+        assertFalse(value.contains("last_changed"),
+                "and nothing of the who-and-the-when travels into a statement that never maps a row");
+        // No `active` filter, on the owner's rulings 5 and 6 being decided in the service rather than here: whether a
+        // loop EXISTS is a fact about the rows, hidden or not. Pinned so a later edit does not 'helpfully' filter.
+        assertFalse(value.contains("active"),
+                "the guard is not a tree read and does not keep active rows: a marked folder still carries its "
+                        + "parent_id, and a loop that only exists through marked rows is a loop the day one is restored");
     }
 }

@@ -131,11 +131,14 @@ const BUNDLE = [
   'otherDialogModel',
 ];
 
-/** The openers that stay with the CALLER: four for the notes, four for the nodes (measured: this file destructures
- *  each once, from the dialog half, and calls each once - inside a menu thunk). The eighth is 2026-10-25's
- *  `handleNodeHistory`, the folder-history opener. RE-POINTED 2026-10-26: unlike the other seven it IS in `BUNDLE`
- *  now, because the tree panel's own entry binds it in the view's markup - which is why its member-line count below
- *  is 2 (its owner destructure and the hand-off up) where the seven answer 1. */
+/** The openers that stay with the CALLER: four for the notes, FIVE for the nodes since item 26 (measured: this file
+ *  destructures each once, from the dialog half, and calls each once - inside a menu thunk). The eighth is
+ *  2026-10-25's `handleNodeHistory`, the folder-history opener. RE-POINTED 2026-10-26: unlike the others it IS in
+ *  `BUNDLE` now, because the tree panel's own entry binds it in the view's markup - which is why its member-line
+ *  count below is 2 (its owner destructure and the hand-off up) where the rest answer 1. The NINTH is 2026-10-30's
+ *  `handleMoveFolder` (docs/P5-PLAN.md section 2 item 26, the `Node` group's `Move` entry): an ordinary one,
+ *  destructured once, thunked once, in NO bundle and bound by no markup, because your answer 4 put its owner in
+ *  `src/features/move/` and only the menu thunk reaches it. */
 const OPENERS = [
   'handleNewNote',
   'handleRenameNote',
@@ -145,6 +148,7 @@ const OPENERS = [
   'handleRenameNode',
   'handleDeleteNode',
   'handleNodeHistory',
+  'handleMoveFolder',
 ];
 
 /** What a file that owns no state, no handler, no listener, no request and no notification answers for every needle
@@ -181,8 +185,8 @@ const NOT_DECLARED = [
 
 const browseTemplate = templateBlock(browseSource);
 
-describe('useBrowseComposition.ts (P4.collapse-2h) - one function, 20 lines OVER its budget as measured, owning nothing of its own', () => {
-  it('the pair is measured both ways: this file 20 OVER the 250 aim and its pair 4 OVER too - MEASURED (270 / 254), both well inside 500)', () => {
+describe('useBrowseComposition.ts (P4.collapse-2h) - one function, 29 lines OVER its budget as measured, owning nothing of its own', () => {
+  it('the pair is measured both ways: this file 29 OVER the 250 aim and its pair 53 OVER too - MEASURED (279 / 303), both well inside 500)', () => {
     /* MEASURED TWICE ON 2026-10-27, nothing softened. In the morning run this file measured 257 and these two pins
        were re-pointed from 249/250 to 257/258, on your word about the budget itself ("250 lines is not an absolute
        limit") and on the three ways the plan had measured: (a) shed finished-work comment lines, (b) move a call out,
@@ -202,8 +206,8 @@ describe('useBrowseComposition.ts (P4.collapse-2h) - one function, 20 lines OVER
        panel-`Restore` bindings out of it on 2026-10-28); the numbers P5.10 left are written with the pins below.
        `useBrowseDialogViews.test.ts` measures the same pair from its
        side; the 257/258 reading of the morning stays in the git-ignored logs, not in a pin. */
-    expect(lineCount(compositionSource)).toBe(270);
-    expect(compositionSource.split('\n').length).toBe(271); // the +1 `split` answers on a file ending in a newline
+    expect(lineCount(compositionSource)).toBe(279);
+    expect(compositionSource.split('\n').length).toBe(280); // the +1 `split` answers on a file ending in a newline
     /* P5.10 (2026-10-29), your word "Ok all" on the over-budget list of this piece: 249 -> 259 while the piece was
        written, 253 after `prettier --write` re-broke the long destructuring lines (six lines it saved, none of them
        meaning). The 9 lines the paging piece added are the wiring destructure's two new names, the dialog-half call's
@@ -216,29 +220,45 @@ describe('useBrowseComposition.ts (P4.collapse-2h) - one function, 20 lines OVER
        nothing was shed here and nothing was split.
        YOUR RULING OF 2026-10-30 (docs/P5-PLAN.md section 3) sets the budget itself: AIM under 250 lines, ALLOWED up to
        500, and a file that reaches 500 is REDESIGNED rather than let keep growing. Measured against the allowance this
-       file has 230 lines of room left and its dialog half 246 - nobody near the redesign line, so no split is owed
-       here and nothing was shaved to look tidy.
-       EVERY PAIR BELOW IS RE-TAKEN OFF THIS TREE, none carried over: 270 here, 254 for the dialog half, 92 for the row
-       half, 142 for the chrome half, 185 for the view.
+       file then had 230 lines of room left and its dialog half 246 - nobody near the redesign line, so no split was
+       owed here and nothing was shaved to look tidy. Item 26's paragraph at the end of this block re-takes both.
+       EVERY PAIR BELOW IS RE-TAKEN OFF THIS TREE, none carried over (at that stop: 270 here, 254 for the dialog half,
+       re-pointed to 279 / 303 by item 26 below), 92 for the row half, 142 for the chrome half, 185 for the view.
        RE-POINTED 2026-10-30 A SECOND TIME IN THE SAME DAY (docs/P5-PLAN.md section 2 item 28, "EVERY WRITE NAMES ITS
        CALLER"): 257 -> 270, +13 lines, and the 13 are counted one by one against `git diff HEAD --numstat` for this file
        (13 insertions, 0 deletions, measured): ONE import line (`usePropertiesStore`), the store call and the five-line
        block naming why the store is reached here rather than threaded through a model (6), the two new menu thunks
        (`nodeProperties`, `noteProperties`) and the five-line block naming which row each one reads (7). Nothing else
-       moved. The pair file did not move at all: 254 -> 254. */
+       moved. The pair file did not move at all: 254 -> 254.
+       RE-POINTED 2026-10-30 A THIRD TIME IN THE SAME DAY (docs/P5-ITEM26-STOP-20261030-2255.md, item 26 - the folder
+       move's frontend WIRING, opened on your word "Start the folder move"): 270 -> 279 here, 254 -> 303 in the pair,
+       both read off `git diff HEAD --numstat`. THIS file 9 insertions / 0 deletions: the `moveFolder` menu thunk plus
+       its three comment lines, the one `handleMoveFolder` destructure line, the `reloadTree` dep plus its four comment
+       lines. The PAIR 49 / 0: the `../move/useMoveFolderDialog` import, the 18th dep (interface member + its comment +
+       the destructure line), the owner call with its six-name destructure and its comment, the six `nodeDialogModel`
+       members with their two comment lines, the returned opener, and the header paragraph naming the ruling. NOTHING
+       WAS SHED and NOTHING WAS SPLIT: this file is 29 OVER the 250 aim with 221 lines of room left, its pair 53 OVER
+       with 197. Your answer 4 to item 26 - a new `src/features/move/` owner so the band files do not grow - is
+       measured by `./useBrowseTreeWiring.ts` taking no folder-move half of its own at all: it stands at 302 lines, the
+       283 it was until your word of 2026-10-31 ("Yes same job" on the marked DESTINATION) added 18 lines to its
+       `onMoveNoteSelect` - the note dialog's half of that ruling, a pick refusal and nothing else; the FOLDER move of
+       2026-10-30 added none of its own to it; what THIS caller gained
+       is the thunk, the destructure line and the dep, which is the whole of what a caller can gain for an entry it
+       only calls. */
     // its pair file, pinned from here too so the batch's budget claim is measured in both directions.
     // RE-POINTED 2026-10-30 (P5.11, docs/P5-PLAN.md section 6 row 7): 244 -> 254, and it crossed the cap on the way -
     // the claim of this line is now the same claim the line above carries, MEASURED AND NAMED rather than met. What the
     // ten lines are: one dep named by the interface and destructured, the thunk handed to `useAttachments`, the two
     // names that file returns and this one passes through, the two members `otherDialogModel` grew, and the comments
     // naming the ruling each of them comes from. `useBrowseDialogViews.test.ts` pins the same reading from its side.
-    expect(lineCount(dialogViewsSource)).toBe(254);
-    expect(lineCount(dialogViewsSource) - 250).toBe(4);
+    // RE-POINTED 2026-10-30 A SECOND TIME IN THE SAME DAY (item 26, the folder move's wiring): 254 -> 303.
+    expect(lineCount(dialogViewsSource)).toBe(303);
+    expect(lineCount(dialogViewsSource) - 250).toBe(53);
     // the redesign line the ruling of 2026-10-30 names, measured for both halves of the pair off this tree
-    expect(500 - lineCount(compositionSource)).toBe(230);
-    expect(500 - lineCount(dialogViewsSource)).toBe(246);
-    // and the overshoot itself, as the ruling measures it: 20 OVER the aim here, 4 OVER in the pair
-    expect(lineCount(compositionSource) - 250).toBe(20);
+    expect(500 - lineCount(compositionSource)).toBe(221);
+    expect(500 - lineCount(dialogViewsSource)).toBe(197);
+    // and the overshoot itself, as the ruling measures it: 29 OVER the aim here, 53 OVER in the pair
+    expect(lineCount(compositionSource) - 250).toBe(29);
     // the file the row half moved into is inside the same budget, measured rather than assumed
     expect(lineCount(rowWiringSource)).toBeLessThanOrEqual(250);
     expect(250 - lineCount(rowWiringSource)).toBe(158);
@@ -390,6 +410,9 @@ describe('the return bundle vs what the view binds - 22 names, measured against 
       'handleNewNode',
       'handleRenameNode',
       'handleDeleteNode',
+      // RE-POINTED 2026-10-30 (item 26): the folder move's opener travels to the menu thunk and no further - no view
+      // destructure line, no markup binding, exactly like the six dialog openers above it.
+      'handleMoveFolder',
       'showAttachmentDialog',
       'showAboutDialog',
       'showNetworkErrorDialog',
@@ -405,11 +428,17 @@ describe('the return bundle vs what the view binds - 22 names, measured against 
     // RE-POINTED 2026-10-27 (item 22) and AGAIN 2026-10-28 (ask 30, 30b B1): the four `handle*` names the bundle hands
     // up to markup became two - the two history openers. The two `Restore` openers left with the markup that bound them.
     expect(BUNDLE.filter((name) => name.startsWith('handle'))).toEqual(['handleHistory', 'handleNodeHistory']);
+    /* 2026-10-30 (item 26): the filter answers the SAME two names, and that is the measurement - `handleMoveFolder`
+       joins `OPENERS` (a menu thunk calls it) and stays OUT of `BUNDLE`, because no markup of the view binds it. */
   });
 });
 
 describe('the openers stay with the caller - one destructure line and one menu thunk each', () => {
-  it('each of the seven that stay here is destructured once (four-space spelling) and called once, as a menu thunk', () => {
+  it('each of the eight that stay here is destructured once (four-space spelling) and called once, as a menu thunk', () => {
+    /* RE-POINTED 2026-10-30 (item 26): seven became EIGHT. `handleMoveFolder` joins the loop because its counts are
+       the ordinary ones - ONE four-space line (its destructure off the dialog half), ONE menu thunk, no bundle entry -
+       which is what your answer 4 bought: the owner lives in `src/features/move/`, so this file carries the name twice
+       and nothing more. The `handleNodeHistory` filter below is untouched: it is the ninth entry and the exception. */
     for (const opener of OPENERS.filter((name) => name !== 'handleNodeHistory')) {
       expect(count(compositionSource, memberLine(opener)), opener).toBe(1);
       expect(count(compositionSource, `() => ${opener}(),`), `${opener} thunk`).toBe(1);
@@ -462,7 +491,7 @@ describe('the openers stay with the caller - one destructure line and one menu t
     expect(count(browseSource, '\n  handleNoteRestore,'), 'view destructure line, gone').toBe(0);
   });
 
-  it('the menu block is 25 entries, one line each - the P4.1 idiom as the only indirection here', () => {
+  it('the menu block is 26 entries, one line each - the P4.1 idiom as the only indirection here', () => {
     /* RE-POINTED 2026-10-26 A SECOND TIME, not softened: 20 caller thunks became 21 with the `Note` group's `History`
        entry and 23 with the two `Trash` entries (one per group, ruling (f) of docs/P5-PLAN.md item 21). RE-POINTED A
        THIRD TIME 2026-10-30 (docs/P5-PLAN.md section 2 item 28, your word "1 both"): 23 -> 25, the two `Properties`
@@ -471,10 +500,14 @@ describe('the openers stay with the caller - one destructure line and one menu t
        25 members, and the array now lives in TWO files - `./menuGroups.ts` (the `Node` and `Note` groups, the two that
        grew, to 256 lines: that file's own measurement is pinned in `useMenu.test.ts`) and `./menuGroupsScreenAndSession.ts`
        (the four that did not), which is the split D20 asked for when 241 lines with 9 to spare met two entries that
-       needed more than 9 - and `useMenu.test.ts` counts all 26 entry by entry across both. */
+       needed more than 9 - and `useMenu.test.ts` counts all 26 entry by entry across both.
+       RE-POINTED 2026-10-30 A FOURTH TIME IN THE SAME DAY (docs/P5-PLAN.md section 2 item 26, the folder move): 25 ->
+       26 caller thunks, the `moveFolder` thunk of the `Node` group's new `Move` entry. The menu MODEL is 27 entries,
+       the 27th still being the one that is NOT a thunk (`Session` / `Log out`), `useMenu.ts` holds the contract at 26
+       members, and `./menuGroups.ts` measured 256 -> 287 lines - a number that file's own test writes. */
     const menu = block(compositionSource, 'useMenu({', '});', 'menu call');
-    expect([...menu.matchAll(/^ {4}(\w+): \(\) => /gm)]).toHaveLength(25);
-    expect(callArgs(compositionSource, 'useMenu')).toHaveLength(25);
+    expect([...menu.matchAll(/^ {4}(\w+): \(\) => /gm)]).toHaveLength(26);
+    expect(callArgs(compositionSource, 'useMenu')).toHaveLength(26);
   });
 
   it('the three names the dialog half hands back for the caller are held at their measured counts', () => {
@@ -561,18 +594,21 @@ describe('the calls this file makes - each exactly once, none left in the view',
     expect(count(chromeWiringSource, 'storeToRefs(')).toBe(0); // the refs arrive as deps, exactly as they arrived here
   });
 
-  it('the multi-line calls carry the MEASURED dep counts (1 / 5 / 25 / 12 / 7 / 17 / 4)', () => {
+  it('the multi-line calls carry the MEASURED dep counts (1 / 5 / 26 / 12 / 7 / 18 / 4)', () => {
     const deps: [string, number][] = [
       ['useLayoutPanels', 1],
       ['useMarkdownEditor', 5],
       // RE-POINTED 2026-10-26 twice: 20 thunks became 21 with the `Note` group's `History` entry and 23 with the two
       // `Trash` entries. RE-POINTED A THIRD TIME 2026-10-30 (docs/P5-PLAN.md section 2 item 28, your word "1 both"):
-      // 23 -> 25, the `nodeProperties` and `noteProperties` thunks of the two new `Properties` menu entries.
-      ['useMenu', 25],
+      // 23 -> 25, the `nodeProperties` and `noteProperties` thunks of the two new `Properties` menu entries, and A
+      // FOURTH TIME the same day (item 26): 25 -> 26, the `moveFolder` thunk of the `Node` group's `Move` entry.
+      ['useMenu', 26],
       // RE-POINTED 2026-10-26: the chrome wiring call is the composition's one door to search and the facade.
       ['useBrowseChromeWiring', 12],
       ['useBrowseTreeWiring', 7],
-      ['useBrowseDialogViews', 17],
+      // RE-POINTED 2026-10-30 (item 26): 17 -> 18, the `reloadTree` thunk this caller hands the folder move's owner so
+      // it re-reads the tree through the half that owns the re-read instead of building one of its own.
+      ['useBrowseDialogViews', 18],
       ['useShortcuts', 4],
     ];
     for (const [call, expected] of deps) {
@@ -591,9 +627,11 @@ describe('the calls this file makes - each exactly once, none left in the view',
     expect(
       count(rowWiringSource, 'return { guard, onRowClick, onTableSelection, handleNodeRestore, handleNoteRestore };'),
     ).toBe(1);
-    // the dialog half is called with exactly the 17 names it is typed for (measured order, spelled once here; its
-    // own file pins the interface those 17 names must match, member for member). RE-POINTED 2026-10-30 (P5.11): the
+    // the dialog half is called with exactly the 18 names it is typed for (measured order, spelled once here; its
+    // own file pins the interface those 18 names must match, member for member). RE-POINTED 2026-10-30 (P5.11): the
     // 17th is `attachmentNoteId`, the thunk that says which note the Attachments dialog lists the attachments of.
+    // RE-POINTED THE SAME DAY A SECOND TIME (item 26): the 18th is `reloadTree`, spelled after `onMoveNoteSelect` -
+    // the same place the interface puts it.
     expect(callArgs(compositionSource, 'useBrowseDialogViews')).toEqual([
       'guard',
       'treeStore',
@@ -604,6 +642,7 @@ describe('the calls this file makes - each exactly once, none left in the view',
       'treeData',
       'moveTargetKey',
       'onMoveNoteSelect',
+      'reloadTree',
       'selectedNote',
       'isDark',
       'insertValue',

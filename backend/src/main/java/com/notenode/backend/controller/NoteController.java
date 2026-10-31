@@ -16,10 +16,13 @@ import com.notenode.backend.dto.NoteSearchResult;
 import com.notenode.backend.dto.NoteWriteRequest;
 import com.notenode.backend.dto.RenameRequest;
 import com.notenode.backend.dto.RevisionRequest;
+import com.notenode.backend.exception.MarkedFolderMoveRefusalException;
+import com.notenode.backend.exception.MarkedNoteMoveRefusalException;
 import com.notenode.backend.exception.ParentFolderMissingException;
 import com.notenode.backend.exception.TreeHasNoRootException;
 import com.notenode.backend.model.Note;
 import com.notenode.backend.service.CallerLogin;
+import com.notenode.backend.service.MoveOutcome;
 import com.notenode.backend.service.NoteService;
 import com.notenode.backend.service.RestoreOutcome;
 import com.notenode.backend.web.Paging;
@@ -402,21 +405,42 @@ public class NoteController {
         try {
 
             // P5.7 (2026-10-30): the move is a write on the NOTE row, so the note row's counter guards it. The folder it
-            // moves into is not written by this path and is not claimed here; the folder MOVE this application does not
-            // have is docs/P5-PLAN.md item 26, owed and unopened.
-            Note movedNote = noteService.moveNote(noteId, newParentUUID,
+            // moves into is not written by this path and is not claimed here. The folder move this address is the twin of
+            // is docs/P5-PLAN.md item 26, opened and ruled on 2026-10-30 - see `NoteNodeMoveController`. Since your two
+            // words of 2026-10-31 ("same story, the node is deleted you cannot move the note", then "A deleted note should
+            // not be movable, you should restore it first just like for the node") it is the twin of TWO of that
+            // controller's refusals: a destination the delete has marked, and the note being moved itself, are both refused
+            // 409 with the service's own sentence - which is the whole of what this address adds.
+            MoveOutcome<Note> outcome = noteService.moveNote(noteId, newParentUUID,
                     body == null ? null : body.getRevision(), CallerLogin.loginOf(authentication));
-            if (movedNote == null) {
+            if (outcome == null) {
                 // C2: thrown with this path's OWN sentence, unchanged - it names BOTH ids, which is the honest thing
                 // this particular 404 does and the reason the sentence is not simplified on the way through.
                 throw new ResponseStatusException(HttpStatus.NOT_FOUND,
                         "Note with ID " + noteId + " not found or parent not found " + newParentUUID);
             }
-            return ResponseEntity.ok(movedNote);
+            if (!outcome.written()) {
+                // Your word of 2026-10-31, "Yes same job": the note move answers the nothing-written case the folder move
+                // and both restore addresses answer - 204, NO body, nothing saved, no counter moved, nobody stamped, no
+                // history row. The counter claim was judged before it, so a caller holding an out-of-date number was
+                // refused 409 a moment ago rather than answered 204 here.
+                LOGGER.info("Note with ID {} already hangs under {}: nothing written, answered 204.", noteId,
+                        newParentUUID);
+                return ResponseEntity.noContent().build();
+            }
+            return ResponseEntity.ok(outcome.row());
 
         } catch (ResponseStatusException e) {
             // Same rule as the rename path: a refusal about data is not a UUID failure.
             throw e;
+        } catch (MarkedFolderMoveRefusalException | MarkedNoteMoveRefusalException e) {
+            // Your word of 2026-10-31, both halves ("same story, the node is deleted you cannot move the note", then "A
+            // deleted note should not be movable, you should restore it first just like for the node"). 409 and not 400,
+            // for the reason the folder move's own marked refusals give: the request is well formed and names rows the
+            // database has, and it conflicts with the state of the tree or of the row. The sentence is the service's,
+            // character for character - this address invents nothing.
+            LOGGER.warn("Move refused for note {}: {}", noteId, e.getMessage());
+            throw new ResponseStatusException(HttpStatus.CONFLICT, e.getMessage(), e);
         } catch (IllegalArgumentException e) {
             LOGGER.error("Invalid UUID format: noteId = {}, newParentUUID = {}", noteId, newParentUUID);
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,

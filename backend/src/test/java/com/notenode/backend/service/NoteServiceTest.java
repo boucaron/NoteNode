@@ -29,6 +29,8 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
 import com.notenode.backend.dto.NoteSearchResult;
+import com.notenode.backend.exception.MarkedFolderMoveRefusalException;
+import com.notenode.backend.exception.MarkedNoteMoveRefusalException;
 import com.notenode.backend.exception.MissingRevisionException;
 import com.notenode.backend.exception.NoteAlreadyExistsException;
 import com.notenode.backend.exception.ParentFolderMissingException;
@@ -69,6 +71,10 @@ class NoteServiceTest {
 
     private static final UUID NOTE_ID = UUID.fromString("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb");
     private static final UUID NODE_ID = UUID.fromString("cccccccc-cccc-cccc-cccc-cccccccccccc");
+
+    /** Your word of 2026-10-31: a folder the delete has MARKED, used as a move DESTINATION. It is a second identifier
+     *  and not NODE_ID on purpose - the rows that move a note under NODE_ID stay the live half of this file's move. */
+    private static final UUID HIDDEN_FOLDER_ID = UUID.fromString("cccccccc-cccc-cccc-cccc-ccccccccee");
 
     /**
      * The caller every row of this file hands the service - the login name `CallerLogin` reads out of a token
@@ -848,9 +854,10 @@ class NoteServiceTest {
         when(nodes.findById(NODE_ID)).thenReturn(Optional.of(node()));
         when(notes.moveNoteToParent(eq(NOTE_ID), eq(NODE_ID), eq(CALLER), any(OffsetDateTime.class), eq(3L), eq(4L))).thenReturn(1);
 
-        Note result = service.moveNote(NOTE_ID, NODE_ID, 3L, CALLER);
+        MoveOutcome<Note> outcome = service.moveNote(NOTE_ID, NODE_ID, 3L, CALLER);
 
-        assertSame(readBack, result, "the answer is the row read back after the guarded write");
+        assertTrue(outcome.written(), "a move that re-hung the note IS the written half of the answer");
+        assertSame(readBack, outcome.row(), "the answer is the row read back after the guarded write");
         verify(notes).moveNoteToParent(eq(NOTE_ID), eq(NODE_ID), eq(CALLER), any(OffsetDateTime.class), eq(3L), eq(4L));
         verify(notes, never()).saveAndFlush(any(Note.class));
         verify(notes, never()).save(any(Note.class));
@@ -898,6 +905,180 @@ class NoteServiceTest {
 
         assertTrue(refused.getMessage().contains("the move was refused"));
         verify(notes, times(1)).findById(NOTE_ID);
+    }
+
+    /* ---------------------------------------------------------------------------------------------
+     * THE SAME JOB ON THE NOTE TWIN (your word of 2026-10-31: item 26's answer (b), given to the FOLDER move on
+     * 2026-10-30 and then - "Yes same job" - to this one). A note move that names the folder the note ALREADY hangs under has nothing to
+     * do. Running the guarded statement anyway spent the note's counter, stamped who-and-when nobody changed and left a
+     * row in the note history table from the trigger for a change that never happened - and a counter spent by a click is
+     * a counter that then refuses somebody else's REAL write on this note.
+     * --------------------------------------------------------------------------------------------- */
+
+    @Test
+    void moveNoteWritesNothingWhenTheNoteAlreadyHangsUnderTheFolderNamedAndAnswersTheNothingWrittenOutcome() {
+        Note stored = note();
+        stored.setParentNotenodeId(NODE_ID);
+        stored.setRevision(3L);
+        when(notes.findById(NOTE_ID)).thenReturn(Optional.of(stored));
+        when(nodes.findById(NODE_ID)).thenReturn(Optional.of(node()));
+
+        MoveOutcome<Note> outcome = service.moveNote(NOTE_ID, NODE_ID, 3L, CALLER);
+
+        assertNotNull(outcome);
+        assertFalse(outcome.written());
+        // The row as it already stands: same parent, the counter IT held - not one higher - because nothing was written,
+        // and nobody's stamp, because nobody wrote. A caller that adopts this row's number can still write it again.
+        assertSame(stored, outcome.row(), "the row as it already stands, not a re-read of a row nothing wrote");
+        assertEquals(NODE_ID, outcome.row().getParentNotenodeId());
+        assertEquals(3L, outcome.row().getRevision());
+        assertNull(outcome.row().getLastChangedBy());
+
+        verify(notes, never()).moveNoteToParent(any(UUID.class), any(), any(), any(OffsetDateTime.class), anyLong(), anyLong());
+        verify(notes, never()).save(any(Note.class));
+        verify(notes, never()).saveAndFlush(any(Note.class));
+        // No write means no read back after a write: the note was read ONCE, on the way in.
+        verify(notes, times(1)).findById(NOTE_ID);
+    }
+
+    /** And the claim FIRST, the order the folder twin and both restore twins keep: a caller looking at an old screen is
+     *  refused, not comforted with a 204 about a move it could not have made anyway. */
+    @Test
+    void moveNoteRefusesAStaleClaimOnANoOpMoveBeforeItCouldAnswer204() {
+        Note stored = note();
+        stored.setParentNotenodeId(NODE_ID);
+        stored.setRevision(5L);
+        when(notes.findById(NOTE_ID)).thenReturn(Optional.of(stored));
+
+        StaleRevisionException refused = assertThrows(StaleRevisionException.class,
+                () -> service.moveNote(NOTE_ID, NODE_ID, 3L, CALLER));
+
+        assertEquals("This note has been changed by someone else since it was last seen: the move was refused.",
+                refused.getMessage());
+        // The claim is judged before the new parent is even read - the order this path has always had - so the
+        // nothing-written answer never gets the chance to answer a stale window, and no folder read happens for it.
+        verify(notes, never()).moveNoteToParent(any(UUID.class), any(), any(), any(OffsetDateTime.class), anyLong(), anyLong());
+        verify(nodes, never()).findById(any(UUID.class));
+    }
+
+    /* ---------------------------------------------------------------------------------------------
+     * THE TWO MARKED REFUSALS ON THE NOTE MOVE (your word of 2026-10-31, given in two parts to the question
+     * docs/P5-ITEM26-STOP-20261031-0015.md item 2 left open: "same story, the node is deleted you cannot move the note",
+     * then "A deleted note should not be movable, you should restore it first just like for the node"). The FOLDER move
+     * has refused both sides since your answers 5 and 6 of 2026-10-30; this path had NEITHER. What the destination half
+     * lacked is what no browser can be trusted to cover: `useBrowseTreeWiring#onMoveNoteSelect` refuses a click on a row
+     * the delete has marked, but a folder that was live when it was clicked and marked before this request arrived
+     * re-hung a live note under a hidden folder - and the folder walk keeps only active rows, so that note left every
+     * reading of the tree while still carrying active = TRUE. What the moved-note half lacks is the same argument on the
+     * other table: a hidden note re-hung under a live folder is a row neither the tree nor the trash offers, moved by a
+     * click nobody can make again. Only the service can refuse either, and since this ruling it does.
+     * --------------------------------------------------------------------------------------------- */
+
+    @Test
+    void moveNoteRefusesAFolderTheDeleteHasMarkedAsTheDestinationAndWritesNothingAnywhere() {
+        Note stored = note();
+        stored.setParentNotenodeId(NODE_ID); // a live note under a live folder: the ordinary case
+        stored.setRevision(3L);
+        NoteNode hidden = node();
+        hidden.setId(HIDDEN_FOLDER_ID);
+        hidden.setActive(Boolean.FALSE);
+        when(notes.findById(NOTE_ID)).thenReturn(Optional.of(stored));
+        when(nodes.findById(HIDDEN_FOLDER_ID)).thenReturn(Optional.of(hidden));
+
+        MarkedFolderMoveRefusalException refused = assertThrows(MarkedFolderMoveRefusalException.class,
+                () -> service.moveNote(NOTE_ID, HIDDEN_FOLDER_ID, 3L, CALLER));
+
+        // The sentence names the FOLDER that blocks the move and says what to do about it - the shape the folder move's
+        // own marked-destination refusal carries, because it is the same fact.
+        assertEquals("This note cannot be moved into a deleted folder (folder ID " + HIDDEN_FOLDER_ID
+                + "): restore that folder first, or choose another one.", refused.getMessage());
+        // Nothing is written on either table: no guarded note statement, no entity write, and the folder row is only ever
+        // READ - this path never marks, restores or re-hangs a folder.
+        verify(notes, never()).moveNoteToParent(any(UUID.class), any(), any(), any(OffsetDateTime.class), anyLong(),
+                anyLong());
+        verify(notes, never()).save(any(Note.class));
+        verify(notes, never()).saveAndFlush(any(Note.class));
+        verify(notes, times(1)).findById(NOTE_ID);
+    }
+
+    /** THE ORDER, pinned because it is a choice: the refusal is asked BEFORE the nothing-written answer. A note that
+     *  already hangs under a folder the delete has marked - the shape a soft delete of that folder actually leaves behind
+     *  - naming that folder again is therefore refused 409, and not answered 204 for a move this application would not
+     *  let it keep. The counter claim stays where it always was on this path, above both. */
+    @Test
+    void moveNoteRefusesAHiddenDestinationBeforeItsNothingWrittenAnswerCouldBeAsked() {
+        Note stored = note();
+        stored.setParentNotenodeId(HIDDEN_FOLDER_ID); // already under the hidden folder, and still active itself
+        stored.setRevision(3L);
+        NoteNode hidden = node();
+        hidden.setId(HIDDEN_FOLDER_ID);
+        hidden.setActive(Boolean.FALSE);
+        when(notes.findById(NOTE_ID)).thenReturn(Optional.of(stored));
+        when(nodes.findById(HIDDEN_FOLDER_ID)).thenReturn(Optional.of(hidden));
+
+        MarkedFolderMoveRefusalException refused = assertThrows(MarkedFolderMoveRefusalException.class,
+                () -> service.moveNote(NOTE_ID, HIDDEN_FOLDER_ID, 3L, CALLER));
+
+        assertEquals("This note cannot be moved into a deleted folder (folder ID " + HIDDEN_FOLDER_ID
+                + "): restore that folder first, or choose another one.", refused.getMessage());
+        // No 204, so no MoveOutcome at all and no row handed back for a caller to adopt.
+        verify(notes, never()).moveNoteToParent(any(UUID.class), any(), any(), any(OffsetDateTime.class), anyLong(),
+                anyLong());
+        verify(notes, never()).save(any(Note.class));
+        verify(notes, never()).saveAndFlush(any(Note.class));
+    }
+
+    /** THE OTHER SIDE OF THE SAME RULING (your word of 2026-10-31: "A deleted note should not be movable, you should
+     *  restore it first just like for the node"). THE ORDER IS WHAT THIS ROW PINS: the note's own mark is judged BEFORE
+     *  the counter claim - the request below names a number the row does NOT carry, and the answer is still the note's
+     *  own sentence and not "changed by someone else", which is what a row this path has always claimed first would have
+     *  answered. It is also judged before the destination is read at all: no folder read happens for it. */
+    @Test
+    void moveNoteRefusesANoteTheDeleteHasMarkedBeforeItsCounterIsEvenJudged() {
+        Note hidden = note();
+        hidden.setActive(Boolean.FALSE); // the shape the delete leaves behind: the row stays, marked
+        hidden.setRevision(5L);
+        when(notes.findById(NOTE_ID)).thenReturn(Optional.of(hidden));
+
+        MarkedNoteMoveRefusalException refused = assertThrows(MarkedNoteMoveRefusalException.class,
+                () -> service.moveNote(NOTE_ID, NODE_ID, 3L, CALLER)); // a stale claim too, and it is not the answer
+
+        assertEquals("This note is deleted and cannot be moved: restore it first (note ID " + NOTE_ID + ").",
+                refused.getMessage());
+        verify(notes, never()).moveNoteToParent(any(UUID.class), any(), any(), any(OffsetDateTime.class), anyLong(),
+                anyLong());
+        verify(notes, never()).save(any(Note.class));
+        verify(notes, never()).saveAndFlush(any(Note.class));
+        // Refused before the counter claim and before the destination: the folder is never asked for.
+        verify(nodes, never()).findById(any(UUID.class));
+        verify(notes, times(1)).findById(NOTE_ID);
+    }
+
+    /** BOTH SIDES MARKED at once, pinned because which refusal a caller actually reads is a choice this service makes:
+     *  the note it is holding is named first, the way the folder twin tells a root that is also marked that it is
+     *  DELETED first - the older ruling answers first, and "restore the note you are holding" is the instruction that
+     *  can actually be followed from a screen showing that note. */
+    @Test
+    void moveNoteThatIsItselfMarkedUnderAMarkedFolderIsToldItIsDeletedFirst() {
+        Note hidden = note();
+        hidden.setActive(Boolean.FALSE);
+        hidden.setParentNotenodeId(HIDDEN_FOLDER_ID);
+        hidden.setRevision(3L);
+        NoteNode markedFolder = node();
+        markedFolder.setId(HIDDEN_FOLDER_ID);
+        markedFolder.setActive(Boolean.FALSE);
+        when(notes.findById(NOTE_ID)).thenReturn(Optional.of(hidden));
+        when(nodes.findById(HIDDEN_FOLDER_ID)).thenReturn(Optional.of(markedFolder));
+
+        MarkedNoteMoveRefusalException refused = assertThrows(MarkedNoteMoveRefusalException.class,
+                () -> service.moveNote(NOTE_ID, HIDDEN_FOLDER_ID, 3L, CALLER));
+
+        assertEquals("This note is deleted and cannot be moved: restore it first (note ID " + NOTE_ID + ").",
+                refused.getMessage());
+        verify(notes, never()).moveNoteToParent(any(UUID.class), any(), any(), any(OffsetDateTime.class), anyLong(),
+                anyLong());
+        verify(notes, never()).save(any(Note.class));
+        verify(notes, never()).saveAndFlush(any(Note.class));
     }
 
     /**
@@ -1190,8 +1371,16 @@ class NoteServiceTest {
         when(notes.restoreNoteRow(eq(NOTE_ID), eq(NODE_ID), eq(CALLER), any(OffsetDateTime.class), eq(0L), eq(1L))).thenReturn(1);
         service.restoreNoteById(NOTE_ID, 0L, CALLER);
 
-        when(notes.moveNoteToParent(eq(NOTE_ID), eq(NODE_ID), eq(CALLER), any(OffsetDateTime.class), eq(0L), eq(1L))).thenReturn(1);
-        service.moveNote(NOTE_ID, NODE_ID, 0L, CALLER);
+        // THE MOVE HALF, re-hung at this stop. The note this row moves already hangs under NODE_ID, and a move to the
+        // folder a row already hangs under is the nothing-written answer since your word of 2026-10-31 ("Yes same job"),
+        // which would have left this row pinning NOTHING about the move. So the folder it moves into is a second one.
+        UUID otherFolder = UUID.fromString("cccccccc-cccc-cccc-cccc-ccccccccccdd");
+        NoteNode otherNode = node();
+        otherNode.setId(otherFolder);
+        when(notes.findById(NOTE_ID)).thenReturn(Optional.of(stored));
+        when(nodes.findById(otherFolder)).thenReturn(Optional.of(otherNode));
+        when(notes.moveNoteToParent(eq(NOTE_ID), eq(otherFolder), eq(CALLER), any(OffsetDateTime.class), eq(0L), eq(1L))).thenReturn(1);
+        service.moveNote(NOTE_ID, otherFolder, 0L, CALLER);
 
         verifyNoInteractions(links);
     }

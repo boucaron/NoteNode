@@ -4,7 +4,7 @@ import type { MenuAvailability, MenuHandlers } from './useMenu';
 import { menuGroupsScreenAndSession } from './menuGroupsScreenAndSession';
 
 /**
- * THE MENU MODEL: 26 entries in 6 groups (Node / Note / Edit / View / Help / Session), built as data. This file carries
+ * THE MENU MODEL: 27 entries in 6 groups (Node / Note / Edit / View / Help / Session), built as data. This file carries
  * the composer and the two groups that act on a folder or on a note; the other four groups left for
  * `./menuGroupsScreenAndSession.ts` on 2026-10-26 and every one of their entries, labels, icons, tooltips, commands,
  * order and attached comments came across unchanged.
@@ -46,11 +46,19 @@ import { menuGroupsScreenAndSession } from './menuGroupsScreenAndSession';
  *  - the two `Properties` entries (2026-10-30, docs/P5-PLAN.md item 28, your word "1 both") followed the same rule -
  *    one per group, last in each - and they are READERS: each hands the picked row to
  *    `src/stores/propertiesStore.ts`, and the dialog that reads it is mounted once by `src/components/BrowseOtherDialogs.vue`.
+ *  - the `Node` group's `Move` entry (2026-10-30, docs/P5-PLAN.md section 2 item 26, opened on your word "Start the folder
+ *    move") is last in its group for the same standing reason, and it is the folder twin of the `Note` group's `Move`
+ *    entry below it: same icon (`move`, `matMove`), same grey-out family (`folderActionBlocked`, your answer 6 - a folder
+ *    the delete marked does not move), same shape of opener (a dialog the tree's own selection opens, no shortcut, no
+ *    second opener in this application, measured). What is NOT in this array is the rule itself: whether the move closes a
+ *    loop, either marked side, a ROOT (your word of 2026-10-30, "you cannot move the root") or a stale counter -
+ *    `backend/.../service/NoteNodeMoveService.java` answers all four and its sentence is what the user reads, shown by
+ *    `src/features/move/useMoveFolderDialog.ts`.
  *  - every entry keeps a `tooltip` (walk step 22 requires one in BOTH surfaces: `MenuList.vue` renders a tooltip only
- *    when the field is present), which is why `useMenu.test.ts` counts 26/26.
+ *    when the field is present), which is why `useMenu.test.ts` counts 27/27.
  *
  * `sessionLogout` is the one command this file is handed rather than read off `handlers`: the `Log out` entry is not a
- * caller thunk, and the two measured reasons for that - the caller that supplies the other 23 sits at its own file-size
+ * caller thunk, and the two measured reasons for that - the caller that supplies the other 26 sits at its own file-size
  * budget, and ending a session belongs to `src/stores/session.ts` - are written in `useMenu.ts`, which is where the
  * store is reached.
  *
@@ -65,16 +73,17 @@ import { menuGroupsScreenAndSession } from './menuGroupsScreenAndSession';
  *    versions is what the tick is for - a marked folder's history is the only account of what it held - and the two
  *    `Properties` entries carry no grey-out either (your answer (a) of 2026-10-30: every dark entry here guards a WRITE).
  *  - the two `Restore` entries are the mirror (29e A): dark over a live selection, which is honest, because what each
- *    of them answers today for a live selection is NOTHING - `src/features/trash/useTrashPanel.ts`'s two guards
- *    already refuse it. An entry that looks live and does nothing is the thing this ask removes.
- *  - the entries stay in the list, named, with their icon and their tooltip (`MenuList.vue` renders them through
- *    Quasar's own `q-item` disable), which is 29c A.
- * Three of them have a SECOND opener that a menu cannot grey out - `Alt+D` on `handleDeleteNote`, `Alt+R` and `F2` on
- * `handleRenameNote` (`src/features/navigation/useShortcuts.ts`) - and those two handlers refuse on the same one
- * account, which is 29b A. `Save` needed nothing: `handleSaveNote` already refuses a marked note (ask 6, the read-only
- * switch in `src/features/editor/noteReadOnly.ts`). `Move` and the two node entries have no other opener in this
- * application - measured, `handleMoveNote` / `handleRenameNode` / `handleDeleteNode` are reached from the menu thunks
- * only - so the dark entry IS the refusal for them and no second guard was written.
+ *    of them answers today for a live selection is NOTHING - `src/features/trash/useTrashPanel.ts`'s
+ *    two guards already refuse it. An entry that looks live and does nothing is what this ask removes.
+ *  - the entries stay in the list, named, with icon and tooltip (`MenuList.vue` renders them through Quasar's own `q-item`
+ * disable), which is 29c A. Three of them have a SECOND opener no menu can grey out - `Alt+D` on `handleDeleteNote`,
+ * `Alt+R` and `F2` on `handleRenameNote` (`src/features/navigation/useShortcuts.ts`) - and those two handlers refuse on
+ * the same account, which is 29b A. `Save` needed nothing: `handleSaveNote` already refuses a marked note (ask 6, the
+ * read-only switch in `src/features/editor/noteReadOnly.ts`). `Move` and the two node entries have no other opener -
+ * measured, `handleMoveNote` / `handleRenameNode` / `handleDeleteNode` are menu-thunk-only - so the dark entry IS the
+ * whole refusal THIS file writes for them and no second guard was written. Since 2026-10-31 the note move is refused
+ * below this file too: `NoteService.moveNote` answers 409 for a marked note or a marked destination. The `Node` group's
+ * `Move` entry (item 26, 2026-10-30) joins that family: measured, `handleMoveFolder` is reached from its menu thunk only.
  */
 export function menuGroups(
   handlers: MenuHandlers,
@@ -162,6 +171,28 @@ export function menuGroups(
           icon: 'info',
           command: () => handlers.nodeProperties(),
           tooltip: 'Read who last wrote a folder and when',
+        },
+        {
+          // NEW 2026-10-30, docs/P5-PLAN.md section 2 item 26 (opened on your word "Start the folder move"; your answer 1
+          // spells the address and your answer 4 puts the browser half in `src/features/move/`): the folder twin of the
+          // `Note` group's `Move` entry below it, last in this group like every new entry before it. Its icon is the same
+          // glyph the note entry draws (`move`, `matMove` in `@quasar/extras/exports/material-icons/icons.json`, the list
+          // this ligature font is built from). No shortcut, the standing reason - the global key handler owns the Alt+...
+          // combinations, and the note `Move` entry has none either. Its opener is new and lives in a new file:
+          // `src/features/move/useMoveFolderDialog.ts`'s `handleMoveFolder`, which opens nothing when the tree has nothing
+          // picked, the same nothing `useHistory.ts`'s `showFolderHistory` answers for the same tree. What this array does
+          // NOT carry is the loop rule and the two marked-folder refusals: your ruling 3 puts the loop guard in one native
+          // database statement behind that service, and your word of 2026-10-27 on the marked folders of
+          // `MoveNoteDialog.vue` still rules here - the guard belongs to the owner of the rule, and a guard written twice
+          // can disagree with itself.
+          label: 'Move',
+          icon: 'move',
+          command: () => handlers.moveFolder(),
+          tooltip: 'Move a folder into another folder',
+          // Your answer 6 of item 26: a folder the delete marked may not MOVE. Your answer 5 (it may not RECEIVE a move)
+          // is not a grey-out at all - it is a 409 the backend answers and this entry cannot see. Same thunk the `Rename`
+          // and `Delete` entries above read, because a move is a write on this row exactly as they are.
+          disable: availability.folderActionBlocked,
         },
       ],
     },

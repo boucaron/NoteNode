@@ -36,8 +36,10 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import com.notenode.backend.dto.NoteSearchResult;
+import com.notenode.backend.exception.MarkedFolderMoveRefusalException;
 import com.notenode.backend.exception.MissingRevisionException;
 import com.notenode.backend.exception.NoteAlreadyExistsException;
+import com.notenode.backend.exception.MarkedNoteMoveRefusalException;
 import com.notenode.backend.exception.ParentFolderMissingException;
 import com.notenode.backend.exception.StaleRevisionException;
 import com.notenode.backend.exception.StorageFailureException;
@@ -46,6 +48,7 @@ import com.notenode.backend.exception.UnauthorizedException;
 import com.notenode.backend.exception.UnknownIdentifierException;
 import com.notenode.backend.model.Note;
 import com.notenode.backend.service.CallerLogin;
+import com.notenode.backend.service.MoveOutcome;
 import com.notenode.backend.service.NoteService;
 import com.notenode.backend.service.RestoreOutcome;
 import com.notenode.backend.web.ApiProblemAdvice;
@@ -1133,7 +1136,7 @@ class NoteControllerTest {
         when(service.renameNoteTitle(any(UUID.class), anyString(), any(), any())).thenReturn(new Note());
         when(service.deleteNoteById(any(UUID.class), any(), any())).thenReturn(true);
         when(service.restoreNoteById(any(UUID.class), any(), any())).thenReturn(RestoreOutcome.restored(new Note()));
-        when(service.moveNote(any(UUID.class), any(UUID.class), any(), any())).thenReturn(new Note());
+        when(service.moveNote(any(UUID.class), any(UUID.class), any(), any())).thenReturn(MoveOutcome.moved(new Note()));
 
         mvcWith(service).perform(post(CREATE_URI).principal(caller(CALLER)).contentType("application/json")
                         .content("{\"title\":\"t\",\"content\":\"c\",\"revision\":5}"))
@@ -1282,5 +1285,88 @@ class NoteControllerTest {
                         + "arrived with name no user."));
 
         verify(service).moveNote(any(UUID.class), any(UUID.class), any(), isNull());
+    }
+
+    /**
+     * THE NOTHING-WRITTEN ANSWER ON THE NOTE MOVE (your word of 2026-10-31, "Yes same job": item 26's answer (b), which
+     * this application first gave to the folder move on 2026-10-30 at `NoteNodeMoveController`). The service answered
+     * `alreadyUnderParent`, so this address answers 204 with NO body - nothing saved, no counter moved, nobody stamped,
+     * no history row - and the absence of a body is what keeps the browser from adopting a counter this call never wrote.
+     * The claim is judged first on this path as it is on the other three, which is why a stale window is refused 409
+     * (`moveNoteWithAStaleCounterAnswers409…`, above) rather than answered 204 here.
+     */
+    @Test
+    void moveNoteToTheFolderItAlreadyHangsUnderAnswers204WithNoBodyAndNothingToAdopt() throws Exception {
+        UUID noteId = UUID.fromString("f0000009-0000-0000-0000-000000000009");
+        UUID folderId = UUID.fromString("f0000010-0000-0000-0000-000000000010");
+        NoteService service = mock(NoteService.class);
+        Note asItStands = new Note();
+        asItStands.setId(noteId);
+        asItStands.setParentNotenodeId(folderId);
+        asItStands.setRevision(3L);
+        when(service.moveNote(noteId, folderId, 3L, CALLER)).thenReturn(MoveOutcome.alreadyUnderParent(asItStands));
+
+        mvcWith(service).perform(patch("/notes/" + noteId + "/move/" + folderId).principal(caller(CALLER))
+                        .contentType("application/json").content("{\"revision\":3}"))
+                .andExpect(status().isNoContent())
+                .andExpect(content().string(""));
+
+        verify(service).moveNote(noteId, folderId, 3L, CALLER);
+    }
+
+    /**
+     * THE MARKED DESTINATION ON THE NOTE MOVE (your word of 2026-10-31, "same story, the node is deleted you cannot move
+     * the note", and the last asymmetry docs/P5-ITEM26-STOP-20261031-0015.md item 2 named: the folder move refused a
+     * hidden destination all along and this address did not). The service refused; this answer is 409 carrying that
+     * refusal's OWN sentence, for the reason `NoteNodeMoveController` gives for the same refusal: the request is well
+     * formed, it names two rows the database has, and it conflicts with the state of the tree. Nothing is invented here,
+     * and nothing is written - which is what a refusal is for.
+     */
+    @Test
+    void moveNoteIntoAFolderTheDeleteHasMarkedAnswers409WithTheServicesOwnSentence() throws Exception {
+        UUID noteId = UUID.fromString("f0000011-0000-0000-0000-000000000011");
+        UUID hiddenFolderId = UUID.fromString("f0000012-0000-0000-0000-000000000012");
+        String sentence = "This note cannot be moved into a deleted folder (folder ID " + hiddenFolderId
+                + "): restore that folder first, or choose another one.";
+        NoteService service = mock(NoteService.class);
+        when(service.moveNote(noteId, hiddenFolderId, 3L, CALLER))
+                .thenThrow(new MarkedFolderMoveRefusalException(sentence));
+
+        mvcWith(service).perform(patch("/notes/" + noteId + "/move/" + hiddenFolderId).principal(caller(CALLER))
+                        .contentType("application/json").content("{\"revision\":3}"))
+                .andExpect(status().isConflict())
+                .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
+                .andExpect(jsonPath("$.status").value(409))
+                .andExpect(jsonPath("$.title").value("Conflict"))
+                .andExpect(jsonPath("$.instance").value("/notes/" + noteId + "/move/" + hiddenFolderId))
+                .andExpect(jsonPath("$.detail").value(sentence));
+
+        verify(service).moveNote(noteId, hiddenFolderId, 3L, CALLER);
+    }
+
+    /** THE OTHER SIDE OF THE SAME RULING (your word of 2026-10-31: "A deleted note should not be movable, you should
+     *  restore it first just like for the node"). The service refused the note it was asked to move; this answer is 409
+     *  with that refusal's own sentence, in the shape the folder move's marked-row refusal has had since your answer 5 of
+     *  2026-10-30. No new error shape, no invented text, nothing written.
+     */
+    @Test
+    void moveNoteThatIsItselfDeletedAnswers409WithTheRestoreSentence() throws Exception {
+        UUID hiddenNoteId = UUID.fromString("f0000013-0000-0000-0000-000000000013");
+        UUID folderId = UUID.fromString("f0000014-0000-0000-0000-000000000014");
+        String sentence = "This note is deleted and cannot be moved: restore it first (note ID " + hiddenNoteId + ").";
+        NoteService service = mock(NoteService.class);
+        when(service.moveNote(hiddenNoteId, folderId, 3L, CALLER))
+                .thenThrow(new MarkedNoteMoveRefusalException(sentence));
+
+        mvcWith(service).perform(patch("/notes/" + hiddenNoteId + "/move/" + folderId).principal(caller(CALLER))
+                        .contentType("application/json").content("{\"revision\":3}"))
+                .andExpect(status().isConflict())
+                .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
+                .andExpect(jsonPath("$.status").value(409))
+                .andExpect(jsonPath("$.title").value("Conflict"))
+                .andExpect(jsonPath("$.instance").value("/notes/" + hiddenNoteId + "/move/" + folderId))
+                .andExpect(jsonPath("$.detail").value(sentence));
+
+        verify(service).moveNote(hiddenNoteId, folderId, 3L, CALLER);
     }
 }

@@ -62,6 +62,14 @@ export interface MenuHandlers {
    *  (`src/stores/propertiesStore.ts`'s `openFolderProperties` answers a row with no identifier by writing nothing, which
    *  is the same nothing `useHistory.ts`'s `showFolderHistory` answers for a tree with nothing picked). */
   nodeProperties: () => void;
+  /** 2026-10-30, item 26 (docs/P5-PLAN.md section 2, opened on your word "Start the folder move"): the `Node` group's
+   *  `Move` entry, the folder twin of the `Note` group's `Move` entry. Its owner is `src/features/move/useMoveFolderDialog.ts`,
+   *  which is why this half is a thunk to a NEW file and not another line in `../browse/useBrowseComposition.ts` or
+   *  `../browse/useBrowseTreeWiring.ts` - your answer 4 to item 26. Its guard is `folderActionBlocked` below (a folder the
+   *  delete marked does not move, your answer 6) and its second guard is its own: `handleMoveFolder` opens nothing when the
+   *  tree has nothing picked. Whether the move is a loop, whether the target is deleted, whether the counter it names is
+   *  stale - those are the backend's refusals, not this menu's. */
+  moveFolder: () => void;
   // Note
   newNote: () => void;
   renameNote: () => void;
@@ -92,7 +100,7 @@ export interface MenuHandlers {
   // Help
   openHelp: () => void;
   showAbout: () => void;
-  // 25 members, and 25 caller thunks - the 26th menu entry (`Session` / `Log out`) is NOT listed here on purpose: its
+  // 26 members, and 26 caller thunks - the 27th menu entry (`Session` / `Log out`) is NOT listed here on purpose: its
   // command reaches `src/stores/session.ts` from inside this composable, for the two measured reasons above.
   // `MenuHandlers` stays exactly what its name says: the handlers the caller owns.
 }
