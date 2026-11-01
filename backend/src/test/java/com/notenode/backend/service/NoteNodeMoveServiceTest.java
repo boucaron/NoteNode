@@ -26,6 +26,7 @@ import org.mockito.InOrder;
 import static org.mockito.Mockito.inOrder;
 
 import com.notenode.backend.exception.FolderMoveLoopException;
+import com.notenode.backend.exception.ForeignRowException;
 import com.notenode.backend.exception.MarkedFolderMoveRefusalException;
 import com.notenode.backend.exception.RootFolderMoveRefusalException;
 import com.notenode.backend.exception.MissingRevisionException;
@@ -73,6 +74,14 @@ import com.notenode.backend.repository.NoteNodeRepository;
  *     cannot move the root", nothing more): every root - `parent_id IS NULL`, active or marked - is refused before the
  *     loop walk is asked and before its own counter is judged, no statement runs, and a root that is ALSO marked is
  *     told it is deleted first, because the older ruling answers first.
+ * 11. WHAT THE TEN ABOVE PREDATE, added forward by P5.1 row 5 commit 5 (2026-11-01, docs/P5.1-PLAN.md section 3.7 Q1
+ *     and Q2): THE OWNERSHIP OF THE MOVED FOLDER, asked before all of it. The moved folder belongs to WHO of this file
+ *     on every row below, because `service/OwnershipGuard` refuses a folder a guarded write reaches that the caller does
+ *     not own (403), and it is asked BEFORE the marked refusals, the root refusal, the loop walk and the counter - so a
+ *     foreign caller is refused without being told the folder is deleted, is a root, or what its counter reads. THE
+ *     TARGET is never owned by anybody in this harness's refusals and that is the ruling, not a gap: Q1(a) makes a
+ *     folder VISIBLE to every role holder, so item 3's two reads, item 4's marked check on the target and item 9's
+ *     "already hangs under" comparison stay unguarded.
  */
 class NoteNodeMoveServiceTest {
 
@@ -85,7 +94,12 @@ class NoteNodeMoveServiceTest {
     private final NoteNodeRepository folders = mock(NoteNodeRepository.class);
     private final NoteNodeMoveService service = new NoteNodeMoveService(folders);
 
-    /** A live folder at the counter this suite names, hanging where this suite names it. */
+    /**
+     * A live folder at the counter this suite names, hanging where this suite names it - and OWNED by WHO since
+     * P5.1 row 5 commit 5 (2026-11-01), because the moved folder of every row below is judged against its owner before
+     * anything else about it is judged. A folder of ANOTHER account is built by naming the other login on the fixture;
+     * the measured fact behind the default is that all 7 folders of this database belong to `notenodedemo`.
+     */
     private static NoteNode folder(UUID id, UUID parentId, long revision, boolean active) {
         NoteNode node = new NoteNode();
         node.setId(id);
@@ -93,6 +107,7 @@ class NoteNodeMoveServiceTest {
         node.setParentId(parentId);
         node.setActive(active);
         node.setRevision(revision);
+        node.setOwnerId(WHO);
         return node;
     }
 
@@ -411,5 +426,111 @@ class NoteNodeMoveServiceTest {
         assertEquals("This folder is deleted and cannot be moved: bring it back first (folder ID " + FOLDER + ").",
                 refused.getMessage());
         verify(folders, never()).countMovedFolderOnTheParentsAbove(any(), any(), anyInt());
+    }
+
+    /*
+     * ==============================================================================================
+     * WHO MAY MOVE WHICH FOLDER (2026-11-01, P5.1 row 5 commit 5, docs/P5.1-PLAN.md section 3.7 Q1,
+     * Q2, Q3 and Q6). THE MOVED FOLDER is guarded, THE TARGET IS NOT, and the two halves are one ruling
+     * read two ways: a folder is VISIBLE to every role holder - which is what keeps the tree walkable for
+     * `notenodeallowed`, who owns no folder at all - and WRITABLE only by its owner, which is what the
+     * moved row is judged against. The guard sits after BOTH rows are in hand and before every fact this
+     * method could answer about the moved one: its marked state, its being a root, the loop walk, its
+     * counter, the nothing-written answer. The pair of 404s this service has answered since item 26 - an
+     * identifier either half does not have - is unchanged, and pinned below as unchanged.
+     * ==============================================================================================
+     */
+
+    @Test
+    void theMovedFolderOfAnotherAccountIsRefusedAboveItsOwnMarkedAndRootRefusalsAndBeforeTheWalk() {
+        // One row on which ALL THREE of this service's own refusals would be true: marked, a root, and a counter the
+        // caller named correctly. Without the ownership half it answers "bring it back first"; with it, a stranger is
+        // refused 403 and is told none of the three.
+        NoteNode foreign = folder(FOLDER, null, 3L, false);
+        foreign.setOwnerId("notenodeallowed");
+        when(folders.findById(FOLDER)).thenReturn(Optional.of(foreign));
+        when(folders.findById(TARGET)).thenReturn(Optional.of(folder(TARGET, DEEPER, 1L, true)));
+
+        ForeignRowException refused = assertThrows(ForeignRowException.class,
+                () -> service.moveFolder(FOLDER, TARGET, 3L, WHO));
+
+        assertEquals("This folder belongs to another account: the move was refused.", refused.getMessage());
+        verify(folders, never()).countMovedFolderOnTheParentsAbove(any(), any(), anyInt());
+        verify(folders, never()).moveFolderToParent(any(), any(), any(), any(), anyLong(), anyLong(), any());
+        verify(folders, never()).save(any(NoteNode.class));
+    }
+
+    /**
+     * THE ORDER, in the form that leaves no room for a doubt: a moved folder that is live, has a parent, is not on any
+     * loop and carries EXACTLY the counter the caller names. Every refusal this service could answer is unavailable, so
+     * the only answer left is the ownership one - and a foreign caller is never told the number matched.
+     */
+    @Test
+    void aForeignCallerNamingTheCounterTheMovedFolderReallyCarriesIsRefusedAnywayAndTheWalkNeverRuns() {
+        NoteNode foreign = folder(FOLDER, TARGET, 3L, true);
+        foreign.setOwnerId("notenodeallowed");
+        when(folders.findById(FOLDER)).thenReturn(Optional.of(foreign));
+        when(folders.findById(TARGET)).thenReturn(Optional.of(folder(TARGET, DEEPER, 1L, true)));
+
+        assertThrows(ForeignRowException.class, () -> service.moveFolder(FOLDER, TARGET, 3L, WHO));
+        verify(folders, never()).countMovedFolderOnTheParentsAbove(any(), any(), anyInt());
+        verify(folders, never()).moveFolderToParent(any(), any(), any(), any(), anyLong(), anyLong(), any());
+    }
+
+    /**
+     * THE TARGET HALF, pinned as an ANSWER: a folder of another account is moved INTO with no refusal at all, because
+     * Q1(a) makes a folder visible to every role holder and this method guards only the row it WRITES. Today this
+     * database contains no folder of `notenodeallowed` at all (measured: 7 folders, all `notenodedemo`'s), so this half
+     * stands on the ruling and not on a live row - named rather than implied.
+     */
+    @Test
+    void ownFolderMovedIntoAnotherAccountTargetIsWrittenBecauseTheTargetIsReadNotGuarded() {
+        NoteNode foreignTarget = folder(TARGET, DEEPER, 1L, true);
+        foreignTarget.setOwnerId("notenodeallowed");
+        when(folders.findById(TARGET)).thenReturn(Optional.of(foreignTarget));
+        // The moved row, read twice the way every guarded write of this service reads it: once to judge it, once to
+        // answer with the counter the write left on it. It hangs under DEEPER, NOT under TARGET: a fixture already
+        // filed on the target it names answers item 26's ruling (b) - the nothing-written alreadyUnderParent - before
+        // any statement runs, and this row exists to pin a write that DOES run.
+        when(folders.findById(FOLDER)).thenReturn(Optional.of(folder(FOLDER, DEEPER, 3L, true)),
+                Optional.of(folder(FOLDER, TARGET, 4L, true)));
+        when(folders.moveFolderToParent(any(), any(), any(), any(), anyLong(), anyLong(), eq(WHO))).thenReturn(1);
+
+        MoveOutcome<NoteNode> outcome = service.moveFolder(FOLDER, TARGET, 3L, WHO);
+
+        assertTrue(outcome.written(), "the target's owner is not asked, and the move is written");
+        assertEquals(Long.valueOf(4L), outcome.row().getRevision());
+        assertEquals(WHO, outcome.row().getOwnerId(), "and the row that moved is still the caller's own row");
+    }
+
+    /**
+     * THE TWO 404S OF ITEM 26 ARE UNTOUCHED by this commit, and the row says so: an identifier either half of a move
+     * does not have still answers null, which `NoteNodeMoveController` answers as its twin-identifier 404 - before and
+     * without needing the ownership question. A caller who owns nothing here is refused exactly as they always were.
+     */
+    @Test
+    void anAbsentIdentifierOnEitherHalfOfAMoveKeepsItsOwnAnswerAndIsNotTurnedIntoA403() {
+        when(folders.findById(FOLDER)).thenReturn(Optional.empty());
+        when(folders.findById(TARGET)).thenReturn(Optional.of(folder(TARGET, DEEPER, 1L, true)));
+        assertNull(service.moveFolder(FOLDER, TARGET, 3L, WHO), "no such moved folder is still no such folder");
+
+        when(folders.findById(FOLDER)).thenReturn(Optional.of(folder(FOLDER, TARGET, 3L, true)));
+        when(folders.findById(TARGET)).thenReturn(Optional.empty());
+        assertNull(service.moveFolder(FOLDER, TARGET, 3L, WHO), "and no such target is still no such target");
+
+        verify(folders, never()).moveFolderToParent(any(), any(), any(), any(), anyLong(), anyLong(), any());
+    }
+
+    /** A moved folder that names no owner is refused too - the fail-closed default, the ruling open (docs/P5.1-PLAN.md
+     *  section 0.3), pinned so a change of ruling is a change. */
+    @Test
+    void aMovedFolderThatNamesNoOwnerIsRefusedRatherThanClaimed() {
+        NoteNode ownerless = folder(FOLDER, TARGET, 3L, true);
+        ownerless.setOwnerId(null);
+        when(folders.findById(FOLDER)).thenReturn(Optional.of(ownerless));
+        when(folders.findById(TARGET)).thenReturn(Optional.of(folder(TARGET, DEEPER, 1L, true)));
+
+        assertThrows(ForeignRowException.class, () -> service.moveFolder(FOLDER, TARGET, 3L, WHO));
+        verify(folders, never()).moveFolderToParent(any(), any(), any(), any(), anyLong(), anyLong(), any());
     }
 }

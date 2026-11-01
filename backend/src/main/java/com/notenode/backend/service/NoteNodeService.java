@@ -14,6 +14,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 
+import com.notenode.backend.exception.ForeignRowException;
 import com.notenode.backend.exception.MissingRevisionException;
 import com.notenode.backend.exception.ParentFolderMissingException;
 import com.notenode.backend.exception.RootNodeUndeletableException;
@@ -148,6 +149,12 @@ public class NoteNodeService {
                 return null;
             }
 
+            // Q1(a)'s folder half, in its short form: a folder is VISIBLE to every role holder and WRITABLE only by its
+            // owner (2026-11-01, P5.1 row 5 commit 5, docs/P5.1-PLAN.md section 3.7 Q1, Q2, Q3). The read of the tree
+            // carries no owner predicate - commit 4 names why - and this write carries it twice: here on the row this
+            // method loaded, and in the `AND n.ownerId = :caller` of the statement below.
+            OwnershipGuard.requiredFolder(existingNode.get(), callerLogin, "rename");
+
             RevisionGuard.matches(expected, existingNode.get().getRevision(), "folder", "rename");
 
             // Update the note title
@@ -163,7 +170,7 @@ public class NoteNodeService {
                 // the statement. Not "no rows affected" dressed up as a 404.
                 throw RevisionGuard.wroteNothing("folder", "rename");
             }
-        } catch (MissingRevisionException | StaleRevisionException e) {
+        } catch (MissingRevisionException | StaleRevisionException | ForeignRowException e) {
             // Refusals of this piece, re-raised as themselves rather than swallowed into the `null` below.
             throw e;
         } catch (Exception e) {
@@ -231,6 +238,13 @@ public class NoteNodeService {
             }
 
             NoteNode marked = existingNode.get();
+
+            // Ownership before the root rule and before the counter (the order `OwnershipGuard` states): a caller who does
+            // not own this folder is refused 403 and is not told it is a root, or whether its counter matches. The root
+            // rule below stays the GLOBAL count Q6 kept it as - `countActiveRoots` answers 1 today and `notenodedemo`
+            // owns that one root, so today a foreign caller is refused before ever reaching it.
+            OwnershipGuard.requiredFolder(marked, callerLogin, "delete");
+
             if (marked.getParentId() == null && noteNodeRepository.countActiveRoots() <= 1) {
                 LOGGER.warn("Node with ID {} is the last active root of the tree. Deletion refused.", nodeId);
                 throw new RootNodeUndeletableException(
@@ -250,7 +264,7 @@ public class NoteNodeService {
             LOGGER.debug("Node with ID {} marked inactive, its counter moved {} -> {}.", nodeId, expected,
                     expected + 1);
             return true;
-        } catch (MissingRevisionException | StaleRevisionException e) {
+        } catch (MissingRevisionException | StaleRevisionException | ForeignRowException e) {
             // Refusals of this piece, re-raised as themselves.
             throw e;
         } catch (RootNodeUndeletableException e) {
@@ -317,6 +331,11 @@ public class NoteNodeService {
 
             NoteNode toRestore = existingNode.get();
 
+            // Ownership before the already-active 204 and before the counter, for the reason `OwnershipGuard` gives: a
+            // foreign caller is refused and learns nothing about the row's state. THE PARENT this restore files a
+            // parentless folder onto is NOT guarded - that is a folder READ, and Q1 says every role holder sees the tree.
+            OwnershipGuard.requiredFolder(toRestore, callerLogin, "restore");
+
             // Before the already-active answer, as on the note side: a folder that is active AND has moved since the
             // caller read it is a caller looking at an old screen, and the honest answer is the refusal.
             RevisionGuard.matches(expected, toRestore.getRevision(), "folder", "restore");
@@ -362,7 +381,7 @@ public class NoteNodeService {
                     expected + 1);
             return RestoreOutcome.restored(restored);
         } catch (MissingRevisionException | StaleRevisionException | ParentFolderMissingException
-                | StorageFailureException e) {
+                | StorageFailureException | ForeignRowException e) {
             // A refusal about the state of the tree is the answer, not an error, and must not fall into the catch
             // underneath and be re-described as a storage failure. Same rule as the root refusal on the delete side.
             throw e;

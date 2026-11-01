@@ -30,6 +30,7 @@ import org.mockito.ArgumentCaptor;
 
 import com.notenode.backend.dto.NoteSearchResult;
 import com.notenode.backend.exception.DuplicateNoteTitleException;
+import com.notenode.backend.exception.ForeignRowException;
 import com.notenode.backend.exception.MarkedFolderMoveRefusalException;
 import com.notenode.backend.exception.MarkedNoteMoveRefusalException;
 import com.notenode.backend.exception.MissingRevisionException;
@@ -84,6 +85,15 @@ class NoteServiceTest {
      */
     private static final String CALLER = "notenodedemo";
 
+    /**
+     * THE OTHER REAL ACCOUNT of this deployment (docs/P5.1-PLAN.md ASK 1, answered 2026-11-01): `notenodeallowed`, owner
+     * of ONE active note (`b84e27e5-5270-4020-ac8a-4c7673d631c9` "p5row8scratch", the only dateless row, filed inside
+     * the ROOT that belongs to `notenodedemo`), THREE marked notes and NO folder. It is the account every ownership row
+     * below writes as a stranger, and the account the acceptance test of
+     * {@code NoteOwnershipAcceptanceTest} stands on.
+     */
+    private static final String FOREIGNER = "notenodeallowed";
+
     /** P5.11: a synthetic SHA-256 hex string, 64 characters, the width this application stores. */
     private static final String SHA_A =
             "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
@@ -101,20 +111,37 @@ class NoteServiceTest {
     private final NoteAttachmentLinkService links = mock(NoteAttachmentLinkService.class);
     private final NoteService service = new NoteService(notes, nodes, links);
 
+    /**
+     * A ROW AS THIS DATABASE READS IT (2026-11-01, P5.1 row 5 commit 5): every note this file hands the service now
+     * names the caller as its owner, because `service/OwnershipGuard` judges the row a read hands it against that name
+     * and refuses a row it does not match - a fixture with no owner is refused 403 before any of what these rows assert
+     * is reached. The measured fixture this file stands on: `notenodedemo` owns 14 active notes and all 7 folders, so a
+     * fixture of "a row of the caller's own" is a row of `notenodedemo`'s. A row of ANOTHER account is built by naming
+     * the other login on the fixture, and those rows are the ownership rows of this file.
+     */
     private static Note note() {
         Note note = new Note();
         note.setId(NOTE_ID);
         note.setTitle("Title");
         note.setContent("body");
         note.setActive(Boolean.TRUE);
+        note.setOwnerId(CALLER);
         return note;
     }
 
+    /**
+     * The folder half, owner set for the same reason and by the same measured fact (all 7 folders of this database are
+     * `notenodedemo`'s). Note that NO folder READ of `NoteService` is guarded - the parent check of a move, the parent
+     * check of a restore, and Q1(a)'s ruling that a folder is VISIBLE to every role holder - so this fixture's owner is
+     * realism here, not a requirement: the rows that would break without it are the folder writes of
+     * `NoteNodeServiceTest` and `NoteNodeMoveServiceTest`.
+     */
     private static NoteNode node() {
         NoteNode node = new NoteNode();
         node.setId(NODE_ID);
         node.setName("Folder");
         node.setActive(Boolean.TRUE);
+        node.setOwnerId(CALLER);
         return node;
     }
 
@@ -1464,6 +1491,11 @@ class NoteServiceTest {
         Note toCreate = note();
         toCreate.setId(null);
         toCreate.setParentNotenodeId(NODE_ID);
+        // THE OWNER HALF OF THIS FIXTURE, named rather than assumed: the file-wide helper now names an owner, because
+        // every other row of this file is a row a read handed to a GUARDED write and no guard refuses a create - there
+        // is no stored row yet to own. This row is the one place the fixture must arrive owning nobody, which is what
+        // the assertion underneath is for.
+        toCreate.setOwnerId(null);
         assertNull(toCreate.getOwnerId(), "the entity arrives with no owner, because no body key can give it one");
         when(notes.save(any(Note.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -1983,5 +2015,180 @@ class NoteServiceTest {
         verify(notes, never()).findNotesHoldingTitleOtherThan(any(UUID.class), any(), any(UUID.class), any());
         verify(notes, never()).moveNoteToParent(any(UUID.class), any(UUID.class), any(), any(OffsetDateTime.class),
                 anyLong(), anyLong(), any());
+    }
+
+    /*
+     * ==============================================================================================
+     * WHO MAY WRITE WHICH ROW (2026-11-01, P5.1 row 5 commit 5, docs/P5.1-PLAN.md section 3.7 Q1,
+     * Q2, Q3 and Q7 - your words "All recommended"). Five guarded note writes: save, rename, delete,
+     * restore, move. Each one loads its row through the INHERITED `findById` - a method no WHERE
+     * clause can sit in - and each one is judged by `service/OwnershipGuard` against the login the
+     * credentials carried, BEFORE its counter, before its title rule, before its marked refusal and
+     * before the folder read beneath it.
+     *
+     * THE ORDER IS THE DECISION, and these rows exist to pin it. A stranger who is refused 403 learns
+     * nothing about the row: not that its counter is out of date, not that it is marked, not that a
+     * title it names is already spoken for, not which folder it hangs in. Judged the other way round,
+     * the same stranger is handed a probe - a 409 that says "that row is there, and its number is not
+     * the one you named".
+     *
+     * THE POSITIVE HALF NEEDS NO NEW ROW HERE: every other row of this file - all eighty-eight of
+     * them - already writes through these five paths and reads through the ones beside them, and since
+     * this commit every fixture they load names CALLER as its owner (`note()` and `node()` above). The
+     * measured fact behind that is docs/P5.1-PLAN.md section 0.3's reading: `notenodedemo` owns 14
+     * active notes and all 7 folders of this database, so "a row of the caller's own" is what this file
+     * has been standing on all along. The two-account half - A refused on B's row, A allowed on its own
+     * row inside B's folder - is pinned in one file, `NoteOwnershipAcceptanceTest`.
+     *
+     * WHAT NONE OF THESE ROWS PROVES: the refusal a client SEES (403, application/problem+json, the
+     * sentence in `detail`) - pinned in `controller/ForeignRowAnswers403InTheOneErrorShapeTest`; and
+     * the SQL half, the `AND n.ownerId = :caller` of the guarded statements - pinned as TEXT in
+     * `repository/OwnerPredicateRuleTest` and answered only on the running stack.
+     * ==============================================================================================
+     */
+
+    /** A row of the other account, at a counter this file names. */
+    private Note foreignNote(long revision) {
+        Note foreign = note();
+        foreign.setOwnerId(FOREIGNER);
+        foreign.setRevision(revision);
+        return foreign;
+    }
+
+    @Test
+    void aSaveOntoAnotherAccountNoteIsRefusedBeforeItsCounterAndNothingIsAskedOfTheData() {
+        when(notes.findById(NOTE_ID)).thenReturn(Optional.of(foreignNote(7L)));
+        Note incoming = note();
+        incoming.setRevision(99L); // a number that cannot match: no 409 is reachable on this path any more
+
+        ForeignRowException refusal = assertThrows(ForeignRowException.class,
+                () -> service.updateNote(NOTE_ID, incoming, CALLER));
+
+        assertEquals("This note belongs to another account: the save was refused.", refusal.getMessage());
+        verify(notes, never()).editNoteRow(any(UUID.class), any(), any(), any(), any(), any(),
+                any(OffsetDateTime.class), anyLong(), anyLong(), any());
+        // Neither the root-filing rule nor the title rule is reached: a stranger is not told what folder a row of
+        // another account hangs in, nor whether a title it names is spoken for there.
+        verify(notes, never()).findNotesHoldingTitleOtherThan(any(UUID.class), any(), any(UUID.class), any());
+        verifyNoInteractions(nodes);
+        verifyNoInteractions(links);
+    }
+
+    @Test
+    void aRenameOfAnotherAccountNoteIsRefusedAndItsTitleRuleNeverRuns() {
+        when(notes.findById(NOTE_ID)).thenReturn(Optional.of(foreignNote(4L)));
+
+        ForeignRowException refusal = assertThrows(ForeignRowException.class,
+                () -> service.renameNoteTitle(NOTE_ID, "A Title Of Somebody Else's", 4L, CALLER));
+
+        assertEquals("This note belongs to another account: the rename was refused.", refusal.getMessage());
+        verify(notes, never()).renameNoteTitle(any(UUID.class), any(), any(), any(OffsetDateTime.class), anyLong(),
+                anyLong(), any());
+        verify(notes, never()).findNotesHoldingTitle(any(UUID.class), any(), any());
+        verify(notes, never()).findNotesHoldingTitleOtherThan(any(UUID.class), any(), any(UUID.class), any());
+    }
+
+    @Test
+    void aDeleteOfAnotherAccountNoteIsRefusedAndNoRowIsMarkedInactive() {
+        when(notes.findById(NOTE_ID)).thenReturn(Optional.of(foreignNote(0L)));
+
+        ForeignRowException refusal = assertThrows(ForeignRowException.class,
+                () -> service.deleteNoteById(NOTE_ID, 0L, CALLER));
+
+        assertEquals("This note belongs to another account: the delete was refused.", refusal.getMessage());
+        verify(notes, never()).markNoteInactive(any(UUID.class), any(), any(OffsetDateTime.class), anyLong(),
+                anyLong(), any());
+        verifyNoInteractions(links);
+    }
+
+    @Test
+    void aRestoreOfAnotherAccountNoteIsRefusedBeforeTheAlreadyActiveAnswerAndItsFolderIsNeverNamed() {
+        Note foreignMarked = foreignNote(3L);
+        foreignMarked.setActive(Boolean.FALSE);
+        when(notes.findById(NOTE_ID)).thenReturn(Optional.of(foreignMarked));
+
+        ForeignRowException refusal = assertThrows(ForeignRowException.class,
+                () -> service.restoreNoteById(NOTE_ID, 3L, CALLER));
+
+        assertEquals("This note belongs to another account: the restore was refused.", refusal.getMessage());
+        verify(notes, never()).restoreNoteRow(any(UUID.class), any(), any(), any(OffsetDateTime.class), anyLong(),
+                anyLong(), any());
+        // The un-marking path files a parentless row back on a root and asks the tree for one. A stranger is refused
+        // before that question is asked, so the ROOT of another account is never even read here.
+        verifyNoInteractions(nodes);
+    }
+
+    @Test
+    void aMoveOfAnotherAccountNoteIsRefusedAboveItsOwnMarkedRefusalAndItsDestinationIsNeverRead() {
+        Note foreignMarked = foreignNote(2L);
+        foreignMarked.setActive(Boolean.FALSE);
+        when(notes.findById(NOTE_ID)).thenReturn(Optional.of(foreignMarked));
+
+        // Without the ownership half this path answers MarkedNoteMoveRefusalException (your word of 2026-10-31: a
+        // deleted note is not movable). With it, a caller who does not own the row is refused the OLDER fact first and
+        // is never told the row is deleted at all.
+        ForeignRowException refusal = assertThrows(ForeignRowException.class,
+                () -> service.moveNote(NOTE_ID, UUID.fromString("cccccccc-cccc-cccc-cccc-ccccccccccdd"), 2L, CALLER));
+
+        assertEquals("This note belongs to another account: the move was refused.", refusal.getMessage());
+        verify(notes, never()).moveNoteToParent(any(UUID.class), any(UUID.class), any(), any(OffsetDateTime.class),
+                anyLong(), anyLong(), any());
+        verifyNoInteractions(nodes);
+    }
+
+    /**
+     * THE ORDER, on all five writes at once, in its strongest form: the caller names THE NUMBER THE ROW REALLY CARRIES,
+     * so no counter refusal is available to anybody, and every one of the five answers the ownership sentence. Pinned
+     * this way because the claim is exactly "a foreign caller is never told whether the counter matched", and a row
+     * whose counter matches is the only row on which that claim could still be false.
+     */
+    @Test
+    void everyWriteRefusesAForeignCallerEvenWhenTheCounterTheyNamedIsTheOneTheRowCarries() {
+        when(notes.findById(NOTE_ID)).thenReturn(Optional.of(foreignNote(5L)));
+        Note incoming = note();
+        incoming.setRevision(5L);
+        UUID destination = UUID.fromString("cccccccc-cccc-cccc-cccc-ccccccccccdd");
+
+        assertThrows(ForeignRowException.class, () -> service.updateNote(NOTE_ID, incoming, CALLER));
+        assertThrows(ForeignRowException.class, () -> service.renameNoteTitle(NOTE_ID, "Any Title", 5L, CALLER));
+        assertThrows(ForeignRowException.class, () -> service.deleteNoteById(NOTE_ID, 5L, CALLER));
+        assertThrows(ForeignRowException.class, () -> service.restoreNoteById(NOTE_ID, 5L, CALLER));
+        assertThrows(ForeignRowException.class, () -> service.moveNote(NOTE_ID, destination, 5L, CALLER));
+
+        verify(notes, never()).editNoteRow(any(UUID.class), any(), any(), any(), any(), any(),
+                any(OffsetDateTime.class), anyLong(), anyLong(), any());
+        verify(notes, never()).renameNoteTitle(any(UUID.class), any(), any(), any(OffsetDateTime.class), anyLong(),
+                anyLong(), any());
+        verify(notes, never()).markNoteInactive(any(UUID.class), any(), any(OffsetDateTime.class), anyLong(),
+                anyLong(), any());
+        verify(notes, never()).restoreNoteRow(any(UUID.class), any(), any(), any(OffsetDateTime.class), anyLong(),
+                anyLong(), any());
+        verify(notes, never()).moveNoteToParent(any(UUID.class), any(UUID.class), any(), any(OffsetDateTime.class),
+                anyLong(), anyLong(), any());
+    }
+
+    /**
+     * 404 AND 403 KEEP THEIR OWN ANSWERS (Q2's "404 stays no-such-row", 409 stays wrong-counter), and the row between
+     * them is the one this phase refuses rather than claims: an identifier the database does not have still answers
+     * null / false, and an identifier the database HAS and nobody owns answers the refusal.
+     */
+    @Test
+    void aRowTheDatabaseDoesNotHaveKeepsItsAnswerAndARowItHasWithNoOwnerKeepsTheRefusal() {
+        Note incoming = note();
+        incoming.setRevision(0L);
+
+        when(notes.findById(NOTE_ID)).thenReturn(Optional.empty());
+        assertNull(service.updateNote(NOTE_ID, incoming, CALLER), "no such row is still no such row (404)");
+        assertFalse(service.deleteNoteById(NOTE_ID, 0L, CALLER), "and the delete half answers its own absence");
+        assertNull(service.moveNote(NOTE_ID, NODE_ID, 0L, CALLER), "and the move half answers its own absence");
+
+        Note ownerless = note();
+        ownerless.setOwnerId(null);
+        ownerless.setRevision(0L);
+        when(notes.findById(NOTE_ID)).thenReturn(Optional.of(ownerless));
+
+        assertThrows(ForeignRowException.class, () -> service.deleteNoteById(NOTE_ID, 0L, CALLER));
+        verify(notes, never()).markNoteInactive(any(UUID.class), any(), any(OffsetDateTime.class), anyLong(),
+                anyLong(), any());
     }
 }

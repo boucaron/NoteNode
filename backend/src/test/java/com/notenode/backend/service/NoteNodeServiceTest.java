@@ -16,6 +16,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 import java.time.OffsetDateTime;
@@ -26,6 +27,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
+import com.notenode.backend.exception.ForeignRowException;
 import com.notenode.backend.exception.MissingRevisionException;
 import com.notenode.backend.exception.ParentFolderMissingException;
 import com.notenode.backend.exception.RootNodeUndeletableException;
@@ -70,6 +72,15 @@ class NoteNodeServiceTest {
      */
     private static final String CALLER = "notenodedemo";
 
+    /**
+     * THE OTHER REAL ACCOUNT of this deployment (docs/P5.1-PLAN.md ASK 1). Measured at 2026-11-01 (section 0.3, read as
+     * the `notenode` role): `notenodeallowed` owns 1 active note and 3 marked ones and NO folder, and all 7 folders of
+     * this database are `notenodedemo`'s. So the foreign-folder fixtures below stand on the RULE Q1(a) rules (a folder
+     * is visible to every role holder and writable only by its owner) and not on a row this database contains today -
+     * named here rather than left for a reader to assume.
+     */
+    private static final String FOREIGNER = "notenodeallowed";
+
     /** The first page, in the shape a controller hands this service (P5.10, 2026-10-29). */
     private static final org.springframework.data.domain.Pageable PAGE =
             org.springframework.data.domain.PageRequest.of(0, 50);
@@ -77,12 +88,21 @@ class NoteNodeServiceTest {
     private final NoteNodeRepository nodes = mock(NoteNodeRepository.class);
     private final NoteNodeService service = new NoteNodeService(nodes);
 
+    /**
+     * A FOLDER AS THIS DATABASE READS IT (2026-11-01, P5.1 row 5 commit 5): the owner is the caller's, because
+     * `service/OwnershipGuard` refuses a folder a guarded write reaches whose owner is not the caller - rename, delete,
+     * restore and move are the four writes Q1 rules "writable only by its owner", and every one of them loads the row
+     * through the inherited `findById` the guard stands in front of. Measured fixture: all 7 folders of this database
+     * belong to `notenodedemo`, which is the CALLER of this file. Rows that must be somebody else's name the other
+     * login on the fixture after the helper, and the create rows below do exactly that.
+     */
     private static NoteNode node(UUID id, UUID parentId) {
         NoteNode noteNode = new NoteNode();
         noteNode.setId(id);
         noteNode.setName(parentId == null ? "root" : "node");
         noteNode.setParentId(parentId);
         noteNode.setActive(true);
+        noteNode.setOwnerId(CALLER);
         return noteNode;
     }
 
@@ -772,5 +792,131 @@ class NoteNodeServiceTest {
         assertEquals("A folder restore records who made it: the credentials this request arrived with name no user.",
                 refusal.getMessage());
         verifyNoInteractions(nodes);
+    }
+
+    /*
+     * ==============================================================================================
+     * THE FOLDER HALF OF THE SAME RULE (2026-11-01, P5.1 row 5 commit 5, docs/P5.1-PLAN.md section 3.7
+     * Q1, Q2, Q3 and Q6): a folder is VISIBLE to every role holder and WRITABLE only by its owner.
+     * Three guarded folder writes - rename, delete, restore - each loaded through the inherited
+     * `findById`, each judged by `service/OwnershipGuard` before its counter, before the last-active-root
+     * rule, before the already-active answer. The READS of this file carry no owner predicate at all and
+     * gained none at commit 4, which is the half the last two rows below pin as an answer and not only as
+     * the text of a statement.
+     * ==============================================================================================
+     */
+
+    private NoteNode foreignFolder(UUID id, UUID parentId, long revision) {
+        NoteNode foreign = node(id, parentId);
+        foreign.setOwnerId(FOREIGNER);
+        foreign.setRevision(revision);
+        return foreign;
+    }
+
+    @Test
+    void aRenameOfAnotherAccountFolderIsRefusedBeforeItsCounterAndWritesNothing() {
+        when(nodes.findById(NODE_ID)).thenReturn(Optional.of(foreignFolder(NODE_ID, PARENT_ID, 4L)));
+
+        ForeignRowException refusal = assertThrows(ForeignRowException.class,
+                () -> service.renameNodeTitle(NODE_ID, "Somebody Else's Folder", 4L, CALLER));
+
+        assertEquals("This folder belongs to another account: the rename was refused.", refusal.getMessage());
+        verify(nodes, never()).renameNodeTitle(any(UUID.class), any(), any(), any(OffsetDateTime.class), anyLong(),
+                anyLong(), any());
+    }
+
+    /**
+     * THE SHARPEST FORM OF THE ORDER on this table: the row is the LAST ACTIVE ROOT of the tree - the one row Q6 rules
+     * a GLOBAL rule about - and a caller who does not own it is refused before the global count is even asked. Without
+     * the ownership half this caller would be told the tree has one root and that this is it.
+     */
+    @Test
+    void anotherAccountLastActiveRootIsRefusedByOwnershipBeforeTheGlobalRootRuleIsAsked() {
+        when(nodes.findById(NODE_ID)).thenReturn(Optional.of(foreignFolder(NODE_ID, null, 0L)));
+        when(nodes.countActiveRoots()).thenReturn(1L);
+
+        ForeignRowException refusal = assertThrows(ForeignRowException.class,
+                () -> service.deleteNodeById(NODE_ID, 0L, CALLER));
+
+        assertEquals("This folder belongs to another account: the delete was refused.", refusal.getMessage());
+        verify(nodes, never()).countActiveRoots();
+        verify(nodes, never()).markNodeInactive(any(UUID.class), any(), any(OffsetDateTime.class), anyLong(),
+                anyLong(), any());
+    }
+
+    @Test
+    void aRestoreOfAnotherAccountFolderIsRefusedBeforeTheAlreadyActiveAnswerAndWritesNothing() {
+        NoteNode foreignActive = foreignFolder(NODE_ID, PARENT_ID, 1L);
+        when(nodes.findById(NODE_ID)).thenReturn(Optional.of(foreignActive));
+
+        // The already-active 204 half is the answer a caller of this folder would get for a row that is active and
+        // unchanged; a stranger is refused before it, and is never told the folder is already live.
+        ForeignRowException refusal = assertThrows(ForeignRowException.class,
+                () -> service.restoreNodeById(NODE_ID, 1L, CALLER));
+
+        assertEquals("This folder belongs to another account: the restore was refused.", refusal.getMessage());
+        verify(nodes, never()).markNodeActive(any(UUID.class), any(), any(OffsetDateTime.class), anyLong(), anyLong(),
+                any());
+    }
+
+    /** All three writes, all with the counter the row really carries - the same claim as the note file pins: a foreign
+     *  caller is never told whether its number matched. */
+    @Test
+    void everyFolderWriteRefusesAForeignCallerEvenWhenTheCounterTheyNamedIsTheOneTheRowCarries() {
+        when(nodes.findById(NODE_ID)).thenReturn(Optional.of(foreignFolder(NODE_ID, PARENT_ID, 6L)));
+
+        assertThrows(ForeignRowException.class, () -> service.renameNodeTitle(NODE_ID, "Any Name", 6L, CALLER));
+        assertThrows(ForeignRowException.class, () -> service.deleteNodeById(NODE_ID, 6L, CALLER));
+        assertThrows(ForeignRowException.class, () -> service.restoreNodeById(NODE_ID, 6L, CALLER));
+
+        verify(nodes, never()).renameNodeTitle(any(UUID.class), any(), any(), any(OffsetDateTime.class), anyLong(),
+                anyLong(), any());
+        verify(nodes, never()).markNodeInactive(any(UUID.class), any(), any(OffsetDateTime.class), anyLong(),
+                anyLong(), any());
+        verify(nodes, never()).markNodeActive(any(UUID.class), any(), any(OffsetDateTime.class), anyLong(), anyLong(),
+                any());
+    }
+
+    /** 404 keeps its own answer and an ownerless row keeps this one, on the folder table exactly as on the note one. */
+    @Test
+    void aFolderTheDatabaseDoesNotHaveKeepsItsAnswerAndAFolderItHasWithNoOwnerKeepsTheRefusal() {
+        when(nodes.findById(NODE_ID)).thenReturn(Optional.empty());
+        assertNull(service.renameNodeTitle(NODE_ID, "Any Name", 0L, CALLER), "no such folder is still no such folder");
+        assertFalse(service.deleteNodeById(NODE_ID, 0L, CALLER), "and the delete half answers its own absence");
+
+        NoteNode ownerless = node(NODE_ID, PARENT_ID);
+        ownerless.setOwnerId(null);
+        ownerless.setRevision(0L);
+        when(nodes.findById(NODE_ID)).thenReturn(Optional.of(ownerless));
+
+        assertThrows(ForeignRowException.class, () -> service.deleteNodeById(NODE_ID, 0L, CALLER));
+        verify(nodes, never()).markNodeInactive(any(UUID.class), any(), any(OffsetDateTime.class), anyLong(),
+                anyLong(), any());
+    }
+
+    /**
+     * THE READ HALF, pinned as an ANSWER and not only as the text of a statement (Q1(a), Q6, and commit 4's "the three
+     * folder READS carry none and gained none"). Both accounts' folders travel the walk together, and no caller name is
+     * asked of it: this is what keeps the tree navigable for `notenodeallowed`, whose ONE active note sits inside a
+     * folder of `notenodedemo`'s and who owns no folder at all.
+     */
+    @Test
+    void theFolderWalkAnswersBothAccountsFoldersToEitherCallerAndAsksNoNameOfIt() {
+        NoteNode mine = node(NODE_ID, null);
+        NoteNode theirs = foreignFolder(PARENT_ID, null, 0L);
+        org.springframework.data.domain.Page<NoteNode> rows = new org.springframework.data.domain.PageImpl<>(
+                List.of(mine, theirs), org.springframework.data.domain.PageRequest.of(0, 50), 2);
+        when(nodes.findAllActiveNodesSortedByCreateDate(any())).thenReturn(rows);
+        when(nodes.findInactiveNodesSortedByCreateDate(any())).thenReturn(rows);
+
+        assertSame(rows, service.getAllActiveNodesSortedByCreateDate(PAGE));
+        assertSame(rows, service.getInactiveNodesSortedByCreateDate(PAGE));
+
+        assertTrue(rows.getContent().stream().anyMatch(row -> FOREIGNER.equals(row.getOwnerId())),
+                "a folder of another account is still readable - Q1(a) refused to make the tree unreadable to keep the "
+                        + "write rule tidy");
+        verify(nodes).findAllActiveNodesSortedByCreateDate(PAGE);
+        verify(nodes).findInactiveNodesSortedByCreateDate(PAGE);
+        verifyNoMoreInteractions(nodes);
     }
 }

@@ -17,6 +17,7 @@ import org.slf4j.LoggerFactory;
 
 
 import com.notenode.backend.exception.DuplicateNoteTitleException;
+import com.notenode.backend.exception.ForeignRowException;
 import com.notenode.backend.exception.MarkedFolderMoveRefusalException;
 import com.notenode.backend.exception.MarkedNoteMoveRefusalException;
 import com.notenode.backend.exception.MissingRevisionException;
@@ -381,6 +382,15 @@ public class NoteService {
             return null;
         }
 
+        // WHO MAY WRITE THIS ROW (2026-11-01, P5.1 row 5 commit 5, docs/P5.1-PLAN.md section 3.7 Q2 and Q3): the row this
+        // method already loaded, judged against the login the credentials carried, BEFORE the counter is judged - the
+        // order is the decision, and it is stated on `service/OwnershipGuard`: a caller who does not own the row is
+        // refused 403 and learns nothing about its state, where judging the counter first would answer 409 to the same
+        // stranger and tell them the counter they named was wrong. This is the half the SQL cannot reach - `findById` is
+        // an inherited method with no WHERE a predicate could sit in - and the guarded statement below keeps its own
+        // `AND n.ownerId = :caller` as the second line whatever this one answers.
+        OwnershipGuard.requiredNote(stored, callerLogin, "save");
+
         // Staleness is judged before anything else on this path is judged, including the parent-filing rule: a caller
         // looking at an old view of the row is not in a position to ask anything else of it.
         RevisionGuard.matches(expected, stored.getRevision(), "note", "save");
@@ -512,6 +522,10 @@ public class NoteService {
                 return null;
             }
 
+            // Ownership before staleness, on the grounds `OwnershipGuard` states: a caller who does not own this note is
+            // refused 403 and is not told whether the counter they named matches it.
+            OwnershipGuard.requiredNote(existingNote.get(), callerLogin, "rename");
+
             RevisionGuard.matches(expected, existingNote.get().getRevision(), "note", "rename");
 
             // THE TITLE RULE (your word "a" of 2026-10-31, read (b): the rename half, because a rule written only on
@@ -544,7 +558,7 @@ public class NoteService {
                 // moved between that read and this statement. It is not "no rows affected" dressed up as a 404.
                 throw RevisionGuard.wroteNothing("note", "rename");
             }
-        } catch (MissingRevisionException | StaleRevisionException | DuplicateNoteTitleException e) {
+        } catch (MissingRevisionException | StaleRevisionException | DuplicateNoteTitleException | ForeignRowException e) {
             // The refusals of this piece are answers, not errors, and the catch underneath would dress them as
             // "could not be updated". That is section 2 item 7's swallow, and this commit does not extend it - which is
             // why the title refusal joins the two counter refusals here instead of being caught below and turned into a
@@ -614,6 +628,10 @@ public class NoteService {
                 return false;
             }
 
+            // A delete is a WRITE on this row - it raises the counter - so it is judged against the row's owner before
+            // anything else about it is judged (section 3.7 Q1 and Q2, and `OwnershipGuard` for the order).
+            OwnershipGuard.requiredNote(existingNote.get(), callerLogin, "delete");
+
             // Staleness first, before the mark is decided: a window looking at an old view of this row is refused, and
             // nothing in the database changes. What a matching counter means is the rest of this method, unchanged.
             RevisionGuard.matches(expected, existingNote.get().getRevision(), "note", "delete");
@@ -625,7 +643,7 @@ public class NoteService {
             }
             LOGGER.debug("Note with ID {} marked inactive, its counter moved {} -> {}.", noteId, expected, expected + 1);
             return true;
-        } catch (MissingRevisionException | StaleRevisionException e) {
+        } catch (MissingRevisionException | StaleRevisionException | ForeignRowException e) {
             // Refusals of this piece, re-raised as themselves rather than dressed as a storage failure below.
             throw e;
         } catch (StorageFailureException e) {
@@ -693,6 +711,12 @@ public class NoteService {
                 return null;
             }
 
+            // An un-marking restore is a write on the row, so it is judged against the row's owner before the counter is
+            // judged and before the already-active answer is given (section 3.7 Q2: reading, changing or deleting a row
+            // that exists and is not yours is 403 - and the trash list a Restore button sits on is filtered by owner too,
+            // since commit 3).
+            OwnershipGuard.requiredNote(existingNote.get(), callerLogin, "restore");
+
             Note toRestore = existingNote.get();
 
             // The staleness judgement comes before the already-active answer, on purpose. A row that is active AND has
@@ -751,7 +775,7 @@ public class NoteService {
             Note restored = readBackAfterGuardedWrite(noteId, "restore");
             return RestoreOutcome.restored(restored);
         } catch (MissingRevisionException | StaleRevisionException | ParentFolderMissingException
-                | TreeHasNoRootException | StorageFailureException e) {
+                | TreeHasNoRootException | StorageFailureException | ForeignRowException e) {
             // Refusals about the state of the data are the answer, not an error, and they must not fall into the catch
             // underneath and be re-described as a storage failure. Same rule as deleteNodeById's root refusal.
             throw e;
@@ -798,6 +822,13 @@ public class NoteService {
             LOGGER.warn("Note with ID {} not found. Cannot move it.", noteUUID);
             return null;
         }
+
+        // Ownership first, above even the marked-row refusal below: a caller who does not own this note is refused 403
+        // and is not told that the row is marked, or whether its counter matches. The FOLDER the note would land in is
+        // deliberately NOT guarded - Q1(a) says a folder is visible to every role holder, and section 3.7 spells the
+        // consequence out: `notenodeallowed` may move its own note into a folder it does not own, and `notenodedemo`
+        // never sees it there.
+        OwnershipGuard.requiredNote(existingNote.get(), callerLogin, "move");
 
         // YOUR WORD OF 2026-10-31, the second half of the same ruling: "A deleted note should not be movable, you should
         // restore it first just like for the node." The folder move has refused its own marked row since your answer 5 of
