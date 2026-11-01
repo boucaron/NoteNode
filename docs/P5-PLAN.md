@@ -50,8 +50,12 @@ EARLIER DIFF NUMBERS ARE KEPT AS WHAT THEY MEASURED AGAINST THE HEAD OF THEIR OW
 before the twenty-ninth, **+341 / −74** at the 19:52 stop that left it half written, **+432 / −89** at that re-typing's END
 on 2026-10-31 20:02, **+617 / −118** at the END of the thirtieth on 2026-11-01 11:24, **+677 / −120** at the ~11:45 stop that
 replaced two false sentences of the newest close block, re-typed section 5's cost entry and moved the two
-OFFERED-AND-UNBUILT lines (all of it inside `b2a2609` now). THIS thirty-first re-typing's own number is written at the end
-of the last edit made to this file, from `git diff --stat -- docs/P5-PLAN.md` run after it against `b2a2609`.)
+OFFERED-AND-UNBUILT lines (all of it inside `b2a2609` now). THIS thirty-first re-typing's own number, written where this
+heading said it would be written and re-pointed here by the commit that writes it so a reader meets it twice: **docs/P5-PLAN.md
++94 / −22 against `b2a2609`**, which is exactly what the FIFTH commit `0e85aec` carries for this file (`git show --numstat
+0e85aec` answers 94 additions / 22 deletions for this path and 228 / 0 for the new note; that commit answers 2 files,
++322 / −22). The line that took that measurement is added AFTER it and belongs to the SIXTH
+commit, whose own diff is named in its own message and not here: a file cannot report a diff that contains the report.)
 **ITEM 26 IS CLOSED (`Close item 26`, 2026-10-31 17:46) AND TAGGED (`v0.3.3-item26-renameclearing`, annotated, on
 `8f49e8f`). THE ONE FINDING THAT CLOSE DID NOT BUY BACK - the absence of a title rule - IS ANSWERED, BUILT, DEPLOYED
 AND PROVED LIVE ON ALL FIVE PATHS THAT CAN WRITE A TITLE: create, save, rename, move and version restore.**
@@ -5961,7 +5965,21 @@ could only be read out of the database. CLOSED on your word of 2026-10-25 - the 
   `v0.3.3-item26-renameclearing` not moved, 0 remotes so nothing pushed, `p5/data-api-correctness` 193 ahead of `master`
   and 0 behind.** `git status --porcelain` on that tree answers **ONE path**, the foreign `frontend/notenode-app/pi_count.py`
   left untracked by every one of the four commits. **And the rule the tag obeys is unchanged: a tag is asked for and never
-  made in advance, and no tag already made is ever moved - which is why the FIFTH commit this stop makes at your word
-  `yes all three` carries NO tag of its own: it is a docs commit travelling under a tag that is already standing.**
+  made in advance, and no tag already made is ever moved - which is why the FIFTH commit, made at your word `yes all three`
+  and standing as **`0e85aec`** (docs-only: `docs/P5-PLAN.md` +94 / −22 and `docs/P5-ITEM26-STOP-20261101-1240.md` 228 new
+  lines, 2 files, +322 / −22), and the SIXTH that writes this file's own promised number into this file, carry NO tag of
+  their own: they are docs commits travelling under a tag that is already standing.**
 * A closed piece leaves its leftover questions in section 2 of this file and nothing else: no story, no snapshot
   reading, no measurement list. The history is the record.
+* **THE NUMBER THIS FILE'S OWN HEADING PROMISED**, written at the end of the last edit made to this file as that heading
+  promised, and re-pointed up into the heading by the same commit so the promise and the number sit in one reading: for the
+  THIRTY-FIRST re-typing it is **docs/P5-PLAN.md +94 / −22 against `b2a2609`** - what `git diff --numstat --
+  docs/P5-PLAN.md` answered for this file once the re-typing's last line was in the tree, and what the fifth commit
+  **`0e85aec`** carries verbatim (`git show --numstat 0e85aec` answers 94 / 22 for this path, 228 / 0 for
+  `docs/P5-ITEM26-STOP-20261101-1240.md`, and `git show --shortstat 0e85aec` answers 2 files changed, 322 insertions(+),
+  22 deletions(-)). **THE LIMITATION IS NAMED, NOT HIDDEN: the sentence you are reading, and the heading's re-point above
+  it, are additions made AFTER that measurement was taken**, so they belong to the sixth commit and are not counted in the
+  number above - a file cannot measure a diff that contains its own report, and this file says so rather than quietly
+  writing a bigger number that would be false the moment it was written. The sixth commit's own diff for this file is
+  named in its own message, untagged like the fifth, and if a later stop wants the thirty-first re-typing's FULL total
+  including these two sentences it measures it against `0e85aec` and says so.
