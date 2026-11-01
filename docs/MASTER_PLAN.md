@@ -682,6 +682,36 @@ the problems named and not fixed, sec 2 the open questions, and the sign-off blo
   stands on `3f0ce20`, inside this merge's second parent. A tag is asked for and never made in advance, and no tag
   already made is ever moved: 16 tags stand, `git tag --no-merged master` answers empty, 0 remotes so nothing is pushed.
 
+**ADDED FORWARD 2026-11-01 ~18:5x, the four bullets above left exactly as they were written.** Three of the four things
+the third bullet names as NOT taken have now been taken, and the phase this section hands over is open.
+
+* **THE GATE WAS RE-RUN ON THE MERGED TREE** on the owner's word `Ok rerun the gate` (`docs/P5-PLAN.md` tail, commit
+  `a00e82f`): five frontend exits all 0 with 48 files / 908 tests / 0 failed, the build hash unmoved, 7 assets 7 of 7
+  OK; `./mvnw -o test` 409 / 0 / 0 / 0 skipped / exit 0; and the **`./mvnw -o -DskipTests verify` this plan's build gate
+  asks for -- exit 0 / BUILD SUCCESS**, with the OWASP scan parked at `<phase>none</phase>` in `backend/pom.xml` so no
+  NVD is contacted and no key is needed. A fresh capture pair was saved as the **`p5.39merged`** pair and each half
+  differs from `p5.38badidshape` on the header line alone, across 14 authenticated and 13 anonymous probes. What is
+  still not taken is what only the owner can take: the browser half.
+* **THE PHASE THIS SECTION HANDS OVER IS OPEN**, and its plan is written before any of its code, the way
+  `docs/P5-PLAN.md` was written at `e6a99c7`: **`docs/P5.1-PLAN.md`** -- the `P5.1` ownership work and the login and
+  account work it waits on, eight rows in order and ten ASKS each with its cost measured. Measured at that stop, on the
+  merged tree: **no `owner_id` column on `note` or `notenode`**; `to_regclass('public.users')` **ABSENT** in the
+  application's database (the table `setup/sql/keycloakSchema.SQL` writes has never been applied here) with **no grant
+  for the `notenode` role on it**; `SELECT DISTINCT last_changed_by` over both tables answering **one value,
+  `notenodedemo`**; `GET /admin/realms/notenode/users` with the application's own service-account token answering
+  **401**, which is why the "auto-provisioning on first login" this section's own `P5.1` row names cannot be built with
+  the credentials the application has; 18 notes, 7 folders, 119 + 33 history rows, 7 attachment links, 2 restore rows,
+  all of them belonging to nobody.
+* **ONE FIGURE IN THE SECOND BULLET ABOVE AND IN `docs/P5-PLAN.md` SECTION 6 ROW 10 IS SUPERSEDED BY MEASUREMENT, AND
+  BOTH PLACES ARE LEFT AS THEY WERE WRITTEN.** Both say "36 queries across six repositories (15 + 14 + 2 + 2 + 2 + 1)".
+  Counted over `backend/src/main/java/com/notenode/backend/repository/` on 2026-11-01: **seven repository files, 29
+  query methods -- 25 native `@Query` and 4 derived by method name -- plus 56 repository call sites across the 16
+  service files**. `NoteRepository` 12 (11 + 1), `NoteNodeRepository` 11 (9 + 2), `NoteHistoryRepository` 1,
+  `NoteNodeHistoryRepository` 1, `NoteRestoreRepository` 1, `NoteAttachmentRepository` 2, `NoteAttachmentLinkRepository`
+  1. The 9 controllers and the 16 service files were right. The repository count and the query count were not, and which
+  number the ownership filters must satisfy is **ASK 6 of `docs/P5.1-PLAN.md`**, to be answered before the work and not
+  after it.
+
 ---
 
 ## 10. P6 — Delivery & quality (6–10 days)
