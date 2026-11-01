@@ -73,8 +73,16 @@ public class NoteController {
         try {
             UUID parentNoteNodeUUID = UUID.fromString(parentNoteNodeId); // Convert String to UUID
             return noteService.getAllNotesFromParent(parentNoteNodeUUID, ordered);
-        } catch (IllegalArgumentException e) {
-            throw new IllegalArgumentException("Invalid UUID format: " + parentNoteNodeId);
+        } catch (IllegalArgumentException notAnIdentifier) {
+            // THE FOLD OF CANDIDATE 4 (docs/P5-PLAN.md section 5, closed on the owner's word of 2026-11-01). This read
+            // re-threw an ordinary IllegalArgumentException, which nothing maps, and was measured live on 2026-11-01 15:59
+            // local answering 500 with the framework's own body - the same half of candidate 4 the note-history twin was
+            // named for, found here by re-probing the address rather than by trusting the entry's own list. It now answers
+            // the way every other read of this server answers a bad identifier: 400, the sentence this server already
+            // writes, in the one error shape. **A status change, said rather than buried: 500 before, 400 now.**
+            LOGGER.error("Invalid UUID format: {}", parentNoteNodeId, notAnIdentifier);
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid UUID format: " + parentNoteNodeId,
+                    notAnIdentifier);
         }
     }
 

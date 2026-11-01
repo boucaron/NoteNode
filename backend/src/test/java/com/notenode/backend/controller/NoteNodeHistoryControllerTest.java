@@ -169,14 +169,17 @@ class NoteNodeHistoryControllerTest {
 
     /**
      * AN IDENTIFIER THAT IS NOT ONE: 400, in this application's one error shape, carrying the sentence this server
-     * already writes for that case. THE DELIBERATE DIFFERENCE FROM THE TWIN, PINNED HERE SO IT IS NOT AN ACCIDENT:
-     * {@code NoteHistoryController} catches the same failure and re-throws an ordinary illegal-argument exception, and
-     * measured on the running stack on 2026-10-25 that is answered 500 in the shape the phase replaced (119 bytes,
-     * {@code {"timestamp":...,"status":500,"error":"Internal Server Error","path":"/notesHistory/not-a-uuid"}}). This
-     * address follows the phase ruling instead - one error body for every failure, with {@code detail}, {@code status},
-     * {@code instance} and {@code title} - and its two neighbours on bad identifiers, NoteController and
-     * NoteNodeController, already answer it this way. The twin's 500 is named in the plan, not carried forward and not
-     * quietly fixed in this piece's commit.
+     * already writes for that case. THE DELIBERATE DIFFERENCE FROM THE TWIN, PINNED HERE SO IT IS NOT AN ACCIDENT - and
+     * CLOSED FORWARD on the owner's word of 2026-11-01, not quietly: {@code NoteHistoryController} used to catch the same
+     * failure and re-throw an ordinary illegal-argument exception, and measured on the running stack on 2026-10-25 - and
+     * again on 2026-11-01 at 16:01:10 local, 119 bytes, {@code {"timestamp":...,"status":500,"error":"Internal Server
+     * Error","path":"/notesHistory/not-a-uuid"}} - that was answered 500 in the shape the phase replaced. This address
+     * followed the phase ruling instead - one error body for every failure, with {@code detail}, {@code status},
+     * {@code instance} and {@code title} - and its neighbours on bad identifiers, NoteController and NoteNodeController,
+     * already answered it this way. **THE TWIN NOW ANSWERS IT THE SAME WAY (candidate 4 of docs/P5-PLAN.md section 5,
+     * CLOSED on your word of 2026-11-01): the difference pinned below is therefore no longer a difference between the two
+     * addresses, and what it pins is this address's own refusal.** Pinned in
+     * {@code controller/BadIdentifierAnswersTheOneErrorShapeTest} for both halves.
      */
     @Test
     void aPathThatIsNotAnIdentifierIsRefusedWithFourHundredInTheSharedErrorShape() throws Exception {

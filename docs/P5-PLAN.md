@@ -85,6 +85,51 @@ heading said it would be written and re-pointed here by the commit that writes i
 0e85aec` answers 94 additions / 22 deletions for this path and 228 / 0 for the new note; that commit answers 2 files,
 +322 / −22). The line that took that measurement is added AFTER it and belongs to the SIXTH
 commit, whose own diff is named in its own message and not here: a file cannot report a diff that contains the report.)
+**THE THIRTY-THIRD RE-TYPING — 2026-11-01 ~16:2x — THIS BLOCK IS THE RESUME POINT NOW**, and every number in it was read
+at this stop or re-read at this stop; none is inherited. **THE HEADING AND THE BLOCKS ABOVE IT ARE KEPT EXACTLY AS THEY
+WROTE THEMSELVES** — their `2f614dc`, their seven commits, their 196 ahead, their "three commits have travelled" clause.
+Re-typing the heading block is a stop's own work, and this stop advances the count instead of editing the record it
+supersedes.
+
+* **HEAD before this stop's commit is `59e2da5`**, the SIXTEENTH commit of 2026-11-01: `056e6fe` `73872da` `9526a71`
+  `b2a2609` (the tag stands here) `0e85aec` `1eb9401` `2f614dc` `2a7f1f0` `be3edc4` `431c303` `339b81d` `c8e1e61`
+  `d71c661` `8d81919` `23e1276` `59e2da5`. **205 ahead of `master`, 0 behind, 15 tags,
+  `v0.3.4-item26-createdate-equals` unmoved on `b2a2609`, 0 remotes, nothing pushed.** `git status --porcelain` on that
+  tree answers **ONE path** — the foreign `frontend/notenode-app/pi_count.py`, left out of all sixteen.
+* **THE FOUR DECISIONS THIS THREAD GAVE, and the ask each one answered.** (1) **Ask 1, the phase gate, answered `(a)`**:
+  row 10 `P5.1` and the login/account work it waits on **leave P5 and go to the next phase**, and P5 is signed off with
+  rows 1–9 and item 26 closed — written in section 6's row 10 and forward in section 7. (2) **Ask 2, the identity piece,
+  answered `close it`**: `GET /auth/user` and the About line are CLOSED with the built shape standing, including the empty
+  first/last name printing as a blank pair with the login in parentheses. (3) **Ask 3, section 5, answered `go`, and its
+  half-ask 3b answered `(a)`** — two candidates closed by a comment fix, one closed by a real fold at two addresses, the
+  date-formatter candidate and the hover-date candidate closed as RULED AND LEFT, section 3's date rule untouched. (4)
+  **Ask 4, the Keycloak realm export, answered `(a)`**: it stays named-and-skipped and becomes `MASTER_PLAN` **P6.3**'s
+  file, written in section 2 item 19 forward. (5) **Ask 5, this commit, answered `(a)`**: ONE commit carrying the piece,
+  its pins, its pair and this re-typing together.
+* **WHAT THIS STOP BUILT.** Candidate 4 of section 5, folded at TWO addresses — the one the entry named,
+  `GET /notesHistory/{id}`, and one the entry never named, `GET /notes/parent/{id}` — from the framework's own 500 body to
+  this application's one error shape at 400 with the sentence the server already writes. Pinned by the new
+  `test/…/controller/BadIdentifierAnswersTheOneErrorShapeTest` (3 tests: each refusal, and one pinning that both wear the
+  same four fields and none of the five the old body carried). Two comment fixes, `src/api/endpoints/nodeService.ts:17`
+  and two sentences of `src/features/ui/useMenu.ts`. Full readings, the pair diff and the live probes are in this file's
+  new section-5 block, and in `C:/msys64/tmp/p5_r343_badid_before.txt`, `p5_r350_badid_after.txt`,
+  `p5_r353_probe_out.json`, `p5_r354_backend_suite_after.txt`, `p5_r355_*.txt`, `p5_r357_dist_list.txt`.
+* **THE RESTART, on your word `(a)` of this thread.** pid 9556 (booted 15:37:18) stopped by pid;
+  `./mvnw -o -DskipTests test-compile` exit 0, no `clean`; **new backend pid 27336 `java.exe`, created 16:17:17,
+  `Started CoreApplication in 3.273 seconds`**, no `HHH000035`, no schema-validation error. **The session cookie died as
+  this phase always says it does, and you signed in again** — read back at 16:2x as `GET /api/check-auth` 200
+  `{"ok":"User is authenticated"}`. Stack after: postgres 7480 · minio 6648 · keycloak 22696 · backend 27336 · vite 29832
+  · geckodriver 7908 · 8080 (pid 31012) untouched.
+* **THE DATABASE AT THIS STOP, read-only, nothing written by this stop**: 18 notes · 7 folders · 119 `note_history` ·
+  33 `notenode_history` · 1 `create_date` NULL (`p5row8scratch`, `b84e27e5-…`, live at revision 8) · 0 `active` NULL ·
+  7 attachment links · 2 restore rows · 0 NULL dates in either history table.
+* **NO NEW STOP NOTE WAS WRITTEN AT THIS STOP**, and that is said rather than left to be noticed: your ask 5 approved a
+  writing list of eight items and a new note was not one of them, so this block and section 5's new block carry the
+  readings, and the earlier stop notes stay as they were committed.
+* **WHAT A NEW SESSION READS FIRST**: this block, then `docs/P5-ITEM26-STOP-20261101-1550.md` (its "WHAT REMAINS" is the
+  list this thread is working through, five of its nine items answered), then section 7 for what still stands between P5
+  and its signature.
+
 **ITEM 26 IS CLOSED (`Close item 26`, 2026-10-31 17:46) AND TAGGED (`v0.3.3-item26-renameclearing`, annotated, on
 `8f49e8f`). THE ONE FINDING THAT CLOSE DID NOT BUY BACK - the absence of a title rule - IS ANSWERED, BUILT, DEPLOYED
 AND PROVED LIVE ON ALL FIVE PATHS THAT CAN WRITE A TITLE: create, save, rename, move and version restore.**
@@ -823,6 +868,15 @@ is stale in these points and only these, and the block above is what supersedes 
    walks it a page of 200 at a time), and whether a `Move` entry goes in the folder menu.
 2. **Row 10 - `P5.1`, an owner on every note and folder.** Open on purpose: it waits on the login work of the next phase,
    and section 7 says the phase cannot be signed off while that dependency is unmet.
+   **CLOSED FORWARD 2026-11-01 on your word `(a)` of this thread's ask 1: row 10 LEAVES P5** — the ownership row and the
+   login/account work it waits on go to the next phase as its first work, and P5 is signed off with rows 1-9 and item 26
+   closed. Section 7 carries the ruling; the handover is written into section 6's row 10 with the acceptance test it owes.
+1. **Item 26 - the folder move.** **ALSO FALSE as it stands in this block, corrected forward 2026-11-01:** item 26 was
+   OPENED on 2026-10-30, BUILT, RULED, LIVE-PROVEN, browser-read, CLOSED on your word of 2026-10-31 17:46 and TAGGED
+   (`v0.3.3-item26-renameclearing`, annotated, on `8f49e8f`). It is not "the only unbuilt backend work in this phase", and
+   the four rulings this item asks for were answered on 2026-10-30 (answers 1, 2, 3-b, 4, 5, 6, 7) with two more given on
+   2026-10-31. The same correction already travels at the head of this page's superseded 2026-10-31 block; it is repeated
+   here because this stale sentence is the one a reader of the REMAINS list meets first.
 3. **The identity piece - `GET /auth/user` and the About line**: built, deployed, proven live, its browser half read.
    It owes your closing word and nothing else. It is the ONLY closing word left owed among this phase's own pieces.
 4. **Rulings with no code behind them:** the creation date (item 28's open half - (a) stamp it in the create path on the
@@ -3487,6 +3541,12 @@ answer or a skip in your words - and 20 keeps its number only because your readi
 been taken and the piece is not closed. Anything new that
 needs a word from you gets a number in this section.
 
+**AND THE SENTENCE JUST ABOVE ABOUT ITEM 20 IS FALSE, corrected forward 2026-11-01 rather than deleted.** Item 20 does NOT
+keep its number because "your reading of the folder-history dialog has not been taken and the piece is not closed": that
+ended on **2026-10-29 on your word "tested ok"**, which CLOSED section 6's row 1 whole and left the browser reading
+**waived, not taken** — the same day the accent-folding half of row 2 was skipped on your word. What item 20's number still
+holds is what its own entry says, and nothing else.
+
 **Uploads**
 
 3. The size rule is settled and built: a file whose declared size is over this app's limit is refused before this
@@ -3660,6 +3720,17 @@ needs a word from you gets a number in this section.
     ANSWERED, the realm export file under `setup/` is SKIPPED for now on your word and stays named below as named and
     not answered. Nothing in item 19 waits on a word from you. Closing this item, and removing it from this section
     the way the section's own rule describes, is yours to say and not mine to do.
+
+    **THE REALM EXPORT, WRITTEN FORWARD 2026-11-01 on your word `(a)` of this thread's ask 4: it stays SKIPPED in P5 and
+    becomes `docs/MASTER_PLAN.md` P6.3's file** - the containers row, which is the only place in this project that would
+    READ a realm file (its own words: `keycloak` with `realm-notenode.json` **exported into the repo**). The requirement is
+    written BEFORE anyone runs an export, so it is a ruling and not a discovery: a realm export carries the
+    `notenode_backend` **client secret** and the realm's **user rows**, `docs/SECRETS.md` §1 keeps that secret in the
+    ignored `application-dev.yaml` or an env var only, §2 item 2 records that a previously burned secret **is still in git
+    history**, and the file's own `git grep` scan for `client-secret|secret-key|access-key|password` is exactly what a raw
+    realm JSON trips. So: users excluded, secret replaced by a placeholder or rotated, the new path added to that scan,
+    and the export produced by your hand or at your word. Nothing was exported at this stop, nothing was written under
+    `setup/`, and no credential left Keycloak (pid 22696, port 8081).
 
     * ANSWERED on 2026-10-25, your word "(a)": the guard no longer bounces the permission refusal. A refused caller
       stays inside the SPA and the dialog with its two buttons is the answer; every other failure - anonymous, expired
@@ -5421,6 +5492,81 @@ proved on the real running stack.
 
 ## 5. Problems written down but not fixed
 
+**CLOSED AND RULED AT THIS STOP — 2026-11-01 ~16:2x. This is ask 3 of `docs/P5-ITEM26-STOP-20261101-1550.md`'s "WHAT
+REMAINS" (answered `go`), with its own half-ask answered `(a)`. NOTHING below this block is rewritten: what follows says
+which entries this stop CLOSED, which it RULED AND LEFT, and corrects one file:line pair that is no longer true on the
+tree.**
+
+* **CLOSED — the comment that names the wrong class.** `src/api/endpoints/nodeService.ts` — and the entry's `:6` has
+  moved, it is `:17` today — now names `NoteNodeController#getActiveNoteNodes` (`NoteNodeController.java:86`, answering
+  `/notenodes/active` through `NoteNodeService#getAllActiveNodesSortedByCreateDate`). The name it carried,
+  `NoteController#getAllActiveNodes`, is a method that does not exist on `NoteController` at all.
+* **CLOSED — the shipped comment that read one line of headroom too few.** `src/features/ui/useMenu.ts` said its caller
+  `src/features/browse/useBrowseComposition.ts` "sits at this project's whole file-size budget with ONE line of headroom
+  (249)". Re-measured at this stop: **279 lines, 29 over the 250-line aim, inside the 500-line redesign line of your
+  ruling of 2026-10-30**, the number pinned as 279 in `useBrowseComposition.test.ts` and `useBrowseDialogViews.test.ts`.
+  Both comments now carry the 279 and name the 249 as the 2026-10-26 reading it was.
+* **CLOSED — the bad identifier answered in the shape this phase replaced — AT TWO ADDRESSES, AND THE SECOND ONE THIS
+  SECTION NEVER NAMED.** Measured live on the then-running backend (pid 9556, no restart, no write, credentials read and
+  never printed, `C:/msys64/tmp/p5_r343_badid_before.txt`, 16:01:10 local): `GET /notesHistory/not-a-uuid` **500, 119
+  bytes** `{"timestamp":…,"status":500,"error":"Internal Server Error","path":…}`, **and the same 500 / 119 bytes at
+  `GET /notes/parent/not-a-uuid`** — the address the browser asks for every folder it opens — while its neighbour
+  `/notenodesHistory/not-a-uuid` answered **400, 121 bytes** in the shared shape. `logs/backend.log` lines 542 and 655
+  name the layer that refused: `dispatcherServlet … Request processing failed: java.lang.IllegalArgumentException: Invalid
+  UUID format: not-a-uuid`. Both bare re-throws are folded now to the refusal every other address of this server already
+  makes: **400, `"Invalid UUID format: "` plus what the caller typed, in `detail`, cause carried to the log**. **A status
+  change, said rather than buried: 500 before, 400 now.** Proven live on the restarted backend (pid 27336):
+  `C:/msys64/tmp/p5_r350_badid_after.txt` — both **400 / 117 bytes**, the neighbour unmoved at 400 / 121, the two good
+  identifier reads still 200 (1495 and 5168 bytes) — **and in the owner's own logged-in tab through the path the browser
+  uses** (`http://localhost:5173/browse`, session cookie, `C:/msys64/tmp/p5_r353_probe_out.json`): `/api/notesHistory/…`
+  and `/api/notes/parent/…` both **400 / 117 bytes**, `/api/check-auth` 200. Pinned by
+  `test/…/controller/BadIdentifierAnswersTheOneErrorShapeTest`, 3 tests, and forward-corrected in
+  `NoteNodeHistoryControllerTest`'s "THE DELIBERATE DIFFERENCE FROM THE TWIN" comment, which no longer describes a
+  difference.
+* **CLOSED AS RULED AND LEFT — the two date formatters (ask 3b, your word `(a)`).** `src/utils/dateUtils.ts` answers an
+  empty string for an empty value and throws on an unparseable one; `src/features/history/formatHistoryDate.ts` has no
+  guard at all — null answers `1970-01-01 00:00:00`, an empty string answers `NaN-NaN-NaN NaN:NaN:NaN` — and
+  `useHistory.test.ts:1879` pins the 1970 as deliberate. **Section 3's rule stands untouched**, quoted as it is written
+  there: "The date text in the History dialog is fixed as it now stands … and `1970-01-01 00:00:00` for an empty value.
+  Changing it, or making it agree with the note tables on an empty value, needs a fresh ruling from you." Why nothing
+  reaches it: **0 of 119 `note_history` rows and 0 of 33 `notenode_history` rows hold a NULL date**, and the two readers
+  of *note* rows guard already (`components/PropertiesDialog.vue:147`, `features/changeAttribution/changeLabels.ts:49`).
+  Latent, not live. No code changed, no pin moved, no restart needed.
+* **CLOSED AS RULED AND LEFT — the raw stored value as the mouse-over title, WITH ITS LOCATION CORRECTED.** The entry
+  names `DesktopLayout.vue:60` and `MobileLayout.vue:57`; measured at this stop **those two files hold no date at all**,
+  and the raw hover lives at **`src/components/NotesPanel.vue:64`** (`<span :title="props.row.createDate">`, the cell
+  beside it printing the guarded short date). Left on purpose: a title that shows exactly what the database holds is not
+  a lie, it is only unreadable. **The slip is named:** this work aimed two edits at `src/layouts/DesktopLayout.vue` and
+  `src/layouts/MobileLayout.vue`, a directory that does not exist in this tree, because it trusted the entry's stale pair
+  of file:line pairs instead of measuring it — `git status --porcelain` and `git diff --numstat` prove nothing changed
+  there, and no false reading was written into any shipped file.
+* **CLOSED AS RULED AND LEFT, WITH A NAME ON EACH.** `features/editor/useMarkdownEditor.ts` at **314 lines, 64 over the
+  aim and 186 inside the allowance** — left, inside your own ruling. `MinioService.fileExists` with no callers — left,
+  named for the next phase, because removing an uncalled method is a cleanup and your rule keeps a cleanup out of a commit
+  that carries a feature. And **fifteen browser-behaviour entries handed forward OPEN as one subject** — what the tree and
+  the trash show for a marked (deleted) row: the marked folder answering an empty note list while its note is painted, the
+  marked folder absent from the sidebar until its own parent is opened, a selection surviving its own row being hidden, a
+  struck row clearing a picked move target, the two `alert()` sentences, the stale counter left on screen after a refusal,
+  read-only stopping at the editor, a note still readable through its hidden parent, the trash calling an alive folder
+  "gone", the history `active` flag nothing reads, the download losing a non-ASCII name, the folder no history row will let
+  go of, and the two measured wire costs already ruled left. Ruled one at a time they are fifteen patches; ruled once they
+  are one design decision, and that decision belongs where ownership and the login work are standing.
+* **THE HARNESS READINGS OF THIS STOP, taken off the committed tree and re-taken after the restart.** Backend
+  `./mvnw -o test`: **409 / 0 failures / 0 errors / 0 skipped / exit 0 / BUILD SUCCESS** — 406 → 409, the three new pins,
+  no other test row moved. Frontend, five separate exits: **typecheck 0 · lint 0 · build 0 · format:check 0 · test 0**,
+  **48 files / 908 tests / 0 failed**, build hash **`e27e9831d28d680b0c39b522b80ed8ff72832db4792411af0a5cdf07df10a01d`
+  UNCHANGED** with 7 assets `sha256sum -c` **7 of 7 OK** — unchanged because both frontend fixes are comments.
+* **THE PAIR `p5.38badidshape` against `p5.37equals`.** Authenticated half: the header line **plus five blocks, every one
+  DATA, no status change and no key-set change on any of them** — `/notenodes/active` 1684 → 1824, `/notenodes/inactive`
+  542 → 577, `/notes/inactive` 581 → 1239, `/notes/parent/{root}` 1390 → 1495, `/notesHistory/{note}` 4811 → 5168 — the
+  data drift of the afternoon's probe writes and the 13:05 stamping, not of this change. Anonymous half: **the header line
+  alone**, eleven 401s identical. Both diffs exit 1, as the rule expects. **AND THE MEASUREMENT THAT KILLED A CLAIM MADE AT
+  THE ~15:40 STOP, written as the contradiction it is**: that stop said the anonymous half of the pair would move and the
+  saved snapshot list would need re-pointing. It does not — `scripts/shapes.sh` probes `00000000-0000-0000-0000-000000000000`,
+  a well-formed identifier, so **the saved pair does not probe a malformed identifier at all and this fold cannot appear
+  in it.** Whether the two malformed-identifier probes should join that saved list is an open ask for you, not a finding
+  this stop was allowed to make.
+
 * **A row this application creates has no creation date. CLOSED 2026-11-01 on your word `(b)`; the entry stays because
   it records what the measurement found and what the fix did NOT buy back.** Measured 2026-10-30 at the row 8 close. **The
   other half of this entry - "the who-column of `note` is stamped by one write path only" - WAS CLOSED by the commit this
@@ -6239,7 +6385,7 @@ replaced the login bounce are committed and served by the running backend; the r
 a role rule turns out wrong (a grant or removal in the Keycloak admin console) and the two probe scripts needing nothing
 built for their protection are all answered on your word of 2026-10-25. **What the closing does NOT buy back: the Keycloak
 realm export file under `setup/` stays SKIPPED as you ruled it, named and not owed by this row** |
-| 10 | **Every user's own data** (`P5.1`) | an owner on every note and folder, and every request filtered by owner | the biggest change in this repo; it waits for the login work planned in the next phase, so it goes last |
+| 10 | **Every user's own data** (`P5.1`) | an owner on every note and folder, and every request filtered by owner | the biggest change in this repo; it waits for the login work planned in the next phase, so it goes last. **HANDOVER RULED ON YOUR WORD `(a)` OF 2026-11-01 (ask 1 of `docs/P5-ITEM26-STOP-20261101-1550.md`'s "WHAT REMAINS"): THIS ROW LEAVES P5 and travels to the next phase as its first work, together with the login and account work it waits on. Nothing about the row is dropped in the hand, so what it owes travels with it: an owner column on `note` and on `notenode`, the owner read from the caller's own credentials (the reading already exists and already runs on every write - `service/CallerLogin.java`: `preferred_username`, falling back to the token's `sub`, a nameless write refused at 401), **every repository query filtered by owner** - 36 queries across six repositories measured at this stop (15 in `NoteRepository`, 14 in `NoteNodeRepository`, 2 + 2 + 2 + 1 in the four history / restore / link repositories), 9 controllers, 16 service files - the `users` table moved out of `setup/sql/keycloakSchema.SQL` into the app schema with provisioning on first login, and the acceptance test it still owes: **user A cannot read, change or delete user B's note, proven 403 / 404 in an integration test**, which is unprovable today for a measured reason - the realm holds only `notenodedemo` (holds the role), `notenodeinvalid` (holds none) and the service account the shape scripts use, accounts are made by hand in the Keycloak admin console (your job, ruled 2026-10-25), no self-registration path was ever measurable (`http://localhost:8081/realms/notenode/login` answers 404 on this build), and there is no users table in the app schema. Why the handover rather than the build: `MASTER_PLAN` §11 already schedules this change as the Flyway migration **`V2__ownership.sql`** and Flyway is **P6.1**, so the plan's own ordering puts ownership behind the migration tool that would carry it - and every schema change of this phase has instead been applied by your hand (`p5_13` … `p5_22`, ten files, `p5_21` with no undo written). What a build here would have cost, measured not guessed, is named in that ask: the 36 filters, a new column added to the live tables by your hand (the `notenode` role holds no CREATE in `public`), a restart and a login, both snapshot halves re-taken because every note and folder body would gain a field, and the existing 18 notes / 7 folders / 119 + 33 history rows / 7 attachment links, which belong to nobody today, needing a ruling about who gets them.** |
 
 **Ruling of 2026-10-25 on the first piece: the history chain covers both tables, and folder history also gets a read
 side and a view.** It closes as two pieces, in this order.
@@ -6277,6 +6423,17 @@ could only be read out of the database. CLOSED on your word of 2026-10-25 - the 
   role rule turns out wrong, and the shape and smoke scripts needing nothing built for their protection - and the realm
   export file under `setup/` stays skipped for now, named. The purge question is answered: only soft delete, nothing
   physically removed for now, and building a removal path would need a fresh ruling from you.
+* **THE GATE ON THIS RULE, RULED FORWARD 2026-11-01 on your word `(a)` - ask 1 of `docs/P5-ITEM26-STOP-20261101-1550.md`'s
+  "WHAT REMAINS".** The sentence above is NOT met by building the ownership work inside P5. **It is met by handing that
+  work over**: row 10 (`P5.1`) and the login and account work it waits on become the next phase's first work, P5 is signed
+  off with **rows 1-9 CLOSED on your own words and item 26 CLOSED and tagged**, and the dependency travels with the row it
+  belongs to - named, with its acceptance test, in section 6's row 10. Two readings support the handover and are recorded
+  so the next phase does not have to re-measure them: the identity half is already built and already runs on every write
+  (`service/CallerLogin.java`, `note.last_changed_by`, `notenode.last_changed_by`, the 403 gate, `GET /auth/user` CLOSED on
+  your word of this stop), so what was missing was never "who is calling" but **a second real account that can sign in**;
+  and `docs/MASTER_PLAN.md` schedules the ownership change as migration **`V2__ownership.sql`** while Flyway is **P6.1** -
+  this phase has applied every one of its ten schema changes by hand instead. The 2026-10-23 sentence above stands as it
+  was written, superseded rather than wrong, because committed text is never rewritten.
 * A tag at the end is asked for, never created in advance - **and your word of 2026-10-31 made the one this phase owed
   since 2026-10-30: `v0.3.2-item26-move`, annotated, on the commit the 13:50 re-typing travels in. 12 tags before it, 13
   after.** No existing tag moved. There is no remote repository
@@ -6329,3 +6486,23 @@ could only be read out of the database. CLOSED on your word of 2026-10-25 - the 
   one of them being one sentence short. The commit that carries it is a docs commit (`docs/P5-PLAN.md` and
   `docs/P5-ITEM26-STOP-20261101-1311.md`) and it carries **no tag of its own**, for the same reason the fifth and sixth
   did; the seventh commit's own numbers (4 files, +369 / -14) are named in its own message, not here.
+
+* **THE NUMBER OF THE THIRTY-THIRD RE-TYPING**, written at the END of the last edit made to this file as every pass since
+  the twenty-eighth has written it. Measured the same way - `git diff --numstat -- docs/P5-PLAN.md` against `59e2da5`, read
+  once this block and every forward correction was in the tree: **+178 / -1** for this file (the digits were typed after
+  that reading, on a line that already existed, which is how the number and the reading are kept agreeing). **THE LIMITATION IS THE ONE
+  THE THIRTY-SECOND PASS NAMED, AND IT IS KEPT THE SAME WAY: that total INCLUDES the lines that report it** - a file
+  cannot measure a diff that does not contain its own report, so the number is stated with the report inside it rather
+  than pretended to be one bullet cleaner. The other paths the same commit carries read, against the same head:
+  `controller/NoteController.java` +10 / -2, `controller/NoteHistoryController.java` +23 / -5,
+  `test/…/controller/NoteNodeHistoryControllerTest.java` +11 / -8, `src/api/endpoints/nodeService.ts` +7 / -1,
+  `src/features/ui/useMenu.ts` +12 / -8 - plus three new files: `BadIdentifierAnswersTheOneErrorShapeTest.java`,
+  `docs/baseline/auth-shapes-20261101-p5.38badidshape.txt` and
+  `docs/baseline/smoke-20261101-p5.38badidshape-anonymous.txt`. The commit that carries the
+  re-typing is not a docs commit: it carries the two folded controllers, the new 3-test pin file, the two new snapshot
+  files, the two comment fixes and this file together, on your word `(a)` of ask 5, and it carries **no tag of its own** -
+  a tag is asked for and never made in advance, 15 tags stand, none moved, and the tag question for today's code commits
+  is a separate ask. **The number it carries for the two code files and the rest is in its own message, and the five
+  frontend / backend readings this stop took belong to that tree: backend 409 / 0 / 0 / 0 skipped / exit 0, frontend
+  48 files / 908 tests / 0 failed with all five exits 0 and the build hash unmoved - re-taken after the restart, and this
+  file's own words are the only thing that moved after them.**

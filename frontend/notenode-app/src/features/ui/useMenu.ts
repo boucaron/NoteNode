@@ -22,11 +22,13 @@ import { menuGroups } from './menuGroups';
  * **THE ONE ENTRY THAT IS NOT A CALLER THUNK, AND WHY.** `Session` / `Log out` is the exception, named instead of
  * left for a reader to notice in the array: its command calls `useSessionStore()` reached inside THIS composable, and
  * `MenuHandlers` carries no session member. Two measured reasons, not a preference:
- *  - the caller that supplies the other thunks, `src/features/browse/useBrowseComposition.ts`, sits at this project's
- *    whole file-size budget with ONE line of headroom (249 against the 250-line budget, the same reading the ASK 29 note
- *    below gives), and the number is pinned in two places
- *    (`useBrowseComposition.test.ts` and `useBrowseDialogViews.test.ts`, which measure each other). The thunk plus the
- *    store line took it past the cap and both pins failed; the rule for a file over budget is a smaller file, never an
+ *  - the caller that supplies the other thunks, `src/features/browse/useBrowseComposition.ts`, has no room in it. It
+ *    measures **279 lines today, 29 over the 250-line aim** (re-measured 2026-11-01 at the close of candidate 2 of
+ *    `docs/P5-PLAN.md` section 5, which is this comment being corrected rather than left lying: it read "249 against the
+ *    250-line budget / ONE line of headroom", a reading taken on 2026-10-26 that thirty lines of later work went past),
+ *    and the number is pinned in two places
+ *    (`useBrowseComposition.test.ts` and `useBrowseDialogViews.test.ts`, which measure each other). A thunk handed in from
+ *    here would take it further past the cap; the rule for a file over budget is a smaller file, never an
  *    exception, and this entry is not worth splitting that file for.
  *  - a feature composable reaching the store its action belongs to is already the shape of this tree:
  *    `src/features/browse/useBrowseModel.ts` calls `useUserStore()`, `src/features/editor/useMarkdownEditor.ts` calls
@@ -130,9 +132,11 @@ export function useMenu(handlers: MenuHandlers) {
      this ask adds are answers about a SELECTION, and the selection lives in the three stores that own it -
      `src/stores/treeStore.ts` (the picked folder), `src/stores/notesStore.ts` (the picked note row) and
      `src/stores/editorStore.ts` (the note on screen). They are read here, in thunks, instead of being handed in by
-     `src/features/browse/useBrowseComposition.ts`, for two measured reasons: that caller sits at this project's whole
-     file-size budget with ONE line of headroom (249, pinned in `useBrowseComposition.test.ts` and re-measured by
-     `useBrowseDialogViews.test.ts`), and D20's rule for a file that cannot hold something is a smaller file, never an
+     `src/features/browse/useBrowseComposition.ts`, for two measured reasons: that caller measures **279 lines with NO
+     headroom** (re-measured 2026-11-01, pinned in `useBrowseComposition.test.ts` and re-measured by
+     `useBrowseDialogViews.test.ts`; the "249 with ONE line of headroom" this comment used to carry is the 2026-10-26
+     reading, named here as superseded rather than deleted), and D20's rule for a file that cannot hold something is a
+     smaller file, never an
      exception; and a composable reaching the store a rule belongs to is already the shape of this tree -
      `useBrowseModel.ts` reaches `useUserStore()`, `useMarkdownEditor.ts` reaches `useEditorStore()`,
      `useLayoutPanels.ts` reaches `useUiStore()`, and `Log out` above reaches `useSessionStore()`. */

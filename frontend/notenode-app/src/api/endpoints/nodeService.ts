@@ -14,7 +14,13 @@ import type { NoteNodeHistory } from '../../models/NodeHistory';
  */
 export class NodeService {
   /**
-   * One page of the active-node list (`NoteController#getAllActiveNodes`, `/notenodes/active`).
+   * One page of the active-node list (`NoteNodeController#getActiveNoteNodes`, `NoteNodeController.java:86`, answering
+   * `/notenodes/active` through `NoteNodeService#getAllActiveNodesSortedByCreateDate`).
+   *
+   * THE ADDRESS WAS RENAMED IN THIS COMMENT, NOT IN THE CODE (2026-11-01, candidate 1 of `docs/P5-PLAN.md` section 5,
+   * closed on the owner's word): it used to name `NoteController#getAllActiveNodes`, which is not what serves this call -
+   * `NoteController` is the note half of this server and never had an active-node read on it. The class and method named
+   * here are the ones a reader finds by searching the shipped tree for the address.
    *
    * `P4.4` moved it here from `src/api/endpoints/nodeTreeService.ts`, which was doing two jobs: this request **and**
    * building the tree out of the answer - twice (`mainTree`/`mainMap` plus a second copy `moveTree`/`moveMap` that

@@ -4,7 +4,9 @@ package com.notenode.backend.controller;
 import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
@@ -27,8 +29,21 @@ public class NoteHistoryController {
      * P5.10 (2026-10-29, P5-PLAN section 6 row 3): this read is paged. `page` (from 0) and `size` are read from the
      * request, the default size and the cap live in `application.yaml`, and the answer is one page of saved states plus
      * the totals beside it - so "this note has 63 saved states, here are the first 50" is sayable, which a bare list
-     * cannot say. The order is the repository's. A bad identifier is still refused the way this address has always
-     * refused it, and that refusal is named as an open problem in P5-PLAN section 5 rather than changed here.
+     * cannot say. The order is the repository's.
+     *
+     * A BAD IDENTIFIER IS NOW REFUSED THE WAY EVERY OTHER ADDRESS OF THIS SERVER REFUSES ONE, and it was not always so.
+     * This address used to re-throw an ordinary {@link IllegalArgumentException}, which nothing in
+     * {@code web/ApiProblemAdvice} maps, so the caller got the framework's own body - measured again live on the running
+     * backend on 2026-11-01 at 16:01:10 local (C:/msys64/tmp/p5_r343_badid_before.txt): 500, 119 bytes, the only failure of this application that answered without
+     * {@code detail} / {@code instance} / {@code title}. {@code logs/backend.log} line 542 names the layer that refused:
+     * {@code dispatcherServlet ... Request processing failed: java.lang.IllegalArgumentException: Invalid UUID format:
+     * not-a-uuid} - the throw left this application's own resolver and reached the container's error page, which is where
+     * the {@code timestamp} / {@code error} / {@code path} body comes from. That refusal was named as an open problem in {@code docs/P5-PLAN.md}
+     * section 5 (candidate 4) and CLOSED on the owner's word of 2026-11-01; the fold is to the shape its three neighbours
+     * already answer ({@code NoteNodeHistoryController:76}, {@code NoteRestoreHistoryController:72},
+     * {@code NoteVersionRestoreController:133}) - 400 with the sentence this server already writes, carried in
+     * {@code detail}. **It is a status change and it is said here rather than buried in a status line: the same call
+     * answered 500 before this and answers 400 now.** Pinned in {@code controller/BadIdentifierAnswersTheOneErrorShapeTest}.
      */
     @GetMapping("/notesHistory/{noteId}")
     public Page<NoteHistory> getAllNotesFromParent(@PathVariable String noteId, @PageableDefault(size = 50) Pageable pageable) {
@@ -37,9 +52,12 @@ public class NoteHistoryController {
         try {
             UUID uuid = UUID.fromString(noteId); // Convert String to UUID
             return noteHistoryService.getNoteHistory(uuid, ordered);
-        } catch (IllegalArgumentException e) {
-            LOGGER.error("NoteHistoryController.getAllNotesFromParent exception", e);
-            throw new IllegalArgumentException("Invalid UUID format: " + noteId);
+        } catch (IllegalArgumentException notAnIdentifier) {
+            // The fold of candidate 4: the same 400 and the same sentence the folder-history neighbour already answers,
+            // in this application's one error shape. The cause travels into the refusal so the parse failure still reaches
+            // the log, which is the only place a refusing layer is named.
+            LOGGER.error("Invalid UUID format: {}", noteId, notAnIdentifier);
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid UUID format: " + noteId, notAnIdentifier);
         }
     }
     
