@@ -39,8 +39,21 @@ are git-ignored.
 The section numbers keep a gap: the section that held the error-format work is removed now that the work is closed, so
 the sections run 0, 2, 3, 4, 5, 6, 7.
 
-## 0. If a session stopped here - resume point (retyped 2026-11-01 at ~12:40, a THIRTY-FIRST time. THE FIVE RE-TYPINGS OF
-2026-10-31 ~18:55, ~19:16, ~19:47, 2026-11-01 ~11:25 AND THIS ONE ARE NO LONGER UNCOMMITTED: your word `commit as
+## 0. If a session stopped here - resume point (retyped 2026-11-01 at ~13:11, a THIRTY-SECOND time. THE THIRTY-FIRST was
+this file's ~12:40 pass, and every re-typing up to and including it - 2026-10-31 ~18:55, ~19:16, ~19:47, 2026-11-01
+~11:25, ~12:40 and that thirty-first - IS COMMITTED. **HEAD is `2f614dc`**, the SEVENTH commit of 2026-11-01: `056e6fe`
+(12 files, +948 / -5), `73872da` (13, +854 / -622), `9526a71` (12, +619 / -11), `b2a2609` (6, +1745 / -120, the tag
+standing here), `0e85aec` (2, +322 / -22), `1eb9401` (1, +22 / -4), `2f614dc` (4, +369 / -14). **196 ahead of `master`, 0
+behind, 15 tags, `v0.3.4-item26-createdate-equals` unmoved on `b2a2609`, 0 remotes, nothing pushed.** `git status
+--porcelain` on that tree answers **ONE path**: the foreign `frontend/notenode-app/pi_count.py`, left out of all seven.
+**WHAT THE ~12:40 CLOSE BLOCK NO LONGER TELLS, named here rather than left for a reader to find**: its "9 of the 16 note
+rows and 5 of the 7 folder rows carry no who-and-when stamp" is FALSE today (it is **0 and 0** - your own hand ran
+`setup/sql/p5_21_stampTheRowsNobodyEverStamped.SQL` at your ruling `b`, and section 2 item 10 carries the readings), its
+**104 `note_history`** is **113**, its **28 `notenode_history`** is **33**, its **394 tests** is **397**, and its "1 row
+with `create_date` NULL" is the one reading that did NOT move. Everything else in that block stands.** This
+thirty-second re-typing's own number is **docs/P5-PLAN.md +23 / -2 against `2f614dc`**, measured the same way the
+thirty-first's was and reported by the lines that report it, limitation named, at the end of this file. THE SENTENCES THE
+~12:40 PASS WROTE ABOUT ITSELF ARE KEPT AS IT WROTE THEM: your word `commit as
 recommended` of 2026-11-01 (ASK 8 of `docs/P5-ITEM26-STOP-20261101-1125.md`'s "WHAT REMAINS") made **four commits and one
 annotated tag** - `056e6fe` item 26's title rule (12 files, +948 / −5), `73872da` the three pager guards and the 757-line
 menu split (13 files, +854 / −622), `9526a71` today's two rulings on the two entities (12 files, +619 / −11), `b2a2609` the
@@ -6101,3 +6114,11 @@ could only be read out of the database. CLOSED on your word of 2026-10-25 - the 
   and on 2026-11-01 **`p5_21_stampTheRowsNobodyEverStamped.SQL`** joined that list the same way - written here, run by
   you (see section 2 item 10 for its readings). The Keycloak **realm export** under `setup/` is still SKIPPED on your
   word, still named, still the one piece of `setup/` nobody has written.
+* **THE NUMBER OF THE THIRTY-SECOND RE-TYPING**, written at the END of the last edit made to this file, the way the
+  thirty-first's was written: `git diff --numstat -- docs/P5-PLAN.md` against `2f614dc` answers **+23 / -2** for this
+  file, and that total INCLUDES this sentence - a file cannot measure a diff that does not contain its own report, so the
+  number is stated with the report inside it rather than pretended to be cleaner. The digits above were put in AFTER the
+  measurement was taken, on lines that already existed, which is what makes the number and the reading agree instead of
+  one of them being one sentence short. The commit that carries it is a docs commit (`docs/P5-PLAN.md` and
+  `docs/P5-ITEM26-STOP-20261101-1311.md`) and it carries **no tag of its own**, for the same reason the fifth and sixth
+  did; the seventh commit's own numbers (4 files, +369 / -14) are named in its own message, not here.
