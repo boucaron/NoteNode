@@ -54,7 +54,19 @@ with `create_date` NULL" is the one reading that did NOT move. Everything else i
 reading moved after it was written: `active` is **NOT NULL in the database now** on `note`, `notenode`, `note_history` and
 `notenode_history` (`setup/sql/p5_22_activeBecomesNotNull.SQL`, your own hand, 2026-11-01 ~13:3x), so the ~12:40 stop's
 sentences about "the live columns answer `is_nullable` YES" are carried forward in section 5's `active` entry rather than
-left to mislead.** This
+left to mislead.** **AND THREE COMMITS HAVE TRAVELLED SINCE THIS HEADING WAS WRITTEN**, and it still names HEAD `2f614dc`
+because re-typing this whole block is a stop's own work and this clause does NOT advance the count below: `2a7f1f0` (docs,
+the 13:11 note), `be3edc4` (4 files, +193 / -27 - `setup/sql/p5_22_activeBecomesNotNull.SQL` + `script.bat`, the re-typed
+`EntityEqualsToleratesTheNullableColumnsTest`), `431c303` (5 files, +532 / 0 - the `DataIntegrityViolationException` mapping
+and its five new pins, and `docs/P5-ITEM26-STOP-20261101-1349.md` tracked at last). **The two notes a new session should
+read first are `docs/P5-ITEM26-STOP-20261101-1349.md` and `docs/P5-ITEM26-STOP-20261101-1405.md`.** Readings that moved a
+third time after this heading: tests **397 -> 402**; `note_history` **113 -> 116**; notes **16 -> 17**, the extra one being
+the probe's own scratch row `p5r289 active true 20261101` / `fbed9d6a-e6e1-437a-a1d1-e16c57a70113`, created 13:48 and
+MARKED at 13:54 so it now reads `active = false`, `revision 2` and is listed only by `GET /notes/inactive`; and **what the
+running stack answers to a body naming `"active": null` is READ at last** - PostgreSQL refuses it, `SQLState 23502`, Spring's
+`DataIntegrityViolationException`, and an unmapped 500 in Boot's default body (13:48). A mapping for it EXISTS since ~14:00
+(400, this application's own sentence) but **is NOT yet on the wire: 8085 is still pid 36204 booted 11:42:26.422, no restart
+has been run today, and a restart is ask 1 of the 1405 note - your word alone.** This
 thirty-second re-typing's own number is **docs/P5-PLAN.md +23 / -2 against `2f614dc`**, measured the same way the
 thirty-first's was and reported by the lines that report it, limitation named, at the end of this file. THE SENTENCES THE
 ~12:40 PASS WROTE ABOUT ITSELF ARE KEPT AS IT WROTE THEM: your word `commit as
