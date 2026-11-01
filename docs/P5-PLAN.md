@@ -6624,3 +6624,28 @@ could only be read out of the database. CLOSED on your word of 2026-10-25 - the 
   (re-confirmed by `Forget that` on 2026-11-01 after measuring the two NO-ACTION foreign keys into `public.note` and the
   absence of any foreign key from `note_history`), `setup/sql` applied by your hand only (twelve files, `p5_13` … `p5_22`,
   every one applied by you), a tag asked for and never made in advance, and no tag already made ever moved.
+
+* **P5 IS LANDED IN `master` -- 2026-11-01, on your word `Commit and merge`.** `p5/data-api-correctness` comes into
+  `master` as the `--no-ff` merge commit **`962fc58e99d7e495bd0737016f3ed042cbdde404`** (parents `e6a99c7` the `master`
+  it was cut from + `3f0ce20` this phase's signature), carrying 207 commits and a diff measured BEFORE the merge at 329
+  files, +51326 / -2051. The dry run this repo's shape asks for ran first: `git merge-tree --write-tree --messages
+  master p5/data-api-correctness` exit 0, tree `4ff9053ba9077ac945e7cdd57970c6aa1ab20ce5`, no conflict line -- and that
+  tree IS this branch tip's own tree, so `master^{tree}` is the tree this phase was signed off on, byte for byte. The
+  proof read after the merge: `git diff --stat master p5/data-api-correctness` empty (0 bytes), `git rev-list --count
+  master..p5/data-api-correctness` = 0, `git rev-list --count p5/data-api-correctness..master` = 1, `git tag --no-merged
+  master` empty, 16 tags, **no tag moved and no tag added** -- the tag question a merge asks is answered NONE, because
+  `v0.3.5-p5-signoff` already stands on `3f0ce20` inside the merge's second parent. 0 remotes, nothing pushed. The
+  branch is KEPT, not deleted: a P5 revert is one `git revert -m 1 962fc58`. **What this stop did NOT take, named rather
+  than left silent:** no gate re-run -- the merged tree is the very tree every signed-off reading was taken from, so
+  backend 409 / 0 / 0 / 0 skipped and frontend 48 files / 908 tests / 0 failed and the build hash and the
+  `p5.38badidshape` pair already describe `master`; no `./mvnw verify` (never this phase's rule, and it is ASKED, not
+  taken); no post-merge capture pair (`C:/msys64/tmp/access_token` is gone, a fresh token would be needed, and the pair
+  would drift on DATA, not code); no browser check (yours alone, section 7); no `setup/sql` write; no restart -- backend
+  pid 27336 is untouched and a JVM does not pick up source files rewritten after it booted, while the vite dev server on
+  :5173 did see the tree flip to `master` and back, so the content it serves is identical to what it served before this
+  stop and only a browser refresh costs anything. `docs/MASTER_PLAN.md` carries the phase's DONE-and-MERGED record in
+  its new **sec 9.1**, and its sec 3 status paragraph and sec 13 landing list are re-pointed forward the same way.
+  **ONE READING IN THE BULLET ABOVE IS CORRECTED FORWARD HERE, NOT REWRITTEN THERE:** it says twelve files, `p5_13` ...
+  `p5_22`; `setup/sql/` holds **TEN** `p5_*` files under those names, which is what `ls setup/sql` answers and what
+  section 6 row 10 already says. **This bullet is a landing record, not a re-typing: section 0's THIRTY-FOURTH block
+  above stays the resume point of this phase, and the next phase opens its own file, not this one.**

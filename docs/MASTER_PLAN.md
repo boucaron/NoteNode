@@ -109,6 +109,21 @@ handoff with what is owed: [docs/HANDOFF.md](HANDOFF.md) §0 (the closed-phase r
 now in [PHASE_RECORDS.md](PHASE_RECORDS.md) §1, moved out of `HANDOFF.md` §2 on 2026-10-18; the running P4 record
 is [P4-LOG.md](P4-LOG.md)).
 
+**STATUS RE-POINTED FORWARD 2026-11-01 (the paragraph above stands exactly as it was written, and it is what was true
+on 2026-10-17).** **P5 IS DONE, SIGNED OFF AND MERGED.** Branch `p5/data-api-correctness` (207 commits, cut from
+`master` at `e6a99c7`) comes into `master` as the `--no-ff` merge commit **`962fc58`** (parents `e6a99c7` + `3f0ce20`),
+after the dry run this plan's own shape asks for: `git merge-tree --write-tree --messages` answering exit 0 and tree
+`4ff9053ba9077ac945e7cdd57970c6aa1ab20ce5` with no conflict line -- and that tree IS the branch tip's own tree, so the
+merge changes no file beyond the branch tip. The annotated tag **`v0.3.5-p5-signoff`** stands ON `3f0ce20`, inside the
+merge's second parent, NOT on the merge commit, and **no new tag was made for the merge**; `v0.3.2-item26-move`,
+`v0.3.3-item26-renameclearing` and `v0.3.4-item26-createdate-equals` stand where they were made, 16 tags, none moved,
+0 remotes, nothing pushed. **What P5 does NOT close is the row it handed forward:** `P5.1` ownership / tenancy leaves
+P5 on the owner's word `(a)` of 2026-11-01 and becomes the next phase's first work together with the login and account
+work it waits on (sec 9.1 below; `docs/P5-PLAN.md` sec 6 row 10), so the order line above now reads
+P0 -> (P1 || P2) -> P3 -> P4 -> P5 -> **P5.1 + the login/account work** -> P6 -> P7 -> P8, with P6.1 (Flyway) still the
+place `V2__ownership.sql` is scheduled. The record of the phase that ran is `docs/P5-PLAN.md`; its last stop note is
+`docs/P5-ITEM26-STOP-20261101-1550.md`.
+
 ---
 
 ## 4. P0 — Repo hygiene & safety net (1 day, do this first)
@@ -606,6 +621,69 @@ nothing fixed, and whether the TS 7 install findings become **G57+**. **P5 remai
 
 ---
 
+### 9.1 P5 status -- DONE, SIGNED OFF AND MERGED (2026-11-01), and the one row it did not finish is named
+
+**The table above is left exactly as it was written.** It is what P5 was asked to do; it is not the record of what P5
+did. The record is `docs/P5-PLAN.md`: sec 6 the ten rows in the order the owner agreed, sec 7 the closing words, sec 5
+the problems named and not fixed, sec 2 the open questions, and the sign-off block at ~17:0x in sec 0.
+
+* **Signed off 2026-11-01 ~17:0x on the owner's word `sign it`.** Rows 1-9 of `docs/P5-PLAN.md` sec 6 CLOSED on the
+  owner's own words -- P5.13 history chain, P5.5 search, P5.10 paging, P5.6 real verbs, P5.7 no silent overwrites,
+  P5.3 recycle bin, P5.11 attachments, P5.4 restore a version, P5.2 permissions -- plus the piece this table has no row
+  for (item 26, the folder move, CLOSED 2026-10-31 17:46 and tagged `v0.3.3-item26-renameclearing`) and the identity
+  piece (`GET /auth/user` and the About line, CLOSED on the word `close it`). The tag this plan's gate asks for at the
+  end of a phase, and which P5's own rule forbids in advance, is made AT the signature: `v0.3.5-p5-signoff`, annotated,
+  on `3f0ce20`.
+* **This table's own exit gate -- "every P5.1...P5.13 acceptance column met" -- is met for twelve of its thirteen IDs
+  and is not met for one.** Worth naming precisely, because a merged phase reads too easily as a finished row. **P5.1**
+  is not met and is HANDED FORWARD (bullet below). Five more ran with a half closed by a ruling rather than by the
+  column's full text: **P5.5** ran with its `unaccent` chain SKIPPED on the owner's word (measured reason in
+  `logs/p5_r1_search_20261029.md`); **P5.3** ran soft delete, trash and restore, and its `scheduled purge after N days`
+  was RULED NOT BUILT (only soft delete, no purge path, no removal address -- re-confirmed 2026-11-01 after the two
+  NO-ACTION foreign keys into `public.note` were measured); **P5.11** ran the link table and its filtered read under the
+  same ruling ("So no purge", no scheduled job, MinIO untouched), with `MinioService.fileExists` left uncalled and
+  named; **P5.8** ran `@Valid` + `@NotBlank` + `@Size(max = 255)` on both write bodies (`controller/NoteController.java`,
+  `controller/NoteNodeController.java`, `dto/NodeWriteRequest.java`, `dto/NoteWriteRequest.java`) and its `@NotNull`
+  parent half is named UNANSWERED in `dto/NodeWriteRequest.java`'s own comment; **P5.12** ran in two commits, A the
+  single-pass upload (read ONCE into a temp file, the SHA-256 computed on the way through that same loop, the storage
+  layer handed a fresh stream over that file -- closing the measured 201 / 0 bytes / hash-of-EMPTY hole of
+  `logs/p5_f416` / `logs/p5_f417`) and B the declared-type allow-list refusing before a single byte is read (415).
+  **P5.9**'s one shared error shape is CLOSED (`docs/P5-PLAN.md` line 3514) and it IS the RFC-9457 `ProblemDetail` this
+  table asked for, written by `web/ApiProblemAdvice.java` with this application's own sentence in `detail`.
+* **`P5.1` -- handed, not dropped.** An owner column on `note` and on `notenode` read from the caller's own credentials
+  (`service/CallerLogin.java` already reads `preferred_username`, falls back to the token `sub`, and a nameless write is
+  refused at 401), **36 queries across six repositories** to filter (15 `NoteRepository`, 14 `NoteNodeRepository`,
+  2 + 2 + 2 + 1 across the four history / restore / link repositories), 9 controllers, 16 service files, the `users`
+  table moved out of `setup/sql/keycloakSchema.SQL` into the app schema with provisioning on first login, and the
+  acceptance test it still owes: **user A cannot read, update or delete user B's notes (403 / 404, integration test)**.
+  Unprovable today for a measured reason, recorded so the next phase does not re-measure it: the realm holds only
+  `notenodedemo` (holds the role), `notenodeinvalid` (holds none) and the service account the shape scripts use;
+  accounts are made by hand in the Keycloak admin console; `http://localhost:8081/realms/notenode/login` answers 404 on
+  this build, so self-registration was never measurable; and the app schema has no users table -- so there is no second
+  account that can sign in. `V2__ownership.sql` stays under **P6.1** (Flyway), while every one of P5's schema changes
+  was applied by the owner's hand instead (`setup/sql/p5_13` ... `p5_22`, ten files -- the `notenode` role holds no
+  CREATE in `public`).
+* **The merged shape, and the readings this merge did not take.** Dry run, then `git merge --no-ff`, then the proof, as
+  P0 through P4.9 ran it: `git diff --stat master p5/data-api-correctness` answers 0 bytes, `git rev-list --count
+  master..p5/data-api-correctness` = 0, `git rev-list --count p5/data-api-correctness..master` = 1, `master^{tree}` is
+  the dry-run tree `4ff9053ba9077ac945e7cdd57970c6aa1ab20ce5`, the branch is kept not deleted, so a P5 revert is one
+  `git revert -m 1 962fc58`. **Because the merged tree is byte-identical to the tree the phase was signed off on, every
+  reading already on P5's record is a reading of the merged tree** (backend `./mvnw -o test` 409 / 0 failures / 0 errors
+  / 0 skipped / exit 0, frontend 48 files / 908 tests / 0 failed with all five checks exit 0, build hash
+  `e27e9831d28d680b0c39b522b80ed8ff72832db4792411af0a5cdf07df10a01d`, 7 assets `sha256sum -c` 7 of 7 OK, the saved pair
+  `auth-shapes-20261101-p5.38badidshape.txt` / `smoke-20261101-p5.38badidshape-anonymous.txt`). Four things this merge
+  did NOT take and names out loud instead of leaving silent: **`./mvnw verify`** -- this plan's build gate asks for it,
+  this phase ran `-o test` only, no `clean`, by its own rule, so `verify` needs a fresh ruling and is ASKED, not taken;
+  a **post-merge capture pair** -- `C:/msys64/tmp/access_token` is gone, a fresh login token is needed, and the pair
+  would drift on DATA (the afternoon's probe writes and the 13:05 stamping) rather than on code; any **browser check**
+  on the merged tree, which only the owner's own tabs can answer; and **the fifteen marked-row rulings** and the
+  `NULLS LAST` ordering question, which travel with the ownership work by P5's own handover ruling.
+* **No tag on this merge, and that is the answer to the tag question, not an omission.** `v0.3.5-p5-signoff` already
+  stands on `3f0ce20`, inside this merge's second parent. A tag is asked for and never made in advance, and no tag
+  already made is ever moved: 16 tags stand, `git tag --no-merged master` answers empty, 0 remotes so nothing is pushed.
+
+---
+
 ## 10. P6 — Delivery & quality (6–10 days)
 
 | ID | Work item | Concrete change |
@@ -678,6 +756,19 @@ a phase revert is still one `git revert -m 1 <merge>`.
 answered the tag question. `p4/split-browse` is kept, not deleted (`git rev-list --count master..p4/split-browse` = 0), so
 a P4 revert is still one `git revert -m 1 bb0e4c3`. Everything after the tag counts as `git log --oneline
 v0.3.0-frontend-split..master` (G40, re-read, never inherited).
+
+**ADDED 2026-11-01, ASCII-only paragraph, the paragraph above left exactly as written:** P5 landed the same way --
+`p5/data-api-correctness` (207 commits, cut from `master` at `e6a99c7`) into `master` as the `--no-ff` merge commit
+**`962fc58e99d7e495bd0737016f3ed042cbdde404`** (parents `e6a99c7` + `3f0ce20`), dry run `git merge-tree --write-tree
+--messages` answering tree `4ff9053ba9077ac945e7cdd57970c6aa1ab20ce5` -- the branch tip's own tree -- with exit 0 and no
+conflict line; G25 proof kept (`git diff --stat master p5/data-api-correctness` = 0 bytes, `git rev-list --count
+master..p5/data-api-correctness` = 0, `git rev-list --count p5/data-api-correctness..master` = 1). Before the merge the
+diff the merge absorbs reads 329 files, +51326 / -2051. `p5/data-api-correctness` is kept, not deleted, so a P5 revert
+is one `git revert -m 1 962fc58`. **NO tag was created on this merge and none was moved:** the phase tag was made at the
+phase's signature instead -- annotated `v0.3.5-p5-signoff` on `3f0ce20`, inside this merge's second parent -- which is
+what P5's own rule asked for and what "a tag is asked for and never made in advance" forbids here. 16 tags stand and
+`git tag --no-merged master` now answers empty; everything after this merge counts as `git log --oneline
+v0.3.5-p5-signoff..master` (G40, re-read, never inherited).
 
 | Gate | Rule |
 |---|---|
