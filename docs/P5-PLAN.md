@@ -6649,3 +6649,45 @@ could only be read out of the database. CLOSED on your word of 2026-10-25 - the 
   `p5_22`; `setup/sql/` holds **TEN** `p5_*` files under those names, which is what `ls setup/sql` answers and what
   section 6 row 10 already says. **This bullet is a landing record, not a re-typing: section 0's THIRTY-FOURTH block
   above stays the resume point of this phase, and the next phase opens its own file, not this one.**
+
+* **THE GATE RE-RUN ON THE MERGED TREE -- 2026-11-01 ~18:3x, on your word `Ok rerun the gate`.** The bullet above named
+  four things the merge did not take; **three of them are taken now** (the gates, `verify`, the capture pair) and the
+  fourth -- the browser half -- is still yours alone. Every reading below was taken on `master` at `5d386ce`, the merged
+  tree, and none is inherited from the sign-off block above it.
+  * **Frontend, five separate exits from `frontend/notenode-app`, no pipes: typecheck 0 / lint 0 / build 0 /
+    format:check 0 / test 0** -- 48 files / 908 tests / 0 failed, vitest 5.0.5, duration 1.12 s. Build hash
+    **`e27e9831d28d680b0c39b522b80ed8ff72832db4792411af0a5cdf07df10a01d`, UNMOVED** from the reading the signature
+    carried, and the asset list re-checked in the folder that holds `dist/`: 7 files, `sha256sum -c` **7 of 7 OK**.
+    `C:/msys64/tmp/p5_r400_frontend_gate_on_master.txt`, `C:/msys64/tmp/p5_r401_dist_list.txt`.
+  * **Backend `./mvnw -o test`: 409 tests / 0 failures / 0 errors / 0 skipped / exit 0 / BUILD SUCCESS**, 16.004 s,
+    `JAVA_HOME` set first, no `clean`, no `install` (`C:/msys64/tmp/p5_r402_backend_test_gate.txt`).
+  * **Backend `./mvnw -o -DskipTests verify`: exit 0 / BUILD SUCCESS**, 2.215 s
+    (`C:/msys64/tmp/p5_r403_backend_verify_gate.txt`). This is `MASTER_PLAN` sec 13's literal build gate, ASKED at the
+    merge and TAKEN now on your word. **It contacted no NVD and could not have**: the OWASP `dependency-check` execution
+    is bound to `<phase>none</phase>` in `backend/pom.xml` on your word of 2026-10-25 ("we should disable it in the pom
+    for the moment"), so the parked scan is not part of this lifecycle; the tests were proven by the run above and
+    skipped in this one; no `clean` anywhere; `jar` and `spring-boot:repackage` wrote `target/backend-0.0.1-SNAPSHOT.jar`
+    plus its `.original`, all under git-ignored `target/`, which `git status --porcelain` still does not show.
+  * **THE CAPTURE PAIR `p5.39merged` against `p5.38badidshape`**: `docs/baseline/auth-shapes-20261101-p5.39merged.txt`
+    (14 authenticated probes) and `docs/baseline/smoke-20261101-p5.39merged-anonymous.txt` (13 anonymous probes).
+    **Each half ends exit 1 with exactly ONE difference, on line 1** -- the header line naming the label and the
+    timestamp -- and **nothing else**: no status change, no byte-count change, no canonical-hash change and no key-set
+    change on any of the 27 probes (`C:/msys64/tmp/p5_r410_diff_*.diff`). The merged `master` answers byte-identically
+    to the tree this phase was signed off on, which is the wire half of what the dry-run tree `4ff9053ba907...` had
+    already said. Both files travel with this bullet, so the newest saved pair a next session compares against is now the
+    `p5.39merged` pair, not the `p5.38badidshape` one.
+  * **Two things named so they are not read as findings.** (1) The smoke half must be compared **`--save` against
+    `--save`**: `scripts/smoke.sh` PRINTS a four-column table carrying an EXPECTED column and SAVES a compact
+    `METHOD PATH STATUS` report, and a first comparison of a scratch print against a saved file read 33 changed lines
+    (`C:/msys64/tmp/p5_r407_pair_smoke.diff`) and proved nothing about the application -- it was the format, not the app.
+    Saved-to-saved is the header-only diff above. (2) `scripts/shapes.sh` **exits 1 when run without `--save`** for a
+    measured reason: its last line is `[ "$SAVE" = 1 ] && echo "saved: $out"`, which fails and becomes the script's own
+    exit status -- not a probe failing.
+  * **A fresh login token** was taken by section 4's recipe into `C:/msys64/tmp/access_token` (1344 bytes, never
+    printed, never committed); the secret stayed in the git-ignored `backend/src/main/resources/application-dev.yaml`.
+    `scripts/stack.sh status` before the probes: postgres 7480 / minio 6648 / keycloak 22696 / backend 27336 / vite
+    29832 / 8080 held by pid 31012 and NOT NoteNode (G3, left alone). **No restart, no write to the stack, no
+    `setup/sql` file applied or run, no tag made, no tag moved, nothing pushed.**
+  * **STILL NOT TAKEN, because only you can take it: the browser half.** `MASTER_PLAN` sec 13's UI gate names `P1, P2,
+    P3, P4` for `docs/baseline/smoke-ui.md`, and this phase's fifteen marked-row rulings live in your own tabs, not in a
+    script. What this bullet records is the harness half and the wire half; it buys no browser reading.
