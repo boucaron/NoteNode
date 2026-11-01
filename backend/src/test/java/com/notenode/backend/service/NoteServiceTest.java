@@ -29,6 +29,7 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
 import com.notenode.backend.dto.NoteSearchResult;
+import com.notenode.backend.exception.DuplicateNoteTitleException;
 import com.notenode.backend.exception.MarkedFolderMoveRefusalException;
 import com.notenode.backend.exception.MarkedNoteMoveRefusalException;
 import com.notenode.backend.exception.MissingRevisionException;
@@ -1612,5 +1613,348 @@ class NoteServiceTest {
         assertEquals("A note move records who made it: the credentials this request arrived with name no "
                 + "user.", refusal.getMessage());
         verifyNoInteractions(notes, nodes, links);
+    }
+
+    /*
+     * NEW 2026-10-31, THE TITLE RULE (your word "a" on the duplicate-title ruling, and your three answers to its
+     * prerequisites: PER FOLDER, CASE-SENSITIVE, a MARKED-DELETED ROW'S TITLE COUNTS - docs/P5-ITEM26-STOP-20261031-1755.md
+     * "WHAT REMAINS" item 1). What a mock can pin here and what it cannot, kept apart:
+     *
+     *   WHAT THESE ROWS PIN - that both write paths ask the question, WHICH rows they ask about (the target folder, the
+     *   exact title, the row being renamed excluded by identifier), the ORDER the refusals come back in, that a refused
+     *   write writes nothing, and the exact wording the client reads. That last one matters because the sentence is
+     *   built once, in service/TitleGuard, and the 409 body the browser shows is that sentence verbatim.
+     *
+     *   WHAT NO ROW OF THIS FILE CAN PIN - that the folder is decided by `parent_notenode_id = ?` and nothing else,
+     *   that no `lower(...)` hides in the statement, that the statement carries no `active` filter, and that the
+     *   statements PARSE AT ALL: the repositories here are mocked and a declared query is read when the application
+     *   boots, not when a test runs (the header of repository/NoteRepository names this). The boot of the restarted
+     *   backend and the live proof are where those four are answered, and they are named as owed rather than assumed.
+     */
+
+    /** The create half of the refusal, with its sentence pinned exactly - the wording is what the browser's `Refused`
+     *  card prints, verbatim, off the 409 body. */
+    @Test
+    void createNoteRefusesATitleTheFolderAlreadyHoldsAndSaysSo() {
+        Note toCreate = note();
+        toCreate.setId(null);
+        toCreate.setParentNotenodeId(NODE_ID);
+        toCreate.setTitle("Quarterly Report");
+        Note alreadyThere = note();
+        alreadyThere.setId(UUID.fromString("dddddddd-dddd-dddd-dddd-dddddddddddd"));
+        alreadyThere.setParentNotenodeId(NODE_ID);
+        alreadyThere.setTitle("Quarterly Report");
+        when(notes.findNotesHoldingTitle(NODE_ID, "Quarterly Report")).thenReturn(List.of(alreadyThere));
+
+        DuplicateNoteTitleException refusal = assertThrows(DuplicateNoteTitleException.class,
+                () -> service.createNote(toCreate, CALLER));
+
+        assertEquals("A note titled \"Quarterly Report\" is already in this folder (folder ID " + NODE_ID
+                + ", capitalisation counts): the create was refused.", refusal.getMessage());
+        verify(notes, never()).save(any(Note.class));
+        verifyNoInteractions(links);
+    }
+
+    /** THE THIRD ANSWER MADE VISIBLE (a marked-deleted row's title counts). The refusal is about a row the notes panel
+     *  hides unless the Show-deleted tick is on, so the sentence names it - the alternative is a refusal whose reason
+     *  the screen keeps to itself. */
+    @Test
+    void createNoteNamesTheMarkedRowHoldingTheTitleInsteadOfLeavingTheReasonHidden() {
+        Note toCreate = note();
+        toCreate.setId(null);
+        toCreate.setParentNotenodeId(NODE_ID);
+        toCreate.setTitle("to be delete");
+        Note markedRow = note();
+        markedRow.setId(UUID.fromString("eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee"));
+        markedRow.setParentNotenodeId(NODE_ID);
+        markedRow.setTitle("to be delete");
+        markedRow.setActive(Boolean.FALSE);
+        when(notes.findNotesHoldingTitle(NODE_ID, "to be delete")).thenReturn(List.of(markedRow));
+
+        DuplicateNoteTitleException refusal = assertThrows(DuplicateNoteTitleException.class,
+                () -> service.createNote(toCreate, CALLER));
+
+        assertEquals("A note titled \"to be delete\" is already in this folder (folder ID " + NODE_ID
+                + ", capitalisation counts): the create was refused. The note that already holds this title is marked "
+                + "deleted here: restore it, or rename it, before writing another one with that title.",
+                refusal.getMessage());
+        verify(notes, never()).save(any(Note.class));
+    }
+
+    /** THE FOLDER JUDGED ON A CREATE IS THE FOLDER THE ROW LANDS IN. For a body that named no parent that is the root it
+     *  was just filed on, so the order is not cosmetic: judging before the filing would ask the question about a parent
+     *  that is about to be filled in. */
+    @Test
+    void createNoteJudgesAParentlessBodyAgainstTheRootItWasFiledOnAndNotAgainstNothing() {
+        Note toCreate = note();
+        toCreate.setId(null);
+        toCreate.setParentNotenodeId(null);
+        toCreate.setTitle("rootNote");
+        when(nodes.findActiveRootsByCreateDate()).thenReturn(List.of(node()));
+        Note alreadyThere = note();
+        alreadyThere.setId(UUID.fromString("ffffffff-ffff-ffff-ffff-ffffffffffff"));
+        alreadyThere.setParentNotenodeId(NODE_ID);
+        alreadyThere.setTitle("rootNote");
+        when(notes.findNotesHoldingTitle(NODE_ID, "rootNote")).thenReturn(List.of(alreadyThere));
+
+        assertThrows(DuplicateNoteTitleException.class, () -> service.createNote(toCreate, CALLER));
+
+        verify(nodes).findActiveRootsByCreateDate();
+        verify(notes).findNotesHoldingTitle(NODE_ID, "rootNote");
+        verify(notes, never()).findNotesHoldingTitle(eq(null), any());
+        verify(notes, never()).save(any(Note.class));
+    }
+
+    /** THE FIRST AND SECOND ANSWERS, pinned as ARGUMENTS: the read is made for this folder and for this title spelled as
+     *  the body spelled it - no folder-wide read standing behind a per-folder rule, and no lower-cased copy standing
+     *  behind a case-sensitive one. `rootNote` and `RootNote` in one folder stay two titles, which is what handing the
+     *  title untouched guarantees. */
+    @Test
+    void createNoteAsksAboutThisFolderAndThisExactTitleAndWritesWhenNothingMatches() {
+        Note toCreate = note();
+        toCreate.setId(null);
+        toCreate.setParentNotenodeId(NODE_ID);
+        toCreate.setTitle("RootNote");
+        when(notes.findNotesHoldingTitle(NODE_ID, "RootNote")).thenReturn(List.of());
+        // The stub supplies the identifier the way a real insert does, because the pairing below is made against it - a
+        // mock that hands back the argument untouched would pair a note whose identifier is null.
+        when(notes.save(any(Note.class))).thenAnswer(invocation -> {
+            Note inserted = invocation.getArgument(0);
+            inserted.setId(NOTE_ID);
+            return inserted;
+        });
+
+        service.createNote(toCreate, CALLER);
+
+        verify(notes).findNotesHoldingTitle(NODE_ID, "RootNote");
+        verify(notes).save(any(Note.class));
+        verify(links).syncNote(NOTE_ID, "body");
+    }
+
+    /** THE RENAME HALF. A rename writes a title and no folder, so the folder judged is the one the row already has - and
+     *  the refusal comes back as its own sentence instead of being caught by this method's swallow and dressed as a 404
+     *  about a row the database has. */
+    @Test
+    void renameNoteRefusesATitleTheSameFolderAlreadyHoldsBeforeWritingAnything() {
+        Note row = note();
+        row.setParentNotenodeId(NODE_ID);
+        row.setRevision(0L);
+        Note alreadyThere = note();
+        alreadyThere.setId(UUID.fromString("dddddddd-dddd-dddd-dddd-dddddddddddd"));
+        alreadyThere.setParentNotenodeId(NODE_ID);
+        alreadyThere.setTitle("Quarterly Report");
+        when(notes.findById(NOTE_ID)).thenReturn(Optional.of(row));
+        when(notes.findNotesHoldingTitleOtherThan(NODE_ID, "Quarterly Report", NOTE_ID))
+                .thenReturn(List.of(alreadyThere));
+
+        DuplicateNoteTitleException refusal = assertThrows(DuplicateNoteTitleException.class,
+                () -> service.renameNoteTitle(NOTE_ID, "Quarterly Report", 0L, CALLER));
+
+        assertEquals("A note titled \"Quarterly Report\" is already in this folder (folder ID " + NODE_ID
+                + ", capitalisation counts): the rename was refused.", refusal.getMessage());
+        verify(notes, never()).renameNoteTitle(any(UUID.class), any(), any(), any(OffsetDateTime.class), anyLong(),
+                anyLong());
+    }
+
+    /** THE ONE CASE A NAIVE GUARD BREAKS: a rename that keeps the title it already has. The row being renamed is
+     *  excluded BY IDENTIFIER in the read, and the exclusion is pinned here as an argument, because "it worked" is not
+     *  the same fact as "it asked the right question". */
+    @Test
+    void renameNoteExcludesItsOwnRowSoARenameOntoItsOwnTitleIsAllowed() {
+        Note row = note();
+        row.setParentNotenodeId(NODE_ID);
+        row.setRevision(0L);
+        Note asWritten = note();
+        asWritten.setParentNotenodeId(NODE_ID);
+        asWritten.setRevision(1L);
+        when(notes.findById(NOTE_ID)).thenReturn(Optional.of(row), Optional.of(asWritten));
+        when(notes.findNotesHoldingTitleOtherThan(NODE_ID, "Title", NOTE_ID)).thenReturn(List.of());
+        when(notes.renameNoteTitle(eq(NOTE_ID), eq("Title"), eq(CALLER), any(OffsetDateTime.class), eq(0L), eq(1L)))
+                .thenReturn(1);
+
+        assertSame(asWritten, service.renameNoteTitle(NOTE_ID, "Title", 0L, CALLER));
+
+        verify(notes).findNotesHoldingTitleOtherThan(NODE_ID, "Title", NOTE_ID);
+        verify(notes).renameNoteTitle(eq(NOTE_ID), eq("Title"), eq(CALLER), any(OffsetDateTime.class), eq(0L),
+                eq(1L));
+    }
+
+    /** THE ORDER OF THE TWO REFUSALS OF ONE RENAME: a window holding an old counter is told its view is out of date, not
+     *  that its title is taken, and the title read is never made on that path. */
+    @Test
+    void renameNoteIsRefusedForItsStaleCounterBeforeItsClashingTitleIsEvenLookedAt() {
+        Note row = note();
+        row.setParentNotenodeId(NODE_ID);
+        row.setRevision(0L);
+        when(notes.findById(NOTE_ID)).thenReturn(Optional.of(row));
+
+        assertThrows(StaleRevisionException.class,
+                () -> service.renameNoteTitle(NOTE_ID, "Quarterly Report", 2L, CALLER));
+
+        verify(notes, never()).findNotesHoldingTitleOtherThan(any(UUID.class), any(), any(UUID.class));
+    }
+
+    /** THE HOLE THE RULE LEAVES, named rather than discovered: a row with NO folder of its own has no folder to be unique
+     *  inside, and the rule is per folder. Nothing of this application can create such a row since P5.14 commit 2 and
+     *  none exists in this database today (measured 2026-10-31: all 14 note rows name a parent), so this row pins the
+     *  shape and not a live case. */
+    @Test
+    void renameNoteOfARowWithNoFolderOfItsOwnIsNotJudgedByAPerFolderRule() {
+        Note row = note();
+        row.setParentNotenodeId(null);
+        row.setRevision(0L);
+        when(notes.findById(NOTE_ID)).thenReturn(Optional.of(row));
+        when(notes.renameNoteTitle(eq(NOTE_ID), eq("Title"), eq(CALLER), any(OffsetDateTime.class), eq(0L), eq(1L)))
+                .thenReturn(1);
+
+        service.renameNoteTitle(NOTE_ID, "Title", 0L, CALLER);
+
+        verify(notes, never()).findNotesHoldingTitleOtherThan(any(UUID.class), any(), any(UUID.class));
+    }
+
+    /*
+     * THE SAME RULE ON THE THREE PATHS THE RULING DID NOT NAME, which your word "do all of it" of 2026-10-31 put in
+     * (item 16 of the older opens of docs/P5-ITEM26-STOP-20261031-1755.md): the editor's SAVE (`PATCH /notes/{noteId}`,
+     * whose guarded statement writes a title AND a folder), the MOVE (`PATCH /notes/{noteId}/move/{parent}`, which
+     * carries a title across a folder boundary without typing one) and the VERSION RESTORE, in
+     * `NoteVersionRestoreServiceTest`. A rule on create and rename only is a rule these three walk around, and the
+     * loophole is not theoretical: a Save can move a note into a folder that already holds its title.
+     */
+
+    /** The Save half, the plain case: the folder does not change and the typed title is already there. */
+    @Test
+    void saveNoteRefusesATitleTheFolderAlreadyHoldsAndWritesNothing() {
+        Note stored = note();
+        stored.setParentNotenodeId(NODE_ID);
+        stored.setTitle("Old title");
+        stored.setRevision(7L);
+        Note incoming = note();
+        incoming.setId(null);
+        incoming.setTitle("Quarterly Report");
+        incoming.setParentNotenodeId(NODE_ID);
+        incoming.setRevision(7L);
+        Note alreadyThere = note();
+        alreadyThere.setId(UUID.fromString("dddddddd-dddd-dddd-dddd-dddddddddddd"));
+        alreadyThere.setParentNotenodeId(NODE_ID);
+        alreadyThere.setTitle("Quarterly Report");
+        when(notes.findById(NOTE_ID)).thenReturn(Optional.of(stored));
+        when(notes.findNotesHoldingTitleOtherThan(NODE_ID, "Quarterly Report", NOTE_ID))
+                .thenReturn(List.of(alreadyThere));
+
+        DuplicateNoteTitleException refusal = assertThrows(DuplicateNoteTitleException.class,
+                () -> service.updateNote(NOTE_ID, incoming, CALLER));
+
+        assertEquals("A note titled \"Quarterly Report\" is already in this folder (folder ID " + NODE_ID
+                + ", capitalisation counts): the save was refused.", refusal.getMessage());
+        verify(notes, never()).editNoteRow(any(UUID.class), any(), any(), any(UUID.class), any(), any(),
+                any(OffsetDateTime.class), anyLong(), anyLong());
+        verifyNoInteractions(links);
+    }
+
+    /** THE HALF THAT MAKES THIS PATH DANGEROUS: a Save names a FOLDER as well as a title, so the folder judged is the
+     *  one the note LANDS IN. Pinning which folder the read asked about is the whole point of the row - a guard written
+     *  against the folder the note came from would pass this case and let the duplicate through. */
+    @Test
+    void saveNoteJudgesTheFolderItIsMovingIntoAndNotTheOneTheNoteCameFrom() {
+        UUID fromFolder = UUID.fromString("cccccccc-cccc-cccc-cccc-ccccccccccff");
+        Note stored = note();
+        stored.setParentNotenodeId(fromFolder);
+        stored.setTitle("Quarterly Report");
+        stored.setRevision(7L);
+        Note incoming = note();
+        incoming.setId(null);
+        incoming.setTitle("Quarterly Report");
+        incoming.setParentNotenodeId(NODE_ID);
+        incoming.setRevision(7L);
+        Note alreadyThere = note();
+        alreadyThere.setId(UUID.fromString("dddddddd-dddd-dddd-dddd-dddddddddddd"));
+        alreadyThere.setParentNotenodeId(NODE_ID);
+        alreadyThere.setTitle("Quarterly Report");
+        when(notes.findById(NOTE_ID)).thenReturn(Optional.of(stored));
+        when(notes.findNotesHoldingTitleOtherThan(NODE_ID, "Quarterly Report", NOTE_ID))
+                .thenReturn(List.of(alreadyThere));
+
+        assertThrows(DuplicateNoteTitleException.class, () -> service.updateNote(NOTE_ID, incoming, CALLER));
+
+        verify(notes).findNotesHoldingTitleOtherThan(NODE_ID, "Quarterly Report", NOTE_ID);
+        verify(notes, never()).findNotesHoldingTitleOtherThan(eq(fromFolder), any(), any(UUID.class));
+        verify(notes, never()).editNoteRow(any(UUID.class), any(), any(), any(UUID.class), any(), any(),
+                any(OffsetDateTime.class), anyLong(), anyLong());
+    }
+
+    /** A Save that keeps its own title in its own folder is the ORDINARY save, and a naive guard would break it. */
+    @Test
+    void saveNoteKeepingItsOwnTitleIsAllowedBecauseItsOwnRowIsExcluded() {
+        Note stored = note();
+        stored.setParentNotenodeId(NODE_ID);
+        stored.setTitle("Title");
+        stored.setRevision(7L);
+        Note incoming = note();
+        incoming.setId(null);
+        incoming.setTitle("Title");
+        incoming.setContent("edited body");
+        incoming.setParentNotenodeId(NODE_ID);
+        incoming.setRevision(7L);
+        when(notes.findById(NOTE_ID)).thenReturn(Optional.of(stored));
+        when(notes.findNotesHoldingTitleOtherThan(NODE_ID, "Title", NOTE_ID)).thenReturn(List.of());
+        when(notes.editNoteRow(eq(NOTE_ID), eq("Title"), eq("edited body"), eq(NODE_ID), eq(Boolean.TRUE), eq(CALLER),
+                any(OffsetDateTime.class), eq(7L), eq(8L))).thenReturn(1);
+
+        service.updateNote(NOTE_ID, incoming, CALLER);
+
+        verify(notes).findNotesHoldingTitleOtherThan(NODE_ID, "Title", NOTE_ID);
+        verify(notes).editNoteRow(eq(NOTE_ID), eq("Title"), eq("edited body"), eq(NODE_ID), eq(Boolean.TRUE),
+                eq(CALLER), any(OffsetDateTime.class), eq(7L), eq(8L));
+    }
+
+    /** The Move half: no title is typed, and one is carried into a folder that already has it. */
+    @Test
+    void moveNoteRefusesADestinationFolderThatAlreadyHoldsItsTitleAndWritesNothing() {
+        UUID fromFolder = UUID.fromString("cccccccc-cccc-cccc-cccc-ccccccccccff");
+        UUID destination = UUID.fromString("cccccccc-cccc-cccc-cccc-ccccccccccdd");
+        Note stored = note();
+        stored.setParentNotenodeId(fromFolder);
+        stored.setTitle("Quarterly Report");
+        stored.setRevision(3L);
+        NoteNode target = new NoteNode();
+        target.setId(destination);
+        target.setName("Reports");
+        target.setActive(Boolean.TRUE);
+        Note alreadyThere = note();
+        alreadyThere.setId(UUID.fromString("dddddddd-dddd-dddd-dddd-dddddddddddd"));
+        alreadyThere.setParentNotenodeId(destination);
+        alreadyThere.setTitle("Quarterly Report");
+        when(notes.findById(NOTE_ID)).thenReturn(Optional.of(stored));
+        when(nodes.findById(destination)).thenReturn(Optional.of(target));
+        when(notes.findNotesHoldingTitleOtherThan(destination, "Quarterly Report", NOTE_ID))
+                .thenReturn(List.of(alreadyThere));
+
+        DuplicateNoteTitleException refusal = assertThrows(DuplicateNoteTitleException.class,
+                () -> service.moveNote(NOTE_ID, destination, 3L, CALLER));
+
+        assertEquals("A note titled \"Quarterly Report\" is already in this folder (folder ID " + destination
+                + ", capitalisation counts): the move was refused.", refusal.getMessage());
+        verify(notes, never()).moveNoteToParent(any(UUID.class), any(UUID.class), any(), any(OffsetDateTime.class),
+                anyLong(), anyLong());
+    }
+
+    /** THE ORDER ON THE MOVE PATH, pinned because it is a decision and not a side effect: a move that names the folder
+     *  the note already hangs under writes NOTHING, so it cannot create a duplicate - and it must keep answering the
+     *  nothing-written 204 even in a folder that already holds a clash. The title read is never made on that path. */
+    @Test
+    void moveNoteToTheFolderItAlreadyHangsUnderStaysTheNothingWrittenAnswerEvenWithAClashThere() {
+        Note stored = note();
+        stored.setParentNotenodeId(NODE_ID);
+        stored.setTitle("Quarterly Report");
+        stored.setRevision(3L);
+        when(notes.findById(NOTE_ID)).thenReturn(Optional.of(stored));
+        when(nodes.findById(NODE_ID)).thenReturn(Optional.of(node()));
+
+        MoveOutcome<Note> outcome = service.moveNote(NOTE_ID, NODE_ID, 3L, CALLER);
+
+        assertFalse(outcome.written(), "the nothing-written half keeps its answer, clash or no clash");
+        verify(notes, never()).findNotesHoldingTitleOtherThan(any(UUID.class), any(), any(UUID.class));
+        verify(notes, never()).moveNoteToParent(any(UUID.class), any(UUID.class), any(), any(OffsetDateTime.class),
+                anyLong(), anyLong());
     }
 }

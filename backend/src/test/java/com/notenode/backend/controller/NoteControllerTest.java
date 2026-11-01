@@ -36,6 +36,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import com.notenode.backend.dto.NoteSearchResult;
+import com.notenode.backend.exception.DuplicateNoteTitleException;
 import com.notenode.backend.exception.MarkedFolderMoveRefusalException;
 import com.notenode.backend.exception.MissingRevisionException;
 import com.notenode.backend.exception.NoteAlreadyExistsException;
@@ -1368,5 +1369,63 @@ class NoteControllerTest {
                 .andExpect(jsonPath("$.detail").value(sentence));
 
         verify(service).moveNote(hiddenNoteId, folderId, 3L, CALLER);
+    }
+
+    /**
+     * NEW 2026-10-31, THE TITLE RULE AT THE ADDRESS THAT CREATED THE DUPLICATE (your word "a" on the duplicate-title
+     * ruling, docs/P5-ITEM26-STOP-20261031-1755.md "WHAT REMAINS" item 1). On 2026-10-31 this address answered 200 to a
+     * body whose title the target folder already had, and the row it wrote - `p5r110 dup 20261031` /
+     * `cf40ce8f-2261-4a0e-a5b3-c40ee30e0c50` - is still in the database as the proof. It is a 409 now, in the one
+     * problem+json shape every other refusal of this app uses, with `detail` carrying the refusing site's own sentence
+     * verbatim (the same one {@code service/TitleGuard} builds for the rename half below). Nothing about the request
+     * shape changed: the body a create already takes is the body it still takes.
+     */
+    @Test
+    void postNotesRefusingADuplicateTitleAnswers409WithTheServicesOwnSentence() throws Exception {
+        UUID folderId = UUID.fromString("f0000020-0000-0000-0000-000000000020");
+        String sentence = "A note titled \"Quarterly Report\" is already in this folder (folder ID " + folderId
+                + ", capitalisation counts): the create was refused.";
+        NoteService service = mock(NoteService.class);
+        when(service.createNote(any(Note.class), eq(CALLER))).thenThrow(new DuplicateNoteTitleException(sentence));
+
+        mvcWith(service).perform(post(CREATE_URI).principal(caller(CALLER)).contentType("application/json")
+                .content("{\"title\":\"Quarterly Report\",\"content\":\"body\",\"parentNotenodeId\":\"" + folderId
+                        + "\"}"))
+                .andExpect(status().isConflict())
+                .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
+                .andExpect(jsonPath("$.status").value(409))
+                .andExpect(jsonPath("$.title").value("Conflict"))
+                .andExpect(jsonPath("$.instance").value(CREATE_URI))
+                .andExpect(jsonPath("$.detail").value(sentence));
+
+        verify(service).createNote(any(Note.class), eq(CALLER));
+    }
+
+    /**
+     * THE OTHER HALF OF THE SAME RULING, at the address that used to walk around it: `PATCH /notes/{noteId}/rename`
+     * answered 200 onto a title the folder already had (measured 2026-10-31, the rename that made a second row titled
+     * `empty`). Your ruling named both paths because a rule on one of them is a rule the other one is a hole in. The
+     * status, the shape and the sentence are the create's, which is the point of building the sentence once.
+     */
+    @Test
+    void renameNoteOntoATitleTheFolderAlreadyHasAnswers409WithTheServicesOwnSentence() throws Exception {
+        UUID noteId = UUID.fromString("f0000021-0000-0000-0000-000000000021");
+        UUID folderId = UUID.fromString("f0000022-0000-0000-0000-000000000022");
+        String sentence = "A note titled \"empty\" is already in this folder (folder ID " + folderId
+                + ", capitalisation counts): the rename was refused.";
+        NoteService service = mock(NoteService.class);
+        when(service.renameNoteTitle(noteId, "empty", 4L, CALLER))
+                .thenThrow(new DuplicateNoteTitleException(sentence));
+
+        mvcWith(service).perform(patch("/notes/" + noteId + "/rename").principal(caller(CALLER))
+                .contentType("application/json").content("{\"newTitle\":\"empty\",\"revision\":4}"))
+                .andExpect(status().isConflict())
+                .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
+                .andExpect(jsonPath("$.status").value(409))
+                .andExpect(jsonPath("$.title").value("Conflict"))
+                .andExpect(jsonPath("$.instance").value("/notes/" + noteId + "/rename"))
+                .andExpect(jsonPath("$.detail").value(sentence));
+
+        verify(service).renameNoteTitle(noteId, "empty", 4L, CALLER);
     }
 }

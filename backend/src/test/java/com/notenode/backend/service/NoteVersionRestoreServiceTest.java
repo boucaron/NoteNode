@@ -19,6 +19,7 @@ import static org.mockito.Mockito.when;
 
 import java.lang.reflect.Method;
 import java.time.OffsetDateTime;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -26,6 +27,7 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.data.jpa.repository.Query;
 
+import com.notenode.backend.exception.DuplicateNoteTitleException;
 import com.notenode.backend.exception.MissingRevisionException;
 import com.notenode.backend.exception.StaleRevisionException;
 import com.notenode.backend.exception.StorageFailureException;
@@ -492,5 +494,52 @@ class NoteVersionRestoreServiceTest {
         // own record has nothing to do with.
         assertEquals(WHO, writtenRecord.getRestoredBy(),
                 "the restore record keeps its own name while the row carries the saver's");
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // THE TITLE RULE ON THIS PATH (your word "do all of it" of 2026-10-31, item 16 of the older opens of
+    // docs/P5-ITEM26-STOP-20261031-1755.md). A version restore writes a TITLE - the one a saved version carried - into
+    // a row that has a folder, so bringing an old text back can put a title into a folder another note already holds.
+    // WHAT THAT MEANS OUT LOUD, and it is the consequence the header of this path states rather than a side effect of
+    // this file: a Restore can now be REFUSED, until the note holding the title is renamed or moved. Leaving this half
+    // out would make the rule deniable from the history screen.
+    // ---------------------------------------------------------------------------------------------
+
+    /** The refusal itself: the saved title belongs to another note of the same folder, and nothing is written - no row,
+     *  no re-pairing, no restore record. */
+    @Test
+    void aRestoreOfATitleAnotherNoteInTheFolderAlreadyHoldsIsRefusedAndWritesNothing() {
+        Note other = liveRow();
+        other.setId(UUID.fromString("dddddddd-dddd-dddd-dddd-dddddddddddd"));
+        other.setTitle("Old");
+        when(notes.findById(NOTE_ID)).thenReturn(Optional.of(liveRow()));
+        when(history.findById(VERSION_ID)).thenReturn(Optional.of(savedState(NOTE_ID, "Old", "OLD text")));
+        when(notes.findNotesHoldingTitleOtherThan(PARENT, "Old", NOTE_ID)).thenReturn(List.of(other));
+
+        DuplicateNoteTitleException refusal = assertThrows(DuplicateNoteTitleException.class,
+                () -> service.restoreVersion(NOTE_ID, VERSION_ID, 3L, WHO));
+
+        assertEquals("A note titled \"Old\" is already in this folder (folder ID " + PARENT
+                + ", capitalisation counts): the version restore was refused.", refusal.getMessage());
+        verifyNoVersionWriteAtAll();
+        verify(links, never()).syncNote(any(), anyString());
+        verify(restores, never()).save(any(NoteRestore.class));
+    }
+
+    /** The half a naive guard would break: restoring a version whose title is the one THIS row already carries, in a
+     *  folder that holds nothing else with it. The row is excluded by identifier, and that exclusion is pinned as an
+     *  argument rather than inferred from the write having happened. */
+    @Test
+    void aRestoreOntoTheTitleThisRowAlreadyCarriesIsAllowedBecauseItsOwnRowIsExcluded() {
+        when(notes.findById(NOTE_ID)).thenReturn(Optional.of(liveRow()));
+        when(history.findById(VERSION_ID)).thenReturn(Optional.of(savedState(NOTE_ID, "Now", "older text")));
+        when(notes.findNotesHoldingTitleOtherThan(PARENT, "Now", NOTE_ID)).thenReturn(List.of());
+        theGuardedStatementWritesOneRow();
+
+        service.restoreVersion(NOTE_ID, VERSION_ID, 3L, WHO);
+
+        verify(notes).findNotesHoldingTitleOtherThan(PARENT, "Now", NOTE_ID);
+        verify(notes).restoreVersionRow(eq(NOTE_ID), eq("Now"), eq("older text"), eq(WHO),
+                any(OffsetDateTime.class), eq(3L), eq(4L));
     }
 }

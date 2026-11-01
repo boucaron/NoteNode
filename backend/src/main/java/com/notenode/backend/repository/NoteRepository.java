@@ -2,6 +2,7 @@ package com.notenode.backend.repository;
 
 
 import java.time.OffsetDateTime;
+import java.util.List;
 import java.util.UUID;
 
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -94,6 +95,43 @@ public interface NoteRepository extends JpaRepository<Note, UUID> {
     @Query(value = "SELECT n FROM Note n WHERE n.active = FALSE ORDER BY n.createDate DESC, n.id",
             countQuery = "SELECT count(n) FROM Note n WHERE n.active = FALSE")
     Page<Note> findTrashNotes(Pageable pageable);
+
+
+    /**
+     * THE TWO READS OF THE TITLE RULE (your word "a" of 2026-10-31, and your three answers to its prerequisites; the
+     * ruling and its date are on {@code exception/DuplicateNoteTitleException} and in
+     * docs/P5-ITEM26-STOP-20261031-1755.md "WHAT REMAINS" item 1). Everything the rule IS is spelled HERE, because a
+     * rule about data belongs in the read of the data and not in four Java `if`s:
+     *
+     *  - THE FOLDER, on both reads: `n.parentNotenodeId = :parentNoteNode` (your answer 1, PER FOLDER). Titles that
+     *    collide across folders stay allowed - measured today, `test` hangs under `child` 563c8cf1-… and under
+     *    `test2Ren` 23b05c7f-… and neither one is touched by this rule.
+     *  - THE TITLE, EXACTLY AS TYPED: `n.title = :title`, no `lower(...)`, no trim (your answer 2, CASE-SENSITIVE).
+     *    `rootNote` and `RootNote` live in the same folder (NoteNode Documentation, c0b38e2c-…) and stay two titles.
+     *    No existing row violates this rule, so nothing needs cleaning and no index work is needed to make it hold.
+     *  - NO `active` FILTER - which is the half a reader of this file would otherwise assume, since every other list
+     *    here filters (your answer 3, A MARKED-DELETED ROW'S TITLE COUNTS). A row the delete marked keeps its title
+     *    spoken for, so a Restore can never find its own title taken by a note created while it was hidden. What that
+     *    costs - a refusal about a row the panel is hiding - is answered in the refusal's second sentence, built once
+     *    in {@code service/TitleGuard}.
+     *
+     * WHY TWO STATEMENTS AND NOT ONE WITH A MAYBE-ARGUMENT: a create has no row of its own to exclude, a rename does -
+     * and a rename that keeps the title it already has must not clash with itself. A `(:excludeId IS NULL OR …)`
+     * argument would hide that difference inside one statement and make the create half unprovable on its own. Two
+     * statements say which write is being made, which is also what lets a test pin the exclusion as an argument.
+     *
+     * THESE ARE READS, NOT WRITES: no `@Modifying`, no flags, no counter, nothing stamped, nothing written - and the
+     * family {@code GuardedWriteClearingTest} counts is unchanged by them (it counts `@Modifying` statements, and this
+     * file still carries six).
+     */
+    @Query("SELECT n FROM Note n WHERE n.parentNotenodeId = :parentNoteNode AND n.title = :title")
+    List<Note> findNotesHoldingTitle(@Param("parentNoteNode") UUID parentNoteNode, @Param("title") String title);
+
+    /** The rename half of the read above, with the row being renamed excluded by identifier. */
+    @Query("SELECT n FROM Note n WHERE n.parentNotenodeId = :parentNoteNode AND n.title = :title "
+            + "AND n.id <> :excludeNoteId")
+    List<Note> findNotesHoldingTitleOtherThan(@Param("parentNoteNode") UUID parentNoteNode,
+            @Param("title") String title, @Param("excludeNoteId") UUID excludeNoteId);
 
 
     /**

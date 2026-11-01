@@ -13,6 +13,7 @@ import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
+import com.notenode.backend.exception.DuplicateNoteTitleException;
 import com.notenode.backend.exception.MissingRevisionException;
 import com.notenode.backend.exception.NoteAlreadyExistsException;
 import com.notenode.backend.exception.StaleRevisionException;
@@ -308,5 +309,24 @@ public class ApiProblemAdvice extends ResponseEntityExceptionHandler {
         return handleErrorResponseException(
                 new ResponseStatusException(HttpStatus.BAD_REQUEST, ex.getMessage(), ex), new HttpHeaders(),
                 HttpStatus.BAD_REQUEST, request);
+    }
+
+    /**
+     * NEW 2026-10-31 (your word "a" on the duplicate-title ruling of 2026-10-31, the last open ask of item 26 -
+     * docs/P5-ITEM26-STOP-20261031-1755.md "WHAT REMAINS" item 1): the mapping of the title rule, for BOTH addresses
+     * it lands on (`POST /notes` and `PATCH /notes/{noteId}/rename`). 409 because the request is well formed and the
+     * data is what it conflicts with - the same reasoning this class already gives for the marked move destination and
+     * for the second writer. The sentence in `detail` is the refusing site's own, built once in
+     * {@code service/TitleGuard} and carried verbatim, exactly as the five handlers above carry theirs: this handler
+     * invents nothing.
+     *
+     * The signature is the one this class has used for a handler the resolver reaches on its own since C2: the
+     * exception and {@code WebRequest} as arguments, the headers and the status supplied by hand.
+     */
+    @ExceptionHandler(DuplicateNoteTitleException.class)
+    protected ResponseEntity<Object> handleDuplicateNoteTitle(DuplicateNoteTitleException ex, WebRequest request) {
+        return handleErrorResponseException(
+                new ResponseStatusException(HttpStatus.CONFLICT, ex.getMessage(), ex), new HttpHeaders(),
+                HttpStatus.CONFLICT, request);
     }
 }

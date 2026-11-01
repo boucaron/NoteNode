@@ -113,6 +113,9 @@ public class NoteVersionRestoreService {
      * @throws com.notenode.backend.exception.StaleRevisionException  when the counter is not the one the row carries,
      *         or a concurrent write moved the row between this method's read and its own guarded statement (409)
      * @throws UnknownIdentifierException when no saved version carries that identifier FOR THIS NOTE (400)
+     * @throws com.notenode.backend.exception.DuplicateNoteTitleException when another note of the folder this row hangs
+     *         under already carries the title the saved version carries (409) - which means a Restore can be refused
+     *         until the note holding that title is renamed or moved
      * @throws StorageFailureException   when a write that reported one row written could not read that row back (500)
      */
     @Transactional
@@ -151,6 +154,24 @@ public class NoteVersionRestoreService {
         }
 
         OffsetDateTime restoredAt = OffsetDateTime.now();
+
+        // THE TITLE RULE, on its fourth path (your word "do all of it", item 16 of the older opens in
+        // docs/P5-ITEM26-STOP-20261031-1755.md). A version restore writes a TITLE - the one a saved version carried -
+        // into a row that has a folder, so bringing an old text back can put a title into a folder that already holds
+        // it. Judged against the folder the row hangs in, with this row excluded. WHAT THAT MEANS, stated here because
+        // it is the consequence a reader has to be told rather than discover: a Restore of a saved version can now be
+        // REFUSED, until the note that took the title is renamed or moved. That is what the ruling of 2026-10-31 says a
+        // duplicate is, on every path that can make one; a restore half left out would be the loophole that makes the
+        // rule deniable from history. It runs AFTER the `alreadyCurrent` answer above, which writes nothing and so
+        // cannot clash.
+        if (stored.getParentNotenodeId() != null) {
+            TitleGuard.refuseIfClashing(
+                    noteRepository.findNotesHoldingTitleOtherThan(stored.getParentNotenodeId(), saved.getTitle(),
+                            noteId),
+                    "note", "version restore", saved.getTitle(), stored.getParentNotenodeId());
+        }
+        // A row with no folder of its own has no folder to be unique inside; the rule is per folder. Named, and pinned
+        // in `NoteServiceTest` for the rename half.
 
         int written = noteRepository.restoreVersionRow(noteId, saved.getTitle(), saved.getContent(), changedBy,
                 restoredAt, expected, expected + 1);

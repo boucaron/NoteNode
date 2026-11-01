@@ -16,6 +16,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 
+import com.notenode.backend.exception.DuplicateNoteTitleException;
 import com.notenode.backend.exception.MarkedFolderMoveRefusalException;
 import com.notenode.backend.exception.MarkedNoteMoveRefusalException;
 import com.notenode.backend.exception.MissingRevisionException;
@@ -218,6 +219,10 @@ public class NoteService {
      * @throws TreeHasNoRootException if a parentless note cannot be filed because no active root exists
      * @throws UnknownIdentifierException if the body names a note identifier the database does not have
      * @throws NoteAlreadyExistsException if the body names a note identifier the database already has
+     * @throws DuplicateNoteTitleException if another note of the folder this one would be written into already carries
+     *         this exact title (your word "a" of 2026-10-31; the folder judged is the one named AFTER
+     *         {@code fileParentlessOnRoot} has run, because for a body that named no parent the folder the row really
+     *         lands in is the root it was just filed on)
      */
     @Transactional
     public Note createNote(Note toCreate, String callerLogin) {
@@ -247,6 +252,14 @@ public class NoteService {
         }
 
         fileParentlessOnRoot(toCreate);
+        // THE TITLE RULE (your word "a" of 2026-10-31, docs/P5-ITEM26-STOP-20261031-1755.md "WHAT REMAINS" item 1, read
+        // (a): a duplicate title under the same folder is refused, on BOTH write paths or the second one is a loophole).
+        // It is judged HERE, after the parent is settled and before anything is written: a create that is refused must
+        // write nothing, no row and no history row, and the identifier refusals above keep their place in the order -
+        // a body naming a stolen identifier is refused for the identifier it stole, not for its title.
+        TitleGuard.refuseIfClashing(
+                noteRepository.findNotesHoldingTitle(toCreate.getParentNotenodeId(), toCreate.getTitle()),
+                "note", "create", toCreate.getTitle(), toCreate.getParentNotenodeId());
         // P5.7 (2026-10-30, your answer "start at zero"): a new row's first counter is 0, whatever the body named. A
         // create has nothing to conflict with - there is no earlier state of this row to be out of date against - so a
         // claim on a create is not judged, it is answered: the row starts at 0 and the answer the client gets carries 0.
@@ -254,8 +267,14 @@ public class NoteService {
         toCreate.setRevision(0L);
         // WHO WROTE THIS ROW, stored on the row itself (item 28, your answer 4): the name read out of the credentials
         // by `CallerLogin` in the controller, and the server's own moment. `create_date` is a different fact - the
-        // moment the row was made, supplied by the body today and named as item 28's open half - and this stamp does
-        // not touch it.
+        // moment the row was made - and this stamp does not touch it. **RE-TYPED 2026-11-01, because your word "(b)" on
+        // item 28's open half made the sentence here wrong: it used to read "supplied by the body today".** It is not
+        // supplied by the body any more: `model/Note` maps the column `insertable = false`, the INSERT omits it, the
+        // column's own `DEFAULT CURRENT_TIMESTAMP` answers it on the database's clock, and
+        // `@Generated(event = INSERT)` reads that stored value back before this method hands the row to its caller - so
+        // the `createDate` in a create ANSWER is now the stored one, whatever the body named. A body still BINDS a
+        // `createDate` (the DTO is untouched and `NoteControllerTest` pins the binding); the value simply never reaches
+        // the statement. `NoteService.createNote` itself writes no date and never did.
         toCreate.setLastChangedBy(callerLogin);
         toCreate.setLastChangedAt(OffsetDateTime.now());
         Note created = noteRepository.save(toCreate);
@@ -325,6 +344,9 @@ public class NoteService {
      * @throws MissingRevisionException if the body named no counter at all (400)
      * @throws StaleRevisionException if the counter the body names is not the one the row carries (409), or if a
      *         concurrent write moved the row between this method's read and its own guarded statement
+     * @throws DuplicateNoteTitleException if the folder the row LANDS IN already carries the title the body names (409)
+     *         - a save writes a title AND a folder, so it can put a note beside another one of the same title without a
+     *         rename ever being asked for
      */
     @Transactional
     public Note updateNote(UUID noteId, Note incoming, String callerLogin) {
@@ -348,6 +370,18 @@ public class NoteService {
         // rule, kept, not softened. It runs on the DETACHED row the body made, never on the managed row the guard just
         // read, so nothing here leaves a dirty entity for the transaction to flush behind the guarded statement's back.
         fileParentlessOnRoot(incoming);
+
+        // THE TITLE RULE, on the path the ruling of 2026-10-31 did not name (your word "do all of it", item 16 of the
+        // older opens in docs/P5-ITEM26-STOP-20261031-1755.md). A rule written on create and rename only is a rule the
+        // editor's Save walks straight around: `editNoteRow` writes `title`, and it writes the FOLDER too, so one Save
+        // can move a note into a folder that already carries its title, or type a title that folder already has. The
+        // judgement is made against the folder the row LANDS IN - after `fileParentlessOnRoot`, for the same reason the
+        // create half judges after it - with this row excluded, because a save that keeps the title it already has is
+        // the ordinary case of a save and must stay allowed.
+        TitleGuard.refuseIfClashing(
+                noteRepository.findNotesHoldingTitleOtherThan(incoming.getParentNotenodeId(), incoming.getTitle(),
+                        noteId),
+                "note", "save", incoming.getTitle(), incoming.getParentNotenodeId());
 
         int written = noteRepository.editNoteRow(noteId, incoming.getTitle(), incoming.getContent(),
                 incoming.getParentNotenodeId(), incoming.getActive(), callerLogin, OffsetDateTime.now(),
@@ -438,6 +472,9 @@ public class NoteService {
      * @throws MissingRevisionException if the body named no counter at all (400)
      * @throws StaleRevisionException if the counter named is not the one the row carries (409), including the case the
      *         guarded query answered zero rows because the row moved between this method's read and that statement
+     * @throws DuplicateNoteTitleException if another note of the folder this row hangs under already carries the title
+     *         the body names (your word "a" of 2026-10-31; the row being renamed is excluded from the read, so a rename
+     *         onto its own title stays allowed)
      */
     @Transactional
     public Note renameNoteTitle(UUID noteId, String newTitle, Long claimedRevision, String callerLogin) {
@@ -458,6 +495,24 @@ public class NoteService {
 
             RevisionGuard.matches(expected, existingNote.get().getRevision(), "note", "rename");
 
+            // THE TITLE RULE (your word "a" of 2026-10-31, read (b): the rename half, because a rule written only on
+            // the create would be a rule the rename walks around). The folder judged is the one the row already has,
+            // because a rename does not move a note - `NoteRepository.renameNoteTitle` writes a title and nothing else.
+            // The row being renamed is EXCLUDED from the read, so a rename that keeps the title it already has cannot
+            // clash with itself. The order is a decision and is pinned in NoteServiceTest: a window holding an old
+            // counter is refused for its counter FIRST, so a stale rename is not told about a title before it is told
+            // that its view of the row is out of date.
+            UUID folderOfTheRow = existingNote.get().getParentNotenodeId();
+            if (folderOfTheRow != null) {
+                TitleGuard.refuseIfClashing(
+                        noteRepository.findNotesHoldingTitleOtherThan(folderOfTheRow, newTitle, noteId),
+                        "note", "rename", newTitle, folderOfTheRow);
+            }
+            // A row with NO folder of its own has no folder to be unique inside, and the rule is per folder, so it is
+            // not judged here. Nothing of this application can create such a row since P5.14 commit 2 (a parentless
+            // body is filed on the tree's root) and none exists today (measured again for this ruling: all 14 note
+            // rows of this database name a parent). Named rather than left to fall through silently.
+
             // Update the note title, guarded: the row is written only if it still carries the number named here,
             // and the number written is the one the caller saw, raised by one.
             int updatedRows = noteRepository.renameNoteTitle(noteId, newTitle, callerLogin, OffsetDateTime.now(),
@@ -470,9 +525,11 @@ public class NoteService {
                 // moved between that read and this statement. It is not "no rows affected" dressed up as a 404.
                 throw RevisionGuard.wroteNothing("note", "rename");
             }
-        } catch (MissingRevisionException | StaleRevisionException e) {
-            // The two refusals of this piece are answers, not errors, and the catch underneath would dress them as
-            // "could not be updated". That is section 2 item 7's swallow, and this commit does not extend it.
+        } catch (MissingRevisionException | StaleRevisionException | DuplicateNoteTitleException e) {
+            // The refusals of this piece are answers, not errors, and the catch underneath would dress them as
+            // "could not be updated". That is section 2 item 7's swallow, and this commit does not extend it - which is
+            // why the title refusal joins the two counter refusals here instead of being caught below and turned into a
+            // 404 about a row the database has.
             throw e;
         } catch (Exception e) {
             LOGGER.error("An error occurred while renaming the note title for ID {}: {}", noteId, e.getMessage());
@@ -774,6 +831,16 @@ public class NoteService {
             LOGGER.debug("Note {} already hangs under {}: nothing written.", noteUUID, newParentUUID);
             return MoveOutcome.alreadyUnderParent(existingNote.get());
         }
+
+        // THE TITLE RULE, on its third path (your word "do all of it", item 16 named above): a MOVE does not type a
+        // title, it carries one across a folder boundary - so the destination folder is what is judged, and the note
+        // that already lives under a title in the folder it left is not the problem. The read excludes the row itself
+        // for the same reason the rename and save halves do.
+        // It runs AFTER the `alreadyUnderParent` answer above, which is deliberate: a move that names the folder the
+        // note already hangs under writes nothing, so it cannot create a duplicate and must keep answering 204.
+        TitleGuard.refuseIfClashing(
+                noteRepository.findNotesHoldingTitleOtherThan(newP.getId(), existingNote.get().getTitle(), noteUUID),
+                "note", "move", existingNote.get().getTitle(), newP.getId());
 
         int written = noteRepository.moveNoteToParent(noteUUID, newP.getId(), callerLogin, OffsetDateTime.now(),
                 expected, expected + 1);
