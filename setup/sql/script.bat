@@ -54,5 +54,15 @@ REM history counts it leaves behind. Read its header before running it: it is th
 REM what item 10 ruled should stay empty.
 psql -U postgres -h localhost -p 5432 -d notenode -f p5_21_stampTheRowsNobodyEverStamped.SQL
 
+REM P5 ask of 2026-11-01 ~13:2x ("this is an incomplete migration of the db … put active as non null"): the four `active`
+REM columns become NOT NULL in the database, which is what `model/Note.java` and `model/NoteNode.java` have claimed since
+REM the beginning and `createSchema.SQL` never made true. It writes no row - every `active` in all four tables already
+answers true or false (measured 0 NULL rows, C:/msys64/tmp/p5_r284_ask_active_data_and_schema_out.txt) - so the four ALTERs
+validate existing data and touch nothing; it adds no column, changes no DEFAULT, edits no trigger, fires no history
+trigger (an ALTER is not an UPDATE). It ALTERs, so it needs the owner's hand like p5_15 to p5_20. Read its header first:
+it names what changes in Java afterwards, including the pin that has to be re-typed because its message quotes the live
+nullable reading this file removes.
+psql -U postgres -h localhost -p 5432 -d notenode -f p5_22_activeBecomesNotNull.SQL
+
 REM Finally connect with the correct user on the database
 psql -U notenode -h localhost -p 5432 -d notenode

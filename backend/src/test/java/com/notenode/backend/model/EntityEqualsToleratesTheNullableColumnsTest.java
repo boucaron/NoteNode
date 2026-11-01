@@ -49,20 +49,29 @@ import org.junit.jupiter.api.Test;
  * tests below record that an unsaved row - a row built in Java whose `id` is still NULL - REFUSES to be compared, loudly,
  * instead of quietly answering `false` or, worse, answering `true` for two rows that do not exist yet.
  *
- * One more thing was named and NOT changed by that ruling: `active` is declared
- * `@Column(nullable = false)` on both entities while the live columns answer `is_nullable` YES - the same kind of Java
- * claim the creation-date ruling found the schema contradicting.
+ * One more thing was named and NOT changed by that ruling: `active` was declared `@Column(nullable = false)` on both
+ * entities while the live columns answered `is_nullable` YES - the same kind of Java claim the creation-date ruling found
+ * the schema contradicting.
  *
- * THAT ASK IS RULED (2026-11-01, docs/P5-ITEM26-STOP-20261101-1240.md "WHAT REMAINS" item 3, your word `a + pin`): the
- * Java claim is KEPT, not dropped, and the last test below pins that it stays. WHY IT IS KEPT AND NOT CURED LIKE
- * `create_date` was: `NoteWriteRequest.java:26-30` says out loud that a body naming `"active": null` binds to a Java
- * `null`, and `NoteController.java:251` / `NoteNodeController.java:68` copy it onto the entity unconditionally - while
- * `C:/msys64/tmp/p5_r264_ask3_active.sql` measures both live columns as `is_nullable` YES with default `true`, enforcing
- * nothing. So the mapping claim is the ONLY guard standing between such a body and a stored row whose `active` is NULL,
- * and dropping it (option `b`) would remove a guard to gain a description. THIS PIN CLAIMS NOTHING ABOUT THE SCHEMA: the
- * measurement above still says Java and the database disagree, `ALTER TABLE … SET NOT NULL` (option `c`) was not asked
- * for, and no reading has ever been taken of what the running stack answers to `"active": null` - that is a live write,
- * it is named as owed, and it is not assumed here.
+ * THAT ASK WAS RULED `a + pin` (2026-11-01, docs/P5-ITEM26-STOP-20261101-1240.md "WHAT REMAINS" item 3): the Java claim
+ * was KEPT, not dropped, and the test below pins that it stays. WHY IT WAS KEPT AND NOT CURED LIKE `create_date` was:
+ * `NoteWriteRequest.java:26-30` says out loud that a body naming `"active": null` binds to a Java `null`, and
+ * `NoteController.java:251` / `NoteNodeController.java:68` copy it onto the entity unconditionally - while
+ * `C:/msys64/tmp/p5_r264_ask3_active.sql` measured both live columns as `is_nullable` YES with default `true`, enforcing
+ * nothing. Dropping the claim (option `b`) would have removed the only guard to gain a description.
+ *
+ * **AND THEN YOU CURED IT THE OTHER WAY, 2026-11-01 ~13:3x, on your words "this is an incomplete migration of the db …
+ * put active as non null": `setup/sql/p5_22_activeBecomesNotNull.SQL`, ALTERs run by your own hand as `postgres`, made
+ * `active` NOT NULL in `note`, `notenode`, `note_history` and `notenode_history` - `is_nullable` NO four times and
+ * `attnotnull` t four times, read out of that file's own measurements. It wrote no row: 0 NULLs in 16 notes, 7 folders,
+ * 113 `note_history` and 33 `notenode_history`
+ * (`C:/msys64/tmp/p5_r284_ask_active_data_and_schema_out.txt`), and `diff
+ * C:/msys64/tmp/p5_r285_snapshot_before_p5_22.txt C:/msys64/tmp/p5_r286_snapshot_after_p5_22.txt` answers **exit 0** - an
+ * ALTER is not an UPDATE, so not one history row was written either.** Java and the table now claim the same rule, which
+ * is why the pin below is kept with a different reasoner behind it: the drift worth refusing is now one side quietly
+ * stepping back while the other still enforces. Still never read, and still named as owed: what the running stack answers
+ * to a body naming `"active": null` - Hibernate's own nullability check or the table's NOT NULL rule, and which answers
+ * first. Reading it is a live write and that is your word to give.
  */
 class EntityEqualsToleratesTheNullableColumnsTest {
 
@@ -72,11 +81,14 @@ class EntityEqualsToleratesTheNullableColumnsTest {
     private static final LocalDateTime CREATE_DATE = LocalDateTime.of(2026, 11, 1, 11, 18, 38, 996157000);
     private static final OffsetDateTime STAMP = OffsetDateTime.of(2026, 11, 1, 11, 18, 38, 990638000, ZoneOffset.ofHours(2));
 
-    /** The columns `C:/msys64/tmp/p5_r238_ask4_columns.sql` measured as `is_nullable` YES on the live `note` table. */
+    /** The columns `C:/msys64/tmp/p5_r238_ask4_columns.sql` measured as `is_nullable` YES on the live `note` table - kept
+     * as the list that sized the trap. `active` left that list the same day `p5_22_activeBecomesNotNull.SQL` ran (the
+     * column is NOT NULL in the database now) and stays in it here because a row BUILT IN JAVA can still hold a null
+     * `active`, and it is Java-built rows these comparisons use. */
     private static final List<String> NULLABLE_NOTE_FIELDS =
             List.of("parentNotenodeId", "createDate", "active", "lastChangedBy", "lastChangedAt");
 
-    /** The same reading on the live `notenode` table. */
+    /** The same reading on the live `notenode` table, with the same `active` re-mark as above. */
     private static final List<String> NULLABLE_NOTENODE_FIELDS =
             List.of("parentId", "createDate", "active", "lastChangedBy", "lastChangedAt");
 
@@ -220,9 +232,11 @@ class EntityEqualsToleratesTheNullableColumnsTest {
      * THE PIN ASKED FOR AND GRANTED AS `a + pin` (2026-11-01, ASK 3 of
      * docs/P5-ITEM26-STOP-20261101-1240.md's "WHAT REMAINS"): `active` keeps its Java-side null guard on BOTH entities.
      *
-     * This is NOT a claim that the schema agrees - it does not, and the measurement saying so is in this file's header
-     * (`C:/msys64/tmp/p5_r264_ask3_active.sql`: `note.active` and `notenode.active` both answer `is_nullable` YES, data
-     * type `boolean`, column default `true`; 16 note rows and 7 folder rows hold 0 NULLs). It is a guard on the GUARD:
+     * This is NOT a claim that the schema agrees. When this row was written the schema did NOT agree, and the measurement
+     * saying so was `C:/msys64/tmp/p5_r264_ask3_active.sql` (`note.active` and `notenode.active`: `is_nullable` YES,
+     * `boolean`, default `true`, 0 NULLs in 16 notes and 7 folders). **That reading is superseded the same day by
+     * `setup/sql/p5_22_activeBecomesNotNull.SQL`: this file's own answers say `is_nullable` NO and `attnotnull` t on
+     * `note`, `notenode`, `note_history` and `notenode_history`.** It is a guard on the GUARD:
      * a later edit that reads "the mapping says NOT NULL and the column says nullable" must have to break this row to
      * drop `nullable = false`, instead of doing it quietly while believing it is curing a contradiction - which is the
      * exact move the creation-date ruling made in the other direction, for a column whose OWN DEFAULT the database owns.
@@ -245,14 +259,17 @@ class EntityEqualsToleratesTheNullableColumnsTest {
             jakarta.persistence.Column column = field.getAnnotation(jakarta.persistence.Column.class);
             assertEquals(true, column != null,
                     entity.getSimpleName() + ".active lost its @Column mapping, so nothing in this application claims a"
-                            + " null rule for that column any more - and the live column enforces none");
+                            + " null rule for that column any more - while the TABLE now claims one, which is the worse"
+                            + " version of the drift: mapping silent, schema enforcing");
             assertEquals(false, column.nullable(),
-                    entity.getSimpleName() + ".active no longer claims NOT NULL. The live column answers is_nullable YES"
-                            + " (measured, C:/msys64/tmp/p5_r264_ask3_active.sql) and a body naming \"active\": null is"
-                            + " copied onto the entity (NoteWriteRequest.java:26-30 -> NoteController.java:251,"
-                            + " NodeWriteRequest.java:81 -> NoteNodeController.java:68), so this"
-                            + " mapping claim is the only guard between such a body and a stored row whose active is NULL"
-                            + " - dropping it is a ruling, not a tidy-up, and it is your word to give, not this file's");
+                    entity.getSimpleName() + ".active no longer claims NOT NULL. The TABLE was made to claim it on"
+                            + " 2026-11-01 (`setup/sql/p5_22_activeBecomesNotNull.SQL`: `is_nullable` NO, `attnotnull` t, on"
+                            + " `note`, `notenode`, `note_history` and `notenode_history`), so the mapping is now the side"
+                            + " that could quietly step back while the table still refuses the NULL - and a body naming"
+                            + " \"active\": null is copied onto the entity by NoteWriteRequest.java:26-30 ->"
+                            + " NoteController.java:251 and NodeWriteRequest.java:81 -> NoteNodeController.java:68."
+                            + " Dropping the claim is a ruling, not a tidy-up, and it is your word to give, not this"
+                            + " file's");
             assertEquals(Boolean.class, field.getType(),
                     entity.getSimpleName() + ".active is no longer the BOXED Boolean: if it became a primitive the three"
                             + " binding outcomes this pin depends on (key absent -> true, false -> false, null -> null,"

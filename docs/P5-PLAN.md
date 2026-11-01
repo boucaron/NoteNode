@@ -50,7 +50,11 @@ behind, 15 tags, `v0.3.4-item26-createdate-equals` unmoved on `b2a2609`, 0 remot
 rows and 5 of the 7 folder rows carry no who-and-when stamp" is FALSE today (it is **0 and 0** - your own hand ran
 `setup/sql/p5_21_stampTheRowsNobodyEverStamped.SQL` at your ruling `b`, and section 2 item 10 carries the readings), its
 **104 `note_history`** is **113**, its **28 `notenode_history`** is **33**, its **394 tests** is **397**, and its "1 row
-with `create_date` NULL" is the one reading that did NOT move. Everything else in that block stands.** This
+with `create_date` NULL" is the one reading that did NOT move. Everything else in that block stands.** And one more
+reading moved after it was written: `active` is **NOT NULL in the database now** on `note`, `notenode`, `note_history` and
+`notenode_history` (`setup/sql/p5_22_activeBecomesNotNull.SQL`, your own hand, 2026-11-01 ~13:3x), so the ~12:40 stop's
+sentences about "the live columns answer `is_nullable` YES" are carried forward in section 5's `active` entry rather than
+left to mislead.** This
 thirty-second re-typing's own number is **docs/P5-PLAN.md +23 / -2 against `2f614dc`**, measured the same way the
 thirty-first's was and reported by the lines that report it, limitation named, at the end of this file. THE SENTENCES THE
 ~12:40 PASS WROTE ABOUT ITSELF ARE KEPT AS IT WROTE THEM: your word `commit as
@@ -5499,7 +5503,28 @@ proved on the real running stack.
   the only additions and no existing row moved; frontend untouched; **8085 still pid 36204, no restart asked or run** (no
   main source changed) - proved on the compiled classes with `javap -p -c -cp target/classes`
   (`C:/msys64/tmp/p5_r274_javap_note_after_ask4.txt`: `Note.equals` still answers 1 `java/util/UUID.equals` + 2
-  `java/lang/String.equals` bare calls plus 6 `java/util/Objects.equals`). What is STILL not fixed, by this or any ruling: a `HashSet` of unsaved rows
+  `java/lang/String.equals` bare calls plus 6 `java/util/Objects.equals`).
+  **SUPERSEDED THE SAME DAY, ON YOUR WORDS "this is an incomplete migration of the db … put active as non null"
+  (2026-11-01 ~13:3x): the disagreement itself was CURED, in the schema's favour, by
+  `setup/sql/p5_22_activeBecomesNotNull.SQL` run by your own hand as `postgres`.** Half one - "first check the db data and
+  you set the flag appropriately" - needed NO write: `C:/msys64/tmp/p5_r284_ask_active_data_and_schema.sql` (→
+  `p5_r284_ask_active_data_and_schema_out.txt`) reads **0 NULL `active` rows in all four tables** - 16 notes, 7 folders,
+  113 `note_history` (22 INSERT / 84 UPDATE / 7 DELETE), 33 `notenode_history` (10 / 19 / 4) - clean since `p5_15` made
+  each history copy carry the `active` of the row it describes and every one of these columns has carried `DEFAULT true`
+  since `setup/sql/createSchema.SQL`; and `active` is the **only** column of this schema where Java's `nullable = false`
+  and the live `is_nullable` disagreed (`note.title`, `note.content`, `notenode.name` all answer NO and agree). Half two:
+  four `ALTER TABLE … ALTER COLUMN active SET NOT NULL` statements, one transaction, no data statement; your run answering
+  `is_nullable` **NO** four times, `attnotnull` **t** four times, the four NULL counts answering 0, the row counts
+  16 / 7 / 113 / 33 UNMOVED and `create_date` NULL still 1. An ALTER is not an UPDATE, and `diff
+  C:/msys64/tmp/p5_r285_snapshot_before_p5_22.txt C:/msys64/tmp/p5_r286_snapshot_after_p5_22.txt` answers **exit 0** - no
+  row moved, not one new history row written. **What this retires and what it does not:** the ruling above (`a + pin`) and
+  its pin both stand, with the pin's reasoner re-typed the same hour - it now refuses a mapping quietly stepping back from
+  a rule the TABLE enforces (`p5_r287_backend_suite_after_p5_22.txt`: 397 / 0 / 0 / exit 0, the same 8 rows, no main source
+  moved, 8085 still pid 36204, no restart asked or run); `equals`'s null-tolerant read of `active` stops being needed for
+  STORED rows and is still needed for a row Java built and never inserted; and what the running stack answers to a body
+  naming `"active": null` - Hibernate's own nullability check or the table's new NOT NULL rule, and which answers first -
+  has STILL never been read, `web/ApiProblemAdvice.java` carrying no handler for a data-integrity failure if anything ever
+  reaches the statement. What is STILL not fixed, by this or any ruling: a `HashSet` of unsaved rows
   inside a running request would throw at the first `add`, and no such call site exists today (`src/main/java` compares no
   two entities).
 
