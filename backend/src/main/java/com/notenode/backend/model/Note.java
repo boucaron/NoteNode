@@ -104,6 +104,38 @@ public class Note {
     @Column(name = "last_changed_at", columnDefinition = "TIMESTAMPTZ")
     private OffsetDateTime lastChangedAt; // when the write that named the caller above landed, or null
 
+    /**
+     * P5.1 (2026-11-01, docs/P5.1-PLAN.md section 3.7 Q1 and Q7) - WHO THIS ROW BELONGS TO, which is a different fact
+     * from who wrote it. {@code lastChangedBy} above answers who last wrote the row; this answers whose row it is, and
+     * it is the column the filters of row 5 read a caller against. The value is a LOGIN, not a provider identifier
+     * (your ruling of 2026-11-01 "login as owner and login is never reused", recorded in section 3.2), read out of the
+     * caller's credentials by {@code service/CallerLogin} and written by the paths that make a row - never moved by a
+     * write that merely edits one: a rename, a save, a move, a mark or a version restore all leave a row owned by
+     * whoever owns it, which is why the guarded statements of {@code NoteRepository} name the owner in their WHERE and
+     * not in their SET.
+     *
+     * IT IS NULLABLE, AND THAT IS A MEASURED STATE AND NOT A CONVENIENCE. {@code setup/sql/p5_23_ownerIsTheLogin.SQL}
+     * added the column with no DEFAULT (a default would own every future row whether the code remembered its owner or
+     * not) and no {@code SET NOT NULL} - the NOT NULL belongs to {@code p5_24}, after the write paths are proved to set
+     * an owner on a live stack and both tables read back 0 / 0. Today's 18 rows are owned because that file backfilled
+     * them by row identifier.
+     *
+     * IT IS NOT IN {@code equals} OR {@code hashCode}, deliberately: those answer "is this the same row", and ownership
+     * is a decision about who may write the row rather than part of what makes it that row. The tests of row 5 read
+     * {@code ownerId} directly rather than through them, and this choice is named here so it is not read as an
+     * oversight later.
+     */
+    @Column(name = "owner_id", length = 255)
+    private String ownerId; // whose row this is - a login, or null when no write path ever gave it one
+
+    public String getOwnerId() {
+        return ownerId;
+    }
+
+    public void setOwnerId(String ownerId) {
+        this.ownerId = ownerId;
+    }
+
     // NOT MAPPED 
     // @Column(columnDefinition = "regconfig")
     // private String lang;

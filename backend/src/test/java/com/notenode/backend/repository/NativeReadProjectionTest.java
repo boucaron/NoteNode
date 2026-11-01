@@ -146,10 +146,13 @@ class NativeReadProjectionTest {
         String value = valueOf(statement);
         Set<String> mapped = mappedColumns(NoteNode.class);
 
-        assertEquals(8, mapped.size(),
-                "NoteNode maps eight columns now (id, name, parent_id, create_date, active, revision + the who and the "
-                        + "when this piece added) - if this number moves, the claim below moves with it and this file "
-                        + "must be re-read, not adjusted");
+        assertEquals(9, mapped.size(),
+                "NoteNode maps NINE columns now (id, name, parent_id, create_date, active, revision, the who and the "
+                        + "when that piece added, and the `owner_id` column `setup/sql/p5_23_ownerIsTheLogin.SQL` put on "
+                        + "the table on 2026-11-01, which `model/NoteNode` maps since P5.1 row 5) - this file says out "
+                        + "loud that the number is a claim about the model and has to be re-read rather than nudged, so "
+                        + "the re-reading is recorded here: the claim that broke was true, and both legs of the walk "
+                        + "were carried to nine columns to make it green again.");
 
         String[] legs = splitWalk(value);
         assertEquals(3, legs.length, "the walk is an anchor leg, a recursive leg and the read of the walk itself");

@@ -277,6 +277,17 @@ public class NoteService {
         // the statement. `NoteService.createNote` itself writes no date and never did.
         toCreate.setLastChangedBy(callerLogin);
         toCreate.setLastChangedAt(OffsetDateTime.now());
+        // WHO THE ROW BELONGS TO, from its first moment (2026-11-01, P5.1, docs/P5.1-PLAN.md section 3.7 Q7 - the
+        // recommendation you took, which puts the write paths BEFORE the read filters for exactly this reason).
+        // A create is the only place a note row is MADE, so a create is the only place it can be given an owner, and
+        // `setup/sql/p5_23_ownerIsTheLogin.SQL` wrote the column with NO DEFAULT so this line could not be papered over
+        // by the schema: a row born with no owner is a row no filter of row 5 can show to anybody. The value is the
+        // login `CallerLogin` already read for the who-stamp above - one reading of a caller, folded into one helper in
+        // the commit before this one (section 3.7 Q9). A body cannot name an owner at all: `dto/NoteWriteRequest`
+        // carries no such field (measured: id, title, content, parentNotenodeId, createDate, active, revision), so the
+        // caller is the only source. And no write below this line ever MOVES an owner - a rename, a save, a move, a
+        // mark, a restore and a version restore all leave a note owned by whoever owns it.
+        toCreate.setOwnerId(callerLogin);
         Note created = noteRepository.save(toCreate);
 
         // P5.11 (2026-10-30, docs/P5-PLAN.md section 6 row 7): the pairing is written AFTER the note row exists, not

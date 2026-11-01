@@ -49,11 +49,36 @@ public class NoteNodeService {
         // row. A body naming an identifier the database does not have is neither, and asking first is what turns the
         // framework's own stale-state failure - which nothing here maps, so it used to answer 500 - into a refusal that
         // says what it means, before anything is written.
-        if (noteNode.getId() != null && !noteNodeRepository.existsById(noteNode.getId())) {
-            LOGGER.warn("Refusing to create a folder: the body names identifier {} and no folder with that identifier exists.",
-                    noteNode.getId());
-            throw new UnknownIdentifierException(
-                    "A create must not name an identifier the database does not have: no folder with ID " + noteNode.getId());
+        // WHO THE FOLDER BELONGS TO (2026-11-01, P5.1, docs/P5.1-PLAN.md section 3.7 Q1 and Q7). A body naming no
+        // identifier is a row this write makes, and the caller owns it. A body naming an identifier this database
+        // ALREADY has is not a create at all: it is the folder half of the old `saveNote` shape, kept on this side
+        // while `NoteService.createNote` refuses the same case (your word "ii"), so the write lands on a row somebody
+        // already owns. ONE read now answers both halves - whether that row exists, and who owns it - where the
+        // guard used to ask `existsById` and then write blind, and the write carries the stored owner forward instead
+        // of moving a folder to whoever happened to post at it.
+        //
+        // **WHETHER THIS PATH SHOULD REFUSE A FOREIGN FOLDER OUTRIGHT IS A RULING AND NOT THIS COMMIT'S CHOICE.**
+        // Section 3.7 Q6 names the four guarded folder writes that carry `owner_id` in their WHERE; this address is a
+        // fifth write, it is not one of them, and it is recorded in docs/P5.1-PLAN.md as the open half of row 5 rather
+        // than answered here by an implementation.
+        String ownerOfTheRowWritten;
+        if (noteNode.getId() == null) {
+            ownerOfTheRowWritten = callerLogin;
+        } else {
+            NoteNode stored = noteNodeRepository.findById(noteNode.getId())
+                    .orElseThrow(() -> {
+                        LOGGER.warn("Refusing to create a folder: the body names identifier {} and no folder with that "
+                                + "identifier exists.", noteNode.getId());
+                        return new UnknownIdentifierException(
+                                "A create must not name an identifier the database does not have: no folder with ID "
+                                        + noteNode.getId());
+                    });
+            ownerOfTheRowWritten = stored.getOwnerId();
+            if (stored.getOwnerId() != null && !stored.getOwnerId().equals(callerLogin)) {
+                LOGGER.warn("A folder write is landing on a row owned by {} while the caller is {}; the owner is left "
+                        + "exactly as it is, because a write that only edits a row does not take it over.",
+                        stored.getOwnerId(), callerLogin);
+            }
         }
 
         // P5.7 (2026-10-30, your answer "start at zero"): a new folder's first counter is 0, whatever the body named -
@@ -63,6 +88,7 @@ public class NoteNodeService {
         // WHO WROTE THIS ROW, on the row itself, the folder twin of `NoteService.createNote`'s two stamps.
         noteNode.setLastChangedBy(callerLogin);
         noteNode.setLastChangedAt(OffsetDateTime.now());
+        noteNode.setOwnerId(ownerOfTheRowWritten);
 
         return noteNodeRepository.save(noteNode);
     }

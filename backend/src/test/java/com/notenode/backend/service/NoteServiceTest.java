@@ -1451,6 +1451,33 @@ class NoteServiceTest {
                         + "not close it by writing one moment under two names");
     }
 
+    /**
+     * THE OWNER, on the one write of this table that MAKES a row (2026-11-01, P5.1 row 5's first commit, your word
+     * "Go !" on docs/P5.1-PLAN.md section 3.7 Q7). `setup/sql/p5_23_ownerIsTheLogin.SQL` put `owner_id` on the table with
+     * no DEFAULT and no `SET NOT NULL`, so a note can only be owned if a write path says so - and this method is the
+     * only place a note row is made. The body cannot name an owner at all (measured: `dto/NoteWriteRequest` carries id,
+     * title, content, parentNotenodeId, createDate, active and revision, and no owner), so the caller the credentials
+     * named is the only source this column can get. This row says which of the two stamps the create writes.
+     */
+    @Test
+    void createNoteOwnsTheRowItInsertsForTheCallerWhoMadeIt() {
+        Note toCreate = note();
+        toCreate.setId(null);
+        toCreate.setParentNotenodeId(NODE_ID);
+        assertNull(toCreate.getOwnerId(), "the entity arrives with no owner, because no body key can give it one");
+        when(notes.save(any(Note.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        Note created = service.createNote(toCreate, CALLER);
+
+        ArgumentCaptor<Note> saved = ArgumentCaptor.forClass(Note.class);
+        verify(notes).save(saved.capture());
+        assertEquals(CALLER, saved.getValue().getOwnerId(),
+                "a row is given its owner where it is made: the same login CallerLogin read for the who-stamp");
+        assertEquals(CALLER, created.getOwnerId(), "and the answer the caller gets carries it back");
+        assertEquals(CALLER, saved.getValue().getLastChangedBy(),
+                "who wrote and who own are separate columns, both answered, neither replacing the other");
+    }
+
     @Test
     void saveStampsTheCallerAndTheServersOwnMomentInsideItsGuardedStatement() {
         Note stored = note();

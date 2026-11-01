@@ -82,6 +82,33 @@ public class NoteNode {
     @Column(name = "last_changed_at", columnDefinition = "TIMESTAMPTZ")
     private OffsetDateTime lastChangedAt; // when that write landed, or null
 
+    /**
+     * P5.1 (2026-11-01, docs/P5.1-PLAN.md section 3.7 Q1 and Q6) - WHO THIS FOLDER BELONGS TO. The same column and the
+     * same ruling as {@code model/Note}: a login, read out of the caller's credentials by {@code service/CallerLogin},
+     * never moved by a write that only edits the row.
+     *
+     * **A FOLDER IS READ WIDELY AND WRITTEN NARROWLY, and that is the ruling this column carries** (section 3.7 Q1):
+     * the tree is shared scaffolding - every role holder sees the folders - while only the owner of a folder may rename
+     * it, mark it, restore it or move it (section 3.7 Q6). This is the column a write refusal is judged against, not
+     * the one a folder list filters on.
+     *
+     * NULLABLE for the same measured reason as {@code model/Note}: {@code p5_23} added it with no DEFAULT and no
+     * {@code SET NOT NULL}, and today's 7 folders are owned because that file backfilled them by row identifier.
+     *
+     * NOT IN {@code equals} OR {@code hashCode}, on the same named grounds as {@code model/Note} - those answer which
+     * row this is, and ownership answers who may write it.
+     */
+    @Column(name = "owner_id", length = 255)
+    private String ownerId; // whose folder this is - a login, or null when no write path ever gave it one
+
+    public String getOwnerId() {
+        return ownerId;
+    }
+
+    public void setOwnerId(String ownerId) {
+        this.ownerId = ownerId;
+    }
+
     // Getters and Setters
     public UUID getId() {
         return id;

@@ -44,14 +44,17 @@ public interface NoteNodeRepository extends JpaRepository<NoteNode, UUID> {
      * now; the count half below carries neither, because it asks the walk for one number and never maps a row out of
      * it. What keeps the mismatch from coming back is `repository/NativeReadProjectionTest`, which reads this
      * statement's own text beside the model's own annotations and answers red instead of waiting for a browser to find
-     * it.**
+     * it.** Which list that is moved by the column `setup/sql/p5_23_ownerIsTheLogin.SQL` put on this table (2026-11-01,
+     * P5.1 row 4): `model/NoteNode` mapping `owner_id` makes `NativeReadProjectionTest` red until the hand-written list
+     * carries the column too, and both legs of the walk below now do - which is that guard doing the job it was written
+     * for on the day the column arrived, instead of a browser finding the same failure a second time.
      */
     @Query(value = "WITH RECURSIVE tree AS ( " +
-    "    SELECT id, name, parent_id, create_date, active, revision, last_changed_by, last_changed_at " +
+    "    SELECT id, name, parent_id, create_date, active, revision, last_changed_by, last_changed_at, owner_id " +
     "    FROM notenode " +
     "    WHERE active = TRUE AND parent_id IS NULL " +
     "    UNION ALL " +
-    "    SELECT n.id, n.name, n.parent_id, n.create_date, n.active, n.revision, n.last_changed_by, n.last_changed_at " +
+    "    SELECT n.id, n.name, n.parent_id, n.create_date, n.active, n.revision, n.last_changed_by, n.last_changed_at, n.owner_id " +
     "    FROM notenode n " +
     "    INNER JOIN tree t ON n.parent_id = t.id " +
     "    WHERE n.active = TRUE " +

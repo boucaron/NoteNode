@@ -491,7 +491,10 @@ class NoteNodeServiceTest {
      */
     @Test
     void insertNoteNodeRefusesABodyThatNamesAnIdentifierTheDatabaseDoesNotHave() {
-        when(nodes.existsById(NODE_ID)).thenReturn(false);
+        // RE-POINTED 2026-11-01 by P5.1 row 5's first commit: the guard used to ask `existsById` and then write blind. It
+        // asks `findById` now, because a write that lands on a stored row also has to know WHO OWNS that row - one read,
+        // two answers. The refusal, its sentence and the point of this row (nothing is written) are unchanged.
+        when(nodes.findById(NODE_ID)).thenReturn(Optional.empty());
 
         UnknownIdentifierException refused = assertThrows(UnknownIdentifierException.class,
                 () -> service.insertNoteNode(node(NODE_ID, PARENT_ID), CALLER));
@@ -505,11 +508,16 @@ class NoteNodeServiceTest {
     @Test
     void insertNoteNodeWritesTheRowTheBodyNamesWhenTheDatabaseHasIt() {
         NoteNode given = node(NODE_ID, PARENT_ID);
-        when(nodes.existsById(NODE_ID)).thenReturn(true);
+        NoteNode stored = node(NODE_ID, PARENT_ID);
+        stored.setOwnerId("another-login"); // the folder in the database belongs to somebody who is not this caller
+        when(nodes.findById(NODE_ID)).thenReturn(Optional.of(stored));
         when(nodes.save(given)).thenReturn(given);
 
         assertEquals(NODE_ID, service.insertNoteNode(given, CALLER).getId());
         verify(nodes).save(given);
+        assertEquals("another-login", given.getOwnerId(),
+                "a write that only edits a stored folder does not take it over: the owner on the row that reaches the "
+                        + "repository is the stored one, not the caller who posted at it (docs/P5.1-PLAN.md 3.7 Q1)");
     }
 
     /** AND THE THIRD: a body with no identifier at all is an insert, and the guard asks nothing of the database for it. */
@@ -519,7 +527,58 @@ class NoteNodeServiceTest {
         when(nodes.save(given)).thenReturn(given);
 
         assertNull(service.insertNoteNode(given, CALLER).getId());
-        verify(nodes, never()).existsById(any());
+        // Re-pointed with the two rows above: the guard asks nothing of the database for a body that names no identifier,
+        // and `findById` is the ask it would have made.
+        verify(nodes, never()).findById(any());
+    }
+
+    /*
+     * ==========================================================================================
+     * THE OWNERSHIP HALF OF THE SAME THREE OUTCOMES (2026-11-01, P5.1 row 5's first commit, your word "Go !" on
+     * docs/P5.1-PLAN.md section 3.7 Q7). A row this write MAKES belongs to the caller who made it; a row this write only
+     * EDITS keeps the owner it already had. `setup/sql/p5_23_ownerIsTheLogin.SQL` put `owner_id` on the table with NO
+     * DEFAULT - so a row can only be owned if a write path says so, and this method is one of the two places in this
+     * application where a row is made (the other is `NoteService.createNote`). What this harness cannot prove: that the
+     * column is there, that the INSERT carries it, or what a live create answers - all three are a reading off the
+     * running stack, which waits on your word for the restart.
+     * ==========================================================================================
+     */
+
+    @Test
+    void aFolderThisWriteMakesIsOwnedByTheCallerWhoMadeIt() {
+        NoteNode given = node(null, PARENT_ID);
+        when(nodes.save(given)).thenReturn(given);
+
+        NoteNode out = service.insertNoteNode(given, CALLER);
+
+        ArgumentCaptor<NoteNode> saved = ArgumentCaptor.forClass(NoteNode.class);
+        verify(nodes).save(saved.capture());
+        assertEquals(CALLER, saved.getValue().getOwnerId(),
+                "a create is where a row gets its owner, and it gets the login the credentials named");
+        assertEquals(CALLER, saved.getValue().getLastChangedBy(),
+                "who wrote and who owns are different columns answering different questions - a create answers both, "
+                        + "with the same reading of the same caller");
+        assertSame(out, saved.getValue());
+    }
+
+    @Test
+    void aFolderThisWriteOnlyEditsKeepsTheOwnerItAlreadyHad() {
+        NoteNode given = node(NODE_ID, PARENT_ID);
+        NoteNode stored = node(NODE_ID, PARENT_ID);
+        stored.setOwnerId("notenodeallowed");
+        when(nodes.findById(NODE_ID)).thenReturn(Optional.of(stored));
+        when(nodes.save(given)).thenReturn(given);
+
+        service.insertNoteNode(given, CALLER);
+
+        ArgumentCaptor<NoteNode> saved = ArgumentCaptor.forClass(NoteNode.class);
+        verify(nodes).save(saved.capture());
+        assertEquals("notenodeallowed", saved.getValue().getOwnerId(),
+                "the write stamps WHO WROTE the row and leaves WHO OWNS it alone - a rename, a mark or a post at a "
+                        + "stored identifier is not a way to take a folder over");
+        assertEquals(CALLER, saved.getValue().getLastChangedBy(),
+                "and the two columns really do answer different questions: this row now says it was written by the "
+                        + "caller and owned by somebody else");
     }
 
     /**
