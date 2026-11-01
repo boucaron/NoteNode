@@ -29,6 +29,9 @@ import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.postgresql.util.PSQLState;
+import org.postgresql.util.PSQLException;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.authentication.TestingAuthenticationToken;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
@@ -762,5 +765,45 @@ class NoteNodeControllerTest {
                         + "arrived with name no user."));
 
         verify(service).restoreNodeById(any(UUID.class), any(), isNull());
+    }
+
+    /**
+     * NEW 2026-11-01 - THE SAME MAPPING AT THE FOLDER ADDRESS, pinned because `web/ApiProblemAdvice` carries NO selectors
+     * on its `@RestControllerAdvice` (its own header names the bytecode measurement that ruled an UNSCOPED advice: for a
+     * refusal the handler lookup has not reached yet, a selector-bearing advice is not taken at all). "Unscoped" is only
+     * a claim until something at ANOTHER controller proves it, and `notenode.active` has been NOT NULL in the schema since
+     * `setup/sql/p5_22_activeBecomesNotNull.SQL` ran by hand at 13:27 today - so the same class of refusal exists here and
+     * is pinned here: 400, `application/problem+json`, the sentence written once in the advice, the refused path in
+     * `instance`.
+     *
+     * WHAT A MOCK CANNOT CARRY (G46, same as in `NoteControllerTest`): no live 23502 is produced here. The live refusal at
+     * the note address is measured in docs/P5-ITEM26-STOP-20261101-1349.md DONE 4 and `logs/backend.log`; nothing has
+     * been probed at a FOLDER address, and this pin says nothing more than that the advice is reached on both.
+     */
+    @Test
+    void renameFolderWhereTheTableRefusesANullFlagAnswersFourHundredWithThisApplicationsOwnSentence() throws Exception {
+        UUID nodeId = UUID.fromString("ff000009-0000-0000-0000-000000000009");
+        String sentence = "This request names nothing where the record requires a value: the write was refused.";
+        NoteNodeService service = mock(NoteNodeService.class);
+        when(service.renameNodeTitle(nodeId, "p5r298 folder pin", 4L, CALLER))
+                .thenThrow(new DataIntegrityViolationException(
+                        "could not execute statement [ERROR: null value in column \"active\" of relation \"notenode\" "
+                                + "violates not-null constraint]",
+                        new PSQLException("ERROR: null value in column \"active\" of relation \"notenode\" violates "
+                                + "not-null constraint", PSQLState.NOT_NULL_VIOLATION)));
+
+        mvcWith(service).perform(patch("/notenodes/" + nodeId + "/rename").principal(caller(CALLER))
+                        .contentType("application/json")
+                        .content("{\"newTitle\":\"p5r298 folder pin\",\"revision\":4}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.title").value("Bad Request"))
+                .andExpect(jsonPath("$.instance").value("/notenodes/" + nodeId + "/rename"))
+                .andExpect(jsonPath("$.detail").value(sentence))
+                .andExpect(content().string(org.hamcrest.Matchers.not(
+                        org.hamcrest.Matchers.containsString("null value in column"))));
+
+        verify(service).renameNodeTitle(nodeId, "p5r298 folder pin", 4L, CALLER);
     }
 }

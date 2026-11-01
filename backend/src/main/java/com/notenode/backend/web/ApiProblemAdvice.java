@@ -21,6 +21,8 @@ import com.notenode.backend.exception.StorageFailureException;
 import com.notenode.backend.exception.UnknownIdentifierException;
 import com.notenode.backend.exception.UnauthorizedException;
 
+import org.springframework.dao.DataIntegrityViolationException;
+
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -328,5 +330,104 @@ public class ApiProblemAdvice extends ResponseEntityExceptionHandler {
         return handleErrorResponseException(
                 new ResponseStatusException(HttpStatus.CONFLICT, ex.getMessage(), ex), new HttpHeaders(),
                 HttpStatus.CONFLICT, request);
+    }
+
+    /**
+     * THE SENTENCE this class writes itself - the only one of its sentences that is NOT carried from a throwing site.
+     * Every mapping above hands over the words its own site built ({@code service/RevisionGuard},
+     * {@code service/TitleGuard}, the storage wrapper, {@code AuthController}). Here the refusing site is PostgreSQL, whose
+     * own words name a table, a column and a statement - {@code ERROR: null value in column "active" of relation "note"
+     * violates not-null constraint} - and {@code detail} is ruled user-visible (logs/p5_f616_answer_items2to5_verbatim.txt
+     * item 1b), so shipping that text to a caller would put this application's schema in front of them and change nothing
+     * about what they can do. The database's own words stay where they already are: {@code logs/backend.log}, carried as
+     * the cause this handler keeps.
+     */
+    private static final String MISSING_VALUE_SENTENCE =
+            "This request names nothing where the record requires a value: the write was refused.";
+
+    /** The sentence for the half of the same class NO probe measured - see the handler below, and the reason it is a
+     * separate sentence rather than the one above: this writing does not name a refusal it has never seen. */
+    private static final String RECORD_REFUSED_SENTENCE = "The record refused this write: nothing was changed.";
+
+    /** SQL's own class-and-subclass code for "a column that cannot be empty was given nothing" - the code PostgreSQL
+     * answered and the code {@code logs/backend.log} printed as {@code HHH000247: ErrorCode: 0, SQLState: 23502} at
+     * 2026-11-01 13:48:55.590 and again at 13:48:58.492. Named as a constant because it is a MEASURED value read out of a
+     * driver, not a number this writing chose. */
+    private static final String NOT_NULL_SQL_STATE = "23502";
+
+    /**
+     * NEW 2026-11-01 at item 26's stop series (docs/P5-ITEM26-STOP-20261101-1349.md "WHAT REMAINS" item 2, your word
+     * `both` of 2026-11-01 - probe first, then this half): the mapping that was missing between a body the TABLE refused
+     * and this application's one error shape.
+     *
+     * WHAT WAS MEASURED BEFORE IT WAS WRITTEN, live on the running stack for the first time (the readings are
+     * C:/msys64/tmp/p5_r289b_active_null_probe_readings.txt, the exception text is `logs/backend.log` lines 83-89 and
+     * 290-296, both quoted in docs/P5-ITEM26-STOP-20261101-1349.md DONE 4): a body naming {@code "active": null} at
+     * {@code POST /notes} and at {@code PATCH /notes/{noteId}} - Hibernate's own nullability check does NOT stand between
+     * such a body and the statement, PostgreSQL refuses it with SQLState 23502, {@code org.postgresql.util.PSQLException}
+     * is translated by Spring to {@link DataIntegrityViolationException}, and this class mapped NONE of that, so the
+     * caller got Boot's default {@code {"error":...,"path":...,"status":500,"timestamp":...}} - the only refusal of this
+     * application that does not wear {@code detail} / {@code instance} / {@code title}.
+     *
+     * WHY THE STATUS IS 400 FOR THE MEASURED HALF: nothing about the stored row moved and nothing about the server failed
+     * - the REQUEST names a value the record cannot hold. 400 "Bad Request" is the same reasoning this class already gives
+     * for {@link UnknownIdentifierException} and {@link MissingRevisionException}. It IS a change: the same body answered
+     * 500 today, and a status change is said here rather than buried in a status line. The status is this writing's choice
+     * inside ruling A's shape - the openable choice {@link #handleStorageFailure} names for its 500 - and one word opens it.
+     *
+     * WHY THE OTHER INTEGRITY FAILURES OF THE SAME CLASS DO NOT GET THAT SENTENCE: {@link DataIntegrityViolationException}
+     * is one class carrying several refusals - 23505 (a value the table already has), 23503 (a parent the table does not
+     * have), 23515 (a check the row fails) and a wrapper that names no SQLState at all. NO probe has measured any of them
+     * through this application, so naming a refusal for them would be invention, and a refusal invented for a failure never
+     * seen is how a mapping starts lying. They keep today's status (500 - the server could not carry the write out) and
+     * only their SHAPE changes, from Boot's body to this application's. Giving each of them its own sentence and its own
+     * status is a standing open ask, not a finding of this commit.
+     *
+     * WHY THE SQL STATE IS READ OUT OF THE CAUSE CHAIN AND NOT OUT OF THE WRAPPER: {@link DataIntegrityViolationException}
+     * carries no state of its own - it is a translation, and what it keeps is the exception it translated. The live chain
+     * is deeper than one hop (Spring's wrapper over Jakarta Persistence's over Hibernate's
+     * {@code ConstraintViolationException} over the {@code PSQLException}), so a single {@code getCause()} would miss the
+     * very number this handler is about. {@link #carriesSqlState} walks it, bounded.
+     *
+     * THE SIGNATURE IS THE ONE C2 MEASURED, unchanged since: the exception and {@code WebRequest} as arguments, and the two
+     * values the framework does not hand to a handler it reaches on its own - the headers and the status - supplied by
+     * hand. The measurement is in the javadoc of {@link #handleUnauthorizedRequest} and is not re-argued here.
+     *
+     * WHAT THIS HANDLER DOES NOT REACH, measured and not assumed: {@code ConcurrencyFailureException} - Spring's own
+     * optimistic-lock / serialization failure - is a SIBLING under {@code DataAccessException} (javap over spring-tx 7.0.9:
+     * it extends {@code TransientDataAccessException}, while {@link DataIntegrityViolationException} extends
+     * {@code NonTransientDataAccessException}), so it is NOT swallowed by this mapping and stays exactly as unmapped today
+     * as it was before it. Pinned by {@code NoteControllerTest}. Nothing in this application throws one: {@code
+     * model/Note} carries no {@code @Version} by decision and the second writer is this app's own {@link
+     * StaleRevisionException}.
+     */
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    protected ResponseEntity<Object> handleDataIntegrityViolation(DataIntegrityViolationException ex, WebRequest request) {
+        // The one judgement this handler makes: WHICH refusal of this one class arrived, read out of the cause chain. The
+        // measured one (23502, a value the record cannot hold empty) answers in this application's voice at 400; everything
+        // else the class can carry keeps today's status and gains only the shape every other failure already wears.
+        boolean namesTheNotNullRule = carriesSqlState(ex, NOT_NULL_SQL_STATE);
+        HttpStatus status = namesTheNotNullRule ? HttpStatus.BAD_REQUEST : HttpStatus.INTERNAL_SERVER_ERROR;
+        String sentence = namesTheNotNullRule ? MISSING_VALUE_SENTENCE : RECORD_REFUSED_SENTENCE;
+        // The cause is carried into the ResponseStatusException, so the database's own words - the column, the table, the
+        // constraint - survive the mapping where they already survive today: in the log, and in the exception, not on the wire.
+        return handleErrorResponseException(new ResponseStatusException(status, sentence, ex), new HttpHeaders(),
+                status, request);
+    }
+
+    /** Walk the cause chain for a JDBC {@link java.sql.SQLException} carrying this SQL state, bounded so a pathological
+     * chain cannot spin this handler: sixteen hops, which is more than the deepest chain the live log shows. A
+     * {@code null} SQL state (a driver that names none) is not a match and is not an error - it is the half that lands in
+     * the 500 sentence above. */
+    private static boolean carriesSqlState(Throwable thrown, String wanted) {
+        Throwable cursor = thrown;
+        for (int hop = 0; cursor != null && hop < 16 && cursor != cursor.getCause(); hop++) {
+            if (cursor instanceof java.sql.SQLException sql && sql.getSQLState() != null
+                    && sql.getSQLState().equals(wanted)) {
+                return true;
+            }
+            cursor = cursor.getCause();
+        }
+        return false;
     }
 }

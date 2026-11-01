@@ -5528,6 +5528,73 @@ proved on the real running stack.
   inside a running request would throw at the first `add`, and no such call site exists today (`src/main/java` compares no
   two entities).
 
+* **WHO ACTUALLY REFUSES A BODY NAMING `"active": null`, READ LIVE 2026-11-01 13:48 FOR THE FIRST TIME - and the mapping
+  that reading owed, BUILT at ~14:00 the same day on your word `both` (probe first, then the error-shape fix, in that
+  order).** This entry RE-TYPES the sentence above it ("has STILL never been read"): it HAS been read, on the running
+  stack, and the unmapped-ness it names is what the same day's build removed.
+  **THE READING** (`C:/msys64/tmp/p5_r289b_active_null_probe_readings.txt`, the exception text out of the live
+  `logs/backend.log` - lines 83-89 and 290-296 - quoted in `docs/P5-ITEM26-STOP-20261101-1349.md` DONE 4): `POST
+  /api/notes` naming `"active": null` answers **500** with Boot's own `{"error":"Internal Server Error","path":"/notes",
+  "status":500,"timestamp":...}`; the SAME body naming `"active": true` answers **200** and writes a row, so the refusal is
+  about the flag and about nothing else in the body, the folder, the counter or the caller; `PATCH /api/notes/{noteId}`
+  naming `"active": null` answers **500** with the same `23502` in the log. Which layer refused is written in the log and
+  nowhere on the wire: `HHH000247 … SQLState: 23502`, `ERROR: null value in column "active" of relation "note" violates
+  not-null constraint`, `org.postgresql.util.PSQLException`, Spring translating it to `org.springframework.dao.
+  DataIntegrityViolationException`. So **Hibernate's own nullability check does NOT stand between such a body and the
+  statement** - the INSERT/UPDATE went to PostgreSQL with `active` bound to NULL and the TABLE refused it - and the caller
+  got Boot's default body because `ApiProblemAdvice` mapped seven exceptions and no data-integrity failure.
+  **THE PAIR CLOSED HONESTLY AT 13:54** (`C:/msys64/tmp/p5_r298_finish_active_probe.py` → `p5_r298_finish_active_probe_
+  readings.txt`, snapshots `p5_r297` / `p5_r302`): the save control re-sent naming the counter the row REALLY carries
+  (**0**, not the 1 a mis-typed probe named - which is why it answered 409) answers **200**, the row 0 → 1 with `active`
+  still true and `create_date` UNMOVED at `2026-11-01 13:48:56.82913`, which is `NoteRepository.editNoteRow`'s own stated
+  rule ("`create_date` is NOT in the SET list") seen on the wire rather than read off the source; the cleanup `DELETE`
+  carries the counter **read back from the folder's own list (1, not the 0 this stop's ask guessed - a stale number there
+  answers 409 for exactly the reason CONTROL C2 did)** and answers **200**; `p5r289 active true 20261101` /
+  `fbed9d6a-e6e1-437a-a1d1-e16c57a70113` now reads `active = false`, `revision 2` and is listed by `GET
+  /api/notes/inactive` beside `to be delete`; folder `test` is back to its 6 rows; `note_history` 114 → **116** (one UPDATE
+  carrying `active = true`, one carrying `active = false`, `p5_15`'s rule intact); notes **still 17** - a mark, not a
+  removal (item 18's rule, no physical removal exists); **0 NULL `active` in any of the four tables**; `create_date` NULL
+  still 1 (`p5row8scratch`, item 10's half, untouched by any of this).
+  **WHAT SHIPPED - `backend/src/main/java/com/notenode/backend/web/ApiProblemAdvice.java`, the EIGHTH mapping of that
+  class:** `@ExceptionHandler(DataIntegrityViolationException.class)`, the C2-measured signature (the exception and
+  `WebRequest` as arguments, the headers and the status supplied by hand), the cause carried into the
+  `ResponseStatusException` so nothing is lost between the table and the log. It makes ONE judgement, read out of the cause
+  chain (`carriesSqlState`, bounded at sixteen hops because the live chain is four deep and a single `getCause()` would
+  miss the number the handler is about): the measured refusal - SQLState **23502**, a value the record cannot hold empty -
+  answers **400** with this application's own sentence, `"This request names nothing where the record requires a value:
+  the write was refused."`, which is **the only sentence of this class that is not carried from a throwing site**: the
+  refusing site here is PostgreSQL, whose own words name a table, a column and a statement, and `detail` is ruled
+  user-visible, so a user-visible SQL fragment is not this application's to show. A data-integrity failure of the same
+  class that NO probe measured (23505 a value the table already has, 23503 a parent it does not have, a wrapper naming no
+  SQL state at all) keeps **today's 500** - this writing does not name a refusal it has never seen - and gains only the
+  SHAPE every other failure of this application already wears. The 400 IS a status change (the same body answered 500 at
+  13:48) and it is said here rather than buried in a status line; one word opens it, the same way `handleStorageFailure`'
+  500 is openable.
+  **WATCHED RED FIRST, the harness idiom:** `C:/msys64/tmp/p5_r303_backend_suite_red_active_mapping.txt` answers **402 /
+  0 / 5** with the five new rows and nothing else moved, each of the five answering `jakarta.servlet.ServletException:
+  Request processing failed: org.springframework.dao.DataIntegrityViolationException: …` and NO body - byte for byte what
+  C2 measured for an unmapped `UnauthorizedException` and C4 for an unmapped `StorageFailureException`: **an unmapped
+  throw is not a server error, it is a crash with no answer.** Then GREEN:
+  `C:/msys64/tmp/p5_r304_backend_suite_green_active_mapping.txt` answers **402 / 0 / 0 / 0 skipped / exit 0 / BUILD
+  SUCCESS**, 397 → **402** with five new rows - four at the note addresses of `NoteControllerTest` (create, save, the
+  unmeasured 500 half, the boundary below) and one at the folder address of `NoteNodeControllerTest` (because
+  `ApiProblemAdvice` carries NO selectors on its `@RestControllerAdvice`, which is a claim until something at a second
+  controller proves it, and `notenode.active` has been NOT NULL since `p5_22` ran at 13:27). No existing test row moved.
+  **ONE CLAIM OF THIS WRITING WAS KILLED BY A MEASUREMENT AND THE KILLING IS KEPT:** an earlier draft of the fifth pin
+  stated that `ConcurrencyFailureException` IS a `DataIntegrityViolationException` and would therefore be swallowed by this
+  mapping. javap over the spring-tx 7.0.9 jar already in the local repo answers `ConcurrencyFailureException extends
+  org.springframework.dao.TransientDataAccessException` and `DataIntegrityViolationException extends
+  org.springframework.dao.NonTransientDataAccessException` - **SIBLINGS under `DataAccessException`**, so a lock or
+  serialisation failure stays exactly as unmapped as it was, and the pin that stands now pins THAT
+  (`aConcurrencyFailureIsNotReachedByTheDataIntegrityMappingAndStaysUnmappedToday`, asserting the `ServletException` an
+  unmapped throw leaves). Nothing in this application throws one: `model/Note` carries no `@Version` by decision and the
+  second writer is this app's own `StaleRevisionException` at 409.
+  **WHAT IS STILL NOT PROVEN, and it is the only thing this entry leaves open: the shape ON THE WIRE.** 8085 is still pid
+  36204 booted 11:42:26.422 - no restart has been run today - so the shipped process still answers the OLD unmapped 500
+  and every reading of the new shape in this entry is a HARNESS reading. A restart is your word alone (it kills the
+  browser session cookie and costs another login), and re-probing `"active": null` after it is the pair that would close
+  this entry for good.
+
 * **The attachment list is asked several times for one action. CLOSED 2026-10-31 at the ~19:47 close, on your words `a`
   and `ok fix that`; the entry stays because it records a cost this plan named on a suspicion and cured on a
   measurement.** Measured 2026-10-30 by driving the live page: selecting a note and opening its Attachments dialog

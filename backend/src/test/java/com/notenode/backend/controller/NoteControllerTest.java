@@ -1,5 +1,7 @@
 package com.notenode.backend.controller;
 
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.nullValue;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -28,6 +30,9 @@ import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.postgresql.util.PSQLState;
+import org.postgresql.util.PSQLException;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.authentication.TestingAuthenticationToken;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
@@ -1427,5 +1432,157 @@ class NoteControllerTest {
                 .andExpect(jsonPath("$.detail").value(sentence));
 
         verify(service).renameNoteTitle(noteId, "empty", 4L, CALLER);
+    }
+
+    /**
+     * THE SENTENCE these four pins read, written ONCE in `web/ApiProblemAdvice` (2026-11-01, item 26's stop series,
+     * docs/P5-ITEM26-STOP-20261101-1349.md "WHAT REMAINS" item 2, your word `both` of 2026-11-01 - probe first, then the
+     * error-shape fix). It is the ONE sentence of this file that is NOT carried from a throwing site: every other refusal
+     * this class maps hands over a sentence its own site built (`RevisionGuard`, `TitleGuard`, the storage wrapper), and
+     * here the refusing site is PostgreSQL, whose own words name a table, a column and an SQL statement - text this
+     * application does not put in front of a caller. So the sentence is this writing's, in the voice of the refusals above
+     * it (a statement about the data, then the action that was refused), and the database's own words stay in
+     * `logs/backend.log` with the cause they arrived in.
+     */
+    private static final String MISSING_VALUE_SENTENCE =
+            "This request names nothing where the record requires a value: the write was refused.";
+
+    /** THE SENTENCE of the half no probe measured, and the reason its status is today's: a data-integrity failure this
+     * writing has never seen cannot be named with a refusal invented for it, so it keeps the status it answers today
+     * (500 - the server could not carry the write out, the reasoning {@code StorageFailureException} already gives) and
+     * only its SHAPE changes. The 400 belongs to the measured half above: a body that names a value the record cannot
+     * hold is the request's own defect. A status change is a CHANGE and not a relabelling, which is why it is said here
+     * rather than slipped into a status line. */
+    private static final String RECORD_REFUSED_SENTENCE = "The record refused this write: nothing was changed.";
+
+    /**
+     * NEW 2026-11-01 - THE REFUSAL MEASURED LIVE AT 13:48 TODAY, pinned at its web half (create address). A body naming
+     * `"active": null` reaches PostgreSQL, which refuses it: `SQLState 23502`, `ERROR: null value in column "active" of
+     * relation "note" violates not-null constraint`, `org.postgresql.util.PSQLException`, translated by Spring to
+     * {@link DataIntegrityViolationException} - and then mapped by NOTHING, so today it answers 500 with Boot's own
+     * {@code {timestamp,status,error,path}} body and NOT with this application's RFC-9457 shape (the reading is in
+     * docs/P5-ITEM26-STOP-20261101-1349.md DONE 4, with the exception text copied out of `logs/backend.log`).
+     *
+     * WHAT A MOCK CANNOT CARRY, said out loud (the G46 statement, same as the stale-revision pin above): nothing here
+     * proves the table refused anything. A mocked service runs no statement, so the 23502 itself is proven only by the
+     * live probe and the log. What THIS pin proves is the half the harness can see - that when this exception reaches the
+     * web layer, the answer wears this application's own shape: 400, `application/problem+json`, `detail` / `instance` /
+     * `status` / `title`, and NOT Boot's body.
+     *
+     * WHAT IS ALSO PINNED: the database's own words do not travel. The body carries the sentence above and not the column
+     * name, the table name or the statement - `detail` is ruled user-visible (logs/p5_f616 item 1b), and a user-visible
+     * SQL fragment is not this application's to show.
+     */
+    @Test
+    void postNotesWhereTheTableRefusesANullFlagAnswersFourHundredWithThisApplicationsOwnSentence() throws Exception {
+        UUID folderId = UUID.fromString("f0000040-0000-0000-0000-000000000040");
+        NoteService service = mock(NoteService.class);
+        when(service.createNote(any(Note.class), eq(CALLER)))
+                .thenThrow(new DataIntegrityViolationException(
+                        "could not execute statement [ERROR: null value in column \"active\" of relation \"note\" violates "
+                                + "not-null constraint] [insert into note (content, create_date, active, parent_notenode_id, "
+                                + "revision, title) values (?, ?, ?, ?, ?, ?)]",
+                        new PSQLException("ERROR: null value in column \"active\" of relation \"note\" violates not-null "
+                                + "constraint", PSQLState.NOT_NULL_VIOLATION)));
+
+        mvcWith(service).perform(post(CREATE_URI).principal(caller(CALLER)).contentType("application/json")
+                        .content("{\"title\":\"p5r298 pin 20261101\",\"content\":\"body\",\"parentNotenodeId\":\""
+                                + folderId + "\",\"active\":null,\"revision\":0}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.title").value("Bad Request"))
+                .andExpect(jsonPath("$.instance").value(CREATE_URI))
+                .andExpect(jsonPath("$.detail").value(MISSING_VALUE_SENTENCE))
+                .andExpect(content().string(not(containsString("null value in column"))));
+
+        verify(service).createNote(any(Note.class), eq(CALLER));
+    }
+
+    /** THE SAME FAILURE at the SAVE address - the path `NoteRepository.editNoteRow` writes `n.active = :active` through
+     * (NoteRepository.java:198), the one PROBE B of the 13:48 probe hit with the same 23502 and the same unmapped 500. */
+    @Test
+    void patchNotesWhereTheTableRefusesANullFlagAnswersFourHundredWithThisApplicationsOwnSentence() throws Exception {
+        UUID noteId = UUID.fromString("f0000041-0000-0000-0000-000000000041");
+        UUID folderId = UUID.fromString("f0000042-0000-0000-0000-000000000042");
+        NoteService service = mock(NoteService.class);
+        when(service.updateNote(any(UUID.class), any(Note.class), any()))
+                .thenThrow(new DataIntegrityViolationException(
+                        "JDBC exception executing SQL [update note set title=?, content=?, parent_notenode_id=?, active=?, "
+                                + "last_changed_by=?, last_changed_at=?, revision=? where id=? and revision=?] [ERROR: null "
+                                + "value in column \"active\" of relation \"note\" violates not-null constraint]",
+                        new PSQLException("ERROR: null value in column \"active\" of relation \"note\" violates not-null "
+                                + "constraint", PSQLState.NOT_NULL_VIOLATION)));
+
+        mvcWith(service).perform(patch("/notes/" + noteId).principal(caller(CALLER)).contentType("application/json")
+                        .content("{\"id\":\"" + noteId + "\",\"title\":\"p5r298 pin 20261101\",\"content\":\"body\","
+                                + "\"parentNotenodeId\":\"" + folderId + "\",\"active\":null,\"revision\":0}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.title").value("Bad Request"))
+                .andExpect(jsonPath("$.instance").value("/notes/" + noteId))
+                .andExpect(jsonPath("$.detail").value(MISSING_VALUE_SENTENCE))
+                .andExpect(content().string(not(containsString("null value in column"))));
+
+        verify(service).updateNote(any(UUID.class), any(Note.class), any());
+    }
+
+    /**
+     * THE HALF THE 13:48 PROBE DID NOT MEASURE, pinned so the mapping does not pretend it did. A
+     * {@link DataIntegrityViolationException} is not only the not-null rule: 23505 (a value the table already has),
+     * 23503 (a parent the table does not have) and a wrapper that carries no SQLState at all all arrive as this same
+     * class, and NO sentence has been ruled for any of them. This writing does not name a refusal it never saw - so
+     * those keep TODAY's status (500: the server could not carry the write out, the same reasoning
+     * {@code StorageFailureException} gives) and only their SHAPE changes, from Boot's body to this application's.
+     * Naming each one with its own sentence and its own status is a standing open ask, not a finding.
+     */
+    @Test
+    void dataIntegrityFailureThatNamesNoNotNullRuleKeepsFiveHundredButWearsThisApplicationsOwnSentence() throws Exception {
+        UUID noteId = UUID.fromString("f0000043-0000-0000-0000-000000000043");
+        NoteService service = mock(NoteService.class);
+        when(service.updateNote(any(UUID.class), any(Note.class), any())).thenThrow(
+                new DataIntegrityViolationException("could not execute statement [ERROR: insert or update on table \"note\" "
+                        + "violates foreign key constraint \"note_parent_fkey\"]"));
+
+        mvcWith(service).perform(patch("/notes/" + noteId).principal(caller(CALLER)).contentType("application/json")
+                        .content("{\"id\":\"" + noteId + "\",\"title\":\"p5r298 pin 20261101\",\"content\":\"body\","
+                                + "\"revision\":0}"))
+                .andExpect(status().isInternalServerError())
+                .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
+                .andExpect(jsonPath("$.status").value(500))
+                .andExpect(jsonPath("$.title").value("Internal Server Error"))
+                .andExpect(jsonPath("$.instance").value("/notes/" + noteId))
+                .andExpect(jsonPath("$.detail").value(RECORD_REFUSED_SENTENCE))
+                .andExpect(content().string(not(containsString("foreign key"))));
+    }
+
+    /**
+     * THE BOUNDARY OF THIS MAPPING, pinned rather than assumed. `ConcurrencyFailureException` - what Spring throws for an
+     * optimistic-lock or serialization failure - is NOT covered by a handler for {@link DataIntegrityViolationException}:
+     * measured with javap over the spring-tx 7.0.9 jar already in the local repo (`ConcurrencyFailureException extends
+     * org.springframework.dao.TransientDataAccessException`, `DataIntegrityViolationException extends
+     * org.springframework.dao.NonTransientDataAccessException`, both extending `DataAccessException`) - the two are
+     * SIBLINGS under `DataAccessException`, not parent and child. An earlier draft of this pin claimed the opposite on
+     * taste and the measurement is what killed it. So a concurrency failure stays UNMAPPED, and this pin is the reading
+     * that says so instead of a claim: an unmapped throw of it leaves the harness exactly as C2 and C4 measured an
+     * unmapped throw leaves it - `jakarta.servlet.ServletException: Request processing failed: ...` and NO body. Nothing
+     * in this application throws one today - `model/Note` carries NO `@Version` by decision (its own header: "WHY THERE IS
+     * NO @Version ON IT") and the second writer is this app's own `StaleRevisionException` at 409 - so the half about the
+     * shipped process is NOT claimed here, only the half the harness can see: this new handler does not reach it.
+     */
+    @Test
+    void aConcurrencyFailureIsNotReachedByTheDataIntegrityMappingAndStaysUnmappedToday() throws Exception {
+        UUID noteId = UUID.fromString("f0000044-0000-0000-0000-000000000044");
+        NoteService service = mock(NoteService.class);
+        when(service.updateNote(any(UUID.class), any(Note.class), any())).thenThrow(
+                new org.springframework.dao.ConcurrencyFailureException("optimistic lock failure - not thrown by this app"));
+
+        org.junit.jupiter.api.Assertions.assertThrows(jakarta.servlet.ServletException.class,
+                () -> mvcWith(service).perform(patch("/notes/" + noteId).principal(caller(CALLER))
+                        .contentType("application/json")
+                        .content("{\"id\":\"" + noteId + "\",\"title\":\"p5r298 pin 20261101\",\"content\":\"body\","
+                                + "\"revision\":0}")),
+                "a handler for DataIntegrityViolationException must NOT answer a sibling class it does not stand under");
     }
 }
