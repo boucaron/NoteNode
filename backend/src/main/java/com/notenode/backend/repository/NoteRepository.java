@@ -188,6 +188,13 @@ public interface NoteRepository extends JpaRepository<Note, UUID> {
      * What is NOT changed by this predicate, pinned in {@code repository/TitleUniquenessRuleTest}: still PER FOLDER, still
      * exact case (no {@code lower}, no {@code upper}, no {@code trim}), still NO {@code active} filter - a marked row's
      * title still counts - and the create half still names no identifier.
+     *
+     * **THE WORD THAT WAS OWED IS GIVEN** (2026-11-01 ~22:1x, docs/P5.1-PLAN.md section 10 ruling 2, your words
+     * "Titles are unique per folder and per owner"). The consequence this paragraph named as needing your word is the
+     * rule now: one folder may hold two notes of one exact title, one per account, and a clash is always a row the
+     * caller can see, rename, move or delete - the only refusal this application writes that the refused caller can act
+     * on. {@code TitleUniquenessRuleTest} now pins the predicate as the fourth part of the rule instead of leaving it a
+     * default, and {@code NoteOwnershipAcceptanceTest} pins both halves as ANSWERS on the measured titles.
      */
     @Query("SELECT n FROM Note n WHERE n.parentNotenodeId = :parentNoteNode AND n.title = :title "
             + "AND n.ownerId = :caller")

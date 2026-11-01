@@ -25,6 +25,16 @@ import com.notenode.backend.web.ApiProblemAdvice;
  *   (2) CASE-SENSITIVE -> `n.title = :title`, with no `lower(...)` and no trim anywhere in it.
  *   (3) A MARKED ROW'S TITLE COUNTS -> the statement carries NO `active` filter, unlike every other list of this file.
  *
+ *   THE FOURTH PART, added by a later ruling and deliberately not folded into the three above: (4) ONE OWNER'S ROWS ->
+ *   `n.ownerId = :caller`, put into both reads by P5.1 row 5 commit 3 (2026-11-01) as a DEFAULT awaiting your word and
+ *   RULED the same day by docs/P5.1-PLAN.md section 10 ruling 2, your words "Titles are unique per folder and per
+ *   owner". It is the part that changes what the rule MEANS: a folder may now hold two notes of one exact title, one
+ *   per account, and the clash a refusal is built from is always a row the caller can see and act on. The alternative
+ *   was the unfiltered read, which refuses a create 409 about a row the caller cannot see, rename, move or delete - a
+ *   refusal with no action in it. Measured before and after (`C:/msys64/tmp/p6_r30_out.txt`, `p6_r47_out.txt`): this
+ *   database holds no such pair today, so the ruling changes no answer this application gives, only answers a second
+ *   account's write would otherwise have created.
+ *
  * A mocked row cannot see any of the three. Every repository in `src/test` is a MOCK and a mock never runs a statement
  * (the header of `NativeReadProjectionTest` says so, and there is no `@SpringBootTest` or `@DataJpaTest` in this suite),
  * and a declared query is PARSED when the application boots, not when the suite runs (the header of
@@ -128,6 +138,23 @@ class TitleUniquenessRuleTest {
             assertFalse(text.contains("n.active"),
                     read.getName() + " filters marked rows out, which answers 3 of the ruling said it must not: "
                             + text);
+        }
+    }
+
+    /** ANSWER 4, ONE OWNER'S ROWS (docs/P5.1-PLAN.md section 10 ruling 2, your words "Titles are unique per folder and
+     *  per owner"): the comparison runs inside one account's rows. Read the same way the other three are read - the
+     *  shipped text of both statements - because the whole ruling is a fact about two WHERE clauses. What it allows is
+     *  the half a mocked row cannot show and the acceptance file pins as an ANSWER (`
+     *  NoteOwnershipAcceptanceTest#aTitleOfAnotherAccountInTheSameFolderIsNotAClashForTheAccountWriting`): the same
+     *  title, in the same folder, held by two accounts is two legal rows. What it keeps is the half this file can pin:
+     *  a caller still clashes with its OWN row in its OWN folder. */
+    @Test
+    void theTitleRuleJudgesOneOwnersRowsAndNotTheWholeFolder() {
+        for (Method read : List.of(CREATE_READ, RENAME_READ)) {
+            String text = textOf(read);
+            assertTrue(text.contains("n.ownerId = :caller"),
+                    read.getName() + " compares titles across accounts, which ruling 2 of docs/P5.1-PLAN.md section 10"
+                            + " refused - a refusal must be about a row the caller can see and act on: " + text);
         }
     }
 

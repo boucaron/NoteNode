@@ -30,6 +30,7 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 
+import com.notenode.backend.exception.DuplicateNoteTitleException;
 import com.notenode.backend.exception.ForeignRowException;
 import com.notenode.backend.model.Note;
 import com.notenode.backend.model.NoteNode;
@@ -155,9 +156,17 @@ class NoteOwnershipAcceptanceTest {
             }
             return new PageImpl<>(mine, pageable, mine.size());
         });
-        when(notes.findNotesHoldingTitle(any(UUID.class), anyString(), any())).thenReturn(List.of());
+        // THE TITLE READS, simulated the same way the panel reads are: both carry `AND n.ownerId = :caller` (commit 3),
+        // which is ruling 2 of docs/P5.1-PLAN.md section 10 - "titles are unique per folder AND per owner". A mock that
+        // always answered "no clash" would hide the half this file exists to pin, so the mock answers what the
+        // statements answer: the rows of THE CALLER holding that title in that folder, the rename half excluding the row
+        // the write is already holding.
+        when(notes.findNotesHoldingTitle(any(UUID.class), anyString(), any()))
+                .thenAnswer(invocation -> holdingTitle(invocation.getArgument(0), invocation.getArgument(1),
+                        invocation.getArgument(2), null));
         when(notes.findNotesHoldingTitleOtherThan(any(UUID.class), anyString(), any(UUID.class), any()))
-                .thenReturn(List.of());
+                .thenAnswer(invocation -> holdingTitle(invocation.getArgument(0), invocation.getArgument(1),
+                        invocation.getArgument(3), invocation.getArgument(2)));
 
         // THE INHERITED READ, unfiltered by DESIGN - `findById` is a JpaRepository method no WHERE clause can sit in,
         // which is the whole reason `service/OwnershipGuard` exists. Ask for any identifier and the mock hands the row
@@ -180,6 +189,23 @@ class NoteOwnershipAcceptanceTest {
         folder.setActive(active);
         folder.setOwnerId(DEMO); // measured: all 7 folders of this database are notenodedemo's
         return folder;
+    }
+
+    /** The two title reads, answered as the two statements answer them: one folder, exact case, marked rows included,
+     *  and ONE OWNER's rows - `exclude`, when the rename half is asked, is the row the write already holds. */
+    private List<Note> holdingTitle(UUID parent, String title, String caller, UUID exclude) {
+        List<Note> clash = new ArrayList<>();
+        if (parent == null || title == null) {
+            return clash;
+        }
+        for (Note stored : table.values()) {
+            if (parent.equals(stored.getParentNotenodeId()) && title.equals(stored.getTitle())
+                    && caller.equals(stored.getOwnerId())
+                    && (exclude == null || !exclude.equals(stored.getId()))) {
+                clash.add(stored);
+            }
+        }
+        return clash;
     }
 
     private Page<Note> panel(UUID parent, String caller, Pageable pageable) {
@@ -482,6 +508,52 @@ class NoteOwnershipAcceptanceTest {
         assertEquals(DEMO, written.getOwnerId(), "the stored owner travelled, as the ruling requires");
         assertEquals(DEMO, written.getLastChangedBy(), "and the who-stamp names the caller, as every write of both tables does");
         verify(nodes).save(body);
+    }
+
+    /** RULING 2, PINNED AS AN ANSWER (your words "Titles are unique per folder and per owner"): `notenodedemo` holds
+     *  "rootNote" in the ROOT (d4126ea3-bdb6-4c6f-b54b-1da18b492c42, measured), and `notenodeallowed` may file its own
+     *  note under that same ROOT with that same title, because the clash read carries ALLOWED and DEMO's row is not
+     *  ALLOWED's to clash with. This is the half a filtered read CREATES - one folder holding two notes of one exact
+     *  title - and it is the half your word settles. The alternative was a 409 about a row the refused caller cannot
+     *  see, rename, move or delete: a refusal with no action in it. Measured (`C:/msys64/tmp/p6_r47_out.txt` block H):
+     *  this database holds no such pair today, so nothing about today's answers moves. */
+    @Test
+    void aTitleOfAnotherAccountInTheSameFolderIsNotAClashForTheAccountWriting() {
+        Note body = new Note(); // the shape `NoteController` hands the service: a title, a folder, no owner
+        body.setTitle("rootNote");
+        body.setContent("the title notenodedemo speaks for in this folder, chosen by notenodeallowed");
+        body.setParentNotenodeId(ROOT);
+        when(notes.save(any(Note.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        Note created = service.createNote(body, ALLOWED);
+
+        assertEquals("rootNote", created.getTitle(),
+                "two accounts, one folder, one exact title - legal, because the rule judges one owner's rows");
+        assertEquals(ALLOWED, created.getOwnerId(), "and the row it made is its own");
+        verify(notes).findNotesHoldingTitle(eq(ROOT), eq("rootNote"), eq(ALLOWED));
+        verify(notes).save(body);
+    }
+
+    /** THE OTHER HALF OF THE SAME TITLE, same folder, same write: for `notenodedemo` that title IS taken, by its own
+     *  row. "Per owner" is not "uniqueness switched off" - a caller still clashes with the rows it owns. `RootNote`
+     *  (05def414-...) sits in the same ROOT, the same words in a different capitalisation, and is NOT the clash; the
+     *  case-sensitive half is pinned in `repository/TitleUniquenessRuleTest`. */
+    @Test
+    void aTitleTheWritingAccountAlreadySpeaksForInThatFolderIsStillRefusedForThatAccount() {
+        Note body = new Note();
+        body.setTitle("rootNote");
+        body.setContent("the same words, the same folder, the account that already holds them");
+        body.setParentNotenodeId(ROOT);
+
+        DuplicateNoteTitleException refusal = assertThrows(DuplicateNoteTitleException.class,
+                () -> service.createNote(body, DEMO));
+
+        assertTrue(refusal.getMessage().contains("rootNote"),
+                "the sentence names the title the caller typed: " + refusal.getMessage());
+        assertTrue(refusal.getMessage().contains(ROOT.toString()),
+                "and the folder it was judged inside: " + refusal.getMessage());
+        verify(notes, never()).save(any(Note.class));
+        verify(notes, never()).searchNote(anyString(), any(Pageable.class), any());
     }
 
     private static List<UUID> ids(Page<Note> panel) {

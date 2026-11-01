@@ -24,6 +24,14 @@ import com.notenode.backend.model.Note;
  * which folder, which capitalisation, whether a marked row counts - live in the two reads of
  * {@code repository/NoteRepository}, where they can be read in one place instead of inferred from Java.
  *
+ * **A FOURTH OF THEM HAS BEEN RULED SINCE THAT PARAGRAPH WAS WRITTEN** (2026-11-01 ~22:1x, docs/P5.1-PLAN.md section 10
+ * ruling 2, your words "Titles are unique per folder and per owner"): WHOSE ROWS are compared. The three above stand as
+ * written. The fourth is the owner predicate P5.1 row 5 commit 3 put into both reads, and it reaches the sentence built
+ * here by changing which rows can ever be handed to it - which is also how the worry that this class could name a marked
+ * row of ANOTHER account (docs/P5.1-PLAN.md 0.3, consequence 1) closed: by the read, not by new wording here. THE
+ * SENTENCES BELOW NEED NO CHANGE, and "per owner" is not a weaker rule: a caller still clashes with every row the
+ * caller owns, in the folder the caller is writing into.
+ *
  * THE SECOND SENTENCE, and why it is a sentence rather than a change to the rule. A marked-deleted row's title counts
  * (your answer 3), and such a row is not drawn in the notes panel unless the Show-deleted tick is on - so a refusal on
  * that ground is a refusal about something the screen is hiding. The honest answer to an invisible reason is to name it
