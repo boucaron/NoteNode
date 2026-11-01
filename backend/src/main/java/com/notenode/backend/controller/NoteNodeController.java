@@ -83,8 +83,13 @@ public class NoteNodeController {
      * NoteNodeService#getAllActiveNodesSortedByCreateDate.
      */
     @GetMapping("/active")
-    public Page<NoteNode> getActiveNoteNodes(@PageableDefault(size = 50) Pageable pageable) {
-        return noteNodeService.getAllActiveNodesSortedByCreateDate(Paging.orderedByTheQuery(pageable));
+    public Page<NoteNode> getActiveNoteNodes(@PageableDefault(size = 50) Pageable pageable,
+            Authentication authentication) {
+        // P5.1 row 5 commit 9 (2026-11-02, the owner's word on their logged-in tab as `notenodeallowed`): the sidebar
+        // read carries the caller. The reading is the one reading (`CallerLogin.loginOf`), and no ownership decision is
+        // made in this class - 3.7 Q3 still rules which classes judge ownership, and a controller is not one of them.
+        return noteNodeService.getAllActiveNodesSortedByCreateDate(Paging.orderedByTheQuery(pageable),
+                CallerLogin.loginOf(authentication));
     }
 
     /**
@@ -110,9 +115,12 @@ public class NoteNodeController {
      * nothing is marked.
      */
     @GetMapping("/inactive")
-    public Page<NoteNode> getInactiveNoteNodes(@PageableDefault(size = 50) Pageable pageable) {
+    public Page<NoteNode> getInactiveNoteNodes(@PageableDefault(size = 50) Pageable pageable,
+            Authentication authentication) {
         LOGGER.debug("getInactiveNoteNodes called");
-        return noteNodeService.getInactiveNodesSortedByCreateDate(Paging.orderedByTheQuery(pageable));
+        // P5.1 row 5 commit 9 (2026-11-02): the trash twin of the sentence above.
+        return noteNodeService.getInactiveNodesSortedByCreateDate(Paging.orderedByTheQuery(pageable),
+                CallerLogin.loginOf(authentication));
     }
 
 

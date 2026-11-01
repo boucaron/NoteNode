@@ -142,7 +142,7 @@ class NativeReadProjectionTest {
     @Test
     void theFolderTreeWalkProjectsEveryColumnTheFolderModelMapsInBothOfItsLegs() throws Exception {
         Method statement = NoteNodeRepository.class.getMethod("findAllActiveNodesSortedByCreateDate",
-                org.springframework.data.domain.Pageable.class);
+                org.springframework.data.domain.Pageable.class, String.class);
         String value = valueOf(statement);
         Set<String> mapped = mappedColumns(NoteNode.class);
 

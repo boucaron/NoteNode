@@ -224,12 +224,86 @@ class OwnerPredicateRuleTest {
             }
         }
 
-        assertEquals(0, folderReadsCarryingIt,
-                "a folder READ now filters by owner, and that is not this phase's ruling: Q1(a) says a folder is visible"
-                        + " to every role holder and Q6 says folder reads do not obey ownership. The shape this would"
-                        + " produce is the one Q1 rejected - an EXISTS-owner clause at every level of the recursive walk,"
-                        + " both legs and both halves of its count - leaving an account that owns no folder an empty"
-                        + " sidebar with nowhere to create (measured: notenodeallowed owns 0 of this database's 7 folders)");
+        // RE-POINTED 2026-11-02 by ROW 5 COMMIT 9 (docs/P5.1-PLAN.md section 17). The number this row pinned was 0, and
+        // the sentence pinned with it was Q1(a)'s and Q6's: "a folder is visible to every role holder", because the
+        // shape a folder filter produces is an owner clause at every level of the recursive walk and an account that
+        // owns no folder left with an empty sidebar and nowhere to create. That is still exactly what the shape costs -
+        // and the owner took it, on a live reading of what the unfiltered read answers: `C:/msys64/tmp/p6_r117_out.txt`,
+        // logged in as `notenodeallowed`, `GET /notenodes/active` answering 8 folders, every one `owner=notenodedemo`,
+        // the word being "it should not display at all the Tree Nodes from notenodedemo, fix that!". TWO folder reads
+        // now carry it - the tree walk and the trash list - and the two that do not are pinned as the un-carried half
+        // in the row below, because moving them is the per-owner root ruling and that is the owner's to make.
+        assertEquals(2, folderReadsCarryingIt,
+                "the folder reads that judge their caller moved - re-read which two they are (`findAllActiveNodesSortedBy"
+                        + "CreateDate` in both legs and both halves, `findInactiveNodesSortedByCreateDate` in page and "
+                        + "count) and which three deliberately do NOT (`countActiveRoots`, `findActiveRootsByCreateDate`, "
+                        + "`countMovedFolderOnTheParentsAbove`) before moving a number");
+    }
+
+    /** THE FOLDER TREE AND THE FOLDER TRASH CARRY THEIR CALLER IN EVERY HALF A READER WOULD OTHERWISE FORGET: the anchor
+     *  leg of the walk, the recursive leg, the page and the count - and the trash's count beside its page. THE HALF THIS
+     *  CANNOT PROVE is what the clause answers; that half is read off the running stack (`C:/msys64/tmp/p6_r118_out.txt`).
+     *  NO ORDER KEY MOVED beside it: ASK 9 is open and an order is the owner's to rule, not a side effect of a predicate.
+     */
+    @Test
+    void theFolderTreeWalkAndTheFolderTrashCarryTheirCallerInEveryLegAndBothHalvesAndKeepTheirOrder() throws Exception {
+        Query walk = NoteNodeRepository.class
+                .getMethod("findAllActiveNodesSortedByCreateDate", org.springframework.data.domain.Pageable.class,
+                        String.class)
+                .getAnnotation(Query.class);
+        String legs = walk.value();
+        String count = walk.countQuery();
+        String anchor = legs.substring(0, legs.indexOf("UNION ALL"));
+        String recursive = legs.substring(legs.indexOf("UNION ALL"), legs.indexOf(") SELECT * FROM tree"));
+
+        assertTrue(anchor.contains("AND owner_id = :caller"),
+                "the anchor leg - the roots the walk starts from - filters by no caller, so the caller's own root and "
+                        + "every folder under it come back from somebody else's tree: " + anchor);
+        assertTrue(recursive.contains("AND n.owner_id = :caller"),
+                "the recursive leg filters by no caller, so a folder the caller owns hanging under a folder they do not "
+                        + "is still reachable through the foreign parent above it: " + recursive);
+        assertTrue(count.contains("owner_id = :caller"),
+                "the count of this paged walk counts folders the caller does not own while its page names the ones they "
+                        + "do - a total beside a page that belongs to a different tree: " + count);
+        assertTrue(legs.contains("ORDER BY create_date DESC, id"),
+                "the walk's order moved beside the filter, and no order key is mine to rule: " + legs);
+
+        Query trash = NoteNodeRepository.class
+                .getMethod("findInactiveNodesSortedByCreateDate", org.springframework.data.domain.Pageable.class,
+                        String.class)
+                .getAnnotation(Query.class);
+        assertTrue(trash.value().contains(PREDICATE_JPQL) && trash.countQuery().contains(PREDICATE_JPQL),
+                "the folder trash list carries its caller in one half and not the other: " + trash.value() + " / "
+                        + trash.countQuery());
+        assertTrue(trash.value().contains("ORDER BY n.createDate DESC, n.id"),
+                "the trash's order moved beside the filter: " + trash.value());
+    }
+
+    /** THE THREE FOLDER READS THAT DO NOT CARRY A CALLER, named instead of left to a reader to count and hope. THE ROOT
+     *  READS ARE THE OPEN HALF of the ruling that filtered the tree: `countActiveRoots` is still the GLOBAL count the
+     *  protected-root rule judges "the last root cannot be deleted" by, and `findActiveRootsByCreateDate` is still the
+     *  global list a parentless note is filed onto - which is how an account that owns no folder can still create at all
+     *  today, and also how it keeps being handed a folder of somebody else's to file into. Turning both of them per-owner
+     *  is the per-owner root ruling docs/P5.1-PLAN.md section 17 asks for; it is not this commit's to take. The loop
+     *  guard is a different kind of read again: it asks a fact about rows (`is the moved folder on the chain above this
+     *  target?`) and a loop that exists through somebody else's rows is still a loop the day one of them is restored.
+     */
+    @Test
+    void theThreeFolderReadsThatJudgeNoCallerAreNamedAndNotLeftToBeGuessedAt() throws Exception {
+        for (String name : List.of("countActiveRoots", "findActiveRootsByCreateDate",
+                "countMovedFolderOnTheParentsAbove")) {
+            for (Method method : NoteNodeRepository.class.getMethods()) {
+                if (!method.getName().equals(name)) {
+                    continue;
+                }
+                Query query = method.getAnnotation(Query.class);
+                assertTrue(query != null, name + " is expected to be a declared @Query");
+                String text = query.value() + " " + query.countQuery();
+                assertFalse(text.contains(PREDICATE_SQL) || text.contains(PREDICATE_JPQL),
+                        name + " gained an owner clause without its ruling being made - and the ruling it waits for is "
+                                + "the per-owner root, asked in docs/P5.1-PLAN.md section 17: " + text);
+            }
+        }
     }
 
     /** NO ORDER KEY MOVED, because ASK 9 is still open. Pinned against the exact strings the reads carried before this

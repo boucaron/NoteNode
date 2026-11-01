@@ -576,7 +576,7 @@ class NoteNodeControllerTest {
         UUID rootId = UUID.fromString("ee000003-0000-0000-0000-000000000003");
 
         NoteNodeService service = mock(NoteNodeService.class);
-        when(service.getInactiveNodesSortedByCreateDate(any())).thenReturn(new org.springframework.data.domain.PageImpl<>(
+        when(service.getInactiveNodesSortedByCreateDate(any(), eq(CALLER))).thenReturn(new org.springframework.data.domain.PageImpl<>(
                 List.of(
                         markedNode(childId, parentId, "A marked folder under a marked folder"),
                         markedNode(rootId, null, "A marked root")),
@@ -594,7 +594,7 @@ class NoteNodeControllerTest {
                 .andExpect(jsonPath("$.content[1].active").value(false))
                 .andExpect(jsonPath("$.totalElements").value(2));
 
-        verify(service).getInactiveNodesSortedByCreateDate(any());
+        verify(service).getInactiveNodesSortedByCreateDate(any(), eq(CALLER));
     }
 
     /** NOTHING MARKED IS AN ANSWER, NOT A FAILURE: 200 with an empty page (P5.10, 2026-10-29: it used to be `[]`, which
@@ -603,7 +603,7 @@ class NoteNodeControllerTest {
     @Test
     void getNotenodesInactiveAnswersAnEmptyPageWhenNothingIsMarked() throws Exception {
         NoteNodeService service = mock(NoteNodeService.class);
-        when(service.getInactiveNodesSortedByCreateDate(any())).thenReturn(new org.springframework.data.domain.PageImpl<>(
+        when(service.getInactiveNodesSortedByCreateDate(any(), eq(CALLER))).thenReturn(new org.springframework.data.domain.PageImpl<>(
                 List.of(), org.springframework.data.domain.PageRequest.of(0, 50), 0));
 
         mvcWith(service).perform(get("/notenodes/inactive").principal(caller(CALLER)))
@@ -612,7 +612,51 @@ class NoteNodeControllerTest {
                 .andExpect(jsonPath("$.content.length()").value(0))
                 .andExpect(jsonPath("$.totalElements").value(0));
 
-        verify(service).getInactiveNodesSortedByCreateDate(any());
+        verify(service).getInactiveNodesSortedByCreateDate(any(), eq(CALLER));
+    }
+
+    /** P5.1 ROW 5 COMMIT 9 (2026-11-02, docs/P5.1-PLAN.md section 17, the owner's word on their own logged-in tab as
+     *  `notenodeallowed`: "it should not display at all the Tree Nodes from notenodedemo, fix that!"). THE SIDEBAR
+     *  ADDRESS NOW HANDS THE CALLER'S LOGIN TO THE SERVICE, and the service hands it to the walk that filters by it.
+     *  Nothing in this class decides ownership - 3.7 Q3 rules which classes judge ownership and a controller is not one
+     *  of them - so what this row pins is the travel: the name leaves here through the one reading (`CallerLogin.loginOf`)
+     *  and arrives at the service as the login the credentials carry, not as null and not as a value read off the body. */
+    @Test
+    void getNotenodesActiveHandsTheCallerLoginToTheWalkThatNowFiltersByIt() throws Exception {
+        NoteNodeService service = mock(NoteNodeService.class);
+        NoteNode mine = markedNode(UUID.fromString("ee000004-0000-0000-0000-000000000004"), null, "my own root");
+        mine.setActive(Boolean.TRUE);
+        mine.setOwnerId(CALLER);
+        when(service.getAllActiveNodesSortedByCreateDate(any(), eq(CALLER))).thenReturn(
+                new org.springframework.data.domain.PageImpl<>(List.of(mine),
+                        org.springframework.data.domain.PageRequest.of(0, 50), 1));
+
+        mvcWith(service).perform(get("/notenodes/active").principal(caller(CALLER)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].name").value("my own root"))
+                .andExpect(jsonPath("$.content[0].ownerId").value(CALLER))
+                .andExpect(jsonPath("$.totalElements").value(1));
+
+        verify(service).getAllActiveNodesSortedByCreateDate(any(), eq(CALLER));
+    }
+
+    /** A CALLER THE CREDENTIALS NEVER NAMED TRAVELS AS NULL, and `owner_id = NULL` matches no row: the honest answer to
+     *  an unauthenticated-by-claim request is an empty page, never somebody else's tree. Pinned against the mock, which
+     *  is the half this file can prove - the answer the live statement gives is read on the running stack
+     *  (`C:/msys64/tmp/p6_r118_out.txt`). */
+    @Test
+    void getNotenodesActiveOnARequestNamingNoLoginHandsNullToTheWalkAndNotASomebodyElse() throws Exception {
+        NoteNodeService service = mock(NoteNodeService.class);
+        when(service.getAllActiveNodesSortedByCreateDate(any(), isNull())).thenReturn(
+                new org.springframework.data.domain.PageImpl<>(List.of(),
+                        org.springframework.data.domain.PageRequest.of(0, 50), 0));
+
+        mvcWith(service).perform(get("/notenodes/active"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content.length()").value(0))
+                .andExpect(jsonPath("$.totalElements").value(0));
+
+        verify(service).getAllActiveNodesSortedByCreateDate(any(), isNull());
     }
 
     /** THE TRASH ADDRESS IS A READ: a verb that changes data on this path is not a route this controller answers, and a
@@ -624,7 +668,7 @@ class NoteNodeControllerTest {
         mvcWith(service).perform(post("/notenodes/inactive").principal(caller(CALLER)))
                 .andExpect(status().isMethodNotAllowed());
 
-        verify(service, never()).getInactiveNodesSortedByCreateDate(any());
+        verify(service, never()).getInactiveNodesSortedByCreateDate(any(), any());
     }
 
     /*

@@ -49,29 +49,51 @@ public interface NoteNodeRepository extends JpaRepository<NoteNode, UUID> {
      * carries the column too, and both legs of the walk below now do - which is that guard doing the job it was written
      * for on the day the column arrived, instead of a browser finding the same failure a second time.
      */
+    /**
+     * P5.1 row 5 commit 9 (2026-11-02, the owner's word on their own logged-in tab as `notenodeallowed`: "it should not
+     * display at all the Tree Nodes from notenodedemo, fix that!"). THE FOLDER TREE IS NOW THE CALLER'S TREE: the owner
+     * clause sits in BOTH legs of the walk and in BOTH halves of the statement - anchor, recursion, page and count -
+     * which is exactly the shape 3.7 Q1(a) weighed and set aside, now taken because the owner asked for it and measured
+     * it live: {@code C:/msys64/tmp/p6_r117_out.txt} reads {@code GET /notenodes/active} answering EIGHT folders, every
+     * one of them {@code owner=notenodedemo}, to a caller that owns none.
+     *
+     * WHY THE CLAUSE IS IN THE ANCHOR AND NOT ONLY IN THE RECURSION. A walk filters a child by its own row and reaches
+     * that row only through a parent. Put the clause in the recursive leg alone and a folder the caller owns, hanging
+     * under a folder they do not, is cut off at the parent above it and never appears; put it in the anchor alone and
+     * the caller's own subtree is reached only through a root they own. Both legs is the only reading that answers
+     * "the caller's folders, with the chain above them that belongs to somebody else gone" - which is also why this is
+     * a per-account tree and not a filtered view of one global tree, and why the per-owner root (section 3.7, named
+     * open) is what this ruling sends back to the front of the queue: an account that owns no folder now owns no root,
+     * and a root is the only place a parentless note can be filed.
+     *
+     * WHAT THIS STATEMENT DOES NOT DECIDE, and is not changed by this commit: the ORDER (`create_date DESC, id` - ASK 9
+     * is open and an order key is the owner's to rule), the projection (nine columns per leg, pinned by
+     * {@code repository/NativeReadProjectionTest}), the protected-root reads below, the loop guard below, and the four
+     * guarded writes above them, which carried this clause since commit 4 and keep it exactly as they wrote it.
+     */
     @Query(value = "WITH RECURSIVE tree AS ( " +
     "    SELECT id, name, parent_id, create_date, active, revision, last_changed_by, last_changed_at, owner_id " +
     "    FROM notenode " +
-    "    WHERE active = TRUE AND parent_id IS NULL " +
+    "    WHERE active = TRUE AND parent_id IS NULL AND owner_id = :caller " +
     "    UNION ALL " +
     "    SELECT n.id, n.name, n.parent_id, n.create_date, n.active, n.revision, n.last_changed_by, n.last_changed_at, n.owner_id " +
     "    FROM notenode n " +
     "    INNER JOIN tree t ON n.parent_id = t.id " +
-    "    WHERE n.active = TRUE " +
+    "    WHERE n.active = TRUE AND n.owner_id = :caller " +
     ") " +
     "SELECT * FROM tree " +
     "ORDER BY create_date DESC, id", countQuery = "WITH RECURSIVE tree AS ( " +
     "    SELECT id, name, parent_id, create_date, active, revision " +
     "    FROM notenode " +
-    "    WHERE active = TRUE AND parent_id IS NULL " +
+    "    WHERE active = TRUE AND parent_id IS NULL AND owner_id = :caller " +
     "    UNION ALL " +
     "    SELECT n.id, n.name, n.parent_id, n.create_date, n.active, n.revision " +
     "    FROM notenode n " +
     "    INNER JOIN tree t ON n.parent_id = t.id " +
-    "    WHERE n.active = TRUE " +
+    "    WHERE n.active = TRUE AND n.owner_id = :caller " +
     ") " +
     "SELECT count(*) FROM tree", nativeQuery = true)
-    Page<NoteNode> findAllActiveNodesSortedByCreateDate(Pageable pageable);
+    Page<NoteNode> findAllActiveNodesSortedByCreateDate(Pageable pageable, @Param("caller") String caller);
 
     /**
      * NEW 2026-10-26, THE TRASH LIST OF FOLDERS (docs/P5-PLAN.md item 21, ruling (c)1): every folder the marking delete
@@ -84,9 +106,14 @@ public interface NoteNodeRepository extends JpaRepository<NoteNode, UUID> {
      * P5.10 (2026-10-29): paged, with the same two things as the active walk above - the identifier tie-break on the
      * order, and a count written out over the same filter instead of derived from the page.
      */
-    @Query(value = "SELECT n FROM NoteNode n WHERE n.active = FALSE ORDER BY n.createDate DESC, n.id",
-            countQuery = "SELECT count(n) FROM NoteNode n WHERE n.active = FALSE")
-    Page<NoteNode> findInactiveNodesSortedByCreateDate(Pageable pageable);
+    /**
+     * P5.1 row 5 commit 9 (2026-11-02): THE FOLDER TRASH LIST IS NOW THE CALLER'S TOO, its page half and its count half
+     * both, on the same word as the tree walk above it - a marked folder of another account is a row of somebody else's
+     * tree, and "what I deleted" answering somebody else's deletions is the same leak wearing the trash's clothes.
+     */
+    @Query(value = "SELECT n FROM NoteNode n WHERE n.active = FALSE AND n.ownerId = :caller ORDER BY n.createDate DESC, n.id",
+            countQuery = "SELECT count(n) FROM NoteNode n WHERE n.active = FALSE AND n.ownerId = :caller")
+    Page<NoteNode> findInactiveNodesSortedByCreateDate(Pageable pageable, @Param("caller") String caller);
 
     /**
      * NEW at P5.14 (the protected-root ruling). "Root" is spelled here as data, never as a constant: parent_id IS
@@ -128,6 +155,13 @@ public interface NoteNodeRepository extends JpaRepository<NoteNode, UUID> {
      * `countActiveRoots` stays the global count it is (1 today, and `notenodedemo` owns the one root), because a
      * per-owner version of "the last root cannot be deleted" would be a rule about a case this data does not contain -
      * named for the next phase in section 3.7, not answered here.
+     *
+     * FORWARD, 2026-11-02, ROW 5 COMMIT 9: that paragraph stands as it was written, of commit 4, and it is no longer
+     * true of this file. The owner's own tab reading of the restarted stack (`C:/msys64/tmp/p6_r117_out.txt`, logged in
+     * as `notenodeallowed`, eight folders all owned by `notenodedemo`) closed Q1(a) and Q6's read half: the tree walk and
+     * the trash list now carry the clause. `countActiveRoots` and `findActiveRootsByCreateDate` are the two that were
+     * NOT moved, and the reason is written on the walk above them - moving them is the per-owner root ruling, which is
+     * the owner's to make and is asked for in docs/P5.1-PLAN.md section 17, not decided here.
      */
 
 

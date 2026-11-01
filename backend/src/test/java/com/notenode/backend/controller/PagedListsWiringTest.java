@@ -229,7 +229,7 @@ class PagedListsWiringTest {
     @Test
     void activeFoldersAnswerAPageAndSayHowManyFoldersThereAre() throws Exception {
         NoteNodeService service = mock(NoteNodeService.class);
-        when(service.getAllActiveNodesSortedByCreateDate(any())).thenReturn(HarnessPageable.measuredPage(
+        when(service.getAllActiveNodesSortedByCreateDate(any(), any())).thenReturn(HarnessPageable.measuredPage(
                 List.of(folder("folder one"), folder("folder two"), folder("folder three")), 0, 3, 6));
 
         HarnessPageable.nodeMvc(service).perform(get("/notenodes/active").param("size", "3"))
@@ -243,13 +243,13 @@ class PagedListsWiringTest {
     @Test
     void trashFoldersHandOnThePageTheCallerNamed() throws Exception {
         NoteNodeService service = mock(NoteNodeService.class);
-        when(service.getInactiveNodesSortedByCreateDate(any())).thenReturn(HarnessPageable.measuredEmptyPage(1, 5, 0));
+        when(service.getInactiveNodesSortedByCreateDate(any(), any())).thenReturn(HarnessPageable.measuredEmptyPage(1, 5, 0));
 
         HarnessPageable.nodeMvc(service).perform(get("/notenodes/inactive").param("page", "1").param("size", "5"))
                 .andExpect(status().isOk());
 
         ArgumentCaptor<Pageable> sent = ArgumentCaptor.forClass(Pageable.class);
-        verify(service).getInactiveNodesSortedByCreateDate(sent.capture());
+        verify(service).getInactiveNodesSortedByCreateDate(sent.capture(), any());
         assertThat(sent.getValue()).isEqualTo(PageRequest.of(1, 5));
     }
 

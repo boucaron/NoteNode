@@ -701,11 +701,11 @@ class NoteNodeServiceTest {
         marked.setActive(Boolean.FALSE);
         org.springframework.data.domain.Page<NoteNode> rows = new org.springframework.data.domain.PageImpl<>(
                 List.of(marked), org.springframework.data.domain.PageRequest.of(0, 50), 1);
-        when(nodes.findInactiveNodesSortedByCreateDate(any())).thenReturn(rows);
+        when(nodes.findInactiveNodesSortedByCreateDate(any(), eq(CALLER))).thenReturn(rows);
 
-        assertSame(rows, service.getInactiveNodesSortedByCreateDate(PAGE));
-        verify(nodes).findInactiveNodesSortedByCreateDate(PAGE);
-        verify(nodes, never()).findAllActiveNodesSortedByCreateDate(any());
+        assertSame(rows, service.getInactiveNodesSortedByCreateDate(PAGE, CALLER));
+        verify(nodes).findInactiveNodesSortedByCreateDate(PAGE, CALLER);
+        verify(nodes, never()).findAllActiveNodesSortedByCreateDate(any(), any());
         verify(nodes, never()).findAll();
     }
 
@@ -722,15 +722,15 @@ class NoteNodeServiceTest {
                 org.springframework.data.domain.PageRequest.of(0, 1);
         org.springframework.data.domain.Page<NoteNode> rows = new org.springframework.data.domain.PageImpl<>(
                 List.of(node(NODE_ID, PARENT_ID)), oneFolderPerPage, 7);
-        when(nodes.findAllActiveNodesSortedByCreateDate(any())).thenReturn(rows);
+        when(nodes.findAllActiveNodesSortedByCreateDate(any(), eq(CALLER))).thenReturn(rows);
 
         org.springframework.data.domain.Page<NoteNode> answered =
-                service.getAllActiveNodesSortedByCreateDate(oneFolderPerPage);
+                service.getAllActiveNodesSortedByCreateDate(oneFolderPerPage, CALLER);
 
         assertSame(rows, answered);
         assertEquals(7, answered.getTotalElements());
         assertEquals(7, answered.getTotalPages());
-        verify(nodes).findAllActiveNodesSortedByCreateDate(oneFolderPerPage);
+        verify(nodes).findAllActiveNodesSortedByCreateDate(oneFolderPerPage, CALLER);
     }
 
     /*
@@ -982,28 +982,56 @@ class NoteNodeServiceTest {
     }
 
     /**
-     * THE READ HALF, pinned as an ANSWER and not only as the text of a statement (Q1(a), Q6, and commit 4's "the three
-     * folder READS carry none and gained none"). Both accounts' folders travel the walk together, and no caller name is
-     * asked of it: this is what keeps the tree navigable for `notenodeallowed`, whose ONE active note sits inside a
-     * folder of `notenodedemo`'s and who owns no folder at all.
+     * P5.1 ROW 5 COMMIT 9 (2026-11-02, docs/P5.1-PLAN.md section 17, the owner's word on their own logged-in tab as
+     * `notenodeallowed`: "it should not display at all the Tree Nodes from notenodedemo, fix that!"). THE CLAIM THIS ROW
+     * USED TO PIN IS REVERSED, and the reversal is named rather than quietly re-pointed. The row used to read
+     * `theFolderWalkAnswersBothAccountsFoldersToEitherCallerAndAsksNoNameOfIt` and pinned Q1(a) - both accounts' folders
+     * travel the walk together and no caller name is asked of it, because `notenodeallowed` owns no folder and hiding
+     * them was the shape Q1 rejected. The owner has now ruled the opposite, on a live measurement of what Q1 answered:
+     * `C:/msys64/tmp/p6_r117_out.txt` reads `GET /notenodes/active` answering EIGHT folders to `notenodeallowed`, every
+     * one `owner=notenodedemo`. What this class can pin is the half it owns - that the caller's name REACHES both reads,
+     * in both of them, and that this class adds no filter of its own - and the cost of the ruling is written where the
+     * clause lives, in the repository, and asked back to the owner in section 17: an account that owns no folder now has
+     * no tree at all until it has a root of its own.
      */
     @Test
-    void theFolderWalkAnswersBothAccountsFoldersToEitherCallerAndAsksNoNameOfIt() {
+    void theFolderWalkAndTheFolderTrashBothHandTheCallerNameDownToTheStatementThatFiltersThem() {
         NoteNode mine = node(NODE_ID, null);
         NoteNode theirs = foreignFolder(PARENT_ID, null, 0L);
         org.springframework.data.domain.Page<NoteNode> rows = new org.springframework.data.domain.PageImpl<>(
                 List.of(mine, theirs), org.springframework.data.domain.PageRequest.of(0, 50), 2);
-        when(nodes.findAllActiveNodesSortedByCreateDate(any())).thenReturn(rows);
-        when(nodes.findInactiveNodesSortedByCreateDate(any())).thenReturn(rows);
+        when(nodes.findAllActiveNodesSortedByCreateDate(any(), eq(CALLER))).thenReturn(rows);
+        when(nodes.findInactiveNodesSortedByCreateDate(any(), eq(CALLER))).thenReturn(rows);
 
-        assertSame(rows, service.getAllActiveNodesSortedByCreateDate(PAGE));
-        assertSame(rows, service.getInactiveNodesSortedByCreateDate(PAGE));
+        assertSame(rows, service.getAllActiveNodesSortedByCreateDate(PAGE, CALLER));
+        assertSame(rows, service.getInactiveNodesSortedByCreateDate(PAGE, CALLER));
 
-        assertTrue(rows.getContent().stream().anyMatch(row -> FOREIGNER.equals(row.getOwnerId())),
-                "a folder of another account is still readable - Q1(a) refused to make the tree unreadable to keep the "
-                        + "write rule tidy");
-        verify(nodes).findAllActiveNodesSortedByCreateDate(PAGE);
-        verify(nodes).findInactiveNodesSortedByCreateDate(PAGE);
+        verify(nodes).findAllActiveNodesSortedByCreateDate(PAGE, CALLER);
+        verify(nodes).findInactiveNodesSortedByCreateDate(PAGE, CALLER);
         verifyNoMoreInteractions(nodes);
+    }
+
+    /** A MOCK ANSWERS WHAT IT IS TOLD, so the honest limit of the row above is stated here rather than left to the
+     *  reader: the two fixtures it hands back - one of them `notenodeallowed`'s folder - are NOT what the live stack
+     *  answers after this ruling. No SQL runs in this file (the header of this class says so, and there is still no
+     *  `@DataJpaTest` in this suite). What the clause answers against the live tables is read off the running stack:
+     *  `C:/msys64/tmp/p6_r118_out.txt`, `notenodeallowed` reading 0 folders where `p6_r117` measured 8. */
+    @Test
+    void thisFileCannotSayWhatTheClauseAnswersAndSaysSoInsteadOfPretending() {
+        NoteNode theirs = foreignFolder(PARENT_ID, null, 0L);
+        org.springframework.data.domain.Page<NoteNode> told = new org.springframework.data.domain.PageImpl<>(
+                List.of(theirs), org.springframework.data.domain.PageRequest.of(0, 50), 1);
+        when(nodes.findAllActiveNodesSortedByCreateDate(any(), eq(CALLER))).thenReturn(told);
+
+        org.springframework.data.domain.Page<NoteNode> answered =
+                service.getAllActiveNodesSortedByCreateDate(PAGE, CALLER);
+
+        assertEquals(1, answered.getContent().size(),
+                "the mock was told to answer one foreign folder and the service handed it back untouched - which is "
+                        + "what a mocked repository does, not what the filtered walk does. The filter lives in the "
+                        + "statement, pinned for its TEXT in repository/OwnerPredicateRuleTest and for its ANSWER on the "
+                        + "running stack");
+        assertTrue(theirs.getOwnerId().equals(FOREIGNER),
+                "and the row it answers is still the other account's, because nothing in this class filtered it");
     }
 }

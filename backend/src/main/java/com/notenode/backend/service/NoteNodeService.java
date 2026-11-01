@@ -122,8 +122,14 @@ public class NoteNodeService {
      * property of the tree, not of this read: the read still answers one page at a time, and a caller that wants the whole
      * tree asks for it in pages of the cap.
      */
-    public Page<NoteNode> getAllActiveNodesSortedByCreateDate(Pageable pageable) {
-        return noteNodeRepository.findAllActiveNodesSortedByCreateDate(pageable);
+    public Page<NoteNode> getAllActiveNodesSortedByCreateDate(Pageable pageable, String callerLogin) {
+        // P5.1 row 5 commit 9 (2026-11-02, the owner's word "it should not display at all the Tree Nodes from
+        // notenodedemo, fix that!"): the caller's login travels to the walk, which owns the filter. No filter and no
+        // ordering is added here either - the sentence above this method, written for P5.10, is still true of this
+        // class: it adds nothing. What moved is that the name now reaches the statement that judges it, the way it
+        // reaches every note list read since 1950e0f. A caller the credentials never named travels as null, and
+        // `owner_id = NULL` matches no row: an empty page, not another account's tree.
+        return noteNodeRepository.findAllActiveNodesSortedByCreateDate(pageable, callerLogin);
     }
 
     /**
@@ -135,8 +141,10 @@ public class NoteNodeService {
      * and stay where they are. So this list names the marked folders only, and it does not try to list what each one
      * hides.
      */
-    public Page<NoteNode> getInactiveNodesSortedByCreateDate(Pageable pageable) {
-        return noteNodeRepository.findInactiveNodesSortedByCreateDate(pageable);
+    public Page<NoteNode> getInactiveNodesSortedByCreateDate(Pageable pageable, String callerLogin) {
+        // P5.1 row 5 commit 9 (2026-11-02): the same word, the same clause, on the trash twin. `CallerLogin` reads the
+        // name in the controller; this class hands it down and adds nothing.
+        return noteNodeRepository.findInactiveNodesSortedByCreateDate(pageable, callerLogin);
     }
 
 
