@@ -808,7 +808,19 @@ describe('every request P4 moved is proven moved - and src/api/** is now the onl
        of this phase, so it joins the folder-presence list below rather than being left for the glob to find by luck.
        Re-taken out-of-band the same way every re-point above did it,
        `find src -name '*.ts' -o -name '*.vue'` through the same two exclusions, on 2026-10-30: 99. */
-    expect(paths).toHaveLength(99);
+    /* RE-POINTED 2026-10-31 (docs/P5-PLAN.md section 5 - `useMenu.test.ts` at 757 lines, your word "Split it"): 99 ->
+       100, ONE file, and it is a MOVE rather than a feature. `src/features/ui/menuTestFixtures.ts` holds the harness the
+       three halves of that one file shared: the pinned entry list, the single reader that calls `useMenu()` the way
+       `src/features/browse/useBrowseComposition.ts` calls it, the window stub the `Session` entry needs, the seeded
+       stores the grey-out census reads, and the nine greyed names it counts. It issues no request, imports neither
+       `axios` nor the shared client, and carries no `/api` literal or any other URL string, so neither negative
+       pattern below moved, the six `dialogTextLiteralFiles` and their 7 occurrences are UNCHANGED, and the axios gate
+       itself still answers 0 for every file outside `src/api`. It is deliberately NOT a `X.test.ts` file - vitest
+       collects only those, and a harness shared by three suites cannot live inside one of them - which is precisely why
+       it lands in this count: the same rule `menuGroupsScreenAndSession.ts` was written under on 2026-10-26, a MOVE
+       lands here exactly as a new feature does. Re-taken out-of-band the same way every re-point above did it,
+       `find src -name '*.ts' -o -name '*.vue'` through the same two exclusions, on 2026-10-31: 100. */
+    expect(paths).toHaveLength(100);
     expect(paths.length).toBeGreaterThanOrEqual(24);
     // ...both spellings the gate must reach are reached (`?raw` on a `.vue` and on a `.ts`), and every folder the
     // phase wrote into is present, so a folder that MOVES cannot hide from the glob either.

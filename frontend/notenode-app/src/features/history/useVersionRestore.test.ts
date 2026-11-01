@@ -381,10 +381,17 @@ describe('the line budget of row 8, measured against both numbers of the ruling'
        line inside `loadHistory`, the `refreshRestoreRecord` thunk this file builds for the write half, the four names
        picked up and handed to the dialog, and the comments naming which ruling each comes from. `./useRestoreRecord.ts`
        itself is 118 lines - inside the aim - because the read is a file of its own rather than growth of this one.
-       65 OVER the aim, 185 short of the redesign line. */
-    expect(lines(historyPanelSource)).toBe(315);
-    expect(lines(historyPanelSource) - 250).toBe(65);
-    expect(500 - lines(historyPanelSource)).toBe(185);
+       65 OVER the aim, 185 short of the redesign line.
+       RE-POINTED 2026-10-31 (item 26 ask 5, your word `ok fix that`): 315 -> 333 (+18, 1 line removed and 19 written,
+       all of them in the one pager handler `onHistoryPagination` and its comment). What the change is: the pager is now
+       refused when it names the page the last load answered - measured live as FOUR reads for ONE press of the notes
+       panel's `History` entry (`C:/msys64/tmp/p5_r194_historyOpeners.py`: `notesHistory/{id}` twice and
+       `notesVersionRestores/{id}` twice), the second of each pair being Quasar echoing a pagination change back through
+       `HistoryDialog.vue`'s `@update:pagination`. 83 OVER the aim, 167 short of the redesign line - carried as a
+       measurement, the file not shaved to pass the pin. */
+    expect(lines(historyPanelSource)).toBe(333);
+    expect(lines(historyPanelSource) - 250).toBe(83);
+    expect(500 - lines(historyPanelSource)).toBe(167);
 
     /* 289 -> 315 (+26, 0 removed): one line of markup at the top of the note body - the restore record printed IN THE
        OPEN, because your own browser pass of 2026-10-22 rejected this dialog's tooltip family twice and then rejected

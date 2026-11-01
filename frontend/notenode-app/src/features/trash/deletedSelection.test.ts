@@ -17,8 +17,10 @@ import { folderRowIsDeleted, noteActionIsBlocked, noteRowIsDeleted } from './del
  * WHAT THIS FILE CAN AND CANNOT PROVE. It is a pure-function file under `environment: 'node'`: no component is
  * mounted, no `q-item` is drawn, no browser is opened and no claim about what a screen looks like is made here. The
  * grey-out's visible half is `MenuList.vue`'s binding to Quasar's own `q-item` disable and it is pinned as source
- * shape in `src/features/ui/useMenu.test.ts` (which thunks each entry carries and what they answer over a seeded
- * selection) plus `src/components/MenuList.vue`'s tags counted in `src/components/BrowseChrome.test.ts`; what the
+ * shape in `src/features/ui/useMenuGreyouts.test.ts` (which thunks each entry carries and what they answer over a seeded
+ * selection - that file is the grey-out half of the `useMenu.test.ts` split of 2026-10-31, its 757 lines divided along
+ * the three questions the one file held) plus `src/components/MenuList.vue`'s tags counted in
+ * `src/components/BrowseChrome.test.ts`; what the
  * greying LOOKS like is a browser reading, which is yours and has not been taken.
  */
 

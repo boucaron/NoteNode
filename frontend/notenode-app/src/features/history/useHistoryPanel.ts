@@ -239,9 +239,27 @@ export function useHistoryPanel(deps: HistoryPanelDeps) {
 
   /** THE TABLE'S OWN PAGER (P5.10). Quasar emits its pagination object when the page button is pressed; the number is
    *  in Quasar's counting, so this converts and asks the same `loadHistory` every other path uses - nothing else in
-   *  this feature changes a page. */
+   *  this feature changes a page.
+   *
+   *  **2026-10-31, item 26 ask 5, your word `ok fix that` (the same refusal `useAttachments.ts` carries):** a payload
+   *  naming the page already on screen asks NOTHING. Measured live (`C:/msys64/tmp/p5_r194_historyOpeners.py`, readings
+   *  `p5_r194_historyOpeners_readings.txt`): ONE press of the notes panel's `History` entry asked FOUR reads -
+   *  `GET /api/notesHistory/{noteId}?page=0&size=50` TWICE and `GET /api/notesVersionRestores/{noteId}?page=0&size=50`
+   *  twice - and the same shape in the folder dialog. The second of each pair is THIS handler: the count the answer
+   *  names arrives in the table, Quasar answers a pagination change by emitting `update:pagination`, the dialog binds
+   *  it, and the echo names the page just loaded. `tablePage.page` is the page the last load answered, so it answers
+   *  "do we already have it?". This guard sits in the PAGER handler only - `reloadHistory` above re-asks the page that
+   *  is already showing ON PURPOSE (a restore writes a new newest saved row) and is untouched, and it is reached from
+   *  `./useVersionRestore.ts`, not from here. */
   const onHistoryPagination = (payload: { page?: number }) => {
-    loadHistory(tablePage.requestedPage(payload));
+    const requestedPage = tablePage.requestedPage(payload);
+
+    // The echo names the page the last load answered: the table on screen IS the answer to that ask.
+    if (requestedPage === tablePage.page.value) {
+      return;
+    }
+
+    loadHistory(requestedPage);
   };
 
   /** The ONE write both click routes converge on. The selection write is the new half; the preview write is the

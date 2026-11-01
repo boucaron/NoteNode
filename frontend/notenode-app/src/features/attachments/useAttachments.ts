@@ -175,10 +175,29 @@ export function useAttachments(deps: AttachmentsDeps) {
   };
 
   /** P5.10: the table's own pager. A page of a list the user is already looking at does not re-open the dialog, so
-   *  this path loads and leaves `attachmentDialogVisible` alone. */
+   *  this path loads and leaves `attachmentDialogVisible` alone.
+   *
+   *  **2026-10-31, item 26 ask 5, your word `a` (the FIX): the pager is obeyed only when it asks for a page this table
+   *  does not already hold.** Measured live (`C:/msys64/tmp/p5_r176_census.py`, readings `p5_r176_census_readings.txt`)
+   *  and attributed by the two calls' own stacks (`C:/msys64/tmp/p5_r183_stack_probe.py`): ONE press of the editor's
+   *  `List Attachments` entry asked `GET /api/attachments/list?page=0&size=50&noteId=…` TWICE, byte-identical. The
+   *  first is `showAttachmentDialog`'s own `loadAttachmentPage(0)` above. The second is THIS handler, reached because
+   *  the answer's `totalElements` lands in `tablePage.total`, which the dialog shows as `:rows-number`, and Quasar
+   *  answers a pagination change by emitting `update:pagination` — the dialog re-emits it as `pagination`, and an ask
+   *  for the page that was just loaded used to be obeyed with a second, identical request. `tablePage.page` is the page
+   *  the last successful load named, so it answers "do we already have it?". A press of a page that is NOT on screen
+   *  (Quasar page 2 = backend page 1) is untouched, and the dialog's own switch keeps asking through
+   *  `onAttachmentScopeToggle`, which is not this handler. */
   const onAttachmentPagination = async (payload: { page?: number }) => {
+    const requestedPage = tablePage.requestedPage(payload);
+
+    // The echo names the page the last load answered: the list on screen IS the answer to that ask.
+    if (requestedPage === tablePage.page.value) {
+      return;
+    }
+
     try {
-      await loadAttachmentPage(tablePage.requestedPage(payload));
+      await loadAttachmentPage(requestedPage);
     } catch (error) {
       console.error('Error loading attachments:', error);
 

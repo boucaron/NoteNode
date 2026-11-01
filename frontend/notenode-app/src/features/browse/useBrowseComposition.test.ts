@@ -498,7 +498,9 @@ describe('the openers stay with the caller - one destructure line and one menu t
        thunks this piece added. The menu MODEL itself is 26 entries - the 26th, `Session` / `Log out`, is not a caller
        thunk and `src/features/ui/useMenu.test.ts` pins it. `src/features/ui/useMenu.ts` holds the caller's contract at
        25 members, and the array now lives in TWO files - `./menuGroups.ts` (the `Node` and `Note` groups, the two that
-       grew, to 256 lines: that file's own measurement is pinned in `useMenu.test.ts`) and `./menuGroupsScreenAndSession.ts`
+       grew, to 256 lines: that file's own measurement is pinned in `useMenuProperties.test.ts` - that row moved out of
+       `useMenu.test.ts` on the 2026-10-31 split of its 757 lines, and the pin travelled with the file that reads it) and
+       `./menuGroupsScreenAndSession.ts`
        (the four that did not), which is the split D20 asked for when 241 lines with 9 to spare met two entries that
        needed more than 9 - and `useMenu.test.ts` counts all 26 entry by entry across both.
        RE-POINTED 2026-10-30 A FOURTH TIME IN THE SAME DAY (docs/P5-PLAN.md section 2 item 26, the folder move): 25 ->

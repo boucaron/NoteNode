@@ -932,6 +932,40 @@ describe('useHistoryPanel (the dialog’s own state + its request): the two time
     expect(requestedRestoreIds()).toHaveLength(1);
   });
 
+  /* 2026-10-31, item 26 ask 5 (your word `ok fix that`): THE REFUSAL, measured live before it was written -
+   * `C:/msys64/tmp/p5_r194_historyOpeners.py` (readings `p5_r194_historyOpeners_readings.txt`) found ONE press of the
+   * notes panel's `History` entry asking FOUR reads: `GET /api/notesHistory/{noteId}?page=0&size=50` TWICE and
+   * `GET /api/notesVersionRestores/{noteId}?page=0&size=50` twice. The second of each pair is the pager echoing the
+   * page the open just loaded (the count the answer names reaches the table, Quasar emits `update:pagination`,
+   * `HistoryDialog.vue` binds it to `onHistoryPagination`). A press that names the page already on screen now asks
+   * nothing - and this row pins that it is a REFUSAL and not a mute. */
+  it('the pager naming the page already on screen asks NOTHING - the echo of the open is refused, and the pager still works', async () => {
+    const h = panelHarness([note('note-1')]);
+
+    h.loadHistory();
+    await vi.advanceTimersByTimeAsync(0);
+    noteServiceMock.notesHistory.mockClear();
+    restoreHistoryMock.getRestoresOfNote.mockClear();
+
+    // Quasar page 1 is backend page 0 - the page `loadHistory` has just answered.
+    h.onHistoryPagination({ page: 1 });
+
+    expect(requestedIds(), 'no second read of the saved-version page').toEqual([]);
+    expect(requestedRestoreIds(), 'and no second read of the restore record beside it').toEqual([]);
+
+    // A page that is NOT on screen is still asked, in the backend's counting…
+    h.onHistoryPagination({ page: 2 });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(requestedIds()).toEqual(['note-1']);
+    expect(noteServiceMock.notesHistory.mock.calls[0]![1], 'the page number the pager asked for').toBe(1);
+
+    // …and the page it left is askable again, because it is no longer the page on screen.
+    h.onHistoryPagination({ page: 1 });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(requestedIds()).toEqual(['note-1', 'note-1']);
+    expect(noteServiceMock.notesHistory.mock.calls[1]![1]).toBe(0);
+  });
+
   it('the entries land from the UNWRAPPED array — the service already unwrapped the envelope', async () => {
     const { historyEntries, loadHistory } = panelHarness([note('note-1')]);
 
@@ -1519,6 +1553,38 @@ describe("useFolderHistoryPanel (the dialog's folder half): its rows, its guard 
     loadFolderHistory();
 
     expect(requestedFolderIds()).toEqual(['f-1']);
+  });
+
+  /* 2026-10-31, item 26 ask 5 (your word `ok fix that`): the same refusal on this table. Measured live in the same
+   * probe run - ONE press of the tree panel's `History` entry on the folder `test` asked
+   * `GET /api/notenodesHistory/467e81f7-…?page=0&size=50` TWICE, byte-identical. The folder panel clears its page state
+   * inside `loadFolderHistory`, which is why the refusal reads `tablePage.page` in the PAGER handler and is not pushed
+   * into the load: every other route into `loadFolderHistory` still re-asks. */
+  it('the folder pager naming the page already on screen asks NOTHING too - and a page that is not on screen is still asked', async () => {
+    const h = folderPanelHarness(pickedFolder());
+
+    h.loadFolderHistory();
+    await vi.advanceTimersByTimeAsync(0);
+    nodeServiceMock.listNodeHistory.mockClear();
+
+    // Quasar page 1 is backend page 0 - the page the opening just loaded and ticked.
+    h.onFolderHistoryPagination({ page: 1 });
+
+    expect(requestedFolderIds(), 'no second, byte-identical read of the same page').toEqual([]);
+    expect(
+      h.folderHistoryEntries.value.map((row) => row.id),
+      'the rows the opening put on screen stand',
+    ).toEqual(['fh-new', 'fh-old']);
+
+    h.onFolderHistoryPagination({ page: 2 });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(requestedFolderIds()).toEqual(['f-1']);
+    expect(nodeServiceMock.listNodeHistory.mock.calls[0]![1], 'the page number the pager asked for').toBe(1);
+
+    h.onFolderHistoryPagination({ page: 1 });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(requestedFolderIds()).toEqual(['f-1', 'f-1']);
+    expect(nodeServiceMock.listNodeHistory.mock.calls[1]![1]).toBe(0);
   });
 
   it("with no folder picked it asks for NOTHING and raises nothing - the panel's own copy of the guard", () => {

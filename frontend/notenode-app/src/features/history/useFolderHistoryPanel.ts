@@ -236,9 +236,25 @@ export function useFolderHistoryPanel(deps: FolderHistoryPanelDeps) {
   };
 
   /** P5.10: the table's own pager. Quasar's payload is converted by the shared helper and the request then goes
-   *  through the same `loadFolderHistory` every other path uses. */
+   *  through the same `loadFolderHistory` every other path uses.
+   *
+   *  **2026-10-31, item 26 ask 5, your word `ok fix that` (the same refusal `useAttachments.ts` and
+   *  `./useHistoryPanel.ts` now carry):** a payload naming the page already on screen asks NOTHING. Measured live
+   *  (`C:/msys64/tmp/p5_r194_historyOpeners.py`, readings `p5_r194_historyOpeners_readings.txt`): ONE press of the tree
+   *  panel's `History` entry on the folder `test` asked `GET /api/notenodesHistory/467e81f7-…?page=0&size=50` **TWICE**,
+   *  byte-identical - the answer's own count reaching the table, Quasar emitting `update:pagination` back, and this
+   *  handler obeying the echo with a second read of the page just loaded. `tablePage.page` names that page, so the
+   *  refusal is safe here as well, and it sits in the PAGER handler only: `loadFolderHistory` itself still clears the
+   *  page state and still re-asks whenever a path other than the pager calls it. */
   const onFolderHistoryPagination = (payload: { page?: number }) => {
-    loadFolderHistory(tablePage.requestedPage(payload));
+    const requestedPage = tablePage.requestedPage(payload);
+
+    // The echo names the page the last load answered: the table on screen IS the answer to that ask.
+    if (requestedPage === tablePage.page.value) {
+      return;
+    }
+
+    loadFolderHistory(requestedPage);
   };
 
   /** The ONE write both click routes converge on, the rule D-13 installed for the note table and carried here
