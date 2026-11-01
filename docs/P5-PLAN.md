@@ -5692,6 +5692,23 @@ proved on the real running stack.
   FortyNineWithThisApplicationsOwnSentenceRatherThanEscapingUnmapped`), with one more row pinning the direct child at the create
   address. **GREEN:** `C:/msys64/tmp/p5_r324_backend_suite_green_c2.txt` answers **406 / 0 / 0 / 0 skipped / BUILD SUCCESS /
   exit 0** - 405 → **406**, one new row, one re-pointed, nothing else moved.
+  **THE RESTART THOSE TWO ENTRIES OWED RAN AT 15:37, ON YOUR WORDS `Ok do it` and `Ok done`, AND IT CLOSED THE OPEN HALF OF
+  `b2` ON THE WIRE** (`C:/msys64/tmp/p5_r326_compile_before_restart2.txt`, `p5_r327_start_out.txt`, `p5_r328_fk_probe_after_restart2.py`
+  → `p5_r328_fk_probe_readings.txt`, snapshots `p5_r329` / `p5_r330`): `scripts/stack.sh stop backend` answers `stopped
+  java.exe (pid 16968)`, `test-compile` answers **"Nothing to compile - all classes are up to date"** (the 14:51 green suite
+  built them) and `javap` reads `handleDataIntegrityViolation`, `sqlStateOf` AND **`handleConcurrencyFailure`** out of the very
+  `ApiProblemAdvice.class` about to be loaded, `scripts/stack.sh start backend` gives **pid 9556, created 15:37:18,
+  `Started CoreApplication in 3.343 seconds`**, no `clean` - and `/api/check-auth` answers **401** right after the boot, which
+  is why nothing was probed until you logged in. **THE SAME CALL THIS STOP MEASURED AT 500 NOW ANSWERS 400**: `PATCH
+  /api/notes/55f4cdef-…` naming `parentNotenodeId 00000000-…-0000000000ff`, carrying the counter read back (2), answers
+  **400 / `application/problem+json` / `{"detail":"This request names a folder the tree does not have: the write was
+  refused.","instance":"/notes/55f4cdef-…","status":400,"title":"Bad Request"}`** at 15:39:31, the row reads back UNCHANGED
+  (`active false`, `rev 2`, same parent), `diff p5_r329 p5_r330` answers **exit 0** on a 27-line snapshot - not one row, not
+  one history row - and `logs/backend.log` lines 81-82 still name `HHH000247 … SQLState: 23503` /
+  `note_parent_notenode_id_fkey` with no `dispatcherServlet` ERROR trace in the file. **WHAT STAYS harness-only, stated so no
+  later reader mistakes it for a live reading: the 409 halves.** Nothing in this application throws a `ConcurrencyFailureException`
+  and this schema has no unique constraint to collide with, so 23505 and the concurrency mapping have never been on the wire
+  and nothing here can put them there. `docs/P5-ITEM26-STOP-20261101-1540.md` carries the whole pass.
 
 * **The attachment list is asked several times for one action. CLOSED 2026-10-31 at the ~19:47 close, on your words `a`
   and `ok fix that`; the entry stays because it records a cost this plan named on a suspicion and cured on a
