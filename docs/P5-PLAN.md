@@ -5606,6 +5606,37 @@ proved on the real running stack.
   and every reading of the new shape in this entry is a HARNESS reading. A restart is your word alone (it kills the
   browser session cookie and costs another login), and re-probing `"active": null` after it is the pair that would close
   this entry for good.
+  **CLOSED THE SAME DAY, 14:31-14:36, ON YOUR WORD "Restart it and I log in so you can test": THE NEW SHAPE IS ON THE
+  WIRE.** The section-4 recipe, no `clean`: `scripts/stack.sh stop backend` answers `stopped java.exe (pid 36204)`;
+  `./mvnw -o -DskipTests test-compile` answers **"Nothing to compile - all classes are up to date"** (the green suite at
+  14:01 built them) and `javap -p -cp backend/target/classes …ApiProblemAdvice` reads `handleDataIntegrityViolation(...)`
+  and `carriesSqlState(...)` out of the class the process is about to load; `scripts/stack.sh start backend` answers a new
+  **pid 16968, process created 14:31:07**, `Tomcat started on port 8085`, `Started CoreApplication in 3.436 seconds` (the
+  boot coming up at all under `ddl-auto: validate` is the proof the new mapping is accepted by nothing - the mapping is
+  Java-side, and the schema it writes against has been NOT NULL since `p5_22`). **THE PROBE, live, from your own tab**
+  (`C:/msys64/tmp/p5_r310_live_probe_after_restart.py` → `p5_r310_live_probe_after_restart_readings.txt`, snapshots
+  `p5_r311` / `p5_r312`, counts `p5_r313`): `POST /api/notes` naming `"active": null` now answers **400**,
+  `application/problem+json`, `{"detail":"This request names nothing where the record requires a value: the write was
+  refused.","instance":"/notes","status":400,"title":"Bad Request"}` - this application's shape, byte for byte what the five
+  pins said it would be; `PATCH /api/notes/{id}` naming `"active": null` answers **400** with the same sentence and the
+  note's own path in `instance`, **and the row is untouched** - its counter, read back off the folder's own list after the
+  refusal, is still the number it held before it, which is the guarded statement refusing the write rather than writing
+  half of it. The controls answer what they answered before the fix: `POST` naming `"active": true` → **200** with a real
+  row (`p5r310 live 20261101` / `55f4cdef-f693-402a-ba8c-4998f821b218`, `createDate 2026-11-01 14:36:09.470364` from the
+  database's clock) and `PATCH` naming `"active": true` with the counter read back (0) → **200**, 0 → 1; the cleanup
+  `DELETE` carrying the counter read back (1) → **200** and the row joins the marked ones.
+  **THE LOG CHANGED SHAPE TOO, and it is the other half of the finding:** `logs/backend.log` after the restart is **89
+  lines / 9,355 bytes** and the two refusals in it are Hibernate `HHH000247 … SQLState: 23502` WARN lines naming
+  `ERROR: null value in column "active" of relation "note" violates not-null constraint` (with the failing row Postgres
+  itself prints) - and there is **no `dispatcherServlet` ERROR stack trace in the log at all**, where the 13:48 pair left
+  two full servlet stack traces and a 62 kB file. The exception is HANDLED now, so the servlet never sees it: the reason
+  still reaches the log, and the refusal now reaches the caller. **DATABASE AFTER: 18 notes, 7 folders, 119
+  `note_history`, 33 `notenode_history`, 0 NULL `active` anywhere, `create_date` NULL still 1.** `note_history` 116 → 119
+  is EXACTLY the three legal writes of the probe (INSERT, the control's UPDATE, the soft-delete UPDATE) and **nothing at
+  all for the two refusals** - a write the table refused wrote no row and no history, measured rather than asserted. The
+  scratch inventory a ruling is now owed for (ask 4 below): three marked rows in `GET /api/notes/inactive` -
+  `to be delete` (rev 0), `p5r289 active true 20261101` (rev 2) and `p5r310 live 20261101` (rev 2) - plus the live
+  `p5row8scratch` with its `create_date` NULL.
 
 * **The attachment list is asked several times for one action. CLOSED 2026-10-31 at the ~19:47 close, on your words `a`
   and `ok fix that`; the entry stays because it records a cost this plan named on a suspicion and cured on a
