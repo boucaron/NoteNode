@@ -186,11 +186,11 @@ class NativeReadProjectionTest {
     @Test
     void everyOtherHandWrittenReadThatAnswersAnEntityCoversEveryColumnThatEntityMaps() throws Exception {
         checkCovers(NoteHistoryRepository.class.getMethod("findAllByNoteId", java.util.UUID.class,
-                org.springframework.data.domain.Pageable.class), NoteHistory.class);
+                org.springframework.data.domain.Pageable.class, String.class), NoteHistory.class);
         checkCovers(NoteNodeHistoryRepository.class.getMethod("findAllByNoteNodeId", java.util.UUID.class,
-                org.springframework.data.domain.Pageable.class), NoteNodeHistory.class);
+                org.springframework.data.domain.Pageable.class, String.class), NoteNodeHistory.class);
         checkCovers(NoteRestoreRepository.class.getMethod("findRestoresOfNote", java.util.UUID.class,
-                org.springframework.data.domain.Pageable.class), NoteRestore.class);
+                org.springframework.data.domain.Pageable.class, String.class), NoteRestore.class);
         // The attachment read spells its projection `a.*`, so it cannot drift at all - which is the other half of the
         // same ruling: either write `*`, or write every column the model maps.
         checkCovers(NoteAttachmentRepository.class.getMethod("findAllActiveForNote", java.util.UUID.class,

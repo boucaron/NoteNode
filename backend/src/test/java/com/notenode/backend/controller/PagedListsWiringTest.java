@@ -256,7 +256,7 @@ class PagedListsWiringTest {
     @Test
     void noteHistoryHandsOnThePageTheCallerNamed() throws Exception {
         NoteHistoryService service = mock(NoteHistoryService.class);
-        when(service.getNoteHistory(any(), any())).thenReturn(HarnessPageable.measuredPage(
+        when(service.getNoteHistory(any(), any(), any())).thenReturn(HarnessPageable.measuredPage(
                 List.of(historyRow()), 1, 1, 63));
 
         HarnessPageable.noteHistoryMvc(service).perform(get("/notesHistory/" + NOTE_ID)
@@ -268,7 +268,10 @@ class PagedListsWiringTest {
                 .andExpect(jsonPath("$.number").value(1));
 
         ArgumentCaptor<Pageable> sent = ArgumentCaptor.forClass(Pageable.class);
-        verify(service).getNoteHistory(eq(NOTE_ID), sent.capture());
+        // P5.1 row 5 commit 8: this harness puts no principal on the request, so the caller name handed down is null -
+        // the fail-closed case, which the paging claim below is indifferent to. The named-caller hand-down is pinned in
+        // controller/NoteNodeHistoryControllerTest, where a principal is put on the request on purpose.
+        verify(service).getNoteHistory(eq(NOTE_ID), sent.capture(), org.mockito.ArgumentMatchers.<String>eq(null));
         assertThat(sent.getValue()).isEqualTo(PageRequest.of(1, 1));
     }
 
@@ -276,7 +279,7 @@ class PagedListsWiringTest {
     @Test
     void folderHistoryHandsOnTheNamedPageAndCarriesTheNumberOfSavedStates() throws Exception {
         NoteNodeHistoryService service = mock(NoteNodeHistoryService.class);
-        when(service.getNoteNodeHistory(any(), any())).thenReturn(HarnessPageable.measuredPage(
+        when(service.getNoteNodeHistory(any(), any(), any())).thenReturn(HarnessPageable.measuredPage(
                 List.of(folderHistoryRow()), 0, 1, 3));
 
         HarnessPageable.nodeHistoryMvc(service).perform(get("/notenodesHistory/" + FOLDER_ID).param("size", "1"))
@@ -288,7 +291,7 @@ class PagedListsWiringTest {
                 .andExpect(jsonPath("$.number").value(0));
 
         ArgumentCaptor<Pageable> sent = ArgumentCaptor.forClass(Pageable.class);
-        verify(service).getNoteNodeHistory(eq(FOLDER_ID), sent.capture());
+        verify(service).getNoteNodeHistory(eq(FOLDER_ID), sent.capture(), org.mockito.ArgumentMatchers.<String>eq(null));
         assertThat(sent.getValue()).isEqualTo(PageRequest.of(0, 1));
     }
 

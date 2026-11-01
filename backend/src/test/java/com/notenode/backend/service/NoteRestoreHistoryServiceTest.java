@@ -47,6 +47,8 @@ class NoteRestoreHistoryServiceTest {
     private static final UUID NOTE = UUID.fromString("b84e27e5-0000-0000-0000-000000000008");
     private static final UUID EVENT = UUID.fromString("bbbbbb01-0000-0000-0000-000000000000");
     private static final UUID SAVED = UUID.fromString("aaaaaa01-0000-0000-0000-000000000000");
+    /** P5.1 row 5 commit 8: the caller whose login this service hands to the clause that inherits the note's owner. */
+    private static final String CALLER = "notenodedemo";
 
     private static NoteRestore event() {
         NoteRestore restore = new NoteRestore();
@@ -67,19 +69,23 @@ class NoteRestoreHistoryServiceTest {
         // the measurement: page 2 of size 7 with one row answers 15, offset plus rows), and a test that hands a number
         // the content contradicts measures the correction instead of the hand-off.
         Page<NoteRestore> built = HarnessPageable.measuredPage(List.of(event()), 0, HarnessPageable.SHIPPED_DEFAULT_PAGE_SIZE, 1);
-        when(restores.findRestoresOfNote(eq(NOTE), any())).thenReturn(built);
+        when(restores.findRestoresOfNote(eq(NOTE), any(), eq(CALLER))).thenReturn(built);
 
         NoteRestoreHistoryService service = new NoteRestoreHistoryService(restores);
         Pageable asked = PageRequest.of(0, HarnessPageable.SHIPPED_DEFAULT_PAGE_SIZE);
 
-        Page<NoteRestore> answered = service.getRestoresOfNote(NOTE, asked);
+        Page<NoteRestore> answered = service.getRestoresOfNote(NOTE, asked, CALLER);
 
         ArgumentCaptor<UUID> note = ArgumentCaptor.forClass(UUID.class);
         ArgumentCaptor<Pageable> page = ArgumentCaptor.forClass(Pageable.class);
-        verify(restores).findRestoresOfNote(note.capture(), page.capture());
+        ArgumentCaptor<String> caller = ArgumentCaptor.forClass(String.class);
+        verify(restores).findRestoresOfNote(note.capture(), page.capture(), caller.capture());
         verifyNoMoreInteractions(restores);
 
         assertEquals(NOTE, note.getValue(), "the note the caller named is the note the read is asked about");
+        assertEquals(CALLER, caller.getValue(),
+                "P5.1 row 5 commit 8: the caller's login reaches the statement, which is where Q4 says the subject's"
+                        + " owner is inherited from - this class may not judge ownership and may not name a caller itself");
         assertSame(asked, page.getValue(),
                 "the page is handed to the read as it arrived - a service that rebuilt it would be a second place that "
                         + "decides page size, and this application decided that once, in application.yaml and web/Paging");
@@ -98,16 +104,16 @@ class NoteRestoreHistoryServiceTest {
     void thisServiceAddsNoSortNoFilterAndNoSecondReadToWhatTheStatementAlreadyAnswers() {
         NoteRestoreRepository restores = mock(NoteRestoreRepository.class);
         Page<NoteRestore> empty = HarnessPageable.measuredEmptyPage(0, HarnessPageable.SHIPPED_DEFAULT_PAGE_SIZE, 0);
-        when(restores.findRestoresOfNote(any(UUID.class), any())).thenReturn(empty);
+        when(restores.findRestoresOfNote(any(UUID.class), any(), any())).thenReturn(empty);
 
         NoteRestoreHistoryService service = new NoteRestoreHistoryService(restores);
-        Page<NoteRestore> answered = service.getRestoresOfNote(NOTE, PageRequest.of(0, 50));
+        Page<NoteRestore> answered = service.getRestoresOfNote(NOTE, PageRequest.of(0, 50), CALLER);
 
         assertSame(empty, answered, "an identifier with no events answers the read's own empty page, not a refusal");
         assertTrue(answered.getContent().isEmpty());
 
         ArgumentCaptor<Pageable> page = ArgumentCaptor.forClass(Pageable.class);
-        verify(restores).findRestoresOfNote(eq(NOTE), page.capture());
+        verify(restores).findRestoresOfNote(eq(NOTE), page.capture(), eq(CALLER));
         verifyNoMoreInteractions(restores);
         assertTrue(page.getValue().getSort().equals(Sort.unsorted()),
                 "no ordering is attached here - a second ordering would be written after the ORDER BY the statement "

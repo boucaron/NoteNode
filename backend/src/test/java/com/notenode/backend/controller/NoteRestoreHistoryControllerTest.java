@@ -13,13 +13,19 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.nio.charset.StandardCharsets;
+import java.time.Instant;
 import java.time.OffsetDateTime;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.data.domain.Pageable;
+import org.springframework.security.authentication.TestingAuthenticationToken;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
@@ -70,6 +76,28 @@ class NoteRestoreHistoryControllerTest {
     private static final UUID EVENT_ONE = UUID.fromString("bbbbbb01-0000-0000-0000-000000000000");
     private static final UUID EVENT_TWO = UUID.fromString("bbbbbb02-0000-0000-0000-000000000000");
 
+    /** P5.1 row 5 commit 8: the caller 0.9 measured reading this address - and the account whose note it read. */
+    private static final String CALLER = "notenodedemo";
+    private static final String SUB_OF_THIS_TEST = "11111111-1111-1111-1111-111111111111";
+
+    private static JwtAuthenticationToken caller(String preferredUsername) {
+        Map<String, Object> tokenClaims = new LinkedHashMap<>();
+        tokenClaims.put("sub", SUB_OF_THIS_TEST);
+        if (preferredUsername != null) {
+            tokenClaims.put("preferred_username", preferredUsername);
+        }
+        return new JwtAuthenticationToken(new Jwt("signed-value-not-parsed-here",
+                Instant.parse("2026-11-01T22:00:00Z"), Instant.parse("2026-11-02T22:00:00Z"),
+                Map.of("alg", "RS256", "typ", "JWT"), tokenClaims), List.of());
+    }
+
+    /** Credentials that authenticate somebody and carry no claim to read a name out of - what {@code CallerLogin}
+     *  answers {@code null} for. A token that carries a {@code sub} and no {@code preferred_username} is NOT this case:
+     *  it answers its {@code sub}, and the first run of the test below proved that to me by failing. */
+    private static TestingAuthenticationToken noNameAtAll() {
+        return new TestingAuthenticationToken("no-claims-principal", "credentials-not-used", List.of());
+    }
+
     private MockMvc mvcWith(NoteRestoreHistoryService service) {
         NoteRestoreHistoryController controller = new NoteRestoreHistoryController();
         ReflectionTestUtils.setField(controller, "noteRestoreHistoryService", service);
@@ -106,7 +134,7 @@ class NoteRestoreHistoryControllerTest {
     @Test
     void theRestoresOfANoteAnswerTheWhoTheWhenAndTheSavedStateTheyChoseNewestFirst() throws Exception {
         NoteRestoreHistoryService service = mock(NoteRestoreHistoryService.class);
-        when(service.getRestoresOfNote(eq(NOTE), any())).thenReturn(HarnessPageable.measuredPage(
+        when(service.getRestoresOfNote(eq(NOTE), any(), any())).thenReturn(HarnessPageable.measuredPage(
                 List.of(
                         event(EVENT_TWO, NOTE, SAVED_TWO, "notenodedemo",
                                 OffsetDateTime.parse("2026-10-30T14:11:25.000086+02:00")),
@@ -114,7 +142,7 @@ class NoteRestoreHistoryControllerTest {
                                 OffsetDateTime.parse("2026-10-30T14:04:57.382676+02:00"))),
                 0, HarnessPageable.SHIPPED_DEFAULT_PAGE_SIZE, 2));
 
-        mvcWith(service).perform(get(ADDRESS + NOTE))
+        mvcWith(service).perform(get(ADDRESS + NOTE).principal(caller(CALLER)))
                 .andDo((MvcResult result) -> measureRestores("two events of one note", result))
                 .andExpect(status().isOk())
                 .andExpect(content().contentTypeCompatibleWith("application/json"))
@@ -140,8 +168,41 @@ class NoteRestoreHistoryControllerTest {
 
         // The note asked for is the note asked for: the identifier reaches the read, and nothing else is filtered here.
         ArgumentCaptor<UUID> note = ArgumentCaptor.forClass(UUID.class);
-        verify(service).getRestoresOfNote(note.capture(), any());
+        ArgumentCaptor<String> callerName = ArgumentCaptor.forClass(String.class);
+        verify(service).getRestoresOfNote(note.capture(), any(), callerName.capture());
         org.junit.jupiter.api.Assertions.assertEquals(NOTE, note.getValue());
+        org.junit.jupiter.api.Assertions.assertEquals(CALLER, callerName.getValue(),
+                "P5.1 row 5 commit 8 (section 3.7 Q4): the caller's login reaches the read, which is the only way this"
+                        + " table - carrying no owner column of its own - can inherit the owner of the note its events"
+                        + " describe. 0.9 measured this address answering 2 events of ANOTHER account's note"
+                        + " (C:/msys64/tmp/p6_r82_out.txt); the clause that refuses that lives in the statement, and"
+                        + " repository/OwnerPredicateRuleTest is where its presence is pinned");
+    }
+
+    /**
+     * THE THREE KINDS OF CALLER THIS ADDRESS CAN MEET, each travelling under its own name (P5.1 row 5 commit 8).
+     * Measured on the first run of this test rather than assumed: a bearer token carrying a {@code sub} and NO
+     * {@code preferred_username} answers that {@code sub} - {@code CallerLogin}'s fallback, stated in its own header and
+     * proved here by a failing expectation, not by a passing one. Only credentials with no claim at all - the
+     * {@code TestingAuthenticationToken} below, and a harness that runs no filter chain at all - answer {@code null},
+     * which the statement reads as "matches nobody": an empty page, never another account's events.
+     */
+    @Test
+    void eachCallerTravelsUnderItsOwnNameTheSubFallbackTravelsUnderTheSubAndAClaimlessCallerUnderNull() throws Exception {
+        NoteRestoreHistoryService service = mock(NoteRestoreHistoryService.class);
+        when(service.getRestoresOfNote(any(UUID.class), any(), any()))
+                .thenReturn(HarnessPageable.measuredEmptyPage(0, HarnessPageable.SHIPPED_DEFAULT_PAGE_SIZE, 0));
+
+        mvcWith(service).perform(get(ADDRESS + NOTE).principal(caller("notenodeallowed")))
+                .andExpect(status().isOk());
+        mvcWith(service).perform(get(ADDRESS + NOTE).principal(caller(null)))
+                .andExpect(status().isOk());
+        mvcWith(service).perform(get(ADDRESS + NOTE).principal(noNameAtAll()))
+                .andExpect(status().isOk());
+
+        verify(service).getRestoresOfNote(eq(NOTE), any(), org.mockito.ArgumentMatchers.eq("notenodeallowed"));
+        verify(service).getRestoresOfNote(eq(NOTE), any(), org.mockito.ArgumentMatchers.eq(SUB_OF_THIS_TEST));
+        verify(service).getRestoresOfNote(eq(NOTE), any(), org.mockito.ArgumentMatchers.<String>eq(null));
     }
 
     /**
@@ -154,9 +215,9 @@ class NoteRestoreHistoryControllerTest {
     @Test
     void aNoteWithNoRestoreEventAndAnUnknownNoteBothAnswerAnEmptyPageAndNotAFourHundredFour() throws Exception {
         NoteRestoreHistoryService service = mock(NoteRestoreHistoryService.class);
-        when(service.getRestoresOfNote(eq(NOTE), any()))
+        when(service.getRestoresOfNote(eq(NOTE), any(), any()))
                 .thenReturn(HarnessPageable.measuredEmptyPage(0, HarnessPageable.SHIPPED_DEFAULT_PAGE_SIZE, 0));
-        when(service.getRestoresOfNote(eq(UNKNOWN_NOTE), any()))
+        when(service.getRestoresOfNote(eq(UNKNOWN_NOTE), any(), any()))
                 .thenReturn(HarnessPageable.measuredEmptyPage(0, HarnessPageable.SHIPPED_DEFAULT_PAGE_SIZE, 0));
 
         mvcWith(service).perform(get(ADDRESS + NOTE))
@@ -194,7 +255,7 @@ class NoteRestoreHistoryControllerTest {
                 .andExpect(jsonPath("$.detail").value("Invalid UUID format: not-a-uuid"))
                 .andExpect(jsonPath("$.type").doesNotExist());
 
-        verify(service, never()).getRestoresOfNote(any(UUID.class), any());
+        verify(service, never()).getRestoresOfNote(any(UUID.class), any(), any());
     }
 
     /**
@@ -206,7 +267,7 @@ class NoteRestoreHistoryControllerTest {
     @Test
     void thePageAskedForReachesTheReadUnsortedEvenWhenTheCallerTriesToNameAnOrder() throws Exception {
         NoteRestoreHistoryService service = mock(NoteRestoreHistoryService.class);
-        when(service.getRestoresOfNote(eq(NOTE), any()))
+        when(service.getRestoresOfNote(eq(NOTE), any(), any()))
                 .thenReturn(HarnessPageable.measuredEmptyPage(2, 7, 0));
 
         mvcWith(service).perform(get(ADDRESS + NOTE + "?page=2&size=7&sort=restoredAt,desc"))
@@ -216,7 +277,7 @@ class NoteRestoreHistoryControllerTest {
                 .andExpect(jsonPath("$.size").value(7));
 
         ArgumentCaptor<Pageable> asked = ArgumentCaptor.forClass(Pageable.class);
-        verify(service).getRestoresOfNote(eq(NOTE), asked.capture());
+        verify(service).getRestoresOfNote(eq(NOTE), asked.capture(), any());
         Pageable handed = asked.getValue();
         org.junit.jupiter.api.Assertions.assertEquals(2, handed.getPageNumber());
         org.junit.jupiter.api.Assertions.assertEquals(7, handed.getPageSize());
@@ -234,10 +295,10 @@ class NoteRestoreHistoryControllerTest {
     void theAddressAnswersNoVerbThatChangesData() throws Exception {
         NoteRestoreHistoryService service = mock(NoteRestoreHistoryService.class);
 
-        mvcWith(service).perform(post(ADDRESS + NOTE))
+        mvcWith(service).perform(post(ADDRESS + NOTE).principal(caller(CALLER)))
                 .andDo((MvcResult result) -> measureRestores("post to the read address", result))
                 .andExpect(status().isMethodNotAllowed());
 
-        verify(service, never()).getRestoresOfNote(any(UUID.class), any());
+        verify(service, never()).getRestoresOfNote(any(UUID.class), any(), any());
     }
 }

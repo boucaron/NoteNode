@@ -14,11 +14,17 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.nio.charset.StandardCharsets;
+import java.time.Instant;
 import java.time.LocalDateTime;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.security.authentication.TestingAuthenticationToken;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
@@ -61,6 +67,31 @@ class NoteNodeHistoryControllerTest {
     private static final UUID HISTORY_ROW_ONE = UUID.fromString("aaaaaa01-0000-0000-0000-000000000000");
     private static final UUID HISTORY_ROW_TWO = UUID.fromString("aaaaaa02-0000-0000-0000-000000000000");
     private static final UUID LINK = UUID.fromString("bbbbbb01-0000-0000-0000-000000000000");
+
+    /**
+     * P5.1 ROW 5 COMMIT 8 (2026-11-01, section 3.7 Q1/Q3/Q4): the caller every request of this file now arrives with,
+     * spelled the way {@code NoteControllerTest} spells it so both halves of this harness read one caller the same way.
+     * A stub that names {@code CALLER} is green only if the controller read that name off the principal this file put on
+     * the request - which is the whole claim this address has to carry.
+     */
+    private static final String CALLER = "notenodedemo";
+
+    private static JwtAuthenticationToken caller(String preferredUsername) {
+        Map<String, Object> tokenClaims = new LinkedHashMap<>();
+        tokenClaims.put("sub", "11111111-1111-1111-1111-111111111111");
+        if (preferredUsername != null) {
+            tokenClaims.put("preferred_username", preferredUsername);
+        }
+        return new JwtAuthenticationToken(new Jwt("signed-value-not-parsed-here",
+                Instant.parse("2026-11-01T22:00:00Z"), Instant.parse("2026-11-02T22:00:00Z"),
+                Map.of("alg", "RS256", "typ", "JWT"), tokenClaims), List.of());
+    }
+
+    /** Credentials that authenticate somebody and name nobody - {@code CallerLogin} answers null for that, and the
+     *  statement the name lands in answers {@code owner_id = } a value nothing matches: an empty page, fail-closed. */
+    private static TestingAuthenticationToken noNameAtAll() {
+        return new TestingAuthenticationToken("no-claims-principal", "credentials-not-used", List.of());
+    }
 
     private MockMvc mvcWith(NoteNodeHistoryService service) {
         NoteNodeHistoryController controller = new NoteNodeHistoryController();
@@ -108,7 +139,7 @@ class NoteNodeHistoryControllerTest {
         // replaced it and the newest row naming nothing. The identifiers and the dates are this test's own; the SHAPE and
         // the LINK DIRECTION are the live reading, taken with psql over the same table on the same day.
         NoteNodeHistoryService service = mock(NoteNodeHistoryService.class);
-        when(service.getNoteNodeHistory(eq(FOLDER), any())).thenReturn(new org.springframework.data.domain.PageImpl<>(
+        when(service.getNoteNodeHistory(eq(FOLDER), any(), eq(CALLER))).thenReturn(new org.springframework.data.domain.PageImpl<>(
                 List.of(
                         row(HISTORY_ROW_TWO, FOLDER, ROOT, "Folder renamed by the marking delete", "DELETE", null, true,
                                 LocalDateTime.of(2026, 10, 25, 16, 40, 8, 446463000)),
@@ -119,7 +150,7 @@ class NoteNodeHistoryControllerTest {
                                 LocalDateTime.of(2026, 10, 25, 16, 39, 49, 34872000))),
                 org.springframework.data.domain.PageRequest.of(0, 50), 3));
 
-        mvcWith(service).perform(get(ADDRESS + FOLDER))
+        mvcWith(service).perform(get(ADDRESS + FOLDER).principal(caller(CALLER)))
                 .andDo((MvcResult result) -> measureFolderHistory("one folder, three states", result))
                 .andExpect(status().isOk())
                 .andExpect(content().contentTypeCompatibleWith("application/json"))
@@ -142,7 +173,31 @@ class NoteNodeHistoryControllerTest {
                 .andExpect(jsonPath("$.totalElements").value(3))
                 .andExpect(jsonPath("$.number").value(0));
 
-        verify(service).getNoteNodeHistory(eq(FOLDER), any());
+        verify(service).getNoteNodeHistory(eq(FOLDER), any(), eq(CALLER));
+    }
+
+    /**
+     * P5.1 ROW 5 COMMIT 8, THE HAND-DOWN THIS ADDRESS OWNS: the name the credentials carry reaches the service, and a
+     * caller the credentials never named is handed down as {@code null} rather than as an invented name. Two accounts,
+     * two names, one address - the read is asked about the same folder either way, and what differs is the name the
+     * statement inherits its subject's owner through. What this file cannot prove is that the clause MATCHES: no SQL runs
+     * here. That half is {@code repository/OwnerPredicateRuleTest} on the shipped statement text, and the SELECT-only run
+     * of that same text against the live tables recorded in docs/P5.1-PLAN.md section 15.
+     */
+    @Test
+    void theCredentialsNameReachTheServiceForOneFolderAndTheNamelessCallerIsHandedDownAsNull() throws Exception {
+        NoteNodeHistoryService service = mock(NoteNodeHistoryService.class);
+        when(service.getNoteNodeHistory(any(UUID.class), any(), any())).thenReturn(
+                new org.springframework.data.domain.PageImpl<>(List.of(),
+                        org.springframework.data.domain.PageRequest.of(0, 50), 0));
+
+        mvcWith(service).perform(get(ADDRESS + FOLDER).principal(caller("notenodeallowed")))
+                .andExpect(status().isOk());
+        mvcWith(service).perform(get(ADDRESS + FOLDER).principal(noNameAtAll()))
+                .andExpect(status().isOk());
+
+        verify(service).getNoteNodeHistory(eq(FOLDER), any(), eq("notenodeallowed"));
+        verify(service).getNoteNodeHistory(eq(FOLDER), any(), org.mockito.ArgumentMatchers.<String>eq(null));
     }
 
     /**
@@ -155,11 +210,11 @@ class NoteNodeHistoryControllerTest {
     @Test
     void aFolderWithNoHistoryRowIsAnsweredAnEmptyPageAndNotAFailure() throws Exception {
         NoteNodeHistoryService service = mock(NoteNodeHistoryService.class);
-        when(service.getNoteNodeHistory(any(UUID.class), any())).thenReturn(
+        when(service.getNoteNodeHistory(any(UUID.class), any(), any())).thenReturn(
                 new org.springframework.data.domain.PageImpl<>(List.of(),
                         org.springframework.data.domain.PageRequest.of(0, 50), 0));
 
-        mvcWith(service).perform(get(ADDRESS + ROOT))
+        mvcWith(service).perform(get(ADDRESS + ROOT).principal(caller(CALLER)))
                 .andDo((MvcResult result) -> measureFolderHistory("no rows", result))
                 .andExpect(status().isOk())
                 .andExpect(content().contentTypeCompatibleWith("application/json"))
@@ -185,7 +240,7 @@ class NoteNodeHistoryControllerTest {
     void aPathThatIsNotAnIdentifierIsRefusedWithFourHundredInTheSharedErrorShape() throws Exception {
         NoteNodeHistoryService service = mock(NoteNodeHistoryService.class);
 
-        mvcWith(service).perform(get(ADDRESS + "not-a-uuid"))
+        mvcWith(service).perform(get(ADDRESS + "not-a-uuid").principal(caller(CALLER)))
                 .andDo((MvcResult result) -> measureFolderHistory("not an identifier", result))
                 .andExpect(status().isBadRequest())
                 .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
@@ -196,7 +251,7 @@ class NoteNodeHistoryControllerTest {
                 .andExpect(jsonPath("$.type").doesNotExist());
 
         // Nothing is asked of the data when the identifier cannot be one: the refusal happens before the read.
-        verify(service, never()).getNoteNodeHistory(any(UUID.class), any());
+        verify(service, never()).getNoteNodeHistory(any(UUID.class), any(), any());
     }
 
     /**
@@ -209,10 +264,10 @@ class NoteNodeHistoryControllerTest {
     void theAddressAnswersNoVerbThatChangesData() throws Exception {
         NoteNodeHistoryService service = mock(NoteNodeHistoryService.class);
 
-        mvcWith(service).perform(post(ADDRESS + FOLDER))
+        mvcWith(service).perform(post(ADDRESS + FOLDER).principal(caller(CALLER)))
                 .andDo((MvcResult result) -> measureFolderHistory("post to the read address", result))
                 .andExpect(status().isMethodNotAllowed());
 
-        verify(service, never()).getNoteNodeHistory(any(UUID.class), any());
+        verify(service, never()).getNoteNodeHistory(any(UUID.class), any(), any());
     }
 }

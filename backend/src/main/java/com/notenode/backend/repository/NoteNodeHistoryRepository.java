@@ -45,20 +45,38 @@ public interface NoteNodeHistoryRepository extends JpaRepository<NoteNodeHistory
     /**
      * P5.10 (2026-10-29): a PAGE of one folder's saved states, newest first, with the number of saved states carried
      * beside them. The count query repeats this filter and asks it for one number.
+     *
+     * P5.1 ROW 5 COMMIT 8 (2026-11-01, section 3.7 Q4 and the four asks of section 14, your words "1. Keep it / 2. Yes /
+     * 3. Yes" following the recommendations): the folder twin now inherits its subject's owner too, in the same shape as
+     * {@link NoteHistoryRepository#findAllByNoteId} - {@code EXISTS} over {@code notenode}, {@code n.owner_id = :caller},
+     * no new column on {@code notenode_history}.
+     *
+     * THE HONEST HALF OF THIS ONE, said because it is the one of the three reads whose leak was NOT measured. 0.9
+     * (`C:/msys64/tmp/p6_r82_out.txt`) found this address answering nothing foreign, and wrote the reason itself: "no
+     * folder in this database is owned by `notenodeallowed`" - measured again just now (`p6_r92_out.txt`: 8 folders,
+     * every one `notenodedemo`). So this filter closes a door this database happens not to have open yet, and the proof
+     * it closes is the rule test and the live reading of the statement against the tables, not a leak this pair of
+     * accounts could produce. A read filtered by luck is not a filtered read.
+     *
+     * THE ORPHANS, folder half: 12 of the 34 saved folder states describe a folder no longer in `notenode`, and under
+     * inherit they answer nobody. No purge path, per the standing rule - they stay in the table unread.
      */
     @Query(value = "SELECT "
-            + "    id, "
-            + "    notenode_id, "
-            + "    name, "
-            + "    parent_id, "
-            + "    create_date, "
-            + "    active, "
-            + "    operation, "
-            + "    version_id "
-            + "FROM notenode_history "
-            + "WHERE notenode_id = :notenode_id "
-            + "ORDER BY create_date DESC, id",
-            countQuery = "SELECT count(*) FROM notenode_history WHERE notenode_id = :notenode_id",
+            + "    h.id, "
+            + "    h.notenode_id, "
+            + "    h.name, "
+            + "    h.parent_id, "
+            + "    h.create_date, "
+            + "    h.active, "
+            + "    h.operation, "
+            + "    h.version_id "
+            + "FROM notenode_history h "
+            + "WHERE h.notenode_id = :notenode_id "
+            + "AND EXISTS (SELECT 1 FROM notenode n WHERE n.id = h.notenode_id AND n.owner_id = :caller) "
+            + "ORDER BY h.create_date DESC, h.id",
+            countQuery = "SELECT count(*) FROM notenode_history h WHERE h.notenode_id = :notenode_id "
+            + "AND EXISTS (SELECT 1 FROM notenode n WHERE n.id = h.notenode_id AND n.owner_id = :caller)",
             nativeQuery = true)
-    Page<NoteNodeHistory> findAllByNoteNodeId(@Param("notenode_id") UUID notenodeId, Pageable pageable);
+    Page<NoteNodeHistory> findAllByNoteNodeId(@Param("notenode_id") UUID notenodeId, Pageable pageable,
+            @Param("caller") String callerLogin);
 }

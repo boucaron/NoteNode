@@ -55,11 +55,15 @@ public class NoteNodeHistoryService {
      * them, instead of the whole table in one answer. The page travels through this class untouched - it is added, read
      * and passed on by {@link NoteNodeHistoryRepository#findAllByNoteNodeId}, which owns the filter, the order and the
      * count.
+     *
+     * P5.1 ROW 5 COMMIT 8 (2026-11-01): a NAME travels with it now, for the same reason and in the same shape as
+     * {@link NoteHistoryService#getNoteHistory} - this class carries the caller's login down to the clause that judges
+     * it and decides nothing itself.
      */
-    public Page<NoteNodeHistory> getNoteNodeHistory(UUID notenodeId, Pageable pageable) {
-        Page<NoteNodeHistory> page = noteNodeHistoryRepository.findAllByNoteNodeId(notenodeId, pageable);
-        LOGGER.debug("NoteNodeHistoryService.getNoteNodeHistory: {} row(s) of {} for folder {}",
-                page.getNumberOfElements(), page.getTotalElements(), notenodeId);
+    public Page<NoteNodeHistory> getNoteNodeHistory(UUID notenodeId, Pageable pageable, String callerLogin) {
+        Page<NoteNodeHistory> page = noteNodeHistoryRepository.findAllByNoteNodeId(notenodeId, pageable, callerLogin);
+        LOGGER.debug("NoteNodeHistoryService.getNoteNodeHistory: {} row(s) of {} for folder {} (caller {})",
+                page.getNumberOfElements(), page.getTotalElements(), notenodeId, callerLogin);
         return page;
     }
 }

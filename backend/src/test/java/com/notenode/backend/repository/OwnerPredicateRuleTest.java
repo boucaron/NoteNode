@@ -14,7 +14,10 @@ import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 
 import com.notenode.backend.model.Note;
+import com.notenode.backend.model.NoteHistory;
 import com.notenode.backend.model.NoteNode;
+import com.notenode.backend.model.NoteNodeHistory;
+import com.notenode.backend.model.NoteRestore;
 
 /*
  * P5.1 row 5 commit 3 (2026-11-01, docs/P5.1-PLAN.md section 3.7 Q1, Q2, Q5, Q6 and Q7, your word "All recommended") -
@@ -245,6 +248,131 @@ class OwnerPredicateRuleTest {
                     entry.getKey() + " changed its order alongside the owner filter - ASK 9 (the fifteen marked-row"
                             + " rulings, NULLS LAST included) is open, and an order key is yours to rule, not a side"
                             + " effect of a predicate: " + value);
+        }
+    }
+
+    /* ----------------------------------------------------------------------------------------
+     * P5.1 ROW 5 COMMIT 8 (2026-11-01, docs/P5.1-PLAN.md section 3.7 Q4 and section 14's four asks, your words
+     * "1. Keep it / 2. Yes / 3. Yes"): THE THREE HISTORY-SHAPED READS, pinned the same way - out of the shipped text.
+     *
+     * WHY THESE THREE AND WHY HERE. They are the third of ASK 6's five in-scope repositories and the last ruled half of
+     * row 5. 0.9 measured what their absence cost, on the owner's own logged-in tab: {@code GET
+     * /api/notesHistory/b84e27e5-…} answered 10 saved states of ANOTHER account's note carrying 175 characters of body
+     * text, and {@code GET /api/notesVersionRestores/b84e27e5-…} answered 2 restore events of that same note
+     * ({@code C:/msys64/tmp/p6_r82_out.txt}, {@code p6_r84_out.txt}). {@code /notenodesHistory} leaked nothing only because
+     * no folder of this database belongs to the other account - a read filtered by luck.
+     *
+     * THE RULING THIS PINS, and the half of it that is easy to lose: **inherit, not carry**. {@code note_history},
+     * {@code notenode_history} and {@code note_restore} gain no {@code owner_id} column - not in this commit, not in a later
+     * one while this ruling stands. Each read borrows the owner of the row it describes, through the subject table, in the
+     * WHERE of both its halves. The two consequences are pinned below rather than left as prose: a saved state whose
+     * subject is gone answers nobody (34 of the 179 copies in this database: 22 note-side, 12 folder-side), and no
+     * projection of any of the three reads a caller's eye to an owner column that is not there.
+     *
+     * WHAT A MOCKED SUITE STILL CANNOT PROVE, said where the number is read: no SQL runs in this file, so the clause's
+     * MATCHING is proven by the SELECT-only run of these same three statements against the live tables
+     * ({@code C:/msys64/tmp/p6_r101_out.txt}, carried in docs/P5.1-PLAN.md section 15) and by the live reading after the
+     * restart - not here. What IS proven here is presence, in both halves, on all three, and that the ruling did not
+     * quietly turn into a schema change.
+     */
+    private static final Map<String, String> HISTORY_READS_AND_THEIR_SUBJECT_TABLE = new LinkedHashMap<>();
+
+    static {
+        HISTORY_READS_AND_THEIR_SUBJECT_TABLE.put("findAllByNoteId", "note");
+        HISTORY_READS_AND_THEIR_SUBJECT_TABLE.put("findAllByNoteNodeId", "notenode");
+        HISTORY_READS_AND_THEIR_SUBJECT_TABLE.put("findRestoresOfNote", "note");
+    }
+
+    private static Method historyRead(String name) {
+        for (Class<?> repository : List.of(NoteHistoryRepository.class, NoteNodeHistoryRepository.class,
+                NoteRestoreRepository.class)) {
+            for (Method method : repository.getMethods()) {
+                if (method.getName().equals(name)) {
+                    return method;
+                }
+            }
+        }
+        throw new AssertionError("no history repository declares " + name
+                + " - the read this rule is written about is gone from the file that owns it");
+    }
+
+    /** EVERY HISTORY READ BORROWS ITS SUBJECT'S OWNER, in the page half AND the count half, through the subject table. */
+    @Test
+    void everyHistoryReadInheritsItsSubjectsOwnerInBothOfItsHalves() {
+        for (Map.Entry<String, String> entry : HISTORY_READS_AND_THEIR_SUBJECT_TABLE.entrySet()) {
+            Method statement = historyRead(entry.getKey());
+            String value = valueOf(statement);
+            String count = countOf(statement);
+            String through = "EXISTS (SELECT 1 FROM " + entry.getValue() + " n WHERE";
+
+            assertTrue(value.contains(through) && value.contains(PREDICATE_SQL),
+                    entry.getKey() + " answers a saved state without naming the owner of the row it describes - Q4 lets"
+                            + " a history read INHERIT its subject's owner and this file is where that is code: " + value);
+            assertFalse(count.isEmpty(),
+                    entry.getKey() + " is a paged read and has no count half to check: a page filtered by owner beside a"
+                            + " total that is not would be a number about every account's saved states");
+            assertTrue(count.contains(through) && count.contains(PREDICATE_SQL),
+                    entry.getKey() + " filters its rows by inherited owner and counts them unfiltered: " + count);
+        }
+    }
+
+    /** INHERIT, NOT CARRY, READ OUT OF THE MODELS AND OUT OF THE PROJECTIONS: no history table is given an owner column,
+     *  and no read of one projects one. A column that does not exist cannot be filtered on, which is the whole point of
+     *  borrowing the subject instead. */
+    @Test
+    void noHistoryTableIsGivenAnOwnerColumnAndNoHistoryReadProjectsOne() throws Exception {
+        Class<?>[] historyModels = {NoteHistory.class, NoteNodeHistory.class, NoteRestore.class};
+
+        for (Class<?> model : historyModels) {
+            for (java.lang.reflect.Field field : model.getDeclaredFields()) {
+                assertFalse("ownerId".equals(field.getName()) || "owner_id".equals(field.getName()),
+                        model.getSimpleName() + " maps an owner column, which is `carry` arriving as a side effect of a"
+                                + " filter commit. p5_25 is ruled NOT written while inherit stands: " + field.getName());
+            }
+        }
+
+        for (String name : HISTORY_READS_AND_THEIR_SUBJECT_TABLE.keySet()) {
+            Method statement = historyRead(name);
+            String value = valueOf(statement);
+            String projection = value.substring(0, value.indexOf(" FROM "));
+            assertFalse(projection.contains("owner"),
+                    name + " projects an owner column none of these tables has: " + projection);
+            assertFalse(value.contains("UPDATE") || value.contains("INSERT"),
+                    name + " is a read. The history rows belong to the six database triggers and the one writer of"
+                            + " note_restore is the version restore: " + value);
+        }
+    }
+
+    /** THE ORPHANS ANSWER NOBODY, and that is the price of inherit written as a shape rather than a promise: the filter
+     *  is an {@code EXISTS} over the subject row, so a saved state whose subject row is gone cannot be reached by ANY
+     *  caller - not by its old owner, not by an administrator, not by the passage of time. Named here because the number
+     *  is real in this database (22 + 12 copies, 20 of them carrying content) and because the alternative answer would be
+     *  a purge, which the standing rule refuses. */
+    @Test
+    void aSavedStateWhoseSubjectRowIsGoneIsUnreachableByEveryoneWhichIsTheRuledPriceOfInherit() {
+        for (Map.Entry<String, String> entry : HISTORY_READS_AND_THEIR_SUBJECT_TABLE.entrySet()) {
+            String value = valueOf(historyRead(entry.getKey()));
+            assertTrue(value.contains("EXISTS (SELECT 1 FROM " + entry.getValue()),
+                    entry.getKey() + " filters by JOINING rather than by EXISTS-over-the-subject: both answers the same"
+                            + " rows today, and the EXISTS is the one that says out loud that a copy with no subject row"
+                            + " under it belongs to nobody: " + value);
+        }
+    }
+
+    /** NO ORDER KEY OF THE THREE HISTORY READS MOVED, on the same grounds as ASK 9 above: an order is a ruling, not a
+     *  side effect of a predicate. The alias travelled (`create_date DESC, id` became `h.create_date DESC, h.id`) and the
+     *  keys did not - which is the difference between renaming a column and re-deciding a sort. */
+    @Test
+    void theThreeHistoryReadsKeepTheOrderKeysTheyCarriedAndOnlyGainedTheirAlias() {
+        Map<String, String> orders = Map.of(
+                "findAllByNoteId", "ORDER BY h.create_date DESC, h.id",
+                "findAllByNoteNodeId", "ORDER BY h.create_date DESC, h.id",
+                "findRestoresOfNote", "ORDER BY r.restored_at DESC, r.id");
+
+        for (Map.Entry<String, String> entry : orders.entrySet()) {
+            String value = valueOf(historyRead(entry.getKey()));
+            assertTrue(value.contains(entry.getValue()),
+                    entry.getKey() + " changed its order while gaining a filter: " + value);
         }
     }
 }

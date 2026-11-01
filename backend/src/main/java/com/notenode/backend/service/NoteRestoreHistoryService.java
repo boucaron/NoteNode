@@ -49,8 +49,16 @@ public class NoteRestoreHistoryService {
      * One PAGE of one note's version-restore events, newest first. The name each row carries is a login name
      * ({@code preferred_username}, falling back to the token's {@code sub}) - {@link CallerLogin}'s reading, the same
      * one every write of both tables stamps, and not a display name copied out of a request body.
+     *
+     * P5.1 ROW 5 COMMIT 8 (2026-11-01, section 3.7 Q4): the paragraph below this one used to say "no caller name" as one
+     * of the things deliberately NOT here, and that is corrected forward rather than erased. What still holds is that
+     * this class writes nothing, refuses nothing and filters nothing: the caller's login is carried to
+     * {@link NoteRestoreRepository#findRestoresOfNote}, which owns the one clause that acts on it. The reason is
+     * 0.9's measurement - {@code GET /notesVersionRestores/b84e27e5-…} answered 2 restore events of ANOTHER account's
+     * note ({@code C:/msys64/tmp/p6_r82_out.txt}) - and the fact that a restore event belongs to a note, so it is
+     * visible to exactly the people the note is visible to.
      */
-    public Page<NoteRestore> getRestoresOfNote(UUID noteId, Pageable pageable) {
-        return noteRestoreRepository.findRestoresOfNote(noteId, pageable);
+    public Page<NoteRestore> getRestoresOfNote(UUID noteId, Pageable pageable, String callerLogin) {
+        return noteRestoreRepository.findRestoresOfNote(noteId, pageable, callerLogin);
     }
 }

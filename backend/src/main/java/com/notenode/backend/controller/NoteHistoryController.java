@@ -11,8 +11,10 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import com.notenode.backend.model.NoteHistory;
+import com.notenode.backend.service.CallerLogin;
 import com.notenode.backend.service.NoteHistoryService;
 import com.notenode.backend.web.Paging;
+import org.springframework.security.core.Authentication;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -44,14 +46,21 @@ public class NoteHistoryController {
      * {@code NoteVersionRestoreController:133}) - 400 with the sentence this server already writes, carried in
      * {@code detail}. **It is a status change and it is said here rather than buried in a status line: the same call
      * answered 500 before this and answers 400 now.** Pinned in {@code controller/BadIdentifierAnswersTheOneErrorShapeTest}.
+     *
+     * P5.1 ROW 5 COMMIT 8 (2026-11-01, section 3.7 Q1/Q3/Q4): an {@link Authentication} arrives as a third parameter and
+     * the ONE reading of it ({@link CallerLogin#loginOf}) is handed to the service, exactly as {@code NoteController}
+     * does for the five note lists since `1950e0f`. This layer decides nothing about ownership - Q3 puts the test in the
+     * declared statement - it carries the name. {@code authentication} is {@code null} in a harness that runs no filter
+     * chain, and {@code loginOf} answers {@code null} for that, which the statement reads as "matches nobody".
      */
     @GetMapping("/notesHistory/{noteId}")
-    public Page<NoteHistory> getAllNotesFromParent(@PathVariable String noteId, @PageableDefault(size = 50) Pageable pageable) {
+    public Page<NoteHistory> getAllNotesFromParent(@PathVariable String noteId,
+            @PageableDefault(size = 50) Pageable pageable, Authentication authentication) {
         // Read BEFORE the identifier is parsed, so a refusal about a page can never be reported as "Invalid UUID format".
         final Pageable ordered = Paging.orderedByTheQuery(pageable);
         try {
             UUID uuid = UUID.fromString(noteId); // Convert String to UUID
-            return noteHistoryService.getNoteHistory(uuid, ordered);
+            return noteHistoryService.getNoteHistory(uuid, ordered, CallerLogin.loginOf(authentication));
         } catch (IllegalArgumentException notAnIdentifier) {
             // The fold of candidate 4: the same 400 and the same sentence the folder-history neighbour already answers,
             // in this application's one error shape. The cause travels into the refusal so the parse failure still reaches

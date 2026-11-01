@@ -38,21 +38,54 @@ public interface NoteHistoryRepository extends JpaRepository<NoteHistory, UUID> 
      *
      * WHAT DID NOT CHANGE: the columns named, the filter (`note_id = :note_id`), the direction (newest first), and what
      * an identifier the database does not know answers - no rows, which is an empty page and not a failure.
+     *
+     * WHAT THIS COMMIT ADDS, AND WHY IT IS THE LAST COMMIT OF THE ROW. Until 2026-11-01 23:1x this read filtered by
+     * {@code note_id} and nothing else, while {@code NoteRepository}'s five list reads and six writes had carried an owner
+     * since `1950e0f`. The consequence was measured, not argued, on the owner's own logged-in tab
+     * (`C:/msys64/tmp/p6_r82_out.txt`, `p6_r84_out.txt`): {@code GET /api/notesHistory/b84e27e5-…} answered
+     * **10 saved states of another account's note carrying 175 characters of body text**, while the caller's own note
+     * answered 15 copies and 410 chars in a shape identical to the leak. The table agreed with the answer exactly. That is
+     * the side door 3.7 Q4 named in the abstract - "an unfiltered history read would let A read every word B ever typed
+     * while the note read itself is filtered" - and it was the only ruled half of row 5 left unshut.
+     *
+     * THE RULING THIS STATEMENT IS WRITTEN FROM, your words of 2026-11-01 ~23:5x following section 14's four asks:
+     * **inherit, not carry**. {@code note_history} gets no {@code owner_id} column - it already carries the identifier of
+     * the note it describes, and a second owner column would be a second copy of a fact that can drift from the row it is
+     * a copy of. What this statement does is borrow the subject's owner at read time, in the WHERE, through the subject
+     * table.
+     *
+     * WHY `EXISTS` AND NOT A JOIN. One sentence, two jobs. It refuses a row whose note belongs to somebody else, and it
+     * refuses a row whose note is GONE - the 34 orphan history copies (22 note-side, 12 folder-side) left by
+     * {@code note_parent_notenode_id_fkey ON DELETE CASCADE}, a hard delete this application never issued. Under inherit
+     * those copies answer nobody, which is the price of the ruling and was named as such when Q4 was taken. A JOIN over a
+     * primary key would answer the same rows today; {@code EXISTS} says the dependence out loud and cannot multiply a row
+     * if the 1:1 ever stops being true.
+     *
+     * WHAT TRAVELS UNMOVED: the nine projected columns and their order, the newest-first direction, the `id` tie-break,
+     * the count half carrying the same filter as the page half, and what an identifier the database does not know answers
+     * - no rows, an empty page, not a failure. {@code NativeReadProjectionTest} keeps the nine columns pinned through the
+     * alias it now has to read (`h.`), which {@code projection} already strips.
+     *
+     * THE NAME IS FAIL-CLOSED HERE TOO, the same way {@code NoteController} states it for the note lists: no credentials
+     * means no name, {@code owner_id = } a name nothing matches answers an empty page, and a caller with no name is never
+     * answered another account's saved text.
      */
     @Query(value = "SELECT "
-            + "    id, "
-            + "    note_id, "
-            + "    title, "
-            + "    content, "
-            + "    parent_notenode_id, "
-            + "    create_date, "
-            + "    operation, "
-            + "    version_id, "
-            + "    active "
-            + "FROM note_history "
-            + "WHERE note_id = :note_id "
-            + "ORDER BY create_date DESC, id",
-            countQuery = "SELECT count(*) FROM note_history WHERE note_id = :note_id",
+            + "    h.id, "
+            + "    h.note_id, "
+            + "    h.title, "
+            + "    h.content, "
+            + "    h.parent_notenode_id, "
+            + "    h.create_date, "
+            + "    h.operation, "
+            + "    h.version_id, "
+            + "    h.active "
+            + "FROM note_history h "
+            + "WHERE h.note_id = :note_id "
+            + "AND EXISTS (SELECT 1 FROM note n WHERE n.id = h.note_id AND n.owner_id = :caller) "
+            + "ORDER BY h.create_date DESC, h.id",
+            countQuery = "SELECT count(*) FROM note_history h WHERE h.note_id = :note_id "
+            + "AND EXISTS (SELECT 1 FROM note n WHERE n.id = h.note_id AND n.owner_id = :caller)",
             nativeQuery = true)
-    Page<NoteHistory> findAllByNoteId(@Param("note_id") UUID noteId, Pageable pageable);
+    Page<NoteHistory> findAllByNoteId(@Param("note_id") UUID noteId, Pageable pageable, @Param("caller") String callerLogin);
 }

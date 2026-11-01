@@ -15,8 +15,10 @@ import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.notenode.backend.model.NoteRestore;
+import com.notenode.backend.service.CallerLogin;
 import com.notenode.backend.service.NoteRestoreHistoryService;
 import com.notenode.backend.web.Paging;
+import org.springframework.security.core.Authentication;
 
 /**
  * GET /notesVersionRestores/{noteId} - the read of {@code public.note_restore}, opened 2026-10-30 on your word "4b"
@@ -60,13 +62,19 @@ public class NoteRestoreHistoryController {
      *
      * The page is read BEFORE the identifier is parsed, for the same reason {@code NoteHistoryController} gives: a
      * refusal about a page must never be reported as a complaint about a UUID.
+     *
+     * P5.1 ROW 5 COMMIT 8 (2026-11-01, section 3.7 Q4): the caller's login travels to the statement that inherits this
+     * note's owner, because 0.9 measured this address answering 2 restore events of ANOTHER account's note
+     * (`C:/msys64/tmp/p6_r82_out.txt`). Same shape as the two history neighbours: this layer carries a name, the clause
+     * in the query does the judging.
      */
     @GetMapping("/notesVersionRestores/{noteId}")
     public Page<NoteRestore> getRestoresOfNote(@PathVariable String noteId,
-            @PageableDefault(size = 50) Pageable pageable) {
+            @PageableDefault(size = 50) Pageable pageable, Authentication authentication) {
         final Pageable ordered = Paging.orderedByTheQuery(pageable);
         try {
-            return noteRestoreHistoryService.getRestoresOfNote(UUID.fromString(noteId), ordered);
+            return noteRestoreHistoryService.getRestoresOfNote(UUID.fromString(noteId), ordered,
+                    CallerLogin.loginOf(authentication));
         } catch (IllegalArgumentException notAnIdentifier) {
             LOGGER.error("Invalid UUID format: {}", noteId);
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid UUID format: " + noteId, notAnIdentifier);
