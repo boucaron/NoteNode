@@ -1,6 +1,7 @@
 package com.notenode.backend.model;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.lang.reflect.Field;
 import java.time.LocalDateTime;
@@ -43,9 +44,25 @@ import org.junit.jupiter.api.Test;
  * one. It does not cover `id`, `title` or `content`, which this file leaves as bare `.equals(...)` calls because the
  * live schema answers `is_nullable` NO for all three. And a row built in Java but not yet inserted carries a NULL `id`,
  * which would throw on `id.equals(...)` for the same reason - named here, NOT fixed by your `b`, which was about the
- * nullable columns. One more thing is named and NOT changed: `active` is declared `@Column(nullable = false)` on both
- * entities while the live columns answer `is_nullable` YES - the same kind of Java claim the creation-date ruling found
- * the schema contradicting, and a separate ask.
+ * nullable columns - and THAT trap is pinned too now (2026-11-01, ASK 4 of docs/P5-ITEM26-STOP-20261101-1240.md's "WHAT
+ * REMAINS", your word `(a + pin)`): `id`, `title`, `content` and `name` stay bare `.equals(...)` calls, and the last two
+ * tests below record that an unsaved row - a row built in Java whose `id` is still NULL - REFUSES to be compared, loudly,
+ * instead of quietly answering `false` or, worse, answering `true` for two rows that do not exist yet.
+ *
+ * One more thing was named and NOT changed by that ruling: `active` is declared
+ * `@Column(nullable = false)` on both entities while the live columns answer `is_nullable` YES - the same kind of Java
+ * claim the creation-date ruling found the schema contradicting.
+ *
+ * THAT ASK IS RULED (2026-11-01, docs/P5-ITEM26-STOP-20261101-1240.md "WHAT REMAINS" item 3, your word `a + pin`): the
+ * Java claim is KEPT, not dropped, and the last test below pins that it stays. WHY IT IS KEPT AND NOT CURED LIKE
+ * `create_date` was: `NoteWriteRequest.java:26-30` says out loud that a body naming `"active": null` binds to a Java
+ * `null`, and `NoteController.java:251` / `NoteNodeController.java:68` copy it onto the entity unconditionally - while
+ * `C:/msys64/tmp/p5_r264_ask3_active.sql` measures both live columns as `is_nullable` YES with default `true`, enforcing
+ * nothing. So the mapping claim is the ONLY guard standing between such a body and a stored row whose `active` is NULL,
+ * and dropping it (option `b`) would remove a guard to gain a description. THIS PIN CLAIMS NOTHING ABOUT THE SCHEMA: the
+ * measurement above still says Java and the database disagree, `ALTER TABLE … SET NOT NULL` (option `c`) was not asked
+ * for, and no reading has ever been taken of what the running stack answers to `"active": null` - that is a live write,
+ * it is named as owed, and it is not assumed here.
  */
 class EntityEqualsToleratesTheNullableColumnsTest {
 
@@ -197,5 +214,111 @@ class EntityEqualsToleratesTheNullableColumnsTest {
     /** Builds a fixture of `entity` whose `createDate` is empty, through the same copy path the rows above use. */
     private static Object copyWithOneFieldEmpted(Class<?> entity, String fieldName) {
         return copyWithOneFieldEmptied(entity == Note.class ? note() : node(), fieldName);
+    }
+
+    /**
+     * THE PIN ASKED FOR AND GRANTED AS `a + pin` (2026-11-01, ASK 3 of
+     * docs/P5-ITEM26-STOP-20261101-1240.md's "WHAT REMAINS"): `active` keeps its Java-side null guard on BOTH entities.
+     *
+     * This is NOT a claim that the schema agrees - it does not, and the measurement saying so is in this file's header
+     * (`C:/msys64/tmp/p5_r264_ask3_active.sql`: `note.active` and `notenode.active` both answer `is_nullable` YES, data
+     * type `boolean`, column default `true`; 16 note rows and 7 folder rows hold 0 NULLs). It is a guard on the GUARD:
+     * a later edit that reads "the mapping says NOT NULL and the column says nullable" must have to break this row to
+     * drop `nullable = false`, instead of doing it quietly while believing it is curing a contradiction - which is the
+     * exact move the creation-date ruling made in the other direction, for a column whose OWN DEFAULT the database owns.
+     *
+     * The field type is read too, because it is the honest half of the claim: the field is `Boolean`, the BOXED type, so
+     * Java can and does hold a null in it (`"active": null` binds one). The NOT NULL rule is a mapping statement about
+     * the INSERT, not something the Java type enforces - which is why the mapping claim is the only enforcement this
+     * application has for this column.
+     */
+    @Test
+    void activeKeepsItsNullGuardClaimOnBothEntitiesEvenThoughTheLiveColumnIsNullable() {
+        for (Class<?> entity : List.of(Note.class, NoteNode.class)) {
+            Field field;
+            try {
+                field = entity.getDeclaredField("active");
+            } catch (NoSuchFieldException e) {
+                throw new AssertionError(entity.getSimpleName() + " no longer has an `active` field to claim a rule about",
+                        e);
+            }
+            jakarta.persistence.Column column = field.getAnnotation(jakarta.persistence.Column.class);
+            assertEquals(true, column != null,
+                    entity.getSimpleName() + ".active lost its @Column mapping, so nothing in this application claims a"
+                            + " null rule for that column any more - and the live column enforces none");
+            assertEquals(false, column.nullable(),
+                    entity.getSimpleName() + ".active no longer claims NOT NULL. The live column answers is_nullable YES"
+                            + " (measured, C:/msys64/tmp/p5_r264_ask3_active.sql) and a body naming \"active\": null is"
+                            + " copied onto the entity (NoteWriteRequest.java:26-30 -> NoteController.java:251,"
+                            + " NodeWriteRequest.java:81 -> NoteNodeController.java:68), so this"
+                            + " mapping claim is the only guard between such a body and a stored row whose active is NULL"
+                            + " - dropping it is a ruling, not a tidy-up, and it is your word to give, not this file's");
+            assertEquals(Boolean.class, field.getType(),
+                    entity.getSimpleName() + ".active is no longer the BOXED Boolean: if it became a primitive the three"
+                            + " binding outcomes this pin depends on (key absent -> true, false -> false, null -> null,"
+                            + " NoteWriteRequest.java:26-30) would stop being what they are and this file's header would"
+                            + " be describing a field that no longer exists");
+        }
+    }
+
+    /**
+     * THE PIN ASKED AND GRANTED AS `(a + pin)` (2026-11-01, ASK 4 of docs/P5-ITEM26-STOP-20261101-1240.md's "WHAT
+     * REMAINS"): the bare calls on `id` stay bare, and an unsaved row is NOT comparable.
+     *
+     * WHY A THROW IS THE HONEST ANSWER AND NOT A BUG TO CURE HERE: `C:/msys64/tmp/p5_r271_ask4_bare_columns.sql` reads
+     * `note.id`, `note.title`, `note.content`, `notenode.id` and `notenode.name` all `is_nullable` NO, with 0 stored rows
+     * holding a NULL in any of them - so no row this database holds can ever trip these calls. What can trip them is a row
+     * built in Java and not yet inserted. Making those calls null-safe (option `b`) would make `null` compare equal to
+     * `null`, which means TWO unsaved rows built the same way - same title, same body, same parent, neither with an `id` -
+     * would answer `true` and hash alike: two rows that do not exist would become ONE row to any `Set` or `Map` key. This
+     * row is the guard against doing that by accident. Hashing the same unsaved row is pinned as SAFE, because both
+     * `hashCode`s were already `Objects.hash`, so it is the comparison alone that refuses an unsaved row. The asymmetry
+     * was measured on the way in and not assumed: a bare `left.equals(right)` throws only when LEFT is empty, so a row
+     * that has an `id` compared against a row that has none answers `false` and does not throw.
+     */
+    @Test
+    void aRowBuiltInJavaAndNotInsertedRefusesToBeCompared() {
+        Note unsavedNote = new Note();
+        NoteNode unsavedFolder = new NoteNode();
+        NullPointerException onNote = assertThrows(NullPointerException.class, () -> unsavedNote.equals(note()),
+                "Note.equals read `id.equals(...)` on a row with no id - that is the current ruling, recorded here so a"
+                        + " future edit cannot move id to Objects.equals while believing it is finishing the nullable work"
+                        + " (Objects.equals(null, null) is true, and two unsaved rows would then be the same row)");
+        assertEquals(true, onNote.getMessage() != null && onNote.getMessage().contains("this.id"),
+                "the throw should name the field it tripped on, which is how this row is read as a real reading and not a"
+                        + " coincidence: the message this suite answers was `" + onNote.getMessage() + "`");
+        assertEquals(false, compared("a stored-shape row asked whether it equals an unsaved one", note(), unsavedNote),
+                "MEASURED, and NOT what this row expected when it was first written (`p5_r273` answered `nothing was"
+                        + " thrown`): a bare left.equals(right) call only throws when the LEFT side is empty. A row that"
+                        + " has an id asked against a row that has none answers `false` cleanly - the trap sits on the"
+                        + " caller's own id, not on the one it is compared against");
+        assertThrows(NullPointerException.class, () -> unsavedFolder.equals(node()),
+                "NoteNode.equals reads id / name the same bare way, so an unsaved folder refuses the same way");
+        assertThrows(NullPointerException.class, () -> unsavedNote.equals(new Note()),
+                "two unsaved notes do NOT answer `true` for each other and do not answer `false` either: they refuse,"
+                        + " which is the difference between this ruling and a null-safe sweep");
+        hashed("an unsaved note can still be hashed", unsavedNote);
+        hashed("an unsaved folder can still be hashed", unsavedFolder);
+    }
+
+    /** `title` / `content` / `name` are the other three bare calls of the same ruling; the schema says they hold nothing. */
+    @Test
+    void theThreeNotNullColumnsStayBareCallsBecauseTheLiveSchemaAnswersIsNullableNo() {
+        for (Class<?> entity : List.of(Note.class, NoteNode.class)) {
+            for (String field : entity == Note.class
+                    ? List.of("id", "title", "content")
+                    : List.of("id", "name")) {
+                Class<?> expected = "id".equals(field) ? UUID.class : String.class;
+                try {
+                    assertEquals(expected, entity.getDeclaredField(field).getType(),
+                            entity.getSimpleName() + "." + field + " is no longer the type the NOT NULL reading was taken"
+                                    + " about (C:/msys64/tmp/p5_r271_ask4_bare_columns.sql: id is a UUID, title / content"
+                                    + " / name are String, all `is_nullable` NO on both tables, 0 stored rows hold a NULL)");
+                } catch (NoSuchFieldException e) {
+                    throw new AssertionError(entity.getSimpleName() + " no longer has `" + field
+                            + "`, the column this ruling leaves a bare .equals(...) call on", e);
+                }
+            }
+        }
     }
 }

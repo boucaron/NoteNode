@@ -44,5 +44,15 @@ REM boot over mapped columns the database does not have. It ALTERs public.noteno
 REM it touches no note column, no note_restore row and no trigger. Read its own header before running it.
 psql -U postgres -h localhost -p 5432 -d notenode -f p5_20_everyWriteNamesItsCaller.SQL
 
+REM P5 ask 5 of 2026-11-01 (docs/P5-PLAN.md section 2 item 10 REVERSED by your word `b`): a DATA backfill, not a schema
+REM change - it stamps 'notenodedemo' and the database's own clock onto the 9 note rows and 5 folder rows no signed write
+REM ever stamped, guarded so running it twice changes nothing the second time. It ALTERs nothing, adds no column, grants
+REM nothing; the row writes need only UPDATE on the two tables, which the notenode role already holds (measured,
+REM C:/msys64/tmp/p5_r276_ask5_privileges_out.txt), so unlike p5_15 to p5_20 it is not blocked behind the schema owner -
+REM but it fires the p5_13 / p5_15 UPDATE history triggers on every row it stamps, and its own measurements read the
+REM history counts it leaves behind. Read its header before running it: it is the one file here that deliberately writes
+REM what item 10 ruled should stay empty.
+psql -U postgres -h localhost -p 5432 -d notenode -f p5_21_stampTheRowsNobodyEverStamped.SQL
+
 REM Finally connect with the correct user on the database
 psql -U notenode -h localhost -p 5432 -d notenode

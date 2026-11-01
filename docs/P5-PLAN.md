@@ -138,7 +138,9 @@ nullable column through `Objects.equals` - 6 such calls per entity on the loaded
 posting `createDate: null`, with three new guards watched failing red first. (8) **THE DATABASE NEVER MOVED across the
 whole stop**: the snapshots taken at the close of the screen pass, the equals pass and the probe pair `diff` **exit 0**
 against each other - 16 notes, 104 `note_history`, 7 folders, 28 `notenode_history`, 1 row with `create_date` NULL, and
-(`p5_r261_stamps.sql`) **9 of the 16 note rows and 5 of the 7 folder rows carry no who-and-when stamp at all**. (9) **THE
+(`p5_r261_stamps.sql`) **9 of the 16 note rows and 5 of the 7 folder rows carry no who-and-when stamp at all** - **and
+those 14 rows were STAMPED at the next stop, on your word `b` at its ASK 5: section 2 item 10 carries that forward with
+its measurements, and nothing of this block's own reading is rewritten.** (9) **THE
 HARNESS LESSONS THIS STOP PAID FOR**: a screenshot needs **GET** `/session/<sid>/screenshot` (POST answers `HTTP method
 not allowed`); a `POST /session/<sid>/refresh` throws away the picked folder **and** the tree's expanded state, so a pass
 that refreshes must re-expand the root and re-pick the folder before it can click anything; `td span` is the wrong hover
@@ -3483,10 +3485,12 @@ needs a word from you gets a number in this section.
 10. The app sends the creation date from the browser's clock, and the backend stores it as a plain date with no zone.
     Your ruling: the backend owns the time, the rows already stored stay as they are, no separate fix job. **RE-TYPED
     2026-11-01, on your word "(b)" for item 28's open half, because that ruling is what this row asked for and the half
-    it describes moved: the app still SENDS the browser's clock (`src/features/note/useNoteNewAndDeleteDialogs.ts:121`
-    and `src/features/node/useNewNodeDialog.ts:82` both put `new Date().toISOString()` in the create body, and both DTOs
-    still bind it), and the column is still a plain `timestamp without time zone` with no zone - but the backend no
-    longer stores what it is sent.** `model/Note.java` and `model/NoteNode.java` now map `create_date`
+    it describes moved - **and RE-POINTED AGAIN 2026-11-01 at ASK 10 of `docs/P5-ITEM26-STOP-20261101-1240.md`'s "WHAT
+    REMAINS", your word `a`, because the sentence below was still describing the ~11:20 tree: `useNoteNewAndDeleteDialogs.ts`
+    and `useNewNodeDialog.ts` no longer put `new Date().toISOString()` in a create body at all, they post `createDate:
+    null` (`:131` and `:89` today), both DTOs still bind the key, and `rg` finds no `new Date().toISOString()` left in any
+    non-test file under `src/`** - and the column is still a plain `timestamp without time zone` with no zone - but the
+    backend no longer stores what it is sent.** `model/Note.java` and `model/NoteNode.java` now map `create_date`
     `insertable = false` with `@Generated(event = INSERT)`, so the INSERT omits the column, the column's own
     `DEFAULT CURRENT_TIMESTAMP` answers it on the database's clock, and the stored value is read back before the answer
     is sent. Measured live 2026-11-01: a create whose body named `1999-01-01T00:00:00.000Z` stored `2026-11-01
@@ -3498,6 +3502,31 @@ needs a word from you gets a number in this section.
     Z-suffixed body date is still what the DTO does (`NoteControllerTest.postNotesReadsAZSuffixedCreateDateWithout
     ShiftingIt` pins it) and still decides what a `lastChangedAt`-style value would look like if a caller sent one; it
     simply no longer decides the creation date. Pinned by tests, and now built as well.
+    * **RE-TYPED FORWARD 2026-11-01 at ASK 5 of `docs/P5-ITEM26-STOP-20261101-1240.md`'s "WHAT REMAINS", on your word
+      `b`: the WHO-AND-WHEN half of this row is BACKFILLED now, which is the opposite of what this row and
+      `setup/sql/p5_20_everyWriteNamesItsCaller.SQL` ruled, and the file that does it is one your own hand ran.** What
+      your `b` said was "stamp them with today's user", measured first as 9 of 16 note rows and 5 of 7 folder rows
+      answering NULL for `last_changed_by` and/or `last_changed_at` (`p5_r275_ask5_stamps.sql` →
+      `p5_r275_ask5_stamps_out.txt`). **What shipped:** a new file
+      `setup/sql/p5_21_stampTheRowsNobodyEverStamped.SQL` - two guarded `UPDATE`s writing `last_changed_by =
+      'notenodedemo'` and `last_changed_at = now()` (the DATABASE's clock, the same authority the creation-date ruling
+      of this day gave that column) on the rows where either is still NULL, nothing else named by either statement, and
+      a line for it added to `setup/sql/script.bat`. **What your hand ran answers,** taken verbatim off the run: `UPDATE
+      9`, `UPDATE 5`, `notes left unstamped 0`, `folders left unstamped 0`, `note rows 16`, `notenode rows 7`, **`note
+      history rows 113`**, **`notenode history rows 33`**, `create_date still NULL 1` - re-read afterwards SELECT-only at
+      `p5_r279_ask5_stamps_after.txt`. **The history counts moved and this file said so BEFORE it ran:** stamping a
+      subject row fires the `p5_13` / `p5_15` UPDATE triggers, so 104 → **113** and 28 → **33** are 14 new history rows
+      recording this backfill; the triggers were NOT disabled, because a write this application's own history chain
+      cannot see is the worse trade. Snapshot `p5_r277_snapshot_before_stamp.txt` against
+      `p5_r278_snapshot_after_stamp.txt`: 16 lines added, 16 removed (14 subject rows rewritten + the two history
+      counts). **What this costs, named where it stands:** 14 rows now print `notenodedemo` beside a 2026-11-01 moment
+      in the table's hover text and in `Properties`, including rows last genuinely written on 2026-10-17, 2026-10-22 and
+      2026-10-28 and rows this application never wrote at all - the honest sentence about them is now "the application's
+      own login stamped this row on 2026-11-01", not "nobody, never". `p5_20`'s header and this row's own words are kept
+      as what they ruled on 2026-10-30 and are not rewritten. **THE CREATION-DATE HALF IS UNTOUCHED:** `p5row8scratch`
+      (`b84e27e5-...`) still answers `create_date` NULL, no stored date was written and no default was added to a column
+      whose ruling of this same day made the database the one that answers it - a third ruling on that column was
+      offered to this file and this file refused to take it.
 11. Nothing can be unselected in the side bar (`no-selection-unset` in `DesktopLayout.vue:24` and `MobileLayout.vue:24`),
     so the "nothing selected means a new top-level item" path can never be reached. Your ruling: do nothing now, deal
     with it in the ownership job. Related danger: if a second top-level folder ever exists, both become deletable.
@@ -4101,8 +4130,12 @@ needs a word from you gets a number in this section.
       `@Generated(event = INSERT)` - with the readings, the boot, the pair, the pin and the two live creates carried in
       section 0's 2026-11-01 ~11:20 block, and section 5's creation-date entry re-typed CLOSED beside it. **What the
       close did NOT buy back, named where it stands:** `p5row8scratch` keeps its NULL, no stored row was rewritten and
-      nothing was backfilled (your ruling of item 10); a body naming a creation date is ignored rather than refused; both
-      create dialogs still send the browser's clock and the backend ignores it; and the lists' `ORDER BY n.createDate
+      nothing was backfilled (your ruling of item 10 - which its own ASK 5 `b` of the ~12:40 stop later reversed for the
+      who-and-when half only, carried in item 10 above, and the creation date was left alone); a body naming a creation
+      date is ignored rather than refused; both create dialogs no longer send the browser's clock at all - they post
+      `createDate: null` (re-pointed here at ASK 10 of the ~12:40 stop's own list, your word `a`; the ~11:20 close read
+      them naming `new Date().toISOString()`, which is what this sentence said before it was re-typed); and the lists'
+      `ORDER BY n.createDate
       DESC` still puts a NULL-dated row at the wrong end for as long as such a row is kept. Nothing of row 8 moved for
       this item either - no column, no statement, no SQL file: the change is Java mapping and a test.
     * **WHAT IS BEING BUILT TO THE RULING ABOVE, written before the first line of it.**
@@ -5372,11 +5405,90 @@ proved on the real running stack.
   pair, the pin and the cost; item 28 of section 2 carries the ruling. **What was not bought back:** `p5row8scratch`
   (`b84e27e5-...`) still answers `create_date` NULL - no backfill, as item 10 rules - so a row that has no date still
   sorts oddly in `ORDER BY n.createDate DESC` and still prints an empty date; the column is still nullable in the schema;
-  `Note.java`'s `equals` still reads `createDate.equals(...)`, which would throw on two loaded rows one of which has no
-  date (nothing in `src/main/java` compares two note entities today, so it is a named risk, not a live defect); both
-  create dialogs still send the browser's clock (`useNoteNewAndDeleteDialogs.ts:121`, `useNewNodeDialog.ts:82`) and the
-  backend ignores it; and a body naming a creation date is ignored rather than refused. **The dead `createDate` column
+  `Note.java`'s `equals` read `createDate.equals(...)` and would throw on two loaded rows one of which has no date -
+  **RE-POINTED 2026-11-01 at ASK 10 of `docs/P5-ITEM26-STOP-20261101-1240.md`'s "WHAT REMAINS", your word `a`: that is
+  not what the tree holds any more. `Note.equals` (`:206`) and `NoteNode.equals` (`:164`) read every nullable column
+  through `Objects.equals` - 6 such calls per entity on the loaded bytecode, `p5_r274_javap_note_after_ask4.txt` - pinned
+  by `EntityEqualsToleratesTheNullableColumnsTest`, 8 rows.** (nothing in `src/main/java` compares two note entities
+  today, so it was a named risk, not a live defect); **both create dialogs sent the browser's clock
+  (`useNoteNewAndDeleteDialogs.ts:121`, `useNewNodeDialog.ts:82`) and the backend ignored it - and today they post
+  `createDate: null`, `:131` and `:89`, with the two pins that watched the guard bite first**; and a body naming a
+  creation date is ignored rather than refused. **The dead `createDate` column
   slot in the note table markup is still carried**, as it was: no frontend file moved in this piece.
+
+* **Java claims `active` cannot be NULL and the live database says it can. RULED 2026-11-01 on your word `a + pin` (ASK 3
+  of `docs/P5-ITEM26-STOP-20261101-1240.md`'s "WHAT REMAINS"): the claim is KEPT, and a pin makes dropping it a ruling
+  rather than a tidy-up. No source file moved.** Measured first, `SELECT` only (`C:/msys64/tmp/p5_r264_ask3_active.sql`
+  → `p5_r264_ask3_active_out.txt`): `note.active` and `notenode.active` are both `boolean`, `is_nullable` **YES**, column
+  default `true`, and **0 of the 16 note rows and 0 of the 7 folder rows** hold a NULL. The Java side claims the opposite
+  on both entities (`model/Note.java:53-54` and `model/NoteNode.java:43-44`, `@Column(nullable = false)` on
+  `private Boolean active = true;`) - the same shape the creation-date entry above caught, and it is deliberately cured
+  the OTHER way round. **WHY THE CLAIM IS KEPT AND NOT CURED LIKE `create_date` WAS:** `dto/NoteWriteRequest.java:26-30`
+  records the three binding outcomes of the body key `active` (key absent → `true`, `"active": false` → `false`,
+  **`"active": null` → `null`**) and `controller/NoteController.java:251` / `controller/NoteNodeController.java:68` copy
+  the value onto the entity unconditionally, so a request can put a Java NULL in that field today; the live column
+  enforces nothing (it is nullable, and its default fires only when the column is left out of the INSERT), so the
+  mapping claim is the ONLY guard between such a body and a stored row whose `active` is NULL. Dropping it was option
+  `b` and it buys a description while paying for it with a guard. Making the columns answer `SET NOT NULL` was option
+  `c` and it is a write to a live schema this repository owns through `setup/sql/`. **RE-POINTED FORWARD ON YOUR WORD
+  `a` OF THIS STOP:** no file of `setup/sql/` has EVER been applied or written **by this agent** - the files that were
+  applied in this repository were applied by **your own hand** in the role `setup/sql/script.bat` uses (`p5_15`, `p5_16`,
+  `p5_17`, `p5_19`, `p5_20`, and `p5_21` today), which is why option `c` stays your word to give and not this file's to
+  take. **WHAT A COMMITTED NOTE SAYS IS NOT REWRITTEN:** `docs/P5-ITEM26-STOP-20261101-1240.md`'s "WHAT REMAINS" item 9
+  still reads "nothing in `setup/sql/` was applied or written at any stop", and it was true of every stop up to and
+  including the ~12:40 one it was written at; the correction lives here, forward, as every superseded reading in this
+  repository has lived. **The Keycloak realm export file under `setup/` is still SKIPPED, named, unowned** - ruled
+  "skipped for now" on your word and never picked up since. **WHAT SHIPPED: one test row, in the file that already named the
+  problem.** `backend/src/test/java/com/notenode/backend/model/EntityEqualsToleratesTheNullableColumnsTest.java`
+  201 → **257 lines** (+59 / -3), new test `activeKeepsItsNullGuardClaimOnBothEntitiesEvenThoughTheLiveColumnIsNullable`: it reads
+  `active`'s `@Column` off BOTH entities by reflection and refuses three drifts - the annotation gone, `nullable` no
+  longer `false`, and the field no longer the BOXED `Boolean` (the boxed type is what lets `"active": null` bind at all,
+  so the pin also names the half of the claim the Java type does NOT enforce). **WATCHED RED ON EACH HALF SEPARATELY,
+  with the wording it now ships:** `C:/msys64/tmp/p5_r267_red_note_final.txt` answers `expected: <false> but was: <true>`
+  naming `Note.active`, `p5_r269_red_notenode_final.txt` the same sentence naming `NoteNode.active`; each half was
+  restored from `C:/msys64/tmp/p5_r265_Note.java.bak` / `p5_r265_NoteNode.java.bak` with `diff` **exit 0**, and
+  `p5_r268_green_note_restored.txt` shows that first half answering green again the moment the claim is put back
+  (6 rows / 0 failures). THE PIN CLAIMS NOTHING ABOUT WHICH SIDE IS RIGHT: the measurement above still says Java and the
+  database disagree. **Suite 395 / 0 / 0 / 0 skipped / BUILD SUCCESS / exit 0**
+  (`C:/msys64/tmp/p5_r270_backend_suite_with_the_pin.txt`), 394 → 395 with this row as the only addition and no existing
+  row moved; the frontend was not touched and no frontend check was owed; **the running backend was not touched either**
+  - no main source changed, so 8085 is still pid **36204** booted 11:42:26.422 and no restart was asked for or run.
+  **STILL NOT MEASURED, named as owed and not assumed:** what the running stack actually answers to a body naming
+  `"active": null` - whether Hibernate's own nullability check refuses it before the database sees the INSERT, or nothing
+  refuses it and the row lands with `active` NULL - has NEVER been read, because reading it is a WRITE probe and the write
+  is your word to give; and whether option `c` is ever wanted is a `setup/sql/` question, still open.
+
+* **A row built in Java and not yet inserted cannot be compared at all (`id` is NULL, and `id.equals(...)` throws). RULED
+  2026-11-01 on your word `(a + pin)` (ASK 4 of `docs/P5-ITEM26-STOP-20261101-1240.md`'s "WHAT REMAINS"): the bare calls
+  stay bare and the throw is pinned. No source file moved.** Measured first, `SELECT` only
+  (`C:/msys64/tmp/p5_r271_ask4_bare_columns.sql` → `p5_r271_ask4_bare_columns_out.txt`): `note.id`, `note.title`,
+  `note.content`, `notenode.id`, `notenode.name` all answer `is_nullable` **NO**, and **0** stored rows hold a NULL in any
+  of them - so no row this database holds can ever trip `Note.java:203-205` (`id.equals` / `title.equals` /
+  `content.equals`) or `NoteNode.java:161-162` (`id.equals` / `name.equals`). Only a row Java built and never inserts can.
+  **WHY IT IS NOT CURED:** moving those four calls to `Objects.equals` (option `b`) makes `null` equal to `null`, so two
+  unsaved rows built the same way - same title, same body, same parent, neither holding an `id` - would answer `true` and
+  hash alike, i.e. two rows that do not exist would become ONE row to any `Set` or `Map` key. Your ruling keeps the loud
+  refusal and writes it down. **WHAT SHIPPED: two test rows in the same file, 257 → 324 lines.**
+  `EntityEqualsToleratesTheNullableColumnsTest.aRowBuiltInJavaAndNotInsertedRefusesToBeCompared` - a `Note` and a
+  `NoteNode` with nothing set: the comparison throws, the message names `this.id`, hashing the same two rows is pinned as
+  SAFE (both `hashCode`s were already `Objects.hash`), and two unsaved notes refuse each other instead of answering
+  `true`. `theThreeNotNullColumnsStayBareCallsBecauseTheLiveSchemaAnswersIsNullableNo` refuses the five fields changing
+  type (`id` a `UUID`, `title` / `content` / `name` `String`), which is what the NOT NULL reading was taken about.
+  **WATCHED RED:** `C:/msys64/tmp/p5_r272_red_unsavedpin.txt` - `Note.id` put through `Objects.equals` for one run answers
+  `Expected java.lang.NullPointerException to be thrown, but nothing was thrown`, then `p5_r272_Note.java.bak` restored,
+  `diff` **exit 0**. **A SECOND WRONG EXPECTATION OF MINE IS WRITTEN AS MEASURED, not hidden:** the first full run after
+  the pin answered exit 1 with the same `nothing was thrown` on `note().equals(unsavedNote)` - a bare `left.equals(right)`
+  throws only when the **LEFT** side is empty, so a row that HAS an `id` compared against one that has none answers
+  `false` cleanly. That row was re-typed to pin `false` in that direction and the asymmetry named in the file's header,
+  and `C:/msys64/tmp/p5_r273_backend_suite_with_ask4_pin.txt` now holds the GREEN run of the re-typed file, not the red
+  one - named because the red copy was overwritten, and only `p5_r272_red_unsavedpin.txt` survives as the watched-red
+  evidence. **Suite 397 / 0 / 0 / 0 skipped / BUILD SUCCESS / exit 0** (that same file), 395 → **397** with these two rows
+  the only additions and no existing row moved; frontend untouched; **8085 still pid 36204, no restart asked or run** (no
+  main source changed) - proved on the compiled classes with `javap -p -c -cp target/classes`
+  (`C:/msys64/tmp/p5_r274_javap_note_after_ask4.txt`: `Note.equals` still answers 1 `java/util/UUID.equals` + 2
+  `java/lang/String.equals` bare calls plus 6 `java/util/Objects.equals`). What is STILL not fixed, by this or any ruling: a `HashSet` of unsaved rows
+  inside a running request would throw at the first `add`, and no such call site exists today (`src/main/java` compares no
+  two entities).
 
 * **The attachment list is asked several times for one action. CLOSED 2026-10-31 at the ~19:47 close, on your words `a`
   and `ok fix that`; the entry stays because it records a cost this plan named on a suspicion and cured on a
@@ -5983,3 +6095,9 @@ could only be read out of the database. CLOSED on your word of 2026-10-25 - the 
   writing a bigger number that would be false the moment it was written. The sixth commit's own diff for this file is
   named in its own message, untagged like the fifth, and if a later stop wants the thirty-first re-typing's FULL total
   including these two sentences it measures it against `0e85aec` and says so.
+* **`setup/sql/` IS APPLIED BY YOUR HAND, NOT BY THIS AGENT - and today that rule was exercised again (2026-11-01, ASK 9
+  of `docs/P5-ITEM26-STOP-20261101-1240.md`'s "WHAT REMAINS", your word `a`).** No `setup/sql` file has ever been applied
+  or run by this work: `p5_15`, `p5_16`, `p5_17`, `p5_19` and `p5_20` were each applied by your own hand as `postgres`,
+  and on 2026-11-01 **`p5_21_stampTheRowsNobodyEverStamped.SQL`** joined that list the same way - written here, run by
+  you (see section 2 item 10 for its readings). The Keycloak **realm export** under `setup/` is still SKIPPED on your
+  word, still named, still the one piece of `setup/` nobody has written.
