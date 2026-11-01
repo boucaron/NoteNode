@@ -2,6 +2,8 @@ import { ref } from 'vue';
 import type { QTableColumn } from 'quasar';
 
 import { AttachmentService } from '../../api/endpoints/attachmentService';
+import { TABLE_PAGE_SIZE } from '../../api/paging';
+import { useServerPage } from '../table/useServerPage';
 import type { NoteAttachment } from '../../models/NoteAttachment';
 
 /**
@@ -34,15 +36,41 @@ export interface AttachmentsDeps {
   /** `useMarkdownEditor`'s `insertValue(markdown, render)`: Vditor's `insertValue(value, render)`, with the flag
    *  the dialog's Insert button passes — `true` for an image link, `false` for a plain one. */
   insertValue: (markdown: string, render: boolean) => void;
+  /**
+   * P5.11 (2026-10-30, docs/P5-PLAN.md section 6 row 7, your answer 4): the note the dialog is opened FOR — the note
+   * whose text is on screen — or `null` when no note is open. A thunk and not a value, for the same reason
+   * `useBrowseComposition.ts` spells every other cross-owner dep of this half as a thunk: the note changes between two
+   * openings of one dialog, and a value captured at setup would be the note of the last page load.
+   */
+  attachmentNoteId: () => string | null;
 }
+
+/**
+ * P5.11: which attachments the table is showing. `'note'` — the attachments the note on screen links (the filtered
+ * read). `'all'` — every attachment of this application, the read this dialog has always made (your answer 4b (a): the
+ * unfiltered list as it is today, no filename search). `'none'` — no note is open, so the list is the whole one and
+ * there is nothing to switch to.
+ */
+export type AttachmentsScope = 'note' | 'all' | 'none';
 
 /** What `AttachmentController#listAttachments` answers — the same rows `docs/shapes.sh` counts in
  *  `docs/baseline/auth-shapes-20261018-p4.6-bearer.txt` (`/attachments/list`: 2 rows, 6 keys each). */
 export function useAttachments(deps: AttachmentsDeps) {
-  const { showNetworkError, insertValue } = deps;
+  const { showNetworkError, insertValue, attachmentNoteId } = deps;
 
   const attachments = ref<NoteAttachment[]>([]);
   const selectedAttachment = ref<NoteAttachment[]>([]);
+
+  /* P5.11 (2026-10-30, docs/P5-PLAN.md section 6 row 7): WHICH note the table is showing the attachments of, and which
+   * scope the user chose. Two refs and not one derived value, because the two are written at different moments:
+   * `scopeNoteId` is FIXED when the dialog opens — a note clicked into behind an open dialog must not silently
+   * re-filter the table someone is reading — while `attachmentsScope` is the user's own choice. */
+  const attachmentsScope = ref<AttachmentsScope>('none');
+  const scopeNoteId = ref<string | null>(null);
+
+  /* P5.10 (server-driven pagination): the count of the whole attachment list and the page of it on screen, held by the
+   * one helper the three paged tables of this app share (`../table/useServerPage.ts`). */
+  const tablePage = useServerPage();
 
   // Attachments table
   const attachmentsColumns = ref<QTableColumn[]>([
@@ -58,21 +86,18 @@ export function useAttachments(deps: AttachmentsDeps) {
       label: 'Filename',
       field: (row: NoteAttachment) => row.filename,
       align: 'left',
-      sortable: true,
     },
     {
       name: 'mimeType',
       label: 'Type',
       field: (row: NoteAttachment) => row.mimeType,
       align: 'left',
-      sortable: true,
     },
     {
       name: 'createDate',
       label: 'Created At',
       field: (row: NoteAttachment) => row.createdAt,
       align: 'left',
-      sortable: true,
     },
   ]);
 
@@ -80,15 +105,19 @@ export function useAttachments(deps: AttachmentsDeps) {
 
   /** `Browse.vue`'s `showAttachmentDialog`, body unchanged except the dropped `any` (see the header): load the
    *  list, clear any previous pick, then open. A failed list opens NO dialog — it raises the network-error
-   *  dialog with the fixed copy `'Failed to load attachments'` and leaves the old list in place. */
+   *  dialog with the fixed copy `'Failed to load attachments'` and leaves the old list in place.
+   *
+   *  P5.11 added the FIRST two lines below and nothing else to this order: ask which note this dialog is opened for,
+   *  decide the scope from the answer (a note open opens on THAT note's attachments, no note open opens on the whole
+   *  list as it always did), then load, clear, open in the shipped order. */
   const showAttachmentDialog = async () => {
     console.log('showAttachmentDialog');
 
-    try {
-      const data = await AttachmentService.listAttachments();
+    scopeNoteId.value = attachmentNoteId();
+    attachmentsScope.value = scopeNoteId.value ? 'note' : 'none';
 
-      attachments.value = data;
-      selectedAttachment.value = [];
+    try {
+      await loadAttachmentPage(0);
 
       attachmentDialogVisible.value = true;
     } catch (error) {
@@ -97,6 +126,81 @@ export function useAttachments(deps: AttachmentsDeps) {
       // The shipped two statements (`networkErrorDialogMessage.value = \`Failed to load attachments\`` then
       // `showNetworkErrorDialog()`) collapse to the `P4.5` idiom: one call that sets the message and opens the
       // dialog, in that order. The copy itself is verbatim (`useAttachments.test.ts` pins it).
+      showNetworkError('Failed to load attachments');
+    }
+  };
+
+  /**
+   * P5.11: the dialog's own switch between "this note's attachments" and "all attachments".
+   *
+   * It re-reads PAGE nought on purpose: a user who switches what the table is a list of must not be left on page three
+   * of the list they stopped looking at. Same shape as `showAttachmentDialog`'s failure half, deliberately — a switch
+   * that cannot be answered raises the same copy the dialog already uses and leaves the table showing what it was
+   * showing. A scope of `'none'` — no note open — answers this handler NOTHING, request included.
+   */
+  const onAttachmentScopeToggle = async () => {
+    console.log('onAttachmentScopeToggle');
+
+    if (attachmentsScope.value === 'none') {
+      return;
+    }
+
+    attachmentsScope.value = attachmentsScope.value === 'note' ? 'all' : 'note';
+
+    try {
+      await loadAttachmentPage(0);
+    } catch (error) {
+      console.error('Error loading attachments:', error);
+
+      showNetworkError('Failed to load attachments');
+    }
+  };
+
+  /** P5.10: ONE page of the list, the shipped order kept (rows replaced, selection cleared) and the count the pager is
+   *  drawn from taken from the same answer. The failure half is left to the caller that owns the dialog copy, which is
+   *  why the shipped `catch` above still reads as it always did.
+   *
+   *  P5.11: the third argument is the note the current scope names, or null for the whole list — the ONLY change to a
+   *  read this feature has ever made, and the reason the pin of the unfiltered call now carries an explicit `null`.
+   *  A `'none'` scope (no note open) reads the whole list whatever `scopeNoteId` once held.
+   */
+  const loadAttachmentPage = async (pageNumber: number) => {
+    const noteId = attachmentsScope.value === 'note' ? scopeNoteId.value : null;
+
+    const answer = await AttachmentService.listAttachments(pageNumber, TABLE_PAGE_SIZE, noteId);
+
+    attachments.value = answer.content;
+    tablePage.loaded(pageNumber, answer.totalElements);
+    selectedAttachment.value = [];
+  };
+
+  /** P5.10: the table's own pager. A page of a list the user is already looking at does not re-open the dialog, so
+   *  this path loads and leaves `attachmentDialogVisible` alone.
+   *
+   *  **2026-10-31, item 26 ask 5, your word `a` (the FIX): the pager is obeyed only when it asks for a page this table
+   *  does not already hold.** Measured live (`C:/msys64/tmp/p5_r176_census.py`, readings `p5_r176_census_readings.txt`)
+   *  and attributed by the two calls' own stacks (`C:/msys64/tmp/p5_r183_stack_probe.py`): ONE press of the editor's
+   *  `List Attachments` entry asked `GET /api/attachments/list?page=0&size=50&noteId=…` TWICE, byte-identical. The
+   *  first is `showAttachmentDialog`'s own `loadAttachmentPage(0)` above. The second is THIS handler, reached because
+   *  the answer's `totalElements` lands in `tablePage.total`, which the dialog shows as `:rows-number`, and Quasar
+   *  answers a pagination change by emitting `update:pagination` — the dialog re-emits it as `pagination`, and an ask
+   *  for the page that was just loaded used to be obeyed with a second, identical request. `tablePage.page` is the page
+   *  the last successful load named, so it answers "do we already have it?". A press of a page that is NOT on screen
+   *  (Quasar page 2 = backend page 1) is untouched, and the dialog's own switch keeps asking through
+   *  `onAttachmentScopeToggle`, which is not this handler. */
+  const onAttachmentPagination = async (payload: { page?: number }) => {
+    const requestedPage = tablePage.requestedPage(payload);
+
+    // The echo names the page the last load answered: the list on screen IS the answer to that ask.
+    if (requestedPage === tablePage.page.value) {
+      return;
+    }
+
+    try {
+      await loadAttachmentPage(requestedPage);
+    } catch (error) {
+      console.error('Error loading attachments:', error);
+
       showNetworkError('Failed to load attachments');
     }
   };
@@ -150,6 +254,12 @@ export function useAttachments(deps: AttachmentsDeps) {
 
   return {
     attachments,
+    attachmentsTotal: tablePage.total,
+    attachmentsPagination: tablePage.pagination,
+    onAttachmentPagination,
+    /* P5.11: the two names the dialog's switch is drawn from — the scope, and the one handler that changes it. */
+    attachmentsScope,
+    onAttachmentScopeToggle,
     selectedAttachment,
     attachmentsColumns,
     attachmentDialogVisible,

@@ -19,6 +19,11 @@ import guardSource from './useUnsavedChangesGuard?raw';
 // the dialog half is the new home of the composers, so both answer for the copy and for the build.
 import compositionSource from '../browse/useBrowseComposition?raw';
 import dialogViewsSource from '../browse/useBrowseDialogViews?raw';
+// 2026-10-25 (Piece B, the folder-history read side): the ONE build of this guard moved again - out of the
+// composition and into `src/features/browse/useBrowseRowWiring.ts`, the file the composition's row half was split
+// into when the folder menu entry took it over the 250-line budget (D20). The build itself is spelled unchanged; what
+// is counted is the same claim: exactly one call site, and no copy anywhere else.
+import rowWiringSource from '../browse/useBrowseRowWiring?raw';
 
 /*
  * P4.5 — why this test exists.
@@ -255,23 +260,29 @@ describe('one copy, three call sites (the D-5 root cause, pinned as source text)
       // with the guard call, which is exactly why the needle here is the sentence and not the title.
       ['features/browse/useBrowseComposition.ts', compositionSource],
       ['features/browse/useBrowseDialogViews.ts', dialogViewsSource],
+      // 2026-10-25 (Piece B): the new owner of the guard call is swept too - it names the guard's DIALOG TITLE in its
+      // header, and this sweep counts the SENTENCE, exactly as it does everywhere else (the title is not the message).
+      ['features/browse/useBrowseRowWiring.ts', rowWiringSource],
     ] as const) {
       expect(source, name).not.toContain(DIALOG_MESSAGE);
     }
   });
 
-  it('the three call sites now ask for the same guard', () => {
+  it('the three call sites now ask for the same guard, and the one build sits in the file the row half moved into', () => {
     // Browse.vue built the one guard and handed it to the row path, the note dialogs and the search feature.
-    // `P4.collapse-2h` moved that build one file down, verbatim, into the composition that now owns what used to be
-    // the view's setup: measured 1 in the composition / 0 in the view / 0 in the dialog half for BOTH spellings
-    // (logs/measure_2h_needles.py). The view-side 0 is kept as extra evidence that the move left nothing behind,
-    // and the dialog half answers 0 because it receives the guard as a typed dep and never builds one.
-    expect(compositionSource).toContain('useUnsavedChangesGuard({ $q, hasContentChanged })');
-    expect(compositionSource).toContain('const { guard } = useUnsavedChangesGuard');
-    expect(browseSource).not.toContain('useUnsavedChangesGuard({ $q, hasContentChanged })');
-    expect(browseSource).not.toContain('const { guard } = useUnsavedChangesGuard');
-    expect(dialogViewsSource).not.toContain('useUnsavedChangesGuard({ $q, hasContentChanged })');
-    expect(dialogViewsSource).not.toContain('const { guard } = useUnsavedChangesGuard');
+    // `P4.collapse-2h` moved that build one file down, verbatim, into the composition that owned what used to be the
+    // view's setup; Piece B (2026-10-25) moved it one file further, into `./useBrowseRowWiring.ts`, when that file
+    // went over the 250-line budget. Measured 1 in the wiring file / 0 in the composition / 0 in the view / 0 in the
+    // dialog half for BOTH spellings. The three RECEIVERS are unchanged - the row path, the note composers and
+    // `useSearch` all still take this very `guard` - which is the half this test exists to pin.
+    expect(rowWiringSource).toContain('useUnsavedChangesGuard({ $q, hasContentChanged })');
+    expect(rowWiringSource).toContain('const { guard } = useUnsavedChangesGuard');
+    for (const source of [browseSource, dialogViewsSource, compositionSource]) {
+      expect(source).not.toContain('useUnsavedChangesGuard({ $q, hasContentChanged })');
+      expect(source).not.toContain('const { guard } = useUnsavedChangesGuard');
+    }
+    // the composition still hands the one guard it gets back on to `useSearch` and to the dialog half
+    expect(compositionSource).toContain('guard,');
     expect(noteRowSelectionSource).toContain('guard: UnsavedChangesGuard');
     expect(noteDialogsSource).toContain('guard: UnsavedChangesGuard');
     expect(noteEditHalfSource).toContain('guard: UnsavedChangesGuard');

@@ -39,13 +39,29 @@ ZERO_UUID="00000000-0000-0000-0000-000000000000"
 
 # method|path|expect (expect = the status we consider "correct" for this probe)
 # 302 = Spring redirects to Keycloak because the probe is not authenticated.
+# THE TWO INACTIVE TWINS JOINED THIS LIST on 2026-10-27 (docs/P5-PLAN.md item 22: "the two probe lists"), for the
+# same reason `scripts/shapes.sh` added them: the app asks both on every tree load and every notes load, so an
+# inventory that omits them cannot catch one of them going missing. Both anonymous answers stay 302 or 401 - the
+# addresses exist and are behind the same filter as their active twins.
+# GET /notes/sorted LEFT THIS LIST on 2026-10-29 at P5.6 (docs/P5-PLAN.md item 24, your word "drop"): no reader in the
+# browser asks it, so an inventory that keeps it proves nothing about what the application does and its anonymous
+# answer was one line of noise. The inventory `--list` prints was re-typed on 2026-10-30 to the 26 handlers the source
+# actually maps (counted with grep over the controller package, written out in that list); the 22 it used to claim came
+# from REPO_ANALYSIS.md section 3 and counted four demo routes that P3 removed. RE-TYPED THE SAME DAY a SECOND TIME by
+# docs/P5-PLAN.md section 2 item 26 (the folder move): 26 -> 27, `PATCH /notenodes/{nodeId}/move/{newParentId}` mapped
+# by `NoteNodeMoveController.java`, and the same grep sums 27 today. What THIS probe list holds is not that
+# inventory: it is the read-only half of it, the nine GETs the application itself asks for or refuses, plus the route
+# that does not exist - and it does NOT take the new write, which is why the anonymous probe output of this piece is
+# the output of the piece before it.
 ENTRIES=(
   "GET|/check-auth|302 or 401"
   "GET|/notenodes/active|302 or 401"
-  "GET|/notes/sorted|302 or 401"
+  "GET|/notenodes/inactive|302 or 401"
+  "GET|/notes/inactive|302 or 401"
   "GET|/notes/search?query=smoke|302 or 401"
   "GET|/notes/parent/$ZERO_UUID|302 or 401"
   "GET|/notesHistory/$ZERO_UUID|302 or 401"
+  "GET|/notesVersionRestores/$ZERO_UUID|302 or 401"
   "GET|/attachments/list|302 or 401"
   "GET|/attachments/download/$ZERO_UUID|302 or 401"
   "GET|/minio/exists/smoke.txt|302 or 401 (demo endpoint, removed in P3)"
@@ -55,30 +71,41 @@ ENTRIES=(
 
 list_inventory() {
   cat <<'EOF'
-NoteNode backend endpoint inventory (22 mapped handlers, from REPO_ANALYSIS.md §3)
+NoteNode backend endpoint inventory (27 mapped handlers, counted from the source on 2026-10-30:
+`grep -cE "@(Get|Post|Put|Patch|Delete)Mapping" backend/src/main/java/com/notenode/backend/controller/*.java`,
+summed - 27 (26 before item 26 of docs/P5-PLAN.md section 2 added the folder move on 2026-10-30), and no demo endpoint
+among them: /minio/upload, /minio/download, /minio/exists and /log were removed in P3 and are NOT mapped today, which
+is what this list used to claim. The four demo lines that used to be printed below were the reason the old count of 22
+could not be reconciled with the code. Re-typed as part of the piece that added GET /notesVersionRestores/{noteId}
+(docs/P5-PLAN.md section 2 item 28, your word "4b") and again the same day for the folder move (item 26).
 
   GET    /check-auth                              auth probe + OAuth2 login bootstrap
+  GET    /auth/user                               the signed-in identity the app prints in the Session menu
   GET    /notenodes/active                        active node tree (recursive CTE)
+  GET    /notenodes/inactive                      soft-deleted folders (the trash read)
   POST   /notenodes                               create node
   PATCH  /notenodes/{id}/rename                   rename node
-  DELETE /notenodes/{id}                          delete node  (hard delete + cascade!)
-  GET    /notes/sorted                            all notes by parent (unused by the SPA)
+  DELETE /notenodes/{id}                          delete node (MARKS it inactive - not a hard delete)
+  PATCH  /notenodes/{id}/restore                  bring the folder back (un-marking)
+  PATCH  /notenodes/{id}/move/{newParentId}       move folder (refuses a loop, a marked side, a root, a stale counter)
+  GET    /notenodesHistory/{nodeId}               the folder's saved versions
   GET    /notes/parent/{parentNoteNodeId}         notes of one node
-  POST   /notes                                   create OR update note (JPA merge)
+  GET    /notes/inactive                          soft-deleted notes (the trash read)
+  POST   /notes                                   create note only (refused 409 if the body names a note that exists)
+  PATCH  /notes/{noteId}                          edit note
   PATCH  /notes/{noteId}/rename                   rename note
-  PATCH  /notes/{noteId}/move/{newParentUUID}     reparent note
-  DELETE /notes/{noteId}                          delete note (hard delete)
+  PATCH  /notes/{noteId}/move/{newParentUUID}     reparent note (204 already under it; 409 a marked side, a stale counter)
+  DELETE /notes/{noteId}                          delete note (MARKS it inactive - not a hard delete)
+  PATCH  /notes/{noteId}/restore                  bring the note back (un-marking)
+  PATCH  /notes/{noteId}/restoreVersion/{savedId} bring a saved version of the note back (row 8)
   GET    /notes/search?query=                     PostgreSQL full-text search
-  GET    /notesHistory/{noteId}                   note version list
+  GET    /notesHistory/{noteId}                   the note's saved versions (no author: trigger-written)
+  GET    /notesVersionRestores/{noteId}           the note's version-restore EVENTS (who, when, which saved state)
   POST   /attachments/upload                      upload -> SHA-256 -> MinIO + metadata
   GET    /attachments/download/{sha256}           stream attachment
-  GET    /attachments/list                        active attachments
+  GET    /attachments/list                        active attachments (optional noteId filter since row 7)
   DELETE /attachments/softdelete/{sha256}         mark deleted
-  POST   /attachments/restore/{sha256}            restore
-  POST   /minio/upload                            raw MinIO upload  (demo)
-  GET    /minio/download/{fileName}               raw MinIO download (demo)
-  GET    /minio/exists/{fileName}                 existence probe   (demo)
-  GET    /log                                     log-level demo    (demo)
+  PATCH  /attachments/restore/{sha256}            restore
 
 Write probes are intentionally NOT part of this script: they mutate data.
 A write round-trip probe (create/save/delete) is planned for P1 as scripts/smoke-write.sh.

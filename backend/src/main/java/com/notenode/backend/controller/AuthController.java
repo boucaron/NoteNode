@@ -1,15 +1,22 @@
 package com.notenode.backend.controller;
 
 import java.net.URI;
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.oauth2.client.authentication.OAuth2AuthenticationToken;
+import org.springframework.security.oauth2.core.oidc.user.OidcUser;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+
+import com.notenode.backend.dto.UserIdentityResponse;
+import com.notenode.backend.exception.UnauthorizedException;
 
 /**
  * Session / authentication info endpoint.
@@ -23,14 +30,35 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 public class AuthController {
 
+    /**
+     * P5.9 commit C2 (the user's B1 ruling, logs/p5_f637_answer_A2_B1_verbatim.txt): the two refusal bodies of this
+     * endpoint stop being hand-written Maps. They are thrown as {@link UnauthorizedException} - the class this codebase
+     * has carried with no call site since P1 - and {@code ApiProblemAdvice} answers them as the one RFC-9457
+     * ProblemDetail every refusal this app now writes shares (ruling A, logs/p5_f614_answer_item1_A_verbatim.txt: the
+     * ProblemDetail REPLACES the hand-written body on every moved path; ruling 4 "USE",
+     * logs/p5_f616_answer_items2to5_verbatim.txt item 4: the class is wired in, not deleted).
+     *
+     * WHAT MOVES AND WHAT DOES NOT: the two 401 answers move. The 200 body {@code {"ok":"User is authenticated"}} and the
+     * 302 redirect are SUCCESS shapes and are untouched - the 200 one is pinned by the P1 rule quoted below and by the
+     * capture pair, and C2 is a fold of refusals, not of successes. THE SENTENCES ARE THE ONES THIS ENDPOINT ALREADY WROTE,
+     * kept verbatim in {@code detail} because C2 changes SHAPE only; the two sentences this rung is ruled to rewrite are
+     * the two upload refusals, and they move in C3, not here.
+     *
+     * THE PAIR CONSEQUENCE, written here so the commit cannot hide it: the line this endpoint contributes to
+     * docs/baseline (GET /check-auth, 401, the "no such auth" body, 52 B, canonical hash d2e8196e8cd1a875 as recorded in
+     * docs/baseline/auth-shapes-20261024-p5.12.txt) MOVES once this code is live. That move is DATA (G27 / G55 / G56), it
+     * is proved off SAVED BODIES and their hashes and never off a probe line, and NOTHING of it is live yet: backend 3736
+     * (booted 24/10/2026 14:17:31) still serves the classes it loaded before this advice existed, and a restart is the
+     * user's word alone.
+     */
     @GetMapping("/check-auth")
     public ResponseEntity<Map<String, Object>> checkAuth(
             Authentication authentication,
             @RequestParam(value = "redirect", required = false) String redirect) {
 
         if (authentication == null || !authentication.isAuthenticated()) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                    .body(Map.of("error", "User is not authenticated"));
+            // C2: thrown, not returned. ApiProblemAdvice answers it - see the measured mapping there.
+            throw new UnauthorizedException("User is not authenticated");
         }
 
         if (authentication instanceof OAuth2AuthenticationToken oauth2Token) {
@@ -47,7 +75,134 @@ public class AuthController {
                     .body(Map.of("ok", "User is authenticated"));
         }
 
-        return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                .body(Map.of("error", "User is not authenticated - no such auth"));
+        // C2: the branch a Bearer-authenticated request actually lands on (a JwtAuthenticationToken is authenticated but
+        // is NOT an OAuth2AuthenticationToken) - the branch the capture pair records at 52 B. Thrown now, same sentence.
+        throw new UnauthorizedException("User is not authenticated - no such auth");
+    }
+
+    /**
+     * NEW 2026-10-25 - "who is signed in", asked of the credentials the caller already arrived with.
+     *
+     * WHY THIS ADDRESS EXISTS. The browser has always had a place for this answer and never a source for it:
+     * {@code src/components/AboutDialog.vue} renders {@code User: {{ user }}},
+     * {@code src/features/browse/useBrowseModel.ts} builds that string as
+     * {@code `${firstname} ${lastname} (${login})`} out of {@code src/stores/userStore.ts}, and that store's writer
+     * action {@code setUserMetadata} had no call site anywhere in {@code src} - the About line shipped as two spaces
+     * and a pair of parentheses, and {@code useBrowseModel.ts}'s own header named the gap as candidate D-16, "ruled
+     * DEFERRED to the Keycloak retrieval work". This is that retrieval. Your word of 2026-10-25, and your ruling on
+     * where it lives: a NEW address, so that every saved reading stays exactly where it is.
+     *
+     * WHY IT CANNOT BE FRONTEND-ONLY. The only credential the SPA holds is the HttpOnly session cookie (decision D3)
+     * and it cannot read it; the SPA's whole knowledge of the session is the status code of {@code /check-auth}. So
+     * the identity has to be answered by the one side that does hold it - this server, which the OIDC login already
+     * filled: {@code RoleCarryingOidcUserService} rebuilds the session user out of the ID token AND the userinfo
+     * response Keycloak handed the login, which is why this endpoint needs no call to Keycloak and no new token.
+     *
+     * WHY A NEW ADDRESS AND NOT A WIDER {@code /check-auth}. The 200 body of this class's other address is pinned by
+     * the rule quoted above ({"payload shape must stay identical to the 3.5.16 baseline"}), and the saved shape pair
+     * holds its own line for the same address - 401 at 114 bytes, because the probe authenticates with a bearer token
+     * while that 200 body belongs to a browser session. Widening the address would lift the rule and change the saved
+     * line. {@code /check-auth} is therefore untouched here, its 200 body
+     * byte for byte as it was, and this address is added beside it. Re-taken live after the rebuild and restart this
+     * piece needed: the four readings this phase pins (611 bytes / {@code 24c27c4a4a2e5aec}, 963 /
+     * {@code 3333fe863490ae5d}, 970 / {@code 9f4bc70fca0b73d0}, 2877) did not move, all eleven smoke addresses are still
+     * answered 401, and both fresh pairs differ from the pairs they replace by ONE line each - the header line naming
+     * the label and the clock of the run, which is neither the code nor the data. This address was deliberately NOT
+     * added to either probe list ({@code scripts/shapes.sh} PATHS, {@code scripts/smoke.sh} ENTRIES): adding a line
+     * changes the harness, and pairs are only comparable with the same harness. The pair the next comparison starts
+     * from is {@code docs/baseline/auth-shapes-20261025-p5.23identity.txt} with
+     * {@code docs/baseline/smoke-20261025-p5.23identity-anonymous.txt}. That {@code /check-auth} stays as it is was
+     * your choice, one word: "1".
+     *
+     * WHO MAY ASK. Nothing is added to the security rules and nothing is needed: {@code SecurityConfig} asks for an
+     * authenticated caller holding {@code ROLE_DEFAULT-ROLES-NOTENODE} on every address except {@code /login/**}, so
+     * this one inherits the gate as shipped. MEASURED live on the running stack, 2026-10-25: this address answers 200
+     * with the harness identity - 84 bytes, {@code login} = {@code service-account-notenode_backend} and the other
+     * three fields empty, because a machine account carries no profile - and an anonymous request to it is answered 401
+     * with an empty body, like every other address on this server. WHAT HAS NEVER BEEN READ OFF THE WIRE FOR THIS
+     * ADDRESS is a 403: the gate's 403 was measured live at {@code /check-auth} (the user's own sign-in, 2026-10-25),
+     * and the rule that produced it covers every address except {@code /login/**}, which is why a signed-in caller
+     * without the role is refused by {@code NotAuthorizedAccessDeniedHandler} before this method is reached - but
+     * nobody has asked THIS address while holding no role, and this writing does not claim it was seen.
+     *
+     * THE PRINCIPALS IT READS, both of them real paths into this server:
+     *  - the browser login: an {@link OAuth2AuthenticationToken} whose principal is an {@link OidcUser}, carrying the
+     *    ID token claims and, when the login fetched one, the userinfo claims (userinfo read last, so a value Keycloak
+     *    puts in userinfo wins over the same claim in the token);
+     *  - a bearer token: a {@link JwtAuthenticationToken}, whose own {@link Jwt} claims are read. This is the half the
+     *    shape harness uses, and the half measured on the machine identity - see {@link UserIdentityResponse} for the
+     *    claim names this realm really fills and for what is NOT filled.
+     * Claims are merged with the ID token first and userinfo second, into a copy: neither the session user nor the
+     * token is written to.
+     *
+     * WHAT AN ANSWER LOOKS LIKE WHEN A CLAIM IS NOT THERE: an empty string, per field, never a guess and never a
+     * refusal - see {@link UserIdentityResponse} for the mapping and for the measurement behind it. A caller who is
+     * not authenticated at all is refused in the one shared error shape this app uses for every failure, with the
+     * sentence this class already writes for that case.
+     */
+    @GetMapping("/auth/user")
+    public ResponseEntity<UserIdentityResponse> userIdentity(Authentication authentication) {
+
+        if (authentication == null || !authentication.isAuthenticated()) {
+            throw new UnauthorizedException("User is not authenticated");
+        }
+
+        return ResponseEntity.ok(identityFrom(claimsOf(authentication)));
+    }
+
+    /**
+     * The claims this caller arrived with, read off the principal the filter chain put there. Kept apart from the
+     * mapping half so both can be tested without a login and without a Keycloak.
+     */
+    static Map<String, Object> claimsOf(Authentication authentication) {
+
+        Object principal = authentication == null ? null : authentication.getPrincipal();
+
+        if (principal instanceof OidcUser oidcUser) {
+            Map<String, Object> merged = new LinkedHashMap<>();
+            if (oidcUser.getIdToken() != null) {
+                merged.putAll(oidcUser.getIdToken().getClaims());
+            }
+            if (oidcUser.getUserInfo() != null) {
+                merged.putAll(oidcUser.getUserInfo().getClaims());
+            }
+            return merged;
+        }
+
+        if (principal instanceof Jwt jwt) {
+            return jwt.getClaims();
+        }
+
+        if (authentication instanceof JwtAuthenticationToken jwtAuthentication) {
+            return jwtAuthentication.getToken().getClaims();
+        }
+
+        return Map.of();
+    }
+
+    /**
+     * The mapping: claim names this provider names, or an empty string. Documented in full on
+     * {@link UserIdentityResponse}, including what was measured on this realm and what was not.
+     */
+    static UserIdentityResponse identityFrom(Map<String, Object> claims) {
+
+        String login = firstNamed(claims.get("preferred_username"), claims.get("sub"));
+
+        return new UserIdentityResponse(
+                login,
+                textOf(claims.get("email")),
+                textOf(claims.get("given_name")),
+                textOf(claims.get("family_name")));
+    }
+
+    /** A claim value as text, or an empty string when the claim is absent or is not a string. */
+    private static String textOf(Object value) {
+        return value instanceof String text ? text : "";
+    }
+
+    /** The first of two claims that names something. */
+    private static String firstNamed(Object first, Object second) {
+        String value = textOf(first);
+        return value.isEmpty() ? textOf(second) : value;
     }
 }

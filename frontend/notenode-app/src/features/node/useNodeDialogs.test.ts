@@ -169,26 +169,34 @@ describe('the node half is the half that never touches the editor (why it is a s
     }
   });
 
-  it('the caller supplies the network-error opener to BOTH halves; the model facade owns it (2h moved the caller)', () => {
+  it('the caller supplies the network-error opener to ALL THREE dialog owners; the model facade owns it (2h moved the caller)', () => {
     /* RE-POINTED by `P4.collapse-2h`, not softened. The TWO occurrences of the direct dep spelling were the view's
        two composer calls; they are now the dialog half's, still exactly two, and the view answers 0. The composition
        is named apart from the dialog half on purpose: it hands the network-error opener to its OWN deps as the two
        thunks (the P4.1 idiom), never as the bare name, so the direct spelling answers 0 there. Counts of the bare
        member name are taken with a NEWLINE-ANCHORED four-space spelling (gotcha G54, the trap this batch tripped
        three times in `2d`-`2f`): a two-space needle is a SUBSTRING of a four-space member line, so an unanchored
-       count would read green on a file that had the name in the wrong indentation or the wrong number of places. */
+       count would read green on a file that had the name in the wrong indentation or the wrong number of places.
+       RE-POINTED 2026-10-30 by docs/P5-PLAN.md section 2 item 26: 2 -> 3, because the folder move's owner
+       (`../move/useMoveFolderDialog.ts`) is the THIRD owner this alias is handed to. The count was re-pointed, not the
+       calls reformatted to dodge it. */
     const direct = /showNetworkError: showNetworkErrorDialog/g;
 
-    expect([...dialogViewsSource.matchAll(direct)]).toHaveLength(2); // useNoteDialogs + useNodeDialogs, verbatim
+    // useNoteDialogs + useNodeDialogs + useMoveFolderDialog (item 26), verbatim
+    expect([...dialogViewsSource.matchAll(direct)]).toHaveLength(3);
     expect([...browseSource.matchAll(direct)]).toHaveLength(0);
     expect([...compositionSource.matchAll(direct)]).toHaveLength(0);
     expect(count(compositionSource, 'showNetworkError: (msg) => showNetworkErrorDialog(msg),')).toBe(1);
     expect(count(dialogViewsSource, 'showNetworkError: (msg) => showNetworkErrorDialog(msg),')).toBe(1);
 
     // The bare name as a MEMBER line: 3 in the composition (the facade destructure + the wiring call's dep + the
-    // dialog-half call's dep), 1 in the dialog half (its own deps destructure - its two composer calls spell the
-    // dep the direct way above, which is why the unanchored count there is 3 and this one is 1), 0 in the view.
-    expect(count(compositionSource, '\n    showNetworkErrorDialog,')).toBe(3);
+    // dialog-half call's dep), 1 in the dialog half (its own deps destructure - its three owner calls, item 26's among
+    // them, spell the dep the direct way above, which is why the unanchored count there is 4 today (three direct
+    // spellings + this one member line) where the anchored count is 1), 0 in the view.
+    // RE-POINTED 2026-10-29 (P5.10): the composition's three lines sit at two indents now, because Prettier re-broke
+    // the wiring call so its arguments are six deep. Both spellings are counted; the claim (3) is unchanged.
+    expect(count(compositionSource, '\n    showNetworkErrorDialog,')).toBe(2);
+    expect(count(compositionSource, '\n      showNetworkErrorDialog,')).toBe(1);
     expect(count(dialogViewsSource, '\n    showNetworkErrorDialog,')).toBe(1);
     expect(count(browseSource, 'showNetworkErrorDialog,')).toBe(0);
     // The declaration left the view for src/features/browse/useBrowseModel.ts in `2b` and has not moved since:

@@ -22,6 +22,10 @@ import renameNodeDialogSource from '../features/node/RenameNodeDialog.vue?raw';
 import nodeDialogsSource from '../features/node/useNodeRenameAndDeleteDialogs?raw';
 import desktopLayoutSource from '../components/DesktopLayout.vue?raw';
 import mobileLayoutSource from '../components/MobileLayout.vue?raw';
+// 2026-10-26: the sidebar `q-tree` left both layouts for one panel file both layouts render, so D-10's two-way
+// binding is read one hop further down - the panel binds QTree, the layouts bind the panel and still emit the
+// store-shaped pair onward. Re-pointed, not dropped: every needle still answers, in the file that now carries it.
+import treePanelSource from '../components/TreePanel.vue?raw';
 // P4.collapse-2a (docs/P4-PLAN.md §E.1 "final, parts 2+"): the tree/notes join - `onNodeSelect` first of all -
 // left the view for src/features/browse/useBrowseTreeWiring.ts, so the `revealNode` call this file pins for
 // D-10 is read from that file now. Re-pointed, not dropped: the view keeps only the two layout bindings.
@@ -49,7 +53,9 @@ import browseNodeDialogsSource from '../components/BrowseNodeDialogs.vue?raw';
  *  - `selectedNode` / `moveTargetNode` are getters over the index, so they cannot be the stale objects
  *    `nodeSelected` used to be after a `Node → Refresh`;
  *  - a delete takes the selection with it — a `moveTargetKey` left pointing at a node the tree no longer has
- *    is the same class of bug as D-1;
+ *    is the same class of bug as D-1. Since 2026-10-27 a delete has TWO answers and only one of them is a splice:
+ *    `removeNode` for an unticked tree, `markNodeInactive` (the flag a marking-delete writes, patched in place) for
+ *    the tree the show-deleted tick keeps — which keeps the selection, the children and the row itself;
  *  - `loadTree` does NOT clear the selection, because `Node → Refresh` never used to clear what the user had
  *    open. That is a pinned decision, not an accident: it is what lets a refresh followed by a delete still
  *    find the node the user had open.
@@ -60,10 +66,10 @@ import browseNodeDialogsSource from '../components/BrowseNodeDialogs.vue?raw';
  */
 
 const records = (): NoteNode[] => [
-  { id: 'root-1', name: 'NoteNode Documentation', parentId: null, createDate: null, active: true },
-  { id: 'child-1', name: 'Reports', parentId: 'root-1', createDate: null, active: true },
-  { id: 'grandchild-1', name: 'Deep reports', parentId: 'child-1', createDate: null, active: true },
-  { id: 'root-2', name: 'Recipes', parentId: null, createDate: null, active: true },
+  { id: 'root-1', name: 'NoteNode Documentation', parentId: null, createDate: null, active: true, revision: 0 },
+  { id: 'child-1', name: 'Reports', parentId: 'root-1', createDate: null, active: true, revision: 0 },
+  { id: 'grandchild-1', name: 'Deep reports', parentId: 'child-1', createDate: null, active: true, revision: 0 },
+  { id: 'root-2', name: 'Recipes', parentId: null, createDate: null, active: true, revision: 0 },
 ];
 
 let store: ReturnType<typeof useTreeStore>;
@@ -80,6 +86,11 @@ const childrenOfRoot1 = (): AppTreeNode[] => store.roots.filter((node) => node.k
  *  `2f` header writes about the markup it moved (G50). Same helper `BrowseChrome.test.ts` and
  *  `BrowseDialogs.test.ts` use. */
 const templateBlock = (source: string) => source.slice(source.indexOf('<template>'), source.indexOf('</template>'));
+
+/** `templateBlock` with its HTML comments removed. A comment can NAME an attribute - `TreePanel.vue` writes
+ *  `expand-separator` to explain why it is GONE - without drawing anything, and G50's rule is that a markup pin
+ *  reads the markup, not the prose about it. */
+const templateMarkup = (source: string) => templateBlock(source).replace(/<!--[\s\S]*?-->/g, '');
 
 /** G48: plain `split` counting, never `new RegExp` - the needles here carry `$` `(` `)`. */
 const count = (source: string, needle: string) => source.split(needle).length - 1;
@@ -119,7 +130,9 @@ describe('treeStore state', () => {
 
   it('a selection whose node is gone from the tree reads as null (a getter cannot be stale)', () => {
     store.selectNodeKey('child-1');
-    store.loadTree([{ id: 'only-root', name: 'Only root', parentId: null, createDate: null, active: true }]);
+    store.loadTree([
+      { id: 'only-root', name: 'Only root', parentId: null, createDate: null, active: true, revision: 0 },
+    ]);
 
     expect(store.selectedKey).toBe('child-1');
     expect(store.selectedNode).toBe(null);
@@ -214,7 +227,14 @@ describe('selection: ONE key each (the P4.fix-4 / D-9 shape QTree reads)', () =>
 
 describe('node CRUD, on the one model', () => {
   it('insertNode maps a created NoteNode and puts it at the front of its parent', () => {
-    const created: NoteNode = { id: 'new-1', name: 'Created', parentId: 'root-1', createDate: null, active: true };
+    const created: NoteNode = {
+      id: 'new-1',
+      name: 'Created',
+      parentId: 'root-1',
+      createDate: null,
+      active: true,
+      revision: 0,
+    };
 
     const node = store.insertNode(created, 'root-1');
 
@@ -226,7 +246,7 @@ describe('node CRUD, on the one model', () => {
 
   it('insertNode with no parent makes a new root, at the front of the root list', () => {
     const node = store.insertNode(
-      { id: 'new-root', name: 'New root', parentId: null, createDate: null, active: true },
+      { id: 'new-root', name: 'New root', parentId: null, createDate: null, active: true, revision: 0 },
       null,
     );
 
@@ -290,6 +310,59 @@ describe('node CRUD, on the one model', () => {
     expect(store.removeNode('nope')).toBe(false);
     expect(store.selectedKey).toBe('root-1');
     expect(store.roots).toHaveLength(2);
+  });
+
+  /** NEW 2026-10-27, your word: "if 'Show deleted' is selected and you delete a note or a node, it is not shown while
+   *  it should be shown". `markNodeInactive` is the marking-twin of `removeNode` — the write `confirmDeleteNode` uses
+   *  while `src/components/TreePanel.vue`'s tick is on, because a ticked tree HAS the marked folder in it. */
+  it('markNodeInactive patches the flag on the node the rendered tree holds, and patches nothing else', () => {
+    expect(store.markNodeInactive('child-1')).toBe(true);
+
+    const rendered = childrenOfRoot1()[0]!;
+
+    expect(rendered.data.active).toBe(false);
+    expect(store.index['child-1']).toBe(rendered);
+    expect(rendered.label).toBe('Reports');
+    // a flag, not a splice: the node keeps its place under its parent and its subtree stays reachable through it
+    // (compare the `removeNode` pins above, which strand `grandchild-1` keyed-but-unreachable)
+    expect(store.roots.map((candidate) => candidate.key)).toEqual(['root-1', 'root-2']);
+    expect(store.index['child-1']!.children.map((candidate) => candidate.key)).toEqual(['grandchild-1']);
+    expect(store.index['grandchild-1']!.data.active).toBe(true);
+  });
+
+  it('markNodeInactive leaves both selections and the open list alone — a marked folder is still in the tree', () => {
+    store.selectNodeKey('child-1');
+    store.selectMoveTarget('child-1');
+    store.setExpandedKeys(['root-1']);
+
+    store.markNodeInactive('child-1');
+
+    // the opposite of `removeNode`'s three clearings above, and on purpose: your ruling of 2026-10-27 says a soft
+    // deleted folder is a selection that writes nothing, and it is that selection the `Restore` entry then acts on
+    expect(store.selectedKey).toBe('child-1');
+    expect(store.selectedNode).toBe(store.index['child-1']);
+    expect(store.moveTargetKey).toBe('child-1');
+    expect(store.moveTargetNode).toBe(store.index['child-1']);
+    expect(store.expandedKeys).toEqual(['root-1']);
+  });
+
+  it('markNodeInactive answers false for a key the index does not have, and removes nothing', () => {
+    store.selectNodeKey('root-1');
+
+    expect(store.markNodeInactive('nope')).toBe(false);
+    expect(store.roots).toHaveLength(2);
+    expect(store.index['root-1']!.data.active).toBe(true);
+  });
+
+  it('and the two answers are genuinely different operations: marking keeps the index entry, splicing drops it', () => {
+    store.markNodeInactive('child-1');
+
+    expect(store.index['child-1']).toBeDefined();
+
+    store.removeNode('child-1');
+
+    expect(store.index['child-1']).toBeUndefined();
+    expect(childrenOfRoot1()).toEqual([]);
   });
 });
 
@@ -394,13 +467,28 @@ describe('the expansion binding is two-way (a one-way :expanded freezes the arro
     it(`${name} binds both halves`, () => {
       const layoutSource = source();
 
-      expect(layoutSource).toContain(':expanded="expandedKeys"');
+      // The layout's own half, unchanged by the move: the panel pair it binds, and the store-shaped pair it emits.
+      expect(layoutSource).toContain(':expanded-keys="expandedKeys"');
       expect(layoutSource).toContain('@update:expanded="onTreeExpanded"');
       expect(layoutSource).toContain("emit('update:expandedKeys', [...expanded])");
       expect(layoutSource).toContain('type: Array as PropType<string[]>');
       expect(layoutSource).toContain("'update:expandedKeys'");
       // an array prop needs a factory default, or Vue warns on every render and the tree starts undefined
       expect(layoutSource).toContain('default: () => []');
+      // ...and each layout renders the ONE panel that carries the QTree half of the pair
+      expect(count(layoutSource, '<TreePanel'), `${name} renders TreePanel once`).toBe(1);
+      expect(count(treePanelSource, ':expanded="expandedKeys"'), 'the panel prop').toBe(1);
+      expect(count(treePanelSource, '@update:expanded="onTreeExpanded"'), 'the panel binding').toBe(1);
+      expect(count(treePanelSource, "emit('update:expanded', [...expanded])"), 'the panel emit').toBe(1);
+      expect(count(treePanelSource, 'type: Array as PropType<string[]>'), 'the panel prop type').toBe(1);
+      expect(count(treePanelSource, 'default: () => []'), 'the panel factory default').toBe(1);
+      // 2026-10-26, your word: the sidebar draws NO rule between the two panels. Quasar hides those borders only by
+      // position (QExpansionItem.sass 66-73) and draws the one between the panels from the item BEFORE it, so both
+      // items had to stop asking for one - a pin on one file alone would let the line come back on the other.
+      expect(count(templateMarkup(treePanelSource), 'expand-separator'), 'the tree panel asks for no separator').toBe(
+        0,
+      );
+      expect(count(templateMarkup(layoutSource), 'expand-separator'), `${name} asks for no separator`).toBe(0);
     });
   }
 
@@ -486,6 +574,33 @@ describe('D-1: the Move-note dialog renders the sidebar tree, not a copy of it',
 
     expect(nested.label).toBe('Renamed');
     expect(store.index['child-1']!.label).toBe('Renamed');
+  });
+
+  /* 2026-10-27 (docs/P5-PLAN.md item 22, the bullet written "MEASURED AND NOT FIXED"): one array means one kind of row
+     on BOTH trees. The sidebar struck a soft deleted folder and badged it `Deleted`; this dialog printed the plain
+     label, so the very same row looked LIVE where it could be picked and MARKED where it could only be looked at.
+     Pinned as markup, in both files, because QTree has no row hook but its header slot
+     (`getNodeMedia` + `h('div', node[props.labelKey])` when no slot is given, quasar QTree.js:1350-1355), and pinned
+     as the SAME reader, so neither tree can invent its own words for the flag. */
+  it('both trees mark a soft deleted folder: the same slot, the same words, the same flag', () => {
+    for (const [name, source] of [
+      ['the sidebar', treePanelSource],
+      ['the Move dialog', moveNoteDialogSource],
+    ] as [string, string][]) {
+      expect(count(source, 'v-slot:default-header'), `${name}: one header slot, the only way to mark a row`).toBe(1);
+      expect(count(source, "trashLabels';"), `${name}: one import of the shared words`).toBe(1);
+      expect(count(source, 'folderStateLabel(node)'), `${name}: the one-line reader`).toBe(1);
+      expect(count(source, 'folderLabel(scope.node.data)'), `${name}: strike + v-if + badge body`).toBe(3);
+      expect(count(source, 'text-strike'), `${name}: struck, once`).toBe(1);
+      expect(count(source, '<q-badge'), `${name}: badged, once`).toBe(1);
+      expect(count(source, 'color="grey-7"'), `${name}: the badge colour the sidebar uses`).toBe(1);
+      expect(count(source, '\n      folderLabel,'), `${name}: handed to the template`).toBe(1);
+    }
+    /* What the fix does NOT do: the dialog neither reads the flag itself nor refuses a marked target. Marking what is
+       already offered is one half; your word of 2026-10-27 (ask 2, answer (a)) closes the other half - the marking is
+       enough, a marked folder stays offered and pickable - and these two zeroes are that ruling pinned as markup. */
+    expect(count(moveNoteDialogSource, '.active'), 'the dialog reasons about no flag of its own').toBe(0);
+    expect(count(moveNoteDialogSource, 'disable'), 'no guard was added to the pick').toBe(0);
   });
 });
 

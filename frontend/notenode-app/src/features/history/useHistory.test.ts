@@ -10,9 +10,15 @@ import {
   type HistoryPreview,
 } from './useHistoryPreview';
 import { useHistoryPanel } from './useHistoryPanel';
+import { formatDetailDate } from './formatHistoryDate';
+import { folderHistoryActiveWords, useFolderHistoryPanel } from './useFolderHistoryPanel';
+import { TABLE_PAGE_SIZE } from '../../api/paging';
+import { UNSORTED, type Page } from '../../models/Page';
 import { desktopToolbar } from '../editor/vditorConfig';
 import type { Note } from '../../models/Note';
-import type { NoteHistory } from '../../models/NodeHistory';
+import type { NoteHistory, NoteNodeHistory, NoteRestoreEvent } from '../../models/NodeHistory';
+import type { AppTreeNode } from '../../models/TreeNode';
+import type { useTreeStore } from '../../stores/treeStore';
 // Vite `?raw` imports (the `src/api/client.test.ts` pattern, no `node:fs` — this project has no @types/node):
 // `P4.7` is a MOVE, and a move is exactly the kind of change every gate stays green through — the request
 // changed module, the preview changed module, the dialog changed folder, and typecheck / lint / build /
@@ -21,6 +27,10 @@ import type { NoteHistory } from '../../models/NodeHistory';
 import useHistorySource from './useHistory?raw';
 import historyPanelSource from './useHistoryPanel?raw';
 import historyPreviewSource from './useHistoryPreview?raw';
+import historyDateSource from './formatHistoryDate?raw';
+import dateUtilsSource from '../../utils/dateUtils?raw';
+import folderPanelSource from './useFolderHistoryPanel?raw';
+import folderPaneSource from './FolderHistoryPane.vue?raw';
 import historyDialogSource from './HistoryDialog.vue?raw';
 import browseSource from '../../views/BrowseView.vue?raw'; // P4 collapse (D24): the view is BrowseView.vue now
 // Re-pointed by P4.collapse-2f (docs/P4-PLAN.md sec E.1, decision D-17): the History dialog's markup left
@@ -35,11 +45,20 @@ import otherDialogsSource from '../../components/BrowseOtherDialogs.vue?raw';
 // lifecycle hook. RE-POINTED, never dropped, never softened - the view keeps a 0 for what left it.
 import compositionSource from '../browse/useBrowseComposition?raw';
 import dialogViewsSource from '../browse/useBrowseDialogViews?raw';
+// Added 2026-10-27 (docs/P5-PLAN.md item 22, the `Restore` buttons): the last hop of the panel-button route - the row
+// half is where the two `Restore` openers are taken from `src/features/trash/useTrashPanel.ts` and handed up.
+import rowWiringSource from '../browse/useBrowseRowWiring?raw';
 // Added by `D-18` (docs/P4-LOG.md sec 4, 2026-10-22): the history date is asked as HISTORY-only, and the way to prove
 // "only" is to count the two notes tables' own wrapped date cells, their own popups and their own hover attributes
 // and show they are the SAME numbers they had before this step. They are read here for those counts and nothing else.
 import desktopLayoutSource from '../../components/DesktopLayout.vue?raw';
 import mobileLayoutSource from '../../components/MobileLayout.vue?raw';
+// 2026-10-26: the sidebar tree left both layouts for one panel file, and the folder-history entry lives IN that
+// panel - so the route from a click to this owner's `showFolderHistory` is one hop longer and is pinned hop by hop.
+import treePanelSource from '../../components/TreePanel.vue?raw';
+// Added 2026-10-27 (docs/P5-PLAN.md item 22): the notes table - its two date cells and their tooltips - lives in
+// `src/components/NotesPanel.vue` now, one component both layouts share, and the pins below read it there.
+import notesPanelSource from '../../components/NotesPanel.vue?raw';
 
 /*
  * P4.7 — why this file exists, and on which rung each claim stands (gotcha **G46**).
@@ -65,12 +84,30 @@ import mobileLayoutSource from '../../components/MobileLayout.vue?raw';
  * ------------------------------------------------------------------ */
 
 const noteServiceMock = vi.hoisted(() => ({ notesHistory: vi.fn() }));
+// 2026-10-25 (Piece B, the folder-history read side): the folder panel reaches its request through
+// `src/api/endpoints/nodeService.ts`, which imports the shared client, which imports axios - and no axios may enter a
+// test outside `src/api` (G36). So the folder request is stubbed through the SAME seam the note request is stubbed
+// through: a fake service module standing in for the real one, answering the real one's contract (an unwrapped
+// array of rows), and the folder tests below read the calls it recorded.
+const nodeServiceMock = vi.hoisted(() => ({ listNodeHistory: vi.fn() }));
+// 2026-10-30 (docs/P5-PLAN.md section 2 item 28, your word "4b"): the History panel now asks a SECOND read - the record
+// of who brought a saved version back - through `src/api/endpoints/noteRestoreHistoryService.ts`, which imports the same
+// shared client. The rule that made the two mocks above exist is unchanged and is the reason this third one exists: no
+// axios may enter a test outside `src/api` (G36). Without this mock the panel's second read reaches the REAL module, the
+// real client and axios, and the failure it then answers is an artefact of the harness rather than a behaviour - which is
+// exactly what it did before this line existed.
+const restoreHistoryMock = vi.hoisted(() => ({ getRestoresOfNote: vi.fn() }));
 
 vi.mock('../../api/endpoints/noteService', () => ({ NoteService: noteServiceMock }));
+vi.mock('../../api/endpoints/nodeService', () => ({ NodeService: nodeServiceMock }));
+vi.mock('../../api/endpoints/noteRestoreHistoryService', () => ({ NoteRestoreHistoryService: restoreHistoryMock }));
 
 /** Two fixtures the mock answers with, chosen by the test that runs (reset after each read). */
 let historyAnswer: NoteHistory[] = [];
 let historyFailure: Error | null = null;
+/** The same two halves on the folder side (reset with the note ones in `beforeEach`). */
+let folderAnswer: NoteNodeHistory[] = [];
+let folderFailure: Error | null = null;
 
 noteServiceMock.notesHistory.mockImplementation((noteId: string | null) => {
   if (historyFailure) {
@@ -80,16 +117,64 @@ noteServiceMock.notesHistory.mockImplementation((noteId: string | null) => {
     return Promise.reject(error);
   }
 
-  // `NoteService.notesHistory` is the module this stands in for, and its contract is the unwrapped array
-  // (`res.data || []`), so the fake answers the same shape, not an envelope.
+  // `NoteService.notesHistory` is the module this stands in for, and from P5.10 (2026-10-29) its contract is a PAGE -
+  // the eleven keys `src/models/Page.ts` writes out from the live reading of that day. The fake answers the same shape,
+  // one page holding everything (`last: true`, `totalPages: 1`), which is also what keeps "one request per row" meaning
+  // one request: the panel's page walk stops at the answer's own word.
   const answer = historyAnswer.map((entry) => ({ ...entry, noteId: String(noteId) }));
   historyAnswer = [];
 
-  return Promise.resolve(answer);
+  return Promise.resolve(pageOf(answer));
 });
+
+/* The SECOND read's fake, and the default it answers with: an EMPTY page. That is the honest default for this suite - the
+   fixture notes here are notes no version of was ever brought back in this harness, which is what the real address
+   answers for such a note (and for an identifier the database has never heard of). It is NOT a claim that no restore has
+   ever happened: what the line prints when events DO exist, and what a failure of this read does, are pinned in
+   `./useRestoreRecord.test.ts`, which drives that file directly. */
+restoreHistoryMock.getRestoresOfNote.mockImplementation(() => Promise.resolve(pageOf<NoteRestoreEvent>([])));
+
+nodeServiceMock.listNodeHistory.mockImplementation((nodeId: string) => {
+  if (folderFailure) {
+    const error = folderFailure;
+    folderFailure = null;
+
+    return Promise.reject(error);
+  }
+
+  // `NodeService.listNodeHistory` is the module this stands in for, and its contract is the same unwrapped array
+  // (`res.data ?? []`), so the fake answers rows and not an envelope - and it stamps the id it was asked for into
+  // every row, the way the note fake does, so "one request for the picked folder" is readable off the answer too.
+  const answer = folderAnswer.map((entry) => ({ ...entry, notenodeId: String(nodeId) }));
+  folderAnswer = [];
+
+  return Promise.resolve(pageOf(answer));
+});
+
+/** P5.10 (2026-10-29): the page shape both fakes answer with - `content` plus the ten keys beside it, read off the
+ *  running backend the same day and written out in `src/models/Page.ts`. */
+function pageOf<T>(rows: T[], pageNumber = 0, pageSize = TABLE_PAGE_SIZE): Page<T> {
+  return {
+    content: rows,
+    empty: rows.length === 0,
+    first: pageNumber === 0,
+    last: true,
+    number: pageNumber,
+    numberOfElements: rows.length,
+    pageable: { offset: pageNumber * pageSize, pageNumber, pageSize, paged: true, unpaged: false, sort: UNSORTED },
+    size: pageSize,
+    sort: UNSORTED,
+    totalElements: rows.length,
+    totalPages: 1,
+  };
+}
 
 /** The ids the feature actually asked for — "one request for the selected row" is read off the calls. */
 const requestedIds = () => noteServiceMock.notesHistory.mock.calls.map((call) => call[0]);
+/** The folder ids the folder panel asked for, read the same way (one request per folder, pinned below). */
+const requestedFolderIds = () => nodeServiceMock.listNodeHistory.mock.calls.map((call) => call[0]);
+/** The ids the SECOND read (item 28, ruling 4b) was asked for - read off the calls the same way. */
+const requestedRestoreIds = () => restoreHistoryMock.getRestoresOfNote.mock.calls.map((call) => call[0]);
 
 /* ------------------------------------------------------------------ *
  * Fixtures + harness.
@@ -117,6 +202,7 @@ const note = (id: string, overrides: Partial<Note> = {}): Note => ({
   parentNotenodeId: 'root-1',
   createDate: '2026-10-18T00:00:00.000Z',
   active: true,
+  revision: 0,
   ...overrides,
 });
 
@@ -138,6 +224,84 @@ const historyEntry = (id: string, content: string, overrides: Partial<NoteHistor
  *  capture; what this file pins is which element of the answer the preview gets. */
 const twoEntries = () => [historyEntry('h-new', 'newest body'), historyEntry('h-old', 'older body')];
 
+/* ------------------------------------------------------------------ *
+ * The folder fixtures and the fake tree store (2026-10-25, Piece B).
+ * ------------------------------------------------------------------ */
+
+/** A tree node in the one shape the app has (`src/models/TreeNode.ts`): `key` IS the backend id (defect D-7),
+ *  `label` is the name a parent-name lookup reads back, `data` is the `NoteNode` behind it, and `children` is always
+ *  an array even for a leaf. `folderNode('root-1')` stands for the top of the tree, `parentId: null`. */
+const folderNode = (key: string, label = `Folder ${key}`, parentId: string | null = null): AppTreeNode => ({
+  key,
+  label,
+  data: { id: key, name: label, parentId, createDate: null, active: true, revision: 0 },
+  parentId,
+  children: [],
+});
+
+/** A FAKE tree store - the sixth `useHistory` dep this piece added (`treeStore`), and the reason this harness has to
+ *  answer it. It is faked for the same reason the preview below is faked: `vitest.config.ts` runs `environment:
+ *  'node'`, and the real thing is a Pinia store built by `useTreeStore()`. Only the two members this feature and the
+ *  folder panel actually read are here: `selectedNode` - the tree's own selection, which the store derives from
+ *  `selectedKey` over its index and which answers `null` for "nothing picked" and for "the picked key is gone from
+ *  the tree" - and `index`, which is what a parent's name is looked up in.
+ *
+ *  The cast is the same honest answer `fakePreview()` gives for `HistoryPreview`: `ReturnType<typeof useTreeStore>` is
+ *  a Pinia instance type whose state half Vue wraps in a Proxy, which is not a shape an object literal written here
+ *  can satisfy. Nothing is asserted about the fake beyond the two members the feature reads. */
+const fakeTree = (picked: AppTreeNode | null, ...extraNodes: AppTreeNode[]): ReturnType<typeof useTreeStore> => {
+  const index: Record<string, AppTreeNode> = {};
+
+  for (const node of picked ? [picked, ...extraNodes] : extraNodes) {
+    index[node.key] = node;
+  }
+
+  return { index, selectedNode: picked } as unknown as ReturnType<typeof useTreeStore>;
+};
+
+/** One row of `/notenodesHistory/{id}`, in the eight fields `src/models/NodeHistory.ts` names for a folder. The dates
+ *  are NAIVE LOCAL values with microseconds and no offset, because that is what the history endpoints answer (the
+ *  D-18 measurement below names it) - a `Z` here would be a lie about the answer. */
+const folderRow = (id: string, name: string, overrides: Partial<NoteNodeHistory> = {}): NoteNodeHistory => ({
+  id,
+  notenodeId: 'f-1',
+  name,
+  parentId: 'root-1',
+  createDate: '2026-10-18T10:00:00.000000',
+  active: true,
+  operation: 'INSERT',
+  ...overrides,
+});
+
+/** The two rows `/notenodesHistory/{id}` answers for `f-1` in this harness, in the order the backend answers them
+ *  (newest first, the tie broken by the row id). The newest carries no `versionId` and the older one names it - the
+ *  direction the live reading of 2026-10-25 measured, and the one an earlier sentence had backwards. */
+const rowWithoutParent = (id: string, name: string, notenodeId = 'root-1'): NoteNodeHistory => {
+  const row = folderRow(id, name, { notenodeId });
+
+  // The interface spells the field `parentId?: string` - absent or a string - and under
+  // `exactOptionalPropertyTypes` an optional property may not be handed an explicit `undefined`, so both shapes the
+  // ANSWER can carry are built by assignment: what the backend writes for the root folder today is JSON `null`, and
+  // the absent key is the other half of what `?` covers. The panel's own read is a truthiness test, so it treats the
+  // two alike, and both are pinned below.
+  row.parentId = null as unknown as string;
+
+  return row;
+};
+
+const rowWithNoParentKey = (id: string, name: string, notenodeId = 'root-1'): NoteNodeHistory => {
+  const row = folderRow(id, name, { notenodeId });
+
+  delete row.parentId;
+
+  return row;
+};
+
+const twoFolderRows = () => [
+  folderRow('fh-new', 'Renamed folder', { operation: 'UPDATE', createDate: '2026-10-18T11:00:00.000000' }),
+  folderRow('fh-old', 'Created folder', { versionId: 'fh-new' }),
+];
+
 /** Every `console` line the moved handlers kept (a move keeps its logs) goes here instead of the harness console. */
 let logs: string[];
 let logSpy: ReturnType<typeof vi.spyOn>;
@@ -147,7 +311,11 @@ beforeEach(() => {
   logs = [];
   historyAnswer = twoEntries();
   historyFailure = null;
+  folderAnswer = twoFolderRows();
+  folderFailure = null;
   noteServiceMock.notesHistory.mockClear();
+  nodeServiceMock.listNodeHistory.mockClear();
+  restoreHistoryMock.getRestoresOfNote.mockClear();
   logSpy = vi.spyOn(console, 'log').mockImplementation((...args: unknown[]) => {
     logs.push(args.map((arg) => String(arg)).join(' '));
   });
@@ -169,6 +337,7 @@ describe('useHistory (the half Browse.vue kept): when the history dialog may ope
     for (const empty of [undefined, null, []]) {
       const { historyDialogVisible, showHistory } = useHistory({
         selectedNote: ref((empty ?? undefined) as unknown as Note[]),
+        treeStore: fakeTree(null),
       });
 
       showHistory();
@@ -179,7 +348,10 @@ describe('useHistory (the half Browse.vue kept): when the history dialog may ope
   });
 
   it('two rows selected opens NOTHING — one note per history dialog, exactly as shipped', () => {
-    const { historyDialogVisible, showHistory } = useHistory({ selectedNote: ref([note('n-1'), note('n-2')]) });
+    const { historyDialogVisible, showHistory } = useHistory({
+      selectedNote: ref([note('n-1'), note('n-2')]),
+      treeStore: fakeTree(null),
+    });
 
     showHistory();
 
@@ -188,16 +360,24 @@ describe('useHistory (the half Browse.vue kept): when the history dialog may ope
   });
 
   it('exactly one row opens it, in the shipped order: the visibility write first, then the log', () => {
-    const { historyDialogVisible, showHistory } = useHistory({ selectedNote: ref([note('n-1')]) });
+    const { historyDialogVisible, historyTarget, showHistory } = useHistory({
+      selectedNote: ref([note('n-1')]),
+      treeStore: fakeTree(null),
+    });
 
     showHistory();
 
     expect(historyDialogVisible.value).toBe(true);
+    // Piece B's name for WHICH dialog this opening is: the note route writes 'note' at the moment it opens.
+    expect(historyTarget.value).toBe('note');
     expect(logs).toEqual(['selectedNote = ' + JSON.stringify(note('n-1'))]);
   });
 
   it('closeDialogHistory closes it', () => {
-    const { historyDialogVisible, showHistory, closeDialogHistory } = useHistory({ selectedNote: ref([note('n-1')]) });
+    const { historyDialogVisible, showHistory, closeDialogHistory } = useHistory({
+      selectedNote: ref([note('n-1')]),
+      treeStore: fakeTree(null),
+    });
 
     showHistory();
     closeDialogHistory();
@@ -206,13 +386,16 @@ describe('useHistory (the half Browse.vue kept): when the history dialog may ope
   });
 
   it('handleHistory is the layouts’ @history emit: it logs History, then defers to the same guard', () => {
-    const closed = useHistory({ selectedNote: ref([]) });
+    const closed = useHistory({ selectedNote: ref([]), treeStore: fakeTree(null) });
     closed.handleHistory();
     expect(closed.historyDialogVisible.value).toBe(false);
     expect(logs).toEqual(['History']);
 
     logs = [];
-    const opened = useHistory({ selectedNote: ref([note('n-1')]) });
+    const opened = useHistory({
+      selectedNote: ref([note('n-1')]),
+      treeStore: fakeTree(null),
+    });
     opened.handleHistory();
     expect(opened.historyDialogVisible.value).toBe(true);
     expect(logs[0]).toBe('History');
@@ -233,8 +416,21 @@ describe('useHistory (the half Browse.vue kept): when the history dialog may ope
     expect(count(dialogViewsSource, "import { useHistory } from '../history/useHistory';")).toBe(1);
     expect(count(browseSource, "import { useHistory } from '../history/useHistory';")).toBe(0);
     expect(count(compositionSource, "import { useHistory } from '../history/useHistory';")).toBe(0);
-    expect(dialogViewsSource).toContain('= useHistory({ selectedNote });');
+    /* RE-POINTED 2026-10-25 by Piece B (the folder-history read side), not deleted and not softened. The one-line
+       call this pinned grew a SECOND DEP - `treeStore` - because `useHistory` now owns both ways into this dialog and
+       the folder route's guard reads the tree's own selection, which has exactly one owner (decision D26 rule 2); the
+       destructure gained the two names the folder route hands back (`historyTarget`, `handleNodeHistory`); and
+       prettier broke the call over four lines at its own 120-column width. The claim is the claim this made before:
+       the call exists ONCE, in the file that owns the dialogs, and nowhere in the view or the composition. */
+    expect(count(dialogViewsSource, 'useHistory({')).toBe(1);
+    expect(dialogViewsSource).toContain(
+      'const { historyDialogVisible, historyTarget, handleHistory, handleNodeHistory } = useHistory({',
+    );
+    expect(dialogViewsSource).toContain('    selectedNote,\n    treeStore,\n  });');
+    expect(dialogViewsSource).not.toContain('= useHistory({ selectedNote });');
     expect(browseSource).not.toContain('= useHistory({ selectedNote });');
+    expect(count(browseSource, 'useHistory({')).toBe(0);
+    expect(count(compositionSource, 'useHistory({')).toBe(0);
 
     /* RE-POINTED by `P4.collapse-2g`, not deleted and not softened. Two of these three names were read as ENTRIES
        of the setup return block and the third was the block's dead half. `2g` deleted that block, so each name is
@@ -244,7 +440,7 @@ describe('useHistory (the half Browse.vue kept): when the history dialog may ope
        has and as one the feature still owns: dead code moved, nothing fixed (D18). */
     expect(
       count(dialogViewsSource, 'const { historyDialogVisible, handleHistory } = useHistory({ selectedNote });'),
-    ).toBe(1);
+    ).toBe(0); // the one-line spelling this counted is the shape Piece B replaced: it is 0 now, and the 1 is above
     expect(count(browseSource, 'const { historyDialogVisible, handleHistory } = useHistory({ selectedNote });')).toBe(
       0,
     );
@@ -258,7 +454,16 @@ describe('useHistory (the half Browse.vue kept): when the history dialog may ope
        `model.historyDialogVisible` (D25 shape B + the D-17 ruling). The two `@history` bindings above stay the
        view's - `handleHistory` is wiring, and D-17 hands no opener to a renderer. */
     expect(count(browseSource, '<HistoryDialog v-model="historyDialogVisible"')).toBe(0);
-    expect(count(templateBlock(otherDialogsSource), '<HistoryDialog v-model="model.historyDialogVisible"')).toBe(1);
+    /* RE-POINTED 2026-10-25 by Piece B, not deleted and not softened: the tag grew one attribute
+       (`:historyTarget="model.historyTarget"`, the only name the folder side needs that was not already there) and
+       prettier re-wrapped the whole tag at its 120-column width, so the opening line and the `v-model` are no longer
+       on the same line. The binding is still there exactly once, on its own line, and it is still the one the
+       component reads off its single `model` prop; what changed is where prettier put the line break. */
+    expect(count(templateBlock(otherDialogsSource), '<HistoryDialog\n    v-model="model.historyDialogVisible"')).toBe(
+      1,
+    );
+    expect(count(templateBlock(otherDialogsSource), ':historyTarget="model.historyTarget"')).toBe(1);
+    expect(count(templateBlock(otherDialogsSource), 'v-model="model.historyDialogVisible"')).toBe(1);
     expect(count(browseSource, 'const closeDialogHistory = ')).toBe(0);
     expect(count(useHistorySource, 'const closeDialogHistory = ')).toBe(1);
 
@@ -271,6 +476,293 @@ describe('useHistory (the half Browse.vue kept): when the history dialog may ope
 
   it('History is still reachable after a row click or a checkbox tick — one @history binding per layout', () => {
     expect(count(browseSource, '@history="handleHistory"')).toBe(2);
+  });
+});
+
+/* ------------------------------------------------------------------ *
+ * Piece B (2026-10-25) - the folder way into the SAME dialog: its guard, and the one name that says which way
+ * opened. The ruling this piece inherited says the existing dialog is reused, it opens from the folder menu, one
+ * folder per dialog, and nothing selected means nothing opens. The first two of those are this composable's half,
+ * and they are what the tests below drive.
+ * ------------------------------------------------------------------ */
+
+describe('the folder route (Piece B): the guard the ruling asked for, and the name that says which body to mount', () => {
+  it('a tree with nothing picked opens NOTHING - no dialog, no log, no request, and the target is not written', () => {
+    // The notes table HAS a selection here on purpose: this is the case the tree's own guard is asked about, and a
+    // folder-only guard must not be propped up by an unrelated note row.
+    const { historyDialogVisible, historyTarget, showFolderHistory } = useHistory({
+      selectedNote: ref([note('n-1')]),
+      treeStore: fakeTree(null),
+    });
+
+    showFolderHistory();
+
+    expect(historyDialogVisible.value).toBe(false);
+    expect(logs).toEqual([]);
+    expect(requestedFolderIds()).toEqual([]);
+    // `historyTarget` keeps the value the ref was declared with. The guard returns before it writes anything, so no
+    // opening can be handed a leftover name from an opening that never happened.
+    expect(historyTarget.value).toBe('note');
+  });
+
+  it('a picked folder opens the dialog, names this opening as the folder one, and logs the folder it opened for', () => {
+    const picked = folderNode('f-1', 'My folder');
+    const { historyDialogVisible, historyTarget, showFolderHistory } = useHistory({
+      selectedNote: ref([]),
+      treeStore: fakeTree(picked),
+    });
+
+    showFolderHistory();
+
+    expect(historyDialogVisible.value).toBe(true);
+    expect(historyTarget.value).toBe('node');
+    expect(logs).toEqual(['selectedFolderNode = ' + JSON.stringify(picked)]);
+  });
+
+  it('the two routes share ONE visibility flag, and each writes its own name at the moment it opens (no leftover)', () => {
+    const picked = folderNode('f-1', 'My folder');
+    const { historyDialogVisible, historyTarget, showHistory, showFolderHistory, closeDialogHistory } = useHistory({
+      selectedNote: ref([note('n-1')]),
+      treeStore: fakeTree(picked),
+    });
+
+    showFolderHistory();
+    expect(historyTarget.value).toBe('node');
+
+    closeDialogHistory();
+    showHistory();
+
+    expect(historyDialogVisible.value).toBe(true);
+    // The note route re-writes its own name on every opening: a folder opening before it changes nothing about it.
+    expect(historyTarget.value).toBe('note');
+
+    closeDialogHistory();
+    showFolderHistory();
+    expect(historyTarget.value).toBe('node');
+  });
+
+  it("handleNodeHistory is the menu entry's command: it logs its own name, then defers to the same guard", () => {
+    const closed = useHistory({ selectedNote: ref([]), treeStore: fakeTree(null) });
+
+    closed.handleNodeHistory();
+
+    expect(closed.historyDialogVisible.value).toBe(false);
+    expect(closed.historyTarget.value).toBe('note');
+    expect(logs).toEqual(['Node History']);
+
+    logs = [];
+    const opened = useHistory({ selectedNote: ref([]), treeStore: fakeTree(folderNode('f-1')) });
+
+    opened.handleNodeHistory();
+
+    expect(opened.historyDialogVisible.value).toBe(true);
+    expect(opened.historyTarget.value).toBe('node');
+    expect(logs[0]).toBe('Node History');
+    expect(logs).toHaveLength(2);
+  });
+
+  it("the folder guard is the tree's own answer for 'nothing picked', spelled ONCE, on the store it is a dep of", () => {
+    // `QTree` holds exactly ONE selected key (decision D-9), so the folder route needs no `length > 1` arm and the
+    // note route keeps its four conditions unchanged. The needle is the guard's own `if`, not prose about it (G50):
+    // this file's header quotes the same rule in words, and words are not counted.
+    expect(count(useHistorySource, 'if (folder === null) {')).toBe(1);
+    expect(count(useHistorySource, 'treeStore.selectedNode')).toBe(1);
+    expect(count(useHistorySource, 'const showFolderHistory = () => {')).toBe(1);
+    expect(count(useHistorySource, 'const handleNodeHistory = () => {')).toBe(1);
+    // The name is written where the dialog is opened - twice, once per route - and it is never read here.
+    expect(count(useHistorySource, "historyTarget.value = 'note';")).toBe(1);
+    expect(count(useHistorySource, "historyTarget.value = 'node';")).toBe(1);
+    // ...and the shipped order of the note route is unchanged: its visibility write still comes before its log.
+    expect(useHistorySource).toContain("historyDialogVisible.value = true;\n    console.log('selectedNote = '");
+    // The folder route writes its name first, then opens, then logs - the order the file spells.
+    expect(useHistorySource).toContain("historyTarget.value = 'node';\n    historyDialogVisible.value = true;");
+  });
+
+  it('the wiring: the menu thunk, the panel entry and the opener name exist once each, in the files that carry them (G54 shapes)', () => {
+    /* RE-POINTED 2026-10-26, nothing softened. The folder opener used to reach this owner by one road only - the
+       `Node` group's menu entry - and no markup bound its name. Now a second road exists: the small entry under the
+       tree panel. Same owner, same guard, one more hop, so the counts move and the rule behind them does not: no
+       renderer DECIDES anything here, every surface only emits, and `showFolderHistory` is still the single place
+       that opens or opens nothing. */
+    // the composition supplies the caller thunk and destructures the name it defers to - and hands the name UP, which
+    // is the second line its four-space spelling now answers
+    expect(count(compositionSource, 'nodeHistory: () => handleNodeHistory(),')).toBe(1);
+    expect(count(compositionSource, '\n    handleNodeHistory,')).toBe(2);
+    // the dialog half returns it to the caller and takes it from its owner, one line each
+    expect(count(dialogViewsSource, '\n    handleNodeHistory,')).toBe(1);
+    expect(count(dialogViewsSource, ', handleNodeHistory } = useHistory({')).toBe(1);
+    // the view destructures it once and binds it twice, once per layout surface
+    expect(count(browseSource, '\n  handleNodeHistory,'), 'view destructure').toBe(1);
+    expect(count(browseSource, '@node-history="handleNodeHistory"'), 'view bindings').toBe(2);
+    // the panel carries the entry itself - one button, labeled as the Notes panel's own entry is, one emit, one
+    // declared event, once for both surfaces (`round` is gone with the label: it is Quasar's icon-only circle shape)
+    expect(count(treePanelSource, 'flat dense size="xs" icon="history" label="History"'), 'the panel label').toBe(1);
+    expect(count(treePanelSource, 'icon="history"'), 'the panel icon button').toBe(1);
+    expect(count(treePanelSource, '@click="handleNodeHistory"'), 'the panel click').toBe(1);
+    expect(count(treePanelSource, "emit('node-history')"), 'the panel emit').toBe(1);
+    /* RE-POINTED 2026-10-27 (docs/P5-PLAN.md item 22), nothing softened: `'node-history'],` no longer closed the
+       panel's event list - the panel's own `Restore` button had added a fourth name after it - so the declaration is
+       pinned as the whole line it is. RE-POINTED 2026-10-28 (ASK 30): that fourth name is OUT, the list is back to the
+       three it was before item 22, and the whole-line spelling is still what pins it. */
+    expect(
+      count(treePanelSource, "  emits: ['update:selected', 'update:expanded', 'node-history'],"),
+      'the panel declares the event',
+    ).toBe(1);
+    expect(
+      count(treePanelSource, "'node-history']"),
+      'the event name, now the LAST entry of the list - ask 30 took the name that used to follow it',
+    ).toBe(1);
+    expect(count(treePanelSource, 'Read the saved versions of a folder'), 'the tooltip').toBe(1);
+    // each layout forwards it and decides nothing
+    for (const [name, source] of [
+      ['DesktopLayout', desktopLayoutSource],
+      ['MobileLayout', mobileLayoutSource],
+    ] as const) {
+      expect(count(source, '@node-history="handleNodeHistory"'), `${name} binds the panel`).toBe(1);
+      expect(count(source, "emit('node-history')"), `${name} emits onward`).toBe(1);
+      expect(count(source, "\n    'node-history',"), `${name} declares the event`).toBe(1);
+    }
+    // the dialog renderer still gets no opener (D-17): the history dialog is opened by this owner, not by a renderer
+    expect(count(otherDialogsSource, 'handleNodeHistory')).toBe(0);
+  });
+
+  it('the dialog mounts the folder body and NOT the note body when the target says folder (source text, G46 rung)', () => {
+    expect(
+      count(historyDialogSource, '<FolderHistoryPane v-if="isFolderHistory" :visible="historyDialogVisible" />'),
+    ).toBe(1);
+    expect(count(historyDialogSource, '<div class="row" v-else>')).toBe(1);
+    expect(count(historyDialogSource, "import FolderHistoryPane from './FolderHistoryPane.vue';")).toBe(1);
+    expect(count(historyDialogSource, 'FolderHistoryPane,')).toBe(1); // the components registration, the one place
+    expect(count(historyDialogSource, "props.historyTarget === 'node'")).toBe(1);
+    expect(count(historyDialogSource, "type: String as PropType<'note' | 'node'>")).toBe(1);
+    expect(count(historyDialogSource, "default: 'note',")).toBe(1);
+    // the note request and the preview build are skipped on that path, in the watcher that used to run both
+    expect(count(historyDialogSource, 'if (visible && !isFolderHistory.value) {')).toBe(1);
+    expect(count(historyDialogSource, 'if (visible) {')).toBe(0);
+    // the note body is still there unchanged: one preview container, one table, one Close button
+    expect(count(historyDialogSource, 'id="vditorHistory"')).toBe(1);
+    expect(count(historyDialogSource, '<q-table')).toBe(1);
+  });
+});
+
+/* ------------------------------------------------------------------ *
+ * ASK 30 (2026-10-28) — the two panel `Restore` BUTTONS came out; the chain is pinned as GONE, hop by hop.
+ * ------------------------------------------------------------------ */
+
+describe('ask 30 (2026-10-28): the two panel Restore buttons are out - every hop pinned as gone (G54 shapes)', () => {
+  /* The two buttons were added 2026-10-27 (docs/P5-PLAN.md item 22) and taken out 2026-10-28 on your word: "I want you
+     to remove the 'Restore' buttons under the Tree Nodes panel and the Notes Panels, it does not bring anything, the
+     menu entries are enough." RULING 30a (A) kept the row each button shared with its `History` button, so each panel's
+     row under its table survives holding ONE button - and ASK 31, the same day, put each panel's show-deleted tick in
+     that row beside its `History` button, so the row now holds a tick and one button. RULING 30b (B1) let the two openers leave
+     `useBrowseComposition.ts`'s return bundle with the markup that bound them - that bundle is pinned there as "the
+     whole of what the view's template binds and nothing else", and a name nothing binds does not belong in it. NOTHING
+     ELSE of the chain left: the row half still hands both openers up, the two MENU thunks still call them, and
+     `src/features/trash/useTrashPanel.ts` still owns them - those 1-counts are the point of this test, not the 0-counts.
+     Every needle is a DECLARATION or a CALL shape with its own indent and punctuation (G50 / G54); every number is
+     re-taken off this tree. What a restore looks like now - the `Node` group's and the `Note` group's `Restore` menu
+     entries, dark over a deleted row by ask 29 - was read live by the OWNER and is not a claim of this file. */
+  it('the folder panel: no glyph, no button, no handler, no emit, no declared event, no tooltip - one button left', () => {
+    expect(count(treePanelSource, 'icon="restore"'), 'the glyph left with its button').toBe(0);
+    expect(count(treePanelSource, 'label="Restore"'), 'so did the label').toBe(0);
+    expect(count(treePanelSource, '@click="handleNodeRestore"'), 'the click').toBe(0);
+    expect(count(treePanelSource, 'const handleNodeRestore = () => {'), 'the handler declaration').toBe(0);
+    expect(count(treePanelSource, "emit('node-restore');"), 'the emit').toBe(0);
+    expect(count(treePanelSource, "'node-restore'"), 'the declared event name').toBe(0);
+    expect(count(treePanelSource, '\n      handleNodeRestore,'), 'the setup return').toBe(0);
+    expect(count(treePanelSource, 'Bring back the folder you deleted'), 'the tooltip').toBe(0);
+    // 30a (A): the row the two buttons shared survives, and so does the History button, whole
+    expect(count(treePanelSource, 'class="q-mt-xs"'), 'the row itself, still there').toBe(1);
+    expect(count(treePanelSource, '<q-btn'), 'one button tag left under the tree').toBe(1);
+    expect(
+      count(
+        treePanelSource,
+        'flat dense size="xs" icon="history" label="History" class="q-ml-xs" @click="handleNodeHistory"',
+      ),
+      'the surviving button, pinned whole - ask 31 moved the tick into this row and `q-ml-xs` came with it',
+    ).toBe(1);
+    expect(count(treePanelSource, 'class="q-mb-xs"'), 'the row the tick used to open is gone').toBe(0);
+    expect(count(treePanelSource, '<q-checkbox'), 'the tick itself, pinned once').toBe(1);
+    /* RE-POINTED 2026-10-30 (docs/P5-PLAN.md section 2 item 28, your word 1: "On the folder list I want the detailed info
+       on tooltip and properties entry in the menu"): 2 -> 3, and the third is the who-and-when line this piece added to
+       the hover text of every tree row (`folderChangedLine(scope.node.data)`). A `QTree` row has no column and no cell
+       slot of its own, so a hover text is the only place a tree row can carry a detail - the same file's header writes
+       that measurement down. Saying the tooltip count moved, and why, is the pin; dropping it would be the softening.
+       The tick's, the History button's and this one are the three. */
+    expect(
+      count(treePanelSource, '<q-tooltip'),
+      "its tooltip, the tick's, the History button's - and the who-and-when: 3",
+    ).toBe(3);
+    expect(count(treePanelSource, 'useTrashPanel('), 'the panel still calls no owner').toBe(0);
+  });
+
+  it('the note panel: the same eight absence, the same surviving button, one tooltip fewer', () => {
+    expect(count(notesPanelSource, 'icon="restore"'), 'the glyph left with its button').toBe(0);
+    expect(count(notesPanelSource, 'label="Restore"'), 'so did the label').toBe(0);
+    expect(count(notesPanelSource, '@click="handleNoteRestore"'), 'the click').toBe(0);
+    expect(count(notesPanelSource, 'const handleNoteRestore = () => {'), 'the handler declaration').toBe(0);
+    expect(count(notesPanelSource, "emit('note-restore');"), 'the emit').toBe(0);
+    expect(count(notesPanelSource, "'note-restore'"), 'the declared event name').toBe(0);
+    expect(count(notesPanelSource, '\n      handleNoteRestore,'), 'the setup return').toBe(0);
+    expect(count(notesPanelSource, 'Bring back the note you deleted'), 'the tooltip').toBe(0);
+    expect(
+      count(notesPanelSource, "  emits: ['update:selectedNote', 'row-click', 'history', 'pagination'],"),
+      'the event list: the three names item 22 left, plus the pager P5.10 added',
+    ).toBe(1);
+    expect(count(notesPanelSource, 'class="q-mt-sm"'), '30a (A): the row itself, still there').toBe(1);
+    expect(count(notesPanelSource, '<q-btn'), 'one button tag left under the table').toBe(1);
+    expect(
+      count(
+        notesPanelSource,
+        'flat icon="history" label="History" class="q-ml-xs" @click="handleHistory" dense size="sm"',
+      ),
+      "the surviving button, pinned whole, this panel's own attribute order - ask 31 moved the tick into this row",
+    ).toBe(1);
+    expect(count(notesPanelSource, 'class="q-mb-xs"'), 'the row the tick used to open is gone').toBe(0);
+    expect(count(notesPanelSource, '<q-checkbox'), 'the tick itself, pinned once').toBe(1);
+    // 4 -> 3 with the button's own tooltip. The D-18 test below pins the same number from the history side.
+    expect(count(notesPanelSource, '<q-tooltip'), "the panel's tooltips").toBe(3);
+    expect(count(notesPanelSource, 'useTrashPanel('), 'the panel still calls no owner').toBe(0);
+  });
+
+  it('the two layouts relays are gone with what they relayed: no binding, no handler, no emit, no event, no return', () => {
+    for (const [name, source] of [
+      ['DesktopLayout', desktopLayoutSource],
+      ['MobileLayout', mobileLayoutSource],
+    ] as const) {
+      expect(count(source, '@node-restore="handleNodeRestore"'), `${name} binds the tree panel`).toBe(0);
+      expect(count(source, '@note-restore="handleNoteRestore"'), `${name} binds the notes panel`).toBe(0);
+      expect(count(source, 'const handleNodeRestore = () => {'), `${name} declares the relay`).toBe(0);
+      expect(count(source, 'const handleNoteRestore = () => {'), `${name} declares the relay`).toBe(0);
+      expect(count(source, "emit('node-restore');"), `${name} emits onward`).toBe(0);
+      expect(count(source, "emit('note-restore');"), `${name} emits onward`).toBe(0);
+      expect(count(source, "\n    'node-restore',"), `${name} declares the event`).toBe(0);
+      expect(count(source, "\n    'note-restore',"), `${name} declares the event`).toBe(0);
+      expect(count(source, '\n      handleNodeRestore,'), `${name} returns the relay`).toBe(0);
+      expect(count(source, '\n      handleNoteRestore,'), `${name} returns the relay`).toBe(0);
+      // what each layout still relays, untouched by this ask: the two panel history entries and the table's three paths
+      expect(count(source, '@node-history="handleNodeHistory"'), `${name} still binds the tree panel's entry`).toBe(1);
+      expect(count(source, '@history="handleHistory"'), `${name} still binds the notes panel's entry`).toBe(1);
+      expect(count(source, '\n      handleNodeHistory,'), `${name} still returns that relay`).toBe(1);
+      expect(count(source, 'useTrashPanel('), `${name} still calls no owner`).toBe(0);
+    }
+  });
+
+  it('the view binds neither name any more, and the hop the buttons shared with the menu entries stands at 1', () => {
+    expect(count(browseSource, '@node-restore="handleNodeRestore"'), 'the view, desktop + mobile').toBe(0);
+    expect(count(browseSource, '@note-restore="handleNoteRestore"'), 'the view, desktop + mobile').toBe(0);
+    expect(count(browseSource, '\n  handleNodeRestore,'), 'the view destructure line').toBe(0);
+    expect(count(browseSource, '\n  handleNoteRestore,'), 'the view destructure line').toBe(0);
+    // the hop the buttons shared with the two menu entries: ONE owner call, ONE hand-off, in the row half
+    expect(count(rowWiringSource, 'const { handleNodeRestore, handleNoteRestore } = useTrashPanel({')).toBe(1);
+    expect(
+      count(rowWiringSource, 'return { guard, onRowClick, onTableSelection, handleNodeRestore, handleNoteRestore };'),
+      'the row half hands all five names back on one line',
+    ).toBe(1);
+    // a BUTTON was only ever a binding: take it out and the two menu thunks are still the only callers, one line each
+    expect(count(compositionSource, 'nodeRestore: () => handleNodeRestore(),'), 'the Node group entry').toBe(1);
+    expect(count(compositionSource, 'noteRestore: () => handleNoteRestore(),'), 'the Note group entry').toBe(1);
+    expect(count(compositionSource, 'const { handleNodeRestore, handleNoteRestore } = useTrashPanel({')).toBe(0);
   });
 });
 
@@ -423,6 +915,57 @@ describe('useHistoryPanel (the dialog’s own state + its request): the two time
     expect(requestedIds()).toEqual(['note-1']);
   });
 
+  it('and ONE version-restore request for the SAME note id, asked in the same breath (item 28, ruling 4b)', () => {
+    /* The second read is a different subject on a different address (`GET /notesVersionRestores/{noteId}`), and it is
+       asked by the same `loadHistory` that asks the saved versions - asked in the same breath so the line the dialog
+       prints is not stale by the time the table is. `void` because `loadHistory` has always answered nothing to its
+       caller; the read that failed raises its own sentence through this panel's own network-error pair, which is the
+       pair `./useRestoreRecord.ts` is handed rather than a copy of (D26 rule 2). The id is pinned off the recorded
+       call, the same way the first read's id is pinned in the row above, and - as there - no axios is in this file. */
+    const { loadHistory } = panelHarness([note('note-1')]);
+
+    loadHistory();
+
+    expect(requestedRestoreIds()).toEqual(['note-1']);
+    // Two reads, one per address, and not one read asked twice.
+    expect(requestedIds()).toHaveLength(1);
+    expect(requestedRestoreIds()).toHaveLength(1);
+  });
+
+  /* 2026-10-31, item 26 ask 5 (your word `ok fix that`): THE REFUSAL, measured live before it was written -
+   * `C:/msys64/tmp/p5_r194_historyOpeners.py` (readings `p5_r194_historyOpeners_readings.txt`) found ONE press of the
+   * notes panel's `History` entry asking FOUR reads: `GET /api/notesHistory/{noteId}?page=0&size=50` TWICE and
+   * `GET /api/notesVersionRestores/{noteId}?page=0&size=50` twice. The second of each pair is the pager echoing the
+   * page the open just loaded (the count the answer names reaches the table, Quasar emits `update:pagination`,
+   * `HistoryDialog.vue` binds it to `onHistoryPagination`). A press that names the page already on screen now asks
+   * nothing - and this row pins that it is a REFUSAL and not a mute. */
+  it('the pager naming the page already on screen asks NOTHING - the echo of the open is refused, and the pager still works', async () => {
+    const h = panelHarness([note('note-1')]);
+
+    h.loadHistory();
+    await vi.advanceTimersByTimeAsync(0);
+    noteServiceMock.notesHistory.mockClear();
+    restoreHistoryMock.getRestoresOfNote.mockClear();
+
+    // Quasar page 1 is backend page 0 - the page `loadHistory` has just answered.
+    h.onHistoryPagination({ page: 1 });
+
+    expect(requestedIds(), 'no second read of the saved-version page').toEqual([]);
+    expect(requestedRestoreIds(), 'and no second read of the restore record beside it').toEqual([]);
+
+    // A page that is NOT on screen is still asked, in the backend's counting…
+    h.onHistoryPagination({ page: 2 });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(requestedIds()).toEqual(['note-1']);
+    expect(noteServiceMock.notesHistory.mock.calls[0]![1], 'the page number the pager asked for').toBe(1);
+
+    // …and the page it left is askable again, because it is no longer the page on screen.
+    h.onHistoryPagination({ page: 1 });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(requestedIds()).toEqual(['note-1', 'note-1']);
+    expect(noteServiceMock.notesHistory.mock.calls[1]![1]).toBe(0);
+  });
+
   it('the entries land from the UNWRAPPED array — the service already unwrapped the envelope', async () => {
     const { historyEntries, loadHistory } = panelHarness([note('note-1')]);
 
@@ -453,6 +996,39 @@ describe('useHistoryPanel (the dialog’s own state + its request): the two time
     expect(preview.setPreviewContent).toHaveBeenCalledTimes(1);
     expect(preview.setPreviewContent).toHaveBeenCalledWith('newest body');
     expect(preview.updateDarkMode).toHaveBeenCalledTimes(1);
+  });
+
+  it('the opening TICKS the row whose text it prints: the newest answer row becomes the selection (your word, 2026-10-26)', async () => {
+    const { preview, historyEntries, selectedHistoryEntry, loadHistory } = panelHarness([note('note-1')]);
+
+    loadHistory();
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(historyEntries.value).toHaveLength(2);
+    expect(selectedHistoryEntry.value).toHaveLength(1);
+    // the ticked row IS the answer's first row as this panel holds it (the fake service builds fresh row objects, so
+    // identity is read off the panel's own array, not off the fixture that seeded the answer)
+    expect(toRaw(selectedHistoryEntry.value[0])).toBe(toRaw(historyEntries.value[0]));
+    expect(selectedHistoryEntry.value[0]!.id).toBe('h-new');
+
+    // one row, not two neighbours: the row the table ticks is the row whose content reaches the preview 300 ms later
+    await vi.advanceTimersByTimeAsync(300);
+    expect(preview.setPreviewContent).toHaveBeenCalledWith(selectedHistoryEntry.value[0]!.content);
+  });
+
+  it('a new load drops the tick the previous load left behind, so an answer with no rows ticks nothing (same word)', async () => {
+    const { historyEntries, selectedHistoryEntry, loadHistory } = panelHarness([note('note-1')]);
+
+    loadHistory();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(selectedHistoryEntry.value).toHaveLength(1);
+
+    historyAnswer = [];
+    loadHistory();
+    await vi.advanceTimersByTimeAsync(300);
+
+    expect(historyEntries.value).toEqual([]);
+    expect(selectedHistoryEntry.value).toEqual([]);
   });
 
   it('an empty history writes NOTHING to the preview (but still mounts it, as shipped)', async () => {
@@ -509,16 +1085,39 @@ describe('useHistoryPanel (the dialog’s own state + its request): the two time
     expect(toRaw(selectedHistoryEntry.value[0])).toBe(row);
   });
 
-  it('the history table’s column is the one shipped column, pinned as data', () => {
+  it('the history table has TWO columns since row 8: the shipped date column and the Restore one', () => {
     const { noteHistoryColumns } = panelHarness([note('note-1')]);
     const column = noteHistoryColumns.value[0]!;
 
-    expect(noteHistoryColumns.value).toHaveLength(1);
-    expect(column).toMatchObject({ name: 'createDate', label: 'Created At', align: 'left', sortable: true });
-    // the cell itself is rendered by the dialog's own `body-cell-createDate` slot (`formatShortDate`), and the
+    // RE-POINTED 2026-10-30 (docs/P5-PLAN.md section 6 row 8, `P5.4`, your answer 6 of that row's seven opening
+    // questions - "button is enough I think"): 1 -> 2. The shipped date column is UNTOUCHED at index 0 and every pin
+    // below still reads it there; the new one is the Restore cell, and it is the only control in this dialog that ever
+    // writes anything. Its rules are not decided here - they are in ./useVersionRestore.ts and pinned in
+    // ./useVersionRestore.test.ts.
+    expect(noteHistoryColumns.value).toHaveLength(2);
+    // RE-POINTED 2026-10-29 (P5.10): `sortable` is GONE from this column, not renamed - the history table is
+    // paginated by the server (`:rows-number` tells Quasar the rows it is handed are one page, so it sorts nothing
+    // itself) and the backend's paging rule drops a caller's sort (`backend/.../web/Paging.java`). QTable's column
+    // type leaves the key out, so the read is `undefined`.
+    expect(column).toMatchObject({ name: 'createDate', label: 'Created At', align: 'left' });
+    // RE-POINTED 2026-10-29 (P5.10), the same measurement as `src/features/browse/useBrowseModel.test.ts` makes for the
+    // notes column: `toMatchObject` cannot pin an ABSENT key (`sortable: undefined` matches a row that has no such
+    // property either way), so the absence is asserted on its own.
+    expect(column.sortable).toBeUndefined();
+    // the cell itself is rendered by the dialog's own `body-cell-createDate` slot (the dialog's DETAILED formatter -
+    // D-29 deleted the short formatter this comment used to name), and the
     // field reads `createDate` — the pair that slot depends on. QTable types `field` as `string | ((row) => any)`
     // (both spellings are legal), so the call is made through the function half.
     expect((column.field as (row: NoteHistory) => string)(historyEntry('h-1', 'x'))).toBe('2026-10-18T10:00:00.000Z');
+
+    // THE SECOND COLUMN, pinned the same way the first one is: it names nothing of its own (`field: 'id'` is the key
+    // `row-key` already uses), and it is not sortable for the same measured reason the date column is not - this table
+    // is paginated by the server and `backend/.../web/Paging.java` drops a caller's sort.
+    const restoreColumn = noteHistoryColumns.value[1]!;
+
+    expect(restoreColumn).toMatchObject({ name: 'restore', label: 'Restore', align: 'center' });
+    expect(restoreColumn.field).toBe('id');
+    expect(restoreColumn.sortable).toBeUndefined();
   });
 });
 
@@ -644,16 +1243,17 @@ describe('D-13 (the history selection): a row click and a checkbox tick converge
  * already a scroll container (quasar.css:1719-1724, plus `max-height: calc(100dvh - 48px)` at 1731-1734). Text in the
  * cell resizes nothing outside the cell. What may honestly be printed was measured first too: the history endpoint
  * answers naive local timestamps with microsecond precision (`2025-04-01T23:29:46.085548`, no offset) while
- * `/attachments/list` answers UTC ones (a trailing Z, e.g. `2026-10-18T20:58:41.562758Z`), and the shipped short
- * formatter throws the whole time
+ * `/attachments/list` answers UTC ones (a trailing Z, e.g. `2026-10-18T20:58:41.562758Z`), and the short formatter
+ * this file used to keep (deleted since by candidate D-29, phase P5, rung P5.0b) threw the whole time
  * part away through a UTC round trip -- which is also how a naive value read through it lands on the PREVIOUS day on
  * a +0200 box (`2025-04-01T00:30:00.085548` shows `2025-03-31`). Reading the local parts out is the one spelling that
  * cannot shift the clock, so a row's DAY changing is part of this step, recorded and not discovered later.
  *
  * RUNG (G46), said out loud: these are SOURCE-TEXT pins. They prove the shipped cell is one real table cell, that
  * its visible text is the detailed formatter's output, that the cell carries no popup and no hover attribute, that
- * the raw field is not printed bare anywhere, that the short formatter is still declared but no longer what the cell
- * prints, and that nothing outside this dialog gained anything. That the one line FITS the column, reads as intended
+ * the raw field is not printed bare anywhere, that the short formatter D-18 left in place was DELETED by D-29's own
+ * commit (P5.0b) and is therefore not what the cell prints at all, and that nothing outside this dialog gained
+ * anything. That the one line FITS the column, reads as intended
  * and moves nothing else on screen is the browser check -- the same kind of check that rejected the two earlier
  * shapes, and the one this shape now has to pass.
  * ------------------------------------------------------------------ */
@@ -662,51 +1262,104 @@ describe('D-18 (the history date cell): one line, date plus time to the second, 
     // QTable puts a body-cell slot's OWN nodes straight into the row (quasar QTable.js:500-513), so this is the shape
     // that makes the slot's content a real table cell -- the shape candidate D-14 measured and left unfixed
     expect(count(historyDialogSource, '<template v-slot:body-cell-createDate="props">')).toBe(1);
-    expect(count(historyDialogSource, '<q-td>')).toBe(1);
+    // RE-POINTED 2026-10-30 (docs/P5-PLAN.md section 6 row 8): 1 -> 2, and the second one is the new Restore cell's
+    // wrapper - the same shape this pin exists to hold (a body-cell slot's nodes land straight in the row, so each cell
+    // needs a real `q-td`), not a change to what the DATE cell prints. The two cells are counted apart below.
+    expect(count(historyDialogSource, '<q-td>')).toBe(2);
+    expect(count(historyDialogSource, '<template v-slot:body-cell-restore="props">')).toBe(1);
     // what the cell prints is the formatter's output, and it is the ONLY thing the cell prints
     expect(count(historyDialogSource, '{{ formatDetailDate(props.row.createDate) }}')).toBe(1);
-    expect(count(historyDialogSource, '<span')).toBe(0);
+    /* RE-POINTED 2026-10-30 (docs/P5-PLAN.md section 2 item 28, ruling 4b): 0 -> 1, and the ONE `<span` is NOT a date
+       cell. It is the count beside the restore-record line - `<span v-if="restoreTotal > 1">`, shown only when more than
+       one event exists - which sits ABOVE the table, outside every body-cell slot. What this pin exists to hold is
+       unchanged and is pinned by the two needles around it: the date cell's visible text is the formatter's output and
+       the ONLY thing that cell prints, with no wrapper span of its own inside the slot. The new span is pinned by its own
+       spelling below so a later change to the count cannot hide behind this count. */
+    expect(count(historyDialogSource, '<span')).toBe(1);
+    expect(count(historyDialogSource, '<span v-if="restoreTotal > 1">')).toBe(1);
     // the two shapes this step built and its own browser pass rejected are absent as counts, not as explanations
     expect(count(historyDialogSource, '<q-tooltip')).toBe(0);
     expect(count(historyDialogSource, 'anchor=')).toBe(0);
     expect(count(historyDialogSource, ':title=')).toBe(0);
     // the raw field is never printed bare (microseconds in a table cell is not the ask), and the short form is no
-    // longer what this cell shows
+    // longer what this cell shows - and since D-29 (2026-10-23, P5.0b) the short formatter does not exist in this file
+    // at all
     expect(count(historyDialogSource, '{{ props.row.createDate }}')).toBe(0);
     expect(count(historyDialogSource, '{{ formatShortDate(props.row.createDate) }}')).toBe(0);
-    // both formatters are still declared in the dialog: the shipped one is NOT deleted by a display change (D18), it
-    // is simply no longer the cell's text, and it stays the ONE file-local formatter that does the UTC round trip
-    expect(count(historyDialogSource, 'const formatShortDate =')).toBe(1);
-    expect(count(historyDialogSource, 'const formatDetailDate =')).toBe(1);
-    expect(count(historyDialogSource, 'formatDetailDate')).toBe(3); // declaration + return + the cell
-    expect(count(historyDialogSource, 'toISOString')).toBe(1);
+    /* D-29 (P5.0b, 2026-10-23): these two pins used to document the OPPOSITE - that the shipped short formatter was
+       still declared and was still the file's only UTC-round-trip reader, deliberately left in place by the D-18 display
+       change (D18: a display change does not delete a shipped function). Its OWN cleanup commit deleted it, so the two
+       pins are RE-POINTED here rather than deleted, and the re-pointing is part of the same rung that deletes the
+       function. The needle below is built from pieces because a test that spells the very reader it counts is gotcha
+       G50 (the G36 family). */
+    const utcReader = ['to', 'ISO', 'String'].join('');
+    expect(count(historyDialogSource, 'const formatShortDate =')).toBe(0);
+    /* RE-POINTED 2026-10-25 by Piece B, not deleted and not softened: the detailed formatter this pinned as DECLARED
+       in the dialog is no longer declared there - it moved, body and comments unchanged, to ./formatHistoryDate.ts so
+       the folder table's cell and the folder row's plain-text pane read the SAME file (a second copy inside this
+       dialog would have turned the already-named "two date formatters disagree" finding of docs/P5-PLAN.md section 5
+       into three). The 0 below is the move; the name still reaches the cell exactly once, through an import, and the
+       body now lives in the file the last four counts below read. */
+    expect(count(historyDialogSource, 'const formatDetailDate =')).toBe(0);
+    expect(count(historyDialogSource, "import { formatDetailDate } from './formatHistoryDate';")).toBe(1);
+    expect(count(historyDialogSource, 'formatDetailDate')).toBe(3); // import + return + the cell
+    expect(count(historyDialogSource, utcReader)).toBe(0);
     // the time half is a reading of the local clock, not a slice of the string: date AND time-to-the-second, spelled
-    expect(count(historyDialogSource, 'getHours')).toBe(1);
-    expect(count(historyDialogSource, 'getMinutes')).toBe(1);
-    expect(count(historyDialogSource, 'getSeconds')).toBe(1);
+    // once - and once now means in the file the cell imports, not in the dialog that used to own it
+    expect(count(historyDialogSource, 'getHours')).toBe(0);
+    expect(count(historyDialogSource, 'getMinutes')).toBe(0);
+    expect(count(historyDialogSource, 'getSeconds')).toBe(0);
+    expect(count(historyDateSource, 'getHours')).toBe(1);
+    expect(count(historyDateSource, 'getMinutes')).toBe(1);
+    expect(count(historyDateSource, 'getSeconds')).toBe(1);
     // and the shipped `deep: true` selection watcher is still the only one of its kind in this file
     expect(count(historyDialogSource, '{ deep: true }')).toBe(1);
   });
 
-  it('history-only: the panel, the dialog host and the two notes tables gained nothing from this', () => {
+  it('history-only: the panel, the dialog host and the notes table gained nothing from this', () => {
     // the panel owns no markup at all, so it could not have gained a cell, a popup or a hover attribute
     expect(count(historyPanelSource, '<q-')).toBe(0);
     // BrowseOtherDialogs.vue is the ONE component that renders this dialog -- it renders the tag, not the cell
     expect(count(otherDialogsSource, '<q-tooltip')).toBe(0);
     expect(count(otherDialogsSource, '<q-td>')).toBe(0);
     expect(count(otherDialogsSource, ':title=')).toBe(0);
-    // the two notes tables keep the two wrapped date cells, the three / two popups and the ONE hover attribute each
-    // they already had (D25: nothing is pushed into the layouts, and this was asked as history-only), and the new
-    // formatter is the dialog's own - it is not exported and it reached neither table
-    expect(count(desktopLayoutSource, '<q-td>')).toBe(2);
-    expect(count(mobileLayoutSource, '<q-td>')).toBe(2);
-    expect(count(desktopLayoutSource, '<q-tooltip')).toBe(3);
-    expect(count(mobileLayoutSource, '<q-tooltip')).toBe(2);
-    expect(count(desktopLayoutSource, ':title="props.row.createDate"')).toBe(1);
-    expect(count(mobileLayoutSource, ':title="props.row.createDate"')).toBe(1);
+    /* RE-POINTED 2026-10-27 (docs/P5-PLAN.md item 22), same claim, new shape: the two notes tables became ONE table,
+       `src/components/NotesPanel.vue`, so the two wrapped date cells, the three popups and the ONE hover attribute
+       that belong to the notes table are pinned there - 2 / 3 / 1, measured - and neither layout gained a cell, a
+       popup or a hover attribute from this (D25: nothing is pushed into the layouts, and this was asked as
+       history-only). The desktop layout's ONE remaining `<q-tooltip` is its own Save button's, and the mobile layout
+       has none; `formatShortDate` travelled with the table (4 reads in the panel, 0 in either layout), and the new
+       formatter is the dialog's own - it reached no table, in either shape of this file.
+       RE-POINTED A SECOND TIME THE SAME DAY (item 22's `Restore` button): the panel's popups went 3 -> 4 because the
+       panel gained a BUTTON, and `MenuList.vue`'s rule that every entry carries a tooltip was carried to the panels -
+       the fourth is the new button's own, `Bring back the note you deleted`, pinned by its text below. The date cells
+       and their tooltips are untouched at 2 / 3 and the hover attribute is still the one it was; saying the tooltip
+       count moved, and why, is the pin - dropping it would be the softening.
+       RE-POINTED 2026-10-28 (ASK 30, the two panel `Restore` BUTTONS out): it came back 4 -> 3 for the same reason it
+       went up - the button's own tooltip is gone, and the tick's, the History button's and the date cell's are the
+       three left. The date cells, their tooltips and the hover attribute never moved through any of it. Saying the
+       number came back, and why, is the pin. */
+    expect(count(notesPanelSource, '<q-td>')).toBe(2);
+    expect(count(notesPanelSource, '<q-tooltip')).toBe(3);
+    expect(count(notesPanelSource, ':title="props.row.createDate"')).toBe(1);
+    expect(count(notesPanelSource, 'formatShortDate')).toBe(4);
+    expect(count(desktopLayoutSource, '<q-td>')).toBe(0);
+    expect(count(mobileLayoutSource, '<q-td>')).toBe(0);
+    expect(count(desktopLayoutSource, '<q-tooltip')).toBe(1); // its own Save button's, not the table's
+    expect(count(mobileLayoutSource, '<q-tooltip')).toBe(0);
+    expect(count(desktopLayoutSource, ':title="props.row.createDate"')).toBe(0);
+    expect(count(mobileLayoutSource, ':title="props.row.createDate"')).toBe(0);
+    expect(count(desktopLayoutSource, 'formatShortDate')).toBe(0);
+    expect(count(mobileLayoutSource, 'formatShortDate')).toBe(0);
     expect(count(desktopLayoutSource, 'formatDetailDate')).toBe(0);
     expect(count(mobileLayoutSource, 'formatDetailDate')).toBe(0);
+    expect(count(notesPanelSource, 'formatDetailDate')).toBe(0);
     expect(count(historyPanelSource, 'formatDetailDate')).toBe(0);
+    /* RE-POINTED 2026-10-25 (Piece B), same claim, new shape: the formatter is EXPORTED from ./formatHistoryDate.ts
+       now (it has to be, two files read it), and the history panel - which owns no markup and prints no date - still
+       reads nothing of it, and neither notes table reads it either. What the move added to this feature is one file
+       and the folder body's two reads of it, counted in the last describe of this file. */
+    expect(count(historyDateSource, 'export const formatDetailDate =')).toBe(1);
   });
 });
 
@@ -755,21 +1408,39 @@ describe('the move, as source text (G48: counted with split, never new RegExp)',
     // `const row` and returns early when there is none, because under noUncheckedIndexedAccess `selectedNote.value[0]`
     // is `Note | undefined`. The claim this assertion carries - the request is a `NoteService.notesHistory(...)` call
     // whose next line is `.then(` at the same indentation - is unchanged; only the argument's spelling moved.
-    expect(historyPanelSource).toContain('NoteService.notesHistory(row.id)\n      .then(');
+    expect(historyPanelSource).toContain('NoteService.notesHistory(row.id, pageNumber, TABLE_PAGE_SIZE)\n      .then(');
     expect(historyPanelSource).toContain("import { NoteService } from '../../api/endpoints/noteService';");
 
-    for (const source of [useHistorySource, historyPanelSource, historyPreviewSource, historyDialogSource]) {
+    for (const source of [
+      useHistorySource,
+      historyPanelSource,
+      historyPreviewSource,
+      historyDialogSource,
+      // Piece B (2026-10-25): the two files the folder half added reach their request the same way every other
+      // feature does - through the endpoint module - so the same two negatives apply to them.
+      folderPanelSource,
+      folderPaneSource,
+    ]) {
       expect(source).not.toContain(AXIOS_IMPORT_TEXT);
       expect(source).not.toContain(CLIENT_IMPORT_TEXT);
     }
 
-    // the shipped dialog-text literal kept its prefix (text, not a request: G27/G44), and it is the ONLY /api
-    // string left anywhere in the history feature
+    // the shipped dialog-text literal kept its prefix (text, not a request: G27/G44). RE-POINTED 2026-10-25 by
+    // Piece B, which added a SECOND of the same kind: the two history panels each own one network-error pair, so
+    // the two `/api` strings left in this feature are the two dialog texts - one note, one folder - and the
+    // client.test.ts sweep counts them by name (`src/api/client.test.ts`, the dialog-text literal list).
     expect(historyPanelSource).toContain("const url = '/api/notesHistory/' + row.id;");
     expect(historyPanelSource).toContain("'URL was = ' + url + ' error = ' + error");
+    expect(folderPanelSource).toContain("const url = '/api/notenodesHistory/' + node.key;");
+    expect(folderPanelSource).toContain("'URL was = ' + url + ' error = ' + error");
     expect(count(useHistorySource, '/api/')).toBe(0);
     expect(count(historyPreviewSource, '/api/')).toBe(0);
     expect(count(historyDialogSource, '/api/')).toBe(0);
+    expect(count(folderPaneSource, '/api/')).toBe(0);
+    expect(count(historyDateSource, '/api/')).toBe(0);
+    // (The two panels are NOT counted here for `/api`: each header quotes the request it replaced or the address it
+    // uses, so a bare `/api` needle reads that prose too - G50. The honest pins are the two `const url = ...;` lines
+    // above, one per panel, and `src/api/client.test.ts`, which counts both by file name.)
   });
 
   it('the preview consumes editorTheme from features/editor/vditorConfig instead of re-declaring a theme', () => {
@@ -807,7 +1478,17 @@ describe('the move, as source text (G48: counted with split, never new RegExp)',
   });
 
   it('no explicit `any` in the new history files, and none in the dialog either (lint now answers 0/0, rule at error)', () => {
-    for (const source of [useHistorySource, historyPanelSource, historyPreviewSource, historyDialogSource]) {
+    // Piece B's two new files and its moved formatter are "new history files" too, as much as the four this test
+    // has always named.
+    for (const source of [
+      useHistorySource,
+      historyPanelSource,
+      historyPreviewSource,
+      historyDialogSource,
+      folderPanelSource,
+      folderPaneSource,
+      historyDateSource,
+    ]) {
       expect(source).not.toContain(EXPLICIT_ANY_TEXT);
     }
   });
@@ -816,5 +1497,401 @@ describe('the move, as source text (G48: counted with split, never new RegExp)',
     expect(count(historyPanelSource, '}, 100);')).toBe(1);
     expect(count(historyPanelSource, '}, 300);')).toBe(1);
     expect(count(historyPanelSource, 'setTimeout(')).toBe(2);
+    // RE-POINTED 2026-10-25 as a SECOND claim, not a change of these three: the folder panel owns no timer at all,
+    // because the folder body loads its rows when it is mounted and has no preview to build 100 ms later.
+    expect(count(folderPanelSource, 'setTimeout(')).toBe(0);
+  });
+
+  it('both panels write the newest answer row as the selection where the answer lands (2026-10-26, source text)', () => {
+    // one clear and one tick per panel, each written where the answer is handled - the note twin in its `then`, the
+    // folder twin in its own
+    expect(count(historyPanelSource, 'selectedHistoryEntry.value = [lastEntry];')).toBe(1);
+    expect(count(historyPanelSource, 'selectedHistoryEntry.value = [];')).toBe(1);
+    expect(count(folderPanelSource, 'selectedFolderHistoryEntry.value = [newest];')).toBe(1);
+    expect(count(folderPanelSource, 'selectedFolderHistoryEntry.value = [];')).toBe(1);
+  });
+});
+
+/* ------------------------------------------------------------------ *
+ * Piece B (2026-10-25) - the FOLDER panel: its rows, its five columns, its own guard, its own failure copy, and
+ * the plain-text pane the ruling answered for a folder (option (1): the table gains the folder's own columns and
+ * the right pane prints the picked row's stored values as text - no preview editor is built or mounted here).
+ *
+ * RUNG (G46), said out loud: the request is the stubbed `NodeService.listNodeHistory` above, so what is proved here
+ * is which id the panel asks for, what it writes when an answer arrives, what it writes when one fails, and what the
+ * plain-text pane shows for a picked row. That the table renders five columns on screen and that a click ticks a row
+ * are the browser's half, as they are for the note table.
+ * ------------------------------------------------------------------ */
+
+describe("useFolderHistoryPanel (the dialog's folder half): its rows, its guard and its plain-text pane", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  /* The panel reaches no store (its deps are a folder ref and one name lookup), so this harness hands it the two
+     things it asks for. The name lookup is the tree's index read through its owner, spelled the way
+     `FolderHistoryPane.vue` spells it: an identifier in, the name that tree holds out, and the identifier back when
+     the tree does not hold it. */
+  const folderPanelHarness = (picked: AppTreeNode | null) => {
+    const index: Record<string, AppTreeNode> = { 'root-1': folderNode('root-1', 'The root folder') };
+
+    if (picked !== null) {
+      index[picked.key] = picked;
+    }
+
+    return useFolderHistoryPanel({
+      folder: ref(picked),
+      folderLabelFor: (nodeId) => (nodeId ? (index[nodeId]?.label ?? nodeId) : ''),
+    });
+  };
+
+  const pickedFolder = () => folderNode('f-1', 'My folder', 'root-1');
+
+  it('asks for ONE request, for the picked folder alone, through NodeService (no axios in this feature)', () => {
+    const { loadFolderHistory } = folderPanelHarness(pickedFolder());
+
+    loadFolderHistory();
+
+    expect(requestedFolderIds()).toEqual(['f-1']);
+  });
+
+  /* 2026-10-31, item 26 ask 5 (your word `ok fix that`): the same refusal on this table. Measured live in the same
+   * probe run - ONE press of the tree panel's `History` entry on the folder `test` asked
+   * `GET /api/notenodesHistory/467e81f7-…?page=0&size=50` TWICE, byte-identical. The folder panel clears its page state
+   * inside `loadFolderHistory`, which is why the refusal reads `tablePage.page` in the PAGER handler and is not pushed
+   * into the load: every other route into `loadFolderHistory` still re-asks. */
+  it('the folder pager naming the page already on screen asks NOTHING too - and a page that is not on screen is still asked', async () => {
+    const h = folderPanelHarness(pickedFolder());
+
+    h.loadFolderHistory();
+    await vi.advanceTimersByTimeAsync(0);
+    nodeServiceMock.listNodeHistory.mockClear();
+
+    // Quasar page 1 is backend page 0 - the page the opening just loaded and ticked.
+    h.onFolderHistoryPagination({ page: 1 });
+
+    expect(requestedFolderIds(), 'no second, byte-identical read of the same page').toEqual([]);
+    expect(
+      h.folderHistoryEntries.value.map((row) => row.id),
+      'the rows the opening put on screen stand',
+    ).toEqual(['fh-new', 'fh-old']);
+
+    h.onFolderHistoryPagination({ page: 2 });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(requestedFolderIds()).toEqual(['f-1']);
+    expect(nodeServiceMock.listNodeHistory.mock.calls[0]![1], 'the page number the pager asked for').toBe(1);
+
+    h.onFolderHistoryPagination({ page: 1 });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(requestedFolderIds()).toEqual(['f-1', 'f-1']);
+    expect(nodeServiceMock.listNodeHistory.mock.calls[1]![1]).toBe(0);
+  });
+
+  it("with no folder picked it asks for NOTHING and raises nothing - the panel's own copy of the guard", () => {
+    const { folderHistoryEntries, networkErrorDialogVisible, networkErrorDialogMessage, loadFolderHistory } =
+      folderPanelHarness(null);
+
+    loadFolderHistory();
+
+    expect(requestedFolderIds()).toEqual([]);
+    expect(folderHistoryEntries.value).toEqual([]);
+    expect(networkErrorDialogVisible.value).toBe(false);
+    expect(networkErrorDialogMessage.value).toBe('');
+  });
+
+  it("the rows land from the UNWRAPPED array, in the order the answer gives them (newest first, the backend's order)", async () => {
+    const { folderHistoryEntries, loadFolderHistory } = folderPanelHarness(pickedFolder());
+
+    loadFolderHistory();
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(folderHistoryEntries.value.map((row) => row.id)).toEqual(['fh-new', 'fh-old']);
+    expect(folderHistoryEntries.value[0]!.notenodeId).toBe('f-1');
+  });
+
+  it('the opening TICKS the newest row - the very row the plain-text pane prints (your word, 2026-10-26)', async () => {
+    const { folderHistoryEntries, selectedFolderHistoryEntry, selectedFolderHistoryText, loadFolderHistory } =
+      folderPanelHarness(pickedFolder());
+
+    loadFolderHistory();
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(folderHistoryEntries.value).toHaveLength(2);
+    expect(selectedFolderHistoryEntry.value).toHaveLength(1);
+    // one row, three reads: the array's first element, the table's tick and the pane's `Row:` line are the same row
+    expect(toRaw(selectedFolderHistoryEntry.value[0])).toBe(toRaw(folderHistoryEntries.value[0]));
+    expect(selectedFolderHistoryText.value).toContain('Row:       fh-new');
+  });
+
+  it('a new load drops the tick the previous load left behind; no saved state ticks nothing (same word)', async () => {
+    const { selectedFolderHistoryText, selectedFolderHistoryEntry, loadFolderHistory } =
+      folderPanelHarness(pickedFolder());
+
+    loadFolderHistory();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(selectedFolderHistoryEntry.value).toHaveLength(1);
+
+    folderAnswer = [];
+    loadFolderHistory();
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(selectedFolderHistoryEntry.value).toEqual([]);
+    expect(selectedFolderHistoryText.value).toBe('This folder has no saved state to read.');
+  });
+
+  it("the folder table's columns are the FIVE the ruling named, in order, pinned as data", () => {
+    const { folderHistoryColumns } = folderPanelHarness(pickedFolder());
+    const columns = folderHistoryColumns.value;
+
+    expect(columns).toHaveLength(5);
+    expect(columns.map((column) => [column.name, column.label])).toEqual([
+      ['name', 'Name'],
+      ['operation', 'Operation'],
+      ['active', 'Active'],
+      ['parent', 'Parent'],
+      ['createDate', 'Created At'],
+    ]);
+    // every column reads its own field on the row (the note table's shape), and the date column keeps the note
+    // table's spelling: a `field` that reads the raw value and a cell that prints the dialog's own formatter
+    expect(columns.map((column) => (column.field as (row: NoteNodeHistory) => unknown)(folderRow('r', 'x')))).toEqual([
+      'x',
+      'INSERT',
+      true,
+      'The root folder',
+      '2026-10-18T10:00:00.000000',
+    ]);
+  });
+
+  it('the parent column names what the tree holds, and says what the data really is when it holds nothing', () => {
+    const { folderHistoryColumns } = folderPanelHarness(pickedFolder());
+    const parent = folderHistoryColumns.value.find((column) => column.name === 'parent')!;
+    const read = parent.field as (row: NoteNodeHistory) => string;
+
+    // the root folder's rows carry no parent at all - the answer says null - and an empty cell would read as a
+    // missing value rather than as the top of the tree
+    expect(read(rowWithoutParent('r', 'x'))).toBe('top of the tree');
+    expect(read(rowWithNoParentKey('r', 'x'))).toBe('top of the tree');
+    // a history row can name a folder the live tree no longer has (13 rows name the root, and 5 notes and 3 folders
+    // exist only in history: docs/P5-PLAN.md section 5 item 18), and then the identifier IS the honest answer
+    expect(read(folderRow('r', 'x', { parentId: 'gone-folder' }))).toBe('gone-folder');
+    expect(read(folderRow('r', 'x', { parentId: 'root-1' }))).toBe('The root folder');
+  });
+
+  it("a failed request empties the rows and raises this panel's own dialog with the shipped URL copy", async () => {
+    folderFailure = new Error('boom');
+    const { folderHistoryEntries, networkErrorDialogVisible, networkErrorDialogMessage, loadFolderHistory } =
+      folderPanelHarness(pickedFolder());
+
+    loadFolderHistory();
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(folderHistoryEntries.value).toEqual([]);
+    // the dialog TEXT keeps the proxy prefix because it is what the user reads, not what the browser sends
+    expect(networkErrorDialogMessage.value).toBe('URL was = /api/notenodesHistory/f-1 error = Error: boom');
+    expect(networkErrorDialogVisible.value).toBe(true);
+    expect(errorSpy).toHaveBeenCalledWith('Error Error: boom');
+  });
+
+  it('the flag says a WORD, in the column and in the pane (ask 23 and ask 24, 2026-10-28)', async () => {
+    // the two words are the ones the tree and the notes table already print for a live row and a deleted one
+    expect(folderHistoryActiveWords(true)).toBe('Live');
+    expect(folderHistoryActiveWords(false)).toBe('Deleted');
+
+    const { folderHistoryColumns, selectedFolderHistoryText, loadFolderHistory } = folderPanelHarness(pickedFolder());
+    const column = folderHistoryColumns.value.find((entry) => entry.name === 'active')!;
+    const read = column.field as (row: NoteNodeHistory) => unknown;
+    // the column still hands over the raw flag - only the cell says a word, so the sort stays a sort on a flag
+    expect(read(folderRow('r', 'x'))).toBe(true);
+    expect(read(folderRow('r', 'x', { active: false }))).toBe(false);
+
+    // a row the trigger wrote while the folder was marked inactive (the shape your own round produced at 22:43:33 and
+    // 22:44:24, and the shape `setup/sql/p5_15` makes possible): the pane has to say when it was written, not imply
+    // the folder is deleted now
+    folderAnswer = [folderRow('fh-deleted', 'saved while deleted', { active: false })];
+    loadFolderHistory();
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(selectedFolderHistoryText.value).toContain('Active:    no - the folder was deleted when this row was saved');
+  });
+
+  it('the right-hand pane is PLAIN TEXT: eight labelled lines for the newest row, the row the opening ticks', async () => {
+    const { selectedFolderHistoryText, loadFolderHistory } = folderPanelHarness(pickedFolder());
+
+    loadFolderHistory();
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(selectedFolderHistoryText.value).toBe(
+      [
+        'Name:      Renamed folder',
+        'Folder:    My folder',
+        'Parent:    The root folder',
+        'Active:    yes - the folder was live when this row was saved',
+        'Operation: UPDATE',
+        'Created:   2026-10-18 11:00:00',
+        'Row:       fh-new',
+        'Replaced:  nothing yet (this is the newest saved state)',
+      ].join('\n'),
+    );
+  });
+
+  it('picking a row changes the pane to THAT row, and the link reads the way the answer writes it', async () => {
+    const { selectedFolderHistoryText, onRowFolderHistorySelect, loadFolderHistory } =
+      folderPanelHarness(pickedFolder());
+    const rows = twoFolderRows();
+
+    folderAnswer = rows;
+    loadFolderHistory();
+    await vi.advanceTimersByTimeAsync(0);
+
+    onRowFolderHistorySelect(new Event('click'), toRaw(rows[1]!), 1);
+
+    const text = selectedFolderHistoryText.value;
+
+    expect(text).toContain('Name:      Created folder');
+    expect(text).toContain('Operation: INSERT');
+    expect(text).toContain('Created:   2026-10-18 10:00:00');
+    // the older row names the row that replaced it; the newest one carries nothing (the direction the live reading
+    // of 2026-10-25 measured)
+    expect(text).toContain('Replaced:  fh-new');
+  });
+
+  it('a folder with NO saved state says so, and says it in the pane rather than failing', () => {
+    folderAnswer = [];
+    const { selectedFolderHistoryText, folderHistoryEntries, networkErrorDialogVisible, loadFolderHistory } =
+      folderPanelHarness(pickedFolder());
+
+    loadFolderHistory();
+
+    expect(folderHistoryEntries.value).toEqual([]);
+    expect(networkErrorDialogVisible.value).toBe(false);
+    expect(selectedFolderHistoryText.value).toBe('This folder has no saved state to read.');
+  });
+
+  it("the root folder's own rows say 'no parent' instead of printing an empty line", async () => {
+    const { selectedFolderHistoryText, loadFolderHistory } = folderPanelHarness(
+      folderNode('root-1', 'The root folder'),
+    );
+
+    // the opening ticks the newest row of the answer (your word, 2026-10-26), so the row the answer brings back is
+    // what this line has to describe - and its `parentId` is null, which is a fact about the top of the tree
+    folderAnswer = [rowWithoutParent('rh-new', 'The root folder')];
+    loadFolderHistory();
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(selectedFolderHistoryText.value).toContain('Parent:    none: this folder is the top of the tree');
+    expect(selectedFolderHistoryText.value).toContain('Folder:    The root folder');
+  });
+
+  it('the two click routes converge on ONE selected row, the rule D-13 installed for the note table', () => {
+    const { selectedFolderHistoryEntry, onRowFolderHistorySelect, onFolderHistorySelected } =
+      folderPanelHarness(pickedFolder());
+    const clicked = folderRow('fh-1', 'clicked');
+    const ticked = folderRow('fh-2', 'ticked');
+
+    onRowFolderHistorySelect(new Event('click'), clicked, 0);
+
+    expect(selectedFolderHistoryEntry.value).toHaveLength(1);
+    expect(toRaw(selectedFolderHistoryEntry.value[0])).toBe(clicked);
+
+    onFolderHistorySelected([ticked]);
+
+    expect(selectedFolderHistoryEntry.value).toHaveLength(1);
+    expect(toRaw(selectedFolderHistoryEntry.value[0])).toBe(ticked);
+  });
+
+  it(
+    "QTable's own un-click of the ticked row (payload []) re-asserts that row, and an empty payload with nothing" +
+      ' selected before it selects nothing (no invented row, decision D21)',
+    () => {
+      const panel = folderPanelHarness(pickedFolder());
+      const row = folderRow('fh-3', 'still selected');
+
+      panel.onFolderHistorySelected([]);
+      expect(panel.selectedFolderHistoryEntry.value).toEqual([]);
+
+      panel.onFolderHistorySelected([row]);
+      panel.onFolderHistorySelected([]);
+
+      expect(panel.selectedFolderHistoryEntry.value).toEqual([row]);
+    },
+  );
+
+  it('this path builds and mounts NO preview editor: the panel and the pane import neither the preview nor Vditor', () => {
+    // import-shaped needles (G50 / G36): both files name a preview editor in prose - the panel's header explains why
+    // a folder has none - and prose is not what a count may read
+    for (const source of [folderPanelSource, folderPaneSource]) {
+      expect(count(source, "from './useHistoryPreview'")).toBe(0);
+      expect(count(source, 'new Vditor(')).toBe(0);
+      expect(count(source, "from 'vditor'")).toBe(0);
+      expect(count(source, 'HISTORY_CONTAINER_ID')).toBe(0);
+      expect(count(source, 'setPreviewContent')).toBe(0);
+    }
+    // the pane's right-hand half is a `pre`, and the table is the folder panel's, and the dialog's note preview is
+    // not in this file at all
+    expect(count(folderPaneSource, '<pre class="folder-history-text">')).toBe(1);
+    expect(count(folderPaneSource, 'id="vditorHistory"')).toBe(0);
+    expect(count(folderPaneSource, 'selectedFolderHistoryText')).toBe(3); // the pre + the destructure + the return
+    expect(count(folderPaneSource, 'col-6')).toBe(2); // the table half and the text half
+    expect(count(historyDialogSource, 'col-9')).toBe(1); // the note body keeps its own widths unchanged
+  });
+
+  it('the pane asks its owner for the folder and the name lookup, and the panel reaches no store at all', () => {
+    // the panel reaches no store of its own: its deps are a folder ref and one name lookup (the needle is the import
+    // shape, not the prose the file's own header writes about stores - G50)
+    expect(count(folderPanelSource, "from '../../stores/")).toBe(0);
+    expect(count(folderPaneSource, "import { useTreeStore } from '../../stores/treeStore';")).toBe(1);
+    expect(count(folderPaneSource, 'folder: selectedNode')).toBe(1);
+    expect(count(folderPaneSource, 'treeStore.index[nodeId]')).toBe(1);
+    expect(count(folderPaneSource, 'useFolderHistoryPanel({')).toBe(1);
+  });
+});
+
+/* ------------------------------------------------------------------ *
+ * 2026-10-25 - the dialog's own detailed date formatter, moved out of the dialog into ./formatHistoryDate.ts so the
+ * note cell, the folder table's cell and the folder row's plain-text pane read ONE formatter. The move changed no
+ * printed value; the pins below are the shipped D-18 pins re-pointed at the file the body now lives in, plus the
+ * one line the move did change - the parameter type - proved as "the same output for the same input".
+ * ------------------------------------------------------------------ */
+
+describe('formatHistoryDate.ts (the moved formatter, pinned as data): no clock shift, one formatter, shipped empty value', () => {
+  const naiveLocal = '2025-04-01T23:29:46.085548';
+
+  it('a naive local value reads back the digits it was written with, on any machine (the D-18 measurement)', () => {
+    expect(formatDetailDate(naiveLocal)).toBe('2025-04-01 23:29:46');
+    // the case that made a row's DAY move when the UTC round trip was removed (candidate D-29's record): a value
+    // written just after local midnight must not land on the previous day
+    expect(formatDetailDate('2025-04-01T00:30:00.085548')).toBe('2025-04-01 00:30:00');
+  });
+
+  it('the widened parameter changes no printed value: a Date and a string naming the same wall clock answer alike', () => {
+    // `Date` and `string` are the two things the callers really hand it (the history answers carry a string, the
+    // dialog's own slot hands a loosely typed row). The body is `new Date(x)` either way.
+    expect(formatDetailDate(new Date(naiveLocal))).toBe(formatDetailDate(naiveLocal));
+    expect(formatDetailDate('2026-10-18T10:00:00.000000')).toBe('2026-10-18 10:00:00');
+  });
+
+  it('the empty-value behaviour is the shipped one: nothing in the field reads as the epoch, padded to the same shape', () => {
+    // The shipped behaviour is `new Date(null)` - the epoch, printed on this machine's clock, which is why the
+    // expected value here is read off the epoch rather than hard-coded to one box's offset. Decision D18 and the
+    // ruling in docs/P5-PLAN.md section 3 both keep it; inventing a guard would be a behaviour change riding inside
+    // a display change, and candidate 5 of docs/P5-PLAN.md section 5 (this formatter versus src/utils/dateUtils.ts
+    // on an empty value) stays open and unfixed by this move.
+    expect(formatDetailDate(null as unknown as Date)).toBe(formatDetailDate(new Date(0)));
+    expect(formatDetailDate(new Date(0))).toMatch(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/);
+  });
+
+  it('it is ONE formatter, exported once, and the two history tables and the pane read that one file', () => {
+    expect(count(historyDateSource, 'export const formatDetailDate =')).toBe(1);
+    expect(count(historyDateSource, 'getHours')).toBe(1);
+    expect(count(historyDateSource, 'getMinutes')).toBe(1);
+    expect(count(historyDateSource, 'getSeconds')).toBe(1);
+    // the two cells and the pane each import it from here, and no file keeps a copy of its own
+    expect(count(historyDialogSource, "import { formatDetailDate } from './formatHistoryDate';")).toBe(1);
+    expect(count(folderPaneSource, "import { formatDetailDate } from './formatHistoryDate';")).toBe(1);
+    expect(count(folderPanelSource, "import { formatDetailDate } from './formatHistoryDate';")).toBe(1);
+    // the two notes tables and the shared util gained nothing from this move (the D-18 history-only rule)
+    expect(count(desktopLayoutSource, 'formatDetailDate')).toBe(0);
+    expect(count(mobileLayoutSource, 'formatDetailDate')).toBe(0);
+    expect(count(dateUtilsSource, 'formatDetailDate')).toBe(0);
   });
 });

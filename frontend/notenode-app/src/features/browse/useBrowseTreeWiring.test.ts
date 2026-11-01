@@ -5,18 +5,24 @@ import { ref, toRaw, type Ref } from 'vue';
 import { useBrowseTreeWiring } from './useBrowseTreeWiring';
 import { useTreeStore } from '../../stores/treeStore';
 import { useNotesStore } from '../../stores/notesStore';
+import { useTrashStore } from '../../stores/trashStore';
 import type { AppTreeNode } from '../../models/TreeNode';
 import type { Note } from '../../models/Note';
 import type { NoteNode } from '../../models/NoteNode';
+/* P5.10 (2026-10-29): the two page sizes the shipped wiring asks its lists with, and the `Page` shape its stubs now
+   answer. The numbers are imported rather than written here so a change to `src/api/paging.ts` moves the pins too. */
+import { MAX_PAGE_SIZE, TABLE_PAGE_SIZE } from '../../api/paging';
+import { UNSORTED, type Page } from '../../models/Page';
 // Vite `?raw` imports (the pattern src/api/client.test.ts set in P4.0e): the SHAPE of this move - which file
 // declares which handler, which names the view's `return {…}` block still lists - is a claim about source text,
 // and only source text answers it.
 import browseSource from '../../views/BrowseView.vue?raw';
 import wiringSource from './useBrowseTreeWiring?raw';
-/* P4.collapse-2h (docs/P4-PLAN.md sec E.1): the CALL of this composable, its deps and its four-name destructuring
-   left the view with the rest of the setup body - they are in the composition now, so every call-shaped slice below
-   is cut from it. RE-POINTED, never dropped, never softened; the view-side 0-pins stay where the claim is "the view
-   is empty of it". G52 is why these slices now refuse to build one from a -1 index. */
+/* P4.collapse-2h (docs/P4-PLAN.md sec E.1): the CALL of this composable, its deps and its destructuring left the
+   view with the rest of the setup body - they are in the composition now, so every call-shaped slice below is cut
+   from it. RE-POINTED, never dropped, never softened; the view-side 0-pins stay where the claim is "the view is empty
+   of it". G52 is why these slices now refuse to build one from a -1 index. P5.10 (2026-10-29) added two names to
+   that destructure - `notesPage` and `onNotesPagination`, the notes table's server-driven pager. */
 import compositionSource from './useBrowseComposition?raw';
 import dialogViewsSource from './useBrowseDialogViews?raw';
 
@@ -54,8 +60,20 @@ import dialogViewsSource from './useBrowseDialogViews?raw';
  * Mocks: the requests (never axios, G36), Notify (G49), vue's mount hook (G46).
  * ------------------------------------------------------------------ */
 
-const nodeServiceMock = vi.hoisted(() => ({ listActiveNodes: vi.fn() }));
-const noteServiceMock = vi.hoisted(() => ({ getNotesByParent: vi.fn() }));
+/* RE-POINTED 2026-10-27 (docs/P5-PLAN.md item 22): this file mocked TWO requests because the join asked two. It mocks
+   SIX now, because both feeds ask both addresses on every load - the active walk and `GET /notenodes/inactive` for the
+   tree, the node's own list and `GET /notes/inactive` for the table - and the two restore addresses are mocked too so
+   the "selecting a soft deleted folder writes nothing" ruling can be pinned as ABSENCE rather than asserted. */
+const nodeServiceMock = vi.hoisted(() => ({
+  listActiveNodes: vi.fn(),
+  listTrashNodes: vi.fn(),
+  restoreNode: vi.fn(),
+}));
+const noteServiceMock = vi.hoisted(() => ({
+  getNotesByParent: vi.fn(),
+  listTrashNotes: vi.fn(),
+  restoreNote: vi.fn(),
+}));
 const notifyCreate = vi.hoisted(() => vi.fn());
 
 vi.mock('../../api/endpoints/nodeService', () => ({ NodeService: nodeServiceMock }));
@@ -80,8 +98,21 @@ vi.mock('vue', async (importOriginal) => {
  * ------------------------------------------------------------------ */
 
 const nodeRecords = (): NoteNode[] => [
-  { id: 'root-1', name: 'Documentation', parentId: null, createDate: null, active: true },
-  { id: 'child-1', name: 'Deep reports', parentId: 'root-1', createDate: null, active: true },
+  { id: 'root-1', name: 'Documentation', parentId: null, createDate: null, active: true, revision: 0 },
+  { id: 'child-1', name: 'Deep reports', parentId: 'root-1', createDate: null, active: true, revision: 0 },
+];
+
+/** The second walk's answer: a folder the delete marked, hung under a root the first walk answers. It is only in the
+ *  tree while the folders tick is on - `../trash/useTrashPanel.ts` decides that, not this file. */
+const markedNodeRecord = (): NoteNode[] => [
+  {
+    id: 'node-marked',
+    name: 'A folder the delete marked',
+    parentId: 'root-1',
+    createDate: null,
+    active: false,
+    revision: 0,
+  },
 ];
 
 const noteRow = (id: string, parentNotenodeId = 'root-1'): Note => ({
@@ -91,7 +122,43 @@ const noteRow = (id: string, parentNotenodeId = 'root-1'): Note => ({
   parentNotenodeId,
   createDate: '2026-10-20T00:00:00.000Z',
   active: true,
+  revision: 0,
 });
+
+/** A row `GET /notes/inactive` answers that belongs to the node on screen: the only kind of trash row the table
+ *  keeps, and only while the notes tick is on. */
+const markedRow = (id = 'note-marked', parentNotenodeId = 'root-1'): Note => ({
+  id,
+  title: `Marked note ${id}`,
+  content: 'stored content of a marked note',
+  parentNotenodeId,
+  createDate: '2026-10-19T00:00:00.000Z',
+  active: false,
+  revision: 0,
+});
+
+/** P5.10 (2026-10-29) RE-POINTS every stub in this file: the four list addresses it stubs answer a PAGE now - the
+ *  eleven keys `src/models/Page.ts` writes out from the live reading of 2026-10-29 - and an array is not one. The
+ *  shipped readers (`../../api/paging.ts`'s `readListPage` and `collectAllPages`, through
+ *  `../trash/useTrashPanel.ts`) stop at the answer's own word, so `last: true` / `totalPages: 1` is what keeps every
+ *  "asked once" count below meaning ONE call rather than an endless walk. Default size is the folder walks' (the
+ *  panel asks `MAX_PAGE_SIZE` 200); the notes-table stubs pass the table's own `TABLE_PAGE_SIZE` 50, which is the size
+ *  `../trash/notesWindow.ts` cuts its window with. */
+function pageOf<T>(rows: T[], pageNumber = 0, pageSize = MAX_PAGE_SIZE): Page<T> {
+  return {
+    content: rows,
+    empty: rows.length === 0,
+    first: pageNumber === 0,
+    last: true,
+    number: pageNumber,
+    numberOfElements: rows.length,
+    pageable: { offset: pageNumber * pageSize, pageNumber, pageSize, paged: true, unpaged: false, sort: UNSORTED },
+    size: pageSize,
+    sort: UNSORTED,
+    totalElements: rows.length,
+    totalPages: 1,
+  };
+}
 
 interface Harness {
   treeStore: ReturnType<typeof useTreeStore>;
@@ -168,10 +235,17 @@ const at = (source: string, needle: string, from = 0) => {
   if (index < 0) throw new Error(`no anchor ${JSON.stringify(needle)}`);
   return index;
 };
-const wiringEnd = at(compositionSource, '} = useBrowseTreeWiring({');
+/* RE-POINTED 2026-10-29 (P5.10 paging): the composition's destructure of this composable's result gained two names
+   (`notesPage` and `onNotesPagination`) and Prettier re-broke the statement, so the call now starts on the line AFTER
+   the `} =`. Both anchors are re-taken off the shipped file; the claim - the names are bound here and nowhere else -
+   is the same one `P4.collapse-2h` wrote. */
+const wiringDestructureStart = at(
+  compositionSource,
+  'const { handleRefresh, onNodeSelect, onNotesPagination, notesPage, onMoveNoteSelect, findAndSelectNode } =',
+);
 const wiringDestructure = compositionSource.slice(
-  at(compositionSource, 'const { handleRefresh, onNodeSelect, onMoveNoteSelect, findAndSelectNode } = '),
-  wiringEnd,
+  wiringDestructureStart,
+  at(compositionSource, '\n    useBrowseTreeWiring({', wiringDestructureStart),
 );
 
 let warn: Mock;
@@ -180,7 +254,16 @@ let error: Mock;
 beforeEach(() => {
   mountedHooks = [];
   nodeServiceMock.listActiveNodes.mockReset();
+  nodeServiceMock.listTrashNodes.mockReset();
+  nodeServiceMock.restoreNode.mockReset();
   noteServiceMock.getNotesByParent.mockReset();
+  noteServiceMock.listTrashNotes.mockReset();
+  noteServiceMock.restoreNote.mockReset();
+  // Both walks asked, one of them empty: the shipped tests below keep the tree they had, and the trash cases name
+  // their own second answer where they need one. P5.10: the answers are pages, because that is what the two addresses
+  // send - an empty PAGE, not an empty array.
+  nodeServiceMock.listTrashNodes.mockResolvedValue(pageOf<NoteNode>([]));
+  noteServiceMock.listTrashNotes.mockResolvedValue(pageOf<Note>([]));
   notifyCreate.mockReset();
   warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
   error = vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -198,7 +281,7 @@ afterEach(() => {
 describe('the mount hook moved with the handler it calls', () => {
   it('the composable registers exactly one, and running it is the tree load and nothing else', async () => {
     const h = makeHarness();
-    nodeServiceMock.listActiveNodes.mockResolvedValue(nodeRecords());
+    nodeServiceMock.listActiveNodes.mockResolvedValue(pageOf(nodeRecords()));
 
     expect(mountedHooks).toHaveLength(1);
 
@@ -206,6 +289,7 @@ describe('the mount hook moved with the handler it calls', () => {
     await settled();
 
     expect(nodeServiceMock.listActiveNodes).toHaveBeenCalledTimes(1);
+    expect(nodeServiceMock.listTrashNodes).toHaveBeenCalledTimes(1); // BOTH walks, every time, tick or no tick
     expect(noteServiceMock.getNotesByParent).toHaveBeenCalledTimes(0);
     expect(h.treeStore.roots.map((node) => node.key)).toEqual(['root-1']);
     expect(h.treeStore.roots[0]!.children?.map((child) => child.key)).toEqual(['child-1']);
@@ -213,12 +297,13 @@ describe('the mount hook moved with the handler it calls', () => {
 
   it('handleRefresh is the menu command behind a log line: same single request', async () => {
     const h = makeHarness();
-    nodeServiceMock.listActiveNodes.mockResolvedValue(nodeRecords());
+    nodeServiceMock.listActiveNodes.mockResolvedValue(pageOf(nodeRecords()));
 
     h.wiring.handleRefresh();
     await settled();
 
     expect(nodeServiceMock.listActiveNodes).toHaveBeenCalledTimes(1);
+    expect(nodeServiceMock.listTrashNodes).toHaveBeenCalledTimes(1);
     expect(h.treeStore.roots.map((node) => node.key)).toEqual(['root-1']);
   });
 
@@ -258,14 +343,16 @@ describe('onNodeSelect: a key becomes a selection, a reveal and a notes request'
   it('a known key: selected on the store, ANCESTORS revealed (D-10, never the node itself), notes loaded', async () => {
     const h = makeHarness();
     h.treeStore.loadTree(nodeRecords());
-    noteServiceMock.getNotesByParent.mockResolvedValue([noteRow('note-2', 'child-1')]);
+    noteServiceMock.getNotesByParent.mockResolvedValue(pageOf([noteRow('note-2', 'child-1')], 0, TABLE_PAGE_SIZE));
 
     await h.wiring.onNodeSelect('child-1');
 
     expect(h.treeStore.selectedKey).toBe('child-1');
     expect(h.treeStore.expandedKeys).toEqual(['root-1']);
     expect(h.treeStore.expandedKeys.includes('child-1')).toBe(false);
-    expect(noteServiceMock.getNotesByParent).toHaveBeenCalledWith('child-1');
+    // P5.10: the request carries the page it wants (0 is the first, the backend's counting) and the table's page size.
+    expect(noteServiceMock.getNotesByParent).toHaveBeenCalledWith('child-1', 0, TABLE_PAGE_SIZE);
+    expect(noteServiceMock.listTrashNotes).toHaveBeenCalledTimes(1); // both note lists, every load, tick or no tick
     expect(h.notesStore.rows.map((row) => row.id)).toEqual(['note-2']);
   });
 
@@ -274,7 +361,7 @@ describe('onNodeSelect: a key becomes a selection, a reveal and a notes request'
     h.treeStore.loadTree(nodeRecords());
     h.notesStore.applyLoadedNotes([noteRow('note-1')]);
     h.notesStore.selectRow(h.notesStore.rows[0]!);
-    noteServiceMock.getNotesByParent.mockResolvedValue([noteRow('note-2', 'child-1')]);
+    noteServiceMock.getNotesByParent.mockResolvedValue(pageOf([noteRow('note-2', 'child-1')], 0, TABLE_PAGE_SIZE));
 
     await h.wiring.onNodeSelect('child-1');
 
@@ -290,6 +377,7 @@ describe('onNodeSelect: a key becomes a selection, a reveal and a notes request'
     expect(warn).toHaveBeenCalledWith('Node not found for key:', 'ghost-9');
     expect(h.treeStore.selectedKey).toBe(null);
     expect(noteServiceMock.getNotesByParent).toHaveBeenCalledTimes(0);
+    expect(noteServiceMock.listTrashNotes).toHaveBeenCalledTimes(0);
     expect(h.notesStore.rows).toEqual([]);
   });
 
@@ -336,12 +424,30 @@ describe('the Move dialog pick and the note jump', () => {
     expect(h.treeStore.moveTargetKey).toBe(null);
   });
 
+  /* YOUR WORD OF 2026-10-30 ON THE DESTINATION, AND "YES SAME JOB" OF 2026-10-31 FOR THIS DIALOG TOO: a folder the delete
+   * has marked is not a destination the Move-note dialog takes either. The refusal is the pick and it lands as no pick at
+   * all, which is what keeps the dialog's own tree honest - `q-tree` is driven by `treeStore.moveTargetKey`. */
+  it('onMoveNoteSelect refuses a folder the delete has marked as the destination, and drops a pick that was good', () => {
+    const h = makeHarness();
+    h.treeStore.loadTree([...nodeRecords(), ...markedNodeRecord()]);
+
+    h.wiring.onMoveNoteSelect('child-1');
+    expect(h.treeStore.moveTargetKey).toBe('child-1');
+
+    h.wiring.onMoveNoteSelect('node-marked');
+
+    expect(h.treeStore.moveTargetKey).toBe(null);
+    expect(h.treeStore.moveTargetNode).toBe(null);
+  });
+
   it('findAndSelectNode loads first, then hands the STORE row to the row path with its index', async () => {
     const h = makeHarness();
     // The node has to be in the tree for the load to run at all - `onNodeSelect` looks the key up on the store's
     // index first and stops when the tree cannot answer it (that path is its own test above).
     h.treeStore.loadTree(nodeRecords());
-    noteServiceMock.getNotesByParent.mockResolvedValue([noteRow('note-1'), noteRow('note-2')]);
+    noteServiceMock.getNotesByParent.mockResolvedValue(
+      pageOf([noteRow('note-1'), noteRow('note-2')], 0, TABLE_PAGE_SIZE),
+    );
 
     await h.wiring.findAndSelectNode('root-1', 'note-2');
 
@@ -360,7 +466,7 @@ describe('the Move dialog pick and the note jump', () => {
   it('a note the load did not answer calls nothing on the row path', async () => {
     const h = makeHarness();
     h.treeStore.loadTree(nodeRecords());
-    noteServiceMock.getNotesByParent.mockResolvedValue([noteRow('note-1')]);
+    noteServiceMock.getNotesByParent.mockResolvedValue(pageOf([noteRow('note-1')], 0, TABLE_PAGE_SIZE));
 
     await h.wiring.findAndSelectNode('root-1', 'ghost-note');
 
@@ -370,7 +476,152 @@ describe('the Move dialog pick and the note jump', () => {
 });
 
 /* ------------------------------------------------------------------ *
- * 4. The shape of the move, pinned from source.
+ * 4. Both feeds, both ticks, and a soft deleted folder that writes nothing (2026-10-27).
+ * ------------------------------------------------------------------ */
+
+describe('the two ticks and the soft deleted rows (item 22, your word 2026-10-27)', () => {
+  it('the folders tick re-reads BOTH walks, and the marked folder arrives as a row of the one tree model', async () => {
+    const h = makeHarness();
+    const trash = useTrashStore();
+
+    nodeServiceMock.listActiveNodes.mockResolvedValue(pageOf(nodeRecords()));
+    nodeServiceMock.listTrashNodes.mockResolvedValue(pageOf(markedNodeRecord()));
+    trash.setShowDeletedFolders(true);
+    await settled(); // the watcher owns the re-read: a tick is not a click and never was a panel-local edit
+
+    expect(nodeServiceMock.listActiveNodes).toHaveBeenCalledTimes(1);
+    expect(nodeServiceMock.listTrashNodes).toHaveBeenCalledTimes(1);
+    expect(h.treeStore.roots.map((node) => node.key)).toEqual(['root-1']);
+    expect(h.treeStore.index['root-1']?.children?.map((child) => child.key)).toEqual(['child-1', 'node-marked']);
+    expect(h.treeStore.index['node-marked']?.data.active).toBe(false);
+  });
+
+  it('with the tick OFF the marked folder is not in the model at all, though the address was still asked', async () => {
+    const h = makeHarness();
+
+    nodeServiceMock.listActiveNodes.mockResolvedValue(pageOf(nodeRecords()));
+    nodeServiceMock.listTrashNodes.mockResolvedValue(pageOf(markedNodeRecord()));
+
+    await h.wiring.loadNodeNodes();
+
+    expect(nodeServiceMock.listTrashNodes).toHaveBeenCalledTimes(1);
+    expect(
+      h.treeStore.index['node-marked'],
+      'hidden means absent from the model, not merely un-rendered',
+    ).toBeUndefined();
+  });
+
+  it('SELECTING a soft deleted folder selects it, reveals it, loads its rows and writes NOTHING', async () => {
+    const h = makeHarness();
+    const trash = useTrashStore();
+
+    nodeServiceMock.listActiveNodes.mockResolvedValue(pageOf(nodeRecords()));
+    nodeServiceMock.listTrashNodes.mockResolvedValue(pageOf(markedNodeRecord()));
+    /* P5.10 names why this stub has to be spelled out here when it used to be left unstubbed: the notes reader now
+       READS the answer (`../trash/useTrashPanel.ts` hands `NoteService.getNotesByParent`'s page to
+       `../trash/notesWindow.ts`), so an answer that is not a page is a failure on screen and would open the network
+       dialog for the wrong reason. What the folder's live page HOLDS is not this claim - an empty page is the
+       smallest answer that lets the load finish. */
+    noteServiceMock.getNotesByParent.mockResolvedValue(pageOf<Note>([], 0, TABLE_PAGE_SIZE));
+    trash.setShowDeletedFolders(true);
+    await settled();
+
+    await h.wiring.onNodeSelect('node-marked');
+
+    expect(h.treeStore.selectedKey).toBe('node-marked');
+    expect(h.treeStore.expandedKeys).toContain('root-1'); // D-10: the ancestors, never the node itself
+    expect(h.treeStore.expandedKeys).not.toContain('node-marked');
+    expect(noteServiceMock.getNotesByParent).toHaveBeenCalledWith('node-marked', 0, TABLE_PAGE_SIZE);
+    // The ruling is a claim about ABSENCE, and it is pinned as one: neither restore address is asked by a selection.
+    expect(nodeServiceMock.restoreNode).not.toHaveBeenCalled();
+    expect(noteServiceMock.restoreNote).not.toHaveBeenCalled();
+    expect(h.networkErrorDialogVisible.value).toBe(false);
+  });
+
+  it("the notes tick shows the node's live rows AND its own soft deleted rows - never another node's", async () => {
+    const h = makeHarness();
+    const trash = useTrashStore();
+
+    h.treeStore.loadTree(nodeRecords());
+    noteServiceMock.getNotesByParent.mockResolvedValue(pageOf([noteRow('note-1')], 0, TABLE_PAGE_SIZE));
+    noteServiceMock.listTrashNotes.mockResolvedValue(
+      pageOf(
+        [
+          markedRow('note-marked', 'root-1'), // the node on screen: kept
+          markedRow('note-other', 'child-1'), // another node's trash: dropped
+          // ASK 19 (2026-10-28, your word) took the panel's `!row.active` term out, so this answer is mocked as the
+          // shipped query answers it - `NoteRepository.findTrashNotes` reads `WHERE n.active = FALSE`, and a whole note
+          // hidden by a marked folder is a row `GET /notes/inactive` cannot send. It used to be mocked here, to be
+          // thrown away by that term.
+        ],
+        0,
+        MAX_PAGE_SIZE,
+      ),
+    );
+    trash.setShowDeletedNotes(true);
+    await settled();
+
+    await h.wiring.onNodeSelect('root-1');
+
+    expect(h.notesStore.rows.map((row) => row.id)).toEqual(['note-1', 'note-marked']);
+  });
+
+  it("the same load with the tick off is the shipped table again: the node's live rows only", async () => {
+    const h = makeHarness();
+
+    h.treeStore.loadTree(nodeRecords());
+    noteServiceMock.getNotesByParent.mockResolvedValue(pageOf([noteRow('note-1')], 0, TABLE_PAGE_SIZE));
+    noteServiceMock.listTrashNotes.mockResolvedValue(pageOf([markedRow('note-marked', 'root-1')]));
+
+    await h.wiring.onNodeSelect('root-1');
+
+    expect(noteServiceMock.listTrashNotes).toHaveBeenCalledTimes(1); // asked, then thrown away: the measured cost
+    expect(h.notesStore.rows.map((row) => row.id)).toEqual(['note-1']);
+  });
+
+  it('a tick goes through the two functions that load, and not through the selection path', () => {
+    /* The watcher is the third caller of the two loads, and the reason it must not call `onNodeSelect` is the 2026-10-27
+       ruling: the key on screen may be a soft deleted folder, and a re-read must never restore it. */
+    const watchAt = at(wiringBody, 'watch(');
+    const watchBlock = wiringBody.slice(watchAt, at(wiringBody, 'onMounted('));
+
+    expect(count(wiringBody, 'watch(')).toBe(1);
+    expect(watchBlock).toContain('trash.showDeletedFolders, trash.showDeletedNotes');
+    expect(watchBlock).toContain('await loadNodeNodes();');
+    expect(watchBlock).toContain('await loadNotesFor(treeStore.selectedKey, notesStore.pageNumber);');
+    expect(count(watchBlock, 'onNodeSelect(')).toBe(0);
+  });
+
+  it('this file asks the panel for the two READS and reaches no restore address of its own', () => {
+    expect(count(wiringBody, 'const { folderRecords, noteRows } = useTrashPanel({')).toBe(1);
+    expect(count(wiringBody, 'NodeService.restoreNode(')).toBe(0);
+    expect(count(wiringBody, 'NoteService.restoreNote(')).toBe(0);
+    expect(count(wiringBody, 'NodeService.listActiveNodes(')).toBe(0); // the walks belong to the panel now
+    expect(count(wiringBody, 'NoteService.getNotesByParent(')).toBe(0);
+    expect(count(wiringBody, 'useTrashStore()')).toBe(1);
+  });
+
+  it('a failed tree load still names the address it could not reach, whatever the ticks say', async () => {
+    const h = makeHarness();
+
+    nodeServiceMock.listActiveNodes.mockResolvedValue(pageOf(nodeRecords()));
+    nodeServiceMock.listTrashNodes.mockRejectedValue(new Error('no answer from the inactive walk'));
+
+    await h.wiring.loadNodeNodes();
+
+    // The copy is the shipped one and it names `/notenodes/active` - which is one of the two walks this load asked.
+    // Whether that sentence should name both is the plan's open item 22 "MEASURED AND NOT FIXED" entry, not a fix.
+    // P5.10 names one thing this test has to spell out: the FIRST walk now has to answer (a page, `last: true`, one
+    // page of it), because `collectAllPages` reads that answer to its end before the second walk is ever asked.
+    expect(h.networkErrorDialogMessage.value).toBe(
+      'URL = /api/notenodes/active, error = Error: no answer from the inactive walk',
+    );
+    expect(notifyCreate).toHaveBeenCalledTimes(1);
+  });
+});
+
+/* ------------------------------------------------------------------ *
+ * 5. The shape of the move, pinned from source.
  * ------------------------------------------------------------------ */
 
 describe('the move, pinned as a move (G39 / G50)', () => {
@@ -426,20 +677,15 @@ describe('the move, pinned as a move (G39 / G50)', () => {
        composition - and the block that used to keep the two halves in step is pinned ABSENT, which is why
        `TS18004` can no longer fire here. */
     expect(count(browseScript, 'return {'), 'return {').toBe(0);
-    for (const entry of ['handleRefresh,', 'onNodeSelect,', 'onMoveNoteSelect,']) {
+    for (const entry of ['handleRefresh,', 'onNodeSelect,', 'onNotesPagination,', 'notesPage,', 'onMoveNoteSelect,']) {
       expect(count(wiringDestructure, entry), entry).toBe(1);
     }
-    expect(
-      count(
-        compositionSource,
-        'const { handleRefresh, onNodeSelect, onMoveNoteSelect, findAndSelectNode } = useBrowseTreeWiring({',
-      ),
-    ).toBe(1);
+    // the two names P5.10 added to this destructure, each counted as the two lines it has in the composition: the
+    // destructure line that binds it and the `return {` line that hands it up
+    expect(count(compositionSource, 'onNotesPagination,'), 'onNotesPagination count').toBe(2);
+    expect(count(compositionSource, '} =\n    useBrowseTreeWiring({')).toBe(1);
     for (const source of [browseSource, dialogViewsSource]) {
-      expect(
-        count(source, 'const { handleRefresh, onNodeSelect, onMoveNoteSelect, findAndSelectNode } = '),
-        'no such destructure here',
-      ).toBe(0);
+      expect(count(source, 'const { handleRefresh,'), 'no such destructure here').toBe(0);
     }
     // The view's own script binds the ONE wiring name its markup uses (`onNodeSelect`, handed up by both layouts)
     // and none of the other three: they are wiring, not markup.

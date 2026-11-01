@@ -19,6 +19,8 @@ import browseWiringSource from '../browse/useBrowseTreeWiring?raw';
 // below so "the view is empty of it" cannot survive by moving a declaration one file down.
 import compositionSource from '../browse/useBrowseComposition?raw';
 import dialogViewsSource from '../browse/useBrowseDialogViews?raw';
+// 2026-10-26 (the chrome seam): the composition's single `from 'vue'` line moved with the `reactive` it carried.
+import chromeWiringSource from '../browse/useBrowseChromeWiring?raw';
 
 /*
  * P4.8 — why this test exists.
@@ -376,13 +378,14 @@ describe('mounted ONCE — the listener, its removal, and the identity between t
       expect(count(source, 'onMounted('), 'onMounted').toBe(0);
       expect(count(source, 'handleRefresh();'), 'handleRefresh').toBe(0);
     }
-    /* RE-POINTED by `P4.collapse-2h` (the claim moved, its strength did not): this pin used to say the view still
-       imports EXACTLY ONE `from 'vue'` line - the one that carried `reactive`. `2h` moved the call that needed it, so
-       the one line per file is now pinned where the file needs it: 0 in the view (it imports no primitive at all),
-       exactly 1 in the composition (its single `reactive` over the facade), exactly 1 in the dialog half (its
+    /* RE-POINTED 2026-10-26 by the chrome seam on top of the re-point `2h` made: this pin counts where a file NEEDS
+       a Vue primitive, and the composition no longer needs one - its single `reactive` travelled to
+       `./useBrowseChromeWiring.ts` with the facade call it wrapped. The strength is unchanged: at most one such line
+       per file that has one, 0 in the view, 0 in the composition, 1 in the chrome wiring, 1 in the dialog half (its
        `reactive` plus its two type-only imports are ONE line). No new `from 'vue'` line appeared anywhere else. */
     expect(count(browseSource, "from 'vue'")).toBe(0);
-    expect(count(compositionSource, "from 'vue'")).toBe(1);
+    expect(count(compositionSource, "from 'vue'")).toBe(0);
+    expect(count(chromeWiringSource, "} from 'vue'"), 'the chrome wiring').toBe(1);
     expect(count(dialogViewsSource, "from 'vue'")).toBe(1);
     // ...and the wiring composable owns exactly one mount hook, whose body still only refreshes.
     expect(count(wiringBody, 'onMounted(() => {')).toBe(1);

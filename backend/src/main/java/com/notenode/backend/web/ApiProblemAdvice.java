@@ -1,0 +1,549 @@
+package com.notenode.backend.web;
+
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
+import org.springframework.http.ProblemDetail;
+import org.springframework.http.ResponseEntity;
+import org.springframework.validation.FieldError;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.server.ResponseStatusException;
+import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
+
+import com.notenode.backend.exception.DuplicateNoteTitleException;
+import com.notenode.backend.exception.MissingRevisionException;
+import com.notenode.backend.exception.NoteAlreadyExistsException;
+import com.notenode.backend.exception.StaleRevisionException;
+import com.notenode.backend.exception.StorageFailureException;
+import com.notenode.backend.exception.UnknownIdentifierException;
+import com.notenode.backend.exception.UnauthorizedException;
+
+import org.springframework.dao.ConcurrencyFailureException;
+import org.springframework.dao.DataIntegrityViolationException;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * P5.9 commit C1 - THE ONE ERROR SHAPE, as a class (ruling A, asked in logs/p5_f612_ask_p59_opening_error_contract.txt and
+ * answered VERBATIM in logs/p5_f614_answer_item1_A_verbatim.txt: ONE RFC-9457 ProblemDetail with the standard fields,
+ * {@code detail} user-visible, REPLACING the hand-written bodies on every path the rung moves).
+ *
+ * WHY THIS CLASS EXTENDS ResponseEntityExceptionHandler AND ADDS NOTHING YET (measured, not preferred):
+ * the shipped spring-webmvc 7.0.9 already carries, on that base class, {@code @ExceptionHandler}-annotated
+ * {@code handleMethodArgumentNotValid}, {@code handleMaxUploadSizeExceededException}, {@code handleErrorResponseException}
+ * and {@code createProblemDetail} - measured with javap over the jar already in the local repo
+ * (logs/p5_f622_recommendations_to_speed_up_p59.txt sec A measurement 4, raw reading
+ * C:/msys64/tmp/p5_f622c_reeh.txt / p5_f622d_reeh_v.txt). That base class is NOT itself annotated as an advice in this
+ * version (the same constant pool answers 0 for ControllerAdvice / RestControllerAdvice, its own exit 1), so the annotation
+ * belongs here, on this subclass. One class instead of a hand-built resolver chain.
+ *
+ * WHY THERE ARE NO SELECTORS ON THE ANNOTATION - and this is the measurement that killed the alternative in rung P5.12:
+ * ExceptionHandlerExceptionResolver looks up a controller-local @ExceptionHandler THROUGH the handler, and for a container
+ * multipart refusal there IS no handler yet (DispatcherServlet.doDispatch runs checkMultipart at bytecode offset 22 and the
+ * handler lookup at offset 40 - rung P5.12's measurement, re-read in logs/p5_f634 section 3b). With a null handler type,
+ * HandlerTypePredicate.test returns TRUE IMMEDIATELY when the advice declares no selectors and never looks at the type at all
+ * (javap, C:/msys64/tmp/p5_f622f_htp_c.txt), while a selector-bearing advice takes the failing path on a null type
+ * (C:/msys64/tmp/p5_f622f_eher_c.txt, offsets 257-259). So a SCOPED advice was measured dead for exactly the case this
+ * rung is about, and an UNSCOPED one is the shape the measurements allow. Adding a selector here would re-open a question
+ * this phase already measured an answer to.
+ *
+ * WHY IT CAN REACH WHAT THE OLD HAND-WRITING COULD NOT (measured in logs/p5_f634 section 3c): WebMvcConfigurationSupport
+ * builds the resolver chain in the order ExceptionHandlerExceptionResolver, then ResponseStatusExceptionResolver, then
+ * DefaultHandlerExceptionResolver (javap offsets 1 / 151-166 / 179-183, C:/msys64/tmp/p5_f631a_wmcs.txt) - so the resolver
+ * this advice rides is asked FIRST, while the one that answers today (DefaultHandlerExceptionResolver, whose
+ * handleErrorResponse ends in {@code HttpServletResponse.sendError}) is asked LAST. Today a validation 400 answers with NO
+ * content type and a 0-byte body and the reason stays in the server log (11 of the 16 probes in
+ * logs/p5_f33_probe_400_shapes.txt); that is what this commit changes, and the reason is ruled client-visible
+ * (logs/p5_f616_answer_items2to5_verbatim.txt, item 1b).
+ *
+ * WHAT THIS CLASS DOES NOT CLAIM, said here so no commit message can borrow it:
+ *  - The container half is NOT proven and NOT claimed. Whether an advice is reached for the two container 413 shapes - the
+ *    1100MB+ refusal that answered 413 with NO content type and 0 bytes, and the 1105MB envelope refusal that answered with
+ *    Tomcat's own 447 B HTML page - is a BYTECODE result plus a log reading, not a live measurement
+ *    (logs/p5_f634 section 2 and 3c). Proving it needs a shipped advice, ONE restart and the two oversize probes, and the
+ *    restart and the uploads are the user's word alone. Nothing is live on the running process (3736 serves the classes it
+ *    loaded at 14:17:31, before this class existed).
+ *  - No number is available from the framework: Spring builds MaxUploadSizeExceededException with the long argument -1 when
+ *    it converts a container parse failure (StandardMultipartHttpServletRequest.handleParseFailure, javap offsets 91-99,
+ *    C:/msys64/tmp/p5_f632a_smhr.txt, and the word test that gates it at offsets 19-88). Any sentence naming a limit can
+ *    only come from this app's own configuration.
+ *  - The upload wordings are NOT changed by this commit. They move in commit C3 to the ruled S1 / T1 sentences
+ *    (logs/p5_f620_answer_pair_S1_T1_verbatim.txt), together with the title ruled in logs/p5_f637 ("Upload refused").
+ *  ~~The hand-written 404 / 409 / 500 bodies and /check-auth's 401 Map are NOT touched here either: they are C2, on the
+ *    user's B1 ruling (logs/p5_f637_answer_A2_B1_verbatim.txt), and moving /check-auth moves a recorded probe line, which is
+ *    DATA and owes the pair read.~~ **BEHIND THE FACTS at commit C2 of this rung and MARKED here, not retyped (G40 / G50):
+ *    C2 is exactly those lines, and the handler for {@link UnauthorizedException} now stands in this class. What still
+ *    stands as written: /check-auth's recorded probe line MOVES, that move IS DATA (G27 / G55 / G56), and it is proved off
+ *    SAVED BODIES and hashes - never off a probe line.**
+ *
+ * WHAT C2 ADDS TO THIS CLASS, and the measurement that decided its shape (not a preference): a scratch probe run with THIS
+ * advice installed showed that {@code UnauthorizedException} is mapped by NOTHING - an unmapped throw of it leaves the
+ * harness as {@code jakarta.servlet.ServletException: Request processing failed: ...UnauthorizedException} with NO body at
+ * all (C:/msys64/tmp/p5_f658b_scratch_run2.txt, the SCRATCH D and SCRATCH E lines) - which is the measured half of why
+ * ruling 4, "USE" (logs/p5_f616_answer_items2to5_verbatim.txt), needs a MAPPING and not only a call site. The same probe
+ * measured the shape the shipped framework produces for a {@code ResponseStatusException} under this advice: 404 /
+ * application/problem+json /
+ * {@code {"detail":"Note with ID 1f5c5d2c not found or could not be updated.","instance":"/scratch/rse","status":404,"title":"Not Found"}},
+ * and the same four fields at 400 / 409 / 401 / 500, with {@code title} taken from the framework's own reason phrase
+ * ("Bad Request", "Conflict", "Unauthorized", "Internal Server Error") and NO {@code type} property written
+ * (C:/msys64/tmp/p5_f658b_scratch_run2.txt, SCRATCH A to E). So this class does NOT hand-build a ProblemDetail for the
+ * paths C2 folds: it delegates to the inherited {@code handleErrorResponseException} with a shipped
+ * {@code ResponseStatusException} - javap: {@code ResponseStatusException extends
+ * org.springframework.web.ErrorResponseException} (C:/msys64/tmp/p5_f657c_rse.txt, javap exit 0; {@code
+ * ErrorResponseException} lives in {@code org.springframework.web} and NOT in {@code org.springframework.web.server} -
+ * the first take asked the wrong package and answered "Error: class not found" on its own exit 1, kept in
+ * C:/msys64/tmp/p5_f657d_eree.txt, G36 / G50) - because hand-building one would mean inventing {@code title} and
+ * {@code instance}, and {@code WebRequest} in 7.0.9 writes no {@code getPath()} (javap exit 0,
+ * C:/msys64/tmp/p5_f657e_webrequest.txt: the {@code getPath} pattern answers 0 on its own exit 1). The framework supplies
+ * both; inventing them is not this writing's call - the same rule that left title, status and instance alone in C1.
+ */
+@RestControllerAdvice
+public class ApiProblemAdvice extends ResponseEntityExceptionHandler {
+
+    /**
+     * P5.9 commit C1, the half the base class does NOT give this app (measured, not assumed): a scratch probe run against the
+     * REAL NoteController with this advice installed by StandaloneMockMvcBuilder.setControllerAdvice answered 400 /
+     * application/problem+json / {"detail":"Invalid request content.","instance":"/notes","status":400,"title":"Bad Request"}
+     * - a standard shape whose detail says NOTHING about WHY (logs/p5_f645_scratch_probe.txt, its SCRATCH lines, the raw run
+     * in the same file). The ruled requirement is the opposite: the validation REASON goes INTO the body the client sees
+     * (logs/p5_f616_answer_items2to5_verbatim.txt, item 1b), because today 11 of the 16 harness probes answer 400 with no
+     * content type and 0 bytes while the reason sits only in the server log (logs/p5_f33_probe_400_shapes.txt).
+     *
+     * So this override does exactly two things and nothing else: it puts the field reasons into {@code detail} (ruled
+     * user-visible), and it adds the RFC-9457 open content property {@code errors} with the same reasons structured per field.
+     * It is an OVERRIDE of the inherited handler, not a replacement of it: title, status and instance stay whatever the
+     * shipped framework produced, because no ruling was given about them and inventing them is not this writing's call.
+     *
+     * WHAT IT DOES NOT DO: it does not touch the upload refusals (they move in C3 to the ruled S1 / T1 sentences), it does
+     * not touch the hand-written 404 / 409 / 500 bodies or /check-auth (C2), and it changes nothing about a container-side
+     * refusal, which this harness cannot even reproduce (StandaloneMockMvcBuilder answers ZERO for "multipart",
+     * C:/msys64/tmp/p5_f622b_standalone.txt).
+     */
+    @Override
+    protected ResponseEntity<Object> handleMethodArgumentNotValid(MethodArgumentNotValidException ex, HttpHeaders headers,
+            HttpStatusCode status, WebRequest request) {
+
+        ResponseEntity<Object> response = super.handleMethodArgumentNotValid(ex, headers, status, request);
+
+        if (response.getBody() instanceof ProblemDetail problem) {
+            List<Map<String, Object>> errors = new ArrayList<>();
+            List<String> reasons = new ArrayList<>();
+            for (FieldError error : ex.getBindingResult().getFieldErrors()) {
+                // Insertion-ordered on purpose: a stable body is a testable body, and a client that shows this sentence
+                // should see the fields in the order they were refused, not a hash order that changes between runs.
+                Map<String, Object> entry = new LinkedHashMap<>();
+                entry.put("field", error.getField());
+                entry.put("rejected", error.getRejectedValue());
+                entry.put("reason", error.getDefaultMessage());
+                errors.add(entry);
+                reasons.add(error.getField() + ": " + error.getDefaultMessage());
+            }
+            if (!reasons.isEmpty()) {
+                problem.setDetail(String.join("; ", reasons));
+            }
+            problem.setProperty("errors", errors);
+        }
+        return response;
+    }
+
+    /**
+     * P5.9 commit C2 - the mapping ruling item 4 asked for ("4. USE", logs/p5_f616_answer_items2to5_verbatim.txt).
+     *
+     * {@link UnauthorizedException} has lived in this codebase with ZERO call sites and ZERO catches since P1 (its own
+     * header says so, and logs/p5_f611 sec 1 measured it: three grep hits, all of them the class itself plus one comment
+     * in RootNodeUndeletableException; "new UnauthorizedException" answers 0 lines on its own exit 1). Measured with this
+     * advice installed and NO mapping, a throw of it is answered by NOTHING - the harness gets
+     * {@code jakarta.servlet.ServletException: Request processing failed: ...UnauthorizedException} and no body
+     * (C:/msys64/tmp/p5_f658b_scratch_run2.txt, SCRATCH D). "USE" therefore needs TWO things: a call site (AuthController
+     * throws it now, on the user's B1 ruling, logs/p5_f637_answer_A2_B1_verbatim.txt) and this mapping.
+     *
+     * WHAT THE ANSWER LOOKS LIKE, measured before it was written and pinned by AuthControllerTest afterwards: 401 /
+     * application/problem+json / {@code {"detail":"User is not authenticated - no such auth","instance":"/check-auth",
+     * "status":401,"title":"Unauthorized"}} - {@code detail} carrying the SAME sentence this endpoint wrote by hand for
+     * the whole phase (no wording invented here: C2 folds SHAPE, it does not rewrite sentences; the two sentences C2 is
+     * allowed to leave alone are named in its message), {@code instance} the refused path, {@code title} the framework's
+     * own reason phrase, and no {@code type} property - byte for byte the shape SCRATCH E measured and the shape every
+     * other C2 path now answers.
+     *
+     * THE SIGNATURE BELOW IS A MEASUREMENT AND NOT A TASTE (G36 / G50). The FIRST take of this handler carried
+     * {@code HttpHeaders headers, HttpStatusCode status}, exactly like every handler of the base class, and the suite
+     * answered exit 1 with TWO errors: {@code ExceptionHandlerExceptionResolver} logged "Failure in @ExceptionHandler
+     * com.notenode.backend.web.ApiProblemAdvice#handleUnauthorizedRequest(UnauthorizedException, HttpHeaders,
+     * HttpStatusCode, WebRequest)" / {@code IllegalStateException: Could not resolve parameter [1] ... No suitable
+     * resolver}, and the throw escaped as {@code jakarta.servlet.ServletException: Request processing failed: ...
+     * UnauthorizedException} with NO body at all - byte for byte what an UNMAPPED throw does (C:/msys64/tmp/
+     * p5_f662c_test_run_c2_take2.txt, kept). A scratch probe then measured which side of the line that is (C:/msys64/tmp/
+     * p5_f665b_scratch_c2b_run2.txt, exit 0, two tests): a handler for THIS exception WITHOUT those two parameters,
+     * declared on its own {@code @RestControllerAdvice}, is invoked and answers 401 /
+     * {@code application/problem+json} / 116 B /
+     * {@code {"detail":"User is not authenticated - no such auth","instance":"/scratch/u401","status":401,"title":"Unauthorized"}},
+     * while the SAME handler WITH them, on a class of the probe's own, fails with the very same "Could not resolve
+     * parameter [1] ... No suitable resolver" (C:/msys64/tmp/p5_f665b_scratch_c2b_run2.txt line 35-36). What the
+     * harness supplies to an {@code @ExceptionHandler} it reaches on its own is the exception and its causes
+     * (javap over InvocableHandlerMethod, C:/msys64/tmp/p5_f664b_ihm.txt: {@code findProvidedArgument} first, then
+     * {@code resolvers.supportsParameter}, and if neither matches {@code "No suitable resolver"}), and the resolvers
+     * {@code ExceptionHandlerExceptionResolver.getDefaultArgumentResolvers()} builds - SessionAttribute,
+     * RequestAttribute, ServletRequest, ServletResponse, RedirectAttributes, ModelMethodProcessor, custom, Principal -
+     * reference {@code HttpHeaders} ZERO times in the four shipped ones (binary grep -c 0 on each extracted class,
+     * C:/msys64/tmp/p5_f664x). The inherited handlers of the base class DO take those two parameters and DO run green
+     * (C1's override, logs/p5_f652_gate6_c1_green.txt: "Failure in @ExceptionHandler" answers 0 on its own exit 1) - WHY
+     * those two paths are treated differently is NOT determined here, and this class does not explain it (measured,
+     * not explained: the same standing hole as the two container 413 shapes). What the measurements DO decide is the
+     * signature: this handler keeps {@code WebRequest} - measured as RESOLVABLE, because the probe's handler declared with
+     * exactly {@code (UnauthorizedException, WebRequest)} on its own annotated advice ran and answered 401 / 116 B - while
+     * WHICH resolver supplies it is NOT named here and naming one would be a guess: a reading over the same extracted
+     * shipped classes (logs/p5_f669f_eher_resolver_webrequest_binary_counts.txt) counts constant-pool references to
+     * {@code WebRequest} across the candidate resolvers (ServletRequestMethodArgumentResolver 6,
+     * ServletResponseMethodArgumentResolver 5, SessionAttributeMethodArgumentResolver 2,
+     * RequestAttributeMethodArgumentResolver 2, PrincipalMethodArgumentResolver 3, RedirectAttributesMethodArgumentResolver
+     * 3, ModelMethodProcessor 3, InvocableHandlerMethod 3) and every one of them answers {@code HttpHeaders} 0 - a
+     * constant-pool reference is a reading and not a resolution. What is supplied by hand instead of being asked for is the
+     * pair this method cannot be given: a FRESH empty {@code HttpHeaders} plus {@code HttpStatus.UNAUTHORIZED} - the two
+     * arguments it cannot be given, supplied by hand instead of being asked for.
+     */
+    @ExceptionHandler(UnauthorizedException.class)
+    protected ResponseEntity<Object> handleUnauthorizedRequest(UnauthorizedException ex, WebRequest request) {
+        // The 401 half of item 4, carried by the shipped framework's own route rather than by a hand-built body: a
+        // ResponseStatusException IS an ErrorResponseException in 7.0.9 (C:/msys64/tmp/p5_f657c_rse.txt), and the
+        // inherited handler below is what the measured probes went through. The cause is kept, so nothing about the
+        // refusal is lost between the throw site and the answer. headers / status are NOT parameters of this method -
+        // see the measurement above; a fresh empty HttpHeaders changes no byte of the body the probe printed.
+        return handleErrorResponseException(
+                new ResponseStatusException(HttpStatus.UNAUTHORIZED, ex.getMessage(), ex), new HttpHeaders(),
+                HttpStatus.UNAUTHORIZED, request);
+    }
+
+    /**
+     * P5.9 commit C4 - the mapping that stops a storage failure being answered as absence.
+     *
+     * MEASURED BEFORE IT WAS WRITTEN, and it is the same measurement C2 made for {@link UnauthorizedException}: with this
+     * advice installed and NO mapping for {@link StorageFailureException}, the harness answered {@code jakarta.servlet.
+     * ServletException: Request processing failed: ...StorageFailureException: An error occurred while deleting note with ID
+     * 66666666-...} with NO body at all (logs/p5_f692_gate6_c4_red.txt, the error line of the first run of the new pin).
+     * An unmapped throw is not a 500, it is a crash with no answer.
+     *
+     * THE SIGNATURE IS THE ONE C2 MEASURED, not a copy of the base class's: a handler the resolver reaches on its own is
+     * given the exception and its causes and NOT {@code HttpHeaders} / {@code HttpStatusCode} (C2's "Could not resolve
+     * parameter [1] ... No suitable resolver" run, logs/p5_f662c_test_run_c2_take2.txt, and the probe that isolated it,
+     * C:/msys64/tmp/p5_f665b_scratch_c2b_run2.txt). So those two arguments are supplied by hand here, exactly as the 401
+     * handler above supplies them, and {@code WebRequest} - measured resolvable - is the only framework argument taken.
+     *
+     * WHAT THIS HANDLER DOES NOT DO: it does not invent a sentence. {@code detail} carries the message the throwing site
+     * wrote, byte for byte, and the cause is kept in the {@code ResponseStatusException} so nothing is lost between the
+     * storage and the answer. WHY 500 and not 404 is argued in StorageFailureException's own header: nothing about the
+     * request was wrong, the server could not carry it out. That status is this writing's choice inside ruling A's shape
+     * and it is openable by the user with one word.
+     */
+    @ExceptionHandler(StorageFailureException.class)
+    protected ResponseEntity<Object> handleStorageFailure(StorageFailureException ex, WebRequest request) {
+        return handleErrorResponseException(
+                new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, ex.getMessage(), ex), new HttpHeaders(),
+                HttpStatus.INTERNAL_SERVER_ERROR, request);
+    }
+
+    /**
+     * NEW 2026-10-25 - the mapping for a create that names an identifier the database does not have, so that the refusal
+     * answers 400 in this application's one error shape instead of falling through to the shape kept for failures this
+     * app does not know about.
+     *
+     * The signature is the one the two handlers above already use for a handler this resolver reaches on its own: the
+     * exception and {@code WebRequest} are taken as arguments, and the two the framework does not supply to such a
+     * handler - the headers and the status - are handed over by hand. {@code detail} carries the refusing site's own
+     * sentence verbatim; nothing is invented here, and the status lives on the throw site's choice, named in
+     * {@link UnknownIdentifierException}.
+     */
+    @ExceptionHandler(UnknownIdentifierException.class)
+    protected ResponseEntity<Object> handleUnknownIdentifier(UnknownIdentifierException ex, WebRequest request) {
+        return handleErrorResponseException(
+                new ResponseStatusException(HttpStatus.BAD_REQUEST, ex.getMessage(), ex), new HttpHeaders(),
+                HttpStatus.BAD_REQUEST, request);
+    }
+
+    /**
+     * NEW 2026-10-29 at P5.6 (docs/P5-PLAN.md item 24, your word "ii"): the mapping for a CREATE that names an
+     * identifier the database already has - the half of `POST /notes` that used to be a silent overwrite and is now a
+     * refusal. 409 is your choice, named in {@link NoteAlreadyExistsException}; the sentence in `detail` is the
+     * refusing site's own, carried verbatim, exactly as the handler above carries the sentence of its twin.
+     *
+     * The signature is the same one this class already uses for a handler the resolver reaches on its own: the exception
+     * and {@code WebRequest} as arguments, and the two values the framework does not hand to such a handler - the headers
+     * and the status - supplied by hand. Section 3 of docs/P5-PLAN.md names why no handler of this class may ask for a
+     * response header or a status code, and nothing here does.
+     */
+    @ExceptionHandler(NoteAlreadyExistsException.class)
+    protected ResponseEntity<Object> handleNoteAlreadyExists(NoteAlreadyExistsException ex, WebRequest request) {
+        return handleErrorResponseException(
+                new ResponseStatusException(HttpStatus.CONFLICT, ex.getMessage(), ex), new HttpHeaders(),
+                HttpStatus.CONFLICT, request);
+    }
+
+    /**
+     * NEW 2026-10-30 at P5.7 (docs/P5-PLAN.md section 6 row 5, your word "ok" on the refusal and your answer "all of
+     * them" on which writes carry it): the mapping of the second writer. A write named a counter, the counter is not the
+     * one the row carries, and nothing was written. 409 is the status the piece's twin refusal already uses, and the
+     * sentence in `detail` is the refusing site's own, built in one place by {@code service/RevisionGuard} - this handler
+     * invents nothing, exactly as the four above it invent nothing.
+     *
+     * The signature is the one this class has used for a handler the resolver reaches on its own since C2: the exception
+     * and {@code WebRequest} as arguments, the headers and the status supplied by hand.
+     */
+    @ExceptionHandler(StaleRevisionException.class)
+    protected ResponseEntity<Object> handleStaleRevision(StaleRevisionException ex, WebRequest request) {
+        return handleErrorResponseException(
+                new ResponseStatusException(HttpStatus.CONFLICT, ex.getMessage(), ex), new HttpHeaders(),
+                HttpStatus.CONFLICT, request);
+    }
+
+    /**
+     * NEW 2026-10-30 at P5.7: the mapping of the OTHER refusal of the same piece - a guarded write that named no counter
+     * at all. 400, because nothing about the data is in conflict and the request itself is the thing that cannot be
+     * judged; the twin at 409 above is the one that says the data moved. The pair is spelled out on
+     * {@code exception/MissingRevisionException} and on {@code service/RevisionGuard}, and this file's job is only to put
+     * both in the one {@code application/problem+json} shape every failure of this application already answers with.
+     */
+    @ExceptionHandler(MissingRevisionException.class)
+    protected ResponseEntity<Object> handleMissingRevision(MissingRevisionException ex, WebRequest request) {
+        return handleErrorResponseException(
+                new ResponseStatusException(HttpStatus.BAD_REQUEST, ex.getMessage(), ex), new HttpHeaders(),
+                HttpStatus.BAD_REQUEST, request);
+    }
+
+    /**
+     * NEW 2026-10-31 (your word "a" on the duplicate-title ruling of 2026-10-31, the last open ask of item 26 -
+     * docs/P5-ITEM26-STOP-20261031-1755.md "WHAT REMAINS" item 1): the mapping of the title rule, for BOTH addresses
+     * it lands on (`POST /notes` and `PATCH /notes/{noteId}/rename`). 409 because the request is well formed and the
+     * data is what it conflicts with - the same reasoning this class already gives for the marked move destination and
+     * for the second writer. The sentence in `detail` is the refusing site's own, built once in
+     * {@code service/TitleGuard} and carried verbatim, exactly as the five handlers above carry theirs: this handler
+     * invents nothing.
+     *
+     * The signature is the one this class has used for a handler the resolver reaches on its own since C2: the
+     * exception and {@code WebRequest} as arguments, the headers and the status supplied by hand.
+     */
+    @ExceptionHandler(DuplicateNoteTitleException.class)
+    protected ResponseEntity<Object> handleDuplicateNoteTitle(DuplicateNoteTitleException ex, WebRequest request) {
+        return handleErrorResponseException(
+                new ResponseStatusException(HttpStatus.CONFLICT, ex.getMessage(), ex), new HttpHeaders(),
+                HttpStatus.CONFLICT, request);
+    }
+
+    /**
+     * THE SENTENCE this class writes itself - the only one of its sentences that is NOT carried from a throwing site.
+     * Every mapping above hands over the words its own site built ({@code service/RevisionGuard},
+     * {@code service/TitleGuard}, the storage wrapper, {@code AuthController}). Here the refusing site is PostgreSQL, whose
+     * own words name a table, a column and a statement - {@code ERROR: null value in column "active" of relation "note"
+     * violates not-null constraint} - and {@code detail} is ruled user-visible (logs/p5_f616_answer_items2to5_verbatim.txt
+     * item 1b), so shipping that text to a caller would put this application's schema in front of them and change nothing
+     * about what they can do. The database's own words stay where they already are: {@code logs/backend.log}, carried as
+     * the cause this handler keeps.
+     */
+    private static final String MISSING_VALUE_SENTENCE =
+            "This request names nothing where the record requires a value: the write was refused.";
+
+    /** The sentence for the half of the same class NO probe measured, and the reason its status is today's: a data-integrity
+     * failure this writing has never seen cannot be named with a refusal invented for it, so it keeps the status it answers
+     * today (500 - the server could not carry the write out, the reasoning {@code StorageFailureException} already gives)
+     * and only its SHAPE changes. */
+    private static final String RECORD_REFUSED_SENTENCE = "The record refused this write: nothing was changed.";
+
+    /**
+     * THE FOREIGN-KEY SENTENCE, ruled by your word `b2` of 2026-11-01 and MEASURED LIVE BEFORE IT WAS WRITTEN
+     * (C:/msys64/tmp/p5_r316_fk_probe.py, 14:46:14, on the restarted backend, its readings in
+     * C:/msys64/tmp/p5_r316_fk_probe_readings.txt and its exception text in logs/backend.log lines 90-91): a save naming a
+     * `parentNotenodeId` the tree does not have reached PostgreSQL, which refused it with SQLState 23503 -
+     * {@code insert or update on table "note" violates foreign key constraint "note_parent_notenode_id_fkey"} - and the row
+     * was UNCHANGED afterwards (snapshot diff p5_r317 / p5_r318, exit 0). Before this stop's build it answered 500 with the
+     * plain sentence above; it answers 400 now, because the thing that is wrong is what the REQUEST named.
+     *
+     * "folder" is the accurate word and not a softening of "table": every foreign key in this schema a request body can
+     * name points at {@code public.notenode} - {@code note_parent_notenode_id_fkey}, {@code notenode_parent_id_fkey},
+     * {@code notenode_history_parent_id_fkey} - read off {@code pg_constraint} for all sixteen public constraints in
+     * C:/msys64/tmp/p5_r315_constraints_out.txt. And this is not a new judgement in this application either:
+     * {@link UnknownIdentifierException} and {@code ParentFolderMissingException} already refuse a parent the tree does not
+     * have at 400, in their own words, whenever a service checks one itself. This sentence is the same judgement for the
+     * time the TABLE makes it instead.
+     */
+    private static final String MISSING_FOLDER_SENTENCE =
+            "This request names a folder the tree does not have: the write was refused.";
+
+    /**
+     * THE UNIQUE-VALUE SENTENCE, also your `b2`, at 409 - the status this class already uses when the DATA is what
+     * conflicts ({@link NoteAlreadyExistsException}, {@link StaleRevisionException}, {@link DuplicateNoteTitleException})
+     * rather than the request's own shape.
+     *
+     * ITS LIMIT IS PART OF IT, said here rather than discovered later: the live schema carries primary keys and foreign
+     * keys and NO unique constraint of its own on any of the four tables
+     * (C:/msys64/tmp/p5_r315_constraints_out.txt), so the ONE value PostgreSQL can answer 23505 about here is an identifier
+     * a table already holds - and both Java-side paths that could reach for the same identifier are pre-checked before any
+     * statement runs ({@code NoteService.createNote}'s {@code existsById} guard answering {@link NoteAlreadyExistsException},
+     * {@code NoteRepository}'s guarded {@code WHERE ... AND revision = :expected}). So this refusal is a RACE refusal:
+     * two writes that both passed their Java check and one of which the table then refused. **No probe has ever made one
+     * happen live, and this sentence says only what the table means by the state - which value, which record - and nothing
+     * about who was in the way.**
+     */
+    private static final String TAKEN_VALUE_SENTENCE =
+            "The value this write names is one the record already holds: the write was refused.";
+
+    /** SQL's own class-and-subclass codes, read out of the shipped driver rather than from memory: javap over the
+     * postgresql 42.7.13 jar already in the local repo
+     * ({@code /c/Users/admin/.m2/repository/org/postgresql/postgresql/42.7.13/postgresql-42.7.13.jar}) prints the strings
+     * {@code 23502}, {@code 23503}, {@code 23505}, {@code 23514} and {@code 23P01} in {@code PSQLState}'s own constant
+     * pool. They are named as constants because they are MEASURED values a driver carries, not numbers this writing
+     * chose; {@code 23502} and {@code 23503} are additionally both read out of {@code logs/backend.log} of 2026-11-01
+     * (13:48:55 / 13:48:58 and 14:46:14). */
+    private static final String NOT_NULL_STATE = "23502";
+    private static final String FOREIGN_KEY_STATE = "23503";
+    private static final String UNIQUE_STATE = "23505";
+
+    /**
+     * NEW 2026-11-01 at item 26's stop series (docs/P5-ITEM26-STOP-20261101-1349.md "WHAT REMAINS" item 2, your word
+     * `both` of 2026-11-01 - probe first, then this half): the mapping that was missing between a body the TABLE refused
+     * and this application's one error shape.
+     *
+     * WHAT WAS MEASURED BEFORE IT WAS WRITTEN, live on the running stack for the first time (the readings are
+     * C:/msys64/tmp/p5_r289b_active_null_probe_readings.txt, the exception text is `logs/backend.log` lines 83-89 and
+     * 290-296, both quoted in docs/P5-ITEM26-STOP-20261101-1349.md DONE 4): a body naming {@code "active": null} at
+     * {@code POST /notes} and at {@code PATCH /notes/{noteId}} - Hibernate's own nullability check does NOT stand between
+     * such a body and the statement, PostgreSQL refuses it with SQLState 23502, {@code org.postgresql.util.PSQLException}
+     * is translated by Spring to {@link DataIntegrityViolationException}, and this class mapped NONE of that, so the
+     * caller got Boot's default {@code {"error":...,"path":...,"status":500,"timestamp":...}} - the only refusal of this
+     * application that does not wear {@code detail} / {@code instance} / {@code title}.
+     *
+     * WHY THE STATUS IS 400 FOR THE MEASURED HALF: nothing about the stored row moved and nothing about the server failed
+     * - the REQUEST names a value the record cannot hold. 400 "Bad Request" is the same reasoning this class already gives
+     * for {@link UnknownIdentifierException} and {@link MissingRevisionException}. It IS a change: the same body answered
+     * 500 today, and a status change is said here rather than buried in a status line. The status is this writing's choice
+     * inside ruling A's shape - the openable choice {@link #handleStorageFailure} names for its 500 - and one word opens it.
+     *
+     * WHY THE OTHER INTEGRITY FAILURES OF THE SAME CLASS DO NOT GET THAT SENTENCE: {@link DataIntegrityViolationException}
+     * is one class carrying several refusals - 23505 (a value the table already has), 23503 (a parent the table does not
+     * have), 23515 (a check the row fails) and a wrapper that names no SQLState at all. NO probe has measured any of them
+     * through this application, so naming a refusal for them would be invention, and a refusal invented for a failure never
+     * seen is how a mapping starts lying. They keep today's status (500 - the server could not carry the write out) and
+     * only their SHAPE changes, from Boot's body to this application's. Giving each of them its own sentence and its own
+     * status is a standing open ask, not a finding of this commit.
+     *
+     * WHY THE SQL STATE IS READ OUT OF THE CAUSE CHAIN AND NOT OUT OF THE WRAPPER: {@link DataIntegrityViolationException}
+     * carries no state of its own - it is a translation, and what it keeps is the exception it translated. The live chain
+     * is deeper than one hop (Spring's wrapper over Jakarta Persistence's over Hibernate's
+     * {@code ConstraintViolationException} over the {@code PSQLException}), so a single {@code getCause()} would miss the
+     * very number this handler is about. {@link #sqlStateOf} walks it, bounded (it answers the state it found, or
+     * {@code null}, so the three named refusals and the unnamed fallback are one reading rather than three searches).
+     *
+     * THE SIGNATURE IS THE ONE C2 MEASURED, unchanged since: the exception and {@code WebRequest} as arguments, and the two
+     * values the framework does not hand to a handler it reaches on its own - the headers and the status - supplied by
+     * hand. The measurement is in the javadoc of {@link #handleUnauthorizedRequest} and is not re-argued here.
+     *
+     * WHAT THIS HANDLER DOES NOT REACH, measured and not assumed: {@code ConcurrencyFailureException} - Spring's own
+     * optimistic-lock / serialization failure - is a SIBLING under {@code DataAccessException} (javap over spring-tx 7.0.9:
+     * it extends {@code TransientDataAccessException}, while {@link DataIntegrityViolationException} extends
+     * {@code NonTransientDataAccessException}), so it is NOT swallowed by this mapping and stays exactly as unmapped today
+     * as it was before it. Pinned by {@code NoteControllerTest}. Nothing in this application throws one: {@code
+     * model/Note} carries no {@code @Version} by decision and the second writer is this app's own {@link
+     * StaleRevisionException}.
+     */
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    protected ResponseEntity<Object> handleDataIntegrityViolation(DataIntegrityViolationException ex, WebRequest request) {
+        // The one judgement this handler makes: WHICH refusal of this one class arrived, read out of the cause chain. Your
+        // word `b2` of 2026-11-01 named three of them, each with its own status and its own sentence; anything the map
+        // below does not name keeps today's status and the plain sentence, because this writing does not name a refusal it
+        // has never seen.
+        String state = sqlStateOf(ex);
+        HttpStatus status;
+        String sentence;
+        if (NOT_NULL_STATE.equals(state)) {
+            status = HttpStatus.BAD_REQUEST;
+            sentence = MISSING_VALUE_SENTENCE;
+        } else if (FOREIGN_KEY_STATE.equals(state)) {
+            status = HttpStatus.BAD_REQUEST;
+            sentence = MISSING_FOLDER_SENTENCE;
+        } else if (UNIQUE_STATE.equals(state)) {
+            status = HttpStatus.CONFLICT;
+            sentence = TAKEN_VALUE_SENTENCE;
+        } else {
+            status = HttpStatus.INTERNAL_SERVER_ERROR;
+            sentence = RECORD_REFUSED_SENTENCE;
+        }
+        // The cause is carried into the ResponseStatusException, so the database's own words - the column, the table, the
+        // constraint name, the failing row PostgreSQL prints - survive the mapping where they already survive today: in the
+        // log, and in the exception, not on the wire.
+        return handleErrorResponseException(new ResponseStatusException(status, sentence, ex), new HttpHeaders(),
+                status, request);
+    }
+
+    /** Walk the cause chain for the JDBC {@link java.sql.SQLException} that carries the state PostgreSQL answered, bounded
+     * so a pathological chain cannot spin this handler: sixteen hops, more than the deepest chain the live log shows. The
+     * chain is walked rather than one {@code getCause()} read because the live one is four deep - Spring's wrapper over
+     * Jakarta Persistence's over Hibernate's {@code ConstraintViolationException} over the {@code PSQLException} - and a
+     * single hop would miss the very number this handler is about. A {@code null} SQL state (a driver naming none, or no
+     * {@code SQLException} in the chain at all) answers {@code null} here and lands in the 500 sentence. */
+    private static String sqlStateOf(Throwable thrown) {
+        Throwable cursor = thrown;
+        for (int hop = 0; cursor != null && hop < 16 && cursor != cursor.getCause(); hop++) {
+            if (cursor instanceof java.sql.SQLException sql && sql.getSQLState() != null) {
+                return sql.getSQLState();
+            }
+            cursor = cursor.getCause();
+        }
+        return null;
+    }
+
+    /**
+     * THE CONCURRENCY SENTENCE, ruled by your word `c2` of 2026-11-01. Short, because what it has to say is short: the row
+     * this write was about moved under it, and the write did not go through - the same two facts {@code RevisionGuard}
+     * writes for the race this application detects itself ("This note has been changed by someone else since it was last
+     * seen: the save was refused."), told from the side of a framework that noticed the race instead of this application.
+     */
+    private static final String ROW_CHANGED_SENTENCE = "This row changed under this write: the write was refused.";
+
+    /**
+     * NEW 2026-11-01, your word `c2` - the hole closed before anything ever fell into it.
+     *
+     * WHY THIS CLASS NEEDED A SECOND HANDLER AT ALL, and it is a measurement and not a tidy-up: {@link
+     * DataIntegrityViolationException} and {@link ConcurrencyFailureException} are SIBLINGS, not parent and child - javap
+     * over the spring-tx 7.0.9 jar already in the local repo ({@code
+     * /c/Users/admin/.m2/repository/org/springframework/spring-tx/7.0.9/spring-tx-7.0.9.jar}) answers {@code public class
+     * org.springframework.dao.ConcurrencyFailureException extends org.springframework.dao.TransientDataAccessException}
+     * against {@code public class org.springframework.dao.DataIntegrityViolationException extends
+     * org.springframework.dao.NonTransientDataAccessException}. So the mapping above does NOT reach a lock or serialisation
+     * failure, and before this commit such a throw was mapped by NOTHING, which is not a 500 but the crash C2 and C4
+     * measured for their unmapped exceptions - in this harness {@code jakarta.servlet.ServletException: Request processing
+     * failed: ...ConcurrencyFailureException} with NO body, measured again in the red run of this piece
+     * (C:/msys64/tmp/p5_r323_backend_suite_red_c2.txt: two rows, both answering {@code Servlet Request processing failed:
+     * org.springframework.dao.ConcurrencyFailureException / ...OptimisticLockingFailureException}).
+     *
+     * THE WHOLE BRANCH IS COVERED, measured rather than assumed: the same javap answers {@code OptimisticLockingFailureException
+     * extends org.springframework.dao.ConcurrencyFailureException} and {@code PessimisticLockingFailureException extends
+     * org.springframework.dao.ConcurrencyFailureException} - both DIRECT children. This writing's draft expected an
+     * {@code OptimisticLockException} between them and javap answers {@code Error: class not found:
+     * org.springframework.dao.OptimisticLockException} on its own exit 1 in 7.0.9, which is written here as the reading it
+     * is rather than edited out.
+     *
+     * WHY 409: nothing about the request's shape is wrong and nothing about the server failed - the DATA moved under the
+     * write. That is the judgement this class already makes at 409 for {@link StaleRevisionException}, at the same addresses,
+     * whenever this application notices the race itself through a guarded {@code WHERE ... AND revision = :expected} that
+     * answered zero rows. A refusal this application notices and a refusal the framework notices are the same fact about the
+     * same row, and they now wear the same shape.
+     *
+     * WHAT THIS HANDLER IS NOT, said where a commit message could otherwise borrow it: **nothing in this application throws
+     * one today.** {@code model/Note} carries no {@code @Version} by its own written decision (its header: "WHY THERE IS NO
+     * @Version ON IT ... Same protection, one voice"), {@code model/NoteNode} the same, and the second writer is this app's
+     * own {@link StaleRevisionException}. No live probe produced a concurrency failure at any stop, and none was attempted -
+     * this is a hole closed on your ruling, proved in the harness, and NOT a measured refusal.
+     *
+     * THE SIGNATURE is the one C2 measured, unchanged: the exception and {@code WebRequest} as arguments, the headers and the
+     * status supplied by hand.
+     */
+    @ExceptionHandler(ConcurrencyFailureException.class)
+    protected ResponseEntity<Object> handleConcurrencyFailure(ConcurrencyFailureException ex, WebRequest request) {
+        return handleErrorResponseException(
+                new ResponseStatusException(HttpStatus.CONFLICT, ROW_CHANGED_SENTENCE, ex), new HttpHeaders(),
+                HttpStatus.CONFLICT, request);
+    }
+}

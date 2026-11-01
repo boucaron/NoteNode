@@ -3,6 +3,7 @@ import { createPinia, setActivePinia } from 'pinia';
 import { toRaw } from 'vue';
 
 import { useNewNodeDialog } from './useNewNodeDialog';
+import nodeDialogSource from './useNewNodeDialog?raw';
 import { useTreeStore } from '../../stores/treeStore';
 import type { NoteNode } from '../../models/NoteNode';
 
@@ -51,8 +52,8 @@ vi.mock('../../api/endpoints/nodeService', () => ({ NodeService: nodeServiceMock
  * ------------------------------------------------------------------ */
 
 const nodeRecords = (): NoteNode[] => [
-  { id: 'root-1', name: 'Documentation', parentId: null, createDate: null, active: true },
-  { id: 'child-1', name: 'Deep reports', parentId: 'root-1', createDate: null, active: true },
+  { id: 'root-1', name: 'Documentation', parentId: null, createDate: null, active: true, revision: 0 },
+  { id: 'child-1', name: 'Deep reports', parentId: 'root-1', createDate: null, active: true, revision: 0 },
 ];
 
 let alertsRecorded: string[] = [];
@@ -161,6 +162,28 @@ describe('the New node dialog', () => {
     expect(h.networkErrors).toEqual([]);
   });
 
+  /**
+   * THE FOLDER CREATE NAMES NO CREATION DATE EITHER (2026-11-01, docs/P5-ITEM26-STOP-20261101-1125.md WHAT REMAINS
+   * ask 3, your word `b`), the folder twin of the note dialog's same ruling: `backend/…/model/NoteNode.java` maps
+   * `create_date` `insertable = false` + `@Generated(event = INSERT)`, the column's `DEFAULT CURRENT_TIMESTAMP` answers
+   * it on the database's clock, and the `new Date().toISOString()` this dialog used to stamp could only ever be
+   * ignored by the backend. The key stays (`models/NoteNode.ts:5` declares `createDate: string | null`); its value is
+   * `null` - "this request names no date". The date the tree then shows is the answer's, which `adoptStamp` already
+   * reads. WATCHED FAILING at this stop: with the old line put back in `useNewNodeDialog.ts` this row goes red
+   * `expected: <null> but was: <a 2026-11-01T…Z string>` (C:/msys64/tmp/p5_r235_guard_bites_node.txt), and it was green
+   * again once the file was restored (`diff` exit 0).
+   */
+  it('posts NO creation date: the key is there and its value is null (2026-11-01 ask 3, your `b`)', async () => {
+    const h = makeHarness({ selectNode: 'child-1' });
+
+    await h.dialogs.confirmNewNode('No date named');
+
+    const posted = postedRecords[0]!;
+
+    expect('createDate' in posted).toBe(true);
+    expect(posted.createDate).toBe(null);
+  });
+
   it("stamps the answer's id onto the record it posted, then inserts THAT record (the shipped `node.id = created.id`)", async () => {
     const h = makeHarness();
 
@@ -187,6 +210,26 @@ describe('the New node dialog', () => {
     // the tree and the index hold the SAME object, which is what a later rename patches through
     expect(parent.children[0]).toBe(h.treeStore.index['created-1']);
     expect(h.dialogs.newNodeDialogVisible.value).toBe(false);
+  });
+
+  /** P5.7 (docs/P5-PLAN.md section 6 row 5), the folder twin of the note create's rule: the row the tree GAINS has to
+   *  carry the counter the ANSWER names, because that row is what the next folder rename, delete and restore names.
+   *  The posted body carries 0 (a create names no claim, `NoteNodeService.insertNoteNode` writes 0 whatever it names);
+   *  the answer below names a different number on purpose, so the pin reads the answer and not a constant. */
+  it('adopts the counter the answer carries into the row the tree gains', async () => {
+    nodeServiceMock.createNode.mockImplementation(async (record: NoteNode) => {
+      // The snapshot is taken inside the stub because the handler ADOPTS INTO THE OBJECT IT POSTED (`node.revision =
+      // …` after the request), so the body as sent is only readable before that write - the same reason this file's
+      // stub copies the record into `postedRecords` at all.
+      postedRecords.push({ ...record });
+      return { ...record, id: 'created-1', revision: 4 };
+    });
+    const h = makeHarness();
+
+    await h.dialogs.confirmNewNode('New branch');
+
+    expect(postedRecords[0]!.revision).toBe(0);
+    expect(h.treeStore.index['created-1']!.data.revision).toBe(4);
   });
 
   it('with nothing selected the new node is a ROOT (parentId null is the shipped meaning of "no selection")', async () => {
@@ -219,5 +262,16 @@ describe('the New node dialog', () => {
     expect(h.networkErrors).toEqual(['Failed to create node']);
     expect(Object.keys(h.treeStore.index)).toEqual(['root-1', 'child-1']);
     expect(h.dialogs.newNodeDialogVisible.value).toBe(false);
+  });
+
+  /** Rung 3 (G48: counted with `split`, never `new RegExp`), and why this site has NO behaviour test of its own: a create
+   *  names no counter the backend has to judge, so no `RevisionGuard` refusal can land here today. What is pinned is the
+   *  READING - the failure half asks `refusalSentence` first and keeps the shipped copy as the fallback - because the
+   *  refusals this address CAN answer (a create naming an identifier the database has or has not, a tree with no root) all
+   *  speak in `detail`, and since 2026-10-30 the dialog shows what they say instead of "Failed to create node".
+   *  Your word of that close: "On the delete I just had a network error but not the message". */
+  it('the create half reads `detail` first and keeps the shipped copy as the fallback (G48)', () => {
+    expect(nodeDialogSource.split('refusalSentence(error) ||').length - 1).toBe(1);
+    expect(nodeDialogSource.split('Failed to create node').length - 1).toBe(1);
   });
 });

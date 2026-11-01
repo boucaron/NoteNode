@@ -1,7 +1,14 @@
 import { describe, it, expect, vi } from 'vitest';
 import type { QTreeNode } from 'quasar';
 
-import { buildTree, findNodeByKey, insertNodeIntoTree, removeNodeFromTree, renameNodeInTree } from './treeOps';
+import {
+  buildTree,
+  findNodeByKey,
+  insertNodeIntoTree,
+  markNodeInactiveInTree,
+  removeNodeFromTree,
+  renameNodeInTree,
+} from './treeOps';
 import type { NoteNode } from '../../models/NoteNode';
 import type { AppTreeNode, TreeModel } from '../../models/TreeNode';
 
@@ -30,6 +37,11 @@ import type { AppTreeNode, TreeModel } from '../../models/TreeNode';
  * `P4.4d` moved the D-10 pair (`ancestorKeys` / `mergeKeys`) and its tests out to `expandKeys.ts` +
  * `expandKeys.test.ts` — see the `P4.4d` note in `treeOps.ts`. What stays here is the tree SHAPE only.
  *
+ * **`markNodeInactiveInTree` (2026-10-27, docs/P5-PLAN.md item 22) is the one operation here that is not a move of
+ * old code and not a shape change either**: it patches the single flag a marking-delete leaves behind, and the pins
+ * below exist to prove it patches ONLY that — the node keeps its key, its label, its parent, its children and its
+ * place in the root list, which is exactly what `removeNodeFromTree` above does not do.
+ *
  * The last block pins the model decision `src/models/TreeNode.ts` was written for: `AppTreeNode` is
  * assignable to Quasar's `QTreeNode` (that is what lets one array feed `<q-tree :nodes>`), and the
  * assignment is NOT valid the other way round — which is exactly the hole Quasar's `Record<string, any>`
@@ -44,6 +56,7 @@ const record = (id: string | null, name: string, parentId: string | null = null)
   parentId,
   createDate: null,
   active: true,
+  revision: 0,
 });
 
 /** A small forest with the shape the real data has: two roots, one of them nested two levels deep. */
@@ -309,6 +322,76 @@ describe('renameNodeInTree: the two writes the rendered tree needs', () => {
     try {
       expect(renameNodeInTree(model.index, 'nope', 'Nothing')).toBe(false);
       expect(warn).toHaveBeenCalledTimes(1);
+    } finally {
+      warn.mockRestore();
+    }
+  });
+});
+
+/* ------------------------------------------------------------------ *
+ * markNodeInactiveInTree (NEW 2026-10-27, docs/P5-PLAN.md item 22) — the flag a soft delete leaves on the model
+ * ------------------------------------------------------------------ */
+
+describe('markNodeInactiveInTree: the marking a delete makes, and NOTHING else', () => {
+  it('writes the flag on the node, and leaves the key, the label, the parent and the children list alone', () => {
+    const model = buildTree(records());
+
+    expect(markNodeInactiveInTree(model.index, 'child-1')).toBe(true);
+
+    const node = model.index['child-1']!;
+
+    expect(node.data.active).toBe(false);
+    expect(node.key).toBe('child-1');
+    expect(node.label).toBe('Reports');
+    expect(node.parentId).toBe('root-1');
+    expect(node.children.map((child) => child.key)).toEqual(['grandchild-1']);
+  });
+
+  it('is a flag and not a splice: the root list and the index keep every key they had', () => {
+    const model = buildTree(records());
+    const rootsBefore = model.roots.map((root) => root.key);
+    const indexBefore = Object.keys(model.index).sort();
+
+    markNodeInactiveInTree(model.index, 'child-1');
+
+    expect(model.roots.map((root) => root.key)).toEqual(rootsBefore);
+    expect(Object.keys(model.index).sort()).toEqual(indexBefore);
+    // contrast with `removeNodeFromTree` two blocks above: a spliced `child-1` leaves the subtree keyed but
+    // unreachable. A marked one is still the route to it, which is what your ruling of 2026-10-27 says it should be
+    // ("active = false it is soft deleted and that's it") and what the tree tick shows on 2026-10-27.
+    expect(findNodeByKey(model.roots, 'grandchild-1')).toBe(model.index['grandchild-1']);
+  });
+
+  it('marks the node the tree renders, not a copy of it — the identity `renameNodeInTree` already leans on', () => {
+    const model = buildTree(records());
+
+    markNodeInactiveInTree(model.index, 'child-1');
+
+    expect(findNodeByKey(model.roots, 'child-1')).toBe(model.index['child-1']);
+    expect(findNodeByKey(model.roots, 'child-1')!.data.active).toBe(false);
+  });
+
+  it('marks the folder it is asked about and no other: a live folder under a marked one stays live', () => {
+    const model = buildTree(records());
+
+    markNodeInactiveInTree(model.index, 'root-1');
+
+    // measured in backend/: `NoteNodeService.deleteNodeById` sets the flag on one row and saves. Marking a folder
+    // marks NOTHING ELSE, so its live children are live folders and `folderStateLabel` says nothing about them.
+    expect(model.index['root-1']!.data.active).toBe(false);
+    expect(model.index['child-1']!.data.active).toBe(true);
+    expect(model.index['grandchild-1']!.data.active).toBe(true);
+    expect(model.index['root-2']!.data.active).toBe(true);
+  });
+
+  it('answers false and warns for a key that is not in the index, changing nothing', () => {
+    const model = buildTree(records());
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+    try {
+      expect(markNodeInactiveInTree(model.index, 'nope')).toBe(false);
+      expect(warn).toHaveBeenCalledTimes(1);
+      expect(model.roots.map((root) => root.key)).toEqual(['root-2', 'root-1']);
     } finally {
       warn.mockRestore();
     }

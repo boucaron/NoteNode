@@ -2,6 +2,8 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { watch } from 'vue';
 
 import { useAttachments } from './useAttachments';
+import { TABLE_PAGE_SIZE } from '../../api/paging';
+import { UNSORTED, type Page } from '../../models/Page';
 import type { NoteAttachment } from '../../models/NoteAttachment';
 // Vite `?raw` imports (the `src/api/client.test.ts` pattern, no `node:fs` — this project has no @types/node):
 // `P4.7` moved the whole attachment half out of `Browse.vue`, and a move like that is invisible to typecheck,
@@ -81,6 +83,25 @@ const attachment = (overrides: Partial<NoteAttachment> = {}): NoteAttachment => 
 
 const pdf = attachment({ sha256Signature: 'sig-2', filename: 'manual.pdf', mimeType: 'application/pdf' });
 
+/** P5.10 (2026-10-29): the stubbed list read answers a PAGE now - the eleven keys `src/models/Page.ts` writes out from
+ *  the live reading of 2026-10-29 - and `last: true` / `totalPages: 1` is what keeps "asks once" meaning one call: the
+ *  feature's page walk stops at the answer's own word. */
+function pageOf(rows: NoteAttachment[], pageNumber = 0, pageSize = TABLE_PAGE_SIZE): Page<NoteAttachment> {
+  return {
+    content: rows,
+    empty: rows.length === 0,
+    first: pageNumber === 0,
+    last: true,
+    number: pageNumber,
+    numberOfElements: rows.length,
+    pageable: { offset: pageNumber * pageSize, pageNumber, pageSize, paged: true, unpaged: false, sort: UNSORTED },
+    size: pageSize,
+    sort: UNSORTED,
+    totalElements: rows.length,
+    totalPages: 1,
+  };
+}
+
 let logs: string[];
 let logSpy: ReturnType<typeof vi.spyOn>;
 let errorSpy: ReturnType<typeof vi.spyOn>;
@@ -88,7 +109,7 @@ let errorSpy: ReturnType<typeof vi.spyOn>;
 beforeEach(() => {
   logs = [];
   attachmentServiceMock.listAttachments.mockReset();
-  attachmentServiceMock.listAttachments.mockResolvedValue([attachment(), pdf]);
+  attachmentServiceMock.listAttachments.mockResolvedValue(pageOf([attachment(), pdf]));
   logSpy = vi.spyOn(console, 'log').mockImplementation((...args: unknown[]) => {
     logs.push(args.map((arg) => String(arg)).join(' '));
   });
@@ -100,10 +121,14 @@ afterEach(() => {
   errorSpy.mockRestore();
 });
 
-const harness = () => {
+const harness = (noteId: string | null = null) => {
   const showNetworkError = vi.fn();
   const insertValue = vi.fn();
-  const attachments = useAttachments({ showNetworkError, insertValue });
+  /* P5.11 (2026-10-30, docs/P5-PLAN.md section 6 row 7): the note the dialog is opened FOR, handed as the thunk
+   * `useAttachments` takes. The default `null` - no note open - is what every row written before this piece describes,
+   * and it is kept as the default so not one of those rows had to be rewritten to stay true. A row that wants a note
+   * open passes its identifier. */
+  const attachments = useAttachments({ showNetworkError, insertValue, attachmentNoteId: () => noteId });
 
   return { ...attachments, showNetworkError, insertValue };
 };
@@ -131,7 +156,15 @@ describe('showAttachmentDialog (the one request this feature makes)', () => {
     await h.showAttachmentDialog();
 
     expect(attachmentServiceMock.listAttachments).toHaveBeenCalledTimes(1);
+    /* RE-POINTED 2026-10-30 (P5.11, docs/P5-PLAN.md section 6 row 7): the read gained a THIRD argument and this harness
+     * opens with no note, so the third argument is an explicit `null` - the whole list, exactly the list this row always
+     * pinned. The arity is spelled out rather than left out because "what did it ask for when it asked for everything"
+     * is the question row 7 turns on. */
+    expect(attachmentServiceMock.listAttachments).toHaveBeenCalledWith(0, TABLE_PAGE_SIZE, null);
     expect(h.attachments.value).toEqual([attachment(), pdf]);
+    // P5.10: the count of the whole list travels with the page, because the table's pager is drawn from it.
+    expect(h.attachmentsTotal.value).toBe(2);
+    expect(h.attachmentsPagination.value).toEqual({ page: 1, rowsPerPage: TABLE_PAGE_SIZE });
   });
 
   it('writes in the shipped order: list first, previous pick cleared, dialog opened last', async () => {
@@ -192,6 +225,166 @@ describe('showAttachmentDialog (the one request this feature makes)', () => {
     h.closeDialogAttachment();
 
     expect(h.attachmentDialogVisible.value).toBe(false);
+  });
+});
+
+/* ------------------------------------------------------------------ *
+ * P5.11 (2026-10-30, docs/P5-PLAN.md section 6 row 7, your answer 4) — WHICH attachments the table is showing:
+ * the note on screen's, or every attachment this application holds. Your words: "No change, i would say we will had a
+ * filter for the attachments used in the given note, and the user can search all his attachments too" — one address,
+ * an optional filter, and (4b (a)) the unfiltered list exactly as it was, no filename search box anywhere.
+ * ------------------------------------------------------------------ */
+
+describe('the attachments scope (a note open, no note open, and the switch between the two lists)', () => {
+  it('a note open opens the dialog on THAT note: the read names the note identifier', async () => {
+    const h = harness('note-1');
+
+    await h.showAttachmentDialog();
+
+    expect(h.attachmentsScope.value).toBe('note');
+    expect(attachmentServiceMock.listAttachments).toHaveBeenCalledWith(0, TABLE_PAGE_SIZE, 'note-1');
+  });
+
+  it('no note open opens it on the whole list, exactly as it always did, and the scope says there is nothing to switch', async () => {
+    const h = harness();
+
+    await h.showAttachmentDialog();
+
+    expect(h.attachmentsScope.value).toBe('none');
+    expect(attachmentServiceMock.listAttachments).toHaveBeenCalledWith(0, TABLE_PAGE_SIZE, null);
+  });
+
+  it('the switch is ONE more read, on page nought, with no note filter', async () => {
+    const h = harness('note-1');
+
+    await h.showAttachmentDialog();
+    attachmentServiceMock.listAttachments.mockClear();
+
+    await h.onAttachmentScopeToggle();
+
+    expect(h.attachmentsScope.value).toBe('all');
+    expect(attachmentServiceMock.listAttachments).toHaveBeenCalledTimes(1);
+    expect(attachmentServiceMock.listAttachments).toHaveBeenCalledWith(0, TABLE_PAGE_SIZE, null);
+  });
+
+  it('switching back asks the filtered read again - the switch is a choice, not a one-way door', async () => {
+    const h = harness('note-1');
+
+    await h.showAttachmentDialog();
+    await h.onAttachmentScopeToggle();
+    await h.onAttachmentScopeToggle();
+
+    expect(h.attachmentsScope.value).toBe('note');
+    expect(attachmentServiceMock.listAttachments).toHaveBeenLastCalledWith(0, TABLE_PAGE_SIZE, 'note-1');
+    expect(attachmentServiceMock.listAttachments).toHaveBeenCalledTimes(3);
+  });
+
+  it('a page of the list the user is looking at keeps the scope: the second page of THIS note still names this note', async () => {
+    const h = harness('note-1');
+
+    await h.showAttachmentDialog();
+    // Quasar counts its pages from 1 and this application counts them from 0 - `useServerPage.requestedPage` is the one
+    // conversion, so a payload naming page 2 asks the backend for page 1. The scope is what this row is about: the note
+    // filter survives the page change.
+    await h.onAttachmentPagination({ page: 2 });
+
+    expect(attachmentServiceMock.listAttachments).toHaveBeenLastCalledWith(1, TABLE_PAGE_SIZE, 'note-1');
+  });
+
+  /* 2026-10-31, item 26 ask 5 (your word `a`, THE FIX): what this row pins is the REFUSAL. Measured live twice -
+   * `C:/msys64/tmp/p5_r176_census.py` counted TWO byte-identical `GET /api/attachments/list?page=0&size=50&noteId=…`
+   * for ONE press of the editor's `List Attachments` entry, and `C:/msys64/tmp/p5_r183_stack_probe.py` named the second
+   * one as THIS route, reached from Quasar's `update:pagination` (the dialog shows the count the answer names as
+   * `:rows-number`, Quasar answers a pagination change by emitting it, the dialog re-emits it as `pagination`). The
+   * echo names the page the load that just happened answered, so it is now refused. */
+  it('the pager naming the page already on screen asks NOTHING - the echo of the load that just happened is refused', async () => {
+    const h = harness('note-1');
+
+    await h.showAttachmentDialog();
+    // so the count below is this step's alone, not the open's
+    attachmentServiceMock.listAttachments.mockClear();
+
+    // Quasar page 1 is backend page 0 - the page `showAttachmentDialog` has just loaded and put on screen.
+    await h.onAttachmentPagination({ page: 1 });
+
+    expect(
+      attachmentServiceMock.listAttachments,
+      'no second, byte-identical read of the same page',
+    ).not.toHaveBeenCalled();
+    expect(h.attachments.value, 'the list the first load put on screen stands').toEqual([attachment(), pdf]);
+    expect(h.showNetworkError).not.toHaveBeenCalled();
+
+    // THE GUARD REFUSES A PAGE, IT DOES NOT MUTE THE PAGER: the page not on screen is still asked…
+    await h.onAttachmentPagination({ page: 2 });
+    expect(attachmentServiceMock.listAttachments).toHaveBeenCalledTimes(1);
+    expect(attachmentServiceMock.listAttachments).toHaveBeenLastCalledWith(1, TABLE_PAGE_SIZE, 'note-1');
+    // …and the page left behind is askable again, because it is no longer the page on screen.
+    await h.onAttachmentPagination({ page: 1 });
+    expect(attachmentServiceMock.listAttachments).toHaveBeenCalledTimes(2);
+    expect(attachmentServiceMock.listAttachments).toHaveBeenLastCalledWith(0, TABLE_PAGE_SIZE, 'note-1');
+  });
+
+  it('with no note open the switch asks NOTHING - no request, no scope change, no dialog copy', async () => {
+    const h = harness();
+
+    await h.showAttachmentDialog();
+    attachmentServiceMock.listAttachments.mockClear();
+
+    await h.onAttachmentScopeToggle();
+
+    expect(attachmentServiceMock.listAttachments).not.toHaveBeenCalled();
+    expect(h.attachmentsScope.value).toBe('none');
+    expect(h.showNetworkError).not.toHaveBeenCalled();
+  });
+
+  it(
+    'a switch that cannot be answered raises the SAME copy the dialog already uses, keeps the choice the user made, ' +
+      'and leaves the old list on screen',
+    async () => {
+      const h = harness('note-1');
+
+      await h.showAttachmentDialog();
+      attachmentServiceMock.listAttachments.mockRejectedValueOnce(new Error('boom'));
+
+      await h.onAttachmentScopeToggle();
+
+      expect(h.attachmentsScope.value, 'the choice stands even when the answer did not arrive').toBe('all');
+      expect(h.attachments.value, 'the table keeps what it was showing').toEqual([attachment(), pdf]);
+      expect(h.showNetworkError).toHaveBeenCalledTimes(1);
+      expect(h.showNetworkError).toHaveBeenCalledWith('Failed to load attachments');
+    },
+  );
+
+  /* THE ONE THING A HARNESS WITH A CONSTANT NOTE CANNOT PROVE, so this row does not use the harness: the note the dialog
+   * was opened for is FIXED at the opening, and a note the user clicks into while the dialog is open does not silently
+   * re-filter the table they are reading. The thunk below changes its answer between the two reads on purpose. */
+  it('the note the dialog was opened for is fixed at the opening, not re-read on every page', async () => {
+    let noteOnScreen = 'note-1';
+    const attachments = useAttachments({
+      showNetworkError: vi.fn(),
+      insertValue: vi.fn(),
+      attachmentNoteId: () => noteOnScreen,
+    });
+
+    await attachments.showAttachmentDialog();
+    noteOnScreen = 'note-2';
+    /* RE-POINTED 2026-10-31 (item 26 ask 5, your word `a`): this row used to press Quasar page 1 - backend page 0 -
+     * which IS the page the open has just loaded, and that press now answers NOTHING (`onAttachmentPagination` refuses a
+     * page the table already holds; the row above pins the refusal). A press that is refused proves nothing about the
+     * note the press would have named, so it moved to page 2: the ask is real, and the note it names is still the one
+     * the dialog was opened for, not the one now on screen. */
+    await attachments.onAttachmentPagination({ page: 2 });
+
+    expect(attachmentServiceMock.listAttachments).toHaveBeenLastCalledWith(1, TABLE_PAGE_SIZE, 'note-1');
+  });
+
+  it('the two names the dialog is fed are the owner’s own, and the dialog declares no scope of its own (D26 rule 2)', () => {
+    expect(attachmentsSource).toContain('attachmentsScope,\n    onAttachmentScopeToggle,');
+    // the dialog READS the scope and EMITS a request to change it - it never decides one
+    expect(attachmentDialogSource).toContain('const scope = computed(() => props.attachmentsScope);');
+    expect(attachmentDialogSource).toContain("emit('scope-toggle');");
+    expect(attachmentDialogSource).toContain('v-if="scope !== \'none\'"');
+    expect(attachmentDialogSource).toContain(":label=\"scope === 'note' ? 'All attachments' : 'This note'\"");
   });
 });
 
@@ -300,12 +493,16 @@ describe('onRowAttachmentClick and the three columns (pinned as data)', () => {
     expect(h.selectedAttachment.value).toEqual([]);
   });
 
-  it('THREE columns, in the shipped order, all sortable and left-aligned', () => {
+  it('THREE columns, in the shipped order, left-aligned, and NONE sortable any more (P5.10)', () => {
     const h = harness();
 
     expect(h.attachmentsColumns.value.map((column) => column.name)).toEqual(['filename', 'mimeType', 'createDate']);
     expect(h.attachmentsColumns.value.map((column) => column.label)).toEqual(['Filename', 'Type', 'Created At']);
-    expect(h.attachmentsColumns.value.map((column) => column.sortable)).toEqual([true, true, true]);
+    // RE-POINTED 2026-10-29 (P5.10): the three `sortable: true` are gone, not renamed. A server-driven table hands
+    // Quasar a `rows-number`, which is what stops Quasar sorting those rows itself, and the backend's own paging rule
+    // drops a caller's sort (`backend/.../web/Paging.java`). QTable's column type leaves the key out, so the read is
+    // `undefined` for all three.
+    expect(h.attachmentsColumns.value.map((column) => column.sortable)).toEqual([undefined, undefined, undefined]);
     expect(h.attachmentsColumns.value.map((column) => column.align)).toEqual(['left', 'left', 'left']);
   });
 
@@ -336,7 +533,11 @@ describe('onRowAttachmentClick and the three columns (pinned as data)', () => {
 
 describe('the move, as source text (G48: counted with split, never new RegExp)', () => {
   it('the app’s last explicit `any` is gone from the code — the one spelling left is the one explaining it (D9)', () => {
-    expect(count(attachmentsSource, '} catch (error) {')).toBe(1);
+    // RE-POINTED 2026-10-29 (P5.10): 1 -> 2, because the page a user changes is a second load, and a load that fails
+    // needs the same copy. The explicit-`any` claim below is untouched: neither catch carries one.
+    // RE-POINTED AGAIN 2026-10-30 (P5.11): 2 -> 3. The third is the dialog's own scope switch failing its re-read - the
+    // same copy, the same shape, a third load this feature can fail on. Neither of the three carries an `any`.
+    expect(count(attachmentsSource, '} catch (error) {')).toBe(3);
     // `catch (error: any)` still appears in this file — exactly once, and it is the header comment that records
     // the removal (G36: an acceptance assertion must not be defeated by the text written to explain itself). The
     // code half is the line above; the gate half is `npm run lint` answering 0 errors / 0 warnings with the rule
@@ -348,7 +549,7 @@ describe('the move, as source text (G48: counted with split, never new RegExp)',
   it('the feature imports no axios and no client: the list goes through AttachmentService', () => {
     expect(attachmentsSource).not.toContain(AXIOS_IMPORT_TEXT);
     expect(attachmentsSource).not.toContain(CLIENT_IMPORT_TEXT);
-    expect(attachmentsSource).toContain('AttachmentService.listAttachments()');
+    expect(attachmentsSource).toContain('AttachmentService.listAttachments(pageNumber, TABLE_PAGE_SIZE, noteId)');
     expect(attachmentsSource).toContain("import { AttachmentService } from '../../api/endpoints/attachmentService';");
   });
 
@@ -453,13 +654,36 @@ describe('the move, as source text (G48: counted with split, never new RegExp)',
     }
   });
 
-  it('the feature respects the <= 250 non-test budget (decision D20)', () => {
+  it('the line budget as ruled 2026-10-30 - aim under 250, allowed up to 500, redesigned at 500: this file 271, its dialog 158', () => {
     const lines = (source: string) => source.replace(/\n$/, '').split('\n').length;
 
     // 153 -> 161: RE-POINTED, not deleted, at P4.9 Stage 8's noUncheckedIndexedAccess fix of `insertDialogAttachment`
     // (the guard that replaced the `const response: NoteAttachment` annotation). The budget this pin protects is the
     // one below it; the number moved because the fix wrote down WHY the arm is unreachable instead of asserting it.
-    expect(lines(attachmentsSource)).toBe(161);
-    expect(lines(attachmentDialogSource)).toBe(97);
+    // RE-POINTED AGAIN 2026-10-29 (P5.10), as a measurement rather than a remembered pair of numbers: both files are
+    // inside 250 and the headroom is written here. The growth is the paging piece's own lines - the page load, the
+    // pager's route, its second `catch`, and the two props the renderer is now fed.
+    // RE-POINTED A THIRD TIME 2026-10-30 (P5.11, docs/P5-PLAN.md section 6 row 7), and this time the claim CHANGED
+    // rather than the number: 187 -> 252 here and 117 -> 158 in the dialog. THE FEATURE FILE IS 2 LINES OVER the
+    // 250-line AIM and inside the 500-line ALLOWANCE the ruling of 2026-10-30 sets (docs/P5-PLAN.md section 3), and
+    // the pin says so instead of the file being shaved to pass it. What the growth is: the scope
+    // type and its three states, the two refs (the note the dialog was opened for, and the user's choice), the toggle
+    // handler with its own failure half, the note filter on the one read, and the comments that say which ruling each
+    // of those comes from. The dialog's 41 lines are one button (10 lines of markup once prettier put its attributes
+    // one per line), one prop, one computed read, one emit and a route. A split - the move `../table/useServerPage.ts`
+    // made for the same problem - is what this ruling pays a file AT 500 lines, not one at 252; at 252 the file stays
+    // as measured and the overshoot stays named.
+    // RE-POINTED A FOURTH TIME 2026-10-31 (item 26 ask 5, your word `a` - the pager echo refusal): 252 -> 271, all 19
+    // lines of it in the one handler this fix touched (12 lines of comment naming the two measured calls and the stacks
+    // that named them, 5 lines of guard, 2 of prettier's spacing). THE FILE IS NOW 21 LINES OVER the 250-line AIM and
+    // still 229 short of the 500-line redesign line, and the pin carries the measurement instead of the file being
+    // shaved to pass it.
+    expect(lines(attachmentsSource)).toBe(271);
+    // the same two files measured against the 500-line redesign line the ruling of 2026-10-30 names: 229 lines of room
+    // here, 342 in the dialog. Both numbers read off this tree, neither remembered.
+    expect(500 - lines(attachmentsSource)).toBe(229);
+    expect(500 - lines(attachmentDialogSource)).toBe(342);
+    expect(lines(attachmentDialogSource)).toBeLessThanOrEqual(250);
+    expect(250 - lines(attachmentDialogSource)).toBe(92);
   });
 });

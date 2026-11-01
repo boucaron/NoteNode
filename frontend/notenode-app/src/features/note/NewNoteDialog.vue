@@ -4,7 +4,9 @@
       <q-card-section class="text-h6"> New Note </q-card-section>
 
       <q-card-section>
-        <q-input v-model="newNoteInput" label="Title" filled />
+        <!-- 255 is not invented here: note.title is varchar(255) and P5.8 commit 4 put @Size(max = 255) on the
+             request DTO, so the input refuses the character instead of letting a request be refused. -->
+        <q-input v-model="newNoteInput" label="Title" filled maxlength="255" />
       </q-card-section>
 
       <q-card-actions align="right">

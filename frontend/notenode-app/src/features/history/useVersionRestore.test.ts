@@ -1,0 +1,406 @@
+import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { ref } from 'vue';
+
+import { useVersionRestore } from './useVersionRestore';
+import type { Note } from '../../models/Note';
+import type { NoteHistory } from '../../models/NodeHistory';
+// Vite `?raw` imports, the `src/api/client.test.ts` / `useHistory.test.ts` pattern: no gate can see that a template
+// BINDS a name, and a `disable` binding dropped is a button that never darkens.
+import historyDialogSource from './HistoryDialog.vue?raw';
+import historyPanelSource from './useHistoryPanel?raw';
+import versionRestoreSource from './useVersionRestore?raw';
+import noteServiceSource from '../../api/endpoints/noteService?raw';
+
+/*
+ * P5.4 row 8 (2026-10-30, docs/P5-PLAN.md section 6 row 8 - "bring back a saved version of a note, and record who
+ * changed it"): the browser half of the version restore, pinned as data. The real `useVersionRestore` is called with a
+ * `NoteService` standing in for `../../api/endpoints/noteService` (no axios enters a test outside `src/api` - the rule
+ * `src/api/client.test.ts` sweeps), a fake note row, and counters on the two things the panel owns.
+ *
+ * WHAT IS NOT CLAIMED HERE, and it is the same three facts `useHistory.test.ts` states for this feature. Nothing in this
+ * file proves: that the address exists on a running backend (that is a live reading, owed after the restart this row
+ * needs), that `public.note_restore` was written and carries a name (a database reading, owed after the SQL file is
+ * applied by the owner's hand), or that the button is what a user actually sees and can click (your browser reading,
+ * yours alone - section 3 of the plan: "Browser evidence is yours, never mine").
+ *
+ * WHAT IS PINNED, and each one is a ruling of this row rather than a preference of this file:
+ *  - the three dark rules your word "accepted" settled (the text the note already carries / a marked note / one at a
+ *    time), and that a dark button makes NO request at all;
+ *  - that the counter named is the NOTE row's own (your answer 4: no new counter, and a saved version carries none);
+ *  - that the answer's counter is ADOPTED, which is the one rule `src/api/revisionAdoption.ts` owns and this file calls
+ *    rather than restates;
+ *  - that the saved-version list is asked for again after a write, because a restore makes a new newest row;
+ *  - that 204 ("nothing to bring back") patches nothing and re-reads nothing;
+ *  - that a refusal shows the SERVER'S sentence, this file's copy only when the answer carried no body.
+ */
+
+const noteServiceMock = vi.hoisted(() => ({ restoreVersion: vi.fn() }));
+
+vi.mock('../../api/endpoints/noteService', () => ({ NoteService: noteServiceMock }));
+
+const NOTE_ID = 'note-1';
+const VERSION_ID = 'version-1';
+
+const noteRow = (over: Partial<Note> = {}): Note => ({
+  id: NOTE_ID,
+  title: 'Now',
+  content: 'CURRENT text',
+  parentNotenodeId: 'folder-1',
+  createDate: '2026-10-30T10:00:00',
+  active: true,
+  revision: 4,
+  ...over,
+});
+
+const savedRow = (over: Partial<NoteHistory> = {}): NoteHistory => ({
+  id: VERSION_ID,
+  noteId: NOTE_ID,
+  title: 'Old',
+  content: 'OLD text',
+  createDate: '2026-10-28T09:00:00',
+  operation: 'UPDATE',
+  active: true,
+  ...over,
+});
+
+const harness = (note: Note | undefined) => {
+  const errors: string[] = [];
+  const reloads: number[] = [];
+
+  const restore = useVersionRestore({
+    selectedNote: ref(note === undefined ? [] : [note]),
+    showNetworkError: (message: string) => errors.push(message),
+    reloadHistory: () => reloads.push(reloads.length + 1),
+  });
+
+  return { restore, errors, reloads, note };
+};
+
+/** The exact refusal `backend/.../service/RevisionGuard.java` builds for this address - copied as a string on purpose,
+ *  because the point of the pin is that the browser shows THAT and not a paraphrase of it. */
+const guardSentence =
+  'This note has been changed by someone else since it was last seen: the version restore was ' + 'refused.';
+
+const refused = (detail: string | undefined) => ({
+  response: detail === undefined ? { status: 409 } : { status: 409, data: { detail } },
+});
+
+/** The count idiom of `useHistory.test.ts` (gotcha G48): split on a fixed string, never a regular expression. */
+const count = (source: string, needle: string): number => source.split(needle).length - 1;
+
+/** The one spelling of a URL literal this repo counts (`src/api/client.test.ts`): a `const url = …;` line. */
+const urlLiteralsOf = (source: string): string[] =>
+  [...source.matchAll(/^ *const (?:url|searchUrl) = (.*);/gm)].map((match) => match[1]!.trim());
+
+beforeEach(() => {
+  noteServiceMock.restoreVersion.mockReset();
+});
+
+describe('the three dark rules, and that a dark button asks for nothing', () => {
+  it('no button on the saved version that IS the text the note carries now', () => {
+    const { restore } = harness(noteRow());
+
+    expect(restore.canRestoreSavedVersion(savedRow({ title: 'Now', content: 'CURRENT text' }))).toBe(false);
+  });
+
+  it('the pair is what counts: the same text under a DIFFERENT title is still something to bring back', () => {
+    const { restore } = harness(noteRow());
+
+    // A version restore writes title AND content, so a saved state that differs only in its title is a real write - and
+    // the server answers it 200 rather than 204. Pinned here because a rule that compared the text alone would answer
+    // "nothing happened" to a restore that changes the title.
+    expect(restore.canRestoreSavedVersion(savedRow({ title: 'Old title', content: 'CURRENT text' }))).toBe(true);
+  });
+
+  it('no button on a note the delete marked - un-marking is the menu entry, not this control', () => {
+    const { restore, errors } = harness(noteRow({ active: false }));
+    const saved = savedRow();
+
+    expect(restore.canRestoreSavedVersion(saved)).toBe(false);
+
+    // And the handler refuses too, so a click that raced the render still issues no request.
+    return restore.restoreSavedVersion(saved).then(() => {
+      expect(noteServiceMock.restoreVersion).not.toHaveBeenCalled();
+      expect(errors).toEqual([]);
+    });
+  });
+
+  it('no second one while one is in flight', async () => {
+    const { restore } = harness(noteRow());
+    let resolveFirst: (value: unknown) => void = () => undefined;
+
+    noteServiceMock.restoreVersion.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveFirst = resolve;
+        }),
+    );
+    noteServiceMock.restoreVersion.mockResolvedValue({ title: 'Old', content: 'OLD text', revision: 5 });
+
+    const first = restore.restoreSavedVersion(savedRow());
+
+    expect(restore.restoringSavedVersion.value).toBe(true);
+    expect(restore.canRestoreSavedVersion(savedRow())).toBe(false);
+
+    resolveFirst({ title: 'Old', content: 'OLD text', revision: 5 });
+    await first;
+
+    expect(restore.restoringSavedVersion.value).toBe(false);
+    // …and the SAME saved version is now dark for a better reason: this write put its text on the row, so the rule
+    // about "the text the note already carries" now applies to the row this restore itself produced. Pinned rather than
+    // smoothed over, because it is the rule working on the application's own write.
+    expect(restore.canRestoreSavedVersion(savedRow())).toBe(false);
+  });
+
+  it('nothing open in the dialog means no request and no error dialog', async () => {
+    const { restore, errors, reloads } = harness(undefined);
+
+    await restore.restoreSavedVersion(savedRow());
+
+    expect(noteServiceMock.restoreVersion).not.toHaveBeenCalled();
+    expect(errors).toEqual([]);
+    expect(reloads).toEqual([]);
+  });
+});
+
+describe('what the request names', () => {
+  it('the note, the saved version, and the NOTE row’s own counter - which is all the address takes', () => {
+    const { restore } = harness(noteRow({ revision: 7 }));
+
+    noteServiceMock.restoreVersion.mockResolvedValue({ title: 'Old', content: 'OLD text', revision: 8 });
+
+    return restore.restoreSavedVersion(savedRow()).then(() => {
+      expect(noteServiceMock.restoreVersion).toHaveBeenCalledTimes(1);
+      expect(noteServiceMock.restoreVersion).toHaveBeenCalledWith(NOTE_ID, VERSION_ID, 7);
+    });
+  });
+
+  it('a saved version names no counter of its own, so the counter can only be the note’s', () => {
+    // The point of your answer 4 restated as a check: `NoteHistory` carries no `revision` member at all, so there is
+    // nothing here a caller could confuse with the row's counter.
+    const saved = savedRow() as unknown as Record<string, unknown>;
+
+    expect('revision' in saved).toBe(false);
+  });
+});
+
+describe('what a successful restore does to what is on screen', () => {
+  it('the row becomes the row the answer describes: the restored text and the counter the ROW now carries', async () => {
+    const { restore, note, reloads } = harness(noteRow({ revision: 4 }));
+
+    noteServiceMock.restoreVersion.mockResolvedValue({
+      id: NOTE_ID,
+      title: 'Old',
+      content: 'OLD text',
+      parentNotenodeId: 'folder-1',
+      createDate: '2026-10-30T10:00:00',
+      active: true,
+      revision: 5,
+    });
+
+    await restore.restoreSavedVersion(savedRow());
+
+    expect(note!.title).toBe('Old');
+    expect(note!.content).toBe('OLD text');
+    // Adopted from the answer, through `src/api/revisionAdoption.ts` - the one rule, not a copy of it. Without this the
+    // user's NEXT save would be refused by their own restore.
+    expect(note!.revision).toBe(5);
+    expect(reloads).toHaveLength(1);
+  });
+
+  it('an answer that names no counter still leaves the client able to save: the writes rule, one higher than the claim', () => {
+    const { restore, note } = harness(noteRow({ revision: 4 }));
+
+    noteServiceMock.restoreVersion.mockResolvedValue({ title: 'Old', content: 'OLD text' });
+
+    return restore.restoreSavedVersion(savedRow()).then(() => {
+      expect(note!.revision).toBe(5);
+    });
+  });
+
+  it('nothing was written, so nothing is patched and nothing is re-read (the 204 half)', async () => {
+    const { restore, note, reloads, errors } = harness(noteRow());
+
+    // The shape axios hands for a 204 with no body.
+    noteServiceMock.restoreVersion.mockResolvedValue('');
+
+    await restore.restoreSavedVersion(savedRow({ title: 'Old', content: 'OLD text' }));
+
+    expect(note!.title).toBe('Now');
+    expect(note!.content).toBe('CURRENT text');
+    expect(note!.revision).toBe(4);
+    expect(reloads).toEqual([]);
+    expect(errors).toEqual([]);
+  });
+
+  it('the saved versions are asked for again, and only once, because the restore wrote a new newest row', async () => {
+    const { restore, reloads } = harness(noteRow());
+
+    noteServiceMock.restoreVersion.mockResolvedValue({ title: 'Old', content: 'OLD text', revision: 5 });
+
+    await restore.restoreSavedVersion(savedRow());
+
+    expect(reloads).toHaveLength(1);
+  });
+});
+
+describe('what a refusal shows', () => {
+  it('the sentence the backend wrote, read out of detail before this file has a chance to copy anything', async () => {
+    const { restore, errors, reloads } = harness(noteRow());
+
+    noteServiceMock.restoreVersion.mockRejectedValue(refused(guardSentence));
+
+    await restore.restoreSavedVersion(savedRow());
+
+    expect(errors).toEqual([guardSentence]);
+    expect(reloads).toEqual([]);
+    expect(restore.restoringSavedVersion.value).toBe(false);
+  });
+
+  it('a refusal about the row moving says so in the servers own words, every one of them', () => {
+    const { restore, errors } = harness(noteRow());
+
+    noteServiceMock.restoreVersion.mockRejectedValue(refused(guardSentence));
+
+    return restore.restoreSavedVersion(savedRow()).then(() => {
+      expect(errors[0]).toBe(
+        'This note has been changed by someone else since it was last seen: the version restore ' + 'was refused.',
+      );
+      // Named so a reader can see the action word this address supplies to the one guard that writes every refusal.
+      expect(errors[0]!.includes('version restore')).toBe(true);
+    });
+  });
+
+  it('a failure with no sentence at all falls back, exactly as it did before this piece', () => {
+    const { restore, errors } = harness(noteRow());
+
+    noteServiceMock.restoreVersion.mockRejectedValue(refused(undefined));
+
+    return restore.restoreSavedVersion(savedRow()).then(() => {
+      expect(errors).toEqual([`Failed to restore a saved version (id=${VERSION_ID})`]);
+    });
+  });
+
+  it('a version the server does not have is shown as the server said it', () => {
+    const sentence =
+      'A version restore must name a saved version of the note it writes: no saved version with ID ' +
+      VERSION_ID +
+      ' for note with ID ' +
+      NOTE_ID +
+      '.';
+    const { restore, errors } = harness(noteRow());
+
+    noteServiceMock.restoreVersion.mockRejectedValue({ response: { status: 400, data: { detail: sentence } } });
+
+    return restore.restoreSavedVersion(savedRow()).then(() => {
+      expect(errors).toEqual([sentence]);
+    });
+  });
+});
+
+/* ------------------------------------------------------------------ *
+ * THE BUTTON, THE PANEL THAT HANDS IT OVER, AND WHAT NEITHER OF THEM HOLDS - as source text (gotcha G46: no gate and
+ * no backend reading can see that a template BINDS a name, and a `:disable` binding dropped is a button that never
+ * darkens; a name dropped from the panel's `return { … }` is gotcha G39's `TS18004`).
+ *
+ * What these counts do NOT prove is what they never prove anywhere else in this repo: that the button is on the screen,
+ * that it reads as a button, and that clicking it does what the paragraphs above say it does. That reading is yours -
+ * section 3 of docs/P5-PLAN.md: "Browser evidence is yours, never mine".
+ * ------------------------------------------------------------------ */
+describe('the button, the panel that hands it over, and what neither of them holds', () => {
+  it('the dialog binds the two names once each, and holds no URL and no axios of its own', () => {
+    expect(count(historyDialogSource, ':disable="!canRestoreSavedVersion(props.row)"')).toBe(1);
+    expect(count(historyDialogSource, '@click="restoreSavedVersion(props.row)"')).toBe(1);
+    expect(count(historyDialogSource, '<template v-slot:body-cell-restore="props">')).toBe(1);
+    // The rule `useHistory.test.ts` counts for this feature, re-taken on the markup this row grew: the proxy prefix is
+    // not in this dialog, and no request is spelled here.
+    expect(count(historyDialogSource, '/api/')).toBe(0);
+    expect(count(historyDialogSource, ['from', "'axios'"].join(' '))).toBe(0);
+  });
+
+  it('the panel hands the three names up, owns no decision about them, and gained no request of its own', () => {
+    expect(count(historyPanelSource, 'useVersionRestore({')).toBe(1);
+    // Each of the three names exactly twice in this file: once where the panel takes them from
+    // `useVersionRestore`, once in its `return { … }` - which is the binding `HistoryDialog.vue` reads, and dropping one
+    // of them is gotcha G39's `TS18004` (a name the template binds with nothing in scope behind it).
+    expect(count(historyPanelSource, 'canRestoreSavedVersion')).toBe(2);
+    expect(count(historyPanelSource, 'restoreSavedVersion')).toBe(2);
+    expect(count(historyPanelSource, 'restoringSavedVersion')).toBe(2);
+    // The panel's own request list is unchanged by this row: it still issues the ONE history request it always issued,
+    // and `restoreSavedVersion` reaches the server through the endpoint module, not from here.
+    expect(historyPanelSource).toContain('NoteService.notesHistory(row.id, pageNumber, TABLE_PAGE_SIZE)');
+    expect(count(historyPanelSource, 'restoreVersion(')).toBe(0);
+  });
+
+  it('the history feature imports neither axios nor the shared client, in the new file or in the two it grew', () => {
+    const axiosFrom = ['from', "'axios'"].join(' ');
+
+    for (const source of [versionRestoreSource, historyPanelSource, historyDialogSource]) {
+      expect(source).not.toContain(axiosFrom);
+      expect(source).not.toContain('../api/client');
+    }
+
+    // The one request this row added lives where every other address of this app lives - the note endpoint module under
+    // src/api - spelled prefix-free because the shared client joins `baseURL` (decision D16, gotcha G44). G36: read out
+    // of that module's own template literal rather than spelled out here. It is NOT a `const url = …` line either, so
+    // the seven-occurrence dialog-text sweep of `src/api/client.test.ts` is unchanged by this row.
+    expect(noteServiceSource).toContain(['`', '/notes/${noteId}/restoreVersion/${savedVersionId}', '`'].join(''));
+    expect(urlLiteralsOf(noteServiceSource).filter((literal) => literal.includes('/' + 'api'))).toEqual([]);
+  });
+});
+
+/* ------------------------------------------------------------------ *
+ * THE LINE BUDGET, measured and named rather than shaved (your ruling of 2026-10-30, docs/P5-PLAN.md section 3: AIM
+ * under 250 lines, ALLOWED up to 500, and a file that REACHES 500 is REDESIGNED; between the two numbers a file is
+ * measured and named in the test that reads it and nothing else is owed). Row 8 grew two files that were already over
+ * the 250 aim and added one that is not.
+ * ------------------------------------------------------------------ */
+describe('the line budget of row 8, measured against both numbers of the ruling', () => {
+  const lines = (source: string) => source.replace(/\n$/, '').split('\n').length;
+
+  it('the new file is inside the aim (219, 31 of room); the two files this piece grew are 65 OVER it - all three inside 500', () => {
+    // RE-POINTED 2026-10-30 (docs/P5-PLAN.md section 2 item 28, your words "3 (a)" and "4b"). Row 8 left these three
+    // measured as 196 / 288 / 289. This piece moved all three, and every number below is re-taken off this tree:
+    // 219 / 315 / 315. The new file is still INSIDE the 250 aim - it grew 23 lines and had 54 of room - and the two
+    // files this piece grew are 65 OVER the aim, both named rather than shaved.
+    /* 196 -> 219 (+23: `git diff HEAD --numstat` for this file reads 28 added, 5 removed). The lines are the write half
+       of item 28: the `adoptStamp` call that lands the answer's name and moment on the note row this window is showing,
+       the new OPTIONAL `refreshRestoreRecord` dep (optional because a caller that has no History window - and there is
+       one: the dialog is the only place this write is reached today - hands nothing), its destructure line, the call that
+       re-asks the restore record after the write lands, and the comment blocks naming both rulings. Optional on purpose:
+       the alternative was making every caller invent a no-op. 31 lines of room LEFT under the aim, 281 short of the
+       redesign line. */
+    expect(lines(versionRestoreSource)).toBe(219);
+    expect(250 - lines(versionRestoreSource)).toBe(31);
+    expect(500 - lines(versionRestoreSource)).toBe(281);
+
+    /* 288 -> 315 (+27, 0 removed): the SECOND READ this dialog makes, which is what ruling 4b owed - the saved-version
+       rows are written by six postgres triggers and a trigger never sees an HTTP caller, so no row of `note_history`
+       has ever carried an author. The lines are the `useRestoreRecord` import, its call and the `showNetworkError` dep
+       handed to it rather than copied (D26 rule 2 - the dialog's owner owns that pair), the `void loadRestoreRecord`
+       line inside `loadHistory`, the `refreshRestoreRecord` thunk this file builds for the write half, the four names
+       picked up and handed to the dialog, and the comments naming which ruling each comes from. `./useRestoreRecord.ts`
+       itself is 118 lines - inside the aim - because the read is a file of its own rather than growth of this one.
+       65 OVER the aim, 185 short of the redesign line.
+       RE-POINTED 2026-10-31 (item 26 ask 5, your word `ok fix that`): 315 -> 333 (+18, 1 line removed and 19 written,
+       all of them in the one pager handler `onHistoryPagination` and its comment). What the change is: the pager is now
+       refused when it names the page the last load answered - measured live as FOUR reads for ONE press of the notes
+       panel's `History` entry (`C:/msys64/tmp/p5_r194_historyOpeners.py`: `notesHistory/{id}` twice and
+       `notesVersionRestores/{id}` twice), the second of each pair being Quasar echoing a pagination change back through
+       `HistoryDialog.vue`'s `@update:pagination`. 83 OVER the aim, 167 short of the redesign line - carried as a
+       measurement, the file not shaved to pass the pin. */
+    expect(lines(historyPanelSource)).toBe(333);
+    expect(lines(historyPanelSource) - 250).toBe(83);
+    expect(500 - lines(historyPanelSource)).toBe(167);
+
+    /* 289 -> 315 (+26, 0 removed): one line of markup at the top of the note body - the restore record printed IN THE
+       OPEN, because your own browser pass of 2026-10-22 rejected this dialog's tooltip family twice and then rejected
+       the plain hover attribute too - its count span, shown only when more than one event exists, the three names it
+       reads off the panel, and the comment block that records all of that. `FolderHistoryPane.vue` is still the
+       precedent for what happens if this dialog ever reaches 500: a body splits out into a file of its own. 65 OVER the
+       aim, 185 short of the redesign line. */
+    expect(lines(historyDialogSource)).toBe(315);
+    expect(lines(historyDialogSource) - 250).toBe(65);
+    expect(500 - lines(historyDialogSource)).toBe(185);
+  });
+});

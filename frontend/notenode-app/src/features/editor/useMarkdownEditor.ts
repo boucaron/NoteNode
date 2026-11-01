@@ -5,6 +5,7 @@ import Vditor from 'vditor';
 import 'vditor/dist/index.css';
 
 import { NoteService } from '../../api/endpoints/noteService';
+import { carriedRevision, carriedStamp, refusalSentence } from '../../api/revisionAdoption';
 import { useEditorStore } from '../../stores/editorStore';
 import { useNotesStore } from '../../stores/notesStore';
 import type { Note } from '../../models/Note';
@@ -23,6 +24,7 @@ import {
   UPLOAD_URL,
   type VditorToolbarHandlers,
 } from './vditorConfig';
+import { createMarkedNoteReadOnly, isMarkedByTheDelete, MARKED_NOTE_SAVE_COPY } from './noteReadOnly';
 
 /**
  * P4.6 (docs/P4-PLAN.md §E.1, MASTER_PLAN.md §8.1/§8.2) — the editor `Browse.vue` owned since before P4: the
@@ -32,7 +34,7 @@ import {
  * `noteEditorPort.ts` was declared for (`P4.5`): a move, not a redesign — every literal, `console` line,
  * `Notify` copy, option value and check order came across as it was; no note-handler body changed. Deviations
  * (named again in the commit message, full rationale in `docs/P4-LOG.md` §1):
- *  1. the save goes onto `NoteService.saveNote` (D16/G44): the path is prefix-free, while the `'URL was = …
+ *  1. the save goes onto `NoteService.updateNote` (D16/G44: the path is prefix-free, while the `'URL was = …
  *     error = …'` string keeps the prefix because it is dialog text, not a request (G27/G44).
  *  2. the dialog is opened with the message (`P4.5`'s idiom); the negative `Notify` still fires first, so the
  *     toast-then-dialog order the user sees is unchanged.
@@ -64,7 +66,10 @@ export interface BuildEditorInit {
   resetContentBaseline: boolean;
 }
 
-/** The six fields `POST /notes` carries, in the order `Browse.vue` built them (the payload `patchRow` merges). */
+/** The seven fields `PATCH /notes/{id}` carries, in the order `Browse.vue` built them (the payload `patchRow` merges).
+ *  P5.7 (2026-10-29/30): `revision` is the seventh, the counter the row on screen was read at - the number the backend
+ *  compares before it lets the write through. A payload without it is a save the app refuses with 400 before it looks
+ *  at the row, which is the honest answer about a request that cannot be judged. */
 export function savePayloadFor(note: Note, content: string): Note {
   return {
     id: note.id,
@@ -73,6 +78,7 @@ export function savePayloadFor(note: Note, content: string): Note {
     createDate: note.createDate,
     ...(note.parentNotenodeId === undefined ? {} : { parentNotenodeId: note.parentNotenodeId }),
     active: note.active,
+    revision: note.revision,
   };
 }
 
@@ -82,6 +88,10 @@ export function isEditorDirty(baseline: string, liveValue: string | undefined): 
   return baseline !== liveValue;
 }
 
+/** RULING (b) OF 2026-10-29 (docs/P5-PLAN.md item 24, your word "refuse"): the copy a save whose row carries no
+ * identifier answers with. The refusal happens in `handleSaveNote`, before any payload and before any request. */
+const NO_IDENTIFIER_SAVE_COPY = 'This note has no identifier - there is no note to edit, and nothing was saved.';
+
 export function useMarkdownEditor(deps: MarkdownEditorDeps) {
   const editorStore = useEditorStore();
   const { isMobileLayout, isDark, notesStore } = deps;
@@ -89,6 +99,9 @@ export function useMarkdownEditor(deps: MarkdownEditorDeps) {
 
   // The instance lives here, not in the store (`uiStore.ts`'s rule): a store holding it would hold an editor.
   const vditorInstance = ref<Vditor | null>(null);
+  // ASK 6 (b) 2026-10-27: a marked row opens READ-ONLY. `./noteReadOnly.ts` carries the ruling, the measured Vditor
+  // facts and both refusals; the switch sits here because the instance is what carries the mode.
+  const readOnlyNote = createMarkedNoteReadOnly(() => vditorInstance.value);
   // Thunks on purpose: the toolbars are built at mount, the handlers are declared below.
   const toolbarHandlers: VditorToolbarHandlers = {
     onSave: () => handleSaveNote(),
@@ -96,10 +109,12 @@ export function useMarkdownEditor(deps: MarkdownEditorDeps) {
   };
   /** `insertDialogAttachment`'s path: Vditor's `insertValue(value, render)` with the flag the dialog passed. */
   const insertValue = (markdown: string, render: boolean) => {
+    if (readOnlyNote.isOn()) return; // ask 6 (b): Vditor's insert writes through a DOM Range
     vditorInstance.value?.insertValue(markdown, render);
   };
   /** The upload `success` insert: one argument, because `render` defaults to `true`, as the original did. */
   const insertMarkdown = (markdown: string) => {
+    if (readOnlyNote.isOn()) return; // ask 6 (b)
     vditorInstance.value?.insertValue(markdown);
   };
   /** `useLayoutPanels`'s `setEditorTheme` hook: day and night re-theme whichever instance is live. */
@@ -132,6 +147,7 @@ export function useMarkdownEditor(deps: MarkdownEditorDeps) {
         if (resetContentBaseline) {
           contentBaseline.value = vditorInstance.value?.getValue() ?? '';
         }
+        readOnlyNote.rebuilt(currentNote.value); // every build is an EDITABLE instance: re-apply the mode (D-3)
       },
     });
   };
@@ -167,6 +183,7 @@ export function useMarkdownEditor(deps: MarkdownEditorDeps) {
     vditorInstance.value?.setValue(content); // Set the editor content
     editorStore.setContentBaseline(vditorInstance.value?.getValue() || ''); // Update reactive content value
     editorStore.setCurrentNote(rowData); // Store current note
+    readOnlyNote.applyFor(rowData); // ask 6 (b): a marked row opens read-only, a live row editable
   };
 
   /* The four-part editor check, spelled out once (`noteEditorPort.ts` names it): `vditorInstance` live AND
@@ -194,6 +211,27 @@ export function useMarkdownEditor(deps: MarkdownEditorDeps) {
     if (note === null || instance === null) {
       return;
     }
+
+    // ASK 6 (b) 2026-10-27: a marked note is read-only, so this write is refused - no payload, no request, and
+    // `Alt+W` / `Cmd+W` (`useShortcuts.ts`) lands here for the same reason the toolbar's `save` button does.
+    if (isMarkedByTheDelete(note)) {
+      console.warn('handleSaveNote - the note on screen is marked deleted, nothing is sent');
+      Notify.create({ type: 'negative', message: MARKED_NOTE_SAVE_COPY, timeout: 5000 });
+      return;
+    }
+
+    // RULING (b) OF 2026-10-29, your word "refuse": a row with no identifier has nothing to edit, so this refuses HERE
+    // instead of asking `PATCH /notes/null` and taking its 400. `src/models/Note.ts` types an absent identifier as
+    // `null`, so `null` is the only spelling a row of this app can carry - and `NoteService.updateNote` is typed
+    // `string` (not `string | null`) so no caller of it can even name that request. No baseline moved, no payload
+    // built, no request sent.
+    const noteId = note.id;
+    if (noteId === null) {
+      console.warn('handleSaveNote - the note on screen carries no identifier, nothing is sent');
+      Notify.create({ type: 'negative', message: NO_IDENTIFIER_SAVE_COPY, timeout: 5000 });
+      return;
+    }
+
     const liveValue = instance.getValue();
 
     // Prevent to save the same content
@@ -206,10 +244,10 @@ export function useMarkdownEditor(deps: MarkdownEditorDeps) {
     const payload = savePayloadFor(note, contentBaseline.value);
 
     // Not a request: the text of the network-error dialog (`client.test.ts` counts it); the request itself is
-    // `/notes` on the shared client — the prefix is the client's, not this file's (G44).
-    const url = '/api/notes';
+    // `/notes/{id}` on the shared client — the prefix is the client's, not this file's (G44). P5.6, 2026-10-29.
+    const url = '/api/notes/' + noteId;
 
-    NoteService.saveNote(payload)
+    NoteService.updateNote(noteId, payload)
       .then(function (response) {
         // handle success
         console.log(response);
@@ -221,21 +259,48 @@ export function useMarkdownEditor(deps: MarkdownEditorDeps) {
         });
 
         if (response !== null && response !== undefined) {
-          // P4.4: `patchRow` is the `Object.assign` this call site used to do by hand on the row it found in
-          // its own array. The keyed-on-id lookup `P4.5` recorded (the id the request carried) still applies.
-          if (!notesStore.patchRow(payload.id, payload)) {
+          // P5.7 (docs/P5-PLAN.md section 6 row 5): the counter the ANSWER carries becomes the counter this client
+          // holds, in both places it holds a row - the table row `patchRow` patches in place and the editor's own
+          // `currentNote`, which is what the next save reads. Without this, the save that just succeeded would make
+          // the next save of the same note refuse itself.
+          const written: Note = {
+            ...payload,
+            revision: carriedRevision(response, payload.revision),
+            // Item 28 (2026-10-30, your word "3 (a)"): the save is a write of the row, and every write of this table now
+            // stamps who wrote it and when - so the row this client keeps after a save carries the stamp the ANSWER
+            // carries instead of the one it read when the list was loaded. The held value is the row the TABLE is showing
+            // (`findRow`), not the payload: a payload is the body this client sent, and a body carries no name - the
+            // server reads the who out of the credentials. Without this line the last-changed text goes stale on the
+            // very action that just happened.
+            ...carriedStamp(response, notesStore.findRow(payload.id) ?? payload),
+          };
+
+          if (!notesStore.patchRow(written.id, written)) {
             console.error('After save - cannot find the row in the list to update...');
           }
+
+          editorStore.setCurrentNote(written);
         }
       })
       .catch(function (error) {
         // handle error
         console.error('Error ' + error);
+
+        // P5.7 (2026-10-29/30, docs/P5-PLAN.md section 6 row 5): the copy the user sees is the SENTENCE the backend
+        // wrote - the 409 "This note has been changed by someone else since it was last seen: the save was refused."
+        // and its 400 twin, "A note save must name the revision it writes from: this request carries none." - because a
+        // refusal that reaches the screen as the request library's "Request failed with status code 409" says nothing
+        // about the note on screen. `detail` is where this application puts what it means (the ruling of 2026-10-25),
+        // and this is the same reading `../trash/useTrashPanel.ts` has done for the restore refusal since 2026-10-26.
+        // With nothing to read - no body, a 500 with no `detail` - the shipped copy below is untouched.
+        const sentence = refusalSentence(error);
+
         Notify.create({
           type: 'negative',
-          message: error?.message || 'An error occurred while saving.',
+          message: sentence || error?.message || 'An error occurred while saving.',
           timeout: 5000,
         });
+
         // the same message text `Browse.vue` built (deviation 2: one call sets it and opens the dialog)
         deps.showNetworkError('URL was = ' + url + ' error = ' + error);
       })

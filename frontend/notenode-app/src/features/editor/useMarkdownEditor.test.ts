@@ -22,6 +22,14 @@ import attachmentsSource from '../attachments/useAttachments?raw';
    never dropped, never softened. */
 import compositionSource from '../browse/useBrowseComposition?raw';
 import dialogViewsSource from '../browse/useBrowseDialogViews?raw';
+// 2026-10-25 (Piece B, the folder-history read side): the composition's row half - this guard and the two
+// notes-table paths - moved one file further down, into `./useBrowseRowWiring.ts`, because the folder menu entry took
+// the composition over the 250-line budget and a file over budget is split, never excused (D20). The two call shapes
+// counted below are counted there now, with the composition keeping the 0 that says the calls left it.
+import rowWiringSource from '../browse/useBrowseRowWiring?raw';
+// ASK 6 (b), 2026-10-27: the read-only switch moved OUT of this file into `./noteReadOnly.ts` (D20's answer to a full
+// file is a smaller file). The wiring stays here - the instance lives here - and is pinned from both sides below.
+import noteReadOnlySource from './noteReadOnly?raw';
 
 /*
  * P4.6 — what this file pins, and on which rung (gotcha **G46**).
@@ -63,6 +71,7 @@ const note = (overrides: Partial<Note> = {}): Note => ({
   parentNotenodeId: 'parent-1',
   createDate: '2026-10-18T10:00:00.000Z',
   active: true,
+  revision: 0,
   ...overrides,
 });
 
@@ -96,8 +105,11 @@ const destructureNames = (source: string, callName: string) => {
     .filter((entry) => entry.length > 0);
 };
 
-describe('savePayloadFor (the body of the POST that P4.6 moved onto NoteService)', () => {
-  it('carries the six fields in the order Browse.vue built them', () => {
+describe('savePayloadFor (the body of the PATCH that P5.6 moved onto NoteService, and the counter P5.7 added)', () => {
+  /* RE-POINTED at P5.7 (2026-10-29/30, docs/P5-PLAN.md section 6 row 5): six fields became seven. `revision` is the
+     last one, and it is not decoration - it is the number the backend compares before it lets the write through, and a
+     payload without it is a save this application refuses with 400 before it ever looks at the row. */
+  it('carries the seven fields in the order Browse.vue built them, the counter last', () => {
     expect(Object.keys(savePayloadFor(note(), 'new body'))).toEqual([
       'id',
       'title',
@@ -105,7 +117,17 @@ describe('savePayloadFor (the body of the POST that P4.6 moved onto NoteService)
       'createDate',
       'parentNotenodeId',
       'active',
+      'revision',
     ]);
+  });
+
+  /** P5.7: the claim the ROW carries is the claim the BODY carries. A row read off `/notes/parent/{id}` at counter 4 saves
+   *  naming 4 - which is what makes it a save of the state the user is looking at and not a save of whatever the row
+   *  became after they looked. */
+  it('carries the counter the row it was built from carries', () => {
+    const row = note({ id: 'note-1', revision: 4 });
+
+    expect(savePayloadFor(row, 'new body').revision).toBe(4);
   });
 
   it('replaces ONLY the content — the row `patchRow` merges must keep the rest of the note', () => {
@@ -119,6 +141,7 @@ describe('savePayloadFor (the body of the POST that P4.6 moved onto NoteService)
       createDate: null,
       parentNotenodeId: 'p-9',
       active: false,
+      revision: 0,
     });
   });
 
@@ -190,13 +213,35 @@ describe('Browse.vue no longer owns the editor (the P4.6 move, as source text)',
     for (const source of [browseSource, compositionSource, dialogViewsSource]) {
       expect(source).not.toContain('editor: noteEditor');
     }
-    /* RE-POINTED by `P4.collapse-2g`, then by `P4.collapse-2h`, not deleted and not softened: these two call shapes
-       carried SIX leading spaces inside `setup()`, then FOUR after `<script setup>`. `2h` moved the two calls - one to
-       the composition, one to the dialog half - and prettier re-flowed the row-selection call onto ONE line (it fits
-       the 120-column D17 width there), so this pair of needles is re-typed AGAIN to the spelling the moved calls
-       really have. What is counted is unchanged: the call, its deps and their order, as one contiguous block (G50: a
-       call is not a comment), and each is counted in exactly the ONE file that makes it. */
-    expect(compositionSource).toContain('useNoteRowSelection({ notesStore, guard, editor });');
+    /* RE-POINTED by `P4.collapse-2g`, then by `P4.collapse-2h`, then by Piece B on 2026-10-25 - not deleted, not
+       softened. These two call shapes carried SIX leading spaces inside `setup()`, then FOUR after `<script setup>`.
+       `2h` moved the two calls - one to the composition, one to the dialog half - and prettier re-flowed the
+       row-selection call onto ONE line (it fits the 120-column D17 width there); on 2026-10-25 that one line moved
+       again, into `./useBrowseRowWiring.ts`, which spells it unchanged. What is counted is unchanged: the call, its
+       deps and their order, as one contiguous block (G50: a call is not a comment), and each is counted in exactly
+       the ONE file that makes it. */
+    expect(rowWiringSource).toContain('useNoteRowSelection({ notesStore, guard, editor });');
+    expect(compositionSource).not.toContain('useNoteRowSelection({ notesStore, guard, editor });');
+    /* RE-POINTED 2026-10-27 (docs/P5-PLAN.md item 22). The string this pin used to carry -
+       `useBrowseRowWiring({ $q, hasContentChanged, notesStore, editor });` - was written when the row half took four
+       deps, and it has been red ever since the trash openers arrived in that call and prettier broke it
+       one-property-per-line (148 characters written collapsed, measured against the project's own prettier at
+       `printWidth: 120`, which never fits). It is re-pointed to the spelling the composition really has, with the fifth
+       dep named rather than the pin softened to a name-only count: that dep is the browse page's own network-error
+       opener, and your word of 2026-10-27 (your second word of the day, "an error") is what keeps it there - a restore that gets no answer at all
+       still opens the browse page's dialog. */
+    expect(compositionSource).toContain(
+      [
+        'useBrowseRowWiring({',
+        '    $q,',
+        '    hasContentChanged,',
+        '    notesStore,',
+        '    editor,',
+        '    showNetworkErrorDialog: (msg) => showNetworkErrorDialog(msg),',
+        '  });',
+      ].join('\n'),
+    );
+    expect(count(compositionSource, 'useBrowseRowWiring(')).toBe(1);
     expect(dialogViewsSource).toContain(
       ['useNoteDialogs({', '    guard,', '    treeStore,', '    notesStore,', '    editor,'].join('\n'),
     );
@@ -204,15 +249,19 @@ describe('Browse.vue no longer owns the editor (the P4.6 move, as source text)',
       expect(count(source, 'useNoteDialogs({'), 'no note-composer call here').toBe(0);
     }
     expect(count(browseSource, 'useNoteRowSelection({'), 'no row-path call in the view').toBe(0);
+    expect(count(rowWiringSource, 'useNoteDialogs({'), 'no note-composer call in the row wiring').toBe(0);
   });
 
-  it('the guard wiring `P4.5` merged is untouched, and the composition is the one that builds it', () => {
-    /* RE-POINTED by `P4.collapse-2h`: ONE guard, ONE call site, spelled exactly as `P4.5` merged it - now in the
-       composition, because the guard is an input to the row path and to `useSearch` as well as to the note composers.
-       The view answers 0 for both needles, which is the point of the pin. */
-    expect(compositionSource).toContain('useUnsavedChangesGuard({ $q, hasContentChanged })');
-    expect(compositionSource).toContain('const { guard } = useUnsavedChangesGuard');
-    for (const source of [browseSource, dialogViewsSource]) {
+  it('the guard wiring `P4.5` merged is untouched, and the wiring file the row half moved into is the one that builds it', () => {
+    /* RE-POINTED by `P4.collapse-2h`, then by Piece B on 2026-10-25: ONE guard, ONE call site, spelled exactly as
+       `P4.5` merged it - first in the view, then in the composition, and since 2026-10-25 in `./useBrowseRowWiring.ts`,
+       because the guard is an input to the row path (and, unchanged, to `useSearch` and to the note composers, which
+       all still receive THIS very one). The view and the dialog half answer 0 for both needles, which is the point of
+       the pin; the composition now answers 0 too, and that 0 is what proves the build did not stay behind in two
+       files. The composition's own guard dep - `guard` handed to `useSearch` and to the dialog half - is unchanged. */
+    expect(rowWiringSource).toContain('useUnsavedChangesGuard({ $q, hasContentChanged })');
+    expect(rowWiringSource).toContain('const { guard } = useUnsavedChangesGuard');
+    for (const source of [browseSource, dialogViewsSource, compositionSource]) {
       expect(source).not.toContain('useUnsavedChangesGuard({ $q, hasContentChanged })');
       expect(source).not.toContain('const { guard } = useUnsavedChangesGuard');
     }
@@ -292,13 +341,68 @@ describe('what the composable now owns (the same lines, read where they live)', 
   });
 
   it('the save is a NoteService call on the shared client; the /api string left in this file is dialog text', () => {
-    expect(markdownEditorSource).toContain('NoteService.saveNote(payload)');
+    // P5.6 (2026-10-29, docs/P5-PLAN.md item 24, your word "b"): the save is `PATCH /notes/{noteId}` now - the note is
+    // named in the path, so the dialog text names it too, the way the Rename and Move dialogs already did.
+    expect(markdownEditorSource).toContain('NoteService.updateNote(noteId, payload)');
+    expect(markdownEditorSource).not.toContain('NoteService.saveNote('); // the method is gone from the client too
     expect(markdownEditorSource).not.toContain(AXIOS_IMPORT_TEXT);
     expect(markdownEditorSource).not.toContain(AXIOS_CALL_TEXT);
-    expect(markdownEditorSource).toContain("const url = '/api/notes';");
+    expect(markdownEditorSource).toContain("const url = '/api/notes/' + noteId;");
     expect(markdownEditorSource).toContain("deps.showNetworkError('URL was = ' + url + ' error = ' + error);");
     expect(markdownEditorSource).toContain("message: 'Note saved successfully!'");
     expect(markdownEditorSource).toContain("console.warn('handleSave() - still the same content - skipping');");
+  });
+
+  it('a row the delete marked opens READ-ONLY, and its save is refused (ask 6 (b), 2026-10-27)', () => {
+    /* The user's word was "b open as read only": the editor is SHOWN for a marked row and every write is refused.
+       The WHY - which flag decides, what Vditor's `disabled()` really switches off, and why the two project-owned
+       toolbar buttons and Vditor's DOM-Range insert have to be refused in code - is written once, in
+       `./noteReadOnly.ts`. Pinned here: the SEAMS, so the composable cannot lose one without a red test. */
+    expect(markdownEditorSource).toContain(
+      "import { createMarkedNoteReadOnly, isMarkedByTheDelete, MARKED_NOTE_SAVE_COPY } from './noteReadOnly';",
+    );
+    // one switch, built off the instance ref, and it is the ONLY source of the mode in this file
+    expect(markdownEditorSource).toContain(
+      'const readOnlyNote = createMarkedNoteReadOnly(() => vditorInstance.value);',
+    );
+    expect(count(markdownEditorSource, 'readOnlyNote.')).toBe(4); // 2 insert hooks + `rebuilt` + `applyFor`
+    // opening a row applies the mode; every build (the mount, and the D-3 rebuild) re-applies it
+    expect(markdownEditorSource).toContain('readOnlyNote.applyFor(rowData);');
+    expect(markdownEditorSource).toContain('readOnlyNote.rebuilt(currentNote.value);');
+    // the two insert hooks refuse: Vditor's `insertValue` writes through a DOM Range, which contenteditable="false"
+    // does not stop, so a read-only note would otherwise gain text it could never save
+    expect(count(markdownEditorSource, 'if (readOnlyNote.isOn()) return;')).toBe(2);
+    // the save refuses BEFORE any payload or request: one `NoteService` site in the whole file, still the same one
+    expect(markdownEditorSource).toContain('if (isMarkedByTheDelete(note)) {');
+    expect(markdownEditorSource).toContain('message: MARKED_NOTE_SAVE_COPY');
+    expect(count(markdownEditorSource, 'NoteService.updateNote(')).toBe(1);
+    // and the new file issues nothing of its own: no request, no axios, no second vditor import site (G32)
+    expect(noteReadOnlySource).not.toContain(AXIOS_IMPORT_TEXT);
+    expect(noteReadOnlySource).not.toContain(VDITOR_IMPORT_TEXT);
+    expect(noteReadOnlySource).not.toContain(VDITOR_CSS_IMPORT_TEXT);
+    expect(noteReadOnlySource).not.toContain('NoteService');
+  });
+
+  it('a save whose row carries no identifier is refused in the composable, not sent (ruling (b), 2026-10-29)', () => {
+    /* What the build had assumed instead: `PATCH /notes/null`, answered 400. Ruled "refuse" - the refusal is here,
+       before a payload is built and before a request is sent. Pinned the way this file pins the marked-row refusal,
+       on the seams: no live reading has ever shown a row without an id, so the seam is the honest proof. */
+    expect(markdownEditorSource).toContain('if (noteId === null) {');
+    expect(markdownEditorSource).toContain('const noteId = note.id;');
+    expect(markdownEditorSource).toContain('const NO_IDENTIFIER_SAVE_COPY =');
+    expect(markdownEditorSource).toContain('message: NO_IDENTIFIER_SAVE_COPY');
+    expect(markdownEditorSource).toContain(
+      "console.warn('handleSaveNote - the note on screen carries no identifier, nothing is sent');",
+    );
+    // the refusal sits where the marked one sits: after the note and the instance are read, before the payload builder
+    expect(markdownEditorSource.indexOf('if (noteId === null) {')).toBeGreaterThan(
+      markdownEditorSource.indexOf('if (isMarkedByTheDelete(note)) {'),
+    );
+    expect(markdownEditorSource.indexOf('if (noteId === null) {')).toBeLessThan(
+      markdownEditorSource.indexOf('savePayloadFor(note, contentBaseline.value)'),
+    );
+    // and it costs no second call site: still exactly one request in the whole file
+    expect(count(markdownEditorSource, 'NoteService.updateNote(')).toBe(1);
   });
 
   it('the toolbars and the upload hooks come from vditorConfig, and the insert keeps the render flag', () => {
@@ -337,10 +441,83 @@ describe('the vditor stylesheet still reaches the page (G32, same three import s
   });
 });
 
+describe('the save path ADOPTS the counter the answer carries (P5.7, the load-bearing half of row 5)', () => {
+  /* Source-text pins, the idiom this file uses for the half of the composable a mocked Vditor cannot run (G48: counted
+     with `split`, never with `new RegExp`). The behaviour itself - `carriedRevision` and `refusalSentence` - is pinned
+     as data in `src/api/revisionAdoption.test.ts`, the file that owns them. What is pinned here is that the save path
+     CALLS them, in both places it holds a row: the table row `patchRow` patches in place, and the editor's own
+     `currentNote`, which is what the next save reads through `editor.openNote()`.
+
+     WHY THIS IS A PIN AND NOT A SENTENCE: a client that patches its row with the payload it sent keeps the OLD counter,
+     and the next save of the same note is then refused by its own server - a 409 about a race that never happened.
+     That is this piece's own failure mode, and the plan names it as the load-bearing part of it. */
+  it('writes the adopted counter AND the adopted stamp, and not the payload it sent, into both rows it holds', () => {
+    // RE-POINTED 2026-10-30 (docs/P5-PLAN.md section 2 item 28, your answer 3 (a): "adopt the answer's name and moment at
+    // every write, in the one file that already adopts the counter"). The single-line spelling this row used to pin -
+    // `const written: Note = { ...payload, revision: … };` - is GONE, and the reason is prettier's 120-column width, not
+    // a change of meaning: the stamp spread made the object literal too long for one line, so it is now one property per
+    // line. Every claim this row carries is re-taken in the shape the file has now.
+    expect(count(markdownEditorSource, 'const written: Note = {')).toBe(1);
+    expect(count(markdownEditorSource, '...payload,')).toBe(1); // the payload is spread FIRST, unchanged
+    expect(count(markdownEditorSource, 'revision: carriedRevision(response, payload.revision),')).toBe(1);
+    expect(
+      count(
+        markdownEditorSource,
+        'const written: Note = { ...payload, revision: carriedRevision(response, payload.revision) };',
+      ),
+    ).toBe(0);
+    /* THE NEW HALF, pinned as the line it is and as the rule it reads: the stamp is adopted from the ANSWER, and the
+       value it falls back on is the row the TABLE is showing (`notesStore.findRow`), never the payload. A payload is the
+       body this client sent, and a body carries no name - the server reads the who out of the credentials - so a client
+       that adopted from its own request would be inventing an author. `carriedStamp` lives in the one file the counter
+       adoption already lived in (`src/api/revisionAdoption.ts`), which is why this file grows 10 lines and not ten times
+       the number of write sites. */
+    expect(count(markdownEditorSource, '...carriedStamp(response, notesStore.findRow(payload.id) ?? payload),')).toBe(
+      1,
+    );
+    expect(count(markdownEditorSource, 'carriedStamp(')).toBe(1);
+    expect(count(markdownEditorSource, 'notesStore.patchRow(written.id, written)')).toBe(1);
+    expect(count(markdownEditorSource, 'editorStore.setCurrentNote(written)')).toBe(1);
+    // The old shape - patching the row with the payload, which carries the counter the client already had - is gone, and
+    // naming its absence is what keeps it gone.
+    expect(count(markdownEditorSource, 'notesStore.patchRow(payload.id, payload)')).toBe(0);
+  });
+
+  it('shows the sentence the backend wrote when a save is refused, and the shipped copy when there is no sentence', () => {
+    expect(count(markdownEditorSource, 'const sentence = refusalSentence(error);')).toBe(1);
+    expect(markdownEditorSource).toContain('message: sentence || error?.message ||');
+    // The shipped fallback copy is untouched, because a failure with no `detail` is the case this piece did not change.
+    expect(count(markdownEditorSource, ["'An error occurred while saving.'"].join(''))).toBe(1);
+  });
+});
+
 describe('the new files respect the <= 250 non-test budget (decision D20)', () => {
-  it('useMarkdownEditor.ts 249, vditorConfig.ts 249, editorStore.ts 53', () => {
-    expect(lines(markdownEditorSource)).toBe(249);
+  it('useMarkdownEditor.ts 314 (64 OVER the budget - measured, not softened), vditorConfig.ts 249, editorStore.ts 53, noteReadOnly.ts 91', () => {
+    /* MEASURED 2026-10-27 on this tree, ask 6 answer (b). `useMarkdownEditor.ts` went 249 -> 266: 17 lines added, 0
+       shed. The user's ruling of the same day stands ("250 lines is not an absolute limit", recorded in
+       `useBrowseComposition.test.ts`), and the two ways to pay it back are OWED AS QUESTIONS, not taken here: (a) shed
+       finished-work narration out of this file's own `P4.6` header - the idiom that took 257 -> 249 at item 22 - or
+       (b) move a call out (measured 0 saved on the composition). The new file is 91 lines, inside the budget.
+       `client.test.ts` carries the same measurement on the file SET: 83 -> 84 with `noteReadOnly.ts` added.
+       MEASURED AGAIN 2026-10-29 at P5.6 (docs/P5-PLAN.md item 24): the save split moved this file 266 -> 266 - the two
+       `NoteService` names and the dialog text that now names the note added nothing net - and ruling (b) of the same
+       day, the no-identifier refusal and its copy, added 16 (the guard, its copy, and the local `noteId` the ruling
+       made the type carry), so 282: 32 over, accepted on the same ruling.
+       MEASURED AGAIN at P5.7 (2026-10-29/30, your permission 2_8: "`useMarkdownEditor.ts` may move off its pinned 282").
+       282 -> 304: 22 lines added, 0 shed - `revision` in `savePayloadFor` and its note, the counter adoption on the
+       success half (and the two writes it reaches, the table row and `currentNote`), the refusal sentence on the failure
+       half, and two names on the import line. The `carriedRevision` / `refusalSentence` RULES themselves did NOT land
+       here: they are one file, `src/api/revisionAdoption.ts`, called from five write sites - the reason this file grows
+       22 and not 22 times 5. The two ways to pay the budget back are still the same two owed questions, unchanged.
+       MEASURED AGAIN 2026-10-30 (docs/P5-PLAN.md section 2 item 28, your answer 3 (a)): 304 -> 314, +12 lines added and 2
+       taken out (the one-line `written` literal and the one-line import both re-broke), and the ten net lines are the
+       save's new half - the `carriedStamp` spread and the six comment lines naming why the held value is the row the
+       table shows rather than the body this client sent - plus the one name the import line gained. NOTHING else moved
+       in this file: `git diff HEAD --numstat` for it reads 12 insertions and 2 deletions, and `src/api/revisionAdoption.ts`
+       still holds the rule itself, called from seven write sites now instead of five. */
+    expect(lines(markdownEditorSource)).toBe(314);
     expect(lines(vditorConfigSource)).toBe(249);
     expect(lines(editorStoreSource)).toBe(53);
+    expect(lines(noteReadOnlySource)).toBe(91);
   });
 });

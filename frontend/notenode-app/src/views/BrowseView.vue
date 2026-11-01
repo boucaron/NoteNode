@@ -24,12 +24,16 @@
       :note-columns="noteColumns"
       :selected-note="selectedNote"
       :current-note="currentNote"
+      :notes-total="notesTotal"
+      :notes-page="notesPage"
       @update:selectedKey="selectedKey = $event"
       @update:expandedKeys="expandedKeys = $event"
       @update:selectedNote="onTableSelection($event)"
       @node-select="onNodeSelect"
       @row-click="onRowClick"
       @history="handleHistory"
+      @node-history="handleNodeHistory"
+      @pagination="onNotesPagination"
     />
 
     <!-- MOBILE  Main Layout -->
@@ -44,12 +48,16 @@
       :note-columns="noteColumns"
       :selected-note="selectedNote"
       :current-note="currentNote"
+      :notes-total="notesTotal"
+      :notes-page="notesPage"
       @update:selectedKey="selectedKey = $event"
       @update:expandedKeys="expandedKeys = $event"
       @update:selectedNote="onTableSelection($event)"
       @node-select="onNodeSelect"
       @row-click="onRowClick"
       @history="handleHistory"
+      @node-history="handleNodeHistory"
+      @pagination="onNotesPagination"
     />
   </div>
 
@@ -103,11 +111,15 @@ const {
   notesData,
   noteColumns,
   selectedNote,
+  notesTotal,
+  notesPage,
   currentNote,
   onNodeSelect,
+  onNotesPagination,
   onRowClick,
   onTableSelection,
   handleHistory,
+  handleNodeHistory,
   noteDialogModel,
   nodeDialogModel,
   otherDialogModel,

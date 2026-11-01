@@ -1,9 +1,11 @@
 import { ref } from 'vue';
 
 import { NoteService } from '../../api/endpoints/noteService';
+import { adoptStamp, carriedRevision, carriedStamp, refusalSentence } from '../../api/revisionAdoption';
 import type { Note } from '../../models/Note';
 import { useNotesStore } from '../../stores/notesStore';
 import { useTreeStore } from '../../stores/treeStore';
+import { noteActionIsBlocked } from '../trash/deletedSelection';
 import type { NoteEditorPort } from './noteEditorPort';
 import type { UnsavedChangesGuard } from './useUnsavedChangesGuard';
 
@@ -73,6 +75,13 @@ export function useNoteRenameAndMoveDialogs(deps: NoteRenameAndMoveDeps) {
   const handleRenameNote = () => {
     console.log('Rename action triggered!');
 
+    /* ASK 29 (29a C, 29b A, 29d B): the `Rename` entry is dark over a deleted note, and this handler refuses on the
+       same one account because its own tooltip advertises two openers a menu cannot grey out - `Alt+R` / `Cmd+R` and
+       `F2`, both wired in `src/features/navigation/useShortcuts.ts`. */
+    if (noteActionIsBlocked(notesStore.selected[0], editor.currentNote.value)) {
+      return;
+    }
+
     const note = editor.openNote();
 
     if (note) {
@@ -99,7 +108,7 @@ export function useNoteRenameAndMoveDialogs(deps: NoteRenameAndMoveDeps) {
       // below, on the shared client, which writes the same path without the prefix (G44).
       const url = '/api/notes/' + note.id + '/rename'; // /notes/{noteId}/rename
 
-      NoteService.renameNote(note.id, renameNoteInput.value)
+      NoteService.renameNote(note.id, renameNoteInput.value, note.revision)
         .then(function (response) {
           // handle success
           console.log(response);
@@ -116,10 +125,23 @@ export function useNoteRenameAndMoveDialogs(deps: NoteRenameAndMoveDeps) {
               // its position; a row with no parent now simply has no key.
               ...(note.parentNotenodeId === undefined ? {} : { parentNotenodeId: note.parentNotenodeId }),
               active: note.active,
+              // P5.7 (docs/P5-PLAN.md section 6 row 5): the rename raised the row's counter, and the row this client
+              // keeps has to carry the number the ANSWER carries. A row left holding the counter this request named
+              // would be refused by its own next save, on either table.
+              revision: carriedRevision(response, note.revision),
+              // Item 28 (2026-10-30, your word "3 (a)"): and the same answer's WHO and WHEN, adopted beside the counter.
+              // Held value is `note` itself - the row the table is rendering - so an answer that named nothing cannot turn
+              // a known author into "nobody"; a rename that did answer lands on the row the reader is looking at.
+              ...carriedStamp(response, note),
             };
 
             if (!notesStore.patchRow(note.id, patched)) {
               console.error('After save - cannot find the row in the list to update...');
+            }
+
+            // The editor's own row is what the next save reads (`editor.openNote()`), so it takes the same number.
+            if (editor.currentNote.value === note) {
+              editor.currentNote.value = patched;
             }
           }
         })
@@ -127,7 +149,11 @@ export function useNoteRenameAndMoveDialogs(deps: NoteRenameAndMoveDeps) {
           renameNoteDialogVisible.value = false;
           // handle error
           console.error('Error ' + error);
-          showNetworkError('URL was = ' + url + ' error = ' + error);
+          /* P5.7, the half this file had WRONG (your word 2026-10-30, "a network error but not the message"): a refusal is
+             not a network failure, and this application says why in the body - `detail`, in the one
+             `application/problem+json` shape (the ruling of 2026-10-25). The URL text below is now the fallback, so a real
+             network failure still reads as it always did; `console.error` keeps the URL and the error either way. */
+          showNetworkError(refusalSentence(error) || 'URL was = ' + url + ' error = ' + error);
         })
         .finally(function () {
           // always executed
@@ -161,6 +187,16 @@ export function useNoteRenameAndMoveDialogs(deps: NoteRenameAndMoveDeps) {
     });
   };
 
+  /**
+   * Did this answer describe a note that moved? The 200 half carries the row; the 204 half carries no body at all, and a
+   * body that is not an object is not a row (`undefined`, an empty string, an array - none of them a row). "Nothing was
+   * written" is read off the ANSWER rather than guessed from a missing field, the same reading
+   * `../features/history/useVersionRestore.ts` gives `restoreVersion`'s 204 and `../features/move/useMoveFolderDialog.ts`
+   * gives `moveFolder`'s.
+   */
+  const movedNoteWasWritten = (answered: unknown): boolean =>
+    answered !== null && answered !== undefined && typeof answered === 'object' && !Array.isArray(answered);
+
   const confirmMoveNote = () => {
     console.log('ConfirmMoveNote triggered !');
 
@@ -182,8 +218,19 @@ export function useNoteRenameAndMoveDialogs(deps: NoteRenameAndMoveDeps) {
       // Not a request: dialog text, as in `confirmNoteRename` above.
       const url = '/api/notes/' + currentNote.id + '/move/' + newParentId;
 
-      NoteService.moveNote(currentNote.id, newParentId)
+      NoteService.moveNote(currentNote.id, newParentId, currentNote.revision)
         .then(function (response) {
+          /* THE NOTHING-WRITTEN ANSWER (your word of 2026-10-31, "Yes same job": item 26's answer (b), which this
+             application first gave to the FOLDER move on 2026-10-30). The 204 half carries no body, and a body that is not an object is
+             not a row - the same reading `../features/history/useVersionRestore.ts` and `../features/move/useMoveFolderDialog.ts`
+             give their own 204s. So NOTHING is adopted: no counter (nothing moved it), no stamp (nobody stamped it), the
+             note is not re-hung in the list (it is where it already was) and `findAndSelectNode` is not asked (no tree
+             re-read for a tree that already agrees with the server). The dialog closes at the tail all the same. */
+          if (!movedNoteWasWritten(response)) {
+            console.log('Nothing written: this note is already under the folder that was picked.');
+            return;
+          }
+
           console.log('Move success:', response);
 
           moveNoteDialogVisible.value = false;
@@ -194,6 +241,13 @@ export function useNoteRenameAndMoveDialogs(deps: NoteRenameAndMoveDeps) {
 
             if (note) {
               note.parentNotenodeId = newParentId;
+              // P5.7: the move is a guarded write on the note row, so the row this client keeps carries the counter the
+              // answer carries - otherwise the note this app just moved cannot be saved, renamed or deleted without a
+              // refusal about its own counter.
+              note.revision = carriedRevision(response, currentNote.revision);
+              // Item 28 (2026-10-30): the move is a write of the note row on both tables' rule - it stamps who moved it -
+              // and the row in the list is the object the table renders, so the stamp is written onto it in place.
+              adoptStamp(note, response);
 
               if (note.id !== null) {
                 // Select the parentNode in the UI and the moved note
@@ -211,7 +265,7 @@ export function useNoteRenameAndMoveDialogs(deps: NoteRenameAndMoveDeps) {
 
           console.error('Move error:', error);
 
-          showNetworkError('URL was = ' + url + ' error = ' + error);
+          showNetworkError(refusalSentence(error) || 'URL was = ' + url + ' error = ' + error);
         })
         .finally(function () {
           // optional cleanup

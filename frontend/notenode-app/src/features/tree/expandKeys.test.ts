@@ -26,6 +26,7 @@ const record = (id: string | null, name: string, parentId: string | null = null)
   parentId,
   createDate: null,
   active: true,
+  revision: 0,
 });
 
 /** The same forest `treeOps.test.ts` builds - and the same one the §F.6 render probe was run on. */

@@ -13,6 +13,17 @@ import mobileLayoutSource from '../components/MobileLayout.vue?raw';
    the view still owns the two TEMPLATE bindings this pin counts. */
 import compositionSource from '../features/browse/useBrowseComposition?raw';
 import dialogViewsSource from '../features/browse/useBrowseDialogViews?raw';
+/* RE-POINTED again 2026-10-25 (Piece B, the folder-history read side): the destructure left the composition too.
+   `useBrowseComposition.ts` was at the project's 250-line budget and the folder menu entry pushed it over, so the row
+   half - the unsaved-changes guard and the two notes-table paths - moved into `src/features/browse/useBrowseRowWiring.ts`
+   (the rule for a file over budget is to split it, never to excuse it, decision D20). The two names this pin counts
+   are still made by one destructure of `useNoteRowSelection`; they are just in that file now, and the composition
+   keeps the 0 that says the call left it. */
+import rowWiringSource from '../features/browse/useBrowseRowWiring?raw';
+/* RE-POINTED 2026-10-27 (docs/P5-PLAN.md item 22): the notes table left both layouts into `src/components/NotesPanel.vue`,
+   so the `<q-table>` whose bindings this file counts - the two D-5 landed - is read there, and the two layouts are read
+   for the relay they added. */
+import notesPanelSource from '../components/NotesPanel.vue?raw';
 
 /*
  * P4.4 (docs/P4-PLAN.md §E.1: "Half of D-5: the two `@update:selectedNote` bindings and `selectedNote` land
@@ -51,6 +62,7 @@ const note = (id: string, overrides: Partial<Note> = {}): Note => ({
   parentNotenodeId: 'root-1',
   createDate: null,
   active: true,
+  revision: 0,
   ...overrides,
 });
 
@@ -133,21 +145,41 @@ describe('the QTable selection', () => {
     const tableSelectedProp = ':sel' + 'ected="selectedNote"';
     const tickHandlerBinding = '@update:selectedNote="onTable' + 'Selection($event)"';
     const oldDirectWrite = '@update:selectedNote="selectedNote' + ' = $event"';
-    const layoutReEmit = "emit('update:selectedNote', [...se" + 'lection])';
+    const layoutReEmit = "emit('update:selectedNote', select" + 'ion)';
+    const panelReEmit = "emit('update:selectedNote', [...se" + 'lection])';
+    const panelEmitBinding = '@update:selectedNote="onNote' + 'Selected"';
+
+    /* RE-POINTED 2026-10-27, nothing softened: the chain D-5 was about has three links now instead of two. QTable's
+       `@update:selected` is bound in `src/components/NotesPanel.vue`, which is the one table both layouts used to
+       duplicate; the panel emits `update:selectedNote` with the copy Quasar handed it; each layout's own
+       `onNoteSelected` relays that payload untouched; and the view's two `@update:selectedNote = onTableSelection($event)`
+       bindings - the pair D-5a landed, counted below exactly as they have always been counted - still answer 2. Each
+       link is pinned in the file that carries it. */
+    const panelTableTag = notesPanelSource.match(/<q-table[\s\S]*?>/)![0];
+
+    // the table draws a tick column at all (selection is set) and renders it from the store's selection
+    expect(panelTableTag).toContain('selection="single"');
+    expect(panelTableTag).toContain(tableSelectedProp);
+    // ...and the emit that used to be dropped on the floor is bound to the panel's own handler
+    expect(panelTableTag).toContain(tableEmitBinding);
+    // the row path is untouched by P4.5a and untouched by item 22
+    expect(panelTableTag).toContain('@row-click="onRowClick"');
+    // the panel hands its own emit out, with the copy of the array Quasar proposed
+    expect(notesPanelSource).toContain(panelReEmit);
+    // the panel does not relay to a layout, it emits: the layout-shaped spelling is absent from it
+    expect(notesPanelSource.split(layoutReEmit).length - 1).toBe(0);
 
     for (const [which, layoutSource] of [
       ['Desktop', desktopLayoutSource],
       ['Mobile', mobileLayoutSource],
     ] as const) {
-      const tableTag = layoutSource.match(/<q-table[\s\S]*?>/)![0];
+      const panelTag = layoutSource.match(/<NotesPanel[\s\S]*?\/>/)![0];
 
-      // the table draws a tick column at all (selection is set) and renders it from the store's selection
-      expect(tableTag).toContain('selection="single"');
-      expect(tableTag).toContain(tableSelectedProp);
-      // ...and the emit that used to be dropped on the floor is bound to the layout's own handler
-      expect(tableTag).toContain(tableEmitBinding);
-      // the row path is untouched by P4.5a
-      expect(tableTag).toContain('@row-click="onRowClick"');
+      // the layout hands the store's selection down and hands the panel's emit back up, untouched
+      expect(panelTag).toContain(':selected-note="selectedNote"');
+      expect(panelTag).toContain(panelEmitBinding);
+      expect(panelTag).toContain('@row-click="onRowClick"');
+      expect(panelTag).not.toContain('selection="single"'); // the table itself is not a layout's markup any more
 
       // the layout hands the payload up untouched, as the mutable array the store owns
       expect(layoutSource).toContain(layoutReEmit);
@@ -169,9 +201,15 @@ describe('the QTable selection', () => {
     /* RE-POINTED by `P4.collapse-2h`, not deleted and not softened: `2h` moved the destructure out of the view, so
        the SAME two spelling-specific needles (`const { ... } = useNoteRowSelection(` and the `} = ...({` tail) are
        counted on the composition - each answers exactly 1 - and the view and the dialog half answer 0 for both.
-       The view's own half of the chain stays where it always was: the two live bindings its template carries. */
-    expect(compositionSource).toContain('const { onRowClick, onTableSelection } = useNoteRowSelection(');
-    expect(occurrences(compositionSource, 'onTableSelection } = useNoteRowSelection({')).toBe(1);
+       The view's own half of the chain stays where it always was: the two live bindings its template carries.
+       RE-POINTED AGAIN 2026-10-25 (Piece B): those two needles now answer 1 on `useBrowseRowWiring.ts` and 0 on the
+       composition - the call moved, the claim (ONE destructure, in exactly one wiring file, and none in the view or
+       the dialog half) is the claim this test has made since `2h`. The needle is the whole destructure line, not the
+       bare name: the new file's own header quotes the call in prose, and prose is not counted (G50 / G36). */
+    expect(rowWiringSource).toContain('const { onRowClick, onTableSelection } = useNoteRowSelection(');
+    expect(occurrences(rowWiringSource, 'onTableSelection } = useNoteRowSelection({')).toBe(1);
+    expect(occurrences(compositionSource, 'onTableSelection } = useNoteRowSelection({')).toBe(0);
+    expect(occurrences(compositionSource, 'const { onRowClick, onTableSelection } = ')).toBe(0);
     for (const source of [browseSource, dialogViewsSource]) {
       expect(occurrences(source, 'useNoteRowSelection('), 'no row-selection call here').toBe(0);
       expect(occurrences(source, 'const { onRowClick, onTableSelection } = ')).toBe(0);

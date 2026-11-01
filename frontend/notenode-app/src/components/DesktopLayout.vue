@@ -3,86 +3,38 @@
   <div class="row q-pa-none q-ma-none gt-sm">
     <!-- Sidebar -->
     <div v-show="showSidebar" class="col-3 q-pa-sm scroll" style="height: calc(-128px + 100vh); overflow-y: auto">
-      <q-expansion-item
-        dense
-        dense-toggle
+      <!-- THE TREE PANEL (`TreePanel.vue`, 2026-10-26): this panel and the mobile one were two copies that differed in
+           one attribute, so they are one file now - that file's header carries the move, the class each surface passes
+           it and why. A tree selection still emits TWO events onward here: `update:selectedKey` and `node-select`. -->
+      <TreePanel
+        :tree-data="treeData"
+        :selected-key="selectedKey"
+        :expanded-keys="expandedKeys"
         class="q-pa-sm text-caption scroll"
-        expand-separator
-        default-opened
-        icon="folder"
-        label="Tree Nodes"
-        size="xs"
-      >
-        <q-tree
-          ref="treeRef"
-          :nodes="treeData"
-          node-key="key"
-          :selected="selectedKey"
-          @update:selected="onTreeSelected"
-          :expanded="expandedKeys"
-          @update:expanded="onTreeExpanded"
-          no-selection-unset
-          selected-color="primary"
-          dense
-        />
-      </q-expansion-item>
+        @update:selected="onTreeSelected"
+        @update:expanded="onTreeExpanded"
+        @node-history="handleNodeHistory"
+      />
 
-      <q-expansion-item
-        dense
-        dense-toggle
+      <!-- THE NOTES PANEL (`NotesPanel.vue`, 2026-10-26): the same move `TreePanel.vue` was, for the same defect -
+           this table and its two custom cells were written twice, once here and once in `MobileLayout.vue`. The table,
+           its attributes, both cells, the four selection/row bindings (D-5's layout half), the History button and the
+           comments that named them moved with it; this surface decides the class and relays the panel's THREE emits -
+           the fourth name, `note-restore`, was the panel's own `Restore` BUTTON's relay, added 2026-10-27 (item 22) and
+           removed 2026-10-28 on ask 30, because the two menu `Restore` entries are enough - and the show-deleted tick is
+           the panel's own markup, decided nowhere here. -->
+      <NotesPanel
+        :notes-data="notesData"
+        :note-columns="noteColumns"
+        :selected-note="selectedNote"
+        :notes-total="notesTotal"
+        :notes-page="notesPage"
         class="q-pa-sm text-caption scroll"
-        expand-separator
-        default-opened
-        icon="description"
-        label="Notes"
-      >
-        <!-- Notes Table -->
-        <!-- P4.5a (D-5): the tick column this table draws exists only because `selection` is set (render probe
-             case F), and ticking it makes QTable emit its own proposed selection. Until now that emit went
-             nowhere: `onNoteSelected` below was declared, returned from setup and never bound - dead code
-             since a265e6e - so a checkbox tick changed nothing on screen, raised no unsaved-changes guard and
-             loaded nothing. Binding the emit is the half of D-5 the layouts own; the decision itself is
-             Browse.vue's `onTableSelection` (src/features/note/useNoteRowSelection.ts). -->
-        <q-table
-          :rows="notesData"
-          :columns="noteColumns"
-          row-key="id"
-          dense
-          selection="single"
-          :selected="selectedNote"
-          @update:selected="onNoteSelected"
-          @row-click="onRowClick"
-        >
-          <!-- Custom cell for createDate -->
-          <template v-slot:body-cell-createDate="props">
-            <q-td>
-              <span :title="props.row.createDate">
-                {{ formatShortDate(props.row.createDate) }}
-              </span>
-            </q-td>
-          </template>
-
-          <!-- Custom cell for name -->
-          <template v-slot:body-cell-title="props">
-            <q-td>
-              <span>
-                {{ props.row.title }}
-
-                <q-tooltip>
-                  {{ formatShortDate(props.row.createDate) }}
-                  {{ props.row.active }}
-                </q-tooltip>
-              </span>
-            </q-td>
-          </template>
-        </q-table>
-
-        <div class="q-mt-sm">
-          <q-btn flat icon="history" label="History" @click="handleHistory" dense size="sm">
-            <q-tooltip>History of the note</q-tooltip>
-          </q-btn>
-        </div>
-      </q-expansion-item>
+        @update:selectedNote="onNoteSelected"
+        @row-click="onRowClick"
+        @history="handleHistory"
+        @pagination="onNotesPagination"
+      />
     </div>
 
     <!-- Editor -->
@@ -142,10 +94,12 @@ import type { Note } from '../models/Note';
 // the Move-note dialog renders. `QTreeNode` is still what `<q-tree>` reads - `AppTreeNode` is assignable
 // to it - but it is no longer the name the app stores things under.
 import type { AppTreeNode } from '../models/TreeNode';
-import { formatShortDate } from '../utils/dateUtils';
+import TreePanel from './TreePanel.vue';
+import NotesPanel from './NotesPanel.vue';
 
 export default defineComponent({
   name: 'DesktopLayout',
+  components: { TreePanel, NotesPanel },
 
   props: {
     showSidebar: Boolean,
@@ -175,6 +129,12 @@ export default defineComponent({
     },
     selectedNote: Array as PropType<Note[]>,
 
+    /* P5.10 (server-driven pager): the two names the notes panel needs to draw its pager, passed through and decided
+       nowhere here - the count and the page are `src/stores/notesStore.ts`'s and the request that follows a page click
+       is `../features/browse/useBrowseTreeWiring.ts`'s. */
+    notesTotal: { type: Number, required: true },
+    notesPage: { type: Number, required: true },
+
     /* P4.5: was a loose `Object` (Quasar's `Record<string, any>`), which accepted anything. `Browse` now
        types its `currentNote` ref as `Note | null`, and a plain `Object` prop cannot express `null` -
        typecheck refused the binding. Same retype in MobileLayout.vue. */
@@ -188,7 +148,16 @@ export default defineComponent({
     // (the col-* classes below), so they were two names for a hook that did not exist.
   },
 
-  emits: ['update:selectedKey', 'update:expandedKeys', 'update:selectedNote', 'node-select', 'row-click', 'history'],
+  emits: [
+    'update:selectedKey',
+    'update:expandedKeys',
+    'update:selectedNote',
+    'node-select',
+    'row-click',
+    'history',
+    'node-history',
+    'pagination',
+  ],
 
   setup(_, { emit }) {
     /* The key is passed through unwrapped. `no-selection-unset` on the q-tree is what keeps this
@@ -202,13 +171,12 @@ export default defineComponent({
     };
 
     const onNoteSelected = (selection: readonly Note[]) => {
-      // P4.5a (D-5): the pass-through Browse.vue's `onTableSelection` needs. It is now bound on the
-      // q-table above; the payload is QTable's own (table-row-selection.js:54-62) and is handed up untouched -
-      // this layout decides nothing about selection, which is what keeps notesStore its only owner.
-      // `readonly Note[]` because that is how QTable types the emit (`quasar/dist/types/index.d.ts:14280,
-      // (newSelected: readonly any[]) => void` - the same shape as the `readonly string[]` QTree hands `onTreeExpanded` below); the copy is what `notesStore` owns as
-      // its own state - the row OBJECTS are shared, only the array is new.
-      emit('update:selectedNote', [...selection]);
+      // P4.5a (D-5): the pass-through Browse.vue's `onTableSelection` needs. It is bound on the notes panel above;
+      // the payload is QTable's own (table-row-selection.js:54-62) and `NotesPanel.vue` already handed up a fresh
+      // array of the shared row objects, so this relay changes nothing about the selection - which is what keeps
+      // `notesStore` its only owner. `readonly Note[]` because that is how QTable types the emit
+      // (`quasar/dist/types/index.d.ts:14280, (newSelected: readonly any[]) => void`).
+      emit('update:selectedNote', selection);
     };
 
     /* QTree has already computed the new list (the toggle, the dedup, the accordion collapse if `accordion`
@@ -231,13 +199,25 @@ export default defineComponent({
       emit('history');
     };
 
+    /* 2026-10-26: the tree panel's folder-history entry, passed on - the guard is `useHistory.ts`'s own. */
+    const handleNodeHistory = () => {
+      emit('node-history');
+    };
+
+    /* P5.10: QTable's own pagination payload, handed up untouched - which page is wanted is decided by
+       `useBrowseTreeWiring.ts`, the file that already owns the notes request. */
+    const onNotesPagination = (pagination: { page?: number }) => {
+      emit('pagination', pagination);
+    };
+
     return {
-      formatShortDate,
       onTreeSelected,
       onTreeExpanded,
       onNoteSelected,
       onRowClick,
       handleHistory,
+      handleNodeHistory,
+      onNotesPagination,
     };
   },
 });

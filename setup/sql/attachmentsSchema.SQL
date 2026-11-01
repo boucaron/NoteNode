@@ -1,4 +1,11 @@
 -- Create the table to store file metadata
+--
+-- P5.11 (2026-10-30, docs/P5-PLAN.md section 6 row 7): this table still says NOTHING about which note a file belongs
+-- to, and it is not where that fact lives. `public.note_attachment`, created by `p5_18_attachmentLinksOnNotes.SQL`
+-- (applied in `script.bat` right after this file), is the pairing: one row per note-and-file, keyed by
+-- (note_id, sha256_signature), derived from the note's own markdown by `service/NoteAttachmentLinkService` at every
+-- note save. Nothing is renamed or removed here, no column of this table is added, and the six columns below stay
+-- exactly what this file has always created - the file's own facts, with no owner and no note.
 CREATE TABLE public.notenode_attachments (
     sha256_signature VARCHAR(64) PRIMARY KEY,  -- SHA256 hash, also used as MinIO object name
     filename TEXT NOT NULL,                 -- Original uploaded filename

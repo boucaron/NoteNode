@@ -1,0 +1,213 @@
+<template>
+  <!-- THE TREE PANEL, in one file since 2026-10-26. Until then this markup was written TWICE - `DesktopLayout.vue`
+       lines 7-31 and `MobileLayout.vue` lines 9-34 - and the two copies differed in one attribute, the panel class.
+       That is the same defect `P3.3` removed for the menu (decision D15: one `MenuList`, two variants) and the same
+       one `App.vue`'s unselected-tree rules were moved out of the layouts for: two copies of one panel are two rules
+       that drift. A MOVE, not a rewrite - the expansion item, its attributes, the `q-tree` and every one of its
+       attributes and both of its emits are the ones both layouts shipped (the ONE attribute dropped since is named
+       below, in its own paragraph), and the panel class is the ONE thing each surface still decides for itself, because the desktop panel
+       scrolls and the mobile one does not: it is passed on the component tag, where Vue lands it on this component's
+       root element.
+
+       THE SIDEBAR RULE IS GONE, on your word of 2026-10-26: this item lost `expand-separator` and so did the Notes
+       item in `DesktopLayout.vue` and `MobileLayout.vue`. Quasar draws those two separators only while an item is
+       expanded (`QExpansionItem.sass` 31-34), hides the bottom one of the last item and the top one of a first item
+       (66-69), and hides the TOP one of an expanded item that follows an expanded one (71-73) - so the line between
+       the panels was drawn by THIS panel's bottom border, and dropping it from one item only would have moved the
+       same line onto the Notes panel whenever the tree is collapsed. Both dropped, so the sidebar has no rule at all. -->
+  <q-expansion-item dense dense-toggle default-opened icon="folder" label="Tree Nodes" size="xs">
+    <q-tree
+      ref="treeRef"
+      :nodes="treeData"
+      node-key="key"
+      :selected="selectedKey"
+      @update:selected="onTreeSelected"
+      :expanded="expandedKeys"
+      @update:expanded="onTreeExpanded"
+      no-selection-unset
+      selected-color="primary"
+      dense
+    >
+      <!-- THE DELETED FOLDER MARKING, through QTree's own `default-header` slot. It is the ONE way to mark a tree row:
+           QTree has no row-class hook of its own (`table-row-class-fn` is QTable's), and the slot REPLACES the whole
+           header content - `headerSlot ? headerSlot(slotScope) : [getNodeMedia(node), h('div', node[props.labelKey])]`
+           at quasar `src/components/tree/QTree.js:1350-1355` - so the label this panel now prints is this line's, not
+           Quasar's. `AppTreeNode` carries no `icon`, `img` or `avatar` (`src/mappers/nodeMapper.ts`), which is why
+           dropping `getNodeMedia` costs nothing: `QTree.js:142-157` answers nothing for such a node today. The scope's
+           `node` is the very `AppTreeNode` the layouts render (`quasar/dist/types/index.d.ts` `QTreeSlots`), so
+           `scope.node.data` is the backend row and its `active` flag is the whole of what tells the two apart. -->
+      <template v-slot:default-header="scope">
+        <div :class="folderLabel(scope.node.data) ? 'text-strike' : ''">
+          {{ scope.node.label }}
+
+          <q-badge v-if="folderLabel(scope.node.data)" color="grey-7" class="q-ml-xs vertical-middle">
+            {{ folderLabel(scope.node.data) }}
+          </q-badge>
+
+          <!-- THE WHO-AND-WHEN OF A FOLDER ROW, on the hover text - your word of 2026-10-30 for the folder half of item
+               28: "On the folder list I want the detailed info on tooltip and properties entry in the menu". A QTree row
+               has no columns and no cell slots (`QTree` has no row-class hook of its own; the `default-header` slot above
+               REPLACES the whole header content), so a hover text is the only place a tree row can carry a detail, and
+               `q-tooltip` works in this app where it is not inside the History dialog - the two rejected tooltip cases are
+               recorded in `./HistoryDialog.vue` and in `docs/P4-LOG.md`, and both are about that dialog's layout, not the
+               tree.
+
+               The words are `../features/changeAttribution/changeLabels.ts`'s: `nobody` when no name is carried, `never`
+               when no moment is - which is every folder row this database holds today, because `setup/sql/
+               p5_20_everyWriteNamesItsCaller.SQL` added the two columns nullable with no backfill on purpose, so a folder
+               this application has never written really does answer "nobody, never". The row this reads is the backend row
+               itself (`scope.node.data` is the `NoteNode` the tree and the index share), and it is the SAME object the
+               `Properties` dialog opens on, so the hover text and the dialog cannot disagree. -->
+          <q-tooltip>{{ folderChangedLine(scope.node.data) }}</q-tooltip>
+        </div>
+      </template>
+    </q-tree>
+
+    <!-- THE SENTENCE A REFUSED FOLDER RESTORE ANSWERED IS NOT PRINTED HERE ANY MORE (ask 27, 2026-10-28, your answer
+         to 27d: "A", the folder twin follows the note side). The restore is still the two `Restore` MENU entries' - your word of
+         2026-10-27, selecting a soft deleted folder selects it and writes nothing - and a folder whose folder above it
+         is still marked still comes back 409 with the backend's own words, read out of `detail` verbatim by
+         `src/features/trash/useTrashPanel.ts` and landed in `src/stores/trashStore.ts`. What changed is where you read
+         it: not a caption-sized line under this panel but the dialog `src/components/RestoreRefusalDialog.vue`, mounted
+         once in `src/components/BrowseOtherDialogs.vue` and fed this panel's own store name - the same ruling as the
+         note side, and the same reason it is not mounted here (this panel is mounted twice, by `DesktopLayout` and by
+         `MobileLayout`, and a Quasar dialog leaves its parent for a node beside `body`). Still not a network failure
+         and still not the 403 pair, so neither of those two dialogs is mounted here. -->
+
+    <!-- THE FOLDER-HISTORY ENTRY, 2026-10-26 (docs/P5-PLAN.md sec 6, Piece B), LABELED ON YOUR WORD OF 2026-10-26:
+         the same entry the Notes panel has under its table, on the panel that owns the folder, now reading the same
+         way that one does - icon AND the label "History", at the size this caption-sized panel is read at. `round`
+         went with the label: it is Quasar's circle shape for an icon-only button, and the Notes panel's own button
+         (`NotesPanel.vue`, in one file since 2026-10-26) has never carried it. The tooltip stays, because `MenuList.vue`
+         requires one of every menu entry (walk step 22). It opens NOTHING on its own and declares no guard of its own: the click is emitted, the two
+         layouts pass it on, and the owner - `src/features/history/useHistory.ts`'s `showFolderHistory` - opens nothing
+         when the tree has no selection, exactly as the `Node` group's `History` entry in
+         `src/features/ui/menuGroups.ts` has done since 2026-10-25. One folder per dialog, because QTree holds exactly
+         one selected key (decision D-9). -->
+    <!-- THE ROW UNDER THE TREE: the show-deleted TICK and the ONE entry (`History`). `History` is 2026-10-26's
+         (`docs/P5-PLAN.md` sec 6, Piece B), kept in the
+         shipped order. `Restore` was 2026-10-27's (docs/P5-PLAN.md item 22) - the delete ruling left the marked folder
+         SELECTED and visible in this very panel, so the way back from a mistake you could see was one click here where
+         the menu's `Node` group takes two - and it came OUT on 2026-10-28 (ask 30, your word: "it does not bring
+         anything, the menu entries are enough"; ruling 30a (A) kept the row it shared with `History`, so the row stays
+         and holds one button). Like `History` it declared NO guard and opened NOTHING itself: the click was emitted,
+         the two layouts passed it on, `src/views/BrowseView.vue` bound it, and the owner -
+         `src/features/trash/useTrashPanel.ts`'s `handleNodeRestore` - answered nothing when the tree had nothing picked
+         or the picked folder was not a marked one (measured in Firefox the same day: `Node -> Restore` on a LIVE
+         selection sent 0 requests and printed no refusal line). That opener is still what the `Node` group's menu entry
+         calls, drawn with the `restore` glyph because `@quasar/extras/exports/material-icons/icons.json` lists
+         `matRestore`, a ligature read drawing 16x16 in the desktop bar's `q-menu` and 18x18 in the mobile drawer's
+         `MenuList`.
+
+         THE SHOW-DELETED TICK MOVED INTO THIS ROW on 2026-10-28 (ask 31, your word: "I don't like the placement of the
+         Show deleted checkboxes, put thoses next to the 'history' button, do it for both of those"). It used to open
+         this panel, in its own `q-mb-xs` row above the tree; ONLY its place in the markup changed (2026-10-26, your
+         word: "I want to add a checkbox for both the node panel and the note panel to show deleted item"). It still
+         writes `src/stores/trashStore.ts` through that store's own action and holds no private copy;
+         `src/features/browse/useBrowseTreeWiring.ts` still watches the flag and re-loads the tree out of BOTH walks
+         (`GET /notenodes/active` plus `GET /notenodes/inactive`, ruling (c)1). `treeOps.buildTree` needs no change for
+         that: a marked folder whose folder above it is marked too arrives with both records, so it nests under its own
+         parent instead of floating to the top. THE MOVE-NOTE DIALOG MARKS IT TOO since 2026-10-27 (docs/P5-PLAN.md item
+         22, the bullet that read "measured and not fixed"): the dialog renders the SAME array (D-1), so while this tick
+         is on it offers a soft deleted folder as a move target - and it now strikes and badges it exactly as this panel
+         does (`src/features/note/MoveNoteDialog.vue`) - your word of 2026-10-27 (ask 2, answer (a)): the marking is
+         enough, a marked folder stays offered and pickable. `q-ml-xs` travelled from the removed `Restore` button to
+         `History`, so the gap inside this row is the gap that was already there. -->
+    <div class="q-mt-xs">
+      <q-checkbox
+        :model-value="showDeletedFolders"
+        dense
+        size="xs"
+        label="Show deleted"
+        @update:model-value="onShowDeletedFolders"
+      >
+        <q-tooltip>Show the folders you deleted</q-tooltip>
+      </q-checkbox>
+      <q-btn flat dense size="xs" icon="history" label="History" class="q-ml-xs" @click="handleNodeHistory">
+        <q-tooltip>Read the saved versions of a folder</q-tooltip>
+      </q-btn>
+    </div>
+  </q-expansion-item>
+</template>
+
+<script lang="ts">
+import { defineComponent, PropType } from 'vue';
+import { storeToRefs } from 'pinia';
+
+import type { AppTreeNode } from '../models/TreeNode';
+import { useTrashStore } from '../stores/trashStore';
+import { folderStateLabel } from '../features/trash/trashLabels';
+import { changedLine } from '../features/changeAttribution/changeLabels';
+
+export default defineComponent({
+  name: 'TreePanel',
+
+  props: {
+    /** The one tree (`P4.4`): `src/stores/treeStore.ts`'s `roots`, arrived through `storeToRefs`. */
+    treeData: { type: Array as PropType<AppTreeNode[]>, required: true },
+    /* D-9 (P4.fix-4): a single QTree node key, the shape QTree's `:selected` expects - the same prop the layouts
+       were given, passed straight through. */
+    selectedKey: { type: String as PropType<string | null>, default: null },
+    /* D-10 (P4.4b): the open node keys. QTree delegates when `expanded` is defined - `localSetExpanded`
+       (QTree.js:1046-1086) copies the set, applies the toggle and `emit('update:expanded', target)` INSTEAD of
+       keeping its own state - so a one-way `:expanded` would render the stored list but freeze the arrows. Both
+       halves are bound here, and neither is ever null: QTree seeds `innerExpanded` from this prop and builds a Set
+       of it (QTree.js:253-255). */
+    expandedKeys: { type: Array as PropType<string[]>, default: () => [] },
+  },
+
+  /* The first two are QTree's own emits, spelled as the layouts spelled them so the handlers each layout already
+     owns (`onTreeSelected` / `onTreeExpanded`) are unchanged. The third is this panel's own entry. */
+  emits: ['update:selected', 'update:expanded', 'node-history'],
+
+  setup(_, { emit }) {
+    const trashStore = useTrashStore();
+
+    /* Read from the owner, never copied (D26 rule 2) - the reach `src/features/history/FolderHistoryPane.vue` uses on
+       `src/stores/treeStore.ts`, for the same measured reason: the names both panels need are more than two 249-line
+       files can hand each other. Ask 27 (2026-10-28) left ONE name here: the sentence a refused restore answered is no
+       longer read by a panel at all, because it is printed by the dialog
+       `src/components/BrowseOtherDialogs.vue` mounts, and that mount reads the same store. */
+    const { showDeletedFolders } = storeToRefs(trashStore);
+
+    /** THE TREE'S WORD FOR ONE FOLDER, read off the backend row the tree node carries. `./trashLabels.ts` answers
+     *  `null` for a folder of the active walk, which is why an unmarked row prints no badge at all. */
+    const folderLabel = (node: AppTreeNode['data']) => folderStateLabel(node);
+
+    /** Item 28 (2026-10-30): a folder row's hover text - who last wrote this folder through this app and when, or the two
+     *  words that say nobody ever did. One call to `changedLine`, which is the same call the note list's cell, the
+     *  `Properties` dialog and the History window's line make. */
+    const folderChangedLine = (node: AppTreeNode['data']) => changedLine(node);
+
+    const onShowDeletedFolders = (value: boolean) => {
+      // The ONE write path of this tick: `:model-value` plus the store's own action, so the flag has one owner.
+      trashStore.setShowDeletedFolders(value);
+    };
+
+    /* `readonly string[]` because that is how QTree types the event payload (dist/types/api/qtree.d.ts); the value it
+       builds is a fresh array (`[...target]`, QTree.js:1049), so the store can own it as its own state and the layout
+       above it keeps deciding what to emit onward. */
+    const onTreeExpanded = (expanded: readonly string[]) => {
+      emit('update:expanded', [...expanded]);
+    };
+
+    const onTreeSelected = (key: string | null) => {
+      emit('update:selected', key ?? null);
+    };
+
+    const handleNodeHistory = () => {
+      emit('node-history');
+    };
+
+    return {
+      onTreeSelected,
+      onTreeExpanded,
+      handleNodeHistory,
+      showDeletedFolders,
+      folderLabel,
+      folderChangedLine,
+      onShowDeletedFolders,
+    };
+  },
+});
+</script>

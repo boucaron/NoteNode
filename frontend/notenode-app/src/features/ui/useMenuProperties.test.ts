@@ -1,0 +1,97 @@
+/* ------------------------------------------------------------------ *
+ * ITEM 28 (2026-10-30, docs/P5-PLAN.md section 2): the two `Properties` entries, and your answer (a) to the grey-out
+ * question this stop asked - "is `Properties` dark over a deleted selection, following ask 29's grey-out family in
+ * `src/features/trash/deletedSelection.ts`, or is it always live because reading a row is not an action on it?" Your
+ * word: (a), always live.
+ *
+ * WHAT THAT MEANS IN CODE is an ABSENT `disable` field on both entries - the first row pins it in the very seeded state
+ * that darkens all nine greyed entries (the eight ask 29 named plus item 26's `Node/Move`), so the answer is "these two
+ * are not dark", measured against "those nine are". The second row pins the wiring: each entry calls its OWN thunk and
+ * nothing else, which is what keeps the `Node` half reading the tree's handle and the `Note` half reading the note pair
+ * (`src/features/browse/useBrowseComposition.ts` supplies both). The third row measures the file the two entries were
+ * added to, re-taken at the item-26 stop.
+ *
+ * What is NOT pinned here is the drawing (`MenuList.vue`'s `:disable` bindings are counted in
+ * `src/components/BrowseChrome.test.ts`) and what a `Properties` dialog shows - that is `src/components/PropertiesDialog.vue`'s
+ * own test file and, for the screen, your browser reading, which has not been taken.
+ * ------------------------------------------------------------------ */
+
+import { beforeEach, describe, expect, it } from 'vitest';
+import { createPinia, setActivePinia } from 'pinia';
+
+// 2026-10-30 (docs/P5-PLAN.md section 2 item 28): the two `Properties` entries this piece added live in the array file,
+// and the last row of THIS file measures THAT file's length - which is what the aim of 250 lines is pinned against. The
+// line moved here on the 2026-10-31 split because the row that reads it lives here.
+import menuGroupsSource from './menuGroups?raw';
+
+import { GREYED_ENTRIES, flatten, installWindowStub, markedNote, seedSelection } from './menuTestFixtures';
+
+describe('the two `Properties` entries (2026-10-30, item 28: your word "1 both", your answer (a) on the grey-out)', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia());
+    installWindowStub();
+  });
+
+  it('neither entry carries a grey-out, in the very state that darkens all nine greyed entries', () => {
+    // A marked folder picked in the tree, a marked note picked in the table AND a marked note on screen: every handle
+    // ask 29 (C) and (D) reads is deleted at once - and item 26's `Node/Move` is darkened by the same read.
+    seedSelection('folder-marked', markedNote(), markedNote());
+
+    const { flat } = flatten();
+
+    const dark = flat.filter((entry) => entry.disable !== undefined).map((entry) => `${entry.group}/${entry.label}`);
+
+    // The nine are dark - so the two below are not dark because they were left out, not because nothing is.
+    expect(dark).toEqual(GREYED_ENTRIES);
+
+    for (const [group, label] of [
+      ['Node', 'Properties'],
+      ['Note', 'Properties'],
+    ]) {
+      const entry = flat.find((item) => item.group === group && item.label === label)!;
+
+      expect(entry, `${group}/${label} exists`).toBeDefined();
+      expect(entry.disable, `${group}/${label} carries no disable field`).toBeUndefined();
+      expect(entry.command, `${group}/${label} keeps its command`).not.toBeUndefined();
+      expect(entry.icon, `${group}/${label} keeps its icon`).toBe('info');
+      // A dark entry is still drawn with its tooltip (29c A); a live one is drawn with its tooltip for the same reason
+      // walk step 22 asks: `MenuList.vue` renders one only when the field is present.
+      expect(entry.tooltip.length, `${group}/${label} keeps a tooltip`).toBeGreaterThan(0);
+    }
+  });
+
+  it('each entry calls its OWN thunk, once, and nothing else - the two are not one thunk wearing two labels', () => {
+    for (const [group, label, handler] of [
+      ['Node', 'Properties', 'nodeProperties'],
+      ['Note', 'Properties', 'noteProperties'],
+    ] as const) {
+      const { calls, flat } = flatten();
+      const entry = flat.find((item) => item.group === group && item.label === label)!;
+
+      entry.command?.();
+
+      expect(calls, `${group}/${label}`).toEqual([handler]);
+    }
+  });
+
+  it('the file the entries were added to is MEASURED: 287 lines, 37 OVER the 250 aim, 213 short of 500', () => {
+    /* The ruling of 2026-10-30 (docs/P5-PLAN.md section 3): aim under 250, allowed up to 500, a file that REACHES 500 is
+       redesigned. `menuGroups.ts` crossed the aim on item 28 - it read 233 before the two entries joined - and the
+       number is written as a number rather than excused: an 11-line entry and an 8-line twin into a 233-line file,
+       plus four lines of re-typed header naming them, landed at 256 (6 OVER, 244 short of 500 at that stop).
+       RE-POINTED the same day by item 26 (the folder move): 256 -> 287, read off `git diff HEAD --numstat` as 34
+       insertions / 3 deletions - a 22-line entry (the `Move` block with its 11 comment lines), and 15 re-typed header
+       lines: the model count 26 -> 27, the bullet naming where the new entry's rules live, the caller-thunk count 23 ->
+       26, and the paragraph that names the entries with no other opener (`handleMoveFolder` joined that family, and for
+       it the dark entry IS the whole refusal THIS file writes - the wording of 2026-10-31, which scopes it: the note
+       move is refused below `menuGroups.ts` too). 37 OVER the aim, 213 short of the redesign line - and the answer to
+       a full file is still a smaller file (D20): the next entry that does not fit is a THIRD split, not an exception.
+       The count below uses `wc -l`'s convention (the split answers one MORE than `wc -l` because a final newline
+       leaves an empty element), the same convention `useBrowseComposition.test.ts` names. */
+    const lines = (source: string) => source.split('\n').length - 1;
+
+    expect(lines(menuGroupsSource)).toBe(287);
+    expect(lines(menuGroupsSource) - 250).toBe(37);
+    expect(500 - lines(menuGroupsSource)).toBe(213);
+  });
+});

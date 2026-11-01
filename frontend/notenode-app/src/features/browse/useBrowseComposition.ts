@@ -1,49 +1,52 @@
-import { reactive } from 'vue';
-
 import { useQuasar } from 'quasar';
 import { useRouter } from 'vue-router';
 
 import { storeToRefs } from 'pinia';
 import { useNotesStore } from '../../stores/notesStore';
 import { useTreeStore } from '../../stores/treeStore';
+import { usePropertiesStore } from '../../stores/propertiesStore';
 
 import { useMarkdownEditor } from '../editor/useMarkdownEditor';
 import { useLayoutPanels } from '../navigation/useLayoutPanels';
 import { useShortcuts } from '../navigation/useShortcuts';
-import { useNoteRowSelection } from '../note/useNoteRowSelection';
-import { useUnsavedChangesGuard } from '../note/useUnsavedChangesGuard';
-import { useSearch } from '../search/useSearch';
 import { useMenu } from '../ui/useMenu';
 
+import { useBrowseChromeWiring } from './useBrowseChromeWiring';
 import { useBrowseDialogViews } from './useBrowseDialogViews';
-import { useBrowseModel } from './useBrowseModel';
+import { useBrowseRowWiring } from './useBrowseRowWiring';
 import { useBrowseTreeWiring } from './useBrowseTreeWiring';
 
 /**
  * P4.collapse-2h (docs/P4-PLAN.md sec E.1, the last row of the view collapse) - the setup BODY leaves
  * `src/views/BrowseView.vue`: every composable call it held, its deps spelled as they were, in the order it called
- * them. A MOVE, not a rewrite - no handler body, no dialog copy, no `console` line, no order of store writes
- * changed - and the pre-move file with every narration comment it carried is kept verbatim in the git-ignored
- * `logs/p4_2h_snap/BrowseView.pre2h-20261021.vue` rather than paraphrased here.
+ * them. A MOVE, not a rewrite - no handler body, no dialog copy, no `console` line, no order of store writes changed
+ * (the pre-move file, with every narration comment it carried, is named in the view's own header).
  *
  * THE ORDER IS THE POINT. Three composables in this chain register a mounted hook and Vue runs mounted hooks in
  * registration order: `useMarkdownEditor` (builds Vditor), `useBrowseTreeWiring` (`handleRefresh` starts the tree
- * load), `useShortcuts` (attaches the keydown listener). Call position holds that order, so
- * `src/features/navigation/useShortcuts.test.ts` now pins it from THIS file's source text; `useLayoutPanels`
- * registers an `onUnmounted` (its resize listeners) and keeps its position. Four more positions are forced by
- * dependencies, unchanged: the facade after `useMenu` and `useSearch` (it hands their outputs to the chrome), the
- * wiring after the facade (its two `catch` blocks write the facade's network-error pair), the dialog half after
- * the wiring (its deps include `findAndSelectNode`) and `useShortcuts` last (its deps are the openers it returns).
+ * load), `useShortcuts` (attaches the keydown listener); `src/features/navigation/useShortcuts.test.ts` pins that
+ * order from THIS file's source text. `useLayoutPanels` registers an `onUnmounted` (its resize listeners) and keeps
+ * its position. Four more positions are forced by dependencies: the chrome wiring after `useMenu` and the row half
+ * (it is handed `modelItems` and the `guard`), the tree wiring after the chrome wiring (its two `catch` blocks write
+ * the facade's network-error pair), the dialog half after the wiring (its deps include `findAndSelectNode`) and
+ * `useShortcuts` last (its deps are the openers it returns).
  *
- * THE THUNK IDIOM (P4.1) breaks the one cycle in that chain: the menu is built while the handlers it calls are
- * still below it, so every entry is `() => handleX()` and nothing is looked up until an item is clicked - and
- * `showNetworkError` / `showAttachments` (editor deps) plus `onNodeSelect` / `selectNodeKey` (search deps) are the
- * same idiom for the same reason. They are the only indirection here, and the view already had exactly these.
+ * THE THUNK IDIOM (P4.1) breaks the one cycle in that chain: the menu is built while the handlers it calls are still
+ * below it, so every entry is `() => handleX()` and nothing is looked up until an item is clicked. `showNetworkError`
+ * / `showAttachments` (editor deps), `onNodeSelect` / `selectNodeKey` (chrome deps) and the 2026-10-26
+ * `showNetworkErrorDialog` (the row-wiring dep) are the same idiom for the same measured reason: the value is declared
+ * further down the file, so what travels is a thunk over it - handing the value itself is TS2448.
  *
- * What this file does NOT own: no state but the one `reactive` VIEW of the facade (D26 rule 2: `toRaw(model)` IS
- * the object `useBrowseModel` returned), no handler defined here, no request, no `Notify`. The dialog half - the
- * two composers, `useHistory`, `useAttachments` and the three model views D-17 types (15 / 11 / 14) - lives in
- * `./useBrowseDialogViews.ts`.
+ * What this file does NOT own: NO state at all - not even the `reactive` VIEW of the chrome facade, which travels in
+ * `./useBrowseChromeWiring.ts` (D26 rule 2: `toRaw(model)` IS the object `useBrowseModel` returned, and `useSearch`
+ * still owns every search name) - no handler defined here, no request, no `Notify`. The dialog half, the row half and
+ * the chrome half live in `./useBrowseDialogViews.ts`, `./useBrowseRowWiring.ts` and `./useBrowseChromeWiring.ts`,
+ * each one a SPLIT rather than an exception to this project's 250-line budget for a non-test source file (decision
+ * D20): Piece B paid for the folder `History` entry, the chrome seam paid for the two `History` entries, and item 22
+ * (2026-10-26, "you remove me the dialog for the trash, I don't like that at all") paid for the two `Restore` entries
+ * the same way - the two `*Trash` openers left this file with the owner that declared them, and the two openers the
+ * menu thunks call now come back from the row half. That file's own header carries the prettier and TS2448
+ * measurements that shaped the two statements below, because it has the room to hold them and this file does not.
  */
 export function useBrowseComposition() {
   const $q = useQuasar();
@@ -52,12 +55,17 @@ export function useBrowseComposition() {
 
   const treeStore = useTreeStore();
   const notesStore = useNotesStore();
+  /* Item 28 (2026-10-30, your word "1 both"): the subject of the two `Properties` menu entries. Reached here rather than
+     threaded through a model because it is wiring - a menu entry's command, the same kind of name `nodeRestore` and
+     `noteRestore` are - and because the dialog that reads it is mounted once in `src/components/BrowseOtherDialogs.vue`
+     while the panels that would otherwise hold it are mounted twice. */
+  const propertiesStore = usePropertiesStore();
 
   /* `selectedNode` / `moveTargetNode` are not read here: the node dialogs ask `treeStore.selectedNode` and the Move
      dialog's confirm asks `treeStore.moveTargetNode` (`P4.5`). `moveTargetKey` is handed down because the dialog's
      tree binds it; `selectedKey` stays the ONE node key QTree reads (D-9, `P4.fix-4`). */
   const { roots: treeData, selectedKey, expandedKeys, moveTargetKey } = storeToRefs(treeStore);
-  const { rows: notesData, selected: selectedNote } = storeToRefs(notesStore);
+  const { rows: notesData, selected: selectedNote, totalRows: notesTotal } = storeToRefs(notesStore);
 
   /* P4.2's composable owns the sidebar / AI panel / mobile drawer / mode label / font scale / day-night names (D26
      rule 2: the one place a name is declared stays there). Four are chrome deps the facade passes on, two are
@@ -95,17 +103,31 @@ export function useBrowseComposition() {
       showAttachments: () => showAttachmentDialog(),
     });
 
-  /* P4.1: the 19 entries live in `src/features/ui/useMenu.ts`; this supplies only the handlers, as thunks. */
   const { modelItems } = useMenu({
     newNode: () => handleNewNode(),
     renameNode: () => handleRenameNode(),
     deleteNode: () => handleDeleteNode(),
     refreshTree: () => handleRefresh(),
+    nodeHistory: () => handleNodeHistory(),
+    nodeRestore: () => handleNodeRestore(),
+    // Item 28 (2026-10-30, your word "1 both"): the two `Properties` entries. The note one follows the same reading the
+    // grey-outs of `../ui/useMenu.ts` use - the picked row, or the note on screen when the table has no picked row - and
+    // the folder one follows the tree's single handle (`selectedNode` is a getter over the index, and its `data` IS the
+    // backend row the sidebar renders - `src/models/TreeNode.ts`, so the tree and the dialog read the same object).
+    // Both are openers and nothing else: this file writes a subject into the store and never a word.
+    nodeProperties: () => propertiesStore.openFolderProperties(treeStore.selectedNode?.data),
+    // Item 26 (2026-10-30, docs/P5-PLAN.md section 2, your answer 4): the folder `Move` entry calls the opener of the new
+    // owner in `src/features/move/`, handed up by the dialog half below. This file owns no part of that move - no dialog
+    // state, no request, no tree patch - which is the whole point of your answer 4.
+    moveFolder: () => handleMoveFolder(),
     newNote: () => handleNewNote(),
     renameNote: () => handleRenameNote(),
     moveNote: () => handleMoveNote(),
     saveNote: () => handleSaveNote(),
     deleteNote: () => handleDeleteNote(),
+    noteHistory: () => handleHistory(),
+    noteRestore: () => handleNoteRestore(),
+    noteProperties: () => propertiesStore.openNoteProperties(notesStore.selected[0] ?? currentNote.value ?? undefined),
     cutNote: () => handleCut(),
     copyNote: () => handleCopy(),
     pasteNote: () => handlePaste(),
@@ -118,17 +140,37 @@ export function useBrowseComposition() {
     showAbout: () => showAboutDialog(),
   });
 
-  /* P4.5: ONE copy of the "Unsaved Changes / Discard" dialog - the three hand-written copies plus the checkbox
-     path `P4.5a` added (D-5) - and P4.5 / P4.5a's two notes-table paths, `@row-click` and `@update:selected`,
-     which both layouts bind the way they always did. `useSearch` receives this very `guard`. */
-  const { guard } = useUnsavedChangesGuard({ $q, hasContentChanged });
-  const { onRowClick, onTableSelection } = useNoteRowSelection({ notesStore, guard, editor });
+  /* P4.5's guard and P4.5a's two notes-table paths, wired by `./useBrowseRowWiring.ts` since 2026-10-25, and the two
+     `Restore` openers since 2026-10-26 (item 22); that file's header holds the prettier and TS2448 measurements. Since
+     2026-10-27 all five names this line destructures are destructured once here, and the menu thunks went back to the
+     plain `() => handleX()` idiom - the `rowWiring.` spelling was the price of not destructuring, and that price is
+     gone. ASK 30 (2026-10-28) took the two panels' own `Restore` BUTTONS out, and with them the two names this file
+     used to return for `src/views/BrowseView.vue` to bind: the five stay, because the two MENU thunks above
+     (`nodeRestore`, `noteRestore`) are now the only callers these two names have. */
+  const rowWiring = useBrowseRowWiring({
+    $q,
+    hasContentChanged,
+    notesStore,
+    editor,
+    showNetworkErrorDialog: (msg) => showNetworkErrorDialog(msg),
+  });
+  const { guard, onRowClick, onTableSelection, handleNodeRestore, handleNoteRestore } = rowWiring;
 
-  /* P4.3: the search feature keeps its own `searchQuery`; this supplies the tree / notes it filters, the store's
-     key writer (D-9's single key), the shared guard and the row loader. `onNodeSelect` is a thunk: this call sits
-     above the wiring that creates it - the one named deviation `P4.collapse-2c` recorded, and `useSearch.test.ts`
-     pins the two branches that call it. */
-  const { searchQuery, filteredSuggestions, onAutocompleteSearch, onAutocompleteSelect, getIcon } = useSearch({
+  const {
+    model,
+    user,
+    aboutDialogVisible,
+    showAboutDialog,
+    networkErrorDialogVisible,
+    networkErrorDialogMessage,
+    showNetworkErrorDialog,
+    noteColumns,
+  } = useBrowseChromeWiring({
+    mobileMenuOpen,
+    toggleSidebar,
+    modeLabel,
+    toggleAssistant,
+    modelItems,
     treeData,
     notesData,
     selectedNote,
@@ -137,50 +179,23 @@ export function useBrowseComposition() {
     guard,
     loadRowContent,
   });
-  /* P4.2's `isDark` is read from its single source (`src/stores/uiStore.ts`) and handed to the History / Attachment
-     view; `noteColumns` is the ONE column array both layouts render; the About pair and the network-error trio are
-     the facade's (`P4.collapse-2b`). */
-  const browseModel = useBrowseModel({
-    mobileMenuOpen,
-    toggleSidebar,
-    modeLabel,
-    toggleAssistant,
-    modelItems,
-    searchQuery,
-    filteredSuggestions,
-    onAutocompleteSearch,
-    onAutocompleteSelect,
-    getIcon,
-  });
-  const model = reactive(browseModel);
-  const {
-    user,
-    aboutDialogVisible,
-    showAboutDialog,
-    networkErrorDialogVisible,
-    networkErrorDialogMessage,
-    showNetworkErrorDialog,
-    noteColumns,
-  } = browseModel;
 
-  /* P4.2's own note travels with the wiring it describes: `sidebarWidth` / `startResize` / `onResize` / `stopResize`
-     answer 0 in `DesktopLayout.vue`, `MobileLayout.vue` and `BrowseChrome.vue` - no binding in either surface ever
-     read them, `2g` left them declared by `useLayoutPanels` and fixed nothing (D18), and they are not destructured
-     here either; the composable still wires its own mousemove / mouseup pair and removes it on unmount. */
-  const { handleRefresh, onNodeSelect, onMoveNoteSelect, findAndSelectNode } = useBrowseTreeWiring({
-    treeStore,
-    treeData,
-    notesStore,
-    networkErrorDialogMessage,
-    networkErrorDialogVisible,
-    showNetworkErrorDialog,
-    onRowClick,
-  });
+  /* P4.2's unread names - `sidebarWidth` / `startResize` / `onResize` / `stopResize` - are not destructured here (D18). */
+  const { handleRefresh, onNodeSelect, onNotesPagination, notesPage, onMoveNoteSelect, findAndSelectNode } =
+    useBrowseTreeWiring({
+      treeStore,
+      treeData,
+      notesStore,
+      networkErrorDialogMessage,
+      networkErrorDialogVisible,
+      showNetworkErrorDialog,
+      onRowClick,
+    });
 
   /* P4.collapse-2h: the dialog half - the two composers `P4.5` / `P4.5b` built, the two `P4.7` owners whose
-     dialogs sit in the third view, and the three narrowed model views (D-17: 15 / 11 / 14). What comes back is the
-     three views the template feeds plus the openers this file's menu thunks and `useShortcuts`' deps call:
-     `showAttachmentDialog` is the editor's thunk target and `handleHistory` is both layouts' `@history`. */
+     dialogs sit in the third view, and the three narrowed model views (D-17: 15 / 11 / 15, the 15th being
+     `historyTarget` since 2026-10-25). What comes back is the three views the template feeds plus the openers this
+     file's menu thunks and `useShortcuts`' deps call, `handleHistory` and `handleNodeHistory` among them. */
   const {
     noteDialogModel,
     nodeDialogModel,
@@ -194,6 +209,8 @@ export function useBrowseComposition() {
     handleNewNode,
     handleRenameNode,
     handleDeleteNode,
+    handleMoveFolder,
+    handleNodeHistory,
   } = useBrowseDialogViews({
     guard,
     treeStore,
@@ -204,9 +221,17 @@ export function useBrowseComposition() {
     treeData,
     moveTargetKey,
     onMoveNoteSelect,
+    /* Item 26 (2026-10-30): the tree's own re-read, handed to the folder move's owner as a THUNK (`handleRefresh` is
+       destructured above, but the chain's idiom is a thunk and a thunk is what `./useBrowseDialogViews.ts` is typed for).
+       `handleRefresh` is the same call the `Refresh` menu entry makes two blocks above: both walks, one build of the model. */
+    reloadTree: () => handleRefresh(),
     selectedNote,
     isDark,
     insertValue,
+    /* P5.11 (2026-10-30, docs/P5-PLAN.md section 6 row 7, your answer 4): which note the Attachments dialog lists the
+     * attachments OF - a THUNK over `currentNote`, because this call runs once at setup and the note to open for is the
+     * one on screen when the user opens the dialog. No note open answers null, and null is the whole list. */
+    attachmentNoteId: () => currentNote.value?.id ?? null,
     user,
     aboutDialogVisible,
     networkErrorDialogVisible,
@@ -238,11 +263,15 @@ export function useBrowseComposition() {
     notesData,
     noteColumns,
     selectedNote,
+    notesTotal,
+    notesPage,
     currentNote,
     onNodeSelect,
+    onNotesPagination,
     onRowClick,
     onTableSelection,
     handleHistory,
+    handleNodeHistory,
     noteDialogModel,
     nodeDialogModel,
     otherDialogModel,

@@ -1,0 +1,1048 @@
+package com.notenode.backend.controller;
+
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.security.MessageDigest;
+import java.time.OffsetDateTime;
+import java.util.HexFormat;
+import java.util.List;
+import java.util.Optional;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.mockito.ArgumentCaptor;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+
+import com.notenode.backend.model.NoteAttachment;
+import com.notenode.backend.service.AttachmentManagerService;
+import com.notenode.backend.service.NoteAttachmentService;
+import com.notenode.backend.web.ApiProblemAdvice;
+
+/*
+ * RUNG P5.12, THE PERMANENT MOCKED TEST of the two refusals commit a7f3668 wrote (ask logs/p5_f455, answered in
+ * logs/p5_f486: bodies 1A + 1B, numbers 1000MB / 1100MB / 1105MB). **AND ITS OWN BODIES MOVED AT P5.9 COMMIT C3 (named
+ * here, not smoothed, G40): the mechanism, the two status codes and the three numbers above are untouched by C3 - what
+ * moved is the SHAPE and the WORDING of those two refusal bodies, to the user's S1 / T1 pair inside a ProblemDetail with
+ * the ruled title (logs/p5_f620_answer_pair_S1_T1_verbatim.txt, logs/p5_f627_answer_ok_adopt_all_four_verbatim.txt). The
+ * pair a7f3668 shipped is HISTORY in docs/P5-LOG.md and is NOT retyped in this file.**
+ *
+ * WHAT THIS HARNESS IS. MockMvcBuilders.standaloneSetup over the REAL NoteAttachmentController with
+ * AttachmentManagerService and NoteAttachmentService MOCKED (Mockito is declared in the pom, nothing was installed).
+ * The controller injects everything through @Autowired / @Value FIELDS, so every value travels in through
+ * ReflectionTestUtils.setField - the two services, minioBucket, uploadTempDir and the new uploadMaxFileSize - which
+ * is the shape P5.8's NoteControllerTest already uses (adding a constructor would be a main-code refactor, and a
+ * refactor never rides a test, D18). NO database, NO MinIO, NO Keycloak, NO security filter chain, NO
+ * @SpringBootTest, NO live stack - and ~~no upload has ever been sent to the running backend (30112 has never
+ * received one)~~.
+ *
+ * THAT STRUCK SENTENCE IS BEHIND THE FACTS AND IS MARKED HERE, NOT RETYPED (G40 / G50). It went false at
+ * 2026-10-24 14:26: the P5.12 live checks POSTed at the RESTARTED backend (3736, CreationDate 24/10/2026 14:17:31) -
+ * ten attempts, three never leaving the machine, seven answered refusals (three 415, four 413, zero 2xx) in
+ * logs/p5_f554 / logs/p5_f556c / logs/p5_f557 - and the user's own browser walk then SUCCEEDED three uploads
+ * (1 MB, 50 MB, ~500 MB), recorded in docs/P5-LOG.md sec 4d-8. What the sentence's harness half STILL says is true and
+ * is what this file depends on: NOTHING in this file reaches a running process - every request it makes is a MockMvc
+ * call inside a test JVM, which is also why the container guard at 1100MB / 1105MB cannot be pinned here.
+ *
+ * WHY THE CAP IN THIS FILE IS "1KB" AND NOT 1000MB. notenode.upload.max-file-size is a CONFIGURED number (default
+ * 1000MB, and logs/p5_f467 measured that Spring's DataSize reads 1000MB as 1048576000 bytes). What a test can pin
+ * is the MECHANISM - a refusal at the configured number, decided mid-stream on the bytes actually read - and a
+ * mechanism is pinned by configuring a small number and crossing it, not by allocating a gigabyte in a test JVM. The
+ * number itself is pinned where it lives: application.yaml (no test file pins a yaml default) and, on the SPA side,
+ * vditorConfig.test.ts:320 against UPLOAD_MAX_BYTES. The boundary is pinned on BOTH sides: exactly at the cap is
+ * accepted, one byte past it is refused.
+ *
+ * THE LIMIT OF THIS FILE, SAID HERE RATHER THAN DISCOVERED LATER (measured in logs/p5_f448 / logs/p5_f450):
+ * StandaloneMockMvcBuilder has NO multipart-resolver hook (javap over spring-test 7.0.9: zero matches), so this
+ * harness cannot reproduce the container path at all - no spring.servlet.multipart.max-file-size (1100MB), no
+ * max-request-size (1105MB), no Tomcat getParts(), no MaxUploadSizeExceededException. It can pin the two refusals
+ * Option 2 put INSIDE the handler and nothing above them. THE CONTAINER GUARD IS NOT PINNED HERE AND CANNOT BE;
+ * the only witnesses that could pin it are a real upload against a RESTARTED backend (the user's word, the restart
+ * belongs at the rung's END) or the user's browser walk (logs/p5_f405, G46). That absence is not left as a claim:
+ * the last two tests prove it, each with a part the container would have had opinions about.
+ */
+class NoteAttachmentControllerTest {
+
+    private static final String UPLOAD_URI = "/attachments/upload";
+
+    /**
+     * THE RULED PAIR, RE-POINTED AT P5.9 COMMIT C3 (old -> new, BY NAME: SIZE_BODY / TYPE_BODY pinned the two
+     * "Upload refused: ..." String bodies this file has carried since a7f3668; they now carry the WHOLE ProblemDetail,
+     * so they are renamed SIZE_PROBLEM / TYPE_PROBLEM and the sentences inside them are the user's S1 / T1 -
+     * logs/p5_f620_answer_pair_S1_T1_verbatim.txt, answered "S1/T1"). The old pair is HISTORY in docs/P5-LOG.md and is
+     * NOT retyped there (a committed record is not rewritten). The title KEEPS "Upload refused" (ruling 1 of the `ok`,
+     * logs/p5_f627_answer_ok_adopt_all_four_verbatim.txt) and NO `type` property is written, because the no-type
+     * question is ruling 2 of the same `ok`: LATER.
+     *
+     * The exact strings below are this writing's PREDICTION, built from the scratch measurement of this same commit
+     * (logs/p5_f677_scratch_c3_probe_measurements.txt: 118 B at 413 and 120 B at 415 with the probe's own 13-character
+     * instance, this path's instance being 19 characters -> 124 B / 126 B). If a run answers something else, the string is
+     * RE-POINTED to what the run PRINTED and the difference is named, not smoothed (G40) - and every refusal test below
+     * PRINTS its body off the response object before any assertion, exactly as AuthControllerTest does, so the printed
+     * body is the record.
+     */
+    private static final String SIZE_DETAIL = "The file is larger than this app allows.";
+    private static final String TYPE_DETAIL = "The file type it declared is not accepted.";
+    private static final String REFUSAL_TITLE = "Upload refused";
+    private static final String SIZE_PROBLEM = "{\"detail\":\"" + SIZE_DETAIL + "\",\"instance\":\"" + UPLOAD_URI
+            + "\",\"status\":413,\"title\":\"" + REFUSAL_TITLE + "\"}";
+    private static final String TYPE_PROBLEM = "{\"detail\":\"" + TYPE_DETAIL + "\",\"instance\":\"" + UPLOAD_URI
+            + "\",\"status\":415,\"title\":\"" + REFUSAL_TITLE + "\"}";
+
+    /** The cap THIS harness configures: 1KB = 1024 bytes, because DataSize is binary-based (logs/p5_f454). */
+    private static final String CAP_CONFIGURED = "1KB";
+    private static final int CAP_BYTES = 1024;
+
+    /**
+     * The bucket name the harness injects (P5.9 commit C6: pulled out of the {@code mvcWith} literal into a named
+     * constant, because the download pins below have to stub the storage call BY its arguments, and a stub that names
+     * the bucket is only honest if it names the bucket the harness actually injects. TEST-ONLY constant: the shipped
+     * bucket comes from {@code minio.bucket} in the configuration and is never written here.
+     */
+    private static final String TEST_BUCKET = "notenodebucket-test";
+
+    /**
+     * The declared types the backend accepts, spelled out as test data so a refusal of any of them is a red test and
+     * not a rumour. These are the entries of the SPA's UPLOAD_ACCEPT
+     * (frontend/notenode-app/src/features/editor/vditorConfig.ts:176-177), which NoteAttachmentController.UPLOAD_ACCEPT
+     * mirrors VERBATIM: the two strings are kept comparable by reading one in each source file, and the wildcards
+     * (image/*, audio/*, video/*) are exercised through a concrete subtype while the five document types are
+     * exercised exactly.
+     */
+    private static final List<String> ACCEPTED_DECLARED_TYPES = List.of(
+            "image/png",
+            "image/jpeg",
+            "application/pdf",
+            "application/msword",
+            "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            "application/vnd.ms-excel",
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            "audio/mpeg",
+            "video/mp4");
+
+    private final AttachmentManagerService storage = mock(AttachmentManagerService.class);
+    private final NoteAttachmentService noteAttachments = mock(NoteAttachmentService.class);
+
+    /**
+     * The real controller, mocks in through the fields, the temp area pointed at a JUnit-managed directory, and the
+     * cap configured per test. THE TEMP AREA, spelled honestly: JUnit's @TempDir is created under java.io.tmpdir,
+     * which on this box IS C:/msys64/tmp (measured in logs/p5_f423b) - the same directory the shipped
+     * spring.servlet.multipart.location resolves to. What the tests do is write into a per-test directory that JUnit
+     * removes, rather than straight into that shared area with the shipped "notenode-upload-*.part" names. Measured
+     * after the run (logs/p5_f489c): 0 entries matching notenode-upload-* left in C:/msys64/tmp and 0 junit-*
+     * directories, out of the 1207 entries that directory holds.
+     */
+    private MockMvc mvcWith(Path tempDir, String configuredCap) {
+        NoteAttachmentController controller = new NoteAttachmentController();
+        ReflectionTestUtils.setField(controller, "attachmentManagerService", storage);
+        ReflectionTestUtils.setField(controller, "noteAttachmentService", noteAttachments);
+        ReflectionTestUtils.setField(controller, "minioBucket", TEST_BUCKET);
+        ReflectionTestUtils.setField(controller, "uploadTempDir", tempDir.toString());
+        ReflectionTestUtils.setField(controller, "uploadMaxFileSize", configuredCap);
+        // P5.9 commit C2: the advice is INSTALLED here too, for the same measured reason as on the two other controller
+        // files (standaloneSetup does NOT pick a @RestControllerAdvice up by itself - logs/p5_f649_gate6_c1_red.txt).
+        // Installing it must NOT change the two refusals this file exists to pin: they are RETURNED by the controller,
+        // not thrown, so no advice is ever asked about them and the 13 tests that were already here stay green on the
+        // shape they already pinned. What the advice changes in this file is the 500 half, which C2 turns into a throw
+        // and which the test below pins byte for byte.
+        return MockMvcBuilders.standaloneSetup(controller)
+                .setControllerAdvice(new ApiProblemAdvice())
+                // P5.10: the `page` / `size` resolver must be put in by hand in a standalone harness - see
+                // com.notenode.backend.HarnessPageable.
+                .setCustomArgumentResolvers(com.notenode.backend.HarnessPageable.resolver())
+                .build();
+    }
+
+    /**
+     * P5.6 (2026-10-29, docs/P5-PLAN.md item 24 "one action, spelled two ways", on your word "ok patch"): bringing an
+     * attachment back is PATCH now, the way a note's restore (PATCH /notes/{noteId}/restore) and a folder's restore
+     * (PATCH /notenodes/{nodeId}/restore) already were, so this application spells one action one way.
+     *
+     * NOTHING WAS RE-POINTED HERE, and that is a fact worth keeping: before this pair no test of any kind named this
+     * address (grep for "attachments/restore" across backend/src/test/java answered nothing), so the verb had never
+     * been pinned by anything. Both halves below were MEASURED before they were asserted, on the run that wrote them:
+     * PATCH answers 200, text/plain, 19 bytes, "Attachment restored" - the same answer this path gave as a POST, body
+     * and status untouched by the change. A POST to the same path answers 405, application/problem+json, 185 bytes,
+     * {"detail":"Method 'POST' is not supported.","instance":"<this path>","status":405,"title":"Method Not
+     * Allowed"} - the one shared error shape every other refusal of this application uses, reached here because
+     * ApiProblemAdvice's own base class carries the framework's handler for a method no handler answers. The detail
+     * sentence is the framework's wording, not one this application wrote and not one you ruled; it is pinned as
+     * measured so a change of framework shows up as a broken class rather than as a silent new body.
+     */
+    @Test
+    void restoringAnAttachmentIsPatchAndTheOldPostIsRefusedInOneErrorShape(@TempDir Path tempDir) throws Exception {
+        String sig = "aaaabbbbccccddddeeeeffff0000111122223333444455556666777788889999";
+        String path = "/attachments/restore/" + sig;
+        when(noteAttachments.restore(sig)).thenReturn(true);
+        MockMvc mvc = mvcWith(tempDir, CAP_CONFIGURED);
+
+        MvcResult restored = mvc.perform(patch(path))
+                .andExpect(status().isOk())
+                .andExpect(content().string("Attachment restored"))
+                .andReturn();
+        assertEquals(19, restored.getResponse().getContentAsByteArray().length);
+
+        MvcResult refused = mvc.perform(post(path)).andExpect(status().isMethodNotAllowed()).andReturn();
+        assertTrue(String.valueOf(refused.getResponse().getContentType()).contains("application/problem+json"),
+                "the refusal must travel in this application's one error media type, got "
+                        + refused.getResponse().getContentType());
+        assertEquals("{\"detail\":\"Method 'POST' is not supported.\",\"instance\":\"" + path
+                + "\",\"status\":405,\"title\":\"Method Not Allowed\"}", refused.getResponse().getContentAsString());
+        assertEquals(185, refused.getResponse().getContentAsByteArray().length);
+
+        verify(noteAttachments).restore(sig);
+        verify(noteAttachments, never()).softDelete(anyString());
+    }
+
+    /**
+     * A storage mock that READS the stream it is handed, DURING the call, and keeps the bytes.
+     *
+     * This is not a nicety: commit B's controller wraps the buffered file in a try-with-resources
+     * (Files.newInputStream at NoteAttachmentController), so the stream is CLOSED the moment the service call
+     * returns - which the test named below pins on purpose. A test that captures the stream and reads it afterwards
+     * gets ClosedChannelException, which is exactly what the first run of this file did (logs/p5_f489: 2 errors,
+     * java.nio.channels.ClosedChannelException at readAll). The bytes can only be witnessed where a real storage
+     * layer reads them: inside the call.
+     */
+    private byte[][] storageThatRecordsWhatItIsGiven() throws Exception {
+        final byte[][] sink = new byte[1][];
+        when(storage.uploadAndRegisterAttachment(anyString(), anyString(), any(InputStream.class),
+                anyString(), anyString(), anyLong())).thenAnswer(invocation -> {
+            sink[0] = readAll(invocation.getArgument(2));
+            return null;
+        });
+        return sink;
+    }
+
+    private static byte[] filler(int length) {
+        byte[] bytes = new byte[length];
+        for (int i = 0; i < length; i++) {
+            bytes[i] = (byte) ('a' + (i % 26));
+        }
+        return bytes;
+    }
+
+    private static String sha256Of(byte[] bytes) throws Exception {
+        return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes));
+    }
+
+    /** A part that COUNTS every time its stream is handed out - the witness that a refusal read nothing. */
+    private static class CountingMultipartFile extends MockMultipartFile {
+        private int timesStreamWasRequested;
+
+        CountingMultipartFile(String name, String filename, String contentType, byte[] content) {
+            super(name, filename, contentType, content);
+        }
+
+        @Override
+        public InputStream getInputStream() throws IOException {
+            timesStreamWasRequested++;
+            return super.getInputStream();
+        }
+    }
+
+    /**
+     * A part whose stream is a ONE-SHOT stream: the second request for it answers IllegalStateException instead of a
+     * fresh read. This is the hazard the refactor commit 0d42dd4 exists to close - the shipped code read the request
+     * for the hash and then handed the storage layer a SECOND read, and measured on this box (logs/p5_f416 /
+     * logs/p5_f417) it answered 201 with 0 BYTES stored under the hash of the whole file, because JDK 17.0.14 reads
+     * a closed ByteArrayInputStream as if it were still open (logs/p5_f418) and answers EOF rather than an exception.
+     */
+    private static class OneShotMultipartFile extends MockMultipartFile {
+        private boolean streamAlreadyHandedOut;
+        private int timesStreamWasRequested;
+
+        OneShotMultipartFile(String name, String filename, String contentType, byte[] content) {
+            super(name, filename, contentType, content);
+        }
+
+        @Override
+        public InputStream getInputStream() throws IOException {
+            timesStreamWasRequested++;
+            if (streamAlreadyHandedOut) {
+                throw new IllegalStateException("this stream is already consumed - it can be read ONCE");
+            }
+            streamAlreadyHandedOut = true;
+            return super.getInputStream();
+        }
+    }
+
+    /**
+     * A part that CLAIMS a size over the cap while the bytes it really holds are tiny - the witness for the early
+     * gate. Nothing dishonest happens on the network here: the container counts the bytes of a part it has received
+     * and cannot be made to lie about them on a live request, so the claim being too big is supplied here, in a
+     * mocked test, and only here.
+     */
+    private static class OverClaimingMultipartFile extends MockMultipartFile {
+        private int timesStreamWasRequested;
+
+        OverClaimingMultipartFile(String name, String filename, String contentType, byte[] content) {
+            super(name, filename, contentType, content);
+        }
+
+        @Override
+        public long getSize() {
+            return CAP_BYTES + 1;
+        }
+
+        @Override
+        public InputStream getInputStream() throws IOException {
+            timesStreamWasRequested++;
+            return super.getInputStream();
+        }
+    }
+
+    /**
+     * A part that DECLARES a size at the cap and then sends one byte more than the cap. This is the shape the count
+     * exists for: a request whose claim is not over the limit, so the early gate lets it through, and only the
+     * bytes actually read cross it. On a live request the container counts the bytes itself, so a claim this small
+     * is supplied here, in a mocked test.
+     */
+    private static class UnderClaimingMultipartFile extends MockMultipartFile {
+        private int timesStreamWasRequested;
+
+        UnderClaimingMultipartFile(String name, String filename, String contentType, byte[] content) {
+            super(name, filename, contentType, content);
+        }
+
+        @Override
+        public long getSize() {
+            return CAP_BYTES;
+        }
+
+        @Override
+        public InputStream getInputStream() throws IOException {
+            timesStreamWasRequested++;
+            return super.getInputStream();
+        }
+    }
+
+    /**
+     * A part that CLAIMS one byte more than it really holds, with both numbers well under the cap, so the early
+     * gate lets it through and the file is read in full. This is the shape the disagreement refusal exists for:
+     * a claim and a count that are not the same number.
+     */
+    private static class DisagreeingMultipartFile extends MockMultipartFile {
+        private final long claim;
+        private int timesStreamWasRequested;
+
+        DisagreeingMultipartFile(String name, String filename, String contentType, byte[] content) {
+            super(name, filename, contentType, content);
+            this.claim = content.length + 1L;
+        }
+
+        @Override
+        public long getSize() {
+            return claim;
+        }
+
+        @Override
+        public InputStream getInputStream() throws IOException {
+            timesStreamWasRequested++;
+            return super.getInputStream();
+        }
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // THE 413: the cap is enforced INSIDE the read loop, on the bytes actually read
+    // ---------------------------------------------------------------------------------------------
+
+    @Test
+    void uploadRefusesOnTheBytesActuallyReadWhenTheDeclaredSizeIsSmallerWith413AndTheRuledBody(@TempDir Path tempDir) throws Exception {
+        // THE COUNT IS STILL THE REAL CHECK. The part declares a size AT the cap and then sends one byte more than
+        // the cap: the gate lets it through, because the claim is not over the cap, and the byte-for-byte count
+        // inside the read loop is what refuses it at the first byte past the limit.
+        UnderClaimingMultipartFile oversize =
+                new UnderClaimingMultipartFile("file", "oversize.bin", "image/png", filler(CAP_BYTES + 1));
+
+        mvcWith(tempDir, CAP_CONFIGURED)
+                .perform(multipart(UPLOAD_URI).file(oversize))
+                .andDo((MvcResult r) -> printRefusal("413 size", r))
+                .andExpect(status().isContentTooLarge())
+                .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
+                .andExpect(jsonPath("$.status").value(413))
+                .andExpect(jsonPath("$.title").value(REFUSAL_TITLE))
+                .andExpect(jsonPath("$.instance").value(UPLOAD_URI))
+                .andExpect(jsonPath("$.detail").value(SIZE_DETAIL))
+                .andExpect(jsonPath("$.type").doesNotExist())
+                .andExpect(content().string(SIZE_PROBLEM));
+
+        // The refusal is the app's own, so the storage layer is never reached...
+        verify(storage, never()).uploadAndRegisterAttachment(anyString(), anyString(), any(InputStream.class),
+                anyString(), anyString(), anyLong());
+        // ...and the cap was crossed by READING: the stream was asked for and read up to the first byte past the
+        // limit, which is what "mid-stream" means.
+        assertEquals(1, oversize.timesStreamWasRequested, "the refusal is mid-stream: the upload is read, then refused");
+        assertNoBufferedUploadLeftBehind(tempDir);
+    }
+
+    @Test
+    void uploadRefusesWhenTheClaimedSizeAndTheCountedBytesDisagree(@TempDir Path tempDir) throws Exception {
+        // THE DISAGREEMENT REFUSAL. The claim is one byte over what the part really holds, and both numbers are
+        // under the cap: the gate lets it through, the file is read in full, the two numbers are compared, and they
+        // do not match - so the request is refused with 400 BEFORE a single byte reaches storage.
+        final String mismatchDetail = "The size the request declared does not match the bytes received.";
+        final String mismatchProblem = "{\"detail\":\"" + mismatchDetail + "\",\"instance\":\"" + UPLOAD_URI
+                + "\",\"status\":400,\"title\":\"" + REFUSAL_TITLE + "\"}";
+
+        DisagreeingMultipartFile disagreeing =
+                new DisagreeingMultipartFile("file", "disagree.bin", "image/png", filler(CAP_BYTES - 24));
+
+        mvcWith(tempDir, CAP_CONFIGURED)
+                .perform(multipart(UPLOAD_URI).file(disagreeing))
+                .andDo((MvcResult r) -> printRefusal("400 disagreement", r))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.title").value(REFUSAL_TITLE))
+                .andExpect(jsonPath("$.instance").value(UPLOAD_URI))
+                .andExpect(jsonPath("$.detail").value(mismatchDetail))
+                .andExpect(content().string(mismatchProblem));
+
+        assertEquals(1, disagreeing.timesStreamWasRequested,
+                "the part is read in full first, and only then are the two numbers compared");
+        verify(storage, never()).uploadAndRegisterAttachment(anyString(), anyString(), any(InputStream.class),
+                anyString(), anyString(), anyLong());
+        assertNoBufferedUploadLeftBehind(tempDir);
+    }
+
+    @Test
+    void uploadRefusesOnTheSizeTheContainerClaimsBeforeReadingTheFile(@TempDir Path tempDir) throws Exception {
+        // THE EARLY GATE. The claim is over the cap, the bytes are far under it. The refusal must land BEFORE this
+        // method asks for the stream at all: nothing read, no temporary file created, storage never reached, and the
+        // same 413 body the mid-stream refusal answers today.
+        OverClaimingMultipartFile claimTooBig =
+                new OverClaimingMultipartFile("file", "claim.bin", "image/png", filler(64));
+
+        mvcWith(tempDir, CAP_CONFIGURED)
+                .perform(multipart(UPLOAD_URI).file(claimTooBig))
+                .andDo((MvcResult r) -> printRefusal("413 gate", r))
+                .andExpect(status().isContentTooLarge())
+                .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
+                .andExpect(jsonPath("$.status").value(413))
+                .andExpect(jsonPath("$.title").value(REFUSAL_TITLE))
+                .andExpect(jsonPath("$.instance").value(UPLOAD_URI))
+                .andExpect(jsonPath("$.detail").value(SIZE_DETAIL))
+                .andExpect(jsonPath("$.type").doesNotExist())
+                .andExpect(content().string(SIZE_PROBLEM));
+
+        assertEquals(0, claimTooBig.timesStreamWasRequested,
+                "the gate answers before the upload is read: zero bytes read, no buffered copy");
+        verify(storage, never()).uploadAndRegisterAttachment(anyString(), anyString(), any(InputStream.class),
+                anyString(), anyString(), anyLong());
+        assertNoBufferedUploadLeftBehind(tempDir);
+    }
+
+    @Test
+    void uploadAcceptsAFileExactlyAtTheCap(@TempDir Path tempDir) throws Exception {
+        // The boundary, both sides: one byte more is refused by the test above, this one is stored.
+        CountingMultipartFile exact = new CountingMultipartFile("file", "exact.bin", "image/png", filler(CAP_BYTES));
+
+        mvcWith(tempDir, CAP_CONFIGURED)
+                .perform(multipart(UPLOAD_URI).file(exact))
+                .andExpect(status().isCreated());
+
+        verify(storage).uploadAndRegisterAttachment(anyString(), anyString(), any(InputStream.class),
+                anyString(), anyString(), anyLong());
+        assertNoBufferedUploadLeftBehind(tempDir);
+    }
+
+    @Test
+    void theCapIsReadFromTheConfigurationAndNotHardCodedInTheController(@TempDir Path tempDir) throws Exception {
+        // The SAME 1025-byte part: refused when the configured cap is 1KB, accepted when it is 2KB. The refusal
+        // follows the knob, which is what "stored in the springboot configuration" (logs/p5_f425) has to mean.
+        CountingMultipartFile refused =
+                new CountingMultipartFile("file", "part.bin", "image/png", filler(CAP_BYTES + 1));
+        mvcWith(tempDir, CAP_CONFIGURED)
+                .perform(multipart(UPLOAD_URI).file(refused))
+                .andExpect(status().isContentTooLarge());
+
+        CountingMultipartFile accepted =
+                new CountingMultipartFile("file", "part.bin", "image/png", filler(CAP_BYTES + 1));
+        mvcWith(tempDir, "2KB")
+                .perform(multipart(UPLOAD_URI).file(accepted))
+                .andExpect(status().isCreated());
+
+        assertNoBufferedUploadLeftBehind(tempDir);
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // THE 415: the DECLARED type is decided BEFORE A SINGLE BYTE IS READ
+    // ---------------------------------------------------------------------------------------------
+
+    @Test
+    void uploadRefusesADeclaredTypeThatIsNotOnTheAcceptedListWith415AndTheRuledBodyAndReadsNoByteAtAll(
+            @TempDir Path tempDir) throws Exception {
+        // Deliberately also LARGER than the cap, so the ordering is visible: the type refusal wins because it
+        // happens first, and the size refusal never gets a byte to react to.
+        CountingMultipartFile refused =
+                new CountingMultipartFile("file", "payload.exe", "application/x-msdownload", filler(CAP_BYTES + 512));
+
+        mvcWith(tempDir, CAP_CONFIGURED)
+                .perform(multipart(UPLOAD_URI).file(refused))
+                .andDo((MvcResult r) -> printRefusal("415 declared-type", r))
+                .andExpect(status().isUnsupportedMediaType())
+                .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
+                .andExpect(jsonPath("$.status").value(415))
+                .andExpect(jsonPath("$.title").value(REFUSAL_TITLE))
+                .andExpect(jsonPath("$.instance").value(UPLOAD_URI))
+                .andExpect(jsonPath("$.detail").value(TYPE_DETAIL))
+                .andExpect(jsonPath("$.type").doesNotExist())
+                .andExpect(content().string(TYPE_PROBLEM));
+
+        // "BEFORE a byte is read" is asserted, not claimed: the part's stream was never asked for, so nothing was
+        // buffered and nothing was hashed.
+        assertEquals(0, refused.timesStreamWasRequested, "the declared type is refused before the upload is read");
+        verify(storage, never()).uploadAndRegisterAttachment(anyString(), anyString(), any(InputStream.class),
+                anyString(), anyString(), anyLong());
+        assertNoBufferedUploadLeftBehind(tempDir);
+    }
+
+    @Test
+    void uploadRefusesAPartThatDeclaresNoTypeAtAll(@TempDir Path tempDir) throws Exception {
+        // This backend enforces what the client DECLARES. A part with no declared type is not on the list, and
+        // inferring one from bytes IS content sniffing - deferred and named as not-done (logs/p5_f387 item 3C).
+        CountingMultipartFile noDeclaredType = new CountingMultipartFile("file", "silent.bin", null, filler(64));
+
+        mvcWith(tempDir, CAP_CONFIGURED)
+                .perform(multipart(UPLOAD_URI).file(noDeclaredType))
+                .andDo((MvcResult r) -> printRefusal("415 no-declared-type", r))
+                .andExpect(status().isUnsupportedMediaType())
+                .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
+                .andExpect(jsonPath("$.title").value(REFUSAL_TITLE))
+                .andExpect(jsonPath("$.detail").value(TYPE_DETAIL))
+                .andExpect(jsonPath("$.type").doesNotExist())
+                .andExpect(content().string(TYPE_PROBLEM));
+
+        assertEquals(0, noDeclaredType.timesStreamWasRequested, "a refusal is not allowed to read the body first");
+        assertNoBufferedUploadLeftBehind(tempDir);
+    }
+
+    @Test
+    void everyDeclaredTypeTheAcceptedListCarriesIsAccepted(@TempDir Path tempDir) throws Exception {
+        for (String declaredType : ACCEPTED_DECLARED_TYPES) {
+            CountingMultipartFile part =
+                    new CountingMultipartFile("file", "sample-" + declaredType, declaredType, filler(64));
+
+            mvcWith(tempDir, CAP_CONFIGURED)
+                    .perform(multipart(UPLOAD_URI).file(part))
+                    .andExpect(status().isCreated());
+
+            assertEquals(1, part.timesStreamWasRequested, "an accepted part is read exactly once: " + declaredType);
+        }
+        assertNoBufferedUploadLeftBehind(tempDir);
+    }
+
+    @Test
+    void aDeclaredTypeCarryingAMediaTypeParameterIsStillTheSameType(@TempDir Path tempDir) throws Exception {
+        // "application/pdf;charset=UTF-8" IS application/pdf. Refusing it would be a parsing accident sold as a
+        // security decision.
+        CountingMultipartFile part =
+                new CountingMultipartFile("file", "spec.pdf", "application/pdf;charset=UTF-8", filler(64));
+
+        mvcWith(tempDir, CAP_CONFIGURED)
+                .perform(multipart(UPLOAD_URI).file(part))
+                .andExpect(status().isCreated());
+
+        assertNoBufferedUploadLeftBehind(tempDir);
+    }
+
+    @Test
+    void anAcceptedDeclaredTypeTravelsOnToTheStorageLayerVerbatim(@TempDir Path tempDir) throws Exception {
+        // What commit B changed is the GATE on the declared type, not what an accepted upload stores afterwards: the
+        // accepted type is the mimeType the service is handed, and a DB row is built from it.
+        CountingMultipartFile part = new CountingMultipartFile(
+                "file", "sheet.xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                filler(64));
+
+        mvcWith(tempDir, CAP_CONFIGURED)
+                .perform(multipart(UPLOAD_URI).file(part))
+                .andExpect(status().isCreated());
+
+        ArgumentCaptor<String> mimeType = ArgumentCaptor.forClass(String.class);
+        verify(storage).uploadAndRegisterAttachment(anyString(), anyString(), any(InputStream.class),
+                anyString(), mimeType.capture(), anyLong());
+        assertEquals("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", mimeType.getValue());
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // THE HAZARD COMMIT A CLOSED, PINNED PERMANENTLY: the bytes stored ARE the bytes that were hashed
+    // ---------------------------------------------------------------------------------------------
+
+    @Test
+    void theBytesHandedToTheStorageLayerAreTheBytesThatWereHashedEvenWhenTheRequestStreamIsOneShot(
+            @TempDir Path tempDir) throws Exception {
+        byte[] content = filler(4096);
+        OneShotMultipartFile oneShot = new OneShotMultipartFile("file", "oneshot.bin", "image/png", content);
+        byte[][] sink = storageThatRecordsWhatItIsGiven();
+
+        mvcWith(tempDir, "1MB")
+                .perform(multipart(UPLOAD_URI).file(oneShot))
+                .andExpect(status().isCreated());
+
+        ArgumentCaptor<String> signature = ArgumentCaptor.forClass(String.class);
+        verify(storage).uploadAndRegisterAttachment(anyString(), signature.capture(), any(InputStream.class),
+                anyString(), anyString(), anyLong());
+
+        // 1. the request stream was asked for EXACTLY ONCE - a second request would have thrown inside the
+        //    controller, the controller would have answered 500, and this test would never have reached this line.
+        assertEquals(1, oneShot.timesStreamWasRequested,
+                "the upload must be read ONCE: the shipped shape read it twice and stored 0 bytes (logs/p5_f416)");
+
+        // 2. what storage was ACTUALLY given, read INSIDE the call, hashed, and compared with the signature the
+        //    controller claimed. "The bytes stored are the bytes that were hashed" is a red diff from now on if it
+        //    ever stops being true, on any stream shape.
+        byte[] handedToStorage = sink[0];
+        assertArrayEquals(content, handedToStorage, "the bytes handed to storage are not the bytes uploaded");
+        assertEquals(sha256Of(content), signature.getValue(), "the signature is not the signature of what was stored");
+        assertEquals(sha256Of(handedToStorage), signature.getValue(),
+                "the signature does not match the body storage was given");
+
+        assertNoBufferedUploadLeftBehind(tempDir);
+    }
+
+    @Test
+    void theStreamHandedToTheStorageLayerIsClosedTheMomentTheCallReturns(@TempDir Path tempDir) throws Exception {
+        // A consequence of commit A's shape, pinned rather than assumed: the controller owns the stream it hands over
+        // (try-with-resources over Files.newInputStream) and closes it when the service call returns. A service that
+        // STORED the reference instead of reading it during the call would be handed a closed channel. Today's MinIO
+        // layer reads during the call, so nothing is broken today - the contract is written down where a later rung
+        // can read it.
+        ArgumentCaptor<InputStream> storedStream = ArgumentCaptor.forClass(InputStream.class);
+
+        mvcWith(tempDir, "1MB")
+                .perform(multipart(UPLOAD_URI).file(
+                        new CountingMultipartFile("file", "read.bin", "image/png", filler(1024))))
+                .andExpect(status().isCreated());
+
+        verify(storage).uploadAndRegisterAttachment(anyString(), anyString(), storedStream.capture(),
+                anyString(), anyString(), anyLong());
+
+        assertThrows(IOException.class, () -> readAll(storedStream.getValue()),
+                "the controller closed the stream it handed over: a service must read it INSIDE the call");
+    }
+
+    @Test
+    void theDisagreementBetweenTheClaimedSizeAndTheBufferedBytesIsRefusedBeforeTheFileReachesStorage(
+            @TempDir Path tempDir) throws Exception {
+        // RE-POINTED BY NAME from the defect pin "theSizeHandedToTheStorageLayerIsTheContainersClaimAboutThePart
+        // NotACountOfTheBufferedBytes". That test pinned a disagreement that nothing refused and said out loud
+        // that a later fix would re-point it. The disagreement refusal was ruled on 2026-10-25 and is now written,
+        // so the pin moves. The claim here is wildly bigger than the body - 123456 claimed against 64 bytes
+        // carried - and the configured cap is 1MB, so the early gate lets the request through and it is the
+        // comparison that refuses it: 400, and the storage layer is never reached, so nothing is written anywhere.
+        final String mismatchDetail = "The size the request declared does not match the bytes received.";
+        byte[] content = filler(64);
+        MockMultipartFile part = new MockMultipartFile("file", "small.bin", "image/png", content) {
+            @Override
+            public long getSize() {
+                return 123456L; // a claim that disagrees with the 64 bytes this part actually carries
+            }
+        };
+
+        mvcWith(tempDir, "1MB")
+                .perform(multipart(UPLOAD_URI).file(part))
+                .andDo((MvcResult r) -> printRefusal("400 disagreement, wide gap", r))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.detail").value(mismatchDetail))
+                .andExpect(jsonPath("$.title").value(REFUSAL_TITLE))
+                .andExpect(jsonPath("$.instance").value(UPLOAD_URI));
+
+        verify(storage, never()).uploadAndRegisterAttachment(anyString(), anyString(), any(InputStream.class),
+                anyString(), anyString(), anyLong());
+        assertNoBufferedUploadLeftBehind(tempDir);
+    }
+
+    @Test
+    void theSizeHandedToTheStorageLayerIsTheCountedBytesAndNotTheContainersClaim(@TempDir Path tempDir) throws Exception {
+        // RE-POINTED BY NAME together with the disagreement test above it. An accepted upload can no longer carry a
+        // claim and a count that differ, because a difference is refused first - so what this pins is the SOURCE of
+        // the number the service and the attachment row receive: the bytes counted in the read loop, 1000 of them.
+        final int carried = 1000;
+        CountingMultipartFile part = new CountingMultipartFile("file", "sized.bin", "image/png", filler(carried));
+
+        mvcWith(tempDir, "1MB")
+                .perform(multipart(UPLOAD_URI).file(part))
+                .andExpect(status().isCreated());
+
+        ArgumentCaptor<Long> sizeSent = ArgumentCaptor.forClass(Long.class);
+        verify(storage).uploadAndRegisterAttachment(anyString(), anyString(), any(InputStream.class),
+                anyString(), anyString(), sizeSent.capture());
+        assertEquals(Long.valueOf(carried), sizeSent.getValue(),
+                "the size on the call is the count made here, not the container's claim");
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // THE LIMIT, PROVED RATHER THAN ASSERTED: this harness has NO container guard to pin
+    // ---------------------------------------------------------------------------------------------
+
+    @Test
+    void thisHarnessHasNoMultipartResolverSoItCannotPinTheContainerGuard(@TempDir Path tempDir) throws Exception {
+        // 100 000 bytes against a configured cap of 1MB: accepted, and NOTHING in this harness applies
+        // spring.servlet.multipart.max-file-size (1100MB), max-request-size (1105MB) or Tomcat's own limit - the
+        // resolver layer is simply absent (logs/p5_f448). So a part that the CONTAINER would refuse cannot be tested
+        // here at all: only the method's own refusal is testable, which is exactly what Option 2 was chosen for.
+        CountingMultipartFile part = new CountingMultipartFile("file", "mid.bin", "image/png", filler(100_000));
+
+        mvcWith(tempDir, "1MB")
+                .perform(multipart(UPLOAD_URI).file(part))
+                .andExpect(status().isCreated());
+
+        assertEquals(1, part.timesStreamWasRequested, "only the method looked at this request, never a container");
+        assertNoBufferedUploadLeftBehind(tempDir);
+    }
+
+    @Test
+    void theInMethodRefusalStillAnswers413ForABodyFarLargerThanTheTomcatSwallowLimit(@TempDir Path tempDir)
+            throws Exception {
+        // Named, not solved: Tomcat's max-swallow-size (default 2 MB) decides what a CONTAINER-level refusal does
+        // with a body it has not read, and that is a container question this harness cannot reach. What this file CAN
+        // pin is the in-method answer over a body far larger than 2 MB: 413, the ruled body, nothing left buffered.
+        // Whether a real browser sees a clean 413 or a network failure when the container refuses mid-stream stays
+        // UNKNOWN and is named as unknown (logs/p5_f455, commit a7f3668's message, ask logs/p5_f405 item A3).
+        CountingMultipartFile part = new CountingMultipartFile("file", "huge.bin", "image/png",
+                filler(3 * 1024 * 1024));
+
+        mvcWith(tempDir, CAP_CONFIGURED)
+                .perform(multipart(UPLOAD_URI).file(part))
+                .andDo((MvcResult r) -> printRefusal("413 3MB body", r))
+                .andExpect(status().isContentTooLarge())
+                .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
+                .andExpect(jsonPath("$.title").value(REFUSAL_TITLE))
+                .andExpect(jsonPath("$.detail").value(SIZE_DETAIL))
+                .andExpect(jsonPath("$.type").doesNotExist())
+                .andExpect(content().string(SIZE_PROBLEM));
+
+        assertNoBufferedUploadLeftBehind(tempDir);
+    }
+
+    /**
+     * NEW at P5.9 commit C2 - THE 500 SHAPE OF THE UPLOAD PATH, PINNED WHOLE. The controller's own catch no longer
+     * writes "Upload failed: " + e.getMessage() as a String body: it THROWS a ResponseStatusException carrying that same
+     * sentence as its reason and the cause, and ApiProblemAdvice answers it. THE STRING BELOW IS THIS WRITING'S
+     * PREDICTION, taken from what the C2 scratch probe measured for a ResponseStatusException at 500 under this advice
+     * (C:/msys64/tmp/p5_f658b_scratch_run2.txt, SCRATCH B: title "Internal Server Error", detail = the reason, instance
+     * = the path, no type property). If a run answers something else, the string is re-pointed to what the run PRINTED
+     * and the difference is named, not smoothed (G40).
+     *
+     * THE WORDING IS NOT REWRITTEN: no ruling covers this 500 - the two sentences this rung is ruled to rewrite are the
+     * two UPLOAD refusals, and they move in C3 - so the sentence in {@code detail} is the one the old body wrote.
+     * THE TEMP AREA IS PINNED ON THE SAME PASS: the finally still removes the buffered file on a failure path.
+     */
+    @Test
+    void uploadFailureAnswersTheWholeProblemDetailBodyMeasuredInC2(@TempDir Path tempDir) throws Exception {
+        when(storage.uploadAndRegisterAttachment(anyString(), anyString(), any(InputStream.class),
+                anyString(), anyString(), anyLong())).thenThrow(new IllegalStateException("boom"));
+
+        mvcWith(tempDir, CAP_CONFIGURED)
+                .perform(multipart(UPLOAD_URI).file(new MockMultipartFile("file", "broken.png", "image/png",
+                        filler(64))))
+                .andExpect(status().isInternalServerError())
+                .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
+                .andExpect(jsonPath("$.status").value(500))
+                .andExpect(jsonPath("$.detail").value("Upload failed: boom"))
+                .andExpect(jsonPath("$.type").doesNotExist())
+                .andExpect(content().string("{\"detail\":\"Upload failed: boom\",\"instance\":\"/attachments/upload\","
+                        + "\"status\":500,\"title\":\"Internal Server Error\"}"));
+
+        assertNoBufferedUploadLeftBehind(tempDir);
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // THE DOWNLOAD PATH - P5.9 COMMIT C6, the THIRD lying 404 the user named (logs/p5_f627 item 3)
+    // ---------------------------------------------------------------------------------------------
+
+    /**
+     * THE SENTENCE THIS PATH HAS ALWAYS WRITTEN, KEPT VERBATIM. It is not this writing's wording and it is not a
+     * ruling: it is the string {@code downloadAttachment} has put in its own body since before P5 existed (read off
+     * NoteAttachmentController at 9fc4b12, the {@code catch (Exception e)} answering 404 with the String body). C6
+     * moves its SHAPE only - from a hand-written String body to {@code detail} in the one ProblemDetail every other
+     * refusal of this rung now rides - exactly as C2 folded every other hand-written sentence.
+     */
+    private static final String DOWNLOAD_ABSENT_DETAIL = "File not found or has been deleted.";
+
+    /**
+     * THE ONE NEW CLIENT SENTENCE IN THIS RUNG, AND IT IS THIS WRITING'S WORDING CHOICE, NOT A RULING. No ruling
+     * covers a download failure the way rulings covered the two upload refusals (S1 / T1) and the four hand-written
+     * sentences C2 folded. It mirrors the sentence this same file already answers its upload 500 with - "Upload
+     * failed: " plus the exception's own message, kept unchanged by C2 - so a storage failure says what failed and
+     * why, in the client's body. ONE WORD FROM THE USER REPLACES IT and the two pins below move with it.
+     */
+    private static final String DOWNLOAD_FAILURE_PREFIX = "Download failed: ";
+
+    /** The three sha256-shaped keys the download pins use. They are harness keys: no request leaves the test JVM. */
+    private static final String DOWNLOAD_ABSENT_SHA =
+            "0000000000000000000000000000000000000000000000000000000000000001";
+    private static final String DOWNLOAD_STORAGE_FAIL_SHA =
+            "0000000000000000000000000000000000000000000000000000000000000002";
+    private static final String DOWNLOAD_SECOND_LOOKUP_SHA =
+            "0000000000000000000000000000000000000000000000000000000000000003";
+    /** Ask 25's key, same shape as the three above: a harness key, no request leaves the test JVM. */
+    private static final String DOWNLOAD_NON_ASCII_NAME_SHA =
+            "0000000000000000000000000000000000000000000000000000000000000004";
+
+    /**
+     * C6 TEST 1 OF TWO - AN ABSENT ROW IS AN ABSENCE, SAID AS 404 AND THROWN RATHER THAN WRITTEN.
+     *
+     * WRITTEN BEFORE THE MAIN CODE OF ITS OWN COMMIT and measured RED first, the same discipline C4 and C5 followed.
+     * BOTH RUNS ARE ON THE RECORD in logs/p5_f709c_c6_red_green_record.txt, and the two runs themselves are saved as
+     * logs/p5_f709a_gate6_c6_red.txt (exit 1) and logs/p5_f709b_gate6_c6_green.txt (exit 0).
+     *
+     *   RED   - Tests run 67, Failures 2, Errors 0: this test on "Content type [text/plain;charset=ISO-8859-1] is not
+     *           compatible with [application/problem+json]" and its twin below on "Status expected:<500> but was:<404>".
+     *           What the OLD code printed for BOTH downloads, byte for byte identical: 404 /
+     *           text/plain;charset=ISO-8859-1 / 35 B / "File not found or has been deleted." - the lying 404 MEASURED
+     *           rather than argued, and the same 35 B the rung's capture pair records for the anonymous download probe.
+     *   GREEN - this path answers 404 / application/problem+json / 181 B / {"detail":"File not found or has been
+     *           deleted.","instance":"/attachments/download/...","status":404,"title":"Not Found"} - the byte count is
+     *           PRINTED by this test off the response object before any assertion, so the number here is the run's own
+     *           and not arithmetic (G40), and nothing had to be re-pointed.
+     *
+     * WHAT THE OLD CODE ANSWERS HERE, read off the file at 9fc4b12 rather than argued: the lookup finds nothing, the
+     * {@code orElseThrow} raises {@code IllegalStateException("Attachment not found or deleted")}, the blanket
+     * {@code catch (Exception e)} swallows it and writes 404 with a text/plain String body. The STATUS happens to be
+     * right for this case - which is exactly what makes the path dangerous: the same catch answers a storage failure
+     * with the same 404 and the same sentence, and the test below cannot tell the two apart.
+     */
+    @Test
+    void downloadOfAnAbsentRowAnswers404AsTheOneProblemDetailWithItsOwnSentenceVerbatim(@TempDir Path tempDir)
+            throws Exception {
+        when(noteAttachments.findById(DOWNLOAD_ABSENT_SHA)).thenReturn(Optional.empty());
+
+        mvcWith(tempDir, CAP_CONFIGURED)
+                .perform(get("/attachments/download/" + DOWNLOAD_ABSENT_SHA))
+                .andDo((MvcResult r) -> printProblem("download-absent-row", r))
+                .andExpect(status().isNotFound())
+                .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
+                .andExpect(jsonPath("$.status").value(404))
+                .andExpect(jsonPath("$.title").value("Not Found"))
+                .andExpect(jsonPath("$.instance").value("/attachments/download/" + DOWNLOAD_ABSENT_SHA))
+                .andExpect(jsonPath("$.detail").value(DOWNLOAD_ABSENT_DETAIL))
+                .andExpect(jsonPath("$.type").doesNotExist())
+                .andExpect(content().string("{\"detail\":\"" + DOWNLOAD_ABSENT_DETAIL + "\",\"instance\":\"/attachments"
+                        + "/download/" + DOWNLOAD_ABSENT_SHA + "\",\"status\":404,\"title\":\"Not Found\"}"));
+
+        // An absence is decided before the storage is asked for anything - the shape of the answer is not what this
+        // line pins, the ABSENCE of the call is.
+        verify(storage, never()).downloadAttachment(anyString(), anyString());
+    }
+
+    /**
+     * C6 TEST 2 OF TWO - A FAILURE IS NOT AN ABSENCE, AND IT IS NO LONGER ANSWERED AS ONE. TWO failure paths are
+     * pinned in one test, because the blanket catch collapsed BOTH into the same lying 404.
+     *
+     * (a) THE STORAGE CALL ITSELF - the mock refuses to hand the stream over.
+     *
+     * (b) THE SECOND LOOKUP, THE ONE THIS WRITING DID NOT TOUCH AND NAMES INSTEAD: {@code
+     * AttachmentManagerService.downloadAttachment} (:80-86 at 9fc4b12) repeats the SAME row lookup the controller
+     * just did and raises {@code IllegalStateException("Attachment not found or has been deleted")}. That duplicate
+     * lookup is a named leftover of this rung, left alone. The nuance, written plainly instead of coded around: after
+     * C6 a row that the DB HAS but that the service's own second read refuses reaches the client as 500, not 404 -
+     * because by the time the controller is told, the only thing it can honestly say is "the server could not carry
+     * this out". A row the DB does not have never gets here: test 1 stops it at the controller's own lookup.
+     *
+     * WHY 500 AND NOT 404 is the same choice C4 made for the note delete and C5 for the folder delete (named in
+     * StorageFailureException's own header): nothing about the REQUEST was wrong, the server could not do it.
+     *
+     * GREEN MEASURES BOTH HALVES: 500 / application/problem+json / 215 B each, detail "Download failed: the storage
+     * would not hand the file over" and "Download failed: Attachment not found or has been deleted", printed by this
+     * test before any assertion (logs/p5_f709b_gate6_c6_green.txt). Before the main code of this commit existed both
+     * answered 404 / text/plain;charset=ISO-8859-1 / 35 B - the RED take is logs/p5_f709a_gate6_c6_red.txt.
+     */
+    @Test
+    void aDownloadTheServerCannotCarryOutAnswers500AndNot404OnBothFailurePaths(@TempDir Path tempDir) throws Exception {
+        NoteAttachment rowTheDatabaseHas =
+                new NoteAttachment(DOWNLOAD_STORAGE_FAIL_SHA, "photo.png", 12L, "image/png", OffsetDateTime.now(),
+                        false);
+        NoteAttachment rowTheServiceRefuses =
+                new NoteAttachment(DOWNLOAD_SECOND_LOOKUP_SHA, "photo.png", 12L, "image/png", OffsetDateTime.now(),
+                        false);
+        when(noteAttachments.findById(DOWNLOAD_STORAGE_FAIL_SHA)).thenReturn(Optional.of(rowTheDatabaseHas));
+        when(noteAttachments.findById(DOWNLOAD_SECOND_LOOKUP_SHA)).thenReturn(Optional.of(rowTheServiceRefuses));
+        when(storage.downloadAttachment(TEST_BUCKET, DOWNLOAD_STORAGE_FAIL_SHA))
+                .thenThrow(new IOException("the storage would not hand the file over"));
+        when(storage.downloadAttachment(TEST_BUCKET, DOWNLOAD_SECOND_LOOKUP_SHA))
+                .thenThrow(new IllegalStateException("Attachment not found or has been deleted"));
+
+        MockMvc mvc = mvcWith(tempDir, CAP_CONFIGURED);
+
+        mvc.perform(get("/attachments/download/" + DOWNLOAD_STORAGE_FAIL_SHA))
+                .andDo((MvcResult r) -> printProblem("download-storage-failure", r))
+                .andExpect(status().isInternalServerError())
+                .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
+                .andExpect(jsonPath("$.status").value(500))
+                .andExpect(jsonPath("$.detail")
+                        .value(DOWNLOAD_FAILURE_PREFIX + "the storage would not hand the file over"))
+                .andExpect(jsonPath("$.instance").value("/attachments/download/" + DOWNLOAD_STORAGE_FAIL_SHA))
+                .andExpect(jsonPath("$.type").doesNotExist());
+
+        mvc.perform(get("/attachments/download/" + DOWNLOAD_SECOND_LOOKUP_SHA))
+                .andDo((MvcResult r) -> printProblem("download-service-second-lookup", r))
+                .andExpect(status().isInternalServerError())
+                .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
+                .andExpect(jsonPath("$.status").value(500))
+                .andExpect(jsonPath("$.detail")
+                        .value(DOWNLOAD_FAILURE_PREFIX + "Attachment not found or has been deleted"))
+                .andExpect(jsonPath("$.instance").value("/attachments/download/" + DOWNLOAD_SECOND_LOOKUP_SHA))
+                .andExpect(jsonPath("$.type").doesNotExist());
+
+        // Both calls DID reach the storage layer - which is what separates this test from test 1, where the answer is
+        // an absence and the storage is never asked.
+        verify(storage).downloadAttachment(TEST_BUCKET, DOWNLOAD_STORAGE_FAIL_SHA);
+        verify(storage).downloadAttachment(TEST_BUCKET, DOWNLOAD_SECOND_LOOKUP_SHA);
+    }
+
+    /**
+     * ASK 25 (2026-10-28, your word "fix it and restart"): the NAME a download carries, pinned.
+     *
+     * THE FAILURE, read off the log rather than described. Tomcat writes response headers in ISO-8859-1 and this
+     * database holds a file name ISO-8859-1 cannot write ({@code Capture d<00e9>cran 2023-08-29 193755.png} - the
+     * accented letter is what the log prints as two broken characters). Tomcat logged {@code The HTTP response header
+     * [Content-Disposition] with value [attachment; filename=...] has been removed from the response because it is
+     * invalid} over a {@code java.nio.charset.UnmappableCharacterException} and sent the file WITH NO NAME. 52 of
+     * those lines are in {@code logs/backend.log}, and they are the whole of open item 25.
+     *
+     * THE PIN: one header, the name spelled TWICE the way RFC 5987 / RFC 6266 say - an ASCII-only fallback in
+     * {@code filename="..."} and the real name percent-encoded from its UTF-8 bytes in {@code filename*=UTF-8''...}
+     * - and the header text itself pure ASCII, which is what makes the removal above impossible now.
+     */
+    @Test
+    void aDownloadOfAFileWhoseNameIsNotAsciiCarriesTheNameInBothSpellingsOfOneHeader(@TempDir Path tempDir)
+            throws Exception {
+        String storedName = "Capture d\u00e9cran 2023-08-29 193755.png";
+        NoteAttachment row = new NoteAttachment(DOWNLOAD_NON_ASCII_NAME_SHA, storedName, 4L, "image/png",
+                OffsetDateTime.now(), false);
+        when(noteAttachments.findById(DOWNLOAD_NON_ASCII_NAME_SHA)).thenReturn(Optional.of(row));
+        when(storage.downloadAttachment(TEST_BUCKET, DOWNLOAD_NON_ASCII_NAME_SHA))
+                .thenReturn(new ByteArrayInputStream(new byte[] {1, 2, 3, 4}));
+
+        MockMvc mvc = mvcWith(tempDir, CAP_CONFIGURED);
+
+        MvcResult result = mvc.perform(get("/attachments/download/" + DOWNLOAD_NON_ASCII_NAME_SHA))
+                .andExpect(status().isOk())
+                .andExpect(header().string(HttpHeaders.CONTENT_DISPOSITION,
+                        "attachment; filename=\"Capture d_cran 2023-08-29 193755.png\"; "
+                                + "filename*=UTF-8''Capture%20d%C3%A9cran%202023-08-29%20193755.png"))
+                .andReturn();
+
+        // printed before anything else reads it (the discipline every rung of this file follows): the header the
+        // response actually carries, and the bytes that came with it
+        System.out.println("MEASURED_DOWNLOAD_NAME header=" + result.getResponse().getHeader(
+                HttpHeaders.CONTENT_DISPOSITION) + " | bytes=" + result.getResponse().getContentAsByteArray().length);
+        assertArrayEquals(new byte[] {1, 2, 3, 4}, result.getResponse().getContentAsByteArray());
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // helpers, so the assertions above say what they mean
+    // ---------------------------------------------------------------------------------------------
+
+    /**
+     * PRINTED off the response object BEFORE any assertion (the AuthControllerTest discipline, P5.9 commit C2): status,
+     * content type, the raw byte count the response actually holds, and the body. THE BYTE COUNTS ARE THE POINT: the
+     * ruled pair moved from 64 B / 46 B plain-text bodies (the HISTORY pair) to ProblemDetail bodies measured at 124 B
+     * (413) and 126 B (415) on THIS path, and a number a test asserts should exist in the run's own output next to the
+     * number the record quotes. Nothing here is typed by hand afterwards.
+     */
+    private static void printRefusal(String label, MvcResult r) throws Exception {
+        System.out.println("MEASURED_UPLOAD_REFUSAL " + label
+                + " | status=" + r.getResponse().getStatus()
+                + " | contentType=" + r.getResponse().getContentType()
+                + " | bytes=" + r.getResponse().getContentAsByteArray().length
+                + " | body=" + r.getResponse().getContentAsString(StandardCharsets.UTF_8));
+    }
+
+    /**
+     * P5.9 commit C6 - the same PRINT-BEFORE-ASSERTION discipline as {@code printRefusal} above, with a label that
+     * does not call a download an upload. Status, content type, the raw byte count the response actually holds, body.
+     * Every number the C6 record quotes is printed here off the response object, not typed afterwards.
+     */
+    private static void printProblem(String label, MvcResult r) throws Exception {
+        System.out.println("MEASURED_ERROR_SHAPE " + label
+                + " | status=" + r.getResponse().getStatus()
+                + " | contentType=" + r.getResponse().getContentType()
+                + " | bytes=" + r.getResponse().getContentAsByteArray().length
+                + " | body=" + r.getResponse().getContentAsString(StandardCharsets.UTF_8));
+    }
+
+    /** The finally in uploadAttachment deletes the buffered file on EVERY path: accepted, 413, 415. */
+    private static void assertNoBufferedUploadLeftBehind(Path tempDir) throws IOException {
+        List<Path> leftovers;
+        try (var stream = Files.list(tempDir)) {
+            leftovers = stream.toList();
+        }
+        assertEquals(0, leftovers.size(), "buffered uploads left behind in " + tempDir + ": " + leftovers);
+    }
+
+    private static byte[] readAll(InputStream in) throws IOException {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        byte[] buffer = new byte[8192];
+        int read;
+        while ((read = in.read(buffer)) != -1) {
+            out.write(buffer, 0, read);
+        }
+        return out.toByteArray();
+    }
+
+    static {
+        // The two sentences and the two status codes this file pins, checked against the rulings they came from, so a
+        // silent edit of either shows up as a broken class and not as a confusing diff.
+        // RE-POINTED AT P5.9 COMMIT C3 (old -> new): the literals used to be the pair "Upload refused: the file is
+        // larger than the maximum allowed size" / "Upload refused: this file type is not accepted", checked against
+        // logs/p5_f455 / logs/p5_f486. They are now the user's OWN S1 / T1 pair, checked against the answer that chose
+        // them, and the title the ruled refusal carries is checked too, because ruling 1 of the `ok` is a WORD, not a
+        // vibe (logs/p5_f620_answer_pair_S1_T1_verbatim.txt = "S1/T1"; logs/p5_f627_answer_ok_adopt_all_four_verbatim.txt
+        // item 1 = the title KEEPS "Upload refused").
+        if (!SIZE_DETAIL.equals("The file is larger than this app allows.")
+                || !TYPE_DETAIL.equals("The file type it declared is not accepted.")
+                || !REFUSAL_TITLE.equals("Upload refused")) {
+            throw new IllegalStateException("the upload refusal detail / title no longer match "
+                    + "logs/p5_f620_answer_pair_S1_T1_verbatim.txt and "
+                    + "logs/p5_f627_answer_ok_adopt_all_four_verbatim.txt");
+        }
+        if (HttpStatus.CONTENT_TOO_LARGE.value() != 413 || HttpStatus.UNSUPPORTED_MEDIA_TYPE.value() != 415) {
+            throw new IllegalStateException("the status codes pinned here are not 413 / 415");
+        }
+        // P5.9 COMMIT C6: the sentence the download path has always written, checked against the string read off
+        // NoteAttachmentController at 9fc4b12 (the hand-written 404 body C6 folds into detail). It is KEPT VERBATIM - a
+        // silent edit of it, here or in the controller, breaks this class instead of passing quietly. The prefix beside
+        // it is NOT a ruled sentence: it is this writing's wording for a storage failure, named as that in its own
+        // comment above and in the C6 message, and one word from the user replaces it.
+        if (!DOWNLOAD_ABSENT_DETAIL.equals("File not found or has been deleted.")
+                || !DOWNLOAD_FAILURE_PREFIX.equals("Download failed: ")) {
+            throw new IllegalStateException("the download detail no longer matches the sentence read off "
+                    + "NoteAttachmentController.downloadAttachment at 9fc4b12 / the named wording choice of commit C6");
+        }
+    }
+}

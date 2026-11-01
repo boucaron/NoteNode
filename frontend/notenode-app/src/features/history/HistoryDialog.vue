@@ -4,7 +4,32 @@
     <q-card style="width: 90vw; max-width: 95vw">
       <q-card-section class="text-h6">History</q-card-section>
 
-      <div class="row">
+      <!-- THE FOLDER BODY: one dialog for both saved-version lists, only the body changes. The folder table and its
+           plain-text pane are in ./FolderHistoryPane.vue (that file's header writes the line-budget reason); which
+           body mounts is read off `historyTarget` below, and nothing selected means nothing ever opens. -->
+      <FolderHistoryPane v-if="isFolderHistory" :visible="historyDialogVisible" />
+
+      <div class="row" v-else>
+        <!-- THE LINE YOUR RULING 4 ASKED FOR (2026-10-30, docs/P5-PLAN.md section 2 item 28: "one line at the top of the
+             History window naming the last text brought back from an old version, with its name and its moment", answered
+             "4b"). It is a SECOND read, from `GET /notesVersionRestores/{noteId}` (`../features/history/useRestoreRecord.ts`
+             beside this file), and it has to be one: the rows in the table under it are written by six postgres triggers,
+             which never see an HTTP caller, so no saved-version row of this application has ever carried an author. The
+             words are `../features/changeAttribution/changeLabels.ts`'s - `nobody` for a name that is not there, `never`
+             for a moment that is not there - the same two words the note list, a folder row's hover text and the
+             `Properties` dialog print, so this page cannot drift into a third spelling.
+
+             PRINTED IN THE OPEN AND NOT IN A TOOLTIP, which is a measurement and not a taste: this dialog's tooltips were
+             rejected twice by your own browser pass of 2026-10-22 ("the dialog is shrinking and growing very quickly when
+             the tooltip is selected", then "a scroll that is shown on the right of the dialog nearly on the outside", then
+             "This is worse actually, so we will have to revert back"), and the plain `title` attribute was rejected by the
+             same pass ("It does not work"). What that pass committed is a moment printed in the cell, to the second, and
+             this line follows it. The count beside the line is the ANSWER's own `totalElements`, shown only when more than
+             one event exists; no page of the record is paged in this UI today, which is named here rather than hidden. -->
+        <div class="col-12 text-caption q-mb-sm">
+          Brought back from an old saved version: {{ restoreRecordLine }}
+          <span v-if="restoreTotal > 1">({{ restoreTotal }} recorded)</span>
+        </div>
         <div class="col-3">
           <q-table
             dense
@@ -16,6 +41,10 @@
             :selected="selectedHistoryEntry"
             @update:selected="onHistorySelected"
             @row-click="onRowHistorySelect"
+            :rows-number="historyTotal"
+            :pagination="historyPagination"
+            :rows-per-page-options="[historyPagination.rowsPerPage]"
+            @update:pagination="onHistoryPagination"
           >
             <template v-slot:body-cell-createDate="props">
               <q-td>
@@ -36,12 +65,38 @@
                      now shown in the open. The cell element around the text matters as validity, not as style: QTable
                      puts a body-cell slot's OWN nodes straight into the row (quasar QTable.js:500-513), so both the
                      old bare text this slot emitted and this wrapper need a real cell to live in - the shape candidate
-                     D-14 measured and never fixed. Measured, not assumed: the shipped short formatter still in this
-                     file shifts a naive value into UTC before cutting the time off, so on this +0200 box a row written
-                     at 00:30 local reads as the PREVIOUS DAY (2025-04-01T00:30:00.085548 shows 2025-03-31); the
-                     formatter used here reads the local parts back out and cannot shift the clock - which is why some
-                     rows' DAY changes in this commit, named here rather than left for a walk to notice. -->
+                     D-14 measured and never fixed. Measured, not assumed AT THE D-18 STEP and re-pointed here by D-29
+                     (candidate, phase P5, rung P5.0b, 2026-10-23): the short formatter THIS file used to keep - deleted
+                     by its own cleanup commit, no longer in this file - shifted a naive value into UTC before cutting the
+                     time off, so on this +0200 box a row written at 00:30 local read as the PREVIOUS DAY
+                     (2025-04-01T00:30:00.085548 showed 2025-03-31); the formatter used here reads the local parts back
+                     out and cannot shift the clock - which is why some rows' DAY changed at that step, named there
+                     rather than left for a walk to notice. -->
                 {{ formatDetailDate(props.row.createDate) }}
+              </q-td>
+            </template>
+
+            <!-- P5.4 row 8 (2026-10-30, docs/P5-PLAN.md section 6 row 8, your answer 6 of this row's seven opening
+                 questions - "button is enough I think", on the History dialog that already lists the saved versions, so
+                 no second dialog was built): the ONE write this dialog has ever held. The cell asks nothing of its own -
+                 `canRestoreSavedVersion` answers whether this row may be brought back right now (the text the note already
+                 carries, a marked note, or a restore already in flight all darken it: your word "accepted" of the three
+                 rules), and `restoreSavedVersion` asks for the write, adopts what the answer carries and asks the panel for
+                 its rows again. Every rule behind both names lives in ./useVersionRestore.ts, and the request itself is
+                 `NoteService.restoreVersion` in the note endpoint module under src - this markup decides nothing and holds
+                 no URL of its own, which is what the URI sweep in `src` counts as a fact about this feature. -->
+            <template v-slot:body-cell-restore="props">
+              <q-td>
+                <q-btn
+                  dense
+                  flat
+                  size="xs"
+                  color="primary"
+                  icon="restore"
+                  label="Restore"
+                  :disable="!canRestoreSavedVersion(props.row)"
+                  @click="restoreSavedVersion(props.row)"
+                />
               </q-td>
             </template>
           </q-table>
@@ -77,10 +132,12 @@
    `onHistorySelected`), which is what keeps gotcha G39's `TS18004` from appearing here. The one `any` the lint
    gate still reported (`Browse.vue`'s attachment dialog) is cleared in the same commit, which is what lets
    `@typescript-eslint/no-explicit-any` become `error` (decision D9). */
-import { defineComponent, toRef, PropType, watch } from 'vue';
+import { defineComponent, computed, toRef, PropType, watch } from 'vue';
 
 import NetworkErrorDialog from '../../components/NetworkErrorDialog.vue';
 import type { Note } from '../../models/Note';
+import { formatDetailDate } from './formatHistoryDate';
+import FolderHistoryPane from './FolderHistoryPane.vue';
 import { useHistoryPanel } from './useHistoryPanel';
 import { useHistoryPreview } from './useHistoryPreview';
 
@@ -88,6 +145,7 @@ export default defineComponent({
   name: 'HistoryDialog',
   components: {
     NetworkErrorDialog,
+    FolderHistoryPane,
   },
 
   props: {
@@ -98,6 +156,14 @@ export default defineComponent({
     selectedNote: {
       type: Array as PropType<Note[]>,
       required: true,
+    },
+    /** WHAT THIS DIALOG WAS OPENED FOR - written by `src/features/history/useHistory.ts` at the moment it opens this
+     *  dialog, and the only thing that decides which body this shell mounts. It is a prop and not a guess from the
+     *  selections handed to this dialog, because both are live at once: a folder picked in the tree, then a note row's
+     *  history opened from the table that folder's rows filled, is note mode. */
+    historyTarget: {
+      type: String as PropType<'note' | 'node'>,
+      default: 'note',
     },
     isDark: { type: Boolean, required: true },
   },
@@ -124,52 +190,55 @@ export default defineComponent({
       networkErrorDialogVisible,
       networkErrorDialogMessage,
       historyEntries,
+      historyTotal,
+      historyPagination,
       noteHistoryColumns,
       selectedHistoryEntry,
       loadHistory,
+      onHistoryPagination,
       onRowHistorySelect,
       onHistorySelected,
+      canRestoreSavedVersion,
+      restoreSavedVersion,
+      restoringSavedVersion,
+      restoreRecordLine,
+      restoreTotal,
     } = useHistoryPanel({ selectedNote, preview });
 
-    /* `HistoryDialog`'s own `formatShortDate`, kept verbatim instead of switching to src/utils/dateUtils.ts —
-       the util the two layouts use. They are NOT the same function: for a falsy input the util returns `''`,
-       this one evaluates `new Date(null)` and renders `1970-01-01`. Unifying them is a behaviour change, and a
-       move commit is not where a behaviour change belongs (decision D18); the difference is recorded here so
-       the next one can be taken on purpose. */
-    const formatShortDate = (createDate: Date) => {
-      const d = new Date(createDate);
-      const dShort = d.toISOString().split('T')[0];
-      return dShort;
-    };
+    /* D-29 (candidate recorded by P4 at its tag close; phase P5; rung P5.0b, 2026-10-23): the dialog's OWN short
+       formatter is DELETED in its own commit, which is what "cleanup candidate" means (decision D18 - a cleanup is not a
+       licence to delete a shipped function inside somebody else's commit). Nothing in this file's markup ever called it:
+       the date cell below prints the DETAILED formatter. What the deleted body did was `new Date(createDate)` followed by
+       the UTC-round-trip reader and a cut at the date - the same round trip candidate D-28 is about in
+       src/utils/dateUtils.ts, and this commit does NOT touch that file (D18 again: the fix and the cleanup are two
+       commits, not one). Why this copy was ever kept beside the util is recorded in docs/P4-LOG.md sec 4.3 and
+       docs/P5-LOG.md rather than restated here: the two were NOT the same function - for a falsy input the util answers
+       `''` while this one evaluated `new Date(null)` and rendered `1970-01-01` - and unifying them is a behaviour change
+       that this commit still does not make. What lands here is one declaration, its entry in the setup return block and
+       the last writer of the UTC reader in this file; the declaration and the return entry go TOGETHER, because deleting
+       one and leaving the other is exactly the TS18004 failure gotcha G39 records. */
 
-    /* D-18 (docs/P4-LOG.md sec 4, 2026-10-22): the history cell's own DETAILED formatter, sitting next to the short
-       one above rather than replacing it. It prints what the endpoint sent, on the clock this box is on: a naive
-       local date-time with no offset is parsed as LOCAL wall-clock time by the language itself (measured here, not
-       assumed: the value above reads back as 23:29:46 on a +0200 box, while reading the same instant as UTC puts it
-       2 h earlier), and the six parts are read back out of it instead of the instant being shifted to UTC and then
-       cut. Every part is padded to two digits so the one line stays readable and sorts by string the way the naive
-       value already does. Its falsy behaviour is the shipped one in kind: NO guard is added here either, so a row
-       with nothing in the field prints 1970-01-01 plus the local midnight offset exactly as it printed 1970-01-01
-       before - inventing a guard would be a behaviour change riding inside a display change (D18). It is not
-       exported and it is not src/utils/dateUtils.ts: this dialog keeps its own copy of the short formatter for the
-       reason named in the header comment above, and this one simply adds back the time the short one drops. */
-    const formatDetailDate = (createDate: Date) => {
-      const d = new Date(createDate);
-      const pad = (n: number) => String(n).padStart(2, '0');
-      const day = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
-      const time = pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
-      return day + ' ' + time;
-    };
+    /* THE ONE FORMATTER THIS FILE USED TO OWN, now in ./formatHistoryDate.ts and imported above, moved unchanged - the
+       folder table and its plain-text pane print the same kind of value this cell prints, and a second copy here would
+       turn the "two date formatters disagree" finding of docs/P5-PLAN.md section 5 into three of them. Decision D18 still
+       forbids a behaviour change in a display change: no guard, an empty value reads as the epoch on this box's clock. */
 
     const closeDialogHistory = () => {
       emit('update:modelValue', false);
     };
 
+    const isFolderHistory = computed(() => props.historyTarget === 'node');
+
     /* The dialog opens -> load the history (and rebuild the preview 100 ms later). `loadHistory` is
        `useHistoryPanel`'s; `Browse.vue`'s `useHistory().showHistory` is what decided this could happen at all
-       (nothing selected, or more than one row, and the dialog never opens). */
+       (nothing selected, or more than one row, and the dialog never opens).
+
+       THE BRANCH ADDED 2026-10-25, AND IT IS A FACT ABOUT THE PREVIEW: `loadHistory` asks for the note rows AND mounts
+       the Vditor preview 100 ms later (`useHistoryPanel.ts`'s own timer). A folder has nothing to preview - the ruling
+       on this piece answers its right pane as plain text and the folder pane loads its own rows when mounted - so on
+       the folder path this note request must not run, no editor is built, and the preview owner is untouched. */
     watch(historyDialogVisible, (visible) => {
-      if (visible) {
+      if (visible && !isFolderHistory.value) {
         loadHistory();
       }
     });
@@ -214,11 +283,21 @@ export default defineComponent({
       getVDitorHistoryContent,
       setVDitorHistoryContent,
       vditorHistoryContent,
-      formatShortDate,
       formatDetailDate,
+      isFolderHistory,
       selectedHistoryEntry,
       onRowHistorySelect,
       onHistorySelected,
+      historyTotal,
+      historyPagination,
+      onHistoryPagination,
+      canRestoreSavedVersion,
+      restoreSavedVersion,
+      restoringSavedVersion,
+      // Item 28 (2026-10-30, your word "4b"): the record line this dialog prints above its saved-version table, and the
+      // count beside it. Both are read out of `useHistoryPanel`, which asks the read; this file renders and asks nothing.
+      restoreRecordLine,
+      restoreTotal,
       closeDialogHistory,
       historyDialogVisible,
       updateDarkMode,

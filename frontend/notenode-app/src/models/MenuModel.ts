@@ -16,6 +16,16 @@ export interface MenuItem {
   command?: MenuCommand;
   /** Hint text; MenuList.vue renders it inside a <q-tooltip>. */
   tooltip?: string;
+  /**
+   * THE GREY-OUT (ask 29, your word of 2026-10-28, answer 29c: disabled and still there, not removed from the list).
+   * A thunk rather than a boolean, and asked WHEN THE ENTRY IS RENDERED rather than when the model is built: the model
+   * is built once (`src/features/ui/useMenu.ts`) while the answer belongs to the selection of the moment - which is
+   * also the moment the user opens the group (`QMenu.js:491-493` renders its content only while it is showing).
+   * Absent means "this entry is never greyed out", which is every entry of the Edit / View / Help / Session groups
+   * and the `New` and `Refresh` entries of the two groups that act on a selection. The rule the thunk answers lives
+   * in one place: `src/features/trash/deletedSelection.ts`.
+   */
+  disable?: () => boolean;
 }
 
 export interface MenuGroup {

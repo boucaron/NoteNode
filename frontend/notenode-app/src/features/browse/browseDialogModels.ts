@@ -17,7 +17,9 @@ import type { AppTreeNode } from '../../models/TreeNode';
  * `model.` read of a name the interface does not list is a typecheck error, and typecheck is gate 1.
  *
  * Three types, sized to what each component's markup actually binds - 15 / 11 / 14, the counts measured on the
- * committed 731-line `BrowseView.vue` (docs/P4-LOG.md sec 1's row names the ranges). This file declares NO ref and
+ * committed 731-line `BrowseView.vue` (docs/P4-LOG.md sec 1's row names the ranges). Re-measured 2026-10-30: 15 / 17 / 20 -
+ * the third number moved with P5.10 and P5.11, the middle one with item 26's folder move today - and
+ * `src/components/BrowseDialogs.test.ts` pins all three numbers against this file. This file declares NO ref and
  * NO handler: it is the boundary between owners, not an owner, and `BrowseDialogs.test.ts` counts the ref
  * declarations made in it as evidence of exactly that. The names are the
  * owners' own keys with the owners' own types, and `Reactive*` is the same `UnwrapNestedRefs` act `2c` used for
@@ -66,11 +68,21 @@ export interface BrowseNoteDialogModel {
 }
 
 /**
- * `2e` - `src/components/BrowseNodeDialogs.vue` renders three dialogs (New / Delete / Rename node).
+ * `2e` - `src/components/BrowseNodeDialogs.vue` renders four dialogs (New / Delete / Rename node, and since 2026-10-30,
+ * docs/P5-PLAN.md section 2 item 26, Move folder).
  *
- * All eleven members are `src/features/node/useNodeDialogs.ts`'s: it answers 14 and the view keeps the three
- * `handle*` openers for the menu thunks that name them (`BrowseView.vue`'s `useMenu` call, `P4.1`'s thunk idiom).
- * The three `confirm*` handlers are `async` in the source that owns them - the shape here is theirs, not invented.
+ * Eleven members are `src/features/node/useNodeDialogs.ts`'s: it answers 14 and the view keeps the three `handle*` openers
+ * for the menu thunks that name them (`BrowseView.vue`'s `useMenu` call, `P4.1`'s thunk idiom). The three `confirm*`
+ * handlers are `async` in the source that owns them - the shape here is theirs, not invented.
+ *
+ * **THE SIX THAT ITEM 26 ADDED ON 2026-10-30, and 11 became 17.** The folder move's dialog is fed the same five names the
+ * note move's dialog is fed one group up - a visibility flag, the picked target key, the select route, Confirm and Cancel -
+ * plus the tree array. All six belong to `src/features/move/useMoveFolderDialog.ts`, the owner your answer 4 to item 26
+ * named, with ONE exception that is not a new name at all: `treeData` is `src/stores/treeStore.ts`'s own array, the very
+ * ref `BrowseNoteDialogModel` above already carries (`MoveNoteDialog.vue` and `MoveFolderDialog.vue` render the ONE tree the
+ * sidebar draws - D-1), crossing this boundary a second time because a second component reads it. What is deliberately NOT
+ * shared with the note half is the PICK: `moveTargetKey` is the note move's and `moveFolderTargetKey` is the folder move's,
+ * because one ref held between two dialogs is how a stale pick survives from one into the other.
  */
 export interface BrowseNodeDialogModel {
   newNodeDialogVisible: Ref<boolean>;
@@ -86,11 +98,27 @@ export interface BrowseNodeDialogModel {
   deleteNodeDialogVisible: Ref<boolean>;
   confirmDeleteNode: () => Promise<void>;
   cancelDeleteNode: () => void;
+
+  /** 2026-10-30, item 26: the flag `src/features/move/useMoveFolderDialog.ts` declares. */
+  moveFolderDialogVisible: Ref<boolean>;
+  /** `async` in the owner that owns it - the shape is the owner's, as the three above are theirs. */
+  confirmMoveFolder: () => Promise<void>;
+  cancelMoveFolder: () => void;
+  /** One QTree node key, `null` when nothing is picked yet - THIS dialog's own pick, not `treeStore.moveTargetKey`. */
+  moveFolderTargetKey: Ref<string | null>;
+  onMoveFolderTargetSelect: (key: string | null) => void;
+  /** The SAME array the sidebar renders, not a copy of it (`treeStore.roots`, D-1) - the ref the note half carries too. */
+  treeData: Ref<AppTreeNode[]>;
 }
 
 /**
  * `2f` - `src/components/BrowseOtherDialogs.vue` renders four dialogs (About / NetworkError / History /
- * Attachments) and therefore reaches across four owners.
+ * Attachments) and therefore reaches across four owners. (It was FIVE dialogs and seventeen members for one day:
+ * `src/features/trash/TrashDialog.vue` and the two names its markup read, `trashDialogVisible` and `trashTarget`, were
+ * added 2026-10-26 by item 21 and removed 2026-10-26 by item 22, on your word "you remove me the dialog for the trash,
+ * I don't like that at all". Nothing else about this surface moved, and the trash that replaced the dialog -
+ * `src/components/TreePanel.vue` and `src/components/NotesPanel.vue` - is fed by the wiring files, not by this
+ * boundary.)
  *
  * Four members are `useBrowseModel.ts`'s - the About pair and the network-error trio minus the opener
  * (`showNetworkErrorDialog` is a dep other composables are handed, not a binding). Two are
@@ -99,6 +127,21 @@ export interface BrowseNodeDialogModel {
  * `src/stores/uiStore.ts` - a `ComputedRef`, declared as one here because that is the shape its owner hands out.
  * Seven are `src/features/attachments/useAttachments.ts`'s, `showAttachmentDialog` excepted for the same reason as
  * the node `handle*` names: the view uses it as a dep thunk and this component never opens the dialog itself.
+ *
+ * **P5.10 (2026-10-29) added three more, and 15 became 18.** The attachment table is paginated by the server now, so
+ * its renderer needs the count of the whole list (`attachmentsTotal`), the page Quasar is shown
+ * (`attachmentsPagination`) and one route for the page the table asks for (`onAttachmentPagination`). All three are
+ * `useAttachments.ts`'s own names - two of them refs the shared `../table/useServerPage.ts` declares - and this file
+ * is where they cross, because `AttachmentDialog.vue` is a renderer that owns no state and no request.
+ *
+ * **THE FIFTEENTH MEMBER, ADDED 2026-10-25 by the folder-history piece (Piece B).** `historyTarget` is
+ * `useHistory.ts`'s own ref - the one name that says whether this dialog was opened for a note row or for a folder -
+ * and it is a member here because it is a binding the dialog's markup reads (`:historyTarget="model.historyTarget"`)
+ * and nothing else: it is not an opener, it is not a request, and no other component reads it. `selectedNote`,
+ * `historyDialogVisible` and `isDark` already crossed for the note side of the same dialog; the folder side reuses
+ * all three unchanged, and the folder itself is read by the folder body from the store that owns it
+ * (`src/stores/treeStore.ts`), for the measured reason that body's own header writes down. So 14 became 15 here, and
+ * the interface member and the `reactive` literal member are the same ref, which `BrowseDialogs.test.ts` counts.
  */
 export interface BrowseOtherDialogModel {
   user: Ref<string>;
@@ -107,6 +150,11 @@ export interface BrowseOtherDialogModel {
   networkErrorDialogMessage: Ref<string>;
 
   historyDialogVisible: Ref<boolean>;
+  /** Piece B, 2026-10-25: which saved-version list `HistoryDialog.vue` was opened for. Its owner spells the two
+   *  values as a union in `src/features/history/useHistory.ts`; the spelling is repeated here rather than imported
+   *  because this file is a boundary between owners and imports no feature module (the same reason it declares no
+   *  ref and calls no composable). */
+  historyTarget: Ref<'note' | 'node'>;
   selectedNote: Ref<Note[]>;
   isDark: ComputedRef<boolean>;
 
@@ -117,6 +165,18 @@ export interface BrowseOtherDialogModel {
   onRowAttachmentClick: (evt: Event, row: NoteAttachment, index: number) => void;
   insertDialogAttachment: (attachments: NoteAttachment[]) => void;
   closeDialogAttachment: () => void;
+  // P5.10: the three names the attachment table's server-driven pager is drawn from.
+  attachmentsTotal: Ref<number>;
+  attachmentsPagination: ComputedRef<{ page: number; rowsPerPage: number }>;
+  onAttachmentPagination: (payload: { page?: number }) => void | Promise<void>;
+  /* P5.11 (2026-10-30, docs/P5-PLAN.md section 6 row 7) added TWO more, and 18 became 20: the switch between the note on
+   * screen's attachments and every attachment this application holds. `attachmentsScope` is the state
+   * `src/features/attachments/useAttachments.ts` declares ('note' | 'all' | 'none' - the spelling is repeated here for
+   * the same reason `historyTarget`'s union is: this file is a boundary between owners and imports no feature module),
+   * and `onAttachmentScopeToggle` is the one handler its dialog may ask for it. Both are the owner's own names, and
+   * neither is an opener: the dialog reads one and emits the other. */
+  attachmentsScope: Ref<'note' | 'all' | 'none'>;
+  onAttachmentScopeToggle: () => void | Promise<void>;
 }
 
 /* The three `reactive` views the view builds and hands, exactly as `2c` hands `ReactiveBrowseModel`: the member

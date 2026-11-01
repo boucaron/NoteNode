@@ -4,21 +4,58 @@
   History 107, Attachments 110-118, 14 binding sites) - into this file, markup / attributes / order / comments moved
   with them. `2d` / `2e` / `2f` together are the whole of the view's `DIALOGS COME NEXT (PART 2)` block.
 
-  This is the one group of the three that reaches across FOUR owners, which is exactly the shape D-17 was asked
-  about: `BrowseModel`'s 17 members were handed whole to a child that needed a subset. Here the subset is FOUR of
-  them - the About pair (`user`, `aboutDialogVisible`) and the network-error pair - and the other ten belong to
-  `useHistory.ts` / `notesStore` / `useLayoutPanels.ts` (`isDark`, a read-only `computed` over `uiStore`, `P4.2`) /
-  `useAttachments.ts`. `useBrowseModel.ts` is not grown to carry them: a facade cannot hand out names its owner
-  already owns (D26 rule 2), so `BrowseModel` stays 17 members and this component is fed a different 14-member view.
+  This is the one group of the three that reaches across FOUR owners through its `model` prop. The subset is FIFTEEN
+  of them - the About pair (`user`, `aboutDialogVisible`) and the network-error pair, the History four and the
+  Attachments seven - and those FIFTEEN are still exactly what the boundary lists, unchanged by ask 27: the two
+  sentences a refused restore answered are deliberately NOT members of it, because they are not names this view hands
+  out.
+  `useBrowseModel.ts` is not grown to carry them: a facade cannot hand out names its owner already owns (D26 rule 2),
+  so `BrowseModel` stays 17 members and this component is fed a different view, sized one member per binding this
+  file's markup writes.
+
+  **2026-10-26, the trash stopped being a dialog (docs/P5-PLAN.md item 22, your word "you remove me the dialog for the
+  trash, I don't like that at all"): this file went back from five dialogs and seventeen reads to four and fifteen.**
+  `trashDialogVisible` and `trashTarget` left `otherDialogModel`, `<TrashDialog ...>` left the markup, and the fifth
+  owner `src/features/trash/useTrash.ts` went with them. The trash is two ticked panels now
+  (`src/components/TreePanel.vue`, `src/components/NotesPanel.vue`), and a trash request that fails goes to THIS page's
+  own network-error pair - `src/features/trash/useTrashPanel.ts` no longer keeps a private one, which is the half of
+  the paragraph below that changed.
 
   Two names the view keeps and this component must NOT see, on purpose: `showAboutDialog` (a menu thunk's body) and
   `showNetworkErrorDialog` / `showAttachmentDialog` (deps handed to other composables - `useMarkdownEditor`,
   `useAttachments`, `useNodeDialogs`, `useNoteDialogs`). Openers are wiring, not markup; a renderer that could open
   a dialog would be a second way to change one name.
 
-  NO setup body, no ref, no computed, no composable call, no Quasar tag: the moved markup renders four dialog
-  components and nothing else. `NetworkErrorDialog` stays silent here exactly as it was in the view - nothing in this
-  file raises it, only the owners' `catch` blocks do.
+  **2026-10-28, ask 27 (docs/P5-PLAN.md sec 0 item 27, your words "I want a dialog with the message, I don't want that
+  under the history"): this file renders SIX dialogs, not four, and it reaches FIVE owners - four through `model` and
+  one directly.** The two that joined are both `RestoreRefusalDialog`, one fed by `trashStore`'s `noteRestoreRefusal`
+  and one by its `folderRestoreRefusal`. They are mounted here and not inside the two panels for a measured reason,
+  written out in `./RestoreRefusalDialog.vue`: the notes table and the tree are each mounted TWICE (`DesktopLayout`
+  and `MobileLayout` are both in the DOM, hidden from each other by CSS alone), and a Quasar dialog is teleported out
+  of its parent to a node beside `body`, so a dialog written in a panel would answer one refusal with two dialogs.
+  This component is rendered exactly once (`BrowseView.vue`, counted by `BrowseDialogs.test.ts`), so one refusal
+  answers one dialog.
+
+  WHAT THIS FILE NOW IS, stated instead of left stale. It still creates NO state of its own - no ref, no computed, no
+  reactive wrapper, no watcher, no request, no Quasar tag, no opener - but since ask 27 it has ONE setup body and it
+  does read one store, `src/stores/trashStore.ts`, through `storeToRefs`. That is the reach
+  `src/components/NotesPanel.vue` and `src/components/TreePanel.vue` already use on that very store and
+  `src/features/history/FolderHistoryPane.vue` uses on `src/stores/treeStore.ts`, and it is the alternative to growing
+  `BrowseOtherDialogModel` from fifteen members to seventeen for two names no other component reads. It reads the two
+  sentences and writes nothing: the one writer stays `src/features/trash/useTrashPanel.ts`, and the dialog opens when a
+  sentence ARRIVES, which no line of this file causes.
+
+  **2026-10-30, item 28 (your word "1 both"): this file renders SEVEN dialogs, not six, and it reaches six owners -
+  four through `model`, one through `trashStore` and one through `propertiesStore`. The seventh tag is
+  `PropertiesDialog`, mounted here for the very reason the two refusal tags are mounted here (the paragraph inside the
+  template below names it), and it is the only one of the seven that takes NEITHER a prop NOR a `v-model`: its subject
+  is written by the two `Properties` menu thunks into `src/stores/propertiesStore.ts` and read there by the dialog
+  itself. The 15 `model.` reads below are unchanged by it, and so is every `const url = ...` sweep this file is in.
+
+  `NetworkErrorDialog` stays silent here exactly as it was in the view - nothing in this
+  file raises it, only the owners' `catch` blocks do, and since 2026-10-26 that includes the trash panel's restore and
+  re-read failures, which land on this pair exactly as `../node/useNodeDialogs.ts` and `../note/useNoteDialogs.ts`
+  land on it. A restore REFUSAL is not one of those: a 409 answered, and ask 27 gave it its own dialog.
 -->
 <template>
   <!-- ABOUT -->
@@ -28,41 +65,98 @@
   <NetworkErrorDialog v-model="model.networkErrorDialogVisible" :message="model.networkErrorDialogMessage" />
 
   <!-- HISTORY -->
-  <HistoryDialog v-model="model.historyDialogVisible" :selectedNote="model.selectedNote" :isDark="model.isDark" />
+  <!-- HISTORY - the one dialog, for a note's saved versions and for a folder's (Piece B, 2026-10-25). The tag grew
+       one attribute and prettier rewrapped it at its own 120-column width, which is why the binding count this file
+       answers is 15 and not 14: `:historyTarget` is the only name the folder side needs that was not already here,
+       and the folder body reads the tree's own selection from the store that owns it. Everything else in this tag is
+       the shipped four. -->
+  <HistoryDialog
+    v-model="model.historyDialogVisible"
+    :selectedNote="model.selectedNote"
+    :isDark="model.isDark"
+    :historyTarget="model.historyTarget"
+  />
+
+  <!-- RESTORE REFUSAL, THE TWO OF THEM (ask 27, 2026-10-28, your answers: 27a "one for both", 27b "Yes both" - the two
+       caption lines under the panels are gone - 27c option A, the shape below, and 27d "A", the folder twin follows).
+       Each tag carries ONE of the two names `src/stores/trashStore.ts` owns, read out of that store in the setup below,
+       and each dialog opens on its own arrival: a note refusal re-arms the note one, a folder refusal re-arms the
+       folder one, so no refusal is ever printed under the other's heading. No v-model here and no read of the one prop
+       here either - this file opens nothing, exactly as it never opened the network-error pair. -->
+  <RestoreRefusalDialog :detail="noteRestoreRefusal" />
+  <RestoreRefusalDialog :detail="folderRestoreRefusal" />
+
+  <!-- THE `Properties` DIALOG OF BOTH MENU GROUPS (2026-10-30, docs/P5-PLAN.md section 2 item 28, your word "1 both":
+       the folder list carries the who-and-when in its hover text AND in a `Properties` menu entry, and the `Note` group
+       gets the entry too). ONE tag, for the same measured reason the two refusal tags above have: this page renders BOTH
+       layout halves (`DesktopLayout.vue` `gt-sm` and `MobileLayout.vue` `lt-md`, both in the DOM, hidden from each other
+       by CSS only) and each half mounts its own tree panel and its own notes panel, while a Quasar dialog is teleported
+       out to a node beside `body` - so a dialog written inside a panel answers one menu click with two dialogs. This
+       component is rendered exactly once, counted by `BrowseDialogs.test.ts`.
+
+       NO prop and no `v-model` on this tag, which is the half that differs from the two refusal tags: the two menu
+       thunks in `src/features/browse/useBrowseComposition.ts` write the subject into
+       `src/stores/propertiesStore.ts`, and `src/components/PropertiesDialog.vue` reads it there - so this file neither
+       opens it nor carries a name for it, exactly as it opens nothing else. -->
+  <PropertiesDialog />
 
   <!-- ATTACHMENTS -->
   <AttachmentDialog
     v-model="model.attachmentDialogVisible"
     :attachments="model.attachments"
     :attachments-columns="model.attachmentsColumns"
+    :attachments-total="model.attachmentsTotal"
+    :attachments-pagination="model.attachmentsPagination"
     v-model:selectedAttachment="model.selectedAttachment"
     @row-click="model.onRowAttachmentClick"
     @insert="model.insertDialogAttachment"
     @close="model.closeDialogAttachment"
+    @pagination="model.onAttachmentPagination"
+    :attachments-scope="model.attachmentsScope"
+    @scope-toggle="model.onAttachmentScopeToggle"
   />
 </template>
 
 <script lang="ts">
 import { defineComponent, type PropType } from 'vue';
+import { storeToRefs } from 'pinia';
 
 import type { ReactiveBrowseOtherDialogModel } from '../features/browse/browseDialogModels';
+import { useTrashStore } from '../stores/trashStore';
 import AttachmentDialog from '../features/attachments/AttachmentDialog.vue';
 import HistoryDialog from '../features/history/HistoryDialog.vue';
 import AboutDialog from './AboutDialog.vue';
 import NetworkErrorDialog from './NetworkErrorDialog.vue';
+import RestoreRefusalDialog from './RestoreRefusalDialog.vue';
+import PropertiesDialog from './PropertiesDialog.vue';
 
 export default defineComponent({
   name: 'BrowseOtherDialogs',
-  components: { AboutDialog, NetworkErrorDialog, HistoryDialog, AttachmentDialog },
+  components: {
+    AboutDialog,
+    NetworkErrorDialog,
+    HistoryDialog,
+    AttachmentDialog,
+    RestoreRefusalDialog,
+    PropertiesDialog,
+  },
   props: {
-    /** D25/D26: ONE prop, typed to THIS surface (D-17) - 14 members for 14 reads, four owners behind them, none of
+    /** D25/D26: ONE prop, typed to THIS surface (D-17) - 15 members for 15 reads, four owners behind them, none of
      *  them this file. */
     model: {
       type: Object as PropType<ReactiveBrowseOtherDialogModel>,
       required: true,
     },
   },
-  // No `setup` body: the About pair and the network-error pair are `useBrowseModel.ts`'s, the History half is
-  // `useHistory.ts` + `notesStore` + `uiStore`'s, the Attachments half is `useAttachments.ts`'s.
+  /* ASK 27, 2026-10-28: the ONE setup body this file has, and it holds no state - it hands over two refs that belong
+     to the store which owns them, for the two refusal dialogs above, the same reach `NotesPanel.vue` and
+     `TreePanel.vue` use on that store. Everything else stays as `2f` left it: the About pair and the network-error
+     pair are `useBrowseModel.ts`'s, the History half is `useHistory.ts` + `notesStore` + `uiStore`'s and the
+     Attachments half is `useAttachments.ts`'s, all of them arriving through the one `model` prop. */
+  setup() {
+    const { noteRestoreRefusal, folderRestoreRefusal } = storeToRefs(useTrashStore());
+
+    return { noteRestoreRefusal, folderRestoreRefusal };
+  },
 });
 </script>

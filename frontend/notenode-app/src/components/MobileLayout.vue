@@ -3,83 +3,42 @@
     <div v-show="mobileMode === 'tree'">
       <!-- Sidebar -->
       <div v-show="showSidebar" class="q-pa-sm scroll" style="height: calc(-128px + 100vh); overflow-y: auto">
-        <q-expansion-item
-          dense
-          dense-toggle
+        <!-- THE TREE PANEL (`TreePanel.vue`, 2026-10-26): the same one `DesktopLayout.vue` renders. This surface's own
+             decision is the class - the mobile panel does not scroll the way the desktop one does - and the handlers
+             below are still this layout's, because a tree selection here emits TWO events onward. -->
+        <TreePanel
+          :tree-data="treeData"
+          :selected-key="selectedKey"
+          :expanded-keys="expandedKeys"
           class="q-pa-sm text-caption"
-          expand-separator
-          default-opened
-          icon="folder"
-          label="Tree Nodes"
-          size="xs"
-        >
-          <q-tree
-            ref="treeRef"
-            :nodes="treeData"
-            node-key="key"
-            :selected="selectedKey"
-            @update:selected="onTreeSelected"
-            :expanded="expandedKeys"
-            @update:expanded="onTreeExpanded"
-            no-selection-unset
-            selected-color="primary"
-            dense
-          />
-        </q-expansion-item>
+          @update:selected="onTreeSelected"
+          @update:expanded="onTreeExpanded"
+          @node-history="handleNodeHistory"
+        />
 
-        <q-expansion-item
-          dense
-          dense-toggle
+        <!-- THE NOTES PANEL (`NotesPanel.vue`, 2026-10-26): the same one `DesktopLayout.vue` renders, for the same
+             reason - this table and its two custom cells used to be written twice. The table, its attributes, both
+             cells, the four selection/row bindings (D-5's layout half, the half `MobileLayout` is the 768 px walk
+             uses) and the History button moved with it; this surface decides the class and relays the panel's THREE
+             emits - the fourth name, `note-restore`, was the panel's own `Restore` BUTTON's relay, added 2026-10-27
+             (item 22) and removed 2026-10-28 on ask 30, because the two menu `Restore` entries are enough. The reason
+             that relay was worth having on THIS surface - the Firefox reading of 2026-10-27 at `innerWidth 884`, where
+             the mobile host is the visible one and an entry living only in the drawer's menu sits one click deeper than
+             the desktop bar's - is a measurement about the mobile layout, not a reason to keep a button: the mobile
+             drawer's `MenuList` is what a restore is reached through now. The show-deleted tick is the panel's own
+             markup, decided nowhere here. -->
+        <NotesPanel
+          :notes-data="notesData"
+          :note-columns="noteColumns"
+          :selected-note="selectedNote"
+          :notes-total="notesTotal"
+          :notes-page="notesPage"
           class="q-pa-sm text-caption"
-          expand-separator
-          default-opened
-          icon="description"
-          label="Notes"
-        >
-          <!-- Notes Table -->
-          <!-- P4.5a (D-5): the same unbound emit as on the desktop table - see the comment in
-               DesktopLayout.vue. Both layouts declare the tick column (selection="single"), both were silent
-               about what ticking it emits, and MobileLayout is the one the 768 px walk uses. -->
-          <q-table
-            :rows="notesData"
-            :columns="noteColumns"
-            row-key="id"
-            dense
-            selection="single"
-            :selected="selectedNote"
-            @update:selected="onNoteSelected"
-            @row-click="onRowClick"
-          >
-            <!-- Custom cell for createDate -->
-            <template v-slot:body-cell-createDate="props">
-              <q-td>
-                <span :title="props.row.createDate">
-                  {{ formatShortDate(props.row.createDate) }}
-                </span>
-              </q-td>
-            </template>
-
-            <!-- Custom cell for name -->
-            <template v-slot:body-cell-title="props">
-              <q-td>
-                <span>
-                  {{ props.row.title }}
-
-                  <q-tooltip>
-                    {{ formatShortDate(props.row.createDate) }}
-                    {{ props.row.active }}
-                  </q-tooltip>
-                </span>
-              </q-td>
-            </template>
-          </q-table>
-
-          <div class="q-mt-sm">
-            <q-btn flat icon="history" label="History" @click="handleHistory" dense size="sm">
-              <q-tooltip>History of the note</q-tooltip>
-            </q-btn>
-          </div>
-        </q-expansion-item>
+          @update:selectedNote="onNoteSelected"
+          @row-click="onRowClick"
+          @history="handleHistory"
+          @pagination="onNotesPagination"
+        />
       </div>
     </div>
 
@@ -114,10 +73,13 @@ import type { QTableColumn } from 'quasar';
 import type { Note } from '../models/Note';
 // P4.4: see the same change in DesktopLayout.vue - the app's own tree model, assignable to `QTreeNode`.
 import type { AppTreeNode } from '../models/TreeNode';
-import { formatShortDate } from '../utils/dateUtils';
+import TreePanel from './TreePanel.vue';
+import NotesPanel from './NotesPanel.vue';
 
 export default defineComponent({
   name: 'MobileLayout',
+
+  components: { TreePanel, NotesPanel },
 
   props: {
     mobileMode: {
@@ -150,6 +112,12 @@ export default defineComponent({
     },
     selectedNote: Array as PropType<Note[]>,
 
+    /* P5.10 (server-driven pager): the same two names `DesktopLayout.vue` passes on, for the same reason - the count
+       and the page belong to `src/stores/notesStore.ts` and the request belongs to
+       `../features/browse/useBrowseTreeWiring.ts`. */
+    notesTotal: { type: Number, required: true },
+    notesPage: { type: Number, required: true },
+
     /* P4.5: `Object` -> `Object as PropType<Note | null>` (the same retype as in DesktopLayout.vue): a
        loose Object prop widens to `Record<string, any> | undefined`, which `Note | null` is not
        assignable to. */
@@ -162,7 +130,16 @@ export default defineComponent({
     // read them (same change as in DesktopLayout.vue).
   },
 
-  emits: ['update:selectedKey', 'update:expandedKeys', 'update:selectedNote', 'node-select', 'row-click', 'history'],
+  emits: [
+    'update:selectedKey',
+    'update:expandedKeys',
+    'update:selectedNote',
+    'node-select',
+    'row-click',
+    'history',
+    'node-history',
+    'pagination',
+  ],
 
   setup(_, { emit }) {
     /* See the same comment in DesktopLayout.vue: `no-selection-unset` is what keeps a second click on the
@@ -173,16 +150,17 @@ export default defineComponent({
     };
 
     const onNoteSelected = (selection: readonly Note[]) => {
-      // P4.5a (D-5): bound on the q-table above now (it was dead code here too). QTable's own payload
-      // (table-row-selection.js:54-62), typed `readonly` exactly like QTree's expanded payload, copied into
-      // the mutable array `notesStore` owns - same row objects, new array.
-      emit('update:selectedNote', [...selection]);
+      // P4.5a (D-5): bound on the notes panel above now (it used to be dead code here). QTable's own payload
+      // (table-row-selection.js:54-62), typed `readonly` exactly like QTree's expanded payload, and `NotesPanel.vue`
+      // already handed up a fresh array of the shared row objects, so this relay decides nothing about selection.
+      emit('update:selectedNote', selection);
     };
 
     /* See the same comment in DesktopLayout.vue: QTree has already computed the new list, this layout only
        hands it over - as a copy, because the event payload is typed readonly and the store owns its own array.
-       `treeRef` stays unused by this component: it is the handle a later step would use for
-       expandAll()/collapseAll(), which is not what D-10 needed. */
+       The `treeRef` that used to sit on this layout's own `q-tree` now sits on `TreePanel.vue`, still unused by
+       any component: it is the handle a later step would use for expandAll() / collapseAll(), which is not what
+       D-10 needed. */
     const onTreeExpanded = (expanded: readonly string[]) => {
       emit('update:expandedKeys', [...expanded]);
     };
@@ -197,13 +175,25 @@ export default defineComponent({
       emit('history');
     };
 
+    /* 2026-10-26: the tree panel's folder-history entry, passed on and decided nowhere here - the guard and the
+       dialog belong to `src/features/history/useHistory.ts`, one folder picked or nothing opens. */
+    const handleNodeHistory = () => {
+      emit('node-history');
+    };
+
+    /* P5.10: QTable's pagination payload, handed up untouched, same relay as `DesktopLayout.vue`. */
+    const onNotesPagination = (pagination: { page?: number }) => {
+      emit('pagination', pagination);
+    };
+
     return {
-      formatShortDate,
       onTreeSelected,
       onTreeExpanded,
       onNoteSelected,
       onRowClick,
       handleHistory,
+      handleNodeHistory,
+      onNotesPagination,
     };
   },
 });

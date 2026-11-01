@@ -641,3 +641,50 @@ it was never created** -- `git tag -l` answers 10 with `v0.2.1` newest, and the 
   `any` breakdowns, the axios `:NNN` call-site inventory, the D20 budget breakdown) — every number there describes a tree
   that no longer exists, and **G40**'s answer to a stale number is to re-measure it. Those files are the ones a re-read
   should NOT spend context on: the live measurement lives in `P4-PLAN` §A / §E.2 and in `baseline/`.
+
+### 2.17 P5's documents were stripped of finished work (2026-10-25, documents only)
+
+* Your words: "remove anything that is done, I don't want any bloat", then the correction "I said plain english and
+  self content".
+* `docs/P5-LOG.md` deleted: 109 lines / 14 755 B, last version `git show 0e8c0d8:docs/P5-LOG.md`. It held nothing but
+  finished work - a row per closed piece, the error-work commit table, snapshot readings, lists of process ids and
+  build hashes.
+* `docs/P5-PLAN.md` is now the only P5 document: plain English, readable on its own, holding only unfinished work -
+  what to finish first, the open questions, the rules, the commands to copy, the problems written down and not fixed,
+  the pieces that have not started. The two P5 files went 35 122 B down to 20 215 B in one file.
+* Out, not moved: every description of a closed piece, and every process id, build hash, asset count, commit count,
+  test count and line count copied from an older day - all of those measured a tree that had already moved.
+* Kept, because it still binds or still waits: the decisions that outlive the piece that made them, the questions the
+  closed pieces left behind, and what this machine has already been measured doing (the `jq` crash and the recipes that
+  work instead, the one-line classpath, `/api` being the dev server's prefix, mocked backend tests needing
+  `setControllerAdvice` and having no upload resolver).
+* Two errors fixed while moving text: a `javap` command named the package `com.notenode.notenode.web`, which does not
+  exist (the file is `com.notenode.backend.web.ApiProblemAdvice`), and an old byte value for a test fixture was quoted
+  where the saved snapshot says 611 bytes / `24c27c4a4a2e5aec`.
+* One fault named, not fixed: the label `G44` is used for two different rules, one in `HANDOFF.md` and one in
+  `P4-LOG.md`. Renaming a label is your call, so none was renamed.
+* Nothing else was touched: no code, no test, no SQL, no snapshot, no build run, no gate run, no restart, no clean, no
+  install, no tag created or moved, nothing pushed, nothing merged, no commit rewritten, no process started or stopped,
+  nothing in `setup/dumps/` moved, no secret printed.
+
+### 2.18 P4's record file was cut down to what still matters (2026-10-25, documents only)
+
+* Same ruling as 2.17, applied to the smallest of the remaining big files first, on your instruction "do it first on the
+  smallest file".
+* `docs/P4-LOG.md` went from 323 lines / 42 316 B to 93 lines / 6 220 B. Full previous text: `git show 619b615:docs/P4-LOG.md`.
+* Out: the 48-row step table, the closed-defect table, the build hash chain listing, the render-check results, the
+  old measurement tables, and the file's own condensation ledger. All of it describes work that is finished, merged and
+  tagged.
+* Kept: what the phase did in plain words, the two merges and their tags, the decisions from P4 that still bind today
+  (the narrowed component `model` property, the deferred About-dialog user name, cleanup needing its own commit,
+  problem labels being bookkeeping), the build-hash rules, and what the no-browser render check can and cannot prove.
+* Section numbers 0 to 8 were kept, with a short line where a long section used to be, because `HANDOFF.md`,
+  `P4-PLAN.md` and this file point at `P4-LOG` sections 1, 4 and 5 by number. A pointer must still land somewhere.
+* One stale number removed rather than carried: the file used to name the build hash `bc5ec599455058af...` as "the tip
+  the next close inherits". The current tip measured during P5 is a different value, and the rule that matters is to
+  read it again, not to inherit it.
+* Two rows of the table in `docs/README.md` (the two P5 rows, and the P4-LOG row) were rewritten in plain words. Those
+  lines used to carry section symbols, so this file's non-ASCII line count went from 16 to 15. The other 15 lines are
+  untouched on purpose, following the rule that a line carrying a non-ASCII character is named rather than retyped.
+* Nothing else touched: no code, no test, no snapshot, no build run, no restart, no install, no tag created or moved,
+  nothing pushed, no commit rewritten, no process started or stopped, nothing in `setup/dumps/` moved, no secret printed.

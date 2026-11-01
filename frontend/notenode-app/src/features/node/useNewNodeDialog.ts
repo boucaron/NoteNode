@@ -1,6 +1,7 @@
 import { ref } from 'vue';
 
 import { NodeService } from '../../api/endpoints/nodeService';
+import { adoptStamp, carriedRevision, refusalSentence } from '../../api/revisionAdoption';
 import type { NoteNode } from '../../models/NoteNode';
 import { useTreeStore } from '../../stores/treeStore';
 
@@ -78,8 +79,19 @@ export function useNewNodeDialog(deps: NewNodeDialogDeps) {
       id: null,
       name,
       parentId: parent,
-      createDate: new Date().toISOString(),
+      // 2026-11-01 (docs/P5-ITEM26-STOP-20261101-1125.md WHAT REMAINS ask 3, your word `b`), the folder twin of the note
+      // create's same line: the browser's clock left this body too. `backend/…/model/NoteNode.java` maps `create_date`
+      // `insertable = false` with `@Generated(event = INSERT)`, so the column's own `DEFAULT CURRENT_TIMESTAMP` answers
+      // the column and a date named here could only ever be ignored. The key stays because `models/NoteNode.ts:5`
+      // declares `createDate: string | null`; `null` says "this request names no date". The stamp this row ends up with
+      // is read off the ANSWER below (`adoptStamp(node, created)`), exactly as the note dialog reads its own. Pinned by
+      // `useNewNodeDialog.test.ts`.
+      createDate: null,
       active: true,
+      // P5.7 (your answer "start at zero"): a create names no counter the backend has to judge - a folder row has no
+      // earlier state to be out of date against - and `NoteNodeService.insertNoteNode` writes 0 whatever the body
+      // names. The key is here because `NoteNode` requires it; the folder this dialog inserts takes the answer's 0.
+      revision: 0,
     };
 
     try {
@@ -88,12 +100,22 @@ export function useNewNodeDialog(deps: NewNodeDialogDeps) {
       if (!created?.id) return;
 
       node.id = created.id;
+      // P5.7: the counter is adopted from the ANSWER, the folder twin of the note create's rule - the row the tree now
+      // holds is the row the next rename, delete or restore has to name.
+      node.revision = carriedRevision(created, node.revision);
+      // Item 28 (2026-10-30, your word "3 (a)"): and the same answer's WHO and WHEN. The folder table carries the two
+      // columns since `setup/sql/p5_20_everyWriteNamesItsCaller.SQL`, this answer names them, and the tree row is the
+      // object the hover text and the `Properties` dialog read - so a folder this dialog just created has to arrive
+      // carrying the stamp the server wrote for it instead of answering "nobody, never".
+      adoptStamp(node, created);
 
       treeStore.insertNode(node, parent);
     } catch (error) {
       console.error('Error creating node:', error);
 
-      showNetworkError(`Failed to create node`);
+      // P5.7 (your word 2026-10-30): a refusal the server WROTE is not a network failure - read `detail` first, and keep
+      // the shipped copy for the case where there is no sentence to read.
+      showNetworkError(refusalSentence(error) || `Failed to create node`);
     } finally {
       newNodeDialogVisible.value = false;
     }

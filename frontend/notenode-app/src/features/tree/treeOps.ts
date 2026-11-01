@@ -26,6 +26,9 @@ import { toTreeNode } from '../../mappers/nodeMapper';
  *  - the two halves of revealing a selection (`ancestorKeys` + `mergeKeys`, both NEW in `P4.4b` for defect
  *                       **D-10**) live in `expandKeys.ts`, not here — see the `P4.4d` note at the end of
  *                       this comment.
+ *  - `markNodeInactiveInTree` — NEW 2026-10-27 (docs/P5-PLAN.md item 22), the only entry here that is not a move:
+ *                       the one field a marking-delete changes, spelled on the model so a soft deleted folder can
+ *                       stay in the tree instead of being spliced out of it.
  *
  * **Behaviour is pinned, quirks included** (`P4` is behaviour-preserving, docs/P4-PLAN.md §C): a record
  * whose parent is missing from the response becomes a **root**; inserting is an **unshift** (a new child
@@ -205,6 +208,34 @@ export function renameNodeInTree(index: TreeIndex, key: string, label: string): 
   if (node.data) {
     node.data.name = label;
   }
+
+  return true;
+}
+
+/**
+ * Mark one folder soft deleted in the model, in place (NEW 2026-10-27, docs/P5-PLAN.md item 22) — the ONE field
+ * `DELETE /notenodes/{id}` changes behind it. Measured in `backend/`, not assumed: `NoteNodeService.deleteNodeById`
+ * sets the flag and saves, and marks NOTHING ELSE — not the name, not the parent, not a descendant — so this line
+ * patches the flag and touches nothing else either. It is the same identity-sharing `renameNodeInTree` depends on:
+ * the object the index holds IS the object `<q-tree>` is rendering, so this is what puts the `Deleted` badge and the
+ * strike on the row `src/components/TreePanel.vue` draws, with no rebuild and no second request.
+ *
+ * WHY A SEPARATE OPERATION AND NOT A FLAG INSIDE `removeNodeFromTree`: while the tree panel's show-deleted tick is on,
+ * a soft deleted folder IS in the one tree model — `src/features/trash/useTrashPanel.ts`'s `folderRecords()` hands
+ * `treeStore.loadTree` the active walk AND `GET /notenodes/inactive` — so splicing it out would hide a row the tick
+ * had just asked for, and would strand every live folder hanging under it (the descendants `removeNodeFromTree`
+ * deliberately leaves keyed and unreachable). Splicing is still the right answer when the tick is off; which of the
+ * two a delete uses is decided by the tick, in `src/features/node/useNodeRenameAndDeleteDialogs.ts`.
+ */
+export function markNodeInactiveInTree(index: TreeIndex, key: string): boolean {
+  const node = index[key];
+
+  if (!node) {
+    console.warn(`markNodeInactiveInTree: node '${key}' not found in the tree index`);
+    return false;
+  }
+
+  node.data.active = false;
 
   return true;
 }

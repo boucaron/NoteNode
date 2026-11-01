@@ -2,9 +2,12 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import type { AxiosAdapter, AxiosResponse, InternalAxiosRequestConfig } from 'axios';
 
 import { apiClient } from './client';
+import { closePermissionRefusal, permissionRefusalDetail, permissionRefusalVisible } from './permissionRefusal';
+import { failureFrameKind, resetFailureFrame } from './revisionAdoption';
 import { AttachmentService } from './endpoints/attachmentService';
 import { NodeService } from './endpoints/nodeService';
 import { NoteService } from './endpoints/noteService';
+import { UserIdentityService } from './endpoints/userIdentityService';
 import type { Note } from '../models/Note';
 import type { NoteNode } from '../models/NoteNode';
 // Vite `?raw` imports (typed by src/vite-env.d.ts -> vite/client): the sources P4.0e was not allowed to
@@ -12,6 +15,11 @@ import type { NoteNode } from '../models/NoteNode';
 // project has no @types/node and tsconfig.app.json is a DOM config.
 import apiClientSource from './client?raw';
 import noteServiceSource from './endpoints/noteService?raw';
+// Added 2026-10-25 (Piece B): the module that owns the FOLDER history read, `GET /notenodesHistory/{nodeId}`. It is
+// counted here for the same two claims `noteServiceSource` is counted for: the path is spelled prefix-free, and the
+// module keeps no proxy-prefixed literal of its own.
+import nodeServiceSource from './endpoints/nodeService?raw';
+import userIdentitySource from './endpoints/userIdentityService?raw';
 import browseSource from '../views/BrowseView.vue?raw'; // P4 collapse (D24): the view is BrowseView.vue now
 // P4.collapse-2a (docs/P4-PLAN.md §E.1 "final, parts 2+"): the tree/notes join left the view - the five handlers
 // AND the mount hook that started them are src/features/browse/useBrowseTreeWiring.ts now. The one URL literal
@@ -27,6 +35,8 @@ import browseWiringSource from '../features/browse/useBrowseTreeWiring?raw';
 // what some OTHER pin below reads - `2h`'s two files included, read here for the two negatives in the first pin.
 import compositionSource from '../features/browse/useBrowseComposition?raw';
 import dialogViewsSource from '../features/browse/useBrowseDialogViews?raw';
+// 2026-10-26 (the chrome seam): the one place `useSearch` is imported and called moved here.
+import chromeWiringSource from '../features/browse/useBrowseChromeWiring?raw';
 // P4.7 (docs/P4-PLAN.md §E.1's `P4.7` row): both dialogs are `git mv`-ed into the feature folders they now
 // belong to, and the state / request / preview `HistoryDialog.vue` and `Browse.vue` owned became four
 // composables. Re-pointed (never softened): the path changed because the FILES moved, and the axios pin below
@@ -82,7 +92,8 @@ import editorStoreSource from '../stores/editorStore?raw';
 // patterns - written with a leading bang - are what make the sweep mean "every NON-TEST file OUTSIDE src/api".
 // `node:fs` is NOT used (this project has no @types/node, tsconfig.app.json is a DOM config); Vitest 5 runs this
 // file on the Vite pipeline, which is what resolves `import.meta.glob`, and `query: '?raw'` + `import: 'default'`
-// hands back the TEXT, for `.vue` and `.ts` alike (measured: the values are `string`, 69 of them).
+// hands back the TEXT, for `.vue` and `.ts` alike (measured: the values are `string`, 70 of them on this tree, 69
+// before src/features/tree/rootRules.ts landed at P5.14 commit 5).
 // G47, kept in mind while writing this comment: those pattern strings CONTAIN an asterisk-slash, so they may only
 // live in `//` lines and in code - pasted into a `/* */` header they would close that header at the first one.
 const nonApiSources = import.meta.glob(['../**/*.ts', '../**/*.vue', '!../api/**', '!../**/*.test.ts'], {
@@ -92,15 +103,19 @@ const nonApiSources = import.meta.glob(['../**/*.ts', '../**/*.vue', '!../api/**
 });
 
 // THE NAMED EXCEPTION LIST - named in the ruling itself, so it is re-taken here rather than remembered: the ONLY
-// files outside src/api that still spell the PROXY PREFIX in a `const url = ...;` line. Five files, six occurrences
-// re-measured on THIS tree. Not one of them is a request: each is the argument of the shipped network-error copy
+// files outside src/api that still spell the PROXY PREFIX in a `const url = ...;` line. RE-POINTED 2026-10-25 by
+// Piece B (the folder-history read side): SIX files, seven occurrences re-measured on THIS tree - the seventh is
+// `src/features/history/useFolderHistoryPanel.ts`, whose `const url = '/api/notenodesHistory/' + node.key` is the
+// argument of its own network-error copy, the same kind of literal its note twin `useHistoryPanel.ts` carries. Not
+// one of them is a request: each is the argument of the shipped network-error copy
 // ('URL was = ' + url + ' error = ...'), the distinction P4.4 / P4.5 / P4.6 / P4.7 recorded one literal at a time
 // (G27 / G44). The per-file pins below still name every literal where it lives; this list is what makes the sweep
-// say something stronger than "0": the literals that DO survive are exactly these, and a seventh cannot join
+// say something stronger than "0": the literals that DO survive are exactly these, and an eighth cannot join
 // unnamed.
 const dialogTextLiteralFiles = [
   '../features/browse/useBrowseTreeWiring.ts',
   '../features/editor/useMarkdownEditor.ts',
+  '../features/history/useFolderHistoryPanel.ts',
   '../features/history/useHistoryPanel.ts',
   '../features/note/useNoteNewAndDeleteDialogs.ts',
   '../features/note/useNoteRenameAndMoveDialogs.ts',
@@ -110,6 +125,9 @@ interface RecordedRequest {
   method: string | undefined;
   uri: string;
   withCredentials: boolean | undefined;
+  /** P5.7 (2026-10-29/30): what the request CARRIES, recorded alongside which URI it went to. The URI inventory below is
+   *  this file's old claim and it is unchanged by this piece - five addresses gained a BODY and none gained a path. */
+  data: unknown;
 }
 
 let recorded: RecordedRequest[] = [];
@@ -123,6 +141,7 @@ const recordingAdapter: AxiosAdapter = (config: InternalAxiosRequestConfig) => {
     method: config.method,
     uri: apiClient.getUri(config),
     withCredentials: config.withCredentials,
+    data: config.data,
   });
 
   const response: AxiosResponse<unknown> = {
@@ -147,6 +166,7 @@ const testNode: NoteNode = {
   parentId: null,
   createDate: null,
   active: true,
+  revision: 0,
 };
 
 const testNote: Note = {
@@ -156,6 +176,7 @@ const testNote: Note = {
   parentNotenodeId: 'parent-1',
   createDate: null,
   active: true,
+  revision: 0,
 };
 
 beforeEach(() => {
@@ -173,9 +194,14 @@ describe('apiClient (decision D16, approved as written)', () => {
     expect(apiClient.defaults.withCredentials).toBe(true);
   });
 
-  it('has NO interceptors - a 401 handler is P6/P7.6, not P4', () => {
+  it('has NO request interceptor and exactly one response interceptor', () => {
+    // P4.0e pinned this as "has NO interceptors - a 401 handler is P6/P7.6, not P4". That pin was re-pointed on
+    // 2026-10-25, in the commit that added the permission gate's frontend half, because the behaviour it pinned is the
+    // behaviour that ruling changed. It is re-pointed, not dropped: the request half is still empty, and the response
+    // half is now counted exactly - one handler, no more. The 401 half is still unowned, and the two tests below this
+    // describe block are what prove the new handler touches nothing but the refusal it was ruled to recognise.
     expect(apiClient.interceptors.request.handlers?.length ?? 0).toBe(0);
-    expect(apiClient.interceptors.response.handlers?.length ?? 0).toBe(0);
+    expect(apiClient.interceptors.response.handlers?.length ?? 0).toBe(1);
   });
 
   it('documents the trap the relative base creates: keeping the prefix doubles it', async () => {
@@ -185,46 +211,269 @@ describe('apiClient (decision D16, approved as written)', () => {
   });
 });
 
+/*
+ * 2026-10-25 - the response interceptor, driven.
+ *
+ * These two tests exist because the ruling this commit carries is a behaviour claim: a refused caller is shown the
+ * refusal dialog, and every other failed answer is shown what its own call site has always shown it. A count of
+ * handlers proves a handler exists; it does not prove what it does. So the handler is run here, through the same
+ * recording-adapter seam the rest of this file uses, on both sides of the line.
+ *
+ * WHY THE REJECTED VALUE IS AN OBJECT LITERAL AND NOT THE LIBRARY'S OWN ERROR CLASS. `axios.isAxiosError` (the check
+ * `src/api/client.ts` uses) reads the `isAxiosError` marker off the value, and this file deliberately does not import
+ * anything from the request library: the phase's axios gate counts which files in `src` reach axios (gotcha G36 /
+ * G54), and a test file adding a sixth import is exactly how that gate was broken once already. The literal below
+ * carries the marker and the answer the interceptor reads - nothing else.
+ */
+describe('the 2026-10-25 response interceptor: it opens the refusal dialog for the gate refusal and for nothing else', () => {
+  const rejectingAdapter =
+    (status: number, data: unknown): AxiosAdapter =>
+    (config) =>
+      Promise.reject({
+        isAxiosError: true,
+        config,
+        response: { status, data, headers: {}, config },
+      });
+
+  beforeEach(() => {
+    closePermissionRefusal();
+  });
+
+  afterEach(() => {
+    closePermissionRefusal();
+  });
+
+  it('opens the refusal for a 403 carrying the ruled sentence, and still rejects so the call site keeps its own catch', async () => {
+    apiClient.defaults.adapter = rejectingAdapter(403, {
+      detail: 'Not authorized',
+      instance: '/notenodes/active',
+      status: 403,
+      title: 'Forbidden',
+    });
+
+    let caught: unknown = null;
+    try {
+      await NodeService.listActiveNodes();
+    } catch (error) {
+      caught = error;
+    }
+
+    expect(permissionRefusalVisible.value).toBe(true);
+    expect(permissionRefusalDetail.value).toBe('Not authorized');
+    // The same failed answer still reaches the call site: nothing here swallows it.
+    expect(caught).not.toBeNull();
+    expect((caught as { response?: { status?: number } }).response?.status).toBe(403);
+  });
+
+  it('writes nothing for a 403 that says something else, nor for a 401 or a 500', async () => {
+    for (const [status, data] of [
+      [403, { detail: 'Some other refusal', status: 403 }],
+      [403, 'not a body at all'],
+      [401, { detail: 'User is not authenticated', instance: '/check-auth', status: 401, title: 'Unauthorized' }],
+      [500, { detail: 'An error occurred while deleting note', status: 500, title: 'Internal Server Error' }],
+    ] as const) {
+      apiClient.defaults.adapter = rejectingAdapter(status, data);
+
+      await NodeService.listActiveNodes().catch(() => undefined);
+
+      expect(permissionRefusalVisible.value, `status ${status} with body ${JSON.stringify(data)}`).toBe(false);
+      expect(permissionRefusalDetail.value).toBe('');
+    }
+  });
+});
+
+/*
+ * 2026-10-31 - the same interceptor, the second thing it now does (item 26, your word "Allowed to do variant B").
+ *
+ * The rejection half already read one answer well enough to open one dialog. What it now also does is RECORD which kind
+ * of failure this was, so `src/components/NetworkErrorDialog.vue` can stop asserting `Network Error` for answers that
+ * arrived. The reason it is asked here and not in a feature file is this file's own subject: `apiClient` is the one
+ * axios instance the SPA has, so every failure every composable catches has already passed through these four lines -
+ * which is why nine `showNetworkErrorDialog` hand-offs and the five test files that pin their shape did not move.
+ *
+ * Driven the same way as the 2026-10-25 half above: an object literal carrying the `isAxiosError` marker (this file
+ * imports nothing from the request library beyond the types it already imports, G36 / G54), through the adapter seam,
+ * and the claim measured is what the dialog reads afterwards plus what the call site still catches.
+ */
+describe('the 2026-10-31 half of the response interceptor: it records the frame of every failure, and nothing else', () => {
+  const refusingWith =
+    (status: number, data: unknown): AxiosAdapter =>
+    (config) =>
+      Promise.reject({
+        isAxiosError: true,
+        config,
+        response: { status, data, headers: {}, config },
+      });
+
+  const transportFailure =
+    (message: string): AxiosAdapter =>
+    (config) =>
+      Promise.reject({ isAxiosError: true, config, message });
+
+  beforeEach(() => {
+    resetFailureFrame();
+  });
+
+  afterEach(() => {
+    resetFailureFrame();
+  });
+
+  it('records refusal for the note move item 26 refused on screen, and hands the call site the same error it always got', async () => {
+    apiClient.defaults.adapter = refusingWith(409, {
+      detail: 'This note is deleted and cannot be moved: restore it first (note ID aaa7d0bf).',
+      instance: '/notes/aaa7d0bf/move/467e81f7',
+      status: 409,
+      title: 'Conflict',
+    });
+
+    let caught: unknown = null;
+    try {
+      await NoteService.moveNote('aaa7d0bf', '467e81f7', 0);
+    } catch (error) {
+      caught = error;
+    }
+
+    expect(failureFrameKind.value).toBe('refusal');
+    expect(caught).not.toBeNull();
+    expect((caught as { response?: { status?: number } }).response?.status).toBe(409);
+  });
+
+  it('records noAnswer for the failure with no answer at all, which is the case the shipped wording was written for', async () => {
+    apiClient.defaults.adapter = transportFailure('Network Error');
+
+    await NodeService.listActiveNodes().catch(() => undefined);
+
+    expect(failureFrameKind.value).toBe('noAnswer');
+  });
+
+  it("records noAnswer for an answer that says nothing either, so a 500 with no `detail` keeps its call site's copy", async () => {
+    apiClient.defaults.adapter = refusingWith(500, { status: 500, title: 'Internal Server Error' });
+
+    await NodeService.listActiveNodes().catch(() => undefined);
+
+    expect(failureFrameKind.value).toBe('noAnswer');
+  });
+
+  it('is the ONE writer of the frame, and it writes it exactly once per failed answer', () => {
+    // Written from pieces (G36 / G54): what is counted is the call in the rejection half, not the word for it.
+    const call = ['rai', 'seFailureFrame('].join('');
+
+    expect(apiClientSource.split(call).length - 1).toBe(1);
+  });
+});
+
+/*
+ * 2026-10-25 - the identity read the router guard makes (docs/P5-PLAN.md section 0: the About dialog's user line).
+ *
+ * The same adapter seam the rest of this file uses: the request is composed by axios on the shared client, so what is
+ * measured below is the URI the browser would be handed. `src/api/endpoints/userIdentityService.ts` is the fourth
+ * module under `src/api/endpoints/` and the only request the guard reaches; the guard itself spells no address
+ * (`src/router/index.test.ts` pins that, 2026-10-25), which is exactly why the URI proof lives here.
+ */
+describe('the identity read (GET /auth/user): composed prefix-free, and shaped into four strings', () => {
+  const answeringWith =
+    (data: unknown): AxiosAdapter =>
+    (config) =>
+      Promise.resolve({ data, status: 200, statusText: 'OK', headers: {}, config });
+
+  it('is written WITHOUT the proxy prefix in the service and reaches the browser as /api/auth/user', async () => {
+    await UserIdentityService.getIdentity();
+
+    expect(recorded.map((entry) => entry.uri)).toEqual(['/api/auth/user']);
+    expect(recorded.map((entry) => entry.method)).toEqual(['get']);
+    expect(recorded.every((entry) => entry.withCredentials === true)).toBe(true);
+    // G36 / G44, the same two needles every other module is held to: the path is one prefix-free argument, and the
+    // module owns no `const url = ...;` literal of its own.
+    expect(userIdentitySource).toContain(["apiClient.get('", '/auth/user', "')"].join(''));
+    expect(urlLiterals(userIdentitySource)).toEqual([]);
+  });
+
+  it('names a field the answer does not name as an empty string, never as undefined', async () => {
+    // The store's four fields are strings, and a claim Keycloak does not write must not arrive as undefined.
+    apiClient.defaults.adapter = answeringWith({ login: 'notenodedemo', firstname: 'Demo' });
+
+    const identity = await UserIdentityService.getIdentity();
+
+    expect(identity).toEqual({ login: 'notenodedemo', email: '', firstname: 'Demo', lastname: '' });
+  });
+
+  it('keeps the empty strings of the one identity this work can read on the live stack (a machine account has no profile)', async () => {
+    apiClient.defaults.adapter = answeringWith({
+      login: 'service-account-notenode_backend',
+      email: '',
+      firstname: '',
+      lastname: '',
+    });
+
+    const identity = await UserIdentityService.getIdentity();
+
+    expect(identity.login).toBe('service-account-notenode_backend');
+    expect([identity.email, identity.firstname, identity.lastname]).toEqual(['', '', '']);
+  });
+});
+
 describe('the client-side request paths are byte-identical to the pre-client ones', () => {
   it('composes the same URIs the endpoint modules and the router guard used to write out in full', async () => {
     await AttachmentService.listAttachments();
     await NodeService.createNode(testNode);
-    await NodeService.renameNode('n1', 'P40E renamed');
-    await NodeService.deleteNode('n1');
+    await NodeService.renameNode('n1', 'P40E renamed', 0);
+    await NodeService.deleteNode('n1', 0);
     // P4.4 moved this request from `nodeTreeService.fetchNodeTrees()` (deleted) to `NodeService` — the
     // module that owns every other node request. What it used to do on the side (build TWO trees out of the
     // answer) is `src/features/tree/treeOps.ts`'s `buildTree` now, and a pure function needs no adapter.
     await NodeService.listActiveNodes();
     await NoteService.getNotesByParent('parent-1');
-    await NoteService.deleteNote('note-1');
+    await NoteService.deleteNote('note-1', 0);
     // P4.5 moved these three out of Browse.vue's raw axios calls (the New / Rename / Move note dialogs).
     // They are the same three requests, prefix dropped because the client supplies it (D16/G44).
-    await NoteService.saveNote(testNote);
-    await NoteService.renameNote('note-1', 'P45 renamed');
-    await NoteService.moveNote('note-1', 'parent-1');
+    await NoteService.createNote(testNote);
+    // P5.6 (2026-10-29, docs/P5-PLAN.md item 24, your word "b"): the editor's save, on its own address now. Until this
+    // line existed the save was the POST above - one address, creating or overwriting - and it is PATCH to the note the
+    // path names.
+    await NoteService.updateNote('note-1', testNote);
+    await NoteService.renameNote('note-1', 'P45 renamed', 3);
+    await NoteService.moveNote('note-1', 'parent-1', 3);
     // moved here by P4.3 from Browse.vue's raw axios call, which spelled the prefix out in full
     await NoteService.searchNotes('documentation');
     // P4.7 moved this one out of `HistoryDialog.vue`'s raw `axios.get('/api/notesHistory/' + …)` - the app's
     // LAST request outside `src/api/**`. The path is prefix-free in the service (D16/G44) and the envelope is
     // unwrapped there, so the URI the browser is handed is the one `HistoryDialog` used to write out in full.
     await NoteService.notesHistory('note-1');
+    // 2026-10-25, Piece B (the folder-history read side): the FOLDER twin of that address, added to the inventory in
+    // the same shape - prefix-free in `NodeService.listNodeHistory`, unwrapped there, composed on this same client.
+    // It is the 14th entry; nothing was removed to make room for it, and the 13 measured before it are unchanged.
+    // P5.6 (2026-10-29) put a 15th in front of it: `PATCH /notes/{noteId}`, the editor's save split off the create.
+    await NodeService.listNodeHistory('n1');
     // src/router/index.ts guard - moved onto the client by P4.0e, `/check-auth` with no prefix
     await apiClient.get('/check-auth');
+    // P5.11 (2026-10-30, docs/P5-PLAN.md section 6 row 7, your answer 4): the SAME address, asked for ONE note. It is
+    // appended last - not put beside the unfiltered call above it - so the fifteen URIs measured before this piece keep
+    // the positions every pin in this file reads them by, and only a sixteenth entry is added. Entry 1 above stays
+    // `/api/attachments/list?page=0&size=50`, character for character: no key, no note, the whole list.
+    await AttachmentService.listAttachments(0, 50, 'note-1');
 
     expect(recorded.map((entry) => entry.uri)).toEqual([
-      '/api/attachments/list',
+      // P5.10 (2026-10-29): six of these fifteen addresses are paged now, and a page request says which page and how
+      // big it is. The paths themselves are unchanged - what moved is the query the client composes for them - so this
+      // inventory still answers the question it was written for (which URI does axios build out of `baseURL` + the
+      // module's prefix-free path) with the paging numbers read off each service's own defaults.
+      '/api/attachments/list?page=0&size=50',
       '/api/notenodes',
       '/api/notenodes/n1/rename',
       '/api/notenodes/n1',
-      '/api/notenodes/active',
-      '/api/notes/parent/parent-1',
+      '/api/notenodes/active?page=0&size=200',
+      '/api/notes/parent/parent-1?page=0&size=50',
       '/api/notes/note-1',
       '/api/notes',
+      '/api/notes/note-1',
       '/api/notes/note-1/rename',
       '/api/notes/note-1/move/parent-1',
-      '/api/notes/search?query=documentation',
-      '/api/notesHistory/note-1',
+      '/api/notes/search?query=documentation&page=0&size=50',
+      '/api/notesHistory/note-1?page=0&size=50',
+      '/api/notenodesHistory/n1?page=0&size=50',
       '/api/check-auth',
+      // P5.11: the sixteenth. One query key added to the first entry's URI and nothing else - no new path, no new verb.
+      '/api/attachments/list?page=0&size=50&noteId=note-1',
     ]);
 
     expect(recorded.map((entry) => entry.method)).toEqual([
@@ -238,6 +487,9 @@ describe('the client-side request paths are byte-identical to the pre-client one
       'post',
       'patch',
       'patch',
+      'patch',
+      'get',
+      'get',
       'get',
       'get',
       'get',
@@ -245,8 +497,39 @@ describe('the client-side request paths are byte-identical to the pre-client one
     // withCredentials must be ON because the client says so - the router guard used to pass it per call
     // and no longer does. (For a same-origin request it is a no-op either way; that is why P4 can make
     // it a default without changing behaviour.)
-    expect(recorded.map((entry) => entry.withCredentials)).toHaveLength(13);
+    expect(recorded.map((entry) => entry.withCredentials)).toHaveLength(16);
     expect(recorded.every((entry) => entry.withCredentials === true)).toBe(true);
+
+    /* P5.7 (2026-10-29/30, docs/P5-PLAN.md section 6 row 5, your word "json"): the counter travels in a BODY, not in an
+       `ETag` / `If-Match` pair - no such header exists anywhere in this application, and this file is the one place that
+       reads what axios was actually handed. The URIs above are UNCHANGED, character for character, by this piece: five
+       addresses gained a body and none gained a path. Read in the order of the inventory above, entries 4, 7, 10 and 11
+       are the folder delete, the note delete, the note rename and the note move; the rename bodies carry their title
+       alongside the claim, because the claim rode in a body that already existed.
+
+       MEASURED 2026-10-29/30 off the vitest diff, and the reason three of these entries are wrapped: axios TRANSFORMS
+       a request body before the adapter sees it, so what this recorder holds is a STRING, never the object the service
+       was handed. The two bodies this piece added no claim to (the folder create, the note create and the note save)
+       are read the same way as the eleven that were already strings - `JSON.stringify(fixture)` is what axios built out
+       of the fixture, key for key in the order the fixture spells it. */
+    expect(recorded.map((entry) => entry.data)).toEqual([
+      undefined, // GET /attachments/list
+      JSON.stringify(testNode), // POST /notenodes (a create names no claim the backend has to judge)
+      JSON.stringify({ newTitle: 'P40E renamed', revision: 0 }),
+      JSON.stringify({ revision: 0 }),
+      undefined, // GET /notenodes/active
+      undefined, // GET /notes/parent/{id}
+      JSON.stringify({ revision: 0 }),
+      JSON.stringify(testNote), // POST /notes
+      JSON.stringify(testNote), // PATCH /notes/{id} - the claim rides on the row the editor holds (`savePayloadFor`)
+      JSON.stringify({ newTitle: 'P45 renamed', revision: 3 }),
+      JSON.stringify({ revision: 3 }),
+      undefined, // GET /notes/search
+      undefined, // GET /notesHistory/{id}
+      undefined, // GET /notenodesHistory/{id}
+      undefined, // GET /check-auth
+      undefined, // GET /attachments/list?noteId=... - a filter is a query key, never a body (P5.11)
+    ]);
   });
 });
 
@@ -273,11 +556,24 @@ describe('every request P4 moved is proven moved - and src/api/** is now the onl
       // not a request: this one is the text of the "tree could not load" dialog
       "'/api/notenodes/active'",
     ]);
-    // ...and the new file reaches its requests the way every other feature does: through the endpoint modules.
+    /* ...and the file that reaches those requests RE-POINTED 2026-10-27 (docs/P5-PLAN.md item 22): the tree wiring no
+       longer imports either endpoint module, because the two feeds it uses are `../trash/useTrashPanel.ts`'s (both
+       walks of the tree, both lists of notes) and the panel is the file that holds the two imports. The claim this pin
+       carries is unchanged - no feature file calls the shared client or axios directly, every request goes through the
+       two endpoint modules - and it now lands on the file that really holds them. `src/api/client.test.ts` reads that
+       file through the same sweep it uses for everything else below. */
     expect(browseWiringSource).not.toContain(axiosFrom);
     expect(browseWiringSource).not.toContain('../api/client');
-    expect(browseWiringSource).toContain("from '../../api/endpoints/nodeService'");
-    expect(browseWiringSource).toContain("from '../../api/endpoints/noteService'");
+    expect(browseWiringSource).not.toContain("from '../../api/endpoints/nodeService'");
+    expect(browseWiringSource).not.toContain("from '../../api/endpoints/noteService'");
+    expect(browseWiringSource).toContain("from '../trash/useTrashPanel'");
+    const trashPanelSource = nonApiSources['../features/trash/useTrashPanel.ts']!;
+
+    expect(trashPanelSource).toContain("from '../../api/endpoints/nodeService'");
+    expect(trashPanelSource).toContain("from '../../api/endpoints/noteService'");
+    expect(trashPanelSource).not.toContain(axiosFrom);
+    expect(trashPanelSource).not.toContain('../api/client');
+    expect(urlLiterals(trashPanelSource)).toEqual([]);
   });
 
   it('P4.5 took the three note-dialog writes out of Browse.vue, so those literals are gone from it', () => {
@@ -316,16 +612,18 @@ describe('every request P4 moved is proven moved - and src/api/** is now the onl
     }
   });
 
-  /* RE-POINTED by `P4.collapse-2h`, not softened: the same three assertions, on the file that owns the call now.
-     The view's own two negatives stay, and a THIRD 0 is added for the import this step removed from the view: since
-     `2h` the view imports NO feature composable at all, so the one place `useSearch` is called is the composition
-     (1) and the dialog half answers 0 for both spellings of the import (it owns dialogs, not search). */
+  /* RE-POINTED 2026-10-26 by the chrome seam on top of `2h`'s re-point, not softened: the search call left the
+     composition for `./useBrowseChromeWiring.ts`, so the positive import count moves with it and the composition now
+     keeps one more 0. The claim is the one P4.3 made and `2h` carried: the request itself lives in
+     `NoteService.searchNotes()` behind the shared client, and exactly one file imports the search composable. */
   it('P4.3 removed the search request from Browse.vue and gave it to the client-backed NoteService', () => {
     expect(browseSource).not.toContain("const searchUrl = '/api/notes/search';");
     expect(browseSource).not.toContain('axios.get(searchUrl');
     expect(browseSource).not.toContain("import { useSearch } from '../features/search/useSearch';");
     expect(browseSource).not.toContain("import { useSearch } from '../search/useSearch';");
-    expect(compositionSource).toContain("import { useSearch } from '../search/useSearch';");
+    expect(compositionSource).not.toContain("import { useSearch } from '../search/useSearch';");
+    expect(chromeWiringSource).toContain("import { useSearch } from '../search/useSearch';");
+    expect(chromeWiringSource).not.toContain("import { useSearch } from '../features/search/useSearch';");
     expect(compositionSource).not.toContain("import { useSearch } from '../features/search/useSearch';");
     expect(dialogViewsSource).not.toContain("import { useSearch } from '../features/search/useSearch';");
     expect(dialogViewsSource).not.toContain("import { useSearch } from '../search/useSearch';");
@@ -341,9 +639,12 @@ describe('every request P4 moved is proven moved - and src/api/** is now the onl
 
     // The request itself is composed above (`POST /notes` on the shared client, D16/G44). What stays here is the
     // network-error dialog TEXT, which keeps the proxy prefix because the browser never sends it (G27/G44).
-    expect(markdownEditorSource).toContain("const url = '/api/notes';");
-    expect(markdownEditorSource).toContain('NoteService.saveNote(payload)');
-    expect(urlLiterals(markdownEditorSource)).toEqual(["'/api/notes'"]);
+    // P5.6 (2026-10-29, docs/P5-PLAN.md item 24, your word "b"): the editor's save is `PATCH /notes/{id}` now, so the
+    // dialog text names the note it tried to save - the same spelling the Rename and Move dialogs already used. The id
+    // in that text is the local `noteId`, the one ruling (b) of the same day refuses on when it is `null`.
+    expect(markdownEditorSource).toContain("const url = '/api/notes/' + noteId;");
+    expect(markdownEditorSource).toContain('NoteService.updateNote(noteId, payload)');
+    expect(urlLiterals(markdownEditorSource)).toEqual(["'/api/notes/' + noteId"]);
     expect(urlLiterals(vditorConfigSource)).toEqual([]);
     expect(urlLiterals(editorStoreSource)).toEqual([]);
   });
@@ -363,7 +664,9 @@ describe('every request P4 moved is proven moved - and src/api/** is now the onl
     // The request travelled to the service that already owns every other note request. RE-POINTED at P4.9 Stage 8
     // (cluster 6): the panel reads the selection into `const row` first, so the argument is `row.id` - the claim
     // (the call is `NoteService.notesHistory(...)`, no axios, no client import) is the same one this made before.
-    expect(historyPanelSource).toContain('NoteService.notesHistory(row.id)');
+    // RE-POINTED AGAIN at P5.10 (2026-10-29): the call grew its page and size, which is what a paged answer costs a
+    // call site; the claim (one call, on the service, no axios, no client import) is unchanged.
+    expect(historyPanelSource).toContain('NoteService.notesHistory(row.id, pageNumber, TABLE_PAGE_SIZE)');
     expect(historyPanelSource).not.toContain(axiosFrom);
     expect(historyPanelSource).not.toContain('../api/client');
     // `src/api/endpoints/noteService.ts` is where the path now lives - prefix-free, because the client joins
@@ -373,6 +676,13 @@ describe('every request P4 moved is proven moved - and src/api/** is now the onl
 
     expect(serviceLiterals).toContain(['`', '/notesHistory/${noteId}', '`'].join(''));
     expect(serviceLiterals.filter((literal) => literal.includes('/' + 'api'))).toEqual([]);
+    // RE-POINTED 2026-10-25 as a SECOND claim on the sibling module (Piece B): the folder-history path lives in
+    // `src/api/endpoints/nodeService.ts`, spelled the same way - a prefix-free template literal, no proxy prefix
+    // anywhere in that file - because the client joins `baseURL: '/api'` (D16 / G44).
+    const nodeServiceLiterals = urlLiterals(nodeServiceSource);
+
+    expect(nodeServiceLiterals).toContain(['`', '/notenodesHistory/${nodeId}', '`'].join(''));
+    expect(nodeServiceLiterals.filter((literal) => literal.includes('/' + 'api'))).toEqual([]);
   });
 
   it('the history / attachments feature files import neither axios nor the client; the one /api string left is dialog text', () => {
@@ -399,12 +709,118 @@ describe('every request P4 moved is proven moved - and src/api/** is now the onl
     expect(paths.filter((p) => p.startsWith('../api/'))).toEqual([]);
     expect(paths.filter((p) => p.includes('.test.'))).toEqual([]);
 
-    // The size of the sweep is the measurement, not a remembered number: 69 files on THIS tree, re-taken out-of-band
-    // against the same file set (`logs/g2h_i_globset.txt`, python `os.walk` with the same two exclusions - the TEST
-    // cannot use `node:fs`, so the cross-check runs outside it). The hand list it replaces named 24 files, grown
-    // 16 -> 17 -> 18 -> 19 -> 22 -> 24 through the collapse, each entry added by a human remembering to add it. A
-    // new file under src now moves this ONE number; it cannot be left out of a list, which was the old failure mode.
-    expect(paths).toHaveLength(69);
+    // The size of the sweep is the measurement, not a remembered number: 83 files on THIS tree (it read 69 through
+    // P4 and P5 until src/features/tree/rootRules.ts arrived at P5.14 commit 5, 70 until
+    // src/components/NotAuthorizedDialog.vue arrived on 2026-10-25 with the permission gate's frontend half, 76 after
+    // the folder-history read side's browser half was written the same day - five files joined:
+    // src/features/history/FolderHistoryPane.vue, useFolderHistoryPanel.ts and formatHistoryDate.ts,
+    // src/features/browse/useBrowseRowWiring.ts and src/features/ui/menuGroups.ts - 78 after the chrome seam and the
+    // tree panel (src/features/browse/useBrowseChromeWiring.ts and src/components/TreePanel.vue), and 83 here, five
+    // more, all of them the recycle bin's browser half of 2026-10-26 (docs/P5-PLAN.md item 21): the four files of
+    // src/features/trash/ - useTrash.ts, useTrashPanel.ts, trashColumns.ts and TrashDialog.vue - and
+    // src/features/ui/menuGroupsScreenAndSession.ts, which is not new code at all but the four menu groups
+    // menuGroups.ts could no longer hold inside its 250 lines (D20: the answer to a full file is a smaller file, and
+    // a MOVE lands in this count exactly as a new feature does). Read out-of-band with
+    // `find src -name '*.ts' -o -name '*.vue'` through the same two exclusions), re-taken
+    // out-of-band against the same file set (`logs/g2h_i_globset.txt`, `logs/p5_f188_c5_globset_recount.txt`, and
+    // `find src -name '*.ts' -o -name '*.vue'` piped through the same two exclusions on 2026-10-25, and python
+    // `os.walk` with the same two exclusions before that). The hand list it replaces named 24 files, grown
+    // 16 -> 17 -> 18 -> 19 -> 22 -> 24 through the collapse, each entry added by a human remembering to add it.
+    // A new file under src now moves this ONE number; it cannot be left out of a list, which was the old failure mode.
+    /* RE-POINTED 2026-10-27 (docs/P5-PLAN.md item 22): the number holds at 83 while the set behind it moved by six
+       files. `src/features/trash/useTrash.ts`, `src/features/trash/trashColumns.ts` and
+       `src/features/trash/TrashDialog.vue` are deleted and `src/features/trash/useTrashPanel.ts` stayed; three joined
+       in their place - `src/stores/trashStore.ts` (the two ticks and the two sentences a refused restore answers),
+       `src/features/trash/trashLabels.ts` (the words that replaced the two column arrays) and
+       `src/components/NotesPanel.vue` (the notes table that left both layouts). Re-taken out-of-band the same way,
+       `find src -name '*.ts' -o -name '*.vue'` through the same two exclusions, on 2026-10-27: 83. */
+    /* RE-POINTED 2026-10-27 again, ask 6 answer (b) of docs/P5-PLAN.md item 22's ask list: 83 -> 84, one file, and it
+       is a MOVE as much as a new feature - `src/features/editor/noteReadOnly.ts` holds the read-only switch that
+       `useMarkdownEditor.ts` could not hold inside its own budget (D20 again, and the same file's `249 -> 266` is
+       measured in `useMarkdownEditor.test.ts`). It issues no request, imports neither `axios` nor `vditor`, and
+       carries no `/api` literal, so neither negative below moved. Re-taken out-of-band the same way as the paragraph
+       above does it, `find src -name '*.ts' -o -name '*.vue'` through the same two exclusions: 84. */
+    /* RE-POINTED 2026-10-27 a THIRD time, ask 27: 84 -> 85, one file, and it is the refusal dialog -
+       `src/components/RestoreRefusalDialog.vue`, which asks 27 wrote to answer "I want a dialog with the message, I
+       don't want that under the history". Nothing left the set in this ask; the two caption lines that went were markup
+       inside two files that stay counted. Re-taken out-of-band the same way as every re-point above did it:
+       `find src -name '*.ts' -o -name '*.vue'` through the same two exclusions. */
+    /* RE-POINTED 2026-10-28, ask 29: 85 -> 86, one file, and it is the one account of a deleted row -
+       `src/features/trash/deletedSelection.ts`, written so the two `Delete` menu entries, the other note and node
+       entries ask 29d darkened, the two `Restore` mirrors and the `Alt+D` / `Alt+R` / `F2` refusal all answer the SAME
+       question rather than each spelling the flag again (D26 rule 2). It imports two model TYPES and nothing else: no
+       `axios`, no client, no request, no `/api` literal, no store - so neither negative pattern below moved and the six
+       `dialogTextLiteralFiles` below are unchanged. Re-taken out-of-band the same way every re-point above did it:
+       `find src -name '*.ts' -o -name '*.vue'` through the same two exclusions. */
+    /* RE-POINTED 2026-10-29, P5.5 (docs/P5-PLAN.md section 6 row 2, the search piece): 86 -> 88, two files, and
+       neither one issues a request. `src/features/search/snippet.ts` cuts the search window the backend now answers
+       into the plain parts `SearchBar.vue` prints, and `src/models/NoteSearchResult.ts` is the model of one such row
+       (a note plus the window). No `axios`, no client import, no request, no `/api` literal, no store in either - so
+       neither negative pattern below moved and the `dialogTextLiteralFiles` below are unchanged. Re-taken out-of-band
+       the same way every re-point above did it, `find src -name '*.ts' -o -name '*.vue'` through the same two
+       exclusions, on 2026-10-29: 88. */
+    /* RE-POINTED 2026-10-29, P5.10 (docs/P5-PLAN.md section 6 row 3, the paging piece): 88 -> 91, three files, and
+       none of them issues a request. `src/models/Page.ts` is the shape every paged list answer carries (the eleven
+       keys, read off the running backend the same day), `src/features/table/useServerPage.ts` is the page state the
+       three server-driven tables share, and `src/features/trash/notesWindow.ts` is the arithmetic that cuts one page
+       out of the notes table's two answers. A fourth file of this piece - `src/api/paging.ts`, the three sizes and the
+       page loop - is NOT counted here at all: this sweep excludes `src/api/**` by design, which is the first
+       exclusion two lines above pins. No `axios`, no client import, no request, no `/api` literal, no store in any of
+       the three - so neither negative pattern below moved and the `dialogTextLiteralFiles` below are unchanged.
+       Re-taken out-of-band the same way every re-point above did it, `find src -name '*.ts' -o -name '*.vue'` through
+       the same two exclusions, on 2026-10-29: 91. */
+    /* RE-POINTED 2026-10-30 (docs/P5-PLAN.md section 2 item 27, your word "b is the maintanable way to do it"): 91 -> 92,
+       one file, `src/features/trash/useReReadAfterMarking.ts`, the re-read a marking delete owes so that the row kept on
+       the screen carries the counter the database wrote instead of the one its own delete made old. IT ISSUES NO REQUEST
+       OF ITS OWN - it asks the two reads `src/features/trash/useTrashPanel.ts` already owns - so it imports no `axios`,
+       no client, no endpoint module and no `/api` literal: neither negative pattern below moved, and
+       `dialogTextLiteralFiles` is unchanged. Re-taken out-of-band the same way every re-point above did it,
+       `find src -name '*.ts' -o -name '*.vue'` through the same two exclusions, on 2026-10-30: 92. */
+    /* RE-POINTED 2026-10-30 again (docs/P5-PLAN.md section 6 row 8, `P5.4` - restore an old version of a note): 92 -> 93,
+       one file, `src/features/history/useVersionRestore.ts`, the browser half of that write - the button's three dark
+       rules, the one request it makes, and what the answer is adopted into. It issues its request through
+       `src/api/endpoints/noteService.ts` like every other write of this app, so it imports no `axios`, no client and no
+       `/api` literal; its import specifiers are not `const url = …` lines either, so the 7-occurrence sweep below and
+       `dialogTextLiteralFiles` are both UNCHANGED by it. Re-taken out-of-band the same way every re-point above did it,
+       `find src -name '*.ts' -o -name '*.vue'` through the same two exclusions, on 2026-10-30: 93. */
+    /* RE-POINTED 2026-10-30 a THIRD time (docs/P5-PLAN.md section 2 item 28, "EVERY WRITE NAMES ITS CALLER"): 93 -> 97,
+       FOUR files, and they are the four this piece wrote outside `src/api`:
+       `src/features/changeAttribution/changeLabels.ts` (the one spelling of `nobody` / `never` the four surfaces share),
+       `src/stores/propertiesStore.ts` (the one subject the `Properties` dialog shows),
+       `src/components/PropertiesDialog.vue` (the dialog, mounted once by `src/components/BrowseOtherDialogs.vue`) and
+       `src/features/history/useRestoreRecord.ts` (the History window's second read, `GET /notesVersionRestores/{noteId}`).
+       THREE of the four issue no request at all. The fourth issues ONE, and it issues it through
+       `src/api/endpoints/noteRestoreHistoryService.ts` like every other request of this app, so it imports no `axios`,
+       no client and no `/api` literal - which is why neither negative pattern below moved, why the six
+       `dialogTextLiteralFiles` and their 7 occurrences are UNCHANGED, and why the axios gate itself still answers 0 for
+       every file outside `src/api`. Its test sibling (`changeLabels.test.ts`) is excluded by the second negative, the
+       same one that excludes every other `*.test.ts`. Re-taken out-of-band the same way every re-point above did it,
+       `find src -name '*.ts' -o -name '*.vue'` through the same two exclusions, on 2026-10-30: 97. */
+    /* RE-POINTED 2026-10-30 a FOURTH time (docs/P5-PLAN.md section 2 item 26, the folder move, opened on your word
+       "Start the folder move"; your answer 4 chose exactly this shape): 97 -> 99, TWO files, and they are the browser
+       half of that move - `src/features/move/useMoveFolderDialog.ts` (the owner: the opener, the dialog's own target
+       pick, the one guarded write and the tree re-read it awaits) and `src/features/move/MoveFolderDialog.vue` (the
+       renderer, the folder twin of `MoveNoteDialog.vue`, which owns no state at all). ONE of the two issues a request,
+       and it issues it through `src/api/endpoints/nodeService.ts` like every other write of this app: neither file
+       imports `axios`, neither imports the shared client, and neither carries a `/api` literal or any other URL string,
+       so neither negative pattern below moved, the six `dialogTextLiteralFiles` and their 7 occurrences are UNCHANGED,
+       and the axios gate itself still answers 0 for every file outside `src/api`. `src/features/move/` is a NEW folder
+       of this phase, so it joins the folder-presence list below rather than being left for the glob to find by luck.
+       Re-taken out-of-band the same way every re-point above did it,
+       `find src -name '*.ts' -o -name '*.vue'` through the same two exclusions, on 2026-10-30: 99. */
+    /* RE-POINTED 2026-10-31 (docs/P5-PLAN.md section 5 - `useMenu.test.ts` at 757 lines, your word "Split it"): 99 ->
+       100, ONE file, and it is a MOVE rather than a feature. `src/features/ui/menuTestFixtures.ts` holds the harness the
+       three halves of that one file shared: the pinned entry list, the single reader that calls `useMenu()` the way
+       `src/features/browse/useBrowseComposition.ts` calls it, the window stub the `Session` entry needs, the seeded
+       stores the grey-out census reads, and the nine greyed names it counts. It issues no request, imports neither
+       `axios` nor the shared client, and carries no `/api` literal or any other URL string, so neither negative
+       pattern below moved, the six `dialogTextLiteralFiles` and their 7 occurrences are UNCHANGED, and the axios gate
+       itself still answers 0 for every file outside `src/api`. It is deliberately NOT a `X.test.ts` file - vitest
+       collects only those, and a harness shared by three suites cannot live inside one of them - which is precisely why
+       it lands in this count: the same rule `menuGroupsScreenAndSession.ts` was written under on 2026-10-26, a MOVE
+       lands here exactly as a new feature does. Re-taken out-of-band the same way every re-point above did it,
+       `find src -name '*.ts' -o -name '*.vue'` through the same two exclusions, on 2026-10-31: 100. */
+    expect(paths).toHaveLength(100);
     expect(paths.length).toBeGreaterThanOrEqual(24);
     // ...both spellings the gate must reach are reached (`?raw` on a `.vue` and on a `.ts`), and every folder the
     // phase wrote into is present, so a folder that MOVES cannot hide from the glob either.
@@ -416,10 +832,12 @@ describe('every request P4 moved is proven moved - and src/api/** is now the onl
       '../features/browse/',
       '../features/editor/',
       '../features/history/',
+      '../features/move/',
       '../features/navigation/',
       '../features/node/',
       '../features/note/',
       '../features/search/',
+      '../features/trash/',
       '../features/tree/',
       '../features/ui/',
       '../models/',
@@ -446,19 +864,25 @@ describe('every request P4 moved is proven moved - and src/api/** is now the onl
     expect(paths.filter((p) => nonApiSources[p]!.includes(clientFrom))).toEqual(['../router/index.ts']);
   });
 
-  it('the proxy prefixes that DO survive outside src/api are the FIVE named dialog-text files - 6 occurrences, both ways', () => {
+  it('the proxy prefixes that DO survive outside src/api are the SIX named dialog-text files - 7 occurrences, both ways', () => {
     const axiosFrom = ['from', "'axios'"].join(' ');
     const found = Object.keys(nonApiSources)
       .filter((p) => urlLiterals(nonApiSources[p]!).length > 0)
       .sort();
 
     expect(found).toEqual([...dialogTextLiteralFiles].sort());
-    expect(found.reduce((total, p) => total + urlLiterals(nonApiSources[p]!).length, 0)).toBe(6);
+    expect(found.reduce((total, p) => total + urlLiterals(nonApiSources[p]!).length, 0)).toBe(7);
     // An exception that names a file the sweep does not actually read is not an exception, it is a hole; and every
-    // one of the five is inside the sweep, so the axios gate above covers them too.
+    // one of the six is inside the sweep, so the axios gate above covers them too.
     for (const path of dialogTextLiteralFiles) {
       expect(nonApiSources[path]).toBeTypeOf('string');
       expect(nonApiSources[path]!.includes(axiosFrom)).toBe(false);
     }
+    // RE-POINTED 2026-10-25 (Piece B), with the new file's own literal named where it lives: it is the folder panel's
+    // network-error copy, prefix kept because the browser never sends it (G27 / G44), and it is NOT the request -
+    // the request is composed above, through `NodeService.listNodeHistory`.
+    expect(urlLiterals(nonApiSources['../features/history/useFolderHistoryPanel.ts']!)).toEqual([
+      "'/api/notenodesHistory/' + node.key",
+    ]);
   });
 });

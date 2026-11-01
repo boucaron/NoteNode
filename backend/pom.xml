@@ -34,6 +34,18 @@
             <artifactId>spring-boot-starter-webmvc</artifactId>
             <!-- spring-boot-starter-web is deprecated in Boot 4.x in favour of starter-webmvc -->
         </dependency>
+        <!-- P5.8 rung, dependency-only commit (the P1.1 precedent). The user approved EXACTLY this
+             addition: logs/p5_f7_ask_p58.txt item 1 answered "A" = add spring-boot-starter-validation
+             (and allow the two test-runner jars Maven fetched on its own for the harness commit).
+             Version is deliberately NOT declared: spring-boot-dependencies:4.1.1 manages it
+             (spring-boot-starter-validation 4.1.1 -> jakarta.validation-api 3.1.1,
+             hibernate-validator 9.1.3.Final), the same rule tomcat.version / jackson-bom.version follow.
+             Before: ./mvnw -o dependency:list -DincludeScope=test = 143 lines, 0 'validation' hits
+             (logs/p5_f18_dependency_list_before.txt). Evidence after: logs/p5_f18_dependency_list_after.txt. -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-validation</artifactId>
+        </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-data-jpa</artifactId>
@@ -114,7 +126,15 @@
                 <version>13.0.0</version>
                 <executions>
                     <execution>
-                        <phase>verify</phase> 
+                        <!-- PARKED on 2026-10-25, on your word: "we should disable it in the pom for the moment".
+                             The phase is set to none, so no build lifecycle runs the scan. Nothing is deleted and
+                             no configuration is lost - put the phase back to verify and the scan runs again
+                             exactly as before. While it is parked the plan's rule still stands: never run
+                             'mvnw clean verify' without NVD_API_KEY, because the scan needs that key.
+                             Note measured today rather than assumed: this execution is bound to the verify phase,
+                             and 'spring-boot:run' stops at test-compile, so this scan was NOT the step that
+                             hung when the backend was started through scripts/stack.sh. -->
+                        <phase>none</phase>
                         <goals>
                             <goal>check</goal>
                         </goals>

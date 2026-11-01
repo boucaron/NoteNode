@@ -24,6 +24,10 @@ export interface TreeSuggestion {
    *  made defect D-7 representable — the search pick used to read an `id` this type never had. */
   item: AppTreeNode;
   loaded: boolean;
+  /** A tree row is never a search hit, so this is never set on one. It sits here, and on `NoteSuggestion`, so a
+   *  renderer that takes any row of the dropdown can ask the question once instead of splitting the union first.
+   *  P5.5 (2026-10-29) added it for the same reason `loaded` is on both: one dropdown, one row shape to render. */
+  snippet?: string;
 }
 
 export interface NoteSuggestion {
@@ -31,6 +35,11 @@ export interface NoteSuggestion {
   type: 'note';
   item: Note;
   loaded: boolean;
+  /** P5.5 (2026-10-29): the window of the note's own text around the words that were typed, and only on a row that
+   *  came from the search address (`loaded: false`, the FTS half of the dropdown). A note already on screen is a
+   *  row the app already has, so it arrives with no snippet. Plain data with `<b>` / `</b>` markers inside it,
+   *  printed as text and never as HTML: see `models/NoteSearchResult.ts`. */
+  snippet?: string;
 }
 
 export type SuggestionItem = TreeSuggestion | NoteSuggestion;

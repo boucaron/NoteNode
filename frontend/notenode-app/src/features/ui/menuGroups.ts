@@ -1,0 +1,287 @@
+import type { MenuGroup } from '../../models/MenuModel';
+import type { MenuAvailability, MenuHandlers } from './useMenu';
+
+import { menuGroupsScreenAndSession } from './menuGroupsScreenAndSession';
+
+/**
+ * THE MENU MODEL: 27 entries in 6 groups (Node / Note / Edit / View / Help / Session), built as data. This file carries
+ * the composer and the two groups that act on a folder or on a note; the other four groups left for
+ * `./menuGroupsScreenAndSession.ts` on 2026-10-26 and every one of their entries, labels, icons, tooltips, commands,
+ * order and attached comments came across unchanged.
+ *
+ * It has lived in this folder since 2026-10-25, when the composable that used to hold the array inline went over this
+ * project's 250-line budget for a non-test source file (decision **D20**) and the rule for a file over budget is a
+ * smaller file, never to excuse it (the same answer **D22** / **D23** / **D24** gave every earlier time). It was split
+ * a second time on 2026-10-26 for the same reason and by the same measurement: the file stood at 241 lines with 9 to
+ * spare, the recycle bin's browser half needed an entry in EACH of its two groups under ruling (f) of
+ * `docs/P5-PLAN.md` item 21, two entries of 7 to 9 lines each do not fit in 9, and the answer to a 251 has never been
+ * an exception here. The groups that grew stayed; the four that did not moved.
+ *
+ * HOW THE SIZE GOT THERE, kept from the header this array used to live under because it is the reason a second split
+ * was owed before any entry was added: the array was 207 lines in `useMenu.ts` at the close of phase P4 and 269 lines
+ * with the `Session` group's `Log out` entry added on 2026-10-25 - so the file was already over the cap before the
+ * folder-history piece touched it, and adding an entry to an over-budget file is the one thing the rule forbids.
+ *
+ * WHY THE ENTRY ORDER IS WHAT IT IS, kept from the header this array used to live under:
+ *  - `MenuList` renders groups in array order, so a new group is APPENDED (`Session` sits at the right-hand end of the
+ *    desktop toolbar and at the foot of the mobile drawer) rather than spliced into a place a shortcut or an older pin
+ *    already fixes.
+ *  - the same rule placed the `Node` group's `History` entry (2026-10-25, Piece B: the folder history opens from the
+ *    folder menu, one folder per dialog, nothing selected means nothing opens) at the END of its group, and the guard
+ *    for it is not here: it is `src/features/history/useHistory.ts`'s `showFolderHistory`, which opens nothing when the
+ *    tree has no selection.
+ *  - the `Note` group's `History` entry (2026-10-26) is that entry's twin and is placed the same way - last in its
+ *    group - so the two saved-version dialogs are reached from the same place in both groups. It is NOT a new opener:
+ *    it calls `handleHistory`, the very handler the Notes panel's own `History` button under the notes table calls, and
+ *    its guard is that owner's too (`src/features/history/useHistory.ts`, one note picked or nothing opens).
+ *  - the two `Trash` entries (2026-10-26, ruling (f), your words "I would put it a link in the node and note menus")
+ *    followed the same rule - last in their group, one in each - and they were the first entries in either group that
+ *    did NOT act on what the user picked. That is the shape item 22 replaced on your word ("you remove me the dialog for
+ *    the trash"): the two entries are `Restore` entries now, one at the end of each group again, and they are back to
+ *    acting on the selection like every other entry of these two groups. The guard they could not have had before is
+ *    reachable now precisely because the show-deleted tick puts a marked folder INTO the tree, where it can be picked;
+ *    nothing picked, or a picked row that is not deleted, answers nothing at all. The guard itself is not here: it is
+ *    `src/features/trash/useTrashPanel.ts`'s `handleNodeRestore` / `handleNoteRestore`, the same way the two `History`
+ *    entries' guard is `src/features/history/useHistory.ts`'s.
+ *  - the two `Properties` entries (2026-10-30, docs/P5-PLAN.md item 28, your word "1 both") followed the same rule -
+ *    one per group, last in each - and they are READERS: each hands the picked row to
+ *    `src/stores/propertiesStore.ts`, and the dialog that reads it is mounted once by `src/components/BrowseOtherDialogs.vue`.
+ *  - the `Node` group's `Move` entry (2026-10-30, docs/P5-PLAN.md section 2 item 26, opened on your word "Start the folder
+ *    move") is last in its group for the same standing reason, and it is the folder twin of the `Note` group's `Move`
+ *    entry below it: same icon (`move`, `matMove`), same grey-out family (`folderActionBlocked`, your answer 6 - a folder
+ *    the delete marked does not move), same shape of opener (a dialog the tree's own selection opens, no shortcut, no
+ *    second opener in this application, measured). What is NOT in this array is the rule itself: whether the move closes a
+ *    loop, either marked side, a ROOT (your word of 2026-10-30, "you cannot move the root") or a stale counter -
+ *    `backend/.../service/NoteNodeMoveService.java` answers all four and its sentence is what the user reads, shown by
+ *    `src/features/move/useMoveFolderDialog.ts`.
+ *  - every entry keeps a `tooltip` (walk step 22 requires one in BOTH surfaces: `MenuList.vue` renders a tooltip only
+ *    when the field is present), which is why `useMenu.test.ts` counts 27/27.
+ *
+ * `sessionLogout` is the one command this file is handed rather than read off `handlers`: the `Log out` entry is not a
+ * caller thunk, and the two measured reasons for that - the caller that supplies the other 26 sits at its own file-size
+ * budget, and ending a session belongs to `src/stores/session.ts` - are written in `useMenu.ts`, which is where the
+ * store is reached.
+ *
+ * THE GREY-OUTS (ask 29, your word of 2026-10-28: "If a note is deleted, click on delete should not raise the
+ * confirmation dialog ... just disable the menu entry, and same job for the node delete menu entry", with your answers
+ * 29a choice C, 29b A, 29c A, 29d B and 29e A). Eight entries of these two groups now carry a `disable` thunk, and
+ * this file only says WHICH entries ask WHICH question - the rule a thunk answers lives in
+ * `src/features/trash/deletedSelection.ts` and the four questions are named in `useMenu.ts`'s `MenuAvailability`:
+ *  - `Rename` / `Move` / `Save` / `Delete` in the `Note` group and `Rename` / `Delete` in the `Node` group go dark over
+ *    a deleted selection (29d B, the whole set, not only `Delete`); `New` and `Refresh` stay live in both groups
+ *    because they do not act on a row, the two `History` entries stay live because reading a deleted row's saved
+ *    versions is what the tick is for - a marked folder's history is the only account of what it held - and the two
+ *    `Properties` entries carry no grey-out either (your answer (a) of 2026-10-30: every dark entry here guards a WRITE).
+ *  - the two `Restore` entries are the mirror (29e A): dark over a live selection, which is honest, because what each
+ *    of them answers today for a live selection is NOTHING - `src/features/trash/useTrashPanel.ts`'s
+ *    two guards already refuse it. An entry that looks live and does nothing is what this ask removes.
+ *  - the entries stay in the list, named, with icon and tooltip (`MenuList.vue` renders them through Quasar's own `q-item`
+ * disable), which is 29c A. Three of them have a SECOND opener no menu can grey out - `Alt+D` on `handleDeleteNote`,
+ * `Alt+R` and `F2` on `handleRenameNote` (`src/features/navigation/useShortcuts.ts`) - and those two handlers refuse on
+ * the same account, which is 29b A. `Save` needed nothing: `handleSaveNote` already refuses a marked note (ask 6, the
+ * read-only switch in `src/features/editor/noteReadOnly.ts`). `Move` and the two node entries have no other opener -
+ * measured, `handleMoveNote` / `handleRenameNode` / `handleDeleteNode` are menu-thunk-only - so the dark entry IS the
+ * whole refusal THIS file writes for them and no second guard was written. Since 2026-10-31 the note move is refused
+ * below this file too: `NoteService.moveNote` answers 409 for a marked note or a marked destination. The `Node` group's
+ * `Move` entry (item 26, 2026-10-30) joins that family: measured, `handleMoveFolder` is reached from its menu thunk only.
+ */
+export function menuGroups(
+  handlers: MenuHandlers,
+  sessionLogout: () => void,
+  availability: MenuAvailability,
+): MenuGroup[] {
+  return [
+    {
+      label: 'Node',
+      icon: 'folder',
+      items: [
+        {
+          label: 'New',
+          icon: 'add',
+          command: () => handlers.newNode(),
+          tooltip: 'Create a new node',
+        },
+        {
+          label: 'Rename',
+          icon: 'edit',
+          command: () => handlers.renameNode(),
+          // No shortcut on purpose: Alt+R belongs to notes (see handleKeyDown, which wires
+          // only note actions). Same style as "Create a new node" / "Refresh the Tree Node".
+          tooltip: 'Rename a node',
+          // ASK 29 (29d B): dark over a folder the delete marked.
+          disable: availability.folderActionBlocked,
+        },
+        {
+          label: 'Delete',
+          icon: 'delete',
+          command: () => handlers.deleteNode(),
+          // Alt+D belongs to notes as well - deleting a node has no hotkey.
+          tooltip: 'Delete a node',
+          // ASK 29 (your sentence's second half, 29c A): a marked folder is not marked again. No hotkey reaches this
+          // handler and no panel button calls it, so the dark entry is the whole refusal for this entry.
+          disable: availability.folderActionBlocked,
+        },
+        {
+          label: 'Refresh',
+          icon: 'refresh',
+          command: () => handlers.refreshTree(),
+          tooltip: 'Refresh the Tree Node',
+        },
+        {
+          // NEW 2026-10-25 (Piece B, the folder-history read side): the folder half of the saved-versions dialog, and
+          // the same dialog the note route opens. Its guard lives with the owner of that dialog, not in this array:
+          // `useHistory.ts`'s `showFolderHistory` opens nothing when the tree has no selection, so clicking this entry
+          // with nothing picked does nothing at all - no dialog, no request, no error dialog, the same three nothing
+          // the note route has always answered for the same case.
+          // No shortcut on purpose, the same reason `Rename` and `Delete` have none: the global key handler owns the
+          // Alt+... combinations, and asking for a folder's history from a keystroke is not something to add unasked.
+          label: 'History',
+          icon: 'history',
+          command: () => handlers.nodeHistory(),
+          tooltip: 'Read the saved versions of a folder',
+        },
+        {
+          // CHANGED 2026-10-26 (docs/P5-PLAN.md item 22, your word "I want to add a checkbox for both the node panel and
+          // the note panel to show deleted item, and you can click on it and restore (also in the menu)"): this entry was
+          // `Trash` and opened a dialog for folders. It is `Restore` now and it acts on the picked folder, like every
+          // other entry of this group. Position is unchanged - last in the group - and so is the rule that the guard is
+          // NOT here: `src/features/trash/useTrashPanel.ts`'s `handleNodeRestore` answers nothing when the tree has
+          // nothing picked or the picked folder is not deleted, which is what the tick makes possible (a marked folder is
+          // in the tree only while the tick is on). The icon is `restore` - measured against
+          // `@quasar/extras/exports/material-icons/icons.json` (`matRestore`), which is the glyph list the
+          // `material-icons.css` ligature font is built from - so it is a name this application can actually draw, and
+          // it says the opposite of the `Delete` entry above in one word: `Delete` marks the folder you picked,
+          // `Restore` brings back the folder you picked while the tick shows it as deleted.
+          // No shortcut, for the standing reason: the global key handler owns the Alt+... combinations.
+          label: 'Restore',
+          icon: 'restore',
+          command: () => handlers.nodeRestore(),
+          tooltip: 'Bring back the folder you deleted',
+          // ASK 29 (29e A): the mirror. Dark over a live folder, which says out loud what `handleNodeRestore` already
+          // answers for one - nothing.
+          disable: availability.folderRestoreBlocked,
+        },
+        {
+          // NEW 2026-10-30, item 28 (your word "1 both"): the who-and-when of the picked folder, last in the group like
+          // every new entry before it. Its guard is the store its thunk writes (`src/stores/propertiesStore.ts` writes
+          // nothing for a row with no identifier) and its account is `src/components/PropertiesDialog.vue`'s, not this
+          // array's. No shortcut, the standing reason; no grey-out, your answer (a) above; `info` is `matInfo` in
+          // `@quasar/extras/exports/material-icons/icons.json`, the glyph list this ligature font is built from.
+          label: 'Properties',
+          icon: 'info',
+          command: () => handlers.nodeProperties(),
+          tooltip: 'Read who last wrote a folder and when',
+        },
+        {
+          // NEW 2026-10-30, docs/P5-PLAN.md section 2 item 26 (opened on your word "Start the folder move"; your answer 1
+          // spells the address and your answer 4 puts the browser half in `src/features/move/`): the folder twin of the
+          // `Note` group's `Move` entry below it, last in this group like every new entry before it. Its icon is the same
+          // glyph the note entry draws (`move`, `matMove` in `@quasar/extras/exports/material-icons/icons.json`, the list
+          // this ligature font is built from). No shortcut, the standing reason - the global key handler owns the Alt+...
+          // combinations, and the note `Move` entry has none either. Its opener is new and lives in a new file:
+          // `src/features/move/useMoveFolderDialog.ts`'s `handleMoveFolder`, which opens nothing when the tree has nothing
+          // picked, the same nothing `useHistory.ts`'s `showFolderHistory` answers for the same tree. What this array does
+          // NOT carry is the loop rule and the two marked-folder refusals: your ruling 3 puts the loop guard in one native
+          // database statement behind that service, and your word of 2026-10-27 on the marked folders of
+          // `MoveNoteDialog.vue` still rules here - the guard belongs to the owner of the rule, and a guard written twice
+          // can disagree with itself.
+          label: 'Move',
+          icon: 'move',
+          command: () => handlers.moveFolder(),
+          tooltip: 'Move a folder into another folder',
+          // Your answer 6 of item 26: a folder the delete marked may not MOVE. Your answer 5 (it may not RECEIVE a move)
+          // is not a grey-out at all - it is a 409 the backend answers and this entry cannot see. Same thunk the `Rename`
+          // and `Delete` entries above read, because a move is a write on this row exactly as they are.
+          disable: availability.folderActionBlocked,
+        },
+      ],
+    },
+    {
+      label: 'Note',
+      icon: 'description',
+      items: [
+        {
+          label: 'New',
+          icon: 'add',
+          command: () => handlers.newNote(),
+          tooltip: 'Create a new note (Alt+N/Cmd+N)',
+        },
+        {
+          label: 'Rename',
+          icon: 'edit',
+          command: () => handlers.renameNote(),
+          tooltip: 'Rename a note (Alt+R/Cmd+R, F2)',
+          // ASK 29 (29a C + 29d B): dark over a deleted note, and `handleRenameNote` refuses too, because this entry's
+          // own tooltip advertises the two keys a grey-out cannot grey out.
+          disable: availability.noteActionBlocked,
+        },
+        {
+          label: 'Move',
+          icon: 'move',
+          command: () => handlers.moveNote(),
+          tooltip: 'Move a note',
+          // ASK 29 (29d B): a deleted note does not move. The menu is this handler's only opener, measured.
+          disable: availability.noteActionBlocked,
+        },
+        {
+          label: 'Save',
+          icon: 'save',
+          command: () => handlers.saveNote(),
+          tooltip: 'Save a note (Alt+W/Cmd+W)',
+          // ASK 29 (29d B): dark over a deleted note. Nothing was added behind it - a marked note's editor is already
+          // read-only and `handleSaveNote` already refuses (ask 6, `src/features/editor/noteReadOnly.ts`), so this
+          // entry is the only half of that rule a user could not see.
+          disable: availability.noteActionBlocked,
+        },
+        {
+          label: 'Delete',
+          icon: 'delete',
+          command: () => handlers.deleteNote(),
+          tooltip: 'Delete a note (Alt+D/Cmd+D)',
+          // ASK 29 (29a C + 29b A + 29c A): your sentence's first half. Dark here, and refused in `handleDeleteNote`
+          // for the same reason `Rename` is: `Alt+D` / `Cmd+D` reach that handler straight from
+          // `src/features/navigation/useShortcuts.ts`, past any menu.
+          disable: availability.noteActionBlocked,
+        },
+        {
+          // NEW 2026-10-26: the `Note` group's twin of the `Node` group's `History` entry, added on your word so the
+          // two panels line up. Same position (last in its group), same icon, no shortcut for the same reason the
+          // `Rename` / `Delete` entries have none. The opener is not new and nothing here guards it: the handler is
+          // `src/features/history/useHistory.ts`'s own `handleHistory` - the button under the notes table's handler -
+          // handed through the composition as `noteHistory`, and it keeps that owner's "no note picked, nothing opens".
+          label: 'History',
+          icon: 'history',
+          command: () => handlers.noteHistory(),
+          tooltip: 'Read the saved versions of a note',
+        },
+        {
+          // CHANGED 2026-10-26 by the same word: the `Note` group's twin, `Trash` -> `Restore`, same position, same
+          // handler-owner rule (`useTrashPanel.ts`'s `handleNoteRestore`, which answers nothing when the notes table has
+          // no picked row or the picked row is not a row the delete marked - a whole note that only the folder above it
+          // hides is NOT restored by this entry, for the measured reason item 21's live proof gives: restoring an already
+          // active note answers 200 with the row and nothing written).
+          label: 'Restore',
+          icon: 'restore',
+          command: () => handlers.noteRestore(),
+          tooltip: 'Bring back the note you deleted',
+          // ASK 29 (29e A): its twin's mirror, on the one handle it acts on - the picked row.
+          disable: availability.noteRestoreBlocked,
+        },
+        {
+          // 2026-10-30, item 28 (your word "1 both"): the twin above, same position, same dialog, same store as guard,
+          // no grey-out - except that its subject is the picked note row, or the note on screen when the table has none.
+          label: 'Properties',
+          icon: 'info',
+          command: () => handlers.noteProperties(),
+          tooltip: 'Read who last wrote a note and when',
+        },
+      ],
+    },
+    // The four groups that no new entry touches, moved whole to `./menuGroupsScreenAndSession.ts` on 2026-10-26 so the
+    // two groups above had room for the entries ruling (f) named. The spread is the move: the order is the order the
+    // single array had, `MenuList` still renders it as six groups, and nothing in these four groups is a copy of a
+    // name another owner already owns (D26 rule 2 - the entries are data, and the handlers they call stay in
+    // `useMenu.ts`'s `MenuHandlers` contract).
+    ...menuGroupsScreenAndSession(handlers, sessionLogout),
+  ];
+}

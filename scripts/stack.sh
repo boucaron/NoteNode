@@ -88,7 +88,11 @@ start_backend() {
     say "backend" "already up on $BACKEND_PORT (pid $(port_pid "$BACKEND_PORT"))"; return 0
   fi
   require_java_home || return 1
-  ( cd "$REPO_ROOT/backend" && nohup ./mvnw spring-boot:run > "$LOG_DIR/backend.log" 2>&1 & )
+  # Maven is always run OFFLINE here (-o). Measured on 2026-10-25: without -o this start hung for more than
+  # four minutes and the backend never answered on 8085, while the same start with -o compiled and answered in
+  # seconds. Offline also means nothing is fetched from the network while a live process is serving classes out
+  # of backend/target.
+  ( cd "$REPO_ROOT/backend" && nohup ./mvnw -o spring-boot:run > "$LOG_DIR/backend.log" 2>&1 & )
   for _ in $(seq 1 40); do
     sleep 3
     [ -n "$(port_pid "$BACKEND_PORT")" ] && { say "backend" "up on $BACKEND_PORT (pid $(port_pid "$BACKEND_PORT"))"; return 0; }
