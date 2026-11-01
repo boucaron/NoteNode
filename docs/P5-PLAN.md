@@ -5668,6 +5668,30 @@ proved on the real running stack.
   re-pointed. **STILL OWED, and it is the wire again:** pid 16968 carries the 14:01 build, which knows only the 23502 half, so
   live right now a foreign-key refusal still answers the 500 measured at 14:46 and the new 400 / 409 exist only in the harness
   until the next restart - which is your word, and costs you a login.
+  **AND THE SIBLING HOLE IS CLOSED TOO (your word `c2`, 2026-11-01 ~14:4x-14:5x).** Why a SECOND handler was needed at all is a
+  measurement, not a tidy-up: `DataIntegrityViolationException` and `ConcurrencyFailureException` are SIBLINGS - javap over
+  spring-tx 7.0.9 answers `ConcurrencyFailureException extends TransientDataAccessException` against
+  `DataIntegrityViolationException extends NonTransientDataAccessException` - so the mapping above never reached a lock or
+  serialisation failure, and such a throw was mapped by NOTHING, which is not a 500 but the crash C2 and C4 measured for
+  their unmapped exceptions. **WATCHED RED:** `C:/msys64/tmp/p5_r323_backend_suite_red_c2.txt` - **406 / 0 / 2, exit 1**, both
+  rows answering `Servlet Request processing failed: org.springframework.dao.ConcurrencyFailureException` and
+  `…OptimisticLockingFailureException`, no body. **WHAT SHIPPED:** a handler for `ConcurrencyFailureException` at **409** with
+  `"This row changed under this write: the write was refused."` - 409 because the DATA moved under the write, which is the
+  judgement `StaleRevisionException` already makes at 409 at these same addresses when this application notices the race
+  itself through a guarded `WHERE … AND revision = :expected` that answered zero rows; a race this application notices and a
+  race the framework notices now wear one shape. **THE WHOLE BRANCH, measured:** the same javap answers
+  `OptimisticLockingFailureException extends ConcurrencyFailureException` and `PessimisticLockingFailureException extends
+  ConcurrencyFailureException` - both DIRECT children - which is not what this writing expected: the draft reached for an
+  `OptimisticLockException` in the middle and `javap` answers `Error: class not found:
+  org.springframework.dao.OptimisticLockException` on its own exit 1 in 7.0.9, kept as the reading it is. **THE HALF THAT IS
+  NOT CLAIMED, said where a commit message could otherwise borrow it: nothing in this application throws one today** -
+  `model/Note` and `model/NoteNode` carry no `@Version` by their own written decision and the second writer is this app's own
+  `StaleRevisionException` - so this is a hole closed on your ruling and proved in the harness, **not a measured refusal**, and
+  no probe was attempted for it. The pin that used to pin the hole (`aConcurrencyFailureIsNotReachedByTheDataIntegrityMappingAnd
+  StaysUnmappedToday`, asserting the `ServletException`) is **RE-POINTED** by name into the refusal (`aConcurrencyFailureIsRefused
+  FortyNineWithThisApplicationsOwnSentenceRatherThanEscapingUnmapped`), with one more row pinning the direct child at the create
+  address. **GREEN:** `C:/msys64/tmp/p5_r324_backend_suite_green_c2.txt` answers **406 / 0 / 0 / 0 skipped / BUILD SUCCESS /
+  exit 0** - 405 → **406**, one new row, one re-pointed, nothing else moved.
 
 * **The attachment list is asked several times for one action. CLOSED 2026-10-31 at the ~19:47 close, on your words `a`
   and `ok fix that`; the entry stays because it records a cost this plan named on a suspicion and cured on a

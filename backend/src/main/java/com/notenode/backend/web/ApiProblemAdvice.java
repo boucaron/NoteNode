@@ -21,6 +21,7 @@ import com.notenode.backend.exception.StorageFailureException;
 import com.notenode.backend.exception.UnknownIdentifierException;
 import com.notenode.backend.exception.UnauthorizedException;
 
+import org.springframework.dao.ConcurrencyFailureException;
 import org.springframework.dao.DataIntegrityViolationException;
 
 import java.util.ArrayList;
@@ -491,5 +492,58 @@ public class ApiProblemAdvice extends ResponseEntityExceptionHandler {
             cursor = cursor.getCause();
         }
         return null;
+    }
+
+    /**
+     * THE CONCURRENCY SENTENCE, ruled by your word `c2` of 2026-11-01. Short, because what it has to say is short: the row
+     * this write was about moved under it, and the write did not go through - the same two facts {@code RevisionGuard}
+     * writes for the race this application detects itself ("This note has been changed by someone else since it was last
+     * seen: the save was refused."), told from the side of a framework that noticed the race instead of this application.
+     */
+    private static final String ROW_CHANGED_SENTENCE = "This row changed under this write: the write was refused.";
+
+    /**
+     * NEW 2026-11-01, your word `c2` - the hole closed before anything ever fell into it.
+     *
+     * WHY THIS CLASS NEEDED A SECOND HANDLER AT ALL, and it is a measurement and not a tidy-up: {@link
+     * DataIntegrityViolationException} and {@link ConcurrencyFailureException} are SIBLINGS, not parent and child - javap
+     * over the spring-tx 7.0.9 jar already in the local repo ({@code
+     * /c/Users/admin/.m2/repository/org/springframework/spring-tx/7.0.9/spring-tx-7.0.9.jar}) answers {@code public class
+     * org.springframework.dao.ConcurrencyFailureException extends org.springframework.dao.TransientDataAccessException}
+     * against {@code public class org.springframework.dao.DataIntegrityViolationException extends
+     * org.springframework.dao.NonTransientDataAccessException}. So the mapping above does NOT reach a lock or serialisation
+     * failure, and before this commit such a throw was mapped by NOTHING, which is not a 500 but the crash C2 and C4
+     * measured for their unmapped exceptions - in this harness {@code jakarta.servlet.ServletException: Request processing
+     * failed: ...ConcurrencyFailureException} with NO body, measured again in the red run of this piece
+     * (C:/msys64/tmp/p5_r323_backend_suite_red_c2.txt: two rows, both answering {@code Servlet Request processing failed:
+     * org.springframework.dao.ConcurrencyFailureException / ...OptimisticLockingFailureException}).
+     *
+     * THE WHOLE BRANCH IS COVERED, measured rather than assumed: the same javap answers {@code OptimisticLockingFailureException
+     * extends org.springframework.dao.ConcurrencyFailureException} and {@code PessimisticLockingFailureException extends
+     * org.springframework.dao.ConcurrencyFailureException} - both DIRECT children. This writing's draft expected an
+     * {@code OptimisticLockException} between them and javap answers {@code Error: class not found:
+     * org.springframework.dao.OptimisticLockException} on its own exit 1 in 7.0.9, which is written here as the reading it
+     * is rather than edited out.
+     *
+     * WHY 409: nothing about the request's shape is wrong and nothing about the server failed - the DATA moved under the
+     * write. That is the judgement this class already makes at 409 for {@link StaleRevisionException}, at the same addresses,
+     * whenever this application notices the race itself through a guarded {@code WHERE ... AND revision = :expected} that
+     * answered zero rows. A refusal this application notices and a refusal the framework notices are the same fact about the
+     * same row, and they now wear the same shape.
+     *
+     * WHAT THIS HANDLER IS NOT, said where a commit message could otherwise borrow it: **nothing in this application throws
+     * one today.** {@code model/Note} carries no {@code @Version} by its own written decision (its header: "WHY THERE IS NO
+     * @Version ON IT ... Same protection, one voice"), {@code model/NoteNode} the same, and the second writer is this app's
+     * own {@link StaleRevisionException}. No live probe produced a concurrency failure at any stop, and none was attempted -
+     * this is a hole closed on your ruling, proved in the harness, and NOT a measured refusal.
+     *
+     * THE SIGNATURE is the one C2 measured, unchanged: the exception and {@code WebRequest} as arguments, the headers and the
+     * status supplied by hand.
+     */
+    @ExceptionHandler(ConcurrencyFailureException.class)
+    protected ResponseEntity<Object> handleConcurrencyFailure(ConcurrencyFailureException ex, WebRequest request) {
+        return handleErrorResponseException(
+                new ResponseStatusException(HttpStatus.CONFLICT, ROW_CHANGED_SENTENCE, ex), new HttpHeaders(),
+                HttpStatus.CONFLICT, request);
     }
 }

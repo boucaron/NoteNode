@@ -1558,32 +1558,73 @@ class NoteControllerTest {
     }
 
     /**
-     * THE BOUNDARY OF THIS MAPPING, pinned rather than assumed. `ConcurrencyFailureException` - what Spring throws for an
-     * optimistic-lock or serialization failure - is NOT covered by a handler for {@link DataIntegrityViolationException}:
-     * measured with javap over the spring-tx 7.0.9 jar already in the local repo (`ConcurrencyFailureException extends
-     * org.springframework.dao.TransientDataAccessException`, `DataIntegrityViolationException extends
-     * org.springframework.dao.NonTransientDataAccessException`, both extending `DataAccessException`) - the two are
-     * SIBLINGS under `DataAccessException`, not parent and child. An earlier draft of this pin claimed the opposite on
-     * taste and the measurement is what killed it. So a concurrency failure stays UNMAPPED, and this pin is the reading
-     * that says so instead of a claim: an unmapped throw of it leaves the harness exactly as C2 and C4 measured an
-     * unmapped throw leaves it - `jakarta.servlet.ServletException: Request processing failed: ...` and NO body. Nothing
-     * in this application throws one today - `model/Note` carries NO `@Version` by decision (its own header: "WHY THERE IS
-     * NO @Version ON IT") and the second writer is this app's own `StaleRevisionException` at 409 - so the half about the
-     * shipped process is NOT claimed here, only the half the harness can see: this new handler does not reach it.
+     * THE BOUNDARY OF THIS MAPPING, pinned rather than assumed - and RE-POINTED 2026-11-01 on your word `c2`, which is why
+     * this row moved instead of a new one quietly appearing beside it. What the measurement said BEFORE the re-point:
+     * `ConcurrencyFailureException` is NOT covered by a handler for {@link DataIntegrityViolationException} - javap over the
+     * spring-tx 7.0.9 jar already in the local repo answers `ConcurrencyFailureException extends
+     * org.springframework.dao.TransientDataAccessException` while `DataIntegrityViolationException extends
+     * org.springframework.dao.NonTransientDataAccessException`, SIBLINGS under `DataAccessException` - and an earlier draft
+     * of THIS pin claimed the opposite on taste and that measurement killed it, the killing staying in this file.
+     * `c2` rules the hole closed before anything ever falls into it, so the row now pins the refusal this application writes
+     * instead of the crash the framework left behind (`jakarta.servlet.ServletException: Request processing failed: ...` and
+     * NO body at all, the shape C2 measured for an unmapped `UnauthorizedException` and C4 for an unmapped
+     * `StorageFailureException`).
+     *
+     * WHY 409 AND NOT 500: nothing about the request's shape is wrong, nothing about the server failed, and what happened is
+     * that the DATA moved under the write - the judgement {@link StaleRevisionException} already makes at 409 at this same
+     * address whenever this application detects the race itself (`NoteRepository`'s guarded
+     * `WHERE ... AND revision = :expected`, answered by `RevisionGuard.wroteNothing`). A lock failure Spring detected instead
+     * of this application is the same fact about the same row and it now wears the same shape. WHAT IS NOT CLAIMED: nothing
+     * in this application throws one today - `model/Note` carries NO `@Version` by decision (its own header: "WHY THERE IS NO
+     * @Version ON IT") - so this half is a closed hole and a harness reading, NOT a measured refusal. No probe produced it
+     * live and none was attempted.
      */
     @Test
-    void aConcurrencyFailureIsNotReachedByTheDataIntegrityMappingAndStaysUnmappedToday() throws Exception {
+    void aConcurrencyFailureIsRefusedFortyNineWithThisApplicationsOwnSentenceRatherThanEscapingUnmapped() throws Exception {
         UUID noteId = UUID.fromString("f0000044-0000-0000-0000-000000000044");
+        String sentence = "This row changed under this write: the write was refused.";
         NoteService service = mock(NoteService.class);
         when(service.updateNote(any(UUID.class), any(Note.class), any())).thenThrow(
                 new org.springframework.dao.ConcurrencyFailureException("optimistic lock failure - not thrown by this app"));
 
-        org.junit.jupiter.api.Assertions.assertThrows(jakarta.servlet.ServletException.class,
-                () -> mvcWith(service).perform(patch("/notes/" + noteId).principal(caller(CALLER))
-                        .contentType("application/json")
-                        .content("{\"id\":\"" + noteId + "\",\"title\":\"p5r298 pin 20261101\",\"content\":\"body\","
-                                + "\"revision\":0}")),
-                "a handler for DataIntegrityViolationException must NOT answer a sibling class it does not stand under");
+        mvcWith(service).perform(patch("/notes/" + noteId).principal(caller(CALLER)).contentType("application/json")
+                        .content("{\"id\":\"" + noteId + "\",\"title\":\"p5r322 pin 20261101\",\"content\":\"body\","
+                                + "\"revision\":0}"))
+                .andExpect(status().isConflict())
+                .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
+                .andExpect(jsonPath("$.status").value(409))
+                .andExpect(jsonPath("$.title").value("Conflict"))
+                .andExpect(jsonPath("$.instance").value("/notes/" + noteId))
+                .andExpect(jsonPath("$.detail").value(sentence));
+    }
+
+    /**
+     * THE WHOLE BRANCH, not only the class a handler names. javap over the same spring-tx 7.0.9 jar answers
+     * `OptimisticLockingFailureException extends org.springframework.dao.ConcurrencyFailureException` and
+     * `PessimisticLockingFailureException extends org.springframework.dao.ConcurrencyFailureException` - BOTH direct
+     * children, which is NOT what this writing assumed: the draft reached for an `OptimisticLockException` sitting in the
+     * middle and `javap` answers `Error: class not found: org.springframework.dao.OptimisticLockException` on its own exit 1
+     * for 7.0.9. A resolver reaching for a child takes the handler declared for the parent, and this row pins that the child
+     * is refused in the same shape at the CREATE address as well as the save one.
+     */
+    @Test
+    void anOptimisticLockFailureUnderThatSameBranchIsRefusedFortyNineWithTheSameSentence() throws Exception {
+        UUID folderId = UUID.fromString("f0000048-0000-0000-0000-000000000048");
+        String sentence = "This row changed under this write: the write was refused.";
+        NoteService service = mock(NoteService.class);
+        when(service.createNote(any(Note.class), eq(CALLER))).thenThrow(
+                new org.springframework.dao.OptimisticLockingFailureException(
+                        "the row this create wrote moved under it - not thrown by this app"));
+
+        mvcWith(service).perform(post(CREATE_URI).principal(caller(CALLER)).contentType("application/json")
+                        .content("{\"title\":\"p5r322 pin 20261101\",\"content\":\"body\",\"parentNotenodeId\":\""
+                                + folderId + "\",\"revision\":0}"))
+                .andExpect(status().isConflict())
+                .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
+                .andExpect(jsonPath("$.status").value(409))
+                .andExpect(jsonPath("$.title").value("Conflict"))
+                .andExpect(jsonPath("$.instance").value(CREATE_URI))
+                .andExpect(jsonPath("$.detail").value(sentence));
     }
 
     /**
