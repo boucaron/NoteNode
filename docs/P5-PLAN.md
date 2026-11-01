@@ -85,6 +85,45 @@ heading said it would be written and re-pointed here by the commit that writes i
 0e85aec` answers 94 additions / 22 deletions for this path and 228 / 0 for the new note; that commit answers 2 files,
 +322 / −22). The line that took that measurement is added AFTER it and belongs to the SIXTH
 commit, whose own diff is named in its own message and not here: a file cannot report a diff that contains the report.)
+**THE THIRTY-FOURTH RE-TYPING — 2026-11-01 ~17:0x — P5 IS SIGNED OFF, AND THIS BLOCK IS THE RESUME POINT NOW.** The
+THIRTY-THIRD block and everything below it are kept exactly as they wrote themselves.
+
+* **THE SIGN-OFF, on your word `sign it`.** Rows 1-9 of section 6 CLOSED on your own words; item 26 CLOSED
+  (`Close item 26`, 2026-10-31 17:46) and TAGGED `v0.3.3-item26-renameclearing`; the identity piece CLOSED on your word
+  `close it`; row 10 `P5.1` handed to the next phase with its acceptance test and its measurements; **every closing word
+  this phase owed has been given, and nothing in P5 is owed a build, a test run, a restart or a ruling.**
+* **THE TAG, made at the signature because that is when the rule allows it**: `v0.3.5-p5-signoff`, annotated, on the commit
+  carrying this block - **15 tags before it, 16 after, `v0.3.2-item26-move`, `v0.3.3-item26-renameclearing` and
+  `v0.3.4-item26-createdate-equals` all unmoved, 0 remotes, nothing pushed.**
+* **THE NINE ASKS OF `docs/P5-ITEM26-STOP-20261101-1550.md`'s "WHAT REMAINS", and the answer you gave to each**: 1 the
+  phase gate `(a)` - row 10 leaves P5 · 2 the identity closing word `close it` · 3 section 5 `go`, with its half-ask
+  answered `(a)` (the two formatters ruled and left, section 3's rule untouched) · 4 the realm export `(a)` - kept skipped,
+  handed to `P6.3` · 5 the commit shape `(a)` - one commit, the plan re-typed inside it · 6 the tag question `(a)` - nothing
+  until the sign-off · 7 the scratch rows `(a)` - all four kept, the sorting cost accepted, the rows handed to the
+  ownership work · 8 `p5_21`'s 13:05 stamp `(a)` - kept, the undo measured and not taken · 9 `pi_count.py` `(a)` - left
+  exactly as it is.
+* **WHAT P5 LEAVES OPEN, named so it is not rediscovered**: `P5.1` ownership and the login/account work it waits on;
+  **fifteen** browser-behaviour rulings about what the tree and the trash show for a marked row (listed in section 5's new
+  block); the Keycloak realm export as `MASTER_PLAN` **P6.3**'s file, with users excluded and the client secret replaced or
+  rotated BEFORE anyone runs an export; `MinioService.fileExists` uncalled; `useMarkdownEditor.ts` at 314 lines inside the
+  allowance; the dateless scratch row leading the root's note list; the download that loses a non-ASCII name; the folder a
+  history row will not let go of; `MinioService` and the two measured wire costs already ruled left.
+* **THE TREE AND THE MACHINE AT THE SIGNATURE, every one re-read not inherited.** Before this commit HEAD is `da2eb56` and
+  the branch is 206 ahead of `master`, 0 behind; **after it, 207 ahead, 0 behind, 16 tags**, 0 remotes, nothing pushed.
+  `git status --porcelain` on the signed tree answers **ONE path**, the foreign `frontend/notenode-app/pi_count.py`.
+  Backend `./mvnw -o test` **409 / 0 failures / 0 errors / 0 skipped / exit 0 / BUILD SUCCESS**; frontend **48 files /
+  908 tests / 0 failed** with typecheck 0, lint 0, build 0, format:check 0, test 0; build hash
+  **`e27e9831d28d680b0c39b522b80ed8ff72832db4792411af0a5cdf07df10a01d`**, 7 assets `sha256sum -c` **7 of 7 OK**. Stack:
+  postgres 7480 · minio 6648 · keycloak 22696 · **backend 27336** (created 16:17:17, `Started CoreApplication in 3.273
+  seconds`) · vite 29832 · geckodriver 7908 · 8080 (pid 31012) untouched. Database: 18 notes, 7 folders, 119
+  `note_history`, 33 `notenode_history`, 1 NULL `create_date`, 0 NULL `active`, 7 attachment links, 2 restore rows, 0 NULL
+  dates in either history table. `setup/sql` untouched at this stop, no `clean`, no install, nothing pushed, no tag moved.
+* **WHAT THE NEXT SESSION DOES FIRST**: it opens the next phase with the ownership row and the login/account work that row
+  waits on - `docs/MASTER_PLAN.md` §9's `P5.1` acceptance line ("user A cannot read/update/delete user B's notes") and the
+  migration name `V2__ownership.sql` under **P6.1** are where the work is written - and it takes the fifteen marked-row
+  rulings as one design decision rather than fifteen patches. `docs/P5-ITEM26-STOP-20261101-1550.md` is the last stop note
+  this phase wrote, and this file's section 5 block carries this session's readings.
+
 **THE THIRTY-THIRD RE-TYPING — 2026-11-01 ~16:2x — THIS BLOCK IS THE RESUME POINT NOW**, and every number in it was read
 at this stop or re-read at this stop; none is inherited. **THE HEADING AND THE BLOCKS ABOVE IT ARE KEPT EXACTLY AS THEY
 WROTE THEMSELVES** — their `2f614dc`, their seven commits, their 196 ahead, their "three commits have travelled" clause.
@@ -123,6 +162,12 @@ supersedes.
 * **THE DATABASE AT THIS STOP, read-only, nothing written by this stop**: 18 notes · 7 folders · 119 `note_history` ·
   33 `notenode_history` · 1 `create_date` NULL (`p5row8scratch`, `b84e27e5-…`, live at revision 8) · 0 `active` NULL ·
   7 attachment links · 2 restore rows · 0 NULL dates in either history table.
+* **ONE NUMBER IN THIS COMMIT'S OWN MESSAGE IS WRONG, and the correction travels forward rather than into the message.**
+  The message's "STAGED SET" line reads **"9 files, +436 / -25"**; `git show --numstat da2eb56` answers 10 + 23 + 145 + 11 +
+  178 + 45 + 15 + 7 + 12 = **+446 / -25**, and `git show --shortstat da2eb56` agrees - **"9 files changed, 446 insertions(+),
+  25 deletions(-)"**. 436 is this writing's mis-addition of a correct per-file list, not a difference between two git
+  readings; every per-file number in that message is right, and the sum is not. Committed text is never rewritten, so the
+  error stays in the message and this line is where the reading is corrected.
 * **NO NEW STOP NOTE WAS WRITTEN AT THIS STOP**, and that is said rather than left to be noticed: your ask 5 approved a
   writing list of eight items and a new note was not one of them, so this block and section 5's new block carry the
   readings, and the earlier stop notes stay as they were committed.
@@ -5566,6 +5611,40 @@ tree.**
   a well-formed identifier, so **the saved pair does not probe a malformed identifier at all and this fold cannot appear
   in it.** Whether the two malformed-identifier probes should join that saved list is an open ask for you, not a finding
   this stop was allowed to make.
+* **THE SCRATCH INVENTORY, RULED KEPT EXACTLY AS IT STANDS — 2026-11-01, ask 7 of this thread, your word `(a)`, with the
+cost measured instead of predicted.** Four rows: `p5row8scratch` / `b84e27e5-5270-4020-ac8a-4c7673d631c9` (**live**,
+revision 8, `create_date` NULL, 9 history rows, ruled KEPT on 2026-10-30 "keep it as it stands. Close it", and still the
+only row that proves a version restore answers something rather than nothing), `p5r310 live 20261101` /
+`55f4cdef-…` (marked, rev 2, dated 2026-11-01 14:36:09, 3 history rows), `p5r289 active true 20261101` / `fbed9d6a-…`
+(marked, rev 2, dated 2026-11-01 13:48:56, 3), `to be delete` / `aaa7d0bf-…` (marked, rev 0, dated 2026-10-26 22:38:58,
+3). **No attachment link names any of the four** (measured: 0). Nothing is removed: the purge path is closed on your word,
+and the database would refuse the removal anyway.
+* **THE ORDERING EFFECT OF THE ONE DATELESS ROW, MEASURED AND ACCEPTED (C:/msys64/tmp/p5_r361_out.txt).** Three reads of
+this application order by `create_date DESC` — the notes of a folder (`NoteRepository#findAllByParentNoteNodeId`), the
+trash list (`#findTrashNotes`) and the folder tree (`NoteNodeRepository#findAllActiveNodesSortedByCreateDate`) — and
+PostgreSQL puts a NULL **first** in a `DESC` list. So today, in the root folder's list: `p5row8scratch` **(no date) sits
+1st** where it would sit 4th if the NULL sorted last; `rootNote` 2nd → 1st; `Quick Tutorial` 3rd → 2nd; `RootNote` 4th →
+3rd. The trash list is unaffected (all three marked rows carry dates), and **0 of 7 folder rows is dateless**, so the whole
+measured effect is: one undated row leads the list the browser opens first and every dated row shifts down one place.
+Nothing is hidden and nothing is lost (page size 50, four rows). Ruled a cost, not a defect. **What the ownership row
+inherits from it:** `NULLS LAST` on those three reads is a one-line change each, and it belongs with the work that has to
+decide who these rows belong to — **all 18 notes and 7 folders in this database belong to nobody today, and these four
+are the ones a person made on purpose as scratch.**
+* **`p5_21`'s 13:05 STAMP, RULED KEPT — 2026-11-01, ask 8, your word `(a)`, with the undo arithmetic measured and NOT
+taken.** 9 notes + 5 folders = **14 rows** stamped with `notenodedemo` / 13:05, and the chain wrote **14 history rows**
+(9 + 5, all `operation = UPDATE`). Today **18 of 18 notes and 7 of 7 folders carry a who-and-when**, so no row answers
+"nobody, never"; 104 of the 119 note-history rows predate 13:05. `version_id` points FORWARD, and all 14 stamp rows are
+heads with **9 note-history rows and 5 folder-history rows pointing into them** — which is why an undo is bounded and
+known (delete 14, re-point 14 predecessors, NULL the who-and-when on 14) rather than open-ended, and why it was not done:
+the stamp says what it is in `p5_21`'s own header ("the application's own login stamped this row on 2026-11-01"), the
+history rows are literally true statements about statements that ran, and removing records because they are awkward is the
+move this phase refused every time it was offered.
+* **`frontend/notenode-app/pi_count.py`, RULED LEFT EXACTLY AS IT IS — 2026-11-01, ask 9, your word `(a)`.** 54 lines,
+1,552 bytes, created 2026-10-30 23:39:38 by something else; it walks `C:\Users\admin\.pi\agent\sessions` for `*.jsonl`
+and totals assistant-message token usage, reads nothing in this repository, and nothing in this repository reads it.
+Untracked, foreign, named, left out of every commit including `da2eb56`; **not ignored and not tracked and not deleted** —
+this work does not delete what it did not create. The honest cost is accepted: `git status --porcelain` carries one line
+of foreign noise for as long as it exists, and every commit has to be staged by path rather than by `-A`.
 
 * **A row this application creates has no creation date. CLOSED 2026-11-01 on your word `(b)`; the entry stays because
   it records what the measurement found and what the fix did NOT buy back.** Measured 2026-10-30 at the row 8 close. **The
@@ -6434,6 +6513,12 @@ could only be read out of the database. CLOSED on your word of 2026-10-25 - the 
   and `docs/MASTER_PLAN.md` schedules the ownership change as migration **`V2__ownership.sql`** while Flyway is **P6.1** -
   this phase has applied every one of its ten schema changes by hand instead. The 2026-10-23 sentence above stands as it
   was written, superseded rather than wrong, because committed text is never rewritten.
+* **THE PHASE IS SIGNED OFF — 2026-11-01 ~17:0x, on your word `sign it`.** Rows 1-9 of section 6 CLOSED on your own words,
+  item 26 CLOSED and tagged, the identity piece CLOSED on your word `close it`, the gate above met by the handover, and
+  every closing word this phase owed given. The tag the rule asks for at the end and forbids in advance is made HERE, at
+  the signature: **`v0.3.5-p5-signoff`, annotated, on the commit carrying this line - 15 tags before it, 16 after, no tag
+  moved, 0 remotes so nothing can be pushed.** What P5 leaves open is named in this section and in section 5 and in the
+  next phase's own rows; it is that phase's opening work, not a debt this phase still carries.
 * A tag at the end is asked for, never created in advance - **and your word of 2026-10-31 made the one this phase owed
   since 2026-10-30: `v0.3.2-item26-move`, annotated, on the commit the 13:50 re-typing travels in. 12 tags before it, 13
   after.** No existing tag moved. There is no remote repository
@@ -6506,3 +6591,36 @@ could only be read out of the database. CLOSED on your word of 2026-10-25 - the 
   frontend / backend readings this stop took belong to that tree: backend 409 / 0 / 0 / 0 skipped / exit 0, frontend
   48 files / 908 tests / 0 failed with all five exits 0 and the build hash unmoved - re-taken after the restart, and this
   file's own words are the only thing that moved after them.**
+
+* **THE NUMBER OF THE THIRTY-FOURTH RE-TYPING**, written at the END of the last edit made to this file as every pass since
+  the twenty-eighth has written it: `git diff --numstat -- docs/P5-PLAN.md` against `da2eb56`, read with every block of
+  this stop and this bullet in the tree, answers **+118 / -0** for this file - and the total the signing commit carries is
+  the same number, because the only path this commit moves is this one. The digits in this line were typed after that
+  reading onto a line that already existed, and the bullet reports a total that includes its own lines, which is the
+  limitation the thirty-second pass named and which has not changed. Seventeen commits of 2026-11-01 stand before this one,
+  `da2eb56` the seventeenth and this signing commit the eighteenth and the last of the phase: `056e6fe` `73872da` `9526a71` `b2a2609` (tag)
+  `0e85aec` `1eb9401` `2f614dc` `2a7f1f0` `be3edc4` `431c303` `339b81d` `c8e1e61` `d71c661` `8d81919` `23e1276`
+  `59e2da5` `da2eb56`.
+
+* **WHAT REMAINS AFTER THE SIGNATURE — nothing in P5, and four named things in the next phase.** P5 owes no build, no test
+  run, no restart, no ruling and no closing word: rows 1-9 closed on your words, item 26 closed and tagged, the identity
+  piece closed, row 10 handed over, section 5's candidates closed or ruled-and-left, the scratch rows kept, the 13:05 stamp
+  kept, `pi_count.py` left. What travels to the next phase, each named where that phase will look for it: **(1) `P5.1`
+  ownership and the login/account work it waits on** — 36 queries across six repositories to filter, 9 controllers, 16
+  service files, the `users` table moved out of `keycloakSchema.SQL`, an owner column applied to `note` and `notenode` by
+  your hand (the `notenode` role holds no CREATE in `public`), the acceptance test "user A cannot read, change or delete
+  user B's note", and the measured reason it is unprovable today (the realm holds only `notenodedemo`, `notenodeinvalid`
+  and the service account; accounts are made by hand in the admin console; `http://localhost:8081/realms/notenode/login`
+  answers 404 so self-registration was never measurable; no users table in the app schema). **(2) The fifteen
+  marked-row rulings** listed in this section's new block, taken as one design decision about what the tree and the trash
+  show for a deleted row — and with them the ordering question of the dateless `p5row8scratch` (`NULLS LAST` on three
+  reads, one line each, ruled to travel with the ownership work). **(3) The Keycloak realm export as `MASTER_PLAN` P6.3's
+  file**, with the rule written before anyone runs it: users excluded, the `notenode_backend` client secret replaced by a
+  placeholder or rotated, the new path added to the repo's own `git grep` secret scan, the export produced by your hand or
+  at your word. **(4) The named leftovers** — `MinioService.fileExists` uncalled, `useMarkdownEditor.ts` at 314 lines
+  inside the allowance, the download that loses a non-ASCII file name, the folder a folder-history row will not release
+  (`notenode_history.parent_id`, NO ACTION), the download/`unaccent`-adjacent wire costs already ruled left. And the
+  standing rulings still stand, untouched: **only soft delete, no purge path, no removal address in this application**
+  (re-confirmed by `Forget that` on 2026-11-01 after measuring the two NO-ACTION foreign keys into `public.note` and the
+  absence of any foreign key from `note_history`), `setup/sql` applied by your hand only (twelve files, `p5_13` … `p5_22`,
+  every one applied by you), a tag asked for and never made in advance, and no tag already made ever moved.
