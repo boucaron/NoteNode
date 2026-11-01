@@ -3,6 +3,7 @@ package com.notenode.backend.service;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -108,6 +109,10 @@ class NoteOwnershipAcceptanceTest {
     private Map<UUID, Note> table;
 
     private final NoteService service = new NoteService(notes, nodes, links);
+
+    /** THE FOLDER SIDE OF THE SAME FIXTURE, stood on the same `nodes` mock: the seven folders are `notenodedemo`'s, and
+     *  the fifth write of row 5 - the folder create - is what ruling 1 of docs/P5.1-PLAN.md section 10 just changed. */
+    private final NoteNodeService folders = new NoteNodeService(nodes);
 
     private static Note row(UUID id, String title, String owner, UUID parent, boolean active, long revision) {
         Note note = new Note();
@@ -435,6 +440,48 @@ class NoteOwnershipAcceptanceTest {
         assertNotNull(nodes.findById(FOLDER_TEST).orElse(null));
         assertFalse(nodes.findById(FOLDER_TEST).orElse(null).getOwnerId().equals(ALLOWED),
                 "readable is not writable, and this file keeps the two words apart");
+    }
+
+    /** RULING 1, ON THE MEASURED FIXTURE (your word "Refuse"): `notenodeallowed` cannot POST a folder body naming
+     *  `notenodedemo`'s `test` (467e81f7-...) and land on it. Before this ruling the write went through and the stored
+     *  owner was carried forward - which is the same hole `findById` opens everywhere else in this file, and it is
+     *  closed the same way: by the guard standing in front of the write. */
+    @Test
+    void theAccountThatOwnsNoFolderCannotWriteOverAFolderItDoesNotOwnByNamingItsIdentifier() {
+        NoteNode body = new NoteNode(); // exactly what `NoteNodeController.toNoteNodeEntity` hands the service
+        body.setId(FOLDER_TEST);
+        body.setName("test");
+        body.setParentId(ROOT);
+        body.setActive(Boolean.TRUE);
+
+        ForeignRowException refusal = assertThrows(ForeignRowException.class,
+                () -> folders.insertNoteNode(body, ALLOWED));
+
+        assertEquals("This folder belongs to another account: the create was refused.", refusal.getMessage(),
+                "the same sentence the other writes answer, with this caller's own action in it");
+        verify(nodes, never()).save(any(NoteNode.class));
+        assertNull(body.getOwnerId(), "nothing was stamped, on anything");
+        assertEquals(DEMO, nodes.findById(FOLDER_TEST).orElseThrow().getOwnerId(),
+                "and the folder in the database is still the demo account's, unchanged");
+    }
+
+    /** THE SAME ADDRESS, THE POSITIVE HALF: naming a folder you DO own is still the update shape it always was. This is
+     *  the half ruling 1 leaves standing, and it is pinned against the refusal above rather than described. */
+    @Test
+    void theAccountThatOwnsTheFolderCanStillWriteOverItsOwnIdentifierThroughTheSameAddress() {
+        when(nodes.save(any(NoteNode.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        NoteNode body = new NoteNode();
+        body.setId(FOLDER_TEST);
+        body.setName("test renamed");
+        body.setParentId(ROOT);
+        body.setActive(Boolean.TRUE);
+
+        NoteNode written = folders.insertNoteNode(body, DEMO);
+
+        assertEquals(FOLDER_TEST, written.getId());
+        assertEquals(DEMO, written.getOwnerId(), "the stored owner travelled, as the ruling requires");
+        assertEquals(DEMO, written.getLastChangedBy(), "and the who-stamp names the caller, as every write of both tables does");
+        verify(nodes).save(body);
     }
 
     private static List<UUID> ids(Page<Note> panel) {

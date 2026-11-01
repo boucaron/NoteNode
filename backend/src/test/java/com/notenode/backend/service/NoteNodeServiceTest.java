@@ -524,20 +524,98 @@ class NoteNodeServiceTest {
     }
 
     /** THE OTHER OUTCOME OF THE SAME CALL: an identifier the database HAS is written through, because that write is an
-     * update of the row the caller named. Ruled to keep working, so it is pinned next to the refusal above. */
+     * update of the row the caller named. Ruled to keep working, so it is pinned next to the refusal above.
+     *
+     * RE-POINTED 2026-11-01 ~22:1x by ruling 1 of docs/P5.1-PLAN.md section 10 (the owner's word "Refuse"). This row
+     * used to name `"another-login"` as the stored owner and assert the write went through anyway. That premise is
+     * dead: a stored folder of ANOTHER account is refused, and the row that pins the refusal is the one below. What
+     * survives of this row is the half that the ruling leaves standing - the caller's own stored folder is still
+     * written through - and it is now pinned in the stronger form: the body carries NO owner at all (`
+     * NodeWriteRequest` has no such field, so `toNoteNodeEntity` hands the service a row owning nobody), and the owner
+     * that reaches the repository is the one the stored row carried. */
     @Test
     void insertNoteNodeWritesTheRowTheBodyNamesWhenTheDatabaseHasIt() {
         NoteNode given = node(NODE_ID, PARENT_ID);
+        given.setOwnerId(null); // what a real body arrives carrying: no owner, because a body cannot name one
         NoteNode stored = node(NODE_ID, PARENT_ID);
-        stored.setOwnerId("another-login"); // the folder in the database belongs to somebody who is not this caller
-        when(nodes.findById(NODE_ID)).thenReturn(Optional.of(stored));
+        when(nodes.findById(NODE_ID)).thenReturn(Optional.of(stored)); // stored: owned by CALLER, the caller's own row
         when(nodes.save(given)).thenReturn(given);
 
         assertEquals(NODE_ID, service.insertNoteNode(given, CALLER).getId());
         verify(nodes).save(given);
-        assertEquals("another-login", given.getOwnerId(),
-                "a write that only edits a stored folder does not take it over: the owner on the row that reaches the "
-                        + "repository is the stored one, not the caller who posted at it (docs/P5.1-PLAN.md 3.7 Q1)");
+        assertEquals(CALLER, given.getOwnerId(),
+                "a write that only edits a stored folder does not take it over and does not invent an owner either: the "
+                        + "value that reaches the repository is the stored row's own (docs/P5.1-PLAN.md 3.7 Q1, and the "
+                        + "refusal half is the owner's word of section 10 ruling 1)");
+    }
+
+    /** THE REFUSAL RULING 1 ADDED (docs/P5.1-PLAN.md section 10, your word "Refuse"): a body naming an identifier this
+     *  database HAS, owned by another account, is refused 403 and NOTHING is written - no save, no counter reset, no
+     *  stamp. The row that pins the OLD answer ("written through, the foreign owner carried forward") is the row above,
+     *  re-pointed; the premise could not survive the ruling and that is named rather than smoothed. */
+    @Test
+    void aCreateNamingAFolderAnotherAccountOwnsIsRefusedAndWritesNothing() {
+        NoteNode given = node(NODE_ID, PARENT_ID);
+        given.setRevision(11L); // the counter a body names, which a create answers with 0 - if the create ever runs
+        given.setOwnerId(null);
+        NoteNode stored = node(NODE_ID, PARENT_ID);
+        stored.setOwnerId(FOREIGNER); // the measured shape inverted: here the folder belongs to the other account
+        when(nodes.findById(NODE_ID)).thenReturn(Optional.of(stored));
+
+        ForeignRowException refusal = assertThrows(ForeignRowException.class,
+                () -> service.insertNoteNode(given, CALLER));
+
+        assertEquals("This folder belongs to another account: the create was refused.", refusal.getMessage(),
+                "the sentence names the ACTION this caller attempted, and it names no owner - a refusal cannot read "
+                        + "somebody's login out of a row");
+        verify(nodes, never()).save(any(NoteNode.class));
+        assertEquals(11L, given.getRevision().longValue(),
+                "the create's counter rule never ran, because the create never ran: a refused write leaves the body "
+                        + "exactly as it arrived");
+        assertNull(given.getOwnerId(), "and no owner was stamped on anything");
+    }
+
+    /** RULING 3 OF THE SAME ANSWER SET (your word "Fix the backend it should be refused"): the ownerless refusal this
+     *  class pinned as a fail-closed DEFAULT is now the ruling, and a folder create is where it shows up - a stored
+     *  folder that names no owner is refused, not claimed by whoever posted at it. */
+    @Test
+    void aCreateNamingAFolderThatNamesNoOwnerIsRefusedRatherThanClaimed() {
+        NoteNode given = node(NODE_ID, PARENT_ID);
+        given.setOwnerId(null);
+        NoteNode ownerless = node(NODE_ID, PARENT_ID);
+        ownerless.setOwnerId(null); // the shape the interim gap made, before this code stamped an owner
+        when(nodes.findById(NODE_ID)).thenReturn(Optional.of(ownerless));
+
+        ForeignRowException refusal = assertThrows(ForeignRowException.class,
+                () -> service.insertNoteNode(given, CALLER));
+
+        assertEquals("This folder belongs to another account: the create was refused.", refusal.getMessage(),
+                "refused with the SAME sentence - a refusal does not advertise that the row is unprotected, which would "
+                        + "be an invitation to be the first to claim it");
+        verify(nodes, never()).save(any(NoteNode.class));
+    }
+
+    /** THE ORDER of the create path, pinned as three answers that do not trade places: the credentials name nobody ->
+     *  401 (pinned in the file's own refusal block); the identifier is not in the database -> its own refusal, which
+     *  item 26 made distinguishable and which has no owner to ask about; the identifier is there and is not yours ->
+     *  403. A stranger is never told which of the two a named identifier is. */
+    @Test
+    void aForeignFolderRefusalNeverReplacesTheNoSuchIdentifierAnswer() {
+        when(nodes.findById(NODE_ID)).thenReturn(Optional.empty());
+
+        assertThrows(UnknownIdentifierException.class,
+                () -> service.insertNoteNode(node(NODE_ID, PARENT_ID), CALLER),
+                "a row the database does not have keeps the answer it has always had");
+
+        NoteNode foreign = node(NODE_ID, PARENT_ID);
+        foreign.setOwnerId(FOREIGNER);
+        when(nodes.findById(NODE_ID)).thenReturn(Optional.of(foreign));
+
+        assertThrows(ForeignRowException.class,
+                () -> service.insertNoteNode(node(NODE_ID, PARENT_ID), CALLER),
+                "and a row it does have, owned by another account, answers the ownership refusal - two different "
+                        + "answers for two different facts, at one address");
+        verify(nodes, never()).save(any(NoteNode.class));
     }
 
     /** AND THE THIRD: a body with no identifier at all is an insert, and the guard asks nothing of the database for it. */
@@ -583,9 +661,18 @@ class NoteNodeServiceTest {
 
     @Test
     void aFolderThisWriteOnlyEditsKeepsTheOwnerItAlreadyHad() {
+        // RE-POINTED 2026-11-01 ~22:1x by ruling 1 (docs/P5.1-PLAN.md section 10). The row used to stand on a stored
+        // folder owned by `notenodeallowed` while the caller was `notenodedemo`, and its claim was "written, with the
+        // foreign owner left alone". Under the ruling that caller is refused before any write, so the claim now stands
+        // on the case the ruling leaves alive: a caller editing its OWN stored folder. Two things follow, and both are
+        // asserted here rather than argued: the owner the row carried is the owner it keeps, and - since every guarded
+        // write of this application is refused unless the caller IS the owner - `owner_id` and `last_changed_by` can no
+        // longer name different people on a row this application writes. They still answer different questions, and the
+        // rows `p5_23` made (owned by one login, stamped by another) stay exactly as that file made them, unreachable
+        // to the account that never owned them.
         NoteNode given = node(NODE_ID, PARENT_ID);
+        given.setOwnerId(null);
         NoteNode stored = node(NODE_ID, PARENT_ID);
-        stored.setOwnerId("notenodeallowed");
         when(nodes.findById(NODE_ID)).thenReturn(Optional.of(stored));
         when(nodes.save(given)).thenReturn(given);
 
@@ -593,12 +680,12 @@ class NoteNodeServiceTest {
 
         ArgumentCaptor<NoteNode> saved = ArgumentCaptor.forClass(NoteNode.class);
         verify(nodes).save(saved.capture());
-        assertEquals("notenodeallowed", saved.getValue().getOwnerId(),
-                "the write stamps WHO WROTE the row and leaves WHO OWNS it alone - a rename, a mark or a post at a "
-                        + "stored identifier is not a way to take a folder over");
+        assertEquals(CALLER, saved.getValue().getOwnerId(),
+                "the write stamps WHO WROTE the row and leaves WHO OWNS it alone - a post at a stored identifier is not "
+                        + "a way to take a folder over, and since ruling 1 it is not a way to touch one either");
         assertEquals(CALLER, saved.getValue().getLastChangedBy(),
-                "and the two columns really do answer different questions: this row now says it was written by the "
-                        + "caller and owned by somebody else");
+                "and the two columns still answer different questions, even though a write that is allowed now always "
+                        + "answers the same name to both");
     }
 
     /**

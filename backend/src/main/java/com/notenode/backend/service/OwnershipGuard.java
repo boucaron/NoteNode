@@ -34,6 +34,10 @@ import org.slf4j.LoggerFactory;
  *      fail-closed default: allowing the write would let a row stay ownerless through another edit and would answer the
  *      interim gap before {@code p5_24} closes it. **Whether an ownerless row should instead be claimable by the first
  *      caller to write it is a ruling, and it is named in docs/P5.1-PLAN.md as one rather than settled here.**
+ *      **IT IS SETTLED, and the sentence above is left as it was written** (2026-11-01 ~22:1x, the owner's word "Fix the
+ *      backend it should be refused", docs/P5.1-PLAN.md section 10 ruling 3): an ownerless row is REFUSED. What was a
+ *      fail-closed default is the ruling, and {@code p5_24} - {@code owner_id SET NOT NULL}, the owner's hand - is the
+ *      half that makes a row unable to answer no owner at all.
  *
  * WHERE IT IS NOT CALLED, named so the shape of the rule is readable: the FOLDER READS (3.7 Q1 - a folder is visible to
  * every role holder), which are the parent checks of a note move, the parent check of a note restore and the target
@@ -41,6 +45,12 @@ import org.slf4j.LoggerFactory;
  * {@code NoteService.noteExists}, which answers the attachment list's "no such note" and whose tables are out of row 5 by
  * Q8; and {@code NoteHistoryRepository}'s read of a saved version, which Q4 lets inherit its subject's owner - the note
  * guard above it is what refuses before any history is reached.
+ *
+ * **ONE HALF OF THAT LIST IS NOW WRONG ON THIS TREE, and it is named rather than quietly repaired** (2026-11-01 ~22:1x,
+ * docs/P5.1-PLAN.md section 10, ruling 1 - the owner's word "Refuse"): a FOLDER CREATE that names an identifier the
+ * database already has DOES have a stored row to own, and it is guarded now - {@code NoteNodeService#insertNoteNode}
+ * calls {@link #requiredFolder} with the action "create". The sentence above is left as it was written, because it is
+ * true of the commit that wrote it; the create half it names is the half the ruling closed.
  *
  * ONE FILE, TWO TABLES, on the reading 3.7's count ("1 new guard table-helper") and Q3's wording ("one guard helper per
  * table") agree on: one file, one rule, one method per table because {@code Note} and {@code NoteNode} are different
@@ -78,7 +88,8 @@ public final class OwnershipGuard {
      *
      * @param folder the folder the service loaded for a write
      * @param caller the login {@link CallerLogin} read out of the credentials
-     * @param action "rename", "delete", "restore" or "move"
+     * @param action "rename", "delete", "restore", "move" or "create" - the write being refused
+     *               ("create" since the ruling on the fifth write, docs/P5.1-PLAN.md section 10)
      * @return the folder, when the caller owns it
      * @throws ForeignRowException when the folder exists and is not the caller's (403)
      */
@@ -93,7 +104,7 @@ public final class OwnershipGuard {
     private static boolean owns(String storedOwner, String caller, String subject, String action) {
         if (storedOwner == null || storedOwner.isBlank()) {
             LOGGER.warn("Refusing a {} {}: the row carries no owner, and this phase refuses rather than claims an"
-                    + " ownerless row (the ruling is open; docs/P5.1-PLAN.md names it).", subject, action);
+                    + " ownerless row (ruled 2026-11-01 by the owner, docs/P5.1-PLAN.md section 10).", subject, action);
             return false;
         }
         if (caller == null || !storedOwner.equals(caller)) {

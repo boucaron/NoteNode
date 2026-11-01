@@ -8,6 +8,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -28,6 +29,7 @@ import org.springframework.test.web.servlet.MvcResult;
 
 import com.notenode.backend.exception.ForeignRowException;
 import com.notenode.backend.exception.StaleRevisionException;
+import com.notenode.backend.model.NoteNode;
 import com.notenode.backend.service.CallerLogin;
 import com.notenode.backend.service.NoteNodeService;
 import com.notenode.backend.service.NoteService;
@@ -162,6 +164,36 @@ class ForeignRowAnswers403InTheOneErrorShapeTest {
                 .andExpect(jsonPath("$.instance").value(NODE_DELETE_URI))
                 .andExpect(jsonPath("$.detail").value(FOLDER_SENTENCE))
                 .andExpect(jsonPath("$.type").doesNotExist());
+    }
+
+    /**
+     * THE FIFTH WRITE, PINNED IN THE SAME SHAPE (2026-11-01 ~22:1x, docs/P5.1-PLAN.md section 10 ruling 1, the owner's
+     * word "Refuse"): {@code POST /notenodes} naming an identifier the database HAS and another account OWNS answers 403
+     * like every other guarded write, with its own ACTION in the sentence. What this row also pins is what it is NOT:
+     * the same address naming an identifier the database does NOT have keeps its 400 ({@code
+     * NoteNodeControllerTest#postNotenodesRefusesWithA400WhenTheBodyNamesAnIdentifierTheDatabaseDoesNotHave}), so "no
+     * such row" and "not your row" stay two answers at one address.
+     */
+    @Test
+    void aFolderCreateNamingAnotherAccountsIdentifierAnswersTheSame403WithTheCreateNamed() throws Exception {
+        NoteNodeService service = mock(NoteNodeService.class);
+        when(service.insertNoteNode(any(NoteNode.class), anyString()))
+                .thenThrow(new ForeignRowException("This folder belongs to another account: the create was refused."));
+
+        MvcResult result = nodeMvc(service).perform(post("/notenodes").principal(caller(CALLER))
+                        .contentType("application/json")
+                        .content("{\"id\":\"" + NODE_ID + "\",\"name\":\"Mine Now\"}"))
+                .andExpect(status().isForbidden())
+                .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
+                .andExpect(jsonPath("$.status").value(403))
+                .andExpect(jsonPath("$.title").value("Forbidden"))
+                .andExpect(jsonPath("$.instance").value("/notenodes"))
+                .andExpect(jsonPath("$.detail").value("This folder belongs to another account: the create was refused."))
+                .andExpect(jsonPath("$.type").doesNotExist())
+                .andReturn();
+
+        String body = result.getResponse().getContentAsString();
+        assertFalse(body.contains(FOREIGNER), "the create's refusal names no stored owner either: " + body);
     }
 
     /** The rename half, so the sentence a client reads is the ACTION they attempted and not a generic "write". */

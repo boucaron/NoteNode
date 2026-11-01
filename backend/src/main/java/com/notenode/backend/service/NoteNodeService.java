@@ -62,8 +62,15 @@ public class NoteNodeService {
         // Section 3.7 Q6 names the four guarded folder writes that carry `owner_id` in their WHERE; this address is a
         // fifth write, it is not one of them, and it is recorded in docs/P5.1-PLAN.md as the open half of row 5 rather
         // than answered here by an implementation.
+        //
+        // **THE RULING IS GIVEN, AND THE HALF ABOVE IS LEFT EXACTLY AS IT WAS WRITTEN** (2026-11-01 ~22:1x, the owner's
+        // word "1. Refuse", docs/P5.1-PLAN.md section 10). This fifth write REFUSES. The paragraph above is true of the
+        // commit that wrote it - it refused to choose - and it is not rewritten here; what follows is the choice, made
+        // when it was made and named where it lands.
         String ownerOfTheRowWritten;
         if (noteNode.getId() == null) {
+            // A body naming no identifier is an insert. There is no stored row, so there is no owner to ask about, and
+            // the row this write makes belongs to the caller who made it. Untouched by the ruling.
             ownerOfTheRowWritten = callerLogin;
         } else {
             NoteNode stored = noteNodeRepository.findById(noteNode.getId())
@@ -74,12 +81,23 @@ public class NoteNodeService {
                                 "A create must not name an identifier the database does not have: no folder with ID "
                                         + noteNode.getId());
                     });
+            // THE REFUSAL (docs/P5.1-PLAN.md section 10, ruling 1). A body naming an identifier this database HAS is
+            // the folder half of the old `saveNote` shape, and the row it names is owned by somebody. `OwnershipGuard`
+            // is the same rule the ten write paths lean on, asked here with the action this caller attempted: a folder
+            // of another account is refused 403 and NOTHING is written - no stamp, no counter reset, no save. A row
+            // that names no owner is refused by the same call, which is ruling 3 (the owner's word of the same stop,
+            // "Fix the backend it should be refused") - what was pinned as a fail-closed DEFAULT is now the ruling.
+            //
+            // THE ORDER, which is the same order every other guarded write of this application keeps: the credentials
+            // are named first (`CallerLogin.requireName`, 401, above), then "no such row" keeps its own answer
+            // (`UnknownIdentifierException`, 400 - item 26's ruling, and a row that does not exist has no owner to
+            // ask about), then ownership, then the write. A caller who is refused is never told anything about the row
+            // they named beyond the fact that it is not theirs.
+            OwnershipGuard.requiredFolder(stored, callerLogin, "create");
+            // THE OWNER IS CARRIED FORWARD, and the ruling is what makes that sentence provable rather than a promise:
+            // the guard above passes only when the stored owner is a name and is the caller's own name, so the value
+            // this line hands on is the owner the row already had. No write of this application MOVES an owner.
             ownerOfTheRowWritten = stored.getOwnerId();
-            if (stored.getOwnerId() != null && !stored.getOwnerId().equals(callerLogin)) {
-                LOGGER.warn("A folder write is landing on a row owned by {} while the caller is {}; the owner is left "
-                        + "exactly as it is, because a write that only edits a row does not take it over.",
-                        stored.getOwnerId(), callerLogin);
-            }
         }
 
         // P5.7 (2026-10-30, your answer "start at zero"): a new folder's first counter is 0, whatever the body named -

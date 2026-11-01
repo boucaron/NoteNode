@@ -90,7 +90,7 @@ class OwnershipGuardTest {
                     "the note half, action " + action);
         }
 
-        for (String action : new String[] { "rename", "delete", "restore", "move" }) {
+        for (String action : new String[] { "rename", "delete", "restore", "move", "create" }) {
             ForeignRowException folder = assertThrows(ForeignRowException.class,
                     () -> OwnershipGuard.requiredFolder(folder(FOREIGNER), OWNER, action));
             assertEquals("This folder belongs to another account: the " + action + " was refused.",
