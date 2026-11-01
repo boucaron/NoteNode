@@ -39,33 +39,334 @@ are git-ignored.
 The section numbers keep a gap: the section that held the error-format work is removed now that the work is closed, so
 the sections run 0, 2, 3, 4, 5, 6, 7.
 
-## 0. If a session stopped here - resume point (retyped 2026-10-31 at ~17:58, a twenty-seventh time - the twenty-sixth is
-committed as `8f49e8f` and is what the new tag stands on, this one corrects the tag line and nothing else - item 26 read
-through
-in the browser down to its last named small things - **all four write-shaped tests are DONE, item 27 is FIXED ON BOTH
-SIDES, the `noAnswer` frame has been DRAWN in a browser at last, the note rename that answered with the row as it was
-before that rename is now FIXED, DEPLOYED ON A RESTART AND PROVED LIVE TWICE, one new defect is still named and NOT
-fixed - there is no title-uniqueness rule anywhere in this application - and **ITEM 26 IS CLOSED ON YOUR WORD "Close item
-26" of 17:46**. **HEAD is `8f49e8f` - `docs/P5-PLAN.md` re-typed a twenty-sixth time, 361 insertions / 31 deletions -
-and HEAD IS TAGGED: `v0.3.3-item26-renameclearing`, annotated, made on your word "b" at ~17:55 on that commit, 13 tags
-before it and 14 after, its own message naming the defect, the two flags, the guard that was watched failing, the 357 →
-360 suite, the two live proofs and what the tag does NOT sign off. Below it sit `967ed7c` (the rename repair, 3 paths,
-135 insertions / 1 deletion: `NoteRepository.java`, the new `GuardedWriteClearingTest.java`, the comment re-typed in
-`NoteServiceTest.java`), `afdcaa4` (the two stop notes, 2 paths, 514 insertions) and `11429a1`, which
-`v0.3.2-item26-move` still stands on: **no tag moved, 14 tags, 0 remotes, nothing pushed.** The tree when this re-typing
-was written: **this file alone modified**, plus the foreign `pi_count.py` untracked; it travels in the small docs commit
-your word "yes" made, which sits ABOVE the tag, as it must - a tag names what it names, it does not follow what comes
-after. **8085 is pid
-8072** - pid 31640 stopped at 17:35 and restarted onto the fix - `Tomcat started on port 8085 (http) with context path
-'/'` 17:35:55.811+01; **the backend suite answers 360 tests / 0 failures / 0 errors / 0 skipped / exit 0**, re-run on the
-tree this commit carries at 17:49:19; the frontend is untouched, so its five checks and its build hash `e6f402d8…` stand
-as read for `11429a1` and were not re-run.)
+## 0. If a session stopped here - resume point (retyped 2026-11-01 at ~11:25, a thirtieth time. THE FOUR RE-TYPINGS OF
+2026-10-31 ~18:55, ~19:16, ~19:47 AND THIS ONE ARE ALL UNCOMMITTED: `git show a787e0c:docs/P5-PLAN.md` retrieves the
+twenty-seventh, which is the version `HEAD` holds, and `git diff --stat -- docs/P5-PLAN.md` against `HEAD` read **+243 /
+−74 before the twenty-ninth re-typing**, **+341 / −74 at the 19:52 stop that left it half written**, **+432 / −89 at that
+re-typing's END on 2026-10-31 20:02**, and **+617 / −118 at the END of this thirtieth one, 2026-11-01 11:24** (the same
+command, run again after the last line of this re-typing was written; the deletions grow because section 2 item 10, item
+28's creation-date half, two section 5 entries and section 7's forward state were re-typed in place rather than appended
+to). Every one of these re-typings lives in the working tree, none of them committed, which is what your commit word is owed for).
+**ITEM 26 IS CLOSED (`Close item 26`, 2026-10-31 17:46) AND TAGGED (`v0.3.3-item26-renameclearing`, annotated, on
+`8f49e8f`). THE ONE FINDING THAT CLOSE DID NOT BUY BACK - the absence of a title rule - IS ANSWERED, BUILT, DEPLOYED
+AND PROVED LIVE ON ALL FIVE PATHS THAT CAN WRITE A TITLE: create, save, rename, move and version restore.**
+**HEAD IS `a787e0c` AND NOTHING HAS BEEN COMMITTED SINCE IT: `git status --porcelain` = 35 paths as this re-typing
+began** (`git status` prints 36 lines because the untracked new test folder prints once; and the foreign `pi_count.py` is
+left out) - **20 modified** (9 backend: the three title-rule files of 2026-10-31 plus `model/Note.java`,
+`model/NoteNode.java` and the `NoteService.java` comment of this close, with `NoteControllerTest`, `NoteServiceTest` and
+`NoteVersionRestoreServiceTest`, backend +646 / -9 across the nine; **10 frontend paths**, three shipped -
+`useAttachments.ts`, `useHistoryPanel.ts`, `useFolderHistoryPanel.ts` - and seven test files - `client.test.ts`,
+`useBrowseComposition.test.ts`, `deletedSelection.test.ts`, `useMenu.test.ts`, `useAttachments.test.ts`,
+`useHistory.test.ts`, `useVersionRestore.test.ts`; and this file) and **15 untracked** (3 new backend files
+`exception/DuplicateNoteTitleException.java` 46 lines, `service/TitleGuard.java` 77,
+`test/…/repository/TitleUniquenessRuleTest.java` 162; 1 new backend mapping test
+`test/…/model/CreateDateComesFromTheDatabaseTest.java` 158; 3 new frontend test/harness files `menuTestFixtures.ts`,
+`useMenuGreyouts.test.ts`, `useMenuProperties.test.ts`; 4 baseline files - `auth-shapes-20261031-p5.35titlerule.txt`,
+`…smoke-20261031-p5.35titlerule-anonymous.txt`, `auth-shapes-20261101-p5.36createdate.txt`,
+`…smoke-20261101-p5.36createdate-anonymous.txt`; the four working notes `…STOP-20261031-1755.md`, `…-1840.md`,
+`…-1916.md`, `…-1952.md`). **It was 15 paths at the ~18:55 close, 23 at the ~19:16 note, 30 at the ~19:47 close and 33
+before this close's baseline pair: the growth is this close's two model files, its `NoteService` comment, its mapping
+test and the two new baseline files.** **14 tags, 0 remotes,
+nothing pushed, no tag moved - and no tag asked for any of this yet** (section 7: a tag is asked for, never made in
+advance). **8085 IS pid 35976**, created 01/11/2026 11:03:56 and booted `Tomcat started on port 8085 (http) with context
+path '/'` at **11:04:00.402**, `Started CoreApplication in 3.766 seconds` - and **THE BACKEND SUITE ANSWERS 389 tests / 0
+failures / 0 errors / 0 skipped / exit 0 / BUILD SUCCESS at 11:04:35** (`C:/msys64/tmp/p5_r218_backend_suite_after_
+restart.txt`) - **360 -> 383 across 2026-10-31 and 383 -> 389 on 2026-11-01, and no existing test row was moved or
+re-pointed in either step.** (The 2026-10-31 close's pid-28376 and 383-test readings below are the readings of that
+close and are stale from here.) **THE FRONTEND IS NOT UNTOUCHED ANY MORE.** It WAS true at the ~18:55 close it was written at - nothing in `frontend/`
+moved that day up to then, and the build hash stood at `e6f402d8…` for `11429a1` - and it is superseded by the ~19:16
+split (46 → 48 test files, hash unmoved) and by this stop's three shipped pager fixes, whose five checks and moved hash
+the block below carries.)
+
+**THE 2026-11-01 ~11:20 CLOSE - A CREATION DATE IS THE DATABASE'S TO GIVE, NOT THE CALLER'S TO SEND (your words
+`(b)`, then `Ok restart and run the tests`, then `Do both (1) and (2)`, then `Yes retype and update`). THIS BLOCK IS THE
+NEWEST READING ON THIS PAGE; the ~19:47 block under it held that place from 2026-10-31 19:47 until this one, and
+everything under that block is the 2026-10-31 ~18:55 close and older history kept as they were written.) What is stale
+below this block, and only this: every "8085 is pid 28376" reading (it is **pid 35976**, booted 2026-11-01 11:04:00);
+every 383-test backend reading (now **389**, and it was taken both before and after the restart); the 2026-10-31
+18:24 shape pair (a newer pair stands, `p5.36createdate`); every "14 note rows / 102 note_history" snapshot reading
+(now **16 / 104**, and the reason is named below); section 2 item 10's half about what the backend STORES; section 2
+item 28's creation-date half and section 5's creation-date entry (both CLOSED here); the history `active` entry's "81
+rows today, 0 of them reading false"; and the 30-path tree state (now **35 paths**).**
+
+* **THE RULING, in your word `(b)`: the mapping stops sending a creation date, so the column's own default answers it.**
+  Measured before the change (`C:/msys64/tmp/p5_r208_askcreation_readonly.sql`, `p5_r210_askcreation_rows.txt`): on both
+  tables `create_date` is `timestamp without time zone DEFAULT CURRENT_TIMESTAMP` with `is_nullable` YES, while
+  `model/Note.java` and `model/NoteNode.java` declared the opposite - `nullable = false` and the default repeated in
+  `columnDefinition` - two claims `ddl-auto: validate` never read and the live data contradicted.
+  **What shipped:** both fields now carry `@Column(name = "create_date", insertable = false, updatable = false)` plus
+  `@Generated(event = EventType.INSERT)` - the INSERT Hibernate builds leaves the column out, the database's own default
+  fires on the database's clock, and Hibernate reads the stored value back so the answer a create gives names what the
+  row really holds rather than the value the caller sent. `Note.java` +24 / -2, `NoteNode.java` +19 / -2,
+  `NoteService.java` +38 / 0 (one comment re-typed: it said the date is "supplied by the body today", and your word made
+  that wrong). `updatable = false` is the fact it already was - `updateNote`, rename, mark, move and the version restore
+  all leave this column alone and never wrote a creation date. The request shape did NOT move: both DTOs still bind a
+  body `createDate` and both `toNoteEntity` helpers still copy it, which is what `NoteControllerTest` and
+  `NoteNodeControllerTest` pin - the value simply never reaches a statement.
+* **THE PIN, AND THE TWO RUNS THAT SHOWED IT BITES.** New file
+  `backend/src/test/java/com/notenode/backend/model/CreateDateComesFromTheDatabaseTest.java` (158 lines, 6 rows): neither
+  mapping is insertable or updatable, `@Generated` is present with the INSERT event alone and `writable = false`, the
+  column is still mapped for reading as a `LocalDateTime`, the mapping no longer claims a null rule or a default the
+  schema contradicts, both request DTOs still bind a `createDate`, and no `@Modifying` statement of either repository
+  names `create_date` in a SET. Watched failing, as this repository requires: with the shipped mapping put back to
+  `insertable = true` the note row went red (`p5_r213_guard_bites.txt`, `expected: <false> but was: <true>`), and with
+  `@Generated` deleted the read-back row went red (`p5_r214_guard_bites_generated.txt`); both restored, the shipped file
+  compared against the saved copy at `diff` exit 0. The file's own header names its limit in the
+  `TitleUniquenessRuleTest` idiom: there is no database in this suite, so it cannot show that an INSERT without the
+  column lands a timestamp.
+* **THE SUITE, TAKEN TWICE.** Before the restart: `./mvnw -o -DskipTests test-compile` exit 0 (`p5_r211`) and
+  **389 tests / 0 failures / 0 errors / 0 skipped / BUILD SUCCESS / exit 0** at 10:59:26 (`p5_r215`). After the restart,
+  re-run against the restarted backend: **389 / 0 / 0 / 0 skipped / BUILD SUCCESS / exit 0** at 11:04:35 (`p5_r218`).
+  **383 -> 389, the +6 are the new file, and no existing test row was moved or re-pointed.** Nothing in `frontend/`
+  moved at any point in this close: five checks unneeded, the build hash still `162c51797ee5baed8ed125912ed4a5b4f6058b19
+  ebcbde41d7e3945e043a8196`, 48 files / 906 tests / 0 failed still standing.
+* **THE RESTART, on your word, in section 4's order and no other.** `scripts/stack.sh stop backend` (it checks the
+  process on 8085 is java; pid 28376 stopped), `./mvnw -o -DskipTests test-compile` ("Nothing to compile - all classes
+  are up to date", `p5_r217` - no `clean`, none asked), `scripts/stack.sh start backend`: **pid 35976 `java.exe` created
+  01/11/2026 11:03:56**, `Finished Spring Data repository scanning in 36 ms. Found 7 JPA repository interfaces.`,
+  `Tomcat started on port 8085 (http) with context path '/'` at **11:04:00.402**, `Started CoreApplication in 3.766
+  seconds` - **no `HHH000035`, no schema-validation error, no mapping complaint**, which is the answer to the one thing a
+  mocked suite cannot answer: Hibernate 7.4.5 accepts `@Generated` over a plain `DEFAULT CURRENT_TIMESTAMP` column.
+  And the class the boot loaded is the one written - `javap -v -p -cp backend/target/classes com.notenode.backend.model
+  .Note`, on the field itself: `jakarta.persistence.Column(name="create_date", insertable=false, updatable=false)` and
+  `org.hibernate.annotations.Generated(event=[Lorg/hibernate/generator/EventType;.INSERT])`. Collateral named: the
+  restart killed the browser's session cookie, as section 4 warns, and **YOU logged the tab back in** before this pass
+  ran (`/api/check-auth` 200, `/browse`).
+* **THE PAIR, TAKEN BEFORE THE WRITES AND NOT RE-TAKEN AFTER THEM.** `SHAPE_LABEL=p5.36createdate scripts/shapes.sh
+  --token ... --save` and `scripts/smoke.sh --save` against the 2026-10-31 18:24 `p5.35titlerule` pair: **the smoke half
+  differs on the header line alone** (`p5_r220`) and **the shapes half differs on the header line alone** (`p5_r221`, 14
+  probes; `/notenodes/active` 1684 bytes `4f31ca58aa490873`; `/notes/parent/c0b38e2c-...` 1390 bytes `92b4be71d0c730a5`;
+  keys identical) - the restart changed nothing on the wire, which is exactly what a change to a CREATE path owes when no
+  stored row was rewritten. Saved as `docs/baseline/auth-shapes-20261101-p5.36createdate.txt` and
+  `docs/baseline/smoke-20261101-p5.36createdate-anonymous.txt`. **It was NOT re-taken after the two scratch creates
+  below, on purpose:** the clean reading is the code-side proof, and re-taking it now would mix scratch data into the
+  baseline. The next pair that is taken will differ from this one by DATA, and these two rows are the reason.
+  `scripts/shapes.sh`'s token was taken (1344 bytes, never printed) and `C:/msys64/tmp/access_token` deleted.
+* **PROVED LIVE BOTH WAYS YOU ASKED FOR, and the discriminator is the second one.** **(1) through the page**
+  (`C:/msys64/tmp/p5_r224_create_ui.py`, `p5_r224_create_ui_readings.txt`): the root opened, the folder `test` selected,
+  the app's own `Note` menu (`descriptionNotearrow_drop_down`) opened, its `New` entry (`addNew`) pressed, the dialog's
+  own `Title` field typed into, `Confirm` pressed - nothing called by hand. **The body the app sent named
+  `"createDate":"2026-11-01T10:18:38.959Z"` - the browser's clock, which is what `useNoteNewAndDeleteDialogs.ts:121`
+  sends - and the ANSWER named `2026-11-01T11:18:38.996157`, and the row holds `2026-11-01 11:18:38.996157`.** So the
+  browser's value was not stored and the database's value was read back before the answer was sent. The notes table went
+  4 rows -> 5 with the new row FIRST, which is item 28's complaint about a NULL date sorting oddly shown cured for a row
+  that has a date. **(2) the probe** (`p5_r225_probe_create.py`, `p5_r225_probe_create_readings.txt`): one same-origin
+  `POST /api/notes` from your logged-in session whose body named **`1999-01-01T00:00:00.000Z`** - a date no clock on this
+  machine is near, and one the shipped DTO reads as that wall clock with the offset dropped - **answered 200 with
+  `createDate 2026-11-01T11:19:06.590627`, and the row holds `2026-11-01 11:19:06.590627`.** A caller-named creation date
+  is IGNORED, not obeyed and not refused; refusing one was option (c) and you did not choose it. Read back a second time
+  through the app's own list address (a GET), both rows carry those values, and the folder `test` answers 6 rows.
+  **What only you can confirm:** that the two rows print a real date on the screen - the harness read the DOM, and the
+  plan's rule is that the browser half is yours.
+* **THE COST OF THOSE TWO CREATES, measured, nothing else moved** (`p5_r226_askcreation_rows.txt`, and
+  `p5_r227_snapshot_after_creates.txt` against `p5_r223_snapshot_before_creates.txt`, `diff` exit 1 with every
+  difference DATA and none CODE): `note` 14 -> **16** rows; `note_history` 102 -> **104** - the untouched trigger chain
+  wrote one `INSERT` history row for each create, each carrying its own `create_date` equal to the same instants;
+  `notenode` untouched at 7 rows and `notenode_history` at 28; rows with `create_date` NULL **still exactly 1**. **The
+  two scratch rows are in the database and their keep-or-delete ruling is yours:** `p5r224 ui 20261101`
+  (`46cac8b7-fbb6-4804-a767-c5ab1b25780d`) and `p5r224 probe1999 20261101`
+  (`d547af34-633c-4c0b-95e2-ea4c58217391`), both under the folder `test`, revision 0, `notenodedemo`.
+* **ASK 23 RULED `a` - LEFT ALONE, AND MEASURED FIRST.** You were asked whether the history `active` column and its four
+  indexes are wanted or dead weight, and you answered **(a): leave it alone**. Nothing was built for it: no `setup/sql/`
+  file, no `DROP INDEX`, no `createSchema.SQL` change, no code, no restart asked for it. What was measured on the way to
+  the ask, read-only and in `SELECT` form only (`p5_r205_ask23_readonly.sql`, `p5_r206_ask23_indexes.sql`), replaces the
+  stale reading this entry carried: **`note_history` 102 rows with 4 reading `false`, `notenode_history` 28 rows with 3
+  reading `false`** - not "81 rows, 0 false". `pg_stat_all_indexes` answers **0 scans** for each standalone
+  `..._active` index and for both plain `id` indexes and both primary keys, and **43** and **64** scans for the composite
+  `..._(id, active)` - with the caveat that these counters run since the last stats reset or server start, not since the
+  indexes were made, and the two tables are read mostly by sequential scan (63 index scans against 723; 84 against 508)
+  because they are small (136 kB and 88 kB all-in). The entry stays OPEN in section 5: wanted, kept, not touched.
+* **WHAT THIS CLOSE DID NOT BUY BACK, named instead of implied.** `p5row8scratch` keeps its NULL `create_date` - no
+  backfill, no default applied to a stored row, exactly as item 10 rules and as this ruling repeats. The column is still
+  nullable in the schema. **TWO SENTENCES OF THIS BULLET WERE STALE AND WERE RE-TYPED ON 2026-11-01** (your words `b`
+  and `b, update the tests, and restart the server when you need`, at this stop - asks 3 and 4 of
+  `docs/P5-ITEM26-STOP-20261101-1125.md` "WHAT REMAINS" items 2 and 3). The bullet used to say `Note.java`'s `equals`
+  "still reads `createDate.equals(...)` … it was not changed", and that both create dialogs "still send `createDate:
+  new Date().toISOString()`". **Neither is true on this tree today.** `Note.equals` and `NoteNode.equals` now read every
+  nullable column through `Objects.equals` (`parentNotenodeId`, `createDate`, `active` on the note; `createDate`,
+  `active` on the folder, `parentId` already was) - proved on the class the boot loaded, `javap -c -p` answering **6
+  `Objects.equals` calls in each** - pinned by `model/EntityEqualsToleratesTheNullableColumnsTest` (5 rows, **watched
+  failing first on three real `NullPointerException`s**), and 8085 carries it because you granted the restart: pid
+  **36204**, Tomcat 11:42:26.418, suite **394 / 0 / 0 / exit 0** twice. `id`, `title`, `content` / `name` stay bare calls
+  (the schema answers `is_nullable` NO) and a not-yet-inserted row (NULL `id`) is a second trap this ruling does NOT
+  clear, named in that test's own header. Both create dialogs now post `createDate: null`
+  (`useNoteNewAndDeleteDialogs.ts`, `useNewNodeDialog.ts`), each pinned in its own test file (both watched failing too),
+  the frontend at **48 files / 908 tests / 0 failed** with the build hash moved `162c5179…` → `e27e9831…`, and `rg` finds
+  no `new Date().toISOString()` left in any non-test file under `src/`. What genuinely is still not bought back is what
+  the rest of this bullet says and it stands: `p5row8scratch`'s NULL, the nullable column, the DTOs still binding a date,
+  a caller-named date ignored rather than refused, `p5_15`'s trigger chain and the history tables' own defaults
+  untouched, ask 23's column and its four indexes standing - and ask 24, which this bullet closed on 2026-11-01 (your
+  word `(a)`, re-pointed in section 5 with two live examples read off the screen). The wire costs are re-measured today
+  too, and the notes panel's tick turns out NOT to be free - section 5's cost entry carries it.
+
+**THE 2026-10-31 ~19:47 CLOSE - WHAT ASKS EVERY READ, MEASURED WITH THE PAGE'S OWN `XMLHttpRequest`, AND THE THREE
+PAGER HANDLERS THAT WERE DOUBLE-ASKING (your words `census`, then `a`, then `ok fix that`). THIS BLOCK WAS THE NEWEST
+READING ON THIS PAGE from 2026-10-31 19:47 until the block above; the ~18:55 block under it held that place before that,
+and everything under that block is the 2026-10-31 ~17:15 close kept as it was written.) What is stale below this block,
+and only this: section 5's attachment entry (8 and
+4, now 1 and 1 - re-typed at this close rather than left to rot); the entry that says the pair of note reads has an
+UNVERIFIED cause; every `useAttachments.ts` 252 / `useHistoryPanel.ts` 315 / `useFolderHistoryPanel.ts` 289 (now **271 /
+333 / 305**); every 46-file / 903-test reading and the hash `e6f402d8…` (now **48 files / 906 tests** and
+**`162c5179…`**); every sentence that says the frontend was untouched today; the 15-path and 23-path tree states; and the
+`useMenu.test.ts` 757 readings, which the ~19:16 close already superseded.**
+
+* **THE PASS, and the five defects its first run found in ITSELF.** `C:/msys64/tmp/p5_r176_census.py` - read-only, drives
+  only actions the application performs on the screen, records every request through a wrapper over the page's own
+  `XMLHttpRequest.prototype.open/send`, puts the wrapper back, and checks at the end that **every request it recorded was
+  a GET** (it answered `[]` every time). Run 1 measured an EMPTY SCREEN because the pass itself was broken, and each
+  defect is named because each one is a harness lesson: **(1)** the malformed `F4` reading, and a **second syntax error
+  nobody had named** - an unmatched `)` in its `P2` line, which meant the file did not compile at all; **(2)** **the tree
+  mounts COLLAPSED** - only the root header `NoteNode Documentation` is drawn, so a folder deeper than the root is not in
+  the DOM and the notes table reads `No data available`: a pass that taps a folder must open its ancestors first; **(3)**
+  **Vditor puts the label on the INNER element** - `button[data-type="sponsor"][aria-label="List Attachments"]` - not on
+  the `.vditor-toolbar__item` wrapper, and the class `.vditor-toolbar--sponsor` does not exist in the DOM; and the old
+  helper found the entry, pointed at the button and returned `tapped:true` **without ever calling `tap()`**; **(4)** the
+  rewritten helper was **SHADOWED** by the broken one left later in the same script - a later `function` declaration of
+  the same name wins, and run 2 read "no entry" while two other readings counted the very entry; **(5)** `checkboxInfo`
+  names the panel that holds a table **`table`**, not `notes`, so step H never ticked the notes panel at all. And the one
+  that mattered most: **step D pressed `Alt+W` believing it opens a note in the editor. `Alt+W` is this application's SAVE
+  shortcut** (`src/features/navigation/useShortcuts.ts`'s `case 'w'`; the toolbar's own tooltip says "Save item
+  (Alt+W/Cmd+W)"), so it was taken out of a pass that promises GET-only - a read-only census must not hold a save key.
+  Nothing was fixed in `src` by these corrections: every one of them is in the scratch file. Readings kept: run 3 (the
+  clean run) at `p5_r176_census_readings.txt`, the two broken runs aside as `…_RUN1.txt` / `…_RUN2.txt`, the DOM state
+  probe `p5_r177_domstate.py`, the stack probe `p5_r183_stack_probe.py`.
+* **THE MOUNT CENSUS, asked of the DOM rather than of the source:** **2 `.q-table` and 2 `.q-tree`, ONE of each drawn,
+  1 `.q-layout`** - the CSS-hidden pair the `BrowseOtherDialogs.vue` header names is real and present, and in this pass it
+  asked nothing of its own.
+* **THE COUNTS, per step, of the clean run** (`page=0&size=50` on the list reads, `size=200` on `inactive`): opening the
+  tree to a folder **0** requests · picking the folder `test` **2** - `GET /api/notes/parent/467e81f7…` + `GET
+  /api/notes/inactive` · picking the note row `qsdf ren` **0** (the editor pane header reads `qsdf ren` from rows already
+  in memory) · pressing the editor's `List Attachments` entry **2**, byte-identical · pressing the dialog's scope switch
+  **1** each way (1 unscoped, 1 scoped again) · `Close` **0** · the tree panel's Show-deleted tick **4** ON and **4** off
+  (`notenodes/active`, `notenodes/inactive`, `notes/parent/{id}`, `notes/inactive`) · the notes panel's tick **0**, either
+  way. `I3`, any request that is not a GET: `[]`.
+* **THE CAUSE, read off the two calls' own stacks** (`p5_r183_stack_probe.py`): the first read is `showAttachmentDialog`'
+  own `loadAttachmentPage(0)`; the second is `onAttachmentPagination`, reached from Vue's `emit` - the answer's
+  `totalElements` lands in `tablePage.total`, the dialog shows it as `:rows-number`, **Quasar answers a pagination change
+  by emitting `update:pagination` back**, and the pager handler obeyed the echo with a second read of the page it had
+  just loaded. The dialog's switch keeps asking through `onAttachmentScopeToggle` and was never part of it.
+* **THE THREE HANDLERS FIXED, on your two words.** The refusal is one line each, in the PAGER handler only, and it
+  refuses only the page `tablePage.page` says is already on screen: `src/features/attachments/useAttachments.ts`
+  `onAttachmentPagination` (252 → **271** lines, 21 over the 250 aim, 229 short of the redesign line),
+  `src/features/history/useHistoryPanel.ts` `onHistoryPagination` (315 → **333**, 83 over, 167 short) and
+  `src/features/history/useFolderHistoryPanel.ts` `onFolderHistoryPagination` (289 → **305**). `useHistoryPanel.ts`'
+  deliberate `reloadHistory` - which re-asks the page already showing ON PURPOSE, because a restore writes a new newest
+  saved row - is untouched and reaches `loadHistory` through `useVersionRestore.ts`, not through the pager handler;
+  `loadFolderHistory` still clears its own page state and every other route into it still re-asks.
+* **THE TESTS THAT PIN IT:** `useAttachments.test.ts` gained a row pinning the refusal and pinning that the guard is not
+  a mute (page 2 is still asked, then page 1 is askable again once it is off screen), its "the note the dialog was opened
+  for is fixed at the opening" row moved from pressing Quasar page 1 - now refused, and a refused press proves nothing -
+  to page 2, and its line-budget pin re-pointed 252 → 271; `useHistory.test.ts` gained **two** such rows, one per table,
+  each reading the page number off the recorded call (`call[1]`); `useVersionRestore.test.ts` re-pointed the
+  `useHistoryPanel.ts` pin 315 → 333 / 83 over / 167 short. **READINGS: typecheck 0, lint 0, build 0, format:check 0,
+  test 0 - 48 test files / 906 tests / 0 failed** (903 → 906; 48 files unchanged) and the **build hash moved, as a shipped
+  change must: `e6f402d8…` → `3e695ce3…` (the pager fixes on top of the split's) and finally
+  `162c51797ee5baed8ed125912ed4a5b4f6058b19ebcbde41d7e3945e043a8196` with the new asset `index-DlOS_KMq.js`,
+  `sha256sum -c` 7 of 7 `OK`** (`p5_r197…p5_r201`).
+* **PROVED LIVE, before and after, in the same browser session** (dev-served page refreshed onto the new source,
+  `p5_r194_historyOpeners.py` before / `p5_r202_historyOpeners_afterFix.py` after, every dialog closed before each
+  recorder went in): the Attachments dialog's opener **2 → 1**; the tree panel's `History` opener on the folder `test`
+  **2 → 1**; the notes panel's `History` opener on the note `qsdf ren` **4 → 2** (one `notesHistory`, one
+  `notesVersionRestores`); the scope switch **1 → 1**, unchanged, because it was never the double. Both History dialogs
+  still drew their rows (the folder pane `Name: test / Folder: test / Parent: NoteNode Documentation`; the note dialog's
+  saved-version list and its `Brought back from an old saved version: nobody · never` line), so the refusal starved
+  nothing.
+* **WHAT THIS CLOSE DID NOT BUY BACK, named instead of implied.** The tree panel's Show-deleted tick still costs a pair
+  of pairs - **4 reads ON and 4 off**, each folder pick and each tree refresh re-asking the WHOLE `GET
+  /api/notes/inactive?page=0&size=200` beside the folder's own page; the notes panel's own tick costs **nothing on the
+  wire**, which is a reading and not yet an explanation; the folder pick's pair is untouched. Neither History dialog had a
+  next-page control to press (1 record and 10 records, each inside one 50-row page), so **"a page that is NOT on screen is
+  still asked" is pinned by unit rows only, not driven live.** And `reloadHistory`'s deliberate re-ask, the folder
+  dialog's `clear()`-then-ask behaviour, and the hidden mount's silence stay as they were: measured, not rearranged.
+* **NOTHING WAS WRITTEN BY ANY OF THIS.** `p5_r177_snapshot_before_census.txt` = `p5_r180_after_census` =
+  `p5_r182_after_census3` (`diff` exit 0, twice) and `p5_r190_before_census4` = `p5_r192_after_census4` =
+  `p5_r195_after_history` = `p5_r202_before_historyFix` = `p5_r203_after_historyFix` (`diff` exit 0, three times):
+  7 folder rows, 14 note rows, `notenode_history` 28, `note_history` 102, `qsdf ren` at revision 6. **The backend was not
+  touched and not restarted** - 8085 is still pid 28376 (booted 18:47:14.116+01, `javap`-verified carrying all five title
+  guards) and its 383 / 0 / 0 / exit 0 at 18:32:58 stands. Residue left on the screen and named: the tree stays expanded
+  down to the root's children, and after a dialog pass the tree reports a selected node with an empty label
+  (`selected: [""]`).
+
+**THE 2026-10-31 ~18:55 CLOSE — THE TITLE RULE, AND WHAT IT TOOK TO PUT IT ON THE WIRE (this block was the newest
+reading on this page until the block above; the ~17:58 heading under it held that place before that, and everything
+under that block is the 2026-10-31 ~17:15 close kept as it was written). What is stale below this block, and only this:
+every sentence that says there is
+NO title rule (the ~17:15 block's `There is no title-uniqueness rule` bullet, item 26's `what the close does NOT buy
+back` list, and section 5's entry, which is re-typed at this close rather than left to rot), the HEAD and the tree
+state, the 8085 pid, the 357 / 360 suite counts, the database counts, and every `p5.34guardfixed` pair reading.**
+
+* **THE RULING, in your words.** `a` of 2026-10-31: ADD the rule, refused 409 on both the create and the rename - "a
+  rule written only on the create would be a rule the rename walks around". Its three prerequisites, your answers in
+  order: **1 per-folder · 2 case-sensitive · 3 a marked-deleted row's title counts**. Then **`Ok do all of it`** for the
+  older opens, which is what moved the rule from two addresses to all five that can write a title. The three rulings
+  are written WHERE THEY DECIDE - inside the two JPQL reads of `NoteRepository` (`findNotesHoldingTitle(folder, title)`,
+  `findNotesHoldingTitleOtherThan(folder, title, excludeThisRow)`), with no `lower(`, no `trim(` and **no `active`
+  filter**, unlike every other list of that file - and the refusal's WORDING is built once, in `TitleGuard.refuseIfClashing`,
+  mirroring `RevisionGuard`. A marked-deleted clash gets a second sentence naming the hidden row, because answer 3
+  makes a refusal possible about something the panel does not draw unless the Show-deleted tick is on.
+* **THE MEASUREMENT BEFORE A LINE WAS WRITTEN**: 14 note rows over 7 folders hold **no per-folder exact-case duplicate**
+  - `test` exists twice but in TWO folders, `rootNote` / `RootNote` sit in one folder and differ by case - so nothing
+  already in the database is illegal under your three answers (`C:/msys64/tmp/p5_r133_snapshot_ask1.txt`), and no
+  back-fill question ever arose.
+* **THE GUARD WAS WATCHED FAILING**, the only way to know it is not decoration: `lower(:title)` put into the create
+  statement for one run answered **6 tests / 1 failure / exit 1 / BUILD FAILURE** naming `findNotesHoldingTitle …
+  n.title = lower(:title)` (`p5_r136_guard_bites.txt`), the text went back to its shipped shape, and the suite ran green
+  again. `TitleUniquenessRuleTest` (162 lines, 6 tests) re-typed its family row at the extension: **two reads, five
+  consulters**.
+* **DEPLOYED, AND THE BOOT IS THE READING A MOCKED SUITE CANNOT GIVE.** `javap -p -c -cp target/classes` reads the
+  deployed classes verbatim: `TitleGuard.refuseIfClashing` sits once in each of `NoteService#createNote`,
+  `#updateNote`, `#renameNoteTitle`, `#moveNote` and `NoteVersionRestoreService#restoreVersion`
+  (`C:/msys64/tmp/p5_r151_javap_noteservice.txt`), and a boot that comes up at all parses both declared queries.
+  Which method asks which read is pinned in the service tests, because reflection cannot see a call site.
+* **SIX LIVE REFUSALS, ALL OF THEM WRITING NOTHING.** Pass 16 `p5_r140_titles_live.py` on pid 2848 at 18:2x - the
+  rename of `qsdf ren` onto `empty` in folder `test` (409, the rename's sentence), the create of a title folder `test`
+  already holds (409), and the create under the delete-MARKED folder `547107a4-…` (409 carrying the SECOND sentence, the
+  one answer 3 required). Pass 17 `p5_r157_titles3paths_live.py` on pid 28376 at 18:5x, after your `Restart` and your
+  signing in again - `PATCH /api/notes/{id}` saving `qsdf ren` with the title `empty` → **409 "…the save was
+  refused."**; `PATCH /api/notes/1f5c5d2c-…/move/23b05c7f-…` moving the row titled `test` from `child` into `test2Ren`,
+  which holds its own `test` → **409 "…the move was refused."**, the sentence naming the DESTINATION because that is what
+  a move judges; and `PATCH /api/notes/5986ccb9-…/restoreVersion/8c8bb649-…` - the saved version picked out of the live
+  `GET /api/notesHistory/{id}` answer, of ten saved versions the one whose title a sibling holds - → **409 "…the version
+  restore was refused."**, which is the consequence `NoteVersionRestoreService`'s javadoc states out loud: **a Restore of
+  a saved version can now be refused, until the note holding that title is renamed or moved.** Two snapshot pairs prove
+  nothing moved: `p5_r150` vs `p5_r158` **`diff` exit 0, byte-identical** (7 folders, 14 note rows, `notenode_history`
+  28, `note_history` 102, `qsdf ren` still revision 6), as do `p5_r133` vs `p5_r141` for pass 16.
+* **THE TWO THINGS THIS PROOF DID NOT COST, named instead of hidden**: the ALLOWED halves (a title differing only by
+  case; the same title in another folder; a move naming the folder the row already hangs under, which must keep
+  answering 204 even where a clash sits in that folder) - an allowed write is a write, so it costs rows and was not
+  paid for; and the pair's coverage, named next bullet.
+* **THE PAIR IS TAKEN (`p5.35titlerule`, 18:23:58 / 18:24:01, token taken by the plan's own recipe and the token file
+  deleted), AND IT PINS NOTHING ABOUT THE RULE.** Against `p5.34guardfixed`: the smoke half differs on **its header line
+  only**, all 13 anonymous statuses unchanged; the shapes half on **two lines** - the header and `GET /notenodes/active`,
+  bytes **1649 → 1684 (+35)**, `canonical_sha256 4fca2a2790b8dc3d → 4f31ca58aa490873`. The +35 is MEASURED, not guessed:
+  the only folder row that changed since 10:51 is `move` / `857348a5-…`, marked and restored at 16:34:38 (revision 0 → 2,
+  `lastChangedBy` / `lastChangedAt` written for the first time); that object as it answers now is **253 bytes** compact,
+  rewritten with `jq` back to its 10:51 shape (`revision:0`, both stamps `null`) it is **218** - the whole difference.
+  **THE WARNING IS NOW A FACT, not a suspicion**: `smoke.sh` says "Write probes are intentionally NOT part of this
+  script: they mutate data" and `shapes.sh` is "GET only, never a write probe", so **deleting `TitleGuard` tomorrow
+  would diff this pair clean.** What protects the rule is the 383-row suite and the six refusals. **A refusal probe pair -
+  a clashing create and a clashing rename, both refused, both writing nothing - WAS OFFERED AND UNBUILT from 2026-10-31
+  until it was BUILT on 2026-11-01 on your word "all as recommended" at this stop:** `C:/msys64/tmp/p5_r258_probe_pair.py`,
+  from the logged-in page, folder `test` (`467e81f7-…`) which already holds `qsdf ren` (`5986ccb9-…`, revision 6). The
+  create answered **409** `{"detail":"A note titled \"qsdf ren\" is already in this folder (folder ID 467e81f7-…,
+  capitalisation counts): the create was refused.","instance":"/notes",…}` and the rename of `empty`
+  (`afdef08b-…`, its real revision **4** read off the folder's own list first, so what landed was the TITLE refusal and
+  not the counter refusal) answered **409** with the same sentence saying `the rename was refused` and `instance`
+  `/notes/afdef08b-…/rename`. **Both wrote nothing:** the folder's list before and after the pair is identical (6 rows,
+  same ids, same counters, same dates), `empty` still answers title `empty` at revision 4 with its old `lastChangedAt`,
+  and the row snapshot `diff p5_r259_snapshot_before_probes.txt p5_r260_snapshot_after_probes.txt` is **exit 0**.
+* **WHAT A RESTART COSTS, measured twice today**: 18:19 and 18:47, and both times `GET /api/check-auth` **asked from the
+  page** answered **401 with an empty body** and you signed in again. A harness pass that asks that first and stops is
+  what keeps it from firing write-shaped requests into a 401; no password is typed by this harness anywhere in this
+  series. Session `28abf32f-b963-4631-ae90-101407c76aff` (tab `e3bbb231-1d0c-4fb3-bcae-32acf4324d58`, geckodriver on
+  127.0.0.1:9223, pid 7908) survived both restarts; the screen was left clean, `/browse`, 0 selected, 0 dialogs, 0 menus.
 
 **SUPERSEDED IN PART — 2026-10-31 ~17:15, THE FOUR WRITE-SHAPED TESTS AND WHAT THEY READ (this block is the newest
 reading on this page; the 13:50 close under it held that place, and everything under THAT is the 2026-10-30 22:06 close
 kept as it was written). What is stale below this block, and only this: the HEAD and the tree state, the 8085 pid, the
-database counts, the sentence "the `noAnswer` frame - pinned by unit rows, never once drawn in a browser", and every
-"what item 26 still owes" list under it.**
+database counts, the sentence "the `noAnswer` frame - pinned by unit rows, never once drawn in a browser", every
+"what item 26 still owes" list under it, and every `useMenu.test.ts` at 757 lines such a list carries (that file was
+split on your word at the 19:10 close - section 5 names the four files and the readings).**
 
 * **HEAD `11429a1` UNCHANGED. No commit taken at this stop.** Tag `v0.3.2-item26-move` annotated on it, 13 tags, 0
   remotes, nothing pushed, no tag moved. The tree this re-typing was written into: **3 untracked paths**
@@ -1254,6 +1555,9 @@ inside the aim - 138 / 154 / 49 / 143 / 211 backend, 196 frontend. Four touched 
 named here rather than shaved: `src/api/endpoints/noteService.ts` **303** (197 lines of room),
 `src/features/history/HistoryDialog.vue` **289** (211), `src/features/history/useHistoryPanel.ts` **288** (212),
 `backend/.../repository/NoteRepository.java` **263** (237). The new test files are 380 and 399. Nothing reached 500.
+(THIS IS THE HISTORICAL READING OF THE 2026-10-30 TREE and it is left as that tree measured it: `useHistoryPanel.ts`
+stands at **333** today and `HistoryDialog.vue` at **315**, after the pager guard of 2026-10-31 - section 0's ~19:47
+block and section 3 carry today's numbers. Re-pointing a historical block would make it lie about the tree it read.)
 **(9) The proof section 6 row 1 owed since 2026-10-27 is READ AT LAST, and it cost nothing but a read:** `note_history`
 answers **2 rows reading `active = false`** - `2ef34644-...` written 2026-10-30 14:10:52.224208 for the scratch note when
 row 8's own live proof marked it, and `d78bbb93-...` written 2026-10-28 22:44:19.645618 for the note "to be delete".
@@ -1306,7 +1610,10 @@ backend; the five frontend checks each **exit 0**, **39 files / 791 tests / 0 fa
 `d602186796b74026ad1ed90c21cf4bf1ce3db49b443b6f92837e4a7298d2046d`, 7 asset lines every one `OK`. **(6) The file-length
 ruling you made this day is written in section 3 and pinned in the three tests that measure it** - aim under 250 lines,
 allowed up to 500, a file that REACHES 500 is redesigned; `useAttachments.ts` 252 (248 of room), `useBrowseDialogViews.ts`
-254 (246), `useBrowseComposition.ts` 257 (243). **(7) The browser readings are on the record**: yours ("working fine")
+254 (246), `useBrowseComposition.ts` 257 (243). (HISTORICAL READING OF THE 2026-10-30 TREE, left as that tree measured
+it: the same file `useAttachments.ts` stands at **271** today - 21 OVER the aim, 229 short of the redesign line - because
+of this stop's pager refusal guard; today's list and the rule itself are in section 3, and section 5's attachment entry
+names the guard.) **(7) The browser readings are on the record**: yours ("working fine")
 and the driven one (note `test` -> 5 rows / `1-5 of 5` / button `ALL ATTACHMENTS`; one click -> 10 rows / `1-10 of 10` /
 `THIS NOTE`; click back -> 5; `testRenamed` 1 row, `p4walk` 1 row; 156 recorded requests, every one a GET answering 200;
 nothing written). **(8) The machine is quiet**: both Firefox windows closed on your word and re-read (**0** `firefox.exe`
@@ -1399,7 +1706,10 @@ ALLOWED up to 500, and a file that REACHES 500 is redesigned - split into files 
 files `P5.11` left over the aim are measured against BOTH numbers and re-pointed in the tests that read them:
 `useAttachments.ts` **252** (2 over the aim, 248 short of the redesign line), `useBrowseDialogViews.ts` **254** (4 / 246),
 `useBrowseComposition.ts` **257** (7 / 243). The split the last stop proposed - a file of its own for the attachment
-scope - is now what a file AT 500 pays, not what 252 pays, and nothing was shaved to look tidy.
+scope - is now what a file AT 500 pays, not what 252 pays, and nothing was shaved to look tidy. (HISTORICAL READING OF
+THE 2026-10-30 TREE, kept as that tree measured it: `useAttachments.ts` is **271** on 2026-10-31,
+`useBrowseComposition.ts` **279**, `useBrowseDialogViews.ts` **303** - all measured, none shaved, none near 500; section 3
+carries the current numbers.)
 
 **THE READINGS OF THIS CLOSE, every one re-taken off this tree and every exit read directly, none inherited.** Backend
 `./mvnw -o test` (no `clean`, no `install`, `JAVA_HOME=/c/Program Files/Eclipse Adoptium/jdk-17.0.14.7-hotspot`) gave
@@ -1537,7 +1847,8 @@ toggle's own failure half), and the budget test's claim CHANGED rather than its 
 
 **THE FILES OVER THE 250-LINE BUDGET AFTER THIS STOP, measured and not shaved.** `useAttachments.ts` **252 (2 OVER)**,
 `useBrowseDialogViews.ts` **254 (4 OVER)**, `useBrowseComposition.ts` **257 (7 OVER)** - each pinned as a number, in the
-test that used to assert the cap, with the reason written where the number is. `AttachmentDialog.vue` is 158 (92 of
+test that used to assert the cap, with the reason written where the number is. (HISTORICAL READING OF THE 2026-10-30
+TREE, kept as that tree measured it; the same three files read **271 / 303 / 279** on 2026-10-31 - section 3.) `AttachmentDialog.vue` is 158 (92 of
 headroom) and `browseDialogModels.ts` 164. What the growth is, in one line each: the scope type and its three states, the
 two refs, the toggle handler with its own failure half, the note filter on the one read, one dep, two names passed through,
 two model members, one button, one prop, one computed read, one emit, and the comments naming which ruling each comes from.
@@ -2381,6 +2692,12 @@ the 250-line budget (decision D20) by your word, neither shed nor split: `src/fe
 `src/features/history/HistoryDialog.vue` 259, `src/components/NotesPanel.vue` 259,
 `src/features/browse/useBrowseComposition.ts` 253, `src/features/history/useHistoryPanel.ts` 256. Four of them are pinned
 at those lengths by their own tests; three carry no length pin at all. A piece that wants lines in any of them asks first.
+(THIS SEVEN-FILE LIST IS THE 2026-10-29 READING and is left as that tree measured it. Measured again 2026-10-31, after
+this stop's three pager guards, the same family reads `useFolderHistoryPanel.ts` **305**, `useBrowseTreeWiring.ts` 302,
+`useTrashPanel.ts` 269, `HistoryDialog.vue` **315**, `NotesPanel.vue` 282, `useBrowseComposition.ts` 279,
+`useHistoryPanel.ts` **333** - and beside them `useAttachments.ts` **271**, `useBrowseDialogViews.ts` 303,
+`useMarkdownEditor.ts` 314, `src/features/ui/menuGroups.ts` 287. Every one measured, every one named, none shaved, none
+near the 500 redesign line: section 3 carries the rule and these numbers.)
 (Eight files, in fact, measured today: `src/features/editor/useMarkdownEditor.ts` stands at **282**, 32 over, and is not
 in the seven this block named - it was 249 before ask 6 (b) of 2026-10-27, 266 at the paging close, and the verbs piece
 moved it 266 -> 282: 0 lines for the save split and 16 for ruling (b)'s refusal, its copy and the local `noteId`. Its own
@@ -3094,8 +3411,23 @@ needs a word from you gets a number in this section.
 **Dates and the folder tree**
 
 10. The app sends the creation date from the browser's clock, and the backend stores it as a plain date with no zone.
-    Your ruling: the backend owns the time, the rows already stored stay as they are, no separate fix job. Effect today:
-    a note created between midnight and 02:00 local time is stored as the previous day. Pinned by tests, not fixed.
+    Your ruling: the backend owns the time, the rows already stored stay as they are, no separate fix job. **RE-TYPED
+    2026-11-01, on your word "(b)" for item 28's open half, because that ruling is what this row asked for and the half
+    it describes moved: the app still SENDS the browser's clock (`src/features/note/useNoteNewAndDeleteDialogs.ts:121`
+    and `src/features/node/useNewNodeDialog.ts:82` both put `new Date().toISOString()` in the create body, and both DTOs
+    still bind it), and the column is still a plain `timestamp without time zone` with no zone - but the backend no
+    longer stores what it is sent.** `model/Note.java` and `model/NoteNode.java` now map `create_date`
+    `insertable = false` with `@Generated(event = INSERT)`, so the INSERT omits the column, the column's own
+    `DEFAULT CURRENT_TIMESTAMP` answers it on the database's clock, and the stored value is read back before the answer
+    is sent. Measured live 2026-11-01: a create whose body named `1999-01-01T00:00:00.000Z` stored `2026-11-01
+    11:19:06.590627` and answered the same value (`C:/msys64/tmp/p5_r225_probe_create_readings.txt`). **What this closes
+    and what it does not:** the effect this row used to name - a note created between midnight and 02:00 local time
+    stored as the previous day, because a browser's UTC value was written into a zone-less column - cannot be produced
+    any more by a row this application creates, because no browser value reaches that column; and every row stored before
+    2026-11-01 keeps exactly what it has, with no backfill, as your ruling requires. The offset-dropping reading of a
+    Z-suffixed body date is still what the DTO does (`NoteControllerTest.postNotesReadsAZSuffixedCreateDateWithout
+    ShiftingIt` pins it) and still decides what a `lastChangedAt`-style value would look like if a caller sent one; it
+    simply no longer decides the creation date. Pinned by tests, and now built as well.
 11. Nothing can be unselected in the side bar (`no-selection-unset` in `DesktopLayout.vue:24` and `MobileLayout.vue:24`),
     so the "nothing selected means a new top-level item" path can never be reached. Your ruling: do nothing now, deal
     with it in the ownership job. Related danger: if a second top-level folder ever exists, both become deletable.
@@ -3460,7 +3792,11 @@ needs a word from you gets a number in this section.
     * **What is still open on it, and only this** (re-typed 2026-10-31 at the ~17:15 close - the version this replaced
       named a commit, a pair, a tag and the frame question, and all four are answered; the version before that named the
       `noAnswer` frame as never drawn, and it has been drawn): **`useMenu.test.ts` at 757 lines** (257 past the 500-line
-      redesign line this project rules with; its folder-`Move` scoping was re-typed inside that count rather than grown);
+      redesign line this project rules with; its folder-`Move` scoping was re-typed inside that count rather than grown)
+      - **SPLIT ON YOUR WORD "Split it" OF 2026-10-31, read at the ~19:10 close: 757 became four files of 186 / 196 / 97 /
+      326 lines, `menuTestFixtures.ts` being the harness they share, 1 file / 18 tests in and 3 test files / 18 tests out,
+      the inventory checked mechanically rather than by eye, and the build hash UNCHANGED at `e6f402d8…` because a test
+      split ships nothing - the full reading is section 5's over-budget-file entry**;
       **the backend's test count**, re-typed for three stops as "357, measured at 09:36" without ever being
       re-measured - **RE-MEASURED TWICE today on your word: 357 / 0 / 0 / 0 skipped / exit 0 at 17:28**
       (`C:/msys64/tmp/p5_r116_backend.txt`), and **360 / 0 / 0 / 0 skipped / exit 0** after the rename repair and its new
@@ -3473,7 +3809,12 @@ needs a word from you gets a number in this section.
       the failure the offered fix answers); **the rename answering with the row as it was before that rename** - **FIXED on your word "i" of 2026-10-31: one pair of
       flags on `NoteRepository#renameNoteTitle`, a new test file guarding it so the shape cannot drift again, deployed on
       the pid 8072 restart and proved live twice** - and **the absence of a title-uniqueness rule**, in section 5 and
-      needing your ruling rather than an edit; and the older opens of sections 2 and 5 this item did not touch. **What is CLOSED on it, so that it is not
+      needing your ruling rather than an edit; and the older opens of sections 2 and 5 this item did not touch. **BOTH OF
+      THOSE LAST TWO MOVED AFTER THE CLOSE, and this line is re-typed at the 2026-10-31 ~18:55 close rather than left to
+      mislead: the title rule was RULED (`a`, with your three answers per-folder / case-sensitive / a marked-deleted row
+      counts), BUILT, DEPLOYED ON A RESTART AND PROVED LIVE ON ALL FIVE PATHS THAT CAN WRITE A TITLE, and asks 17 / 18 /
+      19 / 21 / 22 are re-pointed where they stand - 18, 19, 21 and 22 CLOSED in the shipped code (this plan was the
+      stale half, not the code), and ask 17 STILL OPEN AND BIGGER THAN WRITTEN, 314 lines / 64 over, not 266 / 16.** **What is CLOSED on it, so that it is not
       asked again:** the framing question (`Refused`, since `ecfeace`), the probe pair (`p5.34guardfixed`), the tag
       (`v0.3.2-item26-move`), the four write-shaped browser tests, item 27 on BOTH sides, the marked note's `Save`
       refusal, the identifier-collision 409, the four `MissingRevision` 400s, and **the `noAnswer` frame - drawn live on
@@ -3483,12 +3824,18 @@ needs a word from you gets a number in this section.
       26", 2026-10-31 17:46, which closes this item and nothing else - **and the close is TAGGED: your word "b" made
       `v0.3.3-item26-renameclearing`, annotated, on `8f49e8f` (the commit carrying this item's re-typing and the rename
       repair), 13 tags before it and 14 after, `v0.3.2-item26-move` left unmoved on `11429a1`.** What the close does NOT buy back, named before
-      the word rather than after it: the absence of a title-uniqueness rule, which is this item's one remaining finding
-      and still needs your ruling; the sticky error message, which you ruled RECORDED rather than repaired; a refused
-      write adopting nothing, which is item 27's ruling standing as designed; `useMenu.test.ts` at 757 lines; and the
-      older opens of sections 2 and 5 - the creation date, the attachment list's 8+4 reads, the two impossible-to-obey
-      409 sentences, the two restore signatures, the history `active` column, the three stale trash comments and
-      `useMarkdownEditor.ts` at 266, 16 over.
+      the word rather than after it - re-typed at the ~18:55 close to say which of them have since moved:
+      **the absence of a title-uniqueness rule, this item's one remaining finding, ANSWERED THE SAME EVENING ON YOUR
+      WORD `a`, BUILT, DEPLOYED ON THE pid 28376 RESTART AND PROVED LIVE WITH SIX REFUSALS THAT WROTE NOTHING, ON ALL
+      FIVE PATHS THAT CAN WRITE A TITLE** (section 0's ~18:55 block and section 5's entry); the sticky error message,
+      which you ruled RECORDED rather than repaired; a refused write adopting nothing, which is item 27's ruling
+      standing as designed; `useMenu.test.ts` at 757 lines (re-measured 2026-10-31, and SPLIT the same evening on your
+      word - section 5 names the four files and the readings); and the older opens of sections 2
+      and 5 - the creation date, the attachment list's 8+4 reads, the history `active` column with its four indexes, and
+      `useMarkdownEditor.ts` at **314 lines, 64 over** (re-measured 2026-10-31: the 266 / 16 this list carried is the
+      file as it stood at the read-only switch; ACCEPTED at 314 on your word of the same evening, section 5); while the two impossible-to-obey 409 sentences, the two restore
+      signatures and the three stale trash comments are CLOSED in the shipped code and were this plan being stale rather
+      than this application being unfixed.
 
 27. **RULED ON YOUR WORD OF 2026-10-30 - option (b), RE-READ AFTER A DELETE - AND BUILT ON YOUR WORD OF THE SAME DAY
     ("Yes do it"), COMMITTED WITH IT, AND NOW READ LIVE IN THE BROWSER ON BOTH SIDES AND FOUND FIXED (2026-10-31, the
@@ -3670,22 +4017,24 @@ needs a word from you gets a number in this section.
       folder answer NULL / NULL, and of the 4 notes under that node 1 carries `notenodedemo` (row 8's restore) and 3
       answer NULL. Those are the rows BEFORE any write of this piece has run on them, which is the truth the `p5_20`
       header argues for: no default, no backfill, "nobody, never" until a row is written again.
-    * **The creation-date half of this item is NOT covered by that ruling and is still open.** A note or folder this
-      application CREATES answers `create_date` NULL: `p5row8scratch` (`b84e27e5-...`), created 2026-10-30 14:04:57
-      through `POST /notes`, carries `create_date = NULL` while the history row its own INSERT trigger wrote for that
-      same note carries the instant it was made, `2026-10-30 14:04:57.382676`. The column's own database default IS
-      `CURRENT_TIMESTAMP` and
-      `is_nullable` reads YES - the NULL arrives because `model/Note` maps the column and the INSERT Hibernate sends
-      carries the null the entity holds, which overruns the default; `NoteController#toNoteEntity` copies a
-      `createDate` from the body when the body names one, and this application's own editor does name one (it copies the
-      row it read), which is why most rows in this database have a date at all - and item 10 of this section already
-      ruled that date comes from the browser's clock and the backend owns the time. The same NULL was measured for a
-      folder created through `POST /notenodes` in the 2026-10-27 record. **What it costs today:** a row with no creation
-      date sorts oddly wherever the lists order by it (`ORDER BY n.createDate DESC` puts a NULL at the wrong end), and
-      the screens print an empty date for it. **Two ways to pay it back, asked - neither chosen, neither built:** stamp
-      the date in the create path on the backend's own clock (which is what your ruling of item 10 points at), or let the
-      mapping stop sending a value so the database default answers. Nothing of row 8 changed for it: no column, no
-      statement, no test and no SQL file moved for this item.
+    * **THE CREATION-DATE HALF OF THIS ITEM IS CLOSED, on your word "(b)" of 2026-11-01 - built, restarted onto, pinned
+      and proved live.** What was measured before the change: the column's own database default IS `CURRENT_TIMESTAMP`
+      and `is_nullable` reads YES on both tables (`C:/msys64/tmp/p5_r208_askcreation_readonly.sql`), `model/Note` and
+      `model/NoteNode` mapped the column anyway and the INSERT Hibernate sent carried whatever the entity held, which
+      overruns that default - which is how `p5row8scratch` (`b84e27e5-...`), created 2026-10-30 14:04:57 through
+      `POST /notes`, answers `create_date = NULL` while the history row its own INSERT trigger wrote for that same note
+      carries the instant `2026-10-30 14:04:57.382676`; `NoteController#toNoteEntity` copied a `createDate` from the
+      body, the application's own create dialogs do name one - the browser's clock - which is why most rows of this
+      database have a date at all; and the same NULL was measured for a folder created through `POST /notenodes` in the
+      2026-10-27 record. **The ruling you gave was the second of the two ways written here: let the mapping stop sending
+      a value so the database default answers.** That is what shipped - both fields `insertable = false` plus
+      `@Generated(event = INSERT)` - with the readings, the boot, the pair, the pin and the two live creates carried in
+      section 0's 2026-11-01 ~11:20 block, and section 5's creation-date entry re-typed CLOSED beside it. **What the
+      close did NOT buy back, named where it stands:** `p5row8scratch` keeps its NULL, no stored row was rewritten and
+      nothing was backfilled (your ruling of item 10); a body naming a creation date is ignored rather than refused; both
+      create dialogs still send the browser's clock and the backend ignores it; and the lists' `ORDER BY n.createDate
+      DESC` still puts a NULL-dated row at the wrong end for as long as such a row is kept. Nothing of row 8 moved for
+      this item either - no column, no statement, no SQL file: the change is Java mapping and a test.
     * **WHAT IS BEING BUILT TO THE RULING ABOVE, written before the first line of it.**
       **Half one, the server.** One SQL file, `setup/sql/p5_20_everyWriteNamesItsCaller.SQL`, adding the two columns to
       `notenode` (`note` already has them), nullable, no default, no backfill - a row nobody has ever touched through
@@ -4825,8 +5174,17 @@ public`, exit 3), which is how the role boundary got measured instead of assumed
   `src/features/trash/` were split - rather than let keep growing. Between 250 and 500 a file is measured and named in
   the test that reads it and nothing else is owed; it is not shaved to pass a number. This replaces the flat `<= 250`
   cap that decision **D20** - the length rule the P4 phase wrote, named here because the tests still quote the label -
-  carried, and it is the ruling the `P5.11` tests now pin: `useAttachments.ts` 252 (248 lines of room to the redesign
-  line), `useBrowseDialogViews.ts` 254 (246), `useBrowseComposition.ts` 257 (243).
+  carried. **THE NUMBERS IT WAS WRITTEN WITH - 252 / 254 / 257 - ARE SUPERSEDED; this is the same rule measured off
+  this tree on 2026-10-31, against both numbers:** `useAttachments.ts` **271** (21 OVER the aim, **229** of room to the
+  redesign line), `useHistoryPanel.ts` **333** (83 OVER, 167 short), `useFolderHistoryPanel.ts` **305** (55 OVER, 195
+  short), `HistoryDialog.vue` **315** (65 OVER, 185 short), `useBrowseDialogViews.ts` **303** (53 OVER, 197 short),
+  `useBrowseComposition.ts` **279** (29 OVER, 221 short), `useBrowseTreeWiring.ts` **302**, `useTrashPanel.ts` **269**
+  (19 OVER), `NotesPanel.vue` **282**, `useMarkdownEditor.ts` **314** (64 OVER), `src/features/ui/menuGroups.ts` **287**
+  (37 OVER, 213 short). The growth in the three pager files is this stop's refusal guard - one `if` and its `return`,
+  plus the comment block that names the measurement each guard was made from: net +19 lines in `useAttachments.ts`, +18
+  in `useHistoryPanel.ts`, +16 in `useFolderHistoryPanel.ts`, each written where its number is pinned. Nothing reached
+  500, so no file is owed a redesign yet; each overshoot is written as a number in the test that reads it and nothing was
+  shaved to pass a number.
 * Ask, do not answer. Closing a piece of work or a problem is your decision.
 * Write plainly and self-contained: no shorthand, no labels that need another file to decode, terms explained where they
   are used, commands and numbers inside the file that needs them. Finished work does not get described in a working
@@ -4931,23 +5289,58 @@ proved on the real running stack.
 
 ## 5. Problems written down but not fixed
 
-* **A row this application creates has no creation date.** Measured 2026-10-30 at the row 8 close. **The other half of
-  this entry - "the who-column of `note` is stamped by one write path only" - IS CLOSED by the commit this file was
-  re-typed inside on 2026-10-30 (section 2 item 28, "EVERY WRITE NAMES ITS CALLER"): every write of `note` and of
-  `notenode` now stamps the name and the moment, and a write whose credentials name nobody answers 401 instead of
-  storing an empty name.** The creation-date half stays OPEN and that commit changed nothing for it - no create path
-  moved, no SQL for it moved, and the dead `createDate` column slot in the note table markup is still carried. Both
-  facts, both numbers, the two ways each could be paid back and the ruling each one needs are written as **item 28 of
-  section 2** and are not repeated here.
+* **A row this application creates has no creation date. CLOSED 2026-11-01 on your word `(b)`; the entry stays because
+  it records what the measurement found and what the fix did NOT buy back.** Measured 2026-10-30 at the row 8 close. **The
+  other half of this entry - "the who-column of `note` is stamped by one write path only" - WAS CLOSED by the commit this
+  file was re-typed inside on 2026-10-30 (section 2 item 28, "EVERY WRITE NAMES ITS CALLER"): every write of `note` and
+  of `notenode` now stamps the name and the moment, and a write whose credentials name nobody answers 401 instead of
+  storing an empty name.** The creation-date half is now closed too, in the second of the two ways item 28 wrote: the
+  mapping stopped sending a value (`model/Note.java`, `model/NoteNode.java`: `insertable = false` plus
+  `@Generated(event = INSERT)`), the column's own `DEFAULT CURRENT_TIMESTAMP` answers it on the database's clock, and the
+  stored value is read back before a create answers - proved live 2026-11-01 by a create whose body named a 1999 date and
+  whose row holds `2026-11-01 11:19:06.590627`. Section 0's 2026-11-01 ~11:20 block carries every reading, the boot, the
+  pair, the pin and the cost; item 28 of section 2 carries the ruling. **What was not bought back:** `p5row8scratch`
+  (`b84e27e5-...`) still answers `create_date` NULL - no backfill, as item 10 rules - so a row that has no date still
+  sorts oddly in `ORDER BY n.createDate DESC` and still prints an empty date; the column is still nullable in the schema;
+  `Note.java`'s `equals` still reads `createDate.equals(...)`, which would throw on two loaded rows one of which has no
+  date (nothing in `src/main/java` compares two note entities today, so it is a named risk, not a live defect); both
+  create dialogs still send the browser's clock (`useNoteNewAndDeleteDialogs.ts:121`, `useNewNodeDialog.ts:82`) and the
+  backend ignores it; and a body naming a creation date is ignored rather than refused. **The dead `createDate` column
+  slot in the note table markup is still carried**, as it was: no frontend file moved in this piece.
 
-* **The attachment list is asked several times for one action. Measured 2026-10-30, nothing changed.** Driving the live
-  page: selecting a note and opening its Attachments dialog produced **8 identical** `GET /api/attachments/list?page=0&
-  size=50&noteId=<identifier>` calls, and each press of the note-or-everything switch produced **4 identical** calls (4
-  with no `noteId` one way, 4 with the `noteId` the other). The suspected reason, NOT verified: `DesktopLayout.vue` and
-  `MobileLayout.vue` each mount the note panel and the attachment half, hidden from each other by CSS only, so every
-  read is doubled before anything else is counted. A fix would need a reading of which mount is on screen, a decision
-  about whether the hidden mount should ask at all, and then the five frontend checks with a new build hash and asset
-  list. Nothing here claims the count is wrong - it is a cost that was measured and left.
+* **The attachment list is asked several times for one action. CLOSED 2026-10-31 at the ~19:47 close, on your words `a`
+  and `ok fix that`; the entry stays because it records a cost this plan named on a suspicion and cured on a
+  measurement.** Measured 2026-10-30 by driving the live page: selecting a note and opening its Attachments dialog
+  produced **8 identical** `GET /api/attachments/list?page=0&size=50&noteId=<identifier>` calls, and each press of the
+  note-or-everything switch produced **4 identical** calls (4 with no `noteId` one way, 4 with the `noteId` the other).
+  The suspected reason then, NOT verified: `DesktopLayout.vue` and `MobileLayout.vue` each mount the note panel and the
+  attachment half, hidden from each other by CSS only, so every read is doubled before anything else is counted.
+  **MEASURED AGAIN 2026-10-31, AND THE SUSPICION IS NOT WHAT EXPLAINED IT.** The census pass
+  (`C:/msys64/tmp/p5_r176_census.py`, read-only, GET-only, its wrapper put back on the page's own `XMLHttpRequest`) read
+  the opener at **2 byte-identical calls, not 8**, and the scope switch at **1 each way, unchanged**. **Why the 2026-10-30
+  pass counted 8 and 4 where the 2026-10-31 pass counts 2 and 1 is not explained by anything this plan has measured**, and
+  it is named rather than smoothed; the smaller reading is the one the fix was made against and proved against. The mount
+  question was asked of the DOM rather than of the source: 2 `.q-table`, 2 `.q-tree`, **one of each drawn**, 1
+  `.q-layout` - the CSS-hidden pair is real and present, and in that pass it asked nothing of its own, so doubling by
+  mounts is not the mechanism. The mechanism was read off the two calls' own stacks (`p5_r183_stack_probe.py`): the first
+  read is `showAttachmentDialog`'s own `loadAttachmentPage(0)`, the second is `onAttachmentPagination` reached from Vue's
+  `emit` - Quasar answers a pagination change by emitting `update:pagination` back, the dialog re-emits it, and the pager
+  handler obeyed the echo with a second read of the page it had just loaded.
+  **WHAT WAS DONE, on your two words:** `src/features/attachments/useAttachments.ts` `onAttachmentPagination` now answers
+  NOTHING to an echo naming the page `tablePage.page` says is already on screen (252 -> **271** lines); the same refusal
+  was put in the two History pager handlers, `useHistoryPanel.ts` `onHistoryPagination` (315 -> **333**) and
+  `useFolderHistoryPanel.ts` `onFolderHistoryPagination` (289 -> **305**); `useAttachments.test.ts` 647 -> **689** pins
+  the refusal and pins that the guard is not a mute. Five checks exit 0, 48 test files / 906 tests / 0 failed, the build
+  hash moved from `e6f402d8` to **`162c51797ee5baed8ed125912ed4a5b4f6058b19ebcbde41d7e3945e043a8196`** with the asset
+  `index-DlOS_KMq.js` and `sha256sum -c` 7 of 7 `OK`.
+  **PROVED LIVE, same browser session, before and after:** the Attachments opener **2 -> 1**, the tree panel's `History`
+  opener **2 -> 1**, the notes panel's `History` opener **4 -> 2**, the scope switch **1 -> 1** (it was never the double),
+  `Close` 0, and both History dialogs still drew their rows. Section 0's ~19:47 block carries the whole reading, the
+  stack trace, the test rows and the snapshots (`diff` exit 0).
+  **WHAT THIS CLOSE DID NOT DO:** no mount was removed or made to ask differently, no file was split, no page size moved,
+  no address changed; `useHistoryPanel.ts`' deliberate `reloadHistory` re-ask (a restore writes a new newest saved row)
+  is untouched; and neither History dialog had a next-page control on screen to drive - 1 record and 10 records, each
+  inside one 50-row page - so "a page that is NOT on screen is still asked" rests on the unit rows, not on a live press.
 
 * **Dates shown in the note tables.** Both tables show the raw stored value as the mouse-over title (microseconds, no
   time zone). An earlier cleanup removed that raw printing in the History dialog only. `DesktopLayout.vue:60`,
@@ -5022,27 +5415,62 @@ proved on the real running stack.
   behind. It is left exactly as it is because rewriting a finished shipped comment is yours to call; one word
   from you re-points it.
 
-* **Two 409 sentences that are honest about the state and impossible to obey in one case.** As of 2026-10-27 both read
-  "The folder this note / this folder hung under is **deleted or missing**: restore the folder with ID … before
-  restoring …", which is true of the common case - a folder that is only marked and can be restored. It is not obeyable
-  in the other case the same check covers: when the parent row is absent outright, there is no row and no address in
-  this application that can make one, and the sentence still orders the caller to restore it. Split the two branches
-  into two sentences, or keep one that is honest about both? (ask 21, named at ask 7's tail.)
-* **Two restore signatures promise a body that a 204 does not carry.** `src/api/endpoints/noteService.ts:160` types
-  `restoreNote(…): Promise<Note>` and `src/api/endpoints/nodeService.ts:101` types `restoreNode(…): Promise<NoteNode>`,
-  and as of 2026-10-27 a restore of a row that is already active answers **204 with no body**. Nothing ships a broken
-  value today only because `src/features/trash/useTrashPanel.ts:215-224` and `:227-236` refuse the call locally unless
-  the row's own flag is false - the lie is unreachable from the UI, and it is named here rather than papered over.
-  Fixing it moves `useTrashPanel.ts` and its tests (ask 22).
+* **The two 409 sentences that were honest about the state and impossible to obey in one case - ANSWERED on your word
+  "reword it" of 2026-10-28; it was the PLAN that stayed open, not the code.** The shipped shape is ONE sentence for
+  both branches, with no order in it: `This note cannot be restored: the folder it hung under is deleted or missing
+  (folder ID …).` and `This folder cannot be restored: the folder it hung under is deleted or missing (folder ID …).` -
+  re-read 2026-10-31 off `src/features/trash/useTrashPanel.test.ts:271` and `:273`, which pin both. The `restore the
+  folder with ID … before restoring …` wording survives ONLY inside the comments that record the reword
+  (`NoteService` l.709, `NoteNodeService` l.312). The question this entry asked - split it in two, or keep one honest
+  about both - was answered by the shipped choice: **one sentence, both branches**. Nothing to do, and nothing done
+  today either: no file moved, no check re-run. (ask 21, named at ask 7's tail.)
+* **The two restore signatures that promised a body a 204 does not carry - FIXED on your word "fix it" of 2026-10-28;
+  the line numbers this entry wrote were the stale part.** `restoreNote(…): Promise<void>`
+  (`src/api/endpoints/noteService.ts:289`) and `restoreNode(…): Promise<void>`
+  (`src/api/endpoints/nodeService.ts:134`), each with its own header naming the empty 204 body and naming the old
+  promise as the lie it was (`noteService.ts:275`, `nodeService.ts:127`). Re-measured 2026-10-31: a search for
+  `Promise<Note>` / `Promise<NoteNode>` across `frontend/notenode-app/src` answers **only those two comment lines** -
+  the typed promise survives nowhere else. Nothing to do, and nothing done today: no file moved, no check re-run.
+  (ask 22.)
 * **A history row's `active` column now says something, and nothing reads it.** Since
   `setup/sql/p5_15_historyCarriesItsRowsOwnActive.SQL` was applied, a new history row carries the flag of the row it
   was written from - but the application's two history reads (`NoteHistoryRepository:33 findAllByNoteId`,
   `NoteNodeHistoryRepository:49 findAllByNoteNodeId`) filter on nothing but the subject's own identifier, the panel
   prints the column straight from the row (`useFolderHistoryPanel.ts:88-90` and `:121`), and **four indexes are built
-  over it** (`createSchema.SQL:420-487`). 81 rows today, 0 of them reading `false`. Is the column wanted, or is it
-  dead weight with four indexes on it? (ask 23.) Finding 5 - that column printing `Active:  true` for a folder the
-  sidebar marks *Deleted* - lost its only live example at the purge, so today it survives as a mocked expectation
-  pinned at `src/features/history/useHistory.test.ts:1509` (ask 24).
+  over it** (`createSchema.SQL:420-487`). **RULED `a` ON 2026-11-01: LEFT ALONE - the column stays, all four indexes
+  stay, nothing was built, no `setup/sql/` file written, no index dropped, no code touched, no restart asked for it; the
+  entry stays OPEN as "wanted, kept, not touched" and this question is not to be re-asked.** Measured on the way to that
+  ruling, `SELECT` only (`p5_r205_ask23_readonly.sql`, `p5_r206_ask23_indexes.sql`), replacing the "81 rows today, 0 of
+  them reading `false`" this entry used to carry: **`note_history` 102 rows, 4 of them reading `false`; `notenode_history`
+  28 rows, 3 reading `false`** - the flag does carry live information now. `pg_stat_all_indexes` answers **0 scans** for
+  each standalone `..._active` index, for both plain `id` indexes and for both primary keys, and **43** / **64** scans for
+  the composite `..._(id, active)`; the counters run since the last stats reset or server start, not since the indexes
+  were made, and both tables are read mostly by sequential scan (63 index scans against 723, 84 against 508) because they
+  are small (136 kB and 88 kB). Is the column wanted, or is it dead weight with four indexes on it? - asked, answered (a).
+  **ask 24 CLOSED 2026-11-01 on your word `(a)` (asked in `docs/P5-ITEM26-STOP-20261101-1125.md` "WHAT REMAINS" item 5,
+  granted as `(a)` + "logged in at this stop), with NOTHING BUILT - it was a re-point, not a change.** Two halves of the
+  sentence above were stale and both were re-read today. **The words:** this column stopped printing `Active:  true`
+  on 2026-10-28 (your word then was "it should be read") - `useFolderHistoryPanel.ts:19-29` exports
+  `folderHistoryActiveWords` (`Live` / `Deleted`, the same two words the tree and the notes table print, called from
+  `FolderHistoryPane.vue:20-25`) and the right-hand pane spells WHICH MOMENT the flag speaks about
+  (`useFolderHistoryPanel.ts:149`): `Active:    yes - the folder was live when this row was saved` /
+  `Active:    no - the folder was deleted when this row was saved`. The sentences are pinned at
+  `src/features/history/useHistory.test.ts:1697`, `:1714` and `:1728` - not the `:1509` this entry carried, and the
+  half-sentence that was here twice ("lost its only live example" written on two lines) is gone with this re-point.
+  **The live example:** the purge took the old one and today's data has two - `C:/msys64/tmp/p5_r250_ask24_history.sql`
+  (`SELECT` only) counts `deletedchild` (`547107a4-…`, the folder the sidebar marks *Deleted*) holding **4 history rows,
+  2 reading `false`** and the LIVE folder `move` (`857348a5-…`) holding **3 rows, 1 reading `false`**. Both were read off
+  the screen the same morning (`p5_r254_ask6_screen2.py`, read-only: 13 requests, every one a GET, `nonGet: []`, the
+  tree's Show-deleted tick ON and then put back OFF, folder `test` re-picked so the screen was left as it was found): the
+  deleted folder's History window answers its `Active` column `Deleted / Live / Deleted / Live` over its four rows
+  (2026-10-28 22:44:24, 22:44:01, 22:43:33, 22:43:27) with the pane reading `Active:    no - …` on the newest row and
+  `Active:    yes - …` when the 22:43:27 row is picked; the live folder `move` answers `Live / Deleted / Live`, which is
+  the same reading in the direction this entry never spelled out - a folder the sidebar shows live whose history holds a
+  row written while it was deleted, because it was restored. Nothing on that screen contradicts anything: every cell
+  names the moment it speaks about. `Live` / `Deleted` are the shipped words, the mocked pins match them, and the live
+  data now shows them both ways. Screenshots kept for a human (`p5_r254_history_deletedchild.png`,
+  `p5_r254_history_deletedchild_pane.png`, `p5_r254_history_move.png` in `C:/msys64/tmp/`, 54945 / 55116 / 54061 bytes) -
+  named as artefacts, because the agent reading this stop cannot be shown an image.
 * **Read-only stops at the editor.** A note the delete marked opens read-only and refuses a save (item 23, ask 6), but
   `openNote()` still hands it to everything else: **Rename, Move and Delete still open for a marked note and still
   write** (`useNoteRenameAndMoveDialogs.ts:76 / :95 / :158`, `useNoteNewAndDeleteDialogs.ts:177`), and the panel
@@ -5054,19 +5482,54 @@ proved on the real running stack.
   can be saved." with **no dialog, no request (`new: []`) and no row moved**; tapping the dark `Save` entry opens
   nothing and sends nothing. The boundary is therefore enforced on the one path a grey-out cannot reach, and the entry
   above it - what `openNote()` still hands to a marked note - is the half that is a ruling.
-* **Three frontend comments still describe the query that was fixed on 2026-10-27, and one filter is now a safety net.**
-  `src/features/trash/useTrashPanel.ts:31` ("`NoteRepository.findTrashNotes` as it stands answers `active = TRUE` rows
-  too"), `src/api/endpoints/noteService.ts:131` ("whether `findTrashNotes` should say the same thing is open in item
-  22") and `src/features/trash/useTrashPanel.test.ts:169` ("`GET /notes/inactive` still answers it today") are all
-  false against the query as it now ships - all three re-checked present at this close.
-  `useTrashPanel.ts:106-108`'s `!row.active && row.parentNotenodeId === key` can no longer be the thing that discards a
-  row, since the query answers marked rows only: keep the net or take it out? Both are comments and one filter, and
-  re-pointing them costs the five checks, a build, a new hash and a new asset list (asks 18 and 19).
-* **One file is over its size budget and nothing was shed to pay for it.** `src/features/editor/useMarkdownEditor.ts`
-  went 249 -> **266** for the read-only switch: 17 lines added, 0 removed, **16 over** the 250-line rule of D20, and the
-  budget pin in `useMarkdownEditor.test.ts` was re-pointed to 266 rather than the overrun being hidden. Pay it back by
-  shedding finished-work narration out of that file's own header - the idiom that took `useBrowseComposition.ts` 257 ->
-  249 - or accept 266 with the measurement on the record (ask 17).
+* **The three trash comments and the safety-net filter - CLOSED (asks 18 and 19); the entry survived because the PLAN
+  kept describing a file that had already been changed.** Re-read off the tree 2026-10-31, all three comments now tell
+  the truth about the query as it ships: `src/features/trash/useTrashPanel.ts:34` ("…and since 2026-10-27 the backend
+  agrees: `NoteRepository.findTrashNotes` reads…"), `src/api/endpoints/noteService.ts:248` ("…since 2026-10-27 ONE kind
+  of row - `NoteRepository.findTrashNotes` reads `WHERE n.active = FALSE`, so a whole note hidden by a marked folder is
+  not in this list") and `src/features/browse/useBrowseTreeWiring.test.ts:553` (the same sentence inside the mock that
+  used to be written here only to be thrown away by that filter). `!row.active && row.parentNotenodeId` answers NOTHING
+  anywhere in `src`, and the removal is itself pinned at `src/features/trash/useTrashPanel.test.ts:848` - "the filter
+  `!row.active && row.parentNotenodeId === key` became `row.parentNotenodeId === key`, the flag term …". The net was
+  TAKEN OUT, on your word of 2026-10-28; the cost this entry named (five checks, a build, a hash, an asset list) was
+  paid then and is not owed now.
+* **One file is over its size budget and nothing has been shed to pay for it - and every number this file carried for
+  it was 48 lines short.** `src/features/editor/useMarkdownEditor.ts` measures **314 lines today, 64 over** the
+  250-line rule of D20. It was re-measured 2026-10-31, and every reading of it written in this plan - **266 / 16 over**,
+  including item 26's list of what its close does not buy back and the 2026-10-27 / 2026-10-29 tables - describes the
+  file as it stood at the read-only switch (249 -> 266: 17 lines added, 0 shed), not as it is: this file's own later
+  reading put it at 282 at the verbs close, it answers 314 today, and nothing was ever shed on the way. Its own test names the number without
+  softening it, at `useMarkdownEditor.test.ts:494` - "useMarkdownEditor.ts 314 (64 OVER the budget - measured, not
+  softened)". Pay it back by shedding finished-work narration out of that file's own header - the idiom that took
+  `useBrowseComposition.ts` 257 -> 249 - or accept 314 with the measurement on the record. (ask 17.) **ANSWERED AT
+  THE 19:15 CLOSE ON YOUR WORD "Accept 314": the file STANDS AT 314 AND THE NUMBER STAYS ON THE RECORD.** It was broken
+  down before the ask was put to you, and the breakdown is what makes the choice honest rather than a preference:
+  **81 comment lines, 197 code lines, 37 blank** - and of those 81, only **24 name finished work** (a date, a plan item,
+  an ask, a re-point - mostly the 33-line header at l.29-61). Shedding every one of them lands at 290, still 40 over,
+  which is why the idiom this entry pointed at could not pay 64 here and why the third road was a real code move rather
+  than a comment edit. Nothing was touched for this answer: no file in `src/features/editor/` moved, no check re-run, no
+  build, no new hash, no asset list - the record is the answer.
+* **Its test twin was 757 lines, and it is SPLIT - your word "Split it", 2026-10-31, read at the 19:10 close.**
+  `src/features/ui/useMenu.test.ts` at 757 became four files: **`useMenu.test.ts` 186** (the shape census - 6 groups, 27
+  entries, 27 tooltips, 26 caller thunks, the `Session` entry; its name kept on purpose, because six shipped comments in
+  `menuGroups.ts`, `menuGroupsScreenAndSession.ts`, `useMenu.ts`, `deletedSelection.test.ts` and
+  `useBrowseComposition.test.ts` name that file for exactly those rows), **`useMenuGreyouts.test.ts` 196** (ask 29's nine
+  `disable` thunks over a seeded selection), **`useMenuProperties.test.ts` 97** (item 28's two `Properties` entries and
+  the `menuGroups.ts` 287-line measurement) and **`menuTestFixtures.ts` 326** (the harness they share: the pinned entry
+  list, the one reader that calls `useMenu()` the way `useBrowseComposition.ts` calls it, the window stub the `Session`
+  entry needs, the seeded stores, and the nine greyed names). No test file of this family is over 200 lines any more, and
+  no test moved. **THE INVENTORY WAS CHECKED, not asserted**: 18 `it` titles identical in order, 51 `expect(` identical in
+  count, and a line-by-line sweep of the old 757-line file against the four new ones - every line that does NOT appear is
+  accounted for (14 declarations became `export const`; the seeding helper the old file declared TWICE, byte-identically,
+  is one helper now; the rest are comments this split re-worded). **READINGS: typecheck / lint / build / format:check /
+  test all exit 0 - 48 test files / 903 tests / 0 failed** (46 → 48 files, 903 unchanged), **build hash UNCHANGED at
+  `e6f402d8…`, 7 of 7 asset lines `OK`** - a test split ships nothing. **ONE NEEDNED COUNT MOVED, and it is exactly the
+  risk this entry warned about**: `src/api/client.test.ts`'s axios sweep counts every non-test file under `src`, and a
+  harness shared by three suites cannot be a `X.test.ts` file (vitest collects only those), so the sweep went **99 →
+  100** - re-pointed with its reason written in that file's own RE-POINTED block and re-taken out-of-band with
+  `find src -name '*.ts' -o -name '*.vue'` through the same two exclusions. Two shipped comments that named the moved half
+  were re-pointed with it (`deletedSelection.test.ts`, `useBrowseComposition.test.ts`). The backend, the database, the
+  browser harness and the running backend were not touched and no row was written.
 
 * **Confirm with nothing picked raises a native browser `alert()`, the two move dialogs say it in two different
   sentences, and the dialog closes anyway.** Measured in the live page 2026-10-31 (item 26's four write-shaped browser
@@ -5118,13 +5581,52 @@ proved on the real running stack.
   marked note's row appears only with the **note panel's** tick on. A census that changes one tick and not the other
   reads the wrong half, which is the reason this pair of entries is written together. Named, unchanged.
 
-* **A measured cost with its cause NOT verified: every "notes of this folder" read came with a whole-trash read.** The
+* **A measured cost whose cause was NOT verified, now attributed to the action that pays it and still NOT fixed: every
+  "notes of this folder" read came with a whole-trash read.** The
   2026-10-31 browser batch counted, in one window, **10 pairs** of `GET /api/notes/parent/{uuid}` 200 with
   `GET /api/notes/inactive` 200, plus that tree's own active+inactive pair re-run 4 times (the census in
   `…STOP-20261031-1105.md`, read off the page's own `XMLHttpRequest` and unwrapped again). The suspected reason is the
-  one the attachment-list entry above already suspects - `DesktopLayout.vue` and `MobileLayout.vue` mount the panel and
+  one the attachment-list entry above used to suspect - `DesktopLayout.vue` and `MobileLayout.vue` mount the panel and
   its half twice, hidden from each other by CSS only - and my own repeated taps plus two tick changes sat in the same
   window, so the count is recorded and the cause is named unverified, not charged to a file.
+  **THE 2026-10-31 ~19:47 CENSUS PUT A NAME ON EACH OF THOSE PAIRS** (`C:/msys64/tmp/p5_r176_census.py`, which pressed
+  nothing but the application's own controls and recorded only GETs): **one folder pick = 1 pair** (`GET
+  /api/notes/parent/{uuid}` beside `GET /api/notes/inactive`), **one Show-deleted tick of the TREE panel = 2 pairs each
+  way** (its own `notenodes/active` + `notenodes/inactive`, beside the folder's `notes/parent/{id}` +
+  `notes/inactive`), **one tick of the NOTES panel = 0**, a click on a note row = 0, opening the tree down to a folder =
+  0. So those 10 pairs are folder picks and tree ticks, counted out loud, not an unattributed background noise - and the
+  doubled-mount suspicion this entry carried is the very suspicion the attachment entry above proved NOT to be the cause
+  of its own doubling. What was unverified here was the WHY, not the WHICH, and the WHY was read off the code on
+  2026-11-01: `src/features/browse/useBrowseTreeWiring.ts:271-277`, one watcher on BOTH show-deleted flags, answering
+  either one with `loadNodeNodes()` and then `loadNotesFor(...)` - so every tick of either panel re-asks the whole
+  inactive list beside the folder's own page. The decision therefore has an owner and is named in the cost entry below;
+  your ruling of 2026-11-01 ("all as recommended") was to LEAVE it paid, so nothing was changed. Named, unchanged.
+
+* **Costs this application pays on the wire, measured 2026-10-31 at the ~19:47 close, RE-MEASURED 2026-11-01, and RULED
+  "leave them paid, keep the readings current" on your word "all as recommended" of 2026-11-01 - recorded costs, nothing
+  changed for any of them.** The TREE panel's Show-deleted tick costs **4 reads each way** - `notenodes/active`,
+  `notenodes/inactive`, `notes/parent/{uuid}` and `notes/inactive` - and the whole-trash one of them is asked at
+  `page=0&size=200`, so the entire inactive list is re-asked on every tick ON, on every tick OFF, and again on every
+  folder pick while the tick is on. Re-measured twice on 2026-11-01 and it holds: `p5_r253_ask6_screen_readings.txt`
+  recorded exactly `notenodes/active?size=200` + `notenodes/inactive?size=200` twice for one ON, and
+  `p5_r254_ask6_screen2_readings.txt`'s tally shows both lists twice more. **THE NOTES PANEL'S TICK IS NOT FREE - the
+  2026-10-31 reading of "0 on the wire" is WRONG, and this entry now says so.** The second measurement this entry asked
+  for is `C:/msys64/tmp/p5_r257_notes_tick.py`: the notes panel's own labeled Show-deleted checkbox tapped ON and then
+  OFF, nothing else touched, **8 requests, every one a GET** - `notenodes/active?size=200`, `notenodes/inactive?size=200`,
+  `notes/parent/467e81f7-…?size=50`, `notes/inactive?size=200`, **twice**. The same 4 reads each way as the tree tick.
+  **THE WHY IS NOW NAMED, in one file, which is what the entry above said no file owned:**
+  `src/features/browse/useBrowseTreeWiring.ts:271-277` holds ONE watcher -
+  `watch(() => [trash.showDeletedFolders, trash.showDeletedNotes], …)` - that
+  answers either flag with `await loadNodeNodes()` and then `await loadNotesFor(treeStore.selectedKey,
+  notesStore.pageNumber)`, so a tick on either panel re-asks both feeds. The "sits awkward against the finding that the
+  two ticks own two different halves of the job" sentence is therefore retired: there is no asymmetry to explain. The
+  folder pick's pair stands untouched and was re-measured too (`p5_r230` STEP 11, `p5_r255_tidy_readings.txt`: 1 folder
+  page + 1 whole inactive list). Opening the tree down to a folder, clicking a note row and pressing `Close` on a dialog
+  each cost **0**, unchanged. **Nothing was changed for any of it:** no page size moved (`TABLE_PAGE_SIZE` 50 and
+  `MAX_PAGE_SIZE` 200 in `src/api/paging.ts`, as ruled 2026-10-29), no address was added, no read was merged or cached,
+  no file was split, and the two-flag watcher was NOT split in two - your ruling of 2026-11-01 named the trade: splitting
+  it would re-open the 2026-10-29 paging ruling and the 2026-10-27 ruling "you retrieve all and you just show or hide",
+  and the cost it would buy back falls on tables of 136 kB and 88 kB holding 16 notes and 7 folders.
 
 * **A successful note rename used to ANSWER with the row as it was BEFORE that rename - old title, old counter, the
   previous write's stamps - and the application then refused its own next write on that row. FIXED ON YOUR WORD "i" OF
@@ -5163,23 +5665,70 @@ proved on the real running stack.
   lastChangedBy notenodedemo` - the new title, the raised counter, this write's stamp. What is STILL open in this
   entry's neighbourhood is the next one: a REFUSED write adopts nothing, and nothing re-reads after a refusal.
 
-* **There is no title-uniqueness rule anywhere in this application, in create or in rename, and both paths that the test
-  wording assumed were refusals answered 200.** Read out of the code before running (`findByTitle` / `existsByTitle` do
-  not exist anywhere in `backend/src/main/java`) and read live 2026-10-31: `POST /api/notes` naming a title the target
-  folder already had answered **200** and the folder `test` then held two rows titled `noteMovedFromP4WALK` (the new one
-  `cf40ce8f-2261-4a0e-a5b3-c40ee30e0c50` at revision 0, since renamed `p5r110 dup 20261031` so the panel keeps one row
-  per title); `PATCH /api/notes/5986ccb9-…/rename {"newTitle":"empty","revision":0}` answered **200** and the table then
-  held two rows titled `empty`. **What `NoteAlreadyExistsException` actually is** - `NoteService.createNote` throwing on
-  an IDENTIFIER, read by a direct same-origin request from the page: a create naming `05def414-8418-409a-b5c7-67e8a7d970ef`
-  answered 409 "A create must not name an identifier the database already has: a note with ID
-  05def414-8418-409a-b5c7-67e8a7d970ef already exists.", writing nothing. **The four `MissingRevisionException` 400s are
-  as the plan words them** and were pinned with no write: `DELETE /api/notes/{id}` with no body at all and with `{}` →
-  400 "A note delete must name the revision it writes from: this request carries none."; `PATCH …/rename` with no
-  counter → 400 "A note rename must name the revision it writes from…"; `PATCH …/restore` with no body → 400 "A note
-  restore must name the revision it writes from…" - `NoteController` takes `@RequestBody(required = false)
-  RevisionRequest` on all three, which is why an empty request reaches the guard instead of Spring's own 400. Either the
-  title rule is added (create and rename both, or the asymmetry is worse than the duplicate) or this file records that
-  duplicate titles are allowed. Not touched.
+* **A note title IS unique inside its folder - ANSWERED on your word `a` of 2026-10-31, with your three answers
+  per-folder / case-sensitive / a marked-deleted row's title counts; BUILT, DEPLOYED ON A RESTART AND PROVED LIVE SIX
+  TIMES, EVERY ONE OF THEM WRITING NOTHING.** This entry stays because it is where the rule's shape is written down, and
+  because the readings that made the ruling needed asking for are kept here rather than thrown away with the question.
+  **THE RULE AS SHIPPED.** `NoteRepository.findNotesHoldingTitle(folder, title)` and
+  `findNotesHoldingTitleOtherThan(folder, title, excludeThisRow)` carry the three rulings IN their own text - the folder
+  is named, `n.title = :title` with no `lower(` and no `trim(`, and there is **no `active` filter**, unlike every other
+  list of that file - so what a clash IS is readable in one place instead of inferred from Java. `TitleGuard` (77 lines)
+  is the ONE place the refusal's wording is built, mirroring `RevisionGuard`: `refuseIfClashing(rows, subject, action,
+  title, folderId)` turns a non-empty list into `DuplicateNoteTitleException`, and a clash with a row that is marked
+  deleted adds a second sentence naming the hidden row ("…the note that already holds this title is marked deleted here:
+  restore it, or rename it, before writing another one with that title.") because answer 3 makes a refusal possible
+  about something the panel does not draw. `ApiProblemAdvice` answers it **409**, `detail` carrying the sentence
+  verbatim, inside the `Refused` card item 26's other half installed. `TitleGuard` is also explicit about what it does
+  NOT decide: it never judges whether a clash exists.
+  **THE FIVE CONSULTERS, and the order each one asks in.** `createNote` - after the parent is settled (so the folder
+  judged is the one the row really lands in) and before anything writes, with the identifier refusals keeping their
+  place. `renameNoteTitle` - after `RevisionGuard.matches`, so a window holding an old view is told its view is old and
+  not that its title is taken, against the folder the row already has, own row excluded, so a rename onto its own title
+  stays allowed. `updateNote`, the editor's Save - judged against **the folder the row LANDS IN**, because a Save writes
+  a title AND a folder and can put a note beside another of the same title with a rename never being asked; this is the
+  path the ruling of 2026-10-31 did not name and your `Ok do all of it` added. `moveNote` - against the **destination**,
+  AFTER the `alreadyUnderParent` answer, because a move naming the folder the note already hangs under writes nothing
+  and must keep answering 204 even where a clash sits there. `restoreVersion` - against the row's folder with the SAVED
+  version's title, after the `alreadyCurrent` answer, and its javadoc states the consequence out loud: **a Restore of a
+  saved version can now be REFUSED, until the note that holds that title is renamed or moved.** A row with no folder of
+  its own is judged by none of them: the rule is per folder, and nothing of this application can create such a row since
+  P5.14 commit 2.
+  **PROOF, and what each kind of proof can and cannot give.** `TitleUniquenessRuleTest` (162 lines, 6 tests, family row
+  re-typed at the extension as **two reads, five consulters**) was WATCHED FAILING - `lower(:title)` put into the create
+  statement for one run answered 6 tests / 1 failure / exit 1 naming `n.title = lower(:title)`
+  (`p5_r136_guard_bites.txt`) - which is the only reading that tells a guard is not decoration; the suite stands at
+  **383 / 0 / 0 / 0 skipped / exit 0** (`p5_r149_backend_titles5paths.txt`). A mock cannot read a declared query, so
+  **the boot is the reading**: `javap -p -c` off `target/classes` reads `refuseIfClashing` once in each of the five
+  methods, on the process that answers requests today (pid 28376, `p5_r151_javap_noteservice.txt`). And six refusals
+  have been read in the browser - the rename, two creates (one of them under the delete-MARKED folder, which is the
+  second sentence's live proof), the save, the move and the version restore - with the database byte-identical before
+  and after (`p5_r133` vs `p5_r141`, `p5_r150` vs `p5_r158`, both `diff` exit 0).
+  **WHAT THIS RULE STILL DOES NOT COVER, named rather than implied.** The ALLOWED halves have never been read live - a
+  title differing only by case, the same title in a different folder, and a move naming the folder the row already hangs
+  under next to a clash - because an allowed write is a write and costs rows. And **the shape pair cannot pin this rule
+  at all**: `smoke.sh` and `shapes.sh` are GET-only, so deleting `TitleGuard` tomorrow would diff `p5.35titlerule`
+  clean (section 0's pair bullet). **A refusal probe pair - a clashing create and a clashing rename, both refused, both
+  writing nothing - is OFFERED AND UNBUILT no longer: it was BUILT on 2026-11-01** (`C:/msys64/tmp/p5_r258_probe_pair.py`,
+  409 + 409, `TitleGuard`'s two sentences verbatim in `detail`, the folder's 6 rows identical before and after, the row
+  snapshot `diff` exit 0 - the readings are in section 0's pair bullet).
+  **THE READINGS THIS ENTRY WAS BUILT ON, kept as the reason the ruling was asked for.** `findByTitle` /
+  `existsByTitle` did not exist anywhere in `backend/src/main/java`, and both paths the test wording assumed were
+  refusals answered **200** on 2026-10-31: `POST /api/notes` naming a title the target folder already had left the
+  folder `test` holding two rows titled `noteMovedFromP4WALK` (the new one `cf40ce8f-2261-4a0e-a5b3-c40ee30e0c50` at
+  revision 0, since renamed `p5r110 dup 20261031` so the panel keeps one row per title), and `PATCH
+  /api/notes/5986ccb9-…/rename {"newTitle":"empty","revision":0}` left the table holding two rows titled `empty` - the
+  same rename answered 200 that morning and answered 409 at 18:2x the same day. **What `NoteAlreadyExistsException`
+  actually is, unchanged by this rule** - `NoteService.createNote` throwing on an IDENTIFIER, read by a direct
+  same-origin request from the page: a create naming `05def414-8418-409a-b5c7-67e8a7d970ef` answered 409 "A create must
+  not name an identifier the database already has: a note with ID 05def414-8418-409a-b5c7-67e8a7d970ef already
+  exists.", writing nothing; a title clash is a different refusal with its own class and its own sentence. **The four
+  `MissingRevisionException` 400s are as the plan words them** and were pinned with no write: `DELETE /api/notes/{id}`
+  with no body at all and with `{}` → 400 "A note delete must name the revision it writes from: this request carries
+  none."; `PATCH …/rename` with no counter → 400 "A note rename must name the revision it writes from…"; `PATCH
+  …/restore` with no body → 400 "A note restore must name the revision it writes from…" - `NoteController` takes
+  `@RequestBody(required = false) RevisionRequest` on all three, which is why an empty request reaches the guard instead
+  of Spring's own 400. The counter is still judged BEFORE the title on every path that has both, so a stale window is
+  never told about a title first.
 
 * **A refused write leaves the screen holding a number that is already wrong, and nothing re-reads it.** Measured across
   two tabs on 2026-10-31 (`…STOP-20261031-1705.md` pass 12b A2.8 / K5.7): after the 409 the row in the stale tab was
@@ -5333,6 +5882,14 @@ could only be read out of the database. CLOSED on your word of 2026-10-25 - the 
   2026-10-31: `v0.3.3-item26-renameclearing`, annotated, on `8f49e8f` - the commit that carries item 26's closing word,
   its twenty-sixth re-typing and the rename repair its own tests found. 13 tags before it, 14 after, `v0.3.2-item26-move`
   not moved, nothing pushed.** The rule is unchanged: a tag is asked for and never made in advance, and no tag already
-  made is ever moved.
+  made is ever moved. **THE FORWARD STATE AT THE 2026-11-01 ~11:20 close, so a reader does not have to work it out from
+  the two tags above: HEAD is `a787e0c`, 14 tags, 0 remotes, nothing pushed, no tag moved - and NOTHING HAS BEEN
+  COMMITTED SINCE IT.** What that uncommitted tree carries is now THREE pieces and not one: the title rule of the
+  2026-10-31 ~18:55 close (3 new files, 7 modified backend paths, 2 new baseline files), the three shipped pager guards
+  of the ~19:47 close with their 7 test files, and this close's creation-date mapping change (`model/Note.java`,
+  `model/NoteNode.java`, `service/NoteService.java`, 1 new test file) - **35 paths** in all, 20 modified and 15
+  untracked, the foreign `pi_count.py` left out. All three pieces are therefore uncommitted AND untagged: a tag for that
+  tree is one of the asks, not a thing this file decides for you, and `v0.3.3-item26-renameclearing` still stands on
+  `8f49e8f` exactly as it was made.
 * A closed piece leaves its leftover questions in section 2 of this file and nothing else: no story, no snapshot
   reading, no measurement list. The history is the record.
