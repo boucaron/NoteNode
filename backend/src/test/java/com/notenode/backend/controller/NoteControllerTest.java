@@ -1585,4 +1585,100 @@ class NoteControllerTest {
                                 + "\"revision\":0}")),
                 "a handler for DataIntegrityViolationException must NOT answer a sibling class it does not stand under");
     }
+
+    /**
+     * NEW 2026-11-01 AT YOUR WORD `b2` - THE FOREIGN-KEY HALF, MEASURED LIVE BEFORE ITS SENTENCE WAS WRITTEN
+     * (`C:/msys64/tmp/p5_r316_fk_probe.py` -> `p5_r316_fk_probe_readings.txt`, 14:46:14, against the RESTARTED backend):
+     * a save naming a `parentNotenodeId` the tree does not have answers 500 / "The record refused this write: nothing was
+     * changed." while `logs/backend.log` line 90-91 names `HHH000247: ErrorCode: 0, SQLState: 23503` and
+     * `ERROR: insert or update on table "note" violates foreign key constraint "note_parent_notenode_id_fkey"`, and the
+     * row is UNCHANGED afterwards (snapshot `diff p5_r317 p5_r318` answers **exit 0** - not one row moved). It became a
+     * 400 because the REQUEST named a folder that does not exist: the same judgement this application already makes in its
+     * own words, through `UnknownIdentifierException` and `ParentFolderMissingException`, whenever it checks a parent
+     * itself. "folder" is the accurate word, not a softening: every foreign key a body can name in this schema points at
+     * `public.notenode` (`C:/msys64/tmp/p5_r315_constraints_out.txt`, all sixteen public constraints).
+     */
+    @Test
+    void patchNotesWhereTheFolderTheBodyNamesIsNotInTheTreeAnswersFourHundredWithTheFolderSentence() throws Exception {
+        UUID noteId = UUID.fromString("f0000045-0000-0000-0000-000000000045");
+        String sentence = "This request names a folder the tree does not have: the write was refused.";
+        NoteService service = mock(NoteService.class);
+        when(service.updateNote(any(UUID.class), any(Note.class), any())).thenThrow(
+                new DataIntegrityViolationException(
+                        "could not execute statement [ERROR: insert or update on table \"note\" violates foreign key "
+                                + "constraint \"note_parent_notenode_id_fkey\"]",
+                        new PSQLException("ERROR: insert or update on table \"note\" violates foreign key constraint "
+                                + "\"note_parent_notenode_id_fkey\"", PSQLState.FOREIGN_KEY_VIOLATION)));
+
+        mvcWith(service).perform(patch("/notes/" + noteId).principal(caller(CALLER)).contentType("application/json")
+                        .content("{\"id\":\"" + noteId + "\",\"title\":\"p5r316 pin 20261101\",\"content\":\"body\","
+                                + "\"parentNotenodeId\":\"00000000-0000-0000-0000-0000000000ff\",\"revision\":0}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.title").value("Bad Request"))
+                .andExpect(jsonPath("$.instance").value("/notes/" + noteId))
+                .andExpect(jsonPath("$.detail").value(sentence))
+                .andExpect(content().string(not(containsString("foreign key"))));
+    }
+
+    /**
+     * THE UNIQUE-VALUE HALF at your `b2`, pinned at 409 with the status this application already uses when the DATA is
+     * what conflicts (the identifier a create steals, the title a folder already has, the save that raced) rather than the
+     * request's own shape. THE LIMIT OF IT IS SAID HERE, not discovered later: `p5_r315_constraints_out.txt` reads the live
+     * schema and the four tables carry PRIMARY KEYS and FOREIGN KEYS and **no UNIQUE constraint of their own**, so the one
+     * value a 23505 can mean here is an identifier the table already has - and both Java-side paths that could collide are
+     * pre-checked before any statement runs (`NoteAlreadyExistsException` on a create, `DuplicateNoteTitleException` on a
+     * title). NO probe has made one happen live; this is the only 23505 this schema can answer, described by what the table
+     * means and nothing about who was in the way.
+     */
+    @Test
+    void postNotesWhereTheTableAlreadyHoldsTheIdentifierAnswersFortyNineWithTheTakenValueSentence() throws Exception {
+        UUID folderId = UUID.fromString("f0000046-0000-0000-0000-000000000046");
+        String sentence = "The value this write names is one the record already holds: the write was refused.";
+        NoteService service = mock(NoteService.class);
+        when(service.createNote(any(Note.class), eq(CALLER))).thenThrow(
+                new DataIntegrityViolationException(
+                        "could not execute statement [ERROR: duplicate key value violates unique constraint \"note_pkey\"]",
+                        new PSQLException("ERROR: duplicate key value violates unique constraint \"note_pkey\"",
+                                PSQLState.UNIQUE_VIOLATION)));
+
+        mvcWith(service).perform(post(CREATE_URI).principal(caller(CALLER)).contentType("application/json")
+                        .content("{\"title\":\"p5r316 pin 20261101\",\"content\":\"body\",\"parentNotenodeId\":\""
+                                + folderId + "\",\"revision\":0}"))
+                .andExpect(status().isConflict())
+                .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
+                .andExpect(jsonPath("$.status").value(409))
+                .andExpect(jsonPath("$.title").value("Conflict"))
+                .andExpect(jsonPath("$.instance").value(CREATE_URI))
+                .andExpect(jsonPath("$.detail").value(sentence))
+                .andExpect(content().string(not(containsString("duplicate key"))));
+    }
+
+    /**
+     * THE GUARD ON THE HALF `b2` DOES NOT NAME. A state this writing has no sentence for - here the CHECK-constraint
+     * state, which this schema declares NONE of (`p5_r315_constraints_out.txt` answers primary keys and foreign keys, and
+     * nothing else) - keeps today's status and the plain sentence. The pin exists so a later reader can tell "not named
+     * yet" from "named once and forgotten", and so the fallback is a measured row rather than an `else` nobody looked at.
+     */
+    @Test
+    void anIntegrityStateThisWritingHasNoSentenceForKeepsFiveHundredAndThePlainSentence() throws Exception {
+        UUID noteId = UUID.fromString("f0000047-0000-0000-0000-000000000047");
+        NoteService service = mock(NoteService.class);
+        when(service.updateNote(any(UUID.class), any(Note.class), any())).thenThrow(
+                new DataIntegrityViolationException(
+                        "could not execute statement [ERROR: new row violates check constraint \"note_check\"]",
+                        new PSQLException("ERROR: new row violates check constraint \"note_check\"",
+                                PSQLState.CHECK_VIOLATION)));
+
+        mvcWith(service).perform(patch("/notes/" + noteId).principal(caller(CALLER)).contentType("application/json")
+                        .content("{\"id\":\"" + noteId + "\",\"title\":\"p5r316 pin 20261101\",\"content\":\"body\","
+                                + "\"revision\":0}"))
+                .andExpect(status().isInternalServerError())
+                .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
+                .andExpect(jsonPath("$.status").value(500))
+                .andExpect(jsonPath("$.title").value("Internal Server Error"))
+                .andExpect(jsonPath("$.instance").value("/notes/" + noteId))
+                .andExpect(jsonPath("$.detail").value(RECORD_REFUSED_SENTENCE));
+    }
 }

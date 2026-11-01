@@ -345,15 +345,60 @@ public class ApiProblemAdvice extends ResponseEntityExceptionHandler {
     private static final String MISSING_VALUE_SENTENCE =
             "This request names nothing where the record requires a value: the write was refused.";
 
-    /** The sentence for the half of the same class NO probe measured - see the handler below, and the reason it is a
-     * separate sentence rather than the one above: this writing does not name a refusal it has never seen. */
+    /** The sentence for the half of the same class NO probe measured, and the reason its status is today's: a data-integrity
+     * failure this writing has never seen cannot be named with a refusal invented for it, so it keeps the status it answers
+     * today (500 - the server could not carry the write out, the reasoning {@code StorageFailureException} already gives)
+     * and only its SHAPE changes. */
     private static final String RECORD_REFUSED_SENTENCE = "The record refused this write: nothing was changed.";
 
-    /** SQL's own class-and-subclass code for "a column that cannot be empty was given nothing" - the code PostgreSQL
-     * answered and the code {@code logs/backend.log} printed as {@code HHH000247: ErrorCode: 0, SQLState: 23502} at
-     * 2026-11-01 13:48:55.590 and again at 13:48:58.492. Named as a constant because it is a MEASURED value read out of a
-     * driver, not a number this writing chose. */
-    private static final String NOT_NULL_SQL_STATE = "23502";
+    /**
+     * THE FOREIGN-KEY SENTENCE, ruled by your word `b2` of 2026-11-01 and MEASURED LIVE BEFORE IT WAS WRITTEN
+     * (C:/msys64/tmp/p5_r316_fk_probe.py, 14:46:14, on the restarted backend, its readings in
+     * C:/msys64/tmp/p5_r316_fk_probe_readings.txt and its exception text in logs/backend.log lines 90-91): a save naming a
+     * `parentNotenodeId` the tree does not have reached PostgreSQL, which refused it with SQLState 23503 -
+     * {@code insert or update on table "note" violates foreign key constraint "note_parent_notenode_id_fkey"} - and the row
+     * was UNCHANGED afterwards (snapshot diff p5_r317 / p5_r318, exit 0). Before this stop's build it answered 500 with the
+     * plain sentence above; it answers 400 now, because the thing that is wrong is what the REQUEST named.
+     *
+     * "folder" is the accurate word and not a softening of "table": every foreign key in this schema a request body can
+     * name points at {@code public.notenode} - {@code note_parent_notenode_id_fkey}, {@code notenode_parent_id_fkey},
+     * {@code notenode_history_parent_id_fkey} - read off {@code pg_constraint} for all sixteen public constraints in
+     * C:/msys64/tmp/p5_r315_constraints_out.txt. And this is not a new judgement in this application either:
+     * {@link UnknownIdentifierException} and {@code ParentFolderMissingException} already refuse a parent the tree does not
+     * have at 400, in their own words, whenever a service checks one itself. This sentence is the same judgement for the
+     * time the TABLE makes it instead.
+     */
+    private static final String MISSING_FOLDER_SENTENCE =
+            "This request names a folder the tree does not have: the write was refused.";
+
+    /**
+     * THE UNIQUE-VALUE SENTENCE, also your `b2`, at 409 - the status this class already uses when the DATA is what
+     * conflicts ({@link NoteAlreadyExistsException}, {@link StaleRevisionException}, {@link DuplicateNoteTitleException})
+     * rather than the request's own shape.
+     *
+     * ITS LIMIT IS PART OF IT, said here rather than discovered later: the live schema carries primary keys and foreign
+     * keys and NO unique constraint of its own on any of the four tables
+     * (C:/msys64/tmp/p5_r315_constraints_out.txt), so the ONE value PostgreSQL can answer 23505 about here is an identifier
+     * a table already holds - and both Java-side paths that could reach for the same identifier are pre-checked before any
+     * statement runs ({@code NoteService.createNote}'s {@code existsById} guard answering {@link NoteAlreadyExistsException},
+     * {@code NoteRepository}'s guarded {@code WHERE ... AND revision = :expected}). So this refusal is a RACE refusal:
+     * two writes that both passed their Java check and one of which the table then refused. **No probe has ever made one
+     * happen live, and this sentence says only what the table means by the state - which value, which record - and nothing
+     * about who was in the way.**
+     */
+    private static final String TAKEN_VALUE_SENTENCE =
+            "The value this write names is one the record already holds: the write was refused.";
+
+    /** SQL's own class-and-subclass codes, read out of the shipped driver rather than from memory: javap over the
+     * postgresql 42.7.13 jar already in the local repo
+     * ({@code /c/Users/admin/.m2/repository/org/postgresql/postgresql/42.7.13/postgresql-42.7.13.jar}) prints the strings
+     * {@code 23502}, {@code 23503}, {@code 23505}, {@code 23514} and {@code 23P01} in {@code PSQLState}'s own constant
+     * pool. They are named as constants because they are MEASURED values a driver carries, not numbers this writing
+     * chose; {@code 23502} and {@code 23503} are additionally both read out of {@code logs/backend.log} of 2026-11-01
+     * (13:48:55 / 13:48:58 and 14:46:14). */
+    private static final String NOT_NULL_STATE = "23502";
+    private static final String FOREIGN_KEY_STATE = "23503";
+    private static final String UNIQUE_STATE = "23505";
 
     /**
      * NEW 2026-11-01 at item 26's stop series (docs/P5-ITEM26-STOP-20261101-1349.md "WHAT REMAINS" item 2, your word
@@ -387,7 +432,8 @@ public class ApiProblemAdvice extends ResponseEntityExceptionHandler {
      * carries no state of its own - it is a translation, and what it keeps is the exception it translated. The live chain
      * is deeper than one hop (Spring's wrapper over Jakarta Persistence's over Hibernate's
      * {@code ConstraintViolationException} over the {@code PSQLException}), so a single {@code getCause()} would miss the
-     * very number this handler is about. {@link #carriesSqlState} walks it, bounded.
+     * very number this handler is about. {@link #sqlStateOf} walks it, bounded (it answers the state it found, or
+     * {@code null}, so the three named refusals and the unnamed fallback are one reading rather than three searches).
      *
      * THE SIGNATURE IS THE ONE C2 MEASURED, unchanged since: the exception and {@code WebRequest} as arguments, and the two
      * values the framework does not hand to a handler it reaches on its own - the headers and the status - supplied by
@@ -403,31 +449,47 @@ public class ApiProblemAdvice extends ResponseEntityExceptionHandler {
      */
     @ExceptionHandler(DataIntegrityViolationException.class)
     protected ResponseEntity<Object> handleDataIntegrityViolation(DataIntegrityViolationException ex, WebRequest request) {
-        // The one judgement this handler makes: WHICH refusal of this one class arrived, read out of the cause chain. The
-        // measured one (23502, a value the record cannot hold empty) answers in this application's voice at 400; everything
-        // else the class can carry keeps today's status and gains only the shape every other failure already wears.
-        boolean namesTheNotNullRule = carriesSqlState(ex, NOT_NULL_SQL_STATE);
-        HttpStatus status = namesTheNotNullRule ? HttpStatus.BAD_REQUEST : HttpStatus.INTERNAL_SERVER_ERROR;
-        String sentence = namesTheNotNullRule ? MISSING_VALUE_SENTENCE : RECORD_REFUSED_SENTENCE;
+        // The one judgement this handler makes: WHICH refusal of this one class arrived, read out of the cause chain. Your
+        // word `b2` of 2026-11-01 named three of them, each with its own status and its own sentence; anything the map
+        // below does not name keeps today's status and the plain sentence, because this writing does not name a refusal it
+        // has never seen.
+        String state = sqlStateOf(ex);
+        HttpStatus status;
+        String sentence;
+        if (NOT_NULL_STATE.equals(state)) {
+            status = HttpStatus.BAD_REQUEST;
+            sentence = MISSING_VALUE_SENTENCE;
+        } else if (FOREIGN_KEY_STATE.equals(state)) {
+            status = HttpStatus.BAD_REQUEST;
+            sentence = MISSING_FOLDER_SENTENCE;
+        } else if (UNIQUE_STATE.equals(state)) {
+            status = HttpStatus.CONFLICT;
+            sentence = TAKEN_VALUE_SENTENCE;
+        } else {
+            status = HttpStatus.INTERNAL_SERVER_ERROR;
+            sentence = RECORD_REFUSED_SENTENCE;
+        }
         // The cause is carried into the ResponseStatusException, so the database's own words - the column, the table, the
-        // constraint - survive the mapping where they already survive today: in the log, and in the exception, not on the wire.
+        // constraint name, the failing row PostgreSQL prints - survive the mapping where they already survive today: in the
+        // log, and in the exception, not on the wire.
         return handleErrorResponseException(new ResponseStatusException(status, sentence, ex), new HttpHeaders(),
                 status, request);
     }
 
-    /** Walk the cause chain for a JDBC {@link java.sql.SQLException} carrying this SQL state, bounded so a pathological
-     * chain cannot spin this handler: sixteen hops, which is more than the deepest chain the live log shows. A
-     * {@code null} SQL state (a driver that names none) is not a match and is not an error - it is the half that lands in
-     * the 500 sentence above. */
-    private static boolean carriesSqlState(Throwable thrown, String wanted) {
+    /** Walk the cause chain for the JDBC {@link java.sql.SQLException} that carries the state PostgreSQL answered, bounded
+     * so a pathological chain cannot spin this handler: sixteen hops, more than the deepest chain the live log shows. The
+     * chain is walked rather than one {@code getCause()} read because the live one is four deep - Spring's wrapper over
+     * Jakarta Persistence's over Hibernate's {@code ConstraintViolationException} over the {@code PSQLException} - and a
+     * single hop would miss the very number this handler is about. A {@code null} SQL state (a driver naming none, or no
+     * {@code SQLException} in the chain at all) answers {@code null} here and lands in the 500 sentence. */
+    private static String sqlStateOf(Throwable thrown) {
         Throwable cursor = thrown;
         for (int hop = 0; cursor != null && hop < 16 && cursor != cursor.getCause(); hop++) {
-            if (cursor instanceof java.sql.SQLException sql && sql.getSQLState() != null
-                    && sql.getSQLState().equals(wanted)) {
-                return true;
+            if (cursor instanceof java.sql.SQLException sql && sql.getSQLState() != null) {
+                return sql.getSQLState();
             }
             cursor = cursor.getCause();
         }
-        return false;
+        return null;
     }
 }

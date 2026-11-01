@@ -5637,6 +5637,37 @@ proved on the real running stack.
   scratch inventory a ruling is now owed for (ask 4 below): three marked rows in `GET /api/notes/inactive` -
   `to be delete` (rev 0), `p5r289 active true 20261101` (rev 2) and `p5r310 live 20261101` (rev 2) - plus the live
   `p5row8scratch` with its `create_date` NULL.
+  **THE TWO OPENINGS THAT ENTRY NAMED ARE NOW RULED AND BUILT (your words `(a)` and `b2`, 2026-11-01 ~14:4x).** **(a)** the
+  **400** for the measured 23502 refusal STANDS as built - nothing to change, the shipped behaviour live since 14:31 is what
+  you ruled. **`b2`** names the two integrity refusals that entry had deliberately left unnamed, and - the house order kept
+  - **the foreign-key one was MEASURED LIVE BEFORE ITS SENTENCE WAS WRITTEN**: `fileParentlessOnRoot` (`NoteService.java:435-448`)
+  only acts when a body names NO parent, so a body that NAMES a `parentNotenodeId` goes straight to `NoteRepository.editNoteRow`,
+  and the live schema carries `note_parent_notenode_id_fkey` (`C:/msys64/tmp/p5_r315_constraints.sql` → `p5_r315_constraints_out.txt`,
+  all sixteen public constraints: primary keys and foreign keys, and **no UNIQUE constraint on any of the four tables**).
+  `C:/msys64/tmp/p5_r316_fk_probe.py` (→ `..._readings.txt`, 14:46:14, against the restarted backend, against this work's own
+  scratch row and nobody else's) names a folder the tree does not have and answers **500 / "The record refused this write:
+  nothing was changed."** while `logs/backend.log` lines 90-91 read `HHH000247: ErrorCode: 0, SQLState: 23503` /
+  `ERROR: insert or update on table "note" violates foreign key constraint "note_parent_notenode_id_fkey"`, and the row reads
+  back UNCHANGED (`diff p5_r317_snapshot_before_fk_probe.txt p5_r318_snapshot_after_fk_probe.txt` = **exit 0**, not one row or
+  history row moved). **WHAT SHIPPED:** `ApiProblemAdvice` now reads the state out of the cause chain ONCE (`sqlStateOf`,
+  bounded at sixteen hops, answering the state or `null` - one reading rather than three searches) and maps **23502 → 400**
+  with the sentence already live, **23503 → 400** with `"This request names a folder the tree does not have: the write was
+  refused."`, and **23505 → 409** with `"The value this write names is one the record already holds: the write was
+  refused."` - 409 because that is the status this class already uses when the DATA is what conflicts (`NoteAlreadyExists`,
+  `StaleRevision`, `DuplicateNoteTitle`) rather than the request's own shape. The codes are read out of the shipped driver's
+  own constant pool (`javap` over `postgresql-42.7.13.jar`: `23502`, `23503`, `23505`, `23514`, `23P01`) and not out of memory.
+  **THE LIMIT OF THE 23505 HALF IS PART OF ITS SENTENCE, not a footnote:** this schema declares no unique constraint, so the
+  one value PostgreSQL can answer 23505 about is an identifier a table already holds, and both Java-side paths that could
+  reach for one are pre-checked before any statement runs - so it is a RACE refusal, and **no probe has ever made one happen
+  live**. Anything the map does not name - 23514 a CHECK this schema declares none of, `23P01`, a wrapper naming no state at
+  all - keeps today's **500** and the plain sentence, pinned as a row so "not named yet" is distinguishable from "named once
+  and forgotten". **WATCHED RED FIRST:** `C:/msys64/tmp/p5_r319_backend_suite_red_b2.txt` answers **405 / 2 / 0, exit 1** with
+  exactly `Status expected:<400> but was:<500>` (the FK pin) and `Status expected:<409> but was:<500>` (the unique pin) - the two
+  statuses `b2` changed, and nothing else moved; **GREEN:** `C:/msys64/tmp/p5_r320_backend_suite_green_b2.txt` answers **405 /
+  0 / 0 / 0 skipped / BUILD SUCCESS / exit 0**, 402 → **405** with three new rows in `NoteControllerTest` and no existing row
+  re-pointed. **STILL OWED, and it is the wire again:** pid 16968 carries the 14:01 build, which knows only the 23502 half, so
+  live right now a foreign-key refusal still answers the 500 measured at 14:46 and the new 400 / 409 exist only in the harness
+  until the next restart - which is your word, and costs you a login.
 
 * **The attachment list is asked several times for one action. CLOSED 2026-10-31 at the ~19:47 close, on your words `a`
   and `ok fix that`; the entry stays because it records a cost this plan named on a suspicion and cured on a
