@@ -2,6 +2,8 @@ package com.notenode.backend.model;
 
 import jakarta.persistence.*;
 
+import org.hibernate.annotations.Generated;
+import org.hibernate.generator.EventType;
 
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
@@ -25,8 +27,28 @@ public class Note {
     @Column(name = "parent_notenode_id")
     private UUID parentNotenodeId; // Parent node ID (treated as plain UUID)
 
-    @Column(name = "create_date", nullable = false, updatable = false, columnDefinition = "TIMESTAMP DEFAULT CURRENT_TIMESTAMP")
-    private LocalDateTime createDate; // Creation date
+    /**
+     * 2026-11-01, docs/P5-PLAN.md section 2 item 28's open half, your word "(b)": THE MAPPING NO LONGER SENDS A
+     * CREATION DATE, so the column's own database default answers it. Measured before the change
+     * (`C:/msys64/tmp/p5_r208_askcreation_readonly.sql`, `p5_r210_askcreation_rows.txt`): the live column is
+     * `create_date timestamp without time zone DEFAULT CURRENT_TIMESTAMP` and `is_nullable` reads YES on both tables,
+     * while this mapping declared `nullable = false` and repeated the default in `columnDefinition` - a claim Java
+     * never enforced (`ddl-auto: validate` does not read `columnDefinition`) and the row kept answering NULL whenever
+     * the body named no date. `insertable = false` keeps the column out of the INSERT Hibernate builds, which is what
+     * lets the default fire; `updatable = false` is the fact it already was (`updateNote`, rename, mark, move and the
+     * version restore all leave this column alone) and no write of this application has ever moved a creation date.
+     * `@Generated(event = INSERT)` is the honest half of the same ruling: after the INSERT Hibernate reads the stored
+     * value back, so the answer a `POST /notes` gives names the moment the DATABASE recorded, not the value the caller
+     * sent - which is what your ruling of item 10 ("the backend owns the time") has been asking for since 2026-10-26.
+     * WHAT IS UNCHANGED: the request shape (the DTO still binds a body `createDate`, pinned in
+     * `controller/NoteControllerTest`), the column, every stored row exactly as it stands, and the fact that no row
+     * this application edits can have its creation date moved. Pinned in
+     * `src/test/java/com/notenode/backend/model/CreateDateComesFromTheDatabaseTest.java`, which also names what a
+     * mocked suite cannot prove.
+     */
+    @Column(name = "create_date", insertable = false, updatable = false)
+    @Generated(event = EventType.INSERT)
+    private LocalDateTime createDate; // Creation date - the database's own clock, read back after the INSERT
 
     @Column(nullable = false)
     private Boolean active = true; // Active flag
@@ -168,12 +190,21 @@ public class Note {
         if (this == o) return true;
         if (o == null || getClass() != o.getClass()) return false;
         Note note = (Note) o;
+        // 2026-11-01 (docs/P5-ITEM26-STOP-20261101-1125.md "WHAT REMAINS" item 3, your word `b` at this stop): the three
+        // columns the live schema says may be NULL - `parent_notenode_id`, `create_date`, `active`, all measured
+        // `is_nullable` YES in `C:/msys64/tmp/p5_r238_ask4_columns.sql`, and one stored row (`p5row8scratch`) really does
+        // carry no create_date - went from a bare `left.equals(right)`, which throws on the side that carries nothing, to
+        // the same `Objects.equals` the stamp pair below already used. NOTHING ELSE MOVED: `id`, `title` and `content`
+        // stay bare calls (the schema answers `is_nullable` NO for all three), the field list is the same field list, and
+        // `hashCode` was already `Objects.hash`. Pinned by
+        // `src/test/java/com/notenode/backend/model/EntityEqualsToleratesTheNullableColumnsTest.java`, which also names
+        // that an uninserted row (NULL `id`) is a second trap this ruling does not clear.
         return id.equals(note.id) &&
                 title.equals(note.title) &&
                 content.equals(note.content) &&
-                parentNotenodeId.equals(note.parentNotenodeId) &&
-                createDate.equals(note.createDate) &&
-                active.equals(note.active) &&
+                Objects.equals(parentNotenodeId, note.parentNotenodeId) &&
+                Objects.equals(createDate, note.createDate) &&
+                Objects.equals(active, note.active) &&
                 Objects.equals(revision, note.revision) &&
                 Objects.equals(lastChangedBy, note.lastChangedBy) &&
                 Objects.equals(lastChangedAt, note.lastChangedAt);

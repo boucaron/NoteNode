@@ -118,7 +118,17 @@ export function useNoteNewAndDeleteDialogs(deps: NoteNewAndDeleteDeps) {
       id: null,
       title: newNoteInput.value,
       content: '',
-      createDate: new Date().toISOString(),
+      // 2026-11-01 (docs/P5-ITEM26-STOP-20261101-1125.md WHAT REMAINS ask 3, your word `b`, riding on your `(b)` of the
+      // same stop and docs/P5-PLAN.md section 5's closed creation-date entry): THE BROWSER'S CLOCK LEFT THIS BODY. The
+      // mapping `backend/…/model/Note.java` now sends no creation date at all (`insertable = false` plus
+      // `@Generated(event = INSERT)`), the column's own `DEFAULT CURRENT_TIMESTAMP` answers it on the DATABASE's clock,
+      // and every value this dialog used to name was thrown away - proved live the same morning, when this very dialog
+      // named `2026-11-01T10:18:38.959Z` in its body and the answer named `2026-11-01T11:18:38.996157`. What this file
+      // reads the date from was already the ANSWER, not the body: `createDate: data.createDate` in the block below and
+      // `adoptStamp`. `null` is "this request names no date", which is now the whole truth; the KEY stays because
+      // `models/Note.ts:6` declares `createDate: string | null` and a body with no key at all was option (c) of that
+      // ask, which you did not choose. Pinned by `useNoteNewAndDeleteDialogs.test.ts`.
+      createDate: null,
       active: true,
       // P5.7 (your answer "start at zero"): a create does not name a counter the backend has to judge - there is no
       // earlier state of this row - and `NoteService.createNote` writes 0 whatever the body says. The key is here

@@ -79,7 +79,14 @@ export function useNewNodeDialog(deps: NewNodeDialogDeps) {
       id: null,
       name,
       parentId: parent,
-      createDate: new Date().toISOString(),
+      // 2026-11-01 (docs/P5-ITEM26-STOP-20261101-1125.md WHAT REMAINS ask 3, your word `b`), the folder twin of the note
+      // create's same line: the browser's clock left this body too. `backend/…/model/NoteNode.java` maps `create_date`
+      // `insertable = false` with `@Generated(event = INSERT)`, so the column's own `DEFAULT CURRENT_TIMESTAMP` answers
+      // the column and a date named here could only ever be ignored. The key stays because `models/NoteNode.ts:5`
+      // declares `createDate: string | null`; `null` says "this request names no date". The stamp this row ends up with
+      // is read off the ANSWER below (`adoptStamp(node, created)`), exactly as the note dialog reads its own. Pinned by
+      // `useNewNodeDialog.test.ts`.
+      createDate: null,
       active: true,
       // P5.7 (your answer "start at zero"): a create names no counter the backend has to judge - a folder row has no
       // earlier state to be out of date against - and `NoteNodeService.insertNoteNode` writes 0 whatever the body

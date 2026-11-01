@@ -162,6 +162,28 @@ describe('the New node dialog', () => {
     expect(h.networkErrors).toEqual([]);
   });
 
+  /**
+   * THE FOLDER CREATE NAMES NO CREATION DATE EITHER (2026-11-01, docs/P5-ITEM26-STOP-20261101-1125.md WHAT REMAINS
+   * ask 3, your word `b`), the folder twin of the note dialog's same ruling: `backend/…/model/NoteNode.java` maps
+   * `create_date` `insertable = false` + `@Generated(event = INSERT)`, the column's `DEFAULT CURRENT_TIMESTAMP` answers
+   * it on the database's clock, and the `new Date().toISOString()` this dialog used to stamp could only ever be
+   * ignored by the backend. The key stays (`models/NoteNode.ts:5` declares `createDate: string | null`); its value is
+   * `null` - "this request names no date". The date the tree then shows is the answer's, which `adoptStamp` already
+   * reads. WATCHED FAILING at this stop: with the old line put back in `useNewNodeDialog.ts` this row goes red
+   * `expected: <null> but was: <a 2026-11-01T…Z string>` (C:/msys64/tmp/p5_r235_guard_bites_node.txt), and it was green
+   * again once the file was restored (`diff` exit 0).
+   */
+  it('posts NO creation date: the key is there and its value is null (2026-11-01 ask 3, your `b`)', async () => {
+    const h = makeHarness({ selectNode: 'child-1' });
+
+    await h.dialogs.confirmNewNode('No date named');
+
+    const posted = postedRecords[0]!;
+
+    expect('createDate' in posted).toBe(true);
+    expect(posted.createDate).toBe(null);
+  });
+
   it("stamps the answer's id onto the record it posted, then inserts THAT record (the shipped `node.id = created.id`)", async () => {
     const h = makeHarness();
 

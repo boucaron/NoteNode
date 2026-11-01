@@ -408,6 +408,31 @@ describe('the New note dialog', () => {
     expect(payload.active).toBe(true);
   });
 
+  /**
+   * THE CREATE NAMES NO CREATION DATE (2026-11-01, docs/P5-ITEM26-STOP-20261101-1125.md WHAT REMAINS ask 3, your word
+   * `b`). Until this row the dialog stamped `new Date().toISOString()` into every create body while `backend/…/model/
+   * Note.java` mapped `create_date` `insertable = false` + `@Generated(event = INSERT)` - so the browser's clock was
+   * posted, copied by `NoteController` into the entity, and then never reached a statement: measured live the same
+   * morning, this dialog's own body named `2026-11-01T10:18:38.959Z` and the answer named `2026-11-01T11:18:38.996157`.
+   * What is pinned here is the SHAPE of the body: the key is still PRESENT (`models/Note.ts:6` declares
+   * `createDate: string | null`, and dropping the key was option (c), not your word) and its value is `null`, which says
+   * "this request names no date". The date the app then shows comes from the answer - the next rows of this file already
+   * pin that (`createDate: data.createDate`, `adoptStamp`). WATCHED FAILING at this stop: with the old line put back in
+   * `useNoteNewAndDeleteDialogs.ts` this row goes red `expected: <null> but was: <a 2026-11-01T…Z string>`
+   * (C:/msys64/tmp/p5_r234_guard_bites_note.txt), and it was green again once the file was restored (`diff` exit 0).
+   */
+  it('posts NO creation date: the key is there and its value is null (2026-11-01 ask 3, your `b`)', async () => {
+    const h = makeHarness({ selectNode: 'child-1' });
+
+    await h.dialogs.confirmNewNote('No date named');
+    await h.settle();
+
+    const payload = noteServiceMock.createNote.mock.calls[0]![0] as Note;
+
+    expect('createDate' in payload).toBe(true);
+    expect(payload.createDate).toBe(null);
+  });
+
   it('a created note lands at the FRONT of the rows, is selected, and is written into the editor', async () => {
     const h = makeHarness();
 

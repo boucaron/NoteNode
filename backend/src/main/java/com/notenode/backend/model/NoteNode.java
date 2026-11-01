@@ -1,6 +1,10 @@
 package com.notenode.backend.model;
 
 import jakarta.persistence.*;
+
+import org.hibernate.annotations.Generated;
+import org.hibernate.generator.EventType;
+
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
 import java.util.Objects;
@@ -20,8 +24,21 @@ public class NoteNode {
     @Column(name = "parent_id")
     private UUID parentId; // Foreign key reference to parent node (UUID field)
 
-    @Column(name = "create_date", nullable = false, updatable = false, columnDefinition = "TIMESTAMP DEFAULT CURRENT_TIMESTAMP")
-    private LocalDateTime createDate; // Creation date
+    /**
+     * The folder twin of `model/Note`'s `createDate`, changed in the same piece on the same word - 2026-11-01,
+     * docs/P5-PLAN.md section 2 item 28's open half, your word "(b)". THE MAPPING NO LONGER SENDS A CREATION DATE:
+     * `insertable = false` keeps the column out of the INSERT, the column's own `DEFAULT CURRENT_TIMESTAMP` answers it,
+     * and `@Generated(event = INSERT)` reads the stored value back so a `POST /notenodes` answer names the moment the
+     * DATABASE recorded rather than the browser's clock value the body happened to carry. Measured before the change:
+     * this column is nullable in the live schema with that default (it was measured NULL for a folder created through
+     * `POST /notenodes` in the 2026-10-27 record), and this mapping declared the opposite (`nullable = false`, the
+     * default repeated in `columnDefinition`), which `ddl-auto: validate` never checked. Same ruling, same shape, no
+     * stored row rewritten and no backfill - see `model/Note` for the whole of it, and
+     * `src/test/java/com/notenode/backend/model/CreateDateComesFromTheDatabaseTest.java` for the pin.
+     */
+    @Column(name = "create_date", insertable = false, updatable = false)
+    @Generated(event = EventType.INSERT)
+    private LocalDateTime createDate; // Creation date - the database's own clock, read back after the INSERT
 
     @Column(nullable = false)
     private Boolean active = true; // Active flag
@@ -135,11 +152,17 @@ public class NoteNode {
         if (this == o) return true;
         if (o == null || getClass() != o.getClass()) return false;
         NoteNode noteNode = (NoteNode) o;
+        // 2026-11-01 (docs/P5-ITEM26-STOP-20261101-1125.md "WHAT REMAINS" item 3, your word `b`), the folder twin of the
+        // note's same line: `create_date` and `active` stop being bare `left.equals(right)` calls on columns the live
+        // schema may answer NULL for, and join `parentId` (guarded since before this piece) and the stamp pair in
+        // `Objects.equals`. Measured 2026-11-01 in `C:/msys64/tmp/p5_r239_ask4_nulls.sql`: one `notenode` row - the root -
+        // really does carry a NULL `parent_id`, so this entity's guarded column is not a hypothetical one. `id` and
+        // `name` stay bare calls (`is_nullable` NO), the field list is untouched, `hashCode` was already `Objects.hash`.
         return id.equals(noteNode.id) &&
             name.equals(noteNode.name) &&
             Objects.equals(parentId, noteNode.parentId) &&
-            createDate.equals(noteNode.createDate) &&
-            active.equals(noteNode.active) &&
+            Objects.equals(createDate, noteNode.createDate) &&
+            Objects.equals(active, noteNode.active) &&
             Objects.equals(revision, noteNode.revision) &&
             Objects.equals(lastChangedBy, noteNode.lastChangedBy) &&
             Objects.equals(lastChangedAt, noteNode.lastChangedAt);
