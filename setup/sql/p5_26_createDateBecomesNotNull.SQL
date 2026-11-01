@@ -80,6 +80,23 @@
 -- all four tables, and a NOT NULL constraint is not a privilege.
 --
 -- ---------------------------------------------------------------------------
+-- THE THREE QUESTIONS THIS HEADER POSES ARE NOW ANSWERED - the owner's words of 2026-11-01 ~23:0x, "recommended
+-- choices", recorded forward in docs/P5.1-PLAN.md section 11 (0.6). This block is added forward and NOTHING above it
+-- is rewritten: the questions stay where they were written, because a committed question is part of the record. The
+-- statements below are UNCHANGED by these three answers - not one column, not one date, not one ALTER.
+--   (i) THE DATE STAYS as this file reads it: each dateless row's own oldest note_history `INSERT` copy. `last_changed_at`
+--       was not taken and "now" was not taken. Nothing in the UPDATE changes.
+--  (ii) `last_changed_at` IS RULED MANDATORY, and NOT in this file. The two ALTERs (`note.last_changed_at`,
+--       `notenode.last_changed_at`) belong to a later `setup/sql` file, written after the restart and after the proof
+--       that a create writes a real owner - because `create_date` is a rule about the database's own clock (no INSERT
+--       this application makes names it) while `last_changed_at` is a rule about every write path remembering to stamp
+--       its caller, and that is exactly the thing the live stack is currently failing to do. This file touches neither
+--       column and stays as written.
+-- (iii) THE NUMBER 26 STAYS. `p5_24` and `p5_25` keep their numbers as committed text names them, and this file is
+--       APPLIED BEFORE BOTH of them. The numbers record the order the names were received, not the order they run, and
+--       the reordering is said in docs/P5.1-PLAN.md 0.6 rather than bought by renumbering committed text.
+--
+-- ---------------------------------------------------------------------------
 -- THE CHANGE ITSELF.
 
 BEGIN;
