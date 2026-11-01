@@ -31,14 +31,25 @@ import org.springframework.security.oauth2.jwt.Jwt;
  * says are always present, for that reason: a name built out of claims a token may not carry would be a column that
  * is quietly empty half the time.
  *
- * WHY THIS FILE EXISTS BESIDE THAT ONE AND DOES NOT SIMPLY CALL IT. The who this row records has to be read at the
- * moment of a WRITE, inside the service that performs it; {@code AuthController} reads it for its own two GETs. The
- * claim-merging half of {@code AuthController} ({@code claimsOf}) and this file's are deliberately the same shape -
- * id token first, the login path's userinfo overriding it - so the two cannot disagree about who somebody is. Folding
- * them into one helper is a refactor of shipped code, and section 3 of the plan forbids a refactor travelling with a
- * feature. It belongs to row 10 ({@code P5.1}, ownership arriving for every table at once), where the name stops
- * being information and starts carrying a decision, and a rule that must be carried once is a rule that must live in
- * one place. That is named here rather than being done without your word.
+ * FOLDED 2026-11-01 (P5.1 row 2, docs/P5.1-PLAN.md section 3.7 Q9 - your word "All recommended", and this fold is its
+ * OWN commit because D18 says a refactor never rides a feature). The who this row records has to be read at the moment
+ * of a WRITE, inside the service that performs it, and {@code AuthController} reads the same claims for its own identity
+ * answers; the two claim-merging halves used to be two copies of one shape - id token first, the login path's userinfo
+ * overriding it - kept alike by a paragraph in each file saying the other one is the same. There is now ONE reading, in
+ * this file, and {@code AuthController} calls it: a rule that must be carried once is a rule that must live in one
+ * place, and this is the place the ownership of a row will read its value from.
+ *
+ * THE FOLDED READING IS THE SAME READING, AND THAT WAS MEASURED RATHER THAN ARGUED. {@code AuthController} read a
+ * third shape this file did not: an {@code Authentication} that IS a {@code JwtAuthenticationToken} whose principal is
+ * not the token itself. It is unreachable. A scratch probe over the three ways that class is built - two-argument,
+ * three-argument naming a claim the token carries, three-argument naming a claim it does not - answered the same thing
+ * every time: {@code getPrincipal()} is the {@code Jwt} itself and {@code instanceof Jwt} is true
+ * ({@code C:/msys64/tmp/p6_r24_probe.txt}), so every {@code JwtAuthenticationToken} this application can hold lands on
+ * the bearer branch above. The second proof is a scratch run with that branch deleted from this method:
+ * {@code CallerLoginTest} answered 17 tests / 0 failures ({@code C:/msys64/tmp/p6_r23_scratch_nobranch.txt}). The fold
+ * therefore narrows nothing, and the branch is not carried forward as code a reader would have to trust - the pin of
+ * what the one helper answers for a bearer authentication built all three ways sits in {@code CallerLoginTest}
+ * instead. No answer of any address of this application moves in this commit, and no ownership rule is added here.
  *
  * WHAT IT ANSWERS WHEN THERE IS NO NAME: {@code null}, and the caller of it refuses. A name-less caller is not a
  * caller this row may write a record for - {@code note_restore.restored_by} is NOT NULL precisely because a restore
@@ -117,12 +128,17 @@ public final class CallerLogin {
     }
 
     /**
-     * The claims this caller arrived with, in the same merging order {@code AuthController.claimsOf} uses: the ID
-     * token's claims first, then - overriding, the way that file does it - the userinfo the login path fetched. Two
-     * principals reach this application: the browser's login (an {@code OidcUser}) and a bearer token (a {@code Jwt}),
-     * and both are read here so the name a record carries does not depend on which route the caller came by.
+     * The claims this caller arrived with: the ID token's claims first, then - overriding - the userinfo the login path
+     * fetched. Two principals reach this application by two routes and both are read here, so the name a record carries
+     * does not depend on which route the caller came by: the browser's login (an {@code OidcUser}: ID token, then
+     * userinfo) and a bearer request (a {@code Jwt} principal - and, measured above, every
+     * {@code JwtAuthenticationToken} answers exactly that principal).
+     *
+     * PUBLIC SINCE THE FOLD: {@code controller/AuthController#userIdentity} calls this method instead of carrying its
+     * own copy. Nothing else calls it, and it writes nothing - it reads claims out of the principal the filter chain
+     * put on the request, into a copy, and neither the session user nor the token is written to.
      */
-    static Map<String, Object> claimsOf(Authentication authentication) {
+    public static Map<String, Object> claimsOf(Authentication authentication) {
         if (authentication == null) {
             return Map.of();
         }

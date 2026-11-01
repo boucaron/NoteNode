@@ -127,6 +127,31 @@ class CallerLoginTest {
         assertNull(CallerLogin.loginOf(null));
     }
 
+    /**
+     * THE SHAPE THE FOLD TOOK APART, MEASURED (2026-11-01, P5.1 row 2, docs/P5.1-PLAN.md section 3.7 Q9). `AuthController.claimsOf`
+     * carried a third branch - an `Authentication` that IS a `JwtAuthenticationToken` whose principal is not the token -
+     * and this file did not have it. A scratch probe over the three ways that class is built (two-argument; three-argument
+     * naming a claim the token carries; three-argument naming a claim it does not) answered the same thing every time:
+     * `getPrincipal()` is the `Jwt` itself and `instanceof Jwt` is true (`C:/msys64/tmp/p6_r24_probe.txt`), so the shape
+     * lands on the bearer branch and the extra branch was unreachable code - proved a second way by a scratch run with
+     * that branch deleted from `CallerLogin.claimsOf`, which answered 17 tests / 0 failures
+     * (`C:/msys64/tmp/p6_r23_scratch_nobranch.txt`). The row stays as the pin of what the ONE helper answers for a bearer
+     * authentication built all three ways, because "the fold narrowed nothing" has to be an answer this file can read
+     * rather than a sentence beside it.
+     */
+    @Test
+    void aBearerAuthenticationIsReadTheSameWayWhicheverConstructorBuiltIt() {
+        Jwt carryingTheName = new Jwt("signed-value-not-parsed-here", NOW, LATER,
+                Map.of("alg", "RS256"),
+                claims("sub", "88888888-8888-8888-8888-888888888888", "preferred_username", "notenodeallowed"));
+
+        assertEquals("notenodeallowed", CallerLogin.loginOf(new JwtAuthenticationToken(carryingTheName, List.of())));
+        assertEquals("notenodeallowed",
+                CallerLogin.loginOf(new JwtAuthenticationToken(carryingTheName, List.of(), "preferred_username")));
+        assertEquals("notenodeallowed",
+                CallerLogin.loginOf(new JwtAuthenticationToken(carryingTheName, List.of(), "a-claim-not-in-this-token")));
+    }
+
     @Test
     void aPrincipalThatCarriesNoClaimsHasNoNameAndIsRefusedRatherThanGuessedAt() {
         // The authorities-taking constructor, the one `AuthControllerTest` measures as the difference that matters:

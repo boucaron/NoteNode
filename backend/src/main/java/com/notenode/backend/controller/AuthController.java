@@ -1,22 +1,19 @@
 package com.notenode.backend.controller;
 
 import java.net.URI;
-import java.util.LinkedHashMap;
 import java.util.Map;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.oauth2.client.authentication.OAuth2AuthenticationToken;
-import org.springframework.security.oauth2.core.oidc.user.OidcUser;
-import org.springframework.security.oauth2.jwt.Jwt;
-import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.notenode.backend.dto.UserIdentityResponse;
 import com.notenode.backend.exception.UnauthorizedException;
+import com.notenode.backend.service.CallerLogin;
 
 /**
  * Session / authentication info endpoint.
@@ -125,15 +122,21 @@ public class AuthController {
      * without the role is refused by {@code NotAuthorizedAccessDeniedHandler} before this method is reached - but
      * nobody has asked THIS address while holding no role, and this writing does not claim it was seen.
      *
-     * THE PRINCIPALS IT READS, both of them real paths into this server:
-     *  - the browser login: an {@link OAuth2AuthenticationToken} whose principal is an {@link OidcUser}, carrying the
+     * THE PRINCIPALS IT READS, both of them real paths into this server - and, since the fold of 2026-11-01 (P5.1 row
+     * 2, docs/P5.1-PLAN.md section 3.7 Q9), read in ONE place rather than spelled a second time in this file:
+     *  - the browser login: an {@link OAuth2AuthenticationToken} whose principal is an
+     *    {@link org.springframework.security.oauth2.core.oidc.user.OidcUser}, carrying the
      *    ID token claims and, when the login fetched one, the userinfo claims (userinfo read last, so a value Keycloak
      *    puts in userinfo wins over the same claim in the token);
-     *  - a bearer token: a {@link JwtAuthenticationToken}, whose own {@link Jwt} claims are read. This is the half the
+     *  - a bearer token: a
+     *    {@link org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken}, whose own
+     *    {@link org.springframework.security.oauth2.jwt.Jwt} claims are read. This is the half the
      *    shape harness uses, and the half measured on the machine identity - see {@link UserIdentityResponse} for the
      *    claim names this realm really fills and for what is NOT filled.
      * Claims are merged with the ID token first and userinfo second, into a copy: neither the session user nor the
-     * token is written to.
+     * token is written to. That merging is {@code service/CallerLogin#claimsOf} now - the same reading every WRITE of
+     * both tables already uses for the name it stores - so the identity this address answers and the name a row carries
+     * cannot come from two different readings of one caller.
      *
      * WHAT AN ANSWER LOOKS LIKE WHEN A CLAIM IS NOT THERE: an empty string, per field, never a guess and never a
      * refusal - see {@link UserIdentityResponse} for the mapping and for the measurement behind it. A caller who is
@@ -147,37 +150,7 @@ public class AuthController {
             throw new UnauthorizedException("User is not authenticated");
         }
 
-        return ResponseEntity.ok(identityFrom(claimsOf(authentication)));
-    }
-
-    /**
-     * The claims this caller arrived with, read off the principal the filter chain put there. Kept apart from the
-     * mapping half so both can be tested without a login and without a Keycloak.
-     */
-    static Map<String, Object> claimsOf(Authentication authentication) {
-
-        Object principal = authentication == null ? null : authentication.getPrincipal();
-
-        if (principal instanceof OidcUser oidcUser) {
-            Map<String, Object> merged = new LinkedHashMap<>();
-            if (oidcUser.getIdToken() != null) {
-                merged.putAll(oidcUser.getIdToken().getClaims());
-            }
-            if (oidcUser.getUserInfo() != null) {
-                merged.putAll(oidcUser.getUserInfo().getClaims());
-            }
-            return merged;
-        }
-
-        if (principal instanceof Jwt jwt) {
-            return jwt.getClaims();
-        }
-
-        if (authentication instanceof JwtAuthenticationToken jwtAuthentication) {
-            return jwtAuthentication.getToken().getClaims();
-        }
-
-        return Map.of();
+        return ResponseEntity.ok(identityFrom(CallerLogin.claimsOf(authentication)));
     }
 
     /**
