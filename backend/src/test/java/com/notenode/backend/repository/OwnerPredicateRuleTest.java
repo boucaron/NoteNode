@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.lang.reflect.Method;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 import org.junit.jupiter.api.Test;
@@ -181,37 +182,51 @@ class OwnerPredicateRuleTest {
                 "the guarded writes of the two row tables moved - re-read which of them names an owner in its WHERE");
     }
 
-    /** THE SIX NOTE WRITES ARE JUDGED AGAINST THEIR CALLER; the four folder writes are commit 4's row, pinned as not
-     *  yet carrying it so that the commit that changes it has to say so out loud. */
+    /** ALL TEN GUARDED ROW WRITES OF BOTH TABLES ARE JUDGED AGAINST THEIR CALLER - the six note twins at commit 3 and
+     *  the four folder writes at commit 4 (docs/P5.1-PLAN.md section 0.2 item 3, section 3.7 Q6: the predicate in the
+     *  WHERE and not as a pre-check). THE NUMBER MOVED ON PURPOSE: this row was written at 6 with the four folder
+     *  writes pinned as NOT yet carrying it, so that the commit changing them had to say so out loud - commit 4 re-read
+     *  it to 10 and added the folder-read half below rather than deleting the row that was crossed out. */
     @Test
-    void theSixNoteWritesCarryTheOwnerInTheWhereAndTheFourFolderWritesArePinnedAsWaitingForIt() {
+    void allTenGuardedRowWritesCarryTheOwnerInTheWhereAndNoFolderReadCarriesItAtAll() {
         int carrying = 0;
 
-        for (Method method : NoteRepository.class.getMethods()) {
-            if (!method.isAnnotationPresent(Modifying.class)) {
+        for (Class<?> table : List.of(NoteRepository.class, NoteNodeRepository.class)) {
+            for (Method method : table.getMethods()) {
+                if (!method.isAnnotationPresent(Modifying.class)) {
+                    continue;
+                }
+                String value = valueOf(method);
+                assertTrue(value.substring(value.indexOf(" WHERE ")).contains(PREDICATE_JPQL),
+                        method.getDeclaringClass().getSimpleName() + "#" + method.getName()
+                                + " guards its row by counter and not by owner, so a caller holding the right counter"
+                                + " could overwrite a row that is not theirs: " + value);
+                carrying++;
+            }
+        }
+
+        assertEquals(10, carrying,
+                "the guarded writes that name an owner in their WHERE moved - re-read which statements they are (the six"
+                        + " note twins and Q6's four folder writes) and why, before moving a number");
+
+        int folderReadsCarryingIt = 0;
+        for (Method method : NoteNodeRepository.class.getMethods()) {
+            Query query = method.getAnnotation(Query.class);
+            if (query == null || method.isAnnotationPresent(Modifying.class)) {
                 continue;
             }
-            String value = valueOf(method);
-            assertTrue(value.substring(value.indexOf(" WHERE ")).contains(PREDICATE_JPQL),
-                    "the note write " + method.getName() + " guards its row by counter and not by owner, so a caller"
-                            + " holding the right counter could overwrite a row that is not theirs: " + value);
-            carrying++;
-        }
-
-        assertEquals(6, carrying, "the six guarded note writes of Q6's family moved");
-
-        int folderCarrying = 0;
-        for (Method method : NoteNodeRepository.class.getMethods()) {
-            if (method.isAnnotationPresent(Modifying.class)
-                    && valueOf(method).contains(PREDICATE_JPQL)) {
-                folderCarrying++;
+            String text = query.value() + " " + query.countQuery();
+            if (text.contains(PREDICATE_SQL) || text.contains(PREDICATE_JPQL)) {
+                folderReadsCarryingIt++;
             }
         }
 
-        assertEquals(0, folderCarrying,
-                "the folder writes now carry the owner predicate - which is P5.1 commit 4 (docs/P5.1-PLAN.md section 0.2"
-                        + " item 3) landing: re-read this row, name the commit that moved it, and read Q1(a)'s other half"
-                        + " (a folder is readable by every role holder and writable only by its owner) back against it");
+        assertEquals(0, folderReadsCarryingIt,
+                "a folder READ now filters by owner, and that is not this phase's ruling: Q1(a) says a folder is visible"
+                        + " to every role holder and Q6 says folder reads do not obey ownership. The shape this would"
+                        + " produce is the one Q1 rejected - an EXISTS-owner clause at every level of the recursive walk,"
+                        + " both legs and both halves of its count - leaving an account that owns no folder an empty"
+                        + " sidebar with nowhere to create (measured: notenodeallowed owns 0 of this database's 7 folders)");
     }
 
     /** NO ORDER KEY MOVED, because ASK 9 is still open. Pinned against the exact strings the reads carried before this

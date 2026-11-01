@@ -127,7 +127,7 @@ class NoteNodeMoveServiceTest {
         verify(folders).findById(FOLDER);
         verify(folders, never()).findById(TARGET);
         verify(folders, never()).countMovedFolderOnTheParentsAbove(any(), any(), anyInt());
-        verify(folders, never()).moveFolderToParent(any(), any(), any(), any(), anyLong(), anyLong());
+        verify(folders, never()).moveFolderToParent(any(), any(), any(), any(), anyLong(), anyLong(), any());
     }
 
     @Test
@@ -138,7 +138,7 @@ class NoteNodeMoveServiceTest {
         assertNull(service.moveFolder(FOLDER, TARGET, 3L, WHO));
 
         verify(folders, never()).countMovedFolderOnTheParentsAbove(any(), any(), anyInt());
-        verify(folders, never()).moveFolderToParent(any(), any(), any(), any(), anyLong(), anyLong());
+        verify(folders, never()).moveFolderToParent(any(), any(), any(), any(), anyLong(), anyLong(), any());
     }
 
     @Test
@@ -152,7 +152,7 @@ class NoteNodeMoveServiceTest {
         assertEquals("This folder is deleted and cannot be moved: bring it back first (folder ID " + FOLDER + ").",
                 refused.getMessage());
         verify(folders, never()).countMovedFolderOnTheParentsAbove(any(), any(), anyInt());
-        verify(folders, never()).moveFolderToParent(any(), any(), any(), any(), anyLong(), anyLong());
+        verify(folders, never()).moveFolderToParent(any(), any(), any(), any(), anyLong(), anyLong(), any());
     }
 
     @Test
@@ -165,7 +165,7 @@ class NoteNodeMoveServiceTest {
 
         assertEquals("This folder cannot be moved into a deleted folder (folder ID " + TARGET
                 + "): restore that folder first, or choose another one.", refused.getMessage());
-        verify(folders, never()).moveFolderToParent(any(), any(), any(), any(), anyLong(), anyLong());
+        verify(folders, never()).moveFolderToParent(any(), any(), any(), any(), anyLong(), anyLong(), any());
     }
 
     @Test
@@ -182,7 +182,7 @@ class NoteNodeMoveServiceTest {
 
         assertEquals("A folder cannot be moved into itself or into one of its own folders: that move would close a loop"
                 + " the tree cannot be read past.", refused.getMessage());
-        verify(folders, never()).moveFolderToParent(any(), any(), any(), any(), anyLong(), anyLong());
+        verify(folders, never()).moveFolderToParent(any(), any(), any(), any(), anyLong(), anyLong(), any());
     }
 
     @Test
@@ -191,7 +191,7 @@ class NoteNodeMoveServiceTest {
         when(folders.findById(TARGET)).thenReturn(Optional.of(folder(TARGET, DEEPER, 1L, true)));
         when(folders.countMovedFolderOnTheParentsAbove(TARGET, FOLDER, NoteNodeMoveService.MAX_ANCESTOR_WALK_DEPTH))
                 .thenReturn(0L);
-        when(folders.moveFolderToParent(any(), any(), any(), any(), anyLong(), anyLong())).thenReturn(1);
+        when(folders.moveFolderToParent(any(), any(), any(), any(), anyLong(), anyLong(), eq(WHO))).thenReturn(1);
         when(folders.findById(FOLDER)).thenReturn(Optional.of(folder(FOLDER, DEEPER, 3L, true)),
                 Optional.of(folder(FOLDER, TARGET, 4L, true)));
 
@@ -210,7 +210,7 @@ class NoteNodeMoveServiceTest {
         when(folders.findById(TARGET)).thenReturn(Optional.of(folder(TARGET, DEEPER, 1L, true)));
         when(folders.countMovedFolderOnTheParentsAbove(TARGET, FOLDER, NoteNodeMoveService.MAX_ANCESTOR_WALK_DEPTH))
                 .thenReturn(0L);
-        when(folders.moveFolderToParent(any(), any(), any(), any(), anyLong(), anyLong())).thenReturn(1);
+        when(folders.moveFolderToParent(any(), any(), any(), any(), anyLong(), anyLong(), eq(WHO))).thenReturn(1);
         // The row the read back answers is the row the STATEMENT produced: the new parent, the counter one higher, the
         // name and the moment. A mock cannot show a statement setting columns - it can only show that this service ASKED
         // with those values, which is what the `order.verify` below does - so the stamp on the row below is the shape a
@@ -237,17 +237,17 @@ class NoteNodeMoveServiceTest {
         order.verify(folders).countMovedFolderOnTheParentsAbove(TARGET, FOLDER,
                 NoteNodeMoveService.MAX_ANCESTOR_WALK_DEPTH);
         order.verify(folders).moveFolderToParent(eq(FOLDER), eq(TARGET), eq(WHO), any(OffsetDateTime.class),
-                eq(3L), eq(4L));
+                eq(3L), eq(4L), eq(WHO));
         // The read back, after the guarded write and not before it.
         order.verify(folders).findById(FOLDER);
 
         // The counter the caller named is in the WHERE and the next one is in the SET - one statement, no second write
         // anywhere under the moved folder, which is what the two argument pairs above and this file's `never()` rows
         // below add up to.
-        verify(folders, never()).renameNodeTitle(any(), any(), any(), any(), anyLong(), anyLong());
+        verify(folders, never()).renameNodeTitle(any(), any(), any(), any(), anyLong(), anyLong(), any());
         // The two marking writes of the trash take five arguments, not the six the rename and the move take.
-        verify(folders, never()).markNodeInactive(any(), any(), any(), anyLong(), anyLong());
-        verify(folders, never()).markNodeActive(any(), any(), any(), anyLong(), anyLong());
+        verify(folders, never()).markNodeInactive(any(), any(), any(), anyLong(), anyLong(), any());
+        verify(folders, never()).markNodeActive(any(), any(), any(), anyLong(), anyLong(), any());
         // No save, no delete, no second statement of any kind: `moveFolderToParent` is the only write this service may
         // issue, counted off the mock rather than promised in the sentence above.
         verify(folders, never()).save(any(NoteNode.class));
@@ -260,7 +260,7 @@ class NoteNodeMoveServiceTest {
         when(folders.findById(TARGET)).thenReturn(Optional.of(folder(TARGET, DEEPER, 1L, true)));
         when(folders.countMovedFolderOnTheParentsAbove(TARGET, FOLDER, NoteNodeMoveService.MAX_ANCESTOR_WALK_DEPTH))
                 .thenReturn(0L);
-        when(folders.moveFolderToParent(any(), any(), any(), any(), anyLong(), anyLong())).thenReturn(0);
+        when(folders.moveFolderToParent(any(), any(), any(), any(), anyLong(), anyLong(), eq(WHO))).thenReturn(0);
 
         StaleRevisionException refused = assertThrows(StaleRevisionException.class,
                 () -> service.moveFolder(FOLDER, TARGET, 3L, WHO));
@@ -269,7 +269,7 @@ class NoteNodeMoveServiceTest {
                 refused.getMessage());
         // The write WAS asked for - it is the write that answered zero rows. What is refused is the read back: with zero
         // rows there is no moved folder this application would be willing to describe, and it does not invent one.
-        verify(folders, times(1)).moveFolderToParent(any(), any(), any(), any(), anyLong(), anyLong());
+        verify(folders, times(1)).moveFolderToParent(any(), any(), any(), any(), anyLong(), anyLong(), eq(WHO));
     }
 
     @Test
@@ -278,7 +278,7 @@ class NoteNodeMoveServiceTest {
         when(folders.findById(TARGET)).thenReturn(Optional.of(folder(TARGET, DEEPER, 1L, true)));
         when(folders.countMovedFolderOnTheParentsAbove(TARGET, FOLDER, NoteNodeMoveService.MAX_ANCESTOR_WALK_DEPTH))
                 .thenReturn(0L);
-        when(folders.moveFolderToParent(any(), any(), any(), any(), anyLong(), anyLong())).thenReturn(1);
+        when(folders.moveFolderToParent(any(), any(), any(), any(), anyLong(), anyLong(), eq(WHO))).thenReturn(1);
         when(folders.findById(FOLDER)).thenReturn(Optional.of(folder(FOLDER, DEEPER, 3L, true)), Optional.empty());
 
         StorageFailureException failure = assertThrows(StorageFailureException.class,
@@ -299,7 +299,7 @@ class NoteNodeMoveServiceTest {
 
         assertEquals("This folder has been changed by someone else since it was last seen: the move was refused.",
                 refused.getMessage());
-        verify(folders, never()).moveFolderToParent(any(), any(), any(), any(), anyLong(), anyLong());
+        verify(folders, never()).moveFolderToParent(any(), any(), any(), any(), anyLong(), anyLong(), any());
     }
 
     @Test
@@ -340,7 +340,7 @@ class NoteNodeMoveServiceTest {
         // would have written a history row was never asked to run.
         assertNull(outcome.row().getLastChangedBy());
 
-        verify(folders, never()).moveFolderToParent(any(), any(), any(), any(), anyLong(), anyLong());
+        verify(folders, never()).moveFolderToParent(any(), any(), any(), any(), anyLong(), anyLong(), any());
         verify(folders, never()).save(any(NoteNode.class));
         // No write means no read back after a write: the row was read ONCE, on the way in.
         verify(folders, times(1)).findById(FOLDER);
@@ -366,7 +366,7 @@ class NoteNodeMoveServiceTest {
 
         assertEquals("This folder has been changed by someone else since it was last seen: the move was refused.",
                 refused.getMessage());
-        verify(folders, never()).moveFolderToParent(any(), any(), any(), any(), anyLong(), anyLong());
+        verify(folders, never()).moveFolderToParent(any(), any(), any(), any(), anyLong(), anyLong(), any());
     }
 
     // ---------------------------------------------------------------------------------------------
@@ -393,7 +393,7 @@ class NoteNodeMoveServiceTest {
         // Nothing ran: not the upward walk, not the guarded write, not a save. The alternative - asking the guard first -
         // would spend a database statement on a refusal the row alone already answers.
         verify(folders, never()).countMovedFolderOnTheParentsAbove(any(), any(), anyInt());
-        verify(folders, never()).moveFolderToParent(any(), any(), any(), any(), anyLong(), anyLong());
+        verify(folders, never()).moveFolderToParent(any(), any(), any(), any(), anyLong(), anyLong(), any());
         verify(folders, never()).save(any(NoteNode.class));
     }
 

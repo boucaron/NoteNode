@@ -205,7 +205,7 @@ public class NoteNodeMoveService {
             }
 
             int written = noteNodeRepository.moveFolderToParent(nodeId, newParentId, callerLogin,
-                    OffsetDateTime.now(), expected, expected + 1);
+                    OffsetDateTime.now(), expected, expected + 1, callerLogin);
             if (written == 0) {
                 throw RevisionGuard.wroteNothing("folder", "move");
             }

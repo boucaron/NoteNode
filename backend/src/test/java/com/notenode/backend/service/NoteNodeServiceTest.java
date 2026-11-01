@@ -104,7 +104,7 @@ class NoteNodeServiceTest {
                 refused.getMessage());
         verify(nodes, never()).deleteById(any(UUID.class));
         verify(nodes, never()).save(any(NoteNode.class));
-        verify(nodes, never()).markNodeInactive(any(UUID.class), any(), any(OffsetDateTime.class), anyLong(), anyLong());
+        verify(nodes, never()).markNodeInactive(any(UUID.class), any(), any(OffsetDateTime.class), anyLong(), anyLong(), any());
     }
 
     /** THE RULE IS NOT "ROOTS ARE UNDELETABLE": with a second active root alive, this one is marked. */
@@ -113,14 +113,14 @@ class NoteNodeServiceTest {
         NoteNode root = node(NODE_ID, null);
         when(nodes.findById(NODE_ID)).thenReturn(Optional.of(root));
         when(nodes.countActiveRoots()).thenReturn(2L);
-        when(nodes.markNodeInactive(eq(NODE_ID), eq(CALLER), any(OffsetDateTime.class), eq(0L), eq(1L))).thenReturn(1);
+        when(nodes.markNodeInactive(eq(NODE_ID), eq(CALLER), any(OffsetDateTime.class), eq(0L), eq(1L), eq(CALLER))).thenReturn(1);
 
         assertEquals(true, service.deleteNodeById(NODE_ID, 0L, CALLER));
 
         // RE-POINTED at P5.7 (2026-10-29/30): what the mark IS has moved. It is no longer `save(the row this method
         // loaded)` with its flag flipped in memory - it is one guarded statement naming the flag, the counter one higher,
         // and the counter the caller named in its WHERE. `never()).save` pins that the old shape is gone.
-        verify(nodes).markNodeInactive(eq(NODE_ID), eq(CALLER), any(OffsetDateTime.class), eq(0L), eq(1L));
+        verify(nodes).markNodeInactive(eq(NODE_ID), eq(CALLER), any(OffsetDateTime.class), eq(0L), eq(1L), eq(CALLER));
         verify(nodes, never()).save(any(NoteNode.class));
         verify(nodes, never()).deleteById(NODE_ID);
     }
@@ -134,11 +134,11 @@ class NoteNodeServiceTest {
     void aChildNodeIsMarkedInactiveWithTheRootCountNeverConsulted() {
         NoteNode child = node(NODE_ID, PARENT_ID);
         when(nodes.findById(NODE_ID)).thenReturn(Optional.of(child));
-        when(nodes.markNodeInactive(eq(NODE_ID), eq(CALLER), any(OffsetDateTime.class), eq(0L), eq(1L))).thenReturn(1);
+        when(nodes.markNodeInactive(eq(NODE_ID), eq(CALLER), any(OffsetDateTime.class), eq(0L), eq(1L), eq(CALLER))).thenReturn(1);
 
         assertEquals(true, service.deleteNodeById(NODE_ID, 0L, CALLER));
 
-        verify(nodes).markNodeInactive(eq(NODE_ID), eq(CALLER), any(OffsetDateTime.class), eq(0L), eq(1L));
+        verify(nodes).markNodeInactive(eq(NODE_ID), eq(CALLER), any(OffsetDateTime.class), eq(0L), eq(1L), eq(CALLER));
         verify(nodes, never()).save(any(NoteNode.class));
         verify(nodes, never()).deleteById(NODE_ID);
         verify(nodes, never()).countActiveRoots();
@@ -160,7 +160,7 @@ class NoteNodeServiceTest {
         }
 
         verify(nodes, never()).deleteById(any(UUID.class));
-        verify(nodes, never()).markNodeInactive(any(UUID.class), any(), any(OffsetDateTime.class), anyLong(), anyLong());
+        verify(nodes, never()).markNodeInactive(any(UUID.class), any(), any(OffsetDateTime.class), anyLong(), anyLong(), any());
         verify(nodes, never()).countActiveRoots();
     }
 
@@ -197,12 +197,12 @@ class NoteNodeServiceTest {
     void deleteMarksInactiveAndNeverIssuesTheHardDelete() {
         NoteNode child = node(NODE_ID, PARENT_ID);
         when(nodes.findById(NODE_ID)).thenReturn(Optional.of(child));
-        when(nodes.markNodeInactive(eq(NODE_ID), eq(CALLER), any(OffsetDateTime.class), eq(0L), eq(1L))).thenReturn(1);
+        when(nodes.markNodeInactive(eq(NODE_ID), eq(CALLER), any(OffsetDateTime.class), eq(0L), eq(1L), eq(CALLER))).thenReturn(1);
 
         service.deleteNodeById(NODE_ID, 0L, CALLER);
 
         verify(nodes, never()).deleteById(NODE_ID);
-        verify(nodes).markNodeInactive(eq(NODE_ID), eq(CALLER), any(OffsetDateTime.class), eq(0L), eq(1L));
+        verify(nodes).markNodeInactive(eq(NODE_ID), eq(CALLER), any(OffsetDateTime.class), eq(0L), eq(1L), eq(CALLER));
         verify(nodes, never()).save(any(NoteNode.class));
     }
 
@@ -222,14 +222,14 @@ class NoteNodeServiceTest {
         readBack.setName("Renamed");
         readBack.setRevision(5L);
         when(nodes.findById(NODE_ID)).thenReturn(Optional.of(stored), Optional.of(readBack));
-        when(nodes.renameNodeTitle(eq(NODE_ID), eq("Renamed"), eq(CALLER), any(OffsetDateTime.class), eq(4L), eq(5L))).thenReturn(1);
+        when(nodes.renameNodeTitle(eq(NODE_ID), eq("Renamed"), eq(CALLER), any(OffsetDateTime.class), eq(4L), eq(5L), eq(CALLER))).thenReturn(1);
 
         NoteNode renamed = service.renameNodeTitle(NODE_ID, "Renamed", 4L, CALLER);
 
         assertSame(readBack, renamed,
                 "the answer is the row read back after the guarded write, not the copy loaded before it");
         assertEquals("Renamed", renamed.getName(), "the 200 body carries the name the rename wrote");
-        verify(nodes).renameNodeTitle(eq(NODE_ID), eq("Renamed"), eq(CALLER), any(OffsetDateTime.class), eq(4L), eq(5L));
+        verify(nodes).renameNodeTitle(eq(NODE_ID), eq("Renamed"), eq(CALLER), any(OffsetDateTime.class), eq(4L), eq(5L), eq(CALLER));
         verify(nodes, times(2)).findById(NODE_ID);
     }
 
@@ -244,7 +244,7 @@ class NoteNodeServiceTest {
 
         assertEquals("This folder has been changed by someone else since it was last seen: the rename was refused.",
                 refused.getMessage());
-        verify(nodes, never()).renameNodeTitle(any(UUID.class), any(), any(), any(OffsetDateTime.class), anyLong(), anyLong());
+        verify(nodes, never()).renameNodeTitle(any(UUID.class), any(), any(), any(OffsetDateTime.class), anyLong(), anyLong(), any());
     }
 
     /** The refusal is raised BEFORE the row is read: a folder rename that names no counter cannot be judged at all. */
@@ -253,14 +253,14 @@ class NoteNodeServiceTest {
         assertThrows(MissingRevisionException.class, () -> service.renameNodeTitle(NODE_ID, "Renamed", null, CALLER));
 
         verify(nodes, never()).findById(any(UUID.class));
-        verify(nodes, never()).renameNodeTitle(any(UUID.class), any(), any(), any(OffsetDateTime.class), anyLong(), anyLong());
+        verify(nodes, never()).renameNodeTitle(any(UUID.class), any(), any(), any(OffsetDateTime.class), anyLong(), anyLong(), any());
     }
 
     /** Zero rows on a row this method loaded with its counter matching means the row moved, and it is a 409, not a 404. */
     @Test
     void renameNodeTitleRefusesWhenTheGuardedStatementWroteNothing() {
         when(nodes.findById(NODE_ID)).thenReturn(Optional.of(node(NODE_ID, PARENT_ID)));
-        when(nodes.renameNodeTitle(eq(NODE_ID), eq("Renamed"), eq(CALLER), any(OffsetDateTime.class), eq(0L), eq(1L))).thenReturn(0);
+        when(nodes.renameNodeTitle(eq(NODE_ID), eq("Renamed"), eq(CALLER), any(OffsetDateTime.class), eq(0L), eq(1L), eq(CALLER))).thenReturn(0);
 
         StaleRevisionException refused = assertThrows(StaleRevisionException.class,
                 () -> service.renameNodeTitle(NODE_ID, "Renamed", 0L, CALLER));
@@ -275,7 +275,7 @@ class NoteNodeServiceTest {
         when(nodes.findById(NODE_ID)).thenReturn(Optional.empty());
 
         assertNull(service.renameNodeTitle(NODE_ID, "Renamed", 0L, CALLER));
-        verify(nodes, never()).renameNodeTitle(any(UUID.class), any(), any(), any(OffsetDateTime.class), anyLong(), anyLong());
+        verify(nodes, never()).renameNodeTitle(any(UUID.class), any(), any(), any(OffsetDateTime.class), anyLong(), anyLong(), any());
     }
 
     /** P5.7 on the folder delete: an old view of the row is refused, and the mark never happens. */
@@ -290,7 +290,7 @@ class NoteNodeServiceTest {
 
         assertEquals("This folder has been changed by someone else since it was last seen: the delete was refused.",
                 refused.getMessage());
-        verify(nodes, never()).markNodeInactive(any(UUID.class), any(), any(OffsetDateTime.class), anyLong(), anyLong());
+        verify(nodes, never()).markNodeInactive(any(UUID.class), any(), any(OffsetDateTime.class), anyLong(), anyLong(), any());
         verify(nodes, never()).save(any(NoteNode.class));
     }
 
@@ -299,7 +299,7 @@ class NoteNodeServiceTest {
         assertThrows(MissingRevisionException.class, () -> service.deleteNodeById(NODE_ID, null, CALLER));
 
         verify(nodes, never()).findById(any(UUID.class));
-        verify(nodes, never()).markNodeInactive(any(UUID.class), any(), any(OffsetDateTime.class), anyLong(), anyLong());
+        verify(nodes, never()).markNodeInactive(any(UUID.class), any(), any(OffsetDateTime.class), anyLong(), anyLong(), any());
     }
 
     /** THE ORDER OF THE TWO FOLDER REFUSALS on a delete, pinned because the order is the built rule: the tree's root
@@ -314,7 +314,7 @@ class NoteNodeServiceTest {
 
         assertThrows(RootNodeUndeletableException.class, () -> service.deleteNodeById(NODE_ID, 5L, CALLER));
 
-        verify(nodes, never()).markNodeInactive(any(UUID.class), any(), any(OffsetDateTime.class), anyLong(), anyLong());
+        verify(nodes, never()).markNodeInactive(any(UUID.class), any(), any(OffsetDateTime.class), anyLong(), anyLong(), any());
     }
 
     /** NEW at P5.7, the folder twin of `createNoteIgnoresAnyRevisionTheBodyNames`: a create ANSWERS a claim with 0,
@@ -346,7 +346,7 @@ class NoteNodeServiceTest {
         // between, instead of a loaded entity written back with `save`.
         when(nodes.findById(NODE_ID)).thenReturn(Optional.of(marked), Optional.of(readBack));
         when(nodes.findById(PARENT_ID)).thenReturn(Optional.of(parent));
-        when(nodes.markNodeActive(eq(NODE_ID), eq(CALLER), any(OffsetDateTime.class), eq(0L), eq(1L))).thenReturn(1);
+        when(nodes.markNodeActive(eq(NODE_ID), eq(CALLER), any(OffsetDateTime.class), eq(0L), eq(1L), eq(CALLER))).thenReturn(1);
 
         RestoreOutcome<NoteNode> outcome = service.restoreNodeById(NODE_ID, 0L, CALLER);
         NoteNode restored = outcome.row();
@@ -354,7 +354,7 @@ class NoteNodeServiceTest {
         assertTrue(outcome.written(), "ask 8 (c1): a folder this call marked active is the WRITTEN case, 200");
         assertEquals(Boolean.TRUE, restored.getActive());
         assertEquals(PARENT_ID, restored.getParentId(), "restore does not move the folder");
-        verify(nodes).markNodeActive(eq(NODE_ID), eq(CALLER), any(OffsetDateTime.class), eq(0L), eq(1L));
+        verify(nodes).markNodeActive(eq(NODE_ID), eq(CALLER), any(OffsetDateTime.class), eq(0L), eq(1L), eq(CALLER));
         verify(nodes, never()).save(any(NoteNode.class));
         verify(nodes, never()).deleteById(any(UUID.class));
     }
@@ -367,14 +367,14 @@ class NoteNodeServiceTest {
         NoteNode readBackRoot = node(NODE_ID, null);
         readBackRoot.setRevision(1L);
         when(nodes.findById(NODE_ID)).thenReturn(Optional.of(markedRoot), Optional.of(readBackRoot));
-        when(nodes.markNodeActive(eq(NODE_ID), eq(CALLER), any(OffsetDateTime.class), eq(0L), eq(1L))).thenReturn(1);
+        when(nodes.markNodeActive(eq(NODE_ID), eq(CALLER), any(OffsetDateTime.class), eq(0L), eq(1L), eq(CALLER))).thenReturn(1);
 
         RestoreOutcome<NoteNode> rootOutcome = service.restoreNodeById(NODE_ID, 0L, CALLER);
 
         assertEquals(Boolean.TRUE, rootOutcome.row().getActive());
         assertTrue(rootOutcome.written(), "a root that was marked IS a write");
 
-        verify(nodes).markNodeActive(eq(NODE_ID), eq(CALLER), any(OffsetDateTime.class), eq(0L), eq(1L));
+        verify(nodes).markNodeActive(eq(NODE_ID), eq(CALLER), any(OffsetDateTime.class), eq(0L), eq(1L), eq(CALLER));
         verify(nodes, never()).save(any(NoteNode.class));
         verify(nodes, never()).findById(PARENT_ID);
     }
@@ -394,7 +394,7 @@ class NoteNodeServiceTest {
         assertFalse(outcome.written(), "nothing was written, so the answer must not claim it was");
 
         verify(nodes, never()).save(any(NoteNode.class));
-        verify(nodes, never()).markNodeActive(any(UUID.class), any(), any(OffsetDateTime.class), anyLong(), anyLong());
+        verify(nodes, never()).markNodeActive(any(UUID.class), any(), any(OffsetDateTime.class), anyLong(), anyLong(), any());
     }
 
     /**
@@ -409,7 +409,7 @@ class NoteNodeServiceTest {
 
         assertThrows(StaleRevisionException.class, () -> service.restoreNodeById(NODE_ID, 1L, CALLER));
 
-        verify(nodes, never()).markNodeActive(any(UUID.class), any(), any(OffsetDateTime.class), anyLong(), anyLong());
+        verify(nodes, never()).markNodeActive(any(UUID.class), any(), any(OffsetDateTime.class), anyLong(), anyLong(), any());
     }
 
     /** P5.7 on the folder restore: an old view of the row is refused, and the mark never happens. */
@@ -425,7 +425,7 @@ class NoteNodeServiceTest {
 
         assertEquals("This folder has been changed by someone else since it was last seen: the restore was refused.",
                 refused.getMessage());
-        verify(nodes, never()).markNodeActive(any(UUID.class), any(), any(OffsetDateTime.class), anyLong(), anyLong());
+        verify(nodes, never()).markNodeActive(any(UUID.class), any(), any(OffsetDateTime.class), anyLong(), anyLong(), any());
     }
 
     @Test
@@ -433,7 +433,7 @@ class NoteNodeServiceTest {
         assertThrows(MissingRevisionException.class, () -> service.restoreNodeById(NODE_ID, null, CALLER));
 
         verify(nodes, never()).findById(any(UUID.class));
-        verify(nodes, never()).markNodeActive(any(UUID.class), any(), any(OffsetDateTime.class), anyLong(), anyLong());
+        verify(nodes, never()).markNodeActive(any(UUID.class), any(), any(OffsetDateTime.class), anyLong(), anyLong(), any());
     }
 
     /** P5.7, the guard inside the statement: the comparison agreed and the UPDATE found the folder had moved. */
@@ -442,7 +442,7 @@ class NoteNodeServiceTest {
         NoteNode marked = node(NODE_ID, null);
         marked.setActive(Boolean.FALSE);
         when(nodes.findById(NODE_ID)).thenReturn(Optional.of(marked));
-        when(nodes.markNodeActive(eq(NODE_ID), eq(CALLER), any(OffsetDateTime.class), eq(0L), eq(1L))).thenReturn(0);
+        when(nodes.markNodeActive(eq(NODE_ID), eq(CALLER), any(OffsetDateTime.class), eq(0L), eq(1L), eq(CALLER))).thenReturn(0);
 
         StaleRevisionException refused = assertThrows(StaleRevisionException.class,
                 () -> service.restoreNodeById(NODE_ID, 0L, CALLER));
@@ -459,7 +459,7 @@ class NoteNodeServiceTest {
         assertNull(service.restoreNodeById(NODE_ID, 0L, CALLER));
 
         verify(nodes, never()).save(any(NoteNode.class));
-        verify(nodes, never()).markNodeActive(any(UUID.class), any(), any(OffsetDateTime.class), anyLong(), anyLong());
+        verify(nodes, never()).markNodeActive(any(UUID.class), any(), any(OffsetDateTime.class), anyLong(), anyLong(), any());
     }
 
     /**
@@ -679,7 +679,7 @@ class NoteNodeServiceTest {
     void renameStampsTheCallerAndTheServersOwnMomentInsideItsGuardedStatement() {
         NoteNode stored = node(NODE_ID, PARENT_ID);
         when(nodes.findById(NODE_ID)).thenReturn(Optional.of(stored), Optional.of(stored));
-        when(nodes.renameNodeTitle(any(UUID.class), any(), any(), any(OffsetDateTime.class), anyLong(), anyLong()))
+        when(nodes.renameNodeTitle(any(UUID.class), any(), any(), any(OffsetDateTime.class), anyLong(), anyLong(), eq(CALLER)))
                 .thenReturn(1);
 
         OffsetDateTime before = OffsetDateTime.now();
@@ -688,7 +688,7 @@ class NoteNodeServiceTest {
 
         ArgumentCaptor<String> who = ArgumentCaptor.forClass(String.class);
         ArgumentCaptor<OffsetDateTime> stamped = ArgumentCaptor.forClass(OffsetDateTime.class);
-        verify(nodes).renameNodeTitle(eq(NODE_ID), eq("Renamed"), who.capture(), stamped.capture(), eq(0L), eq(1L));
+        verify(nodes).renameNodeTitle(eq(NODE_ID), eq("Renamed"), who.capture(), stamped.capture(), eq(0L), eq(1L), eq(CALLER));
         assertEquals(CALLER, who.getValue(), "the name travels IN the statement that writes the folder, not beside it");
         assertStampedNow(stamped.getValue(), before, after);
     }
@@ -697,7 +697,7 @@ class NoteNodeServiceTest {
     void markingDeleteStampsTheCallerAndTheServersOwnMomentInsideItsGuardedStatement() {
         NoteNode child = node(NODE_ID, PARENT_ID);
         when(nodes.findById(NODE_ID)).thenReturn(Optional.of(child));
-        when(nodes.markNodeInactive(any(UUID.class), any(), any(OffsetDateTime.class), anyLong(), anyLong()))
+        when(nodes.markNodeInactive(any(UUID.class), any(), any(OffsetDateTime.class), anyLong(), anyLong(), eq(CALLER)))
                 .thenReturn(1);
 
         OffsetDateTime before = OffsetDateTime.now();
@@ -706,7 +706,7 @@ class NoteNodeServiceTest {
 
         ArgumentCaptor<String> who = ArgumentCaptor.forClass(String.class);
         ArgumentCaptor<OffsetDateTime> stamped = ArgumentCaptor.forClass(OffsetDateTime.class);
-        verify(nodes).markNodeInactive(eq(NODE_ID), who.capture(), stamped.capture(), eq(0L), eq(1L));
+        verify(nodes).markNodeInactive(eq(NODE_ID), who.capture(), stamped.capture(), eq(0L), eq(1L), eq(CALLER));
         assertEquals(CALLER, who.getValue(), "hiding a folder is a write on it, so it names who hid it");
         assertStampedNow(stamped.getValue(), before, after);
     }
@@ -716,7 +716,7 @@ class NoteNodeServiceTest {
         NoteNode marked = node(NODE_ID, null);
         marked.setActive(Boolean.FALSE);
         when(nodes.findById(NODE_ID)).thenReturn(Optional.of(marked), Optional.of(node(NODE_ID, null)));
-        when(nodes.markNodeActive(any(UUID.class), any(), any(OffsetDateTime.class), anyLong(), anyLong()))
+        when(nodes.markNodeActive(any(UUID.class), any(), any(OffsetDateTime.class), anyLong(), anyLong(), eq(CALLER)))
                 .thenReturn(1);
 
         OffsetDateTime before = OffsetDateTime.now();
@@ -725,7 +725,7 @@ class NoteNodeServiceTest {
 
         ArgumentCaptor<String> who = ArgumentCaptor.forClass(String.class);
         ArgumentCaptor<OffsetDateTime> stamped = ArgumentCaptor.forClass(OffsetDateTime.class);
-        verify(nodes).markNodeActive(eq(NODE_ID), who.capture(), stamped.capture(), eq(0L), eq(1L));
+        verify(nodes).markNodeActive(eq(NODE_ID), who.capture(), stamped.capture(), eq(0L), eq(1L), eq(CALLER));
         assertEquals(CALLER, who.getValue(), "bringing a folder back is a write on it, so it names who brought it back");
         assertStampedNow(stamped.getValue(), before, after);
     }

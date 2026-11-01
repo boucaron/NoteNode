@@ -152,7 +152,7 @@ public class NoteNodeService {
 
             // Update the note title
             int updatedRows = noteNodeRepository.renameNodeTitle(nodeId, newTitle, callerLogin, OffsetDateTime.now(),
-                    expected, expected + 1);
+                    expected, expected + 1, callerLogin);
             if (updatedRows > 0) {
                 LOGGER.debug("Successfully renamed note title for ID {}: {}", nodeId, newTitle);
                 // Re-read, not the copy this transaction loaded before its own bulk statement: `clearAutomatically` on
@@ -243,7 +243,7 @@ public class NoteNodeService {
             RevisionGuard.matches(expected, marked.getRevision(), "folder", "delete");
 
             int written = noteNodeRepository.markNodeInactive(nodeId, callerLogin, OffsetDateTime.now(),
-                    expected, expected + 1);
+                    expected, expected + 1, callerLogin);
             if (written == 0) {
                 throw RevisionGuard.wroteNothing("folder", "delete");
             }
@@ -344,7 +344,7 @@ public class NoteNodeService {
             }
 
             int written = noteNodeRepository.markNodeActive(nodeId, callerLogin, OffsetDateTime.now(),
-                    expected, expected + 1);
+                    expected, expected + 1, callerLogin);
             if (written == 0) {
                 throw RevisionGuard.wroteNothing("folder", "restore");
             }

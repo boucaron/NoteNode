@@ -110,6 +110,26 @@ public interface NoteNodeRepository extends JpaRepository<NoteNode, UUID> {
     @Override
     NoteNode save(NoteNode noteNode); // This is used to insert a new NoteNode or update an existing one.
 
+    /**
+     * P5.1 row 5 commit 4 (2026-11-01, docs/P5.1-PLAN.md section 3.7 Q1 and Q6): THE FOUR GUARDED FOLDER WRITES ARE
+     * JUDGED AGAINST THEIR OWNER - `AND n.ownerId = :caller` in the WHERE of the rename, the marking delete, the
+     * un-marking restore and the parent move, and nothing added to any SET list, on the same grounds its six note twins
+     * carry (see `NoteRepository`'s block above them): a write may change a folder the caller owns and may not take over
+     * one it does not, ownership is judged by Postgres rather than by an `if` in front of the statement, and the write
+     * that was not allowed answers ZERO rows and wrote nothing.
+     *
+     * **WHAT IS DELIBERATELY UNCHANGED IN THIS FILE, because Q1(a) and Q6 rule it and not this commit:** the THREE
+     * FOLDER READS. `findAllActiveNodesSortedByCreateDate` (the sidebar the browser walks, both legs and both halves of
+     * its count), `findInactiveNodesSortedByCreateDate` (the trash half) and `countActiveRoots` / `findActiveRootsByCreateDate`
+     * carry no owner predicate and gain none here: a folder is visible to every role holder, which is what keeps the tree
+     * navigable for an account that owns no folder at all - `notenodeallowed` owns 0 of the 7 folders of this database
+     * (`C:/msys64/tmp/p6_r30_out.txt`) and today reads all of them, and hiding them was the shape Q1 rejected for
+     * leaving that account a sidebar with nowhere to create. Q6's other half is left exactly as it was too:
+     * `countActiveRoots` stays the global count it is (1 today, and `notenodedemo` owns the one root), because a
+     * per-owner version of "the last root cannot be deleted" would be a rule about a case this data does not contain -
+     * named for the next phase in section 3.7, not answered here.
+     */
+
 
     /**
      * P5.7 (2026-10-30, docs/P5-PLAN.md section 6 row 5, your answer "all of them"): the folder rename, guarded the same
@@ -123,35 +143,35 @@ public interface NoteNodeRepository extends JpaRepository<NoteNode, UUID> {
      */
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("UPDATE NoteNode n SET n.name = :newTitle, n.lastChangedBy = :changedBy, n.lastChangedAt = :changedAt, "
-            + "n.revision = :next WHERE n.id = :nodeId AND n.revision = :expected")
+            + "n.revision = :next WHERE n.id = :nodeId AND n.revision = :expected AND n.ownerId = :caller")
     int renameNodeTitle(@Param("nodeId") UUID nodeId,
             @Param("newTitle") String newTitle,
             @Param("changedBy") String changedBy,
             @Param("changedAt") OffsetDateTime changedAt,
             @Param("expected") long expected,
-            @Param("next") long next);
+            @Param("next") long next, @Param("caller") String caller);
 
     /** P5.7: the mark-inactive write of a folder delete, guarded like the note twin. The last-root refusal is decided
      *  BEFORE this runs, in `NoteNodeService.deleteNodeById`, and is untouched by this piece. */
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("UPDATE NoteNode n SET n.active = FALSE, n.lastChangedBy = :changedBy, n.lastChangedAt = :changedAt, "
-            + "n.revision = :next WHERE n.id = :nodeId AND n.revision = :expected")
+            + "n.revision = :next WHERE n.id = :nodeId AND n.revision = :expected AND n.ownerId = :caller")
     int markNodeInactive(@Param("nodeId") UUID nodeId,
             @Param("changedBy") String changedBy,
             @Param("changedAt") OffsetDateTime changedAt,
             @Param("expected") long expected,
-            @Param("next") long next);
+            @Param("next") long next, @Param("caller") String caller);
 
     /** P5.7: the mark-active write of a folder restore. Reached only for a folder this application has judged marked -
      *  a folder already active is answered 204 with nothing written, and a 204 does not move a counter. */
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("UPDATE NoteNode n SET n.active = TRUE, n.lastChangedBy = :changedBy, n.lastChangedAt = :changedAt, "
-            + "n.revision = :next WHERE n.id = :nodeId AND n.revision = :expected")
+            + "n.revision = :next WHERE n.id = :nodeId AND n.revision = :expected AND n.ownerId = :caller")
     int markNodeActive(@Param("nodeId") UUID nodeId,
             @Param("changedBy") String changedBy,
             @Param("changedAt") OffsetDateTime changedAt,
             @Param("expected") long expected,
-            @Param("next") long next);
+            @Param("next") long next, @Param("caller") String caller);
 
     /**
      * ITEM 26 (2026-10-30, docs/P5-PLAN.md section 2, your ruling "b Recommended" for the guard): the folder move's
@@ -217,11 +237,12 @@ public interface NoteNodeRepository extends JpaRepository<NoteNode, UUID> {
      *  the subtree comes with it. */
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("UPDATE NoteNode n SET n.parentId = :newParentId, n.lastChangedBy = :changedBy, "
-            + "n.lastChangedAt = :changedAt, n.revision = :next WHERE n.id = :nodeId AND n.revision = :expected")
+            + "n.lastChangedAt = :changedAt, n.revision = :next WHERE n.id = :nodeId AND n.revision = :expected "
+            + "AND n.ownerId = :caller")
     int moveFolderToParent(@Param("nodeId") UUID nodeId,
             @Param("newParentId") UUID newParentId,
             @Param("changedBy") String changedBy,
             @Param("changedAt") OffsetDateTime changedAt,
             @Param("expected") long expected,
-            @Param("next") long next);
+            @Param("next") long next, @Param("caller") String caller);
 }
