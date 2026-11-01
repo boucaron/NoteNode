@@ -39,19 +39,24 @@ are git-ignored.
 The section numbers keep a gap: the section that held the error-format work is removed now that the work is closed, so
 the sections run 0, 2, 3, 4, 5, 6, 7.
 
-## 0. If a session stopped here - resume point (retyped 2026-11-01 at ~11:25, a thirtieth time. THE FOUR RE-TYPINGS OF
-2026-10-31 ~18:55, ~19:16, ~19:47 AND THIS ONE ARE ALL UNCOMMITTED: `git show a787e0c:docs/P5-PLAN.md` retrieves the
-twenty-seventh, which is the version `HEAD` holds, and `git diff --stat -- docs/P5-PLAN.md` against `HEAD` read **+243 /
-−74 before the twenty-ninth re-typing**, **+341 / −74 at the 19:52 stop that left it half written**, **+432 / −89 at that
-re-typing's END on 2026-10-31 20:02**, and **+617 / −118 at the END of this thirtieth one, 2026-11-01 11:24** (the same
-command, run again after the last line of this re-typing was written; the deletions grow because section 2 item 10, item
-28's creation-date half, two section 5 entries and section 7's forward state were re-typed in place rather than appended
-to). Every one of these re-typings lives in the working tree, none of them committed, which is what your commit word is owed for).
+## 0. If a session stopped here - resume point (retyped 2026-11-01 at ~12:40, a THIRTY-FIRST time. THE FIVE RE-TYPINGS OF
+2026-10-31 ~18:55, ~19:16, ~19:47, 2026-11-01 ~11:25 AND THIS ONE ARE NO LONGER UNCOMMITTED: your word `commit as
+recommended` of 2026-11-01 (ASK 8 of `docs/P5-ITEM26-STOP-20261101-1125.md`'s "WHAT REMAINS") made **four commits and one
+annotated tag** - `056e6fe` item 26's title rule (12 files, +948 / −5), `73872da` the three pager guards and the 757-line
+menu split (13 files, +854 / −622), `9526a71` today's two rulings on the two entities (12 files, +619 / −11), `b2a2609` the
+plan and the five working notes (6 files, +1745 / −120) - the tag `v0.3.4-item26-createdate-equals` standing ON `b2a2609`.
+`git show a787e0c:docs/P5-PLAN.md` is still the twenty-seventh, and it was the `HEAD` the previous heading named. THE
+EARLIER DIFF NUMBERS ARE KEPT AS WHAT THEY MEASURED AGAINST THE HEAD OF THEIR OWN DAY, not re-pointed: **+243 / −74**
+before the twenty-ninth, **+341 / −74** at the 19:52 stop that left it half written, **+432 / −89** at that re-typing's END
+on 2026-10-31 20:02, **+617 / −118** at the END of the thirtieth on 2026-11-01 11:24, **+677 / −120** at the ~11:45 stop that
+replaced two false sentences of the newest close block, re-typed section 5's cost entry and moved the two
+OFFERED-AND-UNBUILT lines (all of it inside `b2a2609` now). THIS thirty-first re-typing's own number is written at the end
+of the last edit made to this file, from `git diff --stat -- docs/P5-PLAN.md` run after it against `b2a2609`.)
 **ITEM 26 IS CLOSED (`Close item 26`, 2026-10-31 17:46) AND TAGGED (`v0.3.3-item26-renameclearing`, annotated, on
 `8f49e8f`). THE ONE FINDING THAT CLOSE DID NOT BUY BACK - the absence of a title rule - IS ANSWERED, BUILT, DEPLOYED
 AND PROVED LIVE ON ALL FIVE PATHS THAT CAN WRITE A TITLE: create, save, rename, move and version restore.**
-**HEAD IS `a787e0c` AND NOTHING HAS BEEN COMMITTED SINCE IT: `git status --porcelain` = 35 paths as this re-typing
-began** (`git status` prints 36 lines because the untracked new test folder prints once; and the foreign `pi_count.py` is
+**THE TREE AS THE ~11:25 CLOSE MEASURED IT, KEPT EXACTLY AS THAT CLOSE READ IT — HEAD was then `a787e0c` and nothing had
+been committed since it: `git status --porcelain` = 35 paths as that re-typing began** (`git status` prints 36 lines because the untracked new test folder prints once; and the foreign `pi_count.py` is
 left out) - **20 modified** (9 backend: the three title-rule files of 2026-10-31 plus `model/Note.java`,
 `model/NoteNode.java` and the `NoteService.java` comment of this close, with `NoteControllerTest`, `NoteServiceTest` and
 `NoteVersionRestoreServiceTest`, backend +646 / -9 across the nine; **10 frontend paths**, three shipped -
@@ -68,19 +73,80 @@ left out) - **20 modified** (9 backend: the three title-rule files of 2026-10-31
 before this close's baseline pair: the growth is this close's two model files, its `NoteService` comment, its mapping
 test and the two new baseline files.** **14 tags, 0 remotes,
 nothing pushed, no tag moved - and no tag asked for any of this yet** (section 7: a tag is asked for, never made in
-advance). **8085 IS pid 35976**, created 01/11/2026 11:03:56 and booted `Tomcat started on port 8085 (http) with context
+advance). **RE-POINTED AT THE ~12:40 STOP OF THE SAME DAY: the tag word came with `commit as recommended`, so today it is
+15 tags - `v0.3.4-item26-createdate-equals`, annotated, on `b2a2609` - still 0 remotes, still nothing pushed, and
+`v0.3.2-item26-move` and `v0.3.3-item26-renameclearing` stand exactly where they were made: no tag has ever been moved on
+this branch.** **8085 IS pid 35976**, created 01/11/2026 11:03:56 and booted `Tomcat started on port 8085 (http) with context
 path '/'` at **11:04:00.402**, `Started CoreApplication in 3.766 seconds` - and **THE BACKEND SUITE ANSWERS 389 tests / 0
 failures / 0 errors / 0 skipped / exit 0 / BUILD SUCCESS at 11:04:35** (`C:/msys64/tmp/p5_r218_backend_suite_after_
 restart.txt`) - **360 -> 383 across 2026-10-31 and 383 -> 389 on 2026-11-01, and no existing test row was moved or
 re-pointed in either step.** (The 2026-10-31 close's pid-28376 and 383-test readings below are the readings of that
-close and are stale from here.) **THE FRONTEND IS NOT UNTOUCHED ANY MORE.** It WAS true at the ~18:55 close it was written at - nothing in `frontend/`
+close and are stale from here. **AND THIS pid-35976 / 389-tests reading is itself stale from the ~11:42 stop of the same
+day: 8085 is pid 36204 - java.exe created 11:42:22, `Found 7 JPA repository interfaces` 11:42:23.646, `Tomcat started on
+port 8085 (http) with context path '/'` 11:42:26.418, `Started CoreApplication in 3.476 seconds` 11:42:26.422, no
+HHH000035 - and the backend suite is 394 / 0 / 0 / 0 skipped / exit 0 at 11:42:47, the +5 being the new
+`EntityEqualsToleratesTheNullableColumnsTest`.) **THE FRONTEND IS NOT UNTOUCHED ANY MORE.** It WAS true at the ~18:55 close it was written at - nothing in `frontend/`
 moved that day up to then, and the build hash stood at `e6f402d8…` for `11429a1` - and it is superseded by the ~19:16
 split (46 → 48 test files, hash unmoved) and by this stop's three shipped pager fixes, whose five checks and moved hash
 the block below carries.)
 
+**THE 2026-11-01 ~12:40 CLOSE - FOUR COMMITS, ONE TAG, AND A MEASUREMENT THAT TURNED OUT TO BE WRONG (your words `a` [the
+scratch rows], `b` [the screen half], `b` [the create dialogs], `b, update the tests, and restart the server when you
+need`, `a` [the baseline pair], `a` + "logged in" [ask 24 live], `all as recommended`, `commit as recommended`, `a` [the
+committed note's stale heading], `yes all three`). THIS BLOCK IS THE NEWEST READING ON THIS PAGE; the ~11:20 block under it
+held that place from 2026-11-01 11:25 until this one.) What is stale below this block, and only this: **"HEAD is
+`a787e0c` and nothing has been committed since it"** (it is **`b2a2609`** under the annotated
+**`v0.3.4-item26-createdate-equals`**, with `056e6fe`, `73872da` and `9526a71` between them); **14 tags** (**15**);
+**35 paths in the working tree** (**42** at the ~11:45 stop, **1** now - the foreign `pi_count.py` and nothing else);
+**8085 pid 35976** (**36204**); **389 backend tests** (**394**); **906 frontend tests at the hash `162c5179…`** (**908**
+at **`e27e9831d28d680b0c39b522b80ed8ff72832db4792411af0a5cdf07df10a01d`**); and **section 5's cost entry as it stood, with
+"the NOTES panel's own Show-deleted tick costs nothing on the wire: 0 ON, 0 off"**, which is FALSE and is named as false
+in that entry today. **WHAT WAS MEASURED AT THIS STOP, IN ORDER.** (1) **THE WIRES WERE RE-MEASURED AND ONE COST WAS WRONG**
+- `C:/msys64/tmp/p5_r257_notes_tick.py` taps the notes panel's own **labeled** Show-deleted checkbox ON then OFF, nothing
+else touched, and records **8 requests, every one a GET**: `notenodes/active?size=200`, `notenodes/inactive?size=200`,
+`notes/parent/467e81f7-…?size=50`, `notes/inactive?size=200`, **twice** - the SAME 4 reads each way the tree tick pays, so
+the 2026-10-31 "0" is retired and the two-tick asymmetry the ~19:47 close found awkward does not exist. (2) **THE WHY THE
+PLAN SAID NO FILE OWNS HAS A NAME NOW**: `src/features/browse/useBrowseTreeWiring.ts:271-277`, ONE watcher
+`watch(() => [trash.showDeletedFolders, trash.showDeletedNotes], …)` answering either flag with `await loadNodeNodes()`
+then `await loadNotesFor(...)`; your ruling "all as recommended" LEFT IT PAID - splitting it would re-open the 2026-10-29
+paging ruling and the 2026-10-27 "you retrieve all and you just show or hide" ruling, against a cost falling on tables of
+136 kB and 88 kB holding 16 notes and 7 folders. (3) **THE REFUSAL-PROBE PAIR OFFERED SINCE 2026-10-31 IS BUILT**
+(`p5_r258_probe_pair.py`): `POST /api/notes` title `qsdf ren` under folder `test` answers **409** with TitleGuard's
+sentence verbatim and `instance /notes`; `PATCH /api/notes/afdef08b-…/rename` naming the revision **4** read off the
+folder's own list first - so what lands is the TITLE refusal and not the counter refusal - answers **409** with the same
+sentence saying `the rename was refused`; the folder's 6 rows identical before and after, `empty` still `empty` at
+revision 4 with its old `lastChangedAt`, and the snapshot `diff p5_r259_snapshot_before_probes.txt
+p5_r260_snapshot_after_probes.txt` **exit 0**. The first live reading of this rule on both addresses. (4) **THE BASELINE
+PAIR'S PREDICTION WAS WRONG**: the pair re-taken today, `p5.37equals`, differs from `p5.36createdate` on **the header line
+ALONE** in both halves (`git diff --no-index` exit 1, one `+` and one `-` each) - because none of the 14 addresses the
+probe reads sees folder `test`'s live note list, and both scratch rows are active. (5) **ASK 24 CLOSED LIVE, IN BOTH
+DIRECTIONS** (`p5_r254_ask6_screen2.py`, 13 requests, every one a GET; tree tick ON then back OFF; folder `test` re-picked
+by `p5_r255_tidy.py`): the deleted folder `deletedchild` answers its `Active` column `Deleted / Live / Deleted / Live`
+across its 4 saved rows with the pane spelling `Active:    no - the folder was deleted when this row was saved` on the
+newest and `Active:    yes - …` on the 22:43:27 row; the LIVE folder `move` answers `Live / Deleted / Live` - a folder the
+sidebar shows live whose history holds a row written while it was deleted, because it was restored. (6) **THE SCREEN HALF
+OF THE CREATION-DATE PROOF WAS READ AT LAST**: both scratch rows print the DATABASE's clock - hover text `2026-11-01 true
+notenodedemo · 2026-11-01 11:18:38` and `… 11:19:06`, `Properties` → `Created` `2026-11-01 11:18:38` and `… 11:19:06` -
+and the notes table draws **two cells per row with header `["", "Title"]`**: there is no Created column on this screen at
+all, the date reaching it only through the title cell's hover text and the `Properties` dialog. (7) **THE TWO FALSE
+SENTENCES OF THE ~11:20 BLOCK WERE REPLACED IN PLACE** and the work they denied is in `9526a71`: `equals` reading every
+nullable column through `Objects.equals` - 6 such calls per entity on the loaded bytecode - and both create dialogs
+posting `createDate: null`, with three new guards watched failing red first. (8) **THE DATABASE NEVER MOVED across the
+whole stop**: the snapshots taken at the close of the screen pass, the equals pass and the probe pair `diff` **exit 0**
+against each other - 16 notes, 104 `note_history`, 7 folders, 28 `notenode_history`, 1 row with `create_date` NULL, and
+(`p5_r261_stamps.sql`) **9 of the 16 note rows and 5 of the 7 folder rows carry no who-and-when stamp at all**. (9) **THE
+HARNESS LESSONS THIS STOP PAID FOR**: a screenshot needs **GET** `/session/<sid>/screenshot` (POST answers `HTTP method
+not allowed`); a `POST /session/<sid>/refresh` throws away the picked folder **and** the tree's expanded state, so a pass
+that refreshes must re-expand the root and re-pick the folder before it can click anything; `td span` is the wrong hover
+target (it lands in the selection-tick cell and answers empty text); `tickPanel('table', …)` can tap a row-selection tick
+instead of the panel's own labeled one; the images a screenshot produces cannot be shown to the agent writing this file
+(the read tool answers `Read image file [image/png]` and drops it), so a PNG is an artefact for a human and the DOM
+readings are the evidence; and a restart kills the browser session cookie exactly as section 4 warns (`/api/check-auth`
+answering 401 in the tab), which only you can undo.
+
 **THE 2026-11-01 ~11:20 CLOSE - A CREATION DATE IS THE DATABASE'S TO GIVE, NOT THE CALLER'S TO SEND (your words
-`(b)`, then `Ok restart and run the tests`, then `Do both (1) and (2)`, then `Yes retype and update`). THIS BLOCK IS THE
-NEWEST READING ON THIS PAGE; the ~19:47 block under it held that place from 2026-10-31 19:47 until this one, and
+`(b)`, then `Ok restart and run the tests`, then `Do both (1) and (2)`, then `Yes retype and update`). THIS BLOCK HELD THE
+NEWEST-READING PLACE on this page from 2026-11-01 11:25 until the block above it; the ~19:47 block under it held that place from 2026-10-31 19:47 until this one, and
 everything under that block is the 2026-10-31 ~18:55 close and older history kept as they were written.) What is stale
 below this block, and only this: every "8085 is pid 28376" reading (it is **pid 35976**, booted 2026-11-01 11:04:00);
 every 383-test backend reading (now **389**, and it was taken both before and after the restart); the 2026-10-31
@@ -5883,13 +5949,19 @@ could only be read out of the database. CLOSED on your word of 2026-10-25 - the 
   its twenty-sixth re-typing and the rename repair its own tests found. 13 tags before it, 14 after, `v0.3.2-item26-move`
   not moved, nothing pushed.** The rule is unchanged: a tag is asked for and never made in advance, and no tag already
   made is ever moved. **THE FORWARD STATE AT THE 2026-11-01 ~11:20 close, so a reader does not have to work it out from
-  the two tags above: HEAD is `a787e0c`, 14 tags, 0 remotes, nothing pushed, no tag moved - and NOTHING HAS BEEN
-  COMMITTED SINCE IT.** What that uncommitted tree carries is now THREE pieces and not one: the title rule of the
-  2026-10-31 ~18:55 close (3 new files, 7 modified backend paths, 2 new baseline files), the three shipped pager guards
-  of the ~19:47 close with their 7 test files, and this close's creation-date mapping change (`model/Note.java`,
-  `model/NoteNode.java`, `service/NoteService.java`, 1 new test file) - **35 paths** in all, 20 modified and 15
-  untracked, the foreign `pi_count.py` left out. All three pieces are therefore uncommitted AND untagged: a tag for that
-  tree is one of the asks, not a thing this file decides for you, and `v0.3.3-item26-renameclearing` still stands on
-  `8f49e8f` exactly as it was made.
+  the two tags above: HEAD was then `a787e0c`, 14 tags, 0 remotes, nothing pushed, no tag moved - and NOTHING HAD BEEN
+  COMMITTED SINCE IT.** What that uncommitted tree carried is now FOUR pieces: the title rule of the 2026-10-31 ~18:55
+  close (3 new files, 7 modified backend paths, 2 new baseline files), the three shipped pager guards of the ~19:47 close
+  with their 7 test files, the ~11:20 close's creation-date mapping change (`model/Note.java`, `model/NoteNode.java`,
+  `service/NoteService.java`, 1 new test file) and this stop's equals ruling + create-dialog ruling (1 more new test file,
+  4 frontend paths). **RE-TYPED AT THE ~12:40 CLOSE OF THE SAME DAY, ON YOUR WORDS `commit as recommended` AND
+  `yes all three`: the four pieces are COMMITTED - `056e6fe` (12 files, +948 / −5), `73872da` (13 files, +854 / −622),
+  `9526a71` (12 files, +619 / −11), `b2a2609` (6 files, +1745 / −120) - and the tag this phase owed them is MADE:
+  `v0.3.4-item26-createdate-equals`, annotated, on `b2a2609`, 14 tags before it and **15 after**, `v0.3.2-item26-move` and
+  `v0.3.3-item26-renameclearing` not moved, 0 remotes so nothing pushed, `p5/data-api-correctness` 193 ahead of `master`
+  and 0 behind.** `git status --porcelain` on that tree answers **ONE path**, the foreign `frontend/notenode-app/pi_count.py`
+  left untracked by every one of the four commits. **And the rule the tag obeys is unchanged: a tag is asked for and never
+  made in advance, and no tag already made is ever moved - which is why the FIFTH commit this stop makes at your word
+  `yes all three` carries NO tag of its own: it is a docs commit travelling under a tag that is already standing.**
 * A closed piece leaves its leftover questions in section 2 of this file and nothing else: no story, no snapshot
   reading, no measurement list. The history is the record.
