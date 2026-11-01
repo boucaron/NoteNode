@@ -167,14 +167,21 @@ public class NoteVersionRestoreService {
         if (stored.getParentNotenodeId() != null) {
             TitleGuard.refuseIfClashing(
                     noteRepository.findNotesHoldingTitleOtherThan(stored.getParentNotenodeId(), saved.getTitle(),
-                            noteId),
+                            noteId, changedBy),
                     "note", "version restore", saved.getTitle(), stored.getParentNotenodeId());
         }
         // A row with no folder of its own has no folder to be unique inside; the rule is per folder. Named, and pinned
         // in `NoteServiceTest` for the rename half.
 
+        // THE CALLER IS THE NAME THE CREDENTIALS CARRIED (2026-11-01, P5.1 row 5 commit 3): `changedBy` is what
+        // `CallerLogin` read out of them, the same value this write stamps as `last_changed_by` and the same value the
+        // statement's `AND n.ownerId = :caller` is judged against - one reading of a caller, folded into one helper in
+        // `f1f5803`, feeding both halves. A restore that raced a concurrent writer answers 0 rows and 409; a restore onto
+        // a row that exists and is not the caller's answers 0 rows too, and until the guard helper of docs/P5.1-PLAN.md
+        // section 0.2 item 4 lands it is answered with that same 409 sentence rather than the 403 Q2 rules. Named here,
+        // in the one place this file can name it, rather than left to be found in a shape snapshot.
         int written = noteRepository.restoreVersionRow(noteId, saved.getTitle(), saved.getContent(), changedBy,
-                restoredAt, expected, expected + 1);
+                restoredAt, expected, expected + 1, changedBy);
         if (written == 0) {
             throw RevisionGuard.wroteNothing("note", "version restore");
         }

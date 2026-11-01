@@ -52,9 +52,9 @@ class TitleUniquenessRuleTest {
     static {
         try {
             CREATE_READ = NoteRepository.class.getMethod("findNotesHoldingTitle",
-                    java.util.UUID.class, String.class);
+                    java.util.UUID.class, String.class, String.class);
             RENAME_READ = NoteRepository.class.getMethod("findNotesHoldingTitleOtherThan",
-                    java.util.UUID.class, String.class, java.util.UUID.class);
+                    java.util.UUID.class, String.class, java.util.UUID.class, String.class);
         } catch (NoSuchMethodException e) {
             throw new AssertionError(
                     "the title rule's two reads are gone from NoteRepository - the guard cannot read a rule that is not there",

@@ -132,14 +132,14 @@ class NoteVersionRestoreServiceTest {
 
     /** The write the guard is about to make, stubbed to answer "one row written". */
     private void theGuardedStatementWritesOneRow() {
-        when(notes.restoreVersionRow(eq(NOTE_ID), any(), any(), any(), any(OffsetDateTime.class), anyLong(), anyLong()))
+        when(notes.restoreVersionRow(eq(NOTE_ID), any(), any(), any(), any(OffsetDateTime.class), anyLong(), anyLong(), eq(WHO)))
                 .thenReturn(1);
     }
 
     /** The refusal of a write this service must not make, spelled once so no pin here depends on how long it is. */
     private void verifyNoVersionWriteAtAll() {
         verify(notes, never()).restoreVersionRow(any(), any(), any(), any(), any(OffsetDateTime.class), anyLong(),
-                anyLong());
+                anyLong(), any());
     }
 
     // ---------------------------------------------------------------------------------------------
@@ -177,7 +177,7 @@ class NoteVersionRestoreServiceTest {
     void aGuardedStatementThatAnswersZeroRowsIsTheSameRefusalAsAStaleClaim() {
         when(notes.findById(NOTE_ID)).thenReturn(Optional.of(liveRow()));
         when(history.findById(VERSION_ID)).thenReturn(Optional.of(savedState(NOTE_ID, "Old", "OLD text")));
-        when(notes.restoreVersionRow(eq(NOTE_ID), any(), any(), any(), any(OffsetDateTime.class), anyLong(), anyLong()))
+        when(notes.restoreVersionRow(eq(NOTE_ID), any(), any(), any(), any(OffsetDateTime.class), anyLong(), anyLong(), eq(WHO)))
                 .thenReturn(0);
 
         StaleRevisionException refusal = assertThrows(StaleRevisionException.class,
@@ -199,7 +199,7 @@ class NoteVersionRestoreServiceTest {
         ArgumentCaptor<Long> claimed = ArgumentCaptor.forClass(Long.class);
         ArgumentCaptor<Long> next = ArgumentCaptor.forClass(Long.class);
         verify(notes).restoreVersionRow(eq(NOTE_ID), eq("Old"), eq("OLD text"), eq(WHO),
-                any(OffsetDateTime.class), claimed.capture(), next.capture());
+                any(OffsetDateTime.class), claimed.capture(), next.capture(), eq(WHO));
 
         assertEquals(3L, claimed.getValue().longValue());
         assertEquals(4L, next.getValue().longValue());
@@ -242,7 +242,7 @@ class NoteVersionRestoreServiceTest {
         ArgumentCaptor<OffsetDateTime> stamped = ArgumentCaptor.forClass(OffsetDateTime.class);
         verify(restores).save(record.capture());
         verify(notes).restoreVersionRow(eq(NOTE_ID), eq("Old"), eq("OLD text"), eq(WHO), stamped.capture(),
-                eq(3L), eq(4L));
+                eq(3L), eq(4L), eq(WHO));
 
         NoteRestore written = record.getValue();
         assertEquals(NOTE_ID, written.getNoteId());
@@ -320,7 +320,7 @@ class NoteVersionRestoreServiceTest {
 
         assertTrue(outcome.written());
         verify(notes).restoreVersionRow(eq(NOTE_ID), eq("Old"), eq("CURRENT text"), eq(WHO),
-                any(OffsetDateTime.class), eq(3L), eq(4L));
+                any(OffsetDateTime.class), eq(3L), eq(4L), eq(WHO));
     }
 
     // ---------------------------------------------------------------------------------------------
@@ -330,7 +330,7 @@ class NoteVersionRestoreServiceTest {
     @Test
     void theWriteSetsFiveColumnsAndNothingThatBelongsToTheMarkTheFolderOrTheCreationDate() throws Exception {
         Method statement = NoteRepository.class.getMethod("restoreVersionRow", UUID.class, String.class,
-                String.class, String.class, OffsetDateTime.class, long.class, long.class);
+                String.class, String.class, OffsetDateTime.class, long.class, long.class, String.class);
         String query = statement.getAnnotation(Query.class).value();
 
         String setPart = query.substring(query.indexOf(" SET ") + 5, query.indexOf(" WHERE "));
@@ -384,7 +384,7 @@ class NoteVersionRestoreServiceTest {
     void aRefusedWritePairsNoAttachmentRowEither() {
         when(notes.findById(NOTE_ID)).thenReturn(Optional.of(liveRow()));
         when(history.findById(VERSION_ID)).thenReturn(Optional.of(savedState(NOTE_ID, "Old", "OLD text")));
-        when(notes.restoreVersionRow(eq(NOTE_ID), any(), any(), any(), any(OffsetDateTime.class), anyLong(), anyLong()))
+        when(notes.restoreVersionRow(eq(NOTE_ID), any(), any(), any(), any(OffsetDateTime.class), anyLong(), anyLong(), eq(WHO)))
                 .thenReturn(0);
 
         assertThrows(StaleRevisionException.class, () -> service.restoreVersion(NOTE_ID, VERSION_ID, 3L, WHO));
@@ -463,7 +463,7 @@ class NoteVersionRestoreServiceTest {
         // a save after a restore is an ordinary guarded save, not a second restore.
         incoming.setRevision(4L);
         when(notes.editNoteRow(eq(NOTE_ID), any(), any(), any(), any(), any(), any(OffsetDateTime.class),
-                anyLong(), anyLong())).thenReturn(1);
+                anyLong(), anyLong(), eq(SAVER))).thenReturn(1);
 
         OffsetDateTime beforeSave = OffsetDateTime.now();
         saver.updateNote(NOTE_ID, incoming, SAVER);
@@ -473,11 +473,14 @@ class NoteVersionRestoreServiceTest {
         // no delete, no read this save decided to make.
         verifyNoMoreInteractions(restores);
 
-        // (4) The save's own guarded statement names the SAVER, at the SAVE's moment.
+        // (4) The save's own guarded statement names the SAVER, at the SAVE's moment - and TWICE now (2026-11-01, P5.1
+        // row 5 commit 3): as the name it stamps and as the name its `AND n.ownerId = :caller` is judged against. The
+        // tenth argument is that second one, pinned to SAVER and not to WHO, which is the half this row now proves: a
+        // save of a row is judged against the caller making THIS write.
         ArgumentCaptor<String> stampedBy = ArgumentCaptor.forClass(String.class);
         ArgumentCaptor<OffsetDateTime> stampedAt = ArgumentCaptor.forClass(OffsetDateTime.class);
         verify(notes).editNoteRow(eq(NOTE_ID), eq("Saved again"), eq("NEW text"), eq(PARENT), eq(Boolean.TRUE),
-                stampedBy.capture(), stampedAt.capture(), eq(4L), eq(5L));
+                stampedBy.capture(), stampedAt.capture(), eq(4L), eq(5L), eq(SAVER));
 
         assertEquals(SAVER, stampedBy.getValue(),
                 "an ordinary save stamps its own caller on the row - the name the restore carried does not travel into "
@@ -514,7 +517,7 @@ class NoteVersionRestoreServiceTest {
         other.setTitle("Old");
         when(notes.findById(NOTE_ID)).thenReturn(Optional.of(liveRow()));
         when(history.findById(VERSION_ID)).thenReturn(Optional.of(savedState(NOTE_ID, "Old", "OLD text")));
-        when(notes.findNotesHoldingTitleOtherThan(PARENT, "Old", NOTE_ID)).thenReturn(List.of(other));
+        when(notes.findNotesHoldingTitleOtherThan(PARENT, "Old", NOTE_ID, WHO)).thenReturn(List.of(other));
 
         DuplicateNoteTitleException refusal = assertThrows(DuplicateNoteTitleException.class,
                 () -> service.restoreVersion(NOTE_ID, VERSION_ID, 3L, WHO));
@@ -533,13 +536,13 @@ class NoteVersionRestoreServiceTest {
     void aRestoreOntoTheTitleThisRowAlreadyCarriesIsAllowedBecauseItsOwnRowIsExcluded() {
         when(notes.findById(NOTE_ID)).thenReturn(Optional.of(liveRow()));
         when(history.findById(VERSION_ID)).thenReturn(Optional.of(savedState(NOTE_ID, "Now", "older text")));
-        when(notes.findNotesHoldingTitleOtherThan(PARENT, "Now", NOTE_ID)).thenReturn(List.of());
+        when(notes.findNotesHoldingTitleOtherThan(PARENT, "Now", NOTE_ID, WHO)).thenReturn(List.of());
         theGuardedStatementWritesOneRow();
 
         service.restoreVersion(NOTE_ID, VERSION_ID, 3L, WHO);
 
-        verify(notes).findNotesHoldingTitleOtherThan(PARENT, "Now", NOTE_ID);
+        verify(notes).findNotesHoldingTitleOtherThan(PARENT, "Now", NOTE_ID, WHO);
         verify(notes).restoreVersionRow(eq(NOTE_ID), eq("Now"), eq("older text"), eq(WHO),
-                any(OffsetDateTime.class), eq(3L), eq(4L));
+                any(OffsetDateTime.class), eq(3L), eq(4L), eq(WHO));
     }
 }

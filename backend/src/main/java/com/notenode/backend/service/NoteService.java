@@ -70,9 +70,16 @@ public class NoteService {
 
     /**
      * P5.10 (2026-10-29): a PAGE of the notes under one folder - the list the notes panel of the browser reads.
+     *
+     * P5.1 row 5 commit 3 (2026-11-01, docs/P5.1-PLAN.md section 3.7 Q1): the caller's login travels to the read now, as
+     * the value the owner predicate is judged against. THIS METHOD DOES NOT JUDGE OWNERSHIP - it carries one name from
+     * the credentials to the statement that does the judging, which is what Q3 rules for every refusal of these two
+     * tables ("no ownership check in a controller", and the predicate in the declared thing). The name is read in
+     * {@code controller/NoteController} by {@code CallerLogin.loginOf}, the same one reading the six writes of this
+     * service already write their who from: no address takes an owner from a body, a query string or a path.
      */
-    public Page<Note> getAllNotesFromParent(UUID parentNoteNode, Pageable pageable) {
-        return noteRepository.findAllByParentNoteNodeId(parentNoteNode, pageable);
+    public Page<Note> getAllNotesFromParent(UUID parentNoteNode, Pageable pageable, String callerLogin) {
+        return noteRepository.findAllByParentNoteNodeId(parentNoteNode, pageable, callerLogin);
     }
 
     /**
@@ -93,8 +100,8 @@ public class NoteService {
      * other exception is unchanged: a row whose snippet came back NULL is answered as an empty string, so the caller
      * always gets a string it can print.
      */
-    public Page<NoteSearchResult> searchNotes(String query, Pageable pageable) {
-        final Page<Object[]> rows = noteRepository.searchNote(query, pageable);
+    public Page<NoteSearchResult> searchNotes(String query, Pageable pageable, String callerLogin) {
+        final Page<Object[]> rows = noteRepository.searchNote(query, pageable, callerLogin);
 
         return rows.map(NoteService::toSearchResult);
     }
@@ -157,8 +164,8 @@ public class NoteService {
      * item 18 of the plan) came from hard deletes the old code did and no address of this application can bring them
      * back, so this list cannot name them. There is no purge and no delete-for-good path, on the ruling of 2026-10-25.
      */
-    public Page<Note> getTrashNotes(Pageable pageable) {
-        return noteRepository.findTrashNotes(pageable);
+    public Page<Note> getTrashNotes(Pageable pageable, String callerLogin) {
+        return noteRepository.findTrashNotes(pageable, callerLogin);
     }
 
     /**
@@ -258,7 +265,8 @@ public class NoteService {
         // write nothing, no row and no history row, and the identifier refusals above keep their place in the order -
         // a body naming a stolen identifier is refused for the identifier it stole, not for its title.
         TitleGuard.refuseIfClashing(
-                noteRepository.findNotesHoldingTitle(toCreate.getParentNotenodeId(), toCreate.getTitle()),
+                noteRepository.findNotesHoldingTitle(toCreate.getParentNotenodeId(), toCreate.getTitle(),
+                        callerLogin),
                 "note", "create", toCreate.getTitle(), toCreate.getParentNotenodeId());
         // P5.7 (2026-10-30, your answer "start at zero"): a new row's first counter is 0, whatever the body named. A
         // create has nothing to conflict with - there is no earlier state of this row to be out of date against - so a
@@ -391,12 +399,12 @@ public class NoteService {
         // the ordinary case of a save and must stay allowed.
         TitleGuard.refuseIfClashing(
                 noteRepository.findNotesHoldingTitleOtherThan(incoming.getParentNotenodeId(), incoming.getTitle(),
-                        noteId),
+                        noteId, callerLogin),
                 "note", "save", incoming.getTitle(), incoming.getParentNotenodeId());
 
         int written = noteRepository.editNoteRow(noteId, incoming.getTitle(), incoming.getContent(),
                 incoming.getParentNotenodeId(), incoming.getActive(), callerLogin, OffsetDateTime.now(),
-                expected, expected + 1);
+                expected, expected + 1, callerLogin);
         if (written == 0) {
             throw RevisionGuard.wroteNothing("note", "save");
         }
@@ -516,7 +524,7 @@ public class NoteService {
             UUID folderOfTheRow = existingNote.get().getParentNotenodeId();
             if (folderOfTheRow != null) {
                 TitleGuard.refuseIfClashing(
-                        noteRepository.findNotesHoldingTitleOtherThan(folderOfTheRow, newTitle, noteId),
+                        noteRepository.findNotesHoldingTitleOtherThan(folderOfTheRow, newTitle, noteId, callerLogin),
                         "note", "rename", newTitle, folderOfTheRow);
             }
             // A row with NO folder of its own has no folder to be unique inside, and the rule is per folder, so it is
@@ -527,7 +535,7 @@ public class NoteService {
             // Update the note title, guarded: the row is written only if it still carries the number named here,
             // and the number written is the one the caller saw, raised by one.
             int updatedRows = noteRepository.renameNoteTitle(noteId, newTitle, callerLogin, OffsetDateTime.now(),
-                    expected, expected + 1);
+                    expected, expected + 1, callerLogin);
             if (updatedRows > 0) {
                 LOGGER.debug("Successfully renamed note title for ID {}: {}", noteId, newTitle);
                 return noteRepository.findById(noteId).orElse(null); // Return the updated Note
@@ -611,7 +619,7 @@ public class NoteService {
             RevisionGuard.matches(expected, existingNote.get().getRevision(), "note", "delete");
 
             int written = noteRepository.markNoteInactive(noteId, callerLogin, OffsetDateTime.now(),
-                    expected, expected + 1);
+                    expected, expected + 1, callerLogin);
             if (written == 0) {
                 throw RevisionGuard.wroteNothing("note", "delete");
             }
@@ -734,7 +742,7 @@ public class NoteService {
             }
 
             int written = noteRepository.restoreNoteRow(noteId, parentToWrite, callerLogin, OffsetDateTime.now(),
-                    expected, expected + 1);
+                    expected, expected + 1, callerLogin);
             if (written == 0) {
                 throw RevisionGuard.wroteNothing("note", "restore");
             }
@@ -850,11 +858,12 @@ public class NoteService {
         // It runs AFTER the `alreadyUnderParent` answer above, which is deliberate: a move that names the folder the
         // note already hangs under writes nothing, so it cannot create a duplicate and must keep answering 204.
         TitleGuard.refuseIfClashing(
-                noteRepository.findNotesHoldingTitleOtherThan(newP.getId(), existingNote.get().getTitle(), noteUUID),
+                noteRepository.findNotesHoldingTitleOtherThan(newP.getId(), existingNote.get().getTitle(), noteUUID,
+                        callerLogin),
                 "note", "move", existingNote.get().getTitle(), newP.getId());
 
         int written = noteRepository.moveNoteToParent(noteUUID, newP.getId(), callerLogin, OffsetDateTime.now(),
-                expected, expected + 1);
+                expected, expected + 1, callerLogin);
         if (written == 0) {
             throw RevisionGuard.wroteNothing("note", "move");
         }

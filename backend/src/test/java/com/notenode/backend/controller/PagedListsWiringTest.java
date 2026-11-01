@@ -90,7 +90,7 @@ class PagedListsWiringTest {
     @Test
     void aPageAnswerCarriesTheseElevenKeysAndNoOthers() throws Exception {
         NoteService service = mock(NoteService.class);
-        when(service.getAllNotesFromParent(any(), any())).thenReturn(HarnessPageable.measuredPage(
+        when(service.getAllNotesFromParent(any(), any(), any())).thenReturn(HarnessPageable.measuredPage(
                 List.of(note("one note")), 0, 1, 7));
 
         String body = HarnessPageable.noteMvc(service).perform(get("/notes/parent/" + FOLDER_ID).param("size", "1"))
@@ -109,7 +109,7 @@ class PagedListsWiringTest {
     @Test
     void notesUnderAFolderAnswerAPageWithTheirTotalsInsteadOfABareList() throws Exception {
         NoteService service = mock(NoteService.class);
-        when(service.getAllNotesFromParent(any(), any())).thenReturn(HarnessPageable.measuredPage(
+        when(service.getAllNotesFromParent(any(), any(), any())).thenReturn(HarnessPageable.measuredPage(
                 List.of(note("first note"), note("second note")), 0, 2, 7));
 
         HarnessPageable.noteMvc(service).perform(get("/notes/parent/" + FOLDER_ID).param("size", "2"))
@@ -126,7 +126,7 @@ class PagedListsWiringTest {
     @Test
     void aNoteListAsksTheServiceForTheFirstPageOfTheShippedSizeAndForNoOrderOfItsOwn() throws Exception {
         NoteService service = mock(NoteService.class);
-        when(service.getAllNotesFromParent(any(), any())).thenReturn(HarnessPageable.measuredEmptyPage(0, DEFAULT_SIZE, 0));
+        when(service.getAllNotesFromParent(any(), any(), any())).thenReturn(HarnessPageable.measuredEmptyPage(0, DEFAULT_SIZE, 0));
 
         HarnessPageable.noteMvc(service).perform(get("/notes/parent/" + FOLDER_ID)).andExpect(status().isOk());
 
@@ -136,7 +136,7 @@ class PagedListsWiringTest {
     @Test
     void aNoteListHandsOnThePageAndTheSizeTheCallerNamed() throws Exception {
         NoteService service = mock(NoteService.class);
-        when(service.getAllNotesFromParent(any(), any())).thenReturn(HarnessPageable.measuredEmptyPage(2, 10, 0));
+        when(service.getAllNotesFromParent(any(), any(), any())).thenReturn(HarnessPageable.measuredEmptyPage(2, 10, 0));
 
         HarnessPageable.noteMvc(service).perform(get("/notes/parent/" + FOLDER_ID).param("page", "2").param("size", "10"))
                 .andExpect(status().isOk());
@@ -148,7 +148,7 @@ class PagedListsWiringTest {
     @Test
     void aSizePastTheCeilingIsAnsweredAtTheCeiling() throws Exception {
         NoteService service = mock(NoteService.class);
-        when(service.getAllNotesFromParent(any(), any())).thenReturn(HarnessPageable.measuredEmptyPage(0, CEILING, 0));
+        when(service.getAllNotesFromParent(any(), any(), any())).thenReturn(HarnessPageable.measuredEmptyPage(0, CEILING, 0));
 
         HarnessPageable.noteMvc(service).perform(get("/notes/parent/" + FOLDER_ID).param("size", "100000"))
                 .andExpect(status().isOk());
@@ -164,7 +164,7 @@ class PagedListsWiringTest {
     @Test
     void aCallerSuppliedSortReachesTheServiceAsNoSortAtAll() throws Exception {
         NoteService service = mock(NoteService.class);
-        when(service.getAllNotesFromParent(any(), any())).thenReturn(HarnessPageable.measuredEmptyPage(0, DEFAULT_SIZE, 0));
+        when(service.getAllNotesFromParent(any(), any(), any())).thenReturn(HarnessPageable.measuredEmptyPage(0, DEFAULT_SIZE, 0));
 
         HarnessPageable.noteMvc(service).perform(get("/notes/parent/" + FOLDER_ID).param("sort", "title,asc"))
                 .andExpect(status().isOk());
@@ -175,7 +175,7 @@ class PagedListsWiringTest {
     @Test
     void notesUnderAFolderAnswerAPageAndCarryTheFolderTheyBelongTo() throws Exception {
         NoteService service = mock(NoteService.class);
-        when(service.getAllNotesFromParent(any(), any())).thenReturn(HarnessPageable.measuredPage(
+        when(service.getAllNotesFromParent(any(), any(), any())).thenReturn(HarnessPageable.measuredPage(
                 List.of(note("a note under that folder")), 1, 1, 34));
 
         HarnessPageable.noteMvc(service).perform(get("/notes/parent/" + FOLDER_ID)
@@ -188,7 +188,7 @@ class PagedListsWiringTest {
                 .andExpect(jsonPath("$.number").value(1));
 
         ArgumentCaptor<Pageable> sent = ArgumentCaptor.forClass(Pageable.class);
-        verify(service).getAllNotesFromParent(eq(FOLDER_ID), sent.capture());
+        verify(service).getAllNotesFromParent(eq(FOLDER_ID), sent.capture(), any());
         assertThat(sent.getValue()).isEqualTo(PageRequest.of(1, 1));
     }
 
@@ -196,7 +196,7 @@ class PagedListsWiringTest {
     @Test
     void searchCarriesTheTypedTextAndThePageTogether() throws Exception {
         NoteService service = mock(NoteService.class);
-        when(service.searchNotes(anyString(), any())).thenReturn(HarnessPageable.measuredPage(
+        when(service.searchNotes(anyString(), any(), any())).thenReturn(HarnessPageable.measuredPage(
                 List.of(searchHit()), 0, 1, 61));
 
         HarnessPageable.noteMvc(service).perform(get("/notes/search").param("query", "quick tutorial")
@@ -208,14 +208,14 @@ class PagedListsWiringTest {
                 .andExpect(jsonPath("$.totalPages").value(61))
                 .andExpect(jsonPath("$.number").value(0));
 
-        verify(service).searchNotes(eq("quick tutorial"), eq(PageRequest.of(0, 1)));
+        verify(service).searchNotes(eq("quick tutorial"), eq(PageRequest.of(0, 1)), any());
     }
 
     /** Nothing in the trash is still an answer and not a failure - it is an EMPTY PAGE, which says the same thing `[]` said. */
     @Test
     void notesTrashAnswersAnEmptyPageWithAZeroTotalWhenNothingIsMarked() throws Exception {
         NoteService service = mock(NoteService.class);
-        when(service.getTrashNotes(any())).thenReturn(HarnessPageable.measuredEmptyPage(0, DEFAULT_SIZE, 0));
+        when(service.getTrashNotes(any(), any())).thenReturn(HarnessPageable.measuredEmptyPage(0, DEFAULT_SIZE, 0));
 
         HarnessPageable.noteMvc(service).perform(get("/notes/inactive"))
                 .andExpect(status().isOk())
@@ -318,9 +318,9 @@ class PagedListsWiringTest {
     private static Pageable notePageSentToTheService(NoteService service, String whichList) {
         ArgumentCaptor<Pageable> sent = ArgumentCaptor.forClass(Pageable.class);
         if ("trash".equals(whichList)) {
-            verify(service).getTrashNotes(sent.capture());
+            verify(service).getTrashNotes(sent.capture(), any());
         } else {
-            verify(service).getAllNotesFromParent(eq(FOLDER_ID), sent.capture());
+            verify(service).getAllNotesFromParent(eq(FOLDER_ID), sent.capture(), any());
         }
         return sent.getValue();
     }

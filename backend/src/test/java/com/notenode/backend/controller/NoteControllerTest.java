@@ -977,7 +977,7 @@ class NoteControllerTest {
         UUID folderId = UUID.fromString("dd000003-0000-0000-0000-000000000003");
 
         NoteService service = mock(NoteService.class);
-        when(service.getTrashNotes(any())).thenReturn(new org.springframework.data.domain.PageImpl<>(List.of(
+        when(service.getTrashNotes(any(), eq(CALLER))).thenReturn(new org.springframework.data.domain.PageImpl<>(List.of(
                 trashNote(firstMarkedId, "A note the delete marked", Boolean.FALSE, folderId),
                 trashNote(secondMarkedId, "Another note the delete marked", Boolean.FALSE, folderId)),
                 org.springframework.data.domain.PageRequest.of(0, 50), 2));
@@ -994,7 +994,7 @@ class NoteControllerTest {
                 .andExpect(jsonPath("$.content[1].parentNotenodeId").value(folderId.toString()))
                 .andExpect(jsonPath("$.totalElements").value(2));
 
-        verify(service).getTrashNotes(any());
+        verify(service).getTrashNotes(any(), eq(CALLER));
     }
 
     /** NOTHING IN THE TRASH IS AN ANSWER, NOT A FAILURE: 200 with an empty page. This is the answer a database with no
@@ -1004,7 +1004,7 @@ class NoteControllerTest {
     @Test
     void getNotesInactiveAnswersAnEmptyPageWhenNothingIsMarked() throws Exception {
         NoteService service = mock(NoteService.class);
-        when(service.getTrashNotes(any())).thenReturn(new org.springframework.data.domain.PageImpl<>(List.of(),
+        when(service.getTrashNotes(any(), eq(CALLER))).thenReturn(new org.springframework.data.domain.PageImpl<>(List.of(),
                 org.springframework.data.domain.PageRequest.of(0, 50), 0));
 
         mvcWith(service).perform(get("/notes/inactive").principal(caller(CALLER)))
@@ -1013,7 +1013,7 @@ class NoteControllerTest {
                 .andExpect(jsonPath("$.content.length()").value(0))
                 .andExpect(jsonPath("$.totalElements").value(0));
 
-        verify(service).getTrashNotes(any());
+        verify(service).getTrashNotes(any(), eq(CALLER));
     }
 
     /** THE TRASH ADDRESS IS A READ. It writes nothing and marks nothing: the restore is a different address, and a verb
@@ -1025,7 +1025,7 @@ class NoteControllerTest {
         mvcWith(service).perform(post("/notes/inactive").principal(caller(CALLER)))
                 .andExpect(status().isMethodNotAllowed());
 
-        verify(service, never()).getTrashNotes(any());
+        verify(service, never()).getTrashNotes(any(), any());
     }
 
     /*
@@ -1050,7 +1050,7 @@ class NoteControllerTest {
                 java.time.LocalDateTime.of(2026, 10, 28, 22, 44, 24), Boolean.TRUE, 3L,
                 "<b>Quick</b> <b>Tutorial</b> # NoteNode <b>Tutorial</b>");
         NoteService service = mock(NoteService.class);
-        when(service.searchNotes(eq("tutorial"), any())).thenReturn(
+        when(service.searchNotes(eq("tutorial"), any(), eq(CALLER))).thenReturn(
                 new org.springframework.data.domain.PageImpl<>(List.of(row),
                         org.springframework.data.domain.PageRequest.of(0, 50), 1));
 
@@ -1067,7 +1067,7 @@ class NoteControllerTest {
                 .andExpect(jsonPath("$.content[0].snippet").value("<b>Quick</b> <b>Tutorial</b> # NoteNode <b>Tutorial</b>"))
                 .andExpect(jsonPath("$.totalElements").value(1));
 
-        verify(service).searchNotes(eq("tutorial"), any());
+        verify(service).searchNotes(eq("tutorial"), any(), eq(CALLER));
     }
 
     /**
@@ -1079,7 +1079,7 @@ class NoteControllerTest {
     @Test
     void searchNotesPassesTheTypedTextToStraightToTheService() throws Exception {
         NoteService service = mock(NoteService.class);
-        when(service.searchNotes(anyString(), any())).thenReturn(new org.springframework.data.domain.PageImpl<>(
+        when(service.searchNotes(anyString(), any(), eq(CALLER))).thenReturn(new org.springframework.data.domain.PageImpl<>(
                 List.of(), org.springframework.data.domain.PageRequest.of(0, 50), 0));
 
         for (String typed : List.of("&", "!", "(", "a AND b", "quick tutorial")) {
@@ -1089,18 +1089,18 @@ class NoteControllerTest {
                     .andExpect(jsonPath("$.totalElements").value(0));
         }
 
-        verify(service).searchNotes(eq("&"), any());
-        verify(service).searchNotes(eq("!"), any());
-        verify(service).searchNotes(eq("("), any());
-        verify(service).searchNotes(eq("a AND b"), any());
-        verify(service).searchNotes(eq("quick tutorial"), any());
+        verify(service).searchNotes(eq("&"), any(), eq(CALLER));
+        verify(service).searchNotes(eq("!"), any(), eq(CALLER));
+        verify(service).searchNotes(eq("("), any(), eq(CALLER));
+        verify(service).searchNotes(eq("a AND b"), any(), eq(CALLER));
+        verify(service).searchNotes(eq("quick tutorial"), any(), eq(CALLER));
     }
 
     /** A search with nothing in it is a search with no word in it: 200 with an empty page of hits, not a failure. */
     @Test
     void searchNotesAnswersAnEmptyPageForAnEmptyQuery() throws Exception {
         NoteService service = mock(NoteService.class);
-        when(service.searchNotes(eq(""), any())).thenReturn(new org.springframework.data.domain.PageImpl<>(
+        when(service.searchNotes(eq(""), any(), eq(CALLER))).thenReturn(new org.springframework.data.domain.PageImpl<>(
                 List.of(), org.springframework.data.domain.PageRequest.of(0, 50), 0));
 
         mvcWith(service).perform(get("/notes/search").principal(caller(CALLER)).param("query", ""))
@@ -1108,7 +1108,7 @@ class NoteControllerTest {
                 .andExpect(jsonPath("$.content.length()").value(0))
                 .andExpect(jsonPath("$.totalElements").value(0));
 
-        verify(service).searchNotes(eq(""), any());
+        verify(service).searchNotes(eq(""), any(), eq(CALLER));
     }
 
     /*

@@ -219,7 +219,7 @@ class NativeReadProjectionTest {
         // statement and it answers Page<Object[]>, which is why it carries a ts_headline expression no entity maps and
         // why `note.last_changed_by` / `note.last_changed_at` are NOT required in its column list.
         Method search = NoteRepository.class.getMethod("searchNote", String.class,
-                org.springframework.data.domain.Pageable.class);
+                org.springframework.data.domain.Pageable.class, String.class);
         String returnType = search.getGenericReturnType().toString();
         assertTrue(returnType.contains("Object[]"),
                 "searchNote answers " + returnType + ", not an entity - the projection rule above does not reach it, "
