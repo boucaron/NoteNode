@@ -6,7 +6,7 @@ import type { Note } from '../../models/Note';
 import { useNotesStore } from '../../stores/notesStore';
 import { useTrashStore } from '../../stores/trashStore';
 import { useTreeStore } from '../../stores/treeStore';
-import { noteActionIsBlocked } from '../trash/deletedSelection';
+import { folderRowIsDeleted, noteActionIsBlocked } from '../trash/deletedSelection';
 import { useReReadAfterMarking } from '../trash/useReReadAfterMarking';
 import type { NoteEditorPort } from './noteEditorPort';
 
@@ -35,13 +35,31 @@ import type { NoteEditorPort } from './noteEditorPort';
  * posted; `confirmDeleteNote` sends nothing when nothing is on screen, and its `finally` closes the dialog on the
  * failure path too.
  *
- * ONE QUIRK THAT IS NO LONGER A QUIRK, re-pointed at P5.14 (candidate D-30, the protected root, logs/p5_f112_answer_d30_ruling.txt):
- * `confirmNewNote` with no node selected used to alert "Please select a node before" and leave its dialog OPEN. It no
- * longer refuses: the body it posts simply carries NO parent key, and `NoteService.createNote` on the backend files the
- * note on the tree's root (e0d2d06 wrote it as `saveNote`, renamed at P5.6). This is the user-facing half of closing
- * D-30 - the hole was that a note with no parent was unreachable, and the fix is that the app can no longer create
- * one it cannot show. The empty-title path is untouched, and so is every case where a node IS selected: that body
- * still names the parent, which the pinned test below holds.
+ * ONE QUIRK THAT WAS A RULING, AND IS NOW REVERSED - named as a reversal rather than quietly re-pointed (2026-11-02, P5.1
+ * row 5's frontend half, docs/P5.1-PLAN.md section 21 item 2, your words "Notes should always have a folder" and then "Fix
+ * the data, and check the schema to enforce that, and also we need to update the backend and the frontend to prevent it. So
+ * everything is aligned`). The paragraph below describes the shape row 5's frontend half closes: `confirmNewNote` with nothing
+ * picked no longer posts at all. It alerts - one sentence that says what to do - and closes, and NO request is sent, so nothing
+ * is written and no counter is spent. The reason it refuses rather than names a folder of its own is that naming THE root is
+ * not this app's rule to own: `backend/…/service/NoteService#fileParentlessOnRoot` is the one place that says which folder a
+ * parentless note lands on (row 5 commit 10 made it the CALLER'S oldest active root), and a browser that guessed one would be
+ * a second account of that rule (D26 rule 2) and would guess wrong for an account that owns two roots. The backend half is
+ * UNCHANGED and still answers any caller that asks it; this dialog simply never asks. The empty-title path is untouched, and so
+ * is every case a live folder IS picked: that body still names its parent, exactly as the pinned row below holds.
+ *
+ * THE OTHER HALF OF THE SAME ITEM, in the same handler: a folder the delete marked is not a folder this create may file a note
+ * under. Selecting one stays ruled (your word of 2026-10-27, "it is selected but not restored") and the Tree Nodes tick keeps
+ * showing one - what stops is the PARENT role. The backend refuses the same pick since row 5 commit 11 (`NoteService#
+ * requireUsableParentFolder`, 409 with its own sentence; measured live before it at `C:/msys64/tmp/p6_r141_out.txt`, where a
+ * `POST /notes` into `deletedchild` answered **200 with a row written**, and after it at `C:/msys64/tmp/p6_r154_out.txt`), and
+ * the courtesy the SPA adds is the refusal BEFORE the request - the same one `features/tree/rootRules.ts` states for the
+ * protected root: never let a user walk into a 409 the application offered them. It asks the one account this app has
+ * (`../trash/deletedSelection.ts`'s `folderRowIsDeleted`, pinned as text by this file's G48 row) and writes no flag comparison
+ * of its own.
+ *
+ * A FOREIGN PARENT is not refused here, and is not refused anywhere in this app, because since row 5 commit 9 there is no
+ * foreign row left to refuse: both folder reads carry the caller, so no other account's folder is ever in the tree a pick can
+ * reach (`C:/msys64/tmp/p6_r170_out.txt`, `C:/msys64/tmp/p6_r171_out.txt`).
  *
  * **2026-10-27, A DELETED NOTE NOW STAYS IN THE TABLE WHEN THE NOTES TICK ASKS IT (your word: "if 'Show deleted' is
  * selected and you delete a note or a node, it is not shown while it should be shown"). `confirmDeleteNote` had one
@@ -112,7 +130,23 @@ export function useNoteNewAndDeleteDialogs(deps: NoteNewAndDeleteDeps) {
     }
 
     const selectedNode = treeStore.selectedNode;
-    const selectedNodeId = selectedNode?.data?.id ?? undefined;
+    const folderId = selectedNode?.data?.id ?? undefined;
+
+    /* THE FOLDER THIS NOTE WOULD LIVE IN IS PICKED BEFORE THE REQUEST IS SENT (2026-11-02, P5.1 row 5's frontend half,
+       docs/P5.1-PLAN.md section 21 item 2). Nothing picked is not a request with a key missing any more - see the header. */
+    if (folderId === undefined) {
+      alert('Please select the folder this note should live in !');
+      newNoteDialogVisible.value = false;
+      return;
+    }
+
+    /* A folder the delete marked is not a parent, and the ONE account of that fact is asked here (`../trash/
+       deletedSelection.ts`, D26 rule 2), not a third spelling of the flag. */
+    if (folderRowIsDeleted(selectedNode)) {
+      alert('This folder is deleted and cannot hold a new note: restore it, or choose another one.');
+      newNoteDialogVisible.value = false;
+      return;
+    }
 
     const note: Note = {
       id: null,
@@ -130,20 +164,20 @@ export function useNoteNewAndDeleteDialogs(deps: NoteNewAndDeleteDeps) {
       // ask, which you did not choose. Pinned by `useNoteNewAndDeleteDialogs.test.ts`.
       createDate: null,
       active: true,
+      // THE FOLDER THIS NOTE IS FILED UNDER, named in every body this dialog sends (2026-11-02, P5.1 row 5's frontend half,
+      // docs/P5.1-PLAN.md section 21 item 2 - "Notes should always have a folder", and "…update the backend AND THE FRONTEND to
+      // prevent it"). The value is the one folder the user picked in the tree, read through the store that owns the selection
+      // (D-1): `treeStore.selectedNode`, the same node the sidebar is showing and the same row the table above is fed by.
+      parentNotenodeId: folderId,
       // P5.7 (your answer "start at zero"): a create does not name a counter the backend has to judge - there is no
       // earlier state of this row - and `NoteService.createNote` writes 0 whatever the body says. The key is here
       // because `Note` requires it, and the answer's own 0 is adopted below, off the row the backend sent back.
       revision: 0,
     };
 
-    if (selectedNodeId !== undefined) {
-      // A node IS selected: the body names its parent, exactly as it did before P5.14 (selected parent).
-      note.parentNotenodeId = selectedNodeId;
-    }
-    // P5.14 (D-30): nothing selected is not a refusal any more. The key is simply ABSENT from the body and
-    // NoteService.createNote files the note on the tree's root, so the note the user just made is one the app can
-    // list. Deliberately NOT guessed here: the SPA does not name a root of its own, the backend's rule is the one
-    // that says which node the root is (the active parent-NULL node with the earliest create_date).
+    // P5.14's "nothing selected posts a body with no key" shape left this file with the two refusals above. There is no
+    // case left here for a body to omit the key: a create without a folder is refused at the pick, and the backend's own
+    // filing rule (`NoteService#fileParentlessOnRoot`) stays where it is for any caller that does ask it.
 
     // Not a request: dialog text. The request is `NoteService.createNote` — the POST that creates a note, and
     // `client.test.ts` composes the URI. Since P5.6 (2026-10-29) this is the only POST to `/notes` left in this app.
