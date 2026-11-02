@@ -1,6 +1,11 @@
 import { describe, it, expect } from 'vitest';
 
-import { createMarkedNoteReadOnly, isMarkedByTheDelete, MARKED_NOTE_SAVE_COPY } from './noteReadOnly';
+import {
+  createMarkedNoteReadOnly,
+  isMarkedByTheDelete,
+  MARKED_NOTE_INSERT_COPY,
+  MARKED_NOTE_SAVE_COPY,
+} from './noteReadOnly';
 import type { Note } from '../../models/Note';
 
 /*
@@ -146,5 +151,47 @@ describe('the copy a refused save answers', () => {
     expect(MARKED_NOTE_SAVE_COPY).toBe(
       'This note is deleted - it opens read-only, and nothing typed here can be saved.',
     );
+  });
+});
+
+/*
+ * P5.2 ROW 1 PIN 5, 2026-11-02 (docs/P5.2-PLAN.md section 10 item 5, "Read-only at the editor - a marked note is
+ * not editable, and the refusal says why"). ASK 6 answer (b) of 2026-10-27 shipped the SAVE copy above and left the
+ * two INSERT hooks in `./useMarkdownEditor.ts` SILENT: the row lost the text and said nothing, which is the "entry
+ * that looks live and does nothing" `../browse/menuGroups.ts` names as what this rule removes. What is pinned here is
+ * the second copy AS DATA, so a refusal that says why exists in one place and both hooks can reach it.
+ *
+ * THE WORDING IS MINE TO WRITE AND THE OWNER'S TO RE-WORD - it is the seventh unruled sentence of this row, listed
+ * beside the four `Selection cleared:` sentences of pins 2 and 3 and the two `alert()` sentences of section 9. These
+ * rows pin the copy as it is written today, not as a ruling on it.
+ */
+describe('the copy a refused insert answers (P5.2 pin 5, 2026-11-02)', () => {
+  it('one string for the other write, named here and used there', () => {
+    expect(MARKED_NOTE_INSERT_COPY).toBe(
+      'This note is deleted - it opens read-only, and nothing can be inserted into it.',
+    );
+  });
+
+  it('the two copies are NOT one sentence: each names the write it refuses', () => {
+    expect(MARKED_NOTE_INSERT_COPY).not.toBe(MARKED_NOTE_SAVE_COPY);
+    // a save is what the user typed; an insert is what the upload or the dialog brings in
+    expect(MARKED_NOTE_SAVE_COPY).toContain('nothing typed here can be saved');
+    expect(MARKED_NOTE_INSERT_COPY).toContain('nothing can be inserted into it');
+  });
+
+  it('both copies name the state and the fact, in the same words for the state', () => {
+    for (const copy of [MARKED_NOTE_SAVE_COPY, MARKED_NOTE_INSERT_COPY]) {
+      expect(copy).toContain('This note is deleted'); // the state
+      expect(copy).toContain('it opens read-only'); // and what the editor is because of it
+    }
+  });
+
+  it('both copies are ASCII (the standing rule of docs/P5.2-PLAN.md section 10, checked not assumed)', () => {
+    for (const copy of [MARKED_NOTE_SAVE_COPY, MARKED_NOTE_INSERT_COPY]) {
+      const printableAsciiOnly = [...copy].every(
+        (character) => character.charCodeAt(0) >= 32 && character.charCodeAt(0) <= 126,
+      );
+      expect(printableAsciiOnly).toBe(true);
+    }
   });
 });

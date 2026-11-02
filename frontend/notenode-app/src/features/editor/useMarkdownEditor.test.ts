@@ -353,13 +353,15 @@ describe('what the composable now owns (the same lines, read where they live)', 
     expect(markdownEditorSource).toContain("console.warn('handleSave() - still the same content - skipping');");
   });
 
-  it('a row the delete marked opens READ-ONLY, and its save is refused (ask 6 (b), 2026-10-27)', () => {
+  it('a row the delete marked opens READ-ONLY, and every write the editor could make is refused (ask 6 (b), 2026-10-27)', () => {
     /* The user's word was "b open as read only": the editor is SHOWN for a marked row and every write is refused.
        The WHY - which flag decides, what Vditor's `disabled()` really switches off, and why the two project-owned
        toolbar buttons and Vditor's DOM-Range insert have to be refused in code - is written once, in
-       `./noteReadOnly.ts`. Pinned here: the SEAMS, so the composable cannot lose one without a red test. */
+       `./noteReadOnly.ts`. Pinned here: the SEAMS, so the composable cannot lose one without a red test.
+       RE-TITLED at P5.2 pin 5 (2026-11-02), never dropped and never softened: the title used to say "and its save is
+       refused", which was true of only one of the file's three refusals. The insert half is re-pointed below. */
     expect(markdownEditorSource).toContain(
-      "import { createMarkedNoteReadOnly, isMarkedByTheDelete, MARKED_NOTE_SAVE_COPY } from './noteReadOnly';",
+      "  MARKED_NOTE_INSERT_COPY,\n  MARKED_NOTE_SAVE_COPY,\n} from './noteReadOnly';",
     );
     // one switch, built off the instance ref, and it is the ONLY source of the mode in this file
     expect(markdownEditorSource).toContain(
@@ -369,9 +371,11 @@ describe('what the composable now owns (the same lines, read where they live)', 
     // opening a row applies the mode; every build (the mount, and the D-3 rebuild) re-applies it
     expect(markdownEditorSource).toContain('readOnlyNote.applyFor(rowData);');
     expect(markdownEditorSource).toContain('readOnlyNote.rebuilt(currentNote.value);');
-    // the two insert hooks refuse: Vditor's `insertValue` writes through a DOM Range, which contenteditable="false"
-    // does not stop, so a read-only note would otherwise gain text it could never save
-    expect(count(markdownEditorSource, 'if (readOnlyNote.isOn()) return;')).toBe(2);
+    // RE-POINTED at P5.2 pin 5 (2026-11-02), not deleted and not softened: the SILENT spelling this row used to pin -
+    // `if (readOnlyNote.isOn()) return;` - is gone, and the count now reads the block spelling. Both hooks still
+    // refuse, and neither refuses without saying why (the new half is pinned in its own block below).
+    expect(count(markdownEditorSource, 'if (readOnlyNote.isOn()) {')).toBe(2);
+    expect(count(markdownEditorSource, 'if (readOnlyNote.isOn()) return;')).toBe(0);
     // the save refuses BEFORE any payload or request: one `NoteService` site in the whole file, still the same one
     expect(markdownEditorSource).toContain('if (isMarkedByTheDelete(note)) {');
     expect(markdownEditorSource).toContain('message: MARKED_NOTE_SAVE_COPY');
@@ -425,6 +429,59 @@ describe('what the composable now owns (the same lines, read where they live)', 
     expect(markdownEditorSource).toContain(
       "const carried = vditorInstance.value?.getValue() ?? contentBaseline.value ?? '';",
     );
+  });
+});
+
+describe('the insert refusal says why (P5.2 pin 5, 2026-11-02)', () => {
+  /* ASK 6 (b) shipped this file's read-only switch on 2026-10-27 with TWO of its refusals SILENT: `insertValue` and
+     `insertMarkdown` each returned without a word, without a `Notify` and without a `console` line. The path to them
+     is reachable - the `sponsor` "List Attachments" toolbar button still fires on a read-only note (measured in
+     `noteReadOnly.ts`'s own header), it opens the attachment dialog, and that dialog's `Insert` button therefore
+     looked live, did nothing and said nothing. `menuGroups.ts` states the rule this pin pays: "An entry that looks
+     live and does nothing is what this ask removes." Pinned on the seams, as every other half of this file is: a
+     mocked Vditor cannot run the insert, and the browser rung (what the toast looks like) is the owner's reading C. */
+  const at = (needle: string) => markdownEditorSource.indexOf(needle);
+
+  it('ONE refusal function, called by BOTH hooks - the hooks are not two accounts of the same refusal', () => {
+    expect(count(markdownEditorSource, 'const refuseInsert = () => {')).toBe(1);
+    expect(count(markdownEditorSource, 'refuseInsert')).toBe(3); // 1 declaration + 2 hooks
+    expect(count(markdownEditorSource, 'refuseInsert();')).toBe(2);
+    // the silent return is gone from both hooks (the 0-count above is the same measurement, read the other way)
+    expect(count(markdownEditorSource, 'if (readOnlyNote.isOn()) return;')).toBe(0);
+  });
+
+  it('the refusal is declared before both hooks, and each hook refuses BEFORE the insert it refuses', () => {
+    // Presence guards first, because an absent needle is -1 and -1 sorts before everything: a row that only compares
+    // indexOf results can read GREEN for the wrong reason (measured at the red take of this very pin).
+    expect(at('const refuseInsert = () => {')).toBeGreaterThanOrEqual(0);
+    expect(at('refuseInsert();')).toBeGreaterThanOrEqual(0);
+    expect(at('const refuseInsert = () => {')).toBeLessThan(at('const insertValue = '));
+    expect(at('const refuseInsert = () => {')).toBeLessThan(at('const insertMarkdown = '));
+    expect(at('refuseInsert();')).toBeLessThan(at('vditorInstance.value?.insertValue(markdown, render);'));
+    const secondHook = markdownEditorSource.slice(at('const insertMarkdown = '));
+    expect(secondHook.indexOf('refuseInsert();')).toBeLessThan(
+      secondHook.indexOf('vditorInstance.value?.insertValue(markdown);'),
+    );
+  });
+
+  it('the sentence lives in the file that owns the rule; this file carries the NAME and spells it once', () => {
+    expect(count(markdownEditorSource, 'MARKED_NOTE_INSERT_COPY')).toBe(2); // the import + the Notify that carries it
+    expect(count(noteReadOnlySource, 'MARKED_NOTE_INSERT_COPY')).toBe(1); // declared once, where the rule lives
+    // no second account: the sentence itself is not spelled in the composable at all
+    expect(count(markdownEditorSource, 'This note is deleted')).toBe(0);
+    expect(count(markdownEditorSource, "Notify.create({ type: 'negative'")).toBe(3); // marked save, no-id save, this
+  });
+
+  it('the refusal is a word and a toast, and nothing else: no request, no counter, no payload, no baseline', () => {
+    const region = markdownEditorSource.slice(at('const refuseInsert = () => {'), at('const setEditorTheme'));
+    expect(count(region, 'NoteService')).toBe(0);
+    expect(count(region, 'axios')).toBe(0);
+    expect(count(region, 'carriedRevision')).toBe(0);
+    expect(count(region, 'contentBaseline')).toBe(0);
+    expect(markdownEditorSource).toContain(
+      "console.warn('insert refused - the note on screen is read-only, and nothing was inserted');",
+    );
+    expect(markdownEditorSource).toContain('message: MARKED_NOTE_INSERT_COPY, timeout: 5000');
   });
 });
 
@@ -492,7 +549,7 @@ describe('the save path ADOPTS the counter the answer carries (P5.7, the load-be
 });
 
 describe('the new files respect the <= 250 non-test budget (decision D20)', () => {
-  it('useMarkdownEditor.ts 314 (64 OVER the budget - measured, not softened), vditorConfig.ts 249, editorStore.ts 53, noteReadOnly.ts 91', () => {
+  it('useMarkdownEditor.ts 332 (82 OVER the budget - measured, not softened), vditorConfig.ts 249, editorStore.ts 53, noteReadOnly.ts 105', () => {
     /* MEASURED 2026-10-27 on this tree, ask 6 answer (b). `useMarkdownEditor.ts` went 249 -> 266: 17 lines added, 0
        shed. The user's ruling of the same day stands ("250 lines is not an absolute limit", recorded in
        `useBrowseComposition.test.ts`), and the two ways to pay it back are OWED AS QUESTIONS, not taken here: (a) shed
@@ -514,10 +571,29 @@ describe('the new files respect the <= 250 non-test budget (decision D20)', () =
        save's new half - the `carriedStamp` spread and the six comment lines naming why the held value is the row the
        table shows rather than the body this client sent - plus the one name the import line gained. NOTHING else moved
        in this file: `git diff HEAD --numstat` for it reads 12 insertions and 2 deletions, and `src/api/revisionAdoption.ts`
-       still holds the rule itself, called from seven write sites now instead of five. */
-    expect(lines(markdownEditorSource)).toBe(314);
+       still holds the rule itself, called from seven write sites now instead of five.
+       MEASURED AGAIN 2026-11-02 at P5.2 row 1 pin 5 (docs/P5.2-PLAN.md section 10 item 5, "read-only at the editor,
+       and the refusal says why"): 314 -> 332, and 314 itself is the number the owner accepted ("Accept 314", ask 17,
+       docs/P5-PLAN.md:6132). `git diff --numstat` for this file reads **21 insertions and 3 deletions, net +18**. LINE
+       BY LINE, the whole of it: +5 is the IMPORT line, which the new name pushed past prettier's 120 columns so it
+       re-broke onto six lines (no new dependency - the same one file); +7 is the refusal itself - its two comment
+       lines, `const refuseInsert = () => {`, its `console.warn`, its one `Notify` carrying the copy, the closing brace
+       and the blank line; +4 and +4 are the two hooks trading their one silent `if (readOnlyNote.isOn()) return;` for
+       the four-line `if` block that CALLS that refusal before returning. Nothing else in the file moved: `handleSaveNote`
+       is untouched, `loadRowContent` is untouched, the rebuild watcher is untouched, `readOnlyNote.` is still counted 4,
+       `NoteService.updateNote(` is still counted 1, and no request, payload, counter or baseline line joins this file.
+       THE OTHER NUMBER IN THIS ROW moved too: `noteReadOnly.ts` 91 -> **105**, `git diff --numstat` 14 / 0 - the seven
+       new header lines (a blank one plus six naming what the pin adds) and the seven lines of the second copy (four of
+       note, then the assignment itself broken in two by prettier because one line of it measures 121 columns, plus the
+       blank line) - and that file stays 145 lines INSIDE the 250 aim. Named rather than buried: the red take of this pin
+       carried my prediction **103** in the row title and its expectation, and the measurement read **105** - my header
+       paragraph and my comment block each came to one line more than I counted. The number was re-taken from the tree,
+       not adjusted to the prediction. Neither number was shaved to pass a row, and this row is re-pointed rather than
+       removed: `useMarkdownEditor.ts` now stands 82 OVER the aim, on ASK 7's 18-file list, and the two ways to pay it
+       back are the same two owed questions the owner has not yet answered. */
+    expect(lines(markdownEditorSource)).toBe(332);
     expect(lines(vditorConfigSource)).toBe(249);
     expect(lines(editorStoreSource)).toBe(53);
-    expect(lines(noteReadOnlySource)).toBe(91);
+    expect(lines(noteReadOnlySource)).toBe(105);
   });
 });

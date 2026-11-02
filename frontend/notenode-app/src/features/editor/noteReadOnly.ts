@@ -30,6 +30,13 @@ import type { Note } from '../../models/Note';
  * (defect **D-3**, the 768 px layout crossing) builds a **fresh, editable** instance and hands the live text to it.
  * `rebuilt()` exists for exactly that: forget the flag, then re-apply it for the note that is still on screen, so a
  * read-only note does not silently become editable again by resizing the window.
+ *
+ * WHAT P5.2 ROW 1 PIN 5 (2026-11-02) ADDS: the copy for the INSERT half, because until that pin the two insert hooks
+ * in `./useMarkdownEditor.ts` refused SILENTLY - the `sponsor` "List Attachments" button still fires on a read-only
+ * note, its dialog's `Insert` button looked live, and the row said nothing at all. The second copy sits beside the
+ * save copy so this rule keeps ONE sentence per write, and the composable spells ONE refusal that both hooks call.
+ * THE WORDING IS THE OWNER'S TO RE-WORD: it is the seventh unruled sentence of this row, listed with the four
+ * `Selection cleared:` sentences of pins 2 and 3 and the two `alert()` sentences.
  */
 
 /** The one test this file has: the row's OWN flag. A row with no flag at all is not marked. */
@@ -38,6 +45,13 @@ export const isMarkedByTheDelete = (row: Note | null | undefined): boolean => ro
 /** The copy a refused save answers. One string, pinned in one place, so the refusal says the same thing in both
  *  hosts and a test can read it instead of paraphrasing it. */
 export const MARKED_NOTE_SAVE_COPY = 'This note is deleted - it opens read-only, and nothing typed here can be saved.';
+
+/** The copy a refused INSERT answers (P5.2 pin 5, 2026-11-02): the same rule, said of the other write this file
+ *  names. A save is what the user typed; an insert is what an upload or the attachment dialog brings in, so the two
+ *  sentences are not interchangeable - and both live here so no hook invents its own wording and a test can read the
+ *  copy instead of paraphrasing it. */
+export const MARKED_NOTE_INSERT_COPY =
+  'This note is deleted - it opens read-only, and nothing can be inserted into it.';
 
 /** The two methods this file calls, spelled structurally so this file imports neither `Vditor` nor its stylesheet:
  *  the import sites of `vditor` and of `vditor/dist/index.css` are pinned elsewhere (gotcha **G32**) and a third one

@@ -24,7 +24,12 @@ import {
   UPLOAD_URL,
   type VditorToolbarHandlers,
 } from './vditorConfig';
-import { createMarkedNoteReadOnly, isMarkedByTheDelete, MARKED_NOTE_SAVE_COPY } from './noteReadOnly';
+import {
+  createMarkedNoteReadOnly,
+  isMarkedByTheDelete,
+  MARKED_NOTE_INSERT_COPY,
+  MARKED_NOTE_SAVE_COPY,
+} from './noteReadOnly';
 
 /**
  * P4.6 (docs/P4-PLAN.md §E.1, MASTER_PLAN.md §8.1/§8.2) — the editor `Browse.vue` owned since before P4: the
@@ -107,14 +112,27 @@ export function useMarkdownEditor(deps: MarkdownEditorDeps) {
     onSave: () => handleSaveNote(),
     onShowAttachments: () => deps.showAttachments(),
   };
+  /** P5.2 pin 5 (2026-11-02): the two hooks below refused SILENTLY from 2026-10-27 until this pin - the row lost the
+   *  text and said nothing. ONE refusal, called by BOTH hooks, so the hooks are not two accounts of one refusal. */
+  const refuseInsert = () => {
+    console.warn('insert refused - the note on screen is read-only, and nothing was inserted');
+    Notify.create({ type: 'negative', message: MARKED_NOTE_INSERT_COPY, timeout: 5000 });
+  };
+
   /** `insertDialogAttachment`'s path: Vditor's `insertValue(value, render)` with the flag the dialog passed. */
   const insertValue = (markdown: string, render: boolean) => {
-    if (readOnlyNote.isOn()) return; // ask 6 (b): Vditor's insert writes through a DOM Range
+    if (readOnlyNote.isOn()) {
+      refuseInsert(); // ask 6 (b): Vditor's insert writes through a DOM Range
+      return;
+    }
     vditorInstance.value?.insertValue(markdown, render);
   };
   /** The upload `success` insert: one argument, because `render` defaults to `true`, as the original did. */
   const insertMarkdown = (markdown: string) => {
-    if (readOnlyNote.isOn()) return; // ask 6 (b)
+    if (readOnlyNote.isOn()) {
+      refuseInsert(); // ask 6 (b)
+      return;
+    }
     vditorInstance.value?.insertValue(markdown);
   };
   /** `useLayoutPanels`'s `setEditorTheme` hook: day and night re-theme whichever instance is live. */
