@@ -539,7 +539,7 @@ describe('D-1: the Move-note dialog renders the sidebar tree, not a copy of it',
     expect(moveNoteDialogSource).toContain('type: String as PropType<string | null>');
   });
 
-  it('Browse.vue hands the dialog the very ref the two layouts render - four renderers, one array, no copy (re-pointed by D3)', () => {
+  it('Browse.vue hands the dialog the very ref the two layouts render - six renderers, one array, no copy (re-pointed by D3 both halves)', () => {
     /* RE-POINTED by `P4.collapse-2d`, not deleted and not softened. One name, one array, THREE renderers at that stop
        (D-1 stays closed) - but only TWO of them were still `BrowseView.vue`'s own markup: the Move dialog's binding moved
        to src/components/BrowseNoteDialogs.vue, where the ONE prop that component is fed re-spells it
@@ -548,12 +548,16 @@ describe('D-1: the Move-note dialog renders the sidebar tree, not a copy of it',
     const bindings = [...templateBlock(browseSource).matchAll(/:tree-data="treeData"/g)];
 
     expect(bindings).toHaveLength(2);
-    /* RE-POINTED 2026-11-02 by D3 (docs/P5.1-PLAN.md section 29's queue, your word "YES"): 1 -> 2 in the dialog component.
-       The New note dialog renders a folder picker now, and it renders THE VERY SAME REF the note move's picker renders -
-       `model.treeData`, one array, `treeStore.roots` (D-1). The claim of this row is therefore STRENGTHENED, not moved:
-       FOUR renderers now read the one array (the two layouts' trees, the note move's picker, the new note's picker) and
-       NO copy of it is built anywhere. `BrowseDialogs.test.ts` pins the same fact as 17 members read 18 times. */
+    /* RE-POINTED 2026-11-02 by D3 (docs/P5.1-PLAN.md section 29's queue, your word "YES"): 1 -> 2 in the NOTE dialog
+       component. The New note dialog renders a folder picker now, and it renders THE VERY SAME REF the note move's picker
+       renders - `model.treeData`, one array, `treeStore.roots` (D-1).
+       RE-POINTED THE SAME DAY BY D3'S SECOND HALF, which is why the title now says SIX and not FOUR: 17 -> 19 members in
+       the NODE group, and its `:tree-data` read twice too. SIX renderers now read the ONE array - the two layouts' trees,
+       the note move's picker, the new note's picker, the folder move's picker and the new node's picker - and NO copy of it
+       is built anywhere, which is the whole point of a pick made inside a dialog being the pick the create is filed under.
+       `BrowseDialogs.test.ts` pins the same fact as 18 / 20 / 20 `model.` reads against 17 / 19 / 20 members. */
     expect(count(templateBlock(browseNoteDialogsSource), ':tree-data="model.treeData"')).toBe(2);
+    expect(count(templateBlock(browseNodeDialogsSource), ':tree-data="model.treeData"')).toBe(2);
     // the picked key crossed the same boundary in the same commit: it is the dialog component's binding now
     expect(count(browseSource, ':move-target-key="moveTargetKey"')).toBe(0);
     expect(count(templateBlock(browseNoteDialogsSource), ':move-target-key="model.moveTargetKey"')).toBe(1);

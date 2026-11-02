@@ -183,12 +183,19 @@ export function useBrowseDialogViews(deps: BrowseDialogViewsDeps) {
     showNetworkError: showNetworkErrorDialog,
   });
 
+  /* D3 (2026-11-02, docs/P5.1-PLAN.md section 29's queue, your word "YES"): two more names joined the node composer's list
+     - `newNodeParentKey` and `onNewNodeParentSelect`, declared by `../node/useNewNodeDialog.ts` and merged through
+     `../node/useNodeDialogs.ts`. This file hands them up; it does not hold them. No comment is written INSIDE the
+     destructure below, for the measured reason the note half's re-point names: `destructureNames` in
+     `./useBrowseDialogViews.test.ts` reads that block line by line and counts a comment as a name. */
   const {
     newNodeDialogVisible,
     newNodeInput,
     handleNewNode,
     confirmNewNode,
     cancelNewNode,
+    newNodeParentKey,
+    onNewNodeParentSelect,
     renameNodeDialogVisible,
     renameNodeInput,
     handleRenameNode,
@@ -253,6 +260,9 @@ export function useBrowseDialogViews(deps: BrowseDialogViewsDeps) {
     newNodeInput,
     confirmNewNode,
     cancelNewNode,
+    // D3: the two names the New node dialog's picker is drawn from (`../node/useNewNodeDialog.ts` owns both).
+    newNodeParentKey,
+    onNewNodeParentSelect,
     renameNodeDialogVisible,
     renameNodeInput,
     confirmNodeRename,

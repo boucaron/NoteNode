@@ -16,6 +16,13 @@
   second time; `browseDialogModels.ts` is the boundary and this file is one side of it - and `treeData` crosses that
   boundary twice, once for each move dialog, because both dialogs render the ONE array the sidebar renders (D-1).
 
+  **RE-POINTED 2026-11-02 by D3** (docs/P5.1-PLAN.md section 29's queue, your word "YES"): SEVENTEEN became NINETEEN and the
+  owners are still TWO - the two new members (`newNodeParentKey`, `onNewNodeParentSelect`) belong to
+  `src/features/node/useNodeDialogs.ts`, which is the composer of the half that owns the New node dialog
+  (`src/features/node/useNewNodeDialog.ts` declares them, `useNodeDialogs.ts` merges them through). And `treeData` crosses
+  the boundary THREE times now, not twice: both move dialogs AND the New node dialog's picker render the ONE array the two
+  layouts render (D-1), which is why this group's 19 members are read 20 times - `BrowseDialogs.test.ts` pins both numbers.
+
   NO setup body, no ref, no computed, no composable call, no Quasar tag: the moved markup (88-104) renders four dialog
   components and nothing else. The `confirm*` handlers are `async` where they are declared - `NewNodeDialog`'s
   empty-name path still `alert`s and returns before the write (`useNewNodeDialog.ts`, `P4.5b` deviation), and the Move
@@ -23,10 +30,16 @@
   behaviour belongs to the handler, not to this renderer.
 -->
 <template>
-  <!-- NEW NODE -->
+  <!-- NEW NODE (D3, 2026-11-02, your word "YES"): the picker's three names join the four this tag used to carry - the tree
+       array (the SAME ref both move dialogs render, `treeStore.roots`, D-1) and this dialog's own picked key and select
+       route, both owned by `src/features/node/useNewNodeDialog.ts`. An EMPTY picker is not a gap in the wiring: on this
+       dialog it is a ROOT (docs/P5.1-PLAN.md section 21 item 2). -->
   <NewNodeDialog
     v-model="model.newNodeDialogVisible"
     :title="model.newNodeInput"
+    :tree-data="model.treeData"
+    :new-node-parent-key="model.newNodeParentKey"
+    @selected="model.onNewNodeParentSelect"
     @confirm="model.confirmNewNode"
     @cancel="model.cancelNewNode"
   />
@@ -75,7 +88,8 @@ export default defineComponent({
   name: 'BrowseNodeDialogs',
   components: { NewNodeDialog, DeleteNodeDialog, RenameNodeDialog, MoveFolderDialog },
   props: {
-    /** D25/D26: ONE prop, typed to THIS surface (D-17) - 17 members for 17 reads (11 since `2e`, 6 more since item 26). */
+    /** D25/D26: ONE prop, typed to THIS surface (D-17) - 19 members for 20 reads (11 since `2e`, 6 more since item 26, 2
+     *  more since D3 on 2026-11-02; the extra read is `treeData`, shared by three pickers - see the header). */
     model: {
       type: Object as PropType<ReactiveBrowseNodeDialogModel>,
       required: true,

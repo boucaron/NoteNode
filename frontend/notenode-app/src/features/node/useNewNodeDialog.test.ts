@@ -141,6 +141,12 @@ afterEach(() => {
  * New node
  * ------------------------------------------------------------------ */
 
+/* RE-POINTED 2026-11-02 by D3 (docs/P5.1-PLAN.md section 29's queue, your word "YES"), ONCE FOR THIS WHOLE DESCRIBE and
+ * not row by row, because the re-point is one fact: the parent a new folder is filed under is no longer read off the
+ * sidebar at the moment of the write — it is the dialog's OWN pick (`newNodeParentKey`), and `handleNewNode` is what
+ * fills it from the tree's selection. So every row below that asks what the CONFIRM files under now opens the dialog the
+ * way the app does. NOTHING ELSE MOVED: same `it` names (the two renamed rows say so in their titles), same fixtures,
+ * same assertions, same shipped quirks pinned as quirks. */
 describe('the New node dialog', () => {
   it('opens from the menu handler and closes from its cancel, writing nothing', () => {
     const h = makeHarness();
@@ -164,9 +170,14 @@ describe('the New node dialog', () => {
     expect(h.dialogs.newNodeDialogVisible.value).toBe(true);
   });
 
-  it('trims the name and posts it under the node the tree has selected', async () => {
+  // TITLE RE-SPOKEN 2026-11-02, same trap as `../components/BrowseDialogs.test.ts`'s census title on the same stop:
+  // the apostrophe is dropped and the meaning is carried by "the pick the opener pre-filled". No assertion moved.
+  it('trims the name and posts it under the folder the dialog picked (the pick the opener pre-filled from the tree)', async () => {
     const h = makeHarness({ selectNode: 'child-1' });
 
+    // RE-POINTED 2026-11-02 by D3: opened first, for the reason named at the head of this describe. The assertion is the
+    // one this row has always made — `child-1`, the folder the tree was standing on.
+    h.dialogs.handleNewNode();
     await h.dialogs.confirmNewNode('  Nested child  ');
 
     const posted = postedRecords[0]!;
@@ -192,6 +203,8 @@ describe('the New node dialog', () => {
   it('posts NO creation date: the key is there and its value is null (2026-11-01 ask 3, your `b`)', async () => {
     const h = makeHarness({ selectNode: 'child-1' });
 
+    // RE-POINTED 2026-11-02 by D3: opened first. Nothing in this row's assertion moved.
+    h.dialogs.handleNewNode();
     await h.dialogs.confirmNewNode('No date named');
 
     const posted = postedRecords[0]!;
@@ -203,6 +216,8 @@ describe('the New node dialog', () => {
   it("stamps the answer's id onto the record it posted, then inserts THAT record (the shipped `node.id = created.id`)", async () => {
     const h = makeHarness();
 
+    // RE-POINTED 2026-11-02 by D3: opened first, so the pick the confirm reads is the one the opener pre-filled.
+    h.dialogs.handleNewNode();
     await h.dialogs.confirmNewNode('New branch');
 
     const postedObject = nodeServiceMock.createNode.mock.calls[0]![0] as NoteNode;
@@ -216,6 +231,9 @@ describe('the New node dialog', () => {
   it('lands the created node in the ONE tree — under its parent, in the index too, dialog closed', async () => {
     const h = makeHarness();
 
+    // RE-POINTED 2026-11-02 by D3: opened first. Without the open the pick is EMPTY and this row would be reading a ROOT —
+    // which is a different row from the one `root-1` names, and the row would pass for the wrong reason.
+    h.dialogs.handleNewNode();
     await h.dialogs.confirmNewNode('New branch');
 
     const parent = h.treeStore.index['root-1']!;
@@ -242,6 +260,8 @@ describe('the New node dialog', () => {
     });
     const h = makeHarness();
 
+    // RE-POINTED 2026-11-02 by D3: opened first.
+    h.dialogs.handleNewNode();
     await h.dialogs.confirmNewNode('New branch');
 
     expect(postedRecords[0]!.revision).toBe(0);
@@ -249,8 +269,12 @@ describe('the New node dialog', () => {
   });
 
   it('with nothing selected the new node is a ROOT (parentId null is the shipped meaning of "no selection")', async () => {
+    // RE-POINTED 2026-11-02 by D3, and the re-point STRENGTHENS this row rather than moving it: the emptiness is now walked
+    // through the dialog, not past it. `handleNewNode` over nothing picked OPENS (D2's asymmetry, pinned below) and
+    // pre-fills NOTHING, so the empty body below is the dialog's own empty pick read as a root.
     const h = makeHarness({ selectNode: null });
 
+    h.dialogs.handleNewNode();
     await h.dialogs.confirmNewNode('New root');
 
     expect(postedRecords[0]).toMatchObject({ parentId: null });
@@ -271,6 +295,9 @@ describe('the New node dialog', () => {
   it('an account whose tree is EMPTY still makes a ROOT: nothing picked, no parent named, one request (section 21 item 2)', async () => {
     const h = makeHarness({ selectNode: null, folders: [] });
 
+    // RE-POINTED 2026-11-02 by D3: opened first, so the empty tree is walked through the picker too — an empty picker over
+    // an empty tree, which is exactly what the account that owns nothing sees.
+    h.dialogs.handleNewNode();
     await h.dialogs.confirmNewNode('First root');
 
     expect(h.alerts).toEqual([]);
@@ -293,10 +320,21 @@ describe('the New node dialog', () => {
    *  commit 9 both folder reads carry the caller (`GET /notenodes/active` and `/notenodes/inactive`, `C:/msys64/tmp/p6_r170_out.txt`
    *  and `p6_r171_out.txt`), so no row of another account is ever in the tree a pick can select. Writing a second guard here
    *  would be a guard that can never fire.
+   *
+   *  RE-POINTED 2026-11-02 by D3 (docs/P5.1-PLAN.md section 29's queue, your word "YES"), and the re-point is the same one the
+   *  note twin's row took: since D2 the OPENER refuses over a marked sidebar selection, so this sentence is no longer reached
+   *  by standing on a marked folder and pressing `New node`. It is reached from INSIDE the dialog — the picker draws
+   *  `marked-1` struck through with its `Deleted` badge and `onNewNodeParentSelect` records the pick exactly as a user's click
+   *  does — and the CONFIRM refusing that pick is where the sentence lives. The SENTENCE is unchanged byte for byte and this
+   *  row is still its only pin.
    */
   it('refuses to file a new folder under a folder the delete marked: no request, no tree row, dialog closed', async () => {
-    const h = makeHarness({ selectNode: 'marked-1', folders: [...nodeRecords(), markedFolder()] });
+    // Opened over a LIVE folder, because over `marked-1` the opener answers nothing (D2, pinned two rows below) and this row
+    // would then be pinning the opener and not the confirm.
+    const h = makeHarness({ selectNode: 'child-1', folders: [...nodeRecords(), markedFolder()] });
 
+    h.dialogs.handleNewNode();
+    h.dialogs.onNewNodeParentSelect('marked-1');
     await h.dialogs.confirmNewNode('Under A Hole');
 
     expect(h.alerts).toEqual([
@@ -306,6 +344,77 @@ describe('the New node dialog', () => {
     expect(h.treeStore.index['created-1']).toBeUndefined();
     expect(Object.keys(h.treeStore.index)).toEqual(['root-1', 'child-1', 'marked-1']);
     expect(h.dialogs.newNodeDialogVisible.value).toBe(false);
+  });
+
+  /* THE PICKER ITSELF (D3, 2026-11-02, docs/P5.1-PLAN.md section 29's queue, your word "YES" to "should the SPA get a folder
+     picker inside the New note (and New node) dialog — its own ROW"). Three rows, in the order the app walks them: the dialog
+     HOLDS its own pick, that pick is what the create is filed under, and an EMPTY pick on THIS dialog is a ROOT. What the
+     picker RENDERS — the `q-tree`, the struck-through `Deleted` badge, the attributes the markup binds — is
+     `../../components/BrowseDialogs.test.ts`, and what a user SEES is your browser reading (G46: a unit rung, said out loud).
+     THE ONE DIFFERENCE FROM THE NOTE TWIN is the third row, and it is a ruling and not a detail: on the note dialog nothing
+     picked is a refusal, on THIS dialog nothing picked is a root (section 21 item 2). */
+  it('D3: the dialog holds its OWN picked parent - empty until opened, filled from the tree, cleared by Cancel', () => {
+    const h = makeHarness({ selectNode: 'child-1' });
+
+    // Not a mirror of the sidebar: nothing has been picked by THIS dialog yet.
+    expect(h.dialogs.newNodeParentKey.value).toBe(null);
+
+    h.dialogs.handleNewNode();
+
+    expect(h.dialogs.newNodeDialogVisible.value).toBe(true);
+    expect(h.dialogs.newNodeParentKey.value, 'the opener pre-fills the pick from the tree').toBe('child-1');
+
+    h.dialogs.onNewNodeParentSelect('root-1');
+
+    expect(h.dialogs.newNodeParentKey.value).toBe('root-1');
+    // and the sidebar did not move, which is the point of the pick being a ref this dialog owns (D-1's lesson, the same one
+    // `../move/useMoveFolderDialog.ts:77` writes for the folder move's target).
+    expect(h.treeStore.selectedKey, 'a pick inside the dialog is not a pick in the tree').toBe('child-1');
+
+    h.dialogs.cancelNewNode();
+
+    expect(h.dialogs.newNodeParentKey.value, 'a pick thrown away with the dialog is not a pick').toBe(null);
+  });
+
+  it('D3: the folder THE DIALOG PICKED is the folder the new folder is filed under, and the sidebar stays where it was', async () => {
+    const h = makeHarness({ selectNode: 'root-1' });
+
+    h.dialogs.handleNewNode();
+    h.dialogs.onNewNodeParentSelect('child-1');
+    await h.dialogs.confirmNewNode('D3 picked folder');
+
+    const posted = postedRecords[0]!;
+
+    expect(posted.parentId, 'the body names the pick THIS dialog made, not the sidebar').toBe('child-1');
+    expect(h.treeStore.index['created-1']!.data.parentId).toBe('child-1');
+    expect(h.treeStore.index['child-1']!.children.map((child) => child.key)).toContain('created-1');
+    expect(h.treeStore.selectedKey, 'the tree was never touched').toBe('root-1');
+    expect(h.alerts).toEqual([]);
+  });
+
+  /** THE DOOR THIS DIALOG MUST KEEP OPEN, and the one thing that makes it a twin-and-a-half of the note picker: clicking the
+   *  row the picker ALREADY highlights clears it, and on this dialog a cleared pick is a ROOT and not a refusal.
+   *  THE NULL IS MEASURED, NOT ASSUMED (G45 / G46, read out of `node_modules/quasar/src/components/tree/QTree.js:1694`,
+   *  2026-11-02): a selectable click emits `update:selected` with `key !== props.selected ? key : null` while
+   *  `noSelectionUnset` is unset (the default this markup leaves it), so a SECOND click on the highlighted row answers
+   *  `null`. That is the route the dialog's own line names out loud — "or none, which makes it a root" — and this row is what
+   *  pins the route's other end: the confirmation files a root and not a refusal (`folderCreateBlocked` asks the MARKED
+   *  parent and NOTHING else, `../tree/newRowRules.ts`). */
+  it('D3: a pick CLEARED inside the dialog is a ROOT, not a refusal - the one half this dialog does not share with the note twin', async () => {
+    const h = makeHarness({ selectNode: 'child-1' });
+
+    h.dialogs.handleNewNode();
+    expect(h.dialogs.newNodeParentKey.value, 'pre-filled on a real folder').toBe('child-1');
+
+    // The picker's own clearing click, spelled the way `QTree.js:1694` emits it.
+    h.dialogs.onNewNodeParentSelect(null);
+    expect(h.dialogs.newNodeParentKey.value).toBe(null);
+
+    await h.dialogs.confirmNewNode('Back to a root');
+
+    expect(h.alerts, 'an empty pick is not a refusal on this dialog').toEqual([]);
+    expect(postedRecords[0]).toMatchObject({ parentId: null, name: 'Back to a root' });
+    expect(h.treeStore.roots.map((root) => root.key)).toEqual(['created-1', 'root-1']);
   });
 
   /** THE OPENER HALF OF D2 (2026-11-02, docs/P5.1-PLAN.md section 29's queue, your word "Yes it makes sense"): the
@@ -377,10 +486,38 @@ describe('the New node dialog', () => {
   /** ONE ACCOUNT OF "is this folder one the delete marked", pinned as text (G48: counted with `split`, never `new RegExp`),
    *  the twin of the row `../note/useNoteNewAndDeleteDialogs.test.ts` writes for the note create: D26 rule 2 says one account
    *  of a rule, and the refusal this commit adds had to ask `../trash/deletedSelection.ts` rather than write a third inline
-   *  flag comparison of its own. */
+   *  flag comparison of its own.
+   *
+   *  WIDENED 2026-11-02 by D3 (your word "YES") rather than copied by a second row, so the census stays ONE row per file: the
+   *  picker's route writes the pick and NOTHING else (no refusal, no label read, no request), the pick itself is written in
+   *  three named places and no fourth (the opener's pre-fill, the picker's route, `cancelNewNode`'s hygiene), the ONE marked-
+   *  folder account is still asked once, the sidebar is read by the opener ALONE, and the confirm looks the pick up in the ONE
+   *  index (D-1). Counts re-taken from `useNewNodeDialog?raw` at this stop. */
   it('the create half asks the ONE account of a marked folder and writes no second spelling (G48)', () => {
     expect(nodeDialogSource.split('folderRowIsDeleted(').length - 1).toBe(1);
     expect(nodeDialogSource.split('.data.active').length - 1).toBe(0);
     expect(nodeDialogSource.split('active === false').length - 1).toBe(0);
+    // D3's four, measured on the same reading. THE MESSAGE SITS ON `expect`, not on `toBe` (vue-tsc 2026-11-02:
+    // `toBe` takes ONE argument — TS2554 on five rows — while `vitest run` SWALLOWED the extra one silently, so those
+    // five messages could never have printed. Re-spelled to this file's own idiom, every number and every word kept).
+    expect(
+      nodeDialogSource.split('onNewNodeParentSelect').length - 1,
+      'one declaration, one return entry — the body is one line',
+    ).toBe(2);
+    expect(
+      nodeDialogSource.split('newNodeParentKey.value =').length - 1,
+      'pre-fill, picker route, Cancel — no fourth',
+    ).toBe(3);
+    expect(
+      nodeDialogSource.split('folderCreateBlocked(').length - 1,
+      'the new-row account is asked once, at the opener',
+    ).toBe(1);
+    expect(nodeDialogSource.split('treeStore.selectedNode').length - 1, 'the sidebar is read by the opener ALONE').toBe(
+      1,
+    );
+    expect(
+      nodeDialogSource.split('treeStore.index[').length - 1,
+      'the confirm looks the pick up in the one index (D-1)',
+    ).toBe(1);
   });
 });

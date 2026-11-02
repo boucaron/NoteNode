@@ -178,7 +178,7 @@ const NOT_DECLARED = [
 ];
 
 describe('useBrowseDialogViews.ts (P4.collapse-2h) - it composes, it does not own', () => {
-  it('inside the budget the owners agreed to, MEASURED 2026-11-02 (this file 62 OVER at 312; the pair 29 OVER at 279)', () => {
+  it('inside the budget the owners agreed to, MEASURED 2026-11-02 (this file 72 OVER at 322; the pair 29 OVER at 279)', () => {
     /* RE-POINTED 2026-10-26 by the chrome seam, every number re-taken. This file did not move at all: still 224 with
        26 lines of headroom, exactly as Piece B left it (the eighth opener, the `historyTarget` name, the `treeStore`
        dep line and the header that writes all of it). The pair file went the other way again: the two lines the
@@ -218,10 +218,14 @@ describe('useBrowseDialogViews.ts (P4.collapse-2h) - it composes, it does not ow
     // the reason the D3 comment now sits above the `const {`), and nothing else. 62 OVER the aim, 188 short of the redesign
     // line - and the answer to a file over the aim has always been a smaller file (D20), 188 lines
     // of room from here to that answer.
-    expect(lineCount(dialogViewsSource)).toBe(312);
-    expect(lineCount(dialogViewsSource) - 250).toBe(62);
-    // of the pair: 188 lines of room in this file, 221 in its pair. Neither is anywhere near it.
-    expect(500 - lineCount(dialogViewsSource)).toBe(188);
+    // RE-POINTED THE SAME DAY BY D3'S SECOND HALF (the New NODE dialog's picker, the other row of the same ruling): 312 ->
+    // 322, measured 10 insertions / 0 deletions off `git diff HEAD --numstat` at this stop - the same shape again: two names
+    // destructured from the node composer, two members added to `nodeDialogModel`, and the comment that keeps them OUT of the
+    // destructure block. STILL no import, no ref, no handler: 72 OVER the aim, 178 short of the redesign line.
+    expect(lineCount(dialogViewsSource)).toBe(322);
+    expect(lineCount(dialogViewsSource) - 250).toBe(72);
+    // of the pair: 178 lines of room in this file, 221 in its pair. Neither is anywhere near it.
+    expect(500 - lineCount(dialogViewsSource)).toBe(178);
     expect(500 - lineCount(compositionSource)).toBe(221);
     /* MEASURED TWICE ON 2026-10-27 (docs/P5-PLAN.md item 22), and again on 2026-10-29 (P5.10), each time off this tree.
        The 2026-10-27 reading: 238 here with 12 lines of headroom, the pair 249 with one - after a morning run measured
@@ -252,7 +256,7 @@ describe('useBrowseDialogViews.ts (P4.collapse-2h) - it composes, it does not ow
     expect(lineCount(compositionSource)).toBe(279);
     expect(lineCount(compositionSource) - 250).toBe(29);
     // the same allowance read from this side, so the pair's budget claim is measured in both directions: this half is
-    // 53 OVER the 250 aim and has 197 lines before the redesign line, its pair 29 OVER with 221.
+    // 72 OVER the 250 aim and has 178 lines before the redesign line, its pair 29 OVER with 221.
     // and the file the seam moved into is inside the same budget, measured rather than assumed
     expect(lineCount(chromeWiringSource)).toBeLessThanOrEqual(250);
   });
@@ -409,7 +413,7 @@ describe('the five owners: called once each, and the two composers read whole', 
     expect(featureValueImports(chromeWiringSource)).toHaveLength(1); // ../search/ - the one owner it calls
   });
 
-  it('the note composer hands 18 names and the node composer 14, in the order their own test files pin', () => {
+  it('the note composer hands 18 names and the node composer 16, in the order their own test files pin', () => {
     // RE-POINTED 2026-11-02 by D3 (docs/P5.1-PLAN.md section 29's queue, your word "YES"): 16 -> 18, the two names the New
     // note dialog's folder picker is drawn from, in the order this file destructures them - which is the order
     // `../note/useNoteNewAndDeleteDialogs.ts` returns them, pinned there by `../note/useNoteDialogs.test.ts`.
@@ -433,12 +437,16 @@ describe('the five owners: called once each, and the two composers read whole', 
       'confirmMoveNote',
       'cancelMoveNote',
     ]);
+    // RE-POINTED 2026-11-02 by D3 (docs/P5.1-PLAN.md section 29's queue, your word "YES"): 14 -> 16, the same two-name move
+    // the note composer made in the same ruling, in the order `../node/useNewNodeDialog.ts` returns them.
     expect(destructureNames(dialogViewsSource, '} = useNodeDialogs({')).toEqual([
       'newNodeDialogVisible',
       'newNodeInput',
       'handleNewNode',
       'confirmNewNode',
       'cancelNewNode',
+      'newNodeParentKey',
+      'onNewNodeParentSelect',
       'renameNodeDialogVisible',
       'renameNodeInput',
       'handleRenameNode',
@@ -458,7 +466,7 @@ describe('the five owners: called once each, and the two composers read whole', 
   });
 });
 
-describe('the three model views: 17 / 17 / 20, built here and nowhere else (re-pointed by D3, 2026-11-02)', () => {
+describe('the three model views: 17 / 19 / 20, built here and nowhere else (re-pointed by D3, 2026-11-02)', () => {
   it('each literal is a list of shorthands, at the measured count, and names no opener', () => {
     /* RE-POINTED 2026-10-25 by Piece B: `otherDialogModel` went 14 members to 15 with `historyTarget`, the ref
        `src/features/history/useHistory.ts` owns and the History dialog's markup reads. It is a SHORTHAND like the
@@ -492,7 +500,7 @@ describe('the three model views: 17 / 17 / 20, built here and nowhere else (re-p
       // READS twice (the note move's picker and the new note's), which `BrowseDialogs.test.ts` pins on the read side -
       // 17 members against 18 reads.
       ['noteDialogModel', 17, 'renameNoteDialogVisible', 'renameNoteDialogVisible'],
-      ['nodeDialogModel', 17, 'newNodeDialogVisible', 'newNodeDialogVisible'],
+      ['nodeDialogModel', 19, 'newNodeDialogVisible', 'newNodeDialogVisible'],
       ['otherDialogModel', 20, 'user', 'historyDialogVisible'],
     ];
     for (const [name, expected, first, pinned] of counts) {

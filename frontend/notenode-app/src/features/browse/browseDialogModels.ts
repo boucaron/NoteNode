@@ -20,9 +20,10 @@ import type { AppTreeNode } from '../../models/TreeNode';
  * committed 731-line `BrowseView.vue` (docs/P4-LOG.md sec 1's row names the ranges). Re-measured 2026-10-30: 15 / 17 / 20 -
  * the third number moved with P5.10 and P5.11, the middle one with item 26's folder move today - and
  * `src/components/BrowseDialogs.test.ts` pins all three numbers against this file. RE-MEASURED 2026-11-02 by D3:
- * **17 / 17 / 20** - the two names the New note dialog's folder picker is drawn from. A group's member count and its
- * `model.` READ count are two different pins and D3 is the first stop that made them differ (17 members, 18 reads, because
- * `treeData` feeds two dialogs of that group); both numbers are pinned and the difference is named, not smoothed. This file declares NO ref and
+ * **17 / 19 / 20** - two names the New note dialog's folder picker is drawn from, two more the New node dialog's is drawn
+ * from. A group's member count and its `model.` READ count are two different pins and D3 is the first stop that made them
+ * differ (17 members read 18 times in the note group, 19 read 20 in the node group, because `treeData` feeds three pickers
+ * across the two groups); both numbers are pinned and the difference is named, not smoothed. This file declares NO ref and
  * NO handler: it is the boundary between owners, not an owner, and `BrowseDialogs.test.ts` counts the ref
  * declarations made in it as evidence of exactly that. The names are the
  * owners' own keys with the owners' own types, and `Reactive*` is the same `UnwrapNestedRefs` act `2c` used for
@@ -101,12 +102,23 @@ export interface BrowseNoteDialogModel {
  * sidebar draws - D-1), crossing this boundary a second time because a second component reads it. What is deliberately NOT
  * shared with the note half is the PICK: `moveTargetKey` is the note move's and `moveFolderTargetKey` is the folder move's,
  * because one ref held between two dialogs is how a stale pick survives from one into the other.
+ *
+ * **D3 (2026-11-02, docs/P5.1-PLAN.md section 29's queue, your word "YES"), and 17 became 19.** The New node dialog gained the
+ * picker its note twin gained in the same ruling, so two more names cross: `newNodeParentKey` and `onNewNodeParentSelect`,
+ * both owned by `src/features/node/useNewNodeDialog.ts` and merged through `src/features/node/useNodeDialogs.ts`. The picker's
+ * third binding is the third crossing of `treeData` in this file - the note move's picker, the folder move's picker and now
+ * the New node's, all rendering the ONE `treeStore.roots` ref (D-1) - which is why this group is 19 members read 20 times.
  */
 export interface BrowseNodeDialogModel {
   newNodeDialogVisible: Ref<boolean>;
   newNodeInput: Ref<string>;
   confirmNewNode: (title: string) => Promise<void>;
   cancelNewNode: () => void;
+  /** D3 (2026-11-02, your word "YES"): the New node dialog's OWN picked parent, declared by
+   *  `src/features/node/useNewNodeDialog.ts`, pre-filled from the tree's selection by the opener and rewritten by the picker
+   *  inside the dialog. `null` is not a missing pick on this dialog - it is a ROOT (docs/P5.1-PLAN.md section 21 item 2). */
+  newNodeParentKey: Ref<string | null>;
+  onNewNodeParentSelect: (key: string | null) => void;
 
   renameNodeDialogVisible: Ref<boolean>;
   renameNodeInput: Ref<string>;
@@ -125,7 +137,9 @@ export interface BrowseNodeDialogModel {
   /** One QTree node key, `null` when nothing is picked yet - THIS dialog's own pick, not `treeStore.moveTargetKey`. */
   moveFolderTargetKey: Ref<string | null>;
   onMoveFolderTargetSelect: (key: string | null) => void;
-  /** The SAME array the sidebar renders, not a copy of it (`treeStore.roots`, D-1) - the ref the note half carries too. */
+  /** The SAME array the sidebar renders, not a copy of it (`treeStore.roots`, D-1) - the ref the note half carries too, and
+   *  since D3 (2026-11-02) the ref THREE pickers in these two groups render: the note move's, the folder move's and the New
+   *  node's. */
   treeData: Ref<AppTreeNode[]>;
 }
 
