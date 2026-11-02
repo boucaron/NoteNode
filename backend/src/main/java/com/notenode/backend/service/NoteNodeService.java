@@ -269,12 +269,22 @@ public class NoteNodeService {
             // not own this folder is refused 403 and is not told it is a root, or whether its counter matches. The root
             // rule below stays the GLOBAL count Q6 kept it as - `countActiveRoots` answers 1 today and `notenodedemo`
             // owns that one root, so today a foreign caller is refused before ever reaching it.
+            //
+            // IT IS NO LONGER THE GLOBAL COUNT (2026-11-02, P5.1 row 5 commit 10, docs/P5.1-PLAN.md section 20, the
+            // owner's word "Notes should always have a folder" and then "Fix the data, and check the schema to enforce
+            // that, and also we need to update the backend and the frontend to prevent it. So everything is aligned").
+            // The paragraph above stands as it was written, and it is only true while one root exists in the database.
+            // `C:/msys64/tmp/p6_r134_out.txt` reads TWO active roots, one owned by each account, and with a global count
+            // that made this refusal answer false for both: either account could mark its own root and leave its own
+            // tree with no root at all - the exact state `TreeHasNoRootException` exists to refuse on the note side -
+            // while the other account's root kept the number above 1. The count is the caller's now, so each account is
+            // protected in its own tree and neither is protected by the other one's folder.
             OwnershipGuard.requiredFolder(marked, callerLogin, "delete");
 
-            if (marked.getParentId() == null && noteNodeRepository.countActiveRoots() <= 1) {
-                LOGGER.warn("Node with ID {} is the last active root of the tree. Deletion refused.", nodeId);
+            if (marked.getParentId() == null && noteNodeRepository.countActiveRoots(callerLogin) <= 1) {
+                LOGGER.warn("Node with ID {} is the caller's last active root. Deletion refused.", nodeId);
                 throw new RootNodeUndeletableException(
-                        "Node with ID " + nodeId + " is the last root of the tree and cannot be deleted.");
+                        "Node with ID " + nodeId + " is the last root of your tree and cannot be deleted.");
             }
 
             // Staleness after the root rule, and the order is a choice worth stating: the root rule is about the TREE

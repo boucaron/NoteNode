@@ -259,7 +259,7 @@ public class NoteService {
                             + toCreate.getId());
         }
 
-        fileParentlessOnRoot(toCreate);
+        fileParentlessOnRoot(toCreate, callerLogin);
         // THE TITLE RULE (your word "a" of 2026-10-31, docs/P5-ITEM26-STOP-20261031-1755.md "WHAT REMAINS" item 1, read
         // (a): a duplicate title under the same folder is refused, on BOTH write paths or the second one is a loophole).
         // It is judged HERE, after the parent is settled and before anything is written: a create that is refused must
@@ -398,7 +398,7 @@ public class NoteService {
         // Ruling (a) of 2026-10-29: the parent the body names, or the tree's root when it names none - the old POST's
         // rule, kept, not softened. It runs on the DETACHED row the body made, never on the managed row the guard just
         // read, so nothing here leaves a dirty entity for the transaction to flush behind the guarded statement's back.
-        fileParentlessOnRoot(incoming);
+        fileParentlessOnRoot(incoming, callerLogin);
 
         // THE TITLE RULE, on the path the ruling of 2026-10-31 did not name (your word "do all of it", item 16 of the
         // older opens in docs/P5-ITEM26-STOP-20261031-1755.md). A rule written on create and rename only is a rule the
@@ -460,19 +460,30 @@ public class NoteService {
     /**
      * The parent-filing rule both note writes share, written once: a note with no parent is filed on the oldest active
      * root, and a tree with no active root is a refusal rather than a row with a NULL parent.
+     *
+     * THE ROOT IS NOW THE CALLER'S OWN, since P5.1 row 5 commit 10 (2026-11-02, docs/P5.1-PLAN.md section 20, the
+     * owner's word "Notes should always have a folder"), and the sentence above is left as it was written because it is
+     * true of the commit that wrote it. What changed is WHICH oldest root: while `findActiveRootsByCreateDate` was
+     * global this method filed a note of one account into a folder of another one - measured, not feared,
+     * `C:/msys64/tmp/p6_r133_out.txt`, five notes of `notenodeallowed` hanging inside folders of `notenodedemo`, two of
+     * them live inside its `NoteNode Documentation`. Filing on the caller's own oldest root is the half that makes
+     * "always has a folder" mean a folder the owner can reach; the refusal below is the half that refuses to invent one
+     * for somebody the caller is not, and an account that owns no root is answered by that refusal and by nothing else:
+     * it creates a folder first, which the shipped browser can do from an empty sidebar (`notenodeallowed`'s own root
+     * `yesy`, parent_id NULL, made in the owner's tab at 00:41:34 - `C:/msys64/tmp/p6_r133_out.txt`).
      */
-    private void fileParentlessOnRoot(Note note) {
+    private void fileParentlessOnRoot(Note note, String callerLogin) {
         if (note.getParentNotenodeId() != null) {
             return;
         }
-        List<NoteNode> roots = noteNodeRepository.findActiveRootsByCreateDate();
+        List<NoteNode> roots = noteNodeRepository.findActiveRootsByCreateDate(callerLogin);
         if (roots.isEmpty()) {
-            LOGGER.warn("Note has no parent and the tree has no active root. Refusing to write an orphan.");
+            LOGGER.warn("Note has no parent and the caller owns no active root. Refusing to write an orphan.");
             throw new TreeHasNoRootException(
-                    "No active root node exists to file this note under, so it cannot be created.");
+                    "You own no root folder to file this note under, so it cannot be created: create a folder first.");
         }
         NoteNode root = roots.get(0);
-        LOGGER.debug("Note has no parent: filing it on root node {}", root.getId());
+        LOGGER.debug("Note has no parent: filing it on the caller's root node {}", root.getId());
         note.setParentNotenodeId(root.getId());
     }
 
@@ -736,12 +747,13 @@ public class NoteService {
             UUID parentId = toRestore.getParentNotenodeId();
             UUID parentToWrite = parentId;
             if (parentId == null) {
-                List<NoteNode> roots = noteNodeRepository.findActiveRootsByCreateDate();
+                List<NoteNode> roots = noteNodeRepository.findActiveRootsByCreateDate(callerLogin);
                 if (roots.isEmpty()) {
-                    LOGGER.warn("Note {} has no folder of its own and the tree has no active root. Restore refused.",
+                    LOGGER.warn("Note {} has no folder of its own and the caller owns no active root. Restore refused.",
                             noteId);
                     throw new TreeHasNoRootException(
-                            "No active root node exists to bring this note back under, so it cannot be restored.");
+                            "You own no root folder to bring this note back under, so it cannot be restored: create a "
+                                    + "folder first.");
                 }
                 parentToWrite = roots.get(0).getId();
             } else {

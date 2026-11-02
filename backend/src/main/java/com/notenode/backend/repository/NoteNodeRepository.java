@@ -121,17 +121,43 @@ public interface NoteNodeRepository extends JpaRepository<NoteNode, UUID> {
      * (findAllActiveNodesSortedByCreateDate's anchor row). Counting active roots is what makes "the last one cannot
      * be deleted" a queryable rule instead of a hardcoded uuid.
      */
-    @Query("SELECT COUNT(n) FROM NoteNode n WHERE n.parentId IS NULL AND n.active = TRUE")
-    long countActiveRoots();
+    /**
+     * NEW at P5.14 (the protected-root ruling). "Root" is spelled here as data, never as a constant: parent_id IS
+     * NULL and active = TRUE - the same condition the recursive tree query above already starts from
+     * (findAllActiveNodesSortedByCreateDate's anchor row). Counting active roots is what makes "the last one cannot
+     * be deleted" a queryable rule instead of a hardcoded uuid.
+     *
+     * CARRIES ITS CALLER SINCE P5.1 ROW 5 COMMIT 10 (2026-11-02, docs/P5.1-PLAN.md section 20, the owner's words
+     * "Notes should always have a folder" followed by "Fix the data, and check the schema to enforce that, and also we
+     * need to update the backend and the frontend to prevent it. So everything is aligned"). THE SENTENCE ABOVE STANDS
+     * AS IT WAS WRITTEN and this paragraph is the change, forward: the count was the GLOBAL one until this commit, and
+     * once every account owns its own root a global count protects nobody - measured at `C:/msys64/tmp/p6_r134_out.txt`
+     * and `p6_r137_out.txt`, TWO active roots in one database, one per account, so `<= 1` answered false and either
+     * account could empty its own tree while the other account's root kept the number looking safe. "The last root
+     * cannot be deleted" is now "the last root of THIS CALLER'S tree cannot be deleted", because that is the only tree
+     * a caller can empty.
+     */
+    @Query("SELECT COUNT(n) FROM NoteNode n WHERE n.parentId IS NULL AND n.active = TRUE AND n.ownerId = :caller")
+    long countActiveRoots(@Param("caller") String caller);
 
     /**
      * NEW at P5.14 commit 2 (THE NOTE HALF OF THE PROTECTED ROOT). THE ROOTS A PARENTLESS NOTE CAN BE FILED ONTO:
      * the ACTIVE roots, oldest first (create_date ASC), so the answer is the original top of the tree and it is
      * deterministic when more than one root exists. "Root" is again spelled as data - parent_id IS NULL AND
      * active = TRUE - and no uuid is written anywhere.
+     *
+     * CARRIES ITS CALLER SINCE P5.1 ROW 5 COMMIT 10, on the same word as the count beside it and for a leak that was
+     * measured rather than imagined. This is the read `NoteService#fileParentlessOnRoot` files a note into, and while
+     * it was global it handed a note of one account to a folder of another one: `C:/msys64/tmp/p6_r133_out.txt` reads
+     * FIVE notes of `notenodeallowed` filed inside folders of `notenodedemo`, two of them active inside `NoteNode
+     * Documentation`, and `p5_14_fileOrphanNotesUnderTheRoot.SQL` is the file that once put them there. A note filed
+     * where its owner cannot see it does not "have a folder" in any sense this phase is guarding, and after commit 9
+     * hid the tree from a foreign caller the filing rule was the half still writing into somebody else's tree.
+     * NO ORDER KEY MOVED: create_date ASC, unchanged, because ASK 9 is closed and an order is a ruling.
      */
-    @Query("SELECT n FROM NoteNode n WHERE n.parentId IS NULL AND n.active = TRUE ORDER BY n.createDate ASC")
-    List<NoteNode> findActiveRootsByCreateDate();
+    @Query("SELECT n FROM NoteNode n WHERE n.parentId IS NULL AND n.active = TRUE AND n.ownerId = :caller"
+            + " ORDER BY n.createDate ASC")
+    List<NoteNode> findActiveRootsByCreateDate(@Param("caller") String caller);
 
     // Insert Method (uses JpaRepository's save method)
     @Override
@@ -162,6 +188,17 @@ public interface NoteNodeRepository extends JpaRepository<NoteNode, UUID> {
      * the trash list now carry the clause. `countActiveRoots` and `findActiveRootsByCreateDate` are the two that were
      * NOT moved, and the reason is written on the walk above them - moving them is the per-owner root ruling, which is
      * the owner's to make and is asked for in docs/P5.1-PLAN.md section 17, not decided here.
+     *
+     * FORWARD AGAIN, 2026-11-02, ROW 5 COMMIT 10: THE RULING WAS MADE and those two are moved. The owner's words of
+     * docs/P5.1-PLAN.md section 20 - "Notes should always have a folder", then "Fix the data, and check the schema to
+     * enforce that, and also we need to update the backend and the frontend to prevent it. So everything is aligned" -
+     * are the ruling this file waits for, and `C:/msys64/tmp/p6_r134_out.txt` is the measurement that says why the
+     * global shape protects no account: 1 root for `notenodeallowed` and 1 for `notenodedemo`, so the global count is 2
+     * and "the last root cannot be deleted" answers false for both. Four folder reads carry their caller now - the walk,
+     * the trash, and these two - and ONE does not: `countMovedFolderOnTheParentsAbove`, which asks a fact about rows
+     * ("is the folder being moved somewhere on the chain above this target?") rather than a set of rows to show, and a
+     * loop that exists through somebody else's rows is still a loop the day one of them is restored. That is the one
+     * un-carried folder read left in this file, and it stays un-carried on purpose.
      */
 
 

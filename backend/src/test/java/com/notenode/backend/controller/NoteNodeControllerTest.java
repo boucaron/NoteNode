@@ -390,7 +390,7 @@ class NoteNodeControllerTest {
         UUID rootId = UUID.fromString("dddddddd-dddd-dddd-dddd-dddddddddddd");
         NoteNodeService service = mock(NoteNodeService.class);
         when(service.deleteNodeById(rootId, 0L, CALLER)).thenThrow(new RootNodeUndeletableException(
-                "Node with ID " + rootId + " is the last root of the tree and cannot be deleted."));
+                "Node with ID " + rootId + " is the last root of your tree and cannot be deleted."));
 
         mvcWith(service).perform(delete("/notenodes/" + rootId).principal(caller(CALLER))
                         .contentType("application/json").content("{\"revision\":0}"))
@@ -401,7 +401,7 @@ class NoteNodeControllerTest {
                 .andExpect(jsonPath("$.title").value("Conflict"))
                 .andExpect(jsonPath("$.instance").value("/notenodes/" + rootId))
                 .andExpect(jsonPath("$.detail").value(
-                        "Node with ID " + rootId + " is the last root of the tree and cannot be deleted."));
+                        "Node with ID " + rootId + " is the last root of your tree and cannot be deleted."));
     }
 
     /**

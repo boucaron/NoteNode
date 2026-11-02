@@ -231,13 +231,21 @@ class OwnerPredicateRuleTest {
         // and the owner took it, on a live reading of what the unfiltered read answers: `C:/msys64/tmp/p6_r117_out.txt`,
         // logged in as `notenodeallowed`, `GET /notenodes/active` answering 8 folders, every one `owner=notenodedemo`,
         // the word being "it should not display at all the Tree Nodes from notenodedemo, fix that!". TWO folder reads
-        // now carry it - the tree walk and the trash list - and the two that do not are pinned as the un-carried half
-        // in the row below, because moving them is the per-owner root ruling and that is the owner's to make.
-        assertEquals(2, folderReadsCarryingIt,
-                "the folder reads that judge their caller moved - re-read which two they are (`findAllActiveNodesSortedBy"
+        // carried it after that commit - the tree walk and the trash list - and the two that did not were pinned as the
+        // un-carried half in the row below, because moving them is the per-owner root ruling and that is the owner's to
+        // make.
+        //
+        // RE-POINTED A THIRD TIME, 2026-11-02, ROW 5 COMMIT 10: the ruling was made (docs/P5.1-PLAN.md section 20, the
+        // owner's words "Notes should always have a folder" and then "Fix the data, and check the schema to enforce
+        // that, and also we need to update the backend and the frontend to prevent it. So everything is aligned"), and
+        // the two root reads are now the third and fourth folder reads carrying it. FOUR of the five folder reads judge
+        // their caller and ONE does not; the number that is not this row's to keep is pinned by name below, which is
+        // how this file has always handled the exception rather than leaving a reader to count and hope.
+        assertEquals(4, folderReadsCarryingIt,
+                "the folder reads that judge their caller moved - re-read which four they are (`findAllActiveNodesSortedBy"
                         + "CreateDate` in both legs and both halves, `findInactiveNodesSortedByCreateDate` in page and "
-                        + "count) and which three deliberately do NOT (`countActiveRoots`, `findActiveRootsByCreateDate`, "
-                        + "`countMovedFolderOnTheParentsAbove`) before moving a number");
+                        + "count, `countActiveRoots`, `findActiveRootsByCreateDate`) and which one deliberately does NOT "
+                        + "(`countMovedFolderOnTheParentsAbove`, pinned by name in the row below) before moving a number");
     }
 
     /** THE FOLDER TREE AND THE FOLDER TRASH CARRY THEIR CALLER IN EVERY HALF A READER WOULD OTHERWISE FORGET: the anchor
@@ -279,19 +287,47 @@ class OwnerPredicateRuleTest {
                 "the trash's order moved beside the filter: " + trash.value());
     }
 
-    /** THE THREE FOLDER READS THAT DO NOT CARRY A CALLER, named instead of left to a reader to count and hope. THE ROOT
-     *  READS ARE THE OPEN HALF of the ruling that filtered the tree: `countActiveRoots` is still the GLOBAL count the
-     *  protected-root rule judges "the last root cannot be deleted" by, and `findActiveRootsByCreateDate` is still the
-     *  global list a parentless note is filed onto - which is how an account that owns no folder can still create at all
-     *  today, and also how it keeps being handed a folder of somebody else's to file into. Turning both of them per-owner
-     *  is the per-owner root ruling docs/P5.1-PLAN.md section 17 asks for; it is not this commit's to take. The loop
-     *  guard is a different kind of read again: it asks a fact about rows (`is the moved folder on the chain above this
-     *  target?`) and a loop that exists through somebody else's rows is still a loop the day one of them is restored.
+    /** THE TWO ROOT READS CARRY THEIR CALLER, IN THE HALF A READER WOULD FORGET AND IN THE ORDER A READER WOULD NOT
+     *  EXPECT TO BE TOUCHED. NEW at row 5 commit 10 (2026-11-02, docs/P5.1-PLAN.md section 20, the owner's word "Notes
+     *  should always have a folder"), on the same idiom the two rows above use - read the shipped text and refuse a
+     *  drift. WHAT THIS CAN PROVE is presence: that the count of roots a deletion is judged by is the caller's count, and
+     *  that the list a parentless note is filed onto is the caller's list. WHAT IT CANNOT PROVE is what either answers a
+     *  live account - `C:/msys64/tmp/p6_r134_out.txt` and `p6_r137_out.txt` are the SELECT-only half (1 active root for
+     *  `notenodeallowed` and 1 for `notenodedemo`, which is the measurement that made the global count protect nobody),
+     *  and the HTTP half is read off the restarted stack after this commit.
      */
     @Test
-    void theThreeFolderReadsThatJudgeNoCallerAreNamedAndNotLeftToBeGuessedAt() throws Exception {
-        for (String name : List.of("countActiveRoots", "findActiveRootsByCreateDate",
-                "countMovedFolderOnTheParentsAbove")) {
+    void theTwoRootReadsCarryTheirCallerAndKeepTheirOrder() throws Exception {
+        Query count = NoteNodeRepository.class.getMethod("countActiveRoots", String.class).getAnnotation(Query.class);
+        assertTrue(count.value().contains(PREDICATE_JPQL),
+                "countActiveRoots counts every account's roots, so with one root per account the global number is 2 and "
+                        + "the rule 'the last root cannot be deleted' answers false for both of them: " + count.value());
+        assertFalse(count.value().contains("ORDER BY"),
+                "a count grew an order key, which is a ruling arriving as a side effect: " + count.value());
+
+        Query list = NoteNodeRepository.class
+                .getMethod("findActiveRootsByCreateDate", String.class).getAnnotation(Query.class);
+        assertTrue(list.value().contains(PREDICATE_JPQL),
+                "findActiveRootsByCreateDate is the list `NoteService#fileParentlessOnRoot` files a parentless note onto, "
+                        + "and unfiltered it hands a note of one account to a folder of another one "
+                        + "(C:/msys64/tmp/p6_r133_out.txt, five of them): " + list.value());
+        assertTrue(list.value().contains("ORDER BY n.createDate ASC"),
+                "the root list's order moved beside the filter - oldest-first is the ruling P5.14 commit 2 made and an "
+                        + "order is not this commit's to re-decide: " + list.value());
+    }
+
+    /** THE FOLDER READS THAT DO NOT CARRY A CALLER, named instead of left to a reader to count and hope. THE NAME OF
+     *  THIS ROW MOVED at row 5 commit 10 because the number it names moved: it was written pinning THREE (`countActiveRoots`
+     *  and `findActiveRootsByCreateDate` as the open half of the per-owner root ruling, plus the loop guard), commit 9
+     *  left all three true, and this commit closes the first two. THE HALF THAT REMAINS is a different kind of read, and
+     *  the reason it is left alone is written here rather than discovered later: `countMovedFolderOnTheParentsAbove` asks
+     *  a fact about rows (`is the folder being moved somewhere on the chain above this target?`) - it shows nobody
+     *  anything - and a loop that exists through somebody else's rows is still a loop the day one of them is restored.
+     *  Renaming the row, not deleting it: what it was written to pin is still the reason it exists.
+     */
+    @Test
+    void theFolderReadsThatJudgeNoCallerAreNamedAndNotLeftToBeGuessedAt() throws Exception {
+        for (String name : List.of("countMovedFolderOnTheParentsAbove")) {
             for (Method method : NoteNodeRepository.class.getMethods()) {
                 if (!method.getName().equals(name)) {
                     continue;
@@ -301,7 +337,8 @@ class OwnerPredicateRuleTest {
                 String text = query.value() + " " + query.countQuery();
                 assertFalse(text.contains(PREDICATE_SQL) || text.contains(PREDICATE_JPQL),
                         name + " gained an owner clause without its ruling being made - and the ruling it waits for is "
-                                + "the per-owner root, asked in docs/P5.1-PLAN.md section 17: " + text);
+                                + "the per-owner root, which was made at row 5 commit 10 for the two root reads and is NOT "
+                                + "made for this one, the loop guard over a folder move: " + text);
             }
         }
     }

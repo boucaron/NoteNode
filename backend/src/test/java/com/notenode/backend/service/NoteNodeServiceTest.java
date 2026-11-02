@@ -115,12 +115,12 @@ class NoteNodeServiceTest {
     @Test
     void theLastActiveRootIsRefusedAndNeverDeleted() {
         when(nodes.findById(NODE_ID)).thenReturn(Optional.of(node(NODE_ID, null)));
-        when(nodes.countActiveRoots()).thenReturn(1L);
+        when(nodes.countActiveRoots(CALLER)).thenReturn(1L);
 
         RootNodeUndeletableException refused = assertThrows(RootNodeUndeletableException.class,
                 () -> service.deleteNodeById(NODE_ID, 0L, CALLER));
 
-        assertEquals("Node with ID " + NODE_ID + " is the last root of the tree and cannot be deleted.",
+        assertEquals("Node with ID " + NODE_ID + " is the last root of your tree and cannot be deleted.",
                 refused.getMessage());
         verify(nodes, never()).deleteById(any(UUID.class));
         verify(nodes, never()).save(any(NoteNode.class));
@@ -132,7 +132,7 @@ class NoteNodeServiceTest {
     void aRootIsStillMarkedInactiveWhenAnotherActiveRootRemains() {
         NoteNode root = node(NODE_ID, null);
         when(nodes.findById(NODE_ID)).thenReturn(Optional.of(root));
-        when(nodes.countActiveRoots()).thenReturn(2L);
+        when(nodes.countActiveRoots(CALLER)).thenReturn(2L);
         when(nodes.markNodeInactive(eq(NODE_ID), eq(CALLER), any(OffsetDateTime.class), eq(0L), eq(1L), eq(CALLER))).thenReturn(1);
 
         assertEquals(true, service.deleteNodeById(NODE_ID, 0L, CALLER));
@@ -143,6 +143,31 @@ class NoteNodeServiceTest {
         verify(nodes).markNodeInactive(eq(NODE_ID), eq(CALLER), any(OffsetDateTime.class), eq(0L), eq(1L), eq(CALLER));
         verify(nodes, never()).save(any(NoteNode.class));
         verify(nodes, never()).deleteById(NODE_ID);
+    }
+
+    /**
+     * P5.1 ROW 5 COMMIT 10 (2026-11-02, docs/P5.1-PLAN.md section 20, the owner's word "Notes should always have a
+     * folder", then "Fix the data, and check the schema to enforce that, and also we need to update the backend and the
+     * frontend to prevent it. So everything is aligned"). THE ROOT COUNT IS ASKED ABOUT THE CALLER, pinned as an
+     * argument and not as a sentence: `countActiveRoots(CALLER)`, and never the other account's count. WHAT MADE THIS
+     * NECESSARY is measured, not argued - `C:/msys64/tmp/p6_r134_out.txt` and its re-run `p6_r137_out.txt` read TWO
+     * active roots in this database, one owned by each account - so the global count this method used to ask was 2,
+     * `<= 1` answered false for both, and either account could mark its own root and leave its own tree with no root at
+     * all while the other account's folder kept the number looking safe. WHAT A MOCK CAN SAY is the name a method is
+     * asked with; what the count answers against live rows is read off the running stack after the restart.
+     */
+    @Test
+    void theRootCountIsAskedForTheCallerAndForNoOtherLogin() {
+        when(nodes.findById(NODE_ID)).thenReturn(Optional.of(node(NODE_ID, null)));
+        when(nodes.countActiveRoots(CALLER)).thenReturn(1L);
+        when(nodes.countActiveRoots(FOREIGNER)).thenReturn(4L);
+
+        assertThrows(RootNodeUndeletableException.class, () -> service.deleteNodeById(NODE_ID, 0L, CALLER));
+
+        verify(nodes).countActiveRoots(CALLER);
+        verify(nodes, never()).countActiveRoots(FOREIGNER);
+        verify(nodes, never()).markNodeInactive(any(UUID.class), any(), any(OffsetDateTime.class), anyLong(),
+                anyLong(), any());
     }
 
     /**
@@ -161,7 +186,7 @@ class NoteNodeServiceTest {
         verify(nodes).markNodeInactive(eq(NODE_ID), eq(CALLER), any(OffsetDateTime.class), eq(0L), eq(1L), eq(CALLER));
         verify(nodes, never()).save(any(NoteNode.class));
         verify(nodes, never()).deleteById(NODE_ID);
-        verify(nodes, never()).countActiveRoots();
+        verify(nodes, never()).countActiveRoots(CALLER);
     }
 
     /**
@@ -181,7 +206,7 @@ class NoteNodeServiceTest {
 
         verify(nodes, never()).deleteById(any(UUID.class));
         verify(nodes, never()).markNodeInactive(any(UUID.class), any(), any(OffsetDateTime.class), anyLong(), anyLong(), any());
-        verify(nodes, never()).countActiveRoots();
+        verify(nodes, never()).countActiveRoots(CALLER);
     }
 
     /**
@@ -330,7 +355,7 @@ class NoteNodeServiceTest {
         NoteNode root = node(NODE_ID, null);
         root.setRevision(6L);
         when(nodes.findById(NODE_ID)).thenReturn(Optional.of(root));
-        when(nodes.countActiveRoots()).thenReturn(1L);
+        when(nodes.countActiveRoots(CALLER)).thenReturn(1L);
 
         assertThrows(RootNodeUndeletableException.class, () -> service.deleteNodeById(NODE_ID, 5L, CALLER));
 
@@ -920,13 +945,13 @@ class NoteNodeServiceTest {
     @Test
     void anotherAccountLastActiveRootIsRefusedByOwnershipBeforeTheGlobalRootRuleIsAsked() {
         when(nodes.findById(NODE_ID)).thenReturn(Optional.of(foreignFolder(NODE_ID, null, 0L)));
-        when(nodes.countActiveRoots()).thenReturn(1L);
+        when(nodes.countActiveRoots(CALLER)).thenReturn(1L);
 
         ForeignRowException refusal = assertThrows(ForeignRowException.class,
                 () -> service.deleteNodeById(NODE_ID, 0L, CALLER));
 
         assertEquals("This folder belongs to another account: the delete was refused.", refusal.getMessage());
-        verify(nodes, never()).countActiveRoots();
+        verify(nodes, never()).countActiveRoots(CALLER);
         verify(nodes, never()).markNodeInactive(any(UUID.class), any(), any(OffsetDateTime.class), anyLong(),
                 anyLong(), any());
     }

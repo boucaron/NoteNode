@@ -284,7 +284,7 @@ class NoteControllerTest {
     void createNoteRefusesWithA409WhenTheTreeHasNoRootToFillAParentWith() throws Exception {
         NoteService service = mock(NoteService.class);
         when(service.createNote(any(Note.class), any())).thenThrow(new TreeHasNoRootException(
-                "No active root node exists to file this note under, so it cannot be created."));
+                "You own no root folder to file this note under, so it cannot be created: create a folder first."));
 
         mvcWith(service).perform(post(CREATE_URI).principal(caller(CALLER)).contentType("application/json")
                         .content("{\"title\":\"orphan at heart\"}"))
@@ -294,7 +294,7 @@ class NoteControllerTest {
                 .andExpect(jsonPath("$.title").value("Conflict"))
                 .andExpect(jsonPath("$.instance").value(CREATE_URI))
                 .andExpect(jsonPath("$.detail").value(
-                        "No active root node exists to file this note under, so it cannot be created."));
+                        "You own no root folder to file this note under, so it cannot be created: create a folder first."));
 
         verify(service).createNote(any(Note.class), any());
     }

@@ -168,7 +168,7 @@ class NoteServiceTest {
         assertSame(saved, service.createNote(toSave, CALLER));
         verify(notes).save(toSave);
         verify(notes, never()).existsById(any());
-        verify(nodes, never()).findActiveRootsByCreateDate();
+        verify(nodes, never()).findActiveRootsByCreateDate(CALLER);
     }
 
     /**
@@ -188,7 +188,7 @@ class NoteServiceTest {
 
         assertTrue(refused.getMessage().contains(NOTE_ID.toString()), "the refusal names the identifier it refused");
         verify(notes, never()).save(any(Note.class));
-        verify(nodes, never()).findActiveRootsByCreateDate();
+        verify(nodes, never()).findActiveRootsByCreateDate(CALLER);
     }
 
     /** THE CASE THAT USED TO BE AN ANSWER AND IS NOW A REFUSAL (P5.6, 2026-10-29, docs/P5-PLAN.md item 24, your words
@@ -209,7 +209,7 @@ class NoteServiceTest {
         assertEquals("A create must not name an identifier the database already has: a note with ID "
                 + NOTE_ID + " already exists.", refused.getMessage());
         verify(notes, never()).save(any(Note.class));
-        verify(nodes, never()).findActiveRootsByCreateDate();
+        verify(nodes, never()).findActiveRootsByCreateDate(CALLER);
     }
 
     /**
@@ -331,7 +331,7 @@ class NoteServiceTest {
         assertNull(service.updateNote(NOTE_ID, incoming, CALLER));
         verify(notes, never()).editNoteRow(any(UUID.class), any(), any(), any(), any(), any(), any(OffsetDateTime.class), anyLong(), anyLong(), any());
         verify(notes, never()).save(any(Note.class));
-        verify(nodes, never()).findActiveRootsByCreateDate();
+        verify(nodes, never()).findActiveRootsByCreateDate(CALLER);
     }
 
     /**
@@ -352,7 +352,7 @@ class NoteServiceTest {
         NoteNode root = node();
         root.setParentId(null);
         when(notes.findById(NOTE_ID)).thenReturn(Optional.of(storedWithFolder));
-        when(nodes.findActiveRootsByCreateDate()).thenReturn(List.of(root));
+        when(nodes.findActiveRootsByCreateDate(CALLER)).thenReturn(List.of(root));
         when(notes.editNoteRow(eq(NOTE_ID), eq("Title"), eq("body"), eq(NODE_ID), eq(Boolean.TRUE), eq(CALLER), any(OffsetDateTime.class), eq(0L), eq(1L), eq(CALLER))).thenReturn(1);
 
         service.updateNote(NOTE_ID, bodyWithoutParent, CALLER);
@@ -360,7 +360,7 @@ class NoteServiceTest {
         // Pinned on the ARGUMENT of the guarded write, not on the row the mock answers with: the parent that reaches
         // the database is the ROOT's id, which is what the rule says and what the old whole-row POST did.
         verify(notes).editNoteRow(eq(NOTE_ID), eq("Title"), eq("body"), eq(NODE_ID), eq(Boolean.TRUE), eq(CALLER), any(OffsetDateTime.class), eq(0L), eq(1L), eq(CALLER));
-        verify(nodes).findActiveRootsByCreateDate();
+        verify(nodes).findActiveRootsByCreateDate(CALLER);
 
         Note storedWithoutFolder = note();
         storedWithoutFolder.setParentNotenodeId(null);
@@ -381,12 +381,12 @@ class NoteServiceTest {
         Note bodyWithoutParent = note();
         bodyWithoutParent.setParentNotenodeId(null);
         when(notes.findById(NOTE_ID)).thenReturn(Optional.of(stored));
-        when(nodes.findActiveRootsByCreateDate()).thenReturn(List.of());
+        when(nodes.findActiveRootsByCreateDate(CALLER)).thenReturn(List.of());
 
         TreeHasNoRootException refused = assertThrows(TreeHasNoRootException.class,
                 () -> service.updateNote(NOTE_ID, bodyWithoutParent, CALLER));
 
-        assertEquals("No active root node exists to file this note under, so it cannot be created.",
+        assertEquals("You own no root folder to file this note under, so it cannot be created: create a folder first.",
                 refused.getMessage());
         verify(notes, never()).editNoteRow(any(UUID.class), any(), any(), any(), any(), any(), any(OffsetDateTime.class), anyLong(), anyLong(), any());
         verify(notes, never()).save(any(Note.class));
@@ -407,7 +407,7 @@ class NoteServiceTest {
         service.updateNote(NOTE_ID, incoming, CALLER);
 
         verify(notes).editNoteRow(eq(NOTE_ID), eq("Title"), eq("body"), eq(otherFolder), eq(Boolean.TRUE), eq(CALLER), any(OffsetDateTime.class), eq(0L), eq(1L), eq(CALLER));
-        verify(nodes, never()).findActiveRootsByCreateDate();
+        verify(nodes, never()).findActiveRootsByCreateDate(CALLER);
     }
 
     /** THE OTHER HONEST CASE: a body with no identifier is an insert, and the guard asks nothing of the database for it. */
@@ -454,7 +454,7 @@ class NoteServiceTest {
         toSave.setParentNotenodeId(null);
         NoteNode root = node();
         root.setParentId(null);
-        when(nodes.findActiveRootsByCreateDate()).thenReturn(List.of(root));
+        when(nodes.findActiveRootsByCreateDate(CALLER)).thenReturn(List.of(root));
         when(notes.save(any(Note.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         Note saved = service.createNote(toSave, CALLER);
@@ -476,7 +476,7 @@ class NoteServiceTest {
         NoteNode newer = node();
         newer.setId(secondRoot);
         newer.setParentId(null);
-        when(nodes.findActiveRootsByCreateDate()).thenReturn(List.of(oldest, newer));
+        when(nodes.findActiveRootsByCreateDate(CALLER)).thenReturn(List.of(oldest, newer));
         when(notes.save(any(Note.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         assertEquals(NODE_ID, service.createNote(toSave, CALLER).getParentNotenodeId());
@@ -492,12 +492,60 @@ class NoteServiceTest {
         Note toSave = note();
         toSave.setId(null); // RE-POINTED at P5.6, 2026-10-29: this row is about the tree, and a create names no
         // identifier at all any more - so the `existsById` stub this row used to carry is gone with the guard it answered
-        when(nodes.findActiveRootsByCreateDate()).thenReturn(List.of());
+        when(nodes.findActiveRootsByCreateDate(CALLER)).thenReturn(List.of());
 
         TreeHasNoRootException refused = assertThrows(TreeHasNoRootException.class, () -> service.createNote(toSave, CALLER));
 
-        assertEquals("No active root node exists to file this note under, so it cannot be created.",
+        assertEquals("You own no root folder to file this note under, so it cannot be created: create a folder first.",
                 refused.getMessage());
+        verify(notes, never()).save(any(Note.class));
+    }
+
+    /**
+     * P5.1 ROW 5 COMMIT 10 (2026-11-02, docs/P5.1-PLAN.md section 20, the owner's word "Notes should always have a
+     * folder"). WHICH ACCOUNT'S ROOTS THE FILING ASKS ABOUT, pinned as an argument and not as a sentence: the read is
+     * made for the caller and for no other login. THE MEASUREMENT THIS ROW IS WRITTEN AGAINST is
+     * `C:/msys64/tmp/p6_r133_out.txt` - FIVE notes of `notenodeallowed` filed inside folders of `notenodedemo`, two of
+     * them live inside its `NoteNode Documentation` - which is what the global root list produced every time a note was
+     * created with no folder chosen. WHAT A MOCK CAN SAY here is the name that is asked with; what the clause answers
+     * against live rows is read off the running stack after the restart, on the grounds the header of this file states.
+     */
+    @Test
+    void aParentlessNoteIsFiledOnTheCallersOwnRootListAndAskedOfNoOtherLogin() {
+        Note toSave = note();
+        toSave.setId(null);
+        toSave.setParentNotenodeId(null);
+        NoteNode callersRoot = node();
+        callersRoot.setParentId(null);
+        when(nodes.findActiveRootsByCreateDate(CALLER)).thenReturn(List.of(callersRoot));
+        when(notes.save(any(Note.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        assertEquals(NODE_ID, service.createNote(toSave, CALLER).getParentNotenodeId());
+
+        verify(nodes).findActiveRootsByCreateDate(CALLER);
+        verify(nodes, never()).findActiveRootsByCreateDate(FOREIGNER);
+    }
+
+    /** THE REFUSAL IS THE CALLER'S OWN EMPTY TREE, not the database's. Another account has roots, this caller has none,
+     *  and the answer is still a refusal with nothing written - the half the global list hid, where an account with no
+     *  folder of its own was quietly given somebody else's. An account that owns no root creates a folder first, and the
+     *  shipped browser can do exactly that from an empty sidebar: `notenodeallowed`'s own root `yesy`, parent_id NULL,
+     *  made in the owner's tab at 2026-11-02 00:41:34 (`C:/msys64/tmp/p6_r133_out.txt`). */
+    @Test
+    void aParentlessNoteIsRefusedWhenTheCallerOwnsNoRootEvenThoughAnotherAccountHasRoots() {
+        Note toSave = note();
+        toSave.setId(null);
+        toSave.setParentNotenodeId(null);
+        when(nodes.findActiveRootsByCreateDate(FOREIGNER)).thenReturn(List.of());
+        when(nodes.findActiveRootsByCreateDate(CALLER)).thenReturn(List.of(node()));
+
+        TreeHasNoRootException refused = assertThrows(TreeHasNoRootException.class,
+                () -> service.createNote(toSave, FOREIGNER));
+
+        assertEquals("You own no root folder to file this note under, so it cannot be created: create a folder first.",
+                refused.getMessage());
+        verify(nodes).findActiveRootsByCreateDate(FOREIGNER);
+        verify(nodes, never()).findActiveRootsByCreateDate(CALLER);
         verify(notes, never()).save(any(Note.class));
     }
 
@@ -736,7 +784,7 @@ class NoteServiceTest {
         NoteNode newerRoot = node();
         newerRoot.setId(UUID.fromString("dddddddd-dddd-dddd-dddd-dddddddddddd"));
         when(notes.findById(NOTE_ID)).thenReturn(Optional.of(marked), Optional.of(readBack));
-        when(nodes.findActiveRootsByCreateDate()).thenReturn(List.of(olderRoot, newerRoot));
+        when(nodes.findActiveRootsByCreateDate(CALLER)).thenReturn(List.of(olderRoot, newerRoot));
         when(notes.restoreNoteRow(eq(NOTE_ID), eq(NODE_ID), eq(CALLER), any(OffsetDateTime.class), eq(0L), eq(1L), eq(CALLER))).thenReturn(1);
 
         RestoreOutcome<Note> outcome = service.restoreNoteById(NOTE_ID, 0L, CALLER);
@@ -754,7 +802,7 @@ class NoteServiceTest {
         Note marked = note();
         marked.setActive(Boolean.FALSE);
         when(notes.findById(NOTE_ID)).thenReturn(Optional.of(marked));
-        when(nodes.findActiveRootsByCreateDate()).thenReturn(List.of());
+        when(nodes.findActiveRootsByCreateDate(CALLER)).thenReturn(List.of());
 
         assertThrows(TreeHasNoRootException.class, () -> service.restoreNoteById(NOTE_ID, 0L, CALLER));
 
@@ -1749,7 +1797,7 @@ class NoteServiceTest {
         toCreate.setId(null);
         toCreate.setParentNotenodeId(null);
         toCreate.setTitle("rootNote");
-        when(nodes.findActiveRootsByCreateDate()).thenReturn(List.of(node()));
+        when(nodes.findActiveRootsByCreateDate(CALLER)).thenReturn(List.of(node()));
         Note alreadyThere = note();
         alreadyThere.setId(UUID.fromString("ffffffff-ffff-ffff-ffff-ffffffffffff"));
         alreadyThere.setParentNotenodeId(NODE_ID);
@@ -1758,7 +1806,7 @@ class NoteServiceTest {
 
         assertThrows(DuplicateNoteTitleException.class, () -> service.createNote(toCreate, CALLER));
 
-        verify(nodes).findActiveRootsByCreateDate();
+        verify(nodes).findActiveRootsByCreateDate(CALLER);
         verify(notes).findNotesHoldingTitle(NODE_ID, "rootNote", CALLER);
         verify(notes, never()).findNotesHoldingTitle(eq(null), any(), any());
         verify(notes, never()).save(any(Note.class));
