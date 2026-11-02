@@ -8,7 +8,7 @@ import { useNotesStore } from '../../stores/notesStore';
 import { useTrashStore } from '../../stores/trashStore';
 import { useTreeStore } from '../../stores/treeStore';
 import { noteStateLabel } from '../trash/trashLabels';
-import { clearedSelectionSentence } from '../trash/clearedSelection';
+import { noteSelectionClearedSentence } from '../trash/clearedSelection';
 import { MAX_PAGE_SIZE, TABLE_PAGE_SIZE } from '../../api/paging';
 import { UNSORTED, type Page } from '../../models/Page';
 import dialogSource from './useNoteNewAndDeleteDialogs?raw';
@@ -782,7 +782,7 @@ describe('the Delete note dialog', () => {
     expect(h.notesStore.selected).toEqual([]);
     expect(h.notesStore.selectionClearedReason).toBe('marked');
     // The one sentence the notes panel prints for this reason - the same call `NotesPanel.vue` makes.
-    expect(clearedSelectionSentence(h.notesStore.selectionClearedReason)).toBe(
+    expect(noteSelectionClearedSentence(h.notesStore.selectionClearedReason)).toBe(
       'Selection cleared: the note you picked was deleted and left this table.',
     );
   });
@@ -799,7 +799,7 @@ describe('the Delete note dialog', () => {
     expect(h.notesStore.rows.map((row) => row.id)).toEqual(['n-1']);
     expect(h.notesStore.selected.map((row) => row.id)).toEqual(['n-1']);
     expect(h.notesStore.selectionClearedReason).toBe('');
-    expect(clearedSelectionSentence(h.notesStore.selectionClearedReason)).toBe('');
+    expect(noteSelectionClearedSentence(h.notesStore.selectionClearedReason)).toBe('');
   });
 
   /** NEW 2026-10-27, your word: "if 'Show deleted' is selected and you delete a note or a node, it is not shown while
@@ -949,7 +949,7 @@ describe('the Delete note dialog', () => {
 
     expect(h.notesStore.selected.map((row) => row.id)).toEqual(['n-1']);
     expect(h.notesStore.selectionClearedReason).toBe('');
-    expect(clearedSelectionSentence(h.notesStore.selectionClearedReason)).toBe('');
+    expect(noteSelectionClearedSentence(h.notesStore.selectionClearedReason)).toBe('');
   });
 
   /** THE TICK IS THE ONLY DIFFERENCE: one `DELETE /notes/{id}` whichever way the checkbox sits, two table answers.

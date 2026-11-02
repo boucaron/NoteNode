@@ -85,7 +85,7 @@ export function markingClearsThePick(picked: Note | undefined, removedId: string
  *  `alert()` sentences" as a ruling the owner has not given, and no ruling has been given for this line either. The two
  *  sentences below say only what the two functions above measured - the note, and where its row went - in the house's
  *  ASCII-only rule of 2026-11-02. Re-wording them is the owner's call, not this file's. */
-export function clearedSelectionSentence(reason: ClearedSelectionReason | ''): string {
+export function noteSelectionClearedSentence(reason: ClearedSelectionReason | ''): string {
   switch (reason) {
     case 'marked':
       return 'Selection cleared: the note you picked was deleted and left this table.';

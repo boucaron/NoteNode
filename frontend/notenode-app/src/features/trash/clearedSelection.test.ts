@@ -5,7 +5,7 @@ import type { Note } from '../../models/Note';
 import notesPanelSource from '../../components/NotesPanel.vue?raw';
 
 import {
-  clearedSelectionSentence,
+  noteSelectionClearedSentence,
   markingClearsThePick,
   noteSelectionIsHidden,
   type ClearedSelectionReason,
@@ -110,27 +110,27 @@ describe('markingClearsThePick - this store is removing the very row the pick na
   });
 });
 
-describe('clearedSelectionSentence - the one wording, said once', () => {
+describe('noteSelectionClearedSentence - the one wording, said once', () => {
   it('names the marking case: the row left because this store marked it out of the table', () => {
-    expect(clearedSelectionSentence('marked')).toBe(
+    expect(noteSelectionClearedSentence('marked')).toBe(
       'Selection cleared: the note you picked was deleted and left this table.',
     );
   });
 
   it('names the hidden case: the row is deleted and this table is not holding it', () => {
-    expect(clearedSelectionSentence('hidden')).toBe(
+    expect(noteSelectionClearedSentence('hidden')).toBe(
       'Selection cleared: the note you picked is deleted and is not on show in this table.',
     );
   });
 
   it('answers the empty string for no clearing, which is what keeps the panel line absent', () => {
-    expect(clearedSelectionSentence('')).toBe('');
+    expect(noteSelectionClearedSentence('')).toBe('');
   });
 
   it('says nothing that is not the row state: no folder above the row, no word for a live row', () => {
     // `./trashLabels.ts` and `../history/historyActiveWords.ts` read the row's own flag and nothing else; this file
     // does the same, and the sentences above name only the note and where its row is.
-    const sentences = [clearedSelectionSentence('marked'), clearedSelectionSentence('hidden')];
+    const sentences = [noteSelectionClearedSentence('marked'), noteSelectionClearedSentence('hidden')];
 
     for (const needle of ['folder', 'parent', 'deleted folder', 'Under a deleted']) {
       for (const sentence of sentences) {
@@ -141,9 +141,9 @@ describe('clearedSelectionSentence - the one wording, said once', () => {
 
   it("is ASCII only - the owner's standing writing rule of 2026-11-02, 'Use numbers and not utf-8 characters'", () => {
     for (const sentence of [
-      clearedSelectionSentence('marked'),
-      clearedSelectionSentence('hidden'),
-      clearedSelectionSentence(''),
+      noteSelectionClearedSentence('marked'),
+      noteSelectionClearedSentence('hidden'),
+      noteSelectionClearedSentence(''),
     ]) {
       expect(sentence).toMatch(/^[\x20-\x7E]*$/);
     }
@@ -159,9 +159,9 @@ describe('the reason is a name of this file, and the panel prints it without wri
 
   it('the two reasons are the two ways the pin names, and each answers its own sentence', () => {
     expect([hiddenReason, markingReason]).toEqual(['hidden', 'marked']);
-    expect(clearedSelectionSentence(hiddenReason)).not.toBe('');
-    expect(clearedSelectionSentence(markingReason)).not.toBe('');
-    expect(clearedSelectionSentence(hiddenReason)).not.toBe(clearedSelectionSentence(markingReason));
+    expect(noteSelectionClearedSentence(hiddenReason)).not.toBe('');
+    expect(noteSelectionClearedSentence(markingReason)).not.toBe('');
+    expect(noteSelectionClearedSentence(hiddenReason)).not.toBe(noteSelectionClearedSentence(markingReason));
   });
 
   it('NotesPanel.vue draws ONE line, and only when there is a reason to say something', () => {
@@ -171,7 +171,7 @@ describe('the reason is a name of this file, and the panel prints it without wri
 
   it('the panel reads the name its store owns and the words this file owns, and invents neither', () => {
     expect(
-      count(notesPanelSource, "import { clearedSelectionSentence } from '../features/trash/clearedSelection';"),
+      count(notesPanelSource, "import { noteSelectionClearedSentence } from '../features/trash/clearedSelection';"),
     ).toBe(1);
     expect(count(notesPanelSource, 'const { selectionClearedReason } = storeToRefs(notesStore);')).toBe(1);
     // The line answers "why is nothing picked", so it is silent while the table holds a pick - read off the array the
@@ -179,7 +179,7 @@ describe('the reason is a name of this file, and the panel prints it without wri
     expect(
       count(
         notesPanelSource,
-        "return picked.length > 0 ? '' : clearedSelectionSentence(selectionClearedReason.value);",
+        "return picked.length > 0 ? '' : noteSelectionClearedSentence(selectionClearedReason.value);",
       ),
     ).toBe(1);
     // G48: the wording is not spelled a second time where it is printed.

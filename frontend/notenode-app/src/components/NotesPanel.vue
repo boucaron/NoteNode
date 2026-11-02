@@ -179,7 +179,7 @@ import { TABLE_PAGE_SIZE } from '../api/paging';
 import type { Note } from '../models/Note';
 import { useTrashStore } from '../stores/trashStore';
 import { useNotesStore } from '../stores/notesStore';
-import { clearedSelectionSentence } from '../features/trash/clearedSelection';
+import { noteSelectionClearedSentence } from '../features/trash/clearedSelection';
 import { noteStateLabel } from '../features/trash/trashLabels';
 import { changedLine } from '../features/changeAttribution/changeLabels';
 import { formatShortDate } from '../utils/dateUtils';
@@ -242,7 +242,7 @@ export default defineComponent({
     const selectionClearedSentence = computed(() => {
       const picked = props.selectedNote ?? [];
 
-      return picked.length > 0 ? '' : clearedSelectionSentence(selectionClearedReason.value);
+      return picked.length > 0 ? '' : noteSelectionClearedSentence(selectionClearedReason.value);
     });
 
     /** THE LABEL AND THE MARKING, read off the row's own flag and nothing else, on your word of 2026-10-27 ("active =
