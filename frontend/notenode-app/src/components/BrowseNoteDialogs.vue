@@ -15,6 +15,14 @@
   `src/features/browse/browseDialogModels.ts`; its 15 members are exactly the names this template reads, which is
   the whole content of the D-17 ruling.
 
+  **RE-POINTED 2026-11-02 by D3** (docs/P5.1-PLAN.md section 29's queue, your word "YES"): 15 became 17 members and the
+  markup reads `model.` EIGHTEEN times, not seventeen - because `treeData` is now read TWICE by this group (the New note
+  dialog's picker and the Move note dialog's picker render the ONE array the two layouts render, which is D-1 holding, not
+  a second tree being built). `BrowseDialogs.test.ts` pins 17 members, 17 sites and 18 reads, and says which two sites share
+  one member. Two names joined this surface: `newNoteParentKey` and `onNewNoteParentSelect`, both declared by
+  `src/features/note/useNoteNewAndDeleteDialogs.ts` - the note half's owner of the New note dialog, which is also the file
+  that refuses a parent it cannot file under.
+
   NO Quasar tag is imported or registered here: measured, the moved markup (56-118 in the view) renders eleven
   dialog components and no Quasar tag of its own, so there is nothing for `@quasar/vite-plugin` to be told about.
   NO setup body, no ref, no computed, no composable call: this component owns no state and creates none. Its three
@@ -31,7 +39,16 @@
   />
 
   <!-- NEW NOTE -->
-  <NewNoteDialog v-model="model.newNoteDialogVisible" @confirm="model.confirmNewNote" />
+  <!-- NEW NOTE (D3, 2026-11-02, your word "YES"): the picker's three names join the four this tag used to carry - the tree
+       array (the SAME ref the MOVE dialog below reads, `treeStore.roots`, D-1) and this dialog's own picked key and select
+       route, both owned by `src/features/note/useNoteNewAndDeleteDialogs.ts`. -->
+  <NewNoteDialog
+    v-model="model.newNoteDialogVisible"
+    :tree-data="model.treeData"
+    :new-note-parent-key="model.newNoteParentKey"
+    @selected="model.onNewNoteParentSelect"
+    @confirm="model.confirmNewNote"
+  />
 
   <!-- DELETE NOTE -->
   <DeleteNoteDialog

@@ -442,6 +442,14 @@ describe('the New note dialog', () => {
     const h = makeHarness({ selectNode: 'marked-1', extraFolders: [markedFolder()] });
 
     h.dialogs.handleNewNote();
+    /* RE-POINTED 2026-11-02 by D3 (docs/P5.1-PLAN.md section 29's queue, your word "YES"), and the re-point is the shape D2
+       made reachable: since D2 the OPENER refuses over a marked sidebar selection, so this sentence is no longer reached by
+       standing on a marked folder and pressing `New note`. It is reached by PICKING the marked folder inside the dialog -
+       the picker draws it struck through with its `Deleted` badge and `onNewNoteParentSelect` records the pick, exactly as
+       a user's click does - and the CONFIRM refusing that pick is where the sentence lives. The SENTENCE is unchanged byte
+       for byte and still pinned here; only the route to it moved, and D3 is the first stop that can walk it in a unit test.
+       The opener half of this row is unchanged: `handleNewNote` still refuses, and `newNoteParentKey` is still null here. */
+    h.dialogs.onNewNoteParentSelect('marked-1');
     await h.dialogs.confirmNewNote('Into A Hole');
     await h.settle();
 
@@ -489,9 +497,74 @@ describe('the New note dialog', () => {
     expect(live.dialogs.newNoteDialogVisible.value).toBe(true);
   });
 
-  it('posts a note whose parent is the tree store selection, with no id yet', async () => {
+  /* THE PICKER ITSELF (D3, 2026-11-02, docs/P5.1-PLAN.md section 29's queue, your word "YES" to "should the SPA get a folder
+     picker inside the New note (and New node) dialog - its own ROW"). Three things this pair pins, in the order the app walks
+     them: the dialog HOLDS its own pick, the dialog's pick is what the create is filed under, and the picker route that writes
+     the pick refuses NOTHING (the refusal stays one account, in the confirm, pinned by the two rows above this pair). What the
+     picker renders - the `q-tree`, the struck-through `Deleted` badge, the attributes the markup binds - is
+     `../../components/BrowseDialogs.test.ts`, and what a user SEES is your browser reading. */
+  it('D3: the dialog holds its OWN picked parent - empty until opened, filled from the tree, cleared by Cancel', () => {
     const h = makeHarness({ selectNode: 'child-1' });
 
+    // Not a mirror of the sidebar: nothing has been picked by THIS dialog yet.
+    expect(h.dialogs.newNoteParentKey.value).toBe(null);
+
+    h.dialogs.handleNewNote();
+
+    expect(h.dialogs.newNoteDialogVisible.value).toBe(true);
+    expect(h.dialogs.newNoteParentKey.value, 'the opener pre-fills the pick from the tree').toBe('child-1');
+
+    h.dialogs.onNewNoteParentSelect('root-1');
+
+    expect(h.dialogs.newNoteParentKey.value).toBe('root-1');
+    // and the sidebar did not move, which is the point of the pick being a ref this dialog owns (D-1's lesson, the same one
+    // `../move/useMoveFolderDialog.ts:77` writes for the folder move's target).
+    expect(h.treeStore.selectedKey, 'a pick inside the dialog is not a pick in the tree').toBe('child-1');
+
+    h.dialogs.cancelNewNote();
+
+    expect(h.dialogs.newNoteParentKey.value, 'a pick thrown away with the dialog is not a pick').toBe(null);
+  });
+
+  it('D3: the folder THE DIALOG PICKED is the folder the note is filed under, and the sidebar stays where it was', async () => {
+    const h = makeHarness({ selectNode: 'root-1' });
+
+    h.dialogs.handleNewNote();
+    h.dialogs.onNewNoteParentSelect('child-1');
+    await h.dialogs.confirmNewNote('D3 picked folder');
+    await h.settle();
+
+    const payload = noteServiceMock.createNote.mock.calls[0]![0] as Note;
+
+    expect(payload.parentNotenodeId, 'the body names the pick THIS dialog made, not the sidebar').toBe('child-1');
+    expect(h.notesStore.rows[0]!.parentNotenodeId).toBe('child-1');
+    expect(h.treeStore.selectedKey, 'the tree was never touched').toBe('root-1');
+    expect(h.alerts).toEqual([]);
+  });
+
+  it('D3: the picker route writes the pick and NOTHING else - the refusal stays one account (`G48`, counted with `split`)', () => {
+    // The route a user's click takes (`onNewNoteParentSelect`) contains no refusal, no label read and no request; the ONE
+    // refusal of a parent this dialog cannot file under stays in `confirmNewNote`, and the ONE account of the new-row rule
+    // stays `../tree/newRowRules.ts`. Re-taken from `useNoteNewAndDeleteDialogs?raw` on 2026-11-02.
+    const occurrences = (needle: string) => dialogSource.split(needle).length - 1;
+
+    expect(occurrences('onNewNoteParentSelect'), 'one declaration, one return entry - the body is one line').toBe(2);
+    expect(occurrences('newNoteParentKey.value ='), 'written in three named places and no fourth').toBe(3);
+    expect(occurrences('noteCreateBlocked('), 'the new-row account is asked once, at the opener').toBe(1);
+    expect(occurrences('folderRowIsDeleted('), 'the marked-folder account is asked once, in the confirm').toBe(1);
+    expect(occurrences('treeStore.selectedNode'), 'the sidebar is read by the opener ALONE').toBe(1);
+    expect(occurrences('treeStore.index['), 'the confirm looks the pick up in the one index (D-1)').toBe(1);
+    expect(occurrences('.data.active'), 'no second spelling of the flag').toBe(0);
+    expect(occurrences('active === false'), 'no third spelling of the flag').toBe(0);
+  });
+
+  it('posts a note whose parent is the folder the dialog picked - the tree selection, pre-filled by the opener', async () => {
+    const h = makeHarness({ selectNode: 'child-1' });
+
+    // RE-POINTED 2026-11-02 by D3 (your word "YES"): opened first, because the parent is no longer read off the sidebar at
+    // the moment of the write - it is the dialog's OWN pick (`newNoteParentKey`), and the opener is what fills it from the
+    // tree's selection. A row that asks what the confirm files under now has to open the dialog the way the app does.
+    h.dialogs.handleNewNote();
     await h.dialogs.confirmNewNote('A new note');
     await h.settle();
 
@@ -520,6 +593,8 @@ describe('the New note dialog', () => {
   it('posts NO creation date: the key is there and its value is null (2026-11-01 ask 3, your `b`)', async () => {
     const h = makeHarness({ selectNode: 'child-1' });
 
+    // RE-POINTED 2026-11-02 by D3: opened first, for the reason the row above names. Nothing else in this row moved.
+    h.dialogs.handleNewNote();
     await h.dialogs.confirmNewNote('No date named');
     await h.settle();
 
@@ -532,6 +607,9 @@ describe('the New note dialog', () => {
   it('a created note lands at the FRONT of the rows, is selected, and is written into the editor', async () => {
     const h = makeHarness();
 
+    // RE-POINTED 2026-11-02 by D3 (and the same re-point rides the three rows below it in this describe): the dialog is
+    // opened before it is confirmed, because its own pick is what the create is filed under now.
+    h.dialogs.handleNewNote();
     await h.dialogs.confirmNewNote('Fresh');
     await h.settle();
 
@@ -562,6 +640,7 @@ describe('the New note dialog', () => {
     });
     const h = makeHarness();
 
+    h.dialogs.handleNewNote();
     await h.dialogs.confirmNewNote('Fresh');
     await h.settle();
 
@@ -574,6 +653,7 @@ describe('the New note dialog', () => {
     noteServiceMock.createNote.mockResolvedValue(null);
     const h = makeHarness();
 
+    h.dialogs.handleNewNote();
     await h.dialogs.confirmNewNote('Fresh');
     await h.settle();
 
@@ -586,6 +666,7 @@ describe('the New note dialog', () => {
     noteServiceMock.createNote.mockRejectedValue(new Error('boom'));
     const h = makeHarness();
 
+    h.dialogs.handleNewNote();
     await h.dialogs.confirmNewNote('Fresh');
     await h.settle();
 

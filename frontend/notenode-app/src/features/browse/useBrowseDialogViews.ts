@@ -151,6 +151,10 @@ export function useBrowseDialogViews(deps: BrowseDialogViewsDeps) {
     attachmentNoteId,
   });
 
+  /* D3 (2026-11-02, docs/P5.1-PLAN.md section 29's queue, your word "YES"): two names joined this composer's list -
+     `newNoteParentKey` and `onNewNoteParentSelect`. Both are declared by `../note/useNoteNewAndDeleteDialogs.ts`; this file
+     hands them up, it does not hold them, and no comment is written INSIDE the destructure below: `destructureNames` in
+     `./useBrowseDialogViews.test.ts` reads that block line by line, and a comment line there would be counted as a name. */
   const {
     renameNoteDialogVisible,
     renameNoteInput,
@@ -160,6 +164,8 @@ export function useBrowseDialogViews(deps: BrowseDialogViewsDeps) {
     newNoteDialogVisible,
     handleNewNote,
     confirmNewNote,
+    newNoteParentKey,
+    onNewNoteParentSelect,
     deleteNoteDialogVisible,
     handleDeleteNote,
     confirmDeleteNote,
@@ -228,6 +234,9 @@ export function useBrowseDialogViews(deps: BrowseDialogViewsDeps) {
     cancelNoteRename,
     newNoteDialogVisible,
     confirmNewNote,
+    // D3: the two names the New note dialog's picker is drawn from (`../note/useNoteNewAndDeleteDialogs.ts` owns both).
+    newNoteParentKey,
+    onNewNoteParentSelect,
     deleteNoteDialogVisible,
     confirmDeleteNote,
     cancelDeleteNote,

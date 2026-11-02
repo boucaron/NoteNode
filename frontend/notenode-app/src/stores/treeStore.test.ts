@@ -539,16 +539,21 @@ describe('D-1: the Move-note dialog renders the sidebar tree, not a copy of it',
     expect(moveNoteDialogSource).toContain('type: String as PropType<string | null>');
   });
 
-  it('Browse.vue hands the dialog the very ref the two layouts render', () => {
-    /* RE-POINTED by `P4.collapse-2d`, not deleted and not softened. One name, one array, THREE views still (D-1
-       stays closed) - but only TWO of them are still `BrowseView.vue`'s own markup: the Move dialog's binding moved
+  it('Browse.vue hands the dialog the very ref the two layouts render - four renderers, one array, no copy (re-pointed by D3)', () => {
+    /* RE-POINTED by `P4.collapse-2d`, not deleted and not softened. One name, one array, THREE renderers at that stop
+       (D-1 stays closed) - but only TWO of them were still `BrowseView.vue`'s own markup: the Move dialog's binding moved
        to src/components/BrowseNoteDialogs.vue, where the ONE prop that component is fed re-spells it
        `model.treeData` (D25 shape B + the D-17 ruling). Counted on `<template>` slices: both component headers name
        the array they were handed (G50). */
     const bindings = [...templateBlock(browseSource).matchAll(/:tree-data="treeData"/g)];
 
     expect(bindings).toHaveLength(2);
-    expect(count(templateBlock(browseNoteDialogsSource), ':tree-data="model.treeData"')).toBe(1);
+    /* RE-POINTED 2026-11-02 by D3 (docs/P5.1-PLAN.md section 29's queue, your word "YES"): 1 -> 2 in the dialog component.
+       The New note dialog renders a folder picker now, and it renders THE VERY SAME REF the note move's picker renders -
+       `model.treeData`, one array, `treeStore.roots` (D-1). The claim of this row is therefore STRENGTHENED, not moved:
+       FOUR renderers now read the one array (the two layouts' trees, the note move's picker, the new note's picker) and
+       NO copy of it is built anywhere. `BrowseDialogs.test.ts` pins the same fact as 17 members read 18 times. */
+    expect(count(templateBlock(browseNoteDialogsSource), ':tree-data="model.treeData"')).toBe(2);
     // the picked key crossed the same boundary in the same commit: it is the dialog component's binding now
     expect(count(browseSource, ':move-target-key="moveTargetKey"')).toBe(0);
     expect(count(templateBlock(browseNoteDialogsSource), ':move-target-key="model.moveTargetKey"')).toBe(1);
