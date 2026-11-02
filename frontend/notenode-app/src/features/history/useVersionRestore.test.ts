@@ -358,7 +358,7 @@ describe('the button, the panel that hands it over, and what neither of them hol
 describe('the line budget of row 8, measured against both numbers of the ruling', () => {
   const lines = (source: string) => source.replace(/\n$/, '').split('\n').length;
 
-  it('the new file is inside the aim (219, 31 of room); the two files this piece grew are 65 OVER it - all three inside 500', () => {
+  it('the new file is inside the aim (219, 31 of room); the two files this piece grew are now 120 and 92 OVER it - all three inside 500', () => {
     // RE-POINTED 2026-10-30 (docs/P5-PLAN.md section 2 item 28, your words "3 (a)" and "4b"). Row 8 left these three
     // measured as 196 / 288 / 289. This piece moved all three, and every number below is re-taken off this tree:
     // 219 / 315 / 315. The new file is still INSIDE the 250 aim - it grew 23 lines and had 54 of room - and the two
@@ -389,9 +389,20 @@ describe('the line budget of row 8, measured against both numbers of the ruling'
        `notesVersionRestores/{id}` twice), the second of each pair being Quasar echoing a pagination change back through
        `HistoryDialog.vue`'s `@update:pagination`. 83 OVER the aim, 167 short of the redesign line - carried as a
        measurement, the file not shaved to pass the pin. */
-    expect(lines(historyPanelSource)).toBe(333);
-    expect(lines(historyPanelSource) - 250).toBe(83);
-    expect(500 - lines(historyPanelSource)).toBe(167);
+    /* RE-POINTED 2026-11-02 (P5.2 row 1 pin 1 commit 2, docs/P5.2-PLAN.md section 11 - ASK 1 ruled at the ~20:3x stop,
+       ASK 2 ruled (a) at the ~20:4x one): 333 -> 370, +37 lines written and 0 removed, and the growth is the cost this
+       pin was WARNED ABOUT before a line of it was written, in the plan section named above and again in the commit's own
+       message - the note half of this dialog had to gain a column, a computed line and their comments, and the one route
+       that kept the WORDS out of this file (./historyActiveWords.ts, the pair of word-pairs both halves read) could not
+       keep out the column and the computed, because a column belongs to the table's owner and a computed belongs to the
+       owner of the rows and the selection it is read off. The 37 lines are: the `active` column and the comment naming
+       the ruling behind it, the `selectedHistoryActiveLine` computed and the comment naming which moment it speaks
+       about, the two import lines and the returned name. 120 OVER the aim, 130 short of the redesign line - carried as a
+       measurement, the file not shaved to pass the pin, and the file is on the 18-file over-budget list ASK 7 parks as a
+       P6 item rather than being split inside a feature commit (D18). */
+    expect(lines(historyPanelSource)).toBe(370);
+    expect(lines(historyPanelSource) - 250).toBe(120);
+    expect(500 - lines(historyPanelSource)).toBe(130);
 
     /* 289 -> 315 (+26, 0 removed): one line of markup at the top of the note body - the restore record printed IN THE
        OPEN, because your own browser pass of 2026-10-22 rejected this dialog's tooltip family twice and then rejected
@@ -399,8 +410,15 @@ describe('the line budget of row 8, measured against both numbers of the ruling'
        reads off the panel, and the comment block that records all of that. `FolderHistoryPane.vue` is still the
        precedent for what happens if this dialog ever reaches 500: a body splits out into a file of its own. 65 OVER the
        aim, 185 short of the redesign line. */
-    expect(lines(historyDialogSource)).toBe(315);
-    expect(lines(historyDialogSource) - 250).toBe(65);
-    expect(500 - lines(historyDialogSource)).toBe(185);
+    /* RE-POINTED 2026-11-02 (P5.2 row 1 pin 1 commit 2): 315 -> 342, +27 written and 0 removed. The 27 are the
+       `body-cell-active` slot with its comment, the which-moment caption line with its comment, the import of the word
+       function and the two names this dialog now reads off the panel and returns. The same warning was given before it
+       was written: this dialog and its panel were already over the aim, and pin 1 grows both - which is exactly why the
+       WORDS moved to a file of their own at commit 1 rather than being copied into each half. 92 OVER the aim, 158 short
+       of the redesign line. `FolderHistoryPane.vue` remains the precedent for what happens if this dialog ever reaches
+       500: a body splits out into a file of its own. */
+    expect(lines(historyDialogSource)).toBe(342);
+    expect(lines(historyDialogSource) - 250).toBe(92);
+    expect(500 - lines(historyDialogSource)).toBe(158);
   });
 });

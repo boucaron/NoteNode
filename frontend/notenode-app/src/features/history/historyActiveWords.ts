@@ -55,3 +55,23 @@ export function folderHistoryActiveLine(active: boolean): string {
     ? 'yes - the folder was live when this row was saved'
     : 'no - the folder was deleted when this row was saved';
 }
+
+/* THE NOTE TWIN, added 2026-11-02 by P5.2 row 1 pin 1 commit 2 (docs/P5.2-PLAN.md section 11). It says the same two
+ * words for the same reason, for the half of the History dialog that never said anything: `grep -c active` answered 0 in
+ * ./useHistoryPanel.ts and 0 in ./HistoryDialog.vue at the opening stop, while src/models/NodeHistory.ts:10 has always
+ * carried the flag on every saved note version and ./useVersionRestore.ts:118-131 has treated `note.active === false` as
+ * the whole test of "marked" for its write since 2026-10-27. One file refusing a marked row and another printing nothing
+ * about it is the asymmetry this pin closes; the wording below is the folder pair's wording with the subject's own noun,
+ * so this dialog cannot grow a third spelling of one fact. */
+/** The note table's cell: the flag the row was saved with, said as the word the tree and the notes table use. */
+export function noteHistoryActiveWords(active: boolean): string {
+  return active ? 'Live' : 'Deleted';
+}
+
+/** The note dialog's line, spelling out which moment the flag speaks about, because a saved version printed as `Live`
+ *  without that sentence reads like a claim about the note as it stands today - and it is not. */
+export function noteHistoryActiveLine(active: boolean): string {
+  return active
+    ? 'yes - the note was live when this row was saved'
+    : 'no - the note was deleted when this row was saved';
+}

@@ -1,10 +1,11 @@
-import { ref, type Ref } from 'vue';
+import { computed, ref, type ComputedRef, type Ref } from 'vue';
 import type { QTableColumn } from 'quasar';
 
 import { NoteService } from '../../api/endpoints/noteService';
 import { TABLE_PAGE_SIZE } from '../../api/paging';
 import type { Note } from '../../models/Note';
 import type { NoteHistory } from '../../models/NodeHistory';
+import { noteHistoryActiveLine } from './historyActiveWords';
 import type { HistoryPreview } from './useHistoryPreview';
 import { useServerPage } from '../table/useServerPage';
 import { useVersionRestore } from './useVersionRestore';
@@ -70,6 +71,21 @@ export function useHistoryPanel(deps: HistoryPanelDeps) {
       // outright (`backend/.../web/Paging.java`). Which column a history list may be ordered by is an unmade ruling
       // this file does not invent; the order is the one the query writes - newest saved state first.
     },
+    /* THE THIRD COLUMN, added 2026-11-02 by P5.2 row 1 pin 1 commit 2 (ASK 1 ruled at the ~20:3x stop, ASK 2 ruled (a)
+       at the ~20:4x one, docs/P5.2-PLAN.md sections 9 and 10). It sits where the folder table's own `active` column
+       sits relative to the date - the flag, then the moment - and it does what that one does: `field` hands over the RAW
+       flag and only the dialog's cell says the word, the words coming from ./historyActiveWords.ts, the one file that
+       holds them for both halves of this dialog. Why this column exists is a ruling and not a taste: ASK 1's sentence
+       says a marked row is never called by a word that is not its own state, and this table was printing saved versions
+       with no word at all while ./useVersionRestore.ts already refused a write to a marked note off that same flag.
+       Not sortable, for the measured reason the other two are not: the server pages this table and
+       backend/.../web/Paging.java refuses a caller's sort. */
+    {
+      name: 'active',
+      label: 'Active',
+      field: (row: NoteHistory) => row.active,
+      align: 'left',
+    },
     // P5.4 row 8 (2026-10-30, docs/P5-PLAN.md section 6 row 8, your answer 6 of this row's seven opening questions -
     // "button is enough", and your word "accepted" on the three rules that darken it): the SECOND column of this table,
     // and the only cell in this dialog that writes anything. It names nothing of its own (`field: 'id'` is the row key,
@@ -97,6 +113,24 @@ export function useHistoryPanel(deps: HistoryPanelDeps) {
 
   const networkErrorDialogVisible = ref(false);
   const networkErrorDialogMessage = ref('');
+
+  /** WHICH MOMENT THE WORD THE NEW COLUMN PRINTS SPEAKS ABOUT, spelled out for the dialog to read, the note twin of the
+   *  line the folder pane prints beside its own table (`./useFolderHistoryPanel.ts`'s `rowText` calling
+   *  `folderHistoryActiveLine`). A history row is not a row that exists now, so a bare `Active: true` beside a saved
+   *  version reads as a claim about the present, which is what ASK 1's ruling forbids: the flag is the subject's state
+   *  AT THE MOMENT the trigger wrote that row. The row it speaks about is the one the dialog ticks - the newest when
+   *  nothing has been picked, since your word of 2026-10-26 - and an answer with no rows says THAT rather than printing
+   *  nothing, the same honesty the folder pane keeps with 'This folder has no saved state to read.' */
+  const selectedHistoryActiveLine: ComputedRef<string> = computed(() => {
+    const picked = selectedHistoryEntry.value[selectedHistoryEntry.value.length - 1];
+    const row = picked ?? historyEntries.value[0];
+
+    if (row === undefined) {
+      return 'nothing on show - this note has no saved version to read';
+    }
+
+    return noteHistoryActiveLine(row.active);
+  });
 
   // NETWORK ERROR
   const showNetworkErrorDialog = (msg?: string) => {
@@ -315,6 +349,9 @@ export function useHistoryPanel(deps: HistoryPanelDeps) {
     historyPagination: tablePage.pagination,
     noteHistoryColumns,
     selectedHistoryEntry,
+    // P5.2 pin 1 (2026-11-02): the which-moment line the dialog prints above its table. It travels from here because
+    // this file owns the rows and the selection it is read off, and the dialog renders and asks nothing of its own.
+    selectedHistoryActiveLine,
     loadHistory,
     onHistoryPagination,
     onRowHistorySelect,

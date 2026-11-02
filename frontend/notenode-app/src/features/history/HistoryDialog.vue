@@ -30,6 +30,18 @@
           Brought back from an old saved version: {{ restoreRecordLine }}
           <span v-if="restoreTotal > 1">({{ restoreTotal }} recorded)</span>
         </div>
+        <!-- THE LINE P5.2 ROW 1 PIN 1 ADDED (2026-11-02, ASK 1's ruling recorded in docs/P5.2-PLAN.md section 9, the
+             split ruled (a) in section 10): WHICH MOMENT the `Active` word below speaks about, named in the open for the
+             row this dialog is actually showing. The panel computes it (the computed `./useHistoryPanel.ts` returns, read
+             off the ticked row and off the newest when nothing is ticked) and the words come from
+             ./historyActiveWords.ts, so this markup decides nothing and holds no copy of either. Printed in the open and
+             not in a tooltip for the measured reason the line above it names: the browser pass of 2026-10-22 rejected
+             this dialog's popup family twice and the plain hover attribute once (D-18, docs/P4-LOG.md sec 4). The
+             saved-version half of this dialog has printed a flag's `Live` / `Deleted` since 2026-10-28 on the folder side
+             and nothing at all on the note side; this line is what closes that difference. -->
+        <div class="col-12 text-caption q-mb-sm">
+          The row on show, as it was when it was saved: {{ selectedHistoryActiveLine }}
+        </div>
         <div class="col-3">
           <q-table
             dense
@@ -74,6 +86,17 @@
                      rather than left for a walk to notice. -->
                 {{ formatDetailDate(props.row.createDate) }}
               </q-td>
+            </template>
+
+            <!-- THE ACTIVE CELL, added 2026-11-02 by P5.2 row 1 pin 1 commit 2 beside the column of the same name in
+                 ./useHistoryPanel.ts. It says a WORD and not `true` / `false`, the way the folder half's own cell does
+                 (`./FolderHistoryPane.vue`), and it reads the flag the column hands over - the column keeps the raw
+                 boolean, only this cell says the word. Which two words, and why a history row says one where a notes
+                 table prints nothing on a live row, are written once in ./historyActiveWords.ts and pinned as data in
+                 ./useHistory.test.ts; what this cell looks like on screen is reading C of the four browser readings
+                 docs/P5.2-PLAN.md section 10 hands to the owner, and nothing here claims it. -->
+            <template v-slot:body-cell-active="props">
+              <q-td>{{ noteHistoryActiveWords(props.row.active) }}</q-td>
             </template>
 
             <!-- P5.4 row 8 (2026-10-30, docs/P5-PLAN.md section 6 row 8, your answer 6 of this row's seven opening
@@ -137,6 +160,7 @@ import { defineComponent, computed, toRef, PropType, watch } from 'vue';
 import NetworkErrorDialog from '../../components/NetworkErrorDialog.vue';
 import type { Note } from '../../models/Note';
 import { formatDetailDate } from './formatHistoryDate';
+import { noteHistoryActiveWords } from './historyActiveWords';
 import FolderHistoryPane from './FolderHistoryPane.vue';
 import { useHistoryPanel } from './useHistoryPanel';
 import { useHistoryPreview } from './useHistoryPreview';
@@ -194,6 +218,7 @@ export default defineComponent({
       historyPagination,
       noteHistoryColumns,
       selectedHistoryEntry,
+      selectedHistoryActiveLine,
       loadHistory,
       onHistoryPagination,
       onRowHistorySelect,
@@ -284,8 +309,10 @@ export default defineComponent({
       setVDitorHistoryContent,
       vditorHistoryContent,
       formatDetailDate,
+      noteHistoryActiveWords,
       isFolderHistory,
       selectedHistoryEntry,
+      selectedHistoryActiveLine,
       onRowHistorySelect,
       onHistorySelected,
       historyTotal,

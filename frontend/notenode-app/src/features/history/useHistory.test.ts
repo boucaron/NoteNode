@@ -11,7 +11,7 @@ import {
 } from './useHistoryPreview';
 import { useHistoryPanel } from './useHistoryPanel';
 import { formatDetailDate } from './formatHistoryDate';
-import { folderHistoryActiveWords } from './historyActiveWords';
+import { folderHistoryActiveWords, noteHistoryActiveLine, noteHistoryActiveWords } from './historyActiveWords';
 import { useFolderHistoryPanel } from './useFolderHistoryPanel';
 import { TABLE_PAGE_SIZE } from '../../api/paging';
 import { UNSORTED, type Page } from '../../models/Page';
@@ -1090,16 +1090,27 @@ describe('useHistoryPanel (the dialog’s own state + its request): the two time
     expect(toRaw(selectedHistoryEntry.value[0])).toBe(row);
   });
 
-  it('the history table has TWO columns since row 8: the shipped date column and the Restore one', () => {
+  it('the history table has THREE columns since P5.2 pin 1: the date column, the Active one and the Restore one', () => {
     const { noteHistoryColumns } = panelHarness([note('note-1')]);
     const column = noteHistoryColumns.value[0]!;
+
+    /* RE-POINTED 2026-11-02 (P5.2 row 1 pin 1, ASK 1 ruled at the ~20:3x stop and ASK 2 ruled (a) at the ~20:4x one,
+       docs/P5.2-PLAN.md sections 9 and 10, commit 2 of this pin): 2 -> 3. The row's own title used to read "TWO columns
+       since row 8" and the reason it said that was true at the time it was written - the Restore column of 2026-10-30
+       was the dialog's second one and the only cell in it that writes anything. The THIRD is the note half of the word
+       the folder half has printed since ask 23 / ask 24 of 2026-10-28: ASK 1's ruling says a marked row is never
+       called by a word that is not its own state, and this table was printing a saved state with no word at all
+       (`grep -c active` answered 0 in ./useHistoryPanel.ts and 0 in ./HistoryDialog.vue at the opening stop). Nothing
+       of the two older columns moved: the date column is still at index 0 with every pin below reading it there, and
+       the Restore column keeps every pin it had - only its INDEX moved, from 1 to 2, which is named here rather than
+       left for a reader to discover. */
 
     // RE-POINTED 2026-10-30 (docs/P5-PLAN.md section 6 row 8, `P5.4`, your answer 6 of that row's seven opening
     // questions - "button is enough I think"): 1 -> 2. The shipped date column is UNTOUCHED at index 0 and every pin
     // below still reads it there; the new one is the Restore cell, and it is the only control in this dialog that ever
     // writes anything. Its rules are not decided here - they are in ./useVersionRestore.ts and pinned in
     // ./useVersionRestore.test.ts.
-    expect(noteHistoryColumns.value).toHaveLength(2);
+    expect(noteHistoryColumns.value).toHaveLength(3);
     // RE-POINTED 2026-10-29 (P5.10): `sortable` is GONE from this column, not renamed - the history table is
     // paginated by the server (`:rows-number` tells Quasar the rows it is handed are one page, so it sorts nothing
     // itself) and the backend's paging rule drops a caller's sort (`backend/.../web/Paging.java`). QTable's column
@@ -1115,10 +1126,26 @@ describe('useHistoryPanel (the dialog’s own state + its request): the two time
     // (both spellings are legal), so the call is made through the function half.
     expect((column.field as (row: NoteHistory) => string)(historyEntry('h-1', 'x'))).toBe('2026-10-18T10:00:00.000Z');
 
-    // THE SECOND COLUMN, pinned the same way the first one is: it names nothing of its own (`field: 'id'` is the key
+    /* THE NEW MIDDLE COLUMN (P5.2 pin 1, 2026-11-02), pinned the way the folder table's own `active` column is pinned
+       below at this file's folder section: the `field` hands over the RAW flag and only the dialog's cell says the word.
+       That is not a style choice here - the flag is what `./useVersionRestore.ts` already reads as the whole test of
+       "marked" (its `note.active === false`, the rule of 2026-10-27), so the column carries the fact and the words come
+       from ./historyActiveWords.ts, the one file that holds them for both halves of this dialog. */
+    const activeColumn = noteHistoryColumns.value[1]!;
+
+    expect(activeColumn).toMatchObject({ name: 'active', label: 'Active', align: 'left' });
+
+    const activeRead = activeColumn.field as (row: NoteHistory) => unknown;
+
+    expect(activeRead(historyEntry('h-1', 'x'))).toBe(true);
+    expect(activeRead(historyEntry('h-1', 'x', { active: false }))).toBe(false);
+    // the same measured reason the other two columns have it: this table is paged by the server, so nothing here sorts
+    expect(activeColumn.sortable).toBeUndefined();
+
+    // THE LAST COLUMN, pinned exactly as it was pinned at index 1: it names nothing of its own (`field: 'id'` is the key
     // `row-key` already uses), and it is not sortable for the same measured reason the date column is not - this table
     // is paginated by the server and `backend/.../web/Paging.java` drops a caller's sort.
-    const restoreColumn = noteHistoryColumns.value[1]!;
+    const restoreColumn = noteHistoryColumns.value[2]!;
 
     expect(restoreColumn).toMatchObject({ name: 'restore', label: 'Restore', align: 'center' });
     expect(restoreColumn.field).toBe('id');
@@ -1270,8 +1297,13 @@ describe('D-18 (the history date cell): one line, date plus time to the second, 
     // RE-POINTED 2026-10-30 (docs/P5-PLAN.md section 6 row 8): 1 -> 2, and the second one is the new Restore cell's
     // wrapper - the same shape this pin exists to hold (a body-cell slot's nodes land straight in the row, so each cell
     // needs a real `q-td`), not a change to what the DATE cell prints. The two cells are counted apart below.
-    expect(count(historyDialogSource, '<q-td>')).toBe(2);
+    /* RE-POINTED 2026-11-02 (P5.2 row 1 pin 1 commit 2): 2 -> 3, and the third one is the new Active cell's wrapper -
+       the same shape this pin exists to hold (a body-cell slot's nodes land straight in the row, so each cell needs a
+       real `q-td`), not a change to what the DATE cell prints. The cells are counted apart below. The 2026-10-30
+       re-point above left exactly as it was written. */
+    expect(count(historyDialogSource, '<q-td>')).toBe(3);
     expect(count(historyDialogSource, '<template v-slot:body-cell-restore="props">')).toBe(1);
+    expect(count(historyDialogSource, '<template v-slot:body-cell-active="props">')).toBe(1);
     // what the cell prints is the formatter's output, and it is the ONLY thing the cell prints
     expect(count(historyDialogSource, '{{ formatDetailDate(props.row.createDate) }}')).toBe(1);
     /* RE-POINTED 2026-10-30 (docs/P5-PLAN.md section 2 item 28, ruling 4b): 0 -> 1, and the ONE `<span` is NOT a date
@@ -1900,5 +1932,96 @@ describe('formatHistoryDate.ts (the moved formatter, pinned as data): no clock s
     expect(count(desktopLayoutSource, 'formatDetailDate')).toBe(0);
     expect(count(mobileLayoutSource, 'formatDetailDate')).toBe(0);
     expect(count(dateUtilsSource, 'formatDetailDate')).toBe(0);
+  });
+});
+
+/* ------------------------------------------------------------------ *
+ * P5.2 row 1, pin 1 (2026-11-02): THE NOTE HALF OF THE HISTORY DIALOG SAYS THE WORD THE FOLDER HALF ALREADY SAYS,
+ * AND IT SAYS WHICH MOMENT THAT WORD SPEAKS ABOUT.
+ *
+ * The ruling behind these rows is ASK 1's, recorded in docs/P5.2-PLAN.md section 9: a marked row is a whole row that
+ * says it is marked, and it is never called by a word that is not its own state. The folder half of this dialog has said
+ * that since ask 23 / ask 24 of 2026-10-28 (the `Live` / `Deleted` column and the pane's which-moment line). The note
+ * half has never said it at all, and that was MEASURED at the opening stop rather than remembered: `grep -c active`
+ * answers 0 in ./useHistoryPanel.ts and 0 in ./HistoryDialog.vue - and there is no `HistoryPane.vue` in this feature at
+ * all - while the flag travels in the type at src/models/NodeHistory.ts:10 and is already load-bearing in
+ * ./useVersionRestore.ts:118-131, which treats `note.active === false` as the whole test of "marked" for its write.
+ * One file already refused to write a marked row while another printed nothing about it: that is the asymmetry pin 1
+ * closes, and ASK 2's split (docs/P5.2-PLAN.md section 10) puts it in MY rung.
+ *
+ * THE RUNG, said out loud (G46): the rows below prove the WORDS as data, the COLUMN as data, the LINE the panel
+ * computes as data, and the markup as counts of the one file that renders it. What the cell and the line LOOK like on
+ * screen - which of the two header spellings a browser obeys, whether the third column fits the dialog's narrow half -
+ * is reading C of the four the plan hands to the owner (docs/P5.2-PLAN.md section 10) and is claimed by no row here.
+ * ------------------------------------------------------------------ */
+describe('P5.2 pin 1 (the note half says the flag, and says which moment)', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  it('the note pair says the two words the folder pair says, and the tree and the notes table say', () => {
+    // one account of the words, in the one file that holds them for both halves (./historyActiveWords.ts)
+    expect(noteHistoryActiveWords(true)).toBe('Live');
+    expect(noteHistoryActiveWords(false)).toBe('Deleted');
+    expect(noteHistoryActiveLine(true)).toBe('yes - the note was live when this row was saved');
+    expect(noteHistoryActiveLine(false)).toBe('no - the note was deleted when this row was saved');
+  });
+
+  it('the line the dialog prints reads the TICKED row, then the newest when nothing is ticked, and says so when there is no row', async () => {
+    const { selectedHistoryActiveLine, historyEntries, onHistorySelected, loadHistory } = panelHarness([
+      note('note-1'),
+    ]);
+
+    // nothing asked, nothing arrived, nothing ticked: the line names that fact instead of printing an empty cell
+    expect(selectedHistoryActiveLine.value).toBe('nothing on show - this note has no saved version to read');
+
+    // the newest saved state is what the opening ticks (your word of 2026-10-26), so that is the row the line speaks of
+    loadHistory();
+    await vi.advanceTimersByTimeAsync(300);
+
+    expect(historyEntries.value).toHaveLength(2);
+    expect(selectedHistoryActiveLine.value).toBe('yes - the note was live when this row was saved');
+
+    // and a pick IS what it speaks about: the older of the two rows below is the one the trigger wrote while the note
+    // was marked, and ticking it moves the line - the row on show and the row marked are one row (D-13, 2026-10-26)
+    historyAnswer = [
+      historyEntry('h-live', 'newest body'),
+      historyEntry('h-marked', 'saved while marked', {
+        active: false,
+      }),
+    ];
+    loadHistory();
+    await vi.advanceTimersByTimeAsync(300);
+
+    expect(selectedHistoryActiveLine.value).toBe('yes - the note was live when this row was saved');
+
+    onHistorySelected([historyEntries.value[1]!]);
+
+    expect(selectedHistoryActiveLine.value).toBe('no - the note was deleted when this row was saved');
+  });
+
+  it('the dialog renders the word in its own slot and prints the line above its table, and returns both names it renders', () => {
+    // one real cell for the new column (QTable puts a body-cell slot's own nodes straight into the row), and the word is
+    // the ONLY thing that cell prints - the raw flag is never printed bare anywhere in this dialog
+    expect(count(historyDialogSource, '<template v-slot:body-cell-active="props">')).toBe(1);
+    expect(count(historyDialogSource, '{{ noteHistoryActiveWords(props.row.active) }}')).toBe(1);
+    expect(count(historyDialogSource, '{{ props.row.active }}')).toBe(0);
+    // import + setup return + the cell, the same shape the `formatDetailDate` count above pins (G39's TS18004 is what
+    // makes the return entry load-bearing: a name the template reads must be returned)
+    expect(count(historyDialogSource, 'noteHistoryActiveWords')).toBe(3);
+
+    // the which-moment line, printed in the open beside the restore-record line and not in a tooltip: the two browser
+    // passes of 2026-10-22 rejected the popup family for THIS dialog (D-18, docs/P4-LOG.md sec 4) and this line follows
+    // the rule they left behind
+    expect(count(historyDialogSource, '{{ selectedHistoryActiveLine }}')).toBe(1);
+    expect(count(historyDialogSource, 'selectedHistoryActiveLine')).toBe(3); // destructure + return + the line
+    expect(count(historyDialogSource, 'text-caption')).toBe(2); // the 2026-10-30 record line, then this one
+    expect(count(historyDialogSource, '<q-tooltip')).toBe(0);
+
+    // the words and the line come FROM the panel and the one words file: the dialog decides nothing of its own and holds
+    // no copy of either
+    expect(count(historyPanelSource, 'noteHistoryActiveLine')).toBe(2); // import + the computed's body
+    expect(count(historyDialogSource, 'noteHistoryActiveLine')).toBe(0);
+    expect(count(historyDialogSource, "import { noteHistoryActiveWords } from './historyActiveWords';")).toBe(1);
   });
 });
