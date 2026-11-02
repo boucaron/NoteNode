@@ -765,6 +765,51 @@ last two blocks opened is signed off and landed in `master`.
   assumed** - which is what P6.1's Flyway row has been waiting for since `docs/P5.1-PLAN.md` ASK 3 was answered
   "keep applying `setup/sql` by the owner's hand".
 
+**ADDED FORWARD 2026-11-02 ~20:1x, the `P5.2` OPENING - every block above left exactly as it was written, including the
+block above this one whose last bullet reads "THE NEXT ENTRY IN THIS PLAN IS NOT YET OPEN".** That bullet is superseded
+by this stop rather than edited: ASK `E2` is answered **`a`**, and **`docs/P5.2-PLAN.md` is written** - plan first, no
+code, in the opening shape `P5` (`e6a99c7`) and `P5.1` (`2572839`) both used. **141 lines / 26 969 B, sections 0-8, six
+rows, twelve ASKS, every one of them still open and every one of them asked with its cost measured at the opening stop.**
+
+* **`P5.2` IS OPENED, AND WHAT `P5.1` HANDS AS ITS ROWS 7 AND 8 ARE `P5.2`'s OPENING ROWS 1 AND 2 - THEY ARE NOT FOLDED
+  INTO SEC 10 `P6`.** As ASK `E2`'s option (a) put it: **row 7 and row 8 open the new phase** - `P5.1` row 7 (the FIFTEEN
+  marked-row / browser-behaviour entries, its ordering half closed and measured at ruling C4) is `P5.2` **row 1**, and
+  `P5.1` row 8's two leftovers (`MinioService.fileExists` uncalled, `src/features/editor/useMarkdownEditor.ts` at 314
+  lines) with the four halves left unread live are `P5.2` **row 2** work. **NAMED AND NOT SMOOTHED:** the written plan's
+  own row table splits that handing into three rows for the order it recommends - row 1 the fifteen, **row 2 the four
+  readings nobody has taken**, **row 3 the two leftovers** - which is a numbering difference, not a change of scope:
+  nothing of rows 7 and 8 is dropped, deferred to `P6` or left in `P5.1`. **Sec 10 `P6` is left exactly as
+  it stands**: `P6.1` Flyway is **NOT opened** and the answer it had been waiting for is the one already given at
+  `docs/P5.1-PLAN.md` ASK 3 - `setup/sql` stays applied by the owner's hand - so `P5.2`'s two schema entries (ASK 8's
+  `(sha256_signature, owner_id)` twin of the absent `fk_note_attachment_signature`, ASK 9's
+  `notenode_history_parent_id_fkey`, the one FK of this schema that does not carry the owner) are **`setup/sql` files
+  written by me and applied by that hand only**, not Flyway migrations. No sec 10 row is started, moved or rewritten at
+  this opening, and `P6.3`'s realm-export row is named in `P5.2` ASK 12 without being opened.
+* **THE STATE, RE-READ AT THIS STOP AND NOT INHERITED** (G40). Branch **`master`** at **`3489975`** (`c3131e9` the merge
+  -> `26c3a5e` the landing record -> `3489975` the gate re-run on the merged tree); `git status --porcelain` answers
+  **two paths**, `?? docs/P5.2-PLAN.md` - this plan's own file, untracked until the opening commit - and the foreign
+  `frontend/notenode-app/pi_count.py`, ruled left untracked. **64 commits since `v0.3.5-p5-signoff`**, **4 since
+  `v0.4.0-p5.1-signoff`**, **17 tags, none made at this stop and none moved** - `v0.4.0-p5.1-signoff` an annotated tag
+  object standing on `4a42eb0`, inside `c3131e9`'s second parent. **0 remotes**, so nothing can be pushed.
+  `p5.1/ownership-and-login` KEPT at `6f5f908`, so a whole-phase revert is one `git revert -m 1 c3131e9`. Stack read and
+  untouched: postgres 7480 - minio 6648 - keycloak 22696 - **backend 18568** (still carrying `bfaf83b`, no restart owed
+  or made, so the running process still does not carry `4a42eb0`'s frontend-only tree) - vite 22504 - geckodriver 7908 on
+  `127.0.0.1:9223` - `8080` = pid 31012, NOT NoteNode (G3). No gate re-taken at this opening and none owed: the opening
+  commit carries three docs paths and no backend or frontend file.
+* **THE TWELVE ASKS ARE ASKED, NOT ANSWERED - and the recommendations attached to them are mine, not rulings.** ASK 1
+  (is the fifteen ONE design decision or fifteen answers) is the whole of row 1, is asked FIRST, one at a time with its
+  recommendation attached as this plan's queue rule requires, and **nothing of row 1 can be built before it is answered**;
+  ASK 2 is which half I pin in a unit rung and which half is yours in your own tabs; ASK 3 / 4 / 5 are three of the four
+  unread halves (the file-mark 403 - the one that writes nothing, declined at the sign-off and still open, the 413 by
+  lowered caps rather than a gigabyte, and a multipart part declaring no type, which is a WRITE and is asked before it is
+  done), while the fourth - commit 4's 401 name sentence - stays suite-pinned by name (B10);
+  ASK 6 / 7 are `P5.1` row 8's two leftovers; ASK 8 / 9 the two weakenings; ASK 10 the residue (5 marked notes of 25, 1
+  marked folder of 11, 1 deleted file row of 11, no purge path anywhere) and the purge question this plan has deferred
+  since P5; ASK 11 / 12 `public.users` with `setup/sql/keycloakSchema.SQL` committed at `a8ed64f` and never applied, and
+  the realm export, `SECRETS.md` section 2's rotation and the 404 login screen - all three of them your hand or the admin
+  console, not mine. **`v0.4.0-p5.1-signoff` is where `P5.2`'s work stands, and no tag, branch, `setup/sql` file, restart
+  or landing of `P5.2` happens without your word.**
+
 ---
 
 ## 10. P6 — Delivery & quality (6–10 days)
