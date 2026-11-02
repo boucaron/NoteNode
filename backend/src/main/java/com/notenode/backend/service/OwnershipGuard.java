@@ -52,6 +52,16 @@ import org.slf4j.LoggerFactory;
  * calls {@link #requiredFolder} with the action "create". The sentence above is left as it was written, because it is
  * true of the commit that wrote it; the create half it names is the half the ruling closed.
  *
+ * **THE OTHER HALF OF THAT LINE IS NOW WRONG TOO, and it is named here because the commit that made it wrong is this
+ * file's own neighbour** (2026-11-02, P5.1 row 5 row 6, docs/P5.1-PLAN.md section 21 item 3): {@code NoteService.createNote}
+ * now reads the row its body's identifier names - {@code findById}, where it used to ask {@code existsById} - so a NOTE
+ * create that names an identifier the database already has has a stored row in hand exactly like the folder create above.
+ * It is still NOT guarded, and that is not an oversight: the refusal a note create gives such a body is the refusal of the
+ * identifier it stole ({@link com.notenode.backend.exception.NoteAlreadyExistsException}, your word "ii" of 2026-10-25), it
+ * is given before any ownership question is reached, and its sentence names the identifier and nothing the stored row
+ * holds. Row 6 adds no guard call site - the count this phase carries stays 16 - and {@code NoteServiceTest} pins both
+ * refusals with {@code verify(notes, never()).existsById(any())} so the read that answers them cannot drift back.
+ *
  * ONE FILE, TWO TABLES, on the reading 3.7's count ("1 new guard table-helper") and Q3's wording ("one guard helper per
  * table") agree on: one file, one rule, one method per table because {@code Note} and {@code NoteNode} are different
  * types with no shared supertype in this schema. The SUBJECT is what the overload names and the ACTION is what the caller

@@ -246,7 +246,22 @@ public class NoteService {
         // nothing written - and is refused since 2026-10-25. A body naming an identifier the database ALREADY has used
         // to overwrite that row in silence; since your word "b" it is refused, and the refusal's own sentence is below.
         if (toCreate.getId() != null) {
-            if (noteRepository.existsById(toCreate.getId())) {
+            // P5.1 ROW 5 ROW 6 (2026-11-02, docs/P5.1-PLAN.md section 21 item 3): the read that answers "is this row
+            // there" on this path is `findById`, the read every other path of this service already asks, and not the
+            // inherited `existsById`. Nothing about the ANSWER moved - the same two refusals, in the same order, with the
+            // same two sentences and the same statuses - and this commit adds NO guard: a body naming an identifier is
+            // refused for the identifier, whichever account owns the row on the other side of it, which is the ruling of
+            // 2026-10-25 and of your word "b" ("ii"), and `NoteServiceTest` pins both halves. What moved is which of the
+            // two inherited reads of `NoteRepository` a note CREATE reaches for, and 3.7's count of them (the inherited
+            // reads a declared predicate cannot reach) goes down by one on the write path: `findById` hands back a row,
+            // and a row is something this application has one place to judge (`service/OwnershipGuard`), while a boolean
+            // is something it can only react to. The row read here is read and thrown away on purpose: a create that is
+            // refused may not copy, describe or reveal anything about the row it collided with, so the sentence below
+            // names the identifier the body carried and nothing the stored row holds.
+            Optional<Note> storedRowTheIdentifierNames = noteRepository.findById(toCreate.getId());
+            if (storedRowTheIdentifierNames.isPresent()) {
+                // THE 250-251 SENTENCE, travelling with the read it now sits beside rather than staying where the
+                // boolean answer put it: the warn names the fact the read just established.
                 LOGGER.warn("Refusing to create a note: the body names identifier {} and a note with that identifier "
                         + "already exists.", toCreate.getId());
                 throw new NoteAlreadyExistsException("A create must not name an identifier the database already has: "

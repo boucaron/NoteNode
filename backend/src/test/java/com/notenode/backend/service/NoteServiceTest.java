@@ -167,7 +167,11 @@ class NoteServiceTest {
 
         assertSame(saved, service.createNote(toSave, CALLER));
         verify(notes).save(toSave);
+        // P5.1 row 5 row 6 (2026-11-02): both inherited reads are named here, for the same reason
+        // `createNoteAcceptsABodyThatNamesNoIdentifierWithoutAskingFirst` now names both - the claim is "this body asks
+        // nothing", and it is true of neither read.
         verify(notes, never()).existsById(any());
+        verify(notes, never()).findById(any());
         verify(nodes, never()).findActiveRootsByCreateDate(CALLER);
     }
 
@@ -177,11 +181,16 @@ class NoteServiceTest {
      * identifier it refused. Before this row the same call reached the framework's own "Row was already updated or
      * deleted by another transaction" failure, which nothing in this application maps, so the request answered 500 in
      * the shape kept for failures this app does not know about - and nothing was written.
+     *
+     * P5.1 ROW 5 ROW 6 (2026-11-02, docs/P5.1-PLAN.md section 21 item 3): the read that ANSWERS "is this row there" is
+     * now `findById`, the read every other path of this service already asks, and the last line pins that the inherited
+     * `existsById` is not asked on this path any more. The claim this row carries - absent row, refusal, the identifier
+     * named, nothing written - did not move, and neither did the answer.
      */
     @Test
     void createNoteRefusesABodyThatNamesAnIdentifierTheDatabaseDoesNotHave() {
         Note toSave = note();
-        when(notes.existsById(NOTE_ID)).thenReturn(false);
+        when(notes.findById(NOTE_ID)).thenReturn(Optional.empty());
 
         UnknownIdentifierException refused =
                 assertThrows(UnknownIdentifierException.class, () -> service.createNote(toSave, CALLER));
@@ -189,6 +198,9 @@ class NoteServiceTest {
         assertTrue(refused.getMessage().contains(NOTE_ID.toString()), "the refusal names the identifier it refused");
         verify(notes, never()).save(any(Note.class));
         verify(nodes, never()).findActiveRootsByCreateDate(CALLER);
+        // ROW 6, pinned as data: the refusal is answered by the read that hands back a row, not by one that answers a
+        // yes/no about a row it then throws away.
+        verify(notes, never()).existsById(any());
     }
 
     /** THE CASE THAT USED TO BE AN ANSWER AND IS NOW A REFUSAL (P5.6, 2026-10-29, docs/P5-PLAN.md item 24, your words
@@ -201,7 +213,10 @@ class NoteServiceTest {
     void createNoteRefusesABodyThatNamesAnIdentifierTheDatabaseAlreadyHas() {
         Note toCreate = note();
         toCreate.setParentNotenodeId(NODE_ID);
-        when(notes.existsById(NOTE_ID)).thenReturn(true);
+        // P5.1 row 5 row 6 (2026-11-02, docs/P5.1-PLAN.md section 21 item 3): the stub now answers the READ the service
+        // asks - a row, not a boolean. The row handed back is a DIFFERENT object from the body on purpose: nothing this
+        // refusal may do with it is legal, and the sentence below names the identifier and nothing else.
+        when(notes.findById(NOTE_ID)).thenReturn(Optional.of(note()));
 
         NoteAlreadyExistsException refused =
                 assertThrows(NoteAlreadyExistsException.class, () -> service.createNote(toCreate, CALLER));
@@ -210,6 +225,8 @@ class NoteServiceTest {
                 + NOTE_ID + " already exists.", refused.getMessage());
         verify(notes, never()).save(any(Note.class));
         verify(nodes, never()).findActiveRootsByCreateDate(CALLER);
+        // ROW 6, pinned as data, the twin of the row above.
+        verify(notes, never()).existsById(any());
     }
 
     /**
@@ -419,7 +436,11 @@ class NoteServiceTest {
         when(notes.save(toSave)).thenAnswer(invocation -> invocation.getArgument(0));
 
         assertNull(service.createNote(toSave, CALLER).getId());
+        // P5.1 row 5 row 6 (2026-11-02): RE-POINTED, not widened. A body that names no identifier asked NOTHING of the
+        // repository before and asks nothing now; what changed is which inherited read a body that DOES name one reaches
+        // for, so the pin that says "this one asks neither" now names both by name.
         verify(notes, never()).existsById(any());
+        verify(notes, never()).findById(any());
     }
 
     /**
@@ -1368,7 +1389,7 @@ class NoteServiceTest {
     void aRefusedCreatePairsNothing() {
         Note toCreate = note();
         toCreate.setParentNotenodeId(NODE_ID);
-        when(notes.existsById(NOTE_ID)).thenReturn(true);
+        when(notes.findById(NOTE_ID)).thenReturn(Optional.of(note()));
 
         assertThrows(NoteAlreadyExistsException.class, () -> service.createNote(toCreate, CALLER));
 
