@@ -28,6 +28,16 @@ live work sheet from 2026-10-23 on is `P5-PLAN.md`.
 live work sheet from 2026-11-01 on is **`P5.1-PLAN.md`** and `P5-PLAN.md` is the record of a landed phase -- read it for
 its rules (section 3), its commands (section 4) and its handover (section 6 row 10), not for unfinished P5 work.
 
+**ADDED 2026-11-02 ~19:5x, the three paragraphs above left exactly as written:** **P5.1 is CLOSED, SIGNED OFF ON THE
+WORD `a` AND MERGED** (`c3131e9`, `--no-ff` after a clean `git merge-tree` dry run, 57 commits / 99 files /
++12574 −924; tag `v0.4.0-p5.1-signoff` annotated on `4a42eb0` inside its second parent; 17 tags, none moved; 0 remotes),
+so **`P5.1-PLAN.md` is now the record of a landed phase** -- read it for its rules (section 5), its commands (section 4),
+its rulings (sections 22-30) and its handover (**section 30's rows 7 and 8**: the fifteen browser entries, and
+`MinioService.fileExists` uncalled with `useMarkdownEditor.ts` at 314 lines), not for unfinished P5.1 work. **No
+next-phase plan is written yet**: `MASTER_PLAN.md` sec 9.1's landing block names what is handed on and asks whether it
+opens a `P5.2` or rides into sec 10 `P6` (whose `P6.1` Flyway row has been waiting on that answer since ASK 3 was
+answered "keep applying `setup/sql` by the owner's hand"). `P4-PLAN.md` and `P5-PLAN.md` stay as they were written.
+
 ## Conventions
 
 - Plans and audits are markdown tables, one row per fact, with the file/endpoint named as evidence.

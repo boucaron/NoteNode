@@ -712,6 +712,59 @@ the third bullet names as NOT taken have now been taken, and the phase this sect
   number the ownership filters must satisfy is **ASK 6 of `docs/P5.1-PLAN.md`**, to be answered before the work and not
   after it.
 
+**ADDED FORWARD 2026-11-02 ~19:5x, the `P5.1` LANDING - every block above left exactly as it was written.** The phase the
+last two blocks opened is signed off and landed in `master`.
+
+* **SIGNED OFF ON THE OWNER'S WORD `a`** (ASK C9 of `docs/P5.1-PLAN.md` section 29's queue, answered 2026-11-02 19:4x),
+  **AND THE TAG MADE AT THAT WORD**: `v0.4.0-p5.1-signoff`, annotated, on **`4a42eb0`** - the last commit of the phase
+  that carries code and the commit its frontend gate was taken on. Rows 1-6 of the eight closed (5 and 6 closed AT the
+  word, by the owner's own ruling C8); **rows 7 and 8 are handed on open**. 17 tags stand, one made, **none moved**.
+* **LANDED BY THE OWNER'S WORD `a` OF ASK E1**, in this plan's own shape and with the same proof kept: the dry run
+  `git merge-tree --write-tree --messages master p5.1/ownership-and-login` answered **exit 0, tree
+  `c134af3aca2f6046bc291f1c3ad1616800babeea`, no conflict line**, and that tree IS the branch tip's own tree, so the
+  merge changes no file beyond the branch tip; `git rev-list --count p5.1/ownership-and-login..master` **0**.
+  The `--no-ff` merge is **`c3131e9`** (parents `2572839` + `6f5f908`), **57 commits, 99 files, +12574 / -924**. The
+  branch is **KEPT, not deleted**, so a P5.1 revert is one `git revert -m 1 c3131e9`. 0 remotes, nothing pushed.
+* **WHAT LANDS, in one line each:** `owner_id NOT NULL` on `note`, `notenode` and `notenode_attachments` with
+  `p5_23` / `p5_24` / `p5_29` applied **by the owner's hand** (as every schema change of P5 was, `setup/sql` being
+  applied by that hand only); `CallerLogin` as the one account a write is judged on, guard sites 14 -> 15 -> 16; the
+  per-owner root (`p5_28`) so an account with an empty tree can still make one; the **(hash, owner)** key on the file
+  table so the same bytes are held once per account (`p5_29`), with the upload writing its owner, the two marks asking
+  a caller, the download 403 for somebody else's bytes and 404 for nobody's, and a note pairing itself only with a file
+  row its own account holds; the **403-versus-404 oracle ruled KEEP and named as a design** (B2) with the create
+  collision staying 409 (B3) and the refusal sentences that end by naming an identifier taking their full stop (B4,
+  `bfaf83b`); the two `New` entries greyed over the folder they cannot file under with the two openers refusing on the
+  same account (`965684f`); and **a folder picker INSIDE both create dialogs** - `47c21c6` (note), `4a42eb0` (node),
+  where on the node dialog an empty pick is a ROOT and not a refusal. `scripts/shapes.sh` probes SIXTEEN addresses
+  where the list had fourteen (`6573d5c`). The living baseline pair is **`p5.1.ask10sentences`** (`3b9a087`).
+* **WHAT THE MERGE DOES NOT TAKE, named rather than left silent.** (1) **Rows 7 and 8 stay open**: the FIFTEEN browser
+  entries (row 7 - its ordering half closed and measured at C4: every date column NOT NULL, 0 dateless rows, `1950e0f`
+  the only commit this phase touched whose ORDER text is unchanged and merely re-wrapped), and row 8's two leftovers
+  re-measured at the sign-off (`MinioService.fileExists` uncalled - `MinioService.java:48` and its two error strings are
+  all `src` holds; `src/features/editor/useMarkdownEditor.ts` still **314 lines**). (2) **Four halves named unread
+  live**, one declined by the owner's own ruling: the 413, commit 4's 401 name sentence (B10, suite-pinned by
+  `NoteAttachmentControllerTest` :910 and :1178 with the realm untouched), "a part declaring no type at all", and the
+  file-mark 403 for somebody else's row. (3) **`fk_note_attachment_signature` is ABSENT** - this phase's one weakening,
+  with `findStoredSignatures … AND a.ownerId = :caller` the only rule left on the write ASK 10 stopped. (4)
+  **`setup/sql/keycloakSchema.SQL` is committed (`a8ed64f`) and NEVER applied**, left where it is by ruling C2, and
+  `to_regclass('public.users')` therefore still reads ABSENT in this application's database - the login/account half of
+  `P5.1`'s own title landed as OWNERSHIP VIA OIDC CLAIMS, not as an application-side users table. (5) **The residue is
+  left marked**: 5 marked notes of 25, 1 marked folder of 11, 1 deleted file row of 11, no purge path anywhere. (6)
+  `frontend/notenode-app/pi_count.py` stays untracked and `dist` is not tracked at all.
+* **ONE FIGURE SUPERSEDED BY MEASUREMENT, THE COMMITTED PLACES LEFT EXACTLY AS WRITTEN** (the rule that has run since
+  P4: a correction is written forward, never into committed text). `docs/P5.1-PLAN.md` **section 29** records "**25
+  notes with 1 marked**"; the same table read at the sign-off (`C:/msys64/tmp/p6_r307_signoff_receipt.SQL`, 39 lines)
+  answers **5 marked of 25**, naming `p5r310 live 20261101`, `p6r141 probe B marked parent 20261102`,
+  `p6r252 widen bucket 20261102`, `to be delete` and `p5r289 active true 20261101`, plus the marked folder
+  `deletedchild` `547107a4-fa28-4491-b684-06fcb7700158` and the deleted file row `p6_r246_selfupload.png`
+  `c62c6fa31432910771b1fc2877796955c09f59a90698bb9a4f64253f097233fe` (297 B, 0 links, `notenodedemo`). Section 29 is
+  not edited; the correction lives in **`docs/P5.1-PLAN.md` section 30** and in the tag message.
+* **THE NEXT ENTRY IN THIS PLAN IS NOT YET OPEN.** Rows 7 and 8 are handed on with `v0.4.0-p5.1-signoff` as their
+  starting point; whether they become the first two rows of a `P5.2` or ride into **sec 10 `P6`** (`V2__ownership.sql`
+  is already named there, and `setup/sql` has now had five files applied by hand in two phases) is **ASKED, not
+  assumed** - which is what P6.1's Flyway row has been waiting for since `docs/P5.1-PLAN.md` ASK 3 was answered
+  "keep applying `setup/sql` by the owner's hand".
+
 ---
 
 ## 10. P6 — Delivery & quality (6–10 days)
