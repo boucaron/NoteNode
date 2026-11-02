@@ -2,6 +2,7 @@ package com.notenode.backend.controller;
 
 import com.notenode.backend.dto.NoteAttachmentDTO;
 import com.notenode.backend.exception.StorageFailureException;
+import com.notenode.backend.exception.UnauthorizedException;
 import com.notenode.backend.model.NoteAttachment;
 import com.notenode.backend.service.AttachmentManagerService;
 import com.notenode.backend.service.CallerLogin;
@@ -178,9 +179,31 @@ public class NoteAttachmentController {
     /**
      * Upload a file, compute its SHA256 signature,
      * and register metadata in DB + store file in MinIO.
+     *
+     * P5.1 ASK 10 COMMIT 4 (2026-11-02, ruling A8 / A8b, docs/P5.1-PLAN.md section 22): THE UPLOAD IS NOW MADE FOR AN
+     * ACCOUNT. The caller is read ONCE here (`CallerLogin.loginOf`, the one reading this application has) and handed to
+     * {@code AttachmentManagerService#uploadAndRegisterAttachment}, which writes the row's owner out of it and answers
+     * the dupe question as "does THIS caller hold these bytes" - the decision lives beside the write, the same reason
+     * the two mark addresses hand their caller down and decide nothing here. WHAT ARRIVES ON THIS ADDRESS: 401, which
+     * it has never answered (201 / 400 / 413 / 415 / 500 are the answers it has always had) - the credentials naming no
+     * one cannot own a row, and the refusal is `CallerLogin.requireName`'s, in the service, in this application's one
+     * error shape. THE ORDER IS UNCHANGED for the refusals this method makes itself: a declared type (415), the size
+     * (413, twice) and a claim that disagrees with the count (400) are all decided before the storage call, so before
+     * the name question. THE BODIES OF THE ACCEPTED HALF ARE UNTOUCHED: the same `NoteAttachmentDTO`, the same keys,
+     * `isDuplicated` in the same place with its meaning narrowed to "a file YOU already hold", and no owner key added -
+     * no ruling adds one.
+     *
+     * AND ONE CATCH ADDED, BECAUSE THE OLD ONE ATE THE NEW REFUSAL: this method has wrapped its service call in a
+     * `catch (Exception)` since P5.9 commit C2 and answers 500 "Upload failed: ..." for anything it catches. Left as it
+     * was, it answered THIS commit's 401 too - measured on the run as "Status expected:<401> but was:<500" - which is the
+     * same lying-status shape two rungs of this phase were spent removing. A refusal the application raised on purpose is
+     * now re-raised UNTOUCHED ahead of that catch, the way this file's download re-raises its own `ResponseStatusException`
+     * (C6). Only `UnauthorizedException` is named, because the upload path asks no ownership question and can throw no
+     * `ForeignRowException`: the name gate is the only refusal this path raises by design.
      */
     @PostMapping(value = "/upload", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public ResponseEntity<?> uploadAttachment(@RequestParam("file") MultipartFile file) {
+    public ResponseEntity<?> uploadAttachment(@RequestParam("file") MultipartFile file,
+            Authentication authentication) {
         // P5.12 commit A - THE REFACTOR ALONE (shape A, ruling logs/p5_f422; it OVERRULES the earlier
         // "C" in logs/p5_f414, which OVERRULED docs/MASTER_PLAN.md:604's "no double file.getInputStream()").
         // NO size cap, NO MIME rule, NO new status code, NO service or schema change in this commit - a fix
@@ -290,17 +313,32 @@ public class NoteAttachmentController {
             // container's claim about a stream this method cannot trust.
             NoteAttachmentDTO saved;
             try (InputStream toStore = Files.newInputStream(tempFile)) {
+                // THE CALLER, read once and handed down: the storage layer writes the row's owner out of this value and
+                // refuses (401) when it names nobody. `loginOf` answers null when the credentials name no one, and that
+                // null is what the service refuses - this address does not decide the name question itself.
                 saved = attachmentManagerService.uploadAndRegisterAttachment(
                         minioBucket,
                         sha256Signature,
                         toStore,
                         file.getOriginalFilename(),
                         file.getContentType(),
-                        bytesBuffered
+                        bytesBuffered,
+                        CallerLogin.loginOf(authentication)
                 );
             }
 
             return ResponseEntity.status(HttpStatus.CREATED).body(saved);
+        } catch (UnauthorizedException nameRefusal) {
+            // P5.1 ASK 10 COMMIT 4, AND THE HOLE THIS CATCH IS THE FIX FOR, measured rather than predicted: the generic
+            // catch underneath this one has wrapped everything this method's service call can throw as 500 "Upload
+            // failed: ..." since P5.9 commit C2. Without this line the 401 this commit writes is SWALLOWED by it - the
+            // run measured it, answering "Status expected:<401> but was:<500" - which is the general shape of a lying
+            // status this phase has spent two rungs removing. A refusal the application raised on purpose is re-raised
+            // UNTOUCHED ahead of the catch that describes a failure, exactly as this file's download re-raises its own
+            // `ResponseStatusException` (C6) and as every other guarded write of this backend does. Only this one
+            // exception is named here, because the upload path asks no ownership question and can throw no
+            // `ForeignRowException`: the name gate is the only refusal this path raises by design.
+            throw nameRefusal;
         } catch (Exception e) {
             // P5.9 commit C2: the 500 half of this path stops being a hand-written String body. THE WORDING IS NOT
             // REWRITTEN - no ruling covers it (the two sentences this rung is ruled to rewrite are the two UPLOAD

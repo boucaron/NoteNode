@@ -7,6 +7,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -53,6 +55,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import com.notenode.backend.model.NoteAttachment;
 import com.notenode.backend.service.AttachmentManagerService;
+import com.notenode.backend.service.CallerLogin;
 import com.notenode.backend.service.NoteAttachmentService;
 import com.notenode.backend.web.ApiProblemAdvice;
 
@@ -172,9 +175,14 @@ class NoteAttachmentControllerTest {
     // `C:/msys64/tmp/p6_r209_out.txt` measured live on the owner's tab - 495,055 bytes of a PNG streamed to an account
     // that owns nothing - and a mocked pin that invented a third name would prove less than the reading it follows.
     //
-    // WHAT THE UPLOAD PINS DO NOT DO: they keep their requests as they were, because the upload rule is ASK 10 commit 4
-    // and this commit does not write it. A test that handed the upload a caller this commit does not read would be a
-    // pin of code that does not exist.
+    // WHAT THE UPLOAD PINS DID NOT DO IN COMMIT 2, KEPT MARKED RATHER THAN RETYPED, and what commit 4 changed (G40):
+    // commit 2 said "the upload pins keep their requests as they were, because the upload rule is ASK 10 commit 4 and
+    // this commit does not write it. A test that handed the upload a caller this commit does not read would be a pin of
+    // code that does not exist." That was true then. COMMIT 4 WRITES THAT CODE, so every upload request in this file now
+    // carries `caller(CALLER)` and every stub and verify names the caller as the seventh argument - 18 requests and 12
+    // call sites, re-pointed rather than rewritten, each row keeping the claim it already made (the cap, the declared
+    // type, the disagreement, the counted size, the closed stream, the 500 body, the container limit). ONE NEW ROW
+    // BELOW is commit 4's own: the 401 a nameless caller gets, which this address has never answered.
     // ---------------------------------------------------------------------------------------------
 
     /** The account the download fixtures below own their rows with. */
@@ -411,7 +419,7 @@ class NoteAttachmentControllerTest {
     private byte[][] storageThatRecordsWhatItIsGiven() throws Exception {
         final byte[][] sink = new byte[1][];
         when(storage.uploadAndRegisterAttachment(anyString(), anyString(), any(InputStream.class),
-                anyString(), anyString(), anyLong())).thenAnswer(invocation -> {
+                anyString(), anyString(), anyLong(), eq(CALLER))).thenAnswer(invocation -> {
             sink[0] = readAll(invocation.getArgument(2));
             return null;
         });
@@ -560,7 +568,7 @@ class NoteAttachmentControllerTest {
                 new UnderClaimingMultipartFile("file", "oversize.bin", "image/png", filler(CAP_BYTES + 1));
 
         mvcWith(tempDir, CAP_CONFIGURED)
-                .perform(multipart(UPLOAD_URI).file(oversize))
+                .perform(multipart(UPLOAD_URI).principal(caller(CALLER)).file(oversize))
                 .andDo((MvcResult r) -> printRefusal("413 size", r))
                 .andExpect(status().isContentTooLarge())
                 .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
@@ -573,7 +581,7 @@ class NoteAttachmentControllerTest {
 
         // The refusal is the app's own, so the storage layer is never reached...
         verify(storage, never()).uploadAndRegisterAttachment(anyString(), anyString(), any(InputStream.class),
-                anyString(), anyString(), anyLong());
+                anyString(), anyString(), anyLong(), eq(CALLER));
         // ...and the cap was crossed by READING: the stream was asked for and read up to the first byte past the
         // limit, which is what "mid-stream" means.
         assertEquals(1, oversize.timesStreamWasRequested, "the refusal is mid-stream: the upload is read, then refused");
@@ -593,7 +601,7 @@ class NoteAttachmentControllerTest {
                 new DisagreeingMultipartFile("file", "disagree.bin", "image/png", filler(CAP_BYTES - 24));
 
         mvcWith(tempDir, CAP_CONFIGURED)
-                .perform(multipart(UPLOAD_URI).file(disagreeing))
+                .perform(multipart(UPLOAD_URI).principal(caller(CALLER)).file(disagreeing))
                 .andDo((MvcResult r) -> printRefusal("400 disagreement", r))
                 .andExpect(status().isBadRequest())
                 .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
@@ -606,7 +614,7 @@ class NoteAttachmentControllerTest {
         assertEquals(1, disagreeing.timesStreamWasRequested,
                 "the part is read in full first, and only then are the two numbers compared");
         verify(storage, never()).uploadAndRegisterAttachment(anyString(), anyString(), any(InputStream.class),
-                anyString(), anyString(), anyLong());
+                anyString(), anyString(), anyLong(), eq(CALLER));
         assertNoBufferedUploadLeftBehind(tempDir);
     }
 
@@ -619,7 +627,7 @@ class NoteAttachmentControllerTest {
                 new OverClaimingMultipartFile("file", "claim.bin", "image/png", filler(64));
 
         mvcWith(tempDir, CAP_CONFIGURED)
-                .perform(multipart(UPLOAD_URI).file(claimTooBig))
+                .perform(multipart(UPLOAD_URI).principal(caller(CALLER)).file(claimTooBig))
                 .andDo((MvcResult r) -> printRefusal("413 gate", r))
                 .andExpect(status().isContentTooLarge())
                 .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
@@ -633,7 +641,7 @@ class NoteAttachmentControllerTest {
         assertEquals(0, claimTooBig.timesStreamWasRequested,
                 "the gate answers before the upload is read: zero bytes read, no buffered copy");
         verify(storage, never()).uploadAndRegisterAttachment(anyString(), anyString(), any(InputStream.class),
-                anyString(), anyString(), anyLong());
+                anyString(), anyString(), anyLong(), eq(CALLER));
         assertNoBufferedUploadLeftBehind(tempDir);
     }
 
@@ -643,11 +651,11 @@ class NoteAttachmentControllerTest {
         CountingMultipartFile exact = new CountingMultipartFile("file", "exact.bin", "image/png", filler(CAP_BYTES));
 
         mvcWith(tempDir, CAP_CONFIGURED)
-                .perform(multipart(UPLOAD_URI).file(exact))
+                .perform(multipart(UPLOAD_URI).principal(caller(CALLER)).file(exact))
                 .andExpect(status().isCreated());
 
         verify(storage).uploadAndRegisterAttachment(anyString(), anyString(), any(InputStream.class),
-                anyString(), anyString(), anyLong());
+                anyString(), anyString(), anyLong(), eq(CALLER));
         assertNoBufferedUploadLeftBehind(tempDir);
     }
 
@@ -658,13 +666,13 @@ class NoteAttachmentControllerTest {
         CountingMultipartFile refused =
                 new CountingMultipartFile("file", "part.bin", "image/png", filler(CAP_BYTES + 1));
         mvcWith(tempDir, CAP_CONFIGURED)
-                .perform(multipart(UPLOAD_URI).file(refused))
+                .perform(multipart(UPLOAD_URI).principal(caller(CALLER)).file(refused))
                 .andExpect(status().isContentTooLarge());
 
         CountingMultipartFile accepted =
                 new CountingMultipartFile("file", "part.bin", "image/png", filler(CAP_BYTES + 1));
         mvcWith(tempDir, "2KB")
-                .perform(multipart(UPLOAD_URI).file(accepted))
+                .perform(multipart(UPLOAD_URI).principal(caller(CALLER)).file(accepted))
                 .andExpect(status().isCreated());
 
         assertNoBufferedUploadLeftBehind(tempDir);
@@ -683,7 +691,7 @@ class NoteAttachmentControllerTest {
                 new CountingMultipartFile("file", "payload.exe", "application/x-msdownload", filler(CAP_BYTES + 512));
 
         mvcWith(tempDir, CAP_CONFIGURED)
-                .perform(multipart(UPLOAD_URI).file(refused))
+                .perform(multipart(UPLOAD_URI).principal(caller(CALLER)).file(refused))
                 .andDo((MvcResult r) -> printRefusal("415 declared-type", r))
                 .andExpect(status().isUnsupportedMediaType())
                 .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
@@ -698,7 +706,7 @@ class NoteAttachmentControllerTest {
         // buffered and nothing was hashed.
         assertEquals(0, refused.timesStreamWasRequested, "the declared type is refused before the upload is read");
         verify(storage, never()).uploadAndRegisterAttachment(anyString(), anyString(), any(InputStream.class),
-                anyString(), anyString(), anyLong());
+                anyString(), anyString(), anyLong(), eq(CALLER));
         assertNoBufferedUploadLeftBehind(tempDir);
     }
 
@@ -709,7 +717,7 @@ class NoteAttachmentControllerTest {
         CountingMultipartFile noDeclaredType = new CountingMultipartFile("file", "silent.bin", null, filler(64));
 
         mvcWith(tempDir, CAP_CONFIGURED)
-                .perform(multipart(UPLOAD_URI).file(noDeclaredType))
+                .perform(multipart(UPLOAD_URI).principal(caller(CALLER)).file(noDeclaredType))
                 .andDo((MvcResult r) -> printRefusal("415 no-declared-type", r))
                 .andExpect(status().isUnsupportedMediaType())
                 .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
@@ -729,7 +737,7 @@ class NoteAttachmentControllerTest {
                     new CountingMultipartFile("file", "sample-" + declaredType, declaredType, filler(64));
 
             mvcWith(tempDir, CAP_CONFIGURED)
-                    .perform(multipart(UPLOAD_URI).file(part))
+                    .perform(multipart(UPLOAD_URI).principal(caller(CALLER)).file(part))
                     .andExpect(status().isCreated());
 
             assertEquals(1, part.timesStreamWasRequested, "an accepted part is read exactly once: " + declaredType);
@@ -745,7 +753,7 @@ class NoteAttachmentControllerTest {
                 new CountingMultipartFile("file", "spec.pdf", "application/pdf;charset=UTF-8", filler(64));
 
         mvcWith(tempDir, CAP_CONFIGURED)
-                .perform(multipart(UPLOAD_URI).file(part))
+                .perform(multipart(UPLOAD_URI).principal(caller(CALLER)).file(part))
                 .andExpect(status().isCreated());
 
         assertNoBufferedUploadLeftBehind(tempDir);
@@ -760,12 +768,12 @@ class NoteAttachmentControllerTest {
                 filler(64));
 
         mvcWith(tempDir, CAP_CONFIGURED)
-                .perform(multipart(UPLOAD_URI).file(part))
+                .perform(multipart(UPLOAD_URI).principal(caller(CALLER)).file(part))
                 .andExpect(status().isCreated());
 
         ArgumentCaptor<String> mimeType = ArgumentCaptor.forClass(String.class);
         verify(storage).uploadAndRegisterAttachment(anyString(), anyString(), any(InputStream.class),
-                anyString(), mimeType.capture(), anyLong());
+                anyString(), mimeType.capture(), anyLong(), eq(CALLER));
         assertEquals("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", mimeType.getValue());
     }
 
@@ -781,12 +789,12 @@ class NoteAttachmentControllerTest {
         byte[][] sink = storageThatRecordsWhatItIsGiven();
 
         mvcWith(tempDir, "1MB")
-                .perform(multipart(UPLOAD_URI).file(oneShot))
+                .perform(multipart(UPLOAD_URI).principal(caller(CALLER)).file(oneShot))
                 .andExpect(status().isCreated());
 
         ArgumentCaptor<String> signature = ArgumentCaptor.forClass(String.class);
         verify(storage).uploadAndRegisterAttachment(anyString(), signature.capture(), any(InputStream.class),
-                anyString(), anyString(), anyLong());
+                anyString(), anyString(), anyLong(), eq(CALLER));
 
         // 1. the request stream was asked for EXACTLY ONCE - a second request would have thrown inside the
         //    controller, the controller would have answered 500, and this test would never have reached this line.
@@ -815,12 +823,12 @@ class NoteAttachmentControllerTest {
         ArgumentCaptor<InputStream> storedStream = ArgumentCaptor.forClass(InputStream.class);
 
         mvcWith(tempDir, "1MB")
-                .perform(multipart(UPLOAD_URI).file(
+                .perform(multipart(UPLOAD_URI).principal(caller(CALLER)).file(
                         new CountingMultipartFile("file", "read.bin", "image/png", filler(1024))))
                 .andExpect(status().isCreated());
 
         verify(storage).uploadAndRegisterAttachment(anyString(), anyString(), storedStream.capture(),
-                anyString(), anyString(), anyLong());
+                anyString(), anyString(), anyLong(), eq(CALLER));
 
         assertThrows(IOException.class, () -> readAll(storedStream.getValue()),
                 "the controller closed the stream it handed over: a service must read it INSIDE the call");
@@ -845,7 +853,7 @@ class NoteAttachmentControllerTest {
         };
 
         mvcWith(tempDir, "1MB")
-                .perform(multipart(UPLOAD_URI).file(part))
+                .perform(multipart(UPLOAD_URI).principal(caller(CALLER)).file(part))
                 .andDo((MvcResult r) -> printRefusal("400 disagreement, wide gap", r))
                 .andExpect(status().isBadRequest())
                 .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
@@ -855,7 +863,7 @@ class NoteAttachmentControllerTest {
                 .andExpect(jsonPath("$.instance").value(UPLOAD_URI));
 
         verify(storage, never()).uploadAndRegisterAttachment(anyString(), anyString(), any(InputStream.class),
-                anyString(), anyString(), anyLong());
+                anyString(), anyString(), anyLong(), eq(CALLER));
         assertNoBufferedUploadLeftBehind(tempDir);
     }
 
@@ -868,14 +876,59 @@ class NoteAttachmentControllerTest {
         CountingMultipartFile part = new CountingMultipartFile("file", "sized.bin", "image/png", filler(carried));
 
         mvcWith(tempDir, "1MB")
-                .perform(multipart(UPLOAD_URI).file(part))
+                .perform(multipart(UPLOAD_URI).principal(caller(CALLER)).file(part))
                 .andExpect(status().isCreated());
 
         ArgumentCaptor<Long> sizeSent = ArgumentCaptor.forClass(Long.class);
         verify(storage).uploadAndRegisterAttachment(anyString(), anyString(), any(InputStream.class),
-                anyString(), anyString(), sizeSent.capture());
+                anyString(), anyString(), sizeSent.capture(), eq(CALLER));
         assertEquals(Long.valueOf(carried), sizeSent.getValue(),
                 "the size on the call is the count made here, not the container's claim");
+    }
+
+    /**
+     * P5.1 ASK 10 COMMIT 4 (2026-11-02, docs/P5.1-PLAN.md section 24 item 2 - the decision the plan says NO ruling
+     * settles, so it is decided here and named): A CALLER THE CREDENTIALS NAME NOBODY IS REFUSED BEFORE A FILE ROW IS
+     * WRITTEN, and `/attachments/upload` answers a status it has never answered. The answers this address has always had
+     * are 201, 400, 413, 415 and 500; 401 is NEW to it, and it arrives because a row whose `owner_id` is NOT NULL
+     * (ruling A1, "At the end an attachment is having a single owner, so no null") cannot be written for a caller nobody
+     * can name. THE SENTENCE IS `CallerLogin.requireName`'S OWN, spelled by its subject and action - "file" and
+     * "upload" - and not written here, so it reads like every other name refusal of this application.
+     *
+     * WHAT THIS ROW CAN PIN AND WHAT IT CANNOT, said in the same words commit 3 used for the same hazard: the storage
+     * service is MOCKED in this harness, so the stub DELEGATES TO THE REAL `CallerLogin.requireName` - the technique
+     * `NoteControllerTest` uses for its own 401 rows - which pins the sentence, the exception, the advice's 401 shape and
+     * the fact that the controller hands a null login DOWN rather than inventing a name. What it cannot pin is the
+     * service's decision to ASK for a name in the first place: that is pinned in `AttachmentManagerServiceTest`, because
+     * a refusal pinned only where a mock answers it is a rule that lives in the mock.
+     *
+     * THE ORDER IT SITS IN, pinned by the rows above rather than by this one: a declared type (415), the size (413) and
+     * a claim that disagrees with the count (400) are refused by the controller BEFORE the storage call is made, so a
+     * nameless caller whose file is too big is refused for being too big first.
+     */
+    @Test
+    void anUploadForACallerTheCredentialsDoNotNameIsRefused401InThisApplicationsOneErrorShape(@TempDir Path tempDir)
+            throws Exception {
+        when(storage.uploadAndRegisterAttachment(anyString(), anyString(), any(InputStream.class),
+                anyString(), anyString(), anyLong(), isNull()))
+                .thenAnswer(invocation -> CallerLogin.requireName(invocation.getArgument(6), "file", "upload"));
+
+        mvcWith(tempDir, CAP_CONFIGURED)
+                .perform(multipart(UPLOAD_URI).principal(noNameAtAll())
+                        .file(new MockMultipartFile("file", "nameless.png", "image/png", filler(64))))
+                .andDo((MvcResult r) -> printProblem("upload-nameless-caller", r))
+                .andExpect(status().isUnauthorized())
+                .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
+                .andExpect(jsonPath("$.status").value(401))
+                .andExpect(jsonPath("$.title").value("Unauthorized"))
+                .andExpect(jsonPath("$.instance").value(UPLOAD_URI))
+                .andExpect(jsonPath("$.detail").value(
+                        "A file upload records who made it: the credentials this request arrived with name no user."));
+
+        // THE HAND-OFF, pinned as it actually happened: the controller read no name out of these credentials and passed
+        // what it read - nothing - rather than writing one itself.
+        verify(storage).uploadAndRegisterAttachment(eq(TEST_BUCKET), anyString(), any(InputStream.class),
+                eq("nameless.png"), eq("image/png"), eq(64L), isNull());
     }
 
     // ---------------------------------------------------------------------------------------------
@@ -891,7 +944,7 @@ class NoteAttachmentControllerTest {
         CountingMultipartFile part = new CountingMultipartFile("file", "mid.bin", "image/png", filler(100_000));
 
         mvcWith(tempDir, "1MB")
-                .perform(multipart(UPLOAD_URI).file(part))
+                .perform(multipart(UPLOAD_URI).principal(caller(CALLER)).file(part))
                 .andExpect(status().isCreated());
 
         assertEquals(1, part.timesStreamWasRequested, "only the method looked at this request, never a container");
@@ -910,7 +963,7 @@ class NoteAttachmentControllerTest {
                 filler(3 * 1024 * 1024));
 
         mvcWith(tempDir, CAP_CONFIGURED)
-                .perform(multipart(UPLOAD_URI).file(part))
+                .perform(multipart(UPLOAD_URI).principal(caller(CALLER)).file(part))
                 .andDo((MvcResult r) -> printRefusal("413 3MB body", r))
                 .andExpect(status().isContentTooLarge())
                 .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
@@ -938,10 +991,10 @@ class NoteAttachmentControllerTest {
     @Test
     void uploadFailureAnswersTheWholeProblemDetailBodyMeasuredInC2(@TempDir Path tempDir) throws Exception {
         when(storage.uploadAndRegisterAttachment(anyString(), anyString(), any(InputStream.class),
-                anyString(), anyString(), anyLong())).thenThrow(new IllegalStateException("boom"));
+                anyString(), anyString(), anyLong(), eq(CALLER))).thenThrow(new IllegalStateException("boom"));
 
         mvcWith(tempDir, CAP_CONFIGURED)
-                .perform(multipart(UPLOAD_URI).file(new MockMultipartFile("file", "broken.png", "image/png",
+                .perform(multipart(UPLOAD_URI).principal(caller(CALLER)).file(new MockMultipartFile("file", "broken.png", "image/png",
                         filler(64))))
                 .andExpect(status().isInternalServerError())
                 .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
