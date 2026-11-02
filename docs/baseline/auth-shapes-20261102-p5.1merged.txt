@@ -1,0 +1,51 @@
+# NoteNode AUTHENTICATED shape probe - p5.1merged side - 2026-11-02 19:55:46
+# base=http://localhost:8085  auth=bearer token
+# method: jq -Sc . | s/2[0-9]{3}-[0-9]{2}-[0-9]{2}[T ][0-9:]+(\.[0-9]+)?(Z|\+00:00)?/TS/g | sha256 (first 16 hex)
+== /check-auth
+   code=401 bytes=114 canonical_sha256=e1698a6aeb8a1f09 canonical=json
+   keys=[["detail","instance","status","title"]]
+== /notenodes/active
+   code=200 bytes=315 canonical_sha256=0475b9b63142f960 canonical=json
+   keys=[["content","empty","first","last","number","numberOfElements","pageable","size","sort","totalElements","totalPages"],["empty","sorted","unsorted"],["offset","pageNumber","pageSize","paged","sort","unpaged"]]
+== /notenodes/inactive
+   code=200 bytes=315 canonical_sha256=0475b9b63142f960 canonical=json
+   keys=[["content","empty","first","last","number","numberOfElements","pageable","size","sort","totalElements","totalPages"],["empty","sorted","unsorted"],["offset","pageNumber","pageSize","paged","sort","unpaged"]]
+== /notes/inactive
+   code=200 bytes=315 canonical_sha256=0475b9b63142f960 canonical=json
+   keys=[["content","empty","first","last","number","numberOfElements","pageable","size","sort","totalElements","totalPages"],["empty","sorted","unsorted"],["offset","pageNumber","pageSize","paged","sort","unpaged"]]
+== /notes/search?query=documentation
+   code=200 bytes=315 canonical_sha256=0475b9b63142f960 canonical=json
+   keys=[["content","empty","first","last","number","numberOfElements","pageable","size","sort","totalElements","totalPages"],["empty","sorted","unsorted"],["offset","pageNumber","pageSize","paged","sort","unpaged"]]
+== /notes/parent/c0b38e2c-b7fb-49f9-a55d-68e876a00d2a
+   code=200 bytes=315 canonical_sha256=0475b9b63142f960 canonical=json
+   keys=[["content","empty","first","last","number","numberOfElements","pageable","size","sort","totalElements","totalPages"],["empty","sorted","unsorted"],["offset","pageNumber","pageSize","paged","sort","unpaged"]]
+== /notes/parent/00000000-0000-0000-0000-000000000000
+   code=200 bytes=315 canonical_sha256=0475b9b63142f960 canonical=json
+   keys=[["content","empty","first","last","number","numberOfElements","pageable","size","sort","totalElements","totalPages"],["empty","sorted","unsorted"],["offset","pageNumber","pageSize","paged","sort","unpaged"]]
+== /notesHistory/dba2c8c7-367e-4f2e-89e0-5cadc7988825
+   code=200 bytes=315 canonical_sha256=0475b9b63142f960 canonical=json
+   keys=[["content","empty","first","last","number","numberOfElements","pageable","size","sort","totalElements","totalPages"],["empty","sorted","unsorted"],["offset","pageNumber","pageSize","paged","sort","unpaged"]]
+== /notesHistory/00000000-0000-0000-0000-000000000000
+   code=200 bytes=315 canonical_sha256=0475b9b63142f960 canonical=json
+   keys=[["content","empty","first","last","number","numberOfElements","pageable","size","sort","totalElements","totalPages"],["empty","sorted","unsorted"],["offset","pageNumber","pageSize","paged","sort","unpaged"]]
+== /notenodesHistory/c0b38e2c-b7fb-49f9-a55d-68e876a00d2a
+   code=200 bytes=315 canonical_sha256=0475b9b63142f960 canonical=json
+   keys=[["content","empty","first","last","number","numberOfElements","pageable","size","sort","totalElements","totalPages"],["empty","sorted","unsorted"],["offset","pageNumber","pageSize","paged","sort","unpaged"]]
+== /notenodesHistory/00000000-0000-0000-0000-000000000000
+   code=200 bytes=315 canonical_sha256=0475b9b63142f960 canonical=json
+   keys=[["content","empty","first","last","number","numberOfElements","pageable","size","sort","totalElements","totalPages"],["empty","sorted","unsorted"],["offset","pageNumber","pageSize","paged","sort","unpaged"]]
+== /notesVersionRestores/dba2c8c7-367e-4f2e-89e0-5cadc7988825
+   code=200 bytes=315 canonical_sha256=0475b9b63142f960 canonical=json
+   keys=[["content","empty","first","last","number","numberOfElements","pageable","size","sort","totalElements","totalPages"],["empty","sorted","unsorted"],["offset","pageNumber","pageSize","paged","sort","unpaged"]]
+== /notesVersionRestores/00000000-0000-0000-0000-000000000000
+   code=200 bytes=315 canonical_sha256=0475b9b63142f960 canonical=json
+   keys=[["content","empty","first","last","number","numberOfElements","pageable","size","sort","totalElements","totalPages"],["empty","sorted","unsorted"],["offset","pageNumber","pageSize","paged","sort","unpaged"]]
+== /attachments/list
+   code=200 bytes=315 canonical_sha256=0475b9b63142f960 canonical=json
+   keys=[["content","empty","first","last","number","numberOfElements","pageable","size","sort","totalElements","totalPages"],["empty","sorted","unsorted"],["offset","pageNumber","pageSize","paged","sort","unpaged"]]
+== /attachments/download/00000000-0000-0000-0000-000000000000
+   code=404 bytes=153 canonical_sha256=5139ee824a6716a8 canonical=json
+   keys=[["detail","instance","status","title"]]
+== /this-route-does-not-exist
+   code=404 bytes=131 canonical_sha256=c89596a2b788cf2b canonical=json
+   keys=[["detail","instance","status","title"]]
