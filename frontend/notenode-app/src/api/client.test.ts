@@ -831,7 +831,18 @@ describe('every request P4 moved is proven moved - and src/api/** is now the onl
        by the second negative, and `../features/tree/` was already in the folder-presence list below. Re-taken out-of-band
        the same way every re-point above did it, `find src -name '*.ts' -o -name '*.vue'` through the same two
        exclusions, on 2026-11-02: 101. */
-    expect(paths).toHaveLength(101);
+    /* RE-POINTED 2026-11-02 (docs/P5.2-PLAN.md section 11, P5.2 row 1 pin 1 commit 1, ASK 1 ruled then ASK 2 ruled
+       (a)): 101 -> 102, ONE file, `src/features/history/historyActiveWords.ts`, and it is a MOVE and not a feature -
+       the two word-functions the folder half owned inside `useFolderHistoryPanel.ts` (305 lines) moved out so the note
+       half does not have to write its own copy into `useHistoryPanel.ts` (333) or its dialog (315), three files that
+       already stand over the 250-line aim. It issues NO request, imports neither `axios` nor the shared client, carries
+       no `/api` literal and no URL string, and reads no store - it reads a boolean and answers text - so neither
+       negative pattern below moved, the six `dialogTextLiteralFiles` and their 7 occurrences are UNCHANGED, and the
+       axios gate itself still answers 0 for every file outside `src/api`. Its coverage is `useHistory.test.ts`, which
+       reads the moved file as text and adds it to the two loops it already runs over this feature's files. Re-taken
+       out-of-band the same way every re-point above did it, `find src -name '*.ts' -o -name '*.vue'` through the same
+       two exclusions, on 2026-11-02: 102. */
+    expect(paths).toHaveLength(102);
     expect(paths.length).toBeGreaterThanOrEqual(24);
     // ...both spellings the gate must reach are reached (`?raw` on a `.vue` and on a `.ts`), and every folder the
     // phase wrote into is present, so a folder that MOVES cannot hide from the glob either.

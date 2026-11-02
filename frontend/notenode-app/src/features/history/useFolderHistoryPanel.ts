@@ -6,26 +6,15 @@ import { TABLE_PAGE_SIZE } from '../../api/paging';
 import type { NoteNodeHistory } from '../../models/NodeHistory';
 import type { AppTreeNode } from '../../models/TreeNode';
 import { formatDetailDate } from './formatHistoryDate';
+import { folderHistoryActiveLine } from './historyActiveWords';
 import { useServerPage } from '../table/useServerPage';
 
-/** WHAT A HISTORY ROW'S `active` FLAG SOUNDS LIKE, in the words this application already uses (ask 23 and ask 24,
- *  2026-10-28, your word "it should be read"). The database trigger has always written the flag into every history
- *  row - since `setup/sql/p5_15` was applied it is the flag the subject row carried at that moment, and since your
- *  own round of 22:43-22:44 three of those rows read `false` - and nothing in this application read it: the table
- *  printed `true` / `false` and the pane printed `Active: true`. The column now prints `Live` or `Deleted`, the same
- *  two words the tree and the notes table use, and the pane's line says WHICH MOMENT the flag speaks about - the
- *  folder's state when that row was saved, not its state now. The column's own `field` still reads the raw flag, so
- *  sorting stays a sort on a boolean and only the cell says the word. */
-export function folderHistoryActiveWords(active: boolean): string {
-  return active ? 'Live' : 'Deleted';
-}
-
-/** The same flag, spelled out for the pane, because `Active: Deleted` alone would read like a contradiction. */
-export function folderHistoryActiveLine(active: boolean): string {
-  return active
-    ? 'yes - the folder was live when this row was saved'
-    : 'no - the folder was deleted when this row was saved';
-}
+/* THE TWO WORD-FUNCTIONS THIS FILE USED TO OWN MOVED OUT on 2026-11-02 (P5.2 row 1 pin 1, commit 1, D18: a refactor
+ * never rides a feature) to ./historyActiveWords.ts, the one file that now holds them for BOTH halves of the History
+ * dialog. Nothing of their bodies changed - the strings `./useHistory.test.ts` pins are answered here exactly as they
+ * were - and the move is behaviour-preserving: this panel reads `folderHistoryActiveLine` from the new file, the pane
+ * reads `folderHistoryActiveWords` from it, and the reason a file of its own exists (three over-aim files, 305 / 333 /
+ * 315 lines, each about to carry a phrase of its own) is measured in docs/P5.2-PLAN.md section 11. */
 
 /**
  * The state and the request of the FOLDER half of the History dialog (Piece B, 2026-10-25). It is the twin of

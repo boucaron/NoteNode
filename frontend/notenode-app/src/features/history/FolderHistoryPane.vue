@@ -85,7 +85,8 @@ import { storeToRefs } from 'pinia';
 import NetworkErrorDialog from '../../components/NetworkErrorDialog.vue';
 import { useTreeStore } from '../../stores/treeStore';
 import { formatDetailDate } from './formatHistoryDate';
-import { folderHistoryActiveWords, useFolderHistoryPanel } from './useFolderHistoryPanel';
+import { folderHistoryActiveWords } from './historyActiveWords';
+import { useFolderHistoryPanel } from './useFolderHistoryPanel';
 
 export default defineComponent({
   name: 'FolderHistoryPane',

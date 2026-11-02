@@ -11,7 +11,8 @@ import {
 } from './useHistoryPreview';
 import { useHistoryPanel } from './useHistoryPanel';
 import { formatDetailDate } from './formatHistoryDate';
-import { folderHistoryActiveWords, useFolderHistoryPanel } from './useFolderHistoryPanel';
+import { folderHistoryActiveWords } from './historyActiveWords';
+import { useFolderHistoryPanel } from './useFolderHistoryPanel';
 import { TABLE_PAGE_SIZE } from '../../api/paging';
 import { UNSORTED, type Page } from '../../models/Page';
 import { desktopToolbar } from '../editor/vditorConfig';
@@ -31,6 +32,10 @@ import historyDateSource from './formatHistoryDate?raw';
 import dateUtilsSource from '../../utils/dateUtils?raw';
 import folderPanelSource from './useFolderHistoryPanel?raw';
 import folderPaneSource from './FolderHistoryPane.vue?raw';
+// Re-pointed 2026-11-02 (P5.2 row 1 pin 1 commit 1): the two word-functions left the folder panel for
+// ./historyActiveWords.ts, the one file that holds them for both halves of this dialog, so the moved file is read as
+// text here exactly as the two files it came from are.
+import activeWordsSource from './historyActiveWords?raw';
 import historyDialogSource from './HistoryDialog.vue?raw';
 import browseSource from '../../views/BrowseView.vue?raw'; // P4 collapse (D24): the view is BrowseView.vue now
 // Re-pointed by P4.collapse-2f (docs/P4-PLAN.md sec E.1, decision D-17): the History dialog's markup left
@@ -1420,6 +1425,7 @@ describe('the move, as source text (G48: counted with split, never new RegExp)',
       // feature does - through the endpoint module - so the same two negatives apply to them.
       folderPanelSource,
       folderPaneSource,
+      activeWordsSource,
     ]) {
       expect(source).not.toContain(AXIOS_IMPORT_TEXT);
       expect(source).not.toContain(CLIENT_IMPORT_TEXT);
@@ -1488,6 +1494,7 @@ describe('the move, as source text (G48: counted with split, never new RegExp)',
       folderPanelSource,
       folderPaneSource,
       historyDateSource,
+      activeWordsSource,
     ]) {
       expect(source).not.toContain(EXPLICIT_ANY_TEXT);
     }
@@ -1819,7 +1826,7 @@ describe("useFolderHistoryPanel (the dialog's folder half): its rows, its guard 
   it('this path builds and mounts NO preview editor: the panel and the pane import neither the preview nor Vditor', () => {
     // import-shaped needles (G50 / G36): both files name a preview editor in prose - the panel's header explains why
     // a folder has none - and prose is not what a count may read
-    for (const source of [folderPanelSource, folderPaneSource]) {
+    for (const source of [folderPanelSource, folderPaneSource, activeWordsSource]) {
       expect(count(source, "from './useHistoryPreview'")).toBe(0);
       expect(count(source, 'new Vditor(')).toBe(0);
       expect(count(source, "from 'vditor'")).toBe(0);
