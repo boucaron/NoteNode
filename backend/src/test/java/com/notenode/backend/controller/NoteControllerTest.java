@@ -45,8 +45,8 @@ import com.notenode.backend.exception.DuplicateNoteTitleException;
 import com.notenode.backend.exception.MarkedFolderMoveRefusalException;
 import com.notenode.backend.exception.MissingRevisionException;
 import com.notenode.backend.exception.NoteAlreadyExistsException;
-import com.notenode.backend.exception.MarkedNoteMoveRefusalException;
 import com.notenode.backend.exception.ParentFolderMissingException;
+import com.notenode.backend.exception.MarkedNoteMoveRefusalException;
 import com.notenode.backend.exception.StaleRevisionException;
 import com.notenode.backend.exception.StorageFailureException;
 import com.notenode.backend.exception.TreeHasNoRootException;
@@ -108,6 +108,10 @@ import com.notenode.backend.web.ApiProblemAdvice;
 class NoteControllerTest {
 
     private static final String CREATE_URI = "/notes";
+
+    /** The folder half of row 5 commit 11's tests: `deletedchild`, measured marked at
+     * `C:/msys64/tmp/p6_r133_out.txt` (547107a4-fa28-4491-b684-06fcb7700158). */
+    private static final String MARKED_FOLDER = "547107a4-fa28-4491-b684-06fcb7700158";
 
     /**
      * NEW 2026-10-30 (docs/P5-PLAN.md section 2 item 28, your answer 2 - the login name, your answer 4 - every write
@@ -297,6 +301,59 @@ class NoteControllerTest {
                         "You own no root folder to file this note under, so it cannot be created: create a folder first."));
 
         verify(service).createNote(any(Note.class), any());
+    }
+
+    /**
+     * NEW at P5.1 row 5 commit 11 (2026-11-02, docs/P5.1-PLAN.md section 20, the owner's word "Notes should always have a
+     * folder"): a create naming a folder the delete has marked is refused 409 through the create path of this controller,
+     * in the one problem shape every refusal of this application shares, carrying the service's sentence character for
+     * character. MEASURED BEFORE IT WAS WRITTEN, on the stack that predates the change: `C:/msys64/tmp/p6_r141_out.txt`
+     * answers 200 and a written row for the same request (`id 67401239-b298-4cc8-9e4f-ebdb47d77e3f`, its parent
+     * `547107a4-...` = the marked folder `deletedchild`).
+     */
+    @Test
+    void createNoteRefusesWithA409WhenTheFolderTheBodyNamesIsDeletedOrMissing() throws Exception {
+        NoteService service = mock(NoteService.class);
+        when(service.createNote(any(Note.class), any())).thenThrow(new ParentFolderMissingException(
+                "This note cannot be written: the folder it would hang under is deleted or missing (folder ID "
+                        + MARKED_FOLDER + ")."));
+
+        mvcWith(service).perform(post(CREATE_URI).principal(caller(CALLER)).contentType("application/json")
+                        .content("{\"title\":\"filed into a hidden folder\",\"parentNotenodeId\":\"" + MARKED_FOLDER
+                                + "\"}"))
+                .andExpect(status().isConflict())
+                .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
+                .andExpect(jsonPath("$.status").value(409))
+                .andExpect(jsonPath("$.title").value("Conflict"))
+                .andExpect(jsonPath("$.instance").value(CREATE_URI))
+                .andExpect(jsonPath("$.detail").value(
+                        "This note cannot be written: the folder it would hang under is deleted or missing (folder ID "
+                                + MARKED_FOLDER + ")."));
+
+        verify(service).createNote(any(Note.class), any());
+    }
+
+    /** THE EDIT HALF OF THE SAME REFUSAL, pinned separately because the editor's Save is the address a browser actually
+     *  walks and it is the one that writes a FOLDER as a side effect of saving a note. */
+    @Test
+    void updateNoteRefusesWithA409WhenTheFolderTheBodyNamesIsDeletedOrMissing() throws Exception {
+        NoteService service = mock(NoteService.class);
+        when(service.updateNote(any(UUID.class), any(Note.class), any())).thenThrow(new ParentFolderMissingException(
+                "This note cannot be written: the folder it would hang under is deleted or missing (folder ID "
+                        + MARKED_FOLDER + ")."));
+
+        mvcWith(service).perform(patch("/notes/" + editPathId()).principal(caller(CALLER)).contentType("application/json")
+                        .content("{\"title\":\"saved into a hidden folder\",\"parentNotenodeId\":\"" + MARKED_FOLDER
+                                + "\",\"revision\":0}"))
+                .andExpect(status().isConflict())
+                .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
+                .andExpect(jsonPath("$.status").value(409))
+                .andExpect(jsonPath("$.instance").value("/notes/" + editPathId()))
+                .andExpect(jsonPath("$.detail").value(
+                        "This note cannot be written: the folder it would hang under is deleted or missing (folder ID "
+                                + MARKED_FOLDER + ")."));
+
+        verify(service).updateNote(any(UUID.class), any(Note.class), any());
     }
 
     /** The response the create path writes: the saved entity, keys alphabetical (Jackson 3, gotcha G21). */

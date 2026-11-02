@@ -213,6 +213,14 @@ public class NoteController {
             // client, and one does not replace the other.**
             LOGGER.warn("Refusing to create a note: {}", e.getMessage());
             throw new ResponseStatusException(HttpStatus.CONFLICT, e.getMessage(), e);
+        } catch (ParentFolderMissingException e) {
+            // P5.1 ROW 5 COMMIT 11 (docs/P5.1-PLAN.md section 20, the owner's word "Notes should always have a folder").
+            // A create that names a folder the delete has marked is refused 409 with the service's own sentence, in the
+            // shape the restore path of this controller already gives that exception. Measured before it was written:
+            // `C:/msys64/tmp/p6_r141_out.txt` answers 200 and a written row for exactly this request on the stack that
+            // predates the change - a note filed inside `deletedchild`, which no read of the tree or of the trash offers.
+            LOGGER.warn("Refusing to create a note in an unusable folder: {}", e.getMessage());
+            throw new ResponseStatusException(HttpStatus.CONFLICT, e.getMessage(), e);
         }
     }
 
@@ -257,6 +265,12 @@ public class NoteController {
         } catch (ResponseStatusException e) {
             // A refusal this method raised itself is not a UUID failure: re-raised exactly as raised.
             throw e;
+        } catch (ParentFolderMissingException e) {
+            // Row 5 commit 11, the save half of the same rule as the create above: the editor's Save writes the FOLDER as
+            // well as the title, so it is the address a note can be filed into a hidden or foreign folder through with no
+            // verb other than Save asked for. 409, the service's sentence, unchanged on the way through.
+            LOGGER.warn("Refusing to edit a note into an unusable folder: {}", e.getMessage());
+            throw new ResponseStatusException(HttpStatus.CONFLICT, e.getMessage(), e);
         } catch (IllegalArgumentException e) {
             LOGGER.error("Invalid UUID format: {}", noteId);
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid UUID format: " + noteId, e);

@@ -259,7 +259,23 @@ public class NoteService {
                             + toCreate.getId());
         }
 
+        UUID folderTheBodyNamed = toCreate.getParentNotenodeId();
         fileParentlessOnRoot(toCreate, callerLogin);
+        // THE FOLDER THE BODY NAMED IS JUDGED BEFORE THIS WRITE FILES ANYTHING INTO IT (2026-11-02, P5.1 row 5 commit
+        // 11, docs/P5.1-PLAN.md section 20, the owner's word "Notes should always have a folder" and then "Fix the data,
+        // and check the schema to enforce that, and also we need to update the backend and the frontend to prevent it.
+        // So everything is aligned"). THE COMMENT WRITTEN AT P5.14 COMMIT 2, saying this method "does not check that a
+        // parent the caller DID name exists", is left where it was written and is no longer true of this file: measured
+        // live at `C:/msys64/tmp/p6_r141_out.txt`, a `POST /notes` naming a folder the delete had already marked answered
+        // **200 with a row written** (`id 67401239-b298-4cc8-9e4f-ebdb47d77e3f`, `parentNotenodeId
+        // 547107a4-…` = `deletedchild`) - a note created into a place no read of the tree and no read of the trash will
+        // ever offer, which is what "has a folder" means when the folder is a hole. The half this commit does NOT change
+        // is also measured in the same run: a body naming a folder the database does not have answers **400 "This request
+        // names a folder the tree does not have: the write was refused."** today, through `web/ApiProblemAdvice` and the
+        // foreign key `note_parent_notenode_id_fkey`, and that answer stays exactly as it is - see the helper below.
+        if (folderTheBodyNamed != null) {
+            requireUsableParentFolder(folderTheBodyNamed, callerLogin, "create");
+        }
         // THE TITLE RULE (your word "a" of 2026-10-31, docs/P5-ITEM26-STOP-20261031-1755.md "WHAT REMAINS" item 1, read
         // (a): a duplicate title under the same folder is refused, on BOTH write paths or the second one is a loophole).
         // It is judged HERE, after the parent is settled and before anything is written: a create that is refused must
@@ -398,7 +414,15 @@ public class NoteService {
         // Ruling (a) of 2026-10-29: the parent the body names, or the tree's root when it names none - the old POST's
         // rule, kept, not softened. It runs on the DETACHED row the body made, never on the managed row the guard just
         // read, so nothing here leaves a dirty entity for the transaction to flush behind the guarded statement's back.
+        UUID folderTheBodyNamed = incoming.getParentNotenodeId();
         fileParentlessOnRoot(incoming, callerLogin);
+
+        // THE FOLDER THE BODY NAMED IS JUDGED, on the same rule the create now carries (row 5 commit 11, docs/P5.1-PLAN.md
+        // section 20). This path writes the FOLDER as well as the title, so an editor Save could move a note into a
+        // folder its owner does not own, or into one the delete has hidden, with no verb other than Save asked for.
+        if (folderTheBodyNamed != null) {
+            requireUsableParentFolder(folderTheBodyNamed, callerLogin, "save");
+        }
 
         // THE TITLE RULE, on the path the ruling of 2026-10-31 did not name (your word "do all of it", item 16 of the
         // older opens in docs/P5-ITEM26-STOP-20261031-1755.md). A rule written on create and rename only is a rule the
@@ -455,6 +479,51 @@ public class NoteService {
                             + " reported one row written and the read back of that same id answered nothing"));
         }
         return written;
+    }
+
+    /**
+     * THE FOLDER A NOTE WRITE IS ABOUT TO FILE THE NOTE INTO, JUDGED BEFORE THE WRITE (NEW at P5.1 row 5 commit 11,
+     * 2026-11-02, docs/P5.1-PLAN.md section 20 - the owner's word "Notes should always have a folder", and then "Fix the
+     * data, and check the schema to enforce that, and also we need to update the backend and the frontend to prevent it.
+     * So everything is aligned").
+     *
+     * WHY IT EXISTS. "Always has a folder" is only a rule about the note if the folder is one the note's owner can stand
+     * in. Two answers were measured and neither was refused: `C:/msys64/tmp/p6_r141_out.txt` reads a create naming a
+     * MARKED folder answering 200 and writing the row, and the shipped text of `moveNote` and `NoteNodeMoveService`
+     * spells out, in the open, that the destination folder "is deliberately NOT guarded" - 3.7 Q1(a)'s consequence, with
+     * `notenodeallowed` free to file its own note inside `notenodedemo`'s tree where `notenodedemo` cannot see it. After
+     * row 5 commit 9 hid a foreign tree from its viewer, that half was still WRITING into it.
+     *
+     * WHAT IT REFUSES, in the order the refusals of this application already keep: ownership first, because a caller who
+     * does not own the folder must not be told whether that folder is deleted, hidden or standing (`OwnershipGuard`'s
+     * own stated order, and `ForeignRowException` 403); then a folder the delete has marked, in the type and the sentence
+     * the restore path already uses for the same fact - `ParentFolderMissingException`, "the folder it hung under is
+     * deleted or missing", 409 through the controller that carries it.
+     *
+     * WHAT IT DOES NOT CHANGE, named because "check the schema" tempts a second answer. A folder the database does not
+     * HAVE is not refused here: the row the write reaches hits the foreign key `note_parent_notenode_id_fkey` (measured
+     * real, `C:/msys64/tmp/p6_r139_out.txt`) and `web/ApiProblemAdvice` already answers that 400 with its own
+     * folder-shaped sentence - measured live at `p6_r141_out.txt` probe A. Reaching for that honest 400 from here would
+     * replace a sentence this application already writes with one that says less. The move path is the same case: a
+     * destination that is not there keeps answering its own 404 naming BOTH identifiers, pinned in `moveNote`'s own text.
+     *
+     * WHERE IT IS NOT CALLED, and why: a note filed by `fileParentlessOnRoot` is filed on one of THE CALLER'S OWN active
+     * roots (row 5 commit 10 made that list the caller's), so the folder that filing produces is usable by construction
+     * and needs no read to prove it. `NoteVersionRestoreService` writes a saved content and a title claim and never a
+     * parent, so there is no filing on that path to judge.
+     */
+    private void requireUsableParentFolder(UUID parentId, String callerLogin, String action) {
+        Optional<NoteNode> folder = noteNodeRepository.findById(parentId);
+        if (folder.isEmpty()) {
+            // Left to the answer it already has: the foreign key and `web/ApiProblemAdvice`, 400, in the one error shape.
+            return;
+        }
+        OwnershipGuard.requiredFolder(folder.get(), callerLogin, action);
+        if (!Boolean.TRUE.equals(folder.get().getActive())) {
+            LOGGER.warn("Refusing a note {} write into folder {}: the folder is marked inactive.", action, parentId);
+            throw new ParentFolderMissingException("This note cannot be written: the folder it would hang under is"
+                    + " deleted or missing (folder ID " + parentId + ").");
+        }
     }
 
     /**
@@ -758,8 +827,19 @@ public class NoteService {
                 parentToWrite = roots.get(0).getId();
             } else {
                 Optional<NoteNode> parent = noteNodeRepository.findById(parentId);
-                if (parent.isEmpty() || !Boolean.TRUE.equals(parent.get().getActive())) {
-                    LOGGER.warn("Restore refused for note {}: the folder {} it hung under is absent or still inactive.",
+                if (parent.isEmpty()) {
+                    LOGGER.warn("Restore refused for note {}: the folder {} it hung under is absent.", noteId, parentId);
+                    throw new ParentFolderMissingException("This note cannot be restored: the folder it hung under is"
+                            + " deleted or missing (folder ID " + parentId + ").");
+                }
+                // THE FOLDER IT WOULD COME BACK INTO IS GUARDED (row 5 commit 11, docs/P5.1-PLAN.md section 20) before
+                // anything is said about it: a legacy row can still hang in a folder its owner does not own (measured:
+                // five of them, `C:/msys64/tmp/p6_r133_out.txt`), and bringing it back into somebody else's tree is the
+                // state the schema half of this ruling is written to make impossible. A foreign caller is refused 403
+                // here and is not told whether the folder is marked, which is the order `OwnershipGuard` states.
+                OwnershipGuard.requiredFolder(parent.get(), callerLogin, "restore");
+                if (!Boolean.TRUE.equals(parent.get().getActive())) {
+                    LOGGER.warn("Restore refused for note {}: the folder {} it hung under is still inactive.",
                             noteId, parentId);
                     // ASK 7 ANSWER (b), 2026-10-27: the sentence used to say "is gone", which is false half the time -
                     // the common case is a folder that is only MARKED and can be restored, as the owner's own proof
@@ -865,6 +945,18 @@ public class NoteService {
         } 
 
         NoteNode newP = newParent.get();
+
+        // THE DESTINATION IS GUARDED (2026-11-02, P5.1 row 5 commit 11, docs/P5.1-PLAN.md section 20). THE COMMENT BELOW
+        // THIS LINE, written at row 5 commit 5, says the destination "is deliberately NOT guarded" and names the
+        // consequence in the open - `notenodeallowed` may move its own note into a folder it does not own and
+        // `notenodedemo` never sees it there. It stands as the ruling that commit shipped, and it is no longer the
+        // ruling this file carries: the owner closed Q1(a) on their own tab ("it should not display at all the Tree Nodes
+        // from notenodedemo, fix that!"), closed the read half at commit 9, and closed the write half with the word
+        // "Notes should always have a folder". A note moved into a folder its owner cannot see is a note that has a
+        // folder in the column and no folder in the tree. JUDGED HERE, after the note's own guard and the absent-folder
+        // 404 and BEFORE the marked refusal below, on `OwnershipGuard`'s stated order: a caller who does not own the
+        // destination is refused 403 and is not told whether it is deleted, hidden or standing.
+        OwnershipGuard.requiredFolder(newP, callerLogin, "move");
 
         // YOUR WORD OF 2026-10-31, "same story, the node is deleted you cannot move the note": the note move gets the
         // marked-DESTINATION refusal the folder move has had since your answers 5 and 6 of 2026-10-30. What this path

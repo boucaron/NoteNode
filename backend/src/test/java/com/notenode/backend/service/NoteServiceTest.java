@@ -2014,7 +2014,19 @@ class NoteServiceTest {
                 eq(CALLER), any(OffsetDateTime.class), eq(7L), eq(8L), eq(CALLER));
     }
 
-    /** The Move half: no title is typed, and one is carried into a folder that already has it. */
+    /** The Move half: no title is typed, and one is carried into a folder that already has it.
+     *
+     *  THE FIXTURE MOVED UNDER THIS ROW at P5.1 row 5 commit 11 (2026-11-02, docs/P5.1-PLAN.md section 20, the owner's
+     *  word "Notes should always have a folder"), and it moved because the CODE moved, not because this claim did: the
+     *  destination used to be deliberately unguarded - Q1(a)'s consequence, spelled in `NoteService#moveNote` - so a
+     *  hand-built `NoteNode` with NO owner was enough to reach the title rule. The destination is guarded now, and an
+     *  ownerless fixture folder is refused 403 by `OwnershipGuard` (section 10 ruling 3: an ownerless row is refused)
+     *  before the title question is ever asked - measured red first at `C:/msys64/tmp/p6_r145_backend_gate.txt`, which
+     *  read `expected: DuplicateNoteTitleException but was: ForeignRowException`. So the destination names its owner,
+     *  the way every other folder fixture of this file does. WHAT THIS ROW CLAIMS is unchanged: a move that carries a
+     *  title into a folder that already speaks it is refused and writes nothing. The moved claim - a destination of
+     *  ANOTHER account is refused outright - is pinned in `NoteOwnershipAcceptanceTest` as
+     *  `itsOwnRowCanNoLongerMoveIntoAFolderItDoesNotOwn`. */
     @Test
     void moveNoteRefusesADestinationFolderThatAlreadyHoldsItsTitleAndWritesNothing() {
         UUID fromFolder = UUID.fromString("cccccccc-cccc-cccc-cccc-ccccccccccff");
@@ -2027,6 +2039,7 @@ class NoteServiceTest {
         target.setId(destination);
         target.setName("Reports");
         target.setActive(Boolean.TRUE);
+        target.setOwnerId(CALLER); // the caller's OWN folder, because the destination is judged now (commit 11)
         Note alreadyThere = note();
         alreadyThere.setId(UUID.fromString("dddddddd-dddd-dddd-dddd-dddddddddddd"));
         alreadyThere.setParentNotenodeId(destination);

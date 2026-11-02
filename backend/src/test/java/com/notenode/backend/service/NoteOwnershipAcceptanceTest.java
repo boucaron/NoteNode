@@ -32,6 +32,7 @@ import org.springframework.data.domain.Pageable;
 
 import com.notenode.backend.exception.DuplicateNoteTitleException;
 import com.notenode.backend.exception.ForeignRowException;
+import com.notenode.backend.exception.ParentFolderMissingException;
 import com.notenode.backend.model.Note;
 import com.notenode.backend.model.NoteNode;
 import com.notenode.backend.repository.NoteNodeRepository;
@@ -68,6 +69,13 @@ import com.notenode.backend.repository.NoteRepository;
  * the running backend, which needs the restart docs/P5.1-PLAN.md section 0.2 item 1 keeps for the owner's word alone,
  * and the live two-account variant ASK 8 keeps as the owner's ruling because it needs credentials kept outside the
  * repository.
+ *
+ * THE FIXTURE MOVED UNDER THIS FILE TWICE, and the numbers recited above are the numbers as they were MEASURED, left as
+ * written rather than rewritten (2026-11-02, docs/P5.1-PLAN.md sections 19 and 20). `C:/msys64/tmp/p6_r133_out.txt` reads
+ * `notenodeallowed` owning two folders and one active root of its own (`yesy`, 02/11/2026 00:41:34) and this database
+ * holding two active roots rather than one; and rows of this file that used to pin Q1(a)'s consequence - a row of one
+ * account restorable, movable and writable inside a folder of the other - are now pinned as refused, in the open, by
+ * rows that name the reversal. What the mock simulates is unchanged; what the rulings say has moved.
  */
 class NoteOwnershipAcceptanceTest {
 
@@ -83,6 +91,12 @@ class NoteOwnershipAcceptanceTest {
     // two of the seven folders, both notenodedemo's, holding the three marked rows `notenodeallowed` owns.
     private static final UUID FOLDER_TEST = UUID.fromString("467e81f7-d61f-4c01-9255-7d5342fa7de9");
     private static final UUID FOLDER_MARKED = UUID.fromString("547107a4-fa28-4491-b684-06fcb7700158");
+
+    // `notenodeallowed`'s OWN active root, measured 2026-11-02 (`C:/msys64/tmp/p6_r133_out.txt`): `yesy`
+    // (bfec66c4-bc50-4290-be84-e8990a1eaa4a), parent_id NULL, created 02/11/2026 00:41:34 in the owner's own tab. It is
+    // the row that made the per-owner root ruling a measured case rather than a hypothetical one, and it is what
+    // `setup/sql/p5_28_perOwnerRoot.SQL` re-files this account's stranded rows onto.
+    private static final UUID ALLOWED_ROOT = UUID.fromString("bfec66c4-bc50-4290-be84-e8990a1eaa4a");
 
     // ALLOWED'S ONE ACTIVE NOTE: "p5row8scratch", counter 8, active, create_date NULL (the only dateless row), filed
     // in the ROOT - a row of ALLOWED inside a folder of DEMO's.
@@ -402,50 +416,157 @@ class NoteOwnershipAcceptanceTest {
         assertEquals(ALLOWED, caller.getAllValues().get(0));
     }
 
-    /** ALLOWED un-marks its OWN marked row, filed in DEMO's "test" folder: the parent this restore needs is a folder
-     *  READ, and folder reads carry no owner predicate. */
+    /** ALLOWED un-marks its OWN marked row, filed in DEMO's "test" folder. THE CLAIM THIS ROW USED TO PIN IS REVERSED
+     *  at row 5 commit 11 (2026-11-02, docs/P5.1-PLAN.md section 20, the owner's word "Notes should always have a
+     *  folder"), and the reversal is named rather than quietly re-pointed. It used to read
+     *  `itsOwnMarkedRowInsideAnotherAccountFolderIsRestorableByItsOwner` and pinned Q1(a): the parent a restore needs is
+     *  a folder READ, folder reads carried no owner predicate, and a marked row of yours inside somebody else's folder
+     *  came back into that folder. What bringing it back into a folder its owner cannot see actually produces - after
+     *  commit 9 hid that tree from its viewer - is a row that is active and unreachable: visible to no panel, no parent
+     *  read and no trash list of the account that owns it. The restore refuses, and it is the DATA half of this ruling
+     *  (`setup/sql/p5_28_perOwnerRoot.SQL`, applied by the owner's hand) that makes the same row restorable again, by
+     *  standing it on its own account's root instead. */
     @Test
-    void itsOwnMarkedRowInsideAnotherAccountFolderIsRestorableByItsOwner() {
-        when(notes.restoreNoteRow(eq(ALLOWED_MARKED_ONE), any(), any(), any(), anyLong(), anyLong(), any()))
-                .thenAnswer(invocation -> {
-                    Note stored = table.get(ALLOWED_MARKED_ONE);
-                    stored.setActive(Boolean.TRUE);
-                    stored.setRevision(stored.getRevision() + 1);
-                    return 1;
-                });
+    void itsOwnMarkedRowInsideAnotherAccountFolderIsNotRestorableIntoThatFolder() {
+        ForeignRowException refused = assertThrows(ForeignRowException.class,
+                () -> service.restoreNoteById(ALLOWED_MARKED_ONE, 2L, ALLOWED));
 
-        RestoreOutcome<Note> outcome = service.restoreNoteById(ALLOWED_MARKED_ONE, 2L, ALLOWED);
-
-        assertTrue(outcome.written());
-        assertTrue(Boolean.TRUE.equals(outcome.row().getActive()));
-        assertEquals(3L, outcome.row().getRevision().longValue());
-        assertEquals(FOLDER_TEST, outcome.row().getParentNotenodeId());
-        verify(nodes).findById(FOLDER_TEST);
-        verify(notes).restoreNoteRow(eq(ALLOWED_MARKED_ONE), eq(FOLDER_TEST), eq(ALLOWED), any(), eq(2L), eq(3L),
-                eq(ALLOWED));
+        assertEquals("This folder belongs to another account: the restore was refused.", refused.getMessage());
+        // Nothing is marked active, no counter moves, and the folder it used to hang under is read and then refused - it
+        // is never written by this path.
+        verify(notes, never()).restoreNoteRow(any(UUID.class), any(), any(), any(), anyLong(), anyLong(), any());
+        verify(notes, never()).save(any(Note.class));
+        assertEquals(Boolean.FALSE, table.get(ALLOWED_MARKED_ONE).getActive(),
+                "the row stays where the delete left it: a refusal writes nothing");
     }
 
-    /** ALLOWED moves its OWN row from DEMO's root into another of DEMO's folders. The destination is not its own and is
-     *  not refused: a folder is navigable to every role holder, and only the row being written is guarded. */
+    /** ALLOWED's own row, moved into a folder of DEMO's. THE CLAIM THIS ROW USED TO PIN IS REVERSED at row 5 commit 11,
+     *  in the open: it used to read `itsOwnRowCanMoveIntoAFolderItDoesNotOwnBecauseAFolderIsNavigableNotOwned` and it
+     *  spelled Q1(a)'s consequence the way 3.7 spelled it - a folder is navigable to every role holder, so only the row
+     *  being written is guarded and the destination is not. The owner closed that ruling on their own tab ("it should not
+     *  display at all the Tree Nodes from notenodedemo, fix that!") at commit 9 and closed its write half with the word
+     *  "Notes should always have a folder". A note moved into a folder its owner cannot see has a folder in the column
+     *  and no folder in the tree, and this address refuses it 403 - the sentence `OwnershipGuard` builds, not one this
+     *  path invents. */
     @Test
-    void itsOwnRowCanMoveIntoAFolderItDoesNotOwnBecauseAFolderIsNavigableNotOwned() {
-        when(notes.moveNoteToParent(eq(ALLOWED_ACTIVE), eq(FOLDER_TEST), any(), any(), anyLong(), anyLong(), any()))
-                .thenAnswer(invocation -> {
-                    Note stored = table.get(ALLOWED_ACTIVE);
-                    stored.setParentNotenodeId(FOLDER_TEST);
-                    stored.setRevision(stored.getRevision() + 1);
-                    return 1;
-                });
+    void itsOwnRowCanNoLongerMoveIntoAFolderItDoesNotOwn() {
+        ForeignRowException refused = assertThrows(ForeignRowException.class,
+                () -> service.moveNote(ALLOWED_ACTIVE, FOLDER_TEST, 8L, ALLOWED));
 
-        MoveOutcome<Note> outcome = service.moveNote(ALLOWED_ACTIVE, FOLDER_TEST, 8L, ALLOWED);
-
-        assertTrue(outcome.written());
-        assertEquals(FOLDER_TEST, table.get(ALLOWED_ACTIVE).getParentNotenodeId());
-        assertEquals(ALLOWED, table.get(ALLOWED_ACTIVE).getOwnerId());
-        verify(notes).moveNoteToParent(eq(ALLOWED_ACTIVE), eq(FOLDER_TEST), eq(ALLOWED), any(), eq(8L), eq(9L),
-                eq(ALLOWED));
+        assertEquals("This folder belongs to another account: the move was refused.", refused.getMessage());
+        verify(notes, never()).moveNoteToParent(any(UUID.class), any(), any(), any(), anyLong(), anyLong(), any());
+        verify(notes, never()).save(any(Note.class));
+        assertEquals(ROOT, table.get(ALLOWED_ACTIVE).getParentNotenodeId(),
+                "the row stays in the folder it hung under: a refusal writes nothing on either table");
         // ...and the row DEMO owns is still where DEMO left it, in the same folder DEMO owns.
         assertEquals(ROOT, table.get(DEMO_ONE).getParentNotenodeId());
+    }
+
+    /** THE THREE NOTE ADDRESSES THAT CAN CHOOSE A FOLDER - create, save, move - ALL THREE JUDGED, at row 5 commit 11
+     *  (docs/P5.1-PLAN.md section 20, the owner's words "Fix the data, and check the schema to enforce that, and also we
+     *  need to update the backend and the frontend to prevent it. So everything is aligned"). The move half is pinned by
+     *  the row above; these two are the halves that no browser shows you, because both are ordinary Save/Create traffic
+     *  with a folder key in the body. */
+    @Test
+    void createNoteRefusesToFileARowInsideAFolderOfAnotherAccount() {
+        Note body = new Note();
+        body.setTitle("p5.1 filing probe 20261102");
+        body.setContent("a row of notenodeallowed, offered to a folder of notenodedemo");
+        body.setParentNotenodeId(FOLDER_TEST);
+
+        ForeignRowException refused = assertThrows(ForeignRowException.class, () -> service.createNote(body, ALLOWED));
+
+        assertEquals("This folder belongs to another account: the create was refused.", refused.getMessage());
+        verify(notes, never()).save(any(Note.class));
+        verify(notes, never()).editNoteRow(any(UUID.class), any(), any(), any(), any(), any(), any(), anyLong(),
+                anyLong(), any());
+    }
+
+    /** THE EDITOR'S SAVE: it writes the FOLDER as well as the title, so it is an address a note can be re-hung inside
+     *  somebody else's tree through with no verb other than Save asked for. The row is the caller's own - the note guard
+     *  passes - and it is the DESTINATION this commit refuses. */
+    @Test
+    void updateNoteRefusesToSaveARowIntoAFolderOfAnotherAccount() {
+        Note body = new Note();
+        body.setTitle("p5row8scratch");
+        body.setContent("the same row, offered to a folder of notenodedemo");
+        body.setParentNotenodeId(FOLDER_TEST);
+        body.setActive(Boolean.TRUE);
+        body.setRevision(8L);
+
+        ForeignRowException refused = assertThrows(ForeignRowException.class,
+                () -> service.updateNote(ALLOWED_ACTIVE, body, ALLOWED));
+
+        assertEquals("This folder belongs to another account: the save was refused.", refused.getMessage());
+        verify(notes, never()).editNoteRow(any(UUID.class), any(), any(), any(), any(), any(), any(), anyLong(),
+                anyLong(), any());
+        assertEquals(ROOT, table.get(ALLOWED_ACTIVE).getParentNotenodeId(),
+                "the row stayed in the folder it hung under: a refusal writes nothing");
+    }
+
+    /** THE OTHER REFUSAL, the one no ownership argument touches: a folder the delete has MARKED. `notenodedemo` owns
+     *  `deletedchild` and may write it, so the guard passes and the refusal is the folder's state, in the type and the
+     *  sentence the restore path already uses for the same fact. MEASURED BEFORE IT WAS WRITTEN:
+     *  `C:/msys64/tmp/p6_r141_out.txt` answers 200 and a written row (`id 67401239-b298-4cc8-9e4f-ebdb47d77e3f`,
+     *  `parentNotenodeId 547107a4-...`) for exactly this request on the stack that predates the change. */
+    @Test
+    void createNoteRefusesToFileARowInsideAFolderTheDeleteHasMarked() {
+        Note body = new Note();
+        body.setTitle("p5.1 marked-folder probe 20261102");
+        body.setContent("a row offered to a hidden folder of its own account");
+        body.setParentNotenodeId(FOLDER_MARKED);
+
+        ParentFolderMissingException refused = assertThrows(ParentFolderMissingException.class,
+                () -> service.createNote(body, DEMO));
+
+        assertEquals("This note cannot be written: the folder it would hang under is deleted or missing (folder ID "
+                + FOLDER_MARKED + ").", refused.getMessage());
+        verify(notes, never()).save(any(Note.class));
+    }
+
+    /** THE SAME FACT ON THE SAVE HALF, pinned separately because it is a different address and the editor's Save is the
+     *  one a browser actually walks. */
+    @Test
+    void updateNoteRefusesToSaveARowIntoAFolderTheDeleteHasMarked() {
+        Note body = new Note();
+        body.setTitle("rootNote");
+        body.setContent("the row, offered to a hidden folder");
+        body.setParentNotenodeId(FOLDER_MARKED);
+        body.setActive(Boolean.TRUE);
+        body.setRevision(0L);
+
+        ParentFolderMissingException refused = assertThrows(ParentFolderMissingException.class,
+                () -> service.updateNote(DEMO_ONE, body, DEMO));
+
+        assertEquals("This note cannot be written: the folder it would hang under is deleted or missing (folder ID "
+                + FOLDER_MARKED + ").", refused.getMessage());
+        verify(notes, never()).editNoteRow(any(UUID.class), any(), any(), any(), any(), any(), any(), anyLong(),
+                anyLong(), any());
+    }
+
+    /** THE POSITIVE HALF OF ROW 5 COMMIT 10, on the fixture this file is stood on: an account that owns a root of its own
+     *  - `notenodeallowed`'s `yesy`, made in the owner's tab at 02/11/2026 00:41:34 with parent_id NULL,
+     *  `C:/msys64/tmp/p6_r133_out.txt` - files a note that names no folder ON ITS OWN ROOT, and the root list it is
+     *  filed from is asked for that account and for nobody else. This is the answer the global list used to give the
+     *  other account's tree instead. */
+    @Test
+    void aParentlessNoteOfTheAccountThatOwnsARootIsFiledOnItsOwnRootAndAskedOfNoOneElse() {
+        NoteNode allowedRoot = folder(ALLOWED_ROOT, null, "yesy", true);
+        allowedRoot.setOwnerId(ALLOWED); // measured 2026-11-02: notenodeallowed owns a root of its own now
+        when(nodes.findActiveRootsByCreateDate(ALLOWED)).thenReturn(java.util.List.of(allowedRoot));
+        when(notes.save(any(Note.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        Note body = new Note();
+        body.setTitle("p5.1 own-root probe 20261102");
+        body.setContent("a note created with no folder chosen");
+
+        Note filed = service.createNote(body, ALLOWED);
+
+        assertEquals(ALLOWED_ROOT, filed.getParentNotenodeId(),
+                "the filing went to the caller's own root, not to the oldest root of the database");
+        assertEquals(ALLOWED, filed.getOwnerId());
+        verify(nodes).findActiveRootsByCreateDate(ALLOWED);
+        verify(nodes, never()).findActiveRootsByCreateDate(DEMO);
     }
 
     /** THE LAST POSITIVE HALF, measured at 20:1x and worth keeping in words: before the filters the ROOT panel answered
@@ -517,21 +638,31 @@ class NoteOwnershipAcceptanceTest {
      *  title - and it is the half your word settles. The alternative was a 409 about a row the refused caller cannot
      *  see, rename, move or delete: a refusal with no action in it. Measured (`C:/msys64/tmp/p6_r47_out.txt` block H):
      *  this database holds no such pair today, so nothing about today's answers moves. */
+    /** THE CLAIM THIS ROW USED TO PIN IS REVERSED at row 5 commit 11 (2026-11-02, docs/P5.1-PLAN.md section 20), and the
+     *  reversal is named rather than quietly re-pointed. It used to read
+     *  `aTitleOfAnotherAccountInTheSameFolderIsNotAClashForTheAccountWriting` and pinned ruling 2 of docs/P5.1-PLAN.md
+     *  section 10 on the write path: `notenodeallowed` could create `rootNote` inside `notenodedemo`'s ROOT while
+     *  `notenodedemo` already spoke that title there, because the title rule judges ONE owner's rows. THAT RULE IS
+     *  UNTOUCHED - it is still code, still pinned in `repository/TitleUniquenessRuleTest` and in `NoteServiceTest`, and
+     *  the DEMO half of it is pinned by the row below this one, unchanged and still green. What moved is one step
+     *  EARLIER on this path: after the owner's word "Notes should always have a folder", `notenodeallowed` cannot write
+     *  a row into `notenodedemo`'s folder at all, so this fixture's request is refused for the folder before its title is
+     *  ever judged. The positive half of "an account files what it owns where it owns it" now lives in
+     *  `aParentlessNoteOfTheAccountThatOwnsARootIsFiledOnItsOwnRootAndAskedOfNoOneElse`.
+     */
     @Test
-    void aTitleOfAnotherAccountInTheSameFolderIsNotAClashForTheAccountWriting() {
+    void aTitleOfAnotherAccountInTheSameFolderIsRefusedForTheFolderBeforeTheTitleIsAsked() {
         Note body = new Note(); // the shape `NoteController` hands the service: a title, a folder, no owner
         body.setTitle("rootNote");
         body.setContent("the title notenodedemo speaks for in this folder, chosen by notenodeallowed");
         body.setParentNotenodeId(ROOT);
-        when(notes.save(any(Note.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        Note created = service.createNote(body, ALLOWED);
+        ForeignRowException refused = assertThrows(ForeignRowException.class, () -> service.createNote(body, ALLOWED));
 
-        assertEquals("rootNote", created.getTitle(),
-                "two accounts, one folder, one exact title - legal, because the rule judges one owner's rows");
-        assertEquals(ALLOWED, created.getOwnerId(), "and the row it made is its own");
-        verify(notes).findNotesHoldingTitle(eq(ROOT), eq("rootNote"), eq(ALLOWED));
-        verify(notes).save(body);
+        assertEquals("This folder belongs to another account: the create was refused.", refused.getMessage());
+        verify(notes, never()).save(any(Note.class));
+        // The title read is never even asked: the folder is judged first.
+        verify(notes, never()).findNotesHoldingTitle(any(UUID.class), anyString(), any());
     }
 
     /** THE OTHER HALF OF THE SAME TITLE, same folder, same write: for `notenodedemo` that title IS taken, by its own
