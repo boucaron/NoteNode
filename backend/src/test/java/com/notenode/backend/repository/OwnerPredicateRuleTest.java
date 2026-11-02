@@ -589,4 +589,35 @@ class OwnerPredicateRuleTest {
                 "the existence read gained an active filter, which is the half ruling A6 names as staying open - a marked"
                         + " note of your own account keeps its list: " + text);
     }
+
+    /** THE LAST FILE READ THAT NAMED NO CALLER CARRIES ONE (P5.1 ASK 10 COMMIT 5, 2026-11-02, your words "It should be I
+     *  have this file", docs/P5.1-PLAN.md section 24 item 3). `findStoredSignatures` is the read that decides WHICH LINK
+     *  ROWS a note save writes, which is why it was left un-carried by the read rule (ruling A12's cut, and D18: a change
+     *  to what a save WRITES is a write rule and does not ride a read rule) and why your ruling of the same day put it in
+     *  the commit that carries the caller into the link write. IT IS PINNED IN THE SAME IDIOM as the two list reads above -
+     *  out of the shipped text, because a declared statement is PARSED WHEN THE APPLICATION BOOTS and not here - and the
+     *  field name is pinned for the measured reason this file states in its own header: a JPQL spelling `a.owner` or
+     *  `a.ownerid` is green in every mocked suite and stops the boot. THE SHAPE ROW 7 WROTE IS KEPT AND IS PINNED beside
+     *  the clause: ONE `SELECT DISTINCT` over the whole collection rather than a lookup per link, and NO filter on
+     *  `is_deleted`, because a link to a file this account marked deleted is still a link to a file this account has - the
+     *  list reads filter deleted files and the pairing does not, which is the pair a restore needs. */
+    @Test
+    void theLinkPairingReadCarriesItsCallerAndKeepsItsOneReadShapeAndItsNoDeletedFilter() throws Exception {
+        Method pairing = NoteAttachmentRepository.class.getMethod("findStoredSignatures",
+                java.util.Collection.class, String.class);
+        String value = valueOf(pairing);
+
+        assertTrue(value.contains("a.ownerId = :caller"),
+                "findStoredSignatures answers which hashes ANY account holds, so a note of one account can pair itself"
+                        + " with a file row of another - a link whose owner cannot see its own file: " + value);
+        assertTrue(value.contains("SELECT DISTINCT a.sha256Signature"),
+                "the pairing read stopped being one read of hashes, which is the shape that keeps a ten-picture note"
+                        + " costing one read and not ten: " + value);
+        assertTrue(value.contains("a.sha256Signature IN :signatures"),
+                "the pairing read lost its collection half and went back to a lookup per link: " + value);
+        assertFalse(value.contains("is_deleted") || value.contains("isDeleted"),
+                "the pairing gained a deleted filter, which is no ruling this commit has: a link to a file marked"
+                        + " deleted is still a link to a file this account has, and dropping it at mark time loses a"
+                        + " fact no ruling authorises losing: " + value);
+    }
 }

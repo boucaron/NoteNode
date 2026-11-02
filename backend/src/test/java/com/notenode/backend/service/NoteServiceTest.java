@@ -1380,7 +1380,7 @@ class NoteServiceTest {
 
         service.createNote(toSave, CALLER);
 
-        verify(links).syncNote(NOTE_ID, "![a](/api/attachments/download/" + SHA_A + ")");
+        verify(links).syncNote(NOTE_ID, "![a](/api/attachments/download/" + SHA_A + ")", CALLER);
     }
 
     /** THE ORDER THE PAIRING RUNS IN, pinned where it matters: a create that is refused pairs nothing, because the row
@@ -1418,8 +1418,8 @@ class NoteServiceTest {
 
         service.updateNote(NOTE_ID, incoming, CALLER);
 
-        verify(links).syncNote(NOTE_ID, "the content the row carries");
-        verify(links, never()).syncNote(NOTE_ID, "the content the body carried");
+        verify(links).syncNote(NOTE_ID, "the content the row carries", CALLER);
+        verify(links, never()).syncNote(NOTE_ID, "the content the body carried", CALLER);
     }
 
     /** A save that REFUSED writes no link row either - the 409 of a row that moved and the 400 of a body that named no
@@ -1856,7 +1856,7 @@ class NoteServiceTest {
 
         verify(notes).findNotesHoldingTitle(NODE_ID, "RootNote", CALLER);
         verify(notes).save(any(Note.class));
-        verify(links).syncNote(NOTE_ID, "body");
+        verify(links).syncNote(NOTE_ID, "body", CALLER);
     }
 
     /** THE RENAME HALF. A rename writes a title and no folder, so the folder judged is the one the row already has - and

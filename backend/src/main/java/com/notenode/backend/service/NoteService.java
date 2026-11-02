@@ -354,7 +354,10 @@ public class NoteService {
         // identifier a link can point at only exists after this save. Same transaction, one call, and the create's
         // content is exactly what a save carries - which is why a note created from pasted markdown is paired at the
         // moment it is created, with no second request from the browser.
-        attachmentLinkService.syncNote(created.getId(), created.getContent());
+        // P5.1 ASK 10 COMMIT 5 (2026-11-02, your ruling "It should be I have this file"): the pairing is asked FOR THE
+        // CALLER, out of the same login `requireName` just cleared and this row was written with - not read back out of
+        // the row, which would be a second source of one fact.
+        attachmentLinkService.syncNote(created.getId(), created.getContent(), callerLogin);
 
         return created;
     }
@@ -487,7 +490,9 @@ public class NoteService {
         // counter, 409 for a row that moved) changes no link row either, because this line is never reached. The
         // content read here is the content the row now carries, read back from the row rather than taken on trust from
         // the body - the same read the ANSWER is built from, so the pairing and the answer cannot disagree.
-        attachmentLinkService.syncNote(noteId, writtenRow.getContent());
+        // P5.1 ASK 10 COMMIT 5, the same caller this write required before it touched the row: a link this save writes is
+        // now only written for a file row THIS account holds a row for.
+        attachmentLinkService.syncNote(noteId, writtenRow.getContent(), callerLogin);
 
         return writtenRow;
     }

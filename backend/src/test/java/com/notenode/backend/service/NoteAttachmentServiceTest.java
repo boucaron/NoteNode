@@ -12,7 +12,9 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 import org.junit.jupiter.api.Test;
 
@@ -124,6 +126,29 @@ class NoteAttachmentServiceTest {
         when(repository.findBySha256SignatureAndOwnerId(SHA, OWNER)).thenReturn(Optional.of(unmarked));
         assertTrue(service.restore(SHA, OWNER));
         assertFalse(unmarked.getIsDeleted(), "and restoring an unmarked row is the same kind of no-op");
+    }
+
+    /** THE PAIRING READ CARRIES ITS CALLER (ASK 10 COMMIT 5, your words of 2026-11-02 "It should be I have this file").
+     *  This is the read that decides which LINK rows a note SAVE writes, and it is the last read of the file table that
+     *  answered "some account has this file". Pinned here as WHICH QUESTION the service asks the repository - a mocked
+     *  repository answers what a test tells it to, so the scoped WHERE clause itself is pinned in
+     *  `repository/OwnerPredicateRuleTest` and its matching is owed to the after-reading. THE EMPTY SET IS ANSWERED WITH
+     *  NO QUERY AT ALL, the half row 7 wrote and this commit keeps: a note with no picture in its text is the ordinary
+     *  case of this application, and `SELECT ... IN :signatures` over an empty collection is the kind of statement a
+     *  driver is entitled to refuse. */
+    @Test
+    void thePairingReadCarriesTheCallerAndAnEmptySetReachesNoQuery() {
+        when(repository.findStoredSignatures(List.of(SHA), OWNER)).thenReturn(List.of(SHA));
+
+        assertEquals(Set.of(SHA), service.findExistingSignatures(List.of(SHA), OWNER));
+
+        verify(repository).findStoredSignatures(List.of(SHA), OWNER);
+
+        assertEquals(Set.of(), service.findExistingSignatures(List.of(), OWNER));
+        assertEquals(Set.of(), service.findExistingSignatures(null, OWNER));
+        // The empty case asked NOTHING of the repository, and the one case that did ask named the caller beside the
+        // hashes: two calls on this mock, one of them a pair.
+        verify(repository, times(1)).findStoredSignatures(any(), anyString());
     }
 
     // ---------------------------------------------------------------------------------------------

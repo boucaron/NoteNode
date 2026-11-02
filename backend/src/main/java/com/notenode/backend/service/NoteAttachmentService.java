@@ -32,9 +32,14 @@ import com.notenode.backend.model.NoteAttachmentKey;
  * (ruling A7, the owner's word "a") closes that: your own row - the usual 200 answer, unchanged; someone else's row -
  * refused 403 by {@code service/OwnershipGuard}, "This file belongs to another account: the soft delete was refused."
  * and "… the restore was refused."; nobody's row - the 404 and the sentence "Attachment not found" the two addresses
- * have always answered, unchanged. WHAT IS STILL OPEN after this commit is named once, in
- * {@code AttachmentManagerService#uploadAndRegisterAttachment} (the upload rule, commit 4) and in
- * {@code NoteAttachmentLinkService#syncNote} (your 2026-11-02 "It should be I have this file", commit 5).
+ * have always answered, unchanged. THE TWO OTHER HALVES COMMIT 2 NAMED AS OPEN ARE CLOSED TOO, each in its own commit:
+ * {@code AttachmentManagerService#uploadAndRegisterAttachment} (the upload rule, commit 4 - ruling A8 "a row owned by the
+ * caller" and A8b "a row you already marked STAYS marked") and this file's own {@code findExistingSignatures(Collection,
+ * String)} (commit 5, your words "It should be I have this file"), which now carries the caller so a link a
+ * note SAVE writes is a link to a file row the note's own account can see - see {@code
+ * NoteAttachmentLinkService#syncNote} for what that costs a save. NOTHING on this table is unguarded after commit 5
+ * except the two reads the rulings themselves say name no caller: {@code findRowOfAnyAccount} (the 403-versus-404
+ * question) and {@code findFirstBySha256SignatureOrderByOwnerIdAsc} (the same question, one row).
  */
 @Service
 public class NoteAttachmentService {
@@ -112,28 +117,32 @@ public class NoteAttachmentService {
      * show up in that note's list again; dropping it at mark time would lose a fact no ruling authorises losing. The
      * list reads filter deleted files (`findAllActive` and `findAllActiveForNote` both do); the pairing does not.
      *
-     * NO CALLER IN THIS READ EITHER, and it is the open half of this row rather than an oversight. It answers "some
-     * account has this file", which is what it has answered since row 7. The owner's word of 2026-11-02 is that the
-     * link write should ask "I have this file", and that is written in ASK 10's commit 5 - the one that carries the
-     * caller into `NoteAttachmentLinkService#syncNote` - because a change to what a note SAVE writes is a write rule,
-     * not a passenger in a read rule (D18, and the shape cut at ruling A12). The consequence of the interim: a saved
-     * note can pair itself with a hash whose only row belongs to another account, and such a link shows nothing in the
-     * owner-filtered list and downloads 403. Measured today, no row of this database is in that case
-     * (`C:/msys64/tmp/p6_r211_attach_backfill_dryrun_out.txt`: 0 links whose note's owner differs from the owner the
-     * attribution rule picks).
+     * THE READ NOW CARRIES ITS CALLER - ASK 10 COMMIT 5, your words of 2026-11-02 "It should be I have this file" -
+     * which is the half this row used to leave open, said rather than buried: ~~NO CALLER IN THIS READ EITHER, it
+     * answers "some account has this file", which is what it has answered since row 7~~. It answers "does THIS account
+     * hold a row for these bytes" now, and the commit that could carry it was the one that carries the caller into the
+     * link write - a change to what a note SAVE writes is a write rule and does not ride a read rule (D18, ruling A12
+     * "cut ok", and your "Yes, ok you are right" on that sequencing). WHAT CHANGES IN A NOTE SAVE: a link naming a hash
+     * the CALLER has no row for - another account's file, or nobody's - is skipped and logged exactly like a hash this
+     * database has never heard of, and the save still goes through (row 7's ruling stands: the text is the user's). The
+     * interim this closes is named in the same files: while it stood, a saved note could pair itself with a hash whose
+     * only row belonged to another account, and such a link showed nothing in the owner-filtered list and downloaded 403.
+     * Measured before and after, not assumed: `C:/msys64/tmp/p6_r211_attach_backfill_dryrun_out.txt` reads 0 links whose
+     * note's owner differs from the owner the attribution rule picks (7 links over 3 notes, all `notenodedemo`'s), so no
+     * row of this database moves into that case.
      *
      * THE EMPTY-CASE GUARD is not cosmetics. A `SELECT ... IN :signatures` over an empty collection is the kind of
      * statement a driver is entitled to refuse, and a note with no attachment link in its text is the ordinary case in
      * this application, so the ordinary case is answered here without ever reaching a query. (It survived the move off
      * `findAllById` for exactly the reason it was written.)
      */
-    public Set<String> findExistingSignatures(Collection<String> sha256Signatures) {
+    public Set<String> findExistingSignatures(Collection<String> sha256Signatures, String caller) {
         if (sha256Signatures == null || sha256Signatures.isEmpty()) {
             return Set.of();
         }
 
         Set<String> found = new LinkedHashSet<>();
-        for (String signature : repository.findStoredSignatures(sha256Signatures)) {
+        for (String signature : repository.findStoredSignatures(sha256Signatures, caller)) {
             found.add(signature);
         }
 

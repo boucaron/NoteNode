@@ -4,6 +4,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -34,9 +36,19 @@ import com.notenode.backend.repository.NoteAttachmentLinkRepository;
  *
  * WHAT IS PINNED, and why each one is a rule of row 7 rather than a preference of this file: the ONE spelling a link
  * has, both with and without the proxy prefix; that a hash of the wrong length is not a link; that a link naming a file
- * the database has never heard of is SKIPPED and not refused; that the sync is a FULL re-write of one note's set and
+ * the caller holds no row for is SKIPPED and not refused; that the sync is a FULL re-write of one note's set and
  * not an addition; that no file row is ever touched by any of it; and that the whole set costs ONE read of the
  * attachment table however many pictures the note carries.
+ *
+ * P5.1 ASK 10 COMMIT 5 (2026-11-02, docs/P5.1-PLAN.md section 24 item 3, your ruling "It should be I have this file"):
+ * EVERY ROW OF THIS HARNESS IS NOW ASKED FOR AN ACCOUNT, because the read this service makes to decide which links to
+ * write became caller-scoped. THE RULING THAT WAS NOT CHANGED is the skip: row 7's design stands, the links stay DERIVED
+ * from the note's text (your words of the same day, "the reread is not a problem it is fast, forget my previous rule" -
+ * withdrawn, so no explicit mapping and no new row of the plan are written), and what changed is only WHOSE file rows the
+ * derivation may pair with. THE SKIP BUCKET WIDENED and the sentence in the service moved with it: the warn used to say
+ * the database "does not have" that file, and since the read asks "does THIS account hold a row" the true sentence is
+ * that the note's own account holds no row for it - which covers another account's file too, and is why the row below
+ * renamed itself instead of quietly keeping a narrower name.
  */
 class NoteAttachmentLinkServiceTest {
 
@@ -48,6 +60,20 @@ class NoteAttachmentLinkServiceTest {
             "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
     private static final String SHA_B =
             "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210";
+
+    /**
+     * P5.1 ASK 10 COMMIT 5 (2026-11-02, your ruling "It should be I have this file"): THE SYNC IS ASKED FOR AN ACCOUNT,
+     * so the harness names one. It is one of the TWO REAL ACCOUNTS of this deployment - `notenodedemo`, the account that
+     * owns every note and every file row of this database today (`p6_r208_att_buckets_out.txt`: 7 file rows reachable only
+     * through its notes, 3 reachable through no note at all, `notenodeallowed` holding 0 links and 0 files) - because the
+     * pair these rows describe is the pair the live data is in: the note saving and the account holding the file are the
+     * same account, and the case the new half refuses (a note of one account pairing with a file row of another) is the
+     * case `p6_r211_attach_backfill_dryrun_out.txt` measured as ZERO copies today.
+     */
+    private static final String CALLER = "notenodedemo";
+
+    /** The other real account, used by the rows below that pin the caller half of the read rather than its answer. */
+    private static final String ANOTHER_ACCOUNT = "notenodeallowed";
 
     private final NoteAttachmentLinkRepository links = mock(NoteAttachmentLinkRepository.class);
     private final NoteAttachmentService attachments = mock(NoteAttachmentService.class);
@@ -139,9 +165,9 @@ class NoteAttachmentLinkServiceTest {
     @Test
     void aSaveRemovesTheOldLinksOfThisNoteAndWritesTheLinksItsTextNowCarries() {
         when(links.deleteAllForNote(NOTE_ID)).thenReturn(1);
-        when(attachments.findExistingSignatures(any())).thenReturn(Set.of(SHA_A, SHA_B));
+        when(attachments.findExistingSignatures(any(), eq(CALLER))).thenReturn(Set.of(SHA_A, SHA_B));
 
-        NoteAttachmentLinkService.SyncResult result = service.syncNote(NOTE_ID, linkOf(SHA_A) + linkOf(SHA_B));
+        NoteAttachmentLinkService.SyncResult result = service.syncNote(NOTE_ID, linkOf(SHA_A) + linkOf(SHA_B), CALLER);
 
         assertEquals(1, result.removed());
         assertEquals(2, result.written());
@@ -166,7 +192,7 @@ class NoteAttachmentLinkServiceTest {
     void aLinkTheTextDroppedIsRemovedAndNotRewritten() {
         when(links.deleteAllForNote(NOTE_ID)).thenReturn(3);
 
-        NoteAttachmentLinkService.SyncResult result = service.syncNote(NOTE_ID, "a plain note with no picture at all");
+        NoteAttachmentLinkService.SyncResult result = service.syncNote(NOTE_ID, "a plain note with no picture at all", CALLER);
 
         assertEquals(3, result.removed(), "the three links this note had are gone with the text that named them");
         assertEquals(0, result.written());
@@ -175,14 +201,19 @@ class NoteAttachmentLinkServiceTest {
     }
 
     /** A link naming a file this database has never heard of is SKIPPED, loudly, and the note is saved anyway: the text
-     *  is the user's and the file simply is not here. Writing the row would break the foreign key; refusing the save
-     *  would make a note unsavable because of a picture. */
+     *  is the user's and the file simply is not here. Writing the row would name a file nobody can show, and refusing the
+     *  save would make a note unsavable because of a picture.
+     *
+     *  ASK 10 COMMIT 5 WIDENED THIS BUCKET and the row keeps its name while saying so: the bucket is no longer "a file the
+     *  database does not have" but "a file the note's OWN account holds no row for", which includes another account's
+     *  file. THE ANSWER IS THE SAME ANSWER - skipped, logged, the save counted - and the warn sentence in the service moved
+     *  to match, which is the reversal the commit names. */
     @Test
     void aLinkNamingAFileThisDatabaseDoesNotHaveIsSkippedAndTheSaveStillCounts() {
         when(links.deleteAllForNote(NOTE_ID)).thenReturn(0);
-        when(attachments.findExistingSignatures(any())).thenReturn(Set.of());
+        when(attachments.findExistingSignatures(any(), eq(CALLER))).thenReturn(Set.of());
 
-        NoteAttachmentLinkService.SyncResult result = service.syncNote(NOTE_ID, linkOf(SHA_A));
+        NoteAttachmentLinkService.SyncResult result = service.syncNote(NOTE_ID, linkOf(SHA_A), CALLER);
 
         assertEquals(0, result.written());
         assertEquals(1, result.skipped(), "the skipped link is a number this application can log, not a hole");
@@ -193,9 +224,9 @@ class NoteAttachmentLinkServiceTest {
     @Test
     void aKnownLinkIsWrittenWhileAnUnknownOneIsOnlyCounted() {
         when(links.deleteAllForNote(NOTE_ID)).thenReturn(0);
-        when(attachments.findExistingSignatures(any())).thenReturn(Set.of(SHA_A));
+        when(attachments.findExistingSignatures(any(), eq(CALLER))).thenReturn(Set.of(SHA_A));
 
-        NoteAttachmentLinkService.SyncResult result = service.syncNote(NOTE_ID, linkOf(SHA_A) + linkOf(SHA_B));
+        NoteAttachmentLinkService.SyncResult result = service.syncNote(NOTE_ID, linkOf(SHA_A) + linkOf(SHA_B), CALLER);
 
         assertEquals(1, result.written());
         assertEquals(1, result.skipped());
@@ -204,17 +235,42 @@ class NoteAttachmentLinkServiceTest {
         assertEquals(List.of(SHA_A), rows.getValue().stream().map(NoteAttachmentLink::getSha256Signature).toList());
     }
 
+    /** THE PAIRING IS ASKED FOR AN ACCOUNT (P5.1 ASK 10 COMMIT 5, your ruling "It should be I have this file", docs
+     *  /P5.1-PLAN.md section 24 item 3). THE DISTINCTION THIS ROW EXISTS TO PIN is the one the ruling is made of: this
+     *  service asks its pairing read WITH the login it was handed, and it never asks the question it used to ask - the
+     *  unscoped "does any account hold these bytes", and above all not with a null on it. WHAT A MOCKED SERVICE CAN AND
+     *  CANNOT SHOW is said rather than blurred: the mock cannot show a database choosing rows, so the scoped ANSWER is
+     *  pinned by the statement's own text in `repository/OwnerPredicateRuleTest` (`findStoredSignatures` gained
+     *  `AND a.ownerId = :caller`) and read live in the after-reading. What this row pins is WHICH LOGIN TRAVELS, and that
+     *  a hash only another account holds arrives here as an absent hash - skipped, counted, and the save still through,
+     *  which is row 7's ruling kept rather than a new one. */
+    @Test
+    void thePairingIsAskedForTheCallerAndNeverForAnyAccountAtAll() {
+        when(links.deleteAllForNote(NOTE_ID)).thenReturn(0);
+        when(attachments.findExistingSignatures(any(), eq(CALLER))).thenReturn(Set.of(SHA_A));
+
+        NoteAttachmentLinkService.SyncResult result = service.syncNote(NOTE_ID, linkOf(SHA_A) + linkOf(SHA_B), CALLER);
+
+        assertEquals(1, result.written(), "the file this account holds a row for is paired");
+        assertEquals(1, result.skipped(), "and the one it holds no row for is skipped, whoever else holds it");
+
+        verify(attachments, times(1)).findExistingSignatures(any(), eq(CALLER));
+        verify(attachments, never()).findExistingSignatures(any(), eq(ANOTHER_ACCOUNT));
+        verify(attachments, never()).findExistingSignatures(any(), isNull());
+    }
+
     /** ONE read of the attachment table for the whole set, whatever the number of pictures - and no other call. A
      *  `findById` per link would be ten reads for a ten-picture note, and `NoteAttachmentService` has writes on it that
-     *  this piece has no business making. */
+     *  this piece has no business making. ASK 10 COMMIT 5 made the one read this piece is allowed to make CARRY ITS
+     *  CALLER, which is the difference between "the file table holds these bytes" and "I hold these bytes". */
     @Test
     void theWholeSetIsAskedInOneReadAndNoFileRowIsTouched() {
-        when(attachments.findExistingSignatures(any())).thenReturn(Set.of(SHA_A, SHA_B));
+        when(attachments.findExistingSignatures(any(), eq(CALLER))).thenReturn(Set.of(SHA_A, SHA_B));
 
-        service.syncNote(NOTE_ID, linkOf(SHA_A) + linkOf(SHA_B));
+        service.syncNote(NOTE_ID, linkOf(SHA_A) + linkOf(SHA_B), CALLER);
 
         ArgumentCaptor<Collection<String>> asked = ArgumentCaptor.forClass(Collection.class);
-        verify(attachments, times(1)).findExistingSignatures(asked.capture());
+        verify(attachments, times(1)).findExistingSignatures(asked.capture(), eq(CALLER));
         assertEquals(Set.of(SHA_A, SHA_B), Set.copyOf(asked.getValue()));
 
         verify(attachments, never()).findRowOfAnyAccount(anyString());
@@ -239,9 +295,9 @@ class NoteAttachmentLinkServiceTest {
      *  composed, because `findAllById` over an empty collection is the kind of statement a driver may refuse. */
     @Test
     void aNoteWithNoLinksAsksNothingOfTheAttachmentTable() {
-        service.syncNote(NOTE_ID, "no picture here");
+        service.syncNote(NOTE_ID, "no picture here", CALLER);
 
-        verify(attachments, never()).findExistingSignatures(any());
+        verify(attachments, never()).findExistingSignatures(any(), eq(CALLER));
     }
 
     /** THE ONE FACT THE MARKED NOTE RULE DEPENDS ON, pinned at the only layer that can pin it without a database: this
@@ -251,9 +307,9 @@ class NoteAttachmentLinkServiceTest {
     @Test
     void aLinkOfAnotherNoteIsNeverTouchedByThisNoteRewritingItsOwn() {
         when(links.deleteAllForNote(NOTE_ID)).thenReturn(0);
-        when(attachments.findExistingSignatures(any())).thenReturn(Set.of(SHA_A));
+        when(attachments.findExistingSignatures(any(), eq(CALLER))).thenReturn(Set.of(SHA_A));
 
-        service.syncNote(NOTE_ID, linkOf(SHA_A));
+        service.syncNote(NOTE_ID, linkOf(SHA_A), CALLER);
 
         verify(links, never()).deleteAllForNote(OTHER_NOTE);
         verify(links, times(1)).deleteAllForNote(NOTE_ID);

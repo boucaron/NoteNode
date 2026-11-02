@@ -201,7 +201,9 @@ public class NoteVersionRestoreService {
 
         // The re-pair, on the text the ROW carries rather than a copy taken from anywhere else - the same rule
         // `NoteService#updateNote` states, and for the same reason: the pairing and the answer must not disagree.
-        attachmentLinkService.syncNote(noteId, row.getContent());
+        // P5.1 ASK 10 COMMIT 5 (2026-11-02): it is paired FOR THE CALLER - `changedBy`, the same name `requireName` just
+        // cleared at the top of this method and the name `note_restore` is about to record.
+        attachmentLinkService.syncNote(noteId, row.getContent(), changedBy);
 
         noteRestoreRepository.save(new NoteRestore(noteId, savedVersionId, changedBy, restoredAt));
 

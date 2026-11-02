@@ -74,6 +74,17 @@ import com.notenode.backend.repository.NoteRestoreRepository;
  * a reason measured rather than assumed: this suite holds no database test at all (no `@SpringBootTest`, no
  * `@DataJpaTest` - grep over src/test reads none), so "the restore record is left alone" can only be read as what one
  * service does to the `NoteRestoreRepository` mock while a different service writes the same note row.
+ *
+ * ADDED 2026-11-02 by P5.1 ASK 10 COMMIT 5 (docs/P5.1-PLAN.md section 24 item 3, your ruling "It should be I have this
+ * file"): the re-pair these rows pin is now ASKED FOR AN ACCOUNT. `NoteAttachmentLinkService#syncNote` gained a third
+ * argument and all nine pins here gained `WHO` - the same login `restoreVersion` had already required from the
+ * credentials before it touched the row, and the name `note_restore` records beside it. ONE RE-POINT THIS RUN HAD TO
+ * MAKE IS NAMED RATHER THAN SMOOTHED, because the run measured it instead of predicting it: eight of those nine pins
+ * are `never()` pins spelled `syncNote(any(), anyString(), WHO)`, and Mockito refuses a call that mixes matchers with a
+ * raw value - "Invalid use of argument matchers! 3 matchers expected, 2 recorded", eight `InvalidUseOfMatchers`
+ * ERRORS in the first take of the red (`C:/msys64/tmp/p6_r228_backend_gate_red_take1_superseded.txt`). Those eight now
+ * read `eq(WHO)`; the one POSITIVE pin keeps its raw `WHO`, because no matcher stands beside it. The same trap, met and
+ * named in `NoteAttachmentLinkServiceTest`, moved that file's stubs to `eq(...)` for the same measured reason.
  */
 class NoteVersionRestoreServiceTest {
 
@@ -180,7 +191,7 @@ class NoteVersionRestoreServiceTest {
         assertEquals("This note has been changed by someone else since it was last seen: the version restore was "
                 + "refused.", refusal.getMessage());
         verifyNoVersionWriteAtAll();
-        verify(links, never()).syncNote(any(), anyString());
+        verify(links, never()).syncNote(any(), anyString(), eq(WHO));
         verify(restores, never()).save(any(NoteRestore.class));
     }
 
@@ -195,7 +206,7 @@ class NoteVersionRestoreServiceTest {
                 () -> service.restoreVersion(NOTE_ID, VERSION_ID, 3L, WHO));
 
         assertTrue(refusal.getMessage().endsWith("the version restore was refused."));
-        verify(links, never()).syncNote(any(), anyString());
+        verify(links, never()).syncNote(any(), anyString(), eq(WHO));
         verify(restores, never()).save(any(NoteRestore.class));
     }
 
@@ -317,7 +328,7 @@ class NoteVersionRestoreServiceTest {
         assertFalse(outcome.written());
         assertEquals(NOTE_ID, outcome.row().getId());
         verifyNoVersionWriteAtAll();
-        verify(links, never()).syncNote(any(), anyString());
+        verify(links, never()).syncNote(any(), anyString(), eq(WHO));
         verify(restores, never()).save(any(NoteRestore.class));
     }
 
@@ -388,7 +399,7 @@ class NoteVersionRestoreServiceTest {
 
         // Not the saved copy, not a body, not what the row used to carry: the text the row NOW carries - the same text
         // the answer is built from, which is what keeps the pairing and the answer from disagreeing.
-        verify(links).syncNote(NOTE_ID, "OLD text, read back from the row");
+        verify(links).syncNote(NOTE_ID, "OLD text, read back from the row", WHO);
     }
 
     @Test
@@ -400,7 +411,7 @@ class NoteVersionRestoreServiceTest {
 
         assertThrows(StaleRevisionException.class, () -> service.restoreVersion(NOTE_ID, VERSION_ID, 3L, WHO));
 
-        verify(links, never()).syncNote(any(), anyString());
+        verify(links, never()).syncNote(any(), anyString(), eq(WHO));
     }
 
     @Test
@@ -413,7 +424,7 @@ class NoteVersionRestoreServiceTest {
                 () -> service.restoreVersion(NOTE_ID, VERSION_ID, 3L, WHO));
 
         assertTrue(failure.getMessage().contains("could not be read back"));
-        verify(links, never()).syncNote(any(), anyString());
+        verify(links, never()).syncNote(any(), anyString(), eq(WHO));
         verify(restores, never()).save(any(NoteRestore.class));
     }
 
@@ -553,7 +564,7 @@ class NoteVersionRestoreServiceTest {
         assertEquals("This note belongs to another account: the save was refused.", refusal.getMessage());
         verify(notes, never()).editNoteRow(any(), any(), any(), any(), any(), any(), any(OffsetDateTime.class),
                 anyLong(), anyLong(), any());
-        verify(links, never()).syncNote(any(), anyString());
+        verify(links, never()).syncNote(any(), anyString(), eq(WHO));
         verifyNoVersionWriteAtAll();
     }
 
@@ -583,7 +594,7 @@ class NoteVersionRestoreServiceTest {
         assertEquals("A note titled \"Old\" is already in this folder (folder ID " + PARENT
                 + ", capitalisation counts): the version restore was refused.", refusal.getMessage());
         verifyNoVersionWriteAtAll();
-        verify(links, never()).syncNote(any(), anyString());
+        verify(links, never()).syncNote(any(), anyString(), eq(WHO));
         verify(restores, never()).save(any(NoteRestore.class));
     }
 
@@ -632,7 +643,7 @@ class NoteVersionRestoreServiceTest {
                 "the ACTION the guard was asked about is this path's own name, built in the same place every other "
                         + "refusal of both tables builds its sentence");
         verifyNoVersionWriteAtAll();
-        verify(links, never()).syncNote(any(), anyString());
+        verify(links, never()).syncNote(any(), anyString(), eq(WHO));
         verify(restores, never()).save(any(NoteRestore.class));
     }
 

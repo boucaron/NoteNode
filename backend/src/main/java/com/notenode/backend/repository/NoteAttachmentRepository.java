@@ -180,19 +180,30 @@ public interface NoteAttachmentRepository extends JpaRepository<NoteAttachment, 
      * identifiers to hand it, and loading whole rows to learn which hashes exist loads every column of rows whose
      * only job here is to say "there".
      *
-     * WHAT THIS VERSION STILL DOES NOT FILTER, said plainly because it is the open half of this row: NO CALLER, NO
-     * `owner_id`. It keeps the answer the read has given since row 7 - "some account has this file" - and that is
-     * deliberate for THIS commit: this read decides which LINK rows a note save writes, which is a write-side fact,
-     * and ASK 10's ruled shape (ruling A12, "cut ok": the read rule, the write rule, the upload rule as three
-     * commits) puts write-side refusals in the commits after this one. The owner's ruling of 2026-11-02 - "It should
-     * be I have this file" - is written in the commit that carries the caller into the link write, and it is named in
-     * this file, in `NoteAttachmentService` and in the commit messages rather than assumed by silence. What the
-     * interim state costs, measured today: `C:/msys64/tmp/p6_r211_attach_backfill_dryrun_out.txt` reads 0 links whose
-     * note's owner differs from the owner its rule picks, so no row of this database is in that case today.
+     * WHAT THIS READ FILTERS, and the one sentence in this file that used to say it did not. **IT USED TO CARRY NO
+     * CALLER (kept struck through and marked rather than retyped, G40): ~~NO CALLER, NO `owner_id` - it keeps the answer
+     * the read has given since row 7, "some account has this file"~~. ASK 10 COMMIT 5 closes that, on your ruling of
+     * 2026-11-02 - "It should be I have this file" - and on the sequencing you accepted with it (a change to what a note
+     * SAVE WRITES is a write rule, so it does not ride the read rule: D18 and ruling A12, "cut ok"). THE READ NOW NAMES
+     * ITS CALLER like every other filtered read of this application, and the question it answers changed with the clause:
+     * not "does ANY account hold these bytes" but "does THIS account hold a row for these bytes". The consequence for a
+     * note SAVE is written in `service/NoteAttachmentLinkService#syncNote`: a link naming a hash the caller has no row
+     * for is skipped and logged exactly like a hash the database has never heard of, and the save goes through (row 7's
+     * ruling stands). WHAT THAT COSTS, measured and not guessed: `C:/msys64/tmp/p6_r211_attach_backfill_dryrun_out.txt`
+     * reads 0 links whose note's owner differs from the owner the attribution rule picks - 7 links over 3 notes, all
+     * `notenodedemo`'s - so no row of this database moves into that case, and the after-reading should read the same.
+     * THE NAMED LOSS BESIDE IT, said again because it is this ruling's price and not an oversight: `p5_29` drops
+     * `fk_note_attachment_signature` (ruling A10, "not super clean but go for a" - a single-column foreign key cannot
+     * reference a two-column primary key), so a hand-written INSERT into `note_attachment` naming a hash nobody holds is
+     * no longer stopped by the database. The application never performs that write, and this read is the rule that says
+     * so.
      *
-     * WHY `DISTINCT`. Several accounts can hold the same hash, and the answer this read feeds is a SET of hashes. A
-     * list with the same hash in it twice is a set built out of a list, which works and is noise.
+     * WHY `DISTINCT`. Several accounts can hold the same hash - which is ruling A2's shape - and the answer this read
+     * feeds is a SET of hashes. With the caller in the WHERE the duplicates this guards against are the rows of one
+     * account, and the answer stays a set of hashes rather than a list that repeats them.
      */
-    @Query("SELECT DISTINCT a.sha256Signature FROM NoteAttachment a WHERE a.sha256Signature IN :signatures")
-    List<String> findStoredSignatures(@Param("signatures") Collection<String> signatures);
+    @Query("SELECT DISTINCT a.sha256Signature FROM NoteAttachment a WHERE a.sha256Signature IN :signatures"
+            + " AND a.ownerId = :caller")
+    List<String> findStoredSignatures(@Param("signatures") Collection<String> signatures,
+            @Param("caller") String caller);
 }
