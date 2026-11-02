@@ -3,6 +3,8 @@ import { ref } from 'vue';
 import { NodeService } from '../../api/endpoints/nodeService';
 import { adoptStamp, carriedRevision, refusalSentence } from '../../api/revisionAdoption';
 import type { NoteNode } from '../../models/NoteNode';
+import { folderRowIsDeleted } from '../trash/deletedSelection';
+import { folderCreateBlocked } from '../tree/newRowRules';
 import { useTreeStore } from '../../stores/treeStore';
 
 /**
@@ -25,14 +27,51 @@ import { useTreeStore } from '../../stores/treeStore';
  * puts a parentless insert at the front of the root list); an answer without an id inserts nothing and still
  * closes the dialog.
  *
+ * ONE ADDITION THIS STOP MAKES, on your word of 2026-11-02 (P5.1 row 5's frontend half, docs/P5.1-PLAN.md section 21 item
+ * 2: "the folder pickers must stop offering a foreign or marked parent"). A FOLDER THE DELETE MARKED is no longer a parent
+ * this dialog files a new folder under: the handler refuses it before the request, alerts the sentence, closes, and inserts
+ * nothing into the tree. Selecting such a folder is still ruled - your word of 2026-10-27, "it is selected but not restored"
+ * - and the Tree Nodes tick still draws it; what stops is the PARENT role it was being given. The backend has refused the
+ * same pick since row 5 commit 12 (`NoteNodeService#requireUsableParentFolder`, 409 with its own sentence, measured live at
+ * `C:/msys64/tmp/p6_r173_out.txt` probe P3); what this half adds is the refusal BEFORE it, the courtesy
+ * `features/tree/rootRules.ts` already states for the protected root: never let a user walk into a 409 the app offered them.
+ * THE SAME DAY, THE SAME REFUSAL MOVED UP TOO, on your word "Yes it makes sense" to D2 (docs/P5.1-PLAN.md section 29's
+ * queue): the `Node` group's `New` entry is dark over a marked folder AND `handleNewNode` answers nothing over one, before
+ * the dialog opens, so the opener and the confirm ask the ONE account `../tree/newRowRules.ts`'s `folderCreateBlocked` -
+ * the sentence below stays as the backstop, for the case a grey-out cannot see (a dialog already open on a folder that is
+ * marked while it is open).
+ *
+ * THE ROOT PATH STAYS OPEN, and that is part of the same item ("an account with an empty tree must still be able to make a
+ * root"): NOTHING selected is still not a refusal here, the body still names no parent, and the row that arrives is a root.
+ * A folder is the one thing an account with no folders can still make, and `notenodeallowed`'s own `yesy` is this exact path
+ * (`C:/msys64/tmp/p6_r133_out.txt`, made in your tab at 00:41:34; 1 root of its 2-folder tree re-read at
+ * `C:/msys64/tmp/p6_r171_out.txt`). Pinned on an EMPTY tree, on purpose, so the refusal above cannot be widened into "every
+ * write names a folder" and strand an account that owns nothing.
+ *
+ * A FOREIGN parent is not refused here and is not refused anywhere in this app, because since row 5 commit 9 there is nothing
+ * left to refuse: `GET /notenodes/active` and `GET /notenodes/inactive` both carry the caller, so no other account's folder is
+ * ever in the tree a pick could select (`C:/msys64/tmp/p6_r170_out.txt`, `C:/msys64/tmp/p6_r171_out.txt`).
+ *
+ * **D3, THE SAME DAY, YOUR WORD "YES": THE NEW-NODE DIALOG NOW PICKS ITS OWN FOLDER TOO.** The note twin writes its own
+ * half; what is written here is the one thing that is NOT a copy of it. On the note dialog a note with no folder is a
+ * refusal; on THIS dialog no folder is a ROOT, and that is a ruling and not a default (section 21 item 2, "an account with
+ * an empty tree must still be able to make a root", pinned on an empty tree below). So `newNodeParentKey` is allowed to be
+ * empty, `handleNewNode` pre-fills it from the sidebar and pre-fills it with NOTHING when the sidebar holds nothing, and
+ * the picker inside `NewNodeDialog.vue` LABELS what it offers - the marked folder struck through with its `Deleted` badge -
+ * instead of refusing the pick: refusing it here would fall back to `null` and quietly turn a click on a deleted folder
+ * into a new ROOT, which is a different row than the one the user asked for. One refusal, one place, one account:
+ * `confirmNewNode` below, asking `folderRowIsDeleted` of the folder THIS dialog picked.
+ *
  * `newNodeInput` is declared and returned exactly as `P4.5` returned it — `Browse.vue` still binds it as the
  * dialog's `:title`, and `confirmNewNode` takes its name from its argument, which is the shipped shape, not an
  * oversight of the move.
  */
 
 export interface NewNodeDialogDeps {
-  /** The one tree (`P4.4`): `selectedNode` is the parent a new node is filed under, `insertNode` is the write,
-   *  and the Move-note dialog reads the same array — which is what closed **D-1**. */
+  /** The one tree (`P4.4`): `selectedNode` is what the OPENER is judged on (D2) and where the picker's own key is
+   *  pre-filled from (D3); the parent a new node is actually filed under is `newNodeParentKey`, read back out of the same
+   *  model's `index` (D-1). `insertNode` / `renameNodeLabel` are the writes, and the Move-note dialog reads the same
+   *  array — which is what closed **D-1**. */
   treeStore: ReturnType<typeof useTreeStore>;
   /** The "a request failed" dialog, still owned by `Browse.vue`: `networkErrorDialogMessage` +
    *  `networkErrorDialogVisible`, via `showNetworkErrorDialog(message)`. */
@@ -45,18 +84,56 @@ export function useNewNodeDialog(deps: NewNodeDialogDeps) {
   const newNodeDialogVisible = ref(false);
   const newNodeInput = ref('');
 
+  /* D3 (2026-11-02, docs/P5.1-PLAN.md section 29's queue, your word "YES"): THE NEW-NODE DIALOG PICKS ITS OWN PARENT - the
+     twin of `../note/useNoteNewAndDeleteDialogs.ts`'s `newNoteParentKey`, and the twin for one reason that is not a
+     detail: on THIS dialog `null` is not "no parent picked", it is a ROOT. That is why the picker labels rather than
+     refuses (a refused pick here would fall back to `null` and quietly make a root out of a click on a deleted folder),
+     why the refusal stays in `confirmNewNode` below with its own ruled sentence, and why the pre-fill is allowed to be
+     empty: `New node` over an empty selection is LIVE on purpose (docs/P5.1-PLAN.md section 21 item 2 - an account with an
+     empty tree must still be able to make a root - and the D2 asymmetry that keeps it that way). This ref is this dialog's
+     own, not `treeStore.selectedKey` and not a shared one - the rule `../move/useMoveFolderDialog.ts:77` writes. */
+  const newNodeParentKey = ref<string | null>(null);
+
   /* ------------------------------------------------------------------ *
    * New node
    * ------------------------------------------------------------------ */
 
   const handleNewNode = () => {
     console.log('NewNode ');
+
+    /* D2 (2026-11-02, docs/P5.1-PLAN.md section 29's queue, your word "Yes it makes sense"): refused BEFORE the dialog,
+       the same ask-29 (29b A) shape `handleDeleteNote` keeps in `../note/useNoteNewAndDeleteDialogs.ts` - and refused on
+       ONE state only: the MARKED PARENT. Nothing picked is NOT a refusal here. Nothing picked IS a root, and the standing
+       ruling of docs/P5.1-PLAN.md section 21 item 2 - an account with an empty tree must still be able to make a root -
+       is what keeps this entry LIVE over an empty selection while its `Note` twin goes dark over the same selection; the
+       asymmetry is the ruling and `../tree/newRowRules.ts` carries both halves, and
+       `src/features/node/useNewNodeDialog.test.ts` pins the empty tree. A silent return: no dialog, no alert, no request.
+       `confirmNewNode`'s marked-parent sentence below stays exactly as it is, as the backstop, for the case a grey-out
+       cannot see: a dialog opened over a live folder whose folder is marked while it is open. */
+    if (folderCreateBlocked(treeStore.selectedNode)) {
+      return;
+    }
+
+    // D3: the dialog opens ON the folder the tree is standing on - and, when the tree is standing on nothing, it opens on
+    // NOTHING, which this dialog reads as a root. The only crossing from the sidebar's pick into this dialog; after it the
+    // dialog answers to its own ref.
+    newNodeParentKey.value = treeStore.selectedKey;
+
     newNodeDialogVisible.value = true;
+  };
+
+  /** D3: the picker's route, and deliberately NOTHING MORE than writing the pick - see the header above for why this one
+   *  does not refuse what it is offered, and why `confirmNewNode` below is the single place that does. */
+  const onNewNodeParentSelect = (key: string | null) => {
+    newNodeParentKey.value = key ?? null;
   };
 
   const cancelNewNode = () => {
     console.log('NewNode canceled');
     newNodeDialogVisible.value = false;
+    // D3 (2026-11-02): a pick thrown away with the dialog is not a pick. `handleNewNode` re-fills on EVERY open, so this is
+    // hygiene - the twin of `cancelMoveFolder` clearing the folder move's target.
+    newNodeParentKey.value = null;
   };
 
   /**
@@ -73,7 +150,25 @@ export function useNewNodeDialog(deps: NewNodeDialogDeps) {
       return;
     }
 
-    const parent = treeStore.selectedNode ? treeStore.selectedNode.key : null;
+    /* D3 (2026-11-02, your word "YES"): the parent is the folder THIS DIALOG PICKED, looked up in `treeStore.index` (D-1 -
+       the picker renders that same model, so the key the tree emitted is a key the index holds). `handleNewNode` pre-fills
+       the pick from the sidebar's own selection, so every case that opened this dialog the way it has always been opened
+       files in the same place it always filed in - and `null` is still what "nothing picked" means here, still a ROOT.
+       THE MARKED-PARENT REFUSAL BELOW ASKS THAT PICK, not the sidebar, and its sentence is unchanged. */
+    const pickedKey = newNodeParentKey.value;
+    const picked = pickedKey === null ? null : (treeStore.index[pickedKey] ?? null);
+
+    /* THE PARENT THIS FOLDER WOULD BE FILED UNDER, judged before anything is posted - and asked through the ONE account
+       this application has of a marked folder (`../trash/deletedSelection.ts`, D26 rule 2: one account of a rule, never a
+       second copy). `null` / `undefined` is NOT refused: a root is what "nothing picked" means on this dialog, and the
+       ruling needs it. See the header. */
+    if (folderRowIsDeleted(picked)) {
+      alert('This folder is deleted and cannot hold a new folder: restore it, or choose another one.');
+      newNodeDialogVisible.value = false;
+      return;
+    }
+
+    const parent = picked ? picked.key : null;
 
     const node: NoteNode = {
       id: null,
@@ -124,6 +219,8 @@ export function useNewNodeDialog(deps: NewNodeDialogDeps) {
   return {
     newNodeDialogVisible,
     newNodeInput,
+    newNodeParentKey,
+    onNewNodeParentSelect,
     handleNewNode,
     confirmNewNode,
     cancelNewNode,

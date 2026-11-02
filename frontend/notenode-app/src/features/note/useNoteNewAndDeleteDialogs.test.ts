@@ -37,6 +37,12 @@ import type { NoteNode } from '../../models/NoteNode';
  * (docs/P4-PLAN.md §C). The Move path's deviation (a note check with no editor check) is pinned in the other
  * half's file.
  *
+ * **THAT SENTENCE IS OLDER THAN THIS FILE'S ANSWER FOR THAT PATH, and it is left where it was written because it is
+ * true of the commit that wrote it** (2026-11-02, P5.1 row 5's frontend half, docs/P5.1-PLAN.md section 21 item 2): the
+ * path is now a refusal BEFORE the request - one alert, no post, dialog closed - and the row that walks it is named as a
+ * re-point where it stands, twice over: P5.14 commit 4 made it a parentless POST the backend filed on the root, and
+ * row 5 closed that half. The OPEN-dialog quirk below it is unchanged for the empty-title path.
+ *
  * The rung (gotcha **G46**): a unit test that composes the real stores and the real expressions. The request
  * itself is proven by `src/api/client.test.ts`, which composes the three new `NoteService` URIs; `vi.mock`
  * stands in for it here so this file never pulls axios into a test outside `src/api` (gotcha **G36**).
@@ -124,6 +130,23 @@ const nodeRecords = (): NoteNode[] => [
   { id: 'root-1', name: 'Documentation', parentId: null, createDate: null, active: true, revision: 0 },
   { id: 'child-1', name: 'Deep reports', parentId: 'root-1', createDate: null, active: true, revision: 0 },
 ];
+
+/**
+ * THE FOLDER THE DELETE MARKED, added 2026-11-02 for P5.1 row 5's frontend half (docs/P5.1-PLAN.md section 21 item 2).
+ * It is handed in through `makeHarness`'s `extraFolders` rather than written into `nodeRecords()` above, because every
+ * existing harness of this file walks the two-folder tree and two of its rows count the index literally
+ * (`Object.keys(h.treeStore.index)`); a fixture every harness shares would re-write those pins for a reason that has
+ * nothing to do with what they hold. `active: false` is the whole of what makes it what it is - the ruling of 2026-10-27,
+ * read once through `../trash/deletedSelection.ts`'s `folderRowIsDeleted`.
+ */
+const markedFolder = (): NoteNode => ({
+  id: 'marked-1',
+  name: 'Old draft',
+  parentId: 'root-1',
+  createDate: null,
+  active: false,
+  revision: 3,
+});
 
 const note = (id: string, overrides: Partial<Note> = {}): Note => ({
   id,
@@ -222,7 +245,15 @@ interface Harness {
 }
 
 const makeHarness = (
-  options: { selectNode?: string | null; rows?: Note[]; currentNote?: Note; showDeletedNotes?: boolean } = {},
+  options: {
+    selectNode?: string | null;
+    rows?: Note[];
+    currentNote?: Note;
+    showDeletedNotes?: boolean;
+    /** Extra folder records this harness adds to the two the file has always had - the one way to walk a marked
+     *  folder, or no folder at all, without moving the fixtures every other harness of this file stands on. */
+    extraFolders?: NoteNode[];
+  } = {},
 ): Harness => {
   const treeStore = useTreeStore();
   const notesStore = useNotesStore();
@@ -232,7 +263,7 @@ const makeHarness = (
   // spelling is an action too - because two harnesses of one test share one pinia and one trash store.
   trash.setShowDeletedNotes(options.showDeletedNotes === true);
 
-  treeStore.loadTree(nodeRecords());
+  treeStore.loadTree([...nodeRecords(), ...(options.extraFolders ?? [])]);
 
   if (options.selectNode !== undefined) {
     treeStore.selectNodeKey(options.selectNode);
@@ -365,37 +396,175 @@ describe('the New note dialog', () => {
   });
 
   /**
-   * RE-POINTED at P5.14 commit 4 (candidate D-30, the protected root, logs/p5_f112_answer_d30_ruling.txt). It used to
-   * read 'requires a selected node, and its dialog stays OPEN when there is none - the shipped quirk, pinned not
-   * fixed' and pinned an alert that is no longer written. Measured red first, the one row of 548 the change broke
-   * (logs/p5_f162_c4_red_first.txt), then re-pointed rather than deleted: the case is still walked the same way
-   * (New from the menu, nothing selected) and what is pinned now is the shipped answer - no alert, ONE post, and the
-   * body carries NO parent key at all, which is the shape NoteService.createNote on the backend files on the tree's
-   * root (backend commit e0d2d06). The dialog also CLOSES now: the refusal used to `return` before the then/catch
-   * that closes it, and that asymmetry went away with the refusal instead of being preserved.
+   * RE-POINTED a SECOND TIME at P5.1 row 5's frontend half (2026-11-02, docs/P5.1-PLAN.md section 21 item 2, the owner's
+   * words "Notes should always have a folder" and then "Fix the data, and check the schema to enforce that, and also we
+   * need to update the backend and the frontend to prevent it. So everything is aligned"). Named as a reversal, not quietly
+   * re-pointed.
+   *
+   * It read 'posts ONE note with no parent key when nothing is selected, and closes - the backend files it on the root' and,
+   * before P5.14 commit 4, 'requires a selected node, and its dialog stays OPEN when there is none - the shipped quirk, pinned
+   * not fixed'. What is pinned now is the third answer: the browser REFUSES the create before it sends anything, because it
+   * has no folder to name and naming one is not its rule to own. `NoteService#fileParentlessOnRoot` on the backend is
+   * unchanged and stays the only place that says WHICH folder a parentless note would land on - the SPA never asks that
+   * question, because asking it here would be a second copy of a rule the service owns (D26 rule 2), and a SPA that guesses
+   * a root can guess the wrong one when an account owns two.
+   *
+   * The consequence, stated plainly rather than smoothed: the shipped convenience of pressing `New note` (or `Alt+N`) with
+   * nothing picked and getting a note on your root is GONE. What replaces it is one sentence that says what to do - pick a
+   * folder, or make one - and no request, so nothing is written and no counter is spent. The other half of the same ruling
+   * keeps that path open from the other side: `New node` with nothing picked still makes a ROOT
+   * (`../node/useNewNodeDialog.test.ts` pins it, on an EMPTY tree on purpose), so an account with nothing in its sidebar is
+   * not stranded by this refusal.
    */
-  it('posts ONE note with no parent key when nothing is selected, and closes - the backend files it on the root', async () => {
+  it('refuses a create with no folder picked: no request at all, one alert that says what to do, dialog closed', async () => {
     const h = makeHarness({ selectNode: null });
 
-    // Opened first, because that is how the walk reaches it (New -> the menu).
+    // Opened first, because that is how the walk reaches it (New from the menu, or Alt+N).
     h.dialogs.handleNewNote();
     await h.dialogs.confirmNewNote('At The Root');
     await h.settle();
 
+    expect(h.alerts).toEqual(['Please select the folder this note should live in !']);
+    expect(noteServiceMock.createNote).not.toHaveBeenCalled();
+    expect(h.dialogs.newNoteDialogVisible.value).toBe(false);
+    // and nothing lands in the table either: a refusal writes no row
+    expect(h.notesStore.rows.map((row) => row.title)).toEqual(['Note n-1', 'Note n-2']);
+  });
+
+  /** THE PICKER HALF OF THE SAME RULING (section 21 item 2: "the folder pickers must stop offering a foreign or marked
+   *  parent"). A folder the delete marked IS selectable - your word of 2026-10-27, "it is selected but not restored" - and the
+   *  sidebar shows one while the Tree Nodes tick is on, so this handler is the place a marked folder stops being a parent.
+   *  The backend refuses the same pick since commit 11 (`NoteService#requireUsableParentFolder`, 409 with its own sentence,
+   *  measured live at `C:/msys64/tmp/p6_r141_out.txt` BEFORE it and `C:/msys64/tmp/p6_r154_out.txt` after it); what the SPA
+   *  adds is the refusal BEFORE the request, the same courtesy `features/tree/rootRules.ts` states for the protected root -
+   *  never let the user walk into a 409 they were offered. */
+  it('refuses a create whose picked folder is one the delete marked: no request, and the alert names the folder', async () => {
+    const h = makeHarness({ selectNode: 'marked-1', extraFolders: [markedFolder()] });
+
+    h.dialogs.handleNewNote();
+    /* RE-POINTED 2026-11-02 by D3 (docs/P5.1-PLAN.md section 29's queue, your word "YES"), and the re-point is the shape D2
+       made reachable: since D2 the OPENER refuses over a marked sidebar selection, so this sentence is no longer reached by
+       standing on a marked folder and pressing `New note`. It is reached by PICKING the marked folder inside the dialog -
+       the picker draws it struck through with its `Deleted` badge and `onNewNoteParentSelect` records the pick, exactly as
+       a user's click does - and the CONFIRM refusing that pick is where the sentence lives. The SENTENCE is unchanged byte
+       for byte and still pinned here; only the route to it moved, and D3 is the first stop that can walk it in a unit test.
+       The opener half of this row is unchanged: `handleNewNote` still refuses, and `newNoteParentKey` is still null here. */
+    h.dialogs.onNewNoteParentSelect('marked-1');
+    await h.dialogs.confirmNewNote('Into A Hole');
+    await h.settle();
+
+    expect(h.alerts).toEqual(['This folder is deleted and cannot hold a new note: restore it, or choose another one.']);
+    expect(noteServiceMock.createNote).not.toHaveBeenCalled();
+    expect(h.dialogs.newNoteDialogVisible.value).toBe(false);
+    expect(h.notesStore.rows.map((row) => row.title)).toEqual(['Note n-1', 'Note n-2']);
+  });
+
+  /** THE OPENER HALF OF D2 (2026-11-02, docs/P5.1-PLAN.md section 29's queue, your word "Yes it makes sense" to the ask
+   *  section 23 opened as an observation: "the `New note` / `New node` menu entries are **not greyed out** (the refusal
+   *  sits in the confirm, which is what `Alt+N` reaches too)"). Two rows because two states, both read live today:
+   *  nothing picked (`C:/msys64/tmp/p6_r285_d1_out.txt`) and a folder the delete marked
+   *  (`C:/msys64/tmp/p6_r293_d1_out.txt`). The greyed `New` entry is half of it; `../navigation/useShortcuts.ts:90`
+   *  brings `Alt+N` / `Cmd+N` to `handleNewNote` past any menu, so the HANDLER answers nothing before a dialog exists -
+   *  the shape ask 29 (29b A) set for `Alt+D` on `handleDeleteNote` below, refused on the one account
+   *  `../tree/newRowRules.ts` spells and the menu entry asks too. WHAT THE TWO ROWS ABOVE KEEP PINNING is the confirm's
+   *  two sentences: they are not removed, they are the backstop, and they stay reachable when the selection is lost
+   *  while the dialog is open (`treeStore.selectedNode` answers `null` for a key the index no longer holds).
+   */
+  it('D2: with nothing picked `handleNewNote` answers NOTHING - no dialog, no alert, no request', async () => {
+    const h = makeHarness({ selectNode: null });
+
+    h.dialogs.handleNewNote();
+    await h.settle();
+
+    expect(h.dialogs.newNoteDialogVisible.value).toBe(false);
     expect(h.alerts).toEqual([]);
-    expect(noteServiceMock.createNote).toHaveBeenCalledTimes(1);
+    expect(noteServiceMock.createNote).not.toHaveBeenCalled();
+    expect(h.notesStore.rows.map((row) => row.title)).toEqual(['Note n-1', 'Note n-2']);
+  });
+
+  it('D2: over a folder the delete marked `handleNewNote` answers NOTHING, and over a live folder it still opens', async () => {
+    const marked = makeHarness({ selectNode: 'marked-1', extraFolders: [markedFolder()] });
+
+    marked.dialogs.handleNewNote();
+    await marked.settle();
+
+    expect(marked.dialogs.newNoteDialogVisible.value).toBe(false);
+    expect(marked.alerts).toEqual([]);
+
+    const live = makeHarness({ selectNode: 'child-1' });
+
+    live.dialogs.handleNewNote();
+    expect(live.dialogs.newNoteDialogVisible.value).toBe(true);
+  });
+
+  /* THE PICKER ITSELF (D3, 2026-11-02, docs/P5.1-PLAN.md section 29's queue, your word "YES" to "should the SPA get a folder
+     picker inside the New note (and New node) dialog - its own ROW"). Three things this pair pins, in the order the app walks
+     them: the dialog HOLDS its own pick, the dialog's pick is what the create is filed under, and the picker route that writes
+     the pick refuses NOTHING (the refusal stays one account, in the confirm, pinned by the two rows above this pair). What the
+     picker renders - the `q-tree`, the struck-through `Deleted` badge, the attributes the markup binds - is
+     `../../components/BrowseDialogs.test.ts`, and what a user SEES is your browser reading. */
+  it('D3: the dialog holds its OWN picked parent - empty until opened, filled from the tree, cleared by Cancel', () => {
+    const h = makeHarness({ selectNode: 'child-1' });
+
+    // Not a mirror of the sidebar: nothing has been picked by THIS dialog yet.
+    expect(h.dialogs.newNoteParentKey.value).toBe(null);
+
+    h.dialogs.handleNewNote();
+
+    expect(h.dialogs.newNoteDialogVisible.value).toBe(true);
+    expect(h.dialogs.newNoteParentKey.value, 'the opener pre-fills the pick from the tree').toBe('child-1');
+
+    h.dialogs.onNewNoteParentSelect('root-1');
+
+    expect(h.dialogs.newNoteParentKey.value).toBe('root-1');
+    // and the sidebar did not move, which is the point of the pick being a ref this dialog owns (D-1's lesson, the same one
+    // `../move/useMoveFolderDialog.ts:77` writes for the folder move's target).
+    expect(h.treeStore.selectedKey, 'a pick inside the dialog is not a pick in the tree').toBe('child-1');
+
+    h.dialogs.cancelNewNote();
+
+    expect(h.dialogs.newNoteParentKey.value, 'a pick thrown away with the dialog is not a pick').toBe(null);
+  });
+
+  it('D3: the folder THE DIALOG PICKED is the folder the note is filed under, and the sidebar stays where it was', async () => {
+    const h = makeHarness({ selectNode: 'root-1' });
+
+    h.dialogs.handleNewNote();
+    h.dialogs.onNewNoteParentSelect('child-1');
+    await h.dialogs.confirmNewNote('D3 picked folder');
+    await h.settle();
 
     const payload = noteServiceMock.createNote.mock.calls[0]![0] as Note;
 
-    expect('parentNotenodeId' in payload).toBe(false);
-    expect(payload.parentNotenodeId).toBeUndefined();
-    expect(payload.title).toBe('At The Root');
-    expect(h.dialogs.newNoteDialogVisible.value).toBe(false);
+    expect(payload.parentNotenodeId, 'the body names the pick THIS dialog made, not the sidebar').toBe('child-1');
+    expect(h.notesStore.rows[0]!.parentNotenodeId).toBe('child-1');
+    expect(h.treeStore.selectedKey, 'the tree was never touched').toBe('root-1');
+    expect(h.alerts).toEqual([]);
   });
 
-  it('posts a note whose parent is the tree store selection, with no id yet', async () => {
+  it('D3: the picker route writes the pick and NOTHING else - the refusal stays one account (`G48`, counted with `split`)', () => {
+    // The route a user's click takes (`onNewNoteParentSelect`) contains no refusal, no label read and no request; the ONE
+    // refusal of a parent this dialog cannot file under stays in `confirmNewNote`, and the ONE account of the new-row rule
+    // stays `../tree/newRowRules.ts`. Re-taken from `useNoteNewAndDeleteDialogs?raw` on 2026-11-02.
+    const occurrences = (needle: string) => dialogSource.split(needle).length - 1;
+
+    expect(occurrences('onNewNoteParentSelect'), 'one declaration, one return entry - the body is one line').toBe(2);
+    expect(occurrences('newNoteParentKey.value ='), 'written in three named places and no fourth').toBe(3);
+    expect(occurrences('noteCreateBlocked('), 'the new-row account is asked once, at the opener').toBe(1);
+    expect(occurrences('folderRowIsDeleted('), 'the marked-folder account is asked once, in the confirm').toBe(1);
+    expect(occurrences('treeStore.selectedNode'), 'the sidebar is read by the opener ALONE').toBe(1);
+    expect(occurrences('treeStore.index['), 'the confirm looks the pick up in the one index (D-1)').toBe(1);
+    expect(occurrences('.data.active'), 'no second spelling of the flag').toBe(0);
+    expect(occurrences('active === false'), 'no third spelling of the flag').toBe(0);
+  });
+
+  it('posts a note whose parent is the folder the dialog picked - the tree selection, pre-filled by the opener', async () => {
     const h = makeHarness({ selectNode: 'child-1' });
 
+    // RE-POINTED 2026-11-02 by D3 (your word "YES"): opened first, because the parent is no longer read off the sidebar at
+    // the moment of the write - it is the dialog's OWN pick (`newNoteParentKey`), and the opener is what fills it from the
+    // tree's selection. A row that asks what the confirm files under now has to open the dialog the way the app does.
+    h.dialogs.handleNewNote();
     await h.dialogs.confirmNewNote('A new note');
     await h.settle();
 
@@ -424,6 +593,8 @@ describe('the New note dialog', () => {
   it('posts NO creation date: the key is there and its value is null (2026-11-01 ask 3, your `b`)', async () => {
     const h = makeHarness({ selectNode: 'child-1' });
 
+    // RE-POINTED 2026-11-02 by D3: opened first, for the reason the row above names. Nothing else in this row moved.
+    h.dialogs.handleNewNote();
     await h.dialogs.confirmNewNote('No date named');
     await h.settle();
 
@@ -436,6 +607,9 @@ describe('the New note dialog', () => {
   it('a created note lands at the FRONT of the rows, is selected, and is written into the editor', async () => {
     const h = makeHarness();
 
+    // RE-POINTED 2026-11-02 by D3 (and the same re-point rides the three rows below it in this describe): the dialog is
+    // opened before it is confirmed, because its own pick is what the create is filed under now.
+    h.dialogs.handleNewNote();
     await h.dialogs.confirmNewNote('Fresh');
     await h.settle();
 
@@ -466,6 +640,7 @@ describe('the New note dialog', () => {
     });
     const h = makeHarness();
 
+    h.dialogs.handleNewNote();
     await h.dialogs.confirmNewNote('Fresh');
     await h.settle();
 
@@ -478,6 +653,7 @@ describe('the New note dialog', () => {
     noteServiceMock.createNote.mockResolvedValue(null);
     const h = makeHarness();
 
+    h.dialogs.handleNewNote();
     await h.dialogs.confirmNewNote('Fresh');
     await h.settle();
 
@@ -490,6 +666,7 @@ describe('the New note dialog', () => {
     noteServiceMock.createNote.mockRejectedValue(new Error('boom'));
     const h = makeHarness();
 
+    h.dialogs.handleNewNote();
     await h.dialogs.confirmNewNote('Fresh');
     await h.settle();
 
@@ -803,6 +980,17 @@ describe('the Delete note dialog', () => {
     // the shipped copies are still there, as the fallback - not replaced
     expect(dialogSource.split("'URL was = ' + url + ' error = ' + error").length - 1).toBe(1);
     expect(dialogSource.split('Error deleting note (id=${noteId})').length - 1).toBe(1);
+  });
+
+  /** ONE ACCOUNT OF "is this folder one the delete marked", pinned as text (G48: counted with `split`, never `new
+   *  RegExp`), because the refusal added at P5.1 row 5's frontend half (2026-11-02, docs/P5.1-PLAN.md section 21 item 2)
+   *  could have been written as a third inline `row.active` comparison - and D26 rule 2 is why it was not. The one reading
+   *  this application has is `../trash/deletedSelection.ts`'s `folderRowIsDeleted`, the same one both move dialogs' picks
+   *  and the menu grey-outs already ask, so what this row pins is that this file asks it ONCE and spells nothing itself. */
+  it('the create half asks the ONE account of a marked folder and writes no second spelling (G48)', () => {
+    expect(dialogSource.split('folderRowIsDeleted(').length - 1).toBe(1);
+    expect(dialogSource.split('.data.active').length - 1).toBe(0);
+    expect(dialogSource.split('active === false').length - 1).toBe(0);
   });
 
   it('with nothing on screen it sends nothing at all', async () => {

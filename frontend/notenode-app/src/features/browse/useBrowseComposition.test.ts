@@ -186,7 +186,7 @@ const NOT_DECLARED = [
 const browseTemplate = templateBlock(browseSource);
 
 describe('useBrowseComposition.ts (P4.collapse-2h) - one function, 29 lines OVER its budget as measured, owning nothing of its own', () => {
-  it('the pair is measured both ways: this file 29 OVER the 250 aim and its pair 53 OVER too - MEASURED (279 / 303), both well inside 500)', () => {
+  it('the pair is measured both ways: this file 29 OVER the 250 aim and its pair 72 OVER too - MEASURED (279 / 322), both well inside 500)', () => {
     /* MEASURED TWICE ON 2026-10-27, nothing softened. In the morning run this file measured 257 and these two pins
        were re-pointed from 249/250 to 257/258, on your word about the budget itself ("250 lines is not an absolute
        limit") and on the three ways the plan had measured: (a) shed finished-work comment lines, (b) move a call out,
@@ -252,12 +252,21 @@ describe('useBrowseComposition.ts (P4.collapse-2h) - one function, 29 lines OVER
     // names that file returns and this one passes through, the two members `otherDialogModel` grew, and the comments
     // naming the ruling each of them comes from. `useBrowseDialogViews.test.ts` pins the same reading from its side.
     // RE-POINTED 2026-10-30 A SECOND TIME IN THE SAME DAY (item 26, the folder move's wiring): 254 -> 303.
-    expect(lineCount(dialogViewsSource)).toBe(303);
-    expect(lineCount(dialogViewsSource) - 250).toBe(53);
+    // RE-POINTED 2026-11-02 by D3 (docs/P5.1-PLAN.md section 29's queue, your word "YES", the New note dialog's folder
+    // picker): 303 -> 312, 62 OVER the aim, 188 short of the redesign line. `./useBrowseDialogViews.test.ts` pins the same
+    // reading from its side (9 insertions / 0 deletions off `git diff HEAD --numstat`), and the 279 / 29 OVER of THIS file
+    // is untouched by D3 - a picker adds members to the dialog half, not thunks to the caller: 26 caller thunks and 27
+    // model entries, pinned by the row above this one.
+    // RE-POINTED THE SAME DAY BY D3'S SECOND HALF (the New NODE dialog's picker): 312 -> 322, 72 OVER, 178 short. THIS file
+    // did NOT move - 279 / 29 OVER re-taken here, 26 caller thunks and 27 model entries pinned by the row above - because a
+    // picker adds members to the DIALOG half and adds nothing to a caller that only opens it: no new menu thunk reaches
+    // `useBrowseComposition.ts` for a pick made inside a dialog that is already open.
+    expect(lineCount(dialogViewsSource)).toBe(322);
+    expect(lineCount(dialogViewsSource) - 250).toBe(72);
     // the redesign line the ruling of 2026-10-30 names, measured for both halves of the pair off this tree
     expect(500 - lineCount(compositionSource)).toBe(221);
-    expect(500 - lineCount(dialogViewsSource)).toBe(197);
-    // and the overshoot itself, as the ruling measures it: 29 OVER the aim here, 53 OVER in the pair
+    expect(500 - lineCount(dialogViewsSource)).toBe(178);
+    // and the overshoot itself, as the ruling measures it: 29 OVER the aim here, 72 OVER in the pair
     expect(lineCount(compositionSource) - 250).toBe(29);
     // the file the row half moved into is inside the same budget, measured rather than assumed
     expect(lineCount(rowWiringSource)).toBeLessThanOrEqual(250);
@@ -506,7 +515,11 @@ describe('the openers stay with the caller - one destructure line and one menu t
        RE-POINTED 2026-10-30 A FOURTH TIME IN THE SAME DAY (docs/P5-PLAN.md section 2 item 26, the folder move): 25 ->
        26 caller thunks, the `moveFolder` thunk of the `Node` group's new `Move` entry. The menu MODEL is 27 entries,
        the 27th still being the one that is NOT a thunk (`Session` / `Log out`), `useMenu.ts` holds the contract at 26
-       members, and `./menuGroups.ts` measured 256 -> 287 lines - a number that file's own test writes. */
+       members, and `./menuGroups.ts` measured 256 -> 287 lines - a number that file's own test writes.
+       RE-POINTED 2026-11-02 by D2 (docs/P5.1-PLAN.md section 29's queue, your word "Yes it makes sense"): the SAME row's
+       two counts are UNTOUCHED by that ruling - 26 caller thunks, 27 model entries - because a grey-out adds a `disable`
+       field to an entry that already exists rather than a new entry or a new thunk; what moved is `./menuGroups.ts`'s own
+       length, 287 -> 325, which `useMenuProperties.test.ts` writes and re-took. */
     const menu = block(compositionSource, 'useMenu({', '});', 'menu call');
     expect([...menu.matchAll(/^ {4}(\w+): \(\) => /gm)]).toHaveLength(26);
     expect(callArgs(compositionSource, 'useMenu')).toHaveLength(26);

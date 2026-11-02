@@ -15,8 +15,10 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
 import com.notenode.backend.model.NoteNodeHistory;
+import com.notenode.backend.service.CallerLogin;
 import com.notenode.backend.service.NoteNodeHistoryService;
 import com.notenode.backend.web.Paging;
+import org.springframework.security.core.Authentication;
 
 /**
  * The folder-history read address (Piece B, opened 2026-10-25 by the user's word: "let's do the folder-history read
@@ -65,14 +67,21 @@ public class NoteNodeHistoryController {
      * 50, the cap is the configuration number in `application.yaml`, and `sort` is refused for the reason written in
      * {@link Paging#orderedByTheQuery}. A request for a page past the last one is answered the way Spring Data answers
      * it: 200, an empty `content`, and the totals saying how many rows really exist.
+     *
+     * P5.1 ROW 5 COMMIT 8 (2026-11-01, section 3.7 Q1/Q3/Q4): the caller's login is carried down the same way the note
+     * history address carries it, for the clause in
+     * {@link NoteNodeHistoryService#getNoteNodeHistory}'s statement. This address is the one of the three whose leak was
+     * never measurable - no folder of this database is owned by the second account - so it is filtered because a read
+     * filtered by luck is not a filtered read, and the reason is written here rather than left to the reader.
      */
     @GetMapping("/notenodesHistory/{nodeId}")
     public Page<NoteNodeHistory> getNoteNodeHistory(@PathVariable String nodeId,
-            @PageableDefault(size = 50) Pageable pageable) {
+            @PageableDefault(size = 50) Pageable pageable, Authentication authentication) {
         // Read BEFORE the identifier is parsed, so a refusal about a page can never be reported as "Invalid UUID format".
         final Pageable ordered = Paging.orderedByTheQuery(pageable);
         try {
-            return noteNodeHistoryService.getNoteNodeHistory(UUID.fromString(nodeId), ordered);
+            return noteNodeHistoryService.getNoteNodeHistory(UUID.fromString(nodeId), ordered,
+                    CallerLogin.loginOf(authentication));
         } catch (IllegalArgumentException notAnIdentifier) {
             LOGGER.error("Invalid UUID format: {}", nodeId);
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid UUID format: " + nodeId, notAnIdentifier);

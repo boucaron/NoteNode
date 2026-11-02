@@ -14,6 +14,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 
+import com.notenode.backend.exception.ForeignRowException;
 import com.notenode.backend.exception.MissingRevisionException;
 import com.notenode.backend.exception.ParentFolderMissingException;
 import com.notenode.backend.exception.RootNodeUndeletableException;
@@ -49,12 +50,78 @@ public class NoteNodeService {
         // row. A body naming an identifier the database does not have is neither, and asking first is what turns the
         // framework's own stale-state failure - which nothing here maps, so it used to answer 500 - into a refusal that
         // says what it means, before anything is written.
-        if (noteNode.getId() != null && !noteNodeRepository.existsById(noteNode.getId())) {
-            LOGGER.warn("Refusing to create a folder: the body names identifier {} and no folder with that identifier exists.",
-                    noteNode.getId());
-            throw new UnknownIdentifierException(
-                    "A create must not name an identifier the database does not have: no folder with ID " + noteNode.getId());
+        // WHO THE FOLDER BELONGS TO (2026-11-01, P5.1, docs/P5.1-PLAN.md section 3.7 Q1 and Q7). A body naming no
+        // identifier is a row this write makes, and the caller owns it. A body naming an identifier this database
+        // ALREADY has is not a create at all: it is the folder half of the old `saveNote` shape, kept on this side
+        // while `NoteService.createNote` refuses the same case (your word "ii"), so the write lands on a row somebody
+        // already owns. ONE read now answers both halves - whether that row exists, and who owns it - where the
+        // guard used to ask `existsById` and then write blind, and the write carries the stored owner forward instead
+        // of moving a folder to whoever happened to post at it.
+        //
+        // **WHETHER THIS PATH SHOULD REFUSE A FOREIGN FOLDER OUTRIGHT IS A RULING AND NOT THIS COMMIT'S CHOICE.**
+        // Section 3.7 Q6 names the four guarded folder writes that carry `owner_id` in their WHERE; this address is a
+        // fifth write, it is not one of them, and it is recorded in docs/P5.1-PLAN.md as the open half of row 5 rather
+        // than answered here by an implementation.
+        //
+        // **THE RULING IS GIVEN, AND THE HALF ABOVE IS LEFT EXACTLY AS IT WAS WRITTEN** (2026-11-01 ~22:1x, the owner's
+        // word "1. Refuse", docs/P5.1-PLAN.md section 10). This fifth write REFUSES. The paragraph above is true of the
+        // commit that wrote it - it refused to choose - and it is not rewritten here; what follows is the choice, made
+        // when it was made and named where it lands.
+        String ownerOfTheRowWritten;
+        if (noteNode.getId() == null) {
+            // A body naming no identifier is an insert. There is no stored row, so there is no owner to ask about, and
+            // the row this write makes belongs to the caller who made it. Untouched by the ruling.
+            ownerOfTheRowWritten = callerLogin;
+        } else {
+            NoteNode stored = noteNodeRepository.findById(noteNode.getId())
+                    .orElseThrow(() -> {
+                        LOGGER.warn("Refusing to create a folder: the body names identifier {} and no folder with that "
+                                + "identifier exists.", noteNode.getId());
+                        return new UnknownIdentifierException(
+                                "A create must not name an identifier the database does not have: no folder with ID "
+                                        + noteNode.getId() + ".");
+                    });
+            // THE REFUSAL (docs/P5.1-PLAN.md section 10, ruling 1). A body naming an identifier this database HAS is
+            // the folder half of the old `saveNote` shape, and the row it names is owned by somebody. `OwnershipGuard`
+            // is the same rule the ten write paths lean on, asked here with the action this caller attempted: a folder
+            // of another account is refused 403 and NOTHING is written - no stamp, no counter reset, no save. A row
+            // that names no owner is refused by the same call, which is ruling 3 (the owner's word of the same stop,
+            // "Fix the backend it should be refused") - what was pinned as a fail-closed DEFAULT is now the ruling.
+            //
+            // THE ORDER, which is the same order every other guarded write of this application keeps: the credentials
+            // are named first (`CallerLogin.requireName`, 401, above), then "no such row" keeps its own answer
+            // (`UnknownIdentifierException`, 400 - item 26's ruling, and a row that does not exist has no owner to
+            // ask about), then ownership, then the write. A caller who is refused is never told anything about the row
+            // they named beyond the fact that it is not theirs.
+            OwnershipGuard.requiredFolder(stored, callerLogin, "create");
+            // THE OWNER IS CARRIED FORWARD, and the ruling is what makes that sentence provable rather than a promise:
+            // the guard above passes only when the stored owner is a name and is the caller's own name, so the value
+            // this line hands on is the owner the row already had. No write of this application MOVES an owner.
+            ownerOfTheRowWritten = stored.getOwnerId();
         }
+
+        // THE PARENT FOLDER THE BODY NAMES IS JUDGED BEFORE THIS WRITE FILES A FOLDER UNDER IT (2026-11-02, P5.1 row 5
+        // commit 12, docs/P5.1-PLAN.md section 20 item 2 - the owner's word "Notes should always have a folder", and the
+        // ruling that goes with it: "Fix the data, and check the schema to enforce that, and also we need to update the
+        // backend and the frontend to prevent it. So everything is aligned"). A folder row this application makes either
+        // names a parent or names nothing at all, and only one of those two is a hole: a parent belonging to another
+        // account files a WHOLE SUBTREE where its own owner cannot see it, which is the folder twin of the note shape
+        // commit 11 closed and of the read half commit 9 closed.
+        //
+        // THE HALF THAT IS NOT JUDGED, named instead of left to be inferred: a body naming NO parent is making a ROOT,
+        // and making a root is the shape this ruling depends on rather than one it closes. `notenodeallowed`'s own `yesy`
+        // is a root the owner's own tab made from the browser at 02/11/2026 00:41:34 with `parent_id` NULL
+        // (`C:/msys64/tmp/p6_r133_out.txt`), and an account with no folder has to be able to make one or the refusal
+        // "you own no root to file this note under" is a door with no way through it.
+        //
+        // AND THE OTHER HALF, refused for the same reason commit 11 refused it. A parent identifier the database does not
+        // HAVE keeps the answer this address already has: the save reaches the foreign key `notenode_parent_id_fkey` -
+        // composite and RESTRICT since the owner applied `setup/sql/p5_28_perOwnerRoot.SQL`, which the reading
+        // `C:/msys64/tmp/p6_r168_out.txt` carries as `FOREIGN KEY (parent_id, owner_id) REFERENCES notenode(id, owner_id)
+        // ON DELETE RESTRICT` -
+        // and `web/ApiProblemAdvice` answers that 400 with its own folder-shaped sentence. Reaching for it from here
+        // would replace a sentence this application already writes with one that says less.
+        requireUsableParentFolder(noteNode.getParentId(), callerLogin, "create");
 
         // P5.7 (2026-10-30, your answer "start at zero"): a new folder's first counter is 0, whatever the body named -
         // the folder twin of `NoteService.createNote`, same ruling, same reason: a create has no earlier state of the
@@ -63,8 +130,57 @@ public class NoteNodeService {
         // WHO WROTE THIS ROW, on the row itself, the folder twin of `NoteService.createNote`'s two stamps.
         noteNode.setLastChangedBy(callerLogin);
         noteNode.setLastChangedAt(OffsetDateTime.now());
+        noteNode.setOwnerId(ownerOfTheRowWritten);
 
         return noteNodeRepository.save(noteNode);
+    }
+
+    /**
+     * THE PARENT A FOLDER WRITE IS ABOUT TO FILE A FOLDER UNDER, JUDGED BEFORE THE WRITE (NEW at P5.1 row 5 commit 12,
+     * 2026-11-02, docs/P5.1-PLAN.md section 20 item 2). The folder twin of `NoteService#requireUsableParentFolder`, same
+     * order, same two refusals, one deliberate non-refusal, and it exists because "notes should always have a folder" is
+     * not a rule about notes alone: a folder filed where its owner cannot stand brings its whole subtree - notes and
+     * folders both - out of that account's reach, and no read of the tree and no read of the trash offers any of it.
+     *
+     * WHAT IT REFUSES, in the order every write of this application already keeps. OWNERSHIP FIRST, through
+     * {@link OwnershipGuard#requiredFolder}, so a caller who does not own the parent is refused 403 and is never told
+     * whether that parent is deleted, hidden or standing; then a parent the delete has MARKED, in the type and the shape
+     * of sentence the folder restore already uses for the same fact - {@link ParentFolderMissingException}, answered 409
+     * by `NoteNodeController`.
+     *
+     * WHAT IT DOES NOT REFUSE, twice named because both halves are decisions: NO parent (a root is being made, and that
+     * is the shape the ruling needs), and a parent the database does not have (the 400 that foreign key and
+     * `web/ApiProblemAdvice` already answer, unchanged).
+     *
+     * WHERE IT IS NOT CALLED, and why: `restoreNodeById` judges its own parent already, with its own sentence, and this
+     * file's restore half is not touched by this ruling; `NoteNodeMoveService#moveFolder` judges the folder being moved
+     * here and its TARGET at the address that does the moving - the same rule, asked where the write is.
+     *
+     * WHY `action` NAMES THE GUARD AND NOT THE SENTENCE: `OwnershipGuard` builds its own refusal from the action, and
+     * that is where the caller's verb belongs. This sentence is about the folder above the write and it is the one the
+     * restore half of this class has always used for the same fact, so it is spelled rather than assembled - assembled
+     * English turns "create" into "cannot be create" and reads as a bug even where the meaning was right, which is what
+     * the first run of this commit's own new row measured.
+     */
+    private void requireUsableParentFolder(UUID parentId, String callerLogin, String action) {
+        if (parentId == null) {
+            // A root is being made. Nothing above it to judge, and making one is the ruling, not a hole in it.
+            return;
+        }
+        Optional<NoteNode> parent = noteNodeRepository.findById(parentId);
+        if (parent.isEmpty()) {
+            // Left to the answer it already has: the foreign key and `web/ApiProblemAdvice`, 400, one error shape.
+            LOGGER.debug("Folder create names parent {}: no folder carries that identifier. Left to the answer this "
+                    + "address already writes for it.", parentId);
+            return;
+        }
+        OwnershipGuard.requiredFolder(parent.get(), callerLogin, action);
+        if (!Boolean.TRUE.equals(parent.get().getActive())) {
+            LOGGER.warn("Refusing a folder {} write under folder {}: the folder it would hang under is marked inactive.",
+                    action, parentId);
+            throw new ParentFolderMissingException("This folder cannot be created: the folder it would hang under is"
+                    + " deleted or missing (folder ID " + parentId + ").");
+        }
     }
 
     /**
@@ -77,8 +193,14 @@ public class NoteNodeService {
      * property of the tree, not of this read: the read still answers one page at a time, and a caller that wants the whole
      * tree asks for it in pages of the cap.
      */
-    public Page<NoteNode> getAllActiveNodesSortedByCreateDate(Pageable pageable) {
-        return noteNodeRepository.findAllActiveNodesSortedByCreateDate(pageable);
+    public Page<NoteNode> getAllActiveNodesSortedByCreateDate(Pageable pageable, String callerLogin) {
+        // P5.1 row 5 commit 9 (2026-11-02, the owner's word "it should not display at all the Tree Nodes from
+        // notenodedemo, fix that!"): the caller's login travels to the walk, which owns the filter. No filter and no
+        // ordering is added here either - the sentence above this method, written for P5.10, is still true of this
+        // class: it adds nothing. What moved is that the name now reaches the statement that judges it, the way it
+        // reaches every note list read since 1950e0f. A caller the credentials never named travels as null, and
+        // `owner_id = NULL` matches no row: an empty page, not another account's tree.
+        return noteNodeRepository.findAllActiveNodesSortedByCreateDate(pageable, callerLogin);
     }
 
     /**
@@ -90,8 +212,10 @@ public class NoteNodeService {
      * and stay where they are. So this list names the marked folders only, and it does not try to list what each one
      * hides.
      */
-    public Page<NoteNode> getInactiveNodesSortedByCreateDate(Pageable pageable) {
-        return noteNodeRepository.findInactiveNodesSortedByCreateDate(pageable);
+    public Page<NoteNode> getInactiveNodesSortedByCreateDate(Pageable pageable, String callerLogin) {
+        // P5.1 row 5 commit 9 (2026-11-02): the same word, the same clause, on the trash twin. `CallerLogin` reads the
+        // name in the controller; this class hands it down and adds nothing.
+        return noteNodeRepository.findInactiveNodesSortedByCreateDate(pageable, callerLogin);
     }
 
 
@@ -122,11 +246,17 @@ public class NoteNodeService {
                 return null;
             }
 
+            // Q1(a)'s folder half, in its short form: a folder is VISIBLE to every role holder and WRITABLE only by its
+            // owner (2026-11-01, P5.1 row 5 commit 5, docs/P5.1-PLAN.md section 3.7 Q1, Q2, Q3). The read of the tree
+            // carries no owner predicate - commit 4 names why - and this write carries it twice: here on the row this
+            // method loaded, and in the `AND n.ownerId = :caller` of the statement below.
+            OwnershipGuard.requiredFolder(existingNode.get(), callerLogin, "rename");
+
             RevisionGuard.matches(expected, existingNode.get().getRevision(), "folder", "rename");
 
             // Update the note title
             int updatedRows = noteNodeRepository.renameNodeTitle(nodeId, newTitle, callerLogin, OffsetDateTime.now(),
-                    expected, expected + 1);
+                    expected, expected + 1, callerLogin);
             if (updatedRows > 0) {
                 LOGGER.debug("Successfully renamed note title for ID {}: {}", nodeId, newTitle);
                 // Re-read, not the copy this transaction loaded before its own bulk statement: `clearAutomatically` on
@@ -137,7 +267,7 @@ public class NoteNodeService {
                 // the statement. Not "no rows affected" dressed up as a 404.
                 throw RevisionGuard.wroteNothing("folder", "rename");
             }
-        } catch (MissingRevisionException | StaleRevisionException e) {
+        } catch (MissingRevisionException | StaleRevisionException | ForeignRowException e) {
             // Refusals of this piece, re-raised as themselves rather than swallowed into the `null` below.
             throw e;
         } catch (Exception e) {
@@ -205,10 +335,27 @@ public class NoteNodeService {
             }
 
             NoteNode marked = existingNode.get();
-            if (marked.getParentId() == null && noteNodeRepository.countActiveRoots() <= 1) {
-                LOGGER.warn("Node with ID {} is the last active root of the tree. Deletion refused.", nodeId);
+
+            // Ownership before the root rule and before the counter (the order `OwnershipGuard` states): a caller who does
+            // not own this folder is refused 403 and is not told it is a root, or whether its counter matches. The root
+            // rule below stays the GLOBAL count Q6 kept it as - `countActiveRoots` answers 1 today and `notenodedemo`
+            // owns that one root, so today a foreign caller is refused before ever reaching it.
+            //
+            // IT IS NO LONGER THE GLOBAL COUNT (2026-11-02, P5.1 row 5 commit 10, docs/P5.1-PLAN.md section 20, the
+            // owner's word "Notes should always have a folder" and then "Fix the data, and check the schema to enforce
+            // that, and also we need to update the backend and the frontend to prevent it. So everything is aligned").
+            // The paragraph above stands as it was written, and it is only true while one root exists in the database.
+            // `C:/msys64/tmp/p6_r134_out.txt` reads TWO active roots, one owned by each account, and with a global count
+            // that made this refusal answer false for both: either account could mark its own root and leave its own
+            // tree with no root at all - the exact state `TreeHasNoRootException` exists to refuse on the note side -
+            // while the other account's root kept the number above 1. The count is the caller's now, so each account is
+            // protected in its own tree and neither is protected by the other one's folder.
+            OwnershipGuard.requiredFolder(marked, callerLogin, "delete");
+
+            if (marked.getParentId() == null && noteNodeRepository.countActiveRoots(callerLogin) <= 1) {
+                LOGGER.warn("Node with ID {} is the caller's last active root. Deletion refused.", nodeId);
                 throw new RootNodeUndeletableException(
-                        "Node with ID " + nodeId + " is the last root of the tree and cannot be deleted.");
+                        "Node with ID " + nodeId + " is the last root of your tree and cannot be deleted.");
             }
 
             // Staleness after the root rule, and the order is a choice worth stating: the root rule is about the TREE
@@ -217,14 +364,14 @@ public class NoteNodeService {
             RevisionGuard.matches(expected, marked.getRevision(), "folder", "delete");
 
             int written = noteNodeRepository.markNodeInactive(nodeId, callerLogin, OffsetDateTime.now(),
-                    expected, expected + 1);
+                    expected, expected + 1, callerLogin);
             if (written == 0) {
                 throw RevisionGuard.wroteNothing("folder", "delete");
             }
             LOGGER.debug("Node with ID {} marked inactive, its counter moved {} -> {}.", nodeId, expected,
                     expected + 1);
             return true;
-        } catch (MissingRevisionException | StaleRevisionException e) {
+        } catch (MissingRevisionException | StaleRevisionException | ForeignRowException e) {
             // Refusals of this piece, re-raised as themselves.
             throw e;
         } catch (RootNodeUndeletableException e) {
@@ -291,6 +438,11 @@ public class NoteNodeService {
 
             NoteNode toRestore = existingNode.get();
 
+            // Ownership before the already-active 204 and before the counter, for the reason `OwnershipGuard` gives: a
+            // foreign caller is refused and learns nothing about the row's state. THE PARENT this restore files a
+            // parentless folder onto is NOT guarded - that is a folder READ, and Q1 says every role holder sees the tree.
+            OwnershipGuard.requiredFolder(toRestore, callerLogin, "restore");
+
             // Before the already-active answer, as on the note side: a folder that is active AND has moved since the
             // caller read it is a caller looking at an old screen, and the honest answer is the refusal.
             RevisionGuard.matches(expected, toRestore.getRevision(), "folder", "restore");
@@ -318,7 +470,7 @@ public class NoteNodeService {
             }
 
             int written = noteNodeRepository.markNodeActive(nodeId, callerLogin, OffsetDateTime.now(),
-                    expected, expected + 1);
+                    expected, expected + 1, callerLogin);
             if (written == 0) {
                 throw RevisionGuard.wroteNothing("folder", "restore");
             }
@@ -336,7 +488,7 @@ public class NoteNodeService {
                     expected + 1);
             return RestoreOutcome.restored(restored);
         } catch (MissingRevisionException | StaleRevisionException | ParentFolderMissingException
-                | StorageFailureException e) {
+                | StorageFailureException | ForeignRowException e) {
             // A refusal about the state of the tree is the answer, not an error, and must not fall into the catch
             // underneath and be re-described as a storage failure. Same rule as the root refusal on the delete side.
             throw e;

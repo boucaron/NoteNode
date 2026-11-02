@@ -6,8 +6,9 @@ import type { Note } from '../../models/Note';
 import { useNotesStore } from '../../stores/notesStore';
 import { useTrashStore } from '../../stores/trashStore';
 import { useTreeStore } from '../../stores/treeStore';
-import { noteActionIsBlocked } from '../trash/deletedSelection';
+import { folderRowIsDeleted, noteActionIsBlocked } from '../trash/deletedSelection';
 import { useReReadAfterMarking } from '../trash/useReReadAfterMarking';
+import { noteCreateBlocked } from '../tree/newRowRules';
 import type { NoteEditorPort } from './noteEditorPort';
 
 /**
@@ -35,13 +36,48 @@ import type { NoteEditorPort } from './noteEditorPort';
  * posted; `confirmDeleteNote` sends nothing when nothing is on screen, and its `finally` closes the dialog on the
  * failure path too.
  *
- * ONE QUIRK THAT IS NO LONGER A QUIRK, re-pointed at P5.14 (candidate D-30, the protected root, logs/p5_f112_answer_d30_ruling.txt):
- * `confirmNewNote` with no node selected used to alert "Please select a node before" and leave its dialog OPEN. It no
- * longer refuses: the body it posts simply carries NO parent key, and `NoteService.createNote` on the backend files the
- * note on the tree's root (e0d2d06 wrote it as `saveNote`, renamed at P5.6). This is the user-facing half of closing
- * D-30 - the hole was that a note with no parent was unreachable, and the fix is that the app can no longer create
- * one it cannot show. The empty-title path is untouched, and so is every case where a node IS selected: that body
- * still names the parent, which the pinned test below holds.
+ * ONE QUIRK THAT WAS A RULING, AND IS NOW REVERSED - named as a reversal rather than quietly re-pointed (2026-11-02, P5.1
+ * row 5's frontend half, docs/P5.1-PLAN.md section 21 item 2, your words "Notes should always have a folder" and then "Fix
+ * the data, and check the schema to enforce that, and also we need to update the backend and the frontend to prevent it. So
+ * everything is aligned`). The paragraph below describes the shape row 5's frontend half closes: `confirmNewNote` with nothing
+ * picked no longer posts at all. It alerts - one sentence that says what to do - and closes, and NO request is sent, so nothing
+ * is written and no counter is spent. The reason it refuses rather than names a folder of its own is that naming THE root is
+ * not this app's rule to own: `backend/…/service/NoteService#fileParentlessOnRoot` is the one place that says which folder a
+ * parentless note lands on (row 5 commit 10 made it the CALLER'S oldest active root), and a browser that guessed one would be
+ * a second account of that rule (D26 rule 2) and would guess wrong for an account that owns two roots. The backend half is
+ * UNCHANGED and still answers any caller that asks it; this dialog simply never asks. The empty-title path is untouched, and so
+ * is every case a live folder IS picked: that body still names its parent, exactly as the pinned row below holds.
+ *
+ * THE OTHER HALF OF THE SAME ITEM, in the same handler: a folder the delete marked is not a folder this create may file a note
+ * under. Selecting one stays ruled (your word of 2026-10-27, "it is selected but not restored") and the Tree Nodes tick keeps
+ * showing one - what stops is the PARENT role. The backend refuses the same pick since row 5 commit 11 (`NoteService#
+ * requireUsableParentFolder`, 409 with its own sentence; measured live before it at `C:/msys64/tmp/p6_r141_out.txt`, where a
+ * `POST /notes` into `deletedchild` answered **200 with a row written**, and after it at `C:/msys64/tmp/p6_r154_out.txt`), and
+ * the courtesy the SPA adds is the refusal BEFORE the request - the same one `features/tree/rootRules.ts` states for the
+ * protected root: never let a user walk into a 409 the application offered them. It asks the one account this app has
+ * (`../trash/deletedSelection.ts`'s `folderRowIsDeleted`, pinned as text by this file's G48 row) and writes no flag comparison
+ * of its own.
+ * THE SAME DAY, THE SAME TWO REFUSALS MOVED UP, on your word "Yes it makes sense" to D2 (docs/P5.1-PLAN.md section 29's
+ * queue): the `Note` group's `New` entry is dark over both states AND `handleNewNote` answers nothing over them, before the
+ * dialog opens, because `Alt+N` reaches this handler past any menu - which is the road D1's first reading came down
+ * (`C:/msys64/tmp/p6_r285_d1_out.txt`). The opener and the confirm ask the ONE account `../tree/newRowRules.ts`'s
+ * `noteCreateBlocked`, and the two sentences below stay exactly where they are as the backstop.
+ *
+ * **D3, THE SAME DAY, YOUR WORD "YES": THE NEW-NOTE DIALOG NOW PICKS ITS OWN FOLDER.** Until this stop the parent was
+ * whatever the sidebar happened to be standing on, so the only way to file a note somewhere else was to close the dialog,
+ * click another folder in the tree, and open it again - and since D2 the dialog would not even open until that click had
+ * happened. `NewNoteDialog.vue` now renders the ONE tree array (`treeStore.roots`, D-1 - the same array both layouts and
+ * both move dialogs render, not a second tree), the pick lives in `newNoteParentKey` here, `handleNewNote` pre-fills it
+ * from the sidebar's own selection, and `confirmNewNote` files the note under WHAT THE DIALOG PICKED, looked up in
+ * `treeStore.index`. Two shapes were chosen and both are named: the pick is this dialog's own ref and not a shared one
+ * (D-1's lesson, the same rule `../move/useMoveFolderDialog.ts:77` writes for the folder move), and the picker is a
+ * LABELLED chooser rather than a refusing one - a marked folder is drawn struck through with its `Deleted` badge and the
+ * refusal is asked ONCE, in the confirm, by the two ruled sentences. Refusing the pick itself, as the move dialog does,
+ * would have silenced a refusal this ruling keeps and (on the node twin) turned a refused parent into a silent ROOT.
+ *
+ * A FOREIGN PARENT is not refused here, and is not refused anywhere in this app, because since row 5 commit 9 there is no
+ * foreign row left to refuse: both folder reads carry the caller, so no other account's folder is ever in the tree a pick can
+ * reach (`C:/msys64/tmp/p6_r170_out.txt`, `C:/msys64/tmp/p6_r171_out.txt`).
  *
  * **2026-10-27, A DELETED NOTE NOW STAYS IN THE TABLE WHEN THE NOTES TICK ASKS IT (your word: "if 'Show deleted' is
  * selected and you delete a note or a node, it is not shown while it should be shown"). `confirmDeleteNote` had one
@@ -90,6 +126,25 @@ export function useNoteNewAndDeleteDialogs(deps: NoteNewAndDeleteDeps) {
   const newNoteDialogVisible = ref(false);
   const newNoteInput = ref('');
 
+  /* D3 (2026-11-02, docs/P5.1-PLAN.md section 29's queue, your word "YES" to "should the SPA get a folder picker inside
+     the New note dialog"): THE NEW-NOTE DIALOG PICKS ITS OWN PARENT, and this ref is that pick. Three things it is and
+     one thing it is not.
+     1. It is PRE-FILLED from the tree's selection every time the dialog opens (`handleNewNote` below), which is what makes
+        this a PICKER and not a second selection the sidebar does not know about: the row highlighted in the dialog is the
+        row the sidebar was standing on, and the D2 grey-out is what guarantees the opener ever opens with a usable one.
+    2. It is THIS dialog's own key, deliberately not `treeStore.selectedKey` and not `treeStore.moveTargetKey`. Sharing a
+        ref between dialogs is the class of bug D-1 was, and `../move/useMoveFolderDialog.ts:77` writes the same rule for
+        the folder move's pick for the same reason: a stale pick must not survive from one dialog into another.
+    3. The create is filed under WHAT THIS PICK NAMES, read through the one index the tree is built on
+        (`treeStore.index`, D-1's single model - the picker renders the very array the sidebar renders, it does not build
+        a second tree), so a pick made inside the dialog and the row it lands on can never drift apart.
+    NOT a new account of anything: the picker is a LABELLED chooser - the marked folder is drawn struck through with its
+    `Deleted` badge exactly as both move dialogs and the sidebar draw it (`../trash/trashLabels.ts`) - and the refusal of
+    what it offers is asked of `../tree/newRowRules.ts` in `confirmNewNote` below, the same two ruled sentences, unchanged.
+    The picker therefore cannot hand this file a parent the ruling has already refused, because it is the confirm that
+    judges the parent, and the confirm judges it once. */
+  const newNoteParentKey = ref<string | null>(null);
+
   const deleteNoteDialogVisible = ref(false);
 
   /* ------------------------------------------------------------------ *
@@ -98,7 +153,38 @@ export function useNoteNewAndDeleteDialogs(deps: NoteNewAndDeleteDeps) {
 
   const handleNewNote = () => {
     console.log('NewNote action triggered!');
+
+    /* D2 (2026-11-02, docs/P5.1-PLAN.md section 29's queue, your word "Yes it makes sense" to the observation section 23
+       opened): refused BEFORE the dialog, in the shape ask 29 (29b A) set for `handleDeleteNote` below. The `Note` group's
+       `New` entry is dark over these two states since the same ruling, and a dark entry does not dark a keyboard -
+       `src/features/navigation/useShortcuts.ts:90` brings `Alt+N` / `Cmd+N` straight here, past any menu, which is how D1
+       read this refusal live on 2026-11-02 (`C:/msys64/tmp/p6_r285_d1_out.txt`). The answer is a SILENT return: no dialog,
+       no alert, no request - the same nothing `handleDeleteNote` answers. The ONE account of it is `../tree/newRowRules.ts`.
+
+       THE TWO REFUSALS INSIDE `confirmNewNote` BELOW STAY EXACTLY AS THEY ARE, and stay pinned. D2 darkens the OPENER, not
+       the confirm: a selection can be lost while a dialog is already open (a marking elsewhere takes the key out of
+       `treeStore.index`, and `selectedNode` answers `null` for a key the index no longer holds), so the no-folder sentence
+       and the marked-folder sentence remain the backstop this file answers with. */
+    if (noteCreateBlocked(treeStore.selectedNode)) {
+      return;
+    }
+
+    // D3: the dialog opens ON the folder the tree is standing on. `selectedKey` is the tree's own state, read through the
+    // store that owns it (D-1), and this line is the only place the sidebar's pick crosses into this dialog - after it the
+    // dialog answers to its own ref.
+    newNoteParentKey.value = treeStore.selectedKey;
+
     newNoteDialogVisible.value = true;
+  };
+
+  /** D3: the picker's route, and deliberately NOTHING MORE than writing the pick. A marked folder is NOT refused here -
+   *  `../move/useMoveFolderDialog.ts`'s `onMoveFolderTargetSelect` refuses its pick because a MOVE with no destination has
+   *  nothing to say, while this dialog's refusal DOES have something to say: the two ruled sentences in `confirmNewNote`
+   *  below, read live on 2026-11-02 (`C:/msys64/tmp/p6_r285_d1_out.txt`, `C:/msys64/tmp/p6_r293_d1_out.txt`). Refusing the
+   *  pick here would silence a refusal the ruling keeps, so the pick is recorded and the confirm judges it once, through
+   *  `../tree/newRowRules.ts`. */
+  const onNewNoteParentSelect = (key: string | null) => {
+    newNoteParentKey.value = key ?? null;
   };
 
   const confirmNewNote = (title: string) => {
@@ -111,8 +197,30 @@ export function useNoteNewAndDeleteDialogs(deps: NoteNewAndDeleteDeps) {
       return;
     }
 
-    const selectedNode = treeStore.selectedNode;
-    const selectedNodeId = selectedNode?.data?.id ?? undefined;
+    /* D3 (2026-11-02, your word "YES"): the parent is the folder THIS DIALOG PICKED, not the folder the sidebar happens
+       to be standing on. `newNoteParentKey` is pre-filled from the sidebar by `handleNewNote`, so every case that opened
+       this dialog the way it has always been opened lands on the same row it always landed on - and a pick made inside the
+       dialog changes the parent without touching the sidebar's selection. Looked up in `treeStore.index` (D-1: the picker
+       renders that same model, so the key the tree emitted is a key the index holds). */
+    const pickedKey = newNoteParentKey.value;
+    const selectedNode = pickedKey === null ? null : (treeStore.index[pickedKey] ?? null);
+    const folderId = selectedNode?.data?.id ?? undefined;
+
+    /* THE FOLDER THIS NOTE WOULD LIVE IN IS PICKED BEFORE THE REQUEST IS SENT (2026-11-02, P5.1 row 5's frontend half,
+       docs/P5.1-PLAN.md section 21 item 2). Nothing picked is not a request with a key missing any more - see the header. */
+    if (folderId === undefined) {
+      alert('Please select the folder this note should live in !');
+      newNoteDialogVisible.value = false;
+      return;
+    }
+
+    /* A folder the delete marked is not a parent, and the ONE account of that fact is asked here (`../trash/
+       deletedSelection.ts`, D26 rule 2), not a third spelling of the flag. */
+    if (folderRowIsDeleted(selectedNode)) {
+      alert('This folder is deleted and cannot hold a new note: restore it, or choose another one.');
+      newNoteDialogVisible.value = false;
+      return;
+    }
 
     const note: Note = {
       id: null,
@@ -130,20 +238,22 @@ export function useNoteNewAndDeleteDialogs(deps: NoteNewAndDeleteDeps) {
       // ask, which you did not choose. Pinned by `useNoteNewAndDeleteDialogs.test.ts`.
       createDate: null,
       active: true,
+      // THE FOLDER THIS NOTE IS FILED UNDER, named in every body this dialog sends (2026-11-02, P5.1 row 5's frontend half,
+      // docs/P5.1-PLAN.md section 21 item 2 - "Notes should always have a folder", and "…update the backend AND THE FRONTEND to
+      // prevent it"). RE-POINTED THE SAME DAY by D3 (your word "YES"): the value is no longer the folder the sidebar happens to
+      // be standing on - it is the folder THE DIALOG PICKED (`newNoteParentKey`, looked up in `treeStore.index`, the one model
+      // the sidebar renders too, D-1), pre-filled from the sidebar's selection when the dialog opens. Read through the store
+      // that owns the tree either way; what changed is WHICH pick the body names.
+      parentNotenodeId: folderId,
       // P5.7 (your answer "start at zero"): a create does not name a counter the backend has to judge - there is no
       // earlier state of this row - and `NoteService.createNote` writes 0 whatever the body says. The key is here
       // because `Note` requires it, and the answer's own 0 is adopted below, off the row the backend sent back.
       revision: 0,
     };
 
-    if (selectedNodeId !== undefined) {
-      // A node IS selected: the body names its parent, exactly as it did before P5.14 (selected parent).
-      note.parentNotenodeId = selectedNodeId;
-    }
-    // P5.14 (D-30): nothing selected is not a refusal any more. The key is simply ABSENT from the body and
-    // NoteService.createNote files the note on the tree's root, so the note the user just made is one the app can
-    // list. Deliberately NOT guessed here: the SPA does not name a root of its own, the backend's rule is the one
-    // that says which node the root is (the active parent-NULL node with the earliest create_date).
+    // P5.14's "nothing selected posts a body with no key" shape left this file with the two refusals above. There is no
+    // case left here for a body to omit the key: a create without a folder is refused at the pick, and the backend's own
+    // filing rule (`NoteService#fileParentlessOnRoot`) stays where it is for any caller that does ask it.
 
     // Not a request: dialog text. The request is `NoteService.createNote` — the POST that creates a note, and
     // `client.test.ts` composes the URI. Since P5.6 (2026-10-29) this is the only POST to `/notes` left in this app.
@@ -205,6 +315,10 @@ export function useNoteNewAndDeleteDialogs(deps: NoteNewAndDeleteDeps) {
   const cancelNewNote = () => {
     console.log('NewNote canceled');
     newNoteDialogVisible.value = false;
+    // D3 (2026-11-02): a pick made inside a dialog the user threw away is not a pick any more. `handleNewNote` re-fills
+    // this ref on EVERY open, so this is hygiene and not the only thing standing between two dialogs - the twin of
+    // `../move/useMoveFolderDialog.ts`'s `cancelMoveFolder` clearing its target for the same reason.
+    newNoteParentKey.value = null;
   };
 
   /* ------------------------------------------------------------------ *
@@ -284,6 +398,8 @@ export function useNoteNewAndDeleteDialogs(deps: NoteNewAndDeleteDeps) {
   return {
     newNoteDialogVisible,
     newNoteInput,
+    newNoteParentKey,
+    onNewNoteParentSelect,
     handleNewNote,
     confirmNewNote,
     cancelNewNote,

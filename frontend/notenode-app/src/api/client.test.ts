@@ -820,7 +820,18 @@ describe('every request P4 moved is proven moved - and src/api/** is now the onl
        it lands in this count: the same rule `menuGroupsScreenAndSession.ts` was written under on 2026-10-26, a MOVE
        lands here exactly as a new feature does. Re-taken out-of-band the same way every re-point above did it,
        `find src -name '*.ts' -o -name '*.vue'` through the same two exclusions, on 2026-10-31: 100. */
-    expect(paths).toHaveLength(100);
+    /* RE-POINTED 2026-11-02 (docs/P5.1-PLAN.md section 29's queue, ASK D2, your word "Yes it makes sense"): 100 -> 101,
+       ONE file, `src/features/tree/newRowRules.ts` — the one account of what a NEW row needs from the folder the tree
+       has picked, asked by the two `New` grey-outs in `src/features/ui/useMenu.ts` and by the two openers in
+       `src/features/note/useNoteNewAndDeleteDialogs.ts` and `src/features/node/useNewNodeDialog.ts`. It issues NO
+       request, imports neither `axios` nor the shared client, carries no `/api` literal and no URL string, and its only
+       import of another feature is `../trash/deletedSelection.ts`'s existing one account of a marked folder — so neither
+       negative pattern below moved, the six `dialogTextLiteralFiles` and their 7 occurrences are UNCHANGED, and the axios
+       gate itself still answers 0 for every file outside `src/api`. Its test sibling (`newRowRules.test.ts`) is excluded
+       by the second negative, and `../features/tree/` was already in the folder-presence list below. Re-taken out-of-band
+       the same way every re-point above did it, `find src -name '*.ts' -o -name '*.vue'` through the same two
+       exclusions, on 2026-11-02: 101. */
+    expect(paths).toHaveLength(101);
     expect(paths.length).toBeGreaterThanOrEqual(24);
     // ...both spellings the gate must reach are reached (`?raw` on a `.vue` and on a `.ts`), and every folder the
     // phase wrote into is present, so a folder that MOVES cannot hide from the glob either.

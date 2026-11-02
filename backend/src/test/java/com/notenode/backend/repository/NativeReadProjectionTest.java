@@ -142,14 +142,17 @@ class NativeReadProjectionTest {
     @Test
     void theFolderTreeWalkProjectsEveryColumnTheFolderModelMapsInBothOfItsLegs() throws Exception {
         Method statement = NoteNodeRepository.class.getMethod("findAllActiveNodesSortedByCreateDate",
-                org.springframework.data.domain.Pageable.class);
+                org.springframework.data.domain.Pageable.class, String.class);
         String value = valueOf(statement);
         Set<String> mapped = mappedColumns(NoteNode.class);
 
-        assertEquals(8, mapped.size(),
-                "NoteNode maps eight columns now (id, name, parent_id, create_date, active, revision + the who and the "
-                        + "when this piece added) - if this number moves, the claim below moves with it and this file "
-                        + "must be re-read, not adjusted");
+        assertEquals(9, mapped.size(),
+                "NoteNode maps NINE columns now (id, name, parent_id, create_date, active, revision, the who and the "
+                        + "when that piece added, and the `owner_id` column `setup/sql/p5_23_ownerIsTheLogin.SQL` put on "
+                        + "the table on 2026-11-01, which `model/NoteNode` maps since P5.1 row 5) - this file says out "
+                        + "loud that the number is a claim about the model and has to be re-read rather than nudged, so "
+                        + "the re-reading is recorded here: the claim that broke was true, and both legs of the walk "
+                        + "were carried to nine columns to make it green again.");
 
         String[] legs = splitWalk(value);
         assertEquals(3, legs.length, "the walk is an anchor leg, a recursive leg and the read of the walk itself");
@@ -183,15 +186,19 @@ class NativeReadProjectionTest {
     @Test
     void everyOtherHandWrittenReadThatAnswersAnEntityCoversEveryColumnThatEntityMaps() throws Exception {
         checkCovers(NoteHistoryRepository.class.getMethod("findAllByNoteId", java.util.UUID.class,
-                org.springframework.data.domain.Pageable.class), NoteHistory.class);
+                org.springframework.data.domain.Pageable.class, String.class), NoteHistory.class);
         checkCovers(NoteNodeHistoryRepository.class.getMethod("findAllByNoteNodeId", java.util.UUID.class,
-                org.springframework.data.domain.Pageable.class), NoteNodeHistory.class);
+                org.springframework.data.domain.Pageable.class, String.class), NoteNodeHistory.class);
         checkCovers(NoteRestoreRepository.class.getMethod("findRestoresOfNote", java.util.UUID.class,
-                org.springframework.data.domain.Pageable.class), NoteRestore.class);
+                org.springframework.data.domain.Pageable.class, String.class), NoteRestore.class);
         // The attachment read spells its projection `a.*`, so it cannot drift at all - which is the other half of the
-        // same ruling: either write `*`, or write every column the model maps.
+        // same ruling: either write `*`, or write every column the model maps. ASK 10 commit 2 (2026-11-02) moved this
+        // row's METHOD LOOKUP as well as the read it pins: the statement gained its caller (`:caller` beside
+        // `:noteId`, ruling A5), and a `getMethod` that names the old parameter list does not find the read at all - it
+        // fails this class, which is the point of naming a signature here rather than looking it up by name alone.
+        // `mappedColumns(NoteAttachment.class)` now carries `owner_id`, and `a.*` covers it without a column list.
         checkCovers(NoteAttachmentRepository.class.getMethod("findAllActiveForNote", java.util.UUID.class,
-                org.springframework.data.domain.Pageable.class), NoteAttachment.class);
+                String.class, org.springframework.data.domain.Pageable.class), NoteAttachment.class);
     }
 
     private static void checkCovers(Method statement, Class<?> model) {
@@ -216,7 +223,7 @@ class NativeReadProjectionTest {
         // statement and it answers Page<Object[]>, which is why it carries a ts_headline expression no entity maps and
         // why `note.last_changed_by` / `note.last_changed_at` are NOT required in its column list.
         Method search = NoteRepository.class.getMethod("searchNote", String.class,
-                org.springframework.data.domain.Pageable.class);
+                org.springframework.data.domain.Pageable.class, String.class);
         String returnType = search.getGenericReturnType().toString();
         assertTrue(returnType.contains("Object[]"),
                 "searchNote answers " + returnType + ", not an entity - the projection rule above does not reach it, "

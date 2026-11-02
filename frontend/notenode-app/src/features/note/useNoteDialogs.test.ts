@@ -253,7 +253,7 @@ describe('the note dialogs live in two halves, and the composer is still their o
  * ------------------------------------------------------------------ */
 
 describe('the composer still hands Browse.vue every name it destructures', () => {
-  it('the caller destructures 16 names from useNoteDialogs, the composer still answers all 18, and the two extra keys are the unbound half (re-pointed by P4.collapse-2g + 2d + 2h)', () => {
+  it('the composer still hands Browse.vue every name it destructures - 18 destructured of 20 answered (re-pointed by P4.collapse-2g + 2d + 2h, and by D3 on 2026-11-02)', () => {
     const names = destructuresFrom(dialogViewsSource, 'useNoteDialogs');
     const { dialogs } = makeComposerHarness();
     /* Default source is the CONSUMER (the dialog half) since `2h`: every count below is about what the file that
@@ -266,7 +266,7 @@ describe('the composer still hands Browse.vue every name it destructures', () =>
     expect(countsOfCall(browseSource)).toBe(0);
     expect(countsOfCall(compositionSource)).toBe(0);
 
-    /* The composer's own surface, pinned whole and unchanged: 18 keys, the same 18 P4.5b handed the view. */
+    /* The composer's own surface, pinned whole: 20 keys since D3 (2026-11-02), 18 through the whole P4 collapse. */
     const composerKeys = [
       'renameNoteDialogVisible',
       'renameNoteInput',
@@ -275,6 +275,11 @@ describe('the composer still hands Browse.vue every name it destructures', () =>
       'cancelNoteRename',
       'newNoteDialogVisible',
       'newNoteInput',
+      // D3 (2026-11-02, docs/P5.1-PLAN.md section 29's queue, your word "YES"): the New note dialog's own picked parent and
+      // the route its picker writes it through, both declared by `./useNoteNewAndDeleteDialogs.ts` in the order that file
+      // returns them.
+      'newNoteParentKey',
+      'onNewNoteParentSelect',
       'handleNewNote',
       'confirmNewNote',
       'cancelNewNote',
@@ -301,8 +306,13 @@ describe('the composer still hands Browse.vue every name it destructures', () =>
        for that one title binding, the binding left the view for src/components/BrowseNoteDialogs.vue, and an alias
        whose markup has left is an unused local, so it leaves in the SAME commit the markup left in (a move
        consequence, never a rename ride, D18). The owner's name is untouched and is still the name handed down -
-       `renameNoteInput`, read there as `model.renameNoteInput` - and 16 names are still 16, alias or no alias. */
-    expect(names).toHaveLength(16);
+       `renameNoteInput`, read there as `model.renameNoteInput` - and 16 names are still 16, alias or no alias.
+       RE-POINTED 2026-11-02 by D3 (docs/P5.1-PLAN.md section 29's queue, your word "YES"): 16 became 18 HERE, on the caller
+       side, because the New note dialog's folder picker is drawn from two names this file must hand down -
+       `newNoteParentKey` and `onNewNoteParentSelect`. The composer answers 20, the caller destructures 18, and the two left
+       over are STILL the same dead half `2g` recorded (`newNoteInput`, `cancelNewNote`): D3 added nothing to that pair and
+       the picker did not make either name live. Both counts are re-taken from this tree, not inherited. */
+    expect(names).toHaveLength(18);
     expect(names).toEqual([
       'renameNoteDialogVisible',
       'renameNoteInput',
@@ -312,6 +322,8 @@ describe('the composer still hands Browse.vue every name it destructures', () =>
       'newNoteDialogVisible',
       'handleNewNote',
       'confirmNewNote',
+      'newNoteParentKey',
+      'onNewNoteParentSelect',
       'deleteNoteDialogVisible',
       'handleDeleteNote',
       'confirmDeleteNote',

@@ -25,7 +25,8 @@ describe('the ask 29 grey-outs (2026-10-28)', () => {
     installWindowStub();
   });
 
-  /** Ask the NINE thunks of a model that has ALREADY been built (eight since ask 29, the ninth since item 26). The
+  /** Ask the ELEVEN thunks of a model that has ALREADY been built (eight since ask 29, the ninth since item 26, the
+   *  two `New` entries since D2 on 2026-11-02). The
    *  order matters and is the point: `flatten()` calls `useMenu()` once, the way
    *  `src/features/browse/useBrowseComposition.ts` does, and the answers below come from that same built model after a
    *  selection was seeded - because a `disable` field is a thunk that `MenuList.vue` asks inside its own render. */
@@ -51,34 +52,40 @@ describe('the ask 29 grey-outs (2026-10-28)', () => {
     return readAnswers(flatten().flat);
   };
 
-  it('exactly nine of the 27 entries carry a `disable` thunk: the eight ask 29 named, plus the new `Node/Move` (item 26)', () => {
+  it('exactly eleven of the 27 entries carry a `disable` thunk: ask 29, item 26, and the two `New` entries (D2)', () => {
     const greyed = flatten()
       .flat.filter((entry) => entry.disable !== undefined)
       .map((entry) => `${entry.group}/${entry.label}`);
 
     // RE-POINTED 2026-10-30 by item 26: 8 -> 9. The ninth is the `Node` group's `Move` entry, which reads the same
     // `folderActionBlocked` the `Rename` and `Delete` entries of that group read (your answer 6).
-    expect(greyed.length).toBe(9);
+    // RE-POINTED 2026-11-02 by D2 (docs/P5.1-PLAN.md section 29's queue, your word "Yes it makes sense" to the ask
+    // section 23 opened): 9 -> 11, the two `New` entries of the two groups. They are the first grey-outs of this family
+    // that do NOT ask `../trash/deletedSelection.ts` - a `New` entry has no row to act on, so it asks
+    // `../tree/newRowRules.ts` about the folder a row that does not exist yet would be filed under. The two answers are
+    // not the same answer, and the two rows added below pin that difference rather than smoothing it.
+    expect(greyed.length).toBe(11);
     expect(greyed).toEqual(GREYED_ENTRIES);
   });
 
-  it('the other eighteen carry no grey-out: New, Refresh, the two History, the two Properties and the eleven screen entries', () => {
-    // 29d (B) reached the entries that ACT on a row. `New` creates a row rather than acting on one, `Refresh` re-reads
+  it('the other sixteen carry no grey-out: `Node/New` is gone from this list, `Refresh` is not', () => {
+    // 29d (B) reached the entries that ACT on a row. `Refresh` re-reads
     // the tree, and the two `History` entries read a deleted row's saved versions - which is what the show-deleted tick
     // exists for, and the reason a marked folder is reachable at all. The two `Properties` entries joined this list on
     // 2026-10-30 by your answer (a) to item 28's question: a reader is not a write. A field that is absent means "never
     // dark", and it is pinned here as the absence rather than as a thunk that happens to answer false.
+    // RE-POINTED 2026-11-02 by D2: 18 became 16. What left the list is the pair of `New` entries, and what did NOT is
+    // `Node/Refresh` - a re-read of the tree needs no folder at all, which is why D2 darkens a `New` and leaves a
+    // `Refresh` alone.
     const plain = flatten()
       .flat.filter((entry) => entry.disable === undefined)
       .map((entry) => `${entry.group}/${entry.label}`);
 
-    expect(plain.length).toBe(18);
+    expect(plain.length).toBe(16);
     expect(plain).toEqual([
-      'Node/New',
       'Node/Refresh',
       'Node/History',
       'Node/Properties',
-      'Note/New',
       'Note/History',
       'Note/Properties',
       'Edit/Cut Note',
@@ -95,22 +102,53 @@ describe('the ask 29 grey-outs (2026-10-28)', () => {
     ]);
   });
 
-  it('with nothing picked the seven ACTION entries stay live and the two `Restore` entries are dark', () => {
+  it('with nothing picked: the seven ACTION entries and `Node/New` stay LIVE, `Note/New` goes dark, the `Restore` pair goes dark', () => {
     // An empty selection is not a deleted row - `noteRowIsDeleted(undefined)` and `folderRowIsDeleted(null)` answer
     // false, which is the standing case the handlers already answer by opening nothing. The two `Restore` entries are
     // the mirror (29e A): with nothing picked they have nothing to bring back, and today they answer a silent nothing.
     // RE-POINTED 2026-10-30 by item 26: six ACTION entries became seven, `Node/Move` among them - with nothing picked
     // it stays live, and what it does with nothing picked (open nothing) is pinned in
     // `src/features/move/useMoveFolderDialog.test.ts`.
+    // RE-POINTED 2026-11-02 by D2, and the re-point IS the ruling: in this one state the two `New` entries split.
+    // `Note/New` goes dark - a note has no home without a folder (`../tree/newRowRules.ts`'s `noteCreateBlocked`, the
+    // menu spelling of the sentence `useNoteNewAndDeleteDialogs.ts:155` answers today (read live at :138, before D2's
+    // opener refusal moved it), at
+    // `C:/msys64/tmp/p6_r285_d1_out.txt`). `Node/New` stays LIVE - nothing picked IS a root, and an account whose tree
+    // is empty must still be able to make one (docs/P5.1-PLAN.md section 21 item 2, pinned on an empty tree in
+    // `../node/useNewNodeDialog.test.ts`). Darkening it would strand an account that owns nothing: no folder, no root,
+    // nothing it can create. This row is that door, pinned on the menu side too.
     const answers = answersAfter(null, null, null);
 
     for (const name of GREYED_ENTRIES) {
-      if (name.endsWith('/Restore')) {
+      if (name.endsWith('/Restore') || name === 'Note/New') {
         expect(answers[name], name).toBe(true);
       } else {
         expect(answers[name], name).toBe(false);
       }
     }
+
+    expect(answers['Note/New'], 'a note with nothing picked has nowhere to live').toBe(true);
+    expect(answers['Node/New'], 'a folder with nothing above it is a root, and a root is allowed').toBe(false);
+  });
+
+  it('D2 over a folder the delete marked: BOTH `New` entries go dark - a marked folder holds neither a note nor a folder', () => {
+    // The menu spelling of the two sentences the confirms answer today, both read live on 2026-11-02: a note's is
+    // `useNoteNewAndDeleteDialogs.ts:163` (`C:/msys64/tmp/p6_r293_d1_out.txt`, read at :146) and a folder's is
+    // `useNewNodeDialog.ts:119` (read at :104). The refusal is asked BEFORE the dialog opens, and each opener refuses on the same
+    // account - which is what removes an entry that looks live and offers a 409 the app itself would hand back
+    // (`NoteService#requireUsableParentFolder` and `NoteNodeService#requireUsableParentFolder`), the courtesy
+    // `../tree/rootRules.ts` already states for the protected root.
+    const answers = answersAfter('folder-marked', null, null);
+
+    expect(answers['Note/New']).toBe(true);
+    expect(answers['Node/New']).toBe(true);
+  });
+
+  it('D2 over a LIVE folder: both `New` entries stay live - the grey-out refuses a state, not an entry', () => {
+    const answers = answersAfter('root-1', null, null);
+
+    expect(answers['Note/New']).toBe(false);
+    expect(answers['Node/New']).toBe(false);
   });
 
   it('a folder the delete marked: its `Rename`, `Delete` and `Move` go dark and its `Restore` goes live', () => {

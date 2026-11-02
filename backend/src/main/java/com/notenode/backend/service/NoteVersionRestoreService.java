@@ -9,6 +9,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.notenode.backend.exception.ForeignRowException;
 import com.notenode.backend.exception.StorageFailureException;
 import com.notenode.backend.exception.UnauthorizedException;
 import com.notenode.backend.exception.UnknownIdentifierException;
@@ -113,6 +114,8 @@ public class NoteVersionRestoreService {
      * @throws com.notenode.backend.exception.StaleRevisionException  when the counter is not the one the row carries,
      *         or a concurrent write moved the row between this method's read and its own guarded statement (409)
      * @throws UnknownIdentifierException when no saved version carries that identifier FOR THIS NOTE (400)
+     * @throws ForeignRowException       when the note row exists and is not the caller's (403) - asked before the
+     *         counter is asked, so a stranger is never told whether the number it named matches a row it may not write
      * @throws com.notenode.backend.exception.DuplicateNoteTitleException when another note of the folder this row hangs
      *         under already carries the title the saved version carries (409) - which means a Restore can be refused
      *         until the note holding that title is renamed or moved
@@ -132,6 +135,14 @@ public class NoteVersionRestoreService {
             LOGGER.warn("Refusing to restore a version: no note with identifier {}.", noteId);
             return null;
         }
+
+        // WHO MAY WRITE THIS ROW (2026-11-01, P5.1 row 5 commit 5, docs/P5.1-PLAN.md section 3.7 Q2 and Q7): the row this
+        // method just read through an INHERITED method - `findById`, no WHERE a predicate could sit in - judged against
+        // the name the credentials carried, BEFORE {@link RevisionGuard#matches}. A restore of somebody else's note was
+        // answered 409 by the guarded statement's zero rows until this line existed; it is answered 403 now, and the
+        // 409 stays what a counter that moved means. THE SAVED VERSION below is deliberately NOT guarded: Q4 lets a
+        // history read INHERIT its subject's owner, and this line is what refuses before any history is reached.
+        OwnershipGuard.requiredNote(stored, changedBy, "version restore");
 
         RevisionGuard.matches(expected, stored.getRevision(), "note", "version restore");
 
@@ -167,14 +178,21 @@ public class NoteVersionRestoreService {
         if (stored.getParentNotenodeId() != null) {
             TitleGuard.refuseIfClashing(
                     noteRepository.findNotesHoldingTitleOtherThan(stored.getParentNotenodeId(), saved.getTitle(),
-                            noteId),
+                            noteId, changedBy),
                     "note", "version restore", saved.getTitle(), stored.getParentNotenodeId());
         }
         // A row with no folder of its own has no folder to be unique inside; the rule is per folder. Named, and pinned
         // in `NoteServiceTest` for the rename half.
 
+        // THE CALLER IS THE NAME THE CREDENTIALS CARRIED (2026-11-01, P5.1 row 5 commit 3): `changedBy` is what
+        // `CallerLogin` read out of them, the same value this write stamps as `last_changed_by` and the same value the
+        // statement's `AND n.ownerId = :caller` is judged against - one reading of a caller, folded into one helper in
+        // `f1f5803`, feeding both halves. A restore that raced a concurrent writer answers 0 rows and 409; a restore onto
+        // a row that exists and is not the caller's answers 0 rows too, and until the guard helper of docs/P5.1-PLAN.md
+        // section 0.2 item 4 lands it is answered with that same 409 sentence rather than the 403 Q2 rules. Named here,
+        // in the one place this file can name it, rather than left to be found in a shape snapshot.
         int written = noteRepository.restoreVersionRow(noteId, saved.getTitle(), saved.getContent(), changedBy,
-                restoredAt, expected, expected + 1);
+                restoredAt, expected, expected + 1, changedBy);
         if (written == 0) {
             throw RevisionGuard.wroteNothing("note", "version restore");
         }
@@ -183,7 +201,9 @@ public class NoteVersionRestoreService {
 
         // The re-pair, on the text the ROW carries rather than a copy taken from anywhere else - the same rule
         // `NoteService#updateNote` states, and for the same reason: the pairing and the answer must not disagree.
-        attachmentLinkService.syncNote(noteId, row.getContent());
+        // P5.1 ASK 10 COMMIT 5 (2026-11-02): it is paired FOR THE CALLER - `changedBy`, the same name `requireName` just
+        // cleared at the top of this method and the name `note_restore` is about to record.
+        attachmentLinkService.syncNote(noteId, row.getContent(), changedBy);
 
         noteRestoreRepository.save(new NoteRestore(noteId, savedVersionId, changedBy, restoredAt));
 

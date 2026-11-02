@@ -86,7 +86,7 @@ class BadIdentifierAnswersTheOneErrorShapeTest {
                 .andExpect(jsonPath("$.detail").value(EXPECTED_SENTENCE))
                 .andExpect(jsonPath("$.type").doesNotExist());
 
-        verify(service, never()).getNoteHistory(any(java.util.UUID.class), any());
+        verify(service, never()).getNoteHistory(any(java.util.UUID.class), any(), any());
     }
 
     /**
@@ -107,7 +107,7 @@ class BadIdentifierAnswersTheOneErrorShapeTest {
                 .andExpect(jsonPath("$.detail").value(EXPECTED_SENTENCE))
                 .andExpect(jsonPath("$.type").doesNotExist());
 
-        verify(service, never()).getAllNotesFromParent(any(java.util.UUID.class), any());
+        verify(service, never()).getAllNotesFromParent(any(java.util.UUID.class), any(), any());
     }
 
     /**
@@ -139,7 +139,7 @@ class BadIdentifierAnswersTheOneErrorShapeTest {
             }
         }
 
-        verify(historyService, never()).getNoteHistory(any(java.util.UUID.class), any());
-        verify(noteService, never()).getAllNotesFromParent(any(java.util.UUID.class), any());
+        verify(historyService, never()).getNoteHistory(any(java.util.UUID.class), any(), any());
+        verify(noteService, never()).getAllNotesFromParent(any(java.util.UUID.class), any(), any());
     }
 }

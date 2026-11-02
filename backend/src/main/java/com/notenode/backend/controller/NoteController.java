@@ -57,22 +57,34 @@ public class NoteController {
      * 404 in the same shape.
      */
 
-      /**
+    /**
      * Fetch the notes of one parent node, ONE PAGE OF THEM (P5.10, 2026-10-29: `page` from 0, default size 50, the cap
      * from `application.yaml`, `sort` refused - see {@link Paging#orderedByTheQuery}).
      *
+     * P5.1 row 5 commit 3 (2026-11-01, docs/P5.1-PLAN.md section 3.7 Q1 and Q3): `Authentication` arrives as a parameter
+     * and the ONE reading of it ({@code CallerLogin.loginOf}) is handed to the service, which hands it to the statement.
+     * This is not an ownership check and it is not the refusal - Q3 puts both in the declared query and rules that no
+     * controller decides ownership; what this layer carries is a NAME, the same name the write paths below already take
+     * from the same one reading. If the credentials name nothing, the read answers no rows rather than every row: the
+     * predicate is `owner_id = ` a value nothing matches, which is fail-closed. Measured, not assumed, that a real request
+     * can reach that case at all: {@code config/SecurityConfig} gates every path of this server except `/login/**`, and
+     * the saved smoke pair records an anonymous request answered 401 at the filter chain - and this harness runs no
+     * filter chain, which is why its rows now name the caller they hand over.
+     *
      * @param parentNoteNodeId the parent node ID as a string
      * @param pageable the page asked for, ordered by the query and not by the request
+     * @param authentication what the filter chain put on the request, or {@code null} in a harness that runs none
      * @return one page of notes with the total number of notes under that parent beside them
      */
     @GetMapping("/notes/parent/{parentNoteNodeId}")
     public Page<Note> getAllNotesFromParent(@PathVariable String parentNoteNodeId,
-            @PageableDefault(size = 50) Pageable pageable) {
+            @PageableDefault(size = 50) Pageable pageable, Authentication authentication) {
         // Read BEFORE the identifier is parsed, so a refusal about a page can never be reported as "Invalid UUID format".
         final Pageable ordered = Paging.orderedByTheQuery(pageable);
         try {
             UUID parentNoteNodeUUID = UUID.fromString(parentNoteNodeId); // Convert String to UUID
-            return noteService.getAllNotesFromParent(parentNoteNodeUUID, ordered);
+            return noteService.getAllNotesFromParent(parentNoteNodeUUID, ordered,
+                    CallerLogin.loginOf(authentication));
         } catch (IllegalArgumentException notAnIdentifier) {
             // THE FOLD OF CANDIDATE 4 (docs/P5-PLAN.md section 5, closed on the owner's word of 2026-11-01). This read
             // re-threw an ordinary IllegalArgumentException, which nothing maps, and was measured live on 2026-11-01 15:59
@@ -104,8 +116,8 @@ public class NoteController {
      */
     @GetMapping("/notes/search")
     public Page<NoteSearchResult> searchNotes(@RequestParam String query,
-            @PageableDefault(size = 50) Pageable pageable) {
-        return noteService.searchNotes(query, Paging.orderedByTheQuery(pageable));
+            @PageableDefault(size = 50) Pageable pageable, Authentication authentication) {
+        return noteService.searchNotes(query, Paging.orderedByTheQuery(pageable), CallerLogin.loginOf(authentication));
     }
 
     /**
@@ -131,12 +143,20 @@ public class NoteController {
     /**
      * P5.10 (2026-10-29): paged the way every list this controller answers is paged - `page` from 0, default size 50,
      * the cap from `application.yaml`, `sort` refused.
+     *
+     * P5.1 row 5 commit 3 (docs/P5.1-PLAN.md section 3.7 Q5): the trash takes the tree's rule - "delete" here means
+     * mark-inactive, so a trash list of another account's marked rows is the same hole with a Restore button on it. The
+     * caller's name is carried the same way the note list above carries it, and the judgement is in
+     * `NoteRepository.findTrashNotes`, in both of its halves. WHAT THIS ANSWERS DIFFERENTLY TODAY, measured before the
+     * filter (docs/P5.1-PLAN.md section 3.8, `C:/msys64/tmp/p6_r30_out.txt`): 3 marked notes exist, all of them
+     * `notenodeallowed`'s, so this address goes from 3 rows for a signed-in caller who owns none of them to 3 rows for
+     * their owner and 0 for `notenodedemo`.
      */
     @GetMapping("/notes/inactive")
-    public Page<Note> getTrashNotes(@PageableDefault(size = 50) Pageable pageable) {
+    public Page<Note> getTrashNotes(@PageableDefault(size = 50) Pageable pageable, Authentication authentication) {
         // Hot path: the trash panel asks for this list every time it opens and after every restore.
         LOGGER.debug("getTrashNotes called");
-        return noteService.getTrashNotes(Paging.orderedByTheQuery(pageable));
+        return noteService.getTrashNotes(Paging.orderedByTheQuery(pageable), CallerLogin.loginOf(authentication));
     }
 
      /**
@@ -193,6 +213,14 @@ public class NoteController {
             // client, and one does not replace the other.**
             LOGGER.warn("Refusing to create a note: {}", e.getMessage());
             throw new ResponseStatusException(HttpStatus.CONFLICT, e.getMessage(), e);
+        } catch (ParentFolderMissingException e) {
+            // P5.1 ROW 5 COMMIT 11 (docs/P5.1-PLAN.md section 20, the owner's word "Notes should always have a folder").
+            // A create that names a folder the delete has marked is refused 409 with the service's own sentence, in the
+            // shape the restore path of this controller already gives that exception. Measured before it was written:
+            // `C:/msys64/tmp/p6_r141_out.txt` answers 200 and a written row for exactly this request on the stack that
+            // predates the change - a note filed inside `deletedchild`, which no read of the tree or of the trash offers.
+            LOGGER.warn("Refusing to create a note in an unusable folder: {}", e.getMessage());
+            throw new ResponseStatusException(HttpStatus.CONFLICT, e.getMessage(), e);
         }
     }
 
@@ -237,6 +265,12 @@ public class NoteController {
         } catch (ResponseStatusException e) {
             // A refusal this method raised itself is not a UUID failure: re-raised exactly as raised.
             throw e;
+        } catch (ParentFolderMissingException e) {
+            // Row 5 commit 11, the save half of the same rule as the create above: the editor's Save writes the FOLDER as
+            // well as the title, so it is the address a note can be filed into a hidden or foreign folder through with no
+            // verb other than Save asked for. 409, the service's sentence, unchanged on the way through.
+            LOGGER.warn("Refusing to edit a note into an unusable folder: {}", e.getMessage());
+            throw new ResponseStatusException(HttpStatus.CONFLICT, e.getMessage(), e);
         } catch (IllegalArgumentException e) {
             LOGGER.error("Invalid UUID format: {}", noteId);
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid UUID format: " + noteId, e);
@@ -425,7 +459,7 @@ public class NoteController {
                 // C2: thrown with this path's OWN sentence, unchanged - it names BOTH ids, which is the honest thing
                 // this particular 404 does and the reason the sentence is not simplified on the way through.
                 throw new ResponseStatusException(HttpStatus.NOT_FOUND,
-                        "Note with ID " + noteId + " not found or parent not found " + newParentUUID);
+                        "Note with ID " + noteId + " not found or parent not found " + newParentUUID + ".");
             }
             if (!outcome.written()) {
                 // Your word of 2026-10-31, "Yes same job": the note move answers the nothing-written case the folder move

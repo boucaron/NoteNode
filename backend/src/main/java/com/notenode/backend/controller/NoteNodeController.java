@@ -51,7 +51,24 @@ public class NoteNodeController {
         // WHO MADE IT, read here and handed down - the folder twin of `NoteController.createNote`, same one place
         // (`CallerLogin`), same refusal (401 through `CallerLogin.requireName`, in the service) when the credentials
         // name no user. 2026-10-30, docs/P5-PLAN.md section 2 item 28, your answers 2 and 4.
-        return noteNodeService.insertNoteNode(toNoteNodeEntity(body), CallerLogin.loginOf(authentication));
+        //
+        // THE ONE CATCH THIS PATH DID NOT HAVE (2026-11-02, P5.1 row 5 commit 12, docs/P5.1-PLAN.md section 20 item 2):
+        // a create whose PARENT folder the delete has marked is refused by the service, and the exception that carries
+        // that fact had no catcher on this address - the restore half below has carried it since ASK 7's answer (b), and
+        // `NoteController` gave the create and edit halves of the same fact their 409 at commit 11. Left uncaught it
+        // would have answered 500, which is the one answer this ruling is not allowed to produce. 409, this service's own
+        // sentence unchanged on the way through, in the one problem shape every refusal of this application shares -
+        // measured live at `C:/msys64/tmp/p6_r173_out.txt`.
+        //
+        // A FOLDER OF ANOTHER ACCOUNT is refused 403 one layer down, by `OwnershipGuard`, and `web/ApiProblemAdvice`
+        // already answers that one for every address of this controller - no catch is needed for it here and none is
+        // added.
+        try {
+            return noteNodeService.insertNoteNode(toNoteNodeEntity(body), CallerLogin.loginOf(authentication));
+        } catch (ParentFolderMissingException e) {
+            LOGGER.warn("Refusing to create a folder under an unusable folder: {}", e.getMessage());
+            throw new ResponseStatusException(HttpStatus.CONFLICT, e.getMessage(), e);
+        }
     }
 
     /**
@@ -83,8 +100,13 @@ public class NoteNodeController {
      * NoteNodeService#getAllActiveNodesSortedByCreateDate.
      */
     @GetMapping("/active")
-    public Page<NoteNode> getActiveNoteNodes(@PageableDefault(size = 50) Pageable pageable) {
-        return noteNodeService.getAllActiveNodesSortedByCreateDate(Paging.orderedByTheQuery(pageable));
+    public Page<NoteNode> getActiveNoteNodes(@PageableDefault(size = 50) Pageable pageable,
+            Authentication authentication) {
+        // P5.1 row 5 commit 9 (2026-11-02, the owner's word on their logged-in tab as `notenodeallowed`): the sidebar
+        // read carries the caller. The reading is the one reading (`CallerLogin.loginOf`), and no ownership decision is
+        // made in this class - 3.7 Q3 still rules which classes judge ownership, and a controller is not one of them.
+        return noteNodeService.getAllActiveNodesSortedByCreateDate(Paging.orderedByTheQuery(pageable),
+                CallerLogin.loginOf(authentication));
     }
 
     /**
@@ -110,9 +132,12 @@ public class NoteNodeController {
      * nothing is marked.
      */
     @GetMapping("/inactive")
-    public Page<NoteNode> getInactiveNoteNodes(@PageableDefault(size = 50) Pageable pageable) {
+    public Page<NoteNode> getInactiveNoteNodes(@PageableDefault(size = 50) Pageable pageable,
+            Authentication authentication) {
         LOGGER.debug("getInactiveNoteNodes called");
-        return noteNodeService.getInactiveNodesSortedByCreateDate(Paging.orderedByTheQuery(pageable));
+        // P5.1 row 5 commit 9 (2026-11-02): the trash twin of the sentence above.
+        return noteNodeService.getInactiveNodesSortedByCreateDate(Paging.orderedByTheQuery(pageable),
+                CallerLogin.loginOf(authentication));
     }
 
 

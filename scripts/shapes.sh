@@ -42,7 +42,8 @@ RUN_LABEL="${SHAPE_LABEL:-session}"
 # lists", answered yes): /notenodes/inactive and /notes/inactive are read by the app on every tree load and every
 # notes load (src/features/trash/useTrashPanel.ts), so a shape probe that skips them proves nothing about what the
 # app actually asks for. Both are GET, both are read-only, neither is a write probe. A report made with THIS list is
-# diffed only against another report made with this list (14 paths now: the 12 of the 2026-10-30 close - itself the 11
+# diffed only against another report made with this list (14 paths THEN, SIXTEEN since 2026-11-02 - the folder-history
+# pair below is the difference; this line used to read "14 paths now" and is marked rather than rewritten: the 12 of the 2026-10-30 close - itself the 11
 # of the 2026-10-26 pair plus the two inactive twins, minus GET /notes/sorted, which left on your word "drop" at P5.6 on 2026-10-29 because nothing of this
 # application reads it - docs/P5-PLAN.md item 24. A report made with this list is therefore NOT comparable with a
 # report made before that day, and every saved pair under docs/baseline/ keeps its /notes/sorted line as the number it
@@ -54,6 +55,18 @@ RUN_LABEL="${SHAPE_LABEL:-session}"
 # last_changed_by says "last written", not "last restored". Its pair is taken for the same reason the history pair is:
 # one id the database knows, one id it has never heard of, so an empty answer and a refusal stay two different lines.
 # A pair taken after this day therefore carries FOUR more blocks than a pair taken before it.
+#
+# THE FOLDER-HISTORY PAIR JOINED THIS LIST on 2026-11-02 (docs/P5.1-PLAN.md section 28, ASK C5 ruled "(b) =>
+# we do just after the folder-history"): /notenodesHistory/{nodeId} is the twin of /notesHistory/{noteId} that
+# this probe has NEVER carried, although this phase read it live in the browser (docs/P5.1-PLAN.md section 23:
+# the history of a foreign folder answers 200 with an EMPTY page while the table behind it holds rows) and
+# re-read it with the client-credentials token at section 28 (an active root, an id the database has never heard
+# of and a MARKED folder all answer 200 / 315 B / "content":[] - three different subjects, one payload, which is
+# exactly the distinction a shape pair exists to pin and this list could not). Same pairing rule as the note
+# history pair: one id the database knows, one id it has never heard of. Read-only, GET, no write probe. IT WAS
+# DELIBERATELY ADDED AFTER the `p5.1.ask10sentences` pair and not before it, so that pair keeps its one-payload
+# difference against its parent `p5.1.folderreadlive` and this addition enters the NEXT pair: A PAIR TAKEN AFTER
+# 2026-11-02 CARRIES SIXTEEN BLOCKS AND IS NOT COMPARABLE BLOCK-FOR-BLOCK WITH A PAIR TAKEN BEFORE THAT DAY.
 PATHS=(
   "/check-auth"
   "/notenodes/active"
@@ -64,6 +77,8 @@ PATHS=(
   "/notes/parent/$ZERO"
   "/notesHistory/$NOTE"
   "/notesHistory/$ZERO"
+  "/notenodesHistory/$NODE"
+  "/notenodesHistory/$ZERO"
   "/notesVersionRestores/$NOTE"
   "/notesVersionRestores/$ZERO"
   "/attachments/list"

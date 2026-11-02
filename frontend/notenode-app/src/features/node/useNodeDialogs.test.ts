@@ -256,23 +256,28 @@ describe('the node half is the half that never touches the editor (why it is a s
  * ------------------------------------------------------------------ */
 
 describe('the composer still hands its caller every name it destructures', () => {
-  it('the caller destructures 14 names from useNodeDialogs, and the composer answers all 14', () => {
+  it('the caller destructures 16 names from useNodeDialogs, and the composer answers all 16 (re-pointed by D3, 2026-11-02)', () => {
     /* RE-POINTED by `P4.collapse-2h`, not softened: `destructuresFrom` reads the CONSUMER side, which is where a
        dropped name would break, and since this step the consumer is src/features/browse/useBrowseDialogViews.ts.
-       The same 14 names, in the same order, still 14. The view is pinned empty of the CALL rather than sliced - the
-       helper throws when its anchor is missing (G52), and an absent call is the fact here, not a shape to slice. */
+       The same 14 names, in the same order, still 14 at that stop. RE-POINTED AGAIN 2026-11-02 by D3 (docs/P5.1-PLAN.md
+       section 29's queue, your word "YES"): 14 became 16 - `newNodeParentKey` and `onNewNodeParentSelect`, the two names the
+       New node dialog's folder picker is drawn from, declared by `./useNewNodeDialog.ts` and merged through this composer.
+       Unlike the note composer, the node composer keeps NO dead half: `cancelNewNode` is bound by the markup
+       (`@cancel="model.cancelNewNode"`), so every name this composer answers is a name its caller destructures. */
     const names = destructuresFrom(dialogViewsSource, 'useNodeDialogs');
     const { dialogs } = makeComposerHarness();
 
     expect(count(browseSource, '} = useNodeDialogs({')).toBe(0);
     expect(count(compositionSource, '} = useNodeDialogs({')).toBe(0);
-    expect(names).toHaveLength(14);
+    expect(names).toHaveLength(16);
     expect(names).toEqual([
       'newNodeDialogVisible',
       'newNodeInput',
       'handleNewNode',
       'confirmNewNode',
       'cancelNewNode',
+      'newNodeParentKey',
+      'onNewNodeParentSelect',
       'renameNodeDialogVisible',
       'renameNodeInput',
       'handleRenameNode',
@@ -292,7 +297,7 @@ describe('the composer still hands its caller every name it destructures', () =>
     expect(Object.keys(dialogs).sort()).toEqual([...names].sort());
   });
 
-  it('the two halves between them export exactly the 14 names the composer merges', () => {
+  it('the two halves between them export exactly the 16 names the composer merges (re-pointed by D3, 2026-11-02)', () => {
     expect([...namesExportedBy(newNodeHalfSource), ...namesExportedBy(selectedHalfSource)].sort()).toEqual(
       Object.keys(makeComposerHarness().dialogs).sort(),
     );

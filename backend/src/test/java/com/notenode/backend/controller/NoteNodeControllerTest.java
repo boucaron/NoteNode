@@ -88,6 +88,10 @@ class NoteNodeControllerTest {
      */
     private static final String CALLER = "notenodedemo";
 
+    /** The folder half of row 5 commit 12's new row: `deletedchild`, the folder the delete has marked, measured at
+     *  `C:/msys64/tmp/p6_r133_out.txt` (547107a4-fa28-4491-b684-06fcb7700158) and owned by `notenodedemo`. */
+    private static final String MARKED_FOLDER = "547107a4-fa28-4491-b684-06fcb7700158";
+
     /** A bearer call, the way the shape and smoke scripts make one: a Jwt principal carrying a preferred_username. The
      *  same principal `NoteControllerTest` builds, so both halves of this harness read one caller the same way. */
     private static JwtAuthenticationToken caller(String preferredUsername) {
@@ -167,6 +171,37 @@ class NoteNodeControllerTest {
     }
 
     /**
+     * NEW at P5.1 row 5 commit 12 (2026-11-02, docs/P5.1-PLAN.md section 20 item 2, the owner's word "Notes should always
+     * have a folder"): a folder CREATE whose PARENT the delete has marked is refused 409 on this address, in the one
+     * problem shape every refusal of this application shares, carrying the service's own sentence character for character.
+     * Before this commit the service had no such refusal AND this address had no catcher for it, so the shape was written
+     * through - a folder filed inside a hidden folder, which is what the owner's own `setup/sql/p5_28_perOwnerRoot.SQL`
+     * then had to clean up by hand. THE 403 HALF of the same rule needs no row here and none is added: a parent of
+     * another account is refused by `OwnershipGuard` and `web/ApiProblemAdvice` answers that for every address of this
+     * controller, pinned in `controller/ForeignRowAnswers403InTheOneErrorShapeTest`.
+     */
+    @Test
+    void postNotenodesRefusesWithA409WhenTheParentFolderItNamesIsDeletedOrMissing() throws Exception {
+        NoteNodeService service = mock(NoteNodeService.class);
+        when(service.insertNoteNode(any(NoteNode.class), any())).thenThrow(new ParentFolderMissingException(
+                "This folder cannot be created: the folder it would hang under is deleted or missing (folder ID "
+                        + MARKED_FOLDER + ")."));
+
+        mvcWith(service).perform(post("/notenodes").principal(caller(CALLER)).contentType("application/json")
+                        .content("{\"name\":\"filed under a hidden folder\",\"parentId\":\"" + MARKED_FOLDER + "\"}"))
+                .andExpect(status().isConflict())
+                .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
+                .andExpect(jsonPath("$.status").value(409))
+                .andExpect(jsonPath("$.title").value("Conflict"))
+                .andExpect(jsonPath("$.instance").value("/notenodes"))
+                .andExpect(jsonPath("$.detail").value(
+                        "This folder cannot be created: the folder it would hang under is deleted or missing (folder ID "
+                                + MARKED_FOLDER + ")."));
+
+        verify(service).insertNoteNode(any(NoteNode.class), any());
+    }
+
+    /**
      * NEW at P5.8 commit 4, RE-POINTED at P5.14 (the protected-root ruling, logs/p5_f112_answer_d30_ruling.txt) while
      * KEEPING THE ASSERTION EXACT: a node body with no parentId key is still legal, and under the new model that is no
      * longer an unanswered ask - it is REQUIRED, because a node whose parent is NULL IS the root, and the tree must
@@ -223,7 +258,8 @@ class NoteNodeControllerTest {
         String refusedId = "77777777-2222-3333-4444-555555555555";
         NoteNodeService service = mock(NoteNodeService.class);
         when(service.insertNoteNode(any(NoteNode.class), any())).thenThrow(new UnknownIdentifierException(
-                "A create must not name an identifier the database does not have: no folder with ID " + refusedId));
+                "A create must not name an identifier the database does not have: no folder with ID " + refusedId
+                        + "."));
 
         mvcWith(service).perform(post("/notenodes").principal(caller(CALLER)).contentType("application/json")
                         .content("{\"id\":\"" + refusedId + "\",\"name\":\"named identifier\"}"))
@@ -233,7 +269,8 @@ class NoteNodeControllerTest {
                 .andExpect(jsonPath("$.title").value("Bad Request"))
                 .andExpect(jsonPath("$.instance").value("/notenodes"))
                 .andExpect(jsonPath("$.detail").value(
-                        "A create must not name an identifier the database does not have: no folder with ID " + refusedId));
+                        "A create must not name an identifier the database does not have: no folder with ID "
+                                + refusedId + "."));
 
         verify(service).insertNoteNode(any(NoteNode.class), any());
     }
@@ -390,7 +427,7 @@ class NoteNodeControllerTest {
         UUID rootId = UUID.fromString("dddddddd-dddd-dddd-dddd-dddddddddddd");
         NoteNodeService service = mock(NoteNodeService.class);
         when(service.deleteNodeById(rootId, 0L, CALLER)).thenThrow(new RootNodeUndeletableException(
-                "Node with ID " + rootId + " is the last root of the tree and cannot be deleted."));
+                "Node with ID " + rootId + " is the last root of your tree and cannot be deleted."));
 
         mvcWith(service).perform(delete("/notenodes/" + rootId).principal(caller(CALLER))
                         .contentType("application/json").content("{\"revision\":0}"))
@@ -401,7 +438,7 @@ class NoteNodeControllerTest {
                 .andExpect(jsonPath("$.title").value("Conflict"))
                 .andExpect(jsonPath("$.instance").value("/notenodes/" + rootId))
                 .andExpect(jsonPath("$.detail").value(
-                        "Node with ID " + rootId + " is the last root of the tree and cannot be deleted."));
+                        "Node with ID " + rootId + " is the last root of your tree and cannot be deleted."));
     }
 
     /**
@@ -576,7 +613,7 @@ class NoteNodeControllerTest {
         UUID rootId = UUID.fromString("ee000003-0000-0000-0000-000000000003");
 
         NoteNodeService service = mock(NoteNodeService.class);
-        when(service.getInactiveNodesSortedByCreateDate(any())).thenReturn(new org.springframework.data.domain.PageImpl<>(
+        when(service.getInactiveNodesSortedByCreateDate(any(), eq(CALLER))).thenReturn(new org.springframework.data.domain.PageImpl<>(
                 List.of(
                         markedNode(childId, parentId, "A marked folder under a marked folder"),
                         markedNode(rootId, null, "A marked root")),
@@ -594,7 +631,7 @@ class NoteNodeControllerTest {
                 .andExpect(jsonPath("$.content[1].active").value(false))
                 .andExpect(jsonPath("$.totalElements").value(2));
 
-        verify(service).getInactiveNodesSortedByCreateDate(any());
+        verify(service).getInactiveNodesSortedByCreateDate(any(), eq(CALLER));
     }
 
     /** NOTHING MARKED IS AN ANSWER, NOT A FAILURE: 200 with an empty page (P5.10, 2026-10-29: it used to be `[]`, which
@@ -603,7 +640,7 @@ class NoteNodeControllerTest {
     @Test
     void getNotenodesInactiveAnswersAnEmptyPageWhenNothingIsMarked() throws Exception {
         NoteNodeService service = mock(NoteNodeService.class);
-        when(service.getInactiveNodesSortedByCreateDate(any())).thenReturn(new org.springframework.data.domain.PageImpl<>(
+        when(service.getInactiveNodesSortedByCreateDate(any(), eq(CALLER))).thenReturn(new org.springframework.data.domain.PageImpl<>(
                 List.of(), org.springframework.data.domain.PageRequest.of(0, 50), 0));
 
         mvcWith(service).perform(get("/notenodes/inactive").principal(caller(CALLER)))
@@ -612,7 +649,51 @@ class NoteNodeControllerTest {
                 .andExpect(jsonPath("$.content.length()").value(0))
                 .andExpect(jsonPath("$.totalElements").value(0));
 
-        verify(service).getInactiveNodesSortedByCreateDate(any());
+        verify(service).getInactiveNodesSortedByCreateDate(any(), eq(CALLER));
+    }
+
+    /** P5.1 ROW 5 COMMIT 9 (2026-11-02, docs/P5.1-PLAN.md section 17, the owner's word on their own logged-in tab as
+     *  `notenodeallowed`: "it should not display at all the Tree Nodes from notenodedemo, fix that!"). THE SIDEBAR
+     *  ADDRESS NOW HANDS THE CALLER'S LOGIN TO THE SERVICE, and the service hands it to the walk that filters by it.
+     *  Nothing in this class decides ownership - 3.7 Q3 rules which classes judge ownership and a controller is not one
+     *  of them - so what this row pins is the travel: the name leaves here through the one reading (`CallerLogin.loginOf`)
+     *  and arrives at the service as the login the credentials carry, not as null and not as a value read off the body. */
+    @Test
+    void getNotenodesActiveHandsTheCallerLoginToTheWalkThatNowFiltersByIt() throws Exception {
+        NoteNodeService service = mock(NoteNodeService.class);
+        NoteNode mine = markedNode(UUID.fromString("ee000004-0000-0000-0000-000000000004"), null, "my own root");
+        mine.setActive(Boolean.TRUE);
+        mine.setOwnerId(CALLER);
+        when(service.getAllActiveNodesSortedByCreateDate(any(), eq(CALLER))).thenReturn(
+                new org.springframework.data.domain.PageImpl<>(List.of(mine),
+                        org.springframework.data.domain.PageRequest.of(0, 50), 1));
+
+        mvcWith(service).perform(get("/notenodes/active").principal(caller(CALLER)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].name").value("my own root"))
+                .andExpect(jsonPath("$.content[0].ownerId").value(CALLER))
+                .andExpect(jsonPath("$.totalElements").value(1));
+
+        verify(service).getAllActiveNodesSortedByCreateDate(any(), eq(CALLER));
+    }
+
+    /** A CALLER THE CREDENTIALS NEVER NAMED TRAVELS AS NULL, and `owner_id = NULL` matches no row: the honest answer to
+     *  an unauthenticated-by-claim request is an empty page, never somebody else's tree. Pinned against the mock, which
+     *  is the half this file can prove - the answer the live statement gives is read on the running stack
+     *  (`C:/msys64/tmp/p6_r118_out.txt`). */
+    @Test
+    void getNotenodesActiveOnARequestNamingNoLoginHandsNullToTheWalkAndNotASomebodyElse() throws Exception {
+        NoteNodeService service = mock(NoteNodeService.class);
+        when(service.getAllActiveNodesSortedByCreateDate(any(), isNull())).thenReturn(
+                new org.springframework.data.domain.PageImpl<>(List.of(),
+                        org.springframework.data.domain.PageRequest.of(0, 50), 0));
+
+        mvcWith(service).perform(get("/notenodes/active"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content.length()").value(0))
+                .andExpect(jsonPath("$.totalElements").value(0));
+
+        verify(service).getAllActiveNodesSortedByCreateDate(any(), isNull());
     }
 
     /** THE TRASH ADDRESS IS A READ: a verb that changes data on this path is not a route this controller answers, and a
@@ -624,7 +705,7 @@ class NoteNodeControllerTest {
         mvcWith(service).perform(post("/notenodes/inactive").principal(caller(CALLER)))
                 .andExpect(status().isMethodNotAllowed());
 
-        verify(service, never()).getInactiveNodesSortedByCreateDate(any());
+        verify(service, never()).getInactiveNodesSortedByCreateDate(any(), any());
     }
 
     /*

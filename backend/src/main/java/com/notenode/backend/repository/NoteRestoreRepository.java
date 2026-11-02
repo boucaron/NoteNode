@@ -39,11 +39,30 @@ import com.notenode.backend.model.NoteRestore;
 @Repository
 public interface NoteRestoreRepository extends JpaRepository<NoteRestore, UUID> {
 
-    @Query(value = "SELECT id, note_id, note_history_id, restored_by, restored_at "
-            + "FROM note_restore "
-            + "WHERE note_id = :note_id "
-            + "ORDER BY restored_at DESC, id",
-            countQuery = "SELECT count(*) FROM note_restore WHERE note_id = :note_id",
+    /**
+     * P5.1 ROW 5 COMMIT 8 (2026-11-01, section 3.7 Q4 and section 14's four asks): this read inherits its subject's
+     * owner the way the two history twins above do. `note_restore` carries no owner column and never will under the
+     * inherit ruling - it carries {@code restored_by}, which is WHO did a restore, not WHO MAY see it - so the only way
+     * this read can be filtered is through the note the restore event describes.
+     *
+     * THIS ONE WAS MEASURED OPEN. 0.9 (`C:/msys64/tmp/p6_r82_out.txt`): {@code GET /api/notesVersionRestores/
+     * b84e27e5-…} answered **2 restore events of another account's note**, and the table agreed - both rows of
+     * `note_restore` describe a note owned by `notenodeallowed`, and the caller reading them was `notenodedemo`.
+     *
+     * ONE SENTENCE IN THE HEADER ABOVE IS NO LONGER TRUE, corrected forward rather than rewritten: it says NO ADDRESS OF
+     * THIS APPLICATION CALLS this read. It does - {@code NoteRestoreHistoryController} answers
+     * {@code GET /notesVersionRestores/{noteId}}, opened by row 8's own ruling and measured live at the two stops that
+     * read this leak. What that paragraph got right is the half that still matters: this repository writes nothing, and a
+     * fact of the past is not edited or purged here.
+     */
+    @Query(value = "SELECT r.id, r.note_id, r.note_history_id, r.restored_by, r.restored_at "
+            + "FROM note_restore r "
+            + "WHERE r.note_id = :note_id "
+            + "AND EXISTS (SELECT 1 FROM note n WHERE n.id = r.note_id AND n.owner_id = :caller) "
+            + "ORDER BY r.restored_at DESC, r.id",
+            countQuery = "SELECT count(*) FROM note_restore r WHERE r.note_id = :note_id "
+            + "AND EXISTS (SELECT 1 FROM note n WHERE n.id = r.note_id AND n.owner_id = :caller)",
             nativeQuery = true)
-    Page<NoteRestore> findRestoresOfNote(@Param("note_id") UUID noteId, Pageable pageable);
+    Page<NoteRestore> findRestoresOfNote(@Param("note_id") UUID noteId, Pageable pageable,
+            @Param("caller") String callerLogin);
 }

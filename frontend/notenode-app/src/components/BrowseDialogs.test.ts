@@ -186,6 +186,17 @@ const NOTE_BINDINGS: [string, string][] = [
   ['@selected="onMoveNoteSelect"', '@selected="model.onMoveNoteSelect"'],
   ['@confirm="confirmMoveNote"', '@confirm="model.confirmMoveNote"'],
   ['@cancel="cancelMoveNote"', '@cancel="model.cancelMoveNote"'],
+  /* NOT moved bindings - the TWO that D3 added on 2026-11-02 (docs/P5.1-PLAN.md section 29's queue, your word "YES" to a
+     folder picker inside the New note dialog), kept in the same list for the same reason item 26's six are kept in the
+     NODE group's list below: the view never carried either name, because no picker inside the New note dialog existed to
+     ask for one. Their left halves are the spellings a moved binding would have had and never had. The picker's THIRD
+     binding is NOT in this list and is not a new member either: `:tree-data="model.treeData"` is read a SECOND time by
+     this group - the New note dialog's picker and the note move's picker render the ONE array the two layouts render, which
+     is D-1 holding rather than a second tree being built - and the loop below pins that one spelling at 2 for that reason.
+     15 became 17 sites, and the `model.` reads became 18: the first stop where the two numbers are not equal, named rather
+     than smoothed. */
+  [':new-note-parent-key="newNoteParentKey"', ':new-note-parent-key="model.newNoteParentKey"'],
+  ['@selected="onNewNoteParentSelect"', '@selected="model.onNewNoteParentSelect"'],
 ];
 
 const NODE_BINDINGS: [string, string][] = [
@@ -214,6 +225,16 @@ const NODE_BINDINGS: [string, string][] = [
   ['@selected="onMoveFolderTargetSelect"', '@selected="model.onMoveFolderTargetSelect"'],
   ['@confirm="confirmMoveFolder"', '@confirm="model.confirmMoveFolder"'],
   ['@cancel="cancelMoveFolder"', '@cancel="model.cancelMoveFolder"'],
+  /* NOT moved bindings - the TWO that D3 added on 2026-11-02 (docs/P5.1-PLAN.md section 29's queue, your word "YES"), the
+     New NODE dialog's folder picker, the twin of the two the same ruling gave the New note dialog above. Kept in the same
+     list for the same reason: the view never carried either name, because no picker inside the New node dialog existed to ask
+     for one, so their left halves are the spellings a moved binding would have had and never had. The picker's THIRD binding
+     is NOT a new member and is not in this list either: `:tree-data="model.treeData"` is read a SECOND time by this group —
+     the New node dialog's picker and the folder move's picker render the ONE array the two layouts render (D-1) — and the loop
+     below pins that one spelling at 2 here for that reason. 17 became 19 sites and 17 became 20 reads: the second picker of
+     the two this file now has to name. */
+  [':new-node-parent-key="newNodeParentKey"', ':new-node-parent-key="model.newNodeParentKey"'],
+  ['@selected="onNewNodeParentSelect"', '@selected="model.onNewNodeParentSelect"'],
 ];
 
 const OTHER_BINDINGS: [string, string][] = [
@@ -268,7 +289,7 @@ const TRASH_BINDINGS_GONE: [string, string][] = [
  * describe 1 - 2d, the four NOTE dialogs
  * ------------------------------------------------------------------ */
 
-describe('BrowseNoteDialogs.vue (2d) - four dialogs, 15 bindings, ONE prop typed to exactly those 15', () => {
+describe('BrowseNoteDialogs.vue (2d) - four dialogs, 17 bindings (D3, 2026-11-02), ONE prop typed to exactly those 17', () => {
   it('the view imports no dialog component and renders exactly one tag for this group', () => {
     for (const dialog of ['RenameNoteDialog', 'NewNoteDialog', 'DeleteNoteDialog', 'MoveNoteDialog']) {
       expect(count(browseSource, `import ${dialog} from`), dialog).toBe(0);
@@ -303,7 +324,7 @@ describe('BrowseNoteDialogs.vue (2d) - four dialogs, 15 bindings, ONE prop typed
     expect(count(noteDialogsSource, "from '../features/browse/browseDialogModels'")).toBe(1);
   });
 
-  it('the 15 binding sites moved whole: the old spellings are gone from the view, the new ones are in the component', () => {
+  it('the 17 binding sites are in place: the old spellings gone from the view, the new ones in the component', () => {
     for (const [oldSpelling, newSpelling] of NOTE_BINDINGS) {
       // `:tree-data="treeData"` is the ONE pair that must survive on the view side: the two layouts still bind it,
       // and `stores/treeStore.test.ts` pins that its count dropped 3 -> 2 because the third view moved here.
@@ -312,11 +333,19 @@ describe('BrowseNoteDialogs.vue (2d) - four dialogs, 15 bindings, ONE prop typed
       } else {
         expect(count(browseTemplate, oldSpelling), oldSpelling).toBe(0);
       }
-      expect(count(noteTemplate, newSpelling), newSpelling).toBe(1);
+      /* RE-POINTED 2026-11-02 by D3 (your word "YES"): ONE spelling of this group is read TWICE. `:tree-data` is bound by
+         the note move's dialog AND by the new note's picker - the same `model.treeData`, the same `treeStore.roots` ref the
+         two layouts render (D-1). Every other site of this group stays at 1, which is what says the exception is a shared
+         member and not a second array entering the file. */
+      expect(count(noteTemplate, newSpelling), newSpelling).toBe(newSpelling === ':tree-data="model.treeData"' ? 2 : 1);
     }
-    expect(NOTE_BINDINGS).toHaveLength(15);
-    // 15 reads, every one of them off the one prop, and no bare name left in the moved markup.
-    expect(count(noteTemplate, 'model.')).toBe(15);
+    expect(NOTE_BINDINGS).toHaveLength(17);
+    // 18 reads of 17 members, every one of them off the one prop, and no bare name left in the moved markup. The extra read
+    // is the shared `treeData` above; the boundary's member count and this read count are pinned as two numbers on purpose.
+    expect(count(noteTemplate, 'model.')).toBe(18);
+    // D3's picker markup is drawn: the tree tag this dialog now renders, once, and its picked key + select route bound.
+    expect(count(newNoteDialogSource, '<q-tree'), 'the New note dialog renders one tree').toBe(1);
+    expect(count(noteTemplate, ':new-note-parent-key="model.newNoteParentKey"')).toBe(1);
   });
 
   it('the component creates nothing: no state, no setup body, no composable call, no request, no Quasar tag', () => {
@@ -329,11 +358,13 @@ describe('BrowseNoteDialogs.vue (2d) - four dialogs, 15 bindings, ONE prop typed
     expect(noteDialogsSource.split('\n').length).toBeLessThanOrEqual(250);
   });
 
-  it('the boundary and the view agree exactly: interface members, the model literal and the reads are the same 15', () => {
+  it('the boundary and the view agree exactly: interface members, the model literal and the reads - 17 / 17 / 18', () => {
     const iface = interfaceMembers(modelsSource, 'BrowseNoteDialogModel');
     const literal = reactiveMembers(dialogViewsSource, 'noteDialogModel');
-    expect(iface).toHaveLength(15);
-    expect(literal).toHaveLength(15);
+    // RE-POINTED 2026-11-02 by D3: 15 -> 17 on both sides (`newNoteParentKey` and `onNewNoteParentSelect`, both owned by
+    // `src/features/note/useNoteNewAndDeleteDialogs.ts`), and the READS at 18 for the reason the row above names.
+    expect(iface).toHaveLength(17);
+    expect(literal).toHaveLength(17);
     expect([...literal].sort()).toEqual([...iface].sort());
     // RE-POINTED by `2h` (the literal moved with the setup that built it); the view answers 0 for it because the
     // view hands on the finished view rather than building one.
@@ -353,7 +384,7 @@ describe('BrowseNoteDialogs.vue (2d) - four dialogs, 15 bindings, ONE prop typed
  * describe 2 - 2e, the NODE dialogs (three since `2e`, four since item 26 of docs/P5-PLAN.md section 2)
  * ------------------------------------------------------------------ */
 
-describe('BrowseNodeDialogs.vue (2e) - four dialogs, 17 bindings, two owners behind all seventeen', () => {
+describe('BrowseNodeDialogs.vue (2e) - four dialogs, 19 bindings, two owners behind all nineteen', () => {
   it('the view imports no dialog component and renders exactly one tag for this group', () => {
     for (const dialog of ['NewNodeDialog', 'DeleteNodeDialog', 'RenameNodeDialog', 'MoveFolderDialog']) {
       expect(count(browseSource, `import ${dialog} from`), dialog).toBe(0);
@@ -381,15 +412,18 @@ describe('BrowseNodeDialogs.vue (2e) - four dialogs, 17 bindings, two owners beh
     );
   });
 
-  it('ONE prop typed to this 17-member surface, and the 17 binding sites in place (11 moved by `2e`, 6 added by item 26)', () => {
+  it('ONE prop typed to this 19-member surface, and the 19 binding sites in place (11 moved by `2e`, 6 added by item 26, 2 added by D3)', () => {
     const props = propsBlock(nodeDialogsSource);
     expect(props).toContain('model: {');
     expect(props).toContain('PropType<ReactiveBrowseNodeDialogModel>');
     expect(count(props, 'type: Object as PropType<')).toBe(1);
     // RE-POINTED 2026-10-30 (item 26): 11 -> 17, the six the Move Folder dialog is drawn from. None of them is a
     // re-declaration: five belong to `src/features/move/useMoveFolderDialog.ts` and `treeData` belongs to
-    // `src/stores/treeStore.ts`, the same ref the note group's move dialog already carries.
-    expect(NODE_BINDINGS).toHaveLength(17);
+    // `src/stores/treeStore.ts`, the same ref the note group's move dialog already carries. RE-POINTED AGAIN 2026-11-02 by
+    // D3 (your word "YES"): 17 -> 19, the two the New node dialog's own picker is drawn from — `newNodeParentKey` and
+    // `onNewNodeParentSelect`, both owned by `src/features/node/useNewNodeDialog.ts` and handed up through
+    // `src/features/node/useNodeDialogs.ts`. Also a re-declaration of nothing.
+    expect(NODE_BINDINGS).toHaveLength(19);
     for (const [oldSpelling, newSpelling] of NODE_BINDINGS) {
       // The one left half the view STILL binds: both layouts bind the tree array itself.
       if (oldSpelling === ':tree-data="treeData"') {
@@ -397,11 +431,19 @@ describe('BrowseNodeDialogs.vue (2e) - four dialogs, 17 bindings, two owners beh
       } else {
         expect(count(browseTemplate, oldSpelling), oldSpelling).toBe(0);
       }
-      expect(count(nodeTemplate, newSpelling), newSpelling).toBe(1);
+      /* RE-POINTED 2026-11-02 by D3, the same exception the note group carries: ONE spelling of this group is read TWICE.
+         `:tree-data` is bound by the folder move's dialog AND by the new node's picker — the same `model.treeData`, the same
+         `treeStore.roots` ref the two layouts render (D-1). Every other site of this group stays at 1, which is what says the
+         exception is a shared member and not a second array entering the file. */
+      expect(count(nodeTemplate, newSpelling), newSpelling).toBe(newSpelling === ':tree-data="model.treeData"' ? 2 : 1);
     }
-    // 17 reads, every one of them off the one prop, and no bare name left in this markup.
-    expect(count(nodeTemplate, 'model.')).toBe(17);
+    // RE-POINTED 2026-11-02 by D3: 19 reads of 19 members — 17 sites became 19, and the extra read is the shared `treeData`
+    // the two pickers of this group render. Every one of them is off the one prop, and no bare name is left in this markup.
+    expect(count(nodeTemplate, 'model.')).toBe(20);
     expect(count(nodeTemplate, '<MoveFolderDialog')).toBe(1);
+    // D3's picker markup is drawn: the tree tag this dialog now renders, once, and its picked key + select route bound.
+    expect(count(newNodeDialogSource, '<q-tree'), 'the New node dialog renders one tree').toBe(1);
+    expect(count(nodeTemplate, ':new-node-parent-key="model.newNodeParentKey"')).toBe(1);
   });
 
   it(
@@ -459,11 +501,13 @@ describe('BrowseNodeDialogs.vue (2e) - four dialogs, 17 bindings, two owners beh
     }
     // The fourth dialog is IMPORTED and rendered, never called or built here: this file reaches no composable and
     // owns no state, which is what every needle above answers 0 for. RE-POINTED 2026-10-30: 11 -> 17 members.
+    // RE-POINTED 2026-11-02 by D3 (your word "YES"): 17 -> 19, and the file is STILL under the 250 aim at the length
+    // below — the markup this group gained is the component's own tag lines, not a new owner.
     expect(nodeDialogsSource.split('\n').length).toBeLessThanOrEqual(250);
     const iface = interfaceMembers(modelsSource, 'BrowseNodeDialogModel');
     const literal = reactiveMembers(dialogViewsSource, 'nodeDialogModel');
-    expect(iface).toHaveLength(17);
-    expect(literal).toHaveLength(17);
+    expect(iface).toHaveLength(19);
+    expect(literal).toHaveLength(19);
     expect([...literal].sort()).toEqual([...iface].sort());
     expect(count(dialogViewsSource, 'const nodeDialogModel = reactive({')).toBe(1);
     expect(count(browseSource, 'const nodeDialogModel = reactive({')).toBe(0);
@@ -684,27 +728,36 @@ describe('BrowseOtherDialogs.vue (2f) - seven dialogs (ask 27 added two, item 28
  * ------------------------------------------------------------------ */
 
 describe('the D-17 boundary (ruled 2026-10-22): each prop is exactly as wide as the markup that reads it', () => {
-  it('15 / 17 / 20 = the 52 sites measured on THIS tree (40 at the 2d+2e+2f batch, 41 after 2026-10-25, 43 after 2026-10-26, back to 41 after 2026-10-27, 44 after P5.10 on 2026-10-29, 46 after P5.11 on 2026-10-30, 52 after item 26 on 2026-10-30), and 52 `model.` reads in the three templates', () => {
-    /* RE-POINTED six times, each number re-taken and none softened: the other-dialog view went 14 to 15 with
+  // TITLE RE-SPOKEN 2026-11-02 (the third time this trap bites, `p6_r296` and `p6_r299` name the two earlier): the
+  // possessive apostrophes are replaced by the demonstrative, because a `'` inside a `'…'` title is not an escape case,
+  // it is an unterminated string — oxc, vue-tsc and prettier all refuse the whole FILE over it. No number moved.
+  it('17 / 19 / 20 = the 56 sites measured on THIS tree (40 at the 2d+2e+2f batch, 41 after 2026-10-25, 43 after 2026-10-26, back to 41 after 2026-10-27, 44 after P5.10 on 2026-10-29, 46 after P5.11 on 2026-10-30, 52 after item 26 on 2026-10-30, 54 after the D3 note half on 2026-11-02, 56 after the D3 node half the same day), and 58 `model.` reads in the three templates', () => {
+    /* RE-POINTED eight times, each number re-taken and none softened: the other-dialog view went 14 to 15 with
        `:historyTarget` and the sum 40 to 41 (2026-10-25), 15 to 17 with the trash's two bindings and the sum 41 to 43
        (2026-10-26), and back to 15 / 41 when the dialog those two bindings fed was deleted (2026-10-27, item 22), then
        to 18 / 44 with the three names the attachment table's server-driven pager is fed (2026-10-29, P5.10 -
        `attachmentsTotal`, `attachmentsPagination`, `onAttachmentPagination`, all three owned by
        `src/features/attachments/useAttachments.ts`), then to 20 / 46 with the two the same owner feeds the attachment
-       scope switch (2026-10-30, P5.11 - `attachmentsScope`, `onAttachmentScopeToggle`). The NOTE view has not moved any
-       time. The NODE view moved once, today: 11 -> 17 with the six the folder move's dialog is drawn from (item 26 of
-       docs/P5-PLAN.md section 2, your answer 4), and the sum 46 -> 52. The check that nothing ELSE moved is the same
-       arithmetic this test has always run. */
-    expect([NOTE_BINDINGS.length, NODE_BINDINGS.length, OTHER_BINDINGS.length]).toEqual([15, 17, 20]);
-    expect(NOTE_BINDINGS.length + NODE_BINDINGS.length + OTHER_BINDINGS.length).toBe(52);
+       scope switch (2026-10-30, P5.11 - `attachmentsScope`, `onAttachmentScopeToggle`). The NOTE view moved once, on
+       2026-11-02: 15 -> 17 with the two names D3's folder picker is drawn from (docs/P5.1-PLAN.md section 29's queue, your
+       word "YES"), and the sum 52 -> 54. The NODE view moved twice: 11 -> 17 with the six the folder move's dialog is drawn
+       from (2026-10-30, item 26 of docs/P5-PLAN.md section 2, your answer 4, the sum 46 -> 52), and 17 -> 19 on 2026-11-02
+       with the two the New NODE dialog's own picker is drawn from (D3 again, the half this ruling closed after its note
+       half), the sum 54 -> 56. THE READ COUNT AND THE SITE COUNT PART COMPANY, and D3 is the stop that made them part: 55
+       reads against 54 sites at the note half, 58 against 56 here, because `model.treeData` is now read FOUR times across
+       the two dialog groups - the note move's picker, the new note's picker, the folder move's picker and the new node's
+       picker, all rendering the ONE `treeStore.roots` array (D-1). That is pinned as a number rather than hidden by counting
+       the member once. The check that nothing ELSE moved is the same arithmetic this file has always run. */
+    expect([NOTE_BINDINGS.length, NODE_BINDINGS.length, OTHER_BINDINGS.length]).toEqual([17, 19, 20]);
+    expect(NOTE_BINDINGS.length + NODE_BINDINGS.length + OTHER_BINDINGS.length).toBe(56);
     expect([count(noteTemplate, 'model.'), count(nodeTemplate, 'model.'), count(otherTemplate, 'model.')]).toEqual([
-      15, 17, 20,
+      18, 20, 20,
     ]);
     expect([
       interfaceMembers(modelsSource, 'BrowseNoteDialogModel').length,
       interfaceMembers(modelsSource, 'BrowseNodeDialogModel').length,
       interfaceMembers(modelsSource, 'BrowseOtherDialogModel').length,
-    ]).toEqual([15, 17, 20]);
+    ]).toEqual([17, 19, 20]);
   });
 
   it('`BrowseModel` is NOT grown to carry the dialogs: it stays the chrome view, and no dialog file imports it', () => {
@@ -720,7 +773,7 @@ describe('the D-17 boundary (ruled 2026-10-22): each prop is exactly as wide as 
       expect(count(source, 'ReactiveBrowseModel'), 'the chrome type').toBe(0);
       expect(count(source, 'browseModel'), 'the chrome facade').toBe(0);
     }
-    // the boundary file creates no state: 15 + 17 + 20 members, zero refs declared
+    // the boundary file creates no state: 17 + 19 + 20 members, zero refs declared
     expect(count(modelsSource, '= ref(')).toBe(0);
     expect(count(modelsSource, 'ref(')).toBe(0);
     expect(modelsSource.split('\n').length).toBeLessThanOrEqual(250);

@@ -47,19 +47,26 @@ import com.notenode.backend.repository.NoteAttachmentLinkRepository;
  * file itself is never touched by any of this: your answer 3 was (a), "the link is still available because it can be
  * reused in other notes", and item 22's measured fact still stands - marking a note or a folder marks NOTHING ELSE.
  *
- * WHY A LINK NAMING AN UNKNOWN FILE IS SKIPPED AND NOT REFUSED (the ruling, stated before it was written). Markdown
- * travels between notes, between applications and between databases by copy and paste. A note whose text carries
- * `/api/attachments/download/<64 hex>` for a file this database has never heard of is not a broken save: the text is
- * the user's and the file simply is not here. Refusing the save would make a note unsavable because of a picture, and
- * writing the link row would break the foreign key `p5_18_attachmentLinksOnNotes.SQL` puts on
- * `notenode_attachments`. So the link is passed over, LOUDLY - a warn line naming the hash and the note - and the save
- * goes through. The same rule is written in the backfill of that file as a join, so the two places agree.
+ * WHY A LINK NAMING A FILE ITS OWN ACCOUNT CANNOT SEE IS SKIPPED AND NOT REFUSED (the ruling, stated before it was
+ * written, and carried through ASK 10 commit 5 rather than changed by it). Markdown travels between notes, between
+ * applications and between databases by copy and paste. A note whose text carries `/api/attachments/download/<64 hex>` for
+ * a file this database has never heard of is not a broken save: the text is the user's and the file simply is not here.
+ * Since commit 5 the same is true of a file ANOTHER ACCOUNT holds - the pairing read asks "I have this file", so a hash
+ * the note's own owner has no row for lands in the same bucket. Refusing the save would make a note unsavable because of
+ * a picture, and writing the link row would name a file the link's own owner cannot see (and, before ruling A10 dropped
+ * `fk_note_attachment_signature`, would have been stopped by the foreign key `p5_18_attachmentLinksOnNotes.SQL` puts on
+ * `notenode_attachments` - the named loss of that ruling, said again in `repository/NoteAttachmentRepository`). So the link
+ * is passed over, LOUDLY - a warn line naming the hash and the note - and the save goes through. The same rule is written
+ * in the backfill of that file as a join, so the two places agree.
  *
  * WHY NO TRANSACTION OF ITS OWN BEYOND JOINING ONE: `@Transactional` here means "join the caller's", and every caller
  * is a note write. A link set written outside the transaction that wrote its note is a set that can disagree with the
  * note it describes - a note written and links not written, or links written for a note whose guarded write refused.
- * `NoteService.createNote` and `NoteService.updateNote` are the only callers, both `@Transactional`, both calling this
- * AFTER the note row's own write has succeeded.
+ * THE THREE CALLERS, named because this commit changed all three and an older sentence in this header said there were
+ * two: ~~`NoteService.createNote` and `NoteService.updateNote` are the only callers~~ - `NoteVersionRestoreService
+ * #restoreVersion` has been a third since its own rung, and it re-pairs on the text the ROW carries. All three are
+ * `@Transactional`, all three call this AFTER the note row's own write has succeeded, and all three now hand in the
+ * login they had already required for that write.
  */
 @Service
 public class NoteAttachmentLinkService {
@@ -143,12 +150,32 @@ public class NoteAttachmentLinkService {
     /**
      * Rewrite one note's link set from the text that note now carries.
      *
+     * P5.1 ASK 10 COMMIT 5 (2026-11-02, docs/P5.1-PLAN.md section 24 item 3, your ruling "It should be I have this
+     * file"): THE PAIRING IS NOW MADE FOR AN ACCOUNT. The caller travels to `NoteAttachmentService#findExistingSignatures`,
+     * which asks the file table "does THIS account hold a row for these bytes" instead of "does ANY account hold them",
+     * and the consequence is the one ruling A3 opens: a link naming a hash the CALLER has no row for - another account's
+     * file, or nobody's - is skipped and logged, and the save still goes through. THAT IS NOT A NEW RULE, which is why it
+     * is stated before the sentence changes: row 7's ruling already refuses to refuse a save because of a picture, and a
+     * file another account holds is simply a file THIS note's owner cannot use - it would be a link row pointing at a file
+     * row the link's own owner cannot see, which is what the list filter would answer as no rows and the download as 403.
+     * THE WARN SENTENCE MOVED WITH IT, named as a reversal rather than slipped: it used to say the database "does not
+     * have" that file, which stopped being true the moment the read became scoped - another account CAN hold those bytes
+     * and this note is still not allowed to pair with them.
+     *
+     * WHY THE CALLER TRAVELS IN AND IS NOT READ FROM THE NOTE ROW: the three callers of this method each already hold the
+     * login the credentials named - `NoteService#createNote` and `NoteService#updateNote` after their own
+     * `CallerLogin.requireName`, `NoteVersionRestoreService#restoreVersion` after its own - and the row this method pairs
+     * was just written with that login as its owner. Reading the owner back out of the row would be a second source of the
+     * same fact, and a note whose owner column disagrees with the credentials that wrote it is a bug this method would
+     * then hide rather than show.
+     *
      * @param noteId  the note whose links are being rewritten - the row the caller has just written
      * @param content the content that note now carries, whole
+     * @param caller  the login the credentials named, the same one the note row was written with
      * @return what changed, as {@link SyncResult}
      */
     @Transactional
-    public SyncResult syncNote(UUID noteId, String content) {
+    public SyncResult syncNote(UUID noteId, String content, String caller) {
         int removed = linkRepository.deleteAllForNote(noteId);
 
         Set<String> named = signaturesOf(content);
@@ -159,12 +186,12 @@ public class NoteAttachmentLinkService {
             return new SyncResult(removed, 0, 0);
         }
 
-        Set<String> exists = attachmentService.findExistingSignatures(named);
+        Set<String> exists = attachmentService.findExistingSignatures(named, caller);
         List<NoteAttachmentLink> rows = new ArrayList<>();
         for (String signature : named) {
             if (!exists.contains(signature)) {
-                LOGGER.warn("Note {} links a file this database does not have: {}; the link is skipped and the note is "
-                        + "saved anyway.", noteId, signature);
+                LOGGER.warn("Note {} links a file its own account holds no row for: {}; the link is skipped and the note "
+                        + "is saved anyway.", noteId, signature);
                 continue;
             }
             rows.add(new NoteAttachmentLink(noteId, signature, OffsetDateTime.now()));

@@ -14,6 +14,7 @@ import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
 import com.notenode.backend.exception.DuplicateNoteTitleException;
+import com.notenode.backend.exception.ForeignRowException;
 import com.notenode.backend.exception.MissingRevisionException;
 import com.notenode.backend.exception.NoteAlreadyExistsException;
 import com.notenode.backend.exception.StaleRevisionException;
@@ -331,6 +332,30 @@ public class ApiProblemAdvice extends ResponseEntityExceptionHandler {
         return handleErrorResponseException(
                 new ResponseStatusException(HttpStatus.CONFLICT, ex.getMessage(), ex), new HttpHeaders(),
                 HttpStatus.CONFLICT, request);
+    }
+
+    /**
+     * NEW 2026-11-01 at P5.1 row 5 commit 5 (docs/P5.1-PLAN.md section 3.7 Q2, your word "All recommended"): the mapping
+     * of the ownership refusal - a caller reached a row that EXISTS and is not theirs. 403 is Q2's number, and the
+     * reasoning it was chosen on is written on {@code exception/ForeignRowException}: item 26 spent a phase making
+     * "bad identifier" and "no such row" distinguishable enough to pin in {@code p5.38badidshape} and a 404 would erase
+     * that; the identifiers are uuidv4, so confirming a row exists is not a walkable oracle; and this application already
+     * answers 403 at the role gate ({@code web/NotAuthorizedAccessDeniedHandler}, filter-chain half, which never reaches
+     * this class). 404 stays "no such row", 409 stays "the counter moved", 409 stays "the title is spoken for", 409 stays
+     * "a create names an identifier the database has" - all four unchanged by this handler, which invents nothing and
+     * carries the refusing site's sentence built in one place by {@code service/OwnershipGuard}.
+     *
+     * THE SIGNATURE is the one every handler this resolver reaches on its own carries (the measurement on
+     * {@link #handleUnauthorizedRequest} above names why {@code HttpHeaders} and {@code HttpStatusCode} are hand-built here
+     * rather than asked for), and the shape is the one this class answers every failure in: {@code
+     * application/problem+json}, the sentence in {@code detail}, {@code title} / {@code status} / {@code instance} left to
+     * the framework.
+     */
+    @ExceptionHandler(ForeignRowException.class)
+    protected ResponseEntity<Object> handleForeignRow(ForeignRowException ex, WebRequest request) {
+        return handleErrorResponseException(
+                new ResponseStatusException(HttpStatus.FORBIDDEN, ex.getMessage(), ex), new HttpHeaders(),
+                HttpStatus.FORBIDDEN, request);
     }
 
     /**

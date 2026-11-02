@@ -64,24 +64,45 @@ import { menuGroupsScreenAndSession } from './menuGroupsScreenAndSession';
  *
  * THE GREY-OUTS (ask 29, your word of 2026-10-28: "If a note is deleted, click on delete should not raise the
  * confirmation dialog ... just disable the menu entry, and same job for the node delete menu entry", with your answers
- * 29a choice C, 29b A, 29c A, 29d B and 29e A). Eight entries of these two groups now carry a `disable` thunk, and
- * this file only says WHICH entries ask WHICH question - the rule a thunk answers lives in
- * `src/features/trash/deletedSelection.ts` and the four questions are named in `useMenu.ts`'s `MenuAvailability`:
+ * 29a choice C, 29b A, 29c A, 29d B and 29e A) reached ELEVEN entries of these two groups by 2026-11-02 - the eight
+ * ask 29 named, item 26's `Node/Move`, and the two `New` entries under **D2** (docs/P5.1-PLAN.md section 29's queue,
+ * your word "Yes it makes sense" to the observation section 23 opened: "the `New note` / `New node` menu entries are
+ * **not greyed out** (the refusal sits in the confirm, which is what `Alt+N` reaches too)"). This file only says WHICH
+ * entries ask WHICH question; the rules a thunk answers live in TWO files - `src/features/trash/deletedSelection.ts`
+ * for the nine that act on a row that exists, `src/features/tree/newRowRules.ts` for the two that choose where a row
+ * that does not exist yet may be filed - and the SIX questions are named in `useMenu.ts`'s `MenuAvailability`:
  *  - `Rename` / `Move` / `Save` / `Delete` in the `Note` group and `Rename` / `Delete` in the `Node` group go dark over
- *    a deleted selection (29d B, the whole set, not only `Delete`); `New` and `Refresh` stay live in both groups
- *    because they do not act on a row, the two `History` entries stay live because reading a deleted row's saved
+ *    a deleted selection (29d B, the whole set, not only `Delete`).
+ *  - **RE-POINTED 2026-11-02 by D2, because the sentence that sat here is now false.** It read "`New` and `Refresh`
+ *    stay live in both groups because they do not act on a row", and it stays true of `Refresh` alone: a `Refresh`
+ *    re-reads the tree and needs no folder at all. A `New` entry acts on no row YET, but it acts SOMETHING WHERE -
+ *    the folder the tree has picked - and that is the row D2 asks about. `Note/New` goes dark when nothing is picked
+ *    or the picked folder is a marked one (the two states the confirm answers today, `useNoteNewAndDeleteDialogs.ts:155`
+ *    and `:163`, both read live on 2026-11-02 at `C:/msys64/tmp/p6_r285_d1_out.txt` and `C:/msys64/tmp/p6_r293_d1_out.txt`,
+ *    at :138 / :146 before D2's own opener refusal moved them).
+ *    `Node/New` goes dark over the marked folder and STAYS LIVE over nothing picked, because nothing picked IS a root
+ *    and the standing ruling of docs/P5.1-PLAN.md section 21 item 2 - an account with an empty tree must still be able
+ *    to make a root - forbids darkening the only door such an account has. The asymmetry is the ruling, not an
+ *    oversight, and `useMenuGreyouts.test.ts` pins it in both directions. `Refresh` stays live in both groups, exactly
+ *    as it was: it re-reads the tree. The two `History` entries stay live because reading a deleted row's saved
  *    versions is what the tick is for - a marked folder's history is the only account of what it held - and the two
  *    `Properties` entries carry no grey-out either (your answer (a) of 2026-10-30: every dark entry here guards a WRITE).
  *  - the two `Restore` entries are the mirror (29e A): dark over a live selection, which is honest, because what each
  *    of them answers today for a live selection is NOTHING - `src/features/trash/useTrashPanel.ts`'s
  *    two guards already refuse it. An entry that looks live and does nothing is what this ask removes.
  *  - the entries stay in the list, named, with icon and tooltip (`MenuList.vue` renders them through Quasar's own `q-item`
- * disable), which is 29c A. Three of them have a SECOND opener no menu can grey out - `Alt+D` on `handleDeleteNote`,
- * `Alt+R` and `F2` on `handleRenameNote` (`src/features/navigation/useShortcuts.ts`) - and those two handlers refuse on
- * the same account, which is 29b A. `Save` needed nothing: `handleSaveNote` already refuses a marked note (ask 6, the
- * read-only switch in `src/features/editor/noteReadOnly.ts`). `Move` and the two node entries have no other opener -
- * measured, `handleMoveNote` / `handleRenameNode` / `handleDeleteNode` are menu-thunk-only - so the dark entry IS the
- * whole refusal THIS file writes for them and no second guard was written. Since 2026-10-31 the note move is refused
+ * disable), which is 29c A. FOUR of them have a SECOND opener no menu can grey out - `Alt+D` on `handleDeleteNote`,
+ * `Alt+R` and `F2` on `handleRenameNote`, and since D2 `Alt+N` / `Cmd+N` on `handleNewNote`
+ * (`src/features/navigation/useShortcuts.ts:90`, reached live on 2026-11-02 by the same keystroke that carried D1's
+ * reading) - and those three handlers refuse on the SAME account their entry asks, which is 29b A extended to the new
+ * pair by `src/features/tree/newRowRules.ts`. `Save` needed nothing: `handleSaveNote` already refuses a marked note (ask 6, the
+ * read-only switch in `src/features/editor/noteReadOnly.ts`). `Move`, the `Node` group's `Rename` / `Delete` and -
+ * since D2 - that group's own `New` have no other opener - measured, `handleMoveNote` / `handleRenameNode` /
+ * `handleDeleteNode` / `handleNewNode` are called from
+ * `useBrowseComposition.ts`'s menu thunk and nowhere else in `src` (a grep of every `.vue` file under `src` finds them
+ * only in
+ * `BrowseDialogs.test.ts`'s prop census) - so the dark entry IS the whole refusal THIS file writes for them and no
+ * second guard was written. Since 2026-10-31 the note move is refused
  * below this file too: `NoteService.moveNote` answers 409 for a marked note or a marked destination. The `Node` group's
  * `Move` entry (item 26, 2026-10-30) joins that family: measured, `handleMoveFolder` is reached from its menu thunk only.
  */
@@ -100,6 +121,15 @@ export function menuGroups(
           icon: 'add',
           command: () => handlers.newNode(),
           tooltip: 'Create a new node',
+          // D2 (2026-11-02, docs/P5.1-PLAN.md section 29's queue, your word "Yes it makes sense"): dark over a folder the
+          // delete marked, and over NOTHING ELSE. Nothing picked stays LIVE - nothing picked IS a root, and an account
+          // whose tree holds no folder must still be able to make one (section 21 item 2, pinned on an empty tree in
+          // `src/features/node/useNewNodeDialog.test.ts`), so darkening it on an empty selection would strand the one
+          // door such an account has. The account lives in `src/features/tree/newRowRules.ts`, and `handleNewNode` asks
+          // it too before the dialog opens; `confirmNewNode`'s marked-parent sentence (read live at :104, now :119) stays
+          // as the backstop. No shortcut reaches this entry - the
+          // standing reason - so the dark entry is the whole refusal the menu side writes for it.
+          disable: availability.newNodeBlocked,
         },
         {
           label: 'Rename',
@@ -205,6 +235,14 @@ export function menuGroups(
           icon: 'add',
           command: () => handlers.newNote(),
           tooltip: 'Create a new note (Alt+N/Cmd+N)',
+          // D2 (2026-11-02): dark when NOTHING is picked (a note has no home without a folder) or when the picked folder
+          // is one the delete marked - the two states the confirm answers today at `useNoteNewAndDeleteDialogs.ts:155`
+          // and `:163` (read at :138 / :146, before this ruling's opener refusal moved them). The account is
+          // `src/features/tree/newRowRules.ts`'s
+          // `noteCreateBlocked`, asked at this entry AND at `handleNewNote`, because this entry's own tooltip advertises
+          // the two keys a grey-out cannot grey out: `Alt+N` / `Cmd+N` go from `src/features/navigation/useShortcuts.ts:90`
+          // straight to the handler, past any menu.
+          disable: availability.newNoteBlocked,
         },
         {
           label: 'Rename',

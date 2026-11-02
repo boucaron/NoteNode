@@ -105,7 +105,7 @@ class GuardedWriteClearingTest {
     @Test
     void theNoteRenameIsInsideTheRuleItWasMissingFrom() throws NoSuchMethodException {
         Method rename = NoteRepository.class.getMethod("renameNoteTitle", java.util.UUID.class, String.class,
-                String.class, java.time.OffsetDateTime.class, long.class, long.class);
+                String.class, java.time.OffsetDateTime.class, long.class, long.class, String.class);
         Modifying modifying = rename.getAnnotation(Modifying.class);
 
         assertTrue(modifying.clearAutomatically(),

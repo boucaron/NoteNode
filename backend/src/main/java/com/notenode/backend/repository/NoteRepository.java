@@ -56,10 +56,34 @@ public interface NoteRepository extends JpaRepository<Note, UUID> {
      * filter of that kind changes no answer this application gives today - only answers a delete would otherwise have
      * created. The search read further down this file still carries the same filter.
      */
+    /**
+     * P5.1 row 5 commit 3 (2026-11-01, docs/P5.1-PLAN.md section 3.7 Q1 and Q5, your word "All recommended"): THE OWNER
+     * PREDICATE, in both halves. Q1(a) is one sentence - <i>a note row is visible to its owner only</i> - and this is the
+     * read the browser's notes panel asks, so it is where that sentence lands first. {@code :caller} is the login
+     * {@code service/CallerLogin} read out of the credentials, passed by {@code service/NoteService} from the controller:
+     * a body cannot name an owner ({@code dto/NoteWriteRequest} has no such field) and neither can a query string, so the
+     * only owner a read can be judged against is the one the credentials carry.
+     *
+     * WHAT THIS DOES NOT FILTER, and that half is the ruling rather than an oversight: the FOLDER. Q1(a) makes a folder
+     * visible to every role holder, so {@code notenodeallowed} still sees the ROOT and {@code test} and can still open
+     * them - what it no longer sees is rows of another account inside them. Measured before this filter existed
+     * ({@code C:/msys64/tmp/p6_r30_commit3_reads.sql} -> {@code p6_r30_out.txt}): the ROOT carries 4 active notes, 3 of
+     * them {@code notenodedemo}'s and 1 {@code notenodeallowed}'s, and every other active folder of this database carries
+     * only {@code notenodedemo}'s rows - so this predicate takes this application's own second account from 4 rows in the
+     * ROOT panel to 1, and to 0 rows in every other folder it can still open. The tree stays navigable; the panel is
+     * empty in a folder whose notes are not the caller's, which is what Q1(a) chose over hiding the tree.
+     *
+     * NO {@code ORDER BY} IS TOUCHED HERE, in this or in any other read below: ASK 9 (the fifteen marked-row order
+     * rulings, {@code NULLS LAST} included) is still open, and an order key is a ruling waiting to be taken, not a
+     * side effect of a filter.
+     */
     @Query(value = "SELECT n FROM Note n WHERE n.parentNotenodeId = :parentNoteNode and n.active = true "
+            + "AND n.ownerId = :caller "
             + "ORDER BY n.createDate DESC, n.id",
-            countQuery = "SELECT count(n) FROM Note n WHERE n.parentNotenodeId = :parentNoteNode and n.active = true")
-    Page<Note> findAllByParentNoteNodeId(@Param("parentNoteNode") UUID parentNoteNode, Pageable pageable);
+            countQuery = "SELECT count(n) FROM Note n WHERE n.parentNotenodeId = :parentNoteNode and n.active = true "
+            + "AND n.ownerId = :caller")
+    Page<Note> findAllByParentNoteNodeId(@Param("parentNoteNode") UUID parentNoteNode, Pageable pageable,
+            @Param("caller") String caller);
 
     /**
      * NEW 2026-10-26, THE TRASH LIST OF NOTES (docs/P5-PLAN.md item 21, ruling (c)1); READ 2026-10-27 to answer ONE
@@ -92,9 +116,26 @@ public interface NoteRepository extends JpaRepository<Note, UUID> {
      * P5.10: paged, with the identifier tie-break and the explicit count described on
      * {@link #findAllByParentNoteNodeId} above.
      */
-    @Query(value = "SELECT n FROM Note n WHERE n.active = FALSE ORDER BY n.createDate DESC, n.id",
-            countQuery = "SELECT count(n) FROM Note n WHERE n.active = FALSE")
-    Page<Note> findTrashNotes(Pageable pageable);
+    /**
+     * P5.1 row 5 commit 3 (docs/P5.1-PLAN.md section 3.7 Q5, taken): the trash takes the same rule as the tree, because
+     * "delete" in this application means mark-inactive - a trash list that showed B's marked rows to A would be the same
+     * hole with a Restore button on it. The owner predicate goes in the page half AND the count half, so a page of the
+     * trash and the number behind it answer the same set of rows.
+     *
+     * MEASURED, before and after, on this database ({@code p6_r30_out.txt}): 18 notes, 3 of them marked, and all three
+     * belong to {@code notenodeallowed}. So today this address answers 3 rows to a caller who does not own any of them,
+     * and after this filter it answers 3 to its owner and 0 to {@code notenodedemo}. That is an answer this application
+     * gives today changing, on an address the saved {@code p5.39merged} pair carries - which is why it is written here
+     * before the pair is re-taken rather than found in the diff of a snapshot comparison.
+     *
+     * The three marked {@code notenodeallowed} rows stay visible to their owner (with 22 of their history rows) and
+     * invisible to the owners of the folders they sit in ({@code test} and {@code deletedchild}, both owned by
+     * {@code notenodedemo}) - Q1(a) again, on a list of rows no panel draws until the tick is on.
+     */
+    @Query(value = "SELECT n FROM Note n WHERE n.active = FALSE AND n.ownerId = :caller "
+            + "ORDER BY n.createDate DESC, n.id",
+            countQuery = "SELECT count(n) FROM Note n WHERE n.active = FALSE AND n.ownerId = :caller")
+    Page<Note> findTrashNotes(Pageable pageable, @Param("caller") String caller);
 
 
     /**
@@ -124,14 +165,75 @@ public interface NoteRepository extends JpaRepository<Note, UUID> {
      * family {@code GuardedWriteClearingTest} counts is unchanged by them (it counts `@Modifying` statements, and this
      * file still carries six).
      */
-    @Query("SELECT n FROM Note n WHERE n.parentNotenodeId = :parentNoteNode AND n.title = :title")
-    List<Note> findNotesHoldingTitle(@Param("parentNoteNode") UUID parentNoteNode, @Param("title") String title);
+    /**
+     * P5.1 row 5 commit 3 (docs/P5.1-PLAN.md section 3.5's filter scope, which counts both title reads among the 24
+     * declared things, and section 3.7 Q1): the title rule is read by a CALLER now.
+     *
+     * **WHAT THIS CHANGES ABOUT THE RULE ITSELF, and it is named here because section 3.7 never says it.** Q1(a) says a
+     * note row is visible to its owner only, and a rule about a title is a rule about rows: filtering this read turns
+     * "no two notes in one folder carry the same title" into "no two notes of one owner in one folder carry the same
+     * title", which lets two accounts put identically-titled notes in the same folder. The alternative - leaving this
+     * read unfiltered - refuses a caller's create with 409 about a row the caller cannot see, cannot rename, cannot move
+     * and cannot delete, with no action available at all. That dead end is the reason the filter is the default taken
+     * here, and the consequence (a folder that can hold two notes of the same title belonging to two accounts, and
+     * {@code service/TitleGuard}'s second sentence about a marked row of ANOTHER account becoming unreachable as an
+     * explanation) is recorded in docs/P5.1-PLAN.md as a consequence of Q1(a) needing your word, not as a defect in
+     * this statement.
+     *
+     * MEASURED BEFORE THE FILTER ({@code p6_r30_out.txt}): no folder of this database holds two notes of one exact
+     * title, and no marked note shares a title with a live one - 0 rows answered by both halves of that measurement. So
+     * the same thing the 2026-10-25 active-flag measurement said about the lists holds about this rule: it changes no
+     * answer this application gives today, only answers a second account's write would otherwise have created.
+     *
+     * What is NOT changed by this predicate, pinned in {@code repository/TitleUniquenessRuleTest}: still PER FOLDER, still
+     * exact case (no {@code lower}, no {@code upper}, no {@code trim}), still NO {@code active} filter - a marked row's
+     * title still counts - and the create half still names no identifier.
+     *
+     * **THE WORD THAT WAS OWED IS GIVEN** (2026-11-01 ~22:1x, docs/P5.1-PLAN.md section 10 ruling 2, your words
+     * "Titles are unique per folder and per owner"). The consequence this paragraph named as needing your word is the
+     * rule now: one folder may hold two notes of one exact title, one per account, and a clash is always a row the
+     * caller can see, rename, move or delete - the only refusal this application writes that the refused caller can act
+     * on. {@code TitleUniquenessRuleTest} now pins the predicate as the fourth part of the rule instead of leaving it a
+     * default, and {@code NoteOwnershipAcceptanceTest} pins both halves as ANSWERS on the measured titles.
+     */
+    @Query("SELECT n FROM Note n WHERE n.parentNotenodeId = :parentNoteNode AND n.title = :title "
+            + "AND n.ownerId = :caller")
+    List<Note> findNotesHoldingTitle(@Param("parentNoteNode") UUID parentNoteNode, @Param("title") String title,
+            @Param("caller") String caller);
 
     /** The rename half of the read above, with the row being renamed excluded by identifier. */
     @Query("SELECT n FROM Note n WHERE n.parentNotenodeId = :parentNoteNode AND n.title = :title "
-            + "AND n.id <> :excludeNoteId")
+            + "AND n.id <> :excludeNoteId AND n.ownerId = :caller")
     List<Note> findNotesHoldingTitleOtherThan(@Param("parentNoteNode") UUID parentNoteNode,
-            @Param("title") String title, @Param("excludeNoteId") UUID excludeNoteId);
+            @Param("title") String title, @Param("excludeNoteId") UUID excludeNoteId,
+            @Param("caller") String caller);
+
+    /**
+     * P5.1 ASK 10 commit 2 (2026-11-02, ruling A6, the owner's word "a"): DOES THIS CALLER HAVE A NOTE WITH THAT
+     * IDENTIFIER - the existence question `GET /attachments/list?noteId=` asks, answered per caller for the first time.
+     *
+     * WHY IT IS A COUNT AND NOT `existsById`. The inherited `existsById` of `JpaRepository` cannot be given a predicate
+     * - it is the half of this schema's reach row 5 commit 5 wrote `service/OwnershipGuard` for - and ruling A6 makes
+     * this existence question caller-scoped, so the question needs a statement. `SELECT count(n)` is the JPQL that is
+     * never ambiguous about what it answers; the comparison against zero belongs in the service that asks the question,
+     * which is the same split {@code NoteNodeRepository#countActiveRoots} and {@code
+     * NoteNodeMoveService#countMovedFolderOnTheParentsAbove} use.
+     *
+     * MARKED NOTES COUNT, deliberately (ruling A6: "marked notes of your own account stay included so the row 7 ruling
+     * survives", beside row 7's own answer 3 (a), "the link is still available because it can be reused in other
+     * notes"). A marked note exists, it keeps its links and its pictures have to keep rendering for the restore that
+     * may bring it back; an `active` filter here would answer "no such note" about a note the caller is looking at.
+     *
+     * WHAT IT ANSWERS FOR A CALLER THE CREDENTIALS NAME NOBODY: zero, and the address answers its 404. A predicate on
+     * a value nothing matches is the fail-closed answer every other read of this application gives that case.
+     *
+     * THE CONSEQUENCE, named because it is a status answer changing: a `noteId` belonging to ANOTHER account now
+     * answers the same 404 an absent `noteId` answers. Before this commit a foreign note was answered with its own
+     * attachment rows (measured: 200 with five rows for `notenodedemo`'s `1f5c5d2c-…`, as `notenodeallowed`,
+     * `C:/msys64/tmp/p6_r209_out.txt`); now it is refused, and the refusal does not say whether the note exists.
+     */
+    @Query("SELECT count(n) FROM Note n WHERE n.id = :noteId AND n.ownerId = :caller")
+    long countNotesOfCaller(@Param("noteId") UUID noteId, @Param("caller") String caller);
 
 
     /**
@@ -144,6 +246,25 @@ public interface NoteRepository extends JpaRepository<Note, UUID> {
      * of writes a note is, and the same words meaning two things in one schema is the mistake this schema has already
      * been caught making (`revision` on a row beside `version_id` in the history chain). `create_date` stays out of
      * every one of these lists, for the reason `editNoteRow` carries.
+     *
+     * **AND EVERY ONE OF THEM IS NOW JUDGED AGAINST ITS OWNER (2026-11-01, P5.1 row 5 commit 3: `AND n.ownerId = :caller`
+     * in the WHERE of all six, and NOTHING added to any SET list).** A write may change a row that is the caller's; a
+     * write may not take over a row that is somebody else's, and the two facts are kept apart the way `dd00a8b` kept
+     * them - the SET lists name title, content, parent, flags, the who and the counter, and never `owner_id`. Judging
+     * ownership inside the statement is how every refusal of these two tables already works (your word "all of them" for
+     * the counter half, and section 3.7 Q6 for this one): Postgres re-checks the predicate after waiting for a concurrent
+     * writer's lock, so the write that was not allowed answers ZERO rows and nothing was written - and no
+     * `if (owner.equals(caller))` was added in front of the six, which is what Q3's "the predicate in the declared things"
+     * asked for.
+     *
+     * **THE SHAPE A FOREIGN WRITE ANSWERS UNTIL THE GUARD HELPER LANDS, named rather than smoothed.** A statement that
+     * answers zero rows is read by these services as the refusal it was written for - `service/RevisionGuard` and
+     * `web/ApiProblemAdvice` say 409 "the row moved" - so between this commit and the guard helper of docs/P5.1-PLAN.md
+     * section 0.2 item 4, a write onto a row that exists and is not the caller's answers 409 where Q2 rules 403. The
+     * helper is what lands the ruled shape, because it judges the row the service already loaded, before the statement
+     * runs; the SQL predicate stays as the second line, the one Postgres enforces whatever the Java does. Nothing on the
+     * live stack answers either number yet - pid 27336 predates this code - and `C:/msys64/tmp/p6_r30_out.txt` measured
+     * 0 NULL owners in both tables, so no row is caught between the two shapes today.
      */
     /**
      * `flushAutomatically` / `clearAutomatically` are on this statement NOW, on your word of 2026-10-31 (docs/P5-PLAN.md
@@ -160,10 +281,10 @@ public interface NoteRepository extends JpaRepository<Note, UUID> {
      */
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("UPDATE Note n SET n.title = :newTitle, n.lastChangedBy = :changedBy, n.lastChangedAt = :changedAt, "
-            + "n.revision = :next WHERE n.id = :noteId AND n.revision = :expected")
+            + "n.revision = :next WHERE n.id = :noteId AND n.revision = :expected AND n.ownerId = :caller")
     int renameNoteTitle(@Param("noteId") UUID noteId, @Param("newTitle") String newTitle,
             @Param("changedBy") String changedBy, @Param("changedAt") OffsetDateTime changedAt,
-            @Param("expected") long expected, @Param("next") long next);
+            @Param("expected") long expected, @Param("next") long next, @Param("caller") String caller);
 
     /**
      * P5.7 (2026-10-30, docs/P5-PLAN.md section 6 row 5, your answer "all of them"): the whole-row EDIT, the write the
@@ -196,7 +317,7 @@ public interface NoteRepository extends JpaRepository<Note, UUID> {
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("UPDATE Note n SET n.title = :title, n.content = :content, n.parentNotenodeId = :parentNotenodeId, "
             + "n.active = :active, n.lastChangedBy = :changedBy, n.lastChangedAt = :changedAt, "
-            + "n.revision = :next WHERE n.id = :noteId AND n.revision = :expected")
+            + "n.revision = :next WHERE n.id = :noteId AND n.revision = :expected AND n.ownerId = :caller")
     int editNoteRow(@Param("noteId") UUID noteId,
             @Param("title") String title,
             @Param("content") String content,
@@ -205,7 +326,7 @@ public interface NoteRepository extends JpaRepository<Note, UUID> {
             @Param("changedBy") String changedBy,
             @Param("changedAt") OffsetDateTime changedAt,
             @Param("expected") long expected,
-            @Param("next") long next);
+            @Param("next") long next, @Param("caller") String caller);
 
     /**
      * P5.4 row 8 (2026-10-30, docs/P5-PLAN.md section 6 row 8, your answers 1, 4 and 5 of this row's seven opening
@@ -231,14 +352,15 @@ public interface NoteRepository extends JpaRepository<Note, UUID> {
      */
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("UPDATE Note n SET n.title = :title, n.content = :content, n.lastChangedBy = :changedBy, "
-            + "n.lastChangedAt = :changedAt, n.revision = :next WHERE n.id = :noteId AND n.revision = :expected")
+            + "n.lastChangedAt = :changedAt, n.revision = :next WHERE n.id = :noteId AND n.revision = :expected "
+            + "AND n.ownerId = :caller")
     int restoreVersionRow(@Param("noteId") UUID noteId,
             @Param("title") String title,
             @Param("content") String content,
             @Param("changedBy") String changedBy,
             @Param("changedAt") OffsetDateTime changedAt,
             @Param("expected") long expected,
-            @Param("next") long next);
+            @Param("next") long next, @Param("caller") String caller);
 
     /** P5.7: the mark-inactive write of a delete (docs/P5-PLAN.md section 6 row 5) - the one flag, the counter, one
      *  statement, and the expected number in the WHERE. Guarded so a delete from a window looking at an old view of the
@@ -250,12 +372,12 @@ public interface NoteRepository extends JpaRepository<Note, UUID> {
      *  (`service/CallerLogin`), not written with an empty name. */
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("UPDATE Note n SET n.active = FALSE, n.lastChangedBy = :changedBy, n.lastChangedAt = :changedAt, "
-            + "n.revision = :next WHERE n.id = :noteId AND n.revision = :expected")
+            + "n.revision = :next WHERE n.id = :noteId AND n.revision = :expected AND n.ownerId = :caller")
     int markNoteInactive(@Param("noteId") UUID noteId,
             @Param("changedBy") String changedBy,
             @Param("changedAt") OffsetDateTime changedAt,
             @Param("expected") long expected,
-            @Param("next") long next);
+            @Param("next") long next, @Param("caller") String caller);
 
     /** P5.7: the write a restore makes, guarded like its neighbours, and it carries the PARENT as well as the flag -
      *  which is what the old `save(...)` did in one flush. A marked note that carries no folder at all is filed on the
@@ -266,13 +388,13 @@ public interface NoteRepository extends JpaRepository<Note, UUID> {
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("UPDATE Note n SET n.active = TRUE, n.parentNotenodeId = :parentNotenodeId, "
             + "n.lastChangedBy = :changedBy, n.lastChangedAt = :changedAt, n.revision = :next "
-            + "WHERE n.id = :noteId AND n.revision = :expected")
+            + "WHERE n.id = :noteId AND n.revision = :expected AND n.ownerId = :caller")
     int restoreNoteRow(@Param("noteId") UUID noteId,
             @Param("parentNotenodeId") UUID parentNotenodeId,
             @Param("changedBy") String changedBy,
             @Param("changedAt") OffsetDateTime changedAt,
             @Param("expected") long expected,
-            @Param("next") long next);
+            @Param("next") long next, @Param("caller") String caller);
 
     /** P5.7: the parent move, guarded like its neighbours. The parent the caller names is checked for existing by the
      *  service before this runs, and that check is unchanged: this statement decides nothing about the new parent, it
@@ -280,13 +402,13 @@ public interface NoteRepository extends JpaRepository<Note, UUID> {
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("UPDATE Note n SET n.parentNotenodeId = :newParentNotenodeId, n.lastChangedBy = :changedBy, "
             + "n.lastChangedAt = :changedAt, n.revision = :next "
-            + "WHERE n.id = :noteId AND n.revision = :expected")
+            + "WHERE n.id = :noteId AND n.revision = :expected AND n.ownerId = :caller")
     int moveNoteToParent(@Param("noteId") UUID noteId,
             @Param("newParentNotenodeId") UUID newParentNotenodeId,
             @Param("changedBy") String changedBy,
             @Param("changedAt") OffsetDateTime changedAt,
             @Param("expected") long expected,
-            @Param("next") long next);
+            @Param("next") long next, @Param("caller") String caller);
 
     /**
      * FULL TEXT SEARCH (`GET /notes/search`), active rows only, for the same reason as the list above.
@@ -323,6 +445,23 @@ public interface NoteRepository extends JpaRepository<Note, UUID> {
      * `com.notenode.backend.dto.NoteSearchResult`. The first six are the six keys this address has answered since
      * before P1; the seventh is new. Nothing about the six changed.
      *
+     * CORRECTED FORWARD 2026-11-01 (P5.1 row 5, docs/P5.1-PLAN.md section 3.8): the paragraph above says SEVEN slots and
+     * lists six columns plus the snippet, and the statement below answers EIGHT - `n.revision` was put between the six
+     * and the snippet at P5.7 (2026-10-30), which `service/NoteService#toSearchResult` names and this header did not.
+     * The paragraph is left as it was written and the count is corrected here, on the rule that a stale reading is
+     * answered forward. The eighth slot matters to row 5 for one reason: an owner column could travel into this read as a
+     * ninth, and it does not - `:caller` appears in the WHERE of both halves and in no SELECT list, so nothing about the
+     * eight slots, their order or `NoteSearchResult`'s eight members moves in this commit, and
+     * `repository/NativeReadProjectionTest` keeps this statement pinned OUTSIDE its projection rule for the same reason
+     * it always did (`Page<Object[]>`, no entity built out of the ResultSet).
+     *
+     * THE OWNER PREDICATE (section 3.7 Q1 and Q5, taken): one sentence covers every note list - the tree, the trash and
+     * this search - so a search hit cannot reach a row the caller does not own. Measured on this database
+     * (`C:/msys64/tmp/p6_r30_out.txt`): 15 active rows carry a non-null `search_vector`, 14 of them `notenodedemo`'s and 1
+     * `notenodeallowed`'s, and the saved pair's own query (`documentation`) answers 0 rows for both accounts - so the
+     * filter changes no answer this application gives today on that address, and changes every answer a second account's
+     * query would otherwise have got.
+     *
      * RE-POINTED AT P5.10 (2026-10-29), because P5-PLAN section 3 says a written reading that a measurement disproves is
      * corrected as you go. The sentence that used to sit at the end of the paragraph above claimed the saved shape pair
      * for `/notes/search?query=documentation` - 2 bytes, `[]` - does not move. It moved: this read is paged, so the body
@@ -338,10 +477,12 @@ public interface NoteRepository extends JpaRepository<Note, UUID> {
             + "'StartSel=<b>,StopSel=</b>,MaxWords=25,MinWords=3,MaxFragments=1') "
             + "FROM note n "
             + "WHERE n.search_vector @@ websearch_to_tsquery(n.lang, :query) AND n.active = TRUE "
+            + "AND n.owner_id = :caller "
             + "ORDER BY ts_rank(n.search_vector, websearch_to_tsquery(n.lang, :query)) DESC, n.create_date DESC, n.id",
             countQuery = "SELECT count(*) FROM note n "
-            + "WHERE n.search_vector @@ websearch_to_tsquery(n.lang, :query) AND n.active = TRUE",
+            + "WHERE n.search_vector @@ websearch_to_tsquery(n.lang, :query) AND n.active = TRUE "
+            + "AND n.owner_id = :caller",
             nativeQuery = true)
-    Page<Object[]> searchNote(@Param("query") String query, Pageable pageable);
+    Page<Object[]> searchNote(@Param("query") String query, Pageable pageable, @Param("caller") String caller);
 
 }
