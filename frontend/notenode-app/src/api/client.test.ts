@@ -842,7 +842,19 @@ describe('every request P4 moved is proven moved - and src/api/** is now the onl
        reads the moved file as text and adds it to the two loops it already runs over this feature's files. Re-taken
        out-of-band the same way every re-point above did it, `find src -name '*.ts' -o -name '*.vue'` through the same
        two exclusions, on 2026-11-02: 102. */
-    expect(paths).toHaveLength(102);
+    /* RE-POINTED 2026-11-02 (docs/P5.2-PLAN.md section 10 item 2, P5.2 row 1 pin 2, ASK 1's ruling closed the same day):
+       102 -> 103, ONE file, `src/features/trash/clearedSelection.ts`, the one account of "may this table's selection
+       outlive the row it picked, and what does the panel say when it cannot" - the two questions the two row writes of
+       `src/stores/notesStore.ts` ask it, and the one wording `src/components/NotesPanel.vue` prints. It issues NO
+       request, imports neither `axios` nor the shared client, carries no `/api` literal and no URL string and reads no
+       store; its only import of another feature is `../trash/deletedSelection.ts`'s existing one account of a marked
+       row, the same import `../tree/newRowRules.ts` was named for on the block above - so neither negative pattern
+       below moved, the six `dialogTextLiteralFiles` and their 7 occurrences are UNCHANGED, and the axios gate itself
+       still answers 0 for every file outside `src/api`. Its test sibling (`clearedSelection.test.ts`) is excluded by the
+       second negative, and `../features/trash/` was already in the folder-presence list below. Re-taken out-of-band the
+       same way every re-point above did it, `find src -name '*.ts' -o -name '*.vue'` through the same two exclusions,
+       on 2026-11-02: 103. */
+    expect(paths).toHaveLength(103);
     expect(paths.length).toBeGreaterThanOrEqual(24);
     // ...both spellings the gate must reach are reached (`?raw` on a `.vue` and on a `.ts`), and every folder the
     // phase wrote into is present, so a folder that MOVES cannot hide from the glob either.

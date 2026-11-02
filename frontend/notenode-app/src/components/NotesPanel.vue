@@ -110,6 +110,24 @@
          `NotAuthorizedDialog.vue` stay out of it. Nothing is decided here about a refusal, and since this ask this file
          no longer even reads the name one. -->
 
+    <!-- WHY NOTHING IS PICKED (P5.2 row 1 pin 2, 2026-11-02, docs/P5.2-PLAN.md section 10 item 2, ASK 1's ruling of
+         2026-11-02: "a selection that survives its own row being hidden or marked - it clears, and the panel says so").
+         The defect is the one docs/P5-ITEM26-STOP-20261031-1640.md finding 3 read live in your tab on 2026-10-31 - "a
+         menu can act on a selection that is not on screen" - and the half that was missing was the SAYING: the store
+         that owns this table's rows and its pick now answers which of the two ways the row left (this application marked
+         it out, or a load stopped holding it) and this line says it, in the one wording `../features/trash/clearedSelection.ts`
+         spells. It is drawn only when there is something to say and nothing is picked. THE WORDING IS NOT A RULING I WAS
+         GIVEN - docs/P5.2-PLAN.md section 9 leaves the wording of the two `alert()` sentences open and no ruling has been
+         given for this line either, so it is mine to write and yours to re-word. Whether the line belongs HERE, how big
+         it should be, and what it looks like beside the tick and `History` is reading C of docs/P5.2-PLAN.md section 10,
+         which is your tab and not a row of mine; the unit rows pin the rule as data and this line as a count.
+         NOT the refusal sentence ask 27 moved into a dialog on 2026-10-28: that stays in
+         `src/components/RestoreRefusalDialog.vue`, mounted once in `src/components/BrowseOtherDialogs.vue`, and the class
+         it used to be drawn with is pinned gone in `src/components/RestoreRefusalDialog.test.ts`. -->
+    <div v-if="selectionClearedSentence" class="q-mt-xs text-caption text-grey-8">
+      {{ selectionClearedSentence }}
+    </div>
+
     <!-- THE ROW UNDER THE TABLE: the show-deleted TICK and the ONE entry (`History`). `History` is the shipped one,
          kept in the shipped order. `Restore` was added
          here on 2026-10-27 (docs/P5-PLAN.md item 22) as the note twin of the folder entry `TreePanel.vue` carried -
@@ -160,6 +178,8 @@ import type { QTableColumn } from 'quasar';
 import { TABLE_PAGE_SIZE } from '../api/paging';
 import type { Note } from '../models/Note';
 import { useTrashStore } from '../stores/trashStore';
+import { useNotesStore } from '../stores/notesStore';
+import { clearedSelectionSentence } from '../features/trash/clearedSelection';
 import { noteStateLabel } from '../features/trash/trashLabels';
 import { changedLine } from '../features/changeAttribution/changeLabels';
 import { formatShortDate } from '../utils/dateUtils';
@@ -205,6 +225,25 @@ export default defineComponent({
        (2026-10-28) - the dialog that prints it reads it from the same store, in
        `src/components/BrowseOtherDialogs.vue`. */
     const { showDeletedNotes } = storeToRefs(trashStore);
+
+    /* THE SECOND STORE THIS PANEL READS, read for ONE name and for nothing else (P5.2 row 1 pin 2, 2026-11-02,
+       docs/P5.2-PLAN.md section 10 item 2). The same reason `src/stores/trashStore.ts` is read here rather than
+       threaded through the two layouts applies: `DesktopLayout.vue` and `MobileLayout.vue` are at 224 and 200 lines and
+       `src/features/browse/useBrowseComposition.ts` is over its aim already, and the name is written by the store that
+       owns the rows and the pick. What this panel still decides about nothing: not the selection, not the rows, not the
+       wording - `../features/trash/clearedSelection.ts` holds the wording and `src/stores/notesStore.ts` holds the fact
+       that a pick ended because its own row left the show. */
+    const notesStore = useNotesStore();
+    const { selectionClearedReason } = storeToRefs(notesStore);
+
+    /** THE LINE, or its absence. The sentence answers "why is nothing picked", so the moment this table is handed a
+     *  pick it has nothing left to say - and the pick it is handed is the same array the store owns
+     *  (`useBrowseComposition.ts`'s `selectedNote`), which is why the check reads the prop instead of copying it. */
+    const selectionClearedSentence = computed(() => {
+      const picked = props.selectedNote ?? [];
+
+      return picked.length > 0 ? '' : clearedSelectionSentence(selectionClearedReason.value);
+    });
 
     /** THE LABEL AND THE MARKING, read off the row's own flag and nothing else, on your word of 2026-10-27 ("active =
      *  true, the note or the node is not deleted, if active = false it is soft deleted and that's it"). The tick plays
@@ -256,6 +295,7 @@ export default defineComponent({
     return {
       formatShortDate,
       showDeletedNotes,
+      selectionClearedSentence,
       rowLabel,
       noteRowClass,
       noteChangedLine,

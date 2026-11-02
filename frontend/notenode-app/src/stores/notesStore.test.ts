@@ -24,6 +24,10 @@ import rowWiringSource from '../features/browse/useBrowseRowWiring?raw';
    so the `<q-table>` whose bindings this file counts - the two D-5 landed - is read there, and the two layouts are read
    for the relay they added. */
 import notesPanelSource from '../components/NotesPanel.vue?raw';
+/* P5.2 row 1 pin 2 (2026-11-02, docs/P5.2-PLAN.md section 10 item 2): one claim below is a COUNT OF THIS STORE'S OWN
+   SOURCE - that the selection notice has exactly one writer line. The `?raw` read is how every other such claim in this
+   project is measured (`src/api/client.test.ts`, `src/stores/editorStore.test.ts`). */
+import notesStoreSource from './notesStore?raw';
 
 /*
  * P4.4 (docs/P4-PLAN.md §E.1: "Half of D-5: the two `@update:selectedNote` bindings and `selectedNote` land
@@ -299,7 +303,13 @@ describe('row writes', () => {
     expect(store.removeRow(null)).toBe(false);
   });
 
-  it('removeRow does not touch the selection (confirmDeleteNote never cleared it, and the walk shows it does not)', () => {
+  /* RE-POINTED 2026-11-02 (docs/P5.2-PLAN.md section 10 item 2, P5.2 row 1 pin 2). The title used to read "removeRow
+     does not touch the selection (confirmDeleteNote never cleared it, and the walk shows it does not)" - a sentence
+     about the case pinned below, in which the row that leaves the table is NOT the row that was picked. The case where
+     the row that leaves IS the picked one is what pin 2 closes, and it is pinned in the describe under this one. Nothing
+     about this behaviour changed: a row leaving while another one is picked still leaves that pick alone, ticked.
+     The extra line added here is the OTHER half of the same fact - a clear that is not happening announces nothing. */
+  it('removeRow leaves the pick alone when the row it removes is NOT the picked one', () => {
     store.applyLoadedNotes([note('n-1'), note('n-2')]);
     store.selectRow(store.rows[0]!);
 
@@ -307,6 +317,7 @@ describe('row writes', () => {
 
     expect(store.selected).toHaveLength(1);
     expect(store.selected[0]!.id).toBe('n-1');
+    expect(store.selectionClearedReason).toBe('');
   });
 
   it('findRow answers the row object, or undefined (confirmMoveNote patches through it)', () => {
@@ -328,6 +339,113 @@ describe('row writes', () => {
     // through findRow) instead of the object the FTS endpoint returned
     store.selectRow(store.rows[0]!);
     expect(store.selected[0]).toBe(store.rows[0]);
+  });
+});
+
+/* ------------------------------------------------------------------ *
+ * A selection that cannot outlive its own row (P5.2 row 1 pin 2)
+ * ------------------------------------------------------------------ */
+
+/** P5.2 row 1 pin 2 (2026-11-02, ASK 1's ruling closed on 2026-11-02 and ASK 2 (a) made it a pin): "a selection that
+ *  survives its own row being hidden or marked - it clears, and the panel says so". The CLEAR is the store's own
+ *  business (`selected` and `rows` are both its state, and no other file may answer which rows are on show); the WORDS
+ *  are `../features/trash/clearedSelection.ts`'s, which `src/components/NotesPanel.vue` prints. Read the rule rows
+ *  themselves in `src/features/trash/clearedSelection.test.ts`; what is pinned here is that the two writes of THIS
+ *  store reach it, and that a write which clears nothing says nothing. */
+describe('the selection notice (P5.2 pin 2): the clear is recorded, and the reason is carried for the panel', () => {
+  it('removeRow of the PICKED row clears the selection and records the marking reason', () => {
+    store.applyLoadedNotes([note('n-1'), note('n-2')]);
+    store.selectRow(store.rows[0]!);
+
+    expect(store.removeRow('n-1')).toBe(true);
+
+    expect(store.rows.map((row) => row.id)).toEqual(['n-2']);
+    expect(store.selected).toEqual([]);
+    expect(store.selectionClearedReason).toBe('marked');
+  });
+
+  it('applyLoadedNotes records the hidden reason when the picked row is a marked row the new list does not hold', () => {
+    store.applyLoadedNotes([note('n-1'), note('marked-1', { active: false })]);
+    store.selectRow(store.findRow('marked-1')!);
+
+    // The tick going off is the shape: the same page, asked again, answered without its marked rows.
+    store.applyLoadedNotes([note('n-1')]);
+
+    expect(store.selected).toEqual([]);
+    expect(store.selectionClearedReason).toBe('hidden');
+  });
+
+  it("applyLoadedNotes records NOTHING for a live row leaving - D-8's silent clear stays silent", () => {
+    store.applyLoadedNotes([note('n-1')]);
+    store.selectRow(store.rows[0]!);
+
+    // Another folder picked, or another page asked: the pick goes, and it has always gone without a word.
+    store.applyLoadedNotes([note('n-9')]);
+
+    expect(store.selected).toEqual([]);
+    expect(store.selectionClearedReason).toBe('');
+  });
+
+  it('applyLoadedNotes records NOTHING when the picked marked row IS in the new list - the tick-on re-read keeps its pick', () => {
+    // `../features/trash/useReReadAfterMarking.ts` re-reads the page after a marking delete and moves the pick back onto
+    // the fresh row. The marked row is ON SHOW there, so this rule says nothing at all: your word of 2026-10-27 keeps
+    // that pick exactly so the `Restore` menu entry is one click and not a reload and a hunt.
+    store.applyLoadedNotes([note('n-1'), note('marked-1', { active: false })]);
+    const clientCopy = store.findRow('marked-1')!;
+    store.selectRow(clientCopy);
+
+    // A re-read hands the table FRESH objects for the same ids, marked row included - the id is what decides.
+    const freshRowForTheSameId = note('marked-1', { active: false, revision: 1 });
+
+    expect(freshRowForTheSameId).not.toBe(clientCopy);
+
+    store.applyLoadedNotes([note('n-2'), freshRowForTheSameId]);
+
+    expect(store.selectionClearedReason).toBe('');
+  });
+
+  it('a new pick retires the notice, and a remove that found no row says nothing at all', () => {
+    store.applyLoadedNotes([note('n-1'), note('n-2')]);
+    store.selectRow(store.findRow('n-1')!);
+    store.removeRow('n-1');
+
+    expect(store.selectionClearedReason).toBe('marked');
+
+    store.selectRow(store.rows[0]!);
+
+    expect(store.selectionClearedReason).toBe('');
+
+    expect(store.removeRow('nowhere')).toBe(false);
+
+    expect(store.selectionClearedReason).toBe('');
+
+    store.setSelected([note('n-3')]);
+
+    expect(store.selectionClearedReason).toBe('');
+  });
+
+  it('clearSelected retires the notice too and announces nothing of its own - it names no row', () => {
+    store.applyLoadedNotes([note('n-1'), note('marked-1', { active: false })]);
+    store.selectRow(store.findRow('marked-1')!);
+    store.applyLoadedNotes([note('n-1')]);
+
+    expect(store.selectionClearedReason).toBe('hidden');
+
+    store.clearSelected();
+
+    expect(store.selected).toEqual([]);
+    expect(store.selectionClearedReason).toBe('');
+  });
+
+  it('ONE line of this store writes the name, so no second owner can wipe it (decision D26 rule 2)', () => {
+    const count = (needle: string) => notesStoreSource.split(needle).length - 1;
+
+    // Every write goes through the store's own action, and the action's body is the only assignment the name has.
+    // Measured off this file on 2026-11-02, not counted by hand from the design: five call sites - the two writes that
+    // can end a pick (`applyLoadedNotes`, `removeRow`) and the three that make or un-make one (`setSelected`,
+    // `clearSelected`, `selectRow`) - and one assignment.
+    expect(count('this.selectionClearedReason =')).toBe(1);
+    expect(count('this.setSelectionClearedReason(')).toBe(5);
   });
 });
 

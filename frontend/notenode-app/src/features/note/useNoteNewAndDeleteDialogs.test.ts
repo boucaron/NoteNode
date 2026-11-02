@@ -8,6 +8,7 @@ import { useNotesStore } from '../../stores/notesStore';
 import { useTrashStore } from '../../stores/trashStore';
 import { useTreeStore } from '../../stores/treeStore';
 import { noteStateLabel } from '../trash/trashLabels';
+import { clearedSelectionSentence } from '../trash/clearedSelection';
 import { MAX_PAGE_SIZE, TABLE_PAGE_SIZE } from '../../api/paging';
 import { UNSORTED, type Page } from '../../models/Page';
 import dialogSource from './useNoteNewAndDeleteDialogs?raw';
@@ -760,6 +761,47 @@ describe('the Delete note dialog', () => {
     expect(h.editor.port.currentNote.value).toBe(null);
   });
 
+  /* P5.2 ROW 1 PIN 2 (2026-11-02, docs/P5.2-PLAN.md section 10 item 2, ASK 1's ruling closed the same day): "a
+   *  selection that survives its own row being hidden or marked - it clears, and the panel says so". The splice this
+   *  handler asks for on the UNTICKED side is the 'marked' half of that sentence: the row it removes is the row the
+   *  delete just marked, and until this pin `notesStore.selected` went on holding it - a pick no table renders, the
+   *  note-side shape of the finding docs/P5-ITEM26-STOP-20261031-1640.md read live on 2026-10-31 ("a menu can act on a
+   *  selection that is not on screen"). The clear belongs to `src/stores/notesStore.ts`, which owns both the rows and
+   *  the pick; the WORDS belong to `src/features/trash/clearedSelection.ts`, which the panel prints. Read as data here
+   *  because the handler is what asks for the write. */
+  it('pin 2: with the tick off, deleting the PICKED note clears the selection and records the reason the panel says', async () => {
+    const h = makeHarness();
+
+    h.notesStore.selectRow(h.notesStore.findRow('n-1')!);
+
+    await h.dialogs.confirmDeleteNote();
+    await h.settle();
+
+    expect(noteServiceMock.deleteNote).toHaveBeenCalledWith('n-1', 0);
+    expect(h.notesStore.rows.map((row) => row.id)).toEqual(['n-2']);
+    expect(h.notesStore.selected).toEqual([]);
+    expect(h.notesStore.selectionClearedReason).toBe('marked');
+    // The one sentence the notes panel prints for this reason - the same call `NotesPanel.vue` makes.
+    expect(clearedSelectionSentence(h.notesStore.selectionClearedReason)).toBe(
+      'Selection cleared: the note you picked was deleted and left this table.',
+    );
+  });
+
+  it('pin 2: with the tick off, deleting a note BESIDE the picked one leaves the pick and says nothing', async () => {
+    const h = makeHarness({ rows: [note('n-1'), note('n-2')], currentNote: note('n-2') });
+
+    h.notesStore.selectRow(h.notesStore.findRow('n-1')!);
+
+    await h.dialogs.confirmDeleteNote();
+    await h.settle();
+
+    expect(noteServiceMock.deleteNote).toHaveBeenCalledWith('n-2', 0);
+    expect(h.notesStore.rows.map((row) => row.id)).toEqual(['n-1']);
+    expect(h.notesStore.selected.map((row) => row.id)).toEqual(['n-1']);
+    expect(h.notesStore.selectionClearedReason).toBe('');
+    expect(clearedSelectionSentence(h.notesStore.selectionClearedReason)).toBe('');
+  });
+
   /** NEW 2026-10-27, your word: "if 'Show deleted' is selected and you delete a note or a node, it is not shown while
    *  it should be shown". THE OTHER ANSWER, for a ticked table: while `NotesPanel.vue`'s tick is on, the selected
    *  folder's soft deleted rows ARE the table (`noteRows()` in `../trash/useTrashPanel.ts` joins the node's live rows
@@ -890,6 +932,24 @@ describe('the Delete note dialog', () => {
     expect(h.notesStore.selected[0]!.active).toBe(false);
     // the claim `useTrashPanel.ts` reads off this very row (`row.revision`) is the one the delete raised
     expect(h.notesStore.selected[0]!.revision).toBe(1);
+  });
+
+  /* THE OTHER HALF OF P5.2 PIN 2, pinned in the same breath as the row above so the split is visible: a pick survives
+   *  its row being MARKED while that row is ON SHOW, and it says nothing, because the row is still there to be picked.
+   *  ASK 1's ruling of 2026-11-02 - "it is inert for new writes" - is answered for that state by
+   *  `../trash/deletedSelection.ts`'s `noteActionIsBlocked` and the greyed `Delete` / `Rename` / `Move` / `Save` entries,
+   *  not by clearing the pick. What this row protects is your word of 2026-10-27 again: `Restore` stays one click. */
+  it('pin 2: with the tick on the kept row keeps its pick AND records no reason - the 2026-10-27 ruling is untouched', async () => {
+    const h = makeHarness({ showDeletedNotes: true });
+
+    h.notesStore.selectRow(h.notesStore.findRow('n-1')!);
+
+    await h.dialogs.confirmDeleteNote();
+    await h.settle();
+
+    expect(h.notesStore.selected.map((row) => row.id)).toEqual(['n-1']);
+    expect(h.notesStore.selectionClearedReason).toBe('');
+    expect(clearedSelectionSentence(h.notesStore.selectionClearedReason)).toBe('');
   });
 
   /** THE TICK IS THE ONLY DIFFERENCE: one `DELETE /notes/{id}` whichever way the checkbox sits, two table answers.
