@@ -6,6 +6,7 @@ import { useNotesStore } from '../../stores/notesStore';
 import { useTreeStore } from '../../stores/treeStore';
 
 import { folderRowIsDeleted, noteActionIsBlocked, noteRowIsDeleted } from '../trash/deletedSelection';
+import { folderCreateBlocked, noteCreateBlocked } from '../tree/newRowRules';
 
 import type { MenuGroup } from '../../models/MenuModel';
 import { menuGroups } from './menuGroups';
@@ -120,6 +121,15 @@ export interface MenuAvailability {
   folderActionBlocked: () => boolean;
   /** the `Node` group's `Restore`, the same mirror. */
   folderRestoreBlocked: () => boolean;
+  /** **D2 (2026-11-02, docs/P5.1-PLAN.md section 29's queue, your word "Yes it makes sense"):** the `Note` group's `New`.
+   *  It is the first grey-out of this family that does NOT ask `../trash/deletedSelection.ts` — a `New` entry has no row
+   *  to act on — and the first that is asked at the OPENER as well as at the entry, because `Alt+N` reaches
+   *  `handleNewNote` past any menu. The rule lives in `../tree/newRowRules.ts`; this file only names the question. */
+  newNoteBlocked: () => boolean;
+  /** **D2, the twin — and NOT the same answer.** `New node` is dark over a folder the delete marked and LIVE over an
+   *  empty selection, because nothing picked IS a root and an account whose tree is empty must still be able to make one
+   *  (docs/P5.1-PLAN.md section 21 item 2, pinned on an empty tree in `../node/useNewNodeDialog.test.ts`). */
+  newNodeBlocked: () => boolean;
 }
 
 export function useMenu(handlers: MenuHandlers) {
@@ -152,6 +162,10 @@ export function useMenu(handlers: MenuHandlers) {
     // The tree has one handle for its selection, and `selectedNode` is a getter over the index.
     folderActionBlocked: () => folderRowIsDeleted(treeStore.selectedNode),
     folderRestoreBlocked: () => !folderRowIsDeleted(treeStore.selectedNode),
+    // D2 (2026-11-02): the two `New` entries, asked of the SAME handle and answered by two different rules - which is
+    // the point of `../tree/newRowRules.ts` existing as its own file with its own test.
+    newNoteBlocked: () => noteCreateBlocked(treeStore.selectedNode),
+    newNodeBlocked: () => folderCreateBlocked(treeStore.selectedNode),
   };
 
   /* The model is still built ONCE, and that is not a contradiction of a grey-out that follows the selection: a

@@ -506,7 +506,11 @@ describe('the openers stay with the caller - one destructure line and one menu t
        RE-POINTED 2026-10-30 A FOURTH TIME IN THE SAME DAY (docs/P5-PLAN.md section 2 item 26, the folder move): 25 ->
        26 caller thunks, the `moveFolder` thunk of the `Node` group's new `Move` entry. The menu MODEL is 27 entries,
        the 27th still being the one that is NOT a thunk (`Session` / `Log out`), `useMenu.ts` holds the contract at 26
-       members, and `./menuGroups.ts` measured 256 -> 287 lines - a number that file's own test writes. */
+       members, and `./menuGroups.ts` measured 256 -> 287 lines - a number that file's own test writes.
+       RE-POINTED 2026-11-02 by D2 (docs/P5.1-PLAN.md section 29's queue, your word "Yes it makes sense"): the SAME row's
+       two counts are UNTOUCHED by that ruling - 26 caller thunks, 27 model entries - because a grey-out adds a `disable`
+       field to an entry that already exists rather than a new entry or a new thunk; what moved is `./menuGroups.ts`'s own
+       length, 287 -> 325, which `useMenuProperties.test.ts` writes and re-took. */
     const menu = block(compositionSource, 'useMenu({', '});', 'menu call');
     expect([...menu.matchAll(/^ {4}(\w+): \(\) => /gm)]).toHaveLength(26);
     expect(callArgs(compositionSource, 'useMenu')).toHaveLength(26);

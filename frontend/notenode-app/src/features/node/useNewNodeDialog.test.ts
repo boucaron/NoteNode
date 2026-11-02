@@ -308,6 +308,40 @@ describe('the New node dialog', () => {
     expect(h.dialogs.newNodeDialogVisible.value).toBe(false);
   });
 
+  /** THE OPENER HALF OF D2 (2026-11-02, docs/P5.1-PLAN.md section 29's queue, your word "Yes it makes sense"): the
+   *  `Node` group's `New` entry is dark over a folder the delete marked, and `handleNewNode` answers nothing over one -
+   *  the menu grey-out and the opener refusing on the ONE account, `../tree/newRowRules.ts`'s `folderCreateBlocked`.
+   *  There is no keyboard route to this opener (no shortcut is wired to `newNode`, `../navigation/useShortcuts.ts`), so
+   *  the greyed entry plus this guard is the whole refusal above the confirm — and the confirm's own sentence
+   *  (`useNewNodeDialog.ts:119`, read live at :104 before this file's opener row moved it) stays where it is, pinned by
+   *  the row above this one.
+   *
+   *  THE THIRD HALF OF THIS ROW IS THE DOOR THAT MUST STAY OPEN: over a LIVE folder, and over NOTHING PICKED, the opener
+   *  still opens. Nothing picked is a root, and the ruling of docs/P5.1-PLAN.md section 21 item 2 — "an account with an
+   *  empty tree must still be able to make a root" — is what keeps `folderCreateBlocked` asking about the marked parent
+   *  and NOTHING else. Darkening `New node` over an empty selection would strand an account that owns nothing, which is
+   *  why D2 did not do it and why this row pins the empty tree on the opener as well as on the confirm.
+   */
+  it('D2: `handleNewNode` answers NOTHING over a marked folder, and still opens over a live one AND over an empty tree', () => {
+    const marked = makeHarness({ selectNode: 'marked-1', folders: [...nodeRecords(), markedFolder()] });
+
+    marked.dialogs.handleNewNode();
+
+    expect(marked.dialogs.newNodeDialogVisible.value).toBe(false);
+    expect(marked.alerts).toEqual([]);
+    expect(nodeServiceMock.createNode).not.toHaveBeenCalled();
+
+    const live = makeHarness({ selectNode: 'child-1' });
+
+    live.dialogs.handleNewNode();
+    expect(live.dialogs.newNodeDialogVisible.value).toBe(true);
+
+    const empty = makeHarness({ selectNode: null, folders: [] });
+
+    empty.dialogs.handleNewNode();
+    expect(empty.dialogs.newNodeDialogVisible.value).toBe(true);
+  });
+
   it('an answer without an id inserts nothing and still closes the dialog', async () => {
     nodeServiceMock.createNode.mockResolvedValue({});
     const h = makeHarness();

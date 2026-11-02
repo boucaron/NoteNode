@@ -5,11 +5,12 @@
  * word: (a), always live.
  *
  * WHAT THAT MEANS IN CODE is an ABSENT `disable` field on both entries - the first row pins it in the very seeded state
- * that darkens all nine greyed entries (the eight ask 29 named plus item 26's `Node/Move`), so the answer is "these two
- * are not dark", measured against "those nine are". The second row pins the wiring: each entry calls its OWN thunk and
+ * that darkens all eleven greyed entries (the eight ask 29 named, item 26's `Node/Move`, and the two `New` entries D2
+ * added on 2026-11-02), so the answer is "these two
+ * are not dark", measured against "those eleven are". The second row pins the wiring: each entry calls its OWN thunk and
  * nothing else, which is what keeps the `Node` half reading the tree's handle and the `Note` half reading the note pair
  * (`src/features/browse/useBrowseComposition.ts` supplies both). The third row measures the file the two entries were
- * added to, re-taken at the item-26 stop.
+ * added to, re-taken at the item-26 stop and RE-TAKEN again on 2026-11-02 for D2's two `disable` fields.
  *
  * What is NOT pinned here is the drawing (`MenuList.vue`'s `:disable` bindings are counted in
  * `src/components/BrowseChrome.test.ts`) and what a `Properties` dialog shows - that is `src/components/PropertiesDialog.vue`'s
@@ -32,16 +33,18 @@ describe('the two `Properties` entries (2026-10-30, item 28: your word "1 both",
     installWindowStub();
   });
 
-  it('neither entry carries a grey-out, in the very state that darkens all nine greyed entries', () => {
+  it('neither entry carries a grey-out, in the very state that darkens all eleven greyed entries', () => {
     // A marked folder picked in the tree, a marked note picked in the table AND a marked note on screen: every handle
-    // ask 29 (C) and (D) reads is deleted at once - and item 26's `Node/Move` is darkened by the same read.
+    // ask 29 (C) and (D) reads is deleted at once - and item 26's `Node/Move` is darkened by the same read. Since D2 the
+    // same read darkens the two `New` entries too: the picked folder is a marked one, and a marked folder holds neither
+    // a note nor a folder.
     seedSelection('folder-marked', markedNote(), markedNote());
 
     const { flat } = flatten();
 
     const dark = flat.filter((entry) => entry.disable !== undefined).map((entry) => `${entry.group}/${entry.label}`);
 
-    // The nine are dark - so the two below are not dark because they were left out, not because nothing is.
+    // The eleven are dark - so the two below are not dark because they were left out, not because nothing is.
     expect(dark).toEqual(GREYED_ENTRIES);
 
     for (const [group, label] of [
@@ -74,7 +77,7 @@ describe('the two `Properties` entries (2026-10-30, item 28: your word "1 both",
     }
   });
 
-  it('the file the entries were added to is MEASURED: 287 lines, 37 OVER the 250 aim, 213 short of 500', () => {
+  it('the file the entries were added to is MEASURED: 325 lines, 75 OVER the 250 aim, 175 short of 500', () => {
     /* The ruling of 2026-10-30 (docs/P5-PLAN.md section 3): aim under 250, allowed up to 500, a file that REACHES 500 is
        redesigned. `menuGroups.ts` crossed the aim on item 28 - it read 233 before the two entries joined - and the
        number is written as a number rather than excused: an 11-line entry and an 8-line twin into a 233-line file,
@@ -84,14 +87,22 @@ describe('the two `Properties` entries (2026-10-30, item 28: your word "1 both",
        lines: the model count 26 -> 27, the bullet naming where the new entry's rules live, the caller-thunk count 23 ->
        26, and the paragraph that names the entries with no other opener (`handleMoveFolder` joined that family, and for
        it the dark entry IS the whole refusal THIS file writes - the wording of 2026-10-31, which scopes it: the note
-       move is refused below `menuGroups.ts` too). 37 OVER the aim, 213 short of the redesign line - and the answer to
-       a full file is still a smaller file (D20): the next entry that does not fit is a THIRD split, not an exception.
+       move is refused below `menuGroups.ts` too).
+       RE-POINTED 2026-11-02 by **D2** (docs/P5.1-PLAN.md section 29's queue, your word "Yes it makes sense"): 287 -> 325,
+       read off `git diff HEAD --numstat` as 49 insertions / 11 deletions - net 38, and where they went: 17 lines in the
+       two entries (the two `disable` fields and the 15 comment lines above them, each naming its rule file and the reason
+       the two answers differ) and 21 net header lines - the grey-out census 8 -> 11, "the rule a thunk answers lives in"
+       ONE file and four questions becoming TWO files and SIX questions, the sentence about `Refresh` that this ruling made
+       false, and the SECOND-opener list that gained `Alt+N` / `Cmd+N` on `handleNewNote`. 75 OVER the aim, 175 short of the
+       redesign line - and the answer to a full file is still a smaller
+       file (D20): the next entry that does not fit is a THIRD split, not an exception, and the two groups that grew are
+       the ones a third split would separate.
        The count below uses `wc -l`'s convention (the split answers one MORE than `wc -l` because a final newline
        leaves an empty element), the same convention `useBrowseComposition.test.ts` names. */
     const lines = (source: string) => source.split('\n').length - 1;
 
-    expect(lines(menuGroupsSource)).toBe(287);
-    expect(lines(menuGroupsSource) - 250).toBe(37);
-    expect(500 - lines(menuGroupsSource)).toBe(213);
+    expect(lines(menuGroupsSource)).toBe(325);
+    expect(lines(menuGroupsSource) - 250).toBe(75);
+    expect(500 - lines(menuGroupsSource)).toBe(175);
   });
 });

@@ -8,6 +8,7 @@ import { useTrashStore } from '../../stores/trashStore';
 import { useTreeStore } from '../../stores/treeStore';
 import { folderRowIsDeleted, noteActionIsBlocked } from '../trash/deletedSelection';
 import { useReReadAfterMarking } from '../trash/useReReadAfterMarking';
+import { noteCreateBlocked } from '../tree/newRowRules';
 import type { NoteEditorPort } from './noteEditorPort';
 
 /**
@@ -56,6 +57,11 @@ import type { NoteEditorPort } from './noteEditorPort';
  * protected root: never let a user walk into a 409 the application offered them. It asks the one account this app has
  * (`../trash/deletedSelection.ts`'s `folderRowIsDeleted`, pinned as text by this file's G48 row) and writes no flag comparison
  * of its own.
+ * THE SAME DAY, THE SAME TWO REFUSALS MOVED UP, on your word "Yes it makes sense" to D2 (docs/P5.1-PLAN.md section 29's
+ * queue): the `Note` group's `New` entry is dark over both states AND `handleNewNote` answers nothing over them, before the
+ * dialog opens, because `Alt+N` reaches this handler past any menu - which is the road D1's first reading came down
+ * (`C:/msys64/tmp/p6_r285_d1_out.txt`). The opener and the confirm ask the ONE account `../tree/newRowRules.ts`'s
+ * `noteCreateBlocked`, and the two sentences below stay exactly where they are as the backstop.
  *
  * A FOREIGN PARENT is not refused here, and is not refused anywhere in this app, because since row 5 commit 9 there is no
  * foreign row left to refuse: both folder reads carry the caller, so no other account's folder is ever in the tree a pick can
@@ -116,6 +122,22 @@ export function useNoteNewAndDeleteDialogs(deps: NoteNewAndDeleteDeps) {
 
   const handleNewNote = () => {
     console.log('NewNote action triggered!');
+
+    /* D2 (2026-11-02, docs/P5.1-PLAN.md section 29's queue, your word "Yes it makes sense" to the observation section 23
+       opened): refused BEFORE the dialog, in the shape ask 29 (29b A) set for `handleDeleteNote` below. The `Note` group's
+       `New` entry is dark over these two states since the same ruling, and a dark entry does not dark a keyboard -
+       `src/features/navigation/useShortcuts.ts:90` brings `Alt+N` / `Cmd+N` straight here, past any menu, which is how D1
+       read this refusal live on 2026-11-02 (`C:/msys64/tmp/p6_r285_d1_out.txt`). The answer is a SILENT return: no dialog,
+       no alert, no request - the same nothing `handleDeleteNote` answers. The ONE account of it is `../tree/newRowRules.ts`.
+
+       THE TWO REFUSALS INSIDE `confirmNewNote` BELOW STAY EXACTLY AS THEY ARE, and stay pinned. D2 darkens the OPENER, not
+       the confirm: a selection can be lost while a dialog is already open (a marking elsewhere takes the key out of
+       `treeStore.index`, and `selectedNode` answers `null` for a key the index no longer holds), so the no-folder sentence
+       and the marked-folder sentence remain the backstop this file answers with. */
+    if (noteCreateBlocked(treeStore.selectedNode)) {
+      return;
+    }
+
     newNoteDialogVisible.value = true;
   };
 

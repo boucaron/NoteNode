@@ -451,6 +451,44 @@ describe('the New note dialog', () => {
     expect(h.notesStore.rows.map((row) => row.title)).toEqual(['Note n-1', 'Note n-2']);
   });
 
+  /** THE OPENER HALF OF D2 (2026-11-02, docs/P5.1-PLAN.md section 29's queue, your word "Yes it makes sense" to the ask
+   *  section 23 opened as an observation: "the `New note` / `New node` menu entries are **not greyed out** (the refusal
+   *  sits in the confirm, which is what `Alt+N` reaches too)"). Two rows because two states, both read live today:
+   *  nothing picked (`C:/msys64/tmp/p6_r285_d1_out.txt`) and a folder the delete marked
+   *  (`C:/msys64/tmp/p6_r293_d1_out.txt`). The greyed `New` entry is half of it; `../navigation/useShortcuts.ts:90`
+   *  brings `Alt+N` / `Cmd+N` to `handleNewNote` past any menu, so the HANDLER answers nothing before a dialog exists -
+   *  the shape ask 29 (29b A) set for `Alt+D` on `handleDeleteNote` below, refused on the one account
+   *  `../tree/newRowRules.ts` spells and the menu entry asks too. WHAT THE TWO ROWS ABOVE KEEP PINNING is the confirm's
+   *  two sentences: they are not removed, they are the backstop, and they stay reachable when the selection is lost
+   *  while the dialog is open (`treeStore.selectedNode` answers `null` for a key the index no longer holds).
+   */
+  it('D2: with nothing picked `handleNewNote` answers NOTHING - no dialog, no alert, no request', async () => {
+    const h = makeHarness({ selectNode: null });
+
+    h.dialogs.handleNewNote();
+    await h.settle();
+
+    expect(h.dialogs.newNoteDialogVisible.value).toBe(false);
+    expect(h.alerts).toEqual([]);
+    expect(noteServiceMock.createNote).not.toHaveBeenCalled();
+    expect(h.notesStore.rows.map((row) => row.title)).toEqual(['Note n-1', 'Note n-2']);
+  });
+
+  it('D2: over a folder the delete marked `handleNewNote` answers NOTHING, and over a live folder it still opens', async () => {
+    const marked = makeHarness({ selectNode: 'marked-1', extraFolders: [markedFolder()] });
+
+    marked.dialogs.handleNewNote();
+    await marked.settle();
+
+    expect(marked.dialogs.newNoteDialogVisible.value).toBe(false);
+    expect(marked.alerts).toEqual([]);
+
+    const live = makeHarness({ selectNode: 'child-1' });
+
+    live.dialogs.handleNewNote();
+    expect(live.dialogs.newNoteDialogVisible.value).toBe(true);
+  });
+
   it('posts a note whose parent is the tree store selection, with no id yet', async () => {
     const h = makeHarness({ selectNode: 'child-1' });
 

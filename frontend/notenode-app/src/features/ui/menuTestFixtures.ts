@@ -290,12 +290,21 @@ export const twoFolders = (): NoteNode[] => [
  *  docs/P5-PLAN.md section 2 item 26 (your answer 6: a folder the delete marked may not MOVE). It joins AFTER
  *  `Node/Restore` because this list is pinned in the order the model holds its entries, and the `Node` group puts the
  *  new entry last - after `Restore`, after `Properties`. Same family as the two node entries above it in this list:
- *  one grey-out, `folderActionBlocked`, asked of the picked folder. */
+ *  one grey-out, `folderActionBlocked`, asked of the picked folder.
+ *
+ *  RE-POINTED 2026-11-02 by D2 (docs/P5.1-PLAN.md section 29's queue, your word "Yes it makes sense"): 9 became 11. The
+ *  two new names are the two `New` entries, and they join at the FRONT of their group because that is where
+ *  `menuGroups.ts` holds them. They are NOT the same grey-out as the other nine: the nine ask
+ *  `../trash/deletedSelection.ts` about a row that already exists, and these two ask `../tree/newRowRules.ts` about the
+ *  folder a row that does not exist yet would be filed under - which is why `Node/New` and `Note/New` do not answer the
+ *  same question over the same selection, and `useMenuGreyouts.test.ts` pins the difference. */
 export const GREYED_ENTRIES = [
+  'Node/New',
   'Node/Rename',
   'Node/Delete',
   'Node/Restore',
   'Node/Move',
+  'Note/New',
   'Note/Rename',
   'Note/Move',
   'Note/Save',

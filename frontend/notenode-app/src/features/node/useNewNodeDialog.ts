@@ -4,6 +4,7 @@ import { NodeService } from '../../api/endpoints/nodeService';
 import { adoptStamp, carriedRevision, refusalSentence } from '../../api/revisionAdoption';
 import type { NoteNode } from '../../models/NoteNode';
 import { folderRowIsDeleted } from '../trash/deletedSelection';
+import { folderCreateBlocked } from '../tree/newRowRules';
 import { useTreeStore } from '../../stores/treeStore';
 
 /**
@@ -34,6 +35,11 @@ import { useTreeStore } from '../../stores/treeStore';
  * same pick since row 5 commit 12 (`NoteNodeService#requireUsableParentFolder`, 409 with its own sentence, measured live at
  * `C:/msys64/tmp/p6_r173_out.txt` probe P3); what this half adds is the refusal BEFORE it, the courtesy
  * `features/tree/rootRules.ts` already states for the protected root: never let a user walk into a 409 the app offered them.
+ * THE SAME DAY, THE SAME REFUSAL MOVED UP TOO, on your word "Yes it makes sense" to D2 (docs/P5.1-PLAN.md section 29's
+ * queue): the `Node` group's `New` entry is dark over a marked folder AND `handleNewNode` answers nothing over one, before
+ * the dialog opens, so the opener and the confirm ask the ONE account `../tree/newRowRules.ts`'s `folderCreateBlocked` -
+ * the sentence below stays as the backstop, for the case a grey-out cannot see (a dialog already open on a folder that is
+ * marked while it is open).
  *
  * THE ROOT PATH STAYS OPEN, and that is part of the same item ("an account with an empty tree must still be able to make a
  * root"): NOTHING selected is still not a refusal here, the body still names no parent, and the row that arrives is a root.
@@ -72,6 +78,20 @@ export function useNewNodeDialog(deps: NewNodeDialogDeps) {
 
   const handleNewNode = () => {
     console.log('NewNode ');
+
+    /* D2 (2026-11-02, docs/P5.1-PLAN.md section 29's queue, your word "Yes it makes sense"): refused BEFORE the dialog,
+       the same ask-29 (29b A) shape `handleDeleteNote` keeps in `../note/useNoteNewAndDeleteDialogs.ts` - and refused on
+       ONE state only: the MARKED PARENT. Nothing picked is NOT a refusal here. Nothing picked IS a root, and the standing
+       ruling of docs/P5.1-PLAN.md section 21 item 2 - an account with an empty tree must still be able to make a root -
+       is what keeps this entry LIVE over an empty selection while its `Note` twin goes dark over the same selection; the
+       asymmetry is the ruling and `../tree/newRowRules.ts` carries both halves, and
+       `src/features/node/useNewNodeDialog.test.ts` pins the empty tree. A silent return: no dialog, no alert, no request.
+       `confirmNewNode`'s marked-parent sentence below stays exactly as it is, as the backstop, for the case a grey-out
+       cannot see: a dialog opened over a live folder whose folder is marked while it is open. */
+    if (folderCreateBlocked(treeStore.selectedNode)) {
+      return;
+    }
+
     newNodeDialogVisible.value = true;
   };
 
