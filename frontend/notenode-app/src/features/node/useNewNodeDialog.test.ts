@@ -56,6 +56,20 @@ const nodeRecords = (): NoteNode[] => [
   { id: 'child-1', name: 'Deep reports', parentId: 'root-1', createDate: null, active: true, revision: 0 },
 ];
 
+/** THE FOLDER THE DELETE MARKED, and THE EMPTY TREE, both added 2026-11-02 for P5.1 row 5's frontend half
+ *  (docs/P5.1-PLAN.md section 21 item 2). They go through `makeHarness`'s `folders` option rather than through
+ *  `nodeRecords()`, because that array is what every existing harness of this file stands on and two of its rows count the
+ *  index literally (`Object.keys(h.treeStore.index)`). A marked folder is `active: false` and nothing else - the ruling of
+ *  2026-10-27, read once through `../trash/deletedSelection.ts`'s `folderRowIsDeleted`. */
+const markedFolder = (): NoteNode => ({
+  id: 'marked-1',
+  name: 'Old draft',
+  parentId: 'root-1',
+  createDate: null,
+  active: false,
+  revision: 3,
+});
+
 let alertsRecorded: string[] = [];
 
 /** Shallow copies of the record `confirmNewNode` posts, taken INSIDE the stub at call time. The shipped
@@ -72,10 +86,12 @@ interface Harness {
    *  each of their bodies — no microtask flush needed. */
 }
 
-const makeHarness = (options: { selectNode?: string | null } = {}): Harness => {
+const makeHarness = (options: { selectNode?: string | null; folders?: NoteNode[] } = {}): Harness => {
   const treeStore = useTreeStore();
 
-  treeStore.loadTree(nodeRecords());
+  // `folders` REPLACES the two records this file has always had, which is how an account with NOTHING in its sidebar is
+  // walked at all - the case the ruling needs to be able to make a root in.
+  treeStore.loadTree(options.folders ?? nodeRecords());
   treeStore.selectNodeKey(options.selectNode === undefined ? 'root-1' : options.selectNode);
 
   const networkErrors: string[] = [];
@@ -243,6 +259,55 @@ describe('the New node dialog', () => {
     expect(h.treeStore.roots.map((root) => root.key)).toEqual(['created-1', 'root-1']);
   });
 
+  /** AN ACCOUNT WITH AN EMPTY TREE MUST STILL BE ABLE TO MAKE A ROOT (2026-11-02, P5.1 row 5's frontend half,
+   *  docs/P5.1-PLAN.md section 21 item 2 - "an account with an empty tree must still be able to make a root"). It is pinned
+   *  here, on a tree with NO folders in it at all, because the same commit that refuses a note create with nothing picked
+   *  is the commit a later hand could widen into "every write names a folder" - and an account that owns nothing would then
+   *  be stranded: no folder, no root, nothing it can create. The pin is the door that must stay open: nothing selected is
+   *  NOT a refusal on this dialog, the body names NO parent, and the row that arrives is a root. `notenodeallowed`'s own
+   *  `yesy` is this exact path, made live on the owner's tab at 00:41:34 (`C:/msys64/tmp/p6_r133_out.txt`) and read again
+   *  at `C:/msys64/tmp/p6_r171_out.txt` as 1 root of a 2-folder tree.
+   */
+  it('an account whose tree is EMPTY still makes a ROOT: nothing picked, no parent named, one request (section 21 item 2)', async () => {
+    const h = makeHarness({ selectNode: null, folders: [] });
+
+    await h.dialogs.confirmNewNode('First root');
+
+    expect(h.alerts).toEqual([]);
+    expect(nodeServiceMock.createNode).toHaveBeenCalledTimes(1);
+    expect(postedRecords[0]).toMatchObject({ parentId: null, name: 'First root' });
+    expect(h.treeStore.roots.map((root) => root.key)).toEqual(['created-1']);
+    expect(h.treeStore.index['created-1']!.data.parentId).toBe(null);
+    expect(h.dialogs.newNodeDialogVisible.value).toBe(false);
+  });
+
+  /** THE PICKER HALF (same item: "the folder pickers must stop offering a foreign or marked parent"). A marked folder is
+   *  selectable by ruling - your word of 2026-10-27, "it is selected but not restored" - and the Tree Nodes tick shows one,
+   *  so the New-node handler is where it stops being a parent to file a folder under. The backend refuses the same pick since
+   *  commit 12 (`NoteNodeService#requireUsableParentFolder`, measured live as 409 at `C:/msys64/tmp/p6_r173_out.txt`, probe
+   *  P3) and the refusal here runs BEFORE that request, for the reason `features/tree/rootRules.ts` already states: never let
+   *  a user walk into a 409 the app offered them. Nothing is posted, nothing is inserted into the tree, and the dialog closes
+   *  so the user can pick a folder that is not one the delete marked.
+   *
+   *  FOREIGN is not refused here and is not refused anywhere in this app, because there is nothing left to refuse: since
+   *  commit 9 both folder reads carry the caller (`GET /notenodes/active` and `/notenodes/inactive`, `C:/msys64/tmp/p6_r170_out.txt`
+   *  and `p6_r171_out.txt`), so no row of another account is ever in the tree a pick can select. Writing a second guard here
+   *  would be a guard that can never fire.
+   */
+  it('refuses to file a new folder under a folder the delete marked: no request, no tree row, dialog closed', async () => {
+    const h = makeHarness({ selectNode: 'marked-1', folders: [...nodeRecords(), markedFolder()] });
+
+    await h.dialogs.confirmNewNode('Under A Hole');
+
+    expect(h.alerts).toEqual([
+      'This folder is deleted and cannot hold a new folder: restore it, or choose another one.',
+    ]);
+    expect(nodeServiceMock.createNode).not.toHaveBeenCalled();
+    expect(h.treeStore.index['created-1']).toBeUndefined();
+    expect(Object.keys(h.treeStore.index)).toEqual(['root-1', 'child-1', 'marked-1']);
+    expect(h.dialogs.newNodeDialogVisible.value).toBe(false);
+  });
+
   it('an answer without an id inserts nothing and still closes the dialog', async () => {
     nodeServiceMock.createNode.mockResolvedValue({});
     const h = makeHarness();
@@ -273,5 +338,15 @@ describe('the New node dialog', () => {
   it('the create half reads `detail` first and keeps the shipped copy as the fallback (G48)', () => {
     expect(nodeDialogSource.split('refusalSentence(error) ||').length - 1).toBe(1);
     expect(nodeDialogSource.split('Failed to create node').length - 1).toBe(1);
+  });
+
+  /** ONE ACCOUNT OF "is this folder one the delete marked", pinned as text (G48: counted with `split`, never `new RegExp`),
+   *  the twin of the row `../note/useNoteNewAndDeleteDialogs.test.ts` writes for the note create: D26 rule 2 says one account
+   *  of a rule, and the refusal this commit adds had to ask `../trash/deletedSelection.ts` rather than write a third inline
+   *  flag comparison of its own. */
+  it('the create half asks the ONE account of a marked folder and writes no second spelling (G48)', () => {
+    expect(nodeDialogSource.split('folderRowIsDeleted(').length - 1).toBe(1);
+    expect(nodeDialogSource.split('.data.active').length - 1).toBe(0);
+    expect(nodeDialogSource.split('active === false').length - 1).toBe(0);
   });
 });
