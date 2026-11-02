@@ -8,6 +8,9 @@ import {
   resetFailureFrame,
   failureFrameKind,
 } from './revisionAdoption';
+// Vite `?raw` import, the `src/api/client.test.ts` pattern: the claim below is about SOURCE text, and only source text
+// answers it.
+import revisionAdoptionSource from './revisionAdoption?raw';
 
 /*
  * P5.7 (2026-10-29/30, docs/P5-PLAN.md section 6 row 5, "no silent overwrites") — the two rules this piece's browser
@@ -196,5 +199,88 @@ describe('failureFrameFor / raiseFailureFrame - the two kinds, and no third (202
     resetFailureFrame();
 
     expect(failureFrameKind.value).toBe('noAnswer');
+  });
+});
+
+/* ------------------------------------------------------------------ *
+ * THE COUNTER AFTER A REFUSAL -- P5.2 row 1 pin 4, 2026-11-02 (docs/P5.2-PLAN.md section 10 item 4, the sentence the
+ * owner's `(a)` of 2026-11-02 adopted: "The counter after a refusal -- a refusal changes nothing, so a counter must not
+ * move either").
+ *
+ * WHAT WAS MEASURED BEFORE A LINE OF THIS WAS WRITTEN, because most of this pin was ALREADY the shipped answer and a
+ * plan that re-builds what ships lies about its own cost. Measured off this tree, not remembered:
+ *  - No `catch` half of any write site in this app writes a counter. The seven counter assignments are
+ *    `../features/editor/useMarkdownEditor.ts:268`, `../features/note/useNoteRenameAndMoveDialogs.ts:131` and `:247`,
+ *    `../features/node/useNewNodeDialog.ts:200`, `../features/node/useNodeRenameAndDeleteDialogs.ts:148`,
+ *    `../features/move/useMoveFolderDialog.ts:169` and `../features/history/useVersionRestore.ts:191`, and every one of
+ *    them sits behind a write that SUCCEEDED -- none inside a `catch`.
+ *  - `../features/trash/useTrashPanel.ts` adopts NOTHING on either table: `carriedRevision` appears 0 times in it, so
+ *    neither of its two restores can move a counter, on a success or on a refusal. Its two claims are READ off the rows
+ *    it holds (`:155` and `:182`) and pinned below.
+ *  - The refusal half is already pinned where the MOVE lives: `../features/move/useMoveFolderDialog.test.ts:539` ("The
+ *    root keeps its own counter: a refusal adopts nothing") and `:545` (a stale counter "leaves the row's counter"), and
+ *    the nothing-written half of the version restore is pinned at `../features/history/useVersionRestore.test.ts:221`
+ *    with `revision` still 4.
+ * WHAT THIS PIN ADDS is the half those readings leave open: the RULE is stated at the call sites and NOWHERE in the one
+ * file that owns the counter, and `carriedRevision` -- the file written precisely so five call sites cannot each invent
+ * their own rule -- MOVES the counter when it is handed the shape this application answers a refusal with. Measured at
+ * this stop: `carriedRevision({ response: { status: 409, … } }, 4)` answers **5**. Its own comment says "An answer with
+ * no `revision` key is not an answer this application gives", and that sentence is measurably FALSE: five of this
+ * application's own addresses answer 204 with NO body at all (`backend/.../controller/NoteController.java:422` and
+ * `:471`, `NoteNodeController.java:278`, `NoteNodeMoveController.java:115`, `NoteVersionRestoreController`), each one
+ * guarded at its own call site today rather than here. A counter may move to a number an ANSWER NAMES, and to nothing
+ * else.
+ * ------------------------------------------------------------------ */
+describe('the counter after a refusal -- a refusal wrote nothing, so the counter it names does not move', () => {
+  /** The count idiom of `useHistory.test.ts` (gotcha G48): split on a fixed string, never a regular expression. */
+  const count = (source: string, needle: string): number => source.split(needle).length - 1;
+
+  /** The shape `src/api/client.ts` hands every `catch` of this application for a failure that got an ANSWER: the
+   *  sentence in `detail`. Built as a plain object graph, the way `../features/trash/useTrashPanel.test.ts` builds
+   *  its own, so no request library enters this file either. */
+  const refused = (status: number, sentence: string) => ({
+    response: { status, data: { detail: sentence, status, title: 'Conflict', instance: '/notes/n-1' } },
+  });
+
+  it('keeps the claim for every refusal this application answers -- 409, 403, 404 and the 400 that names no counter', () => {
+    expect(
+      carriedRevision(
+        refused(409, 'This note has been changed by someone else since it was last seen: the save was refused.'),
+        4,
+      ),
+    ).toBe(4);
+    expect(carriedRevision(refused(403, 'This folder belongs to another account: the rename was refused.'), 7)).toBe(7);
+    expect(carriedRevision(refused(404, 'Note with ID n-1 not found.'), 0)).toBe(0);
+    expect(
+      carriedRevision(
+        refused(400, 'A note rename must name the revision it writes from: this request carries none.'),
+        2,
+      ),
+    ).toBe(2);
+  });
+
+  it('tells the two answers apart: a REFUSED answer keeps the claim, a body-less SUCCESS still answers one higher', () => {
+    /* The ruled P5.7 fallback stands exactly as the describe above pins it: a write that HAPPENED and answered no
+       number moves the counter to one higher than the claim, because that is the rule of the guarded statement itself.
+       What it may not do is move a counter for an answer that wrote nothing -- which is what the third line below was
+       red for before the code existed. */
+    expect(carriedRevision({}, 4)).toBe(5);
+    expect(carriedRevision(null, 4)).toBe(5);
+    expect(carriedRevision({ response: { status: 409 } }, 4)).toBe(4);
+  });
+
+  it('tells them apart on a key of the answer, naming no request library and moving a counter in one line only', () => {
+    // The two shapes are told apart by what the ANSWER carries (`refusalSentence` above already reads that key), not by
+    // a flag the request library hands, and the file says so in `count` rather than in prose (G48).
+    expect(count(revisionAdoptionSource, 'isAxiosError')).toBe(0);
+    // The one place this file moves a counter by arithmetic. It stays ONE, and it is reachable only for an answer that
+    // is not a refusal and names no number.
+    expect(count(revisionAdoptionSource, 'claimed + 1')).toBe(1);
+  });
+
+  it('is stated in this file, the owner of the rule, and not re-spelled at the seven places that write', () => {
+    // The call sites keep their own adoption lines; what they must not gain is a second account of WHICH answer may
+    // move a counter. Measured as text in the three files pin 4 reads.
+    expect(count(revisionAdoptionSource, 'a refusal changes nothing')).toBe(1);
   });
 });

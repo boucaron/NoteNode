@@ -21,8 +21,47 @@ import { ref } from 'vue';
  * folder body it answers carries the key since this piece, so a missing key means something is wrong, and the number
  * this returns is the number that keeps the client's next save working rather than the number that would let it
  * overwrite a row it has not seen.
+ *
+ * THE SECOND READING OF THE SAME RULE, added 2026-11-02 as P5.2 row 1 pin 4 (docs/P5.2-PLAN.md section 10 item 4, the
+ * sentence the owner's `(a)` of 2026-11-02 adopted: a refusal changes nothing, so a counter must not move either).
+ *
+ * WHY IT IS SAID HERE AND NOT AT THE CALL SITES. Measured before a line of the pin was written, most of that rule was
+ * already the shipped answer: the seven places this application writes a counter (`useMarkdownEditor.ts:268`,
+ * `useNoteRenameAndMoveDialogs.ts:131` and `:247`, `useNewNodeDialog.ts:200`, `useNodeRenameAndDeleteDialogs.ts:148`,
+ * `useMoveFolderDialog.ts:169`, `useVersionRestore.ts:191`) all sit behind a write that SUCCEEDED and none of them sits
+ * in a `catch`, and `useTrashPanel.ts` adopts nothing on either table at all (`carriedRevision` appears 0 times in it).
+ * What was NOT shipped is this file's own half of it. Measured at that stop, `carriedRevision` handed the shape a
+ * refusal arrives in answers one higher than the claim: a counter moved by an answer that wrote nothing, which is the
+ * mirror image
+ * of the failure this file exists to prevent - a client that names a number the row never carried, and starts its own
+ * next write one too high. And the paragraph above is measurably too strong: an answer with no `revision` key IS an
+ * answer this application gives, five times over - the two restores, the two moves and the version restore all answer
+ * 204 with no body (`NoteController.java:422` and `:471`, `NoteNodeController.java:278`, `NoteNodeMoveController.java:115`,
+ * `NoteVersionRestoreController`), each one guarded today at its OWN call site (`movedRowWasWritten`,
+ * `movedNoteWasWritten`, `restoredRowOf`) rather than here. A counter may move to a number an ANSWER NAMES, and to
+ * nothing else; that is the rule, so it lives in the file that owns the counter rather than in seven copies of it.
+ *
+ * WHAT IS STILL ANSWERED ONE HIGHER, unchanged and still pinned where it is pinned: a write that HAPPENED and answered
+ * no number. That is the ruled rule of the guarded statement itself (P5.7, closed 2026-10-30) and this piece does not
+ * reopen it.
  */
+/** Is this value an answer this application REFUSED - the same key `refusalSentence` below reads? A row body of either
+ *  table never carries a `response` key and a failure of either table always does, so the two cases are told apart by
+ *  what the answer carries and not by a flag the request library hands: no library is named here, and `refusalSentence`
+ *  stays the one reading of `detail`. */
+const answerWasRefused = (answered: unknown): boolean => {
+  const response = (answered as { response?: unknown } | null | undefined)?.response;
+
+  return typeof response === 'object' && response !== null;
+};
+
 export function carriedRevision(answered: unknown, claimed: number): number {
+  // A refusal wrote nothing, so the counter this client keeps is the one it already held - the number the next write
+  // has to name again. Handing this file a caught failure cannot move a counter, whatever the call site does next.
+  if (answerWasRefused(answered)) {
+    return claimed;
+  }
+
   const value = (answered as { revision?: unknown } | null | undefined)?.revision;
 
   return typeof value === 'number' && Number.isFinite(value) ? value : claimed + 1;

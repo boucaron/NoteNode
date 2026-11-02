@@ -792,6 +792,98 @@ describe('the restore failure pair (ruling (e)1 of item 21, re-hosted on the pan
 });
 
 /* ------------------------------------------------------------------ *
+ * Rung D2 - THE COUNTER AFTER A REFUSAL (P5.2 row 1 pin 4, 2026-11-02, docs/P5.2-PLAN.md section 10 item 4: "a refusal
+ * changes nothing, so a counter must not move either").
+ *
+ * THE HALF OF THIS PIN THAT WAS ALREADY SHIPPED, measured here before a row of it was written and LEFT WHERE IT IS.
+ * `useTrashPanel.ts` is the only write site of this application that adopts NOTHING at all: `carriedRevision` appears
+ * 0 times in it (counted below), neither restore patches a row, and a refusal `return false`s before the re-read the
+ * success path runs -- which Rung D already pins as "a refused restore does NOT re-read". The counter the two restores
+ * name is READ off the row each one holds (`:155` for the folder, `:182` for the note), and Rung C already pins that a
+ * folder's claim is 6 and not the fallback. What Rung D adds is the SENTENCE and the failure kind; what this rung adds
+ * is the NUMBER, which no row of this file said until now.
+ * ------------------------------------------------------------------ */
+describe('the counter a restore names, and what a refusal leaves exactly where it was', () => {
+  it("a refused folder restore names the counter the tree's own row carries and leaves that row carrying it", async () => {
+    panelMocks.restoreNode.mockRejectedValueOnce(refused(FOLDER_REFUSAL));
+    const h = makeHarness();
+
+    h.trashStore.setShowDeletedFolders(true);
+    loadTreeWith(h, ...activeFolders(), { ...markedFolders()[0]!, revision: 6 });
+    h.treeStore.selectNodeKey('node-2');
+
+    h.panel.handleNodeRestore();
+    await settled();
+
+    expect(panelMocks.restoreNode).toHaveBeenCalledWith('node-2', 6);
+    expect(h.treeStore.index['node-2']!.data.revision, 'the refusal wrote nothing, so the row still says 6').toBe(6);
+  });
+
+  it('a refused note restore names the counter the picked row carries and leaves that row carrying it', async () => {
+    panelMocks.restoreNote.mockRejectedValueOnce(refused(NOTE_REFUSAL));
+    const h = makeHarness();
+
+    h.treeStore.selectNodeKey('node-1');
+    h.notesStore.selectRow(markedNote({ revision: 9 }));
+
+    h.panel.handleNoteRestore();
+    await settled();
+
+    expect(panelMocks.restoreNote).toHaveBeenCalledWith('note-2', 9);
+    expect(h.notesStore.selected[0]!.revision, 'the row is not patched, not removed, not re-read').toBe(9);
+  });
+
+  it('a second attempt names THE SAME number on both tables: a refusal spends no counter and invents none', async () => {
+    panelMocks.restoreNode.mockRejectedValue(refused(FOLDER_REFUSAL));
+    panelMocks.restoreNote.mockRejectedValue(refused(NOTE_REFUSAL));
+    const h = makeHarness();
+
+    h.trashStore.setShowDeletedFolders(true);
+    loadTreeWith(h, ...activeFolders(), { ...markedFolders()[0]!, revision: 6 });
+    h.treeStore.selectNodeKey('node-2');
+    h.panel.handleNodeRestore();
+    h.panel.handleNodeRestore();
+
+    h.treeStore.selectNodeKey('node-1');
+    h.notesStore.selectRow(markedNote({ revision: 9 }));
+    h.panel.handleNoteRestore();
+    h.panel.handleNoteRestore();
+    await settled();
+
+    expect(panelMocks.restoreNode.mock.calls.map((call) => call[1])).toEqual([6, 6]);
+    expect(panelMocks.restoreNote.mock.calls.map((call) => call[1])).toEqual([9, 9]);
+  });
+
+  it('no restore of this file adopts a counter at all, and the two claims it sends are READ off the rows it holds', () => {
+    // The rule a success-half adoption would belong to lives in `../../api/revisionAdoption.ts` and is pinned there.
+    // This file never calls it, on a success or on a refusal (gotcha G48).
+    expect(count(panelSource, 'carriedRevision')).toBe(0);
+    expect(count(panelSource, '.revision =')).toBe(0);
+    expect(count(panelSource, 'treeStore.index[key]?.data?.revision ?? 0')).toBe(1);
+    expect(count(panelSource, 'NoteService.restoreNote(row.id, row.revision)')).toBe(1);
+  });
+
+  it('THE NUMBER THIS FILE WOULD SEND FOR A KEY THE TREE DOES NOT HOLD IS 0, and no path reaches it', async () => {
+    /* NAMED rather than quietly kept. `?? 0` is the one invented number in this file, and it is the twin of the claim
+       the ruled rule forbids: a key the index lacks has no counter to name, and 0 is not one. What makes it harmless
+       today is the opener -- Rung C's "a soft deleted folder the tree was never allowed to hold cannot be restored from
+       the menu" pins that `handleNodeRestore` refuses a key the tree does not hold BEFORE a request exists, so no
+       refusal here can ever be spent on a 0. Re-read at this stop, not inherited: that guard is what carries it, and a
+       change to the guard is what would make the 0 live. */
+    const h = makeHarness();
+
+    loadTreeWith(h, ...activeFolders());
+    h.treeStore.selectNodeKey('node-2');
+
+    h.panel.handleNodeRestore();
+    await settled();
+
+    expect(panelMocks.restoreNode).not.toHaveBeenCalled();
+    expect(count(panelSource, '?? 0')).toBe(1);
+  });
+});
+
+/* ------------------------------------------------------------------ *
  * Rung E - the labels (the ruling of 2026-10-27), read out of the two functions the panels call.
  * ------------------------------------------------------------------ */
 

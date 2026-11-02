@@ -299,6 +299,52 @@ describe('what a refusal shows', () => {
 });
 
 /* ------------------------------------------------------------------ *
+ * THE COUNTER AFTER A REFUSAL -- P5.2 row 1 pin 4 (docs/P5.2-PLAN.md section 10 item 4, ASK 2 ruled `(a)` 2026-11-02):
+ * "a refusal changes nothing, so a counter must not move either".
+ *
+ * THE HALF OF THIS PIN THAT WAS ALREADY SHIPPED, measured before a row of it was written and left where it is:
+ * `useVersionRestore.ts` already answers every refusal without touching the row -- the adoption line `:191` sits behind
+ * `restoredRowOf` at `:177`, which answers `undefined` for the 204 that wrote nothing and never runs in the `catch` at
+ * all. The rows below are therefore the STATEMENT of the rule at this site, and the one thing they can catch is a later
+ * edit that patches a row from a failure. The counter half of the nothing-written answer was already pinned above at
+ * "nothing was written, so nothing is patched and nothing is re-read", `revision` still 4; it is not pinned twice here.
+ * ------------------------------------------------------------------ */
+describe('the counter after a refusal, and the counter the next attempt names (pin 4)', () => {
+  it('leaves the note holding the counter it named, and every other key of that row where it was', async () => {
+    const { restore, note } = harness(noteRow({ revision: 4 }));
+
+    noteServiceMock.restoreVersion.mockRejectedValue(refused(guardSentence));
+
+    await restore.restoreSavedVersion(savedRow());
+
+    expect(note!.revision).toBe(4);
+    expect(note!.title).toBe('Now');
+    expect(note!.content).toBe('CURRENT text');
+    expect(note!.active).toBe(true);
+  });
+
+  it('names THE SAME counter on the next attempt: a refusal spends no number and invents none', async () => {
+    const { restore } = harness(noteRow({ revision: 4 }));
+
+    noteServiceMock.restoreVersion.mockRejectedValue(refused(guardSentence));
+
+    await restore.restoreSavedVersion(savedRow());
+    await restore.restoreSavedVersion(savedRow());
+
+    expect(noteServiceMock.restoreVersion).toHaveBeenCalledTimes(2);
+    expect(noteServiceMock.restoreVersion.mock.calls.map((call) => call[2])).toEqual([4, 4]);
+  });
+
+  it('hands the failure to nothing: this file calls the counter rule ONCE, on the row a success answered', () => {
+    // The rule itself lives in `../../api/revisionAdoption.ts` and is pinned there. What is pinned here is that this
+    // site never hands it the thing it caught (gotcha G48: counted with split, never new RegExp).
+    expect(count(versionRestoreSource, 'carriedRevision(')).toBe(1);
+    expect(count(versionRestoreSource, 'carriedRevision(restored, claimed)')).toBe(1);
+    expect(count(versionRestoreSource, 'carriedRevision(error')).toBe(0);
+  });
+});
+
+/* ------------------------------------------------------------------ *
  * THE BUTTON, THE PANEL THAT HANDS IT OVER, AND WHAT NEITHER OF THEM HOLDS - as source text (gotcha G46: no gate and
  * no backend reading can see that a template BINDS a name, and a `:disable` binding dropped is a button that never
  * darkens; a name dropped from the panel's `return { … }` is gotcha G39's `TS18004`).
