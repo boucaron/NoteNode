@@ -82,6 +82,18 @@ import com.notenode.backend.repository.NoteNodeRepository;
  *     TARGET is never owned by anybody in this harness's refusals and that is the ruling, not a gap: Q1(a) makes a
  *     folder VISIBLE to every role holder, so item 3's two reads, item 4's marked check on the target and item 9's
  *     "already hangs under" comparison stay unguarded.
+ * 12. **THE HALF OF ITEM 11 THAT IS NO LONGER THE RULED SHAPE, named as a reversal rather than re-pointed quietly**
+ *     (2026-11-02, P5.1 row 5 commit 12, docs/P5.1-PLAN.md section 20 item 2 - the owner's word "Notes should always
+ *     have a folder", and the ruling that goes with it, "Fix the data, and check the schema to enforce that, and also we
+ *     need to update the backend and the frontend to prevent it. So everything is aligned"). THE TARGET IS GUARDED, and
+ *     the row that pinned the old answer -
+ *     `ownFolderMovedIntoAnotherAccountTargetIsWrittenBecauseTheTargetIsReadNotGuarded` - is re-pointed into the
+ *     refusal. What did NOT move is the visibility Q1(a) rules: item 3's two reads,
+ *     item 4's marked check on the target and item 9's "already hangs under" comparison are still folder READS and stay
+ *     un-guarded, and the marked refusal of a hidden target keeps its own sentence and its own place, now answered after
+ *     the two ownership questions. Why it moved: a folder filed under a folder of another account is a subtree the
+ *     account that owns it can no longer reach once commit 9 hid that other tree from it - which is the state the data
+ *     half and the schema half the owner applied (`setup/sql/p5_28_perOwnerRoot.SQL`) exist to make impossible.
  */
 class NoteNodeMoveServiceTest {
 
@@ -478,29 +490,56 @@ class NoteNodeMoveServiceTest {
     }
 
     /**
-     * THE TARGET HALF, pinned as an ANSWER: a folder of another account is moved INTO with no refusal at all, because
-     * Q1(a) makes a folder visible to every role holder and this method guards only the row it WRITES. Today this
-     * database contains no folder of `notenodeallowed` at all (measured: 7 folders, all `notenodedemo`'s), so this half
-     * stands on the ruling and not on a live row - named rather than implied.
+     * THE TARGET HALF, RE-POINTED IN THE OPEN at row 5 commit 12 (2026-11-02, docs/P5.1-PLAN.md section 20 item 2). It
+     * used to read `ownFolderMovedIntoAnotherAccountTargetIsWrittenBecauseTheTargetIsReadNotGuarded` and it pinned the
+     * ruling commit 5 shipped: Q1(a) makes a folder visible to every role holder, this method guarded only the row it
+     * wrote, and a folder of WHO's own moved under a folder of `notenodeallowed`'s was written and answered 200 with the
+     * new parent. That claim could not survive "notes should always have a folder": since commit 9 hid a foreign tree
+     * from the account that owns nothing in it, the account that owns the moved row is the one that loses sight of it -
+     * a whole subtree answering no read of the tree and no read of the trash. The refusal is `OwnershipGuard`'s own, at
+     * the SAME place in the order the moved half has always kept. And the note this row used to carry is still worth
+     * carrying: today this database holds one folder set per account (`notenodeallowed` owns `yesy` and `xcv`, measured
+     * 02/11/2026 at `C:/msys64/tmp/p6_r168_out.txt`), so the live version of this refusal is read off the running stack
+     * and not off this harness.
      */
     @Test
-    void ownFolderMovedIntoAnotherAccountTargetIsWrittenBecauseTheTargetIsReadNotGuarded() {
+    void ownFolderCanNoLongerBeMovedIntoAnotherAccountsTargetAndNothingIsWritten() {
         NoteNode foreignTarget = folder(TARGET, DEEPER, 1L, true);
         foreignTarget.setOwnerId("notenodeallowed");
+        NoteNode moved = folder(FOLDER, DEEPER, 3L, true);
         when(folders.findById(TARGET)).thenReturn(Optional.of(foreignTarget));
-        // The moved row, read twice the way every guarded write of this service reads it: once to judge it, once to
-        // answer with the counter the write left on it. It hangs under DEEPER, NOT under TARGET: a fixture already
-        // filed on the target it names answers item 26's ruling (b) - the nothing-written alreadyUnderParent - before
-        // any statement runs, and this row exists to pin a write that DOES run.
-        when(folders.findById(FOLDER)).thenReturn(Optional.of(folder(FOLDER, DEEPER, 3L, true)),
-                Optional.of(folder(FOLDER, TARGET, 4L, true)));
-        when(folders.moveFolderToParent(any(), any(), any(), any(), anyLong(), anyLong(), eq(WHO))).thenReturn(1);
+        when(folders.findById(FOLDER)).thenReturn(Optional.of(moved));
 
-        MoveOutcome<NoteNode> outcome = service.moveFolder(FOLDER, TARGET, 3L, WHO);
+        ForeignRowException refused = assertThrows(ForeignRowException.class,
+                () -> service.moveFolder(FOLDER, TARGET, 3L, WHO));
 
-        assertTrue(outcome.written(), "the target's owner is not asked, and the move is written");
-        assertEquals(Long.valueOf(4L), outcome.row().getRevision());
-        assertEquals(WHO, outcome.row().getOwnerId(), "and the row that moved is still the caller's own row");
+        assertEquals("This folder belongs to another account: the move was refused.", refused.getMessage(),
+                "the same sentence the moved half builds, and it names no owner");
+        verify(folders, never()).moveFolderToParent(any(), any(), any(), any(), anyLong(), anyLong(), any());
+        verify(folders, never()).countMovedFolderOnTheParentsAbove(any(), any(), anyInt());
+        verify(folders, never()).save(any(NoteNode.class));
+        assertEquals(3L, moved.getRevision().longValue(),
+                "the row that was refused keeps its counter: a refusal that never ran the write spends nothing");
+        assertEquals(DEEPER, moved.getParentId(), "and it stays where its own account left it");
+    }
+
+    /** THE ORDER on the target half, pinned the way the moved half pins its own: on one fixture on which BOTH this
+     *  method's refusals about a target are true - the target is another account's AND the delete has marked it - with
+     *  a counter the caller named WRONG on purpose. A caller refused for the target's owner is told nothing else: not
+     *  that it is deleted, and not that their number was out of date. */
+    @Test
+    void aTargetOfAnotherAccountIsRefusedAboveItsOwnMarkedFactAndTheCounterClaimIsNeverJudged() {
+        NoteNode foreignMarkedTarget = folder(TARGET, DEEPER, 1L, false);
+        foreignMarkedTarget.setOwnerId("notenodeallowed");
+        when(folders.findById(FOLDER)).thenReturn(Optional.of(folder(FOLDER, DEEPER, 3L, true)));
+        when(folders.findById(TARGET)).thenReturn(Optional.of(foreignMarkedTarget));
+
+        ForeignRowException refused = assertThrows(ForeignRowException.class,
+                () -> service.moveFolder(FOLDER, TARGET, 99L, WHO), "a 99 nobody carries: the stale answer is not this one");
+
+        assertEquals("This folder belongs to another account: the move was refused.", refused.getMessage());
+        verify(folders, never()).moveFolderToParent(any(), any(), any(), any(), anyLong(), anyLong(), any());
+        verify(folders, never()).countMovedFolderOnTheParentsAbove(any(), any(), anyInt());
     }
 
     /**

@@ -643,16 +643,119 @@ class NoteNodeServiceTest {
         verify(nodes, never()).save(any(NoteNode.class));
     }
 
-    /** AND THE THIRD: a body with no identifier at all is an insert, and the guard asks nothing of the database for it. */
+    /** AND THE THIRD: a body with no identifier at all is an insert, and the guard asks nothing of the database for it.
+     *
+     * RE-POINTED at P5.1 row 5 commit 12 (2026-11-02, docs/P5.1-PLAN.md section 20 item 2, the owner's word "Notes should
+     * always have a folder"), and the reason is named rather than smoothed: the claim IN THE NAME still holds - a body
+     * naming no identifier is an insert and the identifier guard asks nothing of the database for it. What is no longer
+     * true is the `never().findById(any())` that used to stand for it. A create now reads one folder for a different
+     * reason: the PARENT the body named, judged by commit 12. So the claim is pinned on the identifier itself - the only
+     * read this write makes is the parent it named, and nothing is ever asked about an identifier this body never named.
+     * `times(1)` plus the captured value is the stronger form of the same sentence: not "no read at all", but exactly
+     * this one, for this reason. */
     @Test
-    void insertNoteNodeAcceptsABodyThatNamesNoIdentifierWithoutAskingFirst() {
+    void insertNoteNodeAcceptsABodyThatNamesNoIdentifierWithoutAskingAboutAnIdentifier() {
         NoteNode given = node(null, PARENT_ID);
         when(nodes.save(given)).thenReturn(given);
 
         assertNull(service.insertNoteNode(given, CALLER).getId());
-        // Re-pointed with the two rows above: the guard asks nothing of the database for a body that names no identifier,
-        // and `findById` is the ask it would have made.
+
+        ArgumentCaptor<UUID> asked = ArgumentCaptor.forClass(UUID.class);
+        verify(nodes, times(1)).findById(asked.capture());
+        assertEquals(PARENT_ID, asked.getValue(),
+                "one read, and it is the parent the body named (commit 12); no read is made for an identifier the body "
+                        + "never named, which is what this row has always claimed");
+        verify(nodes).save(given);
+    }
+
+    /*
+     * ==========================================================================================
+     * THE PARENT A FOLDER CREATE FILES ITS FOLDER UNDER (2026-11-02, P5.1 row 5 COMMIT 12, the last
+     * ruled half of docs/P5.1-PLAN.md section 20 item 2 - the owner's word "Notes should always have a folder", and then
+     * "Fix the data, and check the schema to enforce that, and also we need to update the backend and the frontend to
+     * prevent it. So everything is aligned"). Up to this commit the only folder this method judged was the STORED ROW the
+     * body named, when it named one. The PARENT the body named was never judged at all: the save went out blind, and
+     * `setup/sql/p5_28_perOwnerRoot.SQL` is the file the owner had to run by hand to move the rows that produced. These
+     * four rows are that half, and the fourth is the non-refusal, pinned on purpose so it is not read as an oversight.
+     * What this harness cannot prove is what every row of this file cannot prove: the key behind it, the 400 the absent
+     * parent gets, and what a live create answers - all three are readings off the running stack.
+     * ==========================================================================================
+     */
+
+    /** THE REFUSAL, on the parent half: the caller's own new folder, filed under a folder of the other account. */
+    @Test
+    void aFolderCreatedInsideAFolderOfAnotherAccountIsRefusedAndWritesNothing() {
+        NoteNode given = node(null, PARENT_ID); // a real body: no identifier, no owner, a parent it names
+        given.setOwnerId(null);
+        given.setRevision(11L); // not the 0 a create writes, so the refusal below can be proved to have run no create
+        NoteNode foreignParent = node(PARENT_ID, null);
+        foreignParent.setOwnerId(FOREIGNER);
+        when(nodes.findById(PARENT_ID)).thenReturn(Optional.of(foreignParent));
+
+        ForeignRowException refused = assertThrows(ForeignRowException.class,
+                () -> service.insertNoteNode(given, CALLER));
+
+        assertEquals("This folder belongs to another account: the create was refused.", refused.getMessage(),
+                "the sentence `OwnershipGuard` builds, naming the action and naming no owner");
+        verify(nodes, never()).save(any(NoteNode.class));
+        assertEquals(11L, given.getRevision().longValue(),
+                "the create's counter rule never ran, because the create never ran: a refused write leaves the body "
+                        + "exactly as it arrived, and 11 is not the 0 a create would have written");
+        assertNull(given.getOwnerId(), "and no owner was stamped on anything");
+    }
+
+    /** THE OTHER REFUSAL: the parent is the caller's own, and the delete has hidden it. The refusal is the folder's
+     *  state, in the type and the sentence this class's own restore path already uses for the same fact - and it is
+     *  asked AFTER the ownership question, so a caller who does not own the parent is never told it is marked. */
+    @Test
+    void aFolderCreatedInsideAFolderTheDeleteHasMarkedIsRefusedWithTheSentenceThisClassAlreadyWrites() {
+        NoteNode given = node(null, PARENT_ID);
+        given.setOwnerId(null);
+        NoteNode markedParent = node(PARENT_ID, null);
+        markedParent.setActive(Boolean.FALSE);
+        when(nodes.findById(PARENT_ID)).thenReturn(Optional.of(markedParent));
+
+        ParentFolderMissingException refused = assertThrows(ParentFolderMissingException.class,
+                () -> service.insertNoteNode(given, CALLER));
+
+        assertEquals("This folder cannot be created: the folder it would hang under is deleted or missing (folder ID "
+                + PARENT_ID + ").", refused.getMessage());
+        verify(nodes, never()).save(any(NoteNode.class));
+    }
+
+    /** THE POSITIVE HALF, pinned because a rule that judged every parent would also judge the tree's top. A body naming
+     *  NO parent makes a ROOT, and making one is the shape this whole ruling depends on: `notenodeallowed`'s own `yesy`
+     *  is a root the owner made from the browser (02/11/2026 00:41:34, `C:/msys64/tmp/p6_r133_out.txt`), and an account
+     *  with no folder must be able to make one or "you own no root to file a note under" has no way through it. */
+    @Test
+    void aFolderCreatedWithNoParentIsARootAndIsNeverAskedOfTheParentRule() {
+        NoteNode given = node(null, null);
+        given.setOwnerId(null);
+        when(nodes.save(given)).thenReturn(given);
+
+        service.insertNoteNode(given, CALLER);
+
         verify(nodes, never()).findById(any());
+        verify(nodes).save(given);
+        assertEquals(CALLER, given.getOwnerId(), "the root this write makes belongs to the caller who made it");
+    }
+
+    /** THE DELIBERATE NON-REFUSAL, pinned so it cannot be mistaken for the oversight it looks like: a parent the
+     *  database does not HAVE is not refused here. `findById` answers nothing for it, the write reaches the foreign key
+     *  `notenode_parent_id_fkey` - composite and RESTRICT since the owner applied `setup/sql/p5_28_perOwnerRoot.SQL` -
+     *  and `web/ApiProblemAdvice` answers that 400 with its own folder-shaped sentence. What this row pins is that this
+     *  class asks the question, gets the honest "not there", and steps aside. */
+    @Test
+    void aFolderCreatedInsideAFolderTheDatabaseDoesNotHaveIsLeftToTheAnswerThisAddressAlreadyWrites() {
+        NoteNode given = node(null, PARENT_ID);
+        given.setOwnerId(null);
+        when(nodes.save(given)).thenReturn(given);
+        // `findById(PARENT_ID)` is deliberately NOT stubbed: this is the case where the parent is not in the table.
+
+        service.insertNoteNode(given, CALLER);
+
+        verify(nodes).findById(PARENT_ID);
+        verify(nodes).save(given);
     }
 
     /*

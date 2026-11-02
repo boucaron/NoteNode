@@ -88,6 +88,10 @@ class NoteNodeControllerTest {
      */
     private static final String CALLER = "notenodedemo";
 
+    /** The folder half of row 5 commit 12's new row: `deletedchild`, the folder the delete has marked, measured at
+     *  `C:/msys64/tmp/p6_r133_out.txt` (547107a4-fa28-4491-b684-06fcb7700158) and owned by `notenodedemo`. */
+    private static final String MARKED_FOLDER = "547107a4-fa28-4491-b684-06fcb7700158";
+
     /** A bearer call, the way the shape and smoke scripts make one: a Jwt principal carrying a preferred_username. The
      *  same principal `NoteControllerTest` builds, so both halves of this harness read one caller the same way. */
     private static JwtAuthenticationToken caller(String preferredUsername) {
@@ -164,6 +168,37 @@ class NoteNodeControllerTest {
                 .andExpect(jsonPath("$.detail").value("name: size must be between 0 and 255"));
 
         verify(refusing, never()).insertNoteNode(any(NoteNode.class), any());
+    }
+
+    /**
+     * NEW at P5.1 row 5 commit 12 (2026-11-02, docs/P5.1-PLAN.md section 20 item 2, the owner's word "Notes should always
+     * have a folder"): a folder CREATE whose PARENT the delete has marked is refused 409 on this address, in the one
+     * problem shape every refusal of this application shares, carrying the service's own sentence character for character.
+     * Before this commit the service had no such refusal AND this address had no catcher for it, so the shape was written
+     * through - a folder filed inside a hidden folder, which is what the owner's own `setup/sql/p5_28_perOwnerRoot.SQL`
+     * then had to clean up by hand. THE 403 HALF of the same rule needs no row here and none is added: a parent of
+     * another account is refused by `OwnershipGuard` and `web/ApiProblemAdvice` answers that for every address of this
+     * controller, pinned in `controller/ForeignRowAnswers403InTheOneErrorShapeTest`.
+     */
+    @Test
+    void postNotenodesRefusesWithA409WhenTheParentFolderItNamesIsDeletedOrMissing() throws Exception {
+        NoteNodeService service = mock(NoteNodeService.class);
+        when(service.insertNoteNode(any(NoteNode.class), any())).thenThrow(new ParentFolderMissingException(
+                "This folder cannot be created: the folder it would hang under is deleted or missing (folder ID "
+                        + MARKED_FOLDER + ")."));
+
+        mvcWith(service).perform(post("/notenodes").principal(caller(CALLER)).contentType("application/json")
+                        .content("{\"name\":\"filed under a hidden folder\",\"parentId\":\"" + MARKED_FOLDER + "\"}"))
+                .andExpect(status().isConflict())
+                .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
+                .andExpect(jsonPath("$.status").value(409))
+                .andExpect(jsonPath("$.title").value("Conflict"))
+                .andExpect(jsonPath("$.instance").value("/notenodes"))
+                .andExpect(jsonPath("$.detail").value(
+                        "This folder cannot be created: the folder it would hang under is deleted or missing (folder ID "
+                                + MARKED_FOLDER + ")."));
+
+        verify(service).insertNoteNode(any(NoteNode.class), any());
     }
 
     /**

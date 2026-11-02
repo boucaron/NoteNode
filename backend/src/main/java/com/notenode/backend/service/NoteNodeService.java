@@ -100,6 +100,29 @@ public class NoteNodeService {
             ownerOfTheRowWritten = stored.getOwnerId();
         }
 
+        // THE PARENT FOLDER THE BODY NAMES IS JUDGED BEFORE THIS WRITE FILES A FOLDER UNDER IT (2026-11-02, P5.1 row 5
+        // commit 12, docs/P5.1-PLAN.md section 20 item 2 - the owner's word "Notes should always have a folder", and the
+        // ruling that goes with it: "Fix the data, and check the schema to enforce that, and also we need to update the
+        // backend and the frontend to prevent it. So everything is aligned"). A folder row this application makes either
+        // names a parent or names nothing at all, and only one of those two is a hole: a parent belonging to another
+        // account files a WHOLE SUBTREE where its own owner cannot see it, which is the folder twin of the note shape
+        // commit 11 closed and of the read half commit 9 closed.
+        //
+        // THE HALF THAT IS NOT JUDGED, named instead of left to be inferred: a body naming NO parent is making a ROOT,
+        // and making a root is the shape this ruling depends on rather than one it closes. `notenodeallowed`'s own `yesy`
+        // is a root the owner's own tab made from the browser at 02/11/2026 00:41:34 with `parent_id` NULL
+        // (`C:/msys64/tmp/p6_r133_out.txt`), and an account with no folder has to be able to make one or the refusal
+        // "you own no root to file this note under" is a door with no way through it.
+        //
+        // AND THE OTHER HALF, refused for the same reason commit 11 refused it. A parent identifier the database does not
+        // HAVE keeps the answer this address already has: the save reaches the foreign key `notenode_parent_id_fkey` -
+        // composite and RESTRICT since the owner applied `setup/sql/p5_28_perOwnerRoot.SQL`, which the reading
+        // `C:/msys64/tmp/p6_r168_out.txt` carries as `FOREIGN KEY (parent_id, owner_id) REFERENCES notenode(id, owner_id)
+        // ON DELETE RESTRICT` -
+        // and `web/ApiProblemAdvice` answers that 400 with its own folder-shaped sentence. Reaching for it from here
+        // would replace a sentence this application already writes with one that says less.
+        requireUsableParentFolder(noteNode.getParentId(), callerLogin, "create");
+
         // P5.7 (2026-10-30, your answer "start at zero"): a new folder's first counter is 0, whatever the body named -
         // the folder twin of `NoteService.createNote`, same ruling, same reason: a create has no earlier state of the
         // row to be out of date against, so a claim on a create is answered (0) rather than judged.
@@ -110,6 +133,54 @@ public class NoteNodeService {
         noteNode.setOwnerId(ownerOfTheRowWritten);
 
         return noteNodeRepository.save(noteNode);
+    }
+
+    /**
+     * THE PARENT A FOLDER WRITE IS ABOUT TO FILE A FOLDER UNDER, JUDGED BEFORE THE WRITE (NEW at P5.1 row 5 commit 12,
+     * 2026-11-02, docs/P5.1-PLAN.md section 20 item 2). The folder twin of `NoteService#requireUsableParentFolder`, same
+     * order, same two refusals, one deliberate non-refusal, and it exists because "notes should always have a folder" is
+     * not a rule about notes alone: a folder filed where its owner cannot stand brings its whole subtree - notes and
+     * folders both - out of that account's reach, and no read of the tree and no read of the trash offers any of it.
+     *
+     * WHAT IT REFUSES, in the order every write of this application already keeps. OWNERSHIP FIRST, through
+     * {@link OwnershipGuard#requiredFolder}, so a caller who does not own the parent is refused 403 and is never told
+     * whether that parent is deleted, hidden or standing; then a parent the delete has MARKED, in the type and the shape
+     * of sentence the folder restore already uses for the same fact - {@link ParentFolderMissingException}, answered 409
+     * by `NoteNodeController`.
+     *
+     * WHAT IT DOES NOT REFUSE, twice named because both halves are decisions: NO parent (a root is being made, and that
+     * is the shape the ruling needs), and a parent the database does not have (the 400 that foreign key and
+     * `web/ApiProblemAdvice` already answer, unchanged).
+     *
+     * WHERE IT IS NOT CALLED, and why: `restoreNodeById` judges its own parent already, with its own sentence, and this
+     * file's restore half is not touched by this ruling; `NoteNodeMoveService#moveFolder` judges the folder being moved
+     * here and its TARGET at the address that does the moving - the same rule, asked where the write is.
+     *
+     * WHY `action` NAMES THE GUARD AND NOT THE SENTENCE: `OwnershipGuard` builds its own refusal from the action, and
+     * that is where the caller's verb belongs. This sentence is about the folder above the write and it is the one the
+     * restore half of this class has always used for the same fact, so it is spelled rather than assembled - assembled
+     * English turns "create" into "cannot be create" and reads as a bug even where the meaning was right, which is what
+     * the first run of this commit's own new row measured.
+     */
+    private void requireUsableParentFolder(UUID parentId, String callerLogin, String action) {
+        if (parentId == null) {
+            // A root is being made. Nothing above it to judge, and making one is the ruling, not a hole in it.
+            return;
+        }
+        Optional<NoteNode> parent = noteNodeRepository.findById(parentId);
+        if (parent.isEmpty()) {
+            // Left to the answer it already has: the foreign key and `web/ApiProblemAdvice`, 400, one error shape.
+            LOGGER.debug("Folder create names parent {}: no folder carries that identifier. Left to the answer this "
+                    + "address already writes for it.", parentId);
+            return;
+        }
+        OwnershipGuard.requiredFolder(parent.get(), callerLogin, action);
+        if (!Boolean.TRUE.equals(parent.get().getActive())) {
+            LOGGER.warn("Refusing a folder {} write under folder {}: the folder it would hang under is marked inactive.",
+                    action, parentId);
+            throw new ParentFolderMissingException("This folder cannot be created: the folder it would hang under is"
+                    + " deleted or missing (folder ID " + parentId + ").");
+        }
     }
 
     /**

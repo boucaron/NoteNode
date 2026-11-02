@@ -71,6 +71,20 @@ import com.notenode.backend.repository.NoteNodeRepository;
  * rules a folder VISIBLE to every role holder - which is what lets `notenodeallowed` move its own folder under a folder
  * of `notenodedemo`'s and see it there, while `notenodedemo` sees nothing of it.
  *
+ * **THE SENTENCE ABOVE IT IS NO LONGER THE RULE THIS FILE CARRIES, and it is named as a reversal rather than quietly
+ * re-pointed** (2026-11-02, P5.1 row 5 commit 12, docs/P5.1-PLAN.md section 20 item 2 - the owner's word "Notes should
+ * always have a folder", and then "Fix the data, and check the schema to enforce that, and also we need to update the
+ * backend and the frontend to prevent it. So everything is aligned"). THE TARGET IS GUARDED NOW. What the paragraph
+ * above describes is the ruling commit 5 shipped, and it is left where it was written because it is true of that
+ * commit: Q1(a)'s visibility was never the objection - a folder is still visible to every role holder, and every folder
+ * READ of this method still carries no owner judgement of its own. What closed is the write half: the owner closed Q1(a)
+ * on their own tab ("it should not display at all the Tree Nodes from notenodedemo, fix that!"), commit 9 hid a foreign
+ * tree from the account that owns nothing in it, and a folder moved into that hidden tree is a folder its own owner can
+ * no longer reach - a subtree that answers no read of the tree and no read of the trash, which is the exact shape the
+ * ruling is about. `OwnershipGuard.requiredFolder(target, callerLogin, "move")` is the refusal, its 403, and its own
+ * sentence; the marked refusal of a target the delete has hidden is left exactly where it was, and it is still answered
+ * after the two ownership questions, which is the order `OwnershipGuard` states.
+ *
  * WHAT IS NOT WRITTEN HERE, and that is not an oversight: nothing under the moved folder is touched. Every note and
  * folder below it hangs off THIS row's identifier, and an identifier does not move, so the subtree travels with the
  * one row this statement updates. The history row this write leaves behind comes from the trigger chain the version-
@@ -156,7 +170,9 @@ public class NoteNodeMoveService {
      *         carries (409)
      * @throws ForeignRowException when the folder being moved EXISTS and is not the caller's folder (403) - asked
      *         before the marked refusals, before the root refusal and before the counter, so a stranger is never told
-     *         the state of a folder it may not write
+     *         the state of a folder it may not write. Since row 5 commit 12 it is thrown for the SAME fact on the other
+     *         half too: a target folder that exists and is not the caller's folder is refused with this sentence, before
+     *         the marked refusal that used to be the only thing this method ever said about a target
      * @throws StorageFailureException when the guarded write or the read back after it failed
      */
     @Transactional
@@ -183,11 +199,21 @@ public class NoteNodeMoveService {
 
             // THE MOVED FOLDER IS A WRITE TARGET, so it is judged against its owner before every fact this method could
             // answer about it - marked, root, loop, counter (2026-11-01, P5.1 row 5 commit 5, docs/P5.1-PLAN.md section
-            // 3.7 Q1 and Q2, and the order {@code service/OwnershipGuard} states). THE TARGET IS NOT GUARDED and that is
-            // the ruling, not an omission: Q1(a) says a folder is VISIBLE to every role holder, so {@code notenodeallowed}
-            // may file its own note - and move its own folder - under a folder of {@code notenodedemo}'s, and the
-            // statement below carries the same predicate a second time in its {@code AND n.ownerId = :caller}.
+            // 3.7 Q1 and Q2, and the order {@code service/OwnershipGuard} states). THE TARGET IS GUARDED TOO as of row 5
+            // commit 12 (2026-11-02, docs/P5.1-PLAN.md section 20 item 2, the owner's word "Notes should always have a
+            // folder"). The comment this line used to carry - "THE TARGET IS NOT GUARDED and that is the ruling, not an
+            // omission", Q1(a)'s consequence spelled out as `notenodeallowed` filing its own note and its own folder
+            // under a folder of `notenodedemo`'s - stands as the ruling commit 5 shipped, it is quoted there so it can
+            // still be read as what was decided then, and it is REVERSED here. A folder moved into a tree its own owner
+            // cannot see has a parent in the column and no folder in the tree, and since commit 9 hid that tree the
+            // account that owns the moved row is the one that loses sight of it - which is the state the data half and
+            // the schema half the owner applied (`setup/sql/p5_28_perOwnerRoot.SQL`) exist to make impossible.
+            //
+            // THE ORDER, kept: the two ownership questions run before the two marked ones, so nobody is told the state
+            // of a folder they do not own - neither of the target's facts (marked, root, how its counter reads) is said
+            // to a caller who is refused for it.
             OwnershipGuard.requiredFolder(moved, callerLogin, "move");
+            OwnershipGuard.requiredFolder(target, callerLogin, "move");
 
             if (!Boolean.TRUE.equals(moved.getActive())) {
                 LOGGER.warn("Move refused: folder {} is marked inactive.", nodeId);
