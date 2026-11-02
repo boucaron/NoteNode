@@ -46,7 +46,7 @@ import com.notenode.backend.service.NoteNodeMoveService;
  *    statement, no counter moved, no stamp, no trigger, no history row - which is the same answer the two restore
  *    addresses give for a row that is already active. The claim on the counter is judged first, exactly as those two
  *    twins judge it, so a caller holding an out-of-date number is refused 409 rather than answered 204;
- *  - 404 "Node with ID &lt;nodeId&gt; not found or parent folder not found &lt;newParentId&gt;" - your ruling 2's twin
+ *  - 404 "Node with ID &lt;nodeId&gt; not found or parent folder not found &lt;newParentId&gt;." - your ruling 2's twin
  *    of the note move's sentence, and it names BOTH identifiers because either half of this request can be the absent
  *    one and a sentence that guesses which would be a sentence this application cannot back up;
  *  - 409 "A folder cannot be moved into itself or into one of its own folders: that move would close a loop the tree
@@ -107,7 +107,7 @@ public class NoteNodeMoveController {
 
             if (outcome == null) {
                 throw new ResponseStatusException(HttpStatus.NOT_FOUND,
-                        "Node with ID " + nodeId + " not found or parent folder not found " + newParentId);
+                        "Node with ID " + nodeId + " not found or parent folder not found " + newParentId + ".");
             }
 
             if (!outcome.written()) {

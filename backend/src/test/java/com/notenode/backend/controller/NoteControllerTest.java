@@ -434,7 +434,7 @@ class NoteControllerTest {
         String refusedId = "66666666-2222-3333-4444-555555555555";
         NoteService service = mock(NoteService.class);
         when(service.createNote(any(Note.class), any())).thenThrow(new UnknownIdentifierException(
-                "A create must not name an identifier the database does not have: no note with ID " + refusedId));
+                "A create must not name an identifier the database does not have: no note with ID " + refusedId + "."));
 
         mvcWith(service).perform(post(CREATE_URI).principal(caller(CALLER)).contentType("application/json")
                         .content("{\"id\":\"" + refusedId + "\",\"title\":\"named identifier\",\"content\":\"body\"}"))
@@ -444,7 +444,8 @@ class NoteControllerTest {
                 .andExpect(jsonPath("$.title").value("Bad Request"))
                 .andExpect(jsonPath("$.instance").value(CREATE_URI))
                 .andExpect(jsonPath("$.detail").value(
-                        "A create must not name an identifier the database does not have: no note with ID " + refusedId));
+                        "A create must not name an identifier the database does not have: no note with ID " + refusedId
+                                + "."));
 
         verify(service).createNote(any(Note.class), any());
     }

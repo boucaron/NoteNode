@@ -459,7 +459,7 @@ public class NoteController {
                 // C2: thrown with this path's OWN sentence, unchanged - it names BOTH ids, which is the honest thing
                 // this particular 404 does and the reason the sentence is not simplified on the way through.
                 throw new ResponseStatusException(HttpStatus.NOT_FOUND,
-                        "Note with ID " + noteId + " not found or parent not found " + newParentUUID);
+                        "Note with ID " + noteId + " not found or parent not found " + newParentUUID + ".");
             }
             if (!outcome.written()) {
                 // Your word of 2026-10-31, "Yes same job": the note move answers the nothing-written case the folder move

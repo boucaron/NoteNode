@@ -258,7 +258,8 @@ class NoteNodeControllerTest {
         String refusedId = "77777777-2222-3333-4444-555555555555";
         NoteNodeService service = mock(NoteNodeService.class);
         when(service.insertNoteNode(any(NoteNode.class), any())).thenThrow(new UnknownIdentifierException(
-                "A create must not name an identifier the database does not have: no folder with ID " + refusedId));
+                "A create must not name an identifier the database does not have: no folder with ID " + refusedId
+                        + "."));
 
         mvcWith(service).perform(post("/notenodes").principal(caller(CALLER)).contentType("application/json")
                         .content("{\"id\":\"" + refusedId + "\",\"name\":\"named identifier\"}"))
@@ -268,7 +269,8 @@ class NoteNodeControllerTest {
                 .andExpect(jsonPath("$.title").value("Bad Request"))
                 .andExpect(jsonPath("$.instance").value("/notenodes"))
                 .andExpect(jsonPath("$.detail").value(
-                        "A create must not name an identifier the database does not have: no folder with ID " + refusedId));
+                        "A create must not name an identifier the database does not have: no folder with ID "
+                                + refusedId + "."));
 
         verify(service).insertNoteNode(any(NoteNode.class), any());
     }

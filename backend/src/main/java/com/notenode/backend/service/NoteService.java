@@ -289,7 +289,7 @@ public class NoteService {
                     toCreate.getId());
             throw new UnknownIdentifierException(
                     "A create must not name an identifier the database does not have: no note with ID "
-                            + toCreate.getId());
+                            + toCreate.getId() + ".");
         }
 
         UUID folderTheBodyNamed = toCreate.getParentNotenodeId();

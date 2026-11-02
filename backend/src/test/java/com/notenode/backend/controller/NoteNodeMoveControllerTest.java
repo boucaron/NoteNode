@@ -207,7 +207,7 @@ class NoteNodeMoveControllerTest {
                 .andExpect(status().isNotFound())
                 .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
                 .andExpect(jsonPath("$.detail").value("Node with ID " + FOLDER
-                        + " not found or parent folder not found " + TARGET));
+                        + " not found or parent folder not found " + TARGET + "."));
     }
 
     @Test
@@ -339,7 +339,7 @@ class NoteNodeMoveControllerTest {
                         .content("{\"revision\":3}"))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.detail").value("Node with ID " + NOT_A_UUID
-                        + " not found or parent folder not found " + TARGET));
+                        + " not found or parent folder not found " + TARGET + "."));
 
         verify(service, never()).moveFolder(eq(FOLDER), any(), any(), any());
     }

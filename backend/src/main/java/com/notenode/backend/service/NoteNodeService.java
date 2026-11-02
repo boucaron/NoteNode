@@ -79,7 +79,7 @@ public class NoteNodeService {
                                 + "identifier exists.", noteNode.getId());
                         return new UnknownIdentifierException(
                                 "A create must not name an identifier the database does not have: no folder with ID "
-                                        + noteNode.getId());
+                                        + noteNode.getId() + ".");
                     });
             // THE REFUSAL (docs/P5.1-PLAN.md section 10, ruling 1). A body naming an identifier this database HAS is
             // the folder half of the old `saveNote` shape, and the row it names is owned by somebody. `OwnershipGuard`
