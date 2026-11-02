@@ -113,6 +113,19 @@
          does (`src/features/note/MoveNoteDialog.vue`) - your word of 2026-10-27 (ask 2, answer (a)): the marking is
          enough, a marked folder stays offered and pickable. `q-ml-xs` travelled from the removed `Restore` button to
          `History`, so the gap inside this row is the gap that was already there. -->
+    <!-- WHY THIS TREE HOLDS NO FOLDER, said out loud (P5.2 row 1 pin 3, 2026-11-02, docs/P5.2-PLAN.md section 10 item 2
+         carried by item 3's pin, and the folder half of what `ad3959f` wrote for the notes table). The defect was read in
+         the owner's tab on 2026-10-31 (`docs/P5-ITEM26-STOP-20261031-1640.md` finding 3): a marked folder came back
+         ALREADY selected after a tick-off / tick-on, so a menu could act on a selection that is not on screen. The CLEAR is
+         `src/stores/treeStore.ts`'s `loadTree` / `removeNode`; the REASON it names is read here and the WORDS are
+         `../features/trash/clearedSelection.ts`'s, exactly as `NotesPanel.vue` does it for the table above - one line, in
+         the caption voice this panel's other quiet line (the removed `Restore` notice's) used, drawn under the tree and
+         above the row that holds the tick and `History`. THE WORDING IS UNRULED: `docs/P5.2-PLAN.md` section 9 still holds
+         the two Move `alert()` sentences as a ruling the owner has not given, and no ruling has been given for this line
+         either - so nothing here spells a sentence, and this panel prints what the one file that owns the words hands it.
+         It is silent while the tree holds a pick, because the line answers "why is nothing picked". -->
+    <div v-if="selectionClearedSentence" class="q-mt-xs text-caption text-grey-8">{{ selectionClearedSentence }}</div>
+
     <div class="q-mt-xs">
       <q-checkbox
         :model-value="showDeletedFolders"
@@ -131,11 +144,13 @@
 </template>
 
 <script lang="ts">
-import { defineComponent, PropType } from 'vue';
+import { defineComponent, computed, PropType } from 'vue';
 import { storeToRefs } from 'pinia';
 
 import type { AppTreeNode } from '../models/TreeNode';
 import { useTrashStore } from '../stores/trashStore';
+import { useTreeStore } from '../stores/treeStore';
+import { folderSelectionClearedSentence } from '../features/trash/clearedSelection';
 import { folderStateLabel } from '../features/trash/trashLabels';
 import { changedLine } from '../features/changeAttribution/changeLabels';
 
@@ -160,8 +175,22 @@ export default defineComponent({
      owns (`onTreeSelected` / `onTreeExpanded`) are unchanged. The third is this panel's own entry. */
   emits: ['update:selected', 'update:expanded', 'node-history'],
 
-  setup(_, { emit }) {
+  setup(props, { emit }) {
     const trashStore = useTrashStore();
+
+    /* THE SECOND STORE THIS PANEL READS, for ONE name and nothing else (P5.2 row 1 pin 3, 2026-11-02). The reason is the
+       one ask 27 already accepted for the first store it reads: this panel is mounted twice, by `DesktopLayout.vue` and by
+       `MobileLayout.vue`, and the name is written by the store that owns the tree and both of its picks - threading it
+       through two layouts instead would put a store fact in two layout files that decide markup. What this panel still
+       decides about nothing: not the pick, not the tree, not the wording. */
+    const treeStore = useTreeStore();
+    const { selectionClearedReason } = storeToRefs(treeStore);
+
+    /** THE LINE, or its absence. `selectedKey` is the ONE key the layouts already hand this panel (D-9), so the check for
+     *  "a pick exists" reads the prop rather than a copy of the store. */
+    const selectionClearedSentence = computed(() => {
+      return props.selectedKey !== null ? '' : folderSelectionClearedSentence(selectionClearedReason.value);
+    });
 
     /* Read from the owner, never copied (D26 rule 2) - the reach `src/features/history/FolderHistoryPane.vue` uses on
        `src/stores/treeStore.ts`, for the same measured reason: the names both panels need are more than two 249-line
@@ -204,6 +233,7 @@ export default defineComponent({
       onTreeExpanded,
       handleNodeHistory,
       showDeletedFolders,
+      selectionClearedSentence,
       folderLabel,
       folderChangedLine,
       onShowDeletedFolders,

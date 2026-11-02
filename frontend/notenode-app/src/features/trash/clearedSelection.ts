@@ -1,6 +1,7 @@
 import type { Note } from '../../models/Note';
+import type { AppTreeNode, TreeIndex } from '../../models/TreeNode';
 
-import { noteRowIsDeleted } from './deletedSelection';
+import { folderRowIsDeleted, noteRowIsDeleted } from './deletedSelection';
 
 /**
  * P5.2 ROW 1 PIN 2 (2026-11-02, docs/P5.2-PLAN.md section 10 item 2, under ASK 1's ruling closed the same day): the one
@@ -43,6 +44,30 @@ import { noteRowIsDeleted } from './deletedSelection';
  * reads this file as text in its `src/api` sweep and its count moves 102 -> 103 for the file alone. The state name these
  * functions decide for lives in `src/stores/notesStore.ts`, which is the only writer of it; the panel reads it through
  * `storeToRefs` and never copies it.
+ *
+ * PIN 3 (2026-11-02) ADDED THE OTHER TABLE TO THIS FILE, and the reason it is the SAME file is the reason the file exists
+ * at all: `treeStore.ts`'s two keys are the same pick problem (`selectedKey` is the folder the sidebar is on, `moveTargetKey`
+ * is the destination a Move dialog is holding), the two ways a row can leave are the same two names, and a second file
+ * spelling them again is decision D26 rule 2's failure mode with a new name on it. So this file now answers two tables:
+ * the NOTES half (`noteSelectionIsHidden`, `markingClearsThePick`, `noteSelectionClearedSentence`, read by
+ * `src/stores/notesStore.ts` and printed by `src/components/NotesPanel.vue`) and the TREE half (`folderSelectionIsHidden`,
+ * `markingClearsTheTarget`, `folderSelectionClearedSentence`, read by `src/stores/treeStore.ts` and printed by
+ * `src/components/TreePanel.vue`). `214571c` renamed the note wording to say which table it speaks about for exactly this
+ * reason. What is DIFFERENT between the two halves, and is not a detail:
+ *  - a marked row the tree is still DRAWING keeps its pick. Your word of 2026-10-27 and `treeStore.ts`'s `markNodeInactive`
+ *    header ("keeps the selection that was on it") make that load-bearing: it is the state the folder `Restore` entry
+ *    reads. The notes table clears its pick on every load (`P4.3b`'s D-8) and carries the marked pick differently, so the
+ *    folder question is asked against an INDEX ("is this key in the model being adopted?") and the note question against a
+ *    ROW LIST ("is this id in the rows being shown?"). Same rule, two shapes, because the two models are shaped differently.
+ *  - the tree holds TWO picks and the notes table holds one. `folderSelectionClearedSentence` is printed for the sidebar's
+ *    own pick only. The Move target is cleared where it is held and gets no sentence of its own: a Move dialog with
+ *    nothing picked already says so, in its own shipped words (`Please select a folder to move into !` and
+ *    `Please select a node on which to move !`), and pin 3 writes no third sentence about it and re-words none of those two.
+ *
+ * THE WORDING OF ALL SIX SENTENCES IS UNRULED, and pin 3 makes that louder rather than quieter: `docs/P5.2-PLAN.md`
+ * section 9 still holds the two `alert()` sentences as a ruling the owner has not given, and no ruling has been given for
+ * either cleared-selection sentence either. The four of them below are this assistant's words, pinned as words so they
+ * cannot drift silently, and the owner's to re-word.
  */
 
 /** The two ways a picked row can leave the show, named once, in the order the pin names them. `hidden` is a load that
@@ -92,6 +117,63 @@ export function noteSelectionClearedSentence(reason: ClearedSelectionReason | ''
 
     case 'hidden':
       return 'Selection cleared: the note you picked is deleted and is not on show in this table.';
+
+    default:
+      return '';
+  }
+}
+
+/** Did the model the tree is adopting drop the MARKED folder this sidebar was picking?
+ *
+ *  The twin of `noteSelectionIsHidden`, asked against an index instead of a row list, for the measured reason in the
+ *  header above. `indexOnShow` is the model about to be adopted, so the caller asks BEFORE it writes - asking after the
+ *  write can only see the new model and cannot tell a pick that left from a pick that never existed. The match is on the
+ *  node KEY (`AppTreeNode.key` IS the backend node id, `src/mappers/nodeMapper.ts`, which is what closed D-7), and it has
+ *  to be a key: `treeOps.buildTree` rebuilds every node object on every load, so a check on object identity would answer
+ *  "it left" on every single re-read (D-2, probe case D, and the reason `treeStore.ts`'s own comment says one array is
+ *  shared by both trees). The flag read is `./deletedSelection.ts`'s `folderRowIsDeleted`, so no second spelling of "is
+ *  this folder deleted" is written here - the same account `folderStateLabel` prints `Deleted` from and both Move dialogs
+ *  refuse a destination with. A LIVE folder the new model does not hold answers false, and `treeStore.loadTree` still
+ *  drops its key: what it drops in silence is the sentence, not the clear. */
+export function folderSelectionIsHidden(picked: AppTreeNode | null | undefined, indexOnShow: TreeIndex): boolean {
+  if (picked === null || picked === undefined) {
+    return false;
+  }
+
+  if (indexOnShow[picked.key] !== undefined) {
+    return false;
+  }
+
+  return folderRowIsDeleted(picked);
+}
+
+/** Is the folder this application is marking the very folder a Move dialog is holding as its destination?
+ *
+ *  Keys, for the same reason `markingClearsThePick` is ids: `treeStore.markNodeInactive` is called after
+ *  `NodeService.deleteNode` answered, and the node it patches still carries the flag the request made old until the line
+ *  that patches it runs. This is the half `treeStore.ts`'s own `removeNode` comment names as "the same class of bug as
+ *  D-1" - a stale target - for the case `removeNode` never sees, because a ticked tree does not splice the row out, it
+ *  marks it. Whether a marked folder may be a DESTINATION at all is not decided here: both move pickers already refuse
+ *  one at the pick (`../browse/useBrowseTreeWiring.ts`'s `onMoveNoteSelect`, `../move/useMoveFolderDialog.ts`'s
+ *  `onMoveFolderTargetSelect`, your word of 2026-10-30 and "Yes same job" of 2026-10-31). This answers what happens to a
+ *  pick that was live when it was made and is marked while it is held. */
+export function markingClearsTheTarget(target: AppTreeNode | null | undefined, markedKey: string): boolean {
+  return target !== null && target !== undefined && target.key === markedKey;
+}
+
+/** THE SENTENCE THE TREE PANEL PRINTS, for the reason it is handed. Empty for no reason, which is what keeps the line
+ *  absent when nothing left the tree or when what left was a live folder.
+ *
+ *  UNRULED, like its note twin above and for the same reason: these are the words this assistant wrote, and re-wording
+ *  them is the owner's call. Each names the folder, the moment it took, and where its row went - and nothing above it,
+ *  because your ruling of 2026-10-27 is that a row's own state is the only thing reasoned about. */
+export function folderSelectionClearedSentence(reason: ClearedSelectionReason | ''): string {
+  switch (reason) {
+    case 'marked':
+      return 'Selection cleared: the folder you picked was deleted and left this tree.';
+
+    case 'hidden':
+      return 'Selection cleared: the folder you picked is deleted and is not on show in this tree.';
 
     default:
       return '';

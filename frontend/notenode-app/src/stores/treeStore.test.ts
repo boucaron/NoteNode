@@ -37,6 +37,9 @@ import browseWiringSource from '../features/browse/useBrowseTreeWiring?raw';
 // BrowseNodeDialogs.vue reads 2 - one markup, one comment about that markup.
 import browseNoteDialogsSource from '../components/BrowseNoteDialogs.vue?raw';
 import browseNodeDialogsSource from '../components/BrowseNodeDialogs.vue?raw';
+// P5.2 row 1 pin 3 (2026-11-02): the same reading `src/stores/notesStore.test.ts` uses for its own store - the claim
+// that ONE line of this file writes the cleared-selection name is a claim about this file's text, so this file reads it.
+import treeStoreSource from './treeStore?raw';
 
 /*
  * P4.4 (docs/P4-PLAN.md §E.1) — the store that replaced `Browse.vue`'s four hand-kept declarations
@@ -128,14 +131,22 @@ describe('treeStore state', () => {
     expect(store.selectedNode).toBe(store.index['child-1']);
   });
 
-  it('a selection whose node is gone from the tree reads as null (a getter cannot be stale)', () => {
+  it('a selection whose node is gone from the tree loses the KEY too, and a getter cannot be stale', () => {
+    /* RE-POINTED 2026-11-02 by P5.2 row 1 pin 3, not deleted and not softened. What this row used to pin was the pair
+       "the key stays / the getter answers null", and that pair is exactly the shape
+       `docs/P5-ITEM26-STOP-20261031-1640.md` finding 3 watched in the owner's tab: a key that names nothing survived the
+       load that made it meaningless, so the next load that brought the folder back found a pick already waiting. The
+       getter half is unchanged and still pinned here. The key half changed: `loadTree` now drops it. And because the
+       folder that left was LIVE, the drop is SILENT - the sentence is for a folder the delete marked, which is the half
+       the pin is about. */
     store.selectNodeKey('child-1');
     store.loadTree([
       { id: 'only-root', name: 'Only root', parentId: null, createDate: null, active: true, revision: 0 },
     ]);
 
-    expect(store.selectedKey).toBe('child-1');
+    expect(store.selectedKey).toBe(null);
     expect(store.selectedNode).toBe(null);
+    expect(store.selectionClearedReason).toBe('');
   });
 });
 
@@ -330,20 +341,27 @@ describe('node CRUD, on the one model', () => {
     expect(store.index['grandchild-1']!.data.active).toBe(true);
   });
 
-  it('markNodeInactive leaves both selections and the open list alone — a marked folder is still in the tree', () => {
+  it('markNodeInactive keeps the SELECTION and the open list (your word of 2026-10-27) and clears the MOVE TARGET (P5.2 pin 3)', () => {
     store.selectNodeKey('child-1');
     store.selectMoveTarget('child-1');
     store.setExpandedKeys(['root-1']);
 
     store.markNodeInactive('child-1');
 
-    // the opposite of `removeNode`'s three clearings above, and on purpose: your ruling of 2026-10-27 says a soft
-    // deleted folder is a selection that writes nothing, and it is that selection the `Restore` entry then acts on
+    /* RE-POINTED 2026-11-02 by P5.2 row 1 pin 3 (docs/P5.2-PLAN.md section 10 item 3), not deleted and not softened.
+       This row was always two questions wearing one title. The SELECTION stays on a folder the tick keeps on screen -
+       your ruling of 2026-10-27, and it is exactly that pick the `Restore` menu entry reads, so clearing it would cost
+       a click and a hunt. The MOVE TARGET cannot stay: a folder the delete marked is not a destination either move
+       dialog takes (`useBrowseTreeWiring.ts`'s `onMoveNoteSelect` and `useMoveFolderDialog.ts`'s
+       `onMoveFolderTargetSelect` both refuse it AT THE PICK), so holding it while the row is marked is the stale target
+       this file's own `removeNode` comment calls "the same class of bug as D-1". Clearing it names NO sentence about
+       the tree's own pick - the notice answers "why is nothing selected", and something still is. */
     expect(store.selectedKey).toBe('child-1');
     expect(store.selectedNode).toBe(store.index['child-1']);
-    expect(store.moveTargetKey).toBe('child-1');
-    expect(store.moveTargetNode).toBe(store.index['child-1']);
+    expect(store.moveTargetKey).toBe(null);
+    expect(store.moveTargetNode).toBe(null);
     expect(store.expandedKeys).toEqual(['root-1']);
+    expect(store.selectionClearedReason).toBe('');
   });
 
   it('markNodeInactive answers false for a key the index does not have, and removes nothing', () => {
@@ -363,6 +381,138 @@ describe('node CRUD, on the one model', () => {
 
     expect(store.index['child-1']).toBeUndefined();
     expect(childrenOfRoot1()).toEqual([]);
+  });
+});
+
+/* ------------------------------------------------------------------ *
+ * P5.2 ROW 1 PIN 3 (2026-11-02): the FOLDER half of "a selection may not survive its own row being hidden or
+ * marked - it clears, and the panel says so" (docs/P5.2-PLAN.md section 10 item 2, carried by item 3's pin).
+ *
+ * The shape was read live, not invented: docs/P5-ITEM26-STOP-20261031-1640.md finding 3 watched a marked folder come
+ * back ALREADY SELECTED after a tick-off / tick-on, and `docs/P5-PLAN.md` section 5 carried it as a candidate defect.
+ * Pin 2 (`ad3959f`) closed it for the notes table; this is the tree's half, and `loadTree`'s own header is the line it
+ * changes: "Selection, expansion and notes are left alone" was true of BOTH selections and of a key that names nothing.
+ * ------------------------------------------------------------------ */
+
+describe('P5.2 pin 3: the tree pick that its own folder left (the 2026-10-31 tab finding, folder half)', () => {
+  /** The tree the FOLDERS tick answers: the live walk plus a marked folder hung under a live root. */
+  const tickedRecords = (): NoteNode[] => [
+    ...records(),
+    { id: 'child-marked', name: 'Marked child', parentId: 'root-1', createDate: null, active: false, revision: 0 },
+  ];
+
+  /** The tick-OFF answer of `../trash/useTrashPanel.ts`'s `folderRecords()`: the active walk only. A folder the delete
+   *  marked is not in it - which is the whole point: the model this store is handed has no row for it at all. */
+  const activeWalkOnly = (...goneIds: string[]): NoteNode[] =>
+    records().filter((record) => record.id !== null && !goneIds.includes(record.id));
+
+  it('starts with nothing to say, which is what keeps the panel line absent', () => {
+    expect(store.selectionClearedReason).toBe('');
+  });
+
+  it('loadTree ends a pick whose folder is MARKED and absent from the model it adopts, and names it hidden', () => {
+    store.selectNodeKey('child-1');
+    store.markNodeInactive('child-1');
+
+    store.loadTree(activeWalkOnly('child-1'));
+
+    expect(store.selectedKey).toBe(null);
+    expect(store.selectedNode).toBe(null);
+    expect(store.selectionClearedReason).toBe('hidden');
+  });
+
+  it('loadTree ends a pick whose folder is LIVE and absent, and says NOTHING - the silent half pin 2 wrote for the rows', () => {
+    store.selectNodeKey('child-1');
+
+    store.loadTree(activeWalkOnly('child-1'));
+
+    expect(store.selectedKey).toBe(null);
+    expect(store.selectionClearedReason).toBe('');
+  });
+
+  it('the tab shape, walked: pick a marked folder, hide it, bring it back - it comes back UNselected', () => {
+    store.loadTree(tickedRecords());
+    store.selectNodeKey('child-marked');
+
+    expect(store.selectedKey).toBe('child-marked');
+
+    store.loadTree(records()); // the tick goes off: the row leaves the model
+    expect(store.selectedKey).toBe(null);
+    expect(store.selectionClearedReason).toBe('hidden');
+
+    // ...and the finding: the very same key re-appearing must not arrive pre-picked. The KEY is gone, so the pick that
+    // would have resurrected is not there to resurrect, and the notice retires because the folder is back on show.
+    store.loadTree(tickedRecords());
+    expect(store.selectedKey).toBe(null);
+    expect(store.selectedNode).toBe(null);
+    expect(store.selectionClearedReason).toBe('');
+  });
+
+  it('loadTree KEEPS a marked pick the new model holds - the ruling of 2026-10-27 the Restore entry reads', () => {
+    store.loadTree(tickedRecords());
+    store.selectNodeKey('child-marked');
+
+    store.loadTree(tickedRecords());
+
+    expect(store.selectedKey).toBe('child-marked');
+    expect(store.selectedNode?.data.active).toBe(false);
+    expect(store.selectionClearedReason).toBe('');
+  });
+
+  it('removeNode of the picked folder names marked; a folder leaving BESIDE the pick says nothing', () => {
+    store.selectNodeKey('child-1');
+
+    store.removeNode('root-2');
+    expect(store.selectedKey).toBe('child-1');
+    expect(store.selectionClearedReason).toBe('');
+
+    store.removeNode('child-1');
+    expect(store.selectedKey).toBe(null);
+    expect(store.selectionClearedReason).toBe('marked');
+  });
+
+  it('loadTree drops a MOVE TARGET the new model does not hold, and one it holds MARKED - the rot named at D-1', () => {
+    store.selectMoveTarget('child-1');
+    store.loadTree(activeWalkOnly('child-1'));
+    expect(store.moveTargetKey).toBe(null);
+    expect(store.moveTargetNode).toBe(null);
+
+    store.selectMoveTarget('child-marked');
+    store.loadTree(tickedRecords());
+    expect(store.moveTargetKey).toBe(null);
+  });
+
+  it('a tree pick made or un-made retires the notice; a MOVE-target pick retires nothing, because it is another pick', () => {
+    store.loadTree(tickedRecords());
+    store.selectNodeKey('child-marked');
+    store.loadTree(records()); // the folders tick goes off: the marked folder is not in the active walk at all
+    expect(store.selectionClearedReason).toBe('hidden');
+
+    store.selectNodeKey('root-2');
+    expect(store.selectionClearedReason).toBe('');
+
+    store.loadTree(tickedRecords());
+    store.selectNodeKey('child-marked');
+    store.loadTree(records());
+    expect(store.selectionClearedReason).toBe('hidden');
+
+    // A different pick, on the same store: the notice answers "why does this tree hold no folder", and it still holds
+    // none for the same reason - the Move target neither explains it nor retires it.
+    store.selectMoveTarget('root-1');
+    expect(store.selectionClearedReason).toBe('hidden');
+
+    // An un-pick the user asked for names no row and announces nothing of its own (`clearSelected`'s shape, pin 2).
+    store.selectNodeKey(null);
+    expect(store.selectionClearedReason).toBe('');
+  });
+
+  it('ONE line of this store writes the name, so no second owner can wipe it (decision D26 rule 2)', () => {
+    // Measured off this store's own source on 2026-11-02, not counted from the design: three call sites - the two
+    // writes that can end a pick (`loadTree`, `removeNode`) and the one that makes or un-makes it (`selectNodeKey`) -
+    // and one assignment. `markNodeInactive` and `selectMoveTarget` are deliberately NOT among them: they answer the
+    // MOVE target, and the notice answers the tree's own pick.
+    expect(count(treeStoreSource, 'this.selectionClearedReason =')).toBe(1);
+    expect(count(treeStoreSource, 'this.setSelectionClearedReason(')).toBe(3);
   });
 });
 

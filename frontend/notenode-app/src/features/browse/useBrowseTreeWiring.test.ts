@@ -579,6 +579,70 @@ describe('the two ticks and the soft deleted rows (item 22, your word 2026-10-27
     expect(h.notesStore.rows.map((row) => row.id)).toEqual(['note-1']);
   });
 
+  /* P5.2 ROW 1 PIN 3 (2026-11-02, docs/P5.2-PLAN.md section 10 item 2, carried by item 3's pin): the FOLDER half of
+     "a selection may not survive its own row being hidden or marked - it clears, and the panel says so".
+     docs/P5-ITEM26-STOP-20261031-1640.md finding 3 read the shape live: after a tick-off / tick-on, `deletedchild`
+     came back ALREADY selected without being re-tapped - "a menu can act on a selection that is not on screen" - and
+     `treeStore.loadTree`'s own header promised it ("Selection, expansion and notes are left alone"). The CLEAR itself
+     is written in `../../stores/treeStore.ts`, which owns both keys; what this file can prove is what the JOIN does
+     once the pick has ended, because the join is the only thing that decides which folder the table is showing. */
+  it('the folders tick going off ends the pick of the folder it hid, and the notes request that follows names NOTHING', async () => {
+    const h = makeHarness();
+    const trash = useTrashStore();
+
+    nodeServiceMock.listActiveNodes.mockResolvedValue(pageOf(nodeRecords()));
+    nodeServiceMock.listTrashNodes.mockResolvedValue(pageOf(markedNodeRecord()));
+    noteServiceMock.getNotesByParent.mockResolvedValue(
+      pageOf([noteRow('note-of-marked', 'node-marked')], 0, TABLE_PAGE_SIZE),
+    );
+
+    trash.setShowDeletedFolders(true);
+    await settled();
+
+    await h.wiring.onNodeSelect('node-marked');
+    expect(h.treeStore.selectedKey).toBe('node-marked');
+    expect(noteServiceMock.getNotesByParent).toHaveBeenCalledWith('node-marked', 0, TABLE_PAGE_SIZE);
+
+    trash.setShowDeletedFolders(false);
+    await settled();
+
+    expect(h.treeStore.index['node-marked'], 'hidden means absent from the model').toBeUndefined();
+    expect(h.treeStore.selectedKey).toBe(null);
+    expect(h.treeStore.selectedNode).toBe(null);
+    expect(h.treeStore.selectionClearedReason).toBe('hidden');
+    /* The table follows the pick, and the pick names nothing. `useTrashPanel.ts`'s `noteRows(null, page)` answers an
+       empty window and asks no address - the same answer `onNodeSelect(null)` has always given - so the ONE notes
+       request of this walk is still the one made while the folder was on screen. Before pin 3 the watcher asked that
+       address AGAIN, for a folder the tree had just stopped drawing. */
+    expect(noteServiceMock.getNotesByParent).toHaveBeenCalledTimes(1);
+    expect(h.notesStore.rows).toEqual([]);
+  });
+
+  it('and the tick coming back on brings the marked folder back UNSELECTED - the 2026-10-31 finding, closed', async () => {
+    const h = makeHarness();
+    const trash = useTrashStore();
+
+    nodeServiceMock.listActiveNodes.mockResolvedValue(pageOf(nodeRecords()));
+    nodeServiceMock.listTrashNodes.mockResolvedValue(pageOf(markedNodeRecord()));
+    noteServiceMock.getNotesByParent.mockResolvedValue(pageOf<Note>([], 0, TABLE_PAGE_SIZE));
+
+    trash.setShowDeletedFolders(true);
+    await settled();
+    await h.wiring.onNodeSelect('node-marked');
+    trash.setShowDeletedFolders(false);
+    await settled();
+
+    trash.setShowDeletedFolders(true);
+    await settled();
+
+    expect(h.treeStore.index['node-marked']).toBeDefined();
+    expect(h.treeStore.selectedKey).toBe(null);
+    expect(h.treeStore.selectedNode).toBe(null);
+    // ...and the notice retires: the folder IS on show again, so the sentence that explained its absence has stopped
+    // being an answer. `TreePanel.vue` prints nothing on an empty reason.
+    expect(h.treeStore.selectionClearedReason).toBe('');
+  });
+
   it('a tick goes through the two functions that load, and not through the selection path', () => {
     /* The watcher is the third caller of the two loads, and the reason it must not call `onNodeSelect` is the 2026-10-27
        ruling: the key on screen may be a soft deleted folder, and a re-read must never restore it. */

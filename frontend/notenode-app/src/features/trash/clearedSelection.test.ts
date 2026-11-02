@@ -1,12 +1,22 @@
 import { describe, expect, it } from 'vitest';
 
 import type { Note } from '../../models/Note';
+import type { NoteNode } from '../../models/NoteNode';
+import type { AppTreeNode, TreeIndex } from '../../models/TreeNode';
 
 import notesPanelSource from '../../components/NotesPanel.vue?raw';
+// P5.2 row 1 pin 3 (2026-11-02): the folder half of this rule is printed by the TREE panel, so its file is read the
+// same way - as text, for counts of the one file that draws the line.
+import treePanelSource from '../../components/TreePanel.vue?raw';
+// The tree index this file's folder questions are asked about is built the way the store builds it, not by hand.
+import { buildTree } from '../tree/treeOps';
 
 import {
-  noteSelectionClearedSentence,
+  folderSelectionClearedSentence,
+  folderSelectionIsHidden,
   markingClearsThePick,
+  markingClearsTheTarget,
+  noteSelectionClearedSentence,
   noteSelectionIsHidden,
   type ClearedSelectionReason,
 } from './clearedSelection';
@@ -32,10 +42,14 @@ import {
  * beside the tick and the History button at all - is reading C of docs/P5.2-PLAN.md section 10, the owner's tab and not
  * a row of mine.
  *
- * THE HALF THIS FILE DOES NOT TOUCH, named rather than skipped: `treeStore.selectedKey` survives a folder leaving the
- * tree in exactly the shape the 2026-10-31 tab read - `src/stores/treeStore.ts`'s `loadTree` header says selection is
- * left alone, and only `removeNode` clears the key. That is the folder side of this same rule, and it rides with pin 3,
- * the pin that already reaches `treeStore`'s two keys. Named here so the next reader does not have to re-find it.
+ * THE HALF PIN 2 NAMED AND DID NOT BUILD, now built by PIN 3 in this same file (2026-11-02): `treeStore.selectedKey`
+ * used to survive a folder leaving the tree in exactly the shape the 2026-10-31 tab read - `src/stores/treeStore.ts`'s
+ * `loadTree` header said selection is left alone, and only `removeNode` cleared the key. Pin 3 rides that half (it is
+ * the pin that already reaches `treeStore`'s two keys), so `folderSelectionIsHidden`, `markingClearsTheTarget` and
+ * `folderSelectionClearedSentence` sit beside their note twins here rather than in a second file: one rule, two tables,
+ * one account (decision D26 rule 2). What is NOT the same for the two tables, and is pinned separately below: a marked
+ * folder that is STILL IN THE MODEL keeps its pick (your word of 2026-10-27, and the state the folder `Restore` entry
+ * reads), while the notes table's pick is cleared on every load by D-8.
  */
 
 function note(id: string, active: boolean): Note {
@@ -140,12 +154,130 @@ describe('noteSelectionClearedSentence - the one wording, said once', () => {
   });
 
   it("is ASCII only - the owner's standing writing rule of 2026-11-02, 'Use numbers and not utf-8 characters'", () => {
+    // RE-POINTED 2026-11-02 by pin 3, which added three more sentences to this file rather than a third spelling of
+    // these three: the check now runs over the words of BOTH tables.
     for (const sentence of [
       noteSelectionClearedSentence('marked'),
       noteSelectionClearedSentence('hidden'),
       noteSelectionClearedSentence(''),
+      folderSelectionClearedSentence('marked'),
+      folderSelectionClearedSentence('hidden'),
+      folderSelectionClearedSentence(''),
     ]) {
       expect(sentence).toMatch(/^[\x20-\x7E]*$/);
+    }
+  });
+});
+
+/* ------------------------------------------------------------------ *
+ * PIN 3 (2026-11-02): the FOLDER half of the same rule - same two reasons, the other table.
+ * ------------------------------------------------------------------ */
+
+const folderRecord = (id: string, active: boolean): NoteNode => ({
+  id,
+  name: `Folder ${id}`,
+  parentId: null,
+  createDate: null,
+  active,
+  revision: 0,
+});
+
+/** A real index, built the way `src/stores/treeStore.ts` builds it (`treeOps.buildTree` over the records
+ *  `useTrashPanel.ts`'s `folderRecords()` hands it). Hand-built node objects would let this file answer its own
+ *  question wrongly and still look green. */
+const indexOf = (...rows: NoteNode[]): TreeIndex => buildTree(rows).index;
+
+const folderIn = (index: TreeIndex, key: string): AppTreeNode => index[key]!;
+
+const liveRoot = folderRecord('root-1', true);
+const markedRoot = folderRecord('marked-1', false);
+
+describe('folderSelectionIsHidden - a model was adopted, and the marked folder this tree was picking is not in it', () => {
+  it('answers false when the tree holds no pick, so a sidebar with nothing selected is never announced', () => {
+    // `treeStore.selectedNode` answers exactly this shape for a null key or a key the index does not have.
+    expect(folderSelectionIsHidden(null, indexOf(liveRoot))).toBe(false);
+    expect(folderSelectionIsHidden(undefined, indexOf(liveRoot, markedRoot))).toBe(false);
+  });
+
+  it('answers false while the picked folder IS in the model being adopted - your word of 2026-10-27, kept whole', () => {
+    /* A marked folder the folders tick keeps on screen keeps its pick, and that is not an accident this file could
+       write away: it is the state the `Restore` menu entry reads (`../trash/useTrashPanel.ts`'s `handleNodeRestore`,
+       guarded by its own `isDeletedFolder`), and `treeStore.markNodeInactive`'s header says the marking "keeps the
+       selection that was on it". This rule is about a folder that LEFT the model, not about a folder that is marked.
+       And the match is on the KEY: a rebuilt model holds FRESH objects for the same keys (that is what `buildTree`
+       does on every load), so a check on object identity would answer "it left" on every single re-read. */
+    const picked = folderIn(indexOf(liveRoot, markedRoot), 'marked-1');
+    const modelOnShow = indexOf(liveRoot, markedRoot);
+
+    expect(modelOnShow['marked-1']).not.toBe(picked);
+    expect(folderSelectionIsHidden(picked, modelOnShow)).toBe(false);
+  });
+
+  it('answers true for a MARKED picked folder the new model does not hold - the tick-off shape', () => {
+    // Two ways to reach it, both real: the folders tick went off (`folderRecords()` hands the active walk only), or a
+    // load answered without this folder at all. One rule, one reason name.
+    const picked = folderIn(indexOf(liveRoot, markedRoot), 'marked-1');
+
+    expect(folderSelectionIsHidden(picked, indexOf(liveRoot))).toBe(true);
+    expect(folderSelectionIsHidden(picked, indexOf())).toBe(true);
+  });
+
+  it('answers false for a LIVE folder the new model does not hold - the silent half pin 2 wrote, kept', () => {
+    // `loadTree` has always left a stale key behind for this case and the key answers nothing either way; pin 3 makes
+    // the KEY go too, but a folder the delete never marked earns no sentence, exactly as a live note leaving the rows
+    // earns none.
+    const picked = folderIn(indexOf(liveRoot), 'root-1');
+
+    expect(folderSelectionIsHidden(picked, indexOf())).toBe(false);
+  });
+});
+
+describe('markingClearsTheTarget - this store is marking the very folder a Move dialog is holding as its destination', () => {
+  it('answers true when the key being marked IS the target, whichever flag the client copy carries', () => {
+    const index = indexOf(liveRoot);
+
+    expect(markingClearsTheTarget(folderIn(index, 'root-1'), 'root-1')).toBe(true);
+  });
+
+  it('answers false when a DIFFERENT folder is marked, so a target beside the marking survives it', () => {
+    const index = indexOf(liveRoot, markedRoot);
+
+    expect(markingClearsTheTarget(folderIn(index, 'root-1'), 'marked-1')).toBe(false);
+  });
+
+  it('answers false when no target is held, and for a marking that named no folder', () => {
+    expect(markingClearsTheTarget(null, 'root-1')).toBe(false);
+    expect(markingClearsTheTarget(undefined, 'root-1')).toBe(false);
+  });
+});
+
+describe('folderSelectionClearedSentence - the folder twin of the same wording, said once', () => {
+  it('names the marking case: the picked folder was deleted and left this tree', () => {
+    expect(folderSelectionClearedSentence('marked')).toBe(
+      'Selection cleared: the folder you picked was deleted and left this tree.',
+    );
+  });
+
+  it('names the hidden case: the picked folder is deleted and this tree is not holding it', () => {
+    expect(folderSelectionClearedSentence('hidden')).toBe(
+      'Selection cleared: the folder you picked is deleted and is not on show in this tree.',
+    );
+  });
+
+  it('answers the empty string for no clearing, which is what keeps the panel line absent', () => {
+    expect(folderSelectionClearedSentence('')).toBe('');
+    expect(folderSelectionClearedSentence('')).not.toBe(folderSelectionClearedSentence('marked'));
+  });
+
+  it('says the folder and nothing above it - no parent, no ancestor, no second spelling of "deleted"', () => {
+    // Your ruling of 2026-10-27, carried by `./trashLabels.ts` and by the two move refusals: a row's own state is the
+    // only thing reasoned about. These sentences name the folder and where its row went, and nothing else.
+    for (const sentence of [folderSelectionClearedSentence('marked'), folderSelectionClearedSentence('hidden')]) {
+      expect(sentence.toLowerCase()).toContain('folder');
+
+      for (const needle of ['parent', 'ancestor', 'under a deleted', 'note']) {
+        expect(sentence.toLowerCase()).not.toContain(needle);
+      }
     }
   });
 });
@@ -190,5 +322,56 @@ describe('the reason is a name of this file, and the panel prints it without wri
     // The needle `src/components/RestoreRefusalDialog.test.ts` counts as gone. This notice is a different thing, and it
     // does not ride on that class to get drawn.
     expect(count(notesPanelSource, 'text-caption text-negative')).toBe(0);
+  });
+});
+
+/* ------------------------------------------------------------------ *
+ * PIN 3 (2026-11-02): the TREE panel, pinned as COUNTS of the one file that draws it - the same shape pin 2 pinned
+ * for `NotesPanel.vue`. `environment: 'node'`: no component is mounted here, so what this can prove is that the line
+ * exists once, that its words come from this file and its fact from the store, and that the panel writes no copy of
+ * either. Whether the line READS WELL under the tree is `docs/P5.2-PLAN.md` section 10's reading C, the owner's tab.
+ * ------------------------------------------------------------------ */
+
+describe('TreePanel.vue draws the folder line, and invents neither the fact nor the wording', () => {
+  /* A `<template> ... </template>` SLICE, cut at the LAST closing tag: `TreePanel.vue` carries an inner
+     `<template v-slot:default-header>` for the row marking, and G50 applies twice over - the panel's comments NAME
+     attributes (`expand-separator`, the removed `Restore` button) without drawing them, so a whole-file count of a
+     markup needle reads the prose about the markup and not the markup. */
+  const markup = treePanelSource
+    .slice(treePanelSource.indexOf('<template>'), treePanelSource.lastIndexOf('</template>'))
+    .replace(/<!--[\s\S]*?-->/g, '');
+  const count = (needle: string) => markup.split(needle).length - 1;
+  const countWhole = (needle: string) => treePanelSource.split(needle).length - 1;
+
+  it('ONE line, drawn only when there is a reason to say something', () => {
+    expect(count('<div v-if="selectionClearedSentence"')).toBe(1);
+    expect(count('{{ selectionClearedSentence }}')).toBe(1);
+  });
+
+  it('the line is drawn under the tree and above the tick row, in the caption voice the panel already uses', () => {
+    // The position is the notes panel's own shape (under the rows, above the tick), pinned as an ORDER rather than a
+    // guess: the q-tree closes, the line, then the row that holds `Show deleted` and `History`.
+    const afterTree = markup.indexOf('</q-tree>');
+    const lineAt = markup.indexOf('<div v-if="selectionClearedSentence"');
+    const tickRowAt = markup.indexOf('<div class="q-mt-xs">');
+
+    expect(afterTree).toBeGreaterThan(-1);
+    expect(lineAt).toBeGreaterThan(afterTree);
+    expect(tickRowAt).toBeGreaterThan(lineAt);
+    expect(count('class="q-mt-xs text-caption text-grey-8"')).toBe(1);
+  });
+
+  it('it reads the name the tree store owns and the words this file owns, and prints neither twice (G48)', () => {
+    expect(countWhole("import { folderSelectionClearedSentence } from '../features/trash/clearedSelection';")).toBe(1);
+    expect(countWhole('const { selectionClearedReason } = storeToRefs(treeStore);')).toBe(1);
+    // The line answers "why does this tree hold no pick", so it is silent while a pick exists - read off the ONE key
+    // the layouts already hand this panel, not a copy of it.
+    expect(
+      countWhole(
+        "return props.selectedKey !== null ? '' : folderSelectionClearedSentence(selectionClearedReason.value);",
+      ),
+    ).toBe(1);
+    expect(countWhole('Selection cleared')).toBe(0);
+    expect(countWhole('text-caption text-negative')).toBe(0);
   });
 });

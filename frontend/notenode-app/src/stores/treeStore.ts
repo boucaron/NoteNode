@@ -8,6 +8,12 @@ import {
   renameNodeInTree,
 } from '../features/tree/treeOps';
 import { ancestorKeys, mergeKeys } from '../features/tree/expandKeys';
+import {
+  folderSelectionIsHidden,
+  markingClearsTheTarget,
+  type ClearedSelectionReason,
+} from '../features/trash/clearedSelection';
+import { folderRowIsDeleted } from '../features/trash/deletedSelection';
 import { toTreeNode } from '../mappers/nodeMapper';
 import type { NoteNode } from '../models/NoteNode';
 import type { AppTreeNode, TreeIndex } from '../models/TreeNode';
@@ -42,6 +48,20 @@ import type { AppTreeNode, TreeIndex } from '../models/TreeNode';
  * `NodeService` / `NoteService` calls stay where the error dialogs are (`Browse.vue` until `P4.5` moves
  * the dialogs), for the same reason `uiStore` kept theme side effects out of the store: a store that owns
  * state only is a store a unit test can drive without a network and without a DOM.
+ *
+ * P5.2 ROW 1 PIN 3 (2026-11-02, docs/P5.2-PLAN.md section 10 item 2, carried by item 3's pin) put the FOLDER half of "a
+ * selection may not survive its own row being hidden or marked - it clears, and the panel says so" here, because this store
+ * is the only place either pick of the tree exists. The shape was read live and not imagined:
+ * `docs/P5-ITEM26-STOP-20261031-1640.md` finding 3 watched a marked folder come back ALREADY SELECTED after a tick-off /
+ * tick-on ("a menu can act on a selection that is not on screen"), and this file's own `loadTree` header promised it: a
+ * sentence saying selection "is left alone" was written when leaving a key behind looked harmless, because the getters
+ * answer `null` for a key the index does not have. It was not harmless: the key survived the load that made it meaningless,
+ * so the next load that brought the folder back found a pick waiting for it. Pin 2 (`ad3959f`) closed the same rule for the
+ * notes table; `2efa8ff` and `62056d3` recorded those pins. The rule itself is `../features/trash/clearedSelection.ts`'s,
+ * its wording is that file's, this store owns the ONE name and answers it at the moments it already owns, and
+ * `src/components/TreePanel.vue` prints it. What pin 3 deliberately did NOT change is the older ruling this store already
+ * carries: a marked folder that is STILL IN THE MODEL keeps the selection on it (your word of 2026-10-27,
+ * `markNodeInactive`'s header), because that pick is what the folder `Restore` entry reads.
  */
 export interface TreeState {
   roots: AppTreeNode[];
@@ -53,6 +73,15 @@ export interface TreeState {
   /** Open nodes, in the order they were opened. NEVER `null`: QTree seeds `innerExpanded` from this prop and
    *  builds a `Set` out of it (`QTree.js:253-255`), so an absent-or-null value is not a legal `expanded`. */
   expandedKeys: string[];
+  /** P5.2 row 1 pin 3 (2026-11-02): WHY this tree holds no pick, when the reason is one this application caused.
+   *  `''` means there is nothing to say - nothing left the tree, or what left was a live folder, which has always left in
+   *  silence. The two names, and every sentence printed from them, are `../features/trash/clearedSelection.ts`'s; the ONE
+   *  reader is `src/components/TreePanel.vue`, which reaches it through `storeToRefs` and copies nothing (D26 rule 2, the
+   *  same reach `src/features/history/FolderHistoryPane.vue` uses on this store and this panel already uses on
+   *  `src/stores/trashStore.ts`). It is the shape `src/stores/notesStore.ts`'s `selectionClearedReason` of pin 2 has for the
+   *  other table, and the two are deliberately NOT one name: the notes table clears its pick on every load (`P4.3b`'s D-8)
+   *  and this one does not, and one sentence cannot be shared by two tables with different clears. */
+  selectionClearedReason: ClearedSelectionReason | '';
 }
 
 export const useTreeStore = defineStore('tree', {
@@ -62,6 +91,7 @@ export const useTreeStore = defineStore('tree', {
     selectedKey: null,
     moveTargetKey: null,
     expandedKeys: [],
+    selectionClearedReason: '',
   }),
 
   getters: {
@@ -76,19 +106,59 @@ export const useTreeStore = defineStore('tree', {
   },
 
   actions: {
-    /** Adopt a freshly built tree. Selection, expansion and notes are left alone, exactly as
-     *  `loadNodeNodes()` left them: `Node → Refresh` never used to clear what the user had open, and keys of
-     *  nodes that are gone simply stop matching anything (QTree prunes flags for keys not in its structure,
-     *  `QTree.js:672-679`). */
+    /** Adopt a freshly built tree. EXPANSION is left alone exactly as `loadNodeNodes()` always left it: a refresh never
+     *  closed what the user had open, and keys of nodes that are gone simply stop matching anything (QTree prunes flags for
+     *  keys not in its structure, `QTree.js:672-679`).
+     *
+     *  SELECTION IS NO LONGER LEFT ALONE, and this paragraph is the re-pointing of the sentence that used to promise it
+     *  (P5.2 row 1 pin 3, 2026-11-02 - the folder half of the rule `ad3959f` wrote for the notes table, and the defect
+     *  `docs/P5-ITEM26-STOP-20261031-1640.md` finding 3 read in the owner's tab on 2026-10-31). Two questions, both asked
+     *  BEFORE the new model is written, because after the write the old model is gone and neither can be answered: is the
+     *  folder this sidebar was picking absent from what is about to be drawn, and was it one the delete marked? A MARKED
+     *  folder the new model HOLDS keeps its pick - your word of 2026-10-27, kept whole, and it is that pick the folder
+     *  `Restore` entry reads. A key whose folder is absent goes, marked or not; only the marked case gets a sentence,
+     *  because a live folder that left with the walk has been dropped in silence since this store existed (the same split
+     *  `../features/trash/clearedSelection.ts` wrote for the rows). The Move target goes with the same load, with one extra
+     *  way to go: a target the new model HOLDS and has MARKED cannot receive a move either - which is what both move pickers
+     *  already answer at the pick, and what this answers for a pick made before the marking happened. */
     loadTree(records: NoteNode[]) {
       const model = buildTree(records);
 
+      const hidden = folderSelectionIsHidden(this.selectedNode, model.index);
+      const pickedKey = this.selectedKey;
+      const targetKey = this.moveTargetKey;
+      const targetRow = targetKey === null ? undefined : model.index[targetKey];
+
       this.roots = model.roots;
       this.index = model.index;
+
+      if (pickedKey !== null && model.index[pickedKey] === undefined) {
+        this.selectedKey = null;
+      }
+
+      if (targetKey !== null && (targetRow === undefined || folderRowIsDeleted(targetRow))) {
+        this.moveTargetKey = null;
+      }
+
+      this.setSelectionClearedReason(hidden ? 'hidden' : '');
     },
 
+    /** THE ONE WRITER OF THE NAME (decision D26 rule 2, the shape `src/stores/notesStore.ts` uses for the same rule on the
+     *  other table): every clear and every pick of the tree that can retire the notice goes through this action, so no
+     *  reader holds a private copy of it and no second line can wipe it. `''` is not a clearing, it is "there is nothing to
+     *  say", which is what makes the panel line disappear when the folder is back on show or the user has picked something. */
+    setSelectionClearedReason(reason: ClearedSelectionReason | '') {
+      this.selectionClearedReason = reason;
+    },
+
+    /** A tree pick made or un-made retires the notice: the sentence answers "why is nothing picked", and a pick - or an
+     *  un-pick the user asked for, which names no row - has stopped that question. The MOVE-target pick is another pick and
+     *  retires nothing here: it is answered where it is taken (`onMoveNoteSelect` and `onMoveFolderTargetSelect` both refuse
+     *  a marked folder) and said, when nothing is picked, by the Move dialog's own shipped alert. */
     selectNodeKey(key: string | null) {
       this.selectedKey = key ?? null;
+
+      this.setSelectionClearedReason('');
     },
 
     selectMoveTarget(key: string | null) {
@@ -150,7 +220,25 @@ export const useTreeStore = defineStore('tree', {
      *  all, because a tick decides what the two walks hand this store before the records reach it. Which of the two a
      *  delete uses is `../features/node/useNodeRenameAndDeleteDialogs.ts`'s, reading `src/stores/trashStore.ts`. */
     markNodeInactive(key: string): boolean {
-      return markNodeInactiveInTree(this.index, key);
+      const marked = markNodeInactiveInTree(this.index, key);
+
+      if (!marked) {
+        return false;
+      }
+
+      /* THE SELECTION STAYS (the ruling above, and your word of 2026-10-27 in this action's own header). THE MOVE TARGET
+         DOES NOT: a folder the delete marked is not a destination either Move dialog takes -
+         `../browse/useBrowseTreeWiring.ts`'s `onMoveNoteSelect` and `../move/useMoveFolderDialog.ts`'s
+         `onMoveFolderTargetSelect` each answer a pick of one as NO pick - so a target left held through its own marking is
+         the stale target `removeNode`'s comment below calls "the same class of bug as D-1", for the case `removeNode` never
+         sees: a ticked tree MARKS the row instead of splicing it out. Pin 3 re-pointed the test row that used to pin the
+         opposite half of this line, and named which half it was ever about. It writes no sentence: the tree's own pick is
+         untouched, so there is nothing for the panel to explain. */
+      if (markingClearsTheTarget(this.moveTargetNode, key)) {
+        this.moveTargetKey = null;
+      }
+
+      return true;
     },
 
     /** Remove a node from the tree and the index. When it is the selected node (or the move target) the
@@ -167,6 +255,12 @@ export const useTreeStore = defineStore('tree', {
 
       if (this.selectedKey === key) {
         this.selectedKey = null;
+
+        // P5.2 row 1 pin 3: this is the tick-off answer of `confirmDeleteNode`, which removes the row the delete just
+        // marked, so the folder that left IS the folder this application marked out of the tree - the 'marked' half of the
+        // rule, the twin of `src/stores/notesStore.ts`'s `removeRow`. A folder leaving BESIDE the pick still leaves the pick
+        // alone and still says nothing, which is what `src/stores/treeStore.test.ts` has always pinned and now says by name.
+        this.setSelectionClearedReason('marked');
       }
 
       if (this.moveTargetKey === key) {
