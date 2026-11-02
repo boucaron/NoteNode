@@ -24,6 +24,20 @@
 -- 10 file rows / 7 links / 24 notes / 11 folders - the same numbers as before the run. Nothing was half-applied. The
 -- aborted transcript is kept, not overwritten, as `C:/msys64/tmp/p6_r232_p5_29_apply_log.txt`.
 --
+-- THE SECOND ABORT, a different statement and the same lesson: the re-ordered file ran EVERY write statement cleanly -
+-- `ALTER TABLE` add column, `UPDATE 7`, `UPDATE 3`, `ALTER TABLE` SET NOT NULL, `ALTER TABLE` drop
+-- `fk_note_attachment_signature`, `ALTER TABLE` drop `notenode_attachments_pkey`, `ALTER TABLE` add the composite key -
+-- and then stopped at the COMMENT on what was then line 168: `ERROR: syntax error at or near "||"`. A `COMMENT`
+-- statement's `IS` clause takes a STRING, not an expression, so chaining `||` between the parts of a long description is
+-- not SQL this database will parse; `p5_18` and `p5_20`, both applied, write their long descriptions as ADJACENT
+-- single-quoted literals separated by line breaks and that is the shape this file now copies, word for word the same
+-- sentence. Rollback proved the same way again - `C:/msys64/tmp/p6_r236_after_abort2_state.sql` ->
+-- `p6_r236_after_abort2_state_out.txt`, psql exit 0 - reading `fk_note_attachment_signature` and
+-- `notenode_attachments_pkey (sha256_signature)` both back in place, `pg_depend` naming the dependency again, and 10
+-- file rows / 7 links / 24 notes / 11 folders. THE POINT WORTH KEEPING: six statements ran inside that transaction and
+-- NONE of them persisted. Two transcripts are kept as they are: `p6_r232_p5_29_apply_log.txt` (the order) and
+-- `p6_r235_p5_29_apply_log_take2.txt` (the COMMENT).
+--
 -- THE RULINGS IT COMES FROM, all of them the owner's words of 2026-11-02, recorded in docs/P5.1-PLAN.md section 22
 -- OWED item 2 (ASK 10) and taken one at a time in that session:
 --   A1  "Yes follow recommendation" - a file is readable only if it belongs to the caller.
@@ -161,11 +175,16 @@ ALTER TABLE public.notenode_attachments
     ADD CONSTRAINT notenode_attachments_pkey PRIMARY KEY (sha256_signature, owner_id);
 
 -- 7. THE COLUMN DESCRIBED IN THE TABLE ITSELF, the way p5_18 described the link columns.
+--    THE SHAPE IS THE ONE THE APPLIED FILES USE - `p5_18` and `p5_20` write a long description as SEVERAL ADJACENT
+--    single-quoted literals separated by line breaks, which PostgreSQL concatenates into one string. ~~The `||` operator
+--    chained between them~~ is kept struck through because a run measured it: a COMMENT statement's `IS` clause takes a
+--    STRING, not an expression, and the re-ordered attempt answered `syntax error at or near "||"` at what was then line
+--    168. The text is unchanged word for word; only the way it is joined moved.
 COMMENT ON COLUMN public.notenode_attachments.owner_id IS
     'The one account that owns this file row. Written by the upload path from the caller the credentials named, never '
-    || 'from the body and never from the note that happens to link the file. One owner per row; the same bytes may be '
-    || 'held once per account. Ruled 2026-11-02 by the owner (docs/P5.1-PLAN.md section 22, ASK 10): "At the end an '
-    || 'attachment is having a single owner, so no null."';
+    'from the body and never from the note that happens to link the file. One owner per row; the same bytes may be '
+    'held once per account. Ruled 2026-11-02 by the owner (docs/P5.1-PLAN.md section 22, ASK 10): "At the end an '
+    'attachment is having a single owner, so no null."';
 
 COMMIT;
 
