@@ -2,6 +2,7 @@ package com.notenode.backend.service;
 
 import com.notenode.backend.exception.ForeignRowException;
 import com.notenode.backend.model.Note;
+import com.notenode.backend.model.NoteAttachment;
 import com.notenode.backend.model.NoteNode;
 
 import org.slf4j.Logger;
@@ -39,12 +40,36 @@ import org.slf4j.LoggerFactory;
  *      fail-closed default is the ruling, and {@code p5_24} - {@code owner_id SET NOT NULL}, the owner's hand - is the
  *      half that makes a row unable to answer no owner at all.
  *
- * WHERE IT IS NOT CALLED, named so the shape of the rule is readable: the FOLDER READS (3.7 Q1 - a folder is visible to
+ * WHERE IT IS NOT CALLED, named so the shape of the rule is readable: ~~the FOLDER READS (3.7 Q1 - a folder is visible to
  * every role holder), which are the parent checks of a note move, the parent check of a note restore and the target
  * check of a folder move; the create paths, which have no stored row to own; the {@code existsById} of
  * {@code NoteService.noteExists}, which answers the attachment list's "no such note" and whose tables are out of row 5 by
- * Q8; and {@code NoteHistoryRepository}'s read of a saved version, which Q4 lets inherit its subject's owner - the note
- * guard above it is what refuses before any history is reached.
+ * Q8~~ - **THAT LIST IS NOW WRONG IN EVERY ONE OF ITS HALF-SENTENCES, and it is corrected here rather than left to a
+ * reader who trusts it** (2026-11-02, ASK 10 commit 2, the owner's word on the ask this commit asked before it was
+ * written: "Correct it in the same commit"). Every one of the four things it names has moved, and each move has its own
+ * commit behind it:
+ *  - the parent check of a NOTE MOVE and the parent check of a NOTE RESTORE are guarded now - {@code
+ *    NoteService#moveNote} asks {@link #requiredFolder} of the destination with the action "move" (row 5 commit 11, docs
+ *    /P5.1-PLAN.md section 20) and {@code NoteService#restoreNote} asks it of the folder a row comes back into with the
+ *    same action, after its own note guard and before anything is said about the folder being marked; {@code
+ *    NoteService#requireUsableParentFolder} asks it of a parent a note CREATE or SAVE names, with the absent parent left
+ *    to the 400 the foreign key already answers.
+ *  - the target check of a FOLDER MOVE is guarded now - {@code NoteNodeMoveService#moveFolder} asks {@link
+ *    #requiredFolder} of the target next to the moved folder itself, at row 5 commit 12 (`3ad243d`), which is the half
+ *    this paragraph carried as "that is the ruling, not an omission" for the commit before it.
+ *  - the create paths do have stored rows in hand - pinned above for the folder create, and pinned for the note create
+ *    by row 6 (`af55c26`). They are still not GUARDED, and that half of the sentence survives: a body that names an
+ *    identifier the database already has is refused for the identifier it stole, before any ownership question is asked.
+ *  - {@code NoteService.noteExists} answers the attachment list's "no such note" from a statement that carries the
+ *    caller now (ASK 10 ruling A6, this commit), so it neither asks the guard nor needs it: its filter is the predicate,
+ *    the way the two attachment lists below filter theirs.
+ * What the paragraph still gets right, restated so the true half is not lost with the wrong half: the FOLDER LIST READS
+ * (the tree walk, the folder trash, the two root reads, {@code countMovedFolderOnTheParentsAbove}) carry their caller in
+ * their statements or ask nothing of an owner; the inherited {@code findById} of a row that comes back EMPTY keeps the
+ * 404, 400 or empty answer its own call site writes - the guard is asked only of rows that exist, which {@code
+ * OwnershipGuardTest} pins; {@code NoteHistoryRepository}'s read of a saved state inherits its subject's owner; and the
+ * two ATTACHMENT LIST READS of this phase filter their caller in SQL (ruling A5: "the list is filtered by owner, no 403
+ * for a list that names nothing"), so they never reach a guard at all.
  *
  * **ONE HALF OF THAT LIST IS NOW WRONG ON THIS TREE, and it is named rather than quietly repaired** (2026-11-01 ~22:1x,
  * docs/P5.1-PLAN.md section 10, ruling 1 - the owner's word "Refuse"): a FOLDER CREATE that names an identifier the
@@ -62,10 +87,15 @@ import org.slf4j.LoggerFactory;
  * holds. Row 6 adds no guard call site - the count this phase carries stays 16 - and {@code NoteServiceTest} pins both
  * refusals with {@code verify(notes, never()).existsById(any())} so the read that answers them cannot drift back.
  *
- * ONE FILE, TWO TABLES, on the reading 3.7's count ("1 new guard table-helper") and Q3's wording ("one guard helper per
- * table") agree on: one file, one rule, one method per table because {@code Note} and {@code NoteNode} are different
- * types with no shared supertype in this schema. The SUBJECT is what the overload names and the ACTION is what the caller
- * supplies, exactly as {@link RevisionGuard} spells its two refusals.
+ * ONE FILE, ~~TWO TABLES~~ **THREE SINCE ASK 10 COMMIT 2 (2026-11-02, ruling A1 "a file is readable only if it belongs
+ * to the caller" and the owner's word on this phase's ask: the guard is where the file-row judgement belongs, not a
+ * fourth sentence written inline in a controller)**, on the reading 3.7's count ("1 new guard table-helper") and Q3's
+ * wording ("one guard helper per table") agree on: one file, one rule, one method per table because {@code Note},
+ * {@code NoteNode} and {@code NoteAttachment} are different types with no shared supertype in this schema. The SUBJECT
+ * is what the overload names and the ACTION is what the caller supplies, exactly as {@link RevisionGuard} spells its two
+ * refusals. THE CALL-SITE COUNT this phase carries is 16 note and folder sites and the file sites this ruling adds -
+ * read out of the tree, not remembered: 19 lines of {@code src/main/java} match {@code OwnershipGuard.required}, three
+ * of them comments.
  */
 public final class OwnershipGuard {
 
@@ -110,7 +140,34 @@ public final class OwnershipGuard {
         return folder;
     }
 
-    /** THE ONE JUDGEMENT, spelled once for both tables. */
+    /**
+     * The file row the caller is allowed to read or mark, or the refusal.
+     *
+     * ASK 10 (2026-11-02, docs/P5.1-PLAN.md section 22, ruling A1 in the owner's words "Yes follow recommendation" and
+     * "At the end an attachment is having a single owner, so no null", ruling A3 in the word "Reading 1": the permission
+     * test is OWNERSHIP OF THE FILE ROW and not "a note of mine links it", ruling A5 in the word "a": "the download
+     * answers 403 when the file exists and is not yours, 404 when it is not there"). The judgement is the one this file
+     * has always spelled; what is new is the row it is asked of.
+     *
+     * WHY THE SUBJECT IS "file" AND NOT "attachment", said because it is the word a user reads: it is the word the
+     * address this refusal answers has always used - "File not found or has been deleted." - so a stranger and an
+     * absent file are told about the same thing, in the same noun, in this application's one error shape.
+     *
+     * @param row    the file row the service loaded, never null here - a hash no account holds keeps the 404 its own
+     *               call site writes, which is the half {@code OwnershipGuardTest} pins for every table this file guards
+     * @param caller the login {@link CallerLogin} read out of the credentials
+     * @param action "download", "soft delete", "restore" or "upload" - the thing being refused
+     * @return the row, when the caller owns it
+     * @throws ForeignRowException when the row exists and is not the caller's (403)
+     */
+    public static NoteAttachment requiredAttachment(NoteAttachment row, String caller, String action) {
+        if (!owns(row == null ? null : row.getOwnerId(), caller, "file", action)) {
+            throw new ForeignRowException(refusal("file", action));
+        }
+        return row;
+    }
+
+    /** THE ONE JUDGEMENT, spelled once for all three tables. */
     private static boolean owns(String storedOwner, String caller, String subject, String action) {
         if (storedOwner == null || storedOwner.isBlank()) {
             LOGGER.warn("Refusing a {} {}: the row carries no owner, and this phase refuses rather than claims an"

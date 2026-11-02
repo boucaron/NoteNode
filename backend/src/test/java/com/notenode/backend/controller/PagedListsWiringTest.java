@@ -295,12 +295,16 @@ class PagedListsWiringTest {
         assertThat(sent.getValue()).isEqualTo(PageRequest.of(0, 1));
     }
 
-    /** The attachment list is paged too; its order (signature ascending) is written in its query, not asked for here. */
+    /** The attachment list is paged too; its order (signature ascending, then the owner half of the new key) is written
+     *  in its query, not asked for here. ASK 10 commit 2 (2026-11-02) gave the read its caller, and this harness sends
+     *  no principal - so the caller this row pins is null, the same fail-closed reading the two history rows above pin
+     *  with `eq(null)`: a list asked by credentials that name nobody is asked of the statements with a value no
+     *  `owner_id` matches. */
     @Test
     void attachmentsListHandsOnThePageTheCallerNamed() throws Exception {
         NoteAttachmentService service = mock(NoteAttachmentService.class);
-        when(service.findAllActive(any())).thenReturn(HarnessPageable.measuredPage(
-                List.of(attachment()), 1, 1, 9));
+        when(service.findAllActive(any(), org.mockito.ArgumentMatchers.<String>eq(null))).thenReturn(
+                HarnessPageable.measuredPage(List.of(attachment()), 1, 1, 9));
 
         HarnessPageable.attachmentMvc(service).perform(get("/attachments/list").param("page", "1").param("size", "1"))
                 .andExpect(status().isOk())
@@ -310,7 +314,7 @@ class PagedListsWiringTest {
                 .andExpect(jsonPath("$.number").value(1));
 
         ArgumentCaptor<Pageable> sent = ArgumentCaptor.forClass(Pageable.class);
-        verify(service).findAllActive(sent.capture());
+        verify(service).findAllActive(sent.capture(), org.mockito.ArgumentMatchers.<String>eq(null));
         assertThat(sent.getValue()).isEqualTo(PageRequest.of(1, 1));
     }
 
@@ -384,6 +388,9 @@ class PagedListsWiringTest {
     private static NoteAttachment attachment() {
         NoteAttachment attachment = new NoteAttachment();
         attachment.setSha256Signature("aaaabbbbccccddddeeeeffff0000111122223333444455556666777788889999");
+        // ASK 10 commit 2 (2026-11-02, ruling A1 "so no null"): the owner half of the key is named here too, because a
+        // fixture that leaves it out describes a row the database can no longer hold.
+        attachment.setOwnerId("notenodedemo");
         attachment.setFilename("diagram.png");
         attachment.setSizeBytes(1024L);
         attachment.setMimeType("image/png");

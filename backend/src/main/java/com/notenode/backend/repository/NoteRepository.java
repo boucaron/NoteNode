@@ -208,6 +208,33 @@ public interface NoteRepository extends JpaRepository<Note, UUID> {
             @Param("title") String title, @Param("excludeNoteId") UUID excludeNoteId,
             @Param("caller") String caller);
 
+    /**
+     * P5.1 ASK 10 commit 2 (2026-11-02, ruling A6, the owner's word "a"): DOES THIS CALLER HAVE A NOTE WITH THAT
+     * IDENTIFIER - the existence question `GET /attachments/list?noteId=` asks, answered per caller for the first time.
+     *
+     * WHY IT IS A COUNT AND NOT `existsById`. The inherited `existsById` of `JpaRepository` cannot be given a predicate
+     * - it is the half of this schema's reach row 5 commit 5 wrote `service/OwnershipGuard` for - and ruling A6 makes
+     * this existence question caller-scoped, so the question needs a statement. `SELECT count(n)` is the JPQL that is
+     * never ambiguous about what it answers; the comparison against zero belongs in the service that asks the question,
+     * which is the same split {@code NoteNodeRepository#countActiveRoots} and {@code
+     * NoteNodeMoveService#countMovedFolderOnTheParentsAbove} use.
+     *
+     * MARKED NOTES COUNT, deliberately (ruling A6: "marked notes of your own account stay included so the row 7 ruling
+     * survives", beside row 7's own answer 3 (a), "the link is still available because it can be reused in other
+     * notes"). A marked note exists, it keeps its links and its pictures have to keep rendering for the restore that
+     * may bring it back; an `active` filter here would answer "no such note" about a note the caller is looking at.
+     *
+     * WHAT IT ANSWERS FOR A CALLER THE CREDENTIALS NAME NOBODY: zero, and the address answers its 404. A predicate on
+     * a value nothing matches is the fail-closed answer every other read of this application gives that case.
+     *
+     * THE CONSEQUENCE, named because it is a status answer changing: a `noteId` belonging to ANOTHER account now
+     * answers the same 404 an absent `noteId` answers. Before this commit a foreign note was answered with its own
+     * attachment rows (measured: 200 with five rows for `notenodedemo`'s `1f5c5d2c-…`, as `notenodeallowed`,
+     * `C:/msys64/tmp/p6_r209_out.txt`); now it is refused, and the refusal does not say whether the note exists.
+     */
+    @Query("SELECT count(n) FROM Note n WHERE n.id = :noteId AND n.ownerId = :caller")
+    long countNotesOfCaller(@Param("noteId") UUID noteId, @Param("caller") String caller);
+
 
     /**
      * EVERY GUARDED WRITE OF BOTH TABLES NAMES ITS CALLER NOW (2026-10-30, docs/P5-PLAN.md section 2 item 28, your

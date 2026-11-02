@@ -4,12 +4,15 @@ import com.notenode.backend.dto.NoteAttachmentDTO;
 import com.notenode.backend.exception.StorageFailureException;
 import com.notenode.backend.model.NoteAttachment;
 import com.notenode.backend.service.AttachmentManagerService;
+import com.notenode.backend.service.CallerLogin;
 import com.notenode.backend.service.NoteAttachmentService;
 import com.notenode.backend.service.NoteService;
+import com.notenode.backend.service.OwnershipGuard;
 import com.notenode.backend.web.Paging;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
+import org.springframework.security.core.Authentication;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -347,22 +350,64 @@ public class NoteAttachmentController {
      * carry the request out. A row the database does not have never reaches it: the lookup above stops it. The duplicate
      * lookup itself is untouched, and the change in ITS answer is pinned by a test rather than left as prose.
      *
+     * ASK 10 COMMIT 2 (2026-11-02) re-points WHICH row that duplicate looks for - the caller's, by the pair - and
+     * leaves the duplicate in place for the reason the paragraph above gives: removing a duplicated lookup is a
+     * refactor, and a refactor never rides a feature (D18).
+     *
      * WHAT IS NOT touched here: the 200 half - the stream and its content type - is a
      * SUCCESS body and this rung folds refusals only. (Its third part, the Content-Disposition header, was re-pointed
      * later and separately, by ask 25 on 2026-10-28; see {@code contentDispositionFor} below.)
+     *
+     * P5.1 ASK 10 COMMIT 2 (2026-11-02, ruling A5, the owner's word "a"): THE ANSWER NOW DEPENDS ON WHOSE FILE IT IS.
+     * Before this commit this address read the row a hash named and streamed it, whoever the caller was: measured live
+     * as {@code notenodeallowed} downloading 495,055 bytes of {@code notenodedemo}'s PNG and 68 bytes of a file no note
+     * linked ({@code C:/msys64/tmp/p6_r209_out.txt}). Four answers, in the order ruling A5 states them:
+     *  - the caller owns an ACTIVE row for those bytes: 200 and the stream, unchanged;
+     *  - the caller owns no row and no account holds those bytes: 404 "File not found or has been deleted.", unchanged;
+     *  - the caller owns no row and SOME account holds them: 403 through {@link OwnershipGuard#requiredAttachment},
+     *    "This file belongs to another account: the download was refused.", naming the action and never the stored owner;
+     *  - the caller owns a row the delete MARKED: 404 with this path's own sentence, ahead of the foreign question -
+     *    "404 kept for a marked one" is ruling A5's words, and it is the answer about a file that IS the caller's.
+     *
+     * WHY THE CALLER'S OWN READ COMES FIRST, which is not a style choice: with the key a pair, one hash can now match
+     * one row per account. Reading "a row for this hash" first could land on another account's row while the caller has
+     * their own, and refuse somebody who owns the file. The scoped read first, the any-account read only when it answers
+     * nothing, is what makes the four answers come out right.
+     *
+     * THE CONSEQUENCE ACCEPTED WITH THE RULING, SAID HERE BECAUSE RULING A5 WAS ANSWERED WITH IT NAMED OUT LOUD: the
+     * status this address answers now tells a caller whether a set of bytes is stored here at all (403 stored -
+     * somebody else's, 404 not stored). That is the same cross-account existence oracle the note paths already answer -
+     * 403 foreign, 404 absent, measured across five addresses in {@code C:/msys64/tmp/p6_r203_out.txt} and carried as
+     * open ask B2 of docs/P5.1-PLAN.md section 23 - and this commit moves it onto the file path rather than inventing
+     * it. It names the existence of a hash and no column of anybody's row.
      */
     @GetMapping("/download/{sha256}")
-    public ResponseEntity<?> downloadAttachment(@PathVariable("sha256") String sha256Signature) {
-        // C6: an absence is stated, and it is stated with the words this path has always used, now carried in
+    public ResponseEntity<?> downloadAttachment(@PathVariable("sha256") String sha256Signature,
+            Authentication authentication) {
+        // The one reading of who this caller is - the same reading every write of this application takes it from.
+        String caller = CallerLogin.loginOf(authentication);
+
+        // C6: an absence is stated, and it is stated with the words this path has always written, now carried in
         // `detail` by the advice instead of written here as a body of its own.
-        NoteAttachment attachment = noteAttachmentService.findById(sha256Signature)
-                .filter(a -> !a.getIsDeleted())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
-                        "File not found or has been deleted."));
+        NoteAttachment attachment = noteAttachmentService.findOwnedBySignature(sha256Signature, caller).orElse(null);
+        if (attachment == null) {
+            // Not the caller's. Is it ANYBODY'S - and that is the only question the next read is allowed to answer, by
+            // a refusal that hands nothing back out of the row it loaded.
+            noteAttachmentService.findRowOfAnyAccount(sha256Signature)
+                    .ifPresent(rowOfSomebodyElses -> OwnershipGuard.requiredAttachment(rowOfSomebodyElses, caller,
+                            "download"));
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, DOWNLOAD_ABSENT_SENTENCE);
+        }
+
+        if (Boolean.TRUE.equals(attachment.getIsDeleted())) {
+            // The caller's OWN marked row: the same 404 and the same sentence an absence gets, because this path has
+            // always answered a marked file that way and ruling A5 keeps that half unchanged.
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, DOWNLOAD_ABSENT_SENTENCE);
+        }
 
         InputStream fileStream;
         try {
-            fileStream = attachmentManagerService.downloadAttachment(minioBucket, sha256Signature);
+            fileStream = attachmentManagerService.downloadAttachment(minioBucket, sha256Signature, caller);
         } catch (ResponseStatusException e) {
             // Same rule as the note delete, the folder delete and the rename / move paths: a refusal raised below is
             // not a storage failure and must not fall into the catch underneath it.
@@ -380,6 +425,16 @@ public class NoteAttachmentController {
                 .header(HttpHeaders.CONTENT_DISPOSITION, contentDispositionFor(attachment.getFilename()))
                 .body(new InputStreamResource(fileStream));
     }
+
+    /**
+     * THE SENTENCE THIS PATH HAS ANSWERED SINCE BEFORE P5 EXISTED, kept VERBATIM through C6 (which moved its SHAPE - a
+     * hand-written String body to `detail` in the one ProblemDetail) and through ASK 10 commit 2 (which added a refusal
+     * beside it and not instead of it). Named as a constant because this commit needs it in two places - an absence, and
+     * the caller's own marked row - and the same sentence typed twice in one file is two places that can drift apart.
+     * {@code NoteAttachmentControllerTest}'s static block checks the string against the sentence read off this path at
+     * commit 9fc4b12, so a silent edit of it breaks a class instead of passing quietly.
+     */
+    private static final String DOWNLOAD_ABSENT_SENTENCE = "File not found or has been deleted.";
 
     /**
      * THE NAME OF THE FILE, CARRIED OUT OF THE SERVER IN A WAY THE SERVER CAN ACTUALLY WRITE (ask 25, 2026-10-28,
@@ -434,24 +489,45 @@ public class NoteAttachmentController {
      *    an existing note with no links is an empty page, and both read differently on the screen.
      *  - a `noteId` that is not a UUID at all: the framework's own 400, because Spring cannot build a UUID from the text
      *    and this class never gets the value. It is not a refusal this class wrote and it is not renamed here.
+     *
+     * P5.1 ASK 10 COMMIT 2 (2026-11-02, rulings A5 and A6, the owner's words "a" for both): THE LIST IS THE CALLER'S,
+     * AND A NOTE THAT IS NOT THE CALLER'S IS NOT THERE.
+     *  - every page this address answers is now the caller's own rows (ruling A5: "the list is filtered by owner, no 403
+     *    for a list that names nothing"). The filter is the statement's predicate - `AND a.owner_id = :caller`, both
+     *    halves, in `repository/NoteAttachmentRepository` - and not a filter written here, which is where row 5 commit 3
+     *    put every other list of this application and why. Measured before it: 200 with all 10 rows of this database,
+     *    as `notenodeallowed` (`C:/msys64/tmp/p6_r209_out.txt`).
+     *  - a `noteId` naming a note of ANOTHER ACCOUNT answers 404 with the sentence an absent note already gets (ruling
+     *    A6: "naming a note that is not yours answers 404 (the existence check becomes caller-scoped)"). THE STATUS CODE
+     *    IS A CHOICE, not a side effect, and its price is named: a foreign note and an absent note answer the same way,
+     *    so this address tells a caller nothing about which notes exist under other accounts - which is the half of the
+     *    note paths' 403-versus-404 oracle (ask B2, docs/P5.1-PLAN.md section 23) that ruling A6 was answered to close.
+     *  - a MARKED note of the CALLER's own account still gets its list (ruling A6: "marked notes of your own account stay
+     *    included so the row 7 ruling survives") - the note-active filter that row 7 declined to add is still declined.
+     *  - a caller whose credentials name no login gets no rows and no note: the predicate is `owner_id = ` a value
+     *    nothing matches, which is the fail-closed answer {@code NoteController}'s reads already give.
      */
     @GetMapping("/list")
     public ResponseEntity<Page<NoteAttachment>> listActiveAttachments(
             @RequestParam(name = "noteId", required = false) UUID noteId,
-            @PageableDefault(size = 50) Pageable pageable) {
+            @PageableDefault(size = 50) Pageable pageable,
+            Authentication authentication) {
         // Read BEFORE anything about the identifier is judged, for the same reason every other address of this
         // application reads the page first: a refusal about a page must never be reported as a refusal about an id.
         final Pageable ordered = Paging.orderedByTheQuery(pageable);
 
+        // The one reading of who this caller is, read once here and handed to the statements that filter with it.
+        final String caller = CallerLogin.loginOf(authentication);
+
         if (noteId == null) {
-            return ResponseEntity.ok(noteAttachmentService.findAllActive(ordered));
+            return ResponseEntity.ok(noteAttachmentService.findAllActive(ordered, caller));
         }
 
-        if (!noteService.noteExists(noteId)) {
+        if (!noteService.noteExists(noteId, caller)) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Note with ID " + noteId + " not found.");
         }
 
-        Page<NoteAttachment> attachments = noteAttachmentService.findAllActiveForNote(noteId, ordered);
+        Page<NoteAttachment> attachments = noteAttachmentService.findAllActiveForNote(noteId, ordered, caller);
         return ResponseEntity.ok(attachments);
     }
 

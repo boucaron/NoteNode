@@ -28,9 +28,12 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.MessageDigest;
+import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.util.HexFormat;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
@@ -39,6 +42,9 @@ import org.mockito.ArgumentCaptor;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.security.authentication.TestingAuthenticationToken;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
@@ -152,6 +158,59 @@ class NoteAttachmentControllerTest {
 
     private final AttachmentManagerService storage = mock(AttachmentManagerService.class);
     private final NoteAttachmentService noteAttachments = mock(NoteAttachmentService.class);
+
+    // ---------------------------------------------------------------------------------------------
+    // P5.1 ASK 10 COMMIT 2 (2026-11-02, docs/P5.1-PLAN.md section 22 rulings A1, A5): THE DOWNLOAD PINS BELOW ARE ASKED
+    // OF AN ACCOUNT, and a harness with no principal on the request could not ask them.
+    //
+    // THE HARNESS ALREADY HAD NO SECURITY FILTER CHAIN and that is unchanged - what is new is the principal put on the
+    // download requests, the same shape `NoteControllerTest` and `NoteNodeControllerTest` build (a bearer Jwt carrying a
+    // preferred_username, which is the one claim reading `service/CallerLogin` reads). THE TWO ACCOUNTS ARE THE TWO REAL
+    // ACCOUNTS OF THIS DEPLOYMENT, the ones `NoteOwnershipAcceptanceTest` names: the file being downloaded belongs to
+    // `notenodedemo` and the request is made as `notenodeallowed`, because that is the exact pair
+    // `C:/msys64/tmp/p6_r209_out.txt` measured live on the owner's tab - 495,055 bytes of a PNG streamed to an account
+    // that owns nothing - and a mocked pin that invented a third name would prove less than the reading it follows.
+    //
+    // WHAT THE UPLOAD PINS DO NOT DO: they keep their requests as they were, because the upload rule is ASK 10 commit 4
+    // and this commit does not write it. A test that handed the upload a caller this commit does not read would be a
+    // pin of code that does not exist.
+    // ---------------------------------------------------------------------------------------------
+
+    /** The account the download fixtures below own their rows with. */
+    private static final String OWNER_OF_THE_FILE = "notenodedemo";
+
+    /** The account the download requests below are made as. */
+    private static final String CALLER = "notenodeallowed";
+
+    /** A bearer call, the way the shape and smoke scripts make one: a Jwt principal carrying a preferred_username. */
+    private static JwtAuthenticationToken caller(String preferredUsername) {
+        Map<String, Object> tokenClaims = new LinkedHashMap<>();
+        tokenClaims.put("sub", "11111111-1111-1111-1111-111111111111");
+        if (preferredUsername != null) {
+            tokenClaims.put("preferred_username", preferredUsername);
+        }
+        return new JwtAuthenticationToken(new Jwt("signed-value-not-parsed-here",
+                Instant.parse("2026-11-02T13:00:00Z"), Instant.parse("2026-11-02T14:00:00Z"),
+                Map.of("alg", "RS256", "typ", "JWT"), tokenClaims), List.of());
+    }
+
+    /**
+     * Credentials that authenticate somebody and name nobody - what `CallerLogin` answers null for. THE RULING THIS ROW
+     * OF THE HARNESS EXISTS FOR is the fail-closed half ruling A5 shares with every note read of this application: a
+     * caller with no name is answered the ABSENCE of a file, never somebody else's file.
+     */
+    private static TestingAuthenticationToken noNameAtAll() {
+        return new TestingAuthenticationToken("no-claims-principal", "credentials-not-used", List.of());
+    }
+
+    /** A stored file row, owned by {@link #OWNER_OF_THE_FILE} - the owner half of the key is no longer optional
+     *  (ruling A1: "At the end an attachment is having a single owner, so no null"), and the constructor this fixture
+     *  used to call took six arguments and could not name one. */
+    private static NoteAttachment rowOfTheFile(String sha256, String owner, String filename, long sizeBytes,
+            boolean marked) {
+        return new NoteAttachment(sha256, owner, filename, sizeBytes, "image/png",
+                OffsetDateTime.parse("2026-11-02T12:00:00+01:00"), marked);
+    }
 
     /**
      * The real controller, mocks in through the fields, the temp area pointed at a JUnit-managed directory, and the
@@ -839,10 +898,15 @@ class NoteAttachmentControllerTest {
     @Test
     void downloadOfAnAbsentRowAnswers404AsTheOneProblemDetailWithItsOwnSentenceVerbatim(@TempDir Path tempDir)
             throws Exception {
-        when(noteAttachments.findById(DOWNLOAD_ABSENT_SHA)).thenReturn(Optional.empty());
+        // ASK 10 commit 2 re-pointed the two stubs this row carries: the lookup that answers an absence is the CALLER'S
+        // own row, and the question "is it anybody's" is answered with a NO here. The 404, the sentence, the media type
+        // and the byte count this row pins are unchanged - ruling A5 keeps "404 when it is not there", and this is that
+        // half, pinned as the same body it was measured in.
+        when(noteAttachments.findOwnedBySignature(DOWNLOAD_ABSENT_SHA, CALLER)).thenReturn(Optional.empty());
+        when(noteAttachments.findRowOfAnyAccount(DOWNLOAD_ABSENT_SHA)).thenReturn(Optional.empty());
 
         mvcWith(tempDir, CAP_CONFIGURED)
-                .perform(get("/attachments/download/" + DOWNLOAD_ABSENT_SHA))
+                .perform(get("/attachments/download/" + DOWNLOAD_ABSENT_SHA).principal(caller(CALLER)))
                 .andDo((MvcResult r) -> printProblem("download-absent-row", r))
                 .andExpect(status().isNotFound())
                 .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
@@ -856,7 +920,100 @@ class NoteAttachmentControllerTest {
 
         // An absence is decided before the storage is asked for anything - the shape of the answer is not what this
         // line pins, the ABSENCE of the call is.
-        verify(storage, never()).downloadAttachment(anyString(), anyString());
+        verify(storage, never()).downloadAttachment(anyString(), anyString(), anyString());
+    }
+
+    /**
+     * ASK 10 COMMIT 2, RULING A5 IN THE OWNER'S WORD "a" - A FILE THAT EXISTS AND IS NOT YOURS IS REFUSED, AND IT IS
+     * REFUSED WITH THIS APPLICATION'S OWN REFUSAL SHAPE AND NOT WITH A STREAM.
+     *
+     * THE BEFORE READING THIS ROW REPLACES, read live on the owner's tab and kept in
+     * {@code C:/msys64/tmp/p6_r209_out.txt}: as `notenodeallowed`, `GET /attachments/download/1c77eaa7-…` answered 200,
+     * 495,055 bytes, `image/png`, magic bytes `89 50 4E 47`, and `download/6e0fc815-…` answered 200 with 68 bytes of a
+     * file no note links - a file of `notenodedemo`'s, streamed to an account that owns 0 links and 0 files
+     * (`p6_r208_att_buckets_out.txt`). What the mocked harness can pin is not the byte count and not MinIO: it is that
+     * the refusal is raised BEFORE the storage is asked for a stream, in the status and the body this application
+     * already uses for "this row is not yours", with the action named and the stored owner not named.
+     *
+     * WHY 403 AND NOT 404 HERE, since the row above answers 404 for an absence: ruling A5 spells both, and the pair is
+     * the ruling's accepted cost - a stranger learns that a hash is stored somewhere, and learns nothing else. The
+     * same split is measured on the note paths in {@code C:/msys64/tmp/p6_r203_out.txt} and is carried as open ask B2
+     * of docs/P5.1-PLAN.md section 23; the sentence this row pins names the action and not the owner, which is
+     * `OwnershipGuard`'s own rule.
+     */
+    @Test
+    void aFileAnotherAccountOwnsIsRefused403AndNoByteOfItIsStreamed(@TempDir Path tempDir) throws Exception {
+        String foreign = "0000000000000000000000000000000000000000000000000000000000000005";
+        when(noteAttachments.findOwnedBySignature(foreign, CALLER)).thenReturn(Optional.empty());
+        when(noteAttachments.findRowOfAnyAccount(foreign))
+                .thenReturn(Optional.of(rowOfTheFile(foreign, OWNER_OF_THE_FILE, "somebody-elses.png", 495055L, false)));
+
+        MvcResult refused = mvcWith(tempDir, CAP_CONFIGURED)
+                .perform(get("/attachments/download/" + foreign).principal(caller(CALLER)))
+                .andDo((MvcResult r) -> printProblem("download-foreign-file", r))
+                .andExpect(status().isForbidden())
+                .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
+                .andExpect(jsonPath("$.status").value(403))
+                .andExpect(jsonPath("$.title").value("Forbidden"))
+                .andExpect(jsonPath("$.instance").value("/attachments/download/" + foreign))
+                .andExpect(jsonPath("$.detail").value(
+                        "This file belongs to another account: the download was refused."))
+                .andReturn();
+
+        // The refusal names what was refused and never who owns it: `OwnershipGuard`'s stated rule, pinned on the body a
+        // caller actually sees. The fixture's owner string is the only place this file writes it.
+        assertTrue(!refused.getResponse().getContentAsString().contains(OWNER_OF_THE_FILE),
+                "the refusal leaked the stored owner: " + refused.getResponse().getContentAsString());
+
+        verify(storage, never()).downloadAttachment(anyString(), anyString(), anyString());
+    }
+
+    /**
+     * ASK 10 COMMIT 2, RULING A5's "404 kept for a marked one": the caller's OWN marked row is still answered with this
+     * path's own sentence, and it is answered AHEAD of the foreign question - the case a caller owns is never answered
+     * as somebody else's file.
+     *
+     * THE HALF THIS FILE CANNOT MEASURE, said rather than implied: NO file row of this database is marked deleted -
+     * `C:/msys64/tmp/p6_r209_out.txt` reads 10 rows, 10 active, 0 marked, and section 22 names the consequence ("the
+     * marked-404 half is unreadable unless you create one"). So this pin is a mocked one, and the live half of it waits
+     * on a file row this phase uploads itself, which is owed after the apply and the restart.
+     */
+    @Test
+    void theCallersOwnMarkedRowIsAnswered404WithThisPathsOwnSentence(@TempDir Path tempDir) throws Exception {
+        String marked = "0000000000000000000000000000000000000000000000000000000000000006";
+        when(noteAttachments.findOwnedBySignature(marked, CALLER))
+                .thenReturn(Optional.of(rowOfTheFile(marked, CALLER, "marked-by-me.png", 7L, true)));
+
+        mvcWith(tempDir, CAP_CONFIGURED)
+                .perform(get("/attachments/download/" + marked).principal(caller(CALLER)))
+                .andDo((MvcResult r) -> printProblem("download-own-marked-row", r))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.status").value(404))
+                .andExpect(jsonPath("$.detail").value(DOWNLOAD_ABSENT_DETAIL));
+
+        // The any-account read is never asked once the caller's own row is in hand: a case the caller owns is not
+        // answered by asking who else has it.
+        verify(noteAttachments, never()).findRowOfAnyAccount(anyString());
+        verify(storage, never()).downloadAttachment(anyString(), anyString(), anyString());
+    }
+
+    /**
+     * ASK 10 COMMIT 2, the fail-closed half ruling A5 shares with every note read of this application: credentials that
+     * name nobody are answered as an ABSENCE, and are never answered with a row somebody else owns. THE HARNESS CAN ASK
+     * THIS and does: `CallerLogin.loginOf` reads no claim off a `TestingAuthenticationToken`, so the scoped read is
+     * asked with a null caller - which matches no row in the SQL - and the answer below is the 404 the absence gets.
+     */
+    @Test
+    void credentialsThatNameNoLoginAreAskedForNoonesFileAndAnsweredTheAbsence(@TempDir Path tempDir)
+            throws Exception {
+        mvcWith(tempDir, CAP_CONFIGURED)
+                .perform(get("/attachments/download/" + DOWNLOAD_ABSENT_SHA).principal(noNameAtAll()))
+                .andDo((MvcResult r) -> printProblem("download-nameless-caller", r))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.detail").value(DOWNLOAD_ABSENT_DETAIL));
+
+        verify(noteAttachments).findOwnedBySignature(DOWNLOAD_ABSENT_SHA, null);
+        verify(storage, never()).downloadAttachment(anyString(), anyString(), anyString());
     }
 
     /**
@@ -880,25 +1037,32 @@ class NoteAttachmentControllerTest {
      * would not hand the file over" and "Download failed: Attachment not found or has been deleted", printed by this
      * test before any assertion (logs/p5_f709b_gate6_c6_green.txt). Before the main code of this commit existed both
      * answered 404 / text/plain;charset=ISO-8859-1 / 35 B - the RED take is logs/p5_f709a_gate6_c6_red.txt.
+     *
+     * ASK 10 COMMIT 2 (2026-11-02) moved WHICH row that duplicate looks for, and this row is what pins it: the
+     * duplicate now asks for the CALLER's row, for the fact ruling A2 makes possible - one hash can now match one row
+     * per account, so an unscoped second lookup could refuse a caller whose own row was active on the strength of
+     * another account's marked row of the same bytes. The two 500 answers, the two detail sentences and the fact that
+     * both calls REACH the storage are unchanged.
      */
     @Test
     void aDownloadTheServerCannotCarryOutAnswers500AndNot404OnBothFailurePaths(@TempDir Path tempDir) throws Exception {
-        NoteAttachment rowTheDatabaseHas =
-                new NoteAttachment(DOWNLOAD_STORAGE_FAIL_SHA, "photo.png", 12L, "image/png", OffsetDateTime.now(),
-                        false);
-        NoteAttachment rowTheServiceRefuses =
-                new NoteAttachment(DOWNLOAD_SECOND_LOOKUP_SHA, "photo.png", 12L, "image/png", OffsetDateTime.now(),
-                        false);
-        when(noteAttachments.findById(DOWNLOAD_STORAGE_FAIL_SHA)).thenReturn(Optional.of(rowTheDatabaseHas));
-        when(noteAttachments.findById(DOWNLOAD_SECOND_LOOKUP_SHA)).thenReturn(Optional.of(rowTheServiceRefuses));
-        when(storage.downloadAttachment(TEST_BUCKET, DOWNLOAD_STORAGE_FAIL_SHA))
+        // Both fixtures now name their owner: the constructor that could not name one is gone (ruling A1, "so no
+        // null"), and this row is about a caller's OWN row failing below the controller - the foreign case is the row
+        // above it.
+        NoteAttachment rowTheDatabaseHas = rowOfTheFile(DOWNLOAD_STORAGE_FAIL_SHA, CALLER, "photo.png", 12L, false);
+        NoteAttachment rowTheServiceRefuses = rowOfTheFile(DOWNLOAD_SECOND_LOOKUP_SHA, CALLER, "photo.png", 12L, false);
+        when(noteAttachments.findOwnedBySignature(DOWNLOAD_STORAGE_FAIL_SHA, CALLER))
+                .thenReturn(Optional.of(rowTheDatabaseHas));
+        when(noteAttachments.findOwnedBySignature(DOWNLOAD_SECOND_LOOKUP_SHA, CALLER))
+                .thenReturn(Optional.of(rowTheServiceRefuses));
+        when(storage.downloadAttachment(TEST_BUCKET, DOWNLOAD_STORAGE_FAIL_SHA, CALLER))
                 .thenThrow(new IOException("the storage would not hand the file over"));
-        when(storage.downloadAttachment(TEST_BUCKET, DOWNLOAD_SECOND_LOOKUP_SHA))
+        when(storage.downloadAttachment(TEST_BUCKET, DOWNLOAD_SECOND_LOOKUP_SHA, CALLER))
                 .thenThrow(new IllegalStateException("Attachment not found or has been deleted"));
 
         MockMvc mvc = mvcWith(tempDir, CAP_CONFIGURED);
 
-        mvc.perform(get("/attachments/download/" + DOWNLOAD_STORAGE_FAIL_SHA))
+        mvc.perform(get("/attachments/download/" + DOWNLOAD_STORAGE_FAIL_SHA).principal(caller(CALLER)))
                 .andDo((MvcResult r) -> printProblem("download-storage-failure", r))
                 .andExpect(status().isInternalServerError())
                 .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
@@ -908,7 +1072,7 @@ class NoteAttachmentControllerTest {
                 .andExpect(jsonPath("$.instance").value("/attachments/download/" + DOWNLOAD_STORAGE_FAIL_SHA))
                 .andExpect(jsonPath("$.type").doesNotExist());
 
-        mvc.perform(get("/attachments/download/" + DOWNLOAD_SECOND_LOOKUP_SHA))
+        mvc.perform(get("/attachments/download/" + DOWNLOAD_SECOND_LOOKUP_SHA).principal(caller(CALLER)))
                 .andDo((MvcResult r) -> printProblem("download-service-second-lookup", r))
                 .andExpect(status().isInternalServerError())
                 .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
@@ -919,9 +1083,10 @@ class NoteAttachmentControllerTest {
                 .andExpect(jsonPath("$.type").doesNotExist());
 
         // Both calls DID reach the storage layer - which is what separates this test from test 1, where the answer is
-        // an absence and the storage is never asked.
-        verify(storage).downloadAttachment(TEST_BUCKET, DOWNLOAD_STORAGE_FAIL_SHA);
-        verify(storage).downloadAttachment(TEST_BUCKET, DOWNLOAD_SECOND_LOOKUP_SHA);
+        // an absence and the storage is never asked. The THIRD argument is what this commit added: the storage call is
+        // made for a named account now.
+        verify(storage).downloadAttachment(TEST_BUCKET, DOWNLOAD_STORAGE_FAIL_SHA, CALLER);
+        verify(storage).downloadAttachment(TEST_BUCKET, DOWNLOAD_SECOND_LOOKUP_SHA, CALLER);
     }
 
     /**
@@ -942,15 +1107,15 @@ class NoteAttachmentControllerTest {
     void aDownloadOfAFileWhoseNameIsNotAsciiCarriesTheNameInBothSpellingsOfOneHeader(@TempDir Path tempDir)
             throws Exception {
         String storedName = "Capture d\u00e9cran 2023-08-29 193755.png";
-        NoteAttachment row = new NoteAttachment(DOWNLOAD_NON_ASCII_NAME_SHA, storedName, 4L, "image/png",
-                OffsetDateTime.now(), false);
-        when(noteAttachments.findById(DOWNLOAD_NON_ASCII_NAME_SHA)).thenReturn(Optional.of(row));
-        when(storage.downloadAttachment(TEST_BUCKET, DOWNLOAD_NON_ASCII_NAME_SHA))
+        NoteAttachment row = rowOfTheFile(DOWNLOAD_NON_ASCII_NAME_SHA, CALLER, storedName, 4L, false);
+        when(noteAttachments.findOwnedBySignature(DOWNLOAD_NON_ASCII_NAME_SHA, CALLER)).thenReturn(Optional.of(row));
+        when(storage.downloadAttachment(TEST_BUCKET, DOWNLOAD_NON_ASCII_NAME_SHA, CALLER))
                 .thenReturn(new ByteArrayInputStream(new byte[] {1, 2, 3, 4}));
 
         MockMvc mvc = mvcWith(tempDir, CAP_CONFIGURED);
 
-        MvcResult result = mvc.perform(get("/attachments/download/" + DOWNLOAD_NON_ASCII_NAME_SHA))
+        MvcResult result = mvc.perform(get("/attachments/download/" + DOWNLOAD_NON_ASCII_NAME_SHA)
+                .principal(caller(CALLER)))
                 .andExpect(status().isOk())
                 .andExpect(header().string(HttpHeaders.CONTENT_DISPOSITION,
                         "attachment; filename=\"Capture d_cran 2023-08-29 193755.png\"; "

@@ -217,12 +217,20 @@ class NoteAttachmentLinkServiceTest {
         verify(attachments, times(1)).findExistingSignatures(asked.capture());
         assertEquals(Set.of(SHA_A, SHA_B), Set.copyOf(asked.getValue()));
 
-        verify(attachments, never()).findById(anyString());
+        verify(attachments, never()).findRowOfAnyAccount(anyString());
+        verify(attachments, never()).findOwnedBySignature(anyString(), anyString());
+        // ASK 10 COMMIT 2 (2026-11-02), the half of this row that had to move and is named here rather than left in a
+        // diff: the read this service used to be forbidden from making - `findById(String)` - is GONE from
+        // `NoteAttachmentService`, because with the file table keyed by (hash, owner) a hash alone is not an identifier.
+        // The claim "this service reads no file row and touches no file row" survives it, pinned against the two reads
+        // that replaced the one: the caller's own lookup, and the any-account lookup. `deleteById` moved the same way -
+        // its argument is a key pair now, and it is still uncalled (this application has no purge).
         verify(attachments, never()).save(any());
         verify(attachments, never()).softDelete(anyString());
         verify(attachments, never()).restore(anyString());
-        verify(attachments, never()).deleteById(anyString());
+        verify(attachments, never()).deleteById(any(com.notenode.backend.model.NoteAttachmentKey.class));
     }
+
 
     /** A note with no links asks no read of the attachment table at all: the empty set is answered before a query is
      *  composed, because `findAllById` over an empty collection is the kind of statement a driver may refuse. */

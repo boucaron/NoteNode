@@ -179,11 +179,29 @@ public class NoteService {
      * whether a row exists, not whether this caller is allowed to overwrite it. Marked notes INCLUDED, deliberately -
      * a marked note exists, it keeps its links (your answer 3 (a)), and its attachments list is exactly what a user
      * looking at that note wants to see before restoring it.
+     *
+     * P5.1 ASK 10 COMMIT 2 (2026-11-02, ruling A6, the owner's word "a"): IT NOW ASKS FOR ONE CALLER, AND IT IS THE
+     * LAST `existsById` IN THIS FILE. The question "does this note exist" stopped being a question about the database
+     * and became a question about the caller's reach: `countNotesOfCaller` carries `AND n.ownerId = :caller`, a note of
+     * another account answers `false`, and the address answers its 404 with the sentence an absent note gets - which is
+     * ruling A6's "naming a note that is not yours answers 404 (the existence check becomes caller-scoped)". Why a
+     * declared statement and not the inherited read: an inherited `existsById` cannot be handed a predicate, which is
+     * the fact `service/OwnershipGuard` exists for, and a guard cannot judge a row this read never loads - it is asked
+     * only of rows that exist, which `OwnershipGuardTest` pins.
+     *
+     * THE CONSEQUENCE, said where the answer changes: a `noteId` of another account and a `noteId` nobody has now sound
+     * identical to the caller. Ruling A6 was taken with that named; it closes half of the 403-versus-404 existence
+     * oracle open ask B2 of docs/P5.1-PLAN.md section 23 carries, and leaves the other half (a foreign note ROW answered
+     * 403 where an absent one answers 404, on the five note write addresses) where it stands.
+     *
+     * @param noteId     the identifier the caller named
+     * @param callerLogin the login {@code CallerLogin} read out of the credentials, which may be null - and null matches
+     *                    no row, which is the answer this phase rules for a caller with no name
+     * @return true when the CALLER has a note with that identifier, marked or not
      */
-    public boolean noteExists(UUID noteId) {
-        return noteRepository.existsById(noteId);
+    public boolean noteExists(UUID noteId, String callerLogin) {
+        return noteRepository.countNotesOfCaller(noteId, callerLogin) > 0;
     }
-
     
     /**
      * Saves a note.

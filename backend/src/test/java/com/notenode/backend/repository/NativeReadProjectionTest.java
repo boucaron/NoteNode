@@ -192,9 +192,13 @@ class NativeReadProjectionTest {
         checkCovers(NoteRestoreRepository.class.getMethod("findRestoresOfNote", java.util.UUID.class,
                 org.springframework.data.domain.Pageable.class, String.class), NoteRestore.class);
         // The attachment read spells its projection `a.*`, so it cannot drift at all - which is the other half of the
-        // same ruling: either write `*`, or write every column the model maps.
+        // same ruling: either write `*`, or write every column the model maps. ASK 10 commit 2 (2026-11-02) moved this
+        // row's METHOD LOOKUP as well as the read it pins: the statement gained its caller (`:caller` beside
+        // `:noteId`, ruling A5), and a `getMethod` that names the old parameter list does not find the read at all - it
+        // fails this class, which is the point of naming a signature here rather than looking it up by name alone.
+        // `mappedColumns(NoteAttachment.class)` now carries `owner_id`, and `a.*` covers it without a column list.
         checkCovers(NoteAttachmentRepository.class.getMethod("findAllActiveForNote", java.util.UUID.class,
-                org.springframework.data.domain.Pageable.class), NoteAttachment.class);
+                String.class, org.springframework.data.domain.Pageable.class), NoteAttachment.class);
     }
 
     private static void checkCovers(Method statement, Class<?> model) {

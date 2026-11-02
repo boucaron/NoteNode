@@ -486,4 +486,107 @@ class OwnerPredicateRuleTest {
                     entry.getKey() + " changed its order while gaining a filter: " + value);
         }
     }
+
+    /* ----------------------------------------------------------------------------------------
+     * P5.1 ASK 10 COMMIT 2 (2026-11-02, docs/P5.1-PLAN.md section 22 ASK 10, rulings A2, A3, A5, A6 - the owner's words
+     * "Option 2", "Reading 1", "a", "a"): THE FILE TABLE AND THE NOTE-EXISTENCE READ JOIN THE LIST OF STATEMENTS THIS
+     * FILE PINS, and they join it with their own exception named by name.
+     *
+     * WHY THEY COME HERE AND NOT SOMEWHERE ELSE. This file is the only place in this suite that reads a WHERE clause out
+     * of a shipped statement, and its own header records why that matters: a declared query is PARSED AT BOOT, not in a
+     * test, so an ownership predicate that is missing here is missing at boot too - and a mocked repository answers what
+     * a test tells it to. Row 5's note and folder filters are pinned here for that reason; the file table's filters are
+     * the same kind of fact and belong in the same place, not in a controller test that can only pin what a mock hands
+     * back.
+     *
+     * WHAT MOVES IN THIS FILE: the count in `allTenGuardedRowWritesCarryTheOwnerInTheWhereAndNoFolderReadCarriesItAtAll`
+     * is untouched (no `@Modifying` statement is in this commit) and `NOTE_READS_IN_SCOPE` is untouched (it is the note
+     * list reads, and no note list read moved here). The new rows below are the file table and the existence read.
+     * ---------------------------------------------------------------------------------------- */
+
+    /** THE TWO FILE LIST READS CARRY THEIR CALLER, in both halves - ruling A5, "the list is filtered by owner (no 403 for
+     *  a list that names nothing)", measured before it as 200 with all 10 rows of this database
+     *  (C:/msys64/tmp/p6_r209_out.txt). The JPQL half names the field, the native half names the column, and the count
+     *  beside each page carries the same two words as the page above it - the pair is what a reader compares. */
+    @Test
+    void theTwoAttachmentListReadsCarryTheirCallerInBothOfTheirHalves() throws Exception {
+        Method list = NoteAttachmentRepository.class.getMethod("findAllActive",
+                org.springframework.data.domain.Pageable.class, String.class);
+        assertTrue(valueOf(list).contains("a.ownerId = :caller"),
+                "findAllActive answers every account's file rows: " + valueOf(list));
+        assertTrue(countOf(list).contains("a.ownerId = :caller"),
+                "its count answers a total over every account while its page answers one: " + countOf(list));
+
+        Method forNote = NoteAttachmentRepository.class.getMethod("findAllActiveForNote", java.util.UUID.class,
+                String.class, org.springframework.data.domain.Pageable.class);
+        Query statement = forNote.getAnnotation(Query.class);
+        assertTrue(statement.nativeQuery(),
+                "the note-filtered file read is the native one - the pair joins two entity types with no mapped"
+                        + " association, which is why this file has carried that note since row 7");
+        assertTrue(statement.value().contains("a.owner_id = :caller"),
+                "findAllActiveForNote hands a caller another account's files: " + statement.value());
+        assertTrue(statement.countQuery().contains("a.owner_id = :caller"),
+                "and its count half does the same: " + statement.countQuery());
+
+        // THE LINK HALF OF THE STATEMENT IS UNTOUCHED, which is ruling A3 read the right way round: the link table keeps
+        // deciding WHICH NOTE SHOWS WHICH FILE and stops deciding PERMISSION - the permission test is the owner column
+        // on the file row, added beside the link subquery rather than in place of it.
+        assertTrue(statement.value().contains("SELECT l.sha256_signature FROM public.note_attachment l"),
+                "the link half went missing instead of gaining its caller beside it: " + statement.value());
+    }
+
+    /** THE ONE READ ON THE FILE TABLE THAT DELIBERATELY NAMES NO CALLER, pinned BY NAME for the same reason this file
+     *  pins `countMovedFolderOnTheParentsAbove`: an unfiltered read of a table that now has an owner column is either a
+     *  ruling or an accident, and a reader is entitled to be told which. It answers "do ANY accounts hold these bytes"
+     *  and nothing else (ruling A5: 403 when the file exists and is not yours, 404 when it is not there), and the row
+     *  below pins that it is a single row and not a list, because a list of other people's file rows in a service's
+     *  hands is the leak this ruling is written to close. */
+    @Test
+    void theReadThatAnswersThe403OrThe404IsTheOneFileReadAllowedToNameNoCallerAndItIsPinnedAsASingleRow()
+            throws Exception {
+        Method any = NoteAttachmentRepository.class.getMethod("findFirstBySha256SignatureOrderByOwnerIdAsc",
+                String.class);
+        assertTrue(any.getReturnType() == java.util.Optional.class,
+                "the any-account read answers " + any.getReturnType() + " and not an Optional: a method that can answer"
+                        + " several accounts' rows for one hash hands those rows to a service: " + any);
+        Query declared = any.getAnnotation(Query.class);
+        assertTrue(any.getName().startsWith("findFirst"),
+                "the read is derived, so its limit is written in its name: " + any.getName());
+        String text = any.getName() + " " + (declared == null ? "" : declared.value() + " " + declared.countQuery());
+        assertFalse(text.contains("ownerId = :caller") || text.contains("owner_id = :caller"),
+                "the 403-versus-404 question gained a caller and became a second copy of the scoped read - the scoped"
+                        + " read is the OTHER method, and the pair is the ruling: " + text);
+        // THE NAME CARRIES THE DETERMINISM: one signature can now match one row per account, and the tie-break is the
+        // only remaining difference between them.
+        assertTrue(any.getName().contains("OrderByOwnerIdAsc"),
+                "the any-account read stopped naming an order, so which account's row it picks became a function of the"
+                        + " scan: " + any.getName());
+    }
+
+    /** THE SCOPED LOOKUP NAMES BOTH HALVES OF THE NEW KEY (ruling A2, "Option 2": one row per owner per file), and the
+     *  existence read `GET /attachments/list?noteId=` asks now carries the caller (ruling A6, "a": "naming a note that
+     *  is not yours answers 404 - the existence check becomes caller-scoped"). THE MARKED HALF is pinned too: ruling A6
+     *  keeps a marked note of your own account in the answer, and no `active` filter appears. */
+    @Test
+    void theFileLookupNamesBothKeyHalvesAndTheNoteExistenceReadIsAskedForOneCaller() throws Exception {
+        Method owned = NoteAttachmentRepository.class.getMethod("findBySha256SignatureAndOwnerId", String.class,
+                String.class);
+        assertTrue(owned.getParameterCount() == 2,
+                "a lookup that names only the hash cannot say whose row it wants now the key is a pair: " + owned);
+        assertTrue(owned.getName().contains("OwnerId"),
+                "the scoped lookup lost the owner half of its name, and the name is the whole claim: "
+                        + owned.getName());
+
+        Method exists = NoteRepository.class.getMethod("countNotesOfCaller", java.util.UUID.class, String.class);
+        assertTrue(valueOf(exists).contains("n.ownerId = :caller"),
+                "countNotesOfCaller counts every account's notes, so a noteId of another account still answers a list"
+                        + " of its files: " + valueOf(exists));
+        assertTrue(exists.getGenericReturnType().toString().contains("long"),
+                "the existence read answers " + exists.getGenericReturnType() + ", not a count: this file pins counts as"
+                        + " numbers and lets the asking service compare against zero");
+        String text = valueOf(exists);
+        assertFalse(text.contains("n.active"),
+                "the existence read gained an active filter, which is the half ruling A6 names as staying open - a marked"
+                        + " note of your own account keeps its list: " + text);
+    }
 }
