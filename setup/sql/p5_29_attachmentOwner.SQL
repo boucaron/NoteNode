@@ -4,8 +4,25 @@
 -- WHAT IT DOES, in one line. It gives every stored FILE the one account that owns it, refuses a file row that has no
 -- owner, and re-keys the file table so the same bytes may be held once per account instead of once in total. One
 -- transaction: add the column, fill it from the notes that link each file, attribute the rows no note links, make the
--- column unable to answer "nobody", change the primary key to (signature, owner), and drop the one foreign key that
--- key no longer exists to be pointed at.
+-- column unable to answer "nobody", ~~change the primary key to (signature, owner), and drop the one foreign key that
+-- key no longer exists to be pointed at~~ - kept struck through because A RUN MEASURED THAT ORDER TO BE IMPOSSIBLE, see
+-- THE ORDER OF THE DROPS below: it now drops the foreign key FIRST and then re-keys.
+--
+-- THE ORDER OF THE DROPS, measured by the first apply attempt and not thought of. That attempt aborted at what was then
+-- line 127: "ERROR: cannot drop constraint notenode_attachments_pkey on table notenode_attachments because other objects
+-- depend on it / DETAIL: constraint fk_note_attachment_signature on table note_attachment depends on index
+-- notenode_attachments_pkey / HINT: Use DROP ... CASCADE". The reason is structural - a primary key is enforced BY that
+-- index, and a foreign key standing on the index cannot be left behind while the index is pulled out - so THE FOREIGN
+-- KEY GOES FIRST. It is written as an explicit `DROP CONSTRAINT` on `note_attachment` rather than as
+-- `DROP CONSTRAINT notenode_attachments_pkey CASCADE`, because CASCADE would drop ruling A10's loss as a side effect of a
+-- statement about something else, and this file's whole point is that the loss is named out loud.
+-- WHAT THAT ABORT DID NOT DO, read and not assumed: `ON_ERROR_STOP=1` left the transaction open, the connection closed,
+-- and everything the attempt had already written was ROLLED BACK. A read-only check immediately after
+-- (`C:/msys64/tmp/p6_r233_after_abort_state_out.txt` and `C:/msys64/tmp/p6_r233b_constraints_before_out.txt`, psql exit 0)
+-- answers no `owner_id` column at all, `notenode_attachments_pkey (sha256_signature)` still in place,
+-- `fk_note_attachment_signature` still in place, `pg_depend` still naming the constraint that depends on that index, and
+-- 10 file rows / 7 links / 24 notes / 11 folders - the same numbers as before the run. Nothing was half-applied. The
+-- aborted transcript is kept, not overwritten, as `C:/msys64/tmp/p6_r232_p5_29_apply_log.txt`.
 --
 -- THE RULINGS IT COMES FROM, all of them the owner's words of 2026-11-02, recorded in docs/P5.1-PLAN.md section 22
 -- OWED item 2 (ASK 10) and taken one at a time in that session:
@@ -28,7 +45,9 @@
 --
 -- WHY THE PRIMARY KEY HAS TO MOVE IN THE SAME FILE. A primary key cannot contain a nullable column, so (sha256_signature,
 -- owner_id) requires owner_id to be NOT NULL first, and NOT NULL requires the rows to be filled first. That is the order
--- the statements below run in, and it is the reason A11's two options were "one file" or "two files" at all.
+-- the statements below run in, and it is the reason A11's two options were "one file" or "two files" at all. THE TWO
+-- DROPS INSIDE IT HAVE AN ORDER OF THEIR OWN, and it is spelled out under THE ORDER OF THE DROPS above because a run
+-- measured it rather than a reading finding it out.
 --
 -- THE WINDOW IT OPENS, named before anyone runs it rather than after. The file is applied by the owner's hand; the
 -- backend is restarted by the agent, and the new code cannot boot against a table that has no owner column - so the
@@ -121,14 +140,9 @@ UPDATE public.notenode_attachments
 ALTER TABLE public.notenode_attachments
     ALTER COLUMN owner_id SET NOT NULL;
 
--- 5. THE KEY. The file table is now identified by (the bytes, the account that holds them), which is what makes one row
---    per owner per file possible and what stops one account's row from being another account's row.
-ALTER TABLE public.notenode_attachments
-    DROP CONSTRAINT notenode_attachments_pkey;
-ALTER TABLE public.notenode_attachments
-    ADD CONSTRAINT notenode_attachments_pkey PRIMARY KEY (sha256_signature, owner_id);
-
--- 6. THE KEY THAT CANNOT SURVIVE IT - ruling A10, in the owner's word "not super clean but go for a".
+-- 5. THE FOREIGN KEY THAT CANNOT SURVIVE THE NEW KEY - ruling A10, in the owner's word "not super clean but go for a".
+--    FIRST, not last: the primary key below cannot be dropped while this foreign key stands on its index (see THE ORDER
+--    OF THE DROPS in this file's header - the measured abort of 2026-11-02).
 --    A single-column foreign key cannot point at a two-column primary key, so the link table's key at the file side goes.
 --    WHAT STANDS IN ITS PLACE, written here so the weakening is not forgotten: the application refuses this case itself.
 --    NoteAttachmentLinkService skips a hash the database does not have, logs it, and lets the note save through (the
@@ -137,6 +151,14 @@ ALTER TABLE public.notenode_attachments
 --    The link table's other key - to note - and its own primary key and its index all stay exactly as they are.
 ALTER TABLE public.note_attachment
     DROP CONSTRAINT fk_note_attachment_signature;
+
+-- 6. THE KEY. The file table is now identified by (the bytes, the account that holds them), which is what makes one row
+--    per owner per file possible and what stops one account's row from being another account's row. It runs AFTER the
+--    drop above for the reason measured there.
+ALTER TABLE public.notenode_attachments
+    DROP CONSTRAINT notenode_attachments_pkey;
+ALTER TABLE public.notenode_attachments
+    ADD CONSTRAINT notenode_attachments_pkey PRIMARY KEY (sha256_signature, owner_id);
 
 -- 7. THE COLUMN DESCRIBED IN THE TABLE ITSELF, the way p5_18 described the link columns.
 COMMENT ON COLUMN public.notenode_attachments.owner_id IS
