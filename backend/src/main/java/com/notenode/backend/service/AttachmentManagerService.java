@@ -127,18 +127,26 @@ public class AttachmentManagerService {
     }
 
     /**
-     * ASK 10 commit 3 (ruling A7) writes the refusal into this path: your own row marked, someone else's row refused
-     * 403, nobody's row 404. Until that commit it hands the signature straight down - which is why it is named here
-     * and not left to be inferred from a missing argument.
+     * ASK 10 COMMIT 3 (2026-11-02, ruling A7) closed the mark half of this path by giving it the caller: the refusal
+     * (403 for a file another account owns), the unchanged 200 (the caller's own row) and the unchanged 404 (nobody's
+     * row) are decided in {@code NoteAttachmentService#softDelete(String, String)}, where the row that is judged is the
+     * row that is written.
+     *
+     * THE HALF WORTH SAYING: NOTHING CALLS THIS METHOD. `NoteAttachmentController` has always asked the service
+     * directly for the two marks, and this class keeps them only as the storage-facing pair it has always been; they
+     * are uncalled, they are not deleted (deleting an uncalled path of this application says something about what is
+     * allowed, and the ruling that decides that - "So no purge" - is the owner's), and both now carry the caller so
+     * that if a path ever starts using them it cannot do it without one.
      */
-    public boolean softDeleteAttachment(String sha256Signature) {
-        logger.info("Soft delete requested for: {}", sha256Signature);
-        return attachmentService.softDelete(sha256Signature);
+    public boolean softDeleteAttachment(String sha256Signature, String caller) {
+        logger.info("Soft delete requested for: {} by caller {}", sha256Signature, caller);
+        return attachmentService.softDelete(sha256Signature, caller);
     }
 
-    /** The twin of {@link #softDeleteAttachment}, open for the same reason and closed by the same commit. */
-    public boolean restoreAttachment(String sha256Signature) {
-        logger.info("Restore requested for: {}", sha256Signature);
-        return attachmentService.restore(sha256Signature);
+    /** The twin of {@link #softDeleteAttachment}, uncalled for the same reason and carrying the caller for the same
+     *  reason. */
+    public boolean restoreAttachment(String sha256Signature, String caller) {
+        logger.info("Restore requested for: {} by caller {}", sha256Signature, caller);
+        return attachmentService.restore(sha256Signature, caller);
     }
 }

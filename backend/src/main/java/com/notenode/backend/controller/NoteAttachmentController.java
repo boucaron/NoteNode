@@ -537,12 +537,22 @@ public class NoteAttachmentController {
      *
      * P5.9 commit C2: the not-found half is THROWN with the same two words this path has always answered - "Attachment
      * not found" - and the advice answers it as the ProblemDetail. The 200 half is a SUCCESS body and is untouched.
-     * NO test pinned this 404 before C2 and none is added here; that hole is named in the commit message rather than
-     * papered over.
+     * NO test pinned this 404 before C2 and none was added at C2; that hole was named in the commit message rather than
+     * papered over, and ASK 10 commit 3 closes it (a row below pins the 404 and its sentence on both verbs).
+     *
+     * P5.1 ASK 10 COMMIT 3 (2026-11-02, ruling A7, the owner's word "a"): THIS ADDRESS NOW MARKS THE CALLER'S OWN FILE.
+     * Your own row answers the unchanged 200 "Attachment soft deleted"; a file another account holds answers 403
+     * "This file belongs to another account: the soft delete was refused." in this application's one error shape, and
+     * nothing of anybody's row moves; a hash no account holds answers the unchanged 404 "Attachment not found". The
+     * decision is not written here - the caller is read here (`CallerLogin.loginOf`, the one reading) and the judgement
+     * lives in `service/NoteAttachmentService#softDelete(String, String)`, beside the row it marks, for the reason that
+     * file writes down: a controller that judged a row it had read outside the transaction, and then asked for the mark
+     * inside it, would load the same row twice.
      */
     @DeleteMapping("/softdelete/{sha256}")
-    public ResponseEntity<?> softDeleteAttachment(@PathVariable("sha256") String sha256Signature) {
-        boolean deleted = noteAttachmentService.softDelete(sha256Signature);
+    public ResponseEntity<?> softDeleteAttachment(@PathVariable("sha256") String sha256Signature,
+            Authentication authentication) {
+        boolean deleted = noteAttachmentService.softDelete(sha256Signature, CallerLogin.loginOf(authentication));
         if (deleted) {
             return ResponseEntity.ok("Attachment soft deleted");
         } else {
@@ -563,10 +573,15 @@ public class NoteAttachmentController {
      * error shape this application uses (this class's advice base carries the framework's own handler for a method
      * that matches nothing). No test of any kind touched this address before the pair written in
      * NoteAttachmentControllerTest, so nothing is re-pointed here and one claim is added.
+     *
+     * P5.1 ASK 10 COMMIT 3 (2026-11-02, ruling A7): the same three answers as its soft-delete twin, in the same order,
+     * with the refusal reading "This file belongs to another account: the restore was refused." - and the same reason
+     * for putting the judgement in the service rather than here.
      */
     @PatchMapping("/restore/{sha256}")
-    public ResponseEntity<?> restoreAttachment(@PathVariable("sha256") String sha256Signature) {
-        boolean restored = noteAttachmentService.restore(sha256Signature);
+    public ResponseEntity<?> restoreAttachment(@PathVariable("sha256") String sha256Signature,
+            Authentication authentication) {
+        boolean restored = noteAttachmentService.restore(sha256Signature, CallerLogin.loginOf(authentication));
         if (restored) {
             return ResponseEntity.ok("Attachment restored");
         } else {

@@ -11,6 +11,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
@@ -262,10 +263,15 @@ class NoteAttachmentControllerTest {
     void restoringAnAttachmentIsPatchAndTheOldPostIsRefusedInOneErrorShape(@TempDir Path tempDir) throws Exception {
         String sig = "aaaabbbbccccddddeeeeffff0000111122223333444455556666777788889999";
         String path = "/attachments/restore/" + sig;
-        when(noteAttachments.restore(sig)).thenReturn(true);
+        // ASK 10 commit 3 (2026-11-02, ruling A7) re-pointed the stub and the verify below: the restore is asked FOR A
+        // CALLER now, which is the whole ruling - your own row or nothing. The 200 body, its 19 bytes, the 405 refusal,
+        // its 185 bytes and its framework sentence are unchanged, and they are the reason this row is kept rather than
+        // replaced: the verb ruling (P5.6, "one action, spelled two ways") and the mark ruling (ASK 10) are different
+        // rulings and this row pins the first while carrying the second.
+        when(noteAttachments.restore(sig, CALLER)).thenReturn(true);
         MockMvc mvc = mvcWith(tempDir, CAP_CONFIGURED);
 
-        MvcResult restored = mvc.perform(patch(path))
+        MvcResult restored = mvc.perform(patch(path).principal(caller(CALLER)))
                 .andExpect(status().isOk())
                 .andExpect(content().string("Attachment restored"))
                 .andReturn();
@@ -279,8 +285,117 @@ class NoteAttachmentControllerTest {
                 + "\",\"status\":405,\"title\":\"Method Not Allowed\"}", refused.getResponse().getContentAsString());
         assertEquals(185, refused.getResponse().getContentAsByteArray().length);
 
-        verify(noteAttachments).restore(sig);
-        verify(noteAttachments, never()).softDelete(anyString());
+        verify(noteAttachments).restore(sig, CALLER);
+        verify(noteAttachments, never()).softDelete(anyString(), anyString());
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // THE TWO MARK ADDRESSES - P5.1 ASK 10 COMMIT 3, ruling A7 (2026-11-02, the owner's word "a"): "act on YOUR OWN ROW
+    // only: yours -> the usual 200; someone else's -> 403 '…the soft delete was refused.' / '…the restore was refused.';
+    // nobody's -> 404 with today's sentence 'Attachment not found' unchanged."
+    //
+    // WHAT THESE ROWS CAN PIN AND WHAT THEY CANNOT: `AttachmentManagerService` and `NoteAttachmentService` are MOCKED
+    // here, so a controller row pins which method the address calls, with whose login, and what each answer becomes in
+    // status and body - and it cannot pin the judgement itself. The judgement is pinned at the layer that makes it, in
+    // `NoteAttachmentServiceTest` (a file of its own, written beside this commit for that reason) and the sentences are
+    // pinned in `OwnershipGuardTest`. A refusal pinned only in a mock is a rule that lives in the mock.
+    // ---------------------------------------------------------------------------------------------
+
+    /** THE 403, both verbs, in this application's one error shape - and the address wrote nothing itself: the refusal is
+     *  the guard's, reached through the service, and the two sentences below are quoted from ruling A7 rather than
+     *  paraphrased. */
+    @Test
+    void aMarkOfAFileAnotherAccountHoldsIsRefused403OnBothVerbs(@TempDir Path tempDir) throws Exception {
+        String sig = "0000000000000000000000000000000000000000000000000000000000000007";
+        when(noteAttachments.softDelete(sig, CALLER)).thenThrow(new com.notenode.backend.exception.ForeignRowException(
+                "This file belongs to another account: the soft delete was refused."));
+        when(noteAttachments.restore(sig, CALLER)).thenThrow(new com.notenode.backend.exception.ForeignRowException(
+                "This file belongs to another account: the restore was refused."));
+
+        MockMvc mvc = mvcWith(tempDir, CAP_CONFIGURED);
+
+        mvc.perform(delete("/attachments/softdelete/" + sig).principal(caller(CALLER)))
+                .andDo((MvcResult r) -> printProblem("softdelete-foreign-file", r))
+                .andExpect(status().isForbidden())
+                .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
+                .andExpect(jsonPath("$.status").value(403))
+                .andExpect(jsonPath("$.title").value("Forbidden"))
+                .andExpect(jsonPath("$.detail").value(
+                        "This file belongs to another account: the soft delete was refused."));
+
+        mvc.perform(patch("/attachments/restore/" + sig).principal(caller(CALLER)))
+                .andDo((MvcResult r) -> printProblem("restore-foreign-file", r))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.status").value(403))
+                .andExpect(jsonPath("$.detail").value(
+                        "This file belongs to another account: the restore was refused."));
+
+        verify(noteAttachments).softDelete(sig, CALLER);
+        verify(noteAttachments).restore(sig, CALLER);
+    }
+
+    /** YOUR OWN ROW, both verbs, answered the answers these paths have always given - 200 "Attachment soft deleted"
+     *  (23 B) and 200 "Attachment restored" (19 B), plain text, unchanged bodies on a success half ruling A7 did not
+     *  touch. THE LOGIN TRAVELS: each service is asked for the CALLER's row, which is what the ruling is.
+     *
+     *  A MEASUREMENT CORRECTED IN THE RUN THAT WROTE IT, said rather than buried: this row first asserted 30 bytes for
+     *  the soft-delete body, following the figure docs/P5.1-PLAN.md section 24 carried, and the run answered
+     *  "expected: <30> but was: <23>". 23 is what the address writes ("Attachment soft deleted" is 23 characters);
+     *  the plan's 30 is a figure that was written, not measured, and the plan's own rule - count by reading, not by
+     *  assuming - is what re-pointed the assertion rather than the body. The body itself was not touched. */
+    @Test
+    void yourOwnRowIsMarkedAndUnmarkedWithTheAnswersThesePathsHaveAlwaysGiven(@TempDir Path tempDir) throws Exception {
+        String sig = "0000000000000000000000000000000000000000000000000000000000000008";
+        when(noteAttachments.softDelete(sig, CALLER)).thenReturn(true);
+        when(noteAttachments.restore(sig, CALLER)).thenReturn(true);
+
+        MockMvc mvc = mvcWith(tempDir, CAP_CONFIGURED);
+
+        MvcResult marked = mvc.perform(delete("/attachments/softdelete/" + sig).principal(caller(CALLER)))
+                .andExpect(status().isOk())
+                .andExpect(content().string("Attachment soft deleted"))
+                .andReturn();
+        assertEquals(23, marked.getResponse().getContentAsByteArray().length);
+
+        MvcResult restored = mvc.perform(patch("/attachments/restore/" + sig).principal(caller(CALLER)))
+                .andExpect(status().isOk())
+                .andExpect(content().string("Attachment restored"))
+                .andReturn();
+        assertEquals(19, restored.getResponse().getContentAsByteArray().length);
+
+        verify(noteAttachments).softDelete(sig, CALLER);
+        verify(noteAttachments).restore(sig, CALLER);
+    }
+
+    /**
+     * NOBODY'S ROW: the 404 and the sentence "Attachment not found", on BOTH verbs. THE HOLE THIS CLOSES IS ONE THIS
+     * FILE NAMED OUT LOUD AND DID NOT FILL: the controller's own javadoc on the soft delete carried, since P5.9 commit
+     * C2, "NO test pinned this 404 before C2 and none is added here; that hole is named in the commit message rather
+     * than papered over." ASK 10 commit 3 had to write a foreign-row row and an own-row row for the same address, and a
+     * 403 and a 200 pinned without the 404 between them is three answers with one of them missing - so the named hole
+     * is closed here, in the commit that had to look at the address anyway, with the sentence kept verbatim.
+     */
+    @Test
+    void aHashNoAccountHoldsIsAnswered404WithTheSentenceTheseTwoPathsAlwaysWrote(@TempDir Path tempDir)
+            throws Exception {
+        String sig = "0000000000000000000000000000000000000000000000000000000000000009";
+        when(noteAttachments.softDelete(sig, CALLER)).thenReturn(false);
+        when(noteAttachments.restore(sig, CALLER)).thenReturn(false);
+
+        MockMvc mvc = mvcWith(tempDir, CAP_CONFIGURED);
+
+        mvc.perform(delete("/attachments/softdelete/" + sig).principal(caller(CALLER)))
+                .andDo((MvcResult r) -> printProblem("softdelete-no-such-file", r))
+                .andExpect(status().isNotFound())
+                .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
+                .andExpect(jsonPath("$.status").value(404))
+                .andExpect(jsonPath("$.detail").value("Attachment not found"));
+
+        mvc.perform(patch("/attachments/restore/" + sig).principal(caller(CALLER)))
+                .andDo((MvcResult r) -> printProblem("restore-no-such-file", r))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.status").value(404))
+                .andExpect(jsonPath("$.detail").value("Attachment not found"));
     }
 
     /**

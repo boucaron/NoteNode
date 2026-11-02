@@ -225,9 +225,12 @@ class NoteAttachmentLinkServiceTest {
         // The claim "this service reads no file row and touches no file row" survives it, pinned against the two reads
         // that replaced the one: the caller's own lookup, and the any-account lookup. `deleteById` moved the same way -
         // its argument is a key pair now, and it is still uncalled (this application has no purge).
+        // ASK 10 COMMIT 3 (2026-11-02, ruling A7), the last two lines of this row: `softDelete` and `restore` now take
+        // the caller beside the hash, because they refuse a file another account owns. The claim this row makes is
+        // unchanged - this service asks for neither mark - only the shape of the pin moves with the method.
         verify(attachments, never()).save(any());
-        verify(attachments, never()).softDelete(anyString());
-        verify(attachments, never()).restore(anyString());
+        verify(attachments, never()).softDelete(anyString(), anyString());
+        verify(attachments, never()).restore(anyString(), anyString());
         verify(attachments, never()).deleteById(any(com.notenode.backend.model.NoteAttachmentKey.class));
     }
 

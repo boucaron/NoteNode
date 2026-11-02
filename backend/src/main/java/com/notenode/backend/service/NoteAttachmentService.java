@@ -15,7 +15,6 @@ import java.util.UUID;
 import com.notenode.backend.repository.NoteAttachmentRepository;
 import com.notenode.backend.model.NoteAttachment;
 import com.notenode.backend.model.NoteAttachmentKey;
-
 /**
  * P5.1 ASK 10 commit 2 (2026-11-02, docs/P5.1-PLAN.md section 22 ASK 10, rulings A1, A2, A3, A5, A6): THE HAND-OFF
  * BETWEEN A REQUEST AND THE FILE TABLE NOW CARRIES WHO ASKED.
@@ -28,12 +27,14 @@ import com.notenode.backend.model.NoteAttachmentKey;
  * application is written from) and {@link #findRowOfAnyAccount(String)} (the 403-versus-404 question, and nothing
  * else - see its own note and the header of {@code repository/NoteAttachmentRepository}).
  *
- * WHAT IS DELIBERATELY STILL UNGUARDED IN THIS COMMIT, named rather than discovered later: {@link #softDelete(String)}
- * and {@link #restore(String)} still mark the row whoever asked for, whichever account owns it, and
- * {@code AttachmentManagerService#uploadAndRegisterAttachment} still reuses a row another account owns. Those are the
- * write rule (commit 3) and the upload rule (commit 4) of the shape the owner cut at ruling A12 - "cut ok", because a
- * shape-only commit would smuggle a refusal into a refactor (D18) - and each interim line below says which commit
- * closes it. Nothing here is a ruling: only the owner rules.
+ * WHAT WAS DELIBERATELY LEFT UNGUARDED IN COMMIT 2 AND IS GUARDED HERE: {@link #softDelete(String, String)} and
+ * {@link #restore(String, String)} used to mark the row whoever asked for, whichever account owned it. ASK 10 commit 3
+ * (ruling A7, the owner's word "a") closes that: your own row - the usual 200 answer, unchanged; someone else's row -
+ * refused 403 by {@code service/OwnershipGuard}, "This file belongs to another account: the soft delete was refused."
+ * and "… the restore was refused."; nobody's row - the 404 and the sentence "Attachment not found" the two addresses
+ * have always answered, unchanged. WHAT IS STILL OPEN after this commit is named once, in
+ * {@code AttachmentManagerService#uploadAndRegisterAttachment} (the upload rule, commit 4) and in
+ * {@code NoteAttachmentLinkService#syncNote} (your 2026-11-02 "It should be I have this file", commit 5).
  */
 @Service
 public class NoteAttachmentService {
@@ -140,32 +141,80 @@ public class NoteAttachmentService {
     }
 
     /**
-     * ASK 10 commit 2, THE INTERIM HALF, said out loud: this marks the row of WHICHEVER ACCOUNT owns it, exactly as it
-     * did before this commit, because ruling A7 ("your own row only; someone else's 403; nobody's 404") is the WRITE
-     * rule and the write rule is the next commit of the shape the owner cut. The lookup moved here only because
-     * `findById(String)` is gone with the one-column key - the behaviour did not move, and the sentence above is the
-     * difference between "re-pointed" and "quietly inherited".
+     * P5.1 ASK 10 COMMIT 3 (2026-11-02, ruling A7, the owner's word "a"): MARK YOUR OWN FILE, AND NOBODY ELSE'S.
+     *
+     * THREE ANSWERS AND ONE ORDER, the same order every guarded write of this application keeps - ownership first, so a
+     * caller who does not own a file is refused 403 and is not told whether it is marked, hidden or standing:
+     *  1. the caller owns a row: mark it, answer true, and the address answers its unchanged 200 "Attachment soft
+     *     deleted". A row the caller already marked answers true too - re-marking the same row is the same fact written
+     *     twice, not a refusal, and nothing about the row changes. That half is not a new ruling: it is what
+     *     {@code softDelete} has always answered, named here because the next commit (ruling A8b, "a row you own that
+     *     you already marked deleted STAYS marked") stands on it.
+     *  2. the caller owns no row and SOME account holds those bytes: {@link OwnershipGuard#requiredAttachment} refuses -
+     *     403, the action named, the stored owner not named. Nothing is written, and no {@code is_deleted} of anybody's
+     *     row moves.
+     *  3. the caller owns no row and NO account holds them: false, which the address answers as its 404 with its own
+     *     words "Attachment not found" (ruling A7: "nobody's -> 404 with today's sentence unchanged").
+     *
+     * WHY THE GUARD LIVES HERE AND NOT IN THE CONTROLLER, although the download address guards itself: this method runs
+     * inside a transaction and the row it judges is the row it is about to write. A controller that read the row, asked
+     * the guard and then called a mark method would load the same row twice - once outside the transaction to decide and
+     * once inside it to write - and a row loaded twice can change between the two. The download has no such problem: it
+     * writes nothing.
+     *
+     * THE COMMIT-2 INTERIM THIS METHOD CLOSES, said rather than buried: until this commit this method marked the row of
+     * whichever account owned it, which is the answer ruling A7 refuses.
+     *
+     * @param sha256Signature the hash the caller named
+     * @param callerLogin     the login {@link CallerLogin} read out of the credentials; null matches no row, and a
+     *                        nameless caller is answered the absence rather than somebody else's file
+     * @return true when a row the CALLER owns was marked
+     * @throws com.notenode.backend.exception.ForeignRowException when the bytes are held and the row is not the
+     *         caller's (403)
      */
     @Transactional
-    public boolean softDelete(String sha256Signature) {
-        return repository.findFirstBySha256SignatureOrderByOwnerIdAsc(sha256Signature).map(attachment -> {
-            attachment.setIsDeleted(true);
-            repository.save(attachment);
-            return true;
-        }).orElse(false);
+    public boolean softDelete(String sha256Signature, String callerLogin) {
+        return mark(sha256Signature, callerLogin, true, "soft delete");
     }
 
     /**
-     * ASK 10 commit 2, the same interim half as {@link #softDelete(String)} above, for the same reason, closed by the
-     * same next commit.
+     * ASK 10 COMMIT 3, the twin of {@link #softDelete(String, String)} (ruling A7 again, the same three answers and the
+     * same order): bringing back your own file answers its unchanged 200 "Attachment restored"; somebody else's row is
+     * refused 403 with "This file belongs to another account: the restore was refused."; nobody's row answers the
+     * unchanged 404 "Attachment not found". A row the caller owns that was never marked answers true exactly as it did
+     * before - restoring an unmarked row is the same fact written twice - and the verb stays PATCH, which is P5.6's
+     * ruling (one action, one spelling) and is not this commit's to revisit.
      */
     @Transactional
-    public boolean restore(String sha256Signature) {
-        return repository.findFirstBySha256SignatureOrderByOwnerIdAsc(sha256Signature).map(attachment -> {
-            attachment.setIsDeleted(false);
-            repository.save(attachment);
-            return true;
-        }).orElse(false);
+    public boolean restore(String sha256Signature, String callerLogin) {
+        return mark(sha256Signature, callerLogin, false, "restore");
+    }
+
+    /**
+     * THE ONE MARK, spelled once for both directions - the same reason {@code OwnershipGuard} and {@code RevisionGuard}
+     * spell their refusals once: two methods that each carry their own copy of "load, judge, mark, save" drift, and the
+     * judgement here is the one this phase is about.
+     *
+     * WHY THE {@code save} TRAVELS EVEN THOUGH ONLY ONE COLUMN MOVES: this is a detached-entity service - the repository
+     * it is handed is not inside a persistence context this class owns - and {@code @Transactional} here joins the
+     * caller's transaction, so the mutation is written back rather than relied on from a dirty-check.
+     */
+    private boolean mark(String sha256Signature, String callerLogin, boolean deleted, String action) {
+        NoteAttachment row = repository.findBySha256SignatureAndOwnerId(sha256Signature, callerLogin).orElse(null);
+
+        if (row == null) {
+            // Not the caller's. Is it ANYBODY'S? That question is answered by a refusal that hands nothing back out of
+            // the row it loaded, and it is asked only on the empty answer - a case the caller owns is never answered by
+            // asking who else has it.
+            repository.findFirstBySha256SignatureOrderByOwnerIdAsc(sha256Signature)
+                    .ifPresent(rowOfSomebodyElses -> OwnershipGuard.requiredAttachment(rowOfSomebodyElses, callerLogin,
+                            action));
+            return false;
+        }
+
+        row.setIsDeleted(deleted);
+        repository.save(row);
+        return true;
     }
 
     // Hard delete - are you sure ? Still uncalled: the ruling of 2026-10-25 ("nothing is physically removed") and
