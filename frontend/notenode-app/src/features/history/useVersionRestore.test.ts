@@ -446,9 +446,29 @@ describe('the line budget of row 8, measured against both numbers of the ruling'
        about, the two import lines and the returned name. 120 OVER the aim, 130 short of the redesign line - carried as a
        measurement, the file not shaved to pass the pin, and the file is on the 18-file over-budget list ASK 7 parks as a
        P6 item rather than being split inside a feature commit (D18). */
-    expect(lines(historyPanelSource)).toBe(370);
-    expect(lines(historyPanelSource) - 250).toBe(120);
-    expect(500 - lines(historyPanelSource)).toBe(130);
+    /* RE-POINTED 2026-11-03 (P6 row 5, ASK 24 ruled "(b) as recommended" - the over-250 frontend row taken as its own
+       row with the tallest two files only, and this act lands the HISTORY half of it alone): 370 -> 250, 133 lines
+       removed from this file and 13 written into it, 208 lines MOVED OUT to two files of their own -
+       historyPanelColumns.ts at 73 lines and useHistoryTableRoutes.ts at 135. The move is a slice-and-carry, not a
+       rewrite: the two regions were taken by line range - 58..101, the `noteHistoryColumns` doc comment plus the
+       three-column literal, and 254..342, the D-13 block, `onHistoryPagination`, `selectHistoryRow`,
+       `onRowHistorySelect`, `onHistorySelected` - and written VERBATIM, same wording, same indentation, same
+       punctuation, so only four lines differ from what stood here: the `const noteHistoryColumns = ref<QTableColumn[]>([`
+       opener became `return [`, its `]);` became `];`, plus the two function wrappers the new files need. The panel keeps
+       the `ref`, keeps `selectedHistoryEntry` (handed in as a dep) and still returns `noteHistoryColumns`,
+       `onHistoryPagination`, `onRowHistorySelect` and `onHistorySelected` - `HistoryDialog.vue` was NOT touched and binds
+       all four, at its lines 50, 54, 55, 59. Neither new file issues a request or imports axios, the client or a store:
+       types only (`quasar`, `vue`, `NoteHistory`, `HistoryPreview`, `PaginationPayload`), which is why the axios sweep of
+       `src/api/client.test.ts` owed only its swept file count moved 103 -> 105 and none of its six dialog-text claims.
+       THE PANEL NOW SITS AT EXACTLY THE 250 AIM: 0 OVER it, 250 short of the 500 redesign line - stated plainly rather
+       than dressed up, and the file is no longer on the over-budget list. The 370 above stands exactly as written: it
+       was the true measurement of the tree it was written on, and a re-point is added beside the old ones, never over
+       them. The second tall file this row named, `src/features/note/useNoteNewAndDeleteDialogs.ts` at 412, is NOT cut
+       in this act - its re-point cost (at least five pinned text claims across two committed test files, plus this
+       swept file count again) is named in docs/P6-PLAN.md section 18 and waits for the owner's word. */
+    expect(lines(historyPanelSource)).toBe(250);
+    expect(lines(historyPanelSource) - 250).toBe(0);
+    expect(500 - lines(historyPanelSource)).toBe(250);
 
     /* 289 -> 315 (+26, 0 removed): one line of markup at the top of the note body - the restore record printed IN THE
        OPEN, because your own browser pass of 2026-10-22 rejected this dialog's tooltip family twice and then rejected

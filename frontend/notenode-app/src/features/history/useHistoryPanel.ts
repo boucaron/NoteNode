@@ -5,7 +5,9 @@ import { NoteService } from '../../api/endpoints/noteService';
 import { TABLE_PAGE_SIZE } from '../../api/paging';
 import type { Note } from '../../models/Note';
 import type { NoteHistory } from '../../models/NodeHistory';
+import { historyPanelColumns } from './historyPanelColumns';
 import { noteHistoryActiveLine } from './historyActiveWords';
+import { useHistoryTableRoutes } from './useHistoryTableRoutes';
 import type { HistoryPreview } from './useHistoryPreview';
 import { useServerPage } from '../table/useServerPage';
 import { useVersionRestore } from './useVersionRestore';
@@ -55,50 +57,9 @@ export interface HistoryPanelDeps {
 export function useHistoryPanel(deps: HistoryPanelDeps) {
   const { selectedNote, preview } = deps;
 
-  /** `HistoryDialog`'s `noteHistoryColumns`, body unchanged: one sortable `createDate` column, and the cell is
-   *  rendered by the dialog's own `body-cell-createDate` slot printing the dialog's DETAILED formatter (D-29 deleted the
-   *  short formatter this comment used to name; the literal name of the current one is deliberately NOT spelled here,
-   *  because `useHistory.test.ts` counts that name in this file and gotcha G36 is a gate grep matching its own comment). */
-  const noteHistoryColumns = ref<QTableColumn[]>([
-    {
-      name: 'createDate',
-      label: 'Created At',
-      field: (row: NoteHistory) => row.createDate,
-      align: 'left',
-      // P5.10: `sortable: true` is GONE, and it is not a style choice. This table is paginated by the server now, so
-      // Quasar is told (by `:rows-number`) that the rows it is handed are one page and it must neither slice nor sort
-      // them; a sort arrow that sorts nothing is a lie, and the backend's own paging rule refuses a caller's sort
-      // outright (`backend/.../web/Paging.java`). Which column a history list may be ordered by is an unmade ruling
-      // this file does not invent; the order is the one the query writes - newest saved state first.
-    },
-    /* THE THIRD COLUMN, added 2026-11-02 by P5.2 row 1 pin 1 commit 2 (ASK 1 ruled at the ~20:3x stop, ASK 2 ruled (a)
-       at the ~20:4x one, docs/P5.2-PLAN.md sections 9 and 10). It sits where the folder table's own `active` column
-       sits relative to the date - the flag, then the moment - and it does what that one does: `field` hands over the RAW
-       flag and only the dialog's cell says the word, the words coming from ./historyActiveWords.ts, the one file that
-       holds them for both halves of this dialog. Why this column exists is a ruling and not a taste: ASK 1's sentence
-       says a marked row is never called by a word that is not its own state, and this table was printing saved versions
-       with no word at all while ./useVersionRestore.ts already refused a write to a marked note off that same flag.
-       Not sortable, for the measured reason the other two are not: the server pages this table and
-       backend/.../web/Paging.java refuses a caller's sort. */
-    {
-      name: 'active',
-      label: 'Active',
-      field: (row: NoteHistory) => row.active,
-      align: 'left',
-    },
-    // P5.4 row 8 (2026-10-30, docs/P5-PLAN.md section 6 row 8, your answer 6 of this row's seven opening questions -
-    // "button is enough", and your word "accepted" on the three rules that darken it): the SECOND column of this table,
-    // and the only cell in this dialog that writes anything. It names nothing of its own (`field: 'id'` is the row key,
-    // which is what `row-key` already uses), it is not sortable for the same reason the date column is not, and the
-    // button it holds is rendered by the dialog's own `body-cell-restore` slot, whose dark rules live in
-    // `./useVersionRestore.ts` - this file holds the column, not the decision.
-    {
-      name: 'restore',
-      label: 'Restore',
-      field: 'id',
-      align: 'center',
-    },
-  ]);
+  /* THE COLUMN LIST moved VERBATIM to ./historyPanelColumns.ts on 2026-11-03 (P6 row 5, ASK 24 "(b)": this file read 370 lines
+     against D20's 250-line budget). The `ref` stays here, because this file owns the table's rows and its selection. */
+  const noteHistoryColumns = ref<QTableColumn[]>(historyPanelColumns());
 
   /** `HistoryDialog`'s `selectedHistoryEntry` — the ONE selection state of the history table
    *  (`selection="single"`, `row-key="id"`, and since D-13 bound as `:selected` + `@update:selected`). The
@@ -251,95 +212,14 @@ export function useHistoryPanel(deps: HistoryPanelDeps) {
     refreshRestoreRecord: () => void loadRestoreRecord(selectedNote.value[0]?.id ?? null),
   });
 
-  /* ------------------------------------------------------------------ *
-   * D-13 (docs/P4-LOG.md §4's defect list, user report 2026-10-19): a row click in the HISTORY table used to
-   * write the preview only. QTable emits `rowClick` and never touches the selection of its own (measured twice:
-   * `QTable.js:553-557` is an emit only, and the §F.6 probe case G — `onRowClick` supplied -> `cursor-pointer`
-   * rises and NOTHING is marked), so clicking a history row changed the preview and left that row UN-TICKED —
-   * which is what the user reported as "the selection checkbox should be always enabled": the box was never
-   * disabled (`use-field.js:118` derives `editable` from `disable`/`readonly`, and `QTable.js:532` passes
-   * NEITHER to the box it renders; the §F.6 probe finds no ` disabled` / `aria-disabled` in any state), it was
-   * simply never reached by the path the user was clicking. The fix is the selection write, not a CSS change.
-   *
-   * THE RULE THIS INSTALLS: in this dialog every click route — the row or its checkbox — ends with THAT row
-   * being the selection, single selection, exactly one tick. `selectedHistoryEntry` is the only selection state
-   * and both routes write it, so the two routes are one path (the `P4.fix-1` convergence, extended to the row).
-   *
-   * RUNG (G46): "writing this ref makes the tick render" is a props -> rendered-DOM claim and it was measured
-   * with §F.6 (`logs/p47_d13_probe.txt` case B/C): `selected=[row]` renders 1 `q-checkbox__inner--truthy`,
-   * `aria-checked="true"` and `<tr class="selected cursor-pointer">`, matched by ROW KEY, not object identity.
-   * What the probe cannot show is a click causing the write — that is a unit test (below) plus the browser check.
-   * ------------------------------------------------------------------ */
-
-  /** THE TABLE'S OWN PAGER (P5.10). Quasar emits its pagination object when the page button is pressed; the number is
-   *  in Quasar's counting, so this converts and asks the same `loadHistory` every other path uses - nothing else in
-   *  this feature changes a page.
-   *
-   *  **2026-10-31, item 26 ask 5, your word `ok fix that` (the same refusal `useAttachments.ts` carries):** a payload
-   *  naming the page already on screen asks NOTHING. Measured live (`C:/msys64/tmp/p5_r194_historyOpeners.py`, readings
-   *  `p5_r194_historyOpeners_readings.txt`): ONE press of the notes panel's `History` entry asked FOUR reads -
-   *  `GET /api/notesHistory/{noteId}?page=0&size=50` TWICE and `GET /api/notesVersionRestores/{noteId}?page=0&size=50`
-   *  twice - and the same shape in the folder dialog. The second of each pair is THIS handler: the count the answer
-   *  names arrives in the table, Quasar answers a pagination change by emitting `update:pagination`, the dialog binds
-   *  it, and the echo names the page just loaded. `tablePage.page` is the page the last load answered, so it answers
-   *  "do we already have it?". This guard sits in the PAGER handler only - `reloadHistory` above re-asks the page that
-   *  is already showing ON PURPOSE (a restore writes a new newest saved row) and is untouched, and it is reached from
-   *  `./useVersionRestore.ts`, not from here. */
-  const onHistoryPagination = (payload: { page?: number }) => {
-    const requestedPage = tablePage.requestedPage(payload);
-
-    // The echo names the page the last load answered: the table on screen IS the answer to that ask.
-    if (requestedPage === tablePage.page.value) {
-      return;
-    }
-
-    loadHistory(requestedPage);
-  };
-
-  /** The ONE write both click routes converge on. The selection write is the new half; the preview write is the
-   *  shipped one, kept in place so a row click still updates the preview synchronously instead of depending on
-   *  the dialog's watcher flush. That watcher then fires on this very write and applies the same content again
-   *  (plus `updateDarkMode`) — the same string twice into the same preview, recorded rather than optimised away
-   *  (D18: a fix commit fixes one thing). */
-  const selectHistoryRow = (row: NoteHistory) => {
-    // Single selection: replacing the array IS the tick, and it is also the un-tick of whatever was ticked.
-    selectedHistoryEntry.value = [row];
-
-    // Update content
-    preview.setPreviewContent(row.content);
-  };
-
-  /** `HistoryDialog`'s `onRowHistorySelect`, log lines unchanged, plus D-13's selection write. */
-  const onRowHistorySelect = (_evt: Event, row: NoteHistory, index: number) => {
-    console.log('onRowHistorySelect row =', row, 'index =', index);
-
-    console.log('onRowHistorySelect = ' + JSON.stringify(row));
-
-    selectHistoryRow(row);
-  };
-
-  /** D-13's checkbox half, and the reason the dialog stopped using `v-model:selected`: writing the payload
-   *  straight onto the ref was what made QTable's own un-toggle (clicking the already-ticked row emits `[]` —
-   *  `table-row-selection.js` `updateSelection`, single selection: `added ? rows : []`) reach the table as "no
-   *  row is selected". Here the selection is a PICKER, not a multi-select, so an empty payload re-asserts the
-   *  row that was just clicked instead of emptying the table. That is a deliberate deviation from the NOTES
-   *  table's rule, where an empty payload IS an un-tick and must stay one (`P4.5a`, D-5: a guard there would ask
-   *  the user to discard their edits in order to deselect). The binding shape is the one both notes tables
-   *  already use: `:selected` + `@update:selected` (`DesktopLayout.vue` / `MobileLayout.vue`). */
-  const onHistorySelected = (selection: readonly NoteHistory[]) => {
-    const row =
-      selection.length > 0
-        ? selection[selection.length - 1]
-        : selectedHistoryEntry.value[selectedHistoryEntry.value.length - 1];
-
-    if (row === undefined) {
-      // Nothing was selected before and nothing is proposed: there is no row to select, and inventing one is
-      // not this dialog's business (D21's rule: make the path coherent, do not invent user-facing behaviour).
-      return;
-    }
-
-    selectHistoryRow(row);
-  };
+  /* THE THREE TABLE ROUTES (row click, checkbox payload, pager) moved VERBATIM to ./useHistoryTableRoutes.ts in the same cut,
+     with the D-13 block that explains them. The selection ref stays HERE and is handed in, so the state remains owned here. */
+  const { onHistoryPagination, onRowHistorySelect, onHistorySelected } = useHistoryTableRoutes({
+    selectedHistoryEntry,
+    preview,
+    tablePage,
+    loadHistory,
+  });
 
   return {
     networkErrorDialogVisible,

@@ -854,7 +854,18 @@ describe('every request P4 moved is proven moved - and src/api/** is now the onl
        second negative, and `../features/trash/` was already in the folder-presence list below. Re-taken out-of-band the
        same way every re-point above did it, `find src -name '*.ts' -o -name '*.vue'` through the same two exclusions,
        on 2026-11-02: 103. */
-    expect(paths).toHaveLength(103);
+    /* RE-POINTED 2026-11-03 (P6 row 5, ASK 24 ruled "(b)" - the tallest two frontend files get a row of their own, and
+       `src/features/history/useHistoryPanel.ts` at 370 lines was the first one cut): 103 -> 105, TWO files, both inside the
+       folder the sweep already walks - `src/features/history/historyPanelColumns.ts` (the note history table's three
+       columns, moved VERBATIM out of that panel) and `src/features/history/useHistoryTableRoutes.ts` (its row-click,
+       checkbox-selection and pagination routes, moved VERBATIM too). Neither issues a request, neither imports `axios` nor
+       the shared client, neither carries an `/api` literal or a URL string, and neither reads a store - the first imports
+       a Quasar column type and a model type, the second imports four types (`vue`, the two history models' types and the
+       pagination payload type) and takes its state as deps handed in by the panel. So neither negative pattern below
+       moved, the six `dialogTextLiteralFiles` and their 7 occurrences are UNCHANGED, and the axios gate itself still
+       answers 0 for every file outside `src/api`. Re-taken out-of-band the same way every re-point above did it,
+       `find src -name '*.ts' -o -name '*.vue'` through the same two exclusions, on 2026-11-03: 105. */
+    expect(paths).toHaveLength(105);
     expect(paths.length).toBeGreaterThanOrEqual(24);
     // ...both spellings the gate must reach are reached (`?raw` on a `.vue` and on a `.ts`), and every folder the
     // phase wrote into is present, so a folder that MOVES cannot hide from the glob either.
