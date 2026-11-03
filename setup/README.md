@@ -116,3 +116,26 @@ contains real notes + Keycloak users).
 ⚠️ Old dumps **are** present in git history (`setup/dumps/*.tar`, commits `3156282`, `dc605eb`,
 `b6335d6`). They are small (65–88 KB notenode, 556 KB keycloak) but they are real data: see
 [`docs/SECRETS.md`](../docs/SECRETS.md) for what to do before this repo ever gets a public remote.
+
+## `sql/keycloakSchema.SQL` is PARKED: it is not for this schema
+
+Ruled 2026-11-03, P5.2 ASK 11 (the owner's answer `1`). Appended as a new section; nothing above
+this line was rewritten.
+
+The file `sql/keycloakSchema.SQL` (13 lines) creates a `users` table. It has **never been applied**
+to this application's database, and it stays un-applied **by ruling, not by accident**.
+
+Why: ownership here is decided from the caller's own credentials -- the name carried in the token
+(`preferred_username`, falling back to the token's `sub`), read once per request and used to filter
+every query. That is the design P5.1 landed and this phase re-measured live on the wire.
+
+What to do with it:
+
+- Do **not** run it while setting up or restoring this application.
+- Do not assume `public.users` exists. It does not: measured 2026-11-03, 0 rows in
+  `information_schema.tables` for that name.
+- Do not treat it as work owed. Building that table later is a decision of its own, and it costs
+  more than the file: a superuser hand to apply it (the `notenode` role holds no CREATE in
+  `public`), new grants for `notenode`, and application code that writes and reads the table.
+- Keeping the file rather than deleting it is part of the same ruling: it stays as the shape an
+  earlier draft proposed, named here so nobody re-discovers it as news.
