@@ -55,6 +55,7 @@ import attachmentDialogSource from '../features/attachments/AttachmentDialog.vue
 import noteDialogsSource from '../features/note/useNoteDialogs?raw';
 import noteEditHalfSource from '../features/note/useNoteRenameAndMoveDialogs?raw';
 import noteRowSetHalfSource from '../features/note/useNoteNewAndDeleteDialogs?raw';
+import noteConfirmHandlersSource from '../features/note/useNoteConfirmHandlers?raw';
 import nodeDialogsSource from '../features/node/useNodeDialogs?raw';
 import newNodeHalfSource from '../features/node/useNewNodeDialog?raw';
 import selectedHalfSource from '../features/node/useNodeRenameAndDeleteDialogs?raw';
@@ -117,9 +118,18 @@ const dialogTextLiteralFiles = [
   '../features/editor/useMarkdownEditor.ts',
   '../features/history/useFolderHistoryPanel.ts',
   '../features/history/useHistoryPanel.ts',
-  '../features/note/useNoteNewAndDeleteDialogs.ts',
+  '../features/note/useNoteConfirmHandlers.ts',
   '../features/note/useNoteRenameAndMoveDialogs.ts',
 ];
+
+/* RE-POINTED 2026-11-03 (docs/P6-PLAN.md section 19, P6 row 5, ASK 24 ruled "(b)", the SECOND of the two tall frontend
+   files this row named): ONE ENTRY of this list changed and nothing else in it did. The `'/api/notes'` dialog-text
+   literal left `src/features/note/useNoteNewAndDeleteDialogs.ts` (412 lines, now 250) because it sits in the catch of
+   `confirmNewNote`, and that handler moved VERBATIM - with the whole 124-line New note confirm and the 50-line Delete
+   note confirm - into `src/features/note/useNoteConfirmHandlers.ts`. The list is still SIX files and still SEVEN
+   occurrences: one file left it, one joined, and the literal count is untouched, because a sentence travels with the
+   handler that shows it instead of being copied. The paragraph above this list, which names six files and seven
+   occurrences, stands exactly as written; this paragraph is the re-point. */
 
 interface RecordedRequest {
   method: string | undefined;
@@ -587,7 +597,7 @@ describe('every request P4 moved is proven moved - and src/api/** is now the onl
   });
 
   it('...and the files they moved into import no client and no axios: they call NoteService', () => {
-    const noteSources = [noteDialogsSource, noteEditHalfSource, noteRowSetHalfSource];
+    const noteSources = [noteDialogsSource, noteEditHalfSource, noteRowSetHalfSource, noteConfirmHandlersSource];
     const nodeSources = [nodeDialogsSource, newNodeHalfSource, selectedHalfSource];
     const axiosFrom = ['from', "'axios'"].join(' ');
 
@@ -605,7 +615,11 @@ describe('every request P4 moved is proven moved - and src/api/** is now the onl
       "'/api/notes/' + note.id + '/rename'",
       "'/api/notes/' + currentNote.id + '/move/' + newParentId",
     ]);
-    expect(urlLiterals(noteRowSetHalfSource)).toEqual(["'/api/notes'"]);
+    /* RE-POINTED 2026-11-03 (P6 row 5, ASK 24 "(b)"): the ONE literal of the New / Delete half now lives in the file its
+       two confirms moved into - same claim, same sentence, new owner; and the dialog half answers 0 for a literal now,
+       because the copy that reads it travelled with the handler. Re-taken on this tree, not inherited. */
+    expect(urlLiterals(noteRowSetHalfSource)).toEqual([]);
+    expect(urlLiterals(noteConfirmHandlersSource)).toEqual(["'/api/notes'"]);
 
     for (const source of [noteDialogsSource, ...nodeSources]) {
       expect(urlLiterals(source)).toEqual([]);
@@ -865,7 +879,17 @@ describe('every request P4 moved is proven moved - and src/api/** is now the onl
        moved, the six `dialogTextLiteralFiles` and their 7 occurrences are UNCHANGED, and the axios gate itself still
        answers 0 for every file outside `src/api`. Re-taken out-of-band the same way every re-point above did it,
        `find src -name '*.ts' -o -name '*.vue'` through the same two exclusions, on 2026-11-03: 105. */
-    expect(paths).toHaveLength(105);
+    /* RE-POINTED 2026-11-03 (docs/P6-PLAN.md section 19, P6 row 5, ASK 24 "(b)", the SECOND tall file this row named):
+       105 -> 106, ONE file, `src/features/note/useNoteConfirmHandlers.ts` - the two CONFIRM handlers of
+       `src/features/note/useNoteNewAndDeleteDialogs.ts` (412 lines, now 250) moved out of it VERBATIM, 174 lines sliced
+       by line range and checked byte for byte against `git show HEAD`. It is a MOVE and not a feature. What it takes on
+       is the two note writes this half makes, which makes it the file of this half that imports
+       `../../api/endpoints/noteService`, and it carries the one `/api/notes` dialog-text literal - which is why the
+       `dialogTextLiteralFiles` list above changed ENTRY while its six files and seven occurrences did NOT move. Neither
+       negative pattern below moved: the new file imports no `axios` and no `../api/client` (the only file outside
+       `src/api` reaching the shared client is still `../router/index.ts`), and the axios gate itself still answers 0 for
+       every file outside `src/api`. Re-taken out-of-band the same way every re-point above did it, on 2026-11-03: 106. */
+    expect(paths).toHaveLength(106);
     expect(paths.length).toBeGreaterThanOrEqual(24);
     // ...both spellings the gate must reach are reached (`?raw` on a `.vue` and on a `.ts`), and every folder the
     // phase wrote into is present, so a folder that MOVES cannot hide from the glob either.

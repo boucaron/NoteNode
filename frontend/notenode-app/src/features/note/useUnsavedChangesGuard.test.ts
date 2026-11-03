@@ -11,6 +11,7 @@ import noteDialogsSource from './useNoteDialogs?raw';
 // now three files - the composer that still declares the `guard` dep, and the half that actually calls it.
 import noteEditHalfSource from './useNoteRenameAndMoveDialogs?raw';
 import noteRowSetHalfSource from './useNoteNewAndDeleteDialogs?raw';
+import noteConfirmHandlersSource from './useNoteConfirmHandlers?raw';
 import noteRowSelectionSource from './useNoteRowSelection?raw';
 import guardSource from './useUnsavedChangesGuard?raw';
 // P4.collapse-2h: the view's setup - the one place this guard was BUILT - moved down into
@@ -252,6 +253,11 @@ describe('one copy, three call sites (the D-5 root cause, pinned as source text)
       ['features/note/useNoteDialogs.ts', noteDialogsSource],
       ['features/note/useNoteRenameAndMoveDialogs.ts', noteEditHalfSource],
       ['features/note/useNoteNewAndDeleteDialogs.ts', noteRowSetHalfSource],
+      // 2026-11-03 (P6 row 5, ASK 24 ruled "(b)", ADDED rather than corrected): the two CONFIRM handlers of that half -
+      // the New note's and the Delete note's - moved VERBATIM into ./useNoteConfirmHandlers.ts, so the file that now
+      // holds them joins this sweep. Measured on this tree: 0 for the unsaved-changes sentence, 0 for `guard(`, 0 for
+      // `$q.dialog(` - the move carried no copy of the guard dialog into a second file.
+      ['features/note/useNoteConfirmHandlers.ts', noteConfirmHandlersSource],
       ['features/note/useNoteRowSelection.ts', noteRowSelectionSource],
       // `P4.collapse-2h`, MEASURED first (both spellings, git-ignored logs/measure_2h_needles.py): the composition
       // holds the one BUILD of the guard and the dialog half holds the composers that receive it, and neither
@@ -295,6 +301,8 @@ describe('one copy, three call sites (the D-5 root cause, pinned as source text)
     // `guard` dep in `NoteDialogDeps` but calls nothing: it only merges the two halves.
     expect(noteEditHalfSource).toContain('guard(() => {');
     expect(noteRowSetHalfSource).not.toContain('guard(');
+    // 2026-11-03 (P6 row 5, ASK 24 "(b)"): the file that now holds this half's two confirms asks no guard either.
+    expect(noteConfirmHandlersSource).not.toContain('guard(');
     expect(noteDialogsSource).not.toContain('guard(');
   });
 
@@ -304,6 +312,8 @@ describe('one copy, three call sites (the D-5 root cause, pinned as source text)
     expect(noteDialogsSource).not.toContain('$q.dialog(');
     expect(noteEditHalfSource).not.toContain('$q.dialog(');
     expect(noteRowSetHalfSource).not.toContain('$q.dialog(');
+    // 2026-11-03 (P6 row 5, ASK 24 "(b)"): same claim, re-taken on the file the two confirms moved into (measured 0).
+    expect(noteConfirmHandlersSource).not.toContain('$q.dialog(');
     expect(noteRowSelectionSource).not.toContain('$q.dialog(');
     expect(useSearchSource).not.toContain('$q.dialog(');
     // `P4.collapse-2h`: the two new browse files join the negative list (measured 0 / 0) - the composition calls

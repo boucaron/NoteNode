@@ -13,6 +13,7 @@ import type { Note } from '../../models/Note';
 import noteDialogsSource from './useNoteDialogs?raw';
 import noteEditHalfSource from './useNoteRenameAndMoveDialogs?raw';
 import noteRowSetHalfSource from './useNoteNewAndDeleteDialogs?raw';
+import noteConfirmHandlersSource from './useNoteConfirmHandlers?raw';
 import browseSource from '../../views/BrowseView.vue?raw'; // P4 collapse (D24): the view is BrowseView.vue now
 // Re-pointed by P4.collapse-2d (docs/P4-PLAN.md sec E.1, decision D-17): the four NOTE dialogs' markup left
 // BrowseView.vue for src/components/BrowseNoteDialogs.vue, which is fed ONE prop typed to the 15 names its own
@@ -187,11 +188,18 @@ describe('the note dialogs live in two halves, and the composer is still their o
     }
   });
 
+  /* RE-POINTED 2026-11-03 (docs/P6-PLAN.md section 19, P6 row 5, ASK 24 ruled "(b)"): the New / Delete half split in
+     two. Its two CONFIRM handlers - the only places in that half that issue a request - moved VERBATIM (124 lines + 50,
+     124 of 124 and 50 of 50 identical against `git show HEAD`) into ./useNoteConfirmHandlers.ts, which is handed the
+     refs and the stores rather than holding them. So the three claims below moved with the text they count, and they
+     come out STRONGER: the dialog half now answers 0 for the endpoint import and 0 for every write, and the ONE file
+     that holds both note writes is named by path. The composer and the Rename / Move half are untouched. */
   it('the three note writes are NoteService calls on the shared client — this file never reaches axios', () => {
     for (const [name, source] of [
       ['useNoteDialogs.ts', noteDialogsSource],
       ['./useNoteRenameAndMoveDialogs.ts', noteEditHalfSource],
       ['./useNoteNewAndDeleteDialogs.ts', noteRowSetHalfSource],
+      ['./useNoteConfirmHandlers.ts', noteConfirmHandlersSource],
     ] as const) {
       expect(source, name).not.toContain(AXIOS_IMPORT_TEXT);
       expect(source, name).not.toContain('../api/client');
@@ -200,17 +208,23 @@ describe('the note dialogs live in two halves, and the composer is still their o
     // The composer holds no request and no handler: it only merges. The writes live where the handlers do.
     expect(noteDialogsSource).not.toContain(NOTE_SERVICE_IMPORT_TEXT);
     expect(noteEditHalfSource).toContain(NOTE_SERVICE_IMPORT_TEXT);
-    expect(noteRowSetHalfSource).toContain(NOTE_SERVICE_IMPORT_TEXT);
+    expect(noteConfirmHandlersSource).toContain(NOTE_SERVICE_IMPORT_TEXT);
+    expect(noteRowSetHalfSource).not.toContain(NOTE_SERVICE_IMPORT_TEXT);
 
     const callsIn = (source: string) =>
       ['NoteService.renameNote(', 'NoteService.moveNote(', 'NoteService.createNote(', 'NoteService.deleteNote(']
         .filter((call) => source.includes(call))
         .map((call) => call.replace('NoteService.', '').replace('(', ''));
 
-    expect(callsIn(noteEditHalfSource)).toEqual(['renameNote', 'moveNote']);
     // P5.6 (2026-10-29, docs/P5-PLAN.md item 24, your word "b"): `saveNote` is `createNote` in this half and
     // `updateNote` in the editor half. This half is the New / Delete pair, so it creates and deletes and nothing else.
-    expect(callsIn(noteRowSetHalfSource)).toEqual(['createNote', 'deleteNote']);
+    /* RE-POINTED 2026-11-03 (P6 row 5, ASK 24 "(b)"): the pair still creates and deletes and nothing else - it no
+       longer does either INSIDE the file that holds its dialogs. The two calls travelled with the two confirms to
+       ./useNoteConfirmHandlers.ts, unchanged. Re-taken: 0 in the dialog half, `['createNote','deleteNote']` in the file
+       they moved into, 0 in the composer, exactly as the row above says. */
+    expect(callsIn(noteEditHalfSource)).toEqual(['renameNote', 'moveNote']);
+    expect(callsIn(noteRowSetHalfSource)).toEqual([]);
+    expect(callsIn(noteConfirmHandlersSource)).toEqual(['createNote', 'deleteNote']);
     expect(callsIn(noteDialogsSource)).toEqual([]);
   });
 
@@ -370,7 +384,18 @@ describe('the composer still hands Browse.vue every name it destructures', () =>
   });
 
   it('the two halves between them declare exactly the 18 handlers and refs the composer merges', () => {
-    const exported = (source: string) => [...source.matchAll(/^ {4}(\w+),$/gm)].map((match) => match[1]!).sort();
+    /* RE-POINTED 2026-11-03 (docs/P6-PLAN.md section 19, P6 row 5, ASK 24 ruled "(b)"): the scan below read "a name alone
+       on a line at four-space indentation" as "a name a half returns", and the 2026-11-03 cut broke the PROXY rather than
+       the claim. `useNoteNewAndDeleteDialogs.ts` now also spells the six names it HANDS IN to
+       ./useNoteConfirmHandlers.ts in exactly that shape (`newNoteInput,` through `reRead,`), so the old scan answered 26
+       for a half that still returns 11. What this row claims is what a half RETURNS, so the scan now reads each half's
+       own `return { ... };` block. Measured on this tree: 9 names in the Rename / Move half, 11 in the New / Delete half
+       (unchanged by the cut), 20 keys on the harness - the 18 this title names plus the two D3 names
+       (`newNoteParentKey`, `onNewNoteParentSelect`) that the composer-key rows above already count. */
+    const exported = (source: string) => {
+      const returned = source.slice(source.lastIndexOf('\n  return {'));
+      return [...returned.matchAll(/^ {4}(\w+),$/gm)].map((match) => match[1]!);
+    };
 
     expect([...exported(noteEditHalfSource), ...exported(noteRowSetHalfSource)].sort()).toEqual(
       Object.keys(makeComposerHarness().dialogs).sort(),

@@ -12,6 +12,7 @@ import { noteSelectionClearedSentence } from '../trash/clearedSelection';
 import { MAX_PAGE_SIZE, TABLE_PAGE_SIZE } from '../../api/paging';
 import { UNSORTED, type Page } from '../../models/Page';
 import dialogSource from './useNoteNewAndDeleteDialogs?raw';
+import confirmHandlersSource from './useNoteConfirmHandlers?raw';
 import type { Note } from '../../models/Note';
 import type { NoteNode } from '../../models/NoteNode';
 
@@ -68,6 +69,28 @@ import type { NoteNode } from '../../models/NoteNode';
  * screen carries the number the answer named" a claim a test can tell apart from "the handler patched the number itself",
  * which is the answer your ruling rejected.
  */
+
+/* ------------------------------------------------------------------ *
+ * THE HALF, read as TWO files (P6 row 5, ASK 24 ruled "(b)", 2026-11-03).
+ * ------------------------------------------------------------------ */
+
+/* RE-POINTED 2026-11-03 (docs/P6-PLAN.md section 19 - P6 row 5's over-250 frontend row, the SECOND of the two tall
+   files this row named): this half's two CONFIRM handlers moved OUT - `confirmNewNote` (124 lines, the pick read, the
+   two ruled refusals, the body a create posts, the request, the row built off the answer and both failure halves) and
+   `confirmDeleteNote` (50 lines, the delete request, the tick's row-write fork, the re-read, the reset and the catch)
+   - into ./useNoteConfirmHandlers.ts, sliced BY LINE RANGE (190..313 and 342..391 of the old file) and written
+   VERBATIM: 174 lines out, 174 lines in, checked line by line against `git show HEAD`, 124 of 124 and 50 of 50
+   IDENTICAL, nothing reworded. What stays in the half is the dialog state and the routes that only move a ref. So a
+   claim that used to be counted "in this file" is counted ACROSS the two files that now hold the half - and NONE of
+   the counts below moved. Measured per file on this tree with the same `split` rung (G48), half / handlers:
+   `onNewNoteParentSelect` 2 / 0, `newNoteParentKey.value =` 3 / 0, `noteCreateBlocked(` 1 / 0,
+   `treeStore.selectedNode` 1 / 0 - the four that stayed; `folderRowIsDeleted(` 0 / 1 and `treeStore.index[` 0 / 1 -
+   the two that travelled with the confirm; `.data.active` 0 / 0 and `active === false` 0 / 0 - the no-second-spelling
+   negatives, which hold in BOTH files now. Counting the pair is the STRONGER form of the same claim: a second account
+   could now appear in either file, and the sum still answers one. */
+const halfPair = [dialogSource, confirmHandlersSource];
+const occurrencesOf = (needle: string) =>
+  halfPair.reduce((total, source) => total + source.split(needle).length - 1, 0);
 
 /* ------------------------------------------------------------------ *
  * The request, stubbed (never axios — see the header).
@@ -547,7 +570,9 @@ describe('the New note dialog', () => {
     // The route a user's click takes (`onNewNoteParentSelect`) contains no refusal, no label read and no request; the ONE
     // refusal of a parent this dialog cannot file under stays in `confirmNewNote`, and the ONE account of the new-row rule
     // stays `../tree/newRowRules.ts`. Re-taken from `useNoteNewAndDeleteDialogs?raw` on 2026-11-02.
-    const occurrences = (needle: string) => dialogSource.split(needle).length - 1;
+    // RE-POINTED 2026-11-03 (P6 row 5, ASK 24 "(b)"): the same needle list re-taken ACROSS the half's two files - the
+    // paragraph under "THE HALF, read as TWO files" above carries the per-file split, and not one number below moved.
+    const occurrences = occurrencesOf;
 
     expect(occurrences('onNewNoteParentSelect'), 'one declaration, one return entry - the body is one line').toBe(2);
     expect(occurrences('newNoteParentKey.value ='), 'written in three named places and no fourth').toBe(3);
@@ -1035,11 +1060,15 @@ describe('the Delete note dialog', () => {
    *  is therefore pinned as text (the other refusals on this address - a create naming an identifier the database has or
    *  has not - do speak in `detail`, and the site now shows what they say). The two uses counted here are this file's
    *  create half and its delete half. */
+  /* RE-POINTED 2026-11-03 (P6 row 5, ASK 24 "(b)"): the two uses counted here are no longer in one file - both
+     `refusalSentence(error) ||` sites travelled to ./useNoteConfirmHandlers.ts with the two confirms, so the count is
+     taken over the pair. Re-taken per file: 0 in `useNoteNewAndDeleteDialogs.ts`, 2 in `useNoteConfirmHandlers.ts`;
+     each shipped fallback sentence travels with its own site (1 / 1 on the two rows below). */
   it('both failure halves of this file read `detail` (G48: counted with split, never new RegExp)', () => {
-    expect(dialogSource.split('refusalSentence(error) ||').length - 1).toBe(2);
+    expect(occurrencesOf('refusalSentence(error) ||')).toBe(2);
     // the shipped copies are still there, as the fallback - not replaced
-    expect(dialogSource.split("'URL was = ' + url + ' error = ' + error").length - 1).toBe(1);
-    expect(dialogSource.split('Error deleting note (id=${noteId})').length - 1).toBe(1);
+    expect(occurrencesOf("'URL was = ' + url + ' error = ' + error")).toBe(1);
+    expect(occurrencesOf('Error deleting note (id=${noteId})')).toBe(1);
   });
 
   /** ONE ACCOUNT OF "is this folder one the delete marked", pinned as text (G48: counted with `split`, never `new
@@ -1047,10 +1076,13 @@ describe('the Delete note dialog', () => {
    *  could have been written as a third inline `row.active` comparison - and D26 rule 2 is why it was not. The one reading
    *  this application has is `../trash/deletedSelection.ts`'s `folderRowIsDeleted`, the same one both move dialogs' picks
    *  and the menu grey-outs already ask, so what this row pins is that this file asks it ONCE and spells nothing itself. */
+  /* RE-POINTED 2026-11-03 (P6 row 5, ASK 24 "(b)"): the ONE ask of that account now sits in ./useNoteConfirmHandlers.ts,
+     the file that owns the two confirms - measured 0 in the dialog half and 1 there, and the two negative spellings
+     answer 0 in BOTH files, which is what keeps D26 rule 2 pinned after a move. */
   it('the create half asks the ONE account of a marked folder and writes no second spelling (G48)', () => {
-    expect(dialogSource.split('folderRowIsDeleted(').length - 1).toBe(1);
-    expect(dialogSource.split('.data.active').length - 1).toBe(0);
-    expect(dialogSource.split('active === false').length - 1).toBe(0);
+    expect(occurrencesOf('folderRowIsDeleted(')).toBe(1);
+    expect(occurrencesOf('.data.active')).toBe(0);
+    expect(occurrencesOf('active === false')).toBe(0);
   });
 
   it('with nothing on screen it sends nothing at all', async () => {
