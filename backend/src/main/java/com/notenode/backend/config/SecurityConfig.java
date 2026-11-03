@@ -44,7 +44,14 @@ public class SecurityConfig {
         // Security Filter Chain
         http
         // CSRF
-        .csrf(csrf -> csrf.disable()) // Disable CSRF for stateless REST APIs
+        .csrf(csrf -> csrf.disable()) // CSRF IS OFF, AND - THIS APPLICATION IS NOT STATELESS. A signed-in caller rides a
+            // JSESSIONID session cookie (server.servlet.session.cookie: http-only true, same-site Lax, secure from
+            // NOTENODE_COOKIE_SECURE, default false because this stack has no TLS) and the SPA sends withCredentials
+            // (frontend/notenode-app/src/api/client.ts:34-35, baseURL '/api'). The sentence this line used to carry -
+            // "Disable CSRF for stateless REST APIs" - described the wrong flow and was corrected on the owner's word
+            // of 2026-11-03 ("it is not stateless at all"). WHAT IS STILL NOT RULED here: whether it STAYS off as a
+            // decision, or is turned on for the SPA. That half stands open in docs/P6-PLAN.md ASK 22; this comment
+            // states the measured flow and claims no ruling about it.
         // Session Management
         .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED))
         // Authorization Rules - THE PERMISSION GATE, built 2026-10-25 (your word, docs/P5-PLAN.md item 19:

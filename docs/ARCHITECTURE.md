@@ -86,6 +86,8 @@ Attachments take a fourth step: `AttachmentManagerService` -> `MinioService` -> 
 * CORS is configured **in code from a property**: `WebConfig.java:28 addCorsMappings`, origins from `notenode.cors.allowed-origins` (default `http://localhost:5173`), methods GET/POST/PUT/DELETE/PATCH, credentials allowed.
 * Refusals come back in one shape: `web/ApiProblemAdvice.java` (**574** lines) writes `ProblemDetail` (`status`, `title`, `detail`, `instance`), and `web/NotAuthorizedAccessDeniedHandler` carries the access-denied half.
 
+**ADDED FORWARD 2026-11-03 ~23:0x -- THE BULLETS ABOVE ARE LEFT EXACTLY AS THEY WERE WRITTEN, INCLUDING THE ONE THAT SAYS THE SENTENCE IS KNOWN-STALE.** It is no longer stale: on the owner's word **"it is not stateless at all"** the wrong comment at `SecurityConfig.java:47` was **corrected in the source itself** (comment only, no behaviour touched, no test pins the old sentence -- `grep -rn 'Disable CSRF' backend/src/test` answers nothing). The corrected comment states the flow (JSESSIONID, HttpOnly, SameSite Lax, `Secure` default false, `withCredentials`) and **claims no ruling about it**, because the design half is still open: whether CSRF **stays off as a decision** or **is turned on for the SPA** is `ASK 22`'s remaining question.
+
 ---
 
 ## 6. The data, read from the live schema (SELECT-only, 2026-11-03)
