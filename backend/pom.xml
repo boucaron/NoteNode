@@ -96,14 +96,37 @@
         </dependency>
 
 <!-- MINIO -->
+        <!-- THE OWNER'S WORD OF 2026-11-03: "let's upgrade to 9.0.4 and fix what needs to be fixed".
+             WHY 9.0.4 AND NOT ANY OTHER 9.x, RE-READ TODAY AND NOT INHERITED: the OSV pre-flight over
+             the 8.6.0 tree answered 4 affecting / 3 HIGH - com.google.guava:guava 33.4.8-jre
+             (GHSA-xxph-c9ww-hj94 / CVE-2026-102554, fixed upstream AT 33.7.2) and
+             org.xerial.snappy:snappy-java 1.1.10.7 (GHSA-gwq9-9ffj-mvrv, GHSA-q233-g92q-qxp6, all three
+             snappy advisories fixed upstream AT 1.1.10.9) - and those two coordinates reach this tree
+             ONLY through this dependency. Central metadata answers 9.0.4 as latest AND release; the poms
+             of 9.0.0 / 9.0.1 / 9.0.2 / 9.0.3 declare guava 33.5.0-33.6.0-jre and snappy 1.1.10.8, which
+             OSV still answers as AFFECTED, so 9.0.4 is the only release in the line whose declared
+             guava (33.7.2-jre) and snappy (1.1.10.12) sit past the fixed versions. The fixes belong to
+             guava and snappy, not to minio: OSV answers 0 advisories for io.minio:minio at 8.6.0, at
+             9.0.0 and at 9.0.4. NO NEW LINK IS ADDED ON TOP OF WHAT RUNS TODAY: javap -c -p over both
+             published jars, then an exact (member, descriptor) lookup in every jar this pom overrides,
+             gives 104 links asked by 9.0.4 of the overridden coordinates, 12 of them NEW, and all 12 are
+             provided by okhttp 4.12.0 / okio 3.9.0 / commons-codec 1.21.0 / jackson 2.21 + 2.21.7 /
+             bcprov 1.86 exactly as they resolve here (8.6.0 asked 94 of the same 104). That is also why
+             the okhttp and okio pins below are NOT raised by this bump - measured, not assumed.
+             Full record: docs/P6-PLAN.md section 17. -->
         <dependency>
             <groupId>io.minio</groupId>
             <artifactId>minio</artifactId>
-            <version>8.6.0</version>
+            <version>9.0.4</version>
         </dependency>
        <!-- Required HTTP stack. Boot 4.1.1 does NOT manage okhttp/okio in its BOM
             (checked in spring-boot-dependencies-4.1.1.pom), so the pins MinIO 8.6.0 needs
             are kept; re-verify with ./mvnw dependency:tree after every Boot bump. -->
+        <!-- NEW ROW BESIDE THE ONE ABOVE, 2026-11-03, written because minio 9.0.4 asks okhttp 5.5.1 and
+             this pin keeps 4.12.0: measured (javap -c -p over minio-9.0.4.jar against okhttp-4.12.0.jar,
+             exact descriptors, supertypes walked) that every okhttp3 and okio link 9.0.4 makes is
+             satisfied by the 4.12.0 / okio 3.9.0 pair this pom declares. Raising these two pins is a
+             dependency decision of its own and is NOT smuggled into this bump. -->
         <dependency>
             <groupId>com.squareup.okhttp3</groupId>
             <artifactId>okhttp</artifactId>
@@ -120,6 +143,9 @@
              (which pins 1.81 - 2 CRITICAL + 1 HIGH advisory) and spring-boot-dependencies:4.1.1 does
              NOT manage it, so the patched version has to be declared here explicitly.
              OSV reports 0 findings for 1.86. Re-check after every MinIO bump. -->
+        <!-- NEW ROW BESIDE THE ONE ABOVE, 2026-11-03: minio 9.0.4 declares bcprov-jdk18on 1.86 itself,
+             so this hand pin now AGREES with the upstream ask instead of correcting it. It stays
+             declared on purpose: a pin is what keeps this jar independent of whatever minio ships next. -->
         <dependency>
             <groupId>org.bouncycastle</groupId>
             <artifactId>bcprov-jdk18on</artifactId>
