@@ -138,6 +138,10 @@ Two caps sit on the same address and are deliberately ordered: the **container**
 | The **250-line aim is not a limit**; 500 is the redesign line | treating a 329-line file as a defect | `docs/P5.2-PLAN.md` ASK 7; `docs/P6-PLAN.md` row 5 |
 | A tag is **asked for, never made in advance, never moved** | pre-tagging a phase; moving one of the 18 | every phase plan section 5 |
 | **ASCII only** in new text; committed text never rewritten | non-ASCII additions; editing a committed line "for cosmetics" | the owner's word of 2026-11-02/03; `docs/P6-PLAN.md` section 10 |
+| **Personal and intranet use only** (ruled 2026-11-03) | taking this application somewhere reachable from the public internet without a new row: TLS plus a `Secure` cookie, CSRF re-evaluated, rate limiting on `/attachments/upload`, and `docs/SECRETS.md` section 2's rotations closed first | `docs/P6-PLAN.md` section 13 (ASK 22 option 1); `SecurityConfig.java:44-56` |
+| **CSRF off, as a ruling, not an oversight** | reading `csrf.disable()` as an unfinished job; enabling it for the SPA without a ruling | `docs/P6-PLAN.md` section 13; `SecurityConfig.java:47` |
+
+**ADDED FORWARD 2026-11-03 ~23:2x -- THE TWO ROWS JUST ADDED ABOVE, AND THE SENTENCE THAT MAKES THEM COHERENT. Everything above this line is left exactly as written, including section 5's ADDED FORWARD.** The owner's word on `ASK 22` was **option 1**, with the scope stated out loud: **this application is for personal and intranet use only** -- localhost or a private network, no TLS, one allowed browser origin (`notenode.cors.allowed-origins`, default `http://localhost:5173`, credentials allowed), a `SameSite=Lax` session cookie, and every write judged by `OwnershipGuard` before it is answered. That scope is the reason CSRF is **ruled off rather than left off**, and the reason no rate limiter, no `Secure` cookie and no CSP is missing today: they are absent **because the scope does not ask for them**, not because nobody thought of them. It is not a licence to publish the thing. If this ever faces the public internet, the debt is named in section 10's list and it is a row of its own, not a config tweak.
 
 ---
 

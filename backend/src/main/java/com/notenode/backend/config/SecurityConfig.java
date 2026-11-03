@@ -49,9 +49,13 @@ public class SecurityConfig {
             // NOTENODE_COOKIE_SECURE, default false because this stack has no TLS) and the SPA sends withCredentials
             // (frontend/notenode-app/src/api/client.ts:34-35, baseURL '/api'). The sentence this line used to carry -
             // "Disable CSRF for stateless REST APIs" - described the wrong flow and was corrected on the owner's word
-            // of 2026-11-03 ("it is not stateless at all"). WHAT IS STILL NOT RULED here: whether it STAYS off as a
-            // decision, or is turned on for the SPA. That half stands open in docs/P6-PLAN.md ASK 22; this comment
-            // states the measured flow and claims no ruling about it.
+            // of 2026-11-03 ("it is not stateless at all"). THE RULING WAS MADE THE SAME DAY (docs/P6-PLAN.md ASK 22,
+            // option 1): CSRF STAYS OFF, DELIBERATELY, BECAUSE THE DEPLOYMENT SCOPE IS RULED AS PERSONAL AND INTRANET
+            // USE ONLY - localhost or a private network, no TLS, one allowed browser origin (notenode.cors.allowed-origins,
+            // default http://localhost:5173) with credentials, and every write already judged by ownership before it is
+            // answered. WHAT THAT SCOPE DOES NOT LICENCE: taking this application somewhere reachable from the internet.
+            // A public deployment owes its own row - TLS plus a Secure cookie, CSRF re-evaluated, rate limiting on
+            // /attachments/upload, and the docs/SECRETS.md section 2 rotations closed first - and none of it is done here.
         // Session Management
         .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED))
         // Authorization Rules - THE PERMISSION GATE, built 2026-10-25 (your word, docs/P5-PLAN.md item 19:
