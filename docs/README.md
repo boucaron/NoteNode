@@ -79,3 +79,15 @@ sec 10 `P6` is untouched by it.
   5 621 B; sec 5 342-756 = 52 480 B; sec 6 259-300 = 8 479 B; sec 7 789-802 = 5 023 B; old sec 0 18-79 = 13 997 B.
 - Never write a count, a pid or a hash into a doc as if it were still true later (gotcha **G40**):
   re-measure it.
+
+---
+
+**ADDED FORWARD 2026-11-03 ~21:3x -- the `P5.2` LANDING POINTER (the index row above is left exactly as it was written).**
+
+The index row for `P5.2-PLAN.md` was written 2026-11-02 at the phase's opening and closes with "**Everything in it is an ASK: nothing in it is built, ruled, applied or closed**". That sentence is now history. By the rule at the top of this file it is named here rather than edited there.
+
+As of 2026-11-03 `P5.2` is **signed off and tagged**: `v0.4.1-p5.2-signoff`, annotated, on `fbeeb81`, 18 tags and none of the older ones moved. Its **six rows are closed** on the owner's word, its **four browser readings (A, B, C, D) are taken** in the owner's own tabs with both logins typed by the owner, its **twelve numbered ASKS plus the three that came after them are answered**, and its gates and a fresh capture pair (`p5.2.x`, sixteen blocks, **moved blocks zero** against `p5.1merged`) are on file.
+
+The facts are not repeated here -- **facts never live twice**: the sign-off block is in `MASTER_PLAN.md` sec 9.1's `ADDED FORWARD` block; the measurements are in `docs/baseline/`; the step-by-step record is `docs/P5.2-PLAN.md` sections 9-32 and the ruling ledger it points at. `docs/P5.2-PLAN.md` is now read as the record of a landed phase -- its rules (section 5), its commands (section 4) and its named leftovers (section 8 and the findings named along sections 13-32) still apply to the next phase. **`docs/P5.1-PLAN.md` stays as it was written; `docs/P5-PLAN.md` stays as it was written; `docs/P4-PLAN.md` stays as it was written.**
+
+**Nothing of `P6` (sec 10) is opened, moved or scheduled by this landing.** The next entry opens only on the owner's word.
