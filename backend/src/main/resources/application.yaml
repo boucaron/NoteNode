@@ -118,6 +118,17 @@ notenode:
     max-file-size: ${NOTENODE_UPLOAD_MAX_FILE_SIZE:1000MB}
 
 logging:
+  # P6 row 4 (ASK 23 answered "A", 2026-11-03): print the correlation id that CorrelationIdFilter puts in the SLF4J
+  # MDC, so every log line a request produces carries that request's id. The key spells CorrelationIdFilter.MDC_KEY
+  # exactly and that pairing is pinned in CorrelationIdFilterTest (the MDC half is measured there; the printed line is
+  # read at the next start, because no restart was taken for this change).
+  # Where the slot comes from, measured rather than assumed: strings over spring-boot-4.1.1.jar class
+  # org.springframework.boot.logging.LoggingSystemProperty answer logging.pattern.level -> LOG_LEVEL_PATTERN, and
+  # org/springframework/boot/logging/logback/defaults.xml puts ${LOG_LEVEL_PATTERN:-%5p} into BOTH CONSOLE_LOG_PATTERN
+  # and FILE_LOG_PATTERN. application-dev.yaml sets no pattern key, so the dev profile inherits this one. Lines that
+  # belong to no request (startup, a scheduled run) answer an empty bracket.
+  pattern:
+    level: "%5p [correlationId=%X{correlationId}]"
   level:
     org.springframework.security: ${NOTENODE_LOG_LEVEL_SECURITY:INFO}
     com.notenode.backend: ${NOTENODE_LOG_LEVEL_APP:INFO}
