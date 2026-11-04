@@ -549,7 +549,7 @@ describe('the save path ADOPTS the counter the answer carries (P5.7, the load-be
 });
 
 describe('the new files respect the <= 250 non-test budget (decision D20)', () => {
-  it('useMarkdownEditor.ts 332 (82 OVER the budget - measured, not softened), vditorConfig.ts 249, editorStore.ts 53, noteReadOnly.ts 105', () => {
+  it('useMarkdownEditor.ts 338 (88 OVER the budget - measured, not softened), vditorConfig.ts 249, editorStore.ts 53, noteReadOnly.ts 105', () => {
     /* MEASURED 2026-10-27 on this tree, ask 6 answer (b). `useMarkdownEditor.ts` went 249 -> 266: 17 lines added, 0
        shed. The user's ruling of the same day stands ("250 lines is not an absolute limit", recorded in
        `useBrowseComposition.test.ts`), and the two ways to pay it back are OWED AS QUESTIONS, not taken here: (a) shed
@@ -590,8 +590,15 @@ describe('the new files respect the <= 250 non-test budget (decision D20)', () =
        paragraph and my comment block each came to one line more than I counted. The number was re-taken from the tree,
        not adjusted to the prediction. Neither number was shaved to pass a row, and this row is re-pointed rather than
        removed: `useMarkdownEditor.ts` now stands 82 OVER the aim, on ASK 7's 18-file list, and the two ways to pay it
-       back are the same two owed questions the owner has not yet answered. */
-    expect(lines(markdownEditorSource)).toBe(332);
+       back are the same two owed questions the owner has not yet answered.
+       MEASURED AGAIN 2026-11-04 at P7 row 1 (docs/P7-PLAN.md section 10, ASK 45 "(c)"): 332 -> 338, +6 lines and 0
+       shed - the `cdn: '/vditor',` option itself (1 line) and the five-line comment above it naming what the option
+       points at and which script fills it. No behaviour line moved: `value`, `lang`, `theme`, `toolbarConfig`,
+       `toolbar`, `upload`, `after` and the rebuild watcher are byte-identical, and the vendored tree this option
+       points at is git-ignored and is NOT asserted here (this row pins source-text facts about this file only).
+       The row is re-pointed rather than shaved: the file now stands 88 OVER the 250 aim, on the same 18-file list,
+       and the two ways to pay it back are still the same two owed questions. */
+    expect(lines(markdownEditorSource)).toBe(338);
     expect(lines(vditorConfigSource)).toBe(249);
     expect(lines(editorStoreSource)).toBe(53);
     expect(lines(noteReadOnlySource)).toBe(105);

@@ -145,6 +145,12 @@ export function useMarkdownEditor(deps: MarkdownEditorDeps) {
   const buildEditor = ({ isMobile, initialValue, resetContentBaseline }: BuildEditorInit) => {
     vditorInstance.value = new Vditor(editorContainerId(isMobile), {
       value: initialValue, // '# Loading' at mount, the live editor text on a re-init
+      /* P7 row 1 (ASK 45 "(c)"): Vditor builds every runtime asset URL as `cdn + '/dist/...'`, and its own default
+         cdn is `https://unpkg.com/vditor@<version>` (measured in docs/P7-PLAN.md section 9). Pointing it here makes
+         the app serve those assets from public/vditor/dist, which scripts/sync-vditor-assets.sh copies out of
+         node_modules and which is git-ignored. Without that copy the editor fetches its 3.7 MB markdown parser,
+         its language file and its toolbar icons from a public CDN on every mount. */
+      cdn: '/vditor',
       height: 'auto',
       lang: 'en_US',
       theme: editorTheme(isDark.value), // always 'classic' at mount: isDark can only be true after a re-init

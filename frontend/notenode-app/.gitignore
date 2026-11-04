@@ -22,3 +22,8 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# --- P7 row 1 (ASK 45 "(c)"): vendored Vditor assets ----------------------------------------
+# Copied out of node_modules by scripts/sync-vditor-assets.sh, version-locked to the vditor pin in
+# package.json. The committed part of the mechanism is the script; the copy never enters git.
+public/vditor/

@@ -13,7 +13,11 @@ import skipFormatting from '@vue/eslint-config-prettier/skip-formatting';
 export default defineConfigWithVueTs(
   {
     name: 'notenode-app/ignores',
-    ignores: ['dist/**', 'node_modules/**', '*.d.ts'],
+    // `public/vditor/**` joins at P7 row 1 (ASK 45 "(c)"): the vendored Vditor asset tree is third-party code
+    // copied out of node_modules by scripts/sync-vditor-assets.sh, it is git-ignored, and linting it answered
+    // 29,112 errors against files this project neither owns nor edits (`no-unused-expressions`, `no-explicit-any`
+    // across 532 copied files). The ignored path is the copy only -- `public/` itself stays linted.
+    ignores: ['dist/**', 'node_modules/**', 'public/vditor/**', '*.d.ts'],
   },
 
   pluginVue.configs['flat/essential'],
