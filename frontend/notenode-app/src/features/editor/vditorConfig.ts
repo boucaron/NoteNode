@@ -109,7 +109,12 @@ export function desktopToolbar(handlers: VditorToolbarHandlers) {
     'edit-mode',
     {
       name: 'more',
-      toolbar: ['both', 'code-theme', 'content-theme', 'export', 'outline', 'preview', 'devtools', 'info', 'help'],
+      /* ASK 56 "(a)" (2026-11-05): `info` is dropped from BOTH bars of the note editor, in this file and in the
+         mobile list below. Vditor's Info dialog markup is baked in its own `toolbar/Info.ts:15` and carries
+         `<img src="https://unpkg.com/vditor/dist/images/logo.png">`, which the `cdn` option cannot redirect; that is
+         the one vendored asset (2,050 B, already local at `public/vditor/dist/images/logo.png`) `scripts/cdn-audit.py`
+         counts as still asked from an outside host. No entry on the bar means no click path to it. */
+      toolbar: ['both', 'code-theme', 'content-theme', 'export', 'outline', 'preview', 'devtools', 'help'],
     },
   ];
 }
@@ -157,7 +162,6 @@ export function mobileToolbar(handlers: VditorToolbarHandlers) {
         'outline',
         'preview',
         'devtools',
-        'info',
         'help',
       ],
     },

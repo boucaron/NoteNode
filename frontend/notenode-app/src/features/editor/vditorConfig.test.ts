@@ -174,7 +174,14 @@ describe('the desktop toolbar (Browse.vue built it inside onMounted, P4.6 moved 
     expect(calls).toEqual(['attachments']);
   });
 
-  it('the `more` group holds the nine items it held, and no custom glyph of its own', () => {
+  /* ASK 56 "(a)" (2026-11-05): `info` is dropped from BOTH note-editor bars in `vditorConfig.ts`. The reason is
+     measured, not assumed -- Vditor's own Info dialog bakes `<img src="https://unpkg.com/vditor/dist/images/logo.png">`
+     (`node_modules/vditor/src/ts/toolbar/Info.ts:15`) and that literal is NOT reachable through the `cdn` option, so
+     it is the one vendored asset `scripts/cdn-audit.py` counts as still fetched from an outside host while the same
+     2,050 B file is served by this app. Dropping the item removes every click path this app offers to it. The history
+     panel's own bar (`useHistoryPreview.ts:71`) still carries `info`; it is named in docs/P7-PLAN.md section 28 and is
+     NOT touched by this ruling. */
+  it('the `more` group holds the eight items it holds since `ASK 56` drops `info`, and no custom glyph of its own', () => {
     const more = entryNamed(toolbar, 'more')[0]!;
 
     expect(more.toolbar).toEqual([
@@ -185,7 +192,6 @@ describe('the desktop toolbar (Browse.vue built it inside onMounted, P4.6 moved 
       'outline',
       'preview',
       'devtools',
-      'info',
       'help',
     ]);
     expect(more.icon).toBeUndefined();
@@ -212,7 +218,7 @@ describe('the mobile toolbar (the second array, now built from the same two entr
     expect(groups[2]!.icon).toBeUndefined();
     expect(groups[0]!.toolbar).toHaveLength(9);
     expect(groups[1]!.toolbar).toHaveLength(12);
-    expect(groups[2]!.toolbar).toHaveLength(11);
+    expect(groups[2]!.toolbar).toHaveLength(10);
   });
 
   it('splits the desktop list without losing or duplicating one item', () => {
@@ -230,7 +236,7 @@ describe('the mobile toolbar (the second array, now built from the same two entr
     expect(new Set(mobileItems).size).toBe(mobileItems.length);
     expect(mobileItems.filter((item) => item === 'upload')).toEqual([]);
     expect(mobileItems.slice().sort()).toEqual(expected);
-    expect(expected).toHaveLength(32);
+    expect(expected).toHaveLength(31);
   });
 
   it('the third group repeats what the desktop bar renders inline plus its own `more` items, in that order', () => {
@@ -244,7 +250,6 @@ describe('the mobile toolbar (the second array, now built from the same two entr
       'outline',
       'preview',
       'devtools',
-      'info',
       'help',
     ]);
   });

@@ -549,7 +549,7 @@ describe('the save path ADOPTS the counter the answer carries (P5.7, the load-be
 });
 
 describe('the new files respect the <= 250 non-test budget (decision D20)', () => {
-  it('useMarkdownEditor.ts 338 (88 OVER the budget - measured, not softened), vditorConfig.ts 249, editorStore.ts 53, noteReadOnly.ts 105', () => {
+  it('useMarkdownEditor.ts 338 (88 OVER the budget - measured, not softened), vditorConfig.ts 253 (3 OVER the aim, written down rather than shaved), editorStore.ts 53, noteReadOnly.ts 105', () => {
     /* MEASURED 2026-10-27 on this tree, ask 6 answer (b). `useMarkdownEditor.ts` went 249 -> 266: 17 lines added, 0
        shed. The user's ruling of the same day stands ("250 lines is not an absolute limit", recorded in
        `useBrowseComposition.test.ts`), and the two ways to pay it back are OWED AS QUESTIONS, not taken here: (a) shed
@@ -597,9 +597,17 @@ describe('the new files respect the <= 250 non-test budget (decision D20)', () =
        `toolbar`, `upload`, `after` and the rebuild watcher are byte-identical, and the vendored tree this option
        points at is git-ignored and is NOT asserted here (this row pins source-text facts about this file only).
        The row is re-pointed rather than shaved: the file now stands 88 OVER the 250 aim, on the same 18-file list,
-       and the two ways to pay it back are still the same two owed questions. */
+       and the two ways to pay it back are still the same two owed questions.
+       MEASURED AGAIN 2026-11-05 at P7 row 6 (docs/P7-PLAN.md section 28, ASK 56 "(a)"): `vditorConfig.ts` 249 -> 253,
+       `git diff --numstat` 6 / 2 -- the six comment lines naming why `info` left both bars (Vditor's own
+       `toolbar/Info.ts:15` bakes an `unpkg.com` logo URL that the `cdn` option cannot redirect, and
+       `scripts/cdn-audit.py` counts it as the one vendored asset still asked from an outside host), the desktop `more`
+       line re-written without `'info'`, and the mobile array's `'info',` line taken out. The file now stands 3 OVER the
+       250 aim and that is written down rather than shaved: dropping the item costs one line, naming the reason costs
+       six. `useMarkdownEditor.ts` did not move (338), `editorStore.ts` did not move (53), `noteReadOnly.ts` did not
+       move (105). */
     expect(lines(markdownEditorSource)).toBe(338);
-    expect(lines(vditorConfigSource)).toBe(249);
+    expect(lines(vditorConfigSource)).toBe(253);
     expect(lines(editorStoreSource)).toBe(53);
     expect(lines(noteReadOnlySource)).toBe(105);
   });
