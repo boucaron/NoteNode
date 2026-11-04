@@ -3,30 +3,46 @@
 # NoteNode local stack helper (dev only)
 #
 # Starts / stops the parts of the stack that are NOT a Windows service:
-#   MinIO (9000)   Keycloak (8081)   NoteNode backend (8085)
+#   Silo (9000)    Keycloak (8081)   NoteNode backend (8085)
 # PostgreSQL 5432 is assumed to already run as a service - this script only checks it.
+#
+# OBJECT STORE, AND WHY IT IS NOT MINIO ANY MORE (2026-11-04; docs/P7-PLAN.md sections 18-22):
+# upstream minio/minio measures as archived (archived: true, pushed_at 2026-04-24, newest release
+# RELEASE.2025-10-15T17-29-55Z carrying 0 assets against 48 assets on each of the four releases below it),
+# so this stack moves to pgsty/silo RELEASE.2026-10-26T00-00-00Z - "a MinIO fork maintained by PGSTY",
+# AGPL-3.0 - which preserves the S3 API, the MINIO_* variable names, the /minio/* routes and the
+# .minio.sys storage format. What was measured before this switch (docs/P7-PLAN.md section 21): all 24
+# stored objects moved through the S3 API from the running MinIO into a fresh silo instance (1,069,486,284
+# bytes in 10.536 s), 23 of 24 hash to their own key name, and the app's 16+13 probe pair did not move.
+# The retired minio.exe and its data directory stay on disk untouched as the rollback; nothing was deleted.
+# 'minio' is still accepted on the command line as an alias of 'silo' so old muscle memory and old docs
+# keep working, and the stop guard answers to BOTH silo.exe and minio.exe while the switch is in flight.
 #
 # Usage (from the repository root):
 #   scripts/stack.sh status              who is listening, and on which port
-#   scripts/stack.sh start               MinIO -> Keycloak -> backend (waits for each)
-#   scripts/stack.sh start backend       one component only (minio | keycloak | backend)
+#   scripts/stack.sh start               Silo -> Keycloak -> backend (waits for each)
+#   scripts/stack.sh start backend       one component only (silo | minio(alias) | keycloak | backend)
 #   scripts/stack.sh stop [component]    stop what this script started (default: all)
 #   scripts/stack.sh logs                tail the captured logs
 #
-# Secrets: this script never prints a credential. MinIO's root user/password are read
-# from the git-ignored backend/src/main/resources/application-dev.yaml. Keycloak reads
-# its own DB credentials from <kc home>/conf/keycloak.conf. Do not add credentials here.
+# Secrets: this script never prints a credential. The object store's root user/password are read from the
+# git-ignored backend/src/main/resources/application-dev.yaml (whose config keys are still spelled
+# 'minio:' - the application's own config was not renamed by this switch). Keycloak reads its own DB
+# credentials from <kc home>/conf/keycloak.conf. Do not add credentials here.
 #
 # Gotchas handled: G11 (JAVA_HOME must be exported for ./mvnw), G3 (8080 belongs to an
-# unrelated server - NoteNode is on 8085), G13 (Keycloak / MinIO are installed but not
+# unrelated server - NoteNode is on 8085), G13 (Keycloak / the object store are installed but not
 # started by default on this machine).
 # ---------------------------------------------------------------------------
 set -uo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 LOG_DIR="${NOTE_NODE_LOG_DIR:-$REPO_ROOT/logs}"   # 'logs/' is already git-ignored
-MINIO_DIR="${MINIO_HOME:-/c/Users/admin/Downloads/minio}"
-MINIO_DATA="${MINIO_DATA:-$MINIO_DIR/storage}"
+# SILO_HOME / SILO_DATA are the knobs now. The retired MINIO_HOME / MINIO_DATA names are still read as
+# fallbacks so a machine that exports them keeps working. The default data directory is a NEW one
+# (Downloads/silo/storage), deliberately NOT the old MinIO directory, so the old bytes stay whole.
+SILO_DIR="${SILO_HOME:-${MINIO_HOME:-/c/Users/admin/Downloads/silo}}"
+SILO_DATA="${SILO_DATA:-${MINIO_DATA:-$SILO_DIR/storage}}"
 KC_DIR="${KEYCLOAK_HOME:-/c/Users/admin/Downloads/keycloak-26.0.7/keycloak-26.0.7/bin}"
 DEV_YAML="$REPO_ROOT/backend/src/main/resources/application-dev.yaml"
 BACKEND_PORT="${NOTENODE_SERVER_PORT:-8085}"
@@ -58,17 +74,26 @@ require_java_home() {
   fi
 }
 
-start_minio() {
-  [ -x "$MINIO_DIR/minio.exe" ] || { say "minio" "SKIP - minio.exe not found in $MINIO_DIR"; return 1; }
-  if [ -n "$(port_pid 9000)" ]; then say "minio" "already up (pid $(port_pid 9000))"; return 0; fi
-  [ -f "$DEV_YAML" ] || { say "minio" "SKIP - $DEV_YAML missing (cp application-dev.yaml.example)"; return 1; }
+start_silo() {
+  [ -x "$SILO_DIR/silo.exe" ] || { say "silo" "SKIP - silo.exe not found in $SILO_DIR (pgsty/silo windows_amd64 zip)"; return 1; }
+  if [ -n "$(port_pid 9000)" ]; then
+    say "silo" "already up on 9000 (pid $(port_pid 9000), process $(proc_name "$(port_pid 9000)"))"
+    return 0
+  fi
+  [ -f "$DEV_YAML" ] || { say "silo" "SKIP - $DEV_YAML missing (cp application-dev.yaml.example)"; return 1; }
   local ak sk
   ak=$(sed -n '/^minio:/,/^notenode:/p' "$DEV_YAML" | sed -n 's/^[[:space:]]*access-key:[[:space:]]*//p')
   sk=$(sed -n '/^minio:/,/^notenode:/p' "$DEV_YAML" | sed -n 's/^[[:space:]]*secret-key:[[:space:]]*//p')
-  ( cd "$MINIO_DIR" && MINIO_ROOT_USER="$ak" MINIO_ROOT_PASSWORD="$sk" \
-      nohup ./minio.exe server "$MINIO_DATA" > "$LOG_DIR/minio.log" 2>&1 & )
-  sleep 6
-  if [ -n "$(port_pid 9000)" ]; then say "minio" "up on 9000 (pid $(port_pid 9000))"; else say "minio" "FAILED - see $LOG_DIR/minio.log"; return 1; fi
+  # MINIO_ROOT_USER / MINIO_ROOT_PASSWORD are kept on purpose: silo's compatibility contract preserves the
+  # existing MINIO_* variables and its server --help names %MINIO_ADDRESS% / %MINIO_CONSOLE_ADDRESS%.
+  # The embedded Console is NOT bound here - this stack has never run a console, so 9001 stays closed.
+  ( cd "$SILO_DIR" && MINIO_ROOT_USER="$ak" MINIO_ROOT_PASSWORD="$sk" \
+      nohup ./silo.exe server "$SILO_DATA" > "$LOG_DIR/silo.log" 2>&1 & )
+  for _ in $(seq 1 10); do
+    sleep 3
+    [ -n "$(port_pid 9000)" ] && { say "silo" "up on 9000 (pid $(port_pid 9000)) data $SILO_DATA"; return 0; }
+  done
+  say "silo" "FAILED - see $LOG_DIR/silo.log"; return 1
 }
 
 start_keycloak() {
@@ -103,29 +128,42 @@ start_backend() {
 stop_component() {
   local pid
   case "$1" in
-    minio)    pid=$(port_pid 9000);;
-    keycloak) pid=$(port_pid 8081);;
-    backend)  pid=$(port_pid "$BACKEND_PORT");;
+    silo|minio) pid=$(port_pid 9000);;
+    keycloak)   pid=$(port_pid 8081);;
+    backend)    pid=$(port_pid "$BACKEND_PORT");;
   esac
   if [ -z "$pid" ]; then say "$1" "not running"; return 0; fi
-  # Guard: only kill the process we expect on that port, never an unrelated one (G3).
+  # Guard: only kill the process we expect on that port, never an unrelated one (G3). While the switch is
+  # in flight either object-store binary is accepted, because the retired minio.exe may be the one holding 9000.
   local name expected
   name=$(proc_name "$pid")
   case "$1" in
-    minio)    expected="minio.exe";;
-    keycloak) expected="java.exe";;
-    backend)  expected="java.exe";;
+    silo|minio) expected="silo.exe minio.exe";;
+    keycloak)   expected="java.exe";;
+    backend)    expected="java.exe";;
   esac
-  if [ "$name" != "$expected" ]; then
-    say "$1" "NOT stopped: pid $pid is $name, expected $expected (a foreign process owns the port)"
-    return 1
-  fi
+  case " $expected " in
+    *" $name "*) : ;;
+    *) say "$1" "NOT stopped: pid $pid is $name, expected one of: $expected (a foreign process owns the port)"
+       return 1 ;;
+  esac
   taskkill //PID "$pid" //F > /dev/null 2>&1 && say "$1" "stopped $name (pid $pid)"
 }
 
 status() {
   say "postgres"  "$(port_pid 5432  || echo 'DOWN  (start the PostgreSQL 16 service)')"
-  say "minio"     "$(port_pid 9000  || echo 'down')"
+  local obj_pid obj_name
+  obj_pid=$(port_pid 9000 || true)
+  if [ -n "$obj_pid" ]; then
+    obj_name=$(proc_name "$obj_pid")
+    if [ "$obj_name" = "minio.exe" ]; then
+      say "silo" "$obj_pid on 9000 - WARNING: still the retired minio.exe, not silo.exe"
+    else
+      say "silo" "$obj_pid"
+    fi
+  else
+    say "silo" "down"
+  fi
   say "keycloak"  "$(port_pid 8081  || echo 'down')"
   say "backend"   "$(port_pid "$BACKEND_PORT" || echo 'down')"
   say "vite"      "$(port_pid 5173  || echo 'down (cd frontend/notenode-app && npm run dev)')"
@@ -138,17 +176,17 @@ case "${1:-status}" in
   logs)   tail -n 25 "$LOG_DIR"/*.log ;;
   start)
     case "${2:-all}" in
-      minio)    start_minio ;;
+      silo|minio) start_silo ;;
       keycloak) start_keycloak ;;
       backend)  start_backend ;;
-      all)      start_minio; start_keycloak; start_backend; status ;;
+      all)      start_silo; start_keycloak; start_backend; status ;;
       *)        echo "unknown component: $2" >&2; exit 2 ;;
     esac ;;
   stop)
     case "${2:-all}" in
-      minio|keycloak|backend) stop_component "$2" ;;
-      all) stop_component backend; stop_component keycloak; stop_component minio ;;
+      silo|minio|keycloak|backend) stop_component "$2" ;;
+      all) stop_component backend; stop_component keycloak; stop_component silo ;;
       *)   echo "unknown component: $2" >&2; exit 2 ;;
     esac ;;
-  *) echo "usage: scripts/stack.sh status|logs|start [minio|keycloak|backend|all]|stop [component]" >&2; exit 2 ;;
+  *) echo "usage: scripts/stack.sh status|logs|start [silo|minio(alias)|keycloak|backend|all]|stop [component]" >&2; exit 2 ;;
 esac
