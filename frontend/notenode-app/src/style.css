@@ -75,3 +75,24 @@ button:focus-visible {
     background-color: #f9f9f9;
   }
 }
+
+/* P7 (2026-11-04, ASK 46 ruled "fold it into the app CSS -- re-derive the fix, do not keep a
+   third-party patch"): vditor 4.0.0 hardcodes the content colour -- `.vditor-reset { color: #24292e; }` is
+   node_modules/vditor/dist/index.css line 832 and it is the ONLY text-colour rule that class owns. The editing
+   surface it paints, `.vditor-wysiwyg pre.vditor-reset` (line 1472), sets a background and no colour, and that
+   background is `--panel-background-color`, which vditor sets to #24292e for `.vditor--dark` (line 92) and which
+   this app overrides to #2f363d in `BrowseView.vue:178` and `HistoryDialog.vue:340` (visible in the built
+   stylesheet as `.vditor--dark[data-v-e2fd4c7e]` and `.vditor--dark[data-v-b5c74169]`). Near-black text on that
+   panel measures 1.20:1 -- WCAG AA asks 4.5:1 -- so the editor and the History preview read as a dark box with
+   nothing in it. vditor owns no variable for this colour, so the fix is a rule of our own, in the global
+   stylesheet main.ts imports AFTER `vditor/dist/index.css` (main.ts:15, then :17): `.vditor--dark .vditor-reset`
+   is specificity 0,2,0 and outranks vditor 0,1,0. Every instance this app builds carries `vditor--dark` on
+   `vditor.element` (node_modules/vditor/dist/index.js:7057) -- the editor and the History preview alike -- and
+   `.vditor-reset` sits inside it, so ONE rule covers both. The value is vditor OWN dark text colour, its
+   `--textarea-text-color` at line 98 (#d1d5da, 8.30:1 against this app panel #2f363d, 9.95:1 against vditor own
+   #24292e), read through the variable with the hex as a fallback in case a future vditor renames it. Light mode
+   is untouched: vditor keeps #24292e there (14.67:1 on white). Nothing here touches node_modules, patches/ or
+   either component scoped block. */
+.vditor--dark .vditor-reset {
+  color: var(--textarea-text-color, #d1d5da);
+}
