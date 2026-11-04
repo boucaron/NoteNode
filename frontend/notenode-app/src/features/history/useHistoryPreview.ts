@@ -68,7 +68,15 @@ export function historyToolbar(): (string | { name: string; toolbar: string[] })
     'edit-mode',
     {
       name: 'more',
-      toolbar: ['both', 'code-theme', 'content-theme', 'export', 'outline', 'preview', 'devtools', 'info', 'help'],
+      /* ASK 57 "(a)" (2026-11-05): `info` is dropped from this third bar too, on the owner's word, for the same
+         measured reason ASK 56 "(a)" removed it from the two note-editor bars -- Vditor's own `toolbar/Info.ts:15`
+         bakes `<img src="https://unpkg.com/vditor/dist/images/logo.png">`, which the `cdn` option cannot redirect, and
+         `scripts/cdn-audit.py` counts it as the one vendored asset (2,050 B, already local at
+         `public/vditor/dist/images/logo.png`) still asked from an outside host. With it gone from all three bars there
+         is NO click path to that URL left in this application; the literal still ships inside the bundle, because
+         Vditor's toolbar factory (`node_modules/vditor/dist/index.js:14460`, `case "info":`) is bundled whatever our
+         arrays say -- which is exactly the limit `scripts/cdn-audit.py` prints. */
+      toolbar: ['both', 'code-theme', 'content-theme', 'export', 'outline', 'preview', 'devtools', 'help'],
     },
   ];
 }

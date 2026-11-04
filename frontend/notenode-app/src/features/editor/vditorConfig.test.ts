@@ -180,7 +180,10 @@ describe('the desktop toolbar (Browse.vue built it inside onMounted, P4.6 moved 
      it is the one vendored asset `scripts/cdn-audit.py` counts as still fetched from an outside host while the same
      2,050 B file is served by this app. Dropping the item removes every click path this app offers to it. The history
      panel's own bar (`useHistoryPreview.ts:71`) still carries `info`; it is named in docs/P7-PLAN.md section 28 and is
-     NOT touched by this ruling. */
+     NOT touched by this ruling.
+     CORRECTION ADDED 2026-11-05 BY ASK 57 "(a)", in new text rather than by rewriting the line above: that third bar
+     was then put to the owner, ruled "(a)", and `info` was dropped from it too -- so the sentence above records what
+     ASK 56 did, not the state of the tree today. */
   it('the `more` group holds the eight items it holds since `ASK 56` drops `info`, and no custom glyph of its own', () => {
     const more = entryNamed(toolbar, 'more')[0]!;
 

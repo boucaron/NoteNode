@@ -831,7 +831,10 @@ describe('historyToolbar (the history preview’s bar, pinned as data)', () => {
     expect(strings[at + 1]).toBe('record');
   });
 
-  it('one “more” group with its nine items', () => {
+  /* ASK 57 "(a)" (2026-11-05): `info` is dropped here too. ASK 56 "(a)" named only the two note-editor bars in
+     `vditorConfig.ts`; this is the THIRD Vditor bar in the app (the history preview's own) and it was the last live
+     click path to the `unpkg.com` logo Vditor bakes into its Info dialog. Asked before touching, as ASK 57. */
+  it('one “more” group with its eight items (ASK 57 drops `info`)', () => {
     expect(groups).toHaveLength(1);
     expect(groups[0]!.name).toBe('more');
     expect(groups[0]!.toolbar).toEqual([
@@ -842,7 +845,6 @@ describe('historyToolbar (the history preview’s bar, pinned as data)', () => {
       'outline',
       'preview',
       'devtools',
-      'info',
       'help',
     ]);
   });
