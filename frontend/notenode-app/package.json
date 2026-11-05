@@ -12,7 +12,6 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "preview": "vite preview",
-    "postinstall": "patch-package",
     "test": "vitest run",
     "test:watch": "vitest"
   },
@@ -33,16 +32,11 @@
     "@vue/eslint-config-typescript": "14.9.0",
     "eslint": "10.13.0",
     "eslint-plugin-vue": "10.11.1",
-    "patch-package": "8.0.1",
-    "postinstall-postinstall": "2.1.0",
     "prettier": "3.9.10",
     "sass-embedded": "1.105.2",
     "typescript": "npm:@typescript/typescript6@6.0.2",
     "vite": "8.3.4",
     "vitest": "5.0.5",
     "vue-tsc": "3.3.13"
-  },
-  "allowScripts": {
-    "postinstall-postinstall@2.1.0": true
   }
 }
