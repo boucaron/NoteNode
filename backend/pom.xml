@@ -162,6 +162,42 @@
                 <artifactId>spring-boot-maven-plugin</artifactId>
             </plugin>
 
+            <!-- JACOCO ADDED 2026-11-05 AT THE OWNER'S WORD ASK 90 "(a)": MEASURE THE BASELINE, ARM NOTHING.
+                 WHAT THIS IS: the JaCoCo Maven plugin 0.8.12, fetched from Maven Central at this act. It was
+                 NOT on this machine before now. The local Maven repository is C:/Users/admin/.m2/repository
+                 (not the MSYS home .m2, which holds only the Maven wrapper download), and org/jacoco appeared
+                 there at 18:53:35 on 2026-11-05, created by this act and by nothing before it.
+                 WHAT IT DOES HERE: 'prepare-agent' attaches the coverage agent before the tests, and 'report'
+                 writes target/site/jacoco (csv, xml, html) at the verify phase. There is NO execution bound to
+                 the 'check' goal and NO threshold of any kind, because ASK 90 was ruled (a): take the baseline
+                 number, break nothing. A coverage rule that can fail a build was option (b) and the owner did
+                 not choose it, so it stays a later ask and is not added silently here.
+                 WHY THE GATE IS UNAFFECTED: the gate keeps its own shape ('./mvnw -o test' and './mvnw -o
+                 -DskipTests verify', never a clean) and still runs offline, because the four jacoco artifacts
+                 are now in the local repository. Nothing was deleted and nothing was renamed. The OWASP plugin
+                 below stays parked on 'phase none' exactly as the owner ruled on 2026-10-25. -->
+            <plugin>
+                <groupId>org.jacoco</groupId>
+                <artifactId>jacoco-maven-plugin</artifactId>
+                <version>0.8.12</version>
+                <executions>
+                    <execution>
+                        <id>jacoco-prepare-agent</id>
+                        <goals>
+                            <goal>prepare-agent</goal>
+                        </goals>
+                    </execution>
+                    <execution>
+                        <id>jacoco-report</id>
+                        <phase>verify</phase>
+                        <goals>
+                            <goal>report</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+
+
 
             <!-- OWASP Dependency Check Plugin -->
             <plugin>
