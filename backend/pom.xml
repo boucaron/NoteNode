@@ -182,6 +182,46 @@
             <scope>test</scope>
         </dependency>
 
+        <!-- NEW COMPILE-SCOPE DEPENDENCY 2026-11-05, ASK 94 ruled "(a)": springdoc-openapi, the API describer.
+             WHY IT IS HERE. docs/MASTER_PLAN.md P6.2 ('OpenAPI -> typed client') has never been started: this
+             repository describes no API today (0 actuator, 0 springdoc, no schema file tracked) and the SPA answers
+             it with 9 hand-written src/models/*.ts mirrors (444 lines) in front of 27 mapping declarations across 9
+             controllers. ASK 94 was ruled (a): the MAVEN HALF ONLY, describe the API, take no npm fetch, change no
+             frontend file, decide nothing yet about which shapes become authoritative.
+             THE VERSION IS READ OUT OF THE VENDOR, NOT INVENTED HERE. Boot manages nothing here: 'springdoc' appears
+             0 times in spring-boot-dependencies-4.1.2.pom, so this file must carry the number itself. The number
+             came from the vendor's own parent pom (springdoc-openapi-3.2.0.pom line 13): springdoc-openapi 3.2.0
+             declares spring-boot-starter-parent 4.1.2, this repository's own Boot version, measured and not
+             assumed. 3.2.0 is the release Maven Central names as latest for this artifact
+             (maven-metadata.xml, lastUpdated 2026-10-24); the 2.x line is the Boot 3 line and was not chosen.
+             WHAT WAS FETCHED, AND ONLY THIS. One fetch, the one ASK 94 named: './mvnw
+             org.apache.maven.plugins:maven-dependency-plugin:3.10.0:get
+             -Dartifact=org.springdoc:springdoc-openapi-starter-webmvc-ui:3.2.0', exit 0, log
+             C:/msys64/tmp/p7_r182_fetch_springdoc.log. It is the THIRD fetch this queue has ever made (jacoco at
+             ASK 90, spring-security-test at ASK 91, this). What landed in C:/Users/admin/.m2/repository: under
+             org/springdoc 735 K (starter-webmvc-ui 24,727 B, starter-webmvc-api 47,959 B, starter-common 612,783 B),
+             under io/swagger 535 K (swagger-core-jakarta 272,588 B, swagger-models-jakarta 146,930 B,
+             swagger-annotations-jakarta 51,177 B), under org/webjars 1.3 M (swagger-ui 5.34.0 1,237,097 B,
+             webjars-locator-lite 8,879 B). The fetch ALSO PULLED, INTO THE REPOSITORY AND NOT ONTO THIS CLASSPATH:
+             spring-boot-actuator 363 K and spring-boot-actuator-autoconfigure 151 K, which the vendor's own pom
+             marks '<optional>true</optional>' at line 35, so actuator is still 0 in this build and 0 in the shipped
+             jar, and the measured fact that this repository has no actuator is unchanged.
+             WHAT IT ADDS TO THE SHIPPED ARTIFACT, said before the ruling could be blamed for it: this is a COMPILE
+             scope dependency, so the packaged jar now carries springdoc and swagger, and springdoc registers two new
+             addresses on a running app: '/v3/api-docs' and '/swagger-ui/**'. They are NOT anonymous: this app's own
+             SecurityConfig line 79 is '.anyRequest().hasAuthority(...)' with only '/login/**' permitted, so both
+             land behind the same gate as every other address. THE LIVE BACKEND IS NOT SERVING THEM: pid 15508 loaded
+             its classes before this dependency existed and nothing in this act restarted it (a restart is the owner's
+             word alone), so no /v3/api-docs bytes have been read by anything yet.
+             WHAT THIS ACT DELIBERATELY DID NOT DO: no npm fetch, no 'openapi-typescript', no package.json edit, no
+             generated file, no frontend file touched, no shape ruling, no live-stack act, no restart, no SQL, no
+             test written for springdoc, nothing removed. 'openapi-typescript' stays absent and stays its own ask. -->
+        <dependency>
+            <groupId>org.springdoc</groupId>
+            <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
+            <version>3.2.0</version>
+        </dependency>
+
             
 
     </dependencies>
