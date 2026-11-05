@@ -152,6 +152,36 @@
             <version>${bouncycastle.version}</version>
         </dependency>
 
+        <!-- NEW TEST-SCOPE DEPENDENCY 2026-11-05, ASK 91 ruled "(a)": the shipped Spring Security test tool.
+             WHY IT IS HERE. Every web test in this suite runs MockMvcBuilders.standaloneSetup, which installs NO
+             security filter chain (measured: 14 call sites, 12 controller test files, zero @SpringBootTest, zero
+             @DataJpaTest). The consequence is in the JaCoCo baseline this repository took for the first time at
+             ASK 90 (docs/LEFTOVERS-PLAN.md section 9): config/SecurityConfig.java - the one file that decides who
+             may call what - answers 0 of its 21 lines covered. This jar is what lets a test carry credentials
+             (jwt(), authentication(), csrf(), @WithMockUser) through a REAL filter chain without contacting an
+             identity provider: the token is fabricated inside the test and no decode is ever asked for.
+             NO VERSION IS DECLARED, ON PURPOSE: spring-boot-dependencies:4.1.2 imports spring-security-bom at the
+             property spring-security.version = 7.1.2 (measured in spring-boot-dependencies-4.1.2.pom), and that BOM
+             lists spring-security-test 7.1.2 (measured in spring-security-bom-7.1.2.pom). Same rule as
+             spring-boot-starter-validation above: the BOM owns the number, this file does not duplicate it.
+             WHAT WAS FETCHED, AND ONLY THIS. The fetch is the one ASK 91 named. './mvnw
+             org.apache.maven.plugins:maven-dependency-plugin:3.10.0:get
+             -Dartifact=org.springframework.security:spring-security-test:7.1.2' answered exit 0 and put FIVE files
+             into C:/Users/admin/.m2/repository at 19:22 on 2026-11-05 - the jar (144,343 B), its pom, two .sha1
+             files and _remote.repositories - and NOTHING ELSE arrived with it, because its four own dependencies
+             (spring-security-core, spring-security-web, spring-core, spring-test) were already cached. Log:
+             C:/msys64/tmp/p7_r96_fetch_sst.log. It is the second fetch this queue has ever made, and the first
+             since jacoco at ASK 90; springdoc, flyway-core, the Testcontainers code jars, swagger and
+             openapi-typescript are still absent and each stays its own ask.
+             WHAT IT DOES NOT CHANGE: no main code, no runtime or compile dependency, no behaviour, no threshold,
+             nothing removed. jacoco stays un-armed and the OWASP plugin below stays parked on 'phase none',
+             exactly as the owner ruled. -->
+        <dependency>
+            <groupId>org.springframework.security</groupId>
+            <artifactId>spring-security-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+
             
 
     </dependencies>
