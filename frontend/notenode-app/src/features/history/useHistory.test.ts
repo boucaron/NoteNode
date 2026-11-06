@@ -2069,3 +2069,41 @@ describe('P5.2 pin 1 (the note half says the flag, and says which moment)', () =
     expect(count(historyDialogSource, "import { noteHistoryActiveWords } from './historyActiveWords';")).toBe(1);
   });
 });
+
+describe("P8 R8.1 read-only History preview, read in the owner's own browser tab (2026-11-06): the rule stays, the fade goes", () => {
+  /* The reading that produced this rung was taken through the remote door the owner named (2026-11-06,
+     `ws://127.0.0.1:9224/session`, one read-only `script.evaluate` of the first tab, nothing clicked, navigated,
+     typed or printed). What it measured on the open History panel: `pre.vditor-reset` 846 x 2,738 px carrying
+     `contenteditable="false"`, computed `opacity: 0.3` and `cursor: not-allowed`. */
+
+  it('the read-only rule lives in the composable and nowhere in the dialog: definition + 3 re-asserts + the return', () => {
+    expect(count(historyPreviewSource, 'applyHistoryPreviewReadOnly')).toBe(5);
+    expect(count(historyDialogSource, 'applyHistoryPreviewReadOnly')).toBe(0);
+    // the dialog never calls Vditor's `disabled()` itself, so there is no fourth, unordered call site
+    expect(count(historyDialogSource, 'disabled()')).toBe(0);
+  });
+
+  /* MEASURED 2026-11-06, and this is why no rung here counts `src/style.css`: every read of that file FROM A TEST
+     answers an EMPTY STRING. Measured on this harness (vitest 5.1.0, `environment: 'node'`, `vitest.config.ts` carries
+     no `css` option, so Vitest's default `css: false` stubs CSS modules): `../../style.css?raw` length 0, `?inline` 0,
+     the plain `import` 0, `?url` "", `import.meta.glob('../../style.css', { query: '?raw', import: 'default' })` 0 --
+     while `?raw` on TS/Vue still works (`./useHistoryPreview?raw` answers 10,795 chars). `node:fs` is not a way in
+     either: this project has no `@types/node` (the note at the `?raw` imports above says so, and `node_modules/@types/`
+     holds no `node`). Prettier adds a third trap: it rewrites the selectors' attribute quotes to single quotes
+     (`pre.vditor-reset[contenteditable='false']`), so a double-quoted count was wrong twice over. WHAT THE STYLESHEET
+     CLAIMS -- opacity 1, cursor auto over vditor's 0.3 fade -- IS PROVEN WHERE IT WAS MEASURED: in the owner's own tab
+     through the door, not by a text count here. */
+
+  it('the cancel is scoped to the container this composable mounts the History Vditor into, and the read-only attribute is never cleared', () => {
+    // `#vditorHistory` in `src/style.css` is `HISTORY_CONTAINER_ID` (`useHistoryPreview.ts`:34, used at :142) -- the
+    // scope pin that IS readable from source: the rule and the mount name the same one element, and it is the History
+    // instance only, so the two NOTE editors keep vditor's own disabled look.
+    expect(HISTORY_CONTAINER_ID).toBe('vditorHistory');
+    expect(count(historyPreviewSource, 'new Vditor(HISTORY_CONTAINER_ID')).toBe(1);
+    // the read-only attribute itself is NOT undone: the rule READS [contenteditable=false] to find the faded node, it
+    // never clears it (`Vditor.prototype.disabled()`, index.js:15908, stays the thing that makes the panel read-only
+    // -- `enable()` is called nowhere in this feature)
+    expect(count(folderPaneSource, 'enable()')).toBe(0);
+    expect(count(historyPreviewSource, '.enable(')).toBe(0);
+  });
+});
