@@ -1915,7 +1915,13 @@ describe("useFolderHistoryPanel (the dialog's folder half): its rows, its guard 
     expect(count(folderPaneSource, 'id="vditorHistory"')).toBe(0);
     expect(count(folderPaneSource, 'selectedFolderHistoryText')).toBe(3); // the pre + the destructure + the return
     expect(count(folderPaneSource, 'col-6')).toBe(2); // the table half and the text half
-    expect(count(historyDialogSource, 'col-9')).toBe(1); // the note body keeps its own widths unchanged
+    // RE-POINTED 2026-11-06 (P8 row R8.1 SHAPE FIX, the owner's word "Do 1" on the measured reading, ledger block
+    // `p6_r776`): the dialog's two halves swapped 1/12 -- the table half is `col-4` (384 px measured in the owner's
+    // 1152 px dialog) and the preview half is `col-8` (768 px), because the reading answered a 337 px `q-table` inside
+    // a 288 px `col-3` with the `Diff` cell clipped by 31 px. The folder pane's own two `col-6` above are untouched.
+    expect(count(historyDialogSource, 'col-9')).toBe(0);
+    expect(count(historyDialogSource, 'col-8')).toBe(1); // the markup half alone: its comment spells 8/12, not this string
+    expect(count(historyDialogSource, 'col-4')).toBe(1); // the table half, widened by exactly the 1/12 it needed
   });
 
   it('the pane asks its owner for the folder and the name lookup, and the panel reaches no store at all', () => {

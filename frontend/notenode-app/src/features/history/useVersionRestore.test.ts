@@ -496,8 +496,15 @@ describe('the line budget of row 8, measured against both numbers of the ruling'
        tallest file in this feature and the closest thing to the 500 line this project redesigns at. The two numbers
        above stand exactly as written: each was the true measurement of the tree it was written on, and a re-point is
        added beside the old ones, never over them. */
-    expect(lines(historyDialogSource)).toBe(419);
-    expect(lines(historyDialogSource) - 250).toBe(169);
-    expect(500 - lines(historyDialogSource)).toBe(81);
+    /* RE-POINTED 2026-11-06 (P8 row R8.1 SHAPE FIX, the owner's word "Do 1" on the read-only browser reading recorded
+       in ledger block `p6_r776`): 419 -> 432, +13 lines written and 0 removed. The 13 are the two comments that carry
+       the ruling (10 above the table half, 3 above the preview half); the only MARKUP that changes is the pair of
+       widths itself -- the table half `col-3 -> col-4` and the preview half `col-9 -> col-8`, which is 384 px and
+       768 px in the owner's measured 1152 px dialog. WHY: that reading answered a 337 px `q-table` inside a 288 px
+       `col-3` -- 49 px over its own column -- with the `Diff` cell clipped by 31 px. The three numbers below are that
+       file's own measurement today; the block above this one stands exactly as written. */
+    expect(lines(historyDialogSource)).toBe(432);
+    expect(lines(historyDialogSource) - 250).toBe(182);
+    expect(500 - lines(historyDialogSource)).toBe(68);
   });
 });

@@ -42,7 +42,17 @@
         <div class="col-12 text-caption q-mb-sm">
           The row on show, as it was when it was saved: {{ selectedHistoryActiveLine }}
         </div>
-        <div class="col-3">
+        <!-- P8 ROW R8.1 SHAPE FIX (2026-11-06, the owner's word "Do 1" on the measured reading): THIS HALF WAS TOO
+             NARROW FOR WHAT IT HOLDS, and the number came from the owner's own tab, read read-only through
+             ws://127.0.0.1:9224/session with nothing clicked, navigated or written. What that reading answered: this
+             div's `col-3` measured 288 px in a 1152 px dialog while the `q-table` inside it measured 337 px -- 49 px
+             over its own column -- and its cells measured selection 44 (the `selection="single"` below adds that
+             column), Created At 137, Active 49, Restore 59 and Diff 48 with content that needs 79, i.e. the Diff cell
+             clipped by 31 px. THE FIX IS ARITHMETIC, NOT TASTE: this half is 4/12 now (384 px, 47 px of spare room)
+             and the preview half opposite it gives up the same 1/12, 864 px -> 768 px, so the row is still 12/12. No
+             column, no button, no rule and no behaviour moves -- two widths. The `col-3` named in the comment under
+             the preview half is NOT edited here: it is the state of 2026-11-06 and it reads as history. -->
+        <div class="col-4">
           <q-table
             dense
             flat
@@ -148,7 +158,10 @@
           </q-table>
         </div>
 
-        <div class="col-9">
+        <!-- P8 ROW R8.1 SHAPE FIX (2026-11-06): this half is 8/12 (768 px in the owner's 1152 px dialog) beside the
+             table half's new 4/12. The reading, the cell numbers and the word behind the change are written in the
+             comment above the table half; the record of the split itself is unchanged below and says so. -->
+        <div class="col-8">
           <!-- P8 ROW R8.1 (2026-11-06): THE DIFF PANE, BESIDE THE PREVIEW AND NOT IN PLACE OF IT. The preview half keeps
                its own container id and its own card - `#vditorHistory` is what ./useHistoryPreview.ts mounts into on the
                shipped 100 ms timer, so the wrapper div around it is always drawn and only its WIDTH moves: the whole right
