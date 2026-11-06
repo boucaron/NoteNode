@@ -902,7 +902,15 @@ describe('every request P4 moved is proven moved - and src/api/** is now the onl
        `useHistoryDiff.test.ts`, and the pins added to `useHistory.test.ts` and this file's own list) are excluded by the
        second negative. Re-taken out-of-band the same way every re-point above did it, `find src -name '*.ts' -o -name
        '*.vue'` through the same two exclusions, on 2026-11-06: 109. */
-    expect(paths).toHaveLength(109);
+    /* RE-POINTED A THIRD TIME the same day (P8, `ASK 112` ruled "(A)" - the feature-flag mechanism `docs/P8-PLAN.md`
+       section 7 requires): 109 -> 110, ONE file, `src/flags.ts`, at the `src` ROOT rather than in a feature folder.
+       It is the flag reader `ASK 112` chose: it imports NOTHING, issues no request, carries no `axios`, no
+       `../api/client`, no `/api` literal and no URL string of any kind - it reads `import.meta.env` and nothing
+       else, which is the whole point of the file. Its test sibling `src/flags.test.ts` is excluded by the second
+       negative below, exactly as every other test file is. The two negative patterns below are UNCHANGED, the six
+       `dialogTextLiteralFiles` and their 7 occurrences are UNCHANGED, and the axios gate still answers 0 for every
+       file outside `src/api`. Re-taken out-of-band the same way every re-point above did it, on 2026-11-06: 110. */
+    expect(paths).toHaveLength(110);
     expect(paths.length).toBeGreaterThanOrEqual(24);
     // ...both spellings the gate must reach are reached (`?raw` on a `.vue` and on a `.ts`), and every folder the
     // phase wrote into is present, so a folder that MOVES cannot hide from the glob either.

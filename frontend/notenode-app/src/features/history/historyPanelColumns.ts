@@ -1,6 +1,7 @@
 import type { QTableColumn } from 'quasar';
 
 import type { NoteHistory } from '../../models/NodeHistory';
+import { featureEnabled } from '../../flags';
 
 /**
  * P6 ROW 5 (2026-11-03, ASK 24 ruled "(b)": the tallest two frontend files get a row, and this is the first
@@ -22,11 +23,20 @@ import type { NoteHistory } from '../../models/NodeHistory';
  * owns).
  */
 export function historyPanelColumns(): QTableColumn[] {
-  /** `HistoryDialog`'s `noteHistoryColumns`, body unchanged: one sortable `createDate` column, and the cell is
+  /** ASK 112 "(A)" (2026-11-06, NEW text, added above the list without touching a line of it): the list is built
+   *  into `columns` and returned through ONE flag read, so `P8` row `R8.1` now has the flag `MASTER_PLAN` line 98
+   *  promised it and `docs/P8-PLAN.md` section 7 requires. With `VITE_FEATURE_HISTORY_DIFF` off, the `diff` column is
+   *  filtered out and this table is the three columns it held before `R8.1`: Quasar draws no `body-cell-diff` cell
+   *  because a slot with no column draws nothing, so no press exists that could open the diff pane - one read, one
+   *  switch, no second owner for the fact (D-26). Only two committed LINES changed in this file and both are this
+   *  function's own: `return [` became `const columns: QTableColumn[] = [`, and the closing `];` gained the return.
+   *  Every column object above, every comment above, and the slice record below are byte-for-byte what `git show`
+   *  answers at the previous commit. The flag's default, its fallback and its reasons live in `../../flags.ts`.
+   *  `HistoryDialog`'s `noteHistoryColumns`, body unchanged: one sortable `createDate` column, and the cell is
    *  rendered by the dialog's own `body-cell-createDate` slot printing the dialog's DETAILED formatter (D-29 deleted the
    *  short formatter this comment used to name; the literal name of the current one is deliberately NOT spelled here,
    *  because `useHistory.test.ts` counts that name in this file and gotcha G36 is a gate grep matching its own comment). */
-  return [
+  const columns: QTableColumn[] = [
     {
       name: 'createDate',
       label: 'Created At',
@@ -81,6 +91,8 @@ export function historyPanelColumns(): QTableColumn[] {
       align: 'center',
     },
   ];
+
+  return featureEnabled('VITE_FEATURE_HISTORY_DIFF') ? columns : columns.filter((column) => column.name !== 'diff');
 }
 
 // THE BLOCK ABOVE IS THE COLUMN LIST EXACTLY AS IT SAT IN ./useHistoryPanel.ts, at the same indentation, sliced
