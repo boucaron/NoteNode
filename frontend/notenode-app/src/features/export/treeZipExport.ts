@@ -73,6 +73,21 @@ import type { AppTreeNode } from '../../models/TreeNode';
  * of the address: no browser act, no cookie read and no login was taken for this row, so nothing here claims what the
  * running stack answers - that is the owner's tab. What this file does claim is only that it asks for the address half 2
  * committed, and refuses the two cases it was named to refuse.
+ *
+ * HALF 3 LANDED THE SAME DAY (2026-11-06), ON THE OWNER'S WORDS "I want both B and C. Do it now", AND THE PARAGRAPH
+ * ABOVE THAT CALLED THE ATTACHMENTS "still unrulied" IS THE RECORD OF THE STOP THAT WROTE IT: superseded for the row,
+ * kept as written, and this paragraph is the one that holds. Both halves of what was ruled live in the BACKEND and
+ * nothing else moved - `NoteExportAttachments` writes the attachment bytes into the archive under
+ * `<root>/notenode-attachments/`, rewrites each note's own attachment link to the entry that now holds them, and writes
+ * `notenode-export-manifest.txt` naming every attachment it wrote and every reference it could not write, with the
+ * total planned byte sum carried as DATA. WHAT THIS FILE IS UNCHANGED: one address, one anchor, one name the server
+ * owns, two named refusals, no request of its own and no switch read anywhere in it. What changes for the person who
+ * presses `Node` / `Export Folder` is what arrives: a bigger archive, and one whose Markdown pictures resolve instead
+ * of naming an address only the running application can answer - which is the whole point of the ruling. The sum the
+ * manifest carries is a number a reader can see and NOT a ceiling: no cap was ruled and none is written here or in the
+ * backend, and the open item stays open in `docs/P8-PLAN.md`. And the LIVE reading of this address is still the owner's
+ * tab - no browser act, no cookie read and no login has been taken for this row, so nothing here claims what the
+ * running stack answers.
  */
 
 /** The refusal for the case `treeStore.selectedNode` answers: no folder picked, therefore no folder to name in a path,

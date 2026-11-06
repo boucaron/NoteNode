@@ -20,6 +20,7 @@ import org.springframework.security.core.Authentication;
 import jakarta.servlet.http.HttpServletResponse;
 
 import com.notenode.backend.service.CallerLogin;
+import com.notenode.backend.service.NoteExportNaming;
 import com.notenode.backend.service.NoteExportService;
 
 /**
@@ -61,6 +62,15 @@ import com.notenode.backend.service.NoteExportService;
  * WHAT THIS CLASS DOES NOT DO: no ownership judgement, no filter of its own, no page built from a request (the export
  * pages are the service's), no attachment, no write to either table, no new SQL, no dependency, no temp file. It reads
  * the caller's name the one way (`CallerLogin.loginOf`) and hands it down.
+ *
+ * HALF 3 (2026-11-06) MOVED ONE SENTENCE OF THE PARAGRAPH ABOVE AND CHANGED NONE OF THE ANSWERS. "no attachment" is the
+ * record of half 2: the attachment entries, the manifest and the rewrite of a note's links are built in
+ * `NoteExportAttachments` and ORDERED by `NoteExportService`, and this class still touches no attachment, no bucket and
+ * no row - it hands the caller's name down as before and now logs the three numbers the export leaves behind (entries
+ * written, bytes planned, references it could not write). The name rules behind `Content-Disposition` moved with the
+ * naming split into `NoteExportNaming.zipFileNameFor`, which is the same rule under a different owner. THE ANSWER LIST
+ * ABOVE - 200 with no `Content-Length`, 400, 404, no 401 of its own, every refusal before the first byte - is unchanged
+ * by half 3 and stands exactly as it was written.
  */
 @RestController
 public class NoteExportController {
@@ -109,7 +119,7 @@ public class NoteExportController {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, ABSENT_FOLDER_SENTENCE + nodeId + " not found.");
         }
 
-        String zipFileName = NoteExportService.zipFileNameFor(plan.root().node().getName());
+        String zipFileName = NoteExportNaming.zipFileNameFor(plan.root().node().getName());
 
         response.setStatus(HttpStatus.OK.value());
         response.setContentType(ZIP_MEDIA_TYPE);
@@ -117,8 +127,10 @@ public class NoteExportController {
 
         NoteExportService.ExportCounts counts = noteExportService.writeZip(plan, caller, response.getOutputStream());
 
-        LOGGER.info("Streamed export of folder {} as {}: {} folders, {} note entries.", nodeId, zipFileName,
-                counts.folders(), counts.notes());
+        LOGGER.info("Streamed export of folder {} as {}: {} folders, {} note entries, {} attachment entries of {} "
+                + "bytes planned, {} referenced but not written.", nodeId, zipFileName, counts.folders(),
+                counts.notes(), counts.attachmentEntries(), counts.attachmentBytes(),
+                counts.referencedButNotWritten());
     }
 
     /**

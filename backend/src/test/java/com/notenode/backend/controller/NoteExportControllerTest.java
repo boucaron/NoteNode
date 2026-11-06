@@ -123,8 +123,15 @@ class NoteExportControllerTest {
                     zip.putNextEntry(new ZipEntry(root + "/One note.md"));
                     zip.write("the body".getBytes(StandardCharsets.UTF_8));
                     zip.closeEntry();
+                    // HALF 3: the manifest entry every real export writes, carried here so the fake answers the shape
+                    // the service actually answers - a header and a body that agree inside a test.
+                    zip.putNextEntry(new ZipEntry(root + "/notenode-export-manifest.txt"));
+                    zip.write("notenode folder export - MANIFEST\n".getBytes(StandardCharsets.UTF_8));
+                    zip.closeEntry();
                     zip.close();
-                    return new NoteExportService.ExportCounts(1, 1);
+                    // The five fields of the record half 3 moved: folders, notes, entries written, bytes planned, and
+                    // the references this export could not write. This fake writes no attachment, so three are zero.
+                    return new NoteExportService.ExportCounts(1, 1, 0, 0L, 0);
                 });
     }
 
@@ -156,9 +163,12 @@ class NoteExportControllerTest {
                 .andExpect(header().string(HttpHeaders.CONTENT_TYPE, "application/zip"))
                 .andReturn().getResponse();
 
-        assertEquals(Map.of("ROOT/", "", "ROOT/One note.md", "the body"), entriesOf(response.getContentAsByteArray()));
-        assertEquals(List.of("ROOT/", "ROOT/One note.md"),
-                new ArrayList<>(entriesOf(response.getContentAsByteArray()).keySet()));
+        assertEquals(Map.of("ROOT/", "", "ROOT/One note.md", "the body",
+                "ROOT/notenode-export-manifest.txt", "notenode folder export - MANIFEST\n"),
+                entriesOf(response.getContentAsByteArray()));
+        assertEquals(List.of("ROOT/", "ROOT/One note.md", "ROOT/notenode-export-manifest.txt"),
+                new ArrayList<>(entriesOf(response.getContentAsByteArray()).keySet()),
+                "in the order the service writes them: the hierarchy, the notes, then the manifest");
     }
 
     @Test

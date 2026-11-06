@@ -15,7 +15,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
-import java.util.regex.Pattern;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
@@ -98,6 +97,27 @@ import com.notenode.backend.model.NoteNode;
  * split, if this file grows again, is the naming block out of the walk - `sanitizeName`, `claim`, `claimNoteEntry`, the
  * three patterns and the four name constants - which is a self-contained rule set with its own tests and no dependency
  * on the walk at all.
+ *
+ * IT GREW AGAIN, THE SPLIT NAMED HERE WAS TAKEN, AND THIS FILE NOW SAYS SO (2026-11-06, `R8.2` HALF 3 below). The naming
+ * block moved out VERBATIM into `NoteExportNaming` - `sanitizeName`, `claim`, `claimNoteEntry`, the three patterns, the
+ * name constants and `zipFileNameFor` / `noteFileNameFor` - together with the rows that pinned them, which now live in
+ * `NoteExportNamingTest`. Nothing about a rule moved in that transfer: the same patterns, the same fallbacks, the same
+ * case-insensitive claim, the same `-2` / `-3` suffixes, and `NoteExportServiceTest`'s zip-level rows still pin the same
+ * names through the zip bytes. What this file keeps is the WALK and the WRITE and nothing else, which is what its own
+ * header said the split would leave behind.
+ *
+ * HALF 3 (2026-11-06), THE ATTACHMENTS AND THE MANIFEST, ruled by the owner's words "I want both B and C. Do it now"
+ * after the frontend half landed and he reported that the export worked but the attachments were missing. The half is
+ * written in `NoteExportAttachments` and this class only ORDERS it: every folder path of the plan is claimed first, then
+ * the export's own two names (`notenode-attachments/`, `notenode-export-manifest.txt`), then the notes as they are walked
+ * - each note's text handed to the rewrite before it is written, so an attachment link points at the entry that will hold
+ * those bytes - then the manifest, then the attachment streams. ONE VERBATIM SENTENCE BELOW IS SUPERSEDED by that: the
+ * paragraph above that says attachments are UNRULIED and that "no attachment row, no Minio read, no blob appears in this
+ * file" stands as the record of half 2, and it is no longer true - a blob now travels through this method, and it is
+ * written there rather than here. What half 3 did NOT change is the shape of the body it writes: no heading, no front
+ * matter, no added newline, and the row's own text except where an attachment link is replaced - the narrowing is
+ * `NoteExportAttachments`'s own account, and the `markdownExport.ts` half keeps its links exactly as the live app writes
+ * them because a single note has no room for a second file.
  */
 @Service
 public class NoteExportService {
@@ -108,37 +128,15 @@ public class NoteExportService {
      *  (`spring.data.web.pageable.default-page-size`, `application.yaml`), not a number invented here. */
     public static final int EXPORT_PAGE_SIZE = 50;
 
-    /** Half 1's cap, carried: `note.title` is `character varying(255)` and a name cap is commonly 255 BYTES. */
-    public static final int NAME_MAX_CHARS = 200;
-
-    /** The name a note falls back to when its title carries nothing a file name can hold (half 1's `note`). */
-    public static final String UNTITLED_NOTE_BASE = "note";
-
-    /** The name a folder falls back to, and the reason it is not `note` - see the header. */
-    public static final String UNTITLED_FOLDER_BASE = "folder";
-
-    /** The suffix every note entry carries, the same one half 1 gives a downloaded file. */
-    public static final String NOTE_ENTRY_SUFFIX = ".md";
-
-    /** The suffix of the ZIP file itself, named in `Content-Disposition` by the controller. */
-    public static final String ZIP_FILE_SUFFIX = ".zip";
-
-    /** Half 1's `ILLEGAL_FILE_NAME_CHARS`, spelled the Java way (`\x00-\x1f` so the regex engine reads the range and
-     *  the Java lexer never sees a control character in the source). */
-    private static final Pattern ILLEGAL_NAME_CHARS = Pattern.compile("[\\\\/:*?\"<>|\\x00-\\x1f]+");
-
-    /** Half 1's `NAME_EDGES`: leading and trailing runs of dots and spaces. */
-    private static final Pattern NAME_EDGES = Pattern.compile("^[.\\s]+|[.\\s]+$");
-
-    /** Half 1's final strip, applied again AFTER the cut, because a cut can create a new trailing dot or space. */
-    private static final Pattern TRAILING_EDGES = Pattern.compile("[.\\s]+$");
-
     private final NoteNodeService noteNodeService;
     private final NoteService noteService;
+    private final NoteExportAttachments noteExportAttachments;
 
-    public NoteExportService(NoteNodeService noteNodeService, NoteService noteService) {
+    public NoteExportService(NoteNodeService noteNodeService, NoteService noteService,
+            NoteExportAttachments noteExportAttachments) {
         this.noteNodeService = noteNodeService;
         this.noteService = noteService;
+        this.noteExportAttachments = noteExportAttachments;
     }
 
     /** One folder the export will write, beside the ZIP path its name became. */
@@ -150,8 +148,11 @@ public class NoteExportService {
     public record ExportPlan(ExportFolder root, List<ExportFolder> foldersInOrder) {
     }
 
-    /** What an export wrote, for the one log line it leaves behind. */
-    public record ExportCounts(int folders, int notes) {
+    /** What an export wrote, for the one log line it leaves behind. {@code attachmentBytes} is what the export PLANNED
+     *  to write, read off the attachment rows it had to read - the manifest carries the same number, and neither is a
+     *  cap: no ceiling was ruled and none is written. */
+    public record ExportCounts(int folders, int notes, int attachmentEntries, long attachmentBytes,
+            int referencedButNotWritten) {
     }
 
     /**
@@ -199,9 +200,10 @@ public class NoteExportService {
         while (!queue.isEmpty()) {
             Pending pending = queue.poll();
             NoteNode folder = pending.node();
+            String ownName = NoteExportNaming.sanitizeName(folder.getName(), NoteExportNaming.UNTITLED_FOLDER_BASE);
             String path = pending.parentPath() == null
-                    ? claim(claimedPaths, sanitizeName(folder.getName(), UNTITLED_FOLDER_BASE))
-                    : claim(claimedPaths, pending.parentPath() + "/" + sanitizeName(folder.getName(), UNTITLED_FOLDER_BASE));
+                    ? NoteExportNaming.claim(claimedPaths, ownName)
+                    : NoteExportNaming.claim(claimedPaths, pending.parentPath() + "/" + ownName);
 
             ordered.add(new ExportFolder(folder, path));
 
@@ -232,9 +234,21 @@ public class NoteExportService {
      *         {@code web/ApiProblemAdvice} cannot answer at this point and this class does not pretend it can.
      */
     public ExportCounts writeZip(ExportPlan plan, String callerLogin, OutputStream target) throws IOException {
+        // HALF 3, THE ORDER OF THE CLAIMS, written down because it is the whole point of it: every folder path the plan
+        // settled is claimed FIRST, so a folder of the caller's own tree always keeps the name the plan gave it and it
+        // is the export's OWN two names that move if they clash with a real folder. Then the export's two names, then
+        // the notes as they are walked, then the attachment entries. One set, one order, every kind of entry.
         Set<String> claimedPaths = new HashSet<>();
+        for (ExportFolder folder : plan.foldersInOrder()) {
+            claimedPaths.add(folder.entryPath().toLowerCase(Locale.ROOT));
+        }
+
+        NoteExportAttachments.Run attachments = noteExportAttachments.newRun(callerLogin);
+        noteExportAttachments.reserveNames(attachments, claimedPaths, plan.root().entryPath());
+
         int folders = 0;
         int notes = 0;
+        int attachmentEntries = 0;
 
         ZipOutputStream zip = new ZipOutputStream(target, StandardCharsets.UTF_8);
         OutputStreamWriter bodyWriter = new OutputStreamWriter(zip, StandardCharsets.UTF_8);
@@ -246,7 +260,6 @@ public class NoteExportService {
                 // folder is still part of the export. Trailing '/' is how a ZIP says "this entry is a directory".
                 zip.putNextEntry(new ZipEntry(folder.entryPath() + "/"));
                 zip.closeEntry();
-                claimedPaths.add(folder.entryPath().toLowerCase(Locale.ROOT));
                 folders++;
 
                 int page = 0;
@@ -256,12 +269,19 @@ public class NoteExportService {
                     List<Note> rows = batch.getContent();
 
                     for (Note row : rows) {
-                        String entryPath = claimNoteEntry(claimedPaths, folder.entryPath(), row.getTitle());
+                        String entryPath = NoteExportNaming.claimNoteEntry(claimedPaths, folder.entryPath(),
+                                row.getTitle());
                         zip.putNextEntry(new ZipEntry(entryPath));
                         // VERBATIM, the half-1 ruling: no heading, no front matter, no added newline. An empty note
                         // writes an empty entry. Written through a writer so the text is never copied as one byte
                         // array on top of the String the row already is.
-                        bodyWriter.write(row.getContent() == null ? "" : row.getContent());
+                        // HALF 3 narrows that word, and only that word: an attachment link of the shape this
+                        // application writes is replaced by the relative path of the entry that will hold those bytes,
+                        // and every other character of the row travels as it was. The narrowing itself belongs to
+                        // `NoteExportAttachments`, which owns the link shape, the rewrite and the entry names.
+                        String body = noteExportAttachments.rewriteNoteBody(attachments,
+                                row.getContent() == null ? "" : row.getContent(), entryPath, claimedPaths);
+                        bodyWriter.write(body);
                         bodyWriter.flush();
                         zip.closeEntry();
                         notes++;
@@ -273,6 +293,14 @@ public class NoteExportService {
                     page++;
                 }
             }
+
+            // THE MANIFEST BEFORE THE BULK: the reader gets the list of what is coming, and of what was referenced and
+            // could not be written, before the attachment bytes arrive.
+            zip.putNextEntry(new ZipEntry(attachments.manifestPath()));
+            noteExportAttachments.writeManifest(attachments, bodyWriter, plan.root().entryPath(), folders, notes);
+            zip.closeEntry();
+
+            attachmentEntries = noteExportAttachments.streamAttachments(attachments, zip);
 
             bodyWriter.flush();
             zip.finish(); // the ZIP's own tail: every byte of every entry is in the stream before this returns
@@ -293,66 +321,11 @@ public class NoteExportService {
             }
         }
 
-        LOGGER.info("Export written: {} folders, {} note entries.", folders, notes);
-        return new ExportCounts(folders, notes);
-    }
-
-    /** The ZIP's own file name, the name {@code Content-Disposition} carries: the exported folder's name, half 1's
-     *  rules, plus {@code .zip}. */
-    public static String zipFileNameFor(String folderName) {
-        return sanitizeName(folderName, UNTITLED_FOLDER_BASE) + ZIP_FILE_SUFFIX;
-    }
-
-    /** The name one note's title becomes INSIDE the zip, without the folder path in front of it. */
-    static String noteFileNameFor(String title) {
-        return sanitizeName(title, UNTITLED_NOTE_BASE) + NOTE_ENTRY_SUFFIX;
-    }
-
-    /**
-     * Half 1's rules, step for step (see the header). Package-private rather than private so
-     * {@code NoteExportServiceTest} can ask it the boundary questions directly instead of reading them out of zip
-     * bytes.
-     */
-    static String sanitizeName(String raw, String fallback) {
-        String value = raw == null ? "" : raw;
-
-        String cleaned = ILLEGAL_NAME_CHARS.matcher(value).replaceAll("-");
-        cleaned = NAME_EDGES.matcher(cleaned).replaceAll("");
-
-        if (cleaned.length() > NAME_MAX_CHARS) {
-            cleaned = cleaned.substring(0, NAME_MAX_CHARS);
-        }
-
-        cleaned = TRAILING_EDGES.matcher(cleaned).replaceAll("");
-
-        return cleaned.isEmpty() ? fallback : cleaned;
-    }
-
-    /** Claim a folder path, suffixing `-2`, `-3` ... on a case-insensitive clash. */
-    private static String claim(Set<String> claimed, String path) {
-        String candidate = path;
-        int attempt = 2;
-
-        while (!claimed.add(candidate.toLowerCase(Locale.ROOT))) {
-            candidate = path + "-" + attempt;
-            attempt++;
-        }
-
-        return candidate;
-    }
-
-    /** Claim a note entry, the same rule with `.md` kept at the end of the name rather than after the suffix. */
-    private static String claimNoteEntry(Set<String> claimed, String folderPath, String title) {
-        String stem = folderPath + "/" + sanitizeName(title, UNTITLED_NOTE_BASE);
-        String candidate = stem + NOTE_ENTRY_SUFFIX;
-        int attempt = 2;
-
-        while (!claimed.add(candidate.toLowerCase(Locale.ROOT))) {
-            candidate = stem + "-" + attempt + NOTE_ENTRY_SUFFIX;
-            attempt++;
-        }
-
-        return candidate;
+        int notWritten = attachments.unresolvedReferences().size();
+        LOGGER.info("Export written: {} folders, {} note entries, {} attachment entries of {} bytes planned, "
+                + "{} referenced but not written.", folders, notes, attachmentEntries,
+                attachments.plannedAttachmentBytes(), notWritten);
+        return new ExportCounts(folders, notes, attachmentEntries, attachments.plannedAttachmentBytes(), notWritten);
     }
 
     /** Every page of the caller's own folder tree, the way the sidebar consumes `/notenodes/active`: page by page

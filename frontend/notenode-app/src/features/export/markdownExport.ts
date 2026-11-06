@@ -46,6 +46,18 @@ import type { Note } from '../../models/Note';
  * is now LAST IN THE `Note` GROUP of `../ui/menuGroups.ts`, and the one read of its key moved there with it. The two
  * paragraphs above stand as the record of the stop that built the entry; this one is what holds. Nothing about THIS file
  * changed in the move: it still holds no flag read and no store read, and `src/flags.test.ts` re-took its counts as zero.
+ *
+ * HALF 3 LANDED THE SAME DAY (2026-11-06), ON THE OWNER'S WORDS "I want both B and C. Do it now", AND THE BULLET ABOVE
+ * THAT CALLED THE ATTACHMENTS "unrulied" STANDS AS THIS FILE'S OWN RECORD: superseded for the row, kept as written, and
+ * this paragraph is the one that holds. What was ruled lives in the ZIP half - a manifest naming every attachment the
+ * exported notes reference (what was written and what was not) AND the bytes themselves, with each note's link rewritten
+ * to the entry that now holds them. WHAT THIS FILE KEEPS is what it already wrote: one note, one `.md`, the row's text
+ * VERBATIM, and an attachment link spelled exactly the way the live app spells it - a single downloaded note has no room
+ * for a second file, so its link still resolves only inside the running application. That asymmetry between the two
+ * halves of one row is now a named shape, not an accident: it is written in
+ * `backend/.../service/NoteExportAttachments.java` and pinned in `NoteExportServiceTest`. The byte sum the manifest
+ * carries is data and not a limit - no ceiling was ruled and none is written here. And the LIVE reading of an export is
+ * still the owner's: no browser act, no cookie read and no login has been taken for this row.
  */
 
 /** What the downloaded file's MIME type is asked for. `text/markdown` is the type the `Web Machine` MIME registry

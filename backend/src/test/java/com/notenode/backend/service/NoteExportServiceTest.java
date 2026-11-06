@@ -2,6 +2,7 @@ package com.notenode.backend.service;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -21,10 +22,12 @@ import java.io.IOException;
 import java.io.OutputStream;
 import java.lang.reflect.Field;
 import java.nio.charset.StandardCharsets;
+import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
@@ -37,6 +40,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 
 import com.notenode.backend.model.Note;
+import com.notenode.backend.model.NoteAttachment;
 import com.notenode.backend.model.NoteNode;
 
 /*
@@ -50,10 +54,31 @@ import com.notenode.backend.model.NoteNode;
  * WHAT "streamed" means for a test. The bytes are written into an `OutputStream` this file supplies, and read back with
  * an ordinary `java.util.zip.ZipInputStream` - the same library the export writes with and the same shape an ordinary
  * unzipper reads. No temp file exists in either half, so there is nothing on disk to check.
+ *
+ * HALF 3 (2026-11-06) CHANGED TWO THINGS ABOUT THIS FILE, and neither one is a changed claim about half 2.
+ *  - THE READS IT MOCKS. The two folder and note reads stay mocked exactly as they were. Added beside them: the two
+ *    attachment reads, mocked the same way - while the collaborator built over those mocks is the REAL
+ *    `NoteExportAttachments`, because the link shape, the entry names, the manifest text and the order the bytes go in
+ *    ARE what half 3 has to be asked about, and mocking them here would only prove that a mock answers what it is told.
+ *  - ONE ENTRY EVERY EXPORT NOW CARRIES: `<root>/notenode-export-manifest.txt`. Every assertion below that reads "the
+ *    entries are exactly ..." moved because of that one fact, and each one says so beside its new list. Half 2's claims
+ *    about folder paths, note names, the collision suffixes, the page loop and the verbatim body are unchanged.
+ *  - THE FOUR NAMING ROWS THIS FILE USED TO HOLD moved VERBATIM to `NoteExportNamingTest`, together with the rules they
+ *    pin, which now live in `NoteExportNaming`. The rows left here keep pinning the same names through the zip bytes.
  */
 class NoteExportServiceTest {
 
     private static final String CALLER = "notenodeallowed";
+
+    /** The bucket the export injects the way `NoteAttachmentController` does (`minio.bucket`, `notenodebucket`). */
+    private static final String BUCKET = "notenodebucket";
+
+    /** Two signatures in the shape `HexFormat.of().formatHex` produces: 64 lower-case hex characters. */
+    private static final String SIG_A = "a".repeat(64);
+    private static final String SIG_B = "b".repeat(64);
+
+    /** The entry every export carries, whatever else it carries. */
+    private static final String MANIFEST_AT_ROOT = "ROOT/notenode-export-manifest.txt";
 
     private static final UUID ROOT_ID = UUID.fromString("11111111-1111-1111-1111-111111111111");
     private static final UUID CHILD_ID = UUID.fromString("22222222-2222-2222-2222-222222222222");
@@ -62,7 +87,10 @@ class NoteExportServiceTest {
 
     private final NoteNodeService noteNodeService = mock(NoteNodeService.class);
     private final NoteService noteService = mock(NoteService.class);
-    private final NoteExportService service = new NoteExportService(noteNodeService, noteService);
+    private final NoteAttachmentService noteAttachmentService = mock(NoteAttachmentService.class);
+    private final AttachmentManagerService attachmentManagerService = mock(AttachmentManagerService.class);
+    private final NoteExportService service = new NoteExportService(noteNodeService, noteService,
+            new NoteExportAttachments(noteAttachmentService, attachmentManagerService, BUCKET));
 
     // ---- the builders every test below reads ----
 
@@ -107,6 +135,39 @@ class NoteExportServiceTest {
         int from = (int) Math.min(pageable.getOffset(), all.size());
         int to = Math.min(from + pageable.getPageSize(), all.size());
         return new PageImpl<>(all.subList(from, to), pageable, all.size());
+    }
+
+    /** One stored file row of the caller, in the shape `NoteAttachment` holds it. */
+    private static NoteAttachment fileRow(String signature, String filename, long sizeBytes, String mimeType,
+            boolean marked) {
+        return new NoteAttachment(signature, CALLER, filename, sizeBytes, mimeType,
+                OffsetDateTime.parse("2026-11-06T10:00:00Z"), marked);
+    }
+
+    /** The caller HOLDS this signature and its bytes are reachable: the row the manifest reads, and the stream the entry
+     *  is written from. ONE stub per signature, because one signature is read once per export by design. */
+    private void callerHoldsFile(String signature, String filename, long sizeBytes, String mimeType,
+            byte[] storedBytes) throws Exception {
+        when(noteAttachmentService.findOwnedBySignature(signature, CALLER))
+                .thenReturn(Optional.of(fileRow(signature, filename, sizeBytes, mimeType, false)));
+        when(attachmentManagerService.downloadAttachment(BUCKET, signature, CALLER))
+                .thenReturn(new ByteArrayInputStream(storedBytes));
+    }
+
+    /** The caller holds NO row for that signature - what `findOwnedBySignature` answers for an absent one. */
+    private void callerHoldsNoRow(String signature) {
+        when(noteAttachmentService.findOwnedBySignature(signature, CALLER)).thenReturn(Optional.empty());
+    }
+
+    /** The caller holds the row and has marked it deleted. */
+    private void callerHoldsMarkedFile(String signature, String filename, long sizeBytes) {
+        when(noteAttachmentService.findOwnedBySignature(signature, CALLER))
+                .thenReturn(Optional.of(fileRow(signature, filename, sizeBytes, "image/png", true)));
+    }
+
+    /** A link spelled the way `useAttachments.ts` writes one into a note's text. */
+    private static String linkOf(String signature) {
+        return "![a.png](/api/attachments/download/" + signature + ")";
     }
 
     /** The entries an export wrote, in the order they were written, each with the bytes it carries. */
@@ -238,7 +299,12 @@ class NoteExportServiceTest {
 
         Map<String, String> entries = readBack(exportOf(ROOT_ID));
 
-        assertEquals(Map.of("ROOT/", ""), entries);
+        // HALF 3 MOVED THIS LIST, and only this list: an export now carries one more entry even when it writes nothing
+        // else - the manifest. The folder entry itself, and what it means for an empty folder, are unchanged.
+        assertEquals(List.of("ROOT/", MANIFEST_AT_ROOT), new ArrayList<>(entries.keySet()));
+        assertEquals("", entries.get("ROOT/"));
+        assertTrue(entries.get(MANIFEST_AT_ROOT).startsWith("notenode folder export - MANIFEST\n"),
+                "the manifest is a plain text entry, not a second machine format");
     }
 
     @Test
@@ -251,8 +317,9 @@ class NoteExportServiceTest {
 
         Map<String, String> entries = readBack(exportOf(ROOT_ID));
 
-        assertEquals(List.of("ROOT/", "ROOT/Top note.md", "ROOT/child/", "ROOT/child/Deep note.md"),
-                new ArrayList<>(entries.keySet()));
+        assertEquals(List.of("ROOT/", "ROOT/Top note.md", "ROOT/child/", "ROOT/child/Deep note.md", MANIFEST_AT_ROOT),
+                new ArrayList<>(entries.keySet()),
+                "half 3 adds the manifest entry at the end of the order, after every folder and note of the walk");
         assertEquals("top body", entries.get("ROOT/Top note.md"));
         assertEquals("deep body", entries.get("ROOT/child/Deep note.md"));
     }
@@ -293,7 +360,8 @@ class NoteExportServiceTest {
 
         Map<String, String> entries = readBack(exportOf(ROOT_ID));
 
-        assertEquals(1 + allNotes.size(), entries.size());
+        assertEquals(2 + allNotes.size(), entries.size(),
+                "one more entry than half 2 wrote: the manifest every export carries");
         assertEquals("body 0", entries.get("ROOT/Note 0.md"));
         assertEquals("body 120", entries.get("ROOT/Note 120.md"));
 
@@ -302,49 +370,16 @@ class NoteExportServiceTest {
         assertEquals(List.of(0, 1, 2), pages.getAllValues().stream().map(Pageable::getPageNumber).toList());
     }
 
-    // ---- the naming, half 1's rules ----
-
-    @Test
-    void eachRunOfIllegalCharactersBecomesOneDashAndNothingElseMoves() {
-        assertEquals("a-b", NoteExportService.sanitizeName("a//b", NoteExportService.UNTITLED_FOLDER_BASE));
-        assertEquals("a-b-c", NoteExportService.sanitizeName("a/:*?\"<>|b\\c", NoteExportService.UNTITLED_FOLDER_BASE));
-        assertEquals("a-b", NoteExportService.sanitizeName(
-                "a" + (char) 1 + (char) 2 + (char) 31 + "b", NoteExportService.UNTITLED_FOLDER_BASE));
-        assertEquals("a b-c", NoteExportService.sanitizeName("a b\tc", NoteExportService.UNTITLED_FOLDER_BASE),
-                "a tab is a control character, so half 1 turns it into a dash and not into a space");
-    }
-
-    @Test
-    void leadingAndTrailingDotsAndSpacesAreDroppedAndACutThatCreatesOneDropsThemAgain() {
-        assertEquals("name", NoteExportService.sanitizeName("..  name  ..", NoteExportService.UNTITLED_FOLDER_BASE));
-        assertEquals("name", NoteExportService.sanitizeName("  name  ", NoteExportService.UNTITLED_FOLDER_BASE));
-        // 201 characters, cut to the cap: the cut lands ON a trailing space, and the strip after the cut is what keeps
-        // the name the browser asked for and the name that arrives the same thing.
-        String twoHundredAndOne = "x".repeat(199) + " y";
-        assertEquals(199, NoteExportService.sanitizeName(twoHundredAndOne, NoteExportService.UNTITLED_FOLDER_BASE).length(),
-                "the cut leaves a trailing space, and the strip after the cut is what removes it");
-        assertEquals("x".repeat(199), NoteExportService.sanitizeName(twoHundredAndOne, NoteExportService.UNTITLED_FOLDER_BASE));
-    }
-
-    @Test
-    void aNameOfNothingAtAllFallsBackWhileANameOfOnlyIllegalCharactersKeepsTheDashHalfOneGivesThem() {
-        // Half 1 measured this shape, not a prettier one: a RUN of illegal characters becomes one dash, and one dash
-        // IS a usable file name. The fallback belongs to a title that leaves nothing at all - dots, spaces, nothing.
-        assertEquals("-", NoteExportService.sanitizeName("///", NoteExportService.UNTITLED_NOTE_BASE));
-        assertEquals("-.md", NoteExportService.noteFileNameFor("///"));
-        assertEquals("note.md", NoteExportService.noteFileNameFor("..."));
-        assertEquals("note.md", NoteExportService.noteFileNameFor("   "));
-        assertEquals("note.md", NoteExportService.noteFileNameFor(""));
-        assertEquals("note.md", NoteExportService.noteFileNameFor(null));
-        assertEquals("folder.zip", NoteExportService.zipFileNameFor("..."));
-        assertEquals("folder.zip", NoteExportService.zipFileNameFor(null));
-    }
-
-    @Test
-    void aTitleAtTheCapKeepsItsNameAndOnePastTheCapIsCutAtTheCap() {
-        assertEquals("x".repeat(200) + ".md", NoteExportService.noteFileNameFor("x".repeat(200)));
-        assertEquals("x".repeat(200) + ".md", NoteExportService.noteFileNameFor("x".repeat(255)));
-    }
+    // ---- the naming, half 1's rules: THE FOUR ROWS OF THIS BLOCK MOVED, AND THIS SAYS WHERE ----
+    //
+    // They are in `NoteExportNamingTest` now, VERBATIM except for the class they are asked of: `sanitizeName`,
+    // `noteFileNameFor`, `zipFileNameFor` and the base-name constants moved out of `NoteExportService` into
+    // `NoteExportNaming`, which is the split `NoteExportService`'s own header named in advance. The four rows are
+    // `eachRunOfIllegalCharactersBecomesOneDashAndNothingElseMoves`,
+    // `leadingAndTrailingDotsAndSpacesAreDroppedAndACutThatCreatesOneDropsThemAgain`,
+    // `aNameOfNothingAtAllFallsBackWhileANameOfOnlyIllegalCharactersKeepsTheDashHalfOneGivesThem` and
+    // `aTitleAtTheCapKeepsItsNameAndOnePastTheCapIsCutAtTheCap`. What stays below pins the SAME names the way half 2
+    // pinned them - through the bytes of a written zip - and no naming rule moved in the transfer.
 
     @Test
     void twoTitlesThatSanitiseToTheSameNameBothArriveAndTheSecondCarriesADashTwo() throws IOException {
@@ -353,7 +388,8 @@ class NoteExportServiceTest {
 
         Map<String, String> entries = readBack(exportOf(ROOT_ID));
 
-        assertEquals(List.of("ROOT/", "ROOT/a-b.md", "ROOT/a-b-2.md"), new ArrayList<>(entries.keySet()));
+        assertEquals(List.of("ROOT/", "ROOT/a-b.md", "ROOT/a-b-2.md", MANIFEST_AT_ROOT),
+                new ArrayList<>(entries.keySet()));
         assertEquals("first", entries.get("ROOT/a-b.md"));
         assertEquals("second", entries.get("ROOT/a-b-2.md"));
     }
@@ -368,7 +404,8 @@ class NoteExportServiceTest {
 
         Map<String, String> entries = readBack(exportOf(ROOT_ID));
 
-        assertEquals(List.of("ROOT/", "ROOT/rootNote.md", "ROOT/RootNote-2.md"), new ArrayList<>(entries.keySet()));
+        assertEquals(List.of("ROOT/", "ROOT/rootNote.md", "ROOT/RootNote-2.md", MANIFEST_AT_ROOT),
+                new ArrayList<>(entries.keySet()));
     }
 
     @Test
@@ -384,7 +421,8 @@ class NoteExportServiceTest {
         Map<String, String> entries = readBack(exportOf(ROOT_ID));
 
         assertEquals(List.of("ROOT/", "ROOT/same/", "ROOT/same/First folder note.md",
-                "ROOT/same-2/", "ROOT/same-2/Second folder note.md"), new ArrayList<>(entries.keySet()));
+                "ROOT/same-2/", "ROOT/same-2/Second folder note.md", MANIFEST_AT_ROOT),
+                new ArrayList<>(entries.keySet()));
     }
 
     // ---- the walk's own guards ----
@@ -402,7 +440,7 @@ class NoteExportServiceTest {
 
         Map<String, String> entries = readBack(exportOf(ROOT_ID));
 
-        assertEquals(List.of("ROOT/", "ROOT/child/"), new ArrayList<>(entries.keySet()));
+        assertEquals(List.of("ROOT/", "ROOT/child/", MANIFEST_AT_ROOT), new ArrayList<>(entries.keySet()));
     }
 
     @Test
@@ -553,10 +591,241 @@ class NoteExportServiceTest {
         assertEquals("stream close failure", raised.getMessage());
     }
 
+    // ---- half 3: the rewrite, the attachment entries and the manifest ----
+    //
+    // The owner's ruling these rows answer, verbatim: "I want both B and C. Do it now." B is the manifest, C is the
+    // bytes inside the ZIP with the note's link rewritten to them. What these rows pin is what the export WRITES;
+    // `NoteExportAttachmentsTest` asks the same half at the level of one note's text and one relative path.
+
+    /** The manifest of an export written from a folder named ROOT, split the way it is written: one line per claim. */
+    private static List<String> manifestLinesOf(Map<String, String> entries) {
+        return List.of(entries.get(MANIFEST_AT_ROOT).split("\n"));
+    }
+
+    @Test
+    void aLinkOfTheShapeThisApplicationWritesIsRewrittenAtTheRootOneFolderDownAndTwoDown() throws Exception {
+        treeOf(List.of(
+                folder(ROOT_ID, "ROOT", null),
+                folder(CHILD_ID, "child", ROOT_ID),
+                folder(GRANDCHILD_ID, "grandchild", CHILD_ID)));
+        notesOf(ROOT_ID, List.of(note("Root note", linkOf(SIG_A), ROOT_ID)));
+        notesOf(CHILD_ID, List.of(note("Child note", linkOf(SIG_A), CHILD_ID)));
+        notesOf(GRANDCHILD_ID, List.of(note("Deep note", linkOf(SIG_A), GRANDCHILD_ID)));
+        callerHoldsFile(SIG_A, "photo.png", 9L, "image/png", "PNG BYTES".getBytes(StandardCharsets.UTF_8));
+
+        Map<String, String> entries = readBack(exportOf(ROOT_ID));
+        String entryName = "ROOT/notenode-attachments/" + SIG_A + ".png";
+
+        assertEquals(List.of("ROOT/", "ROOT/Root note.md", "ROOT/child/", "ROOT/child/Child note.md",
+                "ROOT/child/grandchild/", "ROOT/child/grandchild/Deep note.md", MANIFEST_AT_ROOT, entryName),
+                new ArrayList<>(entries.keySet()),
+                "the manifest comes before the attachment bytes it describes, and the attachment entry is last");
+        assertEquals("![a.png](notenode-attachments/" + SIG_A + ".png)", entries.get("ROOT/Root note.md"),
+                "a note in the exported root carries no `../` at all");
+        assertEquals("![a.png](../notenode-attachments/" + SIG_A + ".png)", entries.get("ROOT/child/Child note.md"));
+        assertEquals("![a.png](../../notenode-attachments/" + SIG_A + ".png)",
+                entries.get("ROOT/child/grandchild/Deep note.md"));
+        assertEquals("PNG BYTES", entries.get(entryName),
+                "the suffix is the stored file name's own - `.png` because the row's name ends `.png`");
+
+        verify(noteAttachmentService, times(1)).findOwnedBySignature(SIG_A, CALLER);
+        verify(attachmentManagerService, times(1)).downloadAttachment(BUCKET, SIG_A, CALLER);
+    }
+
+    @Test
+    void oneSignatureNamedByTwoNotesIsONEEntryAndEachNoteGetsThePathThatFitsItsOwnDepth() throws Exception {
+        treeOf(List.of(
+                folder(ROOT_ID, "ROOT", null),
+                folder(CHILD_ID, "child", ROOT_ID)));
+        notesOf(ROOT_ID, List.of(note("First note", linkOf(SIG_A), ROOT_ID)));
+        notesOf(CHILD_ID, List.of(note("Second note", linkOf(SIG_A), CHILD_ID)));
+        callerHoldsFile(SIG_A, "photo.png", 7L, "image/png", "the bytes".getBytes(StandardCharsets.UTF_8));
+
+        Map<String, String> entries = readBack(exportOf(ROOT_ID));
+
+        assertEquals(1, entries.keySet().stream()
+                .filter(name -> name.startsWith("ROOT/notenode-attachments/"))
+                .count(), "content-addressed: the same bytes referenced twice are ONE entry, read from storage once");
+        assertEquals("![a.png](notenode-attachments/" + SIG_A + ".png)", entries.get("ROOT/First note.md"));
+        assertEquals("![a.png](../notenode-attachments/" + SIG_A + ".png)", entries.get("ROOT/child/Second note.md"));
+
+        verify(noteAttachmentService, times(1)).findOwnedBySignature(SIG_A, CALLER);
+        verify(attachmentManagerService, times(1)).downloadAttachment(BUCKET, SIG_A, CALLER);
+        assertTrue(entries.get(MANIFEST_AT_ROOT).contains("ROOT/First note.md; ROOT/child/Second note.md"),
+                "the manifest names BOTH notes that reference the one entry, by the path each of them got");
+    }
+
+    @Test
+    void aMarkedFileIsNotWrittenItsNoteKeepsItsOwnLinkAndTheManifestNamesTheReason() throws Exception {
+        treeOf(List.of(folder(ROOT_ID, "ROOT", null)));
+        notesOf(ROOT_ID, List.of(note("Marked file note", linkOf(SIG_B), ROOT_ID)));
+        callerHoldsMarkedFile(SIG_B, "old photo.png", 42L);
+
+        Map<String, String> entries = readBack(exportOf(ROOT_ID));
+
+        assertEquals(linkOf(SIG_B), entries.get("ROOT/Marked file note.md"),
+                "the note's text travels EXACTLY as its row holds it when this export will not write the bytes");
+        assertTrue(entries.keySet().stream().noneMatch(name -> name.startsWith("ROOT/notenode-attachments/")),
+                "a marked file writes no entry, and no empty attachment directory is invented around it");
+        assertTrue(entries.get(MANIFEST_AT_ROOT).contains("this caller holds that file and has marked it deleted"),
+                "the manifest says what it refused, in the words that are true of it");
+        assertTrue(entries.get(MANIFEST_AT_ROOT).contains(SIG_B));
+        verify(attachmentManagerService, never())
+                .downloadAttachment(nullable(String.class), nullable(String.class), nullable(String.class));
+    }
+
+    @Test
+    void aSignatureThisCallerHoldsNoRowForIsUnresolvedWithItsOwnReasonAndItsNoteKeepsItsLink() throws Exception {
+        treeOf(List.of(folder(ROOT_ID, "ROOT", null)));
+        notesOf(ROOT_ID, List.of(note("Foreign or absent", linkOf(SIG_A), ROOT_ID)));
+        callerHoldsNoRow(SIG_A);
+
+        Map<String, String> entries = readBack(exportOf(ROOT_ID));
+
+        assertEquals(linkOf(SIG_A), entries.get("ROOT/Foreign or absent.md"));
+        assertTrue(entries.get(MANIFEST_AT_ROOT)
+                .contains("no active attachment row of this caller for that signature"),
+                "the manifest says what THIS caller holds, which is the only thing this export measured: whether "
+                        + "somebody else holds those bytes stays inside the refusals (open ask B2)");
+        verify(attachmentManagerService, never())
+                .downloadAttachment(nullable(String.class), nullable(String.class), nullable(String.class));
+    }
+
+    @Test
+    void aTokenInThatShapeThatIsNotASignatureIsLeftByteIdenticalAndNotCountedAtAll() throws IOException {
+        String body = "![oops](/api/attachments/download/notasignature) and "
+                + "![short](/api/attachments/download/abc123) and "
+                + "`/api/attachments/download/zzzzzzzzzzzzzzzz`";
+        treeOf(List.of(folder(ROOT_ID, "ROOT", null)));
+        notesOf(ROOT_ID, List.of(note("No attachment here", body, ROOT_ID)));
+
+        Map<String, String> entries = readBack(exportOf(ROOT_ID));
+
+        assertEquals(body, entries.get("ROOT/No attachment here.md"),
+                "not 8-to-64 lower-case hex, so it is text and not a reference: the row's text travels unchanged");
+        assertTrue(entries.get(MANIFEST_AT_ROOT).contains("attachment entries: 0"));
+        assertTrue(entries.get(MANIFEST_AT_ROOT).contains("referenced but not written: 0"),
+                "and it is not counted as a reference either: this class does not guess at a link");
+        verify(noteAttachmentService, never()).findOwnedBySignature(nullable(String.class), nullable(String.class));
+    }
+
+    @Test
+    void aRealFolderNamedLikeTheExportsOwnDirectoryKeepsItsNameAndTheExportsDirectoryYields() throws Exception {
+        // THE ORDER OF THE CLAIMS, measured rather than asserted from a header: every folder path of the plan is
+        // claimed BEFORE the export reserves its own two names, so a folder of the caller's tree is the FIRST claimant
+        // and it is the synthetic directory that carries the `-2`. `NoteExportNamingTest`
+        // `aClashOfAttachmentNamesIsClaimedCaseInsensitivelyLikeEveryOtherNameInOneExport` pins the claim rule itself;
+        // this row pins the ORDER the export applies it in.
+        treeOf(List.of(
+                folder(ROOT_ID, "ROOT", null),
+                folder(CHILD_ID, "notenode-attachments", ROOT_ID)));
+        notesOf(CHILD_ID, List.of(note("A note in a folder of that name", linkOf(SIG_A), CHILD_ID)));
+        notesOf(ROOT_ID, List.of());
+        callerHoldsFile(SIG_A, "clip.mp4", 4L, "video/mp4", "bytes".getBytes(StandardCharsets.UTF_8));
+
+        Map<String, String> entries = readBack(exportOf(ROOT_ID));
+
+        assertTrue(entries.containsKey("ROOT/notenode-attachments/"),
+                "the caller's own folder keeps the name its row carries");
+        assertTrue(entries.containsKey("ROOT/notenode-attachments/A note in a folder of that name.md"));
+        assertTrue(entries.containsKey("ROOT/notenode-attachments-2/" + SIG_A + ".mp4"),
+                "the export's own attachment directory is the one that gets the suffix");
+        assertEquals("![a.png](../notenode-attachments-2/" + SIG_A + ".mp4)",
+                entries.get("ROOT/notenode-attachments/A note in a folder of that name.md"),
+                "and the rewritten link points at the renamed directory, not at the folder the reader can see");
+    }
+
+    @Test
+    void theManifestCarriesTheCountsTheExportSettledAndEveryReferenceItCouldNotWrite() throws Exception {
+        treeOf(List.of(
+                folder(ROOT_ID, "ROOT", null),
+                folder(CHILD_ID, "child", ROOT_ID)));
+        notesOf(ROOT_ID, List.of(
+                note("Written attachment", linkOf(SIG_A), ROOT_ID),
+                note("Plain note", "no link here", ROOT_ID)));
+        notesOf(CHILD_ID, List.of(note("Absent attachment", linkOf(SIG_B), CHILD_ID)));
+        callerHoldsFile(SIG_A, "photo.png", 11L, "image/png", "eleven bytes".getBytes(StandardCharsets.UTF_8));
+        callerHoldsNoRow(SIG_B);
+
+        List<String> manifest = manifestLinesOf(readBack(exportOf(ROOT_ID)));
+
+        assertEquals("notenode folder export - MANIFEST", manifest.get(0));
+        assertEquals("exported root entry: ROOT", manifest.get(1));
+        assertEquals("folders: 2", manifest.get(2));
+        assertEquals("note entries: 3", manifest.get(3));
+        assertEquals("attachment entries: 1", manifest.get(4));
+        assertEquals("attachment bytes: 11", manifest.get(5),
+                "the PLANNED sum, read off the rows the export had to read: a number a reader can see, not a limit");
+        assertEquals("referenced but not written: 1", manifest.get(6));
+        assertEquals("", manifest.get(7), "one blank line, then the entry list");
+        assertEquals("ATTACHMENT ENTRIES (signature, bytes, mime, stored file name, entry, referenced by)",
+                manifest.get(8));
+        assertEquals(SIG_A + "\t11\timage/png\tphoto.png\tROOT/notenode-attachments/" + SIG_A + ".png\t"
+                + "ROOT/Written attachment.md", manifest.get(9));
+        assertEquals("", manifest.get(10));
+        assertEquals("REFERENCED, NOT WRITTEN (the note's own link was left exactly as its row holds it)",
+                manifest.get(11));
+        assertEquals(SIG_B + "\tno active attachment row of this caller for that signature\t"
+                + "ROOT/child/Absent attachment.md", manifest.get(12));
+    }
+
+    @Test
+    void anAttachmentThatStorageCannotHandOverIsRaisedNotSwallowedAndTheArchiveStopsWhereItStopped() throws Exception {
+        treeOf(List.of(folder(ROOT_ID, "ROOT", null)));
+        notesOf(ROOT_ID, List.of(note("Two attachments", linkOf(SIG_A) + " and " + linkOf(SIG_B), ROOT_ID)));
+        callerHoldsFile(SIG_A, "first.png", 3L, "image/png", "one".getBytes(StandardCharsets.UTF_8));
+        when(noteAttachmentService.findOwnedBySignature(SIG_B, CALLER))
+                .thenReturn(Optional.of(fileRow(SIG_B, "second.png", 5L, "image/png", false)));
+        when(attachmentManagerService.downloadAttachment(BUCKET, SIG_B, CALLER))
+                .thenThrow(new IllegalStateException("Attachment not found or has been deleted"));
+
+        NoteExportService.ExportPlan plan = service.planFolderSubtree(ROOT_ID, CALLER);
+        assertNotNull(plan);
+        ByteArrayOutputStream target = new ByteArrayOutputStream();
+
+        IOException raised = assertThrows(IOException.class, () -> service.writeZip(plan, CALLER, target));
+
+        assertTrue(raised.getMessage().contains(SIG_B),
+                "the failure names the signature it could not write: " + raised.getMessage());
+        assertTrue(target.size() > 0, "the bytes already sent are not taken back - they cannot be");
+
+        Map<String, String> truncated = readBack(target.toByteArray());
+        assertTrue(truncated.containsKey("ROOT/notenode-attachments/" + SIG_A + ".png"),
+                "what this export already wrote is still in the archive the caller holds");
+        assertFalse(truncated.containsKey("ROOT/notenode-attachments/" + SIG_B + ".png"),
+                "and the entry it could not write is not there - which is exactly the cost of streaming a file that "
+                        + "the manifest promised: the list was written BEFORE the bytes, and after the first byte "
+                        + "there is no refusal left to answer with");
+    }
+
+    @Test
+    void theCountsOneExportReportsCarryTheAttachmentNumbersTheLogAndTheManifestRead() throws Exception {
+        treeOf(List.of(
+                folder(ROOT_ID, "ROOT", null),
+                folder(CHILD_ID, "child", ROOT_ID)));
+        notesOf(ROOT_ID, List.of(note("Written", linkOf(SIG_A), ROOT_ID)));
+        notesOf(CHILD_ID, List.of(note("Absent", linkOf(SIG_B), CHILD_ID)));
+        callerHoldsFile(SIG_A, "photo.png", 11L, "image/png", "eleven bytes".getBytes(StandardCharsets.UTF_8));
+        callerHoldsNoRow(SIG_B);
+
+        NoteExportService.ExportPlan plan = service.planFolderSubtree(ROOT_ID, CALLER);
+        assertNotNull(plan);
+        ByteArrayOutputStream target = new ByteArrayOutputStream();
+        NoteExportService.ExportCounts counts = service.writeZip(plan, CALLER, target);
+
+        assertEquals(2, counts.folders());
+        assertEquals(2, counts.notes());
+        assertEquals(1, counts.attachmentEntries());
+        assertEquals(11L, counts.attachmentBytes(), "what the export PLANNED to write, read off the rows it read");
+        assertEquals(1, counts.referencedButNotWritten());
+    }
+
     // ---- the shape of the class itself ----
 
     @Test
-    void thisExportHoldsTheTwoReadsItAlreadyHadAndNothingElse() {
+    void thisExportHoldsItsThreeCollaboratorsAndNothingElse() {
+        // THE PIN THIS FILE USED TO READ "the two reads it already had". Half 3 added the third one, so the number moved
+        // here as every other moved pin moves: beside the claim it replaces, with the claim's own words kept below.
         Field[] fields = NoteExportService.class.getDeclaredFields();
         List<String> instanceFields = new ArrayList<>();
         for (Field field : fields) {
@@ -565,8 +834,9 @@ class NoteExportServiceTest {
             }
         }
 
-        assertEquals(List.of("NoteNodeService", "NoteService"), instanceFields,
+        assertEquals(List.of("NoteNodeService", "NoteService", "NoteExportAttachments"), instanceFields,
                 "no storage client, no repository, no temp file, no new mechanism: the export reuses the reads that "
-                        + "already carry the owner predicate");
+                        + "already carry the owner predicate, and half 3's third field is itself made of those reads - "
+                        + "it holds no Minio client and no repository either, which `NoteExportAttachmentsTest` pins");
     }
 }
