@@ -116,11 +116,32 @@ const nonApiSources = import.meta.glob(['../**/*.ts', '../**/*.vue', '!../api/**
 const dialogTextLiteralFiles = [
   '../features/browse/useBrowseTreeWiring.ts',
   '../features/editor/useMarkdownEditor.ts',
+  '../features/export/treeZipExport.ts',
   '../features/history/useFolderHistoryPanel.ts',
   '../features/history/useHistoryPanel.ts',
   '../features/note/useNoteConfirmHandlers.ts',
   '../features/note/useNoteRenameAndMoveDialogs.ts',
 ];
+
+/* RE-POINTED 2026-11-06 (P8 row `R8.2`, the FRONTEND half of the folder export): SIX files became SEVEN and seven
+   occurrences became eight, and the eighth is the first entry of this list that is NOT the text of a network-error copy.
+   It is `src/features/export/treeZipExport.ts`'s `const url = `/api/notenodes/${nodeKey}/export`;`, which is the address a
+   BROWSER IS ASKED TO FETCH - the download link that reaches `GET /notenodes/{id}/export` (half 2, commit `5072c00`).
+   Three things are stated rather than glossed:
+   1. it is NAMED here rather than slipped past this file's own `urlLiterals()` sweep by renaming the line (`const
+      exportUrl = ...` would answer this guard 0 and say nothing true). The guard's whole point is that an `/api` literal
+      outside `src/api` cannot join unnamed, and an address this application sends a user's browser to is the most
+      important kind of literal to name.
+   2. it is STILL not a request. The file issues none: it imports no `axios` and no `../api/client`, composes nothing and
+      holds no response - it sets an anchor's `href` and asks for a download, the shape
+      `../features/attachments/useAttachments.ts` :246 and :250 have used since 2026-10-28 for `/api/attachments/download/`
+      links (whose prefix lives inside a Markdown string, so `urlLiterals()` cannot see those at all - which is why they
+      stayed out of this list and this one is in it).
+   3. the list's NAME says `dialogTextLiteralFiles` and the seventh entry does not fit that name. It stays in the list
+      because the list is this sweep's exception list - the thing it means is "the files outside `src/api` that spell the
+      proxy prefix, every one of them named" - and renaming a list this file's own comment carries since P4.glob is a
+      rewrite of an older record, not a correction of this stop. The name above stands as what it was written for; this
+      paragraph is what it means today. */
 
 /* RE-POINTED 2026-11-03 (docs/P6-PLAN.md section 19, P6 row 5, ASK 24 ruled "(b)", the SECOND of the two tall frontend
    files this row named): ONE ENTRY of this list changed and nothing else in it did. The `'/api/notes'` dialog-text
@@ -926,7 +947,18 @@ describe('every request P4 moved is proven moved - and src/api/** is now the onl
        RE-TAKEN the same day after the owner's word "Put the export in the Note menu" moved the entry and its switch into
        `../features/ui/menuGroups.ts`: the count is UNCHANGED by that move - no file joined the set and none left it, the
        two exclusions still answer 111, and the flag sentence above now names the file one step earlier in the chain. */
-    expect(paths).toHaveLength(111);
+    /* RE-POINTED 2026-11-06 a FIFTH TIME the same day (P8 row `R8.2`, the FRONTEND half of the folder export): 111 ->
+       112, ONE file, in the folder half 1 created - `src/features/export/treeZipExport.ts`, the download link that reaches
+       half 2's `GET /notenodes/{id}/export` (commit `5072c00`). It issues NO request and imports neither `axios` nor
+       `../api/client` nor `../../api/client` - the one file outside `src/api` reaching the shared client is still
+       `../router/index.ts`, pinned below - so the axios gate and the client gate both still answer what they answered.
+       What it DOES carry is one `/api` literal, and it is NAMED in the exception list above rather than hidden: 112 is
+       the sweep, seven files and eight occurrences are the literals, and the paragraph there says why this one is the
+       first entry of that list a browser is actually sent to. Its test sibling
+       `src/features/export/treeZipExport.test.ts` is excluded by the second negative like every other test file, and
+       `'../features/export/'` was already in the folder-presence list below. Re-taken out-of-band the same way every re-point
+       above did it, `find src -name '*.ts' -o -name '*.vue'` through the same two exclusions: 112. */
+    expect(paths).toHaveLength(112);
     expect(paths.length).toBeGreaterThanOrEqual(24);
     // ...both spellings the gate must reach are reached (`?raw` on a `.vue` and on a `.ts`), and every folder the
     // phase wrote into is present, so a folder that MOVES cannot hide from the glob either.
@@ -971,14 +1003,14 @@ describe('every request P4 moved is proven moved - and src/api/** is now the onl
     expect(paths.filter((p) => nonApiSources[p]!.includes(clientFrom))).toEqual(['../router/index.ts']);
   });
 
-  it('the proxy prefixes that DO survive outside src/api are the SIX named dialog-text files - 7 occurrences, both ways', () => {
+  it("the proxy prefixes that DO survive outside src/api are the SEVEN named files - 8 occurrences, both ways (RE-POINTED 2026-11-06 by `R8.2`'s frontend half: SIX became SEVEN)", () => {
     const axiosFrom = ['from', "'axios'"].join(' ');
     const found = Object.keys(nonApiSources)
       .filter((p) => urlLiterals(nonApiSources[p]!).length > 0)
       .sort();
 
     expect(found).toEqual([...dialogTextLiteralFiles].sort());
-    expect(found.reduce((total, p) => total + urlLiterals(nonApiSources[p]!).length, 0)).toBe(7);
+    expect(found.reduce((total, p) => total + urlLiterals(nonApiSources[p]!).length, 0)).toBe(8);
     // An exception that names a file the sweep does not actually read is not an exception, it is a hole; and every
     // one of the six is inside the sweep, so the axios gate above covers them too.
     for (const path of dialogTextLiteralFiles) {
@@ -991,5 +1023,14 @@ describe('every request P4 moved is proven moved - and src/api/** is now the onl
     expect(urlLiterals(nonApiSources['../features/history/useFolderHistoryPanel.ts']!)).toEqual([
       "'/api/notenodesHistory/' + node.key",
     ]);
+
+    /* THE EIGHTH OCCURRENCE, named where it lives (2026-11-06, P8 row `R8.2`'s frontend half). Pinned twice over on
+       purpose: the exact line, and the ABSENCE of every shape a request would take in the same file - because the claim
+       that makes this literal allowed is not "it is short" but "it composes nothing". */
+    expect(urlLiterals(nonApiSources['../features/export/treeZipExport.ts']!)).toEqual([
+      '`/api/notenodes/${nodeKey}/export`',
+    ]);
+    expect(nonApiSources['../features/export/treeZipExport.ts']!.includes('fetch(')).toBe(false);
+    expect(nonApiSources['../features/export/treeZipExport.ts']!.includes('axios')).toBe(false);
   });
 });

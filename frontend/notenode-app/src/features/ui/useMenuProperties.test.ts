@@ -77,7 +77,7 @@ describe('the two `Properties` entries (2026-10-30, item 28: your word "1 both",
     }
   });
 
-  it('the file the entries were added to is MEASURED: 376 lines, 126 OVER the 250 aim, 124 short of 500', () => {
+  it("the file the entries were added to is MEASURED: 421 lines (RE-POINTED 2026-11-06 three times: 376 at `R8.2` half 1's move, 421 at its frontend half), 171 OVER the 250 aim, 79 short of 500", () => {
     /* The ruling of 2026-10-30 (docs/P5-PLAN.md section 3): aim under 250, allowed up to 500, a file that REACHES 500 is
        redesigned. `menuGroups.ts` crossed the aim on item 28 - it read 233 before the two entries joined - and the
        number is written as a number rather than excused: an 11-line entry and an 8-line twin into a 233-line file,
@@ -120,8 +120,19 @@ describe('the two `Properties` entries (2026-10-30, item 28: your word "1 both",
        The rule this file's own header carries - split first, add after - is written as DELAYED rather than dodged: 124
        short of the redesign line is room, and the next entry that does not fit is the third split whatever group it
        belongs to. */
-    expect(lines(menuGroupsSource)).toBe(376);
-    expect(lines(menuGroupsSource) - 250).toBe(126);
-    expect(500 - lines(menuGroupsSource)).toBe(124);
+    /* RE-POINTED A FOURTH TIME the same day (2026-11-06, P8 row `R8.2`'S FRONTEND HALF, the owner's naming of this stop:
+       "one new menu entry \"Export Folder\" LAST IN THE Node group of features/ui/menuGroups.ts with no grey-out"): 376 ->
+       421, read off `git diff --numstat` as 45 insertions / 0 deletions, and where they went: 25 lines of ENTRY and its
+       comment block at the END of the `Node` group (14 comment lines and the 11 lines of the flag ternary that draws the
+       entry), 19 lines of header paragraph naming the group choice and the asymmetry it inherits, and ONE line of
+       signature - the fifth command `menuGroups` is handed. `menuGroupsScreenAndSession.ts` did not move at all (163
+       lines, the four groups the owner's entry does not touch) and `useMenu.ts` moved for its own reasons, measured in
+       its own file. 421 is 171 OVER the 250 aim and 79 short of the 500 redesign line: the file still fits an entry, and
+       what this stop adds to the naming is the fact that the entry it fitted is the SECOND one this file's header has
+       named as the third split's candidate - the next entry that does not fit is that split, whichever group it belongs
+       to, and the two groups that grew are the ones it would separate. */
+    expect(lines(menuGroupsSource)).toBe(421);
+    expect(lines(menuGroupsSource) - 250).toBe(171);
+    expect(500 - lines(menuGroupsSource)).toBe(79);
   });
 });

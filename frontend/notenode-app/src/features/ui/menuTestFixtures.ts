@@ -230,9 +230,27 @@ export const EXPORT_ENTRY = {
   tooltip: 'Save this note as a Markdown file',
 };
 
+/* THE THIRD ENTRY THAT IS NOT A CALLER THUNK (2026-11-06, P8 row `R8.2`, the FRONTEND half of the folder export): the
+   `Node` group's `Export Folder`, pinned the same way its two siblings are - group, label, icon, tooltip, and NO `handler`
+   member, because `MenuHandlers` carries no folder-export member and does not gain one: the command is the THIRD
+   `useMenu()` builds for itself, `() => exportFolderToZip(treeStore.selectedNode)`, on the `sessionLogout` shape (the two
+   measured reasons are `useMenu.ts`'s own - a 279-line caller with no headroom, and a command that belongs where the store
+   is reached). Unlike `Export Note` it is last in the GROUP THAT ACTS ON A FOLDER, which is where the owner put it
+   ("one new menu entry \"Export Folder\" LAST IN THE Node group"), so its seam in the flattened model is the `Node` group's
+   end: caller index 7 (`Node` / `Move`) is followed by it, and caller index 8 (`Note` / `New`) is what comes after. */
+export const EXPORT_FOLDER_ENTRY = {
+  group: 'Node',
+  label: 'Export Folder',
+  icon: 'save_alt',
+  tooltip: 'Save this folder and everything under it as one ZIP file',
+};
+
 /** The two entries whose command `useMenu()` builds for itself, for the record: a later entry that is neither a caller
  *  thunk nor one of these two has to be named here before it can be positioned in the order test below. */
-export const MENU_OWNED_ENTRIES = [EXPORT_ENTRY, SESSION_ENTRY];
+/* RE-POINTED 2026-11-06 (P8 row `R8.2`, frontend half): it is THREE today, and the list is what keeps every positional
+ *  test in this family honest - `callerEntries` filters by `group` / `label`, so a menu-owned entry sitting in the MIDDLE
+ *  of the model cannot shift a `Note`, `Edit`, `View` or `Help` row one index off. */
+export const MENU_OWNED_ENTRIES = [EXPORT_FOLDER_ENTRY, EXPORT_ENTRY, SESSION_ENTRY];
 
 const MENU_OWNED_LABELS = new Set(MENU_OWNED_ENTRIES.map((entry) => `${entry.group}/${entry.label}`));
 

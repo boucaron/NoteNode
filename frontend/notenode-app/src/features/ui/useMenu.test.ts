@@ -106,6 +106,18 @@
  * 27 entries this file counted before. The export's own behaviour (the file name, the body, the refusal) is pinned in
  * `src/features/export/markdownExport.test.ts`, not here: this file pins the MENU.
  *
+ * **RE-POINTED THE SAME DAY A THIRD TIME (2026-11-06, `R8.2`'S FRONTEND HALF, the owner's naming of this stop: "one new
+ * menu entry \"Export Folder\" LAST IN THE Node group ... with no grey-out").** The census is 29 entries in 6 groups and
+ * the caller thunks are STILL 26: what joined is one entry of the `Node` group and what did NOT join is a
+ * `MenuHandlers` member - `Export Folder` is the THIRD command `useMenu()` builds for itself, so it joins
+ * `MENU_OWNED_ENTRIES` in the harness rather than `EXPECTED` here, and `callerEntries()` now filters THREE rows out of the
+ * flattened model instead of two. Because the new entry sits at the END OF THE `Node` GROUP, every index of `EXPECTED`
+ * from 8 onward is one further from the row the model holds it in front of: the two seams this test names below are
+ * re-taken (caller 7 `Node` / `Move` then the new entry, caller 8 `Note` / `New`; and caller 15 `Note` / `Properties` then
+ * `Export Note`, caller 16 `Edit` / `Cut Note`), and the group that follows `Note` in the model moved from `flat[17]` to
+ * `flat[18]`. The flag rows moved too, and honestly rather than quietly: this file now stubs BOTH keys to read the 27 the
+ * model was before `R8.2` touched it, and a second row pins each key switching ITS OWN entry and not the other one's.
+ *
  * **MOVED THE SAME DAY, ON THE OWNER'S WORD, VERBATIM: "Put the export in the Note menu".** The entry is last in the
  * `Note` group now, not the `Edit` one, so the seam the order test inserts at moved from index 19 to index 16 and the
  * source needles of the wiring test moved from `menuGroupsScreenAndSession.ts` to `menuGroups.ts`. The 28 entries, the 26
@@ -126,6 +138,7 @@ import screenAndSessionSource from './menuGroupsScreenAndSession?raw';
 
 import {
   EXPORT_ENTRY,
+  EXPORT_FOLDER_ENTRY,
   EXPECTED,
   HANDLER_NAMES,
   SESSION_ENTRY,
@@ -148,7 +161,7 @@ describe('useMenu (P4.1)', () => {
     expect(groups).toEqual(['Node', 'Note', 'Edit', 'View', 'Help', 'Session']);
   });
 
-  it('keeps all 28 entries (RE-POINTED 2026-11-06 by `R8.2` half 1: 27 became 28), each with its label, icon and tooltip, in order', () => {
+  it('keeps all 29 entries (RE-POINTED 2026-11-06 by `R8.2` half 1: 27 became 28; RE-POINTED the same day by its frontend half: 28 became 29), each with its label, icon and tooltip, in order', () => {
     const { flat } = flatten();
 
     // `Export Note` joins its group AT ITS END, which is INSIDE the flattened array rather than at its tail the way
@@ -156,13 +169,23 @@ describe('useMenu (P4.1)', () => {
     // RE-POINTED the same day it was written, on the owner's word "Put the export in the Note menu": the entry moved from
     // the `Edit` group to the `Note` group, so the pinned seam moved with it - index 15 is now the last caller entry of
     // `Note` (`Properties`) and 16 the first of `Edit` (`Cut Note`). Both seams named below rather than trusted.
+    // RE-POINTED THE SAME DAY A SECOND TIME, by `R8.2`'s frontend half: a THIRD seam joins, and it is the one this file
+    // never had to look at before - `EXPECTED` is the CALLER-THUNK list and `Export Folder` is not a caller thunk, so the
+    // row that moved is not a row of this list but the seam it is inserted before. Caller 7 is the last `Node` entry
+    // (`Move`) and caller 8 the first `Note` entry (`New`): `Export Folder` sits between them in the MODEL, which is why
+    // every index from 8 onward is now one further from the model row it belongs to, and why all six seams are named below.
+    expect(EXPECTED[7]!.group, 'the last caller entry of the Node group').toBe('Node');
+    expect(EXPECTED[7]!.label).toBe('Move');
+    expect(EXPECTED[8]!.group, 'the first caller entry of the Note group').toBe('Note');
     expect(EXPECTED[15]!.group).toBe('Note');
     expect(EXPECTED[15]!.label).toBe('Properties');
     expect(EXPECTED[16]!.group).toBe('Edit');
 
-    expect(flat.length).toBe(28);
+    expect(flat.length).toBe(29);
     expect(flat.map(({ group, label, icon, tooltip }) => ({ group, label, icon, tooltip }))).toEqual([
-      ...EXPECTED.slice(0, 16).map(({ group, label, icon, tooltip }) => ({ group, label, icon, tooltip })),
+      ...EXPECTED.slice(0, 8).map(({ group, label, icon, tooltip }) => ({ group, label, icon, tooltip })),
+      EXPORT_FOLDER_ENTRY,
+      ...EXPECTED.slice(8, 16).map(({ group, label, icon, tooltip }) => ({ group, label, icon, tooltip })),
       EXPORT_ENTRY,
       ...EXPECTED.slice(16).map(({ group, label, icon, tooltip }) => ({ group, label, icon, tooltip })),
       SESSION_ENTRY,
@@ -252,7 +275,9 @@ describe('useMenu (P4.1)', () => {
     expect(entry.disable, 'the entry carries no disable field').toBeUndefined();
     expect(entry.command, 'the entry carries a command').not.toBeUndefined();
     // LAST in its group, the standing position rule: the entry that follows it in the flattened model is `Edit` / `Cut Note`.
-    expect(flat[17]!.group, 'the group that follows the Note group').toBe('Edit');
+    // RE-POINTED the same day by `R8.2`'s frontend half: the `Node` group gained an entry of its own, so every row of the
+    // model below the `Note` group sits one further down - the row that follows `Note` moved from index 17 to 18.
+    expect(flat[18]!.group, 'the group that follows the Note group').toBe('Edit');
 
     // The command reaches the export feature from `useMenu.ts` and nothing else: ONE call of the export function over
     // the note the store holds, and no `MenuHandlers` member anywhere in the chain this entry travels.
@@ -283,7 +308,14 @@ describe('useMenu (P4.1)', () => {
     // "(A)"), and OFF filters it out of the group the way `R8.1`'s flag drops the fourth history column: no entry, so no
     // command exists that could reach the export. The order of the 27 that remain is the order this file pinned before
     // the export landed - nothing shifts, which is why the entry was appended to its group rather than spliced.
+    // RE-POINTED 2026-11-06 by `R8.2`'s FRONTEND HALF, and the re-point is honest rather than convenient: the model gained
+    // a SECOND export entry behind a SECOND key, so stubbing one key no longer answers 27 - it answers 28, the model with
+    // the folder export still in it. To keep THIS row's claim ("the 27 entries it was") reading what it says, both keys are
+    // stubbed here; the row below pins each key against its OWN entry, so neither key can be the one that answers for the
+    // other's absence. The title above keeps the `Edit` group it was written under, and that is the record of the stop
+    // that wrote it: the entry left that group the same day (`Note` / `Export Note`), which the wiring row above pins.
     vi.stubEnv('VITE_FEATURE_MARKDOWN_EXPORT', 'false');
+    vi.stubEnv('VITE_FEATURE_TREE_ZIP_EXPORT', 'false');
 
     try {
       const { groups, flat } = flatten();
@@ -298,11 +330,113 @@ describe('useMenu (P4.1)', () => {
         flat.some((item) => item.label === EXPORT_ENTRY.label),
         'no Export entry when the flag is off',
       ).toBe(false);
+      expect(
+        flat.some((item) => item.label === EXPORT_FOLDER_ENTRY.label),
+        'no Export Folder entry when both flags are off',
+      ).toBe(false);
     } finally {
       vi.unstubAllEnvs();
     }
 
     // Back to ON (the named default in `src/flags.ts`), so the rows below inherit nothing from the stub.
-    expect(flatten().flat.length).toBe(28);
+    // RE-POINTED 2026-11-06 by `R8.2`'s frontend half: 28 -> 29, the `Node` group's `Export Folder` entry joining.
+    expect(flatten().flat.length).toBe(29);
+  });
+
+  it("each export key switches its OWN entry and not the other one's (two keys, two entries, two answers)", () => {
+    // The two keys of `R8.2` are two switches, not one switch read twice: OFF on either one answers 28 - the model minus
+    // that one entry - and both ON answer 29. `src/flags.ts` names both defaults, `src/flags.test.ts` pins that each key is
+    // read in ONE file, and this row pins what each answer MEANS for the menu the user opens.
+    const labels = (flat: { label: string }[]) => flat.map((item) => item.label);
+
+    vi.stubEnv('VITE_FEATURE_MARKDOWN_EXPORT', 'false');
+
+    try {
+      const { flat } = flatten();
+
+      expect(flat.length).toBe(28);
+      expect(labels(flat)).toContain(EXPORT_FOLDER_ENTRY.label);
+      expect(labels(flat)).not.toContain(EXPORT_ENTRY.label);
+      // The `Node` group keeps its nine entries and its new one is not the one that left.
+      expect(flat.filter((item) => item.group === 'Node').length).toBe(9);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+
+    vi.stubEnv('VITE_FEATURE_TREE_ZIP_EXPORT', 'false');
+
+    try {
+      const { flat } = flatten();
+
+      expect(flat.length).toBe(28);
+      expect(labels(flat)).toContain(EXPORT_ENTRY.label);
+      expect(labels(flat)).not.toContain(EXPORT_FOLDER_ENTRY.label);
+      expect(flat.filter((item) => item.group === 'Node').length).toBe(8);
+      expect(flat.filter((item) => item.group === 'Note').length).toBe(9);
+      // Nothing shifts inside either group: the entry that stays is where the pinned order above puts it.
+      expect(flat[7]!.label, 'the Node group is one entry shorter, and it is the last one').toBe('Move');
+      expect(flat[8]!.label).toBe('New');
+    } finally {
+      vi.unstubAllEnvs();
+    }
+
+    expect(flatten().flat.length).toBe(29);
+  });
+
+  it("`Node` / `Export Folder` (2026-11-06, `R8.2`'s frontend half) is the THIRD command useMenu() owns, and it calls no caller thunk", () => {
+    // Pinned the way `Export Note` is pinned above: fields plus a counted needle in each file the entry and its command
+    // travel through, because this harness cannot press it - the download half needs a `document` and the two refusals need
+    // Quasar's `Notify`, and neither exists in `environment: 'node'` (G49). What IS pinned is the wiring, the position and
+    // the ABSENCE of a grey-out - the three things a later hand could change without any typecheck noticing.
+    const { calls, flat } = flatten();
+    const entry = flat.find((item) => item.group === 'Node' && item.label === EXPORT_FOLDER_ENTRY.label)!;
+
+    expect(entry, 'the entry exists in the Node group').toBeDefined();
+    expect(entry.group).toBe(EXPORT_FOLDER_ENTRY.group);
+    expect(entry.icon).toBe(EXPORT_FOLDER_ENTRY.icon);
+    expect(entry.tooltip).toBe(EXPORT_FOLDER_ENTRY.tooltip);
+    // A READ, not an action: no grey-out, the same ruling your answer (a) of 2026-10-30 gives the two `Properties` entries.
+    expect(entry.disable, 'the entry carries no disable field').toBeUndefined();
+    expect(entry.command, 'the entry carries a command').not.toBeUndefined();
+    // LAST in its group, the standing position rule: THE ROW ITSELF is `flat[8]`, the ninth of the `Node` group's nine
+    // entries, and the row that follows the group is the first `Note` entry at `flat[9]`. Pinned both ways because the
+    // harness reads the model flat and a group boundary is exactly where a flat index lies.
+    expect(flat[8]!.label, 'the entry this row is about is the last of its group').toBe(EXPORT_FOLDER_ENTRY.label);
+    expect(flat[9]!.group, 'the group that follows the Node group').toBe('Note');
+    expect(flat[9]!.label).toBe('New');
+
+    const count = (source: string, needle: string) => source.split(needle).length - 1;
+
+    // The command reaches the export feature from `useMenu.ts` and nothing else: ONE call, over the folder the tree has
+    // picked, and no `MenuHandlers` member anywhere in the chain this entry travels.
+    expect(count(useMenuSource, 'exportFolderToZip(')).toBe(1);
+    expect(count(useMenuSource, '() => exportFolderToZip(treeStore.selectedNode)'), 'the handle it is handed').toBe(1);
+    expect(count(useMenuSource, "from '../export/treeZipExport'"), 'the import line').toBe(1);
+    expect(count(menuGroupsSource, "label: 'Export Folder'")).toBe(1);
+    expect(count(menuGroupsSource, 'command: () => exportFolder(),')).toBe(1);
+    expect(count(menuGroupsSource, 'exportFolder: () => void'), 'the parameter it arrives on').toBe(1);
+    expect(count(menuGroupsSource, "featureEnabled('VITE_FEATURE_TREE_ZIP_EXPORT')"), 'the ONE read of its key').toBe(
+      1,
+    );
+    expect(count(screenAndSessionSource, 'Export Folder'), 'the four moved groups hold none of it').toBe(0);
+    expect(count(screenAndSessionSource, 'exportFolder'), 'no command travels that file either').toBe(0);
+
+    // Pressing every CALLER entry of the `Node` group still calls exactly those eight thunks and nothing more - which is
+    // what proves this entry took no thunk with it: `MenuHandlers` is still 26 members and `callerEntries` now filters
+    // three menu-owned rows out of the model instead of two.
+    callerEntries(flat)
+      .filter((item) => item.group === 'Node')
+      .forEach((item) => item.command?.());
+
+    expect(calls.sort()).toEqual([
+      'deleteNode',
+      'moveFolder',
+      'newNode',
+      'nodeHistory',
+      'nodeProperties',
+      'nodeRestore',
+      'refreshTree',
+      'renameNode',
+    ]);
   });
 });

@@ -12,6 +12,7 @@ import exportFeatureSource from './features/export/markdownExport?raw';
 import menuExportEntrySource from './features/ui/menuGroupsScreenAndSession?raw';
 import useMenuFileSource from './features/ui/useMenu?raw';
 import menuGroupsFileSource from './features/ui/menuGroups?raw';
+import treeZipExportFeatureSource from './features/export/treeZipExport?raw';
 import envExampleFileSource from '../.env.example?raw';
 
 /**
@@ -33,6 +34,14 @@ const SWITCH_READ = "featureEnabled('VITE_FEATURE_HISTORY_DIFF')";
 // table of defaults, and read in ONE file that owns the thing it switches.
 const EXPORT_KEY = 'VITE_FEATURE_MARKDOWN_EXPORT';
 const EXPORT_SWITCH_READ = "featureEnabled('VITE_FEATURE_MARKDOWN_EXPORT')";
+// P8 row `R8.2`, THE FRONTEND HALF OF THE FOLDER EXPORT (2026-11-06): the THIRD key and the THIRD switch read, pinned the
+// same two ways - ON in the table of defaults, and read in ONE file, which is the file that owns the entry it switches
+// (`./features/ui/menuGroups.ts`, the `Node` group's `Export Folder`). WHY IT IS A NEW KEY AND NOT A SECOND USE OF THE ONE
+// ABOVE is written in `./flags.ts`'s own header, and one of its reasons is pinned two rows below: this file counts reads
+// PER FILE, and `menuGroupsFileSource` is pinned at exactly ONE read of the Markdown key - a second feature answering the
+// same key in the same file is the shape `ASK 112` option (B) was and the owner did not choose.
+const ZIP_KEY = 'VITE_FEATURE_TREE_ZIP_EXPORT';
+const ZIP_SWITCH_READ = "featureEnabled('VITE_FEATURE_TREE_ZIP_EXPORT')";
 
 describe('src/flags.ts (P8, ASK 112 "(A)", 2026-11-06)', () => {
   afterEach(() => {
@@ -49,9 +58,13 @@ describe('src/flags.ts (P8, ASK 112 "(A)", 2026-11-06)', () => {
      a third flag joining un-named). The new key ships ON for the same measured reason the first one does: the half that
      is built is landed, so its key exists to switch it off. What `R8.2` has NOT built - the ZIP the owner ruled "(A)"
      BACKEND work, and the attachments inside it - carries no key, because there is nothing there yet to switch off. */
-  it('the defaults table names every flag this app owns (RE-POINTED 2026-11-06: ONE flag became TWO), and names both ON', () => {
-    expect(FEATURE_FLAG_DEFAULTS).toEqual({ VITE_FEATURE_HISTORY_DIFF: true, VITE_FEATURE_MARKDOWN_EXPORT: true });
-    expect(Object.keys(FEATURE_FLAG_DEFAULTS)).toEqual([KEY, EXPORT_KEY]);
+  it('the defaults table names every flag this app owns (RE-POINTED 2026-11-06: ONE flag became TWO, and THREE at the `R8.2` frontend half), and names all three ON', () => {
+    expect(FEATURE_FLAG_DEFAULTS).toEqual({
+      VITE_FEATURE_HISTORY_DIFF: true,
+      VITE_FEATURE_MARKDOWN_EXPORT: true,
+      VITE_FEATURE_TREE_ZIP_EXPORT: true,
+    });
+    expect(Object.keys(FEATURE_FLAG_DEFAULTS)).toEqual([KEY, EXPORT_KEY, ZIP_KEY]);
   });
 
   it('an absent key answers the NAMED default, not `undefined` (the fallback is a written fact, not a gap)', () => {
@@ -140,11 +153,35 @@ describe('src/flags.ts (P8, ASK 112 "(A)", 2026-11-06)', () => {
     expect(exportFeatureSource).not.toContain('import.meta.env');
   });
 
+  /* RE-POINTED 2026-11-06 (P8 row `R8.2`'S FRONTEND HALF): the same three claims, asked of the THIRD key. The entry it
+     switches lives in `./features/ui/menuGroups.ts` - the file that already owns the `Export Note` entry and the one read
+     of the Markdown key - so BOTH counts are asked of the SAME source text, and neither may rise above one. */
+  it('the `R8.2` folder-export switch is read in ONE file too: the menu file that owns the entry, and nowhere else on its path', () => {
+    expect(count(menuGroupsFileSource, ZIP_SWITCH_READ)).toBe(1);
+    expect(count(menuGroupsFileSource, "label: 'Export Folder'")).toBe(1);
+    // The two keys of one row are two reads, not one key read twice: `menuGroups.ts` holds one of EACH.
+    expect(count(menuGroupsFileSource, EXPORT_SWITCH_READ)).toBe(1);
+    expect(count(menuExportEntrySource, ZIP_SWITCH_READ)).toBe(0);
+    expect(count(menuExportEntrySource, "label: 'Export Folder'")).toBe(0);
+    expect(count(useMenuFileSource, 'featureEnabled')).toBe(0);
+    expect(count(treeZipExportFeatureSource, 'featureEnabled')).toBe(0);
+    expect(count(treeZipExportFeatureSource, 'import.meta.env')).toBe(0);
+  });
+
+  it('`.env.example` names the folder-export key too, and the export feature still reads no flag', () => {
+    expect(envExampleFileSource).toContain(ZIP_KEY);
+    expect(treeZipExportFeatureSource).not.toContain('import.meta.env');
+  });
+
   it('`flags.ts` stays a small file, pinned as data (D20 aim: 250 lines)', () => {
     // RE-POINTED TWICE on 2026-11-06: 68 -> 79 when the second key joined, then 79 -> 85 for the six lines that name the
     // entry's move to the `Note` group. No mechanism, no new function, no new read path: the file still does exactly the
     // four things its header says it does.
-    expect(lines(flagsFileSource)).toBe(85);
+    // RE-POINTED A THIRD TIME the same day (P8 row `R8.2`'s frontend half): 85 -> 104, and the 19 lines are ONE key in the
+    // union (3, after the line break prettier chose), its default with its 4 comment lines, and a 12-line header paragraph
+    // naming WHY it is a new key rather than a second use of the Markdown one. Still no mechanism, no new function and no
+    // new read path - the file still does the four things its header says it does, now about three keys.
+    expect(lines(flagsFileSource)).toBe(104);
     expect(lines(flagsFileSource)).toBeLessThan(250);
   });
 });

@@ -82,6 +82,25 @@ import { featureEnabled } from '../../flags';
  * hold an entry, and the next entry that does not fit is the third split, whichever group it belongs to. The paragraph
  * above, which says no entry of this array changed, stands as the record of the earlier stop and is superseded by this one.
  *
+ * **THE `NODE` GROUP GREW THE SAME DAY, AT `R8.2`'S FRONTEND HALF (2026-11-06, the owner's naming of this stop: "one new
+ * menu entry \"Export Folder\" LAST IN THE Node group of `features/ui/menuGroups.ts` with no grey-out").** It is the folder
+ * twin of the `Note` group's `Export Note` below it, and it sits last in this group for the standing reason every entry
+ * above it does (`History`, `Restore`, `Properties`, `Move` each joined last in their turn). WHY THIS GROUP AND NOT THE
+ * `Note` ONE, since the two exports now sit in two different groups: the subject of THIS entry is a FOLDER, and the `Node`
+ * group is the group that acts on a folder - it is the group whose thunks read `treeStore.selectedNode`, through
+ * `useMenu.ts`'s `folderActionBlocked` / `newNodeBlocked` - and `Export Note` stayed last in the `Note` group, where the
+ * owner put it. Its icon is `save_alt` again, the same measured glyph (`matSaveAlt` in
+ * `@quasar/extras/exports/material-icons/icons.json`, the list the `material-icons.css` ligature font is built from), so
+ * the two exports look like the same act on two different subjects. NO shortcut, the standing reason. NO grey-out, your
+ * answer (a) of 2026-10-30: an export is a READ, and the same ruling keeps `History` and the two `Properties` entries live
+ * over a deleted selection - which is also why a marked note is exportable in the group below while a marked FOLDER is
+ * refused in the file this entry calls (`src/features/export/treeZipExport.ts` names that asymmetry and its reason: half 2
+ * walks the ACTIVE tree only). THE SWITCH is read ONCE for it, in this file, on the key `VITE_FEATURE_TREE_ZIP_EXPORT`, in
+ * the same shape as the read below it - and the command travels `useMenu.ts`'s way for the two measured reasons
+ * `sessionLogout` carries, which is why `MenuHandlers` still holds 26 members and `useBrowseComposition.ts` still supplies
+ * 26 thunks. What this file does NOT hold is the guard: `treeStore.selectedNode` is read at the press, in `useMenu.ts`, and
+ * the two refusals belong to `src/features/export/treeZipExport.ts`.
+ *
  * THE GREY-OUTS (ask 29, your word of 2026-10-28: "If a note is deleted, click on delete should not raise the
  * confirmation dialog ... just disable the menu entry, and same job for the node delete menu entry", with your answers
  * 29a choice C, 29b A, 29c A, 29d B and 29e A) reached ELEVEN entries of these two groups by 2026-11-02 - the eight
@@ -131,6 +150,7 @@ export function menuGroups(
   sessionLogout: () => void,
   availability: MenuAvailability,
   exportNote: () => void,
+  exportFolder: () => void,
 ): MenuGroup[] {
   return [
     {
@@ -245,6 +265,31 @@ export function menuGroups(
           // and `Delete` entries above read, because a move is a write on this row exactly as they are.
           disable: availability.folderActionBlocked,
         },
+        // NEW 2026-11-06 (P8 row `R8.2`, the frontend half of the folder export; the owner's naming of this stop, verbatim:
+        // "one new menu entry \"Export Folder\" LAST IN THE Node group ... with no grey-out"). LAST in this group, the standing
+        // position rule the eight entries above it follow. No shortcut, the standing reason. Its icon is `save_alt`, the same
+        // measured glyph the `Note` group's `Export Note` draws, because this is the same act asked of the other subject.
+        // NO grey-out: a READ, your answer (a) of 2026-10-30 - the ruling that keeps the two `History` entries and the two
+        // `Properties` entries of these groups live over a deleted selection. It is the entry of this group that carries no
+        // `disable` field, which `useMenuGreyouts.test.ts` pins as an absence, and it is NOT dark over a marked folder: the
+        // refusal of a marked folder happens at the press and says why, because the marked folder is exactly the state the
+        // show-deleted tick can put under the user's click and the dark entry would answer with a silence.
+        // The guard is not here either: `src/features/export/treeZipExport.ts` refuses nothing-picked and refuses a folder
+        // the delete marked with its own copy, downloading nothing - the way `../trash/useTrashPanel.ts` guards the
+        // `Restore` entry above for its own thunk. The folder handle is read at the press, in `../ui/useMenu.ts`.
+        // THE SWITCH, read ONCE for this feature and read HERE, in the file that owns the entry: `VITE_FEATURE_TREE_ZIP_EXPORT`,
+        // OFF and the entry is not in the group at all, so no command exists that could reach the export (`src/flags.test.ts`
+        // pins that no other file on this entry's path reads the key).
+        ...(featureEnabled('VITE_FEATURE_TREE_ZIP_EXPORT')
+          ? [
+              {
+                label: 'Export Folder',
+                icon: 'save_alt',
+                command: () => exportFolder(),
+                tooltip: 'Save this folder and everything under it as one ZIP file',
+              },
+            ]
+          : []),
       ],
     },
     {

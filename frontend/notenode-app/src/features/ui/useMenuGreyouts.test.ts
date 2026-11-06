@@ -52,7 +52,7 @@ describe('the ask 29 grey-outs (2026-10-28)', () => {
     return readAnswers(flatten().flat);
   };
 
-  it('exactly eleven of the 28 entries carry a `disable` thunk: ask 29, item 26, and the two `New` entries (D2)', () => {
+  it('exactly eleven of the 29 entries carry a `disable` thunk (RE-POINTED 2026-11-06: the model is 29, the eleven are not): ask 29, item 26, and the two `New` entries (D2)', () => {
     const greyed = flatten()
       .flat.filter((entry) => entry.disable !== undefined)
       .map((entry) => `${entry.group}/${entry.label}`);
@@ -68,11 +68,17 @@ describe('the ask 29 grey-outs (2026-10-28)', () => {
     // is `Edit` / `Export Note`, and what did NOT join is a grey-out - your answer (a) of 2026-10-30 rules that a reader
     // is not an action on a row, and an export reads a note rather than writing one, which is also why a marked note is
     // exportable while it waits in the tree for the show-deleted tick.
+    // RE-POINTED THE SAME DAY by `R8.2`'S FRONTEND HALF, and the ELEVEN ARE STILL UNCHANGED while the model moved 28 ->
+    // 29: `Node` / `Export Folder` joined with NO grey-out, on the owner's naming of this stop ("with no grey-out") and on
+    // the same ruling as the row above - a READ is not an action on a row. The one difference worth writing down is that
+    // this entry sits in the group whose every other write entry IS dark over a marked folder: the refusal for a marked
+    // folder is spoken at the press instead (`src/features/export/treeZipExport.ts`), because the state it refuses is one
+    // the show-deleted tick only becomes more visible, and a dark entry there is the silence ask 29 exists to remove.
     expect(greyed.length).toBe(11);
     expect(greyed).toEqual(GREYED_ENTRIES);
   });
 
-  it('the other seventeen carry no grey-out: `Node/New` is gone from this list, `Refresh` is not', () => {
+  it('the other eighteen carry no grey-out (RE-POINTED 2026-11-06: 16 -> 17 at `R8.2` half 1, 17 -> 18 at its frontend half): `Node/New` is gone from this list, `Refresh` is not', () => {
     // 29d (B) reached the entries that ACT on a row. `Refresh` re-reads
     // the tree, and the two `History` entries read a deleted row's saved versions - which is what the show-deleted tick
     // exists for, and the reason a marked folder is reachable at all. The two `Properties` entries joined this list on
@@ -89,15 +95,23 @@ describe('the ask 29 grey-outs (2026-10-28)', () => {
     // RE-POINTED THE SAME DAY, on the owner's word "Put the export in the Note menu": the entry moved from the `Edit`
     // group to the `Note` group, so its name in the list below moved to `Note/Export Note` and its POSITION moved with it
     // - last in `Note`, where the model holds it. The count is still 17 and the eleven dark entries are still eleven.
+    // RE-POINTED THE SAME DAY by `R8.2`'S FRONTEND HALF: 17 became 18, and the entry that joined is `Node/Export Folder` -
+    // the FOURTH member of this list that is a reader, and the first one the `Node` group has. It joins after
+    // `Node/Properties`, which is where the model holds it (its own group's last entry, after the dark `Move`), and it is
+    // dark for NO state: `folderRowIsDeleted` is not asked of it at all. Its two refusals (nothing picked; a folder the
+    // delete marked) are named copies in `src/features/export/treeZipExport.ts` for the same reason `Export Note`'s refusal
+    // lives in `markdownExport.ts` - a grey-out of this family asks a rule file this family already has an owner for, and
+    // "is a folder picked" is not a deleted-row question.
     const plain = flatten()
       .flat.filter((entry) => entry.disable === undefined)
       .map((entry) => `${entry.group}/${entry.label}`);
 
-    expect(plain.length).toBe(17);
+    expect(plain.length).toBe(18);
     expect(plain).toEqual([
       'Node/Refresh',
       'Node/History',
       'Node/Properties',
+      'Node/Export Folder',
       'Note/History',
       'Note/Properties',
       'Note/Export Note',

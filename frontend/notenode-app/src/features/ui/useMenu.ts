@@ -8,6 +8,7 @@ import { useTreeStore } from '../../stores/treeStore';
 import { folderRowIsDeleted, noteActionIsBlocked, noteRowIsDeleted } from '../trash/deletedSelection';
 import { folderCreateBlocked, noteCreateBlocked } from '../tree/newRowRules';
 import { exportNoteToMarkdown } from '../export/markdownExport';
+import { exportFolderToZip } from '../export/treeZipExport';
 
 import type { MenuGroup } from '../../models/MenuModel';
 import { menuGroups } from './menuGroups';
@@ -181,6 +182,24 @@ export function useMenu(handlers: MenuHandlers) {
      comment at :214). What a note carries when it is handed here is `./markdownExport.ts`'s account, including its
      refusal when the store holds no note at all. */
 
+  /* THE THIRD COMMAND THIS FILE OWNS (2026-11-06, P8 row `R8.2`'s frontend half), for the two measured reasons the two
+     above already carry: `useBrowseComposition.ts` sits at 279 lines with NO headroom, and a command belongs where the
+     store it needs is reached - and `treeStore` is already reached here, twice, for `folderActionBlocked` and
+     `newNodeBlocked`. So the `Node` group's `Export Folder` entry gets a FIFTH argument built here, over the store this
+     file already reaches, and `MenuHandlers` stays at its 26 members rather than gaining a 27th the caller would have to
+     supply.
+     THE HANDLE IS THE TREE'S OWN SELECTION, read at the press and not when the model is built - the same moment and the
+     same getter (`treeStore.selectedNode`, a getter over the index) the two folder grey-outs above read. WHY THE READ
+     CANNOT BE A GREY-OUT HERE, since a marked folder is the state this entry refuses and `folderRowIsDeleted` is one line
+     away: your answer (a) of 2026-10-30 rules that a READ is not an action on a row, and the same ruling keeps the two
+     `History` entries and the two `Properties` entries of these groups live over a deleted selection. Darkening this entry
+     over a marked folder would also be the silence ask 29 exists to remove - it is dark, it says nothing, and the state it
+     refuses is one the show-deleted tick can only become more visible. So the refusal is spoken at the press, by
+     `../export/treeZipExport.ts`, which names both cases and downloads nothing. What travels to that file is the NODE
+     itself, because the folder row lives INSIDE it: `src/mappers/nodeMapper.ts`'s `toTreeNode` copies `NoteNode.id` into
+     `AppTreeNode.key` and carries the row as `data`, which is how `folderRowIsDeleted` above reaches `active` and how the
+     export reaches the id half 2 puts in its path. */
+
   /* The model is still built ONCE, and that is not a contradiction of a grey-out that follows the selection: a
      `disable` field is a thunk, and the moment it is asked is the moment `MenuList.vue` renders the entry - which Vue
      re-runs whenever any store these thunks read changes, because the read happens inside its render. */
@@ -190,6 +209,7 @@ export function useMenu(handlers: MenuHandlers) {
       () => sessionStore.logout(),
       availability,
       () => exportNoteToMarkdown(editorStore.currentNote),
+      () => exportFolderToZip(treeStore.selectedNode),
     ),
   );
 

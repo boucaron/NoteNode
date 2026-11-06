@@ -45,12 +45,26 @@
  * still in the file that draws the entry, while `menuGroupsScreenAndSession.ts` now holds none of it. The paragraph above
  * stands as the record of the stop that built the entry; this one is what holds today, and `src/flags.test.ts` re-took
  * both counts it pins.
+ *
+ * THE THIRD KEY, ADDED THE SAME DAY AT `R8.2`'S FRONTEND HALF (2026-11-06, the owner's naming of this stop: "one new flag
+ * key `VITE_FEATURE_TREE_ZIP_EXPORT` in `src/flags.ts` plus `.env.example`"). It switches the `Node` group's `Export
+ * Folder` entry and nothing else, and it is read ONCE, in `./features/ui/menuGroups.ts`, the file that draws that entry -
+ * the same shape the two above follow and the same claim `src/flags.test.ts` asks from both sides. WHY A NEW KEY AND NOT
+ * A SECOND USE OF `VITE_FEATURE_MARKDOWN_EXPORT`, stated because the choice was this hand's and the owner can move it:
+ * `flags.test.ts` counts that key's reads FILE BY FILE and pins `menuGroups.ts` at exactly one, so a second read of it -
+ * for a different entry, in the same file - would be a second feature answering one key, which is the shape `ASK 112`
+ * option (B) was and the owner did not choose; and section 7 of `docs/P8-PLAN.md` counts a flag per feature, not per
+ * commit. The default is ON for the measured reason the other two are ON: the half it switches is built and gated, so the
+ * key exists to switch it off. What is deliberately NOT behind it is named in `./features/export/treeZipExport.ts` and in
+ * `docs/P8-PLAN.md`: the attachments inside the ZIP (half 3, unrulied) and an export ceiling (unruled) - neither exists
+ * to be switched.
  */
 
 /** Every flag this application knows, and the state it ships in when its env key is absent. Adding a
  *  `P8` feature means adding its key here first - one list, so "which features are flagged" has one
  *  answer and it is not scattered across call sites (the shape `ASK 112` option (B) would have been). */
-export type FeatureFlagKey = 'VITE_FEATURE_HISTORY_DIFF' | 'VITE_FEATURE_MARKDOWN_EXPORT';
+export type FeatureFlagKey =
+  'VITE_FEATURE_HISTORY_DIFF' | 'VITE_FEATURE_MARKDOWN_EXPORT' | 'VITE_FEATURE_TREE_ZIP_EXPORT';
 
 export const FEATURE_FLAG_DEFAULTS: Record<FeatureFlagKey, boolean> = {
   // `R8.1` is landed and in use, so its flag exists to switch it OFF (per release, per section 7's "one per
@@ -62,6 +76,11 @@ export const FEATURE_FLAG_DEFAULTS: Record<FeatureFlagKey, boolean> = {
   // ledger - the backend-built ZIP (ruled "(A)") and the attachments inside it - and neither is behind this key,
   // because neither exists yet to be switched.
   VITE_FEATURE_MARKDOWN_EXPORT: true,
+  // `R8.2` FRONTEND HALF (2026-11-06), ON for the same measured reason as the two above: the half that is built is landed,
+  // so the key exists to switch it off. It switches the `Node` group's `Export Folder` entry ONLY - the backend ZIP it
+  // reaches is `5072c00` and was gated by its own backend run, and what `R8.2` has still NOT built (half 3's attachments,
+  // a ceiling) carries no key because there is nothing there yet to switch.
+  VITE_FEATURE_TREE_ZIP_EXPORT: true,
 };
 
 /** The flag's answer: `true` = the feature is on. `env` is an argument rather than a direct
