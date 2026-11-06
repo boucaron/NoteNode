@@ -218,9 +218,13 @@ export const SESSION_ENTRY = {
    no export member and is not supposed to gain one (the reasons are `useMenu.ts`'s and `menuGroups.ts`'s own words - a
    279-line caller with no headroom, and a command that belongs where the store is reached). Unlike `Log out` it is not
    the last entry of the whole model: it is last in the `Edit` group, which is why `useMenu.test.ts` inserts it into the
-   order at that point rather than appending it. */
+   order at that point rather than appending it.
+   MOVED 2026-11-06 the same day, on the owner's word, verbatim: "Put the export in the Note menu". The group below is
+   `Note` now, and the entry is last in it the way `History`, `Restore` and `Properties` are last in their own turns.
+   The reading above stands as the record of the stop that built the entry and is superseded by this one; `useMenu.test.ts`
+   inserts it at index 16 of the flattened 28 and `useMenuGreyouts.test.ts` names it `Note/Export Note`. */
 export const EXPORT_ENTRY = {
-  group: 'Edit',
+  group: 'Note',
   label: 'Export Note',
   icon: 'save_alt',
   tooltip: 'Save this note as a Markdown file',

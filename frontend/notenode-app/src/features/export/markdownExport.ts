@@ -41,6 +41,11 @@ import type { Note } from '../../models/Note';
  * `../ui/useMenu.ts`, beside the thunks that already read `editorStore.currentNote`. This file holds neither the flag
  * read nor the store read, and `src/flags.test.ts` pins that as an ABSENCE: the switch's own name appears here nowhere,
  * this comment included.
+ *
+ * MOVED THE SAME DAY, ON THE OWNER'S WORD, VERBATIM: "Put the export in the Note menu". The entry that reaches this file
+ * is now LAST IN THE `Note` GROUP of `../ui/menuGroups.ts`, and the one read of its key moved there with it. The two
+ * paragraphs above stand as the record of the stop that built the entry; this one is what holds. Nothing about THIS file
+ * changed in the move: it still holds no flag read and no store read, and `src/flags.test.ts` re-took its counts as zero.
  */
 
 /** What the downloaded file's MIME type is asked for. `text/markdown` is the type the `Web Machine` MIME registry

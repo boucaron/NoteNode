@@ -1,8 +1,6 @@
 import type { MenuGroup } from '../../models/MenuModel';
 import type { MenuHandlers } from './useMenu';
 
-import { featureEnabled } from '../../flags';
-
 /**
  * THE FOUR GROUPS THE MENU ARRAY MOVED INTO HERE ON 2026-10-26, and the move is a MOVE and not a rewrite: `Edit`,
  * `View`, `Help` and `Session` are the entries `useMenu.test.ts` pins, tuple for tuple, in the same order, with the same
@@ -40,12 +38,16 @@ import { featureEnabled } from '../../flags';
  * is read ONCE, HERE, in the file that owns the entry (`src/flags.ts`'s `featureEnabled`, the mechanism `ASK 112` ruled
  * "(A)"): OFF filters the entry out of the group, which is the same switch shape `src/features/history/historyPanelColumns.ts`
  * carries for `R8.1` - no entry means no command, so nothing can reach the export with the flag off.
+ *
+ * **MOVED OUT OF THIS FILE THE SAME DAY, ON THE OWNER'S WORD, VERBATIM: "Put the export in the Note menu".** The
+ * paragraph above stands as written - it is the account of the stop that built the entry, and this one supersedes it
+ * rather than deleting it. `Export Note` now sits last in the `Note` group of `./menuGroups.ts`, its flag read goes
+ * with it (still exactly one read, still in the file that owns the entry), and this function takes its TWO parameters
+ * back: `handlers` and `sessionLogout`, exactly as it did before `R8.2` half 1 touched it. Nothing else about the four
+ * groups this file holds moved, and the reason a command is handed in rather than read off `handlers` is unchanged -
+ * it just lives one file further along now.
  */
-export function menuGroupsScreenAndSession(
-  handlers: MenuHandlers,
-  sessionLogout: () => void,
-  exportNote: () => void,
-): MenuGroup[] {
+export function menuGroupsScreenAndSession(handlers: MenuHandlers, sessionLogout: () => void): MenuGroup[] {
   return [
     {
       label: 'Edit',
@@ -71,33 +73,10 @@ export function menuGroupsScreenAndSession(
           command: () => handlers.pasteNote(),
           tooltip: 'Paste a note (Alt+V) - not implemented yet',
         },
-        // NEW 2026-11-06 (P8 row `R8.2` half 1, the owner's words that opened the row: "you can export a note as md").
-        // LAST in this group, the standing position rule every entry above follows. No shortcut, the standing reason:
-        // the global key handler owns the Alt+... combinations and this entry was not asked to have one. Its icon is
-        // `save_alt`, measured against `@quasar/extras/exports/material-icons/icons.json` (`matSaveAlt`), the glyph list
-        // the `material-icons.css` ligature font is built from - the same measurement `restore`, `info` and `move` were
-        // checked against. Its subject is the note on screen, like the three clipboard entries above it - which is why it
-        // joins HERE and not the `Note` group of `./menuGroups.ts`, a file measured at 333 lines (83 over the 250 aim,
-        // pinned in `useMenuProperties.test.ts`) whose own header names the one thing the rule forbids: adding an entry
-        // to an over-budget file.
-        // NO grey-out: an export is a READ, and your answer (a) of 2026-10-30 (item 28) ruled that a reader is not an
-        // action on a row - the same ruling that leaves the two `Properties` entries and the two `History` entries live
-        // over a deleted selection, so a marked note can still be exported while it waits in the tree.
-        // The guard is not here either: `src/features/export/markdownExport.ts` answers "no note on screen" with a named
-        // refusal and downloads nothing, as `src/features/trash/useTrashPanel.ts` guards the two `Restore` entries the
-        // same way for its own thunk.
-        // THE SWITCH, read ONCE for this feature and read here: OFF and the entry is not in the group at all, so there is
-        // no command to press (`src/flags.test.ts` pins that no other file reads this key).
-        ...(featureEnabled('VITE_FEATURE_MARKDOWN_EXPORT')
-          ? [
-              {
-                label: 'Export Note',
-                icon: 'save_alt',
-                command: () => exportNote(),
-                tooltip: 'Save this note as a Markdown file',
-              },
-            ]
-          : []),
+        // `Export Note` was built HERE on 2026-11-06 (P8 row `R8.2` half 1) and moved to the `Note` group of
+        // `./menuGroups.ts` the same day on the owner's word ("Put the export in the Note menu"). The `Edit` group is
+        // back to the three clipboard entries it has held since P3.3, in the same order, same labels, same tooltips,
+        // no command added and none removed - which is what `useMenu.test.ts` pins, entry by entry.
       ],
     },
     {

@@ -3,6 +3,8 @@ import type { MenuAvailability, MenuHandlers } from './useMenu';
 
 import { menuGroupsScreenAndSession } from './menuGroupsScreenAndSession';
 
+import { featureEnabled } from '../../flags';
+
 /**
  * THE MENU MODEL: 27 entries in 6 groups (Node / Note / Edit / View / Help / Session), built as data. This file carries
  * the composer and the two groups that act on a folder or on a note; the other four groups left for
@@ -68,6 +70,17 @@ import { menuGroupsScreenAndSession } from './menuGroupsScreenAndSession';
  * entry, and this file adds no read of its own (D-26, one owner for one fact - `src/flags.test.ts` pins the count).
  * This file's own length pin, in `useMenuProperties.test.ts`, moves 325 -> 333 by EIGHT lines and nothing else: this
  * paragraph (seven lines) and the parameter below it. No entry of this array changed, and none of the 26 caller thunks did.
+ *
+ * **THE SAME RULING MOVED THE ENTRY ITSELF INTO THIS FILE HOURS LATER, ON THE OWNER'S WORD, VERBATIM: "Put the export
+ * in the Note menu".** `Export Note` is now LAST IN THE `NOTE` GROUP, the standing position every other entry of this
+ * group follows (`History`, `Restore`, `Properties` each joined last in theirs), and it costs this file 43 lines on the
+ * page - 30 of entry and comment, 11 of header, 2 of the flag import - which `git diff --numstat` reports as 44 insertions
+ * and 1 deletion because the spread of the four groups below no longer takes the argument. `useMenuProperties.test.ts`
+ * re-takes the number: **376 lines, 126 OVER the 250 aim, 124 short of the 500-line redesign line.** The rule this
+ * file's header has always given - split first, add after - is not dodged here, it is DELAYED and NAMED: at 124 short
+ * of the redesign line the file can still
+ * hold an entry, and the next entry that does not fit is the third split, whichever group it belongs to. The paragraph
+ * above, which says no entry of this array changed, stands as the record of the earlier stop and is superseded by this one.
  *
  * THE GREY-OUTS (ask 29, your word of 2026-10-28: "If a note is deleted, click on delete should not raise the
  * confirmation dialog ... just disable the menu entry, and same job for the node delete menu entry", with your answers
@@ -321,6 +334,36 @@ export function menuGroups(
           command: () => handlers.noteProperties(),
           tooltip: 'Read who last wrote a note and when',
         },
+        // NEW 2026-11-06 (P8 row `R8.2` half 1, the owner's words that opened the row: "you can export a note as md";
+        // and the word that placed it here, verbatim: "Put the export in the Note menu"). It was built last in the `Edit`
+        // group at the first stop of this half and MOVED to this group the same day - the group that acts on a note the
+        // user picked or is reading is the group an export of a note belongs to, and that is the whole of the reason.
+        // LAST in this group, the standing position rule every entry above follows. No shortcut, the standing reason: the
+        // global key handler owns the Alt+... combinations and this entry was not asked to have one. Its icon is
+        // `save_alt`, measured against `@quasar/extras/exports/material-icons/icons.json` (`matSaveAlt`), the glyph list
+        // the `material-icons.css` ligature font is built from - the same measurement `restore`, `info` and `move` were
+        // checked against.
+        // NO grey-out: an export is a READ, and your answer (a) of 2026-10-30 (item 28) ruled that a reader is not an
+        // action on a row - the same ruling that leaves `History` and the two `Properties` entries of these two groups
+        // live over a deleted selection, so a marked note can still be exported while it waits in the tree. It is the
+        // SEVENTH entry of this group and the one that carries no `disable` field, which `useMenuGreyouts.test.ts` pins
+        // as an absence.
+        // The guard is not here either: `src/features/export/markdownExport.ts` answers "no note on screen" with a named
+        // refusal and downloads nothing, as `src/features/trash/useTrashPanel.ts` guards the `Restore` entry above the
+        // same way for its own thunk.
+        // THE SWITCH, read ONCE for this feature and read HERE, in the file that owns the entry: OFF and the entry is not
+        // in the group at all, so no command exists that could reach the export (`src/flags.test.ts` pins that no other
+        // file on this entry's path reads the key).
+        ...(featureEnabled('VITE_FEATURE_MARKDOWN_EXPORT')
+          ? [
+              {
+                label: 'Export Note',
+                icon: 'save_alt',
+                command: () => exportNote(),
+                tooltip: 'Save this note as a Markdown file',
+              },
+            ]
+          : []),
       ],
     },
     // The four groups that no new entry touches, moved whole to `./menuGroupsScreenAndSession.ts` on 2026-10-26 so the
@@ -328,6 +371,6 @@ export function menuGroups(
     // single array had, `MenuList` still renders it as six groups, and nothing in these four groups is a copy of a
     // name another owner already owns (D26 rule 2 - the entries are data, and the handlers they call stay in
     // `useMenu.ts`'s `MenuHandlers` contract).
-    ...menuGroupsScreenAndSession(handlers, sessionLogout, exportNote),
+    ...menuGroupsScreenAndSession(handlers, sessionLogout),
   ];
 }

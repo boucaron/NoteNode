@@ -81,11 +81,14 @@ describe('the ask 29 grey-outs (2026-10-28)', () => {
     // RE-POINTED 2026-11-02 by D2: 18 became 16. What left the list is the pair of `New` entries, and what did NOT is
     // `Node/Refresh` - a re-read of the tree needs no folder at all, which is why D2 darkens a `New` and leaves a
     // `Refresh` alone.
-    // RE-POINTED 2026-11-06 by P8 row `R8.2` half 1: 16 became 17, and the one entry that joined is `Edit` / `Export
-    // Note` - the third member of this list that is a reader, and the first of the `Edit` group at all. It is dark for
-    // NO state, the same ruling the two `Properties` entries carry, and its refusal (no note on screen) is written in
-    // `src/features/export/markdownExport.ts` rather than as a `disable` thunk here: a grey-out of that family would ask
+    // RE-POINTED 2026-11-06 by P8 row `R8.2` half 1: 16 became 17, and the one entry that joined is `Export Note` - the
+    // third member of this list that is a reader, and the first of its group at all. It is dark for NO state, the same
+    // ruling the two `Properties` entries carry, and its refusal (no note on screen) is written in
+    // `src/features/export/markdownExport.ts` rather than as a `disable` thunk here: a grey-out of this family would ask
     // a rule file this family already has an owner for, and "is a note open" is not a deleted-row question.
+    // RE-POINTED THE SAME DAY, on the owner's word "Put the export in the Note menu": the entry moved from the `Edit`
+    // group to the `Note` group, so its name in the list below moved to `Note/Export Note` and its POSITION moved with it
+    // - last in `Note`, where the model holds it. The count is still 17 and the eleven dark entries are still eleven.
     const plain = flatten()
       .flat.filter((entry) => entry.disable === undefined)
       .map((entry) => `${entry.group}/${entry.label}`);
@@ -97,10 +100,10 @@ describe('the ask 29 grey-outs (2026-10-28)', () => {
       'Node/Properties',
       'Note/History',
       'Note/Properties',
+      'Note/Export Note',
       'Edit/Cut Note',
       'Edit/Copy Note',
       'Edit/Paste Note',
-      'Edit/Export Note',
       'View/Font Increase',
       'View/Font Decrease',
       'View/Font Defaults',

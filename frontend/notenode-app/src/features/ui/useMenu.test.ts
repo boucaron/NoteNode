@@ -105,6 +105,12 @@
  * the wiring of the new entry, pinned off the two source files it lives in, and the flag's OFF state, which answers the
  * 27 entries this file counted before. The export's own behaviour (the file name, the body, the refusal) is pinned in
  * `src/features/export/markdownExport.test.ts`, not here: this file pins the MENU.
+ *
+ * **MOVED THE SAME DAY, ON THE OWNER'S WORD, VERBATIM: "Put the export in the Note menu".** The entry is last in the
+ * `Note` group now, not the `Edit` one, so the seam the order test inserts at moved from index 19 to index 16 and the
+ * source needles of the wiring test moved from `menuGroupsScreenAndSession.ts` to `menuGroups.ts`. The 28 entries, the 26
+ * caller thunks and the flag's OFF answer of 27 are UNCHANGED by the move - what changed is where one entry sits and
+ * which file draws it, which is exactly what the two tests below are for.
  */
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -115,6 +121,7 @@ import { createPinia, setActivePinia } from 'pinia';
 // does not have - G49 is the same reason `quasar`'s `Notify` is faked elsewhere in this family), so the needle is counted
 // where it lives, the way `src/flags.test.ts` counts the flag reads and `useBrowseTreeWiring.test.ts` counts imports.
 import useMenuSource from './useMenu?raw';
+import menuGroupsSource from './menuGroups?raw';
 import screenAndSessionSource from './menuGroupsScreenAndSession?raw';
 
 import {
@@ -144,17 +151,20 @@ describe('useMenu (P4.1)', () => {
   it('keeps all 28 entries (RE-POINTED 2026-11-06 by `R8.2` half 1: 27 became 28), each with its label, icon and tooltip, in order', () => {
     const { flat } = flatten();
 
-    // `Export Note` joins the `Edit` group AT ITS END, which is INSIDE the flattened array rather than at its tail the
-    // way `Session` / `Log out` is - so the insertion point is pinned before it is used: index 18 is the last caller
-    // entry of the `Edit` group and index 19 the first of `View`, exactly as `menuGroupsScreenAndSession.ts` holds them.
-    expect(EXPECTED[18]!.group).toBe('Edit');
-    expect(EXPECTED[19]!.group).toBe('View');
+    // `Export Note` joins its group AT ITS END, which is INSIDE the flattened array rather than at its tail the way
+    // `Session` / `Log out` is - so the insertion point is pinned before it is used.
+    // RE-POINTED the same day it was written, on the owner's word "Put the export in the Note menu": the entry moved from
+    // the `Edit` group to the `Note` group, so the pinned seam moved with it - index 15 is now the last caller entry of
+    // `Note` (`Properties`) and 16 the first of `Edit` (`Cut Note`). Both seams named below rather than trusted.
+    expect(EXPECTED[15]!.group).toBe('Note');
+    expect(EXPECTED[15]!.label).toBe('Properties');
+    expect(EXPECTED[16]!.group).toBe('Edit');
 
     expect(flat.length).toBe(28);
     expect(flat.map(({ group, label, icon, tooltip }) => ({ group, label, icon, tooltip }))).toEqual([
-      ...EXPECTED.slice(0, 19).map(({ group, label, icon, tooltip }) => ({ group, label, icon, tooltip })),
+      ...EXPECTED.slice(0, 16).map(({ group, label, icon, tooltip }) => ({ group, label, icon, tooltip })),
       EXPORT_ENTRY,
-      ...EXPECTED.slice(19).map(({ group, label, icon, tooltip }) => ({ group, label, icon, tooltip })),
+      ...EXPECTED.slice(16).map(({ group, label, icon, tooltip }) => ({ group, label, icon, tooltip })),
       SESSION_ENTRY,
     ]);
   });
@@ -227,19 +237,22 @@ describe('useMenu (P4.1)', () => {
     // to be, and this harness cannot read.
   });
 
-  it('`Edit` / `Export Note` (2026-11-06, `R8.2` half 1) is the SECOND command useMenu() owns, and it calls no caller thunk', () => {
-    // Pinned as fields plus a counted needle in each of the two files the entry is split across, because this harness
-    // cannot press it: the download half needs a `document` and the refusal half needs Quasar's `Notify`, and neither
-    // exists in `environment: 'node'`. What IS pinned is the wiring a later hand could silently re-wire.
+  it("`Note` / `Export Note` (2026-11-06, `R8.2` half 1; MOVED out of `Edit` the same day on the owner's word) is the SECOND command useMenu() owns, and it calls no caller thunk", () => {
+    // Pinned as fields plus a counted needle in each of the files the entry and its command are split across, because this
+    // harness cannot press it: the download half needs a `document` and the refusal half needs Quasar's `Notify`, and
+    // neither exists in `environment: 'node'`. What IS pinned is the wiring a later hand could silently re-wire.
     const { calls, flat } = flatten();
-    const entry = flat.find((item) => item.group === 'Edit' && item.label === EXPORT_ENTRY.label)!;
+    const entry = flat.find((item) => item.group === 'Note' && item.label === EXPORT_ENTRY.label)!;
 
-    expect(entry, 'the entry exists in the Edit group').toBeDefined();
+    expect(entry, 'the entry exists in the Note group').toBeDefined();
+    expect(entry.group).toBe(EXPORT_ENTRY.group);
     expect(entry.icon).toBe(EXPORT_ENTRY.icon);
     expect(entry.tooltip).toBe(EXPORT_ENTRY.tooltip);
     // A READ, not an action: no grey-out, the same ruling your answer (a) of 2026-10-30 gives the two `Properties` entries.
     expect(entry.disable, 'the entry carries no disable field').toBeUndefined();
     expect(entry.command, 'the entry carries a command').not.toBeUndefined();
+    // LAST in its group, the standing position rule: the entry that follows it in the flattened model is `Edit` / `Cut Note`.
+    expect(flat[17]!.group, 'the group that follows the Note group').toBe('Edit');
 
     // The command reaches the export feature from `useMenu.ts` and nothing else: ONE call of the export function over
     // the note the store holds, and no `MenuHandlers` member anywhere in the chain this entry travels.
@@ -247,11 +260,17 @@ describe('useMenu (P4.1)', () => {
 
     expect(count(useMenuSource, 'exportNoteToMarkdown(')).toBe(1);
     expect(count(useMenuSource, "from '../export/markdownExport'"), 'the import line').toBe(1);
-    expect(count(screenAndSessionSource, 'command: () => exportNote(),')).toBe(1);
-    expect(count(screenAndSessionSource, 'exportNote: () => void'), 'the parameter it arrives on').toBe(1);
+    // RE-POINTED the same day: the entry's own file is now `menuGroups.ts`, the one the owner's word named, and
+    // `menuGroupsScreenAndSession.ts` holds NONE of it - the last two rows are what prove the move left the four screen
+    // groups exactly as they were.
+    expect(count(menuGroupsSource, "label: 'Export Note'")).toBe(1);
+    expect(count(menuGroupsSource, 'command: () => exportNote(),')).toBe(1);
+    expect(count(menuGroupsSource, 'exportNote: () => void'), 'the parameter it arrives on').toBe(1);
+    expect(count(screenAndSessionSource, "label: 'Export Note'")).toBe(0);
+    expect(count(screenAndSessionSource, 'exportNote')).toBe(0);
 
-    // Pressing every entry of the `Edit` group that IS a caller thunk still calls exactly those thunks and nothing
-    // more - `callerEntries` leaves `Export Note` out, which is the point: the export half is pinned in its own file.
+    // Pressing every entry of the `Edit` group - back to the three clipboard entries it held before this row - still
+    // calls exactly those thunks and nothing more.
     callerEntries(flat)
       .filter((item) => item.group === 'Edit')
       .forEach((item) => item.command?.());

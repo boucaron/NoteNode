@@ -922,7 +922,10 @@ describe('every request P4 moved is proven moved - and src/api/** is now the onl
        `src/features/export/markdownExport.test.ts` is excluded by the second negative like every other test file, and
        `'../features/export/'` joined the folder-presence list below so a folder cannot hide from the glob. Re-taken
        out-of-band the same way every re-point above did it, `find src -name '*.ts' -o -name '*.vue'` through the same
-       two exclusions, on 2026-11-06: 111. */
+       two exclusions, on 2026-11-06: 111.
+       RE-TAKEN the same day after the owner's word "Put the export in the Note menu" moved the entry and its switch into
+       `../features/ui/menuGroups.ts`: the count is UNCHANGED by that move - no file joined the set and none left it, the
+       two exclusions still answer 111, and the flag sentence above now names the file one step earlier in the chain. */
     expect(paths).toHaveLength(111);
     expect(paths.length).toBeGreaterThanOrEqual(24);
     // ...both spellings the gate must reach are reached (`?raw` on a `.vue` and on a `.ts`), and every folder the

@@ -113,13 +113,18 @@ describe('src/flags.ts (P8, ASK 112 "(A)", 2026-11-06)', () => {
      all hold no read of the key. A flag read at three places is the shape `ASK 112` option (B) was and the owner did
      not choose. */
   it('the `R8.2` switch is read in ONE file too: the menu file that owns the entry, and nowhere else on its path', () => {
-    expect(count(menuExportEntrySource, EXPORT_SWITCH_READ)).toBe(1);
+    // RE-POINTED the same day it was written, on the owner's word "Put the export in the Note menu": the entry moved into
+    // the `Note` group of `./features/ui/menuGroups.ts`, and the one read of the key moved with it. The claim is the same
+    // claim asked from the other side: the file that DRAWS the entry holds exactly one read, the file the entry left holds
+    // none of it, and neither the composable that hands the command down nor the export feature itself holds one.
+    expect(count(menuGroupsFileSource, EXPORT_SWITCH_READ)).toBe(1);
+    expect(count(menuGroupsFileSource, "label: 'Export Note'")).toBe(1);
+    expect(count(menuExportEntrySource, EXPORT_SWITCH_READ)).toBe(0);
+    expect(count(menuExportEntrySource, "label: 'Export Note'")).toBe(0);
     expect(count(useMenuFileSource, 'featureEnabled')).toBe(0);
-    expect(count(menuGroupsFileSource, 'featureEnabled')).toBe(0);
     expect(count(exportFeatureSource, 'featureEnabled')).toBe(0);
     // OFF and there is no entry, so there is no command that could reach the export - the entry is built inside a
     // ternary on that one read, pinned once here and answered as 27 entries in `useMenu.test.ts`.
-    expect(count(menuExportEntrySource, "label: 'Export Note'")).toBe(1);
   });
 
   it('the key is documented where a developer looks: `.env.example` names it and points at `src/flags.ts`', () => {
@@ -136,10 +141,10 @@ describe('src/flags.ts (P8, ASK 112 "(A)", 2026-11-06)', () => {
   });
 
   it('`flags.ts` stays a small file, pinned as data (D20 aim: 250 lines)', () => {
-    // RE-POINTED 2026-11-06 (P8 row `R8.2` half 1): 68 -> 79. What moved is one member of `FeatureFlagKey`, one entry of
-    // `FEATURE_FLAG_DEFAULTS` and the paragraph that names why the second key ships ON - no mechanism, no new function,
-    // no new read path: the file still does exactly the four things its header says it does.
-    expect(lines(flagsFileSource)).toBe(79);
+    // RE-POINTED TWICE on 2026-11-06: 68 -> 79 when the second key joined, then 79 -> 85 for the six lines that name the
+    // entry's move to the `Note` group. No mechanism, no new function, no new read path: the file still does exactly the
+    // four things its header says it does.
+    expect(lines(flagsFileSource)).toBe(85);
     expect(lines(flagsFileSource)).toBeLessThan(250);
   });
 });

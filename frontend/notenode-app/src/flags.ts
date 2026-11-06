@@ -39,6 +39,12 @@
  * (`./features/ui/menuGroupsScreenAndSession.ts`), it filters that entry out of the `Edit` group when it is OFF, and
  * `./features/export/markdownExport.ts` - the export itself - holds no flag read at all. `src/flags.test.ts` pins
  * both halves of that claim: one read where it lives, zero reads anywhere else.
+ *
+ * CORRECTED THE SAME DAY, ON THE OWNER'S WORD, VERBATIM: "Put the export in the Note menu". The entry this key switches
+ * moved to the `Note` group of `./features/ui/menuGroups.ts` and the ONE read of it moved along - still exactly one, and
+ * still in the file that draws the entry, while `menuGroupsScreenAndSession.ts` now holds none of it. The paragraph above
+ * stands as the record of the stop that built the entry; this one is what holds today, and `src/flags.test.ts` re-took
+ * both counts it pins.
  */
 
 /** Every flag this application knows, and the state it ships in when its env key is absent. Adding a
