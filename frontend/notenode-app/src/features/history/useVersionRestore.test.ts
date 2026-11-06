@@ -483,8 +483,21 @@ describe('the line budget of row 8, measured against both numbers of the ruling'
        WORDS moved to a file of their own at commit 1 rather than being copied into each half. 92 OVER the aim, 158 short
        of the redesign line. `FolderHistoryPane.vue` remains the precedent for what happens if this dialog ever reaches
        500: a body splits out into a file of its own. */
-    expect(lines(historyDialogSource)).toBe(342);
-    expect(lines(historyDialogSource) - 250).toBe(92);
-    expect(500 - lines(historyDialogSource)).toBe(158);
+    /* RE-POINTED 2026-11-06 (P8 row R8.1, docs/P8-PLAN.md sections 2, 10 and 11, the owner's ruling choosing the
+       hand-rolled differ and the ADJACENT pair): 342 -> 419, +80 written and 3 removed (the 3 are the preview card's own
+       lines, re-wrapped inside the new width-split wrapper - the card and its container id are the same lines they were).
+       The 80 are the `body-cell-diff` slot with its comment, the note body's new right-hand split (the preview's own
+       card, wrapped so only its WIDTH moves, and the `HistoryDiffPane` half beside it) with its comment, the new import,
+       the new component registration, the `useHistoryDiff` destructure and the seven names this dialog now hands over,
+       the last of them the un-press of the pane's own Close. The pane is a FILE (./HistoryDiffPane.vue, 95 lines) and not
+       more markup here because of decision D20's 250-line aim - the precedent is `FolderHistoryPane.vue` above, and the
+       two files behind it sit inside the same aim (./historyDiff.ts 228 lines, ./useHistoryDiff.ts 148). 169 OVER the
+       aim, 81 short of the redesign line - carried as a measurement rather than dressed up, and this dialog is now the
+       tallest file in this feature and the closest thing to the 500 line this project redesigns at. The two numbers
+       above stand exactly as written: each was the true measurement of the tree it was written on, and a re-point is
+       added beside the old ones, never over them. */
+    expect(lines(historyDialogSource)).toBe(419);
+    expect(lines(historyDialogSource) - 250).toBe(169);
+    expect(500 - lines(historyDialogSource)).toBe(81);
   });
 });

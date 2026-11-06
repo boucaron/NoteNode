@@ -1092,9 +1092,18 @@ describe('useHistoryPanel (the dialog’s own state + its request): the two time
     expect(toRaw(selectedHistoryEntry.value[0])).toBe(row);
   });
 
-  it('the history table has THREE columns since P5.2 pin 1: the date column, the Active one and the Restore one', () => {
+  it('the history table has FOUR columns since P8 R8.1: the date column, the Active one, the Restore one and the Diff one', () => {
     const { noteHistoryColumns } = panelHarness([note('note-1')]);
     const column = noteHistoryColumns.value[0]!;
+
+    /* RE-POINTED 2026-11-06 (P8 row R8.1, docs/P8-PLAN.md sections 2, 10 and 11, the owner's ruling choosing the
+       hand-rolled differ and the adjacent pair): 3 -> 4, and the FOURTH is the `diff` column - the second control this
+       dialog has ever held. It is added LAST on purpose, so the three columns every pin below reads keep the index each
+       pin names (0, 1, 2) and none of those pins moved. This title used to read "THREE columns since P5.2 pin 1", which
+       was true at the stop that wrote it, exactly as the sentence above it records the "TWO columns" title before it.
+       The column itself is pinned as data in ./useHistoryDiff.test.ts (its name, label, `field: 'id'`, centred align and
+       the absence of `sortable`), together with the dialog's two new bindings; what lives here is the count and the three
+       older columns. */
 
     /* RE-POINTED 2026-11-02 (P5.2 row 1 pin 1, ASK 1 ruled at the ~20:3x stop and ASK 2 ruled (a) at the ~20:4x one,
        docs/P5.2-PLAN.md sections 9 and 10, commit 2 of this pin): 2 -> 3. The row's own title used to read "TWO columns
@@ -1112,7 +1121,7 @@ describe('useHistoryPanel (the dialog’s own state + its request): the two time
     // below still reads it there; the new one is the Restore cell, and it is the only control in this dialog that ever
     // writes anything. Its rules are not decided here - they are in ./useVersionRestore.ts and pinned in
     // ./useVersionRestore.test.ts.
-    expect(noteHistoryColumns.value).toHaveLength(3);
+    expect(noteHistoryColumns.value).toHaveLength(4);
     // RE-POINTED 2026-10-29 (P5.10): `sortable` is GONE from this column, not renamed - the history table is
     // paginated by the server (`:rows-number` tells Quasar the rows it is handed are one page, so it sorts nothing
     // itself) and the backend's paging rule drops a caller's sort (`backend/.../web/Paging.java`). QTable's column
@@ -1303,7 +1312,11 @@ describe('D-18 (the history date cell): one line, date plus time to the second, 
        the same shape this pin exists to hold (a body-cell slot's nodes land straight in the row, so each cell needs a
        real `q-td`), not a change to what the DATE cell prints. The cells are counted apart below. The 2026-10-30
        re-point above left exactly as it was written. */
-    expect(count(historyDialogSource, '<q-td>')).toBe(3);
+    /* RE-POINTED 2026-11-06 (P8 row R8.1): 3 -> 4, and the fourth is the new `body-cell-diff` cell's wrapper - the same
+       shape this pin exists to hold (a body-cell slot's nodes land straight in the row, so each cell needs a real
+       `q-td`), not a change to what any older cell prints. The cells are still counted apart below, and the older three
+       counts below are unchanged. */
+    expect(count(historyDialogSource, '<q-td>')).toBe(4);
     expect(count(historyDialogSource, '<template v-slot:body-cell-restore="props">')).toBe(1);
     expect(count(historyDialogSource, '<template v-slot:body-cell-active="props">')).toBe(1);
     // what the cell prints is the formatter's output, and it is the ONLY thing the cell prints

@@ -889,7 +889,20 @@ describe('every request P4 moved is proven moved - and src/api/** is now the onl
        negative pattern below moved: the new file imports no `axios` and no `../api/client` (the only file outside
        `src/api` reaching the shared client is still `../router/index.ts`), and the axios gate itself still answers 0 for
        every file outside `src/api`. Re-taken out-of-band the same way every re-point above did it, on 2026-11-03: 106. */
-    expect(paths).toHaveLength(106);
+    /* RE-POINTED 2026-11-06 (P8 row R8.1, docs/P8-PLAN.md sections 2, 10 and 11, the owner's ruling choosing the
+       hand-rolled differ and the ADJACENT pair): 106 -> 109, THREE files, all three inside `src/features/history/`, the
+       folder this sweep already walks - `historyDiff.ts` (the line diff itself), `useHistoryDiff.ts` (which pair is being
+       diffed, and the one line naming the change) and `HistoryDiffPane.vue` (the pane the dialog mounts beside its
+       preview). All three are NEW work, not moves. None of them issues a request: the first is pure functions over two
+       strings, the second imports `vue`, the `NoteHistory` type and the file above it, the third imports `vue`, the
+       feature's existing date formatter, the marker function and two types - so none imports `axios`, none imports the
+       shared client, none carries an `/api` literal or any other URL string, and none reads a store. Neither negative
+       pattern below moved, the six `dialogTextLiteralFiles` and their 7 occurrences are UNCHANGED, and the axios gate
+       itself still answers 0 for every file outside `src/api`. Their three test siblings (`historyDiff.test.ts`,
+       `useHistoryDiff.test.ts`, and the pins added to `useHistory.test.ts` and this file's own list) are excluded by the
+       second negative. Re-taken out-of-band the same way every re-point above did it, `find src -name '*.ts' -o -name
+       '*.vue'` through the same two exclusions, on 2026-11-06: 109. */
+    expect(paths).toHaveLength(109);
     expect(paths.length).toBeGreaterThanOrEqual(24);
     // ...both spellings the gate must reach are reached (`?raw` on a `.vue` and on a `.ts`), and every folder the
     // phase wrote into is present, so a folder that MOVES cannot hide from the glob either.

@@ -122,13 +122,60 @@
                 />
               </q-td>
             </template>
+            <!-- P8 ROW R8.1 (2026-11-06, docs/P8-PLAN.md sections 2, 10 and 11; the owner's ruling chose the hand-rolled
+                 differ and the ADJACENT pair): the second control this dialog has ever held. It asks for nothing on its
+                 own and holds no rule: `canShowHistoryDiff` answers whether this row has an older saved version inside the
+                 rows on screen (the oldest row of a page does not - its older version sits on the next page this page does
+                 not hold, so the control is dark rather than asking for a second request), `openHistoryDiff` names the pair
+                 and hands the two `content` strings to ./historyDiff.ts, and which pair the ruling means (the row below
+                 this one, newest-first) is spelled there and not here. No tooltip and no hover attribute is added, because
+                 this dialog's own browser pass of 2026-10-22 rejected the popup family twice and the plain `title`
+                 attribute once (D-18, docs/P4-LOG.md sec 4). -->
+            <template v-slot:body-cell-diff="props">
+              <q-td>
+                <q-btn
+                  dense
+                  flat
+                  size="xs"
+                  color="primary"
+                  icon="diff_stat"
+                  label="Diff"
+                  :disable="!canShowHistoryDiff(props.row)"
+                  @click="openHistoryDiff(props.row)"
+                />
+              </q-td>
+            </template>
           </q-table>
         </div>
 
         <div class="col-9">
-          <q-card flat bordered class="full-width q-pa-sm">
-            <div id="vditorHistory"></div>
-          </q-card>
+          <!-- P8 ROW R8.1 (2026-11-06): THE DIFF PANE, BESIDE THE PREVIEW AND NOT IN PLACE OF IT. The preview half keeps
+               its own container id and its own card - `#vditorHistory` is what ./useHistoryPreview.ts mounts into on the
+               shipped 100 ms timer, so the wrapper div around it is always drawn and only its WIDTH moves: the whole right
+               half when no diff is open, half when one is. The diff half is ./HistoryDiffPane.vue - a new file rather than
+               more markup here, which is this dialog's own recorded answer to its own length (decision D20's 250-line aim;
+               `FolderHistoryPane.vue` above is the precedent this follows). What that pane is handed is what
+               ./useHistoryDiff.ts decided - the pair, the line naming the change, the lines - and it decides nothing of its
+               own and asks for nothing. What this split looks like on screen - the two halves of the right column, and
+               whether the table's fourth column fits its narrow `col-3` - is a BROWSER READING THE OWNER OWNS (the same
+               standing rule that rejected this dialog's tooltips on 2026-10-22); nothing here claims it. -->
+          <div class="row">
+            <div :class="historyDiffOpen ? 'col-6' : 'col-12'">
+              <q-card flat bordered class="full-width q-pa-sm">
+                <div id="vditorHistory"></div>
+              </q-card>
+            </div>
+
+            <div v-if="historyDiffOpen" class="col-6">
+              <HistoryDiffPane
+                :visible="historyDiffOpen"
+                :pair="historyDiffPair"
+                :notice-line="historyDiffNoticeLine"
+                :lines="historyDiffLines"
+                @close="closeHistoryDiff"
+              />
+            </div>
+          </div>
         </div>
       </div>
 
@@ -162,6 +209,8 @@ import type { Note } from '../../models/Note';
 import { formatDetailDate } from './formatHistoryDate';
 import { noteHistoryActiveWords } from './historyActiveWords';
 import FolderHistoryPane from './FolderHistoryPane.vue';
+import HistoryDiffPane from './HistoryDiffPane.vue';
+import { useHistoryDiff } from './useHistoryDiff';
 import { useHistoryPanel } from './useHistoryPanel';
 import { useHistoryPreview } from './useHistoryPreview';
 
@@ -170,6 +219,7 @@ export default defineComponent({
   components: {
     NetworkErrorDialog,
     FolderHistoryPane,
+    HistoryDiffPane,
   },
 
   props: {
@@ -229,6 +279,22 @@ export default defineComponent({
       restoreRecordLine,
       restoreTotal,
     } = useHistoryPanel({ selectedNote, preview });
+
+    /* P8 ROW R8.1 (2026-11-06): the diff view's own state, built beside the panel and NOT inside it - the panel owns the
+       rows, the selection and the page (./useHistoryPanel.ts, at its pinned 250 lines) and hands its `historyEntries` in
+       here, so the pair being diffed has one owner (./useHistoryDiff.ts) and the table's single selection - D-13,
+       docs/P4-LOG.md sec 4 - is untouched. The ruled pair is the row and the saved version immediately below it, so the
+       diff is a per-row action rather than a second selection state: a free two-row selection would let a user pick a
+       pair the adjacent-pair ruling excludes. */
+    const {
+      historyDiffPair,
+      historyDiffOpen,
+      historyDiffLines,
+      historyDiffNoticeLine,
+      canShowHistoryDiff,
+      openHistoryDiff,
+      closeHistoryDiff,
+    } = useHistoryDiff({ historyEntries });
 
     /* D-29 (candidate recorded by P4 at its tag close; phase P5; rung P5.0b, 2026-10-23): the dialog's OWN short
        formatter is DELETED in its own commit, which is what "cleanup candidate" means (decision D18 - a cleanup is not a
@@ -325,6 +391,17 @@ export default defineComponent({
       // count beside it. Both are read out of `useHistoryPanel`, which asks the read; this file renders and asks nothing.
       restoreRecordLine,
       restoreTotal,
+      // P8 ROW R8.1 (2026-11-06): the diff pane's names this dialog hands over - the pair on show, whether the pane is
+      // drawn, its lines and the line naming the change, plus the two rules the table's new control reads and the
+      // un-press of the pane's own Close. `historyDiffMarker` is NOT among them: it travels inside
+      // ./HistoryDiffPane.vue, which is the file that renders the lines.
+      historyDiffPair,
+      historyDiffOpen,
+      historyDiffNoticeLine,
+      historyDiffLines,
+      canShowHistoryDiff,
+      openHistoryDiff,
+      closeHistoryDiff,
       closeDialogHistory,
       historyDialogVisible,
       updateDarkMode,

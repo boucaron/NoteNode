@@ -65,6 +65,21 @@ export function historyPanelColumns(): QTableColumn[] {
       field: 'id',
       align: 'center',
     },
+    /* P8 ROW R8.1 (2026-11-06, docs/P8-PLAN.md sections 2, 10 and 11; the owner's ruling of 2026-11-06 chose the
+       hand-rolled differ, option (A), and the ADJACENT pair of saved versions): the FOURTH column of this table and the
+       SECOND control this dialog holds. It names nothing of its own (`field: 'id'`, the key `row-key` already uses), it
+       is not sortable for the same measured reason the other three are not - the server pages this table and
+       backend/.../web/Paging.java drops a caller's sort - and the button it holds is rendered by the dialog's own
+       `body-cell-diff` slot. WHICH pair of saved versions a press asks for, and when that control is dark, is decided in
+       ./useHistoryDiff.ts and not here: this file holds the column, not the decision, the same shape the `restore`
+       column above keeps with ./useVersionRestore.ts. It is added LAST so the three columns every pin reads keep the
+       indexes those pins name. */
+    {
+      name: 'diff',
+      label: 'Diff',
+      field: 'id',
+      align: 'center',
+    },
   ];
 }
 
