@@ -910,7 +910,20 @@ describe('every request P4 moved is proven moved - and src/api/** is now the onl
        negative below, exactly as every other test file is. The two negative patterns below are UNCHANGED, the six
        `dialogTextLiteralFiles` and their 7 occurrences are UNCHANGED, and the axios gate still answers 0 for every
        file outside `src/api`. Re-taken out-of-band the same way every re-point above did it, on 2026-11-06: 110. */
-    expect(paths).toHaveLength(110);
+    /* RE-POINTED 2026-11-06 a FOURTH TIME the same day (P8 row `R8.2` HALF 1, the single-note Markdown export): 110 ->
+       111, ONE file and a NEW FOLDER - `src/features/export/markdownExport.ts`, the export itself (the note's stored text,
+       a file name built from its title, and the Blob / object URL / anchor half that `src` had never held: 0 `new Blob`,
+       0 `createObjectURL`, 0 download helper before it). It issues NO request and imports neither `axios` nor
+       `../api/client` nor `../../api/client` - the one file outside `src/api` reaching the shared client is still
+       `../router/index.ts`, pinned below - and it carries no `/api` literal or URL string of any kind, so the six
+       `dialogTextLiteralFiles` and their 7 occurrences are UNCHANGED and neither negative pattern moved. It reads no
+       feature flag either: the switch is held by `../features/ui/menuGroupsScreenAndSession.ts`, the file that owns the
+       entry it is reached from (`src/flags.test.ts` pins that count). Its test sibling
+       `src/features/export/markdownExport.test.ts` is excluded by the second negative like every other test file, and
+       `'../features/export/'` joined the folder-presence list below so a folder cannot hide from the glob. Re-taken
+       out-of-band the same way every re-point above did it, `find src -name '*.ts' -o -name '*.vue'` through the same
+       two exclusions, on 2026-11-06: 111. */
+    expect(paths).toHaveLength(111);
     expect(paths.length).toBeGreaterThanOrEqual(24);
     // ...both spellings the gate must reach are reached (`?raw` on a `.vue` and on a `.ts`), and every folder the
     // phase wrote into is present, so a folder that MOVES cannot hide from the glob either.
@@ -921,6 +934,7 @@ describe('every request P4 moved is proven moved - and src/api/** is now the onl
       '../features/attachments/',
       '../features/browse/',
       '../features/editor/',
+      '../features/export/',
       '../features/history/',
       '../features/move/',
       '../features/navigation/',

@@ -213,6 +213,25 @@ export const SESSION_ENTRY = {
   tooltip: 'Sign out of this session',
 };
 
+/* THE SECOND ENTRY THAT IS NOT A CALLER THUNK (2026-11-06, P8 row `R8.2` half 1 - the single-note Markdown export).
+   Pinned the same way `Log out` is: group, label, icon, tooltip, and NO `handler` member, because `MenuHandlers` carries
+   no export member and is not supposed to gain one (the reasons are `useMenu.ts`'s and `menuGroups.ts`'s own words - a
+   279-line caller with no headroom, and a command that belongs where the store is reached). Unlike `Log out` it is not
+   the last entry of the whole model: it is last in the `Edit` group, which is why `useMenu.test.ts` inserts it into the
+   order at that point rather than appending it. */
+export const EXPORT_ENTRY = {
+  group: 'Edit',
+  label: 'Export Note',
+  icon: 'save_alt',
+  tooltip: 'Save this note as a Markdown file',
+};
+
+/** The two entries whose command `useMenu()` builds for itself, for the record: a later entry that is neither a caller
+ *  thunk nor one of these two has to be named here before it can be positioned in the order test below. */
+export const MENU_OWNED_ENTRIES = [EXPORT_ENTRY, SESSION_ENTRY];
+
+const MENU_OWNED_LABELS = new Set(MENU_OWNED_ENTRIES.map((entry) => `${entry.group}/${entry.label}`));
+
 export const HANDLER_NAMES: (keyof MenuHandlers)[] = EXPECTED.map((entry) => entry.handler);
 
 export const buildRecordingHandlers = (calls: string[]): MenuHandlers => {
@@ -244,6 +263,14 @@ export const flatten = () => {
 
   return { calls, flat, groups: modelItems.value.map((group) => group.label) };
 };
+
+/** THE CALLER THUNKS ALONE, in the order the model holds them: the entries whose command `useMenu()` builds for itself
+ *  (`MENU_OWNED_ENTRIES`) are taken out, so a positional test cannot land a handler on the wrong row when one of them
+ *  sits in the MIDDLE of the model. `useMenu.test.ts` read the caller entries by index straight off `flat` while the
+ *  only such entry was the last one, where an index could not be wrong; `Export Note` sits inside the `Edit` group, so
+ *  the filter is what keeps that test reading what it always read - 26 thunks, in order. */
+export const callerEntries = (flat: ReturnType<typeof flatten>['flat']) =>
+  flat.filter((entry) => !MENU_OWNED_LABELS.has(`${entry.group}/${entry.label}`));
 
 /* The STUB, named as one. `src/stores/session.ts` ends the session with one statement - a write to
    `window.location.href` - and `vitest.config.ts` runs `environment: 'node'`, so there is no window to write to. This

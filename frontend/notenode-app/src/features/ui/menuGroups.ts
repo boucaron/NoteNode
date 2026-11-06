@@ -62,6 +62,13 @@ import { menuGroupsScreenAndSession } from './menuGroupsScreenAndSession';
  * budget, and ending a session belongs to `src/stores/session.ts` - are written in `useMenu.ts`, which is where the
  * store is reached.
  *
+ * **`exportNote` is the SECOND command handed this way (2026-11-06, P8 row `R8.2` half 1), and it travels this file
+ * only to be forwarded.** It is not a `MenuHandlers` member for the same two measured reasons `sessionLogout` has,
+ * and the entry it commands is flagged: its key is read in `./menuGroupsScreenAndSession.ts`, the file that owns the
+ * entry, and this file adds no read of its own (D-26, one owner for one fact - `src/flags.test.ts` pins the count).
+ * This file's own length pin, in `useMenuProperties.test.ts`, moves 325 -> 333 by EIGHT lines and nothing else: this
+ * paragraph (seven lines) and the parameter below it. No entry of this array changed, and none of the 26 caller thunks did.
+ *
  * THE GREY-OUTS (ask 29, your word of 2026-10-28: "If a note is deleted, click on delete should not raise the
  * confirmation dialog ... just disable the menu entry, and same job for the node delete menu entry", with your answers
  * 29a choice C, 29b A, 29c A, 29d B and 29e A) reached ELEVEN entries of these two groups by 2026-11-02 - the eight
@@ -110,6 +117,7 @@ export function menuGroups(
   handlers: MenuHandlers,
   sessionLogout: () => void,
   availability: MenuAvailability,
+  exportNote: () => void,
 ): MenuGroup[] {
   return [
     {
@@ -320,6 +328,6 @@ export function menuGroups(
     // single array had, `MenuList` still renders it as six groups, and nothing in these four groups is a copy of a
     // name another owner already owns (D26 rule 2 - the entries are data, and the handlers they call stay in
     // `useMenu.ts`'s `MenuHandlers` contract).
-    ...menuGroupsScreenAndSession(handlers, sessionLogout),
+    ...menuGroupsScreenAndSession(handlers, sessionLogout, exportNote),
   ];
 }

@@ -77,7 +77,7 @@ describe('the two `Properties` entries (2026-10-30, item 28: your word "1 both",
     }
   });
 
-  it('the file the entries were added to is MEASURED: 325 lines, 75 OVER the 250 aim, 175 short of 500', () => {
+  it('the file the entries were added to is MEASURED: 333 lines, 83 OVER the 250 aim, 167 short of 500', () => {
     /* The ruling of 2026-10-30 (docs/P5-PLAN.md section 3): aim under 250, allowed up to 500, a file that REACHES 500 is
        redesigned. `menuGroups.ts` crossed the aim on item 28 - it read 233 before the two entries joined - and the
        number is written as a number rather than excused: an 11-line entry and an 8-line twin into a 233-line file,
@@ -101,8 +101,18 @@ describe('the two `Properties` entries (2026-10-30, item 28: your word "1 both",
        leaves an empty element), the same convention `useBrowseComposition.test.ts` names. */
     const lines = (source: string) => source.split('\n').length - 1;
 
-    expect(lines(menuGroupsSource)).toBe(325);
-    expect(lines(menuGroupsSource) - 250).toBe(75);
-    expect(500 - lines(menuGroupsSource)).toBe(175);
+    /* RE-POINTED 2026-11-06 (P8 row `R8.2` half 1, the single-note Markdown export): 325 -> 333, EIGHT lines, and not one
+       of them an entry of this array. The `Edit` group's new `Export Note` entry went to
+       `./menuGroupsScreenAndSession.ts` (184 lines, room to spare) for the reason this file's own header names - adding an
+       entry to an over-budget file is the one thing the rule forbids - and what reached THIS file is the command that entry
+       calls travelling the `sessionLogout` route: one parameter on `menuGroups`, one more line in its signature block, and
+       the forwarded argument on the spread of the four moved groups. Seven more lines are the header paragraph that names
+       that route and says why the flag is read below this file and not here. The 325 pin is re-taken against the same
+       `wc -l` convention this row has always used.
+       The next entry that does not fit is still a smaller file, not an exception (D20), and this file at 83 OVER is the
+       one a third split would separate. */
+    expect(lines(menuGroupsSource)).toBe(333);
+    expect(lines(menuGroupsSource) - 250).toBe(83);
+    expect(500 - lines(menuGroupsSource)).toBe(167);
   });
 });

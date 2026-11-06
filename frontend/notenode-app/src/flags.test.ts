@@ -8,6 +8,10 @@ import { historyPanelColumns } from './features/history/historyPanelColumns';
 import flagsFileSource from './flags?raw';
 import panelColumnsFileSource from './features/history/historyPanelColumns?raw';
 import historyDialogFileSource from './features/history/HistoryDialog.vue?raw';
+import exportFeatureSource from './features/export/markdownExport?raw';
+import menuExportEntrySource from './features/ui/menuGroupsScreenAndSession?raw';
+import useMenuFileSource from './features/ui/useMenu?raw';
+import menuGroupsFileSource from './features/ui/menuGroups?raw';
 import envExampleFileSource from '../.env.example?raw';
 
 /**
@@ -25,6 +29,10 @@ import envExampleFileSource from '../.env.example?raw';
 
 const KEY = 'VITE_FEATURE_HISTORY_DIFF';
 const SWITCH_READ = "featureEnabled('VITE_FEATURE_HISTORY_DIFF')";
+// P8 row `R8.2` half 1 (2026-11-06): the SECOND key, and the second switch read, pinned the same two ways - ON in the
+// table of defaults, and read in ONE file that owns the thing it switches.
+const EXPORT_KEY = 'VITE_FEATURE_MARKDOWN_EXPORT';
+const EXPORT_SWITCH_READ = "featureEnabled('VITE_FEATURE_MARKDOWN_EXPORT')";
 
 describe('src/flags.ts (P8, ASK 112 "(A)", 2026-11-06)', () => {
   afterEach(() => {
@@ -34,9 +42,16 @@ describe('src/flags.ts (P8, ASK 112 "(A)", 2026-11-06)', () => {
   const lines = (source: string) => source.replace(/\n$/, '').split('\n').length;
   const count = (source: string, needle: string) => source.split(needle).length - 1;
 
-  it('the defaults table names every flag this app owns, and names it ON because `R8.1` is landed', () => {
-    expect(FEATURE_FLAG_DEFAULTS).toEqual({ VITE_FEATURE_HISTORY_DIFF: true });
-    expect(Object.keys(FEATURE_FLAG_DEFAULTS)).toEqual([KEY]);
+  /* RE-POINTED 2026-11-06 (P8 row `R8.2` half 1, the single-note Markdown export). The row this file carried since
+     `ASK 112` was ruled read `FEATURE_FLAG_DEFAULTS = { VITE_FEATURE_HISTORY_DIFF: true }` and `Object.keys = [one key]`;
+     a second key joined it, so the two numbers are re-taken rather than softened - the claim is the same one the row was
+     written to hold ("the table names EVERY flag this app owns", an `toEqual` over the whole object, which is what forbids
+     a third flag joining un-named). The new key ships ON for the same measured reason the first one does: the half that
+     is built is landed, so its key exists to switch it off. What `R8.2` has NOT built - the ZIP the owner ruled "(A)"
+     BACKEND work, and the attachments inside it - carries no key, because there is nothing there yet to switch off. */
+  it('the defaults table names every flag this app owns (RE-POINTED 2026-11-06: ONE flag became TWO), and names both ON', () => {
+    expect(FEATURE_FLAG_DEFAULTS).toEqual({ VITE_FEATURE_HISTORY_DIFF: true, VITE_FEATURE_MARKDOWN_EXPORT: true });
+    expect(Object.keys(FEATURE_FLAG_DEFAULTS)).toEqual([KEY, EXPORT_KEY]);
   });
 
   it('an absent key answers the NAMED default, not `undefined` (the fallback is a written fact, not a gap)', () => {
@@ -91,13 +106,40 @@ describe('src/flags.ts (P8, ASK 112 "(A)", 2026-11-06)', () => {
     expect(count(historyDialogFileSource, 'featureEnabled')).toBe(0);
   });
 
+  /* RE-POINTED 2026-11-06 (P8 row `R8.2` half 1): the same claim, asked of the second flag. The thing it switches is a
+     MENU ENTRY, and the file that owns that entry is the one file allowed to ask the question - the shape
+     `menuGroupsScreenAndSession.ts`'s own header now records. What is deliberately asked THREE ways below is the
+     absence: the composable that hands the command down, the composer that forwards it, and the export feature itself
+     all hold no read of the key. A flag read at three places is the shape `ASK 112` option (B) was and the owner did
+     not choose. */
+  it('the `R8.2` switch is read in ONE file too: the menu file that owns the entry, and nowhere else on its path', () => {
+    expect(count(menuExportEntrySource, EXPORT_SWITCH_READ)).toBe(1);
+    expect(count(useMenuFileSource, 'featureEnabled')).toBe(0);
+    expect(count(menuGroupsFileSource, 'featureEnabled')).toBe(0);
+    expect(count(exportFeatureSource, 'featureEnabled')).toBe(0);
+    // OFF and there is no entry, so there is no command that could reach the export - the entry is built inside a
+    // ternary on that one read, pinned once here and answered as 27 entries in `useMenu.test.ts`.
+    expect(count(menuExportEntrySource, "label: 'Export Note'")).toBe(1);
+  });
+
   it('the key is documented where a developer looks: `.env.example` names it and points at `src/flags.ts`', () => {
     expect(envExampleFileSource).toContain(KEY);
     expect(envExampleFileSource).toContain('src/flags.ts');
   });
 
+  /* RE-POINTED 2026-11-06 (P8 row `R8.2` half 1): the same row, asked of the second key. A flag a developer cannot find
+     is a flag that ships un-tested by accident, and `.env.example` is where this app says a key exists. */
+  it('`.env.example` names the `R8.2` key too, and names the file it does NOT belong to', () => {
+    expect(envExampleFileSource).toContain(EXPORT_KEY);
+    // The export feature reads no flag: the entry that reaches it is what the key switches (pinned above).
+    expect(exportFeatureSource).not.toContain('import.meta.env');
+  });
+
   it('`flags.ts` stays a small file, pinned as data (D20 aim: 250 lines)', () => {
-    expect(lines(flagsFileSource)).toBe(68);
+    // RE-POINTED 2026-11-06 (P8 row `R8.2` half 1): 68 -> 79. What moved is one member of `FeatureFlagKey`, one entry of
+    // `FEATURE_FLAG_DEFAULTS` and the paragraph that names why the second key ships ON - no mechanism, no new function,
+    // no new read path: the file still does exactly the four things its header says it does.
+    expect(lines(flagsFileSource)).toBe(79);
     expect(lines(flagsFileSource)).toBeLessThan(250);
   });
 });

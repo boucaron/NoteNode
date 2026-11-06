@@ -52,7 +52,7 @@ describe('the ask 29 grey-outs (2026-10-28)', () => {
     return readAnswers(flatten().flat);
   };
 
-  it('exactly eleven of the 27 entries carry a `disable` thunk: ask 29, item 26, and the two `New` entries (D2)', () => {
+  it('exactly eleven of the 28 entries carry a `disable` thunk: ask 29, item 26, and the two `New` entries (D2)', () => {
     const greyed = flatten()
       .flat.filter((entry) => entry.disable !== undefined)
       .map((entry) => `${entry.group}/${entry.label}`);
@@ -64,11 +64,15 @@ describe('the ask 29 grey-outs (2026-10-28)', () => {
     // that do NOT ask `../trash/deletedSelection.ts` - a `New` entry has no row to act on, so it asks
     // `../tree/newRowRules.ts` about the folder a row that does not exist yet would be filed under. The two answers are
     // not the same answer, and the two rows added below pin that difference rather than smoothing it.
+    // RE-POINTED 2026-11-06 by P8 row `R8.2` half 1: the MODEL is 28 entries and the ELEVEN are UNCHANGED. What joined
+    // is `Edit` / `Export Note`, and what did NOT join is a grey-out - your answer (a) of 2026-10-30 rules that a reader
+    // is not an action on a row, and an export reads a note rather than writing one, which is also why a marked note is
+    // exportable while it waits in the tree for the show-deleted tick.
     expect(greyed.length).toBe(11);
     expect(greyed).toEqual(GREYED_ENTRIES);
   });
 
-  it('the other sixteen carry no grey-out: `Node/New` is gone from this list, `Refresh` is not', () => {
+  it('the other seventeen carry no grey-out: `Node/New` is gone from this list, `Refresh` is not', () => {
     // 29d (B) reached the entries that ACT on a row. `Refresh` re-reads
     // the tree, and the two `History` entries read a deleted row's saved versions - which is what the show-deleted tick
     // exists for, and the reason a marked folder is reachable at all. The two `Properties` entries joined this list on
@@ -77,11 +81,16 @@ describe('the ask 29 grey-outs (2026-10-28)', () => {
     // RE-POINTED 2026-11-02 by D2: 18 became 16. What left the list is the pair of `New` entries, and what did NOT is
     // `Node/Refresh` - a re-read of the tree needs no folder at all, which is why D2 darkens a `New` and leaves a
     // `Refresh` alone.
+    // RE-POINTED 2026-11-06 by P8 row `R8.2` half 1: 16 became 17, and the one entry that joined is `Edit` / `Export
+    // Note` - the third member of this list that is a reader, and the first of the `Edit` group at all. It is dark for
+    // NO state, the same ruling the two `Properties` entries carry, and its refusal (no note on screen) is written in
+    // `src/features/export/markdownExport.ts` rather than as a `disable` thunk here: a grey-out of that family would ask
+    // a rule file this family already has an owner for, and "is a note open" is not a deleted-row question.
     const plain = flatten()
       .flat.filter((entry) => entry.disable === undefined)
       .map((entry) => `${entry.group}/${entry.label}`);
 
-    expect(plain.length).toBe(16);
+    expect(plain.length).toBe(17);
     expect(plain).toEqual([
       'Node/Refresh',
       'Node/History',
@@ -91,6 +100,7 @@ describe('the ask 29 grey-outs (2026-10-28)', () => {
       'Edit/Cut Note',
       'Edit/Copy Note',
       'Edit/Paste Note',
+      'Edit/Export Note',
       'View/Font Increase',
       'View/Font Decrease',
       'View/Font Defaults',
@@ -219,6 +229,8 @@ describe('the ask 29 grey-outs (2026-10-28)', () => {
     // `useMenu()` builds the 27 entries ONCE (`useMenu.ts`), and a `disable` field is a thunk: the SAME built model
     // answers differently before and after a selection changes, which is why `modelItems` is still a `ref` built from
     // `menuGroups(...)` rather than a computed over the stores. `live` and `dark` below read the same `flat`.
+    // (27 is the count this file carried when the row was written; the model is 28 entries since `R8.2` half 1's
+    // `Export Note` joined on 2026-11-06 - re-taken in the two census rows above rather than re-typed here.)
     seedSelection('root-1', liveNote(), liveNote());
 
     const { flat } = flatten();

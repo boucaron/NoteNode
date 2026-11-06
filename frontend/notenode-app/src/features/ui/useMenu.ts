@@ -7,6 +7,7 @@ import { useTreeStore } from '../../stores/treeStore';
 
 import { folderRowIsDeleted, noteActionIsBlocked, noteRowIsDeleted } from '../trash/deletedSelection';
 import { folderCreateBlocked, noteCreateBlocked } from '../tree/newRowRules';
+import { exportNoteToMarkdown } from '../export/markdownExport';
 
 import type { MenuGroup } from '../../models/MenuModel';
 import { menuGroups } from './menuGroups';
@@ -168,10 +169,29 @@ export function useMenu(handlers: MenuHandlers) {
     newNodeBlocked: () => folderCreateBlocked(treeStore.selectedNode),
   };
 
+  /* THE SECOND COMMAND THIS FILE OWNS, for the two measured reasons `Log out` above already carries (the caller that
+     supplies the 26 thunks is `useBrowseComposition.ts`, 279 lines with NO headroom; and a command belongs where the
+     store it needs is reached). It is handed down through `menuGroups.ts` to the entry that calls it, in the same shape
+     `sessionLogout` takes.
+     `editorStore.currentNote` is read WHEN THE ENTRY IS PRESSED, not when the model is built - which is the same moment
+     and the same handle the `noteActionBlocked` thunk above already reads, and it is the ruling this feature was given:
+     the exported body is the note the store holds (`currentNote.content`, the text as the backend wrote it), not the
+     editor's `contentBaseline` (Vditor's own round-trip of it) and not the unsaved keystrokes, which live behind
+     `getValue()` in `../editor/useMarkdownEditor.ts` and are kept away from the note features on purpose (that file's
+     comment at :214). What a note carries when it is handed here is `./markdownExport.ts`'s account, including its
+     refusal when the store holds no note at all. */
+
   /* The model is still built ONCE, and that is not a contradiction of a grey-out that follows the selection: a
      `disable` field is a thunk, and the moment it is asked is the moment `MenuList.vue` renders the entry - which Vue
      re-runs whenever any store these thunks read changes, because the read happens inside its render. */
-  const modelItems = ref<MenuGroup[]>(menuGroups(handlers, () => sessionStore.logout(), availability));
+  const modelItems = ref<MenuGroup[]>(
+    menuGroups(
+      handlers,
+      () => sessionStore.logout(),
+      availability,
+      () => exportNoteToMarkdown(editorStore.currentNote),
+    ),
+  );
 
   return { modelItems };
 }

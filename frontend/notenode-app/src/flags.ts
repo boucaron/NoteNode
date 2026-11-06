@@ -26,25 +26,36 @@
  *  - **An unread value falls back to the named default instead of throwing.** A mistyped env value is a
  *    misconfiguration; a feature flag that can take the app down is not a feature flag.
  *
- * THE ONE FLAG THIS FILE HAS TODAY. `VITE_FEATURE_HISTORY_DIFF` gates `P8` row `R8.1` - the `Diff` control
+ * THE TWO FLAGS THIS FILE HAS TODAY. `VITE_FEATURE_HISTORY_DIFF` gates `P8` row `R8.1` - the `Diff` control
  * and the diff pane of the history dialog - and it is switched at `R8.1`'s single entry point, the fourth
  * column that `./features/history/historyPanelColumns.ts` adds. Drop that column and no `Diff` button is
  * drawn, so nothing can open the pane and the row is off: one read, one switch, no second owner for the
  * same fact (`docs/P4-LOG.md` D-26). What is NOT behind a flag is written in that file's own record: the
  * read-only History preview of 2026-11-06 is a FIX the owner asked for, not a feature, and a fix that can
  * be switched off is a bug with a menu.
+ *
+ * `VITE_FEATURE_MARKDOWN_EXPORT`, added the same day at `P8` row `R8.2` half 1 (the single-note `.md`), follows the
+ * same shape and nothing else: it is read ONCE, in the file that owns the entry it switches
+ * (`./features/ui/menuGroupsScreenAndSession.ts`), it filters that entry out of the `Edit` group when it is OFF, and
+ * `./features/export/markdownExport.ts` - the export itself - holds no flag read at all. `src/flags.test.ts` pins
+ * both halves of that claim: one read where it lives, zero reads anywhere else.
  */
 
 /** Every flag this application knows, and the state it ships in when its env key is absent. Adding a
  *  `P8` feature means adding its key here first - one list, so "which features are flagged" has one
  *  answer and it is not scattered across call sites (the shape `ASK 112` option (B) would have been). */
-export type FeatureFlagKey = 'VITE_FEATURE_HISTORY_DIFF';
+export type FeatureFlagKey = 'VITE_FEATURE_HISTORY_DIFF' | 'VITE_FEATURE_MARKDOWN_EXPORT';
 
 export const FEATURE_FLAG_DEFAULTS: Record<FeatureFlagKey, boolean> = {
   // `R8.1` is landed and in use, so its flag exists to switch it OFF (per release, per section 7's "one per
   // release"), not to hide a feature that has not been built yet. A feature not yet landed gets its own key
   // with `false` here when it is built - the default is a decision, written down, and never an accident.
   VITE_FEATURE_HISTORY_DIFF: true,
+  // `R8.2` HALF 1 (2026-11-06), ON for the same measured reason as the flag above: the half that is built is landed
+  // and gated, so the key exists to switch it off. What `R8.2` has NOT built is named in `docs/P8-PLAN.md` and in the
+  // ledger - the backend-built ZIP (ruled "(A)") and the attachments inside it - and neither is behind this key,
+  // because neither exists yet to be switched.
+  VITE_FEATURE_MARKDOWN_EXPORT: true,
 };
 
 /** The flag's answer: `true` = the feature is on. `env` is an argument rather than a direct
