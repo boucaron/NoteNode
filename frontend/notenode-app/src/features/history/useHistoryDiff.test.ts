@@ -197,6 +197,18 @@ describe('the source text the ruling depends on, pinned as text (G46)', () => {
 
     expect(diffColumn.field).toBe('id');
     expect(diffColumn.align).toBe('center');
+    /* ADDED 2026-11-06 (P8 row R8.1 SHAPE FIX, the owner's word "a"): this width is a MEASUREMENT, not a taste. The
+       read-only browser reading answered this cell at 68 px against content needing 79 (clipped by 11) once the
+       dialog's table half grew to 4/12, so the column names its own 80px now -- on `style` (the body cells) and
+       `headerStyle` (the header), because Quasar 2.35.2 offers NO `width` on a column (`QTableColumn` carries style /
+       classes / headerStyle / headerClasses / autoWidth). `autoWidth` was tried first and REJECTED on the same door:
+       it is `width: 1px`, it SHRINKS a column to its min-content, and the reading after it answered Diff 42 px while
+       Active grew to 86 and Restore to 103. WHAT THE DOOR ANSWERED AFTER THIS LINE landed: that cell reads 80 client
+       / 80 content / 80 scroll, `clipped: false`, and the row reads selection 44, Created At 137, Active 49, Restore
+       75, Diff 80 inside the 384 px half. */
+    expect(diffColumn.style).toBe('min-width: 80px');
+    expect(diffColumn.headerStyle).toBe('min-width: 80px');
+    expect(diffColumn.autoWidth).toBeUndefined();
     // the same measured reason the other three have none: this table is paged by the server
     expect(diffColumn.sortable).toBeUndefined();
   });

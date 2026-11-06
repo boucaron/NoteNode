@@ -84,11 +84,26 @@ export function historyPanelColumns(): QTableColumn[] {
        ./useHistoryDiff.ts and not here: this file holds the column, not the decision, the same shape the `restore`
        column above keeps with ./useVersionRestore.ts. It is added LAST so the three columns every pin reads keep the
        indexes those pins name. */
+    /* P8 ROW R8.1 SHAPE FIX (2026-11-06, the owner's word "a", choosing a column width over an icon-only button or a
+       wider half): THIS COLUMN WAS MEASURED TOO NARROW FOR ITS OWN CONTENT, in the owner's own tab through the
+       read-only door (`ws://127.0.0.1:9224/session`, nothing clicked, navigated or written). After the table half grew
+       to 4/12 this cell answered 68 px against content that needs 79 -- clipped by 11 px -- because a Quasar table
+       SHARES the 384 px it is given and this was the column left short. WHAT `min-width` IS HERE: the measurement
+       rounded up by 1, written once for the body cells (`style`) and once for the header (`headerStyle`), because
+       Quasar 2.35.2 has NO `width` on a column -- `QTableColumn` offers `style`, `classes`, `headerStyle`,
+       `headerClasses` and `autoWidth`, and `width` is not among them (measured against
+       `node_modules/quasar/dist/types/index.d.ts`, the `columns` entry). `autoWidth` was tried first and REJECTED on
+       the same door: it sets `width: 1px` (`node_modules/quasar/dist/quasar.css` 4973-4975), which SHRINKS a column to
+       its min-content -- the reading after it answered Diff 42 px while Active grew to 86 and Restore to 103. It is
+       given to the `diff` column ALONE; the others keep whatever the table answers for them. The readings are ledger
+       blocks `p6_r776`, `p6_r777` and `p6_r778`. */
     {
       name: 'diff',
       label: 'Diff',
       field: 'id',
       align: 'center',
+      style: 'min-width: 80px',
+      headerStyle: 'min-width: 80px',
     },
   ];
 
