@@ -780,73 +780,99 @@ describe('historyToolbar (the history preview’s bar, pinned as data)', () => {
   const strings = toolbar.filter((entry) => typeof entry === 'string') as string[];
   const groups = toolbar.filter((entry) => typeof entry !== 'string') as { name: string; toolbar: string[] }[];
 
-  it('30 entries, FIVE separators, opening at emoji', () => {
-    expect(toolbar).toHaveLength(30);
-    // measured on this bar, not carried over from the note editor's bar (which has six): the history bar has 5
-    expect(strings.filter((entry) => entry === '|')).toHaveLength(5);
-    expect(toolbar[0]).toBe('emoji');
+  it('6 entries, ONE separator, opening at export', () => {
+    /* RE-POINTED 2026-11-06 (P8 row R8.1 follow-up, the owner's word on the browser reading: "The markdown panel in
+       the history is not read-only, fix that."): 30 -> 6 entries and FIVE separators -> ONE. The old numbers stand
+       exactly as written above and in the test titles beside this one - they were the true measurement of the bar that
+       was shipped, and this project re-points beside an old number, never over it. What moved is the SHAPE: every
+       entry that mutates content or can switch the editor into a live editing mode left this bar, because
+       `setEditMode` (vditor 4.0.1, `node_modules/vditor/dist/index.js` line 9404) calls `enableToolbar(...
+       Constants.EDIT_TOOLBARS)` on every mode switch - so a bar that OFFERS `edit-mode` or `both` is one click away
+       from being an editor again. The bar is now Vditor's read-only half: `export, outline, code-theme,
+       content-theme, help`. */
+    expect(toolbar).toHaveLength(6);
+    // measured on this bar, not carried from the note editor's bar (which still has six separators and is untouched)
+    expect(strings.filter((entry) => entry === '|')).toHaveLength(1);
+    expect(toolbar[0]).toBe('export');
   });
 
   it('the full list, in order', () => {
-    expect(strings).toEqual([
+    /* RE-POINTED 2026-11-06 (same ruling as above): the 29-entry list this test pinned is replaced by the six below.
+       The old list is copied out in full in the header of ./useHistoryPreview.ts and in the re-point comment above -
+       it is not deleted from the record, only from the bar. */
+    expect(strings).toEqual(['export', '|', 'outline', 'code-theme', 'content-theme', 'help']);
+  });
+
+  it('the shipped position of upload is GONE, and so is every name that could change the text', () => {
+    /* RE-POINTED 2026-11-06: this test used to pin WHERE `upload` sat (`insert-after`, `|`, `upload`, `record`) and
+       pinned it as shipped on purpose - the button had never had this app's upload options pointed at it. The position
+       no longer exists: `upload` left the bar at the read-only cut. What is pinned now is the ABSENCE, counted by
+       name, against the package's own list: `Constants.EDIT_TOOLBARS` (line 2659) plus the four mode/history entries
+       `Vditor.prototype.disabled()` (line 15908) also greys, plus the three `more` items that switch or mirror modes.
+       A name on this list appearing in the bar would mean the History preview can be edited again. */
+    const mutatingEntries = [
       'emoji',
       'headings',
       'bold',
       'italic',
       'strike',
       'link',
-      '|',
       'list',
       'ordered-list',
-      'check',
       'outdent',
       'indent',
-      '|',
-      'quote',
+      'check',
       'line',
+      'quote',
       'code',
       'inline-code',
-      'insert-before',
       'insert-after',
-      '|',
+      'insert-before',
       'upload',
       'record',
       'table',
-      '|',
       'undo',
       'redo',
-      '|',
       'fullscreen',
       'edit-mode',
-    ]);
-  });
-
-  it('upload sits between insert-after and record (the shipped position)', () => {
-    // `strings` still carries the '|' separators, so `upload` sits one slot after the separator that closes the
-    // quote/line/code/inline-code/insert-before/insert-after group
-    const at = strings.indexOf('upload');
-
-    expect(strings[at - 2]).toBe('insert-after');
-    expect(strings[at - 1]).toBe('|');
-    expect(strings[at + 1]).toBe('record');
-  });
-
-  /* ASK 57 "(a)" (2026-11-05): `info` is dropped here too. ASK 56 "(a)" named only the two note-editor bars in
-     `vditorConfig.ts`; this is the THIRD Vditor bar in the app (the history preview's own) and it was the last live
-     click path to the `unpkg.com` logo Vditor bakes into its Info dialog. Asked before touching, as ASK 57. */
-  it('one “more” group with its eight items (ASK 57 drops `info`)', () => {
-    expect(groups).toHaveLength(1);
-    expect(groups[0]!.name).toBe('more');
-    expect(groups[0]!.toolbar).toEqual([
       'both',
-      'code-theme',
-      'content-theme',
-      'export',
-      'outline',
       'preview',
       'devtools',
-      'help',
-    ]);
+    ];
+
+    expect(mutatingEntries).toHaveLength(27);
+
+    for (const name of mutatingEntries) {
+      expect(strings, name).not.toContain(name);
+    }
+  });
+
+  /* ASK 57 "(a)" (2026-11-05): `info` is dropped from this bar. ASK 56 "(a)" named only the two note-editor bars in
+     `vditorConfig.ts`; this is the THIRD Vditor bar in the app (the history preview's own) and it was the last live
+     click path to the `unpkg.com` logo Vditor bakes into its Info dialog. Asked before touching, as ASK 57. */
+  it('there is NO group left in this bar (RE-POINTED 2026-11-06: it was ONE `more` group of eight), and `info` is still absent', () => {
+    /* The eight items this test pinned - `both, code-theme, content-theme, export, outline, preview, devtools, help`
+       - are now FLAT in the bar, four of them kept (`export, outline, code-theme, content-theme, help` is five) and
+       three of them gone (`both`, `preview`, `devtools`, for the `setEditMode` reason named above). `info` stayed out
+       for the ASK 57 reason, which is unchanged: no click path to the baked logo exists in this bar either. */
+    expect(groups).toHaveLength(0);
+    expect(strings).toContain('export');
+    expect(strings).toContain('outline');
+    expect(strings).toContain('code-theme');
+    expect(strings).toContain('content-theme');
+    expect(strings).toContain('help');
+    expect(strings).not.toContain('info');
+  });
+
+  it('the read-only rule is ASSERTED where the content is written, not once at mount (2026-11-06)', () => {
+    /* `Vditor.prototype.disabled()` is what makes the History preview a view: `contenteditable="false"` plus the
+       disabled class on EDIT_TOOLBARS and `undo`, `redo`, `fullscreen`, `edit-mode` (measured in the package, lines
+       named in ./useHistoryPreview.ts). It is called three times in that file - in `after()`, and again after BOTH
+       content writes (`setPreviewContent`, `setVDitorHistoryContent`) - because `setValue` re-renders the editing DOM
+       and an assumed-to-survive disable is the exact hole the owner's word closed. */
+    expect(count(historyPreviewSource, 'applyHistoryPreviewReadOnly();')).toBe(3);
+    expect(count(historyPreviewSource, '.disabled();')).toBe(1);
+    expect(historyPreviewSource).not.toContain('.enable();');
   });
 
   it('it is NOT desktopToolbar() with its two custom buttons removed — the two bars are different shapes', () => {
@@ -897,6 +923,9 @@ const fakePreview = () => {
     setPreviewContent: vi.fn(),
     updateDarkMode: vi.fn(),
     mountHistoryPreview: vi.fn(),
+    // Re-pointed 2026-11-06: the read-only assertion is part of the preview's shape now; the fake answers it and does
+    // nothing, exactly as it answers the other six names this file never lets run.
+    applyHistoryPreviewReadOnly: vi.fn(),
   };
 
   return preview as unknown as HistoryPreview;

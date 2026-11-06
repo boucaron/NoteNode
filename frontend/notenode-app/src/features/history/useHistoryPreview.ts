@@ -37,38 +37,34 @@ export const HISTORY_CONTAINER_ID = 'vditorHistory';
  *  separators and `more` group included. A function (the `vditorConfig.ts` shape) so a test can read it as data. */
 export function historyToolbar(): (string | { name: string; toolbar: string[] })[] {
   return [
-    'emoji',
-    'headings',
-    'bold',
-    'italic',
-    'strike',
-    'link',
+    'export',
     '|',
-    'list',
-    'ordered-list',
-    'check',
-    'outdent',
-    'indent',
-    '|',
-    'quote',
-    'line',
-    'code',
-    'inline-code',
-    'insert-before',
-    'insert-after',
-    '|',
-    'upload',
-    'record',
-    'table',
-    '|',
-    'undo',
-    'redo',
-    '|',
-    'fullscreen',
-    'edit-mode',
-    {
-      name: 'more',
-      /* ASK 57 "(a)" (2026-11-05): `info` is dropped from this third bar too, on the owner's word, for the same
+    'outline',
+    'code-theme',
+    'content-theme',
+    'help',
+    /* 2026-11-06, P8 row R8.1 follow-up, the owner's word on the browser reading: "The markdown panel in the history
+       is not read-only, fix that." This bar is now the READ-ONLY half of Vditor's toolbar and nothing else. Measured
+       out of the installed package (vditor 4.0.1, `node_modules/vditor/dist/index.js`): `Constants.EDIT_TOOLBARS`
+       (line 2659) is `emoji, headings, bold, italic, strike, link, list, ordered-list, outdent, indent, check, line,
+       quote, code, inline-code, insert-after, insert-before, upload, record, table`; `Vditor.prototype.disabled()`
+       (line 15908) puts the disabled class on those plus `undo, redo, fullscreen, edit-mode` and sets
+       `contenteditable="false"`; and `setEditMode` (line 9404) calls `enableToolbar(...EDIT_TOOLBARS)` on EVERY mode
+       switch - so a bar that OFFERS `edit-mode` or `both` can be clicked back into a live editor. Offering only
+       `export, outline, code-theme, content-theme, help` is the shape that cannot be undone by a click. What left this
+       bar: the 24 mutating or mode-switching entries above, and `both`, `preview` and `devtools` from the `more`
+       group below it (whose eight items became these five). `export` STAYS: docs/P8-PLAN.md section 11 measured it as
+       already present here, and it is the front half of row R8.2. The pinned entry list re-pointed beside its old
+       numbers in `useHistory.test.ts`.
+
+       The `info` sentence below is kept verbatim from the version of this bar it describes: it is the record of why
+       `info` left all three bars (ASK 57 "(a)", 2026-11-05), and the fact it states -- no click path left to the
+       baked-in `unpkg.com` logo -- is still true, since `info` is absent from this bar too. The two sentences ABOVE
+       this function ("the list `HistoryDialog.vue` wrote inline, entry for entry"; and the file header's "The history
+       bar keeps Vditor's own `upload` button and NO `upload: { ... }` options") describe the bar as it was shipped and
+       are left exactly as written: `upload` left this bar at this cut, and the sentence naming that is this one.
+    */
+    /* ASK 57 "(a)" (2026-11-05): `info` is dropped from this third bar too, on the owner's word, for the same
          measured reason ASK 56 "(a)" removed it from the two note-editor bars -- Vditor's own `toolbar/Info.ts:15`
          bakes `<img src="https://unpkg.com/vditor/dist/images/logo.png">`, which the `cdn` option cannot redirect, and
          `scripts/cdn-audit.py` counts it as the one vendored asset (2,050 B, already local at
@@ -76,8 +72,6 @@ export function historyToolbar(): (string | { name: string; toolbar: string[] })
          is NO click path to that URL left in this application; the literal still ships inside the bundle, because
          Vditor's toolbar factory (`node_modules/vditor/dist/index.js:14460`, `case "info":`) is bundled whatever our
          arrays say -- which is exactly the limit `scripts/cdn-audit.py` prints. */
-      toolbar: ['both', 'code-theme', 'content-theme', 'export', 'outline', 'preview', 'devtools', 'help'],
-    },
   ];
 }
 
@@ -111,13 +105,30 @@ export function useHistoryPreview(deps: { isDark: { value: boolean } }) {
     vditorHistoryContent.value = vditorHistoryInstance.value?.getValue() ?? 'No value';
   };
 
+  /** 2026-11-06 (P8 row R8.1 follow-up, the owner's word "The markdown panel in the history is not read-only, fix
+   *  that."): the History preview is a VIEW of a saved version, never an editor. Vditor's own `disabled()` is what
+   *  makes that true - `contenteditable="false"` on the editing element plus the disabled class on
+   *  `Constants.EDIT_TOOLBARS` and on `undo`, `redo`, `fullscreen`, `edit-mode` (`node_modules/vditor/dist/index.js`
+   *  line 15908) - and it is applied HERE rather than at one call site, because `setValue` re-renders and a missed
+   *  re-assert is exactly the hole this closes. `getValue()` still answers the full text: a disabled Vditor is a
+   *  read-only Vditor, not a hidden one. */
+  const applyHistoryPreviewReadOnly = () => {
+    vditorHistoryInstance.value?.disabled();
+  };
+
   const setVDitorHistoryContent = () => {
     console.log('setVDitorHistoryContent called + ');
     vditorHistoryInstance.value?.setValue(HISTORY_EMPTY_VALUE);
+    // 2026-11-06: `setValue` re-renders the editing DOM, so the read-only state is RE-ASSERTED after it rather than
+    // assumed to survive it. Idempotent - `disabled()` on an already-disabled instance adds nothing.
+    applyHistoryPreviewReadOnly();
   };
 
   const setPreviewContent = (content: string) => {
     vditorHistoryInstance.value?.setValue(content);
+    // The same reason, and this is the call every history pick makes - the dialog's own selection watcher and
+    // ./useHistoryTableRoutes.ts's `selectHistoryRow` both run through it.
+    applyHistoryPreviewReadOnly();
   };
 
   const updateDarkMode = () => {
@@ -144,6 +155,8 @@ export function useHistoryPreview(deps: { isDark: { value: boolean } }) {
         // Update after editor initialization
         vditorHistoryContent.value = vditorHistoryInstance.value?.getValue() ?? '';
         updateDarkMode();
+        // 2026-11-06: read-only from the first paint, not only after the first pick.
+        applyHistoryPreviewReadOnly();
 
         console.log('After init for VDitor history');
       },
@@ -158,5 +171,7 @@ export function useHistoryPreview(deps: { isDark: { value: boolean } }) {
     setPreviewContent,
     updateDarkMode,
     mountHistoryPreview,
+    // 2026-11-06: the read-only rule, owned here and re-asserted on every content write.
+    applyHistoryPreviewReadOnly,
   };
 }
