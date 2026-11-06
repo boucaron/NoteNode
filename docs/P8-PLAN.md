@@ -158,3 +158,45 @@ Nine leftovers rows are CLOSED (`L1`, `L2`, `L3`, `L6`, `L13`, `L10`, `L8`, `L7`
 **WHAT THIS ACT DID NOT DO, AND WHAT IS STILL OPEN.** No fetch, no dependency, no `package.json` or `package-lock.json` write, no network run, no SQL, no `psql`, no `setup/sql`, no table, no browser act, no cookie read, no login, nothing launched, killed or restarted (vite **26512** is the owner's), no tag, branch, merge or push (**0** remotes), no `clean`, no purge, nothing removed, no `git rm`, no `.pi/` write or commit, and **no `MASTER_PLAN` line rewritten**. `docs/P8-PLAN.md` sections 0-11 stand exactly as committed. `L4` / `L5` are still blocked by `ASK 3`; `L9` / `L11` unreserved; `L12` / `L15` never reserved; `L16` parked; `@parcel/watcher 2.6.0` and the old vite pid untouched. `MASTER_PLAN` line **898** (`R8.2`), **899** (`R8.4`) and **902** (`R8.3`) are still LIVE and UNRULED, and **line 901 (`R8.1`) is now BUILT BUT NOT CLOSED** -- closing a row is the owner's act alone, as is ruling this row behind a flag, signing it off or naming it in a tag.
 
 **STATE, RE-MEASURED AT THIS STOP (`G40`, NOTHING INHERITED).** `master` **`7281581`** before this act; **128 / 150** since `v0.4.0-p5.1-signoff` (**22** left, and that number is no longer a budget -- see the first paragraph); **960** commits; tags **20**; remotes **0**; `docs/P8-PLAN.md` **142** lines / **19** headers before this section; `docs/LEFTOVERS-PLAN.md` **478** / **35**; `docs/README.md` **135**; `docs/MASTER_PLAN.md` **1,052**; `docs/CHANGELOG.md` **150** / **17**; `docs/RULING-LEDGER-2026-11-06.md` **3,415** / **1,353,333** bytes; the live ledger **3,514** lines before this act's block; tracked markdown **25,935** before this file grew. Stack re-read read-only: postgres **7480** - silo **34240** - keycloak **11784** - backend **32448** - vite **26512** (the owner's start), `:8080` **26560** foreign (G3). **STAGED BY PATH**, listed by `git diff --cached --name-only`, never `-A`, never `.pi/`. Scratch used here, all disclosed: **`p7_r379_diffdebug.mjs`** (a one-off printer used once while debugging the cut rule, and it took the free slot number `p7_r379`), `p7_r380_plan12.txt` (this section), `p7_r381_commitmsg.txt`, `p7_r382_ledger763.txt` (its ledger block), `p7_r383_ledgerfootnote.txt`; **next free scratch `p7_r384`, next free ledger block `p6_r764`.** No number, pid, hash, sha256 or gate count below is carried from an earlier block: every one was re-read at this stop. -- 2026-11-06
+
+## 13. HOW A HAND RESUMES, AND THE LEDGER'S NEW WRITING RULES (2026-11-06) -- **LEDGER RULES v2 GET A TRACKED HOME; SECTIONS 0-12 STAND EXACTLY AS COMMITTED; NOTHING HERE CLOSES A ROW, OPENS A ROW, RULES THE FLAG OR PUTS `ASK 112`**
+
+Written on the owner's word, verbatim: **"I want a drastic simplication to reduce the bloat in the ledger, in order to start doing real work effectively. Update the rules associated to the ledger !"** ("simplication" as spoken), then **"Put it in the appropriate file."** The appropriate file is this one: `docs/P8-PLAN.md` is the live phase plan and section 0 is its resume point. The ruling itself was recorded first in the scratch ledger block `p6_r766`; this section is its tracked home. **`.pi/APPEND_SYSTEM.md` was not touched** -- it is the owner's file, not mine to edit.
+
+**THE BLOAT, MEASURED BEFORE THE CUT.** The scratch ledger `C:/msys64/tmp/p6_r259_ruling_ledger.md` stands at **3,541 lines / 1,504,577 bytes** as this section is written (re-read with `wc -l` / `wc -c`, not inherited). Its last three blocks plus their footnotes = **21 lines / 20,652 bytes**, about **6,900 bytes per stop**; the footnotes alone ran 1,942-3,699 bytes each; the boilerplate repeats across the file -- "next free ledger block" **113 times**, the house-rules recital **43 lines**, "`ASK 112`" **37 times**, "re-read" **268 times**.
+
+**LEDGER RULES v2 (scratch ledger only; EFFECTIVE FROM LEDGER BLOCK `p6_r767`; block `p6_r766` is the one exception because it carries them).**
+1. **One block per hand, max 5 lines** -- header + blank + up to 3 bullets -- **cap 1,200 bytes**. Overflow goes to the owner in chat, not into the ledger.
+2. **No footnote ever again**: no `wc -l` / `wc -c` footnote, no "CARRY N FORWARD", no `diff` / `cmp` proof trail, no byte counts. Ledger size is measured live with `wc -l` when a hand needs it.
+3. **No state recital**: commits, tags, remotes, gate counts and doc line counts are re-read by command at the start of a hand and reported in chat; only a **delta** (a number that moved) enters the ledger.
+4. **No house-rules recital** -- section 5 already carries them, once.
+5. **No scratch-slot accounting** -- scratch files get a purpose name (`p7_r390_plan13.txt`); no used-slot list, no "next free" line.
+6. **The ledger carries the delta only**: commit id, paths, +/-, the gate record id if one was run, what is open.
+7. **The open list is written once, in block `p6_r766`**; later blocks name only what moved in it.
+8. **Old text is never rewritten**: ledger blocks `p6_r714`-`p6_r766` stay as they are, `p6_r763`-`p6_r765` keep their footnotes, corrections go in NEW text.
+9. **Nothing else changed**: `G40`, ASCII, stage-by-path, no `-A`, no `clean`, no purge, no `git rm`, no `.pi/`, no tag/branch/merge/push, no network run unless named, one ask at a time, owner decides. **Only the rules for writing the ledger changed.**
+
+**THE PASTE-READY RESUME PROMPT (copy from here; ASCII; it carries no numbers on purpose, per `G40`).**
+
+```text
+Read LEDGER BLOCK p6_r766 (LEDGER RULES v2) and p6_r765 in C:/msys64/tmp/p6_r259_ruling_ledger.md,
+and docs/P8-PLAN.md sections 0, 5 and 13. Then re-read state by command -- never inherit a number:
+  git status --porcelain            (expect ?? .pi/ only, unless a working act is in flight)
+  git log --oneline v0.4.0-p5.1-signoff..HEAD | wc -l
+  git log --oneline | wc -l
+  git tag | wc -l
+  git remote -v                     (expect empty)
+  ls logs/gate | wc -l
+  wc -l docs/P8-PLAN.md docs/LEFTOVERS-PLAN.md docs/README.md docs/MASTER_PLAN.md docs/CHANGELOG.md
+  bash scripts/stack.sh status
+Report that state to me in chat. Do the one act I name, no side jobs. If it touches src or a
+dependency it owes a gate run; a docs-only act owes none. Stage by path, never -A, never .pi/.
+Ledger block if one is owed: header + up to 3 bullets, max 5 lines, cap 1,200 bytes, DELTA and
+OPEN only -- NO footnote, NO state recital, NO house-rules recital, NO scratch-slot accounting.
+House rules unchanged: ASCII only, committed text never rewritten, no clean, no purge, no git rm,
+no network run unless I name it, no browser act or cookie read or login, no psql, no setup/sql,
+no launch/kill/restart, no tag/branch/merge/push, ASK numbering only on my word.
+Report in chat and STOP.
+```
+
+**WHAT THIS SECTION IS NOT.** It is not a ruling on any open question: the browser reading of the diff pane and of the trimmed history toolbar, `MASTER_PLAN` **901** (BUILT, not closed), the **feature-flag shape** (section 7 still unmet by both landed rows), and **898 / 902 / 899** all remain yours. It puts **no ASK** and spends no number. It closes nothing, signs nothing off, makes no tag. **No gate is owed by this section and none was run for it.**
