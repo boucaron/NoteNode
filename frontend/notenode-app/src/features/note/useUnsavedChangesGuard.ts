@@ -25,6 +25,11 @@ export type QuasarApi = ReturnType<typeof useQuasar>;
  * (`vditorContent` against what the live Vditor instance holds) and `P4.6` owns it — see
  * `docs/P4-PLAN.md` §E.1, `P4.fix-2`'s `after()` deliberately re-baselines only on the first build so this
  * check keeps firing after a 768 px resize (`smoke-ui.md` step 12 and step 20 together).
+ *
+ * ADDED 2026-11-07 (`R8.3` GROUP C -- a NEW paragraph; the four above it stand exactly as committed): the four words
+ * this dialog shows no longer live in this file. They are asked from `src/i18n/messages.ts` at the moment the dialog
+ * is raised -- the heading, the question and the two buttons -- which is what lets the drawer's `Language` entry
+ * decide them. The paragraph above, quoting the shape the three copies shared, stays as the record of that merge.
  */
 
 export interface UnsavedChangesDeps {

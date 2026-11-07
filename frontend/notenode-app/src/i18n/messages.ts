@@ -30,6 +30,21 @@
  * bytes, and git answers its default encoding. The French here is plain punctuation apart from those accents --
  * straight apostrophes, no curly quotes, no non-breaking spaces -- because a diff and a commit message stay
  * readable when the decoration stays out.
+ *
+ * ADDED 2026-11-07, GROUP C OF THIS ROW's STRING TRANCHES (a NEW paragraph, because every line above it stands as
+ * committed). The paragraph that named what was NOT here is now half stale, and it is left exactly as it was written
+ * rather than rewritten. What it called tranche 2 -- the eight dialog headings, the three labels their inputs carry,
+ * the sentences those dialogs show, the eight `alert(...)` refusals their openers raise, and the unsaved-changes
+ * guard -- IS in this file now: 31 rows, 97 in all, landed as `docs/P8-PLAN.md` section 21's group C together with
+ * this row's `R2` ruling (`.copy` is a legal suffix) and `R3` ruling (the app's own `Cancel` / `Confirm`, not
+ * Quasar's pack). What is STILL outside this file, re-measured at this commit by the scratch census section 21 names
+ * -- 92 units and 75 distinct rows, in four groups: **A**, 17 rows across `views/Home.vue`,
+ * `components/AboutDialog.vue`, `views/NotFoundPage.vue`, the search placeholder, the two toolbar toggles and the
+ * assistant placeholder; **B**, 33 rows across the panels, the tables, the two show-deleted ticks,
+ * `PropertiesDialog.vue` and the history panels; **D**, 15 rows of attachments, upload notices and the editor's own
+ * messages; **E**, 14 rows of export refusals, trash re-reads and the network and permission dialogs. `Close` is
+ * outside still, and it is owed to whichever of those four moves it first. `HelpPage.vue`'s 52 units stay outside BY
+ * RULING, not by omission.
  */
 
 import { APP_LOCALE_DEFAULT, currentAppLocale } from './locale';

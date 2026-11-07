@@ -41,6 +41,14 @@ import unsavedGuardSource from '../features/note/useUnsavedChangesGuard?raw';
  * Vditor toolbar / search bar, `About` and `Home`, and `HelpPage.vue` ruled documentation). Nothing here fetches,
  * navigates, signs in, runs SQL or touches a browser: the harness has no `localStorage` to give this file either, so
  * the storage the setter writes goes to a fake handle, exactly as `./locale.test.ts` does it.
+ *
+ * ADDED 2026-11-07 (`R8.3` GROUP C -- a NEW paragraph; the two above it stand exactly as committed): the sentence
+ * "any wording a user has not been shown yet" no longer covers the dialog family. The eight dialog headings, the
+ * labels their inputs carry, the questions they show, the refusals their openers raise and the unsaved-changes guard
+ * ARE pinned in this file, in English AND in French, and the MOVE itself is pinned as a count over the fourteen
+ * files it touched -- the asks counted, the old literal shapes counted at zero. What is still unpinned is the copy
+ * of groups A, B, D and E (17 / 33 / 15 / 14 rows as this stop measured them, named in `./messages.ts`'s own
+ * header), and `HelpPage.vue`'s 52 units -- unpinned BY RULING, not by oversight.
  */
 
 const fakeStorage = (initial: string | null = null) => {
@@ -174,8 +182,9 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
     // needed" (`docs/P8-PLAN.md` section 21, ledger block `p6_r796`): `src/i18n/messages.ts` stays the ONE dictionary
     // and `msg()` the ONE lookup, with NO per-surface split. `scripts/gate.sh`'s census NAMES `src/i18n/messages.ts`
     // among the non-test files over 250 lines from this commit on -- it names, it does not fail. The exact count is
-    // pinned here, so the next tranche moves a NUMBER and not a feeling.
-    expect(lines(messagesFileSource)).toBe(276);
+    // pinned here, so the next tranche moves a NUMBER and not a feeling. 276 became 291 in the commit that wrote
+    // this file's own header paragraph naming what group C moved and what is still outside -- fifteen lines of it.
+    expect(lines(messagesFileSource)).toBe(291);
     expect(lines(messagesFileSource)).toBeGreaterThan(150);
   });
 
