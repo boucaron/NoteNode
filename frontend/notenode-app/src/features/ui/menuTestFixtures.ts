@@ -245,12 +245,31 @@ export const EXPORT_FOLDER_ENTRY = {
   tooltip: 'Save this folder and everything under it as one ZIP file',
 };
 
-/** The two entries whose command `useMenu()` builds for itself, for the record: a later entry that is neither a caller
- *  thunk nor one of these two has to be named here before it can be positioned in the order test below. */
+/* THE FOURTH ENTRY THAT IS NOT A CALLER THUNK (2026-11-07, P8 row `R8.3` STAGE C - the language switch the owner asked
+   for: "add a language menu entry in the frontend so I can change it easily"). Pinned the way its three siblings are:
+   group, label, icon, tooltip, and NO `handler` member. Its command is not one of the three `useMenu()` builds for
+   itself either - it is written in `./menuGroupsScreenAndSession.ts`, the file that owns the entry, and it calls
+   `src/i18n/locale.ts`'s `setAppLocale`, so `MenuHandlers` stays at its 26 members and the caller that supplies the 26
+   thunks gains nothing. The label and tooltip pinned below are the ENGLISH answers of `menu.view.language.label` /
+   `.tip`, because every pinned label in this harness is the answer of the language a test runs in; the French answers
+   of the same two keys are pinned in `src/i18n/messages.test.ts` and the flip itself is pressed in `useMenu.test.ts`. */
+export const LANGUAGE_ENTRY = {
+  group: 'View',
+  label: 'Language: English',
+  icon: 'translate',
+  tooltip: 'Switch the interface to French',
+};
+
+/** The entries whose command is NOT a caller thunk, for the record: a later entry that is neither a caller thunk nor
+ *  one of these has to be named here before it can be positioned in the order test below. */
 /* RE-POINTED 2026-11-06 (P8 row `R8.2`, frontend half): it is THREE today, and the list is what keeps every positional
  *  test in this family honest - `callerEntries` filters by `group` / `label`, so a menu-owned entry sitting in the MIDDLE
  *  of the model cannot shift a `Note`, `Edit`, `View` or `Help` row one index off. */
-export const MENU_OWNED_ENTRIES = [EXPORT_FOLDER_ENTRY, EXPORT_ENTRY, SESSION_ENTRY];
+/* RE-POINTED 2026-11-07 (P8 row `R8.3` STAGE C): it is FOUR today, and the reason it MUST be named here is the reason
+ *  the row above names - `View` / `Language` sits in the MIDDLE of the model (last in `View`, with `Help` and `Session`
+ *  after it), so without this row every `Help` entry of the order test would sit one index off and every caller index
+ *  from 19 onward would be asked of the wrong row. */
+export const MENU_OWNED_ENTRIES = [EXPORT_FOLDER_ENTRY, EXPORT_ENTRY, SESSION_ENTRY, LANGUAGE_ENTRY];
 
 const MENU_OWNED_LABELS = new Set(MENU_OWNED_ENTRIES.map((entry) => `${entry.group}/${entry.label}`));
 

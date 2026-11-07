@@ -52,7 +52,7 @@ describe('the ask 29 grey-outs (2026-10-28)', () => {
     return readAnswers(flatten().flat);
   };
 
-  it('exactly eleven of the 29 entries carry a `disable` thunk (RE-POINTED 2026-11-06: the model is 29, the eleven are not): ask 29, item 26, and the two `New` entries (D2)', () => {
+  it('exactly eleven of the 30 entries carry a `disable` thunk (RE-POINTED 2026-11-06: the model is 29, the eleven are not; RE-POINTED 2026-11-07 by `R8.3` STAGE C: the model is 30, the eleven still are): ask 29, item 26, and the two `New` entries (D2)', () => {
     const greyed = flatten()
       .flat.filter((entry) => entry.disable !== undefined)
       .map((entry) => `${entry.group}/${entry.label}`);
@@ -74,11 +74,16 @@ describe('the ask 29 grey-outs (2026-10-28)', () => {
     // this entry sits in the group whose every other write entry IS dark over a marked folder: the refusal for a marked
     // folder is spoken at the press instead (`src/features/export/treeZipExport.ts`), because the state it refuses is one
     // the show-deleted tick only becomes more visible, and a dark entry there is the silence ask 29 exists to remove.
+    // RE-POINTED 2026-11-07 by `R8.3` STAGE C, and the ELEVEN ARE STILL ELEVEN while the model moved 29 -> 30: the entry
+    // that joined is `View` / `Language`, and it joined with NO grey-out for the same ruling the three readers above
+    // carry -- a switch acts on the language the whole screen answers, not on a row the user has picked. There is also
+    // nothing here for a `disable` thunk to ask: no store is read, no selection is consulted, and the entry is live over
+    // every selection this file seeds.
     expect(greyed.length).toBe(11);
     expect(greyed).toEqual(GREYED_ENTRIES);
   });
 
-  it('the other eighteen carry no grey-out (RE-POINTED 2026-11-06: 16 -> 17 at `R8.2` half 1, 17 -> 18 at its frontend half): `Node/New` is gone from this list, `Refresh` is not', () => {
+  it('the other nineteen carry no grey-out (RE-POINTED 2026-11-06: 16 -> 17 at `R8.2` half 1, 17 -> 18 at its frontend half; RE-POINTED 2026-11-07 by `R8.3` STAGE C: 18 -> 19, `View/Language` joining): `Node/New` is gone from this list, `Refresh` is not', () => {
     // 29d (B) reached the entries that ACT on a row. `Refresh` re-reads
     // the tree, and the two `History` entries read a deleted row's saved versions - which is what the show-deleted tick
     // exists for, and the reason a marked folder is reachable at all. The two `Properties` entries joined this list on
@@ -102,11 +107,17 @@ describe('the ask 29 grey-outs (2026-10-28)', () => {
     // delete marked) are named copies in `src/features/export/treeZipExport.ts` for the same reason `Export Note`'s refusal
     // lives in `markdownExport.ts` - a grey-out of this family asks a rule file this family already has an owner for, and
     // "is a folder picked" is not a deleted-row question.
+    // RE-POINTED 2026-11-07 by `R8.3` STAGE C: 18 became 19, and the entry that joined is `View/Language` - the FIFTH
+    // member of this list that is not an action on a row, and the first that is not a reader at all: it is a SWITCH. It
+    // joins after `View/Night Mode`, which is where the model holds it (last in its own group, as every entry of this
+    // family is), and it is dark for NO state -- `deletedSelection.ts` and `newRowRules.ts` are never asked of it, and
+    // the name pinned below is the English answer of `menu.view.language.label`, the same answer every other name in
+    // this list is.
     const plain = flatten()
       .flat.filter((entry) => entry.disable === undefined)
       .map((entry) => `${entry.group}/${entry.label}`);
 
-    expect(plain.length).toBe(18);
+    expect(plain.length).toBe(19);
     expect(plain).toEqual([
       'Node/Refresh',
       'Node/History',
@@ -123,6 +134,7 @@ describe('the ask 29 grey-outs (2026-10-28)', () => {
       'View/Font Defaults',
       'View/Day Mode',
       'View/Night Mode',
+      'View/Language: English',
       'Help/Documentation',
       'Help/About',
       'Session/Log out',

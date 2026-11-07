@@ -2,6 +2,7 @@ import type { MenuGroup } from '../../models/MenuModel';
 import type { MenuHandlers } from './useMenu';
 
 import { msg } from '../../i18n/messages';
+import { currentAppLocale, setAppLocale } from '../../i18n/locale';
 
 /**
  * THE FOUR GROUPS THE MENU ARRAY MOVED INTO HERE ON 2026-10-26, and the move is a MOVE and not a rewrite: `Edit`,
@@ -56,6 +57,21 @@ import { msg } from '../../i18n/messages';
  * answers, so no label, tooltip, icon, command, order or comment of these four groups changed meaning: what moved
  * is where the text is looked up. `useMenu.test.ts` still pins these groups tuple for tuple, and it reads the same
  * words because the dictionary's `en` side holds exactly what these lines used to hold.
+ *
+ * P8 ROW `R8.3` STAGE C (2026-11-07, the same owner's word -- "add a language menu entry in the frontend so I can
+ * change it easily"): THE SWITCH GETS ITS ENTRY, AND IT LANDS IN THIS FILE. The `View` group gains a SIXTH entry, LAST
+ * in its group as every entry of this file is last in its own: one press flips the whole run between `en` and `fr`, and
+ * its own label follows the language, because `msg` is read inside the `computed` build `./useMenu.ts` made at STAGE B.
+ * WHY HERE AND NOT IN `./menuGroups.ts`: that file measures 439 lines and is the third split's candidate -- its own
+ * measurement in `useMenuProperties.test.ts` says so, and its last paragraph says stage C's number belongs HERE. This
+ * file had the room: MEASURED 173 -> 210 lines, 40 short of the 250 aim. WHAT THE ENTRY MOVES, re-pointed in the SAME
+ * commit: the model 29 -> 30 entries (`useMenu.test.ts`'s order row and its three flag answers), the plain-entry list
+ * of `useMenuGreyouts.test.ts` 18 -> 19, and `messages.test.ts`'s counts here (15 -> 16 labels, 11 -> 12 tooltips).
+ * WHY NO GREY-OUT: a switch is not an action on a row -- the ruling your answer (a) of 2026-10-30 gives the two
+ * `Properties` entries and the two exports. WHY THE COMMAND IS WRITTEN HERE AND NOT HANDED IN: `src/i18n/locale.ts` is
+ * the one owner of the locale fact (the state, its storage, `setAppLocale`) and this entry needs no store, so the
+ * command sits where the entry is. `MenuHandlers` stays at its 26 members; `useBrowseComposition.ts` (279 lines, 29
+ * over the 250 aim) gains no thunk -- the file-size rule (D20) that made this file exist in the first place.
  */
 export function menuGroupsScreenAndSession(handlers: MenuHandlers, sessionLogout: () => void): MenuGroup[] {
   return [
@@ -122,6 +138,27 @@ export function menuGroupsScreenAndSession(handlers: MenuHandlers, sessionLogout
           icon: 'dark_mode',
           command: () => handlers.nightMode(),
           tooltip: msg('menu.view.nightMode.tip'),
+        },
+        {
+          // P8 ROW `R8.3` STAGE C (2026-11-07): THE SWITCH'S OWN ENTRY, LAST in its group as every entry of this file is
+          // last in its own. ONE press, ONE flip: a run answering `en` is handed `fr`, a run answering `fr` is handed back
+          // `en`. It is a SWITCH and not an action on a row, so it carries NO `disable` thunk - the same ruling your
+          // answer (a) of 2026-10-30 gives the two `Properties` entries and the two exports.
+          // ITS LABEL FOLLOWS THE LANGUAGE: `msg` reads the live locale at call time, and `./useMenu.ts` reads `msg`
+          // inside its `computed` build, so the label names the language the screen is IN ('Language: English' /
+          // 'Langue : français') while the tooltip names the one a press takes you to - ruling "(a)" of
+          // `docs/P8-PLAN.md` section 20, and no reload, store or timer is involved.
+          // ITS COMMAND IS WRITTEN HERE, in the file that owns the entry, because `../../i18n/locale.ts` is the one owner
+          // of the locale fact (the state, its storage, `setAppLocale`) and this entry needs no store. It is NOT a
+          // `MenuHandlers` member and not a handed-in argument the way `sessionLogout` is: `MenuHandlers` stays at its 26
+          // members and `src/features/browse/useBrowseComposition.ts` (279 lines, 29 over the 250 aim) gains no thunk.
+          // ITS GLYPH is `translate`, measured against `@quasar/extras/exports/material-icons/icons.json` (`matTranslate`,
+          // 2,122 names) - the same list `restore` and `info` were measured against, and nothing new was installed:
+          // `main.ts` already imports this Material Icons set.
+          label: msg('menu.view.language.label'),
+          icon: 'translate',
+          command: () => setAppLocale(currentAppLocale() === 'en' ? 'fr' : 'en'),
+          tooltip: msg('menu.view.language.tip'),
         },
       ],
     },

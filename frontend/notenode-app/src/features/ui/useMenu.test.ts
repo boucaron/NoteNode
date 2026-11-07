@@ -123,10 +123,27 @@
  * source needles of the wiring test moved from `menuGroupsScreenAndSession.ts` to `menuGroups.ts`. The 28 entries, the 26
  * caller thunks and the flag's OFF answer of 27 are UNCHANGED by the move - what changed is where one entry sits and
  * which file draws it, which is exactly what the two tests below are for.
+ *
+ * **RE-POINTED 2026-11-07 (P8 row `R8.3` STAGE C -- the language switch, the owner's word "add a language menu entry in
+ * the frontend so I can change it easily").** The census is 30 entries in 6 groups and the caller thunks are STILL 26.
+ * What joined is `View` / `Language`: the FOURTH entry whose command is not a caller thunk, and the FIRST of the four
+ * whose command is written in the file that owns the entry -- `menuGroupsScreenAndSession.ts` calls
+ * `src/i18n/locale.ts`'s `setAppLocale` directly, because no store is involved and no command needs to travel the
+ * `sessionLogout` route. Because it sits in the MIDDLE of the model (last in `View`, with `Help` and `Session` after
+ * it), the order test splits a FOURTH pair of `EXPECTED` slices, and the flag rows move 27 -> 28 and 28 -> 29: a
+ * language switch is behind NEITHER export key. A FIFTH census test joins below, and it is the one entry of these four
+ * this harness CAN press -- the two exports need a `document` and Quasar's `Notify` (G49), while the switch needs only
+ * the locale's own state, which `msg` reads at call time. So the press is pinned on the state moving and on a re-built
+ * model answering French, this entry's own French label included. What stays unpinned here is the storage half:
+ * `environment: 'node'` has no `localStorage` to press against, and `src/i18n/locale.test.ts` /
+ * `src/i18n/messages.test.ts` pin that half with a fake handle.
  */
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
+import { Quasar } from 'quasar';
+
+import { currentAppLocale, setAppLocale } from '../../i18n/locale';
 
 // The two files the new entry is split across, read as text: the wiring of a command `useMenu()` owns cannot be pinned
 // by pressing it in this harness (the download half needs a `document`, which `vitest.config.ts`'s `environment: 'node'`
@@ -141,6 +158,7 @@ import {
   EXPORT_FOLDER_ENTRY,
   EXPECTED,
   HANDLER_NAMES,
+  LANGUAGE_ENTRY,
   SESSION_ENTRY,
   callerEntries,
   flatten,
@@ -161,7 +179,7 @@ describe('useMenu (P4.1)', () => {
     expect(groups).toEqual(['Node', 'Note', 'Edit', 'View', 'Help', 'Session']);
   });
 
-  it('keeps all 29 entries (RE-POINTED 2026-11-06 by `R8.2` half 1: 27 became 28; RE-POINTED the same day by its frontend half: 28 became 29), each with its label, icon and tooltip, in order', () => {
+  it('keeps all 30 entries (RE-POINTED 2026-11-06 by `R8.2` half 1: 27 became 28; RE-POINTED the same day by its frontend half: 28 became 29; RE-POINTED 2026-11-07 by `R8.3` STAGE C: 29 became 30), each with its label, icon and tooltip, in order', () => {
     const { flat } = flatten();
 
     // `Export Note` joins its group AT ITS END, which is INSIDE the flattened array rather than at its tail the way
@@ -181,13 +199,23 @@ describe('useMenu (P4.1)', () => {
     expect(EXPECTED[15]!.label).toBe('Properties');
     expect(EXPECTED[16]!.group).toBe('Edit');
 
-    expect(flat.length).toBe(29);
+    // THE FOURTH SEAM (RE-POINTED 2026-11-07, `R8.3` STAGE C). `View` / `Language` is not a caller thunk either, so the
+    // composition splits `View` from `Help` rather than running the two together: caller 23 (`Night Mode`) is the last
+    // caller entry of `View` and the row the new entry is appended after, and caller 24 (`Documentation`) is what the
+    // model holds after it. Both named, the way the three older seams are named.
+    expect(EXPECTED[23]!.group, 'the last caller entry of the View group').toBe('View');
+    expect(EXPECTED[23]!.label).toBe('Night Mode');
+    expect(EXPECTED[24]!.group, 'the first caller entry of the Help group').toBe('Help');
+
+    expect(flat.length).toBe(30);
     expect(flat.map(({ group, label, icon, tooltip }) => ({ group, label, icon, tooltip }))).toEqual([
       ...EXPECTED.slice(0, 8).map(({ group, label, icon, tooltip }) => ({ group, label, icon, tooltip })),
       EXPORT_FOLDER_ENTRY,
       ...EXPECTED.slice(8, 16).map(({ group, label, icon, tooltip }) => ({ group, label, icon, tooltip })),
       EXPORT_ENTRY,
-      ...EXPECTED.slice(16).map(({ group, label, icon, tooltip }) => ({ group, label, icon, tooltip })),
+      ...EXPECTED.slice(16, 24).map(({ group, label, icon, tooltip }) => ({ group, label, icon, tooltip })),
+      LANGUAGE_ENTRY,
+      ...EXPECTED.slice(24).map(({ group, label, icon, tooltip }) => ({ group, label, icon, tooltip })),
       SESSION_ENTRY,
     ]);
   });
@@ -307,7 +335,7 @@ describe('useMenu (P4.1)', () => {
     expect(calls.sort()).toEqual(['copyNote', 'cutNote', 'pasteNote']);
   });
 
-  it('flag OFF: the menu is the 27 entries it was, `Edit` / `Export Note` is not among them, and no entry moved', () => {
+  it('flag OFF: the menu is the 27 entries it was, `Edit` / `Export Note` is not among them, and no entry moved (RE-POINTED 2026-11-07 by `R8.3` STAGE C: the OFF answer is 28 today -- the language switch is behind NEITHER export key, so it is the one entry this answer keeps)', () => {
     // `VITE_FEATURE_MARKDOWN_EXPORT` is read once, in the file that owns the entry (`src/flags.ts`'s mechanism, `ASK 112`
     // "(A)"), and OFF filters it out of the group the way `R8.1`'s flag drops the fourth history column: no entry, so no
     // command exists that could reach the export. The order of the 27 that remain is the order this file pinned before
@@ -318,6 +346,10 @@ describe('useMenu (P4.1)', () => {
     // stubbed here; the row below pins each key against its OWN entry, so neither key can be the one that answers for the
     // other's absence. The title above keeps the `Edit` group it was written under, and that is the record of the stop
     // that wrote it: the entry left that group the same day (`Note` / `Export Note`), which the wiring row above pins.
+    // RE-POINTED 2026-11-07 by `R8.3` STAGE C: with BOTH keys off the model answers 28 and not 27, because the entry
+    // that joined -- `View` / `Language` -- is behind neither key. The composition splits at `View` for the same reason
+    // the order row splits there, and the row's own claim (no entry moved, neither export among them) is what the three
+    // answers below still pin -- the third one naming the one OFF answer did NOT lose.
     vi.stubEnv('VITE_FEATURE_MARKDOWN_EXPORT', 'false');
     vi.stubEnv('VITE_FEATURE_TREE_ZIP_EXPORT', 'false');
 
@@ -325,9 +357,11 @@ describe('useMenu (P4.1)', () => {
       const { groups, flat } = flatten();
 
       expect(groups).toEqual(['Node', 'Note', 'Edit', 'View', 'Help', 'Session']);
-      expect(flat.length).toBe(27);
+      expect(flat.length).toBe(28);
       expect(flat.map(({ group, label, icon, tooltip }) => ({ group, label, icon, tooltip }))).toEqual([
-        ...EXPECTED.map(({ group, label, icon, tooltip }) => ({ group, label, icon, tooltip })),
+        ...EXPECTED.slice(0, 24).map(({ group, label, icon, tooltip }) => ({ group, label, icon, tooltip })),
+        LANGUAGE_ENTRY,
+        ...EXPECTED.slice(24).map(({ group, label, icon, tooltip }) => ({ group, label, icon, tooltip })),
         SESSION_ENTRY,
       ]);
       expect(
@@ -338,19 +372,28 @@ describe('useMenu (P4.1)', () => {
         flat.some((item) => item.label === EXPORT_FOLDER_ENTRY.label),
         'no Export Folder entry when both flags are off',
       ).toBe(false);
+      expect(
+        flat.some((item) => item.label === LANGUAGE_ENTRY.label),
+        'a language switch is not an export: neither key switches it',
+      ).toBe(true);
     } finally {
       vi.unstubAllEnvs();
     }
 
     // Back to ON (the named default in `src/flags.ts`), so the rows below inherit nothing from the stub.
     // RE-POINTED 2026-11-06 by `R8.2`'s frontend half: 28 -> 29, the `Node` group's `Export Folder` entry joining.
-    expect(flatten().flat.length).toBe(29);
+    // RE-POINTED 2026-11-07 by `R8.3` STAGE C: 29 -> 30, `View` / `Language` joining.
+    expect(flatten().flat.length).toBe(30);
   });
 
   it("each export key switches its OWN entry and not the other one's (two keys, two entries, two answers)", () => {
     // The two keys of `R8.2` are two switches, not one switch read twice: OFF on either one answers 28 - the model minus
     // that one entry - and both ON answer 29. `src/flags.ts` names both defaults, `src/flags.test.ts` pins that each key is
     // read in ONE file, and this row pins what each answer MEANS for the menu the user opens.
+    // RE-POINTED 2026-11-07 by `R8.3` STAGE C, and it moves BOTH numbers the paragraph above names: OFF on either key
+    // answers 29 today and both ON answer 30, because `View` / `Language` belongs to `src/i18n/locale.ts`'s switch and
+    // not to either export key -- so it is still on the screen when an export is not. What each answer MEANS is
+    // unchanged: each key costs exactly ONE entry, its own, and the group counts below say so entry by entry.
     const labels = (flat: { label: string }[]) => flat.map((item) => item.label);
 
     vi.stubEnv('VITE_FEATURE_MARKDOWN_EXPORT', 'false');
@@ -358,7 +401,7 @@ describe('useMenu (P4.1)', () => {
     try {
       const { flat } = flatten();
 
-      expect(flat.length).toBe(28);
+      expect(flat.length).toBe(29);
       expect(labels(flat)).toContain(EXPORT_FOLDER_ENTRY.label);
       expect(labels(flat)).not.toContain(EXPORT_ENTRY.label);
       // The `Node` group keeps its nine entries and its new one is not the one that left.
@@ -372,7 +415,7 @@ describe('useMenu (P4.1)', () => {
     try {
       const { flat } = flatten();
 
-      expect(flat.length).toBe(28);
+      expect(flat.length).toBe(29);
       expect(labels(flat)).toContain(EXPORT_ENTRY.label);
       expect(labels(flat)).not.toContain(EXPORT_FOLDER_ENTRY.label);
       expect(flat.filter((item) => item.group === 'Node').length).toBe(8);
@@ -384,7 +427,7 @@ describe('useMenu (P4.1)', () => {
       vi.unstubAllEnvs();
     }
 
-    expect(flatten().flat.length).toBe(29);
+    expect(flatten().flat.length).toBe(30);
   });
 
   it("`Node` / `Export Folder` (2026-11-06, `R8.2`'s frontend half) is the THIRD command useMenu() owns, and it calls no caller thunk", () => {
@@ -444,5 +487,122 @@ describe('useMenu (P4.1)', () => {
       'refreshTree',
       'renameNode',
     ]);
+  });
+
+  it('`View` / `Language` (2026-11-07, `R8.3` STAGE C) is the FOURTH entry that is not a caller thunk, and ONE press moves the whole model to the other language', () => {
+    // WHY THIS ONE CAN BE PRESSED WHEN THE TWO EXPORTS CANNOT: `exportNote` and `exportFolder` need a `document` and
+    // Quasar's `Notify`, and `vitest.config.ts`'s `environment: 'node'` has neither (G49). The switch needs only
+    // `src/i18n/locale.ts`'s state, and `src/i18n/messages.ts`'s `msg` reads that state at CALL time -- so the press,
+    // the state it moves, and the labels a re-build produces from it are all readable in this harness. What it CANNOT
+    // pin is the storage half: there is no `localStorage` here, so `locale.ts`'s default handle answers "written
+    // nowhere", and `src/i18n/locale.test.ts` / `src/i18n/messages.test.ts` pin that half with a fake handle.
+    // `Quasar.lang.set` is stubbed for the measured reason `src/i18n/locale.test.ts` writes down: the build of Quasar
+    // that resolves here is the SSR one, whose `set` refuses a single argument. Watching Quasar's OWN labels move needs
+    // a browser, and a browser (jsdom) is a fetch, therefore its own ask.
+    const { calls, flat } = flatten();
+    const entry = flat.find((item) => item.group === 'View' && item.label === LANGUAGE_ENTRY.label)!;
+
+    expect(entry, 'the entry exists in the View group').toBeDefined();
+    expect(entry.group).toBe(LANGUAGE_ENTRY.group);
+    expect(entry.icon).toBe(LANGUAGE_ENTRY.icon);
+    expect(entry.tooltip).toBe(LANGUAGE_ENTRY.tooltip);
+    // A SWITCH and not an action on a row: no grey-out -- the ruling your answer (a) of 2026-10-30 gives the two
+    // `Properties` entries and the two exports.
+    expect(entry.disable, 'the entry carries no disable field').toBeUndefined();
+    expect(entry.command, 'the entry carries a command').not.toBeUndefined();
+    // LAST in its group, the standing position rule, pinned the way `Export Folder` pins it: the `View` group holds SIX
+    // entries, the switch is the sixth, and the row the model holds after it is `Help` / `Documentation`.
+    expect(flat.filter((item) => item.group === 'View').map((item) => item.label)).toEqual([
+      'Font Increase',
+      'Font Decrease',
+      'Font Defaults',
+      'Day Mode',
+      'Night Mode',
+      LANGUAGE_ENTRY.label,
+    ]);
+    expect(flat[27]!.group, 'the group that follows View').toBe('Help');
+    expect(flat[27]!.label).toBe('Documentation');
+
+    const applyLang = vi.spyOn(Quasar.lang, 'set').mockImplementation(() => {});
+
+    try {
+      // The row starts from the named default, so it says the same thing whichever order this file runs its rows in.
+      setAppLocale('en');
+      expect(currentAppLocale()).toBe('en');
+
+      entry.command?.();
+
+      expect(calls, 'the press reached no caller thunk -- `MenuHandlers` gained neither a member nor a call').toEqual(
+        [],
+      );
+      expect(currentAppLocale(), 'the live locale moved').toBe('fr');
+      // And the framework's own switch was handed the framework's own pack, the same fact `locale.ts`'s test pins.
+      expect(applyLang.mock.calls.map((call) => call[0].isoName)).toContain('fr');
+
+      // A re-build reads the state `msg` reads and answers French: the group labels, the labels of the group the switch
+      // lives in, and the switch's OWN label -- ruling "(a)"'s point, that the entry stays legible in the language the
+      // screen is in. No reload, no store, no timer: the same model route every other entry travels.
+      const frenchRun = flatten();
+      const french = frenchRun.flat;
+
+      expect(french.length).toBe(30);
+      expect(frenchRun.groups).toEqual(['Noeud', 'Note', 'Édition', 'Affichage', 'Aide', 'Session']);
+      expect(french.filter((item) => item.group === 'Affichage').map((item) => item.label)).toEqual([
+        'Agrandir le texte',
+        'Réduire le texte',
+        'Taille par défaut',
+        'Mode jour',
+        'Mode nuit',
+        'Langue : français',
+      ]);
+
+      const flipped = french.find((item) => item.label === 'Langue : français')!;
+
+      expect(flipped, 'the switch answers in French, and it is still last in its group').toBeDefined();
+      expect(flipped.group).toBe('Affichage');
+      expect(flipped.icon).toBe('translate');
+      expect(flipped.tooltip).toBe("Basculer l'interface en anglais");
+      expect(flipped.disable, 'and it still carries no grey-out').toBeUndefined();
+
+      // The other half of a switch: a second press answers `en`, not a third state nobody asked for.
+      flipped.command?.();
+      expect(currentAppLocale(), 'the second press answers English').toBe('en');
+    } finally {
+      applyLang.mockRestore();
+      // Left where it found itself, so every other row of this file reads the language it was written for.
+      setAppLocale('en');
+    }
+
+    expect(currentAppLocale()).toBe('en');
+    expect(flatten().flat.length).toBe(30);
+    expect(
+      flatten()
+        .flat.filter((item) => item.group === 'View')
+        .map((item) => item.label),
+    ).toContain(LANGUAGE_ENTRY.label);
+  });
+
+  it('the file that owns the language entry is MEASURED: 210 lines, 40 short of the 250-line aim (D20) (MEASURED 2026-11-07, `R8.3` STAGE C)', () => {
+    /* WHY THIS NUMBER LIVES HERE: the entry joined `./menuGroupsScreenAndSession.ts` and not `./menuGroups.ts`, for the
+       rule that made the split in the first place -- 439 lines against a 250-line aim, measured in
+       `useMenuProperties.test.ts`, whose last paragraph writes "STAGE C adds an entry, in the OTHER file, and its
+       number is re-taken there". THIS is that there. The count uses `wc -l`'s convention (a trailing newline leaves one
+       more element in the split), the same convention that file names. */
+    const lines = (source: string) => source.split('\n').length - 1;
+
+    expect(lines(screenAndSessionSource)).toBe(210);
+    expect(lines(screenAndSessionSource)).toBeLessThan(250);
+    expect(250 - lines(screenAndSessionSource)).toBe(40);
+    // BUILT here, not moved here: the new key and the new command are drawn ONCE in the owning file, and the file the
+    // entry did NOT join -- `menuGroups.ts`, the two groups that act on a row -- holds neither of them.
+    const count = (source: string, needle: string) => source.split(needle).length - 1;
+
+    expect(count(screenAndSessionSource, "label: msg('menu.view.language.label')")).toBe(1);
+    expect(
+      count(screenAndSessionSource, "command: () => setAppLocale(currentAppLocale() === 'en' ? 'fr' : 'en')"),
+    ).toBe(1);
+    expect(count(screenAndSessionSource, "icon: 'translate',"), 'one glyph, named once').toBe(1);
+    expect(count(menuGroupsSource, 'menu.view.language'), 'the other menu file gained no entry').toBe(0);
+    expect(count(menuGroupsSource, 'setAppLocale'), 'and no command').toBe(0);
   });
 });

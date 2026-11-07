@@ -131,10 +131,16 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
     // their 2 group labels) and 18 tooltips in the first file; 15 labels (11 entry labels in `Edit` / `View` / `Help`
     // / `Session` plus their 4 group labels) and 11 tooltips in the second. Stage C adds this row's own entry
     // afterwards; its two strings are already in the dictionary, pinned in the row above.
+    // RE-POINTED 2026-11-07 (`R8.3` STAGE C, the entry that comment named): it landed, and both counts of the SECOND
+    // file moved by one -- 15 labels became 16 and 11 tooltips became 12, because the switch carries a label AND a
+    // tooltip (`menu.view.language.label` / `.tip`, the two keys the row above pins in both languages). The FIRST
+    // file's 20 / 18 are UNCHANGED: no entry joined it, and `menuGroups.ts` holds neither the keys nor the command --
+    // counted there in `useMenu.test.ts`. Re-taken from the file as written, not derived from the plan: `grep -c`
+    // answers 16 and 12 for the two patterns below.
     expect(count(menuGroupsFileSource, "label: msg('menu.")).toBe(20);
     expect(count(menuGroupsFileSource, "tooltip: msg('menu.")).toBe(18);
-    expect(count(screenAndSessionFileSource, "label: msg('menu.")).toBe(15);
-    expect(count(screenAndSessionFileSource, "tooltip: msg('menu.")).toBe(11);
+    expect(count(screenAndSessionFileSource, "label: msg('menu.")).toBe(16);
+    expect(count(screenAndSessionFileSource, "tooltip: msg('menu.")).toBe(12);
   });
 
   it('the dictionary stays a small file, pinned as data (D20 aim: 250 lines) (MEASURED 2026-11-07 as written)', () => {
