@@ -228,7 +228,13 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
        `api/permissionRefusal.ts`, is closed as STAGE E rather than keyed -- that constant is the value a backend answer
        is COMPARED against, so keying it would make the 403 gate answer false in French and in German. The row that pins
        that decision, with its reason, sits at the end of this file. */
-    expect(MESSAGE_KEYS.length).toBe(265);
+    /* RE-POINTED A NINTH TIME in the same day (`R8.3`, THE LANGUAGE SUBMENU -- the owner's word "Ok do it", answering the
+       one ask the previous hand put): 265 became 266, ONE new row and NO reused row written. The new row is a `.tip` --
+       `menu.view.languageSubmenu.tip`, the hover word the PARENT row of the new language submenu shows. THE LABEL THAT
+       PARENT WEARS IS NOT A NEW ROW: it is the committed `menu.view.language.label` re-ASKED, and the two rows the STAGE C
+       toggle left behind stay in this file exactly as written -- one of them is asked again now and the other is asked by
+       nothing, and neither was renamed, reworded or deleted. */
+    expect(MESSAGE_KEYS.length).toBe(266);
     // RE-POINTED 2026-11-07 (`R8.3` GERMAN, the owner's word "Ok now I want you to add the German language"): 252 became
     // 258, and the SIX new keys are the three language entries the owner ruled ("I don't want a cycle, I want to have
     // each language selectable") -- `menu.view.langEnglish` / `.langFrench` / `.langGerman`, each with a `.label` and a
@@ -360,6 +366,10 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
        carry an accent -- `exporté`, `sélectionné`, `supprimé`, `téléchargé` and `Échec` four times. None of the 142 rows
        above moved: an older row's French did not change because a newer one arrived, which is the point of pinning the
        count and not only the samples. */
+    /* RE-POINTED A NINTH TIME in the same day (`R8.3`, THE SUBMENU), and THIS NUMBER DOES NOT MOVE -- which is a fact and
+       not an oversight: the one new French row ('Choisir la langue de l'interface') carries an apostrophe and NO accented
+       letter, the same case `search.bar.placeholder.copy` and `chrome.toggleAssistant.label` show above. The 149 rows that
+       already answer French still answer it, and not one of them moved. */
     expect(accented.length).toBe(149);
     // A sample of what those rows actually say, taken from the table rather than from this file's own words.
     expect(inLocale('fr', () => msg('menu.note.delete.label'))).toBe('Supprimer');
@@ -409,16 +419,35 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
        exportiert.'), `trash.reread.folderRestore.copy` and `trash.reread.noteRestore.copy` ('Erneutes Lesen nach der
        Wiederherstellung ...'). They are counted in the 265 and not in this 96, exactly as `attachment.table.type.label`
        ('Typ') is: the number is read off the key list, not derived from 7. */
-    expect(germanAccented.length).toBe(96);
+    /* RE-POINTED A THIRD TIME in the same day (`R8.3`, THE SUBMENU): 96 became 97, and the one new accented German row is
+       the submenu parent's own tooltip -- 'Sprache der Oberfläche auswählen', carrying `ö` and `ä`. One new row, one new
+       accented German value, and the 96 already here unchanged. */
+    expect(germanAccented.length).toBe(97);
     // THE TWO ROWS THE TOGGLE ENTRY ASKED STAND EXACTLY AS COMMITTED -- the entry is gone, the rows are not, per the house
     // rule that nothing is purged and committed text is not rewritten. They gained a German value and nothing else. And
     // the honest half of that sentence is pinned as a COUNT: after this act, NEITHER menu file asks either key.
     expect(inLocale('en', () => msg('menu.view.language.label'))).toBe('Language: English');
     expect(inLocale('fr', () => msg('menu.view.language.tip'))).toBe("Basculer l'interface en anglais");
     expect(de('menu.view.language.label')).toBe('Sprache: Englisch');
+    /* THE SUBMENU PARENT'S OWN WORDS (2026-11-07, `R8.3`, the owner's word "Ok do it"). The LABEL is the row pinned three
+       lines above -- the same three values, unchanged -- and the TOOLTIP is the one new row of this act. German is pinned
+       because it is the language a parent row named 'Sprache: Englisch' is most likely to be read in, and French because it
+       is the one of the three whose apostrophe is NOT an accent. */
+    expect(inLocale('en', () => msg('menu.view.languageSubmenu.tip'))).toBe('Choose the language of the interface');
+    expect(inLocale('fr', () => msg('menu.view.languageSubmenu.tip'))).toBe("Choisir la langue de l'interface");
+    expect(de('menu.view.languageSubmenu.tip')).toBe('Sprache der Oberfläche auswählen');
+    /* RE-POINTED THE SAME DAY (`R8.3`, THE SUBMENU): the count underneath moves 0 -> 2, and the sentence it carried is no
+       longer true, so it is RE-WRITTEN here rather than left standing. The needle is the ASK and not the name: the family
+       prefix `msg('menu.view.language` answers the REUSED label and the NEW tooltip, and it CANNOT answer the toggle's own
+       `.tip` -- that key shares the prefix -- so the zero that is still true is pinned on its own needle underneath. The
+       other menu file never asked any of these keys and still asks none of them. */
     expect(
       count(screenAndSessionFileSource, "msg('menu.view.language"),
-      'the file that owned the toggle ASKS neither row (the needle is the ASK, not the name: it names both keys in a comment and calls neither)',
+      'the file that owns the submenu ASKS the family twice: the reused label, and the new tooltip',
+    ).toBe(2);
+    expect(
+      count(screenAndSessionFileSource, 'menu.view.language.tip'),
+      'and it ASKS NEITHER toggle row -- the `.tip` that promises a switch is asked NOWHERE',
     ).toBe(0);
     expect(count(menuGroupsFileSource, "msg('menu.view.language"), 'and the other menu file never asked them').toBe(0);
   });
@@ -454,10 +483,14 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
     // RE-POINTED THE SAME DAY by `R8.3` GERMAN: 16 became 18 and 12 became 14 in the SECOND file -- one toggle entry out
     // (2 asks), three language entries in (6 asks), all six asked of `src/i18n/messages.ts`. The FIRST file's 20 / 18
     // still are 20 / 18: the language entries did not join it, counted again there in `useMenu.test.ts`.
+    // RE-POINTED A THIRD TIME in the same day by `R8.3`'S SUBMENU: 18 / 14 became 19 / 15 in the SECOND file -- one ask
+    // joins each half, and both of them are the OPENING (its reused `language.label`, its new `languageSubmenu.tip`); the
+    // three picks keep the asks they already had, one level further down in the same file. The FIRST file's 20 / 18 still
+    // are 20 / 18: the submenu did not join it, counted again there in `useMenu.test.ts`.
     expect(count(menuGroupsFileSource, "label: msg('menu.")).toBe(20);
     expect(count(menuGroupsFileSource, "tooltip: msg('menu.")).toBe(18);
-    expect(count(screenAndSessionFileSource, "label: msg('menu.")).toBe(18);
-    expect(count(screenAndSessionFileSource, "tooltip: msg('menu.")).toBe(14);
+    expect(count(screenAndSessionFileSource, "label: msg('menu.")).toBe(19);
+    expect(count(screenAndSessionFileSource, "tooltip: msg('menu.")).toBe(15);
   });
 
   it('the dictionary stays a file this project can read, pinned as data (the 250-line AIM, now named and not held) (MEASURED 2026-11-07 as written)', () => {
@@ -520,7 +553,13 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
        naming them and naming the unit this act did NOT key, 17 lines of the NEW header paragraph `./messages.ts` carries
        (16 plus its ` *` separator line), and 1 blank separator. 941 lines over the 250-line aim now; `scripts/gate.sh`
        NAMES it and naming is not failing, per his word "Dictionary can be big as needed". */
-    expect(lines(messagesFileSource)).toBe(1191);
+    /* RE-POINTED A NINTH TIME in the same day (`R8.3`, THE SUBMENU): 1191 became 1205, and `git diff --numstat` answers
+       14 / 0 for this file at this stop -- a PURE APPEND again, no committed line of it removed. The 14: 4 `//` lines of
+       the comment block naming the reuse and naming the row this act did NOT write, plus the 10 lines the new row brings
+       (its own five -- opening, three languages, closing -- and the blank line and the rows it sits between). 955 lines
+       over the 250-line aim now; `scripts/gate.sh` NAMES it and naming is not failing, per his word "Dictionary can be big
+       as needed". */
+    expect(lines(messagesFileSource)).toBe(1205);
     expect(lines(messagesFileSource)).toBeGreaterThan(150);
   });
 
@@ -561,8 +600,11 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
        failed re-read keyable at all, and this tranche uses it harder than any before it: one refusal for a note that is
        not on screen, one for a folder not picked, one for a folder the delete marked, and four failure sentences. `.label`
        and `.tip` are UNCHANGED because this act added no heading and no hover word. */
+    /* RE-POINTED AN EIGHTH TIME in the same day (`R8.3`, THE SUBMENU): 124 / 38 / 103 became 124 / 39 / 103. The one new
+       row is a hover word, so it joins the `.tip` family and nothing else -- no heading and no sentence moved into the
+       dictionary at this stop, and the label the submenu parent wears is a row these counts already held. */
     expect(suffix('.label')).toBe(124);
-    expect(suffix('.tip')).toBe(38);
+    expect(suffix('.tip')).toBe(39);
     expect(suffix('.copy')).toBe(103);
     // A heading, in both languages -- and the FR side is the SAME phrase the menu already uses for the same verb.
     expect(en('dialog.node.new.label')).toBe('New Node');

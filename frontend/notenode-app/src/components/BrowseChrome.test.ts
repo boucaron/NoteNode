@@ -388,12 +388,48 @@ describe('the ten chrome names (the same ten, spelled `model.x`)', () => {
     // `disabled` class, `:196-199` binds no click and sets `aria-disabled`); `isDisabled` is the one call site of the
     // entry's own thunk, and `runItem` refuses on it because this file's `@click` is a fall-through attribute that
     // Vue keeps binding to the child's root element even when Quasar has stopped binding its own handler.
-    expect(count(menuListSource, ':disable="isDisabled(item)"')).toBe(2);
+    expect(count(menuListSource, ':disable="isDisabled(item)"')).toBe(4);
     expect(count(menuListSource, 'const isDisabled =')).toBe(1);
     expect(count(menuListSource, 'if (isDisabled(item)) {')).toBe(1);
     // Still two loops over `menu.items` and one entry tag per variant - nothing was filtered out of the list.
+    // RE-POINTED 2026-11-07 by THE `R8.3` SUBMENU: 2 became 4 for `:disable`, because the grey-out is bound FOUR times --
+    // the group-level entry of each variant AND the submenu parent of each variant (`q-expansion-item` carries the same
+    // `disable` prop its header `QItem` is built on), and `isDisabled` is still the ONE call site of the entry's thunk:
+    // four bindings, one helper, one guard in `runItem`.
     expect(count(menuListSource, 'v-for="item in menu.items"')).toBe(2);
     expect(count(menuListSource, ':key="item.label"')).toBe(2);
+  });
+
+  it('ASK 29 (2026-11-07, THE `R8.3` SUBMENU): the level below is drawn in BOTH variants too, and the component still holds no state', () => {
+    /* The same rule as the row above, one level deeper: a submenu is drawn in the bar AND in the drawer from the same
+       model, so its children get their own loop, their own key, their own grey-out binding - twice each. THE OPENING
+       ITSELF is drawn differently in the two surfaces, on purpose and for the reason this file's own header gives (a
+       touch surface has no hover): on the bar it is a `<q-menu hover>` opened by the pointer, in the drawer a nested
+       `q-expansion-item` opened by a tap. WHAT IS PINNED HERE IS TEXT, because `MenuList.vue` has no test file of its
+       own and the suite runs `environment: 'node'` with no DOM: that the drawing EXISTS, once per surface, and that no
+       open-state was introduced to get it - the component's own state is still the two menu props and nothing else, and
+       the new helpers are READS of the model (`hasSubmenu` / `submenuOf`), not refs. That a hover actually opens it, and
+       that a pick closes what opened, is the owner's browser reading. */
+    expect(count(menuListSource, 'v-for="child in submenuOf(item)"')).toBe(2);
+    expect(count(menuListSource, ':key="child.label"')).toBe(2);
+    expect(count(menuListSource, ':disable="isDisabled(child)"')).toBe(2);
+    expect(count(menuListSource, '<q-menu hover>')).toBe(1);
+    expect(count(menuListSource, '<q-menu context-menu')).toBe(0);
+    expect(count(menuListSource, '<q-expansion-item')).toBe(2);
+    expect(count(menuListSource, 'const hasSubmenu =')).toBe(1);
+    expect(count(menuListSource, 'const submenuOf =')).toBe(1);
+    expect(count(menuListSource, 'hasSubmenu(item)')).toBe(2);
+    // The model field is read TWICE, both times inside the two helpers and never in a template (`=> item.items` is the ASK
+    // needle; the template's needles are the two helper calls above), which is what keeps `vue-tsc` from having to narrow
+    // an optional field across a `v-if` / `v-for` pair.
+    expect(count(menuListSource, '=> item.items')).toBe(2);
+    expect(count(menuListSource, 'v-for="child in item.items"')).toBe(0);
+    // The component is measured now, because this act is the biggest single change this file has ever taken and it has
+    // no test file of its own to lean on: 128 lines before, 221 after, still UNDER the 250-line aim (D20) - 29 short.
+    const lines = (source: string) => source.split('\n').length - 1;
+
+    expect(lines(menuListSource)).toBe(221);
+    expect(250 - lines(menuListSource)).toBe(29);
   });
 });
 

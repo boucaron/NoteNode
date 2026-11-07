@@ -26,6 +26,23 @@ export interface MenuItem {
    * in one place: `src/features/trash/deletedSelection.ts`.
    */
   disable?: () => boolean;
+
+  /**
+   * A SUBMENU (2026-11-07, P8 row `R8.3`, the owner's word "Ok I want a submenu for the languages and you move all
+   * inside"): present means THIS ENTRY IS NOT A PRESS - it is the opening, and what it opens is the list below it.
+   * `MenuList.vue` draws it as a nested `<q-menu hover>` on the desktop bar and as a nested `<q-expansion-item>` in the
+   * mobile drawer, so one shape reaches both surfaces - decision D15 again, one component drawn twice, no second
+   * feature for a second screen.
+   * THE RULE IT SETTLES, written so a later entry cannot use the field loosely: a PARENT carries `items` and NO
+   * `command` - there is nothing to run, the press belongs to the child - and a LEAF carries a `command` and no `items`.
+   * `disable` is legal on either half: a parent may be dark for a state its whole list shares, and ask 29's ruling
+   * (dark, still drawn, never taken out of the list) applies to a submenu row exactly as it applies to a leaf.
+   * WHAT THIS FIELD IS NOT: not a second model, not a second component, not state - it is data, and the only data
+   * `MenuList.vue` needs to draw one level deeper. Whether a hover opens it, on the bar and in the drawer, is the
+   * owner's browser reading; `environment: 'node'` has no pointer, so this repository pins the MODEL and the SOURCE TEXT
+   * and nothing else.
+   */
+  items?: MenuItem[];
 }
 
 export interface MenuGroup {

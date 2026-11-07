@@ -19,6 +19,7 @@ import { useTreeStore } from '../../stores/treeStore';
 
 import type { Note } from '../../models/Note';
 import type { NoteNode } from '../../models/NoteNode';
+import type { MenuItem } from '../../models/MenuModel';
 
 import { useMenu, type MenuHandlers } from './useMenu';
 
@@ -260,6 +261,21 @@ export const LANGUAGE_ENTRY = {
   tooltip: 'Switch the interface to French',
 };
 
+/* THE ROW THAT OPENS THE THREE PICKS (2026-11-07, P8 row `R8.3`, the owner's word "Ok I want a submenu for the
+   languages and you move all inside"). It is pinned like every other menu-owned entry - group, label, icon, tooltip,
+   NO `handler` member - and it is the ONLY entry of this harness pinned with `childCount` below: a parent is not a
+   press, so it carries no command and `useMenu.test.ts` pins that absence rather than describing it. ITS LABEL IS NOT
+   NEW: it is the English answer of the COMMITTED row `menu.view.language.label`, the one the `LANGUAGE_ENTRY` above
+   used until the German act took the toggle out of the model - this act re-ASKS that row rather than writing a new
+   one, and `src/i18n/messages.test.ts` pins the ask. ITS TOOLTIP IS the one new dictionary row of this act
+   (`menu.view.languageSubmenu.tip`), because the committed `.tip` above it promises a switch this row does not make. */
+export const LANGUAGE_PARENT_ENTRY = {
+  group: 'View',
+  label: 'Language: English',
+  icon: 'translate',
+  tooltip: 'Choose the language of the interface',
+};
+
 /* THE FOURTH, FIFTH AND SIXTH ENTRIES THAT ARE NOT CALLER THUNKS (2026-11-07, P8 row `R8.3`, GERMAN -- the owner's
    answer to this act's control question, verbatim: "I don't want a cycle, I want to have each language selectable").
    The toggle above them STANDS EXACTLY AS PINNED and records the STAGE C entry it was; it is no longer in the model,
@@ -306,10 +322,16 @@ export const LANGUAGE_DE_ENTRY = {
  *  names a row the model cannot answer is a filter nobody can trust. `LANGUAGE_ENTRY` stays exported above as the record
  *  of the entry that was; the three rows that replace it sit in the same MIDDLE-of-the-model place, last in `View`, so
  *  every `Help` and `Session` index this family names keeps its meaning. */
+/* RE-POINTED THE SAME DAY A THIRD TIME (`R8.3`, THE SUBMENU, the owner's word "Ok I want a submenu for the languages and
+ *  you move all inside"): it is SEVEN today. The PARENT joins because it too is not a caller thunk - it is not even a
+ *  press -- and the three picks stay, one level further down but named by the same group and the same labels, which is
+ *  what keeps `callerEntries` filtering the rows it has always filtered. `LANGUAGE_ENTRY` is still NOT in this list:
+ *  the model cannot answer it, and a filter that names a row no model can answer is a filter nobody can trust. */
 export const MENU_OWNED_ENTRIES = [
   EXPORT_FOLDER_ENTRY,
   EXPORT_ENTRY,
   SESSION_ENTRY,
+  LANGUAGE_PARENT_ENTRY,
   LANGUAGE_EN_ENTRY,
   LANGUAGE_FR_ENTRY,
   LANGUAGE_DE_ENTRY,
@@ -331,19 +353,48 @@ export const buildRecordingHandlers = (calls: string[]): MenuHandlers => {
   return handlers;
 };
 
+/* ONE ROW OF THE MODEL, in both walks below: the four fields every entry of this family has always pinned, plus TWO
+ *  reads of the submenu field `MenuModel.ts` added on 2026-11-07. `childCount` is how many entries the row OPENS (0 for
+ *  a leaf, 3 for the language parent) and `parent` is null for a row a group holds directly or the opening row's label
+ *  for a row a submenu holds. They exist so the DEEP walk below can name a child without re-reading the model by hand. */
+const rowFor = (groupLabel: string, item: MenuItem, parent: string | null) => ({
+  group: groupLabel,
+  label: item.label,
+  icon: item.icon,
+  tooltip: item.tooltip ?? '',
+  command: item.command,
+  disable: item.disable,
+  childCount: item.items?.length ?? 0,
+  parent,
+});
+
+/* THE GROUP-LEVEL WALK, the one this harness has always had: every group's OWN entries, one level, and NOT one level
+ *  deeper. It stayed the default on purpose - every positional test of this family (the order row, the seams, the group
+ *  counts, the grey-out census) reads the model the way a group's list holds it, and a submenu parent is one row of that
+ *  list. THE DEEP WALK BELOW is what names the rows a parent opens. */
 export const flatten = () => {
   const calls: string[] = [];
   const { modelItems } = useMenu(buildRecordingHandlers(calls));
 
+  const flat = modelItems.value.flatMap((group) => group.items.map((item) => rowFor(group.label, item, null)));
+
+  return { calls, flat, groups: modelItems.value.map((group) => group.label) };
+};
+
+/* THE DEEP WALK (2026-11-07, `R8.3`): the same model, read through ONE FURTHER level, parents AND the rows they open,
+ *  each child named by its GROUP and by its OWN parent's label. WHY IT IS A SECOND WALK AND NOT A CHANGE OF THE FIRST:
+ *  the two questions this family asks are different. "How many entries does a group hold, in what order" is answered by
+ *  the walk above, and "does the language parent open three picks, and what are they" is answered here - a harness that
+ *  flattened children into the first list would silently move every `Help` and `Session` index this family names. */
+export const flattenDeep = () => {
+  const calls: string[] = [];
+  const { modelItems } = useMenu(buildRecordingHandlers(calls));
+
   const flat = modelItems.value.flatMap((group) =>
-    group.items.map((item) => ({
-      group: group.label,
-      label: item.label,
-      icon: item.icon,
-      tooltip: item.tooltip ?? '',
-      command: item.command,
-      disable: item.disable,
-    })),
+    group.items.flatMap((item) => [
+      rowFor(group.label, item, null),
+      ...(item.items ?? []).map((child) => rowFor(group.label, child, item.label)),
+    ]),
   );
 
   return { calls, flat, groups: modelItems.value.map((group) => group.label) };

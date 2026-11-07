@@ -140,47 +140,70 @@ export function menuGroupsScreenAndSession(handlers: MenuHandlers, sessionLogout
           tooltip: msg('menu.view.nightMode.tip'),
         },
         {
-          // P8 ROW `R8.3` STAGE C (2026-11-07): THE SWITCH'S OWN ENTRY, LAST in its group as every entry of this file is
-          // last in its own. ONE press, ONE flip: a run answering `en` is handed `fr`, a run answering `fr` is handed back
-          // `en`. It is a SWITCH and not an action on a row, so it carries NO `disable` thunk - the same ruling your
-          // answer (a) of 2026-10-30 gives the two `Properties` entries and the two exports.
-          // ITS LABEL FOLLOWS THE LANGUAGE: `msg` reads the live locale at call time, and `./useMenu.ts` reads `msg`
-          // inside its `computed` build, so the label names the language the screen is IN ('Language: English' /
-          // 'Langue : français') while the tooltip names the one a press takes you to - ruling "(a)" of
-          // `docs/P8-PLAN.md` section 20, and no reload, store or timer is involved.
-          // ITS COMMAND IS WRITTEN HERE, in the file that owns the entry, because `../../i18n/locale.ts` is the one owner
-          // of the locale fact (the state, its storage, `setAppLocale`) and this entry needs no store. It is NOT a
-          // `MenuHandlers` member and not a handed-in argument the way `sessionLogout` is: `MenuHandlers` stays at its 26
-          // members and `src/features/browse/useBrowseComposition.ts` (279 lines, 29 over the 250 aim) gains no thunk.
-          // ITS GLYPH is `translate`, measured against `@quasar/extras/exports/material-icons/icons.json` (`matTranslate`,
-          // 2,122 names) - the same list `restore` and `info` were measured against, and nothing new was installed:
-          // `main.ts` already imports this Material Icons set.
-          // THE SAME SLOT, RESTATED BY THE OWNER'S WORD OF THIS ACT (2026-11-07, `R8.3`, GERMAN): "I don't want a
-          // cycle, I want to have each language selectable". THREE ENTRIES now, one per language, LAST in the group as
-          // every entry of this file is last in its own. The comment above stands exactly as committed and records the
-          // STAGE C toggle that entry was; the toggle is gone, and the two dictionary rows it asked ('menu.view.language.
-          // label' / '.tip') stay in `src/i18n/messages.ts` exactly as written and asked by NOTHING -- left, not deleted.
-          // NOTHING ELSE OF THIS RULING MOVED: still no `disable` thunk, still no `MenuHandlers` member, still the
-          // `translate` glyph measured against `matTranslate`, still a command written HERE because
-          // `../../i18n/locale.ts` owns the locale fact. THE LABELS ARE EACH LANGUAGE'S OWN NAME ('English' /
-          // 'Français' / 'Deutsch'), spelled the same way whatever language the screen is answering in -- the one shape a
-          // reader who does not speak the language on screen can still pick. Only the tooltips follow the screen.
-          label: msg('menu.view.langEnglish.label'),
+          // NEW 2026-11-07 (`R8.3`, the owner's word "Ok I want a submenu for the languages and you move all inside"):
+          // THE THREE PICKS BELOW BECOME CHILDREN OF THIS ROW, and THIS ROW IS THE OPENING. IT CARRIES `items` AND NO
+          // `command` -- a parent has nothing to run and the press belongs to the child (`../../models/MenuModel.ts`
+          // writes that rule). ITS LABEL IS THE COMMITTED ROW IT ALREADY HAD, RE-ASKED AND NOT NEWLY WRITTEN:
+          // `menu.view.language.label`, the row the STAGE C toggle below held until the German act took the toggle out,
+          // already names the language the screen is answering in ('Language: English' / 'Langue : français' /
+          // 'Sprache: Englisch') and no file asked it until this row asked it again -- the one reuse this ruling had.
+          // ITS OWN TOOLTIP IS THE ONE NEW ROW of this act, `menu.view.languageSubmenu.tip`, because the `.tip` the
+          // toggle left behind promises a SWITCH and this row switches nothing: it opens.
+          // HOW IT OPENS is `../../../components/MenuList.vue`'s half, measured there: a nested `<q-menu hover>` on the
+          // desktop bar and a nested `<q-expansion-item>` in the drawer -- Quasar's own mechanism, no state added to a
+          // component that holds none today, and the same feature on both surfaces (D15). WHAT TRAVELS DOWN the one
+          // level is unchanged: three labels, three tooltips, three `setAppLocale` calls, one `translate` glyph, no
+          // grey-out, no flag, no `MenuHandlers` member.
+          label: msg('menu.view.language.label'),
           icon: 'translate',
-          command: () => setAppLocale('en'),
-          tooltip: msg('menu.view.langEnglish.tip'),
-        },
-        {
-          label: msg('menu.view.langFrench.label'),
-          icon: 'translate',
-          command: () => setAppLocale('fr'),
-          tooltip: msg('menu.view.langFrench.tip'),
-        },
-        {
-          label: msg('menu.view.langGerman.label'),
-          icon: 'translate',
-          command: () => setAppLocale('de'),
-          tooltip: msg('menu.view.langGerman.tip'),
+          tooltip: msg('menu.view.languageSubmenu.tip'),
+          // NO command, on purpose: the press belongs to the child. And STILL no `disable` thunk -- the ruling your
+          // answer (a) of 2026-10-30 gives a switch, and it gives the three picks under this one alike.
+          items: [
+            {
+              // P8 ROW `R8.3` STAGE C (2026-11-07): THE SWITCH'S OWN ENTRY, LAST in its group as every entry of this file is
+              // last in its own. ONE press, ONE flip: a run answering `en` is handed `fr`, a run answering `fr` is handed back
+              // `en`. It is a SWITCH and not an action on a row, so it carries NO `disable` thunk - the same ruling your
+              // answer (a) of 2026-10-30 gives the two `Properties` entries and the two exports.
+              // ITS LABEL FOLLOWS THE LANGUAGE: `msg` reads the live locale at call time, and `./useMenu.ts` reads `msg`
+              // inside its `computed` build, so the label names the language the screen is IN ('Language: English' /
+              // 'Langue : français') while the tooltip names the one a press takes you to - ruling "(a)" of
+              // `docs/P8-PLAN.md` section 20, and no reload, store or timer is involved.
+              // ITS COMMAND IS WRITTEN HERE, in the file that owns the entry, because `../../i18n/locale.ts` is the one owner
+              // of the locale fact (the state, its storage, `setAppLocale`) and this entry needs no store. It is NOT a
+              // `MenuHandlers` member and not a handed-in argument the way `sessionLogout` is: `MenuHandlers` stays at its 26
+              // members and `src/features/browse/useBrowseComposition.ts` (279 lines, 29 over the 250 aim) gains no thunk.
+              // ITS GLYPH is `translate`, measured against `@quasar/extras/exports/material-icons/icons.json` (`matTranslate`,
+              // 2,122 names) - the same list `restore` and `info` were measured against, and nothing new was installed:
+              // `main.ts` already imports this Material Icons set.
+              // THE SAME SLOT, RESTATED BY THE OWNER'S WORD OF THIS ACT (2026-11-07, `R8.3`, GERMAN): "I don't want a
+              // cycle, I want to have each language selectable". THREE ENTRIES now, one per language, LAST in the group as
+              // every entry of this file is last in its own. The comment above stands exactly as committed and records the
+              // STAGE C toggle that entry was; the toggle is gone, and the two dictionary rows it asked ('menu.view.language.
+              // label' / '.tip') stay in `src/i18n/messages.ts` exactly as written and asked by NOTHING -- left, not deleted.
+              // NOTHING ELSE OF THIS RULING MOVED: still no `disable` thunk, still no `MenuHandlers` member, still the
+              // `translate` glyph measured against `matTranslate`, still a command written HERE because
+              // `../../i18n/locale.ts` owns the locale fact. THE LABELS ARE EACH LANGUAGE'S OWN NAME ('English' /
+              // 'Français' / 'Deutsch'), spelled the same way whatever language the screen is answering in -- the one shape a
+              // reader who does not speak the language on screen can still pick. Only the tooltips follow the screen.
+              label: msg('menu.view.langEnglish.label'),
+              icon: 'translate',
+              command: () => setAppLocale('en'),
+              tooltip: msg('menu.view.langEnglish.tip'),
+            },
+            {
+              label: msg('menu.view.langFrench.label'),
+              icon: 'translate',
+              command: () => setAppLocale('fr'),
+              tooltip: msg('menu.view.langFrench.tip'),
+            },
+            {
+              label: msg('menu.view.langGerman.label'),
+              icon: 'translate',
+              command: () => setAppLocale('de'),
+              tooltip: msg('menu.view.langGerman.tip'),
+            },
+          ],
         },
       ],
     },

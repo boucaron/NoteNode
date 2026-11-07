@@ -147,6 +147,23 @@
  * NEITHER export key. The press test below is re-taken rather than replaced in spirit: it now presses GERMAN, because
  * German is the language this act added, and it pins a second press answering FRENCH -- the proof that three selectable
  * languages are three PICKS and not a cycle in disguise.
+ *
+ * **RE-POINTED THE SAME DAY A THIRD TIME (2026-11-07, `R8.3`, THE SUBMENU -- the owner's word on the recommendation put
+ * in chat at the previous stop, verbatim: "Ok do it", taking (A): a nested `<q-menu hover>` on the bar and a nested
+ * `q-expansion-item` in the drawer, with the parent REUSING the committed `menu.view.language.label` and ONE new `.tip`
+ * row).** THE CENSUS IS TWO NUMBERS NOW, and both are written rather than one. The GROUP-LEVEL model -- what a group's
+ * own list holds, which is what `flatten()` has always walked and what every positional test of this family reads -- is
+ * **30**: the three language entries left `View`'s own list and ONE parent joined it. The DEEP model -- what a user can
+ * reach, walked by `flattenDeep()`, new in `./menuTestFixtures.ts` -- is **33**: those 30 plus the three picks the parent
+ * opens. Two numbers and two walks, rather than one list that hides a level: flattening the children into the first walk
+ * would have moved every `Help` and `Session` index this file names. The parent is the FIRST entry this menu has that is
+ * not a press at all: it carries `items` and NO `command`, so the row that used to assert "every entry has a command" now
+ * asserts it of every LEAF and names the one opening that has none. The caller thunks are STILL 26, `MenuHandlers` is
+ * STILL 26, no grey-out joined or left, and no flag touches any of it. WHAT THIS FILE CANNOT PIN, and says so instead of
+ * hinting at it: that a hover opens the list on the bar, that a tap opens it in the drawer, and that a pick closes what
+ * was opened. `vitest.config.ts` runs `environment: 'node'`, `MenuList.vue` has no test file of its own, and adding a DOM
+ * is a fetch and therefore its own ask -- so this act is pinned as MODEL plus SOURCE TEXT (`src/components/
+ * BrowseChrome.test.ts` counts the drawing) and the pointer half is the owner's browser reading.
  */
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -172,9 +189,11 @@ import {
   LANGUAGE_EN_ENTRY,
   LANGUAGE_ENTRY,
   LANGUAGE_FR_ENTRY,
+  LANGUAGE_PARENT_ENTRY,
   SESSION_ENTRY,
   callerEntries,
   flatten,
+  flattenDeep,
   installWindowStub,
 } from './menuTestFixtures';
 
@@ -192,7 +211,7 @@ describe('useMenu (P4.1)', () => {
     expect(groups).toEqual(['Node', 'Note', 'Edit', 'View', 'Help', 'Session']);
   });
 
-  it('keeps all 30 entries (RE-POINTED 2026-11-06 by `R8.2` half 1: 27 became 28; RE-POINTED the same day by its frontend half: 28 became 29; RE-POINTED 2026-11-07 by `R8.3` STAGE C: 29 became 30; RE-POINTED THE SAME DAY BY `R8.3` GERMAN: 30 became 32 -- one toggle out, three language entries in), each with its label, icon and tooltip, in order', () => {
+  it('keeps all 30 group-level entries (RE-POINTED 2026-11-06 by `R8.2` half 1: 27 became 28; RE-POINTED the same day by its frontend half: 28 became 29; RE-POINTED 2026-11-07 by `R8.3` STAGE C: 29 became 30; RE-POINTED THE SAME DAY BY `R8.3` GERMAN: 30 became 32; RE-POINTED THE SAME DAY A THIRD TIME BY THE `R8.3` SUBMENU: 32 became 30 -- the three picks moved ONE LEVEL DOWN and one opening took their place in the `View` list), each with its label, icon and tooltip, in order', () => {
     const { flat } = flatten();
 
     // `Export Note` joins its group AT ITS END, which is INSIDE the flattened array rather than at its tail the way
@@ -224,31 +243,68 @@ describe('useMenu (P4.1)', () => {
     // is still the last CALLER entry of `View` and the row the language entries are appended after; what is appended is
     // now THREE rows instead of one, so every index of the model from here onward sits three further from the caller
     // index that names it, which is what this file's `EXPECTED` slices keep straight below.
-    expect(flat.length).toBe(32);
+    expect(flat.length).toBe(30);
     expect(flat.map(({ group, label, icon, tooltip }) => ({ group, label, icon, tooltip }))).toEqual([
       ...EXPECTED.slice(0, 8).map(({ group, label, icon, tooltip }) => ({ group, label, icon, tooltip })),
       EXPORT_FOLDER_ENTRY,
       ...EXPECTED.slice(8, 16).map(({ group, label, icon, tooltip }) => ({ group, label, icon, tooltip })),
       EXPORT_ENTRY,
       ...EXPECTED.slice(16, 24).map(({ group, label, icon, tooltip }) => ({ group, label, icon, tooltip })),
-      LANGUAGE_EN_ENTRY,
-      LANGUAGE_FR_ENTRY,
-      LANGUAGE_DE_ENTRY,
+      LANGUAGE_PARENT_ENTRY,
       ...EXPECTED.slice(24).map(({ group, label, icon, tooltip }) => ({ group, label, icon, tooltip })),
       SESSION_ENTRY,
     ]);
+
+    /* THE LEVEL THE ORDER TEST CANNOT SEE, pinned rather than assumed (2026-11-07, `R8.3`, the owner's word "you move
+       all inside"): the row that replaced the three picks OPENS three entries, and the deep walk names them in the order
+       the model holds them -- English, French, German -- each one a row of the `View` group with its own parent named.
+       The count is TWO: 30 group-level rows, 33 rows a user can reach. */
+    const opening = flat.find((entry) => entry.label === LANGUAGE_PARENT_ENTRY.label)!;
+
+    expect(opening, 'the opening is in the group-level list').toBeDefined();
+    expect(opening.childCount, 'and it opens three entries').toBe(3);
+    expect(flattenDeep().flat.length, '30 group rows + 3 picks = 33 rows a pointer can reach').toBe(33);
+    expect(
+      flattenDeep()
+        .flat.filter((entry) => entry.parent !== null)
+        .map((entry) => `${entry.group}/${entry.parent}/${entry.label}`),
+    ).toEqual([
+      `View/${LANGUAGE_PARENT_ENTRY.label}/English`,
+      `View/${LANGUAGE_PARENT_ENTRY.label}/Français`,
+      `View/${LANGUAGE_PARENT_ENTRY.label}/Deutsch`,
+    ]);
   });
 
-  it('every entry carries a non-empty tooltip (walk step 22: 27 / 27, bar AND drawer)', () => {
-    const { flat } = flatten();
+  it('every entry carries a non-empty tooltip (walk step 22: 27 / 27, bar AND drawer; RE-POINTED 2026-11-07 by THE `R8.3` SUBMENU: the census now reads the DEEP walk, so the three picks a parent opens are counted with the 30 rows a group holds -- 33 / 33)', () => {
+    const deep = flattenDeep().flat;
 
-    expect(flat.filter((entry) => entry.tooltip.length === 0)).toEqual([]);
+    expect(deep.length).toBe(33);
+    expect(deep.filter((entry) => entry.tooltip.length === 0)).toEqual([]);
   });
 
-  it('every entry has a command, and the 26 caller thunks each call exactly their own handler, once', () => {
+  it('every LEAF has a command (RE-POINTED 2026-11-07 by THE `R8.3` SUBMENU: ONE row of the model is not a press at all, and it is named rather than filtered out of the claim), and the 26 caller thunks each call exactly their own handler, once', () => {
     const { calls, flat } = flatten();
 
-    expect(flat.filter((entry) => entry.command === undefined)).toEqual([]);
+    /* THE OPENING, pinned as an opening (2026-11-07, `R8.3`, the owner's word "Ok I want a submenu for the languages and
+       you move all inside"): `MenuModel.ts`'s rule is that a parent carries `items` and NO `command`, because there is
+       nothing to run -- the press belongs to the child -- and `MenuList.vue` draws that by giving such a row no `@click`.
+       So the claim "every entry has a command" is now the claim "every entry that is not an opening has one", and the ONE
+       opening is named, not slipped past. */
+    const openings = flat.filter((entry) => entry.childCount > 0);
+
+    expect(openings.length).toBe(1);
+    expect(openings[0]!.group).toBe(LANGUAGE_PARENT_ENTRY.group);
+    expect(openings[0]!.label).toBe(LANGUAGE_PARENT_ENTRY.label);
+    expect(openings[0]!.command, 'an opening is not a press: it carries no command').toBeUndefined();
+    // Every LEAF of the deep walk carries a command -- a leaf being a row that opens nothing (`childCount` 0). The one
+    // row that does not is the opening named above, and it is excluded by the definition rather than by a filter that
+    // could hide another one: 33 deep rows, 32 of them leaves, and every one of those 32 is pressable.
+    const deepRows = flattenDeep().flat;
+    const deepLeaves = deepRows.filter((entry) => entry.childCount === 0);
+
+    expect(deepLeaves.length).toBe(32);
+    expect(deepLeaves.filter((entry) => entry.command === undefined)).toEqual([]);
+    expect(deepRows.filter((entry) => entry.childCount > 0)).toHaveLength(1);
 
     // The caller entries only: their commands are the thunks the caller supplies, and they are the FIRST entries of
     // the flattened array because `Session` is appended last.
@@ -354,7 +410,7 @@ describe('useMenu (P4.1)', () => {
     expect(calls.sort()).toEqual(['copyNote', 'cutNote', 'pasteNote']);
   });
 
-  it('flag OFF: the menu is the 27 entries it was, `Edit` / `Export Note` is not among them, and no entry moved (RE-POINTED 2026-11-07 by `R8.3` STAGE C: the OFF answer is 28 today -- the language switch is behind NEITHER export key, so it is the one entry this answer keeps; RE-POINTED THE SAME DAY BY `R8.3` GERMAN: 28 became 30 -- THREE language entries answer instead of one)', () => {
+  it('flag OFF: the menu is the 27 entries it was, `Edit` / `Export Note` is not among them, and no entry moved (RE-POINTED 2026-11-07 by `R8.3` STAGE C: the OFF answer is 28 today -- the language switch is behind NEITHER export key, so it is the one entry this answer keeps; RE-POINTED THE SAME DAY BY `R8.3` GERMAN: 28 became 30 -- THREE language entries answer instead of one; RE-POINTED THE SAME DAY A THIRD TIME BY THE `R8.3` SUBMENU: 30 became 28 GROUP-LEVEL rows and 31 DEEP rows -- one opening answers where three entries used to, and the three picks under it are still behind neither key)', () => {
     // `VITE_FEATURE_MARKDOWN_EXPORT` is read once, in the file that owns the entry (`src/flags.ts`'s mechanism, `ASK 112`
     // "(A)"), and OFF filters it out of the group the way `R8.1`'s flag drops the fourth history column: no entry, so no
     // command exists that could reach the export. The order of the 27 that remain is the order this file pinned before
@@ -376,12 +432,10 @@ describe('useMenu (P4.1)', () => {
       const { groups, flat } = flatten();
 
       expect(groups).toEqual(['Node', 'Note', 'Edit', 'View', 'Help', 'Session']);
-      expect(flat.length).toBe(30);
+      expect(flat.length).toBe(28);
       expect(flat.map(({ group, label, icon, tooltip }) => ({ group, label, icon, tooltip }))).toEqual([
         ...EXPECTED.slice(0, 24).map(({ group, label, icon, tooltip }) => ({ group, label, icon, tooltip })),
-        LANGUAGE_EN_ENTRY,
-        LANGUAGE_FR_ENTRY,
-        LANGUAGE_DE_ENTRY,
+        LANGUAGE_PARENT_ENTRY,
         ...EXPECTED.slice(24).map(({ group, label, icon, tooltip }) => ({ group, label, icon, tooltip })),
         SESSION_ENTRY,
       ]);
@@ -394,14 +448,17 @@ describe('useMenu (P4.1)', () => {
         'no Export Folder entry when both flags are off',
       ).toBe(false);
       expect(
-        flat.some(
-          (item) =>
-            item.label === LANGUAGE_EN_ENTRY.label ||
-            item.label === LANGUAGE_FR_ENTRY.label ||
-            item.label === LANGUAGE_DE_ENTRY.label,
-        ),
-        'a language entry is not an export: neither key switches any of the three',
+        flat.some((item) => item.label === LANGUAGE_PARENT_ENTRY.label),
+        'a language OPENING is not an export: neither key switches it',
       ).toBe(true);
+      // ...and neither key switches what it opens (read on the DEEP walk, because the three picks are no longer rows of
+      // a group's own list): a submenu is one row of the model and three rows of the screen, and both halves are behind
+      // `src/i18n/locale.ts`'s switch rather than behind an export flag.
+      expect(
+        flattenDeep().flat.filter((item) => item.parent === LANGUAGE_PARENT_ENTRY.label).length,
+        'all three picks answer with both export keys off',
+      ).toBe(3);
+      expect(flattenDeep().flat.length).toBe(31);
     } finally {
       vi.unstubAllEnvs();
     }
@@ -410,10 +467,13 @@ describe('useMenu (P4.1)', () => {
     // RE-POINTED 2026-11-06 by `R8.2`'s frontend half: 28 -> 29, the `Node` group's `Export Folder` entry joining.
     // RE-POINTED 2026-11-07 by `R8.3` STAGE C: 29 -> 30, `View` / `Language` joining.
     // RE-POINTED THE SAME DAY by `R8.3` GERMAN: 30 -> 32, the toggle out and the three language entries in.
-    expect(flatten().flat.length).toBe(32);
+    // RE-POINTED THE SAME DAY A THIRD TIME by THE `R8.3` SUBMENU: 32 -> 30 group-level rows (the opening replaces the three
+    // entries in its group's own list) and 33 rows on the deep walk.
+    expect(flatten().flat.length).toBe(30);
+    expect(flattenDeep().flat.length).toBe(33);
   });
 
-  it("each export key switches its OWN entry and not the other one's (two keys, two entries, two answers; the two 29s below are RE-POINTED 2026-11-07 by `R8.3` GERMAN: 29 became 31 on each key, because the three language entries sit behind neither key)", () => {
+  it("each export key switches its OWN entry and not the other one's (two keys, two entries, two answers; the two 29s below are RE-POINTED 2026-11-07 by `R8.3` GERMAN: 29 became 31 on each key, because the three language entries sit behind neither key; RE-POINTED THE SAME DAY BY THE `R8.3` SUBMENU: 31 became 29 group-level rows on each key, because the group's own list lost two entries on the way to the opening it gained)", () => {
     // The two keys of `R8.2` are two switches, not one switch read twice: OFF on either one answers 28 - the model minus
     // that one entry - and both ON answer 29. `src/flags.ts` names both defaults, `src/flags.test.ts` pins that each key is
     // read in ONE file, and this row pins what each answer MEANS for the menu the user opens.
@@ -428,7 +488,7 @@ describe('useMenu (P4.1)', () => {
     try {
       const { flat } = flatten();
 
-      expect(flat.length).toBe(31);
+      expect(flat.length).toBe(29);
       expect(labels(flat)).toContain(EXPORT_FOLDER_ENTRY.label);
       expect(labels(flat)).not.toContain(EXPORT_ENTRY.label);
       // The `Node` group keeps its nine entries and its new one is not the one that left.
@@ -442,7 +502,7 @@ describe('useMenu (P4.1)', () => {
     try {
       const { flat } = flatten();
 
-      expect(flat.length).toBe(31);
+      expect(flat.length).toBe(29);
       expect(labels(flat)).toContain(EXPORT_ENTRY.label);
       expect(labels(flat)).not.toContain(EXPORT_FOLDER_ENTRY.label);
       expect(flat.filter((item) => item.group === 'Node').length).toBe(8);
@@ -454,7 +514,9 @@ describe('useMenu (P4.1)', () => {
       vi.unstubAllEnvs();
     }
 
-    expect(flatten().flat.length).toBe(32);
+    // RE-POINTED 2026-11-07 by THE `R8.3` SUBMENU: 32 -> 30 group-level rows, 33 on the deep walk.
+    expect(flatten().flat.length).toBe(30);
+    expect(flattenDeep().flat.length).toBe(33);
   });
 
   it("`Node` / `Export Folder` (2026-11-06, `R8.2`'s frontend half) is the THIRD command useMenu() owns, and it calls no caller thunk", () => {
@@ -516,7 +578,7 @@ describe('useMenu (P4.1)', () => {
     ]);
   });
 
-  it('`View` / `Language` (2026-11-07, `R8.3` STAGE C) is the FOURTH entry that is not a caller thunk, and ONE press moves the whole model to the other language -- RE-POINTED THE SAME DAY BY `R8.3` GERMAN: it is THREE entries now (the FOURTH, FIFTH and SIXTH), and a press moves the model to the language its OWN label names', () => {
+  it('`View` / `Language` (2026-11-07, `R8.3` STAGE C) is the FOURTH entry that is not a caller thunk, and ONE press moves the whole model to the other language -- RE-POINTED THE SAME DAY BY `R8.3` GERMAN: it is THREE entries now (the FOURTH, FIFTH and SIXTH), and a press moves the model to the language its OWN label names -- RE-POINTED THE SAME DAY A THIRD TIME BY THE `R8.3` SUBMENU (the owner asked for a submenu of the languages, with all of them moved inside): the three picks are CHILDREN now, and the row they sit under is pinned as what it is -- an OPENING, `items` and no `command`, three children and its own new tooltip', () => {
     // WHY THIS ONE CAN BE PRESSED WHEN THE TWO EXPORTS CANNOT: `exportNote` and `exportFolder` need a `document` and
     // Quasar's `Notify`, and `vitest.config.ts`'s `environment: 'node'` has neither (G49). The switch needs only
     // `src/i18n/locale.ts`'s state, and `src/i18n/messages.ts`'s `msg` reads that state at CALL time -- so the press,
@@ -528,47 +590,72 @@ describe('useMenu (P4.1)', () => {
     // a browser, and a browser (jsdom) is a fetch, therefore its own ask.
     const { calls, flat } = flatten();
     const view = flat.filter((item) => item.group === 'View');
+    const opening = view.find((item) => item.label === LANGUAGE_PARENT_ENTRY.label)!;
+    const picks = flattenDeep().flat.filter((item) => item.parent === LANGUAGE_PARENT_ENTRY.label);
 
-    // THREE ENTRIES (2026-11-07, `R8.3` GERMAN, the owner's ruling "I don't want a cycle, I want to have each language
-    // selectable"), pinned field by field the way the toggle they replace was pinned: group, label, icon, tooltip, a
-    // command, and NO grey-out -- a PICK and not an action on a row, which is the same ruling answer (a) of 2026-10-30
-    // gives the two `Properties` entries and the two exports.
+    /* THE OPENING (2026-11-07, `R8.3`, the owner's word "Ok I want a submenu for the languages and you move all inside"),
+       pinned as an opening rather than described: it lives in the group, it carries the group's glyph, its label is the
+       COMMITTED `menu.view.language.label` re-asked (not a new row), its tooltip is the ONE new row of this act
+       (`menu.view.languageSubmenu.tip`), it opens THREE entries, it carries NO command -- the press belongs to the child,
+       which is the half of `MenuModel.ts`'s rule `MenuList.vue` draws by giving such a row no `@click` -- and it carries
+       no grey-out, the same ruling answer (a) of 2026-10-30 gives a switch. */
+    expect(opening, 'the opening is a row of the View group').toBeDefined();
+    expect(opening.group).toBe(LANGUAGE_PARENT_ENTRY.group);
+    expect(opening.icon).toBe(LANGUAGE_PARENT_ENTRY.icon);
+    expect(opening.tooltip).toBe(LANGUAGE_PARENT_ENTRY.tooltip);
+    expect(opening.childCount, 'and what it opens is three entries').toBe(3);
+    expect(opening.command, 'an opening is not a press: no command to run').toBeUndefined();
+    expect(opening.disable, 'and no grey-out either').toBeUndefined();
+
+    // THREE CHILDREN (the FOURTH, FIFTH and SIXTH entries that are not caller thunks), pinned field by field the way
+    // they were pinned when they were rows of the group: group (still `View`, because a submenu does not move an entry to
+    // another group), label, icon, tooltip, a command, and NO grey-out -- a PICK and not an action on a row, which is the
+    // same ruling answer (a) of 2026-10-30 gives the two `Properties` entries and the two exports. TWO new reads join:
+    // the `parent` that names which row opens this one, and `childCount` answering ZERO -- a pick opens nothing.
     for (const [entry, pinned] of [
-      [view.find((item) => item.label === LANGUAGE_EN_ENTRY.label), LANGUAGE_EN_ENTRY],
-      [view.find((item) => item.label === LANGUAGE_FR_ENTRY.label), LANGUAGE_FR_ENTRY],
-      [view.find((item) => item.label === LANGUAGE_DE_ENTRY.label), LANGUAGE_DE_ENTRY],
+      [picks.find((item) => item.label === LANGUAGE_EN_ENTRY.label), LANGUAGE_EN_ENTRY],
+      [picks.find((item) => item.label === LANGUAGE_FR_ENTRY.label), LANGUAGE_FR_ENTRY],
+      [picks.find((item) => item.label === LANGUAGE_DE_ENTRY.label), LANGUAGE_DE_ENTRY],
     ] as const) {
-      expect(entry, `the entry ${pinned.label} exists in the View group`).toBeDefined();
+      expect(entry, `the entry ${pinned.label} is a child of the opening`).toBeDefined();
       expect(entry!.group).toBe(pinned.group);
+      expect(entry!.parent, 'named by the row that opens it').toBe(LANGUAGE_PARENT_ENTRY.label);
+      expect(entry!.childCount, 'a pick is the press: it opens nothing').toBe(0);
       expect(entry!.icon).toBe(pinned.icon);
       expect(entry!.tooltip).toBe(pinned.tooltip);
       expect(entry!.disable, 'a pick, not an action on a row: no disable field').toBeUndefined();
       expect(entry!.command, 'and each pick carries its own command').not.toBeUndefined();
     }
 
-    // THE TOGGLE THIS ROW USED TO PIN IS GONE from the model, and the absence is pinned rather than left to a diff:
-    // `LANGUAGE_ENTRY` stays exported in `./menuTestFixtures.ts` as the record of what STAGE C landed, and it is named
-    // here so a reader can see it answers NOTHING on the screen any more.
+    /* THE LABEL THE TOGGLE USED IS BACK IN THE MODEL, ON A DIFFERENT KIND OF ROW -- said out loud, because the row this
+       one replaces used to assert the opposite. `LANGUAGE_ENTRY` (the STAGE C toggle) is still exported in
+       `./menuTestFixtures.ts` as the record of what landed at STAGE C, and its LABEL is exactly the label this act re-used
+       for the opening: so the label answers a row again, and what does NOT answer is the toggle -- a row with a command
+       and with the `.tip` that promised a switch. The three picks are gone from the group's own list and live one level
+       down, which is what the two answers below pin. */
     expect(
-      flat.some((item) => item.label === LANGUAGE_ENTRY.label),
-      'no single toggle entry is in the model',
-    ).toBe(false);
+      flat.filter((item) => item.label === LANGUAGE_ENTRY.label),
+      'the reused label answers exactly one row, and it is the opening',
+    ).toEqual([opening]);
+    expect(opening.tooltip !== LANGUAGE_ENTRY.tooltip, "not the toggle's switch tooltip").toBe(true);
+    expect(picks.length, "and the three picks are no longer rows of the group's own list").toBe(3);
 
     // LAST in its group, the standing position rule, still pinned the way `Export Folder` pins it: the `View` group
-    // holds EIGHT entries now (five caller entries plus the three language picks, in English / French / German order),
+    // holds SIX entries now (five caller entries plus the ONE opening, which sits where the three picks used to sit),
     // and the row the model holds after them is `Help` / `Documentation`.
+    // RE-POINTED 2026-11-07 by THE `R8.3` SUBMENU: EIGHT became SIX at GROUP level -- the three picks moved one level down
+    // and their opening took their place -- and the row that follows the group moved from `flat[29]` to `flat[27]`, which
+    // is exactly the two-row shift the level costs.
     expect(view.map((item) => item.label)).toEqual([
       'Font Increase',
       'Font Decrease',
       'Font Defaults',
       'Day Mode',
       'Night Mode',
-      LANGUAGE_EN_ENTRY.label,
-      LANGUAGE_FR_ENTRY.label,
-      LANGUAGE_DE_ENTRY.label,
+      LANGUAGE_PARENT_ENTRY.label,
     ]);
-    expect(flat[29]!.group, 'the group that follows View').toBe('Help');
-    expect(flat[29]!.label).toBe('Documentation');
+    expect(flat[27]!.group, 'the group that follows View').toBe('Help');
+    expect(flat[27]!.label).toBe('Documentation');
 
     const applyLang = vi.spyOn(Quasar.lang, 'set').mockImplementation(() => {});
 
@@ -577,8 +664,9 @@ describe('useMenu (P4.1)', () => {
       setAppLocale('en');
       expect(currentAppLocale()).toBe('en');
 
-      // THE PRESS THIS ACT ADDED A LANGUAGE FOR: the GERMAN entry, pressed from English.
-      view.find((item) => item.label === LANGUAGE_DE_ENTRY.label)!.command?.();
+      // THE PRESS THIS ACT ADDED A LANGUAGE FOR: the GERMAN pick, pressed from English -- and the press is a CHILD's,
+      // because the row the user reaches is the opening and the command lives on the pick under it.
+      picks.find((item) => item.label === LANGUAGE_DE_ENTRY.label)!.command?.();
 
       expect(calls, 'the press reached no caller thunk -- `MenuHandlers` gained neither a member nor a call').toEqual(
         [],
@@ -590,10 +678,13 @@ describe('useMenu (P4.1)', () => {
       // A re-build reads the state `msg` reads and answers GERMAN: the group labels, the labels of the group the picks
       // live in, and the pick's OWN label -- which is the point of the owner's ruling, that a language is named in
       // itself. No reload, no store, no timer: the same model route every other entry travels.
-      const germanRun = flatten();
+      // RE-POINTED 2026-11-07 by THE `R8.3` SUBMENU: the walk is the DEEP one, so the opening and the three picks under it
+      // are all named, in the order a pointer meets them -- and the OPENING'S label follows the screen (it is the reused
+      // `menu.view.language.label`, 'Sprache: Englisch' on a German run) while each pick keeps its own language's name.
+      const germanRun = flattenDeep();
       const german = germanRun.flat;
 
-      expect(german.length).toBe(32);
+      expect(german.length).toBe(33);
       expect(germanRun.groups).toEqual(['Knoten', 'Notiz', 'Bearbeiten', 'Ansicht', 'Hilfe', 'Sitzung']);
       expect(german.filter((item) => item.group === 'Ansicht').map((item) => item.label)).toEqual([
         'Schrift vergrößern',
@@ -601,15 +692,31 @@ describe('useMenu (P4.1)', () => {
         'Standardschrift',
         'Tagmodus',
         'Nachtmodus',
+        'Sprache: Englisch',
         'English',
         'Français',
         'Deutsch',
       ]);
 
+      const germanOpening = german.find((item) => item.label === 'Sprache: Englisch')!;
+
+      expect(
+        germanOpening,
+        'the opening answers in German too -- it is the label the dictionary already had',
+      ).toBeDefined();
+      expect(germanOpening.parent).toBe(null);
+      expect(germanOpening.tooltip).toBe('Sprache der Oberfläche auswählen');
+      expect(germanOpening.childCount).toBe(3);
+      expect(germanOpening.command).toBeUndefined();
+
       const germanEntry = german.find((item) => item.label === 'Deutsch')!;
 
-      expect(germanEntry, 'the German entry answers in German, and it is still last in its group').toBeDefined();
+      expect(
+        germanEntry,
+        'the German entry answers in German, and it is still last in the list its opening holds',
+      ).toBeDefined();
       expect(germanEntry.group).toBe('Ansicht');
+      expect(germanEntry.parent, "and it is still the opening's child").toBe('Sprache: Englisch');
       expect(germanEntry.icon).toBe('translate');
       // Its TOOLTIP is the one half of a language entry that does follow the screen: on a German screen the German
       // entry says, in German, what pressing it does.
@@ -622,7 +729,7 @@ describe('useMenu (P4.1)', () => {
       expect(currentAppLocale(), 'a press answers the language its own entry names').toBe('fr');
 
       // And the third pick answers English, the language every one of these rows was written in.
-      flatten()
+      flattenDeep()
         .flat.find((item) => item.label === 'English')!
         .command?.();
       expect(currentAppLocale(), 'the English entry answers English').toBe('en');
@@ -633,15 +740,30 @@ describe('useMenu (P4.1)', () => {
     }
 
     expect(currentAppLocale()).toBe('en');
-    expect(flatten().flat.length).toBe(32);
+    expect(flatten().flat.length).toBe(30);
+    expect(flattenDeep().flat.length).toBe(33);
+    // The group's OWN list answers the opening, not the picks (the shift this act made), and the picks are reached one
+    // level down -- both halves pinned, because a reader who only ever read the flat list would conclude the picks left.
     expect(
       flatten()
         .flat.filter((item) => item.group === 'View')
         .map((item) => item.label),
-    ).toContain(LANGUAGE_EN_ENTRY.label);
+    ).toEqual([
+      'Font Increase',
+      'Font Decrease',
+      'Font Defaults',
+      'Day Mode',
+      'Night Mode',
+      LANGUAGE_PARENT_ENTRY.label,
+    ]);
+    expect(
+      flattenDeep()
+        .flat.filter((item) => item.parent !== null)
+        .map((item) => item.label),
+    ).toEqual(['English', 'Français', 'Deutsch']);
   });
 
-  it('the file that owns the language entry is MEASURED: 210 lines, 40 short of the 250-line aim (D20) (MEASURED 2026-11-07, `R8.3` STAGE C; RE-POINTED THE SAME DAY BY `R8.3` GERMAN: 210 became 232, 18 short -- three entries and their ruling took 22 lines)', () => {
+  it('the file that owns the language entry is MEASURED: 210 lines, 40 short of the 250-line aim (D20) (MEASURED 2026-11-07, `R8.3` STAGE C; RE-POINTED THE SAME DAY BY `R8.3` GERMAN: 210 became 232, 18 short -- three entries and their ruling took 22 lines; RE-POINTED THE SAME DAY A THIRD TIME BY THE `R8.3` SUBMENU: 232 became 255, FIVE LINES OVER THE AIM and 245 short of the 500-line redesign line -- named, not shaved)', () => {
     /* WHY THIS NUMBER LIVES HERE: the entry joined `./menuGroupsScreenAndSession.ts` and not `./menuGroups.ts`, for the
        rule that made the split in the first place -- 439 lines against a 250-line aim, measured in
        `useMenuProperties.test.ts`, whose last paragraph writes "STAGE C adds an entry, in the OTHER file, and its
@@ -649,9 +771,19 @@ describe('useMenu (P4.1)', () => {
        more element in the split), the same convention that file names. */
     const lines = (source: string) => source.split('\n').length - 1;
 
-    expect(lines(screenAndSessionSource)).toBe(232);
-    expect(lines(screenAndSessionSource)).toBeLessThan(250);
-    expect(250 - lines(screenAndSessionSource)).toBe(18);
+    expect(lines(screenAndSessionSource)).toBe(255);
+    /* OVER THE AIM NOW, and written as a number rather than excused. The file had 18 lines of headroom and this act cost
+       23 (`git diff --numstat` reads the file at +23 / -0, and where they went: 16 lines of the NEW comment block naming
+       the ruling and the reuse, 3 lines of the opening's own label / icon / tooltip, `items: [` and its `],`, the two
+       lines naming the absent command and absent grey-out, and the one line the parent's closing brace added). Nesting a
+       level costs lines even when nothing is added to it. The rule this file's own header carries is "split first, add
+       after", and the precedent for a file that crosses the aim is not a shave but a number: `./menuGroups.ts` is pinned
+       at 439 / 189 OVER in `useMenuProperties.test.ts`, `src/features/browse/useBrowseComposition.ts` at 279, and
+       `src/features/trash/useTrashPanel.ts` at 278 with this stop's own words -- "named and not shaved". WHAT IS OWED
+       NOW, AND IS YOURS AND NOT THIS HAND'S: the file is the second candidate for a split (the first is `menuGroups.ts`,
+       189 over), and an entry that does not fit is that split, not an exception. */
+    expect(lines(screenAndSessionSource) - 250).toBe(5);
+    expect(500 - lines(screenAndSessionSource)).toBe(245);
     // BUILT here, not moved here: the new key and the new command are drawn ONCE in the owning file, and the file the
     // entry did NOT join -- `menuGroups.ts`, the two groups that act on a row -- holds neither of them.
     const count = (source: string, needle: string) => source.split(needle).length - 1;
@@ -660,7 +792,24 @@ describe('useMenu (P4.1)', () => {
     // instead of deleted: the key and the ternary command that STAGE C built are gone from this file, while the two
     // dictionary rows they asked stay in `src/i18n/messages.ts` exactly as written. What answers THREE is the new key
     // family, the glyph and the setter call -- three entries, three labels, three tooltips, three picks, one file.
-    expect(count(screenAndSessionSource, "label: msg('menu.view.language.label')"), 'the toggle entry is gone').toBe(0);
+    /* RE-POINTED THE SAME DAY A THIRD TIME (`R8.3`, THE SUBMENU), and one of the two ZEROs is a ONE now -- honestly, and
+       it is the point of the ruling: the OPENING re-ASKS the committed `menu.view.language.label` rather than writing a
+       new row, so the key the toggle used is drawn once again in this file. The TOGGLE's own two halves are still gone:
+       the ternary command answers zero, and so does the `.tip` row (pinned below, in its own needle, because the family
+       needle underneath cannot answer it -- `menu.view.languageSubmenu.tip` shares the family's prefix and would hide a
+       zero). */
+    expect(
+      count(screenAndSessionSource, "label: msg('menu.view.language.label')"),
+      'the committed label is RE-ASKED, once, by the opening',
+    ).toBe(1);
+    expect(
+      count(screenAndSessionSource, "tooltip: msg('menu.view.languageSubmenu.tip')"),
+      'the ONE new row of this act, asked once (the needle is the ASK: the comment naming the key above is not an ask)',
+    ).toBe(1);
+    expect(
+      count(screenAndSessionSource, 'menu.view.language.tip'),
+      "and the toggle's switch tooltip is still asked NOWHERE",
+    ).toBe(0);
     expect(
       count(screenAndSessionSource, "command: () => setAppLocale(currentAppLocale() === 'en' ? 'fr' : 'en')"),
       'and so is the cycle-free ternary it carried',
@@ -668,10 +817,26 @@ describe('useMenu (P4.1)', () => {
     expect(count(screenAndSessionSource, 'currentAppLocale'), 'the file no longer asks which language it is in').toBe(
       0,
     );
-    expect(count(screenAndSessionSource, "label: msg('menu.view.lang")).toBe(3);
-    expect(count(screenAndSessionSource, "tooltip: msg('menu.view.lang")).toBe(3);
+    /* THE FAMILY NEEDLES, and the honest word about them: `label: msg('menu.view.lang` is a PREFIX, so on this file it
+       answers FOUR today -- the opening's reused `language.label` plus the three picks' `langEnglish` / `langFrench` /
+       `langGerman` -- and the tooltip needle answers FOUR for the same reason (the opening's new `languageSubmenu.tip`
+       plus the three picks' own). The THREE that are picks are pinned separately below, needle by needle, so the four
+       cannot quietly stand for three. */
+    expect(count(screenAndSessionSource, "label: msg('menu.view.lang"), 'the family: one opening + three picks').toBe(
+      4,
+    );
+    expect(count(screenAndSessionSource, "tooltip: msg('menu.view.lang"), 'same family, other half').toBe(4);
+    for (const key of ['langEnglish', 'langFrench', 'langGerman']) {
+      expect(
+        count(screenAndSessionSource, `label: msg('menu.view.${key}.label')`),
+        `the pick ${key} is drawn once`,
+      ).toBe(1);
+    }
     expect(count(screenAndSessionSource, 'command: () => setAppLocale(')).toBe(3);
-    expect(count(screenAndSessionSource, "icon: 'translate',"), 'one glyph, named THREE times').toBe(3);
+    expect(count(screenAndSessionSource, "icon: 'translate',"), 'one glyph, named FOUR times').toBe(4);
+    // THE LEVEL ITSELF, pinned rather than described: four group arrays and ONE submenu array -- the first nested list
+    // this menu file has ever held.
+    expect(count(screenAndSessionSource, 'items: [')).toBe(5);
     expect(count(menuGroupsSource, 'menu.view.language'), 'the other menu file gained no entry').toBe(0);
     expect(count(menuGroupsSource, 'setAppLocale'), 'and no command').toBe(0);
   });

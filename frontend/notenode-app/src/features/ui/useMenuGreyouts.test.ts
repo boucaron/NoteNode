@@ -17,7 +17,15 @@ import { createPinia, setActivePinia } from 'pinia';
 
 import type { Note } from '../../models/Note';
 
-import { GREYED_ENTRIES, flatten, installWindowStub, liveNote, markedNote, seedSelection } from './menuTestFixtures';
+import {
+  GREYED_ENTRIES,
+  flatten,
+  flattenDeep,
+  installWindowStub,
+  liveNote,
+  markedNote,
+  seedSelection,
+} from './menuTestFixtures';
 
 describe('the ask 29 grey-outs (2026-10-28)', () => {
   beforeEach(() => {
@@ -52,7 +60,7 @@ describe('the ask 29 grey-outs (2026-10-28)', () => {
     return readAnswers(flatten().flat);
   };
 
-  it('exactly eleven of the 30 entries carry a `disable` thunk (RE-POINTED 2026-11-06: the model is 29, the eleven are not; RE-POINTED 2026-11-07 by `R8.3` STAGE C: the model is 30, the eleven still are; RE-POINTED THE SAME DAY by `R8.3` GERMAN: the model is 32, the eleven STILL are): ask 29, item 26, and the two `New` entries (D2)', () => {
+  it('exactly eleven of the 30 group-level entries carry a `disable` thunk (RE-POINTED 2026-11-06: the model is 29, the eleven are not; RE-POINTED 2026-11-07 by `R8.3` STAGE C: the model is 30, the eleven still are; RE-POINTED THE SAME DAY by `R8.3` GERMAN: the model is 32, the eleven STILL are; RE-POINTED THE SAME DAY A THIRD TIME BY THE `R8.3` SUBMENU: the group-level model is 30 and the deep one is 33, and the eleven are STILL the eleven -- neither the opening nor its three picks grey out for anything): ask 29, item 26, and the two `New` entries (D2)', () => {
     const greyed = flatten()
       .flat.filter((entry) => entry.disable !== undefined)
       .map((entry) => `${entry.group}/${entry.label}`);
@@ -85,9 +93,19 @@ describe('the ask 29 grey-outs (2026-10-28)', () => {
     // store or selection for a `disable` thunk to ask.
     expect(greyed.length).toBe(11);
     expect(greyed).toEqual(GREYED_ENTRIES);
+    /* RE-POINTED 2026-11-07 by THE `R8.3` SUBMENU, on the DEEP walk as well as the group-level one, because the census this
+       row owns is a census of WHAT A USER CAN REACH: 33 reachable rows, and the same eleven are dark. The opening and its
+       three picks join the not-dark half for the reason the paragraph above names -- a language acts on the language the
+       whole screen answers, not on a row the user picked -- and `MenuModel.ts`'s new rule says a parent MAY carry a
+       grey-out without saying it must, so the absence is pinned rather than assumed. */
+    expect(
+      flattenDeep()
+        .flat.filter((entry) => entry.disable !== undefined)
+        .map((entry) => `${entry.group}/${entry.label}`),
+    ).toEqual(GREYED_ENTRIES);
   });
 
-  it('the other nineteen carry no grey-out (RE-POINTED 2026-11-06: 16 -> 17 at `R8.2` half 1, 17 -> 18 at its frontend half; RE-POINTED 2026-11-07 by `R8.3` STAGE C: 18 -> 19, `View/Language` joining; RE-POINTED THE SAME DAY by `R8.3` GERMAN: 19 -> 21, `View/Language: English` leaving and `View/English`, `View/Français` and `View/Deutsch` joining): `Node/New` is gone from this list, `Refresh` is not', () => {
+  it('the other nineteen group-level rows carry no grey-out (RE-POINTED 2026-11-06: 16 -> 17 at `R8.2` half 1, 17 -> 18 at its frontend half; RE-POINTED 2026-11-07 by `R8.3` STAGE C: 18 -> 19, `View/Language` joining; RE-POINTED THE SAME DAY by `R8.3` GERMAN: 19 -> 21, `View/Language: English` leaving and `View/English`, `View/Français` and `View/Deutsch` joining; RE-POINTED THE SAME DAY A THIRD TIME BY THE `R8.3` SUBMENU: 21 -> 19 at group level -- the three picks left the group list itself and their OPENING joined it -- and 22 on the deep walk, which is where the three picks live again): `Node/New` is gone from this list, `Refresh` is not', () => {
     // 29d (B) reached the entries that ACT on a row. `Refresh` re-reads
     // the tree, and the two `History` entries read a deleted row's saved versions - which is what the show-deleted tick
     // exists for, and the reason a marked folder is reachable at all. The two `Properties` entries joined this list on
@@ -122,11 +140,17 @@ describe('the ask 29 grey-outs (2026-10-28)', () => {
     // because no such entry exists any more -- and the three picks that replace it join where it sat, after
     // `View/Night Mode`. They are dark for NO state either, and they are the first members of this list whose names are
     // spelled the SAME in every language the app answers: `English`, `Français`, `Deutsch`.
+    /* RE-POINTED THE SAME DAY A THIRD TIME by THE `R8.3` SUBMENU (the owner's word "you move all inside"): 21 became 19.
+       What LEFT the group-level list is the three picks -- they are no longer rows of `View`'s own array -- and what
+       JOINED it is the row that opens them, `View/Language: English`, sitting exactly where they sat: after
+       `View/Night Mode`. One of them took the place of three, which is the whole arithmetic of a submenu. THE DEEP WALK
+       BELOW answers the other number, 22, and it is the one that says something about every row a pointer can reach: the
+       opening plus its three picks, none of them dark for any state this file seeds. */
     const plain = flatten()
       .flat.filter((entry) => entry.disable === undefined)
       .map((entry) => `${entry.group}/${entry.label}`);
 
-    expect(plain.length).toBe(21);
+    expect(plain.length).toBe(19);
     expect(plain).toEqual([
       'Node/Refresh',
       'Node/History',
@@ -143,6 +167,33 @@ describe('the ask 29 grey-outs (2026-10-28)', () => {
       'View/Font Defaults',
       'View/Day Mode',
       'View/Night Mode',
+      'View/Language: English',
+      'Help/Documentation',
+      'Help/About',
+      'Session/Log out',
+    ]);
+
+    expect(
+      flattenDeep()
+        .flat.filter((entry) => entry.disable === undefined)
+        .map((entry) => `${entry.group}/${entry.label}`),
+    ).toEqual([
+      'Node/Refresh',
+      'Node/History',
+      'Node/Properties',
+      'Node/Export Folder',
+      'Note/History',
+      'Note/Properties',
+      'Note/Export Note',
+      'Edit/Cut Note',
+      'Edit/Copy Note',
+      'Edit/Paste Note',
+      'View/Font Increase',
+      'View/Font Decrease',
+      'View/Font Defaults',
+      'View/Day Mode',
+      'View/Night Mode',
+      'View/Language: English',
       'View/English',
       'View/Français',
       'View/Deutsch',

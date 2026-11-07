@@ -339,6 +339,20 @@ const MESSAGES = {
     fr: "Basculer l'interface en anglais",
     de: 'Oberfläche auf Französisch umstellen',
   },
+  // THE SUBMENU PARENT'S OWN WORD (2026-11-07, `R8.3`, the owner's word "Ok I want a submenu for the languages and you
+  // move all inside"). ONE NEW ROW, and it is a `.tip` and nothing else: the parent's LABEL is the row above it,
+  // 'menu.view.language.label', asked again by the parent rather than newly written -- that row already names the
+  // language the screen is answering in, in all three languages, and it is the ONE committed row this ruling could
+  // reuse. WHY THE ROW ABOVE CANNOT BE THE TOOLTIP: its sentence promises a SWITCH ('Switch the interface to French' /
+  // 'Basculer l'interface en anglais'), and a parent that opens a list of three picks switches nothing -- a hint that
+  // describes a press the entry does not make is a wrong word on the screen, not a saving. `menu.view.language.tip`
+  // stays exactly as committed and is asked by NOTHING: the toggle entry it belonged to is gone and this act did not
+  // re-attach it (left, not deleted -- soft delete only, no purge).
+  'menu.view.languageSubmenu.tip': {
+    en: 'Choose the language of the interface',
+    fr: "Choisir la langue de l'interface",
+    de: 'Sprache der Oberfläche auswählen',
+  },
   // THE THREE LANGUAGE ENTRIES (2026-11-07, `R8.3`, the owner's answer to this act's control question -- "I don't
   // want a cycle, I want to have each language selectable"). ONE ROW PER ENTRY, and every label is spelled the
   // SAME WAY in all three languages, because a language is named in itself: a reader who picks 'Deutsch' wants the
