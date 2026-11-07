@@ -64,6 +64,24 @@
  * And the sentence above that says `Close` "is owed to whichever of those four moves it first" is now out of date in
  * the good way: `Close` landed in this commit as one row SIX dialogs ask instead of spelling --
  * `common.button.close.label` -- so no group owes it any more.
+ *
+ * ADDED 2026-11-07, THE HELP PAGE (a NEW paragraph; every line above it stands exactly as committed). The sentence
+ * above that says `HelpPage.vue`'s 52 units "stay outside BY RULING" no longer states the ruling: the owner's word of
+ * this day, "Add the translation for the Help/Documentation", moves `views/HelpPage.vue` in, and his answer of
+ * 2026-11-07 ("(b) documentation, left in English") is superseded FOR THIS ONE SURFACE by his later word. The older
+ * ruling stands exactly as written in `docs/P8-PLAN.md` section 21, and only he corrects it there. 46 rows, so this
+ * file answers 178: 97 `.label`, 30 `.tip`, 51 `.copy`, and 98 of the 178 French rows carry an accent. The page needed
+ * something no dialog needed: its sentences are BROKEN by the `<code>` tokens they carry -- the route it prints,
+ * `Alt` / `Cmd` / `Ctrl`, `docs/MASTER_PLAN.md`, `dist/js/graphviz/viz.js`, `E = mc^2`, the fenced fences, the URL --
+ * so a sentence is keyed as the FRAGMENTS between the tokens and the punctuation that joins the fragments stays in
+ * the markup, where it is the same mark in either language. The census, re-run at this commit: `views/HelpPage.vue`
+ * answers 7 units instead of 52, and all seven are TOKENS left as markup on purpose (`Alt`, `Cmd`, `Ctrl`, `Vditor`,
+ * `E = mc^2`, `docs/MASTER_PLAN.md`, `github.com/boucaron/NoteNode`); the renderer keywords `flowchart, sequence,
+ * erDiagram, mindmap, timeline` are words the EDITOR reads, so they sit in a dictionary row and not in the page. The
+ * JOB is UNCHANGED by this act: still 64 units across 25 files needing 57 distinct rows -- **A** 12, **B** 26,
+ * **D** 12, **E** 8. Two of the page's sentences claim work this application has since built ('history diff view --
+ * parked in P8', 'Export / import, tags, autosave ... parked in P8'): they are TRANSLATED AS WRITTEN and the staleness
+ * is named here, because restating what the product does is the owner's ruling and not this hand's.
  */
 
 import { APP_LOCALE_DEFAULT, currentAppLocale } from './locale';
@@ -360,6 +378,138 @@ const MESSAGES = {
     fr: "Comparaison des versions, la plus ancienne d'abord : enregistrée",
   },
   'dialog.diff.savedWord.label': { en: 'saved', fr: 'enregistrée' },
+  /* THE HELP PAGE (2026-11-07, the owner's word "Add the translation for the Help/Documentation"): `views/HelpPage.vue`
+     moves in, and with it the census group section 21 named F "RULED OUT (documentation, the owner's ruling)". His word
+     of this day supersedes his word of 2026-11-07 ("(b) documentation, left in English") for this one surface; the
+     older ruling stands as written in `docs/P8-PLAN.md` section 21 and is corrected there only by him. 46 rows.
+     WHAT THIS PAGE NEEDS THAT A DIALOG DID NOT: its sentences are BROKEN by the code samples they carry --
+     `<code>{{ backendUrl }}/check-auth?redirect=…</code>`, `<code>302 -> /oauth2/…</code>`, `<code>Alt</code>`,
+     `<code>dist/js/graphviz/viz.js</code>`, `<code>docs/MASTER_PLAN.md</code>`, `<code>E = mc^2</code>` -- so a sentence
+     is keyed as the FRAGMENTS between those tokens, and a fragment that is a whole sentence's tail carries its own
+     punctuation in the markup rather than in the row. This is the shape the scratch census names "concatenated across
+     lines and counted once or missed"; here it is counted on purpose. WHAT STAYS UNASKED, on purpose: the key names
+     (`Alt`, `Cmd`, `Ctrl`, `F2`), the paths, the URL, the fenced fences a reader types, the sample `E = mc^2` and the
+     renderer keywords `flowchart, sequence, erDiagram, mindmap, timeline` -- those are words the EDITOR reads, and
+     translating them would stop the examples working. Two sentences state things that are no longer true of this
+     application ('history diff view -- parked in P8' while `R8.1` is built and 901 closed; 'Export / import ... parked
+     in P8' while `R8.2` half 1 is landed). They are TRANSLATED AS WRITTEN, not silently restated: whether the page's
+     product claims are corrected is a ruling for the owner, named here as a finding. */
+
+  // One word used twice on this page, in the two caption sentences under the shortcuts table.
+  'common.word.and.copy': { en: 'and', fr: 'et' },
+
+  // The page's own heading and the first card: its title, the login paragraph broken around the three route tokens it
+  // shows as code, and its three buttons.
+  'help.page.title.label': { en: 'NoteNode — help', fr: 'NoteNode — aide' },
+  'help.signin.title.label': { en: 'Signing in', fr: 'Connexion' },
+  'help.signin.body.copy': {
+    en: 'NoteNode has no login page and no login form. The SPA asks the backend whether the browser session is valid, and the backend hands the browser to Keycloak when it is not. Clicking',
+    fr: "NoteNode n'a pas de page de connexion ni de formulaire. Le SPA demande au backend si la session du navigateur est valide, et le backend confie le navigateur à Keycloak quand elle ne l'est pas. Cliquez sur",
+  },
+  'help.button.login.label': { en: 'Login', fr: 'Se connecter' },
+  'help.signin.goesTo.copy': { en: 'goes to', fr: 'mène à' },
+  'help.signin.answersWord.copy': { en: 'that answers', fr: 'qui répond' },
+  'help.signin.land.copy': {
+    en: 'Keycloak authenticates you, and you land back in',
+    fr: 'Keycloak vous authentifie, et vous revenez dans',
+  },
+  'help.signin.cookie.copy': {
+    en: 'with a session cookie. The session cookie is the only credential the app reads; nothing is stored in localStorage.',
+    fr: "avec un cookie de session. Le cookie de session est le seul identifiant que cette application lit ; rien n'est stocké dans localStorage.",
+  },
+  'help.button.browse.label': { en: 'Browse', fr: 'Parcourir' },
+  'help.button.back.label': { en: 'Back', fr: 'Retour' },
+
+  // The shortcuts card: its title, its two column labels, the four actions its rows name, and the two caption
+  // sentences under it -- each broken around the key names the page prints as code.
+  'help.shortcuts.title.label': { en: 'Keyboard shortcuts (inside Browse)', fr: 'Raccourcis clavier (dans Parcourir)' },
+  'help.table.keys.label': { en: 'Keys', fr: 'Touches' },
+  'help.table.action.label': { en: 'Action', fr: 'Action' },
+  'help.shortcuts.newNote.label': { en: 'New note', fr: 'Nouvelle note' },
+  'help.shortcuts.renameNote.label': { en: 'Rename the selected note', fr: 'Renommer la note sélectionnée' },
+  'help.shortcuts.saveNote.label': {
+    en: 'Save the note being edited',
+    fr: 'Enregistrer la note en cours de modification',
+  },
+  'help.shortcuts.deleteNote.label': { en: 'Delete the selected note', fr: 'Supprimer la note sélectionnée' },
+  'help.shortcuts.altStart.copy': { en: 'The actions above respond to', fr: 'Les actions ci-dessus répondent à' },
+  'help.shortcuts.altMac.copy': { en: 'and on macOS to', fr: 'et sur macOS à' },
+  'help.shortcuts.altAlso.copy': { en: 'as well — which also means', fr: 'également, ce qui signifie aussi que' },
+  'help.shortcuts.altShadow.copy': {
+    en: "shadow the browser's own close-tab / new-window keys (a known rough edge, untouched in P3).",
+    fr: 'masquent les touches du navigateur pour fermer un onglet ou ouvrir une fenêtre (un défaut connu, non traité en P3).',
+  },
+  'help.shortcuts.cutBoundStart.copy': {
+    en: 'The Edit menu\'s "Cut Note / Copy Note / Paste Note" entries are bound to',
+    fr: 'Les entrées du menu Édition "Couper la note / Copier la note / Coller la note" sont liées à',
+  },
+  'help.shortcuts.cutConsole.copy': {
+    en: 'and they only write to the browser console: app-level note cut / copy / paste is not implemented.',
+    fr: "et elles écrivent seulement dans la console du navigateur : couper / copier / coller une note au niveau de l'application n'est pas implémenté.",
+  },
+  'help.shortcuts.cutCtrlTail.copy': {
+    en: 'the same letters are deliberately not intercepted by the app, so they cut, copy and paste text inside the editor as you would expect.',
+    fr: "les mêmes lettres ne sont délibérément pas interceptées par l'application, donc elles coupent, copient et collent le texte dans l'éditeur comme on s'y attend.",
+  },
+
+  // The Markdown card: its title, its two column labels, the sentence that names the editor, the four cells describing
+  // what a fence renders, and the sentence that says those renderers still need the network.
+  'help.markdown.title.label': { en: 'Markdown blocks the editor renders', fr: "Blocs Markdown rendus par l'éditeur" },
+  'help.markdown.introStart.copy': { en: 'The editor is', fr: "L'éditeur est" },
+  'help.markdown.introEnd.copy': {
+    en: 'Everything below is a fenced code block whose opening fence names the renderer, i.e. three backticks, the language word, the body, then three backticks.',
+    fr: "Tout ce qui suit est un bloc de code délimité dont la ligne d'ouverture nomme le moteur de rendu : trois accents graves, le mot du langage, le corps, puis trois accents graves.",
+  },
+  'help.table.block.label': { en: 'Block', fr: 'Bloc' },
+  'help.table.renders.label': { en: 'Renders', fr: 'Rendu' },
+  'help.markdown.katexStart.copy': { en: 'KaTeX math, e.g.', fr: 'Mathématiques KaTeX, par ex.' },
+  'help.markdown.katexEnd.copy': { en: 'arrays, \\def macros', fr: 'tableaux, macros \\def' },
+  'help.markdown.mermaid.copy': {
+    en: 'Mermaid diagrams: flowchart, sequence, erDiagram, mindmap, timeline, …',
+    fr: 'Diagrammes Mermaid : flowchart, sequence, erDiagram, mindmap, timeline, …',
+  },
+  'help.markdown.graphvizStart.copy': {
+    en: 'Graphviz DOT graphs (Vditor 3.11.3 ships',
+    fr: 'Graphes DOT Graphviz (Vditor 3.11.3 fournit',
+  },
+  'help.markdown.emoticonCell.copy': { en: 'then a word', fr: 'puis un mot' },
+  'help.markdown.emoticonStart.copy': { en: 'Emoticon completion — type', fr: "Complétion d'émoji — tapez" },
+  'help.markdown.emoticonEnd.copy': { en: 'keep typing, press Enter', fr: 'continuez à taper, appuyez sur Entrée' },
+  'help.markdown.cdn.copy': {
+    en: 'Those renderers are loaded by Vditor from its default CDN, so they need internet access today. Vendoring them (offline / intranet use) is phase P7.1 of',
+    fr: "Ces moteurs de rendu sont chargés par Vditor depuis son CDN par défaut, ils ont donc besoin d'un accès internet aujourd'hui. Les intégrer localement (usage hors ligne / intranet) est la phase P7.1 de",
+  },
+
+  // The "not built yet" card. Its three sentences are translated AS WRITTEN -- two of them name work this application
+  // has since built, and that is the owner's to restate, not this hand's.
+  'help.notBuilt.title.label': { en: 'Not built yet', fr: 'Pas encore construit' },
+  'help.notBuilt.assistant.copy': {
+    en: 'The assistant panel (the lightbulb button) shows a placeholder — there is no AI behind it.',
+    fr: "Le panneau assistant (le bouton ampoule) affiche un espace réservé — il n'y a pas d'IA derrière.",
+  },
+  'help.notBuilt.cutStart.copy': {
+    en: 'Cut / copy / paste of a note as an app feature (the menu entries and the',
+    fr: "Couper / copier / coller une note comme fonction de l'application (les entrées de menu et les",
+  },
+  'help.notBuilt.cutEnd.copy': {
+    en: 'shortcuts exist but only log; a real implementation needs clipboard + move semantics and belongs to P5 / P8).',
+    fr: 'raccourcis existent mais se contentent de journaliser ; une vraie implémentation demande le presse-papiers et la sémantique de déplacement, et relève de P5 / P8).',
+  },
+  'help.notBuilt.parked.copy': {
+    en: 'Export / import, tags, autosave, history diff view — parked in P8.',
+    fr: 'Export / import, étiquettes, enregistrement automatique, comparaison des versions — en attente dans P8.',
+  },
+
+  // The last card: where the long documentation lives.
+  'help.docs.title.label': { en: 'More documentation', fr: 'Documentation supplémentaire' },
+  'help.docs.readme.copy': {
+    en: 'The repository README carries the long Markdown tour (KaTeX, Mermaid, Graphviz examples) and',
+    fr: 'Le README du dépôt porte la longue visite Markdown (exemples KaTeX, Mermaid, Graphviz) et',
+  },
+  'help.docs.holds.copy': {
+    en: 'holds the setup notes, the baseline smoke checklists and the phased plan:',
+    fr: "contient les notes d'installation, les listes de contrôle de fumée de référence et le plan par phases :",
+  },
 } satisfies Record<string, { en: string; fr: string }>;
 
 /** Every string this dictionary answers, as a type. A caller cannot ask for a key that is not here (vue-tsc

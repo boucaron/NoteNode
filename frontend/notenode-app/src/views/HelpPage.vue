@@ -10,6 +10,14 @@
 // break when the machine is offline.
 import { useRoute, useRouter } from 'vue-router';
 
+/* `R8.3` (2026-11-07, the owner's word "Add the translation for the Help/Documentation"): the words of this page are
+ * asked from `src/i18n/messages.ts` at RENDER time, so the drawer's `Language` entry re-draws them. This file is
+ * `<script setup>`, so the imported name is the name the markup reads -- no `setup` return (gotcha G39 / TS18004).
+ * What is NOT asked: the code samples, the paths, the key names (`Alt`, `Cmd`, `Ctrl`, `F2`), the renderer names and
+ * the URL. A technical token is not a translatable word, and a Markdown fence whose opening fence names the renderer
+ * must keep the word the editor itself reads. */
+import { msg } from '../i18n/messages';
+
 import { useSessionStore } from '../stores/session';
 
 const router = useRouter();
@@ -46,132 +54,139 @@ function goBack() {
 <template>
   <q-page class="column items-center q-pa-lg">
     <div class="col-12 col-md-9 col-lg-7 column q-gutter-md">
-      <div class="text-h5">NoteNode — help</div>
+      <div class="text-h5">{{ msg('help.page.title.label') }}</div>
 
       <q-card flat bordered>
         <q-card-section>
-          <div class="text-subtitle1">Signing in</div>
+          <div class="text-subtitle1">{{ msg('help.signin.title.label') }}</div>
           <p class="q-mb-none">
-            NoteNode has no login page and no login form. The SPA asks the backend whether the browser session is valid,
-            and the backend hands the browser to Keycloak when it is not. Clicking
-            <strong>Login</strong> goes to <code>{{ backendUrl }}/check-auth?redirect=…</code>, that answers
-            <code>302 → /oauth2/authorization/keycloak</code>, Keycloak authenticates you, and you land back in
-            <code>/browse</code> with a session cookie. The session cookie is the only credential the app reads; nothing
-            is stored in localStorage.
+            {{ msg('help.signin.body.copy') }} <strong>{{ msg('help.button.login.label') }}</strong>
+            {{ msg('help.signin.goesTo.copy') }} <code>{{ backendUrl }}/check-auth?redirect=…</code>,
+            {{ msg('help.signin.answersWord.copy') }} <code>302 → /oauth2/authorization/keycloak</code>,
+            {{ msg('help.signin.land.copy') }} <code>/browse</code> {{ msg('help.signin.cookie.copy') }}
           </p>
         </q-card-section>
         <q-card-actions>
-          <q-btn label="Login" icon="login" color="primary" dense @click="login" />
-          <q-btn label="Browse" icon="folder_open" color="secondary" dense unelevated @click="goBrowse" />
-          <q-btn label="Back" icon="arrow_back" dense flat @click="goBack" />
+          <q-btn :label="msg('help.button.login.label')" icon="login" color="primary" dense @click="login" />
+          <q-btn
+            :label="msg('help.button.browse.label')"
+            icon="folder_open"
+            color="secondary"
+            dense
+            unelevated
+            @click="goBrowse"
+          />
+          <q-btn :label="msg('help.button.back.label')" icon="arrow_back" dense flat @click="goBack" />
         </q-card-actions>
       </q-card>
 
       <q-card flat bordered>
         <q-card-section>
-          <div class="text-subtitle1">Keyboard shortcuts (inside Browse)</div>
+          <div class="text-subtitle1">{{ msg('help.shortcuts.title.label') }}</div>
           <q-markup-table flat dense>
             <thead>
               <tr>
-                <th class="text-left">Keys</th>
-                <th class="text-left">Action</th>
+                <th class="text-left">{{ msg('help.table.keys.label') }}</th>
+                <th class="text-left">{{ msg('help.table.action.label') }}</th>
               </tr>
             </thead>
             <tbody>
               <tr>
                 <td><code>Alt</code> + <code>N</code></td>
-                <td>New note</td>
+                <td>{{ msg('help.shortcuts.newNote.label') }}</td>
               </tr>
               <tr>
                 <td><code>Alt</code> + <code>R</code>, or <code>F2</code></td>
-                <td>Rename the selected note</td>
+                <td>{{ msg('help.shortcuts.renameNote.label') }}</td>
               </tr>
               <tr>
                 <td><code>Alt</code> + <code>W</code></td>
-                <td>Save the note being edited</td>
+                <td>{{ msg('help.shortcuts.saveNote.label') }}</td>
               </tr>
               <tr>
                 <td><code>Alt</code> + <code>D</code></td>
-                <td>Delete the selected note</td>
+                <td>{{ msg('help.shortcuts.deleteNote.label') }}</td>
               </tr>
             </tbody>
           </q-markup-table>
           <p class="q-mb-none text-caption">
-            The actions above respond to <code>Alt</code>, and on macOS to <code>Cmd</code> as well — which also means
-            <code>Cmd</code> + <code>W</code> and <code>Cmd</code> + <code>N</code> shadow the browser's own close-tab /
-            new-window keys (a known rough edge, untouched in P3).
+            {{ msg('help.shortcuts.altStart.copy') }} <code>Alt</code>, {{ msg('help.shortcuts.altMac.copy') }}
+            <code>Cmd</code> {{ msg('help.shortcuts.altAlso.copy') }} <code>Cmd</code> + <code>W</code>
+            {{ msg('common.word.and.copy') }} <code>Cmd</code> + <code>N</code>
+            {{ msg('help.shortcuts.altShadow.copy') }}
           </p>
           <p class="q-mb-none text-caption">
-            The Edit menu's "Cut Note / Copy Note / Paste Note" entries are bound to
-            <code>Alt</code> + <code>X</code> / <code>C</code> / <code>V</code> and they only write to the browser
-            console: app-level note cut / copy / paste is not implemented. <code>Cmd</code> + <code>X</code> /
-            <code>C</code> / <code>V</code> and <code>Ctrl</code> + the same letters are deliberately not intercepted by
-            the app, so they cut, copy and paste text inside the editor as you would expect.
+            {{ msg('help.shortcuts.cutBoundStart.copy') }}
+            <code>Alt</code> + <code>X</code> / <code>C</code> / <code>V</code>
+            {{ msg('help.shortcuts.cutConsole.copy') }} <code>Cmd</code> + <code>X</code> / <code>C</code> /
+            <code>V</code> {{ msg('common.word.and.copy') }} <code>Ctrl</code> +
+            {{ msg('help.shortcuts.cutCtrlTail.copy') }}
           </p>
         </q-card-section>
       </q-card>
 
       <q-card flat bordered>
         <q-card-section>
-          <div class="text-subtitle1">Markdown blocks the editor renders</div>
+          <div class="text-subtitle1">{{ msg('help.markdown.title.label') }}</div>
           <p>
-            The editor is <strong>Vditor</strong>. Everything below is a fenced code block whose opening fence names the
-            renderer, i.e. three backticks, the language word, the body, then three backticks.
+            {{ msg('help.markdown.introStart.copy') }} <strong>Vditor</strong>.
+            {{ msg('help.markdown.introEnd.copy') }}
           </p>
           <q-markup-table flat dense>
             <thead>
               <tr>
-                <th class="text-left">Block</th>
-                <th class="text-left">Renders</th>
+                <th class="text-left">{{ msg('help.table.block.label') }}</th>
+                <th class="text-left">{{ msg('help.table.renders.label') }}</th>
               </tr>
             </thead>
             <tbody>
               <tr>
                 <td><code>```math … ```</code></td>
-                <td>KaTeX math, e.g. <code>E = mc^2</code>, arrays, \def macros</td>
+                <td>
+                  {{ msg('help.markdown.katexStart.copy') }} <code>E = mc^2</code>,
+                  {{ msg('help.markdown.katexEnd.copy') }}
+                </td>
               </tr>
               <tr>
                 <td><code>```mermaid … ```</code></td>
-                <td>Mermaid diagrams: flowchart, sequence, erDiagram, mindmap, timeline, …</td>
+                <td>{{ msg('help.markdown.mermaid.copy') }}</td>
               </tr>
               <tr>
                 <td><code>```graphviz … ```</code></td>
-                <td>Graphviz DOT graphs (Vditor 3.11.3 ships <code>dist/js/graphviz/viz.js</code>)</td>
+                <td>
+                  {{ msg('help.markdown.graphvizStart.copy') }}
+                  <code>dist/js/graphviz/viz.js</code>)
+                </td>
               </tr>
               <tr>
-                <td><code>:</code> then a word</td>
-                <td>Emoticon completion — type <code>:</code>, keep typing, press Enter</td>
+                <td><code>:</code> {{ msg('help.markdown.emoticonCell.copy') }}</td>
+                <td>
+                  {{ msg('help.markdown.emoticonStart.copy') }} <code>:</code>,
+                  {{ msg('help.markdown.emoticonEnd.copy') }}
+                </td>
               </tr>
             </tbody>
           </q-markup-table>
-          <p class="q-mb-none text-caption">
-            Those renderers are loaded by Vditor from its default CDN, so they need internet access today. Vendoring
-            them (offline / intranet use) is phase P7.1 of
-            <code>docs/MASTER_PLAN.md</code>.
-          </p>
+          <p class="q-mb-none text-caption">{{ msg('help.markdown.cdn.copy') }} <code>docs/MASTER_PLAN.md</code>.</p>
         </q-card-section>
       </q-card>
 
       <q-card flat bordered>
         <q-card-section>
-          <div class="text-subtitle1">Not built yet</div>
+          <div class="text-subtitle1">{{ msg('help.notBuilt.title.label') }}</div>
           <ul class="q-mb-none">
-            <li>The assistant panel (the lightbulb button) shows a placeholder — there is no AI behind it.</li>
-            <li>
-              Cut / copy / paste of a note as an app feature (the menu entries and the <code>Alt</code> shortcuts exist
-              but only log; a real implementation needs clipboard + move semantics and belongs to P5 / P8).
-            </li>
-            <li>Export / import, tags, autosave, history diff view — parked in P8.</li>
+            <li>{{ msg('help.notBuilt.assistant.copy') }}</li>
+            <li>{{ msg('help.notBuilt.cutStart.copy') }} <code>Alt</code> {{ msg('help.notBuilt.cutEnd.copy') }}</li>
+            <li>{{ msg('help.notBuilt.parked.copy') }}</li>
           </ul>
         </q-card-section>
       </q-card>
 
       <q-card flat bordered>
         <q-card-section>
-          <div class="text-subtitle1">More documentation</div>
+          <div class="text-subtitle1">{{ msg('help.docs.title.label') }}</div>
           <p class="q-mb-none">
-            The repository README carries the long Markdown tour (KaTeX, Mermaid, Graphviz examples) and
-            <code>docs/</code> holds the setup notes, the baseline smoke checklists and the phased plan:
+            {{ msg('help.docs.readme.copy') }} <code>docs/</code> {{ msg('help.docs.holds.copy') }}
             <a href="https://github.com/boucaron/NoteNode" target="_blank" rel="noopener">
               github.com/boucaron/NoteNode </a
             >.

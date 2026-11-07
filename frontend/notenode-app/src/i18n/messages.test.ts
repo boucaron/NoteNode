@@ -36,6 +36,10 @@ import attachmentDialogSource from '../features/attachments/AttachmentDialog.vue
 import historyDialogSource from '../features/history/HistoryDialog.vue?raw';
 import historyDiffPaneSource from '../features/history/HistoryDiffPane.vue?raw';
 
+// `R8.3` THE HELP PAGE (2026-11-07, the owner's word "Add the translation for the Help/Documentation"): the page the
+// census named F "RULED OUT (documentation)". Read the same way as every file above -- the move is proved as a COUNT.
+import helpPageSource from '../views/HelpPage.vue?raw';
+
 /**
  * P8 ROW `R8.3` STAGE B (2026-11-07, `docs/P8-PLAN.md` section 20, the owner's word "Implement the messages and add
  * a language menu entry in the frontend so I can change it easily"): THE DICTIONARY, pinned as data.
@@ -61,6 +65,16 @@ import historyDiffPaneSource from '../features/history/HistoryDiffPane.vue?raw';
  * files it touched -- the asks counted, the old literal shapes counted at zero. What is still unpinned is the copy
  * of groups A, B, D and E (17 / 33 / 15 / 14 rows as this stop measured them, named in `./messages.ts`'s own
  * header), and `HelpPage.vue`'s 52 units -- unpinned BY RULING, not by oversight.
+ *
+ * ADDED 2026-11-07, THE HELP PAGE OF `R8.3` (a NEW paragraph; the three above it stand exactly as committed): that
+ * last clause is no longer true and it is left where it was written. The owner's word of this day, "Add the
+ * translation for the Help/Documentation", moves `views/HelpPage.vue` into the dictionary, and this file now pins it:
+ * all 46 rows in ENGLISH AND FRENCH (the English side quoted from the page as it was before the move), the move itself
+ * as counts over that one file (48 asks, 46 distinct rows, 31 of the old spellings counted ZERO, 12 tokens counted
+ * PRESENT because they are deliberately still markup), and the numbers this file carries re-pointed beside their old
+ * values -- 132 -> 178 keys, 69 -> 98 accented rows, 80 -> 97 `.label` and 22 -> 51 `.copy`, the file pinned at 383 ->
+ * 533 lines, and the EN===FR "same word in both languages" list grown from three keys to four ('Action' is spelled
+ * the same way in French). What is still unpinned is the copy of groups A, B, D and E.
  */
 
 const fakeStorage = (initial: string | null = null) => {
@@ -84,14 +98,19 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
   const count = (source: string, needle: string) => source.split(needle).length - 1;
   const lines = (source: string) => source.replace(/\n$/, '').split('\n').length;
 
-  it('the dictionary holds 132 keys (MEASURED 2026-11-07), and every one of them answers BOTH languages', () => {
+  it('the dictionary holds 178 keys (MEASURED 2026-11-07), and every one of them answers BOTH languages', () => {
     // RE-POINTED 2026-11-07 (`R8.3`, the rest of the dialogs -- the owner's word "The dialogs are not done, do it"):
     // 97 became 132. 35 rows landed, in four families: the rows SIX dialogs share (`Close`, `Restore`, `Diff`,
     // `Insert`, `Log out`, `History`, `Name`, `Yes`, `No` and the `Not authorized` heading), the Properties dialog's
     // heading and its six line labels, the two `NetworkError` headlines with the sentence and the label under them,
     // and the `About`, `Attachments`, `Restore refused` and diff-pane strings. The 97 below is kept as the number the
     // previous stop measured, exactly as 66 was kept before it.
-    expect(MESSAGE_KEYS.length).toBe(132);
+    // RE-POINTED A THIRD TIME in the same day (`R8.3`, the help page -- the owner's word "Add the translation for the
+    // Help/Documentation"): 132 became 178, 46 rows for `views/HelpPage.vue`. 17 of them are labels (the page title,
+    // four card titles, the page's three buttons, its four table column labels, the four shortcut actions and
+    // 'then a word') and 29 are `.copy` fragments -- the sentences of that page are BROKEN by the `<code>` tokens they
+    // carry, so a sentence arrives as the pieces between the tokens, and the tokens stay in the markup.
+    expect(MESSAGE_KEYS.length).toBe(178);
     const bothSides = MESSAGE_KEYS.map((key) => ({
       key,
       en: inLocale('en', () => msg(key)),
@@ -103,8 +122,15 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
     }
     // Three keys are the SAME word in both languages, and they are named rather than let pass silently: a French
     // reader writes "Note", "Session" and "Documentation" exactly as this application writes them.
+    // RE-POINTED 2026-11-07 (`R8.3`, the help page): FOUR now, because the shortcuts table's column label is
+    // `help.table.action.label` and French spells 'Action' the same way. Added beside the three, not folded into them.
     const shared = bothSides.filter((row) => row.en === row.fr).map((row) => row.key);
-    expect(shared).toEqual(['menu.group.note.label', 'menu.group.session.label', 'menu.help.documentation.label']);
+    expect(shared).toEqual([
+      'menu.group.note.label',
+      'menu.group.session.label',
+      'menu.help.documentation.label',
+      'help.table.action.label',
+    ]);
   });
 
   it('a key is an IDENTIFIER of a fixed shape, not the sentence it answers -- the ruling "(b)", pinned by shape', () => {
@@ -149,7 +175,11 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
     // `Identifiant`, `Etat`, `Cree`, `Derniere modification`, `Restauration refusee`, `Pieces jointes`,
     // `Utilisateur`, `Version` and `enregistree` rows pinned as text in the two rows below. The sample rows are
     // UNCHANGED, which is the point: an older row's French did not move because a newer one arrived.
-    expect(accented.length).toBe(69);
+    // RE-POINTED A SECOND TIME in the same day (`R8.3`, the help page): 69 became 98. The 29 new accented rows are the
+    // French of that page -- `mène à`, `qui répond`, `sélectionnée`, `Raccourcis clavier`, `Édition`, `délibérément`,
+    // `Mathématiques`, `Diagrammes`, `Complétion d'émoji`, `supplémentaire` and `étiquettes` among them, each pinned as
+    // text in the help-page row below. The sample rows above are UNCHANGED for the same reason as before.
+    expect(accented.length).toBe(98);
     // A sample of what those rows actually say, taken from the table rather than from this file's own words.
     expect(inLocale('fr', () => msg('menu.note.delete.label'))).toBe('Supprimer');
     expect(inLocale('fr', () => msg('menu.note.delete.tip'))).toBe('Supprimer une note (Alt+D/Cmd+D)');
@@ -212,7 +242,12 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
     // the house rule that a record is corrected below it and not rewritten. `scripts/gate.sh` still NAMES this file
     // among the non-test files over 250 lines (the aim, not a limit, per his word "Dictionary can be big as needed"):
     // 133 lines over it now, and naming is not failing.
-    expect(lines(messagesFileSource)).toBe(383);
+    // RE-POINTED A SECOND TIME in the same day (`R8.3`, the help page): 383 became 533 -- 46 rows for that page plus
+    // the comment block above them (29 of those rows are sentences long enough to need their own line for each
+    // language) plus this file's own NEW header paragraph. `scripts/gate.sh` names `src/i18n/messages.ts` at 533 among
+    // the non-test files over 250 lines (the aim, not a limit): 283 lines over it now, and naming is not failing, per
+    // his word "Dictionary can be big as needed". The two comments above this one stand exactly as written.
+    expect(lines(messagesFileSource)).toBe(533);
     expect(lines(messagesFileSource)).toBeGreaterThan(150);
   });
 
@@ -224,9 +259,9 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
     // RE-POINTED 2026-11-07 (`R8.3`, the rest of the dialogs): 51 / 30 / 16 became 80 / 30 / 22. This commit wrote 29
     // `.label` and 6 `.copy` and no `.tip` -- a tooltip is a hover word, and every string left outside the dictionary
     // by the dialogs was a heading, a label, a button or a sentence.
-    expect(suffix('.label')).toBe(80);
+    expect(suffix('.label')).toBe(97);
     expect(suffix('.tip')).toBe(30);
-    expect(suffix('.copy')).toBe(22);
+    expect(suffix('.copy')).toBe(51);
     // A heading, in both languages -- and the FR side is the SAME phrase the menu already uses for the same verb.
     expect(en('dialog.node.new.label')).toBe('New Node');
     expect(fr('dialog.node.new.label')).toBe('Nouveau nœud');
@@ -418,6 +453,208 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
       ]) {
         expect(count(source, old), `${name}: ${old}`).toBe(0);
       }
+    }
+  });
+
+  it('THE HELP PAGE of `R8.3` (2026-11-07): the 46 rows `views/HelpPage.vue` now asks, pinned in ENGLISH AND FRENCH', () => {
+    const en = (key: Parameters<typeof msg>[0]) => inLocale('en', () => msg(key));
+    const fr = (key: Parameters<typeof msg>[0]) => inLocale('fr', () => msg(key));
+    // The English side is quoted FROM THE PAGE as it was before this act, so "the page still says what it said" is a
+    // measurement and not a claim. The French side is the same sentence in the pieces the page's `<code>` tokens leave
+    // it in -- a fragment that begins mid-sentence begins mid-sentence in both languages, and the punctuation that
+    // joins the pieces stays in the markup, where it is the same mark in either language.
+    const rows: [Parameters<typeof msg>[0], string, string][] = [
+      ['common.word.and.copy', 'and', 'et'],
+      // The page heading, the first card and its three buttons.
+      ['help.page.title.label', 'NoteNode — help', 'NoteNode — aide'],
+      ['help.signin.title.label', 'Signing in', 'Connexion'],
+      [
+        'help.signin.body.copy',
+        'NoteNode has no login page and no login form. The SPA asks the backend whether the browser session is valid, and the backend hands the browser to Keycloak when it is not. Clicking',
+        "NoteNode n'a pas de page de connexion ni de formulaire. Le SPA demande au backend si la session du navigateur est valide, et le backend confie le navigateur à Keycloak quand elle ne l'est pas. Cliquez sur",
+      ],
+      ['help.button.login.label', 'Login', 'Se connecter'],
+      ['help.signin.goesTo.copy', 'goes to', 'mène à'],
+      ['help.signin.answersWord.copy', 'that answers', 'qui répond'],
+      [
+        'help.signin.land.copy',
+        'Keycloak authenticates you, and you land back in',
+        'Keycloak vous authentifie, et vous revenez dans',
+      ],
+      [
+        'help.signin.cookie.copy',
+        'with a session cookie. The session cookie is the only credential the app reads; nothing is stored in localStorage.',
+        "avec un cookie de session. Le cookie de session est le seul identifiant que cette application lit ; rien n'est stocké dans localStorage.",
+      ],
+      ['help.button.browse.label', 'Browse', 'Parcourir'],
+      ['help.button.back.label', 'Back', 'Retour'],
+      // The shortcuts card: its title, its columns, its four actions, and the two captions broken around key names.
+      ['help.shortcuts.title.label', 'Keyboard shortcuts (inside Browse)', 'Raccourcis clavier (dans Parcourir)'],
+      ['help.table.keys.label', 'Keys', 'Touches'],
+      ['help.table.action.label', 'Action', 'Action'],
+      ['help.shortcuts.newNote.label', 'New note', 'Nouvelle note'],
+      ['help.shortcuts.renameNote.label', 'Rename the selected note', 'Renommer la note sélectionnée'],
+      ['help.shortcuts.saveNote.label', 'Save the note being edited', 'Enregistrer la note en cours de modification'],
+      ['help.shortcuts.deleteNote.label', 'Delete the selected note', 'Supprimer la note sélectionnée'],
+      ['help.shortcuts.altStart.copy', 'The actions above respond to', 'Les actions ci-dessus répondent à'],
+      ['help.shortcuts.altMac.copy', 'and on macOS to', 'et sur macOS à'],
+      ['help.shortcuts.altAlso.copy', 'as well — which also means', 'également, ce qui signifie aussi que'],
+      [
+        'help.shortcuts.altShadow.copy',
+        "shadow the browser's own close-tab / new-window keys (a known rough edge, untouched in P3).",
+        'masquent les touches du navigateur pour fermer un onglet ou ouvrir une fenêtre (un défaut connu, non traité en P3).',
+      ],
+      [
+        'help.shortcuts.cutBoundStart.copy',
+        'The Edit menu\'s "Cut Note / Copy Note / Paste Note" entries are bound to',
+        'Les entrées du menu Édition "Couper la note / Copier la note / Coller la note" sont liées à',
+      ],
+      [
+        'help.shortcuts.cutConsole.copy',
+        'and they only write to the browser console: app-level note cut / copy / paste is not implemented.',
+        "et elles écrivent seulement dans la console du navigateur : couper / copier / coller une note au niveau de l'application n'est pas implémenté.",
+      ],
+      [
+        'help.shortcuts.cutCtrlTail.copy',
+        'the same letters are deliberately not intercepted by the app, so they cut, copy and paste text inside the editor as you would expect.',
+        "les mêmes lettres ne sont délibérément pas interceptées par l'application, donc elles coupent, copient et collent le texte dans l'éditeur comme on s'y attend.",
+      ],
+      // The Markdown card: its title, its columns, the sentence naming the editor, and the four cells.
+      ['help.markdown.title.label', 'Markdown blocks the editor renders', "Blocs Markdown rendus par l'éditeur"],
+      ['help.markdown.introStart.copy', 'The editor is', "L'éditeur est"],
+      [
+        'help.markdown.introEnd.copy',
+        'Everything below is a fenced code block whose opening fence names the renderer, i.e. three backticks, the language word, the body, then three backticks.',
+        "Tout ce qui suit est un bloc de code délimité dont la ligne d'ouverture nomme le moteur de rendu : trois accents graves, le mot du langage, le corps, puis trois accents graves.",
+      ],
+      ['help.table.block.label', 'Block', 'Bloc'],
+      ['help.table.renders.label', 'Renders', 'Rendu'],
+      ['help.markdown.katexStart.copy', 'KaTeX math, e.g.', 'Mathématiques KaTeX, par ex.'],
+      ['help.markdown.katexEnd.copy', 'arrays, \\def macros', 'tableaux, macros \\def'],
+      [
+        'help.markdown.mermaid.copy',
+        'Mermaid diagrams: flowchart, sequence, erDiagram, mindmap, timeline, …',
+        'Diagrammes Mermaid : flowchart, sequence, erDiagram, mindmap, timeline, …',
+      ],
+      [
+        'help.markdown.graphvizStart.copy',
+        'Graphviz DOT graphs (Vditor 3.11.3 ships',
+        'Graphes DOT Graphviz (Vditor 3.11.3 fournit',
+      ],
+      ['help.markdown.emoticonCell.copy', 'then a word', 'puis un mot'],
+      ['help.markdown.emoticonStart.copy', 'Emoticon completion — type', "Complétion d'émoji — tapez"],
+      ['help.markdown.emoticonEnd.copy', 'keep typing, press Enter', 'continuez à taper, appuyez sur Entrée'],
+      [
+        'help.markdown.cdn.copy',
+        'Those renderers are loaded by Vditor from its default CDN, so they need internet access today. Vendoring them (offline / intranet use) is phase P7.1 of',
+        "Ces moteurs de rendu sont chargés par Vditor depuis son CDN par défaut, ils ont donc besoin d'un accès internet aujourd'hui. Les intégrer localement (usage hors ligne / intranet) est la phase P7.1 de",
+      ],
+      // The "not built yet" card -- translated AS WRITTEN, including the two claims this application has since outgrown.
+      ['help.notBuilt.title.label', 'Not built yet', 'Pas encore construit'],
+      [
+        'help.notBuilt.assistant.copy',
+        'The assistant panel (the lightbulb button) shows a placeholder — there is no AI behind it.',
+        "Le panneau assistant (le bouton ampoule) affiche un espace réservé — il n'y a pas d'IA derrière.",
+      ],
+      [
+        'help.notBuilt.cutStart.copy',
+        'Cut / copy / paste of a note as an app feature (the menu entries and the',
+        "Couper / copier / coller une note comme fonction de l'application (les entrées de menu et les",
+      ],
+      [
+        'help.notBuilt.cutEnd.copy',
+        'shortcuts exist but only log; a real implementation needs clipboard + move semantics and belongs to P5 / P8).',
+        'raccourcis existent mais se contentent de journaliser ; une vraie implémentation demande le presse-papiers et la sémantique de déplacement, et relève de P5 / P8).',
+      ],
+      [
+        'help.notBuilt.parked.copy',
+        'Export / import, tags, autosave, history diff view — parked in P8.',
+        'Export / import, étiquettes, enregistrement automatique, comparaison des versions — en attente dans P8.',
+      ],
+      // The last card.
+      ['help.docs.title.label', 'More documentation', 'Documentation supplémentaire'],
+      [
+        'help.docs.readme.copy',
+        'The repository README carries the long Markdown tour (KaTeX, Mermaid, Graphviz examples) and',
+        'Le README du dépôt porte la longue visite Markdown (exemples KaTeX, Mermaid, Graphviz) et',
+      ],
+      [
+        'help.docs.holds.copy',
+        'holds the setup notes, the baseline smoke checklists and the phased plan:',
+        "contient les notes d'installation, les listes de contrôle de fumée de référence et le plan par phases :",
+      ],
+    ];
+    expect(rows.length, 'rows pinned in BOTH languages').toBe(46);
+    for (const [key, english, french] of rows) {
+      expect(en(key), key).toBe(english);
+      expect(fr(key), key).toBe(french);
+    }
+  });
+
+  it('THE HELP PAGE moved (`R8.3`, 2026-11-07): the page ASKS 48 times and holds NONE of the words it used to spell', () => {
+    // A count over source text (G48: `split`, never a constructed RegExp). 48 asks carry 46 distinct rows: the login
+    // word is asked twice (the button AND the bold word inside the paragraph, which is the one emphasis this page
+    // keeps) and `common.word.and.copy` is asked by both caption sentences under the shortcuts table.
+    expect(count(helpPageSource, "msg('")).toBe(48);
+    expect(count(helpPageSource, `:label="msg('help.button.login.label')"`)).toBe(1);
+    expect(count(helpPageSource, `<strong>{{ msg('help.button.login.label') }}</strong>`)).toBe(1);
+    expect(count(helpPageSource, `msg('common.word.and.copy')`)).toBe(2);
+    // What the page still spells, on purpose: the TOKENS. Key names, paths, the fenced fences a reader types, the
+    // sample expression, the route it shows and the URL. A token is not a translatable word, and the renderer keywords
+    // (`flowchart`, `sequence`, `erDiagram`, `mindmap`, `timeline`) are words the EDITOR reads -- they live in the
+    // dictionary row above and are not markup here, which is why they are not in this list.
+    for (const token of [
+      '<code>Alt</code>',
+      '<code>Cmd</code>',
+      '<code>Ctrl</code>',
+      '<code>F2</code>',
+      '<code>```math … ```</code>',
+      '<code>E = mc^2</code>',
+      '<code>docs/MASTER_PLAN.md</code>',
+      '<code>dist/js/graphviz/viz.js</code>',
+      '<code>/browse</code>',
+      '{{ backendUrl }}/check-auth?redirect=…',
+      '302 → /oauth2/authorization/keycloak',
+      'github.com/boucaron/NoteNode',
+    ]) {
+      expect(count(helpPageSource, token), token).toBeGreaterThan(0);
+    }
+    expect(count(helpPageSource, '<code>:</code>')).toBe(2);
+    // The words the page used to spell plainly. Counted ZERO, file by file, the way the dialog moves were counted.
+    for (const old of [
+      'NoteNode — help',
+      'Signing in',
+      'Keyboard shortcuts (inside Browse)',
+      'Markdown blocks the editor renders',
+      'Not built yet',
+      'More documentation',
+      'label="Login"',
+      'label="Browse"',
+      'label="Back"',
+      '>Keys<',
+      '>Action<',
+      '>Block<',
+      '>Renders<',
+      '>New note<',
+      '>Rename the selected note<',
+      '>Save the note being edited<',
+      '>Delete the selected note<',
+      'then a word',
+      'Mermaid diagrams: flowchart',
+      'KaTeX math, e.g.',
+      'Graphviz DOT graphs',
+      'Emoticon completion',
+      'The actions above respond to',
+      'The Edit menu',
+      'Those renderers are loaded',
+      'The assistant panel',
+      'Export / import, tags, autosave',
+      'The repository README',
+      'holds the setup notes',
+      'with a session cookie',
+      'NoteNode has no login page',
+    ]) {
+      expect(count(helpPageSource, old), old).toBe(0);
     }
   });
 });
