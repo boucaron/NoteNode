@@ -503,8 +503,17 @@ describe('the line budget of row 8, measured against both numbers of the ruling'
        768 px in the owner's measured 1152 px dialog. WHY: that reading answered a 337 px `q-table` inside a 288 px
        `col-3` -- 49 px over its own column -- with the `Diff` cell clipped by 31 px. The three numbers below are that
        file's own measurement today; the block above this one stands exactly as written. */
-    expect(lines(historyDialogSource)).toBe(432);
-    expect(lines(historyDialogSource) - 250).toBe(182);
-    expect(500 - lines(historyDialogSource)).toBe(68);
+    /* RE-POINTED 2026-11-07 (`R8.3`, the owner's word "The dialogs are not done, do it"): 432 -> 436, +4 lines written
+       and 0 removed: one import line, the two comment lines that carry the ruling, and the `msg` name this Options-API
+       component must RETURN for its markup to read it (gotcha G39 / TS18004, the same reason `formatDetailDate` is
+       returned here). The strings themselves -- this dialog's `History` heading, its `Restore` and `Diff` controls and
+       the `Close` it shares with five other dialogs (rows `common.history.label`, `common.button.restore.label`,
+       `common.button.diff.label`, `common.button.close.label` in `src/i18n/messages.ts`) -- are ASKED and add no markup
+       line here. No line was deleted and no line re-wrapped: prettier left this file's formatting alone. `Live` and
+       `Deleted` are NOT part of this act -- they belong to
+       `features/history/historyActiveWords.ts` and `features/trash/trashLabels.ts`, which group B owns. */
+    expect(lines(historyDialogSource)).toBe(436);
+    expect(lines(historyDialogSource) - 250).toBe(186);
+    expect(500 - lines(historyDialogSource)).toBe(64);
   });
 });

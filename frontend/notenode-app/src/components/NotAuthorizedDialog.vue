@@ -1,20 +1,23 @@
 <template>
   <q-dialog v-model="model" persistent>
     <q-card style="width: 600px; max-width: 95vw">
-      <q-card-section class="text-h6"> Not authorized </q-card-section>
+      <q-card-section class="text-h6">{{ msg('common.refusal.notAuthorized.copy') }}</q-card-section>
 
       <q-card-section>
         <p>{{ detail }}</p>
-        <p>
-          You are signed in, but this application turns away every address for a signed-in caller whose login does not
-          carry the role it gates on. Nothing you asked for was done. The two buttons below are the ways out of this
-          screen: end the session, or sign in again.
-        </p>
+        <p>{{ msg('dialog.permission.body.copy') }}</p>
       </q-card-section>
 
       <q-card-actions align="right">
-        <q-btn dense size="md" flat label="Log out" @click="emit('logout')" />
-        <q-btn dense size="md" flat color="primary" label="Log in again" @click="emit('logInAgain')" />
+        <q-btn dense size="md" flat :label="msg('common.button.logout.label')" @click="emit('logout')" />
+        <q-btn
+          dense
+          size="md"
+          flat
+          color="primary"
+          :label="msg('dialog.permission.loginAgain.label')"
+          @click="emit('logInAgain')"
+        />
       </q-card-actions>
     </q-card>
   </q-dialog>
@@ -22,6 +25,7 @@
 
 <script setup lang="ts">
 import { computed } from 'vue';
+import { msg } from '../i18n/messages';
 
 /**
  * NEW 2026-10-25 - the refusal dialog, in the shape you ruled on 2026-10-25: an error dialog carrying two buttons,

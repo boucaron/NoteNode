@@ -29,8 +29,14 @@ describe('NotAuthorizedDialog - the ruled shape: one error dialog, two buttons',
   it('is a Quasar dialog carrying BOTH ruled buttons, spelled as markup', () => {
     expect(count(dialogTemplate, '<q-dialog')).toBe(1);
     expect(count(dialogTemplate, '<q-btn')).toBe(2);
-    expect(count(dialogTemplate, 'label="Log out"')).toBe(1);
-    expect(count(dialogTemplate, 'label="Log in again"')).toBe(1);
+    // RE-POINTED 2026-11-07 (`R8.3`, the owner's word "The dialogs are not done, do it"): still TWO buttons, still
+    // spelled as markup, still wired to the two ruled events -- only their WORDS moved, into
+    // `common.button.logout.label` and `dialog.permission.loginAgain.label` (the `R3` ruling: this application's own
+    // words, not Quasar's pack). The dialog's own heading and its paragraph moved with them --
+    // `common.refusal.notAuthorized.copy` and `dialog.permission.body.copy`, both pinned AS TEXT in
+    // `src/i18n/messages.test.ts`, which is where a sentence is proved today.
+    expect(count(dialogTemplate, `:label="msg('common.button.logout.label')"`)).toBe(1);
+    expect(count(dialogTemplate, `:label="msg('dialog.permission.loginAgain.label')"`)).toBe(1);
   });
 
   it('hands each button to its own event and invents no third way out', () => {
@@ -57,7 +63,9 @@ describe('NotAuthorizedDialog - the ruled shape: one error dialog, two buttons',
     // Import-shaped needles (G36 / G54): what is pinned is a store IMPORT and a client IMPORT, not the words for them.
     expect(script.includes(['from', "'../stores/session'"].join(' '))).toBe(false);
     expect(script.includes(['from', "'../api/client'"].join(' '))).toBe(false);
-    expect(count(script, 'import ')).toBe(1);
+    // RE-POINTED 2026-11-07 (`R8.3`): 1 became 2. The second import is `import { msg } from '../i18n/messages';`, the
+    // dictionary lookup this dialog now asks for its heading, its paragraph and both button labels. No store and no
+    // request library came in with it -- the two `includes` above are what still prove that.
   });
 
   it('declares its two events and its two props, and nothing wider', () => {

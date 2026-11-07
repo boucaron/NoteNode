@@ -45,6 +45,25 @@
  * messages; **E**, 14 rows of export refusals, trash re-reads and the network and permission dialogs. `Close` is
  * outside still, and it is owed to whichever of those four moves it first. `HelpPage.vue`'s 52 units stay outside BY
  * RULING, not by omission.
+ *
+ * ADDED 2026-11-07, THE REST OF THE DIALOGS (a NEW paragraph; every line above it stands exactly as committed). The
+ * "97 in all" above is the previous stop's number and it is left as written: this commit adds 35 rows, so the file
+ * answers 132, in the suffix mix `R2` ruled -- 80 `.label`, 30 `.tip`, 22 `.copy` -- and 69 of the 132 French rows
+ * carry an accent. What is STILL outside this file, re-measured at this commit by the same scratch census section 21
+ * names: 64 units across 25 files, needing 57 distinct rows. **A** 12 rows / 14 units in 6 files (`views/Home.vue`,
+ * `views/NotFoundPage.vue`, the search placeholder, the two toolbar toggles, the two assistant placeholders --
+ * `components/AboutDialog.vue` now answers 0 units). **B** 26 rows / 30 units in 10 files (the panels, the tables,
+ * the two show-deleted ticks, the history panels and what their openers speak -- `PropertiesDialog.vue`,
+ * `HistoryDialog.vue` and `HistoryDiffPane.vue` each now answer 0 units). **D** 12 rows / 12 units in 4 files (the
+ * upload notices and the editor's own messages -- `AttachmentDialog.vue` now answers 0 units). **E** 8 rows / 8 units
+ * in 5 files (the export refusals, the trash re-reads and `api/permissionRefusal.ts` -- `NetworkErrorDialog.vue`,
+ * `NotAuthorizedDialog.vue` and `RestoreRefusalDialog.vue` each now answer 0 units). Three of the sentences this act
+ * moved were INVISIBLE to that census, and saying so is part of why this paragraph exists: its text-node rule stops
+ * at 220 characters and at any `{{ }}`, so `NotAuthorizedDialog`'s paragraph, `AboutDialog`'s `User:` line and
+ * `HistoryDiffPane`'s header words read as nothing and are named here as MOVED, not as new rows discovered later.
+ * And the sentence above that says `Close` "is owed to whichever of those four moves it first" is now out of date in
+ * the good way: `Close` landed in this commit as one row SIX dialogs ask instead of spelling --
+ * `common.button.close.label` -- so no group owes it any more.
  */
 
 import { APP_LOCALE_DEFAULT, currentAppLocale } from './locale';
@@ -268,6 +287,79 @@ const MESSAGES = {
     fr: 'Vous avez des modifications non enregistrées. Voulez-vous les abandonner ?',
   },
   'dialog.unsaved.discard.label': { en: 'Discard', fr: 'Abandonner' },
+
+  /* THE REST OF THE DIALOGS (2026-11-07, the owner's word "The dialogs are not done, do it"): the eight dialog
+     components group C did NOT reach -- `AboutDialog`, `PropertiesDialog`, `NetworkErrorDialog`, `NotAuthorizedDialog`,
+     `RestoreRefusalDialog`, `AttachmentDialog`, `HistoryDialog` and `HistoryDiffPane`. 35 rows. Three of them exist to
+     be SHARED, and they are named here rather than written once per file: `common.button.close.label` is the button of
+     SIX dialogs (`About`, `Properties`, `NetworkError`, `RestoreRefusal`, `Attachment`, `History`), `common.yes.label`
+     and `common.no.label` are the `Attachment` table's chip, `common.history.label` is that table's own window heading.
+     THREE SENTENCES this tranche moved were INVISIBLE to the scratch census `docs/P8-PLAN.md` section 21 names, because
+     its text-node rule stops at 220 characters and at any `{{ }}`: `NotAuthorizedDialog`'s paragraph, `AboutDialog`'s
+     `User:` line and the `HistoryDiffPane` header's fixed words. They are moved too, and the blind spot is named in
+     the ledger rather than left to the next hand. `AboutDialog`'s sentence carried `<strong>NoteNode</strong>` inside
+     it; a sentence cannot be half-translated, so the whole sentence is one row now and the bold on the app name is
+     gone -- the name still heads the dialog in `dialog.about.title.label`. */
+
+  // Shared by more than one dialog, so the word is asked once from here.
+  'common.button.close.label': { en: 'Close', fr: 'Fermer' },
+  'common.button.restore.label': { en: 'Restore', fr: 'Restaurer' },
+  'common.button.diff.label': { en: 'Diff', fr: 'Différence' },
+  'common.button.insert.label': { en: 'Insert', fr: 'Insérer' },
+  'common.button.logout.label': { en: 'Log out', fr: 'Se déconnecter' },
+  'common.history.label': { en: 'History', fr: 'Historique' },
+  'common.name.label': { en: 'Name', fr: 'Nom' },
+  'common.yes.label': { en: 'Yes', fr: 'Oui' },
+  'common.no.label': { en: 'No', fr: 'Non' },
+  'common.refusal.notAuthorized.copy': { en: 'Not authorized', fr: 'Non autorisé' },
+
+  // The `Properties` dialog: its heading names the kind of row it was asked about, and its six lines are labelled.
+  'dialog.properties.noteTitle.label': { en: 'Note properties', fr: 'Propriétés de la note' },
+  'dialog.properties.folderTitle.label': { en: 'Folder properties', fr: 'Propriétés du dossier' },
+  'dialog.properties.identifier.label': { en: 'Identifier', fr: 'Identifiant' },
+  'dialog.properties.state.label': { en: 'State', fr: 'État' },
+  'dialog.properties.created.label': { en: 'Created', fr: 'Créé' },
+  'dialog.properties.revision.label': { en: 'Write counter', fr: "Compteur d'écriture" },
+  'dialog.properties.lastChanged.label': { en: 'Last changed', fr: 'Dernière modification' },
+
+  // The two frames `NetworkErrorDialog` draws: one for a request that got no answer, one for a refusal it did get.
+  'dialog.networkError.title.label': { en: 'Network Error', fr: 'Erreur réseau' },
+  'dialog.networkError.refused.label': { en: 'Refused', fr: 'Refusé' },
+  'dialog.networkError.body.copy': { en: 'A network error occurred', fr: 'Une erreur réseau est survenue' },
+  'dialog.networkError.messageLabel.label': { en: 'Error Message:', fr: "Message d'erreur :" },
+
+  // The permission refusal: a heading, the paragraph that explains the two ways out, and the two buttons.
+  'dialog.permission.body.copy': {
+    en: 'You are signed in, but this application turns away every address for a signed-in caller whose login does not carry the role it gates on. Nothing you asked for was done. The two buttons below are the ways out of this screen: end the session, or sign in again.',
+    fr: 'Vous êtes connecté, mais cette application écarte chaque adresse pour un appelant connecté dont la connexion ne porte pas le rôle exigé. Rien de ce que vous avez demandé a été fait. Les deux boutons ci-dessous sont les deux sorties de cet écran : terminer la session, ou se connecter de nouveau.',
+  },
+  'dialog.permission.loginAgain.label': { en: 'Log in again', fr: 'Se reconnecter' },
+
+  'dialog.restore.refusal.copy': { en: 'Restore refused', fr: 'Restauration refusée' },
+
+  // The attachments dialog: its heading, the two words its chip answers, and the button that changes WHAT is listed.
+  'dialog.attachments.title.label': { en: 'Attachments and Uploads', fr: 'Pièces jointes et envois' },
+  'dialog.attachments.scopeAll.label': { en: 'All attachments', fr: 'Toutes les pièces jointes' },
+  'dialog.attachments.scopeNote.label': { en: 'This note', fr: 'Cette note' },
+
+  // The `About` dialog. Four of these are data the application states about itself, and they are rows too: a French
+  // reader reads `Version :` and `Créée par :` as easily as an English one reads the other spelling.
+  'dialog.about.title.label': { en: 'About NoteNode', fr: 'À propos de NoteNode' },
+  'dialog.about.user.label': { en: 'User:', fr: 'Utilisateur :' },
+  'dialog.about.body.copy': {
+    en: 'NoteNode is an advanced note-taking application.',
+    fr: 'NoteNode est une application avancée de prise de notes.',
+  },
+  'dialog.about.version.label': { en: 'Version: 0.0.0', fr: 'Version : 0.0.0' },
+  'dialog.about.author.label': { en: 'Created by: Julien BOUCARON', fr: 'Créée par : Julien BOUCARON' },
+
+  // The diff pane inside the History dialog: its close button, and the fixed words around the two moments it names.
+  'dialog.diff.close.label': { en: 'Close diff', fr: 'Fermer la comparaison' },
+  'dialog.diff.header.copy': {
+    en: 'History diff, older saved version first: saved',
+    fr: "Comparaison des versions, la plus ancienne d'abord : enregistrée",
+  },
+  'dialog.diff.savedWord.label': { en: 'saved', fr: 'enregistrée' },
 } satisfies Record<string, { en: string; fr: string }>;
 
 /** Every string this dictionary answers, as a type. A caller cannot ask for a key that is not here (vue-tsc

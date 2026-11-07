@@ -1,7 +1,7 @@
 <template>
   <q-dialog v-model="model">
     <q-card style="width: 90vw; max-width: 95vw">
-      <q-card-section class="text-h6"> Attachments and Uploads </q-card-section>
+      <q-card-section class="text-h6">{{ msg('dialog.attachments.title.label') }}</q-card-section>
 
       <q-table
         :rows="attachments"
@@ -17,13 +17,13 @@
       >
         <template v-slot:body-cell-isDeleted="props">
           <q-chip :color="props.row.isDeleted ? 'negative' : 'positive'" text-color="white" dense>
-            {{ props.row.isDeleted ? 'Yes' : 'No' }}
+            {{ props.row.isDeleted ? msg('common.yes.label') : msg('common.no.label') }}
           </q-chip>
         </template>
       </q-table>
 
       <q-card-actions align="right">
-        <q-btn dense size="md" flat label="Close" @click="onClose" />
+        <q-btn dense size="md" flat :label="msg('common.button.close.label')" @click="onClose" />
 
         <!-- P5.11 (2026-10-30, docs/P5-PLAN.md section 6 row 7, your answer 4): the switch between the note on screen's
              attachments and every attachment this application holds. The LABEL is what the OTHER list is - the button
@@ -37,11 +37,13 @@
           size="md"
           flat
           color="primary"
-          :label="scope === 'note' ? 'All attachments' : 'This note'"
+          :label="
+            scope === 'note' ? msg('dialog.attachments.scopeAll.label') : msg('dialog.attachments.scopeNote.label')
+          "
           @click="onScopeToggle"
         />
 
-        <q-btn dense size="md" flat color="primary" label="Insert" @click="onInsert" />
+        <q-btn dense size="md" flat color="primary" :label="msg('common.button.insert.label')" @click="onInsert" />
       </q-card-actions>
     </q-card>
   </q-dialog>
@@ -49,6 +51,7 @@
 
 <script lang="ts">
 import { defineComponent, computed, PropType } from 'vue';
+import { msg } from '../../i18n/messages';
 import type { QTableColumn } from 'quasar';
 import type { NoteAttachment } from '../../models/NoteAttachment';
 
@@ -152,6 +155,9 @@ export default defineComponent({
       onInsert,
       onPagination,
       onScopeToggle,
+      // `R8.3` (2026-11-07, the owner's word "The dialogs are not done, do it"): the heading, the chip's two words, the
+      // scope switch and both buttons are asked from `src/i18n/messages.ts` at RENDER time.
+      msg,
     };
   },
 });

@@ -2,7 +2,7 @@
   <!-- HISTORY -->
   <q-dialog v-model="historyDialogVisible">
     <q-card style="width: 90vw; max-width: 95vw">
-      <q-card-section class="text-h6">History</q-card-section>
+      <q-card-section class="text-h6">{{ msg('common.history.label') }}</q-card-section>
 
       <!-- THE FOLDER BODY: one dialog for both saved-version lists, only the body changes. The folder table and its
            plain-text pane are in ./FolderHistoryPane.vue (that file's header writes the line-budget reason); which
@@ -126,7 +126,7 @@
                   size="xs"
                   color="primary"
                   icon="restore"
-                  label="Restore"
+                  :label="msg('common.button.restore.label')"
                   :disable="!canRestoreSavedVersion(props.row)"
                   @click="restoreSavedVersion(props.row)"
                 />
@@ -149,7 +149,7 @@
                   size="xs"
                   color="primary"
                   icon="diff_stat"
-                  label="Diff"
+                  :label="msg('common.button.diff.label')"
                   :disable="!canShowHistoryDiff(props.row)"
                   @click="openHistoryDiff(props.row)"
                 />
@@ -193,7 +193,7 @@
       </div>
 
       <q-card-actions align="right">
-        <q-btn dense size="sm" flat label="Close" @click="closeDialogHistory" />
+        <q-btn dense size="sm" flat :label="msg('common.button.close.label')" @click="closeDialogHistory" />
       </q-card-actions>
     </q-card>
   </q-dialog>
@@ -216,6 +216,7 @@
    gate still reported (`Browse.vue`'s attachment dialog) is cleared in the same commit, which is what lets
    `@typescript-eslint/no-explicit-any` become `error` (decision D9). */
 import { defineComponent, computed, toRef, PropType, watch } from 'vue';
+import { msg } from '../../i18n/messages';
 
 import NetworkErrorDialog from '../../components/NetworkErrorDialog.vue';
 import type { Note } from '../../models/Note';
@@ -418,6 +419,9 @@ export default defineComponent({
       closeDialogHistory,
       historyDialogVisible,
       updateDarkMode,
+      // `R8.3` (2026-11-07, the owner's word "The dialogs are not done, do it"): the heading and the three controls are
+      // asked from `src/i18n/messages.ts` at RENDER time, so the drawer's `Language` entry re-draws this dialog.
+      msg,
     };
   },
 });

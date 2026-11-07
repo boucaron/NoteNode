@@ -33,7 +33,7 @@
       </q-card-section>
 
       <q-card-actions align="right">
-        <q-btn dense size="md" flat label="Close" v-close-popup @click="close" />
+        <q-btn dense size="md" flat :label="msg('common.button.close.label')" v-close-popup @click="close" />
       </q-card-actions>
     </q-card>
   </q-dialog>
@@ -74,6 +74,10 @@ import { storeToRefs } from 'pinia';
 
 import { changedLine, changedMoment } from '../features/changeAttribution/changeLabels';
 import { folderStateLabel, noteStateLabel } from '../features/trash/trashLabels';
+/* `R8.3` (2026-11-07, the owner's word "The dialogs are not done, do it"): the ask itself. This file is
+ * `<script setup>`, so the name imported here is the name its markup reads -- no `setup` return is needed, which is
+ * the other half of gotcha G39. */
+import { msg } from '../i18n/messages';
 import { usePropertiesStore } from '../stores/propertiesStore';
 import type { Note } from '../models/Note';
 import type { NoteNode } from '../models/NoteNode';
@@ -97,7 +101,9 @@ const close = () => {
 const row = computed(() => subject.value?.row ?? null);
 const isNote = computed(() => subject.value?.kind === 'note');
 
-const heading = computed(() => (isNote.value ? 'Note properties' : 'Folder properties'));
+const heading = computed(() =>
+  isNote.value ? msg('dialog.properties.noteTitle.label') : msg('dialog.properties.folderTitle.label'),
+);
 
 /**
  * The name of the thing, from the model that has it: a note row spells it `title`, a folder row spells it `name`, and
@@ -137,16 +143,16 @@ const lines = computed(() => {
   }
 
   return [
-    { label: isNote.value ? 'Title' : 'Name', value: nameValue.value },
+    { label: isNote.value ? msg('common.title.label') : msg('common.name.label'), value: nameValue.value },
     // The identifier, printed because it is the handle every write of this app names, and the one thing a reader needs
     // to check a row against the database or another window.
-    { label: 'Identifier', value: held.id ?? '' },
-    { label: 'State', value: stateValue.value },
+    { label: msg('dialog.properties.identifier.label'), value: held.id ?? '' },
+    { label: msg('dialog.properties.state.label'), value: stateValue.value },
     // A naive local value (`create_date`, no offset) - `changedMoment` prints the wall clock it spells, the D-28 rule
     // `features/history/formatHistoryDate.ts` records, and `''` prints nothing rather than `1970-01-01`.
-    { label: 'Created', value: held.createDate ? changedMoment(held.createDate) : '' },
-    { label: 'Write counter', value: String(held.revision) },
-    { label: 'Last changed', value: changedValue.value },
+    { label: msg('dialog.properties.created.label'), value: held.createDate ? changedMoment(held.createDate) : '' },
+    { label: msg('dialog.properties.revision.label'), value: String(held.revision) },
+    { label: msg('dialog.properties.lastChanged.label'), value: changedValue.value },
   ];
 });
 </script>

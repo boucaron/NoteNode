@@ -74,13 +74,18 @@ describe('RestoreRefusalDialog - the ruled shape (27c, option A): the shipped me
     expect(count(dialogSource, 'defineProps')).toBe(1);
     // The heading is this component's own words, and it is not the backend's sentence: nothing here holds a refusal
     // sentence of its own, which is the 2026-10-25 error ruling `NotAuthorizedDialog.vue` states in its own header.
-    expect(count(dialogTemplate, 'Restore refused')).toBe(1);
+    // RE-POINTED 2026-11-07 (`R8.3`, the dialogs tranche): the heading is still THIS component's own two words, it is
+    // now ASKED -- `msg('dialog.restore.refusal.copy')`, a row of `src/i18n/messages.ts` whose English side is pinned
+    // as text in `src/i18n/messages.test.ts`. `Restore refused` spelled plainly answers 0 here for that reason alone.
+    expect(count(dialogTemplate, "msg('dialog.restore.refusal.copy')")).toBe(1);
   });
 
   it('is dismissible - the 403 dialog is the persistent one, and a read refusal needs no second way out', () => {
     expect(count(dialogTemplate, 'persistent')).toBe(0);
     expect(count(dialogTemplate, '<q-btn')).toBe(1);
-    expect(count(dialogTemplate, 'label="Close"')).toBe(1);
+    // RE-POINTED 2026-11-07 (`R8.3`): the one way out is still this dialog's own `Close` button and still Quasar's own
+    // `v-close-popup`; only the WORD moved, into the row SIX dialogs share (`common.button.close.label`).
+    expect(count(dialogTemplate, `:label="msg('common.button.close.label')"`)).toBe(1);
     expect(count(dialogTemplate, 'v-close-popup')).toBe(1); // Quasar's own way out, so this component emits nothing
   });
 
@@ -91,7 +96,10 @@ describe('RestoreRefusalDialog - the ruled shape (27c, option A): the shipped me
     expect(count(dialogSource, "visible.value = sentence !== '';")).toBe(1);
     expect(count(dialogSource, 'computed(')).toBe(0);
     expect(count(dialogSource, 'defineEmits')).toBe(0);
-    expect(count(dialogSource, 'import ')).toBe(1);
+    // RE-POINTED 2026-11-07 (`R8.3`): 1 became 2. The second is `import { msg } from '../i18n/messages';` -- the ask
+    // for its heading and its close label. Still no store, no composable, no request and no emit: the loop below is
+    // what still proves that.
+    expect(count(dialogSource, 'import ')).toBe(2);
     expect(count(dialogSource, "from 'vue'")).toBe(1);
     for (const needle of [AXIOS_FROM, TRASH_STORE_IMPORT, '/api/', 'api/client', 'axios', 'Notify']) {
       expect(count(dialogSource, needle), needle).toBe(0);

@@ -384,7 +384,15 @@ describe('the attachments scope (a note open, no note open, and the switch betwe
     expect(attachmentDialogSource).toContain('const scope = computed(() => props.attachmentsScope);');
     expect(attachmentDialogSource).toContain("emit('scope-toggle');");
     expect(attachmentDialogSource).toContain('v-if="scope !== \'none\'"');
-    expect(attachmentDialogSource).toContain(":label=\"scope === 'note' ? 'All attachments' : 'This note'\"");
+    // RE-POINTED 2026-11-07 (`R8.3`, the owner's word "The dialogs are not done, do it"): the button's two WORDS moved
+    // into the dictionary (`dialog.attachments.scopeAll.label` / `.scopeNote.label`), which pushed the attribute past
+    // prettier's 120-column rule -- it is now THREE lines (`:label="`, the expression, the closing quote), so the
+    // expression is pinned whole and the split is pinned beside it. The ternary, the `v-if` and the emit are unchanged,
+    // which is the claim this row is about: the dialog still READS the scope and never decides one.
+    expect(attachmentDialogSource).toContain(':label="\n');
+    expect(attachmentDialogSource).toContain(
+      `scope === 'note' ? msg('dialog.attachments.scopeAll.label') : msg('dialog.attachments.scopeNote.label')`,
+    );
   });
 });
 
@@ -681,9 +689,13 @@ describe('the move, as source text (G48: counted with split, never new RegExp)',
     expect(lines(attachmentsSource)).toBe(271);
     // the same two files measured against the 500-line redesign line the ruling of 2026-10-30 names: 229 lines of room
     // here, 342 in the dialog. Both numbers read off this tree, neither remembered.
+    // RE-POINTED A FIFTH TIME 2026-11-07 (`R8.3`, the dialog tranche): the dialog 158 -> 164 lines, so the room is 336
+    // and the headroom under the 250-line aim is 86. The six lines are its heading, its chip's two words and the three
+    // buttons now asked from `src/i18n/messages.ts`, plus prettier's split of the scope attribute into three lines;
+    // `useAttachments.ts` itself is NOT part of this act and its 271 / 229 above are untouched.
     expect(500 - lines(attachmentsSource)).toBe(229);
-    expect(500 - lines(attachmentDialogSource)).toBe(342);
+    expect(500 - lines(attachmentDialogSource)).toBe(336);
     expect(lines(attachmentDialogSource)).toBeLessThanOrEqual(250);
-    expect(250 - lines(attachmentDialogSource)).toBe(92);
+    expect(250 - lines(attachmentDialogSource)).toBe(86);
   });
 });

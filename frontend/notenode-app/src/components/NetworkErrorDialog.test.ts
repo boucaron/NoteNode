@@ -34,19 +34,36 @@ const templateBlock = (source: string) => source.slice(source.indexOf('<template
 
 const template = templateBlock(dialogSource);
 
+/* `R8.3` (2026-11-07, the owner's word "The dialogs are not done, do it"): the Close button's WORD moved into
+ * `src/i18n/messages.ts`, which is what `common.button.close.label` was created for -- the same button of SIX
+ * dialogs. The markup fragment is otherwise this dialog's own, so it is spelled here in two pieces (G36) and the
+ * two files that borrow this shape count the same fragment. */
+const CLOSE_BUTTON_MARKUP = [
+  `<q-btn dense size="md" flat :label="msg('common.button.close.label')" `,
+  'v-close-popup />',
+].join('');
+
 describe('NetworkErrorDialog.vue - the frame a failure deserves (2026-10-31, item 26)', () => {
   it('draws TWO headlines, chosen from the kind the interceptor recorded, and one of them is the shipped word', () => {
     expect(count(template, '{{ headline }}')).toBe(1);
-    expect(count(dialogSource, "'Refused'")).toBe(1);
-    expect(count(dialogSource, "'Network Error'")).toBe(1);
+    // RE-POINTED 2026-11-07 (`R8.3`, the dialogs tranche): the two headline WORDS are no longer spelled in this
+    // component -- they are asked, `msg('dialog.networkError.refused.label')` for a refusal and
+    // `msg('dialog.networkError.title.label')` for a failure with no answer. The claim is unchanged: the file still
+    // holds a choice between exactly two headlines, and the shipped one still exists. 1 became 1, on a new needle.
+    expect(count(dialogSource, "msg('dialog.networkError.refused.label')")).toBe(1);
+    expect(count(dialogSource, "msg('dialog.networkError.title.label')")).toBe(1);
     // One headline in the markup: the dialog does not carry two cards or two headings, it carries one heading and a
     // choice between two words for it.
     expect(count(template, 'text-h6')).toBe(1);
   });
 
   it("keeps the `noAnswer` frame's shipped wording word for word, because a real network failure must read as it always read", () => {
-    expect(count(template, 'A network error occurred')).toBe(1);
-    expect(count(template, 'Error Message:')).toBe(1);
+    // RE-POINTED 2026-11-07 (`R8.3`): the shipped wording is the same wording, held in the dictionary rows
+    // `dialog.networkError.body.copy` ('A network error occurred' / 'Une erreur réseau est survenue') and
+    // `dialog.networkError.messageLabel.label` ('Error Message:' / "Message d'erreur :"). The English side is pinned
+    // AS TEXT in `src/i18n/messages.test.ts`, so "word for word" is still proved -- just not in this file.
+    expect(count(template, "msg('dialog.networkError.body.copy')")).toBe(1);
+    expect(count(template, "msg('dialog.networkError.messageLabel.label')")).toBe(1);
     // Both lines are drawn only for the frame they were written for - which is why a refusal cannot reach them.
     expect(count(template, 'v-if="!refusal"')).toBe(2);
   });
@@ -101,7 +118,7 @@ describe('NetworkErrorDialog.vue - the frame a failure deserves (2026-10-31, ite
     expect(count(template, '<q-card style="width: 600px; max-width: 95vw">')).toBe(1);
     expect(count(template, '<q-card-section class="text-h6">')).toBe(1);
     expect(count(template, '<q-card-actions align="right">')).toBe(1);
-    expect(count(template, '<q-btn dense size="md" flat label="Close" v-close-popup />')).toBe(1);
+    expect(count(template, CLOSE_BUTTON_MARKUP)).toBe(1);
     expect(count(template, 'persistent')).toBe(0);
     expect(count(dialogSource, 'emit(')).toBe(1);
   });

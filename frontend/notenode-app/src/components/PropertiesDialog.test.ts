@@ -42,6 +42,15 @@ const SERVICE_CALL = ['Note', 'Service.'].join('');
    `src/api/client.test.ts` counts is a literal, and a literal is what is pinned here. */
 const PROXY_PREFIX = ["'", '/api/'].join('');
 
+/* `R8.3` (2026-11-07, the owner's word "The dialogs are not done, do it"): the Close button's WORD moved into
+ * `src/i18n/messages.ts` (the row SIX dialogs share, `common.button.close.label`). The markup line is unchanged
+ * apart from the leading `:` and the call, and `v-close-popup` AND `@click="close"` are still on the SAME button --
+ * so the fragment is pinned whole, spelled in two pieces (G36) because it carries both quote kinds. */
+const CLOSE_BUTTON_MARKUP = [
+  `<q-btn dense size="md" flat :label="msg('common.button.close.label')" v-close-popup`,
+  ` @click="close" />`,
+].join('');
+
 describe('PropertiesDialog — the ruled shape: one popup, six lines, the row itself', () => {
   it('is ONE Quasar popup, the card and close structure the two message dialogs already use', () => {
     expect(count(dialogTemplate, '<q-dialog')).toBe(1);
@@ -50,7 +59,7 @@ describe('PropertiesDialog — the ruled shape: one popup, six lines, the row it
     // 600px / 95vw, same right-aligned actions, one Close button. A borrowed shape, not a new invention.
     expect(count(dialogTemplate, '<q-card style="width: 600px; max-width: 95vw">')).toBe(1);
     expect(count(dialogTemplate, '<q-card-actions align="right">')).toBe(1);
-    expect(count(dialogTemplate, '<q-btn dense size="md" flat label="Close" v-close-popup @click="close" />')).toBe(1);
+    expect(count(dialogTemplate, CLOSE_BUTTON_MARKUP)).toBe(1);
     // `v-close-popup` AND `@click="close"` on the same button: Quasar closes the popup, and the handler writes `null`
     // through the store's own `closeProperties`. Two halves of one close, pinned as one line of markup.
     expect(count(dialogSource, 'store.closeProperties();')).toBe(2);
@@ -70,23 +79,30 @@ describe('PropertiesDialog — the ruled shape: one popup, six lines, the row it
   it('the six lines it prints are SIX, named, and one of them is the pair this piece exists to make visible', () => {
     // The labels are data in the `lines` computed (the script half), not markup, because the rows are drawn by one
     // `v-for` and a sixth fact must not need a sixth piece of markup.
+    // RE-POINTED 2026-11-07 (`R8.3`, the dialogs tranche): SIX lines are still SIX and still NAMED, but the six names
+    // are ASKED now -- `common.title.label` / `common.name.label` for the first (the pair this piece exists to make
+    // visible), then `dialog.properties.identifier.label`, `.state.label`, `.created.label`, `.revision.label`,
+    // `.lastChanged.label`. The pair still moves on `isNote.value`, and every entry is still one line, which is what
+    // keeps the `{ label:` count below at SIX.
     for (const label of [
-      "isNote.value ? 'Title' : 'Name'",
-      "label: 'Identifier'",
-      "label: 'State'",
-      "label: 'Created'",
-      "label: 'Write counter'",
-      "label: 'Last changed'",
+      `isNote.value ? msg('common.title.label') : msg('common.name.label')`,
+      `label: msg('dialog.properties.identifier.label')`,
+      `label: msg('dialog.properties.state.label')`,
+      `label: msg('dialog.properties.created.label')`,
+      `label: msg('dialog.properties.revision.label')`,
+      `label: msg('dialog.properties.lastChanged.label')`,
     ]) {
       expect(count(dialogSource, label), label).toBe(1);
     }
 
     expect(count(dialogSource, '{ label:')).toBe(6);
     expect(count(dialogTemplate, 'v-for="line in lines"')).toBe(1);
-    // The heading names which group opened the dialog, from the subject's own `kind` — not from a guess about what the
-    // person clicked.
-    expect(count(dialogSource, "'Note properties'")).toBe(1);
-    expect(count(dialogSource, "'Folder properties'")).toBe(1);
+    // The heading names which group opened the dialog, from the subject's own `kind` -- not from a guess about what the
+    // person clicked. RE-POINTED 2026-11-07 (`R8.3`): the two headings are the two rows
+    // `dialog.properties.noteTitle.label` / `dialog.properties.folderTitle.label` ('Note properties' /
+    // 'Proprietes de la note', 'Folder properties' / 'Proprietes du dossier'), asked through the same `isNote.value`.
+    expect(count(dialogSource, "msg('dialog.properties.noteTitle.label')")).toBe(1);
+    expect(count(dialogSource, "msg('dialog.properties.folderTitle.label')")).toBe(1);
   });
 
   it('every value is read off the row: no request, no derivation, no second account of a name', () => {

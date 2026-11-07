@@ -11,14 +11,14 @@
        do not add a paragraph back here. -->
   <q-dialog v-model="visible">
     <q-card style="width: 600px; max-width: 95vw">
-      <q-card-section class="text-h6"> Restore refused </q-card-section>
+      <q-card-section class="text-h6">{{ msg('dialog.restore.refusal.copy') }}</q-card-section>
 
       <q-card-section>
         <p>{{ detail }}</p>
       </q-card-section>
 
       <q-card-actions align="right">
-        <q-btn dense size="md" flat label="Close" v-close-popup />
+        <q-btn dense size="md" flat :label="msg('common.button.close.label')" v-close-popup />
       </q-card-actions>
     </q-card>
   </q-dialog>
@@ -80,6 +80,7 @@
  * all end it, since a refusal that has been read needs no second way out.
  */
 import { ref, watch } from 'vue';
+import { msg } from '../i18n/messages';
 
 /** THE ONE PROP, and the reason it is a prop: `detail` is what the refused request actually carried. Typed `string` and
  *  never optional - an empty string means "nothing has been refused", the same meaning the store name carries (both

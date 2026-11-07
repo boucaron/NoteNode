@@ -21,8 +21,8 @@
        and the plain `title` attribute with it (D-18, docs/P4-LOG.md sec 4), so the pair is named IN THE OPEN. -->
   <q-card v-if="visible && pair !== null" flat bordered class="full-width q-pa-sm">
     <div class="text-caption q-mb-sm">
-      History diff, older saved version first: saved {{ formatDetailDate(pair.older.createDate) }} -> saved
-      {{ formatDetailDate(pair.newer.createDate) }} -- {{ noticeLine }}
+      {{ msg('dialog.diff.header.copy') }} {{ formatDetailDate(pair.older.createDate) }} ->
+      {{ msg('dialog.diff.savedWord.label') }} {{ formatDetailDate(pair.newer.createDate) }} -- {{ noticeLine }}
     </div>
 
     <div class="history-diff">
@@ -36,13 +36,14 @@
       </div>
     </div>
 
-    <q-btn dense flat size="sm" label="Close diff" @click="$emit('close')" />
+    <q-btn dense flat size="sm" :label="msg('dialog.diff.close.label')" @click="$emit('close')" />
   </q-card>
 </template>
 
 <script lang="ts">
 import { defineComponent, type PropType } from 'vue';
 
+import { msg } from '../../i18n/messages';
 import { formatDetailDate } from './formatHistoryDate';
 import { historyDiffMarker, type HistoryDiffLine } from './historyDiff';
 import type { HistoryDiffPair } from './useHistoryDiff';
@@ -62,7 +63,9 @@ export default defineComponent({
   /* The two module-level names the markup reads are RETURNED, not left to the import: that is gotcha G39's TS18004, the
      same reason ./HistoryDialog.vue returns `formatDetailDate` today. */
   setup() {
-    return { formatDetailDate, historyDiffMarker };
+    // `msg` joins the two names below for the same reason G39 names: a module-level name the markup reads must be
+    // returned. `R8.3` (2026-11-07): the pane's header words and its close button are asked, not spelled.
+    return { formatDetailDate, historyDiffMarker, msg };
   },
 });
 </script>

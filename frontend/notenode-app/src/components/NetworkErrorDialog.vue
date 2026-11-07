@@ -4,10 +4,10 @@
       <q-card-section class="text-h6"> {{ headline }} </q-card-section>
 
       <q-card-section>
-        <p v-if="!refusal">A network error occurred</p>
+        <p v-if="!refusal">{{ msg('dialog.networkError.body.copy') }}</p>
 
         <p v-if="!refusal">
-          Error Message:<br />
+          {{ msg('dialog.networkError.messageLabel.label') }}<br />
           {{ message }}
         </p>
 
@@ -15,7 +15,7 @@
       </q-card-section>
 
       <q-card-actions align="right">
-        <q-btn dense size="md" flat label="Close" v-close-popup />
+        <q-btn dense size="md" flat :label="msg('common.button.close.label')" v-close-popup />
       </q-card-actions>
     </q-card>
   </q-dialog>
@@ -25,6 +25,7 @@
 import { computed } from 'vue';
 
 import { failureFrameKind } from '../api/revisionAdoption';
+import { msg } from '../i18n/messages';
 
 /**
  * THE TWO FRAMES (2026-10-31, docs/P5-PLAN.md section 2 item 26, your word "Allowed to do variant B").
@@ -76,7 +77,9 @@ const refusal = computed(() => failureFrameKind.value === 'refusal');
 
 /** The only copy this component chooses between. Everything under a headline is either shipped wording or the
  *  backend's own sentence. */
-const headline = computed(() => (refusal.value ? 'Refused' : 'Network Error'));
+const headline = computed(() =>
+  refusal.value ? msg('dialog.networkError.refused.label') : msg('dialog.networkError.title.label'),
+);
 
 // v-model proxy
 const model = computed({

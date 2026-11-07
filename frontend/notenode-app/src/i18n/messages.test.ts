@@ -24,6 +24,18 @@ import noteRenameAndMoveSource from '../features/note/useNoteRenameAndMoveDialog
 import moveFolderOpenerSource from '../features/move/useMoveFolderDialog?raw';
 import unsavedGuardSource from '../features/note/useUnsavedChangesGuard?raw';
 
+// `R8.3` THE REST OF THE DIALOGS (2026-11-07, the owner's word "The dialogs are not done, do it"): the eight dialog
+// components group C did NOT reach. Same house rule as the fourteen reads above -- a move is proved as a COUNT over
+// source text, so these eight files are read here in the same way.
+import aboutDialogSource from '../components/AboutDialog.vue?raw';
+import propertiesDialogSource from '../components/PropertiesDialog.vue?raw';
+import networkErrorDialogSource from '../components/NetworkErrorDialog.vue?raw';
+import notAuthorizedDialogSource from '../components/NotAuthorizedDialog.vue?raw';
+import restoreRefusalDialogSource from '../components/RestoreRefusalDialog.vue?raw';
+import attachmentDialogSource from '../features/attachments/AttachmentDialog.vue?raw';
+import historyDialogSource from '../features/history/HistoryDialog.vue?raw';
+import historyDiffPaneSource from '../features/history/HistoryDiffPane.vue?raw';
+
 /**
  * P8 ROW `R8.3` STAGE B (2026-11-07, `docs/P8-PLAN.md` section 20, the owner's word "Implement the messages and add
  * a language menu entry in the frontend so I can change it easily"): THE DICTIONARY, pinned as data.
@@ -72,11 +84,14 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
   const count = (source: string, needle: string) => source.split(needle).length - 1;
   const lines = (source: string) => source.replace(/\n$/, '').split('\n').length;
 
-  it('the dictionary holds 97 keys (MEASURED 2026-11-07), and every one of them answers BOTH languages', () => {
-    // RE-POINTED 2026-11-07 (`R8.3` GROUP C, the dialogs and their openers): 66 became 97 -- 31 rows landed, in five
-    // families (eight dialog headings, three input labels, the sentences a dialog shows, the eight `alert(...)`
-    // refusals, the unsaved-changes guard). The 66 below is kept as the number the previous stop measured.
-    expect(MESSAGE_KEYS.length).toBe(97);
+  it('the dictionary holds 132 keys (MEASURED 2026-11-07), and every one of them answers BOTH languages', () => {
+    // RE-POINTED 2026-11-07 (`R8.3`, the rest of the dialogs -- the owner's word "The dialogs are not done, do it"):
+    // 97 became 132. 35 rows landed, in four families: the rows SIX dialogs share (`Close`, `Restore`, `Diff`,
+    // `Insert`, `Log out`, `History`, `Name`, `Yes`, `No` and the `Not authorized` heading), the Properties dialog's
+    // heading and its six line labels, the two `NetworkError` headlines with the sentence and the label under them,
+    // and the `About`, `Attachments`, `Restore refused` and diff-pane strings. The 97 below is kept as the number the
+    // previous stop measured, exactly as 66 was kept before it.
+    expect(MESSAGE_KEYS.length).toBe(132);
     const bothSides = MESSAGE_KEYS.map((key) => ({
       key,
       en: inLocale('en', () => msg(key)),
@@ -129,7 +144,12 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
       const fr = inLocale('fr', () => msg(key));
       return /[^\x00-\x7F]/.test(fr);
     });
-    expect(accented.length).toBe(47);
+    // RE-POINTED 2026-11-07 (`R8.3`, the rest of the dialogs): 47 became 69. The 22 new accented rows of this commit
+    // are the French spellings of the dialog words -- `Non autorise`, `Erreur reseau` below, and the `Proprietes`,
+    // `Identifiant`, `Etat`, `Cree`, `Derniere modification`, `Restauration refusee`, `Pieces jointes`,
+    // `Utilisateur`, `Version` and `enregistree` rows pinned as text in the two rows below. The sample rows are
+    // UNCHANGED, which is the point: an older row's French did not move because a newer one arrived.
+    expect(accented.length).toBe(69);
     // A sample of what those rows actually say, taken from the table rather than from this file's own words.
     expect(inLocale('fr', () => msg('menu.note.delete.label'))).toBe('Supprimer');
     expect(inLocale('fr', () => msg('menu.note.delete.tip'))).toBe('Supprimer une note (Alt+D/Cmd+D)');
@@ -184,7 +204,15 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
     // among the non-test files over 250 lines from this commit on -- it names, it does not fail. The exact count is
     // pinned here, so the next tranche moves a NUMBER and not a feeling. 276 became 291 in the commit that wrote
     // this file's own header paragraph naming what group C moved and what is still outside -- fifteen lines of it.
-    expect(lines(messagesFileSource)).toBe(291);
+    // RE-POINTED 2026-11-07 (`R8.3`, the rest of the dialogs -- the owner's word "The dialogs are not done, do it"):
+    // 291 became 383, and the 92 divide as measured: 73 lines are the 35 dictionary rows this act wrote plus the
+    // comment block above them that names them (three of those rows are sentences long enough to need a line each --
+    // `dialog.permission.body.copy`, `dialog.about.body.copy`, `dialog.diff.header.copy`), and 19 lines are this file's
+    // own NEW header paragraph naming what moved and what is still outside -- NEW text beside the committed text, per
+    // the house rule that a record is corrected below it and not rewritten. `scripts/gate.sh` still NAMES this file
+    // among the non-test files over 250 lines (the aim, not a limit, per his word "Dictionary can be big as needed"):
+    // 133 lines over it now, and naming is not failing.
+    expect(lines(messagesFileSource)).toBe(383);
     expect(lines(messagesFileSource)).toBeGreaterThan(150);
   });
 
@@ -193,9 +221,12 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
     const fr = (key: Parameters<typeof msg>[0]) => inLocale('fr', () => msg(key));
     // The suffix families this tranche wrote, counted off the key list rather than off a plan.
     const suffix = (needle: string) => MESSAGE_KEYS.filter((key) => key.endsWith(needle)).length;
-    expect(suffix('.label')).toBe(51);
+    // RE-POINTED 2026-11-07 (`R8.3`, the rest of the dialogs): 51 / 30 / 16 became 80 / 30 / 22. This commit wrote 29
+    // `.label` and 6 `.copy` and no `.tip` -- a tooltip is a hover word, and every string left outside the dictionary
+    // by the dialogs was a heading, a label, a button or a sentence.
+    expect(suffix('.label')).toBe(80);
     expect(suffix('.tip')).toBe(30);
-    expect(suffix('.copy')).toBe(16);
+    expect(suffix('.copy')).toBe(22);
     // A heading, in both languages -- and the FR side is the SAME phrase the menu already uses for the same verb.
     expect(en('dialog.node.new.label')).toBe('New Node');
     expect(fr('dialog.node.new.label')).toBe('Nouveau nœud');
@@ -270,5 +301,123 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
     expect(count(unsavedGuardSource, "message: msg('")).toBe(1);
     expect(count(unsavedGuardSource, "ok: { label: msg('")).toBe(1);
     expect(count(unsavedGuardSource, "cancel: { label: msg('")).toBe(1);
+  });
+
+  it('THE REST OF THE DIALOGS of `R8.3` (2026-11-07): the 35 rows the eight dialog files now ask, pinned in ENGLISH AND FRENCH', () => {
+    const en = (key: Parameters<typeof msg>[0]) => inLocale('en', () => msg(key));
+    const fr = (key: Parameters<typeof msg>[0]) => inLocale('fr', () => msg(key));
+    // Every row this commit wrote, BOTH sides, taken from the dictionary rather than from this file's own words -- the
+    // same rule the group C row above follows. Three of these sentences were invisible to the scratch census `docs/
+    // P8-PLAN.md` section 21 names (its text-node rule stops at 220 characters and at any `{{ }}`), so pinning them
+    // as text here is what makes the claim "they were already moved, not newly found" checkable.
+    const rows: [Parameters<typeof msg>[0], string, string][] = [
+      // The rows more than one dialog asks. `Close` is the one SIX dialogs share -- `About`, `Properties`,
+      // `NetworkError`, `RestoreRefusal`, `Attachment` and `History`.
+      ['common.button.close.label', 'Close', 'Fermer'],
+      ['common.button.restore.label', 'Restore', 'Restaurer'],
+      ['common.button.diff.label', 'Diff', 'Différence'],
+      ['common.button.insert.label', 'Insert', 'Insérer'],
+      ['common.button.logout.label', 'Log out', 'Se déconnecter'],
+      ['common.history.label', 'History', 'Historique'],
+      ['common.name.label', 'Name', 'Nom'],
+      ['common.yes.label', 'Yes', 'Oui'],
+      ['common.no.label', 'No', 'Non'],
+      ['common.refusal.notAuthorized.copy', 'Not authorized', 'Non autorisé'],
+      // The Properties dialog: which kind of row it was asked about, and the six lines under it.
+      ['dialog.properties.noteTitle.label', 'Note properties', 'Propriétés de la note'],
+      ['dialog.properties.folderTitle.label', 'Folder properties', 'Propriétés du dossier'],
+      ['dialog.properties.identifier.label', 'Identifier', 'Identifiant'],
+      ['dialog.properties.state.label', 'State', 'État'],
+      ['dialog.properties.created.label', 'Created', 'Créé'],
+      ['dialog.properties.revision.label', 'Write counter', "Compteur d'écriture"],
+      ['dialog.properties.lastChanged.label', 'Last changed', 'Dernière modification'],
+      // The two headlines `NetworkErrorDialog` chooses between, and the two lines drawn under the no-answer one.
+      ['dialog.networkError.title.label', 'Network Error', 'Erreur réseau'],
+      ['dialog.networkError.refused.label', 'Refused', 'Refusé'],
+      ['dialog.networkError.body.copy', 'A network error occurred', 'Une erreur réseau est survenue'],
+      ['dialog.networkError.messageLabel.label', 'Error Message:', "Message d'erreur :"],
+      // The permission refusal: the paragraph the census could not see, and the second of its two buttons.
+      [
+        'dialog.permission.body.copy',
+        'You are signed in, but this application turns away every address for a signed-in caller whose login does not carry the role it gates on. Nothing you asked for was done. The two buttons below are the ways out of this screen: end the session, or sign in again.',
+        'Vous êtes connecté, mais cette application écarte chaque adresse pour un appelant connecté dont la connexion ne porte pas le rôle exigé. Rien de ce que vous avez demandé a été fait. Les deux boutons ci-dessous sont les deux sorties de cet écran : terminer la session, ou se connecter de nouveau.',
+      ],
+      ['dialog.permission.loginAgain.label', 'Log in again', 'Se reconnecter'],
+      ['dialog.restore.refusal.copy', 'Restore refused', 'Restauration refusée'],
+      // The attachments dialog: its heading, and the button that changes WHAT the table lists.
+      ['dialog.attachments.title.label', 'Attachments and Uploads', 'Pièces jointes et envois'],
+      ['dialog.attachments.scopeAll.label', 'All attachments', 'Toutes les pièces jointes'],
+      ['dialog.attachments.scopeNote.label', 'This note', 'Cette note'],
+      // The `About` dialog -- four of these are data the application states about itself, and they are rows too.
+      ['dialog.about.title.label', 'About NoteNode', 'À propos de NoteNode'],
+      ['dialog.about.user.label', 'User:', 'Utilisateur :'],
+      [
+        'dialog.about.body.copy',
+        'NoteNode is an advanced note-taking application.',
+        'NoteNode est une application avancée de prise de notes.',
+      ],
+      ['dialog.about.version.label', 'Version: 0.0.0', 'Version : 0.0.0'],
+      ['dialog.about.author.label', 'Created by: Julien BOUCARON', 'Créée par : Julien BOUCARON'],
+      // The diff pane inside History: its button, and the fixed words around the two moments it names.
+      ['dialog.diff.close.label', 'Close diff', 'Fermer la comparaison'],
+      [
+        'dialog.diff.header.copy',
+        'History diff, older saved version first: saved',
+        "Comparaison des versions, la plus ancienne d'abord : enregistrée",
+      ],
+      ['dialog.diff.savedWord.label', 'saved', 'enregistrée'],
+    ];
+    expect(rows.length, 'rows pinned in BOTH languages').toBe(35);
+    for (const [key, english, french] of rows) {
+      expect(en(key), key).toBe(english);
+      expect(fr(key), key).toBe(french);
+    }
+    // One row of this set was NOT written by this commit and is named so the count above is not read as 36: the
+    // Properties dialog's first line asks the older `common.title.label` ('Title' / 'Titre') beside the `Name` row
+    // above it -- `R8.3` group B's word, reused rather than duplicated.
+    expect(en('common.title.label')).toBe('Title');
+  });
+
+  it('THE MOVE itself, `R8.3` (2026-11-07): the eight dialog files ASK the dictionary and hold NONE of the words they used to spell', () => {
+    // A count over source text (G48: `split`, never a constructed RegExp), the same way the group C row above proves
+    // its own move. `msg('` is the ask; the needles on the right of the second loop are the shapes the words had.
+    const dialogs: [string, string, number][] = [
+      ['components/AboutDialog.vue', aboutDialogSource, 6],
+      ['components/PropertiesDialog.vue', propertiesDialogSource, 10],
+      ['components/NetworkErrorDialog.vue', networkErrorDialogSource, 5],
+      ['components/NotAuthorizedDialog.vue', notAuthorizedDialogSource, 4],
+      ['components/RestoreRefusalDialog.vue', restoreRefusalDialogSource, 2],
+      ['features/attachments/AttachmentDialog.vue', attachmentDialogSource, 7],
+      ['features/history/HistoryDialog.vue', historyDialogSource, 4],
+      ['features/history/HistoryDiffPane.vue', historyDiffPaneSource, 3],
+    ];
+    for (const [name, source, asks] of dialogs) {
+      expect(count(source, "msg('"), name).toBe(asks);
+    }
+    // 41 asks in all, counted off the eight files rather than derived from a plan.
+    expect(dialogs.reduce((total, [, , asks]) => total + asks, 0)).toBe(41);
+    // The SHARED `Close` row, pinned as the six dialogs it was made for. The diff pane is the seventh button in this
+    // family and it says 'Close diff', which is a different string and a different row.
+    const closeAsk = `:label="msg('common.button.close.label')"`;
+    expect(dialogs.filter(([, source]) => count(source, closeAsk) === 1).length).toBe(6);
+    // The old spellings, counted ZERO across all eight files. `History` is pinned as the heading it was, not as the
+    // word: this file's own component names (`HistoryDiffPane`, `historyDialogVisible`) carry it and are not copy.
+    for (const [name, source] of dialogs) {
+      for (const old of [
+        'label="Close"',
+        'label="Log out"',
+        'label="Log in again"',
+        'label="Restore"',
+        'label="Diff"',
+        'label="Insert"',
+        "'Note properties'",
+        "'Folder properties'",
+        ' Restore refused ',
+        ' Attachments and Uploads ',
+        '<q-card-section class="text-h6">History</q-card-section>',
+      ]) {
+        expect(count(source, old), `${name}: ${old}`).toBe(0);
+      }
+    }
   });
 });
