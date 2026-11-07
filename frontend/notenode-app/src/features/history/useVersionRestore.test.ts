@@ -416,9 +416,14 @@ describe('the line budget of row 8, measured against both numbers of the ruling'
        re-asks the restore record after the write lands, and the comment blocks naming both rulings. Optional on purpose:
        the alternative was making every caller invent a no-op. 31 lines of room LEFT under the aim, 281 short of the
        redesign line. */
-    expect(lines(versionRestoreSource)).toBe(219);
-    expect(250 - lines(versionRestoreSource)).toBe(31);
-    expect(500 - lines(versionRestoreSource)).toBe(281);
+    /* RE-POINTED 2026-11-07 (`R8.3`, the twelve sentences census #4 read -- the owner's word "Finish all the sentences 
+       remaining"): 219 -> 223, `git diff --numstat` 5 / 1. The four lines net are ONE new import of 
+       `../../i18n/messages.ts`, the three comment lines naming the keyed fallback, and prettier's wrap of the call from 
+       one line into three. `refusalSentence`, `adoptStamp`, the optional `refreshRestoreRecord` dep and the write itself 
+       did not move. THE FILE IS STILL INSIDE THE AIM: 27 lines of room left, 277 short of the redesign line. */
+    expect(lines(versionRestoreSource)).toBe(223);
+    expect(250 - lines(versionRestoreSource)).toBe(27);
+    expect(500 - lines(versionRestoreSource)).toBe(277);
 
     /* 288 -> 315 (+27, 0 removed): the SECOND READ this dialog makes, which is what ruling 4b owed - the saved-version
        rows are written by six postgres triggers and a trigger never sees an HTTP caller, so no row of `note_history`

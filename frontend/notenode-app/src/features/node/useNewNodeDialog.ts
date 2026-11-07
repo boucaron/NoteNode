@@ -211,7 +211,10 @@ export function useNewNodeDialog(deps: NewNodeDialogDeps) {
 
       // P5.7 (your word 2026-10-30): a refusal the server WROTE is not a network failure - read `detail` first, and keep
       // the shipped copy for the case where there is no sentence to read.
-      showNetworkError(refusalSentence(error) || `Failed to create node`);
+      // KEYED 2026-11-07 (the owner's "Finish all the sentences remaining", census #4's group G): that shipped copy is the
+      // row `dialog.networkError.createNodeFailed.copy` now -- one complete sentence, no interpolation, and the ENGLISH
+      // answer is the same words this file has always shown.
+      showNetworkError(refusalSentence(error) || msg('dialog.networkError.createNodeFailed.copy'));
     } finally {
       newNodeDialogVisible.value = false;
     }

@@ -2,6 +2,7 @@ import { ref, type Ref } from 'vue';
 
 import { NoteService } from '../../api/endpoints/noteService';
 import { adoptStamp, carriedRevision, refusalSentence } from '../../api/revisionAdoption';
+import { msg } from '../../i18n/messages';
 import type { Note } from '../../models/Note';
 import type { NoteHistory } from '../../models/NodeHistory';
 
@@ -209,7 +210,10 @@ export function useVersionRestore(deps: VersionRestoreDeps): VersionRestore {
       // carried no body at all.
       const spoken = refusalSentence(error);
 
-      showNetworkError(spoken || `Failed to restore a saved version (id=${saved.id})`);
+      // KEYED 2026-11-07 (the owner's "Finish all the sentences remaining", census #4's group G): the copy the comment
+      // above names is the row `dialog.networkError.versionRestoreFailedPrefix.copy`, cut at `(id=` with the saved version's
+      // identifier and the bracket supplied here.
+      showNetworkError(spoken || msg('dialog.networkError.versionRestoreFailedPrefix.copy') + saved.id + ')');
     } finally {
       restoringSavedVersion.value = false;
     }

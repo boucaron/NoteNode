@@ -5,6 +5,7 @@ import { Notify } from 'quasar';
 import { useTrashPanel } from '../trash/useTrashPanel';
 import { useTrashStore } from '../../stores/trashStore';
 import { TABLE_PAGE_SIZE } from '../../api/paging';
+import { msg } from '../../i18n/messages';
 import type { AppTreeNode } from '../../models/TreeNode';
 import type { Note } from '../../models/Note';
 import type { useNotesStore } from '../../stores/notesStore';
@@ -125,13 +126,18 @@ export function useBrowseTreeWiring(deps: BrowseTreeWiringDeps) {
 
       console.error('Error loading tree:', error);
 
-      networkErrorDialogMessage.value = `URL = ${url}, error = ${String(error)}`;
+      // KEYED 2026-11-07 (the owner's "Finish all the sentences remaining", census #4's group G): the two words around
+      // the address ask the dictionary (`dialog.networkError.urlEqual.copy` / `.errorComma.copy`). The address and the
+      // answer stay as they are -- `String(error)` is what the request library wrote, in no language. THE ENGLISH THE
+      // USER READS IS UNCHANGED, character for character: the two rows concatenate into `URL = ..., error = ...`.
+      networkErrorDialogMessage.value =
+        msg('dialog.networkError.urlEqual.copy') + url + msg('dialog.networkError.errorComma.copy') + String(error);
 
       networkErrorDialogVisible.value = true;
 
       Notify.create({
         type: 'negative',
-        message: 'Error loading tree',
+        message: msg('browse.tree.loadFailed.copy'),
       });
     }
   };
@@ -150,7 +156,10 @@ export function useBrowseTreeWiring(deps: BrowseTreeWiringDeps) {
     } catch (error) {
       console.error(error);
 
-      networkErrorDialogMessage.value = `Failed to load notes for node ${key}`;
+      // KEYED 2026-11-07 (the owner's "Finish all the sentences remaining"): the words end at the interpolation point
+      // (`browse.tree.notesLoadFailedPrefix.copy`) and the node key is supplied here, the idiom `history.diff.countNewer.copy`
+      // uses. The key is an identifier, not a word to translate.
+      networkErrorDialogMessage.value = msg('browse.tree.notesLoadFailedPrefix.copy') + key;
 
       showNetworkErrorDialog();
     }

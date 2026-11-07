@@ -1079,7 +1079,14 @@ describe('the Delete note dialog', () => {
       ),
     ).toBe(1);
     expect(occurrencesOf("'URL was = ' + url + ' error = ' + error")).toBe(0);
-    expect(occurrencesOf('Error deleting note (id=${noteId})')).toBe(1);
+    // RE-POINTED AT THE NEXT STOP 2026-11-07 (`R8.3`, the twelve sentences census #4 read -- the owner's word "Finish all
+    // the sentences remaining"): that row above stands exactly as written and it was true of the commit it belongs to.
+    // The delete half is keyed now, the same shape as its create-half twin. The spelled backtick sentence answers ZERO
+    // across the pair and the ASK answers ONE, in ./useNoteConfirmHandlers.ts. THE ENGLISH THE DIALOG SHOWS IS UNCHANGED:
+    // `dialog.networkError.deleteNoteFailedPrefix.copy` + the identifier + ')' composes to 'Error deleting note
+    // (id=n-1)', the string the value pin higher in this file still answers.
+    expect(occurrencesOf('`Error deleting note (id=${noteId})`')).toBe(0);
+    expect(occurrencesOf("msg('dialog.networkError.deleteNoteFailedPrefix.copy')")).toBe(1);
   });
 
   /** ONE ACCOUNT OF "is this folder one the delete marked", pinned as text (G48: counted with `split`, never `new

@@ -183,7 +183,13 @@ export function useMoveFolderDialog(deps: MoveFolderDialogDeps) {
          sentence the backend wrote into the one `application/problem+json` body - the loop refusal, either marked
          refusal, the stale counter - and fall back to the shipped copy only when there is no sentence to read, so a
          real network failure still reads as it always did. */
-      showNetworkError(refusalSentence(error) || `Failed to move folder (id=${folderId})`);
+      /* KEYED 2026-11-07 (the owner's "Finish all the sentences remaining", census #4's group G): the fallback the
+         comment above names is a dictionary row now, cut at the interpolation point the way `history.folder.noneIsRootStart.copy`
+         is cut -- the row ends at `(id=` and this file supplies the folder identifier and the closing bracket. The
+         ENGLISH THE USER READS IS UNCHANGED, character for character. */
+      showNetworkError(
+        refusalSentence(error) || msg('dialog.networkError.moveFolderFailedPrefix.copy') + folderId + ')',
+      );
     } finally {
       moveFolderDialogVisible.value = false;
       moveFolderTargetKey.value = null;

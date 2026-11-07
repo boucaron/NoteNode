@@ -603,10 +603,16 @@ describe("the owner, measured (docs/P5-PLAN.md section 3's line budget, your rul
     // four `msg(...)` asks; one import line plus a three-line comment beside the `return`; and PRETTIER's own rule --
     // a `q-btn` line wider than 120 columns is written one attribute per line, so the Confirm button's one line became
     // seven. Still two files, still no split, still inside the 250 aim.
-    expect(lines(ownerSource)).toBe(201);
+    // RE-POINTED 2026-11-07 (`R8.3`, the twelve sentences census #4 read, the owner's "Finish all the sentences
+    // remaining"): 201 -> 207, `git diff --numstat` 7 / 1 -- three comment lines naming the keyed fallback, the row it
+    // became, and prettier's wrap of the call from one line into four. `lines(dialogSource)` 131 is UNCHANGED: no part of
+    // this act reached the dialog component. BOTH files are STILL INSIDE THE AIM and the owner keeps 43 lines of room --
+    // and the "49 lines of it" comment below the pins stands exactly as committed, because it measured the tree group C
+    // was written on.
+    expect(lines(ownerSource)).toBe(207);
     expect(lines(dialogSource)).toBe(131);
     // The owner is still inside the AIM, with room left: 49 lines of it.
-    expect(250 - lines(ownerSource)).toBe(49);
+    expect(250 - lines(ownerSource)).toBe(43);
   });
 
   it('the owner reaches no dialog component and no renderer: it is a handler file (D26 rule 2, one owner per name)', () => {

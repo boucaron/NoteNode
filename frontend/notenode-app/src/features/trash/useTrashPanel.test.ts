@@ -956,7 +956,13 @@ describe('the two files as source text, re-pointed (G48: counted with split, nev
        spelling two sentences, and every `NodeService.*` / `NoteService.*` count above still answers as it did. THE PANEL
        IS NOW 28 LINES OVER the 250 D20 measures against -- the number is written as a number, nothing shed, nothing
        split, in the same posture as the 19 above it and the six other files this tree carries over 250. */
-    expect(lineCount(panelSource)).toBe(278);
+    /* RE-POINTED A EIGHTH TIME 2026-11-07 (`R8.3`, the twelve sentences census #4 read -- the owner's word "Finish all 
+       the sentences remaining"): 278 -> 282, `git diff --numstat` 6 / 2. The FOUR lines net are the two catch halves 
+       asking `dialog.networkError.restoreFolderFailedPrefix.copy` / `.restoreNoteFailedPrefix.copy` where they used to 
+       spell the sentences, the two comment lines naming those rows, and one line shed by prettier's join. No behaviour 
+       moved and NO STATE joined this file: the two `NodeService.*` / `NoteService.*` counts above still answer as they 
+       did, and the refusal half is still the BACKEND's sentence (STAGE E), keyed nowhere. */
+    expect(lineCount(panelSource)).toBe(282);
     /* RE-POINTED A SEVENTH TIME 2026-11-07 (`R8.3` GROUP B): 33 -> 37, four lines and every one of them this act's -- the
        `msg` import and the three comment lines that name the REUSE instead of spelling the word a second time. No
        behaviour moved: `active` is still the only thing either function looks at, and the file sits far inside the 250
@@ -980,7 +986,11 @@ describe('the two files as source text, re-pointed (G48: counted with split, nev
     /* RE-POINTED A SEVENTH TIME 2026-11-07 (`R8.3` GROUP E): 19 -> 28, the same nine lines as the pin above, read the
        other way. THE MEASUREMENT STANDS AND NOTHING WAS SHED: `scripts/gate.sh` NAMES this file among the non-test files
        over 250 lines, naming is not failing, and the split this panel owes its own header names is the owner's act. */
-    expect(lineCount(panelSource) - 250).toBe(28);
+    /* RE-POINTED A EIGHTH TIME 2026-11-07 (`R8.3`, the twelve sentences census #4 read): 28 -> 32, the same four lines as 
+       the pin above, read the other way. THE MEASUREMENT STANDS AND NOTHING WAS SHED: `scripts/gate.sh` NAMES this file 
+       among the non-test files over 250 lines, naming is not failing, and the split this panel owes its own header names 
+       is the owner's act. */
+    expect(lineCount(panelSource) - 250).toBe(32);
   });
 
   it('no file of this feature imports axios or the shared client: every request goes through the two endpoint modules', () => {

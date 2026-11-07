@@ -245,7 +245,10 @@ export function useNoteConfirmHandlers(deps: NoteConfirmHandlerDeps) {
     } catch (error) {
       console.error('Error deleting note:', error);
 
-      showNetworkError(refusalSentence(error) || `Error deleting note (id=${noteId})`);
+      // KEYED 2026-11-07 (the owner's "Finish all the sentences remaining", census #4's group G): the delete half's
+      // fallback is the row `dialog.networkError.deleteNoteFailedPrefix.copy`, cut at `(id=` with the note identifier and
+      // the bracket supplied here. The create half of this file was keyed at the previous stop; this is its twin.
+      showNetworkError(refusalSentence(error) || msg('dialog.networkError.deleteNoteFailedPrefix.copy') + noteId + ')');
     } finally {
       deleteNoteDialogVisible.value = false;
     }

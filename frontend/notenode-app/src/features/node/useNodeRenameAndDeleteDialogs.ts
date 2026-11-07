@@ -159,7 +159,10 @@ export function useNodeRenameAndDeleteDialogs(deps: NodeRenameAndDeleteDeps) {
          a network failure, and this application says why in the body - `detail` in the one `application/problem+json`
          shape (the ruling of 2026-10-25). Read it, and show the shipped copy only when there is no sentence to read, so a
          real network failure still reads as it always did. `console.error` keeps the URL and the error for the reader. */
-      showNetworkError(refusalSentence(error) || `Failed to rename node (id=${nodeId})`);
+      // KEYED 2026-11-07 (the owner's "Finish all the sentences remaining", census #4's group G): the shipped copy the
+      // comment above names is the row `dialog.networkError.renameNodeFailedPrefix.copy`, cut at the interpolation point --
+      // the row ends at `(id=` and this file supplies the identifier and the closing bracket. ENGLISH UNCHANGED.
+      showNetworkError(refusalSentence(error) || msg('dialog.networkError.renameNodeFailedPrefix.copy') + nodeId + ')');
     } finally {
       renameNodeDialogVisible.value = false;
     }
@@ -247,7 +250,10 @@ export function useNodeRenameAndDeleteDialogs(deps: NodeRenameAndDeleteDeps) {
     } catch (error) {
       console.error('Delete error:', error);
 
-      showNetworkError(refusalSentence(error) || `Error deleting node: ${String(error)}`);
+      // KEYED 2026-11-07 (the same act): the row `dialog.networkError.deleteNodeWord.copy` ends at the colon and the
+      // request library's own text follows it -- `Error deleting node: Error: boom` reads the same in English as it did,
+      // and in French or German the words before the colon follow the locale while the answer itself does not.
+      showNetworkError(refusalSentence(error) || msg('dialog.networkError.deleteNodeWord.copy') + String(error));
     } finally {
       deleteNodeDialogVisible.value = false;
     }

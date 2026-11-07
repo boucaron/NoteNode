@@ -480,7 +480,13 @@ describe('the New node dialog', () => {
    *  Your word of that close: "On the delete I just had a network error but not the message". */
   it('the create half reads `detail` first and keeps the shipped copy as the fallback (G48)', () => {
     expect(nodeDialogSource.split('refusalSentence(error) ||').length - 1).toBe(1);
-    expect(nodeDialogSource.split('Failed to create node').length - 1).toBe(1);
+    // RE-POINTED 2026-11-07 (`R8.3`, the twelve sentences census #4 read, the owner's "Finish all the sentences
+    // remaining"): the shipped copy is a dictionary row now, so the claim reads the other way -- the SPELLING answers
+    // ZERO (its backticks are gone from this file) and the ASK answers ONE. The English the dialog shows is unchanged:
+    // `dialog.networkError.createNodeFailed.copy` answers exactly 'Failed to create node' in `en`, pinned in all three
+    // languages in `src/i18n/messages.test.ts`.
+    expect(nodeDialogSource.split('`Failed to create node`').length - 1).toBe(0);
+    expect(nodeDialogSource.split("msg('dialog.networkError.createNodeFailed.copy')").length - 1).toBe(1);
   });
 
   /** ONE ACCOUNT OF "is this folder one the delete marked", pinned as text (G48: counted with `split`, never `new RegExp`),

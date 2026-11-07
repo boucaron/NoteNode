@@ -2,6 +2,7 @@ import { computed, ref } from 'vue';
 
 import { NoteRestoreHistoryService } from '../../api/endpoints/noteRestoreHistoryService';
 import { refusalSentence } from '../../api/revisionAdoption';
+import { msg } from '../../i18n/messages';
 import { changedLine } from '../changeAttribution/changeLabels';
 import type { NoteRestoreEvent } from '../../models/NodeHistory';
 
@@ -92,7 +93,11 @@ export function useRestoreRecord(deps: RestoreRecordDeps) {
       console.error('Could not read the version-restore record of this note:', error);
 
       const spoken = refusalSentence(error);
-      showNetworkError(spoken || `Could not read who brought a saved version back (note id=${noteId})`);
+      // KEYED 2026-11-07 (the owner's "Finish all the sentences remaining", census #4's group G): the fallback this catch
+      // supplies is the row `dialog.networkError.restoreRecordReadFailedPrefix.copy`, cut at the identifier -- the row ends
+      // at `(note id=` and this file supplies the note identifier and the closing bracket. The server's own sentence still
+      // wins first, exactly as before, and that sentence is the BACKEND's English (STAGE E), not this file's.
+      showNetworkError(spoken || msg('dialog.networkError.restoreRecordReadFailedPrefix.copy') + noteId + ')');
     } finally {
       loadingRestoreRecord.value = false;
     }

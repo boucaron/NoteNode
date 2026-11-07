@@ -178,7 +178,10 @@ export function useTrashPanel(deps: TrashPanelDeps) {
         return false;
       }
 
-      showNetworkError(`Failed to restore folder (id=${key})`);
+      // KEYED 2026-11-07 (the owner's "Finish all the sentences remaining", census #4's group G): the row
+      // `dialog.networkError.restoreFolderFailedPrefix.copy` ends at `(id=` and the folder key follows here. It sits beside
+      // the `trash.reread.*` rows this file already asks; the refusal above it is the BACKEND's sentence and stays its own.
+      showNetworkError(msg('dialog.networkError.restoreFolderFailedPrefix.copy') + key + ')');
 
       return false;
     }
@@ -202,7 +205,8 @@ export function useTrashPanel(deps: TrashPanelDeps) {
         return false;
       }
 
-      showNetworkError(`Failed to restore note (id=${row.id})`);
+      // KEYED 2026-11-07 (the same act): the note twin of the row above, `dialog.networkError.restoreNoteFailedPrefix.copy`.
+      showNetworkError(msg('dialog.networkError.restoreNoteFailedPrefix.copy') + row.id + ')');
 
       return false;
     }

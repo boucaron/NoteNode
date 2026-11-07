@@ -90,6 +90,13 @@ import trashPanelMoveSource from '../features/trash/useTrashPanel?raw';
 import markingReReadMoveSource from '../features/trash/useReReadAfterMarking?raw';
 import permissionRefusalMoveSource from '../api/permissionRefusal?raw';
 
+// `R8.3` THE TWELVE SENTENCES CENSUS #4 READ AND CENSUS #3 COULD NOT (2026-11-07, the owner's word "Finish all the
+// sentences remaining"): the eight files that hand a failure to `NetworkErrorDialog`, plus the `Notify` toast beside one
+// of them. Read the same way as every file above: the move is proved as a COUNT over source text.
+import browseTreeWiringMoveSource from '../features/browse/useBrowseTreeWiring?raw';
+import restoreRecordMoveSource from '../features/history/useRestoreRecord?raw';
+import versionRestoreMoveSource from '../features/history/useVersionRestore?raw';
+
 /**
  * P8 ROW `R8.3` STAGE B (2026-11-07, `docs/P8-PLAN.md` section 20, the owner's word "Implement the messages and add
  * a language menu entry in the frontend so I can change it easily"): THE DICTIONARY, pinned as data.
@@ -238,7 +245,13 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
        The TWO new keys are the pair that sentence is cut into, `dialog.networkError.urlStart.copy` and 
        `dialog.networkError.errorWord.copy`. This is the first act of this row to add rows without adding a surface: no 
        heading, no hover word, no button -- two `.copy` fragments, and the six places that used to spell them now ask. */
-    expect(MESSAGE_KEYS.length).toBe(268);
+    /* RE-POINTED A SECOND TIME in the same day (`R8.3`, THE TWELVE SENTENCES CENSUS #3 COULD NOT READ -- the owner's word
+       "Finish all the sentences remaining"): 268 became 281. THIRTEEN new rows for TWELVE sentences, the extra row because
+       the browse file's `URL = ..., error = ...` interpolates TWO values and is cut in two. Twelve of the thirteen are
+       `.copy` rows of one family, `dialog.networkError.*`, because every one of them is a failure this application shows
+       in that one dialog; the thirteenth is `browse.tree.loadFailed.copy`, the only one of the twelve that is a `Notify`
+       toast rather than a dialog body. */
+    expect(MESSAGE_KEYS.length).toBe(281);
     // RE-POINTED 2026-11-07 (`R8.3` GERMAN, the owner's word "Ok now I want you to add the German language"): 252 became
     // 258, and the SIX new keys are the three language entries the owner ruled ("I don't want a cycle, I want to have
     // each language selectable") -- `menu.view.langEnglish` / `.langFrench` / `.langGerman`, each with a `.label` and a
@@ -279,6 +292,10 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
     // `menu.view.langGerman.label` ('Deutsch'). A language is named in ITSELF here -- a reader who cannot read the
     // language on screen can still read the entry they want -- so these three rows deliberately answer every locale with
     // the same word. That is spelled out because the list otherwise looks like three translations that did not arrive.
+    // RE-POINTED AGAIN 2026-11-07 (`R8.3`, the twelve sentences of census #4): TWELVE now, and the new one is
+    // `dialog.networkError.urlEqual.copy` -- 'URL = ', spelled identically in English, French AND German, because it is the
+    // label of an address and an address is spelled the same everywhere. Named, not let pass: it is the second row of this
+    // row's job that is a shared word rather than a translation.
     const shared = bothSides.filter((row) => row.en === row.fr).map((row) => row.key);
     expect(shared).toEqual([
       'menu.group.note.label',
@@ -287,6 +304,7 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
       'menu.view.langFrench.label',
       'menu.view.langGerman.label',
       'menu.help.documentation.label',
+      'dialog.networkError.urlEqual.copy',
       'help.table.action.label',
       'attachment.table.type.label',
       'notes.panel.title.label',
@@ -377,7 +395,13 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
     /* RE-POINTED A TENTH TIME in the same day (`R8.3`, GROUP D's LEFTOVER SENTENCE): 149 became 150, and the one new 
        accented French row is the first half of the pair -- 'L'URL était = ', carrying `é`. The second half, ' erreur = ', 
        carries no accented letter, so TWO new rows move this number by ONE. The 149 rows already here did not move. */
-    expect(accented.length).toBe(150);
+    /* RE-POINTED AN ELEVENTH TIME in the same day (`R8.3`, the twelve sentences of census #4): 150 became 159. NINE of the
+       thirteen new rows carry an accented FRENCH value -- `Échec` seven times, `nœud` four times, and once each `création`,
+       `déplacement`, `enregistrée` and `ramené`. FOUR carry none: `browse.tree.loadFailed.copy` ('Erreur ... arborescence',
+       where 'Erreur' itself has no accent), `dialog.networkError.urlEqual.copy`, `.errorComma.copy` ('erreur') and
+       `.deleteNoteFailedPrefix.copy` ('Erreur ... note') -- the apostrophe-and-no-accent case `search.bar.placeholder.copy`
+       shows above. The 150 rows already here did not move. */
+    expect(accented.length).toBe(159);
     // A sample of what those rows actually say, taken from the table rather than from this file's own words.
     expect(inLocale('fr', () => msg('menu.note.delete.label'))).toBe('Supprimer');
     expect(inLocale('fr', () => msg('menu.note.delete.tip'))).toBe('Supprimer une note (Alt+D/Cmd+D)');
@@ -432,7 +456,13 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
     /* RE-POINTED A FOURTH TIME in the same day (`R8.3`, GROUP D's LEFTOVER SENTENCE), and THIS NUMBER DOES NOT MOVE -- 
        a fact and not an oversight: 'URL war = ' and ' Fehler = ' carry no umlaut, the same case `export.note.none.copy` 
        shows above. The two new German values are counted in the key count and not here. */
-    expect(germanAccented.length).toBe(97);
+    /* RE-POINTED A FIFTH TIME in the same day (`R8.3`, the twelve sentences of census #4): 97 became 101. FOUR of the
+       thirteen new German values carry a non-ASCII letter -- `für` in `browse.tree.notesLoadFailedPrefix.copy`, `Löschen`
+       twice (`dialog.networkError.deleteNodeWord.copy` and `.deleteNoteFailedPrefix.copy`) and `zurückgebracht` in
+       `.restoreRecordReadFailedPrefix.copy`. NINE answer German with plain letters, and the reason is named rather than
+       assumed: 'Ordner' carries no umlaut, so `moveFolderFailedPrefix.copy` and `restoreFolderFailedPrefix.copy` are
+       counted in the 281 and not here -- the same case `trash.reread.folderRestore.copy` shows above. */
+    expect(germanAccented.length).toBe(101);
     // THE TWO ROWS THE TOGGLE ENTRY ASKED STAND EXACTLY AS COMMITTED -- the entry is gone, the rows are not, per the house
     // rule that nothing is purged and committed text is not rewritten. They gained a German value and nothing else. And
     // the honest half of that sentence is pinned as a COUNT: after this act, NEITHER menu file asks either key.
@@ -575,7 +605,12 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
        the first row brings (opening, three languages, closing), the 1 line the second row brings, and 1 blank separator. 
        973 lines over the 250-line aim now; `scripts/gate.sh` NAMES it and naming is not failing, per his word 
        "Dictionary can be big as needed". */
-    expect(lines(messagesFileSource)).toBe(1223);
+    /* RE-POINTED AN ELEVENTH TIME in the same day (`R8.3`, the twelve sentences of census #4): 1223 became 1294, and
+       `git diff --numstat` answers 71 / 0 for this file at this stop -- a PURE APPEND for the third stop running, no
+       committed line of it removed. The 71: a 13-line comment block naming the census blind spot and the cut, the 11
+       five-line rows, the 2 one-line rows, and their separators. 1,044 lines over the 250-line aim now; `scripts/gate.sh`
+       NAMES it and naming is not failing, per his word "Dictionary can be big as needed". */
+    expect(lines(messagesFileSource)).toBe(1294);
     expect(lines(messagesFileSource)).toBeGreaterThan(150);
   });
 
@@ -622,9 +657,12 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
     /* RE-POINTED A NINTH TIME in the same day (`R8.3`, GROUP D's LEFTOVER SENTENCE): 124 / 39 / 103 became 
        124 / 39 / 105. Both new rows are sentences a user is shown, which is exactly what `R2` says `.copy` is for -- no 
        heading and no hover word joined the dictionary at this stop. */
+    /* RE-POINTED A TENTH TIME in the same day (`R8.3`, the twelve sentences of census #4): 124 / 39 / 105 became
+       124 / 39 / 118. All thirteen new rows are `.copy`: `R2`'s ruling is exactly what these are -- sentences a user is
+       shown when something failed -- and no heading and no hover word joined the dictionary at this stop. */
     expect(suffix('.label')).toBe(124);
     expect(suffix('.tip')).toBe(39);
-    expect(suffix('.copy')).toBe(105);
+    expect(suffix('.copy')).toBe(118);
     // A heading, in both languages -- and the FR side is the SAME phrase the menu already uses for the same verb.
     expect(en('dialog.node.new.label')).toBe('New Node');
     expect(fr('dialog.node.new.label')).toBe('Nouveau nœud');
@@ -685,12 +723,17 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
        failure fallbacks now asks the new pair once per site (twice in the rename / move file, once in the confirm file). 
        The four other openers are unchanged: their fallbacks are sentences these rows do not hold, and they are named as 
        findings in the new row at the end of this file, not moved here. */
+    /* RE-POINTED A SECOND TIME in the same day (`R8.3`, the twelve sentences of census #4): FOUR of the six openers grew
+       their asks -- `useNoteConfirmHandlers.ts` 5 -> 6 (the delete half's fallback, keyed at this stop), 
+       `useNewNodeDialog.ts` 2 -> 3, `useNodeRenameAndDeleteDialogs.ts` 3 -> 5 (its rename AND its delete half) and 
+       `useMoveFolderDialog.ts` 1 -> 2. `useNoteRenameAndMoveDialogs.ts` (6) and `useUnsavedChangesGuard.ts` (4) did NOT 
+       move: their fallbacks were keyed at the previous stop or hold no sentence of this family. */
     const openers: [string, string, number][] = [
-      ['features/note/useNoteConfirmHandlers.ts', noteConfirmHandlersSource, 5],
-      ['features/node/useNewNodeDialog.ts', newNodeOpenerSource, 2],
-      ['features/node/useNodeRenameAndDeleteDialogs.ts', nodeRenameAndDeleteSource, 3],
+      ['features/note/useNoteConfirmHandlers.ts', noteConfirmHandlersSource, 6],
+      ['features/node/useNewNodeDialog.ts', newNodeOpenerSource, 3],
+      ['features/node/useNodeRenameAndDeleteDialogs.ts', nodeRenameAndDeleteSource, 5],
       ['features/note/useNoteRenameAndMoveDialogs.ts', noteRenameAndMoveSource, 6],
-      ['features/move/useMoveFolderDialog.ts', moveFolderOpenerSource, 1],
+      ['features/move/useMoveFolderDialog.ts', moveFolderOpenerSource, 2],
       ['features/note/useUnsavedChangesGuard.ts', unsavedGuardSource, 4],
     ];
     for (const [name, source, asks] of openers) {
@@ -1713,9 +1756,12 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
        spell it (committed text is not rewritten by this act), so every needle below is CALL-SHAPED. `api/permissionRefusal.ts`
        is named here with its asks at ZERO because a group that closes is a group whose remaining unit has to be visible
        as remaining, not quietly dropped from the count. */
+    // RE-POINTED 2026-11-07 (`R8.3`, the twelve sentences of census #4): `useTrashPanel.ts` 2 -> 4 -- its two restore
+    // failures used to be spelled in backticks and now ask `dialog.networkError.restoreFolderFailedPrefix.copy` /
+    // `.restoreNoteFailedPrefix.copy`. The other four counts of this row stand exactly as written.
     expect(count(markdownExportMoveSource, "msg('"), 'exportNoteToMarkdown').toBe(1);
     expect(count(treeZipExportMoveSource, "msg('"), 'exportFolderToZip').toBe(2);
-    expect(count(trashPanelMoveSource, "msg('"), 'useTrashPanel').toBe(2);
+    expect(count(trashPanelMoveSource, "msg('"), 'useTrashPanel').toBe(4);
     expect(count(markingReReadMoveSource, "msg('"), 'useReReadAfterMarking').toBe(2);
     expect(count(permissionRefusalMoveSource, "msg('"), 'permissionRefusal -- closed as STAGE E, not keyed').toBe(0);
     // The four exported consts this act ended (D-26 had them as named constants; a const read at import time is a word no
@@ -1830,7 +1876,7 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
       ['features/editor/useMarkdownEditor.ts', markdownEditorMoveSource, 354, 104],
       ['features/history/useFolderHistoryPanel.ts', folderPanelSource, 313, 63],
       ['features/history/useHistoryPanel.ts', historyPanelSource, 259, 9],
-      ['features/note/useNoteConfirmHandlers.ts', noteConfirmHandlersSource, 257, 7],
+      ['features/note/useNoteConfirmHandlers.ts', noteConfirmHandlersSource, 260, 10],
       ['features/note/useNoteRenameAndMoveDialogs.ts', noteRenameAndMoveSource, 306, 56],
     ];
     for (const [name, source, linesNow, overAim] of grew) {
@@ -1858,5 +1904,184 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
        `features/note/useNoteConfirmHandlers.ts` 1 (`Error deleting note (id=...)`, the delete half of a file this act
        touched only on its create half) and `features/trash/useTrashPanel.ts` 2. HIS naming decides whether they become
        a tranche; this row does not spend it. */
+  });
+
+  it('THE TWELVE SENTENCES CENSUS #4 READ, KEYED (`R8.3`, 2026-11-07, the owner\'s word "Finish all the sentences remaining"): 13 rows in 3 languages, 12 sites in 8 files, and the English the user reads UNCHANGED', () => {
+    const en = (key: Parameters<typeof msg>[0]) => inLocale('en', () => msg(key));
+    const fr = (key: Parameters<typeof msg>[0]) => inLocale('fr', () => msg(key));
+    const de = (key: Parameters<typeof msg>[0]) => inLocale('de', () => msg(key));
+    /* CORRECTION IN NEW TEXT to the row above, which named ELEVEN sentences in EIGHT files: measured with 
+       `C:/msys64/tmp/p8_r810_census4.py` it is TWELVE units in those same eight files, because census #3 also missed a 
+       `Notify` toast (`Error loading tree`, in `features/browse/useBrowseTreeWiring.ts`) -- its developer-copy rule read 
+       the FIRST line carrying a literal, and the words 'Error loading tree' appear on a `console.error` line above the 
+       message, so the toast was counted as developer copy. Census #4 reads a literal as developer copy only when EVERY 
+       line carrying it is developer. THE WHOLE JOB, re-taken: 21 units in 11 files, of which 7 are `views/HelpPage.vue` 
+       (ruled out by him), 1 is the closed backend comparison constant in `api/permissionRefusal.ts` (STAGE E), 1 is the 
+       false `[attr:text]` hit in `features/editor/vditorConfig.ts` -- TWELVE real units, needing THIRTEEN rows, because 
+       one sentence interpolates TWO values and is cut in two. */
+    /* THE THIRTEEN ROWS, ALL THREE LANGUAGES, read out of the dictionary and not out of this file. Every French and 
+       German word here is this hand's choice, the owner's to change, exactly as the 268 rows before them were. A row 
+       ends where the value BEGINS -- the idiom `history.folder.noneIsRootStart.copy` and `history.diff.countNewer.copy` 
+       already use -- and the call site supplies the identifier and the closing bracket. */
+    expect(en('browse.tree.loadFailed.copy')).toBe('Error loading tree');
+    expect(fr('browse.tree.loadFailed.copy')).toBe("Erreur lors du chargement de l'arborescence");
+    expect(de('browse.tree.loadFailed.copy')).toBe('Fehler beim Laden des Baums');
+    expect(en('browse.tree.notesLoadFailedPrefix.copy')).toBe('Failed to load notes for node ');
+    expect(fr('browse.tree.notesLoadFailedPrefix.copy')).toBe('Échec du chargement des notes pour le nœud ');
+    expect(de('browse.tree.notesLoadFailedPrefix.copy')).toBe('Laden der Notizen für den Knoten fehlgeschlagen ');
+    expect(en('dialog.networkError.urlEqual.copy')).toBe('URL = ');
+    expect(fr('dialog.networkError.urlEqual.copy')).toBe('URL = ');
+    expect(de('dialog.networkError.urlEqual.copy')).toBe('URL = ');
+    expect(en('dialog.networkError.errorComma.copy')).toBe(', error = ');
+    expect(fr('dialog.networkError.errorComma.copy')).toBe(', erreur = ');
+    expect(de('dialog.networkError.errorComma.copy')).toBe(', Fehler = ');
+    expect(en('dialog.networkError.createNodeFailed.copy')).toBe('Failed to create node');
+    expect(fr('dialog.networkError.createNodeFailed.copy')).toBe('Échec de la création du nœud');
+    expect(de('dialog.networkError.createNodeFailed.copy')).toBe('Erstellen des Knotens fehlgeschlagen');
+    expect(en('dialog.networkError.renameNodeFailedPrefix.copy')).toBe('Failed to rename node (id=');
+    expect(fr('dialog.networkError.renameNodeFailedPrefix.copy')).toBe('Échec du renommage du nœud (id=');
+    expect(de('dialog.networkError.renameNodeFailedPrefix.copy')).toBe('Umbenennen des Knotens fehlgeschlagen (id=');
+    expect(en('dialog.networkError.deleteNodeWord.copy')).toBe('Error deleting node: ');
+    expect(fr('dialog.networkError.deleteNodeWord.copy')).toBe('Erreur lors de la suppression du nœud : ');
+    expect(de('dialog.networkError.deleteNodeWord.copy')).toBe('Fehler beim Löschen des Knotens: ');
+    expect(en('dialog.networkError.deleteNoteFailedPrefix.copy')).toBe('Error deleting note (id=');
+    expect(fr('dialog.networkError.deleteNoteFailedPrefix.copy')).toBe('Erreur lors de la suppression de la note (id=');
+    expect(de('dialog.networkError.deleteNoteFailedPrefix.copy')).toBe('Fehler beim Löschen der Notiz (id=');
+    expect(en('dialog.networkError.moveFolderFailedPrefix.copy')).toBe('Failed to move folder (id=');
+    expect(fr('dialog.networkError.moveFolderFailedPrefix.copy')).toBe('Échec du déplacement du dossier (id=');
+    expect(de('dialog.networkError.moveFolderFailedPrefix.copy')).toBe('Verschieben des Ordners fehlgeschlagen (id=');
+    expect(en('dialog.networkError.versionRestoreFailedPrefix.copy')).toBe('Failed to restore a saved version (id=');
+    expect(fr('dialog.networkError.versionRestoreFailedPrefix.copy')).toBe(
+      "Échec de la restauration d'une version enregistrée (id=",
+    );
+    expect(de('dialog.networkError.versionRestoreFailedPrefix.copy')).toBe(
+      'Wiederherstellung einer gespeicherten Version fehlgeschlagen (id=',
+    );
+    expect(en('dialog.networkError.restoreRecordReadFailedPrefix.copy')).toBe(
+      'Could not read who brought a saved version back (note id=',
+    );
+    expect(fr('dialog.networkError.restoreRecordReadFailedPrefix.copy')).toBe(
+      'Impossible de lire qui a ramené une version enregistrée (id de note=',
+    );
+    expect(de('dialog.networkError.restoreRecordReadFailedPrefix.copy')).toBe(
+      'Konnte nicht lesen, wer eine gespeicherte Version zurückgebracht hat (Notiz id=',
+    );
+    expect(en('dialog.networkError.restoreFolderFailedPrefix.copy')).toBe('Failed to restore folder (id=');
+    expect(fr('dialog.networkError.restoreFolderFailedPrefix.copy')).toBe('Échec de la restauration du dossier (id=');
+    expect(de('dialog.networkError.restoreFolderFailedPrefix.copy')).toBe(
+      'Wiederherstellung des Ordners fehlgeschlagen (id=',
+    );
+    expect(en('dialog.networkError.restoreNoteFailedPrefix.copy')).toBe('Failed to restore note (id=');
+    expect(fr('dialog.networkError.restoreNoteFailedPrefix.copy')).toBe('Échec de la restauration de la note (id=');
+    expect(de('dialog.networkError.restoreNoteFailedPrefix.copy')).toBe(
+      'Wiederherstellung der Notiz fehlgeschlagen (id=',
+    );
+    /* THE CLAIM THAT MATTERS MOST, PINNED AS DATA: the ENGLISH a user reads did not move by one character. Each row 
+       below composes the new rows exactly as the call site composes them and compares the answer with the string the 
+       tree wrote before this act -- which is why NOT ONE value pin in the feature tests moved in this commit. */
+    expect(en('browse.tree.notesLoadFailedPrefix.copy') + 'root-1').toBe('Failed to load notes for node root-1');
+    expect(
+      en('dialog.networkError.urlEqual.copy') +
+        '/api/notenodes/active' +
+        en('dialog.networkError.errorComma.copy') +
+        'Error: boom',
+    ).toBe('URL = /api/notenodes/active, error = Error: boom');
+    expect(en('dialog.networkError.renameNodeFailedPrefix.copy') + 'child-1' + ')').toBe(
+      'Failed to rename node (id=child-1)',
+    );
+    expect(en('dialog.networkError.deleteNodeWord.copy') + 'Error: boom').toBe('Error deleting node: Error: boom');
+    expect(en('dialog.networkError.deleteNoteFailedPrefix.copy') + 'n-1' + ')').toBe('Error deleting note (id=n-1)');
+    expect(en('dialog.networkError.moveFolderFailedPrefix.copy') + 'child-1' + ')').toBe(
+      'Failed to move folder (id=child-1)',
+    );
+    expect(en('dialog.networkError.versionRestoreFailedPrefix.copy') + 'v-1' + ')').toBe(
+      'Failed to restore a saved version (id=v-1)',
+    );
+    expect(en('dialog.networkError.restoreRecordReadFailedPrefix.copy') + 'n-1' + ')').toBe(
+      'Could not read who brought a saved version back (note id=n-1)',
+    );
+    expect(en('dialog.networkError.restoreFolderFailedPrefix.copy') + 'node-2' + ')').toBe(
+      'Failed to restore folder (id=node-2)',
+    );
+    expect(en('dialog.networkError.restoreNoteFailedPrefix.copy') + 'note-2' + ')').toBe(
+      'Failed to restore note (id=note-2)',
+    );
+    // And the SAME composition in the two new languages, pinned once each, so the locale claim is more than a row count.
+    expect(fr('dialog.networkError.deleteNoteFailedPrefix.copy') + 'n-1' + ')').toBe(
+      'Erreur lors de la suppression de la note (id=n-1)',
+    );
+    expect(de('dialog.networkError.deleteNoteFailedPrefix.copy') + 'n-1' + ')').toBe(
+      'Fehler beim Löschen der Notiz (id=n-1)',
+    );
+    /* THE SITES, counted as asks (G48: `split`, never a constructed RegExp). The counts are this file's own proof: 4 + 1 
+       + 1 + 2 + 3 + 5 + 6 + 4 = 26 asks across the eight files, of which TWELVE arrived in this act and fourteen were 
+       already here from the earlier acts of this row. */
+    const sites: [string, string, number][] = [
+      ['features/browse/useBrowseTreeWiring.ts', browseTreeWiringMoveSource, 4],
+      ['features/history/useRestoreRecord.ts', restoreRecordMoveSource, 1],
+      ['features/history/useVersionRestore.ts', versionRestoreMoveSource, 1],
+      ['features/move/useMoveFolderDialog.ts', moveFolderOpenerSource, 2],
+      ['features/node/useNewNodeDialog.ts', newNodeOpenerSource, 3],
+      ['features/node/useNodeRenameAndDeleteDialogs.ts', nodeRenameAndDeleteSource, 5],
+      ['features/note/useNoteConfirmHandlers.ts', noteConfirmHandlersSource, 6],
+      ['features/trash/useTrashPanel.ts', trashPanelMoveSource, 4],
+    ];
+    for (const [name, source, asks] of sites) {
+      expect(count(source, "msg('"), name).toBe(asks);
+    }
+    expect(sites.reduce((total, [, , asks]) => total + asks, 0)).toBe(26);
+    // THE TWELVE SPELLINGS, counted GONE from code. The needle keeps its BACKTICKS, which is what makes it a spelling
+    // and not a mention: a comment may name a sentence, only code can spell it in backticks.
+    for (const gone of [
+      '`URL = ${url}, error = ${String(error)}`',
+      '`Failed to load notes for node ${key}`',
+      '`Could not read who brought a saved version back (note id=${noteId})`',
+      '`Failed to restore a saved version (id=${saved.id})`',
+      '`Failed to move folder (id=${folderId})`',
+      '`Failed to create node`',
+      '`Failed to rename node (id=${nodeId})`',
+      '`Error deleting node: ${String(error)}`',
+      '`Error deleting note (id=${noteId})`',
+      '`Failed to restore folder (id=${key})`',
+      '`Failed to restore note (id=${row.id})`',
+    ]) {
+      expect(
+        sites.reduce((total, [, source]) => total + count(source, gone), 0),
+        gone,
+      ).toBe(0);
+    }
+    expect(sites.length).toBe(8);
+    // The toast, counted as the ASK it is now and as the spelled property it is not any more.
+    expect(count(browseTreeWiringMoveSource, "message: msg('browse.tree.loadFailed.copy')")).toBe(1);
+    expect(count(browseTreeWiringMoveSource, "message: 'Error loading tree'")).toBe(0);
+    /* THE THREE RESIDUES, counted where they live rather than smoothed out of the claim. `useBrowseTreeWiring.ts` still 
+       writes 'Error loading tree' ONCE -- on its `console.error` line, developer copy, it stays -- and 'Failed to load 
+       notes for node' ONCE, in the committed comment that names what the dialog used to show. 
+       `useNodeRenameAndDeleteDialogs.ts` carries 'Error deleting node' ONCE, inside the comment THIS act wrote to 
+       explain the cut. None of the three is code and none is deleted. */
+    expect(count(browseTreeWiringMoveSource, 'Error loading tree')).toBe(1);
+    expect(count(browseTreeWiringMoveSource, 'Failed to load notes for node')).toBe(1);
+    expect(count(nodeRenameAndDeleteSource, 'Error deleting node')).toBe(1);
+    /* THE EIGHT FILES THIS ACT GREW, pinned as data (D18: a file over the aim is NAMED with its number, never shaved 
+       inside a copy commit). Each delta read off `git diff --numstat` at this stop: browse 302 -> 311 (12/3), 
+       `useRestoreRecord.ts` 118 -> 123 (6/1), `useVersionRestore.ts` 219 -> 223 (5/1), `useMoveFolderDialog.ts` 201 -> 
+       207 (7/1), `useNewNodeDialog.ts` 229 -> 232 (4/1), `useNodeRenameAndDeleteDialogs.ts` 268 -> 274 (8/2), 
+       `useNoteConfirmHandlers.ts` 257 -> 260 (4/1), `useTrashPanel.ts` 278 -> 282 (6/2). FOUR were already over the 250 
+       aim before this act and remain over it; FOUR were inside it and REMAIN inside it. NO FILE CROSSED THE AIM IN THIS 
+       COMMIT -- worth pinning precisely because the previous act did cross one. */
+    const grewHere: [string, string, number][] = [
+      ['features/browse/useBrowseTreeWiring.ts', browseTreeWiringMoveSource, 311],
+      ['features/history/useRestoreRecord.ts', restoreRecordMoveSource, 123],
+      ['features/history/useVersionRestore.ts', versionRestoreMoveSource, 223],
+      ['features/move/useMoveFolderDialog.ts', moveFolderOpenerSource, 207],
+      ['features/node/useNewNodeDialog.ts', newNodeOpenerSource, 232],
+      ['features/node/useNodeRenameAndDeleteDialogs.ts', nodeRenameAndDeleteSource, 274],
+      ['features/note/useNoteConfirmHandlers.ts', noteConfirmHandlersSource, 260],
+      ['features/trash/useTrashPanel.ts', trashPanelMoveSource, 282],
+    ];
+    for (const [name, source, linesNow] of grewHere) {
+      expect(lines(source), name).toBe(linesNow);
+      expect(500 - lines(source), name).toBe(500 - linesNow);
+    }
   });
 });

@@ -588,6 +588,77 @@ const MESSAGES = {
   },
   'dialog.networkError.errorWord.copy': { en: ' error = ', fr: ' erreur = ', de: ' Fehler = ' },
 
+  /* THE TWELVE SENTENCES CENSUS #3 COULD NOT READ (2026-11-07, the owner's word "Finish all the sentences remaining").
+     Every one of them is a failure this application shows in THIS dialog -- the same `NetworkErrorDialog` whose heading
+     and body rows sit above -- and every one was written as a template literal (or, the one exception below, as a
+     `Notify` message), which is why the scratch census of `docs/P8-PLAN.md` section 21 never counted a single one: it
+     read single-quoted strings only. MEASURED with `C:/msys64/tmp/p8_r810_census4.py`: 21 units / 11 files, 7 of them
+     `HelpPage` ruled out, 1 the closed backend comparison constant `api/permissionRefusal.ts`, 1 the false
+     `[attr:text]` hit in `features/editor/vditorConfig.ts` -- 12 real units in 8 files, needing 13 rows because the
+     `URL = ..., error = ...` sentence interpolates TWO values and is cut in two. THE SHAPE: a row whose value ends at
+     the interpolation point ('Failed to rename node (id=') and the code supplying the value and the closing bracket,
+     the idiom `history.folder.noneIsRootStart.copy` and `history.diff.countNewer.copy` already use. ONE row is spelled
+     the SAME in all three languages ('URL = ') because an address label is an address label -- it joins the
+     same-word list `./messages.test.ts` pins, named rather than let pass. Every French and German word below is this
+     hand's choice, the owner's to change, exactly as the 268 above were. */
+  'browse.tree.loadFailed.copy': {
+    en: 'Error loading tree',
+    fr: "Erreur lors du chargement de l'arborescence",
+    de: 'Fehler beim Laden des Baums',
+  },
+  'browse.tree.notesLoadFailedPrefix.copy': {
+    en: 'Failed to load notes for node ',
+    fr: 'Échec du chargement des notes pour le nœud ',
+    de: 'Laden der Notizen für den Knoten fehlgeschlagen ',
+  },
+  'dialog.networkError.urlEqual.copy': { en: 'URL = ', fr: 'URL = ', de: 'URL = ' },
+  'dialog.networkError.errorComma.copy': { en: ', error = ', fr: ', erreur = ', de: ', Fehler = ' },
+  'dialog.networkError.createNodeFailed.copy': {
+    en: 'Failed to create node',
+    fr: 'Échec de la création du nœud',
+    de: 'Erstellen des Knotens fehlgeschlagen',
+  },
+  'dialog.networkError.renameNodeFailedPrefix.copy': {
+    en: 'Failed to rename node (id=',
+    fr: 'Échec du renommage du nœud (id=',
+    de: 'Umbenennen des Knotens fehlgeschlagen (id=',
+  },
+  'dialog.networkError.deleteNodeWord.copy': {
+    en: 'Error deleting node: ',
+    fr: 'Erreur lors de la suppression du nœud : ',
+    de: 'Fehler beim Löschen des Knotens: ',
+  },
+  'dialog.networkError.deleteNoteFailedPrefix.copy': {
+    en: 'Error deleting note (id=',
+    fr: 'Erreur lors de la suppression de la note (id=',
+    de: 'Fehler beim Löschen der Notiz (id=',
+  },
+  'dialog.networkError.moveFolderFailedPrefix.copy': {
+    en: 'Failed to move folder (id=',
+    fr: 'Échec du déplacement du dossier (id=',
+    de: 'Verschieben des Ordners fehlgeschlagen (id=',
+  },
+  'dialog.networkError.versionRestoreFailedPrefix.copy': {
+    en: 'Failed to restore a saved version (id=',
+    fr: "Échec de la restauration d'une version enregistrée (id=",
+    de: 'Wiederherstellung einer gespeicherten Version fehlgeschlagen (id=',
+  },
+  'dialog.networkError.restoreRecordReadFailedPrefix.copy': {
+    en: 'Could not read who brought a saved version back (note id=',
+    fr: 'Impossible de lire qui a ramené une version enregistrée (id de note=',
+    de: 'Konnte nicht lesen, wer eine gespeicherte Version zurückgebracht hat (Notiz id=',
+  },
+  'dialog.networkError.restoreFolderFailedPrefix.copy': {
+    en: 'Failed to restore folder (id=',
+    fr: 'Échec de la restauration du dossier (id=',
+    de: 'Wiederherstellung des Ordners fehlgeschlagen (id=',
+  },
+  'dialog.networkError.restoreNoteFailedPrefix.copy': {
+    en: 'Failed to restore note (id=',
+    fr: 'Échec de la restauration de la note (id=',
+    de: 'Wiederherstellung der Notiz fehlgeschlagen (id=',
+  },
+
   // The permission refusal: a heading, the paragraph that explains the two ways out, and the two buttons.
   'dialog.permission.body.copy': {
     en: 'You are signed in, but this application turns away every address for a signed-in caller whose login does not carry the role it gates on. Nothing you asked for was done. The two buttons below are the ways out of this screen: end the session, or sign in again.',
