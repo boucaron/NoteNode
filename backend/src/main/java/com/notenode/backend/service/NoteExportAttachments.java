@@ -83,6 +83,29 @@ import com.notenode.backend.model.NoteAttachment;
  * NO CEILING IS WRITTEN HERE EITHER, because none was ruled - and the manifest is what makes that visible rather than
  * silent: it carries the TOTAL attachment bytes the export planned, read off the rows it had to read anyway. A number
  * that a reader can see is not a limit the server imposes, and imposing one is a ruling the owner has not made.
+ *
+ * THE MANIFEST'S OWN WORDS WERE A LIE ABOUT TIME, AND THIS STOP CORRECTED THEM (2026-11-07, at the live check the owner
+ * opened with his words "Restart the backend, and I login in the firefox and you connect remotly to check"). Half 3 wrote
+ * the counts as `attachment entries:` and `attachment bytes:` under a list header that said ATTACHMENT ENTRIES - words a
+ * reader of a finished file takes as a description of what the file HOLDS. Every one of those numbers is settled BEFORE
+ * this entry is written, and the bytes it names are streamed AFTER it, so the only honest word for them is PLANNED. The
+ * word now sits in the two counts, in the name of the list, and in a closing block that states the position of this entry
+ * and what a truncated archive means. WHAT IS NOT FIXED, because it cannot be fixed here: a stream that stops mid-entry
+ * leaves an archive holding fewer attachment entries than this file names, `streamAttachments` runs after this entry
+ * exists, and after the first byte of a stream there is no refusal left to answer with - the cost half 2 already wrote
+ * down and `NoteExportServiceTest.anAttachmentThatStorageCannotHandOverIsRaisedNotSwallowedAndTheArchiveStopsWhereItStopped`
+ * pins. Renaming a claim is not a ceiling either: no cap was ruled, none is written, and the number stays data.
+ *
+ * THE OTHER NAMED COST OF THIS HALF IS CLOSED TOO, SAME STOP. The paragraph above that says a note which QUOTES the
+ * download address "has that sample rewritten too ... no fence awareness exists here and inventing one is not this row's
+ * ruling" is the record of the stop that wrote it: superseded for the row, kept exactly as written, and this paragraph is
+ * the one that holds. `codeRegionsOf` marks what the NOTE ITSELF marks as code - a fenced block (three or more backticks
+ * or tildes opening, the same marker at least as long closing, a fence never closed reaching the end of the note) and an
+ * inline span (a run of backticks closed by a matching run on the same line) - and the rewrite declines to touch a match
+ * inside those ranges. A quoted address therefore travels byte-identical AND is not counted at all: no row is read for it,
+ * no entry is planned for it, no line of the manifest names it. Still no parser: nothing here knows what a code fence
+ * MEANS, only that the row drew one. And the one open branch of this half is closed the same way - `relativeLink` builds
+ * its segments and joins them once instead of appending them behind a guard no real export could ever take.
  */
 @Service
 public class NoteExportAttachments {
@@ -102,6 +125,11 @@ public class NoteExportAttachments {
     /** A link this class is allowed to act on: the prefix above, then 8 to 64 lower-case hex characters - the shape
      *  `HexFormat.of().formatHex` produces. Anything else is left as the row holds it. */
     private static final Pattern ATTACHMENT_LINK = Pattern.compile(Pattern.quote(LINK_PREFIX) + "([0-9a-f]{8,64})");
+
+    /** One FENCED code block's opening or closing line: up to three spaces of indentation, then three or more backticks
+     *  or three or more tildes. Written as a line rule and nothing more, because what this class has to know is where a
+     *  sample starts and ends - not what Markdown means. */
+    private static final Pattern FENCE_LINE = Pattern.compile("^ {0,3}(`{3,}|~{3,})");
 
     private final NoteAttachmentService attachmentService;
     private final AttachmentManagerService attachmentManagerService;
@@ -179,6 +207,16 @@ public class NoteExportAttachments {
      * entry that will hold those bytes. The text is scanned once, in order, and every character that is not part of such
      * a link travels unchanged.
      *
+     * THE ONE THING THAT MOVED IN THE SCAN (2026-11-07): a link that sits INSIDE code - a fenced block or an inline
+     *  backtick span - is no longer acted on. Half 3 named that cost out loud ("a note that QUOTES the address ... has
+     *  that sample rewritten too, because this class reads a link shape and not a Markdown parser") and the owner's word
+     *  at this stop was to fix it. What was added is NOT a parser: `codeRegionsOf` marks the ranges the row already
+     *  claims as code (the fence rule `FENCE_LINE` above, and a backtick run closed by a matching run on the same line,
+     *  which is how the editor writes an inline span) and the rewrite declines to touch anything inside them. A quoted
+     *  address therefore travels byte-identical AND is not counted as a reference: no row is read for it, no entry is
+     *  planned for it, and it appears nowhere in the manifest. A note that carries the same signature twice - once in
+     *  prose and once in a sample - still gets its entry from the prose occurrence alone.
+     *
      * @param run          this export's state
      * @param content      the row's own text, as `note.content` holds it
      * @param noteEntryPath the ZIP path the note itself is being written to, which is what fixes the depth of the `../`
@@ -191,11 +229,19 @@ public class NoteExportAttachments {
         }
 
         Matcher matcher = ATTACHMENT_LINK.matcher(content);
+        List<int[]> codeRegions = codeRegionsOf(content);
         StringBuilder rewritten = new StringBuilder(content.length());
         int cursor = 0;
         int replacements = 0;
+        int quoted = 0;
 
         while (matcher.find()) {
+            // Code first: a sample that QUOTES the address is the row's own text, not a request for an attachment.
+            if (insideCode(codeRegions, matcher.start())) {
+                quoted++;
+                continue;
+            }
+
             String signature = matcher.group(1);
             String replacement = planReference(run, signature, noteEntryPath, claimedPaths);
 
@@ -209,6 +255,10 @@ public class NoteExportAttachments {
         }
 
         if (cursor == 0) {
+            if (quoted > 0) {
+                LOGGER.debug("Left {} quoted download address(es) of note entry {} untouched and uncounted: they sit "
+                        + "inside code.", quoted, noteEntryPath);
+            }
             return content; // not one link this class can honour: the row's text, the same object, unchanged
         }
 
@@ -217,6 +267,133 @@ public class NoteExportAttachments {
         LOGGER.debug("Rewrote {} attachment link(s) of note entry {} to their entries inside the export.",
                 replacements, noteEntryPath);
         return rewritten.toString();
+    }
+
+    /**
+     * THE RANGES OF ONE NOTE'S TEXT THAT ITS OWN TEXT MARKS AS CODE, as `[start, end)` pairs: fenced blocks and inline
+     * backtick spans. A scanning rule, not a Markdown parser. A line that `FENCE_LINE` matches opens a block and a later
+     * line carrying the SAME marker character at least as long closes it; a fence never closed runs to the end of the
+     * note, because that is what an unfinished sample is. Inside a line that is not inside a block, a run of N backticks
+     * opens a span that a later run of exactly N backticks on the SAME line closes; a run nothing closes is text the row
+     * carries. Nothing here decides what a code block is FOR - only that the row marked it as code.
+     */
+    static List<int[]> codeRegionsOf(String content) {
+        List<int[]> regions = new ArrayList<>();
+
+        int position = 0;
+        String openFence = null;
+        int openAt = 0;
+
+        while (position < content.length()) {
+            int lineEnd = content.indexOf('\n', position);
+            if (lineEnd < 0) {
+                lineEnd = content.length();
+            }
+            String line = content.substring(position, lineEnd);
+
+            if (openFence == null) {
+                Matcher opening = FENCE_LINE.matcher(line);
+                if (opening.find()) {
+                    openFence = opening.group(1);
+                    openAt = position;
+                } else {
+                    spanRegionsOf(line, position, regions);
+                }
+                position = lineEnd + 1;
+                continue;
+            }
+
+            Matcher closing = FENCE_LINE.matcher(line);
+            if (closing.find() && closing.group(1).charAt(0) == openFence.charAt(0)
+                    && closing.group(1).length() >= openFence.length()) {
+                regions.add(new int[] { openAt, lineEnd });
+                openFence = null;
+            }
+
+            position = lineEnd + 1;
+        }
+
+        if (openFence != null) {
+            regions.add(new int[] { openAt, content.length() });
+        }
+
+        return regions;
+    }
+
+    /** The inline spans of ONE line, reported as absolute offsets into the whole note. */
+    private static void spanRegionsOf(String line, int lineStart, List<int[]> regions) {
+        int cursor = 0;
+
+        while (cursor < line.length()) {
+            int open = indexOfMarker(line, '`', cursor);
+
+            if (open < 0) {
+                return;
+            }
+
+            int runLength = runLengthAt(line, open);
+            int close = findRunOfLength(line, open + runLength, runLength);
+
+            if (close < 0) {
+                return; // a run nothing closes is the row's own text, and the rest of the line is text too
+            }
+
+            regions.add(new int[] { lineStart + open, lineStart + close + runLength });
+            cursor = close + runLength;
+        }
+    }
+
+    private static int indexOfMarker(String line, char marker, int from) {
+        for (int at = from; at < line.length(); at++) {
+            if (line.charAt(at) == marker) {
+                return at;
+            }
+        }
+
+        return -1;
+    }
+
+    private static int runLengthAt(String line, int at) {
+        char marker = line.charAt(at);
+        int end = at;
+
+        while (end < line.length() && line.charAt(end) == marker) {
+            end++;
+        }
+
+        return end - at;
+    }
+
+    /** The next run of EXACTLY `runLength` backticks at or after `from`. A longer run does not close a shorter one. */
+    private static int findRunOfLength(String line, int from, int runLength) {
+        int at = from;
+
+        while (at < line.length()) {
+            if (line.charAt(at) == '`') {
+                int length = runLengthAt(line, at);
+
+                if (length == runLength) {
+                    return at;
+                }
+
+                at += length;
+                continue;
+            }
+
+            at++;
+        }
+
+        return -1;
+    }
+
+    private static boolean insideCode(List<int[]> regions, int at) {
+        for (int[] region : regions) {
+            if (at >= region[0] && at < region[1]) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -278,18 +455,19 @@ public class NoteExportAttachments {
             common++;
         }
 
-        StringBuilder path = new StringBuilder();
+        // THE TAIL IS BUILT AS SEGMENTS AND JOINED ONCE (2026-11-07). Half 3 appended the segments with an
+        // `if (step > common)` guard for the leading '/', and that guard carried a branch no export this application can
+        // build could ever take - the coverage run counted it as this class's one open branch. Same answer, one shape:
+        // the steps UP out of the note's own folders, then the segments of the entry, joined by '/'.
+        List<String> steps = new ArrayList<>();
         for (int step = common; step < from.length - 1; step++) {
-            path.append("../");
+            steps.add("..");
         }
         for (int step = common; step < to.length; step++) {
-            if (step > common) {
-                path.append('/');
-            }
-            path.append(to[step]);
+            steps.add(to[step]);
         }
 
-        return path.toString();
+        return String.join("/", steps);
     }
 
     private static void addReference(List<String> references, String noteEntryPath) {
@@ -302,6 +480,12 @@ public class NoteExportAttachments {
      * THE MANIFEST (ruling B). One plain text entry at the exported root: what the export wrote, what it could not, and
      * the bytes it planned - read off the rows it had to read, not off a statement this row was not given. Written BEFORE
      * the attachment entries so the list comes before the bulk of the bytes.
+     *
+     * EVERY WORD BELOW IS NOW FITTING FOR THE ORDER IT IS WRITTEN IN (2026-11-07). The two counts carry the word
+     * PLANNED, the list is named for what it is - a plan - and the file closes by telling the reader where this entry
+     * sits, that the attachment directory carries no entry of its own, and that an archive whose stream stopped early
+     * holds fewer attachment entries than this file names. The two lists keep their shape and every field keeps its
+     * place: only the claims moved.
      */
     public void writeManifest(Run run, OutputStreamWriter writer, String rootPath, int folders, int notes)
             throws IOException {
@@ -309,11 +493,12 @@ public class NoteExportAttachments {
         writer.write("exported root entry: " + rootPath + '\n');
         writer.write("folders: " + folders + '\n');
         writer.write("note entries: " + notes + '\n');
-        writer.write("attachment entries: " + run.planned.size() + '\n');
-        writer.write("attachment bytes: " + run.plannedAttachmentBytes() + '\n');
+        writer.write("attachment entries planned: " + run.planned.size() + '\n');
+        writer.write("attachment bytes planned: " + run.plannedAttachmentBytes() + '\n');
         writer.write("referenced but not written: " + run.unresolved.size() + '\n');
         writer.write('\n');
-        writer.write("ATTACHMENT ENTRIES (signature, bytes, mime, stored file name, entry, referenced by)\n");
+        writer.write("ATTACHMENT ENTRIES THIS EXPORT PLANNED TO WRITE (signature, bytes, mime, stored file name,"
+                + " entry, referenced by)\n");
 
         for (PlannedAttachment attachment : run.planned.values()) {
             writer.write(String.join("\t",
@@ -332,6 +517,16 @@ public class NoteExportAttachments {
             writer.write(reference.signature() + "\t" + reference.reason() + "\t"
                     + String.join("; ", reference.referencedBy()) + '\n');
         }
+
+        // THE CLOSING BLOCK, and the reason it exists: the lists above were written while none of their bytes had been
+        // asked of storage. A reader who finds this file inside an archive that stops halfway needs the difference said
+        // where they read it, not in a header comment inside a Java class.
+        writer.write('\n');
+        writer.write("HOW TO READ THIS FILE (the two lists above are a plan, not a description of the bytes)\n");
+        writer.write("this entry is written before the attachment entries it names, and no directory entry is written"
+                + " for the attachment folder: every attachment entry above carries its own path\n");
+        writer.write("an export whose stream stopped early holds fewer attachment entries than this file names, and no"
+                + " byte already sent can be taken back\n");
 
         writer.flush();
     }

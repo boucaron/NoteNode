@@ -7,6 +7,9 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.io.ByteArrayOutputStream;
@@ -97,12 +100,129 @@ class NoteExportAttachmentsTest {
     }
 
     @Test
+    void aDownloadAddressQuotedInsideAFencedSampleTravelsByteIdenticalAndIsNotCountedAsAReference() {
+        // THE ROW THAT USED TO PIN THE OTHER ANSWER, kept where it belongs with its old claim quoted inside it: this
+        // file's named cost was "aQuotedDownloadAddressInsideACodeSampleIsRewrittenTooBecauseNoFenceParserExistsHere -
+        // ... honouring fences is a rule to be asked for, not one to be assumed". It was asked for, on the owner's word
+        // at the stop that opened the live check, and the answer now is the one below: a sample is the row's own text.
+        Set<String> claimed = new HashSet<>();
+        NoteExportAttachments.Run run = runClaimedAt("ROOT", claimed);
+
+        String content = "```\n![x](/api/attachments/download/" + SIG_LONG + ")\n```";
+        String rewritten = attachments.rewriteNoteBody(run, content, "ROOT/n.md", claimed);
+
+        assertSame(content, rewritten,
+                "not one byte moved, and not even a new String: the sample travels as the note holds it");
+        assertTrue(run.plannedAttachments().isEmpty(),
+                "and it is NOT a reference: no entry is planned for a sample, so no bytes of anyone's file travel for it");
+        assertTrue(run.unresolvedReferences().isEmpty(), "nor is it counted as a reference the export could not honour");
+        verify(attachmentService, never()).findOwnedBySignature(SIG_LONG, CALLER);
+        assertEquals(2, claimed.size(), "the export still claims only its own two reserved names");
+    }
+
+    @Test
+    void aTildeFenceMarksItsSampleAsCodeTheSameWayABacktickFenceDoes() {
+        Set<String> claimed = new HashSet<>();
+        NoteExportAttachments.Run run = runClaimedAt("ROOT", claimed);
+
+        String content = "~~~\n![x](/api/attachments/download/" + SIG_LONG + ")\n~~~";
+
+        assertSame(content, attachments.rewriteNoteBody(run, content, "ROOT/n.md", claimed));
+        assertTrue(run.plannedAttachments().isEmpty());
+        verify(attachmentService, never()).findOwnedBySignature(SIG_LONG, CALLER);
+    }
+
+    @Test
+    void anInlineSpanCarryingTheAddressTravelsWhileTheSameAddressInProseIsRewrittenAndReadOnce() {
+        callerHolds(SIG_LONG, "a.png", 1L, "image/png");
+        Set<String> claimed = new HashSet<>();
+        NoteExportAttachments.Run run = runClaimedAt("ROOT", claimed);
+
+        String content = "the path is `/api/attachments/download/" + SIG_LONG + "` and the file is "
+                + "![a.png](/api/attachments/download/" + SIG_LONG + ")";
+        String rewritten = attachments.rewriteNoteBody(run, content, "ROOT/a/n.md", claimed);
+
+        assertEquals("the path is `/api/attachments/download/" + SIG_LONG + "` and the file is "
+                + "![a.png](../notenode-attachments/" + SIG_LONG + ".png)", rewritten,
+                "one line, two spellings of one address: the span travels, the prose link moves");
+        assertEquals(1, run.plannedAttachments().size());
+        assertEquals(List.of("ROOT/a/n.md"), run.plannedAttachments().get(0).referencedBy());
+        verify(attachmentService, times(1)).findOwnedBySignature(SIG_LONG, CALLER);
+    }
+
+    @Test
+    void aFenceLineOfTheOtherMarkerCharacterDoesNotCloseTheSampleItWasAskedToClose() {
+        Set<String> claimed = new HashSet<>();
+        NoteExportAttachments.Run run = runClaimedAt("ROOT", claimed);
+
+        String content = "```\n~~~\n![a](/api/attachments/download/" + SIG_LONG + ")";
+
+        assertSame(content, attachments.rewriteNoteBody(run, content, "ROOT/n.md", claimed),
+                "a tilde line does not close a backtick sample: the tilde line is part of the sample");
+        assertTrue(run.plannedAttachments().isEmpty());
+    }
+
+    @Test
+    void aClosingRunShorterThanTheOpeningRunDoesNotCloseTheSample() {
+        Set<String> claimed = new HashSet<>();
+        NoteExportAttachments.Run run = runClaimedAt("ROOT", claimed);
+
+        String content = "````\n```\n![a](/api/attachments/download/" + SIG_LONG + ")";
+
+        assertSame(content, attachments.rewriteNoteBody(run, content, "ROOT/n.md", claimed),
+                "four backticks opened the sample and three cannot close it - the note's own marker decides");
+        assertTrue(run.plannedAttachments().isEmpty());
+    }
+
+    @Test
+    void aFenceNeverClosedCarriesTheRestOfTheNoteAsCodeBecauseThatIsWhatAnUnfinishedSampleIs() {
+        callerHolds(SIG_LONG, "a.png", 1L, "image/png");
+        Set<String> claimed = new HashSet<>();
+        NoteExportAttachments.Run run = runClaimedAt("ROOT", claimed);
+
+        String content = "![a](/api/attachments/download/" + SIG_LONG + ")\n```\n"
+                + "![b](/api/attachments/download/" + SIG_OTHER + ")";
+        String rewritten = attachments.rewriteNoteBody(run, content, "ROOT/n.md", claimed);
+
+        assertEquals("![a](notenode-attachments/" + SIG_LONG + ".png)\n```\n"
+                + "![b](/api/attachments/download/" + SIG_OTHER + ")", rewritten,
+                "the prose before the fence is prose; the fence opens on a line of its own and everything after it is "
+                        + "the sample this note never closed");
+        assertEquals(1, run.plannedAttachments().size());
+        assertEquals(SIG_LONG, run.plannedAttachments().get(0).signature());
+    }
+
+    @Test
+    void aRunOfBackticksNothingClosesIsTheRowsOwnTextAndNotAWindowIntoCode() {
+        callerHolds(SIG_LONG, "a.png", 1L, "image/png");
+        Set<String> claimed = new HashSet<>();
+        NoteExportAttachments.Run run = runClaimedAt("ROOT", claimed);
+
+        String content = "a stray ``` pair: ` and ![a](/api/attachments/download/" + SIG_LONG + ")";
+        String rewritten = attachments.rewriteNoteBody(run, content, "ROOT/n.md", claimed);
+
+        assertEquals("a stray ``` pair: ` and ![a](notenode-attachments/" + SIG_LONG + ".png)", rewritten,
+                "an unclosed INLINE run is text, not a code region - only a FENCE that is never closed carries a line");
+        assertEquals(1, run.plannedAttachments().size());
+    }
+
+    @Test
     void aNoteUnderAFolderThatTookTheAttachmentNameStillFindsTheRenamedDirectory() {
         // The claim rule moved the export's own directory, not the reader's folder - so the link has to leave the
         // folder it lives in and step sideways into the suffixed one.
         assertEquals("../notenode-attachments-2/x.png",
                 NoteExportAttachments.relativeLink("ROOT/notenode-attachments/n.md",
                         "ROOT/notenode-attachments-2/x.png"));
+    }
+
+    @Test
+    void theDepthWalkStopsAtTheFirstSegmentThatDiffersAndWritesTheWholeEntryPathAfterIt() {
+        // A PAIR THIS EXPORT CANNOT BUILD, asked on purpose: every entry of one export lives under one exported root, so
+        // the two paths always share their first segment and the walk's OTHER answer is never reached in an archive.
+        // It is asked at the level of one path pair so the answer is a measured fact and not an assumption - and the
+        // branch that carries it is then covered instead of being left open in a coverage run.
+        assertEquals("../../ROOT/notenode-attachments/x.png",
+                NoteExportAttachments.relativeLink("OTHER/a/n.md", "ROOT/notenode-attachments/x.png"));
     }
 
     // ---- the rewrite, over the two spellings this application writes ----
@@ -176,22 +296,11 @@ class NoteExportAttachmentsTest {
         assertTrue(run.plannedAttachments().isEmpty());
     }
 
-    @Test
-    void aQuotedDownloadAddressInsideACodeSampleIsRewrittenTooBecauseNoFenceParserExistsHere() {
-        // THE NAMED COST of not writing a Markdown parser: this class reads a LINK SHAPE, not Markdown structure, so a
-        // note that QUOTES the download address as an example has the example rewritten as well. It is written down
-        // rather than hidden, and it is reversible: honouring fences is a rule to be asked for, not one to be assumed.
-        callerHolds(SIG_LONG, "a.png", 1L, "image/png");
-        Set<String> claimed = new HashSet<>();
-        NoteExportAttachments.Run run = runClaimedAt("ROOT", claimed);
-
-        String content = "```\n![x](/api/attachments/download/" + SIG_LONG + ")\n```";
-        String rewritten = attachments.rewriteNoteBody(run, content, "ROOT/n.md", claimed);
-
-        assertEquals("```\n![x](notenode-attachments/" + SIG_LONG + ".png)\n```", rewritten);
-        assertEquals(1, run.plannedAttachments().size(),
-                "and it counts as a reference, because nothing here knows the difference between a link and a sample");
-    }
+    // THE ROW THAT PINNED THE OLD ANSWER - `aQuotedDownloadAddressInsideACodeSampleIsRewrittenTooBecauseNoFenceParser
+    // ExistsHere`, with its claim "honouring fences is a rule to be asked for, not one to be assumed" - was ASKED FOR on
+    // the owner's word at the stop that opened the live check (2026-11-07). It is not carried here any more: the behavior
+    // it pinned is gone, and its claim lives on inside
+    // `aDownloadAddressQuotedInsideAFencedSampleTravelsByteIdenticalAndIsNotCountedAsAReference` above.
 
     // ---- the per-export state, which is what keeps a singleton bean safe ----
 
@@ -409,13 +518,24 @@ class NoteExportAttachmentsTest {
         assertEquals("exported root entry: ROOT", lines.get(1));
         assertEquals("folders: 2", lines.get(2));
         assertEquals("note entries: 2", lines.get(3));
-        assertEquals("attachment entries: 1", lines.get(4));
-        assertEquals("attachment bytes: 11", lines.get(5));
+        assertEquals("attachment entries planned: 1", lines.get(4));
+        assertEquals("attachment bytes planned: 11", lines.get(5));
         assertEquals("referenced but not written: 1", lines.get(6));
         assertEquals(SIG_LONG + "\t11\timage/png\tphoto.png\tROOT/notenode-attachments/" + SIG_LONG + ".png\t"
                 + "ROOT/n.md", lines.get(9));
         assertEquals(SIG_OTHER + "\tno active attachment row of this caller for that signature\tROOT/a/deep.md",
                 lines.get(12));
+        assertEquals("", lines.get(13));
+        assertEquals("HOW TO READ THIS FILE (the two lists above are a plan, not a description of the bytes)",
+                lines.get(14));
+        assertEquals(3, lines.subList(14, 17).size(),
+                "the closing block is three lines: what this entry is, where it sits, and what a truncated archive "
+                        + "means - said in the file, not only in this repository's comments");
+        assertEquals("this entry is written before the attachment entries it names, and no directory entry is written"
+                + " for the attachment folder: every attachment entry above carries its own path", lines.get(15));
+        assertEquals("an export whose stream stopped early holds fewer attachment entries than this file names, and no"
+                + " byte already sent can be taken back", lines.get(16));
+        assertEquals(17, lines.size(), "the manifest ends at its own closing block: no trailing list, no blank section");
         assertEquals("ROOT/notenode-attachments", run.attachmentsDir());
         assertEquals("ROOT/notenode-export-manifest.txt", run.manifestPath());
     }

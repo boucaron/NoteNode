@@ -703,10 +703,61 @@ class NoteExportServiceTest {
 
         assertEquals(body, entries.get("ROOT/No attachment here.md"),
                 "not 8-to-64 lower-case hex, so it is text and not a reference: the row's text travels unchanged");
-        assertTrue(entries.get(MANIFEST_AT_ROOT).contains("attachment entries: 0"));
+        assertTrue(entries.get(MANIFEST_AT_ROOT).contains("attachment entries planned: 0"),
+                "half 3 (2026-11-07) renamed the count to what it is: a plan settled before any byte was asked of storage");
         assertTrue(entries.get(MANIFEST_AT_ROOT).contains("referenced but not written: 0"),
                 "and it is not counted as a reference either: this class does not guess at a link");
         verify(noteAttachmentService, never()).findOwnedBySignature(nullable(String.class), nullable(String.class));
+    }
+
+    @Test
+    void aNoteThatQuotesTheDownloadAddressInCodeExportsItsTextByteIdenticalAndWritesNoEntryForIt() throws Exception {
+        // THE SHAPE IS THE POINT: every address below IS 64 lower-case hex behind the prefix this application writes, so
+        // half 3 would have honoured all three of them a stop ago. They are declined because the NOTE marked them as code
+        // - a fenced block and an inline span - and a sample is not a request for somebody's file: no row is read, no
+        // entry is claimed, and the manifest counts nothing. (2026-11-07, the owner's word "then on the attachments".)
+        String body = "```\n" + linkOf(SIG_A) + "\n```\ninline form: `" + linkOf(SIG_A) + "`\ntilde sample:\n~~~\n"
+                + linkOf(SIG_A) + "\n~~~\n";
+        treeOf(List.of(folder(ROOT_ID, "ROOT", null)));
+        notesOf(ROOT_ID, List.of(note("A note ABOUT the address", body, ROOT_ID)));
+        callerHoldsFile(SIG_A, "photo.png", 9L, "image/png", "PHOTO BYTES".getBytes(StandardCharsets.UTF_8));
+
+        Map<String, String> entries = readBack(exportOf(ROOT_ID));
+
+        assertEquals(body, entries.get("ROOT/A note ABOUT the address.md"),
+                "the note's text travels as its row holds it, fence and all");
+        assertTrue(entries.keySet().stream().noneMatch(name -> name.startsWith("ROOT/notenode-attachments/")),
+                "no attachment entry is written for a sample, and no attachment directory is invented for one either");
+        assertTrue(entries.get(MANIFEST_AT_ROOT).contains("attachment entries planned: 0"));
+        assertTrue(entries.get(MANIFEST_AT_ROOT).contains("referenced but not written: 0"),
+                "and it is not counted as a reference either: the row drew a fence, and that is enough to know a sample");
+        verify(noteAttachmentService, never()).findOwnedBySignature(nullable(String.class), nullable(String.class));
+        verify(attachmentManagerService, never())
+                .downloadAttachment(nullable(String.class), nullable(String.class), nullable(String.class));
+    }
+
+    @Test
+    void aProseLinkBesideAFencedSampleIsStillRewrittenWhileTheSampleTravels() throws Exception {
+        String body = "![a.png](/api/attachments/download/" + SIG_A + ")\n\n```\n"
+                + "![quoted](/api/attachments/download/" + SIG_B + ")\n```";
+        treeOf(List.of(folder(ROOT_ID, "ROOT", null), folder(CHILD_ID, "child", ROOT_ID)));
+        notesOf(ROOT_ID, List.of());
+        notesOf(CHILD_ID, List.of(note("One of Each", body, CHILD_ID)));
+        callerHoldsFile(SIG_A, "photo.png", 9L, "image/png", "PHOTO BYTES".getBytes(StandardCharsets.UTF_8));
+        callerHoldsNoRow(SIG_B);
+
+        Map<String, String> entries = readBack(exportOf(ROOT_ID));
+        String entryName = "ROOT/notenode-attachments/" + SIG_A + ".png";
+
+        assertEquals("![a.png](../notenode-attachments/" + SIG_A + ".png)\n\n```\n"
+                + "![quoted](/api/attachments/download/" + SIG_B + ")\n```",
+                entries.get("ROOT/child/One of Each.md"),
+                "one line of prose and one fenced sample in one note: the prose moves, the sample does not");
+        assertTrue(entries.containsKey(entryName), "the prose link wrote its entry");
+        assertTrue(entries.get(MANIFEST_AT_ROOT).contains("attachment entries planned: 1"));
+        assertTrue(entries.get(MANIFEST_AT_ROOT).contains("referenced but not written: 0"),
+                "the signature inside the sample is not even a reference the export failed to honour");
+        verify(noteAttachmentService, never()).findOwnedBySignature(eq(SIG_B), nullable(String.class));
     }
 
     @Test
@@ -753,13 +804,15 @@ class NoteExportServiceTest {
         assertEquals("exported root entry: ROOT", manifest.get(1));
         assertEquals("folders: 2", manifest.get(2));
         assertEquals("note entries: 3", manifest.get(3));
-        assertEquals("attachment entries: 1", manifest.get(4));
-        assertEquals("attachment bytes: 11", manifest.get(5),
+        assertEquals("attachment entries planned: 1", manifest.get(4),
+                "the word the count owed after half 3: this line is written before the entry it counts exists as bytes");
+        assertEquals("attachment bytes planned: 11", manifest.get(5),
                 "the PLANNED sum, read off the rows the export had to read: a number a reader can see, not a limit");
         assertEquals("referenced but not written: 1", manifest.get(6));
         assertEquals("", manifest.get(7), "one blank line, then the entry list");
-        assertEquals("ATTACHMENT ENTRIES (signature, bytes, mime, stored file name, entry, referenced by)",
-                manifest.get(8));
+        assertEquals("ATTACHMENT ENTRIES THIS EXPORT PLANNED TO WRITE (signature, bytes, mime, stored file name,"
+                + " entry, referenced by)", manifest.get(8),
+                "the list is named for what it is, because the entries it names have not been written yet");
         assertEquals(SIG_A + "\t11\timage/png\tphoto.png\tROOT/notenode-attachments/" + SIG_A + ".png\t"
                 + "ROOT/Written attachment.md", manifest.get(9));
         assertEquals("", manifest.get(10));
@@ -767,6 +820,16 @@ class NoteExportServiceTest {
                 manifest.get(11));
         assertEquals(SIG_B + "\tno active attachment row of this caller for that signature\t"
                 + "ROOT/child/Absent attachment.md", manifest.get(12));
+        assertEquals("", manifest.get(13));
+        assertEquals("HOW TO READ THIS FILE (the two lists above are a plan, not a description of the bytes)",
+                manifest.get(14),
+                "the manifest says what it is, where the reader meets it, and in the order they meet it");
+        assertEquals("this entry is written before the attachment entries it names, and no directory entry is written"
+                + " for the attachment folder: every attachment entry above carries its own path", manifest.get(15));
+        assertEquals("an export whose stream stopped early holds fewer attachment entries than this file names, and no"
+                + " byte already sent can be taken back", manifest.get(16),
+                "the cost `anAttachmentThatStorageCannotHandOverIsRaisedNotSwallowedAndTheArchiveStopsWhereItStopped` "
+                        + "measures is now named in the file a reader of that archive is holding");
     }
 
     @Test
