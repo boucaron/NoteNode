@@ -142,6 +142,60 @@ sign-off tag. A changelog nobody updates is a changelog that goes stale.
   `frontend/notenode-app/pi_count.py` committed at `97e1184`; `.pi/` stays
   untracked by the owner's standing ruling.
 
+## Since this file was last written -- 2026-11-06 to 2026-11-07
+
+- `P8` opened on the owner's word "(a), close the ask" (**`ASK 111`**), and the
+  plan carrying it is `docs/P8-PLAN.md`. Two `MASTER_PLAN` rows have since been
+  closed by his word: **901** ("close 901, done") and **898** ("Ok working
+  fine, you can close this item"). `MASTER_PLAN`'s committed table was not
+  edited; both closures live as NEW sections (15 and 16) of `docs/P8-PLAN.md`.
+- The feature-flag mechanism was ruled **`ASK 112` "(a)"** and landed at
+  `4c3a4bb`: `src/flags.ts` (**68** lines at landing, **104** re-read today)
+  plus `src/flags.test.ts`, one read per feature -- re-read today at
+  `historyPanelColumns.ts:110`, `menuGroups.ts:283` and `menuGroups.ts:402`,
+  and nowhere outside tests.
+- `R8.1` (line **901**, the history `Diff` view): `historyDiff.ts` 228 +
+  `HistoryDiffPane.vue` 95 + `useHistoryDiff.ts` 148, key
+  `VITE_FEATURE_HISTORY_DIFF`; plus the read-only History preview fix at
+  `b1a1fd3` -- `pre.vditor-reset` inside `#vditorHistory` back to opacity 1 and
+  cursor auto, measured on the node that had answered 0.3 and not-allowed
+  (846 x 2,738 px).
+- `R8.2` (line **898**, the markdown export) landed in its halves -- `b925619`
+  (one note -> one `.md` from the menu), `cbbee8b` (that entry moved LAST in
+  the `Note` group), `5072c00` (a folder's subtree streams out as one ZIP),
+  `709bdec` (the download link, the `Export Folder` entry,
+  `VITE_FEATURE_TREE_ZIP_EXPORT`, two named refusals) and `53a7d44` (the
+  attachments go inside the ZIP, and a manifest names what was written) -- and
+  was corrected at `29ee733` on the owner's "Ok fix the issues you found: first
+  focus on the manifest, then on the attachments": the manifest now reads
+  `attachment entries planned:` / `attachment bytes planned:` and closes with a
+  three-line block saying what it is, and a note's OWN code (a fenced block or
+  an inline backtick span) is neither rewritten nor counted. Tree today:
+  `markdownExport.ts` 141, `treeZipExport.ts` 150, `NoteExportService` 352,
+  `NoteExportNaming` 170, `NoteExportAttachments` 585 (over the 250 aim -- `L6`
+  ruled "(a)": named, not cut) and `NoteExportController` 153.
+- The export was then read live in the owner's tab (read-only door, every run
+  ended `session.end`): 8 folders, 16 note entries, 7 attachment entries,
+  **66,352,623 bytes planned**, 0 referenced-but-not-written; `NoteNode
+  Documentation.zip` **65,429,536 B**, `unzip -t` clean; the manifest sits after
+  every folder and note entry and before the attachments; refusal 1 was seen on
+  screen ("No folder is picked in the tree - nothing was exported."), refusal 2
+  could not be read because marking a folder deleted is a write. **No ceiling
+  was ruled and none is written** -- the planned byte sum is data in the
+  manifest, not a limit.
+- Re-read at this stop (`G40`, nothing inherited): backend **760** tests over
+  **61** test classes, 0 failures / 0 errors / 0 skipped, gate
+  `logs/gate/20261107-095034` GREEN; JaCoCo (a verify WITH tests) lines
+  **2,107 / 2,112** and branches **733 / 738** over 80 analyzed classes,
+  **73** of them with nothing missed. Frontend **55** test files / **1,078**
+  tests from `logs/gate/20261106-222420`. **67** gate records stand, newest
+  `20261107-095034`.
+- NOT in this stretch, named so it is not mistaken for done: 898's own import
+  half (never ruled, asked or written), **902** i18n (cannot start without a
+  named `vue-i18n` fetch) and **899** tags (needs the owner's `setup/sql`
+  typing), 903 / 904 / 905 deferred, line 900 ditched, no `P8` landing block,
+  no sign-off, no tag (**20** stand, **0** remotes).
+
 ## The six unversioned tags, named rather than described
 
 `BasicFrontEnd` (2024-12-18), `BasicFrontEndWithBackend` (2024-12-23),
