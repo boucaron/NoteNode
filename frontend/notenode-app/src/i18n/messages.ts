@@ -102,6 +102,20 @@
  * same story from the other side: `./features/history/useHistoryPreview.ts` still carries no `cdn` option, so its
  * language file still comes from `https://unpkg.com/vditor@4.0.1` and Vditor fixes that language when an instance is
  * BUILT -- `R4`'s one line is still unwritten and it belongs to STAGE D's commit.
+ *
+ * ADDED 2026-11-07, GROUP D (a NEW paragraph; every line above it stands exactly as committed). The owner's report
+ * "recheck the attachment dialogs too", measured before writing: `AttachmentDialog.vue` answers 0 units and asks 7 times
+ * -- the DIALOG is translated; what was still English is the surface behind it. 12 NEW rows, so this file answers 227:
+ * 107 `.label`, 32 `.tip`, 88 `.copy`. The three attachment-table headers, the sentence its three failure paths speak,
+ * the two hover words this application writes on its OWN Vditor toolbar buttons (`tip:`), the two upload notices, the
+ * editor's two save answers and its two refusals. Two asks REUSE rows already here (`history.table.createdDate.label`
+ * for 'Created At', `history.preview.loading.copy` for the editor's `# Loading`) rather than writing a second copy of a
+ * word, and `attachment.table.type.label` is the one row this commit adds where French spells the English word -- 'Type'
+ * -- so the "same word in both languages" list is FIVE keys now, pinned rather than hidden. What this commit does NOT
+ * translate, named: the `'URL was = ' + url + ' error = ' + error` line `./features/editor/useMarkdownEditor.ts` and the
+ * two history panels build (group E's, and it is ONE sentence three hosts share), everything the BACKEND writes, and
+ * Vditor's own toolbar and preview chrome -- which fixes its language when an instance is BUILT, so even these two new
+ * `tip` rows only move on a rebuild. `R4`'s line is still unwritten.
  */
 
 import { APP_LOCALE_DEFAULT, currentAppLocale } from './locale';
@@ -655,6 +669,55 @@ const MESSAGES = {
   // restore line), so these two rows carry the `common.` prefix from the start.
   'common.change.noAuthor.label': { en: 'nobody', fr: 'personne' },
   'common.change.noMoment.label': { en: 'never', fr: 'jamais' },
+
+  // ---------------------------------------------------------------------------------------------
+  // GROUP D: THE ATTACHMENT SURFACE, THE UPLOAD NOTICES AND THE EDITOR'S OWN WORDS (2026-11-07, the owner's word
+  // "Run the group D" after his report "recheck the attachment dialogs too"). The dialog itself was translated in the
+  // group C commit; what was still English sat BEHIND it -- the three headers of the table it shows, the sentence its
+  // three failure paths speak, the two hover words this application writes on its OWN Vditor toolbar buttons, the two
+  // notices an upload answers with, and the four sentences the editor answers when a write is refused. 12 NEW rows.
+  // Two of the asks REUSE rows this file already holds: `history.table.createdDate.label` for the attachments table's
+  // 'Created At' and `history.preview.loading.copy` for the editor's `# Loading` -- one word, one row, wherever a table
+  // or an instance prints it. `attachment.table.type.label` is the one row where ENGLISH AND FRENCH spell the same word
+  // ('Type'), and that is pinned as a fifth key in the "same word in both languages" list rather than hidden.
+  'attachment.table.filename.label': { en: 'Filename', fr: 'Nom du fichier' },
+  'attachment.table.type.label': { en: 'Type', fr: 'Type' },
+  'attachment.load.failed.copy': { en: 'Failed to load attachments', fr: 'Échec de lecture des pièces jointes' },
+
+  // The two words this application writes on its own toolbar buttons. A `tip` is Vditor's hover word, and Vditor fixes
+  // the language of an instance when it is BUILT -- so these two rows change when the instance is rebuilt, not when a
+  // language is pressed. That is the wall `R4` names, and it is named here rather than pretended away.
+  'editor.toolbar.save.tip': { en: 'Save', fr: 'Enregistrer' },
+  'editor.toolbar.attachments.tip': { en: 'List Attachments', fr: 'Lister les pièces jointes' },
+
+  // What an upload answers with, in a Quasar `Notify`.
+  'editor.upload.duplicate.copy': {
+    en: 'File already exists, using existing entry',
+    fr: "Le fichier existe déjà, l'entrée existante est utilisée",
+  },
+  'editor.upload.saved.copy': { en: 'Upload saved successfully!', fr: 'Envoi enregistré avec succès !' },
+
+  // The editor's own four sentences: the two a save answers with, and the two refusals -- a row with no identifier, and
+  // a row the delete marked. The refusal pair used to be exported consts of `./noteReadOnly.ts`, frozen at import time;
+  // they are asked at the two places that show them, and `./noteReadOnly.ts` keeps the RULE while this file keeps the
+  // WORDS, which is named in that file's own new paragraph.
+  'editor.note.saved.copy': { en: 'Note saved successfully!', fr: 'Note enregistrée avec succès !' },
+  'editor.save.failed.copy': {
+    en: 'An error occurred while saving.',
+    fr: "Une erreur est survenue pendant l'enregistrement.",
+  },
+  'editor.noIdentifier.copy': {
+    en: 'This note has no identifier - there is no note to edit, and nothing was saved.',
+    fr: "Cette note n'a pas d'identifiant - il n'y a aucune note à éditer, et rien n'a été enregistré.",
+  },
+  'editor.markedNote.save.copy': {
+    en: 'This note is deleted - it opens read-only, and nothing typed here can be saved.',
+    fr: "Cette note est supprimée - elle s'ouvre en lecture seule, et rien de ce qui y est tapé ne peut être enregistré.",
+  },
+  'editor.markedNote.insert.copy': {
+    en: 'This note is deleted - it opens read-only, and nothing can be inserted into it.',
+    fr: "Cette note est supprimée - elle s'ouvre en lecture seule, et rien ne peut y être inséré.",
+  },
 } satisfies Record<string, { en: string; fr: string }>;
 
 /** Every string this dictionary answers, as a type. A caller cannot ask for a key that is not here (vue-tsc

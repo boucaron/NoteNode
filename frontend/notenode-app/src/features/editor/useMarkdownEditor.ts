@@ -7,6 +7,7 @@ import 'vditor/dist/index.css';
 import { NoteService } from '../../api/endpoints/noteService';
 import { carriedRevision, carriedStamp, refusalSentence } from '../../api/revisionAdoption';
 import { vditorLang } from '../../i18n/locale';
+import { msg } from '../../i18n/messages';
 import { useEditorStore } from '../../stores/editorStore';
 import { useNotesStore } from '../../stores/notesStore';
 import type { Note } from '../../models/Note';
@@ -28,8 +29,8 @@ import {
 import {
   createMarkedNoteReadOnly,
   isMarkedByTheDelete,
-  MARKED_NOTE_INSERT_COPY,
-  MARKED_NOTE_SAVE_COPY,
+  markedNoteInsertCopy,
+  markedNoteSaveCopy,
 } from './noteReadOnly';
 
 /**
@@ -96,7 +97,9 @@ export function isEditorDirty(baseline: string, liveValue: string | undefined): 
 
 /** RULING (b) OF 2026-10-29 (docs/P5-PLAN.md item 24, your word "refuse"): the copy a save whose row carries no
  * identifier answers with. The refusal happens in `handleSaveNote`, before any payload and before any request. */
-const NO_IDENTIFIER_SAVE_COPY = 'This note has no identifier - there is no note to edit, and nothing was saved.';
+/* RE-POINTED 2026-11-07 (`R8.3`, group D): the const this comment documented is GONE -- the sentence is the row
+ * `editor.noIdentifier.copy`, asked at the refusal itself, for the reason every row of this file has: a const read at
+ * import time is a word a language press cannot move. The ruling above stands exactly as written. */
 
 export function useMarkdownEditor(deps: MarkdownEditorDeps) {
   const editorStore = useEditorStore();
@@ -117,7 +120,7 @@ export function useMarkdownEditor(deps: MarkdownEditorDeps) {
    *  text and said nothing. ONE refusal, called by BOTH hooks, so the hooks are not two accounts of one refusal. */
   const refuseInsert = () => {
     console.warn('insert refused - the note on screen is read-only, and nothing was inserted');
-    Notify.create({ type: 'negative', message: MARKED_NOTE_INSERT_COPY, timeout: 5000 });
+    Notify.create({ type: 'negative', message: markedNoteInsertCopy(), timeout: 5000 });
   };
 
   /** `insertDialogAttachment`'s path: Vditor's `insertValue(value, render)` with the flag the dialog passed. */
@@ -181,7 +184,11 @@ export function useMarkdownEditor(deps: MarkdownEditorDeps) {
   };
 
   onMounted(() => {
-    buildEditor({ isMobile: isMobileLayout.value, initialValue: '# Loading', resetContentBaseline: true });
+    buildEditor({
+      isMobile: isMobileLayout.value,
+      initialValue: msg('history.preview.loading.copy'),
+      resetContentBaseline: true,
+    });
   });
 
   /* D-3 fix (P4.fix-2), moved verbatim — the `watch(isMobileLayout, …)` `useLayoutPanels.test.ts` pins. Both
@@ -244,7 +251,7 @@ export function useMarkdownEditor(deps: MarkdownEditorDeps) {
     // `Alt+W` / `Cmd+W` (`useShortcuts.ts`) lands here for the same reason the toolbar's `save` button does.
     if (isMarkedByTheDelete(note)) {
       console.warn('handleSaveNote - the note on screen is marked deleted, nothing is sent');
-      Notify.create({ type: 'negative', message: MARKED_NOTE_SAVE_COPY, timeout: 5000 });
+      Notify.create({ type: 'negative', message: markedNoteSaveCopy(), timeout: 5000 });
       return;
     }
 
@@ -256,7 +263,7 @@ export function useMarkdownEditor(deps: MarkdownEditorDeps) {
     const noteId = note.id;
     if (noteId === null) {
       console.warn('handleSaveNote - the note on screen carries no identifier, nothing is sent');
-      Notify.create({ type: 'negative', message: NO_IDENTIFIER_SAVE_COPY, timeout: 5000 });
+      Notify.create({ type: 'negative', message: msg('editor.noIdentifier.copy'), timeout: 5000 });
       return;
     }
 
@@ -282,7 +289,7 @@ export function useMarkdownEditor(deps: MarkdownEditorDeps) {
         console.log('Success');
         Notify.create({
           type: 'positive',
-          message: 'Note saved successfully!',
+          message: msg('editor.note.saved.copy'),
           timeout: 3000,
         });
 
@@ -325,7 +332,7 @@ export function useMarkdownEditor(deps: MarkdownEditorDeps) {
 
         Notify.create({
           type: 'negative',
-          message: sentence || error?.message || 'An error occurred while saving.',
+          message: sentence || error?.message || msg('editor.save.failed.copy'),
           timeout: 5000,
         });
 

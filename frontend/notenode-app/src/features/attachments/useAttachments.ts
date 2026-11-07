@@ -1,8 +1,9 @@
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import type { QTableColumn } from 'quasar';
 
 import { AttachmentService } from '../../api/endpoints/attachmentService';
 import { TABLE_PAGE_SIZE } from '../../api/paging';
+import { msg } from '../../i18n/messages';
 import { useServerPage } from '../table/useServerPage';
 import type { NoteAttachment } from '../../models/NoteAttachment';
 
@@ -73,7 +74,12 @@ export function useAttachments(deps: AttachmentsDeps) {
   const tablePage = useServerPage();
 
   // Attachments table
-  const attachmentsColumns = ref<QTableColumn[]>([
+  /* P8 ROW `R8.3` GROUP D (2026-11-07): the three headers below ASK the dictionary, and the list became a `computed`
+   *  rather than a `ref` for the measured reason `./useHistoryPanel.ts` and `./useFolderHistoryPanel.ts` give: a header
+   *  built once at creation time is a header a language press cannot rebuild. `Created At` is NOT a new row -- it is
+   *  `history.table.createdDate.label`, the row the two history tables already ask, because 'Created At' is one word and
+   *  one row wherever a table prints it. */
+  const attachmentsColumns = computed<QTableColumn[]>(() => [
     /* {
           name: 'sha256Signature',
           label: 'SHA256',
@@ -83,19 +89,19 @@ export function useAttachments(deps: AttachmentsDeps) {
         }, */
     {
       name: 'filename',
-      label: 'Filename',
+      label: msg('attachment.table.filename.label'),
       field: (row: NoteAttachment) => row.filename,
       align: 'left',
     },
     {
       name: 'mimeType',
-      label: 'Type',
+      label: msg('attachment.table.type.label'),
       field: (row: NoteAttachment) => row.mimeType,
       align: 'left',
     },
     {
       name: 'createDate',
-      label: 'Created At',
+      label: msg('history.table.createdDate.label'),
       field: (row: NoteAttachment) => row.createdAt,
       align: 'left',
     },
@@ -126,7 +132,9 @@ export function useAttachments(deps: AttachmentsDeps) {
       // The shipped two statements (`networkErrorDialogMessage.value = \`Failed to load attachments\`` then
       // `showNetworkErrorDialog()`) collapse to the `P4.5` idiom: one call that sets the message and opens the
       // dialog, in that order. The copy itself is verbatim (`useAttachments.test.ts` pins it).
-      showNetworkError('Failed to load attachments');
+      // RE-POINTED 2026-11-07 (`R8.3`, group D): the copy is the row `attachment.load.failed.copy` now -- this file asks
+      // it at all THREE failure paths, and `useAttachments.test.ts` pins the row in both languages.
+      showNetworkError(msg('attachment.load.failed.copy'));
     }
   };
 
@@ -152,7 +160,7 @@ export function useAttachments(deps: AttachmentsDeps) {
     } catch (error) {
       console.error('Error loading attachments:', error);
 
-      showNetworkError('Failed to load attachments');
+      showNetworkError(msg('attachment.load.failed.copy'));
     }
   };
 
@@ -201,7 +209,7 @@ export function useAttachments(deps: AttachmentsDeps) {
     } catch (error) {
       console.error('Error loading attachments:', error);
 
-      showNetworkError('Failed to load attachments');
+      showNetworkError(msg('attachment.load.failed.copy'));
     }
   };
 

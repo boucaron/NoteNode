@@ -505,6 +505,14 @@ describe('onRowAttachmentClick and the three columns (pinned as data)', () => {
     const h = harness();
 
     expect(h.attachmentsColumns.value.map((column) => column.name)).toEqual(['filename', 'mimeType', 'createDate']);
+    /* RE-POINTED 2026-11-07 (`R8.3` GROUP D -- the owner's word "Run the group D"), the CLAIM unchanged and the SOURCE of
+       the words moved: these three headers are asked from `src/i18n/messages.ts` now, and the array became a `computed`
+       rather than a `ref` so a language press can rebuild them at all (the measured reason `./useHistoryPanel.ts` and
+       `./useFolderHistoryPanel.ts` already give: a header built once at creation time is a header no press can move).
+       `Created At` is NOT a new row -- it is `history.table.createdDate.label`, the row the two history tables already
+       ask, because 'Created At' is one word and one row wherever a table prints it. This assertion still reads ENGLISH
+       for a measured reason: the suite runs in the locale the application names as its default (`en`), and the FRENCH
+       side of all three rows is pinned in `src/i18n/messages.test.ts`, not here. */
     expect(h.attachmentsColumns.value.map((column) => column.label)).toEqual(['Filename', 'Type', 'Created At']);
     // RE-POINTED 2026-10-29 (P5.10): the three `sortable: true` are gone, not renamed. A server-driven table hands
     // Quasar a `rows-number`, which is what stops Quasar sorting those rows itself, and the backend's own paging rule
@@ -540,6 +548,41 @@ describe('onRowAttachmentClick and the three columns (pinned as data)', () => {
  * ------------------------------------------------------------------ */
 
 describe('the move, as source text (G48: counted with split, never new RegExp)', () => {
+  it('GROUP D of `R8.3` moved here (2026-11-07): this file ASKS the dictionary 6 times and spells NONE of the words it used to', () => {
+    /* A count over source text (G48: `split`, never a constructed RegExp), the proof `src/i18n/messages.test.ts` uses for
+       every other move of this row. `msg('` is the ask: THREE table headers plus the ONE sentence the file's THREE
+       failure paths speak, each asked at the place that shows it. TWO claims this file did NOT carry before this act --
+       named as a gap closed and not as a re-point, because grep at this stop found no source-text pin of
+       `ref<QTableColumn[]>`, of `label: 'Filename'`, or of `showNetworkError('Failed to load attachments')` anywhere in
+       it; the assertions reading `toHaveBeenCalledWith('Failed to load attachments')` (two of them, one per failure
+       path) and the one reading `toEqual(['Filename', 'Type', 'Created At'])` are VALUE assertions, and they answer
+       GREEN because the suite runs in `en`. */
+    expect(count(attachmentsSource, "msg('")).toBe(6);
+    expect(count(attachmentsSource, "import { msg } from '../../i18n/messages';")).toBe(1);
+    // The three headers and the failure sentence, counted GONE as source text.
+    for (const old of [
+      "label: 'Filename'",
+      "label: 'Type'",
+      "label: 'Created At'",
+      "showNetworkError('Failed to load attachments')",
+    ]) {
+      expect(count(attachmentsSource, old), old).toBe(0);
+    }
+    /* ONE needle is deliberately CODE-SHAPED and not the bare sentence, the way `useHistoryPanel.ts`'s 'This folder has no
+       saved state to read.' is handled in `src/i18n/messages.test.ts`: the sentence `Failed to load attachments` still
+       stands TWICE in this file, both times inside committed comments -- once quoted in single quotes in the comment above
+       `loadAttachments` naming the fixed copy the dialog gets, once inside backticks in the comment above the first
+       failure path recording how the shipped two statements collapsed into the `P4.5` one-call idiom -- and committed text
+       is not rewritten here. Counting the CALL shape is what proves the code no longer spells it, and the count of TWO
+       below is the comment side of the same claim. */
+    expect(count(attachmentsSource, 'Failed to load attachments')).toBe(2);
+    // The `ref` -> `computed` of the column list, counted both ways: the old shape answers 0 in this file (the
+    // `not.toContain('const attachmentsColumns = ref(')` pin in the move row above belongs to the OTHER files this
+    // feature travelled through, and it is untouched by this act).
+    expect(count(attachmentsSource, 'const attachmentsColumns = ref<')).toBe(0);
+    expect(count(attachmentsSource, 'const attachmentsColumns = computed<QTableColumn[]>(() => [')).toBe(1);
+  });
+
   it('the app’s last explicit `any` is gone from the code — the one spelling left is the one explaining it (D9)', () => {
     // RE-POINTED 2026-10-29 (P5.10): 1 -> 2, because the page a user changes is a second load, and a load that fails
     // needs the same copy. The explicit-`any` claim below is untouched: neither catch carries one.
@@ -662,7 +705,7 @@ describe('the move, as source text (G48: counted with split, never new RegExp)',
     }
   });
 
-  it('the line budget as ruled 2026-10-30 - aim under 250, allowed up to 500, redesigned at 500: this file 271, its dialog 158', () => {
+  it('the line budget as ruled 2026-10-30 - aim under 250, allowed up to 500, redesigned at 500: this file 279, its dialog 158', () => {
     const lines = (source: string) => source.replace(/\n$/, '').split('\n').length;
 
     // 153 -> 161: RE-POINTED, not deleted, at P4.9 Stage 8's noUncheckedIndexedAccess fix of `insertDialogAttachment`
@@ -686,14 +729,26 @@ describe('the move, as source text (G48: counted with split, never new RegExp)',
     // that named them, 5 lines of guard, 2 of prettier's spacing). THE FILE IS NOW 21 LINES OVER the 250-line AIM and
     // still 229 short of the 500-line redesign line, and the pin carries the measurement instead of the file being
     // shaved to pass it.
-    expect(lines(attachmentsSource)).toBe(271);
+    expect(lines(attachmentsSource)).toBe(279);
     // the same two files measured against the 500-line redesign line the ruling of 2026-10-30 names: 229 lines of room
     // here, 342 in the dialog. Both numbers read off this tree, neither remembered.
     // RE-POINTED A FIFTH TIME 2026-11-07 (`R8.3`, the dialog tranche): the dialog 158 -> 164 lines, so the room is 336
     // and the headroom under the 250-line aim is 86. The six lines are its heading, its chip's two words and the three
     // buttons now asked from `src/i18n/messages.ts`, plus prettier's split of the scope attribute into three lines;
     // `useAttachments.ts` itself is NOT part of this act and its 271 / 229 above are untouched.
-    expect(500 - lines(attachmentsSource)).toBe(229);
+    /* RE-POINTED A SIXTH TIME, later the same day 2026-11-07 (`R8.3` GROUP D -- the owner's report "recheck the attachment
+       dialogs too", then his word "Run the group D"): 271 -> 279 in this file, `git diff --numstat` 16 / 8, and not one of
+       the eight removed lines is code shaved to pass this pin. What the sixteen added lines are, read off that diff: the
+       `vue` import line re-spelled (`computed` joined `ref`, because a `ref` list cannot be re-built), the `import { msg }`
+       line, the five-line comment naming why the column list stopped being a `ref`, the `computed<QTableColumn[]>(() => [`
+       line that takes the `ref<QTableColumn[]>([` line's place, the THREE header asks (two new rows, and one row this
+       dictionary already held), the two comment lines naming the row at the first failure path, and the THREE
+       `showNetworkError(...)` asks -- 16 lines written against 8 removed, every one of them carrying a WORD instead of
+       spelling one. THE FILE NOW STANDS 29 LINES OVER the 250-line AIM
+       and 221 short of the 500-line redesign line, and the pin carries the measurement. The `158` in this row's title and
+       the `229 / 342` and `271 / 229` above stand exactly as those two earlier acts recorded them -- a number is corrected
+       in NEW text beside the record, never by rewriting the record. */
+    expect(500 - lines(attachmentsSource)).toBe(221);
     expect(500 - lines(attachmentDialogSource)).toBe(336);
     expect(lines(attachmentDialogSource)).toBeLessThanOrEqual(250);
     expect(250 - lines(attachmentDialogSource)).toBe(86);

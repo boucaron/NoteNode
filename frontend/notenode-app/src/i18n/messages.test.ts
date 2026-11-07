@@ -51,6 +51,14 @@ import changeLabelsSource from '../features/changeAttribution/changeLabels?raw';
 // census named F "RULED OUT (documentation)". Read the same way as every file above -- the move is proved as a COUNT.
 import helpPageSource from '../views/HelpPage.vue?raw';
 
+// `R8.3` GROUP D (2026-11-07, the owner's report "recheck the attachment dialogs too" and his word "Run the group D"): the
+// four files that build the attachment surface and the editor's own words, read the same way as every file above -- the
+// move is proved as a COUNT over source text.
+import attachmentsUseSource from '../features/attachments/useAttachments?raw';
+import markdownEditorMoveSource from '../features/editor/useMarkdownEditor?raw';
+import noteReadOnlyMoveSource from '../features/editor/noteReadOnly?raw';
+import vditorConfigMoveSource from '../features/editor/vditorConfig?raw';
+
 /**
  * P8 ROW `R8.3` STAGE B (2026-11-07, `docs/P8-PLAN.md` section 20, the owner's word "Implement the messages and add
  * a language menu entry in the frontend so I can change it easily"): THE DICTIONARY, pinned as data.
@@ -86,6 +94,16 @@ import helpPageSource from '../views/HelpPage.vue?raw';
  * values -- 132 -> 178 keys, 69 -> 98 accented rows, 80 -> 97 `.label` and 22 -> 51 `.copy`, the file pinned at 383 ->
  * 533 lines, and the EN===FR "same word in both languages" list grown from three keys to four ('Action' is spelled
  * the same way in French). What is still unpinned is the copy of groups A, B, D and E.
+ *
+ * ADDED 2026-11-07, `R8.3` GROUP D (a NEW paragraph; the four above it stand exactly as committed, and the last clause of
+ * the paragraph above no longer covers group D): the owner's report "recheck the attachment dialogs too" measured
+ * `features/attachments/AttachmentDialog.vue` at 0 units and 7 asks -- the DIALOG itself was translated in the group C
+ * commit -- and what was still English sat BEHIND it: the three headers of the table that dialog shows, the sentence its
+ * three failure paths speak, the two hover words this application writes on its OWN Vditor toolbar buttons, the two
+ * upload notices, and the editor's two save answers and two refusals. 12 NEW rows land, so this dictionary answers 227
+ * keys, and 2 of the new asks REUSE rows this file already held rather than writing a second copy of a word. Groups A and
+ * E, and the rest of group B, are still outside the dictionary -- named in `./messages.ts`'s own header and pinned by no
+ * row of this file.
  */
 
 const fakeStorage = (initial: string | null = null) => {
@@ -109,7 +127,7 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
   const count = (source: string, needle: string) => source.split(needle).length - 1;
   const lines = (source: string) => source.replace(/\n$/, '').split('\n').length;
 
-  it('the dictionary holds 215 keys (MEASURED 2026-11-07), and every one of them answers BOTH languages', () => {
+  it('the dictionary holds 227 keys (MEASURED 2026-11-07), and every one of them answers BOTH languages', () => {
     // RE-POINTED 2026-11-07 (`R8.3`, the rest of the dialogs -- the owner's word "The dialogs are not done, do it"):
     // 97 became 132. 35 rows landed, in four families: the rows SIX dialogs share (`Close`, `Restore`, `Diff`,
     // `Insert`, `Log out`, `History`, `Name`, `Yes`, `No` and the `Not authorized` heading), the Properties dialog's
@@ -128,7 +146,14 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
     // eight monospaced labels of the folder pane's detail block, whose padding lives inside the row because the block's
     // column is the label's own width in either language. Three of the nine column headers ask rows this file already
     // held (`common.name.label`, `common.button.restore.label`, `common.button.diff.label`) instead of adding copies.
-    expect(MESSAGE_KEYS.length).toBe(215);
+    // RE-POINTED A FIFTH TIME in the same day (`R8.3` GROUP D -- the owner's report "recheck the attachment dialogs too"
+    // and his word "Run the group D"): 215 became 227, 12 NEW rows for the attachment table's three headers, the sentence
+    // its three failure paths speak, this application's two OWN Vditor toolbar hover words (the first `.tip` rows since
+    // stage C), the two upload notices, and the editor's two save answers and two refusals. TWO of the new asks REUSE rows
+    // this file already holds (`history.table.createdDate.label` for 'Created At', `history.preview.loading.copy` for the
+    // editor's `# Loading`), so 12 is the count of NEW keys and not the count of asks -- the group D row below pins both
+    // numbers beside each other so the reuse is visible and not read as 14 keys.
+    expect(MESSAGE_KEYS.length).toBe(227);
     const bothSides = MESSAGE_KEYS.map((key) => ({
       key,
       en: inLocale('en', () => msg(key)),
@@ -142,12 +167,17 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
     // reader writes "Note", "Session" and "Documentation" exactly as this application writes them.
     // RE-POINTED 2026-11-07 (`R8.3`, the help page): FOUR now, because the shortcuts table's column label is
     // `help.table.action.label` and French spells 'Action' the same way. Added beside the three, not folded into them.
+    // RE-POINTED AGAIN 2026-11-07 (`R8.3` GROUP D): FIVE now. The attachments table's second header is
+    // `attachment.table.type.label` and French writes 'Type' exactly as this application writes it -- the same fact the
+    // comment above pins, in a table this commit moved. It is named rather than let pass silently, because a reader who
+    // sees the same word in both columns is entitled to know it is a decision and not a translator's absence.
     const shared = bothSides.filter((row) => row.en === row.fr).map((row) => row.key);
     expect(shared).toEqual([
       'menu.group.note.label',
       'menu.group.session.label',
       'menu.help.documentation.label',
       'help.table.action.label',
+      'attachment.table.type.label',
     ]);
   });
 
@@ -201,7 +231,13 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
     // the French of that dialog -- `création`, `Opération`, `supprimé`, `enregistrée`, `l'arborescence`, `l'arborescence`
     // once more in the cell row, `Chargement`, `Aucune valeur`, `personne` and `Dossier parent` among them -- each
     // pinned as text in the history row below, where every row of this tranche is pinned in BOTH languages.
-    expect(accented.length).toBe(118);
+    // RE-POINTED A FOURTH TIME in the same day (`R8.3` GROUP D): 118 became 126, the 8 new accented rows being the French
+    // of the attachment surface and the editor -- the failure sentence, the two toolbar hover words, the two upload
+    // notices, the save answer and the two refusals, plus the attachments table's first header. FOUR of this tranche's 12
+    // rows carry NO accented letter in French (`attachment.table.filename.label`, `attachment.table.type.label`,
+    // `editor.toolbar.save.tip`, `editor.save.failed.copy` -- apostrophes only) and that is counted rather than assumed:
+    // 126 is read off the key list, not derived from 12.
+    expect(accented.length).toBe(126);
     // A sample of what those rows actually say, taken from the table rather than from this file's own words.
     expect(inLocale('fr', () => msg('menu.note.delete.label'))).toBe('Supprimer');
     expect(inLocale('fr', () => msg('menu.note.delete.tip'))).toBe('Supprimer une note (Alt+D/Cmd+D)');
@@ -273,7 +309,13 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
     // the History dialog plus the comment blocks above them (15 of those rows are sentences long enough to need their
     // own line for each language) plus this file's own NEW header paragraph. `scripts/gate.sh` names `src/i18n/messages.ts`
     // at 678 among the non-test files over 250 lines: 428 lines over the aim, and naming is still not failing.
-    expect(lines(messagesFileSource)).toBe(678);
+    // RE-POINTED A FOURTH TIME in the same day (`R8.3` GROUP D): 678 became 741, `git diff --numstat` 63 / 0 -- not one
+    // committed line of this file was removed by this act. The 63 lines are the 12 rows this tranche wrote (4 of them are
+    // sentences long enough to need a line each in each language, which is why 12 rows are not 12 lines) plus the comment
+    // blocks above them naming what moved, plus this file's own NEW header paragraph naming what moved and what is still
+    // outside. `scripts/gate.sh` names `src/i18n/messages.ts` at 741 among the non-test files over 250 lines: 491 lines
+    // over the aim, and naming is still not failing, per his word "Dictionary can be big as needed".
+    expect(lines(messagesFileSource)).toBe(741);
     expect(lines(messagesFileSource)).toBeGreaterThan(150);
   });
 
@@ -288,9 +330,14 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
     // RE-POINTED 2026-11-07 in the same day (`R8.3`, the history tranche): 97 / 30 / 51 became 105 / 30 / 80. This commit
     // wrote 8 `.label` and 29 `.copy` and no `.tip` -- nothing a hover says moved; what moved was a table header, a cell
     // word, a pane's answer and the sentences around the two numbers a diff line names.
-    expect(suffix('.label')).toBe(105);
-    expect(suffix('.tip')).toBe(30);
-    expect(suffix('.copy')).toBe(80);
+    // RE-POINTED A THIRD TIME in the same day (`R8.3` GROUP D): 105 / 30 / 80 became 107 / 32 / 88. This tranche wrote 2
+    // `.label` (two headers the attachments table newly asks), 2 `.tip` and 8 `.copy` -- and it is the FIRST commit of
+    // `R8.3` to write a `.tip` since stage C added the language entry. The two hover words are this application's own words
+    // on two toolbar buttons IT built, which is the only reason they can be keyed at all: Vditor's own chrome is not a
+    // literal of this app and belongs to no row of this dictionary (the measured wall `R4` names, ruled and unwritten).
+    expect(suffix('.label')).toBe(107);
+    expect(suffix('.tip')).toBe(32);
+    expect(suffix('.copy')).toBe(88);
     // A heading, in both languages -- and the FR side is the SAME phrase the menu already uses for the same verb.
     expect(en('dialog.node.new.label')).toBe('New Node');
     expect(fr('dialog.node.new.label')).toBe('Nouveau nœud');
@@ -885,5 +932,128 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
         expect(count(source, old), `${name}: ${old}`).toBe(0);
       }
     }
+  });
+
+  it('GROUP D of `R8.3` (2026-11-07): the 14 rows the attachment surface, the upload notices and the editor ask, pinned in ENGLISH AND FRENCH', () => {
+    const en = (key: Parameters<typeof msg>[0]) => inLocale('en', () => msg(key));
+    const fr = (key: Parameters<typeof msg>[0]) => inLocale('fr', () => msg(key));
+    /* The owner's report was "Great, now recheck the attachment dialogs too" and his word naming the act was "Run the
+       group D", accepting the recommendation put beside the measurement: `AttachmentDialog.vue` answers 0 units and asks
+       7 times, so the DIALOG was already translated (in the group C commit, 12 rows above this one) and what was still
+       English was the surface BEHIND it -- the table that dialog shows, the sentence its failure paths speak, the two
+       hover words this application writes on the two toolbar buttons it builds itself, the two notices an upload answers
+       with, and the four sentences the editor answers when a write is refused. The English side below is quoted FROM the
+       words those four files spelled before this act, so "the surface still says what it said" is a measurement.
+       TWO of these 14 rows are REUSED, not new: `history.table.createdDate.label` ('Created At', the row the two history
+       tables already ask) and `history.preview.loading.copy` ('# Loading', the row the history preview's placeholder
+       already asks). That is why 14 pinned rows sit beside the 12 NEW keys the row above counts -- `R3`'s house rule, one
+       word one row wherever a table or an instance prints it. */
+    const rows: [Parameters<typeof msg>[0], string, string][] = [
+      // The attachments table: two headers this dictionary newly spells, and the sentence its three failure paths speak.
+      ['attachment.table.filename.label', 'Filename', 'Nom du fichier'],
+      ['attachment.table.type.label', 'Type', 'Type'], // the FIFTH shared-word key, named in the row above
+      ['attachment.load.failed.copy', 'Failed to load attachments', 'Échec de lecture des pièces jointes'],
+      // This application's OWN two Vditor toolbar hover words. The first `.tip` rows since stage C's language entry.
+      ['editor.toolbar.save.tip', 'Save', 'Enregistrer'],
+      ['editor.toolbar.attachments.tip', 'List Attachments', 'Lister les pièces jointes'],
+      // What an upload answers with, in a Quasar `Notify`.
+      [
+        'editor.upload.duplicate.copy',
+        'File already exists, using existing entry',
+        "Le fichier existe déjà, l'entrée existante est utilisée",
+      ],
+      ['editor.upload.saved.copy', 'Upload saved successfully!', 'Envoi enregistré avec succès !'],
+      // The editor's own four sentences: the two a save answers with, and the two refusals.
+      ['editor.note.saved.copy', 'Note saved successfully!', 'Note enregistrée avec succès !'],
+      [
+        'editor.save.failed.copy',
+        'An error occurred while saving.',
+        "Une erreur est survenue pendant l'enregistrement.",
+      ],
+      [
+        'editor.noIdentifier.copy',
+        'This note has no identifier - there is no note to edit, and nothing was saved.',
+        "Cette note n'a pas d'identifiant - il n'y a aucune note à éditer, et rien n'a été enregistré.",
+      ],
+      [
+        'editor.markedNote.save.copy',
+        'This note is deleted - it opens read-only, and nothing typed here can be saved.',
+        "Cette note est supprimée - elle s'ouvre en lecture seule, et rien de ce qui y est tapé ne peut être enregistré.",
+      ],
+      [
+        'editor.markedNote.insert.copy',
+        'This note is deleted - it opens read-only, and nothing can be inserted into it.',
+        "Cette note est supprimée - elle s'ouvre en lecture seule, et rien ne peut y être inséré.",
+      ],
+      // The two REUSED rows, pinned here so a reader can see what the attachment surface and the editor took rather
+      // than wrote.
+      ['history.table.createdDate.label', 'Created At', 'Date de création'],
+      ['history.preview.loading.copy', '# Loading', '# Chargement'],
+    ];
+    // 14 rows pinned: 12 of them NEW in this act and 2 written earlier and REUSED here -- named so the count is not read
+    // as 14 new keys, which is the same accounting the history row two above carries (40 pinned, 37 new).
+    expect(rows.length, 'rows pinned in BOTH languages').toBe(14);
+    for (const [key, english, french] of rows) {
+      expect(en(key), key).toBe(english);
+      expect(fr(key), key).toBe(french);
+    }
+  });
+
+  it('THE GROUP D MOVE itself, `R8.3` (2026-11-07): four files ASK the dictionary 16 times and hold NONE of the words they spelled', () => {
+    // A count over source text (G48: `split`, never a constructed RegExp), the same proof the group C row, the dialog row
+    // and the history row give. `msg('` is the ask; the needles of the second loop are the shapes the words used to have.
+    const files: [string, string, number][] = [
+      ['features/attachments/useAttachments.ts', attachmentsUseSource, 6],
+      ['features/editor/vditorConfig.ts', vditorConfigMoveSource, 4],
+      ['features/editor/useMarkdownEditor.ts', markdownEditorMoveSource, 4],
+      ['features/editor/noteReadOnly.ts', noteReadOnlyMoveSource, 2],
+    ];
+    for (const [name, source, asks] of files) {
+      expect(count(source, "msg('"), name).toBe(asks);
+    }
+    // 16 asks in all, counted off the four files. `noteReadOnly.ts` asks TWICE for a measured reason: the two refusals it
+    // used to EXPORT as const are functions now, and the file still owns the RULE -- the rule and the flag it reads are
+    // unchanged, only the spelling left, which is what its own new comment paragraph says.
+    expect(files.reduce((total, [, , asks]) => total + asks, 0)).toBe(16);
+    // The two new hover words, counted as asks and not as words; and the two REUSED rows, counted where they are asked.
+    expect(count(vditorConfigMoveSource, "tip: msg('editor.toolbar.save.tip')")).toBe(1);
+    expect(count(vditorConfigMoveSource, "tip: msg('editor.toolbar.attachments.tip')")).toBe(1);
+    expect(count(attachmentsUseSource, "msg('history.table.createdDate.label')")).toBe(1);
+    expect(count(markdownEditorMoveSource, "msg('history.preview.loading.copy')")).toBe(1);
+    // The three consts this act ended, counted GONE in both files that carried them.
+    for (const name of ['MARKED_NOTE_SAVE_COPY', 'MARKED_NOTE_INSERT_COPY', 'NO_IDENTIFIER_SAVE_COPY']) {
+      expect(count(noteReadOnlyMoveSource, name), name).toBe(0);
+      expect(count(markdownEditorMoveSource, name), name).toBe(0);
+    }
+    // The old spellings, counted ZERO across all four files.
+    for (const [name, source] of files) {
+      for (const old of [
+        "label: 'Filename'",
+        "label: 'Type'",
+        "label: 'Created At'",
+        "showNetworkError('Failed to load attachments')",
+        "tip: 'Save'",
+        "tip: 'List Attachments'",
+        "message: 'File already exists, using existing entry'",
+        "message: 'Upload saved successfully!'",
+        "message: 'Note saved successfully!'",
+        "message: 'An error occurred while saving.'",
+        "initialValue: '# Loading'",
+        "'This note is deleted",
+      ]) {
+        expect(count(source, old), `${name}: ${old}`).toBe(0);
+      }
+    }
+    /* TWO needles are deliberately CODE-SHAPED and not the bare sentence, the way this file's history row handles
+       'This folder has no saved state to read.': the sentence `Failed to load attachments` still stands TWICE inside
+       committed comments of `useAttachments.ts` (once quoted in single quotes above `loadAttachments`, once inside
+       backticks in the comment that records how the shipped two statements collapsed into the `P4.5` one-call idiom), and
+       `# Loading` still stands once in a committed comment of `useMarkdownEditor.ts` (the `value:` line naming what the
+       mount carries). Committed text is not rewritten here, so the CALL shape is counted instead -- and the bare
+       spellings are claimed as COMMENTS, at the count the tree gives. */
+    expect(count(attachmentsUseSource, 'Failed to load attachments')).toBe(2);
+    expect(count(markdownEditorMoveSource, '# Loading')).toBe(1);
+    // The dialog this act did NOT need: 7 asks, the number the group C move row already pins, unchanged by this commit.
+    expect(count(attachmentDialogSource, "msg('"), 'features/attachments/AttachmentDialog.vue').toBe(7);
   });
 });

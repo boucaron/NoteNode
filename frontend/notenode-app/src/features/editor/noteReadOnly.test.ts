@@ -3,9 +3,13 @@ import { describe, it, expect } from 'vitest';
 import {
   createMarkedNoteReadOnly,
   isMarkedByTheDelete,
-  MARKED_NOTE_INSERT_COPY,
-  MARKED_NOTE_SAVE_COPY,
+  markedNoteInsertCopy,
+  markedNoteSaveCopy,
 } from './noteReadOnly';
+// RE-POINTED 2026-11-07 (`R8.3`, group D -- the owner's "Run the group D"): the two exported CONSTS this list imported
+// are GONE. `./noteReadOnly.ts` now hands the two sentences out at call time, from rows of `src/i18n/messages.ts`, and
+// every assertion below reads those calls -- unchanged claims, new source of the words. The FRENCH side of both rows is
+// pinned in `src/i18n/messages.test.ts`, where this tranche's rows are pinned in both languages.
 import type { Note } from '../../models/Note';
 
 /*
@@ -148,7 +152,8 @@ describe('createMarkedNoteReadOnly (the switch that carries the mode)', () => {
 
 describe('the copy a refused save answers', () => {
   it('one string, named here and used there (it says both halves: read-only, and nothing is saved)', () => {
-    expect(MARKED_NOTE_SAVE_COPY).toBe(
+    // RE-POINTED 2026-11-07 (`R8.3`, group D): the const is a call now, and the sentence is the row's English side.
+    expect(markedNoteSaveCopy()).toBe(
       'This note is deleted - it opens read-only, and nothing typed here can be saved.',
     );
   });
@@ -167,27 +172,32 @@ describe('the copy a refused save answers', () => {
  */
 describe('the copy a refused insert answers (P5.2 pin 5, 2026-11-02)', () => {
   it('one string for the other write, named here and used there', () => {
-    expect(MARKED_NOTE_INSERT_COPY).toBe(
+    expect(markedNoteInsertCopy()).toBe(
       'This note is deleted - it opens read-only, and nothing can be inserted into it.',
     );
   });
 
   it('the two copies are NOT one sentence: each names the write it refuses', () => {
-    expect(MARKED_NOTE_INSERT_COPY).not.toBe(MARKED_NOTE_SAVE_COPY);
+    expect(markedNoteInsertCopy()).not.toBe(markedNoteSaveCopy());
     // a save is what the user typed; an insert is what the upload or the dialog brings in
-    expect(MARKED_NOTE_SAVE_COPY).toContain('nothing typed here can be saved');
-    expect(MARKED_NOTE_INSERT_COPY).toContain('nothing can be inserted into it');
+    expect(markedNoteSaveCopy()).toContain('nothing typed here can be saved');
+    expect(markedNoteInsertCopy()).toContain('nothing can be inserted into it');
   });
 
   it('both copies name the state and the fact, in the same words for the state', () => {
-    for (const copy of [MARKED_NOTE_SAVE_COPY, MARKED_NOTE_INSERT_COPY]) {
+    for (const copy of [markedNoteSaveCopy(), markedNoteInsertCopy()]) {
       expect(copy).toContain('This note is deleted'); // the state
       expect(copy).toContain('it opens read-only'); // and what the editor is because of it
     }
   });
 
   it('both copies are ASCII (the standing rule of docs/P5.2-PLAN.md section 10, checked not assumed)', () => {
-    for (const copy of [MARKED_NOTE_SAVE_COPY, MARKED_NOTE_INSERT_COPY]) {
+    /* RE-POINTED 2026-11-07 (`R8.3`, group D), the claim unchanged: this suite runs in the locale the application names
+       as its default (`en`), and in that locale both refusals are still printable ASCII. What moved is where the words
+       come from, and the FRENCH answers of the same two rows do carry accents -- allowed since 2026-11-07 by
+       `docs/P8-PLAN.md` section 19, the owner's word "Update the ruling we use UTF-8", which supersedes the ASCII rule
+       of `docs/P5.2-PLAN.md` section 10 for dictionary rows and is not claimed here. */
+    for (const copy of [markedNoteSaveCopy(), markedNoteInsertCopy()]) {
       const printableAsciiOnly = [...copy].every(
         (character) => character.charCodeAt(0) >= 32 && character.charCodeAt(0) <= 126,
       );

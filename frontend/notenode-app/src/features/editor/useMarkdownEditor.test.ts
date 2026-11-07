@@ -327,7 +327,16 @@ describe('what the composable now owns (the same lines, read where they live)', 
   it('the instance, the container choice and the mount', () => {
     expect(markdownEditorSource).toContain(VDITOR_IMPORT_TEXT);
     expect(markdownEditorSource).toContain('new Vditor(editorContainerId(isMobile), {');
-    expect(markdownEditorSource).toContain("buildEditor({ isMobile: isMobileLayout.value, initialValue: '# Loading'");
+    /* RE-POINTED 2026-11-07 (`R8.3` GROUP D -- the owner's word "Run the group D", answering his own report
+       "recheck the attachment dialogs too"): the mount's `initialValue` is no longer the literal `'# Loading'`, so the
+       needle re-spells itself to the ASK. TWO measured shape changes, both named rather than smoothed: prettier wrapped
+       the one-line call into five lines, hence the line breaks in the first needle; and `history.preview.loading.copy`
+       is a REUSED row -- the `# Loading` / `# Chargement` pair the history preview's placeholder already asks -- not a
+       new key. The literal `'# Loading'` survives in this file's own `value:` comment, which is committed text and is
+       left exactly where it was; the code needle above is what proves it is gone from the code. */
+    expect(markdownEditorSource).toContain('buildEditor({\n      isMobile: isMobileLayout.value,');
+    expect(markdownEditorSource).toContain("initialValue: msg('history.preview.loading.copy'),");
+    expect(markdownEditorSource).not.toContain("initialValue: '# Loading'"); // the old CALL shape, counted GONE
     expect(markdownEditorSource).toContain('onMounted(() => {');
     expect(markdownEditorSource).toContain('resetContentBaseline: true');
   });
@@ -349,7 +358,11 @@ describe('what the composable now owns (the same lines, read where they live)', 
     expect(markdownEditorSource).not.toContain(AXIOS_CALL_TEXT);
     expect(markdownEditorSource).toContain("const url = '/api/notes/' + noteId;");
     expect(markdownEditorSource).toContain("deps.showNetworkError('URL was = ' + url + ' error = ' + error);");
-    expect(markdownEditorSource).toContain("message: 'Note saved successfully!'");
+    // RE-POINTED 2026-11-07 (`R8.3` GROUP D): the positive answer of a save is the row `editor.note.saved.copy` now,
+    // pinned in BOTH languages in `src/i18n/messages.test.ts`. The old spelling below is the same claim, counted at the
+    // ask and counted at zero.
+    expect(markdownEditorSource).toContain("message: msg('editor.note.saved.copy')");
+    expect(count(markdownEditorSource, "message: 'Note saved successfully!'")).toBe(0);
     expect(markdownEditorSource).toContain("console.warn('handleSave() - still the same content - skipping');");
   });
 
@@ -360,9 +373,11 @@ describe('what the composable now owns (the same lines, read where they live)', 
        `./noteReadOnly.ts`. Pinned here: the SEAMS, so the composable cannot lose one without a red test.
        RE-TITLED at P5.2 pin 5 (2026-11-02), never dropped and never softened: the title used to say "and its save is
        refused", which was true of only one of the file's three refusals. The insert half is re-pointed below. */
-    expect(markdownEditorSource).toContain(
-      "  MARKED_NOTE_INSERT_COPY,\n  MARKED_NOTE_SAVE_COPY,\n} from './noteReadOnly';",
-    );
+    /* RE-POINTED 2026-11-07 (`R8.3` GROUP D): the two IMPORT-TIME CONSTS this needle pinned became two CALLS, and prettier
+       re-sorted the import block -- the two names still sit in the same alphabetical slots the CONSTs held. `R8.3`'s
+       reason for the change is the reason every row of this tranche has: a const read when the module is imported is a
+       word a language press cannot move. */
+    expect(markdownEditorSource).toContain("  markedNoteInsertCopy,\n  markedNoteSaveCopy,\n} from './noteReadOnly';");
     // one switch, built off the instance ref, and it is the ONLY source of the mode in this file
     expect(markdownEditorSource).toContain(
       'const readOnlyNote = createMarkedNoteReadOnly(() => vditorInstance.value);',
@@ -378,7 +393,11 @@ describe('what the composable now owns (the same lines, read where they live)', 
     expect(count(markdownEditorSource, 'if (readOnlyNote.isOn()) return;')).toBe(0);
     // the save refuses BEFORE any payload or request: one `NoteService` site in the whole file, still the same one
     expect(markdownEditorSource).toContain('if (isMarkedByTheDelete(note)) {');
-    expect(markdownEditorSource).toContain('message: MARKED_NOTE_SAVE_COPY');
+    // RE-POINTED 2026-11-07 (`R8.3` GROUP D): the refusal's WORD now comes from the dictionary at the moment the
+    // refusal happens (`editor.markedNote.save.copy`, handed out by `markedNoteSaveCopy()`); the RULE and the flag that
+    // decides it stay in `./noteReadOnly.ts`. The const spelling is counted GONE here, not deleted from the record.
+    expect(markdownEditorSource).toContain('message: markedNoteSaveCopy()');
+    expect(count(markdownEditorSource, 'MARKED_NOTE_SAVE_COPY')).toBe(0);
     expect(count(markdownEditorSource, 'NoteService.updateNote(')).toBe(1);
     // and the new file issues nothing of its own: no request, no axios, no second vditor import site (G32)
     expect(noteReadOnlySource).not.toContain(AXIOS_IMPORT_TEXT);
@@ -393,8 +412,12 @@ describe('what the composable now owns (the same lines, read where they live)', 
        on the seams: no live reading has ever shown a row without an id, so the seam is the honest proof. */
     expect(markdownEditorSource).toContain('if (noteId === null) {');
     expect(markdownEditorSource).toContain('const noteId = note.id;');
-    expect(markdownEditorSource).toContain('const NO_IDENTIFIER_SAVE_COPY =');
-    expect(markdownEditorSource).toContain('message: NO_IDENTIFIER_SAVE_COPY');
+    /* RE-POINTED 2026-11-07 (`R8.3` GROUP D): the const this row pinned is GONE from this file -- the sentence is the
+       row `editor.noIdentifier.copy`, asked at the refusal itself, and this file's committed comment above that
+       refusal names the key while keeping the ruling exactly as written. The claim of this row is unchanged: the
+       refusal still happens here, before the payload and before the request. */
+    expect(markdownEditorSource).not.toContain('const NO_IDENTIFIER_SAVE_COPY =');
+    expect(markdownEditorSource).toContain("message: msg('editor.noIdentifier.copy'), timeout: 5000");
     expect(markdownEditorSource).toContain(
       "console.warn('handleSaveNote - the note on screen carries no identifier, nothing is sent');",
     );
@@ -465,8 +488,13 @@ describe('the insert refusal says why (P5.2 pin 5, 2026-11-02)', () => {
   });
 
   it('the sentence lives in the file that owns the rule; this file carries the NAME and spells it once', () => {
-    expect(count(markdownEditorSource, 'MARKED_NOTE_INSERT_COPY')).toBe(2); // the import + the Notify that carries it
-    expect(count(noteReadOnlySource, 'MARKED_NOTE_INSERT_COPY')).toBe(1); // declared once, where the rule lives
+    // RE-POINTED 2026-11-07 (`R8.3` GROUP D): the NAME is `markedNoteInsertCopy` now -- a call, not a const -- and the
+    // two counts are the same two sites they always were (the import, and the one `Notify` that carries it). In the
+    // other file the count is still 1: `./noteReadOnly.ts` declares it once, and its own new comment block names the
+    // KEY (`editor.markedNote.insert.copy`) and not the function name, which is why this needle stays at 1.
+    expect(count(markdownEditorSource, 'markedNoteInsertCopy')).toBe(2); // the import + the Notify that carries it
+    expect(count(noteReadOnlySource, 'markedNoteInsertCopy')).toBe(1); // declared once, where the rule lives
+    expect(count(markdownEditorSource, 'MARKED_NOTE_INSERT_COPY')).toBe(0); // the const spelling, counted GONE
     // no second account: the sentence itself is not spelled in the composable at all
     expect(count(markdownEditorSource, 'This note is deleted')).toBe(0);
     expect(count(markdownEditorSource, "Notify.create({ type: 'negative'")).toBe(3); // marked save, no-id save, this
@@ -481,7 +509,10 @@ describe('the insert refusal says why (P5.2 pin 5, 2026-11-02)', () => {
     expect(markdownEditorSource).toContain(
       "console.warn('insert refused - the note on screen is read-only, and nothing was inserted');",
     );
-    expect(markdownEditorSource).toContain('message: MARKED_NOTE_INSERT_COPY, timeout: 5000');
+    // RE-POINTED 2026-11-07 (`R8.3` GROUP D): the same toast, the same 5000 ms, the same one call -- the WORD inside it
+    // is asked at that moment (`editor.markedNote.insert.copy`, pinned in both languages in
+    // `src/i18n/messages.test.ts`) instead of being read when this module was imported.
+    expect(markdownEditorSource).toContain('message: markedNoteInsertCopy(), timeout: 5000');
   });
 });
 
@@ -544,12 +575,20 @@ describe('the save path ADOPTS the counter the answer carries (P5.7, the load-be
     expect(count(markdownEditorSource, 'const sentence = refusalSentence(error);')).toBe(1);
     expect(markdownEditorSource).toContain('message: sentence || error?.message ||');
     // The shipped fallback copy is untouched, because a failure with no `detail` is the case this piece did not change.
-    expect(count(markdownEditorSource, ["'An error occurred while saving.'"].join(''))).toBe(1);
+    /* RE-POINTED 2026-11-07 (`R8.3` GROUP D): the shipped fallback is the row `editor.save.failed.copy` now, so the
+       literal this row used to pin answers ZERO and the ASK answers ONE -- which is the same claim, read the other way.
+       The sentence itself is NOT newly found by this act: it is the shipped copy this file has always fallen back to
+       when the backend wrote nothing. */
+    expect(count(markdownEditorSource, ["'An error occurred while saving.'"].join(''))).toBe(0);
+    expect(count(markdownEditorSource, "msg('editor.save.failed.copy')")).toBe(1);
+    // The four asks this file now makes, counted off the file rather than off a plan (the two marked-row refusals are
+    // CALLS of `./noteReadOnly.ts`, so they are not in this count -- the two rows above pin them).
+    expect(count(markdownEditorSource, "msg('")).toBe(4);
   });
 });
 
 describe('the new files respect the <= 250 non-test budget (decision D20)', () => {
-  it('useMarkdownEditor.ts 338 (88 OVER the budget - measured, not softened), vditorConfig.ts 253 (3 OVER the aim, written down rather than shaved), editorStore.ts 53, noteReadOnly.ts 105', () => {
+  it('useMarkdownEditor.ts 349 (99 OVER the aim - measured, not softened), vditorConfig.ts 260 (10 OVER the aim, written down rather than shaved), editorStore.ts 53, noteReadOnly.ts 112 (inside the aim, 138 lines of room)', () => {
     /* MEASURED 2026-10-27 on this tree, ask 6 answer (b). `useMarkdownEditor.ts` went 249 -> 266: 17 lines added, 0
        shed. The user's ruling of the same day stands ("250 lines is not an absolute limit", recorded in
        `useBrowseComposition.test.ts`), and the two ways to pay it back are OWED AS QUESTIONS, not taken here: (a) shed
@@ -614,9 +653,24 @@ describe('the new files respect the <= 250 non-test budget (decision D20)', () =
        `after()` rebuild watcher, `cdn`, `theme`, `toolbarConfig`, `toolbar`, `upload` and `value` are byte-identical.
        `vditorConfig.ts` did not move (253), `editorStore.ts` did not move (53), `noteReadOnly.ts` did not move (105).
        The file now stands 92 OVER the 250 aim, and the two ways to pay it back are still the same two owed questions. */
-    expect(lines(markdownEditorSource)).toBe(342);
-    expect(lines(vditorConfigSource)).toBe(253);
+    /* MEASURED AGAIN 2026-11-07 at P8 row `R8.3` GROUP D (the owner's report "recheck the attachment dialogs too" and his
+       word "Run the group D"): FOUR files were read and only THREE were written -- `git diff --numstat` at this stop reads
+       16 / 9 for `useMarkdownEditor.ts` (342 -> 349, +7 net), 11 / 4 for `vditorConfig.ts` (253 -> 260, +7 net) and 11 /
+       4 for `noteReadOnly.ts` (105 -> 112, +7 net, so this file is still INSIDE the aim with 138 lines of room), while
+       `editorStore.ts` carries no diff line at all, which is why 53 did not move. `useMarkdownEditor.ts` now stands 99
+       OVER the 250 aim and `vditorConfig.ts` 10 OVER it; both are written down rather than shaved. Where the seven
+       added lines come from, read off the same diff: here, ONE `import { msg }` line, the three-line RE-POINTED comment
+       that replaces the `NO_IDENTIFIER_SAVE_COPY` line it documented, and prettier's wrap of the mount call from one line
+       into five -- the four `Notify` words themselves swapped one line for one line each. In `vditorConfig.ts`: the import,
+       its blank line, the five-line comment naming the `tip` wall, and four one-for-one word swaps. In
+       `noteReadOnly.ts`: the import, the eight-line comment naming the two const that left, and the two exported
+       functions that replace the four lines those const held. What all three files did NOT change is the behaviour: no
+       `value`, `cdn`, `lang`, `theme`, `toolbarConfig`, `toolbar`, `upload`, `after` or rebuild-watcher line moved, and
+       the only values that can now differ are the WORDS, which answer the locale at call time. The two ways to pay the
+       overshoot back are still the same two owed questions the owner has not answered. */
+    expect(lines(markdownEditorSource)).toBe(349);
+    expect(lines(vditorConfigSource)).toBe(260);
     expect(lines(editorStoreSource)).toBe(53);
-    expect(lines(noteReadOnlySource)).toBe(105);
+    expect(lines(noteReadOnlySource)).toBe(112);
   });
 });

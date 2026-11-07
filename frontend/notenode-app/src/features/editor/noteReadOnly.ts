@@ -1,3 +1,4 @@
+import { msg } from '../../i18n/messages';
 import type { Note } from '../../models/Note';
 
 /**
@@ -44,14 +45,20 @@ export const isMarkedByTheDelete = (row: Note | null | undefined): boolean => ro
 
 /** The copy a refused save answers. One string, pinned in one place, so the refusal says the same thing in both
  *  hosts and a test can read it instead of paraphrasing it. */
-export const MARKED_NOTE_SAVE_COPY = 'This note is deleted - it opens read-only, and nothing typed here can be saved.';
-
 /** The copy a refused INSERT answers (P5.2 pin 5, 2026-11-02): the same rule, said of the other write this file
  *  names. A save is what the user typed; an insert is what an upload or the attachment dialog brings in, so the two
  *  sentences are not interchangeable - and both live here so no hook invents its own wording and a test can read the
  *  copy instead of paraphrasing it. */
-export const MARKED_NOTE_INSERT_COPY =
-  'This note is deleted - it opens read-only, and nothing can be inserted into it.';
+/* RE-POINTED 2026-11-07 (`R8.3`, group D -- the owner's "Run the group D", answering his own "recheck the attachment
+ * dialogs too"): the two exported CONSTS those comments documented are GONE, and the comments stand above the two
+ * functions that replace them. The sentences are rows of `src/i18n/messages.ts` (`editor.markedNote.save.copy`,
+ * `editor.markedNote.insert.copy`) and this file hands them out at CALL time, because a const read at import time is a
+ * word a language press cannot move -- the same shape `./features/history/historyActiveWords.ts` already keeps. WHAT
+ * THIS FILE STILL OWNS is untouched: the rule, the flag it reads, and the fact that a save refusal and an insert refusal
+ * are two different sentences. WHAT IT NO LONGER OWNS is the spelling, which moved to the one place every spelling in
+ * this application lives. */
+export const markedNoteSaveCopy = (): string => msg('editor.markedNote.save.copy');
+export const markedNoteInsertCopy = (): string => msg('editor.markedNote.insert.copy');
 
 /** The two methods this file calls, spelled structurally so this file imports neither `Vditor` nor its stylesheet:
  *  the import sites of `vditor` and of `vditor/dist/index.css` are pinned elsewhere (gotcha **G32**) and a third one

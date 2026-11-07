@@ -1,5 +1,7 @@
 import { Notify } from 'quasar';
 
+import { msg } from '../../i18n/messages';
+
 /**
  * P4.6 (docs/P4-PLAN.md §E.1, MASTER_PLAN.md §8.1: "the toolbar arrays appear **twice**, ~120 lines of inline
  * SVG → one `vditorConfig.ts` with `desktopToolbar()` / `mobileToolbar()`") — what `Browse.vue` built inline
@@ -48,11 +50,16 @@ const MOBILE_BLOCK_ICON_SVG =
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="32" height="32" fill="none"><rect x="170" y="120" width="684" height="784" rx="120" fill="#FAFCFB" stroke="#141414" stroke-width="36"/><path d="M360 260 H560 C640 260 690 310 690 390 C690 450 650 500 590 515 C670 530 720 590 720 660 C720 760 650 840 530 840 H360 Z" stroke="#141414" stroke-width="72" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M380 320 H560 C610 320 640 350 640 390 C640 440 600 470 540 470 H380 Z" fill="#EFAFF9"/><path d="M380 560 H580 C640 560 680 600 680 660 C680 720 630 770 540 770 H380 Z" fill="#EA64F9"/></svg>';
 
 /* The two shared entries, built once (each toolbar used to carry its own copy). */
+/* P8 ROW `R8.3` GROUP D (2026-11-07): the two `tip` words below are rows of `src/i18n/messages.ts` now, asked when a
+   toolbar array is built. ONE MEASURED LIMIT, named rather than smoothed: a `tip` is Vditor's own hover word and Vditor
+   fixes the language of an instance when that instance is BUILT (`node_modules/vditor/src/index.ts:89`), so pressing a
+   language changes these two labels only when the editor is rebuilt -- the rebuild path is `./useMarkdownEditor.ts`'s
+   watch on the layout, and the wider half of that wall is `R4`, ruled and unwritten. */
 const saveEntry = (handlers: VditorToolbarHandlers) => ({
   hotkey: '',
   name: 'save',
   tipPosition: 's',
-  tip: 'Save',
+  tip: msg('editor.toolbar.save.tip'),
   className: 'right',
   icon: SAVE_ICON_SVG,
   click() {
@@ -64,7 +71,7 @@ const attachmentsEntry = (handlers: VditorToolbarHandlers) => ({
   hotkey: '',
   name: 'sponsor',
   tipPosition: 's',
-  tip: 'List Attachments',
+  tip: msg('editor.toolbar.attachments.tip'),
   className: 'right',
   icon: ATTACHMENTS_ICON_SVG,
   click() {
@@ -224,12 +231,12 @@ export function uploadSuccess(insertMarkdown: (markdown: string) => void) {
         console.log('The uploaded file already exists, skipping and retrieving the existing file');
         Notify.create({
           type: 'positive',
-          message: 'File already exists, using existing entry',
+          message: msg('editor.upload.duplicate.copy'),
         });
       } else {
         Notify.create({
           type: 'positive',
-          message: 'Upload saved successfully!',
+          message: msg('editor.upload.saved.copy'),
         });
       }
 
