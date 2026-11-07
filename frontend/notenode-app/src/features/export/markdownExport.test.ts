@@ -17,18 +17,24 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { msg } from '../../i18n/messages';
+
 import type { Note } from '../../models/Note';
 
 import {
   EXPORT_TITLE_MAX_CHARS,
   MARKDOWN_BLOB_TYPE,
-  NO_NOTE_EXPORT_COPY,
   UNTITLED_EXPORT_BASE,
   downloadMarkdownFile,
   exportFileNameFor,
   exportNoteToMarkdown,
   markdownBodyFor,
 } from './markdownExport';
+
+import markdownExportSource from './markdownExport?raw';
+
+/** G48: `?raw` text is counted with `split`, never with `new RegExp`. */
+const count = (source: string, needle: string): number => source.split(needle).length - 1;
 
 // `vi.mock` is hoisted above the imports by vitest, so this reads in the order it is written and the mock is still in
 // place when `./markdownExport` is first loaded (G49: `Notify.create` is undefined in the node build).
@@ -287,10 +293,26 @@ describe('the whole action, the way the menu entry calls it', () => {
     expect(harness.events).toEqual([]);
     expect(harness.blobs).toEqual([]);
     expect(notifyCreate).toHaveBeenCalledTimes(2);
-    expect(notifyCreate.mock.calls[0]?.[0]).toMatchObject({ message: NO_NOTE_EXPORT_COPY });
+    expect(notifyCreate.mock.calls[0]?.[0]).toMatchObject({ message: msg('export.note.none.copy') });
   });
 
-  it('the refusal sentence is one named constant, not a string spelled at each call site (D-26)', () => {
-    expect(NO_NOTE_EXPORT_COPY).toBe('There is no note on screen - nothing was exported.');
+  it('the refusal sentence is ONE sentence - a dictionary ROW asked at call time (D-26, `R8.3` GROUP E)', () => {
+    /* RE-POINTED 2026-11-07 (`R8.3`, GROUP E -- the owner's word naming the last whole group of this row's string job,
+       and the one recommendation he accepted). This row pinned an exported const; that const is GONE, because a const
+       read at import time is a word no language press can move. Three facts survive the move and all three are pinned:
+       the refusal is still spelled ONCE in this application (it is a row of `src/i18n/messages.ts`, `export.note.none.copy`,
+       and this file asks it exactly once), the file now holds NO literal of its own copy, and the ENGLISH answer is
+       word-for-word what `NO_NOTE_EXPORT_COPY` was -- pinned here as a VALUE, in the locale the suite runs in (`en`).
+       The German and French values of the same row are pinned in `src/i18n/messages.test.ts`, not here: this file pins
+       the refusal's behaviour, not the dictionary's contents. */
+    expect(msg('export.note.none.copy')).toBe('There is no note on screen - nothing was exported.');
+    expect(count(markdownExportSource, "msg('export.note.none.copy')"), 'the ONE ask').toBe(1);
+    expect(count(markdownExportSource, "import { msg } from '../../i18n/messages';"), 'the ONE import').toBe(1);
+    // The const and the sentence it spelled, counted GONE from the file that carried them.
+    expect(count(markdownExportSource, 'NO_NOTE_EXPORT_COPY'), 'the dead const').toBe(0);
+    expect(
+      count(markdownExportSource, "'There is no note on screen - nothing was exported.'"),
+      'the old spelling',
+    ).toBe(0);
   });
 });

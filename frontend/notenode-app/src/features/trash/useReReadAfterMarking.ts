@@ -1,3 +1,4 @@
+import { msg } from '../../i18n/messages';
 import { useNotesStore } from '../../stores/notesStore';
 import { useTreeStore } from '../../stores/treeStore';
 import { useTrashPanel } from './useTrashPanel';
@@ -49,6 +50,14 @@ import type { NotesWindow } from './notesWindow';
  * `../note/useNoteNewAndDeleteDialogs.test.ts` both fix the state that makes `Restore` one click and not a reload and a
  * hunt, and the row that has to be one click away is the one carrying the fresh counter. On the folder side there is
  * nothing to carry: `treeStore.loadTree` leaves the selection where it was.
+ *
+ * ADDED 2026-11-07 (`R8.3`, GROUP E -- the owner's word naming the last whole group of this row's string job). The two
+ * sentences named above are no longer spelled here: they are the rows `trash.reread.folderDelete.copy` and
+ * `trash.reread.noteDelete.copy` of `src/i18n/messages.ts`, asked at CALL time by the two catch blocks below. WHY THE
+ * SPELLING LEFT AND THE RULE DID NOT: a literal in a catch is a word fixed at import time, so a language press could
+ * not move it, while the sentence's MEANING -- the write succeeded, the re-read did not, say which table -- is still
+ * owned here exactly as the paragraph above describes it. The `console.error` lines stay as they are: they are what a
+ * developer reads in a console, not what a user sees on a screen.
  */
 
 export interface MarkingReReadDeps {
@@ -93,7 +102,7 @@ export function useReReadAfterMarking(deps: MarkingReReadDeps) {
     } catch (error) {
       console.error('Error re-reading after deleting a folder:', error);
 
-      showNetworkError('Failed to re-read after deleting a folder');
+      showNetworkError(msg('trash.reread.folderDelete.copy'));
     }
   };
 
@@ -113,7 +122,7 @@ export function useReReadAfterMarking(deps: MarkingReReadDeps) {
     } catch (error) {
       console.error('Error re-reading after deleting a note:', error);
 
-      showNetworkError('Failed to re-read after deleting a note');
+      showNetworkError(msg('trash.reread.noteDelete.copy'));
     }
   };
 

@@ -161,6 +161,23 @@
  * GERMAN: group E's 8 rows in 5 files and group D's 2 rows in 2 files (the strings the switch still does not reach), the
  * `'URL was = ' ... ' error = '` sentence five files build, every sentence the BACKEND writes, and Vditor's own chrome,
  * which fixes its language when an instance is BUILT.
+ *
+ * ADDED 2026-11-07, GROUP E (`R8.3`, the owner naming the LAST WHOLE GROUP of this row's string job, on the one
+ * recommendation put in chat at that stop). 7 NEW rows, so this file answers 265: 124 `.label`, 38 `.tip`, 103 `.copy`.
+ * The two export refusals, the refusal of a picked folder the delete marked, and the four sentences the trash re-reads
+ * speak when the marking or the restore SUCCEEDED and the re-read after it did not. ONE of the eight census units that
+ * group carried is NOT a row, and the reason is measured rather than chosen: `api/permissionRefusal.ts`'s
+ * `PERMISSION_REFUSAL_DETAIL` is the value this application COMPARES the backend's own `detail` against
+ * (`isPermissionRefusal`), so putting a locale into that constant would make the 403 gate answer `false` in French and
+ * in German -- and the sentence the user actually READS on that dialog already comes from
+ * `common.refusal.notAuthorized.copy`, 15 rows above. So the constant stands as the backend's English and that unit
+ * closes as STAGE E -- the sentences the backend writes -- with its number written down, which is the honest reading of
+ * the census line that counted it. THREE of the seven German values carry no umlaut at all (`export.note.none.copy`,
+ * `trash.reread.folderRestore.copy`, `trash.reread.noteRestore.copy`) and are counted in the 265 rather than in the
+ * German count -- read off the list, not derived. WHAT THIS ACT STILL DOES NOT TRANSLATE, unchanged from the paragraph
+ * above it: the `'URL was = ' ... ' error = '` sentence SIX call sites in FIVE files build (group D's leftover, which
+ * needs its own ruling because it interpolates two values and cannot be one plain row), every sentence the BACKEND
+ * writes, and Vditor's own chrome, which fixes its language when an instance is BUILT.
  */
 
 import { APP_LOCALE_DEFAULT, currentAppLocale } from './locale';
@@ -1099,6 +1116,54 @@ const MESSAGES = {
     en: 'Not implemented yet. This panel is an empty placeholder - nothing here talks to a model, and no note content is sent anywhere.',
     fr: "Pas encore implémenté. Ce panneau est un espace vide - rien ici ne parle à un modèle, et aucun contenu de note n'est envoyé.",
     de: 'Noch nicht implementiert. Dieses Panel ist ein leerer Platzhalter - hier spricht nichts mit einem Modell, und kein Notizinhalt wird irgendwohin gesendet.',
+  },
+
+  // ---------------------------------------------------------------------------------------------
+  // GROUP E: THE EXPORT REFUSALS AND THE TRASH RE-READ FAILURES (2026-11-07, `R8.3`, the owner's word naming the last
+  // whole group of this row's string job). 7 NEW rows asked by FOUR files: `features/export/markdownExport.ts` 1, the TWO
+  // refusals of `features/export/treeZipExport.ts`, the two of `features/trash/useReReadAfterMarking.ts` and the two of
+  // `features/trash/useTrashPanel.ts`. NONE of them reuses a row this dictionary already holds -- each names a different
+  // state of the tree or of a write, which is why they are seven rows and not fewer. The eighth unit section 21's census
+  // counted for this group, `api/permissionRefusal.ts`'s 'Not authorized', is NOT a row and the header above says why:
+  // that constant is the value a 403 answer is COMPARED against, and the sentence the user reads is already
+  // `common.refusal.notAuthorized.copy` above. Every sentence here is `.copy` per `R2`, because a refusal and a failed
+  // re-read are neither a label nor a tooltip.
+  'export.note.none.copy': {
+    en: 'There is no note on screen - nothing was exported.',
+    fr: "Aucune note n'est affichée - rien n'a été exporté.",
+    de: 'Keine Note wird angezeigt - nichts wurde exportiert.',
+  },
+  'export.folder.none.copy': {
+    en: 'No folder is picked in the tree - nothing was exported.',
+    fr: "Aucun dossier n'est sélectionné dans l'arborescence - rien n'a été exporté.",
+    de: 'Kein Ordner ist im Baum ausgewählt - nichts wurde exportiert.',
+  },
+  'export.folder.marked.copy': {
+    en: 'The picked folder is one the delete marked - the export cannot reach it, and nothing was downloaded.',
+    fr: "Le dossier choisi est marqué comme supprimé - l'export ne peut pas l'atteindre, et rien n'a été téléchargé.",
+    de: 'Der gewählte Ordner ist als gelöscht markiert - der Export kann ihn nicht erreichen, und nichts wurde heruntergeladen.',
+  },
+  // The four sentences the trash answers when the WRITE worked and the re-read did not: which row was marked, which row
+  // was brought back, and which table this application could not bring itself up to date on.
+  'trash.reread.folderDelete.copy': {
+    en: 'Failed to re-read after deleting a folder',
+    fr: "Échec de la relecture après la suppression d'un dossier",
+    de: 'Erneutes Lesen nach dem Löschen eines Ordners fehlgeschlagen',
+  },
+  'trash.reread.noteDelete.copy': {
+    en: 'Failed to re-read after deleting a note',
+    fr: "Échec de la relecture après la suppression d'une note",
+    de: 'Erneutes Lesen nach dem Löschen einer Notiz fehlgeschlagen',
+  },
+  'trash.reread.folderRestore.copy': {
+    en: 'Failed to re-read after restoring a folder',
+    fr: "Échec de la relecture après la restauration d'un dossier",
+    de: 'Erneutes Lesen nach der Wiederherstellung eines Ordners fehlgeschlagen',
+  },
+  'trash.reread.noteRestore.copy': {
+    en: 'Failed to re-read after restoring a note',
+    fr: "Échec de la relecture après la restauration d'une note",
+    de: 'Erneutes Lesen nach der Wiederherstellung einer Notiz fehlgeschlagen',
   },
 } satisfies Record<string, { en: string; fr: string; de: string }>;
 

@@ -1,6 +1,7 @@
 import { NodeService } from '../../api/endpoints/nodeService';
 import { NoteService } from '../../api/endpoints/noteService';
 import { collectAllPages, MAX_PAGE_SIZE, TABLE_PAGE_SIZE } from '../../api/paging';
+import { msg } from '../../i18n/messages';
 import { useTrashStore } from '../../stores/trashStore';
 import { useTreeStore } from '../../stores/treeStore';
 import type { useNotesStore } from '../../stores/notesStore';
@@ -41,6 +42,14 @@ import { joinNotesPage, type NotesWindow } from './notesWindow';
  * WHAT IT CANNOT PROMISE, unchanged: this is not everything ever deleted. The rows that exist only in history - 5
  * notes and 3 folders, item 18, left by the hard deletes the old code did - are named by no address this application
  * has, there is no purge and no delete-for-good path on your ruling of 2026-10-25, and a restore marks a row active.
+ *
+ * ADDED 2026-11-07 (`R8.3`, GROUP E -- the owner's word naming the last whole group of this row's string job): the two
+ * sentences both reloads speak when the restore succeeded and the re-read after it did not are no longer spelled here.
+ * They are the rows `trash.reread.folderRestore.copy` and `trash.reread.noteRestore.copy` of `src/i18n/messages.ts`,
+ * asked at CALL time in the two catch blocks below -- a literal in a catch is a word a language press cannot move, and
+ * this file's own claim (a failed re-read is REPORTED and not swallowed) stands exactly as it was written. NO STATE
+ * JOINED THIS FILE over that move: it still declares no `ref`, no `computed` and no `Notify`, and the one import this
+ * act adds asks the dictionary rather than holding a copy.
  */
 
 /** What this half needs from its host, both names of which both hosts already have: the notes model (written after a
@@ -215,7 +224,7 @@ export function useTrashPanel(deps: TrashPanelDeps) {
     } catch (error) {
       console.error('Error re-reading after restoring a folder:', error);
 
-      showNetworkError('Failed to re-read after restoring a folder');
+      showNetworkError(msg('trash.reread.folderRestore.copy'));
     }
   };
 
@@ -231,7 +240,7 @@ export function useTrashPanel(deps: TrashPanelDeps) {
     } catch (error) {
       console.error('Error re-reading after restoring a note:', error);
 
-      showNetworkError('Failed to re-read after restoring a note');
+      showNetworkError(msg('trash.reread.noteRestore.copy'));
     }
   };
 

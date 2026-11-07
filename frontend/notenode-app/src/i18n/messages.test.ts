@@ -80,6 +80,16 @@ import searchBarSource from '../components/SearchBar.vue?raw';
 import desktopLayoutSource from '../components/DesktopLayout.vue?raw';
 import mobileLayoutSource from '../components/MobileLayout.vue?raw';
 
+// `R8.3` GROUP E (2026-11-07, the owner naming the last whole group of this row's string job, on the one recommendation
+// put in chat at that stop): the four files this tranche asked the dictionary in, plus the FIFTH file the census counted
+// and this act left unkeyed on purpose -- `src/api/permissionRefusal.ts`, asked ZERO times and pinned as ZERO below. Read
+// the same way as every file above: the move is proved as a COUNT over source text.
+import markdownExportMoveSource from '../features/export/markdownExport?raw';
+import treeZipExportMoveSource from '../features/export/treeZipExport?raw';
+import trashPanelMoveSource from '../features/trash/useTrashPanel?raw';
+import markingReReadMoveSource from '../features/trash/useReReadAfterMarking?raw';
+import permissionRefusalMoveSource from '../api/permissionRefusal?raw';
+
 /**
  * P8 ROW `R8.3` STAGE B (2026-11-07, `docs/P8-PLAN.md` section 20, the owner's word "Implement the messages and add
  * a language menu entry in the frontend so I can change it easily"): THE DICTIONARY, pinned as data.
@@ -169,7 +179,7 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
   const count = (source: string, needle: string) => source.split(needle).length - 1;
   const lines = (source: string) => source.replace(/\n$/, '').split('\n').length;
 
-  it('the dictionary holds 252 keys (MEASURED 2026-11-07) (RE-POINTED THE SAME DAY BY `R8.3` GERMAN: 252 became 258), and every one of them answers BOTH languages (and, from this act on, ALL THREE)', () => {
+  it('the dictionary holds 252 keys (MEASURED 2026-11-07) (RE-POINTED THE SAME DAY BY `R8.3` GERMAN: 252 became 258) (RE-POINTED A SECOND TIME THE SAME DAY BY `R8.3` GROUP E: 258 became 265), and every one of them answers BOTH languages (and, from this act on, ALL THREE)', () => {
     // RE-POINTED 2026-11-07 (`R8.3`, the rest of the dialogs -- the owner's word "The dialogs are not done, do it"):
     // 97 became 132. 35 rows landed, in four families: the rows SIX dialogs share (`Close`, `Restore`, `Diff`,
     // `Insert`, `Log out`, `History`, `Name`, `Yes`, `No` and the `Not authorized` heading), the Properties dialog's
@@ -209,7 +219,16 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
     // and the two words BOTH layouts print in the assistant panel. TWO of this tranche's 15 asks REUSE rows this file already
     // holds (`help.button.login.label`, `menu.group.help.label`), so 11 is the count of NEW keys and 13 is the count of rows the
     // group A row below pins.
-    expect(MESSAGE_KEYS.length).toBe(258);
+    /* RE-POINTED A SEVENTH TIME in the same day (`R8.3` GROUP E -- the owner naming the LAST WHOLE GROUP of this row's
+       string job, on the one recommendation put in chat at that stop): 258 became 265, 7 NEW rows and NO reused row. The
+       two export refusals and the refusal of a picked folder the delete marked (`export.note.none.copy`,
+       `export.folder.none.copy`, `export.folder.marked.copy`), and the four sentences the trash re-reads when the write
+       worked and the read after it did not (`trash.reread.folderDelete.copy`, `.noteDelete.copy`, `.folderRestore.copy`,
+       `.noteRestore.copy`). SEVEN of section 21's eight group E census units moved: the eighth, 'Not authorized' in
+       `api/permissionRefusal.ts`, is closed as STAGE E rather than keyed -- that constant is the value a backend answer
+       is COMPARED against, so keying it would make the 403 gate answer false in French and in German. The row that pins
+       that decision, with its reason, sits at the end of this file. */
+    expect(MESSAGE_KEYS.length).toBe(265);
     // RE-POINTED 2026-11-07 (`R8.3` GERMAN, the owner's word "Ok now I want you to add the German language"): 252 became
     // 258, and the SIX new keys are the three language entries the owner ruled ("I don't want a cycle, I want to have
     // each language selectable") -- `menu.view.langEnglish` / `.langFrench` / `.langGerman`, each with a `.label` and a
@@ -337,7 +356,11 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
     // are both the work of the control ruling -- `menu.view.langFrench.label` ('Français') and `menu.view.langFrench.tip'
     // ('... en français'). GERMAN umlauts are NOT counted here and this pin does not read the German side: this row's
     // claim is that the FRENCH side is French. The German count has its own row below, where it belongs.
-    expect(accented.length).toBe(142);
+    /* RE-POINTED AN EIGHTH TIME in the same day (`R8.3` GROUP E): 142 became 149, and ALL SEVEN of this tranche's new rows
+       carry an accent -- `exporté`, `sélectionné`, `supprimé`, `téléchargé` and `Échec` four times. None of the 142 rows
+       above moved: an older row's French did not change because a newer one arrived, which is the point of pinning the
+       count and not only the samples. */
+    expect(accented.length).toBe(149);
     // A sample of what those rows actually say, taken from the table rather than from this file's own words.
     expect(inLocale('fr', () => msg('menu.note.delete.label'))).toBe('Supprimer');
     expect(inLocale('fr', () => msg('menu.note.delete.tip'))).toBe('Supprimer une note (Alt+D/Cmd+D)');
@@ -381,7 +404,12 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
     // like `attachment.table.type.label` ('Typ') or `layout.mode.assistant.label` ('KI') carries none and is counted in
     // the 258 rather than in this 92.
     const germanAccented = MESSAGE_KEYS.filter((key) => /[^\x00-\x7F]/.test(de(key)));
-    expect(germanAccented.length).toBe(92);
+    /* RE-POINTED A SECOND TIME in the same day (`R8.3` GROUP E): 92 became 96, and the THREE new German rows that carry NO
+       umlaut are named rather than hidden -- `export.note.none.copy` ('Keine Note wird angezeigt - nichts wurde
+       exportiert.'), `trash.reread.folderRestore.copy` and `trash.reread.noteRestore.copy` ('Erneutes Lesen nach der
+       Wiederherstellung ...'). They are counted in the 265 and not in this 96, exactly as `attachment.table.type.label`
+       ('Typ') is: the number is read off the key list, not derived from 7. */
+    expect(germanAccented.length).toBe(96);
     // THE TWO ROWS THE TOGGLE ENTRY ASKED STAND EXACTLY AS COMMITTED -- the entry is gone, the rows are not, per the house
     // rule that nothing is purged and committed text is not rewritten. They gained a German value and nothing else. And
     // the honest half of that sentence is pinned as a COUNT: after this act, NEITHER menu file asks either key.
@@ -486,7 +514,13 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
     // line breaks moved, which is said here rather than left for the next hand to discover in a diff. 874 lines over the
     // 250-line aim now; `scripts/gate.sh` NAMES it and naming is not failing, per his word "Dictionary can be big as
     // needed".
-    expect(lines(messagesFileSource)).toBe(1126);
+    /* RE-POINTED AN EIGHTH TIME in the same day (`R8.3` GROUP E): 1126 became 1191, and this append IS a pure append --
+       `git diff --numstat` answers 65 / 0 for this file at this stop, so not one committed line of it was removed. The 65:
+       35 lines of rows (7 rows x 5 lines -- the opening, three languages, the closing), 12 `//` lines of the comment block
+       naming them and naming the unit this act did NOT key, 17 lines of the NEW header paragraph `./messages.ts` carries
+       (16 plus its ` *` separator line), and 1 blank separator. 941 lines over the 250-line aim now; `scripts/gate.sh`
+       NAMES it and naming is not failing, per his word "Dictionary can be big as needed". */
+    expect(lines(messagesFileSource)).toBe(1191);
     expect(lines(messagesFileSource)).toBeGreaterThan(150);
   });
 
@@ -522,9 +556,14 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
     // rows and no existing key changed its suffix: 3 `.label` and 3 `.tip`, all six of them the three language entries the
     // owner ruled. `.copy` is UNCHANGED at 96 because German added VALUES to rows and not new rows -- the 252 rows already
     // here each gained a third value in place.
+    /* RE-POINTED A SEVENTH TIME in the same day (`R8.3` GROUP E): 124 / 38 / 96 became 124 / 38 / 103. Every one of this
+       tranche's 7 rows is `.copy` and none of them is a label or a tooltip -- `R2`'s ruling is what makes a refusal and a
+       failed re-read keyable at all, and this tranche uses it harder than any before it: one refusal for a note that is
+       not on screen, one for a folder not picked, one for a folder the delete marked, and four failure sentences. `.label`
+       and `.tip` are UNCHANGED because this act added no heading and no hover word. */
     expect(suffix('.label')).toBe(124);
     expect(suffix('.tip')).toBe(38);
-    expect(suffix('.copy')).toBe(96);
+    expect(suffix('.copy')).toBe(103);
     // A heading, in both languages -- and the FR side is the SAME phrase the menu already uses for the same verb.
     expect(en('dialog.node.new.label')).toBe('New Node');
     expect(fr('dialog.node.new.label')).toBe('Nouveau nœud');
@@ -1527,5 +1566,120 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
     // The chrome's own claim, re-pointed where it is owned: `BrowseChrome.test.ts` pins what its new `setup` body returns,
     // and this row pins only that the three asks landed. Nothing else in that component moved.
     expect(count(browseChromeSource, 'return { msg };')).toBe(1);
+  });
+
+  it("GROUP E OF `R8.3` (2026-11-07, the owner naming the last whole group of this row's string job): 7 NEW rows pinned in ALL THREE languages, and the eighth census unit CLOSED as STAGE E rather than keyed", () => {
+    const en = (key: Parameters<typeof msg>[0]) => inLocale('en', () => msg(key));
+    const fr = (key: Parameters<typeof msg>[0]) => inLocale('fr', () => msg(key));
+    const de = (key: Parameters<typeof msg>[0]) => inLocale('de', () => msg(key));
+    /* 7 rows, asked by 4 files, NONE of them reusing a row this dictionary already holds: each names a DIFFERENT state of
+       the tree or of a write, which is why they are seven rows and not fewer. Every value below is read out of
+       `src/i18n/messages.ts` through `msg`, the way every other row of this file reads a value -- and every FRENCH and
+       GERMAN word here is this hand's choice, the owner's to change, exactly as the 252 before them were. */
+    // The single-note export refusing a note that is not on screen (`R8.2` half 1's refusal, keyed now).
+    expect(en('export.note.none.copy')).toBe('There is no note on screen - nothing was exported.');
+    expect(fr('export.note.none.copy')).toBe("Aucune note n'est affichée - rien n'a été exporté.");
+    expect(de('export.note.none.copy')).toBe('Keine Note wird angezeigt - nichts wurde exportiert.');
+    // The folder export's TWO refusals (`R8.2` half 2's browser half): nothing picked, and a folder the delete marked --
+    // the second one existing because the backend walk cannot see a marked folder and a link would save its 404 as a .zip.
+    expect(en('export.folder.none.copy')).toBe('No folder is picked in the tree - nothing was exported.');
+    expect(fr('export.folder.none.copy')).toBe(
+      "Aucun dossier n'est sélectionné dans l'arborescence - rien n'a été exporté.",
+    );
+    expect(de('export.folder.none.copy')).toBe('Kein Ordner ist im Baum ausgewählt - nichts wurde exportiert.');
+    expect(en('export.folder.marked.copy')).toBe(
+      'The picked folder is one the delete marked - the export cannot reach it, and nothing was downloaded.',
+    );
+    expect(fr('export.folder.marked.copy')).toBe(
+      "Le dossier choisi est marqué comme supprimé - l'export ne peut pas l'atteindre, et rien n'a été téléchargé.",
+    );
+    expect(de('export.folder.marked.copy')).toBe(
+      'Der gewählte Ordner ist als gelöscht markiert - der Export kann ihn nicht erreichen, und nichts wurde heruntergeladen.',
+    );
+    // The four sentences the trash answers when the WRITE worked and the re-read after it did not: which table, and
+    // whether the row was marked or brought back. They are ONE family, and they are `.copy` because `R2` says a sentence
+    // a user is shown is neither a label nor a tooltip.
+    expect(en('trash.reread.folderDelete.copy')).toBe('Failed to re-read after deleting a folder');
+    expect(fr('trash.reread.folderDelete.copy')).toBe("Échec de la relecture après la suppression d'un dossier");
+    expect(de('trash.reread.folderDelete.copy')).toBe('Erneutes Lesen nach dem Löschen eines Ordners fehlgeschlagen');
+    expect(en('trash.reread.noteDelete.copy')).toBe('Failed to re-read after deleting a note');
+    expect(fr('trash.reread.noteDelete.copy')).toBe("Échec de la relecture après la suppression d'une note");
+    expect(de('trash.reread.noteDelete.copy')).toBe('Erneutes Lesen nach dem Löschen einer Notiz fehlgeschlagen');
+    expect(en('trash.reread.folderRestore.copy')).toBe('Failed to re-read after restoring a folder');
+    expect(fr('trash.reread.folderRestore.copy')).toBe("Échec de la relecture après la restauration d'un dossier");
+    expect(de('trash.reread.folderRestore.copy')).toBe(
+      'Erneutes Lesen nach der Wiederherstellung eines Ordners fehlgeschlagen',
+    );
+    expect(en('trash.reread.noteRestore.copy')).toBe('Failed to re-read after restoring a note');
+    expect(fr('trash.reread.noteRestore.copy')).toBe("Échec de la relecture après la restauration d'une note");
+    expect(de('trash.reread.noteRestore.copy')).toBe(
+      'Erneutes Lesen nach der Wiederherstellung einer Notiz fehlgeschlagen',
+    );
+    /* THE EIGHTH UNIT OF GROUP E, CLOSED AND NOT KEYED, and the reason pinned rather than left in a commit message.
+       `src/api/permissionRefusal.ts`'s `PERMISSION_REFUSAL_DETAIL` is the sentence the backend's permission gate writes
+       (`docs/P5-PLAN.md` item 19, your ruling of 2026-10-25), and this application uses it as the value an ANSWER is
+       COMPARED against in `isPermissionRefusal`. Key it and the 403 gate answers `false` the moment the interface is
+       French or German -- a refused caller would get the generic network sentence instead of the refusal dialog, which is
+       the exact wrong story that file exists to prevent. What the user READS is already translated: the dialog heading is
+       the row `common.refusal.notAuthorized.copy`, asked by `components/NotAuthorizedDialog.vue` as it was before this
+       act. So this unit closes as STAGE E -- the sentences the BACKEND writes -- with its number written down. */
+    expect(
+      count(permissionRefusalMoveSource, "export const PERMISSION_REFUSAL_DETAIL = 'Not authorized';"),
+      'the comparison constant stands as committed',
+    ).toBe(1);
+    expect(count(permissionRefusalMoveSource, "msg('"), 'this file asks the dictionary ZERO times').toBe(0);
+    expect(count(permissionRefusalMoveSource, 'import { msg }'), 'and does not import it either').toBe(0);
+    expect(
+      count(notAuthorizedDialogSource, "msg('common.refusal.notAuthorized.copy')"),
+      'the shown heading is still one ask',
+    ).toBe(1);
+    expect(en('common.refusal.notAuthorized.copy')).toBe('Not authorized');
+  });
+
+  it('the GROUP E move, as source text: 4 files ASK the dictionary 7 times between them, and spell NONE of the sentences they used to', () => {
+    /* A count over source text (G48: `split`, never a constructed RegExp), the proof every move of this row uses. The
+       counts are the asks, not the words: a sentence may still stand inside a COMMITTED comment of the file that used to
+       spell it (committed text is not rewritten by this act), so every needle below is CALL-SHAPED. `api/permissionRefusal.ts`
+       is named here with its asks at ZERO because a group that closes is a group whose remaining unit has to be visible
+       as remaining, not quietly dropped from the count. */
+    expect(count(markdownExportMoveSource, "msg('"), 'exportNoteToMarkdown').toBe(1);
+    expect(count(treeZipExportMoveSource, "msg('"), 'exportFolderToZip').toBe(2);
+    expect(count(trashPanelMoveSource, "msg('"), 'useTrashPanel').toBe(2);
+    expect(count(markingReReadMoveSource, "msg('"), 'useReReadAfterMarking').toBe(2);
+    expect(count(permissionRefusalMoveSource, "msg('"), 'permissionRefusal -- closed as STAGE E, not keyed').toBe(0);
+    // The four exported consts this act ended (D-26 had them as named constants; a const read at import time is a word no
+    // press can move), counted GONE from the file that carried each. ONE committed line does still NAME a dead const: the
+    // header of `treeZipExport.ts` compares its own refusal with "half 1's `NO_NOTE_EXPORT_COPY`" -- committed text, left
+    // exactly as committed, which is why that name is counted only where it was DECLARED.
+    expect(count(markdownExportMoveSource, 'NO_NOTE_EXPORT_COPY'), 'half 1 declares it nowhere now').toBe(0);
+    for (const dead of ['NO_FOLDER_EXPORT_COPY', 'MARKED_FOLDER_EXPORT_COPY']) {
+      expect(count(treeZipExportMoveSource, dead), dead).toBe(0);
+    }
+    // The seven spellings, counted GONE as code. They are spelled with their call shape, because the words themselves
+    // still stand inside committed comments of `useReReadAfterMarking.ts` (one, quoting the failure sentence) and of
+    // `treeZipExport.ts` (its own header naming half 1's refusal) -- and those comments stand exactly as committed.
+    for (const old of [
+      "'There is no note on screen - nothing was exported.'",
+      "'No folder is picked in the tree - nothing was exported.'",
+      "'The picked folder is one the delete marked - the export cannot reach it, and nothing was downloaded.'",
+      "showNetworkError('Failed to re-read after deleting a folder')",
+      "showNetworkError('Failed to re-read after deleting a note')",
+      "showNetworkError('Failed to re-read after restoring a folder')",
+      "showNetworkError('Failed to re-read after restoring a note')",
+    ]) {
+      const inFive =
+        count(markdownExportMoveSource, old) +
+        count(treeZipExportMoveSource, old) +
+        count(trashPanelMoveSource, old) +
+        count(markingReReadMoveSource, old) +
+        count(permissionRefusalMoveSource, old);
+      expect(inFive, old).toBe(0);
+    }
+    // The ONE ask of `views/Home.vue`'s neighbour that this act did NOT touch, pinned so a reader of this row does not
+    // mistake it for group D's leftover: `'URL was = ' + url + ' error = '` still stands in `features/editor/useMarkdownEditor.ts`
+    // and in the four other hosts that build it. It is group D's leftover sentence, it interpolates TWO values, and it is
+    // HIS ruling to decide whether it becomes one shared row split into fragments (the help page's shape) or stays written
+    // as it is. Nothing in this commit moves it, and the count says so.
+    expect(count(markdownEditorMoveSource, "'URL was = '"), 'group D leftover, untouched and still English').toBe(1);
   });
 });

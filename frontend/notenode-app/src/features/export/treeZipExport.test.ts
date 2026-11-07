@@ -21,13 +21,9 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import {
-  MARKED_FOLDER_EXPORT_COPY,
-  NO_FOLDER_EXPORT_COPY,
-  downloadTreeZip,
-  exportFolderToZip,
-  treeZipExportUrl,
-} from './treeZipExport';
+import { msg } from '../../i18n/messages';
+
+import { downloadTreeZip, exportFolderToZip, treeZipExportUrl } from './treeZipExport';
 
 import treeZipExportSource from './treeZipExport?raw';
 
@@ -222,7 +218,7 @@ describe('the whole action, the way the `Node` / `Export Folder` entry calls it'
     expect(harness.events).toEqual([]);
     expect(harness.hrefs).toEqual([]);
     expect(notifyCreate).toHaveBeenCalledTimes(2);
-    expect(notifyCreate.mock.calls[0]?.[0]).toMatchObject({ message: NO_FOLDER_EXPORT_COPY });
+    expect(notifyCreate.mock.calls[0]?.[0]).toMatchObject({ message: msg('export.folder.none.copy') });
     expect(warn).toHaveBeenCalledTimes(2);
     warn.mockRestore();
   });
@@ -237,17 +233,37 @@ describe('the whole action, the way the `Node` / `Export Folder` entry calls it'
 
     expect(harness.events, 'no anchor is even built for a folder the export cannot reach').toEqual([]);
     expect(notifyCreate).toHaveBeenCalledTimes(1);
-    expect(notifyCreate.mock.calls[0]?.[0]).toMatchObject({ message: MARKED_FOLDER_EXPORT_COPY });
+    expect(notifyCreate.mock.calls[0]?.[0]).toMatchObject({ message: msg('export.folder.marked.copy') });
     expect(warn).toHaveBeenCalledTimes(1);
     warn.mockRestore();
   });
 
-  it('the two refusal sentences are named constants, and they name two DIFFERENT states of the tree (D-26)', () => {
-    expect(NO_FOLDER_EXPORT_COPY).toBe('No folder is picked in the tree - nothing was exported.');
-    expect(MARKED_FOLDER_EXPORT_COPY).toBe(
+  it('the two refusal sentences are TWO dictionary ROWS asked at call time, and they name two DIFFERENT states of the tree (D-26, `R8.3` GROUP E)', () => {
+    /* RE-POINTED 2026-11-07 (`R8.3`, GROUP E -- the owner's word naming the last whole group of this row's string job,
+       and the one recommendation he accepted). This row pinned TWO exported consts; both are GONE, because a const read
+       at import time is a word no language press can move. What survives is pinned the house way -- as a COUNT over
+       source text (`msg('` is the ask) and as a VALUE: the two sentences are still TWO and still different (`R8.2`'s
+       point, unchanged), each is spelled ONCE in the whole application (a row of `src/i18n/messages.ts`), and the ENGLISH
+       answers are word-for-word what the two consts were, read in the locale the suite runs in (`en`). Their French and
+       German values are pinned in `src/i18n/messages.test.ts`. The committed header of `./treeZipExport.ts` still NAMES
+       `NO_NOTE_EXPORT_COPY` in the paragraph that compares this half with half 1 -- committed text, left standing, which
+       is why the needles below are declaration-shaped and count only the names this file carried. */
+    expect(msg('export.folder.none.copy')).toBe('No folder is picked in the tree - nothing was exported.');
+    expect(msg('export.folder.marked.copy')).toBe(
       'The picked folder is one the delete marked - the export cannot reach it, and nothing was downloaded.',
     );
-    expect(NO_FOLDER_EXPORT_COPY).not.toBe(MARKED_FOLDER_EXPORT_COPY);
+    expect(msg('export.folder.none.copy')).not.toBe(msg('export.folder.marked.copy'));
+    expect(count(treeZipExportSource, "msg('export.folder.none.copy')"), 'the first ask').toBe(1);
+    expect(count(treeZipExportSource, "msg('export.folder.marked.copy')"), 'the second ask').toBe(1);
+    expect(count(treeZipExportSource, "import { msg } from '../../i18n/messages';"), 'the ONE import').toBe(1);
+    for (const old of [
+      'NO_FOLDER_EXPORT_COPY',
+      'MARKED_FOLDER_EXPORT_COPY',
+      "'No folder is picked in the tree - nothing was exported.'",
+      "'The picked folder is one the delete marked - the export cannot reach it, and nothing was downloaded.'",
+    ]) {
+      expect(count(treeZipExportSource, old), old).toBe(0);
+    }
   });
 
   it('the marked check is reached through `folderRowIsDeleted` - no second spelling of the flag lives here (D26 rule 2)', () => {

@@ -949,7 +949,14 @@ describe('the two files as source text, re-pointed (G48: counted with split, nev
        line). RE-POINTED A FOURTH TIME on the same evening, ask 19: 243 -> 244, one line, and this one is a real change
        - the filter `!row.active && row.parentNotenodeId === key` became `row.parentNotenodeId === key`, the flag term
        going because the query cannot answer a row it would have thrown away. */
-    expect(lineCount(panelSource)).toBe(269);
+    /* RE-POINTED A SEVENTH TIME on the same day (`R8.3` GROUP E -- the owner's word naming the last whole group of this
+       row's string job, and the one recommendation he accepted): 269 -> 278, NINE lines and every one of them this act's
+       -- the ONE `msg` import plus the EIGHT comment lines of the header paragraph that names the move and pins out loud
+       that NO STATE joined this file. No behaviour moved: the two catch blocks now ASK two dictionary rows instead of
+       spelling two sentences, and every `NodeService.*` / `NoteService.*` count above still answers as it did. THE PANEL
+       IS NOW 28 LINES OVER the 250 D20 measures against -- the number is written as a number, nothing shed, nothing
+       split, in the same posture as the 19 above it and the six other files this tree carries over 250. */
+    expect(lineCount(panelSource)).toBe(278);
     /* RE-POINTED A SEVENTH TIME 2026-11-07 (`R8.3` GROUP B): 33 -> 37, four lines and every one of them this act's -- the
        `msg` import and the three comment lines that name the REUSE instead of spelling the word a second time. No
        behaviour moved: `active` is still the only thing either function looks at, and the file sits far inside the 250
@@ -970,7 +977,10 @@ describe('the two files as source text, re-pointed (G48: counted with split, nev
        is written as a number, nothing shed and nothing split, and it was put to you with the two line-count pins of
        this piece on 2026-10-29/30 and accepted on your word "Go do it" - the same ruling as the seven files of P5.10,
        and it is NOT covered by your permission 2_8, which named `useMarkdownEditor.ts` alone. */
-    expect(lineCount(panelSource) - 250).toBe(19);
+    /* RE-POINTED A SEVENTH TIME 2026-11-07 (`R8.3` GROUP E): 19 -> 28, the same nine lines as the pin above, read the
+       other way. THE MEASUREMENT STANDS AND NOTHING WAS SHED: `scripts/gate.sh` NAMES this file among the non-test files
+       over 250 lines, naming is not failing, and the split this panel owes its own header names is the owner's act. */
+    expect(lineCount(panelSource) - 250).toBe(28);
   });
 
   it('no file of this feature imports axios or the shared client: every request goes through the two endpoint modules', () => {
@@ -1108,5 +1118,43 @@ describe('the two files as source text, re-pointed (G48: counted with split, nev
     // the opening half: the opener names now live in the panel, which is why this test is named for the panel.
     expect(count(panelBody, 'handleNodeTrash')).toBe(0);
     expect(count(panelBody, 'handleNoteTrash')).toBe(0);
+  });
+
+  it('GROUP E of `R8.3` moved here (2026-11-07): the two re-read sentences are DICTIONARY ROWS, asked 2 each and spelled 0', () => {
+    /* A count over source text (G48: `split`, never a constructed RegExp), the proof `src/i18n/messages.test.ts` uses for
+       every move of this row. The four sentences are the four rows `trash.reread.folderRestore.copy` /
+       `trash.reread.noteRestore.copy` (this panel) and `trash.reread.folderDelete.copy` / `trash.reread.noteDelete.copy`
+       (the marking half, in `./useReReadAfterMarking.ts`), each asked AT THE CATCH that shows it -- a literal in a catch
+       is a word fixed at import time, so a language press could not move it. THE RULE EACH FILE OWNS IS UNCHANGED: a
+       re-read that fails is REPORTED and not swallowed, and it is named as a re-read and never as a failed delete. THE
+       `console.error` LINES STAY ENGLISH ON PURPOSE, and that is pinned rather than left to be guessed at: they are what
+       a developer reads in a console, not what a user sees on a screen -- the census's own rule reads them the same way
+       (it counts 1 developer-only literal in this feature today). */
+    for (const [source, name] of [
+      [panelSource, 'panel'],
+      [reReadSource, 're-read'],
+    ] as const) {
+      expect(count(source, "msg('trash.reread."), `${name}: the asks`).toBe(2);
+      expect(count(source, "import { msg } from '../../i18n/messages';"), `${name}: the import`).toBe(1);
+    }
+    for (const old of [
+      "showNetworkError('Failed to re-read after restoring a folder')",
+      "showNetworkError('Failed to re-read after restoring a note')",
+      "showNetworkError('Failed to re-read after deleting a folder')",
+      "showNetworkError('Failed to re-read after deleting a note')",
+    ]) {
+      const inBoth = count(panelSource, old) + count(reReadSource, old);
+      expect(inBoth, old).toBe(0);
+    }
+    // The four sentences still stand in these two files, but ONLY inside committed comments that name them (G50): the
+    // paragraph above `useReReadAfterMarking.ts`'s `reReadAfterFolderMarking` quotes one word for word, and committed
+    // text is not rewritten by this act. The CALL shape is what proves the code stopped spelling them.
+    expect(count(reReadSource, 'Failed to re-read after deleting a folder'), 'named in the header, asked nowhere').toBe(
+      1,
+    );
+    expect(
+      count(panelSource, 'Failed to re-read after restoring'),
+      'the panel names neither sentence even in comment',
+    ).toBe(0);
   });
 });

@@ -1,5 +1,7 @@
 import { Notify } from 'quasar';
 
+import { msg } from '../../i18n/messages';
+
 import { folderRowIsDeleted } from '../trash/deletedSelection';
 
 import type { AppTreeNode } from '../../models/TreeNode';
@@ -92,13 +94,15 @@ import type { AppTreeNode } from '../../models/TreeNode';
 
 /** The refusal for the case `treeStore.selectedNode` answers: no folder picked, therefore no folder to name in a path,
  *  therefore nothing downloaded. One named constant rather than a string spelled at the call site (D-26). */
-export const NO_FOLDER_EXPORT_COPY = 'No folder is picked in the tree - nothing was exported.';
-
 /** The refusal for a picked folder the delete marked: half 2's ACTIVE walk does not see it, its answer is 404, and a
  *  download link asked to save a 404 writes a ProblemDetail under a `.zip` name. Named separately from the copy above
  *  because they are two different states of the tree and the user is owed the difference. */
-export const MARKED_FOLDER_EXPORT_COPY =
-  'The picked folder is one the delete marked - the export cannot reach it, and nothing was downloaded.';
+/* RE-POINTED 2026-11-07 (`R8.3`, GROUP E -- the owner's word naming the last whole group of this row's string job):
+ * the TWO exported CONSTS those two comments documented are GONE, both for the same reason: a const read at import time
+ * is a word no language press can move. The two sentences are now the rows `export.folder.none.copy` and
+ * `export.folder.marked.copy` of `src/i18n/messages.ts`, asked at CALL time by `exportFolderToZip` below. The comments
+ * stand exactly as committed, because what they document is still true of the code -- two refusals, two DIFFERENT states
+ * of the tree, one named sentence each -- and what moved is the spelling and not the rule. */
 
 /** The address half 2 committed, spelled the way every request of this application spells its prefix: the `/api` the dev
  *  proxy rewrites (`vite.config.ts`), the same prefix `../attachments/useAttachments.ts` puts into its download links.
@@ -136,13 +140,13 @@ export function downloadTreeZip(url: string): void {
 export function exportFolderToZip(node: AppTreeNode | null | undefined): void {
   if (node === null || node === undefined) {
     console.warn('exportFolderToZip - no folder is picked in the tree, nothing was exported');
-    Notify.create({ type: 'negative', message: NO_FOLDER_EXPORT_COPY, timeout: 5000 });
+    Notify.create({ type: 'negative', message: msg('export.folder.none.copy'), timeout: 5000 });
     return;
   }
 
   if (folderRowIsDeleted(node)) {
     console.warn(`exportFolderToZip - the picked folder ${node.key} is one the delete marked, nothing was exported`);
-    Notify.create({ type: 'negative', message: MARKED_FOLDER_EXPORT_COPY, timeout: 5000 });
+    Notify.create({ type: 'negative', message: msg('export.folder.marked.copy'), timeout: 5000 });
     return;
   }
 

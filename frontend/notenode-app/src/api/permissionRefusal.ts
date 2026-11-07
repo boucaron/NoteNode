@@ -27,6 +27,18 @@ import { ref } from 'vue';
  * written by exactly one interceptor. A store would be a second owner of the same two values - the mistake P4.2's
  * `uiStore` header names for the day/night flag. The Vue `ref` pair below IS the shared state; `src/App.vue` reads it
  * and nothing else renders it.
+ *
+ * ADDED 2026-11-07 (`R8.3` GROUP E, `docs/P8-PLAN.md` sections 20-22 STAGE E): the sentence this file names is left in
+ * ENGLISH, by MEASUREMENT and not by omission, and its number is written down rather than carried. `R8.3`'s scratch
+ * census counts `PERMISSION_REFUSAL_DETAIL` as one of group E's units; this act closes that unit as STAGE E -- a
+ * sentence the BACKEND writes -- instead of keying it, for a reason that is a fact of this file and not a taste: the
+ * constant is the value `isPermissionRefusal` COMPARES the answer's own `detail` against, and the backend answers that
+ * `detail` in its own words. Put a locale into this constant and the 403 gate answers `false` in French and in German --
+ * a refused caller would get the generic network sentence instead of the refusal dialog, which is the exact wrong story
+ * this file exists to prevent. What the user READS is already translated: `src/components/NotAuthorizedDialog.vue` draws
+ * its heading from the dictionary row `common.refusal.notAuthorized.copy` ('Not authorized' / 'Non autorisé' / 'Nicht
+ * berechtigt'), and `permissionRefusalDetail` shows the answer's own text as written. So this file keeps the RULE and
+ * the COMPARISON and asks the dictionary ZERO times.
  */
 
 /** The sentence the gate was ruled to write. Kept here so the check and the naming of it are one value. */

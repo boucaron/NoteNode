@@ -1,5 +1,7 @@
 import { Notify } from 'quasar';
 
+import { msg } from '../../i18n/messages';
+
 import type { Note } from '../../models/Note';
 
 /**
@@ -77,7 +79,13 @@ export const UNTITLED_EXPORT_BASE = 'note';
  *  downloading an empty file for a note the user never opened. Same shape as the save path's two refusals
  *  (`../editor/useMarkdownEditor.ts`'s `NO_IDENTIFIER_SAVE_COPY` and the marked-note one), same reason: an entry that
  *  looks live and answers a silence is what ask 29 exists to remove. */
-export const NO_NOTE_EXPORT_COPY = 'There is no note on screen - nothing was exported.';
+/* RE-POINTED 2026-11-07 (`R8.3`, GROUP E -- the owner's word naming the last whole group of this row's string job):
+ * the exported CONST that comment documented is GONE, because a const read at import time is a word no language press
+ * can move. The sentence is now the row `export.note.none.copy` of `src/i18n/messages.ts` and
+ * `exportNoteToMarkdown` below asks it at CALL time -- the shape `../history/historyActiveWords.ts` and (since group
+ * D) `../editor/noteReadOnly.ts` already keep. WHAT THIS FILE STILL OWNS is untouched: the refusal, the reason for it,
+ * and the fact that it is one named sentence and not a string invented at the call site. WHAT IT NO LONGER OWNS is the
+ * SPELLING, which moved to the one place every spelling in this application lives. */
 
 /** Characters a file name may not carry on at least one of the platforms this app runs on (`\ / : * ? " < > |`,
  *  plus every control character), each RUN of them collapsed to a single `-` so `a//b` is one gap and not three. */
@@ -133,7 +141,7 @@ export function downloadMarkdownFile(fileName: string, body: string): void {
 export function exportNoteToMarkdown(note: Note | null | undefined): void {
   if (note === null || note === undefined) {
     console.warn('exportNoteToMarkdown - there is no note on screen, nothing was exported');
-    Notify.create({ type: 'negative', message: NO_NOTE_EXPORT_COPY, timeout: 5000 });
+    Notify.create({ type: 'negative', message: msg('export.note.none.copy'), timeout: 5000 });
     return;
   }
 
