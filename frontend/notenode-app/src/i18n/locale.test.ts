@@ -1,6 +1,19 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 
-import { APP_LOCALE_DEFAULT, APP_LOCALE_ENV_KEY, APP_LOCALES, appLocale, quasarLangPack, vditorLang } from './locale';
+import { Quasar } from 'quasar';
+
+import {
+  APP_LOCALE_DEFAULT,
+  APP_LOCALE_ENV_KEY,
+  APP_LOCALES,
+  APP_LOCALE_STORAGE_KEY,
+  appLocale,
+  currentAppLocale,
+  initAppLocale,
+  quasarLangPack,
+  setAppLocale,
+  vditorLang,
+} from './locale';
 
 // The `?raw` reads this file's structural facts from -- the same shape `src/flags.test.ts` and
 // `useVersionRestore.test.ts` use: a `?raw` import is a module-level read, so the source text arrives at import
@@ -11,6 +24,7 @@ import markdownEditorFileSource from '../features/editor/useMarkdownEditor?raw';
 import historyPreviewFileSource from '../features/history/useHistoryPreview?raw';
 import envExampleFileSource from '../../.env.example?raw';
 import packageJsonFileSource from '../../package.json?raw';
+import vitestConfigFileSource from '../../vitest.config?raw';
 
 // The sweep: every NON-TEST file under src outside src/api, read as text. The negative patterns are what make the
 // glob mean that, and they are written with a leading bang for the same reason `src/api/client.test.ts` writes them
@@ -36,6 +50,14 @@ const nonApiSources = import.meta.glob(['../**/*.ts', '../**/*.vue', '!../api/**
  * tranches wait on the owner's ruling about accented literals (named in `./locale.ts` and in
  * `docs/P8-PLAN.md` section 17's successor). Nothing here touches the backend, a browser, a login, a fetch, SQL or
  * the network. No HTTP client, no `/api/` literal.
+ *
+ * STAGE A PINS, ADDED 2026-11-07 (`docs/P8-PLAN.md` section 20, the owner's word "Ok start crafting"): the locale
+ * is STATE now, so this file also pins the ORDER a run is decided in (a stored choice, then the build-time key,
+ * then the named default), the one setter (`setAppLocale` -- state, storage, and Quasar's own pack moved), and the
+ * fact that storage sits behind an injected handle because this harness has no browser to hand it. THREE tests
+ * below are RE-POINTED, not deleted: `quasarLangPack` / `vditorLang` stopped taking an env object and started
+ * taking a locale, so what they are asked for is a locale, and the env read is asked of `appLocale` -- the one
+ * function that reads that key.
  */
 
 const QUASAR_CALL = 'lang: quasarLangPack(),';
@@ -48,6 +70,15 @@ describe('src/i18n/locale.ts (P8 row R8.3, ruled "(B)" 2026-11-07)', () => {
 
   const count = (source: string, needle: string) => source.split(needle).length - 1;
   const lines = (source: string) => source.replace(/\n$/, '').split('\n').length;
+
+  /** A stand-in for the browser's storage, handed to `initAppLocale` / `setAppLocale` as an argument. It exists
+   *  because `vitest.config.ts` runs this file with `environment: 'node'`: there is no `localStorage` here to
+   *  stub, and emulating a browser (jsdom) is a fetch, therefore its own ask. `writes` is what a test reads back
+   *  to see whether the handle was written to at all. */
+  const fakeStorage = (initial: string | null = null) => {
+    const writes: string[] = [];
+    return { writes, read: () => initial, write: (value: string) => writes.push(value) };
+  };
 
   it('the key is named ONCE, in the mechanism file -- and no other non-test file under src reads it', () => {
     expect(APP_LOCALE_ENV_KEY).toBe('VITE_LOCALE');
@@ -69,23 +100,38 @@ describe('src/i18n/locale.ts (P8 row R8.3, ruled "(B)" 2026-11-07)', () => {
   it('absent the key, the answer is the named default -- and it is Quasar en-US, which is what shipped before this file', () => {
     expect(appLocale({})).toBe('en');
     expect(appLocale({ VITE_LOCALE: '' })).toBe('en'); // `VITE_LOCALE=` in an env file sets nothing
-    expect(quasarLangPack({}).isoName).toBe('en-US');
-    expect(vditorLang({})).toBe('en_US');
+    // STAGE A RE-POINT (2026-11-07): the two lines this one replaces asked `quasarLangPack` / `vditorLang` for an
+    // env object; those two functions take a LOCALE now, so the same two answers are asked of the state a run
+    // starts with -- nothing stored, nothing in the env, so the named default answers, in the same pack.
+    expect(initAppLocale({ env: {}, storage: fakeStorage() })).toBe('en');
+    expect(currentAppLocale()).toBe('en');
+    expect(quasarLangPack().isoName).toBe('en-US');
+    expect(vditorLang()).toBe('en_US');
   });
 
   it("'fr' is answered by Quasar's OWN pack and Vditor's own language name, read from the env argument", () => {
-    const fr = quasarLangPack({ VITE_LOCALE: 'fr' });
+    // STAGE A RE-POINT (2026-11-07): the lookups take a LOCALE now, so this line's env object became the locale
+    // itself -- the `appLocale({ VITE_LOCALE: 'fr' })` read below is where the env half of the claim lives.
+    const fr = quasarLangPack('fr');
     expect(fr.isoName).toBe('fr');
     // A real pack, not a stub invented here: this is the text `node_modules/quasar/lang/fr.js` ships, and it is
     // Quasar's own cancel/close pair that the dialog buttons render.
     expect(fr.label.cancel).toBe('Annuler');
     expect(fr.label.close).toBe('Fermer');
-    expect(vditorLang({ VITE_LOCALE: 'fr' })).toBe('fr_FR');
+    // STAGE A RE-POINT, same rule as above: a locale is named to the pack lookups, and the env half of the claim
+    // stays read through `appLocale`, which is the one function that reads the key.
+    expect(appLocale({ VITE_LOCALE: 'fr' })).toBe('fr');
+    expect(quasarLangPack('fr').isoName).toBe('fr');
+    expect(vditorLang('fr')).toBe('fr_FR');
   });
 
   it('the same answers come through `import.meta.env`, which is the path the shipped application walks', () => {
     vi.stubEnv('VITE_LOCALE', 'fr');
     expect(appLocale()).toBe('fr');
+    // STAGE A RE-POINT: the state is what carries that answer to the packs now, so the run is decided first -- the
+    // same call `src/main.ts` makes -- and the packs are then asked with no argument, as every consumer asks them.
+    expect(initAppLocale({ storage: fakeStorage() })).toBe('fr');
+    expect(currentAppLocale()).toBe('fr');
     expect(quasarLangPack().isoName).toBe('fr');
     expect(vditorLang()).toBe('fr_FR');
   });
@@ -102,7 +148,9 @@ describe('src/i18n/locale.ts (P8 row R8.3, ruled "(B)" 2026-11-07)', () => {
     expect(warned).toHaveBeenCalledTimes(2);
     expect(warned.mock.calls[0]?.[0]).toContain('french');
     warned.mockClear();
-    expect(vditorLang({ VITE_LOCALE: 'fr-FR' })).toBe('en_US');
+    // STAGE A RE-POINT: `vditorLang` takes a locale now, so the claim walks through the one function that still
+    // reads an env object -- an env value this app does not ship answers English.
+    expect(vditorLang(appLocale({ VITE_LOCALE: 'fr-FR' }))).toBe('en_US');
     expect(warned).toHaveBeenCalledTimes(1);
   });
 
@@ -131,18 +179,114 @@ describe('src/i18n/locale.ts (P8 row R8.3, ruled "(B)" 2026-11-07)', () => {
     expect(packageJsonFileSource).not.toContain('vue-i18n');
     expect(packageJsonFileSource).not.toContain('jszip');
     expect(packageJsonFileSource).not.toContain('fflate');
-    // The mechanism's own imports are Quasar's language packs and nothing else.
-    expect(count(localeFileSource, 'import ')).toBe(2);
+    // The mechanism's own imports, counted MEASURED at 2026-11-07 (STAGE A RE-POINT: 2 -> 4). Stage A added Vue's
+    // `ref` (the state) and Quasar itself (the live `lang.set`); both were already dependencies of this app, so
+    // the ruling "(B) -- hand-rolled, nothing fetched" still reads as an absence in `package.json`.
+    expect(count(localeFileSource, 'import ')).toBe(4);
     expect(count(localeFileSource, "from 'quasar/lang/")).toBe(2);
+    expect(count(localeFileSource, "} from 'quasar';")).toBe(1);
+    expect(count(localeFileSource, "} from 'vue';")).toBe(1);
+    // ...and nothing new joined the manifest: no i18n library, no zip library, no browser to emulate, no storage
+    // library -- every one of those is a fetch, and a fetch is its own ask.
+    expect(packageJsonFileSource).not.toContain('jsdom');
+    expect(packageJsonFileSource).not.toContain('localforage');
   });
 
   it('the key is documented where a developer looks: `.env.example` names it and points at the file that reads it', () => {
     expect(envExampleFileSource).toContain('VITE_LOCALE');
     expect(envExampleFileSource).toContain('src/i18n/locale.ts');
+    // STAGE A (2026-11-07): the storage key is documented in the same block, because ruling 4 "(b)" makes the
+    // stored choice the one that answers first -- a developer who wonders "why is my env key being ignored" has
+    // to find the answer here rather than in the source.
+    expect(envExampleFileSource).toContain(APP_LOCALE_STORAGE_KEY);
+  });
+
+  it('STAGE A: a run is decided in the ruled order -- stored choice, then the build-time key, then the default (ruling 4 "(b)")', () => {
+    // A stored choice beats the key, even when the key says the other language.
+    expect(initAppLocale({ env: { VITE_LOCALE: 'en' }, storage: fakeStorage('fr') })).toBe('fr');
+    expect(currentAppLocale()).toBe('fr');
+    expect(quasarLangPack().isoName).toBe('fr');
+    expect(vditorLang()).toBe('fr_FR');
+    // Nothing stored: the key answers. Nothing stored AND no key: the named default answers.
+    expect(initAppLocale({ env: { VITE_LOCALE: 'en' }, storage: fakeStorage() })).toBe('en');
+    expect(initAppLocale({ env: {}, storage: fakeStorage() })).toBe(APP_LOCALE_DEFAULT);
+    // A stored value nobody understands is not a choice: it falls through to the key instead of answering an error.
+    expect(initAppLocale({ env: { VITE_LOCALE: 'fr' }, storage: fakeStorage('french') })).toBe('fr');
+    expect(initAppLocale({ env: {}, storage: fakeStorage('french') })).toBe(APP_LOCALE_DEFAULT);
+  });
+
+  it("STAGE A: setAppLocale moves the state, writes the storage, and hands Quasar's own pack to the live switch -- the flip end to end", () => {
+    const storage = fakeStorage();
+    initAppLocale({ env: {}, storage });
+    /* WHY THE CALL IS STUBBED AND READ BACK INSTEAD OF OBSERVED ON QUASAR ITSELF -- measured at this stop, not
+       inherited: `vitest.config.ts` runs this file with `environment: 'node'`, and the build of Quasar that resolves
+       here is the SSR one, whose `lang.set` refuses a single argument -- the first run of this file printed "SSR
+       ERROR: second param required: Lang.set(lang, ssrContext)". The shipped application is the CLIENT build, where
+       `set(pack)` is the live switch this call is written for (`node_modules/quasar/dist/quasar.client.js` carries
+       it; `dist/types/index.d.ts` documents it as "Set another Quasar Language Pack"). Watching Quasar's own labels
+       move would need a browser, and a browser (jsdom) is a fetch, therefore its own ask. So the flip is pinned by
+       what the mechanism DOES: state moved, storage written, and Quasar's OWN pack handed to `lang.set`. */
+    // Measured presence first, before anything is stubbed: the call this file makes is a real API on this tree.
+    expect(typeof Quasar.lang.set).toBe('function');
+    const writtenToQuasar: string[] = [];
+    const applyLang = vi
+      .spyOn(Quasar.lang, 'set')
+      .mockImplementation((pack) => void writtenToQuasar.push(pack.isoName));
+    expect(setAppLocale('fr', storage)).toBe('fr');
+    expect(currentAppLocale()).toBe('fr');
+    expect(storage.writes).toEqual(['fr']);
+    expect(writtenToQuasar).toEqual(['fr']);
+    expect(applyLang).toHaveBeenCalledTimes(1);
+    expect(applyLang.mock.calls[0]?.[0].isoName).toBe('fr');
+    expect(applyLang.mock.calls[0]?.[0].label.cancel).toBe('Annuler'); // Quasar's own text, not a stub made here
+    // The app's own two lookups follow the same state -- what stage B's strings and stage C's control will ride on.
+    expect(quasarLangPack().isoName).toBe('fr');
+    expect(vditorLang()).toBe('fr_FR');
+    // And back again: case and surrounding spaces are tolerated on this path too, and both writes are recorded.
+    expect(setAppLocale(' EN ', storage)).toBe('en');
+    expect(currentAppLocale()).toBe('en');
+    expect(storage.writes).toEqual(['fr', 'en']);
+    expect(writtenToQuasar).toEqual(['fr', 'en-US']);
+    applyLang.mockRestore();
+  });
+
+  it('STAGE A: a value the switch does not ship is refused, and refusing moves nothing', () => {
+    const storage = fakeStorage();
+    initAppLocale({ env: {}, storage });
+    /* WHY THE STUB again here: the same measured SSR-build fact as the test above. What this test wants is that a
+       refused value reaches NOBODY -- not the state, not the storage, not Quasar. */
+    const applyLang = vi.spyOn(Quasar.lang, 'set').mockImplementation(() => {});
+    const warned = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    warned.mockClear();
+    expect(setAppLocale('french', storage)).toBeNull();
+    expect(warned).toHaveBeenCalledTimes(1);
+    expect(warned.mock.calls[0]?.[0]).toContain('french');
+    expect(currentAppLocale()).toBe('en');
+    expect(storage.writes).toEqual([]);
+    expect(applyLang).toHaveBeenCalledTimes(0);
+    expect(quasarLangPack().isoName).toBe('en-US');
+    expect(vditorLang()).toBe('en_US');
+    applyLang.mockRestore();
+  });
+
+  it('STAGE A: the storage key is named ONCE, the browser guard is a `typeof` read on both halves, and no browser is emulated', () => {
+    expect(APP_LOCALE_STORAGE_KEY).toBe('notenode.locale');
+    expect(count(localeFileSource, "APP_LOCALE_STORAGE_KEY = '")).toBe(1);
+    expect(count(localeFileSource, 'localStorage.getItem(')).toBe(1);
+    expect(count(localeFileSource, 'localStorage.setItem(')).toBe(1);
+    expect(count(localeFileSource, 'typeof localStorage')).toBe(2);
+    // The harness stays what it was: `environment: 'node'`, which is WHY the handle is an argument.
+    expect(vitestConfigFileSource).toContain("environment: 'node'");
+    // `main.ts` says "decide at startup" exactly once and still reads no env key of its own.
+    expect(count(mainFileSource, 'initAppLocale()')).toBe(1);
+    expect(count(mainFileSource, 'import.meta.env')).toBe(0);
   });
 
   it('the mechanism stays a small file, pinned as data (D20 aim: 250 lines) (RE-POINTED 2026-11-07: MEASURED as written)', () => {
-    expect(lines(localeFileSource)).toBe(100);
+    // STAGE A RE-POINT of the NUMBER only, the title above left as committed: the mechanism grew 100 -> 240 on
+    // 2026-11-07 (state, the storage handle, the setter), which is 10 short of the 250 aim -- named here because
+    // stage B's dictionary is a NEW file (`src/i18n/messages.ts`), not more lines in this one.
+    expect(lines(localeFileSource)).toBe(240);
     expect(lines(localeFileSource)).toBeLessThan(250);
   });
 });
