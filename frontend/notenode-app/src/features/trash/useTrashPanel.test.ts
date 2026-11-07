@@ -902,7 +902,17 @@ describe('the two labels (your word: "active = false it is soft deleted and that
 
     expect(count(labelsSource, 'Under a deleted folder')).toBe(1);
     expect(count(labelsBody, 'Under a deleted folder')).toBe(0);
-    expect(count(labelsBody, "'Deleted'")).toBe(2); // the two words the two functions return, one each
+    /* RE-POINTED 2026-11-07 (`R8.3` GROUP B -- the owner's report "The buttons/checkboxes in the Tree node and list of
+       notes are not done", his word "Do the whole thing"): the two words these two functions returned are asked from
+       `src/i18n/messages.ts` now, and they are the row the history tranche wrote the day before --
+       `common.state.deleted.label` ('Deleted' / 'Supprimé') -- rather than a third spelling of the same word in a third
+       file (`R3`'s ruling: one word, one row). Two things are pinned and neither is softened: the ASK, twice, and the
+       quoted spelling, ZERO times in the two functions. The quote this file pinned at 2 still answers 1 in the WHOLE
+       file, and that one is a comment this act wrote, which is why the needle stays CODE-SHAPED -- the same handling
+       this tree gives 'This folder has no saved state to read.' and 'Failed to load attachments'. */
+    expect(count(labelsBody, "'Deleted'")).toBe(0); // the words are no longer spelled in the two functions
+    expect(count(labelsBody, "msg('common.state.deleted.label')")).toBe(2); // the two asks, one per function
+    expect(count(labelsSource, "'Deleted'")).toBe(1); // the comment named above, and nothing else
   });
 
   it('the tree label answers `Deleted` for a marked folder and `null` for every other row', () => {
@@ -925,7 +935,7 @@ describe('the two labels (your word: "active = false it is soft deleted and that
  * ------------------------------------------------------------------ */
 
 describe('the two files as source text, re-pointed (G48: counted with split, never new RegExp)', () => {
-  it('both measured against the 250-line non-test budget, MEASURED (269 - 19 OVER - / 33)', () => {
+  it('both measured against the 250-line non-test budget, MEASURED (269 - 19 OVER - / 37)', () => {
     /* RE-POINTED from the four numbers this file used to carry (71 / 205 / 139 / 183 - the opening half, the panel,
        the column builders and the dialog), three of which name files that no longer exist. The panel grew from 205
        to 241 lines by taking over what the dialog and `useTrash.ts` used to own (the two feeds, the two
@@ -940,7 +950,12 @@ describe('the two files as source text, re-pointed (G48: counted with split, nev
        - the filter `!row.active && row.parentNotenodeId === key` became `row.parentNotenodeId === key`, the flag term
        going because the query cannot answer a row it would have thrown away. */
     expect(lineCount(panelSource)).toBe(269);
-    expect(lineCount(labelsSource)).toBe(33);
+    /* RE-POINTED A SEVENTH TIME 2026-11-07 (`R8.3` GROUP B): 33 -> 37, four lines and every one of them this act's -- the
+       `msg` import and the three comment lines that name the REUSE instead of spelling the word a second time. No
+       behaviour moved: `active` is still the only thing either function looks at, and the file sits far inside the 250
+       D20 measures against. THE PANEL DID NOT MOVE: `useTrashPanel.ts` is touched by no part of this act, so its 269 and
+       its 19-over stand exactly as the committed text above them writes them. */
+    expect(lineCount(labelsSource)).toBe(37);
     /* RE-POINTED A FIFTH TIME 2026-10-29 (P5.10): 244 -> 261, and the 17 lines are this piece's own - both folder walks
        read page by page through `collectAllPages` in `../../api/paging.ts`, the whole-application trash answer read to
        its end before this folder's deleted rows can be counted, the page argument on the notes list, and the window

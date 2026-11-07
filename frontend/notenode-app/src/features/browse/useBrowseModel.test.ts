@@ -280,6 +280,10 @@ describe('noteColumns (the notes table the two layouts render)', () => {
     const column = model.noteColumns.value[0]!;
 
     expect(column.name).toBe('title');
+    // The label is a VALUE read in `en` (the suite runs in `en`, `src/i18n/locale.ts`), and since `R8.3` group B
+    // (2026-11-07) the word is asked from the REUSED `common.title.label` row rather than spelled in this file -- the
+    // same word the Properties dialog's first line asks. The value the table draws is unchanged, which is the point of
+    // pinning it here and not as source text.
     expect(column.label).toBe('Title');
     expect(column.align).toBe('left');
     // RE-POINTED 2026-10-29 (P5.10): `sortable: true` left this column when the notes table began asking the backend
@@ -324,7 +328,7 @@ describe('the shape of the move (G50: declaration-shaped and import-shaped needl
     expect(count(browseSource, '<BrowseChrome :model="model" />')).toBe(1);
   });
 
-  it('the view owns NO state of its own any more: five refs left it, and the model declares exactly those five', () => {
+  it('the view owns NO state of its own any more: five state-holders left it, and the model declares exactly those five (four refs and one computed since `R8.3` group B)', () => {
     /* G50, and how it was answered here. `P4.collapse-2c` added a comment INSIDE the facade's return block that
        spelled the very needles this test counts (a hand-off written as `deps.x`, and both ref spellings), so the
        counted body carried its own measurement and the two counts below read 11 and 5 instead of 10 and 4. The
@@ -338,7 +342,15 @@ describe('the shape of the move (G50: declaration-shaped and import-shaped needl
       expect(count(source, '= ref<'), 'the typed ref').toBe(0);
     }
     expect(count(modelBody, '= ref(')).toBe(4);
-    expect(count(modelBody, '= ref<QTableColumn[]>(')).toBe(1);
+    /* RE-POINTED 2026-11-07 (`R8.3` GROUP B -- the owner's report "The buttons/checkboxes in the Tree node and list of
+       notes are not done", his word "Do the whole thing"): the typed needle this line pinned answers 0, because the notes
+       table's column array became a `computed` -- a header asked from the dictionary cannot be built once at creation
+       time. The claim did not soften and nothing was deleted: the old needle is pinned GONE at 0, the SAME array is
+       pinned again below as its own declaration-shaped computed needle at 1, and `= ref(` above still answers 4 -- the
+       typed `ref<` spelling never matched that bare needle, which is what the committed comment above these lines
+       already says. So only the typed count moved, and five state-holders are still five. */
+    expect(count(modelBody, '= ref<QTableColumn[]>(')).toBe(0);
+    expect(count(modelBody, '= computed<QTableColumn[]>(() => [')).toBe(1);
 
     // Five declared, five moved, none added, and none of them a copy of a store or of another composable's state -
     // the "no new refs" half of decision D26 measured instead of claimed.
@@ -347,12 +359,18 @@ describe('the shape of the move (G50: declaration-shaped and import-shaped needl
       'const aboutDialogVisible = ref(false);',
       'const networkErrorDialogVisible = ref(false);',
       "const networkErrorDialogMessage = ref('');",
-      'const noteColumns = ref<QTableColumn[]>([',
+      /* RE-POINTED in the same act, the same way: this is the fifth state-holder's declaration, and its spelling is the
+         `computed` above now. The ref spelling it pinned before is counted GONE in the facade right after the loop. */
+      'const noteColumns = computed<QTableColumn[]>(() => [',
     ]) {
       for (const source of [browseSource, compositionSource, dialogViewsSource]) {
         expect(count(source, declaration), declaration).toBe(0);
       }
       expect(count(modelBody, declaration), declaration).toBe(1);
+    }
+    // The shape this file pinned for a year, pinned as an absence in the file that moved out of it (re-point, not delete).
+    for (const old of ['const noteColumns = ref<QTableColumn[]>([', '= ref<']) {
+      expect(count(modelBody, old), old).toBe(0);
     }
   });
 
@@ -516,15 +534,22 @@ describe('the ten chrome names (D26 rule 2: the facade passes them on, it does n
     }
   });
 
-  it('the facade declares NONE of them: five refs total, and every chrome name leaves as `deps.x`', () => {
+  it('the facade declares NONE of them: four refs and one computed total, and every chrome name leaves as `deps.x`', () => {
     // The counted needle is `deps.` - ten hand-offs, one per chrome name. The comment that used to answer 11 is
     // recorded in sec 4's first test above; the needle is unchanged.
     expect(count(modelBody, 'deps.')).toBe(10);
-    // The ref count is the whole claim, measured on both files: five in the facade (4 bare + 1 typed), zero here,
-    // and the ten chrome names add nothing.
+    // The ref count is the whole claim, measured on both files: five state-holders in the facade (4 bare refs + 1 typed
+    // holder), zero here, and the ten chrome names add nothing.
+    /* RE-POINTED 2026-11-07 (`R8.3` GROUP B), and named honestly rather than slipped past: the typed ref this pinned at 1
+       is a `computed` now, and a `computed<` spelling does NOT answer the `computed(` needle this file already carries.
+       So the two shapes are pinned separately instead of letting the old 0 stand unexamined: `= computed(` still answers
+       0 (the committed line below holds, unchanged), `= computed<` answers 1, and the typed ref is pinned GONE at 0. The
+       facade still DECLARES none of the ten chrome names -- that is the claim, and it did not move. */
     expect(count(modelBody, '= ref(')).toBe(4);
-    expect(count(modelBody, '= ref<')).toBe(1);
+    expect(count(modelBody, '= ref<')).toBe(0);
     expect(count(modelBody, 'computed(')).toBe(0);
+    expect(count(modelBody, '= computed(')).toBe(0);
+    expect(count(modelBody, '= computed<')).toBe(1);
     // ... and it calls no composable: the names arrive from the caller.
     for (const call of ['useLayoutPanels(', 'useSearch(', 'useMenu(', 'useBrowseTreeWiring(']) {
       expect(count(modelBody, call), call).toBe(0);

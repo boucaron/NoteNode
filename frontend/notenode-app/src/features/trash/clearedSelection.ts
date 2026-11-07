@@ -1,3 +1,4 @@
+import { msg } from '../../i18n/messages';
 import type { Note } from '../../models/Note';
 import type { AppTreeNode, TreeIndex } from '../../models/TreeNode';
 
@@ -111,12 +112,18 @@ export function markingClearsThePick(picked: Note | undefined, removedId: string
  *  sentences below say only what the two functions above measured - the note, and where its row went - in the house's
  *  ASCII-only rule of 2026-11-02. Re-wording them is the owner's call, not this file's. */
 export function noteSelectionClearedSentence(reason: ClearedSelectionReason | ''): string {
+  /* RE-POINTED 2026-11-07 (`R8.3` GROUP B, the owner's "Do the whole thing"): the four sentences of this pair are rows of
+   *  `src/i18n/messages.ts` now (`trash.cleared.noteGone.copy`, `.noteOffShow.copy`, `.folderGone.copy`,
+   *  `.folderOffShow.copy`), asked at the moment the panel prints them. The ENGLISH is letter for letter what the comment
+   *  above wrote -- nothing was re-worded, only moved -- and "the house's ASCII-only rule of 2026-11-02" now holds of the
+   *  `en` side only: the French side carries accents, allowed since 2026-11-07 by `docs/P8-PLAN.md` section 19, which
+   *  supersedes that rule for dictionary rows. "Re-wording them is the owner's call" stands exactly as written. */
   switch (reason) {
     case 'marked':
-      return 'Selection cleared: the note you picked was deleted and left this table.';
+      return msg('trash.cleared.noteGone.copy');
 
     case 'hidden':
-      return 'Selection cleared: the note you picked is deleted and is not on show in this table.';
+      return msg('trash.cleared.noteOffShow.copy');
 
     default:
       return '';
@@ -168,12 +175,13 @@ export function markingClearsTheTarget(target: AppTreeNode | null | undefined, m
  *  them is the owner's call. Each names the folder, the moment it took, and where its row went - and nothing above it,
  *  because your ruling of 2026-10-27 is that a row's own state is the only thing reasoned about. */
 export function folderSelectionClearedSentence(reason: ClearedSelectionReason | ''): string {
+  // RE-POINTED 2026-11-07 (`R8.3` GROUP B), the same way and in the same commit as the note twin above.
   switch (reason) {
     case 'marked':
-      return 'Selection cleared: the folder you picked was deleted and left this tree.';
+      return msg('trash.cleared.folderGone.copy');
 
     case 'hidden':
-      return 'Selection cleared: the folder you picked is deleted and is not on show in this tree.';
+      return msg('trash.cleared.folderOffShow.copy');
 
     default:
       return '';

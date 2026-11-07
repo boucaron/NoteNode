@@ -198,6 +198,37 @@ const count = (source: string, needle: string) => source.split(needle).length - 
  *  about the markup it moved (G50). Same helper `BrowseChrome.test.ts` and `BrowseDialogs.test.ts` use. */
 const templateBlock = (source: string) => source.slice(source.indexOf('<template>'), source.indexOf('</template>'));
 
+/* P8 ROW `R8.3` GROUP B (2026-11-07, the owner's report "The buttons/checkboxes in the Tree node and list of notes are
+ * not done" and his word "Do the whole thing"): the two panels' surviving `History` buttons, pinned WHOLE in the shape
+ * the markup now ships. Their label became an ASK of the dictionary, and a quoted `label="History"` attribute inside a
+ * long opening tag is what prettier's print width refused to keep on one line -- both tags are one attribute per line
+ * now, each panel in its own shipped order. A wrap is a MOVE and not a deletion, so the pins below re-spell themselves
+ * to the wrapped shape and the flat spelling they used to count is pinned GONE at 0 rather than dropped: the same lesson
+ * this file's group D mount-call pin learned on 2026-11-07. */
+const TREE_HISTORY_BUTTON = [
+  '      <q-btn',
+  '        flat',
+  '        dense',
+  '        size="xs"',
+  '        icon="history"',
+  `        :label="msg('common.history.label')"`,
+  '        class="q-ml-xs"',
+  '        @click="handleNodeHistory"',
+  '      >',
+].join('\n');
+
+const NOTES_HISTORY_BUTTON = [
+  '      <q-btn',
+  '        flat',
+  '        icon="history"',
+  `        :label="msg('common.history.label')"`,
+  '        class="q-ml-xs"',
+  '        @click="handleHistory"',
+  '        dense',
+  '        size="sm"',
+  '      >',
+].join('\n');
+
 const note = (id: string, overrides: Partial<Note> = {}): Note => ({
   id,
   title: `Note ${id}`,
@@ -599,7 +630,13 @@ describe('the folder route (Piece B): the guard the ruling asked for, and the na
     expect(count(browseSource, '@node-history="handleNodeHistory"'), 'view bindings').toBe(2);
     // the panel carries the entry itself - one button, labeled as the Notes panel's own entry is, one emit, one
     // declared event, once for both surfaces (`round` is gone with the label: it is Quasar's icon-only circle shape)
-    expect(count(treePanelSource, 'flat dense size="xs" icon="history" label="History"'), 'the panel label').toBe(1);
+    /* RE-POINTED 2026-11-07 (`R8.3` GROUP B): this label is an ASK of `common.history.label` now, and prettier wrapped
+       the tag one attribute per line. The flat spelling this needle used to count is pinned GONE at 0, the ask is pinned
+       at 1, and the same button is pinned WHOLE (both below and in the ask 30 tests) so the claim "one button, still
+       carrying the icon, the class and the click" is measured and not inherited. */
+    expect(count(treePanelSource, 'flat dense size="xs" icon="history" label="History"'), 'the flat label').toBe(0);
+    expect(count(treePanelSource, `:label="msg('common.history.label')"`), 'the label, asked').toBe(1);
+    expect(count(treePanelSource, TREE_HISTORY_BUTTON), 'the panel button, pinned whole as it ships').toBe(1);
     expect(count(treePanelSource, 'icon="history"'), 'the panel icon button').toBe(1);
     expect(count(treePanelSource, '@click="handleNodeHistory"'), 'the panel click').toBe(1);
     expect(count(treePanelSource, "emit('node-history')"), 'the panel emit').toBe(1);
@@ -615,7 +652,11 @@ describe('the folder route (Piece B): the guard the ruling asked for, and the na
       count(treePanelSource, "'node-history']"),
       'the event name, now the LAST entry of the list - ask 30 took the name that used to follow it',
     ).toBe(1);
-    expect(count(treePanelSource, 'Read the saved versions of a folder'), 'the tooltip').toBe(1);
+    /* RE-POINTED in the same act: the hover words are rows of `src/i18n/messages.ts` now, and this one is the REUSED
+       `menu.node.history.tip` -- word for word the `Node` group's own menu tooltip, so the sentence left the panel as
+       markup and survives in the dictionary. The old spelling is pinned at 0 and the ask at 1. */
+    expect(count(treePanelSource, 'Read the saved versions of a folder'), 'the tooltip, spelled here').toBe(0);
+    expect(count(treePanelSource, `{{ msg('menu.node.history.tip') }}`), 'the tooltip, asked').toBe(1);
     // each layout forwards it and decides nothing
     for (const [name, source] of [
       ['DesktopLayout', desktopLayoutSource],
@@ -677,11 +718,19 @@ describe('ask 30 (2026-10-28): the two panel Restore buttons are out - every hop
     // 30a (A): the row the two buttons shared survives, and so does the History button, whole
     expect(count(treePanelSource, 'class="q-mt-xs"'), 'the row itself, still there').toBe(1);
     expect(count(treePanelSource, '<q-btn'), 'one button tag left under the tree').toBe(1);
+    /* RE-POINTED 2026-11-07 (`R8.3` GROUP B): the same whole-button claim, re-spelled to the wrapped markup the panel
+       ships now -- the ask 31 row and the `q-ml-xs` are still in it, the label is now `msg('common.history.label')` and
+       every attribute sits on its own line because prettier would not keep the tag inside its print width. The flat
+       spelling this pinned before is counted GONE, not dropped. */
     expect(
       count(
         treePanelSource,
         'flat dense size="xs" icon="history" label="History" class="q-ml-xs" @click="handleNodeHistory"',
       ),
+      'the flat one-line spelling, gone',
+    ).toBe(0);
+    expect(
+      count(treePanelSource, TREE_HISTORY_BUTTON),
       'the surviving button, pinned whole - ask 31 moved the tick into this row and `q-ml-xs` came with it',
     ).toBe(1);
     expect(count(treePanelSource, 'class="q-mb-xs"'), 'the row the tick used to open is gone').toBe(0);
@@ -714,11 +763,17 @@ describe('ask 30 (2026-10-28): the two panel Restore buttons are out - every hop
     ).toBe(1);
     expect(count(notesPanelSource, 'class="q-mt-sm"'), '30a (A): the row itself, still there').toBe(1);
     expect(count(notesPanelSource, '<q-btn'), 'one button tag left under the table').toBe(1);
+    /* RE-POINTED 2026-11-07 (`R8.3` GROUP B): the same claim in this panel's own attribute order, re-spelled to the
+       wrapped markup prettier left it in, and the flat spelling pinned GONE at 0. */
     expect(
       count(
         notesPanelSource,
         'flat icon="history" label="History" class="q-ml-xs" @click="handleHistory" dense size="sm"',
       ),
+      'the flat one-line spelling, gone',
+    ).toBe(0);
+    expect(
+      count(notesPanelSource, NOTES_HISTORY_BUTTON),
       "the surviving button, pinned whole, this panel's own attribute order - ask 31 moved the tick into this row",
     ).toBe(1);
     expect(count(notesPanelSource, 'class="q-mb-xs"'), 'the row the tick used to open is gone').toBe(0);

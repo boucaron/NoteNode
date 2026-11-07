@@ -1,6 +1,7 @@
 import { computed, onUnmounted, ref } from 'vue';
 import { Dark, useQuasar } from 'quasar';
 
+import { msg } from '../../i18n/messages';
 import { useUiStore } from '../../stores/uiStore';
 
 /**
@@ -65,17 +66,22 @@ export function nextMobileMode(current: MobileMode): MobileMode {
   }
 }
 
-/** The mode chip's text: `Desktop` on a wide screen, otherwise the active panel's label. */
+/* The mode chip's text: `Desktop` on a wide screen, otherwise the active panel's label.
+ * RE-POINTED 2026-11-07 (`R8.3` GROUP B, the owner's "Do the whole thing"): all FOUR words this function answers are rows
+ * of `src/i18n/messages.ts` now, asked at the moment the chip is drawn. FOUR and not the TWO a scratch census counted for
+ * this file: its `return '...'` rule missed `Tree` and `AI`, which are two more English words this chip prints on a narrow
+ * screen -- named as a finding, in the commit message, and not corrected in that script. `AI` keeps the honest placeholder
+ * the ruling of 2026-11-01 kept; its French is 'IA'. The mode it NAMES is unchanged: only where the word comes from moved. */
 export function modeLabelFor(isMobile: boolean, mobileMode: MobileMode): string {
-  if (!isMobile) return 'Desktop';
+  if (!isMobile) return msg('layout.mode.desktop.label');
 
   switch (mobileMode) {
     case 'tree':
-      return 'Tree';
+      return msg('layout.mode.tree.label');
     case 'editor':
-      return 'Editor';
+      return msg('layout.mode.editor.label');
     case 'assistant':
-      return 'AI';
+      return msg('layout.mode.assistant.label');
     default:
       return '';
   }

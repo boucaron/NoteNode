@@ -1,3 +1,4 @@
+import { msg } from '../../i18n/messages';
 import type { Note } from '../../models/Note';
 import type { NoteNode } from '../../models/NoteNode';
 
@@ -17,9 +18,12 @@ import type { NoteNode } from '../../models/NoteNode';
  */
 
 /** The notes panel's label for one row: a soft deleted row says `Deleted`, every other row says nothing. Printing
- *  "not deleted" on a live row would be noise, and since 2026-10-27 a ticked table holds live rows too. */
+ *  "not deleted" on a live row would be noise, and since 2026-10-27 a ticked table holds live rows too.
+ *  RE-POINTED 2026-11-07 (`R8.3` GROUP B): the word is asked from `src/i18n/messages.ts` now, and it is the row the
+ *  history tranche wrote the day before -- `common.state.deleted.label` -- rather than a third spelling of 'Deleted' in a
+ *  third file. The ruling these two functions read is untouched: `active` is still the only thing either one looks at. */
 export function noteStateLabel(row: Note): string {
-  return row.active ? '' : 'Deleted';
+  return row.active ? '' : msg('common.state.deleted.label');
 }
 
 /** The tree's label for one folder row, read off the row the backend answered - the same ruling, the same one flag.
@@ -29,5 +33,5 @@ export function folderStateLabel(node: NoteNode | undefined): string | null {
     return null;
   }
 
-  return 'Deleted';
+  return msg('common.state.deleted.label');
 }

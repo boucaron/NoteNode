@@ -116,6 +116,19 @@
  * two history panels build (group E's, and it is ONE sentence three hosts share), everything the BACKEND writes, and
  * Vditor's own toolbar and preview chrome -- which fixes its language when an instance is BUILT, so even these two new
  * `tip` rows only move on a rebuild. `R4`'s line is still unwritten.
+ *
+ * ADDED 2026-11-07, GROUP B (a NEW paragraph; every line above it stands exactly as committed). The owner's word was
+ * "The buttons/checkboxes in the Tree node and list of notes are not done", then "Do the whole thing": SIX files, the two
+ * panels and the four pieces of screen copy they draw. 14 NEW rows, so this file answers 241: 114 `.label`, 35 `.tip`,
+ * 92 `.copy`. The two panel headings (`Tree Nodes`, `Notes`), the show-deleted tick's own label (ONE row asked by BOTH
+ * panels -- the census counted it as one shared word long before this commit did), the two tooltips under those ticks, the
+ * Notes panel's `History` tooltip, the four `Selection cleared: ...` sentences these two panels print in their caption
+ * line, and the four words the mobile mode chip prints (`Desktop`, `Tree`, `Editor`, `AI`). FOUR asks REUSE rows already
+ * here rather than writing a second copy of a word: `common.history.label` for the two panels' `History` buttons,
+ * `menu.node.history.tip` for the tree panel's `Read the saved versions of a folder`, `common.title.label` for the notes
+ * table's `Title` column, `common.state.deleted.label` for the word a marked row prints in both tables. `notes.panel.title.label`
+ * is the SECOND row this dictionary answers with the same word in both languages out of a panel heading -- French writes
+ * 'Notes' as English does -- so the "same word in both languages" list is SIX keys now, pinned rather than hidden.
  */
 
 import { APP_LOCALE_DEFAULT, currentAppLocale } from './locale';
@@ -718,6 +731,55 @@ const MESSAGES = {
     en: 'This note is deleted - it opens read-only, and nothing can be inserted into it.',
     fr: "Cette note est supprimée - elle s'ouvre en lecture seule, et rien ne peut y être inséré.",
   },
+
+  // ---------------------------------------------------------------------------------------------
+  // GROUP B: THE TWO PANELS AND THE SCREEN COPY THEY DRAW (2026-11-07, the owner's report "The buttons/checkboxes in the
+  // Tree node and list of notes are not done", then his word "Do the whole thing"). 14 NEW rows across 6 files. The two
+  // panel headings and the tick's own label are `.label`; the hover words under the ticks and the Notes panel's History
+  // tooltip are `.tip`; the four sentences these panels print in their caption line are `.copy`; the four words the mobile
+  // mode chip prints are `.label` because a chip is a label of the mode the screen is in.
+  // FOUR asks REUSE rows already above: `common.history.label` (the two panels' History buttons say what the six dialogs
+  // already say), `menu.node.history.tip` (the tree panel's hover word is the `Node` group's own menu tooltip, word for
+  // word), `common.title.label` (the notes table's column and the Properties dialog's first line are one word), and
+  // `common.state.deleted.label` (the history tranche wrote the word a marked row prints; `trashLabels.ts` takes it
+  // instead of spelling 'Deleted' a third time).
+  'tree.panel.title.label': { en: 'Tree Nodes', fr: "Nœuds de l'arborescence" },
+  'tree.panel.showDeleted.tip': {
+    en: 'Show the folders you deleted',
+    fr: 'Afficher les dossiers que vous avez supprimés',
+  },
+  'notes.panel.title.label': { en: 'Notes', fr: 'Notes' }, // the SIXTH same-word key: French writes 'Notes' as English does
+  'notes.panel.showDeleted.tip': {
+    en: 'Show the notes you deleted',
+    fr: 'Afficher les notes que vous avez supprimées',
+  },
+  'notes.panel.history.tip': { en: 'History of the note', fr: 'Historique de la note' },
+  // ONE row, asked by BOTH panels -- the census counted 'Show deleted' as a word two files share long before this commit.
+  'common.tick.showDeleted.label': { en: 'Show deleted', fr: 'Afficher les supprimés' },
+  // The four sentences these two panels print in their caption line when a pick stopped existing. They are ONE family:
+  // which row left, which table it left, and whether it left or was simply never on show.
+  'trash.cleared.noteGone.copy': {
+    en: 'Selection cleared: the note you picked was deleted and left this table.',
+    fr: 'Sélection effacée : la note choisie a été supprimée et a quitté ce tableau.',
+  },
+  'trash.cleared.noteOffShow.copy': {
+    en: 'Selection cleared: the note you picked is deleted and is not on show in this table.',
+    fr: "Sélection effacée : la note choisie est supprimée et n'est pas affichée dans ce tableau.",
+  },
+  'trash.cleared.folderGone.copy': {
+    en: 'Selection cleared: the folder you picked was deleted and left this tree.',
+    fr: 'Sélection effacée : le dossier choisi a été supprimé et a quitté cette arborescence.',
+  },
+  'trash.cleared.folderOffShow.copy': {
+    en: 'Selection cleared: the folder you picked is deleted and is not on show in this tree.',
+    fr: "Sélection effacée : le dossier choisi est supprimé et n'est pas affiché dans cette arborescence.",
+  },
+  // The mobile mode chip: the wide screen says which LAYOUT it is in, a narrow screen says which PANEL is open. Four
+  // words, four rows -- `AI` is the honest placeholder the ruling of 2026-11-01 kept, and its French is 'IA'.
+  'layout.mode.desktop.label': { en: 'Desktop', fr: 'Bureau' },
+  'layout.mode.tree.label': { en: 'Tree', fr: 'Arborescence' },
+  'layout.mode.editor.label': { en: 'Editor', fr: 'Éditeur' },
+  'layout.mode.assistant.label': { en: 'AI', fr: 'IA' },
 } satisfies Record<string, { en: string; fr: string }>;
 
 /** Every string this dictionary answers, as a type. A caller cannot ask for a key that is not here (vue-tsc

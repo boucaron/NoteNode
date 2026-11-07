@@ -15,7 +15,7 @@
        (66-69), and hides the TOP one of an expanded item that follows an expanded one (71-73) - so the line between
        the panels was drawn by THIS panel's bottom border, and dropping it from one item only would have moved the
        same line onto the Notes panel whenever the tree is collapsed. Both dropped, so the sidebar has no rule at all. -->
-  <q-expansion-item dense dense-toggle default-opened icon="folder" label="Tree Nodes" size="xs">
+  <q-expansion-item dense dense-toggle default-opened icon="folder" size="xs" :label="msg('tree.panel.title.label')">
     <q-tree
       ref="treeRef"
       :nodes="treeData"
@@ -127,17 +127,32 @@
     <div v-if="selectionClearedSentence" class="q-mt-xs text-caption text-grey-8">{{ selectionClearedSentence }}</div>
 
     <div class="q-mt-xs">
+      <!-- P8 ROW `R8.3` GROUP B (2026-11-07, the owner's report "The buttons/checkboxes in the Tree node and list of notes
+           are not done", his word "Do the whole thing"): the four words below are asked from `src/i18n/messages.ts` now, and
+           `History` reuses `common.history.label` -- the row the six dialogs already ask -- because a column header, a panel
+           button and the button in that column cannot drift into two spellings of one word (`R3`'s ruling). ONE measured
+           limit worth naming: `q-checkbox` and `q-btn` read their `label` prop at RENDER, which is why these bindings can move
+           on a language press at all, while a column array built once cannot -- see the `ref` -> `computed` of
+           `noteColumns` in `../features/browse/useBrowseModel.ts`, in the same commit. -->
       <q-checkbox
         :model-value="showDeletedFolders"
         dense
         size="xs"
-        label="Show deleted"
+        :label="msg('common.tick.showDeleted.label')"
         @update:model-value="onShowDeletedFolders"
       >
-        <q-tooltip>Show the folders you deleted</q-tooltip>
+        <q-tooltip>{{ msg('tree.panel.showDeleted.tip') }}</q-tooltip>
       </q-checkbox>
-      <q-btn flat dense size="xs" icon="history" label="History" class="q-ml-xs" @click="handleNodeHistory">
-        <q-tooltip>Read the saved versions of a folder</q-tooltip>
+      <q-btn
+        flat
+        dense
+        size="xs"
+        icon="history"
+        :label="msg('common.history.label')"
+        class="q-ml-xs"
+        @click="handleNodeHistory"
+      >
+        <q-tooltip>{{ msg('menu.node.history.tip') }}</q-tooltip>
       </q-btn>
     </div>
   </q-expansion-item>
@@ -147,6 +162,7 @@
 import { defineComponent, computed, PropType } from 'vue';
 import { storeToRefs } from 'pinia';
 
+import { msg } from '../i18n/messages';
 import type { AppTreeNode } from '../models/TreeNode';
 import { useTrashStore } from '../stores/trashStore';
 import { useTreeStore } from '../stores/treeStore';
@@ -229,6 +245,7 @@ export default defineComponent({
     };
 
     return {
+      msg, // P8 `R8.3` GROUP B: the four asks above live in the template, and an Options-API template can only reach what `setup` returns (`HistoryDialog.vue` and `AttachmentDialog.vue` hand `msg` up the same way)
       onTreeSelected,
       onTreeExpanded,
       handleNodeHistory,

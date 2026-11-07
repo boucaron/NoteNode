@@ -59,6 +59,16 @@ import markdownEditorMoveSource from '../features/editor/useMarkdownEditor?raw';
 import noteReadOnlyMoveSource from '../features/editor/noteReadOnly?raw';
 import vditorConfigMoveSource from '../features/editor/vditorConfig?raw';
 
+// `R8.3` GROUP B (2026-11-07, the owner's report "The buttons/checkboxes in the Tree node and list of notes are not done"
+// and his word "Do the whole thing"): the six files this tranche moved screen copy out of -- the two sidebar panels and the
+// four pieces of copy they draw. Read the same way as every file above: the move is proved as a COUNT over source text.
+import treePanelMoveSource from '../components/TreePanel.vue?raw';
+import notesPanelMoveSource from '../components/NotesPanel.vue?raw';
+import browseModelMoveSource from '../features/browse/useBrowseModel?raw';
+import clearedSelectionMoveSource from '../features/trash/clearedSelection?raw';
+import trashLabelsMoveSource from '../features/trash/trashLabels?raw';
+import layoutPanelsMoveSource from '../features/navigation/useLayoutPanels?raw';
+
 /**
  * P8 ROW `R8.3` STAGE B (2026-11-07, `docs/P8-PLAN.md` section 20, the owner's word "Implement the messages and add
  * a language menu entry in the frontend so I can change it easily"): THE DICTIONARY, pinned as data.
@@ -104,6 +114,18 @@ import vditorConfigMoveSource from '../features/editor/vditorConfig?raw';
  * keys, and 2 of the new asks REUSE rows this file already held rather than writing a second copy of a word. Groups A and
  * E, and the rest of group B, are still outside the dictionary -- named in `./messages.ts`'s own header and pinned by no
  * row of this file.
+ *
+ * ADDED 2026-11-07, `R8.3` GROUP B (a NEW paragraph; the four above it stand exactly as committed, and the last clause of
+ * the paragraph above no longer covers the part of group B this act landed): the owner's report "The buttons/checkboxes in
+ * the Tree node and list of notes are not done" measured `TreePanel.vue` and `NotesPanel.vue` at ZERO asks of the
+ * dictionary between them and 10 English units, and his word "Do the whole thing" named the whole of group B -- SIX files,
+ * 18 census units. 14 NEW rows land (241 keys, 114 `.label`, 35 `.tip`, 92 `.copy`, 135 accented) and FOUR asks REUSE rows
+ * already here (`common.history.label`, `menu.node.history.tip`, `common.title.label`, `common.state.deleted.label`), so 18
+ * rows are pinned below in ENGLISH AND FRENCH and the move is pinned as 21 asks across those six files with every old
+ * spelling counted ZERO. `notes.panel.title.label` is the SIXTH key this dictionary answers with the same word in both
+ * languages. Two words the scratch census never counted for `useLayoutPanels.ts` -- `Tree` and `AI` -- are named as FINDINGS
+ * in the commit message and are not corrected in that script. Groups A and E are still outside the dictionary, and so is the
+ * `'URL was = ' + url + ' error = ' + error` sentence five files build.
  */
 
 const fakeStorage = (initial: string | null = null) => {
@@ -127,7 +149,7 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
   const count = (source: string, needle: string) => source.split(needle).length - 1;
   const lines = (source: string) => source.replace(/\n$/, '').split('\n').length;
 
-  it('the dictionary holds 227 keys (MEASURED 2026-11-07), and every one of them answers BOTH languages', () => {
+  it('the dictionary holds 241 keys (MEASURED 2026-11-07), and every one of them answers BOTH languages', () => {
     // RE-POINTED 2026-11-07 (`R8.3`, the rest of the dialogs -- the owner's word "The dialogs are not done, do it"):
     // 97 became 132. 35 rows landed, in four families: the rows SIX dialogs share (`Close`, `Restore`, `Diff`,
     // `Insert`, `Log out`, `History`, `Name`, `Yes`, `No` and the `Not authorized` heading), the Properties dialog's
@@ -153,7 +175,14 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
     // this file already holds (`history.table.createdDate.label` for 'Created At', `history.preview.loading.copy` for the
     // editor's `# Loading`), so 12 is the count of NEW keys and not the count of asks -- the group D row below pins both
     // numbers beside each other so the reuse is visible and not read as 14 keys.
-    expect(MESSAGE_KEYS.length).toBe(227);
+    // RE-POINTED A SIXTH TIME in the same day (`R8.3` GROUP B -- the owner's report "The buttons/checkboxes in the Tree node
+    // and list of notes are not done" and his word "Do the whole thing"): 227 became 241, 14 NEW rows for the two panel
+    // headings, the show-deleted tick's own label (ONE row asked by BOTH panels), the two hover words under those ticks, the
+    // Notes panel's History tooltip, the four `Selection cleared: ...` sentences those two panels print, and the four words
+    // the mobile mode chip prints. FOUR of the asks REUSE rows this file already holds (`common.history.label`,
+    // `menu.node.history.tip`, `common.title.label`, `common.state.deleted.label`), so 14 is the count of NEW keys and 18 is
+    // the count of rows the group B row below pins.
+    expect(MESSAGE_KEYS.length).toBe(241);
     const bothSides = MESSAGE_KEYS.map((key) => ({
       key,
       en: inLocale('en', () => msg(key)),
@@ -171,6 +200,10 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
     // `attachment.table.type.label` and French writes 'Type' exactly as this application writes it -- the same fact the
     // comment above pins, in a table this commit moved. It is named rather than let pass silently, because a reader who
     // sees the same word in both columns is entitled to know it is a decision and not a translator's absence.
+    // RE-POINTED AGAIN 2026-11-07 (`R8.3` GROUP B): SIX now. The Notes panel's heading is `notes.panel.title.label` and
+    // French writes 'Notes' as English writes it -- the second time a PANEL HEADING of this application is spelled the same
+    // in both languages, and the second reason the shared-word list exists: 'Tree Nodes' became 'Nœuds de l'arborescence'
+    // in the very same commit, so a reader can see the choice was made row by row and not inherited.
     const shared = bothSides.filter((row) => row.en === row.fr).map((row) => row.key);
     expect(shared).toEqual([
       'menu.group.note.label',
@@ -178,6 +211,7 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
       'menu.help.documentation.label',
       'help.table.action.label',
       'attachment.table.type.label',
+      'notes.panel.title.label',
     ]);
   });
 
@@ -237,7 +271,12 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
     // rows carry NO accented letter in French (`attachment.table.filename.label`, `attachment.table.type.label`,
     // `editor.toolbar.save.tip`, `editor.save.failed.copy` -- apostrophes only) and that is counted rather than assumed:
     // 126 is read off the key list, not derived from 12.
-    expect(accented.length).toBe(126);
+    // RE-POINTED A FIFTH TIME in the same day (`R8.3` GROUP B): 126 became 135. The 9 new accented rows are the two panel
+    // headings' French (only `Tree Nodes` carries one -- 'Nœuds de l'arborescence'), the tick's label, the two hover words,
+    // the History tooltip, three of the four `Selection cleared` sentences and `Editor`. FIVE of this tranche's 14 rows
+    // carry NO accented letter (`notes.panel.title.label`, `trash.cleared.noteGone.copy`, `layout.mode.desktop.label`,
+    // `layout.mode.tree.label`, `layout.mode.assistant.label`) and, as before, the number is read off the key list.
+    expect(accented.length).toBe(135);
     // A sample of what those rows actually say, taken from the table rather than from this file's own words.
     expect(inLocale('fr', () => msg('menu.note.delete.label'))).toBe('Supprimer');
     expect(inLocale('fr', () => msg('menu.note.delete.tip'))).toBe('Supprimer une note (Alt+D/Cmd+D)');
@@ -315,7 +354,15 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
     // blocks above them naming what moved, plus this file's own NEW header paragraph naming what moved and what is still
     // outside. `scripts/gate.sh` names `src/i18n/messages.ts` at 741 among the non-test files over 250 lines: 491 lines
     // over the aim, and naming is still not failing, per his word "Dictionary can be big as needed".
-    expect(lines(messagesFileSource)).toBe(741);
+    // RE-POINTED A FIFTH TIME in the same day (`R8.3` GROUP B): 741 became 803. `git diff --numstat` reads **62 / 0** -- a
+    // pure append, and 803 - 741 is the same 62 read by the same command: nothing committed was taken away, the closing
+    // `} satisfies Record<string, { en: string; fr: string }>;` line was not rewritten. The 62: 32 lines of rows (8 rows
+    // fit on one line each, 6 needed three because their sentences are long), 16 `//` lines of the comment block naming
+    // them and the four rows they reuse, 14 lines of the NEW header paragraph `./messages.ts` carries, and 1 blank
+    // separator. A first reading of this act wrote 71 / 1 here; the measurement says 62 / 0 and this is my own new text,
+    // so the number is corrected rather than left standing. `scripts/gate.sh` names `src/i18n/messages.ts` at 803 among
+    // the non-test files over 250 lines: 553 lines over the aim, and naming is still not failing.
+    expect(lines(messagesFileSource)).toBe(803);
     expect(lines(messagesFileSource)).toBeGreaterThan(150);
   });
 
@@ -335,9 +382,14 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
     // `R8.3` to write a `.tip` since stage C added the language entry. The two hover words are this application's own words
     // on two toolbar buttons IT built, which is the only reason they can be keyed at all: Vditor's own chrome is not a
     // literal of this app and belongs to no row of this dictionary (the measured wall `R4` names, ruled and unwritten).
-    expect(suffix('.label')).toBe(107);
-    expect(suffix('.tip')).toBe(32);
-    expect(suffix('.copy')).toBe(88);
+    // RE-POINTED A FOURTH TIME in the same day (`R8.3` GROUP B): 107 / 32 / 88 became 114 / 35 / 92. This tranche wrote 7
+    // `.label` (the two panel headings, the tick's label, and the four words the mode chip prints -- a chip names which
+    // mode the screen is in, which is a label and not a tooltip), 3 `.tip` (the two hover words under the two ticks and the
+    // Notes panel's History tooltip) and 4 `.copy` (the `Selection cleared` family). The four REUSED asks add nothing here:
+    // they land on rows these counts already held.
+    expect(suffix('.label')).toBe(114);
+    expect(suffix('.tip')).toBe(35);
+    expect(suffix('.copy')).toBe(92);
     // A heading, in both languages -- and the FR side is the SAME phrase the menu already uses for the same verb.
     expect(en('dialog.node.new.label')).toBe('New Node');
     expect(fr('dialog.node.new.label')).toBe('Nouveau nœud');
@@ -1055,5 +1107,156 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
     expect(count(markdownEditorMoveSource, '# Loading')).toBe(1);
     // The dialog this act did NOT need: 7 asks, the number the group C move row already pins, unchanged by this commit.
     expect(count(attachmentDialogSource, "msg('"), 'features/attachments/AttachmentDialog.vue').toBe(7);
+  });
+
+  it('GROUP B of `R8.3` (2026-11-07): the 18 rows the two panels and the copy they draw ask, pinned in ENGLISH AND FRENCH', () => {
+    const en = (key: Parameters<typeof msg>[0]) => inLocale('en', () => msg(key));
+    const fr = (key: Parameters<typeof msg>[0]) => inLocale('fr', () => msg(key));
+    /* The owner's report was "The buttons/checkboxes in the Tree node and list of notes are not done" and his word naming
+       the act was "Do the whole thing", read as option C: the whole of `docs/P8-PLAN.md` section 21's group B, 6 files and
+       18 census units, with groups A and E left untouched and still his to name. The English side below is quoted FROM the
+       words those six files spelled before the move, so "the surface still says what it said" is a measurement and not a
+       claim. FOUR of these 18 rows are REUSED and not new -- `common.history.label` (the two panels' History buttons say
+       what the six dialogs already say), `menu.node.history.tip` (the tree panel's hover word is the `Node` group's own
+       menu tooltip, word for word, so reusing it avoids REWORDING what the owner sees), `common.title.label` (the notes
+       table's column and the Properties dialog's first line are one word) and `common.state.deleted.label` (the history
+       tranche wrote the word a marked row prints the day before). That is why 18 pinned rows sit beside the 14 NEW keys the
+       row above counts -- the same accounting the group D row carries (14 pinned, 12 new) and the history row carries (40
+       pinned, 37 new). 'Tree Nodes' -> 'Nœuds de l'arborescence', 'Show deleted' -> 'Afficher les supprimés', 'Desktop' ->
+       'Bureau', 'Tree' -> 'Arborescence', 'Editor' -> 'Éditeur', 'AI' -> 'IA' and 'History of the note' -> 'Historique de la
+       note' are this hand's choices, each one row's French value and each one his to change. */
+    const rows: [Parameters<typeof msg>[0], string, string][] = [
+      // The two panel headings and the tick BOTH panels draw.
+      ['tree.panel.title.label', 'Tree Nodes', "Nœuds de l'arborescence"],
+      ['notes.panel.title.label', 'Notes', 'Notes'], // the SIXTH same-word key, named in the key-count row above
+      ['common.tick.showDeleted.label', 'Show deleted', 'Afficher les supprimés'], // ONE row, asked by BOTH panels
+      // The three hover words: one under each tick, and the Notes panel's own History tooltip.
+      ['tree.panel.showDeleted.tip', 'Show the folders you deleted', 'Afficher les dossiers que vous avez supprimés'],
+      ['notes.panel.showDeleted.tip', 'Show the notes you deleted', 'Afficher les notes que vous avez supprimées'],
+      ['notes.panel.history.tip', 'History of the note', 'Historique de la note'],
+      // The four sentences these two panels print in their caption line when a pick stopped existing (`R2`'s suffix).
+      [
+        'trash.cleared.noteGone.copy',
+        'Selection cleared: the note you picked was deleted and left this table.',
+        'Sélection effacée : la note choisie a été supprimée et a quitté ce tableau.',
+      ],
+      [
+        'trash.cleared.noteOffShow.copy',
+        'Selection cleared: the note you picked is deleted and is not on show in this table.',
+        "Sélection effacée : la note choisie est supprimée et n'est pas affichée dans ce tableau.",
+      ],
+      [
+        'trash.cleared.folderGone.copy',
+        'Selection cleared: the folder you picked was deleted and left this tree.',
+        'Sélection effacée : le dossier choisi a été supprimé et a quitté cette arborescence.',
+      ],
+      [
+        'trash.cleared.folderOffShow.copy',
+        'Selection cleared: the folder you picked is deleted and is not on show in this tree.',
+        "Sélection effacée : le dossier choisi est supprimé et n'est pas affiché dans cette arborescence.",
+      ],
+      // The four words the mobile mode chip prints. A chip names which mode the screen is in, so they are `.label` rows.
+      ['layout.mode.desktop.label', 'Desktop', 'Bureau'],
+      ['layout.mode.tree.label', 'Tree', 'Arborescence'],
+      ['layout.mode.editor.label', 'Editor', 'Éditeur'],
+      ['layout.mode.assistant.label', 'AI', 'IA'],
+      // The FOUR rows this tranche REUSED rather than wrote, pinned here so the reuse is visible and not read as 18 new
+      // keys -- the accounting the group D row gives its two.
+      ['common.history.label', 'History', 'Historique'],
+      ['menu.node.history.tip', 'Read the saved versions of a folder', "Lire les versions enregistrées d'un dossier"],
+      ['common.title.label', 'Title', 'Titre'],
+      ['common.state.deleted.label', 'Deleted', 'Supprimé'],
+    ];
+    // 18 rows pinned: 14 NEW in this act and 4 written earlier and REUSED here.
+    expect(rows.length, 'rows pinned in BOTH languages').toBe(18);
+    for (const [key, english, french] of rows) {
+      expect(en(key), key).toBe(english);
+      expect(fr(key), key).toBe(french);
+    }
+    // The one row of this set that French spells as English writes it, named rather than let look like an untranslated row.
+    expect(en('notes.panel.title.label')).toBe(fr('notes.panel.title.label'));
+  });
+
+  it('THE GROUP B MOVE itself, `R8.3` (2026-11-07): six files ASK the dictionary 21 times and hold NONE of the words they spelled', () => {
+    // A count over source text (G48: `split`, never a constructed RegExp), the same proof the group C row, the dialog row,
+    // the history row and the group D row give. `msg('` is the ask; the needles of the second loop are the shapes the words
+    // had in those files before this act.
+    const files: [string, string, number][] = [
+      ['components/TreePanel.vue', treePanelMoveSource, 5],
+      ['components/NotesPanel.vue', notesPanelMoveSource, 5],
+      ['features/browse/useBrowseModel.ts', browseModelMoveSource, 1],
+      ['features/trash/clearedSelection.ts', clearedSelectionMoveSource, 4],
+      ['features/trash/trashLabels.ts', trashLabelsMoveSource, 2],
+      ['features/navigation/useLayoutPanels.ts', layoutPanelsMoveSource, 4],
+    ];
+    for (const [name, source, asks] of files) {
+      expect(count(source, "msg('"), name).toBe(asks);
+      // Every one of the six imports the dictionary; an ask with no import is not an ask.
+      expect(count(source, 'import { msg }'), `${name}: the import`).toBe(1);
+    }
+    // 21 asks in all, counted off the six files: 5 + 5 in the two panels, 1 for the notes table's header, 4 for the
+    // `Selection cleared` family, 2 for the marked-row word, 4 for the mode chip.
+    expect(files.reduce((total, [, , asks]) => total + asks, 0)).toBe(21);
+    // The four REUSED rows, counted where they are asked rather than where they were written.
+    expect(count(treePanelMoveSource, `:label="msg('common.history.label')"`)).toBe(1);
+    expect(count(notesPanelMoveSource, `:label="msg('common.history.label')"`)).toBe(1);
+    expect(count(treePanelMoveSource, `{{ msg('menu.node.history.tip') }}`)).toBe(1);
+    expect(count(browseModelMoveSource, `msg('common.title.label')`)).toBe(1);
+    expect(count(trashLabelsMoveSource, `msg('common.state.deleted.label')`)).toBe(2);
+    // The two rows BOTH panels ask, counted once in each file that asks them.
+    for (const [name, source] of [
+      ['components/TreePanel.vue', treePanelMoveSource],
+      ['components/NotesPanel.vue', notesPanelMoveSource],
+    ] as const) {
+      expect(count(source, `:label="msg('common.tick.showDeleted.label')"`), `${name}: the tick label, asked`).toBe(1);
+      expect(count(source, ':label="msg('), `${name}: attributed labels`).toBe(3);
+    }
+    expect(count(treePanelMoveSource, `:label="msg('tree.panel.title.label')"`)).toBe(1);
+    expect(count(notesPanelMoveSource, `:label="msg('notes.panel.title.label')"`)).toBe(1);
+    expect(count(treePanelMoveSource, `<q-tooltip>{{ msg('tree.panel.showDeleted.tip') }}</q-tooltip>`)).toBe(1);
+    expect(count(notesPanelMoveSource, `<q-tooltip>{{ msg('notes.panel.showDeleted.tip') }}</q-tooltip>`)).toBe(1);
+    expect(count(notesPanelMoveSource, `<q-tooltip>{{ msg('notes.panel.history.tip') }}</q-tooltip>`)).toBe(1);
+    // The old spellings, counted ZERO across all six files -- the attribute shapes, not the bare words.
+    for (const [name, source] of files) {
+      for (const old of [
+        'label="Tree Nodes"',
+        'label="Notes"',
+        'label="Show deleted"',
+        'label="History"',
+        '<q-tooltip>Show the folders you deleted',
+        '<q-tooltip>Show the notes you deleted',
+        '<q-tooltip>History of the note',
+        '<q-tooltip>Read the saved versions of a folder',
+        "label: 'Title'",
+        "return 'Selection cleared",
+        "return 'Deleted'",
+        "return 'Desktop'",
+        "return 'Tree'",
+        "return 'Editor'",
+        "return 'AI'",
+      ]) {
+        expect(count(source, old), `${name}: ${old}`).toBe(0);
+      }
+    }
+    /* THREE measurements are written down because a bare needle would have lied here, the way the group D row learned:
+       (1) `return 'Deleted'` answers ZERO in `trashLabels.ts` while the quoted word answers ONE -- the one answer is a
+       comment THIS act wrote naming the reuse, and committed text is not rewritten, so the RETURN shape is what gets
+       counted; (2) `Selection cleared` answers ZERO in all six files INCLUDING comments, because `clearedSelection.ts`'s
+       committed header DESCRIBES its four sentences and never quotes them -- measured, not assumed; (3) the commented-out
+       `createDate` column of `useBrowseModel.ts` still spells `label: 'Created At'` and is NOT in the needle list above:
+       commented markup is not screen copy (the census counts it as a unit and this act leaves it), and it answers TWICE
+       now -- once in the commented markup and once in the comment this act wrote beside it. */
+    expect(count(trashLabelsMoveSource, "return 'Deleted'")).toBe(0);
+    expect(count(trashLabelsMoveSource, "'Deleted'")).toBe(1);
+    for (const [name, source] of files) {
+      expect(count(source, 'Selection cleared'), `${name}: Selection cleared`).toBe(0);
+    }
+    expect(count(browseModelMoveSource, "label: 'Created At'")).toBe(2);
+    // The census's two misses, named as a FINDING and not corrected in the script: `Tree` and `AI` are words this chip
+    // prints that section 21's census never counted for this file. They are asked now, and their rows are pinned above.
+    expect(count(layoutPanelsMoveSource, `msg('layout.mode.tree.label')`)).toBe(1);
+    expect(count(layoutPanelsMoveSource, `msg('layout.mode.assistant.label')`)).toBe(1);
+    // `modeLabelFor` still answers the empty string for a mode it does not name -- the arm is untouched by this act.
+    expect(count(layoutPanelsMoveSource, "return '';")).toBe(1);
   });
 });

@@ -30,7 +30,7 @@
        ruling (3) ("a column in the note list showing the date with the name in its mouse-over"), and the dead
        `createDate` column and its unused `body-cell-createDate` slot stayed dead exactly as they were. The new line
        issues no request and owns no state: it prints the two names the row already carries. -->
-  <q-expansion-item dense dense-toggle default-opened icon="description" label="Notes">
+  <q-expansion-item dense dense-toggle default-opened icon="description" :label="msg('notes.panel.title.label')">
     <!-- Notes Table -->
     <!-- P4.5a (D-5): the tick column this table draws exists only because `selection` is set (render probe
          case F), and ticking it makes QTable emit its own proposed selection. The emit goes to `onNoteSelected`
@@ -154,17 +154,30 @@
          `q-ml-xs` travelled from the removed `Restore` button to `History`, so the gap inside this row is the gap that
          was already there. -->
     <div class="q-mt-sm">
+      <!-- P8 ROW `R8.3` GROUP B (2026-11-07, "Do the whole thing"): the tick's label, its hover word and this panel's
+           History tooltip are rows of `src/i18n/messages.ts` now, and the button reuses `common.history.label` -- the row
+           `TreePanel.vue` asks in the same commit, and the six dialogs asked a year earlier. The heading is the one word
+           here that French spells as English does ('Notes'), named in `messages.ts` and pinned as the sixth shared key in
+           `src/i18n/messages.test.ts` rather than left to look like an untranslated row. -->
       <q-checkbox
         :model-value="showDeletedNotes"
         dense
         size="xs"
-        label="Show deleted"
+        :label="msg('common.tick.showDeleted.label')"
         @update:model-value="onShowDeletedNotes"
       >
-        <q-tooltip>Show the notes you deleted</q-tooltip>
+        <q-tooltip>{{ msg('notes.panel.showDeleted.tip') }}</q-tooltip>
       </q-checkbox>
-      <q-btn flat icon="history" label="History" class="q-ml-xs" @click="handleHistory" dense size="sm">
-        <q-tooltip>History of the note</q-tooltip>
+      <q-btn
+        flat
+        icon="history"
+        :label="msg('common.history.label')"
+        class="q-ml-xs"
+        @click="handleHistory"
+        dense
+        size="sm"
+      >
+        <q-tooltip>{{ msg('notes.panel.history.tip') }}</q-tooltip>
       </q-btn>
     </div>
   </q-expansion-item>
@@ -176,6 +189,7 @@ import { storeToRefs } from 'pinia';
 import type { QTableColumn } from 'quasar';
 
 import { TABLE_PAGE_SIZE } from '../api/paging';
+import { msg } from '../i18n/messages';
 import type { Note } from '../models/Note';
 import { useTrashStore } from '../stores/trashStore';
 import { useNotesStore } from '../stores/notesStore';
@@ -293,6 +307,7 @@ export default defineComponent({
     };
 
     return {
+      msg, // P8 `R8.3` GROUP B: an Options-API template reaches a function only through this list -- the two names this file already hands up that way are above it, and neither is spelled here so a needle elsewhere keeps counting what it counts
       formatShortDate,
       showDeletedNotes,
       selectionClearedSentence,

@@ -1,10 +1,11 @@
-import { ref, type ComputedRef, type Ref, type UnwrapNestedRefs } from 'vue';
+import { ref, computed, type ComputedRef, type Ref, type UnwrapNestedRefs } from 'vue';
 
 // Quasar's column descriptor type (types/api/qtable.d.ts). It travelled with the array below - it is the reason
 // `align: 'left'` stays a literal instead of widening to `string`.
 import type { QTableColumn } from 'quasar';
 
 import { useUserStore } from '../../stores/userStore';
+import { msg } from '../../i18n/messages';
 import type { Note } from '../../models/Note';
 import type { MenuGroup } from '../../models/MenuModel';
 import type { SuggestionItem } from '../../models/SuggestionItem';
@@ -72,8 +73,11 @@ export interface BrowseModel {
   /** The opener every other feature is handed as its `showNetworkError` dep. Optional argument ON PURPOSE: the
    *  shipped `onNodeSelect` catch writes the copy itself and then calls this with nothing. */
   showNetworkErrorDialog: (msg?: string) => void;
-  /** The notes table's columns - one array, both layouts (the tree's second copy is D-1, closed in `P4.4`). */
-  noteColumns: Ref<QTableColumn[]>;
+  /** The notes table's columns - one array, both layouts (the tree's second copy is D-1, closed in `P4.4`). A
+   *  `ComputedRef` and not a `Ref` since `R8.3` group B (2026-11-07): the header is asked from the dictionary, and an
+   *  array built once at creation time is an array a language press cannot rebuild -- the same reason `useMenu.ts`'s
+   *  model and `useAttachments.ts`'s `attachmentsColumns` changed shape. */
+  noteColumns: ComputedRef<QTableColumn[]>;
 
   /* --- the ten names `P4.collapse-2c`'s chrome binds, arrived as deps and passed on by reference (D26 rule 2). ---
      The four below are `src/features/navigation/useLayoutPanels.ts`'s (`P4.2` owns them): the mobile drawer's open
@@ -146,10 +150,15 @@ export function useBrowseModel(deps: BrowseModelDeps): BrowseModel {
   const networkErrorDialogMessage = ref('');
 
   // Define Quasar table columns
-  const noteColumns = ref<QTableColumn[]>([
+  /* P8 ROW `R8.3` GROUP B (2026-11-07, the owner's "Do the whole thing"): the one live header of the notes table is asked
+   *  from `src/i18n/messages.ts` -- and it REUSES `common.title.label`, the row the Properties dialog already asks, because
+   *  a table column and a dialog's first line are one word. The list became a `computed` for the reason named on its type
+   *  above. The commented-out `createDate` column below stands exactly as it was written, `label: 'Created At'` and all: it
+   *  is commented markup, not screen copy, and `useBrowseModel.test.ts` pins its presence. */
+  const noteColumns = computed<QTableColumn[]>(() => [
     {
       name: 'title',
-      label: 'Title',
+      label: msg('common.title.label'),
       field: (row: Note) => row.title,
       align: 'left',
       /* P5.10 (2026-10-29): `sortable: true` is GONE from the one live column of the notes table, and it is not a
