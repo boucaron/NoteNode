@@ -58,6 +58,7 @@ import enUsLangPack from 'quasar/lang/en-US';
 import frLangPack from 'quasar/lang/fr';
 import deLangPack from 'quasar/lang/de';
 import esLangPack from 'quasar/lang/es';
+import ptBrLangPack from 'quasar/lang/pt-BR';
 
 /** The locales this application can answer. Adding one means adding its row to `APP_LOCALE_PACKS` below and
  *  nothing else: the read, the fallback and the two framework mappings all key off this union.
@@ -67,10 +68,31 @@ import esLangPack from 'quasar/lang/es';
  *  ADDED 2026-11-07 (`R8.3`, SPANISH -- the owner's word "yes, one at a time in the given order", which named
  *  portuguese, spanish and italian in that order): the union answers FOUR now, and the same sentence holds for 'es'.
  *  Nothing was fetched for it -- `quasar/lang/es` and the local mirror's `es_ES.js` were already installed -- and the
- *  named default stays 'en'. */
-export type AppLocale = 'en' | 'fr' | 'de' | 'es';
+ *  named default stays 'en'.
+ *  ADDED 2026-11-08 (`R8.3`, PORTUGUESE -- the owner's word "ok now let's do the Portuguese", on the same ruling that
+ *  named the order): the union answers FIVE now, and the fifth one is spelled `pt-BR` rather than `pt`. That spelling is
+ *  a disk reading and not a taste: Quasar's Portuguese pack is `quasar/lang/pt-BR.js` and answers `isoName: 'pt-BR'`, and
+ *  the ONLY Portuguese file in the local mirror `public/vditor/dist/js/i18n/` is `pt_BR.js` -- `pt.js` exists in Quasar and
+ *  no `pt_PT` answer exists in the mirror, so a plain 'pt' row would name a Vditor language that is not there. Nothing was
+ *  fetched for this row either, and the named default still stays 'en'. */
+export type AppLocale = 'en' | 'fr' | 'de' | 'es' | 'pt-BR';
 
-export const APP_LOCALES: readonly AppLocale[] = ['en', 'fr', 'de', 'es'];
+export const APP_LOCALES: readonly AppLocale[] = ['en', 'fr', 'de', 'es', 'pt-BR'];
+
+/* ADDED 2026-11-08 (`R8.3`, PORTUGUESE): the spellings this mechanism accepts, and the ONE canonical locale each answers.
+   Every name is read lower-cased, so the four single-word locales answer themselves and `pt-BR` is the one name that comes
+   back spelled as `AppLocale` names it -- 'pt-BR' in an env file, 'PT-br' in an env file and ' pt-br ' in an env file all
+   answer the same row of `APP_LOCALE_PACKS` below. A region-suffixed name is accepted ONLY if it IS a locale this
+   application ships: 'pt-br' is, and 'de-DE' / 'es-ES' are not, which is the sentence `src/i18n/locale.test.ts` pins for
+   both halves. The three functions below read this table instead of spelling the names a second and third time (D-26: one
+   owner per fact). */
+const APP_LOCALE_NAMES: Record<string, AppLocale> = {
+  en: 'en',
+  fr: 'fr',
+  de: 'de',
+  es: 'es',
+  'pt-br': 'pt-BR',
+};
 
 /** The env key, named once so "which key switches the language" has one answer. It is NOT a feature flag:
  *  `src/flags.ts` answers on/off questions and this answers which-language, and `docs/P8-PLAN.md` section 7
@@ -86,7 +108,7 @@ type LocalePacks = {
   /** Quasar's own pack object, imported from `quasar/lang/<iso>` -- the 75 packs the framework ships. */
   quasar: typeof enUsLangPack;
   /** Vditor's own language name, which is also the file name under `dist/js/i18n/` of the local mirror. */
-  vditor: 'en_US' | 'fr_FR' | 'de_DE' | 'es_ES';
+  vditor: 'en_US' | 'fr_FR' | 'de_DE' | 'es_ES' | 'pt_BR';
 };
 
 /** One row per locale, so "what does each library answer for this locale" has one owner (D-26). The Quasar
@@ -100,6 +122,11 @@ const APP_LOCALE_PACKS: Record<AppLocale, LocalePacks> = {
   // is one of the 75 packs Quasar ships, and the mirror `public/vditor/dist/js/i18n/` holds `es_ES.js` -- so BOTH halves
   // of this row resolve locally, the same way the three above do.
   es: { quasar: esLangPack, vditor: 'es_ES' },
+  // The Portuguese row, added 2026-11-08 (`R8.3`). Measured at this stop rather than assumed: Quasar ships
+  // `node_modules/quasar/lang/pt-BR.js` (74 `.js` packs in that folder, `pt.js` and `pt-BR.js` both among them) and the
+  // mirror `public/vditor/dist/js/i18n/` holds 12 language files, `pt_BR.js` among them and NO `pt_PT.js` -- so BOTH halves
+  // of this row resolve locally, and they resolve to the BRAZILIAN spelling of Portuguese on both sides.
+  'pt-BR': { quasar: ptBrLangPack, vditor: 'pt_BR' },
 };
 
 /** The locale this run answers. Read at call time and not at module load for the same reason `src/flags.ts`
@@ -111,8 +138,12 @@ export function appLocale(env: Record<string, unknown> = import.meta.env): AppLo
     return APP_LOCALE_DEFAULT;
   }
   const value = String(raw).trim().toLowerCase();
-  if (value === 'en' || value === 'fr' || value === 'de' || value === 'es') {
-    return value;
+  // RE-POINTED 2026-11-08 (`R8.3`, PORTUGUESE): the four `===` comparisons below became one read of `APP_LOCALE_NAMES`, so
+  // that the fifth name -- 'pt-br' -- has one owner instead of three spellings across three functions. What the row claims
+  // is unchanged, including the refusal: a name this application does not ship still falls back to the named default.
+  const accepted = APP_LOCALE_NAMES[value];
+  if (accepted !== undefined) {
+    return accepted;
   }
   // Not a locale this application ships: the named default answers, and the value that produced it stays
   // visible in the console instead of being guessed at -- the same shape `featureEnabled` takes for a value
@@ -142,8 +173,11 @@ export function quasarLangPack(forLocale: AppLocale = currentAppLocale()): typeo
  *  RE-TAKEN THE SAME DAY (`R8.3`, SPANISH): 12 files still -- `es_ES.js` was already among them -- and the type names
  *  all four. Named here because the mirror holds NO file for every language this app can answer: an italian row would
  *  have Quasar's `it.js` and no Vditor language file at all, and that is the owner's ruling to make, not a gap this
- *  hand should close by guessing. */
-export function vditorLang(forLocale: AppLocale = currentAppLocale()): 'en_US' | 'fr_FR' | 'de_DE' | 'es_ES' {
+ *  hand should close by guessing.
+ *  RE-TAKEN 2026-11-08 (`R8.3`, PORTUGUESE): 12 files still, `pt_BR.js` among them, and the type names all five. The
+ *  finding above it stands and gets sharper rather than softer: the mirror holds FIVE languages this app can answer out of
+ *  the twelve it holds, and Italian is still not one of them. */
+export function vditorLang(forLocale: AppLocale = currentAppLocale()): 'en_US' | 'fr_FR' | 'de_DE' | 'es_ES' | 'pt_BR' {
   return APP_LOCALE_PACKS[forLocale].vditor;
 }
 
@@ -196,7 +230,9 @@ function parseLocale(raw: unknown): AppLocale | null {
     .toLowerCase();
   // RE-POINTED 2026-11-07 (`R8.3`, SPANISH): 'es' joins the names this function accepts, and the sentence above it
   // stands as written -- an empty string, a mistyped name and nothing at all still answer null.
-  return value === 'en' || value === 'fr' || value === 'de' || value === 'es' ? value : null;
+  // RE-POINTED 2026-11-08 (`R8.3`, PORTUGUESE): the names themselves moved to `APP_LOCALE_NAMES` above, so the stored
+  // value and the setter accept exactly what `appLocale` accepts -- 'pt-br' among them -- and the null answer is unchanged.
+  return APP_LOCALE_NAMES[value] ?? null;
 }
 
 /** The live locale. `null` means nobody has decided it for this run yet, which is what lets `initAppLocale` --

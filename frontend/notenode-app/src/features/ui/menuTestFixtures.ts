@@ -322,6 +322,22 @@ export const LANGUAGE_ES_ENTRY = {
   tooltip: 'Show the interface in Spanish',
 };
 
+/* THE NINTH ENTRY THAT IS NOT A CALLER THUNK (2026-11-08, P8 row `R8.3`, PORTUGUESE -- the owner's word "ok now let's do
+   the Portuguese", on his ruling "yes, one at a time in the given order"). Pinned exactly as its four siblings are: group,
+   label, icon, tooltip, NO `handler` member, and a command written in `./menuGroupsScreenAndSession.ts` calling
+   `src/i18n/locale.ts`'s `setAppLocale('pt-BR')`. The label is the language's own name -- 'Português' in every language the
+   screen answers, the same decision the four rows above record -- and the tooltip is the English answer of the new row
+   `menu.view.langPortuguese.tip`; its French, German, Spanish and Portuguese answers are pinned in
+   `src/i18n/messages.test.ts`. THE LABEL IS 'Português' WHILE THE LOCALE CODE IS 'pt-BR', and that is not a slip: the name
+   a reader reads on the row is the language's own word, and the code the mechanism carries is the spelling both frameworks
+   ship -- `quasar/lang/pt-BR.js` and the mirror's `pt_BR.js`. */
+export const LANGUAGE_PT_ENTRY = {
+  group: 'View',
+  label: 'Português',
+  icon: 'translate',
+  tooltip: 'Show the interface in Portuguese',
+};
+
 /** The entries whose command is NOT a caller thunk, for the record: a later entry that is neither a caller thunk nor
  *  one of these has to be named here before it can be positioned in the order test below. */
 /* RE-POINTED 2026-11-06 (P8 row `R8.2`, frontend half): it is THREE today, and the list is what keeps every positional
@@ -342,7 +358,10 @@ export const LANGUAGE_ES_ENTRY = {
  *  what keeps `callerEntries` filtering the rows it has always filtered. `LANGUAGE_ENTRY` is still NOT in this list:
  *  the model cannot answer it, and a filter that names a row no model can answer is a filter nobody can trust.
  *  RE-POINTED THE SAME DAY A FOURTH TIME (`R8.3`, SPANISH): it is EIGHT today -- `LANGUAGE_ES_ENTRY` joins at the same
- *  place, one level under the same parent, so every `Help` and `Session` index this family names keeps its meaning. */
+ *  place, one level under the same parent, so every `Help` and `Session` index this family names keeps its meaning.
+ *  RE-POINTED 2026-11-08 (`R8.3`, PORTUGUESE -- the owner's word "ok now let's do the Portuguese"): it is NINE today, and
+ *  the same sentence holds for `LANGUAGE_PT_ENTRY` -- one level under the same parent, in the same place, so every index
+ *  this family names keeps its meaning. */
 export const MENU_OWNED_ENTRIES = [
   EXPORT_FOLDER_ENTRY,
   EXPORT_ENTRY,
@@ -352,6 +371,7 @@ export const MENU_OWNED_ENTRIES = [
   LANGUAGE_FR_ENTRY,
   LANGUAGE_DE_ENTRY,
   LANGUAGE_ES_ENTRY,
+  LANGUAGE_PT_ENTRY,
 ];
 
 const MENU_OWNED_LABELS = new Set(MENU_OWNED_ENTRIES.map((entry) => `${entry.group}/${entry.label}`));

@@ -215,6 +215,19 @@ export function menuGroupsScreenAndSession(handlers: MenuHandlers, sessionLogout
               command: () => setAppLocale('es'),
               tooltip: msg('menu.view.langSpanish.tip'),
             },
+            {
+              // NEW 2026-11-08 (`R8.3`, PORTUGUESE -- the owner's word "ok now let's do the Portuguese", on his ruling
+              // "yes, one at a time in the given order"): the same slot as the four above, the same `translate` glyph, the
+              // same `setAppLocale` command written HERE rather than as a `MenuHandlers` member, and still no `disable`
+              // thunk. The label reads 'Português' whichever language the screen is answering, exactly as the four above
+              // read their own; only the tooltip follows the screen. THE COMMAND CARRIES 'pt-BR' AND NOT 'pt', for the
+              // measured reason `../../i18n/locale.ts` writes down: Quasar's Portuguese pack is `quasar/lang/pt-BR.js` and
+              // the local mirror's only Portuguese language file is `pt_BR.js`.
+              label: msg('menu.view.langPortuguese.label'),
+              icon: 'translate',
+              command: () => setAppLocale('pt-BR'),
+              tooltip: msg('menu.view.langPortuguese.tip'),
+            },
           ],
         },
       ],
