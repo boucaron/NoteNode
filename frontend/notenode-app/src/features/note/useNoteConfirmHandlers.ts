@@ -187,7 +187,13 @@ export function useNoteConfirmHandlers(deps: NoteConfirmHandlerDeps) {
            not a network failure. This application says why in the body - `detail`, in the one `application/problem+json`
            shape (the ruling of 2026-10-25) - and the shipped copy below is now the FALLBACK, so a failure with no
            sentence still reads exactly as it always did while a 409 reads as what the server wrote. */
-        showNetworkError(refusalSentence(error) || 'URL was = ' + url + ' error = ' + error);
+        // KEYED 2026-11-07 (`R8.3` group D's leftover, the owner's "Yes all of it"): the fallback the comment above
+        // names is a pair of dictionary rows now -- `dialog.networkError.urlStart.copy` then the address, then
+        // `dialog.networkError.errorWord.copy` then the error. The refusal sentence still wins first, unchanged.
+        showNetworkError(
+          refusalSentence(error) ||
+            msg('dialog.networkError.urlStart.copy') + url + msg('dialog.networkError.errorWord.copy') + error,
+        );
       })
       .finally(function () {
         // always executed

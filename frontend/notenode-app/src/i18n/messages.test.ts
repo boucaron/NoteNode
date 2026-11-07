@@ -179,7 +179,7 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
   const count = (source: string, needle: string) => source.split(needle).length - 1;
   const lines = (source: string) => source.replace(/\n$/, '').split('\n').length;
 
-  it('the dictionary holds 252 keys (MEASURED 2026-11-07) (RE-POINTED THE SAME DAY BY `R8.3` GERMAN: 252 became 258) (RE-POINTED A SECOND TIME THE SAME DAY BY `R8.3` GROUP E: 258 became 265), and every one of them answers BOTH languages (and, from this act on, ALL THREE)', () => {
+  it('the dictionary holds 252 keys (MEASURED 2026-11-07) (RE-POINTED THE SAME DAY BY `R8.3` GERMAN: 252 became 258) (RE-POINTED A SECOND TIME THE SAME DAY BY `R8.3` GROUP E: 258 became 265) (RE-POINTED A THIRD TIME IN THE SAME DAY BY `R8.3` GROUP D LEFTOVER SENTENCE: 266 became 268), and every one of them answers BOTH languages (and, from this act on, ALL THREE)', () => {
     // RE-POINTED 2026-11-07 (`R8.3`, the rest of the dialogs -- the owner's word "The dialogs are not done, do it"):
     // 97 became 132. 35 rows landed, in four families: the rows SIX dialogs share (`Close`, `Restore`, `Diff`,
     // `Insert`, `Log out`, `History`, `Name`, `Yes`, `No` and the `Not authorized` heading), the Properties dialog's
@@ -234,7 +234,11 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
        PARENT WEARS IS NOT A NEW ROW: it is the committed `menu.view.language.label` re-ASKED, and the two rows the STAGE C
        toggle left behind stay in this file exactly as written -- one of them is asked again now and the other is asked by
        nothing, and neither was renamed, reworded or deleted. */
-    expect(MESSAGE_KEYS.length).toBe(266);
+    /* RE-POINTED 2026-11-07 (`R8.3`, GROUP D's LEFTOVER SENTENCE -- the owner's word "Yes all of it"): 266 became 268. 
+       The TWO new keys are the pair that sentence is cut into, `dialog.networkError.urlStart.copy` and 
+       `dialog.networkError.errorWord.copy`. This is the first act of this row to add rows without adding a surface: no 
+       heading, no hover word, no button -- two `.copy` fragments, and the six places that used to spell them now ask. */
+    expect(MESSAGE_KEYS.length).toBe(268);
     // RE-POINTED 2026-11-07 (`R8.3` GERMAN, the owner's word "Ok now I want you to add the German language"): 252 became
     // 258, and the SIX new keys are the three language entries the owner ruled ("I don't want a cycle, I want to have
     // each language selectable") -- `menu.view.langEnglish` / `.langFrench` / `.langGerman`, each with a `.label` and a
@@ -370,7 +374,10 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
        not an oversight: the one new French row ('Choisir la langue de l'interface') carries an apostrophe and NO accented
        letter, the same case `search.bar.placeholder.copy` and `chrome.toggleAssistant.label` show above. The 149 rows that
        already answer French still answer it, and not one of them moved. */
-    expect(accented.length).toBe(149);
+    /* RE-POINTED A TENTH TIME in the same day (`R8.3`, GROUP D's LEFTOVER SENTENCE): 149 became 150, and the one new 
+       accented French row is the first half of the pair -- 'L'URL était = ', carrying `é`. The second half, ' erreur = ', 
+       carries no accented letter, so TWO new rows move this number by ONE. The 149 rows already here did not move. */
+    expect(accented.length).toBe(150);
     // A sample of what those rows actually say, taken from the table rather than from this file's own words.
     expect(inLocale('fr', () => msg('menu.note.delete.label'))).toBe('Supprimer');
     expect(inLocale('fr', () => msg('menu.note.delete.tip'))).toBe('Supprimer une note (Alt+D/Cmd+D)');
@@ -422,6 +429,9 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
     /* RE-POINTED A THIRD TIME in the same day (`R8.3`, THE SUBMENU): 96 became 97, and the one new accented German row is
        the submenu parent's own tooltip -- 'Sprache der Oberfläche auswählen', carrying `ö` and `ä`. One new row, one new
        accented German value, and the 96 already here unchanged. */
+    /* RE-POINTED A FOURTH TIME in the same day (`R8.3`, GROUP D's LEFTOVER SENTENCE), and THIS NUMBER DOES NOT MOVE -- 
+       a fact and not an oversight: 'URL war = ' and ' Fehler = ' carry no umlaut, the same case `export.note.none.copy` 
+       shows above. The two new German values are counted in the key count and not here. */
     expect(germanAccented.length).toBe(97);
     // THE TWO ROWS THE TOGGLE ENTRY ASKED STAND EXACTLY AS COMMITTED -- the entry is gone, the rows are not, per the house
     // rule that nothing is purged and committed text is not rewritten. They gained a German value and nothing else. And
@@ -559,7 +569,13 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
        (its own five -- opening, three languages, closing -- and the blank line and the rows it sits between). 955 lines
        over the 250-line aim now; `scripts/gate.sh` NAMES it and naming is not failing, per his word "Dictionary can be big
        as needed". */
-    expect(lines(messagesFileSource)).toBe(1205);
+    /* RE-POINTED A TENTH TIME in the same day (`R8.3`, GROUP D's LEFTOVER SENTENCE): 1205 became 1223, and 
+       `git diff --numstat` answers 18 / 0 for this file at this stop -- a PURE APPEND again, no committed line removed. 
+       The 18: 12 `/*`-body lines of the comment block naming the cut and naming what this act did NOT key, the 5 lines 
+       the first row brings (opening, three languages, closing), the 1 line the second row brings, and 1 blank separator. 
+       973 lines over the 250-line aim now; `scripts/gate.sh` NAMES it and naming is not failing, per his word 
+       "Dictionary can be big as needed". */
+    expect(lines(messagesFileSource)).toBe(1223);
     expect(lines(messagesFileSource)).toBeGreaterThan(150);
   });
 
@@ -603,9 +619,12 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
     /* RE-POINTED AN EIGHTH TIME in the same day (`R8.3`, THE SUBMENU): 124 / 38 / 103 became 124 / 39 / 103. The one new
        row is a hover word, so it joins the `.tip` family and nothing else -- no heading and no sentence moved into the
        dictionary at this stop, and the label the submenu parent wears is a row these counts already held. */
+    /* RE-POINTED A NINTH TIME in the same day (`R8.3`, GROUP D's LEFTOVER SENTENCE): 124 / 39 / 103 became 
+       124 / 39 / 105. Both new rows are sentences a user is shown, which is exactly what `R2` says `.copy` is for -- no 
+       heading and no hover word joined the dictionary at this stop. */
     expect(suffix('.label')).toBe(124);
     expect(suffix('.tip')).toBe(39);
-    expect(suffix('.copy')).toBe(103);
+    expect(suffix('.copy')).toBe(105);
     // A heading, in both languages -- and the FR side is the SAME phrase the menu already uses for the same verb.
     expect(en('dialog.node.new.label')).toBe('New Node');
     expect(fr('dialog.node.new.label')).toBe('Nouveau nœud');
@@ -661,11 +680,16 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
     // The openers spoke their refusals as `alert('...')` literals. Now every one of them is `alert(msg('...'))`, so
     // the shape `alert('` answers ZERO in all six -- while `alert(` itself still answers one per refusal, which is
     // what the opener tests read back through their recorded `h.alerts`.
+    /* RE-POINTED 2026-11-07 (`R8.3`, GROUP D's LEFTOVER SENTENCE): two of the six openers below grew their asks -- 
+       `useNoteConfirmHandlers.ts` 3 became 5 and `useNoteRenameAndMoveDialogs.ts` 2 became 6, because each of their 
+       failure fallbacks now asks the new pair once per site (twice in the rename / move file, once in the confirm file). 
+       The four other openers are unchanged: their fallbacks are sentences these rows do not hold, and they are named as 
+       findings in the new row at the end of this file, not moved here. */
     const openers: [string, string, number][] = [
-      ['features/note/useNoteConfirmHandlers.ts', noteConfirmHandlersSource, 3],
+      ['features/note/useNoteConfirmHandlers.ts', noteConfirmHandlersSource, 5],
       ['features/node/useNewNodeDialog.ts', newNodeOpenerSource, 2],
       ['features/node/useNodeRenameAndDeleteDialogs.ts', nodeRenameAndDeleteSource, 3],
-      ['features/note/useNoteRenameAndMoveDialogs.ts', noteRenameAndMoveSource, 2],
+      ['features/note/useNoteRenameAndMoveDialogs.ts', noteRenameAndMoveSource, 6],
       ['features/move/useMoveFolderDialog.ts', moveFolderOpenerSource, 1],
       ['features/note/useUnsavedChangesGuard.ts', unsavedGuardSource, 4],
     ];
@@ -1136,8 +1160,11 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
     // help-page row give. `msg('` is the ask; the needles of the second loop are the shapes the words used to have.
     const files: [string, string, number][] = [
       ['features/history/historyPanelColumns.ts', historyPanelColumnsSource, 4],
-      ['features/history/useFolderHistoryPanel.ts', folderPanelSource, 18],
-      ['features/history/useHistoryPanel.ts', historyPanelSource, 1],
+      // RE-POINTED 2026-11-07 (`R8.3`, GROUP D's LEFTOVER SENTENCE): both panels grew their asks, 18 -> 20 and 1 -> 3,
+      // because each catch now asks the pair `dialog.networkError.urlStart.copy` + `dialog.networkError.errorWord.copy`
+      // where it used to spell one English sentence. The two `const url = ...` lines these asks interpolate did NOT move.
+      ['features/history/useFolderHistoryPanel.ts', folderPanelSource, 20],
+      ['features/history/useHistoryPanel.ts', historyPanelSource, 3],
       ['features/history/historyActiveWords.ts', activeWordsSource, 8],
       ['features/history/HistoryDialog.vue', historyDialogSource, 7],
       ['features/history/useHistoryDiff.ts', historyDiffUseSource, 6],
@@ -1150,7 +1177,7 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
     // 49 asks in all, counted off the eight files. `useFolderHistoryPanel.ts` asks 18 because `history.folder.parentTop.copy`
     // is asked TWICE in that file -- once for the table's cell and once inside the detail line that finishes with the
     // same phrase -- and 8 of its asks are the monospaced labels of that block.
-    expect(files.reduce((total, [, , asks]) => total + asks, 0)).toBe(49);
+    expect(files.reduce((total, [, , asks]) => total + asks, 0)).toBe(53);
     // The old spellings, counted ZERO across all eight files. ONE needle is deliberately absent from this list:
     // `'This folder has no saved state to read.'` still stands as a QUOTED SENTENCE inside a committed comment in
     // `useHistoryPanel.ts` (the line that names the honesty the folder pane keeps), and committed text is not rewritten.
@@ -1273,7 +1300,9 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
     const files: [string, string, number][] = [
       ['features/attachments/useAttachments.ts', attachmentsUseSource, 6],
       ['features/editor/vditorConfig.ts', vditorConfigMoveSource, 4],
-      ['features/editor/useMarkdownEditor.ts', markdownEditorMoveSource, 4],
+      // RE-POINTED 2026-11-07 (`R8.3`, GROUP D's LEFTOVER SENTENCE): 4 became 6. The save's failure half asks the new
+      // pair once; the four asks this file already carried are unchanged.
+      ['features/editor/useMarkdownEditor.ts', markdownEditorMoveSource, 6],
       ['features/editor/noteReadOnly.ts', noteReadOnlyMoveSource, 2],
     ];
     for (const [name, source, asks] of files) {
@@ -1282,7 +1311,7 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
     // 16 asks in all, counted off the four files. `noteReadOnly.ts` asks TWICE for a measured reason: the two refusals it
     // used to EXPORT as const are functions now, and the file still owns the RULE -- the rule and the flag it reads are
     // unchanged, only the spelling left, which is what its own new comment paragraph says.
-    expect(files.reduce((total, [, , asks]) => total + asks, 0)).toBe(16);
+    expect(files.reduce((total, [, , asks]) => total + asks, 0)).toBe(18);
     // The two new hover words, counted as asks and not as words; and the two REUSED rows, counted where they are asked.
     expect(count(vditorConfigMoveSource, "tip: msg('editor.toolbar.save.tip')")).toBe(1);
     expect(count(vditorConfigMoveSource, "tip: msg('editor.toolbar.attachments.tip')")).toBe(1);
@@ -1722,6 +1751,112 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
     // and in the four other hosts that build it. It is group D's leftover sentence, it interpolates TWO values, and it is
     // HIS ruling to decide whether it becomes one shared row split into fragments (the help page's shape) or stays written
     // as it is. Nothing in this commit moves it, and the count says so.
-    expect(count(markdownEditorMoveSource, "'URL was = '"), 'group D leftover, untouched and still English').toBe(1);
+    // RE-POINTED IN THE NEXT ACT OF THE SAME DAY (`R8.3`, GROUP D's LEFTOVER SENTENCE -- the owner's word "Yes all of
+    // it"). The comment above this row stands exactly as committed, and so does the message this row carries: both were
+    // true of the commit they belong to. The tree moved under them, so the COUNT moved -- 1 became 0.
+    // `features/editor/useMarkdownEditor.ts` spells no part of that sentence any more (its only remaining `URL was = ...`
+    // text is a committed comment that uses an ellipsis, which this needle does not read). The pair that replaced it is
+    // pinned in all three languages in the new row at the end of this file.
+    expect(
+      count(markdownEditorMoveSource, "'URL was = '"),
+      'group D leftover, untouched and still English -- RE-POINTED AT THE NEXT STOP: KEYED, 1 became 0',
+    ).toBe(0);
+  });
+
+  it('GROUP D\'s LEFTOVER SENTENCE, KEYED (`R8.3`, 2026-11-07, the owner\'s word "Yes all of it"): 2 rows, 3 languages, 6 sites in 5 files -- and the last app string the scratch census still counted', () => {
+    const en = (key: Parameters<typeof msg>[0]) => inLocale('en', () => msg(key));
+    const fr = (key: Parameters<typeof msg>[0]) => inLocale('fr', () => msg(key));
+    const de = (key: Parameters<typeof msg>[0]) => inLocale('de', () => msg(key));
+    /* THE TWO ROWS, ALL THREE LANGUAGES, read out of the dictionary and not out of this file. They are FRAGMENTS on 
+       purpose: the sentence interpolates TWO values between them, a request address and whatever the request library 
+       threw, and neither is a word to translate. The cut follows the shape `./messages.ts` already uses for 
+       `history.folder.noneIsRootStart.copy` and `history.diff.countNewer.copy`. Every French and German word here is 
+       this hand's choice, the owner's to change, exactly as the 266 before them were. */
+    expect(en('dialog.networkError.urlStart.copy')).toBe('URL was = ');
+    expect(fr('dialog.networkError.urlStart.copy')).toBe("L'URL était = ");
+    expect(de('dialog.networkError.urlStart.copy')).toBe('URL war = ');
+    expect(en('dialog.networkError.errorWord.copy')).toBe(' error = ');
+    expect(fr('dialog.networkError.errorWord.copy')).toBe(' erreur = ');
+    expect(de('dialog.networkError.errorWord.copy')).toBe(' Fehler = ');
+    // WHAT THE USER IS SHOWN, composed the way the six call sites compose it. The ENGLISH answer is the sentence this
+    // app has always written -- a new row must not change the language it is named after -- and it is pinned as the
+    // whole string, not as two halves.
+    const compose = (ask: (key: Parameters<typeof msg>[0]) => string) =>
+      ask('dialog.networkError.urlStart.copy') +
+      '/api/notes/n-1/rename' +
+      ask('dialog.networkError.errorWord.copy') +
+      'Error: boom';
+    expect(compose(en)).toBe('URL was = /api/notes/n-1/rename error = Error: boom');
+    expect(compose(fr)).toBe("L'URL était = /api/notes/n-1/rename erreur = Error: boom");
+    expect(compose(de)).toBe('URL war = /api/notes/n-1/rename Fehler = Error: boom');
+    /* THE MOVE, AS SOURCE TEXT (G48: `split`, never a constructed RegExp). The needle is the CALL composition, one line 
+       in every file after prettier, so it is the ask and not a comment. 6 sites / 12 asks across 5 files, counted off 
+       the five files themselves. */
+    const hosts: [string, string, number][] = [
+      ['features/editor/useMarkdownEditor.ts', markdownEditorMoveSource, 1],
+      ['features/history/useFolderHistoryPanel.ts', folderPanelSource, 1],
+      ['features/history/useHistoryPanel.ts', historyPanelSource, 1],
+      ['features/note/useNoteConfirmHandlers.ts', noteConfirmHandlersSource, 1],
+      ['features/note/useNoteRenameAndMoveDialogs.ts', noteRenameAndMoveSource, 2],
+    ];
+    for (const [name, source, sites] of hosts) {
+      expect(
+        count(
+          source,
+          "msg('dialog.networkError.urlStart.copy') + url + msg('dialog.networkError.errorWord.copy') + error",
+        ),
+        name,
+      ).toBe(sites);
+      expect(
+        count(source, "= 'URL was = ' + url + ' error = ' + error"),
+        `${name}: the old spelling, gone from code`,
+      ).toBe(0);
+      expect(
+        count(source, "|| 'URL was = ' + url + ' error = ' + error"),
+        `${name}: the old fallback, gone from code`,
+      ).toBe(0);
+    }
+    expect(hosts.reduce((total, [, , sites]) => total + sites, 0)).toBe(6);
+    /* THE FIVE FILES THIS ACT GREW, pinned as data (D18: a file that crosses the aim is NAMED with its number, not 
+       shaved inside a copy commit). Measured here, and each delta read off `git diff --numstat` at this stop: 
+       `useMarkdownEditor.ts` 349 -> 354 (6/1), `useFolderHistoryPanel.ts` 308 -> 313 (5/1), `useHistoryPanel.ts` 255 -> 259 
+       (5/1), `useNoteConfirmHandlers.ts` 250 -> 257 (7/1) and `useNoteRenameAndMoveDialogs.ts` 292 -> 306 (12/2). ONE NEW 
+       CROSSING among them and it is named rather than let pass: `useNoteConfirmHandlers.ts` stood at EXACTLY the 250 aim 
+       at the previous stop -- the only one of the five inside it -- and it is 7 OVER now, because the sentence it spelled 
+       in its create half became a wrapped call plus its own naming comment. `useHistoryPanel.ts` is pinned at its number 
+       in `useVersionRestore.test.ts` and `useMarkdownEditor.ts` in `useMarkdownEditor.test.ts`; the other three carry no 
+       size pin of their own anywhere in the suite, which is why they are pinned HERE, beside the act that moved them. */
+    const grew: [string, string, number, number][] = [
+      ['features/editor/useMarkdownEditor.ts', markdownEditorMoveSource, 354, 104],
+      ['features/history/useFolderHistoryPanel.ts', folderPanelSource, 313, 63],
+      ['features/history/useHistoryPanel.ts', historyPanelSource, 259, 9],
+      ['features/note/useNoteConfirmHandlers.ts', noteConfirmHandlersSource, 257, 7],
+      ['features/note/useNoteRenameAndMoveDialogs.ts', noteRenameAndMoveSource, 306, 56],
+    ];
+    for (const [name, source, linesNow, overAim] of grew) {
+      expect(lines(source), name).toBe(linesNow);
+      expect(lines(source) - 250, name).toBe(overAim);
+      expect(500 - lines(source), name).toBe(500 - linesNow);
+    }
+    // THE OLD SPELLING SURVIVES AS COMMENTS ONLY, and the count is written rather than smoothed: `'URL was = '` still
+    // reads once in `useFolderHistoryPanel.ts` (the comment naming what its catch shows) and once in `useHistoryPanel.ts`
+    // (its header), because committed text is not rewritten by this act. It answers ZERO in the other three.
+    expect(count(folderPanelSource, "'URL was = '"), 'folder panel: the committed comment').toBe(1);
+    expect(count(historyPanelSource, "'URL was = '"), 'note panel: the committed header').toBe(1);
+    expect(
+      count(markdownEditorMoveSource, "'URL was = '") +
+        count(noteConfirmHandlersSource, "'URL was = '") +
+        count(noteRenameAndMoveSource, "'URL was = '"),
+      'the three files that hold neither the spelling nor a comment quoting it',
+    ).toBe(0);
+    /* WHAT THIS ACT DID NOT KEY, NAMED AS FINDINGS AND NOT MOVED -- measured at this stop over `src`, and none of it
+       reachable by the scratch census `docs/P8-PLAN.md` section 21 names, because that script reads single-quoted
+       strings and every unit below is written with a backtick. ELEVEN sentences in EIGHT files, all of them shown in
+       the same network-error dialog: `features/browse/useBrowseTreeWiring.ts` 2 (`URL = ..., error = ...` and
+       `Failed to load notes for node ...`), `features/history/useRestoreRecord.ts` 1, `features/history/useVersionRestore.ts` 1,
+       `features/move/useMoveFolderDialog.ts` 1, `features/node/useNewNodeDialog.ts` 1, `features/node/useNodeRenameAndDeleteDialogs.ts` 2,
+       `features/note/useNoteConfirmHandlers.ts` 1 (`Error deleting note (id=...)`, the delete half of a file this act
+       touched only on its create half) and `features/trash/useTrashPanel.ts` 2. HIS naming decides whether they become
+       a tranche; this row does not spend it. */
   });
 });

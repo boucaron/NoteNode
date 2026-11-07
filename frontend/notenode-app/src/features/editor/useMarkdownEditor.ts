@@ -337,7 +337,12 @@ export function useMarkdownEditor(deps: MarkdownEditorDeps) {
         });
 
         // the same message text `Browse.vue` built (deviation 2: one call sets it and opens the dialog)
-        deps.showNetworkError('URL was = ' + url + ' error = ' + error);
+        // KEYED 2026-11-07 (`R8.3` group D's leftover, the owner's "Yes all of it"): the words around the address and
+        // around the thrown value ask the dictionary (`dialog.networkError.urlStart.copy` / `.errorWord.copy`). The
+        // address and the error themselves follow no language -- one is the request, the other is what it answered with.
+        deps.showNetworkError(
+          msg('dialog.networkError.urlStart.copy') + url + msg('dialog.networkError.errorWord.copy') + error,
+        );
       })
       .finally(function () {
         // always executed

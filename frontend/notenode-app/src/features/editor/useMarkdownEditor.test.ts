@@ -357,7 +357,14 @@ describe('what the composable now owns (the same lines, read where they live)', 
     expect(markdownEditorSource).not.toContain(AXIOS_IMPORT_TEXT);
     expect(markdownEditorSource).not.toContain(AXIOS_CALL_TEXT);
     expect(markdownEditorSource).toContain("const url = '/api/notes/' + noteId;");
-    expect(markdownEditorSource).toContain("deps.showNetworkError('URL was = ' + url + ' error = ' + error);");
+    // RE-POINTED 2026-11-07 (`R8.3` GROUP D's leftover, the owner's "Yes all of it"): the dialog text this row pinned as
+    // a spelled literal is a pair of dictionary rows now (`dialog.networkError.urlStart.copy` + the address +
+    // `dialog.networkError.errorWord.copy` + the error), so the needle is the COMPOSITION and the old spelling is pinned
+    // as gone. The `const url = ...` line above it is unchanged: it is still the address this sentence names.
+    expect(markdownEditorSource).toContain(
+      "msg('dialog.networkError.urlStart.copy') + url + msg('dialog.networkError.errorWord.copy') + error",
+    );
+    expect(markdownEditorSource).not.toContain("'URL was = ' + url + ' error = ' + error");
     // RE-POINTED 2026-11-07 (`R8.3` GROUP D): the positive answer of a save is the row `editor.note.saved.copy` now,
     // pinned in BOTH languages in `src/i18n/messages.test.ts`. The old spelling below is the same claim, counted at the
     // ask and counted at zero.
@@ -583,12 +590,14 @@ describe('the save path ADOPTS the counter the answer carries (P5.7, the load-be
     expect(count(markdownEditorSource, "msg('editor.save.failed.copy')")).toBe(1);
     // The four asks this file now makes, counted off the file rather than off a plan (the two marked-row refusals are
     // CALLS of `./noteReadOnly.ts`, so they are not in this count -- the two rows above pin them).
-    expect(count(markdownEditorSource, "msg('")).toBe(4);
+    // RE-POINTED 2026-11-07 (`R8.3` GROUP D's leftover, the owner's "Yes all of it"): 4 became 6 -- the save's failure
+    // half asks the new pair (`dialog.networkError.urlStart.copy` / `.errorWord.copy`) and the four asks above it stand.
+    expect(count(markdownEditorSource, "msg('")).toBe(6);
   });
 });
 
 describe('the new files respect the <= 250 non-test budget (decision D20)', () => {
-  it('useMarkdownEditor.ts 349 (99 OVER the aim - measured, not softened), vditorConfig.ts 260 (10 OVER the aim, written down rather than shaved), editorStore.ts 53, noteReadOnly.ts 112 (inside the aim, 138 lines of room)', () => {
+  it('useMarkdownEditor.ts 349 (99 OVER the aim - measured, not softened), vditorConfig.ts 260 (10 OVER the aim, written down rather than shaved), editorStore.ts 53, noteReadOnly.ts 112 (inside the aim, 138 lines of room) (RE-POINTED 2026-11-07 BY THE R8.3 GROUP D LEFTOVER ACT: 349 became 354, 104 OVER the aim - the 349 above stands as the measurement of the tree it was written on)', () => {
     /* MEASURED 2026-10-27 on this tree, ask 6 answer (b). `useMarkdownEditor.ts` went 249 -> 266: 17 lines added, 0
        shed. The user's ruling of the same day stands ("250 lines is not an absolute limit", recorded in
        `useBrowseComposition.test.ts`), and the two ways to pay it back are OWED AS QUESTIONS, not taken here: (a) shed
@@ -668,7 +677,16 @@ describe('the new files respect the <= 250 non-test budget (decision D20)', () =
        `value`, `cdn`, `lang`, `theme`, `toolbarConfig`, `toolbar`, `upload`, `after` or rebuild-watcher line moved, and
        the only values that can now differ are the WORDS, which answer the locale at call time. The two ways to pay the
        overshoot back are still the same two owed questions the owner has not answered. */
-    expect(lines(markdownEditorSource)).toBe(349);
+    /* MEASURED AGAIN 2026-11-07 at P8 row `R8.3` GROUP D's LEFTOVER SENTENCE (the owner's word "Yes all of it", answering
+       the ask this hand put): `git diff --numstat` reads 6 / 1 for `useMarkdownEditor.ts` -- 349 -> 354, +5 net. Read off
+       that diff, the five: THREE comment lines naming the keyed sentence, and the one line of spelled copy becoming
+       THREE lines of call (`deps.showNetworkError(` / the composition / `);`). No import line arrived -- `msg` was
+       already imported -- and no behaviour line moved: the address, the refusal reading, the `Notify` words, `cdn`,
+       `lang`, `theme`, `toolbarConfig`, `toolbar`, `upload`, `value` and the rebuild watcher are byte-identical to the
+       stop before. THE FILE NOW STANDS 104 OVER the 250 aim and 146 short of the 500 redesign line -- named and not
+       shaved, and `scripts/gate.sh` names it on its over-aim list (D18). `vditorConfig.ts` (260), `editorStore.ts` (53)
+       and `noteReadOnly.ts` (112) carry no diff line at this stop. */
+    expect(lines(markdownEditorSource)).toBe(354);
     expect(lines(vditorConfigSource)).toBe(260);
     expect(lines(editorStoreSource)).toBe(53);
     expect(lines(noteReadOnlySource)).toBe(112);

@@ -471,9 +471,15 @@ describe('the line budget of row 8, measured against both numbers of the ruling'
        this file answers moved out to a dictionary row -- 5 lines, all of them comments naming those three changes.
        THE PANEL IS 5 OVER THE 250 AIM now, 245 short of the 500 redesign line, and it is on `scripts/gate.sh`'s named
        list rather than being shaved inside a copy commit (D18). The 250 and the 370 above it stand exactly as written. */
-    expect(lines(historyPanelSource)).toBe(255);
-    expect(lines(historyPanelSource) - 250).toBe(5);
-    expect(500 - lines(historyPanelSource)).toBe(245);
+    /* RE-POINTED 2026-11-07 (`R8.3` GROUP D's leftover sentence, the owner's word "Yes all of it"): 255 -> 259. 
+       `git diff --numstat` reads 5 / 1 for `useHistoryPanel.ts` -- the four lines net are THREE comment lines naming the
+       keyed sentence and the wrap of the assignment from one line into two (`networkErrorDialogMessage.value =` / the
+       composition). The `const url = '/api/notesHistory/' + row.id;` line did NOT move, `refusalSentence` did not move,
+       and no request line moved. THE PANEL IS 9 OVER THE 250 AIM now, 241 short of the 500 redesign line -- named and not
+       shaved, still on `scripts/gate.sh`'s named list (D18). The 250, the 370 and the 255 above stand exactly as written. */
+    expect(lines(historyPanelSource)).toBe(259);
+    expect(lines(historyPanelSource) - 250).toBe(9);
+    expect(500 - lines(historyPanelSource)).toBe(241);
 
     /* 289 -> 315 (+26, 0 removed): one line of markup at the top of the note body - the restore record printed IN THE
        OPEN, because your own browser pass of 2026-10-22 rejected this dialog's tooltip family twice and then rejected

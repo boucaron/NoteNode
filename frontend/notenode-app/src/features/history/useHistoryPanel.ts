@@ -183,7 +183,11 @@ export function useHistoryPanel(deps: HistoryPanelDeps) {
       .catch(function (error) {
         // handle error
         console.error('Error ' + error);
-        networkErrorDialogMessage.value = 'URL was = ' + url + ' error = ' + error;
+        // KEYED 2026-11-07 (`R8.3` group D's leftover, the owner's "Yes all of it"): the dialog text this file's header
+        // quotes verbatim is a pair of dictionary rows now -- `dialog.networkError.urlStart.copy` then the address,
+        // then `dialog.networkError.errorWord.copy` then the error. The header stands as committed; the spelling moved.
+        networkErrorDialogMessage.value =
+          msg('dialog.networkError.urlStart.copy') + url + msg('dialog.networkError.errorWord.copy') + error;
         showNetworkErrorDialog();
       })
       .finally(function () {

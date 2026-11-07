@@ -154,7 +154,12 @@ export function useNoteRenameAndMoveDialogs(deps: NoteRenameAndMoveDeps) {
              not a network failure, and this application says why in the body - `detail`, in the one
              `application/problem+json` shape (the ruling of 2026-10-25). The URL text below is now the fallback, so a real
              network failure still reads as it always did; `console.error` keeps the URL and the error either way. */
-          showNetworkError(refusalSentence(error) || 'URL was = ' + url + ' error = ' + error);
+          // KEYED 2026-11-07 (`R8.3` group D's leftover, the owner's "Yes all of it"): this rename's fallback is the
+          // pair `dialog.networkError.urlStart.copy` + the address + `dialog.networkError.errorWord.copy` + the error.
+          showNetworkError(
+            refusalSentence(error) ||
+              msg('dialog.networkError.urlStart.copy') + url + msg('dialog.networkError.errorWord.copy') + error,
+          );
         })
         .finally(function () {
           // always executed
@@ -266,7 +271,12 @@ export function useNoteRenameAndMoveDialogs(deps: NoteRenameAndMoveDeps) {
 
           console.error('Move error:', error);
 
-          showNetworkError(refusalSentence(error) || 'URL was = ' + url + ' error = ' + error);
+          // KEYED 2026-11-07 (`R8.3` group D's leftover, the owner's "Yes all of it"): the move's fallback, same pair as
+          // the rename above -- and the reason this file asks the pair FOUR times: two sites, two rows each.
+          showNetworkError(
+            refusalSentence(error) ||
+              msg('dialog.networkError.urlStart.copy') + url + msg('dialog.networkError.errorWord.copy') + error,
+          );
         })
         .finally(function () {
           // optional cleanup

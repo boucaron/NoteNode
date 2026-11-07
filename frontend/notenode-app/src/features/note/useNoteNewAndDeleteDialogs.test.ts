@@ -1067,7 +1067,18 @@ describe('the Delete note dialog', () => {
   it('both failure halves of this file read `detail` (G48: counted with split, never new RegExp)', () => {
     expect(occurrencesOf('refusalSentence(error) ||')).toBe(2);
     // the shipped copies are still there, as the fallback - not replaced
-    expect(occurrencesOf("'URL was = ' + url + ' error = ' + error")).toBe(1);
+    // RE-POINTED 2026-11-07 (`R8.3` GROUP D's leftover, the owner's "Yes all of it"), counted over the SAME halfPair:
+    // the create half's fallback is the dictionary pair now, so the needle is the composition - 1 site, in
+    // ./useNoteConfirmHandlers.ts - and the spelled sentence is pinned as gone from code in both files of the pair.
+    // The row below this one is NOT moved: `Error deleting note (id=...)` is a backtick sentence, and it is named as a
+    // finding in `src/i18n/messages.test.ts`, not keyed by this act.
+    expect(occurrencesOf('refusalSentence(error) ||')).toBe(2);
+    expect(
+      occurrencesOf(
+        "msg('dialog.networkError.urlStart.copy') + url + msg('dialog.networkError.errorWord.copy') + error",
+      ),
+    ).toBe(1);
+    expect(occurrencesOf("'URL was = ' + url + ' error = ' + error")).toBe(0);
     expect(occurrencesOf('Error deleting note (id=${noteId})')).toBe(1);
   });
 

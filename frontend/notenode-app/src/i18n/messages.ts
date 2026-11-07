@@ -570,6 +570,24 @@ const MESSAGES = {
   },
   'dialog.networkError.messageLabel.label': { en: 'Error Message:', fr: "Message d'erreur :", de: 'Fehlermeldung:' },
 
+  /* GROUP D's LEFTOVER SENTENCE, KEYED 2026-11-07 (the owner's word "Yes all of it", answering the ask this hand put).
+     The sentence the header above names as group D's leftover becomes TWO rows, cut at the two values it interpolates --
+     the same shape `history.folder.noneIsRootStart.copy` and `history.diff.countNewer.copy` already use. The cut is the
+     point: a request address is not a word to translate and `error` is the text the request library wrote, so BOTH values
+     stand unchanged in all three languages and only the words around them follow the locale. SIX call sites in FIVE files
+     ask the pair: `features/editor/useMarkdownEditor.ts`, `features/history/useFolderHistoryPanel.ts`,
+     `features/history/useHistoryPanel.ts`, `features/note/useNoteConfirmHandlers.ts` and
+     `features/note/useNoteRenameAndMoveDialogs.ts` (twice). NAMED HERE AND NOT MOVED, because they are findings and not
+     this row's job: `features/browse/useBrowseTreeWiring.ts` spells the same idea its own way (`URL = ..., error = ...`
+     and `Failed to load notes for node ...`), and eleven further sentences a user is shown sit in files that write them
+     with backticks -- the scratch census reads single-quoted strings only, so it never saw any of them. */
+  'dialog.networkError.urlStart.copy': {
+    en: 'URL was = ',
+    fr: "L'URL était = ",
+    de: 'URL war = ',
+  },
+  'dialog.networkError.errorWord.copy': { en: ' error = ', fr: ' erreur = ', de: ' Fehler = ' },
+
   // The permission refusal: a heading, the paragraph that explains the two ways out, and the two buttons.
   'dialog.permission.body.copy': {
     en: 'You are signed in, but this application turns away every address for a signed-in caller whose login does not carry the role it gates on. Nothing you asked for was done. The two buttons below are the ways out of this screen: end the session, or sign in again.',

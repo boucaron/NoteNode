@@ -1571,9 +1571,25 @@ describe('the move, as source text (G48: counted with split, never new RegExp)',
     // the two `/api` strings left in this feature are the two dialog texts - one note, one folder - and the
     // client.test.ts sweep counts them by name (`src/api/client.test.ts`, the dialog-text literal list).
     expect(historyPanelSource).toContain("const url = '/api/notesHistory/' + row.id;");
-    expect(historyPanelSource).toContain("'URL was = ' + url + ' error = ' + error");
+    // RE-POINTED 2026-11-07 (`R8.3` GROUP D's leftover, the owner's "Yes all of it"): both panels build this dialog text
+    // from TWO dictionary rows now, so the needle is the composition each panel writes on one line, and the spelled
+    // sentence is pinned as gone from code (it survives only in each panel's own committed comment, which `messages.test.ts`
+    // counts). The two `const url = ...` rows above are UNCHANGED and `client.test.ts` still names both files by path.
+    expect(
+      historyPanelSource.split(
+        "msg('dialog.networkError.urlStart.copy') + url + msg('dialog.networkError.errorWord.copy') + error",
+      ).length - 1,
+      'useHistoryPanel.ts',
+    ).toBe(1);
+    expect(historyPanelSource).not.toContain("= 'URL was = ' + url + ' error = ' + error");
     expect(folderPanelSource).toContain("const url = '/api/notenodesHistory/' + node.key;");
-    expect(folderPanelSource).toContain("'URL was = ' + url + ' error = ' + error");
+    expect(
+      folderPanelSource.split(
+        "msg('dialog.networkError.urlStart.copy') + url + msg('dialog.networkError.errorWord.copy') + error",
+      ).length - 1,
+      'useFolderHistoryPanel.ts',
+    ).toBe(1);
+    expect(folderPanelSource).not.toContain("= 'URL was = ' + url + ' error = ' + error");
     expect(count(useHistorySource, '/api/')).toBe(0);
     expect(count(historyPreviewSource, '/api/')).toBe(0);
     expect(count(historyDialogSource, '/api/')).toBe(0);

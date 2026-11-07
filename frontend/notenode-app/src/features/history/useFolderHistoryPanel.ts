@@ -234,7 +234,11 @@ export function useFolderHistoryPanel(deps: FolderHistoryPanelDeps) {
       })
       .catch(function (error) {
         console.error('Error ' + error);
-        networkErrorDialogMessage.value = 'URL was = ' + url + ' error = ' + error;
+        // KEYED 2026-11-07 (`R8.3` group D's leftover, the owner's "Yes all of it"): the two words the comment above
+        // this file's request quotes are rows now -- `dialog.networkError.urlStart.copy` then the address, then
+        // `dialog.networkError.errorWord.copy` then the error. The comment stands as committed; only the spelling moved.
+        networkErrorDialogMessage.value =
+          msg('dialog.networkError.urlStart.copy') + url + msg('dialog.networkError.errorWord.copy') + error;
         showNetworkErrorDialog();
       });
   };
