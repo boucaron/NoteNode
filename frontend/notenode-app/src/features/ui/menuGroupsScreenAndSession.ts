@@ -2,7 +2,7 @@ import type { MenuGroup } from '../../models/MenuModel';
 import type { MenuHandlers } from './useMenu';
 
 import { msg } from '../../i18n/messages';
-import { currentAppLocale, setAppLocale } from '../../i18n/locale';
+import { setAppLocale } from '../../i18n/locale';
 
 /**
  * THE FOUR GROUPS THE MENU ARRAY MOVED INTO HERE ON 2026-10-26, and the move is a MOVE and not a rewrite: `Edit`,
@@ -155,10 +155,32 @@ export function menuGroupsScreenAndSession(handlers: MenuHandlers, sessionLogout
           // ITS GLYPH is `translate`, measured against `@quasar/extras/exports/material-icons/icons.json` (`matTranslate`,
           // 2,122 names) - the same list `restore` and `info` were measured against, and nothing new was installed:
           // `main.ts` already imports this Material Icons set.
-          label: msg('menu.view.language.label'),
+          // THE SAME SLOT, RESTATED BY THE OWNER'S WORD OF THIS ACT (2026-11-07, `R8.3`, GERMAN): "I don't want a
+          // cycle, I want to have each language selectable". THREE ENTRIES now, one per language, LAST in the group as
+          // every entry of this file is last in its own. The comment above stands exactly as committed and records the
+          // STAGE C toggle that entry was; the toggle is gone, and the two dictionary rows it asked ('menu.view.language.
+          // label' / '.tip') stay in `src/i18n/messages.ts` exactly as written and asked by NOTHING -- left, not deleted.
+          // NOTHING ELSE OF THIS RULING MOVED: still no `disable` thunk, still no `MenuHandlers` member, still the
+          // `translate` glyph measured against `matTranslate`, still a command written HERE because
+          // `../../i18n/locale.ts` owns the locale fact. THE LABELS ARE EACH LANGUAGE'S OWN NAME ('English' /
+          // 'Français' / 'Deutsch'), spelled the same way whatever language the screen is answering in -- the one shape a
+          // reader who does not speak the language on screen can still pick. Only the tooltips follow the screen.
+          label: msg('menu.view.langEnglish.label'),
           icon: 'translate',
-          command: () => setAppLocale(currentAppLocale() === 'en' ? 'fr' : 'en'),
-          tooltip: msg('menu.view.language.tip'),
+          command: () => setAppLocale('en'),
+          tooltip: msg('menu.view.langEnglish.tip'),
+        },
+        {
+          label: msg('menu.view.langFrench.label'),
+          icon: 'translate',
+          command: () => setAppLocale('fr'),
+          tooltip: msg('menu.view.langFrench.tip'),
+        },
+        {
+          label: msg('menu.view.langGerman.label'),
+          icon: 'translate',
+          command: () => setAppLocale('de'),
+          tooltip: msg('menu.view.langGerman.tip'),
         },
       ],
     },

@@ -52,7 +52,7 @@ describe('the ask 29 grey-outs (2026-10-28)', () => {
     return readAnswers(flatten().flat);
   };
 
-  it('exactly eleven of the 30 entries carry a `disable` thunk (RE-POINTED 2026-11-06: the model is 29, the eleven are not; RE-POINTED 2026-11-07 by `R8.3` STAGE C: the model is 30, the eleven still are): ask 29, item 26, and the two `New` entries (D2)', () => {
+  it('exactly eleven of the 30 entries carry a `disable` thunk (RE-POINTED 2026-11-06: the model is 29, the eleven are not; RE-POINTED 2026-11-07 by `R8.3` STAGE C: the model is 30, the eleven still are; RE-POINTED THE SAME DAY by `R8.3` GERMAN: the model is 32, the eleven STILL are): ask 29, item 26, and the two `New` entries (D2)', () => {
     const greyed = flatten()
       .flat.filter((entry) => entry.disable !== undefined)
       .map((entry) => `${entry.group}/${entry.label}`);
@@ -79,11 +79,15 @@ describe('the ask 29 grey-outs (2026-10-28)', () => {
     // carry -- a switch acts on the language the whole screen answers, not on a row the user has picked. There is also
     // nothing here for a `disable` thunk to ask: no store is read, no selection is consulted, and the entry is live over
     // every selection this file seeds.
+    // RE-POINTED 2026-11-07 by `R8.3` GERMAN, and the ELEVEN ARE STILL ELEVEN while the model moved 30 -> 32: the toggle
+    // left and THREE language picks took its place, each carrying no grey-out for the same reason the row above gives --
+    // a language pick acts on the language the whole screen answers, not on a row the user has picked, and there is no
+    // store or selection for a `disable` thunk to ask.
     expect(greyed.length).toBe(11);
     expect(greyed).toEqual(GREYED_ENTRIES);
   });
 
-  it('the other nineteen carry no grey-out (RE-POINTED 2026-11-06: 16 -> 17 at `R8.2` half 1, 17 -> 18 at its frontend half; RE-POINTED 2026-11-07 by `R8.3` STAGE C: 18 -> 19, `View/Language` joining): `Node/New` is gone from this list, `Refresh` is not', () => {
+  it('the other nineteen carry no grey-out (RE-POINTED 2026-11-06: 16 -> 17 at `R8.2` half 1, 17 -> 18 at its frontend half; RE-POINTED 2026-11-07 by `R8.3` STAGE C: 18 -> 19, `View/Language` joining; RE-POINTED THE SAME DAY by `R8.3` GERMAN: 19 -> 21, `View/Language: English` leaving and `View/English`, `View/Français` and `View/Deutsch` joining): `Node/New` is gone from this list, `Refresh` is not', () => {
     // 29d (B) reached the entries that ACT on a row. `Refresh` re-reads
     // the tree, and the two `History` entries read a deleted row's saved versions - which is what the show-deleted tick
     // exists for, and the reason a marked folder is reachable at all. The two `Properties` entries joined this list on
@@ -113,11 +117,16 @@ describe('the ask 29 grey-outs (2026-10-28)', () => {
     // family is), and it is dark for NO state -- `deletedSelection.ts` and `newRowRules.ts` are never asked of it, and
     // the name pinned below is the English answer of `menu.view.language.label`, the same answer every other name in
     // this list is.
+    // RE-POINTED 2026-11-07 by `R8.3` GERMAN (the owner's ruling "I don't want a cycle, I want to have each language
+    // selectable"): 19 became 21. `View/Language: English` LEFT this list -- not because it gained a grey-out, but
+    // because no such entry exists any more -- and the three picks that replace it join where it sat, after
+    // `View/Night Mode`. They are dark for NO state either, and they are the first members of this list whose names are
+    // spelled the SAME in every language the app answers: `English`, `Français`, `Deutsch`.
     const plain = flatten()
       .flat.filter((entry) => entry.disable === undefined)
       .map((entry) => `${entry.group}/${entry.label}`);
 
-    expect(plain.length).toBe(19);
+    expect(plain.length).toBe(21);
     expect(plain).toEqual([
       'Node/Refresh',
       'Node/History',
@@ -134,7 +143,9 @@ describe('the ask 29 grey-outs (2026-10-28)', () => {
       'View/Font Defaults',
       'View/Day Mode',
       'View/Night Mode',
-      'View/Language: English',
+      'View/English',
+      'View/Français',
+      'View/Deutsch',
       'Help/Documentation',
       'Help/About',
       'Session/Log out',

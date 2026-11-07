@@ -260,6 +260,38 @@ export const LANGUAGE_ENTRY = {
   tooltip: 'Switch the interface to French',
 };
 
+/* THE FOURTH, FIFTH AND SIXTH ENTRIES THAT ARE NOT CALLER THUNKS (2026-11-07, P8 row `R8.3`, GERMAN -- the owner's
+   answer to this act's control question, verbatim: "I don't want a cycle, I want to have each language selectable").
+   The toggle above them STANDS EXACTLY AS PINNED and records the STAGE C entry it was; it is no longer in the model,
+   and it is left exported rather than deleted, because this harness records rather than purges. Three entries take its
+   place, pinned the same way its siblings are: group, label, icon, tooltip, NO `handler` member, and a command written
+   in `./menuGroupsScreenAndSession.ts` calling `src/i18n/locale.ts`'s `setAppLocale` -- `MenuHandlers` still answers 26
+   members and the caller that supplies the 26 thunks still gains nothing. THE LABEL IS THE LANGUAGE'S OWN NAME and is
+   spelled the same way in every language, which is the ONE difference from every other pinned label in this harness: a
+   reader who does not speak the language on screen can still read the entry they want. The tooltip does follow the
+   screen, and its English answer is pinned here for the same reason as every other row of this file -- a test runs in
+   English; the German and French answers of these six keys are pinned in `src/i18n/messages.test.ts`. */
+export const LANGUAGE_EN_ENTRY = {
+  group: 'View',
+  label: 'English',
+  icon: 'translate',
+  tooltip: 'Show the interface in English',
+};
+
+export const LANGUAGE_FR_ENTRY = {
+  group: 'View',
+  label: 'Français',
+  icon: 'translate',
+  tooltip: 'Show the interface in French',
+};
+
+export const LANGUAGE_DE_ENTRY = {
+  group: 'View',
+  label: 'Deutsch',
+  icon: 'translate',
+  tooltip: 'Show the interface in German',
+};
+
 /** The entries whose command is NOT a caller thunk, for the record: a later entry that is neither a caller thunk nor
  *  one of these has to be named here before it can be positioned in the order test below. */
 /* RE-POINTED 2026-11-06 (P8 row `R8.2`, frontend half): it is THREE today, and the list is what keeps every positional
@@ -269,7 +301,19 @@ export const LANGUAGE_ENTRY = {
  *  the row above names - `View` / `Language` sits in the MIDDLE of the model (last in `View`, with `Help` and `Session`
  *  after it), so without this row every `Help` entry of the order test would sit one index off and every caller index
  *  from 19 onward would be asked of the wrong row. */
-export const MENU_OWNED_ENTRIES = [EXPORT_FOLDER_ENTRY, EXPORT_ENTRY, SESSION_ENTRY, LANGUAGE_ENTRY];
+/* RE-POINTED 2026-11-07 (P8 row `R8.3`, GERMAN): it is SIX today, and the toggle row it used to hold is GONE from this
+ *  list -- not because it was menu-owned, but because no such entry exists in the model any more, and a filter that
+ *  names a row the model cannot answer is a filter nobody can trust. `LANGUAGE_ENTRY` stays exported above as the record
+ *  of the entry that was; the three rows that replace it sit in the same MIDDLE-of-the-model place, last in `View`, so
+ *  every `Help` and `Session` index this family names keeps its meaning. */
+export const MENU_OWNED_ENTRIES = [
+  EXPORT_FOLDER_ENTRY,
+  EXPORT_ENTRY,
+  SESSION_ENTRY,
+  LANGUAGE_EN_ENTRY,
+  LANGUAGE_FR_ENTRY,
+  LANGUAGE_DE_ENTRY,
+];
 
 const MENU_OWNED_LABELS = new Set(MENU_OWNED_ENTRIES.map((entry) => `${entry.group}/${entry.label}`));
 

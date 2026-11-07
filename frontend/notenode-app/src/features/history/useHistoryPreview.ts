@@ -155,6 +155,16 @@ export function useHistoryPreview(deps: { isDark: { value: boolean } }) {
       // preview. With the key set to 'fr' this instance therefore asks its language file of the public CDN while
       // `useMarkdownEditor.ts` asks its own of `/vditor`. Closing that gap is a separate ruling, not this line's.
       lang: vditorLang(),
+      // R4, WRITTEN 2026-11-07 (`R8.3`, the GERMAN act -- `docs/P8-PLAN.md` section 22, the owner's ruling "give the
+      // history preview cdn: '/vditor'"). The comment above it stands exactly as committed and records the state this
+      // line answers: it named a gap, this line closes it. It rides with German for the measured reason the gap was
+      // never theoretical -- the line below it already asks `vditorLang()`, so a German screen opened this dialog and
+      // took `de_DE.js` from `https://unpkg.com/vditor@4.0.1` while the editor took the same file from the local
+      // mirror. The mirror (`public/vditor/dist/js/i18n/`, 12 files, `de_DE.js` among them) is what answers now.
+      // Vditor still fixes the language when an INSTANCE IS BUILT, so the toolbar words of this preview move on a
+      // re-mount (`mountHistoryPreview` runs on every dialog open), not on a press -- the half of STAGE D `R4` does
+      // not settle.
+      cdn: '/vditor',
       theme: editorTheme(false), // 'classic' at mount, exactly as written; `after()` re-themes it
       // toolbar: ['emoji', 'headings', 'bold', 'italic', 'list'],   <- the original commented-out line, kept
       toolbarConfig: {

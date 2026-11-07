@@ -92,8 +92,12 @@ describe('src/i18n/locale.ts (P8 row R8.3, ruled "(B)" 2026-11-07)', () => {
     expect(count(localeFileSource, APP_LOCALE_ENV_KEY)).toBe(1);
   });
 
-  it('the locales this mechanism can answer are exactly en and fr, and the named default is en', () => {
-    expect(APP_LOCALES).toEqual(['en', 'fr']);
+  it('the locales this mechanism can answer are exactly en and fr (RE-POINTED 2026-11-07 by `R8.3` GERMAN: THREE now -- en, fr and de), and the named default is en', () => {
+    // RE-POINTED 2026-11-07 (`R8.3`, the owner's word "Ok now I want you to add the German language"). The DEFAULT is
+    // untouched and that is the ruling, not an accident: 'de' is SELECTABLE, it is not what a run answers when nothing
+    // is stored and nothing is set. Nothing was fetched to open the union -- `node_modules/quasar/lang/de.js` was
+    // already on disk and so was the local mirror's `de_DE.js`.
+    expect(APP_LOCALES).toEqual(['en', 'fr', 'de']);
     expect(APP_LOCALE_DEFAULT).toBe('en');
   });
 
@@ -144,14 +148,43 @@ describe('src/i18n/locale.ts (P8 row R8.3, ruled "(B)" 2026-11-07)', () => {
   it('a value it does not understand falls back to the named default AND says which value did it', () => {
     const warned = vi.spyOn(console, 'warn').mockImplementation(() => {});
     expect(appLocale({ VITE_LOCALE: 'french' })).toBe('en');
-    expect(appLocale({ VITE_LOCALE: 'de' })).toBe('en');
+    // RE-POINTED 2026-11-07 (`R8.3` GERMAN): the value this row used to hold -- 'de' -- IS a locale this application
+    // ships now, so the value that stands for "one nobody understands" moved to the closest one that still is not: a
+    // REGION-SUFFIXED German, which this mechanism refuses on purpose ('de' is the value, 'de-DE' is not). The row's own
+    // claim is unchanged: an un-understood value falls back to the named default AND says which value produced it.
+    expect(appLocale({ VITE_LOCALE: 'de-DE' })).toBe('en');
     expect(warned).toHaveBeenCalledTimes(2);
     expect(warned.mock.calls[0]?.[0]).toContain('french');
+    expect(warned.mock.calls[1]?.[0]).toContain('de-DE');
     warned.mockClear();
     // STAGE A RE-POINT: `vditorLang` takes a locale now, so the claim walks through the one function that still
     // reads an env object -- an env value this app does not ship answers English.
     expect(vditorLang(appLocale({ VITE_LOCALE: 'fr-FR' }))).toBe('en_US');
     expect(warned).toHaveBeenCalledTimes(1);
+  });
+
+  it("'de' answers Quasar's OWN German pack and Vditor's own German language name (2026-11-07, `R8.3` GERMAN -- the owner's word \"Ok now I want you to add the German language\"; a NEW row, the rows above it standing as written)", () => {
+    // NOTHING WAS FETCHED for this row: the two files it reads were already here. Quasar ships its German pack beside
+    // the French one (`node_modules/quasar/lang/de.js`, `isoName: 'de'`), and the git-ignored local mirror
+    // `public/vditor/dist/js/i18n/` holds 12 files, `de_DE.js` among them. So the third locale is a THIRD ROW OF THE
+    // TABLE in `./locale.ts` and nothing else -- which is the claim that table's own comment makes.
+    const de = quasarLangPack('de');
+    expect(de.isoName).toBe('de');
+    // Quasar's OWN words, read out of the shipped pack and not invented here -- the pair the dialog buttons render.
+    expect(de.label.cancel).toBe('Abbrechen');
+    expect(de.label.close).toBe('Schließen');
+    // The env read, the pack lookup and the Vditor name, all three off the one table.
+    expect(appLocale({ VITE_LOCALE: 'de' })).toBe('de');
+    expect(appLocale({ VITE_LOCALE: 'DE ' })).toBe('de');
+    expect(quasarLangPack('de').isoName).toBe('de');
+    expect(vditorLang('de')).toBe('de_DE');
+    // A run may be DECIDED into German the way it is decided into French: a stored choice first, then the key.
+    expect(initAppLocale({ env: {}, storage: fakeStorage('de') })).toBe('de');
+    expect(currentAppLocale()).toBe('de');
+    expect(vditorLang()).toBe('de_DE');
+    // And the named default is still 'en' -- a number, not a feeling: nothing stored, nothing set, English answers.
+    expect(initAppLocale({ env: {}, storage: fakeStorage() })).toBe('en');
+    expect(currentAppLocale()).toBe('en');
   });
 
   it('each consumer asks ONCE, in the file that owns the thing it switches, and no consumer spells a language any more (D-26)', () => {
@@ -168,9 +201,13 @@ describe('src/i18n/locale.ts (P8 row R8.3, ruled "(B)" 2026-11-07)', () => {
     // 'en_US' in this file and 3 of 'fr_FR', because the union type and the function's return type spell them too,
     // and a count over prose is not a fact worth defending. What this row owns is that ONE table maps a locale to
     // each library's name -- three `vditor:` spellings here: the type's own union, and the two rows of the table.
-    expect(count(localeFileSource, "vditor: '")).toBe(3);
+    // RE-POINTED 2026-11-07 (`R8.3` GERMAN): 3 became 4 -- the type's union plus the THREE rows of the table, one per
+    // locale. The count IS the shape of the claim: one table, one row per locale, one name per library. The 'en_US' /
+    // 'fr_FR' occurrence counts of the paragraph above stand as that stop measured them.
+    expect(count(localeFileSource, "vditor: '")).toBe(4);
     expect(localeFileSource).toContain("vditor: 'en_US'");
     expect(localeFileSource).toContain("vditor: 'fr_FR'");
+    expect(localeFileSource).toContain("vditor: 'de_DE'");
   });
 
   it('the ruling "(B)" is visible as an absence: no i18n library and no zip library was added, and this row fetched nothing', () => {
@@ -182,8 +219,10 @@ describe('src/i18n/locale.ts (P8 row R8.3, ruled "(B)" 2026-11-07)', () => {
     // The mechanism's own imports, counted MEASURED at 2026-11-07 (STAGE A RE-POINT: 2 -> 4). Stage A added Vue's
     // `ref` (the state) and Quasar itself (the live `lang.set`); both were already dependencies of this app, so
     // the ruling "(B) -- hand-rolled, nothing fetched" still reads as an absence in `package.json`.
-    expect(count(localeFileSource, 'import ')).toBe(4);
-    expect(count(localeFileSource, "from 'quasar/lang/")).toBe(2);
+    // RE-POINTED THE SAME DAY by `R8.3` GERMAN: 4 became 5, and the fifth import is `quasar/lang/de` -- a pack the
+    // framework already ships, not a package this row installed. `package.json` answers the same absences below.
+    expect(count(localeFileSource, 'import ')).toBe(5);
+    expect(count(localeFileSource, "from 'quasar/lang/")).toBe(3);
     expect(count(localeFileSource, "} from 'quasar';")).toBe(1);
     expect(count(localeFileSource, "} from 'vue';")).toBe(1);
     // ...and nothing new joined the manifest: no i18n library, no zip library, no browser to emulate, no storage
@@ -286,7 +325,11 @@ describe('src/i18n/locale.ts (P8 row R8.3, ruled "(B)" 2026-11-07)', () => {
     // STAGE A RE-POINT of the NUMBER only, the title above left as committed: the mechanism grew 100 -> 240 on
     // 2026-11-07 (state, the storage handle, the setter), which is 10 short of the 250 aim -- named here because
     // stage B's dictionary is a NEW file (`src/i18n/messages.ts`), not more lines in this one.
-    expect(lines(localeFileSource)).toBe(240);
+    // RE-POINTED 2026-11-07 by `R8.3` GERMAN: 240 became 247 -- 2 lines of CODE (the third pack import, the third row
+    // of the table) and 5 lines of NEW comment text naming the ruling and re-taking the mirror count. The union, the two
+    // `=== 'de'` branches and the widened return type each moved a line this file already held and made no new one. The
+    // 250-line aim is 3 lines away, so the NEXT line added to this file crosses it and is a ruling, not a tidy-up.
+    expect(lines(localeFileSource)).toBe(247);
     expect(lines(localeFileSource)).toBeLessThan(250);
   });
 });
