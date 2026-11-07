@@ -8,6 +8,7 @@ import { useTreeStore } from '../../stores/treeStore';
 import { noteActionIsBlocked } from '../trash/deletedSelection';
 import type { NoteEditorPort } from './noteEditorPort';
 import type { UnsavedChangesGuard } from './useUnsavedChangesGuard';
+import { msg } from '../../i18n/messages';
 
 /**
  * P4.5b (decision **D23**, docs/P4-PLAN.md §B) — the half of `useNoteDialogs` that EDITS the note row the table
@@ -96,7 +97,7 @@ export function useNoteRenameAndMoveDialogs(deps: NoteRenameAndMoveDeps) {
     console.log('Rename confirmed:', renameNoteInput.value);
 
     if (!renameNoteInput.value.trim()) {
-      alert('The title cannot be empty!');
+      alert(msg('alert.titleEmpty.copy'));
       renameNoteDialogVisible.value = false;
       return;
     }
@@ -208,7 +209,7 @@ export function useNoteRenameAndMoveDialogs(deps: NoteRenameAndMoveDeps) {
       const newParentId = treeStore.moveTargetNode?.data.id;
 
       if (!newParentId) {
-        alert('Please select a node on which to move !');
+        alert(msg('alert.moveNoteTargetMissing.copy'));
         return;
       }
 

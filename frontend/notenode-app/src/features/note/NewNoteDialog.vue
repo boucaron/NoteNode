@@ -1,12 +1,12 @@
 <template>
   <q-dialog v-model="newNoteDialogVisible">
     <q-card style="width: 400px; max-width: 90vw">
-      <q-card-section class="text-h6"> New Note </q-card-section>
+      <q-card-section class="text-h6">{{ msg('dialog.note.new.label') }}</q-card-section>
 
       <q-card-section>
         <!-- 255 is not invented here: note.title is varchar(255) and P5.8 commit 4 put @Size(max = 255) on the
              request DTO, so the input refuses the character instead of letting a request be refused. -->
-        <q-input v-model="newNoteInput" label="Title" filled maxlength="255" />
+        <q-input v-model="newNoteInput" :label="msg('common.title.label')" filled maxlength="255" />
       </q-card-section>
 
       <!-- D3 (2026-11-02, docs/P5.1-PLAN.md section 29's queue, your word "YES"): THE PICKER, and the same three names the
@@ -17,7 +17,7 @@
            who touches nothing gets the folder they have always got. NO STATE HERE (D26 rule 2): this markup declares no ref,
            it renders the owner's. -->
       <q-card-section class="row items-center scroll">
-        <p class="q-mb-sm">Pick the folder this note should live in.</p>
+        <p class="q-mb-sm">{{ msg('dialog.note.newParent.copy') }}</p>
 
         <q-tree
           :nodes="treeData"
@@ -45,9 +45,16 @@
       </q-card-section>
 
       <q-card-actions align="right">
-        <q-btn dense size="md" flat label="Cancel" @click="cancelNewNote" />
+        <q-btn dense size="md" flat :label="msg('common.button.cancel.label')" @click="cancelNewNote" />
 
-        <q-btn dense size="md" flat color="primary" label="Confirm" @click="confirmNewNote" />
+        <q-btn
+          dense
+          size="md"
+          flat
+          color="primary"
+          :label="msg('common.button.confirm.label')"
+          @click="confirmNewNote"
+        />
       </q-card-actions>
     </q-card>
   </q-dialog>
@@ -58,6 +65,7 @@ import { defineComponent, ref, toRef, watch, type PropType } from 'vue';
 
 import type { AppTreeNode } from '../../models/TreeNode';
 import { folderStateLabel } from '../trash/trashLabels';
+import { msg } from '../../i18n/messages';
 
 /**
  * D3 (2026-11-02, docs/P5.1-PLAN.md section 29's queue, your word "YES" to "should the SPA get a folder picker inside the
@@ -144,6 +152,10 @@ export default defineComponent({
       folderLabel: (node: AppTreeNode['data']) => folderStateLabel(node),
       cancelNewNote,
       confirmNewNote,
+      /** `R8.3` GROUP C (2026-11-07): every word this markup shows is asked from `src/i18n/messages.ts` at RENDER time,
+       *  so the drawer's `Language` entry re-draws this dialog's heading, its input label, its question and its two
+       *  buttons with no reload. `msg` is exposed for that reason and for no other. */
+      msg,
     };
   },
 });

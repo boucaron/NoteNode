@@ -1,12 +1,12 @@
 <template>
   <q-dialog v-model="moveFolderDialogVisible">
     <q-card style="width: 400px; max-width: 90vw">
-      <q-card-section class="text-h6"> Move Folder </q-card-section>
+      <q-card-section class="text-h6">{{ msg('dialog.folder.move.label') }}</q-card-section>
 
       <q-card-section class="row items-center">
         <q-icon name="warning" size="42px" color="warning" class="q-mr-md" />
 
-        <p>Please select the folder to move this folder into.</p>
+        <p>{{ msg('dialog.folder.moveTarget.copy') }}</p>
       </q-card-section>
 
       <q-card-section class="row items-center scroll">
@@ -34,9 +34,16 @@
       </q-card-section>
 
       <q-card-actions align="right">
-        <q-btn dense size="md" flat label="Cancel" @click="cancelMoveFolder" />
+        <q-btn dense size="md" flat :label="msg('common.button.cancel.label')" @click="cancelMoveFolder" />
 
-        <q-btn dense size="md" flat color="primary" label="Confirm" @click="confirmMoveFolder" />
+        <q-btn
+          dense
+          size="md"
+          flat
+          color="primary"
+          :label="msg('common.button.confirm.label')"
+          @click="confirmMoveFolder"
+        />
       </q-card-actions>
     </q-card>
   </q-dialog>
@@ -47,6 +54,7 @@ import { defineComponent, computed, PropType } from 'vue';
 
 import type { AppTreeNode } from '../../models/TreeNode';
 import { folderStateLabel } from '../trash/trashLabels';
+import { msg } from '../../i18n/messages';
 
 /**
  * ITEM 26 (2026-10-30, docs/P5-PLAN.md section 2, your answer 4): the folder twin of `../note/MoveNoteDialog.vue`, and
@@ -114,6 +122,9 @@ export default defineComponent({
       cancelMoveFolder,
       confirmMoveFolder,
       folderLabel,
+      // `R8.3` GROUP C (2026-11-07): heading, question and the two buttons are asked from `src/i18n/messages.ts` at
+      // RENDER time, so the drawer's `Language` entry re-draws this dialog with no reload.
+      msg,
     };
   },
 });

@@ -9,6 +9,7 @@ import { useTreeStore } from '../../stores/treeStore';
 import { folderRowIsDeleted } from '../trash/deletedSelection';
 import { useReReadAfterMarking } from '../trash/useReReadAfterMarking';
 import type { NoteEditorPort } from './noteEditorPort';
+import { msg } from '../../i18n/messages';
 
 /**
  * P6 ROW 5 (2026-11-03, ASK 24 ruled "(b)"): the frontend files over decision D20's 250-line aim get a
@@ -73,7 +74,7 @@ export function useNoteConfirmHandlers(deps: NoteConfirmHandlerDeps) {
     console.log('NewNote confirmed:', newNoteInput.value);
 
     if (!newNoteInput.value.trim()) {
-      alert('The title cannot be empty!');
+      alert(msg('alert.titleEmpty.copy'));
       newNoteDialogVisible.value = false;
       return;
     }
@@ -90,7 +91,7 @@ export function useNoteConfirmHandlers(deps: NoteConfirmHandlerDeps) {
     /* THE FOLDER THIS NOTE WOULD LIVE IN IS PICKED BEFORE THE REQUEST IS SENT (2026-11-02, P5.1 row 5's frontend half,
        docs/P5.1-PLAN.md section 21 item 2). Nothing picked is not a request with a key missing any more - see the header. */
     if (folderId === undefined) {
-      alert('Please select the folder this note should live in !');
+      alert(msg('alert.noteParentMissing.copy'));
       newNoteDialogVisible.value = false;
       return;
     }
@@ -98,7 +99,7 @@ export function useNoteConfirmHandlers(deps: NoteConfirmHandlerDeps) {
     /* A folder the delete marked is not a parent, and the ONE account of that fact is asked here (`../trash/
        deletedSelection.ts`, D26 rule 2), not a third spelling of the flag. */
     if (folderRowIsDeleted(selectedNode)) {
-      alert('This folder is deleted and cannot hold a new note: restore it, or choose another one.');
+      alert(msg('alert.noteParentDeleted.copy'));
       newNoteDialogVisible.value = false;
       return;
     }

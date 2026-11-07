@@ -4,6 +4,7 @@ import { NodeService } from '../../api/endpoints/nodeService';
 import { adoptStamp, carriedRevision, refusalSentence } from '../../api/revisionAdoption';
 import { useTreeStore } from '../../stores/treeStore';
 import { folderStateLabel } from '../trash/trashLabels';
+import { msg } from '../../i18n/messages';
 
 /**
  * ITEM 26 (2026-10-30, docs/P5-PLAN.md section 2, opened on your word "Start the folder move" and ruled the same day):
@@ -142,7 +143,7 @@ export function useMoveFolderDialog(deps: MoveFolderDialogDeps) {
     const newParentId = targetKey ? treeStore.index[targetKey]?.data?.id : undefined;
 
     if (!newParentId) {
-      alert('Please select a folder to move into !');
+      alert(msg('alert.moveFolderTargetMissing.copy'));
       return;
     }
 

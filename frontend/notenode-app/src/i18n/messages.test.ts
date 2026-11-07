@@ -7,6 +7,23 @@ import messagesFileSource from './messages?raw';
 import menuGroupsFileSource from '../features/ui/menuGroups?raw';
 import screenAndSessionFileSource from '../features/ui/menuGroupsScreenAndSession?raw';
 
+// GROUP C OF `R8.3` (2026-11-07): the fourteen files this tranche moved strings out of. The `?raw` reads are the
+// house way of proving a move (the `src/api/client.test.ts` pattern): the claim below is a COUNT over source text.
+import newNodeDialogSource from '../features/node/NewNodeDialog.vue?raw';
+import renameNodeDialogSource from '../features/node/RenameNodeDialog.vue?raw';
+import deleteNodeDialogSource from '../features/node/DeleteNodeDialog.vue?raw';
+import moveFolderDialogSource from '../features/move/MoveFolderDialog.vue?raw';
+import newNoteDialogSource from '../features/note/NewNoteDialog.vue?raw';
+import renameNoteDialogSource from '../features/note/RenameNoteDialog.vue?raw';
+import deleteNoteDialogSource from '../features/note/DeleteNoteDialog.vue?raw';
+import moveNoteDialogSource from '../features/note/MoveNoteDialog.vue?raw';
+import noteConfirmHandlersSource from '../features/note/useNoteConfirmHandlers?raw';
+import newNodeOpenerSource from '../features/node/useNewNodeDialog?raw';
+import nodeRenameAndDeleteSource from '../features/node/useNodeRenameAndDeleteDialogs?raw';
+import noteRenameAndMoveSource from '../features/note/useNoteRenameAndMoveDialogs?raw';
+import moveFolderOpenerSource from '../features/move/useMoveFolderDialog?raw';
+import unsavedGuardSource from '../features/note/useUnsavedChangesGuard?raw';
+
 /**
  * P8 ROW `R8.3` STAGE B (2026-11-07, `docs/P8-PLAN.md` section 20, the owner's word "Implement the messages and add
  * a language menu entry in the frontend so I can change it easily"): THE DICTIONARY, pinned as data.
@@ -47,8 +64,11 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
   const count = (source: string, needle: string) => source.split(needle).length - 1;
   const lines = (source: string) => source.replace(/\n$/, '').split('\n').length;
 
-  it('the dictionary holds 66 keys (MEASURED 2026-11-07), and every one of them answers BOTH languages', () => {
-    expect(MESSAGE_KEYS.length).toBe(66);
+  it('the dictionary holds 97 keys (MEASURED 2026-11-07), and every one of them answers BOTH languages', () => {
+    // RE-POINTED 2026-11-07 (`R8.3` GROUP C, the dialogs and their openers): 66 became 97 -- 31 rows landed, in five
+    // families (eight dialog headings, three input labels, the sentences a dialog shows, the eight `alert(...)`
+    // refusals, the unsaved-changes guard). The 66 below is kept as the number the previous stop measured.
+    expect(MESSAGE_KEYS.length).toBe(97);
     const bothSides = MESSAGE_KEYS.map((key) => ({
       key,
       en: inLocale('en', () => msg(key)),
@@ -69,7 +89,12 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
     const keyShape = /^[a-z]+(\.[a-zA-Z0-9]+){2,3}$/;
     for (const key of MESSAGE_KEYS) {
       expect(keyShape.test(key), key).toBe(true);
-      expect(key.endsWith('.label') || key.endsWith('.tip'), key).toBe(true);
+      // RE-POINTED 2026-11-07, THE OWNER'S `R2` RULING OF THIS STOP: `.copy` joins `.label` and `.tip`, because an
+      // alert, a refusal, a confirm question and a placeholder are neither a label nor a tooltip. The SHAPE rule
+      // above is UNCHANGED -- it already accepts a fourth segment, so `dialog.node.newParent.copy` passes it, and this
+      // line was the only re-point the ruling owed. The suffix counts this stop measured in `src/i18n/messages.ts`
+      // (51 `.label`, 30 `.tip`, 16 `.copy`) are pinned in the group C row below rather than recited here.
+      expect(key.endsWith('.label') || key.endsWith('.tip') || key.endsWith('.copy'), key).toBe(true);
     }
     // And a reword cannot rename one silently: the key of the day/night pair says Day / Night while the text says
     // what the owner chose for French, which is exactly the property ruling "(b)" was asked for.
@@ -96,7 +121,7 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
       const fr = inLocale('fr', () => msg(key));
       return /[^\x00-\x7F]/.test(fr);
     });
-    expect(accented.length).toBe(27);
+    expect(accented.length).toBe(47);
     // A sample of what those rows actually say, taken from the table rather than from this file's own words.
     expect(inLocale('fr', () => msg('menu.note.delete.label'))).toBe('Supprimer');
     expect(inLocale('fr', () => msg('menu.note.delete.tip'))).toBe('Supprimer une note (Alt+D/Cmd+D)');
@@ -143,8 +168,98 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
     expect(count(screenAndSessionFileSource, "tooltip: msg('menu.")).toBe(12);
   });
 
-  it('the dictionary stays a small file, pinned as data (D20 aim: 250 lines) (MEASURED 2026-11-07 as written)', () => {
-    expect(lines(messagesFileSource)).toBeLessThan(250);
+  it('the dictionary stays a file this project can read, pinned as data (the 250-line AIM, now named and not held) (MEASURED 2026-11-07 as written)', () => {
+    // RE-POINTED 2026-11-07 (`R8.3` GROUP C): the file is 276 lines, and it crosses the D20 aim of 250 HERE, in the
+    // commit the plan projected it would. That is the owner's ruling of 2026-11-07, his word "Dictionary can be big as
+    // needed" (`docs/P8-PLAN.md` section 21, ledger block `p6_r796`): `src/i18n/messages.ts` stays the ONE dictionary
+    // and `msg()` the ONE lookup, with NO per-surface split. `scripts/gate.sh`'s census NAMES `src/i18n/messages.ts`
+    // among the non-test files over 250 lines from this commit on -- it names, it does not fail. The exact count is
+    // pinned here, so the next tranche moves a NUMBER and not a feeling.
+    expect(lines(messagesFileSource)).toBe(276);
     expect(lines(messagesFileSource)).toBeGreaterThan(150);
+  });
+
+  it('GROUP C of `R8.3` (2026-11-07): 31 rows for the eight dialogs and their openers, pinned in BOTH languages', () => {
+    const en = (key: Parameters<typeof msg>[0]) => inLocale('en', () => msg(key));
+    const fr = (key: Parameters<typeof msg>[0]) => inLocale('fr', () => msg(key));
+    // The suffix families this tranche wrote, counted off the key list rather than off a plan.
+    const suffix = (needle: string) => MESSAGE_KEYS.filter((key) => key.endsWith(needle)).length;
+    expect(suffix('.label')).toBe(51);
+    expect(suffix('.tip')).toBe(30);
+    expect(suffix('.copy')).toBe(16);
+    // A heading, in both languages -- and the FR side is the SAME phrase the menu already uses for the same verb.
+    expect(en('dialog.node.new.label')).toBe('New Node');
+    expect(fr('dialog.node.new.label')).toBe('Nouveau nœud');
+    expect(en('dialog.note.delete.label')).toBe('Delete Note');
+    expect(fr('dialog.note.delete.label')).toBe('Supprimer une note');
+    // `.copy` is what a sentence is keyed as, and the sentence a user is asked before pressing a button.
+    expect(en('dialog.note.deleteAsk.copy')).toBe('Are you sure you want to delete this note?');
+    expect(fr('dialog.note.deleteAsk.copy')).toBe('Voulez-vous vraiment supprimer cette note ?');
+    expect(en('dialog.delete.undoLater.copy')).toBe('You can undo this later.');
+    expect(fr('dialog.delete.undoLater.copy')).toBe('Vous pourrez annuler cela plus tard.');
+    // The `R3` ruling, pinned: these two buttons are THIS APP'S WORDS, and Quasar's live pack is not asked for them.
+    // Quasar answers `cancel: 'Annuler'` and `close: 'Fermer'` and `ok: 'OK'` -- it has no word for 'Confirm' at all,
+    // so borrowing it would have renamed 'Confirm' to 'OK' in both languages.
+    expect(en('common.button.cancel.label')).toBe('Cancel');
+    expect(fr('common.button.cancel.label')).toBe('Annuler');
+    expect(en('common.button.confirm.label')).toBe('Confirm');
+    expect(fr('common.button.confirm.label')).toBe('Confirmer');
+    // A refusal that THREE opener files raise, as one row (the census counts a shared sentence once, not per file).
+    expect(en('alert.titleEmpty.copy')).toBe('The title cannot be empty!');
+    expect(fr('alert.titleEmpty.copy')).toBe('Le titre ne peut pas être vide !');
+    expect(en('alert.rootNodeUndeletable.copy')).toBe('The root node cannot be deleted: the tree needs a root.');
+    expect(fr('alert.rootNodeUndeletable.copy')).toBe(
+      "Le nœud racine ne peut pas être supprimé : l'arborescence a besoin d'une racine.",
+    );
+    // The unsaved-changes guard: one dialog, three strings, asked by every route that can throw away work in progress.
+    expect(en('dialog.unsaved.title.label')).toBe('Unsaved Changes');
+    expect(en('dialog.unsaved.ask.copy')).toBe('You have unsaved changes. Do you want to discard them?');
+    expect(en('dialog.unsaved.discard.label')).toBe('Discard');
+    expect(fr('dialog.unsaved.discard.label')).toBe('Abandonner');
+  });
+
+  it('GROUP C moved (2026-11-07): the eight dialogs and their six openers hold NONE of the moved literals, and they ask the dictionary', () => {
+    // A count over source text (G48: `split`, never a constructed RegExp), the way every other ownership claim in
+    // this tree is taken. `msg('` is the ask; the four needles on the right are the shapes the strings used to have.
+    const dialogs: [string, string, number][] = [
+      ['features/node/NewNodeDialog.vue', newNodeDialogSource, 5],
+      ['features/node/RenameNodeDialog.vue', renameNodeDialogSource, 4],
+      ['features/node/DeleteNodeDialog.vue', deleteNodeDialogSource, 5],
+      ['features/move/MoveFolderDialog.vue', moveFolderDialogSource, 4],
+      ['features/note/NewNoteDialog.vue', newNoteDialogSource, 5],
+      ['features/note/RenameNoteDialog.vue', renameNoteDialogSource, 4],
+      ['features/note/DeleteNoteDialog.vue', deleteNoteDialogSource, 5],
+      ['features/note/MoveNoteDialog.vue', moveNoteDialogSource, 4],
+    ];
+    for (const [name, source, asks] of dialogs) {
+      expect(count(source, "msg('"), name).toBe(asks);
+      expect(count(source, 'label="Cancel"'), name).toBe(0);
+      expect(count(source, 'label="Confirm"'), name).toBe(0);
+      expect(count(source, 'label="Title"'), name).toBe(0);
+      expect(count(source, 'label="New Name"'), name).toBe(0);
+      expect(count(source, 'label="New Title"'), name).toBe(0);
+    }
+    // The openers spoke their refusals as `alert('...')` literals. Now every one of them is `alert(msg('...'))`, so
+    // the shape `alert('` answers ZERO in all six -- while `alert(` itself still answers one per refusal, which is
+    // what the opener tests read back through their recorded `h.alerts`.
+    const openers: [string, string, number][] = [
+      ['features/note/useNoteConfirmHandlers.ts', noteConfirmHandlersSource, 3],
+      ['features/node/useNewNodeDialog.ts', newNodeOpenerSource, 2],
+      ['features/node/useNodeRenameAndDeleteDialogs.ts', nodeRenameAndDeleteSource, 3],
+      ['features/note/useNoteRenameAndMoveDialogs.ts', noteRenameAndMoveSource, 2],
+      ['features/move/useMoveFolderDialog.ts', moveFolderOpenerSource, 1],
+      ['features/note/useUnsavedChangesGuard.ts', unsavedGuardSource, 4],
+    ];
+    for (const [name, source, asks] of openers) {
+      expect(count(source, "msg('"), name).toBe(asks);
+      expect(count(source, "alert('"), name).toBe(0);
+    }
+    // The guard's own four asks, counted. The needle is the ASK and not the absence of the old spelling for one
+    // measured reason: this file's committed header still QUOTES the pre-move shape (`ok: { label: 'Discard' }`,
+    // `cancel: { label: 'Cancel' }`) as the description of what it moved, and committed text is not rewritten here.
+    expect(count(unsavedGuardSource, "title: msg('")).toBe(1);
+    expect(count(unsavedGuardSource, "message: msg('")).toBe(1);
+    expect(count(unsavedGuardSource, "ok: { label: msg('")).toBe(1);
+    expect(count(unsavedGuardSource, "cancel: { label: msg('")).toBe(1);
   });
 });

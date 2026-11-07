@@ -1,12 +1,12 @@
 <template>
   <q-dialog v-model="moveNoteDialogVisible">
     <q-card style="width: 400px; max-width: 90vw">
-      <q-card-section class="text-h6"> Move Note </q-card-section>
+      <q-card-section class="text-h6">{{ msg('dialog.note.move.label') }}</q-card-section>
 
       <q-card-section class="row items-center">
         <q-icon name="warning" size="42px" color="warning" class="q-mr-md" />
 
-        <p>Please select the Node where you want to move this note.</p>
+        <p>{{ msg('dialog.note.moveTarget.copy') }}</p>
       </q-card-section>
 
       <q-card-section class="row items-center scroll">
@@ -34,9 +34,16 @@
       </q-card-section>
 
       <q-card-actions align="right">
-        <q-btn dense size="md" flat label="Cancel" @click="cancelMoveNote" />
+        <q-btn dense size="md" flat :label="msg('common.button.cancel.label')" @click="cancelMoveNote" />
 
-        <q-btn dense size="md" flat color="primary" label="Confirm" @click="confirmMoveNote" />
+        <q-btn
+          dense
+          size="md"
+          flat
+          color="primary"
+          :label="msg('common.button.confirm.label')"
+          @click="confirmMoveNote"
+        />
       </q-card-actions>
     </q-card>
   </q-dialog>
@@ -47,6 +54,7 @@ import { defineComponent, computed, PropType } from 'vue';
 
 import type { AppTreeNode } from '../../models/TreeNode';
 import { folderStateLabel } from '../trash/trashLabels';
+import { msg } from '../../i18n/messages';
 
 /**
  * P4.4 — the Move-note dialog reads **the sidebar's tree** (docs/P4-PLAN.md §E.1, the `P4.4` row: "this
@@ -138,6 +146,9 @@ export default defineComponent({
       cancelMoveNote,
       confirmMoveNote,
       folderLabel,
+      // `R8.3` GROUP C (2026-11-07): heading, question and the two buttons are asked from `src/i18n/messages.ts` at
+      // RENDER time, so the drawer's `Language` entry re-draws this dialog with no reload.
+      msg,
     };
   },
 });

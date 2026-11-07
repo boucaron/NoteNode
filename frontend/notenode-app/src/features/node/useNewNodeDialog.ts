@@ -6,6 +6,7 @@ import type { NoteNode } from '../../models/NoteNode';
 import { folderRowIsDeleted } from '../trash/deletedSelection';
 import { folderCreateBlocked } from '../tree/newRowRules';
 import { useTreeStore } from '../../stores/treeStore';
+import { msg } from '../../i18n/messages';
 
 /**
  * P4.5b (decision **D23**, docs/P4-PLAN.md §B) — the New node dialog and its three handlers, split out of
@@ -146,7 +147,7 @@ export function useNewNodeDialog(deps: NewNodeDialogDeps) {
     const name = title?.trim();
 
     if (!name) {
-      alert('The name cannot be empty!');
+      alert(msg('alert.nameEmpty.copy'));
       return;
     }
 
@@ -163,7 +164,7 @@ export function useNewNodeDialog(deps: NewNodeDialogDeps) {
        second copy). `null` / `undefined` is NOT refused: a root is what "nothing picked" means on this dialog, and the
        ruling needs it. See the header. */
     if (folderRowIsDeleted(picked)) {
-      alert('This folder is deleted and cannot hold a new folder: restore it, or choose another one.');
+      alert(msg('alert.folderParentDeleted.copy'));
       newNodeDialogVisible.value = false;
       return;
     }

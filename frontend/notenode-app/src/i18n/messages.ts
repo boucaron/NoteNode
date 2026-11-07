@@ -158,6 +158,101 @@ const MESSAGES = {
 
   'menu.session.logout.label': { en: 'Log out', fr: 'Se déconnecter' },
   'menu.session.logout.tip': { en: 'Sign out of this session', fr: 'Terminer cette session' },
+  /* GROUP C OF `R8.3`'s STRING TRANCHES (2026-11-07, `docs/P8-PLAN.md` section 21's group list, run on the owner's
+     word of this stop): THE EIGHT DIALOGS AND THE SENTENCES THEIR OPENERS SPEAK. 31 rows in five families -- the
+     eight dialog HEADINGS, the three labels their inputs carry, the sentences a dialog shows before any button is
+     pressed, the eight refusals its opener raises through `alert(...)`, and the unsaved-changes guard. TWO OF THIS
+     ROW's OWN RULINGS LAND IN THIS COMMIT WITH THESE ROWS. `R2`: `.copy` becomes the third key suffix, because an
+     alert, a refusal, a confirm question and a placeholder are neither a label nor a tooltip. `R3`: `Cancel` and
+     `Confirm` stay THIS APP'S OWN WORDS rather than Quasar's live pack, which answers `cancel: 'Annuler'`,
+     `close: 'Fermer'` and `ok: 'OK'` and has NO WORD FOR `Confirm` at all. A sentence several files speak is ONE
+     row here, the way the census counts it: `alert.titleEmpty.copy` answers three owners, `common.button.cancel.label`
+     answers nine call sites. What is NOT in this family is named rather than left to be found: `Close` belongs to the
+     dialogs of groups A, B and E and is owed to the first of them that moves it; `HelpPage.vue` stays out by ruling;
+     Vditor's own toolbar words are stage D, not a row. */
+
+  // The eight dialog HEADINGS, and the labels their inputs carry. `common.title.label` is ONE row shared by the New
+  // node input and the New note input -- and it is the same word the notes table column asks, which group B owns.
+  'dialog.node.new.label': { en: 'New Node', fr: 'Nouveau nœud' },
+  'dialog.node.rename.label': { en: 'Rename Node', fr: 'Renommer un nœud' },
+  'dialog.node.delete.label': { en: 'Delete Node', fr: 'Supprimer un nœud' },
+  'dialog.folder.move.label': { en: 'Move Folder', fr: 'Déplacer un dossier' },
+  'dialog.note.new.label': { en: 'New Note', fr: 'Nouvelle note' },
+  'dialog.note.rename.label': { en: 'Rename Note', fr: 'Renommer une note' },
+  'dialog.note.delete.label': { en: 'Delete Note', fr: 'Supprimer une note' },
+  'dialog.note.move.label': { en: 'Move Note', fr: 'Déplacer une note' },
+  'common.title.label': { en: 'Title', fr: 'Titre' },
+  'dialog.input.newName.label': { en: 'New Name', fr: 'Nouveau nom' },
+  'dialog.input.newTitle.label': { en: 'New Title', fr: 'Nouveau titre' },
+
+  // What a dialog ASKS on the screen, before any button is pressed.
+  'dialog.node.newParent.copy': {
+    en: 'Pick the folder this new folder should live in - or none, which makes it a root.',
+    fr: 'Choisissez le dossier où doit se trouver ce nouveau dossier - ou aucun, ce qui en fait une racine.',
+  },
+  'dialog.note.newParent.copy': {
+    en: 'Pick the folder this note should live in.',
+    fr: 'Choisissez le dossier où doit se trouver cette note.',
+  },
+  'dialog.folder.moveTarget.copy': {
+    en: 'Please select the folder to move this folder into.',
+    fr: 'Veuillez choisir le dossier dans lequel déplacer ce dossier.',
+  },
+  'dialog.note.moveTarget.copy': {
+    en: 'Please select the Node where you want to move this note.',
+    fr: 'Veuillez choisir le nœud où vous voulez déplacer cette note.',
+  },
+  'dialog.node.deleteAsk.copy': {
+    en: 'Are you sure you want to delete this node?',
+    fr: 'Voulez-vous vraiment supprimer ce nœud ?',
+  },
+  'dialog.note.deleteAsk.copy': {
+    en: 'Are you sure you want to delete this note?',
+    fr: 'Voulez-vous vraiment supprimer cette note ?',
+  },
+  'dialog.delete.undoLater.copy': { en: 'You can undo this later.', fr: 'Vous pourrez annuler cela plus tard.' },
+
+  // The pair EVERY one of the eight dialogs offers, and the pair the unsaved-changes guard offers too.
+  'common.button.cancel.label': { en: 'Cancel', fr: 'Annuler' },
+  'common.button.confirm.label': { en: 'Confirm', fr: 'Confirmer' },
+
+  // The refusals and empty-field sentences the dialog OPENERS raise through `alert(...)`. Shared rows are named here
+  // rather than duplicated: `alert.titleEmpty.copy` is the sentence the New note, the Rename note and the Rename node
+  // owners all three raise, and the two deleted-folder refusals are the same rule said about a note and about a folder.
+  'alert.titleEmpty.copy': { en: 'The title cannot be empty!', fr: 'Le titre ne peut pas être vide !' },
+  'alert.nameEmpty.copy': { en: 'The name cannot be empty!', fr: 'Le nom ne peut pas être vide !' },
+  'alert.noteParentMissing.copy': {
+    en: 'Please select the folder this note should live in !',
+    fr: 'Veuillez choisir le dossier où doit se trouver cette note !',
+  },
+  'alert.noteParentDeleted.copy': {
+    en: 'This folder is deleted and cannot hold a new note: restore it, or choose another one.',
+    fr: 'Ce dossier est supprimé et ne peut pas contenir de nouvelle note : restaurez-le, ou choisissez-en un autre.',
+  },
+  'alert.folderParentDeleted.copy': {
+    en: 'This folder is deleted and cannot hold a new folder: restore it, or choose another one.',
+    fr: 'Ce dossier est supprimé et ne peut pas contenir de nouveau dossier : restaurez-le, ou choisissez-en un autre.',
+  },
+  'alert.rootNodeUndeletable.copy': {
+    en: 'The root node cannot be deleted: the tree needs a root.',
+    fr: "Le nœud racine ne peut pas être supprimé : l'arborescence a besoin d'une racine.",
+  },
+  'alert.moveNoteTargetMissing.copy': {
+    en: 'Please select a node on which to move !',
+    fr: 'Veuillez choisir un nœud vers lequel déplacer !',
+  },
+  'alert.moveFolderTargetMissing.copy': {
+    en: 'Please select a folder to move into !',
+    fr: 'Veuillez choisir un dossier dans lequel déplacer !',
+  },
+
+  // The unsaved-changes guard: one dialog, three strings, asked by every route that can throw away work in progress.
+  'dialog.unsaved.title.label': { en: 'Unsaved Changes', fr: 'Modifications non enregistrées' },
+  'dialog.unsaved.ask.copy': {
+    en: 'You have unsaved changes. Do you want to discard them?',
+    fr: 'Vous avez des modifications non enregistrées. Voulez-vous les abandonner ?',
+  },
+  'dialog.unsaved.discard.label': { en: 'Discard', fr: 'Abandonner' },
 } satisfies Record<string, { en: string; fr: string }>;
 
 /** Every string this dictionary answers, as a type. A caller cannot ask for a key that is not here (vue-tsc

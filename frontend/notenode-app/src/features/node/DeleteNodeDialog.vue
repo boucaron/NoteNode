@@ -1,22 +1,29 @@
 <template>
   <q-dialog v-model="deleteNodeDialogVisible">
     <q-card style="width: 400px; max-width: 90vw">
-      <q-card-section class="text-h6"> Delete Node </q-card-section>
+      <q-card-section class="text-h6">{{ msg('dialog.node.delete.label') }}</q-card-section>
 
       <q-card-section class="row items-center">
         <q-icon name="warning" size="42px" color="warning" class="q-mr-md" />
 
         <p>
-          Are you sure you want to delete this node?
+          {{ msg('dialog.node.deleteAsk.copy') }}
           <br />
-          You can undo this later.
+          {{ msg('dialog.delete.undoLater.copy') }}
         </p>
       </q-card-section>
 
       <q-card-actions align="right">
-        <q-btn dense size="md" flat label="Cancel" @click="cancelDeleteNode" />
+        <q-btn dense size="md" flat :label="msg('common.button.cancel.label')" @click="cancelDeleteNode" />
 
-        <q-btn dense size="md" flat color="primary" label="Confirm" @click="confirmDeleteNode" />
+        <q-btn
+          dense
+          size="md"
+          flat
+          color="primary"
+          :label="msg('common.button.confirm.label')"
+          @click="confirmDeleteNode"
+        />
       </q-card-actions>
     </q-card>
   </q-dialog>
@@ -24,6 +31,7 @@
 
 <script lang="ts">
 import { defineComponent, toRef } from 'vue';
+import { msg } from '../../i18n/messages';
 
 export default defineComponent({
   name: 'DeleteNodeDialog',
@@ -54,6 +62,9 @@ export default defineComponent({
       deleteNodeDialogVisible,
       cancelDeleteNode,
       confirmDeleteNode,
+      // `R8.3` GROUP C (2026-11-07): the heading, the two sentences and the two buttons now come from
+      // `src/i18n/messages.ts` at RENDER time -- asked, not spelled. `msg` is exposed for that reason alone.
+      msg,
     };
   },
 });

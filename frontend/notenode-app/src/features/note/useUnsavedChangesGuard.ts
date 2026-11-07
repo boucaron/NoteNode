@@ -1,4 +1,5 @@
 import type { useQuasar } from 'quasar';
+import { msg } from '../../i18n/messages';
 
 /** Quasar's `$q` object, typed the way `useQuasar()` hands it to a component. (`useSearch.ts` used to own this
  *  alias because it owned a copy of the dialog; `P4.5` moved the dialog — and with it the only reason to name
@@ -62,11 +63,11 @@ export function useUnsavedChangesGuard(deps: UnsavedChangesDeps): { guard: Unsav
     }
 
     $q.dialog({
-      title: 'Unsaved Changes',
-      message: 'You have unsaved changes. Do you want to discard them?',
+      title: msg('dialog.unsaved.title.label'),
+      message: msg('dialog.unsaved.ask.copy'),
       persistent: true, // prevents closing by ESC or click-out
-      ok: { label: 'Discard' },
-      cancel: { label: 'Cancel' },
+      ok: { label: msg('dialog.unsaved.discard.label') },
+      cancel: { label: msg('common.button.cancel.label') },
     })
       .onOk(() => {
         action();

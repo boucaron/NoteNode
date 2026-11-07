@@ -1,6 +1,7 @@
 import { describe, it, expect, afterEach, vi } from 'vitest';
 
 import { useUnsavedChangesGuard, type QuasarApi } from './useUnsavedChangesGuard';
+import { msg } from '../../i18n/messages';
 // Vite `?raw` (the `src/api/client.test.ts` pattern): "the dialog copy exists in exactly one place now" is
 // the claim `P4.5` makes about `D-5`'s root cause, and source text is what answers it. No `node:fs` — this
 // project has no @types/node.
@@ -242,8 +243,18 @@ describe('a dirty editor, answered Cancel', () => {
 
 describe('one copy, three call sites (the D-5 root cause, pinned as source text)', () => {
   it('the dialog copy lives in this file and nowhere else', () => {
-    expect(guardSource).toContain(`title: '${DIALOG_TITLE}'`);
-    expect(guardSource).toContain(`message: '${DIALOG_MESSAGE}'`);
+    // RE-POINTED 2026-11-07 (`R8.3` GROUP C): the copy moved into `src/i18n/messages.ts`, so the source-text claim is
+    // now that this file ASKS the dictionary -- and the claim that the words are these ones is pinned here, against
+    // the row, in the language the test harness runs in (the named default `en`). The sweep below, which proves the
+    // copy has no second owner, is UNCHANGED: every needle in it still answers 0.
+    expect(guardSource).toContain("title: msg('dialog.unsaved.title.label')");
+    expect(guardSource).toContain("message: msg('dialog.unsaved.ask.copy')");
+    expect(guardSource).toContain("ok: { label: msg('dialog.unsaved.discard.label') }");
+    expect(guardSource).toContain("cancel: { label: msg('common.button.cancel.label') }");
+    expect(msg('dialog.unsaved.title.label')).toBe(DIALOG_TITLE);
+    expect(msg('dialog.unsaved.ask.copy')).toBe(DIALOG_MESSAGE);
+    expect(msg('dialog.unsaved.discard.label')).toBe('Discard');
+    expect(msg('common.button.cancel.label')).toBe('Cancel');
 
     // Every former owner of the copy is proven empty of it. `P4.3` moved one of the three copies out of
     // Browse.vue verbatim; `P4.5` replaced it, `P4.5`'s own two files included.

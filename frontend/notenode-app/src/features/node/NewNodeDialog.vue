@@ -1,12 +1,12 @@
 <template>
   <q-dialog v-model="newNodeDialogVisible">
     <q-card style="width: 400px; max-width: 90vw">
-      <q-card-section class="text-h6"> New Node </q-card-section>
+      <q-card-section class="text-h6">{{ msg('dialog.node.new.label') }}</q-card-section>
 
       <q-card-section>
         <!-- 255 is not invented here: notenode.name is varchar(255) and P5.8 commit 4 put @Size(max = 255) on the
              node request DTO, so the input refuses the character instead of letting a request be refused. -->
-        <q-input v-model="newNodeInput" label="Title" filled maxlength="255" />
+        <q-input v-model="newNodeInput" :label="msg('common.title.label')" filled maxlength="255" />
       </q-card-section>
 
       <!-- D3 (2026-11-02, docs/P5.1-PLAN.md section 29's queue, your word "YES"): THE PICKER, the twin of the New note
@@ -16,7 +16,7 @@
            `newNodeParentKey` may be EMPTY, and that is the root door this dialog must keep open (docs/P5.1-PLAN.md
            section 21 item 2): an empty picker is not "nothing chosen yet", it is "a root". NO STATE HERE (D26 rule 2). -->
       <q-card-section class="row items-center scroll">
-        <p class="q-mb-sm">Pick the folder this new folder should live in - or none, which makes it a root.</p>
+        <p class="q-mb-sm">{{ msg('dialog.node.newParent.copy') }}</p>
 
         <q-tree
           :nodes="treeData"
@@ -45,9 +45,16 @@
       </q-card-section>
 
       <q-card-actions align="right">
-        <q-btn dense size="md" flat label="Cancel" @click="cancelNewNode" />
+        <q-btn dense size="md" flat :label="msg('common.button.cancel.label')" @click="cancelNewNode" />
 
-        <q-btn dense size="md" flat color="primary" label="Confirm" @click="confirmNewNode" />
+        <q-btn
+          dense
+          size="md"
+          flat
+          color="primary"
+          :label="msg('common.button.confirm.label')"
+          @click="confirmNewNode"
+        />
       </q-card-actions>
     </q-card>
   </q-dialog>
@@ -58,6 +65,7 @@ import { defineComponent, toRef, ref, watch, type PropType } from 'vue';
 
 import type { AppTreeNode } from '../../models/TreeNode';
 import { folderStateLabel } from '../trash/trashLabels';
+import { msg } from '../../i18n/messages';
 
 /**
  * D3 (2026-11-02, docs/P5.1-PLAN.md section 29's queue, your word "YES"): the folder twin of `../note/NewNoteDialog.vue`'
@@ -142,6 +150,10 @@ export default defineComponent({
       folderLabel: (node: AppTreeNode['data']) => folderStateLabel(node),
       cancelNewNode,
       confirmNewNode,
+      /** `R8.3` GROUP C (2026-11-07): every word this markup shows is asked from `src/i18n/messages.ts` at RENDER time,
+       *  so a press of the drawer's `Language` entry re-draws this dialog's heading, its input label, its question and
+       *  its two buttons with no reload. `msg` is exposed for that reason and for no other. */
+      msg,
     };
   },
 });

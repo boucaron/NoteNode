@@ -596,10 +596,17 @@ describe("the owner, measured (docs/P5-PLAN.md section 3's line budget, your rul
     // (`../browse/useBrowseComposition.ts`, `../browse/useBrowseTreeWiring.ts`) gained no move half of their own.
     expect(lines(ownerSource)).toBeLessThanOrEqual(250);
     expect(lines(dialogSource)).toBeLessThanOrEqual(250);
-    expect(lines(ownerSource)).toBe(200);
-    expect(lines(dialogSource)).toBe(120);
-    // The owner is still inside the AIM, with room left: 50 lines of it.
-    expect(250 - lines(ownerSource)).toBe(50);
+    // RE-POINTED 2026-11-07 (`R8.3` GROUP C, `docs/P8-PLAN.md` section 21's group C): both grew, and both grew by the
+    // move and nothing else -- 200 became 201 (one import of `src/i18n/messages.ts`, and the refusal's literal became
+    // `alert(msg('alert.moveFolderTargetMissing.copy'))` on the line it already occupied), and 120 became 131. Where
+    // those 11 lines come from, measured rather than waved at: the heading, the question and the two buttons became
+    // four `msg(...)` asks; one import line plus a three-line comment beside the `return`; and PRETTIER's own rule --
+    // a `q-btn` line wider than 120 columns is written one attribute per line, so the Confirm button's one line became
+    // seven. Still two files, still no split, still inside the 250 aim.
+    expect(lines(ownerSource)).toBe(201);
+    expect(lines(dialogSource)).toBe(131);
+    // The owner is still inside the AIM, with room left: 49 lines of it.
+    expect(250 - lines(ownerSource)).toBe(49);
   });
 
   it('the owner reaches no dialog component and no renderer: it is a handler file (D26 rule 2, one owner per name)', () => {

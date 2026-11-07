@@ -6,6 +6,7 @@ import { isLastRootNode } from '../tree/rootRules';
 import { useTrashStore } from '../../stores/trashStore';
 import { useTreeStore } from '../../stores/treeStore';
 import { useReReadAfterMarking } from '../trash/useReReadAfterMarking';
+import { msg } from '../../i18n/messages';
 
 /**
  * P4.5b (decision **D23**, docs/P4-PLAN.md §B) — the Rename node dialog and the Delete node dialog, split out of
@@ -118,7 +119,7 @@ export function useNodeRenameAndDeleteDialogs(deps: NodeRenameAndDeleteDeps) {
     const newTitle = title?.trim();
 
     if (!newTitle) {
-      alert('The title cannot be empty!');
+      alert(msg('alert.titleEmpty.copy'));
       return;
     }
 
@@ -176,7 +177,7 @@ export function useNodeRenameAndDeleteDialogs(deps: NodeRenameAndDeleteDeps) {
     const selected = treeStore.selectedNode;
 
     if (selected !== null && isLastRootNode(treeStore, selected.key)) {
-      alert('The root node cannot be deleted: the tree needs a root.');
+      alert(msg('alert.rootNodeUndeletable.copy'));
       return;
     }
 
@@ -211,7 +212,7 @@ export function useNodeRenameAndDeleteDialogs(deps: NodeRenameAndDeleteDeps) {
     // place (../tree/rootRules.ts); this is the same guard at the other end of the same action, so the refuse does
     // not depend on which door was used. The backend remains the authority - it answers 409 (backend commit 606e77e).
     if (isLastRootNode(treeStore, key)) {
-      alert('The root node cannot be deleted: the tree needs a root.');
+      alert(msg('alert.rootNodeUndeletable.copy'));
       deleteNodeDialogVisible.value = false;
       return;
     }
