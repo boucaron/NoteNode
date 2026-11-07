@@ -308,6 +308,20 @@ export const LANGUAGE_DE_ENTRY = {
   tooltip: 'Show the interface in German',
 };
 
+/* THE SEVENTH ENTRY THAT IS NOT A CALLER THUNK (2026-11-07, P8 row `R8.3`, SPANISH -- the owner's word "yes, one at a
+   time in the given order", naming portuguese, spanish and italian in that order). Pinned exactly as its three siblings
+   are: group, label, icon, tooltip, NO `handler` member, and a command written in
+   `./menuGroupsScreenAndSession.ts` calling `src/i18n/locale.ts`'s `setAppLocale('es')`. The label is the language's own
+   name -- 'Español' in every language the screen answers, the same decision the three rows above record -- and the
+   tooltip is the English answer of the new row `menu.view.langSpanish.tip`; its French, German and Spanish answers are
+   pinned in `src/i18n/messages.test.ts`. */
+export const LANGUAGE_ES_ENTRY = {
+  group: 'View',
+  label: 'Español',
+  icon: 'translate',
+  tooltip: 'Show the interface in Spanish',
+};
+
 /** The entries whose command is NOT a caller thunk, for the record: a later entry that is neither a caller thunk nor
  *  one of these has to be named here before it can be positioned in the order test below. */
 /* RE-POINTED 2026-11-06 (P8 row `R8.2`, frontend half): it is THREE today, and the list is what keeps every positional
@@ -326,7 +340,9 @@ export const LANGUAGE_DE_ENTRY = {
  *  you move all inside"): it is SEVEN today. The PARENT joins because it too is not a caller thunk - it is not even a
  *  press -- and the three picks stay, one level further down but named by the same group and the same labels, which is
  *  what keeps `callerEntries` filtering the rows it has always filtered. `LANGUAGE_ENTRY` is still NOT in this list:
- *  the model cannot answer it, and a filter that names a row no model can answer is a filter nobody can trust. */
+ *  the model cannot answer it, and a filter that names a row no model can answer is a filter nobody can trust.
+ *  RE-POINTED THE SAME DAY A FOURTH TIME (`R8.3`, SPANISH): it is EIGHT today -- `LANGUAGE_ES_ENTRY` joins at the same
+ *  place, one level under the same parent, so every `Help` and `Session` index this family names keeps its meaning. */
 export const MENU_OWNED_ENTRIES = [
   EXPORT_FOLDER_ENTRY,
   EXPORT_ENTRY,
@@ -335,6 +351,7 @@ export const MENU_OWNED_ENTRIES = [
   LANGUAGE_EN_ENTRY,
   LANGUAGE_FR_ENTRY,
   LANGUAGE_DE_ENTRY,
+  LANGUAGE_ES_ENTRY,
 ];
 
 const MENU_OWNED_LABELS = new Set(MENU_OWNED_ENTRIES.map((entry) => `${entry.group}/${entry.label}`));

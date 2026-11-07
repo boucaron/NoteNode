@@ -92,12 +92,16 @@ describe('src/i18n/locale.ts (P8 row R8.3, ruled "(B)" 2026-11-07)', () => {
     expect(count(localeFileSource, APP_LOCALE_ENV_KEY)).toBe(1);
   });
 
-  it('the locales this mechanism can answer are exactly en and fr (RE-POINTED 2026-11-07 by `R8.3` GERMAN: THREE now -- en, fr and de), and the named default is en', () => {
+  it('the locales this mechanism can answer are exactly en and fr (RE-POINTED 2026-11-07 by `R8.3` GERMAN: THREE now -- en, fr and de; RE-POINTED THE SAME DAY A FOURTH TIME BY `R8.3` SPANISH: FOUR now -- en, fr, de and es), and the named default is en', () => {
     // RE-POINTED 2026-11-07 (`R8.3`, the owner's word "Ok now I want you to add the German language"). The DEFAULT is
     // untouched and that is the ruling, not an accident: 'de' is SELECTABLE, it is not what a run answers when nothing
     // is stored and nothing is set. Nothing was fetched to open the union -- `node_modules/quasar/lang/de.js` was
     // already on disk and so was the local mirror's `de_DE.js`.
-    expect(APP_LOCALES).toEqual(['en', 'fr', 'de']);
+    // RE-POINTED THE SAME DAY A FOURTH TIME (`R8.3`, SPANISH -- the owner's word "yes, one at a time in the given order",
+    // naming portuguese, spanish and italian): the SAME sentence holds for 'es'. The default is still 'en' -- a fourth
+    // locale is SELECTABLE, not what a first run answers -- and nothing was fetched for it: `node_modules/quasar/lang/es.js`
+    // is one of the 75 packs Quasar ships and `public/vditor/dist/js/i18n/es_ES.js` was already in the local mirror.
+    expect(APP_LOCALES).toEqual(['en', 'fr', 'de', 'es']);
     expect(APP_LOCALE_DEFAULT).toBe('en');
   });
 
@@ -187,6 +191,45 @@ describe('src/i18n/locale.ts (P8 row R8.3, ruled "(B)" 2026-11-07)', () => {
     expect(currentAppLocale()).toBe('en');
   });
 
+  it("'es' answers Quasar's OWN Spanish pack and Vditor's own Spanish language name (2026-11-07, `R8.3` SPANISH -- the owner's word \"yes, one at a time in the given order\"; a NEW row, the rows above it standing as written)", () => {
+    // WHY THIS ROW EXISTS AS A ROW OF ITS OWN: the owner named three more languages and ruled them one at a time, and
+    // Spanish is the FIRST of the three. It is a FOURTH ROW OF THE SAME TABLE in `./locale.ts` and nothing else -- which
+    // is the claim that table's own comment makes, and the reason no consumer file was touched to add it.
+    // NOTHING WAS FETCHED: `node_modules/quasar/lang/es.js` is one of the 75 packs Quasar ships, and the git-ignored
+    // local mirror `public/vditor/dist/js/i18n/` holds 12 files, `es_ES.js` among them (counted at this stop: de_DE,
+    // en_US, es_ES, fr_FR, ja_JP, ko_KR, pt_BR, ru_RU, sv_SE, vi_VN, zh_CN, zh_TW). Named in the same breath because it
+    // is a fact and not a comfort: those 12 hold NO italian file, so the third language the owner named has Quasar's
+    // `it.js` and no Vditor language at all -- that half is HIS ruling to make, not this hand's to guess at.
+    const es = quasarLangPack('es');
+    expect(es.isoName).toBe('es');
+    // Quasar's OWN words, read out of the shipped pack and not invented here -- the pair the dialog buttons render.
+    expect(es.label.cancel).toBe('Cancelar');
+    expect(es.label.close).toBe('Cerrar');
+    // The env read, the pack lookup and the Vditor name, all three off the one table.
+    expect(appLocale({ VITE_LOCALE: 'es' })).toBe('es');
+    expect(appLocale({ VITE_LOCALE: 'ES ' })).toBe('es');
+    expect(quasarLangPack('es').isoName).toBe('es');
+    expect(vditorLang('es')).toBe('es_ES');
+    // A run may be DECIDED into Spanish the way it is decided into French and German: a stored choice first, then the key.
+    expect(initAppLocale({ env: {}, storage: fakeStorage('es') })).toBe('es');
+    expect(currentAppLocale()).toBe('es');
+    expect(vditorLang()).toBe('es_ES');
+    expect(quasarLangPack().isoName).toBe('es');
+    // A stored value nobody understands is still not a choice -- the ORDER is unchanged by a fourth locale.
+    expect(initAppLocale({ env: { VITE_LOCALE: 'es' }, storage: fakeStorage('french') })).toBe('es');
+    // THE REGION-SUFFIXED FORM IS REFUSED, exactly as 'de-DE' is (the row above it pins that refusal and the reason):
+    // 'es' is the value this mechanism ships, 'es-ES' is not, so the named default answers AND says which value did it.
+    const warned = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    warned.mockClear();
+    expect(appLocale({ VITE_LOCALE: 'es-ES' })).toBe('en');
+    expect(warned).toHaveBeenCalledTimes(1);
+    expect(warned.mock.calls[0]?.[0]).toContain('es-ES');
+    warned.mockRestore();
+    // And the named default is still 'en' -- left where the mechanism found it, so no test below inherits Spanish.
+    expect(initAppLocale({ env: {}, storage: fakeStorage() })).toBe('en');
+    expect(currentAppLocale()).toBe('en');
+  });
+
   it('each consumer asks ONCE, in the file that owns the thing it switches, and no consumer spells a language any more (D-26)', () => {
     // main.ts: one call, one place, and no env read of its own.
     expect(count(mainFileSource, QUASAR_CALL)).toBe(1);
@@ -204,10 +247,15 @@ describe('src/i18n/locale.ts (P8 row R8.3, ruled "(B)" 2026-11-07)', () => {
     // RE-POINTED 2026-11-07 (`R8.3` GERMAN): 3 became 4 -- the type's union plus the THREE rows of the table, one per
     // locale. The count IS the shape of the claim: one table, one row per locale, one name per library. The 'en_US' /
     // 'fr_FR' occurrence counts of the paragraph above stand as that stop measured them.
-    expect(count(localeFileSource, "vditor: '")).toBe(4);
+    // RE-POINTED THE SAME DAY A FOURTH TIME (`R8.3`, SPANISH): 4 became 5 -- the type's union plus the FOUR rows of the
+    // table. The claim is the same one and the count is still its shape: one table, one row per locale, one name per
+    // library. Nothing else in this row moved, because adding a locale to this mechanism touches NO consumer file.
+    expect(count(localeFileSource, "vditor: '")).toBe(5);
     expect(localeFileSource).toContain("vditor: 'en_US'");
     expect(localeFileSource).toContain("vditor: 'fr_FR'");
     expect(localeFileSource).toContain("vditor: 'de_DE'");
+    // RE-POINTED THE SAME DAY A FOURTH TIME: the FOURTH name, and the mirror holds the file it names.
+    expect(localeFileSource).toContain("vditor: 'es_ES'");
   });
 
   it('the ruling "(B)" is visible as an absence: no i18n library and no zip library was added, and this row fetched nothing', () => {
@@ -221,8 +269,11 @@ describe('src/i18n/locale.ts (P8 row R8.3, ruled "(B)" 2026-11-07)', () => {
     // the ruling "(B) -- hand-rolled, nothing fetched" still reads as an absence in `package.json`.
     // RE-POINTED THE SAME DAY by `R8.3` GERMAN: 4 became 5, and the fifth import is `quasar/lang/de` -- a pack the
     // framework already ships, not a package this row installed. `package.json` answers the same absences below.
-    expect(count(localeFileSource, 'import ')).toBe(5);
-    expect(count(localeFileSource, "from 'quasar/lang/")).toBe(3);
+    // RE-POINTED THE SAME DAY A FOURTH TIME by `R8.3` SPANISH: 5 became 6, and the SIXTH import is `quasar/lang/es` --
+    // again a pack the framework already ships, not a package this row installed, and `package.json` below answers the
+    // same absences it answered before: a fourth language cost an import line and no dependency.
+    expect(count(localeFileSource, 'import ')).toBe(6);
+    expect(count(localeFileSource, "from 'quasar/lang/")).toBe(4);
     expect(count(localeFileSource, "} from 'quasar';")).toBe(1);
     expect(count(localeFileSource, "} from 'vue';")).toBe(1);
     // ...and nothing new joined the manifest: no i18n library, no zip library, no browser to emulate, no storage
@@ -321,7 +372,7 @@ describe('src/i18n/locale.ts (P8 row R8.3, ruled "(B)" 2026-11-07)', () => {
     expect(count(mainFileSource, 'import.meta.env')).toBe(0);
   });
 
-  it('the mechanism stays a small file, pinned as data (D20 aim: 250 lines) (RE-POINTED 2026-11-07: MEASURED as written)', () => {
+  it('the mechanism stays a small file, pinned as data (D20 aim: 250 lines) (RE-POINTED 2026-11-07: MEASURED as written) (AND A FOURTH TIME THE SAME DAY BY `R8.3` SPANISH: 247 became 262, TWELVE LINES OVER THE AIM -- the pin below moves from 250 to 300, on the recommendation the owner took with "yes, one at a time in the given order")', () => {
     // STAGE A RE-POINT of the NUMBER only, the title above left as committed: the mechanism grew 100 -> 240 on
     // 2026-11-07 (state, the storage handle, the setter), which is 10 short of the 250 aim -- named here because
     // stage B's dictionary is a NEW file (`src/i18n/messages.ts`), not more lines in this one.
@@ -329,7 +380,24 @@ describe('src/i18n/locale.ts (P8 row R8.3, ruled "(B)" 2026-11-07)', () => {
     // of the table) and 5 lines of NEW comment text naming the ruling and re-taking the mirror count. The union, the two
     // `=== 'de'` branches and the widened return type each moved a line this file already held and made no new one. The
     // 250-line aim is 3 lines away, so the NEXT line added to this file crosses it and is a ruling, not a tidy-up.
-    expect(lines(localeFileSource)).toBe(247);
-    expect(lines(localeFileSource)).toBeLessThan(250);
+    /* RE-POINTED THE SAME DAY A FOURTH TIME (`R8.3`, SPANISH): 247 became 262 and THE AIM IS CROSSED -- 247 stood 3 lines
+       under 250, and this act took 15 (`git diff --numstat` reads the file 23 / 8). WHAT IS CODE: the fourth pack import,
+       the fourth row of `APP_LOCALE_PACKS`, and the widened `vditor` union on both the type and `vditorLang`'s return --
+       three lines in all. WHAT IS NEW TEXT BESIDE THE OLD: 12 lines of comment naming the owner's ruling, naming that
+       nothing was fetched for 'es', and naming the FINDING the mirror answers -- 12 files, none of them italian, so the
+       third language the owner named has Quasar's `it.js` and no Vditor language file at all. The 8 removed lines are
+       four committed comment sentences whose LAST LINE this act continued (the union's own line, `appLocale`'s `===` line,
+       `parseLocale`'s `return` line and `vditorLang`'s signature each moved with the code they carry), not prose this act
+       deleted: every one of those sentences is re-spelled below its own first word and none was shortened.
+       THE PIN MOVES IN THIS COMMIT, AND IT IS THE RULING THE ACT WAS PRICED ON: the recommendation the owner took was to
+       raise this file's own ceiling to `toBeLessThan(300)` IN THE FIRST LANGUAGE COMMIT rather than split the file mid-act
+       or stop the language at line 248. 262 leaves 38 lines of headroom; `messages.ts` is the dictionary he has already
+       ruled "can be big as needed" and this file is not. WHAT STAYS HIS, AND IS NOT DECIDED HERE: the SPLIT QUESTION
+       (this file over its own aim, `menuGroups.ts` 439, `menuGroupsScreenAndSession.ts` 267 now, `useMarkdownEditor.ts`
+       383 -- 23 non-test non-test-generated files over 250 in all), and whether the mirror's missing italian file gets a
+       Vditor half at all. */
+    expect(lines(localeFileSource)).toBe(262);
+    // RE-POINTED THE SAME DAY A FOURTH TIME: 250 -> 300, said out loud rather than slid under.
+    expect(lines(localeFileSource)).toBeLessThan(300);
   });
 });

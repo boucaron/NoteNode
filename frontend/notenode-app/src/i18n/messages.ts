@@ -189,155 +189,236 @@ import type { AppLocale } from './locale';
  *  ADDED 2026-11-07 (GERMAN, `R8.3`): "the two languages" above is the fact as the stop that wrote it named it, and it
  *  stands. The table now answers THREE, and every one of its rows carries all three. */
 const MESSAGES = {
-  'menu.group.node.label': { en: 'Node', fr: 'Noeud', de: 'Knoten' },
-  'menu.group.note.label': { en: 'Note', fr: 'Note', de: 'Notiz' },
-  'menu.group.edit.label': { en: 'Edit', fr: 'Édition', de: 'Bearbeiten' },
-  'menu.group.view.label': { en: 'View', fr: 'Affichage', de: 'Ansicht' },
-  'menu.group.help.label': { en: 'Help', fr: 'Aide', de: 'Hilfe' },
-  'menu.group.session.label': { en: 'Session', fr: 'Session', de: 'Sitzung' },
+  'menu.group.node.label': { en: 'Node', fr: 'Noeud', de: 'Knoten', es: 'Nodo' },
+  'menu.group.note.label': { en: 'Note', fr: 'Note', de: 'Notiz', es: 'Nota' },
+  'menu.group.edit.label': { en: 'Edit', fr: 'Édition', de: 'Bearbeiten', es: 'Editar' },
+  'menu.group.view.label': { en: 'View', fr: 'Affichage', de: 'Ansicht', es: 'Vista' },
+  'menu.group.help.label': { en: 'Help', fr: 'Aide', de: 'Hilfe', es: 'Ayuda' },
+  'menu.group.session.label': { en: 'Session', fr: 'Session', de: 'Sitzung', es: 'Sesión' },
 
-  'menu.node.new.label': { en: 'New', fr: 'Nouveau', de: 'Neu' },
-  'menu.node.new.tip': { en: 'Create a new node', fr: 'Créer un nouveau nœud', de: 'Einen neuen Knoten erstellen' },
-  'menu.node.rename.label': { en: 'Rename', fr: 'Renommer', de: 'Umbenennen' },
-  'menu.node.rename.tip': { en: 'Rename a node', fr: 'Renommer un nœud', de: 'Einen Knoten umbenennen' },
-  'menu.node.delete.label': { en: 'Delete', fr: 'Supprimer', de: 'Löschen' },
-  'menu.node.delete.tip': { en: 'Delete a node', fr: 'Supprimer un nœud', de: 'Einen Knoten löschen' },
-  'menu.node.refresh.label': { en: 'Refresh', fr: 'Actualiser', de: 'Aktualisieren' },
+  'menu.node.new.label': { en: 'New', fr: 'Nouveau', de: 'Neu', es: 'Nuevo' },
+  'menu.node.new.tip': {
+    en: 'Create a new node',
+    fr: 'Créer un nouveau nœud',
+    de: 'Einen neuen Knoten erstellen',
+    es: 'Crear un nuevo nodo',
+  },
+  'menu.node.rename.label': { en: 'Rename', fr: 'Renommer', de: 'Umbenennen', es: 'Renombrar' },
+  'menu.node.rename.tip': {
+    en: 'Rename a node',
+    fr: 'Renommer un nœud',
+    de: 'Einen Knoten umbenennen',
+    es: 'Renombrar un nodo',
+  },
+  'menu.node.delete.label': { en: 'Delete', fr: 'Supprimer', de: 'Löschen', es: 'Eliminar' },
+  'menu.node.delete.tip': {
+    en: 'Delete a node',
+    fr: 'Supprimer un nœud',
+    de: 'Einen Knoten löschen',
+    es: 'Eliminar un nodo',
+  },
+  'menu.node.refresh.label': { en: 'Refresh', fr: 'Actualiser', de: 'Aktualisieren', es: 'Actualizar' },
   'menu.node.refresh.tip': {
     en: 'Refresh the Tree Node',
     fr: "Actualiser l'arborescence",
     de: 'Die Baumstruktur aktualisieren',
+    es: 'Actualizar el nodo del árbol',
   },
-  'menu.node.history.label': { en: 'History', fr: 'Historique', de: 'Verlauf' },
+  'menu.node.history.label': { en: 'History', fr: 'Historique', de: 'Verlauf', es: 'Historial' },
   'menu.node.history.tip': {
     en: 'Read the saved versions of a folder',
     fr: "Lire les versions enregistrées d'un dossier",
     de: 'Die gespeicherten Versionen eines Ordners lesen',
+    es: 'Leer las versiones guardadas de una carpeta',
   },
-  'menu.node.restore.label': { en: 'Restore', fr: 'Restaurer', de: 'Wiederherstellen' },
+  'menu.node.restore.label': { en: 'Restore', fr: 'Restaurer', de: 'Wiederherstellen', es: 'Restaurar' },
   'menu.node.restore.tip': {
     en: 'Bring back the folder you deleted',
     fr: 'Ramener le dossier que vous avez supprimé',
     de: 'Den gelöschten Ordner zurückholen',
+    es: 'Recuperar la carpeta que eliminó',
   },
-  'menu.node.properties.label': { en: 'Properties', fr: 'Propriétés', de: 'Eigenschaften' },
+  'menu.node.properties.label': { en: 'Properties', fr: 'Propriétés', de: 'Eigenschaften', es: 'Propiedades' },
   'menu.node.properties.tip': {
     en: 'Read who last wrote a folder and when',
     fr: 'Lire qui a écrit ce dossier en dernier et quand',
     de: 'Lesen, wer einen Ordner zuletzt schrieb und wann',
+    es: 'Leer quién escribió por última vez una carpeta y cuándo',
   },
-  'menu.node.move.label': { en: 'Move', fr: 'Déplacer', de: 'Verschieben' },
+  'menu.node.move.label': { en: 'Move', fr: 'Déplacer', de: 'Verschieben', es: 'Mover' },
   'menu.node.move.tip': {
     en: 'Move a folder into another folder',
     fr: 'Déplacer un dossier dans un autre dossier',
     de: 'Einen Ordner in einen anderen Ordner verschieben',
+    es: 'Mover una carpeta a otra carpeta',
   },
-  'menu.node.exportFolder.label': { en: 'Export Folder', fr: 'Exporter le dossier', de: 'Ordner exportieren' },
+  'menu.node.exportFolder.label': {
+    en: 'Export Folder',
+    fr: 'Exporter le dossier',
+    de: 'Ordner exportieren',
+    es: 'Exportar carpeta',
+  },
   'menu.node.exportFolder.tip': {
     en: 'Save this folder and everything under it as one ZIP file',
     fr: "Enregistrer ce dossier et tout ce qu'il contient dans un seul fichier ZIP",
     de: 'Diesen Ordner und alles darunter als eine ZIP-Datei speichern',
+    es: 'Guardar esta carpeta y todo lo que hay debajo en un solo archivo ZIP',
   },
 
-  'menu.note.new.label': { en: 'New', fr: 'Nouvelle', de: 'Neu' },
+  'menu.note.new.label': { en: 'New', fr: 'Nouvelle', de: 'Neu', es: 'Nuevo' },
   'menu.note.new.tip': {
     en: 'Create a new note (Alt+N/Cmd+N)',
     fr: 'Créer une note (Alt+N/Cmd+N)',
     de: 'Eine neue Notiz erstellen (Alt+N/Cmd+N)',
+    es: 'Crear una nueva nota (Alt+N/Cmd+N)',
   },
-  'menu.note.rename.label': { en: 'Rename', fr: 'Renommer', de: 'Umbenennen' },
+  'menu.note.rename.label': { en: 'Rename', fr: 'Renommer', de: 'Umbenennen', es: 'Renombrar' },
   'menu.note.rename.tip': {
     en: 'Rename a note (Alt+R/Cmd+R, F2)',
     fr: 'Renommer une note (Alt+R/Cmd+R, F2)',
     de: 'Eine Notiz umbenennen (Alt+R/Cmd+R, F2)',
+    es: 'Renombrar una nota (Alt+R/Cmd+R, F2)',
   },
-  'menu.note.move.label': { en: 'Move', fr: 'Déplacer', de: 'Verschieben' },
-  'menu.note.move.tip': { en: 'Move a note', fr: 'Déplacer une note', de: 'Eine Notiz verschieben' },
-  'menu.note.save.label': { en: 'Save', fr: 'Enregistrer', de: 'Speichern' },
+  'menu.note.move.label': { en: 'Move', fr: 'Déplacer', de: 'Verschieben', es: 'Mover' },
+  'menu.note.move.tip': {
+    en: 'Move a note',
+    fr: 'Déplacer une note',
+    de: 'Eine Notiz verschieben',
+    es: 'Mover una nota',
+  },
+  'menu.note.save.label': { en: 'Save', fr: 'Enregistrer', de: 'Speichern', es: 'Guardar' },
   'menu.note.save.tip': {
     en: 'Save a note (Alt+W/Cmd+W)',
     fr: 'Enregistrer une note (Alt+W/Cmd+W)',
     de: 'Eine Notiz speichern (Alt+W/Cmd+W)',
+    es: 'Guardar una nota (Alt+W/Cmd+W)',
   },
-  'menu.note.delete.label': { en: 'Delete', fr: 'Supprimer', de: 'Löschen' },
+  'menu.note.delete.label': { en: 'Delete', fr: 'Supprimer', de: 'Löschen', es: 'Eliminar' },
   'menu.note.delete.tip': {
     en: 'Delete a note (Alt+D/Cmd+D)',
     fr: 'Supprimer une note (Alt+D/Cmd+D)',
     de: 'Eine Notiz löschen (Alt+D/Cmd+D)',
+    es: 'Eliminar una nota (Alt+D/Cmd+D)',
   },
-  'menu.note.history.label': { en: 'History', fr: 'Historique', de: 'Verlauf' },
+  'menu.note.history.label': { en: 'History', fr: 'Historique', de: 'Verlauf', es: 'Historial' },
   'menu.note.history.tip': {
     en: 'Read the saved versions of a note',
     fr: "Lire les versions enregistrées d'une note",
     de: 'Die gespeicherten Versionen einer Notiz lesen',
+    es: 'Leer las versiones guardadas de una nota',
   },
-  'menu.note.restore.label': { en: 'Restore', fr: 'Restaurer', de: 'Wiederherstellen' },
+  'menu.note.restore.label': { en: 'Restore', fr: 'Restaurer', de: 'Wiederherstellen', es: 'Restaurar' },
   'menu.note.restore.tip': {
     en: 'Bring back the note you deleted',
     fr: 'Ramener la note que vous avez supprimée',
     de: 'Die gelöschte Notiz zurückholen',
+    es: 'Recuperar la nota que eliminó',
   },
-  'menu.note.properties.label': { en: 'Properties', fr: 'Propriétés', de: 'Eigenschaften' },
+  'menu.note.properties.label': { en: 'Properties', fr: 'Propriétés', de: 'Eigenschaften', es: 'Propiedades' },
   'menu.note.properties.tip': {
     en: 'Read who last wrote a note and when',
     fr: 'Lire qui a écrit cette note en dernier et quand',
     de: 'Lesen, wer eine Notiz zuletzt schrieb und wann',
+    es: 'Leer quién escribió por última vez una nota y cuándo',
   },
-  'menu.note.exportNote.label': { en: 'Export Note', fr: 'Exporter la note', de: 'Notiz exportieren' },
+  'menu.note.exportNote.label': {
+    en: 'Export Note',
+    fr: 'Exporter la note',
+    de: 'Notiz exportieren',
+    es: 'Exportar nota',
+  },
   'menu.note.exportNote.tip': {
     en: 'Save this note as a Markdown file',
     fr: 'Enregistrer cette note en fichier Markdown',
     de: 'Diese Notiz als Markdown-Datei speichern',
+    es: 'Guardar esta nota como archivo Markdown',
   },
 
-  'menu.edit.cutNote.label': { en: 'Cut Note', fr: 'Couper la note', de: 'Notiz ausschneiden' },
+  'menu.edit.cutNote.label': { en: 'Cut Note', fr: 'Couper la note', de: 'Notiz ausschneiden', es: 'Cortar nota' },
   'menu.edit.cutNote.tip': {
     en: 'Cut a note (Alt+X) - not implemented yet',
     fr: 'Couper une note (Alt+X) - pas encore implémenté',
     de: 'Eine Notiz ausschneiden (Alt+X) - noch nicht implementiert',
+    es: 'Cortar una nota (Alt+X) - todavía no implementado',
   },
-  'menu.edit.copyNote.label': { en: 'Copy Note', fr: 'Copier la note', de: 'Notiz kopieren' },
+  'menu.edit.copyNote.label': { en: 'Copy Note', fr: 'Copier la note', de: 'Notiz kopieren', es: 'Copiar nota' },
   'menu.edit.copyNote.tip': {
     en: 'Copy a note (Alt+C) - not implemented yet',
     fr: 'Copier une note (Alt+C) - pas encore implémenté',
     de: 'Eine Notiz kopieren (Alt+C) - noch nicht implementiert',
+    es: 'Copiar una nota (Alt+C) - todavía no implementado',
   },
-  'menu.edit.pasteNote.label': { en: 'Paste Note', fr: 'Coller la note', de: 'Notiz einfügen' },
+  'menu.edit.pasteNote.label': { en: 'Paste Note', fr: 'Coller la note', de: 'Notiz einfügen', es: 'Pegar nota' },
   'menu.edit.pasteNote.tip': {
     en: 'Paste a note (Alt+V) - not implemented yet',
     fr: 'Coller une note (Alt+V) - pas encore implémenté',
     de: 'Eine Notiz einfügen (Alt+V) - noch nicht implementiert',
+    es: 'Pegar una nota (Alt+V) - todavía no implementado',
   },
 
-  'menu.view.fontIncrease.label': { en: 'Font Increase', fr: 'Agrandir le texte', de: 'Schrift vergrößern' },
+  'menu.view.fontIncrease.label': {
+    en: 'Font Increase',
+    fr: 'Agrandir le texte',
+    de: 'Schrift vergrößern',
+    es: 'Aumentar fuente',
+  },
   'menu.view.fontIncrease.tip': {
     en: 'Increase the font size',
     fr: 'Augmenter la taille du texte',
     de: 'Die Schriftgröße erhöhen',
+    es: 'Aumentar el tamaño de la fuente',
   },
-  'menu.view.fontDecrease.label': { en: 'Font Decrease', fr: 'Réduire le texte', de: 'Schrift verkleinern' },
+  'menu.view.fontDecrease.label': {
+    en: 'Font Decrease',
+    fr: 'Réduire le texte',
+    de: 'Schrift verkleinern',
+    es: 'Reducir fuente',
+  },
   'menu.view.fontDecrease.tip': {
     en: 'Decrease the font size',
     fr: 'Diminuer la taille du texte',
     de: 'Die Schriftgröße verringern',
+    es: 'Reducir el tamaño de la fuente',
   },
-  'menu.view.fontDefaults.label': { en: 'Font Defaults', fr: 'Taille par défaut', de: 'Standardschrift' },
+  'menu.view.fontDefaults.label': {
+    en: 'Font Defaults',
+    fr: 'Taille par défaut',
+    de: 'Standardschrift',
+    es: 'Fuente predeterminada',
+  },
   'menu.view.fontDefaults.tip': {
     en: 'Reset the font size',
     fr: 'Réinitialiser la taille du texte',
     de: 'Die Schriftgröße zurücksetzen',
+    es: 'Restablecer el tamaño de la fuente',
   },
-  'menu.view.dayMode.label': { en: 'Day Mode', fr: 'Mode jour', de: 'Tagmodus' },
-  'menu.view.dayMode.tip': { en: 'Day Mode Display', fr: 'Affichage en mode jour', de: 'Anzeige im Tagmodus' },
-  'menu.view.nightMode.label': { en: 'Night Mode', fr: 'Mode nuit', de: 'Nachtmodus' },
-  'menu.view.nightMode.tip': { en: 'Night Mode Display', fr: 'Affichage en mode nuit', de: 'Anzeige im Nachtmodus' },
+  'menu.view.dayMode.label': { en: 'Day Mode', fr: 'Mode jour', de: 'Tagmodus', es: 'Modo día' },
+  'menu.view.dayMode.tip': {
+    en: 'Day Mode Display',
+    fr: 'Affichage en mode jour',
+    de: 'Anzeige im Tagmodus',
+    es: 'Pantalla en modo día',
+  },
+  'menu.view.nightMode.label': { en: 'Night Mode', fr: 'Mode nuit', de: 'Nachtmodus', es: 'Modo noche' },
+  'menu.view.nightMode.tip': {
+    en: 'Night Mode Display',
+    fr: 'Affichage en mode nuit',
+    de: 'Anzeige im Nachtmodus',
+    es: 'Pantalla en modo noche',
+  },
   // THE SWITCH'S OWN WORDS (stage C). The label NAMES THE LANGUAGE THE SCREEN IS IN, and the tooltip names the one
   // a press takes you to -- so the entry that changes the language is itself legible in the language you are in.
-  'menu.view.language.label': { en: 'Language: English', fr: 'Langue : français', de: 'Sprache: Englisch' },
+  'menu.view.language.label': {
+    en: 'Language: English',
+    fr: 'Langue : français',
+    de: 'Sprache: Englisch',
+    es: 'Idioma: inglés',
+  },
   'menu.view.language.tip': {
     en: 'Switch the interface to French',
     fr: "Basculer l'interface en anglais",
     de: 'Oberfläche auf Französisch umstellen',
+    es: 'Cambiar la interfaz al francés',
   },
   // THE SUBMENU PARENT'S OWN WORD (2026-11-07, `R8.3`, the owner's word "Ok I want a submenu for the languages and you
   // move all inside"). ONE NEW ROW, and it is a `.tip` and nothing else: the parent's LABEL is the row above it,
@@ -352,6 +433,7 @@ const MESSAGES = {
     en: 'Choose the language of the interface',
     fr: "Choisir la langue de l'interface",
     de: 'Sprache der Oberfläche auswählen',
+    es: 'Elegir el idioma de la interfaz',
   },
   // THE THREE LANGUAGE ENTRIES (2026-11-07, `R8.3`, the owner's answer to this act's control question -- "I don't
   // want a cycle, I want to have each language selectable"). ONE ROW PER ENTRY, and every label is spelled the
@@ -360,38 +442,60 @@ const MESSAGES = {
   // the screen, because a tooltip describes what THIS entry does. The two rows above stay exactly as committed --
   // the toggle entry they belong to is gone, no file asks them any more, and nothing was deleted (house rule: soft
   // delete only, no purge, committed text never rewritten).
-  'menu.view.langEnglish.label': { en: 'English', fr: 'English', de: 'English' },
+  'menu.view.langEnglish.label': { en: 'English', fr: 'English', de: 'English', es: 'English' },
   'menu.view.langEnglish.tip': {
     en: 'Show the interface in English',
     fr: "Afficher l'interface en anglais",
     de: 'Oberfläche auf Englisch anzeigen',
+    es: 'Mostrar la interfaz en inglés',
   },
-  'menu.view.langFrench.label': { en: 'Français', fr: 'Français', de: 'Français' },
+  'menu.view.langFrench.label': { en: 'Français', fr: 'Français', de: 'Français', es: 'Français' },
   'menu.view.langFrench.tip': {
     en: 'Show the interface in French',
     fr: "Afficher l'interface en français",
     de: 'Oberfläche auf Französisch anzeigen',
+    es: 'Mostrar la interfaz en francés',
   },
-  'menu.view.langGerman.label': { en: 'Deutsch', fr: 'Deutsch', de: 'Deutsch' },
+  'menu.view.langGerman.label': { en: 'Deutsch', fr: 'Deutsch', de: 'Deutsch', es: 'Deutsch' },
   'menu.view.langGerman.tip': {
     en: 'Show the interface in German',
     fr: "Afficher l'interface en allemand",
     de: 'Oberfläche auf Deutsch anzeigen',
+    es: 'Mostrar la interfaz en alemán',
   },
-  'menu.help.documentation.label': { en: 'Documentation', fr: 'Documentation', de: 'Dokumentation' },
+  'menu.view.langSpanish.label': { en: 'Español', fr: 'Español', de: 'Español', es: 'Español' },
+  'menu.view.langSpanish.tip': {
+    en: 'Show the interface in Spanish',
+    fr: "Afficher l'interface en espagnol",
+    de: 'Oberfläche auf Spanisch anzeigen',
+    es: 'Mostrar la interfaz en español',
+  },
+  'menu.help.documentation.label': {
+    en: 'Documentation',
+    fr: 'Documentation',
+    de: 'Dokumentation',
+    es: 'Documentación',
+  },
   'menu.help.documentation.tip': {
     en: 'Open Documentation',
     fr: 'Ouvrir la documentation',
     de: 'Dokumentation öffnen',
+    es: 'Abrir la documentación',
   },
-  'menu.help.about.label': { en: 'About', fr: 'À propos', de: 'Über' },
-  'menu.help.about.tip': { en: 'About the application', fr: "À propos de l'application", de: 'Über die Anwendung' },
+  'menu.help.about.label': { en: 'About', fr: 'À propos', de: 'Über', es: 'Acerca de' },
+  'menu.help.about.tip': {
+    en: 'About the application',
+    fr: "À propos de l'application",
+    de: 'Über die Anwendung',
+    es: 'Acerca de la aplicación',
+  },
 
-  'menu.session.logout.label': { en: 'Log out', fr: 'Se déconnecter', de: 'Abmelden' },
+  'menu.session.logout.label': { en: 'Log out', fr: 'Se déconnecter', de: 'Abmelden', es: 'Cerrar sesión' },
   'menu.session.logout.tip': {
     en: 'Sign out of this session',
     fr: 'Terminer cette session',
     de: 'Diese Sitzung beenden',
+    es: 'Cerrar esta sesión',
   },
   /* GROUP C OF `R8.3`'s STRING TRANCHES (2026-11-07, `docs/P8-PLAN.md` section 21's group list, run on the owner's
      word of this stop): THE EIGHT DIALOGS AND THE SENTENCES THEIR OPENERS SPEAK. 31 rows in five families -- the
@@ -408,58 +512,80 @@ const MESSAGES = {
 
   // The eight dialog HEADINGS, and the labels their inputs carry. `common.title.label` is ONE row shared by the New
   // node input and the New note input -- and it is the same word the notes table column asks, which group B owns.
-  'dialog.node.new.label': { en: 'New Node', fr: 'Nouveau nœud', de: 'Neuer Knoten' },
-  'dialog.node.rename.label': { en: 'Rename Node', fr: 'Renommer un nœud', de: 'Knoten umbenennen' },
-  'dialog.node.delete.label': { en: 'Delete Node', fr: 'Supprimer un nœud', de: 'Knoten löschen' },
-  'dialog.folder.move.label': { en: 'Move Folder', fr: 'Déplacer un dossier', de: 'Ordner verschieben' },
-  'dialog.note.new.label': { en: 'New Note', fr: 'Nouvelle note', de: 'Neue Notiz' },
-  'dialog.note.rename.label': { en: 'Rename Note', fr: 'Renommer une note', de: 'Notiz umbenennen' },
-  'dialog.note.delete.label': { en: 'Delete Note', fr: 'Supprimer une note', de: 'Notiz löschen' },
-  'dialog.note.move.label': { en: 'Move Note', fr: 'Déplacer une note', de: 'Notiz verschieben' },
-  'common.title.label': { en: 'Title', fr: 'Titre', de: 'Titel' },
-  'dialog.input.newName.label': { en: 'New Name', fr: 'Nouveau nom', de: 'Neuer Name' },
-  'dialog.input.newTitle.label': { en: 'New Title', fr: 'Nouveau titre', de: 'Neuer Titel' },
+  'dialog.node.new.label': { en: 'New Node', fr: 'Nouveau nœud', de: 'Neuer Knoten', es: 'Nuevo nodo' },
+  'dialog.node.rename.label': {
+    en: 'Rename Node',
+    fr: 'Renommer un nœud',
+    de: 'Knoten umbenennen',
+    es: 'Renombrar nodo',
+  },
+  'dialog.node.delete.label': { en: 'Delete Node', fr: 'Supprimer un nœud', de: 'Knoten löschen', es: 'Eliminar nodo' },
+  'dialog.folder.move.label': {
+    en: 'Move Folder',
+    fr: 'Déplacer un dossier',
+    de: 'Ordner verschieben',
+    es: 'Mover carpeta',
+  },
+  'dialog.note.new.label': { en: 'New Note', fr: 'Nouvelle note', de: 'Neue Notiz', es: 'Nueva nota' },
+  'dialog.note.rename.label': {
+    en: 'Rename Note',
+    fr: 'Renommer une note',
+    de: 'Notiz umbenennen',
+    es: 'Renombrar nota',
+  },
+  'dialog.note.delete.label': { en: 'Delete Note', fr: 'Supprimer une note', de: 'Notiz löschen', es: 'Eliminar nota' },
+  'dialog.note.move.label': { en: 'Move Note', fr: 'Déplacer une note', de: 'Notiz verschieben', es: 'Mover nota' },
+  'common.title.label': { en: 'Title', fr: 'Titre', de: 'Titel', es: 'Título' },
+  'dialog.input.newName.label': { en: 'New Name', fr: 'Nouveau nom', de: 'Neuer Name', es: 'Nuevo nombre' },
+  'dialog.input.newTitle.label': { en: 'New Title', fr: 'Nouveau titre', de: 'Neuer Titel', es: 'Nuevo título' },
 
   // What a dialog ASKS on the screen, before any button is pressed.
   'dialog.node.newParent.copy': {
     en: 'Pick the folder this new folder should live in - or none, which makes it a root.',
     fr: 'Choisissez le dossier où doit se trouver ce nouveau dossier - ou aucun, ce qui en fait une racine.',
     de: 'Wählen Sie den Ordner, in dem dieser neue Ordner liegen soll - oder keinen, was ihn zu einer Wurzel macht.',
+    es: 'Elija la carpeta donde debe vivir esta carpeta nueva - o ninguna, lo que la convierte en raíz.',
   },
   'dialog.note.newParent.copy': {
     en: 'Pick the folder this note should live in.',
     fr: 'Choisissez le dossier où doit se trouver cette note.',
     de: 'Wählen Sie den Ordner, in dem diese Notiz liegen soll.',
+    es: 'Elija la carpeta donde debe vivir esta nota.',
   },
   'dialog.folder.moveTarget.copy': {
     en: 'Please select the folder to move this folder into.',
     fr: 'Veuillez choisir le dossier dans lequel déplacer ce dossier.',
     de: 'Bitte wählen Sie den Ordner, in den dieser Ordner verschoben werden soll.',
+    es: 'Seleccione la carpeta a la que quiere mover esta carpeta.',
   },
   'dialog.note.moveTarget.copy': {
     en: 'Please select the Node where you want to move this note.',
     fr: 'Veuillez choisir le nœud où vous voulez déplacer cette note.',
     de: 'Bitte wählen Sie den Knoten, wohin Sie diese Notiz verschieben möchten.',
+    es: 'Seleccione el nodo donde quiere mover esta nota.',
   },
   'dialog.node.deleteAsk.copy': {
     en: 'Are you sure you want to delete this node?',
     fr: 'Voulez-vous vraiment supprimer ce nœud ?',
     de: 'Möchten Sie diesen Knoten wirklich löschen?',
+    es: '¿Seguro que quiere eliminar este nodo?',
   },
   'dialog.note.deleteAsk.copy': {
     en: 'Are you sure you want to delete this note?',
     fr: 'Voulez-vous vraiment supprimer cette note ?',
     de: 'Möchten Sie diese Notiz wirklich löschen?',
+    es: '¿Seguro que quiere eliminar esta nota?',
   },
   'dialog.delete.undoLater.copy': {
     en: 'You can undo this later.',
     fr: 'Vous pourrez annuler cela plus tard.',
     de: 'Sie können das später rückgängig machen.',
+    es: 'Puede deshacer esto más tarde.',
   },
 
   // The pair EVERY one of the eight dialogs offers, and the pair the unsaved-changes guard offers too.
-  'common.button.cancel.label': { en: 'Cancel', fr: 'Annuler', de: 'Abbrechen' },
-  'common.button.confirm.label': { en: 'Confirm', fr: 'Confirmer', de: 'Bestätigen' },
+  'common.button.cancel.label': { en: 'Cancel', fr: 'Annuler', de: 'Abbrechen', es: 'Cancelar' },
+  'common.button.confirm.label': { en: 'Confirm', fr: 'Confirmer', de: 'Bestätigen', es: 'Confirmar' },
 
   // The refusals and empty-field sentences the dialog OPENERS raise through `alert(...)`. Shared rows are named here
   // rather than duplicated: `alert.titleEmpty.copy` is the sentence the New note, the Rename note and the Rename node
@@ -468,41 +594,49 @@ const MESSAGES = {
     en: 'The title cannot be empty!',
     fr: 'Le titre ne peut pas être vide !',
     de: 'Der Titel darf nicht leer sein!',
+    es: '¡El título no puede estar vacío!',
   },
   'alert.nameEmpty.copy': {
     en: 'The name cannot be empty!',
     fr: 'Le nom ne peut pas être vide !',
     de: 'Der Name darf nicht leer sein!',
+    es: '¡El nombre no puede estar vacío!',
   },
   'alert.noteParentMissing.copy': {
     en: 'Please select the folder this note should live in !',
     fr: 'Veuillez choisir le dossier où doit se trouver cette note !',
     de: 'Bitte wählen Sie den Ordner, in dem diese Notiz liegen soll !',
+    es: '¡Seleccione la carpeta donde debe vivir esta nota!',
   },
   'alert.noteParentDeleted.copy': {
     en: 'This folder is deleted and cannot hold a new note: restore it, or choose another one.',
     fr: 'Ce dossier est supprimé et ne peut pas contenir de nouvelle note : restaurez-le, ou choisissez-en un autre.',
     de: 'Dieser Ordner ist gelöscht und kann keine neue Notiz enthalten: stellen Sie ihn wieder her, oder wählen Sie einen anderen.',
+    es: 'Esta carpeta está eliminada y no puede contener una nota nueva: restaurarla, o elegir otra.',
   },
   'alert.folderParentDeleted.copy': {
     en: 'This folder is deleted and cannot hold a new folder: restore it, or choose another one.',
     fr: 'Ce dossier est supprimé et ne peut pas contenir de nouveau dossier : restaurez-le, ou choisissez-en un autre.',
     de: 'Dieser Ordner ist gelöscht und kann keinen neuen Ordner enthalten: stellen Sie ihn wieder her, oder wählen Sie einen anderen.',
+    es: 'Esta carpeta está eliminada y no puede contener una carpeta nueva: restaurarla, o elegir otra.',
   },
   'alert.rootNodeUndeletable.copy': {
     en: 'The root node cannot be deleted: the tree needs a root.',
     fr: "Le nœud racine ne peut pas être supprimé : l'arborescence a besoin d'une racine.",
     de: 'Der Wurzelknoten kann nicht gelöscht werden: der Baum braucht eine Wurzel.',
+    es: 'El nodo raíz no puede eliminarse: el árbol necesita una raíz.',
   },
   'alert.moveNoteTargetMissing.copy': {
     en: 'Please select a node on which to move !',
     fr: 'Veuillez choisir un nœud vers lequel déplacer !',
     de: 'Bitte wählen Sie einen Knoten, wohin verschoben werden soll !',
+    es: '¡Seleccione un nodo sobre el que mover!',
   },
   'alert.moveFolderTargetMissing.copy': {
     en: 'Please select a folder to move into !',
     fr: 'Veuillez choisir un dossier dans lequel déplacer !',
     de: 'Bitte wählen Sie einen Ordner, in den verschoben werden soll !',
+    es: '¡Seleccione una carpeta a la que mover!',
   },
 
   // The unsaved-changes guard: one dialog, three strings, asked by every route that can throw away work in progress.
@@ -510,13 +644,15 @@ const MESSAGES = {
     en: 'Unsaved Changes',
     fr: 'Modifications non enregistrées',
     de: 'Nicht gespeicherte Änderungen',
+    es: 'Cambios sin guardar',
   },
   'dialog.unsaved.ask.copy': {
     en: 'You have unsaved changes. Do you want to discard them?',
     fr: 'Vous avez des modifications non enregistrées. Voulez-vous les abandonner ?',
     de: 'Sie haben nicht gespeicherte Änderungen. Möchten Sie sie verwerfen?',
+    es: 'Tiene cambios sin guardar. ¿Quiere descartarlos?',
   },
-  'dialog.unsaved.discard.label': { en: 'Discard', fr: 'Abandonner', de: 'Verwerfen' },
+  'dialog.unsaved.discard.label': { en: 'Discard', fr: 'Abandonner', de: 'Verwerfen', es: 'Descartar' },
 
   /* THE REST OF THE DIALOGS (2026-11-07, the owner's word "The dialogs are not done, do it"): the eight dialog
      components group C did NOT reach -- `AboutDialog`, `PropertiesDialog`, `NetworkErrorDialog`, `NotAuthorizedDialog`,
@@ -532,43 +668,71 @@ const MESSAGES = {
      gone -- the name still heads the dialog in `dialog.about.title.label`. */
 
   // Shared by more than one dialog, so the word is asked once from here.
-  'common.button.close.label': { en: 'Close', fr: 'Fermer', de: 'Schließen' },
-  'common.button.restore.label': { en: 'Restore', fr: 'Restaurer', de: 'Wiederherstellen' },
-  'common.button.diff.label': { en: 'Diff', fr: 'Différence', de: 'Unterschied' },
-  'common.button.insert.label': { en: 'Insert', fr: 'Insérer', de: 'Einfügen' },
-  'common.button.logout.label': { en: 'Log out', fr: 'Se déconnecter', de: 'Abmelden' },
-  'common.history.label': { en: 'History', fr: 'Historique', de: 'Verlauf' },
-  'common.name.label': { en: 'Name', fr: 'Nom', de: 'Name' },
-  'common.yes.label': { en: 'Yes', fr: 'Oui', de: 'Ja' },
-  'common.no.label': { en: 'No', fr: 'Non', de: 'Nein' },
-  'common.refusal.notAuthorized.copy': { en: 'Not authorized', fr: 'Non autorisé', de: 'Nicht berechtigt' },
+  'common.button.close.label': { en: 'Close', fr: 'Fermer', de: 'Schließen', es: 'Cerrar' },
+  'common.button.restore.label': { en: 'Restore', fr: 'Restaurer', de: 'Wiederherstellen', es: 'Restaurar' },
+  'common.button.diff.label': { en: 'Diff', fr: 'Différence', de: 'Unterschied', es: 'Diferencia' },
+  'common.button.insert.label': { en: 'Insert', fr: 'Insérer', de: 'Einfügen', es: 'Insertar' },
+  'common.button.logout.label': { en: 'Log out', fr: 'Se déconnecter', de: 'Abmelden', es: 'Cerrar sesión' },
+  'common.history.label': { en: 'History', fr: 'Historique', de: 'Verlauf', es: 'Historial' },
+  'common.name.label': { en: 'Name', fr: 'Nom', de: 'Name', es: 'Nombre' },
+  'common.yes.label': { en: 'Yes', fr: 'Oui', de: 'Ja', es: 'Sí' },
+  'common.no.label': { en: 'No', fr: 'Non', de: 'Nein', es: 'No' },
+  'common.refusal.notAuthorized.copy': {
+    en: 'Not authorized',
+    fr: 'Non autorisé',
+    de: 'Nicht berechtigt',
+    es: 'No autorizado',
+  },
 
   // The `Properties` dialog: its heading names the kind of row it was asked about, and its six lines are labelled.
   'dialog.properties.noteTitle.label': {
     en: 'Note properties',
     fr: 'Propriétés de la note',
     de: 'Eigenschaften der Notiz',
+    es: 'Propiedades de la nota',
   },
   'dialog.properties.folderTitle.label': {
     en: 'Folder properties',
     fr: 'Propriétés du dossier',
     de: 'Eigenschaften des Ordners',
+    es: 'Propiedades de la carpeta',
   },
-  'dialog.properties.identifier.label': { en: 'Identifier', fr: 'Identifiant', de: 'Kennung' },
-  'dialog.properties.state.label': { en: 'State', fr: 'État', de: 'Zustand' },
-  'dialog.properties.created.label': { en: 'Created', fr: 'Créé', de: 'Erstellt' },
-  'dialog.properties.revision.label': { en: 'Write counter', fr: "Compteur d'écriture", de: 'Schreibzähler' },
-  'dialog.properties.lastChanged.label': { en: 'Last changed', fr: 'Dernière modification', de: 'Letzte Änderung' },
+  'dialog.properties.identifier.label': { en: 'Identifier', fr: 'Identifiant', de: 'Kennung', es: 'Identificador' },
+  'dialog.properties.state.label': { en: 'State', fr: 'État', de: 'Zustand', es: 'Estado' },
+  'dialog.properties.created.label': { en: 'Created', fr: 'Créé', de: 'Erstellt', es: 'Creado' },
+  'dialog.properties.revision.label': {
+    en: 'Write counter',
+    fr: "Compteur d'écriture",
+    de: 'Schreibzähler',
+    es: 'Contador de escrituras',
+  },
+  'dialog.properties.lastChanged.label': {
+    en: 'Last changed',
+    fr: 'Dernière modification',
+    de: 'Letzte Änderung',
+    es: 'Última modificación',
+  },
 
   // The two frames `NetworkErrorDialog` draws: one for a request that got no answer, one for a refusal it did get.
-  'dialog.networkError.title.label': { en: 'Network Error', fr: 'Erreur réseau', de: 'Netzwerkfehler' },
-  'dialog.networkError.refused.label': { en: 'Refused', fr: 'Refusé', de: 'Abgelehnt' },
+  'dialog.networkError.title.label': {
+    en: 'Network Error',
+    fr: 'Erreur réseau',
+    de: 'Netzwerkfehler',
+    es: 'Error de red',
+  },
+  'dialog.networkError.refused.label': { en: 'Refused', fr: 'Refusé', de: 'Abgelehnt', es: 'Rechazado' },
   'dialog.networkError.body.copy': {
     en: 'A network error occurred',
     fr: 'Une erreur réseau est survenue',
     de: 'Ein Netzwerkfehler ist aufgetreten',
+    es: 'Se produjo un error de red',
   },
-  'dialog.networkError.messageLabel.label': { en: 'Error Message:', fr: "Message d'erreur :", de: 'Fehlermeldung:' },
+  'dialog.networkError.messageLabel.label': {
+    en: 'Error Message:',
+    fr: "Message d'erreur :",
+    de: 'Fehlermeldung:',
+    es: 'Mensaje de error:',
+  },
 
   /* GROUP D's LEFTOVER SENTENCE, KEYED 2026-11-07 (the owner's word "Yes all of it", answering the ask this hand put).
      The sentence the header above names as group D's leftover becomes TWO rows, cut at the two values it interpolates --
@@ -585,8 +749,9 @@ const MESSAGES = {
     en: 'URL was = ',
     fr: "L'URL était = ",
     de: 'URL war = ',
+    es: 'La URL era = ',
   },
-  'dialog.networkError.errorWord.copy': { en: ' error = ', fr: ' erreur = ', de: ' Fehler = ' },
+  'dialog.networkError.errorWord.copy': { en: ' error = ', fr: ' erreur = ', de: ' Fehler = ', es: ' error = ' },
 
   /* THE TWELVE SENTENCES CENSUS #3 COULD NOT READ (2026-11-07, the owner's word "Finish all the sentences remaining").
      Every one of them is a failure this application shows in THIS dialog -- the same `NetworkErrorDialog` whose heading
@@ -605,58 +770,69 @@ const MESSAGES = {
     en: 'Error loading tree',
     fr: "Erreur lors du chargement de l'arborescence",
     de: 'Fehler beim Laden des Baums',
+    es: 'Error al cargar el árbol',
   },
   'browse.tree.notesLoadFailedPrefix.copy': {
     en: 'Failed to load notes for node ',
     fr: 'Échec du chargement des notes pour le nœud ',
     de: 'Laden der Notizen für den Knoten fehlgeschlagen ',
+    es: 'No se pudieron cargar las notas del nodo ',
   },
-  'dialog.networkError.urlEqual.copy': { en: 'URL = ', fr: 'URL = ', de: 'URL = ' },
-  'dialog.networkError.errorComma.copy': { en: ', error = ', fr: ', erreur = ', de: ', Fehler = ' },
+  'dialog.networkError.urlEqual.copy': { en: 'URL = ', fr: 'URL = ', de: 'URL = ', es: 'URL = ' },
+  'dialog.networkError.errorComma.copy': { en: ', error = ', fr: ', erreur = ', de: ', Fehler = ', es: ', error = ' },
   'dialog.networkError.createNodeFailed.copy': {
     en: 'Failed to create node',
     fr: 'Échec de la création du nœud',
     de: 'Erstellen des Knotens fehlgeschlagen',
+    es: 'No se pudo crear el nodo',
   },
   'dialog.networkError.renameNodeFailedPrefix.copy': {
     en: 'Failed to rename node (id=',
     fr: 'Échec du renommage du nœud (id=',
     de: 'Umbenennen des Knotens fehlgeschlagen (id=',
+    es: 'No se pudo renombrar el nodo (id=',
   },
   'dialog.networkError.deleteNodeWord.copy': {
     en: 'Error deleting node: ',
     fr: 'Erreur lors de la suppression du nœud : ',
     de: 'Fehler beim Löschen des Knotens: ',
+    es: 'Error al eliminar el nodo: ',
   },
   'dialog.networkError.deleteNoteFailedPrefix.copy': {
     en: 'Error deleting note (id=',
     fr: 'Erreur lors de la suppression de la note (id=',
     de: 'Fehler beim Löschen der Notiz (id=',
+    es: 'Error al eliminar la nota (id=',
   },
   'dialog.networkError.moveFolderFailedPrefix.copy': {
     en: 'Failed to move folder (id=',
     fr: 'Échec du déplacement du dossier (id=',
     de: 'Verschieben des Ordners fehlgeschlagen (id=',
+    es: 'No se pudo mover la carpeta (id=',
   },
   'dialog.networkError.versionRestoreFailedPrefix.copy': {
     en: 'Failed to restore a saved version (id=',
     fr: "Échec de la restauration d'une version enregistrée (id=",
     de: 'Wiederherstellung einer gespeicherten Version fehlgeschlagen (id=',
+    es: 'No se pudo restaurar una versión guardada (id=',
   },
   'dialog.networkError.restoreRecordReadFailedPrefix.copy': {
     en: 'Could not read who brought a saved version back (note id=',
     fr: 'Impossible de lire qui a ramené une version enregistrée (id de note=',
     de: 'Konnte nicht lesen, wer eine gespeicherte Version zurückgebracht hat (Notiz id=',
+    es: 'No se pudo leer quién devolvió una versión guardada (id de nota=',
   },
   'dialog.networkError.restoreFolderFailedPrefix.copy': {
     en: 'Failed to restore folder (id=',
     fr: 'Échec de la restauration du dossier (id=',
     de: 'Wiederherstellung des Ordners fehlgeschlagen (id=',
+    es: 'No se pudo restaurar la carpeta (id=',
   },
   'dialog.networkError.restoreNoteFailedPrefix.copy': {
     en: 'Failed to restore note (id=',
     fr: 'Échec de la restauration de la note (id=',
     de: 'Wiederherstellung der Notiz fehlgeschlagen (id=',
+    es: 'No se pudo restaurar la nota (id=',
   },
 
   // The permission refusal: a heading, the paragraph that explains the two ways out, and the two buttons.
@@ -664,8 +840,14 @@ const MESSAGES = {
     en: 'You are signed in, but this application turns away every address for a signed-in caller whose login does not carry the role it gates on. Nothing you asked for was done. The two buttons below are the ways out of this screen: end the session, or sign in again.',
     fr: 'Vous êtes connecté, mais cette application écarte chaque adresse pour un appelant connecté dont la connexion ne porte pas le rôle exigé. Rien de ce que vous avez demandé a été fait. Les deux boutons ci-dessous sont les deux sorties de cet écran : terminer la session, ou se connecter de nouveau.',
     de: 'Sie sind angemeldet, aber diese Anwendung weist jede Adresse eines angemeldeten Aufrufenden zurück, dessen Anmeldung die benötigte Rolle nicht trägt. Nichts von dem, was Sie verlangt haben, wurde getan. Die beiden Schaltflächen unten sind die beiden Ausgänge aus diesem Bildschirm: die Sitzung beenden, oder sich neu anmelden.',
+    es: 'Ha iniciado sesión, pero esta aplicación rechaza todas las direcciones de un solicitante conectado cuyo inicio de sesión no lleva el rol que se comprueba. No se hizo nada de lo que pidió. Los dos botones de abajo son las salidas de esta pantalla: terminar la sesión, o volver a entrar.',
   },
-  'dialog.permission.loginAgain.label': { en: 'Log in again', fr: 'Se reconnecter', de: 'Erneut anmelden' },
+  'dialog.permission.loginAgain.label': {
+    en: 'Log in again',
+    fr: 'Se reconnecter',
+    de: 'Erneut anmelden',
+    es: 'Volver a entrar',
+  },
 
   'dialog.restore.refusal.copy': {
     en: 'Restore refused',
@@ -673,6 +855,7 @@ const MESSAGES = {
     fr: 'Restauration refusée',
 
     de: 'Wiederherstellung abgelehnt',
+    es: 'Restauración rechazada',
   },
 
   // The attachments dialog: its heading, the two words its chip answers, and the button that changes WHAT is listed.
@@ -680,34 +863,58 @@ const MESSAGES = {
     en: 'Attachments and Uploads',
     fr: 'Pièces jointes et envois',
     de: 'Anhänge und Uploads',
+    es: 'Adjuntos y envíos',
   },
-  'dialog.attachments.scopeAll.label': { en: 'All attachments', fr: 'Toutes les pièces jointes', de: 'Alle Anhänge' },
-  'dialog.attachments.scopeNote.label': { en: 'This note', fr: 'Cette note', de: 'Diese Notiz' },
+  'dialog.attachments.scopeAll.label': {
+    en: 'All attachments',
+    fr: 'Toutes les pièces jointes',
+    de: 'Alle Anhänge',
+    es: 'Todos los adjuntos',
+  },
+  'dialog.attachments.scopeNote.label': { en: 'This note', fr: 'Cette note', de: 'Diese Notiz', es: 'Esta nota' },
 
   // The `About` dialog. Four of these are data the application states about itself, and they are rows too: a French
   // reader reads `Version :` and `Créée par :` as easily as an English one reads the other spelling.
-  'dialog.about.title.label': { en: 'About NoteNode', fr: 'À propos de NoteNode', de: 'Über NoteNode' },
-  'dialog.about.user.label': { en: 'User:', fr: 'Utilisateur :', de: 'Benutzer:' },
+  'dialog.about.title.label': {
+    en: 'About NoteNode',
+    fr: 'À propos de NoteNode',
+    de: 'Über NoteNode',
+    es: 'Acerca de NoteNode',
+  },
+  'dialog.about.user.label': { en: 'User:', fr: 'Utilisateur :', de: 'Benutzer:', es: 'Usuario:' },
   'dialog.about.body.copy': {
     en: 'NoteNode is an advanced note-taking application.',
     fr: 'NoteNode est une application avancée de prise de notes.',
     de: 'NoteNode ist eine erweiterte Anwendung für Notizen.',
+    es: 'NoteNode es una aplicación avanzada de toma de notas.',
   },
-  'dialog.about.version.label': { en: 'Version: 0.0.0', fr: 'Version : 0.0.0', de: 'Version: 0.0.0' },
+  'dialog.about.version.label': {
+    en: 'Version: 0.0.0',
+    fr: 'Version : 0.0.0',
+    de: 'Version: 0.0.0',
+    es: 'Versión: 0.0.0',
+  },
   'dialog.about.author.label': {
     en: 'Created by: Julien BOUCARON',
     fr: 'Créée par : Julien BOUCARON',
     de: 'Erstellt von: Julien BOUCARON',
+    es: 'Creada por: Julien BOUCARON',
   },
 
   // The diff pane inside the History dialog: its close button, and the fixed words around the two moments it names.
-  'dialog.diff.close.label': { en: 'Close diff', fr: 'Fermer la comparaison', de: 'Vergleich schließen' },
+  'dialog.diff.close.label': {
+    en: 'Close diff',
+    fr: 'Fermer la comparaison',
+    de: 'Vergleich schließen',
+    es: 'Cerrar la comparación',
+  },
   'dialog.diff.header.copy': {
     en: 'History diff, older saved version first: saved',
     fr: "Comparaison des versions, la plus ancienne d'abord : enregistrée",
     de: 'Versionsvergleich, die ältere gespeicherte Version zuerst: gespeichert',
+    es: 'Comparación de versiones, la versión guardada más antigua primero: guardada',
   },
-  'dialog.diff.savedWord.label': { en: 'saved', fr: 'enregistrée', de: 'gespeichert' },
+  'dialog.diff.savedWord.label': { en: 'saved', fr: 'enregistrée', de: 'gespeichert', es: 'guardada' },
   /* THE HELP PAGE (2026-11-07, the owner's word "Add the translation for the Help/Documentation"): `views/HelpPage.vue`
      moves in, and with it the census group section 21 named F "RULED OUT (documentation, the owner's ruling)". His word
      of this day supersedes his word of 2026-11-07 ("(b) documentation, left in English") for this one surface; the
@@ -726,32 +933,40 @@ const MESSAGES = {
      product claims are corrected is a ruling for the owner, named here as a finding. */
 
   // One word used twice on this page, in the two caption sentences under the shortcuts table.
-  'common.word.and.copy': { en: 'and', fr: 'et', de: 'und' },
+  'common.word.and.copy': { en: 'and', fr: 'et', de: 'und', es: 'y' },
 
   // The page's own heading and the first card: its title, the login paragraph broken around the three route tokens it
   // shows as code, and its three buttons.
-  'help.page.title.label': { en: 'NoteNode — help', fr: 'NoteNode — aide', de: 'NoteNode — Hilfe' },
-  'help.signin.title.label': { en: 'Signing in', fr: 'Connexion', de: 'Anmelden' },
+  'help.page.title.label': {
+    en: 'NoteNode — help',
+    fr: 'NoteNode — aide',
+    de: 'NoteNode — Hilfe',
+    es: 'NoteNode - ayuda',
+  },
+  'help.signin.title.label': { en: 'Signing in', fr: 'Connexion', de: 'Anmelden', es: 'Inicio de sesión' },
   'help.signin.body.copy': {
     en: 'NoteNode has no login page and no login form. The SPA asks the backend whether the browser session is valid, and the backend hands the browser to Keycloak when it is not. Clicking',
     fr: "NoteNode n'a pas de page de connexion ni de formulaire. Le SPA demande au backend si la session du navigateur est valide, et le backend confie le navigateur à Keycloak quand elle ne l'est pas. Cliquez sur",
     de: 'NoteNode hat keine Anmeldeseite und kein Anmeldeformular. Das SPA fragt das Backend, ob die Browsersitzung gültig ist, und das Backend übergibt den Browser an Keycloak, wenn sie es nicht ist. Klicken auf',
+    es: 'NoteNode no tiene página de inicio de sesión ni formulario de inicio de sesión. La SPA pregunta al backend si la sesión del navegador es válida, y el backend entrega el navegador a Keycloak cuando no lo es. Al hacer clic en',
   },
-  'help.button.login.label': { en: 'Login', fr: 'Se connecter', de: 'Anmelden' },
-  'help.signin.goesTo.copy': { en: 'goes to', fr: 'mène à', de: 'führt zu' },
-  'help.signin.answersWord.copy': { en: 'that answers', fr: 'qui répond', de: 'das antwortet' },
+  'help.button.login.label': { en: 'Login', fr: 'Se connecter', de: 'Anmelden', es: 'Iniciar sesión' },
+  'help.signin.goesTo.copy': { en: 'goes to', fr: 'mène à', de: 'führt zu', es: 'lleva a' },
+  'help.signin.answersWord.copy': { en: 'that answers', fr: 'qui répond', de: 'das antwortet', es: 'que responde' },
   'help.signin.land.copy': {
     en: 'Keycloak authenticates you, and you land back in',
     fr: 'Keycloak vous authentifie, et vous revenez dans',
     de: 'Keycloak meldet Sie an, und Sie landen wieder in',
+    es: 'Keycloak le autentica, y vuelve a',
   },
   'help.signin.cookie.copy': {
     en: 'with a session cookie. The session cookie is the only credential the app reads; nothing is stored in localStorage.',
     fr: "avec un cookie de session. Le cookie de session est le seul identifiant que cette application lit ; rien n'est stocké dans localStorage.",
     de: 'mit einem Sitzungs-Cookie. Das Sitzungs-Cookie ist das einzige Anmeldemerkmal, das diese Anwendung liest; in localStorage wird nichts gespeichert.',
+    es: 'con una cookie de sesión. La cookie de sesión es la única credencial que lee la aplicación; nada se guarda en localStorage.',
   },
-  'help.button.browse.label': { en: 'Browse', fr: 'Parcourir', de: 'Durchsuchen' },
-  'help.button.back.label': { en: 'Back', fr: 'Retour', de: 'Zurück' },
+  'help.button.browse.label': { en: 'Browse', fr: 'Parcourir', de: 'Durchsuchen', es: 'Explorar' },
+  'help.button.back.label': { en: 'Back', fr: 'Retour', de: 'Zurück', es: 'Atrás' },
 
   // The shortcuts card: its title, its two column labels, the four actions its rows name, and the two caption
   // sentences under it -- each broken around the key names the page prints as code.
@@ -759,55 +974,70 @@ const MESSAGES = {
     en: 'Keyboard shortcuts (inside Browse)',
     fr: 'Raccourcis clavier (dans Parcourir)',
     de: 'Tastaturkürzel (in Durchsuchen)',
+    es: 'Atajos de teclado (dentro de Explorar)',
   },
-  'help.table.keys.label': { en: 'Keys', fr: 'Touches', de: 'Tasten' },
-  'help.table.action.label': { en: 'Action', fr: 'Action', de: 'Aktion' },
-  'help.shortcuts.newNote.label': { en: 'New note', fr: 'Nouvelle note', de: 'Neue Notiz' },
+  'help.table.keys.label': { en: 'Keys', fr: 'Touches', de: 'Tasten', es: 'Teclas' },
+  'help.table.action.label': { en: 'Action', fr: 'Action', de: 'Aktion', es: 'Acción' },
+  'help.shortcuts.newNote.label': { en: 'New note', fr: 'Nouvelle note', de: 'Neue Notiz', es: 'Nueva nota' },
   'help.shortcuts.renameNote.label': {
     en: 'Rename the selected note',
     fr: 'Renommer la note sélectionnée',
     de: 'Die ausgewählte Notiz umbenennen',
+    es: 'Renombrar la nota seleccionada',
   },
   'help.shortcuts.saveNote.label': {
     en: 'Save the note being edited',
     fr: 'Enregistrer la note en cours de modification',
     de: 'Die gerade bearbeitete Notiz speichern',
+    es: 'Guardar la nota que se está editando',
   },
   'help.shortcuts.deleteNote.label': {
     en: 'Delete the selected note',
     fr: 'Supprimer la note sélectionnée',
     de: 'Die ausgewählte Notiz löschen',
+    es: 'Eliminar la nota seleccionada',
   },
   'help.shortcuts.altStart.copy': {
     en: 'The actions above respond to',
     fr: 'Les actions ci-dessus répondent à',
     de: 'Die Aktionen oben reagieren auf',
+    es: 'Las acciones de arriba responden a',
   },
-  'help.shortcuts.altMac.copy': { en: 'and on macOS to', fr: 'et sur macOS à', de: 'und auf macOS auf' },
+  'help.shortcuts.altMac.copy': {
+    en: 'and on macOS to',
+    fr: 'et sur macOS à',
+    de: 'und auf macOS auf',
+    es: 'y en macOS a',
+  },
   'help.shortcuts.altAlso.copy': {
     en: 'as well — which also means',
     fr: 'également, ce qui signifie aussi que',
     de: 'ebenso — was auch bedeutet, dass',
+    es: 'también - lo que además significa que',
   },
   'help.shortcuts.altShadow.copy': {
     en: "shadow the browser's own close-tab / new-window keys (a known rough edge, untouched in P3).",
     fr: 'masquent les touches du navigateur pour fermer un onglet ou ouvrir une fenêtre (un défaut connu, non traité en P3).',
     de: 'die eigenen Tasten des Browsers zum Schließen eines Tabs oder Öffnens eines Fensters überdecken (eine bekannte Unebenheit, in P3 nicht behandelt).',
+    es: 'las teclas propias del navegador para cerrar una pestaña o abrir una ventana (un defecto conocido, sin tratar en P3).',
   },
   'help.shortcuts.cutBoundStart.copy': {
     en: 'The Edit menu\'s "Cut Note / Copy Note / Paste Note" entries are bound to',
     fr: 'Les entrées du menu Édition "Couper la note / Copier la note / Coller la note" sont liées à',
     de: 'Die Einträge des Menüs "Bearbeiten" mit "Notiz ausschneiden / Notiz kopieren / Notiz einfügen" sind gebunden an',
+    es: 'Las entradas del menú Editar "Cortar nota / Copiar nota / Pegar nota" están ligadas a',
   },
   'help.shortcuts.cutConsole.copy': {
     en: 'and they only write to the browser console: app-level note cut / copy / paste is not implemented.',
     fr: "et elles écrivent seulement dans la console du navigateur : couper / copier / coller une note au niveau de l'application n'est pas implémenté.",
     de: 'und sie schreiben nur in die Browser-Konsole: Notiz ausschneiden / kopieren / einfügen auf Anwendungsebene ist nicht implementiert.',
+    es: 'y solo escriben en la consola del navegador: cortar / copiar / pegar una nota a nivel de aplicación no está implementado.',
   },
   'help.shortcuts.cutCtrlTail.copy': {
     en: 'the same letters are deliberately not intercepted by the app, so they cut, copy and paste text inside the editor as you would expect.',
     fr: "les mêmes lettres ne sont délibérément pas interceptées par l'application, donc elles coupent, copient et collent le texte dans l'éditeur comme on s'y attend.",
     de: 'die gleichen Buchstaben werden von der Anwendung bewusst nicht abgefangen, also schneiden, kopieren und einfügen sie Text im Editor, wie man es erwartet.',
+    es: 'las mismas letras no son interceptadas deliberadamente por la aplicación, así que cortan, copian y pegan texto dentro del editor como se espera.',
   },
 
   // The Markdown card: its title, its two column labels, the sentence that names the editor, the four cells describing
@@ -816,74 +1046,102 @@ const MESSAGES = {
     en: 'Markdown blocks the editor renders',
     fr: "Blocs Markdown rendus par l'éditeur",
     de: 'Markdown-Blöcke, die der Editor rendert',
+    es: 'Bloques Markdown que el editor renderiza',
   },
-  'help.markdown.introStart.copy': { en: 'The editor is', fr: "L'éditeur est", de: 'Der Editor ist' },
+  'help.markdown.introStart.copy': {
+    en: 'The editor is',
+    fr: "L'éditeur est",
+    de: 'Der Editor ist',
+    es: 'El editor es',
+  },
   'help.markdown.introEnd.copy': {
     en: 'Everything below is a fenced code block whose opening fence names the renderer, i.e. three backticks, the language word, the body, then three backticks.',
     fr: "Tout ce qui suit est un bloc de code délimité dont la ligne d'ouverture nomme le moteur de rendu : trois accents graves, le mot du langage, le corps, puis trois accents graves.",
     de: 'Alles Folgende ist ein Codeblock mit Einfassungszeichen, dessen erste Zeile den Renderer nennt, also drei Backticks, das Wort der Sprache, der Inhalt, dann drei Backticks.',
+    es: 'Todo lo que sigue es un bloque de código delimitado cuya línea de apertura nombra el renderizador, es decir tres comillas invertidas, la palabra del lenguaje, el cuerpo, y luego tres comillas invertidas.',
   },
-  'help.table.block.label': { en: 'Block', fr: 'Bloc', de: 'Block' },
-  'help.table.renders.label': { en: 'Renders', fr: 'Rendu', de: 'Darstellung' },
+  'help.table.block.label': { en: 'Block', fr: 'Bloc', de: 'Block', es: 'Bloque' },
+  'help.table.renders.label': { en: 'Renders', fr: 'Rendu', de: 'Darstellung', es: 'Renderiza' },
   'help.markdown.katexStart.copy': {
     en: 'KaTeX math, e.g.',
     fr: 'Mathématiques KaTeX, par ex.',
     de: 'KaTeX-Mathematik, z. B.',
+    es: 'Matemáticas KaTeX, p. ej.',
   },
   'help.markdown.katexEnd.copy': {
     en: 'arrays, \\def macros',
     fr: 'tableaux, macros \\def',
     de: 'Arrays, \\def-Makros',
+    es: 'matrices, macros \\def',
   },
   'help.markdown.mermaid.copy': {
     en: 'Mermaid diagrams: flowchart, sequence, erDiagram, mindmap, timeline, …',
     fr: 'Diagrammes Mermaid : flowchart, sequence, erDiagram, mindmap, timeline, …',
     de: 'Mermaid-Diagramme: flowchart, sequence, erDiagram, mindmap, timeline, …',
+    es: 'Diagramas Mermaid: flowchart, sequence, erDiagram, mindmap, timeline, …',
   },
   'help.markdown.graphvizStart.copy': {
     en: 'Graphviz DOT graphs (Vditor 3.11.3 ships',
     fr: 'Graphes DOT Graphviz (Vditor 3.11.3 fournit',
     de: 'Graphviz-DOT-Graphen (Vditor 3.11.3 liefert',
+    es: 'Grafos DOT de Graphviz (Vditor 3.11.3 incluye',
   },
-  'help.markdown.emoticonCell.copy': { en: 'then a word', fr: 'puis un mot', de: 'dann ein Wort' },
+  'help.markdown.emoticonCell.copy': {
+    en: 'then a word',
+    fr: 'puis un mot',
+    de: 'dann ein Wort',
+    es: 'después una palabra',
+  },
   'help.markdown.emoticonStart.copy': {
     en: 'Emoticon completion — type',
     fr: "Complétion d'émoji — tapez",
     de: 'Emoticon-Vervollständigung — tippen Sie',
+    es: 'Completar emoticones - escriba',
   },
   'help.markdown.emoticonEnd.copy': {
     en: 'keep typing, press Enter',
     fr: 'continuez à taper, appuyez sur Entrée',
     de: 'weiter tippen, Eingabetaste drücken',
+    es: 'siga escribiendo, pulse Enter',
   },
   'help.markdown.cdn.copy': {
     en: 'Those renderers are loaded by Vditor from its default CDN, so they need internet access today. Vendoring them (offline / intranet use) is phase P7.1 of',
     fr: "Ces moteurs de rendu sont chargés par Vditor depuis son CDN par défaut, ils ont donc besoin d'un accès internet aujourd'hui. Les intégrer localement (usage hors ligne / intranet) est la phase P7.1 de",
     de: 'Diese Renderer lädt Vditor von seinem Standard-CDN, sie brauchen heute also Internetzugang. Sie lokal einzubetten (Nutzung ohne Netz / Intranet) ist Phase P7.1 von',
+    es: 'Esos renderizadores los carga Vditor desde su CDN predeterminado, así que hoy necesitan acceso a internet. Integrarlos localmente (uso sin red / intranet) es la fase P7.1 de',
   },
 
   // The "not built yet" card. Its three sentences are translated AS WRITTEN -- two of them name work this application
   // has since built, and that is the owner's to restate, not this hand's.
-  'help.notBuilt.title.label': { en: 'Not built yet', fr: 'Pas encore construit', de: 'Noch nicht gebaut' },
+  'help.notBuilt.title.label': {
+    en: 'Not built yet',
+    fr: 'Pas encore construit',
+    de: 'Noch nicht gebaut',
+    es: 'Todavía no construido',
+  },
   'help.notBuilt.assistant.copy': {
     en: 'The assistant panel (the lightbulb button) shows a placeholder — there is no AI behind it.',
     fr: "Le panneau assistant (le bouton ampoule) affiche un espace réservé — il n'y a pas d'IA derrière.",
     de: 'Das Assistant-Panel (die Glühbirnen-Schaltfläche) zeigt einen Platzhalter — dahinter ist keine KI.',
+    es: 'El panel asistente (el botón de la bombilla) muestra un espacio reservado - no hay ninguna IA detrás.',
   },
   'help.notBuilt.cutStart.copy': {
     en: 'Cut / copy / paste of a note as an app feature (the menu entries and the',
     fr: "Couper / copier / coller une note comme fonction de l'application (les entrées de menu et les",
     de: 'Notiz ausschneiden / kopieren / einfügen als Anwendungsfunktion (die Menüeinträge und die',
+    es: 'Cortar / copiar / pegar una nota como función de la aplicación (las entradas del menú y los',
   },
   'help.notBuilt.cutEnd.copy': {
     en: 'shortcuts exist but only log; a real implementation needs clipboard + move semantics and belongs to P5 / P8).',
     fr: 'raccourcis existent mais se contentent de journaliser ; une vraie implémentation demande le presse-papiers et la sémantique de déplacement, et relève de P5 / P8).',
     de: 'Kürzel existieren, aber sie protokollieren nur; eine echte Implementierung braucht Zwischenablage und Verschiebesemantik und gehört zu P5 / P8).',
+    es: 'atajos existen pero solo escriben en el registro; una implementación real necesita portapapeles y semántica de movimiento, y pertenece a P5 / P8).',
   },
   'help.notBuilt.parked.copy': {
     en: 'Export / import, tags, autosave, history diff view — parked in P8.',
     fr: 'Export / import, étiquettes, enregistrement automatique, comparaison des versions — en attente dans P8.',
     de: 'Export / Import, Etiketten, automatisches Speichern, Versionsvergleich — in P8 wartend.',
+    es: 'Exportar / importar, etiquetas, guardado automático, vista de diferencia del historial - aparcado en P8.',
   },
 
   // The last card: where the long documentation lives.
@@ -891,16 +1149,19 @@ const MESSAGES = {
     en: 'More documentation',
     fr: 'Documentation supplémentaire',
     de: 'Weitere Dokumentation',
+    es: 'Más documentación',
   },
   'help.docs.readme.copy': {
     en: 'The repository README carries the long Markdown tour (KaTeX, Mermaid, Graphviz examples) and',
     fr: 'Le README du dépôt porte la longue visite Markdown (exemples KaTeX, Mermaid, Graphviz) et',
     de: 'Die README des Repos enthält den langen Markdown-Rundgang (KaTeX, Mermaid, Graphviz Beispiele) und',
+    es: 'El README del repositorio lleva la visita Markdown larga (ejemplos de KaTeX, Mermaid y Graphviz) y',
   },
   'help.docs.holds.copy': {
     en: 'holds the setup notes, the baseline smoke checklists and the phased plan:',
     fr: "contient les notes d'installation, les listes de contrôle de fumée de référence et le plan par phases :",
     de: 'enthält die Hinweise zur Einrichtung, die Smoke-Kontrolllisten der Grundlage und den Phasenplan:',
+    es: 'contiene las notas de configuración, las listas de comprobación de humo de referencia y el plan por fases:',
   },
 
   // ---------------------------------------------------------------------------------------------
@@ -917,49 +1178,58 @@ const MESSAGES = {
   // writing a fourth copy of those words, because one spelling of one word is the ruling `R3` made and not a coincidence.
 
   // The two history tables' column headers. `Restore` and `Diff` are the rows the dialog's own buttons already ask.
-  'history.table.createdDate.label': { en: 'Created At', fr: 'Date de création', de: 'Erstellt am' },
-  'history.table.active.label': { en: 'Active', fr: 'Actif', de: 'Aktiv' },
-  'history.table.operation.label': { en: 'Operation', fr: 'Opération', de: 'Vorgang' },
-  'history.table.parent.label': { en: 'Parent', fr: 'Dossier parent', de: 'Elternordner' },
+  'history.table.createdDate.label': { en: 'Created At', fr: 'Date de création', de: 'Erstellt am', es: 'Creado el' },
+  'history.table.active.label': { en: 'Active', fr: 'Actif', de: 'Aktiv', es: 'Activo' },
+  'history.table.operation.label': { en: 'Operation', fr: 'Opération', de: 'Vorgang', es: 'Operación' },
+  'history.table.parent.label': { en: 'Parent', fr: 'Dossier parent', de: 'Elternordner', es: 'Carpeta principal' },
 
   // The two words a saved row's `active` flag prints, and the line that says which moment either word speaks about.
   // `Live` and `Deleted` are the tree's and the notes table's words too (`../features/trash/trashLabels.ts`), so they
   // carry the `common.` prefix: one row for one word, wherever a table prints it.
-  'common.state.live.label': { en: 'Live', fr: 'En ligne', de: 'Live' },
-  'common.state.deleted.label': { en: 'Deleted', fr: 'Supprimé', de: 'Gelöscht' },
+  'common.state.live.label': { en: 'Live', fr: 'En ligne', de: 'Live', es: 'En línea' },
+  'common.state.deleted.label': { en: 'Deleted', fr: 'Supprimé', de: 'Gelöscht', es: 'Eliminado' },
   'history.folder.liveLine.copy': {
     en: 'yes - the folder was live when this row was saved',
     fr: 'oui - le dossier était en ligne quand cette ligne a été enregistrée',
     de: 'ja - der Ordner war live, als diese Zeile gespeichert wurde',
+    es: 'sí - la carpeta estaba activa cuando se guardó esta fila',
   },
   'history.folder.deletedLine.copy': {
     en: 'no - the folder was deleted when this row was saved',
     fr: 'non - le dossier a été supprimé quand cette ligne a été enregistrée',
     de: 'nein - der Ordner wurde gelöscht, als diese Zeile gespeichert wurde',
+    es: 'no - la carpeta estaba eliminada cuando se guardó esta fila',
   },
   'history.note.liveLine.copy': {
     en: 'yes - the note was live when this row was saved',
     fr: 'oui - la note était en ligne quand cette ligne a été enregistrée',
     de: 'ja - die Notiz war live, als diese Zeile gespeichert wurde',
+    es: 'sí - la nota estaba activa cuando se guardó esta fila',
   },
   'history.note.deletedLine.copy': {
     en: 'no - the note was deleted when this row was saved',
     fr: 'non - la note a été supprimée quand cette ligne a été enregistrée',
     de: 'nein - die Notiz wurde gelöscht, als diese Zeile gespeichert wurde',
+    es: 'no - la nota estaba eliminada cuando se guardó esta fila',
   },
 
   // The folder pane's plain-text block (a `<pre>`, one value per line). THE PADDING TRAVELS INSIDE EACH ROW, in both
   // languages: the block is monospaced and its column is the label's own width, so padding the code added would have
   // to be a width PER LANGUAGE -- which is what these rows already are. English pads to 11 characters exactly as the
   // literals it replaces did; French pads to 15, the width its own longest label needs.
-  'history.folder.rowName.copy': { en: 'Name:      ', fr: 'Nom :          ', de: 'Name:      ' },
-  'history.folder.rowFolder.copy': { en: 'Folder:    ', fr: 'Dossier :      ', de: 'Ordner:    ' },
-  'history.folder.rowParent.copy': { en: 'Parent:    ', fr: 'Parent :       ', de: 'Eltern:    ' },
-  'history.folder.rowActive.copy': { en: 'Active:    ', fr: 'Actif :        ', de: 'Aktiv:   ' },
-  'history.folder.rowOperation.copy': { en: 'Operation: ', fr: 'Opération :    ', de: 'Vorgang:  ' },
-  'history.folder.rowCreated.copy': { en: 'Created:   ', fr: 'Créé :         ', de: 'Erstellt:' },
-  'history.folder.rowId.copy': { en: 'Row:       ', fr: 'Ligne :        ', de: 'Zeile:   ' },
-  'history.folder.rowReplaced.copy': { en: 'Replaced:  ', fr: 'Remplacée :    ', de: 'Ersetzt:  ' },
+  'history.folder.rowName.copy': { en: 'Name:      ', fr: 'Nom :          ', de: 'Name:      ', es: 'Nombre:     ' },
+  'history.folder.rowFolder.copy': { en: 'Folder:    ', fr: 'Dossier :      ', de: 'Ordner:    ', es: 'Carpeta:    ' },
+  'history.folder.rowParent.copy': { en: 'Parent:    ', fr: 'Parent :       ', de: 'Eltern:    ', es: 'Principal:  ' },
+  'history.folder.rowActive.copy': { en: 'Active:    ', fr: 'Actif :        ', de: 'Aktiv:   ', es: 'Activo:     ' },
+  'history.folder.rowOperation.copy': {
+    en: 'Operation: ',
+    fr: 'Opération :    ',
+    de: 'Vorgang:  ',
+    es: 'Operación:  ',
+  },
+  'history.folder.rowCreated.copy': { en: 'Created:   ', fr: 'Créé :         ', de: 'Erstellt:', es: 'Creado:     ' },
+  'history.folder.rowId.copy': { en: 'Row:       ', fr: 'Ligne :        ', de: 'Zeile:   ', es: 'Fila:       ' },
+  'history.folder.rowReplaced.copy': { en: 'Replaced:  ', fr: 'Remplacée :    ', de: 'Ersetzt:  ', es: 'Sustituido: ' },
 
   // What the two panels answer when there is nothing to read, and the two sentences a root folder's rows carry.
   // `noneIsRootStart` and `parentTop` are ONE sentence cut at the phrase the table's own cell shares with the detail
@@ -968,22 +1238,31 @@ const MESSAGES = {
     en: 'This folder has no saved state to read.',
     fr: "Ce dossier n'a aucun état enregistré à lire.",
     de: 'Dieser Ordner hat keinen gespeicherten Zustand zum Lesen.',
+    es: 'Esta carpeta no tiene ningún estado guardado que leer.',
   },
   'history.note.none.copy': {
     en: 'nothing on show - this note has no saved version to read',
     fr: "rien à afficher - cette note n'a aucune version enregistrée à lire",
     de: 'nichts angezeigt - diese Notiz hat keine gespeicherte Version zum Lesen',
+    es: 'nada mostrado - esta nota no tiene ninguna versión guardada que leer',
   },
-  'history.folder.parentTop.copy': { en: 'top of the tree', fr: "sommet de l'arborescence", de: 'Spitze des Baums' },
+  'history.folder.parentTop.copy': {
+    en: 'top of the tree',
+    fr: "sommet de l'arborescence",
+    de: 'Spitze des Baums',
+    es: 'raíz del árbol',
+  },
   'history.folder.noneIsRootStart.copy': {
     en: 'none: this folder is the ',
     fr: 'aucun : ce dossier est le ',
     de: 'keiner: dieser Ordner ist die ',
+    es: 'ninguna: esta carpeta es la ',
   },
   'history.folder.newestState.copy': {
     en: 'nothing yet (this is the newest saved state)',
     fr: "rien encore (c'est la version enregistrée la plus récente)",
     de: 'noch nichts (das ist der neueste gespeicherte Zustand)',
+    es: 'nada todavía (este es el estado guardado más reciente)',
   },
 
   // The diff pane's lines, keyed as the FRAGMENTS around the two numbers it names -- the same shape the help page
@@ -992,31 +1271,37 @@ const MESSAGES = {
     en: 'Nothing differs: these two saved versions hold the same text.',
     fr: 'Aucune différence : ces deux versions enregistrées contiennent le même texte.',
     de: 'Kein Unterschied: diese beiden gespeicherten Versionen enthalten denselben Text.',
+    es: 'No difiere nada: estas dos versiones guardadas contienen el mismo texto.',
   },
   'history.diff.tooManyStart.copy': {
     en: 'Too many changed lines to compare one by one: ',
     fr: 'Trop de lignes modifiées pour les comparer une à une : ',
     de: 'Zu viele geänderte Zeilen, um sie einzeln zu vergleichen: ',
+    es: 'Demasiadas líneas cambiadas para compararlas una por una: ',
   },
   'history.diff.tooManyOlder.copy': {
     en: ' line(s) only in the older version and ',
     fr: ' ligne(s) seulement dans la version plus ancienne et ',
     de: ' Zeile(n) nur in der älteren Version und ',
+    es: ' línea(s) solo en la versión más antigua y ',
   },
   'history.diff.tooManyNewer.copy': {
     en: ' line(s) only in the newer, listed whole.',
     fr: ' ligne(s) seulement dans la plus récente, listées entières.',
     de: ' Zeile(n) nur in der neueren, vollständig aufgelistet.',
+    es: ' línea(s) solo en la más reciente, listadas enteras.',
   },
   'history.diff.countNewer.copy': {
     en: ' line(s) only in the newer version, ',
     fr: ' ligne(s) seulement dans la version plus récente, ',
     de: ' Zeile(n) nur in der neueren Version, ',
+    es: ' línea(s) solo en la versión más reciente, ',
   },
   'history.diff.countOlder.copy': {
     en: ' line(s) only in the older.',
     fr: ' ligne(s) seulement dans la plus ancienne.',
     de: ' Zeile(n) nur in der älteren.',
+    es: ' línea(s) solo en la más antigua.',
   },
 
   // The dialog's OWN markup: the two lines it prints beside its heading, and the word beside its event count. Each is
@@ -1025,24 +1310,26 @@ const MESSAGES = {
     en: 'Brought back from an old saved version: ',
     fr: "Ramenée d'une version enregistrée : ",
     de: 'Zurückgeholt aus einer alten gespeicherten Version: ',
+    es: 'Devuelta de una versión guardada antigua: ',
   },
-  'history.restore.count.copy': { en: 'recorded', fr: 'enregistrée(s)', de: 'erfasst' },
+  'history.restore.count.copy': { en: 'recorded', fr: 'enregistrée(s)', de: 'erfasst', es: 'registrada(s)' },
   'history.rowOnShow.copy': {
     en: 'The row on show, as it was when it was saved: ',
     fr: "La ligne affichée, telle qu'elle était au moment de son enregistrement : ",
     de: 'Die angezeigte Zeile, so wie sie beim Speichern war: ',
+    es: 'La fila mostrada, como estaba cuando se guardó: ',
   },
 
   // The read-only preview's own placeholder text -- Markdown headings, drawn AS headings while the row arrives.
-  'history.preview.loading.copy': { en: '# Loading', fr: '# Chargement', de: '# Laden' },
-  'history.preview.empty.copy': { en: '# Empty', fr: '# Vide', de: '# Leer' },
-  'history.preview.noValue.copy': { en: 'No value', fr: 'Aucune valeur', de: 'Kein Wert' },
+  'history.preview.loading.copy': { en: '# Loading', fr: '# Chargement', de: '# Laden', es: '# Cargando' },
+  'history.preview.empty.copy': { en: '# Empty', fr: '# Vide', de: '# Leer', es: '# Vacío' },
+  'history.preview.noValue.copy': { en: 'No value', fr: 'Aucune valeur', de: 'Kein Wert', es: 'Sin valor' },
 
   // The two words `../features/changeAttribution/changeLabels.ts` spells for a row nobody has ever written. That file
   // is ONE spelling for four surfaces (the note list, the tree's hover text, the `Properties` dialog, this dialog's
   // restore line), so these two rows carry the `common.` prefix from the start.
-  'common.change.noAuthor.label': { en: 'nobody', fr: 'personne', de: 'niemand' },
-  'common.change.noMoment.label': { en: 'never', fr: 'jamais', de: 'nie' },
+  'common.change.noAuthor.label': { en: 'nobody', fr: 'personne', de: 'niemand', es: 'nadie' },
+  'common.change.noMoment.label': { en: 'never', fr: 'jamais', de: 'nie', es: 'nunca' },
 
   // ---------------------------------------------------------------------------------------------
   // GROUP D: THE ATTACHMENT SURFACE, THE UPLOAD NOTICES AND THE EDITOR'S OWN WORDS (2026-11-07, the owner's word
@@ -1054,22 +1341,29 @@ const MESSAGES = {
   // 'Created At' and `history.preview.loading.copy` for the editor's `# Loading` -- one word, one row, wherever a table
   // or an instance prints it. `attachment.table.type.label` is the one row where ENGLISH AND FRENCH spell the same word
   // ('Type'), and that is pinned as a fifth key in the "same word in both languages" list rather than hidden.
-  'attachment.table.filename.label': { en: 'Filename', fr: 'Nom du fichier', de: 'Dateiname' },
-  'attachment.table.type.label': { en: 'Type', fr: 'Type', de: 'Typ' },
+  'attachment.table.filename.label': {
+    en: 'Filename',
+    fr: 'Nom du fichier',
+    de: 'Dateiname',
+    es: 'Nombre del archivo',
+  },
+  'attachment.table.type.label': { en: 'Type', fr: 'Type', de: 'Typ', es: 'Tipo' },
   'attachment.load.failed.copy': {
     en: 'Failed to load attachments',
     fr: 'Échec de lecture des pièces jointes',
     de: 'Anhänge konnten nicht geladen werden',
+    es: 'No se pudieron leer los adjuntos',
   },
 
   // The two words this application writes on its own toolbar buttons. A `tip` is Vditor's hover word, and Vditor fixes
   // the language of an instance when it is BUILT -- so these two rows change when the instance is rebuilt, not when a
   // language is pressed. That is the wall `R4` names, and it is named here rather than pretended away.
-  'editor.toolbar.save.tip': { en: 'Save', fr: 'Enregistrer', de: 'Speichern' },
+  'editor.toolbar.save.tip': { en: 'Save', fr: 'Enregistrer', de: 'Speichern', es: 'Guardar' },
   'editor.toolbar.attachments.tip': {
     en: 'List Attachments',
     fr: 'Lister les pièces jointes',
     de: 'Anhänge auflisten',
+    es: 'Listar adjuntos',
   },
 
   // What an upload answers with, in a Quasar `Notify`.
@@ -1077,11 +1371,13 @@ const MESSAGES = {
     en: 'File already exists, using existing entry',
     fr: "Le fichier existe déjà, l'entrée existante est utilisée",
     de: 'Die Datei existiert bereits, der vorhandene Eintrag wird verwendet',
+    es: 'El archivo ya existe, se usa la entrada existente',
   },
   'editor.upload.saved.copy': {
     en: 'Upload saved successfully!',
     fr: 'Envoi enregistré avec succès !',
     de: 'Upload erfolgreich gespeichert!',
+    es: '¡Envío guardado correctamente!',
   },
 
   // The editor's own four sentences: the two a save answers with, and the two refusals -- a row with no identifier, and
@@ -1092,26 +1388,31 @@ const MESSAGES = {
     en: 'Note saved successfully!',
     fr: 'Note enregistrée avec succès !',
     de: 'Notiz erfolgreich gespeichert!',
+    es: '¡Nota guardada correctamente!',
   },
   'editor.save.failed.copy': {
     en: 'An error occurred while saving.',
     fr: "Une erreur est survenue pendant l'enregistrement.",
     de: 'Beim Speichern ist ein Fehler aufgetreten.',
+    es: 'Se produjo un error al guardar.',
   },
   'editor.noIdentifier.copy': {
     en: 'This note has no identifier - there is no note to edit, and nothing was saved.',
     fr: "Cette note n'a pas d'identifiant - il n'y a aucune note à éditer, et rien n'a été enregistré.",
     de: 'Diese Notiz hat keine Kennung - es gibt keine Notiz zu bearbeiten, und nichts wurde gespeichert.',
+    es: 'Esta nota no tiene identificador - no hay nota que editar, y no se guardó nada.',
   },
   'editor.markedNote.save.copy': {
     en: 'This note is deleted - it opens read-only, and nothing typed here can be saved.',
     fr: "Cette note est supprimée - elle s'ouvre en lecture seule, et rien de ce qui y est tapé ne peut être enregistré.",
     de: 'Diese Notiz ist gelöscht - sie wird schreibgeschützt geöffnet, und nichts hier Getipptes kann gespeichert werden.',
+    es: 'Esta nota está eliminada - se abre solo en lectura, y nada de lo que se escriba aquí puede guardarse.',
   },
   'editor.markedNote.insert.copy': {
     en: 'This note is deleted - it opens read-only, and nothing can be inserted into it.',
     fr: "Cette note est supprimée - elle s'ouvre en lecture seule, et rien ne peut y être inséré.",
     de: 'Diese Notiz ist gelöscht - sie wird schreibgeschützt geöffnet, und in sie kann nichts eingefügt werden.',
+    es: 'Esta nota está eliminada - se abre solo en lectura, y no se puede insertar nada en ella.',
   },
 
   // ---------------------------------------------------------------------------------------------
@@ -1125,53 +1426,75 @@ const MESSAGES = {
   // word), `common.title.label` (the notes table's column and the Properties dialog's first line are one word), and
   // `common.state.deleted.label` (the history tranche wrote the word a marked row prints; `trashLabels.ts` takes it
   // instead of spelling 'Deleted' a third time).
-  'tree.panel.title.label': { en: 'Tree Nodes', fr: "Nœuds de l'arborescence", de: 'Baumknoten' },
+  'tree.panel.title.label': {
+    en: 'Tree Nodes',
+    fr: "Nœuds de l'arborescence",
+    de: 'Baumknoten',
+    es: 'Nodos del árbol',
+  },
   'tree.panel.showDeleted.tip': {
     en: 'Show the folders you deleted',
     fr: 'Afficher les dossiers que vous avez supprimés',
     de: 'Die gelöschten Ordner anzeigen',
+    es: 'Mostrar las carpetas que eliminó',
   },
   'notes.panel.title.label': {
     en: 'Notes',
     fr: 'Notes',
     de: 'Notizen',
+    es: 'Notas',
   }, // the SIXTH same-word key: French writes 'Notes' as English does
   'notes.panel.showDeleted.tip': {
     en: 'Show the notes you deleted',
     fr: 'Afficher les notes que vous avez supprimées',
     de: 'Die gelöschten Notizen anzeigen',
+    es: 'Mostrar las notas que eliminó',
   },
-  'notes.panel.history.tip': { en: 'History of the note', fr: 'Historique de la note', de: 'Verlauf der Notiz' },
+  'notes.panel.history.tip': {
+    en: 'History of the note',
+    fr: 'Historique de la note',
+    de: 'Verlauf der Notiz',
+    es: 'Historial de la nota',
+  },
   // ONE row, asked by BOTH panels -- the census counted 'Show deleted' as a word two files share long before this commit.
-  'common.tick.showDeleted.label': { en: 'Show deleted', fr: 'Afficher les supprimés', de: 'Gelöschte anzeigen' },
+  'common.tick.showDeleted.label': {
+    en: 'Show deleted',
+    fr: 'Afficher les supprimés',
+    de: 'Gelöschte anzeigen',
+    es: 'Mostrar eliminados',
+  },
   // The four sentences these two panels print in their caption line when a pick stopped existing. They are ONE family:
   // which row left, which table it left, and whether it left or was simply never on show.
   'trash.cleared.noteGone.copy': {
     en: 'Selection cleared: the note you picked was deleted and left this table.',
     fr: 'Sélection effacée : la note choisie a été supprimée et a quitté ce tableau.',
     de: 'Auswahl gelöscht: die gewählte Notiz wurde gelöscht und hat diese Tabelle verlassen.',
+    es: 'Selección borrada: la nota que eligió fue eliminada y salió de esta tabla.',
   },
   'trash.cleared.noteOffShow.copy': {
     en: 'Selection cleared: the note you picked is deleted and is not on show in this table.',
     fr: "Sélection effacée : la note choisie est supprimée et n'est pas affichée dans ce tableau.",
     de: 'Auswahl gelöscht: die gewählte Notiz ist gelöscht und wird in dieser Tabelle nicht angezeigt.',
+    es: 'Selección borrada: la nota que eligió está eliminada y no se muestra en esta tabla.',
   },
   'trash.cleared.folderGone.copy': {
     en: 'Selection cleared: the folder you picked was deleted and left this tree.',
     fr: 'Sélection effacée : le dossier choisi a été supprimé et a quitté cette arborescence.',
     de: 'Auswahl gelöscht: der gewählte Ordner wurde gelöscht und hat diesen Baum verlassen.',
+    es: 'Selección borrada: la carpeta que eligió fue eliminada y salió de este árbol.',
   },
   'trash.cleared.folderOffShow.copy': {
     en: 'Selection cleared: the folder you picked is deleted and is not on show in this tree.',
     fr: "Sélection effacée : le dossier choisi est supprimé et n'est pas affiché dans cette arborescence.",
     de: 'Auswahl gelöscht: der gewählte Ordner ist gelöscht und wird in diesem Baum nicht angezeigt.',
+    es: 'Selección borrada: la carpeta que eligió está eliminada y no se muestra en este árbol.',
   },
   // The mobile mode chip: the wide screen says which LAYOUT it is in, a narrow screen says which PANEL is open. Four
   // words, four rows -- `AI` is the honest placeholder the ruling of 2026-11-01 kept, and its French is 'IA'.
-  'layout.mode.desktop.label': { en: 'Desktop', fr: 'Bureau', de: 'Desktop' },
-  'layout.mode.tree.label': { en: 'Tree', fr: 'Arborescence', de: 'Baum' },
-  'layout.mode.editor.label': { en: 'Editor', fr: 'Éditeur', de: 'Editor' },
-  'layout.mode.assistant.label': { en: 'AI', fr: 'IA', de: 'KI' },
+  'layout.mode.desktop.label': { en: 'Desktop', fr: 'Bureau', de: 'Desktop', es: 'Escritorio' },
+  'layout.mode.tree.label': { en: 'Tree', fr: 'Arborescence', de: 'Baum', es: 'Árbol' },
+  'layout.mode.editor.label': { en: 'Editor', fr: 'Éditeur', de: 'Editor', es: 'Editor' },
+  'layout.mode.assistant.label': { en: 'AI', fr: 'IA', de: 'KI', es: 'IA' },
 
   // ---------------------------------------------------------------------------------------------
   // GROUP A: THE CHROME A USER SEES FIRST (2026-11-07, the owner's report "There is still a 'Search notes...' place
@@ -1185,40 +1508,55 @@ const MESSAGES = {
     en: 'Welcome to NoteNode',
     fr: 'Bienvenue dans NoteNode',
     de: 'Willkommen bei NoteNode',
+    es: 'Bienvenido a NoteNode',
   },
   'home.body.copy': {
     en: 'This is a simple app where you can edit, preview, and export markdown content.',
     fr: 'Ceci est une application simple où vous pouvez éditer, prévisualiser et exporter du contenu markdown.',
     de: 'Dies ist eine einfache Anwendung, in der Sie Markdown-Inhalt bearbeiten, ansehen und exportieren können.',
+    es: 'Esta es una aplicación sencilla donde puede editar, previsualizar y exportar contenido markdown.',
   },
   // The catch-all page: what its card says, the line under the picture, and the alternative text that picture carries.
-  'page.notFound.title.label': { en: 'Nothing to see here', fr: 'Rien à voir ici', de: 'Hier gibt es nichts zu sehen' },
+  'page.notFound.title.label': {
+    en: 'Nothing to see here',
+    fr: 'Rien à voir ici',
+    de: 'Hier gibt es nichts zu sehen',
+    es: 'Nada que ver aquí',
+  },
   'page.notFound.body.copy': {
     en: 'NoteNode: Sorry, unknown page.',
     fr: 'NoteNode : Désolé, page inconnue.',
     de: 'NoteNode: Leider unbekannte Seite.',
+    es: 'NoteNode: Lo siento, página desconocida.',
   },
   // THE CENSUS MISS, named and not smoothed over: the scratch census's attribute rule has no `alt`, so it never counted
   // these words -- and an `alt` is the copy a screen reader reads. It is a `.label` row because that is what it is.
-  'page.notFound.image.label': { en: 'Not found', fr: 'Introuvable', de: 'Nicht gefunden' },
+  'page.notFound.image.label': { en: 'Not found', fr: 'Introuvable', de: 'Nicht gefunden', es: 'No encontrada' },
   // The top bar: this application's own name (the SEVENTH same-word key -- a brand, French spells it as English writes it)
   // and the two words its two toggle buttons answer to a pointer and to a screen reader.
-  'chrome.brand.label': { en: 'NoteNode', fr: 'NoteNode', de: 'NoteNode' },
+  'chrome.brand.label': { en: 'NoteNode', fr: 'NoteNode', de: 'NoteNode', es: 'NoteNode' },
   'chrome.toggleSidebar.label': {
     en: 'Toggle sidebar',
     fr: 'Basculer le panneau latéral',
     de: 'Seitenleiste umschalten',
+    es: 'Alternar barra lateral',
   },
-  'chrome.toggleAssistant.label': { en: 'Toggle AI', fr: "Basculer l'IA", de: 'KI umschalten' },
+  'chrome.toggleAssistant.label': { en: 'Toggle AI', fr: "Basculer l'IA", de: 'KI umschalten', es: 'Alternar IA' },
   // The search box's own hint -- `R2`'s `.copy` suffix, the suffix this whole row of work exists to allow.
-  'search.bar.placeholder.copy': { en: 'Search notes...', fr: 'Rechercher des notes...', de: 'Notizen durchsuchen...' },
+  'search.bar.placeholder.copy': {
+    en: 'Search notes...',
+    fr: 'Rechercher des notes...',
+    de: 'Notizen durchsuchen...',
+    es: 'Buscar notas...',
+  },
   // The assistant panel, asked TWICE by the two layouts: its heading (the EIGHTH same-word key -- French writes
   // 'Assistant' as English writes it) and the honest sentence that says there is no model behind the panel.
-  'layout.assistant.title.label': { en: 'Assistant', fr: 'Assistant', de: 'Assistant' },
+  'layout.assistant.title.label': { en: 'Assistant', fr: 'Assistant', de: 'Assistant', es: 'Asistente' },
   'layout.assistant.placeholder.copy': {
     en: 'Not implemented yet. This panel is an empty placeholder - nothing here talks to a model, and no note content is sent anywhere.',
     fr: "Pas encore implémenté. Ce panneau est un espace vide - rien ici ne parle à un modèle, et aucun contenu de note n'est envoyé.",
     de: 'Noch nicht implementiert. Dieses Panel ist ein leerer Platzhalter - hier spricht nichts mit einem Modell, und kein Notizinhalt wird irgendwohin gesendet.',
+    es: 'Todavía no implementado. Este panel es un espacio reservado vacío - nada de aquí habla con un modelo, y ningún contenido de nota se envía a ninguna parte.',
   },
 
   // ---------------------------------------------------------------------------------------------
@@ -1235,16 +1573,19 @@ const MESSAGES = {
     en: 'There is no note on screen - nothing was exported.',
     fr: "Aucune note n'est affichée - rien n'a été exporté.",
     de: 'Keine Note wird angezeigt - nichts wurde exportiert.',
+    es: 'No hay ninguna nota en pantalla - no se exportó nada.',
   },
   'export.folder.none.copy': {
     en: 'No folder is picked in the tree - nothing was exported.',
     fr: "Aucun dossier n'est sélectionné dans l'arborescence - rien n'a été exporté.",
     de: 'Kein Ordner ist im Baum ausgewählt - nichts wurde exportiert.',
+    es: 'No se eligió ninguna carpeta en el árbol - no se exportó nada.',
   },
   'export.folder.marked.copy': {
     en: 'The picked folder is one the delete marked - the export cannot reach it, and nothing was downloaded.',
     fr: "Le dossier choisi est marqué comme supprimé - l'export ne peut pas l'atteindre, et rien n'a été téléchargé.",
     de: 'Der gewählte Ordner ist als gelöscht markiert - der Export kann ihn nicht erreichen, und nichts wurde heruntergeladen.',
+    es: 'La carpeta elegida está marcada como eliminada - la exportación no puede alcanzarla, y no se descargó nada.',
   },
   // The four sentences the trash answers when the WRITE worked and the re-read did not: which row was marked, which row
   // was brought back, and which table this application could not bring itself up to date on.
@@ -1252,23 +1593,27 @@ const MESSAGES = {
     en: 'Failed to re-read after deleting a folder',
     fr: "Échec de la relecture après la suppression d'un dossier",
     de: 'Erneutes Lesen nach dem Löschen eines Ordners fehlgeschlagen',
+    es: 'No se pudo releer después de eliminar una carpeta',
   },
   'trash.reread.noteDelete.copy': {
     en: 'Failed to re-read after deleting a note',
     fr: "Échec de la relecture après la suppression d'une note",
     de: 'Erneutes Lesen nach dem Löschen einer Notiz fehlgeschlagen',
+    es: 'No se pudo releer después de eliminar una nota',
   },
   'trash.reread.folderRestore.copy': {
     en: 'Failed to re-read after restoring a folder',
     fr: "Échec de la relecture après la restauration d'un dossier",
     de: 'Erneutes Lesen nach der Wiederherstellung eines Ordners fehlgeschlagen',
+    es: 'No se pudo releer después de restaurar una carpeta',
   },
   'trash.reread.noteRestore.copy': {
     en: 'Failed to re-read after restoring a note',
     fr: "Échec de la relecture après la restauration d'une note",
     de: 'Erneutes Lesen nach der Wiederherstellung einer Notiz fehlgeschlagen',
+    es: 'No se pudo releer después de restaurar una nota',
   },
-} satisfies Record<string, { en: string; fr: string; de: string }>;
+} satisfies Record<string, { en: string; fr: string; de: string; es: string }>;
 
 /** Every string this dictionary answers, as a type. A caller cannot ask for a key that is not here (vue-tsc
  *  refuses it), and a row cannot be written in one language only (the `satisfies` above refuses it). */

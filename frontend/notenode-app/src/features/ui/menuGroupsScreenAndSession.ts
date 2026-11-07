@@ -203,6 +203,18 @@ export function menuGroupsScreenAndSession(handlers: MenuHandlers, sessionLogout
               command: () => setAppLocale('de'),
               tooltip: msg('menu.view.langGerman.tip'),
             },
+            {
+              // NEW 2026-11-07 (`R8.3`, SPANISH -- the owner's word "yes, one at a time in the given order", which named
+              // portuguese, spanish and italian in that order): the same slot as the three above, the same `translate`
+              // glyph, the same `setAppLocale` command written HERE rather than as a `MenuHandlers` member, and still no
+              // `disable` thunk. The label reads 'Español' whichever language the screen is answering, exactly as the
+              // three above read their own; only the tooltip follows the screen. Both framework halves were already on
+              // disk -- `quasar/lang/es` and the mirror's `es_ES.js` -- so nothing was fetched for this row.
+              label: msg('menu.view.langSpanish.label'),
+              icon: 'translate',
+              command: () => setAppLocale('es'),
+              tooltip: msg('menu.view.langSpanish.tip'),
+            },
           ],
         },
       ],

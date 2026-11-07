@@ -163,6 +163,21 @@ import versionRestoreMoveSource from '../features/history/useVersionRestore?raw'
  * corrected in the scratch census: the `alt` word of the 404 page's picture, which that census's attribute rule never counted,
  * and `views/Home.vue`'s picture carrying no `alt` at all. Group E is now the ONLY group of section 21's five that is still
  * unbuilt, and `HelpPage`'s tokens stay out by ruling.
+ *
+ * ADDED 2026-11-07, `R8.3` SPANISH (a NEW paragraph; the ones above it stand exactly as committed): the owner named
+ * three more languages -- "Ok we are going to add first portuguese, spanish, italian," -- and ruled the order and the
+ * shape with "yes, one at a time in the given order". SPANISH IS THE FIRST of the three and it lands in GERMAN'S SHAPE:
+ * EVERY row of this dictionary gains a FOURTH value and NO row is renamed, reworded, deleted or reordered; the English
+ * and French values this file pins in the rows below did not move by one character, and no key joined or left. 281 keys
+ * become 283 -- the TWO new rows are the fourth language's own entry, `menu.view.langSpanish.label` ('Español', spelled
+ * the same in all four locales, the thirteenth key this dictionary answers with the SAME WORD in both) and
+ * `menu.view.langSpanish.tip`. The file is pinned at 1,294 -> 1,639 lines, the `en === fr` list at 12 -> 13, the accented
+ * counts re-taken (French 159 -> 160 because 'Español' carries an `ñ` in every locale it is spelled in, German 101 ->
+ * 103), and the suffix families 124 / 39 / 118 -> 125 / 40 / 118. EVERY SPANISH WORD IN `./messages.ts` IS THIS HAND'S
+ * CHOICE, written the way this hand wrote the French and the German, and every one of them is the owner's to change; no
+ * Spanish was fetched, no translator was called, no dependency was installed -- `quasar/lang/es` and the local mirror's
+ * `es_ES.js` were already on disk. Portuguese and Italian are LATER acts, each on his word again; the one fact named
+ * about them here is a measurement and not a plan: the mirror holds 12 language files and NONE of them is italian.
  */
 
 const fakeStorage = (initial: string | null = null) => {
@@ -172,7 +187,7 @@ const fakeStorage = (initial: string | null = null) => {
 
 /** Ask a question of the dictionary in one language, and leave the application where it found it. Every row of this
  *  file that moves the locale puts it back, so no row depends on the order its file happens to run in. */
-const inLocale = (locale: 'en' | 'fr' | 'de', ask: () => string): string => {
+const inLocale = (locale: 'en' | 'fr' | 'de' | 'es', ask: () => string): string => {
   const storage = fakeStorage();
   setAppLocale(locale, storage);
   try {
@@ -186,7 +201,7 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
   const count = (source: string, needle: string) => source.split(needle).length - 1;
   const lines = (source: string) => source.replace(/\n$/, '').split('\n').length;
 
-  it('the dictionary holds 252 keys (MEASURED 2026-11-07) (RE-POINTED THE SAME DAY BY `R8.3` GERMAN: 252 became 258) (RE-POINTED A SECOND TIME THE SAME DAY BY `R8.3` GROUP E: 258 became 265) (RE-POINTED A THIRD TIME IN THE SAME DAY BY `R8.3` GROUP D LEFTOVER SENTENCE: 266 became 268), and every one of them answers BOTH languages (and, from this act on, ALL THREE)', () => {
+  it('the dictionary holds 252 keys (MEASURED 2026-11-07) (RE-POINTED THE SAME DAY BY `R8.3` GERMAN: 252 became 258) (RE-POINTED A SECOND TIME THE SAME DAY BY `R8.3` GROUP E: 258 became 265) (RE-POINTED A THIRD TIME IN THE SAME DAY BY `R8.3` GROUP D LEFTOVER SENTENCE: 266 became 268) (AND A FOURTH TIME THE SAME DAY BY `R8.3` SPANISH: 281 became 283 -- TWO new rows, the new language entry itself), and every one of them answers BOTH languages (and, from this act on, ALL THREE; and, from the SPANISH act on, ALL FOUR)', () => {
     // RE-POINTED 2026-11-07 (`R8.3`, the rest of the dialogs -- the owner's word "The dialogs are not done, do it"):
     // 97 became 132. 35 rows landed, in four families: the rows SIX dialogs share (`Close`, `Restore`, `Diff`,
     // `Insert`, `Log out`, `History`, `Name`, `Yes`, `No` and the `Not authorized` heading), the Properties dialog's
@@ -251,7 +266,14 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
        `.copy` rows of one family, `dialog.networkError.*`, because every one of them is a failure this application shows
        in that one dialog; the thirteenth is `browse.tree.loadFailed.copy`, the only one of the twelve that is a `Notify`
        toast rather than a dialog body. */
-    expect(MESSAGE_KEYS.length).toBe(281);
+    /* RE-POINTED THE SAME DAY A FOURTH TIME (`R8.3`, SPANISH -- the owner's word "yes, one at a time in the given order",
+       which named portuguese, spanish and italian in that order): 281 became 283, and the TWO new keys are the fourth
+       language's own menu entry -- `menu.view.langSpanish.label` and `menu.view.langSpanish.tip`. NO row of the 281 that
+       were already here gained or lost a key: every one of them gained a FOURTH VALUE and nothing else, which is what the
+       rows pinned below prove one by one -- no English value, no French value and no German value this file pins moved,
+       not even a space. `menu.view.langSpanish.label` is spelled 'Español' in ALL FOUR locales on purpose, the same
+       decision `menu.view.langEnglish` / `.langFrench` / `.langGerman` carry: a language names itself. */
+    expect(MESSAGE_KEYS.length).toBe(283);
     // RE-POINTED 2026-11-07 (`R8.3` GERMAN, the owner's word "Ok now I want you to add the German language"): 252 became
     // 258, and the SIX new keys are the three language entries the owner ruled ("I don't want a cycle, I want to have
     // each language selectable") -- `menu.view.langEnglish` / `.langFrench` / `.langGerman`, each with a `.label` and a
@@ -259,16 +281,20 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
     // English or French value this file pins below moved, which is what the rows underneath this one prove row by row.
     // The `de` column joins the SAME loop rather than a new one, because the claim is about every key: a row that
     // answers two languages and not three is a bug this file is meant to catch, not a later tranche's business.
+    // RE-POINTED THE SAME DAY A FOURTH TIME (`R8.3`, SPANISH): the loop gains a FOURTH read and a FOURTH assertion, the
+    // same claim walked one key further -- a row that answers three locales and not four is the same kind of bug.
     const bothSides = MESSAGE_KEYS.map((key) => ({
       key,
       en: inLocale('en', () => msg(key)),
       fr: inLocale('fr', () => msg(key)),
       de: inLocale('de', () => msg(key)),
+      es: inLocale('es', () => msg(key)),
     }));
     for (const row of bothSides) {
       expect(row.en.length, row.key).toBeGreaterThan(0);
       expect(row.fr.length, row.key).toBeGreaterThan(0);
       expect(row.de.length, row.key).toBeGreaterThan(0);
+      expect(row.es.length, row.key).toBeGreaterThan(0);
     }
     // Three keys are the SAME word in both languages, and they are named rather than let pass silently: a French
     // reader writes "Note", "Session" and "Documentation" exactly as this application writes them.
@@ -296,6 +322,11 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
     // `dialog.networkError.urlEqual.copy` -- 'URL = ', spelled identically in English, French AND German, because it is the
     // label of an address and an address is spelled the same everywhere. Named, not let pass: it is the second row of this
     // row's job that is a shared word rather than a translation.
+    // RE-POINTED AGAIN 2026-11-07 (`R8.3`, SPANISH): THIRTEEN now, and the new one is `menu.view.langSpanish.label` --
+    // 'Español', spelled identically in English, French, German AND Spanish. It joins beside the three language labels it
+    // sits with in the dictionary, and it is named rather than folded in: a language label spelled in its own language is
+    // the OLDEST decision in this list (English, Français, Deutsch are here for the same reason), and a fourth one joins
+    // it on the same terms.
     const shared = bothSides.filter((row) => row.en === row.fr).map((row) => row.key);
     expect(shared).toEqual([
       'menu.group.note.label',
@@ -303,6 +334,8 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
       'menu.view.langEnglish.label',
       'menu.view.langFrench.label',
       'menu.view.langGerman.label',
+      // RE-POINTED 2026-11-07 (`R8.3`, SPANISH): the THIRTEENTH name, in the order the dictionary holds it.
+      'menu.view.langSpanish.label',
       'menu.help.documentation.label',
       'dialog.networkError.urlEqual.copy',
       'help.table.action.label',
@@ -401,7 +434,15 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
        where 'Erreur' itself has no accent), `dialog.networkError.urlEqual.copy`, `.errorComma.copy` ('erreur') and
        `.deleteNoteFailedPrefix.copy` ('Erreur ... note') -- the apostrophe-and-no-accent case `search.bar.placeholder.copy`
        shows above. The 150 rows already here did not move. */
-    expect(accented.length).toBe(159);
+    /* RE-POINTED A TWELFTH TIME in the same day (`R8.3`, SPANISH -- the owner's word "yes, one at a time in the given
+       order"): 159 became 160. NO sentence of the 159 already here moved, and no heading and no hover word joined or left
+       them: TWO new rows joined the dictionary, and only ONE of them carries an accented FRENCH value -- 'Español' (the
+       label, spelled the same in all four locales) moves this count by ONE, while "Afficher l'interface en espagnol"
+       carries an apostrophe and NO accent, the same case `editor.toolbar.save.tip` shows above. THE NUMBER IS READ OFF
+       THE KEY LIST, as it always has been: 160. A FIFTH FACT this count cannot see, named instead of counted: the Spanish
+       side of this dictionary has its OWN accented letters (á, é, í, ó, ú, ñ), and it is pinned as TEXT in the Spanish row
+       below the German one rather than as a number here -- this row's claim is that the FRENCH side is French. */
+    expect(accented.length).toBe(160);
     // A sample of what those rows actually say, taken from the table rather than from this file's own words.
     expect(inLocale('fr', () => msg('menu.note.delete.label'))).toBe('Supprimer');
     expect(inLocale('fr', () => msg('menu.note.delete.tip'))).toBe('Supprimer une note (Alt+D/Cmd+D)');
@@ -462,7 +503,12 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
        `.restoreRecordReadFailedPrefix.copy`. NINE answer German with plain letters, and the reason is named rather than
        assumed: 'Ordner' carries no umlaut, so `moveFolderFailedPrefix.copy` and `restoreFolderFailedPrefix.copy` are
        counted in the 281 and not here -- the same case `trash.reread.folderRestore.copy` shows above. */
-    expect(germanAccented.length).toBe(101);
+    /* RE-POINTED A SIXTH TIME in the same day (`R8.3`, SPANISH): 101 became 103, and BOTH new accented German values
+       belong to the same new entry -- `menu.view.langSpanish.label` ('Español', carrying `ñ`) and
+       `menu.view.langSpanish.tip` ('Oberfläche auf Spanisch anzeigen', carrying `ö`). TWO new keys, two new accented
+       German values, and the 101 already here unchanged: the Spanish act added no German word to any row that was
+       already in this dictionary, so this number moved ONLY with the two rows the new menu entry brought. */
+    expect(germanAccented.length).toBe(103);
     // THE TWO ROWS THE TOGGLE ENTRY ASKED STAND EXACTLY AS COMMITTED -- the entry is gone, the rows are not, per the house
     // rule that nothing is purged and committed text is not rewritten. They gained a German value and nothing else. And
     // the honest half of that sentence is pinned as a COUNT: after this act, NEITHER menu file asks either key.
@@ -490,6 +536,68 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
       'and it ASKS NEITHER toggle row -- the `.tip` that promises a switch is asked NOWHERE',
     ).toBe(0);
     expect(count(menuGroupsFileSource, "msg('menu.view.language"), 'and the other menu file never asked them').toBe(0);
+  });
+
+  it('THE SPANISH SIDE of `R8.3` (2026-11-07, `R8.3`, the ruling "yes, one at a time in the given order", which named portuguese, spanish and italian in that order): Spanish pinned AS TEXT across the same surfaces the German row above pins, its accented count pinned AS A NUMBER, and every value the earlier acts pinned standing exactly as it was committed', () => {
+    // WHY THIS ROW SITS BESIDE THE GERMAN ONE ABOVE IT AND NOT INSIDE IT: the row above counts the GERMAN side and its
+    // claim is about German. Spanish is a new side of the same table, so it is counted as itself -- the same reasoning
+    // that put the German row beside the French one. Every value below is read out of `src/i18n/messages.ts` through
+    // `msg`, the way every other row of this file reads a value.
+    // AND THE SENTENCE THAT BELONGS SAID OUT LOUD HERE, the same sentence the German row above carries: EVERY SPANISH
+    // WORD IN THAT FILE IS THIS HAND'S CHOICE, written the way this hand wrote the French and the German, and every one
+    // of them is the owner's to change. No Spanish was fetched, no translator was called, no dependency was installed --
+    // `node_modules/quasar/lang/es.js` and the git-ignored mirror's `public/vditor/dist/js/i18n/es_ES.js` were already on
+    // disk, which is the fact the owner's ruling of 2026-11-07 took ("yes, one at a time in the given order") on.
+    const es = (key: Parameters<typeof msg>[0]) => inLocale('es', () => msg(key));
+    // A SAMPLE ACROSS THE SAME SURFACES the German row above pins -- a menu group, the language entries themselves, a
+    // dialog question, a dialog button, a table header, a panel heading, a placeholder, the mobile mode chip, the
+    // preview's Markdown heading and the word a page answers with. Taken from the table, not from this file's own words.
+    expect(es('menu.group.node.label')).toBe('Nodo');
+    expect(es('menu.group.help.label')).toBe('Ayuda');
+    expect(es('menu.view.langSpanish.label')).toBe('Español');
+    expect(es('menu.view.langSpanish.tip')).toBe('Mostrar la interfaz en español');
+    // THE THREE PICKS THAT WERE ALREADY HERE, read off the SPANISH side: each label still names ITSELF ('English',
+    // 'Français', 'Deutsch' -- the ruling every one of these rows carries) while each TOOLTIP is written in Spanish,
+    // because a tooltip says what pressing the entry does to the screen this reader is looking at.
+    expect(es('menu.view.langEnglish.label')).toBe('English');
+    expect(es('menu.view.langEnglish.tip')).toBe('Mostrar la interfaz en inglés');
+    expect(es('menu.view.langFrench.label')).toBe('Français');
+    expect(es('menu.view.langFrench.tip')).toBe('Mostrar la interfaz en francés');
+    expect(es('menu.view.langGerman.label')).toBe('Deutsch');
+    expect(es('menu.view.langGerman.tip')).toBe('Mostrar la interfaz en alemán');
+    // THE SUBMENU PARENT and the two rows the STAGE C toggle left behind, all four locales now. The parent's label is the
+    // committed `menu.view.language.label` re-ASKED (no new row), its tooltip the submenu act's row, and the toggle's two
+    // rows are asked by nothing -- pinned here in Spanish for the same reason the German row above pins them in German:
+    // they stand as committed and they gained a fourth value, and nothing else.
+    expect(es('menu.view.language.label')).toBe('Idioma: inglés');
+    expect(es('menu.view.language.tip')).toBe('Cambiar la interfaz al francés');
+    expect(es('menu.view.languageSubmenu.tip')).toBe('Elegir el idioma de la interfaz');
+    // THE REST OF THE SAMPLE, on the surfaces a user meets first and the ones the string job moved last.
+    expect(es('dialog.note.deleteAsk.copy')).toBe('¿Seguro que quiere eliminar esta nota?');
+    expect(es('common.button.cancel.label')).toBe('Cancelar');
+    expect(es('common.button.confirm.label')).toBe('Confirmar');
+    expect(es('attachment.table.type.label')).toBe('Tipo');
+    expect(es('tree.panel.title.label')).toBe('Nodos del árbol');
+    expect(es('common.state.deleted.label')).toBe('Eliminado');
+    expect(es('search.bar.placeholder.copy')).toBe('Buscar notas...');
+    expect(es('history.preview.loading.copy')).toBe('# Cargando');
+    expect(es('layout.mode.assistant.label')).toBe('IA');
+    expect(es('page.notFound.image.label')).toBe('No encontrada');
+    // THE COUNT, read off the key list rather than derived: 122 of the 283 rows answer Spanish with at least one
+    // character outside plain ASCII -- the accented vowels (á, é, í, ó, ú), the `ñ`, and the inverted question mark `¿`.
+    // The pattern is the SAME one the French and German rows use, so what it counts is named honestly: it also counts the
+    // em dashes and the ellipsis some rows carry in every language. A row like `attachment.table.type.label` ('Tipo'),
+    // `layout.mode.assistant.label` ('IA') or `menu.view.langEnglish.label` ('English') carries none and is counted in the
+    // 283 and not in this 122.
+    const spanishAccented = MESSAGE_KEYS.filter((key) => /[^\x00-\x7F]/.test(es(key)));
+    expect(spanishAccented.length).toBe(122);
+    // THE OTHER HALF OF THE CLAIM, pinned as the ABSENCE it is: this act added NO Spanish value to a row that already
+    // existed by writing a new row -- 281 rows gained a fourth value in place and NO key joined or left them. The two rows
+    // this dictionary's own naming rule pins (a key ends `.label`, `.tip` or `.copy`) are pinned by the shape row above,
+    // which moved for no language at all.
+    expect(MESSAGE_KEYS.filter((key) => key.endsWith('.label')).length).toBe(125);
+    expect(MESSAGE_KEYS.filter((key) => key.endsWith('.tip')).length).toBe(40);
+    expect(MESSAGE_KEYS.filter((key) => key.endsWith('.copy')).length).toBe(118);
   });
 
   it('msg reads the locale at CALL time, so the same call answers a different language after a press', () => {
@@ -527,10 +635,15 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
     // joins each half, and both of them are the OPENING (its reused `language.label`, its new `languageSubmenu.tip`); the
     // three picks keep the asks they already had, one level further down in the same file. The FIRST file's 20 / 18 still
     // are 20 / 18: the submenu did not join it, counted again there in `useMenu.test.ts`.
+    // RE-POINTED A FOURTH TIME in the same day by `R8.3` SPANISH: 19 / 15 became 20 / 16 in the SECOND file -- one ask
+    // joins each half again, and both of them are the FOURTH PICK (`menu.view.langSpanish.label` /
+    // `.langSpanish.tip`), written the way the three above it are written: a `label:` ask, a `tooltip:` ask and a
+    // `setAppLocale('es')` command in the same entry. The FIRST file's 20 / 18 still are 20 / 18: the fourth language did
+    // not join it, counted again there in `useMenu.test.ts`.
     expect(count(menuGroupsFileSource, "label: msg('menu.")).toBe(20);
     expect(count(menuGroupsFileSource, "tooltip: msg('menu.")).toBe(18);
-    expect(count(screenAndSessionFileSource, "label: msg('menu.")).toBe(19);
-    expect(count(screenAndSessionFileSource, "tooltip: msg('menu.")).toBe(15);
+    expect(count(screenAndSessionFileSource, "label: msg('menu.")).toBe(20);
+    expect(count(screenAndSessionFileSource, "tooltip: msg('menu.")).toBe(16);
   });
 
   it('the dictionary stays a file this project can read, pinned as data (the 250-line AIM, now named and not held) (MEASURED 2026-11-07 as written)', () => {
@@ -610,7 +723,19 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
        committed line of it removed. The 71: a 13-line comment block naming the census blind spot and the cut, the 11
        five-line rows, the 2 one-line rows, and their separators. 1,044 lines over the 250-line aim now; `scripts/gate.sh`
        NAMES it and naming is not failing, per his word "Dictionary can be big as needed". */
-    expect(lines(messagesFileSource)).toBe(1294);
+    /* RE-POINTED A TWELFTH TIME in the same day (`R8.3`, SPANISH -- the owner's word "yes, one at a time in the given
+       order"): 1,294 became 1,639 and `git diff --numstat` answers 489 / 144 for this file at this stop -- THE SECOND
+       NON-PURE-APPEND of this row, and the 144 removals are named rather than left for a later hand to find in a diff:
+       143 dictionary rows that had been written on ONE line (103 of them stay one line, each gaining its `es` value
+       inline; 40 are re-wrapped by prettier into a five-line block because a fourth value pushed them past its 120-column
+       printWidth) PLUS the closing `satisfies` line the type demanded, which now names four locales. The 489 insertions
+       are those 143 rows re-written, 137 `es:` lines joined to rows that were already five lines, and the 2 new rows
+       (`menu.view.langSpanish.label` on one line, `menu.view.langSpanish.tip` across six). THE WORDS OF THE ROWS THIS ACT
+       DID NOT ADD ARE BYTE FOR BYTE WHAT THEY WERE -- `en`, `fr` and `de` untouched, a fourth value added -- which is what
+       every value pin in this file proves row by row: not one of them moved. 1,389 lines over the 250-line aim now;
+       `scripts/gate.sh` NAMES it and naming is not failing, per his word "Dictionary can be big as needed", which is the
+       ruling that keeps this ONE dictionary the dictionary. */
+    expect(lines(messagesFileSource)).toBe(1639);
     expect(lines(messagesFileSource)).toBeGreaterThan(150);
   });
 
@@ -660,9 +785,13 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
     /* RE-POINTED A TENTH TIME in the same day (`R8.3`, the twelve sentences of census #4): 124 / 39 / 105 became
        124 / 39 / 118. All thirteen new rows are `.copy`: `R2`'s ruling is exactly what these are -- sentences a user is
        shown when something failed -- and no heading and no hover word joined the dictionary at this stop. */
-    expect(suffix('.label')).toBe(124);
-    expect(suffix('.tip')).toBe(39);
+    expect(suffix('.label')).toBe(125);
+    expect(suffix('.tip')).toBe(40);
     expect(suffix('.copy')).toBe(118);
+    /* RE-POINTED 2026-11-07 (`R8.3`, SPANISH): the three families are re-taken -- 124 / 39 / 118 became 125 / 40 / 118.
+       ONE new `.label` (the fourth language's own entry name) and ONE new `.tip` (its tooltip), and NO new `.copy`: this
+       act added a LANGUAGE, not a sentence, which is the difference between it and the twelve-sentence act above it. The
+       31 rows of group C this test is named for stand exactly as pinned below them. */
     // A heading, in both languages -- and the FR side is the SAME phrase the menu already uses for the same verb.
     expect(en('dialog.node.new.label')).toBe('New Node');
     expect(fr('dialog.node.new.label')).toBe('Nouveau nœud');
@@ -1879,6 +2008,11 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
        crossed the aim at this stop: 23 files stand over it, measured here as at the stop before. This act keyed NO row,
        so every other count this file owns stands as written -- 281 keys, the 124 / 39 / 118 suffixes, 1,294 lines of
        `messages.ts`, and the per-file asks of the group D and group E files. */
+    /* RE-POINTED 2026-11-07 (`R8.3`, SPANISH), THE FILE TABLE UNDER IT STANDS EXACTLY AS PINNED -- no file of this five
+       moved, because a language is a dictionary row and not a source line. THE SENTENCE ABOVE IT IS NOW STALE IN ITS OWN
+       NUMBERS and is left where it was written rather than retyped: the Spanish act keyed no sentence either, but it did
+       move the dictionary it sits in -- 281 keys became 283, the 124 / 39 / 118 suffixes became 125 / 40 / 118, and
+       `messages.ts` 1,294 lines became 1,639. The live numbers are pinned in their own rows above. */
     const grew: [string, string, number, number][] = [
       ['features/editor/useMarkdownEditor.ts', markdownEditorMoveSource, 383, 133],
       ['features/history/useFolderHistoryPanel.ts', folderPanelSource, 313, 63],

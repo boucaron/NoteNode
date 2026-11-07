@@ -57,15 +57,20 @@ import { ref } from 'vue';
 import enUsLangPack from 'quasar/lang/en-US';
 import frLangPack from 'quasar/lang/fr';
 import deLangPack from 'quasar/lang/de';
+import esLangPack from 'quasar/lang/es';
 
 /** The locales this application can answer. Adding one means adding its row to `APP_LOCALE_PACKS` below and
  *  nothing else: the read, the fallback and the two framework mappings all key off this union.
  *  ADDED 2026-11-07 (`R8.3`, the owner's word "Ok now I want you to add the German language"): the union answers
  *  THREE now. Nothing was fetched to make it so -- `quasar/lang/de` and the local mirror's `de_DE.js` were already
- *  installed. The named default below stays 'en': 'de' is SELECTABLE, it is not what a first run answers. */
-export type AppLocale = 'en' | 'fr' | 'de';
+ *  installed. The named default below stays 'en': 'de' is SELECTABLE, it is not what a first run answers.
+ *  ADDED 2026-11-07 (`R8.3`, SPANISH -- the owner's word "yes, one at a time in the given order", which named
+ *  portuguese, spanish and italian in that order): the union answers FOUR now, and the same sentence holds for 'es'.
+ *  Nothing was fetched for it -- `quasar/lang/es` and the local mirror's `es_ES.js` were already installed -- and the
+ *  named default stays 'en'. */
+export type AppLocale = 'en' | 'fr' | 'de' | 'es';
 
-export const APP_LOCALES: readonly AppLocale[] = ['en', 'fr', 'de'];
+export const APP_LOCALES: readonly AppLocale[] = ['en', 'fr', 'de', 'es'];
 
 /** The env key, named once so "which key switches the language" has one answer. It is NOT a feature flag:
  *  `src/flags.ts` answers on/off questions and this answers which-language, and `docs/P8-PLAN.md` section 7
@@ -81,7 +86,7 @@ type LocalePacks = {
   /** Quasar's own pack object, imported from `quasar/lang/<iso>` -- the 75 packs the framework ships. */
   quasar: typeof enUsLangPack;
   /** Vditor's own language name, which is also the file name under `dist/js/i18n/` of the local mirror. */
-  vditor: 'en_US' | 'fr_FR' | 'de_DE';
+  vditor: 'en_US' | 'fr_FR' | 'de_DE' | 'es_ES';
 };
 
 /** One row per locale, so "what does each library answer for this locale" has one owner (D-26). The Quasar
@@ -91,6 +96,10 @@ const APP_LOCALE_PACKS: Record<AppLocale, LocalePacks> = {
   en: { quasar: enUsLangPack, vditor: 'en_US' },
   fr: { quasar: frLangPack, vditor: 'fr_FR' },
   de: { quasar: deLangPack, vditor: 'de_DE' },
+  // The Spanish row, added 2026-11-07 (`R8.3`). Measured at this stop rather than assumed: `node_modules/quasar/lang/es.js`
+  // is one of the 75 packs Quasar ships, and the mirror `public/vditor/dist/js/i18n/` holds `es_ES.js` -- so BOTH halves
+  // of this row resolve locally, the same way the three above do.
+  es: { quasar: esLangPack, vditor: 'es_ES' },
 };
 
 /** The locale this run answers. Read at call time and not at module load for the same reason `src/flags.ts`
@@ -102,7 +111,7 @@ export function appLocale(env: Record<string, unknown> = import.meta.env): AppLo
     return APP_LOCALE_DEFAULT;
   }
   const value = String(raw).trim().toLowerCase();
-  if (value === 'en' || value === 'fr' || value === 'de') {
+  if (value === 'en' || value === 'fr' || value === 'de' || value === 'es') {
     return value;
   }
   // Not a locale this application ships: the named default answers, and the value that produced it stays
@@ -129,8 +138,12 @@ export function quasarLangPack(forLocale: AppLocale = currentAppLocale()): typeo
  *  local mirror was measured this stop at 12 files, `fr_FR.js` among them, so both names in the table above
  *  resolve without a fetch.
  *
- *  RE-TAKEN 2026-11-07 (`R8.3`, GERMAN): 12 files still, `de_DE.js` among them, and the type names all three. */
-export function vditorLang(forLocale: AppLocale = currentAppLocale()): 'en_US' | 'fr_FR' | 'de_DE' {
+ *  RE-TAKEN 2026-11-07 (`R8.3`, GERMAN): 12 files still, `de_DE.js` among them, and the type names all three.
+ *  RE-TAKEN THE SAME DAY (`R8.3`, SPANISH): 12 files still -- `es_ES.js` was already among them -- and the type names
+ *  all four. Named here because the mirror holds NO file for every language this app can answer: an italian row would
+ *  have Quasar's `it.js` and no Vditor language file at all, and that is the owner's ruling to make, not a gap this
+ *  hand should close by guessing. */
+export function vditorLang(forLocale: AppLocale = currentAppLocale()): 'en_US' | 'fr_FR' | 'de_DE' | 'es_ES' {
   return APP_LOCALE_PACKS[forLocale].vditor;
 }
 
@@ -181,7 +194,9 @@ function parseLocale(raw: unknown): AppLocale | null {
   const value = String(raw ?? '')
     .trim()
     .toLowerCase();
-  return value === 'en' || value === 'fr' || value === 'de' ? value : null;
+  // RE-POINTED 2026-11-07 (`R8.3`, SPANISH): 'es' joins the names this function accepts, and the sentence above it
+  // stands as written -- an empty string, a mistyped name and nothing at all still answer null.
+  return value === 'en' || value === 'fr' || value === 'de' || value === 'es' ? value : null;
 }
 
 /** The live locale. `null` means nobody has decided it for this run yet, which is what lets `initAppLocale` --
