@@ -77,11 +77,12 @@
              button in Browse.vue only toggles this div. Building the assistant is P8 of
              docs/MASTER_PLAN.md; claiming "I am your assistant!" was the opposite of P3's point. -->
     <div v-if="showAssistant" :class="[showSidebar ? 'col-3' : 'col-5']" class="assistant-panel relative q-pa-sm">
-      <p class="q-mb-sm text-weight-medium">Assistant</p>
-      <p class="q-mb-none text-caption">
-        Not implemented yet. This panel is an empty placeholder - nothing here talks to a model, and no note content is
-        sent anywhere.
-      </p>
+      <!-- P8 ROW `R8.3` GROUP A (2026-11-07, the owner's letter "B" naming the whole group): the two words this panel prints
+           are rows of `src/i18n/messages.ts` now, asked at the moment the panel is drawn -- and they are the SAME two rows
+           `MobileLayout.vue` asks, because both layouts print the same heading and the same honest sentence. 'Assistant' is
+           spelled the same way in French as in English, which is a decision named in the dictionary and not an oversight. -->
+      <p class="q-mb-sm text-weight-medium">{{ msg('layout.assistant.title.label') }}</p>
+      <p class="q-mb-none text-caption">{{ msg('layout.assistant.placeholder.copy') }}</p>
     </div>
   </div>
 </template>
@@ -89,6 +90,8 @@
 <script lang="ts">
 import { defineComponent, PropType } from 'vue';
 import type { QTableColumn } from 'quasar';
+
+import { msg } from '../i18n/messages';
 import type { Note } from '../models/Note';
 // P4.4: the tree arrives as the app's own model (`src/models/TreeNode.ts`), which is the same object list
 // the Move-note dialog renders. `QTreeNode` is still what `<q-tree>` reads - `AppTreeNode` is assignable
@@ -211,6 +214,7 @@ export default defineComponent({
     };
 
     return {
+      msg, // `R8.3` GROUP A: the two asks this file's template makes; everything else below is the relay it always was
       onTreeSelected,
       onTreeExpanded,
       onNoteSelected,

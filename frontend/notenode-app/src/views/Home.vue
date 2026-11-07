@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useRouter } from 'vue-router';
 
+import { msg } from '../i18n/messages';
 import { useSessionStore } from '../stores/session';
 
 const router = useRouter();
@@ -27,20 +28,35 @@ function goHelp() {
 </script>
 
 <template>
+  <!-- P8 ROW `R8.3` GROUP A (2026-11-07, the owner's report "There is still a 'Search notes...' place holder that is not
+       translated for french", his letter "B" naming the whole of group A): every word below is asked from
+       `src/i18n/messages.ts`. `<script setup>` hands an imported name to the template by itself, which is why this file
+       needs no `setup` return list -- unlike the Options-API components this tranche also moved. TWO of the four asks REUSE
+       rows the dictionary already held: `help.button.login.label` (the word the Help page's own button asks) and
+       `menu.group.help.label` (the `Help` menu group's own heading), because one word printed by two screens is one row
+       (`R3`'s ruling). FINDING, not fixed: the picture below carries NO `alt` attribute at all -- adding words here would be
+       writing new copy, which is the owner's call. -->
   <div class="column items-center q-pa-md q-mt-md" style="min-height: 90vh">
     <q-card flat bordered class="full-width">
       <q-card-section>
-        <div class="text-h5 text-center">Welcome to NoteNode</div>
+        <div class="text-h5 text-center">{{ msg('home.welcome.title.label') }}</div>
       </q-card-section>
 
       <q-card-section class="column items-center">
         <img src="../assets/images/ebfd04a6-a6a1-4ffd-a84b-a7a76ec881f9.jpg" class="login-image" />
 
-        <p class="q-mt-md">This is a simple app where you can edit, preview, and export markdown content.</p>
+        <p class="q-mt-md">{{ msg('home.body.copy') }}</p>
 
-        <q-btn class="q-mt-md" label="Login" icon="login" color="primary" @click="goLogin" />
+        <q-btn class="q-mt-md" :label="msg('help.button.login.label')" icon="login" color="primary" @click="goLogin" />
 
-        <q-btn class="q-mt-sm" label="Help" icon="help" color="secondary" flat @click="goHelp" />
+        <q-btn
+          class="q-mt-sm"
+          :label="msg('menu.group.help.label')"
+          icon="help"
+          color="secondary"
+          flat
+          @click="goHelp"
+        />
       </q-card-section>
     </q-card>
   </div>

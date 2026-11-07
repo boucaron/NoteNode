@@ -14,10 +14,18 @@
         @click="model.mobileMenuOpen = !model.mobileMenuOpen"
       />
       <!-- Sidebar toggle -->
-      <q-btn size="sm" flat dense round icon="menu" @click="model.toggleSidebar" aria-label="Toggle sidebar" />
+      <q-btn
+        size="sm"
+        flat
+        dense
+        round
+        icon="menu"
+        @click="model.toggleSidebar"
+        :aria-label="msg('chrome.toggleSidebar.label')"
+      />
       <!-- App title -->
       <q-toolbar-title class="text-subtitle2"
-        >NoteNode
+        >{{ msg('chrome.brand.label') }}
         <q-chip dense size="sm" class="q-ml-sm" color="grey-3" text-color="dark">
           {{ model.modeLabel }}
         </q-chip>
@@ -35,7 +43,7 @@
         round
         icon="lightbulb"
         @click="model.toggleAssistant"
-        title="Toggle AI"
+        :title="msg('chrome.toggleAssistant.label')"
       />
     </div>
 
@@ -111,6 +119,7 @@ import { defineComponent, type PropType } from 'vue';
 import { QBtn, QDrawer, QToolbarTitle } from 'quasar';
 
 import type { ReactiveBrowseChromeModel } from '../features/browse/browseChromeModel';
+import { msg } from '../i18n/messages';
 import MenuList from './MenuList.vue';
 import SearchBar from './SearchBar.vue';
 
@@ -129,6 +138,17 @@ export default defineComponent({
   },
   // No `setup` body on purpose: this component owns no state to create. Its template reads the one prop it is
   // given, and every write in it lands on a ref another file declared.
+  /* RE-POINTED 2026-11-07 by `R8.3` GROUP A (the owner's report "There is still a 'Search notes...' place holder that is not
+   *  translated for french", his letter "B" naming the whole group): the four lines above stand exactly as committed, and the
+   *  claim they make is still the one this component answers -- the setup below creates NO state: no state primitive, no store,
+   *  no composable call, no handler, and ONE name handed up. It exists for one measured reason: an Options-API template can
+   *  reach only what `setup` returns, and three words of this chrome (this application's own name, and the two toggle
+   *  buttons' accessible words) are rows of `src/i18n/messages.ts` now -- the same road `TreePanel.vue` and
+   *  `HistoryDialog.vue` take. `BrowseChrome.test.ts` re-points its own "no setup body" pin to this shape and keeps every
+   *  "declares nothing" pin at 0. */
+  setup() {
+    return { msg };
+  },
 });
 </script>
 

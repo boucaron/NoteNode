@@ -75,6 +75,13 @@ const chromeVueImport = chromeSource.slice(
   chromeSource.indexOf("from 'vue';", chromeSource.indexOf('import { defineComponent')) + "from 'vue';".length,
 );
 
+/* `R8.3` GROUP A (2026-11-07): the chrome's whole `setup` body, read the same way - a body is pinned as the text it is, so
+   the ONE name it hands up is visible and nothing else can hide inside it. */
+const chromeSetup = chromeSource.slice(
+  chromeSource.indexOf('  setup() {'),
+  chromeSource.indexOf('  },', chromeSource.indexOf('  setup() {')) + '  },'.length,
+);
+
 /** An interface's members read out of ITS OWN slice (the same act `BrowseDialogs.test.ts` uses for the dialog
  *  surfaces): a surface is pinned by its member NAMES, never by a count of a name its own prose quotes (G50). */
 const interfaceMembers = (source: string, name: string) => {
@@ -293,9 +300,17 @@ describe('what BrowseChrome.vue declares (D26 rule 2, measured in the component 
     }
   });
 
-  it('it has no setup body at all', () => {
-    expect(count(chromeSource, 'setup(')).toBe(0);
-    expect(count(chromeSource, 'setup()')).toBe(0);
+  /* RE-POINTED 2026-11-07 (`R8.3` GROUP A -- the owner's report "There is still a 'Search notes...' place holder that is not
+     translated for french", his letter "B" naming the whole of group A). The title used to read "it has no setup body at all",
+     and the chrome now HAS one, for one measured reason: an Options-API template can reach only what `setup` returns, and
+     three words of this chrome (its own name, and the two toggle buttons' accessible words) became rows of
+     `src/i18n/messages.ts`. The claim this test was for did not soften -- it is pinned harder: the setup body is ONE, it is
+     WHOLE below, and it hands up ONE name and creates nothing. The test above still pins that no state primitive is imported
+     and the test above that still pins that nothing is declared. */
+  it('it has ONE setup body, and it creates NOTHING - it hands up the one name its template asks', () => {
+    expect(count(chromeSource, 'setup(')).toBe(1);
+    expect(count(chromeSource, 'setup()')).toBe(1);
+    expect(chromeSetup).toBe('  setup() {\n    return { msg };\n  },');
   });
 
   it('it registers exactly the tags its own template renders - and the view lost those three registrations', () => {

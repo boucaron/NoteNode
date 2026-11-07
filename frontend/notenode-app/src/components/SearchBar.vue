@@ -11,7 +11,7 @@
       option-label="label"
       :options="filteredSuggestions"
       @filter="onFilter"
-      placeholder="Search notes..."
+      :placeholder="msg('search.bar.placeholder.copy')"
       class="col"
       @update:model-value="onPick"
       @blur="onBlur"
@@ -123,8 +123,16 @@ import { defineComponent, PropType, nextTick, ref } from 'vue';
    component sets neither a no-option slot nor a no-option label — but the popup itself still opens), what a
    pick looks like, and what Tab does with no highlight are browser questions, and the browser pass is the rung
    this step closes on. */
+import { msg } from '../i18n/messages';
 import type { SuggestionItem } from '../models/SuggestionItem';
 import { splitSnippet } from '../features/search/snippet';
+
+/* P8 ROW `R8.3` GROUP A (2026-11-07, the owner's report "There is still a 'Search notes...' place holder that is not
+   translated for french", his letter "B" naming the whole of group A): the box's own hint is a row of
+   `src/i18n/messages.ts` now -- `search.bar.placeholder.copy`, `R2`'s suffix, asked at the moment the box is drawn. It is
+   the ONLY word this component prints: everything else it renders comes from the props it is handed or from Quasar's own
+   language pack, which `src/i18n/locale.ts` already swaps on a press. `msg` joins the setup return below because an
+   Options-API template reaches a function only through that list. */
 
 /** The half of QSelect's public API this component calls. `updateInputValue` is exposed on the component
  *  proxy at QSelect.js:1857-1873 and defined at :1261-1273; its SECOND argument is the one that matters here
@@ -211,6 +219,7 @@ export default defineComponent({
     };
 
     return {
+      msg, // `R8.3` GROUP A: the one ask this file's template makes
       searchSelect,
       picked,
       asSuggestion,

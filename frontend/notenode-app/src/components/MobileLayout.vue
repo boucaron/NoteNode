@@ -57,11 +57,12 @@
              There is no AI behind it; the assistant is a P8 item. -->
     <div v-show="mobileMode === 'assistant'">
       <div v-if="showAssistant" class="assistant-panel relative q-pa-sm">
-        <p class="q-mb-sm text-weight-medium">Assistant</p>
-        <p class="q-mb-none text-caption">
-          Not implemented yet. This panel is an empty placeholder - nothing here talks to a model, and no note content
-          is sent anywhere.
-        </p>
+        <!-- P8 ROW `R8.3` GROUP A (2026-11-07, the owner's letter "B"): the same two rows `DesktopLayout.vue` asks, asked
+             here too -- one row each for the heading and the honest sentence, because both layouts print the same words in
+             the same panel. The ruling behind the sentence ("there is no AI behind this panel") is untouched: only where the
+             words come from moved. -->
+        <p class="q-mb-sm text-weight-medium">{{ msg('layout.assistant.title.label') }}</p>
+        <p class="q-mb-none text-caption">{{ msg('layout.assistant.placeholder.copy') }}</p>
       </div>
     </div>
   </div>
@@ -70,6 +71,8 @@
 <script lang="ts">
 import { defineComponent, PropType } from 'vue';
 import type { QTableColumn } from 'quasar';
+
+import { msg } from '../i18n/messages';
 import type { Note } from '../models/Note';
 // P4.4: see the same change in DesktopLayout.vue - the app's own tree model, assignable to `QTreeNode`.
 import type { AppTreeNode } from '../models/TreeNode';
@@ -187,6 +190,7 @@ export default defineComponent({
     };
 
     return {
+      msg, // `R8.3` GROUP A: the two asks this file's template makes; everything else below is the relay it always was
       onTreeSelected,
       onTreeExpanded,
       onNoteSelected,

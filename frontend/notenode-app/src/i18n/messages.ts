@@ -129,6 +129,21 @@
  * table's `Title` column, `common.state.deleted.label` for the word a marked row prints in both tables. `notes.panel.title.label`
  * is the SECOND row this dictionary answers with the same word in both languages out of a panel heading -- French writes
  * 'Notes' as English does -- so the "same word in both languages" list is SIX keys now, pinned rather than hidden.
+ *
+ * ADDED 2026-11-07, GROUP A (a NEW paragraph; every line above it stands exactly as committed). The owner's report was
+ * "There is still a 'Search notes...' place holder that is not translated for french" and his letter naming the act was
+ * "B" -- the whole of group A, not the one placeholder: SIX files, 14 census units, 15 asks. 11 NEW rows, so this file
+ * answers 252: 121 `.label`, 35 `.tip`, 96 `.copy`. The Welcome page's heading and its one-line description, the 404 page's
+ * two lines, the chrome's brand word and its two toggle words (`aria-label="Toggle sidebar"`, `title="Toggle AI"`), the
+ * search box's own hint, and the two words BOTH layouts print in the assistant panel ('Assistant', 'Not implemented yet.
+ * ...' -- ONE row each, asked twice). TWO asks REUSE rows already here rather than writing a second copy of a word:
+ * `help.button.login.label` ('Login', the word the Help page's own button already asks) and `menu.group.help.label` ('Help'
+ * / 'Aide', the `Help` menu group's own heading). ONE unit is a CENSUS MISS this act found and names without correcting the
+ * script: the `alt` attribute of the picture in `views/NotFoundPage.vue` -- the scratch census's attribute rule carries no
+ * `alt`, so it never counted the words a screen reader reads; it is keyed as `page.notFound.image.label`. TWO more same-word
+ * keys land: the brand 'NoteNode' and 'Assistant' (French spells both as English writes them), so that list is EIGHT keys.
+ * `views/Home.vue` carries NO `alt` on its picture at all -- named as a finding, and inventing those words is the owner's
+ * call and not this file's.
  */
 
 import { APP_LOCALE_DEFAULT, currentAppLocale } from './locale';
@@ -780,6 +795,40 @@ const MESSAGES = {
   'layout.mode.tree.label': { en: 'Tree', fr: 'Arborescence' },
   'layout.mode.editor.label': { en: 'Editor', fr: 'Éditeur' },
   'layout.mode.assistant.label': { en: 'AI', fr: 'IA' },
+
+  // ---------------------------------------------------------------------------------------------
+  // GROUP A: THE CHROME A USER SEES FIRST (2026-11-07, the owner's report "There is still a 'Search notes...' place
+  // holder that is not translated for french" and his letter "B", naming the whole group and not the one placeholder).
+  // 11 NEW rows, 15 asks across 6 files: `views/Home.vue` 4, `views/NotFoundPage.vue` 3 (one of them the `alt` the census
+  // never counted), `components/BrowseChrome.vue` 3, `components/SearchBar.vue` 1, `components/DesktopLayout.vue` 2 and
+  // `components/MobileLayout.vue` 2. The last TWO words are asked TWICE -- both layouts print the same pair in the same
+  // panel, which is why they are two rows and not four. TWO asks REUSE rows already above (`help.button.login.label`,
+  // `menu.group.help.label`): `R3`'s rule again, one word one row wherever this application prints it.
+  'home.welcome.title.label': { en: 'Welcome to NoteNode', fr: 'Bienvenue dans NoteNode' },
+  'home.body.copy': {
+    en: 'This is a simple app where you can edit, preview, and export markdown content.',
+    fr: 'Ceci est une application simple où vous pouvez éditer, prévisualiser et exporter du contenu markdown.',
+  },
+  // The catch-all page: what its card says, the line under the picture, and the alternative text that picture carries.
+  'page.notFound.title.label': { en: 'Nothing to see here', fr: 'Rien à voir ici' },
+  'page.notFound.body.copy': { en: 'NoteNode: Sorry, unknown page.', fr: 'NoteNode : Désolé, page inconnue.' },
+  // THE CENSUS MISS, named and not smoothed over: the scratch census's attribute rule has no `alt`, so it never counted
+  // these words -- and an `alt` is the copy a screen reader reads. It is a `.label` row because that is what it is.
+  'page.notFound.image.label': { en: 'Not found', fr: 'Introuvable' },
+  // The top bar: this application's own name (the SEVENTH same-word key -- a brand, French spells it as English writes it)
+  // and the two words its two toggle buttons answer to a pointer and to a screen reader.
+  'chrome.brand.label': { en: 'NoteNode', fr: 'NoteNode' },
+  'chrome.toggleSidebar.label': { en: 'Toggle sidebar', fr: 'Basculer le panneau latéral' },
+  'chrome.toggleAssistant.label': { en: 'Toggle AI', fr: "Basculer l'IA" },
+  // The search box's own hint -- `R2`'s `.copy` suffix, the suffix this whole row of work exists to allow.
+  'search.bar.placeholder.copy': { en: 'Search notes...', fr: 'Rechercher des notes...' },
+  // The assistant panel, asked TWICE by the two layouts: its heading (the EIGHTH same-word key -- French writes
+  // 'Assistant' as English writes it) and the honest sentence that says there is no model behind the panel.
+  'layout.assistant.title.label': { en: 'Assistant', fr: 'Assistant' },
+  'layout.assistant.placeholder.copy': {
+    en: 'Not implemented yet. This panel is an empty placeholder - nothing here talks to a model, and no note content is sent anywhere.',
+    fr: "Pas encore implémenté. Ce panneau est un espace vide - rien ici ne parle à un modèle, et aucun contenu de note n'est envoyé.",
+  },
 } satisfies Record<string, { en: string; fr: string }>;
 
 /** Every string this dictionary answers, as a type. A caller cannot ask for a key that is not here (vue-tsc

@@ -69,6 +69,17 @@ import clearedSelectionMoveSource from '../features/trash/clearedSelection?raw';
 import trashLabelsMoveSource from '../features/trash/trashLabels?raw';
 import layoutPanelsMoveSource from '../features/navigation/useLayoutPanels?raw';
 
+// `R8.3` GROUP A (2026-11-07, the owner's report "There is still a 'Search notes...' place holder that is not translated for
+// french" and his letter "B", naming the whole of group A): the six files this tranche moved screen copy out of -- the two
+// entry pages, the top bar, the search box and the two layouts. Read the same way as every file above: the move is proved as
+// a COUNT over source text.
+import homeViewSource from '../views/Home.vue?raw';
+import notFoundPageSource from '../views/NotFoundPage.vue?raw';
+import browseChromeSource from '../components/BrowseChrome.vue?raw';
+import searchBarSource from '../components/SearchBar.vue?raw';
+import desktopLayoutSource from '../components/DesktopLayout.vue?raw';
+import mobileLayoutSource from '../components/MobileLayout.vue?raw';
+
 /**
  * P8 ROW `R8.3` STAGE B (2026-11-07, `docs/P8-PLAN.md` section 20, the owner's word "Implement the messages and add
  * a language menu entry in the frontend so I can change it easily"): THE DICTIONARY, pinned as data.
@@ -126,6 +137,15 @@ import layoutPanelsMoveSource from '../features/navigation/useLayoutPanels?raw';
  * languages. Two words the scratch census never counted for `useLayoutPanels.ts` -- `Tree` and `AI` -- are named as FINDINGS
  * in the commit message and are not corrected in that script. Groups A and E are still outside the dictionary, and so is the
  * `'URL was = ' + url + ' error = ' + error` sentence five files build.
+ *
+ * ADDED 2026-11-07, `R8.3` GROUP A (a NEW paragraph; the five above it stand exactly as committed): the owner's report "There
+ * is still a 'Search notes...' place holder that is not translated for french" measured `components/SearchBar.vue` at ONE
+ * English unit and 0 asks, and his letter "B" named the whole of group A rather than that placeholder -- SIX files, 14 census
+ * units, 15 asks, 11 NEW rows (252 keys, 121 `.label`, 35 `.tip`, 96 `.copy`) and 13 rows pinned below in ENGLISH AND FRENCH
+ * (11 new + 2 reused: `help.button.login.label`, `menu.group.help.label`). Two of this act's findings are named and NOT
+ * corrected in the scratch census: the `alt` word of the 404 page's picture, which that census's attribute rule never counted,
+ * and `views/Home.vue`'s picture carrying no `alt` at all. Group E is now the ONLY group of section 21's five that is still
+ * unbuilt, and `HelpPage`'s tokens stay out by ruling.
  */
 
 const fakeStorage = (initial: string | null = null) => {
@@ -149,7 +169,7 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
   const count = (source: string, needle: string) => source.split(needle).length - 1;
   const lines = (source: string) => source.replace(/\n$/, '').split('\n').length;
 
-  it('the dictionary holds 241 keys (MEASURED 2026-11-07), and every one of them answers BOTH languages', () => {
+  it('the dictionary holds 252 keys (MEASURED 2026-11-07), and every one of them answers BOTH languages', () => {
     // RE-POINTED 2026-11-07 (`R8.3`, the rest of the dialogs -- the owner's word "The dialogs are not done, do it"):
     // 97 became 132. 35 rows landed, in four families: the rows SIX dialogs share (`Close`, `Restore`, `Diff`,
     // `Insert`, `Log out`, `History`, `Name`, `Yes`, `No` and the `Not authorized` heading), the Properties dialog's
@@ -182,7 +202,14 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
     // the mobile mode chip prints. FOUR of the asks REUSE rows this file already holds (`common.history.label`,
     // `menu.node.history.tip`, `common.title.label`, `common.state.deleted.label`), so 14 is the count of NEW keys and 18 is
     // the count of rows the group B row below pins.
-    expect(MESSAGE_KEYS.length).toBe(241);
+    // RE-POINTED A SEVENTH TIME in the same day (`R8.3` GROUP A -- the owner's report "There is still a 'Search notes...' place
+    // holder that is not translated for french", and his letter "B", which named the WHOLE of group A and not the one
+    // placeholder): 241 became 252, 11 NEW rows for the Welcome page's heading and its one-line description, the 404 page's two
+    // lines and its picture's alternative text, the top bar's brand word and its two toggle words, the search box's own hint,
+    // and the two words BOTH layouts print in the assistant panel. TWO of this tranche's 15 asks REUSE rows this file already
+    // holds (`help.button.login.label`, `menu.group.help.label`), so 11 is the count of NEW keys and 13 is the count of rows the
+    // group A row below pins.
+    expect(MESSAGE_KEYS.length).toBe(252);
     const bothSides = MESSAGE_KEYS.map((key) => ({
       key,
       en: inLocale('en', () => msg(key)),
@@ -204,6 +231,10 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
     // French writes 'Notes' as English writes it -- the second time a PANEL HEADING of this application is spelled the same
     // in both languages, and the second reason the shared-word list exists: 'Tree Nodes' became 'Nœuds de l'arborescence'
     // in the very same commit, so a reader can see the choice was made row by row and not inherited.
+    // RE-POINTED AGAIN 2026-11-07 (`R8.3` GROUP A): EIGHT now, and both new ones are named instead of folded in.
+    // `chrome.brand.label` is this application's own NAME -- 'NoteNode' -- which French spells as English writes it, and
+    // `layout.assistant.title.label` is the assistant panel's heading, a word French spells the same way. A same-word key is a
+    // decision this file states out loud, not a translation that failed to arrive.
     const shared = bothSides.filter((row) => row.en === row.fr).map((row) => row.key);
     expect(shared).toEqual([
       'menu.group.note.label',
@@ -212,6 +243,8 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
       'help.table.action.label',
       'attachment.table.type.label',
       'notes.panel.title.label',
+      'chrome.brand.label',
+      'layout.assistant.title.label',
     ]);
   });
 
@@ -276,7 +309,13 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
     // the History tooltip, three of the four `Selection cleared` sentences and `Editor`. FIVE of this tranche's 14 rows
     // carry NO accented letter (`notes.panel.title.label`, `trash.cleared.noteGone.copy`, `layout.mode.desktop.label`,
     // `layout.mode.tree.label`, `layout.mode.assistant.label`) and, as before, the number is read off the key list.
-    expect(accented.length).toBe(135);
+    // RE-POINTED A SIXTH TIME in the same day (`R8.3` GROUP A): 135 became 140. The 5 new accented rows are the Welcome page's
+    // description (`où`, `éditer`, `prévisualiser`), the 404 card's two lines (`à`, `Désolé`), the sidebar toggle's French
+    // (`latéral`) and the assistant panel's sentence (`implémenté`, `modèle`). SIX of this tranche's 11 rows carry NO accented
+    // letter (`home.welcome.title.label`, `page.notFound.image.label`, `chrome.brand.label`, `chrome.toggleAssistant.label`,
+    // `search.bar.placeholder.copy`, `layout.assistant.title.label`) -- the toggle word has an apostrophe and no accent, the
+    // same case `editor.toolbar.save.tip` shows above.
+    expect(accented.length).toBe(140);
     // A sample of what those rows actually say, taken from the table rather than from this file's own words.
     expect(inLocale('fr', () => msg('menu.note.delete.label'))).toBe('Supprimer');
     expect(inLocale('fr', () => msg('menu.note.delete.tip'))).toBe('Supprimer une note (Alt+D/Cmd+D)');
@@ -362,7 +401,13 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
     // separator. A first reading of this act wrote 71 / 1 here; the measurement says 62 / 0 and this is my own new text,
     // so the number is corrected rather than left standing. `scripts/gate.sh` names `src/i18n/messages.ts` at 803 among
     // the non-test files over 250 lines: 553 lines over the aim, and naming is still not failing.
-    expect(lines(messagesFileSource)).toBe(803);
+    // RE-POINTED A SIXTH TIME in the same day (`R8.3` GROUP A): 803 became 852, `git diff --numstat` 49 / 0 -- a pure append
+    // again, and the closing `} satisfies Record<string, { en: string; fr: string }>;` line was not rewritten. The 49: 17 lines
+    // of rows (9 fit on one line each, 2 needed three because their sentences are long), 16 `//` lines of the comment block
+    // naming them and the two rows they reuse, 15 lines of the NEW header paragraph `./messages.ts` carries, and 1 blank
+    // separator. `scripts/gate.sh` names `src/i18n/messages.ts` at 852 among the non-test files over 250 lines: 602 lines over
+    // the aim, and naming is still not failing.
+    expect(lines(messagesFileSource)).toBe(852);
     expect(lines(messagesFileSource)).toBeGreaterThan(150);
   });
 
@@ -387,9 +432,16 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
     // mode the screen is in, which is a label and not a tooltip), 3 `.tip` (the two hover words under the two ticks and the
     // Notes panel's History tooltip) and 4 `.copy` (the `Selection cleared` family). The four REUSED asks add nothing here:
     // they land on rows these counts already held.
-    expect(suffix('.label')).toBe(114);
+    // RE-POINTED A FIFTH TIME in the same day (`R8.3` GROUP A): 114 / 35 / 92 became 121 / 35 / 96. This tranche wrote 7
+    // `.label` (the Welcome page's heading, the 404 card's line, the 404 picture's alternative text, this application's own
+    // name, the two toggle buttons' accessible words and the assistant panel's heading), 0 `.tip` -- the two toggle words are an
+    // `aria-label` and a `title` ATTRIBUTE of buttons that carry NO hover text today, and adding hover text to a button would
+    // change what the screen shows rather than translate it -- and 4 `.copy` (the Welcome line, the 404 sentence, the search
+    // box's hint and the assistant panel's sentence). The two REUSED asks add nothing here: they land on rows these counts
+    // already held.
+    expect(suffix('.label')).toBe(121);
     expect(suffix('.tip')).toBe(35);
-    expect(suffix('.copy')).toBe(92);
+    expect(suffix('.copy')).toBe(96);
     // A heading, in both languages -- and the FR side is the SAME phrase the menu already uses for the same verb.
     expect(en('dialog.node.new.label')).toBe('New Node');
     expect(fr('dialog.node.new.label')).toBe('Nouveau nœud');
@@ -1258,5 +1310,139 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
     expect(count(layoutPanelsMoveSource, `msg('layout.mode.assistant.label')`)).toBe(1);
     // `modeLabelFor` still answers the empty string for a mode it does not name -- the arm is untouched by this act.
     expect(count(layoutPanelsMoveSource, "return '';")).toBe(1);
+  });
+
+  it('GROUP A of `R8.3` (2026-11-07): the 13 rows the chrome a user sees first asks, pinned in ENGLISH AND FRENCH', () => {
+    const en = (key: Parameters<typeof msg>[0]) => inLocale('en', () => msg(key));
+    const fr = (key: Parameters<typeof msg>[0]) => inLocale('fr', () => msg(key));
+    /* The owner's report was "There is still a 'Search notes...' place holder that is not translated for french" and his
+       letter naming the act was "B" -- the whole of `docs/P8-PLAN.md` section 21's group A (6 files, 14 census units) and not
+       the one placeholder he named. The English side below is quoted FROM the words those six files spelled before the move.
+       TWO of the 15 asks are REUSED and not new: `help.button.login.label` ('Login' / 'Se connecter', the word the Help page's
+       own button already asks) and `menu.group.help.label` ('Help' / 'Aide', the `Help` menu group's own heading) -- `R3`'s
+       rule, one word one row. TWO rows are asked TWICE each, by both layouts, because the desktop and the mobile screen print
+       the same two words in the same panel. TWO rows answer with the same word in both languages and are named rather than
+       let pass: this application's own name, and 'Assistant'. That 'Search notes...' -- the words he actually typed -- is
+       pinned below as `search.bar.placeholder.copy`, `R2`'s suffix doing the work it was ruled for. */
+    const rows: [Parameters<typeof msg>[0], string, string][] = [
+      // The page a signed-out browser lands on.
+      ['home.welcome.title.label', 'Welcome to NoteNode', 'Bienvenue dans NoteNode'],
+      [
+        'home.body.copy',
+        'This is a simple app where you can edit, preview, and export markdown content.',
+        'Ceci est une application simple où vous pouvez éditer, prévisualiser et exporter du contenu markdown.',
+      ],
+      // The catch-all page: its card's line, the sentence under the picture, and the alternative text that picture carries
+      // -- the unit the scratch census never counted, because its attribute rule has no `alt`.
+      ['page.notFound.title.label', 'Nothing to see here', 'Rien à voir ici'],
+      ['page.notFound.body.copy', 'NoteNode: Sorry, unknown page.', 'NoteNode : Désolé, page inconnue.'],
+      ['page.notFound.image.label', 'Not found', 'Introuvable'],
+      // The top bar: this application's own name and the two words its toggle buttons answer to a pointer and to a reader.
+      ['chrome.brand.label', 'NoteNode', 'NoteNode'], // the SEVENTH same-word key, pinned in the row above
+      ['chrome.toggleSidebar.label', 'Toggle sidebar', 'Basculer le panneau latéral'],
+      ['chrome.toggleAssistant.label', 'Toggle AI', "Basculer l'IA"],
+      // The search box's own hint -- the report that opened this tranche.
+      ['search.bar.placeholder.copy', 'Search notes...', 'Rechercher des notes...'],
+      // The assistant panel, asked by BOTH layouts: the EIGHTH same-word key, and the honest sentence behind it.
+      ['layout.assistant.title.label', 'Assistant', 'Assistant'],
+      [
+        'layout.assistant.placeholder.copy',
+        'Not implemented yet. This panel is an empty placeholder - nothing here talks to a model, and no note content is sent anywhere.',
+        "Pas encore implémenté. Ce panneau est un espace vide - rien ici ne parle à un modèle, et aucun contenu de note n'est envoyé.",
+      ],
+      // The TWO rows this tranche REUSED rather than wrote, pinned so the reuse is visible and not read as 13 new keys.
+      ['help.button.login.label', 'Login', 'Se connecter'],
+      ['menu.group.help.label', 'Help', 'Aide'],
+    ];
+    // 13 rows pinned: 11 of them NEW in this act and 2 written earlier and REUSED here -- the accounting the group D row
+    // (14 pinned, 12 new) and the group B row (18 pinned, 14 new) carry.
+    expect(rows.length, 'rows pinned in BOTH languages').toBe(13);
+    for (const [key, english, french] of rows) {
+      expect(en(key), key).toBe(english);
+      expect(fr(key), key).toBe(french);
+    }
+    // The two same-word rows of this tranche, named the way the row above names its six.
+    expect(en('chrome.brand.label')).toBe(fr('chrome.brand.label'));
+    expect(en('layout.assistant.title.label')).toBe(fr('layout.assistant.title.label'));
+  });
+
+  it('THE GROUP A MOVE itself, `R8.3` (2026-11-07): six files ASK the dictionary 15 times and hold NONE of the words they spelled', () => {
+    // A count over source text (G48: `split`, never a constructed RegExp), the proof the group C, dialog, history, group D
+    // and group B rows give. `msg('` is the ask; the needles of the second loop are the shapes the words had before this act.
+    const files: [string, string, number][] = [
+      ['views/Home.vue', homeViewSource, 4],
+      ['views/NotFoundPage.vue', notFoundPageSource, 3],
+      ['components/BrowseChrome.vue', browseChromeSource, 3],
+      ['components/SearchBar.vue', searchBarSource, 1],
+      ['components/DesktopLayout.vue', desktopLayoutSource, 2],
+      ['components/MobileLayout.vue', mobileLayoutSource, 2],
+    ];
+    for (const [name, source, asks] of files) {
+      expect(count(source, "msg('"), name).toBe(asks);
+      expect(count(source, 'import { msg }'), `${name}: the import`).toBe(1);
+    }
+    // 15 asks in all, counted off the six files. 14 of section 21's census units + 1: the `alt` word the census's attribute
+    // rule has no entry for, found by reading the file this tranche had to open anyway and named as a FINDING.
+    expect(files.reduce((total, [, , asks]) => total + asks, 0)).toBe(15);
+    // The two REUSED rows, counted where they are asked rather than where they were written.
+    expect(count(homeViewSource, `msg('help.button.login.label')`)).toBe(1);
+    expect(count(homeViewSource, `msg('menu.group.help.label')`)).toBe(1);
+    // The two rows BOTH layouts ask, counted once in each file that asks them.
+    for (const [name, source] of [
+      ['components/DesktopLayout.vue', desktopLayoutSource],
+      ['components/MobileLayout.vue', mobileLayoutSource],
+    ] as const) {
+      expect(count(source, `{{ msg('layout.assistant.title.label') }}`), `${name}: the panel heading, asked`).toBe(1);
+      expect(
+        count(source, `{{ msg('layout.assistant.placeholder.copy') }}`),
+        `${name}: the honest sentence, asked`,
+      ).toBe(1);
+      expect(count(source, 'Not implemented yet'), `${name}: the old sentence`).toBe(0);
+      expect(count(source, '>Assistant<'), `${name}: the old heading`).toBe(0);
+    }
+    // The shapes that carry the words now, pinned one by one: an attribute binding and a text interpolation.
+    expect(count(homeViewSource, `:label="msg('help.button.login.label')"`)).toBe(1);
+    expect(count(homeViewSource, `:label="msg('menu.group.help.label')"`)).toBe(1);
+    expect(count(homeViewSource, `{{ msg('home.welcome.title.label') }}`)).toBe(1);
+    expect(count(notFoundPageSource, `:alt="msg('page.notFound.image.label')"`)).toBe(1);
+    expect(count(notFoundPageSource, `{{ msg('page.notFound.title.label') }}`)).toBe(1);
+    expect(count(browseChromeSource, `:aria-label="msg('chrome.toggleSidebar.label')"`)).toBe(1);
+    expect(count(browseChromeSource, `:title="msg('chrome.toggleAssistant.label')"`)).toBe(1);
+    expect(count(browseChromeSource, `>{{ msg('chrome.brand.label') }}`)).toBe(1);
+    expect(count(searchBarSource, `:placeholder="msg('search.bar.placeholder.copy')"`)).toBe(1);
+    // The old spellings, counted ZERO across all six files -- the attribute and text-node shapes, not the bare words.
+    for (const [name, source] of files) {
+      for (const old of [
+        'label="Login"',
+        'label="Help"',
+        'placeholder="Search notes..."',
+        'aria-label="Toggle sidebar"',
+        'title="Toggle AI"',
+        'alt="Not found"',
+        'Welcome to NoteNode',
+        'This is a simple app where',
+        'Nothing to see here',
+        'NoteNode: Sorry, unknown page.',
+        '>Assistant<',
+        'Not implemented yet',
+        '>NoteNode',
+      ]) {
+        expect(count(source, old), `${name}: ${old}`).toBe(0);
+      }
+    }
+    /* TWO measurements are written down because a reader of this row would otherwise take them on trust: (1) the 404 page
+       still answers its picture's alternative text, and it is the ONLY `alt` this tranche could move -- `views/Home.vue`
+       carries NO `alt` attribute on its picture at all, which is named here as a finding and left alone, because inventing
+       the words a screen reader would read is the owner's call and not this act's; (2) the bare word 'NoteNode' still
+       appears in these files -- in `views/NotFoundPage.vue`'s dictionary-backed sentence it cannot be a key of its own, and
+       in the comments and import paths of every file -- so the brand is pinned by its SHAPE (`>NoteNode`, the text node the
+       toolbar used to spell) and not by the word. */
+    expect(count(homeViewSource, 'alt=')).toBe(0);
+    expect(count(notFoundPageSource, 'alt=')).toBe(1);
+    expect(count(browseChromeSource, '>NoteNode')).toBe(0);
+    expect(count(notFoundPageSource, 'NoteNode')).toBe(0);
+    // The chrome's own claim, re-pointed where it is owned: `BrowseChrome.test.ts` pins what its new `setup` body returns,
+    // and this row pins only that the three asks landed. Nothing else in that component moved.
+    expect(count(browseChromeSource, 'return { msg };')).toBe(1);
   });
 });
