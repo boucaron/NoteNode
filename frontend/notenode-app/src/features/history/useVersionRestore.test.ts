@@ -466,9 +466,14 @@ describe('the line budget of row 8, measured against both numbers of the ruling'
        them. The second tall file this row named, `src/features/note/useNoteNewAndDeleteDialogs.ts` at 412, is NOT cut
        in this act - its re-point cost (at least five pinned text claims across two committed test files, plus this
        swept file count again) is named in docs/P6-PLAN.md section 18 and waits for the owner's word. */
-    expect(lines(historyPanelSource)).toBe(250);
-    expect(lines(historyPanelSource) - 250).toBe(0);
-    expect(500 - lines(historyPanelSource)).toBe(250);
+    /* RE-POINTED 2026-11-07 (`R8.3`, the history tranche): 250 -> 255. `ref` became `computed` (a header a language
+       press cannot rebuild is a header that is not translated), one import line arrived with it, and the one sentence
+       this file answers moved out to a dictionary row -- 5 lines, all of them comments naming those three changes.
+       THE PANEL IS 5 OVER THE 250 AIM now, 245 short of the 500 redesign line, and it is on `scripts/gate.sh`'s named
+       list rather than being shaved inside a copy commit (D18). The 250 and the 370 above it stand exactly as written. */
+    expect(lines(historyPanelSource)).toBe(255);
+    expect(lines(historyPanelSource) - 250).toBe(5);
+    expect(500 - lines(historyPanelSource)).toBe(245);
 
     /* 289 -> 315 (+26, 0 removed): one line of markup at the top of the note body - the restore record printed IN THE
        OPEN, because your own browser pass of 2026-10-22 rejected this dialog's tooltip family twice and then rejected

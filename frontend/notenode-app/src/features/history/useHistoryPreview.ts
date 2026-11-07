@@ -3,6 +3,7 @@ import Vditor from 'vditor';
 import 'vditor/dist/index.css';
 
 import { editorTheme } from '../editor/vditorConfig';
+import { msg } from '../../i18n/messages';
 import { vditorLang } from '../../i18n/locale';
 
 /**
@@ -77,9 +78,12 @@ export function historyToolbar(): (string | { name: string; toolbar: string[] })
 }
 
 /** `HistoryDialog`'s initial preview text, before the first history entry arrives. */
-export const HISTORY_INITIAL_VALUE = '# Loading';
 /** The text `setVDitorHistoryContent()` writes (a dead call today — pinned as shipped, see below). */
-export const HISTORY_EMPTY_VALUE = '# Empty';
+/* P8 ROW `R8.3` THE HISTORY TRANCHE (2026-11-07, NEW text beside the two comments above, which stand as committed):
+ *  the two consts they documented are GONE, and both strings are rows of `src/i18n/messages.ts` asked at the moment
+ *  the preview is built or written -- `history.preview.loading.copy` and `history.preview.empty.copy`. The reason is
+ *  the one every row of this file has: a const fixed at import time is a word a language press cannot move. Both are
+ *  MARKDOWN, and both stay markdown in French (`# Chargement`, `# Vide`), because Vditor draws them as a heading. */
 
 /** The history preview, as `HistoryDialog.vue`'s setup owned it. Named through the composable itself — the same
  *  idiom `useNoteRowSelection.ts` uses for `notesStore` (`ReturnType<typeof useNotesStore>`): Vue's `ref()` runs
@@ -103,7 +107,7 @@ export function useHistoryPreview(deps: { isDark: { value: boolean } }) {
 
   const getVDitorHistoryContent = () => {
     console.log('getVDitorHistoryContent called + ' + vditorHistoryInstance.value?.getValue());
-    vditorHistoryContent.value = vditorHistoryInstance.value?.getValue() ?? 'No value';
+    vditorHistoryContent.value = vditorHistoryInstance.value?.getValue() ?? msg('history.preview.noValue.copy');
   };
 
   /** 2026-11-06 (P8 row R8.1 follow-up, the owner's word "The markdown panel in the history is not read-only, fix
@@ -119,7 +123,7 @@ export function useHistoryPreview(deps: { isDark: { value: boolean } }) {
 
   const setVDitorHistoryContent = () => {
     console.log('setVDitorHistoryContent called + ');
-    vditorHistoryInstance.value?.setValue(HISTORY_EMPTY_VALUE);
+    vditorHistoryInstance.value?.setValue(msg('history.preview.empty.copy'));
     // 2026-11-06: `setValue` re-renders the editing DOM, so the read-only state is RE-ASSERTED after it rather than
     // assumed to survive it. Idempotent - `disabled()` on an already-disabled instance adds nothing.
     applyHistoryPreviewReadOnly();
@@ -141,7 +145,7 @@ export function useHistoryPreview(deps: { isDark: { value: boolean } }) {
   const mountHistoryPreview = () => {
     // Re-initialize Vditor after the dialog is shown (`HistoryDialog`'s own comment, kept).
     vditorHistoryInstance.value = new Vditor(HISTORY_CONTAINER_ID, {
-      value: HISTORY_INITIAL_VALUE, // Initial value
+      value: msg('history.preview.loading.copy'), // Initial value
       height: 'auto',
       // P8 row `R8.3` (2026-11-07, ruled "(B)"): the language comes from `../../i18n/locale.ts` now instead of being
       // spelled here. Absent the env key the answer is the English spelling this line used to hold, so this preview

@@ -2,13 +2,11 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { ref, toRaw } from 'vue';
 
 import { useHistory } from './useHistory';
-import {
-  HISTORY_CONTAINER_ID,
-  HISTORY_EMPTY_VALUE,
-  HISTORY_INITIAL_VALUE,
-  historyToolbar,
-  type HistoryPreview,
-} from './useHistoryPreview';
+import { HISTORY_CONTAINER_ID, historyToolbar, type HistoryPreview } from './useHistoryPreview';
+// RE-POINTED 2026-11-07 (`R8.3`, the history tranche): `HISTORY_EMPTY_VALUE` and `HISTORY_INITIAL_VALUE` left this
+// import list, because the two consts are GONE -- `# Empty` and `# Loading` are rows of the dictionary now, and the row
+// that pinned them below says so where it stands.
+import { msg } from '../../i18n/messages';
 import { useHistoryPanel } from './useHistoryPanel';
 import { formatDetailDate } from './formatHistoryDate';
 import { folderHistoryActiveWords, noteHistoryActiveLine, noteHistoryActiveWords } from './historyActiveWords';
@@ -900,8 +898,14 @@ describe('historyToolbar (the history preview’s bar, pinned as data)', () => {
 
   it('the two placeholder strings and the container id are the shipped ones', () => {
     expect(HISTORY_CONTAINER_ID).toBe('vditorHistory');
-    expect(HISTORY_INITIAL_VALUE).toBe('# Loading');
-    expect(HISTORY_EMPTY_VALUE).toBe('# Empty');
+    // RE-POINTED 2026-11-07 (`R8.3`, the history tranche): the two consts this row pinned are GONE. `# Loading` and
+    // `# Empty` are rows of `src/i18n/messages.ts` (`history.preview.loading.copy`, `history.preview.empty.copy`) asked
+    // at the moment the preview is built or written -- a const fixed at import time is a word a language press cannot
+    // move. The English side is pinned below exactly as the consts answered it, in the locale this suite runs in
+    // (`en`, the named default); the FRENCH side of both rows is pinned in `src/i18n/messages.test.ts`, where all 37
+    // rows of this tranche are pinned in BOTH languages. `HISTORY_CONTAINER_ID` is not copy and did not move.
+    expect(msg('history.preview.loading.copy')).toBe('# Loading');
+    expect(msg('history.preview.empty.copy')).toBe('# Empty');
   });
 });
 

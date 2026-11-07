@@ -2,7 +2,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useRestoreRecord } from './useRestoreRecord';
 import { formatDetailDate } from './formatHistoryDate';
-import { NO_CHANGE_AUTHOR, NO_CHANGE_MOMENT } from '../changeAttribution/changeLabels';
+// RE-POINTED 2026-11-07 (`R8.3`, the history tranche): `NO_CHANGE_AUTHOR` and `NO_CHANGE_MOMENT` left this import list
+// -- the two consts are GONE, and the words they spelled are rows of `src/i18n/messages.ts`
+// (`common.change.noAuthor.label`, `common.change.noMoment.label`). The words themselves are pinned as data in
+// `src/features/changeAttribution/changeLabels.test.ts` and in BOTH languages in `src/i18n/messages.test.ts`.
+import { msg } from '../../i18n/messages';
 import { TABLE_PAGE_SIZE } from '../../api/paging';
 import { UNSORTED, type Page } from '../../models/Page';
 import type { NoteRestoreEvent } from '../../models/NodeHistory';
@@ -95,7 +99,10 @@ const event = (id: string, overrides: Partial<NoteRestoreEvent> = {}): NoteResto
 });
 
 /** The pair the whole application prints, built from the constants rather than re-spelled here. */
-const nobodyNever = `${NO_CHANGE_AUTHOR} · ${NO_CHANGE_MOMENT}`;
+// RE-POINTED 2026-11-07 (`R8.3`, the history tranche): the sentence above still holds, with ONE change of source --
+// the constants this line read are in the dictionary now, so the pair is built from the ROWS rather than from consts.
+// The intent is untouched: this file never re-spells the words, it asks the one place that owns them.
+const nobodyNever = `${msg('common.change.noAuthor.label')} · ${msg('common.change.noMoment.label')}`;
 
 const harness = () => {
   const shown: (string | undefined)[] = [];
@@ -281,6 +288,10 @@ describe('the read stays in the one file that owns the address (D16 / G44)', () 
     expect(count(template, '{{ restoreRecordLine }}')).toBe(1);
     // The count beside the line is the answer's own total, and it is drawn only when there IS more than one event.
     expect(count(template, '<span v-if="restoreTotal > 1">')).toBe(1);
-    expect(count(template, 'recorded)')).toBe(1);
+    // RE-POINTED 2026-11-07 (`R8.3`, the history tranche): the word beside that count is ASKED, not spelled --
+    // `history.restore.count.copy`. The old spelling is kept as a needle counted ZERO, which is what proves the ask
+    // replaced it instead of sitting beside it.
+    expect(count(template, "msg('history.restore.count.copy')")).toBe(1);
+    expect(count(template, 'recorded)')).toBe(0);
   });
 });

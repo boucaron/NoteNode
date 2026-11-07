@@ -3,6 +3,7 @@ import type { QTableColumn } from 'quasar';
 
 import { NodeService } from '../../api/endpoints/nodeService';
 import { TABLE_PAGE_SIZE } from '../../api/paging';
+import { msg } from '../../i18n/messages';
 import type { NoteNodeHistory } from '../../models/NodeHistory';
 import type { AppTreeNode } from '../../models/TreeNode';
 import { formatDetailDate } from './formatHistoryDate';
@@ -91,36 +92,42 @@ export function useFolderHistoryPanel(deps: FolderHistoryPanelDeps) {
    *  detailed formatter (the ruling in `docs/P5-PLAN.md` section 3 fixes that text, folder included). Every `field`
    *  still reads the raw value - the active flag stays a boolean read even though the cell prints a word - but none of
    *  them is `sortable` any more, for the reason spelled in this file's header. */
-  const folderHistoryColumns = ref<QTableColumn[]>([
+  /* P8 ROW `R8.3` THE HISTORY TRANCHE (2026-11-07): the five headers below ASK the dictionary instead of spelling
+   *  themselves, and the list is now a `computed` rather than a `ref` for the same reason `useMenu.ts`'s model became
+   *  one in STAGE B -- a header built at creation time is a header a language press cannot move. `Name` is the row
+   *  `common.name.label` this app already held (one spelling, `R3`'s ruling), not a sixth copy of the word. */
+  const folderHistoryColumns = computed<QTableColumn[]>(() => [
     {
       name: 'name',
-      label: 'Name',
+      label: msg('common.name.label'),
       field: (row: NoteNodeHistory) => row.name,
       align: 'left',
     },
     {
       name: 'operation',
-      label: 'Operation',
+      label: msg('history.table.operation.label'),
       field: (row: NoteNodeHistory) => row.operation,
       align: 'left',
     },
     {
       name: 'active',
-      label: 'Active',
+      label: msg('history.table.active.label'),
       field: (row: NoteNodeHistory) => row.active,
       align: 'left',
     },
     {
       name: 'parent',
-      label: 'Parent',
+      label: msg('history.table.parent.label'),
       // The root folder's rows carry no parent at all - the answer says `null` - and an empty cell would read as a
       // missing value rather than as the top of the tree, so the one case the data genuinely has says what it is.
-      field: (row: NoteNodeHistory) => (row.parentId ? folderLabelFor(row.parentId) : 'top of the tree'),
+      // The words are `history.folder.parentTop.copy`, the SAME row the detail line below finishes with.
+      field: (row: NoteNodeHistory) =>
+        row.parentId ? folderLabelFor(row.parentId) : msg('history.folder.parentTop.copy'),
       align: 'left',
     },
     {
       name: 'createDate',
-      label: 'Created At',
+      label: msg('history.table.createdDate.label'),
       field: (row: NoteNodeHistory) => row.createDate,
       align: 'left',
     },
@@ -131,15 +138,23 @@ export function useFolderHistoryPanel(deps: FolderHistoryPanelDeps) {
    *  date line is the dialog's own formatter, the same call the table cell makes. A row with nothing in `parentId` is
    *  the root, and it says so instead of printing nothing. */
   const rowText = (row: NoteNodeHistory) => {
+    // P8 ROW `R8.3` THE HISTORY TRANCHE (2026-11-07): the eight labels of this block are rows of the dictionary, and
+    // THE PADDING LIVES INSIDE EACH ROW rather than between the label and the value. The block is a `<pre>`, its column
+    // is the label's own width, and a width the code padded would have to be a width PER LANGUAGE -- which is exactly
+    // what the rows are: English pads to 11 characters as the literals did, French to 15, the width its own longest
+    // label needs. No padding logic was invented here and none of the eight values moved.
     const lines = [
-      'Name:      ' + row.name,
-      'Folder:    ' + folderLabelFor(row.notenodeId),
-      'Parent:    ' + (row.parentId ? folderLabelFor(row.parentId) : 'none: this folder is the top of the tree'),
-      'Active:    ' + folderHistoryActiveLine(row.active),
-      'Operation: ' + row.operation,
-      'Created:   ' + formatDetailDate(row.createDate),
-      'Row:       ' + row.id,
-      'Replaced:  ' + (row.versionId ? row.versionId : 'nothing yet (this is the newest saved state)'),
+      msg('history.folder.rowName.copy') + row.name,
+      msg('history.folder.rowFolder.copy') + folderLabelFor(row.notenodeId),
+      msg('history.folder.rowParent.copy') +
+        (row.parentId
+          ? folderLabelFor(row.parentId)
+          : msg('history.folder.noneIsRootStart.copy') + msg('history.folder.parentTop.copy')),
+      msg('history.folder.rowActive.copy') + folderHistoryActiveLine(row.active),
+      msg('history.folder.rowOperation.copy') + row.operation,
+      msg('history.folder.rowCreated.copy') + formatDetailDate(row.createDate),
+      msg('history.folder.rowId.copy') + row.id,
+      msg('history.folder.rowReplaced.copy') + (row.versionId ? row.versionId : msg('history.folder.newestState.copy')),
     ];
 
     return lines.join('\n');
@@ -154,7 +169,7 @@ export function useFolderHistoryPanel(deps: FolderHistoryPanelDeps) {
     const row = picked ?? folderHistoryEntries.value[0];
 
     if (row === undefined) {
-      return 'This folder has no saved state to read.';
+      return msg('history.folder.none.copy');
     }
 
     return rowText(row);

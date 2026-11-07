@@ -36,6 +36,17 @@ import attachmentDialogSource from '../features/attachments/AttachmentDialog.vue
 import historyDialogSource from '../features/history/HistoryDialog.vue?raw';
 import historyDiffPaneSource from '../features/history/HistoryDiffPane.vue?raw';
 
+// `R8.3` THE HISTORY TRANCHE (2026-11-07, the owner's report "History dialog is not fully translated" and his word
+// "Yeah do the remaining stuff"): the eight files both halves of that dialog are made of, read the same way as every
+// file above -- the move is proved as a COUNT over source text.
+import historyPanelColumnsSource from '../features/history/historyPanelColumns?raw';
+import folderPanelSource from '../features/history/useFolderHistoryPanel?raw';
+import historyPanelSource from '../features/history/useHistoryPanel?raw';
+import activeWordsSource from '../features/history/historyActiveWords?raw';
+import historyDiffUseSource from '../features/history/useHistoryDiff?raw';
+import historyPreviewSource from '../features/history/useHistoryPreview?raw';
+import changeLabelsSource from '../features/changeAttribution/changeLabels?raw';
+
 // `R8.3` THE HELP PAGE (2026-11-07, the owner's word "Add the translation for the Help/Documentation"): the page the
 // census named F "RULED OUT (documentation)". Read the same way as every file above -- the move is proved as a COUNT.
 import helpPageSource from '../views/HelpPage.vue?raw';
@@ -98,7 +109,7 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
   const count = (source: string, needle: string) => source.split(needle).length - 1;
   const lines = (source: string) => source.replace(/\n$/, '').split('\n').length;
 
-  it('the dictionary holds 178 keys (MEASURED 2026-11-07), and every one of them answers BOTH languages', () => {
+  it('the dictionary holds 215 keys (MEASURED 2026-11-07), and every one of them answers BOTH languages', () => {
     // RE-POINTED 2026-11-07 (`R8.3`, the rest of the dialogs -- the owner's word "The dialogs are not done, do it"):
     // 97 became 132. 35 rows landed, in four families: the rows SIX dialogs share (`Close`, `Restore`, `Diff`,
     // `Insert`, `Log out`, `History`, `Name`, `Yes`, `No` and the `Not authorized` heading), the Properties dialog's
@@ -110,7 +121,14 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
     // four card titles, the page's three buttons, its four table column labels, the four shortcut actions and
     // 'then a word') and 29 are `.copy` fragments -- the sentences of that page are BROKEN by the `<code>` tokens they
     // carry, so a sentence arrives as the pieces between the tokens, and the tokens stay in the markup.
-    expect(MESSAGE_KEYS.length).toBe(178);
+    // RE-POINTED A FOURTH TIME in the same day (`R8.3`, the history tranche -- the owner's own reading "History dialog
+    // is not fully translated" and his word "Yeah do the remaining stuff"): 178 became 215, 37 NEW rows for BOTH halves
+    // of `HistoryDialog.vue`. 8 are `.label` (the two history tables' column headers, `Live`, `Deleted`, and the two
+    // words `nobody` / `never` a row with no author and no moment prints) and 29 are `.copy` -- the sentences, and the
+    // eight monospaced labels of the folder pane's detail block, whose padding lives inside the row because the block's
+    // column is the label's own width in either language. Three of the nine column headers ask rows this file already
+    // held (`common.name.label`, `common.button.restore.label`, `common.button.diff.label`) instead of adding copies.
+    expect(MESSAGE_KEYS.length).toBe(215);
     const bothSides = MESSAGE_KEYS.map((key) => ({
       key,
       en: inLocale('en', () => msg(key)),
@@ -179,7 +197,11 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
     // French of that page -- `mène à`, `qui répond`, `sélectionnée`, `Raccourcis clavier`, `Édition`, `délibérément`,
     // `Mathématiques`, `Diagrammes`, `Complétion d'émoji`, `supplémentaire` and `étiquettes` among them, each pinned as
     // text in the help-page row below. The sample rows above are UNCHANGED for the same reason as before.
-    expect(accented.length).toBe(98);
+    // RE-POINTED A THIRD TIME in the same day (`R8.3`, the history tranche): 98 became 118. The 20 new accented rows are
+    // the French of that dialog -- `création`, `Opération`, `supprimé`, `enregistrée`, `l'arborescence`, `l'arborescence`
+    // once more in the cell row, `Chargement`, `Aucune valeur`, `personne` and `Dossier parent` among them -- each
+    // pinned as text in the history row below, where every row of this tranche is pinned in BOTH languages.
+    expect(accented.length).toBe(118);
     // A sample of what those rows actually say, taken from the table rather than from this file's own words.
     expect(inLocale('fr', () => msg('menu.note.delete.label'))).toBe('Supprimer');
     expect(inLocale('fr', () => msg('menu.note.delete.tip'))).toBe('Supprimer une note (Alt+D/Cmd+D)');
@@ -247,7 +269,11 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
     // language) plus this file's own NEW header paragraph. `scripts/gate.sh` names `src/i18n/messages.ts` at 533 among
     // the non-test files over 250 lines (the aim, not a limit): 283 lines over it now, and naming is not failing, per
     // his word "Dictionary can be big as needed". The two comments above this one stand exactly as written.
-    expect(lines(messagesFileSource)).toBe(533);
+    // RE-POINTED A THIRD TIME in the same day (`R8.3`, the history tranche): 533 became 678 -- 37 rows for both halves of
+    // the History dialog plus the comment blocks above them (15 of those rows are sentences long enough to need their
+    // own line for each language) plus this file's own NEW header paragraph. `scripts/gate.sh` names `src/i18n/messages.ts`
+    // at 678 among the non-test files over 250 lines: 428 lines over the aim, and naming is still not failing.
+    expect(lines(messagesFileSource)).toBe(678);
     expect(lines(messagesFileSource)).toBeGreaterThan(150);
   });
 
@@ -259,9 +285,12 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
     // RE-POINTED 2026-11-07 (`R8.3`, the rest of the dialogs): 51 / 30 / 16 became 80 / 30 / 22. This commit wrote 29
     // `.label` and 6 `.copy` and no `.tip` -- a tooltip is a hover word, and every string left outside the dictionary
     // by the dialogs was a heading, a label, a button or a sentence.
-    expect(suffix('.label')).toBe(97);
+    // RE-POINTED 2026-11-07 in the same day (`R8.3`, the history tranche): 97 / 30 / 51 became 105 / 30 / 80. This commit
+    // wrote 8 `.label` and 29 `.copy` and no `.tip` -- nothing a hover says moved; what moved was a table header, a cell
+    // word, a pane's answer and the sentences around the two numbers a diff line names.
+    expect(suffix('.label')).toBe(105);
     expect(suffix('.tip')).toBe(30);
-    expect(suffix('.copy')).toBe(51);
+    expect(suffix('.copy')).toBe(80);
     // A heading, in both languages -- and the FR side is the SAME phrase the menu already uses for the same verb.
     expect(en('dialog.node.new.label')).toBe('New Node');
     expect(fr('dialog.node.new.label')).toBe('Nouveau nœud');
@@ -423,14 +452,17 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
       ['components/NotAuthorizedDialog.vue', notAuthorizedDialogSource, 4],
       ['components/RestoreRefusalDialog.vue', restoreRefusalDialogSource, 2],
       ['features/attachments/AttachmentDialog.vue', attachmentDialogSource, 7],
-      ['features/history/HistoryDialog.vue', historyDialogSource, 4],
+      ['features/history/HistoryDialog.vue', historyDialogSource, 7],
       ['features/history/HistoryDiffPane.vue', historyDiffPaneSource, 3],
     ];
     for (const [name, source, asks] of dialogs) {
       expect(count(source, "msg('"), name).toBe(asks);
     }
     // 41 asks in all, counted off the eight files rather than derived from a plan.
-    expect(dialogs.reduce((total, [, , asks]) => total + asks, 0)).toBe(41);
+    // RE-POINTED 2026-11-07 in the same day (`R8.3`, the history tranche): `HistoryDialog.vue` 4 became 7 and the family
+    // total 41 became 44 -- the three lines this dialog prints beside its heading are asked now, and the file is the
+    // same file. The eight files and their count stand exactly as written.
+    expect(dialogs.reduce((total, [, , asks]) => total + asks, 0)).toBe(44);
     // The SHARED `Close` row, pinned as the six dialogs it was made for. The diff pane is the seventh button in this
     // family and it says 'Close diff', which is a different string and a different row.
     const closeAsk = `:label="msg('common.button.close.label')"`;
@@ -655,6 +687,203 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
       'NoteNode has no login page',
     ]) {
       expect(count(helpPageSource, old), old).toBe(0);
+    }
+  });
+
+  it('THE HISTORY DIALOG of `R8.3` (2026-11-07): the rows BOTH halves of `HistoryDialog.vue` now ask, pinned in ENGLISH AND FRENCH', () => {
+    const en = (key: Parameters<typeof msg>[0]) => inLocale('en', () => msg(key));
+    const fr = (key: Parameters<typeof msg>[0]) => inLocale('fr', () => msg(key));
+    // The English side is quoted FROM the words those eight files spelled before this act, so "the dialog still says what
+    // it said" is a measurement and not a claim. The French side is the same sentence in the pieces those files leave it
+    // in: the folder pane's detail block is monospaced, so its labels carry their own padding in either language, and
+    // the diff line's numbers stay in the code, which is why its rows are fragments.
+    const rows: [Parameters<typeof msg>[0], string, string][] = [
+      // The two history tables' headers. The last three are rows this file ALREADY held and this tranche reuses instead
+      // of writing a fourth copy of `Name`, `Restore` or `Diff` -- `R3`'s ruling, pinned here so the reuse is visible.
+      ['history.table.createdDate.label', 'Created At', 'Date de création'],
+      ['history.table.active.label', 'Active', 'Actif'],
+      ['history.table.operation.label', 'Operation', 'Opération'],
+      ['history.table.parent.label', 'Parent', 'Dossier parent'],
+      ['common.name.label', 'Name', 'Nom'],
+      ['common.button.restore.label', 'Restore', 'Restaurer'],
+      ['common.button.diff.label', 'Diff', 'Différence'],
+      // What a saved row's `active` flag says, and which moment the line beside it speaks about.
+      ['common.state.live.label', 'Live', 'En ligne'],
+      ['common.state.deleted.label', 'Deleted', 'Supprimé'],
+      [
+        'history.folder.liveLine.copy',
+        'yes - the folder was live when this row was saved',
+        'oui - le dossier était en ligne quand cette ligne a été enregistrée',
+      ],
+      [
+        'history.folder.deletedLine.copy',
+        'no - the folder was deleted when this row was saved',
+        'non - le dossier a été supprimé quand cette ligne a été enregistrée',
+      ],
+      [
+        'history.note.liveLine.copy',
+        'yes - the note was live when this row was saved',
+        'oui - la note était en ligne quand cette ligne a été enregistrée',
+      ],
+      [
+        'history.note.deletedLine.copy',
+        'no - the note was deleted when this row was saved',
+        'non - la note a été supprimée quand cette ligne a été enregistrée',
+      ],
+      // The folder pane's `<pre>` block: eight labels, each carrying the padding that makes its column line up. English
+      // pads to 11 characters exactly as the literals did; French pads to 15, the width its own longest label needs.
+      ['history.folder.rowName.copy', 'Name:      ', 'Nom :          '],
+      ['history.folder.rowFolder.copy', 'Folder:    ', 'Dossier :      '],
+      ['history.folder.rowParent.copy', 'Parent:    ', 'Parent :       '],
+      ['history.folder.rowActive.copy', 'Active:    ', 'Actif :        '],
+      ['history.folder.rowOperation.copy', 'Operation: ', 'Opération :    '],
+      ['history.folder.rowCreated.copy', 'Created:   ', 'Créé :         '],
+      ['history.folder.rowId.copy', 'Row:       ', 'Ligne :        '],
+      ['history.folder.rowReplaced.copy', 'Replaced:  ', 'Remplacée :    '],
+      // What the two panels answer when there is nothing to read, and the two sentences a root folder's rows carry -- the
+      // last pair being ONE sentence cut where the table's own cell and the detail line meet, so both ask the same row.
+      [
+        'history.folder.none.copy',
+        'This folder has no saved state to read.',
+        "Ce dossier n'a aucun état enregistré à lire.",
+      ],
+      [
+        'history.note.none.copy',
+        'nothing on show - this note has no saved version to read',
+        "rien à afficher - cette note n'a aucune version enregistrée à lire",
+      ],
+      ['history.folder.parentTop.copy', 'top of the tree', "sommet de l'arborescence"],
+      ['history.folder.noneIsRootStart.copy', 'none: this folder is the ', 'aucun : ce dossier est le '],
+      [
+        'history.folder.newestState.copy',
+        'nothing yet (this is the newest saved state)',
+        "rien encore (c'est la version enregistrée la plus récente)",
+      ],
+      // The diff pane: one whole sentence, then the fragments around the two numbers each of its count lines names.
+      [
+        'history.diff.same.copy',
+        'Nothing differs: these two saved versions hold the same text.',
+        'Aucune différence : ces deux versions enregistrées contiennent le même texte.',
+      ],
+      [
+        'history.diff.tooManyStart.copy',
+        'Too many changed lines to compare one by one: ',
+        'Trop de lignes modifiées pour les comparer une à une : ',
+      ],
+      [
+        'history.diff.tooManyOlder.copy',
+        ' line(s) only in the older version and ',
+        ' ligne(s) seulement dans la version plus ancienne et ',
+      ],
+      [
+        'history.diff.tooManyNewer.copy',
+        ' line(s) only in the newer, listed whole.',
+        ' ligne(s) seulement dans la plus récente, listées entières.',
+      ],
+      [
+        'history.diff.countNewer.copy',
+        ' line(s) only in the newer version, ',
+        ' ligne(s) seulement dans la version plus récente, ',
+      ],
+      ['history.diff.countOlder.copy', ' line(s) only in the older.', ' ligne(s) seulement dans la plus ancienne.'],
+      // The dialog's own markup: the two lines beside its heading and the word beside its event count.
+      [
+        'history.restore.recordedStart.copy',
+        'Brought back from an old saved version: ',
+        "Ramenée d'une version enregistrée : ",
+      ],
+      ['history.restore.count.copy', 'recorded', 'enregistrée(s)'],
+      [
+        'history.rowOnShow.copy',
+        'The row on show, as it was when it was saved: ',
+        "La ligne affichée, telle qu'elle était au moment de son enregistrement : ",
+      ],
+      // The read-only preview's placeholder text -- MARKDOWN headings, translated as headings.
+      ['history.preview.loading.copy', '# Loading', '# Chargement'],
+      ['history.preview.empty.copy', '# Empty', '# Vide'],
+      ['history.preview.noValue.copy', 'No value', 'Aucune valeur'],
+      // The pair `changeLabels.ts` spells for a row nobody has ever written, which the History dialog's restore line
+      // prints and three other surfaces print too -- the one reason this file exists.
+      ['common.change.noAuthor.label', 'nobody', 'personne'],
+      ['common.change.noMoment.label', 'never', 'jamais'],
+    ];
+    // 40 rows pinned: 37 of them NEW in this act, and 3 (`Name`, `Restore`, `Diff`) written earlier and REUSED here --
+    // named so the count is not read as 40 new keys.
+    expect(rows.length, 'rows pinned in BOTH languages').toBe(40);
+    for (const [key, english, french] of rows) {
+      expect(en(key), key).toBe(english);
+      expect(fr(key), key).toBe(french);
+    }
+  });
+
+  it('THE HISTORY MOVE itself, `R8.3` (2026-11-07): the eight files ASK the dictionary and hold NONE of the words they spelled', () => {
+    // A count over source text (G48: `split`, never a constructed RegExp), the same proof the group C row and the
+    // help-page row give. `msg('` is the ask; the needles of the second loop are the shapes the words used to have.
+    const files: [string, string, number][] = [
+      ['features/history/historyPanelColumns.ts', historyPanelColumnsSource, 4],
+      ['features/history/useFolderHistoryPanel.ts', folderPanelSource, 18],
+      ['features/history/useHistoryPanel.ts', historyPanelSource, 1],
+      ['features/history/historyActiveWords.ts', activeWordsSource, 8],
+      ['features/history/HistoryDialog.vue', historyDialogSource, 7],
+      ['features/history/useHistoryDiff.ts', historyDiffUseSource, 6],
+      ['features/history/useHistoryPreview.ts', historyPreviewSource, 3],
+      ['features/changeAttribution/changeLabels.ts', changeLabelsSource, 2],
+    ];
+    for (const [name, source, asks] of files) {
+      expect(count(source, "msg('"), name).toBe(asks);
+    }
+    // 49 asks in all, counted off the eight files. `useFolderHistoryPanel.ts` asks 18 because `history.folder.parentTop.copy`
+    // is asked TWICE in that file -- once for the table's cell and once inside the detail line that finishes with the
+    // same phrase -- and 8 of its asks are the monospaced labels of that block.
+    expect(files.reduce((total, [, , asks]) => total + asks, 0)).toBe(49);
+    // The old spellings, counted ZERO across all eight files. ONE needle is deliberately absent from this list:
+    // `'This folder has no saved state to read.'` still stands as a QUOTED SENTENCE inside a committed comment in
+    // `useHistoryPanel.ts` (the line that names the honesty the folder pane keeps), and committed text is not rewritten.
+    // The sentence is gone from that file's CODE, which the `1` ask above pins: that file asks the dictionary once.
+    for (const [name, source] of files) {
+      for (const old of [
+        "label: 'Created At'",
+        "label: 'Active'",
+        "label: 'Operation'",
+        "label: 'Parent'",
+        "label: 'Name'",
+        "label: 'Restore'",
+        "label: 'Diff'",
+        "'Live'",
+        "'Deleted'",
+        "'top of the tree'",
+        "'none: this folder is the top of the tree'",
+        "'nothing yet (this is the newest saved state)'",
+        "'nothing on show - this note has no saved version to read'",
+        "'yes - the folder was live",
+        "'no - the folder was deleted",
+        "'yes - the note was live",
+        "'no - the note was deleted",
+        "'Nothing differs",
+        "'Too many changed lines to compare one by one: '",
+        'line(s) only in the older version and',
+        'line(s) only in the newer, listed whole.',
+        'line(s) only in the newer version,',
+        'line(s) only in the older.',
+        "'Name:      '",
+        "'Folder:    '",
+        "'Parent:    '",
+        "'Active:    '",
+        "'Operation: '",
+        "'Created:   '",
+        "'Row:       '",
+        "'Replaced:  '",
+        'Brought back from an old saved version',
+        'recorded)',
+        'The row on show, as it was when it was saved',
+        "'# Loading'",
+        "'# Empty'",
+        "'No value'",
+        "'nobody'",
+        "'never'",
+      ]) {
+        expect(count(source, old), `${name}: ${old}`).toBe(0);
+      }
     }
   });
 });

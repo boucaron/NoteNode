@@ -3,6 +3,7 @@ import type { QTableColumn } from 'quasar';
 
 import { NoteService } from '../../api/endpoints/noteService';
 import { TABLE_PAGE_SIZE } from '../../api/paging';
+import { msg } from '../../i18n/messages';
 import type { Note } from '../../models/Note';
 import type { NoteHistory } from '../../models/NodeHistory';
 import { historyPanelColumns } from './historyPanelColumns';
@@ -59,7 +60,11 @@ export function useHistoryPanel(deps: HistoryPanelDeps) {
 
   /* THE COLUMN LIST moved VERBATIM to ./historyPanelColumns.ts on 2026-11-03 (P6 row 5, ASK 24 "(b)": this file read 370 lines
      against D20's 250-line budget). The `ref` stays here, because this file owns the table's rows and its selection. */
-  const noteHistoryColumns = ref<QTableColumn[]>(historyPanelColumns());
+  /* RE-POINTED 2026-11-07 (P8 row `R8.3`, the history tranche): `ref` became `computed`, because the list it holds is
+     now ASKED from the dictionary at build time and a header a language press cannot rebuild is a header that is not
+     translated -- the same reason `useMenu.ts`'s model became a `computed` in STAGE B. The comment above this line is
+     left exactly as committed: the `ref` it names is the one this line replaced. */
+  const noteHistoryColumns = computed<QTableColumn[]>(() => historyPanelColumns());
 
   /** `HistoryDialog`'s `selectedHistoryEntry` — the ONE selection state of the history table
    *  (`selection="single"`, `row-key="id"`, and since D-13 bound as `:selected` + `@update:selected`). The
@@ -87,7 +92,7 @@ export function useHistoryPanel(deps: HistoryPanelDeps) {
     const row = picked ?? historyEntries.value[0];
 
     if (row === undefined) {
-      return 'nothing on show - this note has no saved version to read';
+      return msg('history.note.none.copy');
     }
 
     return noteHistoryActiveLine(row.active);

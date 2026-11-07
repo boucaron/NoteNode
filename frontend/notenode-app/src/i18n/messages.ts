@@ -82,6 +82,26 @@
  * **D** 12, **E** 8. Two of the page's sentences claim work this application has since built ('history diff view --
  * parked in P8', 'Export / import, tags, autosave ... parked in P8'): they are TRANSLATED AS WRITTEN and the staleness
  * is named here, because restating what the product does is the owner's ruling and not this hand's.
+ *
+ * ADDED 2026-11-07, THE HISTORY DIALOG (a NEW paragraph; every line above it stands exactly as committed). The owner's
+ * own reading of his screen -- "History dialog is not fully translated" -- was measured before anything was written, and
+ * it is TRUE: both halves of that dialog still spelled 37 strings, in eight files, and NONE of them was in the
+ * `docs/P8-PLAN.md` section 21 census, because that census's text-node rule stops at any `{{ }}`, its `return` rule
+ * misses a two-line ternary, and its reject rule throws away a lowercase word like `nobody` or `never` as "an
+ * identifier". `HistoryDialog.vue` answered 0 units in that census while printing three English sentences on the
+ * screen. 37 NEW rows, so this file answers 215: 105 `.label`, 30 `.tip`, 80 `.copy`. The move also REUSES three rows
+ * this file already held (`common.name.label`, `common.button.restore.label`, `common.button.diff.label`) instead of
+ * writing a fourth copy of those words; two of the new ones (`common.state.live.label`, `common.state.deleted.label`)
+ * are named for the
+ * tree and the notes table as much as for this dialog, which is the point of the `common.` prefix -- `Live` and
+ * `Deleted` are one fact and `./features/trash/trashLabels.ts` still spells its own copy of `Deleted`, which group E
+ * or B may now take over from this row. What the act moved, and what it did NOT: the network-error copy the two
+ * history panels build (`'URL was = ' + url + ' error = ' + error`) is still English and still belongs to group E's
+ * move, and so is every sentence the BACKEND writes -- a refused restore prints `api/revisionAdoption.ts`'s reading of
+ * the answer's own `detail`, which no dictionary row of this file can translate. Vditor's own preview chrome is the
+ * same story from the other side: `./features/history/useHistoryPreview.ts` still carries no `cdn` option, so its
+ * language file still comes from `https://unpkg.com/vditor@4.0.1` and Vditor fixes that language when an instance is
+ * BUILT -- `R4`'s one line is still unwritten and it belongs to STAGE D's commit.
  */
 
 import { APP_LOCALE_DEFAULT, currentAppLocale } from './locale';
@@ -510,6 +530,131 @@ const MESSAGES = {
     en: 'holds the setup notes, the baseline smoke checklists and the phased plan:',
     fr: "contient les notes d'installation, les listes de contrôle de fumée de référence et le plan par phases :",
   },
+
+  // ---------------------------------------------------------------------------------------------
+  // THE HISTORY DIALOG (2026-11-07). The owner's report, verbatim: "History dialog is not fully translated", and his
+  // word naming the act: "Yeah do the remaining stuff". BOTH halves of that dialog ask these rows: the note table
+  // (`./historyPanelColumns.ts`) and the folder table (`./useFolderHistoryPanel.ts`), the word each saved row's cell
+  // prints for its flag and the line that names WHICH MOMENT that word speaks about (`./historyActiveWords.ts`), the
+  // sentences the two panels answer when there is nothing to read (`./useHistoryPanel.ts`, `./useFolderHistoryPanel.ts`),
+  // the four lines the diff pane names (`./useHistoryDiff.ts`), the sentences the dialog's OWN markup prints beside its
+  // heading (`HistoryDialog.vue`), the placeholder text the read-only preview holds while a row is on its way
+  // (`./useHistoryPreview.ts`), and the two words the restore line borrows from the one file that spells them for four
+  // surfaces (`../features/changeAttribution/changeLabels.ts`). 37 NEW rows, and THREE of the asks below REUSE rows this
+  // file already held -- `common.name.label`, `common.button.restore.label`, `common.button.diff.label` -- instead of
+  // writing a fourth copy of those words, because one spelling of one word is the ruling `R3` made and not a coincidence.
+
+  // The two history tables' column headers. `Restore` and `Diff` are the rows the dialog's own buttons already ask.
+  'history.table.createdDate.label': { en: 'Created At', fr: 'Date de création' },
+  'history.table.active.label': { en: 'Active', fr: 'Actif' },
+  'history.table.operation.label': { en: 'Operation', fr: 'Opération' },
+  'history.table.parent.label': { en: 'Parent', fr: 'Dossier parent' },
+
+  // The two words a saved row's `active` flag prints, and the line that says which moment either word speaks about.
+  // `Live` and `Deleted` are the tree's and the notes table's words too (`../features/trash/trashLabels.ts`), so they
+  // carry the `common.` prefix: one row for one word, wherever a table prints it.
+  'common.state.live.label': { en: 'Live', fr: 'En ligne' },
+  'common.state.deleted.label': { en: 'Deleted', fr: 'Supprimé' },
+  'history.folder.liveLine.copy': {
+    en: 'yes - the folder was live when this row was saved',
+    fr: 'oui - le dossier était en ligne quand cette ligne a été enregistrée',
+  },
+  'history.folder.deletedLine.copy': {
+    en: 'no - the folder was deleted when this row was saved',
+    fr: 'non - le dossier a été supprimé quand cette ligne a été enregistrée',
+  },
+  'history.note.liveLine.copy': {
+    en: 'yes - the note was live when this row was saved',
+    fr: 'oui - la note était en ligne quand cette ligne a été enregistrée',
+  },
+  'history.note.deletedLine.copy': {
+    en: 'no - the note was deleted when this row was saved',
+    fr: 'non - la note a été supprimée quand cette ligne a été enregistrée',
+  },
+
+  // The folder pane's plain-text block (a `<pre>`, one value per line). THE PADDING TRAVELS INSIDE EACH ROW, in both
+  // languages: the block is monospaced and its column is the label's own width, so padding the code added would have
+  // to be a width PER LANGUAGE -- which is what these rows already are. English pads to 11 characters exactly as the
+  // literals it replaces did; French pads to 15, the width its own longest label needs.
+  'history.folder.rowName.copy': { en: 'Name:      ', fr: 'Nom :          ' },
+  'history.folder.rowFolder.copy': { en: 'Folder:    ', fr: 'Dossier :      ' },
+  'history.folder.rowParent.copy': { en: 'Parent:    ', fr: 'Parent :       ' },
+  'history.folder.rowActive.copy': { en: 'Active:    ', fr: 'Actif :        ' },
+  'history.folder.rowOperation.copy': { en: 'Operation: ', fr: 'Opération :    ' },
+  'history.folder.rowCreated.copy': { en: 'Created:   ', fr: 'Créé :         ' },
+  'history.folder.rowId.copy': { en: 'Row:       ', fr: 'Ligne :        ' },
+  'history.folder.rowReplaced.copy': { en: 'Replaced:  ', fr: 'Remplacée :    ' },
+
+  // What the two panels answer when there is nothing to read, and the two sentences a root folder's rows carry.
+  // `noneIsRootStart` and `parentTop` are ONE sentence cut at the phrase the table's own cell shares with the detail
+  // line, so the cell and the line ask the SAME row for the same words.
+  'history.folder.none.copy': {
+    en: 'This folder has no saved state to read.',
+    fr: "Ce dossier n'a aucun état enregistré à lire.",
+  },
+  'history.note.none.copy': {
+    en: 'nothing on show - this note has no saved version to read',
+    fr: "rien à afficher - cette note n'a aucune version enregistrée à lire",
+  },
+  'history.folder.parentTop.copy': { en: 'top of the tree', fr: "sommet de l'arborescence" },
+  'history.folder.noneIsRootStart.copy': {
+    en: 'none: this folder is the ',
+    fr: 'aucun : ce dossier est le ',
+  },
+  'history.folder.newestState.copy': {
+    en: 'nothing yet (this is the newest saved state)',
+    fr: "rien encore (c'est la version enregistrée la plus récente)",
+  },
+
+  // The diff pane's lines, keyed as the FRAGMENTS around the two numbers it names -- the same shape the help page
+  // needed for the `<code>` tokens inside its sentences. The numbers stay in the code, because they are not words.
+  'history.diff.same.copy': {
+    en: 'Nothing differs: these two saved versions hold the same text.',
+    fr: 'Aucune différence : ces deux versions enregistrées contiennent le même texte.',
+  },
+  'history.diff.tooManyStart.copy': {
+    en: 'Too many changed lines to compare one by one: ',
+    fr: 'Trop de lignes modifiées pour les comparer une à une : ',
+  },
+  'history.diff.tooManyOlder.copy': {
+    en: ' line(s) only in the older version and ',
+    fr: ' ligne(s) seulement dans la version plus ancienne et ',
+  },
+  'history.diff.tooManyNewer.copy': {
+    en: ' line(s) only in the newer, listed whole.',
+    fr: ' ligne(s) seulement dans la plus récente, listées entières.',
+  },
+  'history.diff.countNewer.copy': {
+    en: ' line(s) only in the newer version, ',
+    fr: ' ligne(s) seulement dans la version plus récente, ',
+  },
+  'history.diff.countOlder.copy': {
+    en: ' line(s) only in the older.',
+    fr: ' ligne(s) seulement dans la plus ancienne.',
+  },
+
+  // The dialog's OWN markup: the two lines it prints beside its heading, and the word beside its event count. Each is
+  // a fragment around a `{{ }}` value, which is why it is a fragment in both languages.
+  'history.restore.recordedStart.copy': {
+    en: 'Brought back from an old saved version: ',
+    fr: "Ramenée d'une version enregistrée : ",
+  },
+  'history.restore.count.copy': { en: 'recorded', fr: 'enregistrée(s)' },
+  'history.rowOnShow.copy': {
+    en: 'The row on show, as it was when it was saved: ',
+    fr: "La ligne affichée, telle qu'elle était au moment de son enregistrement : ",
+  },
+
+  // The read-only preview's own placeholder text -- Markdown headings, drawn AS headings while the row arrives.
+  'history.preview.loading.copy': { en: '# Loading', fr: '# Chargement' },
+  'history.preview.empty.copy': { en: '# Empty', fr: '# Vide' },
+  'history.preview.noValue.copy': { en: 'No value', fr: 'Aucune valeur' },
+
+  // The two words `../features/changeAttribution/changeLabels.ts` spells for a row nobody has ever written. That file
+  // is ONE spelling for four surfaces (the note list, the tree's hover text, the `Properties` dialog, this dialog's
+  // restore line), so these two rows carry the `common.` prefix from the start.
+  'common.change.noAuthor.label': { en: 'nobody', fr: 'personne' },
+  'common.change.noMoment.label': { en: 'never', fr: 'jamais' },
 } satisfies Record<string, { en: string; fr: string }>;
 
 /** Every string this dictionary answers, as a type. A caller cannot ask for a key that is not here (vue-tsc

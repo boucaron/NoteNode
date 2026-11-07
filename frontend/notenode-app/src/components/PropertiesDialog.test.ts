@@ -126,8 +126,12 @@ describe('PropertiesDialog — the ruled shape: one popup, six lines, the row it
     expect(count(dialogSource, 'changedLine(')).toBe(1);
     expect(count(dialogSource, 'changedMoment(')).toBe(1);
     // The two words themselves are pinned as data where they are defined, not here.
-    expect(count(labelsSource, "export const NO_CHANGE_AUTHOR = 'nobody';")).toBe(1);
-    expect(count(labelsSource, "export const NO_CHANGE_MOMENT = 'never';")).toBe(1);
+    // RE-POINTED 2026-11-07 (`R8.3`, the history tranche): the two consts this pair counted are GONE. `nobody` and
+    // `never` are rows of `src/i18n/messages.ts` now, and what is countable in this file is the ASK -- one per
+    // function, in the one file that owns the spelling. The words themselves are pinned in BOTH languages in
+    // `src/i18n/messages.test.ts` and as English data in `src/features/changeAttribution/changeLabels.test.ts`.
+    expect(count(labelsSource, "msg('common.change.noAuthor.label')")).toBe(1);
+    expect(count(labelsSource, "msg('common.change.noMoment.label')")).toBe(1);
     // The state word is the one `trashLabels.ts` already owns, so the dialog cannot call a struck-through row live.
     expect(
       count(dialogSource, "import { folderStateLabel, noteStateLabel } from '../features/trash/trashLabels';"),

@@ -1,4 +1,5 @@
 import { formatDetailDate } from '../history/formatHistoryDate';
+import { msg } from '../../i18n/messages';
 
 /**
  * THE TWO WORDS THIS APPLICATION PRINTS WHEN A ROW HAS NO AUTHOR AND NO MOMENT, and the one place that spells them.
@@ -19,13 +20,21 @@ import { formatDetailDate } from '../history/formatHistoryDate';
  * WHAT IS NOT DECIDED HERE. Whether a row HAS a stamp - that is `api/revisionAdoption.ts`'s `carriedStamp`, which
  * decides what the client holds after a write. This file only says what a held value looks like on the screen.
  */
-export const NO_CHANGE_AUTHOR = 'nobody';
-export const NO_CHANGE_MOMENT = 'never';
+/* P8 ROW `R8.3` THE HISTORY TRANCHE (2026-11-07, NEW text; the header above it stands exactly as committed). The two
+ * consts this block used to export are GONE: `nobody` and `never` are rows of `src/i18n/messages.ts`
+ * (`common.change.noAuthor.label`, `common.change.noMoment.label`) asked inside the two functions below, at the moment
+ * a cell asks for them. Two things are named rather than smoothed over. (1) The scratch census `docs/P8-PLAN.md`
+ * section 21 names NEVER counted this file: its reject rule throws away a lowercase word as "an identifier", so two
+ * words four surfaces print sat outside the measured string job while sitting on a screen. (2) This tranche was named
+ * for the History dialog, and these two words are not the History dialog's alone -- the tree's hover text, the
+ * `Properties` dialog and the note list ask the same two functions. Translating them here translates them there, which
+ * is what "one place that spells them" means; the alternative was a third spelling of one fact, and this file exists to
+ * refuse that. */
 
 /** The name of whoever last wrote this row, or `nobody`. A name that is only blanks is no name. */
 export function changedByName(name?: string | null): string {
   const trimmed = typeof name === 'string' ? name.trim() : '';
-  return trimmed === '' ? NO_CHANGE_AUTHOR : trimmed;
+  return trimmed === '' ? msg('common.change.noAuthor.label') : trimmed;
 }
 
 /**
@@ -46,7 +55,7 @@ export function changedByName(name?: string | null): string {
  */
 export function changedMoment(at?: string | null): string {
   const trimmed = typeof at === 'string' ? at.trim() : '';
-  return trimmed === '' ? NO_CHANGE_MOMENT : formatDetailDate(trimmed);
+  return trimmed === '' ? msg('common.change.noMoment.label') : formatDetailDate(trimmed);
 }
 
 /**

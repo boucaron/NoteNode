@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest';
 
-import { NO_CHANGE_AUTHOR, NO_CHANGE_MOMENT, changedByName, changedLine, changedMoment } from './changeLabels';
+import { changedByName, changedLine, changedMoment } from './changeLabels';
+// RE-POINTED 2026-11-07 (`R8.3`, the history tranche): `NO_CHANGE_AUTHOR` and `NO_CHANGE_MOMENT` left this import list,
+// because the two consts this file EXPORTED and pinned are GONE. `nobody` and `never` are rows of the dictionary
+// (`common.change.noAuthor.label`, `common.change.noMoment.label`); the constants below are this file's own words, so
+// the assertions underneath still pin the pair against a fixture and not against the code's own answer. Both languages
+// of the two rows are pinned in `src/i18n/messages.test.ts`.
+import { msg } from '../../i18n/messages';
+
+const NO_AUTHOR = 'nobody';
+const NO_MOMENT = 'never';
 
 /*
  * THE WORDS THEMSELVES, pinned as data (2026-10-30, your word "2 / never ok", docs/P5-PLAN.md section 2 item 28).
@@ -25,14 +34,17 @@ import { NO_CHANGE_AUTHOR, NO_CHANGE_MOMENT, changedByName, changedLine, changed
  */
 describe('changeLabels - the two words and the line they make', () => {
   it('answers nobody for every spelling of no-name', () => {
-    expect(changedByName(null)).toBe(NO_CHANGE_AUTHOR);
-    expect(changedByName(undefined)).toBe(NO_CHANGE_AUTHOR);
-    expect(changedByName('')).toBe(NO_CHANGE_AUTHOR);
+    expect(changedByName(null)).toBe(NO_AUTHOR);
+    expect(changedByName(undefined)).toBe(NO_AUTHOR);
+    expect(changedByName('')).toBe(NO_AUTHOR);
     // A name of blanks is not a name. The backend refuses a write whose credentials name no user (service/CallerLogin),
     // so this arm exists for rows written before that rule existed - which is 12 of the 13 note rows and every folder
     // row this database holds today.
-    expect(changedByName('   ')).toBe(NO_CHANGE_AUTHOR);
-    expect(NO_CHANGE_AUTHOR).toBe('nobody');
+    expect(changedByName('   ')).toBe(NO_AUTHOR);
+    // RE-POINTED 2026-11-07 (`R8.3`, the history tranche): the const this line pinned is a dictionary row now, asked at
+    // the moment a cell reads it. `en` below is the locale this suite runs in -- the named default -- and the French
+    // side is pinned in `src/i18n/messages.test.ts`, where all 37 rows of this tranche are pinned in both languages.
+    expect(NO_AUTHOR).toBe(msg('common.change.noAuthor.label'));
   });
 
   it('hands back a name it was given, trimmed and unchanged', () => {
@@ -44,11 +56,12 @@ describe('changeLabels - the two words and the line they make', () => {
   });
 
   it('answers never for every spelling of no-moment', () => {
-    expect(changedMoment(null)).toBe(NO_CHANGE_MOMENT);
-    expect(changedMoment(undefined)).toBe(NO_CHANGE_MOMENT);
-    expect(changedMoment('')).toBe(NO_CHANGE_MOMENT);
-    expect(changedMoment('  ')).toBe(NO_CHANGE_MOMENT);
-    expect(NO_CHANGE_MOMENT).toBe('never');
+    expect(changedMoment(null)).toBe(NO_MOMENT);
+    expect(changedMoment(undefined)).toBe(NO_MOMENT);
+    expect(changedMoment('')).toBe(NO_MOMENT);
+    expect(changedMoment('  ')).toBe(NO_MOMENT);
+    // RE-POINTED 2026-11-07 (`R8.3`, the history tranche), the same measurement as the one above it makes for `nobody`.
+    expect(NO_MOMENT).toBe(msg('common.change.noMoment.label'));
   });
 
   it('prints a timestamptz value as the local reading of that instant, to the second', () => {

@@ -1,5 +1,6 @@
 import type { QTableColumn } from 'quasar';
 
+import { msg } from '../../i18n/messages';
 import type { NoteHistory } from '../../models/NodeHistory';
 import { featureEnabled } from '../../flags';
 
@@ -36,10 +37,17 @@ export function historyPanelColumns(): QTableColumn[] {
    *  rendered by the dialog's own `body-cell-createDate` slot printing the dialog's DETAILED formatter (D-29 deleted the
    *  short formatter this comment used to name; the literal name of the current one is deliberately NOT spelled here,
    *  because `useHistory.test.ts` counts that name in this file and gotcha G36 is a gate grep matching its own comment). */
+  /* P8 ROW `R8.3` THE HISTORY TRANCHE (2026-11-07, NEW text added above the list without touching a line of it): the
+   *  four headers below ASK the dictionary instead of spelling themselves, on the owner's report "History dialog is not
+   *  fully translated". `Restore` and `Diff` are NOT new rows -- they are the two rows this dialog's own buttons already
+   *  ask (`common.button.restore.label`, `common.button.diff.label`), so the header of a column and the button in that
+   *  column cannot drift into two spellings of one word. A header is asked when the list is BUILT, and this file is a
+   *  function for that reason: `./useHistoryPanel.ts` now holds the list in a `computed`, so a language press answers a
+   *  rebuilt header -- the same shape `useMenu.ts`'s model became in STAGE B. */
   const columns: QTableColumn[] = [
     {
       name: 'createDate',
-      label: 'Created At',
+      label: msg('history.table.createdDate.label'),
       field: (row: NoteHistory) => row.createDate,
       align: 'left',
       // P5.10: `sortable: true` is GONE, and it is not a style choice. This table is paginated by the server now, so
@@ -59,7 +67,7 @@ export function historyPanelColumns(): QTableColumn[] {
        backend/.../web/Paging.java refuses a caller's sort. */
     {
       name: 'active',
-      label: 'Active',
+      label: msg('history.table.active.label'),
       field: (row: NoteHistory) => row.active,
       align: 'left',
     },
@@ -71,7 +79,7 @@ export function historyPanelColumns(): QTableColumn[] {
     // `./useVersionRestore.ts` - this file holds the column, not the decision.
     {
       name: 'restore',
-      label: 'Restore',
+      label: msg('common.button.restore.label'),
       field: 'id',
       align: 'center',
     },
@@ -99,7 +107,7 @@ export function historyPanelColumns(): QTableColumn[] {
        blocks `p6_r776`, `p6_r777` and `p6_r778`. */
     {
       name: 'diff',
-      label: 'Diff',
+      label: msg('common.button.diff.label'),
       field: 'id',
       align: 'center',
       style: 'min-width: 80px',

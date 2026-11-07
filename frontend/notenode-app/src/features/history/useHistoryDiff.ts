@@ -1,5 +1,6 @@
 import { computed, ref, toRaw, type ComputedRef, type Ref } from 'vue';
 
+import { msg } from '../../i18n/messages';
 import type { NoteHistory } from '../../models/NodeHistory';
 import { diffHistoryContent, historyDiffMarker, type HistoryDiffLine } from './historyDiff';
 
@@ -43,7 +44,11 @@ export interface HistoryDiffDeps {
 
 /** What the pane prints when the two saved versions really do hold the same text - which a saved version can do,
  *  because the six postgres triggers that write these rows also fire for a change that moved no text at all. */
-export const HISTORY_DIFF_SAME_LINE = 'Nothing differs: these two saved versions hold the same text.';
+/* P8 ROW `R8.3` THE HISTORY TRANCHE (2026-11-07, NEW text beside the comment above, which stands as committed): the
+ *  `HISTORY_DIFF_SAME_LINE` const that comment documented is GONE. The sentence is a row of `src/i18n/messages.ts`
+ *  (`history.diff.same.copy`) asked at the moment the pane answers, because a const read at import time is a word a
+ *  language press cannot move. The English side is byte-for-byte what the const answered, and
+ *  `./useHistoryDiff.test.ts` pins the row in its place. */
 
 export function useHistoryDiff(deps: HistoryDiffDeps) {
   const { historyEntries } = deps;
@@ -121,17 +126,26 @@ export function useHistoryDiff(deps: HistoryDiffDeps) {
     const diff = diffHistoryContent(pair.older.content, pair.newer.content);
 
     if (diff.added === 0 && diff.removed === 0) {
-      return HISTORY_DIFF_SAME_LINE;
+      return msg('history.diff.same.copy');
     }
 
+    /* THE FRAGMENT SHAPE (2026-11-07, the same shape `views/HelpPage.vue` needed for the `<code>` tokens inside its
+       sentences): both lines below name TWO NUMBERS, so each is keyed as the words BETWEEN the numbers and the numbers
+       stay here, where they are arithmetic and not copy. Read end to end in either language the sentence is the
+       sentence it always was -- `useHistoryDiff.test.ts` still pins the whole composed line. */
     if (diff.truncated) {
       return (
-        'Too many changed lines to compare one by one: ' +
-        `${diff.removed} line(s) only in the older version and ${diff.added} line(s) only in the newer, listed whole.`
+        msg('history.diff.tooManyStart.copy') +
+        `${diff.removed}` +
+        msg('history.diff.tooManyOlder.copy') +
+        `${diff.added}` +
+        msg('history.diff.tooManyNewer.copy')
       );
     }
 
-    return `${diff.added} line(s) only in the newer version, ${diff.removed} line(s) only in the older.`;
+    return (
+      `${diff.added}` + msg('history.diff.countNewer.copy') + `${diff.removed}` + msg('history.diff.countOlder.copy')
+    );
   });
 
   return {

@@ -27,8 +27,8 @@
              this line follows it. The count beside the line is the ANSWER's own `totalElements`, shown only when more than
              one event exists; no page of the record is paged in this UI today, which is named here rather than hidden. -->
         <div class="col-12 text-caption q-mb-sm">
-          Brought back from an old saved version: {{ restoreRecordLine }}
-          <span v-if="restoreTotal > 1">({{ restoreTotal }} recorded)</span>
+          {{ msg('history.restore.recordedStart.copy') }}{{ restoreRecordLine }}
+          <span v-if="restoreTotal > 1">({{ restoreTotal }} {{ msg('history.restore.count.copy') }})</span>
         </div>
         <!-- THE LINE P5.2 ROW 1 PIN 1 ADDED (2026-11-02, ASK 1's ruling recorded in docs/P5.2-PLAN.md section 9, the
              split ruled (a) in section 10): WHICH MOMENT the `Active` word below speaks about, named in the open for the
@@ -40,7 +40,7 @@
              saved-version half of this dialog has printed a flag's `Live` / `Deleted` since 2026-10-28 on the folder side
              and nothing at all on the note side; this line is what closes that difference. -->
         <div class="col-12 text-caption q-mb-sm">
-          The row on show, as it was when it was saved: {{ selectedHistoryActiveLine }}
+          {{ msg('history.rowOnShow.copy') }}{{ selectedHistoryActiveLine }}
         </div>
         <!-- P8 ROW R8.1 SHAPE FIX (2026-11-06, the owner's word "Do 1" on the measured reading): THIS HALF WAS TOO
              NARROW FOR WHAT IT HOLDS, and the number came from the owner's own tab, read read-only through

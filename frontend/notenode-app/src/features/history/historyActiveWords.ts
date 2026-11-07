@@ -1,3 +1,5 @@
+import { msg } from '../../i18n/messages';
+
 /**
  * P5.2 row 1 pin 1 (2026-11-02, `docs/P5.2-PLAN.md` section 11): the words a SAVED-STATE row says about its own
  * marked flag, for both halves of the History dialog, held in the one file that holds them.
@@ -46,14 +48,12 @@
  *  folder's state when that row was saved, not its state now. The column's own `field` still reads the raw flag, so
  *  sorting stays a sort on a boolean and only the cell says the word. */
 export function folderHistoryActiveWords(active: boolean): string {
-  return active ? 'Live' : 'Deleted';
+  return active ? msg('common.state.live.label') : msg('common.state.deleted.label');
 }
 
 /** The same flag, spelled out for the pane, because `Active: Deleted` alone would read like a contradiction. */
 export function folderHistoryActiveLine(active: boolean): string {
-  return active
-    ? 'yes - the folder was live when this row was saved'
-    : 'no - the folder was deleted when this row was saved';
+  return active ? msg('history.folder.liveLine.copy') : msg('history.folder.deletedLine.copy');
 }
 
 /* THE NOTE TWIN, added 2026-11-02 by P5.2 row 1 pin 1 commit 2 (docs/P5.2-PLAN.md section 11). It says the same two
@@ -65,13 +65,21 @@ export function folderHistoryActiveLine(active: boolean): string {
  * so this dialog cannot grow a third spelling of one fact. */
 /** The note table's cell: the flag the row was saved with, said as the word the tree and the notes table use. */
 export function noteHistoryActiveWords(active: boolean): string {
-  return active ? 'Live' : 'Deleted';
+  return active ? msg('common.state.live.label') : msg('common.state.deleted.label');
 }
 
 /** The note dialog's line, spelling out which moment the flag speaks about, because a saved version printed as `Live`
  *  without that sentence reads like a claim about the note as it stands today - and it is not. */
 export function noteHistoryActiveLine(active: boolean): string {
-  return active
-    ? 'yes - the note was live when this row was saved'
-    : 'no - the note was deleted when this row was saved';
+  return active ? msg('history.note.liveLine.copy') : msg('history.note.deletedLine.copy');
 }
+
+/* P8 ROW `R8.3` THE HISTORY TRANCHE (2026-11-07, NEW text, appended below the four bodies and touching none of them).
+ * Every word this file hands out is ASKED from `src/i18n/messages.ts` now, on the owner's report "History dialog is not
+ * fully translated": `common.state.live.label` / `common.state.deleted.label` for the two words a cell prints, and one
+ * row each for the four lines the two panes print. The `common.` prefix on the two words is deliberate and it is a
+ * claim about the rest of the app: the tree and the notes table say the SAME two words through
+ * `../trash/trashLabels.ts`, which still spells its own copy -- `Deleted` is 1 unit of group E / B that that file may
+ * now take from these rows rather than write a third time. The rule this file was built to hold (ONE spelling of one
+ * flag for both halves of this dialog, ASK 1's ruling) survives the move unchanged: what changed is where the word comes
+ * from, not which word a flag gets. */

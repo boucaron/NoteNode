@@ -1,7 +1,10 @@
 import { describe, it, expect } from 'vitest';
 import { ref } from 'vue';
 
-import { HISTORY_DIFF_SAME_LINE, useHistoryDiff } from './useHistoryDiff';
+import { useHistoryDiff } from './useHistoryDiff';
+// RE-POINTED 2026-11-07 (`R8.3`, the history tranche): `HISTORY_DIFF_SAME_LINE` left this import list -- the const is
+// GONE and the sentence it held is the row `history.diff.same.copy`, pinned in both languages in `messages.test.ts`.
+import { msg } from '../../i18n/messages';
 import { historyPanelColumns } from './historyPanelColumns';
 import type { NoteHistory } from '../../models/NodeHistory';
 // Vite `?raw` imports, the pattern every source-text pin in this feature already uses (no `node:fs`, no @types/node).
@@ -110,7 +113,11 @@ describe('what the pane prints', () => {
 
     h.openHistoryDiff(h.historyEntries.value[0]!);
 
-    expect(h.historyDiffNoticeLine.value).toBe(HISTORY_DIFF_SAME_LINE);
+    // RE-POINTED 2026-11-07 (`R8.3`, the history tranche): `HISTORY_DIFF_SAME_LINE` is gone; the pane now asks
+    // `history.diff.same.copy`, and the two assertions below pin the SAME sentence -- the first against the row this
+    // suite reads in its own locale (`en`), the second against the words this file has always quoted.
+    expect(h.historyDiffNoticeLine.value).toBe(msg('history.diff.same.copy'));
+    expect(msg('history.diff.same.copy')).toBe('Nothing differs: these two saved versions hold the same text.');
     // the lines are still there as context - the pane is not empty, it is unchanged
     expect(h.historyDiffLines.value.map((line) => line.kind)).toEqual(['context', 'context']);
   });
