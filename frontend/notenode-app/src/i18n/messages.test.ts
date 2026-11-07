@@ -1871,9 +1871,16 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
        at the previous stop -- the only one of the five inside it -- and it is 7 OVER now, because the sentence it spelled 
        in its create half became a wrapped call plus its own naming comment. `useHistoryPanel.ts` is pinned at its number 
        in `useVersionRestore.test.ts` and `useMarkdownEditor.ts` in `useMarkdownEditor.test.ts`; the other three carry no 
-       size pin of their own anywhere in the suite, which is why they are pinned HERE, beside the act that moved them. */
+       size pin of their own anywhere in the suite, which is why they are pinned HERE, beside the act that moved them.
+       MEASURED AGAIN 2026-11-08 at P8 row `R8.3` STAGE D's rebuild half (the owner's word "Build it", answering the ask
+       this hand put): this table's `useMarkdownEditor.ts` row is re-pointed 354 -> 383 (133 OVER the aim, 117 short of
+       the 500 redesign line) because a language press now rebuilds the editor instance -- `git diff --numstat` reads
+       30 / 1 for that ONE file. The other four rows did NOT move (313, 259, 260, 306 as written above) and NO new file
+       crossed the aim at this stop: 23 files stand over it, measured here as at the stop before. This act keyed NO row,
+       so every other count this file owns stands as written -- 281 keys, the 124 / 39 / 118 suffixes, 1,294 lines of
+       `messages.ts`, and the per-file asks of the group D and group E files. */
     const grew: [string, string, number, number][] = [
-      ['features/editor/useMarkdownEditor.ts', markdownEditorMoveSource, 354, 104],
+      ['features/editor/useMarkdownEditor.ts', markdownEditorMoveSource, 383, 133],
       ['features/history/useFolderHistoryPanel.ts', folderPanelSource, 313, 63],
       ['features/history/useHistoryPanel.ts', historyPanelSource, 259, 9],
       ['features/note/useNoteConfirmHandlers.ts', noteConfirmHandlersSource, 260, 10],

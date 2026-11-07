@@ -6,7 +6,7 @@ import 'vditor/dist/index.css';
 
 import { NoteService } from '../../api/endpoints/noteService';
 import { carriedRevision, carriedStamp, refusalSentence } from '../../api/revisionAdoption';
-import { vditorLang } from '../../i18n/locale';
+import { currentAppLocale, vditorLang } from '../../i18n/locale';
 import { msg } from '../../i18n/messages';
 import { useEditorStore } from '../../stores/editorStore';
 import { useNotesStore } from '../../stores/notesStore';
@@ -206,6 +206,35 @@ export function useMarkdownEditor(deps: MarkdownEditorDeps) {
 
     buildEditor({ isMobile: nowMobile, initialValue: carried, resetContentBaseline: false });
   });
+
+  /* STAGE D's rebuild half (2026-11-08, `R8.3`, the owner's word "Build it", answering the ask this hand put): Vditor
+     fixes the language of an instance when that instance is BUILT (`node_modules/vditor/src/index.ts:89`), so a
+     language press could not reach the 33 toolbar names `./vditorConfig.ts` asks Vditor to name -- their hover words
+     come from `/vditor/dist/js/i18n/<lang>.js`, read once at build -- nor this app's own 2 `tip:` rows, which are
+     asked when a toolbar array is built. A rebuild moves both, because `buildEditor` re-reads the language and the
+     toolbar array on every build. THE SHAPE is the rebuild above, on purpose: the live text is carried over, the
+     baseline is NOT re-set (step 12 stays alive), and `after()` re-applies the read-only mode. WHAT IT COSTS, named
+     and not buried: a language press drops the caret, the selection and Vditor's own undo/redo stack, and the editor
+     re-parses -- the price this app already pays when a window crosses 768 px. No line of `src/i18n/locale.ts` is
+     needed for it: the getter reads that module's own `ref` (its line 189) through `currentAppLocale()`, so the
+     reactivity lands here and the mechanism file stands at its 247 lines. WHAT THIS IS NOT: the words a user SEES --
+     `vitest.config.ts` runs `environment: 'node'`, so the rebuild itself is pinned as SOURCE TEXT in
+     `./useMarkdownEditor.test.ts` and the toolbar words remain the owner's reading on vite 10880. */
+  watch(
+    () => currentAppLocale(),
+    (nextLocale, wasLocale) => {
+      if (nextLocale === wasLocale || vditorInstance.value === null) return;
+
+      console.log(`locale changed: ${wasLocale} -> ${nextLocale}, re-init Vditor`);
+
+      const carried = vditorInstance.value.getValue() ?? contentBaseline.value ?? '';
+
+      vditorInstance.value.destroy();
+      vditorInstance.value = null;
+
+      buildEditor({ isMobile: isMobileLayout.value, initialValue: carried, resetContentBaseline: false });
+    },
+  );
 
   /** `Browse.vue`'s `loadRowContent`, body unchanged — including the warning it logs when handed nothing. */
   const loadRowContent = (rowData: Note | null | undefined) => {

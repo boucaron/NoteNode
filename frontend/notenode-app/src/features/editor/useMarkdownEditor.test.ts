@@ -349,6 +349,53 @@ describe('what the composable now owns (the same lines, read where they live)', 
     expect(markdownEditorSource).toContain('console.log(\n      `layout crossed 768px:');
   });
 
+  /* `R8.3` STAGE D's rebuild half (2026-11-08, the owner's word "Build it", answering the ask this hand put). WHAT
+     THIS ROW CAN PIN: `vitest.config.ts` runs `environment: 'node'` and no jsdom is installed (adding it, or a storage
+     library, is a FETCH and therefore its own named ask -- none was taken), so the claim is pinned as SOURCE TEXT --
+     that a language press reaches the editor at all, and that it reaches it by the idiom the 768 px crossing already
+     proves safe: carry the live text, do NOT re-baseline, destroy, re-build. WHAT THIS ROW IS NOT: a proof of the
+     words a user reads on the toolbar. Vditor fixes its language at instance build, so those words move only because
+     this rebuild re-reads them, and that is the owner's reading on vite 10880, not this row's. */
+  it('R8.3 STAGE D (2026-11-08): a language press rebuilds the editor instance, carrying the live text over and NOT re-baselining', () => {
+    // The watcher is keyed to the locale READ, not to a copy of it: `currentAppLocale()` reads the mechanism file's own
+    // `ref` from inside the getter, so the reactivity lands here and `src/i18n/locale.ts` needed NO export, NO setter
+    // and NO new line. Its private name is counted GONE here, which is what proves nothing leaked out of that file.
+    expect(markdownEditorSource).toContain("import { currentAppLocale, vditorLang } from '../../i18n/locale';");
+    expect(markdownEditorSource).toContain('watch(\n    () => currentAppLocale(),');
+    expect(count(markdownEditorSource, 'liveLocale')).toBe(0);
+    // Two refusals, both named: a press to the language already on screen does nothing, and a press that finds no
+    // instance yet rebuilds nothing -- the next build asks the locale file anyway.
+    expect(markdownEditorSource).toContain('if (nextLocale === wasLocale || vditorInstance.value === null) return;');
+    // THE SHAPE is the D-3 rebuild: the live value carried over, the baseline left alone, the instance destroyed first
+    expect(markdownEditorSource).toContain(
+      "const carried = vditorInstance.value.getValue() ?? contentBaseline.value ?? '';",
+    );
+    expect(markdownEditorSource).toContain('vditorInstance.value.destroy();');
+    expect(markdownEditorSource).toContain(
+      'buildEditor({ isMobile: isMobileLayout.value, initialValue: carried, resetContentBaseline: false });',
+    );
+    // THREE build calls now: the mount (the multi-line one pinned above), the 768 px crossing, and this one. The
+    // baseline is still written in `after()` ONLY, and only when `resetContentBaseline` says yes -- so step 12 (an
+    // unsaved edit survives a rebuild) stands on both routes.
+    expect(count(markdownEditorSource, 'buildEditor({')).toBe(3);
+    expect(count(markdownEditorSource, 'resetContentBaseline: false')).toBe(2);
+    expect(count(markdownEditorSource, 'resetContentBaseline: true')).toBe(1);
+    expect(count(markdownEditorSource, 'contentBaseline.value =')).toBe(2);
+    expect(count(markdownEditorSource, 'editorStore.setContentBaseline(')).toBe(2);
+    // The two routes counted apart: the layout one destroys with `?.` because either container may be the empty one;
+    // this one cannot need it, because the guard above already returned without an instance.
+    expect(count(markdownEditorSource, 'vditorInstance.value?.destroy();')).toBe(1);
+    expect(count(markdownEditorSource, 'vditorInstance.value.destroy();')).toBe(1);
+    expect(count(markdownEditorSource, 'watch(')).toBe(3); // 2 rebuild routes + the D-3 comment that names one of them
+    // The 768 px route is UNTOUCHED by this act, needle for needle.
+    expect(markdownEditorSource).toContain('watch(isMobileLayout,');
+    expect(markdownEditorSource).toContain('console.log(\n      `layout crossed 768px:');
+    // And this act KEYED NOTHING: the file still asks the dictionary 6 times, and what the rebuild did is said to the
+    // developer in a log line -- developer copy, not screen copy, so it joins no dictionary row.
+    expect(count(markdownEditorSource, "msg('")).toBe(6);
+    expect(markdownEditorSource).toContain('`locale changed: ${wasLocale} -> ${nextLocale}, re-init Vditor`');
+  });
+
   it('the save is a NoteService call on the shared client; the /api string left in this file is dialog text', () => {
     // P5.6 (2026-10-29, docs/P5-PLAN.md item 24, your word "b"): the save is `PATCH /notes/{noteId}` now - the note is
     // named in the path, so the dialog text names it too, the way the Rename and Move dialogs already did.
@@ -597,7 +644,7 @@ describe('the save path ADOPTS the counter the answer carries (P5.7, the load-be
 });
 
 describe('the new files respect the <= 250 non-test budget (decision D20)', () => {
-  it('useMarkdownEditor.ts 349 (99 OVER the aim - measured, not softened), vditorConfig.ts 260 (10 OVER the aim, written down rather than shaved), editorStore.ts 53, noteReadOnly.ts 112 (inside the aim, 138 lines of room) (RE-POINTED 2026-11-07 BY THE R8.3 GROUP D LEFTOVER ACT: 349 became 354, 104 OVER the aim - the 349 above stands as the measurement of the tree it was written on)', () => {
+  it('useMarkdownEditor.ts 349 (99 OVER the aim - measured, not softened), vditorConfig.ts 260 (10 OVER the aim, written down rather than shaved), editorStore.ts 53, noteReadOnly.ts 112 (inside the aim, 138 lines of room) (RE-POINTED 2026-11-07 BY THE R8.3 GROUP D LEFTOVER ACT: 349 became 354, 104 OVER the aim - the 349 above stands as the measurement of the tree it was written on) (RE-POINTED 2026-11-08 BY THE R8.3 STAGE D REBUILD ACT: 354 became 383, 133 OVER the aim - the 354 above stands as the measurement of the tree it was written on)', () => {
     /* MEASURED 2026-10-27 on this tree, ask 6 answer (b). `useMarkdownEditor.ts` went 249 -> 266: 17 lines added, 0
        shed. The user's ruling of the same day stands ("250 lines is not an absolute limit", recorded in
        `useBrowseComposition.test.ts`), and the two ways to pay it back are OWED AS QUESTIONS, not taken here: (a) shed
@@ -685,8 +732,20 @@ describe('the new files respect the <= 250 non-test budget (decision D20)', () =
        `lang`, `theme`, `toolbarConfig`, `toolbar`, `upload`, `value` and the rebuild watcher are byte-identical to the
        stop before. THE FILE NOW STANDS 104 OVER the 250 aim and 146 short of the 500 redesign line -- named and not
        shaved, and `scripts/gate.sh` names it on its over-aim list (D18). `vditorConfig.ts` (260), `editorStore.ts` (53)
-       and `noteReadOnly.ts` (112) carry no diff line at this stop. */
-    expect(lines(markdownEditorSource)).toBe(354);
+       and `noteReadOnly.ts` (112) carry no diff line at this stop.
+       MEASURED AGAIN 2026-11-08 at P8 row `R8.3` STAGE D's rebuild half (the owner's word "Build it", answering the ask
+       this hand put): `git diff --numstat` reads 30 / 1 for `useMarkdownEditor.ts` -- 354 -> 383, +29 net. Read off that
+       diff: ONE import line re-written (`currentAppLocale` joined the line `vditorLang` already held -- 1 added, 1 shed,
+       no line gained); THIRTEEN comment lines naming the ruling, what a press costs the open note and what this row
+       cannot prove; and FIFTEEN lines of the watcher itself, prettier's layout included (the getter, the callback, the
+       guard, the log, the carry-over, `destroy()`, the null write, the build call, the closing brace, `);` and the four
+       blank lines between them). No line of `src/i18n/locale.ts` moved (247, still 3 short of its own pin) and NO row of
+       `src/i18n/messages.ts` joined (1,294 lines, 281 keys): what moves is the LANGUAGE AN INSTANCE WAS BUILT WITH, not
+       a word this app spells. `vditorConfig.ts` (260), `editorStore.ts` (53) and `noteReadOnly.ts` (112) carry no diff
+       line at this stop. THE FILE NOW STANDS 133 OVER the 250 aim and 117 short of the 500 redesign line -- named and
+       not shaved, and `scripts/gate.sh` already named it on its over-aim list (D18), so no NEW file joined that list:
+       23 files stand over the aim, measured here as at the stop before. */
+    expect(lines(markdownEditorSource)).toBe(383);
     expect(lines(vditorConfigSource)).toBe(260);
     expect(lines(editorStoreSource)).toBe(53);
     expect(lines(noteReadOnlySource)).toBe(112);
