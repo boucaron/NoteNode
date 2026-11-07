@@ -1,6 +1,8 @@
 import type { MenuGroup } from '../../models/MenuModel';
 import type { MenuHandlers } from './useMenu';
 
+import { msg } from '../../i18n/messages';
+
 /**
  * THE FOUR GROUPS THE MENU ARRAY MOVED INTO HERE ON 2026-10-26, and the move is a MOVE and not a rewrite: `Edit`,
  * `View`, `Help` and `Session` are the entries `useMenu.test.ts` pins, tuple for tuple, in the same order, with the same
@@ -46,32 +48,40 @@ import type { MenuHandlers } from './useMenu';
  * back: `handlers` and `sessionLogout`, exactly as it did before `R8.2` half 1 touched it. Nothing else about the four
  * groups this file holds moved, and the reason a command is handed in rather than read off `handlers` is unchanged -
  * it just lives one file further along now.
+ *
+ * P8 ROW `R8.3` STAGE B (2026-11-07, the owner's word "Implement the messages and add a language menu entry in the
+ * frontend so I can change it easily"): the four groups this file builds now ask `src/i18n/messages.ts` for every
+ * word they show -- 26 strings: 12 label and tooltip pairs for the `Edit` / `View` / `Help` / `Session` entries and
+ * the four group labels. Same rule as `./menuGroups.ts`, same reason (the owner's key ruling "(b)"), same English
+ * answers, so no label, tooltip, icon, command, order or comment of these four groups changed meaning: what moved
+ * is where the text is looked up. `useMenu.test.ts` still pins these groups tuple for tuple, and it reads the same
+ * words because the dictionary's `en` side holds exactly what these lines used to hold.
  */
 export function menuGroupsScreenAndSession(handlers: MenuHandlers, sessionLogout: () => void): MenuGroup[] {
   return [
     {
-      label: 'Edit',
+      label: msg('menu.group.edit.label'),
       icon: 'edit',
       items: [
         {
-          label: 'Cut Note',
+          label: msg('menu.edit.cutNote.label'),
           icon: 'content_cut',
           command: () => handlers.cutNote(),
           // Alt-only on purpose (P3.3): Cmd+X / Ctrl+X belong to the editor. The stub
           // status is unchanged - these entries still only log to the console.
-          tooltip: 'Cut a note (Alt+X) - not implemented yet',
+          tooltip: msg('menu.edit.cutNote.tip'),
         },
         {
-          label: 'Copy Note',
+          label: msg('menu.edit.copyNote.label'),
           icon: 'content_copy',
           command: () => handlers.copyNote(),
-          tooltip: 'Copy a note (Alt+C) - not implemented yet',
+          tooltip: msg('menu.edit.copyNote.tip'),
         },
         {
-          label: 'Paste Note',
+          label: msg('menu.edit.pasteNote.label'),
           icon: 'content_paste',
           command: () => handlers.pasteNote(),
-          tooltip: 'Paste a note (Alt+V) - not implemented yet',
+          tooltip: msg('menu.edit.pasteNote.tip'),
         },
         // `Export Note` was built HERE on 2026-11-06 (P8 row `R8.2` half 1) and moved to the `Note` group of
         // `./menuGroups.ts` the same day on the owner's word ("Put the export in the Note menu"). The `Edit` group is
@@ -80,59 +90,59 @@ export function menuGroupsScreenAndSession(handlers: MenuHandlers, sessionLogout
       ],
     },
     {
-      label: 'View',
+      label: msg('menu.group.view.label'),
       icon: 'visibility',
       items: [
         {
-          label: 'Font Increase',
+          label: msg('menu.view.fontIncrease.label'),
           icon: 'add',
           command: () => handlers.fontIncrease(),
-          tooltip: 'Increase the font size',
+          tooltip: msg('menu.view.fontIncrease.tip'),
         },
         {
-          label: 'Font Decrease',
+          label: msg('menu.view.fontDecrease.label'),
           icon: 'remove',
           command: () => handlers.fontDecrease(),
-          tooltip: 'Decrease the font size',
+          tooltip: msg('menu.view.fontDecrease.tip'),
         },
         {
-          label: 'Font Defaults',
+          label: msg('menu.view.fontDefaults.label'),
           icon: 'tune',
           command: () => handlers.fontDefaults(),
-          tooltip: 'Reset the font size',
+          tooltip: msg('menu.view.fontDefaults.tip'),
         },
         {
-          label: 'Day Mode',
+          label: msg('menu.view.dayMode.label'),
           icon: 'light_mode',
           command: () => handlers.dayMode(),
-          tooltip: 'Day Mode Display',
+          tooltip: msg('menu.view.dayMode.tip'),
         },
         {
-          label: 'Night Mode',
+          label: msg('menu.view.nightMode.label'),
           icon: 'dark_mode',
           command: () => handlers.nightMode(),
-          tooltip: 'Night Mode Display',
+          tooltip: msg('menu.view.nightMode.tip'),
         },
       ],
     },
     {
-      label: 'Help',
+      label: msg('menu.group.help.label'),
       icon: 'help',
       items: [
         {
-          label: 'Documentation',
+          label: msg('menu.help.documentation.label'),
           icon: 'menu_book',
           // P3.2: this item used to have a label, an icon and a tooltip and no command at
           // all - clicking it did nothing. /help is a real page now (src/views/HelpPage.vue)
           // and ?redirect is what its "Back" button uses to return here.
           command: () => handlers.openHelp(),
-          tooltip: 'Open Documentation',
+          tooltip: msg('menu.help.documentation.tip'),
         },
         {
-          label: 'About',
+          label: msg('menu.help.about.label'),
           icon: 'info',
           command: () => handlers.showAbout(),
-          tooltip: 'About the application',
+          tooltip: msg('menu.help.about.tip'),
         },
       ],
     },
@@ -143,11 +153,11 @@ export function menuGroupsScreenAndSession(handlers: MenuHandlers, sessionLogout
       // displace a group whose place an older pin already fixes. It is the first entry this menu has that ends the
       // session, and until that rung the application had exactly one logout affordance in the browser - the log-out
       // button of the permission-refusal dialog, which only a refused caller ever sees.
-      label: 'Session',
+      label: msg('menu.group.session.label'),
       icon: 'account_circle',
       items: [
         {
-          label: 'Log out',
+          label: msg('menu.session.logout.label'),
           // 'exit_to_app' and 'account_circle' are long-standing Material Icons ligatures - the set `main.ts` imports.
           // No shortcut on purpose, the same reason `Rename` and `Delete` have none: the global key handler is the
           // owner of Alt+... combinations and ending a session from a keystroke is not something to add unasked.
@@ -155,7 +165,7 @@ export function menuGroupsScreenAndSession(handlers: MenuHandlers, sessionLogout
           command: () => sessionLogout(),
           // Says what it does and promises nothing about where the browser lands afterwards: the address the backend
           // sends a completed logout to is the backend's own configured post-logout address, not this file's call.
-          tooltip: 'Sign out of this session',
+          tooltip: msg('menu.session.logout.tip'),
         },
       ],
     },

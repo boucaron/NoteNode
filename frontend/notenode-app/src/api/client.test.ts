@@ -967,7 +967,16 @@ describe('every request P4 moved is proven moved - and src/api/** is now the onl
        by the second negative like every other test file, and `../i18n/` is a new folder the glob reaches on its own --
        the glob names patterns, not folders, which is what makes a new folder impossible to hide from it. Re-taken
        out-of-band the same way every re-point above did it, through the same two exclusions: 113. */
-    expect(paths).toHaveLength(113);
+    /* RE-POINTED 2026-11-07 (P8 row `R8.3` STAGE B, the dictionary `src/i18n/messages.ts` -- the owner's word
+       "Implement the messages and add a language menu entry in the frontend so I can change it easily"): 113 -> 114,
+       ONE file again, and again it is an i18n file. `src/i18n/messages.ts` issues NO request and imports neither
+       `axios` nor `../api/client` nor `../../api/client` -- its only import is `./locale.ts`, which imports Quasar's
+       language packs -- so the axios gate and the client gate below both answer what they answered. It carries no
+       `/api` literal, so the exception list above still stands at seven files and eight occurrences, and the count of
+       literal occurrences pinned further below is still eight. Its test sibling `src/i18n/messages.test.ts` is excluded
+       by the second negative like every other test file. Re-taken out-of-band the same way every re-point above did
+       it, through the same two exclusions: 114. */
+    expect(paths).toHaveLength(114);
     expect(paths.length).toBeGreaterThanOrEqual(24);
     // ...both spellings the gate must reach are reached (`?raw` on a `.vue` and on a `.ts`), and every folder the
     // phase wrote into is present, so a folder that MOVES cannot hide from the glob either.

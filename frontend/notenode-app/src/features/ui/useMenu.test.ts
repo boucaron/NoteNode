@@ -288,10 +288,14 @@ describe('useMenu (P4.1)', () => {
     // RE-POINTED the same day: the entry's own file is now `menuGroups.ts`, the one the owner's word named, and
     // `menuGroupsScreenAndSession.ts` holds NONE of it - the last two rows are what prove the move left the four screen
     // groups exactly as they were.
-    expect(count(menuGroupsSource, "label: 'Export Note'")).toBe(1);
+    /* RE-POINTED 2026-11-07 (`R8.3` STAGE B, the dictionary `src/i18n/messages.ts`): these two needles named the entry
+       by the English literal it used to hold, and that literal left this file with the rest of the menu's labels. Same
+       claim, one level deeper - the entry is drawn ONCE, in the file that owns it, and the file it came from holds
+       neither the word nor the key that answers it. */
+    expect(count(menuGroupsSource, "label: msg('menu.note.exportNote.label')")).toBe(1);
     expect(count(menuGroupsSource, 'command: () => exportNote(),')).toBe(1);
     expect(count(menuGroupsSource, 'exportNote: () => void'), 'the parameter it arrives on').toBe(1);
-    expect(count(screenAndSessionSource, "label: 'Export Note'")).toBe(0);
+    expect(count(screenAndSessionSource, "label: msg('menu.note.exportNote.label')")).toBe(0);
     expect(count(screenAndSessionSource, 'exportNote')).toBe(0);
 
     // Pressing every entry of the `Edit` group - back to the three clipboard entries it held before this row - still
@@ -412,7 +416,9 @@ describe('useMenu (P4.1)', () => {
     expect(count(useMenuSource, 'exportFolderToZip(')).toBe(1);
     expect(count(useMenuSource, '() => exportFolderToZip(treeStore.selectedNode)'), 'the handle it is handed').toBe(1);
     expect(count(useMenuSource, "from '../export/treeZipExport'"), 'the import line').toBe(1);
-    expect(count(menuGroupsSource, "label: 'Export Folder'")).toBe(1);
+    // RE-POINTED 2026-11-07 (`R8.3` STAGE B), the same reason as the `Export Note` needles above: the entry is drawn by
+    // its dictionary key now, and the count of that key in the owning file is still ONE.
+    expect(count(menuGroupsSource, "label: msg('menu.node.exportFolder.label')")).toBe(1);
     expect(count(menuGroupsSource, 'command: () => exportFolder(),')).toBe(1);
     expect(count(menuGroupsSource, 'exportFolder: () => void'), 'the parameter it arrives on').toBe(1);
     expect(count(menuGroupsSource, "featureEnabled('VITE_FEATURE_TREE_ZIP_EXPORT')"), 'the ONE read of its key').toBe(

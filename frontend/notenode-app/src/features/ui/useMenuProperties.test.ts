@@ -131,8 +131,17 @@ describe('the two `Properties` entries (2026-10-30, item 28: your word "1 both",
        what this stop adds to the naming is the fact that the entry it fitted is the SECOND one this file's header has
        named as the third split's candidate - the next entry that does not fit is that split, whichever group it belongs
        to, and the two groups that grew are the ones it would separate. */
-    expect(lines(menuGroupsSource)).toBe(421);
-    expect(lines(menuGroupsSource) - 250).toBe(171);
-    expect(500 - lines(menuGroupsSource)).toBe(79);
+    /* RE-POINTED A FIFTH TIME (2026-11-07, P8 row `R8.3` STAGE B, the owner's word "Implement the messages and add a
+       language menu entry in the frontend so I can change it easily"): 421 -> 439, +18 lines, and not one entry moved.
+       Where they went: 38 label / tooltip literals in the `Node` and `Note` groups replaced by `msg('menu...')` calls
+       (the strings themselves moved to `src/i18n/messages.ts`, which answers the same English), 38 lines out and 38
+       lines in -- so the growth is the ONE new import line plus a 17-line header paragraph naming the move. What did
+       NOT change in this file: an entry, an icon, a command, a grey-out, a position, or the one read of
+       `VITE_FEATURE_TREE_ZIP_EXPORT`. 439 is 189 OVER the 250 aim and 61 short of the 500 redesign line -- the file is
+       nearer the third split than it was, and this stop added no entry to it. STAGE C adds an entry, in the OTHER
+       file, and its number is re-taken there. */
+    expect(lines(menuGroupsSource)).toBe(439);
+    expect(lines(menuGroupsSource) - 250).toBe(189);
+    expect(500 - lines(menuGroupsSource)).toBe(61);
   });
 });

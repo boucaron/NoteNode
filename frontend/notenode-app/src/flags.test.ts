@@ -131,9 +131,13 @@ describe('src/flags.ts (P8, ASK 112 "(A)", 2026-11-06)', () => {
     // claim asked from the other side: the file that DRAWS the entry holds exactly one read, the file the entry left holds
     // none of it, and neither the composable that hands the command down nor the export feature itself holds one.
     expect(count(menuGroupsFileSource, EXPORT_SWITCH_READ)).toBe(1);
-    expect(count(menuGroupsFileSource, "label: 'Export Note'")).toBe(1);
+    /* RE-POINTED 2026-11-07 (`R8.3` STAGE B, the dictionary `src/i18n/messages.ts`): this needle named the ENTRY by
+       its English literal, and that literal is not in this file any more - the entry now asks the dictionary for its
+       label by identifier. The claim is the same claim, one level deeper: the entry is drawn exactly once, in the
+       file that owns it, and now it is drawn by exactly one key. */
+    expect(count(menuGroupsFileSource, "label: msg('menu.note.exportNote.label')")).toBe(1);
     expect(count(menuExportEntrySource, EXPORT_SWITCH_READ)).toBe(0);
-    expect(count(menuExportEntrySource, "label: 'Export Note'")).toBe(0);
+    expect(count(menuExportEntrySource, "label: msg('menu.note.exportNote.label')")).toBe(0);
     expect(count(useMenuFileSource, 'featureEnabled')).toBe(0);
     expect(count(exportFeatureSource, 'featureEnabled')).toBe(0);
     // OFF and there is no entry, so there is no command that could reach the export - the entry is built inside a
@@ -158,11 +162,13 @@ describe('src/flags.ts (P8, ASK 112 "(A)", 2026-11-06)', () => {
      of the Markdown key - so BOTH counts are asked of the SAME source text, and neither may rise above one. */
   it('the `R8.2` folder-export switch is read in ONE file too: the menu file that owns the entry, and nowhere else on its path', () => {
     expect(count(menuGroupsFileSource, ZIP_SWITCH_READ)).toBe(1);
-    expect(count(menuGroupsFileSource, "label: 'Export Folder'")).toBe(1);
+    // RE-POINTED 2026-11-07 (`R8.3` STAGE B), same reason as the row above: the entry is now drawn by its dictionary
+    // key, so the needle asks for the key and the count still says ONE, in the file that owns the entry.
+    expect(count(menuGroupsFileSource, "label: msg('menu.node.exportFolder.label')")).toBe(1);
     // The two keys of one row are two reads, not one key read twice: `menuGroups.ts` holds one of EACH.
     expect(count(menuGroupsFileSource, EXPORT_SWITCH_READ)).toBe(1);
     expect(count(menuExportEntrySource, ZIP_SWITCH_READ)).toBe(0);
-    expect(count(menuExportEntrySource, "label: 'Export Folder'")).toBe(0);
+    expect(count(menuExportEntrySource, "label: msg('menu.node.exportFolder.label')")).toBe(0);
     expect(count(useMenuFileSource, 'featureEnabled')).toBe(0);
     expect(count(treeZipExportFeatureSource, 'featureEnabled')).toBe(0);
     expect(count(treeZipExportFeatureSource, 'import.meta.env')).toBe(0);

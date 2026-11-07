@@ -4,6 +4,7 @@ import type { MenuAvailability, MenuHandlers } from './useMenu';
 import { menuGroupsScreenAndSession } from './menuGroupsScreenAndSession';
 
 import { featureEnabled } from '../../flags';
+import { msg } from '../../i18n/messages';
 
 /**
  * THE MENU MODEL: 27 entries in 6 groups (Node / Note / Edit / View / Help / Session), built as data. This file carries
@@ -58,6 +59,23 @@ import { featureEnabled } from '../../flags';
  *    `src/features/move/useMoveFolderDialog.ts`.
  *  - every entry keeps a `tooltip` (walk step 22 requires one in BOTH surfaces: `MenuList.vue` renders a tooltip only
  *    when the field is present), which is why `useMenu.test.ts` counts 27/27.
+ *
+ * P8 ROW `R8.3` STAGE B (2026-11-07, the owner's word "Implement the messages and add a language menu entry in the
+ * frontend so I can change it easily"): EVERY LABEL AND EVERY TOOLTIP IN THE TWO GROUPS THIS FILE BUILDS IS NOW
+ * `msg('menu.<group>.<entry>.label' / '.tip')`, not a literal. The words did not change -- the English side of
+ * `src/i18n/messages.ts` answers these exact strings, which is why the pinned tuples in `menuTestFixtures.ts` read
+ * as they always did -- only WHERE a word comes from moved, to the dictionary the owner keyed by identifier with
+ * his answer "(b)". Why the keys and not the sentences is `src/i18n/messages.ts`'s own header; what does NOT move
+ * here is any entry's `icon`, its `command`, its `disable` thunk, its position in its group, or the flag read that
+ * switches the `Export Folder` entry -- 38 strings came out of this file's body and into that dictionary: 18 label
+ * and tooltip pairs in the `Node` group, 18 in the `Note` group, and the two group labels themselves. Every count
+ * this file's tests hold was re-taken after that move, and `useMenuProperties.test.ts` re-takes this file's line
+ * number because of it.
+ *
+ * WHAT MAKES THOSE WORDS FOLLOW THE LANGUAGE LIVE: not this file. `../useMenu.ts` builds the model in a `computed`
+ * now, and `msg` reads the locale at call time, so a press that changes the language invalidates the model and Vue
+ * re-draws the bar and the drawer. Nothing here re-reads a locale, and no second owner of that fact was added
+ * (D-26) -- this file asks the dictionary for a string and nothing else.
  *
  * `sessionLogout` is the one command this file is handed rather than read off `handlers`: the `Log out` entry is not a
  * caller thunk, and the two measured reasons for that - the caller that supplies the other 26 sits at its own file-size
@@ -154,14 +172,14 @@ export function menuGroups(
 ): MenuGroup[] {
   return [
     {
-      label: 'Node',
+      label: msg('menu.group.node.label'),
       icon: 'folder',
       items: [
         {
-          label: 'New',
+          label: msg('menu.node.new.label'),
           icon: 'add',
           command: () => handlers.newNode(),
-          tooltip: 'Create a new node',
+          tooltip: msg('menu.node.new.tip'),
           // D2 (2026-11-02, docs/P5.1-PLAN.md section 29's queue, your word "Yes it makes sense"): dark over a folder the
           // delete marked, and over NOTHING ELSE. Nothing picked stays LIVE - nothing picked IS a root, and an account
           // whose tree holds no folder must still be able to make one (section 21 item 2, pinned on an empty tree in
@@ -173,30 +191,30 @@ export function menuGroups(
           disable: availability.newNodeBlocked,
         },
         {
-          label: 'Rename',
+          label: msg('menu.node.rename.label'),
           icon: 'edit',
           command: () => handlers.renameNode(),
           // No shortcut on purpose: Alt+R belongs to notes (see handleKeyDown, which wires
           // only note actions). Same style as "Create a new node" / "Refresh the Tree Node".
-          tooltip: 'Rename a node',
+          tooltip: msg('menu.node.rename.tip'),
           // ASK 29 (29d B): dark over a folder the delete marked.
           disable: availability.folderActionBlocked,
         },
         {
-          label: 'Delete',
+          label: msg('menu.node.delete.label'),
           icon: 'delete',
           command: () => handlers.deleteNode(),
           // Alt+D belongs to notes as well - deleting a node has no hotkey.
-          tooltip: 'Delete a node',
+          tooltip: msg('menu.node.delete.tip'),
           // ASK 29 (your sentence's second half, 29c A): a marked folder is not marked again. No hotkey reaches this
           // handler and no panel button calls it, so the dark entry is the whole refusal for this entry.
           disable: availability.folderActionBlocked,
         },
         {
-          label: 'Refresh',
+          label: msg('menu.node.refresh.label'),
           icon: 'refresh',
           command: () => handlers.refreshTree(),
-          tooltip: 'Refresh the Tree Node',
+          tooltip: msg('menu.node.refresh.tip'),
         },
         {
           // NEW 2026-10-25 (Piece B, the folder-history read side): the folder half of the saved-versions dialog, and
@@ -206,10 +224,10 @@ export function menuGroups(
           // the note route has always answered for the same case.
           // No shortcut on purpose, the same reason `Rename` and `Delete` have none: the global key handler owns the
           // Alt+... combinations, and asking for a folder's history from a keystroke is not something to add unasked.
-          label: 'History',
+          label: msg('menu.node.history.label'),
           icon: 'history',
           command: () => handlers.nodeHistory(),
-          tooltip: 'Read the saved versions of a folder',
+          tooltip: msg('menu.node.history.tip'),
         },
         {
           // CHANGED 2026-10-26 (docs/P5-PLAN.md item 22, your word "I want to add a checkbox for both the node panel and
@@ -224,10 +242,10 @@ export function menuGroups(
           // it says the opposite of the `Delete` entry above in one word: `Delete` marks the folder you picked,
           // `Restore` brings back the folder you picked while the tick shows it as deleted.
           // No shortcut, for the standing reason: the global key handler owns the Alt+... combinations.
-          label: 'Restore',
+          label: msg('menu.node.restore.label'),
           icon: 'restore',
           command: () => handlers.nodeRestore(),
-          tooltip: 'Bring back the folder you deleted',
+          tooltip: msg('menu.node.restore.tip'),
           // ASK 29 (29e A): the mirror. Dark over a live folder, which says out loud what `handleNodeRestore` already
           // answers for one - nothing.
           disable: availability.folderRestoreBlocked,
@@ -238,10 +256,10 @@ export function menuGroups(
           // nothing for a row with no identifier) and its account is `src/components/PropertiesDialog.vue`'s, not this
           // array's. No shortcut, the standing reason; no grey-out, your answer (a) above; `info` is `matInfo` in
           // `@quasar/extras/exports/material-icons/icons.json`, the glyph list this ligature font is built from.
-          label: 'Properties',
+          label: msg('menu.node.properties.label'),
           icon: 'info',
           command: () => handlers.nodeProperties(),
-          tooltip: 'Read who last wrote a folder and when',
+          tooltip: msg('menu.node.properties.tip'),
         },
         {
           // NEW 2026-10-30, docs/P5-PLAN.md section 2 item 26 (opened on your word "Start the folder move"; your answer 1
@@ -256,10 +274,10 @@ export function menuGroups(
           // database statement behind that service, and your word of 2026-10-27 on the marked folders of
           // `MoveNoteDialog.vue` still rules here - the guard belongs to the owner of the rule, and a guard written twice
           // can disagree with itself.
-          label: 'Move',
+          label: msg('menu.node.move.label'),
           icon: 'move',
           command: () => handlers.moveFolder(),
-          tooltip: 'Move a folder into another folder',
+          tooltip: msg('menu.node.move.tip'),
           // Your answer 6 of item 26: a folder the delete marked may not MOVE. Your answer 5 (it may not RECEIVE a move)
           // is not a grey-out at all - it is a 409 the backend answers and this entry cannot see. Same thunk the `Rename`
           // and `Delete` entries above read, because a move is a write on this row exactly as they are.
@@ -283,24 +301,24 @@ export function menuGroups(
         ...(featureEnabled('VITE_FEATURE_TREE_ZIP_EXPORT')
           ? [
               {
-                label: 'Export Folder',
+                label: msg('menu.node.exportFolder.label'),
                 icon: 'save_alt',
                 command: () => exportFolder(),
-                tooltip: 'Save this folder and everything under it as one ZIP file',
+                tooltip: msg('menu.node.exportFolder.tip'),
               },
             ]
           : []),
       ],
     },
     {
-      label: 'Note',
+      label: msg('menu.group.note.label'),
       icon: 'description',
       items: [
         {
-          label: 'New',
+          label: msg('menu.note.new.label'),
           icon: 'add',
           command: () => handlers.newNote(),
-          tooltip: 'Create a new note (Alt+N/Cmd+N)',
+          tooltip: msg('menu.note.new.tip'),
           // D2 (2026-11-02): dark when NOTHING is picked (a note has no home without a folder) or when the picked folder
           // is one the delete marked - the two states the confirm answers today at `useNoteNewAndDeleteDialogs.ts:155`
           // and `:163` (read at :138 / :146, before this ruling's opener refusal moved them). The account is
@@ -311,37 +329,37 @@ export function menuGroups(
           disable: availability.newNoteBlocked,
         },
         {
-          label: 'Rename',
+          label: msg('menu.note.rename.label'),
           icon: 'edit',
           command: () => handlers.renameNote(),
-          tooltip: 'Rename a note (Alt+R/Cmd+R, F2)',
+          tooltip: msg('menu.note.rename.tip'),
           // ASK 29 (29a C + 29d B): dark over a deleted note, and `handleRenameNote` refuses too, because this entry's
           // own tooltip advertises the two keys a grey-out cannot grey out.
           disable: availability.noteActionBlocked,
         },
         {
-          label: 'Move',
+          label: msg('menu.note.move.label'),
           icon: 'move',
           command: () => handlers.moveNote(),
-          tooltip: 'Move a note',
+          tooltip: msg('menu.note.move.tip'),
           // ASK 29 (29d B): a deleted note does not move. The menu is this handler's only opener, measured.
           disable: availability.noteActionBlocked,
         },
         {
-          label: 'Save',
+          label: msg('menu.note.save.label'),
           icon: 'save',
           command: () => handlers.saveNote(),
-          tooltip: 'Save a note (Alt+W/Cmd+W)',
+          tooltip: msg('menu.note.save.tip'),
           // ASK 29 (29d B): dark over a deleted note. Nothing was added behind it - a marked note's editor is already
           // read-only and `handleSaveNote` already refuses (ask 6, `src/features/editor/noteReadOnly.ts`), so this
           // entry is the only half of that rule a user could not see.
           disable: availability.noteActionBlocked,
         },
         {
-          label: 'Delete',
+          label: msg('menu.note.delete.label'),
           icon: 'delete',
           command: () => handlers.deleteNote(),
-          tooltip: 'Delete a note (Alt+D/Cmd+D)',
+          tooltip: msg('menu.note.delete.tip'),
           // ASK 29 (29a C + 29b A + 29c A): your sentence's first half. Dark here, and refused in `handleDeleteNote`
           // for the same reason `Rename` is: `Alt+D` / `Cmd+D` reach that handler straight from
           // `src/features/navigation/useShortcuts.ts`, past any menu.
@@ -353,10 +371,10 @@ export function menuGroups(
           // `Rename` / `Delete` entries have none. The opener is not new and nothing here guards it: the handler is
           // `src/features/history/useHistory.ts`'s own `handleHistory` - the button under the notes table's handler -
           // handed through the composition as `noteHistory`, and it keeps that owner's "no note picked, nothing opens".
-          label: 'History',
+          label: msg('menu.note.history.label'),
           icon: 'history',
           command: () => handlers.noteHistory(),
-          tooltip: 'Read the saved versions of a note',
+          tooltip: msg('menu.note.history.tip'),
         },
         {
           // CHANGED 2026-10-26 by the same word: the `Note` group's twin, `Trash` -> `Restore`, same position, same
@@ -364,20 +382,20 @@ export function menuGroups(
           // no picked row or the picked row is not a row the delete marked - a whole note that only the folder above it
           // hides is NOT restored by this entry, for the measured reason item 21's live proof gives: restoring an already
           // active note answers 200 with the row and nothing written).
-          label: 'Restore',
+          label: msg('menu.note.restore.label'),
           icon: 'restore',
           command: () => handlers.noteRestore(),
-          tooltip: 'Bring back the note you deleted',
+          tooltip: msg('menu.note.restore.tip'),
           // ASK 29 (29e A): its twin's mirror, on the one handle it acts on - the picked row.
           disable: availability.noteRestoreBlocked,
         },
         {
           // 2026-10-30, item 28 (your word "1 both"): the twin above, same position, same dialog, same store as guard,
           // no grey-out - except that its subject is the picked note row, or the note on screen when the table has none.
-          label: 'Properties',
+          label: msg('menu.note.properties.label'),
           icon: 'info',
           command: () => handlers.noteProperties(),
-          tooltip: 'Read who last wrote a note and when',
+          tooltip: msg('menu.note.properties.tip'),
         },
         // NEW 2026-11-06 (P8 row `R8.2` half 1, the owner's words that opened the row: "you can export a note as md";
         // and the word that placed it here, verbatim: "Put the export in the Note menu"). It was built last in the `Edit`
@@ -402,10 +420,10 @@ export function menuGroups(
         ...(featureEnabled('VITE_FEATURE_MARKDOWN_EXPORT')
           ? [
               {
-                label: 'Export Note',
+                label: msg('menu.note.exportNote.label'),
                 icon: 'save_alt',
                 command: () => exportNote(),
-                tooltip: 'Save this note as a Markdown file',
+                tooltip: msg('menu.note.exportNote.tip'),
               },
             ]
           : []),

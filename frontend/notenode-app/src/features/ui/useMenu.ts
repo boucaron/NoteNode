@@ -1,4 +1,4 @@
-import { ref } from 'vue';
+import { computed } from 'vue';
 
 import { useSessionStore } from '../../stores/session';
 import { useEditorStore } from '../../stores/editorStore';
@@ -203,7 +203,16 @@ export function useMenu(handlers: MenuHandlers) {
   /* The model is still built ONCE, and that is not a contradiction of a grey-out that follows the selection: a
      `disable` field is a thunk, and the moment it is asked is the moment `MenuList.vue` renders the entry - which Vue
      re-runs whenever any store these thunks read changes, because the read happens inside its render. */
-  const modelItems = ref<MenuGroup[]>(
+  /* RE-POINTED 2026-11-07 AT `R8.3` STAGE B (the owner's word "Implement the messages and add a language menu entry
+     in the frontend so I can change it easily"): the `ref` built once above became a `computed`, and the paragraph
+     above stands as written - it is true of a selection, and it is still true today. What changed is the OTHER half
+     of "once": a `computed` re-runs when something it READ changes, and the only thing this build reads is
+     `src/i18n/messages.ts`'s `msg`, which reads the locale's reactive value at call time. So the model is built
+     once per language: a selection change re-builds nothing (no `disable` thunk is called while building, only
+     passed), while a language change re-builds the labels and nothing else. That is the whole mechanism of the
+     live switch in this menu - no second model, no reload, no store, no timer. `useMenuGreyouts.test.ts`'s "one
+     model, two answers" row is what proves the selection half still reads as the paragraph above says. */
+  const modelItems = computed<MenuGroup[]>(() =>
     menuGroups(
       handlers,
       () => sessionStore.logout(),
