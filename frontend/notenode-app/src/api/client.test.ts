@@ -958,7 +958,16 @@ describe('every request P4 moved is proven moved - and src/api/** is now the onl
        `src/features/export/treeZipExport.test.ts` is excluded by the second negative like every other test file, and
        `'../features/export/'` was already in the folder-presence list below. Re-taken out-of-band the same way every re-point
        above did it, `find src -name '*.ts' -o -name '*.vue'` through the same two exclusions: 112. */
-    expect(paths).toHaveLength(112);
+    /* RE-POINTED 2026-11-07 (P8 row `R8.3`, the i18n LOCALE MECHANISM, ruled "(B)" -- hand-rolled, nothing fetched):
+       112 -> 113, ONE file, and it is `src/i18n/locale.ts` -- the file that reads `VITE_LOCALE` and imports Quasar's
+       own language packs. It issues NO request and imports neither `axios` nor `../api/client` nor `../../api/client`,
+       so the axios gate and the client gate below both still answer what they answered; and it carries no `/api`
+       literal, so the exception list above stands UNCHANGED at seven files and eight occurrences and the count of
+       literal occurrences pinned further below is still eight. Its test sibling `src/i18n/locale.test.ts` is excluded
+       by the second negative like every other test file, and `../i18n/` is a new folder the glob reaches on its own --
+       the glob names patterns, not folders, which is what makes a new folder impossible to hide from it. Re-taken
+       out-of-band the same way every re-point above did it, through the same two exclusions: 113. */
+    expect(paths).toHaveLength(113);
     expect(paths.length).toBeGreaterThanOrEqual(24);
     // ...both spellings the gate must reach are reached (`?raw` on a `.vue` and on a `.ts`), and every folder the
     // phase wrote into is present, so a folder that MOVES cannot hide from the glob either.

@@ -606,7 +606,15 @@ describe('the new files respect the <= 250 non-test budget (decision D20)', () =
        250 aim and that is written down rather than shaved: dropping the item costs one line, naming the reason costs
        six. `useMarkdownEditor.ts` did not move (338), `editorStore.ts` did not move (53), `noteReadOnly.ts` did not
        move (105). */
-    expect(lines(markdownEditorSource)).toBe(338);
+    /* MEASURED AGAIN 2026-11-07 at P8 row `R8.3` (docs/P8-PLAN.md, the i18n locale mechanism ruled "(B)"): this file
+       went 338 -> 342, +4 lines and 0 shed -- ONE import line (`vditorLang` from `../../i18n/locale.ts`) plus the three
+       comment lines naming what replaced the language this file used to spell in its options object. No behaviour line
+       moved other than that option's VALUE source: `lang` now asks the locale read instead of holding a literal, and
+       with the env key absent the answer is the same English spelling it held before, so nothing on screen moves. The
+       `after()` rebuild watcher, `cdn`, `theme`, `toolbarConfig`, `toolbar`, `upload` and `value` are byte-identical.
+       `vditorConfig.ts` did not move (253), `editorStore.ts` did not move (53), `noteReadOnly.ts` did not move (105).
+       The file now stands 92 OVER the 250 aim, and the two ways to pay it back are still the same two owed questions. */
+    expect(lines(markdownEditorSource)).toBe(342);
     expect(lines(vditorConfigSource)).toBe(253);
     expect(lines(editorStoreSource)).toBe(53);
     expect(lines(noteReadOnlySource)).toBe(105);

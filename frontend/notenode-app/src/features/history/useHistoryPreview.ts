@@ -3,6 +3,7 @@ import Vditor from 'vditor';
 import 'vditor/dist/index.css';
 
 import { editorTheme } from '../editor/vditorConfig';
+import { vditorLang } from '../../i18n/locale';
 
 /**
  * P4.7 (docs/P4-PLAN.md §E.1's `P4.7` row: "HistoryDialog **owns its own Vditor instance** → it must consume
@@ -142,7 +143,14 @@ export function useHistoryPreview(deps: { isDark: { value: boolean } }) {
     vditorHistoryInstance.value = new Vditor(HISTORY_CONTAINER_ID, {
       value: HISTORY_INITIAL_VALUE, // Initial value
       height: 'auto',
-      lang: 'en_US',
+      // P8 row `R8.3` (2026-11-07, ruled "(B)"): the language comes from `../../i18n/locale.ts` now instead of being
+      // spelled here. Absent the env key the answer is the English spelling this line used to hold, so this preview
+      // mounts as it did. ONE MEASURED THING THIS LINE DOES NOT CHANGE, named rather than assumed: this options object
+      // carries no `cdn` option at all (grep `cdn` in this file answers only its own comments), so Vditor's default CDN
+      // is what loads this instance's language file -- `P7` row 1 pointed the EDITOR at the local mirror, never this
+      // preview. With the key set to 'fr' this instance therefore asks its language file of the public CDN while
+      // `useMarkdownEditor.ts` asks its own of `/vditor`. Closing that gap is a separate ruling, not this line's.
+      lang: vditorLang(),
       theme: editorTheme(false), // 'classic' at mount, exactly as written; `after()` re-themes it
       // toolbar: ['emoji', 'headings', 'bold', 'italic', 'list'],   <- the original commented-out line, kept
       toolbarConfig: {

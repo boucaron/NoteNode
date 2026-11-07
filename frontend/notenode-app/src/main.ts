@@ -8,6 +8,10 @@ import { createPinia } from 'pinia';
 // (main.ts never used it - TS6133).
 import { Quasar, Dialog, Notify } from 'quasar';
 import quasarIconSet from 'quasar/icon-set/material-icons';
+// P8 row `R8.3` (2026-11-07, ruled "(B)" -- hand-rolled, no dependency fetched): the ONE locale read this file
+// makes, and it is made in `./i18n/locale.ts` rather than here. Absent the env key the answer is 'en', which is
+// what Quasar answered before this line existed, so nothing on screen moves until the owner sets the key.
+import { quasarLangPack } from './i18n/locale';
 import '@quasar/extras/material-icons/material-icons.css';
 import 'quasar/src/css/index.sass';
 
@@ -27,6 +31,9 @@ app.use(Quasar, {
     Notify,
   },
   iconSet: quasarIconSet,
+  // Quasar's own pack, picked by the locale this file reads once above: it is what answers Quasar's labels
+  // (dialog buttons, table labels, pagination, date and time pickers) in that language.
+  lang: quasarLangPack(),
 });
 
 app.mount('#app');

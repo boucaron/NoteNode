@@ -6,6 +6,7 @@ import 'vditor/dist/index.css';
 
 import { NoteService } from '../../api/endpoints/noteService';
 import { carriedRevision, carriedStamp, refusalSentence } from '../../api/revisionAdoption';
+import { vditorLang } from '../../i18n/locale';
 import { useEditorStore } from '../../stores/editorStore';
 import { useNotesStore } from '../../stores/notesStore';
 import type { Note } from '../../models/Note';
@@ -152,7 +153,10 @@ export function useMarkdownEditor(deps: MarkdownEditorDeps) {
          its language file and its toolbar icons from a public CDN on every mount. */
       cdn: '/vditor',
       height: 'auto',
-      lang: 'en_US',
+      // P8 row `R8.3` (2026-11-07, ruled "(B)"): the language is the locale's, read in `../../i18n/locale.ts` and not
+      // spelled here any more. Absent the key the answer is the English spelling this line used to hold, and Vditor loads
+      // its language file from the `cdn` above -- `/vditor/dist/js/i18n/`, 12 files measured this stop, both names covered.
+      lang: vditorLang(),
       theme: editorTheme(isDark.value), // always 'classic' at mount: isDark can only be true after a re-init
       toolbarConfig: { hide: false, pin: true },
       toolbar: isMobile ? mobileToolbar(toolbarHandlers) : desktopToolbar(toolbarHandlers),
