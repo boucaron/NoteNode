@@ -372,6 +372,22 @@ export const LANGUAGE_RU_ENTRY = {
   tooltip: 'Show the interface in Russian',
 };
 
+/* THE THIRTEENTH ENTRY THAT IS NOT A CALLER THUNK (2026-11-08, P8 row `R8.3`, JAPANESE -- the owner's word "ru done, start
+   ja", on his ruling "yes, one at a time in the given order" and on the order he named on 2026-11-08: zh-CN, then ru, then ja,
+   then ko): the same shape as the seven above it -- `View`, its own label, the `translate` glyph, its own tooltip, NO `handler`
+   member, and a command written in `./menuGroupsScreenAndSession.ts` calling `src/i18n/locale.ts`'s `setAppLocale('ja')`. The
+   label is the language's own name, spelled in Japanese script in EVERY language the screen answers -- the same decision the
+   seven rows above record -- and the tooltip is the English answer of the new row `menu.view.langJapanese.tip`; its French,
+   German, Spanish, Portuguese, Chinese and Russian answers are pinned in `src/i18n/messages.test.ts`. THE LOCALE CODE IS the
+   bare `ja` while Vditor loads `ja_JP.js`, which is the same split `ru` / `ru_RU` carries and the opposite of the `pt-BR` row
+   above it, where both halves carry a region. */
+export const LANGUAGE_JA_ENTRY = {
+  group: 'View',
+  label: '日本語',
+  icon: 'translate',
+  tooltip: 'Show the interface in Japanese',
+};
+
 /** The entries whose command is NOT a caller thunk, for the record: a later entry that is neither a caller thunk nor
  *  one of these has to be named here before it can be positioned in the order test below. */
 /* RE-POINTED 2026-11-06 (P8 row `R8.2`, frontend half): it is THREE today, and the list is what keeps every positional
@@ -400,7 +416,9 @@ export const LANGUAGE_RU_ENTRY = {
  *  the job"): it is TEN today, and the same sentence holds for `LANGUAGE_ZH_ENTRY` -- one level under the same parent, in
  *  the same place, so every index this family names keeps its meaning.
  *  RE-POINTED THE SAME DAY (`R8.3`, RUSSIAN -- the owner's word "Ok zh-CN done, now start the next item"): it is ELEVEN
- *  today, and the same sentence holds for `LANGUAGE_RU_ENTRY`. */
+ *  today, and the same sentence holds for `LANGUAGE_RU_ENTRY`.
+ *  RE-POINTED THE SAME DAY A SECOND TIME (`R8.3`, JAPANESE -- the owner's word "ru done, start ja"): it is TWELVE today,
+ *  and the same sentence holds for `LANGUAGE_JA_ENTRY`. */
 export const MENU_OWNED_ENTRIES = [
   EXPORT_FOLDER_ENTRY,
   EXPORT_ENTRY,
@@ -413,6 +431,7 @@ export const MENU_OWNED_ENTRIES = [
   LANGUAGE_PT_ENTRY,
   LANGUAGE_ZH_ENTRY,
   LANGUAGE_RU_ENTRY,
+  LANGUAGE_JA_ENTRY,
 ];
 
 const MENU_OWNED_LABELS = new Set(MENU_OWNED_ENTRIES.map((entry) => `${entry.group}/${entry.label}`));

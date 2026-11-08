@@ -168,6 +168,8 @@ describe('the ask 29 grey-outs (2026-10-28)', () => {
       .flat.filter((entry) => entry.disable === undefined)
       .map((entry) => `${entry.group}/${entry.label}`);
 
+    // RE-POINTED 2026-11-08 (`R8.3`, JAPANESE -- the owner's word "ru done, start ja"): 19 STILL at group level, for the fourth
+    // running -- the eighth pick is a CHILD of the opening, so it joins the deep walk below and not `View`'s own array.
     expect(plain.length).toBe(19);
     expect(plain).toEqual([
       'Node/Refresh',
@@ -191,6 +193,11 @@ describe('the ask 29 grey-outs (2026-10-28)', () => {
       'Session/Log out',
     ]);
 
+    // RE-POINTED 2026-11-08 (`R8.3`, JAPANESE -- the owner's word "ru done, start ja"): THE DEEP WALK BELOW answers 27 rows, and
+    // the number is re-taken from the list rather than inherited from the paragraph above it: that paragraph names 25, the RUSSIAN
+    // act joined its own pick to the list without re-taking the number, so 26 stood measured at that stop and 27 stands here --
+    // the opening plus EIGHT picks, none of them dark for any state this file seeds. The correction lives in this new sentence;
+    // the paragraph above it stands exactly as committed.
     expect(
       flattenDeep()
         .flat.filter((entry) => entry.disable === undefined)
@@ -225,6 +232,11 @@ describe('the ask 29 grey-outs (2026-10-28)', () => {
       // joins this list beside the six above it, one level under the same opening and greyed out in the same way -- no pick of
       // this menu is ever greyed out, whatever language the screen is answering in.
       'View/Русский',
+      // RE-POINTED 2026-11-08 (`R8.3`, JAPANESE -- the owner's word "ru done, start ja"): the EIGHTH pick joins this list beside
+      // the seven above it, one level under the same opening and greyed out in the same way -- no pick of this menu is ever
+      // greyed out, whatever language the screen is answering in. Its name joins spelled as the other seven are: 日本語, the same
+      // word in every language this app answers, and the code its command carries is plain `ja`, which carries no grey-out either.
+      'View/日本語',
       'Help/Documentation',
       'Help/About',
       'Session/Log out',

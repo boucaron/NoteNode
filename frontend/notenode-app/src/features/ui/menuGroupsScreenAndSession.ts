@@ -259,6 +259,21 @@ export function menuGroupsScreenAndSession(handlers: MenuHandlers, sessionLogout
               command: () => setAppLocale('ru'),
               tooltip: msg('menu.view.langRussian.tip'),
             },
+            {
+              // NEW 2026-11-08 (`R8.3`, JAPANESE -- the owner's word "ru done, start ja", on his ruling "yes, one at a time in
+              // the given order" and on the order he named on 2026-11-08: zh-CN, then ru, then ja, then ko): the same slot as the
+              // seven above, the same `translate` glyph, the same `setAppLocale` command written HERE rather than as a
+              // `MenuHandlers` member, and still no `disable` thunk. The label reads the language's own name in its own script
+              // whichever language the screen is answering, exactly as the seven above read their own; only the tooltip follows
+              // the screen. THE COMMAND CARRIES 'ja' AND NOT 'ja-JP', for the measured reason `../../i18n/locale.ts` writes down:
+              // Quasar's Japanese pack is `quasar/lang/ja.js` (`isoName: 'ja'`) and it ships no `ja-JP.js`, while the local
+              // mirror's only Japanese language file is `ja_JP.js` -- the second locale, after `ru`, where the app-side spelling
+              // and the name Vditor loads differ. Nothing was fetched for this row: both halves were already on disk.
+              label: msg('menu.view.langJapanese.label'),
+              icon: 'translate',
+              command: () => setAppLocale('ja'),
+              tooltip: msg('menu.view.langJapanese.tip'),
+            },
           ],
         },
       ],

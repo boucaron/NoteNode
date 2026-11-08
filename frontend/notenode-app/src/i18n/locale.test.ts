@@ -116,8 +116,16 @@ describe('src/i18n/locale.ts (P8 row R8.3, ruled "(B)" 2026-11-07)', () => {
        local mirror `public/vditor/dist/js/i18n/` is `ru_RU.js` -- 12 files there, `ru_RU.js` among them. `ru-RU` is therefore
        refused, and that refusal is pinned in its own row below rather than left to a reader. The default is still 'en' -- a
        seventh locale is SELECTABLE, not what a first run answers -- and nothing was fetched: the Quasar pack and the mirror file
-       were already on disk. */
-    expect(APP_LOCALES).toEqual(['en', 'fr', 'de', 'es', 'pt-BR', 'zh-CN', 'ru']);
+       were already on disk.
+       RE-POINTED THE SAME DAY A SECOND TIME (`R8.3`, JAPANESE -- the owner's word "ru done, start ja", on his ruling "yes, one at
+       a time in the given order" and on the order he named on 2026-11-08: zh-CN, then ru, then ja, then ko): EIGHT names now, and
+       the eighth is spelled plain `ja` for the same measured reason `ru` is plain -- `node_modules/quasar/lang/ja.js` answers
+       `isoName: 'ja'` and NO `ja-JP.js` is among the 74 `.js` packs in that folder, while the ONLY Japanese file in the local
+       mirror `public/vditor/dist/js/i18n/` is `ja_JP.js` of its 12. `ja` is therefore the SECOND locale whose app-side spelling
+       and Vditor-side spelling differ, after `ru`, and `pt-BR` / `zh-CN` remain the two where BOTH halves carry a region. `ja-JP`
+       is refused, and that refusal is pinned in its own row below. The default is still 'en' -- an eighth locale is SELECTABLE,
+       not what a first run answers -- and nothing was fetched: the Quasar pack and the mirror file were already on disk. */
+    expect(APP_LOCALES).toEqual(['en', 'fr', 'de', 'es', 'pt-BR', 'zh-CN', 'ru', 'ja']);
     expect(APP_LOCALE_DEFAULT).toBe('en');
   });
 
@@ -422,6 +430,65 @@ describe('src/i18n/locale.ts (P8 row R8.3, ruled "(B)" 2026-11-07)', () => {
     expect(currentAppLocale()).toBe('en');
   });
 
+  it("'ja' answers Quasar's OWN Japanese pack and Vditor's own Japanese language name (2026-11-08, `R8.3` JAPANESE -- the owner's word \"ru done, start ja\", on his ruling \"yes, one at a time in the given order\" and on the order he named on 2026-11-08: zh-CN, then ru, then ja, then ko; a NEW row, the rows above it standing as written)", () => {
+    // WHY THIS ROW EXISTS AS A ROW OF ITS OWN, AND WHY IT IS SPELLED plain `ja`: the owner named an eighth language and ruled the
+    // sequence one at a time. It is an EIGHTH ROW of the same table in `./locale.ts` and nothing else -- the same claim the German,
+    // Spanish, Portuguese, Chinese and Russian rows above pin. NOTHING WAS FETCHED: `node_modules/quasar/lang/` holds 74 `.js`
+    // packs, `ja.js` among them and NO `ja-JP.js`, and the git-ignored local mirror `public/vditor/dist/js/i18n/` holds 12
+    // language files, `ja_JP.js` among them and no Japanese file of any other name. So the row that resolves on BOTH halves is
+    // the plain-spelled one, and `ja` is the SECOND locale whose app-side name and Vditor-side name differ -- `ru` was the first,
+    // and `pt-BR` / `zh-CN` remain the two where both halves carry a region. The mirror's own list, counted again at this stop:
+    // de_DE, en_US, es_ES, fr_FR, ja_JP, ko_KR, pt_BR, ru_RU, sv_SE, vi_VN, zh_CN, zh_TW. EIGHT of those twelve are now languages
+    // this application answers; `ko_KR.js` stands there until `ko` is named, `sv_SE.js` and `vi_VN.js` answer nothing here, and
+    // Italian still has no file in that folder at all.
+    const ja = quasarLangPack('ja');
+    expect(ja.isoName).toBe('ja');
+    // The pack's OWN name for itself, read out of the shipped file rather than spelled here.
+    expect(ja.nativeName).toBe('日本語 (にほんご)');
+    // Quasar's OWN words, read out of the shipped pack and not invented here -- the pair the dialog buttons render and the word a
+    // history preview answers with empty, which `src/i18n/messages.ts` took from the pack rather than from this hand's memory
+    // (`common.button.cancel.label` / `.close` and `history.preview.noValue.copy`), the same borrowing `ru` and `zh` record.
+    expect(ja.label.cancel).toBe('キャンセル');
+    expect(ja.label.close).toBe('閉じる');
+    expect(ja.label.noValue).toBe('値なし');
+    // The env read, the pack lookup and the Vditor name, all three off the one table.
+    expect(appLocale({ VITE_LOCALE: 'ja' })).toBe('ja');
+    expect(quasarLangPack('ja').isoName).toBe('ja');
+    expect(vditorLang('ja')).toBe('ja_JP');
+    // CASE AND SURROUNDING SPACES ARE TOLERATED on this name exactly as they are on plain `ru` and the four single-word names: the
+    // read is lower-cased once, so 'JA', ' ja ' and 'ja' all answer the same row of `APP_LOCALE_NAMES`.
+    expect(appLocale({ VITE_LOCALE: 'JA' })).toBe('ja');
+    expect(appLocale({ VITE_LOCALE: ' ja ' })).toBe('ja');
+    // A run may be DECIDED into Japanese the way it is decided into French, German, Spanish, Portuguese, Chinese and Russian: a
+    // stored choice first, then the key. A stored 'JA' is the same choice as 'ja'.
+    expect(initAppLocale({ env: {}, storage: fakeStorage('ja') })).toBe('ja');
+    expect(currentAppLocale()).toBe('ja');
+    expect(vditorLang()).toBe('ja_JP');
+    expect(initAppLocale({ env: { VITE_LOCALE: 'en' }, storage: fakeStorage('JA') })).toBe('ja');
+    expect(currentAppLocale()).toBe('ja');
+    /* THE REGION-SUFFIXED 'ja-JP' IS REFUSED, and the refusal is written down rather than left to a reader who wonders why the
+       mirror's file name is not also the app's locale name. It is refused because the name is NOT one this application ships on
+       BOTH halves: `quasar/lang/ja-JP.js` does not exist on this disk, and `src/i18n/locale.ts` refuses a locale it cannot answer
+       twice -- the same ruling that refuses plain `ru`'s neighbour 'ru-RU' in the row above it, and 'de-DE', 'es-ES', 'pt',
+       'pt-PT', 'zh' and 'zh-TW' further above. So 'ja-JP' falls back to the named default AND says which value produced it. */
+    const warned = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    warned.mockClear();
+    expect(appLocale({ VITE_LOCALE: 'ja-JP' })).toBe('en');
+    expect(appLocale({ VITE_LOCALE: 'JA-JP' })).toBe('en');
+    expect(warned).toHaveBeenCalledTimes(2);
+    expect(warned.mock.calls[0]?.[0]).toContain("holds 'ja-JP'");
+    expect(warned.mock.calls[1]?.[0]).toContain("holds 'JA-JP'");
+    // ...and the setter refuses the same value, so a menu entry or a call cannot move a run into a language the mechanism cannot
+    // answer on both halves.
+    expect(setAppLocale('ja-JP', fakeStorage())).toBeNull();
+    expect(currentAppLocale()).toBe('ja');
+    expect(warned).toHaveBeenCalledTimes(3);
+    warned.mockRestore();
+    // And the named default is still 'en' -- left where the mechanism found it, so no test below inherits Japanese.
+    expect(initAppLocale({ env: {}, storage: fakeStorage() })).toBe('en');
+    expect(currentAppLocale()).toBe('en');
+  });
+
   it('each consumer asks ONCE, in the file that owns the thing it switches, and no consumer spells a language any more (D-26)', () => {
     // main.ts: one call, one place, and no env read of its own.
     expect(count(mainFileSource, QUASAR_CALL)).toBe(1);
@@ -445,7 +512,10 @@ describe('src/i18n/locale.ts (P8 row R8.3, ruled "(B)" 2026-11-07)', () => {
     // RE-POINTED 2026-11-08 (`R8.3`, PORTUGUESE): 5 became 6 -- the type's union plus the FIVE rows of the table. The claim
     // is unchanged and the count is still its shape: one table, one row per locale, one name per library. What moved in the
     // consumer files is ZERO: the fifth locale reached `src/i18n/locale.ts`'s table and nobody else's.
-    expect(count(localeFileSource, "vditor: '")).toBe(8);
+    // RE-POINTED 2026-11-08 (`R8.3`, JAPANESE -- the owner's word "ru done, start ja"): 8 became 9 -- the type's union plus the
+    // EIGHT rows of the table, one per locale. The claim is unchanged and the count is still its shape: one table, one row per
+    // locale, one name per library. No consumer file moved, counted again below.
+    expect(count(localeFileSource, "vditor: '")).toBe(9);
     expect(localeFileSource).toContain("vditor: 'en_US'");
     expect(localeFileSource).toContain("vditor: 'fr_FR'");
     expect(localeFileSource).toContain("vditor: 'de_DE'");
@@ -461,6 +531,11 @@ describe('src/i18n/locale.ts (P8 row R8.3, ruled "(B)" 2026-11-07)', () => {
     // not this hand's preference -- it is the file name Vditor loads from `/vditor`, while `AppLocale` above spells the locale
     // plain `ru` because that is the name Quasar's own pack carries.
     expect(localeFileSource).toContain("vditor: 'ru_RU'");
+    // RE-POINTED THE SAME DAY (`R8.3`, JAPANESE): the EIGHTH name, spelled as the mirror spells its only Japanese file. `ja_JP` is
+    // not this hand's preference -- it is the file name Vditor loads from `/vditor`, while `AppLocale` above spells the locale
+    // plain `ja` because that is the name Quasar's own pack carries. `ja` is the second locale, after `ru`, whose two halves
+    // spell the language their own way.
+    expect(localeFileSource).toContain("vditor: 'ja_JP'");
   });
 
   it('the ruling "(B)" is visible as an absence: no i18n library and no zip library was added, and this row fetched nothing', () => {
@@ -481,8 +556,12 @@ describe('src/i18n/locale.ts (P8 row R8.3, ruled "(B)" 2026-11-07)', () => {
     // `import ptBrLangPack from 'quasar/lang/pt-BR'` -- a pack Quasar already ships, one of the 74 `.js` files in
     // `node_modules/quasar/lang/` (`pt.js` and `pt-BR.js` both among them), not a package this row installed. The manifest
     // below answers the same absences it answered before: a fifth language cost an import line and no dependency.
-    expect(count(localeFileSource, 'import ')).toBe(9);
-    expect(count(localeFileSource, "from 'quasar/lang/")).toBe(7);
+    // RE-POINTED 2026-11-08 (`R8.3`, JAPANESE -- the owner's word "ru done, start ja"): 9 became 10 and 7 became 8, and the new
+    // line is `import jaLangPack from 'quasar/lang/ja'` -- a pack Quasar already ships, one of the 74 `.js` files in
+    // `node_modules/quasar/lang/` (`ja.js` among them and no `ja-JP.js`), not a package this row installed. The manifest below
+    // answers the same absences it answered before: an eighth language cost an import line and no dependency.
+    expect(count(localeFileSource, 'import ')).toBe(10);
+    expect(count(localeFileSource, "from 'quasar/lang/")).toBe(8);
     expect(count(localeFileSource, "} from 'quasar';")).toBe(1);
     expect(count(localeFileSource, "} from 'vue';")).toBe(1);
     // ...and nothing new joined the manifest: no i18n library, no zip library, no browser to emulate, no storage
@@ -508,6 +587,10 @@ describe('src/i18n/locale.ts (P8 row R8.3, ruled "(B)" 2026-11-07)', () => {
     // Pinned as the PHRASE the block writes rather than as the two letters, which appear in English prose everywhere on this
     // page and would prove nothing: the block's own sentence names the spelling and its reason.
     expect(envExampleFileSource).toContain('RUSSIAN LANDS AS plain ru');
+    // RE-POINTED THE SAME DAY (`R8.3`, JAPANESE -- the owner's word "ru done, start ja"): and it names the EIGHTH value a developer
+    // may put in the key -- plain 'ja'. Pinned the same way, as the PHRASE the block writes rather than as the two letters, which
+    // appear in English prose everywhere on this page and would prove nothing.
+    expect(envExampleFileSource).toContain('JAPANESE LANDS AS plain ja');
   });
 
   it('STAGE A: a run is decided in the ruled order -- stored choice, then the build-time key, then the default (ruling 4 "(b)")', () => {
@@ -657,7 +740,21 @@ describe('src/i18n/locale.ts (P8 row R8.3, ruled "(B)" 2026-11-07)', () => {
        250 lines (`src/i18n/messages.ts` 2,611, `src/features/ui/menuGroups.ts` 439, `menuGroupsScreenAndSession.ts` 296 now,
        `useMarkdownEditor.ts` 383), which a word about LANGUAGE acts does not settle for the other files; and the mirror's
        missing italian file, which section 25 already rules NOT DOING. */
-    expect(lines(localeFileSource)).toBe(334);
+    /* RE-POINTED A SEVENTH TIME 2026-11-08 (`R8.3`, JAPANESE -- the owner's word "ru done, start ja", on the ruling that named
+       the order zh-CN, then ru, then ja, then ko): 334 became 353, `git diff --numstat` reads this file at 25 / 6, and THE 400
+       CEILING BELOW IS NOT MOVED A SECOND TIME -- 353 stands 47 lines under it. WHAT IS CODE: the `quasar/lang/ja` import, the
+       eighth row of `APP_LOCALE_NAMES`, the eighth row of `APP_LOCALE_PACKS`, the widened `vditor` union on the type and on
+       `vditorLang`'s return, and the `ja` member of the `AppLocale` union. WHAT IS NEW TEXT BESIDE THE OLD: comment blocks naming
+       his ruling and the order he named, naming the DISK reason `ja` is spelled plain (Quasar's `ja.js` answers `isoName: 'ja'`
+       and ships no `ja-JP.js`; the mirror's 12 files hold `ja_JP.js` and no other Japanese file), and re-taking the mirror count
+       -- 12 files, EIGHT of them languages this application answers, and the four it holds with no row are `ko_KR.js`, `sv_SE.js`,
+       `vi_VN.js` and `zh_TW.js`; Italian still has no file there at all. The 6 removed lines are the `AppLocale` union line, the
+       `APP_LOCALES` line, the `vditor:` type line, `vditorLang`'s signature, and two committed comment sentences whose LAST LINE
+       this act continued -- every one of them moved with the code it carries and none was shortened. WHAT STAYS HIS, AND IS NOT
+       DECIDED HERE: the SPLIT QUESTION for the files over 250 lines (`src/i18n/messages.ts` 3,482, `src/features/ui/menuGroups.ts`
+       439, `menuGroupsScreenAndSession.ts` 326 now, `useMarkdownEditor.ts` 383), and `ko`, the fourth language he named, which
+       waits on HIS word. */
+    expect(lines(localeFileSource)).toBe(353);
     // THE CEILING MOVES IN THIS COMMIT, AND IT IS THE RULING THE ACT WAS PRICED ON -- said out loud rather than slid under:
     // 300 -> 400, on the owner's word "Yes for languages the limit does not make sense". RE-POINTED 2026-11-08 (`R8.3`, RUSSIAN):
     // 317 became 334, 17 lines, and the 400 CEILING STANDS UN-MOVED -- this act asked for no new headroom, which is what the

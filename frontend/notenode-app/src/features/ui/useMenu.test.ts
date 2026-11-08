@@ -202,6 +202,7 @@ import {
   LANGUAGE_ES_ENTRY,
   LANGUAGE_ENTRY,
   LANGUAGE_FR_ENTRY,
+  LANGUAGE_JA_ENTRY,
   LANGUAGE_PARENT_ENTRY,
   LANGUAGE_PT_ENTRY,
   LANGUAGE_RU_ENTRY,
@@ -286,14 +287,18 @@ describe('useMenu (P4.1)', () => {
     const opening = flat.find((entry) => entry.label === LANGUAGE_PARENT_ENTRY.label)!;
 
     expect(opening, 'the opening is in the group-level list').toBeDefined();
+    // RE-POINTED 2026-11-08 (`R8.3`, JAPANESE -- the owner's word "ru done, start ja", on the order he named on 2026-11-08:
+    // zh-CN, then ru, then ja, then ko): the opening opens EIGHT entries now, and a pointer can reach 38 rows -- 30 group-level
+    // rows plus the opening's eight picks. The two numbers in the strings below are the ones the stop that last wrote them
+    // measured; the values below them are re-taken from the model at this stop.
     expect(
       opening.childCount,
       'and it opens three entries (RE-POINTED BY `R8.3` SPANISH: FOUR, BY `R8.3` PORTUGUESE: FIVE, AND BY `R8.3` CHINESE: SIX)',
-    ).toBe(7);
+    ).toBe(8);
     expect(
       flattenDeep().flat.length,
       '30 group rows + 3 picks = 33 rows a pointer can reach (RE-POINTED BY `R8.3` SPANISH: + the fourth pick = 34, BY `R8.3` PORTUGUESE: + the fifth pick = 35, AND BY `R8.3` CHINESE: + the sixth pick = 36)',
-    ).toBe(37);
+    ).toBe(38);
     expect(
       flattenDeep()
         .flat.filter((entry) => entry.parent !== null)
@@ -315,6 +320,10 @@ describe('useMenu (P4.1)', () => {
       // in the order the model holds it. The LABEL is 'Русский'; the command that row carries spells the locale 'ru', which is
       // what `src/i18n/locale.ts` pins -- and it is the one pick whose command name and Vditor's own file name differ.
       `View/${LANGUAGE_PARENT_ENTRY.label}/Русский`,
+      // RE-POINTED THE SAME DAY (`R8.3`, JAPANESE -- the owner's word "ru done, start ja"): the EIGHTH name, in the order the
+      // model holds it. The LABEL is 日本語; the command that row carries spells the locale 'ja', which is what
+      // `src/i18n/locale.ts` pins -- and it is the second pick whose command name and Vditor's own file name differ, after `ru`.
+      `View/${LANGUAGE_PARENT_ENTRY.label}/日本語`,
     ]);
   });
 
@@ -325,7 +334,9 @@ describe('useMenu (P4.1)', () => {
     // tooltip like the four beside it.
     // RE-POINTED THE SAME DAY (`R8.3`, CHINESE): 35 became 36 -- the sixth pick joins the deep walk, and it carries a tooltip
     // like the five beside it.
-    expect(deep.length).toBe(37);
+    // RE-POINTED 2026-11-08 (`R8.3`, JAPANESE -- the owner's word "ru done, start ja"): 37 became 38 -- the eighth pick joins the
+    // deep walk, and it carries a tooltip like the seven beside it (`menu.view.langJapanese.tip`).
+    expect(deep.length).toBe(38);
     expect(deep.filter((entry) => entry.tooltip.length === 0)).toEqual([]);
   });
 
@@ -355,7 +366,10 @@ describe('useMenu (P4.1)', () => {
     const deepRows = flattenDeep().flat;
     const deepLeaves = deepRows.filter((entry) => entry.childCount === 0);
 
-    expect(deepLeaves.length).toBe(36);
+    // RE-POINTED 2026-11-08 (`R8.3`, JAPANESE -- the owner's word "ru done, start ja"): 36 became 37 leaves -- 38 deep rows, 37 of
+    // them leaves, the ONE row that is not a leaf still being the same opening, and the eighth pick a leaf like the seven beside
+    // it.
+    expect(deepLeaves.length).toBe(37);
     expect(deepLeaves.filter((entry) => entry.command === undefined)).toEqual([]);
     expect(deepRows.filter((entry) => entry.childCount > 0)).toHaveLength(1);
 
@@ -511,11 +525,14 @@ describe('useMenu (P4.1)', () => {
       // unchanged -- a language pick answers `src/i18n/locale.ts`'s switch, not an export key, whatever language it is.
       // RE-POINTED 2026-11-08 (`R8.3`, PORTUGUESE): the answer is FIVE now, and the claim is unchanged again.
       // RE-POINTED THE SAME DAY (`R8.3`, CHINESE): the answer is SIX now, and the claim is unchanged a third time.
+      // RE-POINTED 2026-11-08 (`R8.3`, JAPANESE -- the owner's word "ru done, start ja"): the answer is EIGHT now, and the claim
+      // is unchanged a fourth time -- an eighth language pick answers `src/i18n/locale.ts`'s switch, not an export key. THE DEEP
+      // WALK WITH BOTH KEYS OFF answers 36, one row more than the 35 the Chinese act measured.
       expect(
         flattenDeep().flat.filter((item) => item.parent === LANGUAGE_PARENT_ENTRY.label).length,
         'all three picks answer with both export keys off (RE-POINTED BY `R8.3` SPANISH: all four, BY `R8.3` PORTUGUESE: all five, AND BY `R8.3` CHINESE: all six)',
-      ).toBe(7);
-      expect(flattenDeep().flat.length).toBe(35);
+      ).toBe(8);
+      expect(flattenDeep().flat.length).toBe(36);
     } finally {
       vi.unstubAllEnvs();
     }
@@ -529,8 +546,10 @@ describe('useMenu (P4.1)', () => {
     // RE-POINTED THE SAME DAY A FOURTH TIME by `R8.3` SPANISH: 30 group-level rows UNCHANGED, 34 on the deep walk.
     // RE-POINTED 2026-11-08 by `R8.3` PORTUGUESE: 30 group-level rows UNCHANGED again, 34 became 35 on the deep walk.
     // RE-POINTED THE SAME DAY by `R8.3` CHINESE: 30 group-level rows UNCHANGED a third time, 35 became 36 on the deep walk.
+    // RE-POINTED THE SAME DAY A FOURTH TIME by `R8.3` RUSSIAN and 2026-11-08 by `R8.3` JAPANESE (`ru done, start ja`): 30
+    // group-level rows UNCHANGED a fifth time, 37 became 38 on the deep walk -- the eighth pick joins the walk, not the group.
     expect(flatten().flat.length).toBe(30);
-    expect(flattenDeep().flat.length).toBe(37);
+    expect(flattenDeep().flat.length).toBe(38);
   });
 
   it("each export key switches its OWN entry and not the other one's (two keys, two entries, two answers; the two 29s below are RE-POINTED 2026-11-07 by `R8.3` GERMAN: 29 became 31 on each key, because the three language entries sit behind neither key; RE-POINTED THE SAME DAY BY THE `R8.3` SUBMENU: 31 became 29 group-level rows on each key, because the group's own list lost two entries on the way to the opening it gained; RE-POINTED THE SAME DAY A FOURTH TIME BY `R8.3` SPANISH: 29 group-level rows ON EACH KEY STILL -- the fourth pick is not an export and not a group row, so neither key costs or gains it; RE-POINTED 2026-11-08 BY `R8.3` PORTUGUESE: 29 group-level rows ON EACH KEY STILL -- the fifth pick is not an export and not a group row either; AND BY `R8.3` CHINESE THE SAME DAY: 29 group-level rows ON EACH KEY STILL -- the sixth pick is neither)", () => {
@@ -580,8 +599,11 @@ describe('useMenu (P4.1)', () => {
     // is behind neither export key, and that answer has now survived two new languages.
     // RE-POINTED THE SAME DAY by `R8.3` CHINESE: 30 group-level rows STILL, 35 became 36 on the deep walk -- the answer has
     // now survived three new languages.
+    // RE-POINTED THE SAME DAY A SECOND TIME by `R8.3` RUSSIAN and a THIRD TIME by `R8.3` JAPANESE (the owner's word
+    // "ru done, start ja"): 30 group-level rows STILL, 37 became 38 on the deep walk -- a language pick is behind neither export
+    // key and the answer has now survived four new languages.
     expect(flatten().flat.length).toBe(30);
-    expect(flattenDeep().flat.length).toBe(37);
+    expect(flattenDeep().flat.length).toBe(38);
   });
 
   it("`Node` / `Export Folder` (2026-11-06, `R8.2`'s frontend half) is the THIRD command useMenu() owns, and it calls no caller thunk", () => {
@@ -668,10 +690,14 @@ describe('useMenu (P4.1)', () => {
     expect(opening.group).toBe(LANGUAGE_PARENT_ENTRY.group);
     expect(opening.icon).toBe(LANGUAGE_PARENT_ENTRY.icon);
     expect(opening.tooltip).toBe(LANGUAGE_PARENT_ENTRY.tooltip);
+    // RE-POINTED 2026-11-08 (`R8.3`, JAPANESE -- the owner's word "ru done, start ja"): what it opens is EIGHT entries now.
+    // THE honest half of that sentence is written here rather than slid under: the RUSSIAN act left the number at 7 and left the
+    // SEVENTH pick out of the pinned list below it, so this act names both halves -- the Russian pick and the Japanese pick join
+    // the field-by-field list, and the count below them is the model's own answer.
     expect(
       opening.childCount,
       'and what it opens is three entries (RE-POINTED BY `R8.3` SPANISH: FOUR, BY `R8.3` PORTUGUESE: FIVE, AND BY `R8.3` CHINESE: SIX)',
-    ).toBe(7);
+    ).toBe(8);
     expect(opening.command, 'an opening is not a press: no command to run').toBeUndefined();
     expect(opening.disable, 'and no grey-out either').toBeUndefined();
 
@@ -693,6 +719,12 @@ describe('useMenu (P4.1)', () => {
       // RE-POINTED THE SAME DAY (`R8.3`, CHINESE): the SIXTH pick, pinned field by field the same way -- the same group,
       // the same parent, `childCount` 0, a command of its own, and no grey-out.
       [picks.find((item) => item.label === LANGUAGE_ZH_ENTRY.label), LANGUAGE_ZH_ENTRY],
+      // RE-POINTED 2026-11-08 (`R8.3`, JAPANESE -- the owner's word "ru done, start ja"): the SEVENTH and EIGHTH picks, pinned
+      // field by field the same way -- the same group, the same parent, `childCount` 0, a command of their own, and no grey-out.
+      // The SEVENTH is named here for the first time: the Russian act moved the count below to 7 without adding its own pick to
+      // this list, and a count that pins eight rows while the list pins six is the kind of gap this harness exists to catch.
+      [picks.find((item) => item.label === LANGUAGE_RU_ENTRY.label), LANGUAGE_RU_ENTRY],
+      [picks.find((item) => item.label === LANGUAGE_JA_ENTRY.label), LANGUAGE_JA_ENTRY],
     ] as const) {
       expect(entry, `the entry ${pinned.label} is a child of the opening`).toBeDefined();
       expect(entry!.group).toBe(pinned.group);
@@ -715,10 +747,12 @@ describe('useMenu (P4.1)', () => {
       'the reused label answers exactly one row, and it is the opening',
     ).toEqual([opening]);
     expect(opening.tooltip !== LANGUAGE_ENTRY.tooltip, "not the toggle's switch tooltip").toBe(true);
+    // RE-POINTED 2026-11-08 (`R8.3`, JAPANESE -- the owner's word "ru done, start ja"): EIGHT picks now, same level -- and the
+    // field-by-field list above it names SEVEN of them, the Russian pick and the Japanese pick having joined at this stop.
     expect(
       picks.length,
       "and the three picks are no longer rows of the group's own list (RE-POINTED BY `R8.3` SPANISH: FOUR picks, same level, BY `R8.3` PORTUGUESE: FIVE picks, same level, AND BY `R8.3` CHINESE: SIX picks, same level)",
-    ).toBe(7);
+    ).toBe(8);
 
     // LAST in its group, the standing position rule, still pinned the way `Export Folder` pins it: the `View` group
     // holds SIX entries now (five caller entries plus the ONE opening, which sits where the three picks used to sit),
@@ -764,7 +798,9 @@ describe('useMenu (P4.1)', () => {
       const germanRun = flattenDeep();
       const german = germanRun.flat;
 
-      expect(german.length).toBe(37);
+      // RE-POINTED 2026-11-08 (`R8.3`, JAPANESE -- the owner's word "ru done, start ja"): the deep walk of a GERMAN run answers
+      // 38 rows now, and the `Ansicht` group's pick list gains the Japanese name -- 日本語 reads itself on a GERMAN screen too.
+      expect(german.length).toBe(38);
       expect(germanRun.groups).toEqual(['Knoten', 'Notiz', 'Bearbeiten', 'Ansicht', 'Hilfe', 'Sitzung']);
       expect(german.filter((item) => item.group === 'Ansicht').map((item) => item.label)).toEqual([
         'Schrift vergrößern',
@@ -787,6 +823,9 @@ describe('useMenu (P4.1)', () => {
         // the SEVENTH pick joins this list too, and it reads 'Русский' on this screen exactly as the six above it
         // read their own names -- a language names itself.
         'Русский',
+        // RE-POINTED THE SAME DAY (`R8.3`, JAPANESE -- the owner's word "ru done, start ja"): the EIGHTH pick joins this list
+        // too, and it reads 日本語 on this GERMAN screen exactly as the seven above it read their own names.
+        '日本語',
       ]);
 
       const germanOpening = german.find((item) => item.label === 'Sprache: Englisch')!;
@@ -797,7 +836,9 @@ describe('useMenu (P4.1)', () => {
       ).toBeDefined();
       expect(germanOpening.parent).toBe(null);
       expect(germanOpening.tooltip).toBe('Sprache der Oberfläche auswählen');
-      expect(germanOpening.childCount).toBe(7);
+      // RE-POINTED 2026-11-08 (`R8.3`, JAPANESE -- the owner's word "ru done, start ja"): the opening on a GERMAN screen opens
+      // EIGHT picks now, the Japanese one among them.
+      expect(germanOpening.childCount).toBe(8);
       expect(germanOpening.command).toBeUndefined();
 
       const germanEntry = german.find((item) => item.label === 'Deutsch')!;
@@ -887,7 +928,9 @@ describe('useMenu (P4.1)', () => {
 
       const portugueseRun = flattenDeep();
 
-      expect(portugueseRun.flat.length).toBe(37);
+      // RE-POINTED 2026-11-08 (`R8.3`, JAPANESE -- the owner's word "ru done, start ja"): 38 rows on a PORTUGUESE run, and the
+      // `Exibir` pick list gains 日本語 -- it reads itself on a PORTUGUESE screen as the seven above it read theirs.
+      expect(portugueseRun.flat.length).toBe(38);
       expect(portugueseRun.groups).toEqual(['Nodo', 'Nota', 'Editar', 'Exibir', 'Ajuda', 'Sessão']);
       expect(portugueseRun.flat.filter((item) => item.group === 'Exibir').map((item) => item.label)).toEqual([
         'Aumentar fonte',
@@ -910,13 +953,17 @@ describe('useMenu (P4.1)', () => {
         // the SEVENTH pick joins this list too, and it reads 'Русский' on this screen exactly as the six above it
         // read their own names -- a language names itself.
         'Русский',
+        // RE-POINTED THE SAME DAY (`R8.3`, JAPANESE -- the owner's word "ru done, start ja"): the EIGHTH pick joins this list
+        // too, and it reads 日本語 on this PORTUGUESE screen exactly as the seven above it read their own names.
+        '日本語',
       ]);
 
       const portugueseOpening = portugueseRun.flat.find((item) => item.label === 'Idioma: inglês')!;
 
       expect(portugueseOpening, 'the opening answers in Portuguese too').toBeDefined();
       expect(portugueseOpening.parent).toBe(null);
-      expect(portugueseOpening.childCount).toBe(7);
+      // RE-POINTED 2026-11-08 (`R8.3`, JAPANESE -- the owner's word "ru done, start ja"): EIGHT picks on a PORTUGUESE screen now.
+      expect(portugueseOpening.childCount).toBe(8);
       expect(portugueseOpening.tooltip).toBe('Escolher o idioma da interface');
       expect(portugueseOpening.command).toBeUndefined();
 
@@ -948,7 +995,9 @@ describe('useMenu (P4.1)', () => {
 
       const chineseRun = flattenDeep();
 
-      expect(chineseRun.flat.length).toBe(37);
+      // RE-POINTED 2026-11-08 (`R8.3`, JAPANESE -- the owner's word "ru done, start ja"): 38 rows on a CHINESE run, and the 视图
+      // pick list gains 日本語 -- it reads itself on a CHINESE screen as the seven above it read theirs.
+      expect(chineseRun.flat.length).toBe(38);
       expect(chineseRun.groups).toEqual(['节点', '笔记', '编辑', '视图', '帮助', '会话']);
       expect(chineseRun.flat.filter((item) => item.group === '视图').map((item) => item.label)).toEqual([
         '放大字号',
@@ -968,13 +1017,17 @@ describe('useMenu (P4.1)', () => {
         // the SEVENTH pick joins this list too, and it reads 'Русский' on this screen exactly as the six above it
         // read their own names -- a language names itself.
         'Русский',
+        // RE-POINTED THE SAME DAY (`R8.3`, JAPANESE -- the owner's word "ru done, start ja"): the EIGHTH pick joins this list
+        // too, and it reads 日本語 on this CHINESE screen exactly as the seven above it read their own names.
+        '日本語',
       ]);
 
       const chineseOpening = chineseRun.flat.find((item) => item.label === '语言：中文')!;
 
       expect(chineseOpening, 'the opening answers in Chinese too').toBeDefined();
       expect(chineseOpening.parent).toBe(null);
-      expect(chineseOpening.childCount).toBe(7);
+      // RE-POINTED 2026-11-08 (`R8.3`, JAPANESE -- the owner's word "ru done, start ja"): EIGHT picks on a CHINESE screen now.
+      expect(chineseOpening.childCount).toBe(8);
       expect(chineseOpening.tooltip).toBe('选择界面语言');
       expect(chineseOpening.command).toBeUndefined();
 
@@ -1006,7 +1059,9 @@ describe('useMenu (P4.1)', () => {
 
       const russianRun = flattenDeep();
 
-      expect(russianRun.flat.length).toBe(37);
+      // RE-POINTED 2026-11-08 (`R8.3`, JAPANESE -- the owner's word "ru done, start ja"): 38 rows on a RUSSIAN run, and the Вид
+      // pick list gains 日本語 -- it reads itself on a RUSSIAN screen as the seven above it read theirs.
+      expect(russianRun.flat.length).toBe(38);
       expect(russianRun.groups).toEqual(['Узел', 'Заметка', 'Правка', 'Вид', 'Справка', 'Сессия']);
       expect(russianRun.flat.filter((item) => item.group === 'Вид').map((item) => item.label)).toEqual([
         'Увеличить шрифт',
@@ -1023,13 +1078,17 @@ describe('useMenu (P4.1)', () => {
         '中文',
         // THE SEVENTH PICK, read on a RUSSIAN screen -- its label is its own language's word, as the six above it are.
         'Русский',
+        // RE-POINTED THE SAME DAY (`R8.3`, JAPANESE -- the owner's word "ru done, start ja"): the EIGHTH pick joins this list
+        // too, and it reads 日本語 on this RUSSIAN screen exactly as the seven above it read their own names.
+        '日本語',
       ]);
 
       const russianOpening = russianRun.flat.find((item) => item.label === 'Язык: русский')!;
 
       expect(russianOpening, 'the opening answers in Russian too').toBeDefined();
       expect(russianOpening.parent).toBe(null);
-      expect(russianOpening.childCount).toBe(7);
+      // RE-POINTED 2026-11-08 (`R8.3`, JAPANESE -- the owner's word "ru done, start ja"): EIGHT picks on a RUSSIAN screen now.
+      expect(russianOpening.childCount).toBe(8);
       expect(russianOpening.tooltip).toBe('Выбрать язык интерфейса');
       expect(russianOpening.command).toBeUndefined();
 
@@ -1059,8 +1118,10 @@ describe('useMenu (P4.1)', () => {
     }
 
     expect(currentAppLocale()).toBe('en');
+    // RE-POINTED 2026-11-08 (`R8.3`, JAPANESE -- the owner's word "ru done, start ja"), and this row's own walk is the proof:
+    // the press chain above ends where it began, 30 group-level rows stand and the deep walk answers 38.
     expect(flatten().flat.length).toBe(30);
-    expect(flattenDeep().flat.length).toBe(37);
+    expect(flattenDeep().flat.length).toBe(38);
     // The group's OWN list answers the opening, not the picks (the shift this act made), and the picks are reached one
     // level down -- both halves pinned, because a reader who only ever read the flat list would conclude the picks left.
     expect(
@@ -1079,7 +1140,7 @@ describe('useMenu (P4.1)', () => {
       flattenDeep()
         .flat.filter((item) => item.parent !== null)
         .map((item) => item.label),
-    ).toEqual(['English', 'Français', 'Deutsch', 'Español', 'Português', '中文', 'Русский']);
+    ).toEqual(['English', 'Français', 'Deutsch', 'Español', 'Português', '中文', 'Русский', '日本語']);
   });
 
   it('the file that owns the language entry is MEASURED: 210 lines, 40 short of the 250-line aim (D20) (MEASURED 2026-11-07, `R8.3` STAGE C; RE-POINTED THE SAME DAY BY `R8.3` GERMAN: 210 became 232, 18 short -- three entries and their ruling took 22 lines; RE-POINTED THE SAME DAY A THIRD TIME BY THE `R8.3` SUBMENU: 232 became 255, FIVE LINES OVER THE AIM and 245 short of the 500-line redesign line -- named, not shaved; RE-POINTED THE SAME DAY A FOURTH TIME BY `R8.3` SPANISH: 255 became 267, SEVENTEEN LINES OVER THE AIM and 233 short of the 500-line redesign line -- named, not shaved, and the split question stays HIS; RE-POINTED 2026-11-08 BY `R8.3` PORTUGUESE: 267 became 280, THIRTY LINES OVER THE AIM and 220 short of the 500-line redesign line -- named, not shaved again, and the split question stays HIS just the same; RE-POINTED THE SAME DAY A SEVENTH TIME BY `R8.3` CHINESE: 280 became 296, FORTY-SIX LINES OVER THE AIM and 204 short of the 500-line redesign line -- named, not shaved a third time, and the split question stays HIS)', () => {
@@ -1090,7 +1151,13 @@ describe('useMenu (P4.1)', () => {
        more element in the split), the same convention that file names. */
     const lines = (source: string) => source.split('\n').length - 1;
 
-    expect(lines(screenAndSessionSource)).toBe(311);
+    // RE-POINTED 2026-11-08 (`R8.3`, JAPANESE -- the owner's word "ru done, start ja"): 311 became 326 and `git diff --numstat`
+    // reads the file 15 / 0 -- A PURE APPEND again, the fourth running in this file, and no committed line of it removed. The 15
+    // are the eighth pick's own 5 lines (`{`, `label:` / `icon:` / `command:` / `tooltip:`), 9 lines of the NEW comment block
+    // naming the ruling, the order he named and the reason the command carries 'ja' and not 'ja-JP', and the 1 line of the closing
+    // brace the entry sits inside. THE FILE IS NOW 76 LINES OVER ITS 250-LINE AIM and 174 short of the 500-line redesign line --
+    // named, not shaved a fourth time, and the split question stays HIS exactly as the four paragraphs below it say.
+    expect(lines(screenAndSessionSource)).toBe(326);
     /* OVER THE AIM NOW, and written as a number rather than excused. The file had 18 lines of headroom and this act cost
        23 (`git diff --numstat` reads the file at +23 / -0, and where they went: 16 lines of the NEW comment block naming
        the ruling and the reuse, 3 lines of the opening's own label / icon / tooltip, `items: [` and its `],`, the two
@@ -1119,8 +1186,17 @@ describe('useMenu (P4.1)', () => {
        written here rather than excused. What the Spanish and Portuguese acts wrote about this file still holds word for word:
        the entry joined the file the language entries already live in, the split question is the owner's, and the second
        candidate for that split is this file, after `menuGroups.ts`. */
-    expect(lines(screenAndSessionSource) - 250).toBe(61);
-    expect(500 - lines(screenAndSessionSource)).toBe(189);
+    /* RE-POINTED 2026-11-08 (`R8.3`, JAPANESE -- the owner's word "ru done, start ja", on the order he named on 2026-11-08:
+       zh-CN, then ru, then ja, then ko): 296 became 326 -- the pin above moves 61 -> 76 OVER the 250-line aim and the redesign
+       line below it moves 189 -> 174 short. `git diff --numstat` reads the file 15 / 0: a PURE APPEND, the fifth running in this
+       file, no committed line of it removed. The 15 are the new pick's own 6 lines (its `{`, `label:` / `icon:` / `command:` /
+       `tooltip:` and its `},`) and 9 lines of the NEW comment block naming the ruling, naming the order the owner named and
+       naming why the command carries 'ja' and not 'ja-JP' -- Quasar ships `ja.js` and no `ja-JP.js`, while the mirror's only
+       Japanese file is `ja_JP.js`. What the Spanish, Portuguese, Chinese and Russian acts wrote about this file still holds word
+       for word: the entry joined the file the language entries already live in, the split question is the owner's, and the second
+       candidate for that split is this file, after `menuGroups.ts`. */
+    expect(lines(screenAndSessionSource) - 250).toBe(76);
+    expect(500 - lines(screenAndSessionSource)).toBe(174);
     // BUILT here, not moved here: the new key and the new command are drawn ONCE in the owning file, and the file the
     // entry did NOT join -- `menuGroups.ts`, the two groups that act on a row -- holds neither of them.
     const count = (source: string, needle: string) => source.split(needle).length - 1;
@@ -1173,11 +1249,14 @@ describe('useMenu (P4.1)', () => {
        its ternary command, and it still never asks which language it is in. THE FIFTH ENTRY COST 13 LINES and `git diff
        --numstat` reads the file 13 / 0 -- a PURE APPEND, the third one running in this file, and no committed line of it
        removed. */
+    // RE-POINTED 2026-11-08 (`R8.3`, JAPANESE -- the owner's word "ru done, start ja"): the family answers NINE on both halves --
+    // one opening plus EIGHT picks -- and the eight are pinned needle by needle below exactly as the seven were, so the family
+    // count cannot stand in for the picks. The two ZEROs above them are re-taken and still answer ZERO.
     expect(
       count(screenAndSessionSource, "label: msg('menu.view.lang"),
       'the family: one opening + three picks (RE-POINTED BY `R8.3` SPANISH: one opening + four picks = FIVE, BY `R8.3` PORTUGUESE: one opening + five picks = SIX, AND BY `R8.3` CHINESE: one opening + six picks = SEVEN)',
-    ).toBe(8);
-    expect(count(screenAndSessionSource, "tooltip: msg('menu.view.lang"), 'same family, other half').toBe(8);
+    ).toBe(9);
+    expect(count(screenAndSessionSource, "tooltip: msg('menu.view.lang"), 'same family, other half').toBe(9);
     // RE-POINTED 2026-11-08 (`R8.3`, PORTUGUESE): 'langPortuguese' joins the list, so a pick drawn TWICE or NOWHERE in this
     // file is caught here rather than in a review. RE-POINTED THE SAME DAY (`R8.3`, CHINESE): 'langChinese' joins the list,
     // for the same reason -- SIX picks now, each drawn exactly once.
@@ -1189,6 +1268,9 @@ describe('useMenu (P4.1)', () => {
       'langPortuguese',
       'langChinese',
       'langRussian',
+      // RE-POINTED 2026-11-08 (`R8.3`, JAPANESE -- the owner's word "ru done, start ja"): 'langJapanese' joins the list, for the
+      // same reason the seven above it joined -- EIGHT picks now, each drawn exactly once.
+      'langJapanese',
     ]) {
       expect(
         count(screenAndSessionSource, `label: msg('menu.view.${key}.label')`),
@@ -1197,11 +1279,13 @@ describe('useMenu (P4.1)', () => {
     }
     // RE-POINTED 2026-11-08 (`R8.3`, PORTUGUESE): 4 became 5 -- five commands, and the fifth one carries 'pt-BR'.
     // RE-POINTED THE SAME DAY (`R8.3`, CHINESE): 5 became 6 -- six commands, and the sixth one carries 'zh-CN'.
-    expect(count(screenAndSessionSource, 'command: () => setAppLocale(')).toBe(7);
+    // RE-POINTED THE SAME DAY A SECOND TIME (`R8.3`, RUSSIAN) and a THIRD TIME (`R8.3`, JAPANESE -- the owner's word
+    // "ru done, start ja"): 7 became 8 -- eight commands, and the eighth one carries plain 'ja', not 'ja-JP'.
+    expect(count(screenAndSessionSource, 'command: () => setAppLocale(')).toBe(8);
     expect(
       count(screenAndSessionSource, "icon: 'translate',"),
       'one glyph, named FOUR times (RE-POINTED BY `R8.3` SPANISH: FIVE, BY `R8.3` PORTUGUESE: SIX, AND BY `R8.3` CHINESE: SEVEN)',
-    ).toBe(8);
+    ).toBe(9);
     // THE LEVEL ITSELF, pinned rather than described: four group arrays and ONE submenu array -- the first nested list
     // this menu file has ever held.
     expect(count(screenAndSessionSource, 'items: [')).toBe(5);
