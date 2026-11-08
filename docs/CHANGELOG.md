@@ -196,6 +196,71 @@ sign-off tag. A changelog nobody updates is a changelog that goes stale.
   typing), 903 / 904 / 905 deferred, line 900 ditched, no `P8` landing block,
   no sign-off, no tag (**20** stand, **0** remotes).
 
+## Since this section was last written -- 2026-11-08 -- `P8`'s four language acts, their live
+readings, and a sign-off that still owes its tag
+
+- **THE PHASE WORDS, VERBATIM AND IN THE ORDER THEY CAME.** `902` (i18n) was opened on the
+  owner's ruling **"(B)"** -- the locale mechanism hand-rolled, `vue-i18n` re-read today at
+  **0** in `frontend/notenode-app/package.json` -- was closed on **"Close it"**, and was then
+  opened four further times by the owner's own word for four further languages, each landed as
+  9 paths staged by path: **`zh-CN` `bf2242a`** (1,073 insertions / 135 deletions), **`ru`
+  `cc8726f`** (943 / 94), **`ja` `15e6876`** (955 / 74), **`ko` `5966122`** (999 / 76). `ja`
+  closed on **"close ja, start next item"**, `ko` on **"close ko"**, and no fifth language is
+  named anywhere. The remaining checks ran on **"Do the remaining checks"** and four rulings
+  landed on **"Follow the recommendations."** `P8` is signed off on the owner's word **"yes"**
+  (2026-11-08), given beside the one question this hand put: is `P8` signed off. `ASK 111` /
+  `ASK 112` / `ASK 113` stand consumed; **`ASK 114` is next free and was not put** -- a
+  sign-off is his answer, not a number, and `ASK` numbering is his alone.
+
+- **THE LANGUAGE ROW AS IT STANDS TODAY, re-counted at this stop and inherited from nothing.**
+  `frontend/notenode-app/src/i18n/messages.ts` (**3,903** lines) carries **293 keys** -- **130
+  `.label` / 45 `.tip` / 118 `.copy`**, counted off the file itself -- across **NINE locales**
+  (`en`, `fr`, `de`, `es`, `pt-BR`, `zh-CN`, `ru`, `ja`, `ko-KR`), which is **2,637 filled
+  language fields (293 x 9)**. `locale.ts` stands at **378 lines** against its own
+  `toBeLessThan(400)` pin at `locale.test.ts` line 869 -- **22 lines of headroom**. The drawer
+  answers **NINE language picks** under one `View / Language` opening, and by ruling that row
+  carries **no feature flag**: `grep -c "featureEnabled("` over
+  `src/features/ui/menuGroupsScreenAndSession.ts` answers **0**, while `src/flags.ts` (**104**
+  lines) is read at three sites only -- `historyPanelColumns.ts:118`, `menuGroups.ts:301`,
+  `menuGroups.ts:420`.
+
+- **THE LIVE READINGS TAKEN** (the owner's own browser door `127.0.0.1:9224`, `firefox.exe`
+  pid 19492, never restarted; every session of this hand's ended `session.end` and its own tabs
+  were closed). `zh-CN`, `ru` and `ko` were read live. **`pt-BR` was read live on 2026-11-08**
+  (`docs/P8-PLAN.md` section 36): stored `pt-BR`, Vditor **84 keys with 34 outside plain
+  ASCII**, **7 of 27 toolbar labels outside ASCII**, `/vditor/dist/js/i18n/pt_BR.js` joining the
+  resource list from the local mirror (no CDN), the toolbar instance REBUILT, and the menu bar,
+  menu rows and toolbar words moved to their Portuguese forms -- including this app's own two
+  `ce37ff2` pins, `Salvar` and `Listar anexos`. A SECOND fresh tab read with **no press at all**
+  answered Portuguese too, which settles the carried question as fact: **a pressed choice does
+  carry into a new tab**. `ja` was closed with its Vditor chrome half **unmeasured**, and that
+  is named here rather than smoothed over.
+
+- **THE FOUR RULINGS THAT LANDED** (`docs/P8-PLAN.md` section 37, commit `620ce74`). The
+  language row carries **no flag, by ruling and not by omission**. The **fourth borrow is left,
+  not taken**: the `ko` word at `messages.ts` line 1572 for `common.button.confirm.label` is
+  already the word `quasar/lang/ko-KR.js` writes for `label.ok`, so taking the borrow would have
+  changed no value. **The SPLIT is not taken up and is not closed.** And the two readings that
+  need the owner's own hands -- a real pointer on the language submenu, and a `VITE_LOCALE`-style
+  storage reading (an `.env.local` edit, clearing the stored `notenode.locale`, and a vite
+  restart) -- **were not taken and are not owed**.
+
+- **THE GATE THE PHASE STANDS ON, read from the record rather than assumed.** Newest of **100**
+  records on disk, `logs/gate/20261108-225940`: backend **760 tests / 0 failures / 0 errors / 0
+  skipped** and `verify` BUILD SUCCESS, frontend **57 test files / 1,138 tests**, `vue-tsc` /
+  `eslint` / `prettier --check` clean, `vite build` **381 modules**, dist **538** files with
+  `sha256sum -c` **538 OK**. The sign-off act wrote **two docs paths only**, owed no gate run,
+  and took none.
+
+- **NAMED OPEN, NOT IMPLIED BY THE SIGN-OFF.** **No `P8` tag exists as this section is
+  written** -- 20 tags stand, newest `v0.6.0-p7-signoff` on `a6f7ed4`, **0 remotes**, nothing
+  pushed -- and the tag's name is the owner's to approve. Line **899** (tags and saved filters)
+  waits on his `setup/sql` typing; **900** stays ditched; **903 / 904 / 905** stay deferred;
+  **898**'s import half and **italian** are **NOT DOING**; the **SPLIT question is left open**
+  and no later hand may treat a split as owed; and the stale-as-committed items stay as written
+  (`MASTER_PLAN` lines 991 / 993 / 994, line 98 "autosave", and `dist_read` stale in gate record
+  `20261106-141605`).
+
 ## The six unversioned tags, named rather than described
 
 `BasicFrontEnd` (2024-12-18), `BasicFrontEndWithBackend` (2024-12-23),
