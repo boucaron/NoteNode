@@ -426,3 +426,42 @@ Report in chat and STOP.
 - **WHAT THIS RULING DOES NOT REOPEN, AND WHAT WOULD COST A NEW ASK.** The finding "the mirror holds 12 language files and five of them are languages this app answers" stands as a measurement, not as a to-do. Reopening Italian means a dependency act -- a fetch, therefore its own ask with its own number, cutting through `P7.2`'s version lock (`vditor` pinned `4.0.1`), `scripts/sync-vditor-assets.sh`, `scripts/cdn-audit.py` and every test that pins the installed version. This hand puts no such ask now. Still open and still the owner's, unchanged by this ruling: the live Firefox reading of `pt-BR` on the editor toolbar (his word to give), the `pt-BR` storage question of `VITE_LOCALE=fr`-style readings named in section 23, the SPLIT question for the files over 250 lines, and the fact that no tracked section named GERMAN, SPANISH or PORTUGUESE either -- which the paragraph appended to `docs/README.md` in this same act closes for the two that landed after section 24 was written.
 
 - **WHAT THIS SECTION DOES NOT DO.** Two paths, `docs/P8-PLAN.md` and `docs/README.md`, staged **by path**, never `-A`, never `.pi/`; append only, nothing above the appends rewritten. No source file, no test, no config is touched, so **0 GATE OWED AND 0 GATE RUN** -- tests stay **1,130** in 57 files and gate records stay **93** (newest `logs/gate/20261108-005028`). NO FETCH, NO DEPENDENCY CHANGE, NOTHING INSTALLED, NOTHING LAUNCHED, KILLED OR RESTARTED. `ASK 113` consumed; `ASK 114` next free, unput. No tag, no branch, no merge, no push. `P8` is not closed, signed off or tagged.
+
+
+## 26. WHERE `P8` STANDS AT THE CLOSE OF 2026-11-08 (working session 13) -- **WHAT IS DONE, WHAT REMAINS, AND THE PASTE-READY RESUME PROMPT. EVERY NUMBER BELOW WAS RE-READ AT THIS STOP, NONE INHERITED. SECTIONS 0-25 STAND EXACTLY AS COMMITTED; 1 PATH APPENDED, 0 GATE OWED AND 0 RUN**
+
+- **DONE, AND LANDED.** `902` (`R8.3`, i18n) stands CLOSED as section 23 closed it on 2026-11-07, and THREE language acts have landed after it: GERMAN `59211a0`, **SPANISH `4511a04`**, **PORTUGUESE `52188ec`**. What the application answers today is **FIVE locales -- `en`, `fr`, `de`, `es`, `pt-BR`** -- a **285-key** dictionary (**126 `.label` + 41 `.tip` + 118 `.copy`**) in `src/i18n/messages.ts` (**2,125** lines), the runtime locale state of `src/i18n/locale.ts` (**298** lines, its `toBeLessThan(300)` pin standing un-moved), **one `View` / `Language` opening with FIVE picks under it**, and the editor instance REBUILT on a language press (`ce37ff2`, STAGE D). Suite: **1,130 tests in 57 files**. Gate records: **93**, newest `logs/gate/20261108-005028`. `ASK 113` was put AND consumed in one stop and **ITALIAN IS NOT DONE** (section 25, the owner's word "We don't do the italian remove it") -- nothing of italian was ever written, and the `vditor 4.0.1` measurements that made it an ask are kept in section 25.
+
+- **DONE, AND NOT OBVIOUS FROM A DIFF.** The Portuguese act found and fixed a real gap: `msg` read `row[locale]`, `AppLocale` spells the fifth locale `pt-BR`, the dictionary rows spell their fifth value `pt`, so the lookup fell through the `??` net to **English** while every "is it non-empty" assertion still passed. `MESSAGE_LOCALE_FIELDS` (in `messages.ts`) now owns that mapping, and `messages.test.ts` pins a census a fallback cannot fake: **285 keys, 276 answered in Portuguese, 9 the same word as English**. `pt-BR` is spelled that way from disk (`quasar/lang/pt-BR.js`, the mirror's only Portuguese file `pt_BR.js`); a bare `pt` or `pt-PT` is **refused and pinned as a refusal**. Fifteen test rows that a stopped session left red are green, and two new test rows exist (`locale.test.ts`'s `pt-BR` row, `messages.test.ts`'s "THE PORTUGUESE SIDE" row).
+
+- **REMAINS, AND IT IS THE OWNER'S WORD, NOT THIS HAND'S.** 1. **The live reading of `pt-BR`** -- Vditor's own **84** `window.VditorI18n` words and its **27** toolbar hover words following a Portuguese press is read in the owner's live Firefox (the German / closure readings of 2026-11-07 were the shape); no browser was touched at this stop. 2. **The SPLIT question** -- **25** non-test files stand over the 250-line aim (tallest `src/i18n/messages.ts` **2,125**, then `src/api/generated/api-types.ts` 1,381, `menuTestFixtures.ts` 535, `menuGroups.ts` 439, `HistoryDialog.vue` 436, `useMarkdownEditor.ts` 383, `locale.ts` 298, `menuGroupsScreenAndSession.ts` 280); `gate.sh` NAMES them and does not fail, per "Dictionary can be big as needed", and the `locale.ts` ceiling (300, now 2 lines of headroom) is the next crossing to rule on. 3. **Rows untouched by design** -- `899` waits on the owner's `setup/sql` typing, `903 / 904 / 905` stay deferred, `900` stays ditched, `898`'s import half stays NOT DOING. 4. **`P8` is not closed**: no landing block in `docs/MASTER_PLAN.md`, no sign-off, no tag (**20** tags, **0** remotes, nothing pushed). 5. **Docs still thin on the language acts**: section 25's new `docs/README.md` paragraph names SPANISH and PORTUGUESE, GERMAN is still unnamed in any tracked section, and `docs/CHANGELOG.md` names none of them (its own rule at lines 9-10: an entry is written at each sign-off tag). 6. **Reopening italian is a dependency act** -- a fetch, its own new ask, cutting through `P7.2`'s `vditor 4.0.1` lock, `scripts/sync-vditor-assets.sh`, `scripts/cdn-audit.py` and the tests that pin the version.
+
+- **STATE AS MEASURED AT THIS STOP.** `git status --porcelain -uall` -- `?? .pi/APPEND_SYSTEM.md` only. HEAD **`4cb0dca`** (docs-only, `ASK 113` record). **175** commits since `v0.4.0-p5.1-signoff`, **1,007** total. **93** gate records. `wc -l`: `docs/P8-PLAN.md` **428** (**467** with this section, `git diff --numstat` **39 / 0**), `docs/MASTER_PLAN.md` **1,052**, `docs/CHANGELOG.md` **204**, `docs/README.md` **145**, `docs/LEFTOVERS-PLAN.md` **478**. `ASK 114` is the next free number, **unput** -- numbering is the owner's word alone. Ledger: `C:/msys64/tmp/p6_r259_ruling_ledger.md`, newest block **`p6_r815`** (this stop: the Portuguese act, which landed with NO block of its own at the time, and the Italian closure -- both recorded there now in one block).
+
+**THE PASTE-READY RESUME PROMPT (copy from here; ASCII; it carries no numbers on purpose, per `G40`).**
+
+```text
+Read LEDGER BLOCK p6_r815 and p6_r814 in C:/msys64/tmp/p6_r259_ruling_ledger.md, and docs/P8-PLAN.md
+section 26 (what is done, what remains), then section 25 (italian NOT DONE) and section 5 (the house
+rules). Then re-read state by command -- never inherit a number:
+  git status --porcelain -uall      (expect ?? .pi/ only, staged 0)
+  git log --oneline -1
+  git log --oneline v0.4.0-p5.1-signoff..HEAD | wc -l
+  git tag | wc -l
+  git remote -v                     (expect empty)
+  ls logs/gate | wc -l
+  wc -l docs/P8-PLAN.md docs/MASTER_PLAN.md docs/CHANGELOG.md docs/README.md docs/LEFTOVERS-PLAN.md
+  wc -l C:/msys64/tmp/p6_r259_ruling_ledger.md
+  bash scripts/stack.sh status
+Report that state to me in chat. Then do the ONE act I name -- a live browser reading I name and
+allow, a split ruling I make, a MASTER_PLAN row I open or close, or a docs act. Anything touching src
+owes a frontend gate run and re-points its own pins IN THE SAME COMMIT; a docs-only act owes none.
+Stage by path, never -A, never .pi/. Ledger block if one is owed: header + up to 3 bullets, max 5
+lines, cap 1,200 bytes, DELTA and OPEN only -- no footnote, no state recital, no house-rules recital.
+House rules unchanged: UTF-8 allowed by his word of 2026-11-07 but plain punctuation in your own
+prose; committed text never rewritten; no clean, no purge, no git rm, no network run unless I name it,
+no psql, no setup/sql, no browser act or cookie read or login unless I name it, no launch/kill/restart
+unless I name it, no tag/branch/merge/push, ASK numbering only on my word. Report in chat and STOP.
+```
+
+- **WHAT THIS SECTION IS NOT.** It is not a ruling on anything above: the live reading, the split question, `899`, `903 / 904 / 905`, `P8`'s sign-off and any tag are the owner's words. It is not an `ASK` -- no number is put here. **1 path, `docs/P8-PLAN.md`, staged by path; append only; nothing above the append rewritten; no source, test or config touched, so 0 gate owed and 0 run.**
