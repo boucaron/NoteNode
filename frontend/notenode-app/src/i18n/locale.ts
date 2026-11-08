@@ -62,6 +62,7 @@ import ptBrLangPack from 'quasar/lang/pt-BR';
 import zhCnLangPack from 'quasar/lang/zh-CN';
 import ruLangPack from 'quasar/lang/ru';
 import jaLangPack from 'quasar/lang/ja';
+import koKrLangPack from 'quasar/lang/ko-KR';
 
 /** The locales this application can answer. Adding one means adding its row to `APP_LOCALE_PACKS` below and
  *  nothing else: the read, the fallback and the two framework mappings all key off this union.
@@ -98,10 +99,18 @@ import jaLangPack from 'quasar/lang/ja';
  *  only Japanese file is `ja_JP.js` of its 12. So `ja` is the SECOND locale whose two halves spell the language
  *  differently -- `ru` was the first, and `pt-BR` / `zh-CN` are the two where BOTH halves carry a region. Nothing was
  *  fetched for this row either, the named default still stays 'en', and the 400-line ceiling is NOT moved again here
- *  either: this file reads 353 lines at this stop against that ceiling, which leaves room for `ko` and asks for none. */
-export type AppLocale = 'en' | 'fr' | 'de' | 'es' | 'pt-BR' | 'zh-CN' | 'ru' | 'ja';
+ *  either: this file reads 353 lines at this stop against that ceiling, which leaves room for `ko` and asks for none.
+ *  ADDED 2026-11-08 (`R8.3`, KOREAN -- the owner's word "close ja, start next item", on the same ruling that named the order
+ *  and on the order he named in it: zh-CN, then ru, then ja, then ko -- ko is the FOURTH and LAST of those four): the union
+ *  answers NINE now, spelled `ko-KR` for the same measured reason `pt-BR` and `zh-CN` are spelled with a region --
+ *  `node_modules/quasar/lang/ko-KR.js` answers `isoName: 'ko-KR'` (and `nativeName: '한국어'`), Quasar ships NO plain `ko.js`
+ *  among the 74 `.js` packs in that folder, and the mirror's only Korean file is `ko_KR.js` of its 12. So `ko-KR` is the THIRD
+ *  locale whose BOTH halves carry a region, while `ru` and `ja` remain the two whose halves spell the language their own way.
+ *  Nothing was fetched for this row either, the named default still stays 'en', and the 400-line ceiling is NOT moved a third
+ *  time: this file re-reads itself at this stop under that ceiling with room to spare and asks for none of it. */
+export type AppLocale = 'en' | 'fr' | 'de' | 'es' | 'pt-BR' | 'zh-CN' | 'ru' | 'ja' | 'ko-KR';
 
-export const APP_LOCALES: readonly AppLocale[] = ['en', 'fr', 'de', 'es', 'pt-BR', 'zh-CN', 'ru', 'ja'];
+export const APP_LOCALES: readonly AppLocale[] = ['en', 'fr', 'de', 'es', 'pt-BR', 'zh-CN', 'ru', 'ja', 'ko-KR'];
 
 /* ADDED 2026-11-08 (`R8.3`, PORTUGUESE): the spellings this mechanism accepts, and the ONE canonical locale each answers.
    Every name is read lower-cased, so the four single-word locales answer themselves and `pt-BR` is the one name that comes
@@ -109,7 +118,11 @@ export const APP_LOCALES: readonly AppLocale[] = ['en', 'fr', 'de', 'es', 'pt-BR
    answer the same row of `APP_LOCALE_PACKS` below. A region-suffixed name is accepted ONLY if it IS a locale this
    application ships: 'pt-br' is, and 'de-DE' / 'es-ES' are not, which is the sentence `src/i18n/locale.test.ts` pins for
    both halves. The three functions below read this table instead of spelling the names a second and third time (D-26: one
-   owner per fact). */
+   owner per fact).
+   RE-POINTED 2026-11-08 (`R8.3`, KOREAN -- the owner's word "close ja, start next item"): `ko-kr` joins the two-region names -- the
+   sentence above now reads `pt-BR`, `zh-CN` and `ko-KR` as the three names that come back spelled as `AppLocale` names them, and a
+   bare 'ko' is refused exactly the way 'pt' and 'zh' are: Quasar ships `ko-KR.js` and no plain `ko.js`, so the app-side name IS the
+   region-spelled one. 'KO-KR' and ' ko-kr ' answer the same row as 'ko-KR'. */
 const APP_LOCALE_NAMES: Record<string, AppLocale> = {
   en: 'en',
   fr: 'fr',
@@ -119,6 +132,7 @@ const APP_LOCALE_NAMES: Record<string, AppLocale> = {
   'zh-cn': 'zh-CN',
   ru: 'ru',
   ja: 'ja',
+  'ko-kr': 'ko-KR',
 };
 
 /** The env key, named once so "which key switches the language" has one answer. It is NOT a feature flag:
@@ -135,7 +149,7 @@ type LocalePacks = {
   /** Quasar's own pack object, imported from `quasar/lang/<iso>` -- the 75 packs the framework ships. */
   quasar: typeof enUsLangPack;
   /** Vditor's own language name, which is also the file name under `dist/js/i18n/` of the local mirror. */
-  vditor: 'en_US' | 'fr_FR' | 'de_DE' | 'es_ES' | 'pt_BR' | 'zh_CN' | 'ru_RU' | 'ja_JP';
+  vditor: 'en_US' | 'fr_FR' | 'de_DE' | 'es_ES' | 'pt_BR' | 'zh_CN' | 'ru_RU' | 'ja_JP' | 'ko_KR';
 };
 
 /** One row per locale, so "what does each library answer for this locale" has one owner (D-26). The Quasar
@@ -172,6 +186,13 @@ const APP_LOCALE_PACKS: Record<AppLocale, LocalePacks> = {
   // them and no Japanese file of any other name. BOTH halves resolve locally, and the two sides spell the language their own
   // way exactly as `ru` does: `AppLocale` takes Quasar's plain `ja`, and the name Vditor loads from `/vditor` is `ja_JP`.
   ja: { quasar: jaLangPack, vditor: 'ja_JP' },
+  // The Korean row, added 2026-11-08 (`R8.3`, the owner's word "close ja, start next item"). Measured at this stop rather than
+  // assumed: Quasar ships `node_modules/quasar/lang/ko-KR.js` -- one of the 74 `.js` packs in that folder, `isoName: 'ko-KR'`, and
+  // NO plain `ko.js` is among them -- and the mirror `public/vditor/dist/js/i18n/` holds 12 language files, `ko_KR.js` among them
+  // and no Korean file of any other name. BOTH halves resolve locally, and BOTH carry a region, the way `pt-BR` and `zh-CN` do --
+  // which is the reason this row is keyed `ko-KR` and a bare 'ko' answers the named default: a plain-`ko` row would name a Quasar
+  // pack that is not on this disk.
+  'ko-KR': { quasar: koKrLangPack, vditor: 'ko_KR' },
 };
 
 /** The locale this run answers. Read at call time and not at module load for the same reason `src/flags.ts`
@@ -229,10 +250,14 @@ export function quasarLangPack(forLocale: AppLocale = currentAppLocale()): typeo
  *  of them.
  *  RE-TAKEN THE SAME DAY A THIRD TIME (`R8.3`, JAPANESE): 12 files still and `ja_JP.js` was already among them, and the type
  *  now names EIGHT -- the mirror holds EIGHT of the twelve as languages this application answers, and the four it holds
- *  with no row are `ko_KR.js` (until `ko` lands), `sv_SE.js`, `vi_VN.js` and `zh_TW.js`; Italian still has no file here at all. */
+ *  with no row are `ko_KR.js` (until `ko` lands), `sv_SE.js`, `vi_VN.js` and `zh_TW.js`; Italian still has no file here at all.
+ *  RE-TAKEN THE SAME DAY A FOURTH TIME (`R8.3`, KOREAN -- the owner's word "close ja, start next item"): 12 files still and
+ *  `ko_KR.js` was already among them -- the file this hand predicted would stand "until `ko` is named" is the file this row
+ *  names -- and the type now names NINE: the mirror holds NINE of the twelve as languages this application answers, the three
+ *  it holds with no row are `sv_SE.js`, `vi_VN.js` and `zh_TW.js`, and Italian still has no file there at all. */
 export function vditorLang(
   forLocale: AppLocale = currentAppLocale(),
-): 'en_US' | 'fr_FR' | 'de_DE' | 'es_ES' | 'pt_BR' | 'zh_CN' | 'ru_RU' | 'ja_JP' {
+): 'en_US' | 'fr_FR' | 'de_DE' | 'es_ES' | 'pt_BR' | 'zh_CN' | 'ru_RU' | 'ja_JP' | 'ko_KR' {
   return APP_LOCALE_PACKS[forLocale].vditor;
 }
 

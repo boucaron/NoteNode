@@ -211,8 +211,17 @@ const fakeStorage = (initial: string | null = null) => {
  *  RE-POINTED THE SAME DAY A SECOND TIME (`R8.3`, JAPANESE -- the owner's word "ru done, start ja", on the order he named on
  *  2026-11-08: zh-CN, then ru, then ja, then ko): and it gains plain `ja` for the eighth. THE SAME WALL STOPPED BOTH earlier
  *  language acts (`frontend:typecheck=2` and `frontend:build=2` on two lines of this file, in `20261108-100215` and
- *  `20261108-103647`), so this act moves the list BEFORE its own gate run rather than after a failed one. */
-const inLocale = (locale: 'en' | 'fr' | 'de' | 'es' | 'pt-BR' | 'zh-CN' | 'ru' | 'ja', ask: () => string): string => {
+ *  `20261108-103647`), so this act moves the list BEFORE its own gate run rather than after a failed one.
+ *  RE-POINTED THE SAME DAY A THIRD TIME (`R8.3`, KOREAN -- the owner's word "close ja, start next item", on the order he named
+ *  on 2026-11-08: zh-CN, then ru, then ja, then ko -- ko being the FOURTH and LAST of the four): and it gains `ko-KR` for the
+ *  ninth, spelled as `./locale.ts` spells it and NOT as a row's own `ko` field is spelled (the two are different strings here,
+ *  the way `pt-BR` and `pt` differ). THE WALL IS MOVED BEFORE THIS ACT'S GATE RUN, as the `ja` act moved it: a language that is
+ *  in `AppLocale` and not in THIS list cannot be asked of the dictionary at all, and `vue-tsc` refuses the call before any test
+ *  runs. */
+const inLocale = (
+  locale: 'en' | 'fr' | 'de' | 'es' | 'pt-BR' | 'zh-CN' | 'ru' | 'ja' | 'ko-KR',
+  ask: () => string,
+): string => {
   const storage = fakeStorage();
   setAppLocale(locale, storage);
   try {
@@ -332,8 +341,20 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
        file as it stands after the act -- 0 of them moved, words byte-for-byte, and only LINE BREAKS moved (289 rows read, 12 of
        them used to sit on ONE line and 4 of them still do; the file-size row below carries that count). THE JAPANESE HERE IS
        plain `ja`: Quasar ships `node_modules/quasar/lang/ja.js` (`isoName: 'ja'`) and no `ja-JP.js`, while the mirror's only
-       Japanese file is `ja_JP.js` -- the second locale, after plain `ru`, whose two halves spell the language differently. */
-    expect(MESSAGE_KEYS.length).toBe(291);
+       Japanese file is `ja_JP.js` -- the second locale, after plain `ru`, whose two halves spell the language differently.
+       RE-POINTED THE SAME DAY A THIRD TIME (`R8.3`, KOREAN -- the owner's word "close ja, start next item", on his ruling "yes,
+       one at a time in the given order" and on the order he named on 2026-11-08: zh-CN, then ru, then ja, then ko, ko being the
+       FOURTH and LAST of the four): 291 became 293, and the TWO new keys are the ninth language's own menu entry --
+       `menu.view.langKorean.label` and `menu.view.langKorean.tip`. NO row of the 291 already here gained or lost a key, and none
+       of their English, French, German, Spanish, Portuguese, Chinese, Russian or Japanese values moved: measured at this stop by
+       reading all 291 old rows for those eight values and comparing them with the file as it stands after the act -- 0 of them
+       moved, words byte-for-byte, and only LINE BREAKS moved (291 rows read, 4 of them sat on ONE line before this act and 1 of
+       them still does -- `common.yes.label`; 3 became many, and the 287 rows already across several lines gained exactly one;
+       the file-size row below carries that count). THE KOREAN HERE IS `ko-KR`: Quasar ships `node_modules/quasar/lang/ko-KR.js`
+       (`isoName: 'ko-KR'`) and NO plain `ko.js` among the 74 `.js` packs there, while the mirror's only Korean file is
+       `ko_KR.js` -- the THIRD locale whose BOTH halves carry a region, beside `pt-BR` and `zh-CN`, and the third locale whose
+       app-side spelling and its row-field spelling differ (`ko-KR` outside, `ko` inside). */
+    expect(MESSAGE_KEYS.length).toBe(293);
     // RE-POINTED 2026-11-07 (`R8.3` GERMAN, the owner's word "Ok now I want you to add the German language"): 252 became
     // 258, and the SIX new keys are the three language entries the owner ruled ("I don't want a cycle, I want to have
     // each language selectable") -- `menu.view.langEnglish` / `.langFrench` / `.langGerman`, each with a `.label` and a
@@ -364,6 +385,11 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
       // assertion, same claim -- plain `ja`, which is what `APP_LOCALE_PACKS` and `APP_LOCALE_NAMES` in `./locale.ts` answer, and
       // NOT the `ja` a row's own field is spelled as (they are the same string here).
       ja: inLocale('ja', () => msg(key)),
+      // RE-POINTED 2026-11-08 (`R8.3`, KOREAN -- the owner's word "close ja, start next item"): a NINTH read and a NINTH
+      // assertion, same claim -- `ko-KR`, which is what `APP_LOCALE_PACKS` and `APP_LOCALE_NAMES` in `./locale.ts` answer, and
+      // NOT the `ko` a row's own field is spelled as (the third pair of names that differ, after `pt-BR` / `pt` and
+      // `zh-CN` / `zh`).
+      ko: inLocale('ko-KR', () => msg(key)),
     }));
     for (const row of bothSides) {
       expect(row.en.length, row.key).toBeGreaterThan(0);
@@ -376,6 +402,11 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
       // RE-POINTED 2026-11-08 (`R8.3`, JAPANESE): the eighth read, same claim -- a row that answers seven locales and not eight
       // is the same kind of bug.
       expect(row.ja.length, row.key).toBeGreaterThan(0);
+      // RE-POINTED 2026-11-08 (`R8.3`, KOREAN): the ninth read, same claim -- a row that answers eight locales and not nine
+      // is the same kind of bug. THE NET SAYS WHAT IT ANSWERS HERE: this ninth read is the one that would have caught the
+      // `pt-BR` lookup fault the row under this one records, because a `ko-KR` press reads the row field spelled `ko` through
+      // `MESSAGE_LOCALE_FIELDS`; every one of the 293 rows answers all nine, so the net still fires on nothing.
+      expect(row.ko.length, row.key).toBeGreaterThan(0);
     }
     /* A HARDER READ THAN THE FIVE `length > 0` ASSERTIONS ABOVE, ADDED 2026-11-08 (`R8.3`, PORTUGUESE), and the reason it
        exists is written in `./messages.ts` rather than glossed over here: with `locale === 'pt-BR'`, `row[locale]` answered
@@ -398,7 +429,11 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
     // `menu.view.langJapanese.label` -- the EIGHTH language label, spelled 日本語 in every locale including English and therefore
     // identical on a Portuguese screen too. Nothing Portuguese moved: the 289 rows that were already here keep the Portuguese
     // value each of them was given, and the twelfth name is a NEW row's value rather than an old row's change.
-    expect(sameAsEnglish.length).toBe(12);
+    // RE-POINTED THE SAME DAY A THIRD TIME (`R8.3`, KOREAN -- the owner's word "close ja, start next item"): 12 became 13, and
+    // the new name is `menu.view.langKorean.label` -- the NINTH language label, spelled 한국어 in every locale including English
+    // and therefore identical on a Portuguese screen too. Nothing Portuguese moved: the 291 rows that were already here keep the
+    // Portuguese value each of them was given, and the thirteenth name is a NEW row's value rather than an old row's change.
+    expect(sameAsEnglish.length).toBe(13);
     expect(sameAsEnglish).toEqual([
       'menu.view.langEnglish.label',
       'menu.view.langFrench.label',
@@ -416,6 +451,9 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
       // RE-POINTED THE SAME DAY (`R8.3`, JAPANESE): the EIGHTH language label, 日本語, spelled in its own language in every
       // locale exactly as the seven above it are -- so a Portuguese screen answers it as an English one does.
       'menu.view.langJapanese.label',
+      // RE-POINTED THE SAME DAY A THIRD TIME (`R8.3`, KOREAN): the NINTH language label, 한국어, spelled in its own language in
+      // every locale exactly as the eight above it are.
+      'menu.view.langKorean.label',
       'common.button.diff.label',
       'dialog.networkError.urlEqual.copy',
       'layout.mode.editor.label',
@@ -436,7 +474,9 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
     // Chinese ones included, because a language names itself.
     // RE-POINTED THE SAME DAY (`R8.3`, JAPANESE -- the owner's word "ru done, start ja"): 10 became 11 --
     // `menu.view.langJapanese.label` joins for the same reason: 日本語 in EVERY locale, the Chinese ones included.
-    expect(chineseSameAsEnglish.length).toBe(11);
+    // RE-POINTED THE SAME DAY A THIRD TIME (`R8.3`, KOREAN -- the owner's word "close ja, start next item"): 11 became 12 --
+    // `menu.view.langKorean.label` joins for the same reason: 한국어 in EVERY locale, the Chinese ones included.
+    expect(chineseSameAsEnglish.length).toBe(12);
     expect(chineseSameAsEnglish).toEqual([
       'menu.view.langEnglish.label',
       'menu.view.langFrench.label',
@@ -450,6 +490,9 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
       'menu.view.langRussian.label',
       // RE-POINTED THE SAME DAY (`R8.3`, JAPANESE): the EIGHTH label of the eight, 日本語 in Chinese as it is in English.
       'menu.view.langJapanese.label',
+      // RE-POINTED THE SAME DAY A THIRD TIME (`R8.3`, KOREAN): the NINTH label of the nine, 한국어 in Chinese as it is in
+      // English -- the same ruling the eight above it carry, spelled in its own language in every locale.
+      'menu.view.langKorean.label',
       'dialog.networkError.urlEqual.copy',
       // RE-POINTED THE SAME DAY (`R8.3`, CHINESE): `layout.mode.assistant.label` joins this list for Chinese and NOT for
       // Portuguese -- Portuguese writes 'IA', Chinese borrows the letters as English writes them, the same borrowing
@@ -468,8 +511,13 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
     // `menu.view.langJapanese.label` joins the list -- `ja` answers it 日本語 exactly as `ru` does, so the Russian list and the
     // Chinese list are still the SAME eleven names. Nothing Russian moved: the 289 rows already here keep the Russian value each
     // of them was given.
-    expect(russianSameAsEnglish.length).toBe(11);
+    // RE-POINTED THE SAME DAY A THIRD TIME (`R8.3`, KOREAN -- the owner's word "close ja, start next item"): 11 became 12 --
+    // `menu.view.langKorean.label` joins, 한국어 in Russian exactly as it is in Chinese and in English, so the Chinese, Russian
+    // and Japanese lists below are still the SAME twelve names. Nothing Russian moved: the 291 rows already here keep the Russian
+    // value each of them was given.
+    expect(russianSameAsEnglish.length).toBe(12);
     expect(russianSameAsEnglish).toEqual(chineseSameAsEnglish);
+
     // THE SAME READ FOR THE EIGHTH LANGUAGE, ADDED 2026-11-08 (`R8.3`, JAPANESE -- the owner's word "ru done, start ja"): 291
     // rows, 11 of them answered in Japanese with the SAME WORD English uses -- the eight language labels (a language names
     // itself, in `ja` too) plus the three borrowings `URL = `, `AI` and this application's own name. The eleven names are the
@@ -477,8 +525,19 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
     // fallback hands back English and passes every `length > 0` assertion, so the only claim that can fail is this one.
     const japaneseSameAsEnglish = bothSides.filter((row) => row.ja === row.en).map((row) => row.key);
 
-    expect(japaneseSameAsEnglish.length).toBe(11);
+    expect(japaneseSameAsEnglish.length).toBe(12);
     expect(japaneseSameAsEnglish).toEqual(chineseSameAsEnglish);
+    /* THE SAME READ FOR THE NINTH LANGUAGE, ADDED 2026-11-08 (`R8.3`, KOREAN -- the owner's word "close ja, start next item",
+       on the order he named: zh-CN, then ru, then ja, then ko). 293 rows, 12 of them answered in Korean with the SAME WORD
+       English uses -- the NINE language labels (a language names itself, in `ko-KR` too) plus the three borrowings `URL = `,
+       `AI` and this application's own name. The twelve names are the twelve of the Chinese, Russian and Japanese lists above
+       it, unchanged -- which is itself the finding worth writing down: `layout.mode.editor.label` ('Editor') sits in the
+       PORTUGUESE list and not in these four, because Korean writes it 편집기 like Chinese writes it 编辑器 and Japanese writes it
+       エディター. THE NUMBER IS THE
+       POINT for the standing reason: a `??` fallback hands back English and passes every `length > 0` assertion. */
+    const koreanSameAsEnglish = bothSides.filter((row) => row.ko === row.en).map((row) => row.key);
+    expect(koreanSameAsEnglish.length).toBe(12);
+    expect(koreanSameAsEnglish).toEqual(chineseSameAsEnglish);
     // Three keys are the SAME word in both languages, and they are named rather than let pass silently: a French
     // reader writes "Note", "Session" and "Documentation" exactly as this application writes them.
     // RE-POINTED 2026-11-07 (`R8.3`, the help page): FOUR now, because the shortcuts table's column label is
@@ -537,6 +596,14 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
       // `menu.view.langJapanese.label` -- 日本語 in English AND in French, the same ruling the seven labels above it carry. The
       // 16 names already here stand as committed.
       'menu.view.langJapanese.label',
+      // RE-POINTED THE SAME DAY A THIRD TIME (`R8.3`, KOREAN -- the owner's word "close ja, start next item"): the EIGHTEENTH
+      // name, `menu.view.langKorean.label` -- 한국어 in English AND in French, the same ruling the eight labels above it carry.
+      // THIS NAME MOVES A NUMBER THAT `docs/P8-PLAN.md` section 32 said was NOT touched. That section wrote that this en===fr
+      // list stays at its SEVENTEEN names, and the read taken at this stop answers EIGHTEEN: a Korean label spelled in its own
+      // language sits outside plain ASCII in BOTH locales and is identical in both, exactly as 中文 and 日本語 are. The plan's
+      // sentence stands as written and the correction lives here, in NEW text beside the number it corrects; the pin follows
+      // the file, not the plan.
+      'menu.view.langKorean.label',
       'menu.help.documentation.label',
       'dialog.networkError.urlEqual.copy',
       'help.table.action.label',
@@ -669,7 +736,13 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
     // outside plain ASCII. TWO new rows move this number by ONE. The 163 rows already here did not move -- measured at this stop,
     // all 289 old rows read for their French value, 0 of them moved -- and the Japanese row under this one counts the Japanese
     // side as itself.
-    expect(accented.length).toBe(164);
+    // RE-POINTED THE SAME DAY A THIRD TIME (`R8.3`, KOREAN -- the owner's word "close ja, start next item"): 164 became 166, and
+    // TWO new French values move it by TWO rather than by ONE, which is the case the Chinese row above shows and NOT the case the
+    // Japanese row above shows: the LABEL 한국어 is itself outside plain ASCII, and the tooltip "Afficher l'interface en coréen"
+    // carries é this time ("japonais" carried none). The 164 rows already here did not move -- measured at this stop, all 291 old
+    // rows read for their French value against `git show HEAD:` of this file, 0 of them moved, words byte for byte -- and the
+    // Korean row under this one counts the Korean side as itself.
+    expect(accented.length).toBe(166);
     // A sample of what those rows actually say, taken from the table rather than from this file's own words.
     expect(inLocale('fr', () => msg('menu.note.delete.label'))).toBe('Supprimer');
     expect(inLocale('fr', () => msg('menu.note.delete.tip'))).toBe('Supprimer une note (Alt+D/Cmd+D)');
@@ -754,7 +827,13 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
     // new non-ASCII German values, and the 109 already here unchanged: the Japanese act added no German word to any row that was
     // already in this dictionary -- measured at this stop by reading all 289 old rows for their `en`, `fr`, `de`, `es`, `pt`, `zh`
     // and `ru` values, and 0 of them moved.
-    expect(germanAccented.length).toBe(111);
+    // RE-POINTED THE SAME DAY A THIRD TIME (`R8.3`, KOREAN -- the owner's word "close ja, start next item"): 111 became 113, and
+    // BOTH new non-ASCII German values belong to the same new entry -- `menu.view.langKorean.label` (한국어, which this pattern
+    // counts because it is outside plain ASCII) and `menu.view.langKorean.tip` ('Oberfläche auf Koreanisch anzeigen', carrying
+    // `ä`). TWO new keys, two new non-ASCII German values, and the 111 already here unchanged: the Korean act added no German
+    // word to any row that was already in this dictionary -- measured at this stop by reading all 291 old rows for their `en`,
+    // `fr`, `de`, `es`, `pt`, `zh`, `ru` and `ja` values against `git show HEAD:` of this file, and 0 of them moved.
+    expect(germanAccented.length).toBe(113);
     // THE TWO ROWS THE TOGGLE ENTRY ASKED STAND EXACTLY AS COMMITTED -- the entry is gone, the rows are not, per the house
     // rule that nothing is purged and committed text is not rewritten. They gained a German value and nothing else. And
     // the honest half of that sentence is pinned as a COUNT: after this act, NEITHER menu file asks either key.
@@ -850,7 +929,12 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
     // from the eighth language's own entry -- 日本語 (the label, spelled in its own language in EVERY locale) and 'Mostrar la
     // interfaz en japonés' (carrying `é`). The 126 already here did not move: the rows of the 289 that were already in this
     // dictionary gained a Japanese value and nothing else.
-    expect(spanishAccented.length).toBe(128);
+    // RE-POINTED THE SAME DAY A THIRD TIME (`R8.3`, KOREAN -- the owner's word "close ja, start next item"): 128 became 129, and
+    // ONE of the two new rows moves it while the other does not -- 한국어 (the label, spelled in its own language in EVERY
+    // locale) is outside plain ASCII, while 'Mostrar la interfaz en coreano' carries no accented letter, the case the Chinese row
+    // above shows. The 128 already here did not move: the rows of the 291 that were already in this dictionary gained a Korean
+    // value and nothing else.
+    expect(spanishAccented.length).toBe(129);
     // THE OTHER HALF OF THE CLAIM, pinned as the ABSENCE it is: this act added NO Spanish value to a row that already
     // existed by writing a new row -- 281 rows gained a fourth value in place and NO key joined or left them. The two rows
     // this dictionary's own naming rule pins (a key ends `.label`, `.tip` or `.copy`) are pinned by the shape row above,
@@ -862,8 +946,11 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
     // RE-POINTED 2026-11-08 (`R8.3`, JAPANESE -- the owner's word "ru done, start ja"): 128 / 43 / 118 became 129 / 44 / 118 --
     // ONE new `.label` (`menu.view.langJapanese.label`) and ONE new `.tip` (`menu.view.langJapanese.tip`) and NO new `.copy`, the
     // same shape the Spanish, Portuguese, Chinese and Russian acts had.
-    expect(MESSAGE_KEYS.filter((key) => key.endsWith('.label')).length).toBe(129);
-    expect(MESSAGE_KEYS.filter((key) => key.endsWith('.tip')).length).toBe(44);
+    // RE-POINTED THE SAME DAY A THIRD TIME (`R8.3`, KOREAN -- the owner's word "close ja, start next item"): 129 / 44 / 118 became
+    // 130 / 45 / 118 -- ONE new `.label` (`menu.view.langKorean.label`) and ONE new `.tip` (`menu.view.langKorean.tip`) and NO new
+    // `.copy`, the same shape the Spanish, Portuguese, Chinese, Russian and Japanese acts had.
+    expect(MESSAGE_KEYS.filter((key) => key.endsWith('.label')).length).toBe(130);
+    expect(MESSAGE_KEYS.filter((key) => key.endsWith('.tip')).length).toBe(45);
     expect(MESSAGE_KEYS.filter((key) => key.endsWith('.copy')).length).toBe(118);
   });
 
@@ -942,7 +1029,12 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
     // from the eighth language's own entry -- 日本語 (the label, spelled the same in every locale) and 'Mostrar a interface em
     // japonês' (carrying `ê`). The 137 already here did not move: the 289 rows that were already in this dictionary gained a
     // Japanese value in place and nothing else.
-    expect(portugueseAccented.length).toBe(139);
+    // RE-POINTED THE SAME DAY A THIRD TIME (`R8.3`, KOREAN -- the owner's word "close ja, start next item"): 139 became 140, and
+    // ONE of the two new rows moves it while the other does not -- 한국어 (the label, spelled the same in every locale) is
+    // outside plain ASCII, while 'Mostrar a interface em coreano' carries no accent, the case the Chinese row above shows. The
+    // 139 already here did not move: the 291 rows that were already in this dictionary gained a Korean value in place and
+    // nothing else.
+    expect(portugueseAccented.length).toBe(140);
     // THE OTHER HALF OF THE CLAIM, pinned as the ABSENCE it is: this act added NO Portuguese value to a row that already
     // existed by writing a new row -- 283 rows gained a fifth value in place, and NO key joined or left them except this
     // language's own two. The three suffix families are pinned in the Spanish row above (126 / 41 / 118) and re-taken again
@@ -1037,7 +1129,12 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
     // RE-POINTED THE SAME DAY (`R8.3`, JAPANESE -- the owner's word "ru done, start ja"): 284 became 286, both halves of the new
     // entry again -- the Chinese value of `menu.view.langJapanese.label` is 日本語 and its tooltip answers '以日语显示界面'. The 284
     // rows already here did not move.
-    expect(chineseNonAscii.length).toBe(286);
+    // RE-POINTED THE SAME DAY A THIRD TIME (`R8.3`, KOREAN -- the owner's word "close ja, start next item"): 286 became 288, both
+    // halves of the new entry again -- the Chinese value of `menu.view.langKorean.label` is 한국어 and its tooltip answers
+    // '以韩语显示界面'. The 286 rows already here did not move, and the FIVE plain-ASCII rows this count names are STILL the same
+    // five (`English`, `Deutsch`, 'URL = ', 'AI', 'NoteNode'): a ninth language label joins the family and does NOT join that
+    // list, because 한국어 is itself outside plain ASCII.
+    expect(chineseNonAscii.length).toBe(288);
     // THE OTHER HALF OF THE CLAIM, pinned as the ABSENCE it is: this act added NO Chinese value to a row that already existed
     // by writing a new row -- 285 rows gained a sixth value in place, and NO key joined or left them except this language's own
     // two. The three suffix families are pinned in the Spanish row above (127 / 42 / 118) and re-taken again in the GROUP C
@@ -1126,7 +1223,10 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
     // entry again -- the Russian value of `menu.view.langJapanese.label` is 日本語 and its tooltip answers 'Показать интерфейс на
     // японском'. The FIVE rows that answer Russian in plain ASCII are still the SAME FIVE named above. The 284 rows already here
     // did not move.
-    expect(russianNonAscii.length).toBe(286);
+    // RE-POINTED THE SAME DAY A THIRD TIME (`R8.3`, KOREAN -- the owner's word "close ja, start next item"): 286 became 288, both
+    // halves of the new entry again -- the Russian value of `menu.view.langKorean.label` is 한국어 and its tooltip answers
+    // 'Показать интерфейс на корейском'. The 286 rows already here did not move.
+    expect(russianNonAscii.length).toBe(288);
     // THE OTHER HALF OF THE CLAIM, pinned as the ABSENCE it is: this act added NO Russian value to an existing row by writing a
     // new row -- 287 rows gained a seventh value in place, and NO key joined or left them except this language's own two. The
     // three suffix families are pinned in the Spanish row above and re-taken in the GROUP C row below (128 / 43 / 118): this act
@@ -1219,7 +1319,7 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
     // ('AI') and `chrome.brand.label` ('NoteNode').
     const japaneseNonAscii = MESSAGE_KEYS.filter((key) => /[^\x00-\x7F]/.test(ja(key)));
 
-    expect(japaneseNonAscii.length).toBe(286);
+    expect(japaneseNonAscii.length).toBe(288);
     // THE OTHER HALF OF THE CLAIM, pinned as the ABSENCE it is: this act added NO Japanese value to an existing row by writing a
     // new row -- 289 rows gained an eighth value in place, and NO key joined or left them except this language's own two. The
     // three suffix families are pinned in the Spanish row above and re-taken in the GROUP C row below (129 / 44 / 118): this act
@@ -1231,6 +1331,116 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
     expect(ja('history.folder.rowParent.copy')).toBe('親：   ');
     expect(ja('menu.note.delete.label')).toBe('削除');
     expect(ja('menu.note.delete.tip')).toBe('ノートを削除 (Alt+D/Cmd+D)');
+  });
+
+  it('THE KOREAN SIDE of `R8.3` (2026-11-08, the owner\'s word "close ja, start next item", on his ruling "yes, one at a time in the given order" and on the order he named on 2026-11-08: zh-CN, then ru, then ja, then ko -- ko being the FOURTH and LAST of the four): Korean pinned AS TEXT across the same surfaces the Japanese row above pins, its count pinned AS A NUMBER, and every value the earlier acts pinned standing exactly as it was committed', () => {
+    const ko = (key: Parameters<typeof msg>[0]) => inLocale('ko-KR', () => msg(key));
+    // WHY THIS ROW EXISTS AS A ROW OF ITS OWN, AND WHY THE LOCALE IS SPELLED `ko-KR`: the owner named a fourth language on
+    // 2026-11-08 and ko is the last of the four he named in order. It is a NINTH ROW of the same table in `./locale.ts` and
+    // nothing else. NOTHING WAS FETCHED: `node_modules/quasar/lang/` holds 74 `.js` packs, `ko-KR.js` among them (`isoName:
+    // 'ko-KR'`, `nativeName: '한국어'`) and NO plain `ko.js` -- a bare `ko` would name a pack that is not on this disk -- while the
+    // git-ignored mirror `public/vditor/dist/js/i18n/` holds 12 language files, `ko_KR.js` among them and no Korean file of any
+    // other name. So `ko-KR` is the THIRD locale whose BOTH halves carry a region, beside `pt-BR` and `zh-CN`, and the third
+    // locale whose app-side name and row-field name differ (`ko-KR` outside, `ko` inside, mapped by `MESSAGE_LOCALE_FIELDS`).
+    // A bare `ko` is refused and pinned AS A REFUSAL in `src/i18n/locale.test.ts`, the way `pt`, `zh`, `ru-RU` and `ja-JP` are.
+    // THE TWO SURFACES THIS ACT'S OWN NAME REPEATS: a group heading and the word a page answers with. Taken from the table, not
+    // from this file's own words.
+    expect(ko('menu.group.node.label')).toBe('노드');
+    expect(ko('menu.group.help.label')).toBe('도움말');
+    // THE NINTH LANGUAGE'S OWN ENTRY -- the two rows this act added. Its label is 한국어 in EVERY locale this dictionary
+    // answers, pinned below as nine identical reads, because a language names itself: the oldest ruling the shared-word list
+    // above carries, and this row is that list's EIGHTEENTH name (the list compares English with FRENCH only; the every-locale
+    // read above is what makes it nine identical reads here). Its tooltip follows the SCREEN it is read on.
+    expect(ko('menu.view.langKorean.label')).toBe('한국어');
+    expect(inLocale('en', () => msg('menu.view.langKorean.label'))).toBe('한국어');
+    expect(inLocale('fr', () => msg('menu.view.langKorean.label'))).toBe('한국어');
+    expect(inLocale('de', () => msg('menu.view.langKorean.label'))).toBe('한국어');
+    expect(inLocale('es', () => msg('menu.view.langKorean.label'))).toBe('한국어');
+    expect(inLocale('pt-BR', () => msg('menu.view.langKorean.label'))).toBe('한국어');
+    expect(inLocale('zh-CN', () => msg('menu.view.langKorean.label'))).toBe('한국어');
+    expect(inLocale('ru', () => msg('menu.view.langKorean.label'))).toBe('한국어');
+    expect(inLocale('ja', () => msg('menu.view.langKorean.label'))).toBe('한국어');
+    expect(ko('menu.view.langKorean.tip')).toBe('인터페이스를 한국어로 표시');
+    expect(inLocale('en', () => msg('menu.view.langKorean.tip'))).toBe('Show the interface in Korean');
+    expect(inLocale('fr', () => msg('menu.view.langKorean.tip'))).toBe("Afficher l'interface en coréen");
+    expect(inLocale('de', () => msg('menu.view.langKorean.tip'))).toBe('Oberfläche auf Koreanisch anzeigen');
+    expect(inLocale('es', () => msg('menu.view.langKorean.tip'))).toBe('Mostrar la interfaz en coreano');
+    expect(inLocale('pt-BR', () => msg('menu.view.langKorean.tip'))).toBe('Mostrar a interface em coreano');
+    expect(inLocale('zh-CN', () => msg('menu.view.langKorean.tip'))).toBe('以韩语显示界面');
+    expect(inLocale('ru', () => msg('menu.view.langKorean.tip'))).toBe('Показать интерфейс на корейском');
+    expect(inLocale('ja', () => msg('menu.view.langKorean.tip'))).toBe('インターフェースを韓国語で表示');
+    // THE EIGHT PICKS THAT WERE ALREADY HERE, read off the KOREAN side: each label still names ITSELF ('English', 'Français',
+    // 'Deutsch', 'Español', 'Português', 中文, 'Русский', 日本語) while each TOOLTIP is written in Korean, because a tooltip says
+    // what pressing the entry does to the screen this reader is looking at.
+    expect(ko('menu.view.langEnglish.label')).toBe('English');
+    expect(ko('menu.view.langEnglish.tip')).toBe('인터페이스를 영어로 표시');
+    expect(ko('menu.view.langFrench.label')).toBe('Français');
+    expect(ko('menu.view.langFrench.tip')).toBe('인터페이스를 프랑스어로 표시');
+    expect(ko('menu.view.langGerman.label')).toBe('Deutsch');
+    expect(ko('menu.view.langGerman.tip')).toBe('인터페이스를 독일어로 표시');
+    expect(ko('menu.view.langSpanish.label')).toBe('Español');
+    expect(ko('menu.view.langSpanish.tip')).toBe('인터페이스를 스페인어로 표시');
+    expect(ko('menu.view.langPortuguese.label')).toBe('Português');
+    expect(ko('menu.view.langPortuguese.tip')).toBe('인터페이스를 포르투갈어로 표시');
+    expect(ko('menu.view.langChinese.label')).toBe('中文');
+    expect(ko('menu.view.langChinese.tip')).toBe('인터페이스를 중국어로 표시');
+    expect(ko('menu.view.langRussian.label')).toBe('Русский');
+    expect(ko('menu.view.langRussian.tip')).toBe('인터페이스를 러시아어로 표시');
+    expect(ko('menu.view.langJapanese.label')).toBe('日本語');
+    expect(ko('menu.view.langJapanese.tip')).toBe('인터페이스를 일본어로 표시');
+    // THE SUBMENU PARENT and the row the STAGE C toggle left behind. THE CHOICE NAMED HERE RATHER THAN SLIPPED THROUGH: the
+    // parent's Korean label reads '언어: 한국어', naming the language the screen IS answering in its own script the way `ja`
+    // ('言語: 日本語'), `zh` ('语言：中文') and `ru` ('Язык: русский') do -- and the `de` / `es` / `pt` rows of the same key name
+    // English instead, EXACTLY AS COMMITTED: this act added a value to them and rewrote none of them, because committed text is
+    // corrected below and not over. The tooltip keeps pointing at French, which is where the eight rows before it point.
+    expect(ko('menu.view.language.label')).toBe('언어: 한국어');
+    expect(ko('menu.view.language.tip')).toBe('인터페이스를 프랑스어로 전환');
+    expect(ko('menu.view.languageSubmenu.tip')).toBe('인터페이스 언어 선택');
+    // THE REST OF THE SAMPLE, on the surfaces a user meets first and the ones the string job moved last. Where the framework
+    // owns a word this hand took the FRAMEWORK'S: '취소', '닫기' and '값 없음' are `label.cancel`, `label.close` and
+    // `label.noValue` read out of `node_modules/quasar/lang/ko-KR.js` at this stop, the same borrowing 'キャンセル' / '閉じる' /
+    // '値なし' record for `ja` and 'Отмена' / 'Закрыть' / 'Нет значения' for `ru`. This act has ONE such match more than `ja`
+    // had: '확인', the word this dictionary writes for `common.button.confirm.label`, is the same string the pack writes for
+    // `label.ok` -- named here because a borrow is a decision, and a match is not a borrow unless it is said.
+    expect(ko('dialog.note.deleteAsk.copy')).toBe('이 노트를 삭제하시겠습니까?');
+    expect(ko('common.button.cancel.label')).toBe('취소');
+    expect(ko('common.button.confirm.label')).toBe('확인');
+    expect(ko('attachment.table.type.label')).toBe('종류');
+    expect(ko('tree.panel.title.label')).toBe('트리 노드');
+    expect(ko('common.state.deleted.label')).toBe('삭제됨');
+    expect(ko('search.bar.placeholder.copy')).toBe('노트 검색...');
+    expect(ko('history.preview.loading.copy')).toBe('# 불러오는 중');
+    expect(ko('layout.mode.assistant.label')).toBe('AI');
+    expect(ko('page.notFound.image.label')).toBe('찾을 수 없음');
+    expect(ko('history.preview.noValue.copy')).toBe('값 없음');
+    // THE COUNT, read off the key list rather than derived: 288 of the 293 rows answer Korean with at least one character
+    // OUTSIDE plain ASCII -- the SAME pattern the French, German, Spanish, Portuguese, Chinese, Russian and Japanese rows use, so
+    // what it counts is named honestly: for Korean it counts the Hangul itself, and it ALSO counts the language labels that carry
+    // an accented letter ('Français', 'Español', 'Português'), the Cyrillic answer of 'Русский', 中文, 日本語 and 한국어 itself, and
+    // the em dashes and ellipsis some rows carry in every language. THE FIVE ROWS THAT ANSWER KOREAN IN PLAIN ASCII ARE NAMED,
+    // not let pass, and they are the SAME FIVE the Chinese, Russian and Japanese rows name: `menu.view.langEnglish.label`
+    // ('English'), `menu.view.langGerman.label` ('Deutsch'), `dialog.networkError.urlEqual.copy` ('URL = '),
+    // `layout.mode.assistant.label` ('AI') and `chrome.brand.label` ('NoteNode').
+    const koreanNonAscii = MESSAGE_KEYS.filter((key) => /[^\x00-\x7F]/.test(ko(key)));
+    expect(koreanNonAscii.length).toBe(288);
+    expect(koreanNonAscii).toContain('menu.view.langKorean.label');
+    expect(koreanNonAscii).not.toContain('menu.view.langEnglish.label');
+    // THE OTHER HALF OF THE CLAIM, pinned as the ABSENCE it is: this act added NO Korean value to an existing row by writing a
+    // new row -- 291 rows gained a ninth value in place, and NO key joined or left them except this language's own two. The
+    // three suffix families are pinned in the Spanish row above and re-taken in the GROUP C row below (130 / 45 / 118): this act
+    // moved one `.label` and one `.tip` and NO `.copy`, which is the difference between adding a LANGUAGE and adding a sentence.
+    // And the padding this hand gave the eight monospaced `history.folder.row*` labels is pinned by the two answers below:
+    // Korean pads to its OWN longest label (3 characters, `이름:`) plus one spare column, so every one of those labels stands on
+    // FOUR columns -- the same decision `zh` (4), `ru` (11 columns) and `ja` (5) record: a width PER LANGUAGE, not one width for
+    // the whole family.
+    expect(ko('history.folder.rowFolder.copy')).toBe('폴더: ');
+    expect(ko('history.folder.rowParent.copy')).toBe('부모: ');
+    expect(ko('menu.note.delete.label')).toBe('삭제');
+    expect(ko('menu.note.delete.tip')).toBe('노트 삭제 (Alt+D/Cmd+D)');
+    // ONE READ-BACK FROM AN OLDER ACT, so this row cannot pass on a value it did not check: the Japanese side of the two rows
+    // this act added stands as the JAPANESE row above pins them, and the Russian side of a row this act touched stands too.
+    expect(inLocale('ja', () => msg('menu.view.langKorean.tip'))).toBe('インターフェースを韓国語で表示');
+    expect(inLocale('ru', () => msg('menu.note.delete.tip'))).toBe('Удалить заметку (Alt+D/Cmd+D)');
   });
 
   it('msg reads the locale at CALL time, so the same call answers a different language after a press', () => {
@@ -1293,10 +1503,16 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
     // them are the SEVENTH PICK (`menu.view.langJapanese.label` / `.langJapanese.tip`), a `label:` ask, a `tooltip:` ask and a
     // `setAppLocale('ja')` command in the same entry. The FIRST file's 20 / 18 still are 20 / 18: the eighth language did not join
     // it either, counted again there in `useMenu.test.ts`.
+    // RE-POINTED THE SAME DAY A THIRD TIME (`R8.3`, KOREAN -- the owner's word "close ja, start next item"): 24 / 20 became
+    // 25 / 21 in the SECOND file, and the shape is the one the Spanish, Portuguese, Chinese, Russian and Japanese acts recorded
+    // -- one ask joins each half and both of them are the EIGHTH PICK (`menu.view.langKorean.label` / `.langKorean.tip`), a
+    // `label:` ask, a `tooltip:` ask and a `setAppLocale('ko-KR')` command in the same entry. The FIRST file's 20 / 18 still
+    // are 20 / 18, counted again at this stop by the same `grep -c` this test mirrors: the ninth language did not join it
+    // either, counted again there in `useMenu.test.ts`.
     expect(count(menuGroupsFileSource, "label: msg('menu.")).toBe(20);
     expect(count(menuGroupsFileSource, "tooltip: msg('menu.")).toBe(18);
-    expect(count(screenAndSessionFileSource, "label: msg('menu.")).toBe(24);
-    expect(count(screenAndSessionFileSource, "tooltip: msg('menu.")).toBe(20);
+    expect(count(screenAndSessionFileSource, "label: msg('menu.")).toBe(25);
+    expect(count(screenAndSessionFileSource, "tooltip: msg('menu.")).toBe(21);
   });
 
   it('the dictionary stays a file this project can read, pinned as data (the 250-line AIM, now named and not held) (MEASURED 2026-11-07 as written)', () => {
@@ -1430,7 +1646,36 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
        reproduce the line-scan census the plan's own sections 27 and 28 record for the Chinese and Russian acts (1,726 -> 2,028),
        because that scan also matched five field-like strings sitting outside the dictionary rows. The correction lives in
        `docs/P8-PLAN.md` section 29; the earlier numbers stand there exactly as written. */
-    expect(lines(messagesFileSource)).toBe(3514);
+    /* RE-POINTED 2026-11-08 (`R8.3`, KOREAN -- the owner's word "close ja, start next item", on the order he named on
+       2026-11-08: zh-CN, then ru, then ja, then ko -- ko being the FOURTH and LAST of the four): 3,514 became 3,903 and
+       `git diff --numstat` reads this file at 395 / 6 -- NOT a pure append, and the 6 removals are named rather than left for a
+       later hand to find in a diff: the FOUR rows that used to sit on ONE line (1 of them, `common.yes.label`, is still one line
+       with its ninth value written inline, and 3 -- `common.no.label`, `common.word.and.copy`, `layout.mode.assistant.label` --
+       are re-wrapped by prettier into eleven lines each because a ninth value crosses its 120-column printWidth), the
+       `MESSAGE_LOCALE_FIELDS` type line (it names NINE fields now) and one line of that map's own comment block, which this act
+       continued rather than shortened. THE 395 insertions are: 293 `ko:` field lines (the 291 rows this file already answered,
+       plus the 2 new rows); 20 lines for the 2 new rows that are NOT their `ko:` value (16 field lines and the 4 open/close lines);
+       30 lines for the 3 re-wrapped rows (3 openings, 24 field lines, 3 closings); 1 line, the ONE row this act kept on one line
+       (`common.yes.label`, its ninth value written inline); ONE line inside the `satisfies` block (`ko: string;`, which makes that
+       block FOURTEEN lines and removed NONE of it -- the paragraph above this one calls the same block a rewrite of eleven lines
+       and the diff at this stop answers an append of one line into fourteen, so the difference is written here instead of quietly
+       taken); the new `'ko-KR': 'ko',` mapping line; the re-pointed `MESSAGE_LOCALE_FIELDS` type line; and 48 lines of comment
+       (this act's own header paragraph, the block beside the two new rows, and the continued sentences). THE WORDS OF THE
+       ROWS THIS ACT DID NOT ADD ARE BYTE FOR BYTE WHAT THEY WERE -- measured at this stop, every one of the 291 old rows read for
+       its `en`, `fr`, `de`, `es`, `pt`, `zh`, `ru` and `ja` value and compared with `git show HEAD:` for the same file, 0 of them
+       moved -- and only the LINE BREAKS moved, which is what `src/i18n/messages.ts` writes in its own NEW header paragraph. 3,653
+       lines over the 250-line aim now; `scripts/gate.sh` NAMES it and naming is not failing, per his word "Dictionary can be big
+       as needed". TWO MEASUREMENTS ARE SAID HERE RATHER THAN SMOOTHED. (1) The row-by-row value census re-taken at this stop
+       answers 2,328 filled language fields before this act and 2,637 after it (291 rows x 8 languages, then 293 rows x 9), and it
+       does NOT reproduce the line-scan census the plan's own sections 27 and 28 record for the Chinese and Russian acts
+       (1,726 -> 2,028), because that scan also matched five field-like strings sitting outside the dictionary rows -- the same
+       blind spot the sentence above this one names, unchanged. (2) THREE LINES OF THIS FILE'S LINE COUNT ARE THIS HAND'S FIX OF
+       THIS HAND'S OWN UNCOMMITTED TEXT: `docs/P8-PLAN.md` section 32 measured `messages.ts` at 3,900 with `git diff --numstat`
+       392 / 6, and before anything was committed this hand replaced two sentences of the file's own NEW Korean header paragraph
+       -- one that called the `satisfies` block a REWRITE of ELEVEN lines when the block stands FOURTEEN and this act only added
+       to it, and one mangled by a scratch script into "a bare 'ko   row" -- which lands 3 comment lines and moves the file to
+       3,903 and the numstat to 395 / 6. The plan's number stands in the plan as written; the pin below follows the file. */
+    expect(lines(messagesFileSource)).toBe(3903);
     expect(lines(messagesFileSource)).toBeGreaterThan(150);
   });
 
@@ -1499,8 +1744,11 @@ describe('src/i18n/messages.ts (P8 row R8.3 stage B, dictionary keyed by identif
     // -- ONE new `.label` (`menu.view.langJapanese.label`) and ONE new `.tip` (`menu.view.langJapanese.tip`), and NO new `.copy`.
     // Adding a LANGUAGE moves two rows of the hover and label families; adding a SENTENCE moves the `.copy` family. The 31 rows of
     // group C this test is named for stand exactly as pinned below them, and none of them gained or lost a suffix.
-    expect(suffix('.label')).toBe(129);
-    expect(suffix('.tip')).toBe(44);
+    // RE-POINTED THE SAME DAY A THIRD TIME (`R8.3`, KOREAN -- the owner's word "close ja, start next item"): 129 / 44 / 118 became
+    // 130 / 45 / 118 here, and the shape is the Spanish, Portuguese, Chinese, Russian and Japanese acts' shape exactly -- ONE new
+    // `.label` (`menu.view.langKorean.label`) and ONE new `.tip` (`menu.view.langKorean.tip`), and NO new `.copy`.
+    expect(suffix('.label')).toBe(130);
+    expect(suffix('.tip')).toBe(45);
     expect(suffix('.copy')).toBe(118);
     // A heading, in both languages -- and the FR side is the SAME phrase the menu already uses for the same verb.
     expect(en('dialog.node.new.label')).toBe('New Node');

@@ -170,6 +170,9 @@ describe('the ask 29 grey-outs (2026-10-28)', () => {
 
     // RE-POINTED 2026-11-08 (`R8.3`, JAPANESE -- the owner's word "ru done, start ja"): 19 STILL at group level, for the fourth
     // running -- the eighth pick is a CHILD of the opening, so it joins the deep walk below and not `View`'s own array.
+    // RE-POINTED THE SAME DAY A THIRD TIME (`R8.3`, KOREAN -- the owner's word "close ja, start next item"): 19 STILL at group
+    // level, for the fifth running -- the ninth pick is a CHILD of the same opening, so it joins the deep walk below and not
+    // `View`'s own array, exactly as the Spanish, Portuguese, Chinese, Russian and Japanese picks did before it.
     expect(plain.length).toBe(19);
     expect(plain).toEqual([
       'Node/Refresh',
@@ -198,6 +201,9 @@ describe('the ask 29 grey-outs (2026-10-28)', () => {
     // act joined its own pick to the list without re-taking the number, so 26 stood measured at that stop and 27 stands here --
     // the opening plus EIGHT picks, none of them dark for any state this file seeds. The correction lives in this new sentence;
     // the paragraph above it stands exactly as committed.
+    // RE-POINTED THE SAME DAY A THIRD TIME (`R8.3`, KOREAN -- the owner's word "close ja, start next item"): THE DEEP WALK BELOW
+    // answers 28 rows, re-taken from the list itself and not inherited from the sentence above it (that sentence names 27, and it
+    // stands as written): the opening plus NINE picks, none of them dark for any state this file seeds.
     expect(
       flattenDeep()
         .flat.filter((entry) => entry.disable === undefined)
@@ -237,6 +243,12 @@ describe('the ask 29 grey-outs (2026-10-28)', () => {
       // greyed out, whatever language the screen is answering in. Its name joins spelled as the other seven are: 日本語, the same
       // word in every language this app answers, and the code its command carries is plain `ja`, which carries no grey-out either.
       'View/日本語',
+      // RE-POINTED THE SAME DAY A THIRD TIME (`R8.3`, KOREAN -- the owner's word "close ja, start next item"): the NINTH pick joins
+      // this list beside the eight above it, one level under the same opening and greyed out in the same way -- no pick of this
+      // menu is ever greyed out, whatever language the screen is answering in. Its name joins spelled as the other eight are:
+      // 한국어, the same word in every language this app answers, and the code its command carries is `ko-KR`, which carries no
+      // grey-out either.
+      'View/한국어',
       'Help/Documentation',
       'Help/About',
       'Session/Log out',

@@ -124,8 +124,18 @@ describe('src/i18n/locale.ts (P8 row R8.3, ruled "(B)" 2026-11-07)', () => {
        mirror `public/vditor/dist/js/i18n/` is `ja_JP.js` of its 12. `ja` is therefore the SECOND locale whose app-side spelling
        and Vditor-side spelling differ, after `ru`, and `pt-BR` / `zh-CN` remain the two where BOTH halves carry a region. `ja-JP`
        is refused, and that refusal is pinned in its own row below. The default is still 'en' -- an eighth locale is SELECTABLE,
-       not what a first run answers -- and nothing was fetched: the Quasar pack and the mirror file were already on disk. */
-    expect(APP_LOCALES).toEqual(['en', 'fr', 'de', 'es', 'pt-BR', 'zh-CN', 'ru', 'ja']);
+       not what a first run answers -- and nothing was fetched: the Quasar pack and the mirror file were already on disk.
+       RE-POINTED THE SAME DAY A THIRD TIME (`R8.3`, KOREAN -- the owner's word "close ja, start next item", on his ruling "yes,
+       one at a time in the given order" and on the order he named on 2026-11-08: zh-CN, then ru, then ja, then ko -- ko being the
+       FOURTH and LAST of the four): NINE names now, and the ninth is spelled `ko-KR` for the same measured reason `pt-BR` and
+       `zh-CN` are spelled with a region -- `node_modules/quasar/lang/ko-KR.js` answers `isoName: 'ko-KR'` (and `nativeName:
+       '한국어'`) and NO plain `ko.js` is among the 74 `.js` packs in that folder, while the ONLY Korean file in the local mirror
+       `public/vditor/dist/js/i18n/` is `ko_KR.js` of its 12. `ko-KR` is therefore the THIRD locale whose BOTH halves carry a
+       region, and it stays the case that `ru` and `ja` are the two whose halves spell the language their own way. A bare `ko`
+       is refused, and that refusal is pinned in its own row below. The default is still 'en' -- a ninth locale is SELECTABLE,
+       not what a first run answers -- and nothing was fetched: the Quasar pack and the mirror file were already on disk,
+       counted again at this stop rather than inherited. */
+    expect(APP_LOCALES).toEqual(['en', 'fr', 'de', 'es', 'pt-BR', 'zh-CN', 'ru', 'ja', 'ko-KR']);
     expect(APP_LOCALE_DEFAULT).toBe('en');
   });
 
@@ -489,6 +499,66 @@ describe('src/i18n/locale.ts (P8 row R8.3, ruled "(B)" 2026-11-07)', () => {
     expect(currentAppLocale()).toBe('en');
   });
 
+  it("'ko-KR' answers Quasar's OWN Korean pack and Vditor's own Korean language name (2026-11-08, `R8.3` KOREAN -- the owner's word \"close ja, start next item\", on his ruling \"yes, one at a time in the given order\" and on the order he named on 2026-11-08: zh-CN, then ru, then ja, then ko, ko being the FOURTH and LAST of the four; a NEW row, the rows above it standing as written)", () => {
+    // WHY THIS ROW EXISTS AS A ROW OF ITS OWN, AND WHY IT IS SPELLED `ko-KR` AND NOT plain `ko`: the owner named a fourth
+    // language in the order he named, and ko is the last of the four. NOTHING WAS FETCHED: `node_modules/quasar/lang/` holds 74
+    // `.js` packs, `ko-KR.js` among them and NO plain `ko.js`, so a bare `ko` would name a pack that is not on this disk -- the
+    // SAME measured reason `pt` and `zh` are refused two rows above. The git-ignored local mirror `public/vditor/dist/js/i18n/`
+    // holds 12 language files, `ko_KR.js` among them and no Korean file of any other name -- and the row of `src/i18n/locale.ts`
+    // that resolved on both halves is the region-spelled one, so `ko-KR` is the THIRD locale whose both halves carry a region,
+    // beside `pt-BR` and `zh-CN`. The mirror's own list, counted again at this stop: de_DE, en_US, es_ES, fr_FR, ja_JP, ko_KR,
+    // pt_BR, ru_RU, sv_SE, vi_VN, zh_CN, zh_TW. NINE of those twelve are now languages this application answers; the three it
+    // holds with no row are `sv_SE.js`, `vi_VN.js` and `zh_TW.js` -- and the file the JAPANESE row above left standing "until
+    // `ko` is named" is the file this row names. Italian still has no file there at all.
+    const ko = quasarLangPack('ko-KR');
+    expect(ko.isoName).toBe('ko-KR');
+    // The pack's OWN name for itself, read out of the shipped file rather than spelled here.
+    expect(ko.nativeName).toBe('한국어');
+    // Quasar's OWN words, read out of the shipped pack and not invented here -- the pair the dialog buttons render and the word a
+    // history preview answers with empty, which `src/i18n/messages.ts` took from the pack rather than from this hand's memory
+    // (`common.button.cancel.label` / `.close` and `history.preview.noValue.copy`), the same borrowing `ja`, `ru` and `zh` record.
+    expect(ko.label.cancel).toBe('취소');
+    expect(ko.label.close).toBe('닫기');
+    expect(ko.label.noValue).toBe('값 없음');
+    // The env read, the pack lookup and the Vditor name, all three off the one table.
+    expect(appLocale({ VITE_LOCALE: 'ko-KR' })).toBe('ko-KR');
+    expect(quasarLangPack('ko-KR').isoName).toBe('ko-KR');
+    expect(vditorLang('ko-KR')).toBe('ko_KR');
+    // CASE AND SURROUNDING SPACES ARE TOLERATED on this name exactly as they are on `pt-BR` and `zh-CN`: the read is lower-cased
+    // once, so 'KO-KR', ' ko-kr ' and 'ko-KR' all answer the same row of `APP_LOCALE_NAMES`.
+    expect(appLocale({ VITE_LOCALE: 'KO-KR' })).toBe('ko-KR');
+    expect(appLocale({ VITE_LOCALE: ' ko-kr ' })).toBe('ko-KR');
+    // A run may be DECIDED into Korean the way it is decided into French, German, Spanish, Portuguese, Chinese, Russian and
+    // Japanese: a stored choice first, then the key. A stored 'ko-kr' is the same choice as 'ko-KR'.
+    expect(initAppLocale({ env: {}, storage: fakeStorage('ko-kr') })).toBe('ko-KR');
+    expect(currentAppLocale()).toBe('ko-KR');
+    expect(vditorLang()).toBe('ko_KR');
+    expect(initAppLocale({ env: { VITE_LOCALE: 'en' }, storage: fakeStorage('KO-KR') })).toBe('ko-KR');
+    expect(currentAppLocale()).toBe('ko-KR');
+    /* A BARE 'ko' IS REFUSED, and the refusal is written down rather than left to a reader who wonders why the row is not
+       spelled the way the two-letter language code suggests. It is refused because the name is NOT one this application ships on
+       BOTH halves: `quasar/lang/ko.js` does not exist on this disk (74 `.js` packs in that folder, `ko-KR.js` among them and no
+       `ko.js`), while the mirror DOES hold `ko_KR.js` -- the same shape as the `pt` and `zh` refusals two rows above, and the
+       mirror image of the `ru` and `ja` rows, where the app-side name is the plain one because QUASAR ships it plain. So 'ko'
+       falls back to the named default AND says which value produced it. */
+    const warned = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    warned.mockClear();
+    expect(appLocale({ VITE_LOCALE: 'ko' })).toBe('en');
+    expect(appLocale({ VITE_LOCALE: 'KO' })).toBe('en');
+    expect(warned).toHaveBeenCalledTimes(2);
+    expect(warned.mock.calls[0]?.[0]).toContain("holds 'ko'");
+    expect(warned.mock.calls[1]?.[0]).toContain("holds 'KO'");
+    // ...and the setter refuses the same value, so a menu entry or a call cannot move a run into a language the mechanism cannot
+    // answer on both halves.
+    expect(setAppLocale('ko', fakeStorage())).toBeNull();
+    expect(currentAppLocale()).toBe('ko-KR');
+    expect(warned).toHaveBeenCalledTimes(3);
+    warned.mockRestore();
+    // And the named default is still 'en' -- left where the mechanism found it, so no test below inherits Korean.
+    expect(initAppLocale({ env: {}, storage: fakeStorage() })).toBe('en');
+    expect(currentAppLocale()).toBe('en');
+  });
+
   it('each consumer asks ONCE, in the file that owns the thing it switches, and no consumer spells a language any more (D-26)', () => {
     // main.ts: one call, one place, and no env read of its own.
     expect(count(mainFileSource, QUASAR_CALL)).toBe(1);
@@ -515,7 +585,9 @@ describe('src/i18n/locale.ts (P8 row R8.3, ruled "(B)" 2026-11-07)', () => {
     // RE-POINTED 2026-11-08 (`R8.3`, JAPANESE -- the owner's word "ru done, start ja"): 8 became 9 -- the type's union plus the
     // EIGHT rows of the table, one per locale. The claim is unchanged and the count is still its shape: one table, one row per
     // locale, one name per library. No consumer file moved, counted again below.
-    expect(count(localeFileSource, "vditor: '")).toBe(9);
+    // RE-POINTED THE SAME DAY A THIRD TIME (`R8.3`, KOREAN -- the owner's word "close ja, start next item"): 9 became 10 -- the
+    // type's union plus the NINE rows of the table, one per locale. The claim is unchanged and the count is still its shape.
+    expect(count(localeFileSource, "vditor: '")).toBe(10);
     expect(localeFileSource).toContain("vditor: 'en_US'");
     expect(localeFileSource).toContain("vditor: 'fr_FR'");
     expect(localeFileSource).toContain("vditor: 'de_DE'");
@@ -536,6 +608,11 @@ describe('src/i18n/locale.ts (P8 row R8.3, ruled "(B)" 2026-11-07)', () => {
     // plain `ja` because that is the name Quasar's own pack carries. `ja` is the second locale, after `ru`, whose two halves
     // spell the language their own way.
     expect(localeFileSource).toContain("vditor: 'ja_JP'");
+    // RE-POINTED THE SAME DAY A THIRD TIME (`R8.3`, KOREAN): the NINTH name, spelled as the mirror spells its only Korean file.
+    // `ko_KR` is not this hand's preference -- it is the file name Vditor loads from `/vditor`, while `AppLocale` above spells the
+    // locale `ko-KR` because that is the name Quasar's own pack carries. Unlike `ru` and `ja`, this pair is NOT two spellings of
+    // one word: BOTH halves carry the region.
+    expect(localeFileSource).toContain("vditor: 'ko_KR'");
   });
 
   it('the ruling "(B)" is visible as an absence: no i18n library and no zip library was added, and this row fetched nothing', () => {
@@ -560,8 +637,13 @@ describe('src/i18n/locale.ts (P8 row R8.3, ruled "(B)" 2026-11-07)', () => {
     // line is `import jaLangPack from 'quasar/lang/ja'` -- a pack Quasar already ships, one of the 74 `.js` files in
     // `node_modules/quasar/lang/` (`ja.js` among them and no `ja-JP.js`), not a package this row installed. The manifest below
     // answers the same absences it answered before: an eighth language cost an import line and no dependency.
-    expect(count(localeFileSource, 'import ')).toBe(10);
-    expect(count(localeFileSource, "from 'quasar/lang/")).toBe(8);
+    // RE-POINTED THE SAME DAY A THIRD TIME (`R8.3`, KOREAN -- the owner's word "close ja, start next item"): 10 became 11 and 8
+    // became 9, and the new line is `import koKrLangPack from 'quasar/lang/ko-KR'` -- a pack Quasar already ships, one of the 74
+    // `.js` files in `node_modules/quasar/lang/` (`ko-KR.js` among them and no plain `ko.js`), not a package this row installed.
+    // The manifest below answers the same absences it answered before: the fourth and last language of the four he named cost an
+    // import line and no dependency.
+    expect(count(localeFileSource, 'import ')).toBe(11);
+    expect(count(localeFileSource, "from 'quasar/lang/")).toBe(9);
     expect(count(localeFileSource, "} from 'quasar';")).toBe(1);
     expect(count(localeFileSource, "} from 'vue';")).toBe(1);
     // ...and nothing new joined the manifest: no i18n library, no zip library, no browser to emulate, no storage
@@ -591,6 +673,11 @@ describe('src/i18n/locale.ts (P8 row R8.3, ruled "(B)" 2026-11-07)', () => {
     // may put in the key -- plain 'ja'. Pinned the same way, as the PHRASE the block writes rather than as the two letters, which
     // appear in English prose everywhere on this page and would prove nothing.
     expect(envExampleFileSource).toContain('JAPANESE LANDS AS plain ja');
+    // RE-POINTED THE SAME DAY A THIRD TIME (`R8.3`, KOREAN -- the owner's word "close ja, start next item"): and it names the
+    // NINTH value a developer may put in the key -- 'ko-KR', spelled as `AppLocale` and Quasar spell it. Pinned the same way as
+    // the Russian and Japanese phrases: as the PHRASE the block writes, because 'ko' and 'KR' in loose prose would prove
+    // nothing.
+    expect(envExampleFileSource).toContain('KOREAN LANDS AS ko-KR');
   });
 
   it('STAGE A: a run is decided in the ruled order -- stored choice, then the build-time key, then the default (ruling 4 "(b)")', () => {
@@ -754,7 +841,25 @@ describe('src/i18n/locale.ts (P8 row R8.3, ruled "(B)" 2026-11-07)', () => {
        DECIDED HERE: the SPLIT QUESTION for the files over 250 lines (`src/i18n/messages.ts` 3,482, `src/features/ui/menuGroups.ts`
        439, `menuGroupsScreenAndSession.ts` 326 now, `useMarkdownEditor.ts` 383), and `ko`, the fourth language he named, which
        waits on HIS word. */
-    expect(lines(localeFileSource)).toBe(353);
+    /* RE-POINTED AN EIGHTH TIME 2026-11-08 (`R8.3`, KOREAN -- the owner's word "close ja, start next item", on the order he named
+       in the Chinese ruling: zh-CN, then ru, then ja, then ko -- ko being the FOURTH and LAST of the four): 353 became 378,
+       `git diff --numstat` reads this file at 32 / 7, and THE 400 CEILING BELOW IS NOT MOVED A THIRD TIME -- 378 stands 22 lines
+       under it. WHAT IS CODE: the `quasar/lang/ko-KR` import, the ninth member of the `AppLocale` union, the ninth row of
+       `APP_LOCALES`, the ninth row of `APP_LOCALE_NAMES`, the ninth row of `APP_LOCALE_PACKS`, and the widened `vditor` union on
+       the type and on `vditorLang`'s return -- prettier keeps both widened spellings inside its printWidth, so the union costs
+       nothing extra here. WHAT IS NEW TEXT BESIDE THE OLD: comment blocks naming his word and the order he named, naming the
+       DISK reason `ko-KR` is spelled with a region (Quasar's `ko-KR.js` answers `isoName: 'ko-KR'` and `nativeName: '한국어'`, and
+       the 74 packs hold no plain `ko.js`; the mirror's 12 files hold `ko_KR.js` and no other Korean file), and re-taking the
+       mirror count -- 12 files, NINE of them languages this application answers, and the three it holds with no row are
+       `sv_SE.js`, `vi_VN.js` and `zh_TW.js`; Italian still has no file there at all. THE 7 REMOVED LINES ARE: the `AppLocale`
+       union line, the `APP_LOCALES` line, the `vditor:` type line, `vditorLang`'s return-type line, and three committed comment
+       sentences whose LAST LINE this act continued (the union's own comment block, the `APP_LOCALE_NAMES` block and the
+       `ko_KR.js`-stands-there-until sentence in `vditorLang`'s block) -- every one of them moved with the code it carries, and
+       every sentence is re-spelled below its own first word rather than shortened. WHAT STAYS HIS, AND IS NOT DECIDED HERE: the
+       SPLIT QUESTION for the files over 250 lines (`src/i18n/messages.ts` 3,903 at this stop, `src/features/ui/menuGroups.ts` 439,
+       `menuGroupsScreenAndSession.ts` 342 now, `useMarkdownEditor.ts` 383), and ko itself, which this act LANDS but does not
+       CLOSE: `MASTER_PLAN` 902 stands closed exactly as section 23 closed it, and `P8` stands open, unsigned and untagged. */
+    expect(lines(localeFileSource)).toBe(378);
     // THE CEILING MOVES IN THIS COMMIT, AND IT IS THE RULING THE ACT WAS PRICED ON -- said out loud rather than slid under:
     // 300 -> 400, on the owner's word "Yes for languages the limit does not make sense". RE-POINTED 2026-11-08 (`R8.3`, RUSSIAN):
     // 317 became 334, 17 lines, and the 400 CEILING STANDS UN-MOVED -- this act asked for no new headroom, which is what the

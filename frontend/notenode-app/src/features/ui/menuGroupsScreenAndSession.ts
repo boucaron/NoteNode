@@ -274,6 +274,22 @@ export function menuGroupsScreenAndSession(handlers: MenuHandlers, sessionLogout
               command: () => setAppLocale('ja'),
               tooltip: msg('menu.view.langJapanese.tip'),
             },
+            {
+              // NEW 2026-11-08 (`R8.3`, KOREAN -- the owner's word "close ja, start next item", on his ruling "yes, one at a time in
+              // the given order" and on the order he named on 2026-11-08: zh-CN, then ru, then ja, then ko -- ko is the FOURTH and
+              // LAST of those four): the same slot as the eight above, the same `translate` glyph, the same `setAppLocale` command
+              // written HERE rather than as a `MenuHandlers` member, and still no `disable` thunk. The label reads the language's own
+              // name in its own script whichever language the screen is answering, exactly as the eight above read their own; only the
+              // tooltip follows the screen. THE COMMAND CARRIES 'ko-KR', spelled with its region for the measured reason
+              // `../../i18n/locale.ts` writes down: Quasar's Korean pack is `quasar/lang/ko-KR.js` (`isoName: 'ko-KR'`) and it ships NO
+              // plain `ko.js`, while the local mirror's only Korean language file is `ko_KR.js` -- the THIRD locale where BOTH halves
+              // carry a region, beside `pt-BR` and `zh-CN`, so the command spells the region exactly as those two rows do and a bare
+              // 'ko' would name a pack that is not on this disk. Nothing was fetched for this row: both halves were already on disk.
+              label: msg('menu.view.langKorean.label'),
+              icon: 'translate',
+              command: () => setAppLocale('ko-KR'),
+              tooltip: msg('menu.view.langKorean.tip'),
+            },
           ],
         },
       ],
