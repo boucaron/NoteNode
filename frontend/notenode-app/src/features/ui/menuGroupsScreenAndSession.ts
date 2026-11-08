@@ -228,6 +228,22 @@ export function menuGroupsScreenAndSession(handlers: MenuHandlers, sessionLogout
               command: () => setAppLocale('pt-BR'),
               tooltip: msg('menu.view.langPortuguese.tip'),
             },
+            {
+              // NEW 2026-11-08 (`R8.3`, SIMPLIFIED CHINESE -- the owner's word "Yes for languages the limit does not make
+              // sense. Ok start the job", on his ruling "yes, one at a time in the given order" and on the order named at
+              // this stop: zh-CN, then ru, then ja, then ko): the same slot as the five above, the same `translate` glyph,
+              // the same `setAppLocale` command written HERE rather than as a `MenuHandlers` member, and still no `disable`
+              // thunk. The label reads 中文 whichever language the screen is answering, exactly as the five above read their
+              // own; only the tooltip follows the screen. THE COMMAND CARRIES 'zh-CN' AND NOT 'zh', for the measured reason
+              // `../../i18n/locale.ts` writes down: Quasar's Simplified Chinese pack is `quasar/lang/zh-CN.js` (`isoName:
+              // 'zh-CN'`) and the local mirror's Simplified Chinese language file is `zh_CN.js` -- Quasar ships no plain
+              // `zh.js` and the mirror ships `zh_TW.js`, which this application does not open. Nothing was fetched for
+              // this row.
+              label: msg('menu.view.langChinese.label'),
+              icon: 'translate',
+              command: () => setAppLocale('zh-CN'),
+              tooltip: msg('menu.view.langChinese.tip'),
+            },
           ],
         },
       ],

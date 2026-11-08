@@ -59,6 +59,7 @@ import frLangPack from 'quasar/lang/fr';
 import deLangPack from 'quasar/lang/de';
 import esLangPack from 'quasar/lang/es';
 import ptBrLangPack from 'quasar/lang/pt-BR';
+import zhCnLangPack from 'quasar/lang/zh-CN';
 
 /** The locales this application can answer. Adding one means adding its row to `APP_LOCALE_PACKS` below and
  *  nothing else: the read, the fallback and the two framework mappings all key off this union.
@@ -74,10 +75,17 @@ import ptBrLangPack from 'quasar/lang/pt-BR';
  *  a disk reading and not a taste: Quasar's Portuguese pack is `quasar/lang/pt-BR.js` and answers `isoName: 'pt-BR'`, and
  *  the ONLY Portuguese file in the local mirror `public/vditor/dist/js/i18n/` is `pt_BR.js` -- `pt.js` exists in Quasar and
  *  no `pt_PT` answer exists in the mirror, so a plain 'pt' row would name a Vditor language that is not there. Nothing was
- *  fetched for this row either, and the named default still stays 'en'. */
-export type AppLocale = 'en' | 'fr' | 'de' | 'es' | 'pt-BR';
+ *  fetched for this row either, and the named default still stays 'en'.
+ *  ADDED 2026-11-08 (`R8.3`, CHINESE -- the owner's word "Yes for languages the limit does not make sense. Ok start the job",
+ *  on his ruling "yes, one at a time in the given order" and on the order this hand was told to take: zh-CN, then ru, then ja,
+ *  then ko): the union answers SIX now, spelled `zh-CN` for the same measured reason `pt-BR` is spelled that way --
+ *  `node_modules/quasar/lang/zh-CN.js` answers `isoName: 'zh-CN'` (and `nativeName: 中文（简体）`), and the mirror's Simplified
+ *  Chinese file is `zh_CN.js`. A bare 'zh' answers nothing: Quasar ships `zh-CN.js` and `zh-TW.js` and NO `zh.js`, and the
+ *  mirror's two Chinese files are `zh_CN.js` and `zh_TW.js`. Nothing was fetched for this row either, the named default still
+ *  stays 'en', and the owner's word on THIS act is about the line-count ceiling, not about the split question -- which stays his. */
+export type AppLocale = 'en' | 'fr' | 'de' | 'es' | 'pt-BR' | 'zh-CN';
 
-export const APP_LOCALES: readonly AppLocale[] = ['en', 'fr', 'de', 'es', 'pt-BR'];
+export const APP_LOCALES: readonly AppLocale[] = ['en', 'fr', 'de', 'es', 'pt-BR', 'zh-CN'];
 
 /* ADDED 2026-11-08 (`R8.3`, PORTUGUESE): the spellings this mechanism accepts, and the ONE canonical locale each answers.
    Every name is read lower-cased, so the four single-word locales answer themselves and `pt-BR` is the one name that comes
@@ -92,6 +100,7 @@ const APP_LOCALE_NAMES: Record<string, AppLocale> = {
   de: 'de',
   es: 'es',
   'pt-br': 'pt-BR',
+  'zh-cn': 'zh-CN',
 };
 
 /** The env key, named once so "which key switches the language" has one answer. It is NOT a feature flag:
@@ -108,7 +117,7 @@ type LocalePacks = {
   /** Quasar's own pack object, imported from `quasar/lang/<iso>` -- the 75 packs the framework ships. */
   quasar: typeof enUsLangPack;
   /** Vditor's own language name, which is also the file name under `dist/js/i18n/` of the local mirror. */
-  vditor: 'en_US' | 'fr_FR' | 'de_DE' | 'es_ES' | 'pt_BR';
+  vditor: 'en_US' | 'fr_FR' | 'de_DE' | 'es_ES' | 'pt_BR' | 'zh_CN';
 };
 
 /** One row per locale, so "what does each library answer for this locale" has one owner (D-26). The Quasar
@@ -127,6 +136,12 @@ const APP_LOCALE_PACKS: Record<AppLocale, LocalePacks> = {
   // mirror `public/vditor/dist/js/i18n/` holds 12 language files, `pt_BR.js` among them and NO `pt_PT.js` -- so BOTH halves
   // of this row resolve locally, and they resolve to the BRAZILIAN spelling of Portuguese on both sides.
   'pt-BR': { quasar: ptBrLangPack, vditor: 'pt_BR' },
+  // The Simplified Chinese row, added 2026-11-08 (`R8.3`). Measured at this stop rather than assumed: Quasar ships
+  // `node_modules/quasar/lang/zh-CN.js` (74 `.js` packs in that folder, `zh-CN.js` and `zh-TW.js` both among them and NO plain
+  // `zh.js`) and the mirror `public/vditor/dist/js/i18n/` holds 12 language files, `zh_CN.js` and `zh_TW.js` among them -- so
+  // BOTH halves of this row resolve locally, and they resolve to the SIMPLIFIED spelling of Chinese on both sides. `zh-TW` is
+  // NOT opened here: it is a locale this application does not answer today, and naming it is the owner's act, not this one.
+  'zh-CN': { quasar: zhCnLangPack, vditor: 'zh_CN' },
 };
 
 /** The locale this run answers. Read at call time and not at module load for the same reason `src/flags.ts`
@@ -176,8 +191,12 @@ export function quasarLangPack(forLocale: AppLocale = currentAppLocale()): typeo
  *  hand should close by guessing.
  *  RE-TAKEN 2026-11-08 (`R8.3`, PORTUGUESE): 12 files still, `pt_BR.js` among them, and the type names all five. The
  *  finding above it stands and gets sharper rather than softer: the mirror holds FIVE languages this app can answer out of
- *  the twelve it holds, and Italian is still not one of them. */
-export function vditorLang(forLocale: AppLocale = currentAppLocale()): 'en_US' | 'fr_FR' | 'de_DE' | 'es_ES' | 'pt_BR' {
+ *  the twelve it holds, and Italian is still not one of them.
+ *  RE-TAKEN THE SAME DAY (`R8.3`, CHINESE): 12 files still, and the type now names all SIX -- the mirror holds SIX of the
+ *  twelve as languages this application answers, and Italian is still not one of them. */
+export function vditorLang(
+  forLocale: AppLocale = currentAppLocale(),
+): 'en_US' | 'fr_FR' | 'de_DE' | 'es_ES' | 'pt_BR' | 'zh_CN' {
   return APP_LOCALE_PACKS[forLocale].vditor;
 }
 

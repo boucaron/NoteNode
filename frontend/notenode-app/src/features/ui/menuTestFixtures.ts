@@ -338,6 +338,23 @@ export const LANGUAGE_PT_ENTRY = {
   tooltip: 'Show the interface in Portuguese',
 };
 
+/* THE ELEVENTH ENTRY THAT IS NOT A CALLER THUNK (2026-11-08, P8 row `R8.3`, SIMPLIFIED CHINESE -- the owner's word "Yes
+   for languages the limit does not make sense. Ok start the job", on his ruling "yes, one at a time in the given order"
+   and on the order named at this stop: zh-CN, then ru, then ja, then ko). Pinned exactly as its five siblings are: group,
+   label, icon, tooltip, NO `handler` member, and a command written in `./menuGroupsScreenAndSession.ts` calling
+   `src/i18n/locale.ts`'s `setAppLocale('zh-CN')`. The label is the language's own name -- 中文 in every language the screen
+   answers, the same decision the five rows above record -- and the tooltip is the English answer of the new row
+   `menu.view.langChinese.tip`; its French, German, Spanish, Portuguese and Chinese answers are pinned in
+   `src/i18n/messages.test.ts`. THE LABEL IS 中文 WHILE THE LOCALE CODE IS 'zh-CN', and that is not a slip either: the name a
+   reader reads on the row is the language's own word, and the code the mechanism carries is the spelling both frameworks
+   ship -- `quasar/lang/zh-CN.js` (`isoName: 'zh-CN'`) and the mirror's `zh_CN.js`. */
+export const LANGUAGE_ZH_ENTRY = {
+  group: 'View',
+  label: '中文',
+  icon: 'translate',
+  tooltip: 'Show the interface in Chinese',
+};
+
 /** The entries whose command is NOT a caller thunk, for the record: a later entry that is neither a caller thunk nor
  *  one of these has to be named here before it can be positioned in the order test below. */
 /* RE-POINTED 2026-11-06 (P8 row `R8.2`, frontend half): it is THREE today, and the list is what keeps every positional
@@ -362,6 +379,9 @@ export const LANGUAGE_PT_ENTRY = {
  *  RE-POINTED 2026-11-08 (`R8.3`, PORTUGUESE -- the owner's word "ok now let's do the Portuguese"): it is NINE today, and
  *  the same sentence holds for `LANGUAGE_PT_ENTRY` -- one level under the same parent, in the same place, so every index
  *  this family names keeps its meaning. */
+/* RE-POINTED 2026-11-08 (`R8.3`, CHINESE -- the owner's word "Yes for languages the limit does not make sense. Ok start
+ *  the job"): it is TEN today, and the same sentence holds for `LANGUAGE_ZH_ENTRY` -- one level under the same parent, in
+ *  the same place, so every index this family names keeps its meaning. */
 export const MENU_OWNED_ENTRIES = [
   EXPORT_FOLDER_ENTRY,
   EXPORT_ENTRY,
@@ -372,6 +392,7 @@ export const MENU_OWNED_ENTRIES = [
   LANGUAGE_DE_ENTRY,
   LANGUAGE_ES_ENTRY,
   LANGUAGE_PT_ENTRY,
+  LANGUAGE_ZH_ENTRY,
 ];
 
 const MENU_OWNED_LABELS = new Set(MENU_OWNED_ENTRIES.map((entry) => `${entry.group}/${entry.label}`));

@@ -92,7 +92,7 @@ describe('src/i18n/locale.ts (P8 row R8.3, ruled "(B)" 2026-11-07)', () => {
     expect(count(localeFileSource, APP_LOCALE_ENV_KEY)).toBe(1);
   });
 
-  it('the locales this mechanism can answer are exactly en and fr (RE-POINTED 2026-11-07 by `R8.3` GERMAN: THREE now -- en, fr and de; RE-POINTED THE SAME DAY A FOURTH TIME BY `R8.3` SPANISH: FOUR now -- en, fr, de and es), and the named default is en', () => {
+  it('the locales this mechanism can answer are exactly en and fr (RE-POINTED 2026-11-07 by `R8.3` GERMAN: THREE now -- en, fr and de; RE-POINTED THE SAME DAY A FOURTH TIME BY `R8.3` SPANISH: FOUR now -- en, fr, de and es; RE-POINTED 2026-11-08 BY `R8.3` PORTUGUESE: FIVE; AND BY `R8.3` CHINESE THE SAME DAY: SIX now -- en, fr, de, es, pt-BR and zh-CN), and the named default is en', () => {
     // RE-POINTED 2026-11-07 (`R8.3`, the owner's word "Ok now I want you to add the German language"). The DEFAULT is
     // untouched and that is the ruling, not an accident: 'de' is SELECTABLE, it is not what a run answers when nothing
     // is stored and nothing is set. Nothing was fetched to open the union -- `node_modules/quasar/lang/de.js` was
@@ -109,7 +109,7 @@ describe('src/i18n/locale.ts (P8 row R8.3, ruled "(B)" 2026-11-07)', () => {
        application does not answer it, and that refusal is pinned in its own row below rather than left to a reader. The
        default is still 'en' -- a fifth locale is SELECTABLE, not what a first run answers -- and nothing was fetched: the
        Quasar pack and the mirror file were already on disk. */
-    expect(APP_LOCALES).toEqual(['en', 'fr', 'de', 'es', 'pt-BR']);
+    expect(APP_LOCALES).toEqual(['en', 'fr', 'de', 'es', 'pt-BR', 'zh-CN']);
     expect(APP_LOCALE_DEFAULT).toBe('en');
   });
 
@@ -296,6 +296,67 @@ describe('src/i18n/locale.ts (P8 row R8.3, ruled "(B)" 2026-11-07)', () => {
     expect(currentAppLocale()).toBe('en');
   });
 
+  it("'zh-CN' answers Quasar's OWN Simplified Chinese pack and Vditor's own Chinese language name (2026-11-08, `R8.3` CHINESE -- the owner's word \"Yes for languages the limit does not make sense. Ok start the job\", on his ruling \"yes, one at a time in the given order\" and on the order he named at this stop: zh-CN, then ru, then ja, then ko; a NEW row, the rows above it standing as written)", () => {
+    // WHY THIS ROW EXISTS AS A ROW OF ITS OWN, AND WHY IT IS SPELLED `zh-CN`: the owner named a sixth language and ruled the
+    // sequence one at a time. It is a SIXTH ROW OF THE SAME TABLE in `./locale.ts` and nothing else -- the same claim the
+    // German, Spanish and Portuguese rows above pin. NOTHING WAS FETCHED: `node_modules/quasar/lang/` holds 74 `.js` packs,
+    // `zh-CN.js` among them (`zh-TW.js` too, and NO plain `zh.js`), and the git-ignored local mirror
+    // `public/vditor/dist/js/i18n/` holds 12 language files, `zh_CN.js` among them and `zh_TW.js` beside it -- so the row
+    // that resolves on BOTH halves of the table is the SIMPLIFIED one, and a row named `zh` would name a Quasar pack that is
+    // not on this disk. The mirror's own list, counted again at this stop: de_DE, en_US, es_ES, fr_FR, ja_JP, ko_KR, pt_BR,
+    // ru_RU, sv_SE, vi_VN, zh_CN, zh_TW. SIX of those twelve are now languages this application answers; Italian is still
+    // not among them, and this act did not change that finding.
+    const zh = quasarLangPack('zh-CN');
+    expect(zh.isoName).toBe('zh-CN');
+    // The pack's OWN name for itself, read out of the shipped file rather than spelled here: `nativeName` is what Quasar
+    // calls this language, and it is the reason `zh-CN` is not a guess this hand made.
+    expect(zh.nativeName).toBe('中文（简体）');
+    // Quasar's OWN words, read out of the shipped pack and not invented here -- the pair the dialog buttons render, and the
+    // pair `src/i18n/messages.ts` took from the pack rather than from this hand's memory.
+    expect(zh.label.cancel).toBe('取消');
+    expect(zh.label.close).toBe('关闭');
+    // The env read, the pack lookup and the Vditor name, all three off the one table.
+    expect(appLocale({ VITE_LOCALE: 'zh-CN' })).toBe('zh-CN');
+    expect(quasarLangPack('zh-CN').isoName).toBe('zh-CN');
+    expect(vditorLang('zh-CN')).toBe('zh_CN');
+    // CASE AND SURROUNDING SPACES ARE TOLERATED on this region-suffixed name exactly as they are on `pt-BR` and the four
+    // single-word names: the read is lower-cased once, so 'ZH-cn', ' zh-CN ' and 'zh-CN' all answer the same row of
+    // `APP_LOCALE_NAMES` -- the table that owns the one spelling of every accepted name.
+    expect(appLocale({ VITE_LOCALE: 'ZH-cn' })).toBe('zh-CN');
+    expect(appLocale({ VITE_LOCALE: ' zh-CN ' })).toBe('zh-CN');
+    // A run may be DECIDED into Chinese the way it is decided into French, German, Spanish and Portuguese: a stored choice
+    // first, then the key. A stored 'ZH-CN' is the same choice as 'zh-CN'.
+    expect(initAppLocale({ env: {}, storage: fakeStorage('zh-CN') })).toBe('zh-CN');
+    expect(currentAppLocale()).toBe('zh-CN');
+    expect(vditorLang()).toBe('zh_CN');
+    expect(initAppLocale({ env: { VITE_LOCALE: 'en' }, storage: fakeStorage('ZH-CN') })).toBe('zh-CN');
+    expect(currentAppLocale()).toBe('zh-CN');
+    /* THE BARE 'zh' IS REFUSED, and so is 'zh-TW', and both refusals are written down rather than left to a reader who
+       wonders why a Chinese screen needs a region. `zh` is refused because it is a name NEITHER half answers: Quasar ships
+       `zh-CN.js` and `zh-TW.js` and NO `zh.js`, and the mirror ships `zh_CN.js` and `zh_TW.js` and no `zh.js`. `zh-TW` is
+       refused because BOTH halves could answer it (`quasar/lang/zh-TW.js` and the mirror's `zh_TW.js`) and this application
+       still does not open Traditional Chinese -- opening a locale is the owner's act, and this act opens the one he named.
+       So 'zh' and 'zh-TW' fall back to the named default AND say which value produced it, the same answer the rows above pin
+       for 'de-DE', 'es-ES', 'pt' and 'pt-PT'. */
+    const warned = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    warned.mockClear();
+    expect(appLocale({ VITE_LOCALE: 'zh' })).toBe('en');
+    expect(appLocale({ VITE_LOCALE: 'zh-TW' })).toBe('en');
+    expect(warned).toHaveBeenCalledTimes(2);
+    expect(warned.mock.calls[0]?.[0]).toContain("holds 'zh'");
+    expect(warned.mock.calls[1]?.[0]).toContain("holds 'zh-TW'");
+    // ...and the setter refuses the same two values, so a menu entry or a call cannot move a run into a language the
+    // mechanism cannot answer on both halves.
+    expect(setAppLocale('zh', fakeStorage())).toBeNull();
+    expect(setAppLocale('zh-TW', fakeStorage())).toBeNull();
+    expect(currentAppLocale()).toBe('zh-CN');
+    expect(warned).toHaveBeenCalledTimes(4);
+    warned.mockRestore();
+    // And the named default is still 'en' -- left where the mechanism found it, so no test below inherits Chinese.
+    expect(initAppLocale({ env: {}, storage: fakeStorage() })).toBe('en');
+    expect(currentAppLocale()).toBe('en');
+  });
+
   it('each consumer asks ONCE, in the file that owns the thing it switches, and no consumer spells a language any more (D-26)', () => {
     // main.ts: one call, one place, and no env read of its own.
     expect(count(mainFileSource, QUASAR_CALL)).toBe(1);
@@ -319,7 +380,7 @@ describe('src/i18n/locale.ts (P8 row R8.3, ruled "(B)" 2026-11-07)', () => {
     // RE-POINTED 2026-11-08 (`R8.3`, PORTUGUESE): 5 became 6 -- the type's union plus the FIVE rows of the table. The claim
     // is unchanged and the count is still its shape: one table, one row per locale, one name per library. What moved in the
     // consumer files is ZERO: the fifth locale reached `src/i18n/locale.ts`'s table and nobody else's.
-    expect(count(localeFileSource, "vditor: '")).toBe(6);
+    expect(count(localeFileSource, "vditor: '")).toBe(7);
     expect(localeFileSource).toContain("vditor: 'en_US'");
     expect(localeFileSource).toContain("vditor: 'fr_FR'");
     expect(localeFileSource).toContain("vditor: 'de_DE'");
@@ -328,6 +389,9 @@ describe('src/i18n/locale.ts (P8 row R8.3, ruled "(B)" 2026-11-07)', () => {
     // RE-POINTED 2026-11-08 (`R8.3`, PORTUGUESE): the FIFTH name, spelled as the mirror spells its only Portuguese file.
     // `pt_BR` is not this hand's preference -- it is the file name Vditor loads from `/vditor`.
     expect(localeFileSource).toContain("vditor: 'pt_BR'");
+    // RE-POINTED THE SAME DAY (`R8.3`, CHINESE): the SIXTH name, spelled as the mirror spells its Simplified Chinese file.
+    // `zh_CN` is not this hand's preference -- it is the file name Vditor loads from `/vditor`.
+    expect(localeFileSource).toContain("vditor: 'zh_CN'");
   });
 
   it('the ruling "(B)" is visible as an absence: no i18n library and no zip library was added, and this row fetched nothing', () => {
@@ -348,8 +412,8 @@ describe('src/i18n/locale.ts (P8 row R8.3, ruled "(B)" 2026-11-07)', () => {
     // `import ptBrLangPack from 'quasar/lang/pt-BR'` -- a pack Quasar already ships, one of the 74 `.js` files in
     // `node_modules/quasar/lang/` (`pt.js` and `pt-BR.js` both among them), not a package this row installed. The manifest
     // below answers the same absences it answered before: a fifth language cost an import line and no dependency.
-    expect(count(localeFileSource, 'import ')).toBe(7);
-    expect(count(localeFileSource, "from 'quasar/lang/")).toBe(5);
+    expect(count(localeFileSource, 'import ')).toBe(8);
+    expect(count(localeFileSource, "from 'quasar/lang/")).toBe(6);
     expect(count(localeFileSource, "} from 'quasar';")).toBe(1);
     expect(count(localeFileSource, "} from 'vue';")).toBe(1);
     // ...and nothing new joined the manifest: no i18n library, no zip library, no browser to emulate, no storage
@@ -368,6 +432,9 @@ describe('src/i18n/locale.ts (P8 row R8.3, ruled "(B)" 2026-11-07)', () => {
     // RE-POINTED 2026-11-08 (`R8.3`, PORTUGUESE): the block names the fifth value a developer may put in the key, and it
     // names the spelling -- 'pt-BR' -- beside the four it already named.
     expect(envExampleFileSource).toContain('pt-BR');
+    // RE-POINTED THE SAME DAY (`R8.3`, CHINESE): and it names the SIXTH value a developer may put in the key -- 'zh-CN',
+    // spelled as `AppLocale` and both frameworks spell it.
+    expect(envExampleFileSource).toContain('zh-CN');
   });
 
   it('STAGE A: a run is decided in the ruled order -- stored choice, then the build-time key, then the default (ruling 4 "(b)")', () => {
@@ -451,7 +518,7 @@ describe('src/i18n/locale.ts (P8 row R8.3, ruled "(B)" 2026-11-07)', () => {
     expect(count(mainFileSource, 'import.meta.env')).toBe(0);
   });
 
-  it('the mechanism stays a small file, pinned as data (D20 aim: 250 lines) (RE-POINTED 2026-11-07: MEASURED as written) (AND A FOURTH TIME THE SAME DAY BY `R8.3` SPANISH: 247 became 262, TWELVE LINES OVER THE AIM -- the pin below moves from 250 to 300, on the recommendation the owner took with "yes, one at a time in the given order") (AND A FIFTH TIME 2026-11-08 BY `R8.3` PORTUGUESE: 262 became 298, which is TWO LINES UNDER the 300 ceiling the Spanish act raised it to -- so the ceiling stands, and the next named language crosses it on HIS word, not this hand\'s)', () => {
+  it('the mechanism stays a small file, pinned as data (D20 aim: 250 lines) (RE-POINTED 2026-11-07: MEASURED as written) (AND A FOURTH TIME THE SAME DAY BY `R8.3` SPANISH: 247 became 262, TWELVE LINES OVER THE AIM -- the pin below moves from 250 to 300, on the recommendation the owner took with "yes, one at a time in the given order") (AND A FIFTH TIME 2026-11-08 BY `R8.3` PORTUGUESE: 262 became 298, which is TWO LINES UNDER the 300 ceiling the Spanish act raised it to -- so the ceiling stands, and the next named language crosses it on HIS word, not this hand\'s) (AND A SIXTH TIME THE SAME DAY 2026-11-08 BY `R8.3` CHINESE: 298 became 317, and THE CEILING MOVES 300 -> 400 ON HIS WORD, verbatim: "Yes for languages the limit does not make sense. Ok start the job")', () => {
     // STAGE A RE-POINT of the NUMBER only, the title above left as committed: the mechanism grew 100 -> 240 on
     // 2026-11-07 (state, the storage handle, the setter), which is 10 short of the 250 aim -- named here because
     // stage B's dictionary is a NEW file (`src/i18n/messages.ts`), not more lines in this one.
@@ -496,8 +563,30 @@ describe('src/i18n/locale.ts (P8 row R8.3, ruled "(B)" 2026-11-07)', () => {
        own 250-line aim, `menuGroups.ts` 439, `menuGroupsScreenAndSession.ts` 280 now, `useMarkdownEditor.ts` 383 -- the 
        same family of files over 250 that `scripts/gate.sh` NAMES and does not fail), and whether the mirror's missing 
        italian file gets a Vditor half at all. */
-    expect(lines(localeFileSource)).toBe(298);
-    // THE 300 CEILING STANDS AS THE SPANISH ACT RAISED IT, un-moved by this act, and 298 is what proves it still fits.
-    expect(lines(localeFileSource)).toBeLessThan(300);
+    /* RE-POINTED A SIXTH TIME 2026-11-08 (`R8.3`, CHINESE -- the owner's word, given before this hand wrote a line of
+       Chinese: "Yes for languages the limit does not make sense. Ok start the job"). 298 became 317, `git diff --numstat`
+       reads this file at 25 / 6, and THE CEILING MOVES 300 -> 400. WHAT HIS WORD RULES is the number this row exists to hold
+       for a LANGUAGE act: the 250-line D20 aim was written for a mechanism, and adding a locale the mechanism already knows
+       how to answer -- one import, one member of the union, one row of `APP_LOCALES`, one row of `APP_LOCALE_NAMES`, one row
+       of `APP_LOCALE_PACKS`, one wider `vditor` union -- is not the case that aim was written for. THE NUMBER DOES NOT GO
+       AWAY: 317 is pinned below as a measurement, and 400 is its ceiling. 400 leaves headroom for the THREE languages the
+       owner put in the same sentence in which he named this one (zh-CN, then ru, then ja, then ko): this file grows about 20
+       lines a language, so three more land under 400 instead of asking him for a number four times. WHAT IS CODE here: the
+       `quasar/lang/zh-CN` import, the sixth row of `APP_LOCALE_NAMES`, the sixth row of `APP_LOCALE_PACKS`, and the widened
+       `vditor` union on the type and on `vditorLang`'s return -- and prettier breaks that widened signature across THREE
+       lines where it stood on one at 118 columns, so the widening costs lines this time. WHAT IS NEW TEXT BESIDE THE OLD:
+       comment blocks naming his ruling, naming the DISK reason `zh-CN` is spelled that way (Quasar's `zh-CN.js` answers
+       `isoName: 'zh-CN'`; the mirror's 12 files hold `zh_CN.js` and `zh_TW.js`, and Quasar ships no plain `zh.js`), and
+       re-taking the mirror count -- 12 files, SIX of them languages this application answers, none of them italian. The 6
+       removed lines are the `AppLocale` union line, the `APP_LOCALES` line, the `vditor:` type line, `vditorLang`'s
+       signature, and two committed comment sentences whose LAST LINE this act continued -- every one of them moved with the
+       code it carries and none was shortened. WHAT STAYS HIS, AND IS NOT DECIDED HERE: the SPLIT QUESTION for the files over
+       250 lines (`src/i18n/messages.ts` 2,611, `src/features/ui/menuGroups.ts` 439, `menuGroupsScreenAndSession.ts` 296 now,
+       `useMarkdownEditor.ts` 383), which a word about LANGUAGE acts does not settle for the other files; and the mirror's
+       missing italian file, which section 25 already rules NOT DOING. */
+    expect(lines(localeFileSource)).toBe(317);
+    // THE CEILING MOVES IN THIS COMMIT, AND IT IS THE RULING THE ACT WAS PRICED ON -- said out loud rather than slid under:
+    // 300 -> 400, on the owner's word "Yes for languages the limit does not make sense".
+    expect(lines(localeFileSource)).toBeLessThan(400);
   });
 });

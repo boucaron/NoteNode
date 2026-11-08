@@ -105,7 +105,7 @@ describe('the ask 29 grey-outs (2026-10-28)', () => {
     ).toEqual(GREYED_ENTRIES);
   });
 
-  it('the other nineteen group-level rows carry no grey-out (RE-POINTED 2026-11-06: 16 -> 17 at `R8.2` half 1, 17 -> 18 at its frontend half; RE-POINTED 2026-11-07 by `R8.3` STAGE C: 18 -> 19, `View/Language` joining; RE-POINTED THE SAME DAY by `R8.3` GERMAN: 19 -> 21, `View/Language: English` leaving and `View/English`, `View/Français` and `View/Deutsch` joining; RE-POINTED THE SAME DAY A THIRD TIME BY THE `R8.3` SUBMENU: 21 -> 19 at group level -- the three picks left the group list itself and their OPENING joined it -- and 22 on the deep walk, which is where the three picks live again; RE-POINTED THE SAME DAY A FOURTH TIME BY `R8.3` SPANISH: 19 STILL at group level -- no row joined or left the `View` array -- and 22 became 23 on the deep walk, where a FOURTH pick joined beside the three; RE-POINTED 2026-11-08 BY `R8.3` PORTUGUESE: 19 STILL at group level and 23 became 24 on the deep walk, where a FIFTH pick joined beside the four): `Node/New` is gone from this list, `Refresh` is not', () => {
+  it('the other nineteen group-level rows carry no grey-out (RE-POINTED 2026-11-06: 16 -> 17 at `R8.2` half 1, 17 -> 18 at its frontend half; RE-POINTED 2026-11-07 by `R8.3` STAGE C: 18 -> 19, `View/Language` joining; RE-POINTED THE SAME DAY by `R8.3` GERMAN: 19 -> 21, `View/Language: English` leaving and `View/English`, `View/Français` and `View/Deutsch` joining; RE-POINTED THE SAME DAY A THIRD TIME BY THE `R8.3` SUBMENU: 21 -> 19 at group level -- the three picks left the group list itself and their OPENING joined it -- and 22 on the deep walk, which is where the three picks live again; RE-POINTED THE SAME DAY A FOURTH TIME BY `R8.3` SPANISH: 19 STILL at group level -- no row joined or left the `View` array -- and 22 became 23 on the deep walk, where a FOURTH pick joined beside the three; RE-POINTED 2026-11-08 BY `R8.3` PORTUGUESE: 19 STILL at group level and 23 became 24 on the deep walk, where a FIFTH pick joined beside the four; AND BY `R8.3` CHINESE THE SAME DAY: 19 STILL at group level and 24 became 25 on the deep walk, where a SIXTH pick joined beside the five): `Node/New` is gone from this list, `Refresh` is not', () => {
     // 29d (B) reached the entries that ACT on a row. `Refresh` re-reads
     // the tree, and the two `History` entries read a deleted row's saved versions - which is what the show-deleted tick
     // exists for, and the reason a marked folder is reachable at all. The two `Properties` entries joined this list on
@@ -158,6 +158,12 @@ describe('the ask 29 grey-outs (2026-10-28)', () => {
        this file seeds, for the same reason as the four above it. Its name joins spelled as the other four are -- 'Português', 
        the same word in every language this app answers -- and the code its command carries is `pt-BR`, which carries no 
        grey-out either. */
+    /* RE-POINTED THE SAME DAY (`R8.3`, CHINESE -- the owner's word "Yes for languages the limit does not make sense. Ok start
+       the job"): THE GROUP-LEVEL NUMBER DOES NOT MOVE A THIRD TIME, for the same measured reason -- the new pick is a CHILD, so
+       it joins the deep walk and not `View`'s own array: 19 stays 19. THE DEEP WALK answers 25: the opening plus SIX picks,
+       none of them dark for any state this file seeds, for the same reason as the five above it -- `deletedSelection.ts` and
+       `newRowRules.ts` are never asked of a language pick. Its name joins spelled as the other five are -- 中文, the same word
+       in every language this app answers -- and the code its command carries is `zh-CN`, which carries no grey-out either. */
     const plain = flatten()
       .flat.filter((entry) => entry.disable === undefined)
       .map((entry) => `${entry.group}/${entry.label}`);
@@ -213,6 +219,8 @@ describe('the ask 29 grey-outs (2026-10-28)', () => {
       'View/Español',
       // RE-POINTED 2026-11-08 (`R8.3`, PORTUGUESE): the FIFTH pick, in the order the model holds it, after `Español`.
       'View/Português',
+      // RE-POINTED THE SAME DAY (`R8.3`, CHINESE): the SIXTH pick, in the order the model holds it, after `Português`.
+      'View/中文',
       'Help/Documentation',
       'Help/About',
       'Session/Log out',
