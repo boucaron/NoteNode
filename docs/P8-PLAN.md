@@ -571,3 +571,31 @@ no clean, no purge, no git rm, no network run unless I name it, no psql, no setu
 cookie read or login unless I name it, no launch/kill/restart unless I name it, no tag/branch/merge/push,
 ASK numbering only on my word. ko waits for my word. Report in chat and STOP.
 ```
+
+## 31. WHERE `P8` STANDS AT 2026-11-08 22:20 (working session 18) -- **WHAT IS DONE, WHAT REMAINS, AND THE PASTE-READY RESUME PROMPT. EVERY NUMBER BELOW WAS RE-READ AT THIS STOP, NONE INHERITED. SECTIONS 0-30 STAND EXACTLY AS COMMITTED (`15e6876` CODE, `d238a4c` DOCS); THIS SECTION IS AN APPEND TO `docs/P8-PLAN.md` ONLY -- 0 SOURCE PATH TOUCHED, 0 GATE OWED AND 0 RUN, NO LEDGER BLOCK WRITTEN FOR IT**
+
+- **DONE, COMMITTED, GATED.** `git status --porcelain -uall` answers **1** line -- `?? .pi/APPEND_SYSTEM.md`, untouched, unstaged -- with 0 modified and 0 staged. `git log --oneline -3` answers `d238a4c` (the docs half: sections 28, 29 and 30, `docs/P8-PLAN.md` 541 -> **573**, `70 / 0`, a pure append, 0 gate), `15e6876` (the **`ja`** landing: **9 paths BY PATH, 955 / 74**) and `cc8726f` (`ru`). What the application answers today is **EIGHT locales -- `en`, `fr`, `de`, `es`, `pt-BR`, `zh-CN`, `ru`, `ja` -- 291 keys** (129 `.label` / 44 `.tip` / 118 `.copy`) in `src/i18n/messages.ts` (**3,514** lines), `src/i18n/locale.ts` at **353** lines against a **400 ceiling moved ONCE, on his word, and UN-MOVED SINCE** (47 lines of headroom), **ONE `View` / `Language` OPENING HOLDING EIGHT SELECTABLE ENTRIES**, `menuGroupsScreenAndSession.ts` **326**, `menuTestFixtures.ts` **595**, `.env.example` **183** (NINE blocks). Suite **1,136 tests in 57 files**, all passing at this stop. Gate records **99**: the `ja` act's run `logs/gate/20261108-215117` is **GREEN, 7 exits 0, dist 538 files verifying, ON ITS FIRST RUN** -- no NOT-green record exists for that act, because the test harness's own `inLocale` list was moved in the same pass as the code -- and the newest record `20261108-215417` is a `scripts/gate.sh census` re-take that RAN NOTHING and built nothing. Ledger: **`p6_r818`** is the last block written and the ledger measures **3,842** lines. Stack re-read at this stop and untouched: postgres 7480 - silo 34240 - keycloak 11784 - backend 8104 - vite 34308 - `:8080` pid 26560 foreign (G3).
+
+- **REMAINS, AND IT IS YOUR WORD, NOT THIS HAND'S.** 1. **`ko`** -- the fourth and last of the four languages he named on 2026-11-08 (zh-CN, ru, ja, ko), on his own word. Both halves are already on disk (`quasar/lang/ko-KR.js` and the mirror's `ko_KR.js`), so it needs no fetch, and `locale.ts` has 47 lines of headroom under its own ceiling for it. 2. **THE LIVE `ja` READING** -- Vditor's 84 dictionary words and its 27 toolbar items following a Japanese press -- is his Firefox act; none was taken, and `messages.ts`'s own header paragraph says out loud that Vditor's chrome is the half no reading has measured for Japanese. 3. **DOCS CATCH-UP, owed and unwritten:** `docs/README.md` (145 lines) names SPANISH and PORTUGUESE only; `docs/CHANGELOG.md` (204 lines) names NONE of the language acts and its own rule at lines 9-10 is an entry at each sign-off tag; nothing outside `docs/P8-PLAN.md` names `ru` or `ja`. `docs/MASTER_PLAN.md` 1,052 lines, `docs/LEFTOVERS-PLAN.md` 478. 4. **THE SPLIT QUESTION** for the non-language files: `scripts/gate.sh`'s census names **25** non-test files over 250 lines and does not fail (`messages.ts` 3,514, `api-types.ts` 1,381, `menuTestFixtures.ts` 595, `menuGroups.ts` 439, `HistoryDialog.vue` 436, `useMarkdownEditor.ts` 383, `locale.ts` 353, `menuGroupsScreenAndSession.ts` 326). His word of 2026-11-08 ruled the ceiling for LANGUAGE acts and settled nothing else. 5. **`P8` IS NOT CLOSED**, not signed off, not tagged (**20** tags, **0** remotes). 6. `899` waits on his `setup/sql`; `903 / 904 / 905` deferred; `900` ditched; `898`'s import half NOT DOING; **italian NOT DOING** (section 25) -- reopening it is a dependency act and therefore its own ask. 7. **`ASK 114` is the next free number and UNPUT** -- numbering is his word alone.
+
+**THE PASTE-READY RESUME PROMPT (copy from here; ASCII; it carries no numbers on purpose, per `G40`).**
+
+```text
+Read LEDGER BLOCK p6_r818 in C:/msys64/tmp/p6_r259_ruling_ledger.md (and p6_r817 above it), and
+docs/P8-PLAN.md section 31 (what is done, what remains), then section 30 (the ja landing), then section 25
+(italian NOT DOING) and section 5 (the house rules). Then re-read state by command -- never inherit a number:
+  git status --porcelain -uall      (expect a CLEAN tree apart from ?? .pi/)
+  git log --oneline -3
+  ls logs/gate | wc -l             (and read WHICH record is a gate run and which is a census-only read)
+  bash scripts/stack.sh status
+  wc -l docs/P8-PLAN.md docs/MASTER_PLAN.md docs/CHANGELOG.md docs/README.md docs/LEFTOVERS-PLAN.md
+Report that state to me in chat. Then do the ONE act I name -- start ko on my word, a live browser reading I
+name and allow, a docs act, or a MASTER_PLAN row I open or close. Anything touching src owes a gate run and
+re-points its own pins IN THE SAME COMMIT; a docs-only act owes none. Stage by path, never -A, never .pi/.
+Ledger block if one is owed: header + up to 3 bullets, max 5 lines, cap 1,200 bytes, DELTA and OPEN only --
+no footnote, no state recital, no house-rules recital. House rules unchanged: UTF-8 allowed by his word of
+2026-11-07 but plain punctuation in your own prose; committed text never rewritten; no clean, no purge, no
+git rm, no network run unless I name it, no psql, no setup/sql, no browser act or cookie read or login unless
+I name it, no launch/kill/restart unless I name it, no tag/branch/merge/push, ASK numbering only on my word.
+ko waits for my word. Report in chat and STOP.
+```
